@@ -8,56 +8,54 @@ type [1]*copies_merge.Person = array 1 of ptr
 type [1]*copies_merge.Order = array 1 of ptr
 type [1]int = array 1 of i64
 extern fn anti_rt_check_failed(ptr, i64, i32, i64, i64) -> never
-global copies_merge.10 size 36 align 1 bytes 63 6f 70 69 65 73 5f 6d 65 72 67 65 2e 61 6e 74 69 3a 32 37 3a 20 6f 76 65 72 66 6c 6f 77 20 69 6e 20 2b 00
-global copies_merge.13 size 42 align 1 bytes 63 6f 70 69 65 73 5f 6d 65 72 67 65 2e 61 6e 74 69 3a 31 37 3a 20 69 6e 64 65 78 20 6f 75 74 20 6f 66 20 62 6f 75 6e 64 73 00
+global copies_merge.p copies_merge.Person { i64 30 }
+global copies_merge.o copies_merge.Order { i64 12 }
+global copies_merge.12 size 36 align 1 bytes 63 6f 70 69 65 73 5f 6d 65 72 67 65 2e 61 6e 74 69 3a 32 38 3a 20 6f 76 65 72 66 6c 6f 77 20 69 6e 20 2b 00
+global copies_merge.15 size 42 align 1 bytes 63 6f 70 69 65 73 5f 6d 65 72 67 65 2e 61 6e 74 69 3a 31 37 3a 20 69 6e 64 65 78 20 6f 75 74 20 6f 66 20 62 6f 75 6e 64 73 00
 fn copies_merge.main() -> i64 {
 b0:
-    %0 = slot copies_merge.Person
-    %1 = slot copies_merge.Order
-    %2 = slot [1]*copies_merge.Person
-    %3 = slot [1]*copies_merge.Order
-    %4 = slot [1]int
-    %5 = slot []*copies_merge.Person
-    %6 = slot []*copies_merge.Order
-    %7 = slot []int
+    %0 = slot [1]*copies_merge.Person
+    %1 = slot [1]*copies_merge.Order
+    %2 = slot [1]int
+    %3 = slot []*copies_merge.Person
+    %4 = slot []*copies_merge.Order
+    %5 = slot []int
     lifestart %0
-    store i64 30, %0
+    %6 = addr @copies_merge.p
+    store ptr %6, %0
     lifestart %1
-    store i64 12, %1
+    %7 = addr @copies_merge.o
+    store ptr %7, %1
     lifestart %2
-    store ptr %0, %2
-    lifestart %3
-    store ptr %1, %3
-    lifestart %4
-    store i64 5, %4
-    %8 = ptradd %2, 0
-    store ptr %8, %5
-    %9 = ptradd %5, offset_of []*copies_merge.Person.len
+    store i64 5, %2
+    %8 = ptradd %0, 0
+    store ptr %8, %3
+    %9 = ptradd %3, offset_of []*copies_merge.Person.len
     store i64 1, %9
-    %10 = call ptr @copies_merge.pick<*copies_merge.Person>(%5, 0)
+    %10 = call ptr @copies_merge.pick<*copies_merge.Person>(%3, 0)
     %11 = load i64 %10 !type copies_merge.Person.age
-    %12 = ptradd %3, 0
-    store ptr %12, %6
-    %13 = ptradd %6, offset_of []*copies_merge.Order.len
+    %12 = ptradd %1, 0
+    store ptr %12, %4
+    %13 = ptradd %4, offset_of []*copies_merge.Order.len
     store i64 1, %13
-    %14 = call ptr @copies_merge.pick<*copies_merge.Person>(%6, 0)
+    %14 = call ptr @copies_merge.pick<*copies_merge.Person>(%4, 0)
     %15 = load i64 %14 !type copies_merge.Order.total
     %16 = addov nsw i64 %11, %15
     branchov %16, b1, b2
 b1:
-    %17 = addr @copies_merge.10
+    %17 = addr @copies_merge.12
     call void @anti_rt_check_failed(%17, 35, 1, %11, %15)
     unreachable
 b2:
-    %18 = ptradd %4, 0
-    store ptr %18, %7
-    %19 = ptradd %7, offset_of []int.len
+    %18 = ptradd %2, 0
+    store ptr %18, %5
+    %19 = ptradd %5, offset_of []int.len
     store i64 1, %19
-    %20 = call i64 @copies_merge.pick<int>(%7, 0)
+    %20 = call i64 @copies_merge.pick<int>(%5, 0)
     %21 = addov nsw i64 %16, %20
     branchov %21, b3, b4
 b3:
-    %22 = addr @copies_merge.10
+    %22 = addr @copies_merge.12
     call void @anti_rt_check_failed(%22, 35, 1, %16, %20)
     unreachable
 b4:
@@ -71,7 +69,7 @@ b0:
     %5 = ult i8 %1, %3
     branch %5, b2, b1
 b1:
-    %6 = addr @copies_merge.13
+    %6 = addr @copies_merge.15
     call void @anti_rt_check_failed(%6, 41, 0, %1, %3)
     unreachable
 b2:
@@ -88,7 +86,7 @@ b0:
     %5 = ult i8 %1, %3
     branch %5, b2, b1
 b1:
-    %6 = addr @copies_merge.13
+    %6 = addr @copies_merge.15
     call void @anti_rt_check_failed(%6, 41, 0, %1, %3)
     unreachable
 b2:

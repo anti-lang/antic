@@ -82,9 +82,6 @@ M-8 dev_release
 M-8 json
 
 # escaping-local and keep
-M-11 libfile
-M-11 generic
-M-11 dev_release
 
 # Function values and literals
 F-5 libfile

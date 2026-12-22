@@ -1,0 +1,12 @@
+//! The mark `keep` of a function of a library travels in the library file, so a
+//! call that hands it the address of a local is refused.
+
+import com.example.items;
+
+fn main() -> int
+{
+	let x = 1;
+	let s = items.Stack<*int> { top: none };
+	s.push(&x);
+	return s.depth;
+}

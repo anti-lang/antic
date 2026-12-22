@@ -22,7 +22,7 @@ class Stack<T>
 	head: ?*Node<T> = none,
 	size: int = 0,
 
-	pub fn push(self, v: T)
+	pub fn push(self, keep v: T)
 	{
 		self.head = alloc Node<T> { value: v, next: self.head };
 		self.size += 1;

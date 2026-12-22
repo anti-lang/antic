@@ -28,9 +28,11 @@ fn main() -> int
 	};
 	c.link = c;
 	c.v = 3;
-	let b = Node { link: c, v: 2 };
-	let a = Node { link: &b, v: 1 };
-	printf("%d\n".ptr, second(&a) as c.int);
+	let b = alloc Node { link: c, v: 2 };
+	defer delete(b);
+	let a = alloc Node { link: b, v: 1 };
+	defer delete(a);
+	printf("%d\n".ptr, second(a) as c.int);
 	delete(c);
 	return 0;
 }

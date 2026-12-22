@@ -14,12 +14,12 @@ class List<T>
 	items: [8]T,
 	pub count: int = 0,
 
-	fn construct(self, fill: T)
+	fn construct(self, keep fill: T)
 	{
 		self.items = [fill; 8];
 	}
 
-	pub fn push(self, v: T)
+	pub fn push(self, keep v: T)
 	{
 		self.items[self.count] = v;
 		self.count += 1;
@@ -35,7 +35,7 @@ class List<T>
 		return self.items[i];
 	}
 
-	operator fn set_index(self, i: int, v: T)
+	operator fn set_index(self, i: int, keep v: T)
 	{
 		self.items[i] = v;
 	}

@@ -1,42 +1,53 @@
-/* The safety check `escaping-local`, E1 of "Compile-time checks of
-   2026-10-20" in docs/decisions.md: a reference to a local or a
-   parameter that would outlive it. The pass walks a function body once
-   the checker has checked it, with the types and the symbols in place. */
+/* The safety check `escaping-local`, by `M-11` to `M-14` of
+   docs/v2-spec.md: a reference to a local that would outlive it, and a
+   parameter that a function stores without the mark `keep`. The pass walks
+   a function body once the checker has checked it, with the types and the
+   symbols in place. */
 
 #include <stdlib.h>
 #include <string.h>
 
 #include "alloc.h"
 #include "sema_checker.h"
+#include "text.h"
 
-/* DESIGN: a local reference is the address of a local or a parameter,
-   of a part of one, a slice of a local array, and every value made from
-   one of those by a field access, an index, a slice or an `as` view. The
-   pass records each local and parameter with the depth of its block and
-   the line of the brace that ends it, and the local whose reference it
-   holds. A tuple, a struct or an array local holds the reference of each
+/* DESIGN: a value has an origin. Its local half names the local whose
+   reference the value is or holds, by `M-11`. Its lent half names the
+   parameter without `keep` that the value is derived from, by `M-14`. Both
+   pass on through `&`, a slice, an `as`, a `??`, a literal and a local. A
+   call passes on the local half alone, since `M-14` derives nothing through
+   a call and `M-11` does. A value that a pointer reads from memory is not
+   derived, so it has the origin that the local it lies in holds, if any. */
+struct origin {
+    size_t local;                   /* the index of the local plus 1, or 0 */
+    size_t lent;                    /* the index of the parameter plus 1 */
+    /* The expression that made the reference, which a message writes, with
+       `&` before it when address is set. */
+    const struct expr *made;
+    bool address;
+    /* The value is a pointer to what holds the reference, an object of
+       `alloc` or the value of a call, and not the reference itself. */
+    bool boxed;
+};
+
+/* DESIGN: the pass records each local and parameter with the depth of its
+   block and the line of the brace that ends it, and the origin of the value
+   it holds. A tuple, a struct or an array local holds the origin of each
    part as well, by 3 of "Answers of 2026-11-23" in docs/decisions.md. A
    part that a fixed position or name reads, `t.1`, a field, an element
-   at a constant index or a part a destructuring takes, holds the
-   reference its own value holds. An element read at an index known only
-   at run time holds the deepest reference of the local. A local holds
-   the reference the last `=` of the text gave it,
-   on whatever path that `=` stands, so a later `=` of another value
-   clears it. A local holds no reference of a block deeper than its own,
-   since that `=` is refused, so a reference it holds is alive wherever
-   the local is. A local that holds a copy of a parameter's pointer
-   reaches the memory of that parameter, which outlives the call, and the
-   record names the parameter as well. The check refuses only what it
-   proves, and the run-time checks keep the rest. */
+   at a constant index or a part a destructuring takes, has the origin of
+   its own value. An element read at an index known only at run time has the
+   origin of the whole. A `=` in the block of the local replaces its origin,
+   and one in a deeper block may not run, so it joins the two. A local holds
+   no reference of a block deeper than its own, since that `=` is refused. */
 struct escape_local {
     const struct symbol *symbol;
     int depth;
     int ends;                       /* the line of the closing brace */
-    size_t refers;                  /* the index of that local plus 1, or 0 */
-    size_t reaches;                 /* the index of the parameter plus 1 */
-    /* The parts of the value that hold a reference, valid when parted
-       is true. A part the list does not name holds none then. refers
-       stays the deepest of them, for the local as a whole. */
+    struct origin value;
+    /* The parts of the value that have an origin, valid when parted is
+       true. A part the list does not name has none then. value stays the
+       join of them, for the local as a whole. */
     struct escape_part *parts;
     size_t part_count;
     size_t part_capacity;
@@ -54,7 +65,7 @@ struct part_key {
 
 struct escape_part {
     struct part_key key;
-    size_t refers;                  /* as in struct escape_local */
+    struct origin value;
 };
 
 struct escape_walk {
@@ -66,24 +77,17 @@ struct escape_walk {
     int ends;                       /* the end of the block walked now */
     const struct item *frame;       /* the function a `return` leaves */
     int handler;                    /* the depth of the handler, or -1 */
-};
-
-/* Where a local reference would outlive its local. */
-enum escape_place {
-    ESCAPE_RETURNED,
-    ESCAPE_YIELDED,
-    ESCAPE_OUTER,
-    ESCAPE_FIELD,
-    ESCAPE_ELEMENT,
-    ESCAPE_THROUGH,
-    ESCAPE_GLOBAL,
-    ESCAPE_COLLECTION
+    bool quiet;                     /* the first pass over a loop */
 };
 
 static void walk_block(struct escape_walk *w, const struct block *b,
                        bool deeper);
 static void walk_stmt(struct escape_walk *w, const struct stmt *s);
 static void walk_expr(struct escape_walk *w, const struct expr *e);
+static struct origin value_of(const struct escape_walk *w,
+                              const struct expr *e);
+
+static const struct origin no_origin = {0, 0, NULL, false, false};
 
 /* The record of sym, or NULL for a symbol the walk did not declare. The
    array is searched from the end, where the innermost locals stand. */
@@ -108,42 +112,47 @@ static size_t declare(struct escape_walk *w, const struct symbol *sym,
 {
     w->locals = alloc_grow(w->locals, &w->capacity, w->count,
                            sizeof *w->locals);
+    memset(&w->locals[w->count], 0, sizeof w->locals[w->count]);
     w->locals[w->count].symbol = sym;
     w->locals[w->count].depth = depth;
     w->locals[w->count].ends = ends;
-    w->locals[w->count].refers = 0;
-    w->locals[w->count].reaches = 0;
-    w->locals[w->count].parts = NULL;
-    w->locals[w->count].part_count = 0;
-    w->locals[w->count].part_capacity = 0;
-    w->locals[w->count].parted = false;
     return w->count++;
 }
 
-/* The record r refers to, or NULL. */
-static const struct escape_local *referred(const struct escape_walk *w,
-                                           const struct escape_local *r)
+/* Declare a name that its function may not store: a parameter without
+   `keep`, or the error a `catch` binds, which `E-7` lends. */
+static void declare_lent(struct escape_walk *w, const struct symbol *sym,
+                         int depth, int ends)
 {
-    return r != NULL && r->refers > 0 ? &w->locals[r->refers - 1] : NULL;
+    size_t at = declare(w, sym, depth, ends);
+
+    if (sema_holds_pointer(sym->type)) {
+        w->locals[at].value.lent = at + 1;
+    }
 }
 
 static size_t index_of(const struct escape_walk *w,
                        const struct escape_local *r)
 {
-    return r != NULL ? (size_t)(r - w->locals) + 1 : 0;
+    return (size_t)(r - w->locals) + 1;
 }
 
-/* Of two records, the one declared deeper, whose block ends first. */
-static const struct escape_local *deeper(const struct escape_local *a,
-                                         const struct escape_local *b)
+/* The depth of the block of the record that at names plus 1. */
+static int depth_of(const struct escape_walk *w, size_t at)
 {
-    if (a == NULL) {
-        return b;
-    }
-    if (b == NULL) {
-        return a;
-    }
-    return b->depth > a->depth ? b : a;
+    return at > 0 ? w->locals[at - 1].depth : -1;
+}
+
+/* The origin of a value that is one of a and b, or holds both. Of two
+   locals it names the one declared deeper, whose block ends first. */
+static struct origin join(const struct escape_walk *w, struct origin a,
+                          struct origin b)
+{
+    struct origin out =
+        a.local == 0 || depth_of(w, b.local) > depth_of(w, a.local) ? b : a;
+
+    out.lent = depth_of(w, b.lent) > depth_of(w, a.lent) ? b.lent : a.lent;
+    return out;
 }
 
 static bool same_key(const struct part_key *a, const struct part_key *b)
@@ -169,14 +178,14 @@ static struct escape_part *find_part(struct escape_local *r,
     return NULL;
 }
 
-/* Give the part key of r the reference refers, 0 for none. */
+/* Give the part key of r the origin value. */
 static void set_part(struct escape_local *r, const struct part_key *key,
-                     size_t refers)
+                     struct origin value)
 {
     struct escape_part *at = find_part(r, key);
 
     if (at == NULL) {
-        if (refers == 0) {
+        if (value.local == 0 && value.lent == 0) {
             return;
         }
         r->parts = alloc_grow(r->parts, &r->part_capacity, r->part_count + 1,
@@ -184,7 +193,7 @@ static void set_part(struct escape_local *r, const struct part_key *key,
         at = &r->parts[r->part_count++];
         at->key = *key;
     }
-    at->refers = refers;
+    at->value = value;
 }
 
 static void forget_parts(struct escape_local *r)
@@ -248,81 +257,97 @@ static struct escape_local *parted_base(const struct escape_walk *w,
     return find(w, base->symbol);
 }
 
-/* Whether a value of type t can hold a reference: a pointer, a slice, or
-   a value with a part that is one. A type parameter may be a pointer. */
-static bool carries(const struct type *t)
+/* Whether a value of type t is reached through an address: a pointer, a
+   slice or a `str`. */
+static bool is_view(const struct type *t)
 {
-    size_t i;
-
-    if (t == NULL) {
-        return false;
-    }
-    switch (t->kind) {
-    case TYPE_POINTER:
-    case TYPE_SLICE:
-    case TYPE_PARAM:
-        return true;
-    case TYPE_ARRAY:
-    case TYPE_OPTIONAL:
-        return carries(t->element);
-    case TYPE_TUPLE:
-        for (i = 0; i < t->param_count; i++) {
-            if (carries(t->params[i])) {
-                return true;
-            }
-        }
-        return false;
-    case TYPE_STRUCT:
-    case TYPE_CLASS:
-        for (i = 0; i < t->field_count; i++) {
-            if (t->fields[i].form != FIELD_TABLE &&
-                carries(t->fields[i].type)) {
-                return true;
-            }
-        }
-        return false;
-    default:
-        return false;
-    }
+    return t != NULL && (t->kind == TYPE_POINTER || t->kind == TYPE_SLICE ||
+                         t->kind == TYPE_STR);
 }
 
-static const struct escape_local *root_of(const struct escape_walk *w,
-                                          const struct expr *e);
-
-/* The local whose memory the place e lies in, or NULL. A place reached
-   through a pointer or a slice lies in the local that pointer refers
-   to. */
-static const struct escape_local *place_root(const struct escape_walk *w,
-                                             const struct expr *e)
+/* t, or the T of a `?T`. */
+static const struct type *under_none(const struct type *t)
 {
+    return t != NULL && t->kind == TYPE_OPTIONAL ? t->element : t;
+}
+
+/* The origin of a part of the value of r that no record follows. DESIGN:
+   a part read from an aggregate parameter is not derived from it, as a
+   pointer read from a field through one is not. `M-11` refuses the local
+   reference that an argument would hold there. */
+static struct origin part_of_whole(const struct escape_walk *w,
+                                   const struct escape_local *r)
+{
+    struct origin o = r->value;
+
+    if (o.lent > 0 &&
+        !is_view(under_none(w->locals[o.lent - 1].symbol->type))) {
+        o.lent = 0;
+    }
+    return o;
+}
+
+/* The origin of a value read from the memory that a value of origin o
+   points at. */
+static struct origin read_through(const struct escape_walk *w,
+                                  struct origin o)
+{
+    if (o.local == 0) {
+        return no_origin;
+    }
+    if (o.boxed) {
+        o.boxed = false;
+        o.lent = 0;
+        return o;
+    }
+    return part_of_whole(w, &w->locals[o.local - 1]);
+}
+
+/* The origin of the address of the place e. A place reached through a
+   pointer or a slice has the origin of that pointer. */
+static struct origin place_of(const struct escape_walk *w,
+                              const struct expr *e)
+{
+    const struct escape_local *r;
     const struct expr *base;
+    struct origin o = no_origin;
 
     switch (e->kind) {
     case EXPR_NAME:
-        return find(w, e->symbol);
+        r = find(w, e->symbol);
+        if (r != NULL) {
+            o.local = index_of(w, r);
+            o.made = e;
+            o.address = true;
+        }
+        return o;
     case EXPR_FIELD:
     case EXPR_INDEX:
         base = e->kind == EXPR_FIELD ? e->as.field.base : e->as.index.base;
-        if (base->type != NULL && (base->type->kind == TYPE_POINTER ||
-                                   base->type->kind == TYPE_SLICE)) {
-            return root_of(w, base);
+        if (is_view(base->type)) {
+            return value_of(w, base);
         }
-        return place_root(w, base);
+        o = place_of(w, base);
+        if (o.address) {
+            o.made = e;
+        }
+        return o;
     case EXPR_UNARY:
-        if (e->as.unary.op == TOKEN_STAR) {
-            return root_of(w, e->as.unary.operand);
-        }
-        return NULL;
+        return e->as.unary.op == TOKEN_STAR ? value_of(w, e->as.unary.operand)
+                                            : no_origin;
     default:
-        return NULL;
+        /* The value of a call or a literal lies in a place of its own, as
+           the `self` of `f().g()` does. */
+        o = value_of(w, e);
+        o.boxed = o.local > 0;
+        return o;
     }
 }
 
-/* The local whose reference the part that the field or the index e reads
-   of a local holds. A part the record follows holds its own, and any
-   other part the reference of the whole value. */
-static const struct escape_local *part_root(const struct escape_walk *w,
-                                            const struct expr *e)
+/* The origin of the part that the field or the index e reads of a value
+   that lies in place. */
+static struct origin part_value(const struct escape_walk *w,
+                                const struct expr *e)
 {
     struct escape_local *r = parted_base(w, e);
     const struct expr *base =
@@ -331,131 +356,483 @@ static const struct escape_local *part_root(const struct escape_walk *w,
 
     if (r != NULL && r->parted && part_key_of(w, e, &key)) {
         const struct escape_part *part = find_part(r, &key);
-        return part != NULL && part->refers > 0 ? &w->locals[part->refers - 1]
-                                                : NULL;
+        return part != NULL ? part->value : no_origin;
     }
-    return root_of(w, base);
+    return r != NULL ? part_of_whole(w, r) : value_of(w, base);
 }
 
-/* The local whose reference the value e is, or NULL. Of two, the one
-   declared deeper, whose block ends first. */
-static const struct escape_local *root_of(const struct escape_walk *w,
-                                          const struct expr *e)
+/* The function that the call e names, or NULL for a call through a
+   value, which keeps nothing by `M-15`. */
+static const struct symbol *called(const struct expr *e)
 {
-    const struct escape_local *r = NULL;
-    const struct type *base;
+    const struct symbol *sym = e->as.call.callee->symbol;
+
+    return sym != NULL && (sym->kind == SYMBOL_FN ||
+                           sym->kind == SYMBOL_EXTERN_FN)
+               ? sym
+               : NULL;
+}
+
+/* Whether a value of type part may lie in a place of type whole: part is
+   whole, a class of its chain, or a type of one of its parts. A type
+   parameter and an interface may stand for any type. met holds the types
+   with fields met in this walk, in none of which part lies. */
+static bool may_lie_in(const struct type *part, const struct type *whole,
+                       struct ptr_set *met)
+{
     size_t i;
 
-    if (e == NULL) {
-        return NULL;
+    if (part == NULL || whole == NULL) {
+        return false;
     }
-    switch (e->kind) {
-    case EXPR_UNARY:
-        return e->as.unary.op == TOKEN_AMP ? place_root(w, e->as.unary.operand)
-                                           : NULL;
-    case EXPR_CAST:
-        return root_of(w, e->as.cast.operand);
-    case EXPR_SLICE:
-        base = e->as.slice.base->type;
-        if (base != NULL && base->kind == TYPE_ARRAY) {
-            return place_root(w, e->as.slice.base);
+    if (part == whole || part->kind == TYPE_PARAM ||
+        whole->kind == TYPE_PARAM || part->kind == TYPE_INTERFACE ||
+        whole->kind == TYPE_INTERFACE) {
+        return true;
+    }
+    if (part->kind == TYPE_CLASS && whole->kind == TYPE_CLASS &&
+        (sema_descends_from(part, whole) || sema_descends_from(whole, part))) {
+        return true;
+    }
+    switch (whole->kind) {
+    case TYPE_ARRAY:
+    case TYPE_OPTIONAL:
+        return may_lie_in(part, whole->element, met);
+    case TYPE_TUPLE:
+        for (i = 0; i < whole->param_count; i++) {
+            if (may_lie_in(part, whole->params[i], met)) {
+                return true;
+            }
         }
-        return base != NULL && base->kind == TYPE_SLICE
-                   ? root_of(w, e->as.slice.base)
-                   : NULL;
-    case EXPR_NAME:
-        return referred(w, find(w, e->symbol));
-    case EXPR_FIELD:
-        base = e->as.field.base->type;
-        if (sema_name_is(&e->as.field.name, "ptr") && base != NULL &&
-            (base->kind == TYPE_SLICE || base->kind == TYPE_ARRAY)) {
-            return base->kind == TYPE_ARRAY ? place_root(w, e->as.field.base)
-                                            : root_of(w, e->as.field.base);
+        return false;
+    case TYPE_STRUCT:
+    case TYPE_CLASS:
+        if (!ptr_set_add(met, whole)) {
+            return false;
         }
-        if (base == NULL || base->kind == TYPE_POINTER || !carries(e->type)) {
-            return NULL;
+        for (i = 0; i < whole->field_count; i++) {
+            if (whole->fields[i].form != FIELD_TABLE &&
+                may_lie_in(part, whole->fields[i].type, met)) {
+                return true;
+            }
         }
-        return part_root(w, e);
-    case EXPR_INDEX:
-        base = e->as.index.base->type;
-        if (base == NULL || base->kind != TYPE_ARRAY || !carries(e->type)) {
-            return NULL;
-        }
-        return part_root(w, e);
-    case EXPR_BINARY:
-        /* `q ?? &x` is the value of either side. */
-        if (e->as.binary.op != TOKEN_QUESTION_QUESTION) {
-            return NULL;
-        }
-        return deeper(root_of(w, e->as.binary.left),
-                      root_of(w, e->as.binary.right));
-    case EXPR_TUPLE:
-        for (i = 0; i < e->as.tuple.count; i++) {
-            r = deeper(r, root_of(w, e->as.tuple.elements[i]));
-        }
-        return r;
-    case EXPR_ARRAY_LIT:
-        for (i = 0; i < e->as.array_lit.count; i++) {
-            r = deeper(r, root_of(w, e->as.array_lit.elements[i]));
-        }
-        return r;
-    case EXPR_STRUCT_LIT:
-        for (i = 0; i < e->as.struct_lit.field_count; i++) {
-            r = deeper(r, root_of(w, e->as.struct_lit.fields[i].value));
-        }
-        return r;
+        return false;
     default:
-        return NULL;
+        return false;
     }
 }
 
-/* Whether sym is a parameter, whose memory outlives the call, `self`
-   among them. */
-static bool outer_param(const struct symbol *sym)
+/* The answer of may_lie_in in a walk of its own. */
+static bool points_into(const struct type *part, const struct type *place)
 {
-    return sym != NULL && sym->kind == SYMBOL_PARAM;
+    struct ptr_set met = {0};
+    bool lies = may_lie_in(part, place, &met);
+
+    ptr_set_free(&met);
+    return lies;
 }
 
-/* The record of the parameter whose pointer the value e copies: the
-   parameter itself, a local that holds a copy of it, or an `as` view of
-   either. NULL for every other value. */
-static const struct escape_local *reached_param(const struct escape_walk *w,
-                                                const struct expr *e)
+/* Whether a pointer that a value of type t holds may point into a place of
+   type place. bytes is the type `byte`, which a `str` points at. met holds the
+   types with fields met in this walk, none of which has such a pointer. */
+static bool may_point_into(const struct type *t, const struct type *place,
+                           const struct type *bytes, struct ptr_set *met)
+{
+    size_t i;
+
+    switch (t->kind) {
+    case TYPE_PARAM:
+        return true;
+    case TYPE_POINTER:
+    case TYPE_SLICE:
+        return points_into(t->element, place);
+    case TYPE_STR:
+        return points_into(bytes, place);
+    case TYPE_ARRAY:
+    case TYPE_OPTIONAL:
+        return may_point_into(t->element, place, bytes, met);
+    case TYPE_TUPLE:
+        for (i = 0; i < t->param_count; i++) {
+            if (may_point_into(t->params[i], place, bytes, met)) {
+                return true;
+            }
+        }
+        return false;
+    case TYPE_STRUCT:
+    case TYPE_CLASS:
+        if (!ptr_set_add(met, t)) {
+            return false;
+        }
+        for (i = 0; i < t->field_count; i++) {
+            if (t->fields[i].form != FIELD_TABLE &&
+                may_point_into(t->fields[i].type, place, bytes, met)) {
+                return true;
+            }
+        }
+        return false;
+    default:
+        return false;
+    }
+}
+
+/* Whether the result of type result may hold the reference that the
+   argument arg is. DESIGN: a pointer, a slice and a `str` always may, by
+   `M-11` of docs/v2-spec.md, whatever they point at, since `M-19` names the
+   getter that gives another object. An aggregate may where a pointer in it
+   has the type of a part of the place that arg points at. So `c.turn(a)` of
+   a struct that holds a pointer gives a value that passes on, and
+   `r.canvas()`, which holds `r`, does not. */
+static bool may_pass_on(const struct escape_walk *w,
+                        const struct type *result, const struct expr *arg)
+{
+    const struct type *t = under_none(arg->type);
+    const struct type *bytes = sema_builtin(w->c, TYPE_U8);
+    struct ptr_set met = {0};
+    bool may;
+
+    result = under_none(result);
+    if (result == NULL || t == NULL || is_view(result) || !is_view(t)) {
+        return true;
+    }
+    may = may_point_into(result, t->kind == TYPE_STR ? bytes : t->element,
+                         bytes, &met);
+    ptr_set_free(&met);
+    return may;
+}
+
+/* The values a handler gives its call. */
+struct yields {
+    const struct escape_walk *w;
+    struct origin value;
+};
+
+/* A handler inside the handler gives its values to another call. */
+static bool yield_expr(void *data, const struct expr *e)
+{
+    (void)data;
+    return e->kind != EXPR_CALL;
+}
+
+static bool yield_stmt(void *data, const struct stmt *s)
+{
+    struct yields *y = data;
+
+    if (s->kind == STMT_YIELD && s->as.yielded != NULL) {
+        y->value = join(y->w, y->value, value_of(y->w, s->as.yielded));
+    }
+    return true;
+}
+
+/* Whether the function sym gives heap text, which `M-10` of docs/v2-spec.md
+   lists by name. DESIGN: heap text is no local reference, whatever the
+   function read to make it, so `return text.copy(out.text());` of a local
+   builder passes. The marks say what a function stores and not what it
+   allocates, so the names stand here, beside the rule that has them.
+   `take` and `take_in` are the forms of the builder of today, until step
+   L2 of v2 replaces it. */
+static bool gives_heap_text(const struct escape_walk *w,
+                            const struct symbol *sym)
+{
+    static const char *const names[] = {"format", "copy",    "join",
+                                        "lower",  "upper",   "to_c",
+                                        "take",   "take_in"};
+    const struct item *it = sym->item;
+    const struct name *name = it != NULL ? &it->name : &sym->name;
+    size_t i;
+
+    if (sym->home != NULL ? strcmp(sym->home->module, TEXT_MODULE) != 0
+                          : !sema_name_is(&w->c->module_name, TEXT_MODULE)) {
+        return false;
+    }
+    for (i = 0; i < sizeof names / sizeof names[0]; i++) {
+        if (sema_name_is(name, names[i])) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/* The origin of what the call e gives. DESIGN: the result may be any
+   argument at a parameter without `keep`, or lie in it, so it has the local
+   half of each, by `M-11`. An object that `T(args)` makes is no result: its
+   `construct` cannot store an argument it does not keep, and a local
+   reference is refused where it does. Neither is the result of an
+   `extern fn`, since C reads its argument during the call alone, by
+   `M-17`. */
+static struct origin call_value(const struct escape_walk *w,
+                                const struct expr *e)
+{
+    const struct symbol *sym = called(e);
+    struct yields y = {w, no_origin};
+    struct ast_visitor v = {yield_expr, yield_stmt, NULL};
+    bool passes = e->as.call.builds == NULL &&
+                  (sym == NULL || (sym->kind != SYMBOL_EXTERN_FN &&
+                                   !gives_heap_text(w, sym)));
+    size_t i;
+
+    for (i = 0; passes && i < e->as.call.arg_count; i++) {
+        if (!sema_keeps(sym, i) &&
+            may_pass_on(w, e->type, e->as.call.args[i])) {
+            struct origin o = value_of(w, e->as.call.args[i]);
+            o.lent = 0;
+            y.value = join(w, y.value, o);
+        }
+    }
+    if (e->as.call.handler.kind == HANDLE_BLOCK) {
+        v.data = &y;
+        ast_walk_block(&v, e->as.call.handler.body);
+    }
+    return y.value;
+}
+
+/* The join of the origins of a list of values. */
+static struct origin list_value(const struct escape_walk *w,
+                                struct expr *const *list, size_t count)
+{
+    struct origin o = no_origin;
+    size_t i;
+
+    for (i = 0; i < count; i++) {
+        o = join(w, o, value_of(w, list[i]));
+    }
+    return o;
+}
+
+/* The origin of the value e. A value whose type holds no pointer has
+   none. */
+static struct origin value_of(const struct escape_walk *w,
+                              const struct expr *e)
 {
     const struct escape_local *r;
-    const struct type *t;
+    const struct type *base;
+    struct origin o = no_origin;
+    size_t i;
 
-    while (e != NULL && e->kind == EXPR_CAST) {
-        e = e->as.cast.operand;
+    if (e == NULL || !sema_holds_pointer(e->type)) {
+        return no_origin;
     }
-    if (e == NULL || e->kind != EXPR_NAME || e->type == NULL) {
-        return NULL;
+    switch (e->kind) {
+    case EXPR_NAME:
+        r = find(w, e->symbol);
+        return r != NULL ? r->value : no_origin;
+    case EXPR_UNARY:
+        if (e->as.unary.op == TOKEN_STAR) {
+            return read_through(w, value_of(w, e->as.unary.operand));
+        }
+        return e->as.unary.op == TOKEN_AMP ? place_of(w, e->as.unary.operand)
+                                           : no_origin;
+    case EXPR_CAST:
+        return value_of(w, e->as.cast.operand);
+    case EXPR_SLICE:
+        if (is_view(e->as.slice.base->type)) {
+            return value_of(w, e->as.slice.base);
+        }
+        o = place_of(w, e->as.slice.base);
+        if (o.address) {
+            o.made = e;
+            o.address = false;
+        }
+        return o;
+    case EXPR_FIELD:
+    case EXPR_INDEX:
+        base = e->kind == EXPR_FIELD ? e->as.field.base->type
+                                     : e->as.index.base->type;
+        /* `xs.ptr` is the address that a slice, a `str` or an array has. */
+        if (e->kind == EXPR_FIELD && base != NULL &&
+            (base->kind == TYPE_SLICE || base->kind == TYPE_STR)) {
+            return value_of(w, e->as.field.base);
+        }
+        if (e->kind == EXPR_FIELD && base != NULL &&
+            base->kind == TYPE_ARRAY) {
+            return place_of(w, e->as.field.base);
+        }
+        if (is_view(base)) {
+            return read_through(w, value_of(w, e->kind == EXPR_FIELD
+                                                   ? e->as.field.base
+                                                   : e->as.index.base));
+        }
+        return part_value(w, e);
+    case EXPR_BINARY:
+        /* `q ?? &x` is the value of either side. Every other operator that
+           gives a pointer calls a hook, whose result has the local half
+           alone, as that of a call. */
+        o = join(w, value_of(w, e->as.binary.left),
+                 value_of(w, e->as.binary.right));
+        if (e->as.binary.op != TOKEN_QUESTION_QUESTION) {
+            o.lent = 0;
+        }
+        return o;
+    case EXPR_TUPLE:
+        return list_value(w, e->as.tuple.elements, e->as.tuple.count);
+    case EXPR_ARRAY_LIT:
+        return list_value(w, e->as.array_lit.elements, e->as.array_lit.count);
+    case EXPR_ARRAY_REPEAT:
+        return value_of(w, e->as.array_repeat.value);
+    case EXPR_STRUCT_LIT:
+        for (i = 0; i < e->as.struct_lit.field_count; i++) {
+            o = join(w, o, value_of(w, e->as.struct_lit.fields[i].value));
+        }
+        return o;
+    case EXPR_SLICE_LIT:
+        for (i = 0; i < e->as.slice_lit.field_count; i++) {
+            o = join(w, o, value_of(w, e->as.slice_lit.fields[i].value));
+        }
+        return o;
+    case EXPR_ALLOC:
+        /* DESIGN: an object of `alloc T { }` holds what the literal gives
+           its fields, so its pointer has the origin of the literal. */
+        o = value_of(w, e->as.alloc.value);
+        o.boxed = o.local > 0;
+        return o;
+    case EXPR_CALL:
+        return call_value(w, e);
+    default:
+        return no_origin;
     }
-    t = e->type->kind == TYPE_OPTIONAL ? e->type->element : e->type;
-    if (t == NULL || (t->kind != TYPE_POINTER && t->kind != TYPE_SLICE)) {
-        return NULL;
-    }
-    r = find(w, e->symbol);
-    if (r == NULL) {
-        return NULL;
-    }
-    if (outer_param(r->symbol)) {
-        return r;
-    }
-    return r->reaches > 0 ? &w->locals[r->reaches - 1] : NULL;
 }
 
-/* Give the record at index at the parts of value: the parts a tuple, a
-   struct or an array literal holds, or those of the local value names.
-   Any other value leaves the record with no parts it follows. */
-static void take_parts(struct escape_walk *w, size_t at,
+/* Append e as a program writes it, for a message. A part of an expression
+   that a message has no use for is written as `...`. */
+static void write_expr(struct text *out, const struct expr *e)
+{
+    if (e == NULL) {
+        return;
+    }
+    switch (e->kind) {
+    case EXPR_NAME:
+        text_append_bytes(out, e->as.name.text, e->as.name.length);
+        return;
+    case EXPR_INT:
+        text_append_bytes(out, e->spelling.bytes, e->spelling.length);
+        return;
+    case EXPR_UNARY:
+        text_append(out, e->as.unary.op == TOKEN_AMP    ? "&"
+                         : e->as.unary.op == TOKEN_STAR ? "*"
+                                                        : "-");
+        write_expr(out, e->as.unary.operand);
+        return;
+    case EXPR_FIELD:
+        write_expr(out, e->as.field.base);
+        text_append(out, ".");
+        if (e->as.field.element && e->as.field.name.length > 1) {
+            text_append_bytes(out, e->as.field.name.text + 1,
+                              e->as.field.name.length - 1);
+        } else {
+            text_append_bytes(out, e->as.field.name.text,
+                              e->as.field.name.length);
+        }
+        return;
+    case EXPR_INDEX:
+        write_expr(out, e->as.index.base);
+        text_append(out, "[");
+        write_expr(out, e->as.index.index);
+        text_append(out, "]");
+        return;
+    case EXPR_SLICE:
+        write_expr(out, e->as.slice.base);
+        text_append(out, "[");
+        write_expr(out, e->as.slice.low);
+        text_append(out, "..");
+        write_expr(out, e->as.slice.high);
+        text_append(out, "]");
+        return;
+    case EXPR_CAST:
+        write_expr(out, e->as.cast.operand);
+        return;
+    case EXPR_CALL:
+        write_expr(out, e->as.call.callee);
+        text_append(out, "(...)");
+        return;
+    case EXPR_ALLOC:
+        text_append(out, "alloc ");
+        write_expr(out, e->as.alloc.value);
+        return;
+    case EXPR_STRUCT_LIT:
+        text_append_bytes(out, e->as.struct_lit.name.text,
+                          e->as.struct_lit.name.length);
+        text_append(out, " { ... }");
+        return;
+    case EXPR_TUPLE:
+        text_append(out, "(...)");
+        return;
+    case EXPR_ARRAY_LIT:
+    case EXPR_ARRAY_REPEAT:
+        text_append(out, "[...]");
+        return;
+    default:
+        break;
+    }
+    text_append(out, "...");
+}
+
+/* The text of the expression that made the reference of o. */
+static void write_reference(struct text *out, struct origin o)
+{
+    text_append(out, o.address ? "&" : "");
+    write_expr(out, o.made);
+}
+
+/* Refuse the reference of o at pos, which would outlive its local. */
+static void refuse_local(struct escape_walk *w, struct pos pos,
+                         struct origin o)
+{
+    const struct escape_local *r = &w->locals[o.local - 1];
+    const struct name *n = &r->symbol->name;
+    struct text made = {0};
+
+    if (w->quiet) {
+        return;
+    }
+    write_reference(&made, o);
+    sema_check_at(w->c, NAME_ESCAPING_LOCAL, pos,
+                  "`%s` refers to the %s `%.*s`, which ends at line %d",
+                  text_cstr(&made),
+                  r->symbol->kind == SYMBOL_PARAM ? "parameter" : "local",
+                  (int)n->length, n->text, r->ends);
+    text_free(&made);
+}
+
+/* Refuse to store the value of origin o, which is derived from a parameter
+   without `keep`. by is the function that would store it, or NULL for a
+   `=`. */
+static void refuse_lent(struct escape_walk *w, struct pos pos,
+                        struct origin o, const struct symbol *by)
+{
+    const struct symbol *sym = w->locals[o.lent - 1].symbol;
+    const struct name *n = &sym->name;
+    const struct name *f =
+        by == NULL ? NULL : by->item != NULL ? &by->item->name : &by->name;
+
+    if (w->quiet) {
+        return;
+    }
+    if (sym->caught) {
+        sema_error_at(w->c, pos, "`%.*s` outlives its `catch`",
+                      (int)n->length, n->text);
+    } else if (f != NULL) {
+        sema_check_at(w->c, NAME_ESCAPING_LOCAL, pos,
+                      "`%.*s` is not marked `keep`, so `%.*s` cannot store it",
+                      (int)n->length, n->text, (int)f->length, f->text);
+    } else {
+        sema_check_at(w->c, NAME_ESCAPING_LOCAL, pos,
+                      "`%.*s` is not marked `keep` and cannot be stored",
+                      (int)n->length, n->text);
+    }
+}
+
+/* Give the record at index at the origin and the parts of value: the parts
+   a tuple, a struct or an array literal holds, or those of the local value
+   names. Any other value leaves the record with no parts it follows. */
+static void take_value(struct escape_walk *w, size_t at,
                        const struct expr *value)
 {
     struct escape_local *from;
     struct part_key key;
+    struct origin o = value_of(w, value);
     size_t i;
 
     forget_parts(&w->locals[at]);
+    w->locals[at].value = o;
     if (value == NULL) {
         return;
     }
@@ -471,7 +848,7 @@ static void take_parts(struct escape_walk *w, size_t at,
                                           : value->as.array_lit.elements[i];
             key.numbered = true;
             key.number = i;
-            set_part(&w->locals[at], &key, index_of(w, root_of(w, part)));
+            set_part(&w->locals[at], &key, value_of(w, part));
         }
         w->locals[at].parted = true;
         return;
@@ -480,8 +857,7 @@ static void take_parts(struct escape_walk *w, size_t at,
         for (i = 0; i < value->as.struct_lit.field_count; i++) {
             key.field = value->as.struct_lit.fields[i].name;
             set_part(&w->locals[at], &key,
-                     index_of(w, root_of(w,
-                                         value->as.struct_lit.fields[i].value)));
+                     value_of(w, value->as.struct_lit.fields[i].value));
         }
         w->locals[at].parted = true;
         return;
@@ -492,7 +868,7 @@ static void take_parts(struct escape_walk *w, size_t at,
         }
         for (i = 0; i < from->part_count; i++) {
             set_part(&w->locals[at], &from->parts[i].key,
-                     from->parts[i].refers);
+                     from->parts[i].value);
         }
         w->locals[at].parted = true;
         return;
@@ -501,181 +877,40 @@ static void take_parts(struct escape_walk *w, size_t at,
     }
 }
 
-/* The name a message gives the place e: the variable, or the field, that
-   the place names last. */
-static const struct name *place_name(const struct expr *e)
+/* DESIGN: the local that the place e lies in, as its index plus 1, or 0
+   for every other place. A place in a local, or reached through a
+   reference to one, lives as long as that local. A module variable and
+   memory that a pointer reaches outlive the function or have an end it
+   cannot prove, so `M-12` counts both as outside the scope of every
+   local. */
+static size_t anchor_of(const struct escape_walk *w, const struct expr *e)
 {
-    while (e != NULL) {
-        switch (e->kind) {
-        case EXPR_NAME:
-            return &e->as.name;
-        case EXPR_FIELD:
-            return &e->as.field.name;
-        case EXPR_INDEX:
-            e = e->as.index.base;
-            break;
-        case EXPR_UNARY:
-            e = e->as.unary.operand;
-            break;
-        default:
-            return NULL;
-        }
-    }
-    return NULL;
-}
-
-static void refuse(struct escape_walk *w, struct pos pos,
-                   const struct escape_local *root, enum escape_place place,
-                   const struct name *other)
-{
-    struct checker *c = w->c;
-    const struct name *n = &root->symbol->name;
-    int len = (int)n->length;
-    int olen = other != NULL ? (int)other->length : 0;
-    const char *o = other != NULL ? other->text : "";
-
-    switch (place) {
-    case ESCAPE_RETURNED:
-        sema_check_at(c, NAME_ESCAPING_LOCAL, pos, "a reference to `%.*s` is "
-                      "returned, and `%.*s` ends at line %d", len, n->text,
-                      len, n->text, root->ends);
-        return;
-    case ESCAPE_YIELDED:
-        sema_check_at(c, NAME_ESCAPING_LOCAL, pos, "a reference to `%.*s` is "
-                      "yielded, and `%.*s` ends at line %d", len, n->text,
-                      len, n->text, root->ends);
-        return;
-    case ESCAPE_OUTER:
-        sema_check_at(c, NAME_ESCAPING_LOCAL, pos, "a reference to `%.*s` is "
-                      "stored into `%.*s` of an outer block, and `%.*s` ends "
-                      "at line %d", len, n->text, olen, o, len, n->text,
-                      root->ends);
-        return;
-    case ESCAPE_FIELD:
-        sema_check_at(c, NAME_ESCAPING_LOCAL, pos, "a reference to `%.*s` is "
-                      "stored into the field `%.*s`, and `%.*s` ends at line "
-                      "%d", len, n->text, olen, o, len, n->text, root->ends);
-        return;
-    case ESCAPE_ELEMENT:
-        sema_check_at(c, NAME_ESCAPING_LOCAL, pos, "a reference to `%.*s` is "
-                      "stored into an element of `%.*s`, and `%.*s` ends at "
-                      "line %d", len, n->text, olen, o, len, n->text,
-                      root->ends);
-        return;
-    case ESCAPE_THROUGH:
-        sema_check_at(c, NAME_ESCAPING_LOCAL, pos, "a reference to `%.*s` is "
-                      "stored through the parameter `%.*s`, and `%.*s` ends "
-                      "at line %d", len, n->text, olen, o, len, n->text,
-                      root->ends);
-        return;
-    case ESCAPE_GLOBAL:
-        sema_check_at(c, NAME_ESCAPING_LOCAL, pos, "a reference to `%.*s` is "
-                      "stored into the global `%.*s`, and `%.*s` ends at "
-                      "line %d", len, n->text, olen, o, len, n->text,
-                      root->ends);
-        return;
-    case ESCAPE_COLLECTION:
-        sema_check_at(c, NAME_ESCAPING_LOCAL, pos, "a reference to `%.*s` is "
-                      "stored into the collection `%.*s`, and `%.*s` ends at "
-                      "line %d", len, n->text, olen, o, len, n->text,
-                      root->ends);
-        return;
-    }
-}
-
-/* What the place a `=` writes lives as long as. */
-enum anchor_kind {
-    ANCHOR_UNKNOWN,     /* memory the function cannot prove the end of */
-    ANCHOR_LOCAL,       /* a local or a parameter of the walk */
-    ANCHOR_OUTLIVES     /* memory that outlives every local of the call */
-};
-
-struct anchor {
-    enum anchor_kind kind;
-    size_t local;                   /* the index of ANCHOR_LOCAL */
-    const struct name *through;     /* the parameter a place is reached by */
-    bool global;
-};
-
-/* DESIGN: a place outlives every local of the function when a parameter
-   reaches it, since the caller holds that memory before the call and after
-   it, and when it is a module variable. A local that holds a copy of such
-   a parameter reaches the same memory. A place in a local, or reached
-   through a reference to one, lives as long as that local. Memory the
-   function allocated, or reached through a pointer it read, has an end the
-   function cannot prove, so it keeps the run-time checks. */
-static struct anchor anchor_of(const struct escape_walk *w,
-                               const struct expr *e)
-{
-    struct anchor a = {ANCHOR_UNKNOWN, 0, NULL, false};
     const struct escape_local *r;
     const struct expr *base;
+    struct origin o;
 
-    if (e->symbol != NULL && e->symbol->kind == SYMBOL_GLOBAL) {
-        a.kind = ANCHOR_OUTLIVES;
-        a.global = true;
-        return a;
-    }
     switch (e->kind) {
     case EXPR_NAME:
         r = find(w, e->symbol);
-        if (r != NULL) {
-            a.kind = ANCHOR_LOCAL;
-            a.local = (size_t)(r - w->locals);
-        }
-        return a;
+        return r != NULL ? index_of(w, r) : 0;
     case EXPR_FIELD:
     case EXPR_INDEX:
+        base = e->kind == EXPR_FIELD ? e->as.field.base : e->as.index.base;
+        if (!is_view(base->type)) {
+            return anchor_of(w, base);
+        }
+        break;
     case EXPR_UNARY:
-        if (e->kind == EXPR_UNARY) {
-            if (e->as.unary.op != TOKEN_STAR) {
-                return a;
-            }
-            base = e->as.unary.operand;
-        } else {
-            base = e->kind == EXPR_FIELD ? e->as.field.base
-                                         : e->as.index.base;
-            if (base->type == NULL || (base->type->kind != TYPE_POINTER &&
-                                       base->type->kind != TYPE_SLICE)) {
-                return anchor_of(w, base);
-            }
+        if (e->as.unary.op != TOKEN_STAR) {
+            return 0;
         }
-        r = base->kind == EXPR_NAME ? reached_param(w, base) : NULL;
-        if (r != NULL) {
-            a.kind = ANCHOR_OUTLIVES;
-            a.through = &r->symbol->name;
-            return a;
-        }
-        r = root_of(w, base);
-        if (r != NULL) {
-            a.kind = ANCHOR_LOCAL;
-            a.local = (size_t)(r - w->locals);
-        }
-        return a;
+        base = e->as.unary.operand;
+        break;
     default:
-        return a;
+        return 0;
     }
-}
-
-/* The message of a store into the place target, which a reference to
-   root would outlive. */
-static void refuse_store(struct escape_walk *w, const struct expr *target,
-                         const struct expr *value, const struct anchor *a,
-                         const struct escape_local *root)
-{
-    if (a->global) {
-        refuse(w, value->pos, root, ESCAPE_GLOBAL, place_name(target));
-    } else if (target->kind == EXPR_FIELD) {
-        refuse(w, value->pos, root, ESCAPE_FIELD, &target->as.field.name);
-    } else if (target->kind == EXPR_INDEX) {
-        refuse(w, value->pos, root, ESCAPE_ELEMENT,
-               place_name(target->as.index.base));
-    } else if (a->through != NULL) {
-        refuse(w, value->pos, root, ESCAPE_THROUGH, a->through);
-    } else if (a->kind == ANCHOR_LOCAL) {
-        refuse(w, value->pos, root, ESCAPE_OUTER,
-               &w->locals[a->local].symbol->name);
-    }
+    o = value_of(w, base);
+    return o.boxed ? 0 : o.local;
 }
 
 /* The record of the local whose part the place target lies in, without
@@ -707,170 +942,135 @@ static struct escape_local *store_part(const struct escape_walk *w,
     return NULL;
 }
 
-/* The parts of held after a store of a value whose reference is root
-   into target, a place inside held. A store into a part the record
-   follows gives that part the reference, or the deeper of the two for a
-   place inside the part. Any other store leaves the record with no parts
-   it follows. */
+/* The origins of held after a store of a value of origin o into target, a
+   place inside held. A store into a part the record follows gives that part
+   the origin, or the join of the two for a place inside the part and for a
+   `=` that may not run. Any other store leaves the record with no parts it
+   follows. */
 static void store_into_part(struct escape_walk *w, struct escape_local *held,
-                            const struct expr *target,
-                            const struct escape_local *root)
+                            const struct expr *target, struct origin o)
 {
     struct part_key key;
     bool exact;
-    struct escape_local *r;
-    const struct escape_part *part;
-    const struct escape_local *was;
 
+    held->value = join(w, held->value, o);
     if (!held->parted) {
         return;
     }
-    r = store_part(w, target, &key, &exact);
-    if (r != held) {
-        forget_parts(held);
+    if (store_part(w, target, &key, &exact) != held) {
+        if (o.local > 0 || o.lent > 0) {
+            forget_parts(held);
+        }
         return;
     }
-    part = find_part(held, &key);
-    was = part != NULL && part->refers > 0 ? &w->locals[part->refers - 1]
-                                           : NULL;
-    set_part(held, &key, index_of(w, exact ? root : deeper(was, root)));
+    if (!exact || held->depth != w->depth) {
+        const struct escape_part *part = find_part(held, &key);
+        o = join(w, part != NULL ? part->value : no_origin, o);
+    }
+    set_part(held, &key, o);
 }
 
-/* A `=` of value to target. */
+/* A `=` of value to target. DESIGN: a value derived from a parameter
+   without `keep` may stand in a part of a local, which ends with the call.
+   The local then has that origin, so storing or keeping it is refused in
+   its place. */
 static void check_store(struct escape_walk *w, const struct expr *target,
                         const struct expr *value)
 {
-    const struct escape_local *root = root_of(w, value);
-    struct anchor a = anchor_of(w, target);
-    struct escape_local *held;
+    struct origin o = value_of(w, value);
+    size_t at = anchor_of(w, target);
+    struct escape_local *held = at > 0 ? &w->locals[at - 1] : NULL;
 
-    if (target->kind == EXPR_NAME && a.kind == ANCHOR_LOCAL) {
-        w->locals[a.local].reaches = index_of(w, reached_param(w, value));
-        take_parts(w, a.local, value);
-    } else if (a.kind == ANCHOR_LOCAL) {
-        store_into_part(w, &w->locals[a.local], target, root);
-    }
-    if (root == NULL) {
-        /* A new value that holds no reference clears a local. */
-        if (target->kind == EXPR_NAME && a.kind == ANCHOR_LOCAL) {
-            w->locals[a.local].refers = 0;
-        }
+    if (o.local > 0 &&
+        (held == NULL || held->depth < depth_of(w, o.local))) {
+        refuse_local(w, value->pos, o);
         return;
     }
-    if (a.kind == ANCHOR_OUTLIVES) {
-        refuse_store(w, target, value, &a, root);
+    if (o.lent > 0 && (held == NULL || held->depth < depth_of(w, o.lent))) {
+        refuse_lent(w, value->pos, o, NULL);
         return;
     }
-    if (a.kind != ANCHOR_LOCAL) {
+    if (held == NULL) {
         return;
     }
-    held = &w->locals[a.local];
-    if (held->depth < root->depth) {
-        refuse_store(w, target, value, &a, root);
-        return;
+    if (target->kind != EXPR_NAME) {
+        store_into_part(w, held, target, o);
+    } else if (held->depth == w->depth) {
+        take_value(w, at - 1, value);
+    } else {
+        forget_parts(held);
+        held->value = join(w, held->value, o);
     }
-    held->refers = index_of(w, target->kind == EXPR_NAME
-                                   ? root
-                                   : deeper(referred(w, held), root));
 }
 
-/* Whether t is a class of `anti.collection` that declares the function
-   it. A class below a collection may declare one of the same name, which
-   stores nothing by its name. */
-static bool declares(const struct type *t, const struct item *it)
+/* The local reference that the argument e holds, or that lies in the place
+   it points at, by the last part of `M-11`. shown is the expression that a
+   message names. */
+static struct origin held_by(const struct escape_walk *w,
+                             const struct expr *e, const struct expr **shown)
 {
-    const struct type *home = t->generic != NULL ? t->generic : t;
-    size_t i;
+    const struct type *t = under_none(e->type);
+    struct origin o = value_of(w, e);
 
-    if (!sema_name_is(&home->module, COLLECTION_MODULE)) {
-        return false;
+    *shown = e;
+    /* A value of a type parameter is passed as it is, and the function
+       that takes it knows no part to read. */
+    if (t == NULL || o.local == 0 || t->kind == TYPE_PARAM) {
+        return no_origin;
     }
-    for (i = 0; i < t->member_count; i++) {
-        if (t->members[i] == it) {
-            return true;
-        }
+    if (!is_view(t) || o.boxed) {
+        return o;
     }
-    return false;
+    if (t->kind == TYPE_STR ||
+        (t->element->kind != TYPE_INTERFACE &&
+         !sema_holds_pointer(t->element))) {
+        return no_origin;
+    }
+    while (e->kind == EXPR_CAST) {
+        e = e->as.cast.operand;
+    }
+    if (e->kind == EXPR_UNARY && e->as.unary.op == TOKEN_AMP) {
+        *shown = e->as.unary.operand;
+        return value_of(w, e->as.unary.operand);
+    }
+    return read_through(w, o);
 }
 
-/* Whether fn is a function that a collection of the chain of t declares
-   and that stores its arguments there. */
-static bool stores_arguments(const struct type *t, const struct symbol *fn)
+/* The arguments of the call e, by `M-11`, `M-12` and `M-14`. DESIGN: an
+   operator hook that the compiler calls is exempt from the refusal of an
+   argument that holds a local reference. The program wrote an operator and
+   no argument, and no other form of it exists. */
+static void check_arguments(struct escape_walk *w, const struct expr *e)
 {
-    static const char *const names[] = {"add", "insert", "push", "set"};
+    const struct symbol *sym = called(e);
+    size_t first = e->as.call.builds != NULL ? 1 : 0;
+    bool hook = sym != NULL && sym->item != NULL && sym->item->is_operator;
     size_t i;
 
-    for (i = 0; i < sizeof names / sizeof names[0]; i++) {
-        if (sema_name_is(&fn->item->name, names[i])) {
-            break;
-        }
-    }
-    if (i == sizeof names / sizeof names[0]) {
-        return false;
-    }
-    for (; t != NULL && t->kind == TYPE_CLASS; t = t->base) {
-        if (declares(t, fn->item)) {
-            return true;
-        }
-    }
-    return false;
-}
-
-/* DESIGN: `push`, `insert`, `set` and `add` of a collection store their
-   arguments in it, so an argument lives as long as the collection does.
-   Their names stand here until step B8 of v2 gives a parameter the mark
-   `keep`, which `X-3` of docs/v2-spec.md reads in place of them. The
-   checker writes `all.push(x)` as the call of `List.push` with `&all`
-   first, and the collection is the place that first argument reaches. The
-   error of a handler ends with it, so by `E-7` none of them takes it. */
-static void check_collection(struct escape_walk *w, const struct expr *call)
-{
-    const struct expr *callee = call->as.call.callee;
-    const struct symbol *fn = callee->symbol;
-    const struct expr *receiver;
-    const struct type *t;
-    size_t i;
-
-    if (callee->kind != EXPR_NAME || fn == NULL || fn->item == NULL ||
-        !fn->item->has_self ||
-        call->as.call.arg_count == 0) {
-        return;
-    }
-    receiver = call->as.call.args[0];
-    t = receiver->type != NULL && receiver->type->kind == TYPE_POINTER
-            ? receiver->type->element
-            : NULL;
-    if (!stores_arguments(t, fn)) {
-        return;
-    }
-    for (i = 1; i < call->as.call.arg_count; i++) {
-        const struct escape_local *root;
-        struct anchor a;
-        const struct expr *place;
-
-        sema_refuse_escaping_error(w->c, call->as.call.args[i]);
-        root = root_of(w, call->as.call.args[i]);
-        if (root == NULL) {
+    for (i = 0; i < e->as.call.arg_count; i++) {
+        const struct expr *arg = e->as.call.args[i];
+        const struct expr *shown;
+        struct origin o;
+        if (sema_keeps(sym, i + first)) {
+            o = value_of(w, arg);
+            if (o.local > 0) {
+                refuse_local(w, arg->pos, o);
+            } else if (o.lent > 0) {
+                refuse_lent(w, arg->pos, o, sym);
+            }
             continue;
         }
-        place = receiver;
-        if (place->kind == EXPR_UNARY && place->as.unary.op == TOKEN_AMP) {
-            place = place->as.unary.operand;
-            a = anchor_of(w, place);
-        } else {
-            a.kind = ANCHOR_UNKNOWN;
-            a.through = NULL;
-            a.global = false;
-            a.local = 0;
-            if (place->kind == EXPR_NAME && reached_param(w, place) != NULL) {
-                a.kind = ANCHOR_OUTLIVES;
-            }
-        }
-        if (a.kind == ANCHOR_OUTLIVES ||
-            (a.kind == ANCHOR_LOCAL &&
-             w->locals[a.local].depth < root->depth)) {
-            refuse(w, call->as.call.args[i]->pos, root, ESCAPE_COLLECTION,
-                   place_name(place));
+        o = hook ? no_origin : held_by(w, arg, &shown);
+        if (o.local > 0 && !w->quiet) {
+            struct text named = {0};
+            struct text made = {0};
+            write_expr(&named, shown);
+            write_reference(&made, o);
+            sema_check_at(w->c, NAME_ESCAPING_LOCAL, arg->pos,
+                          "`%s` holds the local reference `%s`, pass it "
+                          "alone", text_cstr(&named), text_cstr(&made));
+            text_free(&named);
+            text_free(&made);
         }
     }
 }
@@ -888,11 +1088,20 @@ static void walk_function(struct escape_walk *w, const struct item *it)
     w->handler = -1;
     w->depth++;
     if (it->self != NULL) {
-        declare(w, it->self, w->depth, ends);
+        if (it->keep_self) {
+            declare(w, it->self, w->depth, ends);
+        } else {
+            declare_lent(w, it->self, w->depth, ends);
+        }
     }
     for (i = 0; i < it->param_count; i++) {
-        if (it->params[i].symbol != NULL) {
+        if (it->params[i].symbol == NULL) {
+            continue;
+        }
+        if (it->params[i].keep) {
             declare(w, it->params[i].symbol, w->depth, ends);
+        } else {
+            declare_lent(w, it->params[i].symbol, w->depth, ends);
         }
     }
     walk_block(w, it->body, false);
@@ -910,7 +1119,7 @@ static void walk_handler(struct escape_walk *w, const struct handler *h)
     }
     w->handler = w->depth + 1;
     if (h->symbol != NULL) {
-        declare(w, h->symbol, w->depth + 1, h->body->end.line);
+        declare_lent(w, h->symbol, w->depth + 1, h->body->end.line);
     }
     walk_block(w, h->body, true);
     w->handler = handler;
@@ -926,17 +1135,35 @@ static void walk_list(struct escape_walk *w, struct expr *const *list,
     }
 }
 
+/* The parts of a call, without a check of its arguments. */
+static void walk_call(struct escape_walk *w, const struct expr *e)
+{
+    walk_expr(w, e->as.call.callee);
+    walk_list(w, e->as.call.args, e->as.call.arg_count);
+    walk_handler(w, &e->as.call.handler);
+}
+
+/* DESIGN: a call that the compiler wrote is no argument of the program, so
+   the calls of a format literal, of the hooks of a loop and of the default
+   equality and hash are walked for their parts alone. */
 static bool visit_expr(void *data, const struct expr *e)
 {
     struct escape_walk *w = data;
+    size_t i;
 
     switch (e->kind) {
     case EXPR_CALL:
-        check_collection(w, e);
-        walk_expr(w, e->as.call.callee);
-        walk_list(w, e->as.call.args, e->as.call.arg_count);
-        walk_list(w, e->as.call.hash_calls, e->as.call.hash_count);
-        walk_handler(w, &e->as.call.handler);
+        check_arguments(w, e);
+        walk_call(w, e);
+        return false;
+    case EXPR_BINARY:
+        walk_expr(w, e->as.binary.left);
+        walk_expr(w, e->as.binary.right);
+        return false;
+    case EXPR_FORMAT:
+        for (i = 0; i < e->as.format.count; i++) {
+            walk_expr(w, e->as.format.parts[i].value);
+        }
         return false;
     case EXPR_FN:
         walk_function(w, e->as.fn);
@@ -954,31 +1181,32 @@ static void walk_expr(struct escape_walk *w, const struct expr *e)
     ast_walk_expr(&v, e);
 }
 
-/* The local whose reference part i of the tuple value holds, for a name
-   that a destructuring takes. A local the record follows the parts of
-   gives the reference of the part, and any other value its own. */
-static const struct escape_local *taken_part(const struct escape_walk *w,
-                                             const struct expr *value,
-                                             size_t i)
+/* The origin of part i of the tuple value, for a name that a destructuring
+   takes. A local the record follows the parts of gives the origin of the
+   part, and any other value its own. */
+static struct origin taken_part(const struct escape_walk *w,
+                                const struct expr *value, size_t i)
 {
     struct escape_local *r =
         value->kind == EXPR_NAME ? find(w, value->symbol) : NULL;
     struct part_key key;
     const struct escape_part *part;
 
-    if (r == NULL || !r->parted) {
-        return root_of(w, value);
+    if (r == NULL) {
+        return value_of(w, value);
+    }
+    if (!r->parted) {
+        return part_of_whole(w, r);
     }
     memset(&key, 0, sizeof key);
     key.numbered = true;
     key.number = i;
     part = find_part(r, &key);
-    return part != NULL && part->refers > 0 ? &w->locals[part->refers - 1]
-                                            : NULL;
+    return part != NULL ? part->value : no_origin;
 }
 
-/* Declare the names a `let` binds, each holding the reference its part
-   of the value holds. */
+/* Declare the names a `let` binds, each with the origin of its part of the
+   value. */
 static void walk_let(struct escape_walk *w, const struct stmt *s)
 {
     const struct expr *value = s->as.let.value;
@@ -992,9 +1220,7 @@ static void walk_let(struct escape_walk *w, const struct stmt *s)
     if (s->as.let.name_count == 0) {
         if (s->as.let.symbol != NULL) {
             at = declare(w, s->as.let.symbol, w->depth, w->ends);
-            w->locals[at].refers = index_of(w, root_of(w, value));
-            w->locals[at].reaches = index_of(w, reached_param(w, value));
-            take_parts(w, at, value);
+            take_value(w, at, value);
         }
         return;
     }
@@ -1010,15 +1236,14 @@ static void walk_let(struct escape_walk *w, const struct stmt *s)
         at = declare(w, s->as.let.names[i].symbol, w->depth, w->ends);
         /* A name whose type holds no reference holds none of the
            value, by T384 of docs/audit/tests-findings.md. */
-        if (carries(s->as.let.names[i].symbol->type)) {
-            w->locals[at].refers =
-                index_of(w, part != value || value == NULL
-                                ? root_of(w, part)
-                                : taken_part(w, value, i));
-            w->locals[at].reaches = index_of(w, reached_param(w, part));
-            if (part != value) {
-                take_parts(w, at, part);
-            }
+        if (value == NULL ||
+            !sema_holds_pointer(s->as.let.names[i].symbol->type)) {
+            continue;
+        }
+        if (part != value) {
+            take_value(w, at, part);
+        } else {
+            w->locals[at].value = taken_part(w, value, i);
         }
     }
 }
@@ -1037,10 +1262,49 @@ static void walk_arms(struct escape_walk *w, const struct switch_arm *arms,
     }
 }
 
+/* DESIGN: a `=` late in the body of a loop reaches the statements before it
+   in the next turn. The body is therefore walked twice, first without
+   messages. A loop inside that first pass is walked once, so the work stays
+   below the square of the nesting. */
+static void walk_loop_body(struct escape_walk *w, const struct block *body)
+{
+    if (!w->quiet) {
+        w->quiet = true;
+        walk_block(w, body, true);
+        w->quiet = false;
+    }
+    walk_block(w, body, true);
+}
+
+/* The origin of the element that a turn of the loop s gives. DESIGN: an
+   element of an array holds what the array holds, and `&e` gives a
+   reference into e. An element that a hook gives by value has no origin,
+   since `M-11` names the walk of an array alone. */
+static struct origin element_of(const struct escape_walk *w,
+                                const struct stmt *s)
+{
+    const struct expr *over = s->as.for_loop.over;
+    const struct expr *start = s->as.for_loop.hooks.start;
+    struct origin o;
+
+    if (start != NULL) {
+        return s->as.for_loop.by_pointer ? value_of(w, start) : no_origin;
+    }
+    if (over == NULL) {
+        return no_origin;
+    }
+    if (s->as.for_loop.by_pointer) {
+        return is_view(over->type) ? value_of(w, over) : place_of(w, over);
+    }
+    o = value_of(w, over);
+    return is_view(over->type) ? read_through(w, o) : o;
+}
+
 static void walk_for(struct escape_walk *w, const struct stmt *s)
 {
     const struct iteration *it = &s->as.for_loop.hooks;
     const struct block *body = s->as.for_loop.body;
+    struct origin o;
     size_t i;
 
     walk_expr(w, s->as.for_loop.low);
@@ -1051,38 +1315,45 @@ static void walk_for(struct escape_walk *w, const struct stmt *s)
     }
     walk_expr(w, it->start);
     walk_expr(w, it->step);
+    o = element_of(w, s);
     for (i = 0; body != NULL && i < s->as.for_loop.name_count; i++) {
-        if (s->as.for_loop.names[i].symbol != NULL) {
-            declare(w, s->as.for_loop.names[i].symbol, w->depth + 1,
-                    body->end.line);
+        const struct symbol *name = s->as.for_loop.names[i].symbol;
+        if (name != NULL) {
+            size_t at = declare(w, name, w->depth + 1, body->end.line);
+            if (sema_holds_pointer(name->type)) {
+                w->locals[at].value = o;
+            }
         }
     }
-    walk_block(w, body, true);
+    if (body != NULL) {
+        walk_loop_body(w, body);
+    }
 }
 
 static void walk_return(struct escape_walk *w, const struct stmt *s)
 {
-    const struct escape_local *root;
+    struct origin o;
 
     walk_expr(w, s->as.return_value);
-    root = root_of(w, s->as.return_value);
-    if (root != NULL && root->symbol->frame == w->frame) {
-        refuse(w, s->as.return_value->pos, root, ESCAPE_RETURNED, NULL);
+    o = value_of(w, s->as.return_value);
+    if (o.local > 0 && w->locals[o.local - 1].symbol->frame == w->frame) {
+        refuse_local(w, s->as.return_value->pos, o);
     }
 }
 
 /* DESIGN: a `yield` gives its value to the expression of the handler,
    which stands outside the handler's block. A reference to a local of
    that block outlives it. One to a local outside the handler goes on
-   with the value, and the pass follows no value of a call. */
+   with the value of the call. */
 static void walk_yield(struct escape_walk *w, const struct stmt *s)
 {
-    const struct escape_local *root;
+    struct origin o;
 
     walk_expr(w, s->as.yielded);
-    root = root_of(w, s->as.yielded);
-    if (root != NULL && w->handler >= 0 && root->depth >= w->handler) {
-        refuse(w, s->as.yielded->pos, root, ESCAPE_YIELDED, NULL);
+    o = value_of(w, s->as.yielded);
+    if (o.local > 0 && w->handler >= 0 &&
+        depth_of(w, o.local) >= w->handler) {
+        refuse_local(w, s->as.yielded->pos, o);
     }
 }
 
@@ -1117,7 +1388,7 @@ static void walk_stmt(struct escape_walk *w, const struct stmt *s)
         return;
     case STMT_WHILE:
         walk_expr(w, s->as.loop.cond);
-        walk_block(w, s->as.loop.body, true);
+        walk_loop_body(w, s->as.loop.body);
         return;
     case STMT_FOR:
         walk_for(w, s);

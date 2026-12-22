@@ -10,9 +10,10 @@ struct Rows
 	rows: [][2]i32,
 }
 
+let cells: [2][2]i32 = [[1, 2], [3, 4]];
+
 fn main() -> int
 {
-	let cells: [2][2]i32 = [[1, 2], [3, 4]];
 	let a = List<[][2]i32> { };
 	a.push(cells[0..2]);
 	io.println(f"{a}");

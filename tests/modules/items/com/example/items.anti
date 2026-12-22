@@ -101,7 +101,7 @@ pub class Stack<T>
 	pub top: ?T,
 	pub depth: int = 0,
 
-	pub fn push(self, v: T)
+	pub fn push(self, keep v: T)
 	{
 		self.top = v;
 		self.depth += 1;

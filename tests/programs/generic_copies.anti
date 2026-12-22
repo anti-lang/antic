@@ -50,7 +50,7 @@ class List<T>
 	pub own items: []T,
 	pub count: int = 0,
 
-	pub fn push(self, value: T)
+	pub fn push(self, keep value: T)
 	{
 		if self.count == self.items.len {
 			let grown = room<T>(self.items.len * 2 + 4);
@@ -110,7 +110,7 @@ class Counter<T: add> inherits Source<T>
 	pub step: T,
 	pub at: T,
 
-	fn construct(self, start: T, step: T)
+	fn construct(self, keep start: T, keep step: T)
 	{
 		self.at = start;
 		self.step = step;

@@ -1,0 +1,18 @@
+//! The handler deletes the error it binds, so a list takes no pointer to it.
+
+import anti.collection.{List};
+import anti.lang;
+
+fn failing() may fail
+{
+	fail "refused";
+}
+
+fn main() -> int
+{
+	let all = List<*lang.Error> { };
+	failing() catch e {
+		all.push(e);
+	};
+	return all.len();
+}

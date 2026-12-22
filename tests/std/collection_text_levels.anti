@@ -21,13 +21,14 @@ struct Tags
 	tags: [2]Tag,
 }
 
+let singles: [2]f32 = [1.5, 2.5];
+let doubles: [1]f64 = [3.5];
+
 fn main() -> int
 {
-	let singles: [2]f32 = [1.5, 2.5];
 	let a = List<[]f32> { };
 	a.push(singles[0..2]);
 	io.println(f"{a}");
-	let doubles: [1]f64 = [3.5];
 	let b = List<[]f64> { };
 	b.push(doubles[0..1]);
 	io.println(f"{b}");

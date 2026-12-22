@@ -149,8 +149,9 @@ fn slice_literals()
 fn calls()
 {
 	let p = Point { x: 1, y: 2 };
-	let q = Point { x: 3, y: 4 };
-	let points: [2]?*Point = [none, &q];
+	let q = alloc Point { x: 3, y: 4 };
+	defer free(q);
+	let points: [2]?*Point = [none, q];
 	let m = nth<?*Point>(points[0..2], 1);
 	printf("call nullable pointer %lld\n".ptr, (m ?? &p).x);
 	let numbers: [2]?int = [none, 5];

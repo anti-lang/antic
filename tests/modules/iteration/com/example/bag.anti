@@ -60,7 +60,7 @@ pub class Shelf
 		},
 	},
 
-	pub fn add(self, n: int, at: lang.SourceLocation = here)
+	pub fn add(self, n: int, keep at: lang.SourceLocation = here)
 	{
 		self.items[self.count] = n;
 		self.count = self.count + 1;

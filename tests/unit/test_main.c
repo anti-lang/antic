@@ -58,6 +58,7 @@ void test_fmt(void);
 void test_files(void);
 void test_tool_platform(void);
 void test_interface(void);
+void test_escape(void);
 void test_contract(void);
 void test_memcheck(void);
 void test_units(void);
@@ -125,6 +126,7 @@ static const struct group groups[] = {
     {"files", test_files},
     {"tool_platform", test_tool_platform},
     {"interface", test_interface},
+    {"escape", test_escape},
     {"contract", test_contract},
     {"memcheck", test_memcheck},
     {"units", test_units},

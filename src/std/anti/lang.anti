@@ -263,7 +263,7 @@ pub class Error
 	///
 	/// `of_format` calls it, with the text that an `f"..."` wrote for the
 	/// error.
-	fn of_text(message: str) -> *Error
+	fn of_text(keep message: str) -> *Error
 	{
 		/* DESIGN: private, and the compiler calls it in every module, by the
 		   record of the class in the library file. A program that could call

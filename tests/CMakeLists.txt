@@ -493,6 +493,7 @@ add_executable(antic_unit_tests
     unit/test_fmt.c
     unit/test_files.c
     unit/test_tool_platform.c
+    unit/test_escape.c
     unit/test_interface.c
     unit/test_contract.c
     ${unit_rt_sources})
@@ -3626,6 +3627,7 @@ foreach(case
         "modules_function_as_a_type|items"
         "modules_generic_class_built_without_its_argument|items"
         "modules_generic_without_its_two_arguments|items"
+        "modules_keep_of_a_library|items"
         "modules_member_private_concrete_function|levels"
         "modules_member_private_field|levels"
         "modules_member_private_field_from_a_class_below|levels"

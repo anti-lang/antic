@@ -16,7 +16,7 @@ class Node
 	own left: ?*Node = none,
 	own right: ?*Node = none,
 
-	pub fn grow(self, l: ?*Node, r: ?*Node)
+	pub fn grow(self, keep l: ?*Node, keep r: ?*Node)
 	{
 		self.left = l;
 		self.right = r;

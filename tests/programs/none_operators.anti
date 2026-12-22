@@ -55,9 +55,11 @@ fn show(p: ?*Node)
 
 fn main() -> int
 {
-	let c = Node { value: 3 };
-	let b = Node { value: 2, next: &c };
-	let a = Node { value: 1, next: &b };
+	let c = alloc Node { value: 3 };
+	defer delete(c);
+	let b = alloc Node { value: 2, next: c };
+	defer delete(b);
+	let a = Node { value: 1, next: b };
 	let fallback = Node { value: 99 };
 	let head: ?*Node = &a;
 	let empty: ?*Node = none;
@@ -66,14 +68,14 @@ fn main() -> int
 	let other = empty ?? &fallback;
 	printf("coalesce %d %d\n".ptr, first.value as c.int, other.value as c.int);
 	show(empty ?? empty);
-	let chained = empty ?? empty ?? &c;
+	let chained = empty ?? empty ?? c;
 	printf("chain %d\n".ptr, chained.value as c.int);
 	let left = 0;
 	let right = 0;
-	let once = counted(head, &left) ?? counted(&b, &right) ?? &fallback;
+	let once = counted(head, &left) ?? counted(b, &right) ?? &fallback;
 	printf("once %d %d %d\n".ptr, once.value as c.int, left as c.int,
 		right as c.int);
-	let taken = counted(empty, &left) ?? counted(&b, &right) ?? &fallback;
+	let taken = counted(empty, &left) ?? counted(b, &right) ?? &fallback;
 	printf("taken %d %d %d\n".ptr, taken.value as c.int, left as c.int,
 		right as c.int);
 	if head ?? &fallback == &a {

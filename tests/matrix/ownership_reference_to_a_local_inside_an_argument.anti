@@ -1,0 +1,23 @@
+//! A local reference is an argument itself, and no part of one. The function
+//! could store the slice it reads from `h`, and nothing would say so.
+
+struct Holder
+{
+	xs: []int,
+}
+
+fn total(h: *Holder) -> int
+{
+	let sum = 0;
+	for x in h.xs {
+		sum += x;
+	}
+	return sum;
+}
+
+fn main() -> int
+{
+	let arr = [1, 2, 3, 4];
+	let h = Holder { xs: arr[0..4] };
+	return total(&h);
+}

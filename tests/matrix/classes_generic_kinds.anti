@@ -374,16 +374,19 @@ fn kind_17(x: int, numbers: []int, point: *Point, named: *Named)
 	printf("fixed array: %d %d %d %d\n".ptr, got[1] as c.int, through[1] as c.int, inside, next[1] as c.int);
 }
 
+/// What the pointers of `kind_18` and `kind_19` point at.
+let pointed: int = 7;
+
 fn kind_18(x: int, numbers: []int, point: *Point, named: *Named)
 {
 	let some: ?int = 13;
-	let box = Box<*int> { v: &x };
+	let box = Box<*int> { v: &pointed };
 	let got = box.get();
-	let through = same<*int>(&x);
+	let through = same<*int>(&pointed);
 	let inside = 0 as c.int;
-	let wrapped = Wrap<*int> { value: &x };
+	let wrapped = Wrap<*int> { value: &pointed };
 	inside = *wrapped.value as c.int;
-	let fixed = Fixed<*int> { v: &x };
+	let fixed = Fixed<*int> { v: &pointed };
 	let source: *Source<*int> = &fixed;
 	let next = source.next();
 	printf("pointer: %d %d %d %d\n".ptr, *got as c.int, *through as c.int, inside, *next as c.int);
@@ -392,13 +395,13 @@ fn kind_18(x: int, numbers: []int, point: *Point, named: *Named)
 fn kind_19(x: int, numbers: []int, point: *Point, named: *Named)
 {
 	let some: ?int = 13;
-	let box = Box<?*int> { v: pass(&x) };
+	let box = Box<?*int> { v: pass(&pointed) };
 	let got = box.get();
-	let through = same<?*int>(pass(&x));
+	let through = same<?*int>(pass(&pointed));
 	let inside = 0 as c.int;
-	let wrapped = Wrap<?*int> { value: pass(&x) };
+	let wrapped = Wrap<?*int> { value: pass(&pointed) };
 	inside = (wrapped.value != none) as c.int;
-	let fixed = Fixed<?*int> { v: pass(&x) };
+	let fixed = Fixed<?*int> { v: pass(&pointed) };
 	let source: *Source<?*int> = &fixed;
 	let next = source.next();
 	printf("nullable pointer: %d %d %d %d\n".ptr, (got != none) as c.int, (through != none) as c.int, inside, (next != none) as c.int);

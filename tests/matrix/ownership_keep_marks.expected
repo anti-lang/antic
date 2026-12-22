@@ -1,0 +1,7 @@
+exit 0
+class: 1 enemies, hp 3
+generic: 7 5
+interface: 7
+concrete: 7
+lent: 5 7
+own add: 5

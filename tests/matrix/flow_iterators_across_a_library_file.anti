@@ -12,7 +12,8 @@ fn main() -> int
 	for x in (lib.Count { at: 0, end: 4 }) {
 		sum += x;
 	}
-	let room = lib.Room<int> { items: [1, 2, 3] };
+	let room = alloc lib.Room<int> { items: [1, 2, 3] };
+	defer delete(room);
 	for p in room {
 		*p *= 2;
 	}

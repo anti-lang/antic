@@ -63,7 +63,7 @@ fn write_element(out: *lang.Sink, at: ?*byte, arg: ?*byte)
 
 /// Count a change made at `at` in `changes`, which a `for` over the collection
 /// sees.
-fn note_change(changes: *lang.Changes, at: lang.SourceLocation)
+fn note_change(changes: *lang.Changes, keep at: lang.SourceLocation)
 {
 	changes.count += 1;
 	changes.at = at;
@@ -92,7 +92,7 @@ pub class List<T>
 	changes: lang.Changes = UNCHANGED,
 
 	/// Add `v` at the end.
-	pub fn push(self, v: T, at: lang.SourceLocation = here)
+	pub fn push(self, keep v: T, keep at: lang.SourceLocation = here)
 	{
 		if self.used == self.room {
 			self.grow();
@@ -104,7 +104,7 @@ pub class List<T>
 	}
 
 	/// Take the last element off the end, or `none` when the list is empty.
-	pub fn pop(self, at: lang.SourceLocation = here) -> ?T
+	pub fn pop(self, keep at: lang.SourceLocation = here) -> ?T
 	{
 		if self.used == 0 {
 			return none;
@@ -126,7 +126,7 @@ pub class List<T>
 
 	/// Replace the element at `i` with `v`. Nothing deletes what the element it
 	/// replaces points at.
-	pub fn set(self, i: int, v: T)
+	pub fn set(self, i: int, keep v: T)
 	{
 		let slots = self.items();
 		slots[i] = v;
@@ -134,7 +134,7 @@ pub class List<T>
 
 	/// Insert `v` before the element at `i`, or at the end when `i` is `len()`.
 	/// The elements from `i` on move one place up.
-	pub fn insert(self, i: int, v: T, at: lang.SourceLocation = here)
+	pub fn insert(self, i: int, keep v: T, keep at: lang.SourceLocation = here)
 	{
 		if self.used == self.room {
 			self.grow();
@@ -153,7 +153,7 @@ pub class List<T>
 
 	/// Remove the element at `i` and give it. The elements after it move one
 	/// place down.
-	pub fn remove(self, i: int, at: lang.SourceLocation = here) -> T
+	pub fn remove(self, i: int, keep at: lang.SourceLocation = here) -> T
 	{
 		let slots = self.items();
 		let gone = slots[i];
@@ -173,7 +173,7 @@ pub class List<T>
 	}
 
 	/// Remove every element. The list keeps its memory for the next ones.
-	pub fn clear(self, at: lang.SourceLocation = here)
+	pub fn clear(self, keep at: lang.SourceLocation = here)
 	{
 		self.used = 0;
 		note_change(&self.changes, at);
@@ -199,7 +199,7 @@ pub class List<T>
 		return self.items()[i];
 	}
 
-	operator fn set_index(self, i: int, v: T)
+	operator fn set_index(self, i: int, keep v: T)
 	{
 		self.set(i, v);
 	}
@@ -552,7 +552,7 @@ struct Table<E>
 	}
 
 	/// Add `e` of the marked hash `h` at the end. No entry has its key.
-	fn append(self, h: u64, e: E, at: lang.SourceLocation)
+	fn append(self, h: u64, keep e: E, keep at: lang.SourceLocation)
 	{
 		if self.used == self.room {
 			self.make_room();
@@ -568,7 +568,7 @@ struct Table<E>
 	}
 
 	/// Remove the entry at the position `found` and give it.
-	fn take(self, found: int, at: lang.SourceLocation) -> E
+	fn take(self, found: int, keep at: lang.SourceLocation) -> E
 	{
 		let hashes = self.hashes else { lang.missing(); };
 		self.forget(found);
@@ -579,7 +579,7 @@ struct Table<E>
 	}
 
 	/// Remove every entry. The table keeps its room for the next ones.
-	fn clear(self, at: lang.SourceLocation)
+	fn clear(self, keep at: lang.SourceLocation)
 	{
 		if let buckets = self.buckets {
 			memset(buckets as ?*byte, 0,
@@ -662,13 +662,13 @@ struct Table<E>
 		let hashes = alloc [n]u64;
 		let buckets = alloc [2 * bucket_count]u64;
 		let old = *self;
+		let walk = self.walk();
 		self.entries = entries;
 		self.hashes = hashes.ptr;
 		self.buckets = buckets.ptr;
 		self.room = n;
 		self.bucket_count = bucket_count;
 		self.used = 0;
-		let walk = old.walk();
 		while true do {
 			let e = walk.next() else { break; };
 			let h = walk.hash();
@@ -726,7 +726,7 @@ pub class Map<K: eq + hash, V>
 
 	/// Write `v` under `k`, replacing the value there. A new key goes to the
 	/// end of the order. Nothing deletes what the value it replaces points at.
-	pub fn set(self, k: K, v: V, at: lang.SourceLocation = here)
+	pub fn set(self, keep k: K, keep v: V, keep at: lang.SourceLocation = here)
 	{
 		let h = self.entries.marked(k.hash());
 		let found = self.entries.position(h, fn(e) {
@@ -757,7 +757,7 @@ pub class Map<K: eq + hash, V>
 	}
 
 	/// Remove the entry of `k` and give its value, or `none`.
-	pub fn remove(self, k: K, at: lang.SourceLocation = here) -> ?V
+	pub fn remove(self, k: K, keep at: lang.SourceLocation = here) -> ?V
 	{
 		let found = self.find(k);
 		if found < 0 {
@@ -773,7 +773,7 @@ pub class Map<K: eq + hash, V>
 	}
 
 	/// Remove every entry. The map keeps its memory for the next ones.
-	pub fn clear(self, at: lang.SourceLocation = here)
+	pub fn clear(self, keep at: lang.SourceLocation = here)
 	{
 		self.entries.clear(at);
 	}
@@ -931,7 +931,7 @@ pub class Set<T: eq + hash>
 	entries: Table<T> = Table<T> { },
 
 	/// Add `v`. Gives `false` when the set holds it already.
-	pub fn add(self, v: T, at: lang.SourceLocation = here) -> bool
+	pub fn add(self, keep v: T, keep at: lang.SourceLocation = here) -> bool
 	{
 		let h = self.entries.marked(v.hash());
 		let found = self.entries.position(h, fn(e) {
@@ -951,7 +951,7 @@ pub class Set<T: eq + hash>
 	}
 
 	/// Remove `v`. Gives `false` when the set does not hold it.
-	pub fn remove(self, v: T, at: lang.SourceLocation = here) -> bool
+	pub fn remove(self, v: T, keep at: lang.SourceLocation = here) -> bool
 	{
 		let found = self.find(v);
 		if found < 0 {
@@ -968,7 +968,7 @@ pub class Set<T: eq + hash>
 	}
 
 	/// Remove every element. The set keeps its memory for the next ones.
-	pub fn clear(self, at: lang.SourceLocation = here)
+	pub fn clear(self, keep at: lang.SourceLocation = here)
 	{
 		self.entries.clear(at);
 	}

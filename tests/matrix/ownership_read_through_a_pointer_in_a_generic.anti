@@ -23,12 +23,13 @@ fn twin<T>(p: *T) -> T
 	return *p;
 }
 
+let numbers: [3]int = [1, 2, 3];
+
 fn main() -> int
 {
 	let text = "seven";
 	let text2 = twin<str>(&text);
 	printf("str: %d\n".ptr, text2.len as c.int);
-	let numbers = [1, 2, 3];
 	let part: []int = numbers[0..2];
 	let part2 = twin<[]int>(&part);
 	printf("slice: %d %d\n".ptr, part2.len as c.int, part2[1] as c.int);

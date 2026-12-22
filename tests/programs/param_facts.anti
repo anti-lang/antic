@@ -35,7 +35,7 @@ fn corner(p: *Point, read: bool) -> int
 	return 1;
 }
 
-fn adopt(h: *Holder, n: *Node) -> int
+fn adopt(h: *Holder, keep n: *Node) -> int
 {
 	h.node = n;
 	let m = h.node else {

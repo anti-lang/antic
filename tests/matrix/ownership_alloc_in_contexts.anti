@@ -337,7 +337,7 @@ struct Slot<T>
 
 /// The generic body: a literal of a generic struct, `alloc [n]T` and `delete`
 /// of an object and of the literal.
-fn in_generic<T: Default>(x: T, y: T, k: int, m: *Marks) -> []T
+fn in_generic<T: Default>(x: T, keep y: T, k: int, m: *Marks) -> []T
 {
 	let p = alloc Slot<T> { held: x };
 	m.literal = k;

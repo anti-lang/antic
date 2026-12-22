@@ -1,0 +1,1 @@
+modules_keep_of_a_library.anti:10:9: error: `&x` refers to the local `x`, which ends at line 12 [escaping-local]

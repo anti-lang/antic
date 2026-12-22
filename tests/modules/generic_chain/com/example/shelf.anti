@@ -15,7 +15,7 @@ pub class Row<T>
 	pub count: int = 0,
 
 	/// Add `x` after the last value.
-	pub fn add(self, x: T)
+	pub fn add(self, keep x: T)
 	{
 		self.items[self.count] = x;
 		self.count += 1;
@@ -29,7 +29,7 @@ pub class Shelf<T> inherits slots.Slots<T>
 	pub turns: [ROOM]int = [0; ROOM],
 
 	/// Take the next slot for `x` and give its ticket.
-	pub fn put(self, x: T) -> slots.Ticket<T>
+	pub fn put(self, keep x: T) -> slots.Ticket<T>
 	{
 		let i = self.count;
 		self.items[i] = x;
@@ -38,7 +38,7 @@ pub class Shelf<T> inherits slots.Slots<T>
 	}
 
 	/// Put `x` into the slot of `t`, which leaves `t` without an element.
-	pub fn change(self, t: slots.Ticket<T>, x: T) -> slots.Ticket<T>
+	pub fn change(self, t: slots.Ticket<T>, keep x: T) -> slots.Ticket<T>
 	{
 		self.items[t.slot] = x;
 		self.turns[t.slot] += 1;

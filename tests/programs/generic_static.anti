@@ -11,7 +11,7 @@ class Box<T: Default>
 	pub own items: []T,
 	pub count: int = 0,
 
-	pub fn make(n: int, fill: T) -> *Box<T>
+	pub fn make(n: int, keep fill: T) -> *Box<T>
 	{
 		let room = alloc [n]T;
 		let i = 0;

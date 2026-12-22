@@ -1,0 +1,39 @@
+//! The marks `keep` of a library travel in its library file, those of a class,
+//! a generic, an interface and an `extern fn`. The program passes what outlives
+//! the library, and lends a local where nothing keeps it.
+
+import anti.c;
+import matrix.ownership_keep_across_a_library_file_lib as lib;
+
+// done: M-11 libfile
+
+extern fn printf(format: ?*byte, ...) -> c.int;
+
+class Tail implements lib.Sink
+{
+	pub p: ?*int = none,
+
+	pub fn take(self, keep p: *int)
+	{
+		self.p = p;
+	}
+}
+
+fn main() -> int
+{
+	let n = alloc(int, 1) else { return 1; };
+	defer free(n);
+	*n = 7;
+	let x = 5;
+	let held = lib.Held { };
+	held.hold(n);
+	printf("class: %d\n".ptr, held.read() as c.int);
+	let slot = lib.Slot<*int> { value: n };
+	slot.put(n);
+	printf("generic: %d %d\n".ptr, *slot.value as c.int, *lib.same(&x) as c.int);
+	let tail = alloc Tail { };
+	defer delete(tail);
+	lib.through(tail, n);
+	printf("interface: %d\n".ptr, *(tail.p ?? &x) as c.int);
+	return 0;
+}

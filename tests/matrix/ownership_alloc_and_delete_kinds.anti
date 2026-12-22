@@ -42,10 +42,12 @@ fn find(p: *Node, yes: bool) -> ?*Node
 	return none;
 }
 
+/// What the slices and the pointers below reach, which outlives them.
+let numbers: [3]int = [1, 2, 3];
+let x: int = 5;
+
 fn elements() -> int
 {
-	let numbers = [1, 2, 3];
-	let x = 5;
 	let slices = alloc [2][]int;
 	slices[0] = numbers[0..2];
 	slices[1] = numbers[1..3];

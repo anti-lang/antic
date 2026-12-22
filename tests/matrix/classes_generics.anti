@@ -57,7 +57,7 @@ class Stack<T>
 	items: [4]T,
 	pub count: int = 0,
 
-	fn construct(self, fill: T)
+	fn construct(self, keep fill: T)
 	{
 		self.items = [fill; 4];
 	}
@@ -67,7 +67,7 @@ class Stack<T>
 		return Slot<T> { value: self.items[self.count - 1], at: self.count - 1 };
 	}
 
-	pub fn push(self, v: T)
+	pub fn push(self, keep v: T)
 	{
 		self.items[self.count] = v;
 		self.count += 1;

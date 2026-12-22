@@ -17,10 +17,11 @@ fn pick<T>(items: []T, i: int) -> T
 	return items[i];
 }
 
+let p: Person = Person { age: 30 };
+let o: Order = Order { total: 12 };
+
 fn main() -> int
 {
-	let p = Person { age: 30 };
-	let o = Order { total: 12 };
 	let people = [&p];
 	let orders = [&o];
 	let numbers = [5];

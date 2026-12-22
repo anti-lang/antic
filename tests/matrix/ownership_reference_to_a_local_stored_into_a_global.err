@@ -1,1 +1,1 @@
-ownership_reference_to_a_local_stored_into_a_global.anti:9:9: error: a reference to `x` is stored into the global `seen`, and `x` ends at line 10 [escaping-local]
+ownership_reference_to_a_local_stored_into_a_global.anti:9:9: error: `&x` refers to the local `x`, which ends at line 10 [escaping-local]

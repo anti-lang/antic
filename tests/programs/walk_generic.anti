@@ -19,7 +19,7 @@ class Stack<T>
 		},
 	},
 
-	pub fn push(self, v: T, at: lang.SourceLocation = here)
+	pub fn push(self, keep v: T, keep at: lang.SourceLocation = here)
 	{
 		self.items[self.count] = v;
 		self.count += 1;
@@ -83,7 +83,7 @@ fn count_of<T>(s: *Stack<T>) -> int
 	return n;
 }
 
-fn fill<T>(s: *Stack<T>, v: T)
+fn fill<T>(s: *Stack<T>, keep v: T)
 {
 	for x in s.refs() {
 		*x = v;

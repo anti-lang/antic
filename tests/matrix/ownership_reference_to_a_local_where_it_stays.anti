@@ -116,8 +116,7 @@ fn captured()
 fn allocated()
 {
 	let x = 14;
-	let h = alloc Holder { p: none };
-	h.p = &x;
+	let h = alloc Holder { p: &x };
 	if let q = h.p {
 		say(f"memory the function allocated: {*q}");
 	}

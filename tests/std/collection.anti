@@ -14,7 +14,8 @@ class Item
 
 fn main() -> int
 {
-	let list = List<*Item> { };
+	let list = alloc List<*Item> { };
+	defer delete(list);
 	let i = 0;
 	while i < 100 do {
 		list.push(alloc Item { n: i });

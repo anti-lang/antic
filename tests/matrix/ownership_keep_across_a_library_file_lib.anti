@@ -1,0 +1,43 @@
+//! The functions of `ownership_keep_across_a_library_file` that keep a
+//! parameter, and one that lends it.
+
+pub class Held
+{
+	p: ?*int = none,
+
+	pub fn hold(self, keep p: *int)
+	{
+		self.p = p;
+	}
+
+	pub fn read(self) -> int
+	{
+		let p = self.p else { return 0; };
+		return *p;
+	}
+}
+
+pub class Slot<T>
+{
+	pub value: T,
+
+	pub fn put(self, keep v: T)
+	{
+		self.value = v;
+	}
+}
+
+pub interface Sink
+{
+	fn take(self, keep p: *int);
+}
+
+pub fn through(s: *Sink, keep p: *int)
+{
+	s.take(p);
+}
+
+pub fn same<T>(v: T) -> T
+{
+	return v;
+}

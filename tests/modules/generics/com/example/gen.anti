@@ -56,7 +56,7 @@ pub class List<T>
 	pub own items: []T,
 	pub count: int = 0,
 
-	pub fn push(self, value: T)
+	pub fn push(self, keep value: T)
 	{
 		if self.count == self.items.len {
 			self.grow();

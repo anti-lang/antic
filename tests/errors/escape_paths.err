@@ -1,3 +1,5 @@
-escape_paths.anti:21:9: error: a reference to `x` is returned, and `x` ends at line 22 [escaping-local]
-escape_paths.anti:29:10: error: a reference to `b` is returned, and `b` ends at line 30 [escaping-local]
-escape_paths.anti:36:15: error: a reference to `x` is stored into an element of `p`, and `x` ends at line 37 [escaping-local]
+escape_paths.anti:21:9: error: `&x` refers to the local `x`, which ends at line 22 [escaping-local]
+escape_paths.anti:29:10: error: `&b` refers to the local `b`, which ends at line 30 [escaping-local]
+escape_paths.anti:36:15: error: `&x` refers to the local `x`, which ends at line 37 [escaping-local]
+escape_paths.anti:62:17: error: `&x` refers to the local `x`, which ends at line 63 [escaping-local]
+escape_paths.anti:69:12: error: `&x` refers to the local `x`, which ends at line 70 [escaping-local]

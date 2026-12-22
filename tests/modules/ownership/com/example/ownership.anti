@@ -86,7 +86,7 @@ pub fn run_alloc_of_many(k: int) -> []int
 	return q;
 }
 
-pub fn gen_alloc_of_many<T: Default>(x: T) -> []T
+pub fn gen_alloc_of_many<T: Default>(keep x: T) -> []T
 {
 	let q = alloc [2]T;
 	q[1] = x;

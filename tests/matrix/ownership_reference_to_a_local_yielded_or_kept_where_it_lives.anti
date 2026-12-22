@@ -1,10 +1,9 @@
 //! Escaping-local passes a `yield` of a reference to a local declared outside
-//! the handler, which still lives where the value of the call is taken, and a
-//! collection of the same block that takes the address of a local, which ends
-//! with the local. Each prints the value it reads through the reference.
+//! the handler, which still lives where the value of the call is taken, and an
+//! array of the same block that takes the address of a local, which ends with
+//! the local. Each prints the value it reads through the reference.
 
 import anti.c;
-import anti.collection;
 import anti.lang;
 
 extern fn printf(format: ?*byte, ...) -> c.int;
@@ -26,18 +25,14 @@ fn yielded() -> int
 fn same_block() -> int
 {
 	let x = 7;
-	let all = collection.List<*int> { };
-	all.push(&x);
-	let total = 0;
-	for p in all {
-		total += *p;
-	}
-	return total;
+	let all: [2]?*int = [none, none];
+	all[1] = &x;
+	return *(all[1] ?? &x);
 }
 
 fn main() -> int
 {
 	printf("yield of an outer local: %d\n".ptr, yielded() as c.int);
-	printf("collection of the same block: %d\n".ptr, same_block() as c.int);
+	printf("element of the same block: %d\n".ptr, same_block() as c.int);
 	return 0;
 }

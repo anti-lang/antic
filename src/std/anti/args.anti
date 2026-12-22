@@ -45,7 +45,7 @@ pub class Parser
 	said: text.Builder = text.Builder { },
 
 	/// A parser for `program`, which `about` describes in one line.
-	fn construct(self, program: str, about: str)
+	fn construct(self, keep program: str, keep about: str)
 	{
 		self.options = []Option { ptr: none, len: 0 };
 		self.rest = []str { ptr: none, len: 0 };
@@ -57,7 +57,7 @@ pub class Parser
 	/// Declare an option that stands for itself.
 	///
 	/// `letter` is the byte of its one-letter form, or 0 for none.
-	pub fn flag(self, name: str, letter: byte, help: str)
+	pub fn flag(self, keep name: str, letter: byte, keep help: str)
 	{
 		self.declare(name, letter, help, false, "");
 	}
@@ -66,7 +66,7 @@ pub class Parser
 	///
 	/// `fallback` is the value of the option when the command line leaves it
 	/// out.
-	pub fn value(self, name: str, letter: byte, help: str, fallback: str)
+	pub fn value(self, keep name: str, letter: byte, keep help: str, keep fallback: str)
 	{
 		self.declare(name, letter, help, true, fallback);
 	}
@@ -296,8 +296,8 @@ pub class Parser
 	}
 
 	/// Add one option to the declarations.
-	fn declare(self, name: str, letter: byte, help: str, takes: bool,
-		fallback: str)
+	fn declare(self, keep name: str, letter: byte, keep help: str, takes: bool,
+		keep fallback: str)
 	{
 		self.reserve(self.count + 1);
 		self.options[self.count] = Option {
@@ -308,7 +308,7 @@ pub class Parser
 	}
 
 	/// Add one argument that is no option.
-	fn keep(self, arg: str)
+	fn keep(self, keep arg: str)
 	{
 		self.rest = grown<str>(self.rest, self.rest_count, self.rest_count + 1);
 		self.rest[self.rest_count] = arg;

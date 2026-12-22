@@ -31,7 +31,7 @@ pub class Slot<T>
 {
 	pub held: T,
 
-	pub fn put(self, x: T)
+	pub fn put(self, keep x: T)
 	{
 		seen += 1;
 		self.held = x;

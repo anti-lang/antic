@@ -47,11 +47,14 @@ fn total<T: Shape>(xs: []T) -> f64
 
 fn main() -> int
 {
-	let a = Square { side: 2.0 };
-	let b = Square { side: 3.0 };
-	let c = Strip { w: 1.0, h: 0.5 };
-	let sq: [2]*Square = [&a, &b];
-	let st: [3]*Strip = [&c; 3];
+	let a = alloc Square { side: 2.0 };
+	defer delete(a);
+	let b = alloc Square { side: 3.0 };
+	defer delete(b);
+	let c = alloc Strip { w: 1.0, h: 0.5 };
+	defer delete(c);
+	let sq: [2]*Square = [a, b];
+	let st: [3]*Strip = [c; 3];
 	say(f"{total(sq[0..2])} {total(st[0..3])}");
 	return 0;
 }

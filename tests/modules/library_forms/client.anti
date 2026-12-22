@@ -8,8 +8,9 @@ extern fn printf(format: ?*byte, ...) -> c.int;
 
 fn main() -> int
 {
-	let b = parts.Node<int> { value: 2, next: none };
-	let a = parts.Node<int> { value: 1, next: &b };
+	let b = alloc parts.Node<int> { value: 2, next: none };
+	defer free(b);
+	let a = parts.Node<int> { value: 1, next: b };
 	let long = size_of(c.long);
 	printf("constants %d %d\n".ptr, (parts.LOW + long) as c.int, (parts.MASK + long) as c.int);
 	printf("chain %d\n".ptr, parts.length(&a) as c.int);

@@ -67,21 +67,28 @@ fn show(s: str)
 	delete(s);
 }
 
+/// What the pointers and the slices below reach, which outlives the lists.
+let n: int = 7;
+let ones: [3]int = [1, 2, 3];
+let pair: [2]int = [7, 8];
+let spots: [2]Point = [Point { x: 1, y: 2 }, Point { x: 3, y: 4 }];
+
 fn pointers()
 {
-	let p = Point { x: 1, y: 2 };
+	let p = alloc Point { x: 1, y: 2 };
+	defer delete(p);
 	let points = List<*Point> { };
-	points.push(&p);
+	points.push(p);
 	show(text.format(f"{points}"));
 	let maybe = List<?*Point> { };
-	maybe.push(&p);
+	maybe.push(p);
 	maybe.push(none);
 	show(text.format(f"{maybe}"));
-	let s = Shape { side: 3 };
+	let s = alloc Shape { side: 3 };
+	defer delete(s);
 	let shapes = List<*Shape> { };
-	shapes.push(&s);
+	shapes.push(s);
 	show(text.format(f"{shapes}"));
-	let n = 7;
 	let ints = List<*int> { };
 	ints.push(&n);
 	show(text.format(f"{ints}"));
@@ -96,14 +103,12 @@ fn functions()
 
 fn slices()
 {
-	let a = [1, 2, 3];
 	let rows = List<[]int> { };
-	rows.push(a[0..3]);
-	rows.push(a[0..0]);
+	rows.push(ones[0..3]);
+	rows.push(ones[0..0]);
 	show(text.format(f"{rows}"));
-	let p = [Point { x: 1, y: 2 }, Point { x: 3, y: 4 }];
 	let points = List<[]Point> { };
-	points.push(p[0..2]);
+	points.push(spots[0..2]);
 	show(text.format(f"{points}"));
 	let out = text.Builder { };
 	rows.serialize(&out);
@@ -123,10 +128,10 @@ fn arrays()
 
 fn holders()
 {
-	let p = Point { x: 5, y: 6 };
-	let a = [7, 8];
+	let p = alloc Point { x: 5, y: 6 };
+	defer delete(p);
 	let holders = List<Holder> { };
-	holders.push(Holder { at: &p, none_at: none, run: twice, items: a[0..2] });
+	holders.push(Holder { at: p, none_at: none, run: twice, items: pair[0..2] });
 	show(text.format(f"{holders}"));
 }
 

@@ -40,27 +40,27 @@ fn eight() -> int
 	return 8;
 }
 
-fn optional(s: *Slot, q: *?*byte, to: *int) -> bool
+fn optional(s: *Slot, q: *?*byte, keep to: *int) -> bool
 {
 	s.p = to;
 	*q = none;
 	return s.p as ?*byte == none;
 }
 
-fn other_type(s: *Slot, q: **f64, to: *f64) -> bool
+fn other_type(s: *Slot, q: **f64, keep to: *f64) -> bool
 {
 	s.p = s.p;
 	*q = to;
 	return s.p as *byte == to as *byte;
 }
 
-fn text(s: *str, q: *?*byte, to: ?*byte) -> bool
+fn text(s: *str, q: *?*byte, keep to: ?*byte) -> bool
 {
 	*q = to;
 	return (*s).ptr == to;
 }
 
-fn slice(s: *[]int, q: **int, to: *int) -> int
+fn slice(s: *[]int, q: **int, keep to: *int) -> int
 {
 	*q = to;
 	return (*s)[0];
@@ -81,11 +81,14 @@ fn function_bytes(s: *Slot, q: *?*byte) -> bool
 	return *q != none;
 }
 
+/// What the pointers of the objects below reach.
+let a: int = 1;
+let b: int = 2;
+let x: f64 = 0.5;
+let ints: [2]int = [3, 4];
+
 fn main() -> int
 {
-	let a = 1;
-	let b = 2;
-	let x: f64 = 0.5;
 	let s = alloc Slot { p: &a, f: seven };
 	let spare = alloc Slot { p: &a, f: seven };
 	let p = either(&s.p as *byte, &spare.p as *byte);
@@ -93,7 +96,6 @@ fn main() -> int
 	printf("optional %d\n".ptr, optional(s, p as *?*byte, &b) as c.int);
 	printf("other type %d\n".ptr,
 		other_type(s, p as **f64, &x) as c.int);
-	let ints: [2]int = [3, 4];
 	let n = alloc Named { name: "abc", items: ints[0..2] };
 	let other = alloc Named { name: "abc", items: ints[0..2] };
 	let w = either(&n.name as *byte, &other.name as *byte);

@@ -1,0 +1,1 @@
+ownership_reference_to_a_local_inside_an_argument.anti:22:15: error: `h` holds the local reference `arr[0..4]`, pass it alone [escaping-local]

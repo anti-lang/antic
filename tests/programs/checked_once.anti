@@ -61,7 +61,7 @@ class Sprite
 	pub r: Ref = Ref { n: 0, p: none },
 }
 
-fn pick(r: Ref, s: *Sprite) -> *Sprite
+fn pick(keep r: Ref, s: *Sprite) -> *Sprite
 {
 	s.r = r;
 	return s;

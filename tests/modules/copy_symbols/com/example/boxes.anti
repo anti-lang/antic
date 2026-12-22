@@ -10,7 +10,7 @@ pub class Box<T>
 	pub count: c.int = 0,
 
 	/// Put a value in.
-	pub fn add(self, value: T)
+	pub fn add(self, keep value: T)
 	{
 		self.items[self.count as int] = value;
 		self.count = self.count + 1;

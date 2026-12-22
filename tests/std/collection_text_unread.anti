@@ -27,13 +27,16 @@ struct Unread
 
 fn main() -> int
 {
-	let b = Bits { i: 4 };
+	let b = alloc Bits { i: 4 };
+	defer delete(b);
 	let pointers = List<?*Bits> { };
-	pointers.push(&b);
+	pointers.push(b);
 	io.println(f"{pointers}");
-	let row: [1]Bits = [Bits { i: 1 }];
+	let row = alloc [1]Bits;
+	defer delete(row);
+	row[0] = Bits { i: 1 };
 	let slices = List<[]Bits> { };
-	slices.push(row[0..1]);
+	slices.push(row);
 	io.println(f"{slices}");
 	let arrays = List<[2]Bits> { };
 	arrays.push([Bits { i: 1 }, Bits { i: 2 }]);

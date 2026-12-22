@@ -1,0 +1,143 @@
+//! A parameter marked `keep` is stored, and one without the mark is read,
+//! written through, passed on and returned. The marks of a generic, of a
+//! `concrete fn`, of `self` and of a function of an interface hold as well.
+//! State that is shared by pointer comes from `alloc`.
+
+import anti.c;
+import anti.collection.{List};
+
+// [M-14] [M-19]
+// done: M-11 generic dev_release
+
+extern fn printf(format: ?*byte, ...) -> c.int;
+
+class Enemy
+{
+	pub hp: int = 10,
+	pub wave: ?*Wave = none,
+}
+
+class Wave
+{
+	pub enemies: List<*Enemy>,
+
+	pub fn add(self, keep e: *Enemy)
+	{
+		self.enemies.push(e);
+	}
+
+	pub fn join(keep self, e: *Enemy)
+	{
+		e.wave = self;
+	}
+}
+
+class Slot<T>
+{
+	pub value: T,
+
+	pub fn put(self, keep v: T)
+	{
+		self.value = v;
+	}
+
+	pub fn same(self, v: T) -> T
+	{
+		let held = v;
+		return held;
+	}
+}
+
+interface Sink
+{
+	fn take(self, keep p: *int);
+}
+
+class Last implements Sink
+{
+	pub p: ?*int = none,
+
+	pub fn take(self, keep p: *int)
+	{
+		self.p = p;
+	}
+}
+
+class Base
+{
+	pub fn note(self, keep p: *int)
+	{
+		*p += 1;
+	}
+}
+
+class Below inherits Base
+{
+	pub at: ?*int = none,
+
+	concrete fn note(self, keep q: *int)
+	{
+		self.at = q;
+	}
+}
+
+class Bag inherits List<*int>
+{
+	/// A function of the program with the name of one of the collection. It
+	/// reads its argument and stores nothing.
+	pub fn add(self, p: *int) -> int
+	{
+		return *p + self.len();
+	}
+}
+
+fn first(a: *int, b: *int) -> *int
+{
+	*b += *a;
+	let p = a;
+	return p;
+}
+
+fn through(s: *Sink, keep p: *int)
+{
+	s.take(p);
+}
+
+fn main() -> int
+{
+	let w = alloc Wave { };
+	defer delete(w);
+	let e = alloc Enemy { hp: 3 };
+	defer delete(e);
+	w.add(e);
+	w.join(e);
+	let back = e.wave else { return 1; };
+	printf("class: %d enemies, hp %d\n".ptr, back.enemies.len() as c.int,
+		(back.enemies.get(0) ?? e).hp as c.int);
+
+	let n = alloc(int, 1) else { return 1; };
+	defer free(n);
+	*n = 7;
+	let slot = Slot<*int> { value: n };
+	slot.put(n);
+	let x = 5;
+	printf("generic: %d %d\n".ptr, *slot.value as c.int,
+		*slot.same(&x) as c.int);
+
+	let last = alloc Last { };
+	defer delete(last);
+	through(last, n);
+	printf("interface: %d\n".ptr, *(last.p ?? &x) as c.int);
+
+	let below = alloc Below { };
+	defer delete(below);
+	let base: *Base = below;
+	base.note(n);
+	printf("concrete: %d\n".ptr, *(below.at ?? &x) as c.int);
+
+	let y = 2;
+	printf("lent: %d %d\n".ptr, *first(&x, &y) as c.int, y as c.int);
+	let bag = Bag { };
+	printf("own add: %d\n".ptr, bag.add(&x) as c.int);
+	return 0;
+}

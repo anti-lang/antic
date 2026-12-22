@@ -37,7 +37,7 @@ class Boss inherits Mob
 {
 	pub name: str = "",
 
-	fn construct(self, id: int, hp: int, name: str)
+	fn construct(self, id: int, hp: int, keep name: str)
 	{
 		self.super.construct(id, hp * 10);
 		self.name = name;

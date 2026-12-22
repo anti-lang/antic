@@ -60,9 +60,10 @@ fn nth<T>(xs: []T, i: int) -> T
 	return xs[i];
 }
 
+let n: int = 5;
+
 fn loads_at_odd_offsets()
 {
-	let n = 5;
 	let o = Odd {
 		tag: 1, wide: 0x1122334455667788, mid: 0xBEEF, real: 2.5,
 		half: 1.5, p: &n, s: "hello", xs: [10, 20, 30]

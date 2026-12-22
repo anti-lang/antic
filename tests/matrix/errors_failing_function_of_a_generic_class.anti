@@ -9,7 +9,7 @@ class Stack<T>
 {
 	items: List<T> = List<T> { },
 
-	pub fn push(self, x: T)
+	pub fn push(self, keep x: T)
 	{
 		self.items.push(x);
 	}

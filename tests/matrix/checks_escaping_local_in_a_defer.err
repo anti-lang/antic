@@ -1,1 +1,1 @@
-checks_escaping_local_in_a_defer.anti:10:10: error: a reference to `x` is stored into the global `seen`, and `x` ends at line 12 [escaping-local]
+checks_escaping_local_in_a_defer.anti:10:10: error: `&x` refers to the local `x`, which ends at line 12 [escaping-local]

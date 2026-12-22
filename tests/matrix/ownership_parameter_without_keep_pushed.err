@@ -1,0 +1,1 @@
+ownership_parameter_without_keep_pushed.anti:17:21: error: `e` is not marked `keep`, so `push` cannot store it [escaping-local]

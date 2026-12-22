@@ -439,7 +439,9 @@ pub fn replace_fn(s: str, r: Regex, with: fn(Match) -> str, limit: int = 0,
 	if it.begin(limit, true) < 0 {
 		fail too_expensive();
 	}
-	return replaced(&it, s, with);
+	let out = Growing { bytes: none, length: 0, capacity: 0 };
+	replaced(&it, s, with, &out);
+	return anti_rt_regex_take(&out);
 }
 
 /// `s` with each match of the pattern literal `r`, whose text is `pattern`,
@@ -452,23 +454,23 @@ pub fn replace_fn_literal(s: str, r: Regex, pattern: str,
 	if it.begin(limit, false) < 0 {
 		stop_expensive(pattern, at);
 	}
-	return replaced(&it, s, with);
+	let out = Growing { bytes: none, length: 0, capacity: 0 };
+	replaced(&it, s, with, &out);
+	return anti_rt_regex_take(&out);
 }
 
-/// The text `s` with each match of the walk `it` replaced by what `with`
-/// returns for it, in new memory of the C library.
-fn replaced(it: *Matches, s: str, with: fn(Match) -> str) -> str
+/// Write the text `s` to `out`, with each match of the walk `it` replaced by
+/// what `with` returns for it. The caller takes the memory of `out`.
+fn replaced(it: *Matches, s: str, with: fn(Match) -> str, out: *Growing)
 {
-	let out = Growing { bytes: none, length: 0, capacity: 0 };
 	let rest = s;
 	for m in *it {
-		anti_rt_regex_append(&out, m.pre.ptr, m.pre.len);
+		anti_rt_regex_append(out, m.pre.ptr, m.pre.len);
 		let piece = with(m);
-		anti_rt_regex_append(&out, piece.ptr, piece.len);
+		anti_rt_regex_append(out, piece.ptr, piece.len);
 		rest = m.post;
 	}
-	anti_rt_regex_append(&out, rest.ptr, rest.len);
-	return anti_rt_regex_take(&out);
+	anti_rt_regex_append(out, rest.ptr, rest.len);
 }
 
 /// The pieces of `s` between the matches of `r`, left to right, for a `for`
@@ -759,7 +761,9 @@ pub fn bytes_replace_fn(data: []byte, r: ByteRegex,
 	if expensive {
 		fail too_expensive();
 	}
-	return bytes_replaced(&it, data, with);
+	let out = Growing { bytes: none, length: 0, capacity: 0 };
+	bytes_replaced(&it, data, with, &out);
+	return anti_rt_regex_take_bytes(&out);
 }
 
 /// `data` with each match of the byte pattern literal `r`, whose text is
@@ -772,24 +776,24 @@ pub fn bytes_replace_fn_literal(data: []byte, r: ByteRegex, pattern: str,
 	if expensive {
 		stop_expensive(pattern, at);
 	}
-	return bytes_replaced(&it, data, with);
+	let out = Growing { bytes: none, length: 0, capacity: 0 };
+	bytes_replaced(&it, data, with, &out);
+	return anti_rt_regex_take_bytes(&out);
 }
 
-/// The bytes `data` with each match of the walk `it` replaced by what `with`
-/// returns for it, in new memory of the C library.
+/// Write the bytes `data` to `out`, with each match of the walk `it` replaced
+/// by what `with` returns for it. The caller takes the memory of `out`.
 fn bytes_replaced(it: *ByteMatches, data: []byte,
-	with: fn(ByteMatch) -> []byte) -> []byte
+	with: fn(ByteMatch) -> []byte, out: *Growing)
 {
-	let out = Growing { bytes: none, length: 0, capacity: 0 };
 	let rest = data;
 	for m in *it {
-		anti_rt_regex_append(&out, m.pre.ptr, m.pre.len);
+		anti_rt_regex_append(out, m.pre.ptr, m.pre.len);
 		let piece = with(m);
-		anti_rt_regex_append(&out, piece.ptr, piece.len);
+		anti_rt_regex_append(out, piece.ptr, piece.len);
 		rest = m.post;
 	}
-	anti_rt_regex_append(&out, rest.ptr, rest.len);
-	return anti_rt_regex_take_bytes(&out);
+	anti_rt_regex_append(out, rest.ptr, rest.len);
 }
 
 /// The pieces of `data` between the matches of `r`, left to right, for a `for`

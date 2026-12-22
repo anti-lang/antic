@@ -1,0 +1,1 @@
+ownership_caught_error_pushed.anti:15:12: error: `e` outlives its `catch`

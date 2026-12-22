@@ -63,9 +63,11 @@ fn doubled(shapes: []*Shape) -> int
 
 fn main() -> int
 {
-	let s = Square { side: 3 };
-	let b = Box { w: 2, h: 5 };
-	let list: [2]*Shape = [&s, &b];
+	let s = alloc Square { side: 3 };
+	defer delete(s);
+	let b = alloc Box { w: 2, h: 5 };
+	defer delete(b);
+	let list: [2]*Shape = [s, b];
 	let heap = alloc Square { side: 4 };
 
 	printf("%d %d\n".ptr, total(list[0..2]) as c.int,

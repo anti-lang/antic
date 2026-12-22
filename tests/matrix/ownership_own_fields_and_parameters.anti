@@ -74,7 +74,7 @@ fn drop(p: *Key) -> int
 	return n;
 }
 
-fn store(b: *Box, p: *Key)
+fn store(b: *Box, keep p: *Key)
 {
 	if let old = b.one {
 		delete(old);
