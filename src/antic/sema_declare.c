@@ -171,11 +171,14 @@ static void declare_deserialize(struct checker *c, struct type *object)
     object->member_count++;
 }
 
-/* The type `*anti.lang.Sink`, or NULL where no library file and no module
-   checked now declares the interface. No name of a program reaches it here,
-   so the module does not use `anti.lang` for it. A module checked without
-   `anti.lang` has no sink to pass, so the table of its class is all that
-   reads the function. */
+/* The type `*anti.lang.Sink`. No name of a program reaches it here, so the
+   module does not use `anti.lang` for it.
+
+   DESIGN: a module checked without `anti.lang` gets an interface of that
+   name without functions. The table of each of its classes names
+   `Object.to_text`, whose declaration in the library file holds the two
+   words of the sink as every other module declares them. No program has a
+   value of that type to pass. */
 static struct type *sink_pointer(struct checker *c)
 {
     static const struct name module = {LANG_MODULE, sizeof LANG_MODULE - 1};
@@ -189,7 +192,9 @@ static struct type *sink_pointer(struct checker *c)
     }
     if (sym == NULL || sym->kind != SYMBOL_STRUCT || sym->type == NULL ||
         sym->type->kind != TYPE_INTERFACE) {
-        return NULL;
+        struct type *stand_in = types_struct(c->types, module, name);
+        stand_in->kind = TYPE_INTERFACE;
+        return types_pointer(c->types, stand_in);
     }
     return types_pointer(c->types, sym->type);
 }
@@ -216,7 +221,7 @@ void sema_declare_root(struct checker *c)
         struct symbol *sym = arena_alloc(c->arena, sizeof *sym);
         struct type **params = arena_alloc(c->arena, 2 * sizeof *params);
         params[0] = types_pointer(c->types, object);
-        params[1] = root[i].takes_sink && sink != NULL ? sink : params[0];
+        params[1] = root[i].takes_sink ? sink : params[0];
         it->kind = ITEM_FN;
         it->pub = true;
         it->vis = VIS_PUB;

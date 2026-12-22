@@ -5,9 +5,10 @@ type [7]ptr = array 7 of ptr
 type [2]ptr = array 2 of ptr
 type [1]anti.rt.Field = array 1 of anti.rt.Field
 type str = struct { ptr: ptr, len: i64 }
+type interface pointer = struct { object: ptr, table: ptr }
 type [3]ptr = array 3 of ptr
 extern fn anti_lang_Object_type_name(ptr nonnull deref(size_of anti.lang.Object)) -> agg str
-extern fn anti_lang_Object_to_text(ptr nonnull deref(size_of anti.lang.Object), ptr nonnull deref(size_of anti.lang.Object))
+extern fn anti_lang_Object_to_text(ptr nonnull deref(size_of anti.lang.Object), agg interface pointer)
 extern fn anti_lang_Object_serialize(ptr nonnull deref(size_of anti.lang.Object), ptr nonnull deref(size_of anti.lang.Object))
 extern fn constraint_calls.fn.0(ptr nonnull deref(size_of constraint_calls.Shape)) -> i64
 global constraint_calls.Shape.table:written [7]ptr { @constraint_calls.Shape.descriptor:written, @anti_lang_Object_type_name, @anti_lang_Object_to_text, @anti_lang_Object_serialize, @constraint_calls.Shape.destroy, @constraint_calls.Shape.size, @constraint_calls.Shape.constraint_calls.Sized.table:written }

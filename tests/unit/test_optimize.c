@@ -376,6 +376,7 @@ void test_optimize(void)
               "type [2]ptr = array 2 of ptr\n"
               "type [1]anti.rt.Field = array 1 of anti.rt.Field\n"
               "type str = struct { ptr: ptr, len: i64 }\n"
+              "type interface pointer = struct { object: ptr, table: ptr }\n"
               "global anti_lang_Object_descriptor size 0 align 1 "
               "bytes\n"
               "fn main.main() -> i64 {\n"
