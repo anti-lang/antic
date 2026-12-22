@@ -952,7 +952,7 @@ class Stack<T>
 {
 	head: ?*Node<T> = none,
 
-	pub fn push(self, v: T)
+	pub fn push(self, keep v: T)
 	{
 		self.head = alloc Node<T> { value: v, next: self.head };
 	}
@@ -1046,6 +1046,45 @@ class Chain
 	}
 }
 ```
+
+`keep` before a parameter says that the function may store it. It stands on a parameter whose type holds a pointer or is a type parameter, `keep self` included, and is part of the signature. A function that stores a parameter without it is refused. So is a caller that passes the address of a local to a parameter with it. A named function that keeps a pointer is no function value.
+
+```anti
+import anti.collection.{List};
+
+class Enemy
+{
+	pub hp: int = 10,
+}
+
+class Wave
+{
+	pub enemies: List<*Enemy>,
+
+	pub fn add(self, keep e: *Enemy)
+	{
+		self.enemies.push(e);
+	}
+}
+
+fn spawn(w: *Wave)
+{
+	w.add(alloc Enemy { hp: 3 });
+}
+```
+
+```anti refused
+//! error: `&n` refers to the local `n`, which ends at line
+import anti.collection.{List};
+
+fn count(all: *List<*int>)
+{
+	let n = 1;
+	all.push(&n);
+}
+```
+
+A local reference is passed alone. A struct that holds one, or a pointer to such a struct, goes to no function: "`h` holds the local reference `&x`, pass it alone".
 
 ## Pointers
 
@@ -1441,7 +1480,7 @@ Every warning and every safety check has a stable name at the end of its message
 
 | Safety check | Meaning |
 |---|---|
-| `escaping-local` | A reference to a local or a parameter would outlive it. |
+| `escaping-local` | A reference to a local or a parameter would outlive it, or a function would store a parameter it does not mark `keep`. |
 
 ## Wire formats
 

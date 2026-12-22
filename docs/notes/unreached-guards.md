@@ -230,10 +230,8 @@ it sees only the places and the types the checker accepts.
 
 | Function | What it guards against | Why no input reaches it |
 |---|---|---|
-| `place_root` | A unary operator other than `*`, and any other kind of expression, as a place. | The checker refuses `&` of anything but a place with "unary `&` needs a place" and a slice of an array that is no place with "slicing an array needs a place", so the pass meets a name, a field, an index or a `*` alone. |
-| `root_of` | The `ptr` of an array. | `check_builtin_field` of `sema_call.c` gives `ptr` to a `str` and a slice alone, and refuses it on an array. |
-| `place_name` | A place that is no name, field, index or `*`, and an operand that is NULL. | Its callers pass the target of a store the checker accepted and the receiver of a collection, which are such places, and the parser gives every operand its node. |
-| `anchor_of` | A unary operator other than `*` as the target of a store. | The checker refuses an assignment to anything but a place, and the place of an atomic operation and the receiver of a collection are places as well. |
+| `place_of` and `anchor_of` | A unary operator other than `*` as a place, and a store into the value of a call. | The checker takes `&` of a name, a field, an element or `*p`, and the target of a `=` is one of those as well. |
+| `write_expr` | An operand that is NULL. | The bounds of a slice alone may be missing, and the parser gives every other operand its node. |
 | `sema_check_escapes` | A body that is missing, and a body that the checker checks quietly. | The checker calls the pass for a function with a body, and never inside a quiet check. |
 
 ## `src/antic/whole.c`
@@ -1271,12 +1269,7 @@ T384 and T386 in `src/antic/sema_escape.c`.
 
 | Function | What it guards against | Why no input reaches it |
 |---|---|---|
-| `find`, `outer_param`, `reached_param`, `anchor_of`, `walk_let`, `walk_arms` and `walk_for` of `src/antic/sema_escape.c` | A name without a symbol or a type, a local the walk did not declare where a closure captures it, and a switch, a loop or a destructuring without arms, a body or names. | The pass runs on a body the checker checked without an error, so every name has its symbol and its type, every capture names a local of the walk, and the parser gives every arm, loop and destructuring its parts. |
-| `place_root` and `anchor_of` of `src/antic/sema_escape.c` | A place reached through a unary operator other than `*`, and a place of another kind of expression. | The checker takes `&` of a name, a field, an element or `*p` alone, and the target of a `=` is one of those as well. |
-| `root_of` of `src/antic/sema_escape.c` | `.ptr` of an array, and an element of an array whose base has no type. | An array has no field `ptr`, so the checker refuses `a.ptr`, and every base has its type. |
-| `place_name` and `refuse` of `src/antic/sema_escape.c` | A place without a name, and a place outside `enum escape_place`. | Every refused store names a local, a field, an element or a global, and each caller passes one of the places of the enum. |
-| `refuse_store` and `check_store` of `src/antic/sema_escape.c` | A store whose anchor is no global, field, element, parameter or local, and a name as the target whose anchor is no local of the walk. | The callers refuse a store that outlives the local alone, which names one of those, and a target name is a local or a parameter the walk declared, since a global is anchored before. |
-| `check_collection` of `src/antic/sema_escape.c` | A function of a collection called without a receiver, a receiver that is no pointer, and more arguments than the function takes. | Every call of a function with `self` passes the receiver first as a pointer, and the checker matches the arguments with the parameters. |
+| `find`, `walk_let`, `walk_arms` and `walk_for` of `src/antic/sema_escape.c` | A name without a symbol or a type, and a switch, a loop or a destructuring without arms, a body or names. | The pass runs on a body the checker checked without an error, so every name has its symbol and its type, and the parser gives every arm, loop and destructuring its parts. |
 | `walk_function`, `walk_handler`, `walk_yield` and `sema_check_escapes` of `src/antic/sema_escape.c` | A function or a handler without a body, a `yield` outside a handler, and a check in a quiet context. | The callers pass a function with a body, the checker refuses a `yield` outside a handler before the pass runs, and no caller runs the pass while the checker is quiet. |
 | `propagate_copies` of `src/antic/optimize.c` | A copy of a temporary into itself, and a copy whose one definition in the block follows it. | Lowering writes no such copy, and by property 1 of the DESIGN of the file a definition stands before every use. |
 | `merge_blocks` of `src/antic/optimize.c` | A jump to the entry block. | Lowering starts a loop in a block of its own, so no jump goes back to the entry. |
@@ -1284,9 +1277,7 @@ T384 and T386 in `src/antic/sema_escape.c`.
 | `element_of` of `src/antic/optimize.c` | An offset of a slot that is the symbol `n * size_of T`. | Lowering writes the offset of element `n` of a local as a `mul` instruction, which `simplify` turns into `size_of T` or a shift, never into a symbol. The products of `src/antic/lower_hook.c` and `src/antic/whole_tables.c` reach globals. |
 
 The sides left unsorted, which a test can reach or no probe of the batch
-reached. In `check_collection` of `src/antic/sema_escape.c` a receiver
-`*p` of a collection, which the pass anchors nowhere. In `fold_inst` of
-`src/antic/optimize.c` a second operand of type `c.long` or `c.wchar`
+reached. In `fold_inst` of `src/antic/optimize.c` a second operand of type `c.long` or `c.wchar`
 beside a first of another type. In `scalar_bytes` of the same file a
 field of a type of no fixed width, and in `offsets_apart` the pairs of
 offsets that are no two fields of one struct, no start and field of the

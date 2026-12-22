@@ -16,7 +16,9 @@ functions and closures" in `docs/decisions.md`.
 
 - `keep` is a contextual word before a parameter, in a parameter list and in
   the list of a function type. `parser_is_fn_mark` reads it before a name and
-  a colon, before `fn` or `?fn`, and before another `keep`.
+  a colon, before `fn` or `?fn`, and before `self`. `keep` on a parameter that
+  is no function is a mark of the symbol and not of its type, and
+  `sema_escape.c` checks it.
 - `fn` in the place of an expression is `EXPR_FN`, which holds an `ITEM_FN`
   of its own. A parameter may leave out its type.
 

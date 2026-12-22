@@ -189,11 +189,12 @@ class Key
 
 fn main() -> int
 {
-	let a = Key { tag: 1 };
+	let a = alloc Key { tag: 1 };
+	defer delete(a);
 	let b = alloc Key { tag: 2 };
 	{
 		let keys = List<*Key> { };
-		keys.push(&a);
+		keys.push(a);
 		keys.push(b);
 		io.println(f"{keys.len()} pointers of {size_of(*Key)} bytes each");
 	}
@@ -210,10 +211,10 @@ destruct Key 2
 destruct Key 1
 ```
 
-A function of a collection stores its argument. The safety check `escaping-local` of [chapter 11]({{% relref "11-ownership" %}}) therefore refuses a reference to a local that ends before the collection does.
+A function of a collection that stores its argument marks it `keep`, as `push(self, keep value: T)` does. The safety check `escaping-local` of [chapter 11]({{% relref "11-ownership" %}}) therefore refuses a reference to a local there.
 
 ```anti refused
-//! error: a reference to `n` is stored into the collection `all`
+//! error: `&n` refers to the local `n`, which ends at line
 import anti.collection.{List};
 
 fn fill(all: *List<*int>)

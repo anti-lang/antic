@@ -61,7 +61,7 @@ A pointer has no arithmetic. `p + 1` and `q - p` are refused, a pointer does not
 The safety check `escaping-local` of [References to locals and uses after the end]({{% relref "11-ownership#references-to-locals-and-uses-after-the-end" %}}) refuses a pointer to a local that is returned. It refuses one that is stored where it outlives the local. A read through a pointer after `delete` compiles and is an error of the program. `--memory-checks` reports it at run time.
 
 ```anti refused
-//! error: a reference to `x` is returned, and `x` ends at line
+//! error: `&x` refers to the local `x`, which ends at line
 fn address(n: int) -> *int
 {
 	let x = n;

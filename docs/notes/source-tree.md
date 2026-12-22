@@ -73,7 +73,7 @@ The lexer, the parser, the syntax tree, the checked types and the checker.
 | `src/antic/sema_const.c` | Evaluates constant expressions and gives each constant symbol its value once, in dependency order. |
 | `src/antic/sema_copies.c` | The compiled copies: clones the checked tree of a generic per use, rechecks the open nodes, and rewrites the calls that name the copies. |
 | `src/antic/sema_declare.c` | Every pass that declares the items of a module, with the checks of `link`. |
-| `src/antic/sema_escape.c` | The safety check `escaping-local`: a walk of a checked body that follows each reference to a local and refuses one that would outlive it. |
+| `src/antic/sema_escape.c` | The safety check `escaping-local`: a walk of a checked body that follows each reference to a local and each parameter without `keep`, and refuses one that is stored where it would outlive the call. |
 | `src/antic/sema_export.c` | The checks of what crosses to C, export items and the pointers of an `extern fn`, and the interface of a checked module. |
 | `src/antic/sema_expr.c` | Checks expressions and the conversions a value makes where it stands, and dispatches over the kinds of expression. |
 | `src/antic/sema_generic.c` | The generics of the checker: type parameters, constraints, the copies of generic types, substitution and inference, and the strip of generics before the later passes. |
@@ -505,6 +505,7 @@ Each holds one case per message of a command, which
 | `tests/unit/test_cpu.c` | The level table of antic, the names of `--cpu` and the start-up check of the runtime. |
 | `tests/unit/test_deps.c` | The manifest, the version constraints and the repository URLs of `anti build`. |
 | `tests/unit/test_deserialize.c` | `Object.deserialize` of `src/rt/registry.c` against malformed and cut-off text. |
+| `tests/unit/test_escape.c` | The safety check `escaping-local` and the mark `keep`, one short function for each use. |
 | `tests/unit/test_files.c` | The file helpers of `anti` and the walk over a directory tree. |
 | `tests/unit/test_files_oom.c` | A program that asks one allocation helper of `anti` for more memory than a host gives, for `run_files_oom.cmake`. |
 | `tests/unit/test_float_read.c` | The reader and the writer of the text of a float in `src/rt/text.c`. |

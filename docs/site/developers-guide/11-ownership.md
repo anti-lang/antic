@@ -97,9 +97,10 @@ fn drop(s: *Sprite)
 
 fn main() -> int
 {
-	let atlas = Texture { id: 7 };
-	let s = sprite(&atlas, 4);
-	s.shadow = sprite(&atlas, 2);
+	let atlas = alloc Texture { id: 7 };
+	defer delete(atlas);
+	let s = sprite(atlas, 4);
+	s.shadow = sprite(atlas, 2);
 	brighten(s, 3);
 	each(s, fn(p) { brighten(p, 1); });
 	let shadow = s.shadow else { return 1; };
@@ -745,7 +746,7 @@ No parameter takes ownership in its type. A function that ends the object behind
 
 The object of a call, `self`, is a pointer to the object. A function of a class reads and changes the object in place.
 
-`keep` belongs to parameters of function type. A function may store such a parameter only when it is marked `keep`. [Chapter 5]({{% relref "05-functions" %}}) holds the rule.
+`keep` before a parameter says that the function may store it. It stands on a parameter whose type holds a pointer or is a type parameter, and `keep self` marks the object of the call. The mark is a part of the signature, so a `concrete fn` has the marks of the function it replaces. A function that stores a parameter without the mark is refused. [References to locals and uses after the end]({{% relref "11-ownership#references-to-locals-and-uses-after-the-end" %}}) holds both checks.
 
 ```anti
 //! name: calls
@@ -872,14 +873,15 @@ A C or C++ function may return the address of a local, and the caller reads a fr
 
 The safety check `escaping-local` follows one function at a time and refuses what it shows. It stops every build, in dev and in release. No check of the compiler follows a value past its end.
 
-**`escaping-local`** refuses a reference that outlives its local. The address of a local or of a parameter is a reference to it. So are the address of a part of one and a slice of a local array. So is every value made from one by a field access, an index, a slice or a view with `as`. A reference may stand in the locals of the block of its local and of the blocks inside it. It may stand in a part of such a local as well. A call it is passed to gets it lent. The check refuses a reference in each of these places.
+**`escaping-local`** refuses a reference that outlives its local. The address of a local or of a parameter is a reference to it. So are the address of a part of one and a slice of a local array. So is every value made from one by a field access, an index, a slice or a view with `as`. The result of a call is one too, when its type holds a pointer and a parameter without `keep` takes a reference. A reference may stand in the locals of the block of its local and of the blocks inside it. It may stand in a part of such a local as well. A call it is passed to gets it lent. The check refuses a reference in each of these places.
 
 - Returned, or yielded out of a handler that declares its local.
 - Stored into a local of an outer block or a part of one, or into a module variable.
-- Stored into a place that a parameter reaches, `self` among them.
-- Passed to a function of a collection that stores the argument, such as `push`. The collection belongs to an outer block or to a parameter.
+- Stored into memory that a pointer reaches, that of `alloc` and of a parameter among them.
+- Passed to a parameter marked `keep`, as the value of `push` of a `List` is.
+- Passed inside another value. A struct that holds a reference, or a pointer to such a struct, goes to no function. Its parts are passed alone.
 
-The message names the local, the line where it ends and the place.
+The message names the reference, its local and the line where the local ends.
 
 ```anti
 //! name: refs
@@ -948,7 +950,7 @@ x 42, squares 30, counter 5
 The checker refuses each of the following.
 
 ```anti refused
-//! error: a reference to `x` is returned, and `x` ends at line
+//! error: `&x` refers to the local `x`, which ends at line
 fn address() -> *int
 {
 	let x = 5;
@@ -957,7 +959,7 @@ fn address() -> *int
 ```
 
 ```anti refused
-//! error: a reference to `a` is returned, and `a` ends at line
+//! error: `a[0..2]` refers to the local `a`, which ends at line
 fn head() -> []int
 {
 	let a: [3]int = [1, 2, 3];
@@ -966,7 +968,7 @@ fn head() -> []int
 ```
 
 ```anti refused
-//! error: a reference to `x` is stored into `p` of an outer block, and `x` ends at line
+//! error: `&x` refers to the local `x`, which ends at line
 fn main() -> int
 {
 	let p: ?*int = none;
@@ -979,7 +981,7 @@ fn main() -> int
 ```
 
 ```anti refused
-//! error: a reference to `x` is stored into the field `node`, and `x` ends at line
+//! error: `&x` refers to the local `x`, which ends at line
 class Node
 {
 	pub n: int = 0,
@@ -998,7 +1000,7 @@ fn put(h: *Holder)
 ```
 
 ```anti refused
-//! error: a reference to `x` is stored into the collection `xs`, and `x` ends at line
+//! error: `&x` refers to the local `x`, which ends at line
 import anti.collection.{List};
 
 fn fill(xs: *List<*int>)
@@ -1009,7 +1011,7 @@ fn fill(xs: *List<*int>)
 ```
 
 ```anti refused
-//! error: a reference to `spare` is yielded, and `spare` ends at line
+//! error: `&spare` refers to the local `spare`, which ends at line
 fn value(n: int) -> *int may fail
 {
 	fail "no";
@@ -1024,6 +1026,80 @@ fn pick() -> int
 	return *p;
 }
 ```
+
+```anti refused
+//! error: `h` holds the local reference `&x`, pass it alone
+struct Holder
+{
+	p: *int,
+}
+
+fn read(h: Holder) -> int
+{
+	return *h.p;
+}
+
+fn main() -> int
+{
+	let x = 5;
+	let h = Holder { p: &x };
+	return read(h);
+}
+```
+
+`read(Holder { p: at })` passes where `at` comes from `alloc`, and so does a function that takes the `*int` itself.
+
+**A parameter that a function stores.** Each function is checked against its own signature. It may read a parameter without `keep`, write through it, return it and pass it to a parameter without `keep`. It stores the parameter in no field, element or module variable, and passes it to no parameter marked `keep`. The same holds for the error that a `catch` binds, since the handler deletes it.
+
+```anti
+import anti.collection.{List};
+
+class Enemy
+{
+	pub hp: int = 10,
+}
+
+class Wave
+{
+	pub enemies: List<*Enemy>,
+
+	pub fn add(self, keep e: *Enemy)
+	{
+		self.enemies.push(e);
+	}
+}
+
+fn spawn(w: *Wave)
+{
+	w.add(alloc Enemy { hp: 3 });
+}
+```
+
+```anti refused
+//! error: `e` is not marked `keep`, so `push` cannot store it
+import anti.collection.{List};
+
+class Enemy
+{
+	pub hp: int = 10,
+}
+
+class Wave
+{
+	pub enemies: List<*Enemy>,
+
+	pub fn add(self, e: *Enemy)
+	{
+		self.enemies.push(e);
+	}
+}
+```
+
+Three forms follow from the check.
+
+- A value that a function shares by pointer for the life of the program comes from `alloc`, as `let player = alloc Player { };` with `defer delete(player);`. A `keep` parameter takes no address of a local, even in `main`.
+- A function that returns a pointer gives a reference to its object when that object is a local, whatever the pointer is. The field itself does not. `list.push(lv.target)` passes where `list.push(lv.target_of())` is refused.
+- A struct that holds a reference is used where it stands, as the third list item above says.
 
 **A use after the end.** `delete` ends an object, and so does the end of the block of its `let`. The compiler refuses no use after the end. A program built with `--memory-checks` reports a read and a write of memory that is free, with the line of each. It stops at a second `delete` as well, and the report names a SEGV in `anti_rt_delete` of the runtime for an object. Dev mode and release mode run on with whatever the memory holds.
 
@@ -1111,7 +1187,7 @@ The 2 is never torn down. A `renew` that deletes on both paths frees every node.
 
 `escaping-local` refuses what it proves and lets pass what one function cannot see. These compile.
 
-- The address of a local stored into memory the function allocated. The same address stored behind a pointer the function read.
+- A parameter that comes back from a call, `let g = same(p);`, and is stored after it.
 - A closure made before a `delete` and called after it.
 - Two places that hold one object, of which one deletes it while the other keeps the pointer.
 

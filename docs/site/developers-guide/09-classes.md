@@ -434,7 +434,7 @@ class Named inherits Base
 	pub part: Part,
 	own buffer: ?*Part = none,
 
-	fn construct(self, name: str) may fail
+	fn construct(self, keep name: str) may fail
 	{
 		if name.len == 0 {
 			fail "a name is not empty";

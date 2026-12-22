@@ -102,11 +102,13 @@ export fn x_of(p: *Point) -> int
 
 fn main() -> int
 {
-	let c = Node { value: 3, next: none };
-	let b = Node { value: 2, next: &c };
-	let a = Node { value: 1, next: &b };
+	let c = alloc Node { value: 3, next: none };
+	defer free(c);
+	let b = alloc Node { value: 2, next: c };
+	defer free(b);
+	let a = Node { value: 1, next: b };
 	let at = Point { x: 7, y: 8 };
-	io.println(f"length {length(&a)} {length(none)}, second {second(&a)} {second(&c)}, origin_or {origin_or(&at)} {origin_or(none)}");
+	io.println(f"length {length(&a)} {length(none)}, second {second(&a)} {second(c)}, origin_or {origin_or(&at)} {origin_or(none)}");
 	io.println(f"sizes: *Node {size_of(*Node)}, ?*Node {size_of(?*Node)}, Node {size_of(Node)}");
 	return 0;
 }

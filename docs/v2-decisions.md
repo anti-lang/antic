@@ -410,9 +410,46 @@ each, until Eddie reviews them.
 - `[provisional]` `C-20`: a plain function named `hash` of a body is reached
   by the call `x.hash()` before the default hash, T741. Reason: a call by name
   takes the member the program wrote.
-- `[provisional]` `LIB-14`: the functions that store into a collection stand
-  by name in the check of a reference to a local, until step B8 declares
-  `keep`. Reason: the check would lose the stores otherwise.
+- `[provisional]` `M-13`: `keep` before a parameter of function type stays
+  the mark of v1, one word in place of two, and stands in a function type. No
+  step of the plan builds `F-7` and `F-11`, which end that form. Reason: the
+  exported callback with a context rests on it.
+- `[provisional]` `M-13`: an anonymous function takes no `keep` on a parameter
+  that is no function: "an anonymous function keeps no parameter, and only a
+  named one takes `keep`". Reason: it is a function value alone, and `M-15`
+  gives those no mark.
+- `[provisional]` `M-11`: the result of a call that is a struct, a class or a
+  tuple passes on the reference of an argument where a pointer in it can
+  point into the place of that argument, by the types. A pointer, a slice and
+  a `str` always pass it on. Reason: `here` in a function of a local object
+  gives a position whose texts cannot lie in the object, and refusing it as an
+  argument would be a false refusal.
+- `[provisional]` `M-11`: heap text of the functions that `M-10` lists,
+  and that of `take` until step L2, is no local reference. The check knows
+  them by name. Reason: `return text.copy(b.text());` of a local
+  builder gives memory of its own.
+- `[provisional]` `M-11`: the result of an `extern fn` is no local reference.
+  Reason: by `M-17` C reads its argument during the call alone.
+- `[provisional]` `M-11`: `alloc T { p: &x }` gives a pointer that holds the
+  reference, and `T(args)` and `alloc T(args)` give none, since `construct`
+  cannot store what it does not keep. Reason: the literal shows the store.
+- `[provisional]` `M-11`: an operator hook that a program reaches through its
+  operator, and a call the compiler writes, take a value that holds a local
+  reference. Reason: the program wrote no argument there that it could pass
+  alone.
+- `[provisional]` `M-11`: an element that a loop hook gives by value has no
+  origin, and `&e` over a hook has that of the collection. Reason: the rule
+  names the walk of an array alone.
+- `[provisional]` `M-12`: a place that a pointer reaches lies outside the
+  scope of every local, the memory of `alloc` in the same function included.
+  Reason: the check cannot follow where that memory ends.
+- `[provisional]` `M-14`: a value derived from a parameter without `keep` may
+  stand in a part of a local, which then counts as derived. A pointer read
+  from a field of a struct parameter is not derived. Reason: the local ends
+  with the call, and `M-11` keeps references out of the field.
+- `[provisional]` `E-7`: an argument at a `keep` parameter that is the error a
+  `catch` binds is refused as a store of it is: "`e` outlives its `catch`".
+  Reason: the rule refuses the store and gives no text.
 - `[provisional]` `LIB-14`: the collections have no `delete_all` until step
   L4, and the `own` mark stays on pointers and slices of today. Reason: the
   value model needs neither.

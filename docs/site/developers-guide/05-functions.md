@@ -36,7 +36,7 @@ The word before `fn` sets who may call it.
 | `pub` | every module |
 | `export` | every module, and C: the function stands in the header under its plain name |
 
-One word marks a parameter. `keep` marks a parameter of function type that the function stores. A later section describes it.
+One word marks a parameter. `keep` marks a parameter that the function stores. It stands on a type that holds a pointer, on a type parameter and on `self`. [Chapter 11]({{% relref "11-ownership" %}}) holds its check, and a later section describes it for a parameter of function type.
 
 `main` is `fn main() -> int`, `fn main(args: []str) -> int` or `fn main(args: []str, env: []str) -> int`. Its result is the exit status of the program.
 
@@ -173,10 +173,10 @@ fn log(n: int) -> void { }
 ```
 
 ```anti refused
-//! error: `keep` marks a parameter of function type, and this one is `*int`
-fn read(keep p: *int) -> int
+//! error: `keep` stands on a parameter that holds a pointer
+fn read(keep n: int) -> int
 {
-	return *p;
+	return n;
 }
 ```
 
@@ -1006,6 +1006,19 @@ A closure never outlives what it captures, and the checker enforces that through
 - It is never returned, never stored in a field and never passed to a `keep` parameter.
 
 The receiver of a function parameter without `keep` may call it and may pass it on to another such parameter. It cannot store it.
+
+A function type carries no `keep` on a parameter that is no function. A named function that keeps such a parameter is therefore no function value, and a call through a function value keeps nothing.
+
+```anti refused
+//! error: `add` keeps a parameter, so it is no function value
+fn add(keep p: *int) { }
+
+fn main() -> int
+{
+	let f = add;
+	return 0;
+}
+```
 
 A `worker fn` takes no function. [Chapter 13]({{% relref "13-threads" %}}) describes that rule.
 

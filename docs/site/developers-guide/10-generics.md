@@ -800,15 +800,17 @@ fn small(bytes: []u8) -> u8
 
 fn main() -> int
 {
-	let p = Person { age: 30 };
-	let o = Order { total: 12 };
-	let people = [&p];
-	let orders = [&o];
+	let p = alloc Person { age: 30 };
+	defer free(p);
+	let o = alloc Order { total: 12 };
+	defer free(o);
+	let people = [p];
+	let orders = [o];
 	let numbers = [5];
 	let bytes: [2]u8 = [7, 8];
-	let sp = alloc Slot<*Person> { value: &p };
+	let sp = alloc Slot<*Person> { value: p };
 	defer delete(sp);
-	let so = alloc Slot<*Order> { value: &o };
+	let so = alloc Slot<*Order> { value: o };
 	defer delete(so);
 	let si = alloc Slot<int> { value: 9 };
 	defer delete(si);
@@ -991,7 +993,7 @@ class Stack<T>
 	head: ?*Node<T> = none,
 	pub count: int = 0,
 
-	pub fn push(self, v: T)
+	pub fn push(self, keep v: T)
 	{
 		self.head = alloc Node<T> { value: v, next: self.head };
 		self.count += 1;
@@ -1020,7 +1022,7 @@ class Tally<T: add>
 {
 	total: T,
 
-	fn construct(self, start: T)
+	fn construct(self, keep start: T)
 	{
 		self.total = start;
 	}

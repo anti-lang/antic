@@ -348,7 +348,7 @@ An error that does occur costs one heap allocation, where a call that succeeds c
 For a Java programmer:
 
 - A failing call is visible in the source. Every one carries `try` or a handler, and no error passes a function that does not say so.
-- An error is deleted when its handler ends. A handler that wants to keep it wraps it or hands it on.
+- An error is deleted when its handler ends. A handler that wants to keep it wraps it or hands it on. Storing it is refused.
 - A class of errors is tested with `e as? *Odd`, not chosen by the type in the `catch`.
 
 For a C programmer:

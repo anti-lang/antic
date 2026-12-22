@@ -46,8 +46,10 @@ collections".
   `MapKeys<K, V>`, `MapValues<K, V>` and `SetWalk<T>`. Its `next` gives a
   `?T`, and that of `refs` a `?*T`. Each holds a `lang.Watch` of the changes
   of its collection, as `docs/notes/iteration.md` describes.
-- The functions that store into a collection stand by name in
-  `sema_escape.c`, which refuses a reference to a local stored in one that
-  outlives it. Step B8 gives them the word `keep` instead.
+- The functions that store into a collection mark the parameter `keep`, and
+  `sema_escape.c` refuses a reference to a local there.
+- `rebuild` takes the iterator of the old table before it changes a field. The
+  iterator holds the old rows, and the check follows the fields of `self` no
+  further than that.
 - The tests: `std_collection_list`, `std_map` and `std_set` with their siblings
   of `tests/std/`, and `check_list_changed` with its siblings for the watch.
