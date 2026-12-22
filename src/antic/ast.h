@@ -211,10 +211,9 @@ struct expr {
     struct token_text spelling;     /* source text of a literal */
     struct type *type;              /* set by semantic analysis */
     struct symbol *symbol;          /* EXPR_NAME, set by semantic analysis. */
-    /* EXPR_NAME: a name the checker rewrote from `module.name` or from a
-       function of a body, whose symbol is that item. A second check of the
-       node takes the symbol as it stands, since the name alone names nothing
-       of this module. */
+    /* EXPR_NAME: a name the checker rewrote from `module.name`, whose symbol
+       is that item. A second check of the node takes the symbol as it
+       stands, since the name alone names nothing of this module. */
     bool qualified;
     /* A plain function where the form of two words is expected. Lowering
        pairs the code with the context `none`. Set by the checker. */

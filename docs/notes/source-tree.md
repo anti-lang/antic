@@ -362,7 +362,7 @@ The modules of the standard library, in Anti. The header of a module is its
 |---|---|
 | `src/std/LICENSE` | The 0BSD text of the library. |
 | `src/std/anti/args.anti` | A command line declared once, parsed and read by name. |
-| `src/std/anti/collection.anti` | `List<T>` with `sort`, `sort_by` and `map`, `Map<K, V>` and its walks, `Set<T>` on the table of the map, the interfaces of walking, the bases `Collection<T>`, `Indexed<T>` and `EntryTable<E>`, the failure `NotOne`, `Copies<T>`, the hashes, the writers of a map entry and the stable sort. |
+| `src/std/anti/collection.anti` | `List<T>`, `Map<K, V>` and `Set<T>`, whose set stands on the table of the map, their walks, and the stable `sort` and `sort_by` over a slice. |
 | `src/std/anti/error.anti` | `SystemError`, `on_fatal` and `check`, beside the `Error` of `anti.lang`. |
 | `src/std/anti/fs.anti` | Files by handle and by whole file. |
 | `src/std/anti/graphics.anti` | Drawing in a window over raylib in units of a square: the window, the canvas, the interface `Display`, raylib and the Recorder. |

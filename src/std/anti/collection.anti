@@ -216,7 +216,7 @@ pub class List<T>
 	concrete fn to_text(self) -> str
 	{
 		/* DESIGN: `to_text` and `serialize` of the collections stay until
-		   the steps L2 and L7 of v2 build `Text` and `json.Custom`, which
+		   the steps B11 and L7 of v2 build `Text` and `json.Custom`, which
 		   take their place. */
 		let out = text.Builder { };
 		let arg = anti_rt_type_arg(self as ?*byte, TYPE_DEPTH, 0);

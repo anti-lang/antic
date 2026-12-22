@@ -847,9 +847,9 @@ Where two rules meet, and where three do:
 
 - A packed struct and a failing call: the call writes its result into a
   field at offset 1, in `types_packed_and_aligned`.
-- A packed struct, a lent element and a compound assignment: the line
-  `lent elements` of `types_packed_and_aligned`.
-- A bitfield and a failing call, a closure, a lent element,
+- A packed struct, an element by address and a compound assignment: the line
+  `elements by address` of `types_packed_and_aligned`.
+- A bitfield and a failing call, a closure, an element by address,
   `==` and the hash: the part `other_rules` of
   `types_bitfields_and_unions`.
 - The rule of types that R052 keeps: `types_enum_without_values` holds an
