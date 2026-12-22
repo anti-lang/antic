@@ -210,14 +210,15 @@ static struct escape_local *find(const struct escape_walk *w,
    `defer` run at another time than they stand, so a local that one of them
    names has the join of every `=` to it, wherever that stands. Such a body
    may reach a local through a pointer as well, so in a function that holds
-   one this counts for every local whose address is taken and for every
-   aggregate, whose parts have places. */
+   one this counts for every local whose address the program gives and for
+   every aggregate, whose parts have places. The function of an `f"..."`
+   runs where it stands, so its capture counts for nothing here. */
 static bool is_loose(const struct escape_walk *w, const struct symbol *sym)
 {
     if (sym == NULL || !w->delayed) {
         return false;
     }
-    if (sym->captured || sym->address_taken ||
+    if (sym->captured || sym->address_given ||
         ptr_set_has(&w->deferred, sym)) {
         return true;
     }

@@ -1421,8 +1421,13 @@ static void check_keeps(struct checker *c, const struct item *it)
     }
     for (i = 0; i < it->param_count && i + extra < fn->param_count; i++) {
         const struct type *t = fn->params[i + extra];
-        if (it->params[i].keep && t->kind != TYPE_FN &&
-            !sema_holds_pointer(t)) {
+        /* W-1 and W-2: the call alone has the value. */
+        if (it->params[i].keep && types_is_format(t)) {
+            sema_error_at(c, it->params[i].pos,
+                          "no function stores a `" LANG_FORMAT
+                          "`, so `keep` does not stand on one");
+        } else if (it->params[i].keep && t->kind != TYPE_FN &&
+                   !sema_holds_pointer(t)) {
             sema_error_at(c, it->params[i].pos,
                           "`keep` stands on a parameter that holds a pointer");
         }

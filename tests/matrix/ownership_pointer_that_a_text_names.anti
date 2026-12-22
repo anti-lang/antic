@@ -1,0 +1,50 @@
+//! [M-12] A pointer that an `f"..."` names, in a function with a `defer`. The
+//! text is written where it stands, so the pointer has the value it holds there
+//! and not that of an `=` further on.
+
+import anti.io;
+import anti.text;
+
+struct Node
+{
+	v: int,
+	next: ?*Node,
+}
+
+let head: ?*Node = none;
+
+fn walk(n: *Node, keep own_one: *Node) -> int
+{
+	let b = text.Builder { };
+	defer b.clear();
+	let here_alone = Node { v: 9, next: none };
+	let p: ?*Node = n;
+	let sum = 0;
+	while p != none do {
+		b.add(f"{p.v} ");
+		sum += p.v;
+		p = p.next;
+	}
+	p = own_one;
+	head = p;
+	p = &here_alone;
+	if p != none {
+		b.add(f"{p.v}");
+	}
+	io.println(b.text());
+	return sum;
+}
+
+fn main() -> int
+{
+	let last = alloc Node { v: 3, next: none };
+	defer delete(last);
+	let first = alloc Node { v: 4, next: last };
+	defer delete(first);
+	let sum = walk(first, last);
+	let at = head else {
+		return 1;
+	};
+	io.println(f"sum {sum}, head {at.v}");
+	return 0;
+}

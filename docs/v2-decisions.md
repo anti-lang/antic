@@ -418,6 +418,9 @@ each, until Eddie reviews them.
   that is no function: "an anonymous function keeps no parameter, and only a
   named one takes `keep`". Reason: it is a function value alone, and `M-15`
   gives those no mark.
+- `[provisional]` `M-13`: `keep` before a parameter of type `Format` is refused:
+  "no function stores a `Format`, so `keep` does not stand on one". Reason: `W-2`
+  lets no function store one, and the mark would promise it.
 - `[provisional]` `M-11`: the result of a call that is a struct, a class or a
   tuple passes on the reference of an argument where a pointer in it can
   point into the place of that argument, by the types. A pointer, a slice and

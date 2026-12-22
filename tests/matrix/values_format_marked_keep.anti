@@ -1,0 +1,13 @@
+//! M-13, [W-2]: a `Format` lives for one call, so no parameter of the type
+//! takes the mark `keep`.
+
+import anti.lang;
+
+fn show(keep f: lang.Format)
+{
+}
+
+fn main() -> int
+{
+	return 0;
+}
