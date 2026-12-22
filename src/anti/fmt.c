@@ -1874,6 +1874,9 @@ static void emit_brace_open(struct emitter *e, const struct piece_list *l,
                             const struct piece *p)
 {
     enum brace_kind kind = classify(e);
+    bool handler = is_token(e->tok, TOKEN_CATCH) ||
+                   (is_token(e->tok, TOKEN_IDENT) &&
+                    is_token(e->tok2, TOKEN_CATCH));
     bool inlined = e->inlined > 0 ||
                    (p->match > 0 && l->items[p->match].end_line == p->line);
     struct frame f;
@@ -1886,8 +1889,9 @@ static void emit_brace_open(struct emitter *e, const struct piece_list *l,
        of a condition or in an argument, interrupts the expression as the
        body of an anonymous function does. Its statements end at their
        `;` and stand one tab in from the line of the `{`, T190 of
-       docs/audit/tests-findings.md. */
-    if (kind == BRACE_BLOCK && e->brackets > 0) {
+       docs/audit/tests-findings.md. The `catch` says so where no word of
+       the statement does, as in `let v = (f() catch { ... });`, T860. */
+    if ((kind == BRACE_BLOCK || handler) && e->brackets > 0) {
         emit_anonymous_open(e, l, p);
         return;
     }
@@ -1904,9 +1908,7 @@ static void emit_brace_open(struct emitter *e, const struct piece_list *l,
     }
     f.kind = kind;
     f.inlined = inlined;
-    f.handler = is_token(e->tok, TOKEN_CATCH) ||
-                (is_token(e->tok, TOKEN_IDENT) &&
-                 is_token(e->tok2, TOKEN_CATCH));
+    f.handler = handler;
     f.saved = e->stmt;
     append_piece(e, p, space_before(e, p));
     push_frame(e, f);

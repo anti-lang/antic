@@ -1,4 +1,4 @@
-//! A handler of two statements inside the parentheses of a condition.
+//! A handler of two statements inside parentheses.
 
 fn value(n: int) -> int may fail
 {
@@ -12,12 +12,13 @@ fn main() -> int
 {
 	let i = 0;
 	let skipped = 0;
-	while (value(i) catch e {
-		skipped += 1;
-		i += 1;
-		continue;
-	}) < 5 do {
-		i += 1;
+	while i < 5 do {
+		let v = (value(i) catch e {
+			skipped += 1;
+			i += 1;
+			continue;
+		});
+		i = v + 1;
 	}
 	return skipped;
 }
