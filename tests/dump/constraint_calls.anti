@@ -1,0 +1,39 @@
+//! A copy of a generic calls a function of its constraint directly. The copies
+//! for a struct and for a pointer to one hold that call alone and read no
+//! table. A pointer to a class may point at a class below it, so its copy reads
+//! the table of the class and none of the interface. [G-5]
+
+interface Sized
+{
+	fn size(self) -> int;
+}
+
+struct Dot implements Sized
+{
+	n: int,
+
+	pub fn size(self) -> int
+	{
+		return self.n;
+	}
+}
+
+class Shape implements Sized
+{
+	pub n: int = 1,
+
+	pub fn size(self) -> int
+	{
+		return self.n;
+	}
+}
+
+fn measure<T: Sized>(x: T) -> int
+{
+	return x.size();
+}
+
+fn total(d: *Dot, s: *Shape) -> int
+{
+	return measure(*d) +% measure(d) +% measure(s);
+}

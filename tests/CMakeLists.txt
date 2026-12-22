@@ -5448,6 +5448,11 @@ antic_dump_test(ir main
     "${CMAKE_CURRENT_SOURCE_DIR}/dump/main.ir"
     ARGS "${CMAKE_CURRENT_SOURCE_DIR}/dump/main.anti")
 
+# The calls of a constraint function in the copies of a generic.
+antic_dump_test(ir constraint_calls
+    "${CMAKE_CURRENT_SOURCE_DIR}/dump/constraint_calls.ir"
+    ARGS "${CMAKE_CURRENT_SOURCE_DIR}/dump/constraint_calls.anti")
+
 antic_dump_test(ir modules
     "${MODULES}/main.ir"
     ARGS -I "${LIBS}" "${MODULES}/main.anti")
