@@ -1,0 +1,21 @@
+//! The default of a field that names the size of the type parameter of its
+//! class has the value of each copy: `size_of(T) + 1` is 5 in `Row<i32>` and 9
+//! in `Row<int>`.
+
+import anti.c;
+import anti.lang;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
+
+class Row<T>
+{
+	pub n: int = size_of(T) + 1,
+}
+
+fn main() -> int
+{
+	let small = Row<i32> { };
+	let wide = Row<int> { };
+	printf("%lld %lld\n".ptr, small.n, wide.n);
+	return 0;
+}

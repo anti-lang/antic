@@ -1,0 +1,13 @@
+//! `as` converts no copy of a generic struct to another copy of it.
+
+struct Buf<T>
+{
+	xs: [2]T,
+}
+
+fn main() -> int
+{
+	let b = Buf<int> { xs: [1, 2] };
+	let c = b as Buf<i32>;
+	return c.xs[0] as int;
+}

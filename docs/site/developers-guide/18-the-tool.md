@@ -385,7 +385,7 @@ The interface in the file carries what another module may name, and what the che
 - the parameter names of each function, its defaults, its `own` parameters and its `may fail` flag;
 - the value of each constant, and the default of each field, a function it names included;
 - each class with its `pub` functions, its constants and static fields, and the name alone of each private function;
-- the checked tree of each generic function and type, with every function of its body. A function of a class with type parameters of its own is not carried yet;
+- the checked tree of each generic function and type, with every function of its body;
 - the imports, the `link` lines and the doc text of the module.
 
 A file of another format version is refused when a module imports it.

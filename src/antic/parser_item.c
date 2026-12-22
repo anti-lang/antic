@@ -426,8 +426,19 @@ static struct item *item_level(struct parser *p)
     case TOKEN_FN:
         parser_next(p);
         it->kind = ITEM_FN;
-        if (!parser_expect_declared(p, &it->name) ||
-            !parser_type_params(p, it)) {
+        if (!parser_expect_declared(p, &it->name)) {
+            return NULL;
+        }
+        /* DESIGN: another thread runs a worker by its one address, so a
+           `worker fn` declares no type parameters, by G-11 and K-2. The
+           list gets one message, and the rest of the function parses. */
+        if (it->worker && parser_check(p, TOKEN_LT)) {
+            const struct token *open = parser_peek(p);
+            diagnostics_add(p->diags, open->line, open->column,
+                            "a `worker fn` takes no type parameters");
+            p->ok = false;
+        }
+        if (!parser_type_params(p, it)) {
             return NULL;
         }
         if (!parser_params(p, false, &it->variadic, NULL, &it->params,

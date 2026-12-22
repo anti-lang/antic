@@ -41,7 +41,6 @@
 struct fn_copy {
     const struct item *generic;
     struct type **args;
-    const struct symbolic **values;
     size_t count;
     struct item *copy;
 };
@@ -153,7 +152,6 @@ static struct type *ty(struct clone *cl, struct type *t, struct pos pos)
     if (sema_has_params(r)) {
         copy_failed(cl, pos, NULL, "which names a type its arguments do not settle");
     }
-    sema_refuse_copy_without_value(cl->k->c, pos, r);
     return r;
 }
 
@@ -170,17 +168,13 @@ static void map_add(struct clone *cl, struct type *p, struct type *arg)
         size_t capacity = (cl->map.count + 1) * 2 + 8;
         struct type **args =
             types_alloc_array(cl->k->c->arena, capacity, sizeof *args);
-        const struct symbolic **values =
-            types_alloc_array(cl->k->c->arena, capacity, sizeof *values);
         params = types_alloc_array(cl->k->c->arena, capacity, sizeof *params);
         if (cl->map.count > 0) {
             memcpy(params, cl->map.params, cl->map.count * sizeof *params);
             memcpy(args, cl->map.args, cl->map.count * sizeof *args);
-            memcpy(values, cl->map.values, cl->map.count * sizeof *values);
         }
         cl->map.params = params;
         cl->map.args = args;
-        cl->map.values = values;
         cl->map_capacity = capacity;
     }
     /* The map shows its parameters as const to a substitution, and this
@@ -189,7 +183,6 @@ static void map_add(struct clone *cl, struct type *p, struct type *arg)
     params = (struct type **)cl->map.params;
     params[cl->map.count] = p;
     cl->map.args[cl->map.count] = arg;
-    cl->map.values[cl->map.count] = NULL;
     cl->map.count++;
 }
 
@@ -246,13 +239,6 @@ static const struct struct_field *xf(struct clone *cl, struct type *t,
 
 /* Symbols */
 
-static bool symbol_open(const struct symbol *s)
-{
-    return s->kind == SYMBOL_CONST && s->value != NULL &&
-           s->value->kind == CONST_SYMBOLIC && s->value->as.symbolic != NULL &&
-           s->value->as.symbolic->kind == SYMBOLIC_PARAM;
-}
-
 static struct symbol *xsym(struct clone *cl, struct symbol *s)
 {
     struct symbol *n;
@@ -261,7 +247,7 @@ static struct symbol *xsym(struct clone *cl, struct symbol *s)
         return s;
     }
     if (s->kind != SYMBOL_LOCAL && s->kind != SYMBOL_PARAM &&
-        !(s->kind == SYMBOL_CONST && (s->stmt != NULL || symbol_open(s)))) {
+        !(s->kind == SYMBOL_CONST && s->stmt != NULL)) {
         return s;
     }
     n = ptr_map_get(&cl->nodes, s);
@@ -283,10 +269,6 @@ static struct symbol *xsym(struct clone *cl, struct symbol *s)
         v->type = ty(cl, s->value->type, s->pos);
         v->as.symbolic =
             sema_subst_symbolic(cl->k->c, s->value->as.symbolic, &cl->map);
-        if (v->as.symbolic != NULL && v->as.symbolic->kind == SYMBOLIC_INT) {
-            v->kind = CONST_INT;
-            v->as.integer = v->as.symbolic->value;
-        }
         n->value = v;
     }
     return n;
@@ -296,8 +278,7 @@ static struct symbol *xsym(struct clone *cl, struct symbol *s)
 
 static struct item *type_item(struct copies *k, struct type *copy);
 static struct item *fn_copy(struct copies *k, const struct item *generic,
-                            struct type **args,
-                            const struct symbolic **values);
+                            struct type **args);
 
 /* Where a refusal of the copies of the generic it stands: its first
    type parameter, or its name when it has none of its own. */
@@ -526,24 +507,21 @@ static struct item *type_item(struct copies *k, struct type *copy)
    modules of its arguments as the name of a copied type has them. A long
    name is cut as that of a type is, and copy_function refuses it. */
 static struct name copy_name(struct copies *k, const struct name *generic,
-                             struct type *const *args,
-                             const struct symbolic *const *values,
-                             size_t count)
+                             struct type *const *args, size_t count)
 {
     struct text out = {0};
     bool cut;
 
     text_appendf(&out, "%.*s", (int)generic->length, generic->text);
-    types_copy_args(&out, args, values, count, true);
+    types_copy_args(&out, args, count, true);
     return sema_copy_name(k->c, &out, &cut);
 }
 
-/* The copy of the function generic with the arguments args and values,
-   one per parameter of map, made once. name is the name of its symbol,
-   owner the item of the class that holds it, or NULL. */
+/* The copy of the function generic with the arguments of map, made once.
+   name is the name of its symbol. */
 static struct item *copy_function(struct copies *k, const struct item *generic,
                                   const struct generic_map *map,
-                                  struct name name, const struct item *owner)
+                                  struct name name)
 {
     size_t count = map->count;
     struct item *n;
@@ -554,8 +532,7 @@ static struct item *copy_function(struct copies *k, const struct item *generic,
     for (i = 0; i < k->fn_count; i++) {
         bool same = k->fns[i].generic == generic && k->fns[i].count == count;
         for (j = 0; same && j < count; j++) {
-            same = k->fns[i].args[j] == map->args[j] &&
-                   k->fns[i].values[j] == map->values[j];
+            same = k->fns[i].args[j] == map->args[j];
         }
         if (same) {
             return k->fns[i].copy;
@@ -578,26 +555,18 @@ static struct item *copy_function(struct copies *k, const struct item *generic,
     refuse_nest(k, generic);
     sym->home = NULL;
     n->symbol = sym;
-    n->name = owner != NULL ? generic->name : name;
+    n->name = name;
     n->type_params = NULL;
     n->type_param_count = 0;
     n->pub = false;
     n->exported = false;
     n->body = NULL;
-    if (owner != NULL) {
-        /* A function of a class keeps its visibility. It stands in no
-           table and in no interface. */
-        n->owner = owner;
-        n->home_module = owner->home_module;
-    } else {
-        n->home_module = generic_home(generic);
-        n->vis = VIS_PRIVATE;
-        n->copied_from = generic;
-    }
+    n->home_module = generic_home(generic);
+    n->vis = VIS_PRIVATE;
+    n->copied_from = generic;
     k->fns = alloc_grow(k->fns, &k->fn_capacity, k->fn_count, sizeof *k->fns);
     k->fns[k->fn_count].generic = generic;
     k->fns[k->fn_count].args = map->args;
-    k->fns[k->fn_count].values = map->values;
     k->fns[k->fn_count].count = count;
     k->fns[k->fn_count].copy = n;
     k->fn_count++;
@@ -611,8 +580,7 @@ static struct item *copy_function(struct copies *k, const struct item *generic,
 }
 
 static struct item *fn_copy(struct copies *k, const struct item *generic,
-                            struct type **args,
-                            const struct symbolic **values)
+                            struct type **args)
 {
     size_t count = generic->type_param_count;
     struct generic_map map;
@@ -627,11 +595,9 @@ static struct item *fn_copy(struct copies *k, const struct item *generic,
     map.types = k->c->types;
     map.params = params;
     map.args = args;
-    map.values = values;
     map.count = count;
     return copy_function(k, generic, &map,
-                         copy_name(k, &generic->name, args, values, count),
-                         NULL);
+                         copy_name(k, &generic->name, args, count));
 }
 
 /* The function of a copy that a call reaches without the arguments of
@@ -671,65 +637,6 @@ static struct symbol *member_of_receiver(struct clone *cl, const struct expr *e,
     return NULL;
 }
 
-/* DESIGN: a function of a class with type parameters of its own makes a
-   copy per class and per argument of its own, `Box<int>.map<float>`. No
-   table holds every such copy, so none stands in the table of its class
-   or among its members. The copy is a function of the module that keeps
-   its class as owner, and every call names it directly. args and values
-   hold the arguments of the class first, then its own. */
-static struct symbol *own_params_copy(struct clone *cl, const struct expr *e,
-                                      const struct item *it, struct type **args,
-                                      const struct symbolic **values)
-{
-    struct copies *k = cl->k;
-    const struct item *owner = it->owner;
-    struct type *g = owner->symbol->type;
-    size_t outer = owner->type_param_count;
-    size_t own = it->type_param_count;
-    struct type **params;
-    struct generic_map map;
-    struct text out = {0};
-    struct name name;
-    struct name own_name;
-    bool cut;
-    size_t i;
-
-    if (e->as.call.copy_count != outer + own) {
-        copy_failed(cl, e->pos, &it->name, "since the call names no copy of it");
-        return NULL;
-    }
-    params = types_alloc_array(k->c->arena, outer + own + 1, sizeof *params);
-    for (i = 0; i < outer; i++) {
-        params[i] = g->type_params[i];
-    }
-    for (i = 0; i < own; i++) {
-        params[outer + i] = it->type_params[i].type;
-    }
-    memset(&map, 0, sizeof map);
-    map.types = k->c->types;
-    map.params = params;
-    map.args = args;
-    map.values = values;
-    map.count = outer + own;
-    own_name = copy_name(k, &it->name, args + outer, values + outer, own);
-    if (outer > 0) {
-        struct type *copy = sema_copy_named(k->c, g, args, values);
-        owner = type_item(k, copy);
-        if (owner == NULL) {
-            copy_refused(cl, e->pos, &it->name, copy);
-            return NULL;
-        }
-        map.from = g;
-        map.to = copy;
-        types_symbol_name(&out, copy);
-    } else {
-        types_symbol_name(&out, g);
-    }
-    text_appendf(&out, ".%.*s", (int)own_name.length, own_name.text);
-    name = sema_copy_name(k->c, &out, &cut);
-    return copy_function(k, it, &map, name, owner)->symbol;
-}
-
 /* The symbol of the copy that the call e of the generic function sym
    reaches, from the arguments the checker recorded on e. NULL when sym
    is no generic. */
@@ -740,7 +647,6 @@ static struct symbol *callee_copy(struct clone *cl, const struct expr *e,
     const struct item *it = sym != NULL ? sym->item : NULL;
     const struct item *owner = it != NULL ? it->owner : NULL;
     struct type **args;
-    const struct symbolic **values;
     size_t count = e->as.call.copy_count;
     size_t i;
 
@@ -749,8 +655,7 @@ static struct symbol *callee_copy(struct clone *cl, const struct expr *e,
          (owner == NULL || owner->type_param_count == 0))) {
         return NULL;
     }
-    if (count == 0 && owner != NULL && owner->type_param_count > 0 &&
-        it->type_param_count == 0) {
+    if (count == 0 && owner != NULL && owner->type_param_count > 0) {
         return member_of_receiver(cl, e, it);
     }
     if (count == 0) {
@@ -758,26 +663,17 @@ static struct symbol *callee_copy(struct clone *cl, const struct expr *e,
         return NULL;
     }
     args = types_alloc_array(k->c->arena, count + 1, sizeof *args);
-    values = types_alloc_array(k->c->arena, count + 1, sizeof *values);
     for (i = 0; i < count; i++) {
         args[i] = ty(cl, e->as.call.copy_args[i], e->pos);
-        values[i] = e->as.call.copy_values[i] != NULL
-                        ? sema_subst_symbolic(k->c, e->as.call.copy_values[i],
-                                              &cl->map)
-                        : NULL;
-        if ((args[i] != NULL && sema_has_params(args[i])) ||
-            (values[i] != NULL && values[i]->kind == SYMBOLIC_PARAM)) {
+        if (args[i] != NULL && sema_has_params(args[i])) {
             copy_failed(cl, e->pos, &sym->name,
                         "since the call names no copy of it");
             return NULL;
         }
     }
-    if (owner != NULL && it->type_param_count > 0) {
-        return own_params_copy(cl, e, it, args, values);
-    }
     if (owner != NULL && owner->type_param_count > 0) {
         struct type *g = owner->symbol->type;
-        struct type *copy = sema_copy_named(k->c, g, args, values);
+        struct type *copy = sema_copy_named(k->c, g, args);
         if (type_item(k, copy) == NULL) {
             copy_refused(cl, e->pos, &sym->name, copy);
             return NULL;
@@ -791,7 +687,7 @@ static struct symbol *callee_copy(struct clone *cl, const struct expr *e,
                     "since the copy of its class lacks it");
         return NULL;
     }
-    return fn_copy(k, it, args, values)->symbol;
+    return fn_copy(k, it, args)->symbol;
 }
 
 /* Whether the callee of a call names its function directly: a name, or
@@ -818,8 +714,7 @@ static bool names_generic(const struct symbol *sym)
    generic class: a constant, a static field, or a function named
    through `T.f` or a value, called or not. type is the class e reaches
    it through, or NULL for a name in the body of the class. sym itself
-   where the class is still generic, and for a function with type
-   parameters of its own, which its call names. */
+   where the class is still generic. */
 static struct symbol *member_of_copy(struct clone *cl, struct symbol *sym,
                                      struct type *type, struct pos pos)
 {
@@ -834,8 +729,7 @@ static struct symbol *member_of_copy(struct clone *cl, struct symbol *sym,
         return sym;
     }
     if (it->kind != ITEM_CONST &&
-        (it->kind != ITEM_FN || sym->kind != SYMBOL_FN || type == NULL ||
-         it->type_param_count > 0)) {
+        (it->kind != ITEM_FN || sym->kind != SYMBOL_FN || type == NULL)) {
         return sym;
     }
     g = owner->symbol->type;
@@ -1112,7 +1006,6 @@ static void xcall(struct clone *cl, struct expr *n, const struct expr *e)
     }
     if (cl->fresh) {
         n->as.call.copy_args = NULL;
-        n->as.call.copy_values = NULL;
         n->as.call.copy_count = 0;
     }
     /* The default hash of a type that names a parameter is read

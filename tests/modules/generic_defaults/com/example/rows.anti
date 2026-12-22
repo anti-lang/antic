@@ -1,11 +1,11 @@
-//! A generic class whose defaults name its constant parameter, by R045 of
-//! "Rules of 2026-10-13". The library file carries each default with the
-//! parameter in it, and a client that makes a copy puts its number in place.
+//! A generic class whose defaults name the size of its type parameter, by R045
+//! of "Rules of 2026-10-13". The library file carries each default with the
+//! parameter in it, and a client that makes a copy puts its type in place.
 
-pub class Row<N: int>
+pub class Row<T>
 {
-	pub cells: [N]int = [7; N],
-	pub counts: [N]int = [N; N],
-	pub columns: [2][N]i8 = [[6; N]; 2],
-	pub next: int = N + 1,
+	pub cells: [size_of(T)]int = [7; size_of(T)],
+	pub counts: [size_of(T)]int = [size_of(T); size_of(T)],
+	pub columns: [2][size_of(T)]i8 = [[6; size_of(T)]; 2],
+	pub next: int = size_of(T) + 1,
 }

@@ -155,11 +155,6 @@ static void dump_type(struct dumper *d, int depth, const struct type_expr *t)
         end(d, start, NULL);
         dump_type_args(d, depth + 1, t->args, t->arg_count);
         break;
-    case TYPEX_CONST:
-        text_append(d->out, "type const");
-        end(d, start, NULL);
-        dump_expr(d, depth + 1, t->length);
-        break;
     case TYPEX_POINTER:
         text_append(d->out, t->nullable ? "type ?*" : "type *");
         end(d, start, NULL);
@@ -734,8 +729,7 @@ static void dump_type_params(struct dumper *d, int depth,
     for (i = 0; i < it->type_param_count; i++) {
         const struct type_param *tp = &it->type_params[i];
         size_t start = begin(d, depth);
-        label_name(d, tp->constant ? "type_param const" : "type_param", NULL,
-                   &tp->name);
+        label_name(d, "type_param", NULL, &tp->name);
         end(d, start, NULL);
         for (j = 0; j < tp->constraint_count; j++) {
             size_t at = begin(d, depth + 1);

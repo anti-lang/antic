@@ -66,14 +66,10 @@ struct Pair<A, B>
 	second: B,
 }
 
-struct Ring<T, N: int>
+struct Ring<T, U>
 {
-	items: [N]T,
-}
-
-class List<T>
-{
-	pub abstract fn map<U>(self) -> int;
+	items: [2]T,
+	last: U,
 }
 
 export fn exported<T>(own a: T) -> T
@@ -102,12 +98,11 @@ fn grows(g: Grow<int>) -> int
 	return 0;
 }
 
-fn uses(a: int, b: int, c: int, size: int, circles: []*Circle)
+fn uses(a: int, b: int, c: int, circles: []*Circle)
 {
 	let bigger = max(Circle { r: 1.0 }, Circle { r: 2.0 });
 	let read = pick(g<a, b>(c));
 	let made = make();
-	let sized: Ring<int, size> = none;
 	let short: Ring<int> = none;
 	let bare: Pair = none;
 	let plain: Circle<int> = Circle { r: 1.0 };
@@ -115,22 +110,4 @@ fn uses(a: int, b: int, c: int, size: int, circles: []*Circle)
 	let area = total(circles);
 	let many = max<int, int>(1, 2);
 	let pair = Pair { first: 1 };
-	let typed: Ring<3, 4> = none;
-	let counted: Ring<int, int> = none;
-}
-
-abstract class Figure
-{
-	pub fn scale<U>(self, own u: U) -> U
-	{
-		return u;
-	}
-}
-
-class Tile inherits Figure
-{
-	concrete fn scale<U>(self, own u: U) -> U
-	{
-		return u;
-	}
 }

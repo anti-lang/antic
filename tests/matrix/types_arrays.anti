@@ -361,8 +361,7 @@ fn arrays_of_arrays()
 }
 
 // The lengths the checker takes: a constant expression, the length and an
-// element of a constant array, `size_of` in a field and in a local, and a
-// constant parameter of a generic.
+// element of a constant array, and `size_of` in a field and in a local.
 
 const ROW: [3]int = [7, 8, 9];
 const LENGTH: int = ROW.len;
@@ -376,7 +375,7 @@ struct Lengths
 	vs: [LENGTH * 2 + 1]u16,
 }
 
-fn sum<N: int>(xs: [N]int) -> int
+fn sum(xs: []int) -> int
 {
 	let t = 0;
 	for x in xs {
@@ -402,8 +401,9 @@ fn lengths_and_fields()
 	local[i + 1] = 9;
 	printf("lengths %lld %lld %lld %lld %lld %d\n".ptr, l.ys.len, l.zs.len,
 		l.ws.len, l.vs.len, size_of(Lengths), local[7] as c.int);
-	printf("constant parameter %lld %lld\n".ptr, sum<3>([1, 2, 3]),
-		sum([4, 5]));
+	let three: [3]int = [1, 2, 3];
+	let two: [2]int = [4, 5];
+	printf("slice of an array %lld %lld\n".ptr, sum(three[0..3]), sum(two[0..2]));
 	let h = Holder { xs: [1, 2, 3], rows: [[1, 2], [3, 4]] };
 	let k = 1;
 	h.xs[k] += 20;

@@ -177,8 +177,8 @@ struct anti_descriptor {
        interface table points at has the offset of its sub-object. */
     int64_t offset;
     /* The type arguments of a copy of a generic class, one record each,
-       whose offset holds the size of the argument. A constant argument
-       has type id none. None for every other class. */
+       whose offset holds the size of the argument. None for every other
+       class. */
     int64_t type_arg_count;
     const struct anti_field *type_args;
     /* The descriptor of the module that declares the class. NULL for a

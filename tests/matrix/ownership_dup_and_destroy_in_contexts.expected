@@ -6,5 +6,4 @@ defer: done
 catch handler: 7
 closure: 8
 method: 1
-worker: 1
 alive: 0

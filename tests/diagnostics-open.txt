@@ -31,10 +31,6 @@
 # src/antic/parser_stmt.c
 
 # src/antic/sema.c
-# Stays: no program reaches it. Every list of type arguments goes through
-# resolve_arg of sema_generic.c, which takes a constant before it resolves
-# a type, so sema_resolve_type never reads one.
-expected a type, found a constant
 
 # src/antic/sema_class.c
 

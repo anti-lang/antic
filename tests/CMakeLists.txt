@@ -844,8 +844,7 @@ antic_program_test(program_hash_builtin_dev
     WORK "${CMAKE_CURRENT_BINARY_DIR}/programs-dev")
 # The copies of generics in dev mode, which compiles each module apart and
 # prints what the release build of the same program prints.
-foreach(name IN ITEMS generic_copies generic_constants generic_methods
-        generic_workers generic_hooks generic_may_fail
+foreach(name IN ITEMS generic_copies generic_hooks generic_may_fail
         generic_fn_args walk_generic
         hash_generic generic_static walk_owned_parts dropped_failing
         handler_exit_temps)
@@ -3495,9 +3494,9 @@ antic_modules_test(construct_fails
     PROGRAM client
     WORK "${CMAKE_CURRENT_BINARY_DIR}/construct-fails-modules")
 
-# The defaults of a generic class of a library that name its constant
-# parameter, by R045 of "Rules of 2026-10-13". Each copy of the client
-# takes them with its own number in place.
+# The defaults of a generic class of a library that name the size
+# of its type parameter, by R045 of "Rules of 2026-10-13". Each copy of
+# the client takes them with its own type in place.
 antic_modules_test(generic_defaults
     ROOT "${CMAKE_CURRENT_SOURCE_DIR}/modules/generic_defaults"
     LIBRARIES rows
@@ -3549,14 +3548,6 @@ antic_modules_test(constants
     LIBRARIES limits
     PROGRAM client
     WORK "${CMAKE_CURRENT_BINARY_DIR}/constants-modules")
-
-# A constant of a library as the argument of a type parameter `N: int`.
-# T094 of docs/audit/tests-findings.md.
-antic_modules_test(constant_argument
-    ROOT "${CMAKE_CURRENT_SOURCE_DIR}/modules/constants"
-    LIBRARIES limits
-    PROGRAM argument
-    WORK "${CMAKE_CURRENT_BINARY_DIR}/constant-argument-modules")
 
 # A constant of a library named with its module and followed by a call, a
 # field, a field and a call, the hook `hash` and a method of a `str`, in a
@@ -3617,7 +3608,6 @@ antic_library_files(levels LIBRARIES levels)
 antic_library_files(diamond LIBRARIES base left right)
 antic_library_files(items LIBRARIES items)
 antic_library_files(exports LIBRARIES exports)
-antic_library_files(generic_limits LIBRARIES gen)
 antic_library_files(externs LIBRARIES first second)
 antic_library_files(generic_hooks LIBRARIES row)
 
@@ -3642,8 +3632,6 @@ foreach(case
         "modules_export_union_twice|exports"
         "modules_function_as_a_type|items"
         "modules_generic_class_built_without_its_argument|items"
-        "modules_generic_function_of_a_class|generic_limits"
-        "modules_generic_function_of_a_generic_class|generic_limits"
         "modules_generic_without_its_two_arguments|items"
         "modules_member_private_concrete_function|levels"
         "modules_member_private_field|levels"
@@ -4663,12 +4651,7 @@ foreach(case "layout|-S,--target,linux-x86_64,-o,${LISTINGS}/layout.s,layout.ant
         "layout_divide_argument|-S,--target,linux-x86_64,-o,${LISTINGS}/layout_divide_argument.s,layout_divide_argument.anti"
         "layout_divide_operand|-S,--target,linux-x86_64,-o,${LISTINGS}/layout_divide_operand.s,layout_divide_operand.anti"
         "layout_constant_divide|-S,--target,linux-x86_64,-o,${LISTINGS}/layout_constant_divide.s,layout_constant_divide.anti"
-        "generic_length_divide|-S,--target,linux-x86_64,-o,${LISTINGS}/generic_length_divide.s,generic_length_divide.anti"
-        "generic_length_shift|-S,--target,linux-x86_64,-o,${LISTINGS}/generic_length_shift.s,generic_length_shift.anti"
         "generic_length_shift_past_its_width|-S,--target,linux-x86_64,-o,${LISTINGS}/generic_length_shift_past_its_width.s,generic_length_shift_past_its_width.anti"
-        "generic_length_least|-S,--target,linux-x86_64,-o,${LISTINGS}/generic_length_least.s,generic_length_least.anti"
-        "generic_length_overflow|-S,--target,linux-x86_64,-o,${LISTINGS}/generic_length_overflow.s,generic_length_overflow.anti"
-        "generic_length_minus_least|-S,--target,linux-x86_64,-o,${LISTINGS}/generic_length_minus_least.s,generic_length_minus_least.anti"
         "layout_text_wrapping|-S,--target,linux-x86_64,-o,${LISTINGS}/layout_text_wrapping.s,layout_text_wrapping.anti"
         "layout_sum|-S,--target,linux-x86_64,-o,${LISTINGS}/layout_sum.s,layout_sum.anti"
         "layout_span|-S,--target,linux-x86_64,-o,${LISTINGS}/layout_span.s,layout_span.anti"
@@ -4796,7 +4779,6 @@ foreach(case "layout|-S,--target,linux-x86_64,-o,${LISTINGS}/layout.s,layout.ant
         "to_slice_may_be_none|--front-end,to_slice_may_be_none.anti"
         "static_function_named_on_a_value|--front-end,static_function_named_on_a_value.anti"
         "private_function_named_on_a_value|--front-end,private_function_named_on_a_value.anti"
-        "generic_constant_of_another_type|--front-end,generic_constant_of_another_type.anti"
         "generic_argument_none|--front-end,generic_argument_none.anti"
         "escape_paths|--front-end,--runtime,${ANTIC_RUNTIME_DIR},escape_paths.anti"
         "tests_generic|--front-end,--tests,tests_generic.anti"

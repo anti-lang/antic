@@ -70,15 +70,15 @@ struct Pair<A, B>
 	second: B,
 }
 
-struct Ring<T, N: int>
+struct Ring<T>
 {
-	items: [N]T,
+	items: [4]T,
 	head: int,
 }
 
-fn ring_length<T, N: int>(r: *Ring<T, N>) -> int
+fn ring_length<T>(r: *Ring<T>) -> int
 {
-	return N;
+	return r.items.len;
 }
 
 class Box<T>
@@ -95,9 +95,9 @@ class Box<T>
 		return Box<T> { value: v };
 	}
 
-	pub fn pair<U>(self, own other: U) -> Pair<T, U>
+	pub fn pair(self, own other: str) -> Pair<T, str>
 	{
-		return Pair<T, U> { first: self.value, second: other };
+		return Pair<T, str> { first: self.value, second: other };
 	}
 }
 
@@ -109,7 +109,7 @@ fn uses(squares: []*Square, bytes: []u8)
 	let f = max<f64>(1.5, 2.5);
 	let s = smallest(1, 2);
 	let b = first(bytes);
-	let r: Ring<u8, 4> = Ring<u8, 4> { items: [1, 2, 3, 4], head: 0 };
+	let r: Ring<u8> = Ring<u8> { items: [1, 2, 3, 4], head: 0 };
 	let length = ring_length(&r);
 	let boxed = Box<int>.make(5);
 	let inferred = Box.make(2.5);

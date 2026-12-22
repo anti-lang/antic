@@ -119,10 +119,10 @@ let a = shapes.area(c);
 </section>
 <section class="item" id="Shelf">
 <h2>Shelf</h2>
-<pre class="signature">pub class Shelf&lt;T: eq + lt, N: int&gt;</pre>
-<p>A shelf of up to <code>N</code> measurements.</p>
+<pre class="signature">pub class Shelf&lt;T: eq + lt&gt;</pre>
+<p>A shelf of up to four measurements.</p>
 <ul class="fields">
-<li><code>items: [N]T</code>
+<li><code>items: [4]T</code>
 <p>The measurements, oldest first.</p>
 </li>
 <li><code>count: int</code>

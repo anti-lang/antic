@@ -1,5 +1,5 @@
 //! A generic function with a hook as its constraint, one that adds and one that
-//! may fail, a generic class with `N: int` and two generic structs and a
+//! may fail, a generic class with an array and two generic structs and a
 //! generic interface, in each of these places: function, method, loop body,
 //! switch arm, if let, defer, catch handler, closure, worker, generic body, a
 //! class at module level. Each place is a function of its own, and the program
@@ -52,14 +52,14 @@ struct Slot<T>
 	at: int,
 }
 
-class Stack<T, N: int>
+class Stack<T>
 {
-	items: [N]T,
+	items: [4]T,
 	pub count: int = 0,
 
 	fn construct(self, fill: T)
 	{
-		self.items = [fill; N];
+		self.items = [fill; 4];
 	}
 
 	fn slot(self) -> Slot<T>
@@ -80,7 +80,7 @@ class Stack<T, N: int>
 
 	pub fn room(self) -> int
 	{
-		return N - self.count;
+		return 4 - self.count;
 	}
 }
 
@@ -126,7 +126,7 @@ fn in_function(e: *Env, k: int) -> int
 	let low = checked<int>(k, 100) catch {
 		yield 0 - 1;
 	};
-	let stack = Stack<int, 4>(0);
+	let stack = Stack<int>(0);
 	stack.push(k);
 	stack.push(k + 1);
 	let maybe = Wrap<int> { value: k };
@@ -153,7 +153,7 @@ class Host
 		let low = checked<int>(k, 100) catch {
 			yield 0 - 1;
 		};
-		let stack = Stack<int, 4>(0);
+		let stack = Stack<int>(0);
 		stack.push(k);
 		stack.push(k + 1);
 		let maybe = Wrap<int> { value: k };
@@ -179,7 +179,7 @@ fn in_loop(e: *Env, k: int) -> int
 		let low = checked<int>(k, 100) catch {
 			yield 0 - 1;
 		};
-		let stack = Stack<int, 4>(0);
+		let stack = Stack<int>(0);
 		stack.push(k);
 		stack.push(k + 1);
 		let maybe = Wrap<int> { value: k };
@@ -206,7 +206,7 @@ fn in_arm(e: *Env, k: int) -> int
 			let low = checked<int>(k, 100) catch {
 				yield 0 - 1;
 			};
-			let stack = Stack<int, 4>(0);
+			let stack = Stack<int>(0);
 			stack.push(k);
 			stack.push(k + 1);
 			let maybe = Wrap<int> { value: k };
@@ -240,7 +240,7 @@ fn in_if_let(e: *Env, start: int) -> int
 		let low = checked<int>(k, 100) catch {
 			yield 0 - 1;
 		};
-		let stack = Stack<int, 4>(0);
+		let stack = Stack<int>(0);
 		stack.push(k);
 		stack.push(k + 1);
 		let maybe = Wrap<int> { value: k };
@@ -268,7 +268,7 @@ fn in_defer(e: *Env, k: int, out: *int)
 		let low = checked<int>(k, 100) catch {
 			yield 0 - 1;
 		};
-		let stack = Stack<int, 4>(0);
+		let stack = Stack<int>(0);
 		stack.push(k);
 		stack.push(k + 1);
 		let maybe = Wrap<int> { value: k };
@@ -298,7 +298,7 @@ fn in_catch(e: *Env, k: int) -> int
 		let low = checked<int>(k, 100) catch {
 			yield 0 - 1;
 		};
-		let stack = Stack<int, 4>(0);
+		let stack = Stack<int>(0);
 		stack.push(k);
 		stack.push(k + 1);
 		let maybe = Wrap<int> { value: k };
@@ -328,7 +328,7 @@ fn in_closure(e: *Env, start: int) -> int
 		let low = checked<int>(k, 100) catch {
 			yield 0 - 1;
 		};
-		let stack = Stack<int, 4>(0);
+		let stack = Stack<int>(0);
 		stack.push(k);
 		stack.push(k + 1);
 		let maybe = Wrap<int> { value: k };
@@ -356,7 +356,7 @@ worker fn in_worker(t: *Task) -> int
 	let low = checked<int>(k, 100) catch {
 		yield 0 - 1;
 	};
-	let stack = Stack<int, 4>(0);
+	let stack = Stack<int>(0);
 	stack.push(k);
 	stack.push(k + 1);
 	let maybe = Wrap<int> { value: k };
@@ -387,7 +387,7 @@ fn in_generic<T>(e: *Env, k: int) -> int
 	let low = checked<int>(k, 100) catch {
 		yield 0 - 1;
 	};
-	let stack = Stack<int, 4>(0);
+	let stack = Stack<int>(0);
 	stack.push(k);
 	stack.push(k + 1);
 	let maybe = Wrap<int> { value: k };
@@ -414,7 +414,7 @@ class Inner
 		let low = checked<int>(k, 100) catch {
 			yield 0 - 1;
 		};
-		let stack = Stack<int, 4>(0);
+		let stack = Stack<int>(0);
 		stack.push(k);
 		stack.push(k + 1);
 		let maybe = Wrap<int> { value: k };

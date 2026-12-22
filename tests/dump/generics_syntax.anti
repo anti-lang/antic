@@ -14,14 +14,14 @@ fn read<K: eq + hash + geo.Shape, V>(m: Map<K, List<V>>, k: K) -> ?*List<V>
 	let called = f(g<a, b>(c));
 	let less = x < y;
 	let shifted = x >> 2;
-	let ring = Ring<Sample, 1024>.new();
+	let ring = Ring<Sample, [1024]u8>.new();
 	return none;
 }
 
 class List<T> inherits Iterable<T>
 {
-	pub fn map<U>(self, f: fn(T) -> U) -> List<U>
+	pub fn map(self, f: fn(T) -> T) -> List<T>
 	{
-		return List<U>.new();
+		return List<T>.new();
 	}
 }

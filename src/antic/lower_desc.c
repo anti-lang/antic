@@ -858,7 +858,7 @@ static const struct ir_global *arg_descriptor(struct lowerer *l,
 /* The records of the type arguments of the copy t, one per parameter.
    A record names the parameter and names its type as a field record
    does. It holds the size of the argument where a field holds its
-   offset. A constant argument has type id none. */
+   offset. */
 static struct ir_global *class_type_args(struct lowerer *l,
                                          const struct type *t)
 {
@@ -878,8 +878,7 @@ static struct ir_global *class_type_args(struct lowerer *l,
     for (i = 0; i < count; i++) {
         const struct type *param = t->generic->type_params[i];
         const struct type *arg = t->args[i];
-        const struct ir_global *descriptor =
-            arg != NULL ? arg_descriptor(l, arg) : NULL;
+        const struct ir_global *descriptor = arg_descriptor(l, arg);
         struct ir_const *item = ir_const_agg(
             l->m, ir_aggregate(rt_record_agg(l->m, RT_RECORD_FIELD)),
             RT_FIELD_ITEM_COUNT);
@@ -892,16 +891,11 @@ static struct ir_global *class_type_args(struct lowerer *l,
         item->items[RT_FIELD_NAME_LENGTH].scalar = IR_I64;
         item->items[RT_FIELD_NAME_LENGTH].integer = param->name.length;
         item->items[RT_FIELD_OFFSET].scalar = IR_I64;
-        if (arg != NULL) {
-            item->items[RT_FIELD_OFFSET].kind = IR_CONST_SYM;
-            item->items[RT_FIELD_OFFSET].sym = ir_sym_size_of(l->m, lower_vtype_of(l, arg));
-        } else {
-            item->items[RT_FIELD_OFFSET].kind = IR_CONST_INT;
-            item->items[RT_FIELD_OFFSET].integer = 0;
-        }
+        item->items[RT_FIELD_OFFSET].kind = IR_CONST_SYM;
+        item->items[RT_FIELD_OFFSET].sym = ir_sym_size_of(l->m, lower_vtype_of(l, arg));
         item->items[RT_FIELD_TYPE].kind = IR_CONST_INT;
         item->items[RT_FIELD_TYPE].scalar = IR_I64;
-        item->items[RT_FIELD_TYPE].integer = arg != NULL ? type_id(arg) : TYPE_ID_NONE;
+        item->items[RT_FIELD_TYPE].integer = type_id(arg);
         item->items[RT_FIELD_OWNED].kind = IR_CONST_INT;
         item->items[RT_FIELD_OWNED].scalar = IR_I64;
         item->items[RT_FIELD_OWNED].integer = 0;

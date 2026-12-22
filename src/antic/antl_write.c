@@ -68,9 +68,8 @@ static bool called_by_the_compiler(const struct type *t, const struct item *m)
    refuses a base of another module, by C-4. */
 /* DESIGN: a generic struct or class carries every function of
    its body, private ones among them. A module that makes a copy of it
-   compiles the body of each. A function with type parameters of
-   its own stays behind, as no copy compiles one yet. A copy carries no
-   function: it has those of its generic, as the checker gives it. */
+   compiles the body of each. A copy carries no function: it has those of
+   its generic, as the checker gives it. */
 static bool carried_member(const struct type *t, const struct item *m)
 {
     if (m->kind != ITEM_FN || m->symbol == NULL) {
@@ -80,7 +79,7 @@ static bool carried_member(const struct type *t, const struct item *m)
         return true;
     }
     if (t->type_param_count > 0) {
-        return m->type_param_count == 0;
+        return true;
     }
     return types_in_table(m) ||
            (m->body != NULL && (antl_name_equals(&m->name, "construct") ||
@@ -338,11 +337,7 @@ void antl_visit_type(struct writer *w, const struct type *t)
         if (t->generic != NULL) {
             antl_visit_type(w, t->generic);
             for (i = 0; i < t->generic->type_param_count; i++) {
-                if (t->values[i] != NULL) {
-                    antl_visit_symbolic(w, t->values[i]);
-                } else {
-                    antl_visit_type(w, t->args[i]);
-                }
+                antl_visit_type(w, t->args[i]);
             }
         }
         /* The generic may name this copy in a field. */
@@ -448,10 +443,6 @@ void antl_put_symbolic(struct writer *w, const struct symbolic *s)
         antl_put_symbolic(w, s->a);
         antl_put_symbolic(w, s->b);
         break;
-    /* A constant parameter of a generic, `N`, names its parameter. */
-    case SYMBOLIC_PARAM:
-        antl_put_type_ref(w, s->of);
-        break;
     }
 }
 
@@ -547,9 +538,9 @@ static void put_body(struct writer *w, const struct type *t)
    name and a role: 0 for a parameter a generic declares, 1 for the value
    a walk of one gives and 2 for the value `e[i]` of one reads. The value
    of a hook follows the index of its parameter. A declared parameter
-   carries the mark of `N: int` and its constraints as written. Every one
-   then carries the hooks it meets, one bit per entry of the hook table,
-   and the interfaces it names. */
+   carries its constraints as written. Every one then carries the hooks it
+   meets, one bit per entry of the hook table, and the interfaces it
+   names. */
 static void put_param_type(struct writer *w, const struct type *t)
 {
     size_t i;
@@ -560,7 +551,6 @@ static void put_param_type(struct writer *w, const struct type *t)
         antl_put_type_ref(w, t->hook_owner);
     } else {
         antl_put_u8(w, 0);
-        antl_put_u8(w, t->param->constant);
         put_constraint_refs(w, t->param->constraints,
                             t->param->constraint_count);
     }
@@ -636,7 +626,7 @@ static void put_type(struct writer *w, const struct type *t)
         antl_put_bytes(w, t->name.text, t->name.length);
         /* DESIGN: a form byte follows the name. A generic carries its
            parameters after its body. A copy names its generic and its
-           arguments, a type or a constant each, before its body. It
+           type arguments before its body. It
            carries that body in full wherever it stands. A reader that
            has the copy already takes that one. The copies of one generic
            with the same arguments are then one type in the program. */
@@ -644,12 +634,7 @@ static void put_type(struct writer *w, const struct type *t)
         if (t->generic != NULL) {
             antl_put_type_ref(w, t->generic);
             for (i = 0; i < t->generic->type_param_count; i++) {
-                antl_put_u8(w, t->values[i] != NULL);
-                if (t->values[i] != NULL) {
-                    antl_put_symbolic(w, t->values[i]);
-                } else {
-                    antl_put_type_ref(w, t->args[i]);
-                }
+                antl_put_type_ref(w, t->args[i]);
             }
         }
         if (is_local_struct(w, t)) {

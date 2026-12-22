@@ -1,6 +1,6 @@
 //! A generic `Stack<T>` with a generic struct `Node<T>` of the module on the
 //! heap, the shape of the overview, used for `str` and for a struct. `destruct`
-//! frees the nodes left, and `top` takes a function value of its own `U`.
+//! frees the nodes left, and `top` takes a function value.
 
 import anti.io;
 import anti.text;
@@ -40,7 +40,7 @@ class Stack<T>
 		return v;
 	}
 
-	pub fn top<U>(self, own fallback: U, f: fn(T) -> U) -> U
+	pub fn top(self, fallback: int, f: fn(T) -> int) -> int
 	{
 		let h = self.head else {
 			return fallback;

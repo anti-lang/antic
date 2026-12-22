@@ -38,7 +38,7 @@ _Static_assert(ITEM_CLASS == 6, "raise ANTL_VERSION, then update this");
 /* A tree holds no module variable, which a copy names by its symbol, so
    the reader of an item refuses the kind. */
 _Static_assert(ITEM_VAR == 7, "raise ANTL_VERSION, then update this");
-_Static_assert(TYPEX_OPTIONAL == 8, "raise ANTL_VERSION, then update this");
+_Static_assert(TYPEX_OPTIONAL == 7, "raise ANTL_VERSION, then update this");
 _Static_assert(TYPE_NAME_COUNT == 30, "raise ANTL_VERSION, then update this");
 _Static_assert(HANDLE_TRY == 3, "raise ANTL_VERSION, then update this");
 _Static_assert(ATOMIC_CAS == 7, "raise ANTL_VERSION, then update this");
@@ -309,30 +309,6 @@ static void io_type(struct io *io, struct type **t)
     io_ctype(io, &v);
 }
 
-static void io_symbolic(struct io *io, const struct symbolic **s)
-{
-    bool present = *s != NULL;
-
-    io_bool(io, &present);
-    if (!present) {
-        if (reading(io)) {
-            *s = NULL;
-        }
-        return;
-    }
-    switch (io->mode) {
-    case IO_COLLECT:
-        antl_visit_symbolic(io->w, *s);
-        break;
-    case IO_WRITE:
-        antl_put_symbolic(io->w, *s);
-        break;
-    case IO_READ:
-        *s = antl_read_symbolic(io->r, io->r->table_count, 0);
-        break;
-    }
-}
-
 /* A constant with its type, or none. */
 static void io_value(struct io *io, const struct const_value **v)
 {
@@ -523,18 +499,14 @@ static void io_citem(struct io *io, const struct item **it)
 /* Symbols */
 
 /* Whether sym belongs to the tree. That is a local, a parameter, a
-   constant of a block, a constant parameter, a type parameter or an
-   anonymous function. The copy makes each of these anew. */
+   constant of a block, a type parameter or an anonymous function. The copy
+   makes each of these anew. */
 static bool local_symbol(const struct symbol *sym)
 {
     if (sym->kind == SYMBOL_LOCAL || sym->kind == SYMBOL_PARAM) {
         return true;
     }
-    if (sym->kind == SYMBOL_CONST &&
-        (sym->stmt != NULL ||
-         (sym->value != NULL && sym->value->kind == CONST_SYMBOLIC &&
-          sym->value->as.symbolic != NULL &&
-          sym->value->as.symbolic->kind == SYMBOLIC_PARAM))) {
+    if (sym->kind == SYMBOL_CONST && sym->stmt != NULL) {
         return true;
     }
     if (sym->kind == SYMBOL_STRUCT && sym->type != NULL &&
@@ -910,16 +882,10 @@ static void io_call(struct io *io, struct expr *e)
     io_exprs(io, &e->as.call.hash_calls, &e->as.call.hash_count);
     array = e->as.call.copy_args;
     io_count(io, &array, &e->as.call.copy_count,
-             sizeof *e->as.call.copy_args, W_REF + W_BYTE);
+             sizeof *e->as.call.copy_args, W_REF);
     e->as.call.copy_args = array;
-    if (reading(io)) {
-        e->as.call.copy_values =
-            antl_allocate(io->r, e->as.call.copy_count,
-                          sizeof *e->as.call.copy_values);
-    }
     for (i = 0; i < e->as.call.copy_count && !failed(io); i++) {
         io_type(io, &e->as.call.copy_args[i]);
-        io_symbolic(io, &e->as.call.copy_values[i]);
     }
 }
 
@@ -1514,7 +1480,7 @@ static struct symbol *read_extern(struct reader *r)
 
 /* DESIGN: the declaration of a generic follows the type table. A
    function carries its name, its position, its level, its type and its
-   marks: `may fail` and `worker`. The checker reads them
+   marks: `may fail` and `-> never`. The checker reads them
    from the declaration when it looks for the hook of a type. The names
    and defaults of its parameters and its type parameters follow. A
    struct or a class carries its type and the marks of its
@@ -1533,8 +1499,7 @@ static void put_declaration(struct writer *w, const struct item *it)
     antl_put_type_ref(w, it->symbol->type);
     if (it->kind == ITEM_FN) {
         antl_put_u8(w, (uint8_t)((unsigned)it->may_fail |
-                                 (unsigned)it->worker << 1 |
-                                 (unsigned)it->never << 2));
+                                 (unsigned)it->never << 1));
         antl_put_count(w, it->param_count);
         for (i = 0; i < it->param_count; i++) {
             antl_put_bytes(w, it->params[i].name.text,
@@ -1636,17 +1601,15 @@ static bool read_fn_declaration(struct reader *r, struct item *it,
     size_t i;
 
     it->may_fail = (marks & 1) != 0;
-    it->worker = (marks >> 1 & 1) != 0;
-    it->never = (marks >> 2 & 1) != 0;
+    it->never = (marks >> 1 & 1) != 0;
     sym->may_fail = it->may_fail;
-    sym->worker = it->worker;
     n = antl_get_count(r, 4);
     it->params = antl_allocate(r, n, sizeof *it->params);
     for (i = 0; i < n && !r->failed; i++) {
         it->params[i].name = antl_get_name(r);
     }
     it->param_count = n;
-    if (type->kind != TYPE_FN || marks > 7) {
+    if (type->kind != TYPE_FN || marks > 3) {
         antl_damaged(r);
         return false;
     }
@@ -1838,8 +1801,7 @@ void antl_visit_generics(struct writer *w)
         /* The functions of the type in the order its entry carries them. */
         for (j = 0; j < t->member_count; j++) {
             struct item *m = t->members[j];
-            if (m->kind != ITEM_FN || m->symbol == NULL ||
-                m->type_param_count > 0) {
+            if (m->kind != ITEM_FN || m->symbol == NULL) {
                 continue;
             }
             if (m->body != NULL) {

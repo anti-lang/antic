@@ -1,13 +1,13 @@
-//! The length of a copy of a generic shifts by a constant parameter of 64, the
-//! width of `int`. The copy leaves the shift as it stands, and the back end
-//! refuses it, as it refuses a shift by a count below zero.
+//! The length of a copy of a generic shifts by the bits of its type argument,
+//! 64 for `int`. The copy leaves the shift as it stands, and the back end
+//! refuses it.
 
-struct Row<N: int>
+struct Row<T>
 {
-	cells: [(1 << N) + 1]int,
+	cells: [(1 << size_of(T) * 8) + 1]int,
 }
 
 fn main() -> int
 {
-	return size_of(Row<64>) as int;
+	return size_of(Row<int>) as int;
 }

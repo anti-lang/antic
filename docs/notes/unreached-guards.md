@@ -141,8 +141,8 @@ which refuses the form first or never builds it.
 
 | Function | What it guards against | Why no input reaches it |
 |---|---|---|
-| `member_of_receiver`, `own_params_copy` and `callee_copy` | A call that names no copy, which `copy_failed` refuses. | The checker gives every call of a generic its copy. |
-| `callee_copy` | A copy of its class that lacks the member. | A library file carries no function of a class with type parameters of its own, so a client gets `` `Stack<int>` has no function `map` `` first. |
+| `member_of_receiver` and `callee_copy` | A call that names no copy, which `copy_failed` refuses. | The checker gives every call of a generic its copy. |
+| `callee_copy` | A copy of its class that lacks the member. | A copy of a class holds a member per member of its generic. |
 | `xe` | A generic named as a value. | The checker refuses `let f = id;` with `` `id` is generic, and names a function where it is called ``. |
 | `copy_refused` | A copy without an item that is no error type, which falls back to the message of `copy_failed`. | `type_item` makes an item of every copy of a generic of the program, and `sema_copy_named` gives the error type in place of a copy past a limit alone. |
 | `copy_failed` | A copy that fails, of a generic of the module itself or of another module, and a refusal without a name, which names no generic. | The one form that failed, that of T095, was a type nested in a generic class, which step D9 of v2 deleted, and every clone names the generic it copies. |
@@ -150,7 +150,7 @@ which refuses the form first or never builds it.
 | `xf` | A field that no level of the chain of its type declares, which it keeps. | The checker took the field from that chain. |
 | `redirect`, `xassign` and `xfor` | An open index, `set_index` and `for` over a slice or an array. | No slice or array meets `index`, so the copy turns every open index into a call. |
 | `recheck`, `receiver`, `xparams`, `xi` and `xfor` | A recheck that fails, a receiver without its types, a clone that is not fresh, an item that has its clone already and a walk of a collection that fails. | The checked tree passed the same checks, the argument met the constraint of the walk, and each item is asked for once. |
-| `ty`, `map_add`, `xf`, `xsym`, `symbol_open`, `generic_home`, `copy_function`, `direct_callee`, `walked_param`, `xcall`, `xi` and `generic_type_item` | An operand that is NULL and a map of the type arguments that is empty. | Every caller passes the operand, and a copy has at least one type argument. |
+| `ty`, `map_add`, `xf`, `xsym`, `generic_home`, `copy_function`, `direct_callee`, `walked_param`, `xcall`, `xi` and `generic_type_item` | An operand that is NULL and a map of the type arguments that is empty. | Every caller passes the operand, and a copy has at least one type argument. |
 | `refuse` and `xs` | A value outside the cases of the `switch`. | The `switch` of `refuse` names every refusal, and that of `xs` every kind of statement. |
 
 ## `src/antic/driver_link.c`
@@ -185,7 +185,6 @@ The evaluator of constants, sorted by batch 3a of the third phase.
 | `const_deps_of` and `sema_refuse_runtime_parts` | An expression that is NULL, and an atomic operation in a default. | The parser gives every constant its value, and every operand the walks follow is set. The walk runs before the check, which makes the atomic node from a call. |
 | `sema_bitfield_constant` | A bitfield of no integer type. | The declaration refuses it with `a bitfield has a sized integer type`. |
 | `sema_const_symbol` | A `static` item of a class that is not `atomic`. | The parser refuses it with `` `n` is `static` and must be `atomic` ``. |
-| `sema_fold_symbolic` | A node that is no operation, and an operation without its operand. | `subst_symbolic` of `sema_generic.c` calls it for an operation alone, and each operation has its operand. |
 
 ## `src/antic/sema_expr.c`
 
@@ -610,7 +609,6 @@ The entry points of the checker, sorted by batch 3k of the third phase.
 | Function | What it guards against | Why no input reaches it |
 |---|---|---|
 | `builtin_of_token` | A token that names no built-in type. | The parser hands a token here only after it read one of the built-in types. |
-| `resolve_type_inner` | A constant where a type stands, `TYPEX_CONST`. | The parser and the check of a generic argument refuse a constant where a type stands, so no such node reaches the resolution of a type. |
 | `function_type_of` | A function with `self` whose owner has no type yet. | The functions of a class body get their types after the class itself is declared. |
 
 ## `src/anti/toml.c`
@@ -1428,17 +1426,16 @@ their own headings above stand as they were.
 | `may_be_sub`, `lower_binary` and `lower_load_table` of `src/antic/lower_expr.c` | A pointer that is no class pointer at an identity test, a value that is not optional beside one that is, a `?T` that is no aggregate, an operation on `str` that is no comparison, and a table read through no class pointer. | The identity test runs on two class pointers alone, `none` takes the type of the other side, by `binary_operands` of `src/antic/sema_operator.c`, a `?T` of a value is a struct, the checker refuses every other operator on `str`, and a table is read through a pointer to a class. |
 | `descriptor_field` and `narrow_from_i64` of `src/antic/lower_expr.c` | Field 0 of a descriptor, and a result of a runtime operation of 64 bits. | Every caller reads a field after the first, and every caller narrows to a type below 64 bits. |
 | `viewed`, `cast_writes_tables` and `lower_cast` of `src/antic/lower_expr.c` | A view of a slice, a function without a module, a cast to its own type that tests a class or a case, a class pointer converted to no pointer, and a float converted to a float of its own width. | The checker refuses `as` between slices, every function has its module, `is` gives a `bool`, a class pointer converts to another pointer alone, and a cast to the type the value has returns first. |
-| `lower_sym_of` of `src/antic/lower_expr.c` | A kind of symbolic value outside the switch, and a parameter of a generic. | The switch takes every kind, and the comment of `SYMBOLIC_PARAM` says why no parameter reaches it. |
+| `lower_sym_of` of `src/antic/lower_expr.c` | A kind of symbolic value outside the switch. | The switch takes every kind. |
 | `fresh_argument`, `keep_address_argument`, `dispatched_params`, `lower_callee`, `own_marks`, `table_target` and `lower_call` of `src/antic/lower_expr.c` | A call without its function type, an argument past the parameters, a value at a pointer parameter, a call through the table without the symbol of its function or without `self`, and an entry that is not in the table. | The checker gives every callee its type and every call its arguments. It writes a call of a function of a class as a call of the function's name with the object first. |
 | `lower_expr_value` of `src/antic/lower_expr.c` | A function of another module as a field, a value of an enum that is no enum, an `alloc` of a call that builds nothing or whose `construct` cannot fail beside a handler, a `delete` of an error that moved without its symbol, and a kind outside the switch. | The checker writes `m.f` as a name, by `check_qualified` of `src/antic/sema_call.c`, and refuses a handler on a call that cannot fail. Only the error a handler binds moves into `delete`. |
-| `one_value` and `folded_bits` of `src/antic/sema_const.c` | A constant of a target-sized type that does not fit the narrowest width. | Every one of the six targets is 64 bits wide. |
+| `one_value` of `src/antic/sema_const.c` | A constant of a target-sized type that does not fit the narrowest width. | Every one of the six targets is 64 bits wide. |
 | `class_value` of `src/antic/sema_const.c` | The base field of a class without a type. | A base that `resolve_base` refused leaves the field with the error type, by the comment of `declare_fields` of `src/antic/sema_declare.c`. |
 | `as_symbolic` of `src/antic/sema_const.c` | A `char` beside a value from `size_of`. | A value from `size_of` is an integer, and the operands of an operation have one type. |
 | `operand_text` and `reports_undefined` of `src/antic/sema_const.c` | A literal without its spelling, a constant that is no integer converted to `char`, unary `-` of an unsigned constant, and the least value printed without its sign. | The parser keeps the spelling of every literal. Only an integer converts to `char`, the checker refuses unary `-` of an unsigned type, and the least value of a signed type is below zero. |
 | `const_as` and `const_unary` of `src/antic/sema_const.c` | A conversion and a negation of a constant without a value in their type. | `sema_undefined_on_constants` of the check gives the message first, and a constant whose check failed is not evaluated. |
 | `const_elements`, `const_integer` and `const_index` of `src/antic/sema_const.c` | A type without a value, an operator outside the switch, and an index past the end. | Every constant has its type, the switch takes every operator the check folds, and the comment of `const_index` says why no index reaches it. |
 | `const_compare` of `src/antic/sema_const.c` | A text beside a value that is no text. | The operands of a comparison have one type. |
-| `defined_integer`, `sema_fold_symbolic`, `without_value`, `first_without_value` and `sema_refuse_copy_without_value` of `src/antic/sema_const.c` | A shift by a count below zero, a conversion of a `bool` to no integer, a folded value outside its type, a sum whose operands are no integers and an operation without its second operand. | The checker refuses a negative count of `<<` and `>>` where it is a constant. A `bool` converts to an integer alone. An operation that has a value is folded before `without_value` reads it, and a binary node has two operands. |
 | `const_repeat` of `src/antic/sema_const.c` | `[v; n]` with a length from `size_of` outside the default of a field. | The checker refuses such a length outside a struct field and a local with `` a length computed from `size_of` is allowed only in a struct field or a local variable ``. |
 | `const_field` of `src/antic/sema_const.c` | A field of a call that has a value, a constant of a class whose value failed, a field without its place in the struct, and a `str` without its text. | A call is never a constant. A constant whose value failed takes the error type, so the check of its use stops first. The checker resolved every field, and a constant `str` holds its text. |
 | `sema_eval_const` of `src/antic/sema_const.c` | A kind outside the switch, a name without a symbol and `free(p)` as a constant. | The switch takes every kind, a name without a symbol had its message, and `free` gives no value. |
@@ -1537,14 +1534,13 @@ batch.
 
 | Function | What it guards against | Why no input reaches it |
 |---|---|---|
-| `ty` of `src/antic/sema_copies.c`, line 132 | A map without arguments that names the class it copies. | `own_params_copy` alone sets the class of a map, and its map holds the arguments of the class and of the function. |
 | `xf` of `src/antic/sema_copies.c`, line 222 | A level of the chain without its copy, and a copy with fewer fields than its generic. | `ty` gives a copy of every level, and a copy has the fields of its generic in their order. |
-| `symbol_open` and `xsym` of `src/antic/sema_copies.c`, lines 234, 235, 262 and 269 | A symbol that is no constant, a constant without its value or without its symbolic value, and a substitution that gives none. | `xsym` asks about a constant alone, the checker gives every constant its value before the copies are made, a symbolic value holds its expression, and `sema_subst_symbolic` gives NULL for NULL alone. |
+| `xsym` of `src/antic/sema_copies.c` | A substitution that gives none. | `sema_subst_symbolic` gives NULL for NULL alone, and a symbolic value holds its expression. |
 | `xsym` of `src/antic/sema_copies.c`, line 259 | The frame of a local that the clone has not mapped. | The frame is the function or the anonymous function that declares the local, and the clone maps each before it walks its body: `make_body` maps the function, and `xi` maps the anonymous function first. |
 | `type_item` of `src/antic/sema_copies.c`, lines 492 and 496 | A constant without its symbol, and a member that is no function and no constant, or one without its symbol. | The members of a type are its functions, its constants and its static fields, each declared with its symbol. A field stands in the type. |
 | `copy_function` of `src/antic/sema_copies.c`, line 541 | Two copies of one generic with counts of arguments that differ. | A generic has one count: the parameters of its class and its own. |
 | `member_of_receiver` of `src/antic/sema_copies.c`, lines 639, 643 and 646 | A `construct` whose copy no type gives, a literal of the generic class itself without an argument, a copy that keeps a parameter, and a class that lacks the member. | The checker gives every literal the copy it builds, the call reaches `member_of_receiver` from a copy of the class alone, and the copy has the members of its generic. |
-| `callee_copy` of `src/antic/sema_copies.c`, lines 722 and 760 | A call without a symbol, and a class without type parameters after the test that let a function of one through. | `direct_callee` passes a callee with a symbol, and the test at the start returns for a function of a class without type parameters that has none of its own. |
+| `callee_copy` of `src/antic/sema_copies.c` | A call without a symbol, and a call without arguments of a function that is generic itself. | `direct_callee` passes a callee with a symbol, and `sema_generic_call` records the arguments of every call of a generic function. |
 | `direct_callee` of `src/antic/sema_copies.c`, line 789 | A field callee whose symbol is no function. | A field of a value carries no symbol, a static field is atomic and holds no function, and a constant holds no function. |
 | `member_of_copy` of `src/antic/sema_copies.c`, lines 823 and 830 | A member that is no constant and no function, a function with a symbol of another kind, and a copy without its item. | The members of a type are its functions and its constants, each function has a function symbol, and `type_item` gives an item to every copy of a generic of the program. |
 | `walked_param` and `is_param` of `src/antic/sema_copies.c`, lines 1009 and 1016 | No type, and a walk of a pointer that may be `none`. | Every node of a checked tree has a type, and the checker refuses `for x in p` of a `?*T` with `` `for` walks a range, a slice, an array, a collection or an iterator, found `?*T` ``. |
@@ -2071,7 +2067,7 @@ neither file. Each file misses two sides, and each side is a guard.
   code writes no table. `antl_tree.c`, which batch 3r named and did not
   test, keeps its sides.
 - The sides of a condition in `antl_tree.c` that batch 3s did not sort.
-  `io_ctype`, `io_symbolic`, `io_value`, `io_ref` and `io_sym` hold a
+  `io_ctype`, `io_value`, `io_ref` and `io_sym` hold a
   `switch` over the three modes of a walk, whose missing `default` the
   measurement counts as a side. The others take a value of a damaged
   library file that no case of `unit_modules` writes: an arm of a

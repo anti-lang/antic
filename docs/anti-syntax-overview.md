@@ -884,7 +884,7 @@ s.serialize(&b);
 
 ## Generics
 
-Functions, structs, classes and interfaces take type parameters between `<` and `>`. A constraint after `:` states what the generic needs from a type: a hook of the operator table such as `lt`, `add`, `iter` or `hash`, or an interface, combined with `+`. A set of constraints has no name of its own, and the parameter writes the sum, as `T: eq + lt`. The compiler checks the body against the constraints where the generic is written and every use where it is used, so an error lands in the code that made it. A parameter without constraints can be stored, copied, moved, passed on and measured with `size_of`, which is what a container needs. `N: int` takes an integer constant instead of a type, such as the length of a fixed array, and reads as a value in the body. The compiler declares the constraint `Float`, which `f32` and `f64` meet and no other type. It gives the hooks `add`, `sub`, `mul`, `div`, `neg`, `lt` and `eq`, and a value of its parameter converts with `as` as an `f32` or an `f64` does. `hash` is the constraint that `x.hash()` on a value of `T` needs.
+Functions, structs, classes and interfaces take type parameters between `<` and `>`. A constraint after `:` states what the generic needs from a type: a hook of the operator table such as `lt`, `add`, `iter` or `hash`, or an interface, combined with `+`. A set of constraints has no name of its own, and the parameter writes the sum, as `T: eq + lt`. The compiler checks the body against the constraints where the generic is written and every use where it is used, so an error lands in the code that made it. A parameter without constraints can be stored, copied, moved, passed on and measured with `size_of`, which is what a container needs. A type parameter takes a type alone, never a constant. The compiler declares the constraint `Float`, which `f32` and `f64` meet and no other type. It gives the hooks `add`, `sub`, `mul`, `div`, `neg`, `lt` and `eq`, and a value of its parameter converts with `as` as an `f32` or an `f64` does. `hash` is the constraint that `x.hash()` on a value of `T` needs.
 
 <!-- overview: context, docs-style:ignore
 ```anti
@@ -906,7 +906,7 @@ fn max<T: lt>(own a: T, own b: T) -> T
 }
 
 struct Pair<A, B> { first: A, second: B, }
-struct Ring<T, N: int> { items: [N]T, head: int, }
+struct Ring<T> { items: [8]T, head: int, }
 abstract class Source<T> { abstract fn next(self) -> ?T; }
 
 let p: Pair<int, str> = Pair { first: 1, second: "one" };
@@ -947,9 +947,9 @@ fn find<K: eq + hash, V>(m: *Map<K, V>, k: K) -> ?V
 }
 ```
 
-Type arguments are inferred from the arguments of a call, and those of a literal of a generic struct from its field values, and written out where nothing gives them. Inference walks up the bases of an argument, and the first base that matches decides. `drain(&c)` with `Countdown inherits Source<int>` gives `T = int` for a parameter `*Source<T>`. In an expression, `<` after a name opens type arguments when a list of types closed by `>` follows and the token after it is `(`, `.` or `{`, so `a < b > c` stays two comparisons. `>>` closes two lists. Every use with concrete arguments gets its own compiled copy, with no boxing, and two uses with the same arguments are one type in every module. A generic that nothing uses compiles to nothing. A dev build marks a copy link-once, and the whole-program pass of a release build merges copies whose code is identical. A method with type parameters of its own is called directly and never stands in the table, so it cannot be `abstract` or replaced. A library file stores a generic as its checked syntax tree with its parameters open, and each use lowers that tree with its arguments. C sees no generic and no copy of one, so `export` before a generic function, struct or class is refused.
+Type arguments are inferred from the arguments of a call, and those of a literal of a generic struct from its field values, and written out where nothing gives them. Inference walks up the bases of an argument, and the first base that matches decides. `drain(&c)` with `Countdown inherits Source<int>` gives `T = int` for a parameter `*Source<T>`. In an expression, `<` after a name opens type arguments when a list of types closed by `>` follows and the token after it is `(`, `.` or `{`, so `a < b > c` stays two comparisons. `>>` closes two lists. Every use with concrete arguments gets its own compiled copy, with no boxing, and two uses with the same arguments are one type in every module. A generic that nothing uses compiles to nothing. A dev build marks a copy link-once, and the whole-program pass of a release build merges copies whose code is identical. A function of a body takes no type parameters of its own, and a `worker fn` takes none. A library file stores a generic as its checked syntax tree with its parameters open, and each use lowers that tree with its arguments. C sees no generic and no copy of one, so `export` before a generic function, struct or class is refused.
 
-A generic `worker fn` is checked against the rules of workers in every copy, with the concrete types. A generic type declares language hooks, so `for x in list` works for every copy of a `List<T>` with `operator fn iter`. A generic function may be `may fail`. Function types and closures appear as type arguments, `List<fn(int) -> int>`, under the rules of `keep`.
+A generic type declares language hooks, so `for x in list` works for every copy of a `List<T>` with `operator fn iter`. A generic function may be `may fail`. Function types and closures appear as type arguments, `List<fn(int) -> int>`, under the rules of `keep`.
 
 ```anti
 struct Node<T> { value: T, next: ?*Node<T>, }
@@ -963,7 +963,7 @@ class Stack<T>
 		self.head = alloc Node<T> { value: v, next: self.head };
 	}
 
-	pub fn top<U>(self, fallback: T, f: fn(T) -> U) -> U
+	pub fn top(self, fallback: T, f: fn(T) -> int) -> int
 	{
 		let h = self.head else {
 			return f(fallback);
@@ -972,7 +972,7 @@ class Stack<T>
 	}
 }
 
-worker fn total<T: add>(chunk: []T, zero: T) -> T
+fn total<T: add>(chunk: []T, zero: T) -> T
 {
 	let sum = dup(zero);
 	for x in chunk {
@@ -982,7 +982,7 @@ worker fn total<T: add>(chunk: []T, zero: T) -> T
 }
 ```
 
-Not built yet: the cache of copies in a dev build. A library file carries no function of a class with type parameters of its own.
+Not built yet: the cache of copies in a dev build.
 
 ## Ownership
 

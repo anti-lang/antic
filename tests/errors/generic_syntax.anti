@@ -1,9 +1,9 @@
 // The refusals of the parser for generics.
 
-// A constant parameter takes an `int`.
-struct Ring<T, N: u8>
+// A built-in type is no constraint.
+struct Ring<T, U: u8>
 {
-	items: [N]T,
+	items: [2]T,
 }
 
 // `>>` closes two lists, and one is open.

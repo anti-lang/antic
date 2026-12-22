@@ -56,12 +56,12 @@ class Stock<T: lt>
 		self.top = try ordered(dup(self.top), to);
 	}
 
-	pub fn pick<U>(self, when: bool, own u: U, other: U) -> U may fail
+	pub fn pick(self, when: bool, n: int) -> int may fail
 	{
 		if !when {
 			fail "not picked";
 		}
-		return u;
+		return n;
 	}
 }
 
@@ -92,12 +92,12 @@ fn main() -> int
 		printf("%.*s %d\n".ptr, e.message.len as c.int, e.message.ptr,
 			s.top as c.int);
 	};
-	let word = s.pick(true, "yes", "no") catch fatal;
-	let none_picked = s.pick(false, 1, 2) catch e {
+	let word = s.pick(true, 7) catch fatal;
+	let none_picked = s.pick(false, 1) catch e {
 		printf("%.*s\n".ptr, e.message.len as c.int, e.message.ptr);
 		yield -2;
 	};
-	printf("%.*s %d\n".ptr, word.len as c.int, word.ptr, none_picked as c.int);
+	printf("%d %d\n".ptr, word as c.int, none_picked as c.int);
 	let c = chain(3, 2, 1) catch e {
 		printf("chain %.*s\n".ptr, e.message.len as c.int, e.message.ptr);
 		yield -3;

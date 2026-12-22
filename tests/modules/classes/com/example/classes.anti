@@ -199,14 +199,14 @@ struct Slot<T>
 	at: int,
 }
 
-pub class Stack<T, N: int>
+pub class Stack<T>
 {
-	items: [N]T,
+	items: [4]T,
 	pub count: int = 0,
 
 	fn construct(self, fill: T)
 	{
-		self.items = [fill; N];
+		self.items = [fill; 4];
 	}
 
 	fn slot(self) -> Slot<T>
@@ -227,7 +227,7 @@ pub class Stack<T, N: int>
 
 	pub fn room(self) -> int
 	{
-		return N - self.count;
+		return 4 - self.count;
 	}
 }
 
@@ -318,13 +318,13 @@ pub class Sealed
 }
 
 /// A generic class without a type of its own, which a library file carries.
-pub class Cell<T, N: int>
+pub class Cell<T>
 {
-	items: [N]T,
+	items: [2]T,
 
 	fn construct(self, fill: T)
 	{
-		self.items = [fill; N];
+		self.items = [fill; 2];
 	}
 
 	pub fn first(self) -> T
@@ -334,7 +334,7 @@ pub class Cell<T, N: int>
 
 	pub fn room(self) -> int
 	{
-		return N - 1;
+		return self.items.len - 1;
 	}
 }
 
@@ -559,7 +559,7 @@ pub fn generic_operators<T>(k: int, extra: T) -> int
 }
 
 /// Holds a generic function with a hook as its constraint, one that adds and
-/// one that may fail, a generic class with `N: int` and a nested type, a
+/// one that may fail, a generic class with an array and a nested type, a
 /// generic variant and a generic interface.
 pub fn lib_generics(k: int) -> int
 {
@@ -573,7 +573,7 @@ pub fn lib_generics(k: int) -> int
 	let low = checked<int>(k, 100) catch {
 		yield 0 - 1;
 	};
-	let stack = Stack<int, 4>(0);
+	let stack = Stack<int>(0);
 	stack.push(k);
 	stack.push(k + 1);
 	let maybe = Wrap<int> { value: k };

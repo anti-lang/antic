@@ -1,13 +1,13 @@
 ---
 title: "Generics"
-description: "Generic functions and classes, constraints, constant parameters, one copy per use, what can be generic, generics of library files and the size of the code."
-summary: "Generic functions and classes with their type parameters, constraints checked where the generic is written and at each use, constant parameters, one compiled copy per use, what can be generic, generics of library files, and the size of the code, each with how antic builds it and what it costs."
+description: "Generic functions and classes, constraints, one copy per use, what can be generic, generics of library files and the size of the code."
+summary: "Generic functions and classes with their type parameters, constraints checked where the generic is written and at each use, one compiled copy per use, what can be generic, generics of library files, and the size of the code, each with how antic builds it and what it costs."
 date: 2026-10-11T08:10:24+02:00
 lastmod: 2026-10-26T12:00:00+01:00
 draft: true
 weight: 100
 tags: [compilers, programming-languages]
-keywords: [generics, type parameters, constraints, constant parameters, monomorphization, templates, library files, code size]
+keywords: [generics, type parameters, constraints, monomorphization, templates, library files, code size]
 ---
 
 A generic is checked once, where it is written, against the constraints of its type parameters. Each use with concrete type arguments then compiles a copy of its own, with the arguments in place. A copy is the code a programmer would have written by hand for those types. It has no boxing, no table of types and no test at run time. A release build merges copies whose code is identical.
@@ -24,7 +24,7 @@ A function, a struct, a class and an abstract class take type parameters between
 
 - `fn largest<T: lt>(own a: T, own b: T) -> T` has one type parameter with a constraint, which the next section covers.
 - `struct Pair<A, B> { first: A, second: B }` has two.
-- `struct Ring<T, N: int>` takes a constant beside a type. `N` reads as a value in the body, here the length of an array.
+- `struct Ring<T> { items: [4]T, head: int }` holds an array of its parameter. The length is a constant of the program, since a type parameter takes a type alone.
 - `class Cell<T>` and `abstract class Source<T>` follow the same form, and a class implements a generic interface as `implements src: Source<int>`.
 
 A use names its arguments, or the compiler infers them.
@@ -72,8 +72,7 @@ fn first<T>(items: []T) -> T
 
 struct Pair<A, B> { first: A, second: B }
 
-struct Ring<T, N: int> { items: [N]T, head: int }
-
+struct Ring<T> { items: [4]T, head: int }
 
 class Cell<T>
 {
@@ -124,7 +123,7 @@ fn main() -> int
 	let p: Pair<int, str> = Pair { first: 1, second: "one" };
 	let q = Pair<f32, f32> { first: 2.0, second: 3.0 };
 	let at = Pair<int, int> { first: 4, second: 5 };
-	let r = Ring<u8, 4> { items: [1, 2, 3, 4], head: 0 };
+	let r = Ring<u8> { items: [1, 2, 3, 4], head: 0 };
 	let c = Cell<f64> { value: 2.5 };
 	let down = Countdown { };
 	let m = largest(3, 7);
@@ -133,7 +132,7 @@ fn main() -> int
 	let line = f"largest {m} {f} {largest_int(3, 7)}, first {first(r.items[0..4])}, pair {p.first} {p.second} {q.second} {at.second}, cell {c.get()}, drain {drain(&down)}, less {less}";
 	io.println(line);
 	free(line.ptr);
-	line = f"sizes: Pair<int, str> {size_of(Pair<int, str>)}, Pair<f32, f32> {size_of(Pair<f32, f32>)}, Pair<u8, bool> {size_of(Pair<u8, bool>)}, Ring<u8, 4> {size_of(Ring<u8, 4>)}, Ring<int, 8> {size_of(Ring<int, 8>)}, Cell<f64> {size_of(Cell<f64>)}, Cell<u8> {size_of(Cell<u8>)}";
+	line = f"sizes: Pair<int, str> {size_of(Pair<int, str>)}, Pair<f32, f32> {size_of(Pair<f32, f32>)}, Pair<u8, bool> {size_of(Pair<u8, bool>)}, Ring<u8> {size_of(Ring<u8>)}, Ring<int> {size_of(Ring<int>)}, Cell<f64> {size_of(Cell<f64>)}, Cell<u8> {size_of(Cell<u8>)}";
 	io.println(line);
 	free(line.ptr);
 	return 0;
@@ -141,10 +140,10 @@ fn main() -> int
 ```
 ```text output
 largest 7 2.5 7, first 1, pair 1 one 3 5, cell 2.5, drain 3, less true
-sizes: Pair<int, str> 24, Pair<f32, f32> 8, Pair<u8, bool> 2, Ring<u8, 4> 16, Ring<int, 8> 72, Cell<f64> 24, Cell<u8> 24
+sizes: Pair<int, str> 24, Pair<f32, f32> 8, Pair<u8, bool> 2, Ring<u8> 16, Ring<int> 40, Cell<f64> 24, Cell<u8> 24
 ```
 
-Each copy of a type has the layout of its arguments. `Pair<u8, bool>` is 2 bytes and `Pair<int, str>` is 24. `Ring<u8, 4>` holds four bytes inline, and `Ring<int, 8>` holds 64.
+Each copy of a type has the layout of its arguments. `Pair<u8, bool>` is 2 bytes and `Pair<int, str>` is 24. `Ring<u8>` holds four bytes inline, and `Ring<int>` holds 32.
 
 Inference through the base classes follows `inherits` up the chain. `Longer` below inherits `Countdown`, which inherits `Source<int>`, so `sum(&l, 0)` finds `T = int` two levels up. `Letters` names `Source<char>` in an `implements` line, which gives no type argument, and its call writes `count<char>(&w)`.
 
@@ -347,14 +346,8 @@ fn make() -> int
 ```
 
 ```anti refused
-//! error: `Ring` takes a constant for `N`, found a type
-struct Ring<T, N: int> { items: [N]T, head: int }
-
-fn make() -> int
-{
-	let r: Ring<int, int> = Ring<int, int> { items: [1], head: 0 };
-	return r.head;
-}
+//! error: `int` is no constraint, and a generic takes types alone
+struct Ring<T, N: int> { items: [4]T, head: int }
 ```
 
 ```anti refused
@@ -375,7 +368,7 @@ type gen.Cell<f64> = struct { super: anti.lang.Object, value: f64, reads: i64 }
 ...
 type gen.Pair<int, str> = struct { first: i64, second: str }
 ...
-type gen.Ring<byte, 4> = struct { items: [4]byte, head: i64 }
+type gen.Ring<byte> = struct { items: [4]byte, head: i64 }
 ...
 fn gen.largest_int(%0: i64, %1: i64) -> i64 {
 b0:
@@ -780,167 +773,6 @@ For a C++ programmer:
 - A constraint is checked at each use by name. No substitution failure silently removes a candidate.
 - A struct has no `<` unless its body declares `operator fn lt`, so a struct does not meet `eq + lt` by default.
 
-## Constant parameters
-
-### What you know
-
-C++ takes a value as a template argument, as `std::array<T, N>` takes its length, and each value gives a type and code of its own. Java has no such parameter: the length of an array is a field of the object, read at run time. C writes a length into a type with a macro or keeps it beside a pointer.
-
-### The feature
-
-`N: int` in the list of a generic is a constant parameter. Its argument is a number that the compiler knows, and in the body `N` reads as a constant of type `int`.
-
-- The argument is an integer literal or the name of a constant, `Row<3>` or `Row<SIDE>`. An argument that is no constant is refused, and so is a type where `N` stands.
-- `N` serves where a constant may stand: the length of an array, `[N]int`, the default of a field and a constant of a class, `N * 2`.
-- A call infers `N` from the length of an array argument, as it infers a type: `total([1, 2, 3])` is `total<3>`.
-- A default of a field that names `N`, as `[0; N]` or `N + 1`, takes the argument of each copy. So does a constant of the class, so `Row<5>.WIDTH` is 10.
-- A length of a copy runs the checks of range that a constant expression runs. `N + 9223372036854775807` with `N = 3` is refused in the copy, as `3 + 9223372036854775807` is.
-- The check that a constant expression stays in the range of its type is made once, in the generic, where `N` has no value. A copy whose default leaves the range takes what the back end computes. `pub n: i8 = (N + 100) as i8` gives -56 in `Row<100>`.
-- The parameter is `int`. `N: i8`, a float and a `bool` are refused.
-
-```anti
-//! name: rows
-import anti.io;
-import anti.text;
-
-const SIDE: int = 4;
-
-class Row<N: int>
-{
-	pub cells: [N]int = [0; N],
-	pub n: int = N + 1,
-	pub const WIDTH: int = N * 2;
-
-	pub fn width(self) -> int
-	{
-		return Row.WIDTH;
-	}
-}
-
-fn total<N: int>(a: [N]int) -> int
-{
-	let t = 0;
-	for x in a {
-		t += x;
-	}
-	return t + N;
-}
-
-fn main() -> int
-{
-	let r = Row<3> { };
-	let s = Row<SIDE> { };
-	r.cells[2] = 7;
-	let line = f"n {r.n} {s.n}, cell {r.cells[2]}, width {r.width()} {s.width()} {Row<5>.WIDTH}, total {total([1, 2, 3])}, sizes {size_of(Row<3>)} {size_of(Row<SIDE>)}";
-	io.println(line);
-	free(line.ptr);
-	return 0;
-}
-```
-
-```text output
-n 4 5, cell 7, width 6 8 10, total 9, sizes 40 48
-```
-
-`Row<3>` is its table pointer, three `int` cells and `n`, 40 bytes. `Row<4>` holds one cell more.
-
-The checker refuses each of the following.
-
-```anti refused
-//! error: a constant parameter is written `N: int`
-struct Row<N: i8> { cells: [N]int }
-```
-
-```anti refused
-//! error: `n` must be a constant for `N`
-struct Ring<T, N: int> { items: [N]T, head: int }
-
-fn make(n: int) -> int
-{
-	let r: Ring<u8, n> = Ring<u8, n> { items: [0; 4], head: 0 };
-	return r.head;
-}
-```
-
-```anti refused
-//! error: `3 + 9223372036854775807` does not fit `int`
-fn cells<N: int>() -> int
-{
-	let a: [N + 9223372036854775807]int = [0; N + 9223372036854775807];
-	return a.len;
-}
-
-fn main() -> int
-{
-	return cells<3>();
-}
-```
-
-### How antic builds it
-
-Each value of `N` is a copy of its own, and in the copy `N` is a number. Nothing reads `N` at run time: an array of the copy has its length in its type, and a default or a constant that names `N` is a number in the code.
-
-```ir excerpt=rows target=linux-x86_64 mode=release
-type rows.Row<3> = struct { super: anti.lang.Object, cells: [3]int, n: i64 }
-...
-type rows.Row<4> = struct { super: anti.lang.Object, cells: [4]int, n: i64 }
-...
-b1:
-    %6 = slt i8 %5, 3
-...
-    store i64 4, %10
-...
-fn rows.Row<3>.width(%0: ptr nonnull deref(size_of rows.Row<3>)) -> i64 {
-b0:
-    ret i64 6
-...
-fn rows.total<3>(%0: agg [3]int) -> i64 {
-```
-
-- `Row<3>` and `Row<4>` are two classes with two layouts, two tables and two descriptors. `Row<SIDE>` is `Row<4>`, since the name stands for its value.
-- The default `[0; N]` of `r` is a loop over the three cells, `slt i8 %5, 3`, that stores 0 into each. The default `N + 1` is the store of 4.
-- `width` returns the constant `WIDTH` of its copy, 6 in `Row<3>`.
-- `total<3>` takes an array of three `int` by value. The length came from the argument.
-
-`Row<5>.WIDTH` makes the copy `Row<5>`, its table and its functions, although `main` holds no value of it. A dev object keeps all of them. A release build folds the constant to 10 where it stands and drops the copy, since nothing reaches its table.
-
-Where it lives: `sema_compile_copies` of `src/antic/sema_copies.c` makes the copies, and `sema_subst` and `sema_subst_const` of `src/antic/sema_generic.c` put the number in place of `N`. `lower_class_init` of `src/antic/lower_class.c` writes the defaults of each copy.
-
-### What it costs
-
-| Cost | Dev | Release |
-|---|---|---|
-| Bytes of a copy | the layout with `N` in place: `Row<3>` 40, `Row<4>` 48 | the same |
-| A read of `N` | a constant | a constant |
-| A default `[0; N]` | a loop of `N` stores | the same loop before `opt` |
-| Code | one copy of each function per distinct value of `N` | the same, less merged copies and copies nothing reaches |
-| Read-only data | one table and one descriptor per copy of a class | the same, for the copies something reaches |
-| Heap allocations, calls into the runtime | 0 | 0 |
-| Checks inserted | the bounds of an index into `[N]T`, as for any array | none |
-
-The choice among the forms that hold a count:
-
-- A constant parameter puts the count into the type. The array lies inline, with no pointer and no allocation, and each distinct count is one more copy of the code. It suits a few counts known when the program is written, as `Ring<T, N>` above shows for a buffer that never grows.
-- A slice, `[]int`, carries its count at run time in its second word. One function serves every count, and the elements lie wherever the slice points.
-- A collection such as `List<T>` holds its count and grows on the heap. It suits a count that changes while the program runs.
-
-### Pitfalls
-
-For a Java programmer:
-
-- `Row<3>` and `Row<4>` are two types with two layouts. A function that takes a `Row<3>` refuses a `Row<4>`.
-- Each count adds code. A program that uses 50 lengths has 50 copies of each function it calls.
-
-For a C programmer:
-
-- The length belongs to the type and travels with it, where C passes it beside a pointer.
-- An argument is a literal or the name of a constant. `Row<2 + 1>` does not parse as an argument.
-
-For a C++ programmer:
-
-- The parameter is `int`. No `bool`, enum, pointer or type of a class is a constant parameter.
-- A constant in a copy is not checked again for its range. A default computed from an argument at the edge of its type wraps, and no message names it.
-
 ## Copies per use
 
 ### What you know
@@ -1180,13 +1012,11 @@ Java and C++ allow a generic method inside a generic class. A C++ member templat
 
 The generic forms combine with the other features of the language.
 
-- A function of a class takes type parameters of its own, `pub fn top<U>(self, fallback: T, f: fn(T) -> U) -> U`. It is called directly and has no entry in the table, so it cannot be `abstract` and cannot be replaced.
-- A generic `worker fn` is held to the rules of workers of [chapter 13]({{% relref "13-threads" %}}) as any other.
+- A function of a generic class uses the parameters of the class, `pub fn top(self, fallback: T, f: fn(T) -> f64) -> f64`. It takes no type parameters of its own. A function of the module that takes the object first does, as `sort_by` of `anti.collection` shows.
+- A `worker fn` takes no type parameters.
 - A generic function may be `may fail`.
 - A generic type declares operators and language hooks, so `for x in list` works for every copy of a list with `operator fn iter`.
 - A function type is a type argument, as in `List<fn(int) -> int>`.
-
-A library file carries no function with type parameters of its own inside a class. The form compiles for the module that declares it, and the section on library files below gives the message another module gets.
 
 ```anti
 //! name: forms
@@ -1207,7 +1037,7 @@ class Stack<T>
 		self.count += 1;
 	}
 
-	pub fn top<U>(self, fallback: T, f: fn(T) -> U) -> U
+	pub fn top(self, fallback: T, f: fn(T) -> f64) -> f64
 	{
 		let h = self.head else {
 			return f(fallback);
@@ -1246,7 +1076,7 @@ class Tally<T: add>
 	}
 }
 
-worker fn total<T: add>(chunk: []T, zero: T) -> T
+fn total<T: add>(chunk: []T, zero: T) -> T
 {
 	let sum = dup(zero);
 	for x in chunk {
@@ -1268,11 +1098,6 @@ fn half(n: int) -> f64
 	return n as f64 / 2.0;
 }
 
-fn positive(n: int) -> bool
-{
-	return n > 0;
-}
-
 fn main() -> int
 {
 	let s = Stack<int> { };
@@ -1287,30 +1112,31 @@ fn main() -> int
 	let second = total(numbers[4..8], 0);
 	let ok = checked(3, 0) catch fatal;
 	let low = checked(2.5, 4.0) catch e { yield -1.0; };
-	let line = f"count {s.count}, top {s.top(0, half)} {s.top(0, positive)} {empty.top(-2, half)}, tally {t.read()}, halves {first} {second}, checked {ok} {low}";
+	let line = f"count {s.count}, top {s.top(0, half)} {empty.top(-2, half)}, tally {t.read()}, halves {first} {second}, checked {ok} {low}";
 	io.println(line);
 	free(line.ptr);
 	return 0;
 }
 ```
 ```text output
-count 2, top 4.5 true -1, tally 11, halves 10 26, checked 3 -1
+count 2, top 4.5 -1, tally 11, halves 10 26, checked 3 -1
 ```
-
-`s.top(0, half)` infers `U` as `f64` from the function it is given, and `s.top(0, positive)` infers `bool`.
 
 The checker refuses each of the following.
 
 ```anti refused
-//! error: `go` takes type parameters, so it cannot be `abstract` or replaced
-abstract class Runner
+//! error: a function of a class takes no type parameters of its own
+class Runner
 {
-	abstract fn go<T>(self, t: T) -> int;
+	pub fn go<T>(self, t: *T) -> int { return 1; }
 }
+```
 
-class Fast inherits Runner
+```anti refused
+//! error: a `worker fn` takes no type parameters
+worker fn count<T>(chunk: []T) -> int
 {
-	concrete fn go<T>(self, t: T) -> int { return 1; }
+	return chunk.len;
 }
 ```
 
@@ -1341,48 +1167,43 @@ type forms.Tally<int> = struct { super: anti.lang.Object, total: i64 }
 ...
 type forms.Node<int> = struct { value: i64, next: ptr }
 ...
-    %85 = call f64 @forms.Stack<int>.top<f64>(%0, 0, %82, %84)
+    %74 = call f64 @forms.Stack<int>.top(%0, 0, %71, %73)
 ...
-    %96 = call i8 @forms.Stack<int>.top<bool>(%0, 0, %93, %95)
+fn forms.Stack<int>.top(%0: ptr nonnull deref(size_of forms.Stack<int>), %1: i64, %2: ptr, %3: ptr) -> f64 {
 ...
 fn forms.checked<int>(%0: i64, %1: i64, %2: ptr nonnull deref(size_of i64)) -> ptr {
 ...
 fn forms.checked<f64>(%0: f64, %1: f64, %2: ptr nonnull deref(size_of f64)) -> ptr {
-...
-fn forms.Stack<int>.top<f64>(%0: ptr nonnull deref(size_of forms.Stack<int>), %1: i64, %2: ptr, %3: ptr) -> f64 {
-...
-fn forms.Stack<int>.top<bool>(%0: ptr nonnull deref(size_of forms.Stack<int>), %1: i64, %2: ptr, %3: ptr) -> i8 zeroext range 0, 2 {
 ```
 
 - `forms.Node<int>` is the copy of `Node` that `Stack<int>` names, with `value` an `i64`. A `Stack<str>` would name a `Node<str>` with a `str`.
-- `top` has two copies under the one copy of its class, `Stack<int>.top<f64>` and `Stack<int>.top<bool>`. Both calls are direct, and neither function stands in the table of `Stack<int>`.
+- `top` is a function of the one copy of its class, `Stack<int>.top`. The call is direct.
 - A `may fail` copy has the signature of any failing function: the result goes through the out pointer `%2`, and the function returns the error or null.
 
-Where it lives: `sema_compile_copies` of `src/antic/sema_copies.c` makes the copies of a function with parameters of its own. `src/antic/antl_tree.c` writes the tree of a generic into the library file.
+Where it lives: `sema_compile_copies` of `src/antic/sema_copies.c` makes the copies. `src/antic/antl_tree.c` writes the tree of a generic into the library file.
 
 ### What it costs
 
 | Cost | Dev | Release |
 |---|---|---|
-| A function with type parameters of its own | one copy per set of class arguments and function arguments used, called directly | the same, less merged copies |
-| A generic worker | one copy per type argument, called as any function | the same |
+| A function of a generic class | one per copy of the class | the same, less merged copies |
 | A generic `may fail` function | the out pointer and the error result of [chapter 6]({{% relref "06-errors" %}}) | the same |
-| Table entries | none for a function with type parameters of its own | none |
+| Table entries | one per `pub` function of the class in each copy | the same, for the copies something reaches |
 
 The choice among the forms that add a type to a member:
 
-- A function with type parameters of its own is a direct call, one copy per set of arguments, and no entry of the table. It suits a helper such as `top<U>` whose result type each caller chooses. A derived class cannot replace it.
+- A generic function of the module that takes the object first is a direct call. It has one copy per set of arguments and no entry of a table. It suits a helper whose result type each caller chooses. A derived class cannot replace it.
 - A `pub` function of the class with fixed types has one body and an entry of the table. A derived class replaces it, and a call may dispatch.
 
 ### Pitfalls
 
 For a Java programmer:
 
-- A function with its own type parameters is never dispatched. A derived class cannot replace it.
+- A function of a class takes no type parameters of its own, as `<U> U map(...)` of Java does. A generic function of the module takes the object first, and no derived class replaces it.
 
 For a C++ programmer:
 
-- A function with type parameters of its own cannot be `abstract`, as a member template cannot be virtual.
+- No member template exists. A generic function of the module takes the object first.
 
 ## Generics of library files
 
@@ -1397,7 +1218,6 @@ A C++ template ships as source in a header, and every translation unit that incl
 - A module that imports the library makes its copies from that tree with its own arguments. A copy has the path of the module that declares the generic, `com.example.shelf.largest<int>`. Two modules that make one copy therefore make one type and one symbol.
 - A copy reaches what the body of the generic reaches, the private functions and constants of the library module among them. `counted` below calls the private `clamp`.
 - The library file carries every constant of a generic class that another module may name. Its type and its value keep the type parameters open, and a copy computes the constant with its own arguments. `shelf.Slot<u8>.BYTES` is 1 and `shelf.Slot<i32>.BYTES` is 4.
-- The library file carries no function with type parameters of its own inside a class. Another module that calls such a function is refused with `` `Plain` has no function `pick` ``. The form compiles in the module that declares it.
 
 The library `com/example/shelf.anti`:
 
@@ -1471,7 +1291,7 @@ out/client
 largest 7 2.5, counted 3, get 7 9, constants 3 1 4
 ```
 
-The tests `modules_generics_release`, `modules_generics_dev`, `modules_generic_constant_release` and `modules_generic_constant_dev` build the same forms in both modes. The tests `error_modules_generic_function_of_a_class` and `error_modules_generic_function_of_a_generic_class` hold the refusal.
+The tests `modules_generics_release`, `modules_generics_dev`, `modules_generic_constant_release` and `modules_generic_constant_dev` build the same forms in both modes.
 
 ### How antic builds it
 
@@ -1511,7 +1331,7 @@ Where it lives: `src/antic/antl_tree.c` writes and reads the tree of a generic, 
 
 | Cost | Dev | Release |
 |---|---|---|
-| Bytes of a library file | the IR of the module and the trees of its generics: `shelf.antl` is 2871 bytes | the same |
+| Bytes of a library file | the IR of the module and the trees of its generics: `shelf.antl` is 2736 bytes | the same |
 | Code of a copy | one copy per module that uses it, kept once by the link | one copy per program |
 | Code of the library's own functions | once, in the object of the library | once, in the program |
 | A constant of a generic class | a number in place | a number in place |
@@ -1538,4 +1358,3 @@ For a C programmer:
 For a C++ programmer:
 
 - An error in the body of a library generic was reported when the library was built. A user sees an argument that lacks a constraint at its own use.
-- A function with type parameters of its own inside a class stays inside its module. A C++ member template in a header has no such limit.

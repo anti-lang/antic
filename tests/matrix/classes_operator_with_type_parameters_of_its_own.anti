@@ -1,0 +1,16 @@
+//! An `operator fn` of a class takes no type parameters of its own.
+
+class Box<T>
+{
+	pub v: T,
+
+	operator fn add<U>(self, other: Box<U>) -> int
+	{
+		return 0;
+	}
+}
+
+fn main() -> int
+{
+	return 0;
+}

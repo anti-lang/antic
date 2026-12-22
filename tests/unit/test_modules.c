@@ -321,7 +321,7 @@ static const char scale_source[] = "pub const SCALE: u64 = 6;\n"
 
 /* The library file of scale_source, byte by byte. */
 static const uint8_t scale_antl[] = {
-    'A', 'N', 'T', 'L', 143, 0, 0, 0,               /* magic, version */
+    'A', 'N', 'T', 'L', 144, 0, 0, 0,               /* magic, version */
     5, 0, 0, 0, 's', 'c', 'a', 'l', 'e',            /* package name */
     5, 0, 0, 0, '0', '.', '0', '.', '0',            /* package version */
     0, 0, 0, 0,                                     /* dependencies */
@@ -1634,9 +1634,9 @@ static void damaged_files(void)
     size_t n;
 
     memcpy(copy, scale_antl, sizeof copy);
-    copy[4] = 144;
+    copy[4] = 145;
     refuses_file(copy, sizeof copy,
-                 "has format version 144, and antic reads version 143");
+                 "has format version 145, and antic reads version 144");
     memcpy(copy, scale_antl, sizeof copy);
     copy[3] = 'X';
     refuses_file(copy, sizeof copy, "is not a library file");
@@ -4165,11 +4165,11 @@ static void signed_numbers(void)
 }
 
 /* A library of the records the sweep below damages: a generic
-   with constraints, a struct of a constant parameter,
+   with constraints, a struct with an array of a type parameter,
    an enum, a class with defaults, a `?T`, a tuple, a length of
    `size_of` and a hook, and a default of a parameter. */
 static const char sweep_source[] =
-    "pub struct Pair<T, N: int> { v: [N]T, n: int }\n"
+    "pub struct Pair<T> { v: [size_of(T)]T, n: int }\n"
     "pub struct Reals { x: f32, y: f32, z: f32, w: f32 }\n"
     "pub enum Color: u8 { Red, Green }\n"
     "pub class Box\n"
@@ -4189,7 +4189,7 @@ static const char sweep_source[] =
     "    }\n"
     "    return b;\n"
     "}\n"
-    "pub fn first<T, N: int>(p: Pair<T, N>) -> T {\n"
+    "pub fn first<T>(p: Pair<T>) -> T {\n"
     "    return p.v[0];\n"
     "}\n"
     "pub fn half(x: int, c: Color = Color.Green) -> ?int {\n"
@@ -5361,9 +5361,6 @@ static bool param_role_reads(uint8_t role)
     put_u8(&e, TYPE_PARAM);
     put_str(&e, "T");
     put_u8(&e, role);
-    if (role == 0) {
-        put_u8(&e, 0);                  /* no `N: int` */
-    }
     put_u32(&e, 0);
     put_u32(&e, 0);
     put_u32(&e, 0);
@@ -5409,14 +5406,14 @@ static bool symbolic_length_reads(uint8_t kind, uint8_t op)
     return ok;
 }
 
-/* A symbolic value of the type table has one of the six kinds, and an
+/* A symbolic value of the type table has one of the five kinds, and an
    operation the checker folds: `-`, `~` and `!` before an operand, `as`
    and the arithmetic, the wrapping arithmetic, the shifts and the
    comparisons between two. */
 static void damaged_symbolic_ops(void)
 {
     CHECK(symbolic_length_reads(SYMBOLIC_INT, 0));
-    CHECK(!symbolic_length_reads(SYMBOLIC_PARAM + 1, 0));
+    CHECK(!symbolic_length_reads(SYMBOLIC_CAST + 1, 0));
     CHECK(symbolic_length_reads(SYMBOLIC_UNARY, TOKEN_MINUS));
     CHECK(symbolic_length_reads(SYMBOLIC_UNARY, TOKEN_BANG));
     CHECK(!symbolic_length_reads(SYMBOLIC_UNARY, TOKEN_PLUS));

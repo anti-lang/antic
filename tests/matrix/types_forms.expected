@@ -7,7 +7,7 @@ array in a let 13 3 24
 function in a let 42
 tuple in a let 5 4
 type arguments in a let 9
-constant argument in a let 4 32
+generic struct with an array in a let 2 16
 size_of pointer 8
 size_of slice 16
 size_of function 8
@@ -15,19 +15,19 @@ slice literal of nullable pointers 1
 slice literal of arrays 6
 slice literal of functions 8
 slice literal of tuples 2
-slice literal of constant arguments 3
+slice literal of generic structs with an array 3
 slice literal of type arguments 6
 call nullable pointer 3
 call optional 5
 call array 3
 alloc function 8
 alloc type arguments 6
-alloc constant argument 2
+alloc generic struct with an array 2
 const nullable pointer 1
 const tuple 1 3
 const type arguments 3
-const constant argument 2
-result constant argument 8
+const generic struct with an array 2
+result generic struct with an array 8
 keep fn parameter 4
 fn parameter 6
 keep fn in a function type 4

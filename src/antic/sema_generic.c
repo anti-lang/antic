@@ -69,8 +69,8 @@ static int hook_of(const char *text)
 
 /* Declarations */
 
-/* The type parameter or the constant parameter named name among the
-   generics around the code being checked. Those are the function, the
+/* The type parameter named name among the generics around the code
+   being checked. Those are the function, the
    functions around an anonymous one and the classes around a type. */
 struct symbol *sema_type_param_find(const struct checker *c,
                                     const struct name *name)
@@ -115,8 +115,7 @@ static bool in_generic(const struct checker *c)
     return w != NULL && w->type_param_count > 0;
 }
 
-/* Give each type parameter of it its type and its symbol. A constant
-   parameter is a constant of type int whose value is the parameter. */
+/* Give each type parameter of it its type and its symbol. */
 static void declare_params(struct checker *c, struct item *it)
 {
     size_t i;
@@ -137,24 +136,8 @@ static void declare_params(struct checker *c, struct item *it)
         tp->type->declared_by = it;
         sym->name = tp->name;
         sym->pos = tp->pos;
-        if (tp->constant) {
-            struct symbolic key;
-            struct const_value *v = arena_alloc(c->arena, sizeof *v);
-            memset(&key, 0, sizeof key);
-            key.kind = SYMBOLIC_PARAM;
-            key.type = sema_builtin(c, TYPE_I64);
-            key.of = tp->type;
-            v->kind = CONST_SYMBOLIC;
-            v->type = key.type;
-            v->as.symbolic = types_symbolic(c->types, &key);
-            sym->kind = SYMBOL_CONST;
-            sym->type = key.type;
-            sym->value = v;
-            sym->state = EVAL_DONE;
-        } else {
-            sym->kind = SYMBOL_STRUCT;
-            sym->type = tp->type;
-        }
+        sym->kind = SYMBOL_STRUCT;
+        sym->type = tp->type;
         tp->symbol = sym;
     }
 }
@@ -684,9 +667,7 @@ static bool has_params(const struct type *t, struct ptr_set *answered)
     case TYPE_OPTIONAL:
         return has_params(t->element, answered);
     case TYPE_ARRAY:
-        return has_params(t->element, answered) ||
-               (t->length_of != NULL &&
-                t->length_of->kind == SYMBOLIC_PARAM);
+        return has_params(t->element, answered);
     case TYPE_FN:
     case TYPE_TUPLE:
         if (!ptr_set_add(answered, t)) {
@@ -705,9 +686,7 @@ static bool has_params(const struct type *t, struct ptr_set *answered)
         }
         for (i = 0; t->generic != NULL && i < t->generic->type_param_count;
              i++) {
-            if ((t->args[i] != NULL && has_params(t->args[i], answered)) ||
-                (t->values[i] != NULL &&
-                 t->values[i]->kind == SYMBOLIC_PARAM)) {
+            if (has_params(t->args[i], answered)) {
                 return true;
             }
         }
@@ -742,7 +721,6 @@ static const struct symbolic *subst_symbolic(struct checker *c,
                                              const struct generic_map *map)
 {
     struct symbolic key;
-    size_t i;
 
     if (s == NULL) {
         return NULL;
@@ -752,13 +730,6 @@ static const struct symbolic *subst_symbolic(struct checker *c,
     switch (s->kind) {
     case SYMBOLIC_INT:
         return s;
-    case SYMBOLIC_PARAM:
-        for (i = 0; i < map->count; i++) {
-            if (map->params[i] == s->of && map->values[i] != NULL) {
-                return map->values[i];
-            }
-        }
-        return s;
     case SYMBOLIC_SIZE_OF:
         key.of = subst(c, s->of, map);
         break;
@@ -767,28 +738,19 @@ static const struct symbolic *subst_symbolic(struct checker *c,
     case SYMBOLIC_BINARY:
         key.a = subst_symbolic(c, s->a, map);
         key.b = subst_symbolic(c, s->b, map);
-        return sema_fold_symbolic(c, types_symbolic(c->types, &key));
+        break;
     }
     return types_symbolic(c->types, &key);
 }
 
 static struct type *copy_named(struct checker *c, struct type *generic,
-                               struct type **args,
-                               const struct symbolic **values);
+                               struct type **args);
 
 const struct symbolic *sema_subst_symbolic(struct checker *c,
                                            const struct symbolic *s,
                                            const struct generic_map *map)
 {
     return subst_symbolic(c, s, map);
-}
-
-/* The value of the constant parameter p where its generic names it. */
-static const struct symbolic *param_value(const struct type *p)
-{
-    const struct symbol *sym = p->param->symbol;
-
-    return sym != NULL && sym->value != NULL ? sym->value->as.symbolic : NULL;
 }
 
 static struct type *subst(struct checker *c, struct type *t,
@@ -798,7 +760,6 @@ static struct type *subst(struct checker *c, struct type *t,
     struct type **params;
     struct type *result;
     struct type *fn;
-    const struct symbolic **values;
     bool changed = false;
     size_t i;
 
@@ -840,9 +801,6 @@ static struct type *subst(struct checker *c, struct type *t,
         if (length == NULL) {
             return types_array(c->types, element, t->length);
         }
-        if (length->kind == SYMBOLIC_INT) {
-            return types_array(c->types, element, length->value);
-        }
         return types_array_symbolic(c->types, element, length);
     }
     case TYPE_FN:
@@ -880,15 +838,11 @@ static struct type *subst(struct checker *c, struct type *t,
         }
         params = types_alloc_array(c->arena, t->generic->type_param_count + 1,
                                    sizeof *params);
-        values = types_alloc_array(c->arena, t->generic->type_param_count + 1,
-                                   sizeof *values);
         for (i = 0; i < t->generic->type_param_count; i++) {
             params[i] = subst(c, t->args[i], map);
-            values[i] = subst_symbolic(c, t->values[i], map);
-            changed = changed || params[i] != t->args[i] ||
-                      values[i] != t->values[i];
+            changed = changed || params[i] != t->args[i];
         }
-        return changed ? copy_named(c, t->generic, params, values) : t;
+        return changed ? copy_named(c, t->generic, params) : t;
     default:
         return t;
     }
@@ -930,12 +884,11 @@ struct name sema_copy_name(struct checker *c, struct text *out, bool *cut)
 /* The name of a copy of a type as a program writes it, `Pair<int, str>`,
    and whether it was cut. */
 static struct name copy_name(struct checker *c, const struct type *generic,
-                             struct type *const *args,
-                             const struct symbolic *const *values, bool *cut)
+                             struct type *const *args, bool *cut)
 {
     struct text out = {0};
 
-    types_copy_name(&out, generic, args, values, false);
+    types_copy_name(&out, generic, args, false);
     return sema_copy_name(c, &out, cut);
 }
 
@@ -951,14 +904,13 @@ struct generic_map sema_copy_map(const struct type *copy)
     map.to = (struct type *)copy;
     map.params = copy->generic->type_params;
     map.args = copy->args;
-    map.values = (const struct symbolic **)copy->values;
     map.count = copy->generic->type_param_count;
     return map;
 }
 
-/* DESIGN: the default of a field of a generic may name a constant
-   parameter, as `N + 1` and `[N; N]` do in `class Row<N: int>`. A copy
-   takes the value with its arguments in place, as it takes the types of
+/* DESIGN: the default of a field of a generic may name a type parameter,
+   as `size_of(T)` and `Cell<T> { }` do in `class Row<T>`. A copy takes the
+   value with its arguments in place, as it takes the types of
    its fields, by R045 of "Rules of 2026-10-13". A repeated array holds
    its value once and takes its count from the type of the field, which
    the copy has substituted. The result says whether out differs from v:
@@ -1010,11 +962,6 @@ const struct const_value *sema_subst_const(struct checker *c,
     }
     out = arena_alloc(c->arena, sizeof *out);
     subst_value(c, v, map, out);
-    if (out->kind == CONST_SYMBOLIC && out->as.symbolic != NULL &&
-        out->as.symbolic->kind == SYMBOLIC_INT) {
-        out->kind = CONST_INT;
-        out->as.integer = out->as.symbolic->value;
-    }
     return out;
 }
 
@@ -1077,8 +1024,6 @@ static void check_copy(struct checker *c, struct type *copy)
     if (!sema_has_params(copy) && types_has_fields(copy)) {
         sema_check_nesting(c, copy, pos);
         for (i = 0; i < copy->field_count; i++) {
-            sema_refuse_copy_without_value(c, copy->fields[i].pos,
-                                           copy->fields[i].type);
             if (copy->fields[i].atomic) {
                 sema_refuse_atomic_field(c, copy->fields[i].name_pos.line != 0
                                                 ? copy->fields[i].name_pos
@@ -1191,8 +1136,7 @@ void sema_generic_defaults(struct checker *c, struct type *generic)
    generic itself is the generic, as `List<T>` is in the body of
    `List`. */
 static struct type *copy_named(struct checker *c, struct type *generic,
-                               struct type **args,
-                               const struct symbolic **values)
+                               struct type **args)
 {
     struct type *copy;
     size_t count = generic->type_param_count;
@@ -1201,12 +1145,7 @@ static struct type *copy_named(struct checker *c, struct type *generic,
     size_t i;
 
     for (i = 0; i < count; i++) {
-        struct type *p = generic->type_params[i];
-        itself = itself && (p->param->constant
-                                ? values[i] != NULL &&
-                                      values[i]->kind == SYMBOLIC_PARAM &&
-                                      values[i]->of == p
-                                : args[i] == p);
+        itself = itself && args[i] == generic->type_params[i];
     }
     if (itself) {
         return generic;
@@ -1214,7 +1153,7 @@ static struct type *copy_named(struct checker *c, struct type *generic,
     for (copy = generic->copies; copy != NULL; copy = copy->next_copy) {
         bool same = true;
         for (i = 0; i < count && same; i++) {
-            same = copy->args[i] == args[i] && copy->values[i] == values[i];
+            same = copy->args[i] == args[i];
         }
         if (same) {
             return copy;
@@ -1246,7 +1185,7 @@ static struct type *copy_named(struct checker *c, struct type *generic,
         return sema_builtin(c, TYPE_ERROR);
     }
     copy = types_struct(c->types, generic->module,
-                        copy_name(c, generic, args, values, &cut));
+                        copy_name(c, generic, args, &cut));
     copy->depth = types_depth_above(args, count);
     if (cut && c->copy_depth > 0 && c->copy_cut == NULL) {
         c->copy_cut = generic;
@@ -1262,7 +1201,6 @@ static struct type *copy_named(struct checker *c, struct type *generic,
     copy->unfilled = true;
     copy->generic = generic;
     copy->args = args;
-    copy->values = values;
     copy->members = generic->members;
     copy->member_count = generic->member_count;
     copy->item_exported = generic->item_exported;
@@ -1275,10 +1213,9 @@ static struct type *copy_named(struct checker *c, struct type *generic,
 }
 
 struct type *sema_copy_named(struct checker *c, struct type *generic,
-                             struct type **args,
-                             const struct symbolic **values)
+                             struct type **args)
 {
-    return copy_named(c, generic, args, values);
+    return copy_named(c, generic, args);
 }
 
 /* The name of the item that declares the generic g, for a message. */
@@ -1290,8 +1227,7 @@ static const struct name *generic_name(const struct type *g)
 /* Check each argument of a copy of generic against its parameter, and
    make the copy. */
 static struct type *make_copy(struct checker *c, struct type *generic,
-                              struct type **args,
-                              const struct symbolic **values, struct pos pos)
+                              struct type **args, struct pos pos)
 {
     struct generic_map map;
     size_t count = generic->type_param_count;
@@ -1305,10 +1241,8 @@ static struct type *make_copy(struct checker *c, struct type *generic,
     map.params = generic->type_params;
     map.count = count;
     map.args = types_alloc_array(c->arena, count + 1, sizeof *map.args);
-    map.values = types_alloc_array(c->arena, count + 1, sizeof *map.values);
     for (i = 0; i < count; i++) {
         map.args[i] = args[i];
-        map.values[i] = values != NULL ? values[i] : NULL;
     }
     for (i = 0; i < count; i++) {
         if (args[i] != NULL) {
@@ -1316,92 +1250,15 @@ static struct type *make_copy(struct checker *c, struct type *generic,
                   pos, &map);
         }
     }
-    return copy_named(c, generic, args, values);
+    return copy_named(c, generic, args);
 }
 
-/* Whether name names an imported module. */
-static bool names_module(struct checker *c, const struct name *name)
+/* The type argument written at a. */
+static bool resolve_arg(struct checker *c, const struct type_expr *a,
+                        struct type **type)
 {
-    const struct symbol *sym = sema_lookup(c, name);
-
-    return sym != NULL && sym->kind == SYMBOL_MODULE;
-}
-
-/* The argument of the parameter p of the generic named name, as written
-   at a. A type parameter takes a type. A constant one takes an integer
-   literal or the name of a constant. */
-static bool resolve_arg(struct checker *c, const struct name *name,
-                        const struct type *p, struct type_expr *a,
-                        struct type **type, const struct symbolic **value)
-{
-    *type = NULL;
-    *value = NULL;
-    if (!p->param->constant) {
-        if (a->kind == TYPEX_CONST) {
-            sema_error_at(c, a->pos, "`%.*s` takes a type for `%.*s`, "
-                          "found a constant", (int)name->length, name->text,
-                          (int)p->name.length, p->name.text);
-            return false;
-        }
-        *type = sema_resolve_type(c, a);
-        return !sema_is_error(*type);
-    }
-    if (a->kind == TYPEX_CONST) {
-        struct symbolic key;
-        memset(&key, 0, sizeof key);
-        key.kind = SYMBOLIC_INT;
-        key.type = sema_builtin(c, TYPE_I64);
-        key.value = a->length->as.integer;
-        a->length->type = key.type;
-        *value = types_symbolic(c->types, &key);
-        return true;
-    }
-    /* `m.COUNT` names a constant of another module, by T094. */
-    if (a->kind == TYPEX_NAMED && a->arg_count == 0 &&
-        (a->module.length == 0 || names_module(c, &a->module))) {
-        struct symbol *sym =
-            a->module.length == 0
-                ? sema_lookup(c, &a->name)
-                : sema_library_item(sema_lookup(c, &a->module)->home,
-                                    &a->name);
-        /* A constant whose value was refused had its message, and one
-           of another type names its type, by T282 of
-           docs/audit/tests-findings.md. */
-        if (sym != NULL && sym->kind == SYMBOL_CONST &&
-            (!sema_const_symbol(c, sym, a->pos) || sym->value == NULL)) {
-            return false;
-        }
-        if (sym != NULL && sym->kind == SYMBOL_CONST &&
-            !types_is_integer(sym->type)) {
-            sema_error_at(c, a->pos, "`%.*s` is a `%s`, and `%.*s` of `%.*s` "
-                          "takes an integer", (int)a->name.length,
-                          a->name.text, sema_tn(sym->type),
-                          (int)p->name.length, p->name.text,
-                          (int)name->length, name->text);
-            return false;
-        }
-        if (sym != NULL && sym->kind == SYMBOL_CONST) {
-            if (sym->value->kind == CONST_SYMBOLIC) {
-                *value = sym->value->as.symbolic;
-            } else {
-                struct symbolic key;
-                memset(&key, 0, sizeof key);
-                key.kind = SYMBOLIC_INT;
-                key.type = sema_builtin(c, TYPE_I64);
-                key.value = sym->value->as.integer;
-                *value = types_symbolic(c->types, &key);
-            }
-            return true;
-        }
-        sema_error_at(c, a->pos, "`%.*s` must be a constant for `%.*s`",
-                      (int)a->name.length, a->name.text, (int)p->name.length,
-                      p->name.text);
-        return false;
-    }
-    sema_error_at(c, a->pos, "`%.*s` takes a constant for `%.*s`, found a type",
-                  (int)name->length, name->text, (int)p->name.length,
-                  p->name.text);
-    return false;
+    *type = sema_resolve_type(c, (struct type_expr *)a);
+    return !sema_is_error(*type);
 }
 
 struct type *sema_copy_of(struct checker *c, struct type *generic,
@@ -1410,7 +1267,6 @@ struct type *sema_copy_of(struct checker *c, struct type *generic,
 {
     size_t want = generic->type_param_count;
     struct type **args;
-    const struct symbolic **values;
     bool ok = true;
     size_t i;
 
@@ -1424,15 +1280,13 @@ struct type *sema_copy_of(struct checker *c, struct type *generic,
         return sema_builtin(c, TYPE_ERROR);
     }
     args = types_alloc_array(c->arena, want + 1, sizeof *args);
-    values = types_alloc_array(c->arena, want + 1, sizeof *values);
     for (i = 0; i < want; i++) {
-        ok = resolve_arg(c, &generic->name, generic->type_params[i],
-                         written[i], &args[i], &values[i]) && ok;
+        ok = resolve_arg(c, written[i], &args[i]) && ok;
     }
     if (!ok) {
         return sema_builtin(c, TYPE_ERROR);
     }
-    return make_copy(c, generic, args, values, pos);
+    return make_copy(c, generic, args, pos);
 }
 
 /* The type a member of the copy has there: the type fn of the member of
@@ -1523,23 +1377,6 @@ bool sema_generic_open(struct checker *c, const struct expr *e,
 
 /* Inference */
 
-/* Bind a constant parameter that stands as param to the constant arg. */
-static void unify_value(const struct symbolic *param,
-                        const struct symbolic *arg,
-                        const struct generic_map *map)
-{
-    size_t i;
-
-    if (param == NULL || arg == NULL || param->kind != SYMBOLIC_PARAM) {
-        return;
-    }
-    for (i = 0; i < map->count; i++) {
-        if (map->params[i] == param->of && map->values[i] == NULL) {
-            map->values[i] = arg;
-        }
-    }
-}
-
 /* Bind the parameters in param to the parts of arg that stand where they
    stand. A parameter already bound keeps its argument. */
 static void unify(struct type *param, struct type *arg,
@@ -1566,8 +1403,7 @@ static void unify(struct type *param, struct type *arg,
            tuple that holds one. */
         arg = types_unlent_parts(map->types, types_unlent(map->types, arg));
         for (i = 0; i < map->count; i++) {
-            if (map->params[i] == param && map->args[i] == NULL &&
-                !param->param->constant) {
+            if (map->params[i] == param && map->args[i] == NULL) {
                 map->args[i] = arg;
             }
         }
@@ -1593,17 +1429,6 @@ static void unify(struct type *param, struct type *arg,
         return;
     case TYPE_ARRAY:
         unify(param->element, arg->element, map);
-        if (param->length_of != NULL && arg->length_of == NULL) {
-            struct symbolic key;
-            memset(&key, 0, sizeof key);
-            key.kind = SYMBOLIC_INT;
-            key.type = param->length_of->type;
-            key.value = arg->length;
-            unify_value(param->length_of, types_symbolic(map->types, &key),
-                        map);
-        } else {
-            unify_value(param->length_of, arg->length_of, map);
-        }
         return;
     case TYPE_FN:
     case TYPE_TUPLE:
@@ -1630,12 +1455,7 @@ static void unify(struct type *param, struct type *arg,
                                     : arg;
             if (copy != NULL && copy->generic == param) {
                 for (i = 0; i < param->type_param_count; i++) {
-                    struct type *p = param->type_params[i];
-                    if (p->param->constant) {
-                        unify_value(param_value(p), copy->values[i], map);
-                    } else {
-                        unify(p, copy->args[i], map);
-                    }
+                    unify(param->type_params[i], copy->args[i], map);
                 }
             }
             return;
@@ -1654,23 +1474,17 @@ static void unify(struct type *param, struct type *arg,
         /* DESIGN: a value of the class in the body of a generic class has
            the generic itself as its type, which stands for the copy of its
            own parameters. A copy of the class as a parameter then takes
-           those parameters, so `self.plus(*self)` against `other: Vec<U>`
+           those parameters, so `plus(*self, *self)` against `b: Vec<U>`
            binds `U` to `T`, T235 of docs/audit/tests-findings.md. */
         if (param->generic != NULL && arg == param->generic) {
             for (i = 0; i < arg->type_param_count; i++) {
-                struct type *p = arg->type_params[i];
-                if (p->param->constant) {
-                    unify_value(param->values[i], param_value(p), map);
-                } else {
-                    unify(param->args[i], p, map);
-                }
+                unify(param->args[i], arg->type_params[i], map);
             }
             return;
         }
         if (param->generic != NULL && param->generic == arg->generic) {
             for (i = 0; i < param->generic->type_param_count; i++) {
                 unify(param->args[i], arg->args[i], map);
-                unify_value(param->values[i], arg->values[i], map);
             }
         }
         return;
@@ -1692,8 +1506,7 @@ struct type *sema_copy_in_chain(struct type *t, const struct type *g)
 }
 
 /* Whether t names the type parameter param: the walk of has_params, for
-   one parameter. A constant parameter stands in a length, which this walk
-   does not read. answered holds the function types, the tuples and the
+   one parameter. answered holds the function types, the tuples and the
    copies met so far, none of which names it. */
 static bool names_param(const struct type *t, const struct type *param,
                         struct ptr_set *answered)
@@ -1773,9 +1586,6 @@ static bool refuse_shape(struct checker *c, struct expr *e,
                          : 0;
     size_t j;
 
-    if (map->params[open]->param->constant) {
-        return false;
-    }
     for (j = fixed; j < e->as.call.arg_count && j < fn->param_count; j++) {
         struct type *given = g->prechecked[j];
         const struct param *named;
@@ -1806,19 +1616,16 @@ static void refuse_unbound(struct checker *c, struct pos pos,
                   of->text);
 }
 
-/* Check each argument of map against the constraints of its parameter.
-   The first outer_count are those of the class named outer, and the rest
-   those of the function named name. */
+/* Check each argument of map against the constraints of its parameter,
+   which the generic named of declares. */
 static void meets_all(struct checker *c, const struct generic_map *map,
-                      size_t outer_count, const struct name *outer,
-                      const struct name *name, struct pos pos)
+                      const struct name *of, struct pos pos)
 {
     size_t i;
 
     for (i = 0; i < map->count; i++) {
         if (map->args[i] != NULL) {
-            check_meets(c, map->args[i], map->params[i],
-                        i < outer_count ? outer : name, pos, map);
+            check_meets(c, map->args[i], map->params[i], of, pos, map);
         }
     }
 }
@@ -1830,46 +1637,41 @@ static struct type *record_copy(struct checker *c, struct expr *call,
                                 struct type *fn, struct generic_map *map)
 {
     call->as.call.copy_args = map->args;
-    call->as.call.copy_values = map->values;
     call->as.call.copy_count = map->count;
     return subst(c, fn, map);
 }
 
-/* Lay out map for the outer_count parameters of the class outer and the
-   own parameters of the generic it after them, with no argument yet. */
+/* Lay out map, with no argument yet, for the parameters of the type outer
+   that declares a function, or for those of the generic function it where
+   outer is NULL. */
 static void open_map(struct checker *c, struct generic_map *map,
-                     const struct type *outer, size_t outer_count,
-                     const struct item *it, size_t own)
+                     const struct type *outer, const struct item *it)
 {
-    struct type **params = types_alloc_array(c->arena, outer_count + own + 1,
+    size_t count = outer != NULL ? outer->type_param_count
+                                 : it->type_param_count;
+    struct type **params = types_alloc_array(c->arena, count + 1,
                                              sizeof *params);
     size_t i;
 
     memset(map, 0, sizeof *map);
     map->types = c->types;
-    map->count = outer_count + own;
+    map->count = count;
     map->params = params;
-    map->args = types_alloc_array(c->arena, map->count + 1,
-                                  sizeof *map->args);
-    map->values = types_alloc_array(c->arena, map->count + 1,
-                                    sizeof *map->values);
-    for (i = 0; i < outer_count; i++) {
-        params[i] = outer->type_params[i];
-    }
-    for (i = 0; i < own; i++) {
-        params[outer_count + i] = it->type_params[i].type;
+    map->args = types_alloc_array(c->arena, count + 1, sizeof *map->args);
+    for (i = 0; i < count; i++) {
+        params[i] = outer != NULL ? outer->type_params[i]
+                                  : it->type_params[i].type;
     }
 }
 
 /* The class of the call gives its own parameters: the copy that
    `List<int>.new()` names, or the copy the receiver is. A receiver of the
    generic itself is `self` in its body, whose parameters stand as they
-   are. `List.new()` leaves them to inference. Fills the first
-   outer_count arguments of map and gives the class the call names, outer
+   are. `List.new()` leaves them to inference. Fills the arguments of map
+   and gives the class the call names, outer
    itself for `self`, or NULL when inference gives them. */
 static struct type *class_args(struct generic_map *map, struct type *outer,
-                               size_t outer_count, size_t fixed,
-                               const struct generic_call *g)
+                               size_t fixed, const struct generic_call *g)
 {
     struct type *copy =
         g->owner != NULL ? sema_copy_in_chain(g->owner, outer) : NULL;
@@ -1879,17 +1681,14 @@ static struct type *class_args(struct generic_map *map, struct type *outer,
         copy = NULL;
     }
     if (copy != NULL && copy != outer) {
-        for (i = 0; i < outer_count; i++) {
+        for (i = 0; i < map->count; i++) {
             map->args[i] = copy->args[i];
-            map->values[i] = copy->values[i];
         }
         map->from = outer;
         map->to = copy;
     } else if (copy == outer) {
-        for (i = 0; i < outer_count; i++) {
-            struct type *p = outer->type_params[i];
-            map->args[i] = p->param->constant ? NULL : p;
-            map->values[i] = p->param->constant ? param_value(p) : NULL;
+        for (i = 0; i < map->count; i++) {
+            map->args[i] = outer->type_params[i];
         }
     }
     return copy;
@@ -1920,7 +1719,7 @@ static struct type *infer(struct checker *c, struct expr *e,
         size_t k;
         bool open = false;
         for (k = 0; k < map->count; k++) {
-            if (map->args[k] == NULL && map->values[k] == NULL &&
+            if (map->args[k] == NULL &&
                 p != NULL && sema_has_params(p)) {
                 open = true;
             }
@@ -1959,7 +1758,7 @@ struct type *sema_infer_literal(struct checker *c, struct expr *e,
     size_t i;
     size_t j;
 
-    open_map(c, &map, t, t->type_param_count, NULL, 0);
+    open_map(c, &map, t, NULL);
     for (i = 0; i < count; i++) {
         struct field_init *init = &e->as.struct_lit.fields[i];
         for (j = 0; j < t->field_count; j++) {
@@ -1983,31 +1782,27 @@ struct type *sema_infer_literal(struct checker *c, struct expr *e,
     }
     *given = checked;
     for (i = 0; i < map.count; i++) {
-        if (map.args[i] == NULL && map.values[i] == NULL) {
+        if (map.args[i] == NULL) {
             return NULL;
         }
     }
-    return make_copy(c, t, map.args, map.values, e->pos);
+    return make_copy(c, t, map.args, e->pos);
 }
 
 /* A copy of the class outer that inference completed replaces the class
    in the signature, `List.new()` of `*List<T>` among them. */
 static void complete_class(struct checker *c, struct generic_map *map,
-                           struct type *outer, size_t outer_count,
-                           struct pos pos)
+                           struct type *outer, struct pos pos)
 {
     struct type **args =
-        types_alloc_array(c->arena, outer_count + 1, sizeof *args);
-    const struct symbolic **values =
-        types_alloc_array(c->arena, outer_count + 1, sizeof *values);
+        types_alloc_array(c->arena, map->count + 1, sizeof *args);
     size_t i;
 
-    for (i = 0; i < outer_count; i++) {
+    for (i = 0; i < map->count; i++) {
         args[i] = map->args[i];
-        values[i] = map->values[i];
     }
     map->from = outer;
-    map->to = make_copy(c, outer, args, values, pos);
+    map->to = make_copy(c, outer, args, pos);
 }
 
 struct type *sema_generic_call(struct checker *c, struct expr *e,
@@ -2021,11 +1816,10 @@ struct type *sema_generic_call(struct checker *c, struct expr *e,
                              ? owner->symbol->type
                              : NULL;
     size_t own = it != NULL ? it->type_param_count : 0;
-    size_t outer_count = outer != NULL ? outer->type_param_count : 0;
     struct type *copy = NULL;
     struct type *failed;
     struct generic_map map;
-    const struct name *name;
+    const struct name *of;
     const struct expr *was;
     size_t i;
 
@@ -2036,22 +1830,20 @@ struct type *sema_generic_call(struct checker *c, struct expr *e,
     if (own == 0 && outer == NULL) {
         return fn;
     }
-    name = &it->name;
+    of = outer != NULL ? &outer->name : &it->name;
     if (g->count > 0 && g->count != own) {
         sema_error_at(c, g->written_at->type_args_pos,
                       "`%.*s` takes %zu type argument%s, found %zu",
-                      (int)name->length, name->text, own,
+                      (int)of->length, of->text, own,
                       own == 1 ? "" : "s", g->count);
         return sema_builtin(c, TYPE_ERROR);
     }
-    open_map(c, &map, outer, outer_count, it, own);
+    open_map(c, &map, outer, it);
     if (outer != NULL) {
-        copy = class_args(&map, outer, outer_count, fixed, g);
+        copy = class_args(&map, outer, fixed, g);
     }
     for (i = 0; i < g->count; i++) {
-        if (!resolve_arg(c, name, map.params[outer_count + i], g->written[i],
-                         &map.args[outer_count + i],
-                         &map.values[outer_count + i])) {
+        if (!resolve_arg(c, g->written[i], &map.args[i])) {
             return sema_builtin(c, TYPE_ERROR);
         }
     }
@@ -2060,26 +1852,21 @@ struct type *sema_generic_call(struct checker *c, struct expr *e,
         return failed;
     }
     for (i = 0; i < map.count; i++) {
-        if (map.args[i] == NULL && map.values[i] == NULL) {
+        if (map.args[i] == NULL) {
             const struct type *p = map.params[i];
-            if (i < outer_count && copy == outer) {
-                continue;
-            }
             if (refuse_shape(c, e, fn, it, fixed, &map, i, g)) {
                 return sema_builtin(c, TYPE_ERROR);
             }
-            refuse_unbound(c, e->pos, p,
-                           i < outer_count ? &outer->name : name);
+            refuse_unbound(c, e->pos, p, of);
             return sema_builtin(c, TYPE_ERROR);
         }
     }
     was = c->meets_call;
     c->meets_call = e;
-    meets_all(c, &map, outer_count, outer != NULL ? &outer->name : NULL, name,
-              e->pos);
+    meets_all(c, &map, of, e->pos);
     c->meets_call = was;
     if (outer != NULL && map.to == NULL && copy != outer) {
-        complete_class(c, &map, outer, outer_count, e->pos);
+        complete_class(c, &map, outer, e->pos);
     }
     return record_copy(c, e, fn, &map);
 }
@@ -2243,54 +2030,26 @@ struct type *sema_param_iface(const struct type *p, const struct name *name)
 
 void sema_check_generic_item(struct checker *c, const struct item *it)
 {
-    size_t j;
-
     if (it->exported && it->type_param_count > 0) {
         sema_error_at(c, it->name_pos, "`export` takes a function, a struct, "
                       "a union, an enum or a constant, and `%.*s` is "
                       "generic", (int)it->name.length, it->name.text);
     }
-    for (j = 0; j < it->member_count; j++) {
-        const struct item *m = it->members[j];
-        if (m->type_param_count > 0 && m->contract != FN_PLAIN) {
-            sema_error_at(c, m->name_pos, "`%.*s` takes type parameters, so "
-                          "it cannot be `abstract` or replaced",
-                          (int)m->name.length, m->name.text);
-        }
-    }
-}
-
-/* Whether the passes after the checker leave the item out. */
-static bool stripped(const struct item *it)
-{
-    return it->type_param_count > 0;
 }
 
 void sema_strip_generics(struct module *module, struct arena *arena)
 {
     size_t kept = 0;
     size_t i;
-    size_t j;
 
     module->stripped = types_alloc_array(arena, module->item_count + 1,
                                          sizeof *module->stripped);
     module->stripped_count = 0;
     for (i = 0; i < module->item_count; i++) {
         struct item *it = module->items[i];
-        size_t members = 0;
-        if (stripped(it)) {
+        if (it->type_param_count > 0) {
             module->stripped[module->stripped_count++] = it;
             continue;
-        }
-        for (j = 0; j < it->member_count; j++) {
-            if (!stripped(it->members[j])) {
-                it->members[members++] = it->members[j];
-            }
-        }
-        it->member_count = members;
-        if (it->symbol != NULL && it->symbol->type != NULL &&
-            it->symbol->type->members == it->members) {
-            it->symbol->type->member_count = members;
         }
         module->items[kept++] = it;
     }

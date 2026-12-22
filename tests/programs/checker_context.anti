@@ -1,6 +1,6 @@
 //! A constant of the module is evaluated in the context of its declaration. `M`
-//! is first evaluated inside the signature of `sized`, whose parameter `K`
-//! hides the constant `K`, and still has the value 4 of the module.
+//! is first evaluated inside the body of `sized`, whose parameter `K` hides the
+//! constant `K`, and still has the value 4 of the module.
 
 import anti.c;
 
@@ -10,14 +10,14 @@ const K: int = 3;
 const M: int = K + 1;
 
 /// The length of the array, which the module's M gives.
-fn sized<K: int>(x: [M]u8) -> int
+fn sized(K: int) -> int
 {
-	return M;
+	let x: [M]u8 = [K as u8; M];
+	return x.len;
 }
 
 fn main() -> int
 {
-	let a: [4]u8 = [1, 2, 3, 4];
-	printf("sized %d %d\n".ptr, sized<9>(a) as c.int, M as c.int);
+	printf("sized %d %d\n".ptr, sized(9) as c.int, M as c.int);
 	return 0;
 }

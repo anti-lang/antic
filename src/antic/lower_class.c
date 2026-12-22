@@ -223,7 +223,7 @@ const struct item *lower_find_member_fn(const struct type *t,
     for (; t != NULL; t = t->kind == TYPE_CLASS ? t->base : NULL) {
         for (i = 0; i < t->member_count; i++) {
             const struct item *m = t->members[i];
-            if (m->kind == ITEM_FN && m->pub && m->type_param_count == 0 &&
+            if (m->kind == ITEM_FN && m->pub &&
                 lower_same_name(&m->name, name)) {
                 return m;
             }

@@ -1,6 +1,6 @@
 exit 0
 a generic base: 4 4 4 9
-a function with a parameter of its own: 8 4
+a function of a function type: 8 4
 is and as: 1 1
 a generic interface: 6 1
 an operator: 7 7

@@ -167,21 +167,6 @@ static bool refuse_own_member(struct checker *c, const struct expr *e,
                                  sema_member_type(c, m->symbol->type, t));
 }
 
-/* A function of a class with type parameters of its own names a copy
-   where it is called alone, as a generic function does, by T420 of
-   docs/audit/tests-findings.md. Named through its class and not called,
-   it is refused. Returns whether it reported. */
-static bool refuse_generic_member(struct checker *c, const struct expr *e,
-                                  const struct item *m)
-{
-    if (m->kind != ITEM_FN || m->type_param_count == 0) {
-        return false;
-    }
-    sema_error_at(c, e->pos, "`%.*s` is generic, and names a function "
-                  "where it is called", (int)m->name.length, m->name.text);
-    return true;
-}
-
 /* DESIGN: a use of a function on a class reaches it through a table.
    Two kinds hold no entry of the primary table: a body qualified by an
    interface, and a plain body beside one qualified by a base. Each fills
@@ -2162,9 +2147,6 @@ static struct type *check_type_member(struct checker *c, struct expr *e,
     if (refuse_abstract_call(c, e->pos, t, m)) {
         return sema_builtin(c, TYPE_ERROR);
     }
-    if (c->callee != e && refuse_generic_member(c, e, m)) {
-        return sema_builtin(c, TYPE_ERROR);
-    }
     if (m->kind == ITEM_FN && c->callee != e &&
         refuse_own_member(c, e, t, m)) {
         return sema_builtin(c, TYPE_ERROR);
@@ -2185,11 +2167,9 @@ static struct type *check_type_member(struct checker *c, struct expr *e,
     if (m->kind == ITEM_CONST && m->symbol->type != NULL) {
         return sema_member_type_in(c, m->symbol->type, m->owner, t);
     }
-    /* So has a function of a copy without type parameters of its own,
-       `fn(*Wrap<i16>) -> i16` of `Wrap<i16>.f`, by T419 of
-       docs/audit/tests-findings.md. */
-    if (m->kind == ITEM_FN && m->type_param_count == 0 &&
-        m->symbol->type != NULL) {
+    /* So has a function of a copy, `fn(*Wrap<i16>) -> i16` of
+       `Wrap<i16>.f`, by T419 of docs/audit/tests-findings.md. */
+    if (m->kind == ITEM_FN && m->symbol->type != NULL) {
         return sema_member_type_in(c, m->symbol->type, m->owner, t);
     }
     return m->symbol->type != NULL ? m->symbol->type

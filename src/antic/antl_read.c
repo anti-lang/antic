@@ -138,7 +138,7 @@ const struct symbolic *antl_read_symbolic(struct reader *r, uint32_t limit,
     memset(&key, 0, sizeof key);
     key.kind = (enum symbolic_kind)kind;
     key.type = antl_type_ref(r, limit);
-    if (r->failed || kind > SYMBOLIC_PARAM || depth > TYPES_NEST_MAX) {
+    if (r->failed || kind > SYMBOLIC_CAST || depth > TYPES_NEST_MAX) {
         antl_damaged(r);
         return NULL;
     }
@@ -160,15 +160,6 @@ const struct symbolic *antl_read_symbolic(struct reader *r, uint32_t limit,
         key.a = antl_read_symbolic(r, limit, depth + 1);
         if (key.kind == SYMBOLIC_BINARY && !r->failed) {
             key.b = antl_read_symbolic(r, limit, depth + 1);
-        }
-        break;
-    case SYMBOLIC_PARAM:
-        key.of = antl_type_ref(r, limit);
-        if (!r->failed && (key.of->kind != TYPE_PARAM ||
-                           key.of->param == NULL ||
-                           !key.of->param->constant)) {
-            antl_damaged(r);
-            return NULL;
         }
         break;
     }
@@ -334,15 +325,10 @@ static struct type *read_param_type(struct reader *r, uint32_t at,
         t->hook_owner = owner;
     } else if (role == 0) {
         struct type_param *tp = antl_allocate(r, 1, sizeof *tp);
-        uint8_t constant = antl_get_u8(r);
         tp->name = name;
-        tp->constant = constant == 1;
         tp->constraints = read_constraint_refs(r, &tp->constraint_count);
         tp->type = t;
         t->param = tp;
-        if (constant > 1) {
-            antl_damaged(r);
-        }
     } else {
         antl_damaged(r);
         return NULL;
@@ -413,15 +399,13 @@ static void read_type_params(struct reader *r, uint32_t at, struct type *t)
     t->generic_ready = true;
 }
 
-/* The generic a copy names and its arguments, each a type or a constant
-   as its parameter asks, or NULL when the file is damaged. */
+/* The generic a copy names and its type arguments, or NULL when the file
+   is damaged. */
 static struct type *read_copy_args(struct reader *r, uint32_t at,
-                                   uint8_t kind, struct type ***args_out,
-                                   const struct symbolic ***values_out)
+                                   uint8_t kind, struct type ***args_out)
 {
     struct type *generic = antl_type_ref(r, at);
     struct type **args;
-    const struct symbolic **values;
     size_t i;
 
     if (r->failed || generic->type_param_count == 0 ||
@@ -430,33 +414,19 @@ static struct type *read_copy_args(struct reader *r, uint32_t at,
         return NULL;
     }
     args = antl_allocate(r, generic->type_param_count, sizeof *args);
-    values = antl_allocate(r, generic->type_param_count, sizeof *values);
     for (i = 0; i < generic->type_param_count && !r->failed; i++) {
-        bool constant = generic->type_params[i]->param->constant;
-        uint8_t is_value = antl_get_u8(r);
-        if (r->failed || is_value != (constant ? 1 : 0)) {
-            antl_damaged(r);
-            return NULL;
-        }
-        if (constant) {
-            values[i] = antl_read_symbolic(r, at, 0);
-        } else {
-            args[i] = antl_type_ref(r, at);
-        }
+        args[i] = antl_type_ref(r, at);
     }
     if (r->failed) {
         return NULL;
     }
     *args_out = args;
-    *values_out = values;
     return generic;
 }
 
 /* The copy of generic with these arguments that the program has, or
-   NULL. Types and symbolic values are interned, so equal arguments are
-   equal pointers. */
-static struct type *copy_among(struct type *generic, struct type **args,
-                               const struct symbolic **values)
+   NULL. Types are interned, so equal arguments are equal pointers. */
+static struct type *copy_among(struct type *generic, struct type **args)
 {
     struct type *copy;
     size_t i;
@@ -464,7 +434,7 @@ static struct type *copy_among(struct type *generic, struct type **args,
     for (copy = generic->copies; copy != NULL; copy = copy->next_copy) {
         bool same = true;
         for (i = 0; i < generic->type_param_count && same; i++) {
-            same = copy->args[i] == args[i] && copy->values[i] == values[i];
+            same = copy->args[i] == args[i];
         }
         if (same) {
             return copy;
@@ -805,7 +775,6 @@ static struct type *read_struct(struct reader *r, uint32_t at, uint8_t kind,
     uint8_t struct_form_byte = antl_get_u8(r);
     struct type *generic = NULL;
     struct type **args = NULL;
-    const struct symbolic **values = NULL;
     struct type *existing = NULL;
     struct field_refs *s;
     struct type *t;
@@ -824,11 +793,11 @@ static struct type *read_struct(struct reader *r, uint32_t at, uint8_t kind,
         return read_declared(r, kind, struct_form_byte, &name, declared);
     }
     if (struct_form_byte == ANTL_FORM_COPY) {
-        generic = read_copy_args(r, at, kind, &args, &values);
+        generic = read_copy_args(r, at, kind, &args);
         if (generic == NULL) {
             return NULL;
         }
-        existing = copy_among(generic, args, values);
+        existing = copy_among(generic, args);
     }
     if (struct_form_byte != ANTL_FORM_COPY &&
         !antl_name_equals(&module, r->iface->module)) {
@@ -853,7 +822,6 @@ static struct type *read_struct(struct reader *r, uint32_t at, uint8_t kind,
         }
         t->generic = generic;
         t->args = args;
-        t->values = values;
         /* A copy stands one level above its arguments, as the checker
            makes it, so the limit below holds a chain of copies. */
         t->depth = types_depth_above(args, generic->type_param_count);

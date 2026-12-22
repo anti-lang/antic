@@ -1,0 +1,12 @@
+//! A generic takes types alone, so `N: int` names no constraint. An array
+//! length is a constant of the program.
+
+struct Ring<T, N: int>
+{
+	items: [4]T,
+}
+
+fn main() -> int
+{
+	return 0;
+}

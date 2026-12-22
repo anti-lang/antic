@@ -60,13 +60,6 @@ pub class Store
 		return 0;
 	}
 
-	/// Gives the count of the store whatever `x` is, a function with a type
-	/// parameter of its own.
-	pub fn pick<U>(self, x: U) -> int
-	{
-		return self.n;
-	}
-
 	/// A step of its own.
 	fn step(self) -> int
 	{

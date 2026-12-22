@@ -9,9 +9,9 @@ pub struct Row
 	cells: [size_of(c.long) +% 1]int,
 }
 
-pub struct Grid<N: int>
+pub struct Grid<T>
 {
-	cells: [N *% 2]int,
+	cells: [size_of(T) *% 2]int,
 }
 
 export fn row_bytes() -> int

@@ -86,8 +86,9 @@ function read
           ident Ring
             type_args
               type Sample
-              type const
+              type [N]
                 int_lit 1024
+                type u8
     return_stmt
       none
 class_decl List
@@ -97,20 +98,19 @@ class_decl List
       type T
   pub function map
     self
-    type_param U
     param f
       type fn
         type T
         result
-          type U
+          type T
     result
       type List
         type_args
-          type U
+          type T
     block
       return_stmt
         call
           field new
             ident List
               type_args
-                type U
+                type T

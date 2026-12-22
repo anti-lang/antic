@@ -279,3 +279,13 @@ each, until Eddie reviews them.
   struct. Reason: `T-17` hashes a pointer by its address, and `C-20` calls a hook
   by name. The parameter of a generic whose argument is a pointer hashes the
   address.
+- `[provisional]` `G-11`: a function in the body of a struct or an enum takes no
+  type parameters of its own either, and the message names the kind: "a function
+  of a struct takes no type parameters of its own". Reason: `G-11` names a class
+  alone, and `T-7` gives the bodies of the three one form.
+- `[provisional]` `G-1`, `G-11`: a type parameter written `N: int` is refused with
+  "`int` is no constraint, and a generic takes types alone", as is every other
+  built-in type after the `:`, and a `worker fn` with a list of type parameters
+  with "a `worker fn` takes no type parameters". An integer literal as a type
+  argument gets "expected a type". Reason: the rules refuse the forms and give no
+  message.

@@ -449,8 +449,8 @@ static bool angle_close(struct angles *a, size_t *at)
     return false;
 }
 
-/* A list from the `<` at *at: types and integer literals, or in a
-   declaration names with their constraints. */
+/* A list from the `<` at *at: types, or in a declaration names with
+   their constraints. */
 static bool angle_list(struct angles *a, size_t *at, bool declaration)
 {
     angle_mark(a, *at, 0);
@@ -483,8 +483,6 @@ static bool angle_list(struct angles *a, size_t *at, bool declaration)
                     }
                 } while (!a->half && angle_kind(a, *at) == TOKEN_PLUS);
             }
-        } else if (k == TOKEN_INT) {
-            (*at)++;
         } else if (!angle_type(a, at)) {
             return false;
         }

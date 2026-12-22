@@ -155,7 +155,7 @@ fn main() -> int
 	printf("%d %.*s\n".ptr, b.get() as c.int, b.type_name().len as c.int,
 		b.type_name().ptr);
 
-	let ring = gen.Ring<Money, 8> { items: [Money { cents: 0 }; 8], count: 0 };
+	let ring = gen.Ring<Money> { items: [Money { cents: 0 }; 8], count: 0 };
 	printf("%d\n".ptr, gen.capacity(&ring) as c.int);
 
 	let small = Square { side: 3 };

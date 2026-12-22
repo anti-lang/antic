@@ -451,9 +451,6 @@ void types_symbolic_print(struct text *out, const struct symbolic *s,
         text_append(out, " as ");
         print_type(out, s->type, qualified);
         break;
-    case SYMBOLIC_PARAM:
-        print_type(out, s->of, false);
-        break;
     }
 }
 
@@ -658,8 +655,7 @@ bool types_holds_entry(const struct type *t, const struct item *m)
     for (; t != NULL; t = level_above(t)) {
         for (i = 0; i < t->member_count; i++) {
             if (t->members[i] == m) {
-                return m->type_param_count == 0 &&
-                       types_primary_member(t, &m->name) == m;
+                return types_primary_member(t, &m->name) == m;
             }
         }
     }
@@ -1741,9 +1737,7 @@ static void print_type(struct text *out, const struct type *t, bool qualified)
             /* The arguments of a copy follow the records too, so the
                name is written again from them. */
             if (t->generic != NULL) {
-                types_copy_name(out, t->generic, t->args,
-                                (const struct symbolic *const *)t->values,
-                                false);
+                types_copy_name(out, t->generic, t->args, false);
                 return;
             }
         }
@@ -1761,29 +1755,23 @@ static void print_type(struct text *out, const struct type *t, bool qualified)
 }
 
 void types_copy_name(struct text *out, const struct type *g,
-                     struct type *const *args,
-                     const struct symbolic *const *values, bool qualified)
+                     struct type *const *args, bool qualified)
 {
     text_appendf(out, "%.*s", (int)g->name.length, g->name.text);
     if (g->type_param_count > 0) {
-        types_copy_args(out, args, values, g->type_param_count, qualified);
+        types_copy_args(out, args, g->type_param_count, qualified);
     }
 }
 
 void types_copy_args(struct text *out, struct type *const *args,
-                     const struct symbolic *const *values, size_t count,
-                     bool qualified)
+                     size_t count, bool qualified)
 {
     size_t i;
 
     text_append(out, "<");
     for (i = 0; i < count; i++) {
         text_append(out, i > 0 ? ", " : "");
-        if (values[i] != NULL) {
-            types_symbolic_print(out, values[i], qualified);
-        } else {
-            print_type(out, args[i], qualified);
-        }
+        print_type(out, args[i], qualified);
     }
     text_append(out, ">");
 }
@@ -1794,8 +1782,7 @@ void types_symbol_name(struct text *out, const struct type *t)
         text_appendf(out, "%.*s", (int)t->name.length, t->name.text);
         return;
     }
-    types_copy_name(out, t->generic, t->args,
-                    (const struct symbolic *const *)t->values, true);
+    types_copy_name(out, t->generic, t->args, true);
 }
 
 bool types_is_integer(const struct type *t)

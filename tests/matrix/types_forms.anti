@@ -18,9 +18,9 @@ struct Box<T>
 	v: T,
 }
 
-struct Buf<N: int>
+struct Buf<T>
 {
-	xs: [N]int,
+	xs: [2]T,
 }
 
 fn twice(n: int) -> int
@@ -99,10 +99,10 @@ fn let_of_type_arguments()
 	printf("type arguments in a let %lld\n".ptr, c.v);
 }
 
-fn let_of_constant_argument()
+fn let_of_a_struct_with_an_array()
 {
-	let b: Buf<4> = Buf<4> { xs: [1, 2, 3, 4] };
-	printf("constant argument in a let %lld %lld\n".ptr, b.xs[3], size_of(Buf<4>));
+	let b: Buf<int> = Buf<int> { xs: [1, 2] };
+	printf("generic struct with an array in a let %lld %lld\n".ptr, b.xs[1], size_of(Buf<int>));
 }
 
 // `size_of` of a pointer, a slice and a function, which are a word, two
@@ -128,8 +128,8 @@ fn slice_literals()
 	let s3 = [] fn(int) -> int { ptr: &c[0], len: 2 };
 	let d: [2](int, str) = [(1, "a"), (2, "bc")];
 	let s4 = [](int, str) { ptr: &d[0], len: 2 };
-	let f: [2]Buf<2> = [Buf<2> { xs: [1, 2] }, Buf<2> { xs: [3, 4] }];
-	let s6 = []Buf<2> { ptr: &f[0], len: 2 };
+	let f: [2]Buf<int> = [Buf<int> { xs: [1, 2] }, Buf<int> { xs: [3, 4] }];
+	let s6 = []Buf<int> { ptr: &f[0], len: 2 };
 	let g: [2]Box<int> = [Box<int> { v: 5 }, Box<int> { v: 6 }];
 	let s7 = []Box<int> { ptr: &g[0], len: 2 };
 	let n = 0;
@@ -140,7 +140,7 @@ fn slice_literals()
 	printf("slice literal of arrays %lld\n".ptr, s2[1][2]);
 	printf("slice literal of functions %lld\n".ptr, s3[1](4));
 	printf("slice literal of tuples %lld\n".ptr, s4[1].1.len);
-	printf("slice literal of constant arguments %lld\n".ptr, s6[1].xs[0]);
+	printf("slice literal of generic structs with an array %lld\n".ptr, s6[1].xs[0]);
 	printf("slice literal of type arguments %lld\n".ptr, s7[1].v);
 }
 
@@ -178,21 +178,21 @@ fn allocs()
 	c.v = 6;
 	printf("alloc type arguments %lld\n".ptr, c.v);
 	free(c);
-	let d = alloc(Buf<2>, 1) else {
+	let d = alloc(Buf<int>, 1) else {
 		return;
 	};
 	d.xs = [1, 2];
-	printf("alloc constant argument %lld\n".ptr, d.xs[1]);
+	printf("alloc generic struct with an array %lld\n".ptr, d.xs[1]);
 	free(d);
 }
 
 // A constant of a nullable pointer, of a tuple, of a type with type arguments
-// and of one with a constant argument.
+// and of one with an array of it.
 
 const NOWHERE: ?*Point = none;
 const PAIR: (int, str) = (1, "one");
 const BOXED: Box<int> = Box<int> { v: 3 };
-const BUFFER: Buf<2> = Buf<2> { xs: [1, 2] };
+const BUFFER: Buf<int> = Buf<int> { xs: [1, 2] };
 
 fn constants()
 {
@@ -203,19 +203,19 @@ fn constants()
 	printf("const nullable pointer %lld\n".ptr, n);
 	printf("const tuple %lld %lld\n".ptr, PAIR.0, PAIR.1.len);
 	printf("const type arguments %lld\n".ptr, BOXED.v);
-	printf("const constant argument %lld\n".ptr, BUFFER.xs[1]);
+	printf("const generic struct with an array %lld\n".ptr, BUFFER.xs[1]);
 }
 
-// A result whose type holds a constant argument.
+// A result whose type is a generic struct with an array.
 
-fn made() -> Buf<2>
+fn made() -> Buf<int>
 {
-	return Buf<2> { xs: [7, 8] };
+	return Buf<int> { xs: [7, 8] };
 }
 
 fn results()
 {
-	printf("result constant argument %lld\n".ptr, made().xs[1]);
+	printf("result generic struct with an array %lld\n".ptr, made().xs[1]);
 }
 
 // `keep` and no mark before a parameter, and before the `fn` of a parameter of
@@ -259,7 +259,7 @@ fn main() -> int
 	let_of_function();
 	let_of_tuple();
 	let_of_type_arguments();
-	let_of_constant_argument();
+	let_of_a_struct_with_an_array();
 	sizes();
 	slice_literals();
 	calls();

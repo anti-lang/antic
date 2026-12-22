@@ -1,11 +1,11 @@
 //! `dup(x)` of a value of a type parameter and `destroy(p)` of a pointer to
 //! one, in these places of a generic body: loop body, switch arm, if let,
-//! defer, catch handler, closure and a method of a generic class, and `destroy`
-//! in a worker. Each place copies a `Key` with `dup`, tears a `Key` down in
-//! place with `destroy` and frees its memory, and gives a number that shows the
-//! place ran: 1, the value the `if let` binds, the value the handler yields or
-//! the argument of the closure. Each `Key` counts itself alive, so the last
-//! line shows that every copy and every key was torn down once.
+//! defer, catch handler, closure and a method of a generic class. Each place
+//! copies a `Key` with `dup`, tears a `Key` down in place with `destroy` and
+//! frees its memory, and gives a number that shows the place ran: 1, the value
+//! the `if let` binds, the value the handler yields or the argument of the
+//! closure. Each `Key` counts itself alive, so the last line shows that every
+//! copy and every key was torn down once.
 
 import anti.c;
 import anti.lang;
@@ -138,13 +138,6 @@ class Holder<T>
 	}
 }
 
-worker fn ended<T>(own p: *T) -> int
-{
-	destroy(p);
-	free(p);
-	return 1;
-}
-
 fn main() -> int
 {
 	let k = Key { n: 1 };
@@ -157,7 +150,6 @@ fn main() -> int
 	printf("closure: %d\n".ptr, in_closure(k, alloc Key { n: 7 }, 8) as c.int);
 	let h = Holder<Key> { };
 	printf("method: %d\n".ptr, h.end(k, alloc Key { n: 9 }) as c.int);
-	printf("worker: %d\n".ptr, ended(alloc Key { n: 10 }) as c.int);
 	printf("alive: %d\n".ptr, (Key.live.load() - 1) as c.int);
 	return 0;
 }

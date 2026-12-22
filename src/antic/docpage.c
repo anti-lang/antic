@@ -123,7 +123,7 @@ static bool c_function(const char *keyword)
 }
 
 /* DESIGN: a generic shows its type parameters after its name, each with
-   its constraints as the declaration wrote them, `<T: lt + eq, N: int>`.
+   its constraints as the declaration wrote them, `<T: lt + eq, U>`.
    The library file carries them in the public interface. */
 static void constraint_list(struct text *out, const struct constraint_ref *refs,
                             size_t count)
@@ -143,9 +143,7 @@ static void constraint_list(struct text *out, const struct constraint_ref *refs,
 static void type_param(struct text *out, const struct type_param *p)
 {
     text_appendf(out, "%.*s", (int)p->name.length, p->name.text);
-    if (p->constant) {
-        text_append(out, ": int");
-    } else if (p->constraint_count > 0) {
+    if (p->constraint_count > 0) {
         text_append(out, ": ");
         constraint_list(out, p->constraints, p->constraint_count);
     }
@@ -492,11 +490,8 @@ static void body_entries(struct doc_entry *item, const struct type *t)
         struct doc_entry *one;
         bool self;
         size_t params;
-        /* A function with type parameters of its own compiles no copy
-           yet, so the library file leaves it out, and so does the
-           page. */
         if (m->kind != ITEM_FN || m->symbol == NULL ||
-            m->symbol->type == NULL || m->type_param_count > 0) {
+            m->symbol->type == NULL) {
             continue;
         }
         if (m->vis != VIS_PUB) {

@@ -357,8 +357,12 @@ static struct constraint_ref *constraint_list(struct parser *p,
     return parser_list_finish(p, &refs, count);
 }
 
-/* `<T: lt + eq, U, N: int>` after the name of a generic. A parameter
-   without `:` is unconstrained, and `N: int` takes an integer constant. */
+/* `<T: lt + eq, U>` after the name of a generic. A parameter without `:`
+   is unconstrained.
+   DESIGN: a generic takes types alone, by row "`N: int`, R11" of
+   docs/v2-feature-ledger.md, and a capacity is a value at run time. A
+   built-in type after `:`, the value parameter `N: int` of v1, gets one
+   message, and the list parses on after it. */
 bool parser_type_params(struct parser *p, struct item *it)
 {
     struct list list = {NULL, 0, 0, sizeof(struct type_param)};
@@ -383,15 +387,14 @@ bool parser_type_params(struct parser *p, struct item *it)
         }
         if (parser_accept(p, TOKEN_COLON)) {
             size_t count;
-            if (parser_is_word(p, parser_peek(p), "int")) {
+            const struct token *word = parser_peek(p);
+            if (parser_type_name_at(p, 0, &count) != TYPE_NAME_NONE) {
+                diagnostics_add(p->diags, word->line, word->column,
+                                "`%.*s` is no constraint, and a generic "
+                                "takes types alone", (int)word->length,
+                                p->source + word->offset);
+                p->ok = false;
                 parser_next(p);
-                tp.constant = true;
-            } else if (parser_type_name_at(p, 0, &count) != TYPE_NAME_NONE) {
-                parser_error_here(p,
-                                  "a constant parameter is written `N: int`");
-                free(list.data);
-                p->angles--;
-                return false;
             } else if ((tp.constraints = constraint_list(
                             p, &tp.constraint_count)) == NULL) {
                 free(list.data);
@@ -518,8 +521,20 @@ static struct item *member_level(struct parser *p, const struct item *owner)
             return NULL;
         }
     }
-    if (!parser_type_params(p, m)) {
-        return NULL;
+    /* DESIGN: a function in the body of a type uses the type parameters
+       of that type and declares none, by G-11. The list gets one message
+       and is read and dropped, so the rest of the function parses. */
+    if (parser_check(p, TOKEN_LT)) {
+        const struct token *open = parser_peek(p);
+        diagnostics_add(p->diags, open->line, open->column,
+                        "a function of %s takes no type parameters of its own",
+                        owner->kind == ITEM_ENUM     ? "an enum"
+                        : owner->kind == ITEM_STRUCT ? "a struct"
+                                                     : "a class");
+        p->ok = false;
+        if (!parser_type_params(p, m)) {
+            return NULL;
+        }
     }
     if (!parser_params(p, false, &m->variadic, &m->has_self, &m->params,
                        &m->param_count) ||

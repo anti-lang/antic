@@ -130,17 +130,20 @@ pub fn made() -> Box<int>
 	return Box<int> { value: 5 };
 }
 
+/// The number of values a ring holds.
+pub const ROOM: int = 8;
+
 /// A fixed ring of values.
-pub struct Ring<T, N: int>
+pub struct Ring<T>
 {
-	items: [N]T,
+	items: [ROOM]T,
 	count: int,
 }
 
 /// The capacity of a ring.
-pub fn capacity<T, N: int>(r: *Ring<T, N>) -> int
+pub fn capacity<T>(r: *Ring<T>) -> int
 {
-	return N;
+	return r.items.len;
 }
 
 /// A shape with an area.

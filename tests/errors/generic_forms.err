@@ -1,8 +1,5 @@
-generic_forms.anti:30:17: error: `text` is no hook of the operator table, no interface and no constraint
-generic_forms.anti:34:19: error: `less` is no hook of the operator table, no interface and no constraint
-generic_forms.anti:38:17: error: `SourceLocation` is no hook of the operator table, no interface and no constraint
-generic_forms.anti:44:11: error: `walk` uses `for` on `T`, which its constraints do not give. Add `next` to them
-generic_forms.anti:51:10: error: `bool` has no `lt`, which `less` needs for `T`
-generic_forms.anti:52:16: error: `Count` takes a constant for `N`, found a type
-generic_forms.anti:53:16: error: `Count` takes a constant for `N`, found a type
-generic_forms.anti:54:16: error: `Point` must be a constant for `N`
+generic_forms.anti:14:17: error: `text` is no hook of the operator table, no interface and no constraint
+generic_forms.anti:18:19: error: `less` is no hook of the operator table, no interface and no constraint
+generic_forms.anti:22:17: error: `SourceLocation` is no hook of the operator table, no interface and no constraint
+generic_forms.anti:28:11: error: `walk` uses `for` on `T`, which its constraints do not give. Add `next` to them
+generic_forms.anti:34:10: error: `bool` has no `lt`, which `less` needs for `T`

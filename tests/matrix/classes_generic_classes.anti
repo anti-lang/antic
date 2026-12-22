@@ -42,7 +42,7 @@ class Named<T> inherits Base<T>
 		return Named<T> { value: value, tag: tag };
 	}
 
-	pub fn apply<U>(self, f: fn(T) -> U) -> U
+	pub fn apply(self, f: fn(T) -> int) -> int
 	{
 		return f(self.value);
 	}
@@ -119,7 +119,7 @@ fn main() -> int
 	let tally = Tally { n: 9 };
 	let pointer = Named<*Tally>.of(&tally, 4);
 	printf("a generic base: %d %d %d %d\n".ptr, number.get() as c.int, word.get().len as c.int, point.get().y as c.int, pointer.get().n as c.int);
-	printf("a function with a parameter of its own: %d %d\n".ptr, number.apply<int>(doubled) as c.int, word.apply<int>(length) as c.int);
+	printf("a function of a function type: %d %d\n".ptr, number.apply(doubled) as c.int, word.apply(length) as c.int);
 
 	let base: *Base<int> = &number;
 	let back = base as *Named<int>;

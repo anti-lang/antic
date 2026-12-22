@@ -2,9 +2,8 @@
 //! argument, by Q19 of "Answers of 2026-10-24": a class that inherits
 //! `Source<int>` gives `T = int` for a parameter `*Source<T>`. The program
 //! takes a base one and two levels up, a generic class whose base takes its
-//! parameter, a base of a tuple, a parameter `?*Source<T>`, a function of a
-//! class with a type parameter of its own and `self` in the body of a generic
-//! class, one line per form.
+//! parameter, a base of a tuple, a parameter `?*Source<T>` and `self` in the
+//! body of a generic class, one line per form.
 
 import anti.io;
 import anti.text;
@@ -52,14 +51,6 @@ class Corner inherits Source<(int, int)>
 	}
 }
 
-class Reader
-{
-	pub fn read<T>(self, s: *Source<T>) -> T
-	{
-		return s.get();
-	}
-}
-
 fn drain<T>(s: *Source<T>) -> T
 {
 	return s.get();
@@ -97,9 +88,6 @@ fn main() -> int
 	let first: int = maybe(&c, 9);
 	let second: int = maybe(none_given, 9);
 	say(f"optional pointer {first} {second}");
-	let r = Reader { };
-	let read: int = r.read(&s);
-	say(f"function of a class {read}");
 	let again: str = n.again();
 	say(f"generic body {again}");
 	return 0;

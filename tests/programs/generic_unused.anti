@@ -38,11 +38,6 @@ class Counter
 		self.count = self.count + 1;
 		return self.count;
 	}
-
-	pub fn keep<T>(self, own value: T) -> T
-	{
-		return value;
-	}
 }
 
 fn main() -> int

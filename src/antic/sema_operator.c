@@ -256,7 +256,7 @@ bool sema_hook_well_formed(const struct item *hook)
     const struct name *name = &hook->name;
 
     if (sig == NULL || sig->kind != TYPE_FN || sig->may_fail ||
-        !hook->has_self || hook->type_param_count > 0) {
+        !hook->has_self) {
         return false;
     }
     self = sig->params[0]->element;

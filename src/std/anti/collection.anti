@@ -29,8 +29,8 @@
 //! `Copies<T>` holds the copies that `find_all` gives. `sort`, `sort_by` and
 //! `map` are functions of this module that take the list first,
 //! `collection.sort(&people)`. `sort` needs `T: lt`, which a function of the
-//! class body cannot state, and a library file carries no function of a class
-//! with type parameters of its own, which `sort_by` and `map` have.
+//! class body cannot state, and a function of a class takes no type parameters
+//! of its own, which `sort_by` and `map` have.
 
 import anti.c;
 import anti.lang;

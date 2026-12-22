@@ -199,14 +199,14 @@ struct Slot<T>
 	at: int,
 }
 
-class Stack<T, N: int>
+class Stack<T>
 {
-	items: [N]T,
+	items: [4]T,
 	pub count: int = 0,
 
 	fn construct(self, fill: T)
 	{
-		self.items = [fill; N];
+		self.items = [fill; 4];
 	}
 
 	fn slot(self) -> Slot<T>
@@ -227,7 +227,7 @@ class Stack<T, N: int>
 
 	pub fn room(self) -> int
 	{
-		return N - self.count;
+		return 4 - self.count;
 	}
 }
 
@@ -399,7 +399,7 @@ fn helper_generics(k: int) -> int
 	let low = checked<int>(k, 100) catch {
 		yield 0 - 1;
 	};
-	let stack = Stack<int, 4>(0);
+	let stack = Stack<int>(0);
 	stack.push(k);
 	stack.push(k + 1);
 	let maybe = Wrap<int> { value: k };
@@ -596,7 +596,7 @@ tests
 		let low = checked<int>(k, 100) catch {
 			yield 0 - 1;
 		};
-		let stack = Stack<int, 4>(0);
+		let stack = Stack<int>(0);
 		stack.push(k);
 		stack.push(k + 1);
 		let maybe = Wrap<int> { value: k };

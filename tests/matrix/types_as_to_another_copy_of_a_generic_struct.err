@@ -1,0 +1,1 @@
+types_as_to_another_copy_of_a_generic_struct.anti:11:10: error: cannot convert `Buf<int>` to `Buf<i32>`

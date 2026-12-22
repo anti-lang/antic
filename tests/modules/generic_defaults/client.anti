@@ -1,5 +1,5 @@
 //! Makes two copies of a generic class of the library `com.example.rows` and
-//! reads the defaults that name the constant parameter.
+//! reads the defaults that name the size of the type parameter.
 
 import anti.c;
 import com.example.rows;
@@ -8,12 +8,11 @@ extern fn printf(format: ?*byte, ...) -> c.int;
 
 fn main() -> int
 {
-	let three = rows.Row<3> { };
-	let five = rows.Row<5> { };
-	printf("number %lld %lld %lld %lld\n".ptr, three.cells.len, three.cells[2], five.cells.len, five.cells[4]);
-	printf("parameter %lld %lld %lld %lld\n".ptr, three.counts[0], three.counts[2], five.counts[0],
-		five.counts[4]);
-	printf("array of repeated %d %d\n".ptr, three.columns[1][2] as c.int, five.columns[0][4] as c.int);
-	printf("sum %lld %lld\n".ptr, three.next, five.next);
+	let two = rows.Row<i16> { };
+	let four = rows.Row<i32> { };
+	printf("number %lld %lld %lld %lld\n".ptr, two.cells.len, two.cells[1], four.cells.len, four.cells[3]);
+	printf("size %lld %lld %lld %lld\n".ptr, two.counts[0], two.counts[1], four.counts[0], four.counts[3]);
+	printf("array of repeated %d %d\n".ptr, two.columns[1][1] as c.int, four.columns[0][3] as c.int);
+	printf("sum %lld %lld\n".ptr, two.next, four.next);
 	return 0;
 }

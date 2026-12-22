@@ -42,17 +42,12 @@ static bool scan_close(const struct parser *p, struct angle_scan *s)
 }
 
 /* A list of type arguments from the `<` at the scan. An argument is a
-   type or an integer literal. */
+   type. */
 static bool scan_list(const struct parser *p, struct angle_scan *s)
 {
     s->at++;
     for (;;) {
-        if (s->half) {
-            return false;
-        }
-        if (parser_peek_at(p, s->at)->kind == TOKEN_INT) {
-            s->at++;
-        } else if (!scan_type(p, s)) {
+        if (s->half || !scan_type(p, s)) {
             return false;
         }
         if (!s->half && parser_peek_at(p, s->at)->kind == TOKEN_COMMA) {
@@ -243,8 +238,7 @@ bool parser_close_angle(struct parser *p)
     return parser_expect(p, TOKEN_GT);
 }
 
-/* `<int, str>`: the type arguments after a name. An argument is a type,
-   or an integer literal for a constant parameter. */
+/* `<int, str>`: the type arguments after a name, each a type. */
 struct type_expr **parser_type_args(struct parser *p, size_t *count)
 {
     struct list args = {NULL, 0, 0, sizeof(struct type_expr *)};
@@ -253,15 +247,8 @@ struct type_expr **parser_type_args(struct parser *p, size_t *count)
     parser_next(p);
     p->angles++;
     for (;;) {
-        struct type_expr *arg;
-        if (parser_check(p, TOKEN_INT)) {
-            const struct token *t = parser_next(p);
-            arg = parser_node(p, sizeof *arg);
-            arg->kind = TYPEX_CONST;
-            arg->pos = parser_pos_of(t);
-            arg->length = parser_new_expr(p, EXPR_INT, t);
-            arg->length->as.integer = t->value.integer;
-        } else if ((arg = parser_type(p)) == NULL) {
+        struct type_expr *arg = parser_type(p);
+        if (arg == NULL) {
             ok = false;
             break;
         }

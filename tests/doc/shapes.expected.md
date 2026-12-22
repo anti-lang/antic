@@ -148,12 +148,12 @@ The larger of two measurements.
 ## Shelf
 
 ```anti
-pub class Shelf<T: eq + lt, N: int>
+pub class Shelf<T: eq + lt>
 ```
 
-A shelf of up to `N` measurements.
+A shelf of up to four measurements.
 
-- `items: [N]T`
+- `items: [4]T`
   The measurements, oldest first.
 - `count: int`
   How many stand on the shelf.

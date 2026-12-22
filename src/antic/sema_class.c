@@ -586,11 +586,7 @@ static void check_contracts(struct checker *c, const struct item *it,
     for (j = 0; j < it->member_count; j++) {
         struct item *m = it->members[j];
         const struct item *above;
-        /* A function with type parameters of its own that is abstract
-           or replaced is refused where it is declared. It fills and
-           leaves open nothing here. */
-        if (m->kind != ITEM_FN ||
-            (m->type_param_count > 0 && m->contract != FN_PLAIN)) {
+        if (m->kind != ITEM_FN) {
             continue;
         }
         above = matched_above(t, m);
@@ -731,7 +727,7 @@ static void require_filled_chain(struct checker *c, const struct item *it,
             const struct item *a = base->members[j];
             const struct item *filled;
             if (a->kind != ITEM_FN || a->contract != FN_ABSTRACT ||
-                a->type_param_count > 0 || abstract_lifecycle(a)) {
+                abstract_lifecycle(a)) {
                 continue;
             }
             filled = types_primary_member(t, &a->name);
@@ -761,7 +757,7 @@ static void require_abstract_mark(struct checker *c, const struct item *it)
     for (j = 0; j < it->member_count; j++) {
         const struct item *m = it->members[j];
         if (m->kind != ITEM_FN || m->contract != FN_ABSTRACT ||
-            m->type_param_count > 0 || abstract_lifecycle(m)) {
+            abstract_lifecycle(m)) {
             continue;
         }
         if (last != NULL) {
@@ -1268,18 +1264,17 @@ size_t sema_table_of(const struct type *t, struct table_entry *out)
        primary table keeps the inherited entry or a plain body. A body
        qualified by a base fills the primary table. It wins over a plain
        body of the same level, so it is added after it. The rule is
-       types_body_table's. A function with type parameters of its own
-       stands in no table, since each of its copies is called directly. */
+       types_body_table's. */
     for (i = 0; i < t->member_count; i++) {
         const struct item *m = t->members[i];
-        if (m->kind == ITEM_FN && m->pub && m->type_param_count == 0 &&
+        if (m->kind == ITEM_FN && m->pub &&
             types_body_table(t, m) == BODY_PLAIN) {
             count = table_add(out, count, m->name, member_params(m), m, NULL);
         }
     }
     for (i = 0; i < t->member_count; i++) {
         const struct item *m = t->members[i];
-        if (m->kind == ITEM_FN && m->pub && m->type_param_count == 0 &&
+        if (m->kind == ITEM_FN && m->pub &&
             types_body_table(t, m) == BODY_BASE) {
             count = table_add(out, count, m->name, member_params(m), m, NULL);
         }

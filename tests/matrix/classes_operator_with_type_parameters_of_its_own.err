@@ -1,0 +1,1 @@
+classes_operator_with_type_parameters_of_its_own.anti:7:17: error: a function of a class takes no type parameters of its own

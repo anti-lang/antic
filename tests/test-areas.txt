@@ -352,7 +352,6 @@ also matrix_.*c_wchar text values
 also matrix_classes_(equals|unequal|identity|hooks) classes operators
 also matrix_(modules_constant|modules_variable_holds_a_function|classes_constant|classes_static|.*_(static|field)_default_) constants
 also matrix_(classes_inherited_own|types_generic_operator) conversions operators
-also matrix_types_generic_length constants
 also matrix_(modules_extern_|types_(struct|enum|union)_(with|internal)).*_refused parse
 
 # The set core: programs that run every main construct once. A file that

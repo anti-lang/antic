@@ -1,0 +1,14 @@
+//! A function of a class takes no type parameters of its own.
+
+class Box
+{
+	pub fn keep<U>(self, own u: U) -> U
+	{
+		return u;
+	}
+}
+
+fn main() -> int
+{
+	return 0;
+}

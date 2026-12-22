@@ -246,7 +246,7 @@ struct F<T: eq>
 		return true;
 	}
 
-	operator fn lt<U>(self, o: F<T>) -> bool
+	operator fn lt(self, o: T) -> bool
 	{
 		return true;
 	}

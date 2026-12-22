@@ -1,0 +1,1 @@
+types_function_of_a_struct_with_type_parameters_of_its_own.anti:7:9: error: a function of a struct takes no type parameters of its own

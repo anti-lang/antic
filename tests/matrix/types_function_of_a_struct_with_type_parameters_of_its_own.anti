@@ -1,0 +1,16 @@
+//! A function in the body of a struct takes no type parameters of its own.
+
+struct Box
+{
+	n: int,
+
+	fn keep<U>(self, own u: U) -> U
+	{
+		return u;
+	}
+}
+
+fn main() -> int
+{
+	return 0;
+}

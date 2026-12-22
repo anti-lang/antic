@@ -56,7 +56,6 @@ enum type_expr_kind {
     TYPEX_SLICE,    /* []T */
     TYPEX_FN,       /* fn(T, U) -> R */
     TYPEX_TUPLE,    /* (int, str) */
-    TYPEX_CONST,    /* 1024 */
     TYPEX_OPTIONAL  /* ?T */
 };
 
@@ -72,7 +71,7 @@ struct type_expr {
                                        TYPEX_OPTIONAL */
     /* TYPEX_POINTER: `?*T`, and TYPEX_FN: `?fn(...)` */
     bool nullable;
-    struct expr *length;            /* TYPEX_ARRAY, TYPEX_CONST */
+    struct expr *length;            /* TYPEX_ARRAY */
     struct type_expr **params;      /* TYPEX_FN, TYPEX_TUPLE */
     size_t param_count;
     /* TYPEX_NAMED: the type arguments of `Pair<int, str>`, none for a
@@ -326,10 +325,9 @@ struct expr {
             const struct expr *pattern;
             /* A call of a generic function, or of a function of a
                generic class, keeps the arguments of its copy. Those of
-               the class come first and then those of the function, a
-               type or a constant each. Set by the checker. */
+               the class come first and then those of the function. Set by
+               the checker. */
             struct type **copy_args;
-            const struct symbolic **copy_values;
             size_t copy_count;
             /* DESIGN: `x.hash()` on a type without `operator fn hash` is
                the default hash of x, which lowering writes
@@ -627,11 +625,10 @@ struct constraint_ref {
     struct pos type_args_pos;       /* the `<` */
 };
 
-/* A type parameter of a generic, `T: lt + eq` or `N: int`. */
+/* A type parameter of a generic, `T: lt + eq`. */
 struct type_param {
     struct name name;
     struct pos pos;
-    bool constant;                  /* `N: int`, an integer constant */
     struct constraint_ref *constraints;
     size_t constraint_count;
     struct type *type;              /* set by semantic analysis */

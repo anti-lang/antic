@@ -20,9 +20,9 @@ struct Boxed<T>
 	count: int,
 }
 
-struct Row<T, N: int>
+struct Row<T>
 {
-	cells: [N]T,
+	cells: [3]T,
 }
 
 fn plain() -> int

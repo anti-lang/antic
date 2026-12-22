@@ -1,0 +1,1 @@
+types_function_of_an_enum_with_type_parameters_of_its_own.anti:7:9: error: a function of an enum takes no type parameters of its own

@@ -102,10 +102,7 @@ enum symbolic_kind {
     SYMBOLIC_SIZE_OF,
     SYMBOLIC_UNARY,
     SYMBOLIC_BINARY,
-    SYMBOLIC_CAST,
-    /* A constant parameter of a generic, `N` of `Ring<T, N: int>`, whose
-       type stands in of. */
-    SYMBOLIC_PARAM
+    SYMBOLIC_CAST
 };
 
 /* A constant integer or bool whose value depends on the target, because
@@ -203,16 +200,14 @@ struct type {
 
     /* DESIGN: generics. A generic struct or class holds its
        type parameters. A copy of it names the generic and holds the
-       arguments, a type per parameter or a constant in values for an
-       `N: int`. Two copies with the same arguments are one type, so the
+       arguments, a type per parameter. Two copies with the same arguments are one type, so the
        copies of a generic form a list on it that the checker searches. A
        copy has the members of its generic, whose signatures name the
        parameters, and the checker puts the arguments in at each use. */
     struct type **type_params;      /* a generic: its TYPE_PARAMs */
     size_t type_param_count;
     struct type *generic;           /* a copy: the generic it copies */
-    struct type **args;             /* a copy: NULL for a constant */
-    const struct symbolic **values; /* a copy: the constants, or NULL */
+    struct type **args;             /* a copy: its arguments */
     struct type *copies;            /* a generic: its copies */
     struct type *next_copy;
     bool generic_ready;             /* a generic: its fields are known */
@@ -751,16 +746,14 @@ void types_signature(struct text *out, const struct type *fn, bool self);
    modules then never share a symbol, while `types_name` still gives
    `List<Point>` as the program writes it. */
 void types_symbol_name(struct text *out, const struct type *t);
-/* The name of the copy of the generic g with the arguments args and
-   values, `Pair<int, str>`, with the modules of the arguments when
-   qualified is set. */
+/* The name of the copy of the generic g with the arguments args,
+   `Pair<int, str>`, with the modules of the arguments when qualified is
+   set. */
 void types_copy_name(struct text *out, const struct type *g,
-                     struct type *const *args,
-                     const struct symbolic *const *values, bool qualified);
+                     struct type *const *args, bool qualified);
 /* The arguments of a copy as its name spells them, `<int, str>`. */
 void types_copy_args(struct text *out, struct type *const *args,
-                     const struct symbolic *const *values, size_t count,
-                     bool qualified);
+                     size_t count, bool qualified);
 
 /* Whether t is an integer type: i8 to i64, u8 to u64 and the three
    target-sized types. `char`, `bool` and an enum are not. t is not

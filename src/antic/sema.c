@@ -440,30 +440,10 @@ void sema_end_narrowing(struct checker *c, const struct symbol *sym)
 
 /* Types */
 
-/* Whether s is built of constant parameters and integers alone, with no
-   `size_of`. */
-static bool params_alone(const struct symbolic *s)
-{
-    if (s == NULL) {
-        return true;
-    }
-    switch (s->kind) {
-    case SYMBOLIC_INT:
-    case SYMBOLIC_PARAM:
-        return true;
-    case SYMBOLIC_SIZE_OF:
-        return false;
-    default:
-        return params_alone(s->a) && params_alone(s->b);
-    }
-}
-
 /* A constant expression of type int with a value of at least 1, or a
    symbolic value. DESIGN: a length computed from size_of stays symbolic,
    and the back end checks that it is at least 1 on its target. It
-   stands in a struct field and a local variable alone. A length computed from
-   constant parameters alone is an integer in every copy, so it stands
-   wherever a length does. */
+   stands in a struct field and a local variable alone. */
 struct type *sema_array_of(struct checker *c, struct expr *e,
                            struct type *element)
 {
@@ -483,7 +463,7 @@ struct type *sema_array_of(struct checker *c, struct expr *e,
         return sema_builtin(c, TYPE_ERROR);
     }
     if (v.kind == CONST_SYMBOLIC) {
-        if (!c->ctx.target_sized && !params_alone(v.as.symbolic)) {
+        if (!c->ctx.target_sized) {
             sema_error_at(c, e->pos,
                           "a length computed from `size_of` is allowed "
                           "only in a struct field or a local variable");
@@ -734,9 +714,6 @@ static struct type *resolve_type_inner(struct checker *c, struct type_expr *t)
         sema_leave(c, &saved);
         return types_tuple(c->types, elements, t->param_count);
     }
-    case TYPEX_CONST:
-        sema_error_at(c, t->pos, "expected a type, found a constant");
-        return sema_builtin(c, TYPE_ERROR);
     }
     return sema_builtin(c, TYPE_ERROR);
 }

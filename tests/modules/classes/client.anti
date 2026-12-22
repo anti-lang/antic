@@ -51,7 +51,7 @@ fn main() -> int
 	let sum = classes.Vec { x: 1, y: 2 } + classes.Vec { x: 3, y: 4 };
 	let price = classes.Money { cents: 3 } + classes.Money { cents: 4 };
 	printf("operators %d %d %d\n".ptr, sum.x as c.int, sum.y as c.int, price.cents as c.int);
-	let cell = Cell<int, 2>(8);
+	let cell = Cell<int>(8);
 	let whole = alloc Whole(3) catch fatal;
 	printf("construct %d %d %d\n".ptr, cell.first() as c.int, cell.room() as c.int, whole.m as c.int);
 	delete(whole);

@@ -1,0 +1,28 @@
+//! A default `[v; size_of(T)]` over the type parameter `T` of the class is
+//! taken, by R045 of "Rules of 2026-10-13". Each copy fills the elements the
+//! size of its own argument gives: a repeated number, the size itself as the
+//! value, a repeated array and an array of repeated arrays.
+
+import anti.c;
+import anti.lang;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
+
+class Row<T>
+{
+	pub cells: [size_of(T)]int = [7; size_of(T)],
+	pub counts: [size_of(T)]int = [size_of(T); size_of(T)],
+	pub rows: [size_of(T)][2]i8 = [[5; 2]; size_of(T)],
+	pub columns: [2][size_of(T)]i8 = [[6; size_of(T)]; 2],
+}
+
+fn main() -> int
+{
+	let small = Row<i16> { };
+	let wide = Row<i32> { };
+	printf("number %lld %lld %lld %lld\n".ptr, small.cells.len, small.cells[1], wide.cells.len, wide.cells[3]);
+	printf("size %lld %lld %lld %lld\n".ptr, small.counts[0], small.counts[1], wide.counts[0], wide.counts[3]);
+	printf("repeated array %d %d\n".ptr, small.rows[1][1] as c.int, wide.rows[3][0] as c.int);
+	printf("array of repeated %d %d\n".ptr, small.columns[1][1] as c.int, wide.columns[0][3] as c.int);
+	return 0;
+}

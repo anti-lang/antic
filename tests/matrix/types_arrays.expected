@@ -30,7 +30,7 @@ two levels 60 62 4 -1 2 3
 a row assigned 4 60 0
 three levels 70 6 14 8 48
 lengths 3 8 8 7 34 9
-constant parameter 6 9
+slice of an array 6 9
 fields 9 22 2 50
 eq 1 0
 for 13 0

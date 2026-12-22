@@ -165,11 +165,11 @@ pub fn larger<T: lt>(own a: T, own b: T) -> T
 	return a;
 }
 
-/// A shelf of up to `N` measurements.
-pub class Shelf<T: eq + lt, N: int>
+/// A shelf of up to four measurements.
+pub class Shelf<T: eq + lt>
 {
 	/// The measurements, oldest first.
-	pub items: [N]T,
+	pub items: [4]T,
 	/// How many stand on the shelf.
 	pub count: int = 0,
 

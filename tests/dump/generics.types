@@ -151,27 +151,26 @@ struct_decl Pair
     type B
 struct_decl Ring
   type_param T
-  type_param const N
-  field items              [N]T
+  field items              [4]T
     type [N]
-      ident N              int
+      int_lit 4            int
       type T
   field head               int
     type int
-function ring_length       fn(*Ring<T, N>) -> int
+function ring_length       fn(*Ring<T>) -> int
   type_param T
-  type_param const N
-  param r                  *Ring<T, N>
+  param r                  *Ring<T>
     type *
       type Ring
         type_args
           type T
-          type N
   result
     type int
   block
     return_stmt
-      ident N              int
+      field len            int
+        field items        [4]T
+          ident r          *Ring<T>
 class_decl Box             Box
   type_param T
   field value
@@ -199,28 +198,27 @@ class_decl Box             Box
             type T
           field_init value
             ident v        T
-  pub function pair        fn(*Box, U) -> Pair<T, U>
+  pub function pair        fn(*Box, str) -> Pair<T, str>
     self
-    type_param U
-    param other            U
-      type U
+    param other            str
+      type str
       own
     result
       type Pair
         type_args
           type T
-          type U
+          type str
     block
       return_stmt
-        struct_lit Pair    Pair<T, U>
+        struct_lit Pair    Pair<T, str>
           type_args
             type T
-            type U
+            type str
           field_init first
             field value    T
               ident self   *Box
           field_init second
-            ident other    U
+            ident other    str
 function uses              fn([]*Square, []byte)
   param squares            []*Square
     type []
@@ -274,17 +272,13 @@ function uses              fn([]*Square, []byte)
       call                 byte
         ident first        fn([]byte) -> byte
         ident bytes        []byte
-    let_stmt r             Ring<byte, 4>
+    let_stmt r             Ring<byte>
       type Ring
         type_args
           type u8
-          type const
-            int_lit 4      int
-      struct_lit Ring      Ring<byte, 4>
+      struct_lit Ring      Ring<byte>
         type_args
           type u8
-          type const
-            int_lit 4      int
         field_init items
           array_lit        [4]byte
             int_lit 1      byte
@@ -295,9 +289,9 @@ function uses              fn([]*Square, []byte)
           int_lit 0        int
     let_stmt length        int
       call                 int
-        ident ring_length  fn(*Ring<byte, 4>) -> int
-        unary &            *Ring<byte, 4>
-          ident r          Ring<byte, 4>
+        ident ring_length  fn(*Ring<byte>) -> int
+        unary &            *Ring<byte>
+          ident r          Ring<byte>
     let_stmt boxed         Box<int>
       call                 Box<int>
         field make         fn(int) -> Box<int>
