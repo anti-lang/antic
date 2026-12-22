@@ -727,13 +727,12 @@ class WindowState
 	/// Give the window its title, its size and its place, and show it.
 	fn open(self, title: str, width: int, height: int)
 	{
-		let sized = ((self.flags | self.given) & SIZED) != 0;
 		self.opened = true;
 		if let r = self.record {
 			r.reset();
 			self.width = MONITOR_WIDTH;
 			self.height = MONITOR_HEIGHT;
-			if !sized {
+			if (self.flags & SIZED) == 0 {
 				self.width = side(width, MONITOR_WIDTH);
 				self.height = side(height, MONITOR_HEIGHT);
 			}
@@ -745,22 +744,37 @@ class WindowState
 		rl.SetWindowTitle(copy);
 		free(title_kept);
 		title_kept = copy;
-		if !sized {
-			let monitor = rl.GetCurrentMonitor();
-			let mw = rl.GetMonitorWidth(monitor);
-			let mh = rl.GetMonitorHeight(monitor);
-			let w = side(width, mw as int) as c.int;
-			let h = side(height, mh as int) as c.int;
-			let at = rl.GetMonitorPosition(monitor);
-			rl.SetWindowSize(w, h);
-			if (self.flags & rl.ConfigFlags.FLAG_WINDOW_HIGHDPI as u32) == 0 {
-				settle(w, h);
+		let wanted = self.flags | self.given;
+		if (wanted & FULLSCREEN) == 0 {
+			// raylib took those of the program too early.
+			clear_flags(self.given & LATE);
+			self.place(width, height);
+			if (wanted & BORDERLESS) != 0 {
+				rl.SetWindowState(BORDERLESS as c.uint);
+			} else if (wanted & MAXIMIZED) != 0 {
+				maximize();
 			}
-			rl.SetWindowPosition(at.x as c.int + (mw - w) / 2, at.y as c.int + (mh - h) / 2);
 		}
 		if (self.given & HIDDEN) == 0 {
 			rl.ClearWindowState(HIDDEN as c.uint);
 		}
+	}
+
+	/// Give the window the size that its fields ask for, in the middle of the
+	/// monitor.
+	fn place(self, width: int, height: int)
+	{
+		let monitor = rl.GetCurrentMonitor();
+		let mw = rl.GetMonitorWidth(monitor);
+		let mh = rl.GetMonitorHeight(monitor);
+		let w = side(width, mw as int) as c.int;
+		let h = side(height, mh as int) as c.int;
+		let at = rl.GetMonitorPosition(monitor);
+		rl.SetWindowSize(w, h);
+		if (self.flags & rl.ConfigFlags.FLAG_WINDOW_HIGHDPI as u32) == 0 {
+			settle(w, h);
+		}
+		rl.SetWindowPosition(at.x as c.int + (mw - w) / 2, at.y as c.int + (mh - h) / 2);
 	}
 
 	/// Whether the window asks to close, as `WindowShouldClose`. The window of
@@ -932,12 +946,25 @@ fn clear_flags(flags: u32)
 	rl.ClearWindowState(flags as c.uint);
 }
 
+/// Maximize the open window. raylib maximizes a resizable window alone.
+fn maximize()
+{
+	let resizable = rl.ConfigFlags.FLAG_WINDOW_RESIZABLE as c.uint;
+	let held = rl.IsWindowState(resizable);
+	rl.SetWindowState(resizable);
+	rl.MaximizeWindow();
+	if !held {
+		rl.ClearWindowState(resizable);
+	}
+}
+
 /// Make the window with the config flags `flags`, hidden, so that the monitors
 /// answer before `start`. It gives `none` where the system gives no window.
 fn prepare(flags: u32) -> ?*WindowState
 {
 	let into: ?*Record = none;
 	let given: u32 = 0;
+	let early = flags & ~LATE;
 	if anti_rt_test_is_running() != 0 {
 		into = record_made();
 	} else {
@@ -946,15 +973,15 @@ fn prepare(flags: u32) -> ?*WindowState
 		// flags that `Window` leaves out that way, and one that asked for a
 		// hidden window gets it.
 		given = raylib_flags(CLEARED | HIDDEN) & ~flags_left;
-		rl.SetConfigFlags((flags | HIDDEN) as c.uint);
+		rl.SetConfigFlags((early | HIDDEN) as c.uint);
 		// raylib takes no empty title and would take the one before.
 		rl.InitWindow(640, 360, "window".ptr);
 		if !rl.IsWindowReady() {
 			// Without a window nothing takes the flags away again.
-			flags_left = (flags_left | flags | HIDDEN) & ~given;
+			flags_left = (flags_left | early | HIDDEN) & ~given;
 			return none;
 		}
-		clear_flags(flags_left & CLEARED & ~flags);
+		clear_flags(flags_left & CLEARED & ~early);
 		flags_left = 0;
 	}
 	let state = alloc WindowState {
@@ -1794,9 +1821,18 @@ const CLEARED: u32 = rl.ConfigFlags.FLAG_VSYNC_HINT as u32
 	| RESTORED;
 
 /// The config flags of raylib that give a window its size themselves.
-const SIZED: u32 = rl.ConfigFlags.FLAG_FULLSCREEN_MODE as u32
-	| rl.ConfigFlags.FLAG_WINDOW_MAXIMIZED as u32
-	| rl.ConfigFlags.FLAG_BORDERLESS_WINDOWED_MODE as u32;
+const SIZED: u32 = FULLSCREEN | LATE;
+const FULLSCREEN: u32 = rl.ConfigFlags.FLAG_FULLSCREEN_MODE as u32;
+const BORDERLESS: u32 = rl.ConfigFlags.FLAG_BORDERLESS_WINDOWED_MODE as u32;
+
+// DESIGN: InitWindow of raylib 6.0 maximizes the window before it registers the
+// function that hears of a new size, so raylib went on drawing for the size
+// before. It never makes a window borderless there: it sets the flag first and
+// then finds nothing to change. The module gives raylib both after InitWindow,
+// when the window has the size that its fields ask for and has settled. The user
+// gets that size back when the window leaves either state. T935 of
+// docs/audit/tests-findings.md.
+const LATE: u32 = MAXIMIZED | BORDERLESS;
 
 /// The frames a window without HiDPI draws at most until its size settles.
 const SETTLE_FRAMES: int = 30;

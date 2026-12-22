@@ -1207,6 +1207,10 @@ if(ANTIC_HOST_OS STREQUAL "macos")
     antic_program_test(std_graphics_second_window
         "${CMAKE_CURRENT_SOURCE_DIR}/std/graphics_second_window.anti"
         WORK "${CMAKE_CURRENT_BINARY_DIR}/std-graphics")
+    # The size of a maximized window, T935 of docs/audit/tests-findings.md.
+    antic_program_test(std_graphics_maximized
+        "${CMAKE_CURRENT_SOURCE_DIR}/std/graphics_maximized.anti"
+        WORK "${CMAKE_CURRENT_BINARY_DIR}/std-graphics")
     # A window that the system refuses, and the flags of the next one.
     antic_program_test(std_graphics_no_display
         "${CMAKE_CURRENT_SOURCE_DIR}/std/graphics_no_display.anti"

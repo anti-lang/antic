@@ -59,7 +59,9 @@ is `Window { }` and `start`. The defaults:
   takes the size of the monitor;
 - `FLAG_WINDOW_RESIZABLE`, `FLAG_WINDOW_HIGHDPI`, `FLAG_VSYNC_HINT` and
   `FLAG_MSAA_4X_HINT` on;
-- `fullscreen`, `maximized` and `borderless` off;
+- `fullscreen`, `maximized` and `borderless` off. The module gives raylib the last
+  two after `InitWindow`, when the window has its size, so the window comes back to
+  that size when it leaves either state;
 - Escape closes, as raylib's default exit key.
 
 A copy of an open window names the same one. A program has one window at a

@@ -1,0 +1,76 @@
+//! A hidden window that opens maximized, which the suite opens on the screen of
+//! the Mac alone. The field asks for it, or the program asks raylib itself. In
+//! each case the render size of raylib is the framebuffer that the system gives
+//! the window, at the first frame and at a later one, with and without HiDPI
+//! and for a window that the user may not resize.
+// [LIB-21]
+import anti.c;
+import anti.graphics;
+import anti.io;
+import anti.raylib as rl;
+
+// libraylib holds GLFW.
+extern fn glfwGetCurrentContext() -> ?*byte;
+extern fn glfwGetFramebufferSize(window: ?*byte, width: ?*c.int, height: ?*c.int);
+extern fn glfwGetWindowSize(window: ?*byte, width: ?*c.int, height: ?*c.int);
+
+const MAXIMIZED: c.uint = rl.ConfigFlags.FLAG_WINDOW_MAXIMIZED as c.uint;
+const RESIZABLE: c.uint = rl.ConfigFlags.FLAG_WINDOW_RESIZABLE as c.uint;
+
+// Whether raylib draws for the pixels and the points that the window has.
+fn agrees() -> bool
+{
+	let window = glfwGetCurrentContext();
+	let w: c.int = 0;
+	let h: c.int = 0;
+	glfwGetFramebufferSize(window, &w, &h);
+	let pixels = rl.GetRenderWidth() == w && rl.GetRenderHeight() == h;
+	glfwGetWindowSize(window, &w, &h);
+	return pixels && rl.GetScreenWidth() == w && rl.GetScreenHeight() == h;
+}
+
+// Open `made` and print what raylib and the system hold of it.
+fn show(what: str, made: graphics.Window)
+{
+	let w = made;
+	w.start("Maximized") catch fatal;
+	let first = false;
+	let later = false;
+	let n = 0;
+	for f in w.frames() {
+		n += 1;
+		f.clear(graphics.RAYWHITE);
+		if n == 1 {
+			first = agrees();
+		} else if n == 10 {
+			later = agrees();
+			break;
+		}
+	}
+	let wide = w.screen_width() * 10 > w.monitor_width() * 9;
+	io.println(f"{what}, highdpi {made.highdpi}, resizable {made.resizable}: sizes agree {first} {later}, as wide as the monitor {wide}");
+	io.println(f"  maximized {rl.IsWindowState(MAXIMIZED)}, resizable {rl.IsWindowState(RESIZABLE)}, hidden {rl.IsWindowHidden()}");
+	w.close();
+}
+
+// Open a window for each pair of the two flags.
+fn four(what: str, maximized: bool)
+{
+	for i in 0..4 {
+		show(what, graphics.Window { maximized: maximized, highdpi: i < 2, resizable: i % 2 == 0 });
+	}
+}
+
+fn main() -> int
+{
+	rl.SetTraceLogLevel(rl.TraceLogLevel.LOG_ERROR as c.int);
+	rl.SetConfigFlags(rl.ConfigFlags.FLAG_WINDOW_HIDDEN as c.uint);
+	four("the field", true);
+	let asked = graphics.Window { maximized: true };
+	asked.monitor_width();
+	show("the field after a query", asked);
+	show("neither", graphics.Window { });
+	rl.SetConfigFlags(MAXIMIZED);
+	four("the program", false);
+	return 0;
+}

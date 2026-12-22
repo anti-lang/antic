@@ -1,0 +1,21 @@
+exit 0
+the field, highdpi true, resizable true: sizes agree true true, as wide as the monitor true
+  maximized true, resizable true, hidden true
+the field, highdpi true, resizable false: sizes agree true true, as wide as the monitor true
+  maximized true, resizable false, hidden true
+the field, highdpi false, resizable true: sizes agree true true, as wide as the monitor true
+  maximized true, resizable true, hidden true
+the field, highdpi false, resizable false: sizes agree true true, as wide as the monitor true
+  maximized true, resizable false, hidden true
+the field after a query, highdpi true, resizable true: sizes agree true true, as wide as the monitor true
+  maximized true, resizable true, hidden true
+neither, highdpi true, resizable true: sizes agree true true, as wide as the monitor false
+  maximized false, resizable true, hidden true
+the program, highdpi true, resizable true: sizes agree true true, as wide as the monitor true
+  maximized true, resizable true, hidden true
+the program, highdpi true, resizable false: sizes agree true true, as wide as the monitor true
+  maximized true, resizable false, hidden true
+the program, highdpi false, resizable true: sizes agree true true, as wide as the monitor true
+  maximized true, resizable true, hidden true
+the program, highdpi false, resizable false: sizes agree true true, as wide as the monitor true
+  maximized true, resizable false, hidden true
