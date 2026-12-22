@@ -373,14 +373,15 @@ pub class Error
 	///
 	/// The function that `error.on_fatal` registered runs first. `catch fatal`
 	/// calls this body directly, whatever a class below replaces, and it never
-	/// returns.
+	/// returns. `e.fatal()` runs the replacement of a class below, which never
+	/// returns either.
 	pub fn fatal(self) -> never
 	{
 		/* DESIGN: public, since `e.fatal()` is a function of the error by
-		   E-6. A class below may replace it, and its body is `-> never` by
-		   C-7, so the caller never sees it return. `catch fatal` calls this
-		   body and no replacement. That `e.fatal()` runs a replacement that
-		   writes nothing is T660 of docs/audit/tests-findings.md. */
+		   E-6. It stands in the table by C-5, so a class below may replace
+		   it and `e.fatal()` runs the replacement. That body is `-> never`
+		   by C-7, so the caller never sees it return. `catch fatal` calls
+		   this body and no replacement. */
 		let last = Fatal.hook.load();
 		if last != none {
 			last();

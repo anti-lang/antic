@@ -1,5 +1,7 @@
-//! `e.fatal()` writes the text of the error and ends the program with its code,
-//! as `catch fatal` does, though a class below replaces `fatal` [E-6].
+//! `e.fatal()` through a `*lang.Error` runs the `fatal` of the class below that
+//! replaces it, which never returns. Every function with `self` stands in the
+//! table of its class, by C-5. `catch fatal` runs the body of `lang.Error`,
+//! which `errors_catch_fatal_over_a_replaced_fatal.anti` holds.
 
 import anti.io;
 import anti.lang;
@@ -8,6 +10,7 @@ class Quiet inherits lang.Error
 {
 	concrete fn fatal(self) -> never
 	{
+		io.println("the replacement ran");
 		io.exit(9);
 	}
 }

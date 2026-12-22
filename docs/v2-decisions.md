@@ -179,10 +179,11 @@ each, until Eddie reviews them.
   holds the room or counts the changes is private to `anti.collection`, the
   five functions that reach an element by its place among them, so no class of
   a program inherits `Collection<T>`, and `count` is written in that module
-  alone. Step L4 keeps them private when it rewrites the collections. One hole
-  stays outside the collections: a class below `lang.Error` replaces `fatal`,
-  and `e.fatal()` runs the replacement, T660, which waits for a rule. Reason:
-  no member of the library may let a program break it, and v2 has no `final`.
+  alone. Step L4 keeps them private when it rewrites the collections. A class
+  below `lang.Error` may replace `fatal`, since `C-5` puts every function with
+  `self` in the table, and `e.fatal()` then runs the replacement, which never
+  returns. `catch fatal` runs the body of `Error` by `E-6`. Reason: no member of
+  the library may let a program break it, and v2 has no `final`.
 - `[provisional]` `E-8`, `LIB-5`: three names of `anti.lang` that the
   specification does not list stay public, since another module of the library
   calls each of them. `NotOne` of `anti.collection` keeps its message through
