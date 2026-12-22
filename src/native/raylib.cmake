@@ -62,7 +62,14 @@ add_dependencies(raylib_module anti_std)
 # standard library of CMakeLists.txt. It is Anti classes over raylib, by
 # "Standard interfaces" in docs/anti-language-additions.md, and a program
 # finds it in std/anti/ of the runtime archive as it finds anti.raylib.
+# Its library file holds copies of the generics of anti.lang, and a link
+# refuses one made from another tree, so it follows the files it imports.
 set(antic_graphics_library "${ANTIC_RUNTIME_DIR}/std/anti/graphics.antl")
+set(antic_graphics_imports "")
+foreach(module IN ITEMS lang math text)
+    list(APPEND antic_graphics_imports
+        "${ANTIC_RUNTIME_DIR}/std/anti/${module}.antl")
+endforeach()
 add_custom_command(OUTPUT "${antic_graphics_library}"
     COMMAND antic -c --anti-internal -I "${PROJECT_SOURCE_DIR}/src/std"
         -I "${ANTIC_RUNTIME_DIR}/std"
@@ -70,7 +77,7 @@ add_custom_command(OUTPUT "${antic_graphics_library}"
         --license 0BSD --license-text "${PROJECT_SOURCE_DIR}/src/std/LICENSE"
         -o "${antic_graphics_library}" "${ANTIC_STD_SOURCE_DIR}/graphics.anti"
     DEPENDS antic "${ANTIC_STD_SOURCE_DIR}/graphics.anti"
-        "${antic_raylib_library}"
+        "${antic_raylib_library}" ${antic_graphics_imports}
     VERBATIM)
 add_custom_target(graphics_module ALL DEPENDS "${antic_graphics_library}")
 add_dependencies(graphics_module raylib_module)
