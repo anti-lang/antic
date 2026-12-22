@@ -15,7 +15,6 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "alloc.h"
 #include "antic.h"
 #include "arena.h"
 #include "cache.h"
@@ -1784,7 +1783,7 @@ static int run_built(const struct build *b, enum target t)
     while (r->arguments != NULL && r->arguments[count] != NULL) {
         count++;
     }
-    argv = alloc_zeroed(count + 2, sizeof *argv);
+    argv = files_array(count + 2, sizeof *argv);
     target_dir(r->root, &b->m.dist, t, r->release, &program);
     text_append(&program, "/");
     program_name(b, t, &program);

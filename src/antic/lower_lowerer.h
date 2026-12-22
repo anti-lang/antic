@@ -339,9 +339,6 @@ const struct const_value *lower_location_value(struct lowerer *l,
                                                struct pos pos,
                                                const struct type *t);
 struct ir_operand lower_read_place(struct lowerer *l, const struct place *p);
-/* Whether e is a T that the checker made the `?T` holding it, in memory
-   of its own. */
-bool lower_wraps(const struct expr *e);
 
 /* The value of the operand e, or a copy of it where one of the count
    operands of later, which stand to its right, runs code that may write
@@ -350,12 +347,6 @@ struct ir_operand lower_held_operand(struct lowerer *l, const struct expr *e,
                                      struct ir_operand value,
                                      const struct expr *const *later,
                                      size_t count);
-struct ir_operand lower_held_argument(struct lowerer *l,
-                                      const struct expr *arg,
-                                      const struct expr *const *later,
-                                      size_t count,
-                                      const struct type *param,
-                                      struct ir_operand value);
 
 /* lower_check.c */
 
@@ -530,6 +521,9 @@ const struct ir_function *lower_interface_signature(struct lowerer *l,
 
 /* lower_expr.c */
 
+/* Whether e is a T that the checker made the `?T` holding it, in memory
+   of its own. */
+bool lower_wraps(const struct expr *e);
 void lower_store_value(struct lowerer *l, const struct type *t,
                        const struct expr *e, struct ir_operand address);
 void lower_build_into(struct lowerer *l, const struct expr *e,
@@ -545,6 +539,13 @@ struct ir_operand lower_load_table(struct lowerer *l, struct ir_operand p,
 const struct type *lower_integer_form(const struct type *t);
 uint32_t lower_sym_of(struct lowerer *l, const struct symbolic *s);
 struct ir_operand lower_call(struct lowerer *l, const struct expr *e);
+/* lower_held_operand for the argument arg of the parameter type param. */
+struct ir_operand lower_held_argument(struct lowerer *l,
+                                      const struct expr *arg,
+                                      const struct expr *const *later,
+                                      size_t count,
+                                      const struct type *param,
+                                      struct ir_operand value);
 struct ir_operand lower_expr(struct lowerer *l, const struct expr *e);
 void lower_branch(struct lowerer *l, const struct expr *e,
                   struct ir_block *then_block,
