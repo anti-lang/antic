@@ -1,5 +1,5 @@
 expression_conversions.anti:64:15: error: expected `int`, found `*Circle`
-expression_conversions.anti:72:14: error: `a` holds a function that is not kept and cannot be stored
+expression_conversions.anti:72:14: error: `a` holds a closure and cannot be stored
 expression_conversions.anti:78:15: error: expected `int`, found `*Circle`
 expression_conversions.anti:79:16: error: expected `*int`, found `*Circle`
 expression_conversions.anti:80:17: error: expected `?fn()`, found `*Circle`

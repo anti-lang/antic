@@ -1,6 +1,7 @@
 //! A struct literal names type arguments of function types, of a function type
-//! that may fail, of a function type with a kept parameter and of an array
-//! whose length a constant names, and the parser reads each as a type argument.
+//! that may fail, of a function type that takes a pointer to a function and of
+//! an array whose length a constant names, and the parser reads each as a type
+//! argument.
 import anti.io;
 import anti.lang;
 
@@ -30,9 +31,9 @@ fn twice(n: int) -> int
 	return n * 2;
 }
 
-fn apply(keep f: fn(int) -> int) -> int
+fn apply(f: *fn(int) -> int) -> int
 {
-	return f(3);
+	return (*f)(3);
 }
 
 fn main() -> int
@@ -43,8 +44,9 @@ fn main() -> int
 	r.value(2) catch e {
 		io.println("failed");
 	};
-	let a = Holder<fn(keep fn(int) -> int) -> int> { value: apply };
-	if a.value(twice) == 6 {
+	let a = Holder<fn(*fn(int) -> int) -> int> { value: apply };
+	let held: fn(int) -> int = twice;
+	if a.value(&held) == 6 {
 		io.println("apply 6");
 	}
 	let c = Holder<[N]int> { value: [4, 5] };

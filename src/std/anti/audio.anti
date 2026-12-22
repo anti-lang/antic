@@ -145,7 +145,8 @@ fn device_plays() -> bool
 		rl.InitAudioDevice();
 		if rl.IsAudioDeviceReady() && !device_owned {
 			device_owned = true;
-			devices.open(&device_owned as *byte, end_device);
+			let close: fn(?*byte) = end_device;
+			devices.open(&device_owned as *byte, &close);
 		}
 	}
 	return rl.IsAudioDeviceReady();
@@ -247,7 +248,8 @@ fn streamed(state: *MusicState) -> ?rl.Music
 fn made(keep sound: ?rl.Sound) -> Sound
 {
 	let state = alloc SoundState { sound: sound };
-	return Sound { handle: sounds.open(state as *byte, end_sound) };
+	let close: fn(?*byte) = end_sound;
+	return Sound { handle: sounds.open(state as *byte, &close) };
 }
 
 /// The sound of raylib of the samples in `wave`, or `none` where raylib makes
@@ -383,7 +385,8 @@ pub fn music(path: str) -> Music may fail
 	}
 	let state = alloc MusicState { stream: held, keeps_decoder: keeps_decoder, older: newest };
 	newest = state;
-	return Music { handle: songs.open(state as *byte, end_music) };
+	let close: fn(?*byte) = end_music;
+	return Music { handle: songs.open(state as *byte, &close) };
 }
 
 /// Fill every playing `Music`, as `UpdateMusicStream`. The loop of `frames()`

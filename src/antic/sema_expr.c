@@ -344,36 +344,34 @@ static bool widens_to_nullable(const struct type *got,
            got->kind == expected->kind;
 }
 
-/* Refuse a function that is not kept where one is kept: a field, a
-   global, a result, a `keep` parameter or a parameter of an `extern fn`. */
-static void refuse_kept(struct checker *c, const struct expr *e)
+/* Refuse a function of two words where one word stands: a field, a module
+   variable, a result or a type argument. */
+static void refuse_closure(struct checker *c, const struct expr *e)
 {
     const struct symbol *sym = e->kind == EXPR_NAME ? e->symbol : NULL;
 
     if (e->kind == EXPR_FN && e->as.fn->capture_count > 0) {
         const struct symbol *first = e->as.fn->captures[0];
-        sema_error_at(c, e->pos, "a closure is never kept, and this one "
+        sema_error_at(c, e->pos, "a closure is never stored, and this one "
                       "captures `%.*s`", (int)first->name.length,
                       first->name.text);
     } else if (sym != NULL && sym->kind == SYMBOL_PARAM) {
-        sema_error_at(c, e->pos, "`%.*s` is not marked `keep` and cannot be "
-                      "stored", (int)sym->name.length, sym->name.text);
+        sema_error_at(c, e->pos, "the function parameter `%.*s` is called or "
+                      "passed on", (int)sym->name.length, sym->name.text);
     } else if (sym != NULL) {
-        sema_error_at(c, e->pos, "`%.*s` holds a function that is not kept "
-                      "and cannot be stored", (int)sym->name.length,
-                      sym->name.text);
+        sema_error_at(c, e->pos, "`%.*s` holds a closure and cannot be "
+                      "stored", (int)sym->name.length, sym->name.text);
     } else {
-        sema_error_at(c, e->pos,
-                      "a function that is not kept cannot be stored");
+        sema_error_at(c, e->pos, "a closure cannot be stored");
     }
 }
 
 
 /* Refuse the value e of a tuple or an array whose parts hold a function
-   of the form of two words where its context keeps the plain form, a
+   of the form of two words where its context holds the plain form, a
    type argument among them. A literal names its first such element, by
    T369 of docs/audit/tests-findings.md. */
-static void refuse_unkept_parts(struct checker *c, const struct expr *e)
+static void refuse_closure_parts(struct checker *c, const struct expr *e)
 {
     size_t count = e->kind == EXPR_TUPLE       ? e->as.tuple.count
                    : e->kind == EXPR_ARRAY_LIT ? e->as.array_lit.count
@@ -386,17 +384,17 @@ static void refuse_unkept_parts(struct checker *c, const struct expr *e)
                                       : e->as.array_lit.elements[i];
         if (part->type != NULL &&
             types_plain_parts(c->types, part->type) != part->type) {
-            refuse_unkept_parts(c, part);
+            refuse_closure_parts(c, part);
             return;
         }
     }
-    refuse_kept(c, e);
+    refuse_closure(c, e);
 }
 
 /* DESIGN: the forms of one function type convert in one direction. A
    plain function takes the form of two words with the context `none`.
-   Nothing converts to the plain form, so a function that is not kept
-   never reaches a place that keeps it. Returns -1 when got and expected
+   Nothing converts to the plain form, so a closure never reaches a place
+   that outlives the call. Returns -1 when got and expected
    are not forms of one type, and else whether the conversion holds. */
 static int require_fn_form(struct checker *c, struct expr *e,
                            struct type *got, struct type *expected)
@@ -423,7 +421,7 @@ static int require_fn_form(struct checker *c, struct expr *e,
         return 0;
     }
     if (!expected->context) {
-        refuse_kept(c, e);
+        refuse_closure(c, e);
         return 0;
     }
     e->to_context = !got->context;
@@ -516,7 +514,7 @@ bool sema_require(struct checker *c, struct expr *e, struct type *got,
     if (got != expected &&
         (got->kind == TYPE_TUPLE || got->kind == TYPE_ARRAY) &&
         types_plain_parts(c->types, got) == expected) {
-        refuse_unkept_parts(c, e);
+        refuse_closure_parts(c, e);
         return false;
     }
     if ((form = require_fn_form(c, e, got, expected)) >= 0) {
@@ -1682,6 +1680,9 @@ static struct type *check_name(struct checker *c, struct expr *e)
     }
     if (e->type_arg_count > 0 && c->callee != e) {
         sema_refuse_type_args(c, e, &e->as.name);
+        return sema_builtin(c, TYPE_ERROR);
+    }
+    if (sema_refuse_fn_param(c, e, sym)) {
         return sema_builtin(c, TYPE_ERROR);
     }
     /* A local of another frame is a variable an anonymous function

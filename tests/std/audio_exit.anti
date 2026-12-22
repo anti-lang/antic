@@ -33,7 +33,8 @@ fn newest(p: ?*byte)
 fn main(args: []str) -> int
 {
 	rl.SetTraceLogLevel(rl.TraceLogLevel.LOG_ERROR as c.int);
-	kind.open(&value as *byte, oldest);
+	let last: fn(?*byte) = oldest;
+	kind.open(&value as *byte, &last);
 	if args.len > 1 {
 		rl.InitAudioDevice();
 	}
@@ -41,6 +42,7 @@ fn main(args: []str) -> int
 	rl.SetMasterVolume(0.0);
 	io.println(f"refused {count_refused > 0}");
 	ping.play();
-	kind.open(&value as *byte, newest);
+	let first: fn(?*byte) = newest;
+	kind.open(&value as *byte, &first);
 	return 0;
 }

@@ -1,9 +1,9 @@
-module_doc "The nodes of the parsed tree that no other dump of it holds: the marks of a\nparameter and of a function type, the handlers of a failing call, `yield`,\n`try`, `assert`, `defer`, `fail`, a walk by pointer, `here`, an anonymous\nfunction with a result, a pattern and `delete`. Then the marks the parser\nreads that a later stage decides on: `?` before a part of a type, `?fn`,\n`may fail` and `keep` of a function type, `as?` against `as` and the pattern\nof a `for`. The parser takes the file and the checker would refuse it, so\n`--dump-ast` is its one use."
+module_doc "The nodes of the parsed tree that no other dump of it holds: the marks of a\nparameter, function types in a function type, the handlers of a failing call, `yield`,\n`try`, `assert`, `defer`, `fail`, a walk by pointer, `here`, an anonymous\nfunction with a result, a pattern and `delete`. Then the marks the parser\nreads that a later stage decides on: `?` before a part of a type, `?fn`,\n`may fail` of a function type, `as?` against `as` and the pattern\nof a `for`. The parser takes the file and the checker would refuse it, so\n`--dump-ast` is its one use."
 import anti.lang
 function function_types
   param a
     type fn
-      type keep fn
+      type ?fn
         type int
         result
           type int
@@ -234,10 +234,11 @@ function more_types
       may_fail
   param d
     type fn
-      type keep fn
-        type int
-        result
+      type *
+        type fn
           type int
+          result
+            type int
   block
 function casts
   param t

@@ -1358,7 +1358,7 @@ static struct type *check_construct(struct checker *c, struct expr *e,
     }
     for (i = 0; i < given; i++) {
         struct expr *arg = e->as.call.args[i];
-        struct type *got = sema_check_expr(c, arg, fn->params[i + 1]);
+        struct type *got = sema_check_fn_place(c, arg, fn->params[i + 1]);
         ok = sema_require(c, arg, got, fn->params[i + 1]) && ok;
     }
     if (!ok) {
@@ -1924,8 +1924,10 @@ static struct type *check_call(struct checker *c, struct expr *e,
         if (i < fn->param_count) {
             struct type *t = g->prechecked[i] != NULL
                                  ? g->prechecked[i]
-                                 : sema_check_expr(c, arg, fn->params[i]);
-            ok = sema_require(c, arg, t, fn->params[i]) && ok;
+                                 : sema_check_fn_place(c, arg,
+                                                       fn->params[i]);
+            ok = !sema_refuse_c_function(c, sym, arg, t, fn->params[i]) &&
+                 sema_require(c, arg, t, fn->params[i]) && ok;
         } else {
             struct type *t = sema_check_expr(c, arg, NULL);
             if (!sema_is_error(t) && t->kind == TYPE_F32) {

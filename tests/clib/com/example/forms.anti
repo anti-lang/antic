@@ -27,9 +27,9 @@ export fn parts(p: *int, q: ?*int) -> (*int, ?*int, [2]int)
 }
 
 /// A function that takes a function and calls it.
-export fn apply(f: fn(int) -> int, x: int) -> int
+export fn apply(f: fn(int, ?*byte) -> int, context: ?*byte, x: int) -> int
 {
-	return f(x);
+	return f(x, context);
 }
 
 /// A function that takes a function of no parameter.

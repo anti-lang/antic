@@ -1,9 +1,8 @@
 //! Forms the parser reads in one place each: a field of a nullable pointer, the
-//! mark `keep` before a function type and before a `?fn` in a list of types,
-//! `else if let` after a plain `if`, a `<` before a parenthesis and before a
-//! bracket, a precision of two digits, a `let` with `else` declared as `*T` and
-//! as a function type, and `==` on two functions. The program prints one line
-//! per form.
+//! function type and the `?fn` in a list of types, `else if let` after a plain
+//! `if`, a `<` before a parenthesis and before a bracket, a precision of two
+//! digits, a `let` with `else` declared as `*T` and as a function type, and
+//! `==` on two functions. The program prints one line per form.
 
 import anti.c;
 import anti.lang;
@@ -30,10 +29,10 @@ class Square inherits Shape
 	}
 }
 
-fn call_kept(keep f: ?fn(int) -> int) -> int
+fn call_pointed(f: ?*fn(int) -> int) -> int
 {
 	if let g = f {
-		return g(1);
+		return (*g)(1);
 	}
 	return 0;
 }
@@ -110,14 +109,15 @@ fn main() -> int
 	let c = 3;
 	let counter = Counter { };
 	let square = Square { };
-	let kept: fn(keep ?fn(int) -> int) -> int = call_kept;
-	let marked: ?fn(keep fn(int) -> int) -> int = none;
+	let pointed: fn(?*fn(int) -> int) -> int = call_pointed;
+	let nested: ?fn(fn(int) -> int) -> int = none;
+	let held: fn(int) -> int = twice;
 	let plain: ?fn(?fn(int) -> int) -> int = none;
 	let third = 1.0 / 3.0;
 	let digits = text.format(f"{third:.12}");
 	printf("fields %d %d\n".ptr, counter.n as c.int, (counter.link == none) as c.int);
 	printf("abstract %d\n".ptr, square.area() as c.int);
-	printf("marks %d %d %d\n".ptr, kept(twice) as c.int, (marked == none) as c.int, (plain == none) as c.int);
+	printf("nested %d %d %d\n".ptr, pointed(&held) as c.int, (nested == none) as c.int, (plain == none) as c.int);
 	printf("else if let %d %d %d\n".ptr, chain(9) as c.int, chain(2) as c.int, chain(0) as c.int);
 	printf("less %d %d\n".ptr, (a < (b + c)) as c.int, (a < [1, 2, 3].len as int) as c.int);
 	printf("precision %.*s\n".ptr, digits.len as c.int, digits.ptr);

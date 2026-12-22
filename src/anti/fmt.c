@@ -494,35 +494,12 @@ static bool angle_list(struct angles *a, size_t *at, bool declaration)
     }
 }
 
-/* The count of tokens of the marks the parser reads before a type of a
-   list at at: none in a tuple, and `keep` in the list of a function
-   type, as parser_is_fn_mark and scan_types of src/antic/parser_type.c
-   read them. It is a contextual word, so one that no type follows is a
-   type of that name. */
-static size_t angle_marks(const struct angles *a, size_t at, bool tuple)
-{
-    enum token_kind next = angle_kind(a, at + 1);
-
-    if (tuple || !angle_word(a, at, "keep")) {
-        return 0;
-    }
-    return next == TOKEN_FN ||
-                   (next == TOKEN_QUESTION &&
-                    angle_kind(a, at + 2) == TOKEN_FN) ||
-                   (next == TOKEN_IDENT &&
-                    angle_kind(a, at + 2) == TOKEN_COLON)
-               ? 1
-               : 0;
-}
-
-/* The types of a list that `(` opened, up to its `)`, each after the
-   marks the parser reads before it, as the scan of parser_type.c reads
-   them. */
-static bool angle_types(struct angles *a, size_t *at, bool tuple)
+/* The types of a list that `(` opened, up to its `)`, as the scan of
+   parser_type.c reads them. */
+static bool angle_types(struct angles *a, size_t *at)
 {
     (*at)++;
     while (angle_kind(a, *at) != TOKEN_RPAREN) {
-        *at += angle_marks(a, *at, tuple);
         if (!angle_type(a, at) || a->half) {
             return false;
         }
@@ -587,11 +564,11 @@ static bool angle_type_at(struct angles *a, size_t *at)
     case TOKEN_LBRACKET:
         return angle_length(a, at) && angle_type(a, at);
     case TOKEN_LPAREN:
-        return angle_types(a, at, true);
+        return angle_types(a, at);
     case TOKEN_FN:
         (*at)++;
         if (angle_kind(a, *at) != TOKEN_LPAREN ||
-            !angle_types(a, at, false)) {
+            !angle_types(a, at)) {
             return false;
         }
         if (angle_kind(a, *at) == TOKEN_ARROW) {

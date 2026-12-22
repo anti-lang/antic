@@ -1,15 +1,15 @@
 //! The nodes of the parsed tree that no other dump of it holds: the marks of a
-//! parameter and of a function type, the handlers of a failing call, `yield`,
+//! parameter, function types in a function type, the handlers of a failing call, `yield`,
 //! `try`, `assert`, `defer`, `fail`, a walk by pointer, `here`, an anonymous
 //! function with a result, a pattern and `delete`. Then the marks the parser
 //! reads that a later stage decides on: `?` before a part of a type, `?fn`,
-//! `may fail` and `keep` of a function type, `as?` against `as` and the pattern
+//! `may fail` of a function type, `as?` against `as` and the pattern
 //! of a `for`. The parser takes the file and the checker would refuse it, so
 //! `--dump-ast` is its one use.
 
 import anti.lang;
 
-fn function_types(a: fn(keep fn(int) -> int) -> int, b: fn(fn(int) -> int) -> int, c: fn(*int) -> int, d: fn() -> never, e: ?int)
+fn function_types(a: fn(?fn(int) -> int) -> int, b: fn(fn(int) -> int) -> int, c: fn(*int) -> int, d: fn() -> never, e: ?int)
 {
 }
 
@@ -92,7 +92,7 @@ fn values(p: *Tagged) -> int
 	return 0;
 }
 
-fn more_types(a: (int, *int), b: ?fn(int) -> int, c: fn(int) -> int may fail, d: fn(keep fn(int) -> int))
+fn more_types(a: (int, *int), b: ?fn(int) -> int, c: fn(int) -> int may fail, d: fn(*fn(int) -> int))
 {
 }
 

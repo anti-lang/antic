@@ -1,0 +1,16 @@
+//! The parameter of a function goes into no field.
+
+struct Holder
+{
+	f: fn(),
+}
+
+fn store(h: *Holder, f: fn())
+{
+	h.f = f;
+}
+
+fn main() -> int
+{
+	return 0;
+}

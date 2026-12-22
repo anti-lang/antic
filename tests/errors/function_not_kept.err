@@ -1,1 +1,1 @@
-function_not_kept.anti:11:10: error: a function that is not kept cannot be stored
+function_not_kept.anti:13:22: error: a closure cannot be stored

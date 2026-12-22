@@ -1,5 +1,5 @@
 //! A program that passes closures and functions to the parameters of another
-//! module, each in the form the library file records.
+//! module, and pointers to the variables of the functions it stores.
 
 import anti.c;
 import com.example.walk;
@@ -27,14 +27,16 @@ fn main() -> int
 	printf("total %d\n".ptr, total as c.int);
 	printf("mapped %d\n".ptr, walk.map_sum(all, fn(n) { return n * 5; }) as c.int);
 	let b = walk.Button { click: triple };
-	b.on_click(fn(n) { return n * 4; });
+	let four = fn(n: int) -> int { return n * 4; };
+	b.on_click(&four);
 	let clicks = 0;
 	b.repeat(3, fn(v) {
 		clicks += v;
 	});
 	printf("clicks %d\n".ptr, clicks as c.int);
 	let t = alloc walk.Timer { tick: triple };
-	t.on_tick(add_ten);
+	let ten: fn(int) -> int = add_ten;
+	t.on_tick(&ten);
 	printf("ticks %d\n".ptr, t.run(3) as c.int);
 	delete(t);
 	return 0;

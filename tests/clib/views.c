@@ -1,9 +1,8 @@
 /* A C program that reads the forms of a header that neither forms.c nor
    another program of this directory holds: an enum as a parameter and a
    result, an optional result, a struct and a union that name their own
-   type, a field whose name is a macro of <stdint.h>, a pointer parameter, a
-   function that may fail as a parameter and a packed struct inside
-   another. */
+   type, a field whose name is a macro of <stdint.h>, a pointer parameter
+   and a packed struct inside another. */
 #include "../binary_stdio.h"
 #include <stdio.h>
 #include <string.h>
@@ -15,13 +14,6 @@ static int calls = 0;
 static void count(void)
 {
     calls += 1;
-}
-
-static struct anti_Error *twice(int32_t n, int32_t *result, void *context)
-{
-    (void)context;
-    *result = 2 * n;
-    return NULL;
 }
 
 int main(void)
@@ -45,7 +37,6 @@ int main(void)
     printf("%d %d\n", (int)value_of(&link), calls);
     either.whole = 11;
     printf("%d\n", (int)whole_of(either));
-    printf("%d\n", (int)attempt(twice, NULL, 21));
     printf("%d %d %d\n", (int)sizeof(Header), (int)Box_size(&box),
            (int)box.depth);
     return 0;

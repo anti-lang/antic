@@ -183,19 +183,19 @@ export fn ctypes_out(a: *c.char, b: *c.uchar, c: *c.short, d: *c.ushort, e: *c.i
 }
 
 /// What the function of C `f` gives for `v`, and one more.
-export fn ctypes_call_long(keep f: fn(c.long) -> c.long, v: c.long) -> c.long
+export fn ctypes_call_long(f: fn(c.long) -> c.long, v: c.long) -> c.long
 {
 	return f(v) + 1;
 }
 
 /// What the function of C `f` gives for `v`, and one more.
-export fn ctypes_call_wchar(keep f: fn(c.wchar) -> c.wchar, v: c.wchar) -> c.wchar
+export fn ctypes_call_wchar(f: fn(c.wchar) -> c.wchar, v: c.wchar) -> c.wchar
 {
 	return f(v) + 1;
 }
 
 /// What the function of C `f` gives for `v`, and a half more.
-export fn ctypes_call_double(keep f: fn(c.double) -> c.double, v: c.double) -> c.double
+export fn ctypes_call_double(f: fn(c.double) -> c.double, v: c.double) -> c.double
 {
 	return f(v) + 0.5;
 }

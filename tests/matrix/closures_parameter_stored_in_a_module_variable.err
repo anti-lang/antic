@@ -1,0 +1,1 @@
+closures_parameter_stored_in_a_module_variable.anti:7:9: error: the function parameter `f` is called or passed on

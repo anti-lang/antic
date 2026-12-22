@@ -1319,9 +1319,8 @@ static void keeps_extern_aggregates(void)
     compilation_close(&a);
 }
 
-/* A parameter that does not keep its argument crosses the library file
-   in its form of two words. The module that loads it passes the code and
-   the context. */
+/* A parameter of function type crosses the library file in its form of two
+   words. The module that loads it passes the code and the context. */
 static void keeps_context_signatures(void)
 {
     struct compilation a;
@@ -1384,7 +1383,7 @@ static void keeps_signatures(void)
 
     compilation_open(&a);
     build_library(&a, "calls",
-                  "pub fn run(keep f: fn(i16) -> int) -> int {\n"
+                  "export fn run(f: fn(i16) -> int) -> int {\n"
                   "    return f(1);\n"
                   "}\n",
                   &bytes);
@@ -1396,7 +1395,7 @@ static void keeps_signatures(void)
     ir_print(&ir, &program);
     CHECK_STR(text_cstr(&ir),
               "extern fn calls.fn.0(i16 signext) -> i64\n"
-              "fn calls.run(%0: ptr) -> i64 {\n"
+              "export fn calls.run(%0: ptr) -> i64 {\n"
               "b0:\n"
               "    %1 = call i64 %0 via @calls.fn.0(1)\n"
               "    ret i64 %1\n"
@@ -1449,7 +1448,7 @@ static void keeps_generic_marks(void)
                   "        return self.v == o.v;\n"
                   "    }\n"
                   "}\n"
-                  "pub fn peek<T>(keep f: fn(*T) -> T, p: *T) -> T {\n"
+                  "pub fn peek<T>(f: fn(*T) -> T, keep p: *T) -> T {\n"
                   "    return f(p);\n"
                   "}\n"
                   "pub struct Name { n: int,\n"
@@ -1471,7 +1470,7 @@ static void keeps_generic_marks(void)
     CHECK(box != NULL && box->member_count == 1 &&
           box->members[0]->is_operator);
     peek = generic_of(lib, "peek");
-    CHECK(peek != NULL && peek->param_count == 2 && peek->params[0].keep);
+    CHECK(peek != NULL && peek->param_count == 2 && peek->params[1].keep);
     mixed = generic_of(lib, "mixed");
     if (mixed != NULL && mixed->body != NULL && mixed->body->count == 1 &&
         mixed->body->stmts[0]->kind == STMT_RETURN) {

@@ -12,9 +12,8 @@ static int32_t square(int32_t v)
     return v * v;
 }
 
-/* A callback of a parameter that does not keep its argument. antic
-   passes the context after the parameters. */
-static int32_t times(int32_t v, void *context)
+/* A callback with a context, which the library hands on. */
+static int32_t times(int32_t v, uint8_t *context)
 {
     return v * *(int32_t *)context;
 }
@@ -41,7 +40,7 @@ int main(void)
     layer = geo_layer(&flags);
     printf("%u %u\n", layer, flags.visible);
     printf("%d\n", geo_apply(square, a));
-    printf("%d\n", geo_sum_by(times, &factor, a));
+    printf("%d\n", geo_sum_by(times, (uint8_t *)&factor, a));
     printf("%d\n", (int)LAYERS);
     return 0;
 }

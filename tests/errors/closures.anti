@@ -1,6 +1,7 @@
 //! The refusals of anonymous functions and closures. A closure never reaches a
-//! place that keeps a function, a parameter not marked `keep` is never stored,
-//! and the types of an anonymous function come from its target. The place of a
+//! place that stores a function, and a C function pointer takes a named function
+//! alone, by [F-11]. The parameter of a function is called and passed on alone,
+//! by [F-7]. The types of an anonymous function come from its target. The place of a
 //! worker takes none, by `threads_worker_as_an_argument` of the matrix.
 
 import anti.lang;
@@ -29,7 +30,7 @@ fn each(items: []int, f: fn(int))
 	}
 }
 
-fn keep_it(keep f: fn(int))
+fn store_it(f: *fn(int))
 {
 }
 
@@ -55,10 +56,10 @@ fn returns(f: fn()) -> fn()
 	return f;
 }
 
-fn passes(f: fn(int))
+fn passes(items: []int, f: fn(int))
 {
 	let base = 2;
-	keep_it(f);
+	each(items, f);
 	qsort_like(fn(n) { return n; });
 	qsort_like(fn(n) { return n + base; });
 }
@@ -67,7 +68,7 @@ fn closures(h: *Holder, items: []int) -> fn()
 {
 	let count = 0;
 	h.f = fn() { count += 1; };
-	keep_it(fn(n) { count += n; });
+	h.made = fn() { count += 1; };
 	let lost = fn() {
 		count += 1;
 	};

@@ -478,10 +478,15 @@ pub struct HandleKind
 	/// Open an entry that holds `value`, and give its handle.
 	///
 	/// `close` ends the value when the entry is still open at exit. The entries
-	/// close in the order opposite to the one they opened in.
-	pub fn open(self, value: *byte, keep close: fn(?*byte)) -> Handle
+	/// close in the order opposite to the one they opened in. It points at a
+	/// variable that holds the function.
+	pub fn open(self, value: *byte, close: *fn(?*byte)) -> Handle
 	{
-		return anti_rt_handle_open(self as *byte, value, close,
+		/* DESIGN: the runtime keeps the function until exit, and a parameter
+		   of function type never outlives the call, by F-7 of
+		   docs/v2-spec.md. A variable of function type holds a named
+		   function, by F-8, so it comes through a pointer to one. */
+		return anti_rt_handle_open(self as *byte, value, *close,
 			self.report.ptr, self.report.len);
 	}
 

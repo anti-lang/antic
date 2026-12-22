@@ -1,0 +1,1 @@
+closures_parameter_stored_in_an_element.anti:5:14: error: the function parameter `f` is called or passed on

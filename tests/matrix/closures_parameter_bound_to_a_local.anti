@@ -1,0 +1,24 @@
+//! The parameter of a function is bound to no local, by `let`, `if let`, `let`
+//! with `else` or `=`.
+
+fn plain()
+{
+}
+
+fn bind(f: fn(), g: ?fn())
+{
+	let a = f;
+	if let b = g {
+		b();
+	}
+	let c = g else {
+		return;
+	};
+	let d: fn() = plain;
+	d = f;
+}
+
+fn main() -> int
+{
+	return 0;
+}

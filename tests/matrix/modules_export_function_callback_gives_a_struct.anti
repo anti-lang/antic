@@ -1,6 +1,5 @@
-//! An `export fn` that takes a function in two words, whose result is a struct
-//! of three `c.int`, called with a closure. The thunk that holds the function
-//! of C hands the struct back as the callback gave it.
+//! An `export fn` takes a C function pointer whose result is a struct of three
+//! `c.int`, and a program calls it with a named function.
 
 import anti.c;
 import anti.lang;
@@ -20,10 +19,14 @@ export fn apply(f: fn(c.int) -> Point) -> c.int
 	return p.x + p.y + p.z;
 }
 
+fn point(n: c.int) -> Point
+{
+	return Point { x: n, y: 10, z: 100 };
+}
+
 fn main() -> int
 {
-	let k: c.int = 10;
-	let got = apply(fn(n) { return Point { x: n, y: k, z: 100 }; });
+	let got = apply(point);
 	printf("got %d\n".ptr, got);
 	return 0;
 }

@@ -339,8 +339,7 @@ static void c_type_name(struct text *out, const struct type *t)
 static void declaration(struct text *out, const struct type *t,
                         const char *name, const struct type *owner);
 
-/* The C function pointer name of the function type t. The form of two
-   words takes its context last, as a `void *`. */
+/* The C function pointer name of the function type t. */
 static void callback(struct text *out, const struct type *t,
                      const char *name, const struct type *owner)
 {
@@ -354,10 +353,7 @@ static void callback(struct text *out, const struct type *t,
         text_appendf(&inner, "%s%s", i > 0 ? ", " : "", text_cstr(&param));
         text_free(&param);
     }
-    if (t->context) {
-        text_append(&inner, t->param_count > 0 ? ", void *" : "void *");
-    }
-    text_append(&inner, t->param_count == 0 && !t->context ? "void)" : ")");
+    text_append(&inner, t->param_count == 0 ? "void)" : ")");
     declaration(out, t->result, text_cstr(&inner), owner);
     text_free(&inner);
 }
@@ -387,17 +383,11 @@ static void declaration(struct text *out, const struct type *t,
         text_appendf(&inner, "%s[%" PRIu64 "]", name, t->length);
         declaration(out, t->element, text_cstr(&inner), owner);
         break;
-    /* DESIGN: an Anti function type is a function pointer in C. A
-       parameter that does not keep its argument is written the C way, as
-       a callback and a `void *` context after it. The callback takes the
-       context after its own parameters, which is where antic passes it,
-       and a named function passes NULL there. */
+    /* DESIGN: a function type of an exported signature or field is a C
+       function pointer without a context, by `F-11` and `P-10` of
+       docs/v2-spec.md. */
     case TYPE_FN:
         callback(out, t, name, owner);
-        if (t->context) {
-            text_appendf(out, ", void *%s%s", name, name[0] != '\0' ? "_context"
-                                                                    : "");
-        }
         break;
     /* The one class C names is the error class, behind a pointer. */
     case TYPE_CLASS:

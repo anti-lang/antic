@@ -7,14 +7,15 @@ fn twice(n: int) -> int
 	return n * 2;
 }
 
-fn apply(keep own: fn(int) -> int) -> int
+fn apply(keep own: *fn(int) -> int) -> int
 {
-	return own(4);
+	return (*own)(4);
 }
 
 fn main() -> int
 {
-	if apply(twice) == 8 {
+	let f: fn(int) -> int = twice;
+	if apply(&f) == 8 {
 		io.println("kept 8");
 	}
 	return 0;

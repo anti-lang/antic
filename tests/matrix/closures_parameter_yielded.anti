@@ -1,0 +1,24 @@
+//! A handler yields no parameter of a function, since the value of the call
+//! goes into a local.
+
+fn get<F>(v: F) -> F may fail
+{
+	fail "none";
+}
+
+fn none_of()
+{
+}
+
+fn give(f: fn())
+{
+	let g = get<fn()>(none_of) catch e {
+		yield f;
+	};
+	g();
+}
+
+fn main() -> int
+{
+	return 0;
+}

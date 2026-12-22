@@ -9,16 +9,6 @@ export struct Counter
 	n: c.int,
 }
 
-/// f of n, or d when f fails. C passes a function of the ABI form, and the
-/// signature names the error through it alone.
-export fn failing_or(keep f: fn(c.int) -> c.int may fail, n: c.int, d: c.int) -> c.int
-{
-	let v = f(n) catch e {
-		return d;
-	};
-	return v;
-}
-
 /// Halve n, or fail when it is odd.
 export fn failing_half(n: c.int) -> c.int may fail
 {
@@ -31,19 +21,6 @@ export fn failing_step(c: *Counter, limit: c.int) may fail
 {
 	if c.n >= limit { fail lang.Error.new(1, "the counter is at its limit"); }
 	c.n += 1;
-}
-
-/// f of n, or the error f gives. C passes a function of the ABI form.
-export fn failing_apply(keep f: fn(c.int) -> c.int may fail, n: c.int) -> c.int may fail
-{
-	return try f(n);
-}
-
-/// f of n, or the error f gives. C passes a callback of the ABI form and its
-/// context.
-export fn failing_apply_in(f: fn(c.int) -> c.int may fail, n: c.int) -> c.int may fail
-{
-	return try f(n);
 }
 
 /// Twice n, which never fails.

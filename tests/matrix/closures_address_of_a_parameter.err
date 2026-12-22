@@ -1,0 +1,1 @@
+closures_address_of_a_parameter.anti:9:9: error: the function parameter `f` is called or passed on

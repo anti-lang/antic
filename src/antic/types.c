@@ -1566,15 +1566,17 @@ static void print_fn(struct text *out, const struct type *t, bool qualified,
         text_append(out, "?");
     }
     text_append(out, t->worker ? "worker fn(" : "fn(");
-    /* A parameter of function type keeps its argument only when it says
-       so. A list therefore marks the plain form. */
+    /* DESIGN: a parameter of an `extern fn` or an `export fn` is a C
+       function pointer, by `F-11` of docs/v2-spec.md, and every other one
+       of function type is two words. The two types have one spelling in a
+       program, so the name of the C one starts with `extern`. */
     for (i = first; i < shown; i++) {
         const struct type *p = t->params[i];
         if (i > first) {
             text_append(out, ", ");
         }
         if (p->kind == TYPE_FN) {
-            text_append(out, !p->context && !p->worker ? "keep " : "");
+            text_append(out, !p->context && !p->worker ? "extern " : "");
         }
         print_type(out, p, qualified);
     }

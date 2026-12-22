@@ -28,7 +28,7 @@ const tuple 1 3
 const type arguments 3
 const generic struct with an array 2
 result generic struct with an array 8
-keep fn parameter 4
+pointer to a fn parameter 4
 fn parameter 6
-keep fn in a function type 4
+pointer to a fn in a function type 4
 fn in a function type 6

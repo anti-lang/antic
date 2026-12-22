@@ -85,9 +85,6 @@ struct type_expr {
     bool may_fail;                  /* TYPEX_FN: `fn(T) -> R may fail` */
     bool never;                     /* TYPEX_FN: `fn(T) -> never` */
     bool worker;                    /* TYPEX_FN: `worker fn(T) -> R` */
-    /* The marks of a parameter of a function type. `keep fn(E)` holds
-       the one C function pointer. */
-    bool keep;
     struct type *type;              /* set by semantic analysis */
 };
 
@@ -621,9 +618,7 @@ struct param {
     enum visibility vis;            /* fields only */
     bool owned;                     /* `own`: the object frees the memory */
     /* `keep`: the function may store the parameter, by `M-13` of
-       docs/v2-spec.md. DESIGN: on a parameter of function type it is the
-       mark of v1, which gives the form of one word. It stays until the
-       step that builds `F-7` and `F-11` takes it out. */
+       docs/v2-spec.md. */
     bool keep;
 };
 
@@ -702,6 +697,10 @@ struct item {
        uses. A parameter written without a type takes it from the
        target. */
     struct item *enclosing;
+    /* Of an anonymous function that is checked: whether it is the argument
+       of a call, which alone captures a function parameter by `F-7` of
+       docs/v2-spec.md. */
+    bool is_argument;
     /* DESIGN: a variable of an enclosing function that an anonymous
        function uses. The closure reaches it by reference through its
        context, which holds one address per capture in this order. */

@@ -81,8 +81,10 @@ fn main() -> int
 	printf("optional %lld %lld\n".ptr, kinds.pass_optional(1) ?? -1, kinds.pass_optional(none) ?? -1);
 	let t = kinds.pass_tuple((1, "one"));
 	printf("tuple %.*s %lld\n".ptr, t.0.len as c.int, t.0.ptr, t.1);
-	let f = kinds.pass_function(next);
-	let g = kinds.pass_function(zero);
+	let held_next: fn(int) -> int = next;
+	let held_zero: fn(int) -> int = zero;
+	let f = kinds.pass_function(&held_next);
+	let g = kinds.pass_function(&held_zero);
 	printf("function %lld %lld\n".ptr, f(4), g(4));
 	let base = 100;
 	printf("closure %lld\n".ptr, kinds.pass_closure(3, fn(k) { return k + base; }));

@@ -1,0 +1,13 @@
+//! The parameter of a function goes into no module variable.
+
+let held: ?fn() = none;
+
+fn store(f: fn())
+{
+	held = f;
+}
+
+fn main() -> int
+{
+	return 0;
+}

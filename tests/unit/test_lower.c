@@ -2283,7 +2283,7 @@ void test_lower(void)
     lowers("fn twice(x: int) -> int {\n"
            "    return x * 2;\n"
            "}\n"
-           "fn apply(keep f: fn(int) -> int, x: int) -> int {\n"
+           "export fn apply(f: fn(int) -> int, x: int) -> int {\n"
            "    return f(x);\n"
            "}\n"
            "fn main() -> int {\n"
@@ -2303,7 +2303,7 @@ void test_lower(void)
            "b2:\n"
            "    ret i64 %1\n"
            "}\n"
-           "fn main.apply(%0: ptr, %1: i64) -> i64 {\n"
+           "export fn main.apply(%0: ptr, %1: i64) -> i64 {\n"
            "b0:\n"
            "    %2 = call i64 %0 via @main.fn.0(%1)\n"
            "    ret i64 %2\n"
@@ -2324,7 +2324,7 @@ void test_lower(void)
            "    ret i64 %4\n"
            "}\n");
 
-    /* DESIGN: a parameter that does not keep its argument is two IR
+    /* DESIGN: a parameter of function type is two IR
        parameters, the code and the context, which the body joins into
        one pair. A named function passes the context `none`. A closure
        passes the record of the addresses it captures, and a call through

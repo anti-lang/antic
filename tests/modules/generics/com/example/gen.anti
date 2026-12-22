@@ -110,11 +110,10 @@ pub fn make<A, B>(a: A, b: B) -> Pair<A, B>
 	return Pair<A, B> { first: a, second: b };
 }
 
-/// `f` applied twice through a closure.
+/// `f` applied twice.
 pub fn apply<T>(v: T, f: fn(T) -> T) -> T
 {
-	let twice_f = fn(x: T) -> T { return f(f(x)); };
-	return twice_f(v);
+	return f(f(v));
 }
 
 /// A box of one value.

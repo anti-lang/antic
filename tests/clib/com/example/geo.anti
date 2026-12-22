@@ -59,15 +59,15 @@ export fn geo_layer(f: *Flags) -> u32
 }
 
 /// The squared length of v, through a function pointer.
-export fn geo_apply(keep f: fn(c.int) -> c.int, v: Vec2) -> c.int
+export fn geo_apply(f: fn(c.int) -> c.int, v: Vec2) -> c.int
 {
 	return f(v.x) + f(v.y) + square(0);
 }
 
 /// f of each coordinate of v, summed. C passes a callback and its context.
-export fn geo_sum_by(f: fn(c.int) -> c.int, v: Vec2) -> c.int
+export fn geo_sum_by(f: fn(c.int, ?*byte) -> c.int, context: ?*byte, v: Vec2) -> c.int
 {
-	return f(v.x) + f(v.y);
+	return f(v.x, context) + f(v.y, context);
 }
 
 /// 1 once the runtime is initialised.

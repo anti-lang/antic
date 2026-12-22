@@ -1,7 +1,8 @@
 //! Each form of type in the places of the area types that no test held: a `let`
 //! with the type, `size_of`, a slice literal of it, a call that names it as a
 //! type argument, `alloc`, a `const` and a result. A line names the form and
-//! the place. `keep` marks a parameter and a parameter of a function type.
+//! the place. A function takes another by its type and by a pointer to a
+//! variable.
 
 import anti.c;
 
@@ -212,12 +213,12 @@ fn results()
 	printf("result generic struct with an array %lld\n".ptr, made().xs[1]);
 }
 
-// `keep` and no mark before a parameter, and before the `fn` of a parameter of
-// a function type.
+// A function and a pointer to one, as a parameter and as a parameter of a
+// function type.
 
-fn kept(keep f: fn(int) -> int) -> int
+fn pointed(f: *fn(int) -> int) -> int
 {
-	return f(2);
+	return (*f)(2);
 }
 
 fn unmarked(f: fn(int) -> int) -> int
@@ -225,9 +226,10 @@ fn unmarked(f: fn(int) -> int) -> int
 	return f(3);
 }
 
-fn takes_kept(run: fn(keep fn(int) -> int) -> int) -> int
+fn takes_pointed(run: fn(*fn(int) -> int) -> int) -> int
 {
-	return run(twice);
+	let f: fn(int) -> int = twice;
+	return run(&f);
 }
 
 fn takes_unmarked(run: fn(fn(int) -> int) -> int) -> int
@@ -237,9 +239,10 @@ fn takes_unmarked(run: fn(fn(int) -> int) -> int) -> int
 
 fn marks()
 {
-	printf("keep fn parameter %lld\n".ptr, kept(twice));
+	let held: fn(int) -> int = twice;
+	printf("pointer to a fn parameter %lld\n".ptr, pointed(&held));
 	printf("fn parameter %lld\n".ptr, unmarked(twice));
-	printf("keep fn in a function type %lld\n".ptr, takes_kept(kept));
+	printf("pointer to a fn in a function type %lld\n".ptr, takes_pointed(pointed));
 	printf("fn in a function type %lld\n".ptr, takes_unmarked(unmarked));
 }
 

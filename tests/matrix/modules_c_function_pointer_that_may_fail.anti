@@ -1,0 +1,21 @@
+//! A function type of an `extern fn` and of an `export fn` carries no `may
+//! fail`, in a parameter and in a result.
+
+import anti.c;
+
+extern fn take(f: fn(c.int) -> c.int may fail);
+extern fn give() -> ?fn(c.int) may fail;
+
+export fn run(f: fn(c.int) may fail)
+{
+}
+
+export fn made() -> ?fn(c.int) may fail
+{
+	return none;
+}
+
+fn main() -> int
+{
+	return 0;
+}

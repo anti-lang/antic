@@ -98,11 +98,11 @@ float (*nan_keeper(void))(float)
     return nan_keep;
 }
 
-float anti_nan_pass(float (*f)(float, void *), void *f_context, float z,
+float anti_nan_pass(float (*f)(float, unsigned char *), unsigned char *context, float z,
                     int kind, int through);
 
 /* Record the bits of v in the word that context points at, and return v. */
-static float nan_record(float v, void *context)
+static float nan_record(float v, unsigned char *context)
 {
     memcpy(context, &v, sizeof(uint32_t));
     return v;
@@ -115,16 +115,16 @@ unsigned nan_context(float z, int kind, int through)
 {
     uint32_t bits = 0;
 
-    anti_nan_pass(nan_record, &bits, z, kind, through);
+    anti_nan_pass(nan_record, (unsigned char *)&bits, z, kind, through);
     return bits;
 }
 
-unsigned anti_nan_result(float (*f)(float, void *), void *f_context,
+unsigned anti_nan_result(float (*f)(float, unsigned char *), unsigned char *context,
                          float kind, int how, float *out);
 
 /* NaN number kind of the three, from the zero that context points at: 0/0,
    its negation and a negative NaN with a payload. */
-static float nan_produce(float kind, void *context)
+static float nan_produce(float kind, unsigned char *context)
 {
     float z;
     float v;
@@ -147,7 +147,7 @@ static float nan_produce(float kind, void *context)
 unsigned nan_result(float z, int kind, int how)
 {
     float out = 0.0f;
-    unsigned bits = anti_nan_result(nan_produce, &z, (float)kind, how, &out);
+    unsigned bits = anti_nan_result(nan_produce, (unsigned char *)&z, (float)kind, how, &out);
 
     return how == 2 ? nan_bits32(out) : bits;
 }

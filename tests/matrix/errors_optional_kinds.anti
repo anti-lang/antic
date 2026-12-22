@@ -895,17 +895,17 @@ fn opt_function<F>(k: int, v: F) -> ?F may fail
 	return v;
 }
 
-fn seen_function(k: int, keep a: fn(int) -> int, keep b: fn(int) -> int)
+fn seen_function(k: int, a: *fn(int) -> int, b: *fn(int) -> int)
 {
-	let o = opt_function<fn(int) -> int>(k, a) catch {
-		yield b;
+	let o = opt_function<fn(int) -> int>(k, *a) catch {
+		yield *b;
 	};
 	let first = -99;
 	if let v = o {
 		first = (v(5) as c.int) as int;
 	}
 	let second = -99;
-	let p = opt_function<fn(int) -> int>(k, a) catch {
+	let p = opt_function<fn(int) -> int>(k, *a) catch {
 		yield none;
 	};
 	let w = p else {
@@ -917,7 +917,7 @@ fn seen_function(k: int, keep a: fn(int) -> int, keep b: fn(int) -> int)
 		second as c.int);
 }
 
-fn opt_failing(k: int, keep v: fn(int) -> int may fail) -> ?fn(int) -> int may fail may fail
+fn opt_failing(k: int, v: *fn(int) -> int may fail) -> ?fn(int) -> int may fail may fail
 {
 	if k == 0 {
 		fail "no may-fail function value";
@@ -925,13 +925,13 @@ fn opt_failing(k: int, keep v: fn(int) -> int may fail) -> ?fn(int) -> int may f
 	if k == 1 {
 		return none;
 	}
-	return v;
+	return *v;
 }
 
-fn seen_failing(k: int, keep a: fn(int) -> int may fail, keep b: fn(int) -> int may fail)
+fn seen_failing(k: int, a: *fn(int) -> int may fail, b: *fn(int) -> int may fail)
 {
 	let o = opt_failing(k, a) catch {
-		yield b;
+		yield *b;
 	};
 	let first = -99;
 	if let v = o {
@@ -1062,12 +1062,16 @@ fn main() -> int
 	seen_enum(0, Level.High, Level.Low);
 	seen_enum(1, Level.High, Level.Low);
 	seen_enum(2, Level.High, Level.Low);
-	seen_function(0, twice, thrice);
-	seen_function(1, twice, thrice);
-	seen_function(2, twice, thrice);
-	seen_failing(0, failing, passing);
-	seen_failing(1, failing, passing);
-	seen_failing(2, failing, passing);
+	let first: fn(int) -> int = twice;
+	let second: fn(int) -> int = thrice;
+	seen_function(0, &first, &second);
+	seen_function(1, &first, &second);
+	seen_function(2, &first, &second);
+	let first_risky: fn(int) -> int may fail = failing;
+	let second_risky: fn(int) -> int may fail = passing;
+	seen_failing(0, &first_risky, &second_risky);
+	seen_failing(1, &first_risky, &second_risky);
+	seen_failing(2, &first_risky, &second_risky);
 	seen_interface(0, tag_a, tag_b);
 	seen_interface(1, tag_a, tag_b);
 	seen_interface(2, tag_a, tag_b);

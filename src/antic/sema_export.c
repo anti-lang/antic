@@ -217,6 +217,53 @@ static bool check_extern_type(struct checker *c, struct pos pos,
     return true;
 }
 
+/* Whether t, or a type its pointers, arrays and callbacks reach, is a
+   function type with `may fail`. */
+static bool has_failing_fn(const struct type *t)
+{
+    size_t i;
+
+    if (t == NULL) {
+        return false;
+    }
+    switch (t->kind) {
+    case TYPE_POINTER:
+    case TYPE_ARRAY:
+    case TYPE_OPTIONAL:
+        return has_failing_fn(t->element);
+    case TYPE_FN:
+        for (i = 0; !t->may_fail && i < t->param_count; i++) {
+            if (has_failing_fn(t->params[i])) {
+                return true;
+            }
+        }
+        return t->may_fail || has_failing_fn(t->result);
+    case TYPE_TUPLE:
+        for (i = 0; i < t->param_count; i++) {
+            if (has_failing_fn(t->params[i])) {
+                return true;
+            }
+        }
+        return false;
+    default:
+        return false;
+    }
+}
+
+/* Refuse at pos the type t of an `extern fn` or an `export fn` when it is a
+   function type with `may fail`, by `F-11` of docs/v2-spec.md. what names
+   the place. */
+static bool refuse_failing_fn(struct checker *c, struct pos pos,
+                              const char *what, const struct type *t)
+{
+    if (!has_failing_fn(t)) {
+        return false;
+    }
+    sema_error_at(c, pos, "%s holds a function type with `may fail`, and a C "
+                  "function pointer cannot fail", what);
+    return true;
+}
+
 /* Every type and every pointer of an `extern fn` signature, the C
    callbacks in it included. */
 void sema_check_extern_fn(struct checker *c, struct item *it)
@@ -241,8 +288,9 @@ void sema_check_extern_fn(struct checker *c, struct item *it)
                     "the parameter `%.*s` of `extern fn %.*s`",
                     (int)p->name.length, p->name.text, (int)it->name.length,
                     it->name.text);
-        if (!of_runtime &&
-            check_extern_type(c, p->pos, place, t->params[i], false)) {
+        if (refuse_failing_fn(c, p->pos, place, t->params[i]) ||
+            (!of_runtime &&
+             check_extern_type(c, p->pos, place, t->params[i], false))) {
             continue;
         }
         text_format(what, sizeof what, "of %s", place);
@@ -251,8 +299,9 @@ void sema_check_extern_fn(struct checker *c, struct item *it)
     if (it->result != NULL && t->result->kind != TYPE_VOID) {
         text_format(place, sizeof place, "the result of `extern fn %.*s`",
                     (int)it->name.length, it->name.text);
-        if (!of_runtime &&
-            check_extern_type(c, it->result->pos, place, t->result, true)) {
+        if (refuse_failing_fn(c, it->result->pos, place, t->result) ||
+            (!of_runtime &&
+             check_extern_type(c, it->result->pos, place, t->result, true))) {
             return;
         }
         text_format(what, sizeof what, "of %s", place);
@@ -445,14 +494,18 @@ static void check_member_signatures(struct checker *c, const struct item *it)
             text_format(what, sizeof what, "the parameter %zu of `%.*s.%.*s`",
                         j, (int)it->name.length, it->name.text,
                         (int)m->name.length, m->name.text);
-            check_c_type(c, m->name_pos, what, ft->params[j], false);
+            if (!refuse_failing_fn(c, m->name_pos, what, ft->params[j])) {
+                check_c_type(c, m->name_pos, what, ft->params[j], false);
+            }
         }
         gives = written_result(ft);
         if (gives != NULL) {
             text_format(what, sizeof what, "the result of `%.*s.%.*s`",
                         (int)it->name.length, it->name.text,
                         (int)m->name.length, m->name.text);
-            check_c_type(c, m->name_pos, what, gives, false);
+            if (!refuse_failing_fn(c, m->name_pos, what, gives)) {
+                check_c_type(c, m->name_pos, what, gives, false);
+            }
         }
     }
 }
@@ -694,13 +747,18 @@ void sema_check_export(struct checker *c, struct item *it)
                         "`%.*s`", (int)it->params[i].name.length,
                         it->params[i].name.text, (int)it->name.length,
                         it->name.text);
-            check_c_type(c, it->params[i].pos, what, t->params[i], false);
+            if (!refuse_failing_fn(c, it->params[i].pos, what,
+                                   t->params[i])) {
+                check_c_type(c, it->params[i].pos, what, t->params[i], false);
+            }
         }
         gives = t->kind == TYPE_FN ? written_result(t) : NULL;
         if (it->result != NULL && gives != NULL) {
             text_format(what, sizeof what, "the result of export fn `%.*s`",
                         (int)it->name.length, it->name.text);
-            check_c_type(c, it->result->pos, what, gives, false);
+            if (!refuse_failing_fn(c, it->result->pos, what, gives)) {
+                check_c_type(c, it->result->pos, what, gives, false);
+            }
         }
         for (i = 0; i < c->library_count; i++) {
             const struct interface *lib = c->libraries[i];

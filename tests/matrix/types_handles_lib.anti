@@ -73,7 +73,8 @@ pub struct Lamp
 pub fn lamp(name: str) -> Lamp
 {
 	let state = alloc LampState { name: name, turns: 0 };
-	return Lamp { handle: lamps.open(state as *byte, close_lamp) };
+	let close: fn(?*byte) = close_lamp;
+	return Lamp { handle: lamps.open(state as *byte, &close) };
 }
 
 /// Close `lamp` and say nothing.
@@ -105,7 +106,8 @@ pub struct Reel
 pub fn reel(length: int) -> Reel
 {
 	let state = alloc ReelState { length: length };
-	return Reel { handle: reels.open(state as *byte, close_plain) };
+	let close: fn(?*byte) = close_plain;
+	return Reel { handle: reels.open(state as *byte, &close) };
 }
 
 /// The value of a task.
@@ -133,5 +135,6 @@ pub struct Task<R>
 pub fn start<R>(value: R) -> Task<R>
 {
 	let held = alloc Held<R> { value: value };
-	return Task<R> { handle: tasks.open(held as *byte, close_plain) };
+	let close: fn(?*byte) = close_plain;
+	return Task<R> { handle: tasks.open(held as *byte, &close) };
 }

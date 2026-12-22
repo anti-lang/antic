@@ -1,0 +1,19 @@
+//! A struct literal, an array literal and a tuple hold no parameter of a
+//! function.
+
+struct Holder
+{
+	f: fn(),
+}
+
+fn store(f: fn())
+{
+	let h = Holder { f: f };
+	let a = [f];
+	let t = (f, 1);
+}
+
+fn main() -> int
+{
+	return 0;
+}

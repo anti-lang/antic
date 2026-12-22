@@ -1,9 +1,8 @@
 //! A closure calls a captured function: a plain function, a parameter and the
-//! field of a captured struct. A local of a parameter takes a closure, and a
-//! local takes the local that holds one. An anonymous function at a parameter
-//! that may fail may fail by that type alone, so it never warns that it never
-//! fails. An element of an array of its block takes a closure, and a generic
-//! takes a tuple of a function value.
+//! field of a captured struct. A local takes the local that holds one. An
+//! anonymous function at a parameter that may fail may fail by that type alone,
+//! so it never warns that it never fails. An element of an array of its block
+//! takes a closure, and a generic takes a tuple of a function value.
 
 import anti.io;
 import anti.lang;
@@ -43,19 +42,6 @@ fn pass_on(f: fn())
 	run(fn() { f(); });
 }
 
-fn from_parameter(f: fn())
-{
-	let n = 0;
-	let g = f;
-	g = fn() { n += 1; };
-	g();
-	io.println(f"a local of a parameter takes a closure {n}");
-}
-
-fn nothing()
-{
-}
-
 fn run_failing(f: fn() may fail) may fail
 {
 	try f();
@@ -68,7 +54,6 @@ fn main() -> int
 	pass_on(fn() { io.println("a captured parameter called"); });
 	let s = Holder { f: in_field };
 	run(fn() { s.f(); });
-	from_parameter(nothing);
 	let n = 0;
 	let h = fn() { n += 2; };
 	let g = fn() { n += 1; };

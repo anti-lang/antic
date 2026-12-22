@@ -149,11 +149,10 @@ bool parser_header_clauses(struct parser *p);
 
 /* parser_decl.c */
 
-bool parser_is_fn_mark(const struct parser *p, size_t at);
-void parser_fn_param_marks(struct parser *p, bool *keep);
-/* Refuse `keep` before a type of the list of a function type that is no
-   function type, by M-15 of docs/v2-spec.md. The word is read, and the
-   type parses on. */
+bool parser_is_keep(const struct parser *p, size_t at);
+void parser_param_marks(struct parser *p, bool *keep);
+/* Refuse `keep` before a type of the list of a function type, by M-15 of
+   docs/v2-spec.md. The word is read, and the type parses on. */
 void parser_refuse_type_keep(struct parser *p);
 bool parser_result_type(struct parser *p, struct item *it);
 /* The parameters of the function it, into its params, has_self, keep_self

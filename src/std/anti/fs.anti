@@ -185,7 +185,8 @@ pub fn open(path: str, mode: Mode = Mode.Read) -> File may fail
 		fail os.SystemError.from_errno(path);
 	}
 	let made = alloc Open(stream, path, mode);
-	return File { handle: files.open(made as *byte, close_file) };
+	let close: fn(?*byte) = close_file;
+	return File { handle: files.open(made as *byte, &close) };
 }
 
 /// The names of the entries of the directory `dir`.

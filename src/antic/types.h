@@ -137,12 +137,12 @@ struct type {
     uint64_t length;                /* TYPE_ARRAY, 0 when symbolic */
     const struct symbolic *length_of; /* TYPE_ARRAY, a symbolic length */
     struct type **params;           /* TYPE_FN */
-    /* DESIGN: a parameter of function type that does not keep its
-       argument holds two words, the code and a context pointer. Its
-       type is the function type with context set, so a value of it
-       converts to nothing that keeps it: a field, a global, a result
-       and a `keep` parameter hold the one C function pointer. A named
-       function converts to it with the context `none`. */
+    /* DESIGN: a parameter of function type holds two words, the code and
+       a context pointer, by `F-5` of docs/v2-spec.md. Its type is the
+       function type with context set, so a value of it converts to
+       nothing that outlives the call: a field, a module variable, a
+       result and a parameter of C hold the one C function pointer. A
+       named function converts to it with the context `none`. */
     bool context;                   /* TYPE_FN: the code and a context */
     /* DESIGN: `fn(A) -> R may fail` is a type of its own. It holds the
        ABI form that the checker gives a `may fail` function: `?*Error` as
@@ -338,8 +338,7 @@ struct type *types_fn_flagged(struct types *types, struct type *const *params,
                               size_t param_count, struct type *result,
                               bool may_fail, bool has_out);
 /* The same function type in another form. With context set it is the
-   form of a parameter that does not keep its argument. Without, it is the
-   plain form of one C function pointer. The `?` stays. */
+   form of a parameter. Without, it is the plain form of one C function pointer. The `?` stays. */
 struct type *types_fn_form(struct types *types, struct type *fn, bool context);
 /* The same function type with the result `never`. */
 struct type *types_fn_never(struct types *types, struct type *fn);

@@ -58,17 +58,11 @@ static bool scan_list(const struct parser *p, struct angle_scan *s)
     }
 }
 
-/* The types of a list that `(` opened at the scan, up to its `)`. Each
-   carries the marks the parser reads before it, `keep` in the
-   list of a function type. */
-static bool scan_types(const struct parser *p, struct angle_scan *s,
-                       bool tuple)
+/* The types of a list that `(` opened at the scan, up to its `)`. */
+static bool scan_types(const struct parser *p, struct angle_scan *s)
 {
     s->at++;
     while (parser_peek_at(p, s->at)->kind != TOKEN_RPAREN) {
-        if (!tuple && parser_is_fn_mark(p, s->at)) {
-            s->at++;
-        }
         if (s->half || !scan_type(p, s) || s->half) {
             return false;
         }
@@ -144,11 +138,11 @@ static bool scan_type_level(const struct parser *p, struct angle_scan *s)
     case TOKEN_LBRACKET:
         return scan_length(p, s) && scan_type(p, s);
     case TOKEN_LPAREN:
-        return scan_types(p, s, true);
+        return scan_types(p, s);
     case TOKEN_FN:
         s->at++;
         if (parser_peek_at(p, s->at)->kind != TOKEN_LPAREN ||
-            !scan_types(p, s, false)) {
+            !scan_types(p, s)) {
             return false;
         }
         if (parser_peek_at(p, s->at)->kind == TOKEN_ARROW) {
@@ -377,16 +371,14 @@ static struct type_expr *type_level(struct parser *p)
             return NULL;
         }
         while (!parser_check(p, TOKEN_RPAREN)) {
-            bool keep = false;
             struct type_expr *param;
             parser_refuse_type_keep(p);
-            parser_fn_param_marks(p, &keep);
+            parser_refuse_own(p);
             param = parser_type(p);
             if (param == NULL) {
                 free(params.data);
                 return NULL;
             }
-            param->keep = keep;
             parser_list_push(&params, &param);
             if (!parser_accept(p, TOKEN_COMMA)) {
                 break;

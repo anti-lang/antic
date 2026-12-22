@@ -391,14 +391,14 @@ fn pass_optional(v: ?int) -> ?int
 	return v;
 }
 
-fn pass_may_fail_fn(keep v: fn(int) -> int may fail) -> fn(int) -> int may fail
+fn pass_may_fail_fn(v: *fn(int) -> int may fail) -> fn(int) -> int may fail
 {
-	return v;
+	return *v;
 }
 
-fn pass_fn(keep v: fn(int) -> int) -> fn(int) -> int
+fn pass_fn(v: *fn(int) -> int) -> fn(int) -> int
 {
-	return v;
+	return *v;
 }
 
 fn pass_tuple(v: (int, bool)) -> (int, bool)
@@ -1548,14 +1548,18 @@ fn call_on_optional()
 
 fn call_on_may_fail_fn()
 {
-	let first = pass_may_fail_fn(risky_up);
-	printf("call may_fail_fn %lld %lld\n".ptr, settle(first), settle(pass_may_fail_fn(risky_down)));
+	let risky_first: fn(int) -> int may fail = risky_up;
+	let risky_second: fn(int) -> int may fail = risky_down;
+	let first = pass_may_fail_fn(&risky_first);
+	printf("call may_fail_fn %lld %lld\n".ptr, settle(first), settle(pass_may_fail_fn(&risky_second)));
 }
 
 fn call_on_fn()
 {
-	let first = pass_fn(up);
-	printf("call fn %lld %lld\n".ptr, first(10), pass_fn(down)(10));
+	let up_first: fn(int) -> int = up;
+	let down_second: fn(int) -> int = down;
+	let first = pass_fn(&up_first);
+	printf("call fn %lld %lld\n".ptr, first(10), pass_fn(&down_second)(10));
 }
 
 fn call_on_tuple()

@@ -183,7 +183,8 @@ pub fn start<A, R>(work: worker fn(A) -> R, arg: A) -> Job<R>
 	let call = alloc JobCall<A, R> { work: work, arg: arg };
 	let run: fn(?*byte) = JobCall<A, R>.run;
 	call.task = anti_rt_job_start(run, call as *byte);
-	return Job<R> { handle: jobs.open(call as *byte, close_job) };
+	let close: fn(?*byte) = close_job;
+	return Job<R> { handle: jobs.open(call as *byte, &close) };
 }
 
 /// An integer that threads read and change without a lock. It starts at 0.

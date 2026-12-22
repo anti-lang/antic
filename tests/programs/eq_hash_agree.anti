@@ -23,20 +23,23 @@ fn same(a: u64, b: u64) -> c.int
 	return (a == b) as c.int;
 }
 
-fn compare(f: fn(int) -> int, g: fn(int) -> int)
-{
-	printf("closures %d %d %d\n".ptr, b(f == g), same(f.hash(), g.hash()),
-		b((f, 1) == (g, 1)));
-	printf("tuple hash %d\n".ptr, same((f, 1).hash(), (g, 1).hash()));
-}
-
 fn step(k: int, first: ?fn(int) -> int, f: fn(int) -> int)
 {
-	let seen = first else {
+	if first == none {
 		visit(k + 1, f);
 		return;
-	};
-	compare(seen, f);
+	}
+	printf("closures %d\n".ptr, b(first == f));
+}
+
+fn held()
+{
+	let n = 1;
+	let f = fn(k: int) -> int { return n + k; };
+	let g = f;
+	printf("held closures %d %d %d\n".ptr, b(f == g), same(f.hash(), g.hash()),
+		b((f, 1) == (g, 1)));
+	printf("tuple hash %d\n".ptr, same((f, 1).hash(), (g, 1).hash()));
 }
 
 fn visit(k: int, first: ?fn(int) -> int)
@@ -56,5 +59,6 @@ fn main() -> int
 	delete(q);
 
 	visit(0, none);
+	held();
 	return 0;
 }

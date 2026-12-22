@@ -102,7 +102,7 @@ The largest radius of the circles `list` lends.
 ## visit
 
 ```anti
-pub fn visit(list: []Circle, each: fn(Circle), weigh: fn(Circle) -> int, keep done: fn(int)) -> int
+pub fn visit(list: []Circle, each: fn(Circle), weigh: fn(Circle) -> int, done: *fn(int)) -> int
 ```
 
 Give `each` every circle of `list`, add up what `weigh` says of them and

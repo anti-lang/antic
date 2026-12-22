@@ -1,18 +1,18 @@
-closures.anti:13:19: error: an anonymous function stands in the body of a function
-closures.anti:41:15: error: `keep` stands on a parameter that holds a pointer
-closures.anti:47:8: error: `f` is not marked `keep` and cannot be stored
-closures.anti:48:20: error: `f` is not marked `keep` and cannot be stored
-closures.anti:50:8: error: `g` holds a function that is not kept and cannot be stored
-closures.anti:55:9: error: `f` is not marked `keep` and cannot be stored
-closures.anti:61:10: error: `f` is not marked `keep` and cannot be stored
-closures.anti:63:13: error: a closure is never kept, and this one captures `base`
-closures.anti:69:8: error: a closure is never kept, and this one captures `count`
-closures.anti:70:10: error: a closure is never kept, and this one captures `count`
-closures.anti:75:9: error: a closure is never kept, and this one captures `count`
-closures.anti:84:7: error: `g` outlives `inner`, which the closure captures
-closures.anti:91:13: error: `x` needs a type, which an anonymous function takes from a parameter of function type
-closures.anti:92:14: error: the anonymous function takes 2 parameters, and `fn(int)` gives 1
-closures.anti:93:16: error: the anonymous function can reach its end without `return`
-closures.anti:98:16: error: expected `fn(int) -> int`, found `fn(int) -> int may fail`
-closures.anti:106:4: error: `break` outside a loop
-closures.anti:114:23: error: `p` may be `none`, check it or use `?*T`
+closures.anti:14:19: error: an anonymous function stands in the body of a function
+closures.anti:42:15: error: `keep` stands on a parameter that holds a pointer
+closures.anti:48:8: error: the function parameter `f` is called or passed on
+closures.anti:49:20: error: the function parameter `f` is called or passed on
+closures.anti:50:10: error: the function parameter `f` is called or passed on
+closures.anti:56:9: error: the function parameter `f` is called or passed on
+closures.anti:63:13: error: a C function pointer takes a named function alone
+closures.anti:64:13: error: a C function pointer takes a named function alone
+closures.anti:70:8: error: a closure is never stored, and this one captures `count`
+closures.anti:71:11: error: a closure is never stored, and this one captures `count`
+closures.anti:76:9: error: a closure is never stored, and this one captures `count`
+closures.anti:85:7: error: `g` outlives `inner`, which the closure captures
+closures.anti:92:13: error: `x` needs a type, which an anonymous function takes from a parameter of function type
+closures.anti:93:14: error: the anonymous function takes 2 parameters, and `fn(int)` gives 1
+closures.anti:94:16: error: the anonymous function can reach its end without `return`
+closures.anti:99:16: error: expected `fn(int) -> int`, found `fn(int) -> int may fail`
+closures.anti:107:4: error: `break` outside a loop
+closures.anti:115:23: error: `p` may be `none`, check it or use `?*T`

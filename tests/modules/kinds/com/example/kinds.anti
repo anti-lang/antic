@@ -248,12 +248,12 @@ fn add_five(n: int) -> int
 	return n + 5;
 }
 
-pub fn pass_function(keep f: fn(int) -> int) -> fn(int) -> int
+pub fn pass_function(f: *fn(int) -> int) -> fn(int) -> int
 {
-	if f(0) == 0 {
+	if (*f)(0) == 0 {
 		return add_five;
 	}
-	return f;
+	return *f;
 }
 
 pub fn pass_closure(n: int, f: fn(int) -> int) -> int

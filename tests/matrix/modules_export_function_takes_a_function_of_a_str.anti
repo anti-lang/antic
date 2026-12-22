@@ -3,7 +3,7 @@
 
 import anti.c;
 
-export fn take(keep f: fn(str) -> c.int) -> c.int
+export fn take(f: fn(str) -> c.int) -> c.int
 {
 	return 0;
 }

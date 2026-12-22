@@ -1,7 +1,8 @@
 //! Anonymous functions and closures. An anonymous function takes its types from
 //! the parameter it is passed to, one that captures nothing is an ordinary
 //! function value, a closure reads and changes the variables of its frame by
-//! reference, and a `keep` parameter stores a named function.
+//! reference, and a field takes a function through a pointer to the variable
+//! that holds it, by [F-8].
 
 import anti.c;
 import anti.lang;
@@ -30,9 +31,9 @@ class Button
 {
 	pub click: fn(int) -> int = twice,
 
-	pub fn on_click(self, keep f: fn(int) -> int)
+	pub fn on_click(self, f: *fn(int) -> int)
 	{
-		self.click = f;
+		self.click = *f;
 	}
 }
 
@@ -91,8 +92,7 @@ fn nested(n: int) -> int
 
 fn or_twice(f: ?fn(int) -> int, n: int) -> int
 {
-	let g = f ?? twice;
-	return g(n);
+	return apply(f ?? twice, n);
 }
 
 fn loops(items: []int) -> int
@@ -151,7 +151,7 @@ fn weigh(t: *Tally, f: fn(int) -> int) -> int
 	return f(t.n);
 }
 
-fn map_sum(items: []int, keep f: fn(int) -> int) -> int
+fn map_sum(items: []int, f: fn(int) -> int) -> int
 {
 	return scaled(items[0..2], f) + scaled(items[2..items.len], f);
 }
@@ -188,10 +188,11 @@ fn main() -> int
 	printf("%lld\n".ptr, apply(twice, 21));
 	printf("%lld %lld\n".ptr, apply_or(none, 5), apply_or(fn(n) { return n + hits; }, 5));
 
-	// A `keep` parameter stores a named or a non-capturing function.
+	// A field stores what a variable of function type holds.
 	let b = Button { };
 	printf("%lld\n".ptr, b.click(3));
-	b.on_click(fn(n: int) -> int { return n - 1; });
+	let less = fn(n: int) -> int { return n - 1; };
+	b.on_click(&less);
 	printf("%lld\n".ptr, b.click(3));
 
 	// A closure made inside a closure.
@@ -228,7 +229,7 @@ fn main() -> int
 	};
 	printf("%lld %lld %d\n".ptr, half, none_left, failed as c.int);
 
-	// A `keep` parameter goes on to a function that does not keep it.
+	// A parameter goes on to another function.
 	printf("%lld\n".ptr, map_sum(all, fn(n) { return n * 3; }));
 	let scale = fn(n: int) -> int { return n * 3 + 1; };
 	printf("%lld\n".ptr, map_sum(all, scale));

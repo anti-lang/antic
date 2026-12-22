@@ -1,0 +1,6 @@
+exit 0
+by name 1 2 3
+from a local 3 2 1
+from a field 1 2 3
+through a pointer 3 2 1
+exported 3 -1

@@ -991,7 +991,8 @@ fn prepare(flags: u32) -> ?*WindowState
 		flags: flags,
 		given: given,
 	};
-	state.handle = windows.open(state as *byte, end_window);
+	let close: fn(?*byte) = end_window;
+	state.handle = windows.open(state as *byte, &close);
 	standing = state;
 	return state;
 }
@@ -1398,7 +1399,8 @@ pub struct Texture
 			fail "the image does not load";
 		}
 		let state = alloc TextureState { window: window.handle, image: image };
-		return Texture { handle: textures.open(state as *byte, end_texture) };
+		let close: fn(?*byte) = end_texture;
+		return Texture { handle: textures.open(state as *byte, &close) };
 	}
 
 	/// Give the image back to the display, as `UnloadTexture`. Every copy is
@@ -1443,7 +1445,8 @@ pub struct Font
 			fail "the font does not load";
 		}
 		let state = alloc FontState { window: window.handle, face: face };
-		return Font { handle: fonts.open(state as *byte, end_font) };
+		let close: fn(?*byte) = end_font;
+		return Font { handle: fonts.open(state as *byte, &close) };
 	}
 
 	/// Give the font back to the display, as `UnloadFont`. Every copy is stale

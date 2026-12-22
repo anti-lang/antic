@@ -934,9 +934,12 @@ static void check_own_field(struct checker *c, const struct struct_field *f)
 static void resolve_fields(struct checker *c, struct item *it,
                            struct struct_field *fields)
 {
+    struct context next = c->ctx;
     struct context sized;
     size_t j;
 
+    next.target_sized = true;
+    next.plain_fns = it->exported;
     for (j = 0; j < it->param_count; j++) {
         size_t k;
         fields[j].name = it->params[j].name;
@@ -955,7 +958,7 @@ static void resolve_fields(struct checker *c, struct item *it,
                           (int)it->name.length, it->name.text);
         }
         fields[j].value = it->params[j].value;
-        sema_enter_sized(c, &sized);
+        sema_enter(c, &next, &sized);
         fields[j].type = sema_resolve_type(c, it->params[j].type);
         sema_leave(c, &sized);
         if (it->kind != ITEM_CLASS &&
@@ -1426,8 +1429,7 @@ static void check_keeps(struct checker *c, const struct item *it)
             sema_error_at(c, it->params[i].pos,
                           "no function stores a `" LANG_FORMAT
                           "`, so `keep` does not stand on one");
-        } else if (it->params[i].keep && t->kind != TYPE_FN &&
-                   !sema_holds_pointer(t)) {
+        } else if (it->params[i].keep && !sema_holds_pointer(t)) {
             sema_error_at(c, it->params[i].pos,
                           "`keep` stands on a parameter that holds a pointer");
         }

@@ -12,11 +12,15 @@ extern fn anti_rt_atomic_store(address: ?*byte, width: int, value: int);
 /// Register the function that runs before `fatal` ends the program.
 ///
 /// One function is registered at a time, and a later call replaces the one
-/// before it.
-pub fn on_fatal(keep f: fn())
+/// before it. `f` points at a variable that holds the function, as in
+/// `let f: fn() = last_words; error.on_fatal(&f);`.
+pub fn on_fatal(f: *fn())
 {
+	/* DESIGN: a parameter of function type never outlives the call, by F-7 of
+	   docs/v2-spec.md. A variable of function type holds a named function, by
+	   F-8, so the function to store comes through a pointer to one. */
 	let raw = 0;
-	*(&raw as *?fn()) = f;
+	*(&raw as *?fn()) = *f;
 	anti_rt_atomic_store(&lang.fatal_hook as *byte, size_of(?fn()), raw);
 }
 

@@ -160,7 +160,7 @@ static void dump_type(struct dumper *d, int depth, const struct type_expr *t)
         dump_type(d, depth + 1, t->element);
         break;
     case TYPEX_FN:
-        text_append(d->out, t->keep ? "type keep " : "type ");
+        text_append(d->out, "type ");
         text_append(d->out, t->nullable ? "?" : "");
         text_append(d->out, t->worker ? "worker fn" : "fn");
         end(d, start, NULL);

@@ -65,7 +65,8 @@ fn main(args: []str) -> int
 {
 	rl.SetTraceLogLevel(rl.TraceLogLevel.LOG_ERROR as c.int);
 	__sanitizer_install_malloc_and_free_hooks(made, freed);
-	kind.open(&value as *byte, print_count);
+	let last: fn(?*byte) = print_count;
+	kind.open(&value as *byte, &last);
 	let ping = audio.tone(880.0, 0.08);
 	rl.SetMasterVolume(0.0);
 	io.println(f"refused {count_refused > 0}");
@@ -75,7 +76,8 @@ fn main(args: []str) -> int
 	ping.play();
 	song.play();
 	audio.update();
-	kind.open(&value as *byte, start_count);
+	let first: fn(?*byte) = start_count;
+	kind.open(&value as *byte, &first);
 	thread.start(ender, 7);
 	// A join would run the job on this thread. Nothing comes on the channel.
 	let never = alloc thread.Channel<int>(1);

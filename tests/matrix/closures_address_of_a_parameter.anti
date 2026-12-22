@@ -1,0 +1,15 @@
+//! `&f` of a parameter of function type would let another function store it.
+
+fn store(f: *fn())
+{
+}
+
+fn give(f: fn())
+{
+	store(&f);
+}
+
+fn main() -> int
+{
+	return 0;
+}

@@ -664,7 +664,6 @@ static struct type *resolve_fn_type(struct checker *c, struct type_expr *t)
     for (i = 0; i < t->param_count; i++) {
         t->params[i]->of_param = true;
         params[i] = sema_param_form(c, sema_resolve_type(c, t->params[i]),
-                                    t->params[i]->keep,
                                     t->params[i]->pos);
         if (sema_is_error(params[i])) {
             return params[i];
@@ -761,12 +760,11 @@ static struct type *resolve_type_inner(struct checker *c, struct type_expr *t)
     return sema_builtin(c, TYPE_ERROR);
 }
 
-/* DESIGN: a parameter of function type does not keep its argument unless
-   it is marked `keep`. It then takes the form of two words, the code and
-   a context. A `keep` parameter holds the one C function pointer, as a
-   field and a global do, and so does every parameter of an `extern fn`,
-   since a closure cannot reach C. */
-struct type *sema_param_form(struct checker *c, struct type *t, bool keep,
+/* DESIGN: a parameter of function type is two words, the code and a
+   context, by `F-5` of docs/v2-spec.md, since `F-7` keeps the context in
+   the call. A parameter of an `extern fn` or an `export fn` is the one C
+   function pointer, by `F-11`, as a field and a module variable are. */
+struct type *sema_param_form(struct checker *c, struct type *t,
                              struct pos pos)
 {
     bool fn = t->kind == TYPE_FN;
@@ -780,7 +778,7 @@ struct type *sema_param_form(struct checker *c, struct type *t, bool keep,
     if (!fn) {
         return t;
     }
-    return types_fn_form(c->types, t, !keep && !c->ctx.plain_fns);
+    return types_fn_form(c->types, t, !c->ctx.plain_fns);
 }
 
 bool sema_refuse_deep(struct checker *c, struct pos pos,
@@ -968,7 +966,7 @@ static void record_keeps(struct checker *c, const struct item *it)
     for (i = 0; i < count; i++) {
         const struct param *p = i < extra ? NULL : &it->params[i - extra];
         bool keep = p == NULL ? it->keep_self
-                              : p->keep && p->type->kind != TYPEX_FN;
+                              : p->keep;
         if (!keep) {
             continue;
         }
@@ -1025,14 +1023,13 @@ static struct type *function_type_of(struct checker *c, struct item *it)
         params[0] = types_pointer(c->types, owner->symbol->type);
     }
     next = c->ctx;
-    next.plain_fns = it->kind == ITEM_EXTERN_FN;
+    next.plain_fns = it->kind == ITEM_EXTERN_FN || it->exported;
     for (i = 0; i < it->param_count; i++) {
         sema_enter(c, &next, &saved);
         it->params[i].type->of_param = it->kind != ITEM_EXTERN_FN;
         params[i + extra] = sema_resolve_type(c, it->params[i].type);
         if (!signs || sema_class_of_value(params[i + extra]) == NULL) {
             params[i + extra] = sema_param_form(c, params[i + extra],
-                                                it->params[i].keep,
                                                 it->params[i].pos);
         }
         sema_leave(c, &saved);
@@ -1041,7 +1038,9 @@ static struct type *function_type_of(struct checker *c, struct item *it)
         }
     }
     if (it->result != NULL) {
+        sema_enter(c, &next, &saved);
         result = sema_resolve_type(c, it->result);
+        sema_leave(c, &saved);
     }
     if (it->result != NULL && sema_is_error(result)) {
         return result;

@@ -1,0 +1,4 @@
+modules_c_function_pointer_that_may_fail.anti:6:16: error: the parameter `f` of `extern fn take` holds a function type with `may fail`, and a C function pointer cannot fail
+modules_c_function_pointer_that_may_fail.anti:7:21: error: the result of `extern fn give` holds a function type with `may fail`, and a C function pointer cannot fail
+modules_c_function_pointer_that_may_fail.anti:9:15: error: the parameter `f` of export fn `run` holds a function type with `may fail`, and a C function pointer cannot fail
+modules_c_function_pointer_that_may_fail.anti:13:21: error: the result of export fn `made` holds a function type with `may fail`, and a C function pointer cannot fail

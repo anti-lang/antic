@@ -1,0 +1,11 @@
+//! The parameter of a function goes into no element of an array.
+
+fn store(all: [][1]?fn(), f: fn())
+{
+	all[0][0] = f;
+}
+
+fn main() -> int
+{
+	return 0;
+}

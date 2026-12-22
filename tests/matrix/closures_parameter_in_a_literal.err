@@ -1,0 +1,3 @@
+closures_parameter_in_a_literal.anti:11:22: error: the function parameter `f` is called or passed on
+closures_parameter_in_a_literal.anti:12:11: error: the function parameter `f` is called or passed on
+closures_parameter_in_a_literal.anti:13:11: error: the function parameter `f` is called or passed on

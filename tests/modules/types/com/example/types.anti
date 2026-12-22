@@ -78,9 +78,9 @@ pub fn row_sum(r: [3]int) -> int
 	return r[0] + r[1] + r[2];
 }
 
-pub fn kept(keep f: fn(int) -> int) -> int
+pub fn kept(f: *fn(int) -> int) -> int
 {
-	return f(2);
+	return (*f)(2);
 }
 
 pub fn unmarked(f: fn(int) -> int) -> int

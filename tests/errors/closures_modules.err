@@ -1,4 +1,5 @@
-closures_modules.anti:16:12: error: `f` is not marked `keep` and cannot be stored
-closures_modules.anti:17:13: error: a closure is never kept, and this one captures `count`
-closures_modules.anti:21:32: error: `f` is not marked `keep` and cannot be stored
-closures_modules.anti:22:33: error: a closure is never kept, and this one captures `count`
+closures_modules.anti:16:12: error: the function parameter `f` is called or passed on
+closures_modules.anti:17:12: error: a closure is never stored, and this one captures `count`
+closures_modules.anti:21:13: error: expected `*fn(int) -> int`, found `fn(int) -> int`
+closures_modules.anti:22:14: error: the function parameter `f` is called or passed on
+closures_modules.anti:23:13: error: expected `*fn(int) -> int`, found `fn(int) -> int`

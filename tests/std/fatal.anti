@@ -12,7 +12,8 @@ fn shutting_down()
 
 fn main() -> int
 {
-	error.on_fatal(shutting_down);
+	let last: fn() = shutting_down;
+	error.on_fatal(&last);
 	let e = lang.Error.new(3, "the end");
 	e.fatal();
 	return 0;

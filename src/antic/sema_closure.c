@@ -100,6 +100,64 @@ void sema_capture(struct checker *c, struct symbol *sym)
     }
 }
 
+struct type *sema_check_fn_place(struct checker *c, struct expr *e,
+                                 struct type *expected)
+{
+    c->fn_place = e;
+    return sema_check_expr(c, e, expected);
+}
+
+/* DESIGN: a parameter of function type is called, passed on as an argument
+   or captured by a literal that is itself an argument, by `F-7` of
+   docs/v2-spec.md, so the context behind it never outlives the call. Every
+   other place of its name is refused here, unless the parent of the name
+   marked the place. A comparison reads the value and hands it to nobody. A
+   `worker fn` is a named function always, by `F-9`, and goes anywhere.
+   Whether the name e of sym is refused. */
+bool sema_refuse_fn_param(struct checker *c, const struct expr *e,
+                          const struct symbol *sym)
+{
+    const struct type *t = sym->type;
+    const struct item *it;
+    bool allowed = c->callee == e || c->fn_place == e;
+
+    if (sym->kind != SYMBOL_PARAM || t == NULL || t->kind != TYPE_FN ||
+        t->worker ||
+        (!t->context && (sym->frame == NULL || !sym->frame->exported))) {
+        return false;
+    }
+    for (it = c->ctx.function; allowed && it != NULL && it != sym->frame;
+         it = it->enclosing) {
+        allowed = it->is_argument;
+    }
+    if (!allowed) {
+        sema_error_at(c, e->pos, "the function parameter `%.*s` is called or "
+                      "passed on", (int)sym->name.length, sym->name.text);
+    }
+    return !allowed;
+}
+
+/* DESIGN: C calls a function pointer without a context, so an `extern fn`
+   and an `export fn` take a named function alone, by `F-11` of
+   docs/v2-spec.md. A function literal is refused whether it captures or
+   not, as the rule says. A function value whose parameter is one word came
+   from C or goes there. Whether arg, a value of type got, is refused at a
+   parameter of type param of the function callee, or of a function value
+   when callee is no function. */
+bool sema_refuse_c_function(struct checker *c, const struct symbol *callee,
+                            const struct expr *arg, const struct type *got,
+                            const struct type *param)
+{
+    if ((callee != NULL && callee->kind == SYMBOL_FN && !callee->exported) ||
+        param->context || param->worker || param->kind != TYPE_FN || got->kind != TYPE_FN ||
+        (!got->context && arg->kind != EXPR_FN)) {
+        return false;
+    }
+    sema_error_at(c, arg->pos,
+                  "a C function pointer takes a named function alone");
+    return true;
+}
+
 /* The deeper of two captured variables, either of which may be NULL. */
 static const struct symbol *deeper_of(const struct symbol *a,
                                       const struct symbol *b)
@@ -252,7 +310,7 @@ static struct type *anonymous_type(struct checker *c, struct item *it,
     }
     for (i = 0; i < it->param_count; i++) {
         struct param *p = &it->params[i];
-        if (p->keep && (p->type == NULL || p->type->kind != TYPEX_FN)) {
+        if (p->keep) {
             sema_error_at(c, p->pos, "an anonymous function keeps no "
                           "parameter, and only a named one takes `keep`");
             return NULL;
@@ -260,9 +318,8 @@ static struct type *anonymous_type(struct checker *c, struct item *it,
         if (p->type != NULL) {
             p->type->of_param = true;
             params[i] = sema_param_form(c, sema_resolve_type(c, p->type),
-                                        p->keep,
                                         p->pos);
-        } else if (target != NULL && !p->keep) {
+        } else if (target != NULL) {
             params[i] = target->params[i];
         } else {
             sema_error_at(c, p->pos, "`%.*s` needs a type, which an "
@@ -344,6 +401,7 @@ struct type *sema_check_anonymous(struct checker *c, struct expr *e,
         target = expected;
     }
     it->enclosing = c->ctx.function;
+    it->is_argument = c->fn_place == e;
     it->capture_count = 0;
     fn = anonymous_type(c, it, target);
     if (fn == NULL) {

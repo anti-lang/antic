@@ -1,0 +1,11 @@
+//! A parameter of function type holds no pointer, so it takes no `keep`. [M-13]
+
+fn call(keep f: fn(int) -> int) -> int
+{
+	return f(1);
+}
+
+fn main() -> int
+{
+	return 0;
+}

@@ -1,0 +1,69 @@
+//! A C function pointer of an `extern fn` and of an `export fn` takes a named
+//! function: by its name, from a local, a field and a pointer to a variable,
+//! which hold a named function alone, and `none` at a `?fn`. State goes to C in
+//! a parameter of its own.
+
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
+extern fn qsort(base: ?*byte, n: c.size_t, size: c.size_t, order: fn(?*byte, ?*byte) -> c.int);
+
+struct Holder
+{
+	order: fn(?*byte, ?*byte) -> c.int,
+}
+
+fn rising(a: ?*byte, b: ?*byte) -> c.int
+{
+	return byte_at(a) - byte_at(b);
+}
+
+fn falling(a: ?*byte, b: ?*byte) -> c.int
+{
+	return byte_at(b) - byte_at(a);
+}
+
+fn byte_at(p: ?*byte) -> c.int
+{
+	let q = p else {
+		return 0;
+	};
+	return *q as c.int;
+}
+
+fn sort(xs: []byte, order: *fn(?*byte, ?*byte) -> c.int)
+{
+	qsort(xs.ptr, xs.len as c.size_t, 1, *order);
+}
+
+fn show(what: str, xs: []byte)
+{
+	printf("%.*s %d %d %d\n".ptr, what.len as c.int, what.ptr, xs[0] as c.int, xs[1] as c.int, xs[2] as c.int);
+}
+
+/// f of context, or -1 without f.
+export fn run(f: ?fn(?*byte) -> c.int, context: ?*byte) -> c.int
+{
+	if f != none {
+		return f(context);
+	}
+	return -1;
+}
+
+fn main() -> int
+{
+	let bytes = [2 as byte, 3, 1];
+	let all = bytes[0..3];
+	qsort(all.ptr, 3, 1, rising);
+	show("by name", all);
+	let order: fn(?*byte, ?*byte) -> c.int = falling;
+	qsort(all.ptr, 3, 1, order);
+	show("from a local", all);
+	let h = Holder { order: rising };
+	qsort(all.ptr, 3, 1, h.order);
+	show("from a field", all);
+	sort(all, &order);
+	show("through a pointer", all);
+	printf("exported %d %d\n".ptr, run(byte_at, &bytes[0]), run(none, none));
+	return 0;
+}

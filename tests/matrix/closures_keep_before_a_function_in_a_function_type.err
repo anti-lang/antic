@@ -1,0 +1,1 @@
+closures_keep_before_a_function_in_a_function_type.anti:6:13: error: a function type carries no `keep` mark

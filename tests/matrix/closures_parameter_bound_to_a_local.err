@@ -1,0 +1,4 @@
+closures_parameter_bound_to_a_local.anti:10:10: error: the function parameter `f` is called or passed on
+closures_parameter_bound_to_a_local.anti:11:13: error: the function parameter `g` is called or passed on
+closures_parameter_bound_to_a_local.anti:14:10: error: the function parameter `g` is called or passed on
+closures_parameter_bound_to_a_local.anti:18:6: error: the function parameter `f` is called or passed on

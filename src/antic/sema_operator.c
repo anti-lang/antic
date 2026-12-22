@@ -46,7 +46,7 @@ static bool binary_operands(struct checker *c, struct expr *e,
         struct type **value_type = l->kind == EXPR_NONE ? right : left;
         struct type **none_type = l->kind == EXPR_NONE ? left : right;
         if (value->kind != EXPR_NONE) {
-            *value_type = sema_whole_optional(sema_check_expr(c, value, outer),
+            *value_type = sema_whole_optional(sema_check_fn_place(c, value, outer),
                                               value);
             if (sema_is_error(*value_type)) {
                 return false;
@@ -71,19 +71,19 @@ static bool binary_operands(struct checker *c, struct expr *e,
            quietly, T437 of docs/audit/tests-findings.md. */
         {
             struct context quiet;
-            *left = sema_check_expr(c, l, outer);
+            *left = sema_check_fn_place(c, l, outer);
             sema_enter_quiet(c, &quiet);
-            *right = sema_check_expr(c, r, outer);
+            *right = sema_check_fn_place(c, r, outer);
             sema_leave(c, &quiet);
             return !sema_is_error(*left) && !sema_is_error(*right);
         }
     }
     if (sema_is_untyped(l) && !sema_is_untyped(r)) {
-        *right = sema_check_expr(c, r, outer);
-        *left = sema_check_expr(c, l, sema_is_error(*right) ? outer : *right);
+        *right = sema_check_fn_place(c, r, outer);
+        *left = sema_check_fn_place(c, l, sema_is_error(*right) ? outer : *right);
     } else {
-        *left = sema_check_expr(c, l, outer);
-        *right = sema_check_expr(
+        *left = sema_check_fn_place(c, l, outer);
+        *right = sema_check_fn_place(
             c, r,
             sema_is_error(*left) ? outer
             : sema_is_untyped(r)
@@ -768,13 +768,21 @@ static struct type *check_coalesce(struct checker *c, struct expr *e,
     struct type *hint = NULL;
     struct type *left;
     struct type *got;
+    /* What stands on both sides is what the whole hands on. */
+    bool passed = c->fn_place == e;
     bool nested;
 
     if (expected != NULL && !sema_is_error(expected)) {
         hint = types_is_nullable(expected) ? expected
                                           : types_with_none(c->types, expected);
     }
+    if (passed) {
+        c->fn_place = e->as.binary.left;
+    }
     left = sema_check_expr(c, e->as.binary.left, hint);
+    if (passed) {
+        c->fn_place = right;
+    }
     if (!sema_is_error(left) && !types_is_nullable(left)) {
         sema_error_at(c, e->pos,
                       "`??` follows a value of type `?*T` or `?T`, found `%s`",

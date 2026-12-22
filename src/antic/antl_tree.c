@@ -676,7 +676,6 @@ static void io_typex_body(struct io *io, struct type_expr *x)
     io_bool(io, &x->may_fail);
     io_bool(io, &x->never);
     io_bool(io, &x->worker);
-    io_bool(io, &x->keep);
     io_type(io, &x->type);
 }
 

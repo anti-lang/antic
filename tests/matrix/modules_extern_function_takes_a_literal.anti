@@ -1,0 +1,18 @@
+//! A function literal never reaches C, whether it captures or not: a C function
+//! pointer takes a named function alone. [F-11]
+
+import anti.c;
+
+extern fn atexit(f: fn()) -> c.int;
+
+export fn run(f: fn())
+{
+	f();
+}
+
+fn main() -> int
+{
+	atexit(fn() { });
+	run(fn() { });
+	return 0;
+}

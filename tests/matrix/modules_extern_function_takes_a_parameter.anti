@@ -1,0 +1,15 @@
+//! The parameter of a function never reaches C, since it may hold a closure.
+
+import anti.c;
+
+extern fn atexit(f: fn()) -> c.int;
+
+fn give(f: fn())
+{
+	atexit(f);
+}
+
+fn main() -> int
+{
+	return 0;
+}

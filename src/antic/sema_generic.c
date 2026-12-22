@@ -1434,8 +1434,7 @@ static void unify(struct type *param, struct type *arg,
     }
     /* DESIGN: a type argument of function type is the plain form, one C
        function pointer. A function type is that wherever a type stands
-       but at a parameter. A closure, or a parameter of the form of two
-       words, that gives it is held to the rules of `keep`, as at a
+       but at a parameter. A closure that gives it is refused, as at a
        field. */
     if (param->kind == TYPE_PARAM) {
         if (arg->kind == TYPE_FN && arg->context) {
@@ -1779,7 +1778,7 @@ static struct type *infer(struct checker *c, struct expr *e,
         if (!open || e->as.call.args[i]->kind == EXPR_NONE) {
             continue;
         }
-        t = sema_check_expr(c, e->as.call.args[i], NULL);
+        t = sema_check_fn_place(c, e->as.call.args[i], NULL);
         g->prechecked[i] = t;
         if (sema_is_error(t)) {
             return t;

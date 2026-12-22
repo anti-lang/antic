@@ -115,13 +115,6 @@ static size_t declared_params(const struct type *t)
                : t->param_count;
 }
 
-/* Whether keyword declares a function of C, whose parameters of function
-   type are C function pointers without a mark. */
-static bool c_function(const char *keyword)
-{
-    return strstr(keyword, "extern") != NULL;
-}
-
 /* DESIGN: a generic shows its type parameters after its name, each with
    its constraints as the declaration wrote them, `<T: lt + eq, U>`.
    The library file carries them in the public interface. */
@@ -221,11 +214,6 @@ static void fn_signature(struct text *out, const struct fn_shown *f)
     for (i = 0; i < f->param_count && first + i < f->type->param_count; i++) {
         const struct type *p = f->type->params[first + i];
         text_append(out, i > 0 || f->self ? ", " : "");
-        /* A parameter of function type carries its mark in its type. An
-           `extern fn` takes C function pointers alone and writes none. */
-        if (p->kind == TYPE_FN && !c_function(f->keyword)) {
-            text_append(out, !p->context ? "keep " : "");
-        }
         text_append(out, sema_keeps(f->symbol, first + i) ? "keep " : "");
         if (f->params != NULL && f->params[i].length > 0) {
             text_appendf(out, "%.*s: ", (int)f->params[i].length,

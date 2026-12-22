@@ -482,26 +482,26 @@ fn give_function<F>(ok: bool, v: F) -> F may fail
 	return v;
 }
 
-fn kind_function(ok: bool, keep a: fn(int) -> int, keep b: fn(int) -> int) -> int
+fn kind_function(ok: bool, a: *fn(int) -> int, b: *fn(int) -> int) -> int
 {
-	let got = give_function<fn(int) -> int>(ok, a) catch {
-		yield b;
+	let got = give_function<fn(int) -> int>(ok, *a) catch {
+		yield *b;
 	};
 	return (got(5) as c.int) as int;
 }
 
-fn give_failing(ok: bool, keep v: fn(int) -> int may fail) -> fn(int) -> int may fail may fail
+fn give_failing(ok: bool, v: *fn(int) -> int may fail) -> fn(int) -> int may fail may fail
 {
 	if !ok {
 		fail "no may-fail function value";
 	}
-	return v;
+	return *v;
 }
 
-fn kind_failing(ok: bool, keep a: fn(int) -> int may fail, keep b: fn(int) -> int may fail) -> int
+fn kind_failing(ok: bool, a: *fn(int) -> int may fail, b: *fn(int) -> int may fail) -> int
 {
 	let got = give_failing(ok, a) catch {
-		yield b;
+		yield *b;
 	};
 	return (result_of(got) as c.int) as int;
 }
@@ -609,10 +609,14 @@ fn main() -> int
 		kind_union(false, Word { n: 7 }, Word { n: 8 }) as c.int);
 	printf("enum: %d %d\n".ptr, kind_enum(true, Level.High, Level.Low) as c.int,
 		kind_enum(false, Level.High, Level.Low) as c.int);
-	printf("function value: %d %d\n".ptr, kind_function(true, twice, thrice) as c.int,
-		kind_function(false, twice, thrice) as c.int);
-	printf("may-fail function value: %d %d\n".ptr, kind_failing(true, failing, passing) as c.int,
-		kind_failing(false, failing, passing) as c.int);
+	let plain_a: fn(int) -> int = twice;
+	let plain_b: fn(int) -> int = thrice;
+	let risky_a: fn(int) -> int may fail = failing;
+	let risky_b: fn(int) -> int may fail = passing;
+	printf("function value: %d %d\n".ptr, kind_function(true, &plain_a, &plain_b) as c.int,
+		kind_function(false, &plain_a, &plain_b) as c.int);
+	printf("may-fail function value: %d %d\n".ptr, kind_failing(true, &risky_a, &risky_b) as c.int,
+		kind_failing(false, &risky_a, &risky_b) as c.int);
 	printf("interface: %d %d\n".ptr, kind_interface(true, tag_a, tag_b) as c.int,
 		kind_interface(false, tag_a, tag_b) as c.int);
 	printf("nullable pointer: %d %d\n".ptr, kind_nullable(true, &one, none) as c.int,

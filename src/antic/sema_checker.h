@@ -79,8 +79,8 @@ struct context {
     int quiet;                  /* above 0, errors are not reported */
     bool target_sized;          /* a symbolic array length is allowed */
     /* A function type holds one C function pointer in every place, a
-       parameter of it included. The parameters of an `extern fn` are
-       checked so. */
+       parameter of it included. The signature of an `extern fn` and of an
+       `export fn` and the fields of an exported struct are checked so. */
     bool plain_fns;
 };
 
@@ -154,6 +154,9 @@ struct checker {
     /* The callee of the call checked now, which may name a generic
        function without its arguments. */
     const struct expr *callee;
+    /* The expression checked now that stands where a function parameter
+       may: an argument of a call or an operand of a comparison. */
+    const struct expr *fn_place;
     /* The copies named before the functions had their types, whose
        constraints are checked once they do. */
     struct pending_check *pending;
@@ -354,7 +357,7 @@ struct type *sema_resolve_pointee(struct checker *c, struct type_expr *t);
    type, or NULL. Returns whether there was such a type. */
 bool sema_refuse_deep(struct checker *c, struct pos pos,
                       const struct name *generic);
-struct type *sema_param_form(struct checker *c, struct type *t, bool keep,
+struct type *sema_param_form(struct checker *c, struct type *t,
                              struct pos pos);
 struct symbol *sema_std_function(struct checker *c, struct pos pos,
                                  const char *what, const struct name *module,
@@ -691,6 +694,14 @@ const struct item *sema_named_function(const struct checker *c);
 bool sema_checks_as_part_of(const struct checker *c, const char *text,
                             size_t length);
 void sema_capture(struct checker *c, struct symbol *sym);
+/* sema_check_expr of e where a function parameter may stand. */
+struct type *sema_check_fn_place(struct checker *c, struct expr *e,
+                                 struct type *expected);
+bool sema_refuse_fn_param(struct checker *c, const struct expr *e,
+                          const struct symbol *sym);
+bool sema_refuse_c_function(struct checker *c, const struct symbol *callee,
+                            const struct expr *arg, const struct type *got,
+                            const struct type *param);
 const struct symbol *sema_held_deepest(const struct expr *e);
 void sema_check_closure_lifetime(struct checker *c,
                                  const struct expr *target,

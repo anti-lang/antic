@@ -202,10 +202,10 @@ Whether a value of one type equals itself, beside one of another.
 ## hold
 
 ```anti
-pub fn hold(f: fn(int) -> int, keep g: fn(int) -> int)
+pub fn hold(f: fn(int) -> int, g: *fn(int) -> int)
 ```
 
-Keeps the second function for a later call.
+Keeps the function that the second points at for a later call.
 
 ## remember
 

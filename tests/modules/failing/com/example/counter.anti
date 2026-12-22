@@ -23,10 +23,10 @@ pub fn twice_by(f: fn(int) -> int may fail, n: int) -> int may fail
 /// f of n, or n when there is no f.
 pub fn apply_or(f: ?fn(int) -> int, n: int) -> int
 {
-	let g = f else {
+	if f == none {
 		return n;
-	};
-	return g(n);
+	}
+	return f(n);
 }
 
 /// A counter with a limit.

@@ -75,8 +75,6 @@ struct anti_opt_i32 half(int32_t n);
 int32_t value_of(Link * /* non-null */ l);
 /** The larger of the two limits. */
 int32_t limit_of(Limits l);
-/** The result of a function that may fail, or zero. */
-int32_t attempt(struct anti_Error *(*f)(int32_t, int32_t * /* non-null */, void *), void *f_context, int32_t n);
 /** The whole of a union. */
 uint64_t whole_of(Either e);
 

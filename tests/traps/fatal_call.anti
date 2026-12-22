@@ -35,7 +35,8 @@ fn pick(p: ?*Cell) -> int
 
 fn main() -> int
 {
-	error.on_fatal(last_words);
+	let last: fn() = last_words;
+	error.on_fatal(&last);
 	let cell = Cell { v: 1 };
 	let sum = pick(&cell);
 	return sum + pick(none);

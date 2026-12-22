@@ -88,15 +88,6 @@ export fn limit_of(l: Limits) -> i32
 	return l.SIZE_MAX + l.UINT8_MAX as i32;
 }
 
-/// The result of a function that may fail, or zero.
-export fn attempt(f: fn(i32) -> i32 may fail, n: i32) -> i32
-{
-	let v = f(n) catch {
-		return 0;
-	};
-	return v;
-}
-
 /// The whole of a union.
 export fn whole_of(e: Either) -> u64
 {

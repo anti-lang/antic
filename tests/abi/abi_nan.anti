@@ -6,15 +6,15 @@
 //! returns. A NaN reaches C through a function value of two words whose context
 //! is null, through a function pointer that C filled and through a closure that
 //! passes it on, by Q1 of "Answers of 2026-11-07, second set". C passes a
-//! callback with a context of its own to a function the program exports, which
-//! passes a NaN to it directly and through `apply`, by Q3 of "Answers of
-//! 2026-11-07, third set". Such a callback returns a NaN of C, which the thunk
-//! hands on as it came, by Q2 of "Answers of 2026-11-07, fourth set". The
-//! exported function hands it to C, writes it into a union and stores it
-//! through a pointer of C, and each gives the canonical NaN. Each line holds
-//! the bits of three NaNs: 0/0 of a zero read at run time, whose sign follows
-//! the processor, its negation and a negative NaN with a payload. Every target
-//! gives the canonical NaN for all three.
+//! callback and its context to a function the program exports, which passes a
+//! NaN to it directly and in a closure, by Q3 of "Answers of 2026-11-07, third
+//! set". Such a callback returns a NaN of C, which antic takes as it came, by
+//! Q2 of "Answers of 2026-11-07, fourth set". The exported function hands it to
+//! C, writes it into a union and stores it through a pointer of C, and each
+//! gives the canonical NaN. Each line holds the bits of three NaNs: 0/0 of a
+//! zero read at run time, whose sign follows the processor, its negation and a
+//! negative NaN with a payload. Every target gives the canonical NaN for all
+//! three.
 
 // [T-2] [B-9]
 import anti.c;
@@ -148,31 +148,31 @@ fn closure(z: f32, kind: int) -> c.uint
 	return bits;
 }
 
-/// Pass NaN number `kind` to `f`, a callback of C with a context of its own,
-/// directly when `through` is 0 and through `apply` otherwise.
-export fn anti_nan_pass(f: fn(c.float) -> c.float, z: c.float, kind: c.int,
-	through: c.int) -> c.float
+/// Pass NaN number `kind` to `f`, a callback of C, with its context. The call
+/// is direct when `through` is 0 and in a closure that `apply` calls otherwise.
+export fn anti_nan_pass(f: fn(c.float, ?*byte) -> c.float, context: ?*byte,
+	z: c.float, kind: c.int, through: c.int) -> c.float
 {
 	if through == 0 {
-		return f(make(z, kind as int));
+		return f(make(z, kind as int), context);
 	}
-	return apply(f, make(z, kind as int));
+	return apply(fn(v) { return f(v, context); }, make(z, kind as int));
 }
 
-/// The bits of NaN number `kind` that `f`, a callback of C with a context of
-/// its own, returns. They are handed to C when `how` is 0, written into a union
-/// when it is 1 and stored through `out` of C otherwise.
-export fn anti_nan_result(f: fn(c.float) -> c.float, kind: c.float, how: c.int,
-	out: *c.float) -> c.uint
+/// The bits of NaN number `kind` that `f`, a callback of C, returns with its
+/// context. They are handed to C when `how` is 0, written into a union when it
+/// is 1 and stored through `out` of C otherwise.
+export fn anti_nan_result(f: fn(c.float, ?*byte) -> c.float, context: ?*byte,
+	kind: c.float, how: c.int, out: *c.float) -> c.uint
 {
 	if how == 0 {
-		return nan_bits32(f(kind));
+		return nan_bits32(f(kind, context));
 	}
 	if how == 1 {
-		let b = Bits32 { f: f(kind) };
+		let b = Bits32 { f: f(kind, context) };
 		return b.u;
 	}
-	*out = f(kind);
+	*out = f(kind, context);
 	return 0;
 }
 

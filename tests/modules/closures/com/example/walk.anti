@@ -1,6 +1,6 @@
-//! A library whose functions take functions. The library file carries each
-//! parameter in its form: two words where the parameter does not keep its
-//! argument, and one C function pointer where it is `keep`.
+//! A library whose functions take functions. A parameter of function type is
+//! called and passed on, by [F-7], and one that stores a function takes a
+//! pointer to the variable that holds it, by [F-8].
 
 /// Call f on every element of items.
 pub fn each(items: []int, f: fn(int))
@@ -11,7 +11,7 @@ pub fn each(items: []int, f: fn(int))
 }
 
 /// The sum of f over items.
-pub fn map_sum(items: []int, keep f: fn(int) -> int) -> int
+pub fn map_sum(items: []int, f: fn(int) -> int) -> int
 {
 	return sum_of(items, f);
 }
@@ -30,10 +30,10 @@ pub class Button
 {
 	pub click: fn(int) -> int = same,
 
-	/// Keep f, which runs on every click.
-	pub fn on_click(self, keep f: fn(int) -> int)
+	/// Keep the function that f points at, which runs on every click.
+	pub fn on_click(self, f: *fn(int) -> int)
 	{
-		self.click = f;
+		self.click = *f;
 	}
 
 	/// Call f with each of the first n numbers.
@@ -50,10 +50,10 @@ pub class Timer
 {
 	pub tick: fn(int) -> int = same,
 
-	/// Keep f, which runs on every tick.
-	pub fn on_tick(self, keep f: fn(int) -> int)
+	/// Keep the function that f points at, which runs on every tick.
+	pub fn on_tick(self, f: *fn(int) -> int)
 	{
-		self.tick = f;
+		self.tick = *f;
 	}
 
 	/// The sum of the ticks of the first n numbers.

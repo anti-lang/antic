@@ -1,0 +1,61 @@
+//! A parameter of function type is called, passed on and captured by a literal
+//! that is itself an argument, and it is compared. A `?fn` narrows by a test
+//! and falls back with `??`.
+
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
+
+fn twice(n: int) -> int
+{
+	return n * 2;
+}
+
+fn apply(f: fn(int) -> int, n: int) -> int
+{
+	return f(n);
+}
+
+fn passed_on(f: fn(int) -> int) -> int
+{
+	return apply(f, 3);
+}
+
+fn captured(f: fn(int) -> int) -> int
+{
+	return apply(fn(n) { return f(n) + 1; }, 3);
+}
+
+fn captured_deep(f: fn(int) -> int) -> int
+{
+	return apply(fn(n) { return apply(fn(k) { return f(k) + n; }, 1); }, 3);
+}
+
+fn narrowed(f: ?fn(int) -> int) -> int
+{
+	if f != none {
+		return f(5);
+	}
+	return -1;
+}
+
+fn fallen_back(f: ?fn(int) -> int) -> int
+{
+	return apply(f ?? twice, 6);
+}
+
+fn compared(f: fn(int) -> int, g: fn(int) -> int) -> int
+{
+	return (f == g) as int + (f != twice) as int * 2;
+}
+
+fn main() -> int
+{
+	let k = 10;
+	printf("passed on %lld %lld\n".ptr, passed_on(twice), passed_on(fn(n) { return n + k; }));
+	printf("captured %lld %lld\n".ptr, captured(twice), captured_deep(fn(n) { return n + k; }));
+	printf("narrowed %lld %lld\n".ptr, narrowed(none), narrowed(fn(n) { return n + k; }));
+	printf("fallen back %lld %lld\n".ptr, fallen_back(none), fallen_back(fn(n) { return n + k; }));
+	printf("compared %lld %lld\n".ptr, compared(twice, twice), compared(fn(n) { return n; }, twice));
+	return 0;
+}

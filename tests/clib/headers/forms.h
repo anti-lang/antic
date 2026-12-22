@@ -39,9 +39,9 @@ static const char QUOTED[] = "say \"caf\303\251\" at C:\\";
 /** A pointer, a pointer that may be none and an array in one tuple. */
 struct anti_tuple_ptr_int_optr_int_a2_int parts(int64_t * /* non-null */ p, int64_t *q);
 /** A function that takes a function and calls it. */
-int64_t apply(int64_t (*f)(int64_t, void *), void *f_context, int64_t x);
+int64_t apply(int64_t (*f)(int64_t, uint8_t *), uint8_t *context, int64_t x);
 /** A function that takes a function of no parameter. */
-void run(void (*f)(void *), void *f_context);
+void run(void (*f)(void));
 /** The whole of a word. */
 uint32_t whole(Word w);
 

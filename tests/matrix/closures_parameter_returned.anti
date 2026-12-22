@@ -1,0 +1,11 @@
+//! The parameter of a function is no result of it.
+
+fn give(f: fn()) -> fn()
+{
+	return f;
+}
+
+fn main() -> int
+{
+	return 0;
+}

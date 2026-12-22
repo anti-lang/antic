@@ -33,9 +33,9 @@ struct anti_tuple_i32_i32 {
 };
 
 /** Apply f to a point, a pair and a color. */
-int32_t apply(int32_t (*f)(Point, struct anti_tuple_i32_i32, int32_t, void *), void *f_context);
+int32_t apply(int32_t (*f)(Point, struct anti_tuple_i32_i32, int32_t, uint8_t *), uint8_t *context);
 /** Call g with a function of the library that adds one. */
-int32_t nest(int32_t (*g)(int32_t (*)(int32_t, void *), void *, void *), void *g_context);
+int32_t nest(int32_t (*g)(int32_t (*)(int32_t), uint8_t *), uint8_t *context);
 
 #ifdef __cplusplus
 }

@@ -94,7 +94,7 @@ fn narrowed(p: *collection.List<int>) -> bool
 /// Type arguments that are function types with the marks of a parameter.
 fn marked() -> int
 {
-	let a = size<fn(keep fn(int) -> int) -> int>();
+	let a = size<fn(*fn(int) -> int) -> int>();
 	let b = size<fn(*int) -> int>();
 	let points = alloc [2]Point;
 	delete(points);
