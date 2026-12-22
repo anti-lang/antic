@@ -1,16 +1,13 @@
-# tests/test_areas.cmake run as a script gives `./c test changed` what a
-# change selects: the words of the map for each changed path, the tests
-# whose lines a change of tests/known-failures.txt adds or removes, and the
-# tests of the loops whose lists of cases a change of tests/CMakeLists.txt
-# changes, with the tests registered from the lines it adds outside a list,
-# or every test. Run with cmake -P and these values:
+# tests/test_areas.cmake run as a script chooses the tests of `./c test
+# changed` and `./c test areas`: the words of the map for each changed path,
+# the tests whose lines a change of tests/known-failures.txt adds or
+# removes, the tests that the changed lines of tests/CMakeLists.txt
+# register, and the tests of the areas with their report. A line that ties
+# to no test gives the area core and never every test. Run with cmake -P
+# and these values:
 #   AREAS  tests/test_areas.cmake
 #   MAP    tests/test-areas.txt
 #   WORK   a directory for the files
-#
-# The cases of the words read the map of the tree, so they hold answer 1
-# of "Answers of 2026-11-28" in docs/decisions.md: a change of src/antic/,
-# src/rt/ or src/std/ selects the unit tests and the guards alone.
 
 cmake_minimum_required(VERSION 3.21)
 
@@ -43,16 +40,16 @@ function(selection_case name expected select)
 endfunction()
 
 # The words of the map for each path, in the order of the paths.
-set(paths src/antic/lexer.c src/rt/sync.c src/std/anti/lang.anti
-    src/anti/build.c src/native/pcre2.cmake tests/known-failures.txt
-    tests/CMakeLists.txt tests/errors/layout.anti tests/runners/run_expect.cmake
-    tools/fuzz/run.cmake tools/get-clang.cmake tools/keys/release.pem
-    docs/notes/llvm.md no/such/path)
+set(map "areas: core flow unit\ndocs/ none\nsrc/a.* programs flow core\ntools/*-pin core\ntests/list.txt lines\ntests/ named\ntest program_ flow\n")
+file(WRITE "${WORK}/map.txt" "${map}")
+set(paths docs/a.md src/a.c src/a.h src/b.c tools/x-pin tools/keys/x-pin
+    tests/list.txt tests/runners/a.cmake)
 list(JOIN paths "\n" text)
 file(WRITE "${WORK}/paths.txt" "${text}\n")
 selection_case(words
-    "src/antic/lexer.c unit repo;src/rt/sync.c unit repo;src/std/anti/lang.anti unit repo;src/anti/build.c tool;src/native/pcre2.cmake runtime packaging;tests/known-failures.txt lines;tests/CMakeLists.txt cases;tests/errors/layout.anti named;tests/runners/run_expect.cmake all;tools/fuzz/run.cmake compiler;tools/get-clang.cmake all;tools/keys/release.pem packaging;docs/notes/llvm.md none;no/such/path all"
-    words "-DMAP=${MAP}" "-DPATHS=${WORK}/paths.txt")
+    "docs/a.md none;src/a.c programs flow core;src/a.h programs flow core;src/b.c ;tools/x-pin core;tools/keys/x-pin ;tests/list.txt lines;tests/runners/a.cmake named"
+    words "-DMAP=${WORK}/map.txt" "-DPATHS=${WORK}/paths.txt")
+selection_case(areas "core;flow;unit" areas "-DMAP=${WORK}/map.txt")
 
 # The lines of tests/known-failures.txt. Each names a test of the tree by
 # its first word.
@@ -68,9 +65,11 @@ lines_case(lines_removed clib_created
     "${head}@@ -22 +21,0 @@\n-clib_created T441 It fails.\n")
 lines_case(lines_both "clib_created;unit_modules"
     "${head}@@ -20,0 +21 @@\n+unit_modules T443 It fails.\n@@ -22 +23 @@\n-clib_created T441 It fails.\n+clib_created T441 It fails twice.\n")
-lines_case(lines_comment all "${head}@@ -3 +3 @@\n-# One line.\n+# One line each.\n")
-lines_case(lines_empty all "${head}@@ -3,0 +4 @@\n+\n")
-lines_case(lines_unknown all "${head}@@ -20,0 +21 @@\n+no_such_test T999 It fails.\n")
+lines_case(lines_comment "" "${head}@@ -3 +3 @@\n-# One line.\n+# One line each.\n")
+lines_case(lines_empty "" "${head}@@ -3,0 +4 @@\n+\n")
+lines_case(lines_unknown "area core" "${head}@@ -20,0 +21 @@\n+no_such_test T999 It fails.\n")
+lines_case(lines_unknown_beside "clib_created;area core"
+    "${head}@@ -20,0 +21,2 @@\n+no_such_test T999 It fails.\n+clib_created T441 It fails.\n")
 
 # The lists of cases of tests/CMakeLists.txt. The list of tests holds the
 # line of each registration, as ctest --show-only=json-v1 writes it, and
@@ -262,15 +261,16 @@ cases_case(cases_comment_removed "" "${head}@@ -1 +0,0 @@\n-x\n")
 cases_case(cases_blank "" "${head}@@ -15,0 +21 @@\n+\n")
 cases_case(cases_comment_and_case "tool_four;tool_one"
     "${head}@@ -8,0 +10 @@\n+x\n@@ -9 +11 @@\n-x\n+x\n")
-cases_case(cases_text all "${head}@@ -15,0 +19 @@\n+x\n")
-# A line outside a list, the first line of a list and a line of the body
-# of its loop select every test.
-cases_case(cases_registration all "${head}@@ -13 +15 @@\n-x\n+x\n")
-cases_case(cases_opener all "${head}@@ -2 +2 @@\n-x\n+x\n")
-cases_case(cases_body all "${head}@@ -6 +7 @@\n-x\n+x\n")
+cases_case(cases_text "area core" "${head}@@ -15,0 +19 @@\n+x\n")
+# A changed line outside a list selects the tests its command registers.
+# The first line of a list and a line of the body of its loop select the
+# area core.
+cases_case(cases_registration other "${head}@@ -13 +15 @@\n-x\n+x\n")
+cases_case(cases_opener "area core" "${head}@@ -2 +2 @@\n-x\n+x\n")
+cases_case(cases_body "error_alpha;error_beta;error_gamma"
+    "${head}@@ -6 +7 @@\n-x\n+x\n")
 # Lines added outside a list select the tests that ctest registers from
-# them, through any frame of the file, by answer 1 of "Answers of
-# 2026-11-28, second set": a new add_test, a new call of a helper whose
+# them, through any frame of the file: a new add_test, a new call of a helper whose
 # add_test stands in another file, and a registration over two lines.
 cases_case(cases_new_test probe "${head}@@ -21,0 +22 @@\n+x\n")
 cases_case(cases_new_call helper_delta "${head}@@ -21,0 +23 @@\n+x\n")
@@ -279,15 +279,65 @@ cases_case(cases_new_three "helper_delta;long;probe"
     "${head}@@ -21,0 +22,4 @@\n+x\n+x\n+x\n+x\n")
 cases_case(cases_new_and_case "probe;tool_four;tool_one"
     "${head}@@ -9 +11 @@\n-x\n+x\n@@ -21,0 +22 @@\n+x\n")
-# An added line that registers no test, the second line of a registration
-# without its first, and an added line beside a removed one outside a
-# list select every test.
-cases_case(cases_new_set all "${head}@@ -21,0 +26 @@\n+x\n")
-cases_case(cases_new_part all "${head}@@ -21,0 +25 @@\n+x\n")
-cases_case(cases_new_changed all "${head}@@ -13 +15,8 @@\n-x\n+x\n+x\n+x\n+x\n+x\n+x\n+x\n+x\n")
+# A line that registers no test selects core, the second line of a
+# registration the tests of its command, and a line beside a removed one
+# its own tests.
+cases_case(cases_new_set "area core" "${head}@@ -21,0 +26 @@\n+x\n")
+cases_case(cases_new_part long "${head}@@ -21,0 +25 @@\n+x\n")
+cases_case(cases_new_set_and_test "probe;area core"
+    "${head}@@ -21,0 +22 @@\n+x\n@@ -21,0 +26 @@\n+x\n")
 # The removal of a case alone, and a list whose loop registers no test.
-cases_case(cases_removed all "${head}@@ -3 +2,0 @@\n-x\n")
-cases_case(cases_no_loop all "${head}@@ -15 +17 @@\n-x\n+x\n")
+cases_case(cases_removed "area core" "${head}@@ -3 +2,0 @@\n-x\n")
+cases_case(cases_no_loop "area core" "${head}@@ -15 +17 @@\n-x\n+x\n")
+
+# The tests of the areas. A path with programs leaves out the refusals
+# unless another path asks for its area without it, and a test with modes
+# runs only when asked. The report names each area, its tests and its
+# paths.
+file(WRITE "${WORK}/list-a.txt" "run_dev flow modes\nrun_checks flow\nno flow refusal\nbasic text core\n")
+file(WRITE "${WORK}/list-b.txt" "one unit\ntwo text\nother types\n")
+file(WRITE "${WORK}/no-ties.txt" "")
+function(tests_case name expected report words tied modes base)
+    file(WRITE "${WORK}/${name}.words" "${words}")
+    file(WRITE "${WORK}/${name}.tied" "${tied}")
+    selection_case(${name} "${expected}" tests
+        "-DLISTS=${WORK}/list-a.txt,${WORK}/list-b.txt"
+        "-DWORDS=${WORK}/${name}.words" "-DTIED=${WORK}/${name}.tied"
+        "-DMODES=${modes}" "-DBASE=${base}" "-DREPORT=${WORK}/${name}.report")
+    file(STRINGS "${WORK}/${name}.report" lines)
+    if(NOT "${lines}" STREQUAL "${report}")
+        string(APPEND failures
+            "${name}: reported `${lines}`, not `${report}`\n")
+    endif()
+    set(failures "${failures}" PARENT_SCOPE)
+endfunction()
+tests_case(tests_area "run_checks;no;one"
+    "area flow, 2 tests, for a.c;area unit, 1 tests, for every change"
+    "a.c flow\n" "" OFF unit)
+tests_case(tests_programs "run_checks" "area flow, 1 tests, for a.c"
+    "a.c programs flow\n" "" OFF "")
+tests_case(tests_programs_beside "run_checks;no"
+    "area flow, 2 tests, for a.c, b.c" "a.c programs flow\nb.c flow\n" ""
+    OFF "")
+tests_case(tests_modes "run_dev;run_checks;no" "area flow, 3 tests, for asked"
+    "asked flow\n" "" ON "")
+tests_case(tests_tied "basic;two;other"
+    "area core, 1 tests, for a.c;t.txt names or registers 2 tests"
+    "a.c core\n" "t.txt two\nt.txt other\nt.txt two\n" OFF "")
+# A file that more tests name than the bound selects an even share of them
+# and those of core.
+set(ties "")
+foreach(number RANGE 1 400)
+    string(APPEND ties "r.cmake t${number}\n")
+endforeach()
+string(APPEND ties "r.cmake basic\n")
+set(share "")
+foreach(number RANGE 1 400 3)
+    list(APPEND share "t${number}")
+endforeach()
+tests_case(tests_many "${share};basic"
+    "r.cmake names or registers 401 tests, of which 135 run" "" "${ties}"
+    OFF "")
 
 if(NOT failures STREQUAL "")
     message(FATAL_ERROR "the selection of tests/test_areas.cmake:\n${failures}")

@@ -119,9 +119,7 @@ foreach(target IN LISTS ANTIC_TARGETS)
     endif()
 endforeach()
 
-# The areas of the tests of this directory, by answer 2 of "Answers of
-# 2026-11-25" and answer 2 of "Answers of 2026-11-28" in
-# docs/decisions.md. A test here builds a native library, links a program
+# The area of the tests of this directory, by tests/test-areas.txt. A test here builds a native library, links a program
 # of antic against it or reads a pin, and carries packaging alone.
 include("${PROJECT_SOURCE_DIR}/tests/test_areas.cmake")
 antic_test_areas_read()

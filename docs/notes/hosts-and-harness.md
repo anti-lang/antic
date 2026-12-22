@@ -251,76 +251,58 @@ each of the five tests of `./r`, which then run the script again as each needs.
 
 ## Choosing the tests of a change
 
-Every test carries one area or more as a label of ctest, by answer 2 of "Answers of
-2026-11-25" in `docs/decisions.md`. The line `areas:` of `tests/test-areas.txt` names
-the set, and each area has one rule:
+A change runs the tests of the code it touches, by the answer of 2026-12-22 in
+`docs/v2-decisions.md`. `./c test` alone runs the whole suite.
 
-| Area | A test carries it when it |
-|---|---|
-| `compiler` | runs antic, itself, through anti or through a runner, or reads `src/antic/` |
-| `runtime` | runs antic or anti, names the runtime archive, or reads `src/rt/` or `src/native/` |
-| `std` | runs antic or anti, names the runtime archive, whose `std/` holds the library, or reads `src/std/` |
-| `tool` | runs anti, or reads `src/anti/` |
-| `packaging` | checks the pins, the toolchain, a package, the installers, `./r` or `deps_dir` |
-| `repo` | is a guard that reads files of the whole tree |
-| `unit` | is a C unit test, `unit_<file>`, or a program of the runtime of `tests/unit/` |
+- `tests/test-areas.txt` is the map. Its lines `areas:` name the areas. A subject of the
+  compiler has a bare name such as `flow` or `library`. `std-<module>` is a module of the
+  library, `rt-<part>` a part of the runtime and `anti-<command>` a command of the tool.
+- `core` is a set of programs that run every main construct once. Files that everything
+  goes through select it beside their own areas. `unit` holds the C unit tests, `repo` the
+  guards and `packaging` the checks of the pins and the packages. Every change that
+  selects a test selects `unit` and `repo`.
+- Each source file of `src/antic/`, `src/anti/`, `src/rt/` and `src/std/` has a line with
+  its areas. `name.*` covers a file and its header. The word `programs` on a line leaves
+  out the refusals of the matrix, for a file that no refused program reaches.
+- A line `test <expression> <area>...` gives areas to the tests whose name matches from
+  its start, and the first such line decides. A line `also` adds areas to those of the
+  `test` line. A test of the matrix gets the area of the first word of its name, so it
+  needs no line of its own.
+- In `tests/CMakeLists.txt`, `antic_test_area(rules)` opens a section whose tests follow
+  these lines. `antic_test_area(repo)`, `unit` or `packaging` gives a section that area.
+- `test_areas` refuses a test without an area and an area without a test. It refuses a
+  source file without a line, a line whose path names nothing and a rule that matches no
+  test. The step that adds or removes such a thing changes the map.
 
-- `tests/test_areas.cmake` reads the map. In `tests/CMakeLists.txt` and
-  `src/native/CMakeLists.txt` a call `antic_test_area(<area>...)` opens a section, and
-  the next call gives every test registered in between the areas of the section. A
-  test of another area inside a section stands between two calls of its own.
-- `test_areas` refuses a test without an area and a label outside the set. It reads the
-  command of each test: one that names antic lacks no area of `compiler`, `runtime` and
-  `std`, and one that names anti lacks no area of those and `tool`. A program name
-  counts only before `,` or the end of its word, so `antic_unit_tests` is no antic.
-- A test of `packaging` carries `packaging` alone, and `repo` or `unit` when it is one,
-  by answer 2 of "Answers of 2026-11-28". The names of its command ask for no area, and
-  `test_areas` refuses one that carries `compiler`, `runtime`, `std` or `tool`.
-- The same test refuses a line of the map whose path names nothing. It also refuses a
-  script of `-DSCRIPTS` that does not spell the path of the map. `tools/compile.sh` is
-  that script.
-- `./c test changed` reads `git diff --name-only --no-renames HEAD` and the untracked
-  files outside `build/`. `./c test changed origin/main` reads every commit since
-  `origin/main` as well, which is what a push holds.
-- The first line of the map that names a path decides for it. `none` selects nothing,
-  `all` every test, and a path no line names selects every test. Every change that
-  selects a test adds `unit` and `repo`.
-- A change of `src/antic/`, `src/rt/` or `src/std/` selects `unit` and `repo` alone, by
-  answer 1 of "Answers of 2026-11-28", and the full suites of the push run the rest. The
-  areas `compiler`, `runtime` and `std` stay labels that `ctest -L` reads by hand:
-  `tools/fuzz/` selects `compiler`, `src/native/`, `LICENSES/` and `LICENSE` select
-  `runtime`, and no path selects `std`.
-- `named` selects the tests whose line in a `CTestTestfile.cmake` of the tree names the
-  file, a file of its stem beside it or a directory of `tests/` that holds it. A path
-  that no test names in any of the three ways selects every test. A program of
-  `tests/matrix/` is three tests, and every refusal of the matrix runs in that directory.
-- `lines`, the word of `tests/known-failures.txt`, reads `git diff -U0` of the file. Each
-  line the change adds or removes names a test by its first word, and the change selects
-  those tests. An empty line, a comment or a name that is no test of the tree selects
-  every test.
-- `cases`, the word of `tests/CMakeLists.txt`, reads `git diff -U0` of the file, the file
-  at the base and the list of `ctest --show-only=json-v1`. A list of cases is the
-  arguments of a `foreach(case ...)` after its first line, or of a `set(<name>_cases ...)`
-  that a `foreach(case IN LISTS <name>_cases)` reads. When every changed line stands in
-  such a list, the change selects the tests whose registration the list of ctest places
-  in the body of the loop. A line that is empty or a comment alone, outside a text that
-  spans lines, selects no test. A hunk that removes cases and adds none, a removed line
-  outside a list and a loop that registers no test select every test.
-- A line that `cases` reads as added outside a list of cases, such as a new `add_test` or
-  a new call of a helper, selects the tests that ctest registers from it, by answer 1 of
-  "Answers of 2026-11-28, second set". The line ties to the command it stands in, and
-  the command to the tests whose chain of frames in the list of ctest holds its first
-  line in `tests/CMakeLists.txt`, the reading of the lists of cases. A command that
-  registers no test, such as a `set(...)`, a `function(...)` or an `antic_test_area(...)`,
-  and a command that the change adds in part, its first line kept, select every test.
-  A new test with its new runner selects every test, by the line `tests/runners/ all`.
-- `tests/test_areas.cmake` run with `cmake -P` and `SELECT=words`, `lines` or `cases`
-  does the reading for `./c test changed`, and the test `test_areas_selection` holds the
-  three on the map of the tree and on made-up files.
-- The word prints the number of changed paths, the areas and the number of tests. It
-  runs `ctest -j<cores> -L` on the areas, then `--tests-from-file` on the tests outside
-  them that `named`, `lines` and `cases` select. ctest adds the fixtures a selected test needs, such as
-  `dev_object_<module>`, beyond the count.
+What a change of another file selects:
+
+- `named`: the tests whose command names the file or a file of its stem. When none does,
+  the tests that name a directory of `tests/` that holds it. A file that more than 150
+  tests name, such as a common runner, selects those of `core` and an even share.
+- `lines`, for `tests/known-failures.txt`: the tests that the changed lines name.
+- `cases`, for `tests/CMakeLists.txt`: the tests of the loop whose list of cases changed.
+  Any other changed line selects the tests that its command registers.
+- `core`: the rest, which is a path without a line, a file that no test names and a line
+  that ties to no test. The command prints which one it was.
+
+One build of a program runs. For a program of the matrix that is the run with
+`--memory-checks`, the strictest one, since it is a dev build with the checks of the
+memory. For a program of `tests/programs/` it is the release build. The word `modes` runs
+the others as well, as in `./c test changed modes`. A test of `core` always runs, and
+eight programs of the matrix stand in it in release mode too.
+
+```bash
+./c test changed             # the changes since HEAD, with untracked files
+./c test changed origin/v2   # every commit since origin/v2 as well
+./c test areas               # the names of the areas
+./c test areas flow errors   # the tests of two areas
+```
+
+`tests/test_areas.cmake` gives the tests their labels and chooses them, and the test
+`test_areas_selection` holds the choice on made-up files. ctest adds the fixtures a chosen
+test needs beyond the count. The map was compared with 307 earlier commits that fixed a
+defect: for 277 of them it selects every test the fix named.
+`docs/reports/2026-12-22-v2-areas.md` names the kinds it misses.
 
 ## Reusing a coverage run
 

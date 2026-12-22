@@ -9,9 +9,10 @@
 # the first test reads either. llvm-mc assembles the output of `antic -S`
 # for the tests of the assembly, and no package carries it.
 
-# The areas of the tests, by answer 2 of "Answers of 2026-11-25" in
-# docs/decisions.md. Each section below names the areas of its tests with
-# antic_test_area, and test_areas refuses a test without one.
+# The areas of the tests, by the answer of 2026-12-22 in
+# docs/v2-decisions.md. A section below names the area of its tests with
+# antic_test_area, or takes them from the rules of tests/test-areas.txt
+# with the word rules, and test_areas refuses a test without one.
 include("${CMAKE_CURRENT_SOURCE_DIR}/test_areas.cmake")
 antic_test_areas_read()
 
@@ -735,7 +736,7 @@ antic_coverage(rt_signal_tests rt_object_tests rt_deserialize_tests
 # dev objects of the standard library, the checks of a dev build, the
 # traps, the options of the runtime, traces, libraries for C, the
 # benchmarks and the matrix.
-antic_test_area(compiler runtime std)
+antic_test_area(rules)
 
 # DESIGN: the dev objects of the standard library are compiled once per
 # suite, each by the test dev_object_<name> into anti_<name>_dev of this
@@ -1504,7 +1505,7 @@ if(ANTIC_HOST_TARGET STREQUAL "windows-arm64")
         DISABLED TRUE)
 endif()
 
-antic_test_area(compiler runtime std)
+antic_test_area(rules)
 
 add_test(NAME check_cpu
     COMMAND "${CMAKE_COMMAND}" "-DROOT=${CMAKE_SOURCE_DIR}"
@@ -2391,7 +2392,7 @@ add_test(NAME conf_hash_seed_random
         "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/conf-hash_seed_random"
         -P "${ANTIC_RUNNERS}/run_hash_seed.cmake")
 
-antic_test_area(compiler runtime std tool)
+antic_test_area(rules)
 # anti.graphics under `anti test`. The test of tree.anti draws the Pythagoras
 # tree of docs/notes/graphics.md on a Recorder of its own. The test of
 # window.anti names the Recorder of the program as the display and draws in a
@@ -2409,7 +2410,7 @@ foreach(mode dev release)
                 -I src --runtime "${ANTIC_RUNTIME_DIR}"
  src/com/example/tree.anti src/com/example/window.anti)
 endforeach()
-antic_test_area(compiler runtime std)
+antic_test_area(rules)
 
 # Every `anti` block of docs/notes/graphics.md stands word for word in a
 # program the suite builds: the first in graphics_hello, the sketch of the
@@ -4548,7 +4549,7 @@ add_test(NAME runtime_from_data_dir
         "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/datadir"
         -P "${ANTIC_RUNNERS}/run_runtime_from_data_dir.cmake")
 
-antic_test_area(compiler runtime std tool)
+antic_test_area(rules)
 # Paths outside ASCII on the command line, in the place of antic, in the
 # data directory of the user and in a project of anti. Windows reads each
 # through UTF-16.
@@ -4560,7 +4561,7 @@ add_test(NAME unicode_paths
         "-DSOURCE=${CMAKE_CURRENT_SOURCE_DIR}/programs/return42.anti"
         "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/unicode-paths"
         -P "${ANTIC_RUNNERS}/run_unicode_paths.cmake")
-antic_test_area(compiler runtime std)
+antic_test_area(rules)
 
 # The platform linker links only for the operating system it runs on.
 if(ANTIC_HOST_OS STREQUAL "linux")
@@ -5804,7 +5805,7 @@ endforeach()
 
 # The commands of anti.
 
-antic_test_area(tool compiler runtime std)
+antic_test_area(rules)
 
 add_expect_test(anti_version STATUS 0
     EXPECTED "${CMAKE_CURRENT_BINARY_DIR}/expect/anti_version"
@@ -7140,7 +7141,7 @@ add_expect_test(anti_lto_library STATUS 2
 
 # The runtime archive, the pins, the packages and the release.
 
-antic_test_area(runtime std)
+antic_test_area(rules)
 
 # The runtime archive holds the licence text of every component.
 add_expect_test(runtime_licenses STATUS 0
@@ -7671,7 +7672,7 @@ set_tests_properties(release_dry_run_runner PROPERTIES
 
 # Checks that read the sources, the documents and the runners.
 
-antic_test_area(repo compiler runtime std tool)
+antic_test_area(repo)
 
 # Every host branch of antic, anti and the runtime stands in their
 # platform layers, src/antic/platform.c and src/anti/platform.c with their
@@ -7944,7 +7945,7 @@ add_test(NAME deps_dir
             "-DSYSROOT=${ANTIC_SYSROOT_DIR}" "-DRAYLIB=${ANTIC_RAYLIB_DIR}"
             -P "${ANTIC_RUNNERS}/run_deps_dir.cmake")
 
-antic_test_area(repo compiler runtime std tool)
+antic_test_area(repo)
 add_test(NAME line_endings
     COMMAND "${CMAKE_COMMAND}" "-DROOT=${CMAKE_SOURCE_DIR}"
             -P "${ANTIC_RUNNERS}/run_line_endings.cmake")
@@ -7987,7 +7988,7 @@ add_test(NAME spec_examples
         "-DOPEN=${CMAKE_CURRENT_SOURCE_DIR}/spec-examples-open.txt"
         -P "${ANTIC_RUNNERS}/run_document_examples.cmake")
 
-antic_test_area(compiler runtime std)
+antic_test_area(rules)
 # Every page of the developer's guide, through the same runner and its
 # marks: every `anti` block compiles, a program prints its `text output`
 # block, a `refused` block fails with the error it names, and an `llvm`
@@ -8001,7 +8002,7 @@ add_test(NAME guide_examples
         "-DLLVM_MC=${ANTIC_LLVM_MC}"
         "-DLLVM_OBJDUMP=${ANTIC_RUNTIME_OBJDUMP}"
         -P "${ANTIC_RUNNERS}/run_document_examples.cmake")
-antic_test_area(repo compiler runtime std tool)
+antic_test_area(repo)
 
 # The site page of the build tool names the commands of anti and the
 # options of anti and antic as their usage gives them (M363).
@@ -8094,36 +8095,26 @@ add_test(NAME skips_registered_runner
         -P "${ANTIC_RUNNERS}/run_skips_registered_self.cmake")
 
 # Every test carries an area of tests/test-areas.txt, which `./c test
-# changed` selects by, and every line of the map names a path of the
-# repository, by answer 2 of "Answers of 2026-11-25" in docs/decisions.md.
-# test_areas reads every test of the tree.
-set(test_areas_compilers "$<TARGET_FILE:antic>")
-set(test_areas_tools "$<TARGET_FILE:anti>")
-set(test_areas_archives "${ANTIC_RUNTIME_DIR}")
-if(ANTIC_FAULTS)
-    list(APPEND test_areas_compilers "$<TARGET_FILE:antic_faults>")
-    list(APPEND test_areas_tools "$<TARGET_FILE:anti_faults>")
-    list(APPEND test_areas_archives "${ANTIC_FAULTS_RUNTIME_DIR}")
-endif()
-list(JOIN test_areas_compilers "," test_areas_compilers)
-list(JOIN test_areas_tools "," test_areas_tools)
-list(JOIN test_areas_archives "," test_areas_archives)
+# changed` selects by, every source file has a line of its own, and every
+# line of the map names something of the repository, by the answer of
+# 2026-12-22 in docs/v2-decisions.md. test_areas reads every test of the
+# tree.
 add_test(NAME test_areas
     COMMAND "${CMAKE_COMMAND}"
         "-DCTEST=${CMAKE_CTEST_COMMAND}" "-DTREE=${CMAKE_BINARY_DIR}"
         "-DMAP=${ANTIC_TEST_AREAS_MAP}" "-DROOT=${PROJECT_SOURCE_DIR}"
-        "-DCOMPILERS=${test_areas_compilers}" "-DTOOLS=${test_areas_tools}"
-        "-DRUNTIME=${test_areas_archives}" "-DSCRIPTS=tools/compile.sh"
+        "-DSOURCES=src/antic,src/anti,src/rt,src/std"
+        "-DSCRIPTS=tools/compile.sh"
         -P "${ANTIC_RUNNERS}/run_test_areas.cmake")
 add_test(NAME test_areas_runner
     COMMAND "${CMAKE_COMMAND}"
         "-DRUNNER=${ANTIC_RUNNERS}/run_test_areas.cmake"
         "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/test-areas"
         -P "${ANTIC_RUNNERS}/run_test_areas_self.cmake")
-# tests/test_areas.cmake run as a script gives `./c test changed` the
-# words of each changed path and the tests of the changed lines of
-# tests/known-failures.txt and tests/CMakeLists.txt, by "Answers of
-# 2026-11-28" in docs/decisions.md.
+# tests/test_areas.cmake run as a script chooses the tests of `./c test
+# changed` and `./c test areas`: the words of each changed path, the tests
+# of the changed lines of tests/known-failures.txt and tests/CMakeLists.txt
+# and the tests of the areas.
 add_test(NAME test_areas_selection
     COMMAND "${CMAKE_COMMAND}"
         "-DAREAS=${CMAKE_CURRENT_SOURCE_DIR}/test_areas.cmake"

@@ -8,12 +8,20 @@
 #   ./c <config> test    build, then run the suite of that tree
 #   ./c <config> fresh   configure the tree again before the build
 #
-#   ./c test changed [<base>]
+#   ./c test changed [<base>] [modes]
 #                        build in build/host and run the tests that the
 #                        changes since <base>, HEAD by default, select:
 #                        the tracked changes, staged and not, and the
 #                        untracked files outside build/. A base such as
-#                        origin/main takes in every commit since it
+#                        origin/v2 takes in every commit since it
+#   ./c test areas <area>... [modes]
+#                        build in build/host and run the tests of the
+#                        named areas of tests/test-areas.txt. Without an
+#                        area it prints their names
+#
+# Both run one build of a program, the one with --memory-checks of a
+# program of the matrix. The word modes runs the dev and the release build
+# as well.
 #
 #   ./c coverage             build in build/coverage, run the suite and
 #                            write the coverage report
@@ -47,13 +55,11 @@
 # count is the number of processors.
 #
 # tests/test-areas.txt maps each path to the areas of the tests a change
-# of it selects. changed prints the areas and the number of tests it
-# picked and runs them, the unit tests and the guards of the repository
-# among them, by answer 2 of "Answers of 2026-11-25" in docs/decisions.md.
-# tests/test_areas.cmake reads the map and the changed lines of
-# tests/known-failures.txt and tests/CMakeLists.txt, by "Answers of
-# 2026-11-28" and answer 1 of the second set of that day, which lets the
-# lines added to tests/CMakeLists.txt select the tests they register.
+# of it selects, by the answer of 2026-12-22 in docs/v2-decisions.md.
+# changed prints the areas, the number of tests of each and the paths that
+# asked for it, and runs the tests with the unit tests and the guards of
+# the repository. No change selects the whole suite, which ./c test runs.
+# tests/test_areas.cmake reads the map and chooses the tests.
 set -eu
 
 root=$(cd "$(dirname "$0")" && pwd)
@@ -68,7 +74,17 @@ report=0
 after=
 changed=0
 base=HEAD
+modes=OFF
+asked=
 for arg in "$@"; do
+    if [ "$arg" = modes ]; then
+        modes=ON
+        continue
+    fi
+    if [ "$after" = areas ]; then
+        asked="$asked $arg"
+        continue
+    fi
     if [ "$after" = part ]; then
         part=$arg
         after=
@@ -84,18 +100,23 @@ for arg in "$@"; do
         release|asan|ubsan|coverage) preset=$arg ;;
         test) test=1 ;;
         changed) changed=1; test=1; after=changed ;;
+        areas) changed=2; test=1; after=areas ;;
         fresh) fresh=1 ;;
         part) after=part ;;
         report) report=1 ;;
-        -h|--help) sed -n '2,55p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+        -h|--help) sed -n '2,63p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
         *) echo "c: unknown argument $arg" >&2; exit 64 ;;
     esac
 done
-if [ "$after" = changed ]; then
+if [ "$after" = changed ] || [ "$after" = areas ]; then
     after=
 fi
-if [ "$changed" = 1 ] && [ "$preset" != host ]; then
-    echo "c: test changed runs the tests of build/host" >&2
+if [ "$changed" != 0 ] && [ "$preset" != host ]; then
+    echo "c: test changed and test areas run the tests of build/host" >&2
+    exit 64
+fi
+if [ "$changed" = 0 ] && [ "$modes" = ON ]; then
+    echo "c: modes belongs to ./c test changed and ./c test areas" >&2
     exit 64
 fi
 if [ "$changed" = 1 ] && ! git rev-parse --verify --quiet "$base^{commit}" >/dev/null; then
@@ -145,10 +166,10 @@ test_files() {
     done
 }
 
-# Print the texts that name the path $1 of tests/ in a test file: the
-# file, a file of its stem beside it and each directory that holds it,
-# up to tests/, each before the characters that may end a word there.
-# The test files spell the source directory as the tree's cache names it.
+# Print the texts that name the path $1 of tests/ in a test file, the file
+# and a file of its stem beside it, each before the characters that may
+# end a word there. The test files spell the source directory as the
+# tree's cache names it.
 named_texts() {
     dir=${1%/*}
     file=${1##*/}
@@ -159,6 +180,12 @@ named_texts() {
     if [ -n "$stem" ]; then
         echo "$source/$dir/$stem."
     fi
+}
+
+# Print the texts that name a directory that holds the path $1, up to
+# tests/.
+named_directories() {
+    dir=${1%/*}
     while :; do
         for end in '"' ',' ';' ']' '/"'; do
             echo "$source/$dir$end"
@@ -167,34 +194,60 @@ named_texts() {
     done
 }
 
-if [ "$changed" = 1 ]; then
+# Print the tests whose command holds a text of the file $1.
+named_tests() {
+    grep -h -F -f "$1" $files |
+        sed -n -e 's/^add_test("\([^"]*\)".*/\1/p' \
+               -e 's/^set_tests_properties("\([^"]*\)".*/\1/p' |
+        sort -u
+}
+
+words="$tree/changed-words.txt"
+tied="$tree/changed-tied.txt"
+if [ "$changed" != 0 ]; then
     mkdir -p "$tree"
+    : > "$tied"
+fi
+if [ "$changed" = 2 ]; then
+    known="$tree/changed-areas.txt"
+    cmake -DSELECT=areas -DMAP="$map" -DOUT="$known" -P "$areas_script"
+    if [ -z "$asked" ]; then
+        cat "$known"
+        exit 0
+    fi
+    for area in $asked; do
+        if ! grep -q -x -F -e "$area" "$known"; then
+            echo "c: $area is no area of $map, ./c test areas prints them" >&2
+            exit 64
+        fi
+    done
+    echo "asked$asked" > "$words"
+fi
+if [ "$changed" = 1 ]; then
     paths="$tree/changed-paths.txt"
     {
         git -c core.quotepath=false diff --name-only --no-renames "$base"
         git -c core.quotepath=false ls-files --others --exclude-standard
     } | grep -v '^build/' | sort -u > "$paths"
-    words="$tree/changed-words.txt"
-    cmake -DSELECT=words -DMAP="$map" -DPATHS="$paths" -DOUT="$words" \
+    cmake -DSELECT=words -DMAP="$map" -DPATHS="$paths" -DOUT="$words.all" \
         -P "$areas_script"
-    areas=
+    : > "$words"
     named="$tree/changed-named.txt"
     : > "$named"
-    tied="$tree/changed-tied.txt"
-    : > "$tied"
-    everything=0
+    listed="$tree/changed-listed.txt"
+    : > "$listed"
     while read -r path word; do
         case "$word" in
-            all) everything=1 ;;
             none) ;;
             named) echo "$path" >> "$named" ;;
-            lines|cases) echo "$path $word" >> "$tied" ;;
-            *) areas="$areas $word" ;;
+            lines|cases) echo "$path $word" >> "$listed" ;;
+            '') echo "c: no line of $map names $path, so it selects core"
+                echo "$path core" >> "$words" ;;
+            *) echo "$path $word" >> "$words" ;;
         esac
-    done < "$words"
+    done < "$words.all"
     echo "c: $(wc -l < "$paths" | tr -d ' ') changed paths since $base"
-    if [ "$everything" = 0 ] && [ -z "$areas" ] && [ ! -s "$named" ] &&
-       [ ! -s "$tied" ]; then
+    if [ ! -s "$words" ] && [ ! -s "$named" ] && [ ! -s "$listed" ]; then
         echo "c: the changes select no test"
         exit 0
     fi
@@ -258,50 +311,32 @@ if [ "$preset" = coverage ]; then
     exit "$status"
 fi
 cmake --build --preset "$preset" -j "$jobs"
-if [ "$changed" = 1 ]; then
+if [ "$changed" != 0 ]; then
     status=0
-    if [ "$everything" = 1 ]; then
-        total=$(ctest --preset host -N | sed -n 's/^Total Tests: //p')
-        echo "c: areas: all, $total tests"
-        ctest --preset host -j "$jobs" || status=$?
-        echo "c: $preset build in $tree"
-        exit "$status"
-    fi
-    # A change that selects a test selects the unit tests and the guards
-    # of the repository as well.
-    areas=$(echo unit repo $areas | tr ' ' '\n' | sort -u | tr '\n' ' ')
-    areas=${areas% }
-    expression="^($(echo "$areas" | tr ' ' '|'))\$"
-    listed="$tree/changed-listed.txt"
-    ctest --preset host -N -L "$expression" |
-        sed -n 's/^ *Test *#[0-9]*: //p' > "$listed"
-    # The tests that name a changed file of tests/ and carry none of the
-    # areas, by the rule `named` of tests/test-areas.txt. A file that no
-    # test names selects every test.
-    extra="$tree/changed-tests.txt"
-    : > "$extra"
-    texts="$tree/changed-texts.txt"
     files=$(test_files)
     source=$(sed -n 's/^CMAKE_HOME_DIRECTORY:INTERNAL=//p' "$tree/CMakeCache.txt")
+fi
+if [ "$changed" = 1 ]; then
+    # The tests that name a changed file of tests/, or a directory that
+    # holds it when none names the file.
+    texts="$tree/changed-texts.txt"
     while IFS= read -r path; do
         named_texts "$path" > "$texts"
-        names=$(grep -h -F -f "$texts" $files |
-            sed -n -e 's/^add_test("\([^"]*\)".*/\1/p' \
-                   -e 's/^set_tests_properties("\([^"]*\)".*/\1/p' |
-            sort -u)
+        names=$(named_tests "$texts")
         if [ -z "$names" ]; then
-            echo "c: no test names $path, so it selects every test"
-            everything=1
-            break
+            named_directories "$path" > "$texts"
+            names=$(named_tests "$texts")
         fi
-        echo "$names" >> "$extra"
+        if [ -z "$names" ]; then
+            echo "c: no test names $path, so it selects core"
+            echo "$path core" >> "$words"
+        else
+            echo "$names" | sed "s|^|$path |" >> "$tied"
+        fi
     done < "$named"
-    # The tests of the lines a change of a list of tests adds or removes,
-    # and those of the loops whose lists of cases a change of
-    # tests/CMakeLists.txt changes, with the tests registered from the
-    # lines it adds outside a list. A line that ties to no test selects
-    # every test.
-    while [ "$everything" = 0 ] && read -r path word; do
+    # The tests of the changed lines of a list of tests and of
+    # tests/CMakeLists.txt.
+    while read -r path word; do
         diff="$tree/changed-$word.diff"
         tests="$tree/changed-$word.txt"
         git -c core.quotepath=false diff -U0 --no-renames "$base" -- "$path" \
@@ -318,33 +353,38 @@ if [ "$changed" = 1 ]; then
                 -DNEW="$source/$path" -DJSON="$tree/changed-tests.json" \
                 -DOUT="$tests" -P "$areas_script"
         else
-            echo all > "$tests"
+            echo "area core" > "$tests"
         fi
-        if [ "$(head -1 "$tests")" = all ]; then
-            echo "c: a changed line of $path ties to no test, so it selects every test"
-            everything=1
-            break
+        if grep -q -x 'area core' "$tests"; then
+            echo "c: a changed line of $path ties to no test, so it selects core"
+            echo "$path core" >> "$words"
         fi
-        echo "c: the changed lines of $path select $(wc -l < "$tests" | tr -d ' ') tests"
-        cat "$tests" >> "$extra"
-    done < "$tied"
-    if [ "$everything" = 1 ]; then
-        total=$(ctest --preset host -N | sed -n 's/^Total Tests: //p')
-        echo "c: areas: all, $total tests"
-        ctest --preset host -j "$jobs" || status=$?
-        echo "c: $preset build in $tree"
-        exit "$status"
+        sed -n "/^area /!s|^|$path |p" "$tests" >> "$tied"
+    done < "$listed"
+fi
+if [ "$changed" != 0 ]; then
+    # antic_test_area() of tests/test_areas.cmake wrote the tests of each
+    # directory with their labels beside its test file. ctest reads the
+    # chosen names from the build tree, so their path is whole.
+    lists=
+    for file in $files; do
+        file=${file%/*}/test-areas-tests.txt
+        if [ -f "$file" ]; then
+            lists="$lists,$file"
+        fi
+    done
+    every=unit,repo
+    if [ "$changed" = 2 ]; then
+        every=
     fi
-    sort -u "$extra" | grep -v -x -F -f "$listed" > "$extra.new" || true
-    mv "$extra.new" "$extra"
-    count=$(wc -l < "$listed" | tr -d ' ')
-    more=$(wc -l < "$extra" | tr -d ' ')
-    echo "c: areas: $areas, $count tests"
-    echo "c: tests that the changed files of tests/ name or register: $more more"
-    ctest --preset host -j "$jobs" -L "$expression" || status=$?
-    if [ "$more" != 0 ]; then
-        # ctest reads the file from the build tree, so its path is whole.
-        ctest --preset host -j "$jobs" --tests-from-file "$root/$extra" ||
+    chosen="$tree/changed-tests.txt"
+    cmake -DSELECT=tests -DLISTS="${lists#,}" -DWORDS="$words" \
+        -DTIED="$tied" -DMODES="$modes" -DBASE="$every" -DOUT="$chosen" \
+        -DREPORT="$tree/changed-report.txt" -P "$areas_script"
+    sed 's/^/c: /' "$tree/changed-report.txt"
+    echo "c: $(wc -l < "$chosen" | tr -d ' ') tests"
+    if [ -s "$chosen" ]; then
+        ctest --preset host -j "$jobs" --tests-from-file "$root/$chosen" ||
             status=$?
     fi
     echo "c: $preset build in $tree"

@@ -1,62 +1,284 @@
-# The areas of the tests and what a change of each path selects, by
-# answer 2 of "Answers of 2026-11-25" in docs/decisions.md. `./c test
-# changed` reads it, and so do tests/test_areas.cmake and the test
-# test_areas. "Choosing the tests of a change" in
-# docs/notes/hosts-and-harness.md gives the rule of each area.
+# The areas of the tests, what a change of each path selects, and which
+# tests carry which area, by the answer of 2026-12-22 in
+# docs/v2-decisions.md. `./c test changed` and `./c test areas` read it
+# through tests/test_areas.cmake, and the test test_areas holds it.
+# "Choosing the tests of a change" in docs/notes/hosts-and-harness.md
+# gives the rules.
 #
-# A line is a path and one word or more. A path that ends in / names a
-# directory and every file below it. Any other path names one file, and a
-# * in it stands for any characters but /. The first line that
-# names a changed path decides for it. Its words are areas, whose tests
-# the change selects, or one of five words: all selects every test, none
-# selects no test, and named selects the tests whose command names the
-# file, a file of its stem beside it or a directory of tests/ that holds
-# it. lines selects the tests that the lines a change adds or removes name
-# by their first word, and cases the tests of the loops whose lists of
-# cases a change of a CMake file changes and the tests that the lines it
-# adds outside a list register, where a comment or an empty line
-# selects no test. A path that no line names, a
-# path that no test names under named and a changed line that lines or
-# cases cannot tie to a test select every test. A change that selects a
-# test selects the areas unit and repo as well.
+# A line that starts with areas: names areas. They follow the code: the
+# subjects of the compiler, then std- and a module of the library, rt- and
+# a part of the runtime, anti- and a command of the tool.
 #
-# A change of src/antic/, src/rt/ or src/std/ selects unit and repo alone,
-# by answer 1 of "Answers of 2026-11-28", and the full suites of a push
-# run the rest.
+# Every other line is a path and one word or more, or a rule of the names
+# of tests, which starts with test or also. The first line that names a
+# changed path decides for it. A path that ends in / names every file
+# below it, and a * stands for any characters but /. Its words are areas,
+# or one of four words. none selects no test. named selects the tests
+# whose command names the file. lines selects the tests that the changed
+# lines name by their first word. cases selects the tests that a changed
+# line of a CMake file registers. The word programs beside areas leaves
+# out the refusals of the matrix, for a file that no refused program
+# reaches. A path without a line and a line that ties to no test select
+# the area core. Every change that selects a test selects unit and repo as
+# well. No change selects the whole suite, which ./c test runs.
+#
+# Each source file of src/antic/, src/anti/, src/rt/ and src/std/ has a
+# line of its own, and .* covers a file and its header.
 
-areas: compiler runtime std tool packaging repo unit
+areas: core unit repo packaging
+areas: parse constants values text patterns types enums layout
+areas: conversions operators generics fields classes closures flow
+areas: ownership modules library errors threads checks ir emit clib
+areas: driver
+areas: std-args std-collection std-error std-fs std-graphics std-io
+areas: std-json std-lang std-license std-math std-mem std-os std-random
+areas: std-regex std-text std-time
+areas: rt-memory rt-object rt-platform rt-start rt-trace
+areas: anti-bind anti-build anti-check anti-doc anti-fmt anti-license
+areas: anti-new anti-options anti-sdk anti-symbols anti-test
 
 docs/ none
 CLAUDE.md none
 README.md none
 CHANGELOG.md none
 
-CMakeLists.txt all
-CMakePresets.json all
-src/native/CMakeLists.txt all
+# The compiler, src/antic/.
+src/antic/abi.* programs clib emit
+src/antic/alloc.* driver core
+src/antic/antic.* anti-doc anti-check anti-test
+src/antic/antl.* library core
+src/antic/antl_io.* library core
+src/antic/antl_read.c library core
+src/antic/antl_read_ir.c library core
+src/antic/antl_tree.c library core
+src/antic/antl_verify.c library core
+src/antic/antl_write.c library core
+src/antic/applesdk.* driver
+src/antic/arena.* parse core
+src/antic/arith.* constants ir
+src/antic/ast.h parse core
+src/antic/ast_dump.c parse
+src/antic/ast_walk.c checks core
+src/antic/attributes.h programs emit core
+src/antic/coff.* programs clib
+src/antic/cpu.* programs emit rt-start
+src/antic/diagnostic.* parse core
+src/antic/docpage.c anti-doc
+src/antic/driver.* driver core
+src/antic/driver_library.c clib driver
+src/antic/driver_link.c driver clib
+src/antic/driver_parts.h driver clib core
+src/antic/driver_search.c driver library
+src/antic/header.* clib
+src/antic/ir.* programs ir core
+src/antic/ir_fold.* constants ir
+src/antic/ir_print.c ir
+src/antic/ir_verify.c programs ir core
+src/antic/layout.* programs layout ir constants core
+src/antic/lexer.* parse text
+src/antic/linker.* driver clib
+src/antic/llvm_debug.* programs emit rt-trace
+src/antic/llvm_emit.* programs emit core
+src/antic/llvm_emit_call.c programs emit clib
+src/antic/llvm_emit_facts.c programs emit core
+src/antic/llvm_emit_function.c programs emit core
+src/antic/llvm_emit_nan.c programs emit clib
+src/antic/llvm_emit_parts.h programs emit core
+src/antic/llvm_run.* programs emit
+src/antic/llvm_target.* programs emit
+src/antic/lower.* programs ir clib core
+src/antic/lower_check.c programs checks values core
+src/antic/lower_class.c programs classes fields core
+src/antic/lower_desc.c programs rt-object library std-collection core
+src/antic/lower_eq.c programs operators core
+src/antic/lower_error.c programs errors core
+src/antic/lower_expr.c programs values ownership errors core
+src/antic/lower_function.c programs closures threads errors core
+src/antic/lower_hash.c programs operators core
+src/antic/lower_lowerer.h programs ownership core
+src/antic/lower_owning.c programs ownership generics core
+src/antic/lower_pattern.c programs patterns core
+src/antic/lower_place.c programs constants fields conversions core
+src/antic/lower_stmt.c programs flow errors ownership core
+src/antic/main.c driver
+src/antic/memcheck.* programs rt-memory core
+src/antic/modpath.* modules
+src/antic/notice.* anti-license clib
+src/antic/optimize.* programs ir values core
+src/antic/parser.* parse core
+src/antic/parser_clause.c checks core
+src/antic/parser_decl.c parse core
+src/antic/parser_expr.c parse core
+src/antic/parser_item.c parse core
+src/antic/parser_parser.h parse core
+src/antic/parser_stmt.c parse core
+src/antic/parser_type.c parse core
+src/antic/pattern.* patterns
+src/antic/platform.* driver
+src/antic/ptrset.* generics core
+src/antic/reach.* programs ir emit
+src/antic/rt_abi.* programs emit core
+src/antic/rt_memory.c driver
+src/antic/say.* driver
+src/antic/sema.c modules constants core
+src/antic/sema.h core
+src/antic/sema_call.c classes errors core
+src/antic/sema_chain.c constants types core
+src/antic/sema_checker.h core
+src/antic/sema_class.c classes core
+src/antic/sema_closure.c closures core
+src/antic/sema_const.c constants enums fields layout core
+src/antic/sema_copies.c generics core
+src/antic/sema_declare.c fields classes core
+src/antic/sema_escape.c checks ownership
+src/antic/sema_export.c clib core
+src/antic/sema_expr.c values conversions core
+src/antic/sema_generic.c generics fields core
+src/antic/sema_hash.c operators generics core
+src/antic/sema_operator.c operators values core
+src/antic/sema_pattern.c patterns
+src/antic/sema_stmt.c flow core
+src/antic/sema_thread.c threads core
+src/antic/sema_value.c ownership core
+src/antic/sha256.* driver
+src/antic/shared.h driver anti-license
+src/antic/target.* programs emit
+src/antic/text.* text driver core
+src/antic/types.* types operators core
+src/antic/userdirs.* driver std-os
+src/antic/warnings.* checks core
+src/antic/whole.* programs ir classes core
+src/antic/whole_parts.h programs ir core
+src/antic/whole_tables.c programs ir rt-object rt-trace
+
+# The tool, src/anti/.
+src/anti/bind.* anti-bind
+src/anti/bindapi.c anti-bind
+src/anti/bindclang.c anti-bind
+src/anti/bindexpr.* anti-bind
+src/anti/bindmodel.* anti-bind
+src/anti/bindtype.c anti-bind
+src/anti/bindwrite.c anti-bind
+src/anti/build.* anti-build
+src/anti/cache.* anti-build anti-test
+src/anti/check.* anti-check
+src/anti/cursor.* anti-bind anti-symbols
+src/anti/deps.* anti-build
+src/anti/doc.* anti-doc
+src/anti/files.* anti-build anti-new anti-sdk
+src/anti/fmt.* anti-fmt
+src/anti/jsontree.* anti-bind
+src/anti/licensing.* anti-license anti-symbols
+src/anti/main.c anti-options anti-license
+src/anti/manifest.* anti-build anti-license
+src/anti/memreport.* anti-test rt-memory
+src/anti/platform.* anti-build anti-sdk
+src/anti/project.* anti-new anti-check
+src/anti/repo.* anti-build
+src/anti/sdk.* anti-sdk
+src/anti/symmap.* anti-symbols
+src/anti/syms.* anti-symbols
+src/anti/test.* anti-test
+src/anti/toml.* anti-build
+src/anti/units.* anti-check anti-doc anti-test
+src/anti/zip.* anti-symbols
+
+# The runtime, src/rt/.
+src/rt/LICENSE anti-license
+src/rt/assert.c programs checks rt-start
+src/rt/atomic.* programs threads
+src/rt/backtrace.c programs rt-trace
+src/rt/cast.c programs checks
+src/rt/check.c programs checks std-collection
+src/rt/conf.* programs rt-start
+src/rt/cpu.c programs rt-start
+src/rt/cpu_level.h programs rt-start
+src/rt/digest.* programs driver
+src/rt/errno.c programs clib
+src/rt/fail.h programs rt-start checks
+src/rt/fault.* programs std-fs rt-memory
+src/rt/fs.c programs std-fs
+src/rt/grow.h programs std-text rt-object
+src/rt/hash.* programs operators std-collection
+src/rt/init.c programs rt-start core
+src/rt/io.c programs std-io std-fs
+src/rt/json.* programs std-json rt-object anti-bind
+src/rt/leaks.c programs rt-memory
+src/rt/libm.* programs std-math
+src/rt/license.* programs std-license anti-license
+src/rt/license_stub.c programs clib
+src/rt/lock.* programs threads
+src/rt/mem.c programs rt-memory core
+src/rt/object.* programs rt-object std-collection core
+src/rt/patterns.c programs std-regex patterns rt-object
+src/rt/platform.h programs rt-platform rt-start core
+src/rt/platform_entry.c programs rt-start
+src/rt/platform_posix.c programs rt-platform rt-start std-fs core
+src/rt/platform_stdio.c programs rt-platform text
+src/rt/platform_windows.c programs rt-platform rt-start
+src/rt/regex.* programs std-regex patterns
+src/rt/registry.* programs rt-object
+src/rt/rt.h programs core
+src/rt/signal.c programs std-os rt-start
+src/rt/signals.h programs std-os rt-start
+src/rt/start.c programs rt-start core
+src/rt/std.h programs core
+src/rt/str.h programs core
+src/rt/symbols.* programs rt-trace anti-symbols
+src/rt/sync.* programs threads
+src/rt/text.c programs std-text text
+src/rt/threads.* programs threads
+src/rt/trace.* programs rt-trace
+src/rt/utf.* programs std-text text
+
+# The standard library, src/std/.
+src/std/LICENSE anti-license
+src/std/anti/args.anti std-args
+src/std/anti/collection.anti std-collection
+src/std/anti/error.anti std-error errors
+src/std/anti/fs.anti std-fs
+src/std/anti/graphics.anti std-graphics
+src/std/anti/io.anti std-io
+src/std/anti/json.anti std-json
+src/std/anti/lang.anti std-lang rt-object core
+src/std/anti/license.anti std-license
+src/std/anti/math.anti std-math std-graphics
+src/std/anti/mem.anti std-mem ownership
+src/std/anti/os.anti std-os
+src/std/anti/random.anti std-random
+src/std/anti/regex.anti std-regex patterns
+src/std/anti/text.anti std-text text
+src/std/anti/time.anti std-time
+
+# The build, the pins and the native libraries.
+CMakeLists.txt core packaging
+CMakePresets.json core packaging
+src/native/ packaging clib std-regex std-graphics
+tools/warnings.cmake core packaging
+tools/fuzz/ ir
+tools/*.cmake core packaging
+tools/*-pin core packaging
+tools/sysroot-pins core packaging
+tools/cpu-levels rt-start emit packaging
+tools/version packaging driver
+tools/llvm-version packaging
+tools/release-base packaging
+tools/site-base packaging
+tools/docs-style/ repo
+tools/hooks/ repo
+tools/compile.sh repo
+tools/ packaging
+LICENSES/ packaging anti-license driver
+LICENSE packaging anti-license
+.editorconfig repo
+.gitattributes repo
+.gitignore repo
+c repo
+r packaging
+
+# The tests.
 tests/CMakeLists.txt cases
-tests/runners/ all
-tests/anti_messages.cmake named
-tests/antic_messages.cmake named
-tests/*.cmake all
 tests/known-failures.txt lines
-tests/binary_stdio.h all
-tools/fuzz/ compiler
-tools/*.cmake all
-tools/*-pin all
-tools/sysroot-pins all
-tools/cpu-levels all
-tools/version all
-tools/llvm-version all
-tools/release-base all
-tools/site-base all
-
-src/antic/ unit repo
-src/anti/ tool
-src/rt/ unit repo
-src/native/ runtime packaging
-src/std/ unit repo
-
 tests/unit/ unit
 tests/test-areas.txt repo
 tests/diagnostics-open.txt repo
@@ -66,13 +288,272 @@ tests/spec-examples-open.txt repo
 tests/spec-rules-open.txt repo
 tests/ named
 
-tools/docs-style/ repo
-tools/hooks/ repo
-tools/ packaging
-LICENSES/ packaging runtime tool
-LICENSE packaging runtime tool
-.editorconfig repo
-.gitattributes repo
-.gitignore repo
-c packaging
-r packaging
+# The tests. The first `test` line whose expression matches the start of
+# the name of a test gives its areas, and each `also` line that matches
+# the start adds its own. A name is read whole when the expression ends
+# in $. Tests of the sections unit, repo and packaging of
+# tests/CMakeLists.txt take no line.
+
+# The matrix: the first word of a file name is its subject.
+test matrix_(values_(patch|pattern|match|group|replace|find|split|numbered_group|malformed_pattern|byte_pattern|regex)|flow_match|generics_match|modules_pattern) patterns
+test matrix_values_(const_|constant|fold|as_|literal_(above|below)|(int|float)_literal|module_constant|enum_|size_of_constant|here_in|class_constant|types_and_constants|at_module) constants
+test matrix_values_(format|interpolation|text|char|unicode|hex|byte_string|float_formats|integer_formats|bubble_sort_of_str) text
+test matrix_values_ values
+test matrix_types_(list|map|sort|set|tuple_as_the_key) std-collection
+test matrix_types_(generic|constraint|number_constraint|interface_as_the_constraint|nested_generic|operator_add_of_a_generic) generics
+test matrix_types_enum enums
+test matrix_types_array_.*index values layout
+test matrix_types_(bitfield|packed|align|union|array|alloc|size_of|atomic) layout
+test matrix_types_ types
+test matrix_flow_.*worker flow threads
+test matrix_flow_ flow
+test matrix_ownership_(collection|map|list|remove_at) std-collection ownership
+test matrix_ownership_(allocators|arena) std-mem ownership
+test matrix_ownership_ ownership
+test matrix_classes_(equal|default_eq|hash|replaced_hash|operator|unary|all_operators|index_and) operators
+test matrix_classes_(call_as_the_default|class_with_two_fields|field|default|constant|static|inherited_own|type_name_of|array_fields) fields
+test matrix_classes_ classes
+test matrix_modules_(export|extern|variadic|c_function|qsort|link) clib
+test matrix_modules_(std|sets) modules std-collection
+test matrix_modules_argument_parser std-args
+test matrix_modules_(builder|parse_int) std-text
+test matrix_modules_json std-json
+test matrix_modules_seeded std-random
+test matrix_modules_time std-time
+test matrix_modules_count std-collection modules
+test matrix_modules_ modules
+test matrix_errors_ errors
+test matrix_threads_ threads
+test matrix_closures_ closures
+test matrix_checks_ checks
+test matrix_generics_ generics
+test matrix_harness_ library clib
+# What the name of a program says beside its subject.
+also matrix_.*_across_a_library_file library
+also matrix_modules_variable library
+also matrix_(classes|errors|flow|ownership|types)_.*generic generics
+also matrix_(flow|errors|ownership|modules|types|values)_.*(closure|capture) closures
+also matrix_(flow|ownership)_.*(yield|catch|handler|fail|try) errors
+also matrix_flow_.*(iter|walk|next) operators
+also matrix_values_.*(hash|equal|compared|less|greater|operator) operators
+also error_(iter|walk) operators
+also matrix_(classes|flow|errors|ownership|types|closures)_.*(cast_|optional|identity|literal|unrelated|none_|unknown|narrow|coalesce|as_an?_) conversions
+also matrix_.*(semicolon|without_(its|an?)_|comma|parenthes|brace|bracket|_cut_|_mistake|a_refused_|name_a_keyword|with_a_number|try_before|directly_in) parse
+also matrix_generics_type_argument parse
+also matrix_flow_allow checks
+also matrix_.*c_wchar text values
+also matrix_classes_(equals|unequal) classes
+also matrix_(modules_constant|classes_constant|classes_static|.*_(static|field)_default_) constants
+also matrix_(classes_inherited_own|types_generic_operator) conversions operators
+also matrix_types_generic_length constants
+also matrix_(modules_extern_|types_(struct|enum|union)_(with|internal)).*_refused parse
+
+# The set core: programs that run every main construct once. A file that
+# everything goes through selects it beside its own areas, and so does a
+# change that ties to no test.
+also matrix_values_arith_kinds_(release|memory_checks)$ core
+also matrix_values_kinds_in_literals_memory_checks$ core
+also matrix_values_text_kinds_(release|memory_checks)$ core
+also matrix_values_patch_with_a_limit_passes_over_an_unset_group_memory_checks$ core
+also matrix_values_conversion_kinds_memory_checks$ core
+also matrix_values_constant_forms_memory_checks$ core
+also matrix_values_match_of_a_function_as_a_condition_memory_checks$ core
+also matrix_types_forms_(release|memory_checks)$ core
+also matrix_types_enums_memory_checks$ core
+also matrix_types_struct_functions_memory_checks$ core
+also matrix_types_generic_constraint_forms_memory_checks$ core
+also matrix_types_bitfields_and_unions_memory_checks$ core
+also matrix_types_arrays_memory_checks$ core
+also matrix_types_map_of_text_to_a_list_changed_through_modify_memory_checks$ core
+also matrix_flow_if_memory_checks$ core
+also matrix_flow_if_let_memory_checks$ core
+also matrix_flow_while_memory_checks$ core
+also matrix_flow_for_each_(release|memory_checks)$ core
+also matrix_flow_for_range_kinds_memory_checks$ core
+also matrix_flow_for_iterator_exits_memory_checks$ core
+also matrix_flow_switch_kinds_memory_checks$ core
+also matrix_flow_defer_memory_checks$ core
+also matrix_flow_return_kinds_memory_checks$ core
+also matrix_flow_let_else_with_continue_in_a_for_memory_checks$ core
+also matrix_ownership_own_fields_and_parameters_(release|memory_checks)$ core
+also matrix_ownership_teardown_at_every_exit_memory_checks$ core
+also matrix_ownership_values_in_a_field_memory_checks$ core
+also matrix_ownership_alloc_and_free_kinds_memory_checks$ core
+also matrix_ownership_generic_values_memory_checks$ core
+also matrix_classes_objects_(release|memory_checks)$ core
+also matrix_classes_generic_kinds_memory_checks$ core
+also matrix_classes_construct_order_memory_checks$ core
+also matrix_classes_operators_memory_checks$ core
+also matrix_classes_statics_memory_checks$ core
+also matrix_classes_super_calls_through_three_levels_memory_checks$ core
+also matrix_classes_visibility_memory_checks$ core
+also matrix_classes_checked_downcast_in_a_loop_over_base_pointers_memory_checks$ core
+also matrix_classes_field_kinds_memory_checks$ core
+also matrix_modules_variable_kinds_memory_checks$ core
+also matrix_modules_extern_calls_memory_checks$ core
+also matrix_modules_export_calls_memory_checks$ core
+also matrix_modules_qualified_names_memory_checks$ core
+also matrix_modules_variable_across_a_library_file_memory_checks$ core
+also matrix_errors_catch_named_(release|memory_checks)$ core
+also matrix_errors_fail_memory_checks$ core
+also matrix_errors_try_memory_checks$ core
+also matrix_errors_yield_kinds_memory_checks$ core
+also matrix_errors_optional_kinds_memory_checks$ core
+also matrix_errors_construct_fails_memory_checks$ core
+also matrix_errors_generic_values_memory_checks$ core
+also matrix_threads_atomic_kinds_memory_checks$ core
+also matrix_threads_worker_kinds_(release|memory_checks)$ core
+also matrix_closures_calls_and_assignments_through_captures_memory_checks$ core
+also matrix_checks_unused_result_passes_in_contexts_memory_checks$ core
+also matrix_generics_copy_filled_before_the_types_of_its_fields_memory_checks$ core
+also matrix_harness_library_file_memory_checks$ core
+also program_(object_model|wrap_c|generic_hooks|switch_stmt|own_params|deserialize|pattern_replace|closures|mixed_work)$ core
+also modules_(classes|generics|errors)_release$ core
+also (dump_ir_main|dump_llvm_main_macos-arm64|emit_identity)$ core
+also check_(narrow|bounds_array|overflow_add|list_changed)$ core
+also std_(collection|text|regex_classes|args|fs)$ core
+also clib_(static|header)$ core
+also anti_(build|test_values)$ core
+
+# The programs of tests/programs/.
+test program_(abi|c_types|callbacks|wrap_c|platform|stack_arg|letters) clib emit
+test program_(pattern|regex) patterns std-regex
+test program_(own_param_alias) ownership emit
+test program_(alias|arith|array_local|big_frame|compare_bits|dropped|effects|f32|fold|forward|llvm|lock_free|loop_branch|narrow|param_facts|pointer_op|return_pieces|scalar|sizes|slot|spill|table|twice|return42|scale|cell|const_data|long_names|deep_nesting|argument_order|devirtualise|out_|checker|mixed_work|build_id|locat|platform) ir
+test program_(alloc|assign_owned|delete|lent|lifetime|literal_moves|own|owning|temporaries|nested_locals|walk_owned|statement_temps) ownership
+test program_(catch|error|failing|fn_may|handled|handler|may_fail|never) errors
+test program_(atomic|workers) threads
+test program_(asserts|checked|test_blocks) checks
+test program_(faults) rt-memory std-collection std-mem
+test program_(args) rt-start
+test program_licenses std-license
+test program_(class|construct|inherits|interfaces|object|private|qualified|root|super|member|defaults|deserialize) classes fields
+test program_(closures) closures
+test program_(eq|hash|operator|compound|none_op|wrapping) operators
+test program_(generic) generics
+test program_(by_|defer|for|loops|return_wrap|switch|walk|iteration|caller) flow
+test program_(const_text|format|strings|str_|utf8|hex) text
+test program_(float|long_float) values text
+test program_(bitfields|structs|tuples|union) layout
+test program_(index|optional|nullable|inline) values
+
+# The programs of tests/std/ and what checks a module of the library.
+test std_args std-args
+test std_(faults_start|runtime_edges|signals) rt-start std-os
+test std_(collection|set|map|copies_no_room|faults_collect) std-collection
+test std_(serialize|deserialize|faults_registry|registry|object|stale) rt-object std-lang
+test std_(regex|faults_regex) std-regex patterns
+test std_(text|builder|float|format|faults_text) std-text text
+test std_(fs|faults_fs) std-fs
+test std_(faults_os|userdirs) std-os rt-platform
+test std_(graphics|raylib) std-graphics
+test std_io std-io
+test std_json std-json
+test std_license std-license
+test std_math std-math
+test std_(mem|arena|out_of_memory) std-mem rt-memory
+test std_random std-random
+test std_time std-time
+test std_(error|fatal) std-error std-lang
+test std_(backtrace|trace|faults_trace) rt-trace std-lang
+test std_(lang|direct|delete) std-lang
+test dev_object_(lang|object|error) std-lang
+test dev_object_(args|raylib|graphics) std-graphics
+test dev_object_collection std-collection
+test dev_object_regex std-regex
+test dev_object_ std-lang
+test (graphics_|anti_test_graphics) std-graphics
+
+# The refusals of tests/errors/ that need options.
+test error_modules_(export|extern|library_exports|body_function|soname|library_kind|enum_value_named) clib modules
+test error_modules_(later|missing_dep|generic|module_of|private_generic) library modules
+test error_modules_ modules
+test error_(allow|checks|escap|quiet|warning|own_copy_never) checks
+test error_(assert|tests) checks parse
+test error_(regex|pattern|patch|text_equal|text_older) patterns std-regex library
+test error_(text_builder|text_to) std-text library
+test error_(lang|source|stale) library std-lang
+test error_(format|hex) text
+test error_(call|caller|construct|class|concrete|abstract|inherits|member|private|static|qualified|overloads|refused_base|hooks|defaults|function_named) classes
+test error_(closures|function_not|anonymous) closures
+test error_(copies|copy|delete|deref|lent|literal_moves|own|walk_lent|walk_copy|if_let_moves) ownership
+test error_(generic|constraints|collection|export_type) generics
+test error_(compare|equality|hashing|operator|compound) operators
+test error_(deserialize) rt-object classes
+test error_(layout|array|sizeof) layout
+test error_frame emit
+test error_enum enums
+test error_(types|tuple|geo) types
+test error_(literal|long|to_slice|expression|index|optional) values conversions
+test error_(foreign|link|missing_(library|runtime)|no_main|raylib|library|duplicate|direct|reserved|runtime_module) driver modules
+test error_(fail|fn_may|never|errors) errors
+test error_if flow parse
+test error_(for|loop|loops|switch|tail|iter|walk) flow
+test error_(worker) threads
+test error_(lexical|missing_semicolon|modifiers|syntax) parse
+test error_inline ir
+also error_.*syntax parse
+
+# The programs of more than one module, tests/modules/, and library files.
+test modules_(library_exports|exports|never_extern) library clib
+test modules_(generic|copy|constraint|symbolic) library generics
+test modules_(optional|later|own|field|class|bitfield|default) library fields
+test modules_ library modules
+test antl_ library
+test dev_ library
+
+# Stages, the emitted code and the link.
+test dump_tokens parse
+test dump_ast parse
+test dump_types types
+test dump_(ir|opt) ir
+test dump_llvm emit
+test (asm|atomic|atomics|unwind|address|direct|function|dead|print|native_back)_ emit
+test (float_digits|windows_addresses|emit_identity) emit ir
+test (classlib|checks_override) checks
+test ir_ ir
+test (llvm|profile|codeview|pdb|debug|distinct|shared|asserts|lto)(_|$) emit
+test cpu_ emit rt-start
+test (cross|link|framework|macos|musl|mimalloc|linux)_ driver emit
+test clib_(notice|options|bundle|forged|loader) clib driver
+test (abi|clib)_ clib
+test runtime_ driver
+test native_ driver rt-trace
+test build_id driver
+test front_ driver
+test fuzz_ ir
+test guide_ emit
+test (conf)_ rt-start
+test trace_ rt-trace
+test trap_(room|alloc|place|table|take|keep|fatal|cast|error) checks std-collection
+test trap_pattern patterns std-regex
+test trap_ checks rt-trace
+test check_(collection|list|map|set|walk) checks std-collection
+test check_cpu rt-start checks
+test check_(slice|bounds) checks values
+test check_ checks
+test memory_ rt-memory checks
+test (silent|warning)_ checks
+
+# The driver of antic: its options and the messages without a position.
+test antic_message_(library|output_library|lib) driver clib
+test antic_option_target emit driver
+test antic_ driver
+test unicode_ driver anti-build
+
+# The commands of anti.
+test anti_bind anti-bind
+test anti_(build|reuse_build|lto|memory|target) anti-build
+test anti_(test|reuse_test) anti-test
+test anti_check anti-check
+test anti_doc anti-doc
+test (anti_fmt|fmt)(_|$) anti-fmt
+test anti_symbols anti-symbols
+test symbols_ anti-symbols rt-trace
+test anti_message_(fault_)?sdk anti-sdk
+test anti_message_(fault_)?new anti-new
+test (anti_message_(fault_)?license|license) anti-license
+test anti_option_(soname|target|symbols_from|lib|strip) anti-options anti-build
+test anti_option_(bind|build|check|doc|test|license|sdk|symbols) anti-options
+test anti_sdk anti-sdk
+test anti_ anti-options

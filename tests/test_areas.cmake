@@ -3,57 +3,75 @@
 # test its areas, and by tests/runners/run_test_areas.cmake, which checks
 # the labels of the tree and the lines of the map.
 #
-# DESIGN: answer 2 of "Answers of 2026-11-25" in docs/decisions.md. Every
-# test carries one area or more as a label of ctest, and `./c test
-# changed` runs the tests of the areas a change touches. The line of the
-# map that starts with `areas:` names the set, so the set has one
-# definition. "Choosing the tests of a change" in
-# docs/notes/hosts-and-harness.md gives the rule of each area.
+# DESIGN: the answer of 2026-12-22 in docs/v2-decisions.md. The areas
+# follow the structure of the code, and a change runs the tests of the
+# areas its files name and never the whole suite. The areas of a test are
+# labels of ctest. The rules of the map give them by the name of the test,
+# so a new test of the matrix needs no line. A section of unit, repo or
+# packaging names its area itself. "Choosing the tests of a change" in
+# docs/notes/hosts-and-harness.md describes the whole.
 #
-# DESIGN: answer 1 of "Answers of 2026-11-28". A change of src/antic/,
-# src/rt/ or src/std/ selects the unit tests and the guards alone, and
-# the full suites of a push run the rest. The fix of a finding changes
-# tests/known-failures.txt and often a list of cases of
-# tests/CMakeLists.txt, so a change of either selects the tests of the
-# lines it changes, and every test for a line it cannot tie to a test.
-# By answer 1 of "Answers of 2026-11-28, second set", the lines a change
-# adds to tests/CMakeLists.txt outside a list of cases select the tests
-# that ctest registers from them, such as a new add_test or a new call of
-# a helper.
+# DESIGN: two labels are marks and no areas. `modes` marks a build of a
+# program beside the one a change runs, and `refusal` a program of the
+# matrix that the front end refuses. The run with --memory-checks is the
+# strictest one of a matrix program, since it is a dev build with every
+# check of the memory, so its dev and its release run carry `modes`. So
+# does the dev build of a program of tests/programs/, whose plain run is
+# the release build, and its x86-64 build. A test of core carries no
+# `modes`, so core runs both ways.
 #
-# Run as a script, with cmake -P and SELECT, the file gives `./c test
-# changed` what a change selects:
+# Run as a script, with cmake -P and SELECT, the file gives tools/compile.sh
+# what a change selects:
 #   SELECT=words  MAP, PATHS a file of one path per line and OUT, which
 #                 gets one line per path: the path and its words
+#   SELECT=areas  MAP and OUT, which gets the areas, one per line
 #   SELECT=lines  DIFF the output of git diff -U0 of a list of tests such
 #                 as tests/known-failures.txt, NAMES a file of the names
 #                 of the tests of the tree and OUT
 #   SELECT=cases  DIFF the output of git diff -U0 of tests/CMakeLists.txt,
 #                 OLD the file at the base, NEW the file of the tree,
 #                 JSON the output of ctest --show-only=json-v1 and OUT
-# OUT gets the names of the tests, one per line, or the line all. A change
-# of comments and empty lines alone of tests/CMakeLists.txt leaves it
-# empty. SELECT=cases gives the tests of the changed lists of cases and
-# those registered from the lines the diff adds outside a list.
+#   SELECT=tests  LISTS the files that antic_test_area() wrote, with a `,`
+#                 between two, WORDS a file of lines of a path and its
+#                 words, TIED a file of lines of a path and one test, MODES
+#                 on for every build of a program, BASE the areas every
+#                 change selects, with a `,` between two, OUT and REPORT
+# lines and cases give OUT the names of the tests, one per line, and after
+# them a line `area core` when a changed line ties to no test. tests gives
+# OUT the names of the tests to run and REPORT the areas with their number
+# of tests and the paths that asked for each.
 
 set(ANTIC_TEST_AREAS_MAP "${CMAKE_CURRENT_LIST_DIR}/test-areas.txt")
 
-# The words a line of the map may give in place of areas: every test, no
-# test, the tests whose command names the path, the tests whose lines a
-# change of the path adds or removes, and the tests of the loops whose
-# lists of cases a change of the path changes.
-set(ANTIC_TEST_AREAS_WORDS all none named lines cases)
+# The words a line of the map may give in place of areas: no test, the
+# tests whose command names the path, the tests whose lines a change of
+# the path adds or removes, and the tests that a changed line of the path
+# registers. The word beside areas that leaves out the refusals.
+set(ANTIC_TEST_AREAS_WORDS none named lines cases)
+set(ANTIC_TEST_AREAS_PROGRAMS programs)
 
-# Set <out> to the areas of the map <file>, the words of its one line
-# that starts with `areas:`.
+# The marks of a test beside its areas, the area of a change that ties to
+# no test, and the file of a build directory that lists its tests with
+# their labels.
+set(ANTIC_TEST_AREAS_MODES modes)
+set(ANTIC_TEST_AREAS_REFUSAL refusal)
+set(ANTIC_TEST_AREAS_CORE core)
+set(ANTIC_TEST_AREAS_LIST test-areas-tests.txt)
+
+# The most tests that one changed file selects by its name or its lines.
+# DESIGN: some runners are named by 2000 tests. A change of one runs the
+# tests of core among them and an even share of the rest up to this count.
+set(ANTIC_TEST_AREAS_MOST 150)
+
+# Set <out> to the areas of the map <file>, the words of its lines that
+# start with `areas:`.
 function(test_areas_set out file)
     file(STRINGS "${file}" lines REGEX "^areas:")
-    list(LENGTH lines count)
-    if(NOT count EQUAL 1)
-        message(FATAL_ERROR
-            "${file} holds ${count} lines that start with areas:, not one")
+    if(lines STREQUAL "")
+        message(FATAL_ERROR "${file} holds no line that starts with areas:")
     endif()
-    string(REGEX REPLACE "^areas: *" "" areas "${lines}")
+    list(TRANSFORM lines REPLACE "^areas: *" "")
+    list(JOIN lines " " areas)
     string(STRIP "${areas}" areas)
     string(REGEX REPLACE " +" ";" areas "${areas}")
     set(${out} "${areas}" PARENT_SCOPE)
@@ -67,10 +85,64 @@ macro(antic_test_areas_read)
         "${ANTIC_TEST_AREAS_MAP}")
 endmacro()
 
+# Label each test of ARGN by the rules of the map: the areas of the first
+# line `test` whose expression matches its name from the start, and those
+# of each line `also` that does. A test without a rule gets no area, which
+# test_areas refuses.
+function(test_areas_label)
+    set(rest "${ARGN}")
+    set(label_names "")
+    test_areas_rules("${ANTIC_TEST_AREAS_MAP}" rules)
+    foreach(rule IN LISTS rules)
+        string(REPLACE " " ";" words "${rule}")
+        list(POP_FRONT words kind expression)
+        if(kind STREQUAL "test")
+            set(found "${rest}")
+        else()
+            set(found "${ARGN}")
+        endif()
+        list(FILTER found INCLUDE REGEX "^(${expression})")
+        if(found STREQUAL "")
+            continue()
+        endif()
+        if(kind STREQUAL "test")
+            list(FILTER rest EXCLUDE REGEX "^(${expression})")
+        endif()
+        foreach(test IN LISTS found)
+            list(APPEND areas_of_${test} ${words})
+        endforeach()
+    endforeach()
+    foreach(test IN LISTS ARGN)
+        set(labels "${areas_of_${test}}")
+        if(labels STREQUAL "")
+            # Set and empty, so no later section gives it an area.
+            set_property(TEST ${test} PROPERTY LABELS "")
+            continue()
+        endif()
+        if(test MATCHES "^matrix_.*_refused$")
+            list(APPEND labels ${ANTIC_TEST_AREAS_REFUSAL})
+        elseif(NOT ANTIC_TEST_AREAS_CORE IN_LIST labels)
+            set(run "")
+            if(test MATCHES "^(matrix_.*)_(dev|release)$")
+                set(run "${CMAKE_MATCH_1}_memory_checks")
+            elseif(test MATCHES "^(program_.*)_(dev|macos-x86_64)$")
+                set(run "${CMAKE_MATCH_1}")
+            endif()
+            if(run AND TEST "${run}")
+                list(APPEND labels ${ANTIC_TEST_AREAS_MODES})
+            endif()
+        endif()
+        list(REMOVE_DUPLICATES labels)
+        set_property(TEST ${test} PROPERTY LABELS ${labels})
+    endforeach()
+endfunction()
+
 # antic_test_area(<area>...) gives every test of the directory without a
 # label the areas of the call before, and names the areas of the tests
-# registered after it. A test that sets LABELS itself keeps them. The last
-# call of a directory names no area.
+# registered after it. The word rules in place of areas takes them from
+# the rules of the map. A test that sets LABELS itself keeps them. The last
+# call of a directory names no area and writes the list of its tests with
+# their labels.
 #
 # DESIGN: the property TESTS of a directory lists the tests in the order
 # of their names, not of their registration, so a call finds the new tests
@@ -78,7 +150,7 @@ endmacro()
 # configure step on the development Mac.
 function(antic_test_area)
     foreach(area IN LISTS ARGN)
-        if(NOT area IN_LIST ANTIC_TEST_AREAS)
+        if(NOT area IN_LIST ANTIC_TEST_AREAS AND NOT area STREQUAL "rules")
             message(FATAL_ERROR "antic_test_area: ${area} is no area of "
                                 "${ANTIC_TEST_AREAS_MAP}")
         endif()
@@ -97,15 +169,38 @@ function(antic_test_area)
             list(GET new 0 first)
             message(FATAL_ERROR "antic_test_area: ${first} and the tests "
                                 "beside it stand before the first call")
+        elseif(current STREQUAL "rules")
+            test_areas_label(${new})
+        else()
+            set_property(TEST ${new} PROPERTY LABELS ${current})
         endif()
-        set_property(TEST ${new} PROPERTY LABELS ${current})
     endif()
     set_property(DIRECTORY PROPERTY ANTIC_TEST_AREA "${ARGN}")
+    if("${ARGN}" STREQUAL "")
+        set(text "")
+        foreach(test IN LISTS tests)
+            get_property(labels TEST ${test} PROPERTY LABELS)
+            list(JOIN labels " " labels)
+            string(APPEND text "${test} ${labels}\n")
+        endforeach()
+        file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/${ANTIC_TEST_AREAS_LIST}"
+             "${text}")
+    endif()
+endfunction()
+
+# Set <out> to the rules of the names of tests of the map <file>, each as
+# its line with one space between two words.
+function(test_areas_rules file out)
+    file(STRINGS "${file}" lines REGEX "^(test|also) ")
+    list(TRANSFORM lines STRIP)
+    list(TRANSFORM lines REPLACE " +" " ")
+    set(${out} "${lines}" PARENT_SCOPE)
 endfunction()
 
 # Set <lines> to the lines of the map <file> that name a path, each as the
 # path, one space and its words, and <wrong> to the numbers of the lines
-# that are neither such a line, nor `areas:`, nor a comment or empty.
+# that are neither such a line, nor `areas:`, nor a rule of the names of
+# tests, nor a comment or empty.
 function(test_areas_lines file lines wrong)
     file(READ "${file}" text)
     string(REPLACE ";" "," text "${text}")
@@ -117,7 +212,8 @@ function(test_areas_lines file lines wrong)
     set(number 0)
     foreach(line IN LISTS all)
         math(EXPR number "${number} + 1")
-        if(line STREQUAL "" OR line MATCHES "^#" OR line MATCHES "^areas:")
+        if(line STREQUAL "" OR line MATCHES "^#" OR line MATCHES "^areas:" OR
+           line MATCHES "^(test|also) ")
             continue()
         endif()
         if(line MATCHES "^([^ ]+) +([^ ].*)$")
@@ -149,9 +245,9 @@ function(test_areas_file_lines out file)
 endfunction()
 
 # Set <out> to the words of the first line of the map <file> that names
-# <path>, and to all when no line names it. A path of the map that ends in
-# / names a directory and every file below it, and a * of any other path
-# stands for any characters but /.
+# <path>, and to an empty list when no line names it. A path of the map
+# that ends in / names a directory and every file below it, and a * of any
+# other path stands for any characters but /.
 function(test_areas_words out file path)
     test_areas_lines("${file}" lines wrong)
     foreach(line IN LISTS lines)
@@ -179,7 +275,7 @@ function(test_areas_words out file path)
             return()
         endif()
     endforeach()
-    set(${out} all PARENT_SCOPE)
+    set(${out} "" PARENT_SCOPE)
 endfunction()
 
 # Set <out> to the hunks of the diff <file>, each as old:count:new:count
@@ -211,32 +307,30 @@ function(test_areas_hunks out changed file)
 endfunction()
 
 # Set <out> to the tests whose lines the diff <diff> of a list of tests
-# removes or adds, each named by the first word of its line, or to all.
-# A line that is empty, a comment or names no test of the file <names>
-# selects every test.
-function(test_areas_select_lines out diff names)
+# removes or adds, each named by the first word of its line, and <untied>
+# to whether a line names no test of the file <names>. A line that is empty
+# or a comment selects nothing.
+function(test_areas_select_lines out untied diff names)
     file(STRINGS "${names}" known)
     test_areas_hunks(hunks texts "${diff}")
     set(selected "")
+    set(missed FALSE)
     foreach(text IN LISTS texts)
         string(SUBSTRING "${text}" 1 -1 body)
         if(NOT body MATCHES "^([^ \t#]+)")
-            set(${out} all PARENT_SCOPE)
-            return()
+            continue()
         endif()
         set(name "${CMAKE_MATCH_1}")
-        if(NOT name IN_LIST known)
-            set(${out} all PARENT_SCOPE)
-            return()
+        if(name IN_LIST known)
+            list(APPEND selected "${name}")
+        else()
+            set(missed TRUE)
         endif()
-        list(APPEND selected "${name}")
     endforeach()
-    if(selected STREQUAL "")
-        set(selected all)
-    endif()
     list(REMOVE_DUPLICATES selected)
     list(SORT selected)
     set(${out} "${selected}" PARENT_SCOPE)
+    set(${untied} ${missed} PARENT_SCOPE)
 endfunction()
 
 # Set <tied> to the lines of the CMake file <file> that hold cases of a
@@ -434,25 +528,26 @@ function(test_areas_commands out file wanted)
 endfunction()
 
 # Set <out> to the tests of the loops whose lists of cases the diff <diff>
-# of the CMake file changes, and to those registered from the lines it adds
-# outside a list, from the file <old> at the base, the file <new> of the
-# tree and <json>, the list of ctest --show-only=json-v1 of the tree, or to
-# all. A line that is empty or a comment alone selects no test. An added
-# line outside a list selects the tests whose chain of frames in <json>
-# holds the first line of its command, when every line of the command is
-# added. A hunk that removes cases and adds none, a removed line outside a
-# list, an added command that registers no test or that the diff adds in
-# part, and a list whose loops register no test select every test.
-function(test_areas_select_cases out diff old new json)
+# of the CMake file changes, and to those registered by the commands that
+# hold a line it adds or changes outside a list, from the file <old> at the
+# base, the file <new> of the tree and <json>, the list of ctest
+# --show-only=json-v1 of the tree. Set <untied> to whether a changed line
+# ties to no test. A line that is empty or a comment alone selects no test.
+# A line outside a list selects the tests whose chain of frames in <json>
+# holds the first line of its command. A hunk that removes lines and adds
+# none, a command that registers no test and a list whose loops register
+# no test tie to no test.
+function(test_areas_select_cases out untied diff old new json)
     test_areas_hunks(hunks texts "${diff}")
+    set(${out} "" PARENT_SCOPE)
     if(hunks STREQUAL "")
-        set(${out} all PARENT_SCOPE)
+        set(${untied} TRUE PARENT_SCOPE)
         return()
     endif()
+    set(missed FALSE)
     test_areas_case_lists(old_tied old_loops old_quiet "${old}")
     test_areas_case_lists(new_tied new_loops new_quiet "${new}")
     set(ids "")
-    set(added "")
     set(outside "")
     foreach(hunk IN LISTS hunks)
         string(REPLACE ":" ";" parts "${hunk}")
@@ -471,9 +566,7 @@ function(test_areas_select_cases out diff old new json)
                 if(at IN_LIST ${side}_quiet)
                     continue()
                 endif()
-                if(side STREQUAL "new")
-                    list(APPEND added ${at})
-                endif()
+                math(EXPR ${side}_cases "${${side}_cases} + 1")
                 set(id "")
                 foreach(entry IN LISTS ${side}_tied)
                     if(entry MATCHES "^${at}:([0-9]+)$")
@@ -481,54 +574,37 @@ function(test_areas_select_cases out diff old new json)
                         break()
                     endif()
                 endforeach()
-                if(id STREQUAL "" AND side STREQUAL "new")
-                    list(APPEND outside ${at})
-                    continue()
-                endif()
-                if(id STREQUAL "")
-                    set(${out} all PARENT_SCOPE)
-                    return()
-                endif()
-                math(EXPR ${side}_cases "${${side}_cases} + 1")
                 if(side STREQUAL "new")
-                    list(APPEND ids ${id})
+                    if(id STREQUAL "")
+                        list(APPEND outside ${at})
+                    else()
+                        list(APPEND ids ${id})
+                    endif()
                 endif()
             endforeach()
         endforeach()
         if(new_cases EQUAL 0 AND old_cases GREATER 0)
-            set(${out} all PARENT_SCOPE)
-            return()
+            set(missed TRUE)
         endif()
     endforeach()
-    # DESIGN: answer 1 of "Answers of 2026-11-28, second set". A line added
-    # outside a list ties to the command it stands in, and the command to
-    # the tests whose frames ctest places on its first line. A command that
-    # the diff adds in part changes what an existing line registers, so it
-    # ties to no test.
+    # A line outside a list ties to the command it stands in, and the
+    # command to the tests whose frames ctest places on its first line.
     set(ranges "")
     set(commands "")
     if(NOT outside STREQUAL "")
         test_areas_commands(spans "${new}" "${outside}")
         foreach(at IN LISTS outside)
-            set(span "")
+            set(first "")
             foreach(entry IN LISTS spans)
                 if(entry MATCHES "^${at}:([0-9]+):([0-9]+)$")
-                    set(span "${CMAKE_MATCH_1};${CMAKE_MATCH_2}")
+                    set(first "${CMAKE_MATCH_1}")
                     break()
                 endif()
             endforeach()
-            if(span STREQUAL "")
-                set(${out} all PARENT_SCOPE)
-                return()
+            if(first STREQUAL "")
+                set(missed TRUE)
+                continue()
             endif()
-            list(GET span 0 first)
-            list(GET span 1 last)
-            foreach(part RANGE ${first} ${last})
-                if(NOT part IN_LIST added)
-                    set(${out} all PARENT_SCOPE)
-                    return()
-                endif()
-            endforeach()
             list(APPEND commands "r${first}")
             list(APPEND ranges "r${first}:${first}:${first}")
         endforeach()
@@ -539,23 +615,17 @@ function(test_areas_select_cases out diff old new json)
         endforeach()
     endif()
     if(ids STREQUAL "" AND commands STREQUAL "")
-        set(${out} "" PARENT_SCOPE)
+        set(${untied} ${missed} PARENT_SCOPE)
         return()
     endif()
     list(REMOVE_DUPLICATES ids)
     foreach(id IN LISTS ids)
         set(hit_${id} FALSE)
-        set(some FALSE)
         foreach(entry IN LISTS new_loops)
             if(entry MATCHES "^${id}:([0-9]+):([0-9]+)$")
                 list(APPEND ranges "${id}:${CMAKE_MATCH_1}:${CMAKE_MATCH_2}")
-                set(some TRUE)
             endif()
         endforeach()
-        if(NOT some)
-            set(${out} all PARENT_SCOPE)
-            return()
-        endif()
     endforeach()
 
     # DESIGN: the list is read line by line, by the indentation ctest gives
@@ -634,13 +704,147 @@ function(test_areas_select_cases out diff old new json)
     endforeach()
     foreach(id IN LISTS ids commands)
         if(NOT hit_${id})
-            set(${out} all PARENT_SCOPE)
-            return()
+            set(missed TRUE)
         endif()
     endforeach()
     list(REMOVE_DUPLICATES selected)
     list(SORT selected)
     set(${out} "${selected}" PARENT_SCOPE)
+    set(${untied} ${missed} PARENT_SCOPE)
+endfunction()
+
+# Set <out> to the tests a change runs, in the order of <lists>, and
+# <report> to the lines that say why. <lists> are the files of tests with
+# their labels, <words> a file of lines of a path and its words, <tied> a
+# file of lines of a path and one test, <modes> whether every build of a
+# program runs and <base> the areas every change selects.
+function(test_areas_select_tests out report lists words tied modes base)
+    # The paths that ask for each area, and whether one of them asks for
+    # the refusals as well.
+    set(wanted "")
+    file(STRINGS "${words}" lines)
+    foreach(line IN LISTS lines)
+        string(REPLACE " " ";" areas "${line}")
+        list(POP_FRONT areas path)
+        set(programs FALSE)
+        if(ANTIC_TEST_AREAS_PROGRAMS IN_LIST areas)
+            set(programs TRUE)
+            list(REMOVE_ITEM areas ${ANTIC_TEST_AREAS_PROGRAMS})
+        endif()
+        foreach(area IN LISTS areas)
+            list(APPEND wanted ${area})
+            list(APPEND paths_${area} "${path}")
+            if(NOT programs)
+                set(refusals_${area} TRUE)
+            endif()
+        endforeach()
+    endforeach()
+    foreach(area IN LISTS base)
+        list(APPEND wanted ${area})
+        list(APPEND paths_${area} "every change")
+    endforeach()
+    list(REMOVE_DUPLICATES wanted)
+    foreach(area IN LISTS wanted)
+        set(count_${area} 0)
+    endforeach()
+
+    set(selected "")
+    set(core "")
+    foreach(list IN LISTS lists)
+        file(STRINGS "${list}" lines)
+        foreach(line IN LISTS lines)
+            string(REPLACE " " ";" labels "${line}")
+            list(POP_FRONT labels test)
+            if(ANTIC_TEST_AREAS_CORE IN_LIST labels)
+                list(APPEND core "${test}")
+            endif()
+            if(NOT modes AND ANTIC_TEST_AREAS_MODES IN_LIST labels)
+                continue()
+            endif()
+            set(refusal FALSE)
+            if(ANTIC_TEST_AREAS_REFUSAL IN_LIST labels)
+                set(refusal TRUE)
+            endif()
+            set(hit FALSE)
+            foreach(area IN LISTS labels)
+                if(DEFINED count_${area} AND
+                   (NOT refusal OR refusals_${area}))
+                    math(EXPR count_${area} "${count_${area}} + 1")
+                    set(hit TRUE)
+                endif()
+            endforeach()
+            if(hit)
+                list(APPEND selected "${test}")
+            endif()
+        endforeach()
+    endforeach()
+
+    set(text "")
+    foreach(area IN LISTS wanted)
+        list(LENGTH paths_${area} count)
+        list(SUBLIST paths_${area} 0 3 some)
+        list(JOIN some ", " some)
+        if(count GREATER 3)
+            math(EXPR count "${count} - 3")
+            string(APPEND some " and ${count} more")
+        endif()
+        string(APPEND text
+               "area ${area}, ${count_${area}} tests, for ${some}\n")
+    endforeach()
+
+    # The tests a file names or registers, up to ANTIC_TEST_AREAS_MOST.
+    set(from "")
+    file(STRINGS "${tied}" lines)
+    foreach(line IN LISTS lines)
+        string(REGEX MATCH "^([^ ]*) (.*)$" parts "${line}")
+        string(MAKE_C_IDENTIFIER "${CMAKE_MATCH_1}" id)
+        if(NOT DEFINED tests_${id})
+            list(APPEND from "${CMAKE_MATCH_1}")
+        endif()
+        list(APPEND tests_${id} "${CMAKE_MATCH_2}")
+    endforeach()
+    foreach(path IN LISTS from)
+        string(MAKE_C_IDENTIFIER "${path}" id)
+        list(REMOVE_DUPLICATES tests_${id})
+        list(LENGTH tests_${id} count)
+        set(taken "${tests_${id}}")
+        if(count GREATER ANTIC_TEST_AREAS_MOST)
+            set(taken "")
+            math(EXPR step
+                 "(${count} + ${ANTIC_TEST_AREAS_MOST} - 1) / ${ANTIC_TEST_AREAS_MOST}")
+            set(at 0)
+            foreach(test IN LISTS tests_${id})
+                math(EXPR turn "${at} % ${step}")
+                math(EXPR at "${at} + 1")
+                if(turn EQUAL 0 OR test IN_LIST core)
+                    list(APPEND taken "${test}")
+                endif()
+            endforeach()
+        endif()
+        list(LENGTH taken some)
+        string(APPEND text "${path} names or registers ${count} tests")
+        if(some LESS count)
+            string(APPEND text ", of which ${some} run")
+        endif()
+        string(APPEND text "\n")
+        list(APPEND selected ${taken})
+    endforeach()
+    list(REMOVE_DUPLICATES selected)
+    set(${out} "${selected}" PARENT_SCOPE)
+    set(${report} "${text}" PARENT_SCOPE)
+endfunction()
+
+# Write the tests <names> to OUT, one per line, and after them the line
+# `area core` when <untied> holds.
+function(test_areas_write names untied)
+    if(untied)
+        list(APPEND names "area ${ANTIC_TEST_AREAS_CORE}")
+    endif()
+    list(JOIN names "\n" text)
+    if(NOT text STREQUAL "")
+        string(APPEND text "\n")
+    endif()
+    file(WRITE "${OUT}" "${text}")
 endfunction()
 
 # The file run as a script.
@@ -653,20 +857,25 @@ if(CMAKE_SCRIPT_MODE_FILE AND DEFINED SELECT)
             string(APPEND text "${path} ${words}\n")
         endforeach()
         file(WRITE "${OUT}" "${text}")
+    elseif(SELECT STREQUAL "areas")
+        test_areas_set(areas "${MAP}")
+        test_areas_write("${areas}" FALSE)
     elseif(SELECT STREQUAL "lines")
-        test_areas_select_lines(selected "${DIFF}" "${NAMES}")
-        list(JOIN selected "\n" text)
-        file(WRITE "${OUT}" "${text}\n")
+        test_areas_select_lines(selected untied "${DIFF}" "${NAMES}")
+        test_areas_write("${selected}" ${untied})
     elseif(SELECT STREQUAL "cases")
-        test_areas_select_cases(selected "${DIFF}" "${OLD}" "${NEW}"
+        test_areas_select_cases(selected untied "${DIFF}" "${OLD}" "${NEW}"
                                 "${JSON}")
-        if(selected STREQUAL "")
-            file(WRITE "${OUT}" "")
-        else()
-            list(JOIN selected "\n" text)
-            file(WRITE "${OUT}" "${text}\n")
-        endif()
+        test_areas_write("${selected}" ${untied})
+    elseif(SELECT STREQUAL "tests")
+        string(REPLACE "," ";" LISTS "${LISTS}")
+        string(REPLACE "," ";" BASE "${BASE}")
+        test_areas_select_tests(selected report "${LISTS}" "${WORDS}"
+                                "${TIED}" "${MODES}" "${BASE}")
+        test_areas_write("${selected}" FALSE)
+        file(WRITE "${REPORT}" "${report}")
     else()
-        message(FATAL_ERROR "SELECT takes words, lines or cases, not ${SELECT}")
+        message(FATAL_ERROR
+            "SELECT takes words, areas, lines, cases or tests, not ${SELECT}")
     endif()
 endif()

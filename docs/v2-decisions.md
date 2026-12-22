@@ -122,6 +122,31 @@ stay as internal options, as in v1.
    of the fourth set of 2026-12-02, set from the times step M3 measured,
    and step M3 merges with it.
 
+## Answers of 2026-12-22
+
+Eddie said on the tests that run for a change, in this order:
+
+```text
+do not run those idiotic long testsuites everytime we change one
+character of code
+
+We can do multiple changes and features and run the suite only once in
+a while
+
+let's run only those tests that are applicable to the code we change. So
+we must make the testsuite in such a way that it corresponds to the code
+structure and then we only run partial testsuites that match with the
+area's of code that we touched!!
+```
+
+1. The areas of the tests follow the structure of the code. A change runs
+   the tests of the areas its files name, and no change selects the whole
+   suite.
+2. The full suites run once for a batch of steps.
+3. This replaces the answers of v1 on which tests a change selects. They
+   are answer 2 of "Answers of 2026-11-25" and both sets of answers of
+   2026-11-28 in `docs/decisions.md`.
+
 ## Provisional
 
 Decisions a step of v2 took where `docs/v2-spec.md` is silent, one line
