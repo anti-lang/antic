@@ -109,7 +109,7 @@ add_dependencies(raylib_module anti_std)
 # a link refuses one made from another tree, so the two follow those files.
 set(antic_media_modules "${antic_raylib_library}")
 set(antic_media_imports "")
-foreach(module IN ITEMS lang math text)
+foreach(module IN ITEMS lang math)
     list(APPEND antic_media_imports
         "${ANTIC_RUNTIME_DIR}/std/anti/${module}.antl")
 endforeach()
