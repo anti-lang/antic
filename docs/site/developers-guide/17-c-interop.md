@@ -50,7 +50,7 @@ The rules of a declaration and of a call:
 - A call converts nothing. An `int` does not pass where a `c.int` stands, and `n as c.int` is the conversion.
 - A variadic argument has type `i32`, `u32`, `int`, `u64`, `c.long`, `c.ulong`, `f64` or a pointer. An `f32` is refused, since C promotes it to `f64`.
 - A struct passes by value as the C struct of the same layout, which [chapter 8]({{% relref "08-structs-enums" %}}) describes.
-- A parameter of function type is a C function pointer and takes a named function alone. An anonymous function is refused, and so is a parameter that holds a function, since C receives one pointer and no context.
+- A parameter of function type is a C function pointer and takes a named function alone. An anonymous function is refused, and so is a function parameter, since C receives one pointer and no context.
 - A text literal ends in a zero byte, so `"hello".ptr` is a C string. `text.from_c(p)` of `anti.text` gives the `str` of a C string.
 - `may fail` and `export` are refused on an `extern fn`.
 - A parameter of an `extern fn` takes no default value, and no `own`. C tears nothing down and receives one function pointer. `keep` before a function parameter is refused, as everywhere, and so is a function type that may fail.
@@ -372,6 +372,8 @@ The signature of an `export fn` and the fields of an `export struct` hold types 
 | an `export struct` or `export union`, by value or by pointer | a struct that is not exported |
 | a function pointer of an allowed signature | a closure |
 | a fixed array as a field of a struct | a generic function |
+
+A callback of an `export fn` gets no context of its own, since its type is one C function pointer. The function takes the state as a parameter beside it, `context: ?*byte`, and hands it to each call of the callback.
 
 A `str` or a slice crosses as two parameters, the pointer and the length, which the function puts together.
 

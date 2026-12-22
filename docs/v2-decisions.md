@@ -414,12 +414,24 @@ each, until Eddie reviews them.
   `os.on_signal` and `lang.HandleKind.open` do. Reason: a parameter of
   function type is never stored, and `F-8` lets a variable hold a named
   function alone.
+  Another form is open: a struct by value, `on(Hook { run: named })`.
+- `[provisional]` `F-7`: an `f"..."` that names the parameter counts as a
+  literal that is itself an argument. Reason: `W-1` makes it one, and the
+  function it stands for runs during the call alone.
+- `[provisional]` `F-7`: `&f` of the parameter is refused as storing it is. `&g`
+  of a local that may hold a closure is refused at a `*fn()` with "a `*fn()`
+  points at a named function, and this variable may hold a closure". Reason:
+  either pointer would lead a stored function to a context of the frame. The
+  rule gives no text for the second.
 - `[provisional]` `F-7`: a comparison of the parameter, with `none` or with
   another function, passes. Reason: it reads the value and hands it to nobody.
 - `[provisional]` `F-11`: a function value read from a field, a local or a
   pointer passes at a C function pointer as a named function does. Reason: by
-  `F-8` it holds one, and only a local that a literal gave its value may hold
-  a closure, which is refused.
+  `F-8` it holds one. Until step N1 builds `F-6` a local may hold a literal as
+  well. One that captures is refused at C, and one without captures passes.
+- `[provisional]` `F-11`: a field `fn() may fail` of an exported struct is
+  taken. Reason: `F-11` names the signature alone. The header writes the form
+  of `E-10`, a function that returns the error, which C can call and give.
 - `[provisional]` `F-11`: an exported function whose callback needs state takes
   it as a parameter of its own, as `context: ?*byte`. Reason: the header writes
   one C function pointer, without the `void *` of v1.

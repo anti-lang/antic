@@ -1007,7 +1007,44 @@ A closure never outlives what it captures, and the checker enforces that through
 
 A parameter of function type may hold a closure, so the same holds for it. The function calls it, passes it on as an argument, or names it in an anonymous function that is itself an argument. Storing it, returning it, binding it to a local and taking `&` of it are refused.
 
-To store a function, take a pointer to a variable that holds it, `f: *fn(int)` and copy the function out of it. The pointer never leads to a closure. `error.on_fatal` and `os.on_signal` have that form.
+To store a function, take a pointer to a variable that holds it, `f: *fn(int)`, and copy the function out of it. The pointer never leads to a closure. `error.on_fatal` and `os.on_signal` have that form.
+
+```anti
+//! name: stored
+import anti.io;
+
+struct Button
+{
+	click: fn(int),
+
+	fn on_click(self, f: *fn(int))
+	{
+		self.click = *f;
+	}
+}
+
+fn nothing(n: int)
+{
+}
+
+fn shown(n: int)
+{
+	io.println(f"clicked {n}");
+}
+
+fn main() -> int
+{
+	let b = Button { click: nothing };
+	let g: fn(int) = shown;
+	b.on_click(&g);
+	b.click(3);
+	return 0;
+}
+```
+
+```text output
+clicked 3
+```
 
 `keep` before a parameter of function type is refused, and a function type carries no `keep` on a parameter. A named function that keeps such a parameter is therefore no function value, and a call through a function value keeps nothing.
 
