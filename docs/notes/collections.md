@@ -25,8 +25,9 @@ collections".
   follow the rules of a field, and an array reaches the descriptor of its
   element. A constant argument has type id none.
 - `src/rt/object.c` finds the record with `anti_rt_type_arg`. `show_value`
-  writes the text of `to_text` beside `put_value`, which writes JSON. A class
-  goes through the `to_text` and the `serialize` entries of its own table.
+  collects the text of one element for `to_text`, which `anti_rt_element_text`
+  hands to the sink. `put_value` beside it writes JSON. A class goes through the
+  `to_text` and the `serialize` entries of its own table.
 
 ## The module `anti.collection`
 

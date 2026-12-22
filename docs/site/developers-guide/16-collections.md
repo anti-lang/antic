@@ -39,7 +39,7 @@ A collection is a class value. It lives in a `let` or a field of a class and sta
 | `l.items()` | the elements in place, a `[]T` that is valid until the next change |
 | `l.refs()` | an iterator of the addresses of the elements |
 | `l.clear()` | removes every element and keeps the room |
-| `l.to_text()` | the elements as text, `[1, 2, 3]`, in memory the program frees with `delete(s)` |
+| `f"{l}"`, `l.to_text(out)` | the elements as text, `[1, 2, 3]`, written into a sink |
 | `l.serialize(out)` | the elements as JSON into a `text.Builder` |
 | `for x in l` | a walk of the elements |
 
@@ -58,9 +58,7 @@ struct Point
 
 fn show(label: str, l: *List<int>)
 {
-	let t = l.to_text();
-	io.println(f"{label}: {t}, {l.len()} elements");
-	delete(t);
+	io.println(f"{label}: {l}, {l.len()} elements");
 }
 
 fn main() -> int
@@ -309,7 +307,7 @@ For a C programmer:
 
 - The slice of `items()` and the pointers of `refs()` point into the block. A `push` that grows the list frees that block.
 - A release build does not check `l[i]`. `get(i)` checks in every build.
-- `delete(t)` is the program's job for the text of `to_text`. The list frees its own block.
+- `f"{l}"` builds no text that the program frees. The list frees its own block.
 
 For a C++ programmer:
 
@@ -337,7 +335,7 @@ For a C++ programmer:
 | `m.len()` | the number of entries |
 | `m.clear()` | removes every entry and keeps the room |
 | `m.keys()`, `m.values()` | iterators over copies of the keys and of the values |
-| `m.to_text()`, `m.serialize(out)` | as for a list |
+| `m.to_text(out)`, `m.serialize(out)` | as for a list |
 | `for (k, v) in m` | a walk of the entries, as copies |
 
 A map has no `[]`. A value changes by `set`.
@@ -358,11 +356,9 @@ fn main() -> int
 	ages.set("Ann", 42);
 	let bob = ages.remove("Bob") ?? -1;
 	ages.set("Bob", 30);
-	let t = ages.to_text();
 	let dee = ages.get("Dee") ?? -1;
 	let cy = ages.has("Cy");
-	io.println(f"{t}, removed {bob}, Dee {dee}, has Cy {cy}");
-	delete(t);
+	io.println(f"{ages}, removed {bob}, Dee {dee}, has Cy {cy}");
 	for (name, age) in ages {
 		io.println(f"{name} is {age}");
 	}
@@ -522,7 +518,7 @@ For a C++ programmer:
 | `s.add(x)` | adds `x` and gives `true`. Gives `false` when the set holds it already |
 | `s.remove(x)` | removes `x`, and gives `false` when the set does not hold it |
 | `s.has(x)` | whether the set holds `x` |
-| `s.len()`, `s.clear()`, `s.to_text()`, `s.serialize(out)` | as for a map |
+| `s.len()`, `s.clear()`, `s.to_text(out)`, `s.serialize(out)` | as for a map |
 
 The element type needs `==` and `hash`. A walk gives copies, and an element of a set never changes in place.
 
@@ -547,9 +543,7 @@ fn main() -> int
 			both.add(x);
 		}
 	}
-	let t = both.to_text();
-	io.println(f"add again {twice}, in both {t}");
-	delete(t);
+	io.println(f"add again {twice}, in both {both}");
 
 	let h = Set<int> { };
 	for i in 0..10 {
@@ -1316,5 +1310,5 @@ The table holds every collection of `anti.collection`. A count that holds on ave
 |---|---|---|
 | `len` | one load | none |
 | `clear` | a list: two stores. A map and a set: the buckets are zeroed | none. The room stays |
-| `to_text`, `serialize` | a walk and one call of the runtime per element | the growth of the text |
+| `to_text`, `serialize` | a walk and one call of the runtime per element | the text of one element, freed when it is written. The growth of the text for `serialize` |
 | `==` | one compare of two addresses | none |

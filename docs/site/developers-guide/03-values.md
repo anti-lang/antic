@@ -1184,7 +1184,7 @@ io.println(fr"{n}");
 
 The escapes are `\n \r \t \\ \" \' \0`, `\xHH` and `\u{H}` with one to six hex digits. In a `str` and a `char`, `\xHH` stops at `\x7F` and `\0` is refused, so a `str` literal is always valid UTF-8 without a NUL inside. A byte string takes both.
 
-An `f"..."` writes each `{expr}` into the text. The values it writes are integers, floats, `bool`, `char`, `str`, enums, which it writes by the name of the value, and objects, which it writes through their `to_text`. `{{` and `}}` write a brace. A format specification follows a colon, as `[align][0][width][.precision][kind]`.
+An `f"..."` writes each `{expr}` into the text. The values it writes are integers, floats, `bool`, `char`, `str`, enums, which it writes by the name of the value, and objects and structs, which it writes through their `to_text`. `{{` and `}}` write a brace. A format specification follows a colon, as `[align][0][width][.precision][kind]`.
 
 | Part | Values | Applies to |
 |---|---|---|
@@ -1197,6 +1197,75 @@ An `f"..."` writes each `{expr}` into the text. The values it writes are integer
 A float without a precision is written with the fewest digits that read back as the same value.
 
 An `f"..."` is an argument of a parameter of type `Format` of `anti.lang`, as that of `io.println`. Nothing is written when it is made. The function that takes it writes it to a `Sink`, a place that takes bytes, with `f.write(out)`, and may do so more than once. Each time the values are read again. No text is built, so nothing is allocated and nothing is freed. A `str` stands in the same place as an `f"..."`. A `Format` is no value to keep: it is the type of a parameter alone.
+
+A value of a type of the program writes itself. `anti.lang` declares `interface Text { fn to_text(self, out: *Sink); }`, and a struct that implements it stands in `{}`. A class needs no `implements`, since `Object` gives it a `to_text` that writes the name of the class. The class replaces it with a `concrete fn`.
+
+```anti
+//! name: spots
+import anti.io;
+import anti.lang;
+
+struct Spot implements lang.Text
+{
+	x: int,
+	y: int,
+
+	pub fn to_text(self, out: *lang.Sink)
+	{
+		put(out, f"({self.x}, {self.y})");
+	}
+}
+
+class Plain
+{
+	pub at: Spot,
+}
+
+class Marker
+{
+	pub at: Spot,
+
+	concrete fn to_text(self, out: *lang.Sink)
+	{
+		put(out, f"marker at {self.at}");
+	}
+}
+
+fn put(out: *lang.Sink, f: lang.Format)
+{
+	f.write(out);
+}
+
+fn main() -> int
+{
+	let s = Spot { x: 1, y: 2 };
+	let plain = Plain { at: s };
+	let marker = Marker { at: s };
+	io.println(f"{s}, {plain}, {marker}");
+	return 0;
+}
+```
+
+```text output
+(1, 2), Plain, marker at (1, 2)
+```
+
+The checker refuses a struct without `implements lang.Text`.
+
+```anti refused
+//! error: `Spot` does not meet `Text`
+import anti.io;
+
+struct Spot
+{
+	x: int,
+}
+
+fn show(s: Spot)
+{
+	io.println(f"{s}");
+}
+```
 
 A program that needs the text itself calls `text.format(f"...")`. The `str` it gives is new memory from the C library. It belongs to the program, and `delete(s)` gives it back.
 

@@ -196,7 +196,7 @@ let zeros = [0; 16];
 let pair = [1, 2];
 ```
 
-A format specification after a colon is `[align][0][width][.precision][kind]`, each part optional and in that order. A width and an alignment stand on a number or a `str` alone. The alignment is `<`, `>` or `^`, and a width without one puts a number on the right and a `str` on the left. A `0` pads a numeric value to its width with zeros and stands without an alignment. The kinds `x`, `X`, `b` and `o` write an integer in hex, in upper-case hex, in binary and in octal, and `e` and `f` a float with an exponent and without one, with 6 digits unless a precision is given. A precision takes a float alone. `{{` and `}}` write a brace. A value in `{expr}` is a number, a `bool`, a `char`, a `str`, an enum, which writes the name of its value, a class or a `*T` of a class, which writes itself through `to_text`, and every other type, a slice and a `?*T` among them, is refused. An `f"..."` is no constant expression.
+A format specification after a colon is `[align][0][width][.precision][kind]`, each part optional and in that order. A width and an alignment stand on a number or a `str` alone. The alignment is `<`, `>` or `^`, and a width without one puts a number on the right and a `str` on the left. A `0` pads a numeric value to its width with zeros and stands without an alignment. The kinds `x`, `X`, `b` and `o` write an integer in hex, in upper-case hex, in binary and in octal, and `e` and `f` a float with an exponent and without one, with 6 digits unless a precision is given. A precision takes a float alone. `{{` and `}}` write a brace. A value in `{expr}` is a number, a `bool`, a `char`, a `str`, an enum, which writes the name of its value, a class, or a struct that implements `Text` of `anti.lang`, or a `*T` of either. The last three write themselves through `to_text`. Every other type, a slice and a `?*T` among them, is refused with "`Spot` does not meet `Text`". An `f"..."` is no constant expression.
 
 ```anti
 import anti.io;
@@ -1110,7 +1110,7 @@ let first = queue.get(0) else { return 1; };
 
 Every class has a descriptor: name, module, parent, size and the fields with name, offset, type and ownership. `as?`, `serialize` and `Object.deserialize` read it. `serialize` writes `module.Class` in `type`, from the descriptor of the module that the class descriptor points at.
 
-`anti.lang.Object` gives every class `type_name`, `to_text` and `serialize` with defaults over the descriptor, and a `destruct` that does nothing. No class has a `copy`. `Object.deserialize(text)` reads the text of `serialize` back into an object on the heap, with its strings and the objects it owns. `delete` ends the object and what it owns, and the strings are the caller's to `delete`. A tuple and a `?T` of a value have descriptors of their own, so a field of each serializes and reads back, and an array field is written as a JSON array of its elements, nested once per level.
+`anti.lang.Object` gives every class `type_name`, `to_text` and `serialize` with defaults over the descriptor, and a `destruct` that does nothing. `to_text(out)` writes the name of the class into a `*Sink`. No class has a `copy`. `Object.deserialize(text)` reads the text of `serialize` back into an object on the heap, with its strings and the objects it owns. `delete` ends the object and what it owns, and the strings are the caller's to `delete`. A tuple and a `?T` of a value have descriptors of their own, so a field of each serializes and reads back, and an array field is written as a JSON array of its elements, nested once per level.
 
 <!-- overview: context, docs-style:ignore
 ```anti
@@ -1625,7 +1625,7 @@ The 16 modules, with their public items and the functions among them that may fa
 
 | Module | Public items | May fail |
 |---|---|---|
-| `anti.lang` | `Sink`, `Format` with `write`, `Error`, `SourceLocation`, `StackTrace`, `RawFrame`, `Frame`, `Changes`, `Watch`, `Handle`, `HandleKind`, `hash_seed`, `seeded`, and the names the compiler declares, see [Types](#types) | |
+| `anti.lang` | `Sink`, `Text` with `to_text`, `Format` with `write`, `Error`, `SourceLocation`, `StackTrace`, `RawFrame`, `Frame`, `Changes`, `Watch`, `Handle`, `HandleKind`, `hash_seed`, `seeded`, and the names the compiler declares, see [Types](#types) | |
 | `anti.io` | `print`, `println`, `eprint`, `eprintln`, `out`, `err`, `read_line`, `read_all`, `exit` | `read_line`, `read_all` |
 | `anti.text` | `equal`, `from_c`, `from_bytes`, `to_bytes`, `to_text`, `byte_count`, `char_count`, `slice`, `find_byte`, `parse_int`, `format`, `Align`, `Builder` with `add`, `write`, `append`, `append_byte`, `append_int`, `append_uint`, `append_float`, `append_f32`, `append_bool`, `append_char`, `append_text`, `text`, `len`, `clear` and `take` | `to_text`, `parse_int` |
 | `anti.license` | `text` | |

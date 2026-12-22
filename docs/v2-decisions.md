@@ -491,3 +491,13 @@ each, until Eddie reviews them.
   for values that may have no default. It allocates as many `?T` as cover
   them. Reason: `alloc [n]T` asks for a default, and a list of `*Enemy`
   writes each element before it reads it.
+- `[provisional]` `W-5`, `C-15`: `*C` converts to `*Text` where the class or a base
+  names `Text` after `implements`, as for every interface. A class that does not
+  name it meets `Text` in `{}` alone. Reason: `C-14` names one way to implement an
+  interface. A `Text` of `Object` would add a slot and a table to every class.
+- `[provisional]` `W-5`: a `*S` of a struct that implements `Text` stands in `{}`, as
+  `G-4` lets a pointer meet the interfaces of its type. A `*Text` does not, since the
+  list of `W-5` has no interface pointer. Its text comes from `t.to_text(out)`.
+- `[provisional]` `W-5`, `LIB-14`: `List`, `Map` and `Set` keep a `to_text` of their
+  own, which writes `[1, 2]` and `{"a": 1}` into the sink. Reason: `C-19` lets a
+  class replace the function, and `LIB-14` does not say that it goes.
