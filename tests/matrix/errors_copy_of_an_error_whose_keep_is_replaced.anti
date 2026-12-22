@@ -1,7 +1,7 @@
 //! A copy of an error owns the bytes of its message whatever a class below
-//! `lang.Error` makes of `keep` [E-8]. The class here keeps no text once the
-//! code is set, and the copy still reads its message after the error it copies
-//! is deleted.
+//! `lang.Error` makes of `keep`, by the provisional line of E-8 and LIB-5 in
+//! docs/v2-decisions.md. The class here keeps no text once the code is set, and
+//! the copy still reads its message after the error it copies is deleted.
 
 import anti.io;
 import anti.lang;
