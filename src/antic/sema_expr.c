@@ -1587,7 +1587,8 @@ static struct type *check_format(struct checker *c, struct expr *e,
                                   sema_builtin(c, TYPE_VOID)),
                          true);
     e->as.format.closure = format_closure(c, e);
-    got = sema_check_expr(c, e->as.format.closure, form);
+    /* The closure is itself an argument, by `F-7`. */
+    got = sema_check_fn_place(c, e->as.format.closure, form);
     return sema_require(c, e->as.format.closure, got, form)
                ? expected
                : sema_builtin(c, TYPE_ERROR);
