@@ -644,6 +644,7 @@ static struct symbol *callee_copy(struct clone *cl, const struct expr *e,
     const struct item *it = sym != NULL ? sym->item : NULL;
     const struct item *owner = it != NULL ? it->owner : NULL;
     struct type **args;
+    struct pos asked;
     size_t count = e->as.call.copy_count;
     size_t i;
 
@@ -668,8 +669,8 @@ static struct symbol *callee_copy(struct clone *cl, const struct expr *e,
             return NULL;
         }
     }
-    if (!sema_thread_start(k->c, sym, args,
-                           cl->foreign ? k->asked : e->pos)) {
+    asked = cl->foreign ? k->asked : e->pos;
+    if (!sema_thread_copy(k->c, sym, args, asked, asked)) {
         k->failed = true;
         return NULL;
     }

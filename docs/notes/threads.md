@@ -12,7 +12,7 @@ Choices made for `anti.thread`, for workers and for the pool of the runtime.
   `worker fn`. `start` and `parallel` therefore take a worker alone.
 - `sema_check_worker` of `src/antic/sema_thread.c` checks the declaration by K-1
   and K-2. It cannot tell which call a worker is for, so a worker of one slice
-  passes there, and `sema_thread_start` refuses the slice at `thread.start`.
+  passes there, and `sema_thread_copy` refuses the slice at `thread.start`.
 - `sema_refuse_worker_variable` of `src/antic/sema_expr.c` refuses a module variable
   that the body of a worker names, by K-3. A function literal in that body is part of
   it, and a function the worker calls may name one.

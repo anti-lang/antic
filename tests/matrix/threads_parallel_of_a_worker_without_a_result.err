@@ -1,0 +1,1 @@
+threads_parallel_of_a_worker_without_a_result.anti:13:33: error: a worker of `parallel` gives a result, found one without

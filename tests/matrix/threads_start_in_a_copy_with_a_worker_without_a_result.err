@@ -1,0 +1,1 @@
+threads_start_in_a_copy_with_a_worker_without_a_result.anti:12:2: error: a worker of `start` gives a result, found one without

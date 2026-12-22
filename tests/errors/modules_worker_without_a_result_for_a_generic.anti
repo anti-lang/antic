@@ -1,0 +1,14 @@
+//! [K-5]. A generic function of a library hands its worker to `start`, and the
+//! message stands at the call that asks for the copy.
+
+import com.example.starts;
+
+worker fn work(n: int)
+{
+}
+
+fn main() -> int
+{
+	starts.once(work, 3);
+	return 0;
+}

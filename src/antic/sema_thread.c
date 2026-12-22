@@ -125,7 +125,7 @@ static bool can_be_sent(const struct type *t)
 /* DESIGN: a slice is no sendable type, and a worker takes one all the
    same: the chunk of `thread.parallel`, which waits for every chunk. The
    declaration cannot tell which call the worker is for, so a worker of one
-   slice alone passes here, and sema_thread_start refuses the slice that
+   slice alone passes here, and sema_thread_copy refuses the slice that
    `thread.start` would hand it. */
 void sema_check_worker(struct checker *c, const struct item *it)
 {
@@ -165,14 +165,28 @@ static bool is_thread_fn(const struct symbol *sym, const char *name)
            sema_name_is(&sym->name, name);
 }
 
-bool sema_thread_start(struct checker *c, const struct symbol *sym,
-                       struct type *const *args, struct pos pos)
+bool sema_thread_copy(struct checker *c, const struct symbol *sym,
+                      struct type *const *args, struct pos work,
+                      struct pos value)
 {
-    if (!is_thread_fn(sym, THREAD_START) || args == NULL ||
-        args[0] == NULL || can_be_sent(args[0])) {
+    bool start = is_thread_fn(sym, THREAD_START);
+
+    if (args == NULL || (!start && !is_thread_fn(sym, THREAD_PARALLEL))) {
         return true;
     }
-    sema_error_at(c, pos, "`%s` cannot be sent to a worker",
+    /* DESIGN: both functions give the results of the worker, and `void` is
+       no type argument, by the provisional line of `K-4` and `K-5` in
+       docs/v2-decisions.md. The second type argument of each is the result
+       that inference read from the worker. */
+    if (args[1] != NULL && args[1]->kind == TYPE_VOID) {
+        sema_error_at(c, work, "a worker of `%s` gives a result, found one "
+                      "without", start ? THREAD_START : THREAD_PARALLEL);
+        return false;
+    }
+    if (!start || args[0] == NULL || can_be_sent(args[0])) {
+        return true;
+    }
+    sema_error_at(c, value, "`%s` cannot be sent to a worker",
                   sema_tn(args[0]));
     return false;
 }
@@ -184,10 +198,14 @@ bool sema_thread_call(struct checker *c, struct expr *e,
     struct context quiet;
     bool constant;
 
-    if (e->as.call.arg_count == 2 &&
-        !sema_thread_start(c, sym, e->as.call.copy_args,
-                           e->as.call.args[1]->pos)) {
-        return false;
+    /* `start(work, arg)` and `parallel(items, size, work)`. */
+    if (e->as.call.arg_count == 2 || e->as.call.arg_count == 3) {
+        size_t work = e->as.call.arg_count == 2 ? 0 : 2;
+        if (!sema_thread_copy(c, sym, e->as.call.copy_args,
+                              e->as.call.args[work]->pos,
+                              e->as.call.args[1]->pos)) {
+            return false;
+        }
     }
     if (is_thread_fn(sym, THREAD_LOCKED_WITH)) {
         e->as.call.thread = THREAD_CALL_WITH;

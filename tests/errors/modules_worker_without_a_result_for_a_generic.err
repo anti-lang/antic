@@ -1,0 +1,1 @@
+modules_worker_without_a_result_for_a_generic.anti:12:20: error: a worker of `start` gives a result, found one without

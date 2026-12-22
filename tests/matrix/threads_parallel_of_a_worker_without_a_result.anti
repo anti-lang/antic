@@ -1,0 +1,15 @@
+//! [K-4]. `parallel` gives the results of its worker, so it takes no worker
+//! without one.
+
+import anti.thread;
+
+worker fn work(chunk: []int)
+{
+}
+
+fn main() -> int
+{
+	let data = [1, 2, 3];
+	thread.parallel(data[0..3], 2, work);
+	return 0;
+}

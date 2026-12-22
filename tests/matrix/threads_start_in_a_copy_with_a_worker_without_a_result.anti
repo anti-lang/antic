@@ -1,0 +1,19 @@
+//! [K-5]. A generic function hands its worker to `start`, and the copy for a
+//! worker without a result is refused.
+
+import anti.thread;
+
+worker fn work(n: int)
+{
+}
+
+fn begin<R>(run: worker fn(int) -> R)
+{
+	thread.start(run, 3).join();
+}
+
+fn main() -> int
+{
+	begin(work);
+	return 0;
+}

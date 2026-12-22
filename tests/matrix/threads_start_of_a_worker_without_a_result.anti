@@ -1,0 +1,14 @@
+//! [K-5]. `join` gives the result of the worker, so `start` takes no worker
+//! without one.
+
+import anti.thread;
+
+worker fn work(n: int)
+{
+}
+
+fn main() -> int
+{
+	thread.start(work, 3).join();
+	return 0;
+}

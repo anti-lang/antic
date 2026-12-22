@@ -3602,6 +3602,7 @@ antic_library_files(items LIBRARIES items)
 antic_library_files(exports LIBRARIES exports)
 antic_library_files(externs LIBRARIES first second)
 antic_library_files(generic_hooks LIBRARIES row)
+antic_library_files(starts LIBRARIES starts)
 
 # The refusals at the boundary of a module, one message each. A case names
 # the program of tests/errors and the tree of its library files.
@@ -3653,7 +3654,8 @@ foreach(case
         "modules_type_called|items"
         "modules_variadic_function_as_a_value|items"
         "modules_worker_names_a_variable_through_a_direct_import|items"
-        "modules_worker_names_a_variable_through_its_module|items")
+        "modules_worker_names_a_variable_through_its_module|items"
+        "modules_worker_without_a_result_for_a_generic|starts")
     string(REPLACE "|" ";" parts "${case}")
     list(GET parts 0 name)
     list(GET parts 1 tree)

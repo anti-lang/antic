@@ -520,15 +520,18 @@ const struct struct_field *sema_missing_field(const struct type *t,
 void sema_check_worker(struct checker *c, const struct item *it);
 /* Check the call e of the function sym of `anti.thread`, whose arguments
    have their types and whose copy is known. It refuses an argument of
-   `start` that is not sendable and a constant size of `parallel` below 1.
+   `start` that is not sendable, a worker of `start` or `parallel` without a
+   result and a constant size of `parallel` below 1.
    Any other call passes. It marks a call of `parallel` and of `with` of a
    lock, which a dev build checks as it calls them. */
 bool sema_thread_call(struct checker *c, struct expr *e,
                       const struct symbol *sym);
-/* The same for the argument of `start` alone, whose type args begins
-   with. A copy of a generic function checks its calls with it. */
-bool sema_thread_start(struct checker *c, const struct symbol *sym,
-                       struct type *const *args, struct pos pos);
+/* The same for the type arguments args of `start` and `parallel` alone. work
+   and value are the positions of the worker and of the argument of
+   `start`. A copy of a generic function checks its calls with it. */
+bool sema_thread_copy(struct checker *c, const struct symbol *sym,
+                      struct type *const *args, struct pos work,
+                      struct pos value);
 /* Whether generic takes the type argument t as far as `anti.thread` says:
    `Atomic` an integer type and `Channel` a sendable one. Every other
    generic takes any. */

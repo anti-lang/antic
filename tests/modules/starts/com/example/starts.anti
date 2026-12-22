@@ -1,0 +1,9 @@
+//! Generic functions that hand the worker of their caller to `anti.thread`.
+
+import anti.thread;
+
+/// Run `work` on `n`, and wait for it.
+pub fn once<R>(work: worker fn(int) -> R, n: int)
+{
+	thread.start(work, n).join();
+}
