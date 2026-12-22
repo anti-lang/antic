@@ -745,7 +745,7 @@ of lowering meet:
 | `values_text_kinds` | the literals of text and bytes, and `f"..."` on each kind it writes | |
 | `values_format_value`, `values_format_across_a_library_file` | a `Format` as a parameter: written, written twice, written later, passed on, made of a `str`, made in a library file and in a generic, and that a print allocates nothing | |
 | `values_format_texts` | the text of every type, width, precision and kind in an `f"..."`, with NaN, the infinities and characters of more than one byte | |
-| `values_format_as_a_result` and the twelve beside it | the places where a `Format` cannot stand and the values it does not write | |
+| `values_format_as_a_result` and the fourteen beside it | the places where a `Format` cannot stand and the values it does not write | |
 | `values_other_operators` | the comparisons on the kinds that are no numbers, with `>`, `<=` and `>=` from an `operator fn lt` | |
 | `values_kind_pairs` | a value of a type parameter in the constructs that take one, the operators on a proved optional, and two failing calls as the operands of one operator | |
 | `values_optional_unchecked`, `values_repeat_owning` | an operator on an optional no test has proved, an array repeat of a value that owns something | |

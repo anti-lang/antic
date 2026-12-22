@@ -8,13 +8,12 @@ import anti.lang;
 import anti.text;
 
 /// A sink with room for a few bytes, which records that it ran out.
-class Small
+struct Small implements lang.Sink
 {
 	left: int = 4,
 	lost: int = 0,
-	implements sink: lang.Sink,
 
-	concrete fn write(self, b: []byte)
+	pub fn write(self, b: []byte)
 	{
 		if b.len > self.left {
 			self.lost += b.len - self.left;

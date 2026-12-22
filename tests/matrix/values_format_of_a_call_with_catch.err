@@ -1,0 +1,1 @@
+values_format_of_a_call_with_catch.anti:16:16: error: a failing call stands as a statement, a `let`, an assignment or after `return`

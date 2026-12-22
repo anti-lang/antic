@@ -76,7 +76,6 @@ static const struct kind_info kinds[TOKEN_KIND_COUNT] = {
     [TOKEN_FAIL] = {"fail", CAT_KEYWORD},
     [TOKEN_HERE] = {"here", CAT_KEYWORD},
     [TOKEN_IN] = {"in", CAT_KEYWORD},
-    /* Step B5 of sprint 2 of v2 builds the interface that the word opens. */
     [TOKEN_LPAREN] = {"(", CAT_SYMBOL},
     [TOKEN_RPAREN] = {")", CAT_SYMBOL},
     [TOKEN_LBRACE] = {"{", CAT_SYMBOL},

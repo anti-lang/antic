@@ -183,7 +183,7 @@ The parameter of `x_of` is a `*Point`. It is `nonnull` and `dereferenceable(16)`
 A test of `none` is a compare of the pointer with null, and a narrowed name is the same pointer.
 
 ```llvm excerpt=nodes target=linux-x86_64 mode=release
-define internal noundef i64 @origin_or(ptr nofree noundef readonly captures(address_is_null) %p0) #3 {
+define internal noundef i64 @origin_or(ptr nofree noundef readonly captures(address_is_null) %p0) #1 {
 b0:
   %v1 = icmp eq ptr %p0, null
   br i1 %v1, label %common.ret, label %b2

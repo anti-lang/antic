@@ -119,14 +119,11 @@ pub enum Align: u8 { Left, Right, Center }
 /// The runtime holds the buffer, because the default `serialize` of the root
 /// class writes an object into one. The three fields below are the `struct
 /// anti_builder` of `src/rt/std.h`, in that order.
-pub class Builder
+pub class Builder implements lang.Sink
 {
 	own room: ?*byte,
 	length: int = 0,
 	capacity: int = 0,
-	/* DESIGN: the interface stands after the three fields, whose places
-	   `src/rt/std.h` states. */
-	implements sink: lang.Sink,
 
 	/// An empty builder.
 	pub fn new() -> Builder
@@ -141,7 +138,7 @@ pub class Builder
 	}
 
 	/// Copy the bytes of `b` to the end of the buffer.
-	pub concrete fn write(self, b: []byte)
+	pub fn write(self, b: []byte)
 	{
 		self.put(b.ptr, b.len);
 	}

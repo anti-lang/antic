@@ -453,7 +453,7 @@ b0:
 In release mode `opt` turns the three `alloca` into values in registers and folds the function to its result.
 
 ```llvm excerpt=consts target=linux-x86_64 mode=release
-define internal noundef i64 @limit() #1 {
+define internal noundef i64 @limit() #0 {
 b0:
   ret i64 96
 }
@@ -893,13 +893,13 @@ The intrinsic gives the sum and the overflow bit. `add nsw` is the sum as a valu
 In release mode the check is gone before the LLVM text is written. `checked` and `wrapping` are then the same function. The add carries no `nsw`, so LLVM may not assume that it stays in range.
 
 ```llvm excerpt=ints target=linux-x86_64 mode=release
-define internal noundef i64 @checked(i64 noundef %p0, i64 noundef %p1) #1 {
+define internal noundef i64 @checked(i64 noundef %p0, i64 noundef %p1) #0 {
 b0:
   %v2 = add i64 %p1, %p0
   ret i64 %v2
 }
 ...
-define internal noundef i64 @wrapping(i64 noundef %p0, i64 noundef %p1) #1 {
+define internal noundef i64 @wrapping(i64 noundef %p0, i64 noundef %p1) #0 {
 b0:
   %v2 = add i64 %p1, %p0
   ret i64 %v2
@@ -909,7 +909,7 @@ b0:
 A release build keeps the defined results of a division in the code. The dev check is dropped, and the selects stay.
 
 ```llvm excerpt=ints target=linux-x86_64 mode=release
-define internal noundef i64 @divide(i64 noundef %p0, i64 noundef %p1) #1 {
+define internal noundef i64 @divide(i64 noundef %p0, i64 noundef %p1) #0 {
 b0:
   %v2 = icmp eq i64 %p1, 0
   %v3 = icmp eq i64 %p1, -1
@@ -1369,28 +1369,28 @@ A string literal is a constant global of the module that holds the bytes and a N
 antic makes a function of the parts of an `f"..."`, in the way it makes one of `fn() { }`. This is the function of the literal of `label`, in dev mode.
 
 ```llvm excerpt=texts target=linux-x86_64 mode=dev
-define hidden void @texts.label.0(ptr noundef nonnull dereferenceable(8) %p0, ptr noundef %p1) #0 {
+define hidden void @texts.label.0(i64 %p0.0, i64 %p0.1, ptr noundef %p1) #0 {
 ...
   store ptr @texts.1, ptr %t4, align 8
 ...
-  store i64 4, ptr %v6, align 8
+  store i64 4, ptr %v7, align 8
 ...
-  call void (ptr, i64, i64) @anti.lang.Format.text(ptr %v7, i64 %v9, i64 %v11)
-  %v12 = load ptr, ptr %t3, align 8
-  %v13 = load i64, ptr %v12, align 8, !tbaa !16
-  store i64 %v13, ptr %t6, align 8
-  %v14 = load ptr, ptr %t0, align 8
-  %v15 = load i64, ptr %t6, align 8
-  call void (ptr, i64, i64, i8, i64, i64, i8) @anti.lang.Format.whole(ptr %v14, i64 %v15, i64 10, i8 zeroext 0, i64 0, i64 1, i8 zeroext 0)
+  call void (i64, i64, i64, i64) @anti.lang.Format.text(i64 %v9, i64 %v11, i64 %v13, i64 %v15)
+  %v16 = load ptr, ptr %t3, align 8
+  %v17 = load i64, ptr %v16, align 8, !tbaa !16
+  store i64 %v17, ptr %t6, align 8
+...
+  %v22 = load i64, ptr %t6, align 8
+  call void (i64, i64, i64, i64, i8, i64, i64, i8) @anti.lang.Format.whole(i64 %v19, i64 %v21, i64 %v22, i64 10, i8 zeroext 0, i64 0, i64 1, i8 zeroext 0)
   ret void
 }
 ```
 
 Line by line:
 
-- `%p0` is the sink that takes the bytes. `%p1` is the context, a record in the frame of `label` with the address of `n`.
+- `%p0.0` and `%p0.1` are the sink that takes the bytes: a pointer to the interface `Sink`, which is the object and its table. `%p1` is the context, a record in the frame of `label` with the address of `n`.
 - `@texts.1` is the global of the text `n = `, and the `store i64 4` is its length. The two stores build the `str` that `Format.text` writes to the sink.
-- `%v13` reads `n` through the context, so the text shows the value that `n` has when it is written.
+- `%v17` reads `n` through the context, so the text shows the value that `n` has when it is written.
 - `Format.whole` writes `n`. Its other arguments are the radix 10 and the parts of the format specification, all at their defaults here.
 
 The `Format` that `label` passes on is the address of `texts.label.0` and the address of the context, two words in its frame. A `str` in the place of an `f"..."` becomes a `Format` as well, with the function `Format.held` and the address of the `str`. A float value is written by `Format.real`, a `bool` by `Format.truth`, a `char` by `Format.letter`, a `str` by `Format.text`, or by `Format.field` when it has a width, and an enum by `Format.name`.
@@ -1707,14 +1707,14 @@ digits
 This is its constructor in release mode, and the start of `main`.
 
 ```llvm excerpt=tested target=linux-x86_64 mode=release
-define internal noundef i64 @tested.main() #3 {
+define internal noundef i64 @tested.main() #0 {
 b0:
-  %s1.i = alloca [288 x i8], align 8
+  %s1.i = alloca [272 x i8], align 8
   %a1.sroa.0.0.copyload = load i64, ptr @tested.pattern.0, align 8
   %0 = inttoptr i64 %a1.sroa.0.0.copyload to ptr
   %v13.i = tail call i64 @anti_rt_regex_test(ptr %0, ptr nonnull @tested.0, i64 7)
 ...
-define internal void @"tested.patterns.start$3awritten"() #0 {
+define internal void @"tested.patterns.start$3awritten"() #1 {
 b0:
   %v1 = tail call ptr @anti_rt_regex_literal(ptr nonnull @tested.1, i64 3)
   store ptr %v1, ptr @tested.pattern.0, align 8

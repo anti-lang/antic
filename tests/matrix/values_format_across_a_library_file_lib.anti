@@ -6,12 +6,11 @@ import anti.lang;
 import anti.text;
 
 /// Counts the bytes that a text has.
-class Counter
+class Counter implements lang.Sink
 {
 	count: int = 0,
-	implements sink: lang.Sink,
 
-	concrete fn write(self, b: []byte)
+	pub fn write(self, b: []byte)
 	{
 		self.count += b.len;
 	}

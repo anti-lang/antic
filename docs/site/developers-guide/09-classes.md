@@ -1231,9 +1231,9 @@ class Both implements Step, Flag
 A pointer to an interface is a struct of two pointers, whatever the interface is.
 
 ```ir excerpt=faces target=linux-x86_64 mode=release
-type faces.Circle = struct { super: anti.lang.Object, r: i64, layer: i64 }
-...
 type interface pointer = struct { object: ptr, table: ptr }
+...
+type faces.Circle = struct { super: anti.lang.Object, r: i64, layer: i64 }
 ...
 fn faces.render(%0: agg interface pointer) -> i64 {
 b0:

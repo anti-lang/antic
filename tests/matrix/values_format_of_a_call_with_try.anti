@@ -1,0 +1,25 @@
+//! A call with `try` inside the braces of an `f"..."`, whose function is not
+//! that of the program.
+
+import anti.io;
+import anti.lang;
+
+fn half(n: int) -> int may fail
+{
+	if n % 2 == 1 {
+		fail "odd";
+	}
+	return n / 2;
+}
+
+fn show(n: int) may fail
+{
+	let m = try half(n);
+	io.println(f"{try half(m)}");
+}
+
+fn main() -> int
+{
+	show(4) catch fatal;
+	return 0;
+}

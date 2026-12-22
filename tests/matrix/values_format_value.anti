@@ -7,13 +7,12 @@ import anti.lang;
 import anti.text;
 
 /// A sink that puts a mark between the pieces it takes.
-class Pieces
+class Pieces implements lang.Sink
 {
 	count: int = 0,
 	bytes: int = 0,
-	implements sink: lang.Sink,
 
-	concrete fn write(self, b: []byte)
+	pub fn write(self, b: []byte)
 	{
 		if self.count > 0 {
 			io.print("|");

@@ -1,0 +1,18 @@
+//! A `catch` whose block returns, inside the braces of an `f"..."`.
+
+import anti.io;
+import anti.lang;
+
+fn half(n: int) -> int may fail
+{
+	if n % 2 == 1 {
+		fail "odd";
+	}
+	return n / 2;
+}
+
+fn main() -> int
+{
+	io.println(f"{half(4) catch e { return 3; }}");
+	return 0;
+}

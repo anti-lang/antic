@@ -228,7 +228,7 @@ A release build compiles the whole program into one module, and every function t
 ```llvm excerpt=decl target=linux-x86_64 mode=release
 define internal noundef range(i64 0, 201) i64 @twice(i64 noundef %p0) #1 {
 ...
-define internal noundef i64 @decl.main() #3 {
+define internal noundef i64 @decl.main() #2 {
 ```
 
 Only two functions of the example are left. `opt` inlined `area`, `clamp`, `moved`, `widen`, `width`, `first` and `consume` into `main` and removed them, which `internal` allows. `twice` stays, since C may call it. `opt` also found that its result lies between 0 and 200, the `range` on its result.
@@ -927,7 +927,7 @@ retq
 `hyp2` builds a frame of 48 bytes, stores its two parameters there and calls `square` twice. The target of each `callq` is filled in by the linker. Each result goes through a slot of the frame before the `addq`.
 
 ```llvm excerpt=inl target=linux-x86_64 mode=release
-define internal noundef i64 @hyp2(i64 noundef %p0, i64 noundef %p1) #1 {
+define internal noundef i64 @hyp2(i64 noundef %p0, i64 noundef %p1) #0 {
 b0:
   %v2.i = mul i64 %p0, %p0
   %v2.i1 = mul i64 %p1, %p1
@@ -1260,14 +1260,14 @@ A named function such as `show` is passed with a context of null. The callee pas
 A release build often removes all of it. The release module of this example holds one function of the program, `clo.main`. `opt` inlined `each`, `count_even`, `fold`, `show` and the three anonymous functions into it, which leaves no indirect call and no context.
 
 ```llvm excerpt=clo target=linux-x86_64 mode=release
-define internal noundef i64 @clo.main() #3 {
+define internal noundef i64 @clo.main() #1 {
 ...
-  call fastcc void @anti.lang.Format.whole(ptr nonnull dereferenceable(8) %v4.i.i, i64 3)
+  call fastcc void @anti.lang.Format.whole(i64 %0, i64 ptrtoint (ptr @"anti.io.Line.anti.lang.Sink.table$3awritten" to i64), i64 3)
 ...
-  call fastcc void @anti.lang.Format.whole(ptr nonnull dereferenceable(8) %v4.i.i, i64 4)
+  call fastcc void @anti.lang.Format.whole(i64 %0, i64 ptrtoint (ptr @"anti.io.Line.anti.lang.Sink.table$3awritten" to i64), i64 4)
 ```
 
-The two calls of `Format.whole`, which writes a number, are `each(s[0..2], show)`. The loop of `each` and the call through the function value are gone. Each call of `show` stands in `main` with its element as a constant, 3 and then 4.
+The two calls of `Format.whole`, which writes a number, are `each(s[0..2], show)`. The loop of `each` and the call through the function value are gone. Each call of `show` stands in `main` with its element as a constant, 3 and then 4. The first two arguments are the sink, a `Line` and its table for `Sink`.
 
 Where it lives: `sema_check_anonymous`, `sema_capture` and `sema_check_closure_lifetime` of `src/antic/sema_closure.c` check a closure. `lower_closure` and `lower_anonymous_function` of `src/antic/lower_function.c` write the context and the function. `lower_add_param` of `src/antic/lower.c` splits a function parameter into its two words.
 
@@ -1484,7 +1484,7 @@ A call through a value of one word is an indirect call with the arguments of the
 ```llvm excerpt=fnval target=linux-x86_64 mode=release
 define internal noundef i64 @call_it(ptr nofree noundef readonly captures(none) %p0, ptr noundef %p1, i64 noundef %p2, i64 noundef %p3) #0 {
 b0:
-  %v10.i = tail call noundef i64 %p0(i64 %p2, i64 %p3, ptr %p1) #4, !inline_history !13
+  %v10.i = tail call noundef i64 %p0(i64 %p2, i64 %p3, ptr %p1) #3, !inline_history !12
   ret i64 %v10.i
 }
 ```

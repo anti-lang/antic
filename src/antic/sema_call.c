@@ -1175,6 +1175,14 @@ static struct type *check_handled(struct checker *c, struct expr *e,
     struct type *yields = NULL;
     struct scope scope;
 
+    /* The braces of an `f"..."` are the body of a function that the program
+       never wrote, so a `try` or a `return` of a handler there would leave
+       that one. E-3 of docs/v2-spec.md refuses the call with any handler. */
+    if (c->ctx.function != NULL && c->ctx.function->is_format) {
+        sema_error_at(c, e->pos, "a failing call stands as a statement, a "
+                      "`let`, an assignment or after `return`");
+        return sema_builtin(c, TYPE_ERROR);
+    }
     /* DESIGN: `yield` gives the value that takes the place of the
        result, so it is checked against the type the binding holds. A
        `let n: ?*T = alloc T(args) catch e { yield none; }` names that

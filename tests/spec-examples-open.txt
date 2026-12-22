@@ -19,10 +19,6 @@ S-15.1
 # pointer parameter.
 M-14.1
 
-# `interface` as an item, and `implements` after `inherits` and on a
-# struct.
-C-21.1
-
 # A default on a struct field, `size: int = 0`.
 E-12.1
 

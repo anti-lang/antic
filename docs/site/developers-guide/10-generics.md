@@ -219,16 +219,18 @@ sum 3 6, count 2
 ```
 
 ```ir excerpt=bases target=linux-x86_64 mode=release
-    %16 = call i64 @bases.sum<int>(%0, 0)
-...
-    %21 = call i64 @bases.sum<int>(%1, 0)
-...
-    store ptr %2, %30
-    %31 = ptradd %30, offset_of interface pointer.table
-    store ptr %29, %31
-    %32 = call i64 @bases.count<char>(%30)
-...
 fn bases.sum<int>(%0: ptr nonnull deref(size_of bases.Steps<int>), %1: i64) -> i64 {
+...
+fn bases.main.0(%0: agg interface pointer, %1: ptr) {
+...
+    %10 = call i64 @bases.sum<int>(%2, 0)
+...
+    %15 = call i64 @bases.sum<int>(%4, 0)
+...
+    store ptr %6, %24
+    %25 = ptradd %24, offset_of interface pointer.table
+    store ptr %23, %25
+    %26 = call i64 @bases.count<char>(%24)
 ```
 
 The two calls of `sum` reach one copy, `sum<int>`, with the address of each object. They stand in `main.0`, the function that writes the parts of the `f"..."`. A class that inherits `Steps<int>` holds it at offset 0, so the address needs no change. The call of `count` makes a pointer to the interface first: the object, and the table for `Source<char>` that the table of `Letters` names.
@@ -386,7 +388,7 @@ b0:
 The LLVM text writes the brackets of a name as escapes, since a symbol of an object file takes neither `<` nor `>`.
 
 ```llvm excerpt=gen target=linux-x86_64 mode=dev
-  %v34 = call i64 (i64, i64) @gen.largest$3cint$3e(i64 3, i64 7)
+  %v42 = call i64 (i64, i64) @gen.largest$3cint$3e(i64 3, i64 7)
 ...
 define weak_odr hidden noundef i64 @gen.largest$3cint$3e(i64 noundef %p0, i64 noundef %p1) #0 {
 ```
@@ -670,7 +672,7 @@ b0:
     %2 = mul i64 6, size_of ptr
     %3 = ptradd %1, %2
     %4 = load ptr %3 !entry
-    %5 = call i64 %4 via @cons.fn.1(%0) table @cons.Square.descriptor:written 6
+    %5 = call i64 %4 via @cons.fn.0(%0) table @cons.Square.descriptor:written 6
 ```
 
 - In `largest<cons.Money>` the `<` of the body is a direct call of `cons.Money.lt`, the `operator fn` of the struct. No table of operators is passed, and nothing is looked up at run time.

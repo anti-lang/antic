@@ -1,6 +1,6 @@
 /* The writes, the reads and the exit of anti.io through the C streams. */
 
-#include <stdatomic.h>
+#include <errno.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include "grow.h"
@@ -33,6 +33,16 @@ static void reserve(struct input *in, int64_t more)
     in->bytes = grown;
 }
 
+/* Give back the bytes of a read, and the errno that the caller reads after
+   it, which free may change. */
+static void drop(struct input *in)
+{
+    int refused = errno;
+
+    free(in->bytes);
+    errno = refused;
+}
+
 /* DESIGN: a line is read through the C stream a byte at a time, as `getc`
    gives it, since `fgets` hides a NUL among the bytes and the count of a
    short line. The bytes that follow stay in the stream for the next read,
@@ -47,7 +57,7 @@ unsigned char *anti_rt_read_line(int64_t *length)
         in.bytes[in.used++] = (unsigned char)c;
     }
     if (c == EOF && (in.used == 0 || !feof(stdin))) {
-        free(in.bytes);
+        drop(&in);
         *length = feof(stdin) ? 0 : -1;
         return NULL;
     }
@@ -72,25 +82,13 @@ unsigned char *anti_rt_read_all(int64_t *length)
         in.used += (int64_t)got;
     } while (got == 4096);
     if (!feof(stdin)) {
-        free(in.bytes);
+        drop(&in);
         *length = -1;
         return NULL;
     }
     in.bytes[in.used] = 0;
     *length = in.used;
     return in.bytes;
-}
-
-void *anti_rt_kept(_Atomic(void *) *slot)
-{
-    return atomic_load_explicit(slot, memory_order_acquire);
-}
-
-void *anti_rt_keep_first(_Atomic(void *) *slot, void *made)
-{
-    void *kept = NULL;
-
-    return atomic_compare_exchange_strong(slot, &kept, made) ? made : kept;
 }
 
 _Noreturn void anti_rt_exit(int32_t status)

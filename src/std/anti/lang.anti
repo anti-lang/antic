@@ -585,18 +585,13 @@ pub struct HandleKind
 }
 
 /// A place that takes bytes, such as a `text.Builder` or the standard output.
-pub abstract class Sink
+pub interface Sink
 {
-	/* DESIGN: an abstract class of one function, the form of an interface
-	   until step B5 builds `interface Sink` of W-4. A caller hands over a
-	   `*Sink` and names nothing else of it, so B5 changes this declaration
-	   and the `implements` lines alone. */
-
 	/// Take the bytes of `b`, which stay as they are during the call alone.
 	///
 	/// It gives no failure. A sink that can fail records the first one and
 	/// reports it from a function of its own.
-	pub abstract fn write(self, b: []byte);
+	fn write(self, b: []byte);
 }
 
 /// The side of its field a text stands on.
@@ -924,14 +919,14 @@ fn put_float(out: *Sink, digits: []byte, more: int, width: int, side: int,
 
 /// The bytes of a text that an error takes over, in the form of the buffer of
 /// `text.Builder`, which `src/rt/std.h` states.
-class Collected
+class Collected implements Sink
 {
 	room: ?*byte = none,
 	length: int = 0,
 	capacity: int = 0,
-	implements sink: Sink,
 
-	concrete fn write(self, b: []byte)
+	/// Add the bytes of `b`.
+	pub fn write(self, b: []byte)
 	{
 		anti_rt_builder_append(self, b.ptr, b.len);
 	}

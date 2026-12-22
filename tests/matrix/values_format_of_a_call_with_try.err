@@ -1,0 +1,1 @@
+values_format_of_a_call_with_try.anti:18:20: error: a failing call stands as a statement, a `let`, an assignment or after `return`

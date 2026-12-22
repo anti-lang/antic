@@ -12,9 +12,6 @@ import anti.lang;
 
 extern fn anti_rt_write(stream: c.int, bytes: ?*byte, count: c.size_t);
 extern fn anti_rt_exit(status: c.int) -> never;
-extern fn anti_rt_kept(slot: ?*?*Stream) -> ?*Stream;
-extern fn anti_rt_keep_first(slot: ?*?*Stream, made: ?*Stream) -> ?*Stream;
-
 extern fn anti_rt_read_line(length: ?*int) -> ?*byte;
 extern fn anti_rt_read_all(length: ?*int) -> ?*byte;
 extern fn anti_rt_text_slice(bytes: ?*byte, len: int) -> str;
@@ -28,14 +25,15 @@ const LINE_ROOM: int = 256;
 /// stream takes its lock each time. The text waits here, so a text of up to 256
 /// bytes goes out in one call and two threads never mix theirs. The buffer lies
 /// in the frame of the function that prints, so printing allocates nothing.
-class Line
+struct Line implements lang.Sink
 {
 	stream: c.int,
 	used: int = 0,
 	room: [LINE_ROOM]byte = [0; LINE_ROOM],
-	implements sink: lang.Sink,
 
-	concrete fn write(self, b: []byte)
+	/// Collect the bytes of `b`, after a write of what the room no longer
+	/// holds.
+	pub fn write(self, b: []byte)
 	{
 		if b.len > LINE_ROOM - self.used {
 			self.flush();
@@ -63,49 +61,33 @@ class Line
 }
 
 /// A stream as a sink, which writes at once.
-class Stream
+struct Stream implements lang.Sink
 {
 	stream: c.int,
-	implements sink: lang.Sink,
 
-	concrete fn write(self, b: []byte)
+	/// Hand the bytes of `b` to the C stream.
+	pub fn write(self, b: []byte)
 	{
 		anti_rt_write(self.stream, b.ptr, b.len as c.size_t);
 	}
 }
 
-/* DESIGN: a class value stands in no module variable, by P-5, so the first
-   call of `out` and of `err` makes its object, which stays until the program
-   ends. Step B5 gives a struct the interface, and each becomes the address of
-   a module variable. */
-let standard_output: ?*Stream = none;
-let standard_error: ?*Stream = none;
-
-/// The object of `stream` in `slot`, which the first call makes.
-fn stream_of(slot: *?*Stream, stream: c.int) -> *lang.Sink
-{
-	if let before = anti_rt_kept(slot) {
-		return before;
-	}
-	let made = alloc Stream { stream: stream };
-	let kept = anti_rt_keep_first(slot, made);
-	if kept != none && kept != made {
-		delete(made);
-		return kept;
-	}
-	return made;
-}
+/* DESIGN: `out` and `err` give the address of a module variable, so neither
+   allocates. No code changes the two after the program starts, so every
+   thread may use them. */
+let standard_output: Stream = Stream { stream: 1 };
+let standard_error: Stream = Stream { stream: 2 };
 
 /// The standard output, which takes bytes without a buffer of its own.
 pub fn out() -> *lang.Sink
 {
-	return stream_of(&standard_output, 1);
+	return &standard_output;
 }
 
 /// The standard error, which takes bytes without a buffer of its own.
 pub fn err() -> *lang.Sink
 {
-	return stream_of(&standard_error, 2);
+	return &standard_error;
 }
 
 /// Write `text` to standard output.

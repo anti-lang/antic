@@ -22,13 +22,6 @@ unsigned char *anti_rt_read_line(int64_t *length);
    NULL at its end. */
 unsigned char *anti_rt_read_all(int64_t *length);
 
-/* The object that slot holds for the whole run, or NULL before the first
-   anti_rt_keep_first. `io.out` and `io.err` keep their streams this way. */
-void *anti_rt_kept(_Atomic(void *) *slot);
-/* Put made into slot when it holds nothing, and give what slot holds then.
-   The caller ends made when another thread was first. */
-void *anti_rt_keep_first(_Atomic(void *) *slot, void *made);
-
 /* Flush both streams and end the process with status. */
 _Noreturn void anti_rt_exit(int32_t status);
 

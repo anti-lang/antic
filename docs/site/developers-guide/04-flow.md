@@ -242,7 +242,7 @@ b0:
   br i1 %v1.not, label %common.ret, label %b3
 ...
 b3:                                               ; preds = %b0
-  %v9 = load i64, ptr %p0, align 8, !tbaa !13
+  %v9 = load i64, ptr %p0, align 8, !tbaa !12
   %spec.select = tail call i64 @llvm.smax.i64(i64 %v9, i64 0)
   br label %common.ret
 ```

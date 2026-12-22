@@ -442,11 +442,11 @@ static void to_interface(struct checker *c, struct expr *e, struct type *to)
     *e = *cast;
 }
 
-/* Whether e, a value of type got, stands where the context expects
-   expected. A value that does not is reported. */
 static bool format_of_text(struct checker *c, struct expr *e,
                            struct type *format);
 
+/* Whether e, a value of type got, stands where the context expects
+   expected. A value that does not is reported. */
 bool sema_require(struct checker *c, struct expr *e, struct type *got,
                   struct type *expected)
 {
@@ -1488,8 +1488,7 @@ static struct expr *format_value_call(struct checker *c,
         return format_put(c, pos, FORMAT_NAME, args, 2);
     }
     /* DESIGN: an object gives its text as a `str` until step B11 gives
-       `Object.to_text` the sink of W-5, which needs the interface pointers
-       of step B6. */
+       `Object.to_text` the sink of W-5. */
     if (format_object(t)) {
         args[0] = format_call(c, format_field(c, value, ROOT_TO_TEXT), NULL,
                               0);
