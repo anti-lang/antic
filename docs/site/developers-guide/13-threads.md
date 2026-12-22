@@ -83,7 +83,7 @@ worker fn longest(names: []str) -> int { return names.len; }
 ```
 
 ```anti refused
-//! error: a worker takes no type parameters
+//! error: a `worker fn` takes no type parameters
 worker fn first<T>(chunk: []T) -> int { return chunk.len; }
 ```
 

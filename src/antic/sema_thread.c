@@ -132,11 +132,6 @@ void sema_check_worker(struct checker *c, const struct item *it)
     const struct type *fn = it->symbol != NULL ? it->symbol->type : NULL;
     size_t i;
 
-    if (it->type_param_count > 0) {
-        sema_error_at(c, it->type_params[0].pos, "a worker takes no type "
-                      "parameters");
-        return;
-    }
     if (it->may_fail) {
         sema_error_at(c, it->may_fail_pos, "a worker cannot fail, since "
                       "`join` has no handler to give the error to");
