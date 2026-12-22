@@ -1,7 +1,7 @@
 //! No part of a literal is a call that can fail, by E-3, so no part that was
 //! made waits for a later one that fails, T743. The parts are the elements of
 //! an array literal, the fields of a class literal in a `let` and those of one
-//! that `alloc` makes. [E-3] [C-11]
+//! that `alloc` makes. [E-3]
 
 class Key
 {

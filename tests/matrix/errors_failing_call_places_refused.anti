@@ -66,7 +66,7 @@ fn beside_optional(m: ?int, n: int) -> int { return (m ?? 0) + n; }
 
 fn beside_struct(p: Pair, n: int) -> int { return p.a + n; }
 
-fn count(c: Counter) -> int { return c.n; }
+fn count(c: *Counter) -> int { return c.n; }
 
 fn operands(n: int) -> int may fail
 {
