@@ -1,3 +1,6 @@
+//! A library module whose path has one segment gets the warning
+//! `single-segment-path` [P-1].
+
 pub fn one() -> int
 {
 	return 1;
