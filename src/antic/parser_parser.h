@@ -160,7 +160,7 @@ bool parser_refuse_word(struct parser *p);
 /* Refuse an item whose form v2 drops, and pass the rest of it. */
 bool parser_refuse_declaration(struct parser *p);
 bool parser_starts_member(const struct parser *p);
-bool parser_type_params(struct parser *p, struct item *it);
+bool parser_type_params(struct parser *p, struct item *it, bool refused);
 bool parser_inherits_in_body(struct parser *p, const struct item *it);
 bool parser_starts_type(const struct parser *p);
 void parser_refuse_type(struct parser *p, const struct item *body);

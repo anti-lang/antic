@@ -164,7 +164,8 @@ static struct item *class_item(struct parser *p, struct item *it)
 
     parser_next(p);
     it->kind = ITEM_CLASS;
-    if (!parser_expect_declared(p, &it->name) || !parser_type_params(p, it)) {
+    if (!parser_expect_declared(p, &it->name) ||
+        !parser_type_params(p, it, false)) {
         return NULL;
     }
     /* DESIGN: `align(N)` stays directly after the name, as on a struct,
@@ -229,7 +230,7 @@ static struct item *struct_item(struct parser *p, struct item *it)
     it->kind =
         parser_next(p)->kind == TOKEN_UNION ? ITEM_UNION : ITEM_STRUCT;
     if (!parser_expect_declared(p, &it->name) ||
-        (it->kind == ITEM_STRUCT && !parser_type_params(p, it))) {
+        (it->kind == ITEM_STRUCT && !parser_type_params(p, it, false))) {
         return NULL;
     }
     /* A union reads the bytes of one field through another, which a
@@ -438,7 +439,7 @@ static struct item *item_level(struct parser *p)
                             "a `worker fn` takes no type parameters");
             p->ok = false;
         }
-        if (!parser_type_params(p, it)) {
+        if (!parser_type_params(p, it, it->worker)) {
             return NULL;
         }
         if (!parser_params(p, false, &it->variadic, NULL, &it->params,

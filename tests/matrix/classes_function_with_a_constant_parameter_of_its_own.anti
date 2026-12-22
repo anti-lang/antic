@@ -1,0 +1,14 @@
+//! The list of a function of a class is refused once, whatever it holds.
+
+class Box
+{
+	pub fn shown<T, N: int>(self, t: T) -> int
+	{
+		return 0;
+	}
+}
+
+fn main() -> int
+{
+	return 0;
+}

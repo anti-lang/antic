@@ -1,0 +1,12 @@
+//! `N: int` with more constraints after it is refused once, as `N: int` alone
+//! is.
+
+struct Ring<N: int + eq + int, T>
+{
+	first: T,
+}
+
+fn main() -> int
+{
+	return 0;
+}

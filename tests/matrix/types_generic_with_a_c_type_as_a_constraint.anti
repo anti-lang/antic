@@ -1,0 +1,13 @@
+//! `anti.c` names built-in types too, and none is a constraint.
+
+import anti.c;
+
+struct Ring<N: c.int, T>
+{
+	first: T,
+}
+
+fn main() -> int
+{
+	return 0;
+}

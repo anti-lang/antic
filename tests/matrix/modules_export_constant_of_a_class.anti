@@ -1,0 +1,13 @@
+//! No class crosses to C, and no constant of its body does.
+
+import anti.c;
+
+class Counter
+{
+	export const LIMIT: c.int = 8;
+}
+
+fn main() -> int
+{
+	return 0;
+}

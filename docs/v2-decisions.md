@@ -286,13 +286,15 @@ each, until Eddie reviews them.
 - `[provisional]` `G-1`, `G-11`: a type parameter written `N: int` is refused with
   "`int` is no constraint, and a generic takes types alone", as is every other
   built-in type after the `:`, and a `worker fn` with a list of type parameters
-  with "a `worker fn` takes no type parameters". An integer literal as a type
-  argument gets "expected a type". Reason: the rules refuse the forms and give no
+  with "a `worker fn` takes no type parameters". An integer literal as an
+  argument of a type gets "expected a type". After a name in an expression a `<`
+  before a literal compares, so `gen<3>(4)` gets the message of a comparison.
+  Reason: the rules refuse the forms and give no
   message.
 - `[provisional]` `P-10`: a refused `export` names what it stands before after
   the text of the rule, ", and `Counter` is a class". `export` before an
   `operator fn` gets the message of its body, since a hook stands in no other
-  place. `export` before a function of a class body gets "a function of a
-  class takes no `export`, since no class is exported". `lang.Error` crosses to
+  place. `export` before an item of a class body gets "the body of a class
+  takes no `export`, since no class is exported". `lang.Error` crosses to
   C behind a pointer alone. Reason: the rule gives one text for every form, and
   `lang.Error` was the one class with a C layout.

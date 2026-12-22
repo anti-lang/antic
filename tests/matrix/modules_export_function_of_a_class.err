@@ -1,1 +1,1 @@
-modules_export_function_of_a_class.anti:10:2: error: a function of a class takes no `export`, since no class is exported
+modules_export_function_of_a_class.anti:10:2: error: the body of a class takes no `export`, since no class is exported

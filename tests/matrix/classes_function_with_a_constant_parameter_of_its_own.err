@@ -1,0 +1,1 @@
+classes_function_with_a_constant_parameter_of_its_own.anti:5:14: error: a function of a class takes no type parameters of its own

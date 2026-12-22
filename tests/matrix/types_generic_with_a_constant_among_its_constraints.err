@@ -1,0 +1,1 @@
+types_generic_with_a_constant_among_its_constraints.anti:4:16: error: `int` is no constraint, and a generic takes types alone

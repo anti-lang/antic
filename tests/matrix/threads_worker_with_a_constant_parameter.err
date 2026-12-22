@@ -1,0 +1,1 @@
+threads_worker_with_a_constant_parameter.anti:3:16: error: a `worker fn` takes no type parameters

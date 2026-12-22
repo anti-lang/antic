@@ -324,23 +324,43 @@ bool parser_starts_member(const struct parser *p)
     }
 }
 
-/* The constraints after the `:` of a type parameter, joined by `+`. Each
-   is a name, qualified by a module or not. */
-static struct constraint_ref *constraint_list(struct parser *p,
-                                              size_t *count)
+/* The constraints after the `:` of the type parameter tp, joined by `+`.
+   Each is a name, qualified by a module or not. A built-in type among
+   them gets one message, unless refused says that the whole list has one,
+   and names no constraint. */
+static bool constraint_list(struct parser *p, struct type_param *tp,
+                            bool refused)
 {
     struct list refs = {NULL, 0, 0, sizeof(struct constraint_ref)};
 
     do {
+        const struct token *word = parser_peek(p);
         struct constraint_ref r;
+        size_t count;
         memset(&r, 0, sizeof r);
-        r.pos = parser_pos_of(parser_peek(p));
+        r.pos = parser_pos_of(word);
+        if (parser_type_name_at(p, 0, &count) != TYPE_NAME_NONE) {
+            const struct token *last = parser_peek_at(p, count - 1);
+            if (!refused) {
+                diagnostics_add(p->diags, word->line, word->column,
+                                "`%.*s` is no constraint, and a generic "
+                                "takes types alone",
+                                (int)(last->offset + last->length -
+                                      word->offset),
+                                p->source + word->offset);
+            }
+            refused = true;
+            p->ok = false;
+            for (; count > 0; count--) {
+                parser_next(p);
+            }
+            continue;
+        }
         if (!parser_expect_name(p, &r.name) ||
             (parser_accept(p, TOKEN_DOT) &&
              (r.module = r.name, !parser_expect_name(p, &r.name)))) {
             free(refs.data);
-            *count = 0;
-            return NULL;
+            return false;
         }
         /* A generic interface takes its type arguments, as a type does. */
         if (parser_check(p, TOKEN_LT)) {
@@ -348,13 +368,13 @@ static struct constraint_ref *constraint_list(struct parser *p,
             r.type_args = parser_type_args(p, &r.type_arg_count);
             if (r.type_args == NULL) {
                 free(refs.data);
-                *count = 0;
-                return NULL;
+                return false;
             }
         }
         parser_list_push(&refs, &r);
     } while (parser_accept(p, TOKEN_PLUS));
-    return parser_list_finish(p, &refs, count);
+    tp->constraints = parser_list_finish(p, &refs, &tp->constraint_count);
+    return true;
 }
 
 /* `<T: lt + eq, U>` after the name of a generic. A parameter without `:`
@@ -362,8 +382,9 @@ static struct constraint_ref *constraint_list(struct parser *p,
    DESIGN: a generic takes types alone, by row "`N: int`, R11" of
    docs/v2-feature-ledger.md, and a capacity is a value at run time. A
    built-in type after `:`, the value parameter `N: int` of v1, gets one
-   message, and the list parses on after it. */
-bool parser_type_params(struct parser *p, struct item *it)
+   message, and the list parses on after it. refused says that the caller
+   refused the whole list, which then gets no second message for it. */
+bool parser_type_params(struct parser *p, struct item *it, bool refused)
 {
     struct list list = {NULL, 0, 0, sizeof(struct type_param)};
 
@@ -385,22 +406,11 @@ bool parser_type_params(struct parser *p, struct item *it)
             p->angles--;
             return false;
         }
-        if (parser_accept(p, TOKEN_COLON)) {
-            size_t count;
-            const struct token *word = parser_peek(p);
-            if (parser_type_name_at(p, 0, &count) != TYPE_NAME_NONE) {
-                diagnostics_add(p->diags, word->line, word->column,
-                                "`%.*s` is no constraint, and a generic "
-                                "takes types alone", (int)word->length,
-                                p->source + word->offset);
-                p->ok = false;
-                parser_next(p);
-            } else if ((tp.constraints = constraint_list(
-                            p, &tp.constraint_count)) == NULL) {
-                free(list.data);
-                p->angles--;
-                return false;
-            }
+        if (parser_accept(p, TOKEN_COLON) &&
+            !constraint_list(p, &tp, refused)) {
+            free(list.data);
+            p->angles--;
+            return false;
         }
         parser_list_push(&list, &tp);
     } while (!p->half && parser_accept(p, TOKEN_COMMA));
@@ -423,7 +433,7 @@ static struct item *member_level(struct parser *p, const struct item *owner)
        body of a struct and of an enum refuse the word in
        refuse_class_word. */
     if (parser_check(p, TOKEN_EXPORT)) {
-        parser_error_here(p, "a function of a class takes no `export`, since "
+        parser_error_here(p, "the body of a class takes no `export`, since "
                              "no class is exported");
         return NULL;
     }
@@ -539,7 +549,7 @@ static struct item *member_level(struct parser *p, const struct item *owner)
                         : owner->kind == ITEM_STRUCT ? "a struct"
                                                      : "a class");
         p->ok = false;
-        if (!parser_type_params(p, m)) {
+        if (!parser_type_params(p, m, true)) {
             return NULL;
         }
     }

@@ -1,0 +1,1 @@
+types_generic_with_a_c_type_as_a_constraint.anti:5:16: error: `c.int` is no constraint, and a generic takes types alone
