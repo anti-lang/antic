@@ -83,6 +83,53 @@ fn past_a_closure(first: *Node) -> int
 	return 0;
 }
 
+/// Another variable of the same name is no change of this one.
+fn beside_the_same_name(first: *Node) -> int
+{
+	let p: ?*Node = first;
+	let sum = 0;
+	if p != none {
+		run(fn() {
+			let p = 1;
+			p = 2;
+			sum += p;
+		});
+		let keep = fn(p: *int) {
+			let at = &p;
+			sum += **at;
+		};
+		keep(&sum);
+		for p in 0..3 {
+			let at = &p;
+			sum += *at;
+		}
+		sum += p.n;
+	}
+	{
+		let p = 4;
+		let at = &p;
+		sum += *at;
+	}
+	if let p = p {
+		let at = &p;
+		sum += (*at).n;
+	}
+	return sum;
+}
+
+/// A compound assignment changes the value and gives no `none`.
+fn counted_up() -> int
+{
+	let v: ?int = 3;
+	if v != none {
+		for 0..3 {
+			v += 1;
+		}
+		return v;
+	}
+	return 0;
+}
+
 fn main() -> int
 {
 	let last = Node { n: 5 };
@@ -94,5 +141,7 @@ fn main() -> int
 	in_a_defer(&first, &out);
 	say("in a defer", out);
 	say("past a closure", past_a_closure(&first));
+	say("beside the same name", beside_the_same_name(&first));
+	say("counted up", counted_up());
 	return 0;
 }

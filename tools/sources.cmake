@@ -86,6 +86,7 @@ set(ANTIC_CORE_SOURCES
     src/antic/sema_call.c
     src/antic/sema_chain.c
     src/antic/sema_class.c
+    src/antic/sema_changes.c
     src/antic/sema_closure.c
     src/antic/sema_generic.c
     src/antic/sema_hash.c

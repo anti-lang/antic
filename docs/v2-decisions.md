@@ -294,12 +294,14 @@ each, until Eddie reviews them.
 - `[provisional]` `S-14`: a check does not narrow a local or a parameter that a closure
   of the function assigns, wherever the closure stands. Neither does it narrow one
   whose address the function takes. `if let` or a copy into another local reads the
-  value. The name `q` of an `if let` may have its address taken, since `&q` takes no
-  `none` there. Reason: the closure may run at any call, and a write through a pointer
-  may run anywhere.
-- `[provisional]` `S-14`: a loop that assigns a name ends its narrowing before the first
-  turn. A `defer` reads a name with its declared type where a statement below the
-  `defer` assigns it. Reason: the assignment runs before the read, though it stands after it.
+  value. The name `q` of an `if let` may have its address taken outside a closure,
+  where `&q` takes no `none`, unless an assignment to `q` stands in the block. Reason:
+  the closure may run at any call, and a write through a pointer may run anywhere.
+- `[provisional]` `S-14`: a condition does not narrow a name that a handler inside it
+  assigns. A loop ends the narrowing of each name that its body or the condition of
+  its `while` assigns, before the first turn. A `defer` reads a name with its declared
+  type where a statement below the `defer` assigns it. Reason: the assignment runs
+  between the check and the read in each.
 - `[provisional]` `P-10`: a refused `export` names what it stands before after
   the text of the rule, ", and `Counter` is a class". `export` before an
   `operator fn` gets the message of its body, since a hook stands in no other

@@ -127,6 +127,7 @@ src/antic/sema_call.c classes errors core
 src/antic/sema_chain.c constants types core
 src/antic/sema_checker.h core
 src/antic/sema_class.c classes core
+src/antic/sema_changes.c flow closures core
 src/antic/sema_closure.c closures core
 src/antic/sema_const.c constants enums fields layout core
 src/antic/sema_copies.c generics core

@@ -1,0 +1,1 @@
+flow_narrowing_in_a_switch_on_a_handler_that_assigns_the_name.anti:24:12: error: `p` may be `none`, check it or use `?*T`

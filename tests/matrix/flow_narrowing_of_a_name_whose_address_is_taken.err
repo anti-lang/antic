@@ -1,1 +1,1 @@
-flow_narrowing_of_a_name_whose_address_is_taken.anti:16:10: error: `p` may be `none`, check it or use `?*T`
+flow_narrowing_of_a_name_whose_address_is_taken.anti:16:10: error: `p` may be `none`, since a closure or a pointer may change it after the check. `if let` reads it

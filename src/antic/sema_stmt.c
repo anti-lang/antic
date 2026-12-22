@@ -271,8 +271,8 @@ static struct symbol *checked_against_none(const struct expr *cond,
    when it is false, because either side may have failed. `a || b` is the
    mirror of it. That is why the narrowing of an `&&` chain reaches the
    body of the `if` and the narrowing of an `||` chain does not. */
-void sema_proved_names(const struct expr *cond, bool want_true,
-                       struct proved *out)
+static void collect_proved(const struct expr *cond, bool want_true,
+                           struct proved *out)
 {
     struct symbol *one;
     size_t i;
@@ -281,7 +281,7 @@ void sema_proved_names(const struct expr *cond, bool want_true,
         return;
     }
     if (cond->kind == EXPR_UNARY && cond->as.unary.op == TOKEN_BANG) {
-        sema_proved_names(cond->as.unary.operand, !want_true, out);
+        collect_proved(cond->as.unary.operand, !want_true, out);
         return;
     }
     if (cond->kind == EXPR_BINARY &&
@@ -290,8 +290,8 @@ void sema_proved_names(const struct expr *cond, bool want_true,
         if ((cond->as.binary.op == TOKEN_AND_AND) != want_true) {
             return;
         }
-        sema_proved_names(cond->as.binary.left, want_true, out);
-        sema_proved_names(cond->as.binary.right, want_true, out);
+        collect_proved(cond->as.binary.left, want_true, out);
+        collect_proved(cond->as.binary.right, want_true, out);
         return;
     }
     one = checked_against_none(cond, want_true ? TOKEN_NE : TOKEN_EQ);
@@ -306,6 +306,26 @@ void sema_proved_names(const struct expr *cond, bool want_true,
     out->names = alloc_grow(out->names, &out->capacity, out->count,
                             sizeof *out->names);
     out->names[out->count++] = one;
+}
+
+/* DESIGN: a handler inside cond may assign a name after cond checked it,
+   and the names are narrowed once the whole of cond has run. A name that
+   cond assigns is therefore not among them. */
+void sema_proved_names(const struct expr *cond, bool want_true,
+                       struct proved *out)
+{
+    size_t kept = 0;
+    size_t i;
+
+    collect_proved(cond, want_true, out);
+    for (i = 0; i < out->count; i++) {
+        struct name_changes found = {0};
+        sema_name_changes(out->names[i], cond, NULL, &found);
+        if (!found.assigned) {
+            out->names[kept++] = out->names[i];
+        }
+    }
+    out->count = kept;
 }
 
 void sema_proved_free(struct proved *p)
@@ -1399,7 +1419,7 @@ static void check_for(struct checker *c, struct stmt *s)
         }
     }
     /* What the loop runs over is read once, before the first turn. */
-    sema_end_narrowing_in_loop(c, s->as.for_loop.body);
+    sema_end_narrowing_in_loop(c, NULL, s->as.for_loop.body);
     c->loop_depth++;
     sema_check_block(c, s->as.for_loop.body);
     c->loop_depth--;
@@ -1602,7 +1622,7 @@ static void check_stmt(struct checker *c, struct stmt *s)
     }
     case STMT_WHILE: {
         struct proved proved = {0};
-        sema_end_narrowing_in_loop(c, s->as.loop.body);
+        sema_end_narrowing_in_loop(c, s->as.loop.cond, s->as.loop.body);
         c->loop_depth++;
         check_condition(c, s->as.loop.cond);
         sema_proved_names(s->as.loop.cond, true, &proved);

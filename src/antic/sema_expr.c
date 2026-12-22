@@ -214,6 +214,14 @@ void sema_error_may_be_none(struct checker *c, const struct expr *e,
     struct text spelling = {0};
     const char *form = t != NULL && t->kind == TYPE_FN ? "?fn(...)" : "?*T";
 
+    /* The program checks the name, so "check it" would send the reader back
+       to what is there. */
+    if (e->kind == EXPR_NAME && e->symbol != NULL && e->symbol->check_lost) {
+        sema_error_at(c, e->pos, "`%.*s` may be `none`, since a closure or a "
+                      "pointer may change it after the check. `if let` "
+                      "reads it", (int)e->as.name.length, e->as.name.text);
+        return;
+    }
     /* A `?T` of a value, a match among them, is tested before it is
        read. */
     if (t != NULL && t->kind == TYPE_OPTIONAL) {

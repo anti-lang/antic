@@ -128,6 +128,8 @@ struct symbol {
        the checker cannot see it, once changes_known is set. */
     bool changes_known;
     bool changes_unseen;
+    /* A check for `none` narrowed it not, for that reason. */
+    bool check_lost;
     /* A parameter written `own`, which the function owns and tears down
        at every exit unless it moves on. */
     bool own_param;

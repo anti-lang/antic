@@ -32,6 +32,29 @@ A comparison with `none` narrows a local or a parameter of type `?*T`.
 - In a `while p != none do { }`, `p` is narrowed in the body.
 - An assignment to the name ends the narrowing.
 
+Four things may change the name where the order of the text does not show it, so a check says nothing about it there.
+
+- A closure of the function assigns the name. A check never narrows it.
+- The function takes its address, as in `f(&p)` for a C function that fills `p`. A check never narrows it.
+- The body or the condition of a loop assigns the name. A check before the loop does not reach into it, and `while p != none do { }` checks it each turn.
+- A statement below a `defer` assigns the name. The `defer` reads it unchecked.
+
+`if let` reads such a name. It binds the value to a name of its own, which nothing else changes:
+
+```anti
+extern fn find(out: ?*?*int) -> bool;
+
+fn found() -> int
+{
+	let p: ?*int = none;
+	find(&p);
+	if let q = p {
+		return *q;
+	}
+	return 0;
+}
+```
+
 Narrowing reaches a name and nothing else. A field such as `n.next` keeps its declared type after a test, because any call in between may write it. Such a value is copied into a local first, or bound with a form of the last section.
 
 `alloc T { }` gives a `*T`: when no memory is left, the program ends. `alloc(T, n)` gives a `?*T` to raw memory. Every pointer in the signature of an `extern fn` is a `?*T`, since C says nothing about null. A function value follows the same rule: `fn(A) -> R` never holds `none`, and `?fn(A) -> R` may.
@@ -229,7 +252,7 @@ For a C programmer:
 For a C++ programmer:
 
 - `*T` is closer to a reference than to a pointer: it always refers to an object. It can still be reassigned.
-- The narrowing ends at an assignment to the name. A loop that advances a pointer tests it again each turn.
+- The narrowing ends at an assignment to the name. A loop that advances a pointer tests it again each turn. A pointer that a C function fills through `&p` is read with `if let`.
 - `nonnull` reaches the optimizer. A `*T` forged from 0 through C is undefined behaviour, as a null reference is.
 
 ## Optional values

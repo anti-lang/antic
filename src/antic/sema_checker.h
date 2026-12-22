@@ -12,7 +12,8 @@
    sema_call.c calls and members. sema_operator.c checks the binary
    operators and finds the `operator fn` functions of a type, and
    sema_thread.c what one thread gives another. sema_stmt.c checks
-   statements and function bodies. sema_closure.c checks the anonymous
+   statements and function bodies, and sema_changes.c finds where a part of
+   one changes a name. sema_closure.c checks the anonymous
    functions and what they capture. sema_value.c holds the value rules:
    what a value owns, and when it moves, when it is copied and when a copy
    is refused. sema_escape.c refuses a reference to a local that would
@@ -333,20 +334,12 @@ struct type *sema_narrowed_type(const struct checker *c,
 void sema_narrow(struct checker *c, struct symbol *sym, struct type *t);
 void sema_set_narrowed(struct checker *c, struct symbol *sym, struct type *t);
 void sema_end_narrowing(struct checker *c, const struct symbol *sym);
-/* End the narrowing of each name that the body of a loop assigns. */
-void sema_end_narrowing_in_loop(struct checker *c, const struct block *body);
+/* End the narrowing of each name that a loop of cond and body assigns. */
+void sema_end_narrowing_in_loop(struct checker *c, const struct expr *cond,
+                                const struct block *body);
 /* Give the current scope, that of a `defer`, the declared type of each
    name that the statements after it assign. */
 void sema_widen_deferred(struct checker *c, const struct block *after);
-/* The ways a body gives a name another value, by its spelling. */
-struct name_changes {
-    bool assigned;              /* by a statement of the body itself */
-    bool by_closure;            /* by an anonymous function in it */
-    bool address_taken;
-};
-/* Add to found the ways b changes name. */
-void sema_block_changes(const struct block *b, const struct name *name,
-                        struct name_changes *found);
 struct type *sema_array_of(struct checker *c, struct expr *e,
                            struct type *element);
 struct type *sema_imported_struct(struct checker *c,
@@ -382,6 +375,22 @@ bool sema_check_object_from(struct checker *c, struct expr *e,
                             const char *what);
 /* The type of the function item it, fn(params) -> result. */
 struct type *sema_function_type(struct checker *c, struct item *it);
+
+/* sema_changes.c */
+/* The ways a part of a function gives a name another value. */
+struct name_changes {
+    bool assigned;              /* by a statement of the part itself */
+    bool by_closure;            /* by an anonymous function in it, which
+                                   assigns the name or takes its address */
+    bool address_taken;
+};
+/* Add to found the ways e and b, either of them NULL, change sym, which its
+   name means where they begin. */
+void sema_name_changes(const struct symbol *sym, const struct expr *e,
+                       const struct block *b, struct name_changes *found);
+/* Whether the function of sym changes it where the checker cannot see, so no
+   check narrows it. */
+bool sema_changes_unseen(struct symbol *sym);
 
 /* sema_declare.c */
 bool sema_later_enum_value(struct checker *c, const struct expr *e);

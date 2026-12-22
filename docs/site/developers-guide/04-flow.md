@@ -300,7 +300,7 @@ For a Java programmer:
 
 - The loop is written `while cond do { }`. A `while` without `do` is refused.
 - Anti has no `c ? a : b`. An `if` with two assignments takes its place.
-- A test of `none` narrows a local or a parameter. It does not narrow a field, so a field is copied into a local first.
+- A test of `none` narrows a local or a parameter. It does not narrow a field, so a field is copied into a local first. It does not narrow a name that a closure assigns or whose address is taken either, and `if let` reads both.
 
 For a C programmer:
 

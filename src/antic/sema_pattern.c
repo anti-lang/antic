@@ -900,12 +900,14 @@ void sema_if_let_none(struct checker *c, struct stmt *s, struct type *t)
         cond->symbol = sym;
         cond->type = t;
         test_of(c, cond, t);
-        sema_block_changes(body, &let->as.let.name, &changes);
+        sema_name_changes(sym, NULL, body, &changes);
         sym->steady = !changes.assigned && !changes.by_closure &&
                       !changes.address_taken;
         /* DESIGN: the block starts with m narrowed, so `&m` gives a
            pointer that takes no `none`, as long as no assignment ends the
-           narrowing. An address alone therefore leaves it. */
+           narrowing. An address alone therefore leaves it. A closure sees
+           m as declared, so an address taken there counts as an
+           assignment by the closure. */
         sym->changes_known = true;
         sym->changes_unseen = changes.by_closure ||
                               (changes.address_taken && changes.assigned);

@@ -1,0 +1,1 @@
+flow_narrowing_after_a_condition_whose_handler_assigns_the_name.anti:24:9: error: `p` may be `none`, check it or use `?*T`

@@ -1,0 +1,1 @@
+flow_narrowing_of_an_if_let_name_with_its_address_and_an_assignment.anti:18:11: error: `m` may be `none`, since a closure or a pointer may change it after the check. `if let` reads it
