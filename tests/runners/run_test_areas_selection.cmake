@@ -324,19 +324,26 @@ tests_case(tests_modes "run_dev;run_checks;no" "area flow, 3 tests, for asked"
 tests_case(tests_tied "basic;two;other"
     "area core, 1 tests, for a.c;t.txt names or registers 2 tests"
     "a.c core\n" "t.txt two\nt.txt other\nt.txt two\n" OFF "")
-# A file that more tests name than the bound selects an even share of them
-# and those of core.
+# A runner that more tests name than the bound selects an even share of
+# them and those of core. Any other file selects every test that names it.
 set(ties "")
+set(messages "")
+set(every "")
 foreach(number RANGE 1 400)
-    string(APPEND ties "r.cmake t${number}\n")
+    string(APPEND ties "tests/runners/r.cmake t${number}\n")
+    string(APPEND messages "tests/doc/messages.cmake t${number}\n")
+    list(APPEND every "t${number}")
 endforeach()
-string(APPEND ties "r.cmake basic\n")
+string(APPEND ties "tests/runners/r.cmake basic\n")
 set(share "")
 foreach(number RANGE 1 400 3)
     list(APPEND share "t${number}")
 endforeach()
 tests_case(tests_many "${share};basic"
-    "r.cmake names or registers 401 tests, of which 135 run" "" "${ties}"
+    "tests/runners/r.cmake names or registers 401 tests, of which 135 run"
+    "" "${ties}" OFF "")
+tests_case(tests_many_of_a_file "${every}"
+    "tests/doc/messages.cmake names or registers 400 tests" "" "${messages}"
     OFF "")
 
 if(NOT failures STREQUAL "")

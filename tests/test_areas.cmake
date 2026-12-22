@@ -58,10 +58,14 @@ set(ANTIC_TEST_AREAS_REFUSAL refusal)
 set(ANTIC_TEST_AREAS_CORE core)
 set(ANTIC_TEST_AREAS_LIST test-areas-tests.txt)
 
-# The most tests that one changed file selects by its name or its lines.
+# The most tests that one changed runner selects, and the directory of the
+# runners.
 # DESIGN: some runners are named by 2000 tests. A change of one runs the
 # tests of core among them and an even share of the rest up to this count.
+# Any other file selects every test that names it, since a commit that adds
+# or changes a case must run that case.
 set(ANTIC_TEST_AREAS_MOST 150)
+set(ANTIC_TEST_AREAS_RUNNERS tests/runners/)
 
 # Set <out> to the areas of the map <file>, the words of its lines that
 # start with `areas:`.
@@ -792,7 +796,8 @@ function(test_areas_select_tests out report lists words tied modes base)
                "area ${area}, ${count_${area}} tests, for ${some}\n")
     endforeach()
 
-    # The tests a file names or registers, up to ANTIC_TEST_AREAS_MOST.
+    # The tests a file names or registers, up to ANTIC_TEST_AREAS_MOST for
+    # a runner.
     set(from "")
     file(STRINGS "${tied}" lines)
     foreach(line IN LISTS lines)
@@ -808,7 +813,8 @@ function(test_areas_select_tests out report lists words tied modes base)
         list(REMOVE_DUPLICATES tests_${id})
         list(LENGTH tests_${id} count)
         set(taken "${tests_${id}}")
-        if(count GREATER ANTIC_TEST_AREAS_MOST)
+        string(FIND "${path}" "${ANTIC_TEST_AREAS_RUNNERS}" runner)
+        if(runner EQUAL 0 AND count GREATER ANTIC_TEST_AREAS_MOST)
             set(taken "")
             math(EXPR step
                  "(${count} + ${ANTIC_TEST_AREAS_MOST} - 1) / ${ANTIC_TEST_AREAS_MOST}")

@@ -277,8 +277,8 @@ A change runs the tests of the code it touches, by the answer of 2026-12-22 in
 What a change of another file selects:
 
 - `named`: the tests whose command names the file or a file of its stem. When none does,
-  the tests that name a directory of `tests/` that holds it. A file that more than 150
-  tests name, such as a common runner, selects those of `core` and an even share.
+  the tests that name a directory of `tests/` that holds it. A runner of `tests/runners/`
+  that more than 150 tests name selects those of `core` and an even share.
 - `lines`, for `tests/known-failures.txt`: the tests that the changed lines name.
 - `cases`, for `tests/CMakeLists.txt`: the tests of the loop whose list of cases changed.
   Any other changed line selects the tests that its command registers.
