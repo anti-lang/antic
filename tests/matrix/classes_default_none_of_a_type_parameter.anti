@@ -1,15 +1,44 @@
 //! A field `held: ?T = none` of a generic class, in a copy that a library file
-//! holds, in one this module makes, and in a struct.
+//! holds, in one this module makes, and in a struct. A `T` that is a pointer, a
+//! pointer to an interface or a function keeps its `none` in its own words, and
+//! the locals of `is_none` stand where `dirty` wrote.
 
 import anti.c;
 import matrix.classes_default_none_of_a_type_parameter_lib as boxes;
 
 extern fn printf(format: ?*byte, ...) -> c.int;
+extern fn memset(p: ?*byte, v: c.int, n: c.size_t) -> ?*byte;
 
 struct Slot<T>
 {
 	n: int,
 	held: ?T = none,
+}
+
+class Base
+{
+	pub n: int = 1,
+}
+
+interface Named
+{
+	fn name(self) -> int;
+}
+
+fn dirty()
+{
+	let bytes: [32]int = [1; 32];
+	memset(&bytes as *byte, 255, size_of([32]int) as c.size_t);
+}
+
+fn is_none<T>() -> int
+{
+	dirty();
+	let box = boxes.Box<T> { };
+	if let v = box.held {
+		return 0;
+	}
+	return box.n;
 }
 
 fn main() -> int
@@ -21,6 +50,7 @@ fn main() -> int
 	let second = slots[1].held ?? -1;
 	let word = mine.held ?? "none";
 	printf("%d %d %s %d\n".ptr, (there.held ?? -1) as c.int, there.n as c.int, word.ptr, second as c.int);
+	printf("%d %d %d %d\n".ptr, is_none<int>() as c.int, is_none<*Base>() as c.int, is_none<*Named>() as c.int, is_none<fn(int) -> int>() as c.int);
 	delete(there);
 	return 0;
 }
