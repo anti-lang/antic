@@ -1763,8 +1763,10 @@ static struct type *check_name(struct checker *c, struct expr *e)
     }
     /* A closure may run after the variable has changed, so a
        captured variable keeps its declared type. The parts of an
-       `f"..."` run while the call it stands in does, so they read what
-       the check before the call proved. The name of an
+       `f"..."` read it where its frame stands and keep the type that
+       the check before the call proved. A closure passed to the same
+       call may assign the name before the parts read it, which this
+       test does not see. The name of an
        `if let` that its block never assigns holds its value
        wherever the block reaches. */
     if (sym->type != NULL && types_is_nullable(sym->type) &&

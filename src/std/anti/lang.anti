@@ -302,8 +302,8 @@ pub class Error
 	/// An error with code 0 that takes over the bytes of `message`, memory of
 	/// the C library that nothing else frees.
 	///
-	/// `fail f"..."` calls it, since the text of an `f"..."` is a copy made for
-	/// the error already.
+	/// `of_format` calls it, with the text that an `f"..."` wrote for the
+	/// error.
 	fn of_text(message: str) -> *Error
 	{
 		/* DESIGN: private, and the compiler calls it in every module, by the

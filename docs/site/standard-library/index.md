@@ -13,7 +13,7 @@ The directory `src/std/` holds the modules of the standard library under the res
 
 | Module | Functions | C side |
 |---|---|---|
-| `anti.io` | `print`, `println`, `eprint`, `eprintln`, `Stream`, `out`, `err`, `read_line`, `read_all`, `exit` | `src/rt/io.c` |
+| `anti.io` | `print`, `println`, `eprint`, `eprintln`, `out`, `err`, `read_line`, `read_all`, `exit` | `src/rt/io.c` |
 | `anti.text` | `equal`, `from_c`, `from_bytes`, `byte_count`, `char_count`, `slice`, `find_byte`, `parse_int`, `to_bytes`, `to_text`, `format`, `Align`, `Builder` | `src/rt/text.c` |
 | `anti.license` | `text` | `src/rt/license.c` |
 | `anti.fs` | `open`, `read`, `write`, `flush`, `size`, `close`, `list`, `remove`, `rename`, `read_file`, `write_file`, `File`, `Mode` | `src/rt/fs.c` |

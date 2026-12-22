@@ -89,7 +89,7 @@ sizes: Error 128, Odd 136, *Error 8
 
 `quarter(6)` fails in its second call of `half`, with 3. The `Odd` travels through `quarter` to the handler in `report`, which reads its fields and gives -1 in place of the result.
 
-An error made by `Error.new` or `Error.wrap` does not own its message. `message` is a `str` that points at a literal, or at memory the program keeps alive as long as the error. `fail "literal"` makes such an error over the bytes of the literal. `fail` of any other `str` makes an error that owns a copy of the text, and `fail f"..."` makes one that takes over the memory of the `f"..."`, which is a copy made for it already. The error frees what it owns when it is deleted.
+An error made by `Error.new` or `Error.wrap` does not own its message. `message` is a `str` that points at a literal, or at memory the program keeps alive as long as the error. `fail "literal"` makes such an error over the bytes of the literal. `fail` of any other `str` makes an error that owns a copy of the text, and `fail f"..."` makes one that owns the text, which the `f"..."` writes straight into the memory of the error. The error frees what it owns when it is deleted.
 
 `anti.error` adds four parts to the convention.
 
@@ -329,7 +329,7 @@ Where it lives: `lower_fail` and `write_origin` of `src/antic/lower_error.c` wri
 | A call that does not fail | one more argument, one compare with null, one branch not taken, one store of the result through the out pointer | the same, or nothing when `opt` inlines the callee |
 | `fail` of a new error | one `malloc` of the error, one load and one compare of its line, one copy of 64 bytes, one call of `anti_rt_backtrace_on` | the same |
 | `fail` with backtraces on | one capture of the stack as well, see the later section | off by default |
-| `fail` of a `str` that is no literal | one `malloc` and one copy of its bytes, none for an `f"..."`, whose memory the error takes over | the same |
+| `fail` of a `str` that is no literal | one `malloc` and one copy of its bytes. An `f"..."` writes into a block that grows from 32 bytes, with no copy after it | the same |
 | Each frame the error passes | one compare, one branch taken, one return | the same |
 | Handling it | one call of `anti_rt_delete`: the teardown and one `free` | the same |
 | Bytes of an error | 128 on the heap, and what a class of the program adds | the same |

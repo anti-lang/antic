@@ -1208,9 +1208,7 @@ fn main() -> int
 	let s = shelf.Slot<u8> { value: 7 };
 	let w = shelf.Slot<i32> { value: 9 };
 	let items: [3]f64 = [1.0, 2.0, 3.0];
-	let line = f"largest {shelf.largest(3, 7)} {shelf.largest(2.5, 1.5)}, counted {shelf.counted(items[0..3])}, get {s.get()} {w.get()}, constants {shelf.Slot<u8>.COUNT} {shelf.Slot<u8>.BYTES} {shelf.Slot<i32>.BYTES}";
-	io.println(line);
-	free(line.ptr);
+	io.println(f"largest {shelf.largest(3, 7)} {shelf.largest(2.5, 1.5)}, counted {shelf.counted(items[0..3])}, get {s.get()} {w.get()}, constants {shelf.Slot<u8>.COUNT} {shelf.Slot<u8>.BYTES} {shelf.Slot<i32>.BYTES}");
 	return 0;
 }
 ```

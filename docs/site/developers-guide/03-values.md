@@ -1155,7 +1155,7 @@ A `String` of Java is an immutable object of UTF-16 code units that the collecto
 | `a == b`, `a != b` | `bool` | whether the bytes are equal |
 | `a < b` and the other three | `bool` | the order of the bytes, which is the order of the code points |
 
-`+` takes no `str`. A text is built with `f"..."` or with `anti.text.Builder`.
+`+` takes no `str`. A text is built with `text.format(f"...")` or with `anti.text.Builder`.
 
 A `char` is one Unicode scalar value in 32 bits. A character literal is a `char`, and `s[i]` is a `byte`, so neither converts to the other without `as`.
 
@@ -1393,7 +1393,7 @@ Line by line:
 - `%v13` reads `n` through the context, so the text shows the value that `n` has when it is written.
 - `Format.whole` writes `n`. Its other arguments are the radix 10 and the parts of the format specification, all at their defaults here.
 
-The `Format` that `label` passes on is the address of `texts.label.0` and the address of the context, two words in its frame. A `str` in the place of an `f"..."` becomes a `Format` as well, with the function `Format.held` and the address of the `str`. A float value is written by `Format.real`, a `bool` by `Format.truth`, a `char` by `Format.letter`, a `str` by `Format.field` and an enum by `Format.name`.
+The `Format` that `label` passes on is the address of `texts.label.0` and the address of the context, two words in its frame. A `str` in the place of an `f"..."` becomes a `Format` as well, with the function `Format.held` and the address of the `str`. A float value is written by `Format.real`, a `bool` by `Format.truth`, a `char` by `Format.letter`, a `str` by `Format.text`, or by `Format.field` when it has a width, and an enum by `Format.name`.
 
 `text.format` writes the `Format` to a `Builder`, which is a sink. The `Builder` holds a pointer to its room, a length and a capacity. `anti_rt_builder_append` of `src/rt/text.c` copies into the room while the bytes and their NUL fit. It otherwise grows the room with `realloc`, to 32 bytes first and then by doubling. `take` hands the room over as it is, so the block of a text is 32 bytes or a power of two times that. A text of no bytes takes a block of one byte.
 
@@ -1438,8 +1438,8 @@ For a Java programmer:
 
 - `s.len` counts bytes, not characters. `"héllo".len` is 6.
 - `==` compares the text. No `equals` is needed, and no identity comparison of two texts exists.
-- `+` does not join texts. The form is `f"{a}{b}"`.
-- The text of an `f"..."` is not collected. The program frees it with `free(s.ptr)`.
+- `+` does not join texts. The form is `text.format(f"{a}{b}")`.
+- A text that `text.format` made is not collected. The program frees it with `free(s.ptr)`.
 - `s[i]` is a byte of the UTF-8 form, not a `char`.
 
 For a C programmer:
