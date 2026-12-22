@@ -340,7 +340,7 @@ reads as well says so in its row.
 | `src/rt/symbols.h` | The calls of `symbols.c`. |
 | `src/rt/sync.c` | The channels of the runtime, for `thread.Channel<T>`. |
 | `src/rt/sync.h` | The functions of a channel. |
-| `src/rt/table.c` | The trap of an object whose table is not set. |
+| `src/rt/table.c` | The traps of an object whose table is not set and of a call that reaches an abstract function. |
 | `src/rt/text.c` | The C behind `anti.text`: text helpers, the buffer of a Builder, floats to text and text to floats. |
 | `src/rt/threads.c` | The worker pool of the runtime, for `thread.parallel` and `thread.start`. |
 | `src/rt/threads.h` | The functions of the pool. |

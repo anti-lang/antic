@@ -26,7 +26,7 @@ fn main() -> int
 	if read == none {
 		return 1;
 	}
-	let hero = read as *Hero;
+	let hero = read as? *Hero else { return 1; };
 	io.println(hero.tags[1]);
 	delete(hero.plain);
 	delete(hero);

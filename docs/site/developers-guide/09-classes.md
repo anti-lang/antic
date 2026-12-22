@@ -503,17 +503,17 @@ fn main() -> int
 construct Base
 construct Named
 destruct Named
-destruct Base
 destruct Part 2
 destruct Part 1
+destruct Base
 --
 construct Base
 construct Named
 end of scope
 destruct Named
-destruct Base
 destruct Part 2
 destruct Part 1
+destruct Base
 --
 construct Base
 destruct Part 0
@@ -661,7 +661,6 @@ b0:
 fn build.Named.destroy(%0: ptr) {
 b0:
     call void @build.Named.destruct(%0)
-    call void @build.Base.destruct(%0)
     %1 = ptradd %0, offset_of build.Named.buffer
     %2 = load ptr %1
     %3 = addr @build.Part.descriptor:written
@@ -670,15 +669,20 @@ b0:
     %4 = ptradd %0, offset_of build.Named.part
 ...
     call void @build.Part.destroy(%4)
+    %8 = call ptr @llvm.launder.invariant.group.p0(%0)
+    %9 = addr @build.Base.table:written
+    store ptr %9, %8 !table
+    call void @build.Base.destruct(%8)
 ```
 
-- The two `destruct` calls are the chain, the class first and its base second. Both are direct.
+- The two `destruct` calls are the chain, both direct. The one of the class comes first, and the one of the base after the fields of the class are gone.
 - The `own` field `buffer` goes through `anti_rt_delete`, which tears the `Part` down and frees its memory.
 - The inline field `part` is torn down in place by the `destroy` function of its class.
+- Before the `destruct` of the base the object gets the table of `Base`, so a call there reaches the functions of `Base`. A base without a `destruct` gets no such store, and neither does a class that overrides no function and has no field to tear down.
 
 The same function serves a local. At the end of the block of `scoped`, the compiler calls the teardown of `n` with no free at the end.
 
-Where it lives: `lower_run_construct` of `src/antic/lower_class.c` calls the chain of `construct`. `teardown_field` and `lower_destroy_owned` of `src/antic/lower_owning.c` write the teardown of each class and of locals. `anti_rt_delete` and `anti_rt_destroy` of `src/rt/object.c`.
+Where it lives: `lower_run_construct` of `src/antic/lower_class.c` calls the chain of `construct`. `teardown_level`, `level_tables` and `lower_destroy_owned` of `src/antic/lower_owning.c` write the teardown of each class and of locals. `anti_rt_delete` and `anti_rt_destroy` of `src/rt/object.c`.
 
 ### What it costs
 
@@ -690,6 +694,7 @@ Where it lives: `lower_run_construct` of `src/antic/lower_class.c` calls the cha
 | `delete(p)` | one `anti_rt_delete`, one indirect call of the class teardown, one direct call per `destruct` of the chain, one `free` | the same |
 | Each `own` pointer field | one `anti_rt_delete` | the same |
 | Each inline class field | one direct call of its teardown | the same |
+| Each base with a `destruct`, where the class below overrides a function or has a field to tear down | one store of a table, and one per interface | the same |
 | The end of a block with a class local that owns something | the teardown without the `free` | the same |
 | Heap allocations of a class value | 0 | 0 |
 | Checks inserted | `anti_rt_delete` ends the program on a zero table, in both modes | the same |

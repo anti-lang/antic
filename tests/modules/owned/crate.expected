@@ -1,9 +1,9 @@
 crate out 1
-box out 1
 part out 4
 leaf out 5
 part out 2
 leaf out 3
+box out 1
 leaf out 6
 take 7
 part out 7

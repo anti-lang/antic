@@ -149,6 +149,7 @@ class Sprite
 //! name: crew
 import anti.collection.{List};
 import anti.io;
+import anti.text;
 
 class Member
 {
@@ -171,7 +172,7 @@ fn main() -> int
 {
 	let crew = Crew { };
 	let n = 3;
-	crew.title = f"crew {n}";
+	crew.title = text.format(f"crew {n}");
 	crew.members.push(alloc Member { id: 1 });
 	crew.members.push(alloc Member { id: 2 });
 	crew.names.push("ada");
@@ -186,7 +187,7 @@ gone
 gone
 ```
 
-The end of `main` deletes both members and the text of `title`. `names` has no `own`, so its literal stays. An `own` text field and an `own` list of `str` hold text of the heap alone, as an f-string or a function of `anti.text` gives it. A literal in one is a bad `free`, which `--memory-checks` reports. `""` is the one text that takes no `free`, so a field may start with it.
+The end of `main` deletes both members and the text of `title`. `names` has no `own`, so its literal stays. An `own` text field and an `own` list of `str` hold text of the heap alone, as `text.format` and the other functions of `anti.text` give it. A literal in one is a bad `free`, which `--memory-checks` reports. `""` is the one text that takes no `free`, so a field may start with it.
 
 `=` from one `own` field into another gives the object two owners, and both teardowns delete it. A program moves the object out of an `own ?*T` field by reading the field into a local and writing `none` into the field, which frees nothing. A list whose nodes own their successor pushes and pops at its front so.
 
@@ -426,8 +427,8 @@ fn main() -> int
 p 1 20, q 10 2, same bytes true
 bump 2 4 7, sizes: Box 24, *Box 8
 end of main
-  destruct 7
   destruct 5
+  destruct 7
   destruct 4
   destruct 2
   destruct 2

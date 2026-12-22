@@ -1,4 +1,5 @@
-/* The trap of an object whose table is not set. */
+/* The traps of a table: one that is not set, and an entry of an abstract
+   function. */
 
 #include "fail.h"
 
