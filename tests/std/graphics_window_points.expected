@@ -5,20 +5,25 @@ a missing image: the image does not load
 a missing font: the font does not load
 window half the monitor: true, hidden: true
 clear: as drawn
-rect: as drawn
+rect: from edge to edge
 rect_lines: as drawn
 inside rect_lines: as drawn
-rect_gradient_v: as drawn
-circle: as drawn
+outside rect_lines: as drawn
+rect_gradient_v: from one colour to the other
+circle: from edge to edge
 the corner beside circle: as drawn
-circle_gradient: as drawn
-ellipse: as drawn
-line: as drawn
+circle_gradient: from one colour to the other
+ellipse: from edge to edge
+line: from edge to edge
 triangle one way: as drawn
+beside it: as drawn
 triangle the other way: as drawn
-poly: as drawn
-square moved and turned: as drawn
-texture: as drawn
+poly: from edge to edge
+one corner of poly: as drawn
+the other corner of poly: as drawn
+square moved and turned: from edge to edge
+texture: from edge to edge
+tint: as drawn
 inside circle_lines: as drawn
 circle_lines: true
 text: true

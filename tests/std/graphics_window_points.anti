@@ -17,17 +17,73 @@ fn line(s: lang.Format)
 
 const BACK: graphics.Color = graphics.RAYWHITE;
 
-// Print whether the pixel at `at` of the square holds `want`.
-fn pixel(image: rl.Image, f: graphics.Canvas, what: str, at: graphics.Vec2, want: graphics.Color)
+// Whether each channel of `got` is within `slack` of `want`.
+fn close_to(got: rl.Color, want: graphics.Color, slack: int) -> bool
+{
+	let r = got.r as int - want.r as int;
+	let g = got.g as int - want.g as int;
+	let b = got.b as int - want.b as int;
+	return r <= slack && -r <= slack && g <= slack && -g <= slack && b <= slack && -b <= slack;
+}
+
+// Print the pixel at `at` of the square unless it is within `slack` of `want`,
+// and give whether it is.
+fn holds_at(image: rl.Image, f: graphics.Canvas, what: str, at: graphics.Vec2,
+	want: graphics.Color, slack: int) -> bool
 {
 	let x = (at.x - f.bounds.x) / f.pixel;
 	let y = (at.y - f.bounds.y) / f.pixel;
 	let got = rl.GetImageColor(image, x as c.int, y as c.int);
-	if got.r as u8 != want.r || got.g as u8 != want.g || got.b as u8 != want.b {
-		line(f"{what}: {got.r} {got.g} {got.b} in place of {want.r} {want.g} {want.b}");
-		return;
+	if close_to(got, want, slack) {
+		return true;
 	}
-	line(f"{what}: as drawn");
+	line(f"{what} at {at.x} {at.y}: {got.r} {got.g} {got.b} in place of {want.r} {want.g} {want.b}");
+	return false;
+}
+
+// Print whether the pixel at `at` of the square holds `want`.
+fn pixel(image: rl.Image, f: graphics.Canvas, what: str, at: graphics.Vec2, want: graphics.Color)
+{
+	if holds_at(image, f, what, at, want, 0) {
+		line(f"{what}: as drawn");
+	}
+}
+
+// How far from an edge a pixel is read.
+const GAP: f32 = 0.003;
+
+// Print whether `want` fills the box `b` on its two middle lines, and ends at
+// each of its four edges.
+fn fills(image: rl.Image, f: graphics.Canvas, what: str, b: graphics.Rect, want: graphics.Color)
+{
+	let x = b.x + b.width / 2.0;
+	let y = b.y + b.height / 2.0;
+	let right = b.x + b.width;
+	let bottom = b.y + b.height;
+	let good = holds_at(image, f, what, xy(b.x + GAP, y), want, 0);
+	good = holds_at(image, f, what, xy(right - GAP, y), want, 0) && good;
+	good = holds_at(image, f, what, xy(x, b.y + GAP), want, 0) && good;
+	good = holds_at(image, f, what, xy(x, bottom - GAP), want, 0) && good;
+	good = holds_at(image, f, what, xy(b.x - GAP, y), BACK, 0) && good;
+	good = holds_at(image, f, what, xy(right + GAP, y), BACK, 0) && good;
+	good = holds_at(image, f, what, xy(x, b.y - GAP), BACK, 0) && good;
+	good = holds_at(image, f, what, xy(x, bottom + GAP), BACK, 0) && good;
+	if good {
+		line(f"{what}: from edge to edge");
+	}
+}
+
+// Print whether the pixels at `first`, `middle` and `last` run from `from` to
+// `to`.
+fn runs(image: rl.Image, f: graphics.Canvas, what: str, first: graphics.Vec2,
+	middle: graphics.Vec2, last: graphics.Vec2, from: graphics.Color, to: graphics.Color)
+{
+	let good = holds_at(image, f, what, first, from.lerp(to, 0.1), 6);
+	good = holds_at(image, f, what, middle, from.lerp(to, 0.5), 6) && good;
+	good = holds_at(image, f, what, last, from.lerp(to, 0.9), 6) && good;
+	if good {
+		line(f"{what}: from one colour to the other");
+	}
 }
 
 fn bar(x: f32, y: f32, width: f32, height: f32) -> graphics.Rect
@@ -38,18 +94,20 @@ fn bar(x: f32, y: f32, width: f32, height: f32) -> graphics.Rect
 fn draw(f: graphics.Canvas, sprite: graphics.Texture)
 {
 	f.clear(BACK);
-	f.rect(bar(0.0, 0.0, 0.1, 0.1), graphics.RED);
+	f.rect(bar(0.0, 0.02, 0.1, 0.06), graphics.RED);
 	f.rect_lines(bar(0.2, 0.0, 0.1, 0.1), 0.02, graphics.BLUE);
-	f.rect_gradient_v(bar(0.4, 0.0, 0.1, 0.1), graphics.GOLD, graphics.GOLD);
-	f.circle(xy(0.65, 0.05), 0.05, graphics.PINK);
-	f.circle_gradient(xy(0.85, 0.05), 0.05, graphics.LIME, graphics.LIME);
+	f.rect_gradient_v(bar(0.4, 0.0, 0.1, 0.1), graphics.GOLD, graphics.BLUE);
+	f.circle(xy(0.65, 0.07), 0.05, graphics.PINK);
+	f.circle_gradient(xy(0.85, 0.05), 0.05, graphics.LIME, graphics.RED);
 	f.ellipse(xy(0.05, 0.25), 0.05, 0.02, graphics.VIOLET);
 	f.line(xy(0.2, 0.25), xy(0.3, 0.25), 0.02, graphics.BLACK);
 	f.triangle(xy(0.4, 0.2), xy(0.4, 0.3), xy(0.5, 0.3), graphics.ORANGE);
 	f.triangle(xy(0.6, 0.2), xy(0.7, 0.3), xy(0.6, 0.3), graphics.BROWN);
-	f.poly(xy(0.85, 0.25), 6, 0.05, 0.0, graphics.PURPLE);
+	// Four sides turned by 45 degrees stand on the axes, 0.1 long.
+	f.poly(xy(0.85, 0.25), 4, 0.0707107, 45.0, graphics.PURPLE);
 	f.move(0.1, 0.4).turn(90.0).scale(0.1).square(graphics.DARKGREEN);
 	f.texture(sprite, xy(0.2, 0.4), 0.1, graphics.WHITE);
+	f.texture(sprite, xy(0.4, 0.4), 0.1, graphics.GOLD);
 	f.circle_lines(xy(0.85, 0.45), 0.05, graphics.MAROON);
 	let dots = "....";
 	f.text(xy(0.0, 0.6), 0.2, f"{dots}{42}", graphics.DARKBLUE);
@@ -80,20 +138,31 @@ fn check(f: graphics.Canvas)
 	rl.rlDrawRenderBatchActive();
 	let image = rl.LoadImageFromScreen();
 	pixel(image, f, "clear", xy(0.15, 0.15), BACK);
-	pixel(image, f, "rect", xy(0.05, 0.05), graphics.RED);
-	pixel(image, f, "rect_lines", xy(0.21, 0.05), graphics.BLUE);
-	pixel(image, f, "inside rect_lines", xy(0.25, 0.05), BACK);
-	pixel(image, f, "rect_gradient_v", xy(0.45, 0.05), graphics.GOLD);
-	pixel(image, f, "circle", xy(0.65, 0.05), graphics.PINK);
-	pixel(image, f, "the corner beside circle", xy(0.605, 0.005), BACK);
-	pixel(image, f, "circle_gradient", xy(0.87, 0.05), graphics.LIME);
-	pixel(image, f, "ellipse", xy(0.05, 0.25), graphics.VIOLET);
-	pixel(image, f, "line", xy(0.25, 0.25), graphics.BLACK);
+	fills(image, f, "rect", bar(0.0, 0.02, 0.1, 0.06), graphics.RED);
+	pixel(image, f, "rect_lines", xy(0.217, 0.05), graphics.BLUE);
+	pixel(image, f, "inside rect_lines", xy(0.223, 0.05), BACK);
+	pixel(image, f, "outside rect_lines", xy(0.197, 0.05), BACK);
+	runs(image, f, "rect_gradient_v", xy(0.45, 0.01), xy(0.45, 0.05), xy(0.45, 0.09),
+		graphics.GOLD, graphics.BLUE);
+	fills(image, f, "circle", bar(0.6, 0.02, 0.1, 0.1), graphics.PINK);
+	pixel(image, f, "the corner beside circle", xy(0.605, 0.025), BACK);
+	runs(image, f, "circle_gradient", xy(0.855, 0.05), xy(0.875, 0.05), xy(0.895, 0.05),
+		graphics.LIME, graphics.RED);
+	fills(image, f, "ellipse", bar(0.0, 0.23, 0.1, 0.04), graphics.VIOLET);
+	fills(image, f, "line", bar(0.2, 0.24, 0.1, 0.02), graphics.BLACK);
 	pixel(image, f, "triangle one way", xy(0.42, 0.28), graphics.ORANGE);
+	pixel(image, f, "beside it", xy(0.48, 0.22), BACK);
 	pixel(image, f, "triangle the other way", xy(0.62, 0.28), graphics.BROWN);
-	pixel(image, f, "poly", xy(0.85, 0.25), graphics.PURPLE);
-	pixel(image, f, "square moved and turned", xy(0.05, 0.45), graphics.DARKGREEN);
-	pixel(image, f, "texture", xy(0.25, 0.42), graphics.SKYBLUE);
+	fills(image, f, "poly", bar(0.8, 0.2, 0.1, 0.1), graphics.PURPLE);
+	pixel(image, f, "one corner of poly", xy(0.805, 0.205), graphics.PURPLE);
+	pixel(image, f, "the other corner of poly", xy(0.895, 0.295), graphics.PURPLE);
+	fills(image, f, "square moved and turned", bar(0.0, 0.4, 0.1, 0.1), graphics.DARKGREEN);
+	fills(image, f, "texture", bar(0.2, 0.4, 0.1, 0.05), graphics.SKYBLUE);
+	// Each channel of GOLD times the one of SKYBLUE over 255.
+	let tinted = graphics.Color { r: 101, g: 152, b: 0, a: 255 };
+	if holds_at(image, f, "tint", xy(0.45, 0.42), tinted, 1) {
+		line("tint: as drawn");
+	}
 	pixel(image, f, "inside circle_lines", xy(0.85, 0.45), BACK);
 	line(f"circle_lines: {holds(image, f, xy(0.89, 0.43), xy(0.91, 0.47), graphics.MAROON)}");
 	line(f"text: {holds(image, f, xy(0.0, 0.6), xy(0.8, 0.8), graphics.DARKBLUE)}");
