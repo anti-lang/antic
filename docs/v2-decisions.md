@@ -424,9 +424,11 @@ each, until Eddie reviews them.
   a `str` always pass it on. Reason: `here` in a function of a local object
   gives a position whose texts cannot lie in the object, and refusing it as an
   argument would be a false refusal.
-  The letter would refuse 20 lines in 6 tests of `anti.graphics` and one of
-  `here`. An address gets out by it only behind a cast to a pointer of another
-  type.
+  The letter would refuse 20 lines in 6 tests, 5 of `anti.graphics` and one of
+  `here`. An address gets out by it behind a cast to a pointer of another type.
+  The checked `as?` is one, so no unsafe cast is needed. `fn g(b: *Base) -> R { if
+  let d = b as? *D { return R { p: &d.n }; } return R { p: none }; }` with a
+  field `n` that `D` alone declares lets `return g(b);` hand out a local `D`.
 - `[provisional]` `M-11`: heap text of the functions that `M-10` lists,
   `fs.list` among them, and that of `take` until step L2, is no local
   reference. The check knows them by name. Reason: `return text.copy(b.text());` of a local
@@ -464,6 +466,13 @@ each, until Eddie reviews them.
 - `[provisional]` `M-12`: a place that a pointer reaches lies outside the
   scope of every local, the memory of `alloc` in the same function included.
   Reason: the check cannot follow where that memory ends.
+- `[provisional]` `M-12`: a `return` in a function literal is refused for a
+  reference to a local of the function around it, as for one of its own. The
+  rule speaks of the function of the local, which the literal does not leave.
+  Reason: the literal returns to the function that calls it, which may hand the
+  value on to any place, as `return pick(fn() -> *int { return &x; });` does.
+  It refuses the harmless `return *f();` too, where `f` is such a literal and
+  the function around it reads `x` alone.
 - `[provisional]` `M-14`: a value derived from a parameter without `keep` may
   stand in a part of a local, which then counts as derived. A pointer read
   from a field of a struct parameter is not derived. Reason: the local ends

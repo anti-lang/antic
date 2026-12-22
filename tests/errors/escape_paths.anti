@@ -1,9 +1,10 @@
 //! The paths of the safety check `escaping-local` that the matrix leaves out,
 //! one function each. A refused function gets its one message. The functions
 //! hold a reference in a tuple field of a local struct and the deeper of two in
-//! a tuple, an element of an array behind a parameter, a constant pointer, a
-//! closure that returns the address of a local of its function, and a
-//! collection reached through a call.
+//! a tuple, an element of an array behind a parameter, a constant pointer and a
+//! collection reached through a call. A closure that returns the address of a
+//! local of the function around it is refused, though its caller reads the
+//! local alone.
 
 import anti.collection;
 
