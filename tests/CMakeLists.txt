@@ -5863,6 +5863,7 @@ foreach(case
         "build_word|build|extra"
         "build_lib_kind|build|--lib|bundled"
         "build_no_memory_checks|build|--no-memory-checks"
+        "build_arguments|build|--|x"
         "build_llvm_mc_gone|build|--llvm-mc|llvm-mc"
         "run_llvm_mc_gone|run|--llvm-mc|llvm-mc"
         "test_llvm_mc_gone|test|--llvm-mc|llvm-mc"
@@ -6621,7 +6622,7 @@ endforeach()
 set(anti_option_cases strip_docs check_root_library check_root_source
     bind_define_name bind_define_value bind_define_shim
     bind_define_shim_name release_path
-    library_root)
+    library_root run_arguments)
 if(ANTIC_HOST_OS STREQUAL "macos")
     list(APPEND anti_option_cases soname_macos)
 endif()

@@ -138,7 +138,7 @@ antic [options] <file.anti> [<library.antl>...] [<object.o> <archive.a>...]
 |---|---|
 | `anti new <name>` | write a starter project |
 | `anti build` | resolve, fetch and compile the project |
-| `anti run` | build for the host, then run the program |
+| `anti run` | build for the host, then run the program with the arguments after `--` |
 | `anti test` | compile and run the `tests` blocks of the given files |
 | `anti check` | run the front end and the formatting check |
 | `anti fmt` | write every source in the canonical form |

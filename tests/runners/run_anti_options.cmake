@@ -23,6 +23,8 @@
 #                      the link beside it
 #   soname_windows     it changes no header and no export of a library of
 #                      Windows
+#   run_arguments      `run -- <argument>...` runs the program with these
+#                      arguments, options of anti among them, by [TOOL-4]
 #   target_all         `build --target all` builds for the six targets
 #   target_all_cpu     and --cpu beside it is refused at the first target
 #                      of the other architecture
@@ -339,6 +341,30 @@ function(check_with_root root files_line)
     endif()
     holds("${out}${err}" "${files_line}" "the check with -I")
 endfunction()
+
+if(CASE STREQUAL "run_arguments")
+    file(COPY "${FIXTURES}/anti-build/app" DESTINATION "${WORK}")
+    set(project "${WORK}/app")
+    file(WRITE "${project}/src/com/example/app.anti"
+         "//! A program that prints its arguments.\n\nimport anti.io;\n\nfn main(args: []str) -> int\n{\n\tfor a in args[1..args.len] {\n\t\tio.println(a);\n\t}\n\treturn 40 + args.len as int;\n}\n")
+    # Options of anti, the last of which lacks its value, an argument with a
+    # space and a second `--`.
+    anti("${project}" status out err run --runtime "${RUNTIME}")
+    if(NOT status STREQUAL "41" OR NOT out STREQUAL "")
+        message(FATAL_ERROR "anti run without arguments ended with "
+                            "${status}\n${out}${err}")
+    endif()
+    foreach(mode "" --no-memory-checks)
+        anti("${project}" status out err run ${mode} --runtime "${RUNTIME}"
+             -- --release "a b" -- --target)
+        if(NOT status STREQUAL "45" OR
+           NOT out STREQUAL "--release\na b\n--\n--target\n")
+            message(FATAL_ERROR "anti run ${mode} with arguments ended with "
+                                "${status}\n${out}${err}")
+        endif()
+    endforeach()
+    return()
+endif()
 
 if(CASE STREQUAL "check_root_library")
     shapes_and_program()

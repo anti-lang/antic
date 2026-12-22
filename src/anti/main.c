@@ -43,6 +43,7 @@ static int usage(FILE *out)
           "                [--memory-checks|--no-memory-checks]\n"
           "                [--profile-generate] [--profile-use <file>]\n"
           "                [--lto full|thin|none] [--runtime <dir>]\n"
+          "                [-- <argument>...]\n"
           "       anti sdk export [--sdk <MacOSX.sdk>] [-o <dir>]\n"
           "       anti sdk import <bundle> [--sysroot <dir>]\n"
           "       anti test [--release] [--memory-checks|--no-memory-checks]\n"
@@ -84,7 +85,8 @@ static int usage(FILE *out)
           "the library file of each module. --lib static and --lib shared\n"
           "write a library for C instead, with its header beside it.\n"
           "\n"
-          "run builds for the host and runs what it wrote.\n"
+          "run builds for the host and runs what it wrote, with the arguments\n"
+          "after --.\n"
           "\n"
           "The memory checks are on in run and test. They check every load\n"
           "and store while the program runs and report the leaks at exit,\n"
@@ -278,7 +280,10 @@ static int build_options(int argc, char **argv, int from,
     int i;
 
     for (i = from; i < argc; i++) {
-        if (strcmp(argv[i], "--release") == 0) {
+        if (request.run && strcmp(argv[i], "--") == 0) {
+            request.arguments = (const char *const *)&argv[i + 1];
+            break;
+        } else if (strcmp(argv[i], "--release") == 0) {
             request.release = true;
         } else if (strcmp(argv[i], "--offline") == 0) {
             request.offline = true;
@@ -1103,6 +1108,10 @@ static bool lacks_value(int argc, char **argv)
     i = strcmp(argv[1], "symbols") == 0 || strcmp(argv[1], "sdk") == 0 ? 3
                                                                          : 2;
     for (; i < argc; i++) {
+        /* What follows `--` of `anti run` belongs to the program. */
+        if (strcmp(argv[1], "run") == 0 && strcmp(argv[i], "--") == 0) {
+            return false;
+        }
         if (!takes_value(list, argv[i])) {
             continue;
         }

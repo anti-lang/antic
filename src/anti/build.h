@@ -75,6 +75,9 @@ struct build_request {
     bool soname;
     bool run;                   /* `anti run`, which runs what it built.
                                    target then names the host */
+    /* The arguments after `--` of `anti run`, for the program, and NULL
+       where the command line has none. NULL ends the list. */
+    const char *const *arguments;
     /* DESIGN: `anti license --project` is a build that also prints the
        notice of the project, and with `--notice` one that writes
        NOTICE.txt beside whatever it built. A build alone writes the file

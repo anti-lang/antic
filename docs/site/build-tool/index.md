@@ -32,7 +32,7 @@ The table holds every command that `anti --help` lists, and the test `build_tool
 | `anti build [--release] [--target <t>\|all] [--offline] [--strip-docs] [--cpu <level>] [--memory-checks] [--lto full\|thin\|none]` | Resolve, fetch, compile and link, in dev mode by default |
 | `anti build --lib static [--bundle-runtime]` | Static library and header, then print the link line |
 | `anti build --lib shared [--soname]` | Shared library and header, with an import library on Windows |
-| `anti run [--release] [--no-memory-checks]` | Build for the host, with the memory checks in dev mode, then run the program |
+| `anti run [--release] [--no-memory-checks] [-- <argument>...]` | Build for the host, with the memory checks in dev mode, then run the program with the arguments after `--` |
 | `anti test [--release] [--no-memory-checks] <file.anti>...` | Compile each module with its `tests` block, write a runner and run it |
 | `anti check [--targets all]` | Front end and formatting |
 | `anti fmt [--check]` | Format source files in place, or list the files that differ |

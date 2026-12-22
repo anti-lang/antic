@@ -15,6 +15,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "alloc.h"
 #include "antic.h"
 #include "arena.h"
 #include "cache.h"
@@ -1770,20 +1771,29 @@ static void build_free(struct build *b)
 }
 
 /* `anti run`: run the program the build of b wrote for t, which is the
-   host, and give its status. */
+   host, with the arguments after `--`, and give its status. */
 static int run_built(const struct build *b, enum target t)
 {
     const struct build_request *r = b->r;
     struct text program = {0};
-    const char *argv[2];
+    const char **argv;
+    size_t count = 0;
+    size_t i;
     int status;
 
+    while (r->arguments != NULL && r->arguments[count] != NULL) {
+        count++;
+    }
+    argv = alloc_zeroed(count + 2, sizeof *argv);
     target_dir(r->root, &b->m.dist, t, r->release, &program);
     text_append(&program, "/");
     program_name(b, t, &program);
     argv[0] = text_cstr(&program);
-    argv[1] = NULL;
+    for (i = 0; i < count; i++) {
+        argv[i + 1] = r->arguments[i];
+    }
     status = r->memory_checks ? memreport_run(argv) : platform_run(argv);
+    free(argv);
     text_free(&program);
     return status;
 }

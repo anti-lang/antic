@@ -199,7 +199,6 @@ TOOL-2
 TOOL-3
 # The memory checks and the host of `anti run` have their tests. The
 # arguments after `--` come with step B13, so no test names the rule yet.
-TOOL-4
 TOOL-7
 TOOL-11
 TOOL-12
