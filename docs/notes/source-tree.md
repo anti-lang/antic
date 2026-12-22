@@ -599,7 +599,6 @@ Each runner runs as `cmake -P`, and its header names the values it takes.
 | `tests/runners/run_antic_options.cmake` | Runs antic with one option beside the run without it, and names what differs. |
 | `tests/runners/run_antic_stack.cmake` | Compiles the deepest accepted expression on a small stack. |
 | `tests/runners/run_antl.cmake` | Compares the bytes of a library file with a hex listing. |
-| `tests/runners/run_antl_damaged_tree.cmake` | Changes one byte of a library file with generics, one case per rule of lowering, and expects antic to call the file damaged. |
 | `tests/runners/run_antl_verify.cmake` | Changes one byte of a library file and expects the refusal of the verifier. |
 | `tests/runners/run_asm.cmake` | Writes assembly with `-S` and assembles it with llvm-mc. |
 | `tests/runners/run_asserts.cmake` | Checks `assert` in each build mode and through a library file. |

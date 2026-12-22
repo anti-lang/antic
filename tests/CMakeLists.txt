@@ -4168,16 +4168,6 @@ add_test(NAME dev_library_verify
         -P "${ANTIC_RUNNERS}/run_antl_verify.cmake")
 set_tests_properties(dev_library_verify PROPERTIES FIXTURES_REQUIRED scale_antl)
 
-# T682: a damaged byte in the checked tree of a generic, in a class or in
-# the tables of the IR is refused.
-add_test(NAME antl_damaged_tree
-    COMMAND "${CMAKE_COMMAND}"
-        "-DANTIC=$<TARGET_FILE:antic>"
-        "-DPOKE=$<TARGET_FILE:poke_byte>"
-        "-DRUNTIME=${ANTIC_RUNTIME_DIR}"
-        "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/antl-damaged-tree"
-        -P "${ANTIC_RUNNERS}/run_antl_damaged_tree.cmake")
-
 # The forms of the parameters of a library reach its importer.
 # A closure never reaches a `keep` parameter of the library, and neither
 # does a parameter that is not marked `keep`.

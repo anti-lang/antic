@@ -3803,19 +3803,20 @@ static void extern_past_kinds(struct damaged *s)
    binding of it. `-n` names `sum`, which the `let` after it binds, and
    then a copy of `sum` that no binding of the tree binds. T350 of
    docs/audit/tests-findings.md. */
-static struct stmt *tree_let_stmt(struct damaged *s, const char *name);
+static struct stmt *let_stmt(struct damaged *s, const char *of,
+                             const char *name);
 
 static void name_bound_later(struct damaged *s)
 {
     tree_let(s, "neg")->as.unary.operand->symbol =
-        tree_let_stmt(s, "sum")->as.let.symbol;
+        let_stmt(s, "tree", "sum")->as.let.symbol;
 }
 
 static void name_never_bound(struct damaged *s)
 {
     struct symbol *copy = arena_alloc(s->arena, sizeof *copy);
 
-    *copy = *tree_let_stmt(s, "sum")->as.let.symbol;
+    *copy = *let_stmt(s, "tree", "sum")->as.let.symbol;
     tree_let(s, "neg")->as.unary.operand->symbol = copy;
 }
 
@@ -4372,21 +4373,24 @@ static struct stmt *stmt_of(struct damaged *s, const char *name,
     return NULL;
 }
 
-/* The statement `let name` of the generic `tree`. */
-static struct stmt *tree_let_stmt(struct damaged *s, const char *name)
+/* The statement `let name` or `const name` among the top statements of
+   the generic of. */
+static struct stmt *let_stmt(struct damaged *s, const char *of,
+                             const char *name)
 {
-    struct item *it = tree_of(s);
+    const struct item *it = generic_of(s->written, of);
     size_t i;
 
     for (i = 0; it != NULL && i < it->body->count; i++) {
         struct stmt *st = it->body->stmts[i];
-        if (st->kind == STMT_LET && st->as.let.name.length == strlen(name) &&
+        if ((st->kind == STMT_LET || st->kind == STMT_CONST) &&
+            st->as.let.name.length == strlen(name) &&
             memcmp(st->as.let.name.text, name, strlen(name)) == 0) {
             return st;
         }
     }
     check_failures++;
-    fprintf(stderr, "no `let %s`\n", name);
+    fprintf(stderr, "no `let %s` in `%s`\n", name, of);
     return NULL;
 }
 
@@ -4521,7 +4525,7 @@ static void arm_without_value(struct damaged *s)
 /* The local `sum` without a type. */
 static void local_without_type(struct damaged *s)
 {
-    tree_let_stmt(s, "sum")->as.let.symbol->type = NULL;
+    let_stmt(s, "tree", "sum")->as.let.symbol->type = NULL;
 }
 
 /* A generic of the forms that tree_source lacks: the repeat form of an
@@ -4575,20 +4579,10 @@ static const char forms_source[] =
 static struct expr *forms_let(struct damaged *s, const char *name,
                               enum expr_kind kind)
 {
-    const struct item *it = generic_of(s->written, "forms");
-    size_t i;
+    struct expr *value = let_stmt(s, "forms", name)->as.let.value;
 
-    for (i = 0; it != NULL && i < it->body->count; i++) {
-        struct stmt *st = it->body->stmts[i];
-        if (st->kind == STMT_LET && st->as.let.name.length == strlen(name) &&
-            memcmp(st->as.let.name.text, name, strlen(name)) == 0 &&
-            st->as.let.value->kind == kind) {
-            return st->as.let.value;
-        }
-    }
-    check_failures++;
-    fprintf(stderr, "no `let %s` of kind %d\n", name, (int)kind);
-    return NULL;
+    CHECK(value->kind == kind);
+    return value;
 }
 
 static void repeat_without_value(struct damaged *s)
@@ -4807,19 +4801,17 @@ static const char kinds_source[] =
 /* The value of `let name` in the body of `kinds`. */
 static struct expr *kinds_let(struct damaged *s, const char *name)
 {
-    const struct item *it = generic_of(s->written, "kinds");
-    size_t i;
+    return let_stmt(s, "kinds", name)->as.let.value;
+}
 
-    for (i = 0; it != NULL && i < it->body->count; i++) {
-        struct stmt *st = it->body->stmts[i];
-        if (st->kind == STMT_LET && st->as.let.name.length == strlen(name) &&
-            memcmp(st->as.let.name.text, name, strlen(name)) == 0) {
-            return st->as.let.value;
-        }
-    }
-    check_failures++;
-    fprintf(stderr, "no `let %s` in `kinds`\n", name);
-    return NULL;
+/* A copy of e. Each function, handler and `defer` that holds an expression
+   needs one of its own. */
+static struct expr *fresh(struct damaged *s, const struct expr *e)
+{
+    struct expr *copy = arena_alloc(s->arena, sizeof *copy);
+
+    *copy = *e;
+    return copy;
 }
 
 /* The type of the parameter at of `kinds`. */
@@ -5004,7 +4996,7 @@ static void defer_returns(struct damaged *s)
     struct stmt *deferred = stmt_of(s, "kinds", STMT_DEFER, 0)->as.deferred;
 
     deferred->kind = STMT_RETURN;
-    deferred->as.return_value = kinds_let(s, "limit");
+    deferred->as.return_value = fresh(s, kinds_let(s, "limit"));
 }
 
 static void yield_without_a_handler(struct damaged *s)
@@ -5020,46 +5012,6 @@ static void pattern_that_is_none(struct damaged *s)
 static void constraint_of_no_param(struct damaged *s)
 {
     kinds_let(s, "size")->as.call.args[0]->param_type = kinds_param(s, 1);
-}
-
-static void damaged_kinds(void)
-{
-    void (*const kinds[])(struct damaged *) = {
-        untyped_callee_without_argument,
-        untyped_callee_of_a_constant,
-        untyped_callee_with_a_struct,
-        dispatch_on_a_struct,
-        dispatch_on_a_class,
-        dispatch_on_no_entry,
-        cast_to_no_interface_of_it,
-        address_of_a_function,
-        address_of_a_constant,
-        assignment_to_a_constant,
-        name_of_another_type,
-        function_of_another_type,
-        equals_on_numbers,
-        structs_without_equals,
-        part_of_another_type,
-        names_of_a_slice,
-        walk_from_a_bool,
-        walk_without_start,
-        kinds_without_step,
-        walk_that_never_ends,
-        walk_of_another_value,
-        walk_with_half_a_watch,
-        walk_with_a_struct_index,
-        walk_without_a_step,
-        switch_on_a_struct,
-        defer_returns,
-        yield_without_a_handler,
-        pattern_that_is_none,
-        constraint_of_no_param};
-    size_t i;
-
-    source_file(kinds_source, NULL, true);
-    for (i = 0; i < sizeof kinds / sizeof kinds[0]; i++) {
-        source_file(kinds_source, kinds[i], false);
-    }
 }
 
 /* The record of the private function `thelper` with the kind of a
@@ -5120,7 +5072,6 @@ static void damaged_forms(void)
         source_file(forms_source, forms[i], false);
     }
     extern_kind_bytes();
-    damaged_kinds();
 }
 
 /* A generic that calls a function of the root, whose C symbol the file
@@ -6549,6 +6500,797 @@ static void ops_file(void (*damage)(struct damaged *), bool reads)
     }
 }
 
+/* A generic of the forms that the rules of a tree read and the sources
+   before lack: a call that can fail with each handler, an `f"..."`, `here`,
+   a build, the literals and a `defer` in a loop. */
+static const char rules_source[] =
+    "import anti.lang;\n"
+    "pub interface RI { fn size(self) -> int; }\n"
+    "pub class RBase { pub b: int = 1 }\n"
+    "pub class RHigh inherits RBase { pub n: int = 1 }\n"
+    "pub class RBox {\n"
+    "    pub n: int = 1,\n"
+    "    fn construct(self, n: int) may fail {\n"
+    "        if n > 9 { fail \"big\"; }\n"
+    "        self.n = n;\n"
+    "    }\n"
+    "}\n"
+    "pub struct RP { a: int, b: int }\n"
+    "pub struct RE { a: int,\n"
+    "    operator fn eq(self, o: RE) -> bool { return self.a == o.a; }\n"
+    "}\n"
+    "pub struct RW { q: RE }\n"
+    "fn rshow(f: lang.Format) { }\n"
+    "fn rplain(n: int) -> int { return n; }\n"
+    "fn rfail(k: int) -> int may fail {\n"
+    "    if k > 3 { fail \"big\"; }\n"
+    "    return k;\n"
+    "}\n"
+    "fn rcheck(k: int) may fail {\n"
+    "    if k > 3 { fail \"big\"; }\n"
+    "}\n"
+    "pub fn rules<T>(x: T, n: int, m: int, ok: bool, real: f64, xs: []int,"
+    " w: RW, v: RW, ri: *RI, rb: *RBox) -> int may fail {\n"
+    "    const LAST: int = 2;\n"
+    "    let total = 0;\n"
+    "    let whole = real;\n"
+    "    let test = ok;\n"
+    "    let num = n;\n"
+    "    let four = 4;\n"
+    "    let frac = 1.5;\n"
+    "    let yes = true;\n"
+    "    let text = \"t\";\n"
+    "    let nil: ?*int = none;\n"
+    "    let wide = size_of(int);\n"
+    "    let maybe: ?int = n;\n"
+    "    let sum = n + 1;\n"
+    "    let small = n as i32;\n"
+    "    let near = &n;\n"
+    "    let first = *near;\n"
+    "    let plain = rplain(n);\n"
+    "    let same = w == v;\n"
+    "    let point = RP { a: n, b: 2 };\n"
+    "    let empty = []int { ptr: none, len: 0 };\n"
+    "    let list = [1, 2, 3];\n"
+    "    let fill = [n; 4];\n"
+    "    let pair = (n, true);\n"
+    "    let item = xs[0];\n"
+    "    let part = xs[0..2];\n"
+    "    let place = here;\n"
+    "    let shape = ri;\n"
+    "    let many = alloc [n]int;\n"
+    "    let high = alloc RHigh { n: n };\n"
+    "    let low = high.b;\n"
+    "    let made = alloc RBox(n) catch e {\n"
+    "        yield rb;\n"
+    "    };\n"
+    "    let got = rfail(n) catch e {\n"
+    "        defer total += 1;\n"
+    "        yield 4;\n"
+    "    };\n"
+    "    let add = fn(k: int) -> int {\n"
+    "        rplain(k);\n"
+    "        return k + n;\n"
+    "    };\n"
+    "    total = n;\n"
+    "    if ok {\n"
+    "        let inner = total;\n"
+    "        total = inner;\n"
+    "    }\n"
+    "    while ok do {\n"
+    "        break;\n"
+    "    }\n"
+    "    assert(ok);\n"
+    "    rshow(f\"{n} and\");\n"
+    "    for i in 0..3 {\n"
+    "        defer total += 1;\n"
+    "        total += i;\n"
+    "    }\n"
+    "    defer total += 1;\n"
+    "    try rcheck(n);\n"
+    "    if n > 8 {\n"
+    "        fail \"huge\";\n"
+    "    }\n"
+    "    delete(many);\n"
+    "    delete(high);\n"
+    "    return total;\n"
+    "}\n";
+
+static struct expr *rules_let(struct damaged *s, const char *name)
+{
+    return let_stmt(s, "rules", name)->as.let.value;
+}
+
+static struct stmt *rules_stmt(struct damaged *s, enum stmt_kind kind,
+                               size_t nth)
+{
+    return stmt_of(s, "rules", kind, nth);
+}
+
+/* The local of `let name` of `rules`. */
+static struct symbol *rules_local(struct damaged *s, const char *name)
+{
+    return let_stmt(s, "rules", name)->as.let.symbol;
+}
+
+/* `real` and `n`, each an expression of its own. */
+static struct expr *a_float(struct damaged *s)
+{
+    return fresh(s, rules_let(s, "whole"));
+}
+
+static struct expr *an_int(struct damaged *s)
+{
+    return fresh(s, rules_let(s, "num"));
+}
+
+/* The value of `let name` and its local with the type t, so the two still
+   agree. */
+static void retype(struct damaged *s, const char *name, struct type *t)
+{
+    rules_let(s, name)->type = t;
+    rules_local(s, name)->type = t;
+}
+
+/* `RP`, `f64` and `int`. */
+static struct type *struct_type(struct damaged *s)
+{
+    return rules_let(s, "point")->type;
+}
+
+static struct type *float_type(struct damaged *s)
+{
+    return rules_let(s, "whole")->type;
+}
+
+static struct type *int_type(struct damaged *s)
+{
+    return rules_let(s, "num")->type;
+}
+
+/* The name e as one of sym, whose text it takes as well. */
+static void rename_to(struct expr *e, struct symbol *sym)
+{
+    e->symbol = sym;
+    e->as.name = sym->name;
+}
+
+/* The function `fn(k: int) -> int` of `let add`. */
+static struct item *rules_closure(struct damaged *s)
+{
+    return rules_let(s, "add")->as.fn;
+}
+
+/* The block of the handler of `rfail(n)`. */
+static struct block *rules_handler(struct damaged *s)
+{
+    return rules_let(s, "got")->as.call.handler.body;
+}
+
+/* Where the top statement st of `rules` stands. */
+static struct stmt **rules_place(struct damaged *s, const struct stmt *st)
+{
+    struct block *body = generic_of(s->written, "rules")->body;
+    size_t i = 0;
+
+    while (i + 1 < body->count && body->stmts[i] != st) {
+        i++;
+    }
+    CHECK(body->stmts[i] == st);
+    return &body->stmts[i];
+}
+
+/* Where `fail "huge";` stands. */
+static struct stmt **rules_fail(struct damaged *s)
+{
+    return &rules_stmt(s, STMT_IF, 1)->as.if_chain.branches[0].body->stmts[0];
+}
+
+static void optional_of_another_type(struct damaged *s)
+{
+    struct expr *value = a_float(s);
+
+    value->to_optional = rules_let(s, "maybe")->to_optional;
+    let_stmt(s, "rules", "maybe")->as.let.value = value;
+}
+
+static void context_of_a_number(struct damaged *s)
+{
+    rules_let(s, "num")->to_context = true;
+    rules_local(s, "num")->type = rules_let(s, "add")->type;
+}
+
+static void minus_of_a_pointer(struct damaged *s)
+{
+    rules_let(s, "first")->as.unary.op = TOKEN_MINUS;
+}
+
+static void dereference_of_a_number(struct damaged *s)
+{
+    rules_let(s, "first")->as.unary.operand = an_int(s);
+}
+
+static void equals_through_another_function(struct damaged *s)
+{
+    rules_let(s, "same")->as.binary.eq_calls[0] =
+        fresh(s, rules_let(s, "plain"));
+}
+
+static void sum_with_a_float(struct damaged *s)
+{
+    rules_let(s, "sum")->as.binary.right = a_float(s);
+}
+
+static void cast_to_a_struct(struct damaged *s)
+{
+    retype(s, "small", struct_type(s));
+}
+
+static void handler_without_its_block(struct damaged *s)
+{
+    rules_let(s, "got")->as.call.handler.body = NULL;
+}
+
+static void build_whose_callee_has_no_type(struct damaged *s)
+{
+    rules_let(s, "made")->as.alloc.value->as.call.callee->type = NULL;
+}
+
+/* `RBox(n)` whose callee takes a float and gets one, where the
+   `construct` of the class takes an int. */
+static void build_with_another_construct(struct damaged *s)
+{
+    struct expr *build = rules_let(s, "made")->as.alloc.value;
+    struct type *fn = arena_alloc(s->arena, sizeof *fn);
+
+    *fn = *build->as.call.callee->type;
+    fn->params = arena_alloc(s->arena, 2 * sizeof *fn->params);
+    fn->params[0] = build->as.call.callee->type->params[0];
+    fn->params[1] = float_type(s);
+    build->as.call.callee->type = fn;
+    build->as.call.args[0] = a_float(s);
+}
+
+static void argument_of_another_type(struct damaged *s)
+{
+    rules_let(s, "plain")->as.call.args[0] = a_float(s);
+}
+
+static void call_marked_as_a_hash(struct damaged *s)
+{
+    rules_let(s, "plain")->as.call.hashes = true;
+}
+
+static void result_of_another_type(struct damaged *s)
+{
+    retype(s, "plain", float_type(s));
+}
+
+static void function_as_a_number(struct damaged *s)
+{
+    rename_to(rules_let(s, "num"),
+              rules_let(s, "plain")->as.call.callee->symbol);
+}
+
+static void field_of_the_base_on_the_class(struct damaged *s)
+{
+    struct expr *low = rules_let(s, "low");
+
+    CHECK(low->as.field.base->kind == EXPR_FIELD);
+    low->as.field.base = low->as.field.base->as.field.base;
+}
+
+static void struct_with_a_float(struct damaged *s)
+{
+    rules_let(s, "point")->as.struct_lit.fields[0].value = a_float(s);
+}
+
+static void slice_with_a_float_length(struct damaged *s)
+{
+    rules_let(s, "empty")->as.slice_lit.fields[1].value = a_float(s);
+}
+
+static void array_with_a_float(struct damaged *s)
+{
+    rules_let(s, "list")->as.array_lit.elements[1] = a_float(s);
+}
+
+static void array_short_of_an_element(struct damaged *s)
+{
+    rules_let(s, "list")->as.array_lit.count = 2;
+}
+
+static void repeat_of_a_float(struct damaged *s)
+{
+    rules_let(s, "fill")->as.array_repeat.value = a_float(s);
+}
+
+static void tuple_with_a_float(struct damaged *s)
+{
+    rules_let(s, "pair")->as.tuple.elements[0] = a_float(s);
+}
+
+static void index_by_a_float(struct damaged *s)
+{
+    rules_let(s, "item")->as.index.index = a_float(s);
+}
+
+static void slice_from_a_float(struct damaged *s)
+{
+    rules_let(s, "part")->as.slice.low = a_float(s);
+}
+
+static void delete_that_gives_a_number(struct damaged *s)
+{
+    rules_stmt(s, STMT_EXPR, 3)->as.expr->type = int_type(s);
+}
+
+static void delete_of_a_number(struct damaged *s)
+{
+    rules_stmt(s, STMT_EXPR, 2)->as.expr->as.delete_operand = an_int(s);
+}
+
+/* `alloc [n]int` with a count that is no integer, and as one pointer. */
+static void alloc_of_a_float_count(struct damaged *s)
+{
+    rules_let(s, "many")->as.alloc.count = a_float(s);
+}
+
+static void alloc_of_many_as_a_pointer(struct damaged *s)
+{
+    struct type *pointer = rules_let(s, "near")->type;
+
+    retype(s, "many", pointer);
+    rules_stmt(s, STMT_EXPR, 2)->as.expr->as.delete_operand->type = pointer;
+}
+
+static void alloc_of_a_float(struct damaged *s)
+{
+    rules_let(s, "high")->as.alloc.value = a_float(s);
+}
+
+static struct expr *rules_format(struct damaged *s)
+{
+    return rules_stmt(s, STMT_EXPR, 0)->as.expr->as.call.args[0];
+}
+
+/* The parts of an `f"..."`, which give no value, with the type `int`. */
+static void format_parts_with_a_value(struct damaged *s)
+{
+    const struct item *fn = rules_format(s)->as.format.closure->as.fn;
+
+    CHECK(fn->body->stmts[0]->as.expr->as.format.body);
+    fn->body->stmts[0]->as.expr->type = int_type(s);
+}
+
+static void format_of_a_struct(struct damaged *s)
+{
+    rules_format(s)->type = struct_type(s);
+}
+
+static void here_as_a_struct_of_structs(struct damaged *s)
+{
+    retype(s, "place", rules_let(s, "same")->as.binary.left->type);
+}
+
+static void closure_without_its_context(struct damaged *s)
+{
+    struct type *t = arena_alloc(s->arena, sizeof *t);
+
+    *t = *rules_let(s, "add")->type;
+    t->context = false;
+    retype(s, "add", t);
+}
+
+static void integer_of_a_struct_type(struct damaged *s)
+{
+    retype(s, "four", struct_type(s));
+}
+
+/* A literal that had the type `int` as one of a type parameter. */
+static void literal_of_no_param(struct damaged *s)
+{
+    rules_let(s, "four")->param_type = int_type(s);
+}
+
+static void float_of_an_int_type(struct damaged *s)
+{
+    retype(s, "frac", int_type(s));
+}
+
+static void bool_of_an_int_type(struct damaged *s)
+{
+    retype(s, "yes", int_type(s));
+}
+
+static void string_of_an_int_type(struct damaged *s)
+{
+    retype(s, "text", int_type(s));
+}
+
+static void none_of_a_struct_type(struct damaged *s)
+{
+    retype(s, "nil", struct_type(s));
+}
+
+static void size_of_a_float_type(struct damaged *s)
+{
+    retype(s, "wide", float_type(s));
+}
+
+static void pattern_of_a_text_type(struct damaged *s)
+{
+    rules_let(s, "text")->kind = EXPR_PATTERN;
+}
+
+static void name_with_another_text(struct damaged *s)
+{
+    rules_let(s, "num")->as.name = rules_local(s, "sum")->name;
+}
+
+static void range_to_a_float(struct damaged *s)
+{
+    rules_stmt(s, STMT_FOR, 0)->as.for_loop.high = a_float(s);
+}
+
+static void written_result_of_another_type(struct damaged *s)
+{
+    generic_of(s->written, "rules")->result->type = float_type(s);
+}
+
+static void return_of_a_float(struct damaged *s)
+{
+    rules_stmt(s, STMT_RETURN, 0)->as.return_value = a_float(s);
+}
+
+static void fail_with_another_maker(struct damaged *s)
+{
+    (*rules_fail(s))->as.fail.make =
+        rules_let(s, "plain")->as.call.callee->symbol;
+}
+
+static void fail_with_another_capture(struct damaged *s)
+{
+    CHECK((*rules_fail(s))->as.fail.capture != NULL);
+    (*rules_fail(s))->as.fail.capture =
+        rules_let(s, "plain")->as.call.callee->symbol;
+}
+
+static void fail_of_a_number(struct damaged *s)
+{
+    (*rules_fail(s))->as.fail.make = NULL;
+    (*rules_fail(s))->as.fail.value = an_int(s);
+}
+
+static void fail_where_none_may(struct damaged *s)
+{
+    struct stmt *ret = rules_closure(s)->body->stmts[1];
+
+    ret->kind = STMT_FAIL;
+    ret->as = (*rules_fail(s))->as;
+    ret->as.fail.value = fresh(s, ret->as.fail.value);
+}
+
+static void let_without_a_value(struct damaged *s)
+{
+    let_stmt(s, "rules", "four")->as.let.value = NULL;
+}
+
+static void local_as_a_constant(struct damaged *s)
+{
+    rules_local(s, "four")->kind = SYMBOL_CONST;
+    rules_local(s, "four")->value = rules_local(s, "LAST")->value;
+}
+
+static void constant_as_a_local(struct damaged *s)
+{
+    rules_local(s, "LAST")->kind = SYMBOL_LOCAL;
+}
+
+static void yield_of_a_float(struct damaged *s)
+{
+    rules_handler(s)->stmts[1]->as.yielded = a_float(s);
+}
+
+/* Two words where the result of `alloc RBox(n)` takes one. */
+static void yield_of_an_interface(struct damaged *s)
+{
+    struct expr *build = rules_let(s, "made")->as.alloc.value;
+
+    build->as.call.handler.body->stmts[0]->as.yielded =
+        fresh(s, rules_let(s, "shape"));
+}
+
+static void assignment_to_a_number(struct damaged *s)
+{
+    rules_stmt(s, STMT_ASSIGN, 0)->as.assign.target =
+        fresh(s, rules_let(s, "four"));
+}
+
+static void assignment_of_a_float(struct damaged *s)
+{
+    rules_stmt(s, STMT_ASSIGN, 0)->as.assign.value = a_float(s);
+}
+
+static void if_on_a_number(struct damaged *s)
+{
+    rules_stmt(s, STMT_IF, 0)->as.if_chain.branches[0].cond = an_int(s);
+}
+
+static void while_on_a_number(struct damaged *s)
+{
+    rules_stmt(s, STMT_WHILE, 0)->as.loop.cond = an_int(s);
+}
+
+static void assert_on_a_number(struct damaged *s)
+{
+    rules_stmt(s, STMT_ASSERT, 0)->as.assertion.cond = an_int(s);
+}
+
+static void element_that_is_not_there(struct damaged *s)
+{
+    rules_let(s, "list")->as.array_lit.elements[1] = NULL;
+}
+
+static void statement_that_is_not_there(struct damaged *s)
+{
+    *rules_place(s, rules_stmt(s, STMT_ASSERT, 0)) = NULL;
+}
+
+/* The `return` reads `inner`, which ended with the block of the `if`. */
+static void name_after_its_block(struct damaged *s)
+{
+    const struct block *body =
+        rules_stmt(s, STMT_IF, 0)->as.if_chain.branches[0].body;
+
+    rename_to(rules_stmt(s, STMT_RETURN, 0)->as.return_value,
+              body->stmts[0]->as.let.symbol);
+}
+
+/* `m` in the closure, which captures `n` alone. */
+static void name_the_closure_does_not_capture(struct damaged *s)
+{
+    struct expr *sum = rules_closure(s)->body->stmts[1]->as.return_value;
+
+    rename_to(sum->as.binary.right,
+              generic_of(s->written, "rules")->params[2].symbol);
+}
+
+static void closure_in_itself(struct damaged *s)
+{
+    rules_closure(s)->body->stmts[0]->as.expr = fresh(s, rules_let(s, "add"));
+}
+
+/* Exchange the statement of the last `defer` with the one at at. */
+static void defer_instead(struct damaged *s, struct stmt **at)
+{
+    struct stmt *defer = rules_stmt(s, STMT_DEFER, 0);
+    struct stmt *deferred = defer->as.deferred;
+
+    defer->as.deferred = *at;
+    *at = deferred;
+}
+
+static void fail_in_a_defer(struct damaged *s)
+{
+    defer_instead(s, rules_fail(s));
+}
+
+static void try_in_a_defer(struct damaged *s)
+{
+    struct stmt *call = rules_stmt(s, STMT_EXPR, 1);
+
+    CHECK(call->as.expr->as.call.handler.kind == HANDLE_TRY);
+    defer_instead(s, rules_place(s, call));
+}
+
+static void break_out_of_a_defer(struct damaged *s)
+{
+    const struct stmt *loop = rules_stmt(s, STMT_FOR, 0);
+
+    CHECK(loop->as.for_loop.body->stmts[0]->kind == STMT_DEFER);
+    loop->as.for_loop.body->stmts[0]->as.deferred->kind = STMT_BREAK;
+}
+
+static void yield_out_of_a_defer(struct damaged *s)
+{
+    struct block *handler = rules_handler(s);
+    struct expr *four = fresh(s, handler->stmts[1]->as.yielded);
+
+    CHECK(handler->stmts[0]->kind == STMT_DEFER);
+    handler->stmts[0]->as.deferred->kind = STMT_YIELD;
+    handler->stmts[0]->as.deferred->as.yielded = four;
+}
+
+/* The base of `RHigh` under a name that lowering does not look up. */
+static void base_under_another_name(struct damaged *s)
+{
+    const struct type *high = rules_let(s, "high")->type->element;
+
+    CHECK(high->fields[0].name.length == 5);
+    high->fields[0].name.text = "supex";
+}
+
+/* A tree that breaks one rule alone. */
+struct rule_case {
+    const char *rule;               /* the function that holds the rule */
+    const char *source;
+    void (*damage)(struct damaged *);
+    const char *name;               /* the name of damage */
+};
+
+#define BREAKS(rule, source, damage) {rule, source, damage, #damage}
+
+/* DESIGN: each function of antl_verify_types.c beside the trees that break
+   its rule. A function without a row here has no test, and a new one gets
+   its row. The rows after them hold rules of the walk of antl_verify.c,
+   whose others damaged_trees and damaged_forms break. */
+static const struct rule_case rule_cases[] = {
+    BREAKS("converts", rules_source, optional_of_another_type),
+    BREAKS("converts", rules_source, context_of_a_number),
+    BREAKS("unary_types", rules_source, minus_of_a_pointer),
+    BREAKS("unary_types", rules_source, dereference_of_a_number),
+    BREAKS("unary_types", kinds_source, address_of_a_function),
+    BREAKS("unary_types", kinds_source, address_of_a_constant),
+    BREAKS("hook_calls", rules_source, equals_through_another_function),
+    BREAKS("equality_types", kinds_source, equals_on_numbers),
+    BREAKS("equality_types", kinds_source, structs_without_equals),
+    BREAKS("binary_types", rules_source, sum_with_a_float),
+    BREAKS("cast_types", rules_source, cast_to_a_struct),
+    BREAKS("cast_types", kinds_source, cast_to_no_interface_of_it),
+    BREAKS("handler_types", rules_source, handler_without_its_block),
+    BREAKS("handler_types", rules_source, build_whose_callee_has_no_type),
+    BREAKS("dispatch_types", kinds_source, dispatch_on_a_struct),
+    BREAKS("dispatch_types", kinds_source, dispatch_on_a_class),
+    BREAKS("dispatch_types", kinds_source, dispatch_on_no_entry),
+    BREAKS("argument_types", kinds_source, untyped_callee_without_argument),
+    BREAKS("argument_types", kinds_source, untyped_callee_with_a_struct),
+    BREAKS("argument_types", rules_source, argument_of_another_type),
+    BREAKS("construct_called", rules_source, build_with_another_construct),
+    BREAKS("call_types", kinds_source, untyped_callee_of_a_constant),
+    BREAKS("call_types", kinds_source, pattern_that_is_none),
+    BREAKS("call_types", rules_source, call_marked_as_a_hash),
+    BREAKS("call_types", rules_source, result_of_another_type),
+    BREAKS("symbol_types", kinds_source, name_of_another_type),
+    BREAKS("symbol_types", kinds_source, constraint_of_no_param),
+    BREAKS("symbol_types", kinds_source, function_of_another_type),
+    BREAKS("symbol_types", rules_source, function_as_a_number),
+    BREAKS("field_types", rules_source, field_of_the_base_on_the_class),
+    BREAKS("inits_types", rules_source, struct_with_a_float),
+    BREAKS("slice_inits_types", rules_source, slice_with_a_float_length),
+    BREAKS("elements_types", rules_source, array_with_a_float),
+    BREAKS("elements_types", rules_source, array_short_of_an_element),
+    BREAKS("tuple_types", rules_source, tuple_with_a_float),
+    BREAKS("index_types", rules_source, index_by_a_float),
+    BREAKS("slice_types", rules_source, slice_from_a_float),
+    BREAKS("delete_types", rules_source, delete_that_gives_a_number),
+    BREAKS("delete_types", rules_source, delete_of_a_number),
+    BREAKS("alloc_types", rules_source, alloc_of_a_float),
+    BREAKS("alloc_types", rules_source, alloc_of_a_float_count),
+    BREAKS("alloc_types", rules_source, alloc_of_many_as_a_pointer),
+    BREAKS("format_types", rules_source, format_parts_with_a_value),
+    BREAKS("format_types", rules_source, format_of_a_struct),
+    BREAKS("iteration_types", kinds_source, walk_from_a_bool),
+    BREAKS("iteration_types", kinds_source, walk_without_start),
+    BREAKS("iteration_types", kinds_source, kinds_without_step),
+    BREAKS("iteration_types", kinds_source, walk_that_never_ends),
+    BREAKS("location_types", rules_source, here_as_a_struct_of_structs),
+    BREAKS("closure_types", rules_source, closure_without_its_context),
+    BREAKS("antl_verify_expr_types", rules_source, integer_of_a_struct_type),
+    BREAKS("antl_verify_expr_types", rules_source, literal_of_no_param),
+    BREAKS("antl_verify_expr_types", rules_source, float_of_an_int_type),
+    BREAKS("antl_verify_expr_types", rules_source, bool_of_an_int_type),
+    BREAKS("antl_verify_expr_types", rules_source, string_of_an_int_type),
+    BREAKS("antl_verify_expr_types", rules_source, none_of_a_struct_type),
+    BREAKS("antl_verify_expr_types", rules_source, size_of_a_float_type),
+    BREAKS("antl_verify_expr_types", rules_source, pattern_of_a_text_type),
+    BREAKS("antl_verify_expr_types", rules_source, repeat_of_a_float),
+    BREAKS("antl_verify_expr_types", rules_source, name_with_another_text),
+    BREAKS("switch_types", kinds_source, switch_on_a_struct),
+    BREAKS("part_types", kinds_source, part_of_another_type),
+    BREAKS("part_types", kinds_source, names_of_a_slice),
+    BREAKS("hooks_types", kinds_source, walk_of_another_value),
+    BREAKS("hooks_types", kinds_source, walk_with_half_a_watch),
+    BREAKS("sequence_types", kinds_source, walk_with_a_struct_index),
+    BREAKS("sequence_types", kinds_source, walk_without_a_step),
+    BREAKS("for_types", rules_source, range_to_a_float),
+    BREAKS("antl_verify_result", rules_source, written_result_of_another_type),
+    BREAKS("return_types", rules_source, return_of_a_float),
+    BREAKS("makes_error", rules_source, fail_with_another_maker),
+    BREAKS("captures_stack", rules_source, fail_with_another_capture),
+    BREAKS("fail_types", rules_source, fail_of_a_number),
+    BREAKS("let_types", rules_source, let_without_a_value),
+    BREAKS("let_types", rules_source, local_as_a_constant),
+    BREAKS("antl_verify_yield_types", rules_source, yield_of_a_float),
+    BREAKS("antl_verify_yield_types", rules_source, yield_of_an_interface),
+    BREAKS("antl_verify_stmt_types", kinds_source, assignment_to_a_constant),
+    BREAKS("antl_verify_stmt_types", rules_source, constant_as_a_local),
+    BREAKS("antl_verify_stmt_types", rules_source, assignment_to_a_number),
+    BREAKS("antl_verify_stmt_types", rules_source, assignment_of_a_float),
+    BREAKS("antl_verify_stmt_types", rules_source, if_on_a_number),
+    BREAKS("antl_verify_stmt_types", rules_source, while_on_a_number),
+    BREAKS("antl_verify_stmt_types", rules_source, assert_on_a_number),
+    BREAKS("antl_verify_stmt_types", rules_source, fail_where_none_may),
+    BREAKS("walk_stmt", kinds_source, defer_returns),
+    BREAKS("walk_stmt", kinds_source, yield_without_a_handler),
+    BREAKS("walk_stmt", rules_source, fail_in_a_defer),
+    BREAKS("walk_handler", rules_source, try_in_a_defer),
+    BREAKS("walk_deferred", rules_source, break_out_of_a_defer),
+    BREAKS("walk_deferred", rules_source, yield_out_of_a_defer),
+    BREAKS("walk_block", rules_source, statement_that_is_not_there),
+    BREAKS("walk_block", rules_source, name_after_its_block),
+    BREAKS("check_expr", rules_source, element_that_is_not_there),
+    BREAKS("walk_at", rules_source, name_the_closure_does_not_capture),
+    BREAKS("walk_fn", rules_source, closure_in_itself),
+    BREAKS("field_type_fits", rules_source, base_under_another_name)
+};
+
+/* Whether the library of source written with damage reads after the file
+   lang of anti.lang. The message stands in error when it does not. */
+static bool rule_reads(const struct text *lang, const struct rule_case *c,
+                       char *error, size_t error_size)
+{
+    struct text files[2] = {{0}, {0}};
+    struct compilation s;
+    struct ir_module program;
+    struct interface *iface;
+    bool built = false;
+    bool reads = false;
+
+    text_append_bytes(&files[0], lang->data, lang->length);
+    compilation_open(&s);
+    ir_module_init(&program, &s.arena, "main");
+    iface = compilation_read(&s, (const uint8_t *)lang->data, lang->length,
+                             &program, error, error_size);
+    if (iface != NULL) {
+        compilation_add(&s, iface);
+        built = build_damaged(&s, "tr", c->source, c->damage, &files[1]);
+    }
+    ir_module_free(&program);
+    compilation_close(&s);
+    if (built) {
+        compilation_open(&s);
+        ir_module_init(&program, &s.arena, "main");
+        reads = read_in_order(&s, &program, files, 2, error, error_size);
+        ir_module_free(&program);
+        compilation_close(&s);
+    }
+    text_free(&files[0]);
+    text_free(&files[1]);
+    return reads;
+}
+
+static void damaged_rules(void)
+{
+    static const struct rule_case whole[] = {
+        {"", kinds_source, NULL, "kinds_source"},
+        {"", rules_source, NULL, "rules_source"}};
+    struct compilation s;
+    struct text lang = {0};
+    char error[160];
+    size_t i;
+
+    compilation_open(&s);
+    CHECK(build_library(&s, "anti.lang", text_cstr(&lang_text), &lang));
+    compilation_close(&s);
+    for (i = 0; i < sizeof whole / sizeof whole[0]; i++) {
+        error[0] = '\0';
+        CHECK(rule_reads(&lang, &whole[i], error, sizeof error));
+        CHECK_STR(error, "");
+    }
+    for (i = 0; i < sizeof rule_cases / sizeof rule_cases[0]; i++) {
+        const struct rule_case *c = &rule_cases[i];
+        error[0] = '\0';
+        if (rule_reads(&lang, c, error, sizeof error) ||
+            strstr(error, "is damaged at byte") == NULL) {
+            check_failures++;
+            fprintf(stderr, "%s breaks %s, and the reader says `%s`\n",
+                    c->name, c->rule, error);
+        }
+    }
+    text_free(&lang);
+}
+
 /* Each enumeration of a tree one past its last value. */
 static void token_past_kinds(struct damaged *s)
 {
@@ -6856,6 +7598,7 @@ static void damaged_ops(void)
     }
     damaged_enums();
     damaged_ops_bytes();
+    damaged_rules();
     text_free(&lang_text);
 }
 
