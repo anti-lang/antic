@@ -105,8 +105,10 @@ struct ChunkCall<T, R>
 	/// write its result at `out`.
 	fn run(context: ?*byte, items: ?*byte, len: int, out: ?*byte)
 	{
-		let work = (context as *ChunkCall<T, R>).work;
-		*(out as *R) = work([]T { ptr: items as ?*T, len: len });
+		let call = context as ?*ChunkCall<T, R> else { lang.missing(); };
+		let at = out as ?*R else { lang.missing(); };
+		let work = call.work;
+		*at = work([]T { ptr: items as ?*T, len: len });
 	}
 }
 
@@ -133,7 +135,7 @@ class JobCall<A, R> inherits JobResult<R>
 	/// Run the job `state`, a `JobCall<A, R>`.
 	fn run(state: ?*byte)
 	{
-		let call = state as *JobCall<A, R>;
+		let call = state as ?*JobCall<A, R> else { lang.missing(); };
 		let work = call.work;
 		call.result = work(call.arg);
 	}
@@ -148,7 +150,7 @@ let jobs: lang.HandleKind = lang.HandleKind {
 /// state of a job that runs stays as it is until the process ends.
 fn close_job(value: ?*byte)
 {
-	let state = value as *JobState;
+	let state = value as ?*JobState else { lang.missing(); };
 	if anti_rt_job_drop(state.task) {
 		delete(state);
 	}

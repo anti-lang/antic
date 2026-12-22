@@ -1,0 +1,1 @@
+classes_as_from_a_pointer_that_may_be_none_to_its_class.anti:23:9: error: cannot convert `?*Derived` to `*Derived`, since it may be `none`, take the pointer with `if let`

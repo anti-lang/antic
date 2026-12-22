@@ -1,0 +1,1 @@
+generics_as_from_a_pointer_that_may_be_none.anti:5:9: error: cannot convert `?*T` to `*T`, since it may be `none`, take the pointer with `if let`

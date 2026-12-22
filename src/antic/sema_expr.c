@@ -1107,6 +1107,16 @@ static struct type *check_cast(struct checker *c, struct expr *e)
     if (e->as.cast.checked) {
         return check_downcast(c, e, from, to);
     }
+    /* DESIGN: `*T` never holds `none`, by `T-12` of docs/v2-spec.md, so no
+       `as` takes the `none` off a pointer. The test that proves the
+       pointer is there gives a `*T` itself, by `S-12` to `S-14`. */
+    if (from->kind == TYPE_POINTER && from->nullable &&
+        to->kind == TYPE_POINTER && !to->nullable) {
+        sema_error_at(c, e->pos, "cannot convert `%s` to `%s`, since it may be "
+                      "`none`, take the pointer with `if let`", sema_tn(from),
+                      sema_tn(to));
+        return sema_builtin(c, TYPE_ERROR);
+    }
     if (knows_its_class(from) && class_pointer(to)) {
         return check_upcast(c, e, from, to);
     }

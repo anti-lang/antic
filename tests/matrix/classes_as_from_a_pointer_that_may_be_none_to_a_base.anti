@@ -1,0 +1,29 @@
+//! `as` takes no `none` off a pointer: a class pointer to a base.
+
+class Base
+{
+	pub n: int = 1,
+}
+
+class Derived inherits Base implements Named
+{
+	pub fn name(self) -> int
+	{
+		return self.n;
+	}
+}
+
+interface Named
+{
+	fn name(self) -> int;
+}
+
+fn f(p: ?*Derived) -> *Base
+{
+	return p as *Base;
+}
+
+fn main() -> int
+{
+	return 0;
+}

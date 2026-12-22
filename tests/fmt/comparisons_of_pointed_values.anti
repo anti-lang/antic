@@ -22,7 +22,7 @@ fn compare(pa: *int, pb: *int, b: int, c: int)
 fn first(a: *List<int>, f: fn(*List<int>, int) -> *List<int>) -> *List<int>
 {
 	let pair: (*List<int>, int) = (a, 1);
-	let raw = a as ?*byte as *List<int>;
+	let raw = a as *byte as *List<int>;
 	return f(pair.0, pair.1);
 }
 

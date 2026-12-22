@@ -1,0 +1,1 @@
+classes_as_from_a_class_that_may_be_none_to_an_interface.anti:23:9: error: cannot convert `?*Derived` to `*Named`, since it may be `none`, take the pointer with `if let`

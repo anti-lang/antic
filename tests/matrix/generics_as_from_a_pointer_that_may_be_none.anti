@@ -1,0 +1,11 @@
+//! `as` takes no `none` off a pointer: a `?*T` to `*T`.
+
+fn f<T>(p: ?*T) -> *T
+{
+	return p as *T;
+}
+
+fn main() -> int
+{
+	return 0;
+}

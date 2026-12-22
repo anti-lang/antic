@@ -1,0 +1,11 @@
+//! `as` takes no `none` off a pointer: a `?*int` to `*int`.
+
+fn f(p: ?*int) -> *int
+{
+	return p as *int;
+}
+
+fn main() -> int
+{
+	return 0;
+}

@@ -81,7 +81,7 @@ void test_nullable(void)
                  "    take(p);");
     /* A branch that does not leave narrows nothing after it. */
     body_rejects("    let p = maybe();\n"
-                 "    if p == none {\n        take(maybe() as *int);\n    }\n"
+                 "    if p == none {\n        let q = maybe();\n    }\n"
                  "    take(p);",
                  "`p` may be `none`, check it or use `?*T`");
 

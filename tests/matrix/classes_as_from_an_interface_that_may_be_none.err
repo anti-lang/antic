@@ -1,0 +1,1 @@
+classes_as_from_an_interface_that_may_be_none.anti:23:9: error: cannot convert `?*Named` to `*Named`, since it may be `none`, take the pointer with `if let`
