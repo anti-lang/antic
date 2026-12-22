@@ -88,14 +88,14 @@ struct pointers {
     int64_t room;
 };
 
-/* What one deserialize made: the blocks it took from the C library, which a
-   failure frees, the objects it prepared, which a failure tears down first,
-   and the fields that own one of the blocks. A field may stand at any
+/* What one deserialize made and no `own` field holds yet: the blocks it took
+   from the C library and the objects it prepared. An entry that a field took
+   over is NULL. texts holds each `str` the text set. One may stand at any
    offset, so it is written through memcpy. */
 struct made {
     struct pointers blocks;
     struct pointers objects;
-    struct pointers owners;
+    struct pointers texts;
 };
 
 /* DESIGN: a member name and a class name have no length of their own,
@@ -143,22 +143,30 @@ static void *lend(struct reader *r, size_t size)
     return p;
 }
 
-/* DESIGN: a text that fails undoes what the reader built. Every object
-   whose construct ran is torn down, the newest first, and only then is
-   every block freed. Each field that owns a block of the reader is cleared
-   first. The teardown of an object then reaches none of the blocks, which
-   have their own place on the list, and it frees what the construct of the
-   object made. */
+/* DESIGN: a text that fails deletes what the reader built, by `J-5` of
+   docs/v2-spec.md, and `delete` runs the teardown, by `M-6`. So every object
+   that no field took over is torn down, the newest first. Its `own` fields
+   keep what the text gave them, for `destruct` to read, and the teardown
+   deletes them, by `M-7`. The other blocks are freed last.
+
+   A `str` is no field's to delete, and the runtime cannot see whether a
+   `destruct` deletes one. Each `str` that the text set is therefore empty
+   while the teardowns run, with a pointer that `delete` passes over, and
+   the reader frees its bytes. */
 static void give_back(struct made *m)
 {
-    void *none = NULL;
+    const struct anti_text none = {NULL, 0};
     int64_t i;
 
-    for (i = 0; i < m->owners.count; i++) {
-        memcpy(m->owners.items[i], &none, sizeof none);
+    for (i = 0; i < m->texts.count; i++) {
+        memcpy(m->texts.items[i], &none, sizeof none);
     }
     while (m->objects.count > 0) {
-        anti_rt_destroy(m->objects.items[--m->objects.count]);
+        void *object = m->objects.items[--m->objects.count];
+
+        if (object != NULL) {
+            anti_rt_destroy(object);
+        }
     }
     while (m->blocks.count > 0) {
         free(m->blocks.items[--m->blocks.count]);
@@ -388,6 +396,7 @@ static bool read_elements(struct reader *r, struct anti_text *out,
     size_t size = anti_rt_pointee_size(type, d);
     struct reader scan;
     unsigned char *items = NULL;
+    int64_t block = r->made->blocks.count;
     int64_t count = 0;
     int64_t i;
 
@@ -424,17 +433,24 @@ static bool read_elements(struct reader *r, struct anti_text *out,
     if (!take(r, ']')) {
         return false;
     }
+    if (items != NULL) {
+        r->made->blocks.items[block] = NULL;
+    }
     out->ptr = items;
     out->len = count;
     return true;
 }
 
-/* What an `own` pointer points at, in new memory. An object of a class
-   names its class, which is the field's class or one below it. */
+/* What an `own` pointer points at, in new memory, which its field takes
+   over from the lists of the reader. The memory of the value is the first
+   that the reader takes for it. An object of a class names its class, which
+   is the field's class or one below it. */
 static bool read_owned(struct reader *r, void **out, int64_t type,
                        const struct anti_descriptor *d, int depth)
 {
     size_t size = anti_rt_pointee_size(type, d);
+    int64_t block = r->made->blocks.count;
+    int64_t made = r->made->objects.count;
     void *value;
 
     if (ANTI_TYPE_ELEMENT(type) == ANTI_TYPE_CLASS) {
@@ -442,12 +458,18 @@ static bool read_owned(struct reader *r, void **out, int64_t type,
             return false;
         }
         value = read_object(r, d, depth + 1);
+        if (value != NULL) {
+            r->made->objects.items[made] = NULL;
+        }
     } else {
         value = lend(r, size);
         if (!read_value(r, value, anti_rt_pointee_type(type, d), d, 0,
                         depth + 1)) {
             value = NULL;
         }
+    }
+    if (value != NULL) {
+        r->made->blocks.items[block] = NULL;
     }
     *out = value;
     return value != NULL;
@@ -573,6 +595,7 @@ static bool read_value(struct reader *r, void *bytes, int64_t type,
         if (!read_text(r, &text)) {
             return false;
         }
+        add(&r->made->texts, bytes);
         memcpy(bytes, &text, sizeof text);
         return true;
     }
@@ -592,7 +615,6 @@ static bool read_value(struct reader *r, void *bytes, int64_t type,
             if (!read_owned(r, &value, type, d, depth)) {
                 return false;
             }
-            add(&r->made->owners, bytes);
         } else {
             return false;
         }
@@ -610,9 +632,6 @@ static bool read_value(struct reader *r, void *bytes, int64_t type,
         if (owned ? !read_elements(r, &slice, type, d, depth)
                   : !take_word(r, "null")) {
             return false;
-        }
-        if (slice.ptr != NULL) {
-            add(&r->made->owners, bytes);
         }
         memcpy(bytes, &slice, sizeof slice);
         return true;
@@ -781,7 +800,7 @@ void *anti_lang_Object_deserialize(struct anti_text input)
     }
     free(made.blocks.items);
     free(made.objects.items);
-    free(made.owners.items);
+    free(made.texts.items);
     free(names.bytes);
     return object;
 }

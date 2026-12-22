@@ -1,22 +1,27 @@
 exit 0
-destruct Holder 2
-destruct Scratch 1
 destruct Outer
 destruct Holder 3
+destruct Holder 2
+destruct Scratch 1
 late: none 1
 after late: taken 1, given 1, opened 2, closed 2
 destruct Holder 0
-destruct Scratch 4
 destruct Outer
 destruct Holder 0
+destruct Scratch 4
 inside: none 1
 after inside: taken 2, given 2, opened 4, closed 4
-destruct Scratch 5
 destruct Outer
 destruct Holder 0
+destruct Scratch 5
 repeated: none 1
 after repeated: taken 3, given 3, opened 5, closed 5
 destruct Outer
 destruct Holder 1
 titled: none 1
 after titled: taken 3, given 3, opened 6, closed 6
+destruct Named 0
+named: none 1
+destruct Bag 16
+bag: none 1
+whole: elm 2 5 h
