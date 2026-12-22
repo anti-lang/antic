@@ -6,6 +6,7 @@ result of a base pointer 501
 local of an abstract class dog
 assigned label
 as circle
+as nullable 1
 arguments 19
 writes the object 19
 tuple result 192

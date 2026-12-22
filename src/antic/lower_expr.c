@@ -507,6 +507,11 @@ struct ir_operand lower_address(struct lowerer *l,
     if (e->kind == EXPR_CAST && e->type == e->as.cast.operand->type) {
         return lower_address(l, e->as.cast.operand);
     }
+    /* `d as ?*I` of a `*I` keeps the two words. */
+    if (e->kind == EXPR_CAST && types_is_interface_pointer(e->type) &&
+        types_is_interface_pointer(e->as.cast.operand->type)) {
+        return lower_address(l, e->as.cast.operand);
+    }
     if (e->kind == EXPR_CAST && types_is_interface_pointer(e->type)) {
         return lower_to_interface_pointer(l, e);
     }

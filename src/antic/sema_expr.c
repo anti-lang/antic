@@ -1066,10 +1066,15 @@ static struct type *check_cast(struct checker *c, struct expr *e)
     if (from == to) {
         return to;
     }
-    /* `p as *I` names the conversion that a context expecting `*I` makes.
-       No other `as` gives or takes the two words, by `T-13` of
+    /* `p as *I` names the conversion that a context expecting `*I` makes,
+       and `d as ?*I` of a `*I` the one a context expecting `?*I` makes. No
+       other `as` gives or takes the two words, by `T-13` of
        docs/v2-spec.md. */
     if (reaches_interface(from, to) && (!from->nullable || to->nullable)) {
+        return to;
+    }
+    if (types_is_interface_pointer(from) && types_is_interface_pointer(to) &&
+        from->element == to->element && to->nullable) {
         return to;
     }
     if (types_is_interface_pointer(from) || types_is_interface_pointer(to)) {

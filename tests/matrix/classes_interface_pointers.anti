@@ -179,6 +179,7 @@ fn main() -> int
 	named = &label;
 	tell("assigned", named.name());
 	tell("as", (&c as *Named).name());
+	truth("as nullable", (named as ?*Named) != none);
 
 	let d: *Drawable = &label;
 	say("arguments", d.scale(3, "ab"));

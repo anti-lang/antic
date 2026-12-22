@@ -342,12 +342,12 @@ each, until Eddie reviews them.
   table. A slot keeps one load for a base pointer and adds nothing to an object, so
   its C layout stays.
 - `[provisional]` `C-15`, `T-13`: `p as *I` is allowed where `p` converts to `*I`
-  without it, as `as` takes every conversion that is implicit. Any other `as` from
+  without it, and `d as ?*I` for a `d: *I`, as `as` takes every conversion that is
+  implicit. Any other `as` from
   or to an interface pointer is refused, since the two words come from the type
   alone.
-- `[provisional]` `C-13`: `*i`, `i[n]`, `free(i)` and an `atomic` field are refused
-  on an interface pointer. No value has an interface as its type, `free` runs no
-  teardown, and no instruction changes two words at once on every target.
+- `[provisional]` `C-13`: `*i`, `i[n]` and `free(i)` are refused on an interface
+  pointer. No value has an interface as its type, and `free` runs no teardown.
 - `[provisional]` `G-5`: a call of a constraint function on a `T` that is a class
   pointer goes through the table of the class, and every other one calls the function
   itself. The rule asks for no table, and that of the interface is gone. A direct call
