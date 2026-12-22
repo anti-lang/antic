@@ -104,13 +104,18 @@ static void store_type_default(struct lowerer *l, const struct type *t,
     }
 }
 
-/* Whether every bit of the constant v is zero. The sign bit of -0.0 is
-   set, and a text has the address of its bytes. */
-static bool constant_is_zero(const struct const_value *v)
+/* Whether every bit of the constant v of a place of the type t is zero. The
+   sign bit of -0.0 is set, and a text has the address of its bytes. The
+   constant of a `?T` is its value or none, and a value there sets the flag,
+   so only none is zero, by T820 of docs/audit/tests-findings.md. */
+static bool constant_is_zero(const struct type *t, const struct const_value *v)
 {
     static const double zero = 0;
     size_t i;
 
+    if (t->kind == TYPE_OPTIONAL) {
+        return v->kind == CONST_NULL;
+    }
     switch (v->kind) {
     case CONST_INT:
         return v->as.integer == 0;
@@ -122,9 +127,17 @@ static bool constant_is_zero(const struct const_value *v)
         return v->as.character == 0;
     case CONST_NULL:
         return true;
-    case CONST_ARRAY: case CONST_STRUCT: case CONST_REPEAT:
+    case CONST_ARRAY: case CONST_REPEAT:
         for (i = 0; i < v->as.aggregate.count; i++) {
-            if (!constant_is_zero(&v->as.aggregate.items[i])) {
+            if (!constant_is_zero(t->element, &v->as.aggregate.items[i])) {
+                return false;
+            }
+        }
+        return true;
+    case CONST_STRUCT:
+        for (i = 0; i < v->as.aggregate.count; i++) {
+            if (!constant_is_zero(t->fields[i].type,
+                                  &v->as.aggregate.items[i])) {
                 return false;
             }
         }
@@ -154,13 +167,14 @@ bool lower_default_is_zero(const struct type *t)
     case TYPE_STRUCT:
         for (i = 0; i < t->field_count; i++) {
             if (t->fields[i].constant == NULL ||
-                !constant_is_zero(t->fields[i].constant)) {
+                !constant_is_zero(t->fields[i].type, t->fields[i].constant)) {
                 return false;
             }
         }
         return true;
     default:
-        return sema_single_default(t, &single) && constant_is_zero(&single);
+        return sema_single_default(t, &single) &&
+               constant_is_zero(t, &single);
     }
 }
 

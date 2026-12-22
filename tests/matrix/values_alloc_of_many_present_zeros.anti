@@ -1,0 +1,86 @@
+//! A default that is a present zero of a `?T` is no memory of zeros, since the
+//! value is there. `alloc [n]T` writes it, as `T { }` does, in a field, an
+//! array, a repeat, a tuple, a nested struct and a `?T` of a struct. The same
+//! holds for -0.0, for an enum whose first value is not 0 and for the empty
+//! text, which has an address. [M-5]
+
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
+
+enum Mode
+{
+	On = 7,
+	Off = 0,
+}
+
+struct In
+{
+	a: int = 0,
+	b: bool = false,
+}
+
+struct Held
+{
+	x: ?int = 0,
+}
+
+struct S
+{
+	number: ?int = 0,
+	truth: ?bool = false,
+	twice: ??int = 0,
+	list: [2] ?int = [0, 0],
+	many: [2] ?int = [0; 2],
+	pair: (int, ?int) = (0, 0),
+	inner: ?In = In { },
+	held: Held = Held { },
+	absent: ?int = none,
+}
+
+struct Signed
+{
+	low: f64 = -0.0,
+}
+
+struct Chosen
+{
+	mode: Mode = Mode.On,
+}
+
+struct Named
+{
+	name: str = "",
+}
+
+fn show(name: str, s: *S)
+{
+	printf("%s %d%d%d %d%d %d %d %d %d\n".ptr, name.ptr,
+		(s.number != none) as c.int, (s.truth != none) as c.int,
+		(s.twice != none) as c.int, (s.list[1] != none) as c.int,
+		(s.many[1] != none) as c.int, (s.pair.1 != none) as c.int,
+		(s.inner != none) as c.int, (s.held.x != none) as c.int,
+		(s.absent != none) as c.int);
+}
+
+fn main() -> int
+{
+	let one = S { };
+	show("one", &one);
+	let many = alloc [3]S;
+	show("many", &many[2]);
+	let signed = alloc [2]Signed;
+	printf("signed %.1f\n".ptr, signed[1].low);
+	let chosen = alloc [2]Chosen;
+	printf("chosen %d\n".ptr, chosen[1].mode as c.int);
+	let modes = alloc [2]Mode;
+	printf("modes %d\n".ptr, modes[1] as c.int);
+	let named = alloc [2]Named;
+	printf("named %d\n".ptr, (named[1].name.ptr != none) as c.int);
+	delete(named);
+	delete(modes);
+	delete(chosen);
+	delete(signed);
+	delete(many);
+	return 0;
+}

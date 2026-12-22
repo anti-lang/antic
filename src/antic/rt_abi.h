@@ -54,7 +54,6 @@
    descriptor of the root, under this name. */
 #define RUNTIME_LANG_MODULE "anti_rt_lang_module"
 
-
 /* The most parameters a runtime function in RT_FUNCTIONS takes. */
 #define RT_PARAMS_MAX 5
 
