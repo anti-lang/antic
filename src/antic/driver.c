@@ -507,13 +507,6 @@ static bool release_build(const struct options *o)
     return !o->dev && !o->library && !o->front_end;
 }
 
-/* Whether the checker sees the whole program, which it needs to find an
-   abstract class that no class fills. */
-static bool whole_program_check(const struct options *o)
-{
-    return release_build(o) && o->lib == LIB_NONE;
-}
-
 /* The checks that ran in this compilation. A check that belongs to
    another build leaves its `allow` alone, since that build decides
    whether the clause silences something. */
@@ -521,9 +514,6 @@ static warnings_ran checks_ran(const struct options *o)
 {
     warnings_ran ran = WARNINGS_ALL_RAN;
 
-    if (!whole_program_check(o)) {
-        ran &= ~WARNINGS_BIT(NAME_UNFILLED_ABSTRACT);
-    }
     if (!o->library || o->front_end) {
         ran &= ~WARNINGS_BIT(NAME_SINGLE_SEGMENT_PATH);
     }
@@ -1396,7 +1386,7 @@ static int compile(const struct options *o, struct text *source,
     in.types = &types;
     in.arena = &arena;
     in.diags = &diags;
-    if (!sema_check(tree, &in, whole_program_check(o))) {
+    if (!sema_check(tree, &in)) {
         settle_diagnostics(o, tree, &diags, false);
         goto done;
     }

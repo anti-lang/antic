@@ -98,8 +98,7 @@ static bool library_load(struct library *lib, const char *name,
     ir_module_init(ir, &lib->front.arena, name);
     lib->names[lib->count] = name;
     lib->count++;
-    module = ok ? compilation_check(&lib->front, name, text_cstr(source),
-                                    false, &ok)
+    module = ok ? compilation_check(&lib->front, name, text_cstr(source), &ok)
                 : NULL;
     if (!ok) {
         check_failures++;

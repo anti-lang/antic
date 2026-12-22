@@ -20,28 +20,9 @@ A name stands at the end of its message, `` `e` shadows the outer `e`
 | `shadowed-catch` | The name a `catch` binds is a variable of an outer scope, which the handler hides. | Name the error another way, `catch err`. |
 | `never-fails` | A `may fail` function holds no `fail` and no `try`. | Drop `may fail`, or allow it where an implementation of the contract may fail. |
 | `assert-call` | An `assert` condition calls a function, which a release build does not run. | Call the function before the `assert` and test its result. |
-| `unfilled-abstract` | No class of the program fills an abstract class, which a program build reports. | Fill it, or remove it, or allow it where another program fills it. |
 | `single-segment-path` | A library's module path has one segment, which is for a program's own files. | Give the module a path under the package, `com.example.geometry`. |
 | `unused-allow` | An `allow` silences nothing. | Remove the clause. |
 | `nothing-exported` | `--lib static` builds a module without an exported item, so C finds nothing in the library, by R131 of "Rules of 2026-10-13". | Export what C calls, or allow it where the library is linked for its module alone. |
-| `unused-result` | The program drops the result of a call to a function without effects, so the call does nothing. | Use the result, or remove the call. |
-
-`warn_unused_result` of `sema_stmt.c` gives `unused-result` at a statement
-that is a call. antic knows two calls without effects. The first is the
-default hash of a value whose parts reach no function of the program, no
-`hash` of a class and no Regex, which `sema_hash_without_effects` reads.
-The second is an `extern fn` that names a function of the runtime whose row
-reads its arguments alone, with willreturn, which `rt_without_effects` of
-`rt_abi.c` reads. No pass reads the effects of a function body, so a
-function of the program never warns. A copy of a generic checks no statement
-again and warns of nothing. The message names the function:
-
-```text
-`hash` has no effects and its result is dropped, so the call does nothing [unused-result]
-```
-
-`tests/errors/unused_result.anti` and `tests/errors/allow_levels.anti`
-silence it.
 
 ## Safety checks
 
@@ -72,9 +53,9 @@ drops the block does not report the clause as unused.
 A clause is unused when nothing it covers carries its name. The pass reports
 one only when the checker ran to its end, since a checker that stopped at an
 error has not written every warning. It reports one only when the check of its
-name ran in this build: `unfilled-abstract` in a program build,
-`single-segment-path` under `-c` and `nothing-exported` under `--lib static`. A
-clause of another check waits for the build that runs it.
+name ran in this build: `single-segment-path` under `-c` and
+`nothing-exported` under `--lib static`. A clause of another check waits for
+the build that runs it.
 
 A clause may name `unused-allow`. The pass then applies the clauses in two
 rounds, so the first round writes the warnings the second round can silence. A

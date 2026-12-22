@@ -67,24 +67,6 @@ field 10, function 501
 
 A struct has no default `<`. An `operator fn` in its body replaces a default or adds an operator, as the section on operators of [chapter 9]({{% relref "09-classes" %}}) shows. With `operator fn lt` declared, `>`, `<=` and `>=` follow from it. A struct that gives `eq` and no `hash` has no hash, since a hash of every field could tell two equal values apart. `p.hash()` through a pointer calls the `hash` of a struct that gives one. It hashes the address of any other struct, and `(*p).hash()` its fields.
 
-The default `x.hash()` computes a value and changes nothing. A call of it whose result nothing takes does nothing, and the warning `unused-result` names it. A dev build prints the warning and a release build refuses it. A hash that reaches an `operator fn hash` of the program gets none, since antic does not read the effects of a function body.
-
-```anti refused
-//! error: `hash` has no effects and its result is dropped, so the call does nothing [unused-result]
-struct Point
-{
-	x: int,
-	y: int,
-}
-
-fn main() -> int
-{
-	let p = Point { x: 3, y: 4 };
-	p.hash();
-	return p.x - 3;
-}
-```
-
 `size_of(T)` is the size of a type in bytes on the target, padding included.
 
 `export struct` writes the struct into the C header of a library. An `export fn` names only exported types in its signature.

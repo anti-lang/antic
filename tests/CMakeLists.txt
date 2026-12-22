@@ -4486,12 +4486,12 @@ endfunction()
 
 # A clause that silences nothing is a warning, which a dev build prints and
 # carries on. The listing `allow_unused` holds the release build, which
-# refuses each. A clause of a check that a dev build does not run waits for
-# the build that runs it, which is the release build of that listing.
+# refuses each. A clause of `nothing-exported` waits in both for the build of
+# a static library, which runs that check.
 antic_warnings_test(warning_unused_clauses
     "--runtime,${ANTIC_RUNTIME_DIR},--dev,-S,-o,${CMAKE_CURRENT_BINARY_DIR}/allow_unused.s,allow_unused.anti"
     "allow_unused.anti:8:1: warning: `allow(assert-call)` silences nothing [unused-allow];allow_unused.anti:12:2: warning: `allow(shadowed-catch)` silences nothing [unused-allow];allow_unused.anti:32:2: warning: `allow(shadowed-catch)` silences nothing [unused-allow]"
-    "allow(unfilled-abstract)")
+    "allow(nothing-exported)")
 # A clause may name `unused-allow`, and the second round lets it silence
 # the warning of a clause inside it. One that silences nothing is a warning
 # of its own.
@@ -4513,14 +4513,6 @@ antic_warnings_test(warning_unused_clause_waits_for_a_clause_inside_alone
     "--runtime,${ANTIC_RUNTIME_DIR},--dev,-S,-o,${CMAKE_CURRENT_BINARY_DIR}/allow_unused_waits_apart.s,allow_unused_waits_apart.anti"
     "allow_unused_waits_apart.anti:8:2: warning: `allow(unused-allow)` silences nothing [unused-allow]"
     "allow_unused_waits_apart.anti:5:;allow_unused_waits_apart.anti:15:;allow_unused_waits_apart.anti:17:")
-
-# The warning `unused-result` in a dev build, which goes on. It names the
-# function whose call has no effects, and an `allow` before a statement
-# and in the header of a function silences it.
-antic_warnings_test(warning_unused_result
-    "--runtime,${ANTIC_RUNTIME_DIR},--dev,-S,-o,${CMAKE_CURRENT_BINARY_DIR}/unused_result.s,unused_result.anti"
-    "unused_result.anti:12:2: warning: `hash` has no effects and its result is dropped, so the call does nothing [unused-result];unused_result.anti:13:2: warning: `anti_rt_hash_bytes` has no effects and its result is dropped, so the call does nothing [unused-result]"
-    "unused_result.anti:19:;unused_result.anti:25:;unused_result.anti:43:")
 
 # `catch e` shadowing a name of an outer scope is a warning. The three
 # forms that bind a name each report it, and a handler whose name is free
@@ -4781,7 +4773,6 @@ foreach(case "layout|-S,--target,linux-x86_64,-o,${LISTINGS}/layout.s,layout.ant
         "tests_block_function_of_an_unknown_parameter_type|--front-end,--tests,tests_block_function_of_an_unknown_parameter_type.anti"
         "checks_escaping_local_in_a_tests_block|--front-end,--tests,checks_escaping_local_in_a_tests_block.anti"
         "checks_paths_let_else_in_a_tests_block|--front-end,--tests,checks_paths_let_else_in_a_tests_block.anti"
-        "checks_unused_result_in_a_tests_block|--front-end,--tests,--warnings-as-errors,checks_unused_result_in_a_tests_block.anti"
         "hex_escape_short|--front-end,hex_escape_short.anti"
         "tuple_element_hexadecimal|--front-end,tuple_element_hexadecimal.anti"
         "assert_message_is_a_variable|--front-end,assert_message_is_a_variable.anti")

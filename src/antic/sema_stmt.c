@@ -1,6 +1,5 @@
 /* The checks of statements and function bodies: narrowing, assignment,
-   `switch`, `main` and the `tests` blocks, the views an `as` gives, and
-   whether a class of the program fills an abstract type. */
+   `switch`, `main` and the `tests` blocks, and the views an `as` gives. */
 
 #include <stdint.h>
 #include <stdio.h>
@@ -8,34 +7,7 @@
 #include <string.h>
 
 #include "alloc.h"
-#include "rt_abi.h"
 #include "sema_checker.h"
-
-/* Whether some class of the program that can be complete inherits t. */
-bool sema_filled_somewhere(const struct checker *c, const struct type *t)
-{
-    size_t i;
-    size_t j;
-
-    for (i = 0; i < c->module->item_count; i++) {
-        const struct item *it = c->module->items[i];
-        if (it->kind == ITEM_CLASS && it->symbol != NULL && !it->is_abstract &&
-            it->symbol->type != t && sema_descends_from(it->symbol->type, t)) {
-            return true;
-        }
-    }
-    for (i = 0; i < c->library_count; i++) {
-        const struct interface *lib = c->libraries[i];
-        for (j = 0; j < lib->item_count; j++) {
-            const struct symbol *sym = lib->items[j];
-            if (sym->kind == SYMBOL_STRUCT && sym->type != t &&
-                sema_descends_from(sym->type, t)) {
-                return true;
-            }
-        }
-    }
-    return false;
-}
 
 /* Whether s is a call of a function that returns `never`, which ends its
    path as `return` does. */
@@ -1432,42 +1404,6 @@ bool sema_refuse_in_deferred(struct checker *c, struct pos pos,
     return true;
 }
 
-/* DESIGN: the warning `unused-result`, C6 of "Compile-time checks of
-   2026-10-20". A call that the statement e drops does nothing when antic
-   knows the function has no effects. antic knows it of two: the default
-   hash where sema_hash_without_effects says so, and an `extern fn` that
-   names a function of the runtime whose row reads its arguments, with
-   willreturn. Every function of the program and every other C function may
-   have effects, since no pass reads the effects of a body. The arguments
-   and the receiver still run, so the warning names the call alone. A copy
-   of a generic reads no statement again, so it warns of nothing. */
-static void warn_unused_result(struct checker *c, const struct expr *e)
-{
-    const char *name = NULL;
-    size_t length = 0;
-    const struct symbol *sym;
-
-    if (e->kind == EXPR_CALL && sema_hash_without_effects(e)) {
-        name = LANG_HOOK_HASH;
-        length = sizeof LANG_HOOK_HASH - 1;
-    } else if (e->kind == EXPR_CALL &&
-               (sym = e->as.call.callee->symbol) != NULL &&
-               sym->kind == SYMBOL_EXTERN_FN && sym->type != NULL &&
-               sym->type->kind == TYPE_FN &&
-               sym->type->result->kind != TYPE_VOID &&
-               rt_without_effects(sym->name.text, sym->name.length)) {
-        name = sym->name.text;
-        length = sym->name.length;
-    }
-    if (name == NULL) {
-        return;
-    }
-    diagnostics_warn(c->diags, NAME_UNUSED_RESULT, e->pos.line, e->pos.column,
-                     "`%.*s` has no effects and its result is dropped, so "
-                     "the call does nothing",
-                     (int)length, name);
-}
-
 static void check_stmt(struct checker *c, struct stmt *s)
 {
     struct type *t;
@@ -1497,9 +1433,7 @@ static void check_stmt(struct checker *c, struct stmt *s)
         const struct expr *outer = c->discarded;
         sema_place_failing(s->as.expr);
         c->discarded = s->as.expr;
-        if (!sema_is_error(sema_check_expr(c, s->as.expr, NULL))) {
-            warn_unused_result(c, s->as.expr);
-        }
+        sema_check_expr(c, s->as.expr, NULL);
         c->discarded = outer;
         return;
     }

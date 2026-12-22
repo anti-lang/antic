@@ -1472,11 +1472,9 @@ Every warning and every safety check has a stable name at the end of its message
 | `shadowed-catch` | The name a `catch` binds hides a variable of an outer scope. |
 | `never-fails` | A `may fail` function holds no `fail` and no `try`. |
 | `assert-call` | The condition of an `assert` calls a function, which a release build does not run. |
-| `unfilled-abstract` | No class of the program fills an abstract class. |
 | `single-segment-path` | The module path of a library has one segment, which is for a program's own files. |
 | `nothing-exported` | `--lib static` builds a module without an exported item. |
 | `unused-allow` | An `allow` silences nothing. |
-| `unused-result` | The program drops the result of a call that has no effects. |
 
 | Safety check | Meaning |
 |---|---|

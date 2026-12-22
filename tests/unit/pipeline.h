@@ -135,12 +135,11 @@ void compilation_open(struct compilation *c);
 void compilation_close(struct compilation *c);
 
 /* Lex, parse and check source as the module name against the libraries
-   of c. program is that of sema_check. *ok tells whether all three
-   passed, with the messages in c->diags. Gives the tree the parser built,
-   or NULL. A module past COMPILATION_MODULES counts a failure, gives NULL
-   and leaves *ok false. */
+   of c. *ok tells whether all three passed, with the messages in c->diags.
+   Gives the tree the parser built, or NULL. A module past
+   COMPILATION_MODULES counts a failure, gives NULL and leaves *ok false. */
 struct module *compilation_check(struct compilation *c, const char *name,
-                                 const char *source, bool program, bool *ok);
+                                 const char *source, bool *ok);
 
 /* Add iface to the libraries of c. A library past COMPILATION_MODULES
    counts a failure and is dropped. */

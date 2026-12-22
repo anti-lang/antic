@@ -22,12 +22,10 @@ static const struct name_entry NAMES[NAME_COUNT] = {
     [NAME_SHADOWED_CATCH] = {"shadowed-catch", KIND_WARNING},
     [NAME_NEVER_FAILS] = {"never-fails", KIND_WARNING},
     [NAME_ASSERT_CALL] = {"assert-call", KIND_WARNING},
-    [NAME_UNFILLED_ABSTRACT] = {"unfilled-abstract", KIND_WARNING},
     [NAME_SINGLE_SEGMENT_PATH] = {"single-segment-path", KIND_WARNING},
     [NAME_UNUSED_ALLOW] = {"unused-allow", KIND_WARNING},
     [NAME_NOTHING_EXPORTED] = {"nothing-exported", KIND_WARNING},
     [NAME_ESCAPING_LOCAL] = {"escaping-local", KIND_SAFETY_CHECK},
-    [NAME_UNUSED_RESULT] = {"unused-result", KIND_WARNING},
 };
 
 const char *warnings_name(enum diag_name name)

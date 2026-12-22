@@ -190,12 +190,9 @@ struct sema_inputs {
 /* Check one module against the rules of the language: resolve every name,
    give every expression its type and compute every constant. The method
    syntax v.f(args) and qualified names are rewritten into plain names.
-   in names the module path, which sema_check needs. program says that
-   the build writes a program and not a library, which decides the report
-   of an abstract class that nothing fills. Returns true when no error
-   occurred. */
-bool sema_check(struct module *module, const struct sema_inputs *in,
-                bool program);
+   in names the module path, which sema_check needs. Returns true when no
+   error occurred. */
+bool sema_check(struct module *module, const struct sema_inputs *in);
 
 /* Take the generics out of a checked module. The passes after the
    checker compile what remains. */

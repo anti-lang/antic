@@ -33,7 +33,7 @@ static void library(struct compilation *s, const char *name,
 {
     struct interface *iface = arena_alloc(&s->arena, sizeof *iface);
     bool ok;
-    struct module *module = compilation_check(s, name, source, true, &ok);
+    struct module *module = compilation_check(s, name, source, &ok);
 
     if (!ok) {
         check_failures++;
@@ -70,7 +70,7 @@ static void geometry_accepts(const char *source)
 
     compilation_open(&s);
     library(&s, "geometry", geometry);
-    compilation_check(&s, "main", source, true, &ok);
+    compilation_check(&s, "main", source, &ok);
     expect_accepted(ok, &s.diags, source);
     compilation_close(&s);
 }
@@ -83,7 +83,7 @@ static void geometry_rejects(const char *source, int line, int column,
 
     compilation_open(&s);
     library(&s, "geometry", geometry);
-    compilation_check(&s, "main", source, true, &ok);
+    compilation_check(&s, "main", source, &ok);
     expect_refused(ok, &s.diags, source, line, column, message);
     compilation_close(&s);
 }
@@ -152,7 +152,7 @@ static void damaged_imports(void)
     for (i = 0; i < COUNT; i++) {
         compilation_add(&s, &libs[i]);
     }
-    compilation_check(&s, "main", source, true, &ok);
+    compilation_check(&s, "main", source, &ok);
     CHECK(ok);
     compilation_close(&s);
 }
@@ -170,7 +170,7 @@ static void cycles(void)
     s.libraries[0] = s.libraries[1];
     s.libraries[1] = s.libraries[2];
     s.library_count = 2;
-    compilation_check(&s, "main", "import b;\n", true, &ok);
+    compilation_check(&s, "main", "import b;\n", &ok);
     CHECK(!ok);
     CHECK(s.diags.count == 1);
     if (s.diags.count == 1) {
@@ -193,11 +193,11 @@ static void compilation_bound(void)
 
     compilation_open(&s);
     for (i = 0; i < COMPILATION_MODULES; i++) {
-        compilation_check(&s, "main", "fn f() {}\n", true, &ok);
+        compilation_check(&s, "main", "fn f() {}\n", &ok);
         CHECK(ok);
     }
     failures = check_failures;
-    CHECK(compilation_check(&s, "main", "fn f() {}\n", true, &ok) == NULL);
+    CHECK(compilation_check(&s, "main", "fn f() {}\n", &ok) == NULL);
     CHECK(!ok);
     CHECK(check_failures == failures + 1);
     check_failures = failures;
@@ -222,7 +222,7 @@ static void lowers_imports(void)
 
     compilation_open(&s);
     library(&s, "geometry", geometry);
-    module = compilation_check(&s, "main", source, true, &ok);
+    module = compilation_check(&s, "main", source, &ok);
     CHECK(ok);
     ir_module_init(&ir, &s.arena, "main");
     if (ok) {
@@ -271,7 +271,7 @@ static bool build_changed(struct compilation *s, const char *name,
     struct module *module;
     bool ok;
 
-    module = compilation_check(s, name, source, true, &ok);
+    module = compilation_check(s, name, source, &ok);
     /* The generics leave the module before lowering, as in the driver. */
     if (ok) {
         sema_strip_generics(module, &s->arena);
@@ -594,8 +594,7 @@ static void keeps_symbolic_sizes(void)
                                "fn main() -> int {\n"
                                "    let b = sized.B { data: [3; sized.N] };\n"
                                "    return b.data.len;\n"
-                               "}\n",
-                               true, &ok);
+                               "}\n", &ok);
     CHECK(ok);
     if (ok) {
         lower_module(module, "main", &program, false);
@@ -648,8 +647,7 @@ static void unique_exports(void)
                   &bytes);
     compilation_check(&a, "main",
                       "import geo;\n"
-                      "export fn dot(b: int) -> int { return b; }\n",
-                      true, &ok);
+                      "export fn dot(b: int) -> int { return b; }\n", &ok);
     CHECK(!ok);
     CHECK(a.diags.count == 1);
     if (a.diags.count == 1) {
@@ -765,19 +763,17 @@ static void dotted_imports(void)
     compilation_check(&s, "main",
                       "import com.example.scale;\n"
                       "import org.other.scale as other;\n"
-                      "fn main() -> int { return scale.scale(2) + other.half(4); }\n",
-                      true, &ok);
+                      "fn main() -> int { return scale.scale(2) + other.half(4); }\n", &ok);
     CHECK(ok);
     CHECK(s.diags.count == 0);
     compilation_check(&s, "main",
                       "import com.example.scale;\n"
-                      "import org.other.scale;\n",
-                      true, &ok);
+                      "import org.other.scale;\n", &ok);
     CHECK(!ok && s.diags.count == 1 &&
           strcmp(s.diags.items[0].message, "`scale` is already declared") == 0);
     diagnostics_free(&s.diags);
     memset(&s.diags, 0, sizeof s.diags);
-    compilation_check(&s, "main", "import com.Example.scale;\n", true, &ok);
+    compilation_check(&s, "main", "import com.Example.scale;\n", &ok);
     CHECK(!ok && s.diags.count == 1 &&
           strcmp(s.diags.items[0].message,
                  "the module path `com.Example.scale` is not lowercase") == 0);
@@ -794,7 +790,7 @@ static void write_with(struct compilation *s, const char *source,
     struct module *module;
     bool ok;
 
-    module = compilation_check(s, "com.example.geo", source, true, &ok);
+    module = compilation_check(s, "com.example.geo", source, &ok);
     ir_module_init(&ir, &s->arena, "com.example.geo");
     CHECK(ok);
     if (ok) {
@@ -1181,8 +1177,7 @@ static void keeps_literals(void)
                                "import words;\n"
                                "fn main() -> int {\n"
                                "    return words.hi().len + \"hi\".len;\n"
-                               "}\n",
-                               true, &ok);
+                               "}\n", &ok);
     CHECK(ok);
     if (ok) {
         lower_module(module, "main", &program, false);
@@ -1261,8 +1256,7 @@ static void keeps_constants(void)
                                "import pair;\n"
                                "fn main() -> int {\n"
                                "    return pair.base().b as int;\n"
-                               "}\n",
-                               true, &ok);
+                               "}\n", &ok);
     CHECK(ok);
     if (ok) {
         lower_module(module, "main", &program, false);
@@ -2812,7 +2806,7 @@ static void keeps_classes(void)
     bool ok;
 
     compilation_open(&a);
-    module = compilation_check(&a, "shapes", source, true, &ok);
+    module = compilation_check(&a, "shapes", source, &ok);
     ir_module_init(&ir, &a.arena, "shapes");
     if (ok) {
         lower_module(module, "shapes", &ir, false);
@@ -2885,7 +2879,7 @@ static void one_struct_descriptor(void)
     bool ok;
 
     compilation_open(&s);
-    module = compilation_check(&s, "vec", vec, true, &ok);
+    module = compilation_check(&s, "vec", vec, &ok);
     ir_module_init(&lib, &s.arena, "vec");
     if (ok) {
         lower_module(module, "vec", &lib, false);
@@ -2902,7 +2896,7 @@ static void one_struct_descriptor(void)
         compilation_add(&s, iface);
     }
 
-    module = compilation_check(&s, "main", source, true, &ok);
+    module = compilation_check(&s, "main", source, &ok);
     ir_module_init(&ir, &s.arena, "main");
     if (ok) {
         lower_module(module, "main", &ir, false);
@@ -4926,7 +4920,7 @@ static void pattern_lines(void)
 
     compilation_open(&s);
     library(&s, "anti.regex", "");
-    compilation_check(&s, "main", source, true, &ok);
+    compilation_check(&s, "main", source, &ok);
     expect_refused(ok, &s.diags, source, 4, 10,
                    "malformed pattern: subpattern name expected at byte 15");
     compilation_close(&s);

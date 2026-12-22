@@ -1,6 +1,5 @@
-//! C6 lets through a call without effects whose result the program takes, and a
-//! call with effects whose result it drops. Each context is a function of its
-//! own and prints one line.
+//! A hash whose result the program takes, and a call whose result it drops.
+//! Each context is a function of its own and prints one line.
 
 import anti.c;
 import anti.lang;

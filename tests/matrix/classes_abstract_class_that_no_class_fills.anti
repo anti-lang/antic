@@ -1,5 +1,9 @@
-//! A program whose abstract class no class fills is refused in a release build,
-//! where every warning is an error.
+//! An abstract class that no class fills, and a hash whose result nothing
+//! takes, are no warnings, so a release build takes them.
+
+// [B-5]
+
+import anti.io;
 
 abstract class Shape
 {
@@ -8,5 +12,8 @@ abstract class Shape
 
 fn main() -> int
 {
+	let n = 3;
+	n.hash();
+	io.println("built");
 	return 0;
 }

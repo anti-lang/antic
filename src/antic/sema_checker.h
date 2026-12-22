@@ -129,7 +129,6 @@ struct checker {
        inference checked already, or NULL. sema_check_field_inits takes
        it and clears it. */
     struct type **field_given;
-    bool program;               /* the build writes a program, not a library */
     struct handler_state handler;   /* the handler under check */
     bool saw_fail;              /* the body holds a `fail` or a `try` */
     const struct expr *top_call; /* the first statement's call, or NULL */
@@ -643,7 +642,6 @@ bool sema_module_variable(struct checker *c, struct symbol *sym);
 bool sema_refuse_in_deferred(struct checker *c, struct pos pos,
                              const char *word);
 
-bool sema_filled_somewhere(const struct checker *c, const struct type *t);
 void sema_proved_names(const struct expr *cond, bool want_true,
                        struct proved *out);
 void sema_proved_free(struct proved *p);
@@ -806,10 +804,6 @@ void sema_compile_copies(struct checker *c);
    of a method reaches. */
 bool sema_hash_call(struct checker *c, struct expr *e, struct type *t,
                     struct type **result);
-/* Whether the checked call e is the default hash of a value whose parts
-   reach no function of the program and no function of the runtime that
-   has effects, so that the call has none. */
-bool sema_hash_without_effects(const struct expr *e);
 /* Whether a value of type t has the default of hook, `eq` or `hash`. A
    struct, a tuple, an array and a `?T` have it when every part has the
    hook, its own or the default. */

@@ -182,12 +182,6 @@ const char *rt_name(enum rt_function f);
 #define RT_MUTEX_PREFIX "anti_rt_mutex_"
 #define RT_CHANNEL_PREFIX "anti_rt_chan_"
 
-/* Whether the row named by the length bytes at name is a function
-   without effects: one of the classes none or reads its arguments, with
-   willreturn, and with a result. A call of it changes nothing and ends
-   on every path. */
-bool rt_without_effects(const char *name, size_t length);
-
 /* The records, each a list of rows F(id, member, IR type), in the order
    of the members of its C struct. */
 

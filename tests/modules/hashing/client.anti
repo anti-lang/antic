@@ -1,7 +1,6 @@
 //! A program that hashes the types of another module, through its generics and
 //! inside a struct of its own, and compares them with the default `==`. A hash
-//! that reaches the `operator fn hash` of the library may have effects, so its
-//! dropped result gets no warning `unused-result`.
+//! that reaches the `operator fn hash` of the library may stand as a statement.
 
 import anti.c;
 import com.example.keys;

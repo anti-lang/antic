@@ -44,7 +44,7 @@ static struct module *compile(struct program *p, const char *name,
 {
     bool ok;
     struct module *module =
-        compilation_check(&p->front, name, source, true, &ok);
+        compilation_check(&p->front, name, source, &ok);
 
     if (!ok) {
         check_failures++;

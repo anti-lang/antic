@@ -41,7 +41,6 @@ A row gives the counts of a release build unless it names dev mode. "0" in a col
 | [Inlining]({{% relref "05-functions#inlining" %}}) | 0 | 0 | a runtime call is inlined where lld chooses, under full LTO | 0 | none | one body per call site of an inlined function |
 | [Anonymous functions and closures]({{% relref "05-functions#anonymous-functions-and-closures" %}}) | in the frame: 16 for the pair and 8 per captured variable | 0 | 0 | 0 | none | none |
 | [Function values]({{% relref "05-functions#function-values" %}}) | 8 in a field or a result, 16 at a parameter or in a local | 0 | 0 | 0 | none | none |
-| [Calls without effects]({{% relref "05-functions#calls-without-effects" %}}) | 0 | 0 | 0 | 0 | none at run time: `unused-result` warns in a dev build and refuses a release build | none. A release build drops the call |
 | [Failing functions]({{% relref "06-errors#failing-functions" %}}) | an error: 128 on the heap | 0 for a call that does not fail, one `malloc` per new error | per new error `anti_rt_backtrace_on`, and `anti_rt_delete` when it is handled | 0 | none | none |
 | [try and handlers]({{% relref "06-errors#try-and-handlers" %}}) | 0 | 0 | `anti_rt_delete` when a handler runs | 0 | none | the `defer` statements of the blocks left, once per `try` |
 | [Error origins and stack traces]({{% relref "06-errors#error-origins-and-stack-traces" %}}) | in the error 64 for the origin and 8 for the trace. 64 of read-only data per `fail` | a capture: 2, of 40 bytes and of 48 per frame. Dev, and release with `--anti.backtrace` | `anti_rt_trace_walk`, and `anti_rt_trace_frame` per frame | 0 | none | none |
@@ -239,12 +238,6 @@ A safety check is a proof of the compiler, and it costs nothing at run time. It 
 | Safety check | Section | Refuses |
 |---|---|---|
 | `escaping-local` | [References to locals and uses after the end]({{% relref "11-ownership#references-to-locals-and-uses-after-the-end" %}}) | a reference to a local that would outlive it |
-
-One warning completes the table. A dev build prints it, and a release build refuses it as it refuses every warning. `allow(name, "reason")` silences one and adds no code.
-
-| Warning | Section | Points at | What `allow` gives up |
-|---|---|---|---|
-| `unused-result` | [Calls without effects]({{% relref "05-functions#calls-without-effects" %}}) | a call without effects whose result nothing takes | nothing at run time. A release build drops the call |
 
 ### A check in the code
 

@@ -89,7 +89,7 @@ void checked_run_as(struct checked *c, const char *name, const char *source)
     in.types = &c->types;
     in.arena = &c->arena;
     in.diags = &c->diags;
-    c->ok = sema_check(c->module, &in, true);
+    c->ok = sema_check(c->module, &in);
 }
 
 void checked_release(struct checked *c)
@@ -213,7 +213,7 @@ void compilation_close(struct compilation *c)
 }
 
 struct module *compilation_check(struct compilation *c, const char *name,
-                                 const char *source, bool program, bool *ok)
+                                 const char *source, bool *ok)
 {
     struct token_list *tokens;
     struct module *module = NULL;
@@ -238,7 +238,7 @@ struct module *compilation_check(struct compilation *c, const char *name,
           parser_parse(source, tokens, &c->arena, &c->diags, &module);
     if (*ok) {
         module->compile_copies = c->compile_copies;
-        *ok = sema_check(module, &in, program);
+        *ok = sema_check(module, &in);
     }
     return module;
 }

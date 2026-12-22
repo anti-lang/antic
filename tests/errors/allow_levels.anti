@@ -15,9 +15,13 @@ fn close_it(n: int) may fail
 }
 
 abstract class Shape
-	allow(unfilled-abstract, "another module fills it")
+	allow(never-fails, "an implementation of the contract may fail")
 {
 	abstract fn area(self) -> int;
+
+	pub fn check(self) may fail
+	{
+	}
 }
 
 class Holder
@@ -61,13 +65,6 @@ fn handled() -> int
 	assert(twice(e) > 0);
 	allow(e, "a call");
 	return e;
-}
-
-fn key(n: int) -> int
-{
-	allow(unused-result, "the hash is dropped on purpose")
-	n.hash();
-	return n;
 }
 
 tests

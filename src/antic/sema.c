@@ -1148,74 +1148,6 @@ static void check_member_functions(struct checker *c)
     }
 }
 
-/* Whether a class of the program fills t, or a copy of t when t is
-   generic. */
-static bool filled_or_copied(const struct checker *c, const struct type *t)
-{
-    const struct type *copy;
-
-    if (sema_filled_somewhere(c, t)) {
-        return true;
-    }
-    for (copy = t->copies; copy != NULL; copy = copy->next_copy) {
-        if (sema_filled_somewhere(c, copy)) {
-            return true;
-        }
-    }
-    return false;
-}
-
-/* Whether a class of the module names the class it as its base, and
-   that base was refused. The refusal is the one message of the mistake,
-   by T096 of docs/audit/tests-findings.md, and the class it meant to
-   fill is no class that nothing fills. */
-static bool named_by_refused_base(const struct module *module,
-                                  const struct item *it)
-{
-    size_t i;
-
-    for (i = 0; i < module->item_count; i++) {
-        const struct item *below = module->items[i];
-        if (below->kind == ITEM_CLASS && below->base_name.length > 0 &&
-            below->base_module.length == 0 && below->symbol != NULL &&
-            below->symbol->type != NULL && below->symbol->type->base == NULL &&
-            types_same_name(&below->base_name, &it->name)) {
-            return true;
-        }
-    }
-    return false;
-}
-
-/* DESIGN: the pass that only reports runs last, over the abstract classes
-   of the program. It changes nothing, so a build that skips it still
-   compiles the same program. */
-static void report_program(struct checker *c)
-{
-    const struct module *module = c->module;
-    size_t i;
-
-    /* An abstract class that no class of the program fills has no value
-       and no use. A build that writes a program sees every class, so it
-       can say so. A library build sees no program, and a module of the
-       program may fill the class. */
-    if (!c->program) {
-        return;
-    }
-    for (i = 0; i < module->item_count; i++) {
-        struct item *it = module->items[i];
-        struct type *t = it->symbol != NULL ? it->symbol->type : NULL;
-        if (it->kind != ITEM_CLASS || !it->is_abstract || t == NULL) {
-            continue;
-        }
-        if (!filled_or_copied(c, t) && !named_by_refused_base(module, it)) {
-            diagnostics_warn(c->diags, NAME_UNFILLED_ABSTRACT,
-                             it->name_pos.line, it->name_pos.column,
-                             "`%.*s` is abstract and no class fills it",
-                             (int)it->name.length, it->name.text);
-        }
-    }
-}
-
 /* The checks of what crosses to C: every exported item, every
    `extern fn`, `link framework` and `link linux`. */
 static void check_boundary(struct checker *c)
@@ -1263,8 +1195,7 @@ static void open_lang(struct checker *c)
 /* DESIGN: sema_check runs its passes in order. Each walks
    `module->items` once, and a later pass reads what an earlier one
    declared. */
-bool sema_check(struct module *module, const struct sema_inputs *in,
-                bool program)
+bool sema_check(struct module *module, const struct sema_inputs *in)
 {
     struct checker c;
     struct context top;
@@ -1284,7 +1215,6 @@ bool sema_check(struct module *module, const struct sema_inputs *in,
     top = sema_declaration_context(&c, NULL);
     sema_enter(&c, &top, &outside);
     c.ok = true;
-    c.program = program;
     /* The reader of a library file refused the types of one it cannot
        hold. */
     c.types->deep = false;
@@ -1317,7 +1247,6 @@ bool sema_check(struct module *module, const struct sema_inputs *in,
     check_free_functions(&c);
     sema_check_classes(&c);
     check_member_functions(&c);
-    report_program(&c);
     check_boundary(&c);
     if (c.ok && module->compile_copies) {
         sema_compile_copies(&c);

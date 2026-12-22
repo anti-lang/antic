@@ -1,9 +1,9 @@
-//! A dropped result of a call that antic does not know to be without effects
-//! gets no warning `unused-result`: a function of the program, one whose body
-//! has no effects among them, a class's `operator fn hash`, which a class below
-//! may replace, a struct's `operator fn hash`, the default hash of a struct
-//! that reaches one, and `x.hash()` on a value of a type parameter, in the
-//! generic and in its copies. The program prints one line per form.
+//! A call whose result nothing takes runs, and no warning names it: a function
+//! of the program, one whose body has no effects among them, a class's
+//! `operator fn hash`, which a class below may replace, a struct's `operator fn
+//! hash`, the default hash of a struct that reaches one, and `x.hash()` on a
+//! value of a type parameter, in the generic and in its copies. The program
+//! prints one line per form.
 
 import anti.c;
 

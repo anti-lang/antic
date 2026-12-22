@@ -97,9 +97,8 @@ Q5 of the report of the second batch.
 | Function | What it guards against | Why no input reaches it |
 |---|---|---|
 | `sema_proved_names`, `sema_value_view` and `sema_place_view` | A condition that is NULL and an expression that is NULL. | Every caller passes a condition and an expression. |
-| `visit_worker_expr`, `sema_calls_never`, `walked_copy`, `check_assign`, `mark_let_symbol`, `check_for` and `warn_unused_result` | A base, a callee, a type, a symbol or a field that is NULL, tested again after a check that succeeded. | The check before gave each one its value, or refused the statement. |
+| `visit_worker_expr`, `sema_calls_never`, `walked_copy`, `check_assign`, `mark_let_symbol` and `check_for` | A base, a callee, a type, a symbol or a field that is NULL, tested again after a check that succeeded. | The check before gave each one its value, or refused the statement. |
 | `sema_check_function`, `check_for` and `check_switch` | `sema_declare` giving NULL for `self`, a loop variable or the name an `if let` binds. | Each name is declared in a scope opened for it, so no other name of that scope clashes. |
-| `fills` and `sema_filled_somewhere` | A type that is no class or is the abstract class itself, an `impl` field that fills the abstract class, and a class of a library that fills a class of the module being compiled. | The callers pass a concrete class other than the abstract one, and `sema_implemented_in` finds the `impl` field first. A library file cannot name a class of a module that imports it, since two modules that import each other are refused. |
 | `sema_check_function` | An anonymous function that reaches its end without `return`. | Its two callers pass the functions of a module and of a class body. `sema_closure.c` checks an anonymous function and gives the same message. |
 | `visit_call` | `delete` inside the condition of an `assert`. | `delete` gives no value, and the checker refuses a value of `void` wherever one stands, in a tuple literal too since the fix of T224. |
 
@@ -1220,7 +1219,6 @@ and the rows of the runtime in `src/antic/rt_abi.c`. It fixed T383 in
 | `drop_silenced` of `src/antic/warnings.c` | A promoted diagnostic. | `settle_diagnostics` of `src/antic/driver.c` promotes the warnings after the clauses apply. |
 | `warnings_apply` of `src/antic/warnings.c` | No module. | Both callers in `src/antic/driver.c` pass the tree the parser wrote. |
 | `check` of `src/antic/memcheck.c` | An access of no bytes, and an address that is no temporary. | An array has a length of 1 or more and a struct has a field, and lowering takes every address into a temporary, a global through `ir_addr`. |
-| `rt_without_effects` of `src/antic/rt_abi.c` | A row of the class none or reads without willreturn, one that never returns and one without a result. | Every such row of `RT_FUNCTIONS` in `src/antic/rt_abi.h` takes `IR_GUARANTEES`, returns and gives a value. |
 | `ir_sym_print` and `operand` of `src/antic/ir_print.c` | A kind outside `enum ir_sym_kind` or `enum ir_operand_kind`. | Each switch names every kind of its enum, and the IR holds no other. |
 | `param_type` of `src/antic/ir_print.c` | A size of `deref` past the table of symbolic values. | Lowering writes a size it made with `ir_sym_size_of`, an index of the table. |
 | `signature` of `src/antic/ir_print.c` | A variadic function without a parameter. | The parser asks for a parameter before `...`, and no function of the runtime is variadic. |
@@ -1305,7 +1303,6 @@ headings above stand as they were.
 | `mark_let_symbol` and `sema_value_view` of `src/antic/sema_stmt.c` | A value of a `let` or a conversion without a type. | The checker gives every expression it checked its type. |
 | `check_let` of `src/antic/sema_stmt.c` | A written type of a function in the form of two words. | A type the program writes is the plain form, and `check_let` gives a local the form of two words itself. |
 | `check_for` of `src/antic/sema_stmt.c` | A `for` of three names or more, a `for i, x` that is not of two names, and a loop variable without its symbol. | The parser reads one name or two before `in`, and the checker declares the name of each loop in a scope opened for it. |
-| `warn_unused_result` of `src/antic/sema_stmt.c` | A function of the runtime without a type of a function. | Every `extern fn` has the type of a function. |
 | `check_stmt` of `src/antic/sema_stmt.c` | A statement of a kind the switch does not name, and an `if` of one branch whose names a branch before proved to outlive it. | The switch names every kind of statement, and an `if` of one branch has no branch before it. |
 | `sema_check_function` of `src/antic/sema_stmt.c` | `sema_declare` giving NULL for `self`, a function without a body, a function of the type of an error, and a function that may fail without a written `may fail`. | `self` is the first name of a scope opened for it, and the parser gives each function of a module and of a class body its body. The checker checks no body of a function whose type is an error. The parser sets `may fail` where it reads the words, and an anonymous function that takes it from its target goes through `sema_closure.c`. |
 
@@ -1334,7 +1331,6 @@ The fix of T391 adds one side that no input reaches, in the last row.
 | `resolve_named` of `src/antic/sema.c` | A struct whose type is an error, named with type arguments. | The checker gives the symbol of a type a type of its kind, and names `NULL` alone while the declaration resolves. |
 | `sema_std_function`, `sema_error_class` and `sema_location_type` of `src/antic/sema.c` | An item of the standard library of another kind than the one the compiler names. | The standard library is part of the package, and its items have the kinds the compiler names. |
 | `check_member_functions` of `src/antic/sema.c` | A function of a class body without a symbol. | The checker declares every function of a body it checks. |
-| `named_by_refused_base` and `report_program` of `src/antic/sema.c` | A class without a symbol or without a type, a worker without a body and an abstract class without a type. | The checker declares every class and gives it its type, and the parser gives every worker its body. |
 | `check_switch` of `src/antic/sema_stmt.c` | An `if let` on a value of the error type whose arm without a binding is no name. | The parser writes the arm of every `if let` as a name. |
 
 ## The sides of batch 3aq
@@ -1517,7 +1513,6 @@ The line numbers are those of the coverage run after the batch.
 | `put_header` of `src/antic/antl_write.c`, lines 1130, 1131 and 1157 | A package without its name or its version, and a module without its doc text. | `sema_interface` of `src/antic/sema_export.c` gives the package the module path and the default version, and the doc an empty text. |
 | `antl_write` of `src/antic/antl_write.c`, line 1218 | A function of the interface without its item. | `sema_interface` takes the functions of the interface from the items of the module, and no library file that a reader read is written again. |
 | `sema_is_hash_call` of `src/antic/sema_hash.c`, lines 236, 240 and 241 | A node that is no call, a receiver without a type, and a callee `x.hash` without arguments that neither hashes nor stands on a value of a type parameter. | `open_node` of `src/antic/sema_copies.c` and `callee_read` of `src/antic/antl_verify.c` pass a call. The checker types every receiver, and `method_call` of `src/antic/sema_call.c` writes `x.hash()` of a class or of a type with the hook as a call by name, with the receiver as its first argument. |
-| `sema_hash_without_effects` of `src/antic/sema_hash.c`, line 306 | A node that is no call. | `warn_unused_result` of `src/antic/sema_stmt.c` asks about a call alone. |
 | `nested_eq` of `src/antic/sema_hash.c`, line 343 | A checked `==` of the stand-ins that stays a binary node. | `walk_eq` asks for it where `sema_operator_item` found an `operator fn eq` of the type, and the checker writes `==` as the call of that operator or refuses it. |
 | `declares` of `src/antic/sema_hash.c`, line 462 | A chain that ends before the root. | Every chain ends at `Object`, whose base is none, and the test of the base leaves the loop there. |
 

@@ -1428,8 +1428,7 @@ holds the `else` of a `let` that reaches its end, a form that stands in
 every context. A cell of the first table names the refusal of the check in
 that context. Each refusal holds the one message of its check. A refusal in
 a `tests` block is a case of `tests/errors/` that passes `--front-end
---tests`, and that of C6 passes `--warnings-as-errors` as well, since it
-is a warning. Nine contexts apply: the eight of the first table and
+--tests`. Nine contexts apply: the eight of the first table and
 the `tests` block. The other five contexts of "The contexts" hold no form
 a check names apart from these.
 
@@ -1437,7 +1436,6 @@ a check names apart from these.
 |---|---|---|
 | E1, `escaping-local` | loop body `matrix/checks_escaping_local_in_a_loop_body`, switch arm `matrix/checks_escaping_local_in_a_switch_arm`, `defer` `matrix/checks_escaping_local_in_a_defer`, catch handler `matrix/checks_escaping_local_in_a_catch_handler`, closure `matrix/checks_escaping_local_in_a_closure`, generic body `matrix/checks_escaping_local_in_a_generic_body`, method `matrix/checks_escaping_local_in_a_method`, `tests` block `errors/checks_escaping_local_in_a_tests_block` | worker: `K-3` refuses the module variable the form stores into |
 | C3, the paths: the `else` of a `let` | loop body `matrix/checks_paths_let_else_in_a_loop_body`, switch arm `matrix/checks_paths_let_else_in_a_switch_arm`, `defer` `matrix/checks_paths_let_else_in_a_defer`, catch handler `matrix/checks_paths_let_else_in_a_catch_handler`, closure `matrix/checks_paths_let_else_in_a_closure`, worker `matrix/checks_paths_let_else_in_a_worker`, generic body `matrix/checks_paths_let_else_in_a_generic_body`, method `matrix/checks_paths_let_else_in_a_method`, `tests` block `errors/checks_paths_let_else_in_a_tests_block` | none |
-| C6, `unused-result` | loop body `matrix/values_unused_result_in_a_loop`, switch arm `matrix/checks_unused_result_in_a_switch_arm`, `defer` `matrix/values_unused_result_in_a_defer`, catch handler `matrix/values_unused_result_in_a_handler`, closure `matrix/values_unused_result_in_an_anonymous_function`, worker `matrix/checks_unused_result_in_a_worker`, generic body `matrix/values_unused_result_in_a_generic_function`, method `matrix/values_unused_result_in_a_function_of_a_class`, `tests` block `errors/checks_unused_result_in_a_tests_block` | none |
 
 A cell of the second table names a program that holds, in each context,
 the forms the check lets through. Each runs in dev mode, in release mode
@@ -1449,7 +1447,6 @@ which `anti_test_checks` runs.
 |---|---|---|
 | E1, `escaping-local` | `matrix/checks_escaping_local_passes_in_contexts` in the eight contexts, `tests` block `anti-test/com/example/checks` | worker: `K-3` refuses the module variable the form stores into |
 | C3, the paths: the `else` of a `let` | `matrix/checks_paths_let_else_passes_in_contexts` in the eight contexts, `tests` block `anti-test/com/example/checks` | none |
-| C6, `unused-result` | `matrix/checks_unused_result_passes_in_contexts` in the eight contexts, `tests` block `anti-test/com/example/checks` | none |
 
 ### The rules of decisions 19 to 27
 

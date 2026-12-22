@@ -1098,8 +1098,6 @@ antic reports two kinds of finding with a name. A warning points at code that co
 | `shadowed-catch` | warning | the name a `catch` binds hides a variable of an outer scope | 6 |
 | `assert-call` | warning | an `assert` condition calls a function, which a release build does not run | 6 |
 | `unused-allow` | warning | an `allow` that silences nothing | 6 |
-| `unused-result` | warning | a dropped result of a call without effects | 5 |
-| `unfilled-abstract` | warning | an abstract class that no class of the program fills | 9 |
 | `nothing-exported` | warning | `--lib static` of a module that exports nothing | 17 |
 | `single-segment-path` | warning | a library whose module path has one segment | 18 |
 | `escaping-local` | safety check | a reference to a local that would outlive it | 11 |
@@ -1114,7 +1112,7 @@ A dev build prints a warning and goes on, and antic exits with 0. A release buil
 | declaration | last in the header of a function, a class or a struct, before its brace | the declaration, from its first word to its closing brace |
 | file | at the top of the module, among the imports, ended by `;`, as `allow(assert-call, "reason");` | every line of the file |
 
-A clause silences a finding of its name whose position it covers. A clause that covers none is the warning `unused-allow`, reported only when the check of its name ran in this build. `unfilled-abstract` runs in the build of a program, and `nothing-exported` under `--lib static`. A clause in a `tests` block goes with the block, so a build that drops the block reports nothing of it.
+A clause silences a finding of its name whose position it covers. A clause that covers none is the warning `unused-allow`, reported only when the check of its name ran in this build. `nothing-exported` runs under `--lib static`, and `single-segment-path` under `-c`. A clause in a `tests` block goes with the block, so a build that drops the block reports nothing of it.
 
 The word is contextual. Before a statement, `allow(...)` followed by `;` or by more of an expression, such as `.` or an operator, is a call of a function named `allow`.
 
