@@ -1,6 +1,6 @@
-//! An inline class field without a default takes `T { }` when every field of
-//! `T` has a default or `T` has none, and `construct` runs on it. A literal
-//! that names the field gives its own value instead.
+//! An inline class field without a default takes `T()` of a class whose
+//! `construct` has no parameters. A literal that names the field makes the
+//! value instead, so `construct` runs once for it.
 
 import anti.c;
 
@@ -44,7 +44,7 @@ fn main() -> int
 		printf("block %d %d %d\n".ptr, h.part.n as c.int, h.extra.n as c.int,
 			h.n as c.int);
 	}
-	let p = alloc Holder { part: Part { n: 7 } };
+	let p = alloc Holder { part: Part() };
 	delete(p);
 	return 0;
 }

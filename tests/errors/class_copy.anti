@@ -11,9 +11,8 @@ class Item
 {
 	pub n: int = 0,
 
-	fn construct(self, n: int) may fail
+	fn construct(self, n: int)
 	{
-		if n < 0 { fail "negative"; }
 		self.n = n;
 	}
 
@@ -24,7 +23,7 @@ class Item
 
 class Holder
 {
-	pub item: Item = Item { n: 0 },
+	pub item: Item,
 }
 
 class Shelf
@@ -39,7 +38,7 @@ class Plain
 
 fn make() -> Item
 {
-	return Item { n: 3 };
+	return Item(3);
 }
 
 fn take(x: Plain)
@@ -48,23 +47,23 @@ fn take(x: Plain)
 
 fn f(shelf: *Shelf, p: *Item, l: *List<int>)
 {
-	let a = Item { n: 1 };
+	let a = Item(1);
 	let b = a;
-	let h = Holder { item: Item { n: 2 } };
+	let h = Holder { item: Item(2) };
 	let g = h;
 	b = *p;
 	shelf.items[0] = a;
-	shelf.items[1] = Item { n: 4 };
-	h.item = Item { n: 4 };
-	let c = Item(5) catch fatal;
+	shelf.items[1] = Item(4);
+	h.item = Item(4);
+	let c = Item(5);
 	let x = Plain { n: 6 };
 	let y = x;
 	x = Plain { n: 7 };
-	*p = Item { n: 4 };
+	*p = Item(4);
 	let pair = [h.item, *p];
 	let rep = [h.item; 2];
 	let h2 = Holder { item: h.item };
-	let fresh = [Item { n: 8 }, Item { n: 9 }];
+	let fresh = [Item(8), Item(9)];
 	let more = [Plain { n: 11 }; 2];
 	let copy = *l;
 }

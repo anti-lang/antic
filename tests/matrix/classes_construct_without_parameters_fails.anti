@@ -1,0 +1,105 @@
+//! `T()` of a `construct` without parameters that may fail is a failing call,
+//! in a `let` and after `alloc`. A class below calls it first and forwards the
+//! error. A failure tears down the fields set and runs the `destruct` of each
+//! base that finished, and none of its own. [C-10] [C-11]
+
+import anti.io;
+import anti.lang;
+
+let left: int = 0;
+
+class Part
+{
+	pub n: int = 0,
+
+	fn destruct(self)
+	{
+		io.println("part gone");
+	}
+}
+
+class Socket
+{
+	pub fd: int,
+	pub own part: ?*Part = none,
+
+	fn construct(self) may fail
+	{
+		self.part = alloc Part { };
+		if left == 0 {
+			fail lang.Error.new(7, "no socket left");
+		}
+		left -= 1;
+		self.fd = left;
+	}
+
+	fn destruct(self)
+	{
+		io.println("socket gone");
+	}
+}
+
+class Stream inherits Socket
+{
+	pub open: bool = false,
+
+	fn construct(self, limit: int) may fail
+	{
+		try self.super.construct();
+		if self.fd >= limit {
+			fail lang.Error.new(8, "over the limit");
+		}
+		self.open = true;
+	}
+
+	fn destruct(self)
+	{
+		io.println("stream gone");
+	}
+}
+
+fn value() -> int may fail
+{
+	let s = try Socket();
+	return s.fd;
+}
+
+fn heap() -> int may fail
+{
+	let s = try alloc Socket();
+	let fd = s.fd;
+	delete(s);
+	return fd;
+}
+
+fn below(limit: int) -> int may fail
+{
+	let s = try Stream(limit);
+	return s.fd;
+}
+
+fn show(name: str, n: int)
+{
+	io.println(f"{name} {n}");
+}
+
+fn main() -> int
+{
+	left = 9;
+	let r1 = value() catch e { yield -e.code; };
+	show("value", r1);
+	let r2 = heap() catch e { yield -e.code; };
+	show("heap", r2);
+	let r3 = below(100) catch e { yield -e.code; };
+	show("below", r3);
+	let r4 = below(2) catch e { yield -e.code; };
+	show("below fails itself", r4);
+	left = 0;
+	let r5 = value() catch e { yield -e.code; };
+	show("value fails", r5);
+	let r6 = heap() catch e { yield -e.code; };
+	show("heap fails", r6);
+	let r7 = below(100) catch e { yield -e.code; };
+	show("base fails", r7);
+	return 0;
+}

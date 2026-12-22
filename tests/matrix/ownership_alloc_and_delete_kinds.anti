@@ -18,8 +18,9 @@ class Node
 {
 	pub n: int = 0,
 
-	fn construct(self)
+	fn construct(self, n: int)
 	{
+		self.n = n;
 		live += 1;
 	}
 
@@ -94,21 +95,21 @@ fn elements() -> int
 
 fn narrowed()
 {
-	let a = find(alloc Node { n: 1 }, true);
+	let a = find(alloc Node(1), true);
 	if a != none {
 		delete(a);
 	}
 	printf("delete after a comparison: alive %d\n".ptr, live as c.int);
-	if let b = find(alloc Node { n: 2 }, true) {
+	if let b = find(alloc Node(2), true) {
 		delete(b);
 	}
 	printf("delete in an if let: alive %d\n".ptr, live as c.int);
-	let c = find(alloc Node { n: 3 }, true) else {
+	let c = find(alloc Node(3), true) else {
 		return;
 	};
 	delete(c);
 	printf("delete after let else: alive %d\n".ptr, live as c.int);
-	let d = find(alloc Node { n: 4 }, true);
+	let d = find(alloc Node(4), true);
 	delete(d);
 	let e: ?*Node = none;
 	delete(e);

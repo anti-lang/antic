@@ -18,8 +18,9 @@ class Node
 {
 	pub n: int = 0,
 
-	fn construct(self)
+	fn construct(self, n: int)
 	{
+		self.n = n;
 		node_live += 1;
 	}
 
@@ -94,7 +95,7 @@ class Inner
 
 	pub fn run(self, k: int, m: *Marks)
 	{
-		let p = alloc Node { n: k + self.base };
+		let p = alloc Node(k + self.base);
 		m.literal = p.n;
 		let q = alloc [3]int;
 		q[0] = k;
@@ -117,7 +118,7 @@ class Places
 
 	pub fn in_method(self, k: int, m: *Marks)
 	{
-		let p = alloc Node { n: k + self.base };
+		let p = alloc Node(k + self.base);
 		m.literal = p.n;
 		let q = alloc [3]int;
 		q[0] = k;
@@ -143,7 +144,7 @@ class Places
 fn in_loop(k: int, m: *Marks)
 {
 	for i in 0..2 {
-		let p = alloc Node { n: k + i };
+		let p = alloc Node(k + i);
 		m.literal += p.n;
 		let q = alloc [3]int;
 		q[0] = k;
@@ -168,7 +169,7 @@ fn in_switch(k: int, m: *Marks)
 	for step in 0..6 {
 		switch step {
 			0 => {
-				let made = alloc Node { n: k };
+				let made = alloc Node(k);
 				m.literal = made.n;
 				p = made;
 			},
@@ -206,7 +207,7 @@ fn in_switch(k: int, m: *Marks)
 fn in_if_let(k: int, m: *Marks)
 {
 	if let v = held(k) {
-		let p = alloc Node { n: v };
+		let p = alloc Node(v);
 		m.literal = p.n;
 		let b = alloc Built(v);
 		m.built = b.n;
@@ -219,7 +220,7 @@ fn in_if_let(k: int, m: *Marks)
 		m.deleted = 10 + live;
 		delete(p);
 	} else {
-		let p = alloc Node { n: -1 };
+		let p = alloc Node(-1);
 		m.literal = p.n;
 		delete(p);
 		m.deleted = 10 + node_live;
@@ -228,7 +229,7 @@ fn in_if_let(k: int, m: *Marks)
 
 fn in_defer(k: int, m: *Marks)
 {
-	let p = alloc Node { n: k };
+	let p = alloc Node(k);
 	let b = alloc Built(k);
 	let q = three(k);
 	defer {
@@ -243,7 +244,7 @@ fn in_defer(k: int, m: *Marks)
 		m.freed = 1;
 	}
 	defer {
-		let late = alloc Node { n: k + 10 };
+		let late = alloc Node(k + 10);
 		m.literal = late.n;
 		delete(late);
 		let more = alloc [2]int;
@@ -260,7 +261,7 @@ fn in_defer(k: int, m: *Marks)
 fn in_catch(k: int, m: *Marks)
 {
 	let got = failing(k) catch e {
-		let p = alloc Node { n: e.message.len + k };
+		let p = alloc Node(e.message.len + k);
 		m.literal = p.n;
 		let q = alloc [3]int;
 		fill(q, k);
@@ -284,7 +285,7 @@ fn call(f: fn(int), k: int)
 fn in_closure(k: int, m: *Marks)
 {
 	call(fn(v) {
-		let p = alloc Node { n: v };
+		let p = alloc Node(v);
 		m.literal = p.n;
 		let q = alloc [3]int;
 		fill(q, v);

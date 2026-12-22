@@ -16,8 +16,10 @@ class Node
 	pub n: int = 0,
 	pub own leaf: ?*Leaf = none,
 
-	fn construct(self)
+	fn construct(self, n: int, leaf: ?*Leaf = none)
 	{
+		self.n = n;
+		self.leaf = leaf;
 		live += 1;
 	}
 
@@ -56,7 +58,7 @@ fn leaf_n(l: ?*Leaf) -> int
 
 fn helper_alloc_of_a_literal(k: int) -> int
 {
-	let p = alloc Node { n: k, leaf: alloc Leaf { n: k + 1 } };
+	let p = alloc Node(k, alloc Leaf { n: k + 1 });
 	let n = p.n + leaf_n(p.leaf);
 	delete(p);
 	return n;
@@ -84,7 +86,7 @@ fn helper_alloc_with_arguments(k: int) -> int
 /// The count of the nodes alive after `delete`, which is 0.
 fn helper_delete(k: int) -> int
 {
-	let p = alloc Node { n: k };
+	let p = alloc Node(k);
 	let before = live;
 	delete(p);
 	return before * 10 + live;
@@ -100,7 +102,7 @@ fn helper_address_and_read(k: int) -> int
 
 fn helper_none(k: int) -> int
 {
-	let node = Node { n: k };
+	let node = Node(k);
 	let empty: ?*Node = none;
 	let found = maybe(&node, false);
 	return (empty == none) as int + (found == none) as int * 10;
@@ -108,15 +110,15 @@ fn helper_none(k: int) -> int
 
 fn helper_none_or(k: int) -> int
 {
-	let node = Node { n: k };
-	let other = Node { n: k + 1 };
+	let node = Node(k);
+	let other = Node(k + 1);
 	return (maybe(&node, false) ?? &other).n * 100
 		+(maybe(&node, true) ?? &other).n;
 }
 
 fn helper_emptied(k: int) -> int
 {
-	let node = Node { n: k, leaf: alloc Leaf { n: k + 1 } };
+	let node = Node(k, alloc Leaf { n: k + 1 });
 	let leaf = node.leaf;
 	node.leaf = none;
 	let taken = leaf else {
@@ -194,7 +196,7 @@ tests
 
 	fn none_in_tests()
 	{
-		let node = Node { n: 1 };
+		let node = Node(1);
 		let empty: ?*Node = none;
 		assert(empty == none);
 		let got15 = maybe(&node, false);
@@ -211,8 +213,8 @@ tests
 
 	fn none_or_in_tests()
 	{
-		let node = Node { n: 30 };
-		let other = Node { n: 31 };
+		let node = Node(30);
+		let other = Node(31);
 		let got18 = (maybe(&node, false) ?? &other).n;
 		assert(got18 == 31);
 		let got19 = (maybe(&node, true) ?? &other).n;
@@ -227,7 +229,7 @@ tests
 
 	fn emptied_in_tests()
 	{
-		let node = Node { n: 50, leaf: alloc Leaf { n: 51 } };
+		let node = Node(50, alloc Leaf { n: 51 });
 		let leaf = node.leaf;
 		node.leaf = none;
 		let taken = leaf else {

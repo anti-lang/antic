@@ -1,5 +1,5 @@
-//! `construct` runs once, after the literal or the `alloc` that made the
-//! object.
+//! `construct` runs once, where `T(...)` makes the object, and no function
+//! calls it.
 
 class A
 {
@@ -18,7 +18,7 @@ class A
 
 fn main() -> int
 {
-	let a = A { };
+	let a = A();
 	a.again();
 	return 0;
 }

@@ -1,3 +1,4 @@
 exit 0
-1: made made root gone gone unroot, error 1
-0: made made root leaf, unleaf gone unmiddle gone unroot
+1: made made root middle gone unmiddle unroot gone, error 1
+0: made made root middle leaf, unleaf unmiddle unroot gone gone
+-1: made made root gone unroot gone, error -1

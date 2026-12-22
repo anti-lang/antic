@@ -189,27 +189,27 @@ static bool member_visible(const struct checker *c, const struct type *t,
     return level_allows(c, sema_member_visibility(m), declared_in);
 }
 
-/* Whether the class declares a `construct` that takes arguments. */
-static bool constructs_with_arguments(const struct type *t)
+struct item *sema_construct_of(const struct type *t)
 {
+    static const struct name construct_name = {"construct", 9};
+    struct item *m = NULL;
     size_t i;
 
     for (i = 0; i < t->member_count; i++) {
-        const struct item *m = t->members[i];
-        if (m->kind == ITEM_FN && sema_name_is(&m->name, "construct") &&
-            m->symbol != NULL && m->symbol->type->kind == TYPE_FN &&
-            m->symbol->type->param_count > 1) {
-            return true;
+        if (t->members[i]->kind == ITEM_FN &&
+            types_same_name(&t->members[i]->name, &construct_name)) {
+            m = t->members[i];
         }
     }
-    return false;
+    return m;
 }
 
 /* DESIGN: an inline class field without a default takes `T { }` when a
    literal of T may leave every field out. Each field of its chain then
-   has a default, written or taken this way, or T has none. `construct`
-   runs on it as on any literal, so a `construct` with arguments rules it
-   out. Any other such field is required in a literal, like any field
+   has a default, written or taken this way, or T has none. A class with
+   a `construct` gives `T()` where that takes no arguments and cannot
+   fail, by `T-15` of docs/v2-spec.md, since the `construct` sets every
+   field without a default. Any other such field is required in a literal, like any field
    without a default. answered holds the classes met in this walk. Each
    of them may leave every field out, since the walk ends at the first
    that may not, and classes that hold another twice are walked once. */
@@ -219,6 +219,7 @@ static bool takes_literal(const struct struct_field *f,
 static bool literal_complete(const struct type *t, struct ptr_set *answered)
 {
     const struct type *up;
+    const struct item *made;
     size_t i;
 
     /* DESIGN: a struct has a default when each of its fields has one,
@@ -234,9 +235,12 @@ static bool literal_complete(const struct type *t, struct ptr_set *answered)
         }
         return t->field_count > 0;
     }
-    if (t == NULL || t->kind != TYPE_CLASS || t->has_abstract ||
-        constructs_with_arguments(t)) {
+    if (t == NULL || t->kind != TYPE_CLASS || t->has_abstract) {
         return false;
+    }
+    made = sema_construct_of(t);
+    if (made != NULL) {
+        return made->param_count == 0 && !made->may_fail;
     }
     if (!ptr_set_add(answered, t)) {
         return true;
@@ -710,7 +714,7 @@ static bool refuse_lifecycle_call(struct checker *c, const struct expr *call,
                       "`delete`");
         return true;
     }
-    /* `construct` runs after a literal and after `alloc`. A base with
+    /* `construct` runs where `T(...)` makes an object. A base with
        arguments is reached through `self.super`, and nowhere else. The
        receiver as written is checked, since the call takes its address
        above. */
@@ -718,8 +722,8 @@ static bool refuse_lifecycle_call(struct checker *c, const struct expr *call,
         (field->as.field.base->kind != EXPR_FIELD ||
          !sema_name_is(&field->as.field.base->as.field.name, "super"))) {
         sema_error_at(c, field->pos,
-                      "`construct` runs after a literal and after "
-                      "`alloc`, and is not called directly");
+                      "`construct` runs where `T(...)` makes an object, "
+                      "and is not called directly");
         return true;
     }
     /* DESIGN: the `construct` below calls the one of its base at the top
@@ -1309,35 +1313,43 @@ static void append_defaults(struct checker *c, struct expr *e,
     e->as.call.arg_count = have + filled;
 }
 
+/* DESIGN: C-9 of docs/v2-spec.md gives each class one way to be made. A
+   class with a `construct` is made by `T(args)` alone, in its own module and
+   its own functions as well, so no object escapes its `construct`. */
+bool sema_refuse_made_by_literal(struct checker *c, struct pos pos,
+                                 const struct type *t)
+{
+    if (t->kind != TYPE_CLASS || sema_construct_of(t) == NULL) {
+        return false;
+    }
+    sema_error_at(c, pos, "`%s` has a `construct`, write `%s(...)`",
+                  sema_tn(t), sema_tn(t));
+    return true;
+}
+
 /* DESIGN: `Circle(2.0)` builds a value and runs the `construct` of the
    class with those arguments. The defaults are written first, so the
    body sees a complete object. A `construct` that can fail makes the
    whole expression a failing call, which needs a handler like any
-   other. The `construct` is the one the class declares. It runs one
-   body per level, so a class that declares none has no `construct`
-   with arguments, whatever its base declares, and a literal builds
-   it. */
+   other. The `construct` is the one the class declares. A class that
+   declares none is made by its literal, whatever its base declares. */
 static struct type *check_construct(struct checker *c, struct expr *e,
                                     struct type *t, struct type *expected)
 {
-    static const struct name construct_name = {"construct", 9};
-    struct item *m = NULL;
+    const struct item *m = sema_construct_of(t);
     struct type *fn;
     size_t given;
     size_t filled;
     size_t i;
     bool ok = true;
 
-    for (i = 0; i < t->member_count; i++) {
-        if (types_same_name(&t->members[i]->name, &construct_name)) {
-            m = t->members[i];
-        }
+    if (m == NULL) {
+        sema_error_at(c, e->pos, "`%s` has no `construct`, write `%s { ... }`",
+                      sema_tn(t), sema_tn(t));
+        return sema_builtin(c, TYPE_ERROR);
     }
-
-    if (m == NULL || m->kind != ITEM_FN || m->symbol == NULL ||
-        m->param_count == 0) {
-        sema_error_at(c, e->pos, "`%s` has no `construct` with arguments, so a "
-                      "literal builds it", sema_tn(t));
+    /* A `construct` that check_one_construct refused has its message. */
+    if (m->symbol == NULL) {
         return sema_builtin(c, TYPE_ERROR);
     }
     if (sema_refuse_abstract_value(c, e->pos, "a value", t)) {

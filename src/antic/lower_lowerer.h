@@ -393,6 +393,7 @@ struct ir_operand lower_pair(struct lowerer *l, const struct type *t,
                              struct ir_operand context);
 struct ir_operand lower_closure(struct lowerer *l,
                                 const struct expr *e);
+bool lower_calls_base_construct(const struct stmt *s);
 const struct stmt *lower_base_construct_call(const struct item *it);
 
 /* lower_pattern.c */

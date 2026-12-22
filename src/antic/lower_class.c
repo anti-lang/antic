@@ -285,8 +285,10 @@ const struct item *lower_find_member_fn(const struct type *t,
 }
 
 /* Run every `construct` without arguments of the chain of t on the
-   object at dest.
-   DESIGN: `construct` runs after a literal has written every field,
+   object at dest. One that may fail is not among them: the class below
+   calls it and handles its error, by `C-10` of docs/v2-spec.md.
+   DESIGN: `construct` runs after every field has its first value, whether
+   `T()`, a default or the literal of a class below t made the object, and
    base first down the chain. A base therefore sees its own fields
    before the class below it adds to them. A class without one adds
    nothing. */
@@ -304,7 +306,7 @@ void lower_run_construct(struct lowerer *l, const struct type *t,
         const struct item *m = t->members[i];
         if (m->kind != ITEM_FN || !lower_same_name(&m->name, &construct_name) ||
             m->symbol == NULL || !lower_has_body(m) ||
-            m->symbol->type->param_count != 1) {
+            m->symbol->type->param_count != 1 || m->may_fail) {
             continue;
         }
         ir_call(l->f, l->b, IR_VOID,

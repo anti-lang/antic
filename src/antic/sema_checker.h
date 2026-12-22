@@ -529,6 +529,11 @@ void sema_resolve_origin(struct checker *c, struct stmt *s);
 struct type *sema_caught_error(struct checker *c, struct type *result);
 void sema_refuse_try_on_optional(struct checker *c, struct pos at);
 bool sema_in_failing_function(const struct checker *c);
+/* The `construct` that the class t itself declares, or NULL. */
+struct item *sema_construct_of(const struct type *t);
+/* Refuse a literal of a class t with a `construct`, by C-9. */
+bool sema_refuse_made_by_literal(struct checker *c, struct pos pos,
+                                 const struct type *t);
 /* Mark the failing call that is the whole value e of a statement, a `let`,
    an `=` or a `return`. */
 void sema_place_failing(struct expr *e);
@@ -612,8 +617,8 @@ extern const struct root_fn sema_root_fns[SEMA_ROOT_COUNT];
 
 /* Check the class model of every type with fields of the module. */
 void sema_check_classes(struct checker *c);
-/* Refuse a `construct` with arguments of the class of it that can end
-   without setting a field that has no default. */
+/* Refuse a `construct` that can end without setting a field that has no
+   default. */
 void sema_check_construct_sets(struct checker *c, const struct item *it);
 
 /* sema_chain.c */

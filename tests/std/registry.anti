@@ -82,7 +82,9 @@ fn main() -> int
 		return 4;
 	}
 
-	let first = alloc Point { x: 8, y: 9 };
+	let first = alloc Point();
+	first.x = 8;
+	first.y = 19;
 	let made = alloc Marked { x: 5, y: 6, tag: 7, next: first, ratio: 2.25 };
 	let b = text.Builder { };
 	made.serialize(&b);

@@ -1,0 +1,20 @@
+exit 0
+socket gone
+part gone
+value 8
+socket gone
+part gone
+heap 7
+stream gone
+socket gone
+part gone
+below 6
+socket gone
+part gone
+below fails itself -8
+part gone
+value fails -7
+part gone
+heap fails -7
+part gone
+base fails -7

@@ -15,8 +15,10 @@ class Puppy inherits dog.Dog
 {
 	pub age: int = 0,
 
-	fn construct(self)
+	fn construct(self, tail: int, age: int)
 	{
+		self.super.construct(tail);
+		self.age = age;
 		printf("puppy %d\n".ptr, self.tail as c.int);
 	}
 
@@ -39,14 +41,14 @@ class Cat inherits animal.Pet
 
 fn scope()
 {
-	let v = dog.Dog { tail: 5 };
+	let v = dog.Dog(5);
 	printf("scope %d\n".ptr, v.tail as c.int);
 }
 
 fn main() -> int
 {
 	scope();
-	let p = alloc Puppy { tail: 3, age: 1 };
+	let p = alloc Puppy(3, 1);
 	let a: *animal.Animal = p;
 	let d: *dog.Dog = dog.make();
 	let b: *animal.Animal = d;

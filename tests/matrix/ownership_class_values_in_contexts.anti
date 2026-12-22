@@ -17,8 +17,9 @@ class Key
 {
 	pub n: int = 0,
 
-	fn construct(self)
+	fn construct(self, n: int)
 	{
+		self.n = n;
 		live += 1;
 	}
 
@@ -58,8 +59,8 @@ class Maker<T>
 
 	pub fn make(self, n: int) -> int
 	{
-		let k = Key { n: n };
-		let p = Pair { first: Key { n: n + 1 }, second: Key { n: n + 2 }, n: n };
+		let k = Key(n);
+		let p = Pair { first: Key(n + 1), second: Key(n + 2), n: n };
 		return p.first.n + k.n;
 	}
 }
@@ -84,44 +85,44 @@ fn call(f: fn(int) -> int, n: int) -> int
 
 fn in_a_let()
 {
-	let a = Key { n: 1 };
-	let b = Key { n: 2 };
+	let a = Key(1);
+	let b = Key(2);
 	{
-		let c = Key { n: 3 };
+		let c = Key(3);
 	}
 	printf(" |".ptr);
 }
 
 fn in_a_field()
 {
-	let p = Pair { first: Key { n: 1 }, second: Key { n: 2 }, n: 9 };
+	let p = Pair { first: Key(1), second: Key(2), n: 9 };
 	p.first.n = 5;
 }
 
 fn in_an_array()
 {
-	let row = [Key { n: 1 }, Key { n: 2 }, Key { n: 3 }];
+	let row = [Key(1), Key(2), Key(3)];
 	row[1].n = 7;
 	let plain = [Plain { b: 1 }; 3];
 	printf(" sum %d".ptr, (plain[0].b + plain[2].a) as c.int);
-	let held = Row { keys: [Key { n: 11 }, Key { n: 12 }] };
+	let held = Row { keys: [Key(11), Key(12)] };
 }
 
 fn in_an_object()
 {
-	let p = alloc Pair { first: Key { n: 1 }, second: Key { n: 2 }, n: 8 };
-	let k = Key { n: 3 };
+	let p = alloc Pair { first: Key(1), second: Key(2), n: 8 };
+	let k = Key(3);
 	delete(p);
 }
 
 fn in_a_loop()
 {
 	for i in 0..3 {
-		let k = Key { n: i };
+		let k = Key(i);
 		if i == 1 {
 			continue;
 		}
-		let l = Key { n: i + 10 };
+		let l = Key(i + 10);
 	}
 }
 
@@ -129,11 +130,11 @@ fn in_an_arm(n: int) -> int
 {
 	switch n {
 		1 => {
-			let k = Key { n: 1 };
+			let k = Key(1);
 			return k.n;
 		},
 		else => {
-			let k = Key { n: 2 };
+			let k = Key(2);
 		},
 	}
 	return 0;
@@ -142,17 +143,17 @@ fn in_an_arm(n: int) -> int
 fn in_a_handler() -> int
 {
 	let n = failing(1) catch {
-		let k = Key { n: 1 };
+		let k = Key(1);
 		yield k.n + 1;
 	};
-	let k = Key { n: n };
+	let k = Key(n);
 	return k.n;
 }
 
 fn in_a_closure() -> int
 {
 	return call(fn(v) {
-		let k = Key { n: v };
+		let k = Key(v);
 		return k.n;
 	}, 4);
 }
@@ -186,7 +187,7 @@ fn main() -> int
 	m.make(20);
 	line("generic");
 	{
-		let k = Key { n: 1 };
+		let k = Key(1);
 		by_address(&k);
 		by_address(&k);
 	}

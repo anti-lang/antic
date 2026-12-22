@@ -36,8 +36,9 @@ class Part
 {
 	pub n: int = 0,
 
-	fn construct(self)
+	fn construct(self, n: int)
 	{
+		self.n = n;
 		parts_made += 1;
 	}
 
@@ -53,6 +54,7 @@ class Whole inherits Part
 
 	fn construct(self, m: int) may fail
 	{
+		self.super.construct(0);
 		if m < 0 {
 			fail "below zero";
 		}
@@ -69,13 +71,14 @@ class Whole inherits Part
 fn in_function(e: *Env, k: int) -> int
 {
 	let acc = 0;
-	let part = Part { n: k };
-	let heap = alloc Part { n: k + 1 };
+	let part = Part(k);
+	let heap = alloc Part(k + 1);
 	let whole = alloc Whole(k + 2) catch fatal;
 	let local = Whole(k + 3) catch fatal;
 	let bad = alloc Whole(0 - k) catch {
 		acc += 1000;
-		yield alloc Whole { m: 0 };
+		let spare = alloc Whole(0) catch fatal;
+		yield spare;
 	};
 	acc += part.n + heap.n + whole.m + local.m + bad.m;
 	delete(heap);
@@ -91,13 +94,14 @@ class Host
 	pub fn in_method(self, e: *Env, k: int) -> int
 	{
 		let acc = self.base;
-		let part = Part { n: k };
-		let heap = alloc Part { n: k + 1 };
+		let part = Part(k);
+		let heap = alloc Part(k + 1);
 		let whole = alloc Whole(k + 2) catch fatal;
 		let local = Whole(k + 3) catch fatal;
 		let bad = alloc Whole(0 - k) catch {
 			acc += 1000;
-			yield alloc Whole { m: 0 };
+			let spare = alloc Whole(0) catch fatal;
+			yield spare;
 		};
 		acc += part.n + heap.n + whole.m + local.m + bad.m;
 		delete(heap);
@@ -112,13 +116,14 @@ fn in_loop(e: *Env, k: int) -> int
 	let acc = 0;
 	for turn in 0..2 {
 		acc += turn;
-		let part = Part { n: k };
-		let heap = alloc Part { n: k + 1 };
+		let part = Part(k);
+		let heap = alloc Part(k + 1);
 		let whole = alloc Whole(k + 2) catch fatal;
 		let local = Whole(k + 3) catch fatal;
 		let bad = alloc Whole(0 - k) catch {
 			acc += 1000;
-			yield alloc Whole { m: 0 };
+			let spare = alloc Whole(0) catch fatal;
+			yield spare;
 		};
 		acc += part.n + heap.n + whole.m + local.m + bad.m;
 		delete(heap);
@@ -134,13 +139,14 @@ fn in_arm(e: *Env, k: int) -> int
 	switch k {
 		100 => acc = -5,
 		else => {
-			let part = Part { n: k };
-			let heap = alloc Part { n: k + 1 };
+			let part = Part(k);
+			let heap = alloc Part(k + 1);
 			let whole = alloc Whole(k + 2) catch fatal;
 			let local = Whole(k + 3) catch fatal;
 			let bad = alloc Whole(0 - k) catch {
 				acc += 1000;
-				yield alloc Whole { m: 0 };
+				let spare = alloc Whole(0) catch fatal;
+				yield spare;
 			};
 			acc += part.n + heap.n + whole.m + local.m + bad.m;
 			delete(heap);
@@ -163,13 +169,14 @@ fn in_if_let(e: *Env, start: int) -> int
 {
 	let acc = 0;
 	if let k = hold(start) {
-		let part = Part { n: k };
-		let heap = alloc Part { n: k + 1 };
+		let part = Part(k);
+		let heap = alloc Part(k + 1);
 		let whole = alloc Whole(k + 2) catch fatal;
 		let local = Whole(k + 3) catch fatal;
 		let bad = alloc Whole(0 - k) catch {
 			acc += 1000;
-			yield alloc Whole { m: 0 };
+			let spare = alloc Whole(0) catch fatal;
+			yield spare;
 		};
 		acc += part.n + heap.n + whole.m + local.m + bad.m;
 		delete(heap);
@@ -186,13 +193,14 @@ fn in_defer(e: *Env, k: int, out: *int)
 	let acc = 0;
 	defer *out = acc;
 	defer {
-		let part = Part { n: k };
-		let heap = alloc Part { n: k + 1 };
+		let part = Part(k);
+		let heap = alloc Part(k + 1);
 		let whole = alloc Whole(k + 2) catch fatal;
 		let local = Whole(k + 3) catch fatal;
 		let bad = alloc Whole(0 - k) catch {
 			acc += 1000;
-			yield alloc Whole { m: 0 };
+			let spare = alloc Whole(0) catch fatal;
+			yield spare;
 		};
 		acc += part.n + heap.n + whole.m + local.m + bad.m;
 		delete(heap);
@@ -211,13 +219,14 @@ fn in_catch(e: *Env, k: int) -> int
 {
 	let acc = 0;
 	always() catch {
-		let part = Part { n: k };
-		let heap = alloc Part { n: k + 1 };
+		let part = Part(k);
+		let heap = alloc Part(k + 1);
 		let whole = alloc Whole(k + 2) catch fatal;
 		let local = Whole(k + 3) catch fatal;
 		let bad = alloc Whole(0 - k) catch {
 			acc += 1000;
-			yield alloc Whole { m: 0 };
+			let spare = alloc Whole(0) catch fatal;
+			yield spare;
 		};
 		acc += part.n + heap.n + whole.m + local.m + bad.m;
 		delete(heap);
@@ -236,13 +245,14 @@ fn in_closure(e: *Env, start: int) -> int
 {
 	let acc = 0;
 	apply(start, fn(k) {
-		let part = Part { n: k };
-		let heap = alloc Part { n: k + 1 };
+		let part = Part(k);
+		let heap = alloc Part(k + 1);
 		let whole = alloc Whole(k + 2) catch fatal;
 		let local = Whole(k + 3) catch fatal;
 		let bad = alloc Whole(0 - k) catch {
 			acc += 1000;
-			yield alloc Whole { m: 0 };
+			let spare = alloc Whole(0) catch fatal;
+			yield spare;
 		};
 		acc += part.n + heap.n + whole.m + local.m + bad.m;
 		delete(heap);
@@ -255,7 +265,7 @@ fn in_closure(e: *Env, start: int) -> int
 worker fn in_worker(k: int) -> int
 {
 	let acc = 0;
-	let part = Part { n: k };
+	let part = Part(k);
 	let local = Whole(k + 3) catch fatal;
 	acc += part.n + local.m;
 	let bad = Whole(0 - k) catch {
@@ -275,13 +285,14 @@ fn run_worker(e: *Env, k: int) -> int
 fn in_generic<T>(e: *Env, k: int) -> int
 {
 	let acc = size_of(T) as int * 10000;
-	let part = Part { n: k };
-	let heap = alloc Part { n: k + 1 };
+	let part = Part(k);
+	let heap = alloc Part(k + 1);
 	let whole = alloc Whole(k + 2) catch fatal;
 	let local = Whole(k + 3) catch fatal;
 	let bad = alloc Whole(0 - k) catch {
 		acc += 1000;
-		yield alloc Whole { m: 0 };
+		let spare = alloc Whole(0) catch fatal;
+		yield spare;
 	};
 	acc += part.n + heap.n + whole.m + local.m + bad.m;
 	delete(heap);
@@ -297,13 +308,14 @@ class Inner
 	pub fn run(self, e: *Env, k: int) -> int
 	{
 		let acc = self.base;
-		let part = Part { n: k };
-		let heap = alloc Part { n: k + 1 };
+		let part = Part(k);
+		let heap = alloc Part(k + 1);
 		let whole = alloc Whole(k + 2) catch fatal;
 		let local = Whole(k + 3) catch fatal;
 		let bad = alloc Whole(0 - k) catch {
 			acc += 1000;
-			yield alloc Whole { m: 0 };
+			let spare = alloc Whole(0) catch fatal;
+			yield spare;
 		};
 		acc += part.n + heap.n + whole.m + local.m + bad.m;
 		delete(heap);

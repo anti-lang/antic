@@ -1,0 +1,19 @@
+//! `T()` names no field, so a `construct` without arguments sets every field
+//! without a default, as one with arguments does. [C-9]
+
+class Half
+{
+	pub a: int,
+	pub b: int,
+
+	fn construct(self)
+	{
+		self.a = 1;
+	}
+}
+
+fn main() -> int
+{
+	let h = Half();
+	return h.b;
+}

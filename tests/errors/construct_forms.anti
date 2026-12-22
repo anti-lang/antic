@@ -1,8 +1,7 @@
 //! The forms of `construct` the checker refuses. A `construct` that can fail is
-//! written `may fail`, one without arguments cannot fail, and the base's
-//! `construct` is called at the top of the body of the one below. A class that
-//! declares no `construct` is built by a literal, although its base declares
-//! one with arguments.
+//! written `may fail` and names no result. The base's `construct` is called at
+//! the top of the body of the one below. A class that declares no `construct`
+//! is refused where its base has one with parameters.
 import anti.lang;
 
 class Written
@@ -20,9 +19,10 @@ class Idle
 {
 	pub n: int = 0,
 
-	fn construct(self) may fail
+	fn construct(self) -> int may fail
 	{
 		self.n = 1;
+		return 1;
 	}
 }
 

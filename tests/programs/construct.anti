@@ -1,6 +1,6 @@
-//! `construct` runs after a literal, base first down the chain, and a local of
-//! a class that owns memory or declares `destruct` is torn down at the end of
-//! its block.
+//! `T()` runs `construct` base first down the chain, and a local of a class
+//! that owns memory or declares `destruct` is torn down at the end of its
+//! block.
 
 import anti.c;
 
@@ -40,7 +40,7 @@ class Derived inherits Base
 
 fn scope()
 {
-	let d = Derived { };
+	let d = Derived();
 	printf("inside %d %d\n".ptr, d.n as c.int, d.m as c.int);
 }
 
@@ -48,7 +48,7 @@ fn main() -> int
 {
 	scope();
 	printf("after\n".ptr);
-	let heap = alloc Derived { n: 5 };
+	let heap = alloc Derived();
 	printf("heap %d %d\n".ptr, heap.n as c.int, heap.m as c.int);
 	delete(heap);
 	return 0;

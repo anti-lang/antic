@@ -1,13 +1,13 @@
-//! A `construct` with arguments is the one its class declares. A class that
-//! declares none is built by a literal, whatever its base declares.
+//! A `construct` is the one its class declares. A class that declares none is
+//! made by its literal, whatever its base declares.
 
 class Base
 {
-	pub n: int,
+	pub n: int = 0,
 
-	fn construct(self, n: int)
+	fn construct(self)
 	{
-		self.n = n;
+		self.n = 1;
 	}
 }
 

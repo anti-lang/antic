@@ -673,8 +673,7 @@ static void check_operator_names(struct checker *c, const struct item *it,
 }
 
 /* DESIGN: one `construct` per class, and every alternative is a static
-   function with a name of its own. A `construct` without arguments
-   cannot fail and returns nothing. */
+   function with a name of its own. */
 static void check_one_construct(struct checker *c, const struct item *it)
 {
     const struct item *first = NULL;
@@ -709,11 +708,83 @@ static void check_one_construct(struct checker *c, const struct item *it)
         if (!m->has_self) {
             sema_error_at(c, m->name_pos,
                           "`construct` takes `self` as its first parameter");
-        } else if (m->param_count == 0 && m->result != NULL) {
-            sema_error_at(c, m->name_pos, "a `construct` without "
-                          "arguments cannot fail and returns nothing");
         }
     }
+}
+
+/* What the statement s of a `construct` of the class t calls. */
+enum base_call {
+    BASE_CALL_NONE,     /* no `construct` of a base */
+    BASE_CALL_REACHES,  /* the one of base, the nearest that has one */
+    BASE_CALL_PASSES    /* one above base, as `self.super.super` can name */
+};
+
+static enum base_call base_call_of(const struct type *t, const struct stmt *s,
+                                   const struct type *base)
+{
+    const struct expr *e;
+
+    if (s->kind != STMT_EXPR) {
+        return BASE_CALL_NONE;
+    }
+    e = s->as.expr;
+    if (e->kind != EXPR_CALL || e->as.call.callee->kind != EXPR_FIELD ||
+        !sema_name_is(&e->as.call.callee->as.field.name, "construct")) {
+        return BASE_CALL_NONE;
+    }
+    /* Each `super` goes up one class. */
+    e = e->as.call.callee->as.field.base;
+    if (e->kind != EXPR_FIELD || !sema_name_is(&e->as.field.name, "super")) {
+        return BASE_CALL_NONE;
+    }
+    while (t != base && e->kind == EXPR_FIELD &&
+           sema_name_is(&e->as.field.name, "super")) {
+        t = t->base;
+        e = e->as.field.base;
+    }
+    return e->kind == EXPR_NAME ? BASE_CALL_REACHES : BASE_CALL_PASSES;
+}
+
+/* DESIGN: a base whose `construct` takes parameters is never left half
+   made, by `C-10` of docs/v2-spec.md, so the class below has a
+   `construct` that calls it first. A `construct` without parameters that
+   may fail has an error to handle, so it is called the same way. Any
+   other `construct` of a base runs by itself, after the defaults. A call
+   that passes the nearest `construct` would run the one above it twice,
+   so it is refused as a missing one. */
+static void require_base_construct(struct checker *c, const struct item *it,
+                                   const struct type *t)
+{
+    const struct type *base = t->base;
+    const struct item *own = sema_construct_of(t);
+    const struct item *needed = NULL;
+    bool required;
+    size_t i;
+
+    while (base != NULL && base->kind == TYPE_CLASS &&
+           (needed = sema_construct_of(base)) == NULL) {
+        base = base->base;
+    }
+    if (needed == NULL || !needed->has_self) {
+        return;
+    }
+    required = needed->param_count > 0 || needed->may_fail;
+    /* A call below the first statement has the refusal of its place from
+       refuse_lifecycle_call, so it counts here. */
+    for (i = 0; own != NULL && own->body != NULL && i < own->body->count;
+         i++) {
+        enum base_call call = base_call_of(t, own->body->stmts[i], base);
+        if (call == BASE_CALL_REACHES) {
+            return;
+        }
+        required = required || call == BASE_CALL_PASSES;
+    }
+    if (!required) {
+        return;
+    }
+    sema_error_at(c, own != NULL ? own->name_pos : it->name_pos,
+                  "`%.*s` must call the `construct` of `%s`",
+                  (int)it->name.length, it->name.text, sema_tn(base));
 }
 
 /* DESIGN: an abstract class has no complete value. It stands as a base
@@ -965,6 +1036,9 @@ void sema_check_classes(struct checker *c)
         require_filled_chain(c, it, t);
         check_operator_names(c, it, t);
         check_one_construct(c, it);
+        if (it->kind == ITEM_CLASS) {
+            require_base_construct(c, it, t);
+        }
         check_interfaces(c, it, t);
     }
 }
@@ -1105,11 +1179,11 @@ bool sema_descends_from(const struct type *a, const struct type *b)
     return false;
 }
 
-/* DESIGN: a `construct` with arguments makes the object without a
-   literal, so it sets every field that has no default. A path that
-   succeeds ends at a `return;` or at the closing brace. Each such path
-   assigns each such field of the chain, or calls the `construct` of a
-   base, which sets the fields from that base up. The checker refuses
+/* DESIGN: `T(args)` makes the object without a literal, so it sets
+   every field that has no default. A path that succeeds ends at a
+   `return;` or at the closing brace. Each such path assigns each such
+   field of the class and of each base up to the first with a
+   `construct`, which sets the fields from there up. The checker refuses
    the construct and names the field otherwise. A path that fails leaves
    no object behind and needs nothing. It is definite assignment, as a
    local has it, applied to the fields of self. A loop body may not run,
@@ -1118,8 +1192,10 @@ struct required {
     const struct item *fn;
     const struct type *owner;
     const struct struct_field **fields;
-    const struct type **levels;
     size_t count;
+    /* The walk is in the handler of the call of the base's `construct`,
+       where the base has failed. */
+    bool base_failed;
 };
 
 static bool sets_block(struct checker *c, const struct required *r,
@@ -1128,13 +1204,18 @@ static bool sets_block(struct checker *c, const struct required *r,
 static bool sets_stmt(struct checker *c, const struct required *r,
                       const struct stmt *s, bool *set);
 
-/* Report the first field that a path which succeeds at pos leaves
-   unset. */
+/* Report a path which succeeds at pos after the base failed, or else the
+   first field that it leaves unset. */
 static void require_set(struct checker *c, const struct required *r,
                         const bool *set, struct pos pos)
 {
     size_t i;
 
+    if (r->base_failed) {
+        sema_error_at(c, pos, "`construct` of `%s` succeeds after the "
+                      "`construct` of its base failed", sema_tn(r->owner));
+        return;
+    }
     for (i = 0; i < r->count && set[i]; i++) {
     }
     if (i < r->count) {
@@ -1171,34 +1252,25 @@ static void set_target(const struct required *r, const struct expr *target,
     }
 }
 
-/* Mark every field from the class whose `construct` e calls up, when e
-   is the call of a base's `construct`. */
-static void set_by_base(const struct required *r, const struct expr *e,
-                        bool *set)
+/* Whether s calls the `construct` of a base. The checker made the call
+   of `self.super.construct` a call of that function by name.
+   DESIGN: a base is never left half made, by `C-10` of docs/v2-spec.md.
+   A `construct` that fails tore its part down, so no path of the handler
+   goes on in the class below or returns as if it succeeded. */
+static bool is_base_construct_call(const struct required *r,
+                                   const struct stmt *s)
 {
-    const struct item *callee;
-    const struct type *from;
-    const struct type *up;
-    size_t i;
+    const struct expr *callee;
+    const struct item *made;
 
-    if (e == NULL || e->kind != EXPR_CALL ||
-        e->as.call.callee->kind != EXPR_NAME ||
-        e->as.call.callee->symbol == NULL) {
-        return;
+    if (s->kind != STMT_EXPR || s->as.expr->kind != EXPR_CALL) {
+        return false;
     }
-    callee = e->as.call.callee->symbol->item;
-    if (callee == NULL || callee == r->fn ||
-        !sema_name_is(&callee->name, "construct")) {
-        return;
-    }
-    from = sema_declaring_class(callee);
-    for (up = from; up != NULL && up->kind == TYPE_CLASS; up = up->base) {
-        for (i = 0; i < r->count; i++) {
-            if (r->levels[i] == up) {
-                set[i] = true;
-            }
-        }
-    }
+    callee = s->as.expr->as.call.callee;
+    made = callee->kind == EXPR_NAME && callee->symbol != NULL
+               ? callee->symbol->item : NULL;
+    return made != NULL && made != r->fn && made->has_self &&
+           sema_name_is(&made->name, "construct");
 }
 
 /* The handler of a failing call runs on a path of its own. What it
@@ -1243,8 +1315,15 @@ static bool sets_stmt(struct checker *c, const struct required *r,
         }
         return true;
     case STMT_EXPR:
-        set_by_base(r, s->as.expr, set);
-        if (s->as.expr->kind == EXPR_CALL) {
+        if (is_base_construct_call(r, s)) {
+            struct required failed = *r;
+            const struct handler *h = &s->as.expr->as.call.handler;
+            failed.base_failed = true;
+            if (h->kind == HANDLE_BLOCK && h->body != NULL &&
+                sets_block(c, &failed, h->body, copy)) {
+                require_set(c, &failed, copy, h->body->end);
+            }
+        } else if (s->as.expr->kind == EXPR_CALL) {
             sets_handler(c, r, &s->as.expr->as.call.handler, set);
         }
         /* A call of a function that returns `never` ends the path. */
@@ -1341,7 +1420,7 @@ void sema_check_construct_sets(struct checker *c, const struct item *it)
     size_t i;
 
     if (owner == NULL || owner->kind != TYPE_CLASS || !it->has_self ||
-        it->param_count == 0 || !sema_name_is(&it->name, "construct") ||
+        !sema_name_is(&it->name, "construct") ||
         it->body == NULL) {
         return;
     }
@@ -1351,9 +1430,10 @@ void sema_check_construct_sets(struct checker *c, const struct item *it)
     r.fn = it;
     r.owner = owner;
     r.fields = types_alloc_array(c->arena, n + 1, sizeof *r.fields);
-    r.levels = types_alloc_array(c->arena, n + 1, sizeof *r.levels);
     r.count = 0;
-    for (up = owner; up != NULL && up->kind == TYPE_CLASS; up = up->base) {
+    for (up = owner; up != NULL && up->kind == TYPE_CLASS &&
+                     (up == owner || sema_construct_of(up) == NULL);
+         up = up->base) {
         for (i = 0; i < up->field_count; i++) {
             const struct struct_field *f = &up->fields[i];
             if (f->form != FIELD_PLAIN ||
@@ -1362,11 +1442,12 @@ void sema_check_construct_sets(struct checker *c, const struct item *it)
                 (sema_field_is_open(f) && sema_type_has_default(f->type))) {
                 continue;
             }
-            r.fields[r.count] = f;
-            r.levels[r.count++] = up;
+            r.fields[r.count++] = f;
         }
     }
-    if (r.count == 0) {
+    r.base_failed = false;
+    if (r.count == 0 && (it->body->count == 0 ||
+                         !is_base_construct_call(&r, it->body->stmts[0]))) {
         return;
     }
     set = arena_alloc(c->arena, r.count + 1);

@@ -31,7 +31,7 @@ class Machine
 
 	fn construct(self, n: int) may fail
 	{
-		let part = alloc Part { };
+		let part = alloc Part();
 		let kept = false;
 		defer {
 			if !kept {
@@ -68,7 +68,7 @@ class Frame
 
 	fn construct(self, n: int)
 	{
-		self.part = alloc Part { };
+		self.part = alloc Part();
 		self.n = n;
 	}
 }

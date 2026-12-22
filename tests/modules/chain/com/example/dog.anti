@@ -11,8 +11,9 @@ pub class Dog inherits animal.Animal
 {
 	pub tail: int = 1,
 
-	fn construct(self)
+	fn construct(self, tail: int)
 	{
+		self.tail = tail;
 		printf("dog %d %d\n".ptr, self.legs as c.int, self.tail as c.int);
 	}
 
@@ -25,5 +26,5 @@ pub class Dog inherits animal.Animal
 /// A dog that this module allocates.
 pub fn make() -> *Dog
 {
-	return alloc Dog { tail: 2 };
+	return alloc Dog(2);
 }

@@ -19,11 +19,6 @@ class Plain
 	pub high: u8 : 4 = 9,
 	pub f: fn() -> int = seven,
 
-	fn construct(self)
-	{
-		self.f = seven;
-	}
-
 	pub fn call(self) -> int
 	{
 		return self.f();

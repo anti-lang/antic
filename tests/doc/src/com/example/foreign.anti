@@ -33,6 +33,10 @@ pub class Keeper
 /// A generator of its own.
 pub abstract class Quiet inherits random.Random
 {
+	fn construct(self)
+	{
+		self.super.construct(1);
+	}
 }
 
 /// A builder of its own.

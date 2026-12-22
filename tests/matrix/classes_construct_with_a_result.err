@@ -1,1 +1,1 @@
-classes_construct_with_a_result.anti:7:5: error: a `construct` without arguments cannot fail and returns nothing
+classes_construct_with_a_result.anti:7:24: error: `construct` returns nothing, and one that can fail is written `may fail`

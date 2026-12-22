@@ -123,7 +123,7 @@ fn main() -> int
 	let w = Word { whole: 0x0102 };
 	let l = Level.High;
 	let row: [2]int = [5, /*# in a literal */ 6]; //# after a statement
-	let c = Counter { };
+	let c = Counter();
 	let named: *Named = &c;
 	printf("%lld %lld %lld %d %d %lld %lld %lld %d %lld %lld\n".ptr, LIMIT, p.x, p.y,
 		w.low as c.int, (l == Level.High) as c.int, row[1], c.bump(),

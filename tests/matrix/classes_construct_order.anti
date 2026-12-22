@@ -1,5 +1,6 @@
-//! The order in which `construct` and `destruct` run. A literal and an `alloc`
-//! run `construct` base first down the chain, after the defaults and after the
+//! The order in which `construct` and `destruct` run. `T(args)`, `alloc
+//! T(args)` and the literal of a class without a `construct` run each
+//! `construct` base first down the chain, after the defaults and after the
 //! `construct` of every class value the object holds inline. `delete` and the
 //! end of a block run the `destruct` of each class before what that class owns,
 //! and its base after both. An array goes last to first. A `construct` that
@@ -11,12 +12,16 @@ import anti.lang;
 
 extern fn printf(format: ?*byte, ...) -> c.int;
 
+let wheels_made: int = 0;
+
 class Wheel
 {
 	pub id: int = 0,
 
 	fn construct(self)
 	{
+		wheels_made += 1;
+		self.id = wheels_made;
 		printf("  construct Wheel %d\n".ptr, self.id as c.int);
 	}
 
@@ -57,6 +62,10 @@ class Car inherits Vehicle
 	}
 }
 
+class Van inherits Car
+{
+}
+
 class Taxi inherits Car
 {
 	pub fare: int,
@@ -80,18 +89,18 @@ fn main() -> int
 {
 	printf("a literal of a derived class, torn down at the end of its block\n".ptr);
 	{
-		let car = Car { name: 2, front: Wheel { id: 20 } };
+		let van = Van { name: 2, front: Wheel() };
 	}
 	printf("an inline field that takes its default\n".ptr);
 	{
-		let car = Car { name: 3 };
+		let van = Van { name: 3 };
 	}
 	printf("alloc, an owned object and delete\n".ptr);
-	let heap = alloc Car { name: 4, front: Wheel { id: 40 }, spare: alloc Wheel { id: 41 } };
+	let heap = alloc Van { name: 4, front: Wheel(), spare: alloc Wheel() };
 	delete(heap);
 	printf("an array, last to first\n".ptr);
 	{
-		let wheels = [Wheel { id: 60 }, Wheel { id: 61 }, Wheel { id: 62 }];
+		let wheels = [Wheel(), Wheel(), Wheel()];
 	}
 	printf("a construct with arguments\n".ptr);
 	{

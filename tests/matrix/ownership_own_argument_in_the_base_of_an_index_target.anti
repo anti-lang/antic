@@ -12,8 +12,9 @@ class Box
 {
 	pub n: int = 0,
 
-	fn construct(self)
+	fn construct(self, n: int)
 	{
+		self.n = n;
 		live += 1;
 	}
 
@@ -38,7 +39,7 @@ fn alive() -> c.int
 fn assigned() -> c.int
 {
 	let store = [0, 0, 0, 0];
-	let b = Box { n: 4 };
+	let b = Box(4);
 	slots(&b, store[0..4])[0] = 2;
 	return (store[0] + store[3]) as c.int;
 }
@@ -46,7 +47,7 @@ fn assigned() -> c.int
 fn compound() -> c.int
 {
 	let store = [1, 0, 0, 0];
-	let b = Box { n: 6 };
+	let b = Box(6);
 	slots(&b, store[0..4])[0] += 2;
 	return (store[0] + store[3]) as c.int;
 }

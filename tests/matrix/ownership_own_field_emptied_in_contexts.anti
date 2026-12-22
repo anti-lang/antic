@@ -16,8 +16,9 @@ class Node
 {
 	pub value: int = 0,
 
-	fn construct(self)
+	fn construct(self, value: int)
 	{
+		self.value = value;
 		live += 1;
 	}
 
@@ -65,7 +66,7 @@ class Inner
 
 	pub fn run(self, k: int) -> int
 	{
-		self.h.head = alloc Node { value: k };
+		self.h.head = alloc Node(k);
 		let n = self.h.head;
 		self.h.head = none;
 		return gone(n, &self.h);
@@ -85,7 +86,7 @@ fn in_loop(k: int) -> int
 {
 	let total = 0;
 	for i in 0..2 {
-		let h = Holder { head: alloc Node { value: k + i } };
+		let h = Holder { head: alloc Node(k + i) };
 		let n = h.head;
 		h.head = none;
 		total += gone(n, &h);
@@ -95,7 +96,7 @@ fn in_loop(k: int) -> int
 
 fn in_switch(k: int) -> int
 {
-	let h = Holder { head: alloc Node { value: k } };
+	let h = Holder { head: alloc Node(k) };
 	let got = 0;
 	switch k {
 		3 => {
@@ -111,7 +112,7 @@ fn in_switch(k: int) -> int
 fn in_if_let(k: int) -> int
 {
 	if let v = held(k) {
-		let h = Holder { head: alloc Node { value: v } };
+		let h = Holder { head: alloc Node(v) };
 		let n = h.head;
 		h.head = none;
 		return gone(n, &h);
@@ -121,7 +122,7 @@ fn in_if_let(k: int) -> int
 
 fn in_defer(k: int, out: *int)
 {
-	let h = Holder { head: alloc Node { value: k } };
+	let h = Holder { head: alloc Node(k) };
 	defer {
 		let n = h.head;
 		h.head = none;
@@ -131,7 +132,7 @@ fn in_defer(k: int, out: *int)
 
 fn in_catch(k: int) -> int
 {
-	let h = Holder { head: alloc Node { value: k } };
+	let h = Holder { head: alloc Node(k) };
 	let got = failing(k) catch e {
 		let n = h.head;
 		h.head = none;
@@ -147,7 +148,7 @@ fn call(f: fn(int) -> int, k: int) -> int
 
 fn in_closure(k: int) -> int
 {
-	let h = Holder { head: alloc Node { value: k } };
+	let h = Holder { head: alloc Node(k) };
 	return call(fn(v) {
 		let n = h.head;
 		h.head = none;
@@ -161,7 +162,7 @@ worker fn tally(part: []int) -> int
 {
 	let total = 0;
 	for v in part {
-		let h = Holder { head: alloc Node { value: v } };
+		let h = Holder { head: alloc Node(v) };
 		let taken = h.head;
 		h.head = none;
 		let n = taken else {

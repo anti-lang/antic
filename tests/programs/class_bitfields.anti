@@ -19,7 +19,10 @@ class Packed inherits Base
 {
 	pub high: u8 : 4 = 9,
 	pub mid: i8 : 3 = -2,
+}
 
+class Made inherits Packed
+{
 	fn construct(self, high: u8)
 	{
 		self.high = high;
@@ -39,7 +42,7 @@ fn main() -> int
 	literal.mid = 3;
 	literal.low = 0;
 	show("assigned", &literal);
-	let made = Packed(12);
+	let made = Made(12);
 	show("construct", &made);
 	made.flag = 0;
 	made.high += 1;

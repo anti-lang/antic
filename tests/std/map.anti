@@ -35,8 +35,9 @@ class Item
 {
 	pub n: int = 0,
 
-	fn construct(self)
+	fn construct(self, n: int)
 	{
+		self.n = n;
 		live += 1;
 	}
 
@@ -164,12 +165,12 @@ fn pointers()
 	{
 		let m = Map<int, *Item> { };
 		for i in 0..3 {
-			m.set(i, alloc Item { n: i * 10 });
+			m.set(i, alloc Item(i * 10));
 		}
 		if let old = m.get(1) {
 			delete(old);
 		}
-		m.set(1, alloc Item { n: 11 });
+		m.set(1, alloc Item(11));
 		if let gone = m.remove(2) {
 			show(text.format(f"removed {gone.n}, {live} alive"));
 			delete(gone);

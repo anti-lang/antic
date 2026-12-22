@@ -22,8 +22,10 @@ class Key
 	pub n: int = 0,
 	pub own leaf: ?*Leaf = none,
 
-	fn construct(self)
+	fn construct(self, n: int, leaf: ?*Leaf)
 	{
+		self.n = n;
+		self.leaf = leaf;
 		live += 1;
 	}
 
@@ -53,11 +55,11 @@ fn failing(n: int) -> int may fail
 
 fn by_return(n: int) -> int
 {
-	let a = Key { n: 1, leaf: alloc Leaf { n: 1 } };
+	let a = Key(1, alloc Leaf { n: 1 });
 	{
-		let b = Key { n: 2, leaf: alloc Leaf { n: 2 } };
+		let b = Key(2, alloc Leaf { n: 2 });
 		if n > 0 {
-			let c = Key { n: 3, leaf: alloc Leaf { n: 3 } };
+			let c = Key(3, alloc Leaf { n: 3 });
 			return a.n + b.n + c.n;
 		}
 	}
@@ -68,11 +70,11 @@ fn by_break_and_continue(n: int) -> int
 {
 	let sum = 0;
 	for i in 0..n {
-		let a = Key { n: i, leaf: alloc Leaf { n: i } };
+		let a = Key(i, alloc Leaf { n: i });
 		if i == 1 {
 			continue;
 		}
-		let b = Key { n: i + 10, leaf: alloc Leaf { n: i + 10 } };
+		let b = Key(i + 10, alloc Leaf { n: i + 10 });
 		if i == 3 {
 			break;
 		}
@@ -83,9 +85,9 @@ fn by_break_and_continue(n: int) -> int
 
 fn by_fail(n: int, seen: *int) -> int may fail
 {
-	let a = Key { n: 1, leaf: alloc Leaf { n: 1 } };
+	let a = Key(1, alloc Leaf { n: 1 });
 	defer *seen = a.n + 100;
-	let b = Key { n: 2, leaf: alloc Leaf { n: 2 } };
+	let b = Key(2, alloc Leaf { n: 2 });
 	if n > 0 {
 		fail "refused";
 	}
@@ -94,17 +96,17 @@ fn by_fail(n: int, seen: *int) -> int may fail
 
 fn by_try(n: int) -> int may fail
 {
-	let a = Key { n: 1, leaf: alloc Leaf { n: 1 } };
+	let a = Key(1, alloc Leaf { n: 1 });
 	let m = try failing(n);
-	let b = Key { n: 2, leaf: alloc Leaf { n: 2 } };
+	let b = Key(2, alloc Leaf { n: 2 });
 	return a.n + b.n + m;
 }
 
 fn by_handler(n: int) -> int
 {
-	let a = Key { n: 1, leaf: alloc Leaf { n: 1 } };
+	let a = Key(1, alloc Leaf { n: 1 });
 	let m = failing(n) catch e {
-		let b = Key { n: 2, leaf: alloc Leaf { n: 2 } };
+		let b = Key(2, alloc Leaf { n: 2 });
 		return a.n + b.n;
 	};
 	return a.n + m;
@@ -113,7 +115,7 @@ fn by_handler(n: int) -> int
 fn by_block(n: int) -> int
 {
 	{
-		let a = Key { n: 1, leaf: alloc Leaf { n: 1 } };
+		let a = Key(1, alloc Leaf { n: 1 });
 		if n > 0 {
 			return a.n;
 		}
@@ -125,11 +127,11 @@ fn by_arm(n: int) -> int
 {
 	switch n {
 		0 => {
-			let a = Key { n: 1, leaf: alloc Leaf { n: 1 } };
+			let a = Key(1, alloc Leaf { n: 1 });
 			return a.n;
 		},
 		1 => {
-			let b = Key { n: 2, leaf: alloc Leaf { n: 2 } };
+			let b = Key(2, alloc Leaf { n: 2 });
 		},
 		else => {
 		},
@@ -145,18 +147,18 @@ fn call(f: fn(int) -> int, n: int) -> int
 fn by_closure(n: int) -> int
 {
 	return call(fn(v) {
-		let a = Key { n: v, leaf: alloc Leaf { n: v } };
+		let a = Key(v, alloc Leaf { n: v });
 		if v > 1 {
 			return a.n;
 		}
-		let b = Key { n: v + 1, leaf: alloc Leaf { n: v + 1 } };
+		let b = Key(v + 1, alloc Leaf { n: v + 1 });
 		return b.n;
 	}, n);
 }
 
 fn by_a_call_on_one_path(n: int) -> int
 {
-	let a = Key { n: 1, leaf: alloc Leaf { n: 1 } };
+	let a = Key(1, alloc Leaf { n: 1 });
 	if n > 0 {
 		return take(&a);
 	}

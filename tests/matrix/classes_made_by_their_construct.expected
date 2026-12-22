@@ -1,0 +1,10 @@
+exit 0
+let 6
+alloc 6
+own function 3
+field 12
+field without a default 6
+element 6
+repeat 6
+generic 7
+class below 6 8

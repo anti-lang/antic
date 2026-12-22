@@ -888,3 +888,13 @@ each, until Eddie reviews them.
 - `[provisional]` `B-4`: a constant bound of a part, a constant index into a constant `str`
   or `b"..."` and a constant count of `alloc [n]T` below zero are refused as well. Reason: `B-1` checks
   each in dev mode, and the first sentence of `B-4` covers what dev mode would stop.
+- `[provisional]` `C-10`: a `construct` of a base without parameters that cannot fail
+  runs by itself, base first, before the `construct` of the class below, and
+  `self.super.construct()` names that one run. Reason: the class below may not see the
+  fields of the base that only its `construct` sets.
+- `[provisional]` `C-10`: a class over a `construct` without parameters that may fail
+  calls it first as well, with the same refusal. Reason: a run without a call has no
+  handler for the error.
+- `[provisional]` `C-10`: a handler of `self.super.construct` that goes on or returns is
+  refused, "`construct` of `Circle` succeeds after the `construct` of its base failed".
+  Reason: the base that failed tore its part down, and the rule leaves no base half made.

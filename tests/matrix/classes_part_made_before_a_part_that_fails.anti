@@ -14,25 +14,30 @@ class Key
 	}
 }
 
+class Made
+{
+	pub n: int = 0,
+}
+
 class Pair
 {
-	pub a: Key,
+	pub a: Made,
 	pub b: Key,
 }
 
 fn elements() may fail
 {
-	let l = [Key { n: 1 }, try Key(-1)];
+	let l = [try Key(1), try Key(-1)];
 }
 
 fn fields() may fail
 {
-	let p = Pair { a: Key { n: 2 }, b: try Key(-1) };
+	let p = Pair { a: Made { n: 2 }, b: try Key(-1) };
 }
 
 fn fields_on_the_heap() may fail
 {
-	let p = alloc Pair { a: Key { n: 3 }, b: try Key(-1) };
+	let p = alloc Pair { a: Made { n: 3 }, b: try Key(-1) };
 	delete(p);
 }
 

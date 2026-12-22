@@ -44,9 +44,9 @@ fn main() -> int
 	let a: *Shape = alloc Square(2);
 	show(a);
 	show(alloc Square(3));
-	show(alloc Square { side: 4 });
+	show(alloc Square(4));
 	show(made(5));
-	let b: *Shape = alloc Square { side: 6 };
+	let b: *Shape = alloc Square(6);
 	show(b);
 	return 0;
 }

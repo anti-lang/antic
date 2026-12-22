@@ -990,9 +990,27 @@ static void assert_branch(struct lowerer *l, struct ir_operand cond,
    That is where the code after the block comes from. */
 static void lower_stmt_kind(struct lowerer *l, const struct stmt *s);
 
+/* DESIGN: a `construct` without parameters that cannot fail runs for
+   every object of a class below it, before the `construct` of that
+   class. `self.super.construct()` as the first statement of a body names
+   the run that came right before it, so the statement emits nothing and
+   the base runs once. */
+static bool names_a_finished_run(const struct stmt *s)
+{
+    const struct item *made;
+
+    if (!lower_calls_base_construct(s)) {
+        return false;
+    }
+    made = s->as.expr->as.call.callee->symbol->item;
+    return made->param_count == 0 && !made->may_fail;
+}
+
 static void lower_stmt(struct lowerer *l, const struct stmt *s)
 {
-    lower_stmt_kind(l, s);
+    if (!names_a_finished_run(s)) {
+        lower_stmt_kind(l, s);
+    }
     /* The call of the base's `construct` is the first statement of the
        body. A call that cannot fail built the base part once it ended,
        and the error path of one that can fail said so itself. */

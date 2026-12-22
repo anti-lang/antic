@@ -17,8 +17,10 @@ pub class Node
 	pub n: int = 0,
 	pub own leaf: ?*Leaf = none,
 
-	fn construct(self)
+	fn construct(self, n: int, leaf: ?*Leaf)
 	{
+		self.n = n;
+		self.leaf = leaf;
 		live += 1;
 	}
 
@@ -69,7 +71,7 @@ pub fn leaf_n(l: ?*Leaf) -> int
 
 pub fn run_alloc_of_a_literal(k: int) -> *Node
 {
-	return alloc Node { n: k, leaf: alloc Leaf { n: k + 1 } };
+	return alloc Node(k, alloc Leaf { n: k + 1 });
 }
 
 pub fn gen_alloc_of_a_literal<T>(x: T) -> *Slot<T>

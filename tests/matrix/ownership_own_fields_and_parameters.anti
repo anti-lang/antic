@@ -17,6 +17,24 @@ class Key
 {
 	pub n: int = 0,
 
+	fn construct(self, n: int = 0)
+	{
+		self.n = n;
+		live += 1;
+	}
+
+	fn destruct(self)
+	{
+		live -= 1;
+		printf("  teardown of key %d\n".ptr, self.n as c.int);
+	}
+}
+
+/// An element of `alloc [n]Cell`, whose `construct` takes nothing.
+class Cell
+{
+	pub n: int = 0,
+
 	fn construct(self)
 	{
 		live += 1;
@@ -48,14 +66,14 @@ class Tag inherits Named
 class Box
 {
 	pub own one: ?*Key = none,
-	pub own many: []Key,
+	pub own many: []Cell,
 	pub own named: ?*Named = none,
 	pub own next: ?*Box = none,
 }
 
-fn keys(first: int, n: int) -> []Key
+fn keys(first: int, n: int) -> []Cell
 {
-	let q = alloc [n]Key;
+	let q = alloc [n]Cell;
 	for i in 0..n {
 		q[i].n = first + i;
 	}
@@ -86,13 +104,13 @@ fn fields()
 {
 	printf("an object with own fields:\n".ptr);
 	let b = alloc Box {
-		one: alloc Key { n: 1 },
+		one: alloc Key(1),
 		many: keys(10, 3),
-		named: alloc Tag { first: 7, key: Key { n: 20 } },
-		next: alloc Box { one: alloc Key { n: 30 }, many: keys(40, 1) },
+		named: alloc Tag { first: 7, key: Key(20) },
+		next: alloc Box { one: alloc Key(30), many: keys(40, 1) },
 	};
 	printf("alive %d\n".ptr, alive());
-	store(b, alloc Key { n: 2 });
+	store(b, alloc Key(2));
 	printf("after the own pointer is replaced: alive %d\n".ptr, alive());
 	delete(b);
 	printf("after delete: alive %d\n".ptr, alive());
@@ -101,7 +119,7 @@ fn fields()
 fn parameters()
 {
 	printf("a pointer as a parameter:\n".ptr);
-	let p = alloc Key { n: 80 };
+	let p = alloc Key(80);
 	let n = drop(p);
 	printf("deleted by the function: %d, alive %d\n".ptr, n as c.int, alive());
 }

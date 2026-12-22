@@ -30,7 +30,7 @@ let count: int = 0;
 
 abstract class Shape inherits Drawable
 {
-	pub kind: Kind,
+	pub kind: Kind = Kind.Square,
 	pub x: f32 = 0.0,
 	pub y: f32 = 0.0,
 

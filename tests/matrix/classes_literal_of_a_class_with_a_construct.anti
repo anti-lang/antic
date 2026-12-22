@@ -1,0 +1,58 @@
+//! A class with a `construct` is made by `T(args)` alone, so its literal is
+//! refused: in a `let`, after `alloc`, as an inline field, as a default, as an
+//! element, of a generic class, of a class of another module, in a function of
+//! the class itself and where the `construct` takes no argument. [C-9]
+
+import anti.mem;
+
+class Circle
+{
+	pub r: int = 0,
+
+	fn construct(self, r: int)
+	{
+		self.r = r;
+	}
+
+	pub fn unit() -> *Circle
+	{
+		return alloc Circle { r: 1 };
+	}
+}
+
+class Counter
+{
+	pub n: int = 0,
+
+	fn construct(self)
+	{
+		self.n = 1;
+	}
+}
+
+class Box<T>
+{
+	pub v: T,
+
+	fn construct(self, v: T)
+	{
+		self.v = v;
+	}
+}
+
+class Holder
+{
+	pub circle: Circle,
+	pub counter: Counter = Counter { },
+}
+
+fn main() -> int
+{
+	let a = Circle { r: 2 };
+	let b = alloc Counter { };
+	let c = Holder { circle: Circle { r: 3 } };
+	let d = [Counter { }, Counter()];
+	let e = Box<int> { v: 4 };
+	let f = mem.ArenaAllocator { };
+	return 0;
+}

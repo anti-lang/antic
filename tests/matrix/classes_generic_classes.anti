@@ -84,8 +84,9 @@ class Counted<T>
 {
 	pub v: T,
 
-	fn construct(self)
+	fn construct(self, v: T)
 	{
+		self.v = v;
 		made += 1;
 	}
 
@@ -143,9 +144,9 @@ fn main() -> int
 	printf("the default == and hash: %d %d %d\n".ptr, (p == q) as c.int, (p == r) as c.int, (p.hash() == q.hash()) as c.int);
 
 	{
-		let one = Counted<int> { v: 1 };
-		let two = Counted<Point> { v: Point { x: 1, y: 2 } };
-		let three = alloc Counted<str> { v: "x" };
+		let one = Counted<int>(1);
+		let two = Counted<Point>(Point { x: 1, y: 2 });
+		let three = alloc Counted<str>("x");
 		delete(three);
 	}
 	printf("construct and destruct: %d %d\n".ptr, made as c.int, gone as c.int);

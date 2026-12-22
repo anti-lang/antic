@@ -24,7 +24,7 @@ class Words
 
 fn main() -> int
 {
-	let k = alloc Words { w: Word { i: 1 } };
+	let k = alloc Words();
 	let b = text.Builder { };
 	k.serialize(&b);
 	io.println(b.text());

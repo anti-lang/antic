@@ -31,17 +31,22 @@ pub class Tally
 	}
 }
 
-/// A class whose fields have defaults, and whose `construct` counts.
-pub class Pair
+/// A class whose `construct` counts.
+pub class Counted
 {
-	pub a: int = 5,
-	pub b: int = 6,
 	pub made: int = 0,
 
 	fn construct(self)
 	{
 		self.made += 1;
 	}
+}
+
+/// A class whose fields have defaults, over one with a `construct`.
+pub class Pair inherits Counted
+{
+	pub a: int = 5,
+	pub b: int = 6,
 
 	/// The sum of both fields.
 	pub fn sum(self) -> int

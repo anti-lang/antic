@@ -558,12 +558,12 @@ void test_sema(void)
     rejects("class Pet { pub n: int = 0, fn construct(self, n: int) "
             "{ self.n = n; }\n"
             "    pub fn reset(self) { self.construct(0); } }\n", 2, 26,
-            "`construct` runs after a literal and after `alloc`, and is not "
+            "`construct` runs where `T(...)` makes an object, and is not "
             "called directly");
     rejects("class Pet { pub n: int = 0, fn construct(self, n: int) "
             "{ self.n = n; } }\n"
             "fn f(p: *Pet) { p.construct(1); }\n", 2, 17,
-            "`construct` runs after a literal and after `alloc`, and is not "
+            "`construct` runs where `T(...)` makes an object, and is not "
             "called directly");
 
     /* A static function is namespaced by its class, so a class below may

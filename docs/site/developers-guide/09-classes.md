@@ -379,13 +379,13 @@ A constructor of C++ runs the constructors of the bases and members first. A des
 
 ### The feature
 
-`fn construct(self)` runs after every literal and every `alloc` of the class. The fields hold their defaults and the named values by then.
+A class with a `construct` is made by `Circle(...)` alone, and one without a `construct` by the literal `Circle { ... }` alone. `alloc` stands before either form. The defaults fill the fields first, then `construct` runs.
 
-- A `construct` without arguments cannot fail. The one of a base runs before the one of a derived class, without a call in the source.
+- A `construct` without parameters runs for `Circle()`. One of a base that cannot fail runs before the one of a derived class, without a call in the source.
 - `fn construct(self, args)` takes arguments, and the class is then made with `Circle(args)` as a value or `alloc Circle(args)` on the heap.
 - A `construct` that can fail is written `may fail`. It leaves with `fail` and succeeds at its end. The call takes a handler like any failing call. A failure tears down what was built before it, and a failed `alloc` frees the object.
 - A class has one `construct`. Another way to make an object is a static function with a name.
-- A derived `construct` that wants a base with arguments initialised calls `self.super.construct(args)` as its first statement. `try` forwards a failure of the base.
+- A class whose base has a `construct` with parameters, or one that may fail, has a `construct` that calls `self.super.construct(args)` as its first statement. `try` forwards a failure of the base, and no handler goes on after it.
 - Every path that succeeds assigns each field that has no default.
 
 `fn destruct(self)` is the destructor. It cannot fail, and it never calls the one of its base, since the compiler chains them.
@@ -553,6 +553,21 @@ class Size
 ```
 
 ```anti refused
+//! error: `Square` must call the `construct` of `Shape`
+class Shape
+{
+	pub side: int = 0,
+
+	fn construct(self, side: int) { self.side = side; }
+}
+
+class Square inherits Shape
+{
+	fn construct(self) { }
+}
+```
+
+```anti refused
 //! error: `self.super.construct` is called at the top of the body of `construct`
 class Base
 {
@@ -596,12 +611,28 @@ fn make() -> int
 ```
 
 ```anti refused
-//! error: `Size` has no `construct` with arguments, so a literal builds it
+//! error: `Size` has no `construct`, write `Size { ... }`
 class Size { pub w: int = 0, }
 
 fn make() -> int
 {
 	let s = Size(1);
+	return s.w;
+}
+```
+
+```anti refused
+//! error: `Size` has a `construct`, write `Size(...)`
+class Size
+{
+	pub w: int = 0,
+
+	fn construct(self, w: int) { self.w = w; }
+}
+
+fn make() -> int
+{
+	let s = Size { w: 1 };
 	return s.w;
 }
 ```
@@ -704,7 +735,7 @@ A class whose chain declares no `destruct` and owns nothing has no teardown at t
 The choice among the forms that make and end an object:
 
 - A literal with defaults runs no function of the class. It costs the stores of the fields.
-- A `construct` without parameters runs after every literal and every `alloc`, one direct call per class of the chain that declares one. It suits an invariant that every object needs.
+- A `construct` without parameters runs for every `Circle()` and for every literal of a class below, one direct call per class of the chain that declares one. It suits an invariant that every object needs.
 - `Circle(args)` with a `construct` that takes them is the one constructor of the class. A second way to make an object is a static function with a name, which returns the pointer of an `alloc`.
 - `destruct` runs for every value of the class, at `delete` or at the end of a block. A cleanup that belongs to one place in one function, and not to every value, is a `defer` of [chapter 4]({{% relref "04-flow" %}}).
 
@@ -714,7 +745,7 @@ For a Java programmer:
 
 - `destruct` runs at a known point: at `delete`, or at the end of the block of a value. No finalizer runs later.
 - A `construct` with arguments is called as `Circle(2.0)`, without `new`. `alloc Circle(2.0)` is the heap form.
-- A base `construct` with arguments is not called unless the derived one calls it.
+- A base `construct` with parameters is called by the derived one as its first statement, and the compiler refuses a class that leaves the call out.
 
 For a C programmer:
 

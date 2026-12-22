@@ -1881,6 +1881,9 @@ static struct type *check_struct_lit(struct checker *c, struct expr *e,
                       "field", sema_tn(t));
         return sema_builtin(c, TYPE_ERROR);
     }
+    if (sema_refuse_made_by_literal(c, e->pos, t)) {
+        return sema_builtin(c, TYPE_ERROR);
+    }
     if (t->kind == TYPE_CLASS) {
         struct struct_field *flat;
         size_t count = sema_chain_fields(t, NULL);

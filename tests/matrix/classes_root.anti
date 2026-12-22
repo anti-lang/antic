@@ -31,8 +31,9 @@ class Watched
 	pub n: int = 0,
 	pub tag: str = "w",
 
-	fn construct(self)
+	fn construct(self, n: int)
 	{
+		self.n = n;
 		made += 1;
 	}
 
@@ -57,8 +58,8 @@ fn is_watched(said: str, n: int) -> bool
 fn in_function(e: *Env, k: int) -> int
 {
 	let acc = 0;
-	let first = Watched { n: k };
-	let second = Watched { n: k };
+	let first = Watched(k);
+	let second = Watched(k);
 	let one: *Object = &first;
 	let two: *Object = &second;
 	let same = *one == *one && *one != *two;
@@ -83,8 +84,8 @@ class Host
 	pub fn in_method(self, e: *Env, k: int) -> int
 	{
 		let acc = self.base;
-		let first = Watched { n: k };
-		let second = Watched { n: k };
+		let first = Watched(k);
+		let second = Watched(k);
 		let one: *Object = &first;
 		let two: *Object = &second;
 		let same = *one == *one && *one != *two;
@@ -108,8 +109,8 @@ fn in_loop(e: *Env, k: int) -> int
 	let acc = 0;
 	for turn in 0..2 {
 		acc += turn;
-		let first = Watched { n: k };
-		let second = Watched { n: k };
+		let first = Watched(k);
+		let second = Watched(k);
 		let one: *Object = &first;
 		let two: *Object = &second;
 		let same = *one == *one && *one != *two;
@@ -134,8 +135,8 @@ fn in_arm(e: *Env, k: int) -> int
 	switch k {
 		100 => acc = -5,
 		else => {
-			let first = Watched { n: k };
-			let second = Watched { n: k };
+			let first = Watched(k);
+			let second = Watched(k);
 			let one: *Object = &first;
 			let two: *Object = &second;
 			let same = *one == *one && *one != *two;
@@ -167,8 +168,8 @@ fn in_if_let(e: *Env, start: int) -> int
 {
 	let acc = 0;
 	if let k = hold(start) {
-		let first = Watched { n: k };
-		let second = Watched { n: k };
+		let first = Watched(k);
+		let second = Watched(k);
 		let one: *Object = &first;
 		let two: *Object = &second;
 		let same = *one == *one && *one != *two;
@@ -194,8 +195,8 @@ fn in_defer(e: *Env, k: int, out: *int)
 	let acc = 0;
 	defer *out = acc;
 	defer {
-		let first = Watched { n: k };
-		let second = Watched { n: k };
+		let first = Watched(k);
+		let second = Watched(k);
 		let one: *Object = &first;
 		let two: *Object = &second;
 		let same = *one == *one && *one != *two;
@@ -223,8 +224,8 @@ fn in_catch(e: *Env, k: int) -> int
 {
 	let acc = 0;
 	always() catch {
-		let first = Watched { n: k };
-		let second = Watched { n: k };
+		let first = Watched(k);
+		let second = Watched(k);
 		let one: *Object = &first;
 		let two: *Object = &second;
 		let same = *one == *one && *one != *two;
@@ -252,8 +253,8 @@ fn in_closure(e: *Env, start: int) -> int
 {
 	let acc = 0;
 	apply(start, fn(k) {
-		let first = Watched { n: k };
-		let second = Watched { n: k };
+		let first = Watched(k);
+		let second = Watched(k);
 		let one: *Object = &first;
 		let two: *Object = &second;
 		let same = *one == *one && *one != *two;
@@ -275,8 +276,8 @@ fn in_closure(e: *Env, start: int) -> int
 worker fn in_worker(k: int) -> int
 {
 	let acc = 0;
-	let first = Watched { n: k };
-	let second = Watched { n: k };
+	let first = Watched(k);
+	let second = Watched(k);
 	let one: *Object = &first;
 	let two: *Object = &second;
 	let same = *one == *one && *one != *two;
@@ -305,8 +306,8 @@ fn run_worker(e: *Env, k: int) -> int
 fn in_generic<T>(e: *Env, k: int) -> int
 {
 	let acc = size_of(T) as int * 10000;
-	let first = Watched { n: k };
-	let second = Watched { n: k };
+	let first = Watched(k);
+	let second = Watched(k);
 	let one: *Object = &first;
 	let two: *Object = &second;
 	let same = *one == *one && *one != *two;
@@ -331,8 +332,8 @@ class Inner
 	pub fn run(self, e: *Env, k: int) -> int
 	{
 		let acc = self.base;
-		let first = Watched { n: k };
-		let second = Watched { n: k };
+		let first = Watched(k);
+		let second = Watched(k);
 		let one: *Object = &first;
 		let two: *Object = &second;
 		let same = *one == *one && *one != *two;

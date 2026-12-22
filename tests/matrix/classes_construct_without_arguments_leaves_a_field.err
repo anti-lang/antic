@@ -1,0 +1,1 @@
+classes_construct_without_arguments_leaves_a_field.anti:12:2: error: `construct` of `Half` returns `none` before it sets `b`

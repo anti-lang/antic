@@ -556,7 +556,7 @@ The members of a class and `T(args)`, sorted by batch 3l of the third phase.
 | Function | What it guards against | Why no input reaches it |
 |---|---|---|
 | `lower_find_member_fn` | No public function of the name in the chain. | `lower_error.c` asks for `fatal`, which `anti.lang.Error` declares. |
-| `lower_construct` | `T(args)` of a class without a `construct` of its own. | `check_construct` of `sema_call.c` refuses it with `` has no `construct` with arguments, so a literal builds it ``. |
+| `lower_construct` | `T(args)` of a class without a `construct` of its own. | `check_construct` of `sema_call.c` refuses it with `` has no `construct`, write `T { ... }` ``. |
 
 ## `src/antic/antl_write.c`
 
@@ -1501,7 +1501,7 @@ line numbers are those of the sources after the batch.
 | `lower_find_member_fn` of `src/antic/lower_class.c`, line 386 | A name that no public function of the chain declares, and a chain that holds no class. | `call_fatal` asks for `fatal` of `anti.lang.Error`. The base of a class is a class. |
 | `lower_run_construct` of `src/antic/lower_class.c`, line 565 | A `construct` of the chain without a symbol or without a body. | The checker gives every function of a class body a symbol, a library file carries the body of a `construct` its class needs, and item 3 of "Answers of 2026-11-24" refuses `abstract fn construct`. |
 | `lower_construct` of `src/antic/lower_class.c`, line 634 | A class without a base. | Every class but `anti.lang.Object` has a base, `Object` when it names none, and no program can name `Object` to build it. |
-| `lower_construct` of `src/antic/lower_class.c`, line 643 | `T(args)` of a class without a `construct`. | The checker refuses it with `` `T` has no `construct` with arguments, so a literal builds it ``. |
+| `lower_construct` of `src/antic/lower_class.c`, line 643 | `T(args)` of a class without a `construct`. | The checker refuses it with `` `T` has no `construct`, write `T { ... }` ``. |
 | `lower_construct` of `src/antic/lower_class.c`, line 659 | An argument past the parameters of `construct`. | The checker refuses a call with more arguments than parameters. |
 | `lower_construct` of `src/antic/lower_class.c`, line 680 | A block that ended at the call of a `construct` that may fail. | A `construct` gives nothing or `?*Error`, so its call ends no block. |
 | `lower_fail` of `src/antic/lower_error.c`, line 392 | A `fail` without the class of the error or without `capture`. | `sema_resolve_origin` refuses a `fail` where `anti.lang` lacks either, and a refused program is not lowered. |

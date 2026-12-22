@@ -29,8 +29,8 @@ fn plain()
 
 fn generic()
 {
-	let p = alloc ownership.Node { n: 11 };
-	let other = alloc ownership.Node { n: 12 };
+	let p = alloc ownership.Node(11, none);
+	let other = alloc ownership.Node(12, none);
 	let s = ownership.gen_alloc_of_a_literal<*ownership.Node>(p);
 	printf("generic alloc of a literal %d %d\n".ptr, s.held.n as c.int,
 		ownership.Node.alive() as c.int);
@@ -58,10 +58,7 @@ fn generic()
 /// The constructs on a class of the library, written in this module.
 fn here_on_a_class_of_the_library()
 {
-	let p = alloc ownership.Node {
-		n: 21,
-		leaf: alloc ownership.Leaf { n: 22 },
-	};
+	let p = alloc ownership.Node(21, alloc ownership.Leaf { n: 22 });
 	delete(p);
 	printf("here delete %d\n".ptr, ownership.Node.alive() as c.int);
 }

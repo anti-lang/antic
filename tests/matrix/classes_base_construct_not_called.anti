@@ -1,0 +1,100 @@
+//! A class whose base has a `construct` with parameters has a `construct` that
+//! calls it first, so the part of the base is never left half made. A class
+//! without a `construct`, a `construct` without the call, a call of the base
+//! above the needed one and a class two levels below are refused. So is a class
+//! over a `construct` without parameters that may fail, and one that passes the
+//! `construct` of its base. [C-10]
+
+import anti.lang;
+
+class Shape
+{
+	pub x: int,
+
+	fn construct(self, x: int)
+	{
+		self.x = x;
+	}
+}
+
+class Bare inherits Shape
+{
+	pub n: int = 0,
+}
+
+class Silent inherits Shape
+{
+	pub n: int = 0,
+
+	fn construct(self, n: int)
+	{
+		self.n = n;
+	}
+}
+
+abstract class Middle inherits Shape
+{
+	fn construct(self, a: int, b: int)
+	{
+		self.super.construct(a + b);
+	}
+
+	abstract fn area(self) -> int;
+}
+
+class Past inherits Middle
+{
+	fn construct(self)
+	{
+		self.super.super.construct(1);
+	}
+
+	concrete fn area(self) -> int
+	{
+		return self.x;
+	}
+}
+
+class Socket
+{
+	pub fd: int = 0,
+
+	fn construct(self) may fail
+	{
+		fail lang.Error.new(1, "no socket");
+	}
+}
+
+class Stream inherits Socket
+{
+}
+
+class Counter
+{
+	pub n: int = 0,
+
+	fn construct(self)
+	{
+		self.n = 1;
+	}
+}
+
+class Named inherits Counter
+{
+	fn construct(self)
+	{
+	}
+}
+
+class Twice inherits Named
+{
+	fn construct(self)
+	{
+		self.super.super.construct();
+	}
+}
+
+fn main() -> int
+{
+	return 0;
+}

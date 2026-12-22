@@ -1,7 +1,8 @@
-construct_forms.anti:12:32: error: `construct` returns nothing, and one that can fail is written `may fail`
-construct_forms.anti:23:21: error: a `construct` without arguments cannot fail and returns nothing
+construct_forms.anti:11:32: error: `construct` returns nothing, and one that can fail is written `may fail`
+construct_forms.anti:22:24: error: `construct` returns nothing, and one that can fail is written `may fail`
 construct_forms.anti:72:20: error: `destruct` cannot fail
-construct_forms.anti:83:10: error: `Heir` has no `construct` with arguments, so a literal builds it
+construct_forms.anti:83:10: error: `Heir` has no `construct`, write `Heir { ... }`
+construct_forms.anti:77:7: error: `Heir` must call the `construct` of `Base`
 construct_forms.anti:51:7: error: `self.super.construct` is called at the top of the body of `construct`
 construct_forms.anti:60:7: error: `self.super.construct` is called at the top of the body of `construct`
 construct_forms.anti:65:7: error: `self.super.construct` is called at the top of the body of `construct`

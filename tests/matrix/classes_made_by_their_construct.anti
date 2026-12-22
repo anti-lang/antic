@@ -1,0 +1,80 @@
+//! `T(args)` and `T()` make a class with a `construct`: in a `let`, after
+//! `alloc`, as an inline field, as an element, in a repeat, of a generic class
+//! and through a class below that has no `construct`. The defaults fill the
+//! fields first, then `construct` runs and may set a field without a default.
+//! An inline field without a default takes `T()`. The program prints one line
+//! per form. [C-9]
+
+import anti.io;
+
+class Counter
+{
+	pub n: int,
+	pub step: int = 5,
+
+	fn construct(self)
+	{
+		self.n = self.step + 1;
+	}
+}
+
+class Circle
+{
+	pub r: int = 0,
+	pub scale: int = 3,
+
+	fn construct(self, r: int)
+	{
+		self.r = r * self.scale;
+	}
+
+	pub fn unit() -> *Circle
+	{
+		return alloc Circle(1);
+	}
+}
+
+class Box<T>
+{
+	pub v: T,
+
+	fn construct(self, v: T)
+	{
+		self.v = v;
+	}
+}
+
+class Holder
+{
+	pub counter: Counter,
+	pub circle: Circle,
+}
+
+class Below inherits Counter
+{
+	pub m: int = 2,
+}
+
+fn main() -> int
+{
+	let a = Counter();
+	io.println(f"let {a.n}");
+	let b = alloc Counter();
+	io.println(f"alloc {b.n}");
+	delete(b);
+	let c = Circle.unit();
+	io.println(f"own function {c.r}");
+	delete(c);
+	let d = Holder { circle: Circle(4) };
+	io.println(f"field {d.circle.r}");
+	io.println(f"field without a default {d.counter.n}");
+	let e = [Counter(), Counter()];
+	io.println(f"element {e[1].n}");
+	let g = [Counter(); 3];
+	io.println(f"repeat {g[2].n}");
+	let h = Box<int>(7);
+	io.println(f"generic {h.v}");
+	let i = Below { n: 1, m: 8 };
+	io.println(f"class below {i.n} {i.m}");
+	return 0;
+}

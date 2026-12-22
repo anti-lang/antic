@@ -18,8 +18,9 @@ class Circle
 {
 	pub r: int = 0,
 
-	fn construct(self)
+	fn construct(self, r: int)
 	{
+		self.r = r;
 		live += 1;
 	}
 
@@ -222,7 +223,7 @@ fn texts()
 
 fn pointers()
 {
-	let made = [alloc Circle { r: 1 }, alloc Circle { r: 2 }, alloc Circle { r: 3 }];
+	let made = [alloc Circle(1), alloc Circle(2), alloc Circle(3)];
 	{
 		let circles = List<*Circle> { };
 		for c in made {

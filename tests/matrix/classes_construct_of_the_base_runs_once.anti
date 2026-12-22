@@ -1,0 +1,60 @@
+//! A `construct` without parameters runs once for each object of a class below,
+//! before the `construct` of that class, whether the class calls it first, has
+//! a `construct` that leaves the call out or has none. A base that sets its
+//! fields sets them for the class below as well. The program prints one line
+//! per run. [C-10]
+
+import anti.io;
+
+class Base
+{
+	pub n: int,
+
+	fn construct(self)
+	{
+		self.n = 5;
+		io.println("base");
+	}
+}
+
+class Calls inherits Base
+{
+	fn construct(self)
+	{
+		self.super.construct();
+		io.println(f"calls {self.n}");
+	}
+}
+
+class LeavesOut inherits Base
+{
+	fn construct(self, n: int)
+	{
+		io.println(f"leaves out {self.n} {n}");
+	}
+}
+
+class HasNone inherits Calls
+{
+	pub m: int = 1,
+}
+
+class Over inherits LeavesOut
+{
+	fn construct(self)
+	{
+		self.super.construct(3);
+		io.println("over");
+	}
+}
+
+fn main() -> int
+{
+	let a = Calls();
+	let b = LeavesOut(2);
+	let c = HasNone { n: 1 };
+	io.println(f"has none {c.n}");
+	let d = alloc Over();
+	delete(d);
+	return 0;
+}

@@ -12,8 +12,9 @@ class Leaf
 {
 	pub n: int = 0,
 
-	fn construct(self)
+	fn construct(self, n: int)
 	{
+		self.n = n;
 		live += 1;
 	}
 
@@ -40,7 +41,7 @@ class Whole
 			fail "refused";
 		}
 		self.part.n = n;
-		self.part.leaf = alloc Leaf { n: n };
+		self.part.leaf = alloc Leaf(n);
 		self.w = n;
 	}
 }

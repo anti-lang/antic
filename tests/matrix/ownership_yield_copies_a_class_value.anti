@@ -30,7 +30,7 @@ class Holder
 
 fn of_a_local()
 {
-	let a = Item { n: 1, leaf: alloc Leaf { } };
+	let a = Item(1) catch fatal;
 	let c = Item(-5) catch { yield a; };
 }
 
@@ -69,5 +69,5 @@ fn in_a_handler_of_a_handler(p: *Item)
 
 fn of_a_new_value()
 {
-	let c = Item(-5) catch { yield Item { n: 2 }; };
+	let c = Item(-5) catch { yield Item(2); };
 }

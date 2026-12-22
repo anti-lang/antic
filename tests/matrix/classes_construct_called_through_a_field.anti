@@ -1,5 +1,5 @@
-//! `construct` runs once, after the literal or the `alloc` that made the
-//! object. A call through a field that holds another object is refused as well.
+//! `construct` runs once, where `T(...)` makes the object. A call through a
+//! field that holds another object is refused as well.
 
 class Part
 {
@@ -13,7 +13,7 @@ class Part
 
 class Whole
 {
-	pub part: Part = Part { },
+	pub part: Part,
 
 	pub fn again(self)
 	{

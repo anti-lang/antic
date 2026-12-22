@@ -1057,12 +1057,12 @@ static struct type *function_type_of(struct checker *c, struct item *it)
         return sema_builtin(c, TYPE_ERROR);
     }
     /* DESIGN: `construct` and `destruct` keep the forms the object model
-       gives them. A `construct` with arguments that can fail is written
-       `may fail` and names no result, so `-> ?*Error` written by hand is
-       refused. A `construct` without arguments runs after every literal
-       and cannot fail. `destruct` has no error channel at all. */
+       gives them. A `construct` that can fail is written `may fail` and
+       names no result, by `C-11` of docs/v2-spec.md, so `-> ?*Error`
+       written by hand is refused. `destruct` has no error channel at
+       all. */
     if (it->has_self && sema_name_is(&it->name, "construct") &&
-        it->param_count > 0 && it->result != NULL) {
+        it->result != NULL) {
         sema_error_at(c, it->result->pos,
                       "`construct` returns nothing, and one "
                       "that can fail is written `may fail`");
@@ -1080,13 +1080,6 @@ static struct type *function_type_of(struct checker *c, struct item *it)
     }
     if (it->may_fail) {
         struct type *error;
-        if (it->has_self && sema_name_is(&it->name, "construct") &&
-            it->param_count == 0) {
-            sema_error_at(c, it->may_fail_pos,
-                          "a `construct` without arguments "
-                          "cannot fail and returns nothing");
-            return sema_builtin(c, TYPE_ERROR);
-        }
         if (it->has_self && sema_name_is(&it->name, "destruct")) {
             sema_error_at(c, it->may_fail_pos, "`destruct` cannot fail");
             return sema_builtin(c, TYPE_ERROR);

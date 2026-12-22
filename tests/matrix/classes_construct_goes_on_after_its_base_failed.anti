@@ -1,0 +1,80 @@
+//! A base that failed tore its part down, so no path of the handler of
+//! `self.super.construct` goes on or returns as if the object were made. A
+//! handler that fails, and one that ends the program, are taken. [C-10]
+
+import anti.c;
+import anti.lang;
+
+extern fn exit(code: c.int) -> never;
+
+class Base
+{
+	pub n: int = 0,
+
+	fn construct(self, n: int) may fail
+	{
+		if n < 0 { fail "negative"; }
+		self.n = n;
+	}
+}
+
+class GoesOn inherits Base
+{
+	fn construct(self, n: int)
+	{
+		self.super.construct(n) catch { };
+	}
+}
+
+class Returns inherits Base
+{
+	pub m: int,
+
+	fn construct(self, n: int)
+	{
+		self.super.construct(n) catch {
+			self.m = 1;
+			return;
+		};
+		self.m = 2;
+	}
+}
+
+class GoesOnOnOnePath inherits Base
+{
+	fn construct(self, n: int) may fail
+	{
+		self.super.construct(n) catch e {
+			if n < -5 { fail e; }
+		};
+	}
+}
+
+class Fails inherits Base
+{
+	fn construct(self, n: int) may fail
+	{
+		self.super.construct(n) catch e { fail e; };
+	}
+}
+
+class Ends inherits Base
+{
+	fn construct(self, n: int)
+	{
+		self.super.construct(n) catch { exit(3); };
+	}
+}
+
+class Fatal inherits Base
+{
+	fn construct(self, n: int)
+	{
+		self.super.construct(n) catch fatal;
+	}
+}
+
+fn main() -> int
+{
+	return 0;
+}

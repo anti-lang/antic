@@ -52,8 +52,9 @@ pub class Part
 {
 	pub n: int = 0,
 
-	fn construct(self)
+	fn construct(self, n: int)
 	{
+		self.n = n;
 		parts_made += 1;
 	}
 
@@ -69,6 +70,7 @@ pub class Whole inherits Part
 
 	fn construct(self, m: int) may fail
 	{
+		self.super.construct(0);
 		if m < 0 {
 			fail "below zero";
 		}
@@ -265,8 +267,9 @@ pub class Watched
 	pub n: int = 0,
 	pub tag: str = "w",
 
-	fn construct(self)
+	fn construct(self, n: int)
 	{
+		self.n = n;
 		made += 1;
 	}
 
@@ -375,13 +378,14 @@ pub fn generic_calls<T>(k: int, extra: T) -> int
 pub fn lib_objects(k: int) -> int
 {
 	let acc = 0;
-	let part = Part { n: k };
-	let heap = alloc Part { n: k + 1 };
+	let part = Part(k);
+	let heap = alloc Part(k + 1);
 	let whole = alloc Whole(k + 2) catch fatal;
 	let local = Whole(k + 3) catch fatal;
 	let bad = alloc Whole(0 - k) catch {
 		acc += 1000;
-		yield alloc Whole { m: 0 };
+		let spare = alloc Whole(0) catch fatal;
+		yield spare;
 	};
 	acc += part.n + heap.n + whole.m + local.m + bad.m;
 	delete(heap);
@@ -394,13 +398,14 @@ pub fn lib_objects(k: int) -> int
 pub fn generic_objects<T>(k: int, extra: T) -> int
 {
 	let acc = size_of(T) as int * 10000000;
-	let part = Part { n: k };
-	let heap = alloc Part { n: k + 1 };
+	let part = Part(k);
+	let heap = alloc Part(k + 1);
 	let whole = alloc Whole(k + 2) catch fatal;
 	let local = Whole(k + 3) catch fatal;
 	let bad = alloc Whole(0 - k) catch {
 		acc += 1000;
-		yield alloc Whole { m: 0 };
+		let spare = alloc Whole(0) catch fatal;
+		yield spare;
 	};
 	acc += part.n + heap.n + whole.m + local.m + bad.m;
 	delete(heap);
@@ -625,8 +630,8 @@ fn is_watched(said: str, n: int) -> bool
 pub fn lib_root(k: int) -> int
 {
 	let acc = 0;
-	let first = Watched { n: k };
-	let second = Watched { n: k };
+	let first = Watched(k);
+	let second = Watched(k);
 	let one: *Object = &first;
 	let two: *Object = &second;
 	let same = *one == *one && *one != *two;
@@ -648,8 +653,8 @@ pub fn lib_root(k: int) -> int
 pub fn generic_root<T>(k: int, extra: T) -> int
 {
 	let acc = size_of(T) as int * 10000000;
-	let first = Watched { n: k };
-	let second = Watched { n: k };
+	let first = Watched(k);
+	let second = Watched(k);
 	let one: *Object = &first;
 	let two: *Object = &second;
 	let same = *one == *one && *one != *two;

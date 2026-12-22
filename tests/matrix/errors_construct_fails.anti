@@ -34,7 +34,7 @@ class Machine
 
 	fn construct(self, n: int) may fail
 	{
-		let part = alloc Part { };
+		let part = alloc Part();
 		let kept = false;
 		defer {
 			if !kept {

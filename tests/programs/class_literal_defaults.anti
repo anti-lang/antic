@@ -1,23 +1,27 @@
 //! A literal of a class as the default of a field that holds one inline. The
 //! value keeps the defaults of the fields the literal leaves out, the tables of
-//! the class and the run of its `construct`, once per object. A literal that
-//! names the field takes the place of the default, and the teardown of the
-//! owner runs the one of the value that stands in the field.
+//! the class and the run of the `construct` of its base, once per object. A
+//! literal that names the field takes the place of the default, and the
+//! teardown of the owner runs the one of the value that stands in the field.
 
 import anti.c;
 
 extern fn printf(format: ?*byte, ...) -> c.int;
 
-class Pair
+class Counted
 {
-	pub a: int = 5,
-	pub b: int = 6,
 	pub made: int = 0,
 
 	fn construct(self)
 	{
 		self.made += 1;
 	}
+}
+
+class Pair inherits Counted
+{
+	pub a: int = 5,
+	pub b: int = 6,
 
 	pub fn sum(self) -> int
 	{

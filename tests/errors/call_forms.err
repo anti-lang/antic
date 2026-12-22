@@ -1,4 +1,4 @@
-call_forms.anti:66:10: error: `Made` has no `construct` with arguments, so a literal builds it
+call_forms.anti:66:10: error: `Made.construct` takes 0 arguments, found 1
 call_forms.anti:67:15: error: expected `int`, found `str`
 call_forms.anti:69:10: error: cannot call `int`
 call_forms.anti:70:11: error: `H` is a type, not a value

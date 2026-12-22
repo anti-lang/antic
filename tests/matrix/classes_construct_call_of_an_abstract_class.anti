@@ -15,6 +15,11 @@ abstract class Shape
 
 class Square inherits Shape
 {
+	fn construct(self, side: int)
+	{
+		self.super.construct(side);
+	}
+
 	concrete fn area(self) -> int
 	{
 		return self.side * self.side;

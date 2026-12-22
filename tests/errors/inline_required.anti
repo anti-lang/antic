@@ -9,9 +9,8 @@ class Sized
 {
 	pub w: int = 0,
 
-	fn construct(self, w: int) may fail
+	fn construct(self, w: int)
 	{
-		if w < 0 { fail "negative"; }
 		self.w = w;
 	}
 }
@@ -25,8 +24,8 @@ class Holder
 
 fn f() -> int
 {
-	let a = Holder { sized: Sized { w: 1 } };
+	let a = Holder { sized: Sized(1) };
 	let b = Holder { need: Needs { v: 1 } };
-	let c = Holder { need: Needs { v: 2 }, sized: Sized { w: 2 } };
+	let c = Holder { need: Needs { v: 2 }, sized: Sized(2) };
 	return a.n + b.n + c.n;
 }

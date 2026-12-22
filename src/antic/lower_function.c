@@ -174,7 +174,7 @@ static void bind_captures(struct lowerer *l, const struct item *it,
    a `construct` anywhere else. A function of a class of another module
    comes from its library file without the item of the class, so `self`
    marks it, which no module function takes. */
-static bool calls_base_construct(const struct stmt *s)
+bool lower_calls_base_construct(const struct stmt *s)
 {
     const struct expr *callee;
     const struct item *made;
@@ -196,7 +196,7 @@ static bool calls_base_construct(const struct stmt *s)
 const struct stmt *lower_base_construct_call(const struct item *it)
 {
     return it->body != NULL && it->body->count > 0 &&
-                   calls_base_construct(it->body->stmts[0])
+                   lower_calls_base_construct(it->body->stmts[0])
                ? it->body->stmts[0]
                : NULL;
 }

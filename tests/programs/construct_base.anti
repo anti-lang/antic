@@ -1,7 +1,6 @@
 //! A derived `construct` initialises its base with `self.super.construct(args)`
 //! at the top of its body. `try` forwards the error of the base, so the derived
-//! body stops there and no object is made. A derived `construct` that leaves
-//! the call out keeps the defaults of the base's fields.
+//! body stops there and no object is made.
 import anti.c;
 import anti.io;
 import anti.lang;
@@ -35,19 +34,6 @@ class Savings inherits Account
 	}
 }
 
-class Blank inherits Account
-{
-	pub note: int = 0,
-
-	fn construct(self, note: int) may fail
-	{
-		if note < 0 {
-			fail "a negative note";
-		}
-		self.note = note;
-	}
-}
-
 /// A value in a `let`, whose handler leaves the function.
 fn value(balance: int)
 {
@@ -74,9 +60,5 @@ fn main() -> int
 	}
 	value(-1);
 	value(6);
-	let b = alloc Blank(4) catch fatal;
-	printf("blank %d %d\n".ptr, b.balance as c.int, b.note as c.int);
-	io.println(b.owner);
-	delete(b);
 	return 0;
 }
