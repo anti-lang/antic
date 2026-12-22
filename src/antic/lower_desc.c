@@ -1235,12 +1235,9 @@ const struct item *lower_level_fn(const struct type *t,
     return NULL;
 }
 
-/* The function that stands for the abstract function fn in the table of the
-   class t. It has the signature of fn and stops the program, see
-   anti_rt_abstract_called. */
-static struct ir_function *abstract_entry(struct lowerer *l,
-                                          const struct type *t,
-                                          const struct item *fn)
+struct ir_function *lower_abstract_entry(struct lowerer *l,
+                                         const struct type *t,
+                                         const struct item *fn)
 {
     const struct type *signature = fn->symbol->type;
     struct ir_function *caller = l->f;
@@ -1256,17 +1253,20 @@ static struct ir_function *abstract_entry(struct lowerer *l,
     text.bytes = lower_copy_text(&name);
     text.length = name.length;
     text_append(&name, LOWER_WRITTEN);
-    f = ir_function_add(l->m, module, text_cstr(&name),
-                        lower_ir_type_of(signature->result),
-                        lower_result_agg(l, signature->result));
-    lower_add_params(l, f, signature);
-    l->f = f;
-    l->b = ir_block_add(f);
-    args[0] = lower_literal_address(l, &text);
-    args[1] = ir_int_op(IR_I64, text.length);
-    lower_rt_call(l, RT_FN_ABSTRACT_CALLED, args);
-    l->f = caller;
-    l->b = block;
+    f = lower_find_function(l->m, module, text_cstr(&name));
+    if (f == NULL) {
+        f = ir_function_add(l->m, module, text_cstr(&name),
+                            lower_ir_type_of(signature->result),
+                            lower_result_agg(l, signature->result));
+        lower_add_params(l, f, signature);
+        l->f = f;
+        l->b = ir_block_add(f);
+        args[0] = lower_literal_address(l, &text);
+        args[1] = ir_int_op(IR_I64, text.length);
+        lower_rt_call(l, RT_FN_ABSTRACT_CALLED, args);
+        l->f = caller;
+        l->b = block;
+    }
     free((void *)text.bytes);
     text_free(&name);
     free(module);
@@ -1325,7 +1325,8 @@ struct ir_global *lower_class_table(struct lowerer *l, const struct type *t)
                 lower_callee_function(l, fn->symbol)->index;
         } else if (fn != NULL && fn->runtime == NULL) {
             value->items[i + 1].kind = IR_CONST_FUNC;
-            value->items[i + 1].global = abstract_entry(l, t, fn)->index;
+            value->items[i + 1].global =
+                lower_abstract_entry(l, t, fn)->index;
         } else {
             value->items[i + 1].kind = IR_CONST_INT;
             value->items[i + 1].integer = 0;

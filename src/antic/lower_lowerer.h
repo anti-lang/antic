@@ -464,6 +464,12 @@ void lower_note_interface_read(struct lowerer *l, const struct type *t,
 void lower_class_name(struct text *out, const struct type *t);
 /* The global `name` that the runtime defines. */
 struct ir_global *lower_runtime_global(struct lowerer *l, const char *name);
+/* The function that stands for the abstract function fn in the tables of the
+   class t. It has the signature of fn and stops the program, see
+   anti_rt_abstract_called. */
+struct ir_function *lower_abstract_entry(struct lowerer *l,
+                                         const struct type *t,
+                                         const struct item *fn);
 /* Whether the class t declares a `destruct` itself. */
 bool lower_has_destruct(const struct type *t);
 /* Append to out the name of the part `part` of class t. */

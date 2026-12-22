@@ -75,22 +75,24 @@ struct ir_global *lower_implemented_table(struct lowerer *l,
     lower_note_table_write(l, t, iface);
     free(module);
     free(name);
-    if (t->kind == TYPE_CLASS) {
+    /* A struct has no teardown, and no object is of an abstract class. */
+    if (t->kind == TYPE_CLASS && !t->has_abstract) {
         set_entry(&value->items[TABLE_TEARDOWN], IR_CONST_FUNC,
                   lower_class_function(l, t, "destroy")->index);
-        set_entry(&value->items[TABLE_TYPE], IR_CONST_ADDR,
-                  lower_class_descriptor(l, t)->index);
     } else {
         value->items[TABLE_TEARDOWN].kind = IR_CONST_INT;
         value->items[TABLE_TEARDOWN].scalar = IR_PTR;
         value->items[TABLE_TEARDOWN].integer = 0;
-        set_entry(&value->items[TABLE_TYPE], IR_CONST_ADDR,
-                  lower_struct_descriptor(l, t)->index);
     }
+    set_entry(&value->items[TABLE_TYPE], IR_CONST_ADDR,
+              t->kind == TYPE_CLASS ? lower_class_descriptor(l, t)->index
+                                    : lower_struct_descriptor(l, t)->index);
     for (i = 0; i < iface->member_count; i++) {
         const struct item *fn = sema_implementation(t, iface->members[i]);
-        set_entry(&value->items[TABLE_FIRST + i], IR_CONST_FUNC,
-                  lower_callee_function(l, fn->symbol)->index);
+        const struct ir_function *f =
+            lower_has_body(fn) ? lower_callee_function(l, fn->symbol)
+                               : lower_abstract_entry(l, t, fn);
+        set_entry(&value->items[TABLE_FIRST + i], IR_CONST_FUNC, f->index);
     }
     return g;
 }

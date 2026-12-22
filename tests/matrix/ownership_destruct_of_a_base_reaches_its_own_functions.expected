@@ -4,3 +4,4 @@ exit 0
  self=base inner=base count=1 helper=base iface=base is=0 type=Base failed
 area=7 shape=0
 number=5 keeper=1
+pair=3 x small cell=2

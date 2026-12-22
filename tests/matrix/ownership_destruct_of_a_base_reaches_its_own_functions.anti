@@ -98,6 +98,36 @@ class Fails inherits Base
 	}
 }
 
+// A generic abstract base, whose abstract functions give values in memory.
+abstract class Cell<T>
+{
+	pub abstract fn pair(self, a: T, b: str) -> (T, str);
+
+	pub abstract fn check(self, a: T) -> str may fail;
+
+	pub fn side(self) -> int { return 2; }
+
+	fn destruct(self)
+	{
+		printf(" cell=%d".ptr, self.side() as c.int);
+	}
+}
+
+class Full inherits Cell<int>
+{
+	pub own kept: List<int> = List<int> { },
+
+	concrete fn pair(self, a: int, b: str) -> (int, str) { return (a, b); }
+
+	concrete fn check(self, a: int) -> str may fail
+	{
+		if a > 0 { fail "large"; }
+		return "small";
+	}
+
+	concrete fn side(self) -> int { return self.kept.get(0) ?? 9; }
+}
+
 abstract class Shape
 {
 	pub abstract fn area(self) -> int;
@@ -157,6 +187,14 @@ fn main() -> int
 		let h = Held { };
 		h.held.push(5);
 		printf("number=%d".ptr, h.number() as c.int);
+	}
+	printf("\n".ptr);
+	{
+		let f = Full { };
+		f.kept.push(5);
+		let p = f.pair(3, "x");
+		let s = f.check(0) catch fatal;
+		printf("pair=%d %s %s".ptr, p.0 as c.int, p.1.ptr, s.ptr);
 	}
 	printf("\n".ptr);
 	return 0;

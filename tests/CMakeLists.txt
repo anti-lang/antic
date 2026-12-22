@@ -1976,11 +1976,13 @@ foreach(name IN ITEMS alloc_literal alloc_construct
             "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/traps"
             -P "${ANTIC_RUNNERS}/run_trap.cmake")
 endforeach()
-# abstract_call_in_destruct and abstract_call_through_a_helper: the `destruct`
-# of an abstract class reaches an abstract function of the class, on `self`
-# and in a function that takes it. The program stops with the name of the
+# abstract_call_in_destruct, abstract_call_through_a_helper and
+# abstract_call_through_an_interface: the `destruct` of an abstract class
+# reaches an abstract function of the class, on `self`, in a function that
+# takes it and in one that takes an interface of it. The program stops with the name of the
 # function in every build.
-foreach(name IN ITEMS abstract_call_in_destruct abstract_call_through_a_helper)
+foreach(name IN ITEMS abstract_call_in_destruct abstract_call_through_a_helper
+        abstract_call_through_an_interface)
     foreach(build IN ITEMS release dev memory_checks)
         set(option "")
         if(NOT build STREQUAL "release")
