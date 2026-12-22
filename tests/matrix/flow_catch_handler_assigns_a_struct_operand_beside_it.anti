@@ -1,15 +1,80 @@
-//! Operands run from left to right, so a struct argument keeps the value it had
-//! when the handler of a call to its right assigns a field of the local.
+//! Operands run from left to right, so an operand that a call takes by address
+//! keeps the value it had when code to its right writes the local. The code is
+//! the handler of a call after `=`, a function that takes a pointer to the
+//! local and a closure that captures it. The operand is a struct, a `str`, a
+//! `?int` and a field, at a hook, a function, a `construct` and `==`.
+
+// [S-2]
 
 import anti.c;
 
 extern fn printf(format: ?*byte, ...) -> c.int;
 
-struct Point
+struct Key
 {
-	x: int,
-	y: int,
-	z: int,
+	a: int,
+	b: int,
+}
+
+struct Pair
+{
+	key: Key,
+	n: int,
+}
+
+class ByKey
+{
+	pub last: int = 0,
+
+	pub operator fn index(self, k: Key) -> int
+	{
+		return self.last;
+	}
+
+	pub operator fn set_index(self, k: Key, v: int)
+	{
+		self.last = k.a * 100 + k.b * 10 + v;
+	}
+}
+
+class ByText
+{
+	pub last: int = 0,
+
+	pub operator fn index(self, k: str) -> int
+	{
+		return self.last;
+	}
+
+	pub operator fn set_index(self, k: str, v: int)
+	{
+		self.last = k.len as int * 100 + v;
+	}
+}
+
+class ByMaybe
+{
+	pub last: int = 0,
+
+	pub operator fn index(self, k: ?int) -> int
+	{
+		return self.last;
+	}
+
+	pub operator fn set_index(self, k: ?int, v: int)
+	{
+		self.last = (k ?? 9) * 100 + v;
+	}
+}
+
+class Made
+{
+	pub got: int = 0,
+
+	fn construct(self, k: Key, n: int)
+	{
+		self.got = k.a * 10 + n;
+	}
 }
 
 fn risky(n: int) -> int may fail
@@ -20,15 +85,88 @@ fn risky(n: int) -> int may fail
 	return n;
 }
 
-fn first(p: Point, k: int) -> int
+fn bump(k: *Key) -> int
 {
-	return p.x * 10 + k;
+	k.a = 9;
+	return 1;
+}
+
+fn bumped(k: *Key) -> Key
+{
+	k.a = 9;
+	return *k;
+}
+
+fn cut(s: *str) -> int
+{
+	*s = "x";
+	return 1;
+}
+
+fn cut_text(s: *str) -> str
+{
+	*s = "x";
+	return "x";
+}
+
+fn run(f: fn() -> int) -> int
+{
+	return f();
+}
+
+fn first(k: Key, n: int) -> int
+{
+	return k.a * 10 + n;
+}
+
+fn length(s: str, n: int) -> int
+{
+	return s.len as int * 10 + n;
+}
+
+fn say(what: str, n: int)
+{
+	printf("%.*s %lld\n".ptr, what.len as c.int, what.ptr, n);
+}
+
+fn beside_a_handler()
+{
+	let k = Key { a: 1, b: 2 };
+	let s = "abcd";
+	let m: ?int = 4;
+	let keys = ByKey { };
+	let texts = ByText { };
+	let maybes = ByMaybe { };
+	keys[k] = risky(1) catch { k.a = 9; yield 3; };
+	say("struct key", keys.last);
+	texts[s] = risky(1) catch { s = "x"; yield 3; };
+	say("text key", texts.last);
+	maybes[m] = risky(1) catch { m = none; yield 3; };
+	say("optional key", maybes.last);
+}
+
+fn beside_a_call()
+{
+	let k = Key { a: 1, b: 2 };
+	say("pointer", first(k, bump(&k)));
+	k.a = 1;
+	say("closure", first(k, run(fn() { k.a = 9; return 1; })));
+	let p = Pair { key: Key { a: 1, b: 2 }, n: 0 };
+	say("field", first(p.key, bump(&p.key)));
+	let s = "abcd";
+	say("text", length(s, cut(&s)));
+	k.a = 1;
+	let made = Made(k, bump(&k));
+	say("construct", made.got);
+	k.a = 1;
+	say("equal", (k == bumped(&k)) as int);
+	s = "abcd";
+	say("equal text", (s == cut_text(&s)) as int);
 }
 
 fn main() -> int
 {
-	let p = Point { x: 2, y: 1, z: 0 };
-	let got = first(p, risky(1) catch e { p.x = 5; yield 1; });
-	printf("%d\n".ptr, got as c.int);
+	beside_a_handler();
+	beside_a_call();
 	return 0;
 }

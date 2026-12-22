@@ -701,6 +701,90 @@ const struct const_value *lower_location_value(struct lowerer *l,
     return v;
 }
 
+/* Whether e, or a part of it, runs code that may write memory. */
+static bool visit_running(void *data, const struct expr *e)
+{
+    bool *runs = data;
+
+    *runs = *runs || e->kind == EXPR_CALL || e->kind == EXPR_COLLECT ||
+            e->kind == EXPR_OBJECT || e->kind == EXPR_FORMAT;
+    return !*runs;
+}
+
+static bool runs_code(const struct expr *e)
+{
+    bool runs = false;
+    struct ast_visitor v = {visit_running, NULL, NULL};
+
+    v.data = &runs;
+    ast_walk_expr(&v, e);
+    return runs;
+}
+
+/* Whether other code may write the place e while it is read. A local that
+   no pointer and no closure reaches changes by a statement of its function
+   alone, and only the handler of a call holds one inside an expression. */
+static bool written_beside(const struct expr *e, const struct expr *later)
+{
+    for (;;) {
+        switch (e->kind) {
+        case EXPR_FIELD:
+            e = e->as.field.base;
+            break;
+        case EXPR_INDEX:
+            e = e->as.index.base;
+            break;
+        case EXPR_UNARY:
+            return e->as.unary.op == TOKEN_STAR;
+        case EXPR_NAME:
+            return e->symbol != NULL && e->symbol->kind != SYMBOL_CONST &&
+                   ((e->symbol->kind != SYMBOL_LOCAL &&
+                     e->symbol->kind != SYMBOL_PARAM) ||
+                    e->symbol->address_taken ||
+                    (later->kind == EXPR_CALL &&
+                     later->as.call.handler.body != NULL));
+        default:
+            return false;
+        }
+        /* The base points at the memory of the operand. */
+        if (e->type != NULL && (e->type->kind == TYPE_SLICE ||
+                                !lower_is_aggregate(e->type))) {
+            return true;
+        }
+    }
+}
+
+/* DESIGN: S-2 of docs/v2-spec.md runs operands and arguments from left to
+   right. An aggregate operand is the address of its place, so a call to its
+   right that writes the place would change it. It is therefore copied where
+   such a call follows and something may write the place, by T803 of
+   docs/audit/tests-findings.md. A local that nothing else reaches keeps its
+   address. The copy holds the bits alone and owns nothing. */
+struct ir_operand lower_held_operand(struct lowerer *l, const struct expr *e,
+                                     struct ir_operand value,
+                                     const struct expr *const *later,
+                                     size_t count)
+{
+    struct ir_operand copy;
+    bool written = false;
+    size_t i;
+
+    if (l->b == NULL || value.kind == IR_NONE || e->moves ||
+        e->to_optional != NULL || !lower_is_aggregate(e->type)) {
+        return value;
+    }
+    for (i = 0; i < count; i++) {
+        written = written ||
+                  (runs_code(later[i]) && written_beside(e, later[i]));
+    }
+    if (!written) {
+        return value;
+    }
+    copy = lower_temp(l, ir_entry_slot(l->f, lower_vtype_of(l, e->type)));
+    ir_memcopy(l->f, l->b, copy, value, lower_vtype_of(l, e->type));
+    return copy;
+}
+
 struct ir_operand lower_read_place(struct lowerer *l, const struct place *p)
 {
     struct ir_operand value;

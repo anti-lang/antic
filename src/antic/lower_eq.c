@@ -272,7 +272,9 @@ static void compare_at(struct lowerer *l, const struct expr *e,
 struct ir_operand lower_equals(struct lowerer *l, const struct expr *e)
 {
     const struct type *t = e->as.binary.left->type;
-    struct ir_operand a = lower_expr(l, e->as.binary.left);
+    const struct expr *later = e->as.binary.right;
+    struct ir_operand a = lower_held_operand(
+        l, e->as.binary.left, lower_expr(l, e->as.binary.left), &later, 1);
     struct ir_operand b = lower_expr(l, e->as.binary.right);
     struct ir_block *done = lower_new_block(l);
     struct comparison cmp;

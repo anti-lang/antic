@@ -1,2 +1,11 @@
 exit 0
-21
+struct key 123
+text key 403
+optional key 403
+pointer 11
+closure 11
+field 11
+text 41
+construct 11
+equal 0
+equal text 0

@@ -1,17 +1,27 @@
-//! Operands run from left to right, so an operand keeps the value it had when
-//! the handler of a call to its right assigns the local.
+//! An assignment computes its place before its value, so the place stays where
+//! it was when the handler of the call on its right assigns the local that
+//! names it. The place is an element through a hook, an element of an array and
+//! of a slice, and the target of a pointer. A handler inside the handler, in an
+//! assignment and in a `let`, changes nothing of that.
+
+// [S-2]
 
 import anti.c;
 
 extern fn printf(format: ?*byte, ...) -> c.int;
 
-class Node
+class Rows
 {
-	pub n: int = 7,
+	pub data: [8]int = [0; 8],
 
-	pub fn plus(self, k: int) -> int
+	pub operator fn index(self, i: int) -> int
 	{
-		return self.n + k;
+		return self.data[i];
+	}
+
+	pub operator fn set_index(self, i: int, v: int)
+	{
+		self.data[i] = v;
 	}
 }
 
@@ -23,41 +33,40 @@ fn risky(n: int) -> int may fail
 	return n;
 }
 
-fn pair(a: int, b: int) -> int
+fn say(what: str, a: int, b: int)
 {
-	return a * 10 + b;
-}
-
-fn plus(node: *Node, k: int) -> int
-{
-	return node.n + k;
-}
-
-fn say(what: str, n: int)
-{
-	printf("%.*s %d\n".ptr, what.len as c.int, what.ptr, n as c.int);
+	printf("%.*s %lld %lld\n".ptr, what.len as c.int, what.ptr, a, b);
 }
 
 fn main() -> int
 {
-	let node = Node { };
-	let n = 2;
-	say("argument", pair(n, risky(1) catch e { n = 5; yield 1; }));
-	n = 2;
-	say("operator", n + (risky(1) catch e { n = 5; yield 1; }));
-	n = 2;
-	n += risky(1) catch e { n = 5; yield 1; };
-	say("compound", n);
-	n = 2;
-	let xs = [0, 1, 2, 3, 4, 5];
-	say("slice", xs[n..(risky(1) catch e { n = 5; yield 4; })].len);
-	let p: ?*Node = &node;
-	if p != none {
-		say("pointer", plus(p, risky(1) catch e { p = none; yield 1; }));
-	}
-	p = &node;
-	if p != none {
-		say("receiver", p.plus(risky(1) catch e { p = none; yield 1; }));
-	}
+	let rows = Rows { };
+	let i = 2;
+	rows[i] = risky(1) catch { i = 5; yield 7; };
+	say("hook", rows.data[2], rows.data[5]);
+	i = 2;
+	rows[i] = risky(1) catch {
+		let k = risky(3) catch { i = 6; yield 8; };
+		yield k;
+	};
+	say("nested", rows.data[2], rows.data[6]);
+	i = 2;
+	let k = risky(5) catch {
+		let inner = risky(7) catch { i = 9; yield 4; };
+		yield inner;
+	};
+	say("nested let", k, i);
+	let items = [0, 0, 0, 0, 0, 0, 0, 0];
+	i = 2;
+	items[i] = risky(1) catch { i = 5; yield 7; };
+	say("array", items[2], items[5]);
+	let view = items[0..4];
+	view[1] = risky(1) catch { view = items[4..8]; yield 6; };
+	say("slice", items[1], items[5]);
+	let x = 1;
+	let y = 1;
+	let p = &x;
+	*p = risky(1) catch { p = &y; yield 7; };
+	say("pointer", x, y);
 	return 0;
 }

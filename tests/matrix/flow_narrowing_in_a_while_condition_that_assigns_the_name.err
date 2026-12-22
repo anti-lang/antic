@@ -1,1 +1,0 @@
-flow_narrowing_in_a_while_condition_that_assigns_the_name.anti:23:9: error: `p` may be `none`, check it or use `?*T`

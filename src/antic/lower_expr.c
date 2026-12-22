@@ -845,6 +845,7 @@ static struct ir_operand lower_binary(struct lowerer *l, const struct expr *e)
 {
     enum token_kind op = e->as.binary.op;
     const struct type *operands = e->as.binary.left->type;
+    const struct expr *later = e->as.binary.right;
     struct ir_operand left;
     struct ir_operand right;
     struct ir_operand checked;
@@ -877,6 +878,7 @@ static struct ir_operand lower_binary(struct lowerer *l, const struct expr *e)
                                        held, ir_int_op(IR_I8, 0)));
     }
     left = lower_expr(l, e->as.binary.left);
+    left = lower_held_operand(l, e->as.binary.left, left, &later, 1);
     right = lower_expr(l, e->as.binary.right);
     if (operands->kind == TYPE_STR && is_comparison(op)) {
         return lower_compare_text(l, op, operands, left, right);
@@ -1179,6 +1181,22 @@ struct ir_operand lower_argument(struct lowerer *l,
     return value;
 }
 
+/* The argument at index of args, which lowered to value, as the call takes
+   it: a copy where a later argument may write its place. param is the type
+   of its parameter. A pointer takes the place itself. */
+struct ir_operand lower_held_argument(struct lowerer *l,
+                                      const struct expr *const *args,
+                                      size_t index, size_t count,
+                                      const struct type *param,
+                                      struct ir_operand value)
+{
+    if (param != NULL && param->kind == TYPE_POINTER) {
+        return value;
+    }
+    return lower_held_operand(l, args[index], value, args + index + 1,
+                              count - index - 1);
+}
+
 /* DESIGN: a call result or a literal passed to a parameter that takes a
    value and is not `own` has no owner but the caller, which tears it
    down once the call returns, as a `let` would be torn down at the end of
@@ -1393,6 +1411,12 @@ struct ir_operand lower_call(struct lowerer *l, const struct expr *e)
         struct ir_operand value = lower_argument(l, e->as.call.args[at]);
         values[at] = value;
         keep_address_argument(l, fn, at, e->as.call.args[at], value);
+        if (!e->as.call.reversed) {
+            value = lower_held_argument(
+                l, (const struct expr *const *)e->as.call.args, at, n,
+                fn != NULL && at < fn->param_count ? fn->params[at] : NULL,
+                value);
+        }
         /* The receiver of a call through an interface is the object, and
            its two words are read before the other arguments run. */
         if (i == 0 && through) {
