@@ -11,3 +11,24 @@ equal 0
 equal text 0
 sum 11
 tuple 11
+add 6
+eq 1
+ne 0
+lt 1
+gt 0
+le 1
+ge 0
+interface 11
+interface as optional 11
+optional interface 11
+other interface 11
+interface field 11
+receiver 11
+function value 11
+slice 31
+index 3
+part of a slice 3
+as 11
+pointee 11
+text as 41
+other 11

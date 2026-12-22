@@ -3,7 +3,9 @@
 //! the handler of a call after `=`, a function that takes a pointer to the
 //! local and a closure that captures it. The operand is a struct, a `str`, a
 //! `?int` and a field, at a hook, a function, a `construct`, `==` and in a
-//! tuple. An `int` left of `+` keeps its value too.
+//! tuple. An `int` left of `+` keeps its value too. So do a struct at each
+//! operator of its own, a pointer to an interface, a function value, a slice
+//! and an operand behind `as`, `??` or `*`.
 
 // [S-2]
 
@@ -21,6 +23,58 @@ struct Pair
 {
 	key: Key,
 	n: int,
+}
+
+struct Sum
+{
+	a: int,
+	b: int,
+	c: int,
+
+	operator fn add(self, o: Sum) -> Sum
+	{
+		return Sum { a: self.a + o.a, b: 0, c: 0 };
+	}
+
+	operator fn eq(self, o: Sum) -> bool
+	{
+		return self.a == o.a;
+	}
+
+	operator fn lt(self, o: Sum) -> bool
+	{
+		return self.a < o.a;
+	}
+}
+
+interface Named
+{
+	fn name(self) -> int;
+}
+
+struct One implements Named
+{
+	n: int,
+
+	pub fn name(self) -> int
+	{
+		return 1;
+	}
+}
+
+struct Two implements Named
+{
+	n: int,
+
+	pub fn name(self) -> int
+	{
+		return 2;
+	}
+}
+
+struct Holder
+{
+	named: *Named,
 }
 
 class ByKey
@@ -104,6 +158,12 @@ fn bumped(k: *Key) -> Key
 	return *k;
 }
 
+fn forget(k: *?Key) -> int
+{
+	*k = none;
+	return 1;
+}
+
 fn cut(s: *str) -> int
 {
 	*s = "x";
@@ -134,6 +194,70 @@ fn length(s: str, n: int) -> int
 fn say(what: str, n: int)
 {
 	printf("%.*s %lld\n".ptr, what.len as c.int, what.ptr, n);
+}
+
+/// Write 9 into `s`, and return `n`.
+fn change(s: *Sum, n: int) -> Sum
+{
+	s.a = 9;
+	return Sum { a: n, b: 0, c: 0 };
+}
+
+fn turn(i: **Named, to: *Named) -> int
+{
+	*i = to;
+	return 1;
+}
+
+fn clear(i: *?*Named) -> int
+{
+	*i = none;
+	return 1;
+}
+
+fn name_of(i: *Named, n: int) -> int
+{
+	return i.name() * 10 + n;
+}
+
+fn name_or_zero(i: ?*Named, n: int) -> int
+{
+	if i == none {
+		return n;
+	}
+	return i.name() * 10 + n;
+}
+
+fn one() -> int
+{
+	return 1;
+}
+
+fn two() -> int
+{
+	return 2;
+}
+
+fn swap_code(f: *fn() -> int) -> int
+{
+	*f = two;
+	return 1;
+}
+
+fn run_beside(f: fn() -> int, n: int) -> int
+{
+	return f() * 10 + n;
+}
+
+fn shorten(s: *[]int) -> int
+{
+	*s = (*s)[1..2];
+	return 1;
+}
+
+fn lead(s: []int, n: int) -> int
+{
+	return s[0] * 10 + n;
 }
 
 fn beside_a_handler()
@@ -176,9 +300,71 @@ fn beside_a_call()
 	say("tuple", held.a * 10 + one);
 }
 
+/// Each operator of a struct, with `Sum { a: 1 }` on its left.
+fn beside_an_operator()
+{
+	let s = Sum { a: 1, b: 0, c: 0 };
+	say("add", (s + change(&s, 5)).a);
+	s.a = 1;
+	say("eq", (s == change(&s, 1)) as int);
+	s.a = 1;
+	say("ne", (s != change(&s, 1)) as int);
+	s.a = 1;
+	say("lt", (s < change(&s, 5)) as int);
+	s.a = 1;
+	say("gt", (s > change(&s, 5)) as int);
+	s.a = 1;
+	say("le", (s <= change(&s, 5)) as int);
+	s.a = 1;
+	say("ge", (s >= change(&s, 5)) as int);
+}
+
+fn beside_two_words()
+{
+	let a = One { n: 0 };
+	let b = Two { n: 0 };
+	let i: *Named = &a;
+	say("interface", name_of(i, turn(&i, &b)));
+	i = &a;
+	say("interface as optional", name_or_zero(i, turn(&i, &b)));
+	let maybe: ?*Named = &a;
+	say("optional interface", name_or_zero(maybe, clear(&maybe)));
+	maybe = &a;
+	say("other interface", name_of(maybe ?? &b, clear(&maybe)));
+	let h = Holder { named: &a };
+	say("interface field", name_of(h.named, turn(&h.named, &b)));
+	i = &a;
+	say("receiver", i.name() * 10 + turn(&i, &b));
+	let f: fn() -> int = one;
+	say("function value", run_beside(f, swap_code(&f)));
+	let numbers = [3, 4];
+	let part = numbers[0..2];
+	say("slice", lead(part, shorten(&part)));
+	part = numbers[0..2];
+	say("index", part[shorten(&part) - 1]);
+	part = numbers[0..2];
+	say("part of a slice", part[0..shorten(&part)][0]);
+}
+
+fn behind_an_operator()
+{
+	let k = Key { a: 1, b: 2 };
+	say("as", first(k as Key, bump(&k)));
+	k.a = 1;
+	let p = &k;
+	say("pointee", first(*p, bump(p)));
+	let s = "abcd";
+	say("text as", length(s as str, cut(&s)));
+	let maybe: ?Key = Key { a: 1, b: 2 };
+	say("other", first(maybe ?? k, forget(&maybe)));
+}
+
 fn main() -> int
 {
 	beside_a_handler();
 	beside_a_call();
+	beside_an_operator();
+	beside_two_words();
+	behind_an_operator();
 	return 0;
 }

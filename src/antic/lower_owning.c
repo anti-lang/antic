@@ -504,9 +504,8 @@ static void unbuild_base(struct lowerer *l, const struct type *t,
    goes after them. Where the body calls the `construct` of its base,
    that part is built once the call gave no error, which base_built
    holds at run time. On the error path of that call the base tore down
-   its own part. The
-   `destruct` of the class itself does not run, since its `construct`
-   did not finish. */
+   its own part. The `destruct` of the class itself does not run, since its
+   `construct` did not finish. */
 void lower_unbuild(struct lowerer *l)
 {
     const struct type *t = l->unbuilds->owner->symbol->type;

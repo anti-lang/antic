@@ -291,6 +291,10 @@ struct expr {
             /* The last argument runs first, as the left operand of `a > b`
                does, which is `b.lt(&a)`. */
             bool reversed;
+            /* The call stands for an operator of a struct or a class, so
+               each `&` before an argument is the operand itself and no
+               pointer of the program. Set by the checker. */
+            bool of_operator;
             /* DESIGN: a call that can fail carries its handler. The
                checker refuses one that has none, so no program drops an
                error by writing nothing. */

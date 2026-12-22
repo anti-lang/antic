@@ -274,8 +274,9 @@ struct ir_operand lower_construct(struct lowerer *l,
         struct ir_operand value = lower_argument(l, e->as.call.args[i]);
         values[i] = value;
         value = lower_held_argument(
-            l, (const struct expr *const *)e->as.call.args, i,
-            e->as.call.arg_count,
+            l, e->as.call.args[i],
+            (const struct expr *const *)e->as.call.args + i + 1,
+            e->as.call.arg_count - i - 1,
             i + 1 < sig->param_count ? sig->params[i + 1] : NULL, value);
         lower_push_argument(l, args, &count, value,
                             i + 1 < sig->param_count ? sig->params[i + 1]

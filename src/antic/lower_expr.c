@@ -13,7 +13,7 @@
 
 /* Whether e is a T that the checker made the `?T` holding it. In a copy
    of a generic that `?T` may be a `?*U`, which holds the `*U` as it is. */
-static bool wraps(const struct expr *e)
+bool lower_wraps(const struct expr *e)
 {
     return e->to_optional != NULL && e->to_optional->kind == TYPE_OPTIONAL;
 }
@@ -25,7 +25,7 @@ void lower_store_value(struct lowerer *l, const struct type *t,
 {
     struct ir_operand v;
 
-    if (wraps(e)) {
+    if (lower_wraps(e)) {
         lower_build_into(l, e, address);
         return;
     }
@@ -153,7 +153,7 @@ void lower_build_into(struct lowerer *l, const struct expr *e,
     }
     /* A T where a `?T` is expected is built in place, and the flag is
        written after it. */
-    if (wraps(e)) {
+    if (lower_wraps(e)) {
         if (!lower_is_aggregate(e->type)) {
             /* A signed `+` ends its block, so the value is lowered
                before the store reads the block. */
@@ -1181,20 +1181,48 @@ struct ir_operand lower_argument(struct lowerer *l,
     return value;
 }
 
-/* The argument at index of args, which lowered to value, as the call takes
-   it: a copy where a later argument may write its place. param is the type
-   of its parameter. A pointer takes the place itself. */
+/* The argument arg, which lowered to value, as the call takes it: a copy
+   where one of the count arguments of later, which run after it, may write
+   its place. param is the type of its parameter. A pointer takes the place
+   itself, apart from a `*I`, which is a value of two words. */
 struct ir_operand lower_held_argument(struct lowerer *l,
-                                      const struct expr *const *args,
-                                      size_t index, size_t count,
+                                      const struct expr *arg,
+                                      const struct expr *const *later,
+                                      size_t count,
                                       const struct type *param,
                                       struct ir_operand value)
 {
-    if (param != NULL && param->kind == TYPE_POINTER) {
+    if (param != NULL && param->kind == TYPE_POINTER &&
+        !types_is_interface_pointer(arg->type)) {
         return value;
     }
-    return lower_held_operand(l, args[index], value, args + index + 1,
-                              count - index - 1);
+    return lower_held_operand(l, arg, value, later, count);
+}
+
+/* The argument at the index at of the call e, which lowered to value, as
+   the call takes it. The function of an operator takes the address of an
+   operand, and the operand is a value, so the copy is one of what stands
+   behind the `&`. A class value is never copied. */
+static struct ir_operand hold_argument(struct lowerer *l,
+                                       const struct expr *e,
+                                       const struct type *param, size_t at,
+                                       struct ir_operand value)
+{
+    const struct expr *const *args =
+        (const struct expr *const *)e->as.call.args;
+    const struct expr *arg = args[at];
+    const struct expr *const *later =
+        e->as.call.reversed ? args : args + at + 1;
+    size_t count = e->as.call.reversed ? at : e->as.call.arg_count - at - 1;
+
+    if (e->as.call.of_operator && arg->kind == EXPR_UNARY &&
+        arg->as.unary.op == TOKEN_AMP) {
+        const struct expr *operand = arg->as.unary.operand;
+        return operand->type->kind == TYPE_CLASS
+                   ? value
+                   : lower_held_operand(l, operand, value, later, count);
+    }
+    return lower_held_argument(l, arg, later, count, param, value);
 }
 
 /* DESIGN: a call result or a literal passed to a parameter that takes a
@@ -1224,7 +1252,7 @@ static const struct type *fresh_argument(const struct symbol *sym,
     if (!lower_is_fresh(arg)) {
         return NULL;
     }
-    t = wraps(arg) ? arg->to_optional : arg->type;
+    t = lower_wraps(arg) ? arg->to_optional : arg->type;
     return t != NULL && sema_needs_teardown(t) ? t : NULL;
 }
 
@@ -1382,6 +1410,7 @@ struct ir_operand lower_call(struct lowerer *l, const struct expr *e)
     struct call_target to;
     struct ir_operand *args;
     struct ir_operand *values;
+    struct ir_operand *held;
     uint32_t result;
     uint32_t slot;
     const struct symbol *marks;
@@ -1403,20 +1432,17 @@ struct ir_operand lower_call(struct lowerer *l, const struct expr *e)
     lower_callee(l, callee, fn, &to);
     args = alloc_zeroed(alloc_sum(alloc_product(n, 2), 3), sizeof *args);
     values = alloc_zeroed(n + 1, sizeof *values);
+    held = alloc_zeroed(n + 1, sizeof *held);
     given = 0;
     /* An argument at a parameter that does not keep it passes as two
        words. */
     for (i = 0; i < n; i++) {
         size_t at = e->as.call.reversed ? n - 1 - i : i;
+        const struct type *param =
+            fn != NULL && at < fn->param_count ? fn->params[at] : NULL;
         struct ir_operand value = lower_argument(l, e->as.call.args[at]);
         values[at] = value;
         keep_address_argument(l, fn, at, e->as.call.args[at], value);
-        if (!e->as.call.reversed) {
-            value = lower_held_argument(
-                l, (const struct expr *const *)e->as.call.args, at, n,
-                fn != NULL && at < fn->param_count ? fn->params[at] : NULL,
-                value);
-        }
         /* The receiver of a call through an interface is the object, and
            its two words are read before the other arguments run. */
         if (i == 0 && through) {
@@ -1424,15 +1450,13 @@ struct ir_operand lower_call(struct lowerer *l, const struct expr *e)
             args[given++] = value;
             continue;
         }
+        held[at] = hold_argument(l, e, param, at, value);
         if (!e->as.call.reversed) {
-            lower_push_argument(l, args, &given, value,
-                                fn != NULL && i < fn->param_count
-                                    ? fn->params[i]
-                                    : NULL);
+            lower_push_argument(l, args, &given, held[at], param);
         }
     }
     for (i = 0; e->as.call.reversed && i < n; i++) {
-        lower_push_argument(l, args, &given, values[i],
+        lower_push_argument(l, args, &given, held[i],
                             fn != NULL && i < fn->param_count ? fn->params[i]
                                                               : NULL);
     }
@@ -1486,6 +1510,7 @@ struct ir_operand lower_call(struct lowerer *l, const struct expr *e)
         }
     }
     free(args);
+    free(held);
     /* A function that never returns ends its block with the call. What
        comes after it lands in a block that nothing reaches, which the
        optimizer removes. */
@@ -1531,7 +1556,7 @@ struct ir_operand lower_expr(struct lowerer *l, const struct expr *e)
 {
     struct ir_operand v = lower_converted(l, e);
 
-    if (!wraps(e) || l->b == NULL) {
+    if (!lower_wraps(e) || l->b == NULL) {
         return v;
     }
     return lower_wrap(l, e->to_optional, e->type, v);

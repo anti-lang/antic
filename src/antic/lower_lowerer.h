@@ -352,6 +352,10 @@ const struct const_value *lower_location_value(struct lowerer *l,
                                                struct pos pos,
                                                const struct type *t);
 struct ir_operand lower_read_place(struct lowerer *l, const struct place *p);
+/* Whether e is a T that the checker made the `?T` holding it, in memory
+   of its own. */
+bool lower_wraps(const struct expr *e);
+
 /* The value of the operand e, or a copy of it where one of the count
    operands of later, which stand to its right, runs code that may write
    the place of e. */
@@ -360,8 +364,9 @@ struct ir_operand lower_held_operand(struct lowerer *l, const struct expr *e,
                                      const struct expr *const *later,
                                      size_t count);
 struct ir_operand lower_held_argument(struct lowerer *l,
-                                      const struct expr *const *args,
-                                      size_t index, size_t count,
+                                      const struct expr *arg,
+                                      const struct expr *const *later,
+                                      size_t count,
                                       const struct type *param,
                                       struct ir_operand value);
 

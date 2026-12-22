@@ -325,7 +325,11 @@ static struct expr *operand_address(struct checker *c, struct expr *a,
 
    DESIGN: the operands run from left to right, by `S-2` of
    docs/v2-spec.md. `a > b` and `a <= b` call `lt` with b as `self`, and
-   `reversed` makes lowering run the last argument first.
+   `reversed` makes lowering run the last argument first. The hook takes
+   its operands by address, and `of_operator` makes lowering copy a struct
+   that a later operand may write, by T803. An operand of a class keeps its
+   address: no class value is copied, by `M-2`, so `a == f(&a)` compares
+   the object as `f` left it.
 
    DESIGN: an object reached through a pointer may be of a class below the
    static type, so the hook goes through the table, as `p.eq(&b)` does. */
@@ -380,6 +384,7 @@ static struct type *check_operator(struct checker *c, struct expr *e,
     call->as.call.args = args;
     call->as.call.arg_count = 2;
     call->as.call.reversed = swap;
+    call->as.call.of_operator = true;
     call->type = sig->result;
     if (receiver->kind == TYPE_CLASS && sema_reached_by_pointer(a) &&
         hook->pub && types_holds_entry(receiver, hook)) {

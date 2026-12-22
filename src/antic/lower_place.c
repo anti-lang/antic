@@ -707,7 +707,8 @@ static bool visit_running(void *data, const struct expr *e)
     bool *runs = data;
 
     *runs = *runs || e->kind == EXPR_CALL || e->kind == EXPR_COLLECT ||
-            e->kind == EXPR_OBJECT || e->kind == EXPR_FORMAT;
+            e->kind == EXPR_OBJECT || e->kind == EXPR_FORMAT ||
+            (e->kind == EXPR_BINARY && e->as.binary.eq_count > 0);
     return !*runs;
 }
 
@@ -736,6 +737,26 @@ static bool written_beside(const struct expr *e, const struct expr *later)
             break;
         case EXPR_UNARY:
             return e->as.unary.op == TOKEN_STAR;
+        /* `as` to the type an aggregate has, or between two pointers to
+           interfaces, gives the operand at its place. A `*I` of a pointer
+           to an object is a new pair. */
+        case EXPR_CAST: {
+            const struct expr *operand = e->as.cast.operand;
+            if (e->type != operand->type &&
+                !(types_is_interface_pointer(e->type) &&
+                  types_is_interface_pointer(operand->type))) {
+                return false;
+            }
+            e = operand;
+            continue;
+        }
+        /* `p ?? q` of values in two words gives the place of one side. That
+           of a `?T` has a slot of its own. */
+        case EXPR_BINARY:
+            return e->as.binary.op == TOKEN_QUESTION_QUESTION &&
+                   e->as.binary.left->type->kind != TYPE_OPTIONAL &&
+                   (written_beside(e->as.binary.left, later) ||
+                    written_beside(e->as.binary.right, later));
         case EXPR_NAME:
             return e->symbol != NULL && e->symbol->kind != SYMBOL_CONST &&
                    ((e->symbol->kind != SYMBOL_LOCAL &&
@@ -770,7 +791,7 @@ struct ir_operand lower_held_operand(struct lowerer *l, const struct expr *e,
     size_t i;
 
     if (l->b == NULL || value.kind == IR_NONE || e->moves ||
-        e->to_optional != NULL || !lower_is_aggregate(e->type)) {
+        lower_wraps(e) || !lower_is_aggregate(e->type)) {
         return value;
     }
     for (i = 0; i < count; i++) {
