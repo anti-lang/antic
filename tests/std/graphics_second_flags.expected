@@ -1,7 +1,8 @@
 exit 0
 after a window with both: vsync false, resizable false, maximized false, hidden true
 a maximized window: true
-after it closed: false
 after a maximized window: vsync false, resizable false, maximized false, hidden true
 after the program asked for vsync: vsync true, resizable false, maximized false, hidden true
 after that window: vsync true, resizable false, maximized false, hidden true
+after the program asked for maximized: true
+after the program asked for maximized: true

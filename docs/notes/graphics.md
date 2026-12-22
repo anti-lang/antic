@@ -77,8 +77,10 @@ window opens. A program reaches the flags that `Window` leaves out that way,
 through `anti.raylib`. One that asks for `FLAG_WINDOW_HIDDEN` gets a window that
 stays hidden, which the tests of the suite use. raylib also keeps the flags of a
 window that closed. The module takes `vsync`, `resizable`, `fullscreen`,
-`borderless`, `maximized` and `minimized` away with `ClearWindowState` before `CloseWindow`, and leaves those
-the program gave raylib. No function of raylib takes `highdpi` or `msaa` away, so
+`borderless`, `maximized` and `minimized` away with `ClearWindowState`, and leaves
+those the program gave raylib. A close first makes the window transparent, so the
+switch back does not show. It leaves `maximized` to the next window, which loses it
+while it is hidden. No function of raylib takes `highdpi` or `msaa` away, so
 a second window cannot turn them off again, T921 of `docs/audit/tests-findings.md`.
 
 raylib keeps the address of a title past `CloseWindow` and reads it at the next

@@ -462,8 +462,9 @@ let standing: ?*WindowState = none;
 /// The title that raylib holds the address of.
 let title_kept: ?*byte = none;
 
-/// The flags that the module gave raylib for windows that the system refused,
-/// and that the program did not give it.
+/// The flags that raylib still holds from an earlier window and that the
+/// program did not give it: all of one that the system refused, and `maximized`
+/// of one that closed.
 let flags_left: u32 = 0;
 
 /// The windows, whose handles `Window`, `Frames` and `Canvas` hold.
@@ -726,7 +727,7 @@ class WindowState
 	/// Give the window its title, its size and its place, and show it.
 	fn open(self, title: str, width: int, height: int)
 	{
-		let sized = (self.flags & SIZED) != 0;
+		let sized = ((self.flags | self.given) & SIZED) != 0;
 		self.opened = true;
 		if let r = self.record {
 			r.reset();
@@ -860,14 +861,24 @@ fn end_window(value: ?*byte)
 	if state.record == none {
 		state.end();
 		// DESIGN: raylib keeps the flags of a window past CloseWindow. Those
-		// that `ClearWindowState` can take away go here, so the next window has
-		// its own. The program's own stay. `highdpi` and `msaa` stay too, T921
-		// of docs/audit/tests-findings.md.
-		let own = raylib_flags(state.given & RESTORED);
-		clear_flags(CLEARED & ~state.given);
+		// that `ClearWindowState` can take away go, so the next window has its
+		// own. The program's own stay. `highdpi` and `msaa` stay too, T921 of
+		// docs/audit/tests-findings.md. The window is still on the screen here,
+		// and the system animates a switch back. A window that shrinks before
+		// it goes would show and take time, so `maximized` stays for `prepare`,
+		// which takes it from the next window while that one is hidden. The
+		// others go here, behind a window that is transparent. `minimized` is
+		// one of them: the system minimizes the next window after `prepare`
+		// restored it. No test can hold what a user sees, since the windows of
+		// the suite are hidden.
+		let restored = raylib_flags(RESTORED);
+		let own = state.given | MAXIMIZED;
+		flags_left = restored & MAXIMIZED & ~state.given;
+		rl.SetWindowOpacity(0.0);
+		clear_flags(CLEARED & ~own);
 		rl.CloseWindow();
-		// raylib restores a window from both flags at once.
-		rl.SetConfigFlags(own as c.uint);
+		// The end of `minimized` took `maximized` as well.
+		rl.SetConfigFlags((restored & own) as c.uint);
 	}
 	delete(state);
 }
@@ -909,8 +920,11 @@ fn clear_flags(flags: u32)
 	if restored != 0 {
 		let resizable = rl.ConfigFlags.FLAG_WINDOW_RESIZABLE as c.uint;
 		let held = rl.IsWindowState(resizable);
+		// It takes both flags of a window that it restores.
+		let kept = raylib_flags(MINIMIZED & ~flags);
 		rl.SetWindowState(resizable);
 		rl.ClearWindowState(restored as c.uint);
+		rl.SetWindowState(kept as c.uint);
 		if !held {
 			rl.ClearWindowState(resizable);
 		}
@@ -1767,8 +1781,9 @@ const MONITOR_HEIGHT: int = 1080;
 const HIDDEN: u32 = rl.ConfigFlags.FLAG_WINDOW_HIDDEN as u32;
 
 /// The flags that raylib takes away when it restores the window.
-const RESTORED: u32 = rl.ConfigFlags.FLAG_WINDOW_MAXIMIZED as u32
-	| rl.ConfigFlags.FLAG_WINDOW_MINIMIZED as u32;
+const RESTORED: u32 = MAXIMIZED | MINIMIZED;
+const MAXIMIZED: u32 = rl.ConfigFlags.FLAG_WINDOW_MAXIMIZED as u32;
+const MINIMIZED: u32 = rl.ConfigFlags.FLAG_WINDOW_MINIMIZED as u32;
 
 /// The flags that raylib keeps after a window closed and that
 /// `ClearWindowState` takes away.

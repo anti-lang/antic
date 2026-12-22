@@ -30,10 +30,15 @@ fn main() -> int
 	large.start("Large") catch fatal;
 	io.println(f"a maximized window: {rl.IsWindowState(MAXIMIZED)}");
 	large.close();
-	io.println(f"after it closed: {rl.IsWindowState(MAXIMIZED)}");
 	show("after a maximized window");
 	rl.SetConfigFlags(VSYNC);
 	show("after the program asked for vsync");
 	show("after that window");
+	rl.SetConfigFlags(MAXIMIZED);
+	for i in 0..2 {
+		let own = graphics.open("Own") catch fatal;
+		io.println(f"after the program asked for maximized: {rl.IsWindowState(MAXIMIZED)}");
+		own.close();
+	}
 	return 0;
 }
