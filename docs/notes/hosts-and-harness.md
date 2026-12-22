@@ -279,6 +279,8 @@ What a change of another file selects:
 - `named`: the tests whose command names the file or a file of its stem. When none does,
   the tests that name a directory of `tests/` that holds it. A runner of `tests/runners/`
   that more than 150 tests name selects those of `core` and an even share.
+  A C file that CMake compiles into a test stands in no command, so it needs a line of
+  its own in the map.
 - `lines`, for `tests/known-failures.txt`: the tests that the changed lines name.
 - `cases`, for `tests/CMakeLists.txt`: the tests of the loop whose list of cases changed.
   Any other changed line selects the tests that its command registers.
