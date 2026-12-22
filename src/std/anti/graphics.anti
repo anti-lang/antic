@@ -1002,6 +1002,9 @@ fn prepare(flags: u32) -> ?*WindowState
 /// leave this one as it is, so a recursion gives each call its own frame of
 /// reference, and nothing is pushed by hand or allocated. A call on a canvas
 /// after its window closed ends the program.
+///
+/// A canvas is meant for its own frame. One kept longer has the `bounds` and
+/// the `pixel` of the frame it came from, whatever size the window has since.
 pub struct Canvas
 {
 	window: lang.Handle,
