@@ -739,9 +739,9 @@ fn main() -> int
 ```
 
 ```text output
-origin.anti:19:3: error 2: cannot load
-  caused by: origin.anti:8:3: odd
-at 19:3 in origin.load
+origin.anti:18:3: error 2: cannot load
+  caused by: origin.anti:7:3: odd
+at 18:3 in origin.load
 sizes: SourceLocation 64, StackTrace 40, RawFrame 48
 ```
 
