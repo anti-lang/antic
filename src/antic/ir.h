@@ -642,6 +642,7 @@ struct ir_mark {
     size_t functions;
     size_t globals;
     size_t classes;
+    size_t interface_tables;
     size_t table_reads;
     size_t table_writes;
     size_t generic_copies;

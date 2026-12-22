@@ -1314,8 +1314,35 @@ static void table_records(void)
     arena_free(&arena);
 }
 
+/* A cut gives every list of the module the count it had at the mark, the
+   tables of interfaces among them, whose globals leave with the rest. */
+static void mark_and_cut(void)
+{
+    struct arena arena = {0};
+    struct ir_module m;
+    struct ir_mark mark;
+    struct ir_table_slot slot = {"add", 2, "fn(self, int)"};
+
+    ir_module_init(&m, &arena, "app");
+    ir_interface_table_add(&m, 0, 1);
+    mark = ir_module_mark(&m);
+    ir_interface_table_add(&m, 2, 3);
+    ir_table_read_add(&m, "lib", "Shape", "area", 1, 3, "fn(self) -> int");
+    ir_table_write_add(&m, "app.Dog", "animal", "Animal", &slot, 1);
+    ir_generic_copy_add(&m, "lib", "Box", false, 7);
+    ir_module_cut(&m, &mark);
+    CHECK(m.interface_table_count == 1);
+    CHECK(m.interface_tables[0].table == 1);
+    CHECK(m.table_read_count == 0);
+    CHECK(m.table_write_count == 0);
+    CHECK(m.generic_copy_count == 0);
+    ir_module_free(&m);
+    arena_free(&arena);
+}
+
 void test_ir(void)
 {
+    mark_and_cut();
     constants();
     out_of_range();
     indirect_arguments();

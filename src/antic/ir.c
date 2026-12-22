@@ -102,6 +102,7 @@ struct ir_mark ir_module_mark(const struct ir_module *m)
     mark.functions = m->function_count;
     mark.globals = m->global_count;
     mark.classes = m->class_count;
+    mark.interface_tables = m->interface_table_count;
     mark.table_reads = m->table_read_count;
     mark.table_writes = m->table_write_count;
     mark.generic_copies = m->generic_copy_count;
@@ -121,6 +122,7 @@ void ir_module_cut(struct ir_module *m, const struct ir_mark *mark)
     m->function_count = mark->functions;
     m->global_count = mark->globals;
     m->class_count = mark->classes;
+    m->interface_table_count = mark->interface_tables;
     m->table_read_count = mark->table_reads;
     m->table_write_count = mark->table_writes;
     m->generic_copy_count = mark->generic_copies;
