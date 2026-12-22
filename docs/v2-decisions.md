@@ -472,7 +472,9 @@ each, until Eddie reviews them.
   &e`. So may one read from an object whose `construct` runs. A store of a
   local reference through that pointer is refused in the whole function.
   Reason: the function that has the address may put any pointer into the local,
-  at the call or later, and its body is not read.
+  at the call or later, and its body is not read. One refusal is false: `for e
+  in &t { (*e).q = &x; }` over an array of pointers to locals that outlive the
+  store. `for e in t { e.q = &x; }` and `t[i].q = &x;` pass.
 - `[provisional]` `M-12`: a `return` in a function literal is refused for a
   reference to a local of the function around it, as for one of its own. The
   rule speaks of the function of the local, which the literal does not leave.

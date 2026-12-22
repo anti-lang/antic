@@ -386,7 +386,7 @@ A call that may fail stands in four places: as a statement, as the value of a `l
 
 A handler that ends with `yield none;` counts a failure as `none`, where the result can be `none`.
 
-The error a handler binds is deleted at every exit of the handler. `fail e;` takes it away first by handing it to the caller. The error is lent to the handler, so `delete(e)`, `return e` and storing `e` are refused. The name of the error ends with the handler.
+The error a handler binds is deleted at every exit of the handler. `fail e;` takes it away first by handing it to the caller. The error is lent to the handler, so `delete(e)`, `return e` and storing `e` are refused. The same holds for `e as *Error` and for the `x` of `if let x = e as? *T`, which are the same object. `fail x;` is refused too. `fail e;` is the form to write, inside that `if let` as well. The name of the error ends with the handler.
 
 `yield v` gives the value as `let` gives a variable its value. No call gives a class value, so `v` is a plain value or a pointer.
 
