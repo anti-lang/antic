@@ -369,12 +369,12 @@ Where it lives: `src/antic/llvm_debug.c` writes the nodes, and `link_command` of
 
 ### What it costs
 
-`-g` changes no instruction of the program. `llvm-objdump -d` of the pinned tools prints the same 11,426 lines for the program of the session and for the build without the option, addresses included. The debug sections make the Mach-O file 116,064 bytes against 110,896. The debug map of a Mach-O program names each object by its absolute path, so the size with `-g` grows with the directory of the build. The same build in a directory whose name is 32 characters longer is 112,528 bytes.
+`-g` changes no instruction of the program. `llvm-objdump -d` of the pinned tools prints the same 11,426 lines for the program of the session and for the build without the option, addresses included. The debug sections make the Mach-O file 116,048 bytes against 110,896. The debug map of a Mach-O program names each object by its absolute path, so the size with `-g` grows with the directory of the build. The same build in a directory whose name is 32 characters longer is 116,080 bytes.
 
 | Cost | Without `-g` | With `-g` |
 |---|---|---|
 | Instructions of the program | the plain build | the same, 11,426 lines of `llvm-objdump -d` in both |
-| Bytes of the Mach-O program of the session | 110,896 | 116,064, and more for a build directory of a longer name |
+| Bytes of the Mach-O program of the session | 110,896 | 116,048, and more for a build directory of a longer name |
 | The build id | the id of the program | the same id, since the digest leaves the debug information out |
 | Calls into the runtime, heap allocations, locks, checks | none added | none added |
 | A dev object of `anti build` | always built with `-g` | the same |
@@ -416,11 +416,11 @@ The id stands in the notice of the program, as the line `build <id>` after the b
 
 | Link | Build id |
 |---|---|
-| `antic -o levels levels.anti` | `@@ID1` |
+| `antic -o levels levels.anti` | `37b375dd069ff8b47b3176448ea2907fba6fdcd2cda6abe576f1c841c131ee70` |
 | the same command in another directory | the same |
 | with `-g` | the same |
 | with `--lto none` | the same |
-| with `--target linux-x86_64` | `@@ID2` |
+| with `--target linux-x86_64` | `5c17d3d8aa0ab9a811bbf84cfe1fb34ceeddd8a65d9341e35c35e1d41cd7e51d` |
 
 A change of the source or of the runtime library gives another id, and so does a compiler that writes another LLVM text. The test `program_build_id` of the suite links one program twice, with `-g` and without it, and compares the ids.
 
