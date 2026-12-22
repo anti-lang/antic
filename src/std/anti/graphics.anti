@@ -1228,7 +1228,7 @@ pub struct Canvas
 	}
 
 	/// Write `f` with `pen`.
-	fn write_text(self, pen: Pen, f: lang.Format)
+	fn write_text(self, keep pen: Pen, f: lang.Format)
 	{
 		let state = window_of(self.window, pen.operation);
 		if let r = state.record {
