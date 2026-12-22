@@ -20,8 +20,7 @@
 /* Whether the reach r of m holds the runtime function that reads the
    registry. */
 bool whole_reads_registry(const struct ir_module *m, const struct ir_reach *r);
-/* Write the registry of classes, which lists each class when full is set
-   and none otherwise. */
+/* Write the registry of classes, which lists each class of m. */
 void whole_write_registry(struct ir_module *m);
 /* Whether the reach r of m holds a runtime function that reads the default
    of the backtraces: the one that every `fail` asks, or one of a handle. */

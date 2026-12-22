@@ -2,7 +2,7 @@
 //! module, so the first use finds it compiled and every use reads the same
 //! pattern. Two literals of the same text share one. A pattern that nests a
 //! repeat in a repeat compiles, and a worker names a literal as any function
-//! does.
+//! does. [R-2]
 
 import anti.c;
 import anti.lang;

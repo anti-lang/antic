@@ -73,9 +73,8 @@ endfunction()
 # 2026-10-24" in docs/decisions.md keeps it. The variable reaches every
 # process of a test, antic and the program alike, and a program has to
 # write elsewhere than antic: antic takes a pool of nine files and a
-# program a file per process, and one variable gives both one pattern. A test that sets the variable for a program it
-# built itself, as profile_guided does, still sets it for that program,
-# and every run collects, a part of ctest -I as much as the whole suite.
+# program a file per process, and one variable gives both one pattern. Every
+# run collects, a part of ctest -I as much as the whole suite.
 # The build itself runs antic on the standard library and leaves
 # profiles there too, which coverage_clear removes before the suite runs.
 set(ANTIC_COVERAGE_PROFILES "${CMAKE_BINARY_DIR}/profiles")
@@ -155,12 +154,12 @@ endfunction()
 # objects and its bitcode alike, at every level, and so does the glue of
 # anti.regex in src/native/pcre2.cmake. The library of the runtime and
 # its bitcode archives then take the members of the profile runtime of
-# the pinned clang, which writes the counts of a program at its exit. antic
-# names no profile runtime in a link, so the members travel inside the library, and every program of the suite
-# links them without an option of its own. The runtime of every other
-# target, and every runtime of a tree that is no coverage tree, stays
-# as it is, so the archive of a normal build and of a package does not
-# change.
+# the pinned clang, which writes the counts of a program at its exit.
+# antic names no profile runtime in a link, so the members travel inside
+# the library, and every program of the suite links them without an option
+# of its own. The runtime of every other target, and every runtime of a
+# tree that is no coverage tree, stays as it is, so the archive of a
+# normal build and of a package does not change.
 #
 # antic_coverage_runtime(<flags> <members> <target> <profile runtime>)
 # sets <flags> to the compile flags of the runtime of <target> and

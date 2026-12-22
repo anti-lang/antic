@@ -133,8 +133,6 @@ P-8 header
 # worker, sendable, anti.thread
 K-1 json
 
-# Pattern literals
-
 # Format values, Sink, Text
 W-1 generic
 

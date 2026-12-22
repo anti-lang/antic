@@ -1,5 +1,5 @@
-# A library whose checks follow the build that links it, by `[B-1]` and
-# `[B-3]` of docs/v2-spec.md. tests/runners/run_check.cmake runs each check.
+# A library whose checks follow the build that links it, a part of `B-1`
+# and `B-3` of docs/v2-spec.md. tests/runners/run_check.cmake runs each check.
 # Run with cmake -P and these values:
 #   ANTIC     the antic executable
 #   RUNTIME   the runtime archive

@@ -1,7 +1,7 @@
 //! A condition of `assert` that calls a function is a warning wherever the call
 //! stands, since a release build drops the condition and the call with it. A
 //! release build refuses each. Every form that runs code counts as a call:
-//! `alloc`, a call of a function of an object and `f"..."`.
+//! `alloc`, a call of a function of an object and `f"..."`. [B-5]
 
 import anti.lang;
 import anti.text;

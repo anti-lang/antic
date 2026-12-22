@@ -1,7 +1,7 @@
 //! A clause that silences nothing is the warning `unused-allow`, at every
 //! level. A clause of a check that this build does not run, such as
 //! `nothing-exported` in the build of a program, waits for the build that runs
-//! it and says nothing.
+//! it and says nothing. [B-5]
 
 import anti.lang;
 

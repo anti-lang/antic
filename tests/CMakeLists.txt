@@ -4284,6 +4284,7 @@ add_expect_test(error_patch_group_wide STATUS 1
 # A `may fail` function without a `fail` and without a `try` is a warning,
 # not an error, because an interface function may fail in one
 # implementation and not in another. A dev build prints it and carries on.
+# [B-5]
 add_expect_test(warning_never_fails STATUS 0
     PATTERN "never_fails.anti:3:21: warning: `close_it` may fail and never does \\[never-fails\\]"
     COMMAND "$<TARGET_FILE:antic>" --runtime "${ANTIC_RUNTIME_DIR}" --dev -S
@@ -4292,6 +4293,7 @@ add_expect_test(warning_never_fails STATUS 0
 
 # A release build accepts no warning, and --warnings-as-errors gives a dev
 # build the same behaviour. The warning is then an error with its name.
+# [B-5]
 foreach(mode "release|-S" "strict|--dev,--warnings-as-errors,-S")
     string(REPLACE "|" ";" parts "${mode}")
     list(GET parts 0 name)
@@ -4394,6 +4396,7 @@ add_test(NAME front_end_only
         "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/front-end"
         -P "${ANTIC_RUNNERS}/run_front_end.cmake")
 
+# A path of one segment is the warning of a library file. [B-5]
 add_expect_test(warning_one_segment STATUS 0
     PATTERN "geometry.anti:1:1: warning: the module path `geometry` has one segment, which is for a program's own files \\[single-segment-path\\]"
     COMMAND "$<TARGET_FILE:antic>" -c -o "${CMAKE_CURRENT_BINARY_DIR}/geometry.antl"

@@ -5,7 +5,8 @@
 //! their ASCII sets, `(*UCP)` gives the three their Unicode meaning, and
 //! `\p{Nd}` names any decimal digit. The inline flags change the whole pattern
 //! or one group. The program asks PCRE2 through the code the handle holds first
-//! whether a pattern matches.
+//! whether a pattern matches. A pattern runs in UTF mode, so one `\p{Nd}` is a
+//! digit of two bytes. [R-1]
 
 import anti.c;
 import anti.lang;

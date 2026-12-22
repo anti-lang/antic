@@ -2,7 +2,7 @@
 //! pointer crosses the module, and the module that copies the generic compiles
 //! its literals.
 
-// [R-1] [R-2]
+// [R-1]
 // done: R-1 libfile generic dev_release
 
 import anti.io;

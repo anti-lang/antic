@@ -114,7 +114,6 @@ expected failures, in four parts of `ctest -j6 -I`. Its sanitizer suites did not
 | `.init_array` constructors of a shared library | `clib_shared`, `clib_loader`, `clib_two` |
 | The dynamic linker path `/lib/ld-linux-aarch64.so.1` | `program_platform_linker` with GNU ld |
 | The ABI probe on Linux | `abi_probe` |
-| `--soname` | No test links a versioned library yet. The VM can run one. |
 
 ## Windows ARM64
 
