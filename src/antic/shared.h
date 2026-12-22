@@ -94,19 +94,17 @@
    --linker platform selects the linker of the host's own toolchain. */
 enum linker { LINKER_LLD, LINKER_PLATFORM };
 
-/* DESIGN: --lto full|thin links the bitcode of a program in release mode
+/* DESIGN: --lto full links the bitcode of a program in release mode
    with the runtime as bitcode through the LTO of lld, choice D7 of
    docs/work-order-llvm-optimization.md. Eddie decided on 2026-10-07 that
    a release build links through full LTO by default, since it gives the
    finer control over what code goes into a program, and --lto none links
    the program and the runtime as objects. The runtime archive keeps the bitcode of a target
    and level in <runtime>/RUNTIME_LIB_DIR/<target>/<level>/
-   RUNTIME_BITCODE_DIR/<mode>/, named by the word of the option, since
-   ThinLTO imports nothing from the bitcode of full LTO and ld64.lld
-   cannot choose the mode of one kind of bitcode for both. CMakeLists.txt
+   RUNTIME_BITCODE_DIR/<mode>/, named by the word of the option. CMakeLists.txt
    and tools/pack-anti.cmake spell the same names. */
 #define RUNTIME_BITCODE_DIR "bitcode"
-enum lto { LTO_NONE, LTO_FULL, LTO_THIN };
+enum lto { LTO_NONE, LTO_FULL };
 
 /* A dependency in the package header of a library file. */
 struct package_dependency {

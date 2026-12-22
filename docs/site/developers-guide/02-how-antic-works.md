@@ -485,7 +485,7 @@ The mode is release for `antic` unless `--dev` is given, and dev for `anti build
 | Linkage of a function | `hidden`, and global on Windows, whose COFF has no hidden symbols | `internal` |
 | `opt` | not run | `default<O3>` or `lto-pre-link<O3>`, inline threshold 225 |
 | `llc` | `-O1` | `-O2`, or none under LTO |
-| LTO with the runtime | none | full, and `--lto thin` or `--lto none` choose another |
+| LTO with the runtime | none | full, and none with `--lto none` |
 | Warnings | printed | refused as errors |
 
 The checks of dev mode start with the overflow check of `+`, `-` and `*` and the bounds check of an index. A division, a shift and a narrowing conversion have one each, and later chapters name the rest. The build that compiles the program decides. A library file carries every check, and a release build of the program drops the ones in its libraries too.
@@ -519,9 +519,9 @@ antic reads one directory beside its own executable. That directory is the runti
 |---|---|
 | `bin/` | `opt`, `llc`, `lld`, `ld.lld`, `ld64.lld`, `lld-link`, `llvm-ar`, `llvm-objdump`, `llvm-profdata`, `llvm-readobj` and `llvm-version` |
 | `std/` | the standard library, one `.antl` per module |
-| `lib/<target>/<level>/` | `libanti_rt.a`, the runtime as objects, and `bitcode/full/` and `bitcode/thin/` with the runtime as bitcode |
-| `lib/<target>/` | the native libraries PCRE2, SQLite, Mbed TLS, miniaudio and raylib, the glue of `anti.regex` and the profile runtime of compiler-rt. On macOS and windows-x86_64 also the runtime of AddressSanitizer that `--memory-checks` links |
-| `lib/<target>-glibc/` | the runtime of the two Linux targets built against glibc, with the runtime of AddressSanitizer, the profile runtime and `libunwind.a` |
+| `lib/<target>/<level>/` | `libanti_rt.a`, the runtime as objects, and `bitcode/full/` with the runtime as bitcode |
+| `lib/<target>/` | the native libraries PCRE2, SQLite, Mbed TLS, miniaudio and raylib, and the glue of `anti.regex`. On macOS and windows-x86_64 also the runtime of AddressSanitizer that `--memory-checks` links |
+| `lib/<target>-glibc/` | the runtime of the two Linux targets built against glibc, with the runtime of AddressSanitizer and `libunwind.a` |
 | `sysroot/<target>/` | the C library and the system libraries each link needs |
 | `include/` | the headers of the native libraries |
 | `licenses/` | the licence text of each component |

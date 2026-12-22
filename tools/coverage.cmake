@@ -156,8 +156,7 @@ endfunction()
 # anti.regex in src/native/pcre2.cmake. The library of the runtime and
 # its bitcode archives then take the members of the profile runtime of
 # the pinned clang, which writes the counts of a program at its exit. antic
-# names the profile runtime in a link of --profile-generate alone, so
-# the members travel inside the library, and every program of the suite
+# names no profile runtime in a link, so the members travel inside the library, and every program of the suite
 # links them without an option of its own. The runtime of every other
 # target, and every runtime of a tree that is no coverage tree, stays
 # as it is, so the archive of a normal build and of a package does not

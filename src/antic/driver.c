@@ -329,9 +329,8 @@ static bool can_link(const struct options *o)
    objects, and the platform linker has no LTO of the pinned release, so
    each of those keeps LTO_NONE. So does a build of --memory-checks,
    whose options hook the AddressSanitizer runtime of macOS does not find
-   under LTO. Each of them refuses --lto full or thin
-   when it is given, and --memory-checks refuses them on macOS. A build
-   with a profile takes the default as well, see profile_usable. */
+   under LTO. Each of them refuses --lto full
+   when it is given, and --memory-checks refuses them on macOS. */
 static enum lto lto_mode(const struct options *o)
 {
     if (o->lto_given || o->dev || o->front_end || o->assembly_only ||
@@ -384,79 +383,6 @@ static bool lto_usable(const struct options *o)
     }
     text_free(&library);
     return ok;
-}
-
-/* The first bytes of an indexed profile, which llvm-profdata merge
-   writes, and of a raw profile of 64 bits, which a run writes. Both are
-   little-endian on every target of Anti. */
-static const unsigned char indexed_profile[] = {0xff, 'l', 'p', 'r',
-                                                'o',  'f', 'i', 0x81};
-static const unsigned char raw_profile[] = {0x81, 'r', 'f', 'o',
-                                            'r',  'p', 'l', 0xff};
-
-/* Whether the file at path is an indexed profile. A message names the
-   problem otherwise, and for a raw profile the command that merges it. */
-static bool indexed_profile_file(const char *path)
-{
-    unsigned char head[sizeof indexed_profile] = {0};
-    FILE *f = platform_open(path, false);
-    size_t got;
-
-    if (f == NULL) {
-        say_antic("cannot read %s\n", path);
-        return false;
-    }
-    got = ANTI_FREAD(head, 1, sizeof head, f);
-    ANTI_FCLOSE(f);
-    if (got == sizeof head &&
-        memcmp(head, indexed_profile, sizeof head) == 0) {
-        return true;
-    }
-    if (got == sizeof head && memcmp(head, raw_profile, sizeof head) == 0) {
-        say_antic("%s is a raw profile. llvm-profdata merge "
-                  "-o <file> %s writes the profile that "
-                  "--profile-use reads\n",
-                  path, path);
-        return false;
-    }
-    say_antic("%s is no profile of llvm-profdata merge\n", path);
-    return false;
-}
-
-/* DESIGN: --profile-generate and --profile-use act on the run of opt in
-   release mode, choice D7 of docs/work-order-llvm-optimization.md, and
-   neither is a default, condition C3. Dev mode runs no opt. Eddie decided
-   on 2026-10-08 that a build with a profile links through the LTO of a
-   release build as well, full by default, so a program gets both the
-   profile and the smaller link. The profile acts on the pipeline opt runs
-   before the link, under --lto full and thin as without them, and --lto
-   none keeps the link of objects. The instrumented program links the
-   profile runtime, so --profile-generate builds a program that lld
-   links. A profile is the indexed file of llvm-profdata merge, since opt
-   reads no raw profile. */
-static bool profile_usable(const struct options *o)
-{
-    const char *option =
-        o->profile_generate ? "--profile-generate" : "--profile-use";
-
-    if (o->dev) {
-        say_antic("%s builds in release mode, without --dev\n",
-                  option);
-        return false;
-    }
-    if (o->profile_generate && o->profile_use != NULL) {
-        say_antic("--profile-generate and --profile-use exclude each "
-                  "other\n");
-        return false;
-    }
-    if (o->profile_generate &&
-        (o->assembly_only || o->library || o->lib != LIB_NONE ||
-         o->linker != LINKER_LLD)) {
-        say_antic("--profile-generate links a program, without -S, -c, "
-                  "--lib or --linker platform\n");
-        return false;
-    }
-    return o->profile_use == NULL || indexed_profile_file(o->profile_use);
 }
 
 bool driver_file_exists(const char *path)
@@ -1682,8 +1608,6 @@ bool driver_compile_llvm(const struct options *o, const struct text *text,
     r.optimize = !o->dev;
     r.assembly = o->assembly_only;
     r.lto = o->lto;
-    r.profile_generate = o->profile_generate;
-    r.profile_use = o->profile_use;
     ok = r.opt != NULL && r.llc != NULL &&
          driver_write_file(text_cstr(&text_path), text) &&
          llvm_run(&r, text_cstr(&text_path), text_cstr(&bitcode_path),
@@ -1702,9 +1626,9 @@ bool driver_compile_llvm(const struct options *o, const struct text *text,
 }
 
 /* DESIGN: --dev does not stand beside a library, by R150 of "Rules of
-   2026-10-13". A library for C is a release build, as --lto and the
-   profiles are, so neither kind takes --dev, by Q8 of "Answers of
-   2026-11-10" for a shared library. */
+   2026-10-13". A library for C is a release build, as --lto is,
+   so neither kind takes --dev, by Q8 of "Answers of 2026-11-10" for a
+   shared library. */
 static bool library_options_usable(const struct options *o)
 {
     if (o->lib == LIB_STATIC && o->dev) {
@@ -1758,10 +1682,6 @@ int driver_run(const struct options *given)
     }
     resolved.lto = lto_mode(given);
     if (o->lto != LTO_NONE && !lto_usable(o)) {
-        return 2;
-    }
-    if ((o->profile_generate || o->profile_use != NULL) &&
-        !profile_usable(o)) {
         return 2;
     }
     if (!library_options_usable(o)) {

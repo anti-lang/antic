@@ -1,6 +1,6 @@
 # A release build links the program and the runtime as bitcode through
 # full LTO by default, and `--lto none` links both as objects, the link of
-# before. A build with a profile takes the default as well.
+# before.
 # Run with cmake -P and these values:
 #   ANTIC     the antic executable
 #   RUNTIME   the runtime directory
@@ -68,13 +68,6 @@ expect_run("${WORK}/full${exe}")
 antic(--lto none -o "${WORK}/none${exe}" "${SOURCE}")
 expect_bitcode("${WORK}/none${exe}${object}" NOT)
 expect_run("${WORK}/none${exe}")
-
-antic(--profile-generate -o "${WORK}/profile${exe}" "${SOURCE}")
-expect_bitcode("${WORK}/profile${exe}${object}")
-
-antic(--profile-generate --lto none -o "${WORK}/profile-none${exe}"
-      "${SOURCE}")
-expect_bitcode("${WORK}/profile-none${exe}${object}" NOT)
 
 # Without --lto a program of --memory-checks keeps its objects on every
 # target, and --lto full links one for Linux through LTO. macOS refuses

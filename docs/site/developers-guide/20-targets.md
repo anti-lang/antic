@@ -431,7 +431,6 @@ The code of such a build passes through `opt` and then through either `llc` or t
 |---|---|---|---|
 | Dev | not run | `llc -O1` per module | objects |
 | Release, `--lto full`, the default | `lto-pre-link<O3>` | the LTO of `lld` at `--lto-O3` | bitcode of the program and of the runtime, as one module |
-| Release, `--lto thin` | `thinlto-pre-link<O3>` | the LTO of `lld` at `--lto-O3` | bitcode with summaries, the runtime from `bitcode/thin/` |
 | Release, `--lto none` | `default<O3>` | `llc -O2` | objects |
 
 Every release pipeline runs with `-inline-threshold=225`, in `opt` and in the LTO of `lld`. `lld-link` takes the level as `/opt:lldlto=3`. Under full LTO the runtime is part of the one module that LLVM compiles. A call of a runtime function is then inlined like a call of a function of the program.
@@ -452,7 +451,5 @@ llc and the linker add these steps in both modes.
 | Dropped code | `--gc-sections`, `-dead_strip`, `/OPT:REF` | no function or datum that the program never reaches is in it |
 | Folding of identical code | `--icf=safe`, `/OPT:SAFEICF`, with the table `-addrsig` writes | two functions with the same code share one copy, unless the program takes the address of either |
 | Alignment of functions on ARM64, in a link of objects | `-align-all-functions=4` | every function starts on a 16-byte boundary |
-
-`--profile-generate` and `--profile-use` add the instrumentation of a profile to the `opt` step. [Chapter 21]({{% relref "21-performance" %}}) describes them with the other measurements.
 
 Where it lives: `llvm_run`, `run_opt` and `run_lto` of `src/antic/llvm_run.c` start `opt` and `llc`, and `lto_mode` of `src/antic/driver.c` chooses the kind of link. `drop_unused` and `lto_level` of `src/antic/linker.c` write the options of the link.

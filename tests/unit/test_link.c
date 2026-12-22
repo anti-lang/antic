@@ -22,38 +22,38 @@ static const char *const extra_windows[] = {"shapes.obj"};
 static const struct link_inputs unix_inputs = {
     "prog.o", "prog", "/rt", "/sdk", "15.4", "/usr/lib/x86_64-linux-gnu",
     NULL, 0, LINKER_PLATFORM, CPU_V3, NULL, NULL, NULL, 0, false,
-    NULL, 0, false, false, NULL, LTO_NONE, false, NULL
+    NULL, 0, false, false, NULL, LTO_NONE, NULL
 };
 
 static const struct link_inputs windows_inputs = {
     "prog.obj", "prog.exe", "C:/rt", NULL, NULL, NULL, NULL, 0,
     LINKER_PLATFORM, CPU_V3, NULL, NULL, NULL, 0, false,
-    NULL, 0, false, false, NULL, LTO_NONE, false, NULL
+    NULL, 0, false, false, NULL, LTO_NONE, NULL
 };
 
 static const struct link_inputs extra_inputs = {
     "prog.o", "prog", "/rt", "/sdk", "15.4", "/usr/lib/aarch64-linux-gnu",
     extra_unix, 2, LINKER_PLATFORM, CPU_ARMV8_5, NULL, NULL, NULL, 0, false,
-    NULL, 0, false, false, NULL, LTO_NONE, false, NULL
+    NULL, 0, false, false, NULL, LTO_NONE, NULL
 };
 
 static const struct link_inputs extra_windows_inputs = {
     "prog.obj", "prog.exe", "C:/rt", NULL, NULL, NULL, extra_windows, 1,
     LINKER_PLATFORM, CPU_V3, NULL, NULL, NULL, 0, false,
-    NULL, 0, false, false, NULL, LTO_NONE, false, NULL
+    NULL, 0, false, false, NULL, LTO_NONE, NULL
 };
 
 /* lld of the runtime archive with the sysroot of the target. */
 static const struct link_inputs lld_inputs = {
     "prog.o", "prog", "/rt", NULL, "26.5", NULL, extra_unix, 1, LINKER_LLD,
     CPU_V3, "/rt/sysroot/t", "/rt/bin", NULL, 0, false,
-    NULL, 0, false, false, NULL, LTO_NONE, false, NULL
+    NULL, 0, false, false, NULL, LTO_NONE, NULL
 };
 
 static const struct link_inputs lld_windows_inputs = {
     "prog.obj", "prog.exe", "/rt", NULL, NULL, NULL, NULL, 0, LINKER_LLD,
     CPU_V3, "/rt/sysroot/t", "/rt/bin", NULL, 0, false,
-    NULL, 0, false, false, NULL, LTO_NONE, false, NULL
+    NULL, 0, false, false, NULL, LTO_NONE, NULL
 };
 
 /* Build the command line of target t and compare it, joined by spaces.
@@ -743,13 +743,13 @@ static void lto_links(void)
           "-syslibroot /rt/sysroot/t -o prog -dead_strip --icf=safe --lto-O3 "
           "-mllvm -inline-threshold=225 prog.o shapes.o "
           "/rt/lib/macos-arm64/armv8.5/bitcode/full/libanti_rt.a -lSystem");
-    in.lto = LTO_THIN;
+    in.lto = LTO_FULL;
     in.debug = true;
     links(TARGET_MACOS_ARM64, &in,
           "/rt/bin/ld64.lld -arch arm64 -platform_version macos 11.0 26.5 "
           "-syslibroot /rt/sysroot/t -o prog -dead_strip --icf=safe --lto-O3 "
           "-mllvm -inline-threshold=225 -object_path_lto prog.lto prog.o "
-          "shapes.o /rt/lib/macos-arm64/armv8.5/bitcode/thin/libanti_rt.a "
+          "shapes.o /rt/lib/macos-arm64/armv8.5/bitcode/full/libanti_rt.a "
           "-lSystem");
     /* The link of a program that anti build strips names the objects
        relative to the directory of the program, by Q2 of "Answers of
@@ -760,7 +760,7 @@ static void lto_links(void)
           "-syslibroot /rt/sysroot/t -o prog -dead_strip --icf=safe --lto-O3 "
           "-mllvm -inline-threshold=225 -object_path_lto "
           "/b/release/prog.lto -oso_prefix /b/release/ prog.o "
-          "shapes.o /rt/lib/macos-arm64/armv8.5/bitcode/thin/libanti_rt.a "
+          "shapes.o /rt/lib/macos-arm64/armv8.5/bitcode/full/libanti_rt.a "
           "-lSystem");
     /* Under --lto none the object of the program is named relative to
        the root as well, by the second answer of "Answers of 2026-11-08". */
@@ -770,7 +770,7 @@ static void lto_links(void)
           "-syslibroot /rt/sysroot/t -o prog -dead_strip --icf=safe "
           "-oso_prefix /b/release/ prog.o shapes.o "
           "/rt/lib/macos-arm64/armv8.5/libanti_rt.a -lSystem");
-    in.lto = LTO_THIN;
+    in.lto = LTO_FULL;
     in.debug_map_root = NULL;
     in.debug = false;
     links(TARGET_LINUX_ARM64, &in,
@@ -778,7 +778,7 @@ static void lto_links(void)
           "--gc-sections --icf=safe --lto-O3 -mllvm -inline-threshold=225 -o "
           "prog /rt/sysroot/t/usr/lib/rcrt1.o /rt/sysroot/t/usr/lib/crti.o "
           "prog.o shapes.o "
-          "/rt/lib/linux-arm64/armv8.0/bitcode/thin/libanti_rt.a "
+          "/rt/lib/linux-arm64/armv8.0/bitcode/full/libanti_rt.a "
           "/rt/lib/linux-arm64/armv8.0/libmimalloc.a "
           "/rt/sysroot/t/usr/lib/libc.a "
           "/rt/sysroot/t/usr/lib/libclang_rt.builtins.a "
@@ -796,92 +796,38 @@ static void lto_links(void)
           "-L/rt/sysroot/t/lib/x86_64-linux-gnu -lm -lc "
           "/rt/sysroot/t/usr/lib/libclang_rt.builtins.a "
           "/rt/sysroot/t/usr/lib/x86_64-linux-gnu/crtn.o");
-    win.lto = LTO_THIN;
+    win.lto = LTO_FULL;
     links(TARGET_WINDOWS_X86_64, &win,
           "/rt/bin/lld-link /NOLOGO /lldmingw /lldignoreenv /NODEFAULTLIB:msvcrt.lib /NODEFAULTLIB:libcmt.lib /NODEFAULTLIB:oldnames.lib /NODEFAULTLIB:uuid.lib /DEBUG /PDBALTPATH:%_PDB% /pdbsourcepath:. "
           "/OPT:REF /OPT:SAFEICF /SUBSYSTEM:CONSOLE /MACHINE:X64 "
           "/opt:lldlto=3 /mllvm:-inline-threshold=225 /OUT:prog.exe "
           "/PDB:prog.pdb "
           "/LIBPATH:/rt/sysroot/t/lib prog.obj "
-          "/rt/lib/windows-x86_64/v3/bitcode/thin/anti_rt.lib clang_rt.builtins.lib "
+          "/rt/lib/windows-x86_64/v3/bitcode/full/anti_rt.lib clang_rt.builtins.lib "
           "ucrtbase.lib ntdll.lib kernel32.lib");
     /* The word of the option names the directory of its mode. */
     CHECK(link_lto_from_name("full", &mode) && mode == LTO_FULL);
     CHECK_STR(link_lto_name(mode), "full");
-    CHECK(link_lto_from_name("thin", &mode) && mode == LTO_THIN);
-    CHECK_STR(link_lto_name(mode), "thin");
-    CHECK(!link_lto_from_name("fast", &mode) && mode == LTO_THIN);
+    CHECK(!link_lto_from_name("thin", &mode) && mode == LTO_FULL);
+    CHECK(link_lto_from_name("none", &mode) && mode == LTO_NONE);
+    CHECK_STR(link_lto_name(mode), "none");
     CHECK(!link_lto_from_name("", &mode));
 }
 
-/* --profile-generate links the profile runtime of compiler-rt from
-   lib/<target>/ of the runtime archive, after the runtime of Anti. Linux
-   names __llvm_profile_runtime as undefined, since the instrumented text
-   of an ELF target holds no reference to it, and the glibc mode takes the
-   build of its own C library. Windows keeps the static C runtime that
-   the objects of the profile runtime name out of the link. */
-static void profile_links(void)
-{
-    struct link_inputs in = lld_inputs;
-    struct link_inputs win = lld_windows_inputs;
-
-    in.profile_generate = true;
-    links(TARGET_MACOS_ARM64, &in,
-          "/rt/bin/ld64.lld -S -arch arm64 -platform_version macos 11.0 26.5 "
-          "-syslibroot /rt/sysroot/t -o prog -dead_strip --icf=safe prog.o "
-          "shapes.o /rt/lib/macos-arm64/armv8.5/libanti_rt.a "
-          "/rt/lib/macos-arm64/libclang_rt.profile_osx.a -lSystem");
-    links(TARGET_LINUX_ARM64, &in,
-          "/rt/bin/ld.lld -static -pie --no-dynamic-linker --strip-debug "
-          "--gc-sections --icf=safe -u __llvm_profile_runtime -o prog "
-          "/rt/sysroot/t/usr/lib/rcrt1.o /rt/sysroot/t/usr/lib/crti.o prog.o "
-          "shapes.o /rt/lib/linux-arm64/armv8.0/libanti_rt.a "
-          "/rt/lib/linux-arm64/libclang_rt.profile.a "
-          "/rt/lib/linux-arm64/armv8.0/libmimalloc.a "
-          "/rt/sysroot/t/usr/lib/libc.a "
-          "/rt/sysroot/t/usr/lib/libclang_rt.builtins.a "
-          "/rt/sysroot/t/usr/lib/crtn.o");
-    in.glibc = true;
-    links(TARGET_LINUX_X86_64, &in,
-          "/rt/bin/ld.lld --sysroot=/rt/sysroot/t -pie "
-          "--dynamic-linker=/lib64/ld-linux-x86-64.so.2 --strip-debug "
-          "--gc-sections --icf=safe -u __llvm_profile_runtime -o prog "
-          "/rt/sysroot/t/usr/lib/x86_64-linux-gnu/Scrt1.o "
-          "/rt/sysroot/t/usr/lib/x86_64-linux-gnu/crti.o prog.o shapes.o "
-          "/rt/lib/linux-x86_64-glibc/v3/libanti_rt.a "
-          "/rt/lib/linux-x86_64-glibc/libclang_rt.profile.a "
-          "-L/rt/sysroot/t/usr/lib/x86_64-linux-gnu "
-          "-L/rt/sysroot/t/lib/x86_64-linux-gnu -lm -lc "
-          "/rt/sysroot/t/usr/lib/libclang_rt.builtins.a "
-          "/rt/sysroot/t/usr/lib/x86_64-linux-gnu/crtn.o");
-    win.profile_generate = true;
-    links(TARGET_WINDOWS_ARM64, &win,
-          "/rt/bin/lld-link /NOLOGO /lldmingw /lldignoreenv /NODEFAULTLIB:msvcrt.lib /NODEFAULTLIB:libcmt.lib /NODEFAULTLIB:oldnames.lib /NODEFAULTLIB:uuid.lib /DEBUG /PDBALTPATH:%_PDB% "
-          "/pdbsourcepath:. /OPT:REF /OPT:SAFEICF "
-          "/SUBSYSTEM:CONSOLE /MACHINE:ARM64 /OUT:prog.exe /PDB:prog.pdb "
-          "/LIBPATH:/rt/sysroot/t/lib prog.obj "
-          "/rt/lib/windows-arm64/armv8.2/anti_rt.lib "
-          "/rt/lib/windows-arm64/clang_rt.profile.lib "
-          "clang_rt.builtins.lib ucrtbase.lib ntdll.lib kernel32.lib");
-}
-
 /* `--linker platform` links with the linker of the host and its C
-   library. A Windows program that writes a profile leaves the static C
-   runtime out. The import library of a DLL takes the name of
+   library. The import library of a DLL takes the name of
    the DLL up to its last dot, and the whole name of one without a dot. */
 static void platform_links(void)
 {
     struct shared_options none = {"geo.def", NULL};
     struct link_inputs win = extra_windows_inputs;
 
-    win.profile_generate = true;
     links(TARGET_WINDOWS_X86_64, &win,
           "link.exe /NOLOGO /DEBUG /PDBALTPATH:%_PDB% /ignore:4099 /OPT:REF "
           "/OPT:NOICF /SUBSYSTEM:CONSOLE /MACHINE:X64 /OUT:prog.exe "
           "/PDB:prog.pdb prog.obj shapes.obj "
           "C:/rt/lib/windows-x86_64/v3/anti_rt.lib "
-          "C:/rt/lib/windows-x86_64/clang_rt.profile.lib "
-          "/NODEFAULTLIB:libcmt.lib msvcrt.lib libvcruntime.lib ucrt.lib "
+          "msvcrt.lib libvcruntime.lib ucrt.lib "
           "legacy_stdio_definitions.lib");
     win = lld_windows_inputs;
     win.object = "geo.obj";
@@ -1098,7 +1044,6 @@ void test_link(void)
     dynamic_modes();
     memory_checks_links();
     lto_links();
-    profile_links();
     platform_links();
     shared_modes();
     sysroot_names();

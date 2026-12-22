@@ -521,7 +521,7 @@ test (asm|atomic|atomics|unwind|address|direct|function|dead|print|native_back)_
 test (float_digits|windows_addresses|emit_identity) emit ir
 test (classlib|checks_of_a_library) checks
 test ir_ ir
-test (llvm|profile|codeview|pdb|debug|distinct|shared|asserts|lto)(_|$) emit
+test (llvm|codeview|pdb|debug|distinct|shared|asserts|lto)(_|$) emit
 test cpu_ emit rt-start
 test (cross|link|framework|macos|musl|mimalloc|linux)_ driver emit
 test clib_(notice|options|static|forged|loader) clib driver

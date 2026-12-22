@@ -722,8 +722,7 @@ Under the memory checks the standard error of the program is a pipe, which `anti
 | `--memory-checks` | build with the memory checks of [chapter 12]({{% relref "12-memory" %}}), which a dev build of `anti run` has without the option |
 | `--no-memory-checks` | `anti run` alone: build without the memory checks |
 | `--strip-docs` | leave the doc text out of the library files |
-| `--lto full`, `thin`, `none` | the link time optimization of a release build |
-| `--profile-generate`, `--profile-use <file>` | the two steps of a build with a profile, which [chapter 21]({{% relref "21-performance" %}}) describes |
+| `--lto full`, `--lto none` | the link time optimization of a release build |
 | `--runtime <dir>` | the package to build with |
 | `--llvm-ar <path>` | the llvm-ar that writes a static library, in place of the one of the package |
 

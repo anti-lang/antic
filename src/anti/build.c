@@ -785,13 +785,6 @@ static bool program_reuse(struct build *b, enum target t, enum cpu_level cpu,
     if (o->lto_given) {
         text_appendf(&b->program_key, "lto %s\n", link_lto_name(o->lto));
     }
-    if (o->profile_generate) {
-        text_append(&b->program_key, "profile-generate\n");
-    }
-    if (o->profile_use != NULL &&
-        !cache_file("profile-use", o->profile_use, &b->program_key)) {
-        return false;
-    }
     b->program_reused = cache_holds(text_cstr(&b->name), &b->program_key) &&
                         links_read(b) &&
                         (!b->r->release || symbols_stand(b, t));
@@ -940,8 +933,6 @@ static bool build_release(struct build *b, enum target t, enum cpu_level cpu,
     /* The program that is stripped names no directory of this build, by
        Q2 of "Answers of 2026-11-07, sixth set". */
     o.debug_map_root = text_cstr(&b->build_dir);
-    o.profile_generate = b->r->profile_generate;
-    o.profile_use = b->r->profile_use;
     release_lto(b, &o);
     o.links_musl = &b->links_musl;
     o.links_natives = &b->natives;

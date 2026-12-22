@@ -60,11 +60,7 @@ struct build_request {
     bool offline;
     bool strip_docs;
     bool memory_checks;         /* --memory-checks, passed to antic */
-    /* --profile-generate and --profile-use <file>, passed to the antic
-       call of a release program. */
-    bool profile_generate;
-    const char *profile_use;
-    /* --lto full|thin|none, the word passed to the antic call of a
+    /* --lto full|none, the word passed to the antic call of a
        release program, or NULL for the default of antic. */
     const char *lto;
     /* --lib static and --lib shared build a library for C rather than a

@@ -2,7 +2,7 @@
 # with the LLVM tools of the host in bin/, the sysroots of every target,
 # every licence and every header of the runtime tree, and a runtime with
 # its bitcode of full LTO for every target and level. It holds no tools/,
-# no stubs of Apple's SDK and no bitcode of ThinLTO.
+# no stubs of Apple's SDK.
 #
 #   cmake -DROOT=<repository> -DHOST=<host> -DRUNTIME=<dir>
 #         -DPACKAGE=<dir of package_pack> -DWORK=<dir>
@@ -112,8 +112,7 @@ if(package_entries MATCHES "(^|\n)anti/sysroot/macos-[^/\n]+/sdk/")
 endif()
 # DESIGN: a release build links the runtime as bitcode through full LTO
 # by default, which Eddie decided on 2026-10-07, so every runtime of the
-# package has its bitcode of full LTO beside it. The bitcode of ThinLTO
-# stays out, and `--lto thin` then names the archive it lacks.
+# package has its bitcode of full LTO beside it.
 string(REGEX MATCHALL "anti/lib/[^/\n]+/[^/\n]+/(lib)?anti_rt\\.(a|lib)\n"
        runtimes "${package_entries}")
 if(runtimes STREQUAL "")
@@ -129,8 +128,5 @@ foreach(runtime IN LISTS runtimes)
                             "${level}/bitcode/full/${library}")
     endif()
 endforeach()
-if(package_entries MATCHES "(^|\n)anti/lib/[^\n]*/bitcode/thin/")
-    message(FATAL_ERROR "${package_archive} carries the bitcode of ThinLTO")
-endif()
 
 file(REMOVE_RECURSE "${WORK}")

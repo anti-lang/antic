@@ -1,6 +1,6 @@
 # bin/ of the runtime archive is a part of the product, and the root
-# CMakeLists.txt builds it, beside the copies of the runtimes of
-# AddressSanitizer and of the profile. Its target llvm_tools reads the
+# CMakeLists.txt builds it, beside the copies of the runtime of
+# AddressSanitizer. Its target llvm_tools reads the
 # directory of the pinned LLVM tools, ANTIC_LLVM_DIR. The test refuses the
 # target in any other CMakeLists.txt, a rule of tests/ that writes
 # runtime/bin, and a target keyed on the path of llvm-mc, which tied the

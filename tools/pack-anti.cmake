@@ -383,12 +383,10 @@ foreach(host IN LISTS HOSTS)
 
     # DESIGN: a release build links the runtime as bitcode through full
     # LTO by default, which Eddie decided on 2026-10-07, so bitcode/full/
-    # beside the runtime of each level goes in. The bitcode of ThinLTO,
-    # bitcode/thin/, stays out, since no build takes it without being
-    # asked. CMakeLists.txt names both directories.
+    # beside the runtime of each level goes in. CMakeLists.txt names the
+    # directory.
     foreach(target IN LISTS ANTIC_TARGETS)
-        file(COPY "${RUNTIME}/lib/${target}" DESTINATION "${tree}/lib"
-             REGEX "/bitcode/thin$" EXCLUDE)
+        file(COPY "${RUNTIME}/lib/${target}" DESTINATION "${tree}/lib")
     endforeach()
     file(COPY "${RUNTIME}/std" DESTINATION "${tree}")
     # DESIGN: the headers of the native libraries go in as include/ of the
@@ -414,8 +412,7 @@ foreach(host IN LISTS HOSTS)
     # docs/work-order-distribution.md says.
     foreach(target linux-x86_64-glibc linux-arm64-glibc)
         file(COPY "${RUNTIME}/sysroot/${target}" DESTINATION "${tree}/sysroot")
-        file(COPY "${RUNTIME}/lib/${target}" DESTINATION "${tree}/lib"
-             REGEX "/bitcode/thin$" EXCLUDE)
+        file(COPY "${RUNTIME}/lib/${target}" DESTINATION "${tree}/lib")
     endforeach()
     # The stubs and headers of Zig go in, and never the SDK of Apple in sdk/.
     foreach(target macos-arm64 macos-x86_64)

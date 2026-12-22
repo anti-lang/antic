@@ -101,26 +101,6 @@ function(antic_dev_imports out source)
     set(${out} "${modules}" PARENT_SCOPE)
 endfunction()
 
-# DESIGN: ANTIC_TEST_LTO runs the suite behind --lto, as the step
-# runtime-lto of docs/work-order-llvm-optimization.md asks. Empty by
-# default, so the suite builds as a user does. Set to full or thin, it
-# gives each program test of antic_program_test and antic_modules_test
-# that builds in release mode --lto in that mode.
-# A test whose options hold one that --lto refuses keeps them alone.
-set(ANTIC_TEST_LTO "" CACHE STRING
-    "full or thin: build the program tests of release mode with --lto")
-
-# Set out to the options after it, with --lto of ANTIC_TEST_LTO added. An
-# option may stand in a word of options joined by commas.
-function(antic_test_lto out)
-    set(options ${ARGN})
-    if(ANTIC_TEST_LTO AND NOT options MATCHES
-       "(^|[;,])(--dev|-S|-c|--lib|--linker|--lto|--memory-checks)([;,]|$)")
-        list(APPEND options --lto ${ANTIC_TEST_LTO})
-    endif()
-    set(${out} ${options} PARENT_SCOPE)
-endfunction()
-
 # A program test of run_program.cmake, which builds source with antic and
 # the runtime archive of this tree, runs it and compares the result with
 # the expected file beside it.
@@ -142,8 +122,7 @@ function(antic_program_test name source)
         message(FATAL_ERROR "antic_program_test(${name}) names no WORK")
     endif()
     antic_dev_inputs(dev_objects dev_fixtures ${arg_DEV})
-    antic_test_lto(options ${arg_OPTIONS})
-    list(JOIN options "," options)
+    list(JOIN arg_OPTIONS "," options)
     set(objects ${dev_objects} ${arg_OBJECTS})
     list(JOIN objects "," objects)
     set(optional "")
@@ -216,8 +195,6 @@ function(antic_modules_test name)
         set(options ${arg_OPTIONS})
         if(mode STREQUAL "dev")
             set(objects "${std_objects}")
-        else()
-            antic_test_lto(options ${options})
         endif()
         list(JOIN options "," options)
         add_test(NAME modules_${name}_${mode}
@@ -569,10 +546,6 @@ add_test(NAME unit_alloc_oom
         -P "${ANTIC_RUNNERS}/run_alloc_oom.cmake")
 
 antic_coverage(antic_unit_tests files_oom_tests alloc_oom_tests)
-
-if(NOT ANTIC_TEST_LTO MATCHES "^(|full|thin)$")
-    message(FATAL_ERROR "ANTIC_TEST_LTO is full, thin or empty, not ${ANTIC_TEST_LTO}")
-endif()
 
 # The signal table of the runtime, in a program of its own. The test
 # starts threads, and so does the reader of the platform layer.
@@ -1068,11 +1041,7 @@ file(GLOB std_sources CONFIGURE_DEPENDS
 # A program whose output follows the Win32 errors of Windows brings
 # NAME.win32.expected for the Windows targets, and one whose output names
 # the C libraries of musl brings NAME.musl.expected for the Linux hosts,
-# whose programs link musl. One whose output follows
-# the inlining of release mode brings NAME.lto.expected for the suite
-# behind ANTIC_TEST_LTO, where the LTO of lld inlines across the runtime
-# and the program as well. A trace then names the caller, as the entry on
-# the inlining of release mode in docs/decisions.md says.
+# whose programs link musl.
 foreach(source IN LISTS std_sources)
     get_filename_component(name "${source}" NAME_WE)
     # The programs of anti.graphics stand in a list of their own below,
@@ -1083,16 +1052,12 @@ foreach(source IN LISTS std_sources)
     endif()
     set(expected "")
     set(win32_expected "${CMAKE_CURRENT_SOURCE_DIR}/std/${name}.win32.expected")
-    set(lto_expected "${CMAKE_CURRENT_SOURCE_DIR}/std/${name}.lto.expected")
     set(musl_expected "${CMAKE_CURRENT_SOURCE_DIR}/std/${name}.musl.expected")
     if(ANTIC_HOST_OS STREQUAL "windows" AND EXISTS "${win32_expected}")
         set(expected EXPECTED "${win32_expected}")
     endif()
     if(ANTIC_HOST_OS STREQUAL "linux" AND EXISTS "${musl_expected}")
         set(expected EXPECTED "${musl_expected}")
-    endif()
-    if(ANTIC_TEST_LTO AND EXISTS "${lto_expected}")
-        set(expected EXPECTED "${lto_expected}")
     endif()
     # NAME.err holds the whole standard error of a program that is tested
     # for it.
@@ -2607,58 +2572,6 @@ list(APPEND bench_executables bench_map_work_rtseed)
 antic_program_test(program_mixed_work
     "${CMAKE_CURRENT_SOURCE_DIR}/bench/ablate/mixed_work.anti"
     WORK "${CMAKE_CURRENT_BINARY_DIR}/bench_ablate")
-# The same program through the LTO of lld in each mode of --lto, the step
-# runtime-lto of the work order. It imports seven modules of the standard
-# library, so the runtime and the program meet in many places.
-foreach(mode full thin)
-    antic_program_test(program_mixed_work_lto_${mode}
-        "${CMAKE_CURRENT_SOURCE_DIR}/bench/ablate/mixed_work.anti"
-        OPTIONS --lto ${mode}
-        WORK "${CMAKE_CURRENT_BINARY_DIR}/bench_ablate_lto_${mode}")
-endforeach()
-# The same program built with --profile-generate, run, merged by
-# llvm-profdata and built again with --profile-use, the step pgo of the
-# work order. Each build takes the default LTO of a release build and
-# passes the test of the program.
-add_test(NAME profile_guided
-    COMMAND "${CMAKE_COMMAND}"
-        ${ANTIC_AND_RUNTIME}
-        "-DSOURCE=${CMAKE_CURRENT_SOURCE_DIR}/bench/ablate/mixed_work.anti"
-        "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/profile_guided"
-        "-DREFUSALS=ON"
-        -P "${ANTIC_RUNNERS}/run_profile.cmake")
-set_tests_properties(profile_guided PROPERTIES TIMEOUT 300)
-# A program with a profile of its own run in each link of a release
-# build, for the host and for the target it emulates.
-set(profile_targets "${ANTIC_HOST_TARGET}")
-if(ANTIC_EMULATED_TARGET)
-    list(APPEND profile_targets "${ANTIC_EMULATED_TARGET}")
-endif()
-foreach(target IN LISTS profile_targets)
-    set(options "")
-    set(emulator "")
-    if(target STREQUAL ANTIC_EMULATED_TARGET)
-        set(options "${ANTIC_X86_64_OPTIONS}")
-        set(emulator "${ANTIC_EMULATOR}")
-    endif()
-    foreach(lto full thin none)
-        set(mode "${lto}")
-        if(lto STREQUAL "full")
-            set(mode "")
-        endif()
-        add_test(NAME profile_lto_${lto}_${target}
-            COMMAND "${CMAKE_COMMAND}"
-                ${ANTIC_AND_RUNTIME}
-                "-DSOURCE=${CMAKE_CURRENT_SOURCE_DIR}/programs/loops.anti"
-                "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/profile-lto/${lto}-${target}"
-                "-DOPTIONS=${options}"
-                "-DEMULATOR=${emulator}"
-                "-DLTO=${mode}"
-                -P "${ANTIC_RUNNERS}/run_profile.cmake")
-        set_tests_properties(profile_lto_${lto}_${target} PROPERTIES
-            TIMEOUT 300)
-    endforeach()
-endforeach()
 add_custom_target(bench
     COMMAND "${CMAKE_COMMAND}"
         ${ANTIC_AND_RUNTIME}
@@ -4191,7 +4104,8 @@ add_usage_test(antic options_without_an_input ARGS -S --dev)
 add_usage_test(antic llvm_mc_gone FIRST "antic: unknown option --llvm-mc"
     ARGS --llvm-mc llvm-mc "${usage_source}")
 # [TOOL-12] An option v2 dropped is one that antic does not know.
-foreach(gone checks no-checks asserts no-asserts bundle-runtime soname)
+foreach(gone checks no-checks asserts no-asserts bundle-runtime soname
+        profile-generate profile-use)
     string(REPLACE "-" "_" word "${gone}")
     add_usage_test(antic ${word}_gone FIRST "antic: unknown option --${gone}"
         ARGS --${gone} "${usage_source}")
@@ -4231,7 +4145,7 @@ add_antic_refusal(lto_memory_checks_macos
     --memory-checks -o "${CMAKE_CURRENT_BINARY_DIR}/lto_memory_checks"
     return42.anti)
 foreach(option --lib --linker --lto --framework --linux-lib
-        --dependency --attribution -I --llvm-ar --profile-use
+        --dependency --attribution -I --llvm-ar
         --package-name --package-version --license --license-text -o
         --target --cpu --opt --llc --runtime)
     string(REGEX REPLACE "^-+" "" word "${option}")
@@ -5052,8 +4966,8 @@ foreach(case "linux-x86_64|elf64-x86-64" "linux-arm64|elf64-littleaarch64"
     endforeach()
     # The step runtime-lto of docs/work-order-llvm-optimization.md: lld
     # links the bitcode of the program with the runtime as bitcode of
-    # each mode for every target.
-    foreach(mode full thin)
+    # the mode for every target.
+    foreach(mode full)
         add_test(NAME cross_link_lto_${mode}_${target}
             COMMAND "${CMAKE_COMMAND}"
                 "-DANTIC=$<TARGET_FILE:antic>"
@@ -5152,13 +5066,13 @@ add_test(NAME lto_default
         "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/lto-default"
         -P "${ANTIC_RUNNERS}/run_lto_default.cmake")
 
-# --lto takes one of its two modes, and links a program in release mode
+# --lto takes one of its two words, and links a program in release mode
 # alone. A runtime archive without the runtime as bitcode of the mode is
 # refused before anything compiles.
 add_expect_test(lto_mode STATUS 2
-    PATTERN "^antic: --lto takes full, thin or none, not fast"
+    PATTERN "^antic: --lto takes full or none, not thin"
     COMMAND $<TARGET_FILE:antic> --runtime "${ANTIC_RUNTIME_DIR}"
-            --lto fast -o "${CMAKE_CURRENT_BINARY_DIR}/lto_mode"
+            --lto thin -o "${CMAKE_CURRENT_BINARY_DIR}/lto_mode"
             "${CMAKE_CURRENT_SOURCE_DIR}/programs/return42.anti")
 foreach(case "dev|--dev" "assembly|-S" "library|-c" "lib|--lib|static"
         "platform|--linker|platform")
@@ -5172,9 +5086,9 @@ foreach(case "dev|--dev" "assembly|-S" "library|-c" "lib|--lib|static"
                 "${CMAKE_CURRENT_SOURCE_DIR}/programs/return42.anti")
 endforeach()
 add_expect_test(lto_no_bitcode STATUS 2
-    PATTERN "^antic: --lto thin needs .*/lib/${ANTIC_HOST_TARGET}/[^/]+/bitcode/thin/[^/]+, the runtime as bitcode"
+    PATTERN "^antic: --lto full needs .*/lib/${ANTIC_HOST_TARGET}/[^/]+/bitcode/full/[^/]+, the runtime as bitcode"
     COMMAND $<TARGET_FILE:antic> --runtime "${CMAKE_CURRENT_BINARY_DIR}"
-            --lto thin -o "${CMAKE_CURRENT_BINARY_DIR}/lto_no_bitcode"
+            --lto full -o "${CMAKE_CURRENT_BINARY_DIR}/lto_no_bitcode"
             "${CMAKE_CURRENT_SOURCE_DIR}/programs/return42.anti")
 
 # A release links its macOS binaries against the pinned Apple SDK, and an
@@ -5801,7 +5715,7 @@ endforeach()
 # names the option and ends with 2, as antic does.
 foreach(case
         "build|--target" "build|--cpu" "build|--lto" "build|--lib"
-        "build|--profile-use" "build|--runtime" "build|--llvm-ar"
+        "build|--runtime" "build|--llvm-ar"
         "check|--targets" "check|--work" "check|--runtime" "check|-I"
         "doc|-o" "doc|--work" "doc|--runtime" "doc|-I"
         "test|--work" "test|--runtime" "test|-I"
@@ -7059,8 +6973,8 @@ add_test(NAME anti_sdk
 # `anti build` and `anti run` pass --lto to the one antic call of release
 # mode, so the option needs --release and a program.
 add_expect_test(anti_lto_word STATUS 2
-    PATTERN "^anti: --lto takes full, thin or none, not fast"
-    COMMAND $<TARGET_FILE:anti> build --release --lto fast)
+    PATTERN "^anti: --lto takes full or none, not thin"
+    COMMAND $<TARGET_FILE:anti> build --release --lto thin)
 add_expect_test(anti_lto_dev STATUS 2
     PATTERN "^anti: --lto builds a program with --release, without --lib"
     COMMAND $<TARGET_FILE:anti> run --lto none)

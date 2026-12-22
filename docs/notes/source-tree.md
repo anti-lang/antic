@@ -751,7 +751,6 @@ Each runner runs as `cmake -P`, and its header names the values it takes.
 | `tests/runners/run_pre_commit.cmake` | Drives the pre-commit hook in a scratch repository. |
 | `tests/runners/run_probe.cmake` | Compares the ABI probe in C with the one in Anti. |
 | `tests/runners/run_probe_self.cmake` | Tests that `run_probe.cmake` fails for two probes that print the same and end with a status other than 0. |
-| `tests/runners/run_profile.cmake` | Builds with a profile, merges it and builds again. |
 | `tests/runners/run_program.cmake` | Compiles one program, runs it and compares with the expected file. |
 | `tests/runners/run_raw_output.cmake` | Checks the raw bytes rule and scans every runner for it. |
 | `tests/runners/run_raylib_miniaudio_pin.cmake` | Checks that the miniaudio raylib bundles is the pinned one. |

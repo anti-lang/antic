@@ -973,7 +973,7 @@ No form of the language asks for inlining, so the choice is between the kinds of
 
 For a Java programmer:
 
-- Inlining is fixed when the program is built. No run-time profile changes it. `--profile-generate` and `--profile-use` of [chapter 21]({{% relref "21-performance" %}}) give `opt` a profile at build time.
+- Inlining is fixed when the program is built. No run-time profile changes it.
 - A dev build inlines no call and keeps every local in memory, as the excerpt of `hyp2` shows.
 
 For a C programmer:

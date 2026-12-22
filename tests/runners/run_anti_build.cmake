@@ -1,7 +1,7 @@
 # Drive `anti build`, `anti run` and `anti new` over the two-module
 # project of tests/anti-build/app. Run with cmake -P and these values:
 #   ANTI     the anti executable
-#   RUNTIME  the runtime archive, whose bin/ holds llvm-profdata
+#   RUNTIME  the runtime archive, with its bin/
 #   FIXTURE  the directory that holds app/ and units/
 #   HOST     the target name of this host
 #   OTHER    a target name that is not this host's
@@ -15,8 +15,7 @@
 # the line tables of its objects, release mode with the symbols archive
 # beside the binary, the `-g` rule of docs/tooling.md, --target, --cpu,
 # the lock file, `anti run` and the project `anti new` writes. Then
-# --profile-generate and --profile-use, and the bitcode of a release
-# build beside the objects of --lto none.
+# the bitcode of a release build beside the objects of --lto none.
 
 cmake_minimum_required(VERSION 3.21)
 
@@ -334,40 +333,6 @@ execute_process(
 if(status EQUAL 0 OR NOT err MATCHES "one segment")
     message(FATAL_ERROR "anti new took a name of one segment: ${out}${err}")
 endif()
-
-# --profile-generate and --profile-use reach the release build of a
-# program and nothing else. The instrumented program writes its raw
-# profile where LLVM_PROFILE_FILE names it, llvm-profdata merges it, and
-# the build that uses it warns about no function.
-set(LLVM_BIN "${RUNTIME}/bin")
-foreach(refused "--profile-generate" "--release;--profile-generate;--lib;static"
-        "--profile-use;${WORK}/app.profdata")
-    run_anti(status text build ${refused} --runtime "${RUNTIME}")
-    if(NOT status EQUAL 2 OR NOT text MATCHES
-       "--profile-generate and --profile-use build a program with --release")
-        message(FATAL_ERROR "anti build ${refused} gave ${status}: ${text}")
-    endif()
-endforeach()
-build("the instrumented build" build --release --profile-generate)
-# The variable is set for the program alone, as tests/runners/run_profile.cmake
-# sets it.
-program_expect("the instrumented program"
-               COMMAND "${CMAKE_COMMAND}" -E env
-                       "LLVM_PROFILE_FILE=${WORK}/app.profraw" "${release}"
-               STATUS 9 OUT "one\n")
-execute_process(COMMAND "${LLVM_BIN}/llvm-profdata${exe}" merge
-                        -o "${WORK}/app.profdata" "${WORK}/app.profraw"
-                RESULT_VARIABLE status ERROR_VARIABLE err ENCODING NONE)
-if(NOT status EQUAL 0)
-    message(FATAL_ERROR "llvm-profdata merge gave ${status}\n${err}")
-endif()
-run_anti(status text build --release --profile-use "${WORK}/app.profdata"
-         --runtime "${RUNTIME}")
-if(NOT status EQUAL 0 OR text MATCHES "warning")
-    message(FATAL_ERROR "the build with the profile gave ${status}: ${text}")
-endif()
-program_expect("the program of the profile" COMMAND "${release}" STATUS 9
-               OUT "one\n")
 
 # A release build links through full LTO, so its object is bitcode, and
 # --lto none links the program and the runtime as objects. Bitcode starts

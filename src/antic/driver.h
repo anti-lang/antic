@@ -86,17 +86,11 @@ struct options {
                                      sysroot. */
     size_t linux_library_count;
     enum linker linker;         /* --linker lld|platform, lld by default. */
-    /* --lto full|thin|none. driver_run gives a release build that links
+    /* --lto full|none. driver_run gives a release build that links
        a program full when the option is not given, and lto_given tells
        the two apart. */
     enum lto lto;
     bool lto_given;
-    /* --profile-generate: release mode instruments the program, which
-       writes a raw profile of its run when it exits. */
-    bool profile_generate;
-    /* --profile-use <file>: release mode optimizes with the profile that
-       llvm-profdata merge wrote. */
-    const char *profile_use;
     /* DESIGN: whether a program links the C library of musl, and mimalloc
        with it, is a fact of the whole program: a library file that names
        a library with `link linux` makes it link against glibc. The call

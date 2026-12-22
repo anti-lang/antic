@@ -63,7 +63,7 @@ string(REGEX REPLACE "\\.anti$" ".expected" expected_file "${SOURCE}")
 # The source files of musl's allocator, as its file symbols name them.
 set(musl_files lite_malloc.c aligned_alloc.c calloc.c realloc.c)
 
-foreach(build "release" "lto_none,--lto,none" "lto_thin,--lto,thin"
+foreach(build "release" "lto_none,--lto,none"
         "dev,--dev")
     string(REPLACE "," ";" options "${build}")
     list(POP_FRONT options name)

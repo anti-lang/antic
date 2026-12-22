@@ -13,7 +13,7 @@
 #   OPTIONS   optional options of antic for both builds, separated by
 #             commas, such as -g
 #   RELEASE_OPTIONS  optional options of antic for the release build
-#             alone, separated by commas, such as --profile-use,<file>,
+#             alone, separated by commas, such as --lto,none,
 #             which dev mode refuses
 #   RUNS      optional number of runs of each executable, 5 by default
 #   BUILDS    optional number of builds of each program, 3 by default

@@ -37,12 +37,10 @@ static int usage(FILE *out)
           "                  [--strip-docs] [--cpu <level>] [--memory-checks]\n"
           "                  [--lib static|shared]\n"
           "                  [--runtime <dir>] [--llvm-ar <path>]\n"
-          "                  [--profile-generate]\n"
-          "                  [--profile-use <file>] [--lto full|thin|none]\n"
+          "                  [--lto full|none]\n"
           "       anti run [--release] [--cpu <level>] [--offline]\n"
           "                [--memory-checks|--no-memory-checks]\n"
-          "                [--profile-generate] [--profile-use <file>]\n"
-          "                [--lto full|thin|none] [--runtime <dir>]\n"
+          "                [--lto full|none] [--runtime <dir>]\n"
           "                [-- <argument>...]\n"
           "       anti sdk export [--sdk <MacOSX.sdk>] [-o <dir>]\n"
           "       anti sdk import <bundle> [--sysroot <dir>]\n"
@@ -294,10 +292,6 @@ static int build_options(int argc, char **argv, int from,
         } else if (request.run &&
                    strcmp(argv[i], "--no-memory-checks") == 0) {
             checks_off = true;
-        } else if (strcmp(argv[i], "--profile-generate") == 0) {
-            request.profile_generate = true;
-        } else if (strcmp(argv[i], "--profile-use") == 0 && i + 1 < argc) {
-            request.profile_use = argv[++i];
         } else if (strcmp(argv[i], "--lto") == 0 && i + 1 < argc) {
             request.lto = argv[++i];
         } else if (strcmp(argv[i], "--target") == 0 && i + 1 < argc) {
@@ -340,19 +334,10 @@ static int build_options(int argc, char **argv, int from,
     if (status != 0) {
         return status;
     }
-    /* DESIGN: antic takes a profile in the one call of release mode, and
-       a library for C or the objects of dev mode would leave it out. */
-    if ((request.profile_generate || request.profile_use != NULL) &&
-        (!request.release || request.lib != BUILD_PROGRAM)) {
-        say_anti("--profile-generate and --profile-use build a program "
-                 "with --release, without --lib\n");
-        return 2;
-    }
-    /* DESIGN: --lto acts on the one antic call of release mode, as a
-       profile does, and antic takes both together. */
+    /* DESIGN: --lto acts on the one antic call of release mode. A library
+       for C or the objects of dev mode would leave it out. */
     if (request.lto != NULL && !link_lto_from_name(request.lto, &lto)) {
-        say_anti("--lto takes full, thin or none, not %s\n",
-                 request.lto);
+        say_anti("--lto takes full or none, not %s\n", request.lto);
         return 2;
     }
     if (request.lto != NULL &&
@@ -1027,9 +1012,9 @@ done:
    names the two commands of sdk, and license reads the options of build
    after --project. */
 static const char *const value_options[] = {
-    "build", "--target", "--cpu", "--lto", "--lib", "--profile-use",
+    "build", "--target", "--cpu", "--lto", "--lib",
     "--runtime", "--llvm-ar", NULL,
-    "run", "--target", "--cpu", "--lto", "--lib", "--profile-use",
+    "run", "--target", "--cpu", "--lto", "--lib",
     "--runtime", "--llvm-ar", NULL,
     "check", "--targets", "--work", "--runtime", "-I", NULL,
     "doc", "-o", "--work", "--runtime", "-I", NULL,
@@ -1039,7 +1024,7 @@ static const char *const value_options[] = {
     "symbols", "--from", "--out", "--symbols", NULL,
     "sdk", "--sdk", "-o", "--sysroot", NULL,
     "license", "--from", "--from-archive", "--runtime", "--target",
-    "--cpu", "--lto", "--lib", "--profile-use", "--llvm-ar", NULL,
+    "--cpu", "--lto", "--lib", "--llvm-ar", NULL,
     NULL};
 
 /* Whether option takes a value in the command of the list at list. */

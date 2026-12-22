@@ -946,16 +946,6 @@ anti_message(versions_do_not_settle
     ERR "anti: the dependencies of this project do not settle on one version each")
 
 # The options of a build.
-anti_message(profile_without_release STATUS 2
-    ARGS build --profile-generate
-    ERR "anti: --profile-generate and --profile-use build a program with --release, without --lib")
-# The profile that --profile-use names is a part of the key of the
-# program, program_key of build.c, so a file it cannot read stops the
-# build there.
-anti_message(profile_use_unread
-    FILES anti.toml "${manifest_package}" ${app_source} "${app_text}"
-    ARGS build --release --profile-use missing.profdata ${tools}
-    ERR "anti: cannot read missing.profdata")
 # The key of the program holds the digest of every archive of the
 # runtime archive that the link may take, cache_runtime of cache.c, so a
 # directory of the level that cannot be read stops the build there. The

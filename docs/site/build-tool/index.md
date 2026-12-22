@@ -29,7 +29,7 @@ The table holds every command that `anti --help` lists, and the test `build_tool
 | Command | Effect |
 |---|---|
 | `anti new <name>` | Create a project with the default layout and a starter `anti.toml` |
-| `anti build [--release] [--target <t>\|all] [--offline] [--strip-docs] [--cpu <level>] [--memory-checks] [--lto full\|thin\|none]` | Resolve, fetch, compile and link, in dev mode by default |
+| `anti build [--release] [--target <t>\|all] [--offline] [--strip-docs] [--cpu <level>] [--memory-checks] [--lto full\|none]` | Resolve, fetch, compile and link, in dev mode by default |
 | `anti build --lib static` | Static library and header, then print the link line |
 | `anti build --lib shared` | Shared library and header, with an import library on Windows |
 | `anti run [--release] [--no-memory-checks] [-- <argument>...]` | Build for the host, with the memory checks in dev mode, then run the program with the arguments after `--` |
@@ -45,7 +45,7 @@ The table holds every command that `anti --help` lists, and the test `build_tool
 | `anti sdk export` | Pack the stubs of Apple's SDK into a bundle, on a Mac |
 | `anti sdk import <bundle>` | Unpack that bundle into the sysroot of Anti on any host |
 
-More than one command takes `--runtime <dir>`, `--work <dir>` and `-I <dir>`. They name the package, a directory of scratch files and a search root. The options `--profile-generate` and `--profile-use <file>` of `anti build` and `anti run` are the two steps of a build with a profile.
+More than one command takes `--runtime <dir>`, `--work <dir>` and `-I <dir>`. They name the package, a directory of scratch files and a search root.
 
 ## Project layout
 
@@ -216,7 +216,7 @@ The key of an object is over the library file and not over the source. A comment
 
 ### Release mode
 
-The option `--release` of `anti build`, `anti run` and `anti test` selects it. The build writes the library file of each module of the project, cached by its key as in dev mode, and then compiles the whole program in one call of the driver. That call loads every library file and optimises the whole program, as [chapter 10]({{% relref "/programming/writing-a-compiler/10-optimizer" %}}) describes. It caches no object. The link runs through full link-time optimisation, and `--lto thin` and `--lto none` choose the other two forms.
+The option `--release` of `anti build`, `anti run` and `anti test` selects it. The build writes the library file of each module of the project, cached by its key as in dev mode, and then compiles the whole program in one call of the driver. That call loads every library file and optimises the whole program, as [chapter 10]({{% relref "/programming/writing-a-compiler/10-optimizer" %}}) describes. It caches no object. The link runs through full link-time optimisation, and `--lto none` links objects.
 
 Release mode compiles without `-g`, with the checks of dev mode off and without the memory checks. `--release` with `--memory-checks` is refused. The program of `dist/` carries no symbol data. Beside it stands `<program>-symbols.zip`, which holds the same link with its debug sections kept and the map of the functions of the program. The command `anti symbols` reads it.
 

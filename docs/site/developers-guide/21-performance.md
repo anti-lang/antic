@@ -1,13 +1,13 @@
 ---
 title: "Performance"
-description: "One table of the cost of every feature of the guide, measuring with tests/bench, --profile-generate and --profile-use, and the checks a release keeps."
-summary: "One table with the cost of every feature of the guide and a link to its section, measuring with `tests/bench`, `--profile-generate` and `--profile-use`, and which checks a release build keeps and what turning them off gives up."
+description: "One table of the cost of every feature of the guide, measuring with tests/bench, and the checks a release drops."
+summary: "One table with the cost of every feature of the guide and a link to its section, measuring with `tests/bench`, and which checks of dev mode a release build drops."
 date: 2026-10-11T08:10:24+02:00
 lastmod: 2026-10-26T12:00:00+01:00
 draft: true
 weight: 210
 tags: [compilers, programming-languages]
-keywords: [performance, benchmarks, profile-guided optimization, checks, release build]
+keywords: [performance, benchmarks, checks, release build]
 ---
 
 The cost of a feature is a set of counts. They are the bytes of a value, the heap allocations and the calls into the runtime. The atomic operations, the locks and the checks a build inserts complete them. The first table of this page holds those counts for every feature section of the guide. Each row links to the section that shows them. A time stands on this page only where `tests/runners/run_bench.cmake` measured it beside a C twin. Its table names the machine, the commit and the command.
@@ -161,43 +161,6 @@ Under `--lto none` the release compile of the four programs took 37.9, 48.8, 72.
 A measurement of a feature the other programs do not reach needs a program of its own. The program is `tests/bench/<name>.anti`, and its twin `tests/bench/<name>.c` does the same work with the same data layout. Both print one line, which the runner compares. The name goes into the list `programs` of `tests/runners/run_bench.cmake` and into `bench_programs` of `tests/CMakeLists.txt`, which builds the twin.
 
 Where it lives: `tests/runners/run_bench.cmake`, the target `bench` in `tests/CMakeLists.txt`, and the programs in `tests/bench/`. `tests/bench/ablate/run.py` measures one change of the compiler against another with more runs.
-
-## --profile-generate and --profile-use
-
-A profile tells the optimizer of LLVM how often each branch and each call of a real run was taken. A build takes three steps.
-
-```sh
-antic --profile-generate -o objects objects.anti
-./objects
-llvm-profdata merge -o objects.profdata default_*.profraw
-antic --profile-use objects.profdata -o objects objects.anti
-```
-
-- `--profile-generate` builds an instrumented program in release mode. `opt` adds counters to the code of every function, and the program links the profile runtime of the archive, `libclang_rt.profile`.
-- The instrumented program writes a raw profile when it exits: `default_<signature>_0.profraw` in its working directory. `<signature>` identifies the program. The runs of one program therefore merge into one file, and those of two programs stay apart. The environment variable `LLVM_PROFILE_FILE` names another file.
-- `llvm-profdata merge` writes the indexed profile from one or more raw files. `llvm-profdata` stands in `bin/` of the package.
-- `--profile-use <file>` builds the release program with the counts. `opt` reads them at the same point of the pipeline where the first build added the counters.
-
-`anti build` and `anti run` take both options. A build with a profile keeps the kind of link it would have without one. Under full LTO the profile acts on `opt` before the link, since the LTO of lld reads no profile of this kind.
-
-antic refuses the options where they cannot work.
-
-| Command line | Message |
-|---|---|
-| `--dev --profile-generate` | `antic: --profile-generate builds in release mode, without --dev` |
-| both options | `antic: --profile-generate and --profile-use exclude each other` |
-| `--profile-generate -S` | `antic: --profile-generate links a program, without -S, -c, --lib or --linker platform` |
-| `--profile-use` with a missing file | `antic: cannot read nothere.profdata` |
-| `--profile-use` with a raw profile | `antic: <raw> is a raw profile. llvm-profdata merge -o <file> <raw> writes the profile that --profile-use reads`, where `<raw>` is the name of the file given and `<file>` stands as written |
-| `--profile-use` with another file | `antic: <file> is no profile of llvm-profdata merge` |
-
-The instrumented `objects` of macos-arm64 is 128,880 bytes, against 90,224 for the plain release program. It is a program for a training run and not one that ships.
-
-The last column of the table of options is the build with a profile. Each of the four programs was built with `--profile-generate` and run once, and `llvm-profdata merge` wrote one profile from the raw files. With it `objects` ran in 79.7 ms against 108.0 ms, 0.75 times its C twin. The other three stayed within the noise. A profile changes the code of every function it covers, and here it made one program of four faster. A program keeps a profile after a measurement of its own.
-
-The profile fits the source it was made from. `opt` matches each function to its counts by a hash of its code, and a function that changed since the training run takes none.
-
-Where it lives: `profile_options` of `src/antic/llvm_run.c` passes the options to `opt`, and `indexed_profile_file` of `src/antic/driver.c` checks the file. The tests `profile_guided` and `profile_lto_<lto>_<target>` of `tests/CMakeLists.txt` build and run a program with its own profile under each kind of link.
 
 ## Checks of a release build
 

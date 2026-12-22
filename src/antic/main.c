@@ -41,13 +41,9 @@ static int usage(FILE *out)
           "  --llvm-ar <path>     the llvm-ar executable\n"
           "  --linker lld|platform  link with lld of the runtime archive, the\n"
           "                       default, or with the platform linker\n"
-          "  --lto full|thin|none link the program and the runtime as\n"
+          "  --lto full|none      link the program and the runtime as\n"
           "                       bitcode through the LTO of lld, full by\n"
           "                       default in release mode, or as objects\n"
-          "  --profile-generate   instrument the program, which writes a\n"
-          "                       raw profile of its run when it exits\n"
-          "  --profile-use <file> optimize with the profile that\n"
-          "                       llvm-profdata merge wrote\n"
           "  --framework <name>   link a macOS program against a framework\n"
           "                       of Apple's SDK\n"
           "  --linux-lib <name>   link a Linux program against a library\n"
@@ -278,11 +274,6 @@ static int run(int argc, char **argv, const struct lists *l)
             continue;
         } else if (strcmp(arg, "--llvm-ar") == 0) {
             slot = &options.llvm_ar;
-        } else if (strcmp(arg, "--profile-generate") == 0) {
-            options.profile_generate = true;
-            continue;
-        } else if (strcmp(arg, "--profile-use") == 0) {
-            slot = &options.profile_use;
         } else if (strcmp(arg, "-g") == 0) {
             options.debug = true;
             continue;
@@ -319,9 +310,9 @@ static int run(int argc, char **argv, const struct lists *l)
                 return 2;
             }
             if (!link_lto_from_name(value, &options.lto)) {
-                say_antic("--lto takes %s, %s or %s, not %s\n",
-                          link_lto_name(LTO_FULL), link_lto_name(LTO_THIN),
-                          link_lto_name(LTO_NONE), value);
+                say_antic("--lto takes %s or %s, not %s\n",
+                          link_lto_name(LTO_FULL), link_lto_name(LTO_NONE),
+                          value);
                 return 2;
             }
             options.lto_given = true;

@@ -118,8 +118,7 @@ rules, and the tests named there pin each fact.
   default. opt runs `lto-pre-link<O3>` with the threshold 225 and writes
   bitcode as the object, and lld links it with the runtime as bitcode of
   `lib/<target>/<level>/bitcode/full/` at `--lto-O3` and the same threshold,
-  `/opt:lldlto=3` on Windows. `--lto thin` takes `bitcode/thin/`, and
-  `--lto none` the link of objects below. Dev mode, `-S`, `-c`, `--lib`,
+  `/opt:lldlto=3` on Windows. `--lto none` takes the link of objects below. Dev mode, `-S`, `-c`, `--lib`,
   `--linker platform` and `--memory-checks` keep the objects.
 - The runtime as bitcode of a Linux target carries no unwind tables. A release
   program is the one link with `-g` that its symbols archive holds. It is
@@ -132,11 +131,6 @@ rules, and the tests named there pin each fact.
 - Every link of lld folds identical code in the safe form, `--icf=safe` or
   `/OPT:SAFEICF`, with the address-significance table of llc, of the runtime
   and of the LTO of lld. `link.exe` keeps `/OPT:NOICF`.
-- `--profile-generate` instruments the run of opt and links the profile
-  runtime of compiler-rt, and `--profile-use <file>` runs opt with the
-  merged profile. Both take the link of a release build, the LTO of lld by
-  default, and opt applies the profile before the link. The LTO of lld
-  takes none.
 
 ## Defined results and operations with overflow
 

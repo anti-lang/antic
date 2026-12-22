@@ -7,9 +7,8 @@
 # libraries. llvm-objdump reads the format and architecture of an output,
 # and llvm-readobj decodes the Windows unwind data for the tests. opt optimizes LLVM IR and llc compiles
 # it to an object, for the LLVM back end. llvm-profdata merges the raw
-# profiles of a --profile-generate run into the file --profile-use reads.
-# llvm-cov reads such a profile against a program built for coverage, which
-# measures what the tests of this tree reach. llvm-strip and dsymutil
+# profiles of a coverage tree, and llvm-cov reads the merged one against
+# the programs of that tree, which measures what its tests reach. llvm-strip and dsymutil
 # write a release program from its link with -g.
 #
 #   cmake [-DDEST=<dir>] [-DARCHIVE=<file>] -P tools/get-llvm.cmake

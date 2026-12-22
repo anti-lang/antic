@@ -337,10 +337,9 @@ endif()
 # link_lto_name of src/antic/ name them. The mode is the word of -flto=
 # as well. tools/pack-anti.cmake copies bitcode/full/ into every package,
 # since a release build links through full LTO by default, which Eddie
-# decided on 2026-10-07, and leaves bitcode/thin/ out. The test
-# package_contents checks both.
+# decided on 2026-10-07. The test package_contents checks it.
 set(ANTIC_RUNTIME_BITCODE_DIR bitcode)
-set(ANTIC_LTO_MODES full thin)
+set(ANTIC_LTO_MODES full)
 
 # DESIGN: clang compiles the runtime for every other target that has a
 # sysroot, so that antic links a program for each of them from this host.
@@ -482,9 +481,7 @@ function(antic_cross_runtime_at target triple level root)
     # theirs. The LTO of lld warns on each module whose triple differs
     # from the program's. The headers of mingw-w64 refuse the msvc
     # triple, so clang compiles for the gnu one, and then reads its own
-    # bitcode as IR and writes it again for the msvc triple, with the
-    # summary and the module hash of ThinLTO where the mode asks for
-    # them, which opt writes without the hash. clang warns that the
+    # bitcode as IR and writes it again for the msvc triple. clang warns that the
     # triple of the module is overridden, which is the purpose of the
     # step, so tools/warnings.cmake turns that one warning off there. The
     # IR of the two is
@@ -510,6 +507,8 @@ function(antic_cross_runtime_at target triple level root)
         set(bitcode_unwind -fno-asynchronous-unwind-tables -fno-unwind-tables)
     endif()
     set(bitcode_libraries "")
+    # A tree of before v2 dropped ThinLTO holds its bitcode.
+    file(REMOVE_RECURSE "${out}/${ANTIC_RUNTIME_BITCODE_DIR}/thin")
     get_filename_component(library_name "${library}" NAME)
     foreach(mode IN LISTS ANTIC_LTO_MODES)
         set(mode_objects "")
@@ -607,15 +606,13 @@ if(CMAKE_C_COMPILER_ID MATCHES "Clang")
 endif()
 
 if(CMAKE_C_COMPILER_ID MATCHES "Clang")
-    # DESIGN: --profile-generate links the profile runtime of the pinned
-    # clang, which the runtime archive carries in lib/<target>/ beside the
-    # runtime of AddressSanitizer. It is one file per target, for every
-    # level of the target: compiler-rt builds it for the triple alone. Each
-    # Linux target takes the build of its own C library, musl or glibc,
-    # and both macOS targets the one universal file. The PROFILE_RUNTIME_
-    # names of src/antic/linker.h spell the same files. The runtime of a
-    # coverage tree takes its members, so ANTIC_PROFILE_RUNTIME_<target>
-    # names the copy before the cross builds below.
+    # The runtime of a coverage tree takes the members of the profile
+    # runtime of the pinned clang, so ANTIC_PROFILE_RUNTIME_<target> names
+    # that file before the cross builds below. It is one file per target,
+    # for every level of the target: compiler-rt builds it for the triple
+    # alone. Each Linux target takes the build of its own C library, musl
+    # or glibc, and both macOS targets the one universal file. The runtime
+    # archive carries none of them.
     set(profile_macos-arm64 darwin libclang_rt.profile_osx.a)
     set(profile_macos-x86_64 darwin libclang_rt.profile_osx.a)
     foreach(target linux-x86_64 linux-arm64 linux-x86_64-glibc
@@ -630,11 +627,11 @@ if(CMAKE_C_COMPILER_ID MATCHES "Clang")
         list(POP_FRONT profile dir)
         set(ANTIC_PROFILE_RUNTIME_${target} "")
         if(EXISTS "${ANTIC_CLANG_RESOURCE_DIR}/lib/${dir}/${profile}")
-            file(COPY "${ANTIC_CLANG_RESOURCE_DIR}/lib/${dir}/${profile}"
-                DESTINATION "${ANTIC_RUNTIME_DIR}/lib/${target}")
             set(ANTIC_PROFILE_RUNTIME_${target}
-                "${ANTIC_RUNTIME_DIR}/lib/${target}/${profile}")
+                "${ANTIC_CLANG_RESOURCE_DIR}/lib/${dir}/${profile}")
         endif()
+        # A tree of before v2 dropped the options of a profile holds a copy.
+        file(REMOVE "${ANTIC_RUNTIME_DIR}/lib/${target}/${profile}")
     endforeach()
 endif()
 

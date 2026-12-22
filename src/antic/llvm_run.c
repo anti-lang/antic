@@ -95,74 +95,27 @@ done:
    and the text alone decides the code. See "Integration route" in
    docs/work-order-llvm-back-end.md. */
 /* DESIGN: under --lto opt runs the pipeline before the link that clang
-   runs for -flto=full or -flto=thin, and ThinLTO writes the summary of
-   the module beside the bitcode. The LTO of lld runs the rest over the
-   program and the runtime together, which link_command sets to the same
-   level and threshold. Both take O3 and the threshold of
+   runs for -flto=full. The LTO of lld runs the rest over the program and
+   the runtime together, which link_command sets to the same level and
+   threshold. Both take O3 and the threshold of
    llvm_opt_options, which release mode chose under C1. At O2 the LTO
    that a release build takes by default ran builder in 1.28 and map_work
    in 1.20 of the time of the object link on macos-arm64 on 2026-10-07,
    and at O3 with 225 every program of tests/bench and mixed_work lay
    within 1 percent of it or below, objects at 0.73. */
-/* DESIGN: --profile-generate and --profile-use run the pipeline of
-   release mode with the instrumentation of a profile or with its use, as
-   clang does for -fprofile-generate and -fprofile-use. Both place it at
-   the same point of the pipeline, so the profile of an instrumented
-   build fits the build that uses it. The instrumented program writes
-   LLVM_PROFILE_DEFAULT in its working directory, the name clang gives,
-   and LLVM_PROFILE_FILE names another file. %m stands for the signature of
-   the program, so the runs of one program merge into one file and those
-   of two programs stay apart. */
-#define LLVM_PROFILE_DEFAULT "default_%m.profraw"
-
-/* Append the options of the profile of r to the n options of opt. profile
-   holds the text of the option of --profile-use, which the caller frees.
-   DESIGN: under --lto the profile acts on the pipeline before the link,
-   as clang gives -fprofile-generate and -fprofile-use with -flto, and the
-   bitcode carries its counts and its summary into the LTO of lld. That
-   LTO takes no profile of the instrumentation of IR: ld.lld, ld64.lld and
-   lld-link of the pinned release read a context-sensitive profile and a
-   sample profile alone.
-   DESIGN: an instrumented program counts the values of a site, such as the
-   sizes of a copy, in one table for all its sites. LLVM gives the table one
-   entry per site, or ten in all, and the program warns on its standard error
-   once they are used, T742 of docs/audit/tests-findings.md. The runtime keeps
-   at most 16 values of a site, so 16 entries each never run out. */
-static void profile_options(const struct llvm_run *r, struct text *profile,
-                            struct args *opt)
-{
-    if (r->profile_generate) {
-        push(opt, "-pgo-kind=pgo-instr-gen-pipeline");
-        push(opt, "-profile-file=" LLVM_PROFILE_DEFAULT);
-        push(opt, "-vp-counters-per-site=16");
-    } else if (r->profile_use != NULL) {
-        text_appendf(profile, "-profile-file=%s", r->profile_use);
-        push(opt, "-pgo-kind=pgo-instr-use-pipeline");
-        push(opt, text_cstr(profile));
-    }
-}
-
 static bool run_lto(const struct llvm_run *r, const char *text_path,
                     const char *output)
 {
-    struct text profile = {0};
     struct args opt = {0};
     bool ok;
 
     push(&opt, r->opt);
-    if (r->lto == LTO_THIN) {
-        push(&opt, "--thinlto-bc");
-        push(&opt, "-passes=thinlto-pre-link<O3>");
-    } else {
-        push(&opt, "-passes=lto-pre-link<O3>");
-    }
+    push(&opt, "-passes=lto-pre-link<O3>");
     push(&opt, LLVM_INLINE_THRESHOLD);
-    profile_options(r, &profile, &opt);
     push(&opt, "-o");
     push(&opt, output);
     push(&opt, text_path);
     ok = platform_run(opt.v) == 0;
-    text_free(&profile);
     if (!ok) {
         say_antic("opt failed\n");
     }
@@ -208,19 +161,16 @@ const char *const llvm_opt_options[LLVM_OPT_OPTION_COUNT] = {
 static bool run_opt(const struct llvm_run *r, const char *text_path,
                     const char *bitcode_path)
 {
-    struct text profile = {0};
     struct args opt = {0};
     bool ok;
 
     push(&opt, r->opt);
     push(&opt, llvm_opt_options[0]);
     push(&opt, llvm_opt_options[1]);
-    profile_options(r, &profile, &opt);
     push(&opt, "-o");
     push(&opt, bitcode_path);
     push(&opt, text_path);
     ok = platform_run(opt.v) == 0;
-    text_free(&profile);
     if (!ok) {
         say_antic("opt failed\n");
     }
