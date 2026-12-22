@@ -117,6 +117,26 @@ fn beside_the_same_name(first: *Node) -> int
 	return sum;
 }
 
+/// A loop on an inner variable of the same name changes no outer one.
+fn below_a_loop_on_the_same_name(p: ?*Node) -> int
+{
+	if p != none {
+		let turns = 0;
+		{
+			let p = 1;
+			while p < 3 do {
+				p = p + 1;
+			}
+			for 0..2 {
+				p = p + 1;
+			}
+			turns = p;
+		}
+		return p.n * 10 + turns;
+	}
+	return 0;
+}
+
 /// A compound assignment changes the value and gives no `none`.
 fn counted_up() -> int
 {
@@ -142,6 +162,7 @@ fn main() -> int
 	say("in a defer", out);
 	say("past a closure", past_a_closure(&first));
 	say("beside the same name", beside_the_same_name(&first));
+	say("below a loop", below_a_loop_on_the_same_name(&first));
 	say("counted up", counted_up());
 	return 0;
 }

@@ -1,0 +1,33 @@
+//! A handler inside the handler of an argument assigns a local that is a later
+//! argument, which reads the new value.
+
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
+
+fn risky(n: int) -> int may fail
+{
+	if n > 0 {
+		fail "no";
+	}
+	return n;
+}
+
+fn two(a: int, b: int) -> int
+{
+	return a * 10 + b;
+}
+
+fn main() -> int
+{
+	let n = 2;
+	let got = two(risky(5) catch e {
+		let k = risky(7) catch f {
+			n = 9;
+				yield 4;
+		};
+			yield k;
+	}, n);
+	printf("%d\n".ptr, got as c.int);
+	return 0;
+}

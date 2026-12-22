@@ -384,10 +384,11 @@ struct name_changes {
                                    assigns the name or takes its address */
     bool address_taken;
 };
-/* Add to found the ways e and b, either of them NULL, change sym, which its
-   name means where they begin. */
-void sema_name_changes(const struct symbol *sym, const struct expr *e,
-                       const struct block *b, struct name_changes *found);
+/* Add to found the ways e and b, either of them NULL, change sym. Both
+   begin in the scope the checker is in. */
+void sema_name_changes(struct checker *c, const struct symbol *sym,
+                       const struct expr *e, const struct block *b,
+                       struct name_changes *found);
 /* Whether the function of sym changes it where the checker cannot see, so no
    check narrows it. */
 bool sema_changes_unseen(struct symbol *sym);
@@ -644,8 +645,8 @@ bool sema_refuse_count_write(struct checker *c, const struct expr *target,
                              struct pos pos);
 
 bool sema_filled_somewhere(const struct checker *c, const struct type *t);
-void sema_proved_names(const struct expr *cond, bool want_true,
-                       struct proved *out);
+void sema_proved_names(struct checker *c, const struct expr *cond,
+                       bool want_true, struct proved *out);
 void sema_proved_free(struct proved *p);
 struct type *sema_proved_type(struct checker *c, const struct symbol *sym);
 void sema_check_block(struct checker *c, struct block *b);

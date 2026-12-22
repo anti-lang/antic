@@ -266,11 +266,14 @@ static void in_block(struct change_walk *w, const struct block *b)
     w->visible = visible;
 }
 
-void sema_name_changes(const struct symbol *sym, const struct expr *e,
-                       const struct block *b, struct name_changes *found)
+void sema_name_changes(struct checker *c, const struct symbol *sym,
+                       const struct expr *e, const struct block *b,
+                       struct name_changes *found)
 {
-    struct change_walk w = {sym, found, false, true, false};
+    struct change_walk w = {sym, found, false, false, false};
 
+    /* An inner variable may hide sym where e and b begin. */
+    w.visible = sema_lookup(c, &sym->name) == sym;
     in_expr(&w, e);
     in_block(&w, b);
 }

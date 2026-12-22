@@ -311,8 +311,8 @@ static void collect_proved(const struct expr *cond, bool want_true,
 /* DESIGN: a handler inside cond may assign a name after cond checked it,
    and the names are narrowed once the whole of cond has run. A name that
    cond assigns is therefore not among them. */
-void sema_proved_names(const struct expr *cond, bool want_true,
-                       struct proved *out)
+void sema_proved_names(struct checker *c, const struct expr *cond,
+                       bool want_true, struct proved *out)
 {
     size_t kept = 0;
     size_t i;
@@ -320,7 +320,7 @@ void sema_proved_names(const struct expr *cond, bool want_true,
     collect_proved(cond, want_true, out);
     for (i = 0; i < out->count; i++) {
         struct name_changes found = {0};
-        sema_name_changes(out->names[i], cond, NULL, &found);
+        sema_name_changes(c, out->names[i], cond, NULL, &found);
         if (!found.assigned) {
             out->names[kept++] = out->names[i];
         }
@@ -1587,7 +1587,7 @@ static void check_stmt(struct checker *c, struct stmt *s)
             struct expr *cond = s->as.if_chain.branches[i].cond;
             struct proved proved = {0};
             check_condition(c, cond);
-            sema_proved_names(cond, true, &proved);
+            sema_proved_names(c, cond, true, &proved);
             check_block_narrowing(c, s->as.if_chain.branches[i].body,
                                   proved.names, proved.count);
             sema_proved_free(&proved);
@@ -1597,14 +1597,14 @@ static void check_stmt(struct checker *c, struct stmt *s)
                only when it leaves. */
             if (s->as.if_chain.count == 1 && leaves.count == 0 &&
                 block_leaves(s->as.if_chain.branches[i].body)) {
-                sema_proved_names(cond, false, &leaves);
+                sema_proved_names(c, cond, false, &leaves);
             }
         }
         if (s->as.if_chain.else_body != NULL) {
             /* The `else` of `if p == none` runs with p bound. */
             struct proved bound = {0};
             if (s->as.if_chain.count == 1) {
-                sema_proved_names(s->as.if_chain.branches[0].cond, false,
+                sema_proved_names(c, s->as.if_chain.branches[0].cond, false,
                                   &bound);
             }
             check_block_narrowing(c, s->as.if_chain.else_body, bound.names,
@@ -1625,7 +1625,7 @@ static void check_stmt(struct checker *c, struct stmt *s)
         sema_end_narrowing_in_loop(c, s->as.loop.cond, s->as.loop.body);
         c->loop_depth++;
         check_condition(c, s->as.loop.cond);
-        sema_proved_names(s->as.loop.cond, true, &proved);
+        sema_proved_names(c, s->as.loop.cond, true, &proved);
         check_block_narrowing(c, s->as.loop.body, proved.names, proved.count);
         sema_proved_free(&proved);
         c->loop_depth--;

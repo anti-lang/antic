@@ -464,7 +464,7 @@ void sema_end_narrowing_in_loop(struct checker *c, const struct expr *cond,
             struct symbol *sym = s->narrowed[i].symbol;
             struct name_changes found = {0};
             if (s->narrowed[i].type != sym->type) {
-                sema_name_changes(sym, cond, body, &found);
+                sema_name_changes(c, sym, cond, body, &found);
             }
             if (found.assigned) {
                 sema_end_narrowing(c, sym);
@@ -486,7 +486,7 @@ void sema_widen_deferred(struct checker *c, const struct block *after)
         for (i = 0; i < s->narrowed_count; i++) {
             struct symbol *sym = s->narrowed[i].symbol;
             struct name_changes found = {0};
-            sema_name_changes(sym, NULL, after, &found);
+            sema_name_changes(c, sym, NULL, after, &found);
             if (found.assigned) {
                 sema_set_narrowed(c, sym, sym->type);
             }

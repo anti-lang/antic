@@ -29,3 +29,6 @@ antl_damaged_tree T682 antic crashes in lowering on a damaged byte of the checke
 matrix_flow_catch_handler_assigns_a_struct_operand_beside_it_dev T803 A struct argument passes by address, so a handler to its right changes it.
 matrix_flow_catch_handler_assigns_a_struct_operand_beside_it_release T803 A struct argument passes by address, so a handler to its right changes it.
 matrix_flow_catch_handler_assigns_a_struct_operand_beside_it_memory_checks T803 A struct argument passes by address, so a handler to its right changes it.
+matrix_flow_catch_handler_inside_a_handler_of_an_argument_dev T804 A handler inside the handler of an argument ends in an internal error.
+matrix_flow_catch_handler_inside_a_handler_of_an_argument_release T804 A handler inside the handler of an argument ends in an internal error.
+matrix_flow_catch_handler_inside_a_handler_of_an_argument_memory_checks T804 A handler inside the handler of an argument ends in an internal error.

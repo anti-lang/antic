@@ -553,7 +553,7 @@ static struct type *check_logical(struct checker *c, struct expr *e)
     struct type *left = sema_check_test(c, e->as.binary.left);
     struct type *right;
 
-    sema_proved_names(e->as.binary.left, op == TOKEN_AND_AND, &proved);
+    sema_proved_names(c, e->as.binary.left, op == TOKEN_AND_AND, &proved);
     sema_enter_scope(c, &narrowed);
     for (i = 0; i < proved.count; i++) {
         sema_narrow(c, proved.names[i], sema_proved_type(c, proved.names[i]));
