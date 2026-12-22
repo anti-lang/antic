@@ -94,8 +94,8 @@ class Plain
 /// element holds the one object.
 fn put(to: *Item, from: *Item)
 {
-	let room = to as ?*byte as *byte;
-	let bytes = from as ?*byte as *byte;
+	let room = to as *byte;
+	let bytes = from as *byte;
 	for i in 0..size_of(Item) {
 		room[i] = bytes[i];
 	}
