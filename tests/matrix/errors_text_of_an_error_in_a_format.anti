@@ -1,0 +1,36 @@
+//! An error in an `f"..."` writes what its `text` gives, by E-8: the code and
+//! the message, or the message alone for code 0, then its causes. A class below
+//! `Error` and an error that a `fail` gave a position write theirs as well.
+
+import anti.io;
+import anti.lang;
+import anti.text;
+
+class Low inherits lang.Error
+{
+	pub level: int = 0,
+}
+
+fn risky() may fail
+{
+	fail "no water";
+}
+
+fn main() -> int
+{
+	let e = lang.Error.new(3, "tank empty");
+	let bare = lang.Error.new(0, "tank empty");
+	let low = alloc Low { code: 4, message: "low", cause: lang.Error.new(5, "leak") };
+	io.println(f"{e}");
+	io.println(f"{bare}");
+	io.println(f"{low}");
+	risky() catch failed {
+		let said = text.format(f"{failed}");
+		io.println(f"same as text: {said == failed.text()}, {said.len > 8}");
+		free(said.ptr);
+	};
+	delete(e);
+	delete(bare);
+	delete(low);
+	return 0;
+}

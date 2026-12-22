@@ -330,6 +330,13 @@ pub class Error
 		return anti_rt_text_from_c(room);
 	}
 
+	/// Write what `text` gives into `out`, so `f"{e}"` holds the text of the
+	/// error. A class below `Error` that replaces `text` writes its own.
+	concrete fn to_text(self, out: *Sink)
+	{
+		put(out, self.text());
+	}
+
 	/// Write the text of this error and a newline to standard error.
 	pub fn print(self)
 	{
