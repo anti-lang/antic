@@ -1,0 +1,1 @@
+modules_concrete_over_a_private_concrete_function.anti:9:14: error: `Mine.entry` is `concrete` and replaces nothing

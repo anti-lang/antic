@@ -295,17 +295,26 @@ static bool implements_refused(const struct type *t)
     return false;
 }
 
-/* Whether a level of the chain of t declares a public function named
-   name, which then has an entry in the table. */
-static bool public_in_chain(const struct type *t, const struct name *name)
+/* Whether a level of the chain of t declares a function named name that
+   has an entry in the table and that the module checked may name. A
+   function of a contract has an entry at either level, by C-4, and one
+   private to another module is no entry a class here fills: the `concrete
+   fn` that fills a private abstract function keeps the private level, by
+   C-7. */
+static bool public_in_chain(const struct checker *c, const struct type *t,
+                            const struct name *name)
 {
     size_t i;
 
     for (; t != NULL; t = sema_inherited(t)) {
+        const struct type *home = t->generic != NULL ? t->generic : t;
+        bool here = sema_checks_as_part_of(c, home->module.text,
+                                           home->module.length);
         for (i = 0; i < t->member_count; i++) {
             const struct item *m = t->members[i];
             if (m->kind == ITEM_FN && m->pub &&
-                types_same_name(&m->name, name)) {
+                types_same_name(&m->name, name) &&
+                (here || sema_member_visibility(m) == VIS_PUB)) {
                 return true;
             }
         }
@@ -355,7 +364,7 @@ static void check_replacement(struct checker *c, const struct item *it,
        keeps the one of `Object`. A static function of the base keeps
        the message of same_signature, which names the `self` it lacks. */
     if (entry != NULL && entry->has_self &&
-        !public_in_chain(sema_inherited(t), &m->name)) {
+        !public_in_chain(c, sema_inherited(t), &m->name)) {
         entry = NULL;
     }
     if (entry != NULL && !same_signature(c, m, entry, owner)) {

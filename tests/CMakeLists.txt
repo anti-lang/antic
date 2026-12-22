@@ -3576,6 +3576,7 @@ antic_library_files(generic_hooks LIBRARIES row)
 # The refusals at the boundary of a module, one message each. A case names
 # the program of tests/errors and the tree of its library files.
 foreach(case
+        "modules_concrete_over_a_private_concrete_function|levels"
         "modules_constant_assigned|items"
         "modules_constraint_with_an_interface_not_met|items"
         "modules_direct_import_clash|diamond"
