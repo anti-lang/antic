@@ -211,8 +211,19 @@ void sema_strip_generics(struct module *module, struct arena *arena);
    and a `while true` without a `break` of its own. */
 bool sema_ends_path(const struct stmt *s);
 
-/* Whether a field without a written default takes `T { }`: an inline
-   class value whose class a literal may write with no field named. */
+/* Whether t is a `thread.Atomic` or a `thread.Locked`, whose bytes the
+   threads of a program reach at once. */
+bool sema_is_shared(const struct type *t);
+
+/* Write the default of `T-15` of docs/v2-spec.md for the type t into out,
+   and give whether t has one of a single value: a number, a `bool`, a
+   `char`, an enum with values, a `str` and `none`. */
+bool sema_single_default(const struct type *t, struct const_value *out);
+
+/* Whether a field without a written default takes the one of its type: an
+   inline class value whose class a literal may write with no field named,
+   and in a copy of a generic class the default of the type argument that
+   the field holds. */
 bool sema_field_takes_literal(const struct struct_field *f);
 /* DESIGN: whether the address e gives, or the address of the place e
    names, comes from a view by `as` or from an address made from an

@@ -1,0 +1,78 @@
+//! [K-6] and [K-7]. An `Atomic` and a `Locked` keep their alignment in a packed
+//! struct or class, which takes it as its own. Without the padding each would
+//! stand one byte after the start. The word of the lock and the value of the
+//! atomic would then lie off their alignment, and some targets refuse the
+//! atomic access.
+
+import anti.io;
+import anti.text;
+import anti.thread;
+
+packed struct Record align(16)
+{
+	tag: u8,
+	hits: thread.Atomic<int>,
+	last: u8,
+}
+
+packed class Holder align(16)
+{
+	pub tag: u8,
+	pub total: thread.Locked<int>,
+	pub few: [2]thread.Atomic<u16> = [thread.Atomic<u16> { }; 2],
+}
+
+packed struct Outer
+{
+	tag: u8,
+	inner: Record,
+}
+
+worker fn count(hits: *thread.Atomic<int>) -> int
+{
+	for i in 0..1000 { hits.add(1); }
+	return 0;
+}
+
+worker fn gather(at: *thread.Locked<int>) -> int
+{
+	for i in 0..1000 { at.with(fn(n) { *n += 1; }); }
+	return 0;
+}
+
+/// Write the text `s`, and give its memory back.
+fn say(s: str)
+{
+	io.println(s);
+	free(s.ptr);
+}
+
+/// Whether the address of `p` is a multiple of 8.
+fn aligned(p: *byte) -> bool
+{
+	let at = p;
+	return *(&at as *int) % 8 == 0;
+}
+
+fn main() -> int
+{
+	let r = alloc Record { tag: 1, hits: thread.Atomic<int> { }, last: 2 };
+	let job = thread.start(count, &r.hits);
+	count(&r.hits);
+	job.join();
+	say(f"atomic {r.hits.load()} {r.tag} {r.last} {aligned(&r.hits as *byte)}");
+	let h = alloc Holder { tag: 3 };
+	let other = thread.start(gather, &h.total);
+	gather(&h.total);
+	other.join();
+	h.few[1].add(5);
+	h.total.with(fn(n) { say(f"lock {*n} {h.few[1].load()} {h.tag}"); });
+	say(f"places {aligned(&h.total as *byte)} {aligned(&h.few[1] as *byte)}");
+	let o = alloc Outer { tag: 4, inner: Record { tag: 5, hits: thread.Atomic<int> { }, last: 6 } };
+	o.inner.hits.add(9);
+	say(f"nested {o.inner.hits.load()} {aligned(&o.inner.hits as *byte)}");
+	free(r);
+	delete(h);
+	free(o);
+	return 0;
+}
