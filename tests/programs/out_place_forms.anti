@@ -1,5 +1,5 @@
 //! Every place a failing call writes its result into, beside the `*p` of
-//! out_through_pointer.anti. A local the back end keeps in a temporary, a
+//! out_through_pointer.anti. A local the back end keeps in a temporary and a
 //! bitfield have no address to give the call, so it writes a slot of its own
 //! and the value moves from there into the place.
 //!

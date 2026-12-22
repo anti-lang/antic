@@ -4,7 +4,7 @@
 //! input. `try` stands after a `let`, after `=`, after `return` and as a
 //! statement.
 
-// [E-4]
+// [E-3] [E-4]
 
 import anti.c;
 import anti.lang;

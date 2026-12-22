@@ -9,3 +9,5 @@ text 41
 construct 11
 equal 0
 equal text 0
+sum 11
+tuple 11

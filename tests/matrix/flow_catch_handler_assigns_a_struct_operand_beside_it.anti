@@ -2,7 +2,8 @@
 //! keeps the value it had when code to its right writes the local. The code is
 //! the handler of a call after `=`, a function that takes a pointer to the
 //! local and a closure that captures it. The operand is a struct, a `str`, a
-//! `?int` and a field, at a hook, a function, a `construct` and `==`.
+//! `?int` and a field, at a hook, a function, a `construct`, `==` and in a
+//! tuple. An `int` left of `+` keeps its value too.
 
 // [S-2]
 
@@ -85,6 +86,12 @@ fn risky(n: int) -> int may fail
 	return n;
 }
 
+fn inc(n: *int) -> int
+{
+	*n = 9;
+	return 1;
+}
+
 fn bump(k: *Key) -> int
 {
 	k.a = 9;
@@ -162,6 +169,11 @@ fn beside_a_call()
 	say("equal", (k == bumped(&k)) as int);
 	s = "abcd";
 	say("equal text", (s == cut_text(&s)) as int);
+	let n = 1;
+	say("sum", n * 10 + inc(&n));
+	k.a = 1;
+	let (held, one) = (k, bump(&k));
+	say("tuple", held.a * 10 + one);
 }
 
 fn main() -> int
