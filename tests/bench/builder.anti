@@ -1,7 +1,7 @@
 //! A string builder. One `text.Builder` collects 50000 entries of a word, a
 //! number and a comma, and is cleared and filled again 200 times. `builder.c`
 //! is the same program in C, with a buffer that grows as the runtime's does and
-//! the digits written as `append_int` writes them.
+//! the digits written as an `f"..."` writes them.
 
 import anti.c;
 import anti.text;
@@ -15,9 +15,7 @@ fn main() -> int
 	for r in 0..200 {
 		b.clear();
 		for i in 0..50000 {
-			b.append("item ");
-			b.append_int(i * 7 - r * 1000);
-			b.append_byte(0x2C);
+			b.add(f"item {i * 7 - r * 1000},");
 		}
 		total = total +% b.len();
 	}

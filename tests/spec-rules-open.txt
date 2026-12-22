@@ -150,7 +150,6 @@ LIB-4
 LIB-5
 
 # Core modules
-LIB-7
 LIB-8
 LIB-9
 LIB-10

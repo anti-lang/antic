@@ -88,15 +88,15 @@ fn sequences()
 
 fn patterns()
 {
-	let v = "version: 1.10.1".to_bytes();
+	let v = text.to_bytes(text.copy("version: 1.10.1"));
 	let n = v.patch(re"version: \d+\.\d+\.(\d+)", b"2");
 	show("version", n, v);
 	delete(v);
-	let w = "version: 1.10.10".to_bytes();
+	let w = text.to_bytes(text.copy("version: 1.10.10"));
 	n = w.patch(re"version: \d+\.\d+\.(\d+)", b"2");
 	show("longer span", n, w);
 	delete(w);
-	let rows = "a=11 b=22 c=33 d=44".to_bytes();
+	let rows = text.to_bytes(text.copy("a=11 b=22 c=33 d=44"));
 	n = rows.patch(re"\w=\d\d", b"#", 0, 1, 2);
 	show("first two", n, rows);
 	n = rows.patch(re"(?<k>\w)=(?<v>\d\d)", b"V", "k");
@@ -129,7 +129,7 @@ fn patterns()
 
 fn compiled()
 {
-	let data = "k=1;k=2;k=3".to_bytes();
+	let data = text.to_bytes(text.copy("k=1;k=2;k=3"));
 	let r = ByteRegex.compile("k=(\\d)") catch fatal;
 	let n = data.patch(r, b"0", 0, 0, -2) catch fatal;
 	show("compiled", n, data);

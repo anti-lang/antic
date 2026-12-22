@@ -262,9 +262,9 @@ fn drain<T: add>(source: *Source<T>, turns: int, start: T) -> T
 fn is_watched(said: str, n: int) -> bool
 {
 	let wanted = text.Builder { };
-	wanted.append("{\"type\":\"com.example.classes.Watched\",\"n\":");
-	wanted.append_int(n);
-	wanted.append(",\"tag\":\"w\"}");
+	wanted.add("{\"type\":\"com.example.classes.Watched\",\"n\":");
+	wanted.add(f"{n}");
+	wanted.add(",\"tag\":\"w\"}");
 	return text.equal(said, wanted.text());
 }
 

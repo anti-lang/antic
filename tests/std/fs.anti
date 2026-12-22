@@ -25,8 +25,8 @@ const TEXT: str = "hello, file\n";
 fn number(label: str, n: int)
 {
 	let b = text.Builder { };
-	b.append(label);
-	b.append(" ");
+	b.add(label);
+	b.add(" ");
 	json.write_int(n, &b);
 	io.println(b.text());
 }
@@ -74,9 +74,7 @@ fn print_file(path: str) may fail
 	let seen = text.Builder { };
 	let count = try fs.read(f, room[0..4]);
 	while count > 0 do {
-		for i in 0..count {
-			seen.append_byte(room[i]);
-		}
+		seen.write(room[0..count]);
 		count = try fs.read(f, room[0..4]);
 	}
 	io.print(seen.text());

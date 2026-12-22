@@ -1,0 +1,8 @@
+//! A `str` has no functions of a conversion. `text.to_bytes(s)` gives its
+//! bytes.
+
+fn main() -> int
+{
+	let b = "ab".to_bytes();
+	return 0;
+}

@@ -73,8 +73,8 @@ export fn same_c(a: ?*byte, b: ?*byte) -> bool
 fn main() -> int
 {
 	let b = Builder { };
-	b.append("one");
-	b.append(" two");
+	b.add("one");
+	b.add(" two");
 	let whole = b.text();
 	let x = "a";
 	let y = "b";

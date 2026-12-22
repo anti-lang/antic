@@ -31,53 +31,53 @@ fn nan_f32() -> f32
 fn one_f32_line(name: str, x: f32, r: f32)
 {
 	let b = text.Builder { };
-	b.append(name);
-	b.append(" f32");
-	b.append(" ");
-	b.append_f32(x);
-	b.append(" = ");
-	b.append_f32(r);
+	b.add(name);
+	b.add(" f32");
+	b.add(" ");
+	b.add(f"{x}");
+	b.add(" = ");
+	b.add(f"{r}");
 	io.println(b.text());
 }
 
 fn two_f32_line(name: str, x: f32, y: f32, r: f32)
 {
 	let b = text.Builder { };
-	b.append(name);
-	b.append(" f32");
-	b.append(" ");
-	b.append_f32(x);
-	b.append(" ");
-	b.append_f32(y);
-	b.append(" = ");
-	b.append_f32(r);
+	b.add(name);
+	b.add(" f32");
+	b.add(" ");
+	b.add(f"{x}");
+	b.add(" ");
+	b.add(f"{y}");
+	b.add(" = ");
+	b.add(f"{r}");
 	io.println(b.text());
 }
 
 fn three_f32_line(name: str, x: f32, y: f32, z: f32, r: f32)
 {
 	let b = text.Builder { };
-	b.append(name);
-	b.append(" f32");
-	b.append(" ");
-	b.append_f32(x);
-	b.append(" ");
-	b.append_f32(y);
-	b.append(" ");
-	b.append_f32(z);
-	b.append(" = ");
-	b.append_f32(r);
+	b.add(name);
+	b.add(" f32");
+	b.add(" ");
+	b.add(f"{x}");
+	b.add(" ");
+	b.add(f"{y}");
+	b.add(" ");
+	b.add(f"{z}");
+	b.add(" = ");
+	b.add(f"{r}");
 	io.println(b.text());
 }
 
 fn bool_f32_line(name: str, x: f32, r: bool)
 {
 	let b = text.Builder { };
-	b.append(name);
-	b.append(" f32 ");
-	b.append_f32(x);
-	b.append(" = ");
-	b.append_bool(r);
+	b.add(name);
+	b.add(" f32 ");
+	b.add(f"{x}");
+	b.add(" = ");
+	b.add(f"{r}");
 	io.println(b.text());
 }
 
@@ -94,53 +94,53 @@ fn nan_f64() -> f64
 fn one_f64_line(name: str, x: f64, r: f64)
 {
 	let b = text.Builder { };
-	b.append(name);
-	b.append(" f64");
-	b.append(" ");
-	b.append_float(x);
-	b.append(" = ");
-	b.append_float(r);
+	b.add(name);
+	b.add(" f64");
+	b.add(" ");
+	b.add(f"{x}");
+	b.add(" = ");
+	b.add(f"{r}");
 	io.println(b.text());
 }
 
 fn two_f64_line(name: str, x: f64, y: f64, r: f64)
 {
 	let b = text.Builder { };
-	b.append(name);
-	b.append(" f64");
-	b.append(" ");
-	b.append_float(x);
-	b.append(" ");
-	b.append_float(y);
-	b.append(" = ");
-	b.append_float(r);
+	b.add(name);
+	b.add(" f64");
+	b.add(" ");
+	b.add(f"{x}");
+	b.add(" ");
+	b.add(f"{y}");
+	b.add(" = ");
+	b.add(f"{r}");
 	io.println(b.text());
 }
 
 fn three_f64_line(name: str, x: f64, y: f64, z: f64, r: f64)
 {
 	let b = text.Builder { };
-	b.append(name);
-	b.append(" f64");
-	b.append(" ");
-	b.append_float(x);
-	b.append(" ");
-	b.append_float(y);
-	b.append(" ");
-	b.append_float(z);
-	b.append(" = ");
-	b.append_float(r);
+	b.add(name);
+	b.add(" f64");
+	b.add(" ");
+	b.add(f"{x}");
+	b.add(" ");
+	b.add(f"{y}");
+	b.add(" ");
+	b.add(f"{z}");
+	b.add(" = ");
+	b.add(f"{r}");
 	io.println(b.text());
 }
 
 fn bool_f64_line(name: str, x: f64, r: bool)
 {
 	let b = text.Builder { };
-	b.append(name);
-	b.append(" f64 ");
-	b.append_float(x);
-	b.append(" = ");
-	b.append_bool(r);
+	b.add(name);
+	b.add(" f64 ");
+	b.add(f"{x}");
+	b.add(" = ");
+	b.add(f"{r}");
 	io.println(b.text());
 }
 

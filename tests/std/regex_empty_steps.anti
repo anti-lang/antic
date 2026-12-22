@@ -33,7 +33,7 @@ fn main() -> int
 	count_text("lf", "(*LF)(?m)$", "a\r\nb");
 	count_text("text", "x*", "\u{e9}b");
 	let r = regex.compile_bytes("x*") catch fatal;
-	let found = regex.bytes_find_all("\u{e9}b".to_bytes(), r) catch fatal;
+	let found = regex.bytes_find_all(text.to_bytes(text.copy("\u{e9}b")), r) catch fatal;
 	printf("bytes".ptr);
 	let at = 0;
 	for m in found {

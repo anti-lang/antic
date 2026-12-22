@@ -90,5 +90,9 @@ fn main() -> int
 
 fn n_of(s: str) -> int
 {
-	return text.char_count(s);
+	let count = 0;
+	for c in text.chars(s) {
+		count += 1;
+	}
+	return count;
 }

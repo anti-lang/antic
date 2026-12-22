@@ -83,7 +83,7 @@ fn windows() -> bool
 fn xdg(name: str) -> str
 {
 	let value = variable(name);
-	if text.byte_count(value) == 0 {
+	if value.len == 0 {
 		return "";
 	}
 	let first = value.ptr else {
@@ -102,11 +102,11 @@ fn unix_dir(name: str, fallback: str, app: str) -> str may fail
 {
 	let b = text.Builder { };
 	let root = xdg(name);
-	if text.byte_count(root) > 0 {
+	if root.len > 0 {
 		b.append(root);
 	} else {
 		let home = variable("HOME");
-		if text.byte_count(home) == 0 {
+		if home.len == 0 {
 			fail lang.Error.new(1, "the environment names no HOME");
 		}
 		b.append(home);
@@ -125,13 +125,13 @@ fn windows_dir(app: str, tail: str) -> str may fail
 {
 	let b = text.Builder { };
 	let local = variable("LOCALAPPDATA");
-	if text.byte_count(local) == 0 {
+	if local.len == 0 {
 		fail lang.Error.new(1, "the environment names no LOCALAPPDATA");
 	}
 	b.append(local);
 	b.append("\\");
 	b.append(app);
-	if text.byte_count(tail) > 0 {
+	if tail.len > 0 {
 		b.append("\\");
 		b.append(tail);
 	}

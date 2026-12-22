@@ -8,7 +8,7 @@
 import anti.c;
 import anti.lang;
 import anti.text as tx;
-import anti.text.{Builder, char_count};
+import anti.text.{Builder, trim};
 
 extern fn printf(format: ?*byte, ...) -> c.int;
 
@@ -29,11 +29,11 @@ fn in_function(e: *Env, k: int) -> int
 	if text.equal("ab", "ab") {
 		acc += k;
 	}
-	acc += tx.byte_count("abc") * 10;
-	acc += char_count("abcd") * 100;
+	acc += tx.trim("abc").len * 10;
+	acc += trim("abcd").len * 100;
 	let b = Builder { };
-	b.append_int(k);
-	b.append("xy");
+	b.add(f"{k}");
+	b.add("xy");
 	let whole: *text.Builder = &b;
 	acc += whole.len() * 1000;
 	return acc;
@@ -49,11 +49,11 @@ class Host
 		if text.equal("ab", "ab") {
 			acc += k;
 		}
-		acc += tx.byte_count("abc") * 10;
-		acc += char_count("abcd") * 100;
+		acc += tx.trim("abc").len * 10;
+		acc += trim("abcd").len * 100;
 		let b = Builder { };
-		b.append_int(k);
-		b.append("xy");
+		b.add(f"{k}");
+		b.add("xy");
 		let whole: *text.Builder = &b;
 		acc += whole.len() * 1000;
 		return acc;
@@ -68,11 +68,11 @@ fn in_loop(e: *Env, k: int) -> int
 		if text.equal("ab", "ab") {
 			acc += k;
 		}
-		acc += tx.byte_count("abc") * 10;
-		acc += char_count("abcd") * 100;
+		acc += tx.trim("abc").len * 10;
+		acc += trim("abcd").len * 100;
 		let b = Builder { };
-		b.append_int(k);
-		b.append("xy");
+		b.add(f"{k}");
+		b.add("xy");
 		let whole: *text.Builder = &b;
 		acc += whole.len() * 1000;
 	}
@@ -88,11 +88,11 @@ fn in_arm(e: *Env, k: int) -> int
 			if text.equal("ab", "ab") {
 				acc += k;
 			}
-			acc += tx.byte_count("abc") * 10;
-			acc += char_count("abcd") * 100;
+			acc += tx.trim("abc").len * 10;
+			acc += trim("abcd").len * 100;
 			let b = Builder { };
-			b.append_int(k);
-			b.append("xy");
+			b.add(f"{k}");
+			b.add("xy");
 			let whole: *text.Builder = &b;
 			acc += whole.len() * 1000;
 		},
@@ -115,11 +115,11 @@ fn in_if_let(e: *Env, start: int) -> int
 		if text.equal("ab", "ab") {
 			acc += k;
 		}
-		acc += tx.byte_count("abc") * 10;
-		acc += char_count("abcd") * 100;
+		acc += tx.trim("abc").len * 10;
+		acc += trim("abcd").len * 100;
 		let b = Builder { };
-		b.append_int(k);
-		b.append("xy");
+		b.add(f"{k}");
+		b.add("xy");
 		let whole: *text.Builder = &b;
 		acc += whole.len() * 1000;
 	} else {
@@ -136,11 +136,11 @@ fn in_defer(e: *Env, k: int, out: *int)
 		if text.equal("ab", "ab") {
 			acc += k;
 		}
-		acc += tx.byte_count("abc") * 10;
-		acc += char_count("abcd") * 100;
+		acc += tx.trim("abc").len * 10;
+		acc += trim("abcd").len * 100;
 		let b = Builder { };
-		b.append_int(k);
-		b.append("xy");
+		b.add(f"{k}");
+		b.add("xy");
 		let whole: *text.Builder = &b;
 		acc += whole.len() * 1000;
 	}
@@ -159,11 +159,11 @@ fn in_catch(e: *Env, k: int) -> int
 		if text.equal("ab", "ab") {
 			acc += k;
 		}
-		acc += tx.byte_count("abc") * 10;
-		acc += char_count("abcd") * 100;
+		acc += tx.trim("abc").len * 10;
+		acc += trim("abcd").len * 100;
 		let b = Builder { };
-		b.append_int(k);
-		b.append("xy");
+		b.add(f"{k}");
+		b.add("xy");
 		let whole: *text.Builder = &b;
 		acc += whole.len() * 1000;
 	};
@@ -182,11 +182,11 @@ fn in_closure(e: *Env, start: int) -> int
 		if text.equal("ab", "ab") {
 			acc += k;
 		}
-		acc += tx.byte_count("abc") * 10;
-		acc += char_count("abcd") * 100;
+		acc += tx.trim("abc").len * 10;
+		acc += trim("abcd").len * 100;
 		let b = Builder { };
-		b.append_int(k);
-		b.append("xy");
+		b.add(f"{k}");
+		b.add("xy");
 		let whole: *text.Builder = &b;
 		acc += whole.len() * 1000;
 	});
@@ -199,8 +199,8 @@ worker fn in_worker(k: int) -> int
 	if text.equal("ab", "ab") {
 		acc += k;
 	}
-	acc += tx.byte_count("abc") * 10;
-	acc += char_count("abcd") * 100;
+	acc += tx.trim("abc").len * 10;
+	acc += trim("abcd").len * 100;
 	return acc;
 }
 
@@ -218,11 +218,11 @@ fn in_generic<T>(e: *Env, k: int) -> int
 	if text.equal("ab", "ab") {
 		acc += k;
 	}
-	acc += tx.byte_count("abc") * 10;
-	acc += char_count("abcd") * 100;
+	acc += tx.trim("abc").len * 10;
+	acc += trim("abcd").len * 100;
 	let b = Builder { };
-	b.append_int(k);
-	b.append("xy");
+	b.add(f"{k}");
+	b.add("xy");
 	let whole: *text.Builder = &b;
 	acc += whole.len() * 1000;
 	return acc;
@@ -238,11 +238,11 @@ class Inner
 		if text.equal("ab", "ab") {
 			acc += k;
 		}
-		acc += tx.byte_count("abc") * 10;
-		acc += char_count("abcd") * 100;
+		acc += tx.trim("abc").len * 10;
+		acc += trim("abcd").len * 100;
 		let b = Builder { };
-		b.append_int(k);
-		b.append("xy");
+		b.add(f"{k}");
+		b.add("xy");
 		let whole: *text.Builder = &b;
 		acc += whole.len() * 1000;
 		return acc;

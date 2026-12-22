@@ -15,9 +15,9 @@ fn joined<T>(xs: []T, f: fn(T) -> str) -> str
 	let b = t.Builder { };
 	for i, x in xs {
 		if i > 0 {
-			b.append(", ");
+			b.add(", ");
 		}
-		b.append(f(x));
+		b.add(f(x));
 	}
 	return b.take();
 }
@@ -28,7 +28,7 @@ fn main() -> int
 	let digits = 0;
 	let s = joined(ns[0..3], fn(n) {
 		let b = t.Builder { };
-		b.append_int(n);
+		b.add(f"{n}");
 		digits += b.len();
 		if t.equal(b.text(), "22") {
 			return "twenty-two";

@@ -13,14 +13,13 @@ fn say(s: lang.Format)
 
 fn patched(input: str, limit: int)
 {
-	let data = input.to_bytes();
+	let data = text.to_bytes(text.copy(input));
 	let n = data.patch(re"a(b)?", b"X", 0, 0, limit);
-	let result = data.to_text() catch {
+	let result = text.from_bytes(data) catch {
 		delete(data);
 		return;
 	};
 	say(f"limit {limit}: {n} {result}");
-	delete(result);
 	delete(data);
 }
 

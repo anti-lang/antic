@@ -19,7 +19,7 @@ fn show(label: str, n: int, data: []byte)
 
 fn main() -> int
 {
-	let ahead = "xyyyy".to_bytes();
+	let ahead = text.to_bytes(text.copy("xyyyy"));
 	let r = ByteRegex.compile("x(?=(y+))") catch fatal;
 	let n = ahead.patch(r, b"x", 1, 2) catch e {
 		printf("lookahead failed\n".ptr);
@@ -28,7 +28,7 @@ fn main() -> int
 	show("lookahead", n, ahead);
 	delete(ahead);
 
-	let behind = "abb".to_bytes();
+	let behind = text.to_bytes(text.copy("abb"));
 	let b = ByteRegex.compile("(?<=a)(b)") catch fatal;
 	n = behind.patch(b, b"a", 1, 0) catch e {
 		printf("lookbehind failed\n".ptr);

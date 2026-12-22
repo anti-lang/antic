@@ -128,7 +128,7 @@ import anti.text.{Builder, equal};
 let ages = Map<str, int> { };
 let seen = collection.Map<str, bool> { };
 let b = Builder { };
-b.append("one");
+b.add("one");
 if equal(b.text(), "one") && text.equal("a", "a") {
 	println(b.text());
 }
@@ -1575,22 +1575,22 @@ The same methods work on `[]byte` with a `ByteRegex`, where `.` matches any byte
 ```anti
 import anti.regex;
 import anti.text;
-let data = "0123".to_bytes();
+let data = text.to_bytes(text.copy("0123"));
 ```
 -->
 ```anti
 data.patch(x"80 10 20 30", x"81");
 
-let v = "version: 1.10.1".to_bytes();
+let v = text.to_bytes(text.copy("version: 1.10.1"));
 v.patch(re"version: \d+\.\d+\.(\d+)", b"2");
-let s = v.to_text() catch fatal;
+let s = text.from_bytes(v) catch fatal;
 ```
 
 ```anti not-built
 data.patch(x"80 10 20 30", x"FF", at: 2);
 ```
 
-`s.to_bytes()` copies a `str` into new bytes, and `data.to_text()` checks for valid UTF-8 and may fail. Both are calls of `anti.text`. A match of bytes is a `ByteMatch`, and its fields are slices of the searched bytes. `replace` returns new bytes, and `patch` never changes the length, so a `with` that does not fit its span is a compile error or a `LengthMismatch` failure by the origin of its operands. `patch` takes a byte sequence or a pattern, then `into`, `at` and `limit` by position, `data.patch(x"80 10 20 30", x"FF", 0, 2)`, until named arguments are built. `str` has no `patch`. Not built yet: `at: 2` and the other named arguments of `patch`.
+`text.to_bytes(s)` views the bytes of a `str`, so the bytes to patch come from `text.copy`. `text.from_bytes(data)` views bytes as a `str` and fails when they are no UTF-8. A match of bytes is a `ByteMatch`, and its fields are slices of the searched bytes. `replace` returns new bytes, and `patch` never changes the length, so a `with` that does not fit its span is a compile error or a `LengthMismatch` failure by the origin of its operands. `patch` takes a byte sequence or a pattern, then `into`, `at` and `limit` by position, `data.patch(x"80 10 20 30", x"FF", 0, 2)`, until named arguments are built. `str` has no `patch`. Not built yet: `at: 2` and the other named arguments of `patch`.
 
 ## Collections
 
@@ -1666,7 +1666,7 @@ The 16 modules, with their public items and the functions among them that may fa
 |---|---|---|
 | `anti.lang` | `Sink`, `Text` with `to_text`, `Format` with `write`, `Error`, `SourceLocation`, `StackTrace`, `RawFrame`, `Frame`, `Changes`, `Watch`, `Handle`, `HandleKind`, `hash_seed`, `seeded`, and the names the compiler declares, see [Types](#types) | |
 | `anti.io` | `print`, `println`, `eprint`, `eprintln`, `out`, `err`, `read_line`, `read_all`, `exit` | `read_line`, `read_all` |
-| `anti.text` | `equal`, `from_c`, `from_bytes`, `to_bytes`, `to_text`, `byte_count`, `char_count`, `slice`, `find_byte`, `parse_int`, `format`, `Align`, `Builder` with `add`, `write`, `append`, `append_byte`, `append_int`, `append_uint`, `append_float`, `append_f32`, `append_bool`, `append_char`, `append_text`, `text`, `len`, `clear` and `take` | `to_text`, `parse_int` |
+| `anti.text` | `Builder` with `add`, `write`, `text`, `len` and `clear`, `format`, `copy`, `to_c`, `from_c`, `from_bytes`, `to_bytes`, `equal`, `find`, `split`, `trim`, `starts_with`, `ends_with`, `join`, `lower`, `upper`, `chars`, `parse_int`, `parse_float` | `from_bytes`, `parse_int`, `parse_float` |
 | `anti.license` | `text` | |
 | `anti.error` | `SystemError` with `from_errno` and `from_win32`, `on_fatal`, `check` | |
 | `anti.time` | `Duration` with `nanoseconds`, `microseconds`, `milliseconds`, `seconds`, `as_milliseconds`, `as_seconds`, `add` and `between`, `now`, `wall`, `sleep` | |

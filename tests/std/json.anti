@@ -19,13 +19,13 @@ class Named inherits Point
 
 	concrete fn serialize(self, out: *text.Builder)
 	{
-		out.append("{\"type\":\"Named\",\"name\":");
+		out.add("{\"type\":\"Named\",\"name\":");
 		json.write_text(self.name(), out);
-		out.append(",\"mark\":");
+		out.add(",\"mark\":");
 		json.write_int(self.mark, out);
-		out.append(",\"sharp\":");
+		out.add(",\"sharp\":");
 		json.write_bool(self.mark > 0, out);
-		out.append("}");
+		out.add("}");
 	}
 
 	fn name(self) -> str
@@ -54,11 +54,11 @@ fn main() -> int
 
 	b.clear();
 	json.write_int(0, &b);
-	b.append(" ");
+	b.add(" ");
 	json.write_int(-7, &b);
-	b.append(" ");
+	b.add(" ");
 	json.write_int(9223372036854775807, &b);
-	b.append(" ");
+	b.add(" ");
 	json.write_int(-9223372036854775807 - 1, &b);
 	io.println(b.text());
 

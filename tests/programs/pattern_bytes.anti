@@ -5,8 +5,8 @@
 //! bytes, and a class that lists one becomes a choice of byte sequences. A
 //! match gives `[]byte` slices of the searched data. `ByteRegex.compile`
 //! refuses a negated class and a range that hold a character outside ASCII.
-//! `to_bytes` and `to_text` copy, and `to_text` fails on bytes that are no
-//! valid UTF-8.
+//! `text.to_bytes` and `text.from_bytes` view, and `from_bytes` fails on bytes
+//! that are no UTF-8.
 
 import anti.c;
 import anti.lang;
@@ -60,22 +60,22 @@ fn mode()
 
 fn characters()
 {
-	let word = "versión 2".to_bytes();
+	let word = text.to_bytes(text.copy("versión 2"));
 	if let m = word.matches(re"versión") {
 		show("literal", m.all);
 	} else {
 		printf("versión missed\n".ptr);
 	}
-	let repeated = "óóóa".to_bytes();
+	let repeated = text.to_bytes(text.copy("óóóa"));
 	let r = repeated.matches(re"ó+") else {
 		return;
 	};
 	show("repeat", r.all);
-	let mixed = "cóa-b".to_bytes();
+	let mixed = text.to_bytes(text.copy("cóa-b"));
 	for m in mixed.find_all(re"[óa]") {
 		show("class", m.all);
 	}
-	let ascii = "a1ٳ_ b".to_bytes();
+	let ascii = text.to_bytes(text.copy("a1ٳ_ b"));
 	for m in ascii.find_all(re"\w+") {
 		show("word", m.all);
 	}
@@ -125,7 +125,7 @@ fn compiled()
 	}
 	count("zeros", n);
 	let wide = ByteRegex.compile("[óa]") catch fatal;
-	let m = "xó".to_bytes().matches(wide) catch fatal;
+	let m = text.to_bytes(text.copy("xó")).matches(wide) catch fatal;
 	if m {
 		show("compiled class", m.all);
 	}
@@ -156,17 +156,16 @@ fn compiled()
 
 fn conversions()
 {
-	let text = "héllo";
-	let bytes = text.to_bytes();
+	let said = "héllo";
+	let bytes = text.to_bytes(text.copy(said));
 	count("bytes", bytes.len);
 	bytes[0] = 0x48;
-	let back = bytes.to_text() catch fatal;
-	printf("%.*s %.*s\n".ptr, text.len as c.int, text.ptr, back.len as c.int,
+	let back = text.from_bytes(bytes) catch fatal;
+	printf("%.*s %.*s\n".ptr, said.len as c.int, said.ptr, back.len as c.int,
 		back.ptr);
-	delete(back);
 	delete(bytes);
 	let bad = x"61 C3";
-	let t = bad.to_text() catch e {
+	let t = text.from_bytes(bad) catch e {
 		printf("%.*s\n".ptr, e.message.len as c.int, e.message.ptr);
 		yield "";
 	};

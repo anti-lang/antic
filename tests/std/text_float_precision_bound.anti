@@ -1,4 +1,4 @@
-//! `append_float` writes every digit of a large precision, 200000000 after the
+//! A float writes every digit of a large precision, 200000000 after the
 //! point, by item 9 of "Answers of 2026-11-19", which dropped the bound of
 //! 100000000 digits.
 import anti.io;
@@ -8,7 +8,7 @@ import anti.text;
 fn main() -> int
 {
 	let b = text.Builder { };
-	b.append_float(0.5, 200000000);
+	b.add(f"{0.5:.200000000f}");
 	let n = text.Builder { };
 	json.write_int(b.text().len, &n);
 	io.println(n.text());

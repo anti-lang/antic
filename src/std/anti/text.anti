@@ -1,14 +1,12 @@
 //! Operations on `str` values.
 //!
-//! A `str` holds UTF-8 bytes and their count. `from_c` makes one from a C
-//! string, and `equal` compares two by their bytes. `Builder` collects bytes
-//! and gives the `str` of what it collected. It writes numbers, truth values,
-//! characters and texts into fields of a width. It is a `lang.Sink`, and `add`
-//! writes an `f"..."` into it. `format` gives the text of an `f"..."` in memory
-//! of its own. `parse_int` reads the integer a text spells and may fail.
-//! `to_bytes` copies a text into new bytes, and `to_text` copies bytes into a
-//! new text and fails when they are no valid UTF-8. `s.to_bytes()` and
-//! `data.to_text()` call them. Every other function of the module cannot fail.
+//! `Builder` collects text and is a `lang.Sink`, so `add` writes an `f"..."`
+//! into it. `format`, `copy`, `join`, `lower`, `upper` and `to_c` give heap
+//! text, which ends with a NUL and which the program deletes.
+//! `from_c`, `from_bytes`, `to_bytes` and `trim` give views, which share the
+//! memory they are made of and must not outlive it. `split` gives a heap slice
+//! of views, and `chars` the characters one by one. `from_bytes`, `parse_int`
+//! and `parse_float` may fail, and no other function of the module can.
 
 import anti.c;
 import anti.lang;
@@ -17,16 +15,41 @@ extern fn memcmp(a: ?*byte, b: ?*byte, count: c.size_t) -> c.int;
 extern fn memcpy(to: ?*byte, from: ?*byte, count: c.size_t) -> ?*byte;
 extern fn anti_rt_text_from_c(bytes: ?*byte) -> str;
 extern fn anti_rt_text_slice(bytes: ?*byte, len: int) -> str;
-extern fn anti_rt_text_copy(bytes: ?*byte, len: int) -> str;
-extern fn anti_rt_bytes_copy(bytes: ?*byte, len: int) -> []byte;
 extern fn anti_rt_text_invalid(bytes: ?*byte, len: int) -> int;
+extern fn anti_rt_utf8_decode(bytes: ?*byte, count: c.size_t,
+	length: ?*c.size_t) -> u32;
+extern fn anti_rt_read_float(bytes: ?*byte, len: int, mantissa: c.int,
+	exponent: c.int, bits: ?*u64) -> c.int;
 extern fn anti_rt_builder_append(b: ?*Builder, bytes: ?*byte, len: int);
 extern fn anti_rt_builder_text(b: ?*Builder) -> str;
 extern fn anti_rt_builder_clear(b: ?*Builder);
-extern fn anti_rt_builder_fill(b: ?*Builder, at: int, value: int, count: int);
 extern fn anti_rt_builder_take(b: ?*Builder) -> str;
-extern fn anti_rt_builder_float(b: ?*Builder, value: f64, precision: int,
-	exponent: int, single: int);
+
+/// The character that stands for bytes that are no UTF-8.
+const REPLACEMENT: char = '\u{FFFD}';
+
+/// The bytes of `to` before its last one as a `str`, with a NUL in that one.
+fn ended(to: []byte) -> str
+{
+	to[to.len - 1] = 0;
+	return anti_rt_text_slice(to.ptr, to.len - 1);
+}
+
+/// The bytes of `s` from `low` up to `high` as a view.
+fn piece(s: str, low: int, high: int) -> str
+{
+	let bytes = s[low..high];
+	return anti_rt_text_slice(bytes.ptr, bytes.len);
+}
+
+/// Copy the bytes of `s` into `to` from `at` on, and give the place after them.
+fn put(to: []byte, at: int, s: str) -> int
+{
+	if s.len > 0 {
+		memcpy(&to[at], s.ptr, s.len as c.size_t);
+	}
+	return at + s.len;
+}
 
 /// Whether `a` and `b` hold the same bytes.
 pub fn equal(a: str, b: str) -> bool
@@ -37,46 +60,37 @@ pub fn equal(a: str, b: str) -> bool
 	return a.len == 0 || memcmp(a.ptr, b.ptr, a.len as c.size_t) == 0;
 }
 
-/// The `str` of the NUL-terminated C string at `bytes`, without the NUL.
+/// The text of the C string at `p`, up to its NUL, and `""` for `none`.
 ///
-/// The `str` points into the C string, which must outlive it.
-pub fn from_c(bytes: ?*byte) -> str
+/// It is a view of the C string, which must outlive it.
+pub fn from_c(p: ?*byte) -> str
 {
-	return anti_rt_text_from_c(bytes);
+	if p == none {
+		return "";
+	}
+	return anti_rt_text_from_c(p);
 }
 
-/// The bytes as text, which share their memory.
+/// The bytes of `b` as text, which is a view of them.
 ///
-/// The bytes must outlive the `str`, and nothing checks that they are UTF-8.
-pub fn from_bytes(bytes: []byte) -> str
+/// It fails when the bytes are no UTF-8.
+pub fn from_bytes(b: []byte) -> str may fail
 {
-	return anti_rt_text_slice(bytes.ptr, bytes.len);
-}
-
-/// A copy of the bytes of `s`, in new memory of the C library that the program
-/// frees with `delete(result)`. `s.to_bytes()` calls it.
-///
-/// It copies, since the bytes can be written and a `str` never changes.
-pub fn to_bytes(s: str) -> []byte
-{
-	return anti_rt_bytes_copy(s.ptr, s.len);
-}
-
-/// A text of a copy of `data`, in new memory of the C library that the program
-/// frees with `delete(result)`. `data.to_text()` calls it.
-///
-/// It fails when the bytes are no valid UTF-8.
-pub fn to_text(data: []byte) -> str may fail
-{
-	if anti_rt_text_invalid(data.ptr, data.len) >= 0 {
+	if anti_rt_text_invalid(b.ptr, b.len) >= 0 {
 		fail "the bytes are no valid UTF-8";
 	}
-	return anti_rt_text_copy(data.ptr, data.len);
+	return anti_rt_text_slice(b.ptr, b.len);
 }
 
-/// The text of `f` as heap text, which the program deletes.
+/// The bytes of `s`, which are a view of it.
 ///
-/// Its bytes end with a NUL, and `delete(s)` gives them back.
+/// A program writes into them only where the text is its own heap text.
+pub fn to_bytes(s: str) -> []byte
+{
+	return []byte { ptr: s.ptr, len: s.len };
+}
+
+/// The text of `f` as heap text.
 pub fn format(f: lang.Format) -> str
 {
 	let b = Builder { };
@@ -84,35 +98,205 @@ pub fn format(f: lang.Format) -> str
 	return b.take();
 }
 
-/// The number of bytes of `s`.
-pub fn byte_count(s: str) -> int
+/// A copy of `s` as heap text.
+pub fn copy(s: str) -> str
 {
-	return s.len;
+	let to = alloc [s.len + 1]byte;
+	put(to, 0, s);
+	return ended(to);
 }
 
-/// The number of characters of `s`, counted as the bytes that start a UTF-8
-/// sequence.
-pub fn char_count(s: str) -> int
+/// A copy of `s` as heap text, whose `ptr` a C function takes as a C string.
+///
+/// C reads up to the first NUL, so a NUL inside `s` ends the text there.
+pub fn to_c(s: str) -> str
+{
+	return copy(s);
+}
+
+/// The texts of `parts` in order with `sep` between them, as heap text.
+pub fn join(parts: []str, sep: str) -> str
 {
 	let count = 0;
-	let i = 0;
-	while i < s.len do {
-		if (s[i] & 0xC0) != 0x80 {
-			count += 1;
+	for i in 0..parts.len {
+		if i > 0 {
+			count += sep.len;
 		}
-		i += 1;
+		count += parts[i].len;
 	}
-	return count;
+	let to = alloc [count + 1]byte;
+	let at = 0;
+	for i in 0..parts.len {
+		if i > 0 {
+			at = put(to, at, sep);
+		}
+		at = put(to, at, parts[i]);
+	}
+	return ended(to);
 }
 
-/// Where a value stands in a field wider than its text.
-pub enum Align: u8 { Left, Right, Center }
+/// `s` with the letters `A` to `Z` in lower case, as heap text.
+///
+/// Every other character stays as it is.
+pub fn lower(s: str) -> str
+{
+	return with_case(s, 0x41);
+}
+
+/// `s` with the letters `a` to `z` in upper case, as heap text.
+///
+/// Every other character stays as it is.
+pub fn upper(s: str) -> str
+{
+	return with_case(s, 0x61);
+}
+
+/// A copy of `s` in which each of the 26 letters from `first` on has the other
+/// case, which the bit 0x20 of its byte holds.
+fn with_case(s: str, first: byte) -> str
+{
+	let to = alloc [s.len + 1]byte;
+	for i in 0..s.len {
+		let b = s[i];
+		if b >= first && b - first < 26 {
+			b = b ^ 0x20;
+		}
+		to[i] = b;
+	}
+	return ended(to);
+}
+
+/// The place of the first `part` in `s`, counted in bytes.
+///
+/// An empty `part` stands at 0.
+pub fn find(s: str, part: str) -> ?int
+{
+	return find_from(s, part, 0);
+}
+
+/// The place of the first `part` in `s` that starts at `from` or after it.
+fn find_from(s: str, part: str, from: int) -> ?int
+{
+	for i in from..s.len - part.len + 1 {
+		if equal(piece(s, i, i + part.len), part) {
+			return i;
+		}
+	}
+	return none;
+}
+
+/// Whether `s` begins with `part`.
+pub fn starts_with(s: str, part: str) -> bool
+{
+	return part.len <= s.len && equal(piece(s, 0, part.len), part);
+}
+
+/// Whether `s` ends with `part`.
+pub fn ends_with(s: str, part: str) -> bool
+{
+	return part.len <= s.len && equal(piece(s, s.len - part.len, s.len), part);
+}
+
+/// `s` without the white space at both ends, as a view of `s`.
+///
+/// White space is the space and the characters from tab to carriage return of
+/// ASCII.
+pub fn trim(s: str) -> str
+{
+	let low = 0;
+	let high = s.len;
+	while low < high && is_space(s[low]) do {
+		low += 1;
+	}
+	while high > low && is_space(s[high - 1]) do {
+		high -= 1;
+	}
+	return piece(s, low, high);
+}
+
+/// Whether `b` is white space of ASCII.
+fn is_space(b: byte) -> bool
+{
+	return b == 0x20 || (b >= 0x09 && b <= 0x0D);
+}
+
+/// The parts of `s` between each `sep`, as a heap slice of views of `s`.
+///
+/// Two separators in a row have an empty part between them, and a text without
+/// `sep` is one part. An empty `sep` splits nothing.
+pub fn split(s: str, sep: str) -> []str
+{
+	let count = 1;
+	let at = next_part(s, sep, 0);
+	while at.1 >= 0 do {
+		count += 1;
+		at = next_part(s, sep, at.1);
+	}
+	let parts = alloc [count]str;
+	let from = 0;
+	for i in 0..count {
+		let part = next_part(s, sep, from);
+		parts[i] = piece(s, from, part.0);
+		from = part.1;
+	}
+	return parts;
+}
+
+/// The end of the part of `s` that starts at `from`, and the start of the part
+/// after it, which is -1 when none follows.
+fn next_part(s: str, sep: str, from: int) -> (int, int)
+{
+	if sep.len > 0 {
+		if let end = find_from(s, sep, from) {
+			return (end, end + sep.len);
+		}
+	}
+	return (s.len, -1);
+}
+
+/// The characters of `s` in order, for a `for`.
+///
+/// A byte that belongs to no character of UTF-8 gives U+FFFD, and the walk goes
+/// on at the byte after it.
+pub fn chars(s: str) -> Chars
+{
+	return Chars { text: s };
+}
+
+/// The iterator of `chars`.
+pub struct Chars
+{
+	text: str,
+	at: int = 0,
+
+	/// The next character, or `none` at the end of the text.
+	pub operator fn next(self) -> ?char
+	{
+		if self.at >= self.text.len {
+			return none;
+		}
+		let b = self.text[self.at];
+		if b < 0x80 {
+			self.at += 1;
+			return b as u32 as char;
+		}
+		let rest = piece(self.text, self.at, self.text.len);
+		let length: c.size_t = 0 as c.size_t;
+		let code = anti_rt_utf8_decode(rest.ptr, rest.len as c.size_t, &length);
+		if length as int == 0 {
+			self.at += 1;
+			return REPLACEMENT;
+		}
+		self.at += length as int;
+		return code as char;
+	}
+}
 
 /// A growing buffer of bytes that gives a `str`.
 ///
-/// `text.Builder { }` is an empty one. `append` copies the bytes of a `str`
-/// into the buffer, and `text` gives the whole of it. The buffer always keeps
-/// one byte past its length for the NUL that every `str` has.
+/// `text.Builder { }` is an empty one. `add` writes the text of an `f"..."` into
+/// the buffer, and `text` gives the whole of it. The buffer always keeps one
+/// byte past its length for a NUL.
 ///
 /// The runtime holds the buffer, because the default `serialize` of the root
 /// class writes an object into one. The three fields below are the `struct
@@ -134,6 +318,54 @@ pub class Builder implements lang.Sink
 	{
 		self.put(b.ptr, b.len);
 	}
+
+	/// Copy `count` bytes from `bytes` to the end of the buffer.
+	///
+	/// PERF DECISION: the bytes go into the room in place while it holds them
+	/// and their NUL, and the runtime grows it otherwise. The class then needs
+	/// no call per append, which LLVM cannot inline into the C of the runtime.
+	/// `tests/bench/builder.anti` measures it. The rule of the room is that of
+	/// `anti_rt_builder_append`: one byte past the length for the NUL, and
+	/// growth there alone, as `src/rt/text.c` says.
+	fn put(self, bytes: ?*byte, count: int)
+	{
+		if count > 0 && self.length + count < self.capacity {
+			if let r = self.room {
+				memcpy(&r[self.length], bytes, count as c.size_t);
+				self.length += count;
+				r[self.length] = 0;
+				return;
+			}
+		}
+		anti_rt_builder_append(self, bytes, count);
+	}
+
+	/// The text collected so far, which the builder still owns.
+	///
+	/// It is a view that the next change of the builder ends.
+	pub fn text(self) -> str
+	{
+		return anti_rt_builder_text(self);
+	}
+
+	/// The number of bytes collected.
+	pub fn len(self) -> int
+	{
+		return self.length;
+	}
+
+	/// Forget the bytes collected so far and keep the room for more.
+	pub fn clear(self)
+	{
+		anti_rt_builder_clear(self);
+	}
+
+	/* DESIGN: LIB-7 gives a builder `add`, `write`, `text`, `len` and `clear`.
+	   `append`, `append_byte`, `append_int` and `take` below, and `slice` of
+	   the module, stay public for `anti.collection`, `anti.json` and
+	   `anti.graphics`, which other steps of v2 rewrite. The step that moves
+	   the last of them to the functions of LIB-7 deletes these. `slice`
+	   stays until `s[lo..hi]` of a `str` gives a `str`, by T-4. */
 
 	/// Copy the bytes of `s` to the end of the buffer.
 	pub fn append(self, s: str)
@@ -158,45 +390,10 @@ pub class Builder implements lang.Sink
 		anti_rt_builder_append(self, &one, 1);
 	}
 
-	/// Copy `count` bytes from `bytes` to the end of the buffer.
-	///
-	/// PERF DECISION: the bytes go into the room in place while it holds them
-	/// and their NUL, and the runtime grows it otherwise. The class then needs
-	/// no call per append, which LLVM cannot inline into the C of the runtime.
-	/// `tests/bench/builder.anti` ran in 0.24 of its time on 2026-10-06, at
-	/// 1.29 times its C twin, with this path, one call for the digits of
-	/// `put_digits` and the early return of `pad`. The rule of the room is that
-	/// of `anti_rt_builder_append`: one byte past the length for the NUL, and
-	/// growth there alone, as `src/rt/text.c` says.
-	fn put(self, bytes: ?*byte, count: int)
+	/// Write the decimal digits of `value` to the end of the buffer.
+	pub fn append_int(self, value: int)
 	{
-		if count > 0 && self.length + count < self.capacity {
-			if let r = self.room {
-				memcpy(&r[self.length], bytes, count as c.size_t);
-				self.length += count;
-				r[self.length] = 0;
-				return;
-			}
-		}
-		anti_rt_builder_append(self, bytes, count);
-	}
-
-	/// The bytes collected so far, which the builder still owns.
-	pub fn text(self) -> str
-	{
-		return anti_rt_builder_text(self);
-	}
-
-	/// The number of bytes collected.
-	pub fn len(self) -> int
-	{
-		return self.length;
-	}
-
-	/// Forget the bytes collected so far and keep the room for more.
-	pub fn clear(self)
-	{
-		anti_rt_builder_clear(self);
+		self.add(f"{value}");
 	}
 
 	/// The bytes collected so far, which now belong to the caller.
@@ -207,176 +404,6 @@ pub class Builder implements lang.Sink
 	pub fn take(self) -> str
 	{
 		return anti_rt_builder_take(self);
-	}
-
-	/// Write `value` in base `radix` into a field `width` characters wide.
-	///
-	/// A negative value starts with `-`. A radix outside 2 to 36 counts as 10,
-	/// and `upper` writes the digits above 9 as capitals. `zero` fills the
-	/// field with `0` after the sign, and `align` then does not apply.
-	pub fn append_int(self, value: int, radix: int = 10, upper: bool = false,
-		width: int = 0, align: Align = Align.Right, zero: bool = false)
-	{
-		let start = self.length;
-		if value < 0 {
-			self.append_byte(0x2D);
-			/* The magnitude of the lowest int lies one past the highest,
-			   so it is taken one step nearer zero and the step is added
-			   back as a u64. */
-			self.put_digits(((-(value + 1)) as u64) + 1, radix, upper);
-		} else {
-			self.put_digits(value as u64, radix, upper);
-		}
-		self.pad(start, width, align, zero);
-	}
-
-	/// Write `value` in base `radix` into a field `width` characters wide, as
-	/// `append_int` does for an `int`.
-	pub fn append_uint(self, value: u64, radix: int = 10,
-		upper: bool = false, width: int = 0, align: Align = Align.Right,
-		zero: bool = false)
-	{
-		let start = self.length;
-		self.put_digits(value, radix, upper);
-		self.pad(start, width, align, zero);
-	}
-
-	/// Write `value` with `precision` digits after the point into a field
-	/// `width` characters wide.
-	///
-	/// A negative `precision` writes the fewest digits that read back as the
-	/// same value. They stand in positional form when the first digit is worth
-	/// 10 to the power -4 up to 15, and in the form `d.ddde+XX` otherwise.
-	/// `exponent` writes that form always. `nan`, `inf` and `-inf` stand for
-	/// the values without digits. `zero` fills the field with `0` after the
-	/// sign, and `align` then does not apply.
-	pub fn append_float(self, value: f64, precision: int = -1,
-		exponent: bool = false, width: int = 0, align: Align = Align.Right,
-		zero: bool = false)
-	{
-		let start = self.length;
-		anti_rt_builder_float(self, value, precision, exponent as int, 0);
-		self.pad(start, width, align, zero);
-	}
-
-	/// Write `value` as `append_float` does, where the fewest digits are the
-	/// ones that read back as the same `f32`.
-	pub fn append_f32(self, value: f32, precision: int = -1,
-		exponent: bool = false, width: int = 0, align: Align = Align.Right,
-		zero: bool = false)
-	{
-		let start = self.length;
-		anti_rt_builder_float(self, value as f64, precision, exponent as int,
-			1);
-		self.pad(start, width, align, zero);
-	}
-
-	/// Write `true` or `false` into a field `width` characters wide.
-	pub fn append_bool(self, value: bool, width: int = 0,
-		align: Align = Align.Left)
-	{
-		if value {
-			self.append_text("true", width, align);
-		} else {
-			self.append_text("false", width, align);
-		}
-	}
-
-	/// Write the UTF-8 bytes of `value` into a field `width` characters wide.
-	pub fn append_char(self, value: char, width: int = 0,
-		align: Align = Align.Left)
-	{
-		let start = self.length;
-		let code = value as u32;
-		if code < 0x80 {
-			self.append_byte(code as byte);
-		} else if code < 0x800 {
-			self.append_byte((0xC0 | (code >> 6)) as byte);
-			self.append_byte((0x80 | (code & 0x3F)) as byte);
-		} else if code < 0x10000 {
-			self.append_byte((0xE0 | (code >> 12)) as byte);
-			self.append_byte((0x80 | ((code >> 6) & 0x3F)) as byte);
-			self.append_byte((0x80 | (code & 0x3F)) as byte);
-		} else {
-			self.append_byte((0xF0 | (code >> 18)) as byte);
-			self.append_byte((0x80 | ((code >> 12) & 0x3F)) as byte);
-			self.append_byte((0x80 | ((code >> 6) & 0x3F)) as byte);
-			self.append_byte((0x80 | (code & 0x3F)) as byte);
-		}
-		self.pad(start, width, align, false);
-	}
-
-	/// Copy the bytes of `value` into a field `width` characters wide.
-	pub fn append_text(self, value: str, width: int = 0,
-		align: Align = Align.Left)
-	{
-		let start = self.length;
-		self.append(value);
-		self.pad(start, width, align, false);
-	}
-
-	/// The digits of `value` in base `radix`, highest first.
-	fn put_digits(self, value: u64, radix: int, upper: bool)
-	{
-		let base: u64 = 10;
-		if radix >= 2 && radix <= 36 {
-			base = radix as u64;
-		}
-		let letters: byte = 0x61;
-		if upper {
-			letters = 0x41;
-		}
-		/* The digits come out lowest first, so they are gathered from the
-		   end of the array towards its start. */
-		let digits: [64]byte = [0; 64];
-		let at = 64;
-		let n = value;
-		while true do {
-			let digit = (n % base) as byte;
-			at -= 1;
-			if digit < 10 {
-				digits[at] = 0x30 + digit;
-			} else {
-				digits[at] = letters + digit - 10;
-			}
-			n = n / base;
-			if n == 0 {
-				break;
-			}
-		}
-		self.put(&digits[at], 64 - at);
-	}
-
-	/// Widen the text written since `start` to `width` characters, with spaces
-	/// on the sides `align` names, or with `0` after a leading `-` when `zero`
-	/// is set.
-	fn pad(self, start: int, width: int, align: Align, zero: bool)
-	{
-		/* A text is never fewer than zero characters wide, so a width of
-		   zero or less, the default of every caller, misses nothing. */
-		if width <= 0 {
-			return;
-		}
-		let whole = anti_rt_builder_text(self);
-		let missing = width - char_count(slice(whole, start, whole.len));
-		if missing <= 0 {
-			return;
-		}
-		if zero {
-			let at = start;
-			if whole.len > start && whole[start] == 0x2D {
-				at += 1;
-			}
-			anti_rt_builder_fill(self, at, 0x30, missing);
-		} else if align == Align.Left {
-			anti_rt_builder_fill(self, self.length, 0x20, missing);
-		} else if align == Align.Right {
-			anti_rt_builder_fill(self, start, 0x20, missing);
-		} else {
-			anti_rt_builder_fill(self, start, 0x20, missing / 2);
-			anti_rt_builder_fill(self, self.length, 0x20,
-				missing - missing / 2);
-		}
 	}
 }
 
@@ -410,20 +437,7 @@ pub fn slice(s: str, from: int, to: int) -> str
 	return anti_rt_text_slice(&bytes[low], high - low);
 }
 
-/// The index of the first `b` in `s`, or -1.
-pub fn find_byte(s: str, b: byte) -> int
-{
-	let i = 0;
-	while i < s.len do {
-		if s[i] == b {
-			return i;
-		}
-		i += 1;
-	}
-	return -1;
-}
-
-/// The integer `s` spells, which may fail.
+/// The integer that `s` spells in decimal digits.
 ///
 /// A leading `+` or `-` is read. The call fails for a text without a digit, for
 /// any other byte outside the digits and for a value outside the range of
@@ -466,4 +480,25 @@ pub fn parse_int(s: str) -> int may fail
 		fail "the integer is outside the range of int";
 	}
 	return -value;
+}
+
+/// The nearest `f64` to the number that `s` spells.
+///
+/// The text is a sign that may be absent, digits with a point that may be
+/// absent, and an exponent after `e` or `E` that may be absent. The call fails
+/// for any other text, `nan` and `inf` among them, and for a number past the
+/// largest `f64`. A number too small for an `f64` gives zero.
+pub fn parse_float(s: str) -> f64 may fail
+{
+	let bits: u64 = 0;
+	/* An f64 has 52 bits after its point and 11 of exponent. */
+	let read = anti_rt_read_float(s.ptr, s.len, 52 as c.int, 11 as c.int,
+		&bits) as int;
+	if read == 0 {
+		fail "the text is not a number";
+	}
+	if ((bits >> 52) & 0x7FF) == 0x7FF {
+		fail "the number is outside the range of f64";
+	}
+	return *(&bits as *f64);
 }

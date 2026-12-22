@@ -15,19 +15,19 @@ fn say(s: str)
 fn main() -> int
 {
 	let b = text.Builder { };
-	b.append("{");
+	b.add("{");
 	json.write_text("name", &b);
-	b.append(": ");
+	b.add(": ");
 	json.write_text("a \"quoted\" tab\t", &b);
-	b.append(", ");
+	b.add(", ");
 	json.write_text("count", &b);
-	b.append(": ");
+	b.add(": ");
 	json.write_int(-42, &b);
-	b.append(", ");
+	b.add(", ");
 	json.write_text("ok", &b);
-	b.append(": ");
+	b.add(": ");
 	json.write_bool(true, &b);
-	b.append("}");
+	b.add("}");
 	let s = b.take();
 	io.println(s);
 	let count = "";

@@ -827,7 +827,7 @@ fn put_float(out: *Sink, digits: []byte, more: int, width: int, side: int,
 	zero: bool)
 {
 	/* `nan`, `inf` and `-inf` have no digits, and a field that takes zeros
-	   fills with them all the same, as `append_float` does. */
+	   fills with them all the same. */
 	let last = digits[digits.len - 1];
 	if more == 0 || last > 0x39 {
 		put_number(out, digits, width, side, zero);

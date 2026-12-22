@@ -59,13 +59,13 @@ fn chain(n: int) -> str
 	let b = text.Builder { };
 	let i = 0;
 	while i < n do {
-		b.append("{\"type\":\"Node\",\"next\":");
+		b.add("{\"type\":\"Node\",\"next\":");
 		i += 1;
 	}
-	b.append("null");
+	b.add("null");
 	i = 0;
 	while i < n do {
-		b.append("}");
+		b.add("}");
 		i += 1;
 	}
 	return b.take();

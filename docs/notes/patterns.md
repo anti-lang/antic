@@ -34,7 +34,7 @@ user of the tools can observe, under "Regular expressions".
   pointers, filled by compare and swap, so a `BadPattern` holds a `str` that outlives it.
 - `sema_pattern_call` of `src/antic/sema_pattern.c` takes a call whose callee names
   `matches`, `find_all`, `replace` or `split` on a `str`, `group` or `took_part` on a
-  match, or `patch`, `to_bytes` or `to_text`, which `is_method` lists. It checks the receiver once and marks the callee `checked`, so the path of an
+  match, or `patch`, which `is_method` lists. It checks the receiver once and marks the callee `checked`, so the path of an
   ordinary member call reads the type it found. It checks every argument itself, writes
   the callee as a name bound to the function of `anti.regex` and puts the text first. For
   a literal it puts the text of the literal third. `sema_check_call` then appends the
@@ -86,8 +86,7 @@ user of the tools can observe, under "Regular expressions".
   `bytes_` before the name of the function for bytes. `patch_call` writes every argument
   that `patch` leaves out as a literal 0, resolves a literal `into` to a group number and
   measures the fit with `pattern_least_bytes`, whose tree holds the number of each
-  capturing group. `convert_call` writes
-  `to_bytes` and `to_text` as calls of `anti.text`.
+  capturing group.
 - The runtime searches bytes with the functions of text. The functions whose names end
   in `_bytes` stand under names of their own because `anti.regex` declares each external
   function with one signature. `anti_rt_regex_patch` and `anti_rt_bytes_patch` of

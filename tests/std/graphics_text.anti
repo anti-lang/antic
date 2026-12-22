@@ -55,7 +55,7 @@ fn many(part: str, count: int) -> str
 {
 	let b = text.Builder { };
 	for i in 0..count {
-		b.append(part);
+		b.add(part);
 	}
 	return text.format(f"{b.text()}");
 }

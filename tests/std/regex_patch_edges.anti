@@ -62,7 +62,7 @@ fn sequences()
 
 fn compiled()
 {
-	let data = "k=1;v=2".to_bytes();
+	let data = text.to_bytes(text.copy("k=1;v=2"));
 	let r = ByteRegex.compile("(?<key>k)=(?<value>\\d)") catch fatal;
 	let n = data.patch(r, b"9", "value") catch fatal;
 	show("by name", n, data);
@@ -75,7 +75,7 @@ fn compiled()
 	n = data.patch(maybe, b"!", 1) catch fatal;
 	show("group took no part", n, data);
 	delete(data);
-	let pairs = "k=a;k=b".to_bytes();
+	let pairs = text.to_bytes(text.copy("k=a;k=b"));
 	let shared = ByteRegex.compile("(?J)k=(?<v>a)|k=(?<v>b)") catch fatal;
 	n = pairs.patch(shared, b"X", "v") catch fatal;
 	show("a name of two groups", n, pairs);

@@ -11,7 +11,7 @@ import anti.text;
 
 fn show(label: str, n: int, data: []byte)
 {
-	let shown = data.to_text() catch {
+	let shown = text.from_bytes(data) catch {
 		yield "?";
 	};
 	io.println(f"{label} {n} {shown}");
@@ -19,7 +19,7 @@ fn show(label: str, n: int, data: []byte)
 
 fn main() -> int
 {
-	let data = "k=1;k=2".to_bytes();
+	let data = text.to_bytes(text.copy("k=1;k=2"));
 	let n = data.patch(re"k=(\d)", b"9", 0, 0, -5);
 	show("limit from the end past the places", n, data);
 	n = data.patch(re"k=(\d)", b"");
@@ -35,7 +35,7 @@ fn main() -> int
 	};
 	show("offset below zero", n, data);
 	let r = ByteRegex.compile(r"(*LIMIT_MATCH=1000)^(\w+\s?)*$") catch fatal;
-	let long = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa!".to_bytes();
+	let long = text.to_bytes(text.copy("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa!"));
 	n = long.patch(r, b"z", 1) catch e {
 		io.println(e.message);
 		yield -1;

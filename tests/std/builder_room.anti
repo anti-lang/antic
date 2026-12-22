@@ -17,9 +17,10 @@ fn nul_follows(b: *text.Builder) -> bool
 fn main() -> int
 {
 	/* One byte at a time through the first room and two growths. */
+	let letters = text.to_bytes("abcdefghijklmnopqrstuvwxyz");
 	let bytes = text.Builder { };
 	for i in 0..100 {
-		bytes.append_byte(0x61 + ((i % 26) as byte));
+		bytes.write(letters[i % 26..i % 26 + 1]);
 		if bytes.len() != i + 1 || !nul_follows(&bytes) {
 			return 1;
 		}
@@ -30,7 +31,7 @@ fn main() -> int
 	let texts = text.Builder { };
 	let piece = "abcdefghijkl";
 	for n in 1..13 {
-		texts.append(text.slice(piece, 0, n));
+		texts.add(text.slice(piece, 0, n));
 		if !nul_follows(&texts) {
 			return 2;
 		}
@@ -39,9 +40,9 @@ fn main() -> int
 
 	/* An empty text changes nothing. */
 	let empty = text.Builder { };
-	empty.append("");
-	empty.append_byte(0x7C);
-	empty.append("");
+	empty.add("");
+	empty.add("|");
+	empty.add("");
 	if empty.len() != 1 || !nul_follows(&empty) {
 		return 3;
 	}
@@ -50,7 +51,7 @@ fn main() -> int
 	/* Numbers whose digits cross the room, with and without a sign. */
 	let numbers = text.Builder { };
 	for i in 0..40 {
-		numbers.append_int(i * 1013 - 20000);
+		numbers.add(f"{i * 1013 - 20000}");
 		if !nul_follows(&numbers) {
 			return 4;
 		}

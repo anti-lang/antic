@@ -147,15 +147,15 @@ fn texts(r: *random.Random) -> int
 	let b = text.Builder { };
 	for i in 0..2000 {
 		b.clear();
-		b.append("{\"id\":");
+		b.add("{\"id\":");
 		json.write_int(i, &b);
-		b.append(",\"name\":");
+		b.add(",\"name\":");
 		json.write_text("item", &b);
-		b.append(",\"value\":");
+		b.add(",\"value\":");
 		json.write_int(draw(r, 1000000) - 500000, &b);
-		b.append(",\"flag\":");
+		b.add(",\"flag\":");
 		json.write_bool(i % 3 == 0, &b);
-		b.append("}");
+		b.add("}");
 		let found = "";
 		if json.member(b.text(), "value", &found) {
 			total = total +% number(found);
@@ -167,9 +167,9 @@ fn texts(r: *random.Random) -> int
 	let line = text.Builder { };
 	for i in 0..3000 {
 		line.clear();
-		line.append_int(draw(r, 1000000), 16);
-		line.append_text("x", 4);
-		line.append_float(draw(r, 1000) as f64 / 8.0, 3);
+		line.add(f"{draw(r, 1000000):x}");
+		line.add("x   ");
+		line.add(f"{draw(r, 1000) as f64 / 8.0:.3f}");
 		total = total +% line.len();
 	}
 	return total;
@@ -181,13 +181,13 @@ fn patterns(r: *random.Random) -> int
 	let total = 0;
 	let b = text.Builder { };
 	for i in 0..4000 {
-		b.append("word");
-		b.append_int(draw(r, 100000));
-		b.append(" ");
+		b.add("word");
+		b.add(f"{draw(r, 100000)}");
+		b.add(" ");
 		if i % 5 == 0 {
-			b.append("key=");
-			b.append_int(i);
-			b.append(" ");
+			b.add("key=");
+			b.add(f"{i}");
+			b.add(" ");
 		}
 	}
 	let source = b.text();

@@ -2014,6 +2014,19 @@ if(NOT ANTIC_HOST_TARGET STREQUAL "windows-arm64")
             -P "${ANTIC_RUNNERS}/run_program.cmake")
     set_tests_properties(std_deserialize_undo_memory_checks PROPERTIES
         TIMEOUT 120)
+    # A heap text and a slice of anti.text go back once, and the teardown of
+    # an Arena frees every block, or the run reports the leak.
+    foreach(name text_functions)
+        add_test(NAME std_${name}_memory_checks
+            COMMAND "${CMAKE_COMMAND}"
+                ${ANTIC_AND_RUNTIME}
+                "-DSOURCE=${CMAKE_CURRENT_SOURCE_DIR}/std/${name}.anti"
+                "-DOPTIONS=--memory-checks"
+                "-DOBJECTS="
+                "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/std-memory-checks"
+                -P "${ANTIC_RUNNERS}/run_program.cmake")
+        set_tests_properties(std_${name}_memory_checks PROPERTIES TIMEOUT 120)
+    endforeach()
     # A pattern of Regex.compile and of ByteRegex.compile stays until exit,
     # so a program that drops one gets no leak report.
     add_test(NAME std_regex_compiled_kept_memory_checks
@@ -4373,8 +4386,7 @@ foreach(case
         "text_equal_older|text_older|text"
         "text_equal_three|text_equal_three|text"
         "text_equal_int_first|text_equal_int_first|text"
-        "text_equal_int_second|text_equal_int_second|text"
-        "text_to_bytes_older|text_older|text")
+        "text_equal_int_second|text_equal_int_second|text")
     string(REPLACE "|" ";" parts "${case}")
     list(GET parts 0 name)
     list(GET parts 1 tree)

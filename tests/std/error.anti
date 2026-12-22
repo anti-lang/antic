@@ -113,9 +113,9 @@ fn main() -> int
 	if v.errno != v.code {
 		return 12;
 	}
-	if v.code == 0 && text.byte_count(v.message) == 0 {
+	if v.code == 0 && v.message.len == 0 {
 		io.println("no win32 error");
-	} else if v.code == 3 && text.byte_count(v.message) > 0 {
+	} else if v.code == 3 && v.message.len > 0 {
 		io.println("win32 error 3");
 	} else {
 		return 4;

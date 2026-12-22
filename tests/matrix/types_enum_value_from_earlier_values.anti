@@ -5,7 +5,7 @@
 //! value of an enum of another module stands in the expression as well.
 
 import anti.c;
-import anti.text;
+import anti.fs;
 
 extern fn printf(format: ?*byte, ...) -> c.int;
 
@@ -28,7 +28,7 @@ enum Level
 
 enum Placed: u8
 {
-	Middle = text.Align.Center as u8,
+	Middle = fs.Mode.Append as u8,
 	After,
 }
 

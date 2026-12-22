@@ -1,13 +1,13 @@
 //! Direct imports of the standard library. The listed names stand without the
-//! name of their module: a class and its static function, an enum, functions
-//! and a function that may fail, which `try` forwards. Each module stays
+//! name of their module: a class, functions and a function that may fail, which
+//! `try` forwards. Each module stays
 //! reachable by its name, and `f"..."` finds `anti.text` through it. A generic
 //! class takes its type arguments by its listed name and by the name of its
 //! module, `collection.Map<str, bool> { }`.
 import anti.collection.{Map};
 import anti.io.{println};
 import anti.lang;
-import anti.text.{Align, Builder, equal, parse_int};
+import anti.text.{Builder, equal, parse_int};
 
 /// The sum of the integers `a` and `b` spell.
 fn sum(a: str, b: str) -> int may fail
@@ -20,8 +20,8 @@ fn sum(a: str, b: str) -> int may fail
 fn main() -> int
 {
 	let b = Builder { };
-	b.append("left");
-	b.append_text("x", 3, Align.Right);
+	b.add("left");
+	b.add("  x");
 	println(b.text());
 	if !equal(b.text(), "left  x") || !text.equal("a", "a") {
 		return 1;

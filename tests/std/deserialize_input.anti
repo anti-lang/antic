@@ -54,11 +54,12 @@ fn read(c: *text.Builder, input: str)
 fn named(c: *text.Builder, before: str, b: byte, after: str)
 {
 	let t = text.Builder { };
-	t.append("{\"type\":\"Named\",\"name\":\"");
-	t.append(before);
-	t.append_byte(b);
-	t.append(after);
-	t.append("\"}");
+	t.add("{\"type\":\"Named\",\"name\":\"");
+	t.add(before);
+	let one: [1]byte = [b];
+	t.write(one[0..1]);
+	t.add(after);
+	t.add("\"}");
 	read(c, t.text());
 }
 
@@ -77,10 +78,10 @@ fn cut(whole: str)
 		n += 1;
 	}
 	let b = text.Builder { };
-	b.append("cut ");
-	b.append_int(whole.len);
-	b.append(" accepted ");
-	b.append_int(accepted);
+	b.add("cut ");
+	b.add(f"{whole.len}");
+	b.add(" accepted ");
+	b.add(f"{accepted}");
 	io.println(b.text());
 }
 

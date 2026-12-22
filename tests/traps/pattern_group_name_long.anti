@@ -13,7 +13,7 @@ fn main() -> int
 	};
 	let b = text.Builder { };
 	for i in 0..256 {
-		b.append("y");
+		b.add("y");
 	}
 	let g = m.group(b.text());
 	return g.len as int;

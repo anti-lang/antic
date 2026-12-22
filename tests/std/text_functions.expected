@@ -1,0 +1,66 @@
+exit 0
+empty [] 0
+[n is 7, done.] 13
+[] 0
+again
+format [42!] own true nul true
+copy [Mixed] own true nul true
+copy of nothing [] own true nul true
+lower [a mixed Éé text] own true nul true
+upper [A MIXED Éé TEXT] own true nul true
+to_c [Mixed] own true nul true
+join [a, , bc] own true nul true
+join of one [bc] own true nul true
+join of none [] own true nul true
+from_c [hi] view true
+from_c of none [] 0
+to_bytes 3 195 view true
+from_bytes [hi] view true
+from_bytes [jé] view true
+from_bytes [] view true
+from_bytes: the bytes are no valid UTF-8
+equal true false false true
+find [abd] at 3
+find [c] at 2
+find [] at 0
+find [x] nowhere
+find [abcabda] nowhere
+find [] at 0
+starts true false true false
+ends true false true false
+trim [a b] 3
+trim [ab] 2
+trim [] 0
+trim [] 0
+view true
+split 5 [a][b][][c][]
+split 3 [a][b][c]
+split 1 [abc]
+split 1 []
+split 1 [abc]
+view true
+chars 61 e9 20ac 1f600
+chars
+chars 61 fffd 62
+chars fffd fffd 7a
+chars fffd fffd fffd
+int 42
+int -9223372036854775808
+int [9223372036854775808]: the integer is outside the range of int
+int [4x]: the text is not an integer
+int []: the text is not an integer
+float 2.5
+float -1000
+float 7
+float 0.1
+float 1.7976931348623157e+308
+float [1e309]: the number is outside the range of f64
+float [-1e309]: the number is outside the range of f64
+float 0
+float []: the text is not a number
+float [nan]: the text is not a number
+float [inf]: the text is not a number
+float [1.5x]: the text is not a number
+float [ 1]: the text is not a number
+float [1e]: the text is not a number
+float [.]: the text is not a number

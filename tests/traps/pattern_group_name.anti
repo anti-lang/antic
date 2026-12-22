@@ -10,7 +10,7 @@ fn main() -> int
 		return 1;
 	};
 	let b = text.Builder { };
-	b.append("day");
+	b.add("day");
 	let g = m.group(b.text());
 	return g.len as int;
 }

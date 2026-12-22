@@ -366,17 +366,15 @@ fn main() -> int
 {
 	let b = text.Builder { };
 	for i in 0..10 by 3 {
-		b.append_int(i);
-		b.append(" ");
+		b.add(f"{i} ");
 	}
 	for i in 0..10 by -3 {
-		b.append_int(i);
-		b.append(" ");
+		b.add(f"{i} ");
 	}
 	for 0..2 {
-		b.append("tick ");
+		b.add("tick ");
 	}
-	say(b.take());
+	io.println(b.text());
 
 	let squares = [1, 4, 9];
 	for p in &squares {

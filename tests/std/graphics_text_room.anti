@@ -36,7 +36,7 @@ fn main() -> int
 	rl.SetConfigFlags(rl.ConfigFlags.FLAG_WINDOW_HIDDEN as c.uint);
 	let b = text.Builder { };
 	for i in 0..200 {
-		b.append("a\u{e9}bc ");
+		b.add("a\u{e9}bc ");
 	}
 	let long = b.text();
 	let installed = __sanitizer_install_malloc_and_free_hooks(counted, freed);

@@ -1,0 +1,228 @@
+//! [LIB-7] Every function of `anti.text`: the builder, the functions that give
+//! heap text with a NUL, the views, the searches, the parts of a text, its
+//! characters and the numbers it spells. A view shares the memory of its text,
+//! and a heap text has its own.
+import anti.io;
+import anti.lang;
+import anti.text;
+
+/// Print `made`, whether it has memory of its own and whether a NUL follows
+/// it, and give it back.
+fn heap(label: str, from: str, made: str)
+{
+	let nul = false;
+	if let p = made.ptr {
+		nul = p[made.len] == 0;
+	}
+	let own = made.ptr != from.ptr;
+	io.println(f"{label} [{made}] own {own} nul {nul}");
+	delete(made);
+}
+
+fn builder()
+{
+	let b = text.Builder { };
+	let n = 7;
+	io.println(f"empty [{b.text()}] {b.len()}");
+	b.add(f"n is {n}");
+	b.write(text.to_bytes(", done"));
+	let sink: *lang.Sink = &b;
+	sink.write(text.to_bytes("."));
+	io.println(f"[{b.text()}] {b.len()}");
+	b.clear();
+	io.println(f"[{b.text()}] {b.len()}");
+	b.add("again");
+	io.println(b.text());
+}
+
+fn heap_texts()
+{
+	let whole = "a Mixed \u{c9}\u{e9} text";
+	let part = text.slice(whole, 2, 7);
+	let n = 42;
+	heap("format", "", text.format(f"{n}!"));
+	heap("copy", part, text.copy(part));
+	heap("copy of nothing", "", text.copy(""));
+	heap("lower", whole, text.lower(whole));
+	heap("upper", whole, text.upper(whole));
+	heap("to_c", part, text.to_c(part));
+	let three: [3]str = ["a", "", "bc"];
+	heap("join", "", text.join(three[0..3], ", "));
+	heap("join of one", three[2], text.join(three[2..3], ", "));
+	heap("join of none", "", text.join(three[0..0], ", "));
+}
+
+fn bytes_of(b: []byte)
+{
+	let s = text.from_bytes(b) catch e {
+		io.println(f"from_bytes: {e.message}");
+		return;
+	};
+	io.println(f"from_bytes [{s}] view {s.ptr == b.ptr}");
+}
+
+fn views()
+{
+	let raw: [6]byte = [104, 105, 0, 106, 0xc3, 0xa9];
+	let c = text.from_c(&raw[0]);
+	io.println(f"from_c [{c}] view {c.ptr == raw[0..1].ptr}");
+	let nothing = text.from_c(none);
+	io.println(f"from_c of none [{nothing}] {nothing.len}");
+	let s = "h\u{e9}";
+	let b = text.to_bytes(s);
+	io.println(f"to_bytes {b.len} {b[1]} view {b.ptr == s.ptr}");
+	bytes_of(raw[0..2]);
+	bytes_of(raw[3..6]);
+	bytes_of(raw[0..0]);
+	bytes_of(raw[3..5]);
+}
+
+fn place(s: str, part: str)
+{
+	if let at = text.find(s, part) {
+		io.println(f"find [{part}] at {at}");
+	} else {
+		io.println(f"find [{part}] nowhere");
+	}
+}
+
+fn says(label: str, a: bool, b: bool, c: bool, d: bool)
+{
+	io.println(f"{label} {a} {b} {c} {d}");
+}
+
+fn trimmed(s: str)
+{
+	let t = text.trim(s);
+	io.println(f"trim [{t}] {t.len}");
+}
+
+fn searches()
+{
+	let s = "abcabd";
+	says("equal", text.equal(s, "abcabd"), text.equal(s, "abcabe"),
+		text.equal(s, "abc"), text.equal("", ""));
+	place(s, "abd");
+	place(s, "c");
+	place(s, "");
+	place(s, "x");
+	place(s, "abcabda");
+	place("", "");
+	says("starts", text.starts_with(s, "abc"), text.starts_with(s, "bc"),
+		text.starts_with(s, ""), text.starts_with("ab", s));
+	says("ends", text.ends_with(s, "abd"), text.ends_with(s, "ab"),
+		text.ends_with(s, ""), text.ends_with("bd", s));
+	trimmed(" \t a b\r\n");
+	trimmed("ab");
+	trimmed(" \n ");
+	trimmed("");
+	let padded = "  in";
+	io.println(f"view {text.trim(padded).ptr == padded[2..4].ptr}");
+}
+
+fn parts_of(s: str, sep: str)
+{
+	let parts = text.split(s, sep);
+	let line = text.Builder { };
+	for p in parts {
+		line.add(f"[{p}]");
+	}
+	io.println(f"split {parts.len} {line.text()}");
+	delete(parts);
+}
+
+fn splits()
+{
+	parts_of("a,b,,c,", ",");
+	parts_of("a, b, c", ", ");
+	parts_of("abc", ",");
+	parts_of("", ",");
+	parts_of("abc", "");
+	let s = "x=y";
+	let parts = text.split(s, "=");
+	io.println(f"view {parts[1].ptr == s[2..3].ptr}");
+	delete(parts);
+}
+
+fn chars_of(s: str)
+{
+	let line = text.Builder { };
+	for c in text.chars(s) {
+		let code = c as u32;
+		line.add(f" {code:x}");
+	}
+	io.println(f"chars{line.text()}");
+}
+
+/// Print the characters of `b`, which a builder takes as they are.
+fn broken(b: []byte)
+{
+	let made = text.Builder { };
+	made.write(b);
+	chars_of(made.text());
+}
+
+fn characters()
+{
+	chars_of("a\u{e9}\u{20ac}\u{1f600}");
+	chars_of("");
+	/* A byte that starts no character, a character cut short, a surrogate, and
+	   the two characters around them. */
+	broken(b"a\xffb");
+	broken(b"\xe2\x82z");
+	broken(b"\xed\xa0\x80");
+}
+
+fn int_of(s: str)
+{
+	let n = text.parse_int(s) catch e {
+		io.println(f"int [{s}]: {e.message}");
+		return;
+	};
+	io.println(f"int {n}");
+}
+
+fn float_of(s: str)
+{
+	let x = text.parse_float(s) catch e {
+		io.println(f"float [{s}]: {e.message}");
+		return;
+	};
+	io.println(f"float {x}");
+}
+
+fn numbers()
+{
+	int_of("+42");
+	int_of("-9223372036854775808");
+	int_of("9223372036854775808");
+	int_of("4x");
+	int_of("");
+	float_of("2.5");
+	float_of("-1e3");
+	float_of("+7");
+	float_of("0.1");
+	float_of("1.7976931348623157e308");
+	float_of("1e309");
+	float_of("-1e309");
+	float_of("1e-400");
+	float_of("");
+	float_of("nan");
+	float_of("inf");
+	float_of("1.5x");
+	float_of(" 1");
+	float_of("1e");
+	float_of(".");
+}
+
+fn main() -> int
+{
+	builder();
+	heap_texts();
+	views();
+	searches();
+	splits();
+	characters();
+	numbers();
+	return 0;
+}

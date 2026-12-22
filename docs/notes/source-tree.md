@@ -374,7 +374,7 @@ The modules of the standard library, in Anti. The header of a module is its
 | `src/std/anti/os.anti` | Signals, and the three per-user directories of the platform. |
 | `src/std/anti/random.anti` | The generator `Random`. |
 | `src/std/anti/regex.anti` | The run-time half of patterns: the errors, `compile`, the iterators, every function the pattern methods call, and `patch`. |
-| `src/std/anti/text.anti` | Functions on `str`, `format`, and `Builder`, a sink that keeps the bytes. |
+| `src/std/anti/text.anti` | `Builder`, a sink that keeps the bytes, `format`, and the functions that copy, view, search, split and read a `str`. |
 | `src/std/anti/thread.anti` | `parallel`, `start` and `Job`, and `Atomic`, `Locked` and `Channel`. |
 | `src/std/anti/time.anti` | `Duration` and the two clocks. |
 

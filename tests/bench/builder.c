@@ -2,7 +2,7 @@
    entries of a word, a number and a comma, and is cleared and filled again
    200 times. The buffer keeps one byte past its length for a NUL and
    doubles from 32 bytes, as the runtime's does. A number is written as
-   append_int of anti.text writes it: the digits gathered from the end of
+   an `f"..."` writes it: the digits gathered from the end of
    an array, then appended one byte at a time. */
 
 #include "../binary_stdio.h"

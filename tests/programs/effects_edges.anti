@@ -18,7 +18,7 @@ fn yes(b: bool) -> c.int
 /// The text of `raw`, a view that shares its bytes.
 fn view(raw: *byte, n: int) -> str
 {
-	return text.from_bytes([]byte { ptr: raw, len: n });
+	return text.from_bytes([]byte { ptr: raw, len: n }) catch fatal;
 }
 
 fn compare(raw: *byte) -> int

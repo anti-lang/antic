@@ -153,7 +153,7 @@ fn members()
 fn main() -> int
 {
 	line(f"constant {inject}");
-	let bytes = provides.byte_count("ab");
+	let bytes = provides.trim("ab").len;
 	line(f"alias {bytes}");
 	types();
 	fields();

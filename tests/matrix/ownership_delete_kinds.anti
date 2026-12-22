@@ -60,9 +60,9 @@ fn main() -> int
 	delete(tags);
 	let empty = []int { ptr: none, len: 0 };
 	delete(empty);
-	let bytes = "text".to_bytes();
-	let copy = text.to_text(bytes) catch fatal;
+	let bytes = text.to_bytes(text.copy("bytes"));
 	delete(bytes);
+	let copy = text.copy("text");
 	printf("%.*s\n".ptr, copy.len as c.int, copy.ptr);
 	delete(copy);
 	return 0;

@@ -80,7 +80,7 @@ class Circle inherits Shape implements Writable
 
 	pub fn write_to(self, out: *text.Builder)
 	{
-		out.append("circle");
+		out.add("circle");
 	}
 }
 

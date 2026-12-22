@@ -1275,16 +1275,21 @@ A program that needs the text itself calls `text.format(f"...")`. The `str` it g
 
 | Function | Result |
 |---|---|
-| `text.byte_count(s)`, `text.char_count(s)` | the bytes, and the characters, which costs a pass over the bytes |
 | `text.equal(a, b)` | what `a == b` gives |
-| `text.slice(s, from, to)` | a `str` of that byte range, sharing the memory of `s` |
-| `text.find_byte(s, b)` | the index of the first `b`, or -1 |
-| `text.parse_int(s)` | the `int` the text writes. It may fail |
-| `text.from_c(p)`, `text.from_bytes(b)` | a `str` over a C string or over bytes, sharing their memory |
-| `text.to_bytes(s)` | a copy of the bytes in new memory, freed with `delete(result)` |
-| `text.to_text(b)` | a `str` over a copy of the bytes in new memory, freed with `delete(result)`. It fails when the bytes are no valid UTF-8 |
+| `text.find(s, part)` | the place of the first `part` in bytes, a `?int` |
+| `text.starts_with(s, part)`, `text.ends_with(s, part)` | whether `part` stands at that end |
+| `text.trim(s)` | `s` without the white space of ASCII at both ends, sharing its memory |
+| `text.split(s, sep)` | the parts between each `sep`, a heap slice of texts that share the memory of `s` |
+| `text.chars(s)` | the characters one by one, for a `for`. A byte that is no UTF-8 gives U+FFFD |
+| `text.copy(s)`, `text.to_c(s)` | heap text with the same bytes and a NUL |
+| `text.join(parts, sep)` | heap text of the parts with `sep` between them |
+| `text.lower(s)`, `text.upper(s)` | heap text with the letters of ASCII in that case |
+| `text.parse_int(s)`, `text.parse_float(s)` | the `int` or the `f64` the text writes. Both may fail |
+| `text.from_c(p)` | a `str` over a C string, sharing its memory, and `""` for `none` |
+| `text.from_bytes(b)` | a `str` over bytes, sharing their memory. It fails when they are no UTF-8 |
+| `text.to_bytes(s)` | the bytes of `s`, sharing its memory |
 
-`s.to_bytes()` and `b.to_text()` are the same two calls written as methods, and the module that writes one imports `anti.text`.
+The program gives heap text back with `delete(s)`. A program that writes into the bytes of a text takes a copy first, `text.to_bytes(text.copy(s))`.
 
 ```anti
 //! name: texts
@@ -1315,10 +1320,14 @@ fn say(line: lang.Format)
 fn main(args: []str) -> int
 {
 	let s = "héllo";
-	say(f"len {s.len}, chars {text.char_count(s)}");
+	let chars = 0;
+	for c in text.chars(s) {
+		chars += 1;
+	}
+	say(f"len {s.len}, chars {chars}");
 	say(f"s[1] = {s[1]}, third = {third(s)}");
 	let part = s[0..3];
-	let head = text.slice(s, 0, 3);
+	let head = text.trim("  hé ");
 	say(f"part.len = {part.len}, head = {head}");
 	let equal = same(s, "héllo");
 	let less = "abc" < "abd";
@@ -1491,15 +1500,14 @@ Where it lives: `src/antic/lexer.c` reads the literal forms and the pieces of an
 | `s.len` | one load | one load |
 | `s[i]` | a compare, a branch and a load | a load |
 | `a == b` | one call of `anti_rt_same_bytes` | the same call, which the LTO link may inline |
-| `text.char_count(s)` | one pass over the bytes | the same |
 | `f"..."` | no heap allocation, two words and one word per variable it reads in the frame, one call per text and per value | the same, with the calls inlined where `opt` knows the function |
 | `text.format(f"...")` | one heap block of at least 32 bytes on top | the same block |
-| `text.slice`, `text.from_bytes` | no allocation | no allocation |
-| `text.to_bytes` | one heap block of the length | the same |
+| `text.trim`, `text.find`, `text.to_bytes`, `text.from_bytes` | no allocation | no allocation |
+| `text.copy`, `text.join`, `text.lower`, `text.upper`, `text.split` | one heap block | the same |
 
 A text of `text.format` that fits in 32 bytes with its NUL takes one allocation. A longer one calls `realloc` again each time an append passes the room, which then doubles until it holds the bytes. The program frees the block, and a text that is never freed is a leak that `--memory-checks` reports. Memory that runs out in a builder ends the program with `anti: out of memory for <n> bytes` on the standard error, so `text.format` never gives a partial text.
 
-The form of a text follows from the counts. A literal and a slice cost no allocation and no copy, so a text that exists already is passed as a `str` or cut with `s[lo..hi]` and `text.slice`. An `f"..."` that is printed or written to a sink costs one call per piece and no allocation. `text.format` pays for a text the program keeps. A loop that builds one long text calls `add` on one `Builder` and takes the text once at the end. It then grows one block by doubling, where a `text.format` per turn would allocate and free a block each turn. Comparing two texts with `==` costs one call and no allocation.
+The form of a text follows from the counts. A literal and a slice cost no allocation and no copy, so a text that exists already is passed as a `str` or cut with `s[lo..hi]` and `text.trim`. An `f"..."` that is printed or written to a sink costs one call per piece and no allocation. `text.format` pays for a text the program keeps. A loop that builds one long text calls `add` on one `Builder` and takes the text once at the end. It then grows one block by doubling, where a `text.format` per turn would allocate and free a block each turn. Comparing two texts with `==` costs one call and no allocation.
 
 No operation on a `str` takes a lock or an atomic operation. The bounds check of `s[i]` follows `--checks` and `--no-checks` as every check of dev mode does. Without it an index past the end reads memory outside the text.
 
@@ -1516,9 +1524,9 @@ For a Java programmer:
 For a C programmer:
 
 - A `str` is 16 bytes and carries its length. `strlen` is never needed, and a `str` may hold no NUL at its end.
-- A literal and a text that `text.format` made have a NUL after their bytes. A `str` from `text.slice` or `text.from_bytes` shares memory and has none of its own, so its `ptr` is no C string.
+- A literal and a text that `text.format` made have a NUL after their bytes. A `str` from `text.trim` or `text.from_bytes` shares memory and has none of its own, so its `ptr` is no C string. `text.to_c` gives one.
 - `'a'` is a `char` of 4 bytes, not an `int` and not a byte.
-- A `str` cannot be written through. `text.to_bytes` gives a copy that can.
+- A `str` cannot be written through. The bytes of `text.copy(s)` can.
 
 For a C++ programmer:
 
@@ -1676,28 +1684,25 @@ fn say(line: lang.Format)
 
 fn main() -> int
 {
-	let data = "a=1;b=2;a=3".to_bytes();
+	let data = text.to_bytes(text.copy("a=1;b=2;a=3"));
 	let places = data.patch(b"a=", b"A");
-	let v = "version: 1.10.1".to_bytes();
+	let v = text.to_bytes(text.copy("version: 1.10.1"));
 	v.patch(re"version: \d+\.\d+\.(\d+)", b"2");
-	let ids = "id 0042, id 0077".to_bytes();
+	let ids = text.to_bytes(text.copy("id 0042, id 0077"));
 	let at = 2;
 	let changed = ids.patch(re"id (\d+)", b"99", 1, at) catch {
 		yield -1;
 	};
-	let short = "id 7".to_bytes();
+	let short = text.to_bytes(text.copy("id 7"));
 	let refused = short.patch(re"id (\d+)", b"99", 1, at) catch {
 		yield -1;
 	};
-	let a = data.to_text() catch fatal;
-	let b = v.to_text() catch fatal;
-	let c = ids.to_text() catch fatal;
+	let a = text.from_bytes(data) catch fatal;
+	let b = text.from_bytes(v) catch fatal;
+	let c = text.from_bytes(ids) catch fatal;
 	say(f"{a}, {places} places");
 	say(f"{b}");
 	say(f"{c}, {changed} places, short {refused}");
-	delete(a);
-	delete(b);
-	delete(c);
 	delete(data);
 	delete(v);
 	delete(ids);
@@ -1720,7 +1725,7 @@ The checker refuses each of the following.
 //! error: `with` of 3 bytes at offset 0 does not fit the 2 bytes of `find`
 import anti.regex;
 import anti.text;
-let data = "a=1".to_bytes();
+let data = text.to_bytes(text.copy("a=1"));
 data.patch(b"a=", b"ABC");
 ```
 
@@ -1728,7 +1733,7 @@ data.patch(b"a=", b"ABC");
 //! error: `with` of 2 bytes at offset 2 does not fit group 1 of the pattern, which can be 1 byte long
 import anti.regex;
 import anti.text;
-let data = "id 7".to_bytes();
+let data = text.to_bytes(text.copy("id 7"));
 let n = data.patch(re"id (\d+)", b"99", 1, 2);
 ```
 
@@ -1736,7 +1741,7 @@ let n = data.patch(re"id (\d+)", b"99", 1, 2);
 //! error: the pattern has 2 groups, so `patch` names the one it writes into with `into`
 import anti.regex;
 import anti.text;
-let data = "1.2".to_bytes();
+let data = text.to_bytes(text.copy("1.2"));
 data.patch(re"(\d)\.(\d)", b"9");
 ```
 
@@ -1744,7 +1749,7 @@ data.patch(re"(\d)\.(\d)", b"9");
 //! error: `into` names a group of a pattern, and a byte sequence has none, so it is 0
 import anti.regex;
 import anti.text;
-let data = "a=1".to_bytes();
+let data = text.to_bytes(text.copy("a=1"));
 data.patch(b"a=", b"A", 1);
 ```
 
@@ -1865,11 +1870,11 @@ Where it lives: `src/antic/pattern.c` compiles a literal in the checker with PCR
 | `Regex.compile` | one compile by PCRE2 and the same three blocks as a literal. No form of the language gives them back, and `--memory-checks` reports them as a leak |
 | a check of dev mode | none. A dev and a release build make the same calls |
 | locks and atomic operations | none in a search |
-| the executable | PCRE2 links when a program uses a pattern: 576,456 bytes against 228,768 for the same program with `text.find_byte`, release for linux-x86_64 at commit `ba2e424e` |
+| the executable | PCRE2 links when a program uses a pattern: 576,456 bytes against 228,768 for the same program with `text.find`, release for linux-x86_64 at commit `ba2e424e` |
 
 A match takes no lock and reads no global apart from the pattern, so threads search with one `Regex` at once. PCRE2 runs without its JIT and matches by backtracking, with its frames in the second block of a search.
 
-The choice follows from the counts. A fixed text is cheaper as a `str` than as a pattern: `==`, `text.find_byte`, `text.equal` and `switch` on a `str` cost no PCRE2, no heap block and no 347,688 bytes of code. A pattern pays where the text has a shape. Then a literal is the better form wherever the pattern is known when the program is written: it is checked, its calls cannot fail, and its compile happens once at the start. `Regex.compile` serves a pattern that the user gives, and its calls take a handler. Each group read is a search of its own, so a group that a loop uses is read into a local once, before the loop.
+The choice follows from the counts. A fixed text is cheaper as a `str` than as a pattern: `==`, `text.find`, `text.equal` and `switch` on a `str` cost no PCRE2, no heap block and no 347,688 bytes of code. A pattern pays where the text has a shape. Then a literal is the better form wherever the pattern is known when the program is written: it is checked, its calls cannot fail, and its compile happens once at the start. `Regex.compile` serves a pattern that the user gives, and its calls take a handler. Each group read is a search of its own, so a group that a loop uses is read into a local once, before the loop.
 
 ### Pitfalls
 

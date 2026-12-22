@@ -13,9 +13,9 @@ fn main() -> int
 {
 	error.on_fatal(shutting_down);
 	let b = text.Builder { };
-	b.append("one");
-	b.append(" two");
-	b.append_byte(33);
+	b.add("one");
+	b.add(" two");
+	b.add("!");
 	io.println(b.text());
 	if b.len() != 8 {
 		return 1;
@@ -25,7 +25,7 @@ fn main() -> int
 	let e = lang.Error.new(3, "cannot read the configuration");
 	e.cause = below;
 	let out = text.Builder { };
-	out.append(e.text());
+	out.add(e.text());
 	io.println(out.text());
 	delete(e);
 	return 0;

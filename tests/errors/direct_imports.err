@@ -4,7 +4,7 @@ direct_imports.anti:12:26: error: `anti.math` has no public item `Missing`
 direct_imports.anti:13:20: error: `Error` of `anti.regex` clashes with `Error` of `anti.lang`
 direct_imports.anti:13:27: error: `anti.regex` has no public item `Regex`
 direct_imports.anti:14:28: error: `Builder` of `anti.text` is listed twice
-direct_imports.anti:14:49: error: `equal` of `anti.text` clashes with the module `equal` imported on line 9
-direct_imports.anti:14:56: error: `slice` of `anti.text` clashes with `slice` declared on line 16
-direct_imports.anti:29:14: error: `Note` has no function `byte_count`
-direct_imports.anti:31:10: error: unknown name `Align`
+direct_imports.anti:14:44: error: `equal` of `anti.text` clashes with the module `equal` imported on line 9
+direct_imports.anti:14:51: error: `split` of `anti.text` clashes with `split` declared on line 16
+direct_imports.anti:29:14: error: `Note` has no function `lower`
+direct_imports.anti:31:10: error: unknown name `copy`

@@ -85,7 +85,7 @@ fn captured(f: lang.Format)
 {
 	let run = fn() { io.println(f); };
 	run();
-	io.println(f"after, {text.char_count(LABEL)}");
+	io.println(f"after, {LABEL.len}");
 }
 
 fn main() -> int

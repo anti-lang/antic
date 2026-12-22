@@ -12,7 +12,7 @@ import anti.text;
 /// Print `dir` and free it, or do nothing when the call that gave it failed.
 fn show(dir: str)
 {
-	if text.byte_count(dir) == 0 {
+	if dir.len == 0 {
 		return;
 	}
 	io.print(dir);

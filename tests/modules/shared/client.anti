@@ -106,7 +106,7 @@ fn main() -> int
 	let bin = alloc Bin { extent: points.Extent { w: 5, h: 6 } };
 	let b = text.Builder { };
 	pallet.serialize(&b);
-	b.append(" ");
+	b.add(" ");
 	bin.serialize(&b);
 	let written = b.text();
 	printf("%.*s\n".ptr, written.len as c.int, written.ptr);

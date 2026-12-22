@@ -18,13 +18,13 @@ fn chain(n: int) -> str
 	let b = text.Builder { };
 	let i = 0;
 	while i < n do {
-		b.append("{\"type\":\"Deep\",\"next\":");
+		b.add("{\"type\":\"Deep\",\"next\":");
 		i += 1;
 	}
-	b.append("null,\"xs\":[1,2]");
+	b.add("null,\"xs\":[1,2]");
 	i = 0;
 	while i < n do {
-		b.append("}");
+		b.add("}");
 		i += 1;
 	}
 	return b.take();

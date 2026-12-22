@@ -36,13 +36,13 @@ fn report(label: str, e: *lang.Error)
 fn main() -> int
 {
 	let deep = Regex.compile(r"(*LIMIT_DEPTH=10)^(\w+\s?)*$") catch fatal;
-	let text = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa!";
-	let found = tested(text, deep) catch e {
+	let long = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa!";
+	let found = tested(long, deep) catch e {
 		report("depth", e);
 		yield -1;
 	};
 	let large = ByteRegex.compile(r"(*LIMIT_HEAP=1)^(\w+\s?)*$") catch fatal;
-	let data = text.to_bytes();
+	let data = text.to_bytes(text.copy(long));
 	let found_bytes = tested_bytes(data, large) catch e {
 		report("heap", e);
 		yield -1;

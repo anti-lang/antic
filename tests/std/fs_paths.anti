@@ -30,7 +30,8 @@ fn show(path: str)
 		io.println("no file");
 		return;
 	};
-	io.print(text.from_bytes(bytes));
+	let read = text.from_bytes(bytes) catch fatal;
+	io.print(read);
 	delete(bytes);
 }
 

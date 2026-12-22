@@ -8,7 +8,7 @@ import anti.text;
 
 fn main() -> int
 {
-	let data = "xab".to_bytes();
+	let data = text.to_bytes(text.copy("xab"));
 	let found = data.matches(re"(?x) a # [^é]
 		b");
 	if found {

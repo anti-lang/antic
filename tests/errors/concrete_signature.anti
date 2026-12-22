@@ -78,7 +78,7 @@ class Page
 {
 	concrete fn serialize(self, out: *text.Builder)
 	{
-		out.append("page");
+		out.add("page");
 	}
 
 	concrete fn to_text(self, out: *lang.Sink) -> int

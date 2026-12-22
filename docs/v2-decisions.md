@@ -614,3 +614,18 @@ each, until Eddie reviews them.
 - `[provisional]` `C-19`: the trap of an object without a table prints that name as well,
   `table not set: the object is no app.Shape`. The example in `docs/decisions.md` shows the
   bare name. Reason: the program then holds one text per class, which the trap reads.
+- `[provisional]` `LIB-7`: `lower` and `upper` change the letters of ASCII alone, and
+  `trim` cuts the space and the characters from tab to carriage return. Reason: the
+  rule names no table of Unicode, and none ships.
+- `[provisional]` `LIB-7`: `split` with an empty `sep` gives the whole text as its one
+  part, and `find` of an empty part gives 0. Reason: neither function may fail, and
+  every text starts with the empty one.
+- `[provisional]` `LIB-7`: `parse_float` reads decimal digits with a sign, a point and an
+  exponent, each of which may be absent, and refuses `nan` and `inf`. A number too small
+  for an `f64` gives zero. Reason: the two are no number, and zero is the nearest `f64`.
+- `[provisional]` `LIB-5`, `LIB-7`: `anti.text` has one public name that the table lacks,
+  `Chars`, the iterator that `chars` gives. `append`, `append_byte`, `append_int` and
+  `take` of `Builder` and `slice` of the module stay public until `anti.collection`,
+  `anti.json` and `anti.graphics` leave them. Reason: other steps rewrite those three
+  modules, and `slice` stands in for `s[lo..hi]`, which gives a `[]byte` until `T-4` is
+  built.

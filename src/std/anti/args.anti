@@ -257,8 +257,7 @@ pub class Parser
 		}
 		let value = "";
 		let has_value = false;
-		let cut = text.find_byte(body, 0x3D);
-		if cut >= 0 {
+		if let cut = text.find(body, "=") {
 			value = text.slice(body, cut + 1, body.len);
 			body = text.slice(body, 0, cut);
 			has_value = true;

@@ -36,7 +36,11 @@ fn main() -> int
 		say(f"{c} {c as u32} {kind(c)}");
 	}
 	let s = text.format(f"{cs[1]}{cs[2]}");
-	say(f"{s.len} {text.char_count(s)}");
+	let count = 0;
+	for c in text.chars(s) {
+		count += 1;
+	}
+	say(f"{s.len} {count}");
 	delete(s);
 	return 0;
 }

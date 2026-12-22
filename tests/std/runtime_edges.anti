@@ -35,9 +35,7 @@ fn opened(path: str)
 fn main() -> int
 {
 	let b = text.Builder { };
-	b.append("edges");
-	b.append_byte(0);
-	b.append(".txt");
+	b.write(b"edges\0.txt");
 	let path = b.text();
 	let bytes = []byte { ptr: "x".ptr, len: 1 };
 	fs.write_file(path, bytes) catch e {

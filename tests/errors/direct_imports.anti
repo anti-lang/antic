@@ -11,9 +11,9 @@ import anti.lang.{Error};
 import anti.lang;
 import anti.math.{Block, Missing, sqrt};
 import anti.regex.{Error, Regex};
-import anti.text.{Builder, Builder, byte_count, equal, slice};
+import anti.text.{Builder, Builder, lower, equal, split};
 
-fn slice() -> int
+fn split() -> int
 {
 	return 0;
 }
@@ -26,8 +26,8 @@ struct Note
 fn main() -> int
 {
 	let n = Note { s: "note" };
-	let count = n.byte_count();
+	let count = n.lower();
 	let b = Builder { };
-	let a = Align.Left;
-	return slice();
+	let a = copy("a");
+	return split();
 }

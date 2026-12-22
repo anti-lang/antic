@@ -1,10 +1,9 @@
 /* The methods of `str` and `[]byte` that take a pattern and the match
    they give. They are the calls of `anti.regex` that stand in their
    place, the groups of a literal as fields, a match as a condition and
-   `if let` on one. `patch` of `[]byte` and the conversions `to_bytes` and
-   `to_text` stand here as well, and so do the pattern literal,
-   `Regex.compile` and `if let` on a value that may be `none`, which the
-   checker writes as a `let` and a test against `none`. */
+   `if let` on one. `patch` of `[]byte` stands here as well, and so do the
+   pattern literal, `Regex.compile` and `if let` on a value that may be
+   `none`, which the checker writes as a `let` and a test against `none`. */
 
 #include <stdint.h>
 #include <string.h>
@@ -30,13 +29,9 @@ static const struct method str_methods[] = {
 
 static const struct name regex_module = {REGEX_MODULE,
                                          sizeof REGEX_MODULE - 1};
-static const struct name text_module = {TEXT_MODULE,
-                                        sizeof TEXT_MODULE - 1};
 
-/* The name of `patch` and of the conversions of `str` and `[]byte`. */
+/* The name of `patch` of `[]byte`. */
 #define METHOD_PATCH "patch"
-#define METHOD_TO_BYTES "to_bytes"
-#define METHOD_TO_TEXT "to_text"
 
 static const struct method *str_method(const struct name *name)
 {
@@ -63,24 +58,16 @@ static bool is_byte_slice(const struct type *t)
            t->element->kind == TYPE_U8;
 }
 
-/* The function text of the module named module, which the call what at
-   pos calls with count arguments, or NULL after an error. */
-static struct symbol *module_function(struct checker *c,
-                                      const struct name *module,
-                                      struct pos pos, const char *what,
-                                      const char *text, size_t count)
-{
-    char named[64];
-
-    text_format(named, sizeof named, "`%s` calls", what);
-    return sema_std_function(c, pos, named, module, text, count);
-}
-
+/* The function text of `anti.regex`, which the call what at pos calls
+   with count arguments, or NULL after an error. */
 static struct symbol *regex_function(struct checker *c, struct pos pos,
                                      const char *what, const char *text,
                                      size_t count)
 {
-    return module_function(c, &regex_module, pos, what, text, count);
+    char named[64];
+
+    text_format(named, sizeof named, "`%s` calls", what);
+    return sema_std_function(c, pos, named, &regex_module, text, count);
 }
 
 /* Point the call e at the function f with the count arguments args,
@@ -604,32 +591,6 @@ static bool patch_call(struct checker *c, struct expr *e)
                      : patch_bytes_call(c, e, &a);
 }
 
-/* DESIGN: `s.to_bytes()` and `data.to_text()` are the calls `to_bytes(s)`
-   and `to_text(data)` of `anti.text`, which the module then imports, as
-   an `f"..."` does. Both copy, and `to_text` fails when the bytes are no
-   valid UTF-8. */
-static bool convert_call(struct checker *c, struct expr *e, bool bytes)
-{
-    struct expr *field = e->as.call.callee;
-    const char *function = bytes ? METHOD_TO_TEXT : METHOD_TO_BYTES;
-    char what[32];
-    struct symbol *f;
-    struct expr **args;
-
-    if (e->as.call.arg_count != 0) {
-        sema_error_at(c, e->pos, "`%s` takes no arguments", function);
-        return false;
-    }
-    text_format(what, sizeof what, "%s.%s", bytes ? "data" : "s", function);
-    f = module_function(c, &text_module, field->pos, what, function, 1);
-    if (f == NULL) {
-        return false;
-    }
-    args = types_alloc_array(c->arena, 1, sizeof *args);
-    args[0] = field->as.field.base;
-    return call_of(c, e, f, args, 1);
-}
-
 /* `m.group(n)`, `m.group("name")` and the same of `took_part`: the calls
    of `anti.regex` with the match first. */
 static bool match_call(struct checker *c, struct expr *e, struct type *t)
@@ -686,9 +647,7 @@ static bool match_call(struct checker *c, struct expr *e, struct type *t)
 static bool is_method(const struct name *name)
 {
     return str_method(name) != NULL || is_match_method(name) ||
-           sema_name_is(name, METHOD_PATCH) ||
-           sema_name_is(name, METHOD_TO_BYTES) ||
-           sema_name_is(name, METHOD_TO_TEXT);
+           sema_name_is(name, METHOD_PATCH);
 }
 
 bool sema_pattern_call(struct checker *c, struct expr *e, struct type **fn)
@@ -714,9 +673,6 @@ bool sema_pattern_call(struct checker *c, struct expr *e, struct type **fn)
         ok = method_call(c, e, t->kind != TYPE_STR);
     } else if (is_byte_slice(t) && sema_name_is(name, METHOD_PATCH)) {
         ok = patch_call(c, e);
-    } else if ((t->kind == TYPE_STR && sema_name_is(name, METHOD_TO_BYTES)) ||
-               (is_byte_slice(t) && sema_name_is(name, METHOD_TO_TEXT))) {
-        ok = convert_call(c, e, t->kind != TYPE_STR);
     } else if ((types_is_match(t) || types_is_maybe_match(t)) &&
                is_match_method(name)) {
         ok = match_call(c, e, t);

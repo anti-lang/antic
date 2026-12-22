@@ -12,7 +12,7 @@ import anti.text;
 fn print_int(n: int)
 {
 	let b = text.Builder { };
-	b.append_int(n);
+	b.add(f"{n}");
 	io.print(b.text());
 }
 
@@ -20,7 +20,7 @@ fn print_int(n: int)
 fn show(label: str, source: str)
 {
 	let b = text.Builder { };
-	b.append("kept");
+	b.add("kept");
 	io.print(label);
 	io.print(": ");
 	json.unquote(source, &b) catch e {
@@ -78,7 +78,9 @@ fn round_trip() -> int
 		room[i] = i as byte;
 		i += 1;
 	}
-	let all = text.from_bytes(room);
+	let every = text.Builder { };
+	every.write(room);
+	let all = every.text();
 	let written = text.Builder { };
 	json.write_text(all, &written);
 	let back = text.Builder { };
@@ -99,18 +101,18 @@ fn round_trip() -> int
 /// A JSON value nested `depth` arrays deep under the member `a`.
 fn nested(depth: int, into: *text.Builder)
 {
-	into.append("{\"a\":");
+	into.add("{\"a\":");
 	let i = 0;
 	while i < depth do {
-		into.append("[");
+		into.add("[");
 		i += 1;
 	}
 	i = 0;
 	while i < depth do {
-		into.append("]");
+		into.add("]");
 		i += 1;
 	}
-	into.append("}");
+	into.add("}");
 }
 
 fn main() -> int
@@ -173,13 +175,13 @@ fn main() -> int
 	show_member("200 deep", deep.text(), "a");
 
 	let long = text.Builder { };
-	long.append("{\"a\":\"");
+	long.add("{\"a\":\"");
 	let i = 0;
 	while i < 100000 do {
-		long.append("x");
+		long.add("x");
 		i += 1;
 	}
-	long.append("\"}");
+	long.add("\"}");
 	let found = "";
 	if !json.member(long.text(), "a", &found) {
 		return 1;

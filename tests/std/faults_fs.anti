@@ -20,11 +20,11 @@ const TEXT: str = "hello, file\n";
 fn failed(label: str, e: *lang.Error)
 {
 	let b = text.Builder { };
-	b.append(label);
-	b.append(": failed ");
+	b.add(label);
+	b.add(": failed ");
 	json.write_int(e.code, &b);
-	b.append(" ");
-	b.append(e.message);
+	b.add(" ");
+	b.add(e.message);
 	io.println(b.text());
 }
 
@@ -32,8 +32,8 @@ fn failed(label: str, e: *lang.Error)
 fn number(label: str, n: int)
 {
 	let b = text.Builder { };
-	b.append(label);
-	b.append(": ");
+	b.add(label);
+	b.add(": ");
 	json.write_int(n, &b);
 	io.println(b.text());
 }

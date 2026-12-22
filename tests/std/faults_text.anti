@@ -1,5 +1,5 @@
 //! Texts when memory runs out. The message of a system error is a text the
-//! runtime keeps, `to_bytes` copies a text, a builder grows as it appends, and
+//! runtime keeps, `copy` copies a text, a builder grows as it appends, and
 //! the text of an empty builder takes one byte. Each stops the program when the
 //! C library gives no memory, by decision 4 of "Decisions of 2026-10-11". A
 //! case of `faults_text.faults` refuses one allocation, through the variable
@@ -13,11 +13,11 @@ fn main() -> int
 	fs.remove("faults-text-missing.txt") catch e {
 		io.println(e.message);
 	};
-	let bytes = "copied".to_bytes();
+	let copied = text.copy("copied");
 	io.println("copied");
-	delete(bytes);
+	delete(copied);
 	let b = text.Builder { };
-	b.append("built");
+	b.add("built");
 	io.println(b.text());
 	let empty = text.Builder { };
 	let taken = empty.take();
