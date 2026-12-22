@@ -93,7 +93,8 @@ fn main() -> int
 	for keep in 0..10 by 3 {
 		sum += keep;
 	}
-	printf("by %lld, half %lld, tight %d\n".ptr, sum, half(8) catch fatal,
+	let halved = half(8) catch fatal;
+	printf("by %lld, half %lld, tight %d\n".ptr, sum, halved,
 		size_of(Tight) as c.int);
 	return 0;
 }

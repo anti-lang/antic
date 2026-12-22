@@ -1163,6 +1163,21 @@ static void check_handler(struct checker *c, struct handler *h,
     }
 }
 
+/* DESIGN: E-3 of docs/v2-spec.md gives a failing call four places: a
+   statement, the value of a `let`, the right side of `=` and after
+   `return`. The statement marks the call that is its whole value, so a call
+   without the mark stands in an operand, an argument or a condition. Of
+   `alloc T(args)` the marked call is the one of its `construct`. */
+void sema_place_failing(struct expr *e)
+{
+    if (e != NULL && e->kind == EXPR_ALLOC) {
+        e = e->as.alloc.value;
+    }
+    if (e != NULL && e->kind == EXPR_CALL) {
+        e->as.call.handler.placed = true;
+    }
+}
+
 /* Check the handler of a call that can fail. Every such call carries
    one, because an error that nothing reads is a bug the checker can
    see. */
@@ -1175,12 +1190,12 @@ static struct type *check_handled(struct checker *c, struct expr *e,
     struct type *yields = NULL;
     struct scope scope;
 
-    /* The braces of an `f"..."` are the body of a function that the program
-       never wrote, so a `try` or a `return` of a handler there would leave
-       that one. E-3 of docs/v2-spec.md refuses the call with any handler. */
-    if (c->ctx.function != NULL && c->ctx.function->is_format) {
+    if (!h->placed) {
         sema_error_at(c, e->pos, "a failing call stands as a statement, a "
                       "`let`, an assignment or after `return`");
+        /* A `try` in the wrong place still answers `never-fails`, so the
+           mistake gives one message. */
+        c->saw_fail = c->saw_fail || h->kind == HANDLE_TRY;
         return sema_builtin(c, TYPE_ERROR);
     }
     /* DESIGN: `yield` gives the value that takes the place of the
@@ -1205,7 +1220,7 @@ static struct type *check_handled(struct checker *c, struct expr *e,
                !expected->nullable && result->kind == TYPE_POINTER &&
                !result->nullable && result->element != expected->element &&
                sema_descends_from(result->element, expected->element)) {
-        /* At a parameter or a `let` of a `*Base` that may not be `none`,
+        /* At a `return` or a `let` of a `*Base` that may not be `none`,
            the handler yields any `*Base`, by item 8 of "Answers of
            2026-11-29", as D gives a `?*Base` any `?*Base`. */
         yields = expected;

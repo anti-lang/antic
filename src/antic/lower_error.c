@@ -1,6 +1,6 @@
 /* The error channel in lowering. A call whose error a handler takes, the
    handler and `catch fatal`, `fail` with the origin of its error, and a
-   handled call as an operand. */
+   handled call whose value goes on. */
 
 #include <stdlib.h>
 #include <string.h>
@@ -10,9 +10,9 @@
 #include "types.h"
 #include "lower_lowerer.h"
 
-/* DESIGN: a failing call that is an operand, as in `return try f();` or
-   `g(try f())`, has no place of a `let` or an assignment to write into. It
-   writes a slot of the frame, whose tables are zeroed first so that the `=`
+/* DESIGN: a failing call after `return`, as a statement or on the right of
+   an `=` that a hook writes, has no place of a `let` or an assignment to
+   write into. It writes a slot of the frame, whose tables are zeroed first so that the `=`
    the callee runs destroys nothing, and the value is read from there. An
    aggregate is its slot, as the value of any other call is its memory. */
 struct ir_operand lower_handled_operand(struct lowerer *l,
@@ -128,7 +128,7 @@ void lower_handle_error(struct lowerer *l, const struct expr *call,
        alone. */
     if (base_call) {
         ir_assign(l->f, l->b, l->base_built, succeeded);
-        l->base_stage = BASE_FAILED;
+        l->base_failed = true;
     }
     ir_branch(l->f, l->b, succeeded, join, bad);
     l->b = bad;

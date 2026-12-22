@@ -504,6 +504,9 @@ void sema_resolve_origin(struct checker *c, struct stmt *s);
 struct type *sema_caught_error(struct checker *c, struct type *result);
 void sema_refuse_try_on_optional(struct checker *c, struct pos at);
 bool sema_in_failing_function(const struct checker *c);
+/* Mark the failing call that is the whole value e of a statement, a `let`,
+   an `=` or a `return`. */
+void sema_place_failing(struct expr *e);
 void sema_refuse_escaping_error(struct checker *c, const struct expr *e);
 struct type *sema_interface_named(struct checker *c,
                                   const struct name *qualifier,

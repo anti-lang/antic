@@ -138,14 +138,9 @@ static void lower_loop(struct lowerer *l, const struct stmt *s)
     loop.defers_at = l->defers;
     loop.temps_at = l->temp_count;
     ir_jump(l->f, l->b, test);
-    /* DESIGN: the condition runs once per turn, so the checker reads it
-       inside the loop, and a `break` or a `continue` that ends the
-       handler of a call there belongs to this loop. `break` leaves it
-       and `continue` tests the condition again. T189 of
-       docs/audit/tests-findings.md. */
-    l->loop = &loop;
     l->b = test;
     lower_branch(l, s->as.loop.cond, body, exit);
+    l->loop = &loop;
     l->b = body;
     lower_block(l, s->as.loop.body);
     if (l->b != NULL) {
@@ -1239,7 +1234,7 @@ static void lower_stmt(struct lowerer *l, const struct stmt *s)
             l->b != NULL) {
             ir_assign(l->f, l->b, l->base_built, ir_int_op(IR_I8, 1));
         }
-        l->base_stage = BASE_CALLED;
+        l->base_failed = false;
     }
 }
 

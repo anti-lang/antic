@@ -1,4 +1,0 @@
-exit 0
-while break 3
-while continue 51
-nested while break 6

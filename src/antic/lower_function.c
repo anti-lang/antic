@@ -236,7 +236,7 @@ static void open_unbuild(struct lowerer *l, const struct item *it)
     }
     l->unbuilds = it;
     l->base_call = lower_base_construct_call(it);
-    l->base_stage = l->base_call != NULL ? BASE_NOT_CALLED : BASE_CALLED;
+    l->base_failed = false;
     l->base_built = ir_unary(l->f, l->b, IR_COPY, IR_I8, ir_int_op(IR_I8, 0));
     lower_push_unbuild_action(l);
 }
@@ -289,7 +289,7 @@ static void lower_function_body(struct lowerer *l, const struct item *it)
     const struct item *outer_unbuilds = l->unbuilds;
     const struct stmt *outer_base_call = l->base_call;
     uint32_t outer_base_built = l->base_built;
-    enum base_stage outer_base_stage = l->base_stage;
+    bool outer_base_failed = l->base_failed;
 
     l->f = l->m->functions[it->symbol->ir];
     l->f->decl_line = (uint32_t)it->pos.line;
@@ -323,7 +323,7 @@ static void lower_function_body(struct lowerer *l, const struct item *it)
     l->unbuilds = outer_unbuilds;
     l->base_call = outer_base_call;
     l->base_built = outer_base_built;
-    l->base_stage = outer_base_stage;
+    l->base_failed = outer_base_failed;
     /* Semantic analysis rejects a function with a result that can reach
        its end, so only a function without one gets here. A `may fail`
        function reports success there. */

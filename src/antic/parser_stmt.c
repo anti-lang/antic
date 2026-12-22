@@ -481,9 +481,7 @@ static struct stmt *expression_statement(struct parser *p,
         }
         /* `*p = f(args) catch e { ... };` handles the error of the
            call that fills the place, as the `let` of the same call
-           does, and the call reads that `catch` itself. The two forms
-           of a failing call stand wherever the call stands, so neither
-           `try` nor `catch` has a statement it is missing from. */
+           does, and the call reads that `catch` itself. */
     } else {
         if (!parser_check(p, TOKEN_SEMICOLON)) {
             parser_expect(p, TOKEN_SEMICOLON);

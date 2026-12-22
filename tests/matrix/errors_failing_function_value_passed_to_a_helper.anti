@@ -15,7 +15,8 @@ fn apply_all(xs: []str, f: fn(str) -> int may fail) -> int may fail
 {
 	let sum = 0;
 	for x in xs {
-		sum += try f(x);
+		let n = try f(x);
+		sum += n;
 	}
 	return sum;
 }

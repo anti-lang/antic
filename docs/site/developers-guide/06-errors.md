@@ -380,9 +380,9 @@ A call of a function that may fail takes one of these forms.
 | `f() catch { }` | runs the handler and binds no name |
 | `f() catch fatal` | prints the error and ends the program |
 
-`try` stands wherever the call stands, inside an expression as well: `return try half(a) + try half(b);`. It is refused outside a function that may fail.
+A call that may fail stands in four places: as a statement, as the value of a `let`, on the right of `=` and after `return`. The arm of a `switch` is a statement, and `if let` binds its value as a `let` does. Anywhere else, inside an operand, a condition, an argument or after `+=`, it is refused. Bind the value first, and use the name.
 
-A handler follows a `let`, an assignment or a call statement. It does not follow a call inside a larger expression. Where the call gives a result, the handler supplies one with `yield v;`, or leaves the block with `return`, `break`, `continue` or `fail`. A handler of a call without a result ends with `yield;` or at its brace.
+`try` is refused outside a function that may fail. Where the call gives a result, the handler supplies one with `yield v;`, or leaves the block with `return`, `break`, `continue` or `fail`. A handler of a call without a result ends with `yield;` or at its brace.
 
 A handler that ends with `yield none;` counts a failure as `none`, where the result can be `none`.
 
@@ -416,7 +416,9 @@ fn find(n: int) -> ?*int may fail
 
 fn both(n: int) -> int may fail
 {
-	return try half(n) + try half(n + 2);
+	let a = try half(n);
+	let b = try half(n + 2);
+	return a + b;
 }
 
 fn wrapped(n: int) -> int may fail
@@ -462,6 +464,22 @@ b 7, c 8, d true, s 5, w 9, total 1004
 In `three` the first call adds 4, the second fails, and the third never runs. `wrapped` moves the error into a new one with code 9, which the handler in `main` reads.
 
 The checker refuses each of the following.
+
+```anti refused
+//! error: a failing call stands as a statement, a `let`, an assignment or after `return`
+fn half(n: int) -> int may fail
+{
+	if n < 0 {
+		fail "negative";
+	}
+	return n >> 1;
+}
+
+fn caller(n: int) -> int may fail
+{
+	return 1 + try half(n);
+}
+```
 
 ```anti refused
 //! error: `try` outside a function that may fail

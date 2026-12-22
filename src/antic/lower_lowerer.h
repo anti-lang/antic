@@ -75,15 +75,6 @@ struct exit_action {
     bool unbuild;
 };
 
-/* Where lowering stands in a `construct` that may fail, relative to its
-   call of the `construct` of its base. An error exit reads it to know
-   what of the base part is built. */
-enum base_stage {
-    BASE_NOT_CALLED,    /* in the arguments of the call */
-    BASE_FAILED,        /* on the error path of the call */
-    BASE_CALLED         /* after the call, or in a body without one */
-};
-
 struct defers {
     struct exit_action *items;
     size_t count;
@@ -154,11 +145,12 @@ struct lowerer {
        fail under lowering, or NULL. base_call is its call of the
        `construct` of its base, the first statement of its body, or NULL.
        base_built is a temporary that holds 1 once that call gave no
-       error, and base_stage says where lowering stands. */
+       error. base_failed holds on the error path of that call, where
+       nothing of the base part is built. */
     const struct item *unbuilds;
     const struct stmt *base_call;
     uint32_t base_built;
-    enum base_stage base_stage;
+    bool base_failed;
     /* DESIGN: an anonymous function is lowered after the function it
        stands in, as a function of the module of its own. The list holds
        the ones met and not lowered yet, and count numbers each, which

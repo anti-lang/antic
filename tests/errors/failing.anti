@@ -64,5 +64,6 @@ fn dropped_members(s: *Store) -> int
 
 fn main() -> int
 {
-	return dropped() + outside() + failing_outside() + bad_value();
+	let last = bad_value();
+	return dropped() + outside() + failing_outside() + last;
 }

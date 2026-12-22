@@ -1,7 +1,7 @@
 //! Every place a failing call writes its result into, beside the `*p` of
 //! out_through_pointer.anti. A local the back end keeps in a temporary, a
-//! bitfield and a compound assignment have no address to give the call, so it
-//! writes a slot of its own and the value moves from there into the place.
+//! bitfield have no address to give the call, so it writes a slot of its own
+//! and the value moves from there into the place.
 //!
 //! Each place carries both forms. `try` hands the error to the caller, and a
 //! `catch` handler takes it here, where `yield` puts a value of its own in the
@@ -51,7 +51,8 @@ fn places() -> int may fail
 	numbers[2] = try value(7);
 	pair.right = try value(11);
 	flags.layer = try small(9);
-	n += try value(13);
+	let more = try value(13);
+	n += more;
 	printf("places %d %d %d %d\n".ptr, n as c.int, numbers[2] as c.int,
 		pair.right as c.int, flags.layer as c.int);
 	return n + numbers[2] + pair.right + flags.layer as int;
@@ -100,7 +101,8 @@ fn handled() -> int
 		yield 0;
 	};
 	flags.layer = small(9) catch fatal;
-	n += value(-1) catch { yield 13; };
+	let more = value(-1) catch { yield 13; };
+	n += more;
 	*into = made(3) catch fatal;
 	printf("handled %d %d %d %d %d %d\n".ptr, n as c.int,
 		numbers[2] as c.int, pair.right as c.int, flags.layer as c.int,

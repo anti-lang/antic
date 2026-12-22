@@ -1,0 +1,148 @@
+//! A failing call in each place that is none of the four of E-3: an operand, a
+//! condition, an argument, a receiver, an index, an element, a value of a
+//! literal, the braces of an `f"..."`, after `+=` and after `yield`. The form
+//! of its handler changes nothing, and a call without one has the same message.
+
+// [E-3]
+
+import anti.io;
+import anti.lang;
+import anti.text;
+
+struct Pair
+{
+	a: int,
+	b: int,
+
+	fn sum(self) -> int { return self.a + self.b; }
+}
+
+class Counter
+{
+	pub n: int,
+
+	fn construct(self, n: int) may fail
+	{
+		if n < 0 { fail "below zero"; }
+		self.n = n;
+	}
+}
+
+fn value(n: int) -> int may fail
+{
+	if n < 0 { fail "below zero"; }
+	return n;
+}
+
+fn pair(n: int) -> Pair may fail
+{
+	if n < 0 { fail "below zero"; }
+	return Pair { a: n, b: n };
+}
+
+fn row(items: []int) -> []int may fail
+{
+	if items.len == 0 { fail "empty"; }
+	return items;
+}
+
+fn maybe(n: int) -> ?int may fail
+{
+	if n < 0 { fail "below zero"; }
+	return n;
+}
+
+fn error_of(n: int) -> *lang.Error may fail
+{
+	if n < 0 { fail "below zero"; }
+	return lang.Error.new(n, "made");
+}
+
+fn twice(n: int) -> int { return n * 2; }
+
+fn beside_text(s: str, n: int) -> int { return s.len + n; }
+
+fn beside_optional(m: ?int, n: int) -> int { return (m ?? 0) + n; }
+
+fn beside_struct(p: Pair, n: int) -> int { return p.a + n; }
+
+fn count(c: Counter) -> int { return c.n; }
+
+fn operands(n: int) -> int may fail
+{
+	let a = 1 + try value(n);
+	let b = value(n) catch fatal + 1;
+	let c = -(value(n) catch { yield 0; });
+	let d = try value(n) as i32;
+	let e = maybe(n) catch { yield none; } ?? 5;
+	let f = n > 0 && try value(n) > 0;
+	let g = value(n) + 1;
+	return a + b + c + d as int + e + g;
+}
+
+fn conditions(n: int, items: []int) may fail
+{
+	if try value(n) > 0 { return; }
+	while try value(n) > 0 do { }
+	switch try value(n) {
+		0 => { },
+		else => { },
+	}
+	for x in try row(items) { twice(x); }
+	for i in 0..try value(n) { twice(i); }
+}
+
+fn arguments(n: int) may fail
+{
+	twice(try value(n));
+	try value(try value(n));
+	count(Counter(n) catch fatal);
+	delete(try error_of(n));
+	io.println(f"{try value(n)}");
+}
+
+fn after_changed_arguments() -> int
+{
+	let s = "a";
+	let m: ?int = 1;
+	let p = Pair { a: 1, b: 2 };
+	let a = beside_text(s, value(1) catch { s = "bcd"; yield 1; });
+	let b = beside_optional(m, value(1) catch { m = none; yield 1; });
+	let c = beside_struct(p, value(1) catch { p.a = 5; yield 1; });
+	return a + b + c;
+}
+
+fn parts(n: int) may fail
+{
+	let sum = (try pair(n)).sum();
+	let part = (try pair(n)).a;
+	let items = [1, 2, 3];
+	let item = items[try value(n)];
+	let some = items[0..try value(n)];
+	let all = [1, try value(n)];
+	let both = (1, try value(n));
+	let made = Pair { a: 1, b: try value(n) };
+	items[try value(n)] = 1;
+}
+
+fn statements(n: int) -> int may fail
+{
+	let total = 0;
+	total += try value(n);
+	let v = value(n) catch {
+		yield try value(1);
+	};
+	if n == 0 { fail try error_of(n); }
+	return total + v;
+}
+
+fn main() -> int
+{
+	operands(1) catch fatal;
+	let two = [1, 2];
+	conditions(1, two[0..2]) catch fatal;
+	arguments(1) catch fatal;
+	parts(1) catch fatal;
+	after_changed_arguments();
+	return statements(1) catch fatal;
+}

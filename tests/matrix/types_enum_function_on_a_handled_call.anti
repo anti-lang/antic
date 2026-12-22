@@ -1,6 +1,6 @@
 //! A function of an enum body called on the value of a call that may fail, once
-//! through `try` and once through `catch`. The receiver is the value the
-//! handled call gives, which takes a slot of its own. [T-10] [F-12]
+//! through `try` and once through `catch`. The receiver is the local that the
+//! handled call writes. [T-10] [F-12]
 
 import anti.c;
 import anti.lang;
@@ -31,7 +31,8 @@ fn pick(fast: bool) -> Speed may fail
 
 fn through_try() -> int may fail
 {
-	return (try pick(true)).rank();
+	let speed = try pick(true);
+	return speed.rank();
 }
 
 fn main() -> int
@@ -39,12 +40,14 @@ fn main() -> int
 	let a = through_try() catch e {
 		yield 0;
 	};
-	let b = (pick(true) catch e {
+	let fast = pick(true) catch e {
 		yield Speed.Slow;
-	}).rank();
-	let c = (pick(false) catch e {
+	};
+	let b = fast.rank();
+	let slow = pick(false) catch e {
 		yield Speed.Slow;
-	}).rank();
+	};
+	let c = slow.rank();
 	printf("try %d catch %d %d\n".ptr, a as c.int, b as c.int, c as c.int);
 	return 0;
 }

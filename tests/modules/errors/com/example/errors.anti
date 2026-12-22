@@ -64,11 +64,12 @@ pub fn gen_fail<T>(n: int, own v: T) -> T may fail
 	return v;
 }
 
-/// `try` on a call, as a statement and inside an expression.
+/// `try` on a call, as a statement and as the value of a `let`.
 pub fn run_try(n: int) -> int may fail
 {
 	try step(n);
-	return 1 + try risky(n);
+	let ten = try risky(n);
+	return 1 + ten;
 }
 
 /// `try` on a call in a generic function.

@@ -148,7 +148,8 @@ fn compiled() may fail
 	}
 	let tested = try "none here".matches(r);
 	flag("compiled tested", tested != none);
-	if try "a:1".matches(r) {
+	let alone = try "a:1".matches(r);
+	if alone {
 		io.println("compiled alone");
 	}
 	let slow = try Regex.compile(r"(*LIMIT_MATCH=1000)^(\w+\s?)*$");

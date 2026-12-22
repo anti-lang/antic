@@ -76,7 +76,8 @@ fn by_handler(f: fn(int) -> int may fail, n: int) -> int
 
 fn by_try(f: fn(int) -> int may fail, n: int) -> int may fail
 {
-	return 1 + try f(n);
+	let v = try f(n);
+	return 1 + v;
 }
 
 fn by_fatal(f: fn(int) -> int may fail, n: int) -> int

@@ -49,12 +49,16 @@ fn compiled() may fail
 	let parts = try "a, b,c ,  d".split(r, -2);
 	pieces("compiled split -2", parts.to_slice());
 	let each = 0;
-	for p in try "x;y;z".split(try Regex.compile(r";")) {
+	let semicolon = try Regex.compile(r";");
+	let split = try "x;y;z".split(semicolon);
+	for p in split {
 		each += p.len;
 	}
 	printf("compiled pieces %d\n".ptr, each as c.int);
 	let count = 0;
-	for m in try "x1y22z".find_all(try Regex.compile(r"\d")) {
+	let digit = try Regex.compile(r"\d");
+	let found = try "x1y22z".find_all(digit);
+	for m in found {
 		count += m.all.len;
 	}
 	printf("compiled walk %d\n".ptr, count as c.int);

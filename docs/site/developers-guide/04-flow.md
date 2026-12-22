@@ -1607,10 +1607,7 @@ fn count() -> int may fail
 
 fn total() -> int
 {
-	let t = 0;
-	for i in 0..count() catch { break; } {
-		t += i;
-	}
+	let t = count() catch { break; };
 	return t;
 }
 ```

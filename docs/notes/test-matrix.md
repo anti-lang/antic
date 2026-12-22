@@ -536,7 +536,6 @@ of lowering meet:
 | `flow_yield_needs_value`, `flow_yield_takes_no_value`, `flow_yield_outside_handler` | three refusals of `yield` | |
 | `flow_paths_<kind>_after_<way>`, 35 refusals | C3 of "Compile-time checks of 2026-10-20": a path that reaches its end without what its kind requires. The kinds are `result`, `may_fail`, `never`, `handler` of a value and `let_else`. The ways are `switch`, `loop`, `defer`, `catch_handler`, `let_else`, `nested` and `combined` | |
 | `flow_paths_that_end_nested` | C3: the paths that end, nested and combined, for each kind, in all three modes | |
-| `flow_exit_from_a_handler_in_a_loop_condition` | C3: a `break` and a `continue` that end a handler in the condition of a `while` belong to that loop | T189 |
 
 The triples among them, each a rule that reads three things at once:
 
@@ -747,7 +746,7 @@ of lowering meet:
 | `values_format_texts` | the text of every type, width, precision and kind in an `f"..."`, with NaN, the infinities and characters of more than one byte | |
 | `values_format_as_a_result` and the seventeen beside it | the places where a `Format` cannot stand and the values it does not write | |
 | `values_other_operators` | the comparisons on the kinds that are no numbers, with `>`, `<=` and `>=` from an `operator fn lt` | |
-| `values_kind_pairs` | a value of a type parameter in the constructs that take one, the operators on a proved optional, and two failing calls as the operands of one operator | |
+| `values_kind_pairs` | a value of a type parameter in the constructs that take one, the operators on a proved optional, and two failing calls whose values one operator takes | |
 | `values_optional_unchecked`, `values_repeat_owning` | an operator on an optional no test has proved, an array repeat of a value that owns something | |
 | `values_literal_above_<type>`, `values_literal_below_<type>` | an integer literal past a limit of its type | |
 | `values_const_divides_by_zero` and the other `values_const_<error>` refusals | the errors of a constant expression, with the operation and the values in the message | |
@@ -781,7 +780,7 @@ The triples among them, each a rule that reads three things at once:
 - An array repeat, the element type of its context and a value that
   widens: `values_array_repeat_widens`.
 - A constant, a class and the length of an array: `values_class_constant`.
-- A failing call, an operator and the order of its operands: the part
+- A failing call and a second one after it: the part
   `may_fail` of `values_kind_pairs`.
 
 An integer literal above the greatest `u64` does not lex. `fmt_canonical`
@@ -1043,7 +1042,7 @@ The kinds of errors:
 | Construct | Kinds held | Kinds open |
 |---|---|---|
 | `fail` | str `programs/closures`, pointer `programs/catch_exits`, nullable pointer the refusal `matrix/errors_fail_of_a_pointer_that_may_be_none` | none |
-| `yield` | int `programs/catch_exits`, str `programs/handled_operand`, slice `std/fs`, pointer `programs/none_operators`, nullable pointer `programs/handler_yields_none`, optional value `programs/optional_values`, tuple `programs/generic_may_fail`, struct `matrix/errors_handler_yields_a_struct_value`, class `programs/construct_args`, i8 `matrix/errors_yield_kinds`, i16 `matrix/errors_yield_kinds`, i32 `matrix/errors_yield_kinds`, i64 `matrix/errors_yield_kinds`, u8 `matrix/errors_yield_kinds`, u16 `matrix/errors_yield_kinds`, u32 `matrix/errors_yield_kinds`, u64 `matrix/errors_yield_kinds`, uint `matrix/errors_yield_kinds`, byte `matrix/errors_yield_kinds`, f32 `matrix/errors_yield_kinds`, f64 `matrix/errors_yield_kinds`, bool `matrix/errors_yield_kinds`, char `matrix/errors_yield_kinds`, fixed array `matrix/errors_yield_kinds`, may-fail function value `matrix/errors_yield_kinds`, function value `matrix/errors_yield_kinds`, packed struct `matrix/errors_yield_kinds`, union `matrix/errors_yield_kinds`, enum `matrix/errors_yield_kinds`, interface `matrix/errors_yield_kinds`, generic parameter `matrix/errors_generic_numbers` | none |
+| `yield` | int `programs/catch_exits`, str `programs/failing_call_returned`, slice `std/fs`, pointer `programs/none_operators`, nullable pointer `programs/handler_yields_none`, optional value `programs/optional_values`, tuple `programs/generic_may_fail`, struct `matrix/errors_handler_yields_a_struct_value`, class `programs/construct_args`, i8 `matrix/errors_yield_kinds`, i16 `matrix/errors_yield_kinds`, i32 `matrix/errors_yield_kinds`, i64 `matrix/errors_yield_kinds`, u8 `matrix/errors_yield_kinds`, u16 `matrix/errors_yield_kinds`, u32 `matrix/errors_yield_kinds`, u64 `matrix/errors_yield_kinds`, uint `matrix/errors_yield_kinds`, byte `matrix/errors_yield_kinds`, f32 `matrix/errors_yield_kinds`, f64 `matrix/errors_yield_kinds`, bool `matrix/errors_yield_kinds`, char `matrix/errors_yield_kinds`, fixed array `matrix/errors_yield_kinds`, may-fail function value `matrix/errors_yield_kinds`, function value `matrix/errors_yield_kinds`, packed struct `matrix/errors_yield_kinds`, union `matrix/errors_yield_kinds`, enum `matrix/errors_yield_kinds`, interface `matrix/errors_yield_kinds`, generic parameter `matrix/errors_generic_numbers` | none |
 
 The step `errors` filled the two tables above on 2026-10-12.
 `tests/matrix/` holds its sources under the names `errors_*`.

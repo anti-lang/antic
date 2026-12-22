@@ -49,7 +49,9 @@ fn second(e: int) -> int
 fn main() -> int
 {
 	printf("shadowed catch %lld %lld %lld\n".ptr, first(1), first(2), second(3));
-	printf("never fails %lld\n".ptr, (one() catch fatal) + (two() catch fatal));
+	let a = one() catch fatal;
+	let b = two() catch fatal;
+	printf("never fails %lld\n".ptr, a + b);
 	printf("text %d\n".ptr, text.equal("a", "a") as c.int);
 	return 0;
 }

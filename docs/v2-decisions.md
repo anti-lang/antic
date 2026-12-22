@@ -407,3 +407,10 @@ each, until Eddie reviews them.
 - `[provisional]` `LIB-6`: `read_line` takes a `\n` or a `\r\n` off the end of
   the line and gives the bytes as they are, with no check that they are UTF-8.
   Reason: the rule gives a `str` and names no failure but that of the system.
+- `[provisional]` `E-3`, `S-13`: the `e` of `if let v = e { }` is the value of a
+  `let`, so a failing call stands there, as in `if let v = try next() { }`. The
+  form is a `let` and an `if`, `e` runs once before the block, and the handler has
+  no other part of a condition around it. The value of a `switch`, the bounds and
+  the sequence of a `for`, `yield v;` and `fail e;` are none of the four places. A
+  bare failing call there has the message of `E-3`, since `E-2` alone would name a
+  form that is refused next.

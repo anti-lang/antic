@@ -1,6 +1,6 @@
-//! `if try s.matches(r)` fails with `TooExpensive` when the search reaches the
-//! limit of depth that `(*LIMIT_DEPTH=n)` sets, for a text, and the limit of
-//! the heap that `(*LIMIT_HEAP=n)` sets, for bytes.
+//! `let m = try s.matches(r);` fails with `TooExpensive` when the search
+//! reaches the limit of depth that `(*LIMIT_DEPTH=n)` sets, for a text, and the
+//! limit of the heap that `(*LIMIT_HEAP=n)` sets, for bytes.
 
 import anti.c;
 import anti.lang;
@@ -11,7 +11,8 @@ extern fn printf(fmt: ?*byte, ...) -> c.int;
 
 fn tested(text: str, r: Regex) -> int may fail
 {
-	if try text.matches(r) {
+	let m = try text.matches(r);
+	if m {
 		return 1;
 	}
 	return 0;
@@ -19,7 +20,8 @@ fn tested(text: str, r: Regex) -> int may fail
 
 fn tested_bytes(data: []byte, r: ByteRegex) -> int may fail
 {
-	if try data.matches(r) {
+	let m = try data.matches(r);
+	if m {
 		return 1;
 	}
 	return 0;

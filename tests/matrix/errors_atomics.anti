@@ -1,4 +1,4 @@
-//! Atomics beside failing calls: a `try` as the operand of `+=` on a module
+//! Atomics beside failing calls: a `try` whose value a `+=` adds to a module
 //! variable, a `defer` that changes one, a handler that changes an atomic and a
 //! `yield` of its `load`. `seen` adds what `risky` gave, `bad` counts the calls
 //! that failed and `last` holds the last value or the sum of the codes.
@@ -28,7 +28,8 @@ fn add(n: int) may fail
 			bad += 1;
 		}
 	}
-	seen += try risky(n);
+	let got = try risky(n);
+	seen += got;
 	failed = false;
 }
 

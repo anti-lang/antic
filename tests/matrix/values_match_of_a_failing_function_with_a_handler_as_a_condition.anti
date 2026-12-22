@@ -1,5 +1,6 @@
 //! A match that a function that may fail gives, whose handler yields `none` for
-//! the failure, stands as a condition, in `if`, after `!`, `&&` and `||`.
+//! the failure, is bound and stands as a condition, in `if`, after `!`, `&&`
+//! and `||`.
 
 import anti.c;
 import anti.lang;
@@ -14,28 +15,32 @@ fn first(line: str, r: Regex) -> ?Match may fail
 
 fn in_if(r: Regex)
 {
-	if first("baaa", r) catch { yield none; } {
+	let m = first("baaa", r) catch { yield none; };
+	if m {
 		printf("if: matched\n".ptr);
 	}
 }
 
 fn after_not(r: Regex)
 {
-	if !(first("b", r) catch { yield none; }) {
+	let m = first("b", r) catch { yield none; };
+	if !m {
 		printf("not: no match\n".ptr);
 	}
 }
 
 fn after_and(r: Regex)
 {
-	if true && (first("aa", r) catch { yield none; }) {
+	let m = first("aa", r) catch { yield none; };
+	if true && m {
 		printf("and: matched\n".ptr);
 	}
 }
 
 fn after_or(r: Regex)
 {
-	if false || (first("a", r) catch { yield none; }) {
+	let m = first("a", r) catch { yield none; };
+	if false || m {
 		printf("or: matched\n".ptr);
 	}
 }

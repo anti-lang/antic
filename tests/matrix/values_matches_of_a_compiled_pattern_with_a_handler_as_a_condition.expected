@@ -1,5 +1,0 @@
-exit 0
-if: matched
-not: no match
-and: matched
-or: matched

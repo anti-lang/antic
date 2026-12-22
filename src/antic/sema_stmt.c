@@ -1023,7 +1023,7 @@ static void refuse_same_value(struct checker *c, const struct switch_arm *arm,
    message names the ones it misses. */
 static void check_switch(struct checker *c, struct stmt *s)
 {
-    struct type *over = sema_check_expr(c, s->as.switch_stmt.value, NULL);
+    struct type *over;
     struct symbol *equal = NULL;
     size_t arms = s->as.switch_stmt.count +
                   (s->as.switch_stmt.otherwise != NULL ? 1 : 0);
@@ -1038,6 +1038,12 @@ static void check_switch(struct checker *c, struct stmt *s)
     size_t i;
     size_t k;
 
+    /* `if let v = e { }` is a `let` and an `if`, as sema_if_let_none
+       writes it, so e is the value of a `let` by E-3. */
+    if (s->as.switch_stmt.if_let) {
+        sema_place_failing(s->as.switch_stmt.value);
+    }
+    over = sema_check_expr(c, s->as.switch_stmt.value, NULL);
     if (s->as.switch_stmt.if_let && !sema_is_error(over) &&
         types_is_nullable(over)) {
         sema_if_let_none(c, s, over);
@@ -1550,6 +1556,7 @@ static void check_stmt(struct checker *c, struct stmt *s)
 
     switch (s->kind) {
     case STMT_LET:
+        sema_place_failing(s->as.let.value);
         check_let(c, s);
         mark_view(s->as.let.symbol, s->as.let.value);
         for (i = 0; i < s->as.let.name_count; i++) {
@@ -1567,6 +1574,7 @@ static void check_stmt(struct checker *c, struct stmt *s)
         return;
     case STMT_EXPR: {
         const struct expr *outer = c->discarded;
+        sema_place_failing(s->as.expr);
         c->discarded = s->as.expr;
         if (!sema_is_error(sema_check_expr(c, s->as.expr, NULL))) {
             warn_unused_result(c, s->as.expr);
@@ -1575,6 +1583,9 @@ static void check_stmt(struct checker *c, struct stmt *s)
         return;
     }
     case STMT_ASSIGN:
+        if (s->as.assign.op == TOKEN_ASSIGN) {
+            sema_place_failing(s->as.assign.value);
+        }
         check_assign(c, s);
         sema_refuse_escaping_error(c, s->as.assign.value);
         if (s->as.assign.target->kind == EXPR_NAME) {
@@ -1623,8 +1634,8 @@ static void check_stmt(struct checker *c, struct stmt *s)
     case STMT_WHILE: {
         struct proved proved = {0};
         sema_end_narrowing_in_loop(c, s->as.loop.cond, s->as.loop.body);
-        c->loop_depth++;
         check_condition(c, s->as.loop.cond);
+        c->loop_depth++;
         sema_proved_names(c, s->as.loop.cond, true, &proved);
         check_block_narrowing(c, s->as.loop.body, proved.names, proved.count);
         sema_proved_free(&proved);
@@ -1768,6 +1779,7 @@ static void check_stmt(struct checker *c, struct stmt *s)
         }
         return;
     case STMT_RETURN:
+        sema_place_failing(s->as.return_value);
         if (sema_refuse_in_deferred(c, s->pos, "return")) {
             if (s->as.return_value != NULL) {
                 sema_check_expr(c, s->as.return_value, NULL);

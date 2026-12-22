@@ -113,10 +113,9 @@ fn optional_part() -> int
 	return 0;
 }
 
-// Two calls that may fail as the operands of one operator, as the two values
-// of a tuple and as an index: the left one runs first, and when it fails the
-// right one never runs. A compound assignment whose right side fails leaves
-// its place unchanged.
+// Two calls that may fail, whose values are the operands of one operator, the
+// two values of a tuple and an index: when the first fails the second never
+// runs. A failure before a compound assignment leaves its place unchanged.
 
 fn step(trail: *int, digit: int, fails: bool) -> int may fail
 {
@@ -129,24 +128,30 @@ fn step(trail: *int, digit: int, fails: bool) -> int may fail
 
 fn sum(trail: *int, first_fails: bool) -> int may fail
 {
-	return try step(trail, 1, first_fails) - try step(trail, 2, false);
+	let a = try step(trail, 1, first_fails);
+	let b = try step(trail, 2, false);
+	return a - b;
 }
 
 fn pair(trail: *int, first_fails: bool) -> int may fail
 {
-	let t = (try step(trail, 3, first_fails), try step(trail, 4, false));
+	let a = try step(trail, 3, first_fails);
+	let b = try step(trail, 4, false);
+	let t = (a, b);
 	return t.0 * 10 + t.1;
 }
 
 fn add_to(trail: *int, total: *int, fails: bool) may fail
 {
-	*total += try step(trail, 5, fails);
+	let n = try step(trail, 5, fails);
+	*total += n;
 }
 
 fn at(trail: *int, fails: bool) -> int may fail
 {
 	let row = [10, 20, 30];
-	return row[try step(trail, 2, fails)];
+	let i = try step(trail, 2, fails);
+	return row[i];
 }
 
 fn may_fail_part() -> int

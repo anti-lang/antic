@@ -1,4 +1,4 @@
-//! The handler of a call at a `*Base` parameter, or at a `let` of a `*Base`
+//! The handler of a call at a `return` of a `*Base`, or at a `let` of a `*Base`
 //! that may not be `none`, yields any `*Base`, another class below `Base` among
 //! them, by item 8 of "Answers of 2026-11-29". The same holds at a `*Counter`
 //! of an interface. The call that succeeds gets the table of its class, and the
@@ -74,20 +74,28 @@ fn count(name: str, own c: *Counter)
 	delete(c);
 }
 
+/// The `Kid` of `k` as its base, or an `Other`.
+fn base_of(k: int) -> *Base
+{
+	return make(k) catch e {
+		yield other(5);
+	};
+}
+
+/// The `Kid` of `k` as a counter, or an `Other`.
+fn counter_of(k: int) -> *Counter
+{
+	return make(k) catch e {
+		yield other(7);
+	};
+}
+
 fn main() -> int
 {
-	show("parameter", make(-1) catch e {
-		yield other(5);
-	});
-	show("parameter built", make(2) catch e {
-		yield other(5);
-	});
-	count("interface parameter", make(-3) catch e {
-		yield other(7);
-	});
-	count("interface parameter built", make(3) catch e {
-		yield other(7);
-	});
+	show("return", base_of(-1));
+	show("return built", base_of(2));
+	count("interface return", counter_of(-3));
+	count("interface return built", counter_of(3));
 	let a: *Base = make(-4) catch e {
 		yield other(8);
 	};

@@ -1357,8 +1357,9 @@ struct ir_operand lower_call(struct lowerer *l, const struct expr *e)
                                 ? callee->type
                                 : NULL;
     /* DESIGN: the place this call writes its result to is read before
-       the arguments are lowered. A failing call among them sets the out
-       address of its own slot, which is no place of this call. */
+       the arguments are lowered. The failing call of `a[i] = try f();`
+       is an argument of the hook and sets the out address of its own
+       slot, which is no place of this call. */
     struct ir_operand out = l->out_address;
     struct call_target to;
     struct ir_operand *args;

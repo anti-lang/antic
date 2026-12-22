@@ -3,6 +3,7 @@ return 40
 return failed -1
 return named
 return failed
+return handler named handled
 pair 506
 pair failed 0
 argument 60

@@ -1,8 +1,8 @@
 //! `try` on a call in each of these places: switch arm, if let, catch handler,
 //! closure, a class at module level. Each place is a function of its own that
 //! forwards the error of `risky`, and the program prints one line per place and
-//! input. `try` stands after a `let`, after `return`, as a statement and inside
-//! an expression.
+//! input. `try` stands after a `let`, after `=`, after `return` and as a
+//! statement.
 
 // [E-4]
 
@@ -40,7 +40,8 @@ fn in_arm(n: int) -> int may fail
 		0 => try step(n),
 		1 => got = try risky(n),
 		else => {
-			got = 1 + try risky(n);
+			got = try risky(n);
+			got += 1;
 		},
 	}
 	return got;
@@ -68,7 +69,8 @@ fn in_catch(n: int) -> int may fail
 {
 	let got = risky(n + 2) catch {
 		try step(n);
-		yield try risky(n);
+		let again = try risky(n);
+		yield again;
 	};
 	return got;
 }
@@ -95,7 +97,8 @@ class Inner
 	pub fn run(self, n: int) -> int may fail
 	{
 		try step(n);
-		return self.base + try risky(n);
+		let got = try risky(n);
+		return self.base + got;
 	}
 }
 

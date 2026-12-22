@@ -61,7 +61,8 @@ fn helper_fail(n: int) -> int may fail
 fn helper_try(n: int) -> int may fail
 {
 	try step(n);
-	return 1 + try risky(n);
+	let ten = try risky(n);
+	return 1 + ten;
 }
 
 fn helper_catch_named(n: int) -> int
@@ -178,12 +179,14 @@ tests
 	{
 		let got1 = apply(2, fn(n) {
 			try step(n);
-			return 1 + try risky(n);
+			let ten = try risky(n);
+			return 1 + ten;
 		});
 		assert(got1 == 21);
 		let got2 = apply(3, fn(n) {
 			try step(n);
-			return 1 + try risky(n);
+			let ten = try risky(n);
+			return 1 + ten;
 		});
 		assert(got2 == -4);
 	}

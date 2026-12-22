@@ -60,8 +60,9 @@ user of the tools can observe, under "Regular expressions".
   block.
 - Lowering tests a `?Match` by its flag, as it tests every `?T`: the comparison with
   `none`, `let ... else` and `??`. `none` of a match writes the flag alone.
-- `lower_call` reads the out place of a failing call before it lowers the arguments. A
-  failing call among them sets the out place of its own slot.
+- `lower_call` reads the out place of a failing call before it lowers the arguments. The
+  call of `a[i] = try f(x)` through `operator fn set_index` holds one among them, which
+  sets the out place of its own slot.
 - `src/rt/patterns.c` holds the walk of every method, the groups found again, the
   templates and the stops. `anti_rt_regex_piece` of `src/rt/regex.c` reads a template for
   the runtime and for the checker alike.
@@ -98,7 +99,7 @@ user of the tools can observe, under "Regular expressions".
   `Growing`, and `unit_contract` compares both sides.
 - The tests are `programs/regex_compile.anti`, `programs/pattern_literals.anti` in both
   modes, `programs/pattern_match.anti`, `programs/pattern_walk.anti`,
-  `programs/pattern_replace.anti` in both modes, `programs/failing_nested.anti`,
+  `programs/pattern_replace.anti` in both modes,
   `traps/pattern_limit.anti`, `programs/pattern_bytes.anti` and
   `programs/pattern_patch.anti` in both modes, and the listings `pattern_malformed`,
   `pattern_import`, `pattern_level`, `pattern_methods` and

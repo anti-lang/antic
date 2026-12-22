@@ -1,6 +1,7 @@
-//! The name a `catch` binds in the base of a call of a function of a class
-//! shadows a local, and the warning stands once. The checker reads that base
-//! once more while it asks whether the call is an atomic one, quietly.
+//! The name a `catch` binds in a function literal, in the base of a call of a
+//! function of a class, shadows a local, and the warning stands once. The
+//! checker reads that base once more while it asks whether the call is an
+//! atomic one, quietly.
 
 import anti.lang;
 
@@ -28,11 +29,19 @@ fn make(c: *Counter) -> Pair may fail
 	return Pair { c: c, k: 1 };
 }
 
+fn pair_of(f: fn() -> Pair) -> Pair
+{
+	return f();
+}
+
 fn main() -> int
 {
 	let e = alloc Counter { n: 5 };
-	let got = (make(e) catch e {
-		return 1;
+	let got = pair_of(fn() {
+		let p = make(e) catch e {
+			yield Pair { c: alloc Counter { }, k: 0 };
+		};
+		return p;
 	}).c.twice();
 	delete(e);
 	return got - 10;

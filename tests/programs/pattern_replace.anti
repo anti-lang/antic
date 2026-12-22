@@ -103,12 +103,14 @@ fn functions()
 fn compiled() may fail
 {
 	let r = try Regex.compile(r"(\w+)@(\w+)");
-	show("compiled", try "me@home".replace(r, "$2 of $1"));
+	let swapped = try "me@home".replace(r, "$2 of $1");
+	show("compiled", swapped);
 	let calls = 0;
-	show("compiled fn", try "a@b c@d".replace(r, fn(m) {
+	let by_fn = try "a@b c@d".replace(r, fn(m) {
 		calls += 1;
 		return m.group(2);
-	}, -1));
+	}, -1);
+	show("compiled fn", by_fn);
 	printf("compiled calls %d\n".ptr, calls as c.int);
 	let missing = "me@home".replace(r, "$3") catch e {
 		printf("missing group %d\n".ptr, (e as? *regex.MissingGroup != none) as c.int);
@@ -118,7 +120,8 @@ fn compiled() may fail
 		printf("missing name %d\n".ptr, (e as? *regex.MissingGroup != none) as c.int);
 		yield "";
 	};
-	show("compiled open", try "me@home".replace(r, "${2"));
+	let open = try "me@home".replace(r, "${2");
+	show("compiled open", open);
 	let huge = "me@home".replace(r, "$99999999999999999999") catch e {
 		printf("huge group %d\n".ptr, (e as? *regex.MissingGroup != none) as c.int);
 		yield "";

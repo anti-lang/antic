@@ -6,4 +6,4 @@ failing.anti:34:10: error: `try` outside a function that may fail
 failing.anti:40:2: error: `fail` outside a function that may fail
 failing.anti:60:2: error: `Store.get` may fail and its error is not handled
 failing.anti:61:2: error: `Store.open` may fail and its error is not handled
-failing.anti:67:53: error: `bad_value` may fail and its error is not handled
+failing.anti:67:13: error: `bad_value` may fail and its error is not handled

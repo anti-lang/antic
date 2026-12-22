@@ -174,6 +174,9 @@ struct handler {
     struct pos at;                  /* `catch`, or `try` */
     struct block *body;             /* HANDLE_BLOCK */
     struct symbol *symbol;          /* the error the handler binds */
+    /* The call stands in one of the four places of E-3 of
+       docs/v2-spec.md. Set by the checker as it checks the statement. */
+    bool placed;
 };
 
 /* Written by the checker for `for x in e` over a collection or an

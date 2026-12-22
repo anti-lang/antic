@@ -504,7 +504,7 @@ static void unbuild_base(struct lowerer *l, const struct type *t,
    goes after them. Where the body calls the `construct` of its base,
    that part is built once the call gave no error, which base_built
    holds at run time. On the error path of that call the base tore down
-   its own part, and in the arguments of the call it never ran. The
+   its own part. The
    `destruct` of the class itself does not run, since its `construct`
    did not finish. */
 void lower_unbuild(struct lowerer *l)
@@ -519,10 +519,10 @@ void lower_unbuild(struct lowerer *l)
     for (i = t->field_count; i > 0 && l->b != NULL; i--) {
         teardown_field(l, t, &t->fields[i - 1], self, from, true);
     }
-    if (t->base == NULL || l->b == NULL || l->base_stage == BASE_FAILED) {
+    if (t->base == NULL || l->b == NULL || l->base_failed) {
         return;
     }
-    if (l->base_call == NULL || l->base_stage == BASE_NOT_CALLED) {
+    if (l->base_call == NULL) {
         unbuild_base(l, t, self, false);
         return;
     }

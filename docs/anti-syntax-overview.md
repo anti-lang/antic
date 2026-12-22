@@ -620,7 +620,7 @@ import anti.fs;
 import anti.io;
 import anti.text;
 struct Config { size: int }
-fn parse(f: *fs.File) -> Config may fail { return Config { size: try fs.size(f) }; }
+fn parse(f: *fs.File) -> Config may fail { let size = try fs.size(f); return Config { size: size }; }
 fn process(f: *fs.File) may fail { try fs.write(f, b"x"); }
 let s = "12";
 let t = "7";
@@ -639,7 +639,8 @@ fn load(path: str) -> Config may fail
 {
 	let f = try fs.open(path, fs.Mode.Read);
 	defer fs.close(f) catch fatal;
-	if try fs.size(f) == 0 { fail "empty configuration"; }
+	let size = try fs.size(f);
+	if size == 0 { fail "empty configuration"; }
 	return try parse(f);
 }
 
@@ -653,7 +654,7 @@ fn run(path: str) may fail
 run(path) catch e { e.print(); };
 ```
 
-A handler ends with `yield v` or leaves the block. The name after `catch` is any identifier, scoped to the handler, and `catch { }` binds none. The error is deleted on every exit of the handler unless `return e` or `fail e` hands it on, or a call moved it into an `own` parameter, or `delete(e)` deleted it. `Error.wrap` takes its cause so. `fail "text"` is `fail Error.new(0, "text")`. `fail` of any other `str`, an `f"..."` among them, makes an error of code 0 that owns a copy of the text. `try` forwards the error and is refused outside a function that may fail. A `yield` belongs to the innermost handler that holds it. It stands wherever the call stands, after `return` and inside an expression as well. The braces of an `f"..."` take no call that may fail, so its value goes into a `let` first. A `defer` runs on the `fail` path as on `return`, and a flag that its block tests tells the two apart. `Error` has `code`, `message`, an owned `cause`, the origin `at` that `fail` fills, and the frames of a trace when backtraces are on. It lives in `anti.lang`, the root of the standard library, which imports nothing. `e.text()` gives `error N: message`, or the message alone for code 0, with each cause on a line of its own, and the error keeps those bytes until it is deleted. `e.print()` writes that text to the standard error, and `e.fatal()` prints it and ends the program with `e.code` as its exit status, or 1 for code 0. `catch fatal` calls it, and in a worker it ends the whole program without running a `defer`. Libraries subclass it and callers test with `as?`. `anti.error` adds `SystemError`, with `from_errno()` and `from_win32()`, and `on_fatal` and `check`.
+A handler ends with `yield v` or leaves the block. The name after `catch` is any identifier, scoped to the handler, and `catch { }` binds none. The error is deleted on every exit of the handler unless `return e` or `fail e` hands it on, or a call moved it into an `own` parameter, or `delete(e)` deleted it. `Error.wrap` takes its cause so. `fail "text"` is `fail Error.new(0, "text")`. `fail` of any other `str`, an `f"..."` among them, makes an error of code 0 that owns a copy of the text. `try` forwards the error and is refused outside a function that may fail. A `yield` belongs to the innermost handler that holds it. A failing call stands in four places alone: as a statement, as the value of a `let` or an `if let`, on the right of `=` and after `return`. A `defer` runs on the `fail` path as on `return`, and a flag that its block tests tells the two apart. `Error` has `code`, `message`, an owned `cause`, the origin `at` that `fail` fills, and the frames of a trace when backtraces are on. It lives in `anti.lang`, the root of the standard library, which imports nothing. `e.text()` gives `error N: message`, or the message alone for code 0, with each cause on a line of its own, and the error keeps those bytes until it is deleted. `e.print()` writes that text to the standard error, and `e.fatal()` prints it and ends the program with `e.code` as its exit status, or 1 for code 0. `catch fatal` calls it, and in a worker it ends the whole program without running a `defer`. Libraries subclass it and callers test with `as?`. `anti.error` adds `SystemError`, with `from_errno()` and `from_win32()`, and `on_fatal` and `check`.
 
 The ABI of a `may fail` function is `?*Error f(args, R *out)`, with the result through an out pointer. `fn(A) -> R may fail` is its type as a value, a call through it is handled as a direct call is, and the header writes the ABI form. The compiler supplies that pointer over storage whose table it zeroes. The binding is destroyed at the end of its block like any other local. `may fail` is the one failing form. A C binding returns its error as an ordinary value, and a `may fail` wrapper turns it into a `fail`.
 
