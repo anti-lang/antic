@@ -1,0 +1,1 @@
+classes_interface_as_the_argument_of_a_literal.anti:28:10: error: `Drawable` is an interface and no value has it, write `*Drawable`

@@ -776,12 +776,21 @@ struct type *sema_resolve_type(struct checker *c, struct type_expr *t)
     /* DESIGN: an interface holds functions alone, by `C-13` of
        docs/v2-spec.md, so no value has it, and a type names it behind a
        pointer. */
-    if (t->type->kind == TYPE_INTERFACE) {
-        sema_error_at(c, t->pos, "`%s` is an interface and no value has it, "
-                      "write `*%s`", sema_tn(t->type), sema_tn(t->type));
+    if (sema_refuse_interface_value(c, t->pos, t->type)) {
         t->type = sema_builtin(c, TYPE_ERROR);
     }
     return t->type;
+}
+
+bool sema_refuse_interface_value(struct checker *c, struct pos pos,
+                                 const struct type *t)
+{
+    if (t->kind != TYPE_INTERFACE) {
+        return false;
+    }
+    sema_error_at(c, pos, "`%s` is an interface and no value has it, "
+                  "write `*%s`", sema_tn(t), sema_tn(t));
+    return true;
 }
 
 struct type *sema_resolve_pointee(struct checker *c, struct type_expr *t)

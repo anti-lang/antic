@@ -1,0 +1,12 @@
+//! An interface has no value, so no literal builds one. [C-13]
+
+interface Drawable
+{
+	fn draw(self) -> int;
+}
+
+fn main() -> int
+{
+	let d = Drawable { };
+	return 0;
+}

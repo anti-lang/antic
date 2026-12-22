@@ -1,0 +1,1 @@
+classes_interface_alloc_of_a_literal.anti:10:16: error: `Source<int>` is an interface and no value has it, write `*Source<int>`

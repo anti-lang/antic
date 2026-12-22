@@ -1,0 +1,30 @@
+//! A field of a pointer to an interface gives a generic literal no type
+//! argument. [C-13]
+
+interface Drawable
+{
+	fn draw(self) -> int;
+}
+
+struct Dot implements Drawable
+{
+	at: int,
+
+	pub fn draw(self) -> int
+	{
+		return self.at;
+	}
+}
+
+struct Box<T>
+{
+	v: *T,
+}
+
+fn main() -> int
+{
+	let dot = Dot { at: 1 };
+	let d: *Drawable = &dot;
+	let b = Box { v: d };
+	return 0;
+}

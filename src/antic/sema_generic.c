@@ -1817,6 +1817,25 @@ static struct type *infer(struct checker *c, struct expr *e,
     return NULL;
 }
 
+/* DESIGN: a `*I` of an interface binds the parameter of a `*T` to `I`,
+   which no value has, by `C-13` of docs/v2-spec.md. Inference refuses it
+   as the argument written out is refused, since the body of a generic may
+   hold and copy a `T`. Returns whether it reported. */
+static bool refuse_interface_args(struct checker *c,
+                                  const struct generic_map *map,
+                                  struct pos pos)
+{
+    size_t i;
+
+    for (i = 0; i < map->count; i++) {
+        if (map->args[i] != NULL &&
+            sema_refuse_interface_value(c, pos, map->args[i])) {
+            return true;
+        }
+    }
+    return false;
+}
+
 /* DESIGN: R066 of "Answers of 2026-10-18". A literal of a generic
    struct that writes no type arguments, where the context gives none,
    takes them from its field values, as a call takes them from its
@@ -1856,6 +1875,9 @@ struct type *sema_infer_literal(struct checker *c, struct expr *e,
             unify(t->fields[j].type, checked[i], &map);
             break;
         }
+    }
+    if (refuse_interface_args(c, &map, e->pos)) {
+        return sema_builtin(c, TYPE_ERROR);
     }
     *given = checked;
     for (i = 0; i < map.count; i++) {
@@ -1927,6 +1949,9 @@ struct type *sema_generic_call(struct checker *c, struct expr *e,
     failed = infer(c, e, fn, fixed, outer == NULL, &map, g);
     if (failed != NULL) {
         return failed;
+    }
+    if (refuse_interface_args(c, &map, e->pos)) {
+        return sema_builtin(c, TYPE_ERROR);
     }
     for (i = 0; i < map.count; i++) {
         if (map.args[i] == NULL) {

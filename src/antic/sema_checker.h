@@ -338,6 +338,10 @@ struct type *sema_imported_struct(struct checker *c,
                                   const struct name *module,
                                   const struct name *name, struct pos pos);
 struct type *sema_resolve_type(struct checker *c, struct type_expr *t);
+/* Refuse at pos the type t where a value has it, when t is an interface.
+   Returns whether it did. */
+bool sema_refuse_interface_value(struct checker *c, struct pos pos,
+                                 const struct type *t);
 /* The same for a type that a pointer or the header of a type names, which
    may be an interface. */
 struct type *sema_resolve_pointee(struct checker *c, struct type_expr *t);

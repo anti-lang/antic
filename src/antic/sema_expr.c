@@ -1674,7 +1674,8 @@ static struct type *check_struct_lit(struct checker *c, struct expr *e,
                       "literal names a type the body knows", sema_tn(t));
         return sema_builtin(c, TYPE_ERROR);
     }
-    if (sema_refuse_abstract_value(c, e->pos, "a literal", t)) {
+    if (sema_refuse_interface_value(c, e->pos, t) ||
+        sema_refuse_abstract_value(c, e->pos, "a literal", t)) {
         return sema_builtin(c, TYPE_ERROR);
     }
     /* A copy that a refused chain of copies left unfilled has no

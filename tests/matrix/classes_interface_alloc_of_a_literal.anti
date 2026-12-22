@@ -1,0 +1,12 @@
+//! `alloc` of a literal of a generic interface has no object to make. [C-13]
+
+interface Source<T>
+{
+	fn next(self) -> T;
+}
+
+fn main() -> int
+{
+	let s = alloc Source<int> { };
+	return 0;
+}

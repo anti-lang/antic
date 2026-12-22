@@ -1,0 +1,30 @@
+//! A pointer to an interface gives a `*T` no type argument, as `same<Drawable>`
+//! gives none. [C-13]
+
+interface Drawable
+{
+	fn draw(self) -> int;
+}
+
+struct Dot implements Drawable
+{
+	at: int,
+
+	pub fn draw(self) -> int
+	{
+		return self.at;
+	}
+}
+
+fn same<T>(a: *T) -> *T
+{
+	return a;
+}
+
+fn main() -> int
+{
+	let dot = Dot { at: 1 };
+	let d: *Drawable = &dot;
+	let e = same(d);
+	return 0;
+}
