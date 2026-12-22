@@ -118,6 +118,38 @@ pub fn name_of(n: *Named) -> str
 	return n.name();
 }
 
+/// A sink that keeps what it takes. [M-16]
+pub interface Sink
+{
+	fn take(self, keep p: *int);
+}
+
+/// A node that keeps a pointer it is given, or gives itself away.
+pub class Holder
+{
+	pub kept: ?*int = none,
+	pub up: ?*Holder = none,
+
+	pub fn hold(self, keep p: *int)
+	{
+		self.kept = p;
+	}
+
+	pub fn join(keep self, other: *Holder)
+	{
+		other.up = self;
+	}
+}
+
+pub let noted: ?*int = none;
+
+pub fn note(keep p: *int)
+{
+	noted = p;
+}
+
+pub extern fn setbuf(stream: ?*byte, keep buffer: ?*byte);
+
 pub fn keyed<K: eq + hash>(k: K) -> u64
 {
 	return k.hash() % 2;

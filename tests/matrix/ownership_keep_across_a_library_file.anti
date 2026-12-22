@@ -1,6 +1,7 @@
-//! The marks `keep` of a library travel in its library file, those of a class,
-//! a generic, an interface and an `extern fn`. The program passes what outlives
-//! the library, and lends a local where nothing keeps it.
+//! The functions of a library keep a parameter: a method of a class, one of a
+//! generic class and one of an interface. The program passes each what outlives
+//! the call, and lends a local to a generic function that keeps nothing.
+//! `error_modules_keep_of_a_library` holds the refusals.
 
 import anti.c;
 import matrix.ownership_keep_across_a_library_file_lib as lib;

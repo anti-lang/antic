@@ -1,12 +1,27 @@
 //! The mark `keep` of a function of a library travels in the library file, so a
-//! call that hands it the address of a local is refused.
+//! call that hands it the address of a local is refused. The functions are a
+//! method of a generic class and of a class, one with `keep self`, a plain
+//! function, one of an interface and an `extern fn`. [M-16]
 
 import com.example.items;
+
+fn give(s: *items.Sink)
+{
+	let x = 1;
+	s.take(&x);
+}
 
 fn main() -> int
 {
 	let x = 1;
+	let b = 2 as byte;
 	let s = items.Stack<*int> { top: none };
+	let h = items.Holder { };
+	let g = items.Holder { };
 	s.push(&x);
+	h.hold(&x);
+	h.join(&g);
+	items.note(&x);
+	items.setbuf(none, &b);
 	return s.depth;
 }

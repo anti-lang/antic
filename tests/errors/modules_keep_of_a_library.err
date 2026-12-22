@@ -1,1 +1,6 @@
-modules_keep_of_a_library.anti:10:9: error: `&x` refers to the local `x`, which ends at line 12 [escaping-local]
+modules_keep_of_a_library.anti:11:9: error: `&x` refers to the local `x`, which ends at line 12 [escaping-local]
+modules_keep_of_a_library.anti:21:9: error: `&x` refers to the local `x`, which ends at line 27 [escaping-local]
+modules_keep_of_a_library.anti:22:9: error: `&x` refers to the local `x`, which ends at line 27 [escaping-local]
+modules_keep_of_a_library.anti:23:2: error: `&h` refers to the local `h`, which ends at line 27 [escaping-local]
+modules_keep_of_a_library.anti:24:13: error: `&x` refers to the local `x`, which ends at line 27 [escaping-local]
+modules_keep_of_a_library.anti:25:21: error: `&b` refers to the local `b`, which ends at line 27 [escaping-local]
