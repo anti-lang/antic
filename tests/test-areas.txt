@@ -522,7 +522,6 @@ test native_ driver rt-trace
 test build_id driver
 test front_ driver
 test fuzz_ ir
-test guide_ emit
 test (conf)_ rt-start
 test trace_ rt-trace
 test trap_(room|alloc|place|table|take|keep|fatal|cast|error) checks std-collection
