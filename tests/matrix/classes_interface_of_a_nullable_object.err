@@ -1,0 +1,1 @@
+classes_interface_of_a_nullable_object.anti:18:9: error: `c` may be `none`, check it or use `?*T`

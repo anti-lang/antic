@@ -1,0 +1,16 @@
+//! No value has an interface as its type. [C-13]
+
+interface Drawable
+{
+	fn draw(self) -> int;
+}
+
+fn show(d: Drawable) -> int
+{
+	return 1;
+}
+
+fn main() -> int
+{
+	return 0;
+}

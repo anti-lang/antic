@@ -1066,8 +1066,11 @@ static struct type *body_of(struct type *t)
     if (t != NULL && t->kind == TYPE_POINTER) {
         t = t->element;
     }
-    return types_has_fields(t) || (t != NULL && t->kind == TYPE_ENUM) ? t
-                                                                      : NULL;
+    return types_has_fields(t) ||
+                   (t != NULL &&
+                    (t->kind == TYPE_ENUM || t->kind == TYPE_INTERFACE))
+               ? t
+               : NULL;
 }
 
 /* Whether a call of a function of the body of a value of type t passes
@@ -1155,6 +1158,12 @@ static bool method_call(struct checker *c, struct expr *call)
           sema_reached_by_pointer(field->as.field.base))) &&
         s->kind == TYPE_CLASS && member != NULL && member->pub &&
         types_holds_entry(s, member)) {
+        call->as.call.dispatch = s;
+        call->as.call.entry = field->as.field.name;
+    }
+    /* A call through an interface pointer goes through its table, by
+       `C-16` of docs/v2-spec.md. */
+    if (s->kind == TYPE_INTERFACE) {
         call->as.call.dispatch = s;
         call->as.call.entry = field->as.field.name;
     }
@@ -1859,7 +1868,8 @@ static bool method_callee(struct checker *c, struct expr *e,
        by T185 of docs/audit/tests-findings.md, and the call then reaches
        the function rather than give a second message. */
     if (s != NULL && !s->is_union &&
-        (s->kind == TYPE_ENUM || !calls_field(s, &callee->as.field.name))) {
+        (s->kind == TYPE_ENUM || s->kind == TYPE_INTERFACE ||
+         !calls_field(s, &callee->as.field.name))) {
         if (!method_call(c, e)) {
             form->result = sema_builtin(c, TYPE_ERROR);
             return true;
@@ -2453,7 +2463,8 @@ static struct type *check_builtin_field(struct checker *c, struct expr *e,
     /* A function of an enum body named on a value and not called is no
        function value, by `F-12` of docs/v2-spec.md, as one of a struct
        body is. */
-    if (body_of(base) != NULL && body_of(base)->kind == TYPE_ENUM) {
+    if (body_of(base) != NULL && (body_of(base)->kind == TYPE_ENUM ||
+                                  body_of(base)->kind == TYPE_INTERFACE)) {
         const struct item *m = reached_member(body_of(base), name);
         if (m != NULL && m->kind == ITEM_FN) {
             sema_error_at(c, e->pos, "call `%.*s`, a function of a value is "

@@ -1,0 +1,21 @@
+//! A struct answers for the signature as a class does. [C-14]
+
+interface Drawable
+{
+	fn draw(self) -> int;
+}
+
+struct Label implements Drawable
+{
+	width: i32,
+
+	pub fn draw(self) -> i32
+	{
+		return 1;
+	}
+}
+
+fn main() -> int
+{
+	return 0;
+}

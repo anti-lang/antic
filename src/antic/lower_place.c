@@ -373,6 +373,15 @@ static void const_tree(struct lowerer *l, const struct const_value *v,
         agg->items[1].scalar = IR_I64;
         agg->items[1].integer = v->as.text.length;
         *out = *agg;
+    } else if (types_is_interface_pointer(t)) {
+        /* The one constant of a pointer to an interface is `none`. */
+        agg = ir_const_agg(l->m, lower_vtype_of(l, t), 2);
+        for (i = 0; i < 2; i++) {
+            agg->items[i].kind = IR_CONST_INT;
+            agg->items[i].scalar = IR_PTR;
+            agg->items[i].integer = 0;
+        }
+        *out = *agg;
     } else if (t->kind == TYPE_OPTIONAL) {
         /* DESIGN: a constant of a `?T` is the value of its `T`, or none.
            Its tree is the struct of the two, with the value and a flag of
@@ -604,11 +613,11 @@ void lower_store_constant(struct lowerer *l, const struct type *t,
         return;
     }
     /* A named function in the form of two words is its code with the
-       context `none`, and `none` of a `?fn` two null words. The test
-       stands before that of an aggregate, whose copy read the two words
-       from a constant that const_tree writes as one pointer, by T239 of
-       docs/audit/tests-findings.md. */
-    if (t->kind == TYPE_FN && t->context) {
+       context `none`, and `none` of a `?fn` or of a `?*I` two null words.
+       The test stands before that of an aggregate, whose copy read the two
+       words from a constant that const_tree writes as one pointer, by T239
+       of docs/audit/tests-findings.md. */
+    if (lower_none_in_first_word(t)) {
         ir_store(l->f, l->b, IR_PTR, lower_constant(l, v, IR_PTR), dest);
         ir_store(l->f, l->b, IR_PTR, ir_int_op(IR_PTR, 0),
                  lower_context_word(l, t, dest));

@@ -1,0 +1,12 @@
+//! A function of an interface has one entry in each table, so it takes no type
+//! parameters. [C-13]
+
+interface Sized
+{
+	fn size<T>(self, x: T) -> int;
+}
+
+fn main() -> int
+{
+	return 0;
+}

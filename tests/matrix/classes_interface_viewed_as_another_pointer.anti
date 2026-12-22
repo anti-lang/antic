@@ -1,0 +1,16 @@
+//! `as` gives no view of the two words.
+
+interface Drawable
+{
+	fn draw(self) -> int;
+}
+
+fn other(d: *Drawable) -> *u8
+{
+	return d as *u8;
+}
+
+fn main() -> int
+{
+	return 0;
+}

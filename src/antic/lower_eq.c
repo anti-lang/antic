@@ -68,6 +68,11 @@ enum lower_part lower_part_of(const struct type *t, struct expr *const *calls,
     if (!lower_is_aggregate(t)) {
         return LOWER_PART_VALUE;
     }
+    /* The object of a pointer to an interface stands where the code of a
+       function does, and `==` compares it alone, by `C-16`. */
+    if (types_is_interface_pointer(t)) {
+        return LOWER_PART_CODE;
+    }
     if (types_is_regex(t)) {
         return LOWER_PART_PATTERN;
     }

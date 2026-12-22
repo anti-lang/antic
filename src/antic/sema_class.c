@@ -1143,6 +1143,121 @@ static void refuse_abstract_values(struct checker *c)
     }
 }
 
+/* The function that t, or a class above it, gives for the function f of
+   an interface: the one of its name that the table of t holds, or that a
+   struct declares. */
+const struct item *sema_implementation(const struct type *t,
+                                       const struct item *f)
+{
+    return types_primary_member(t, &f->name);
+}
+
+/* The interface before the one at index last of t that declares a
+   function of the name of f with another signature, or NULL. */
+static const struct type *other_signature(struct checker *c,
+                                          const struct type *t, size_t last,
+                                          const struct item *f,
+                                          const struct type *type)
+{
+    size_t i;
+    size_t j;
+
+    for (i = 0; i < last; i++) {
+        struct type *iface = t->implements[i];
+        for (j = 0; j < iface->member_count; j++) {
+            const struct item *g = iface->members[j];
+            if (types_same_name(&g->name, &f->name) &&
+                !types_same_besides_self(
+                    sema_member_type_in(c, g->symbol->type, g->owner, iface),
+                    type)) {
+                return iface;
+            }
+        }
+    }
+    return NULL;
+}
+
+/* DESIGN: a type gives each function of the interfaces its header names
+   as a `pub fn` with the same name and signature, by `C-14` of
+   docs/v2-spec.md. One of a base counts, and so does a `pub abstract fn`,
+   which a class below fills. A table entry is that function itself, so
+   any other signature would read arguments that are not there. */
+static void check_implementation(struct checker *c, const struct item *it,
+                                 const struct type *t, size_t index,
+                                 const struct item *f)
+{
+    struct type *iface = t->implements[index];
+    const struct item *m = sema_implementation(t, f);
+    struct pos pos = it->name_pos;
+    const struct type *other;
+    struct type *want;
+    struct type *got;
+    struct text wanted = {0};
+    struct text given = {0};
+    size_t i;
+    bool same;
+
+    if (f->symbol == NULL || sema_is_error(f->symbol->type)) {
+        return;
+    }
+    want = sema_member_type_in(c, f->symbol->type, f->owner, iface);
+    other = other_signature(c, t, index, f, want);
+    if (other != NULL) {
+        sema_error_at(c, pos, "`%s` and `%s` declare `%.*s` with two "
+                      "signatures, and `%s` implements both", sema_tn(other),
+                      sema_tn(iface), (int)f->name.length, f->name.text,
+                      sema_tn(t));
+        return;
+    }
+    types_signature(&wanted, want, true);
+    if (m == NULL || m->vis != VIS_PUB || !m->has_self ||
+        m->type_param_count > 0) {
+        sema_error_at(c, m != NULL && m->owner == it ? m->name_pos : pos,
+                      "`%s` implements `%s` and gives no `pub fn %.*s` of the "
+                      "signature `%s`", sema_tn(t), sema_tn(iface),
+                      (int)f->name.length, f->name.text, text_cstr(&wanted));
+        text_free(&wanted);
+        return;
+    }
+    if (m->symbol == NULL || sema_is_error(m->symbol->type)) {
+        text_free(&wanted);
+        return;
+    }
+    got = sema_member_type_in(c, m->symbol->type, m->owner,
+                              (struct type *)t);
+    same = types_same_besides_self(got, want);
+    for (i = 1; same && i < got->param_count; i++) {
+        same = owns_param(m->symbol, i) == owns_param(f->symbol, i);
+    }
+    if (!same) {
+        types_signature(&given, got, true);
+        sema_error_at(c, m->owner == it ? m->name_pos : pos,
+                      "`%s.%.*s` has the signature `%s`, and `%s` declares "
+                      "`%s`", sema_tn(t), (int)f->name.length, f->name.text,
+                      text_cstr(&given), sema_tn(iface), text_cstr(&wanted));
+        text_free(&given);
+    }
+    text_free(&wanted);
+}
+
+static void check_interfaces(struct checker *c, const struct item *it,
+                             const struct type *t)
+{
+    size_t i;
+    size_t j;
+
+    for (i = 0; i < t->implement_count; i++) {
+        const struct type *iface = t->implements[i];
+        for (j = 0; j < iface->member_count; j++) {
+            const struct item *f = iface->members[j];
+            /* A name declared twice has its message at the interface. */
+            if (sema_find_member(iface, &f->name) == f) {
+                check_implementation(c, it, t, i, f);
+            }
+        }
+    }
+}
+
 void sema_check_classes(struct checker *c)
 {
     const struct module *module = c->module;
@@ -1183,6 +1298,7 @@ void sema_check_classes(struct checker *c)
         check_operator_names(c, it, t);
         check_one_construct(c, it);
         check_qualifiers(c, it, t);
+        check_interfaces(c, it, t);
         require_filled_interfaces(c, it, t);
     }
 }
@@ -1227,6 +1343,7 @@ static size_t table_add(struct table_entry *out, size_t count,
     out[count].params = params;
     out[count].fn = m;
     out[count].runtime = runtime;
+    out[count].iface = NULL;
     return count + 1;
 }
 
@@ -1235,7 +1352,7 @@ size_t sema_table_bound(const struct type *t)
     size_t bound = SEMA_ROOT_COUNT;
 
     for (; t != NULL; t = t->kind == TYPE_CLASS ? t->base : NULL) {
-        bound += t->member_count;
+        bound += t->member_count + t->implement_count;
     }
     return bound;
 }
@@ -1250,6 +1367,13 @@ size_t sema_table_of(const struct type *t, struct table_entry *out)
     }
     if (t->kind == TYPE_CLASS) {
         count = sema_table_of(t->base, out);
+    }
+    /* The table of an interface starts with the teardown. The type id is
+       the entry after it, and the functions follow. */
+    if (t->kind == TYPE_INTERFACE) {
+        struct name name = {"type id", 7};
+        count = table_add(out, count, name, TABLE_INTERFACE_PARAMS, NULL,
+                          NULL);
     }
     if (t->kind == TYPE_CLASS && t->base == NULL) {
         for (i = 0; i < SEMA_ROOT_COUNT; i++) {
@@ -1279,6 +1403,14 @@ size_t sema_table_of(const struct type *t, struct table_entry *out)
             count = table_add(out, count, m->name, member_params(m), m, NULL);
         }
     }
+    for (i = 0; t->kind == TYPE_CLASS && i < t->implement_count; i++) {
+        out[count].name = t->implements[i]->name;
+        out[count].params = TABLE_INTERFACE_PARAMS;
+        out[count].fn = NULL;
+        out[count].runtime = NULL;
+        out[count].iface = t->implements[i];
+        count++;
+    }
     return count;
 }
 
@@ -1287,6 +1419,15 @@ void sema_entry_signature(const struct table_entry *e, struct text *out)
     if (e->fn != NULL && e->fn->symbol != NULL &&
         e->fn->symbol->type != NULL) {
         types_signature(out, e->fn->symbol->type, e->fn->has_self);
+    }
+}
+
+void sema_entry_name(const struct table_entry *e, struct text *out)
+{
+    if (e->iface != NULL) {
+        types_name_qualified(out, e->iface);
+    } else {
+        text_appendf(out, "%.*s", (int)e->name.length, e->name.text);
     }
 }
 

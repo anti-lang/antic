@@ -436,6 +436,8 @@ size_t lower_table_index(const struct type *t, const struct name *name,
 void lower_note_table_read(struct lowerer *l, const struct type *t,
                            const struct name *name, size_t params,
                            size_t slot);
+void lower_note_table_write(struct lowerer *l, const struct type *t,
+                            const struct type *from);
 struct ir_operand lower_entry_offset(struct lowerer *l, size_t index);
 uint32_t lower_fields_agg(struct lowerer *l, size_t n);
 uint32_t lower_descriptor_agg(struct lowerer *l);
@@ -444,6 +446,47 @@ uint32_t lower_descriptor_agg(struct lowerer *l);
 struct ir_global *lower_module_descriptor(struct lowerer *l,
                                           const char *module);
 uint32_t lower_class_depth(const struct type *t);
+
+/* lower_interface.c: a pointer to an interface, two words, and the table
+   that a type has for each interface it implements. */
+
+/* The global that stands for the interface t. A call through a pointer to
+   it and each table of it name the global, so the passes over the whole
+   program match the two. */
+struct ir_global *lower_interface_mark(struct lowerer *l,
+                                       const struct type *t);
+/* The table of the class or struct t for the interface iface. */
+struct ir_global *lower_implemented_table(struct lowerer *l,
+                                          const struct type *t,
+                                          const struct type *iface);
+/* The tables of t for every interface it and its bases implement, with
+   the record of each for the passes over the whole program. An abstract
+   class has none. */
+void lower_implemented_tables(struct lowerer *l, const struct type *t);
+/* The conversion e of a pointer to a class or a struct to a pointer to an
+   interface, as the address of the two words. */
+struct ir_operand lower_to_interface_pointer(struct lowerer *l,
+                                             const struct expr *e);
+/* The object of the interface pointer at at, and its table into table. */
+struct ir_operand lower_interface_words(struct lowerer *l,
+                                        struct ir_operand at,
+                                        struct ir_operand *table);
+/* The function that the call e through table reaches, and its slot into
+   slot. */
+struct ir_operand lower_interface_entry(struct lowerer *l,
+                                        const struct expr *e, size_t params,
+                                        struct ir_operand table,
+                                        size_t *slot);
+/* The signature of a function of the type fn whose `self` is the object
+   behind an interface pointer. */
+const struct ir_function *lower_interface_signature(struct lowerer *l,
+                                                    const struct type *fn);
+/* The entry of the table of the class t that holds its table for the
+   interface iface, as lower_table_index gives the entry of a function, and
+   the record of a read of it, as lower_note_table_read. */
+size_t lower_interface_index(const struct type *t, const struct type *iface);
+void lower_note_interface_read(struct lowerer *l, const struct type *t,
+                               const struct type *iface, size_t slot);
 /* DESIGN: the end of the name of a part the compiler writes for a class,
    `<Class>.<part>:written`. The init of the class, its table, its
    descriptor and the rest of its data carry it. A function and a static

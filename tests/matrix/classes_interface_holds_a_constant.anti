@@ -1,0 +1,11 @@
+//! An interface holds no constant. [C-13]
+
+interface Sized
+{
+	const SIZE = 1;
+}
+
+fn main() -> int
+{
+	return 0;
+}

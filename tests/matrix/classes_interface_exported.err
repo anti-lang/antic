@@ -1,0 +1,1 @@
+classes_interface_exported.anti:3:8: error: `export` takes a function, a struct, a union, an enum or a constant

@@ -1,0 +1,19 @@
+//! A type names an interface once. [C-14]
+
+interface Drawable
+{
+	fn draw(self) -> int;
+}
+
+class Circle implements Drawable, Drawable
+{
+	pub fn draw(self) -> int
+	{
+		return 1;
+	}
+}
+
+fn main() -> int
+{
+	return 0;
+}

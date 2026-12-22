@@ -1,0 +1,94 @@
+//! `delete` of a pointer to an interface runs the teardown of the type of the
+//! object and frees it. An `own` field holds one, and the teardown of its class
+//! deletes the object. A struct has no teardown and is freed alone. [C-16]
+
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
+
+interface Drawable
+{
+	fn draw(self) -> int;
+}
+
+class Shape implements Drawable
+{
+	pub size: int = 1,
+
+	pub fn draw(self) -> int
+	{
+		return self.size;
+	}
+
+	fn destruct(self)
+	{
+		say("destruct shape", self.size);
+	}
+}
+
+class Circle inherits Shape
+{
+	pub concrete fn draw(self) -> int
+	{
+		return self.size * 10;
+	}
+
+	fn destruct(self)
+	{
+		say("destruct circle", self.size);
+	}
+}
+
+struct Label implements Drawable
+{
+	width: int,
+
+	pub fn draw(self) -> int
+	{
+		return self.width;
+	}
+}
+
+class Holder
+{
+	pub own must: *Drawable,
+	pub own may: ?*Drawable = none,
+	pub count: int = 0,
+}
+
+fn say(what: str, n: int)
+{
+	printf("%.*s %d\n".ptr, what.len as c.int, what.ptr, n as c.int);
+}
+
+fn made(kind: int) -> *Drawable
+{
+	if kind == 0 {
+		return alloc Shape { size: 2 };
+	}
+	if kind == 1 {
+		return alloc Circle { size: 3 };
+	}
+	return alloc Label { width: 4 };
+}
+
+fn main() -> int
+{
+	for kind in 0..3 {
+		let d = made(kind);
+		say("draws", d.draw());
+		delete(d);
+	}
+	say("fields", 0);
+	{
+		let h = Holder { must: made(1), may: made(0) };
+		say("must", h.must.draw());
+		let two = Holder { must: made(2) };
+		say("two", two.must.draw());
+	}
+	let kept = alloc Holder { must: made(0) };
+	delete(kept.must);
+	kept.must = made(1);
+	delete(kept);
+	return 0;
+}

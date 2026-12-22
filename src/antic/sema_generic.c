@@ -243,7 +243,8 @@ static void add_constraint(struct checker *c, struct type *p,
             return;
         }
     }
-    if (t == NULL || t->kind != TYPE_CLASS || !t->has_abstract) {
+    if (t == NULL || (t->kind != TYPE_INTERFACE &&
+                      (t->kind != TYPE_CLASS || !t->has_abstract))) {
         sema_error_at(c, r->pos, "`%.*s` is no hook of the operator table, no "
                       "interface and no constraint",
                       (int)r->name.length, r->name.text);
@@ -424,6 +425,14 @@ static bool meets_iface(struct checker *c, struct type *t,
             }
         }
         return false;
+    }
+    /* DESIGN: a pointer to a struct or a class meets the interfaces of
+       its type, by `G-4` of docs/v2-spec.md. */
+    if (iface->kind == TYPE_INTERFACE) {
+        if (t->kind == TYPE_POINTER && !t->nullable) {
+            t = t->element;
+        }
+        return types_implements(t, iface) != NULL;
     }
     return t->kind == TYPE_CLASS && (sema_descends_from(t, iface) ||
                                      sema_implemented_in(t, iface));
@@ -693,6 +702,7 @@ static bool has_params(const struct type *t, struct ptr_set *answered)
         return t->kind == TYPE_FN && has_params(t->result, answered);
     case TYPE_STRUCT:
     case TYPE_CLASS:
+    case TYPE_INTERFACE:
         if (t->generic != NULL && !ptr_set_add(answered, t)) {
             return false;
         }
@@ -848,6 +858,7 @@ static struct type *subst(struct checker *c, struct type *t,
         return changed ? types_tuple(c->types, params, t->param_count) : t;
     case TYPE_STRUCT:
     case TYPE_CLASS:
+    case TYPE_INTERFACE:
         if (t->generic == NULL) {
             return t;
         }
@@ -1041,6 +1052,12 @@ static void fill_copy(struct checker *c, struct type *copy)
     copy->packed = g->packed;
     copy->align = g->align;
     copy->has_abstract = g->has_abstract;
+    copy->implements = types_alloc_array(c->arena, g->implement_count + 1,
+                                         sizeof *copy->implements);
+    for (i = 0; i < g->implement_count; i++) {
+        copy->implements[i] = subst(c, g->implements[i], &map);
+    }
+    copy->implement_count = g->implement_count;
     fields = types_alloc_array(c->arena, g->field_count + 1, sizeof *fields);
     for (i = 0; i < g->field_count; i++) {
         fields[i] = g->fields[i];
@@ -1595,6 +1612,7 @@ static bool names_param(const struct type *t, const struct type *param,
         return t->kind == TYPE_FN && names_param(t->result, param, answered);
     case TYPE_STRUCT:
     case TYPE_CLASS:
+    case TYPE_INTERFACE:
         if (t->generic != NULL && !ptr_set_add(answered, t)) {
             return false;
         }

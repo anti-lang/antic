@@ -321,7 +321,7 @@ static const char scale_source[] = "pub const SCALE: u64 = 6;\n"
 
 /* The library file of scale_source, byte by byte. */
 static const uint8_t scale_antl[] = {
-    'A', 'N', 'T', 'L', 145, 0, 0, 0,               /* magic, version */
+    'A', 'N', 'T', 'L', 146, 0, 0, 0,               /* magic, version */
     5, 0, 0, 0, 's', 'c', 'a', 'l', 'e',            /* package name */
     5, 0, 0, 0, '0', '.', '0', '.', '0',            /* package version */
     0, 0, 0, 0,                                     /* dependencies */
@@ -383,6 +383,7 @@ static const uint8_t scale_antl[] = {
     0, 255, 255, 255, 255, 0, 0, 0, 0,
     0, 0, 0, 0,
     0, 0, 0, 0,                                     /* classes */
+    0, 0, 0, 0,                                     /* no interface tables */
     0, 0, 0, 0,                                     /* no reads of tables */
     0, 0, 0, 0,                                     /* no writes of tables */
     0, 0, 0, 0,                                     /* no copies of generics */
@@ -1609,13 +1610,13 @@ static void damaged_files(void)
 {
     /* Where the fields a poke below reaches sit, counted back from the
        end of the file. First the counts of the copies of generics, of the
-       writes and of the reads of tables and the count of the classes, two
-       instructions of 53 bytes each and the 15 bytes that open the body.
+       writes and of the reads of tables, of the interface tables and of
+       the classes, two instructions of 53 bytes each and the 15 bytes that open the body.
        Then the one parameter of the signature with its facts, its count,
        the source of the function and its result with its extension. */
     enum {
-        TAIL = 4 + 4 + 4 + 4 + 2 * 53 + 15,
-        MUL_OPERAND = 4 + 4 + 4 + 4 + 2 * 53 - 12,
+        TAIL = 4 + 4 + 4 + 4 + 4 + 2 * 53 + 15,
+        MUL_OPERAND = 4 + 4 + 4 + 4 + 4 + 2 * 53 - 12,
         PARAM_FACTS = TAIL + 4 + 1,
         PARAM_DEREF = TAIL + 4,
         PARAM_EXT = PARAM_FACTS + 4 + 1,
@@ -1634,9 +1635,9 @@ static void damaged_files(void)
     size_t n;
 
     memcpy(copy, scale_antl, sizeof copy);
-    copy[4] = 146;
+    copy[4] = 147;
     refuses_file(copy, sizeof copy,
-                 "has format version 146, and antic reads version 145");
+                 "has format version 147, and antic reads version 146");
     memcpy(copy, scale_antl, sizeof copy);
     copy[3] = 'X';
     refuses_file(copy, sizeof copy, "is not a library file");
@@ -3051,6 +3052,7 @@ static void struct_chain(struct text *b, uint32_t n, bool forward)
         put_u8(b, FIELD_PLAIN);
         put_u8(b, VIS_PUB);
         put_str(b, "");
+        put_u32(b, 0);                  /* no interfaces */
         put_u32(b, 0);                  /* no functions */
         put_u32(b, 0);                  /* no private functions */
         put_u32(b, 0);                  /* no constants */
@@ -3288,6 +3290,7 @@ static void field_of_kind(struct text *b, uint8_t kind, uint8_t holder,
     put_u8(b, form);
     put_u8(b, VIS_PUB);
     put_str(b, "");
+    put_u32(b, 0);                      /* no interfaces */
     put_u32(b, 0);                      /* no functions */
     put_u32(b, 0);                      /* no private functions */
     put_u32(b, 0);                      /* no constants */
@@ -5072,6 +5075,7 @@ static void struct_entry(struct text *e, const struct scale_struct *s)
     put_u8(e, FIELD_PLAIN);
     put_u8(e, VIS_PUB);
     put_str(e, "");
+    put_u32(e, 0);                      /* no interfaces */
     put_u32(e, 0);                      /* no functions */
     put_u32(e, 0);                      /* no private functions */
     put_u32(e, s->value ? 1 : 0);
@@ -5204,6 +5208,7 @@ static bool body_function_reads(uint8_t kind, uint8_t marks,
     put_u8(&e, FIELD_PLAIN);
     put_u8(&e, VIS_PUB);
     put_str(&e, "");
+    put_u32(&e, 0);                     /* no interfaces */
     put_u32(&e, 1);                     /* the function `g` */
     put_str(&e, "g");
     put_str(&e, qualifier);
@@ -5353,6 +5358,147 @@ static void damaged_type_entries(void)
     e.data[e.length - 1] = 1;
     CHECK(!scale_reads(1, &e, NULL));
     text_free(&e);
+}
+
+/* What interface_reads writes of the interface `s0` and of the struct
+   `s1` that implements it. */
+struct scale_interface {
+    uint8_t marks;                      /* of the function `g` of s0 */
+    uint8_t vis;
+    uint32_t type;                      /* the type of that function */
+    uint32_t private_fns;
+    uint32_t implements;                /* the interface that s1 names */
+    uint8_t flags;                      /* the marks of s1 */
+    bool gives;                         /* whether s1 has a `g` */
+    uint32_t given;                     /* and the type of it */
+};
+
+static void put_function(struct text *e, uint32_t type, uint8_t marks,
+                         uint8_t vis)
+{
+    put_str(e, "g");
+    put_str(e, "");
+    put_u32(e, type);
+    put_u8(e, marks);
+    put_u8(e, vis);
+    put_str(e, "");
+    put_u32(e, 0);                      /* no names besides `self` */
+}
+
+/* The type `fn(*T)` of the type at index of, whose pointer has the index
+   at: the pointer and the function. result is the result. */
+static void put_self_function(struct text *e, uint32_t of, uint32_t at,
+                              uint32_t result)
+{
+    put_u8(e, TYPE_POINTER);
+    put_u32(e, of);
+    put_u8(e, 0);
+    put_u8(e, TYPE_FN);
+    put_u32(e, 1);
+    put_u32(e, at);
+    put_u32(e, result);
+    put_u8(e, 0);
+}
+
+/* Whether scale_antl reads with the types of i: 2 is void, 3 the interface
+   s0, 5 `fn(*s0)`, 6 the struct s1, 8 `fn(*s1)` and 10 `fn(*s1) -> uint`. */
+static bool interface_reads(const struct scale_interface *i)
+{
+    struct text e = {0};
+    struct text d = {0};
+    uint32_t k;
+    bool ok;
+
+    put_u8(&e, TYPE_VOID);
+    put_u8(&e, TYPE_INTERFACE);
+    put_str(&e, "scale");
+    put_str(&e, "s0");
+    put_u8(&e, 0);                      /* no generic */
+    put_u32(&e, 1);
+    put_function(&e, i->type, i->marks, i->vis);
+    put_u32(&e, i->private_fns);
+    for (k = 0; k < i->private_fns; k++) {
+        put_str(&e, "p");
+    }
+    put_u32(&e, 0);                     /* no constants */
+    put_self_function(&e, 3, 4, 2);
+    put_u8(&e, TYPE_STRUCT);
+    put_str(&e, "scale");
+    put_str(&e, "s1");
+    put_u8(&e, 0);
+    put_u8(&e, i->flags);
+    put_u64(&e, 0);
+    put_u32(&e, 1);
+    put_str(&e, "f");
+    put_u32(&e, 0);
+    put_u8(&e, 0);
+    put_u8(&e, FIELD_PLAIN);
+    put_u8(&e, VIS_PUB);
+    put_str(&e, "");
+    put_u32(&e, 1);                     /* one interface */
+    put_u32(&e, i->implements);
+    put_u32(&e, i->gives ? 1 : 0);
+    if (i->gives) {
+        put_function(&e, i->given, 0, VIS_PUB);
+    }
+    put_u32(&e, 0);
+    put_u32(&e, 0);
+    put_self_function(&e, 6, 7, 2);
+    put_self_function(&e, 6, 9, 0);
+    put_u32(&d, 0);                     /* g of s0: no default, no `own` */
+    put_u32(&d, 0);
+    put_u8(&d, 0);                      /* the field takes no default */
+    if (i->gives) {
+        put_u32(&d, 0);
+        put_u32(&d, 0);
+    }
+    ok = scale_reads(9, &e, &d);
+    text_free(&e);
+    text_free(&d);
+    return ok;
+}
+
+/* [C-13] [C-14] A function of an interface is public, has no body and takes
+   `self`, and an interface holds nothing else. A type names an interface
+   alone and gives each function of it with its signature, and a union names
+   none. A file that says otherwise is refused, since the table of the type
+   would hold a function that is not there. */
+static void damaged_interfaces(void)
+{
+    const struct scale_interface good = {FN_ABSTRACT, VIS_PUB, 5, 0,
+                                         3, 0, true, 8};
+    struct scale_interface i = good;
+
+    CHECK(interface_reads(&i));
+    i.marks = FN_PLAIN;
+    CHECK(!interface_reads(&i));
+    i.marks = FN_CONCRETE;
+    CHECK(!interface_reads(&i));
+    i.marks = FN_ABSTRACT | 16;
+    CHECK(!interface_reads(&i));
+    i = good;
+    i.vis = VIS_PRIVATE;
+    CHECK(!interface_reads(&i));
+    i = good;
+    i.type = 8;
+    CHECK(!interface_reads(&i));
+    i = good;
+    i.private_fns = 1;
+    CHECK(!interface_reads(&i));
+    i = good;
+    i.implements = 6;
+    CHECK(!interface_reads(&i));
+    i.implements = 11;
+    CHECK(!interface_reads(&i));
+    i = good;
+    i.flags = 1;
+    CHECK(!interface_reads(&i));
+    i = good;
+    i.gives = false;
+    CHECK(!interface_reads(&i));
+    i = good;
+    i.given = 10;
+    CHECK(!interface_reads(&i));
 }
 
 /* The marks of an item take five bits, and a generic and an operator are
@@ -6325,6 +6471,7 @@ void test_modules(void)
     damaged_class_records();
     damaged_struct_entries();
     damaged_struct_functions();
+    damaged_interfaces();
     damaged_enum_bodies();
     damaged_function_marks();
     damaged_item_marks();

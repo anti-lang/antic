@@ -1,0 +1,16 @@
+//! An interface pointer has no elements. [C-13]
+
+interface Drawable
+{
+	fn draw(self) -> int;
+}
+
+fn other(d: *Drawable)
+{
+	let x = d[1];
+}
+
+fn main() -> int
+{
+	return 0;
+}

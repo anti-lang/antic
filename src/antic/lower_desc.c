@@ -50,6 +50,35 @@ size_t lower_table_index(const struct type *t, const struct name *name,
     return found;
 }
 
+size_t lower_interface_index(const struct type *t, const struct type *iface)
+{
+    struct table table = {0};
+    size_t i;
+    size_t found = 0;
+
+    table_of(t, &table);
+    for (i = 0; i < table.count && found == 0; i++) {
+        if (table.entries[i].iface == iface) {
+            found = i + 1;
+        }
+    }
+    free(table.entries);
+    return found;
+}
+
+void lower_note_interface_read(struct lowerer *l, const struct type *t,
+                               const struct type *iface, size_t slot)
+{
+    struct text named = {0};
+    struct name name;
+
+    types_name_qualified(&named, iface);
+    name.text = text_cstr(&named);
+    name.length = named.length;
+    lower_note_table_read(l, t, &name, TABLE_INTERFACE_PARAMS, slot);
+    text_free(&named);
+}
+
 /* DESIGN: by the second answer of "Answers of 2026-11-12" in
    docs/decisions.md, the library file of the module names each function
    its code reads from the table of a class of another module, so the
@@ -59,9 +88,10 @@ size_t lower_table_index(const struct type *t, const struct name *name,
    compiler declares belong to the compiler, so neither takes a record. A
    copy of a generic takes none either. Each module that reads the table
    of a copy writes the copy and its table as well, so the record of
-   that table, by the DESIGN of note_table_write, covers the read. By the
+   that table, by the DESIGN of lower_note_table_write, covers the read. By the
    third answer of the same answers, the record carries the signature of
-   the entry as well. */
+   the entry as well. A pointer to a copy of an interface may stand in a
+   module that writes no table of it, so its record names the generic. */
 void lower_note_table_read(struct lowerer *l, const struct type *t,
                            const struct name *name, size_t params,
                            size_t slot)
@@ -72,8 +102,13 @@ void lower_note_table_read(struct lowerer *l, const struct type *t,
     char *class_name;
     char *function;
 
-    if (t->base == NULL || t->generic != NULL || types_is_declared(t) ||
-        lower_name_is(&t->module, l->module_name)) {
+    if (t->kind == TYPE_INTERFACE) {
+        t = t->generic != NULL ? t->generic : t;
+    } else if (t->base == NULL || t->generic != NULL ||
+               types_is_declared(t)) {
+        return;
+    }
+    if (lower_name_is(&t->module, l->module_name)) {
         return;
     }
     table_of(t, &table);
@@ -97,15 +132,18 @@ void lower_note_table_read(struct lowerer *l, const struct type *t,
    compiler and come from none. */
 static bool foreign_class(const struct lowerer *l, const struct type *t)
 {
-    return t != NULL && t->kind == TYPE_CLASS && t->base != NULL &&
-           !types_is_declared(t) && !lower_name_is(&t->module, l->module_name);
+    return t != NULL &&
+           (t->kind == TYPE_INTERFACE ||
+            (t->kind == TYPE_CLASS && t->base != NULL &&
+             !types_is_declared(t))) &&
+           !lower_name_is(&t->module, l->module_name);
 }
 
 /* DESIGN: by "Answers of 2026-11-12" in docs/decisions.md, the library
    file of the module carries the table of each class of another module
    that a table it writes was laid out against, the DESIGN of struct
    ir_table_write. The table of t takes its entries from the chain of
-   from, t itself or the interface of one of its sub-objects. The record
+   from, t itself or an interface of it. The record
    names the nearest class of another module in that chain. Every class
    between t and it belongs to the module, whose file the later file of
    no other module changes, and the table of that class holds the
@@ -119,8 +157,8 @@ static bool foreign_class(const struct lowerer *l, const struct type *t)
    by the third answer of the same answers. That of a copy is the one of
    its generic, whose types the reader compares, since the arguments
    stand in the types of the copy alone. */
-static void note_table_write(struct lowerer *l, const struct type *t,
-                             const struct type *from)
+void lower_note_table_write(struct lowerer *l, const struct type *t,
+                            const struct type *from)
 {
     const struct type *b = from;
     struct table table = {0};
@@ -150,7 +188,12 @@ static void note_table_write(struct lowerer *l, const struct type *t,
         copy = alloc_zeroed(signature.length + 1, 1);
         memcpy(copy, text_cstr(&signature), signature.length);
         text_free(&signature);
-        slots[i].function = lower_cstr(&table.entries[i].name);
+        {
+            struct text named = {0};
+            sema_entry_name(&generic.entries[i], &named);
+            slots[i].function = lower_copy_text(&named);
+            text_free(&named);
+        }
         slots[i].params = (uint32_t)table.entries[i].params;
         slots[i].signature = copy;
     }
@@ -374,9 +417,10 @@ static uint64_t type_id_of(const struct type *t)
 
     /* DESIGN: a Match holds slices of a searched text and has no `==`, so
        its type id is none. A Regex has one of its own, compared by its
-       text and its mode. `serialize` and `deserialize` pass over all of
+       text and its mode. A pointer to an interface has two words and none
+       either, since a walk reads a pointer as one. `serialize` and `deserialize` pass over all of
        them, since no text carries one. */
-    if (types_is_match(t)) {
+    if (types_is_match(t) || types_is_interface_pointer(t)) {
         return TYPE_ID_NONE;
     }
     if (types_is_regex(t)) {
@@ -1272,7 +1316,7 @@ struct ir_global *lower_class_table(struct lowerer *l, const struct type *t)
     if (g != NULL) {
         return g;
     }
-    note_table_write(l, t, t);
+    lower_note_table_write(l, t, t);
     table_of(t, &table);
     value = ir_const_agg(m, ir_aggregate(lower_table_agg(l, table.count + 1)),
                          table.count + 1);
@@ -1290,7 +1334,11 @@ struct ir_global *lower_class_table(struct lowerer *l, const struct type *t)
                 ? lower_written_copy(l, t)
                 : NULL;
         value->items[i + 1].scalar = IR_PTR;
-        if (written != NULL) {
+        if (table.entries[i].iface != NULL) {
+            value->items[i + 1].kind = IR_CONST_ADDR;
+            value->items[i + 1].global =
+                lower_implemented_table(l, t, table.entries[i].iface)->index;
+        } else if (written != NULL) {
             value->items[i + 1].kind = IR_CONST_FUNC;
             value->items[i + 1].global = written->index;
         } else if (fn != NULL && fn->symbol != NULL && lower_has_body(fn)) {
@@ -1330,7 +1378,7 @@ struct ir_global *lower_interface_table(struct lowerer *l,
     if (g != NULL) {
         return g;
     }
-    note_table_write(l, t, sub->type);
+    lower_note_table_write(l, t, sub->type);
     table_of(sub->type, &table);
     value = ir_const_agg(m, ir_aggregate(lower_table_agg(l, table.count + 1)),
                          table.count + 1);

@@ -1,0 +1,17 @@
+//! A union implements no interface. [C-14]
+
+interface Drawable
+{
+	fn draw(self) -> int;
+}
+
+union Bits implements Drawable
+{
+	a: int,
+	b: f64,
+}
+
+fn main() -> int
+{
+	return 0;
+}

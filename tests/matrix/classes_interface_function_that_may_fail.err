@@ -1,0 +1,1 @@
+classes_interface_function_that_may_fail.anti:12:9: error: `Circle.draw` has the signature `fn() -> int may fail`, and `Drawable` declares `fn() -> int`

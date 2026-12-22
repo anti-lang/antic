@@ -451,6 +451,9 @@ static bool comparable_pointers(const struct type *a, const struct type *b)
     if (a->kind != TYPE_POINTER || b->kind != TYPE_POINTER) {
         return false;
     }
+    if (types_is_interface_pointer(a) && types_is_interface_pointer(b)) {
+        return true;
+    }
     return a->element == b->element ||
            (a->element->kind == TYPE_CLASS && b->element->kind == TYPE_CLASS);
 }

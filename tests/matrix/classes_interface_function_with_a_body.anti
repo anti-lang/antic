@@ -1,0 +1,14 @@
+//! A function of an interface has no body. [C-13]
+
+interface Sized
+{
+	fn size(self) -> int
+	{
+		return 1;
+	}
+}
+
+fn main() -> int
+{
+	return 0;
+}

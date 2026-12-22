@@ -15,7 +15,7 @@
    file. It stores enum values of types.h, sema.h and ir.h. These checks
    fail when one of them changes, and the version changes with it. */
 _Static_assert(TYPE_STRUCT == 23, "raise ANTL_VERSION, then update this");
-_Static_assert(TYPE_OPTIONAL == 28, "raise ANTL_VERSION, then update this");
+_Static_assert(TYPE_INTERFACE == 29, "raise ANTL_VERSION, then update this");
 _Static_assert(SYMBOL_GLOBAL == 7, "raise ANTL_VERSION, then update this");
 _Static_assert(CONST_SYMBOLIC == 8, "raise ANTL_VERSION, then update this");
 _Static_assert(SYMBOLIC_CAST == 4, "raise ANTL_VERSION, then update this");

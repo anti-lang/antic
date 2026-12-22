@@ -1,0 +1,12 @@
+//! An interface pointer has no default.
+
+interface Drawable
+{
+	fn draw(self) -> int;
+}
+
+fn main() -> int
+{
+	let d: *Drawable;
+	return 0;
+}

@@ -1,0 +1,16 @@
+//! `*` of an interface pointer reads nothing. [C-13]
+
+interface Drawable
+{
+	fn draw(self) -> int;
+}
+
+fn other(d: *Drawable)
+{
+	let x = *d;
+}
+
+fn main() -> int
+{
+	return 0;
+}

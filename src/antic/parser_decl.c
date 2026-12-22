@@ -446,7 +446,13 @@ static struct item *member_level(struct parser *p, const struct item *owner)
         parser_next(p);
         m->is_operator = true;
     }
-    if (parser_accept(p, TOKEN_ABSTRACT)) {
+    /* DESIGN: a function of an interface is public and has no body, by
+       `C-13` of docs/v2-spec.md, so it reads as a `pub abstract fn` that
+       writes neither word. */
+    if (owner->kind == ITEM_INTERFACE) {
+        m->contract = FN_ABSTRACT;
+        m->vis = VIS_PUB;
+    } else if (parser_accept(p, TOKEN_ABSTRACT)) {
         m->contract = FN_ABSTRACT;
     } else if (parser_accept(p, TOKEN_CONCRETE)) {
         m->contract = FN_CONCRETE;
@@ -529,10 +535,58 @@ static struct item *member_level(struct parser *p, const struct item *owner)
     if (!parser_header_clauses(p)) {
         return NULL;
     }
+    if (owner->kind == ITEM_INTERFACE && parser_check(p, TOKEN_LBRACE)) {
+        parser_error_here(p, "a function of an interface has no body");
+        return NULL;
+    }
     if (m->contract == FN_ABSTRACT) {
         return parser_expect(p, TOKEN_SEMICOLON) ? m : NULL;
     }
     return (m->body = parser_block(p)) == NULL ? NULL : m;
+}
+
+/* One function of the interface it, `fn draw(self);`, or NULL after an
+   error. */
+static struct item *interface_function(struct parser *p,
+                                       const struct item *it)
+{
+    if (parser_check(p, TOKEN_PUB) || parser_check(p, TOKEN_ABSTRACT)) {
+        parser_error_here(p, "a function of an interface is public and has "
+                             "no body, so it is written `fn` alone");
+        return NULL;
+    }
+    if (!parser_check(p, TOKEN_FN)) {
+        parser_error_here(p, "an interface holds functions alone");
+        return NULL;
+    }
+    if (parser_peek_at(p, 2)->kind == TOKEN_LT) {
+        parser_error_here(p, "a function of an interface takes no type "
+                             "parameters, since one table entry holds it");
+        return NULL;
+    }
+    if (parser_peek_at(p, 2)->kind == TOKEN_LPAREN &&
+        parser_peek_at(p, 3)->kind != TOKEN_SELF) {
+        parser_error_here(p, "a function of an interface takes `self`");
+        return NULL;
+    }
+    return member_level(p, it);
+}
+
+/* The functions of the interface it, up to its `}`. */
+bool parser_interface_functions(struct parser *p, struct item *it)
+{
+    struct list list = {NULL, 0, 0, sizeof(struct item *)};
+
+    while (!parser_check(p, TOKEN_RBRACE) && !parser_check(p, TOKEN_EOF)) {
+        struct item *m = interface_function(p, it);
+        if (m == NULL) {
+            free(list.data);
+            return false;
+        }
+        parser_list_push(&list, &m);
+    }
+    it->members = parser_list_finish(p, &list, &it->member_count);
+    return true;
 }
 
 /* A member with the clauses of its header closed over it. */
@@ -594,6 +648,7 @@ bool parser_starts_type(const struct parser *p)
         case TOKEN_UNION:
         case TOKEN_ENUM:
         case TOKEN_CLASS:
+        case TOKEN_INTERFACE:
             return true;
         case TOKEN_PUB:
         case TOKEN_EXPORT:

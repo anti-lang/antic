@@ -1,0 +1,11 @@
+//! A function of an interface takes `self`. [C-13]
+
+interface Sized
+{
+	fn size() -> int;
+}
+
+fn main() -> int
+{
+	return 0;
+}

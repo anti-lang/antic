@@ -1,0 +1,19 @@
+//! A function that fills an interface is public. [C-14]
+
+interface Drawable
+{
+	fn draw(self) -> int;
+}
+
+class Circle implements Drawable
+{
+	fn draw(self) -> int
+	{
+		return 1;
+	}
+}
+
+fn main() -> int
+{
+	return 0;
+}

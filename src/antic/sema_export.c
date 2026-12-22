@@ -85,6 +85,9 @@ static bool c_representable(const struct type *t, bool field,
             *hidden = t;
         }
         return t->item_exported;
+    /* C has no table of an interface, by `P-10` of docs/v2-spec.md. */
+    case TYPE_INTERFACE:
+        return false;
     default:
         return true;
     }
@@ -831,7 +834,7 @@ void sema_interface(const struct module *module, const char *module_name,
         struct item *it = module->stripped[i];
         if (it->type_param_count > 0 && it->symbol != NULL &&
             (it->kind == ITEM_FN || it->kind == ITEM_STRUCT ||
-             it->kind == ITEM_CLASS)) {
+             it->kind == ITEM_CLASS || it->kind == ITEM_INTERFACE)) {
             out->generics[out->generic_count++] = it;
         }
     }

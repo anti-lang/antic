@@ -1,0 +1,1 @@
+classes_interface_function_of_another_signature_in_a_struct.anti:12:9: error: `Label.draw` has the signature `fn() -> i32`, and `Drawable` declares `fn() -> int`

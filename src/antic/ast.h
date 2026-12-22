@@ -650,7 +650,8 @@ enum item_kind {
     ITEM_CONST,
     ITEM_ENUM,
     ITEM_CLASS,
-    ITEM_VAR                        /* `let calls: int = 0;` */
+    ITEM_VAR,                       /* `let calls: int = 0;` */
+    ITEM_INTERFACE                  /* `interface Drawable { fn draw(self); }` */
 };
 
 /* A function of a class body against the contracts of its chain. */
@@ -708,6 +709,9 @@ struct item {
        `inherits Iterable<T>`. */
     struct type_expr **base_args;
     size_t base_arg_count;
+    /* ITEM_CLASS, ITEM_STRUCT: the interfaces after `implements`. */
+    struct type_expr **implements;
+    size_t implement_count;
     bool is_abstract;               /* ITEM_CLASS, or ITEM_FN in a body */
     bool is_operator;               /* ITEM_FN that an operator calls */
     enum visibility vis;

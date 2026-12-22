@@ -1,0 +1,1 @@
+classes_interface_not_implemented.anti:19:21: error: expected `*Drawable`, found `*Circle`

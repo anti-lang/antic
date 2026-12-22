@@ -275,12 +275,21 @@ uint64_t sema_declared_align(const struct type *t);
    signature everywhere but the statics. Two statics of one name and of
    different parameters take two entries. Lowering and
    the reader of a library file both take the table from sema_table_of. */
+/* DESIGN: a slot for each interface that a level names after `implements`
+   follows the functions of that level, by `C-15` of docs/v2-spec.md. It
+   holds the table of the class for the interface. A pointer to a base
+   then converts to an interface pointer with the table of the class of
+   the object, which it reads at one slot in every class of the chain. */
 struct table_entry {
     struct name name;
     size_t params;
     const struct item *fn;
     const char *runtime;
+    const struct type *iface;   /* the interface of its slot, or NULL */
 };
+
+/* The parameters of the entry of an interface, which no function has. */
+#define TABLE_INTERFACE_PARAMS UINT32_MAX
 
 /* The most entries the table of t can hold, which bounds the out array
    of sema_table_of. */
@@ -294,6 +303,13 @@ size_t sema_table_of(const struct type *t, struct table_entry *out);
    signature of such an entry, and a function that replaces it has the
    same. */
 void sema_entry_signature(const struct table_entry *e, struct text *out);
+/* Append the name that a record of the entry e carries to out: that of its
+   function, or the name of its interface with the path of its module. */
+void sema_entry_name(const struct table_entry *e, struct text *out);
+/* The function that the struct or class t, or a class above it, gives for
+   the function f of an interface it implements, or NULL. */
+const struct item *sema_implementation(const struct type *t,
+                                       const struct item *f);
 /* Fill out with the interface of a checked module. The items are new
    symbols whose home is out. */
 void sema_interface(const struct module *module, const char *module_name,

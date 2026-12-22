@@ -1,0 +1,1 @@
+classes_interface_viewed_as_another_pointer.anti:10:9: error: cannot convert `*Drawable` to `*u8`

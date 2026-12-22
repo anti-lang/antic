@@ -1,0 +1,10 @@
+//! `implements` is followed by the name of an interface. [C-14]
+
+class Circle implements 3
+{
+}
+
+fn main() -> int
+{
+	return 0;
+}

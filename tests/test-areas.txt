@@ -95,6 +95,7 @@ src/antic/lower_error.c programs errors core
 src/antic/lower_expr.c programs values ownership errors core
 src/antic/lower_function.c programs closures threads errors core
 src/antic/lower_hash.c programs operators core
+src/antic/lower_interface.c classes core
 src/antic/lower_lowerer.h programs ownership core
 src/antic/lower_owning.c programs ownership generics core
 src/antic/lower_pattern.c programs patterns core

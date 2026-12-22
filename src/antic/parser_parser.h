@@ -170,6 +170,9 @@ void parser_refuse_type(struct parser *p, const struct item *body);
 /* One function or constant of a body. */
 struct item *parser_member(struct parser *p, const struct item *owner);
 bool parser_members_of(struct parser *p, struct item *it);
+/* The functions of the interface it up to its `}`, into it->members.
+   Returns false after an error. */
+bool parser_interface_functions(struct parser *p, struct item *it);
 bool parser_struct_field_only(struct parser *p, const struct item *it);
 bool parser_struct_members(struct parser *p, struct item *it);
 bool parser_no_field_clause(struct parser *p);

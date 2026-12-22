@@ -318,7 +318,20 @@ static void const_value(struct text *out, const struct const_value *v)
     }
 }
 
-/* The declaration of a struct, a union, a class or an enum. */
+/* The interfaces that the header of t names, in its order. */
+static void implemented(struct text *out, const struct type *t)
+{
+    size_t i;
+
+    for (i = 0; i < t->implement_count; i++) {
+        text_append(out, i == 0 ? " implements " : ", ");
+        types_name_doc(out, t->implements[i], spelled_now, quals_now,
+                       qual_count_now);
+    }
+}
+
+/* The declaration of a struct, a union, a class, an interface or an
+   enum. */
 static void type_signature(struct text *out, const struct name *name,
                            const struct type *t)
 {
@@ -348,6 +361,12 @@ static void type_signature(struct text *out, const struct name *name,
             types_name_doc(out, t->base, spelled_now, quals_now,
                            qual_count_now);
         }
+        implemented(out, t);
+        break;
+    case TYPE_INTERFACE:
+        text_appendf(out, "pub interface %.*s", (int)name->length,
+                     name->text);
+        type_params(out, t);
         break;
     default:
         text_append(out, "pub ");
@@ -359,6 +378,7 @@ static void type_signature(struct text *out, const struct name *name,
         text_appendf(out, "%s %.*s", t->is_union ? "union" : "struct",
                      (int)name->length, name->text);
         type_params(out, t);
+        implemented(out, t);
         break;
     }
 }
@@ -495,8 +515,11 @@ static void body_entries(struct doc_entry *item, const struct type *t)
         one = entry_add(&item->members, &item->member_count,
                         &item->member_capacity);
         text_append_bytes(&one->name, m->name.text, m->name.length);
-        text_append(&one->signature, "pub ");
-        if (m->contract == FN_ABSTRACT) {
+        /* A function of an interface is written `fn` alone. */
+        if (t->kind != TYPE_INTERFACE) {
+            text_append(&one->signature, "pub ");
+        }
+        if (t->kind != TYPE_INTERFACE && m->contract == FN_ABSTRACT) {
             text_append(&one->signature, "abstract ");
         } else if (m->contract == FN_CONCRETE) {
             text_append(&one->signature, "concrete ");

@@ -1,0 +1,24 @@
+//! A `?*C` that may be `none` converts to a `?*I` alone.
+
+interface Drawable
+{
+	fn draw(self) -> int;
+}
+
+class Circle implements Drawable
+{
+	pub fn draw(self) -> int
+	{
+		return 1;
+	}
+}
+
+fn other(c: ?*Circle) -> *Drawable
+{
+	return c;
+}
+
+fn main() -> int
+{
+	return 0;
+}

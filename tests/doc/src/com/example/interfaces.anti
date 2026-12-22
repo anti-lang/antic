@@ -1,0 +1,54 @@
+//! Interfaces and the types that implement them.
+
+import anti.lang;
+
+/// What draws itself.
+pub interface Drawable
+{
+	/// Draw at `x`.
+	fn draw(self, x: int) -> int;
+	fn close(self) may fail;
+}
+
+/// What maps one value to another.
+pub interface Mapper<A, B>
+{
+	fn map(self, x: A) -> B;
+}
+
+/// A label.
+pub struct Label implements Drawable
+{
+	width: int,
+
+	pub fn draw(self, x: int) -> int
+	{
+		return x + self.width;
+	}
+
+	pub fn close(self) may fail
+	{
+		fail "stuck";
+	}
+}
+
+/// A counter.
+pub class Counter implements Drawable, Mapper<int, str>
+{
+	count: int = 0,
+
+	pub fn draw(self, x: int) -> int
+	{
+		return x + self.count;
+	}
+
+	pub fn close(self) may fail
+	{
+		fail "stuck";
+	}
+
+	pub fn map(self, x: int) -> str
+	{
+		return "one";
+	}
+}

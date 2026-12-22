@@ -486,6 +486,33 @@ static bool refuse_other_literal(struct checker *c, const struct expr *e,
     return true;
 }
 
+/* Whether a value of type got reaches the interface pointer to: `*C` and
+   `?*C` of a struct or a class that implements it, by `C-15` of
+   docs/v2-spec.md. */
+static bool reaches_interface(const struct type *got, const struct type *to)
+{
+    return types_is_interface_pointer(to) && got->kind == TYPE_POINTER &&
+           types_implements(got->element, to->element) != NULL;
+}
+
+/* DESIGN: the conversion to an interface pointer changes the value, one
+   word into two, so the tree writes it as an `as`. e becomes the cast and
+   the value it held moves below it. Every pass then reads the two words
+   as the type of the node says. */
+static void to_interface(struct checker *c, struct expr *e, struct type *to)
+{
+    struct expr *held = sema_new_node(c, e->kind, e->pos);
+    struct expr *cast = sema_new_node(c, EXPR_CAST, e->pos);
+
+    *held = *e;
+    if (held->kind == EXPR_CALL && held->as.call.out == e) {
+        held->as.call.out = held;
+    }
+    cast->as.cast.operand = held;
+    cast->type = to;
+    *e = *cast;
+}
+
 /* Whether e, a value of type got, stands where the context expects
    expected. A value that does not is reported. */
 bool sema_require(struct checker *c, struct expr *e, struct type *got,
@@ -566,6 +593,14 @@ bool sema_require(struct checker *c, struct expr *e, struct type *got,
             sema_error_may_be_none(c, e, got);
             return false;
         }
+    }
+    if (reaches_interface(got, expected)) {
+        if (got->nullable && !expected->nullable) {
+            sema_error_may_be_none(c, e, got);
+            return false;
+        }
+        to_interface(c, e, expected);
+        return true;
     }
     /* The conversion of a pointer to its base and the widening to `?*T`
        compose: a `*Circle` reaches a `?*Shape` parameter. */
@@ -721,6 +756,12 @@ static struct type *check_unary(struct checker *c, struct expr *e,
         if (t->kind != TYPE_POINTER) {
             sema_error_at(c, e->pos, "unary `*` needs a pointer, found `%s`",
                           sema_tn(t));
+            return sema_builtin(c, TYPE_ERROR);
+        }
+        /* An interface has no value to read, by `C-13`. */
+        if (types_is_interface_pointer(t)) {
+            sema_error_at(c, e->pos, "`%s` is an interface and no value has "
+                          "it, so `*` reads nothing", sema_tn(t->element));
             return sema_builtin(c, TYPE_ERROR);
         }
         /* DESIGN: `*` of the result of `alloc` reads the value of a new
@@ -1145,6 +1186,17 @@ static struct type *check_cast(struct checker *c, struct expr *e)
        the `as` out. */
     if (from == to) {
         return to;
+    }
+    /* `p as *I` names the conversion that a context expecting `*I` makes.
+       No other `as` gives or takes the two words, by `T-13` of
+       docs/v2-spec.md. */
+    if (reaches_interface(from, to) && (!from->nullable || to->nullable)) {
+        return to;
+    }
+    if (types_is_interface_pointer(from) || types_is_interface_pointer(to)) {
+        sema_error_at(c, e->pos, "cannot convert `%s` to `%s`", sema_tn(from),
+                      sema_tn(to));
+        return sema_builtin(c, TYPE_ERROR);
     }
     /* DESIGN: a value of a parameter that `Float` constrains is an `f32`
        or an `f64` in every copy, so `as` converts it to and from an
@@ -1682,6 +1734,10 @@ static struct type *check_index(struct checker *c, struct expr *e,
     case TYPE_SLICE:
         return t->element;
     case TYPE_POINTER:
+        if (types_is_interface_pointer(t)) {
+            sema_error_at(c, e->pos, "cannot index `%s`", sema_tn(t));
+            return sema_builtin(c, TYPE_ERROR);
+        }
         return sema_usable_pointer(c, e->as.index.base, t)->element;
     case TYPE_STR:
         return sema_builtin(c, TYPE_U8);
@@ -1881,7 +1937,8 @@ static struct type *check_object(struct checker *c, struct expr *e)
         return refuse_ending(c, e, what) ? sema_builtin(c, TYPE_ERROR)
                                          : sema_builtin(c, TYPE_VOID);
     }
-    if (t->kind != TYPE_POINTER || t->element->kind != TYPE_CLASS) {
+    if (t->kind != TYPE_POINTER || (t->element->kind != TYPE_CLASS &&
+                                    t->element->kind != TYPE_INTERFACE)) {
         sema_error_at(c, e->as.object.operand->pos,
                       "`%s` needs a class pointer, found `%s`", what,
                       sema_tn(t));
@@ -2171,7 +2228,8 @@ static struct type *check_expr_inner(struct checker *c, struct expr *e,
         return types_pointer_nullable(c->types, t);
     case EXPR_FREE:
         t = sema_check_expr(c, e->as.free_pointer, NULL);
-        if (!sema_is_error(t) && t->kind != TYPE_POINTER) {
+        if (!sema_is_error(t) && (t->kind != TYPE_POINTER ||
+                                  types_is_interface_pointer(t))) {
             sema_error_at(c, e->as.free_pointer->pos,
                           "`free` needs a pointer, found `%s`", sema_tn(t));
             return sema_builtin(c, TYPE_ERROR);

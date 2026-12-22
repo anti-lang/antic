@@ -1534,6 +1534,7 @@ static void remove_unused_functions(struct ir_module *m, const char *entry,
         ir_class_free(m->classes[i]);
     }
     m->class_count = 0;
+    m->interface_table_count = 0;
     for (i = 0; i < m->function_count; i++) {
         if (live[i]) {
             map[i] = (uint32_t)n;

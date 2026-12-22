@@ -1,0 +1,1 @@
+classes_interface_read_through.anti:10:10: error: `Drawable` is an interface and no value has it, so `*` reads nothing

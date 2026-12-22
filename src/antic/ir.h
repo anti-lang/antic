@@ -498,6 +498,13 @@ struct ir_class {
     size_t subtable_count;
 };
 
+/* The table that a type has for an interface it implements. The calls
+   through a pointer to the interface name the same global as interface. */
+struct ir_interface_table {
+    uint32_t interface;             /* the global of the interface */
+    uint32_t table;                 /* the global of the table */
+};
+
 /* DESIGN: by the second answer of "Answers of 2026-11-12" in
    docs/decisions.md, a library file names each function its code reads
    from the table of a class of another module. A call through a table
@@ -585,6 +592,8 @@ struct ir_module {
     struct ir_class **classes;
     size_t class_count;
     size_t class_capacity;
+    struct ir_interface_table *interface_tables;
+    size_t interface_table_count;
     /* --memory-checks: memcheck_function puts a check before every load
        and store, a call of one of these two functions. memcheck_declare
        of src/antic/memcheck.c sets all three. */
@@ -833,6 +842,11 @@ struct ir_class *ir_class_add(struct ir_module *m, const char *module,
    the field of the sub-object. */
 void ir_class_subtable(struct ir_class *c, uint32_t interface,
                        uint32_t table, uint32_t agg, uint32_t field);
+
+/* Add to m the record of a table of an interface: the global of the
+   interface and the global of the table. */
+void ir_interface_table_add(struct ir_module *m, uint32_t interface,
+                            uint32_t table);
 
 /* Room for an aggregate constant of count items, in the memory pool. */
 struct ir_const *ir_const_agg(struct ir_module *m, struct ir_vtype type,

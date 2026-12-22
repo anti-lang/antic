@@ -667,10 +667,31 @@ static bool begins_operand(const struct angles *a, size_t at)
     }
 }
 
+/* Whether the comma at the token index at parts the names after
+   `implements` in the header of a type. */
+static bool after_implements(const struct angles *a, size_t at)
+{
+    while (at > 0) {
+        switch (angle_kind(a, --at)) {
+        case TOKEN_IMPLEMENTS:
+            return true;
+        case TOKEN_LBRACE:
+        case TOKEN_RBRACE:
+        case TOKEN_LPAREN:
+        case TOKEN_RPAREN:
+        case TOKEN_SEMICOLON:
+            return false;
+        default:
+            break;
+        }
+    }
+    return false;
+}
+
 /* Whether the name at the token index at stands where a type does:
    after `:`, `->`, a pointer, a bracket, `alloc`, `as`, `is`, `inherits`,
-   `size_of(` or `alloc(`. end is the token after the list that follows
-   the name. */
+   `size_of(` or `alloc(`, or in the list after `implements`. end is the
+   token after the list that follows the name. */
 static bool type_position(const struct angles *a, size_t at, size_t end)
 {
     enum token_kind before;
@@ -710,7 +731,10 @@ static bool type_position(const struct angles *a, size_t at, size_t end)
     case TOKEN_AS:
     case TOKEN_IS:
     case TOKEN_INHERITS:
+    case TOKEN_IMPLEMENTS:
         return true;
+    case TOKEN_COMMA:
+        return after_implements(a, at - 1);
     case TOKEN_LPAREN:
         return at >= 2 && (angle_kind(a, at - 2) == TOKEN_SIZE_OF ||
                            angle_kind(a, at - 2) == TOKEN_ALLOC);
@@ -749,7 +773,7 @@ static void mark_angles(struct piece_list *l, const char *src)
         }
         before = i >= 2 ? angle_kind(&a, i - 2) : TOKEN_EOF;
         declaration = before == TOKEN_FN || before == TOKEN_STRUCT ||
-                      before == TOKEN_CLASS;
+                      before == TOKEN_CLASS || before == TOKEN_INTERFACE;
         a.half = false;
         a.mark_count = 0;
         if (!angle_list(&a, &end, declaration) || a.half) {
@@ -1205,6 +1229,7 @@ static bool item_word(enum token_kind kind)
     case TOKEN_CLASS:
     case TOKEN_ENUM:
     case TOKEN_FN:
+    case TOKEN_INTERFACE:
     case TOKEN_STRUCT:
     case TOKEN_TESTS:
     case TOKEN_UNION:

@@ -1,0 +1,69 @@
+//! The library module of `classes_interface_across.anti`: two interfaces, a
+//! generic one among them, and the types that implement them.
+
+pub interface Drawable
+{
+	fn draw(self) -> int;
+	fn scale(self, by: int);
+}
+
+pub interface Mapper<T>
+{
+	fn map(self, x: T) -> T;
+}
+
+pub class Shape implements Drawable
+{
+	pub size: int = 1,
+
+	pub fn draw(self) -> int
+	{
+		return self.size;
+	}
+
+	pub fn scale(self, by: int)
+	{
+		self.size = self.size * by;
+	}
+}
+
+pub struct Label implements Drawable
+{
+	width: int,
+
+	pub fn draw(self) -> int
+	{
+		return self.width + 1000;
+	}
+
+	pub fn scale(self, by: int)
+	{
+		self.width = self.width + by;
+	}
+}
+
+pub class Adder<T: add> implements Mapper<T>
+{
+	pub by: T,
+
+	pub fn map(self, x: T) -> T
+	{
+		return x + self.by;
+	}
+}
+
+pub fn drawn(d: *Drawable) -> int
+{
+	d.scale(2);
+	return d.draw();
+}
+
+pub fn mapped<T>(m: *Mapper<T>, x: T) -> T
+{
+	return m.map(x);
+}
+
+pub fn as_drawable(s: *Shape) -> *Drawable
+{
+	return s;
+}

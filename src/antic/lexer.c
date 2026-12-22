@@ -69,6 +69,7 @@ static const struct kind_info kinds[TOKEN_KIND_COUNT] = {
     [TOKEN_FOR] = {"for", CAT_KEYWORD},
     [TOKEN_DEFER] = {"defer", CAT_KEYWORD},
     [TOKEN_IMPLEMENTS] = {"implements", CAT_KEYWORD},
+    [TOKEN_INTERFACE] = {"interface", CAT_KEYWORD},
     [TOKEN_CATCH] = {"catch", CAT_KEYWORD},
     [TOKEN_TRY] = {"try", CAT_KEYWORD},
     [TOKEN_YIELD] = {"yield", CAT_KEYWORD},
@@ -77,7 +78,6 @@ static const struct kind_info kinds[TOKEN_KIND_COUNT] = {
     [TOKEN_HERE] = {"here", CAT_KEYWORD},
     [TOKEN_IN] = {"in", CAT_KEYWORD},
     /* Step B5 of sprint 2 of v2 builds the interface that the word opens. */
-    [TOKEN_INTERFACE] = {"interface", CAT_KEYWORD},
     [TOKEN_LPAREN] = {"(", CAT_SYMBOL},
     [TOKEN_RPAREN] = {")", CAT_SYMBOL},
     [TOKEN_LBRACE] = {"{", CAT_SYMBOL},

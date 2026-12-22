@@ -1,0 +1,19 @@
+//! A function that fills an interface has its signature. [C-14]
+
+interface Drawable
+{
+	fn draw(self) -> int;
+}
+
+class Circle implements Drawable
+{
+	pub fn draw(self, by: int) -> int
+	{
+		return 1;
+	}
+}
+
+fn main() -> int
+{
+	return 0;
+}

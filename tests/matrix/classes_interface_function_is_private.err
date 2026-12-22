@@ -1,0 +1,1 @@
+classes_interface_function_is_private.anti:10:5: error: `Circle` implements `Drawable` and gives no `pub fn draw` of the signature `fn() -> int`

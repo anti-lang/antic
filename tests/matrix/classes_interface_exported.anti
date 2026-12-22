@@ -1,0 +1,11 @@
+//! C has no interface, so `export` takes none.
+
+export interface Sized
+{
+	fn size(self) -> int;
+}
+
+fn main() -> int
+{
+	return 0;
+}

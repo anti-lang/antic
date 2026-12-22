@@ -352,7 +352,11 @@ static void destroy_buffer(struct lowerer *l, const struct type *t,
     struct ir_operand v = lower_temp(l, ir_load(l->f, l->b, IR_PTR, at));
     struct ir_operand args[3];
 
-    if (t->kind == TYPE_POINTER && element->kind == TYPE_CLASS) {
+    if (types_is_interface_pointer(t)) {
+        args[0] = lower_interface_words(l, at, &args[1]);
+        args[2] = from;
+        lower_rt_call(l, RT_FN_DELETE_INTERFACE, args);
+    } else if (t->kind == TYPE_POINTER && element->kind == TYPE_CLASS) {
         args[0] = v;
         args[1] = lower_static_descriptor(l, element);
         args[2] = from;
@@ -386,7 +390,11 @@ static void copy_buffer(struct lowerer *l, const struct type *t,
     struct ir_operand v = lower_temp(l, ir_load(l->f, l->b, IR_PTR, from));
     struct ir_operand made;
 
-    if (t->kind == TYPE_POINTER && element->kind == TYPE_CLASS) {
+    if (types_is_interface_pointer(t)) {
+        struct ir_operand args[2];
+        args[0] = lower_interface_words(l, from, &args[1]);
+        made = lower_rt_call(l, RT_FN_DUP_INTERFACE, args);
+    } else if (t->kind == TYPE_POINTER && element->kind == TYPE_CLASS) {
         made = lower_object_call(l, RT_FN_DUP, v, element);
     } else {
         struct ir_operand count = t->kind == TYPE_SLICE

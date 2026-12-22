@@ -275,6 +275,21 @@ void anti_rt_delete_from(void *object, const struct anti_descriptor *type,
 void anti_rt_destroy_from(void *object, const struct anti_descriptor *type,
                           struct anti_object *from);
 
+/* DESIGN: a pointer to an interface is the object and the table that its
+   type has for the interface, by `C-15` of docs/v2-spec.md. Entry 0 of that
+   table is the teardown of the type, NULL for a struct, and entry 1 its
+   descriptor, so neither function reads the object to learn what it is. */
+enum { ANTI_INTERFACE_TEARDOWN, ANTI_INTERFACE_TYPE };
+
+/* Tear down the object behind a pointer to an interface and give its
+   memory back to from. A NULL object does nothing. */
+void anti_rt_delete_interface(void *object, const void *const *table,
+                              struct anti_object *from);
+
+/* A copy of the object behind a pointer to an interface, on the heap of the
+   C library, or NULL for a NULL object. */
+void *anti_rt_dup_interface(void *object, const void *const *table);
+
 /* DESIGN: a generic collection reaches the type of its elements through
    the record of its type argument, which the descriptor of its copy
    holds. The four functions below write, copy and tear down one element

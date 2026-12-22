@@ -1,5 +1,5 @@
 //! `p.f()` reads the object at `p` through `self`, so a pointer that may be
-//! `none` is refused as its receiver. [T-12]
+//! `none` is refused as its receiver.
 
 class Door
 {

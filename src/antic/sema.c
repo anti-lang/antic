@@ -667,7 +667,7 @@ static struct type *resolve_type_inner(struct checker *c, struct type_expr *t)
     case TYPEX_NAMED:
         return resolve_named(c, t);
     case TYPEX_POINTER:
-        element = sema_resolve_type(c, t->element);
+        element = sema_resolve_pointee(c, t->element);
         return sema_is_error(element)
                    ? element
                    : types_pointer_of(c->types, element, t->nullable);
@@ -771,6 +771,20 @@ bool sema_refuse_deep(struct checker *c, struct pos pos,
 
 /* Resolve t and record the result in the node for later stages. */
 struct type *sema_resolve_type(struct checker *c, struct type_expr *t)
+{
+    sema_resolve_pointee(c, t);
+    /* DESIGN: an interface holds functions alone, by `C-13` of
+       docs/v2-spec.md, so no value has it, and a type names it behind a
+       pointer. */
+    if (t->type->kind == TYPE_INTERFACE) {
+        sema_error_at(c, t->pos, "`%s` is an interface and no value has it, "
+                      "write `*%s`", sema_tn(t->type), sema_tn(t->type));
+        t->type = sema_builtin(c, TYPE_ERROR);
+    }
+    return t->type;
+}
+
+struct type *sema_resolve_pointee(struct checker *c, struct type_expr *t)
 {
     t->type = resolve_type_inner(c, t);
     if (sema_refuse_deep(c, t->pos, NULL)) {
@@ -1269,6 +1283,7 @@ bool sema_check(struct module *module, const struct sema_inputs *in,
     sema_declare_generics(&c);
     sema_resolve_generics(&c);
     sema_resolve_bases(&c);
+    sema_resolve_implements(&c);
     /* DESIGN: the value of an enum may name a constant of a class body,
        by its bare name inside the class and as `Table.ROWS` outside it.
        The symbols of those constants come first, so the value folds,

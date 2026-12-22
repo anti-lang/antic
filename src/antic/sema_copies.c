@@ -985,6 +985,64 @@ static struct expr *receiver(struct clone *cl, struct expr *n,
     return value;
 }
 
+/* DESIGN: a copy calls a function of an interface constraint as a call
+   on a value of the argument does, by `G-5` of docs/v2-spec.md. It names
+   the function that the argument gives for the interface, and no pointer
+   to the interface and no table of one stands between. `x.f()` on `x: T`
+   passes `x` when T is a pointer and `&x` otherwise. Behind a pointer to a
+   class the object may be of a class below, so that call goes through the
+   table of its class, as `p.f()` does outside a generic. n is the call in
+   the copy, whose arguments are made, and e the one of the generic. */
+static void constraint_call(struct clone *cl, struct expr *n,
+                            const struct expr *e)
+{
+    struct checker *c = cl->k->c;
+    struct expr *value = n->as.call.args[0];
+    struct type *got = ty(cl, e->as.call.args[0]->param_type, e->pos);
+    struct item f = {0};
+    struct expr *callee;
+    const struct item *m;
+    const struct type *level;
+    struct type *s;
+
+    value->type = got;
+    n->as.call.dispatch = NULL;
+    if (got == NULL || sema_is_error(got)) {
+        return;
+    }
+    s = got->kind == TYPE_POINTER ? got->element : got;
+    f.name = e->as.call.entry;
+    m = sema_implementation(s, &f);
+    level = m != NULL ? types_member_level(s, m) : NULL;
+    if (level != NULL && level->generic != NULL) {
+        type_item(cl->k, (struct type *)level);
+        m = sema_implementation(s, &f);
+    }
+    if (level == NULL || m == NULL) {
+        copy_failed(cl, e->pos, &f.name, "since its receiver has none");
+        return;
+    }
+    callee = sema_new_node(c, EXPR_NAME, n->as.call.callee->pos);
+    callee->as.name = m->symbol->name;
+    callee->symbol = m->symbol;
+    callee->type = sema_member_type_in(c, m->symbol->type, m->owner, s);
+    n->as.call.callee = callee;
+    if (got->kind == TYPE_POINTER) {
+        n->as.call.dispatch = s->kind == TYPE_CLASS ? s : NULL;
+    } else {
+        struct expr *at = sema_new_node(c, EXPR_UNARY, value->pos);
+        at->as.unary.op = TOKEN_AMP;
+        at->as.unary.operand = value;
+        at->type = types_pointer(c->types, got);
+        sema_mark_address_taken(value);
+        got = at->type;
+        n->as.call.args[0] = at;
+    }
+    if (!sema_require(c, n->as.call.args[0], got, callee->type->params[0])) {
+        cl->k->failed = true;
+    }
+}
+
 /* Whether e means what the argument of a type parameter makes of it. An
    operator and `e[i]` on a value of one do, and so does `x.hash()` on a
    value of a type that names one. */
@@ -1014,13 +1072,19 @@ static bool open_node(const struct expr *e)
 static void xcall(struct clone *cl, struct expr *n, const struct expr *e)
 {
     struct symbol *copy;
+    bool constraint = false;
 
     cl->callee = e->as.call.callee->kind == EXPR_NAME;
     n->as.call.callee = xe(cl, e->as.call.callee);
     cl->callee = false;
     n->as.call.args = xlist(cl, e->as.call.args, e->as.call.arg_count);
-    if (e->as.call.arg_count > 0 && e->as.call.args[0]->param_type != NULL &&
-        cl->fresh) {
+    if (cl->fresh && e->as.call.arg_count > 0 &&
+        e->as.call.args[0]->param_type != NULL &&
+        e->as.call.dispatch != NULL &&
+        e->as.call.dispatch->kind == TYPE_INTERFACE) {
+        constraint = true;
+    } else if (e->as.call.arg_count > 0 &&
+               e->as.call.args[0]->param_type != NULL && cl->fresh) {
         n->as.call.args[0] = receiver(cl, n->as.call.args[0],
                                       e->as.call.args[0]);
     }
@@ -1029,8 +1093,11 @@ static void xcall(struct clone *cl, struct expr *n, const struct expr *e)
     xh(cl, &n->as.call.handler, &e->as.call.handler);
     n->as.call.out = e->as.call.out == e ? n : xe(cl, e->as.call.out);
     n->as.call.builds = ty(cl, e->as.call.builds, e->pos);
-    if (direct_callee(n->as.call.callee) &&
-        (copy = callee_copy(cl, e, n->as.call.callee->symbol)) != NULL) {
+    if (constraint) {
+        constraint_call(cl, n, e);
+    } else if (direct_callee(n->as.call.callee) &&
+               (copy = callee_copy(cl, e, n->as.call.callee->symbol)) !=
+                   NULL) {
         n->as.call.callee->symbol = copy;
     }
     if (cl->fresh) {
@@ -1549,7 +1616,8 @@ static bool generic_type_item(const struct item *it)
 {
     return it->type_param_count > 0 && it->symbol != NULL &&
            it->symbol->type != NULL &&
-           (it->kind == ITEM_STRUCT || it->kind == ITEM_CLASS);
+           (it->kind == ITEM_STRUCT || it->kind == ITEM_CLASS ||
+            it->kind == ITEM_INTERFACE);
 }
 
 /* Make the items of the concrete copies of the generic type item that

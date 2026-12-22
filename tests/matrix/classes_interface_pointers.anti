@@ -1,0 +1,222 @@
+//! A pointer to an interface in every place a value stands: an argument, a
+//! result, a local, a field, an array, a slice, a tuple and a `?*I`. The type
+//! behind it is a class, a class below one that implements it, a class below an
+//! abstract one, or a struct. [C-13] [C-15] [C-16]
+
+import anti.c;
+import anti.lang;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
+
+interface Drawable
+{
+	fn draw(self) -> int;
+	fn scale(self, by: int, name: str) -> int;
+	fn place(self) -> (int, int);
+	fn check(self, limit: int) -> int may fail;
+}
+
+interface Named
+{
+	fn name(self) -> str;
+}
+
+class Shape implements Drawable
+{
+	pub size: int = 1,
+
+	pub fn draw(self) -> int
+	{
+		return self.size;
+	}
+
+	pub fn scale(self, by: int, name: str) -> int
+	{
+		self.size = self.size * by +name.len;
+		return self.size;
+	}
+
+	pub fn place(self) -> (int, int)
+	{
+		return (self.size, 1);
+	}
+
+	pub fn check(self, limit: int) -> int may fail
+	{
+		if self.size > limit {
+			fail lang.Error.new(3, "too big");
+		}
+		return self.size;
+	}
+}
+
+class Circle inherits Shape implements Named
+{
+	pub radius: int = 5,
+
+	pub concrete fn draw(self) -> int
+	{
+		return self.radius * 100 + self.size;
+	}
+
+	pub fn name(self) -> str
+	{
+		return "circle";
+	}
+}
+
+abstract class Animal implements Named
+{
+	pub legs: int = 4,
+
+	pub abstract fn name(self) -> str;
+}
+
+class Dog inherits Animal
+{
+	pub concrete fn name(self) -> str
+	{
+		return "dog";
+	}
+}
+
+struct Label implements Named, Drawable
+{
+	text: str,
+	width: int,
+
+	pub fn draw(self) -> int
+	{
+		return self.width;
+	}
+
+	pub fn scale(self, by: int, name: str) -> int
+	{
+		self.width = self.width * by -name.len;
+		return self.width;
+	}
+
+	pub fn place(self) -> (int, int)
+	{
+		return (self.width, 2);
+	}
+
+	pub fn check(self, limit: int) -> int may fail
+	{
+		if limit < 0 {
+			fail lang.Error.new(4, "too small");
+		}
+		return limit;
+	}
+
+	pub fn name(self) -> str
+	{
+		return self.text;
+	}
+}
+
+struct Pair
+{
+	left: *Drawable,
+	right: ?*Named,
+}
+
+fn say(what: str, n: int)
+{
+	printf("%.*s %d\n".ptr, what.len as c.int, what.ptr, n as c.int);
+}
+
+fn tell(what: str, s: str)
+{
+	printf("%.*s %.*s\n".ptr, what.len as c.int, what.ptr, s.len as c.int,
+		s.ptr);
+}
+
+fn truth(what: str, b: bool)
+{
+	say(what, b as int);
+}
+
+fn show(what: str, d: *Drawable)
+{
+	say(what, d.draw());
+}
+
+fn checked(d: *Drawable, limit: int) -> int
+{
+	let n = d.check(limit) catch e {
+		tell("the message is", e.message);
+		return -1;
+	};
+	return n;
+}
+
+fn from_base(s: *Shape) -> *Drawable
+{
+	return s;
+}
+
+fn maybe(c: ?*Circle) -> ?*Named
+{
+	return c;
+}
+
+fn main() -> int
+{
+	let c = Circle { };
+	let s = Shape { };
+	let dog = Dog { };
+	let label = Label { text: "label", width: 7 };
+
+	show("argument of a class", &s);
+	show("argument of a class below", &c);
+	show("argument of a struct", &label);
+	show("result of a base pointer", from_base(&c));
+
+	let animal: *Animal = &dog;
+	let named: *Named = animal;
+	tell("local of an abstract class", named.name());
+	named = &label;
+	tell("assigned", named.name());
+	tell("as", (&c as *Named).name());
+
+	let d: *Drawable = &label;
+	say("arguments", d.scale(3, "ab"));
+	say("writes the object", label.width);
+	let at = d.place();
+	say("tuple result", at.0 * 10 + at.1);
+	say("no failure", checked(&s, 10));
+	say("a failure", checked(&s, 0));
+	say("a failure of a struct", checked(d, -1));
+
+	let pair = Pair { left: &c, right: &c };
+	say("field", pair.left.draw());
+	let right = pair.right;
+	if right != none {
+		tell("nullable field", right.name());
+	}
+	pair.right = none;
+	truth("none in a field", pair.right == none);
+	let row: [2]*Drawable = [&c, &label];
+	let total = 0;
+	for one in row {
+		total += one.draw();
+	}
+	say("slice", total);
+	let two: (int, *Named) = (3, &dog);
+	tell("tuple", two.1.name());
+
+	let empty = maybe(none);
+	truth("none of a nullable class", empty == none);
+	let full = maybe(&c);
+	if full != none {
+		tell("nullable", full.name());
+	}
+
+	let first: *Drawable = &c;
+	let second: *Named = &c;
+	truth("one object", first == from_base(&c));
+	truth("two interfaces", first == second);
+	truth("two objects", first != d);
+	return 0;
+}

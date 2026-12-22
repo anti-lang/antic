@@ -1,0 +1,1 @@
+classes_interface_of_the_base_named_again.anti:16:40: error: `Circle` implements `Drawable` twice

@@ -1,0 +1,23 @@
+//! A class has the interfaces of its base and names none of them again. [C-14]
+
+interface Drawable
+{
+	fn draw(self) -> int;
+}
+
+class Shape implements Drawable
+{
+	pub fn draw(self) -> int
+	{
+		return 1;
+	}
+}
+
+class Circle inherits Shape implements Drawable
+{
+}
+
+fn main() -> int
+{
+	return 0;
+}

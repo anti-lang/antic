@@ -41,7 +41,7 @@ static bool is_local_struct(const struct writer *w, const struct type *t)
     }
     /* A copy of a generic is written in full wherever it stands, so the
        reader can make it when no module read before has. */
-    return types_has_fields(t) &&
+    return (types_has_fields(t) || t->kind == TYPE_INTERFACE) &&
            (t->generic != NULL ||
             antl_name_equals(&t->module, module));
 }
@@ -327,6 +327,7 @@ void antl_visit_type(struct writer *w, const struct type *t)
         break;
     case TYPE_STRUCT:
     case TYPE_CLASS:
+    case TYPE_INTERFACE:
         /* The parameters of a generic come first, and so do the generic
            and the arguments of a copy. */
         for (i = 0; i < t->type_param_count; i++) {
@@ -352,6 +353,9 @@ void antl_visit_type(struct writer *w, const struct type *t)
                 if (default_fn(&t->fields[i]) != NULL) {
                     antl_visit_type(w, default_fn(&t->fields[i])->type);
                 }
+            }
+            for (i = 0; i < t->implement_count; i++) {
+                antl_visit_type(w, t->implements[i]);
             }
             visit_members(w, t);
         }
@@ -617,9 +621,13 @@ static void put_type(struct writer *w, const struct type *t)
         break;
     /* DESIGN: a class is written like a struct, with the form and the
        own bit of each field. Its base is the type of field 0, so the
-       chain follows the ordinary type references. */
+       chain follows the ordinary type references. The interfaces its
+       header names follow the fields, each a type reference. An
+       interface holds functions alone, so it is its name, its form and
+       its body. */
     case TYPE_STRUCT:
     case TYPE_CLASS:
+    case TYPE_INTERFACE:
         antl_put_bytes(w, t->module.text, t->module.length);
         antl_put_bytes(w, t->name.text, t->name.length);
         /* DESIGN: a form byte follows the name. A generic carries its
@@ -635,7 +643,7 @@ static void put_type(struct writer *w, const struct type *t)
                 antl_put_type_ref(w, t->args[i]);
             }
         }
-        if (is_local_struct(w, t)) {
+        if (types_has_fields(t) && is_local_struct(w, t)) {
             antl_put_u8(w, (uint8_t)((unsigned)t->is_union |
                                      (unsigned)t->packed << 1 |
                                      (unsigned)t->has_abstract << 2));
@@ -654,6 +662,12 @@ static void put_type(struct writer *w, const struct type *t)
                 put_doc(w, f->doc.text,
                         is_public_struct(w, t) ? f->doc.length : 0);
             }
+            antl_put_count(w, t->implement_count);
+            for (i = 0; i < t->implement_count; i++) {
+                antl_put_type_ref(w, t->implements[i]);
+            }
+        }
+        if (is_local_struct(w, t)) {
             put_body(w, t);
             if (t->type_param_count > 0) {
                 antl_put_count(w, t->type_param_count);
@@ -772,11 +786,10 @@ static void put_defaults(struct writer *w, const struct type *t)
 {
     size_t i;
 
-    if (!is_local_enum(w, t) &&
-        (!types_has_fields(t) || !is_local_struct(w, t))) {
+    if (!is_local_enum(w, t) && !is_local_struct(w, t)) {
         return;
     }
-    for (i = 0; t->kind != TYPE_ENUM && i < t->field_count; i++) {
+    for (i = 0; types_has_fields(t) && i < t->field_count; i++) {
         const struct symbol *fn = default_fn(&t->fields[i]);
         /* DESIGN: a default that names a function of the module has no
            constant. It travels as the name and the type of the function,
@@ -1045,6 +1058,13 @@ static void put_ir(struct writer *w, const struct ir_module *ir)
             antl_put_u32(w, c->subtables[j].agg);
             antl_put_u32(w, c->subtables[j].field);
         }
+    }
+    /* The tables that the types of the module have for the interfaces
+       they implement. */
+    antl_put_count(w, ir->interface_table_count);
+    for (i = 0; i < ir->interface_table_count; i++) {
+        antl_put_u32(w, ir->interface_tables[i].interface);
+        antl_put_u32(w, ir->interface_tables[i].table);
     }
     /* The functions the code reads from the tables of classes of other
        modules, by the DESIGN of struct ir_table_read. */

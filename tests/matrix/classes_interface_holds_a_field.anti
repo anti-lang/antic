@@ -1,0 +1,11 @@
+//! An interface holds functions alone. [C-13]
+
+interface Sized
+{
+	size: int,
+}
+
+fn main() -> int
+{
+	return 0;
+}

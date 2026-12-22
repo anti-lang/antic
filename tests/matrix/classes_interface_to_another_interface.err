@@ -1,0 +1,1 @@
+classes_interface_to_another_interface.anti:15:9: error: expected `*Named`, found `*Drawable`

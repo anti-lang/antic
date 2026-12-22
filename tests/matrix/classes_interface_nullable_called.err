@@ -1,0 +1,1 @@
+classes_interface_nullable_called.anti:10:9: error: `d` may be `none`, check it or use `?*T`

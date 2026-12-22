@@ -620,6 +620,14 @@ bool ir_verify(const struct ir_module *m, struct text *errors)
     for (i = 0; i < m->class_count; i++) {
         v.ok = check_class(m, m->classes[i], errors) && v.ok;
     }
+    for (i = 0; i < m->interface_table_count; i++) {
+        if (!global_ok(m, m->interface_tables[i].interface, false) ||
+            !global_ok(m, m->interface_tables[i].table, false)) {
+            text_append(errors, "an interface table names what the module "
+                                "does not hold\n");
+            v.ok = false;
+        }
+    }
 
     for (i = 0; i < m->function_count; i++) {
         v.f = m->functions[i];

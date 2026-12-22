@@ -1,0 +1,21 @@
+//! No conversion goes from one interface to another. [C-15]
+
+interface Drawable
+{
+	fn draw(self) -> int;
+}
+
+interface Named
+{
+	fn draw(self) -> int;
+}
+
+fn other(d: *Drawable) -> *Named
+{
+	return d;
+}
+
+fn main() -> int
+{
+	return 0;
+}

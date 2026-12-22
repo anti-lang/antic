@@ -95,6 +95,7 @@ void ir_module_free(struct ir_module *m)
     free(m->aggs);
     free(m->syms);
     free(m->files);
+    free(m->interface_tables);
     free(m->table_reads);
     free(m->table_writes);
     free(m->generic_copies);
@@ -575,6 +576,19 @@ void ir_class_subtable(struct ir_class *c, uint32_t interface, uint32_t table,
     c->subtables[c->subtable_count].agg = agg;
     c->subtables[c->subtable_count].field = field;
     c->subtable_count++;
+}
+
+void ir_interface_table_add(struct ir_module *m, uint32_t interface,
+                            uint32_t table)
+{
+    struct ir_interface_table *grown =
+        alloc_resize(m->interface_tables, m->interface_table_count + 1,
+                     sizeof *grown);
+
+    m->interface_tables = grown;
+    grown[m->interface_table_count].interface = interface;
+    grown[m->interface_table_count].table = table;
+    m->interface_table_count++;
 }
 
 void ir_table_read_add(struct ir_module *m, const char *module,

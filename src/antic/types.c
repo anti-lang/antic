@@ -650,6 +650,46 @@ const struct item *types_primary_member(const struct type *t,
     return NULL;
 }
 
+bool types_is_interface_pointer(const struct type *t)
+{
+    return t != NULL && t->kind == TYPE_POINTER &&
+           t->element->kind == TYPE_INTERFACE;
+}
+
+const struct type *types_implements(const struct type *t,
+                                    const struct type *iface)
+{
+    size_t i;
+
+    for (; t != NULL; t = level_above(t)) {
+        for (i = 0; i < t->implement_count; i++) {
+            if (t->implements[i] == iface) {
+                return t;
+            }
+        }
+    }
+    return NULL;
+}
+
+bool types_same_besides_self(const struct type *mine,
+                             const struct type *theirs)
+{
+    size_t i;
+
+    if (mine->kind != TYPE_FN || theirs->kind != TYPE_FN ||
+        mine->param_count == 0 || mine->param_count != theirs->param_count ||
+        mine->result != theirs->result || mine->may_fail != theirs->may_fail ||
+        mine->has_out != theirs->has_out || mine->never != theirs->never) {
+        return false;
+    }
+    for (i = 1; i < mine->param_count; i++) {
+        if (mine->params[i] != theirs->params[i]) {
+            return false;
+        }
+    }
+    return true;
+}
+
 bool types_in_table(const struct item *m)
 {
     return m->vis == VIS_PUB || m->contract != FN_PLAIN;
@@ -1484,6 +1524,9 @@ unsigned types_item_spelled(const struct item *it)
     for (i = 0; i < it->base_arg_count; i++) {
         spelled |= type_expr_spelled(it->base_args[i]);
     }
+    for (i = 0; i < it->implement_count; i++) {
+        spelled |= type_expr_spelled(it->implements[i]);
+    }
     for (i = 0; i < it->member_count; i++) {
         spelled |= types_item_spelled(it->members[i]);
     }
@@ -1514,7 +1557,7 @@ static void qualifier_add(struct qualifiers *q, const struct type *type,
 
     if (qualifier.length == 0 || type == NULL ||
         (type->kind != TYPE_STRUCT && type->kind != TYPE_CLASS &&
-         type->kind != TYPE_ENUM)) {
+         type->kind != TYPE_ENUM && type->kind != TYPE_INTERFACE)) {
         return;
     }
     named = type->generic != NULL ? type->generic : type;
@@ -1576,6 +1619,9 @@ static void item_qualifiers(struct qualifiers *q, const struct item *it,
     }
     for (i = 0; i < it->base_arg_count; i++) {
         type_expr_qualifiers(q, it->base_args[i]);
+    }
+    for (i = 0; i < it->implement_count; i++) {
+        type_expr_qualifiers(q, it->implements[i]);
     }
     for (i = 0; i < it->member_count; i++) {
         item_qualifiers(q, it->members[i], NULL);
@@ -1746,6 +1792,7 @@ static void print_type(struct text *out, const struct type *t, bool qualified)
     case TYPE_STRUCT:
     case TYPE_CLASS:
     case TYPE_ENUM:
+    case TYPE_INTERFACE:
         if (qualified) {
             text_appendf(out, "%.*s.", (int)t->module.length, t->module.text);
             types_symbol_name(out, t);

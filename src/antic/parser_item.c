@@ -56,6 +56,54 @@ static bool align_clause(struct parser *p, struct item *it)
            parser_expect(p, TOKEN_RPAREN);
 }
 
+/* `implements Drawable, geo.Area<int>` in the header of a class or a
+   struct, when it stands there. Returns false after an error. */
+static bool implements_clause(struct parser *p, struct item *it)
+{
+    struct list list = {NULL, 0, 0, sizeof(struct type_expr *)};
+
+    if (!parser_accept(p, TOKEN_IMPLEMENTS)) {
+        return true;
+    }
+    do {
+        struct type_expr *t;
+        if (!parser_check(p, TOKEN_IDENT)) {
+            parser_error_here(p, "expected the name of an interface");
+            free(list.data);
+            return false;
+        }
+        t = parser_type(p);
+        if (t == NULL) {
+            free(list.data);
+            return false;
+        }
+        parser_list_push(&list, &t);
+    } while (parser_accept(p, TOKEN_COMMA));
+    it->implements = parser_list_finish(p, &list, &it->implement_count);
+    return true;
+}
+
+/* `interface Drawable { fn draw(self); }`. */
+static struct item *interface_item(struct parser *p, struct item *it)
+{
+    size_t close;
+
+    parser_next(p);
+    it->kind = ITEM_INTERFACE;
+    if (!parser_expect_name(p, &it->name) ||
+        !parser_type_params(p, it, false) || !parser_header_clauses(p) ||
+        !parser_expect(p, TOKEN_LBRACE)) {
+        return NULL;
+    }
+    close = closing_brace(p);
+    if (!parser_interface_functions(p, it) ||
+        !parser_expect(p, TOKEN_RBRACE)) {
+        leave_body(p, close);
+        return NULL;
+    }
+    return it;
+}
+
 /* The marks before the name of a field of a class: `implements`, its
    level and the contextual words of its kind. */
 static void field_marks(struct parser *p, struct param *field)
@@ -188,7 +236,7 @@ static struct item *class_item(struct parser *p, struct item *it)
             return NULL;
         }
     }
-    if (!parser_header_clauses(p) || !parser_expect(p, TOKEN_LBRACE)) {
+    if (!implements_clause(p, it) || !parser_header_clauses(p) || !parser_expect(p, TOKEN_LBRACE)) {
         return NULL;
     }
     close = closing_brace(p);
@@ -234,6 +282,16 @@ static struct item *struct_item(struct parser *p, struct item *it)
         return NULL;
     }
     if (!align_clause(p, it)) {
+        return NULL;
+    }
+    /* C reads the bytes of a union, and a table for each interface tells
+       nothing about which field it holds, so `C-14` of docs/v2-spec.md
+       names a class and a struct alone. */
+    if (it->kind == ITEM_UNION && parser_check(p, TOKEN_IMPLEMENTS)) {
+        parser_error_here(p, "a union implements no interface");
+        return NULL;
+    }
+    if (!implements_clause(p, it)) {
         return NULL;
     }
     if (!parser_header_clauses(p) || !parser_expect(p, TOKEN_LBRACE)) {
@@ -497,6 +555,13 @@ static struct item *item_level(struct parser *p)
         return class_item(p, it);
     case TOKEN_ENUM:
         return enum_item(p, it);
+    case TOKEN_INTERFACE:
+        if (it->exported) {
+            parser_error_here(p, "`export` takes a function, a struct, a "
+                                 "union, an enum or a constant");
+            return NULL;
+        }
+        return interface_item(p, it);
     case TOKEN_LET:
         /* DESIGN: a module variable, by `P-5` of docs/v2-spec.md. C reads
            no variable of a module, so the header declares none, by the

@@ -1,0 +1,16 @@
+//! An interface has no fields. [C-13]
+
+interface Drawable
+{
+	fn draw(self) -> int;
+}
+
+fn other(d: *Drawable) -> int
+{
+	return d.size;
+}
+
+fn main() -> int
+{
+	return 0;
+}

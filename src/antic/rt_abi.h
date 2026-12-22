@@ -142,10 +142,15 @@
     X(RT_FN_DELETE_FROM, anti_rt_delete_from, RETURNS, RT_ANY,             \
       (VOID, void), (PTR, void *), (PTR, const struct anti_descriptor *),  \
       (PTR, struct anti_object *))                                         \
+    X(RT_FN_DELETE_INTERFACE, anti_rt_delete_interface, RETURNS, RT_ANY,   \
+      (VOID, void), (PTR, void *), (PTR, const void *const *),             \
+      (PTR, struct anti_object *))                                         \
     X(RT_FN_DESTROY, anti_rt_destroy, RETURNS, RT_ANY, (VOID, void),       \
       (PTR, void *), (PTR, const struct anti_descriptor *))                \
     X(RT_FN_DUP, anti_rt_dup, RETURNS, RT_ANY, (PTR, void *),              \
       (PTR, void *), (PTR, const struct anti_descriptor *))                \
+    X(RT_FN_DUP_INTERFACE, anti_rt_dup_interface, RETURNS, RT_ANY,         \
+      (PTR, void *), (PTR, void *), (PTR, const void *const *))            \
     X(RT_FN_GIVE, anti_rt_give, RETURNS, RT_ANY, (VOID, void),             \
       (PTR, struct anti_object *), (PTR, void *))                          \
     X(RT_FN_GROW, anti_rt_grow, RETURNS, RT_REALLOCATES, (PTR, void *),    \

@@ -1,0 +1,1 @@
+classes_interface_function_left_out.anti:8:7: error: `Circle` implements `Drawable` and gives no `pub fn draw` of the signature `fn() -> int`

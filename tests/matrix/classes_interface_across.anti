@@ -1,0 +1,80 @@
+//! Interfaces of a library file: its types and those of this module behind its
+//! pointers, and the copies of a generic interface. [C-13] [C-15] [C-16]
+
+// done: C-13 libfile generic dev_release
+
+import anti.c;
+import matrix.classes_interface_across_lib as shapes;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
+
+class Circle inherits shapes.Shape
+{
+	pub concrete fn draw(self) -> int
+	{
+		return self.size * 10;
+	}
+}
+
+struct Dot implements shapes.Drawable, shapes.Mapper<int>
+{
+	at: int,
+
+	pub fn draw(self) -> int
+	{
+		return self.at + 500;
+	}
+
+	pub fn scale(self, by: int)
+	{
+		self.at = self.at + by;
+	}
+
+	pub fn map(self, x: int) -> int
+	{
+		return x * self.at;
+	}
+}
+
+class Twice<T: add> implements shapes.Mapper<T>
+{
+	pub count: int = 0,
+
+	pub fn map(self, x: T) -> T
+	{
+		self.count = self.count + 1;
+		return x + x;
+	}
+}
+
+fn line(what: str, n: int)
+{
+	printf("%.*s %d\n".ptr, what.len as c.int, what.ptr, n as c.int);
+}
+
+fn main() -> int
+{
+	let shape = shapes.Shape { size: 3 };
+	let circle = Circle { size: 4 };
+	let label = shapes.Label { width: 5 };
+	let dot = Dot { at: 6 };
+	line("a class of the library", shapes.drawn(&shape));
+	line("a class below it", shapes.drawn(&circle));
+	line("through its base", shapes.as_drawable(&circle).draw());
+	line("a struct of the library", shapes.drawn(&label));
+	line("a struct of this module", shapes.drawn(&dot));
+
+	let add = shapes.Adder<int> { by: 7 };
+	let small = shapes.Adder<u8> { by: 1 };
+	let twice = Twice<int> { };
+	let m: *shapes.Mapper<int> = &add;
+	line("a copy of the library", m.map(1));
+	m = &twice;
+	line("a copy of this module", m.map(21));
+	m = &dot;
+	line("a struct with a copy", m.map(3));
+	line("a generic function", shapes.mapped<int>(&twice, 4));
+	line("a copy of another type", shapes.mapped<u8>(&small, 8) as int);
+	line("calls", twice.count);
+	return 0;
+}

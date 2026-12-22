@@ -1,0 +1,11 @@
+//! A function of an interface is public without the word. [C-13]
+
+interface Sized
+{
+	pub fn size(self) -> int;
+}
+
+fn main() -> int
+{
+	return 0;
+}

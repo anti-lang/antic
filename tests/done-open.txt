@@ -103,9 +103,6 @@ C-1 dev_release
 C-1 json
 
 # Interfaces and two-word pointers
-C-13 libfile
-C-13 generic
-C-13 dev_release
 C-13 json
 
 # as?

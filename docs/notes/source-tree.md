@@ -114,6 +114,7 @@ and the pass over the whole program.
 | `src/antic/lower_expr.c` | Expressions: a literal built in place, the operators, the conversions with their checks, and calls with their targets. |
 | `src/antic/lower_function.c` | A function body with its parameters and lock, an anonymous function, and a closure with its context. |
 | `src/antic/lower_hash.c` | The default hash of a value and the `hash` of a class. |
+| `src/antic/lower_interface.c` | A pointer to an interface: its conversion, its tables and the parts of a call through it. |
 | `src/antic/lower_lowerer.h` | The state of lowering and the functions its files share, each under the file that defines it. |
 | `src/antic/lower_owning.c` | The one teardown, copy and clear of a value, the destroy and copy of a class, and the preparation of a new object. |
 | `src/antic/lower_pattern.c` | Pattern literals and the constructor that compiles them. |

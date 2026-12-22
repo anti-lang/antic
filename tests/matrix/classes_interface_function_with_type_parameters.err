@@ -1,0 +1,1 @@
+classes_interface_function_with_type_parameters.anti:6:2: error: a function of an interface takes no type parameters, since one table entry holds it

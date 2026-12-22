@@ -1120,6 +1120,38 @@ void anti_rt_delete_from(void *object, const struct anti_descriptor *type,
     anti_rt_give(from, start);
 }
 
+void anti_rt_delete_interface(void *object, const void *const *table,
+                              struct anti_object *from)
+{
+    union entry_cast cast;
+    void (*teardown)(struct anti_object *, struct anti_object *);
+
+    if (object == NULL) {
+        return;
+    }
+    cast.entry = table[ANTI_INTERFACE_TEARDOWN];
+    teardown = (void (*)(struct anti_object *, struct anti_object *))cast.body;
+    if (teardown != NULL) {
+        teardown(object, from);
+    }
+    anti_rt_give(from, object);
+}
+
+/* DESIGN: a struct holds no class value and has no teardown, by `M-2` and
+   `M-7` of docs/v2-spec.md, so its copy is its bytes. */
+void *anti_rt_dup_interface(void *object, const void *const *table)
+{
+    const struct anti_descriptor *type;
+
+    if (object == NULL) {
+        return NULL;
+    }
+    type = table[ANTI_INTERFACE_TYPE];
+    return table[ANTI_INTERFACE_TEARDOWN] != NULL
+               ? anti_rt_dup(object, type)
+               : anti_rt_copy_buffer(object, type->size);
+}
+
 void anti_rt_destroy(void *object, const struct anti_descriptor *type)
 {
     anti_rt_destroy_from(object, type, NULL);

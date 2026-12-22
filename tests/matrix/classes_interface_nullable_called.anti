@@ -1,0 +1,16 @@
+//! A call through a `?*I` needs the check for `none`.
+
+interface Drawable
+{
+	fn draw(self) -> int;
+}
+
+fn other(d: ?*Drawable) -> int
+{
+	return d.draw();
+}
+
+fn main() -> int
+{
+	return 0;
+}

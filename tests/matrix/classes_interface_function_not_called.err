@@ -1,0 +1,1 @@
+classes_interface_function_not_called.anti:10:10: error: call `draw`, a function of a value is no function value

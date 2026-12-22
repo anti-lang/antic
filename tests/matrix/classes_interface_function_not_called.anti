@@ -1,0 +1,16 @@
+//! A function read through an interface pointer is called. [C-16]
+
+interface Drawable
+{
+	fn draw(self) -> int;
+}
+
+fn other(d: *Drawable)
+{
+	let f = d.draw;
+}
+
+fn main() -> int
+{
+	return 0;
+}

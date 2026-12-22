@@ -221,10 +221,10 @@ static void build_value_into(struct lowerer *l, const struct expr *e,
     }
     switch (e->kind) {
     /* `none` of a `?T` writes its flag, and the value stays as it is.
-       `none` in the form of two words has no code and no context, which
-       an `own` field of type `?fn(...)` holds as its default. */
+       `none` in the form of two words is two null words, which an `own`
+       field of type `?fn(...)` or `?*I` holds as its default. */
     case EXPR_NONE:
-        if (lower_is_context(t)) {
+        if (lower_none_in_first_word(t)) {
             ir_store(l->f, l->b, IR_PTR, ir_int_op(IR_PTR, 0), dest);
             ir_store(l->f, l->b, IR_PTR, ir_int_op(IR_PTR, 0),
                      lower_context_word(l, t, dest));
@@ -507,6 +507,9 @@ struct ir_operand lower_address(struct lowerer *l,
     if (e->kind == EXPR_CAST && e->type == e->as.cast.operand->type) {
         return lower_address(l, e->as.cast.operand);
     }
+    if (e->kind == EXPR_CAST && types_is_interface_pointer(e->type)) {
+        return lower_to_interface_pointer(l, e);
+    }
     if (e->kind == EXPR_BINARY && e->as.binary.op == TOKEN_QUESTION_QUESTION &&
         (lower_none_in_first_word(e->type) ||
          e->as.binary.left->type->kind == TYPE_OPTIONAL)) {
@@ -559,9 +562,9 @@ struct ir_operand lower_address(struct lowerer *l,
         lower_copy_owned(l, e->type, from, lower_temp(l, slot));
         return lower_temp(l, slot);
     }
-    /* `none` in the form of two words has no code and no context. */
+    /* `none` in the form of two words is two null words. */
     case EXPR_NONE:
-        if (lower_is_context(e->type)) {
+        if (lower_none_in_first_word(e->type)) {
             return lower_pair(l, e->type, ir_int_op(IR_PTR, 0),
                               ir_int_op(IR_PTR, 0));
         }
@@ -1349,7 +1352,9 @@ static void lower_callee(struct lowerer *l, const struct expr *callee,
    call that goes elsewhere. */
 static uint32_t table_target(struct lowerer *l, const struct expr *e,
                              const struct symbol *sym, size_t n,
-                             struct ir_operand object, struct call_target *to)
+                             struct ir_operand object,
+                             struct ir_operand table_word,
+                             struct call_target *to)
 {
     size_t index;
     size_t params;
@@ -1359,6 +1364,11 @@ static uint32_t table_target(struct lowerer *l, const struct expr *e,
         return 0;
     }
     params = dispatched_params(e, sym, n);
+    if (e->as.call.dispatch->kind == TYPE_INTERFACE) {
+        to->target = lower_interface_entry(l, e, params, table_word, &index);
+        to->direct = false;
+        return ir_index(index);
+    }
     index = lower_table_index(e->as.call.dispatch, &e->as.call.entry, params);
     if (index == 0) {
         return 0;
@@ -1412,6 +1422,9 @@ struct ir_operand lower_call(struct lowerer *l, const struct expr *e)
     const struct symbol *marks;
     enum ir_type declared;
     bool ends = fn != NULL && fn->never;
+    bool through = e->as.call.dispatch != NULL &&
+                   e->as.call.dispatch->kind == TYPE_INTERFACE;
+    struct ir_operand table_word = lower_none();
     size_t given;
     size_t i;
 
@@ -1433,6 +1446,13 @@ struct ir_operand lower_call(struct lowerer *l, const struct expr *e)
         struct ir_operand value = lower_argument(l, e->as.call.args[at]);
         values[at] = value;
         keep_address_argument(l, fn, at, e->as.call.args[at], value);
+        /* The receiver of a call through an interface is the object, and
+           its two words are read before the other arguments run. */
+        if (i == 0 && through) {
+            value = lower_interface_words(l, value, &table_word);
+            args[given++] = value;
+            continue;
+        }
         if (!e->as.call.reversed) {
             lower_push_argument(l, args, &given, value,
                                 fn != NULL && i < fn->param_count
@@ -1457,7 +1477,7 @@ struct ir_operand lower_call(struct lowerer *l, const struct expr *e)
     } else if (e->as.call.thread == THREAD_CALL_WITH && l->dev) {
         lower_lock_place(l, e);
     }
-    slot = table_target(l, e, sym, n, args[0], &to);
+    slot = table_target(l, e, sym, n, args[0], table_word, &to);
     /* A call whose error a handler takes gives the error pointer here.
        The value of the expression is what the out parameter received, so
        the IR type comes from the function and not from the node. */
@@ -1479,12 +1499,16 @@ struct ir_operand lower_call(struct lowerer *l, const struct expr *e)
                                   to.context.kind != IR_NONE
                                       ? lower_context_signature(l,
                                                                 callee->type)
+                                  : through
+                                      ? lower_interface_signature(l,
+                                                                  callee->type)
                                       : lower_signature(l, callee->type),
                                   args, given);
         if (slot > 0) {
             struct ir_inst *call = &l->b->insts[l->b->count - 1];
-            call->c = ir_global_op(lower_class_descriptor(l,
-                                                          e->as.call.dispatch));
+            call->c = ir_global_op(
+                through ? lower_interface_mark(l, e->as.call.dispatch)
+                        : lower_class_descriptor(l, e->as.call.dispatch));
             call->field = slot;
         } else if (to.context.kind != IR_NONE) {
             l->b->insts[l->b->count - 1].field = IR_CALL_CONTEXT;
@@ -1755,6 +1779,15 @@ static struct ir_operand lower_expr_value(struct lowerer *l,
             v = lower_temp(l, ir_unary(l->f, l->b, IR_COPY, IR_PTR, v));
             ir_assign(l->f, l->b, e->as.object.operand->symbol->ir,
                       ir_int_op(IR_PTR, 0));
+        }
+        if (pointee->kind == TYPE_INTERFACE) {
+            struct ir_operand args[3];
+            args[0] = lower_interface_words(l, v, &args[1]);
+            args[2] = e->as.object.from != NULL
+                          ? lower_expr(l, e->as.object.from)
+                          : ir_int_op(IR_PTR, 0);
+            lower_rt_call(l, RT_FN_DELETE_INTERFACE, args);
+            return lower_none();
         }
         if (e->as.object.from != NULL &&
             ast_object_takes_from(e->as.object.op)) {

@@ -1,0 +1,26 @@
+exit 0
+argument of a class 1
+argument of a class below 501
+argument of a struct 7
+result of a base pointer 501
+local of an abstract class dog
+assigned label
+as circle
+arguments 19
+writes the object 19
+tuple result 192
+no failure 1
+the message is too big
+a failure -1
+the message is too small
+a failure of a struct -1
+field 501
+nullable field circle
+none in a field 1
+slice 520
+tuple dog
+none of a nullable class 1
+nullable circle
+one object 1
+two interfaces 1
+two objects 1

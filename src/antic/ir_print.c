@@ -528,6 +528,12 @@ void ir_print(struct text *out, const struct ir_module *m)
     for (i = 0; i < m->class_count; i++) {
         class_record(out, m, m->classes[i]);
     }
+    for (i = 0; i < m->interface_table_count; i++) {
+        text_append(out, "interface");
+        global_ref(out, m, "of", m->interface_tables[i].interface);
+        global_ref(out, m, "table", m->interface_tables[i].table);
+        text_append(out, "\n");
+    }
     for (i = 0; i < m->function_count; i++) {
         const struct ir_function *f = m->functions[i];
         if (f->is_extern) {

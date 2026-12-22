@@ -1,0 +1,24 @@
+//! Two interfaces of one type have one signature for one name. [C-14]
+
+interface Drawable
+{
+	fn draw(self) -> int;
+}
+
+interface Printed
+{
+	fn draw(self, by: int) -> int;
+}
+
+class Circle implements Drawable, Printed
+{
+	pub fn draw(self) -> int
+	{
+		return 1;
+	}
+}
+
+fn main() -> int
+{
+	return 0;
+}

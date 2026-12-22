@@ -319,7 +319,8 @@ static enum symbol_kind item_symbol_kind(enum item_kind kind)
     case ITEM_STRUCT:
     case ITEM_UNION:
     case ITEM_ENUM:
-    case ITEM_CLASS: return SYMBOL_STRUCT;
+    case ITEM_CLASS:
+    case ITEM_INTERFACE: return SYMBOL_STRUCT;
     case ITEM_VAR: return SYMBOL_GLOBAL;
     default: return SYMBOL_CONST;
     }
@@ -540,6 +541,9 @@ void sema_declare_items(struct checker *c)
             it->symbol->type = types_struct(c->types, c->module_name, it->name);
             it->symbol->type->kind = TYPE_CLASS;
             it->symbol->type->has_abstract = it->is_abstract;
+        } else if (it->kind == ITEM_INTERFACE) {
+            it->symbol->type = types_struct(c->types, c->module_name, it->name);
+            it->symbol->type->kind = TYPE_INTERFACE;
         } else if (it->kind == ITEM_ENUM) {
             /* DESIGN: the underlying type of an enum is c.int unless the
                declaration names one, as an unfixed C enum is an int. */
@@ -679,6 +683,57 @@ void sema_resolve_bases(struct checker *c)
             resolve_base(c, it);
             sema_leave(c, &outer);
         }
+    }
+}
+
+/* The interfaces that the header of it names, in their order. A name
+   that is no interface is refused, and so is one named twice, by `C-14`
+   of docs/v2-spec.md. */
+static void resolve_implements(struct checker *c, struct item *it)
+{
+    struct type *t = it->symbol->type;
+    size_t i;
+
+    t->implements = types_alloc_array(c->arena, it->implement_count + 1,
+                                      sizeof *t->implements);
+    for (i = 0; i < it->implement_count; i++) {
+        struct type_expr *x = it->implements[i];
+        struct type *iface = sema_resolve_pointee(c, x);
+        if (sema_is_error(iface)) {
+            continue;
+        }
+        if (iface->kind != TYPE_INTERFACE) {
+            sema_error_at(c, x->pos, "`%s` is no interface", sema_tn(iface));
+            continue;
+        }
+        if (types_implements(t, iface) != NULL) {
+            sema_error_at(c, x->pos, "`%s` implements `%s` twice", sema_tn(t),
+                          sema_tn(iface));
+            continue;
+        }
+        t->implements[t->implement_count++] = iface;
+    }
+}
+
+void sema_resolve_implements(struct checker *c)
+{
+    const struct module *module = c->module;
+    size_t i;
+
+    for (i = 0; i < module->item_count; i++) {
+        struct item *it = module->items[i];
+        struct context outer;
+        if (it->symbol == NULL) {
+            continue;
+        }
+        sema_enter_within(c, it, &outer);
+        if (it->implement_count > 0) {
+            resolve_implements(c, it);
+        }
+        if (it->kind == ITEM_INTERFACE) {
+            sema_generic_ready(c, it->symbol->type);
+        }
+        sema_leave(c, &outer);
     }
 }
 
@@ -1257,7 +1312,7 @@ static void declare_members(struct checker *c, struct item *it)
             }
         }
         text = types_member_symbol(c->arena, &it->name, m);
-        if (m->contract == FN_ABSTRACT) {
+        if (m->contract == FN_ABSTRACT && it->kind == ITEM_CLASS) {
             it->symbol->type->has_abstract = true;
         }
         /* A constant of a body is folded where it is named. */

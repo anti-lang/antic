@@ -1,0 +1,21 @@
+//! A pointer converts to an interface its type names alone. [C-15]
+
+interface Drawable
+{
+	fn draw(self) -> int;
+}
+
+class Circle
+{
+	pub fn draw(self) -> int
+	{
+		return 1;
+	}
+}
+
+fn main() -> int
+{
+	let c = Circle { };
+	let d: *Drawable = &c;
+	return d.draw();
+}

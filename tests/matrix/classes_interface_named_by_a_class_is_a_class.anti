@@ -1,0 +1,14 @@
+//! `implements` names interfaces alone. [C-14]
+
+class Shape
+{
+}
+
+class Circle implements Shape
+{
+}
+
+fn main() -> int
+{
+	return 0;
+}

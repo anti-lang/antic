@@ -1,0 +1,1 @@
+classes_interface_function_without_self.anti:5:2: error: a function of an interface takes `self`

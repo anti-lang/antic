@@ -58,7 +58,7 @@ enum ir_type lower_ir_type_of(const struct type *t)
         return IR_F64;
     case TYPE_POINTER:
     case TYPE_FN:
-        return IR_PTR;
+        return types_is_interface_pointer(t) ? IR_AGG : IR_PTR;
     case TYPE_STRUCT:
     case TYPE_CLASS:
     case TYPE_TUPLE:
@@ -80,11 +80,11 @@ bool lower_is_context(const struct type *t)
 }
 
 /* DESIGN: a function with its context has its code first, which is zero
-   for `none`. A test of it reads that word as the test of a pointer reads
+   for `none`, and a pointer to an interface its object. A test of it reads that word as the test of a pointer reads
    the pointer. */
 bool lower_none_in_first_word(const struct type *t)
 {
-    return lower_is_context(t);
+    return lower_is_context(t) || types_is_interface_pointer(t);
 }
 
 /* DESIGN: the test of a `?T` reads its flag byte, which lies after the
@@ -121,13 +121,14 @@ void lower_set_optional(struct lowerer *l, const struct type *t,
     }
 }
 
-/* A str, a slice and a function with its context are aggregates of two
-   words. */
+/* A str, a slice, a function with its context and a pointer to an
+   interface are aggregates of two words. */
 bool lower_is_aggregate(const struct type *t)
 {
     return types_has_fields(t) || t->kind == TYPE_ARRAY ||
            t->kind == TYPE_STR || t->kind == TYPE_SLICE ||
-           (t->kind == TYPE_FN && t->context);
+           (t->kind == TYPE_FN && t->context) ||
+           types_is_interface_pointer(t);
 }
 
 /* The name of type t, qualified by its module when qualified is set. The
@@ -147,14 +148,15 @@ static char *name_of_type(const struct type *t, bool qualified)
     return copy;
 }
 
-/* The name of the aggregate of every function with its context, which no
-   type of a program spells. The caller frees it with free. */
-static char *pair_name(void)
+/* The name of the aggregate of every function with its context, or of
+   every pointer to an interface, which no type of a program spells. The
+   caller frees it with free. */
+static char *pair_name(const struct type *t)
 {
-    static const char name[] = "fn(...)";
-    char *copy = alloc_zeroed(sizeof name, 1);
+    const char *name = t->kind == TYPE_FN ? "fn(...)" : "interface pointer";
+    char *copy = alloc_zeroed(strlen(name) + 1, 1);
 
-    memcpy(copy, name, sizeof name);
+    memcpy(copy, name, strlen(name));
     return copy;
 }
 
@@ -182,8 +184,11 @@ uint32_t lower_agg_of(struct lowerer *l, const struct type *t)
 {
     /* DESIGN: every function with its context is one aggregate of two
        pointers, whatever its signature and its marks. A value made in one
-       form and read in another then names the same fields. */
-    char *name = t->kind == TYPE_FN ? pair_name() : name_of_type(t, true);
+       form and read in another then names the same fields. A pointer to
+       an interface is one as well, whatever the interface, by `C-15` of
+       docs/v2-spec.md. */
+    bool pair = t->kind == TYPE_FN || t->kind == TYPE_POINTER;
+    char *name = pair ? pair_name(t) : name_of_type(t, true);
     enum ir_agg_form form = form_of(t);
     char *module = form != IR_FORM_NONE ? lower_cstr(&t->module) : NULL;
     uint32_t agg = ir_agg_find_of(l->m, name, module);
@@ -238,12 +243,12 @@ uint32_t lower_agg_of(struct lowerer *l, const struct type *t)
             free(names[i]);
         }
         free(names);
-    } else if (t->kind == TYPE_FN) {
+    } else if (pair) {
         /* A function with its context is the code and the context. The
            plain form names the same pair where a conversion builds it. */
-        fields[0].name = "code";
+        fields[0].name = t->kind == TYPE_FN ? "code" : "object";
         fields[0].type = ir_scalar(IR_PTR);
-        fields[1].name = "context";
+        fields[1].name = t->kind == TYPE_FN ? "context" : "table";
         fields[1].type = ir_scalar(IR_PTR);
         agg = ir_struct_add(l->m, IR_AGG_STRUCT, name, fields, 2, false, 0);
     } else {
@@ -406,7 +411,7 @@ void lower_add_param(struct lowerer *l, struct ir_function *f,
     ir_param_add(f, type, lower_result_agg(l, t));
     p = &f->params[f->param_count - 1];
     p->ext = param_ext(t);
-    if (t->kind == TYPE_POINTER && !t->nullable) {
+    if (type == IR_PTR && t->kind == TYPE_POINTER && !t->nullable) {
         struct ir_vtype pointee = lower_vtype_of(l, t->element);
         p->nonnull = true;
         if (pointee.type != IR_VOID) {
@@ -434,7 +439,8 @@ void lower_add_params(struct lowerer *l, struct ir_function *f,
     for (i = 0; i < t->param_count; i++) {
         lower_add_param(l, f, t->params[i]);
         if (sym != NULL && sym->owned != NULL && i < sym->owned_count &&
-            sym->owned[i] && t->params[i]->kind == TYPE_POINTER) {
+            sym->owned[i] && t->params[i]->kind == TYPE_POINTER &&
+            !types_is_interface_pointer(t->params[i])) {
             f->params[f->param_count - 1].own = true;
         }
     }
@@ -1322,6 +1328,7 @@ void lower_module(struct module *module, const char *module_name,
             const struct type *up;
             size_t k;
             lower_class_table(&l, t);
+            lower_implemented_tables(&l, t);
             for (up = t; up != NULL;
                  up = up->kind == TYPE_CLASS ? up->base : NULL) {
                 for (k = 0; k < up->field_count; k++) {
@@ -1347,6 +1354,11 @@ void lower_module(struct module *module, const char *module_name,
         if (it->kind == ITEM_STRUCT && it->symbol != NULL &&
             it->symbol->type != NULL) {
             lower_struct_descriptor(&l, it->symbol->type);
+            lower_implemented_tables(&l, it->symbol->type);
+        }
+        if (it->kind == ITEM_INTERFACE && it->symbol != NULL &&
+            it->symbol->type != NULL) {
+            lower_interface_mark(&l, it->symbol->type);
         }
     }
     for (i = 0; i < module->item_count; i++) {

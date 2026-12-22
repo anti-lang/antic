@@ -28,6 +28,9 @@ struct served {
     uint32_t table;                 /* a global */
     uint32_t *classes;              /* indices of class records */
     size_t class_count;
+    /* The global of the interface whose pointers hold the table, for the
+       table of an interface, which lists no class, or NULL. */
+    const struct ir_global *interface;
 };
 
 /* The root has no class record. It stands for every class. */
@@ -128,6 +131,7 @@ struct whole *whole_build(const struct ir_module *program)
             tables += 1 + c->subtable_count;
         }
     }
+    tables += program->interface_table_count;
     w->tables = alloc_zeroed(tables, sizeof *w->tables);
     for (i = 0; i < program->class_count; i++) {
         const struct ir_class *c = program->classes[i];
@@ -139,6 +143,12 @@ struct whole *whole_build(const struct ir_module *program)
             add_table(w, c->subtables[j].table,
                       class_of(w, c->subtables[j].interface));
         }
+    }
+    for (i = 0; i < program->interface_table_count; i++) {
+        const struct ir_interface_table *it = &program->interface_tables[i];
+        w->tables[w->table_count].table = it->table;
+        w->tables[w->table_count].interface = program->globals[it->interface];
+        w->table_count++;
     }
     return w;
 }
@@ -159,10 +169,18 @@ void whole_free(struct whole *w)
     free(w);
 }
 
-static bool serves(const struct served *t, uint32_t record)
+/* Whether a pointer whose class is record, or whose interface is the
+   global called, may lead to the table t. */
+static bool serves(const struct served *t, uint32_t record,
+                   const struct ir_global *called)
 {
     size_t i;
 
+    if (t->interface != NULL) {
+        return record == IR_NO_INDEX &&
+               same_text(t->interface->module, called->module) &&
+               strcmp(t->interface->name, called->name) == 0;
+    }
     if (record == ROOT) {
         return true;
     }
@@ -213,7 +231,7 @@ size_t whole_entries(struct whole *w, uint32_t descriptor, uint32_t slot,
     w->entry_count = 0;
     for (i = 0; i < w->table_count; i++) {
         uint32_t f;
-        if (!serves(&w->tables[i], record)) {
+        if (!serves(&w->tables[i], record, w->m->globals[descriptor])) {
             continue;
         }
         f = entry_at(w, w->tables[i].table, slot);

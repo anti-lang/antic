@@ -338,6 +338,9 @@ struct type *sema_imported_struct(struct checker *c,
                                   const struct name *module,
                                   const struct name *name, struct pos pos);
 struct type *sema_resolve_type(struct checker *c, struct type_expr *t);
+/* The same for a type that a pointer or the header of a type names, which
+   may be an interface. */
+struct type *sema_resolve_pointee(struct checker *c, struct type_expr *t);
 /* Refuse at pos a type deeper than TYPES_NEST_MAX that was made since the
    last call. A module gets one such message, and none after a refused
    chain of copies. A quiet check leaves the mark to the next one that
@@ -371,6 +374,8 @@ void sema_declare_import(struct checker *c, const struct import *imp);
 void sema_declare_items(struct checker *c);
 void sema_declare_direct_names(struct checker *c, const struct import *imp);
 void sema_resolve_bases(struct checker *c);
+/* The interfaces each header names after `implements`. */
+void sema_resolve_implements(struct checker *c);
 void sema_declare_enums(struct checker *c);
 bool sema_enum_values_ready(struct checker *c, const struct type *t,
                             struct pos use);

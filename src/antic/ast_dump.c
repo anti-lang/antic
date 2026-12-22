@@ -711,6 +711,17 @@ static void dump_type_params(struct dumper *d, int depth,
 
 /* The functions and constants declared in the body of a class or an
    enum. */
+/* The interfaces that the header of it names. */
+static void dump_implements(struct dumper *d, const struct item *it)
+{
+    size_t i;
+
+    for (i = 0; i < it->implement_count; i++) {
+        simple(d, 1, "implements", NULL);
+        dump_type(d, 2, it->implements[i]);
+    }
+}
+
 static void dump_members(struct dumper *d, const struct item *it)
 {
     size_t i;
@@ -792,6 +803,7 @@ static void dump_module(struct dumper *d, const struct module *module)
                             : it->kind == ITEM_UNION     ? "union_decl"
                             : it->kind == ITEM_ENUM      ? "enum_decl"
                             : it->kind == ITEM_CLASS     ? "class_decl"
+                            : it->kind == ITEM_INTERFACE ? "interface_decl"
                             : it->kind == ITEM_VAR       ? "var_decl"
                                                          : "const_decl";
         size_t start = begin(d, 0);
@@ -847,6 +859,7 @@ static void dump_module(struct dumper *d, const struct module *module)
             break;
         case ITEM_STRUCT:
         case ITEM_UNION:
+            dump_implements(d, it);
             dump_params(d, 1, "field", it->params, it->param_count, type);
             break;
         case ITEM_CLASS:
@@ -859,7 +872,11 @@ static void dump_module(struct dumper *d, const struct module *module)
                 end(d, at, NULL);
                 dump_type_args(d, 2, it->base_args, it->base_arg_count);
             }
+            dump_implements(d, it);
             dump_params(d, 1, "field", it->params, it->param_count, type);
+            dump_members(d, it);
+            break;
+        case ITEM_INTERFACE:
             dump_members(d, it);
             break;
         case ITEM_ENUM:

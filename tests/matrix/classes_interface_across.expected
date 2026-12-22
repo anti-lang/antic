@@ -1,0 +1,12 @@
+exit 0
+a class of the library 6
+a class below it 80
+through its base 80
+a struct of the library 1007
+a struct of this module 508
+a copy of the library 8
+a copy of this module 42
+a struct with a copy 24
+a generic function 8
+a copy of another type 9
+calls 2

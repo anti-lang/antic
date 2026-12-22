@@ -38,6 +38,7 @@ _Static_assert(ITEM_CLASS == 6, "raise ANTL_VERSION, then update this");
 /* A tree holds no module variable, which a copy names by its symbol, so
    the reader of an item refuses the kind. */
 _Static_assert(ITEM_VAR == 7, "raise ANTL_VERSION, then update this");
+_Static_assert(ITEM_INTERFACE == 8, "raise ANTL_VERSION, then update this");
 _Static_assert(TYPEX_OPTIONAL == 7, "raise ANTL_VERSION, then update this");
 _Static_assert(TYPE_NAME_COUNT == 30, "raise ANTL_VERSION, then update this");
 _Static_assert(HANDLE_TRY == 3, "raise ANTL_VERSION, then update this");
@@ -1653,8 +1654,9 @@ static bool read_type_declaration(struct reader *r, struct item *it,
     it->is_abstract = (marks & 1) != 0;
     it->packed = (marks >> 1 & 1) != 0;
     if (marks > 3 || type->type_param_count == 0 ||
-        (int)type->kind !=
-        (it->kind == ITEM_STRUCT ? TYPE_STRUCT : TYPE_CLASS)) {
+        type->kind != (it->kind == ITEM_STRUCT  ? TYPE_STRUCT
+                       : it->kind == ITEM_CLASS ? TYPE_CLASS
+                                                : TYPE_INTERFACE)) {
         antl_damaged(r);
         return false;
     }
@@ -1682,7 +1684,8 @@ static struct item *read_declaration(struct reader *r)
     it->vis = (enum visibility)antl_get_u8(r);
     type = antl_type_ref(r, r->table_count);
     if (r->failed || it->vis > VIS_PUB ||
-        (kind != ITEM_FN && kind != ITEM_STRUCT && kind != ITEM_CLASS)) {
+        (kind != ITEM_FN && kind != ITEM_STRUCT && kind != ITEM_CLASS &&
+         kind != ITEM_INTERFACE)) {
         antl_damaged(r);
         return NULL;
     }
@@ -2043,6 +2046,10 @@ static void digest_type_entry(struct reader *r, const struct type *t)
         antl_digest_type(r, f->type);
         antl_digest_u64(r, (uint64_t)f->bits | (uint64_t)f->form << 8 |
                                (uint64_t)f->owned << 16);
+    }
+    antl_digest_u64(r, t->implement_count);
+    for (i = 0; i < t->implement_count; i++) {
+        antl_digest_type(r, t->implements[i]);
     }
     antl_digest_u64(r, t->member_count);
     for (i = 0; i < t->member_count; i++) {

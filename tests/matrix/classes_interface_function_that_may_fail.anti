@@ -1,0 +1,21 @@
+//! `may fail` is part of the signature. [C-14]
+
+import anti.lang;
+
+interface Drawable
+{
+	fn draw(self) -> int;
+}
+
+class Circle implements Drawable
+{
+	pub fn draw(self) -> int may fail
+	{
+		fail lang.Error.new(1, "no");
+	}
+}
+
+fn main() -> int
+{
+	return 0;
+}

@@ -1196,6 +1196,25 @@ static void read_classes(struct reader *r, struct ir_module *program,
     }
 }
 
+/* The tables that the types of the file have for the interfaces they
+   implement. */
+static void read_interface_tables(struct reader *r, struct ir_module *program,
+                                  const struct ir_maps *maps)
+{
+    uint32_t count = antl_get_count(r, 8);
+    uint32_t i;
+
+    for (i = 0; i < count && !r->failed; i++) {
+        uint32_t interface = antl_get_u32(r);
+        uint32_t table = antl_get_u32(r);
+        interface = map_global(r, maps, interface, false);
+        table = map_global(r, maps, table, false);
+        if (!r->failed) {
+            ir_interface_table_add(program, interface, table);
+        }
+    }
+}
+
 /* The body of a copy the program has already: read to move past it,
    and dropped. */
 static void skip_body(struct reader *r, struct ir_module *program,
@@ -1427,7 +1446,13 @@ static void read_functions(struct reader *r, struct ir_module *program,
     }
 }
 
-/* The class class_name of lib, or NULL. A record of a copy of a generic
+/* Whether t has a table, which a class and an interface have. */
+static bool has_table(const struct type *t)
+{
+    return t != NULL && (t->kind == TYPE_CLASS || t->kind == TYPE_INTERFACE);
+}
+
+/* The class or the interface class_name of lib, or NULL. A record of a copy of a generic
    class names the generic, which the section of the generics of lib
    declares when it is private, as foreign_struct of antl_read.c finds
    it. */
@@ -1438,8 +1463,7 @@ static const struct type *library_class(const struct interface *lib,
 
     for (i = 0; i < lib->item_count; i++) {
         const struct symbol *sym = lib->items[i];
-        if (sym->kind == SYMBOL_STRUCT && sym->type != NULL &&
-            sym->type->kind == TYPE_CLASS &&
+        if (sym->kind == SYMBOL_STRUCT && has_table(sym->type) &&
             antl_name_equals(&sym->name, class_name)) {
             return sym->type;
         }
@@ -1447,7 +1471,7 @@ static const struct type *library_class(const struct interface *lib,
     for (i = 0; i < lib->generic_count; i++) {
         const struct item *it = lib->generics[i];
         if (it->kind != ITEM_FN && it->symbol != NULL &&
-            it->symbol->type != NULL && it->symbol->type->kind == TYPE_CLASS &&
+            has_table(it->symbol->type) &&
             antl_name_equals(&it->name, class_name)) {
             return it->symbol->type;
         }
@@ -1461,14 +1485,18 @@ static size_t entry_slot(const struct table_entry *entries, size_t count,
                          const char *function, uint32_t params)
 {
     size_t i;
+    size_t found = 0;
 
-    for (i = 0; i < count; i++) {
+    for (i = 0; i < count && found == 0; i++) {
+        struct text name = {0};
+        sema_entry_name(&entries[i], &name);
         if (entries[i].params == params &&
-            antl_name_equals(&entries[i].name, function)) {
-            return i + 1;
+            strcmp(text_cstr(&name), function) == 0) {
+            found = i + 1;
         }
+        text_free(&name);
     }
-    return 0;
+    return found;
 }
 
 /* DESIGN: by the third answer of "Answers of 2026-11-12" in
@@ -1632,11 +1660,13 @@ static void check_table_write(struct reader *r, const char *class_name,
         }
     }
     if (!r->failed && count > slot_count) {
-        antl_fail(r, "fills the table of `%s` without `%s.%s.%.*s`, and the "
+        struct text name = {0};
+        sema_entry_name(&entries[slot_count], &name);
+        antl_fail(r, "fills the table of `%s` without `%s.%s.%s`, and the "
                      "library holds it at slot %u",
-                  class_name, module, base,
-                  (int)entries[slot_count].name.length,
-                  entries[slot_count].name.text, (unsigned)slot_count + 1);
+                  class_name, module, base, text_cstr(&name),
+                  (unsigned)slot_count + 1);
+        text_free(&name);
     }
     free(entries);
 }
@@ -1758,6 +1788,7 @@ void antl_read_ir(struct reader *r, struct ir_module *program)
     place_addresses(r, program, &maps, relocs, twins, true);
     if (!r->failed) {
         read_classes(r, program, &maps);
+        read_interface_tables(r, program, &maps);
     }
     if (!r->failed) {
         read_table_reads(r);

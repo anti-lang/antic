@@ -65,7 +65,13 @@ enum type_kind {
        layout, passing and returning is the struct's, so the passes after
        the checker see a struct. The checker never gives out its fields: a
        program reads the value after a test proves it is there. */
-    TYPE_OPTIONAL
+    TYPE_OPTIONAL,
+    /* DESIGN: `interface Drawable { ... }`, functions alone and no value,
+       by `C-13` of docs/v2-spec.md. Its functions are members, and a
+       generic one has copies as a class has. Only a pointer to it is a
+       type of a value: two words, the object and the table that the type
+       of the object has for the interface, by `C-15`. */
+    TYPE_INTERFACE
 };
 
 struct struct_field {
@@ -187,6 +193,10 @@ struct type {
        pointer, to the sub-object of that interface inside the object. */
     struct item **members;
     size_t member_count;
+    /* TYPE_STRUCT, TYPE_CLASS: the interfaces its header names after
+       `implements`, those of its base left out. */
+    struct type **implements;
+    size_t implement_count;
     /* The names of the private functions of a class of another module,
        which its library file carries without their bodies, so that a
        call of one is reported as private. */
@@ -587,6 +597,18 @@ bool types_holds_entry(const struct type *t, const struct item *m);
 const struct item *types_interface_member(const struct type *t,
                                           const struct type *iface,
                                           const struct name *name);
+/* Whether t is `*I` or `?*I` of an interface, a value of two words. The
+   checker, the lowering and the reader of library files ask it alone. */
+bool types_is_interface_pointer(const struct type *t);
+/* The level of the chain of the struct or class t whose header names the
+   interface iface, or NULL when t does not implement it. */
+const struct type *types_implements(const struct type *t,
+                                    const struct type *iface);
+/* Whether the function type mine, of a function that takes `self`, has the
+   signature of theirs besides the type of that `self`, by `C-14` of
+   docs/v2-spec.md. */
+bool types_same_besides_self(const struct type *mine,
+                             const struct type *theirs);
 /* The symbol name of the member m of the class named owner. It is `T.f`,
    and `T.Q.f` for a body qualified by another class, so that two bodies
    of one name have two symbols. The text lies in the memory pool and ends

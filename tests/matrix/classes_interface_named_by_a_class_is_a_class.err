@@ -1,0 +1,1 @@
+classes_interface_named_by_a_class_is_a_class.anti:7:25: error: `Shape` is no interface

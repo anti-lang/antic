@@ -1,0 +1,16 @@
+exit 0
+draws 2
+destruct shape 2
+draws 30
+destruct circle 3
+destruct shape 3
+draws 4
+fields 0
+must 30
+two 4
+destruct shape 2
+destruct circle 3
+destruct shape 3
+destruct shape 2
+destruct circle 3
+destruct shape 3

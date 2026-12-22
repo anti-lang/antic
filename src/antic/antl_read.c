@@ -176,6 +176,9 @@ struct field_refs {
     uint32_t count;
     struct struct_field *fields;
     uint32_t *types;
+    /* The interfaces its header names, each an index into the table. */
+    uint32_t implement_count;
+    uint32_t *implements;
     /* The public functions of a class body, with the index of the
        function type of each. */
     uint32_t member_count;
@@ -356,8 +359,8 @@ static struct type *read_param_type(struct reader *r, uint32_t at,
 }
 
 /* Put the interfaces of the constraints of the parameter p in place,
-   now that the table of count entries is whole. Each is an abstract
-   class. */
+   now that the table of count entries is whole. Each is an interface
+   or an abstract class. */
 static void bind_param(struct reader *r, const struct param_refs *p,
                        uint32_t count)
 {
@@ -366,8 +369,9 @@ static void bind_param(struct reader *r, const struct param_refs *p,
     for (i = 0; i < p->count; i++) {
         struct type *iface =
             p->ifaces[i] < count ? r->table[p->ifaces[i]] : NULL;
-        if (iface == NULL || iface->kind != TYPE_CLASS ||
-            !iface->has_abstract) {
+        if (iface == NULL ||
+            (iface->kind != TYPE_INTERFACE &&
+             (iface->kind != TYPE_CLASS || !iface->has_abstract))) {
             antl_damaged(r);
             return;
         }
@@ -628,6 +632,20 @@ static void read_fields(struct reader *r, struct field_refs *s)
     }
 }
 
+/* The interfaces that the header of the struct s names, which the reader
+   puts in place once the table is whole. */
+static void read_implements(struct reader *r, struct field_refs *s)
+{
+    uint32_t j;
+
+    s->implement_count = antl_get_count(r, 4);
+    s->implements =
+        antl_allocate(r, s->implement_count, sizeof *s->implements);
+    for (j = 0; j < s->implement_count && !r->failed; j++) {
+        s->implements[j] = antl_get_u32(r);
+    }
+}
+
 /* The parameter names the declaration of m wrote, which `anti doc` and
    the generated header print. */
 static void read_param_names(struct reader *r, struct item *m,
@@ -683,11 +701,17 @@ static void read_members(struct reader *r, struct field_refs *s)
            fills no table, so it has no contract and no qualifier. A
            struct has the hooks of `C-20` of docs/v2-spec.md, and an enum
            has none. It is `pub` or private, by `C-4`. */
-        if (s->s->kind != TYPE_CLASS &&
-            ((marks & 15) != 0 ||
-             (m->is_operator && s->s->kind != TYPE_STRUCT) ||
-             m->qualifier.length > 0 ||
-             (m->vis != VIS_PUB && m->vis != VIS_PRIVATE))) {
+        if (s->s->kind == TYPE_INTERFACE) {
+            /* A function of an interface has no body and is public. */
+            if (marks != (FN_ABSTRACT | (marks & 32)) || m->vis != VIS_PUB ||
+                m->qualifier.length > 0) {
+                antl_damaged(r);
+            }
+        } else if (s->s->kind != TYPE_CLASS &&
+                   ((marks & 15) != 0 ||
+                    (m->is_operator && s->s->kind != TYPE_STRUCT) ||
+                    m->qualifier.length > 0 ||
+                    (m->vis != VIS_PUB && m->vis != VIS_PRIVATE))) {
             antl_damaged(r);
         }
         note = antl_get_name(r);
@@ -744,6 +768,9 @@ static void read_members(struct reader *r, struct field_refs *s)
         sym->state = EVAL_DONE;
         s->values[j] = m;
     }
+    if (s->s->kind == TYPE_INTERFACE && private_count + s->value_count > 0) {
+        antl_damaged(r);
+    }
 }
 
 /* The marks of the struct t: its flags and its alignment. */
@@ -760,7 +787,7 @@ static void read_struct_marks(struct reader *r, struct type *t)
     }
 }
 
-/* A struct or a class of kind. One the module declares takes
+/* A struct, a class or an interface of kind. One the module declares takes
    the next of structs, whose fields and functions the reader binds once
    the table is whole. A copy the program has already stands for the one
    read. */
@@ -804,9 +831,12 @@ static struct type *read_struct(struct reader *r, uint32_t at, uint8_t kind,
     s = &structs[(*struct_count)++];
     t = types_struct(r->types, module, name);
     t->kind = (enum type_kind)kind;
-    read_struct_marks(r, t);
     s->s = t;
-    read_fields(r, s);
+    if (types_has_fields(t)) {
+        read_struct_marks(r, t);
+        read_fields(r, s);
+        read_implements(r, s);
+    }
     read_members(r, s);
     if (struct_form_byte == ANTL_FORM_GENERIC) {
         read_type_params(r, at, t);
@@ -902,6 +932,7 @@ static struct type *read_type(struct reader *r, uint32_t at,
         return read_tuple(r, at);
     case TYPE_STRUCT:
     case TYPE_CLASS:
+    case TYPE_INTERFACE:
         return read_struct(r, at, kind, structs, struct_count);
     case TYPE_PARAM:
         return read_param_type(r, at, params, param_count);
@@ -933,6 +964,52 @@ static bool field_type_fits(const struct type *t, enum field_form form)
     return form != FIELD_BASE || t->kind == TYPE_CLASS;
 }
 
+/* Put the interfaces that the header of the struct s names in place. */
+static void bind_implements(struct reader *r, const struct field_refs *s,
+                            uint32_t count)
+{
+    struct type **list = antl_allocate(r, s->implement_count, sizeof *list);
+    uint32_t j;
+
+    for (j = 0; j < s->implement_count; j++) {
+        list[j] = s->implements[j] < count ? r->table[s->implements[j]] : NULL;
+        if (list[j] == NULL || list[j]->kind != TYPE_INTERFACE ||
+            s->s->is_union) {
+            antl_damaged(r);
+            return;
+        }
+    }
+    s->s->implements = list;
+    s->s->implement_count = s->implement_count;
+}
+
+/* Whether the struct or class t gives every function of the interfaces
+   its header names, as check_implementation of sema_class.c asks. The
+   types of a function of a generic name its parameters, so the count of
+   the parameters stands for the signature there. */
+static bool gives_its_interfaces(const struct type *t)
+{
+    size_t i;
+    size_t j;
+
+    for (i = 0; i < t->implement_count; i++) {
+        const struct type *iface = t->implements[i];
+        for (j = 0; j < iface->member_count; j++) {
+            const struct type *want = iface->members[j]->symbol->type;
+            const struct item *m = sema_implementation(t, iface->members[j]);
+            const struct type *got = m != NULL ? m->symbol->type : NULL;
+            if (got == NULL || m->vis != VIS_PUB || !m->has_self ||
+                got->kind != TYPE_FN ||
+                got->param_count != want->param_count ||
+                (t->generic == NULL && iface->generic == NULL &&
+                 m->owner == NULL && !types_same_besides_self(got, want))) {
+                return false;
+            }
+        }
+    }
+    return true;
+}
+
 static void bind_struct(struct reader *r, struct field_refs *s,
                         uint32_t count)
 {
@@ -952,7 +1029,7 @@ static void bind_struct(struct reader *r, struct field_refs *s,
             break;
         }
     }
-    if (!r->failed && s->s->kind != TYPE_ENUM) {
+    if (!r->failed && types_has_fields(s->s)) {
         types_set_fields(r->types, s->s, s->fields, s->count);
         /* The base of a class is the type of its field 0, so the
            chain is whole once the field types are in place. */
@@ -960,7 +1037,7 @@ static void bind_struct(struct reader *r, struct field_refs *s,
             s->fields[0].form == FIELD_BASE) {
             s->s->base = s->fields[0].type;
         }
-
+        bind_implements(r, s, count);
     }
     /* DESIGN: a class of a library carries the public functions of
        its body. The reader builds one item per function. It has the
@@ -987,7 +1064,8 @@ static void bind_struct(struct reader *r, struct field_refs *s,
                       fn->param_count >
                           m->param_count + (fn->has_out ? 1u : 0u);
         if (fn->param_count != m->param_count + (m->has_self ? 1u : 0u) +
-                                   (fn->has_out ? 1u : 0u)) {
+                                   (fn->has_out ? 1u : 0u) ||
+            (s->s->kind == TYPE_INTERFACE && !m->has_self)) {
             antl_damaged(r);
             break;
         }
@@ -1026,7 +1104,7 @@ static void read_struct_defaults(struct reader *r, const struct field_refs *s)
     struct type *t = s->s;
     uint32_t j;
 
-    for (j = 0; t->kind != TYPE_ENUM && j < t->field_count && !r->failed;
+    for (j = 0; types_has_fields(t) && j < t->field_count && !r->failed;
          j++) {
         struct const_value *v;
         uint8_t mark = antl_get_u8(r);
@@ -1108,6 +1186,11 @@ void antl_read_types(struct reader *r)
         if (t->generic != NULL) {
             t->members = t->generic->members;
             t->member_count = t->generic->member_count;
+        }
+    }
+    for (i = 0; i < struct_count && !r->failed; i++) {
+        if (!gives_its_interfaces(structs[i].s)) {
+            antl_damaged(r);
         }
     }
     for (i = 0; i < struct_count && !r->failed; i++) {
@@ -1359,7 +1442,8 @@ void antl_read_items(struct reader *r)
             /* A struct, a class and an enum share this symbol kind, and
                the item has the name of its type. */
             ok = (types_has_fields(sym->type) ||
-                  sym->type->kind == TYPE_ENUM) &&
+                  sym->type->kind == TYPE_ENUM ||
+                  sym->type->kind == TYPE_INTERFACE) &&
                  types_same_name(&sym->type->name, &sym->name) &&
                  antl_name_equals(&sym->type->module, iface->module);
             break;

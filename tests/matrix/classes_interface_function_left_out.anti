@@ -1,0 +1,15 @@
+//! A class gives every function of the interface it names. [C-14]
+
+interface Drawable
+{
+	fn draw(self) -> int;
+}
+
+class Circle implements Drawable
+{
+}
+
+fn main() -> int
+{
+	return 0;
+}

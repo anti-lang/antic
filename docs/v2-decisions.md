@@ -336,3 +336,20 @@ each, until Eddie reviews them.
 - `[provisional]` `LIB-5`: `fatal_hook` of `anti.lang` is a module variable that
   `on_fatal` of `anti.error` sets. Reason: v2 has no static field, and it takes
   the place of `Fatal.hook`.
+- `[provisional]` `C-15`: a class table holds a slot for each interface that a
+  level names, after the functions of that level. A class pointer that converts reads
+  the table for the interface there. The rule names the conversion and no way to the
+  table. A slot keeps one load for a base pointer and adds nothing to an object, so
+  its C layout stays. The C header shows such a slot as `reserved`.
+- `[provisional]` `C-15`, `T-13`: `p as *I` is allowed where `p` converts to `*I`
+  without it, as `as` takes every conversion that is implicit. Any other `as` from
+  or to an interface pointer is refused, since the two words come from the type
+  alone.
+- `[provisional]` `C-13`: `*i`, `i[n]`, `free(i)` and an `atomic` field are refused
+  on an interface pointer. No value has an interface as its type, `free` runs no
+  teardown, and no instruction changes two words at once on every target.
+- `[provisional]` `G-5`: a call of a constraint function on a `T` that is a class
+  pointer goes through the table of the class, and every other one calls the function
+  itself. The rule asks for no table, and that of the interface is gone. A direct call
+  on `*Shape` would pass over the function of a `Circle` behind it, which `p.f()`
+  outside a generic never does.
