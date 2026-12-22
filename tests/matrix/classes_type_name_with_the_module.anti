@@ -1,0 +1,17 @@
+//! `type_name` and the default `to_text` give the name of a class with its
+//! module path, by C-19.
+
+import anti.io;
+
+class Plain
+{
+	pub n: int = 0,
+}
+
+fn main() -> int
+{
+	let p = Plain { };
+	io.println(p.type_name());
+	io.println(f"{p}");
+	return 0;
+}
