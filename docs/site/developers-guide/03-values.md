@@ -1198,7 +1198,7 @@ A float without a precision is written with the fewest digits that read back as 
 
 An `f"..."` is an argument of a parameter of type `Format` of `anti.lang`, as that of `io.println`. Nothing is written when it is made. The function that takes it writes it to a `Sink`, a place that takes bytes, with `f.write(out)`, and may do so more than once. Each time the values are read again. No text is built, so nothing is allocated and nothing is freed. A `str` stands in the same place as an `f"..."`. A `Format` is no value to keep: it is the type of a parameter alone.
 
-A value of a type of the program writes itself. `anti.lang` declares `interface Text { fn to_text(self, out: *Sink); }`, and a struct that implements it stands in `{}`. A class needs no `implements`, since `Object` gives it a `to_text` that writes the name of the class. The class replaces it with a `concrete fn`.
+A value of a type of the program writes itself. `anti.lang` declares `interface Text { fn to_text(self, out: *Sink); }`, and a struct that implements it stands in `{}`. A class needs no `implements`, since `Object` gives it a `to_text` that writes the name of the class with its module path. The class replaces it with a `concrete fn`.
 
 ```anti
 //! name: spots
@@ -1247,7 +1247,7 @@ fn main() -> int
 ```
 
 ```text output
-(1, 2), Plain, marker at (1, 2)
+(1, 2), spots.Plain, marker at (1, 2)
 ```
 
 `put` stands there because an `f"..."` is an argument at a parameter of type `Format` alone, and `out.write` takes bytes. The body of `put` has the literal as its parameter `f` and writes it with `f.write(out)`.

@@ -467,6 +467,9 @@ void lower_note_interface_read(struct lowerer *l, const struct type *t,
    entry of the root's table of its name, which a class declares only as
    that entry, and a chain that declares `copy` gets `copy:written`. */
 #define LOWER_WRITTEN IR_WRITTEN
+/* Append to out the name of class t with its module path, `module.Class`,
+   as its descriptor holds it. */
+void lower_class_name(struct text *out, const struct type *t);
 /* Append to out the name of the part `part` of class t. */
 void lower_class_part(struct text *out, const struct type *t,
                       const char *part);

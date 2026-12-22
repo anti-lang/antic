@@ -1,0 +1,9 @@
+exit 0
+classes_type_name_of_a_copy.Box<int> classes_type_name_of_a_copy.Box<int>
+classes_type_name_of_a_copy.Box<classes_type_name_of_a_copy.Spot> classes_type_name_of_a_copy.Box<classes_type_name_of_a_copy.Spot>
+classes_type_name_of_a_copy.Box<matrix.classes_type_name_of_a_copy_lib.Spot> classes_type_name_of_a_copy.Box<matrix.classes_type_name_of_a_copy_lib.Spot>
+classes_type_name_of_a_copy.Box<classes_type_name_of_a_copy.Box<matrix.classes_type_name_of_a_copy_lib.Spot>> classes_type_name_of_a_copy.Box<classes_type_name_of_a_copy.Box<matrix.classes_type_name_of_a_copy_lib.Spot>>
+matrix.classes_type_name_of_a_copy_lib.Crate<classes_type_name_of_a_copy.Spot>
+matrix.classes_type_name_of_a_copy_lib.Crate<matrix.classes_type_name_of_a_copy_lib.Spot>
+classes_type_name_of_a_copy.Small
+anti.collection.List<classes_type_name_of_a_copy.Spot>

@@ -1,0 +1,19 @@
+//! The library module of `classes_type_name_of_a_copy`.
+
+import anti.io;
+
+pub struct Spot
+{
+	y: int = 0,
+}
+
+pub class Crate<T>
+{
+	pub items: ?*T = none,
+}
+
+pub fn show()
+{
+	let c = Crate<Spot> { };
+	io.println(f"{c}");
+}

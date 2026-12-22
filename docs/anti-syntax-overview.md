@@ -1108,9 +1108,9 @@ let first = queue.get(0) else { return 1; };
 
 ## Descriptors and JSON
 
-Every class has a descriptor: name, module, parent, size and the fields with name, offset, type and ownership. `as?`, `serialize` and `Object.deserialize` read it. `serialize` writes `module.Class` in `type`, from the descriptor of the module that the class descriptor points at.
+Every class has a descriptor: name with the module path, module, parent, size and the fields with name, offset, type and ownership. `as?`, `serialize` and `Object.deserialize` read it. `serialize` writes that name, `module.Class`, in `type`.
 
-`anti.lang.Object` gives every class `type_name`, `to_text` and `serialize` with defaults over the descriptor, and a `destruct` that does nothing. `to_text(out)` writes the name of the class into a `*Sink`. No class has a `copy`. `Object.deserialize(text)` reads the text of `serialize` back into an object on the heap, with its strings and the objects it owns. `delete` ends the object and what it owns, and the strings are the caller's to `delete`. A tuple and a `?T` of a value have descriptors of their own, so a field of each serializes and reads back, and an array field is written as a JSON array of its elements, nested once per level.
+`anti.lang.Object` gives every class `type_name`, `to_text` and `serialize` with defaults over the descriptor, and a `destruct` that does nothing. `type_name()` gives the name of the class with its module path, such as `app.Circle`, and `to_text(out)` writes that name into a `*Sink`. No class has a `copy`. `Object.deserialize(text)` reads the text of `serialize` back into an object on the heap, with its strings and the objects it owns. `delete` ends the object and what it owns, and the strings are the caller's to `delete`. A tuple and a `?T` of a value have descriptors of their own, so a field of each serializes and reads back, and an array field is written as a JSON array of its elements, nested once per level.
 
 <!-- overview: context, docs-style:ignore
 ```anti

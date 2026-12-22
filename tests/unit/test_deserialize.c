@@ -210,16 +210,16 @@ static const struct anti_field packed_fields[] = {
      TYPE2(ANTI_TYPE_PTR, ANTI_TYPE_CLASS), 1, &node_d},
 };
 
-#define CLASSES 9
+#define CLASSES 11
 
 /* The classes of the registry, in its order. */
 enum {
     NUMBERS, NAMED, DRAWING, NODE, TWIN_A, TWIN_B, REQUIRED, HOLDER,
-    PACKED
+    PACKED, BOX_A, BOX_B
 };
 
 static const struct anti_descriptor numbers_d, drawing_d, twin_a_d,
-    twin_b_d, required_d, holder_d, packed_d;
+    twin_b_d, box_a_d, box_b_d, required_d, holder_d, packed_d;
 static const struct anti_descriptor *const numbers_up[2] = {
     &anti_lang_Object_descriptor, &numbers_d};
 static const struct anti_descriptor *const named_up[2] = {
@@ -232,6 +232,10 @@ static const struct anti_descriptor *const twin_a_up[2] = {
     &anti_lang_Object_descriptor, &twin_a_d};
 static const struct anti_descriptor *const twin_b_up[2] = {
     &anti_lang_Object_descriptor, &twin_b_d};
+static const struct anti_descriptor *const box_a_up[2] = {
+    &anti_lang_Object_descriptor, &box_a_d};
+static const struct anti_descriptor *const box_b_up[2] = {
+    &anti_lang_Object_descriptor, &box_b_d};
 static const struct anti_descriptor *const required_up[2] = {
     &anti_lang_Object_descriptor, &required_d};
 static const struct anti_descriptor *const holder_up[2] = {
@@ -240,25 +244,30 @@ static const struct anti_descriptor *const packed_up[2] = {
     &anti_lang_Object_descriptor, &packed_d};
 
 static const struct anti_descriptor numbers_d =
-    CLASS("Numbers", sizeof(struct numbers), numbers_up, numbers_fields, 8);
+    CLASS("app.Numbers", sizeof(struct numbers), numbers_up, numbers_fields, 8);
 static const struct anti_descriptor named_d =
-    CLASS("Named", sizeof(struct named), named_up, named_fields, 1);
+    CLASS("app.Named", sizeof(struct named), named_up, named_fields, 1);
 static const struct anti_descriptor drawing_d =
-    CLASS("Drawing", sizeof(struct drawing), drawing_up, drawing_fields, 6);
+    CLASS("app.Drawing", sizeof(struct drawing), drawing_up, drawing_fields, 6);
 static const struct anti_descriptor node_d =
-    CLASS("Node", sizeof(struct node), node_up, node_fields, 6);
+    CLASS("app.Node", sizeof(struct node), node_up, node_fields, 6);
 /* Two modules declare a class of one name. */
 static const struct anti_descriptor twin_a_d =
-    CLASS("Twin", sizeof(struct named), twin_a_up, named_fields, 1);
+    CLASS("a.Twin", sizeof(struct named), twin_a_up, named_fields, 1);
 static const struct anti_descriptor twin_b_d =
-    CLASS("Twin", sizeof(struct named), twin_b_up, named_fields, 1);
+    CLASS("b.Twin", sizeof(struct named), twin_b_up, named_fields, 1);
+/* Two copies of a generic class, whose arguments differ in the module. */
+static const struct anti_descriptor box_a_d =
+    CLASS("app.Box<a.Twin>", sizeof(struct named), box_a_up, named_fields, 1);
+static const struct anti_descriptor box_b_d =
+    CLASS("app.Box<b.Twin>", sizeof(struct named), box_b_up, named_fields, 1);
 /* A class with an inline class field that no default fills. */
 static const struct anti_descriptor required_d =
-    CLASS("Required", sizeof(struct named), required_up, named_fields, 1);
+    CLASS("app.Required", sizeof(struct named), required_up, named_fields, 1);
 static const struct anti_descriptor holder_d =
-    CLASS("Holder", sizeof(struct holder), holder_up, holder_fields, 1);
+    CLASS("app.Holder", sizeof(struct holder), holder_up, holder_fields, 1);
 static const struct anti_descriptor packed_d =
-    CLASS("Packed", sizeof(struct packed_owner), packed_up, packed_fields,
+    CLASS("app.Packed", sizeof(struct packed_owner), packed_up, packed_fields,
           2);
 
 static const void *tables[CLASSES][ANTI_ENTRY_COUNT];
@@ -302,6 +311,16 @@ static void init_twin_a(void *object)
 static void init_twin_b(void *object)
 {
     prepare(object, TWIN_B);
+}
+
+static void init_box_a(void *object)
+{
+    prepare(object, BOX_A);
+}
+
+static void init_box_b(void *object)
+{
+    prepare(object, BOX_B);
 }
 
 static void init_required(void *object)
@@ -370,6 +389,8 @@ static const struct anti_class classes[CLASSES] = {
     {&required_d, init_required, TEXT("app"), ANTI_CLASS_REQUIRED},
     {&holder_d, init_holder, TEXT("app"), 0},
     {&packed_d, init_packed, TEXT("app"), 0},
+    {&box_a_d, init_box_a, TEXT("app"), 0},
+    {&box_b_d, init_box_b, TEXT("app"), 0},
 };
 
 const struct anti_registry anti_rt_registry = {CLASSES, classes};
@@ -498,7 +519,7 @@ static void numbers(void)
     CHECK(!reads("{\"type\":\"Numbers\",\"letter\":\"ab\"}"));
     CHECK(!reads("{\"type\":\"Numbers\",\"letter\":\"\"}"));
     CHECK(reads("{\"type\":\"Numbers\",\"letter\":\"\\u00e9\"}"));
-    cut_everywhere("{\"type\":\"Numbers\",\"small\":-12,\"octet\":200,"
+    cut_everywhere("{\"type\":\"app.Numbers\",\"small\":-12,\"octet\":200,"
                    "\"n\":-9223372036854775808,\"wide\":18446744073709551615,"
                    "\"f\":-1.5e-300,\"single\":3.25,"
                    "\"flag\":true,\"letter\":\"\xc3\xa9\"}");
@@ -506,8 +527,8 @@ static void numbers(void)
 
 static void texts(void)
 {
-    reads_as("{\"type\":\"Named\",\"name\":\"\\u00e9\"}",
-             "{\"type\":\"Named\",\"name\":\"\xc3\xa9\"}");
+    reads_as("{\"type\":\"app.Named\",\"name\":\"\\u00e9\"}",
+             "{\"type\":\"app.Named\",\"name\":\"\xc3\xa9\"}");
     CHECK(!reads("{\"type\":\"Named\",\"name\":\"a\\u0000b\"}"));
     CHECK(!reads("{\"type\":\"Named\",\"name\":\"a\xff" "b\"}"));
     CHECK(!reads("{\"type\":\"Named\",\"name\":\"a\xc3\"}"));
@@ -515,19 +536,19 @@ static void texts(void)
     /* A \u escape of a surrogate half is refused, in a pair as well,
        by the DESIGN of src/rt/json.c. The serializer writes UTF-8. */
     CHECK(!reads("{\"type\":\"Named\",\"name\":\"\\ud83d\\ude00\"}"));
-    reads_as("{\"type\":\"Named\",\"name\":\"\xf0\x9f\x98\x80\"}",
-             "{\"type\":\"Named\",\"name\":\"\xf0\x9f\x98\x80\"}");
+    reads_as("{\"type\":\"app.Named\",\"name\":\"\xf0\x9f\x98\x80\"}",
+             "{\"type\":\"app.Named\",\"name\":\"\xf0\x9f\x98\x80\"}");
     CHECK(!reads("{\"type\":\"Named\",\"name\":\"\\ud83d\"}"));
     CHECK(!reads("{\"type\":\"Named\",\"name\":\"\\ude00\"}"));
     CHECK(!reads("{\"type\":\"Named\",\"name\":\"\\ud83dx\"}"));
-    cut_everywhere("{\"type\":\"Named\",\"name\":\"a\\\"b\\\\c\\n\\u0001"
+    cut_everywhere("{\"type\":\"app.Named\",\"name\":\"a\\\"b\\\\c\\n\\u0001"
                    "\xc3\xa9\"}");
 }
 
 static void optionals_tuples_arrays(void)
 {
-    reads_as("{\"type\":\"Drawing\",\"size\":4}",
-             "{\"type\":\"Drawing\",\"at\":null,\"size\":4,"
+    reads_as("{\"type\":\"app.Drawing\",\"size\":4}",
+             "{\"type\":\"app.Drawing\",\"at\":null,\"size\":4,"
              "\"label\":\"\",\"pair\":[0,\"\"],"
              "\"grid\":[[0,0,0],[0,0,0]],\"row\":[0,0,0]}");
     CHECK(reads("{\"type\":\"Drawing\",\"at\":{\"x\":1},\"size\":4}"));
@@ -549,7 +570,7 @@ static void optionals_tuples_arrays(void)
     CHECK(!reads("{\"type\":\"Drawing\",\"grid\":[[1,2,3]]}"));
     CHECK(!reads("{\"type\":\"Drawing\",\"grid\":[[1,2,3],[4,5]]}"));
     CHECK(!reads("{\"type\":\"Drawing\",\"grid\":[1,2,3,4,5,6]}"));
-    cut_everywhere("{\"type\":\"Drawing\",\"at\":{\"x\":1,\"y\":2},\"size\":42,"
+    cut_everywhere("{\"type\":\"app.Drawing\",\"at\":{\"x\":1,\"y\":2},\"size\":42,"
                    "\"label\":\"a\xc3\xa9\\\"b\",\"pair\":[7,\"seven\"],"
                    "\"grid\":[[1,2,3],[4,5,6]],\"row\":[-1,0,1]}");
 }
@@ -558,7 +579,7 @@ static void optionals_tuples_arrays(void)
    text is refused after it. */
 static void owned(void)
 {
-    cut_everywhere("{\"type\":\"Node\",\"value\":1,\"next\":{\"type\":\"Node\","
+    cut_everywhere("{\"type\":\"app.Node\",\"value\":1,\"next\":{\"type\":\"app.Node\","
                    "\"value\":2,\"next\":null,\"items\":[4,5],\"boxed\":9,"
                    "\"plain\":null,\"callback\":null},\"items\":[1,2,3],"
                    "\"boxed\":8,\"plain\":null,\"callback\":null}");
@@ -574,11 +595,11 @@ static void owned(void)
     CHECK(!reads("{\"type\":\"Node\",\"next\":5}"));
     /* A field read twice fails, whatever the first one built. */
     CHECK(!reads("{\"type\":\"Node\",\"next\":{\"type\":\"Node\"},"
-                 "\"next\":{\"type\":\"Node\"}}"));
+                 "\"next\":{\"type\":\"app.Node\"}}"));
     CHECK(!reads("{\"type\":\"Node\",\"items\":[1],\"items\":[2]}"));
     /* A failure deep in a chain gives every level back. */
     CHECK(!reads("{\"type\":\"Node\",\"next\":{\"type\":\"Node\",\"next\":"
-                 "{\"type\":\"Node\",\"items\":[1,2,\"x\"]}}}"));
+                 "{\"type\":\"app.Node\",\"items\":[1,2,\"x\"]}}}"));
     CHECK(!reads("{\"type\":\"Node\",\"items\":[1,2,2147483648]}"));
     /* A failure clears an owning field at any offset, where no pointer
        is aligned. */
@@ -589,7 +610,7 @@ static void owned(void)
 /* The text of a chain of count Nodes, each the next of the one before. */
 static char *chain(int count)
 {
-    static const char open[] = "{\"type\":\"Node\",\"next\":";
+    static const char open[] = "{\"type\":\"app.Node\",\"next\":";
     size_t size = (size_t)count * (sizeof open - 1 + 1) + 5;
     char *text = malloc(size);
     char *at = text;
@@ -636,13 +657,21 @@ static void classes_and_depth(void)
     CHECK(!reads("{\"type\":\"c.Twin\"}"));
     CHECK(!reads("{\"type\":\".Twin\"}"));
     CHECK(!reads("{\"type\":\"Twin.\"}"));
+    /* The dots inside the arguments of a copy cut off no other class. */
+    reads_as("{\"type\":\"app.Box<a.Twin>\"}",
+             "{\"type\":\"app.Box<a.Twin>\",\"name\":\"\"}");
+    reads_as("{\"type\":\"Box<b.Twin>\"}",
+             "{\"type\":\"app.Box<b.Twin>\",\"name\":\"\"}");
+    CHECK(!reads("{\"type\":\"app.Box<c.Twin>\"}"));
+    CHECK(!reads("{\"type\":\"app.Box<Twin>\"}"));
+    CHECK(!reads("{\"type\":\"Twin>\"}"));
     CHECK(!reads("{\"type\":\"Required\"}"));
     CHECK(reads("{\"type\":\"app.Named\"}"));
     /* A class value field holds an object or null, which keeps the
        default, and nothing else. */
-    reads_as("{\"type\":\"Holder\",\"inner\":{\"name\":\"a\"}}",
-             "{\"type\":\"Holder\",\"inner\":"
-             "{\"type\":\"Named\",\"name\":\"a\"}}");
+    reads_as("{\"type\":\"app.Holder\",\"inner\":{\"name\":\"a\"}}",
+             "{\"type\":\"app.Holder\",\"inner\":"
+             "{\"type\":\"app.Named\",\"name\":\"a\"}}");
     CHECK(reads("{\"type\":\"Holder\",\"inner\":null}"));
     CHECK(!reads("{\"type\":\"Holder\",\"inner\":5}"));
     CHECK(!reads("{\"type\":\"Holder\",\"inner\":\"a\"}"));

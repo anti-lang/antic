@@ -19,12 +19,12 @@
 /* DESIGN: of the default bodies of anti.lang.Object, serialize walks the
    field list of the descriptor. It is slow by design: a class that needs
    speed replaces it with a concrete function. to_text and type_name give
-   the class name. */
+   the class name with its module path. */
 
 /* DESIGN: the descriptor of the root belongs to the runtime. Every
    module of a program refers to this one, so a class compares the
    same address wherever it is written, and no two modules define it. */
-static const unsigned char object_name[] = "Object";
+static const unsigned char object_name[] = "anti.lang.Object";
 static const unsigned char lang_path[] = "anti.lang";
 
 const struct anti_module anti_rt_lang_module = {lang_path, 9};
@@ -34,7 +34,7 @@ const struct anti_descriptor *const anti_lang_Object_ancestors[1] = {
 };
 
 const struct anti_descriptor anti_lang_Object_descriptor = {
-    object_name, 6, NULL, (int64_t)sizeof(struct anti_object), 0,
+    object_name, 16, NULL, (int64_t)sizeof(struct anti_object), 0,
     anti_lang_Object_ancestors, 0, NULL, 0, NULL,
     &anti_rt_lang_module
 };
@@ -681,13 +681,9 @@ static void serialize_into(struct anti_builder *b, const void *object,
         return;
     }
     /* `type` names the module and the class, by 1 of "Answers of
-       2026-11-20" in docs/decisions.md. A descriptor of C without a
-       module gives the bare name. */
+       2026-11-20" in docs/decisions.md. The name of the descriptor holds
+       both. */
     put(b, "{\"type\":\"");
-    if (d->module != NULL) {
-        put_escaped(b, d->module->path, d->module->path_length);
-        put(b, ".");
-    }
     put_escaped(b, d->name, d->name_length);
     put(b, "\"");
     /* The ancestor list is indexed by depth, so the root comes first and

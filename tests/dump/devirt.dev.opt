@@ -11,7 +11,7 @@ type str = struct { ptr: ptr, len: i64 }
 type [7]ptr = array 7 of ptr
 type [3]ptr = array 3 of ptr
 extern fn anti_lang_Object_type_name(ptr nonnull deref(size_of anti.lang.Object)) -> agg str
-extern fn anti_lang_Object_to_text(ptr nonnull deref(size_of anti.lang.Object), ptr nonnull deref(size_of anti.lang.Object))
+extern fn anti_lang_Object_to_text(ptr nonnull deref(size_of anti.lang.Object)) -> agg str
 extern fn anti_lang_Object_serialize(ptr nonnull deref(size_of anti.lang.Object), ptr nonnull deref(size_of anti.lang.Object))
 extern fn anti_rt_table_unset(ptr, i64) -> never
 extern fn devirt.fn.0(ptr nonnull deref(size_of devirt.Only)) -> i64

@@ -422,7 +422,7 @@ fn helper_root(k: int) -> int
 	let same = *one == *one && *one != *two;
 	second.n += 1;
 	let differs = first.n != second.n;
-	let named = text.equal(one.type_name(), "Watched");
+	let named = text.equal(one.type_name(), "com.example.classes.Watched");
 	let out = text.Builder { };
 	one.serialize(&out);
 	let listed = is_watched(out.text(), k);
@@ -633,7 +633,7 @@ tests
 		let same = *one == *one && *one != *two;
 		second.n += 1;
 		let differs = first.n != second.n;
-		let named = text.equal(one.type_name(), "Watched");
+		let named = text.equal(one.type_name(), "com.example.classes.Watched");
 		let out = text.Builder { };
 		one.serialize(&out);
 		let listed = is_watched(out.text(), k);

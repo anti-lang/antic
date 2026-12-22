@@ -3,13 +3,13 @@ exit 0
 3 12 8
 7 1
 30 12
-List<int> List<*Person>
+generic_copies.List<int> generic_copies.List<*generic_copies.Person>
 3 2
 20
 15 20
 75
-destruct Counter<f64>
-destruct Counter<int>
+destruct generic_copies.Counter<f64>
+destruct generic_copies.Counter<int>
 42
 16
 2 1 4

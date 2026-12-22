@@ -1,5 +1,5 @@
-# An object whose table is zero traps with the name of its class. Run with
-# cmake -P and these values:
+# An object whose table is zero traps with the name of its class, which has
+# the path of its module. Run with cmake -P and these values:
 #   ANTIC     the antic executable
 #   RUNTIME   the runtime archive
 #   SOURCE    tests/traps/table.anti
@@ -16,7 +16,7 @@ include("${CMAKE_CURRENT_LIST_DIR}/../program_output.cmake")
 function(traps build case class)
     program_expect("table ${build} ${case}"
                    COMMAND "${WORK}/table_${build}" ${case} ABORTS
-                   ERR "table not set: the object is no ${class}\n")
+                   ERR "table not set: the object is no table.${class}\n")
 endfunction()
 
 file(MAKE_DIRECTORY "${WORK}")

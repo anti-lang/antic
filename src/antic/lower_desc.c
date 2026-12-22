@@ -988,7 +988,9 @@ static struct ir_global *class_ancestors(struct lowerer *l,
    copy is, and its name `<module>:written` holds the `<` that
    ir_is_copy_name reads, a name no item takes. The module anti.lang is
    the runtime's, which defines its descriptor beside the descriptor of
-   the root. */
+   the root. Since C-19 of docs/v2-spec.md the name in the descriptor of a
+   class holds the path itself, so `serialize` no longer reads this
+   record. */
 struct ir_global *lower_module_descriptor(struct lowerer *l,
                                           const char *module)
 {
@@ -1025,6 +1027,18 @@ struct ir_global *lower_module_descriptor(struct lowerer *l,
     return ir_global_add_value(l->m, module, name, value);
 }
 
+/* DESIGN: the descriptor of a class holds one text, the name with the module
+   path in front, by C-19 of docs/v2-spec.md. `type_name`, `to_text`,
+   `serialize` and the traps give it as it stands, and the bare name is its
+   end, after the path and a dot. A second text for the bare name would cost
+   every class 16 bytes and its characters. The name of a copy of a generic
+   carries the paths of its arguments, as its symbols do. */
+void lower_class_name(struct text *out, const struct type *t)
+{
+    text_appendf(out, "%.*s.", (int)t->module.length, t->module.text);
+    types_symbol_name(out, t);
+}
+
 /* DESIGN: the descriptor of a class is read-only data at entry 0 of its
    table. It names the class and points at the descriptor of its base. It
    holds the size of the class and its depth in the chain, and points at
@@ -1034,6 +1048,7 @@ struct ir_global *lower_class_descriptor(struct lowerer *l,
 {
     struct ir_const *value;
     struct ir_global *g;
+    struct text full = {0};
     struct token_text text;
     char *module;
     char *name;
@@ -1055,14 +1070,16 @@ struct ir_global *lower_class_descriptor(struct lowerer *l,
     g = ir_global_add_value(l->m, module, name, value);
     free(module);
     free(name);
-    text.bytes = t->name.text;
-    text.length = t->name.length;
+    lower_class_name(&full, t);
+    text.bytes = text_cstr(&full);
+    text.length = full.length;
     value->items[RT_DESCRIPTOR_NAME].kind = IR_CONST_ADDR;
     value->items[RT_DESCRIPTOR_NAME].scalar = IR_PTR;
     value->items[RT_DESCRIPTOR_NAME].global = lower_literal_global(l, &text)->index;
     value->items[RT_DESCRIPTOR_NAME_LENGTH].kind = IR_CONST_INT;
     value->items[RT_DESCRIPTOR_NAME_LENGTH].scalar = IR_I64;
-    value->items[RT_DESCRIPTOR_NAME_LENGTH].integer = t->name.length;
+    value->items[RT_DESCRIPTOR_NAME_LENGTH].integer = text.length;
+    text_free(&full);
     value->items[RT_DESCRIPTOR_PARENT].scalar = IR_PTR;
     /* Only the root has no base, and it returned above. */
     value->items[RT_DESCRIPTOR_PARENT].kind = IR_CONST_ADDR;

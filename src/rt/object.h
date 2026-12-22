@@ -156,7 +156,9 @@ struct anti_field {
 /* DESIGN: the descriptor of a module holds its path, by 1 of "Answers
    of 2026-11-20" in docs/decisions.md. A program holds one per module,
    and every class descriptor points at the one of its module, so
-   `serialize` writes `module.Class`. */
+   `serialize` writes `module.Class`. Since C-19 of docs/v2-spec.md the
+   name in the descriptor of a class holds the path itself, so `serialize`
+   no longer reads this record. */
 struct anti_module {
     const unsigned char *path;
     int64_t path_length;
@@ -164,6 +166,8 @@ struct anti_module {
 
 /* The record at entry 0 of the table of a class. */
 struct anti_descriptor {
+    /* The name of a class with its module path, `module.Class`, and the
+       bare name of a struct, a tuple or a `?T`. */
     const unsigned char *name;
     int64_t name_length;
     const struct anti_descriptor *parent;

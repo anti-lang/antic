@@ -104,11 +104,6 @@ C-13 json
 
 # as?
 
-# Object members
-C-19 libfile
-C-19 generic
-C-19 dev_release
-
 # Operator hooks
 
 # Errors

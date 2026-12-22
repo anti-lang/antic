@@ -322,12 +322,14 @@ void lower_alloc_count_check(struct lowerer *l, const struct expr *e,
                  CHECK_VALUE, count, lower_none(), NULL);
 }
 
-/* Trap with the name of t when table is zero. */
+/* Trap with the name of the class t when table is zero. The text is the
+   one its descriptor holds, so a module of t has it once. */
 void lower_check_table(struct lowerer *l, struct ir_operand table,
                        const struct type *t)
 {
     struct ir_block *bad;
     struct ir_block *join;
+    struct text full = {0};
     struct token_text text;
     struct ir_operand args[2];
 
@@ -338,12 +340,14 @@ void lower_check_table(struct lowerer *l, struct ir_operand table,
                                       ir_int_op(IR_PTR, 0))),
               bad, join);
     l->b = bad;
-    text.bytes = t->name.text;
-    text.length = t->name.length;
+    lower_class_name(&full, t);
+    text.bytes = text_cstr(&full);
+    text.length = full.length;
     args[0] = lower_temp(l, ir_addr(l->f, l->b,
                                     ir_global_op(lower_literal_global(l,
                                                                       &text))));
-    args[1] = ir_int_op(IR_I64, t->name.length);
+    args[1] = ir_int_op(IR_I64, text.length);
+    text_free(&full);
     lower_rt_call(l, RT_FN_TABLE_UNSET, args);
     l->b = join;
 }

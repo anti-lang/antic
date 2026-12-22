@@ -528,7 +528,7 @@ pub interface Sink
 ///
 /// A struct implements it. The compiler writes the numbers, `bool`, `char`,
 /// `str` and the enums itself, and every class has the `to_text` of `Object`,
-/// which writes the name of the class.
+/// which writes the name of the class with its module path.
 pub interface Text
 {
 	/// Write the value into `out`.

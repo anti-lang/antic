@@ -663,7 +663,7 @@ A test for a zero table stands before each of those calls.
 ...
 b3:
     %8 = addr @teardown.2
-    call void @anti_rt_table_unset(%8, 3)
+    call void @anti_rt_table_unset(%8, 12)
     unreachable
 ```
 

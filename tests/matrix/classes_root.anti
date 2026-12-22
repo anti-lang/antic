@@ -64,7 +64,7 @@ fn in_function(e: *Env, k: int) -> int
 	let same = *one == *one && *one != *two;
 	second.n += 1;
 	let differs = first.n != second.n;
-	let named = text.equal(one.type_name(), "Watched");
+	let named = text.equal(one.type_name(), "classes_root.Watched");
 	let out = text.Builder { };
 	one.serialize(&out);
 	let listed = is_watched(out.text(), k);
@@ -90,7 +90,7 @@ class Host
 		let same = *one == *one && *one != *two;
 		second.n += 1;
 		let differs = first.n != second.n;
-		let named = text.equal(one.type_name(), "Watched");
+		let named = text.equal(one.type_name(), "classes_root.Watched");
 		let out = text.Builder { };
 		one.serialize(&out);
 		let listed = is_watched(out.text(), k);
@@ -115,7 +115,7 @@ fn in_loop(e: *Env, k: int) -> int
 		let same = *one == *one && *one != *two;
 		second.n += 1;
 		let differs = first.n != second.n;
-		let named = text.equal(one.type_name(), "Watched");
+		let named = text.equal(one.type_name(), "classes_root.Watched");
 		let out = text.Builder { };
 		one.serialize(&out);
 		let listed = is_watched(out.text(), k);
@@ -141,7 +141,7 @@ fn in_arm(e: *Env, k: int) -> int
 			let same = *one == *one && *one != *two;
 			second.n += 1;
 			let differs = first.n != second.n;
-			let named = text.equal(one.type_name(), "Watched");
+			let named = text.equal(one.type_name(), "classes_root.Watched");
 			let out = text.Builder { };
 			one.serialize(&out);
 			let listed = is_watched(out.text(), k);
@@ -174,7 +174,7 @@ fn in_if_let(e: *Env, start: int) -> int
 		let same = *one == *one && *one != *two;
 		second.n += 1;
 		let differs = first.n != second.n;
-		let named = text.equal(one.type_name(), "Watched");
+		let named = text.equal(one.type_name(), "classes_root.Watched");
 		let out = text.Builder { };
 		one.serialize(&out);
 		let listed = is_watched(out.text(), k);
@@ -201,7 +201,7 @@ fn in_defer(e: *Env, k: int, out: *int)
 		let same = *one == *one && *one != *two;
 		second.n += 1;
 		let differs = first.n != second.n;
-		let named = text.equal(one.type_name(), "Watched");
+		let named = text.equal(one.type_name(), "classes_root.Watched");
 		let out = text.Builder { };
 		one.serialize(&out);
 		let listed = is_watched(out.text(), k);
@@ -230,7 +230,7 @@ fn in_catch(e: *Env, k: int) -> int
 		let same = *one == *one && *one != *two;
 		second.n += 1;
 		let differs = first.n != second.n;
-		let named = text.equal(one.type_name(), "Watched");
+		let named = text.equal(one.type_name(), "classes_root.Watched");
 		let out = text.Builder { };
 		one.serialize(&out);
 		let listed = is_watched(out.text(), k);
@@ -259,7 +259,7 @@ fn in_closure(e: *Env, start: int) -> int
 		let same = *one == *one && *one != *two;
 		second.n += 1;
 		let differs = first.n != second.n;
-		let named = text.equal(one.type_name(), "Watched");
+		let named = text.equal(one.type_name(), "classes_root.Watched");
 		let out = text.Builder { };
 		one.serialize(&out);
 		let listed = is_watched(out.text(), k);
@@ -282,7 +282,7 @@ worker fn in_worker(k: int) -> int
 	let same = *one == *one && *one != *two;
 	second.n += 1;
 	let differs = first.n != second.n;
-	let named = text.equal(one.type_name(), "Watched");
+	let named = text.equal(one.type_name(), "classes_root.Watched");
 	let out = text.Builder { };
 	one.serialize(&out);
 	let listed = is_watched(out.text(), k);
@@ -312,7 +312,7 @@ fn in_generic<T>(e: *Env, k: int) -> int
 	let same = *one == *one && *one != *two;
 	second.n += 1;
 	let differs = first.n != second.n;
-	let named = text.equal(one.type_name(), "Watched");
+	let named = text.equal(one.type_name(), "classes_root.Watched");
 	let out = text.Builder { };
 	one.serialize(&out);
 	let listed = is_watched(out.text(), k);
@@ -338,7 +338,7 @@ class Inner
 		let same = *one == *one && *one != *two;
 		second.n += 1;
 		let differs = first.n != second.n;
-		let named = text.equal(one.type_name(), "Watched");
+		let named = text.equal(one.type_name(), "classes_root.Watched");
 		let out = text.Builder { };
 		one.serialize(&out);
 		let listed = is_watched(out.text(), k);

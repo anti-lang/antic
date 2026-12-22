@@ -1,5 +1,5 @@
-//! `to_text` and `type_name` of a class that replaces neither give the class
-//! name.
+//! `to_text` and `type_name` of a class that replaces neither give the name of
+//! the class with its module path.
 import anti.io;
 
 class Point

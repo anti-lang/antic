@@ -40,7 +40,7 @@ A pointer to a class says what the object is at run time.
 - A pointer to an interface takes `as?` as well. A struct behind it gives `none`.
 - `as` goes to a base and never down. `p as *Box` on a `*Shape` is refused, and the message names `as? *Box`.
 - `==` on two class pointers compares the identity of the objects.
-- `p.type_name()` gives the name of the class. Every class has the four functions of `Object`: `type_name`, `to_text`, `serialize` and `destruct`.
+- `p.type_name()` gives the name of the class with its module path, such as `app.Circle`. A copy of a generic class carries the paths of its arguments, as `anti.collection.List<app.Spot>`. Every class has the four functions of `Object`: `type_name`, `to_text`, `serialize` and `destruct`.
 
 ```anti
 //! name: objects
@@ -122,7 +122,7 @@ fn main() -> int
 }
 ```
 ```text output
-area 12 3 48, x 2, r 4, same true, is_box false true, maybe true, name Circle
+area 12 3 48, x 2, r 4, same true, is_box false true, maybe true, name objects.Circle
 sizes: Dot 8, Circle 40, Box 32, *Circle 8
 ```
 
@@ -967,7 +967,7 @@ b0:
     branch %2, b1, b2
 b1:
     %3 = addr @calls.4
-    call void @anti_rt_table_unset(%3, 5)
+    call void @anti_rt_table_unset(%3, 11)
     unreachable
 b2:
     %4 = mul i64 5, size_of ptr
@@ -1878,7 +1878,7 @@ Java keeps the name, the fields and the methods of every class at run time. C++ 
 
 ### The feature
 
-Every class has a descriptor: its name, its module, its base, its size and its fields. The runtime reads it for `as?`, for `type_name` and `to_text`, and for JSON. No module of the standard library gives a program the lists of a descriptor.
+Every class has a descriptor: its name with the module path, its module, its base, its size and its fields. The runtime reads it for `as?`, for `type_name` and `to_text`, and for JSON. No module of the standard library gives a program the lists of a descriptor.
 
 `obj.serialize(&builder)` writes an object as JSON with its class in the member `type`. `Object.deserialize(text)` builds the object back on the heap. Both reach every field, the private ones included. A field that the text cannot carry, such as a bitfield or a union, is written as `null` and keeps its default on the way back. A `str` that `deserialize` reads is a copy on the heap. `delete` of the object leaves those texts, and the program deletes them.
 
@@ -1918,7 +1918,7 @@ fn main() -> int
 ```
 ```text output
 {"type":"mirror.Circle","r":2.5,"label":"circle","size":{"w":2,"h":3},"hits":null}
-read back a Circle, r 2.5, same object false
+read back a mirror.Circle, r 2.5, same object false
 ```
 
 ### How antic builds it
@@ -1933,7 +1933,7 @@ type anti.rt.Field = struct { name: ptr, name_length: i64, offset: i64, type: i6
 type anti.rt.Module = struct { path: ptr, path_length: i64 }
 ```
 
-- A descriptor has 11 words, 88 bytes. `depth` and `ancestors` serve `as?`. `module` points at the descriptor of the module of the class, whose path `serialize` writes before the name of the class.
+- A descriptor has 11 words, 88 bytes. `depth` and `ancestors` serve `as?`. `name` is the text of `type_name`, which `serialize` writes in `type`. `module` points at the descriptor of the module of the class.
 - A field record has 6 words, 48 bytes: the name, the offset, a type id and the `own` mark. For an inline struct or class it also holds the descriptor of that type.
 - A module descriptor has 2 words, 16 bytes: the module path and its length. A program holds one per module.
 

@@ -1,0 +1,50 @@
+//! A copy of a generic class is named with its module path and the paths of its
+//! arguments, and a nested type with the class around it, by C-19. The module
+//! of this program is that of `main`, and the library module has a path of two
+//! parts. An object behind a pointer to its base gives its own name.
+// done: C-19 libfile generic dev_release
+
+import anti.collection.{List};
+import anti.io;
+
+import matrix.classes_type_name_of_a_copy_lib as lib;
+
+struct Spot
+{
+	x: int = 0,
+}
+
+class Box<T>
+{
+	pub items: ?*T = none,
+}
+
+class Small inherits lib.Crate<Spot>
+{
+}
+
+fn show<T>(b: *Box<T>)
+{
+	io.println(f"{b.type_name()} {b}");
+}
+
+fn main() -> int
+{
+	let number = Box<int> { };
+	let own_spot = Box<Spot> { };
+	let lib_spot = Box<lib.Spot> { };
+	show(&number);
+	show(&own_spot);
+	show(&lib_spot);
+	let nested = Box<Box<lib.Spot>> { };
+	show(&nested);
+	let crate = lib.Crate<Spot> { };
+	io.println(crate.type_name());
+	lib.show();
+	let small = Small { };
+	let base: *lib.Crate<Spot> = &small;
+	io.println(base.type_name());
+	let spots = List<Spot>.new();
+	io.println(spots.type_name());
+	return 0;
+}

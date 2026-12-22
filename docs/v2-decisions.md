@@ -508,3 +508,10 @@ each, until Eddie reviews them.
   `  caused by: ` before each cause. The rule states neither. Reason: `e.print()`
   writes the same text by the rule, and `print` and `catch fatal` still name the
   position. `E-8` stays open with the constructor and the `own` message.
+- `[provisional]` `C-19`: a copy of a generic class is named with the paths of its
+  arguments, as `anti.collection.List<app.Spot>`, and `serialize` writes that name in
+  `type`. The rule shows a class without arguments alone. Reason: the symbols of the copy
+  carry that name already, and `List` of the `Spot` of two modules stays apart.
+- `[provisional]` `C-19`: the trap of an object without a table prints that name as well,
+  `table not set: the object is no app.Shape`. The example in `docs/decisions.md` shows the
+  bare name. Reason: the program then holds one text per class, which the trap reads.

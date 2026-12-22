@@ -25,8 +25,13 @@ static const struct anti_class *find_in(const struct anti_registry *r,
 
     for (i = 0; i < r->count; i++) {
         const struct anti_class *c = &r->classes[i];
-        if (!anti_rt_same_bytes(c->descriptor->name, c->descriptor->name_length,
-                        name + dot, length - dot)) {
+        /* The name of the descriptor has the path of the module and a dot
+           in front, by C-19 of docs/v2-spec.md, so the bare name is what
+           follows them. */
+        int64_t bare = c->module_length + 1;
+        if (!anti_rt_same_bytes(c->descriptor->name + bare,
+                                c->descriptor->name_length - bare,
+                                name + dot, length - dot)) {
             continue;
         }
         if (dot > 0) {

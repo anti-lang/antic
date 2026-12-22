@@ -1,0 +1,6 @@
+//! The library module of `classes_json_of_a_generic_copy`.
+
+pub struct Spot
+{
+	y: int = 0,
+}
