@@ -5,7 +5,9 @@
 //! function, and `FieldDescriptor`, `Trace` and `TraceHandler` name types of
 //! the module.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 const trace: int = 3;
 
@@ -91,11 +93,11 @@ fn main() -> int
 	let other = Below { };
 	let h: *TraceHandler = &other;
 	let field = FieldDescriptor { trace: 6 };
-	printf("names %d %d %d\n".ptr, trace as c_int, doubled(4) as c_int, Trace.leave as c_int);
-	printf("calls %d %d %d %d\n".ptr, h.destroyed(7) as c_int, h.copied() as c_int, h.dispatched(2, 5) as c_int, h.enter(8) as c_int);
-	printf("%s %d %d\n".ptr, h.joined().ptr, h.failed() as c_int, h.changed(&field) as c_int);
-	printf("created %d\n".ptr, h.created as c_int);
+	printf("names %d %d %d\n".ptr, trace as c.int, doubled(4) as c.int, Trace.leave as c.int);
+	printf("calls %d %d %d %d\n".ptr, h.destroyed(7) as c.int, h.copied() as c.int, h.dispatched(2, 5) as c.int, h.enter(8) as c.int);
+	printf("%s %d %d\n".ptr, h.joined().ptr, h.failed() as c.int, h.changed(&field) as c.int);
+	printf("created %d\n".ptr, h.created as c.int);
 	h.leave();
-	printf("created %d %d\n".ptr, h.created as c_int, below.created as c_int);
+	printf("created %d %d\n".ptr, h.created as c.int, below.created as c.int);
 	return 0;
 }

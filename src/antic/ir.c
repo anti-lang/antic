@@ -101,6 +101,43 @@ void ir_module_free(struct ir_module *m)
     memset(m, 0, sizeof *m);
 }
 
+struct ir_mark ir_module_mark(const struct ir_module *m)
+{
+    struct ir_mark mark;
+
+    mark.files = m->file_count;
+    mark.aggs = m->agg_count;
+    mark.syms = m->sym_count;
+    mark.functions = m->function_count;
+    mark.globals = m->global_count;
+    mark.classes = m->class_count;
+    mark.table_reads = m->table_read_count;
+    mark.table_writes = m->table_write_count;
+    mark.generic_copies = m->generic_copy_count;
+    return mark;
+}
+
+void ir_module_cut(struct ir_module *m, const struct ir_mark *mark)
+{
+    size_t i;
+
+    for (i = mark->functions; i < m->function_count; i++) {
+        ir_function_free(m->functions[i]);
+    }
+    for (i = mark->classes; i < m->class_count; i++) {
+        ir_class_free(m->classes[i]);
+    }
+    m->file_count = mark->files;
+    m->agg_count = mark->aggs;
+    m->sym_count = mark->syms;
+    m->function_count = mark->functions;
+    m->global_count = mark->globals;
+    m->class_count = mark->classes;
+    m->table_read_count = mark->table_reads;
+    m->table_write_count = mark->table_writes;
+    m->generic_copy_count = mark->generic_copies;
+}
+
 struct ir_vtype ir_scalar(enum ir_type type)
 {
     struct ir_vtype v;

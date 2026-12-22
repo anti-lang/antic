@@ -6,7 +6,9 @@
 //! `operator fn hash` is hashed through its copy inside the default hash of
 //! another struct.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 struct Point
 {
@@ -75,9 +77,9 @@ fn smaller<T: eq + lt>(own a: T, own b: T) -> T
 	return b;
 }
 
-fn same(a: u64, b: u64) -> c_int
+fn same(a: u64, b: u64) -> c.int
 {
-	return (a == b) as c_int;
+	return (a == b) as c.int;
 }
 
 fn main() -> int
@@ -96,7 +98,7 @@ fn main() -> int
 	let g = Holder { box: Box<int> { item: 4 }, at: p };
 	printf("holder %d %d\n".ptr, same(h.hash(), h.hash()), same(h.hash(),
 		g.hash()));
-	printf("ordered %d %d %d\n".ptr, larger(3, 9) as c_int, smaller(3, 9) as
-		c_int, (larger('a', 'b') == 'b') as c_int);
+	printf("ordered %d %d %d\n".ptr, larger(3, 9) as c.int, smaller(3, 9) as
+		c.int, (larger('a', 'b') == 'b') as c.int);
 	return 0;
 }

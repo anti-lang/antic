@@ -1,7 +1,9 @@
 //! Decision 26: a `str` in the signature of an `extern fn` is refused. C takes
-//! `*c_char`.
+//! `*c.char`.
 
-extern fn puts(s: str) -> c_int;
+import anti.c;
+
+extern fn puts(s: str) -> c.int;
 
 fn main() -> int
 {

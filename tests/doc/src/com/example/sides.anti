@@ -1,5 +1,6 @@
 //! The forms of an item that the pages of `forms` and `shapes` do not hold.
 
+import anti.c;
 import anti.lang;
 
 /// Checks `n`, and fails for one below zero.
@@ -11,7 +12,7 @@ pub fn check(n: int) may fail
 }
 
 /// Calls `f` from C.
-pub extern fn call_back(f: fn(c_int) -> c_int) -> c_int;
+pub extern fn call_back(f: fn(c.int) -> c.int) -> c.int;
 
 /// The sum of a tenth and a fifth, which takes seventeen digits.
 pub const THIRD: f64 = 0.30000000000000004;

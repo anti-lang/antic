@@ -4,9 +4,10 @@
 //! `Object` follow the rule for a class, and the default of a struct follows it
 //! as well.
 
+import anti.c;
 import anti.text;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 class Named
 {
@@ -35,9 +36,9 @@ fn pair(a: int, b: int) -> []int
 	return s;
 }
 
-fn b(v: bool) -> c_int
+fn b(v: bool) -> c.int
 {
-	return v as c_int;
+	return v as c.int;
 }
 
 fn main() -> int

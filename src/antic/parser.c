@@ -172,6 +172,126 @@ bool parser_expect_name(struct parser *p, struct name *name)
     return true;
 }
 
+/* Whether a and b hold the same bytes. */
+static bool same_text(const struct name *a, const char *text, size_t length)
+{
+    return a->length == length && memcmp(a->text, text, length) == 0;
+}
+
+/* The name an import gives its module in this file: the alias, or the last
+   segment of the path. */
+static struct name import_local_name(const struct import *imp)
+{
+    struct name local = imp->module;
+    size_t i;
+
+    if (imp->alias.length > 0) {
+        return imp->alias;
+    }
+    for (i = 0; i < imp->module.length; i++) {
+        if (imp->module.text[i] == '.') {
+            local.text = imp->module.text + i + 1;
+            local.length = imp->module.length - i - 1;
+        }
+    }
+    return local;
+}
+
+/* The C type that token t names because a direct import lists it. */
+static enum type_name listed_c_name(const struct parser *p,
+                                    const struct token *t)
+{
+    const struct import *imports = p->imports->data;
+    const char *text = p->source + t->offset;
+    size_t i;
+    size_t j;
+
+    for (i = 0; i < p->imports->count; i++) {
+        if (!same_text(&imports[i].module, C_MODULE, sizeof C_MODULE - 1)) {
+            continue;
+        }
+        for (j = 0; j < imports[i].name_count; j++) {
+            if (same_text(&imports[i].names[j].name, text, t->length)) {
+                return types_find_c_name(text, t->length);
+            }
+        }
+    }
+    return TYPE_NAME_NONE;
+}
+
+/* The type name `name` of the module that qualifier names in this file. */
+static enum type_name qualified_type_name(const struct parser *p,
+                                          const struct token *qualifier,
+                                          const struct token *name)
+{
+    const struct import *imports = p->imports->data;
+    const char *text = p->source + name->offset;
+    size_t i;
+
+    for (i = 0; i < p->imports->count; i++) {
+        struct name local = import_local_name(&imports[i]);
+        if (!same_text(&local, p->source + qualifier->offset,
+                       qualifier->length)) {
+            continue;
+        }
+        if (same_text(&imports[i].module, C_MODULE, sizeof C_MODULE - 1)) {
+            return types_find_c_name(text, name->length);
+        }
+        return same_text(&imports[i].module, LANG_MODULE,
+                         sizeof LANG_MODULE - 1)
+                   ? types_find_name(text, name->length)
+                   : TYPE_NAME_NONE;
+    }
+    /* `anti.lang` needs no import, by L-12. */
+    return parser_is_word(p, qualifier, "lang")
+               ? types_find_name(text, name->length)
+               : TYPE_NAME_NONE;
+}
+
+enum type_name parser_type_name_at(const struct parser *p, size_t ahead,
+                                   size_t *count)
+{
+    const struct token *t = parser_peek_at(p, ahead);
+    enum type_name name;
+
+    *count = 1;
+    if (t->kind != TOKEN_IDENT) {
+        return TYPE_NAME_NONE;
+    }
+    if (parser_peek_at(p, ahead + 1)->kind == TOKEN_DOT &&
+        parser_peek_at(p, ahead + 2)->kind == TOKEN_IDENT) {
+        *count = 3;
+        return qualified_type_name(p, t, parser_peek_at(p, ahead + 2));
+    }
+    name = types_find_name(p->source + t->offset, t->length);
+    return name != TYPE_NAME_NONE ? name : listed_c_name(p, t);
+}
+
+bool parser_refuse_type_name(struct parser *p)
+{
+    const struct token *t = parser_peek(p);
+    const char *module;
+
+    if (t->kind != TOKEN_IDENT) {
+        return false;
+    }
+    if (types_find_name(p->source + t->offset, t->length) != TYPE_NAME_NONE) {
+        module = LANG_MODULE;
+    } else if (listed_c_name(p, t) != TYPE_NAME_NONE) {
+        module = C_MODULE;
+    } else {
+        return false;
+    }
+    parser_error_here(p, "`%.*s` is a type name of `%s`", (int)t->length,
+                      p->source + t->offset, module);
+    return true;
+}
+
+bool parser_expect_declared(struct parser *p, struct name *name)
+{
+    return !parser_refuse_type_name(p) && parser_expect_name(p, name);
+}
+
 /* DESIGN: `alloc` and `free` name a function of a struct or class and
    follow `.`, so that `anti.mem.Allocator` has the two functions its
    work order names. They stay keywords everywhere else. A built-in
@@ -582,7 +702,7 @@ static bool import_names(struct parser *p, struct import *imp)
     do {
         struct import_name n;
         n.pos = parser_pos_of(parser_peek(p));
-        if (!parser_expect_name(p, &n.name)) {
+        if (!parser_expect_declared(p, &n.name)) {
             free(names.data);
             return false;
         }
@@ -590,6 +710,22 @@ static bool import_names(struct parser *p, struct import *imp)
     } while (parser_accept(p, TOKEN_COMMA));
     imp->names = parser_list_finish(p, &names, &imp->name_count);
     return parser_expect(p, TOKEN_RBRACE);
+}
+
+/* An import declares the last segment of its path, so a segment that is a
+   type name takes `as`. The alias had its message where it stands. */
+static void refuse_import_name(struct parser *p, const struct import *imp)
+{
+    struct name local = import_local_name(imp);
+
+    if (imp->alias.length > 0 ||
+        types_find_name(local.text, local.length) == TYPE_NAME_NONE) {
+        return;
+    }
+    diagnostics_add(p->diags, imp->module_pos.line, imp->module_pos.column,
+                    "`%.*s` is a type name of `%s`", (int)local.length,
+                    local.text, LANG_MODULE);
+    p->ok = false;
 }
 
 /* DESIGN: `tests { }` holds functions and nothing else. Each one becomes
@@ -663,18 +799,16 @@ static bool link_line(struct parser *p, struct list *out, const char *kind)
    type holds one node for both of its names, so the spelling is the
    file's: a file that writes `i64` gets `i64` in its messages, also
    where one place of it writes `int`. */
-static unsigned spelled_names(const struct token *tokens, size_t count)
+static unsigned spelled_names(const char *source, const struct token *tokens,
+                              size_t count)
 {
     unsigned spelled = 0;
     size_t i;
 
     for (i = 0; i < count; i++) {
-        switch (tokens[i].kind) {
-        case TOKEN_I64: spelled |= TYPES_SPELL_I64; break;
-        case TOKEN_U8: spelled |= TYPES_SPELL_U8; break;
-        case TOKEN_F64: spelled |= TYPES_SPELL_F64; break;
-        case TOKEN_UINT_TYPE: spelled |= TYPES_SPELL_UINT; break;
-        default: break;
+        if (tokens[i].kind == TOKEN_IDENT) {
+            spelled |= types_spelling_of(types_find_name(
+                source + tokens[i].offset, tokens[i].length));
         }
     }
     return spelled;
@@ -687,7 +821,7 @@ bool parser_parse(const char *source, const struct token_list *tokens,
     struct list clauses = {NULL, 0, 0, sizeof(struct clause)};
     struct parser p = {source, NULL, tokens->items, NULL, 0, 0, arena,
                        diags, false, true, false, 0, 0, &clauses, false,
-                       false, 0};
+                       false, 0, NULL};
     struct module *m = arena_alloc(arena, sizeof *m);
     struct list imports = {NULL, 0, 0, sizeof(struct import)};
     struct list items = {NULL, 0, 0, sizeof(struct item *)};
@@ -699,10 +833,11 @@ bool parser_parse(const char *source, const struct token_list *tokens,
     bool saw_tests = false;
 
     count = parser_keep_tokens(tokens->items, tokens->count, kept, origin);
-    m->spelled = spelled_names(kept, count);
+    m->spelled = spelled_names(source, kept, count);
     p.tokens = kept;
     p.last = count - 1;
     p.origin = origin;
+    p.imports = &imports;
     m->doc = parser_doc_before(&p, TOKEN_MODULE_DOC);
 
     while (parser_check(&p, TOKEN_IMPORT) || parser_clause_ahead(&p, 0)) {
@@ -718,8 +853,9 @@ bool parser_parse(const char *source, const struct token_list *tokens,
         imp.module_pos = parser_pos_of(parser_peek(&p));
         if (module_path(&p, &imp.module) && import_names(&p, &imp) &&
             (imp.name_count > 0 || !parser_accept(&p, TOKEN_AS) ||
-             parser_expect_name(&p, &imp.alias)) &&
+             parser_expect_declared(&p, &imp.alias)) &&
             parser_expect(&p, TOKEN_SEMICOLON)) {
+            refuse_import_name(&p, &imp);
             parser_list_push(&imports, &imp);
         } else {
             sync_import(&p, imp.pos.line);

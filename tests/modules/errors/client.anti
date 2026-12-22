@@ -3,16 +3,17 @@
 //! a copy of. The client handles the errors of the library, tests their class
 //! with `is` and reads the origin that the library's `fail` wrote.
 
+import anti.c;
 import anti.lang;
 import com.example.errors;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 fn failed(e: *lang.Error) -> int
 {
-	printf("  failed: %d %s, refused %d, origin %d\n".ptr, e.code as c_int,
-		e.message.ptr, (e is *errors.Refused) as c_int,
-		(e.at.line > 0) as c_int);
+	printf("  failed: %d %s, refused %d, origin %d\n".ptr, e.code as c.int,
+		e.message.ptr, (e is *errors.Refused) as c.int,
+		(e.at.line > 0) as c.int);
 	return -1;
 }
 
@@ -21,16 +22,16 @@ fn plain(n: int)
 	let a = errors.run_fail(n) catch e {
 		yield failed(e);
 	};
-	printf("fail %d %d\n".ptr, n as c_int, a as c_int);
+	printf("fail %d %d\n".ptr, n as c.int, a as c.int);
 	let b = errors.run_try(n) catch e {
 		yield failed(e);
 	};
-	printf("try %d %d\n".ptr, n as c_int, b as c_int);
-	printf("catch e %d %d\n".ptr, n as c_int,
-		errors.run_catch_named(n) as c_int);
-	printf("catch %d %d\n".ptr, n as c_int,
-		errors.run_catch_unnamed(n) as c_int);
-	printf("yield %d %d\n".ptr, n as c_int, errors.run_yield(n) as c_int);
+	printf("try %d %d\n".ptr, n as c.int, b as c.int);
+	printf("catch e %d %d\n".ptr, n as c.int,
+		errors.run_catch_named(n) as c.int);
+	printf("catch %d %d\n".ptr, n as c.int,
+		errors.run_catch_unnamed(n) as c.int);
+	printf("yield %d %d\n".ptr, n as c.int, errors.run_yield(n) as c.int);
 }
 
 fn generic(n: int)
@@ -39,20 +40,20 @@ fn generic(n: int)
 		failed(e);
 		yield "failed";
 	};
-	printf("generic fail %d %s\n".ptr, n as c_int, a.ptr);
+	printf("generic fail %d %s\n".ptr, n as c.int, a.ptr);
 	let b = errors.gen_try<(int, int)>(n, (n, n + 1)) catch e {
 		failed(e);
 		yield (-1, -1);
 	};
-	printf("generic try %d %d %d\n".ptr, n as c_int, b.0 as c_int,
-		b.1 as c_int);
+	printf("generic try %d %d %d\n".ptr, n as c.int, b.0 as c.int,
+		b.1 as c.int);
 	let code = 0;
 	let d = errors.gen_catch_named<str>(n, "good", "bad", &code);
-	printf("generic catch e %d %s %d\n".ptr, n as c_int, d.ptr, code as c_int);
+	printf("generic catch e %d %s %d\n".ptr, n as c.int, d.ptr, code as c.int);
 	let e = errors.gen_catch_unnamed<int>(n, 7, -7);
-	printf("generic catch %d %d\n".ptr, n as c_int, e as c_int);
+	printf("generic catch %d %d\n".ptr, n as c.int, e as c.int);
 	let f = errors.gen_yield<?int>(n > 1, n, none);
-	printf("generic yield %d %d\n".ptr, n as c_int, (f ?? -1) as c_int);
+	printf("generic yield %d %d\n".ptr, n as c.int, (f ?? -1) as c.int);
 }
 
 fn main() -> int
@@ -62,14 +63,14 @@ fn main() -> int
 		generic(n);
 	}
 	let seven = 7;
-	printf("catch fatal %d\n".ptr, errors.run_catch_fatal(2, &seven) as c_int);
+	printf("catch fatal %d\n".ptr, errors.run_catch_fatal(2, &seven) as c.int);
 	let kept = errors.gen_catch_fatal<str>(1, "kept");
 	printf("generic catch fatal %s\n".ptr, kept.ptr);
-	printf("here %d %d %d\n".ptr, errors.run_here() as c_int,
-		errors.gen_here<int>() as c_int, errors.gen_here<bool>() as c_int);
+	printf("here %d %d %d\n".ptr, errors.run_here() as c.int,
+		errors.gen_here<int>() as c.int, errors.gen_here<bool>() as c.int);
 	let first = errors.line_of(here);
 	let second = errors.line_here();
-	printf("here in the client %d\n".ptr, (second - first) as c_int);
+	printf("here in the client %d\n".ptr, (second - first) as c.int);
 	let got = errors.risky(9) catch e {
 		let refused = e as? *errors.Refused;
 		if refused == none {
@@ -77,6 +78,6 @@ fn main() -> int
 		}
 		yield refused.asked;
 	};
-	printf("asked %d\n".ptr, got as c_int);
+	printf("asked %d\n".ptr, got as c.int);
 	return 0;
 }

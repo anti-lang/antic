@@ -1,6 +1,8 @@
 //! The binding of raylib, which `anti bind` wrote from `raylib_api.json`.
 //! Nothing in it is written by hand. Run `anti bind` again to change it.
 
+import anti.c;
+
 link framework "Cocoa";
 link framework "CoreVideo";
 link framework "IOKit";
@@ -12,13 +14,13 @@ link linux "dl";
 link linux "rt";
 link linux "X11";
 
-pub const RAYLIB_VERSION_MAJOR: c_int = 6;
+pub const RAYLIB_VERSION_MAJOR: c.int = 6;
 
 pub const RAYLIB_VERSION: str = "6.0";
 
-pub const PI: c_float = 3.14159274;
+pub const PI: c.float = 3.14159274;
 
-pub const DEG2RAD: c_float = 0.0174532924;
+pub const DEG2RAD: c.float = 0.0174532924;
 
 /// Light Gray
 pub const LIGHTGRAY: Color = Color { r: 200, g: 200, b: 200, a: 255 };
@@ -57,63 +59,63 @@ pub enum ConfigFlags
 /// Vector2, 2 components
 pub struct Vector2
 {
-	x: c_float,
-	y: c_float,
+	x: c.float,
+	y: c.float,
 }
 
 /// Vector3, 3 components
 pub struct Vector3
 {
-	x: c_float,
-	y: c_float,
-	z: c_float,
+	x: c.float,
+	y: c.float,
+	z: c.float,
 }
 
 /// Vector4, 4 components
 pub struct Vector4
 {
-	x: c_float,
-	y: c_float,
-	z: c_float,
-	w: c_float,
+	x: c.float,
+	y: c.float,
+	z: c.float,
+	w: c.float,
 }
 
 /// Color, 4 components, R8G8B8A8 (32bit)
 pub struct Color
 {
-	r: c_uchar,
-	g: c_uchar,
-	b: c_uchar,
-	a: c_uchar,
+	r: c.uchar,
+	g: c.uchar,
+	b: c.uchar,
+	a: c.uchar,
 }
 
 /// Rectangle, 4 components
 pub struct Rectangle
 {
-	x: c_float,
-	y: c_float,
-	width: c_float,
-	height: c_float,
+	x: c.float,
+	y: c.float,
+	width: c.float,
+	height: c.float,
 }
 
 /// Image, pixel data stored in CPU memory (RAM)
 pub struct Image
 {
 	data: ?*byte,
-	width: c_int,
-	height: c_int,
-	mipmaps: c_int,
-	format: c_int,
+	width: c.int,
+	height: c.int,
+	mipmaps: c.int,
+	format: c.int,
 }
 
 /// Texture, tex data stored in GPU memory (VRAM)
 pub struct Texture
 {
-	id: c_uint,
-	width: c_int,
-	height: c_int,
-	mipmaps: c_int,
-	format: c_int,
+	id: c.uint,
+	width: c.int,
+	height: c.int,
+	mipmaps: c.int,
+	format: c.int,
 }
 
 /// Transform, vertex transformation data
@@ -127,29 +129,29 @@ pub struct Transform
 /// ModelAnimation, contains a full animation sequence
 pub struct ModelAnimation
 {
-	name: [32]c_char,
-	boneCount: c_int,
-	keyframeCount: c_int,
+	name: [32]c.char,
+	boneCount: c.int,
+	keyframeCount: c.int,
 	keyframePoses: ?*?*Transform,
 }
 
 /// Initialize window and OpenGL context
-pub extern fn InitWindow(width: c_int, height: c_int, title: ?*byte);
+pub extern fn InitWindow(width: c.int, height: c.int, title: ?*byte);
 
 /// Show trace log messages (LOG_DEBUG, LOG_INFO, LOG_WARNING, LOG_ERROR...)
-pub extern fn TraceLog(logLevel: c_int, text: ?*byte, ...);
+pub extern fn TraceLog(logLevel: c.int, text: ?*byte, ...);
 
 /// Set custom trace log
-pub extern fn SetTraceLogCallback(callback: ?fn(c_int, ?*byte, ?*byte));
+pub extern fn SetTraceLogCallback(callback: ?fn(c.int, ?*byte, ?*byte));
 
 /// Load file data as byte array (read)
-pub extern fn LoadFileData(fileName: ?*byte, dataSize: ?*c_int) -> ?*c_uchar;
+pub extern fn LoadFileData(fileName: ?*byte, dataSize: ?*c.int) -> ?*c.uchar;
 
 /// Draw a Texture2D
-pub extern fn DrawTexture(texture: Texture, posX: c_int, posY: c_int, tint: Color);
+pub extern fn DrawTexture(texture: Texture, posX: c.int, posY: c.int, tint: Color);
 
 /// Text formatting with variables (sprintf() style)
 pub extern fn TextFormat(text: ?*byte, ...) -> ?*byte;
 
 /// Check if a mouse button has been pressed once
-pub extern fn IsMouseButtonPressed(button: c_int) -> bool;
+pub extern fn IsMouseButtonPressed(button: c.int) -> bool;

@@ -1,9 +1,10 @@
 //! A module exports a function under the C symbol that a library it imports
 //! exports already.
 
+import anti.c;
 import com.example.exports;
 
-export fn export_dot(a: c_int, b: c_int) -> c_int
+export fn export_dot(a: c.int, b: c.int) -> c.int
 {
 	return a * b;
 }

@@ -5,7 +5,9 @@ Choices made in semantic analysis. They describe the inside of the compiler.
 tools can observe.
 
 - The checker reports every error it finds. An expression that already failed gets `TYPE_ERROR`, which silences the checks above it.
-- Messages and typed dumps name the aliased types `int`, `float` and `byte`, so `u8` appears as `byte`.
+- `anti.lang` is visible without an import, by `L-12`. `sema_module_find` looks a name up in the module first, then among the public names of `anti.lang`, so a declaration hides the name. The driver loads `anti.lang` last when no import reaches it. It cuts it out of the module again when the checker used no name of it, by `uses_lang` of the tree, so a program without such a name links as before.
+- `anti.c` has no library file. An import of it declares the module symbol, and `types_find_c_name` gives the type of a name after it.
+- Messages and typed dumps name the aliased types `int` and `byte`, so `u8` appears as `byte`.
 - An operand type error points at the start of the binary expression. A constant cycle is reported at the reference that closes it.
 - `cannot find module` names an import of a module that no library file of the build holds, and a qualified name whose first part is no imported module.
 - `--dump-types` prints the tree with types at column 28. The test `dump_types_scale` pins the listing of `tests/dump/scale.anti`.

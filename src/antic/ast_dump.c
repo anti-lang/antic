@@ -147,7 +147,7 @@ static void dump_type(struct dumper *d, int depth, const struct type_expr *t)
     switch (t->kind) {
     case TYPEX_BUILTIN:
         text_append(d->out, "type ");
-        op_name(d, t->builtin);
+        text_append(d->out, types_name_text(t->builtin));
         end(d, start, NULL);
         break;
     case TYPEX_NAMED:

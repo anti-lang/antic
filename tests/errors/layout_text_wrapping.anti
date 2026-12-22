@@ -1,9 +1,11 @@
-//! An array length that multiplies the size of a `c_long` with `*%`. The
+//! An array length that multiplies the size of a `c.long` with `*%`. The
 //! message names the length as the source writes it, with its operator.
+
+import anti.c;
 
 struct Row
 {
-	cells: [size_of(c_long) *% 2305843009213693952]int,
+	cells: [size_of(c.long) *% 2305843009213693952]int,
 }
 
 fn main() -> int

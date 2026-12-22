@@ -4,9 +4,10 @@
 //! a struct of a handle and bitfields in two units, and a function, which the
 //! derived class calls as a field of its base.
 
+import anti.c;
 import com.example.held;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 class Derived inherits held.Base
 {
@@ -16,18 +17,18 @@ class Derived inherits held.Base
 fn main() -> int
 {
 	let d = alloc Derived { };
-	printf("derived %d %d %d\n".ptr, d.code as c_int, d.extra as c_int,
-		(d.held == none) as c_int);
+	printf("derived %d %d %d\n".ptr, d.code as c.int, d.extra as c.int,
+		(d.held == none) as c.int);
 	if let g = d.given {
-		printf("given %d\n".ptr, g.n as c_int);
+		printf("given %d\n".ptr, g.n as c.int);
 	}
-	printf("packed %d %d %d\n".ptr, d.packed.h.n as c_int, d.packed.low as c_int,
-		d.packed.high as c_int);
-	printf("function %d\n".ptr, d.f(5) as c_int);
+	printf("packed %d %d %d\n".ptr, d.packed.h.n as c.int, d.packed.low as c.int,
+		d.packed.high as c.int);
+	printf("function %d\n".ptr, d.f(5) as c.int);
 	delete(d);
 	let b = alloc held.Base { code: 5 };
-	printf("base %d %d %d\n".ptr, b.code as c_int, (b.held == none) as c_int,
-		b.f(6) as c_int);
+	printf("base %d %d %d\n".ptr, b.code as c.int, (b.held == none) as c.int,
+		b.f(6) as c.int);
 	delete(b);
 	return 0;
 }

@@ -7,9 +7,10 @@
 //! `Part` counts itself alive, so each line prints what the call gave and the
 //! parts alive after it.
 
+import anti.c;
 import anti.lang;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 class Part
 {
@@ -127,10 +128,10 @@ fn derived(n: int, arms: int) -> int
 
 fn main() -> int
 {
-	printf("heap %d %d, alive %d\n".ptr, on_the_heap(1) as c_int,
-		on_the_heap(3) as c_int, alive() as c_int);
-	printf("value %d %d, alive %d\n".ptr, as_a_value(2) as c_int,
-		as_a_value(4) as c_int, alive() as c_int);
+	printf("heap %d %d, alive %d\n".ptr, on_the_heap(1) as c.int,
+		on_the_heap(3) as c.int, alive() as c.int);
+	printf("value %d %d, alive %d\n".ptr, as_a_value(2) as c.int,
+		as_a_value(4) as c.int, alive() as c.int);
 	let a = forwarded(1) catch e {
 		yield -e.code;
 	};
@@ -143,15 +144,15 @@ fn main() -> int
 	let d = failed_again(5) catch e {
 		yield -e.code;
 	};
-	printf("try %d %d, fail e %d %d, alive %d\n".ptr, a as c_int, b as c_int,
-		c as c_int, d as c_int, alive() as c_int);
-	printf("none %d %d, alive %d\n".ptr, counted_as_none(2) as c_int,
-		counted_as_none(6) as c_int, alive() as c_int);
-	printf("derived %d %d, alive %d\n".ptr, derived(1, 2) as c_int,
-		derived(3, 1) as c_int, alive() as c_int);
+	printf("try %d %d, fail e %d %d, alive %d\n".ptr, a as c.int, b as c.int,
+		c as c.int, d as c.int, alive() as c.int);
+	printf("none %d %d, alive %d\n".ptr, counted_as_none(2) as c.int,
+		counted_as_none(6) as c.int, alive() as c.int);
+	printf("derived %d %d, alive %d\n".ptr, derived(1, 2) as c.int,
+		derived(3, 1) as c.int, alive() as c.int);
 	let sure = alloc Machine(2) catch fatal;
-	printf("fatal %d, alive %d\n".ptr, sure.n as c_int, alive() as c_int);
+	printf("fatal %d, alive %d\n".ptr, sure.n as c.int, alive() as c.int);
 	delete(sure);
-	printf("deleted, alive %d\n".ptr, alive() as c_int);
+	printf("deleted, alive %d\n".ptr, alive() as c.int);
 	return 0;
 }

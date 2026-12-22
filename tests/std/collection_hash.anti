@@ -7,9 +7,10 @@
 //! one of them, and prints whether they are equal and whether their hashes
 //! agree. A class that holds collections hashes alike too.
 
+import anti.c;
 import anti.collection.{List, Map, Set};
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 /// A class with a list and a map, whose default `==` and hash reach the
 /// operators of both.
@@ -21,8 +22,8 @@ class Owner
 
 fn show(label: str, same: bool, alike: bool)
 {
-	printf("%.*s: equal %d, hash alike %d\n".ptr, label.len as c_int, label.ptr,
-		same as c_int, alike as c_int);
+	printf("%.*s: equal %d, hash alike %d\n".ptr, label.len as c.int, label.ptr,
+		same as c.int, alike as c.int);
 }
 
 fn lists()

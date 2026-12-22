@@ -1,0 +1,1 @@
+values_operators_of_c_refused.anti:8:15: error: `?:` is no operator of Anti, write `if` and `else`

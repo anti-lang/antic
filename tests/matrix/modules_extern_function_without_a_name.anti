@@ -1,6 +1,8 @@
 //! An `extern fn` names its C function.
 
-extern fn(x: c_int);
+import anti.c;
+
+extern fn(x: c.int);
 
 fn main() -> int
 {

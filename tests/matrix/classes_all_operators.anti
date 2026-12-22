@@ -4,7 +4,9 @@
 //! Two structs of one module share the names of their operators, and an
 //! operator is a function that a call names as well.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 struct Bits
 {
@@ -175,22 +177,22 @@ fn main() -> int
 {
 	let a = Bits { v: 12 };
 	let b = Bits { v: 5 };
-	printf("struct + - * / %%: %d %d %d %d %d\n".ptr, (a + b).v as c_int, (a - b).v as c_int, (a * b).v as c_int, (a / b).v as c_int, (a % b).v as c_int);
-	printf("struct & | ^ << >>: %d %d %d %d %d\n".ptr, (a & b).v as c_int, (a | b).v as c_int, (a ^ b).v as c_int, (a << b).v as c_int, (a >> Bits { v: 2 }).v as c_int);
-	printf("struct - ~: %d %d\n".ptr, (-a).v as c_int, (~a).v as c_int);
-	printf("struct == != < > <= >=: %d %d %d %d %d %d\n".ptr, (a == b) as c_int, (a != b) as c_int, (a < b) as c_int, (a > b) as c_int, (a <= a) as c_int, (b >= a) as c_int);
+	printf("struct + - * / %%: %d %d %d %d %d\n".ptr, (a + b).v as c.int, (a - b).v as c.int, (a * b).v as c.int, (a / b).v as c.int, (a % b).v as c.int);
+	printf("struct & | ^ << >>: %d %d %d %d %d\n".ptr, (a & b).v as c.int, (a | b).v as c.int, (a ^ b).v as c.int, (a << b).v as c.int, (a >> Bits { v: 2 }).v as c.int);
+	printf("struct - ~: %d %d\n".ptr, (-a).v as c.int, (~a).v as c.int);
+	printf("struct == != < > <= >=: %d %d %d %d %d %d\n".ptr, (a == b) as c.int, (a != b) as c.int, (a < b) as c.int, (a > b) as c.int, (a <= a) as c.int, (b >= a) as c.int);
 	let o = Other { w: 3 } + Other { w: 4 };
-	printf("another struct of the module: %d %d\n".ptr, o.w as c_int, (o == Other { w: 17 }) as c_int);
-	printf("an operator by its name: %d\n".ptr, add(a, b).v as c_int);
+	printf("another struct of the module: %d %d\n".ptr, o.w as c.int, (o == Other { w: 17 }) as c.int);
+	printf("an operator by its name: %d\n".ptr, add(a, b).v as c.int);
 
 	let x = Num { v: 12 };
 	let y = Num { v: 5 };
-	printf("class + - * / %%: %d %d %d %d %d\n".ptr, (x + y).v as c_int, (x - y).v as c_int, (x * y).v as c_int, (x / y).v as c_int, (x % y).v as c_int);
-	printf("class & | ^ << >>: %d %d %d %d %d\n".ptr, (x & y).v as c_int, (x | y).v as c_int, (x ^ y).v as c_int, (x << y).v as c_int, (x >> Num { v: 2 }).v as c_int);
-	printf("class - ~: %d %d\n".ptr, (-x).v as c_int, (~x).v as c_int);
-	printf("class == != < > <= >=: %d %d %d %d %d %d\n".ptr, (x == y) as c_int, (x != y) as c_int, (x < y) as c_int, (x > y) as c_int, (x <= x) as c_int, (y >= x) as c_int);
-	printf("an operator as a function of the class: %d %d\n".ptr, x.add(y).v as c_int, x.lt(y) as c_int);
+	printf("class + - * / %%: %d %d %d %d %d\n".ptr, (x + y).v as c.int, (x - y).v as c.int, (x * y).v as c.int, (x / y).v as c.int, (x % y).v as c.int);
+	printf("class & | ^ << >>: %d %d %d %d %d\n".ptr, (x & y).v as c.int, (x | y).v as c.int, (x ^ y).v as c.int, (x << y).v as c.int, (x >> Num { v: 2 }).v as c.int);
+	printf("class - ~: %d %d\n".ptr, (-x).v as c.int, (~x).v as c.int);
+	printf("class == != < > <= >=: %d %d %d %d %d %d\n".ptr, (x == y) as c.int, (x != y) as c.int, (x < y) as c.int, (x > y) as c.int, (x <= x) as c.int, (y >= x) as c.int);
+	printf("an operator as a function of the class: %d %d\n".ptr, x.add(y).v as c.int, x.lt(y) as c.int);
 	let chained = x + y * y - -y;
-	printf("precedence: %d\n".ptr, chained.v as c_int);
+	printf("precedence: %d\n".ptr, chained.v as c.int);
 	return 0;
 }

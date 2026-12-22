@@ -3,10 +3,10 @@
 1:9   symbol   (
 1:10  ident    x
 1:11  symbol   :
-1:13  keyword  int
+1:13  ident    int
 1:16  symbol   )
 1:18  symbol   ->
-1:21  keyword  int
+1:21  ident    int
 2:1   symbol   {
 3:2   keyword  let
 3:6   ident    k

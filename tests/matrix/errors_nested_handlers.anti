@@ -2,9 +2,10 @@
 //! stands in. Every error is deleted once, whichever handler ends it, which the
 //! count of the errors alive shows after each function.
 
+import anti.c;
 import anti.lang;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 class Counted inherits lang.Error
 {
@@ -82,23 +83,23 @@ fn alive() -> int
 fn main() -> int
 {
 	printf("handler in handler %d %d %d, alive %d\n".ptr,
-		handler_in_handler(0, 5) as c_int, handler_in_handler(3, 0) as c_int,
-		handler_in_handler(3, 5) as c_int, alive() as c_int);
+		handler_in_handler(0, 5) as c.int, handler_in_handler(3, 0) as c.int,
+		handler_in_handler(3, 5) as c.int, alive() as c.int);
 	let a = inner_handler_fails(3, 0) catch e {
 		yield -e.code;
 	};
 	let b = inner_handler_fails(3, 5) catch e {
 		yield -e.code;
 	};
-	printf("inner handler fails %d %d, alive %d\n".ptr, a as c_int, b as c_int,
-		alive() as c_int);
+	printf("inner handler fails %d %d, alive %d\n".ptr, a as c.int, b as c.int,
+		alive() as c.int);
 	let c = inner_handler_fails_the_outer(3, 0) catch e {
 		yield -e.code;
 	};
 	let d = inner_handler_fails_the_outer(3, 5) catch e {
 		yield -e.code;
 	};
-	printf("inner handler fails the outer %d %d, alive %d\n".ptr, c as c_int,
-		d as c_int, alive() as c_int);
+	printf("inner handler fails the outer %d %d, alive %d\n".ptr, c as c.int,
+		d as c.int, alive() as c.int);
 	return 0;
 }

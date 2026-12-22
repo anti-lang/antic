@@ -4,7 +4,9 @@
 //! functions of its module, and a generic reaches two through the constraints
 //! `index` and `set_index`. An index that is a tuple stays one index.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 class Grid
 {
@@ -70,20 +72,20 @@ fn main() -> int
 	g[2, 1] = 7;
 	g[2, 1] = g[2, 1] + g[1, 0];
 	g[0, 1] = 9;
-	printf("grid %d %d %d\n".ptr, g[1, 0] as c_int, g[2, 1] as c_int,
-		g.index(0, 1) as c_int);
+	printf("grid %d %d %d\n".ptr, g[1, 0] as c.int, g[2, 1] as c.int,
+		g.index(0, 1) as c.int);
 	let held = alloc Grid { };
 	held[1, 1] = 4;
-	printf("held %d\n".ptr, held[1, 1] as c_int);
+	printf("held %d\n".ptr, held[1, 1] as c.int);
 	flip(&g);
-	printf("flip %d %d\n".ptr, g[0, 0] as c_int, g[1, 0] as c_int);
+	printf("flip %d %d\n".ptr, g[0, 0] as c.int, g[1, 0] as c.int);
 	delete(held);
 
 	let t = Table { };
-	printf("table %d %d\n".ptr, t["ann", 1] as c_int, t["bob", 0] as c_int);
+	printf("table %d %d\n".ptr, t["ann", 1] as c.int, t["bob", 0] as c.int);
 	let c = Cube { side: 4 };
-	printf("cube %d\n".ptr, c[1, 2, 3] as c_int);
+	printf("cube %d\n".ptr, c[1, 2, 3] as c.int);
 	let p = Pairs { };
-	printf("pair %d\n".ptr, p[(3, 4)] as c_int);
+	printf("pair %d\n".ptr, p[(3, 4)] as c.int);
 	return 0;
 }

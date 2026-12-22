@@ -3,7 +3,9 @@
 //! when its operands are, and a class takes its `operator fn lt` for both
 //! comparisons.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 const SMALL: bool = 3 >= 0 && 3 < 8;
 const FITS: bool = size_of(int) >= 1 && size_of(int) < 9;
@@ -42,27 +44,27 @@ fn within(v: Version, from: Version, to: Version) -> bool
 
 fn main() -> int
 {
-	printf("%d %d %d\n".ptr, unit(0.0) as c_int, unit(0.5) as c_int,
-		unit(1.0) as c_int);
-	printf("%d %d %d\n".ptr, lower_case('m') as c_int, lower_case('z') as c_int,
-		lower_case('M') as c_int);
+	printf("%d %d %d\n".ptr, unit(0.0) as c.int, unit(0.5) as c.int,
+		unit(1.0) as c.int);
+	printf("%d %d %d\n".ptr, lower_case('m') as c.int, lower_case('z') as c.int,
+		lower_case('M') as c.int);
 	let high = 0;
 	let n = -5;
 	let below = n >= 0 && n < counted(10, &high);
-	printf("below %d %d\n".ptr, below as c_int, high as c_int);
+	printf("below %d %d\n".ptr, below as c.int, high as c.int);
 	n = 5;
 	let above = n >= 0 && n < counted(10, &high);
-	printf("above %d %d\n".ptr, above as c_int, high as c_int);
+	printf("above %d %d\n".ptr, above as c.int, high as c.int);
 	let i = 0;
 	while i >= 0 && i < 3 do {
 		i += 1;
 	}
-	printf("loop %d\n".ptr, i as c_int);
+	printf("loop %d\n".ptr, i as c.int);
 	let from = Version { major: 1 };
 	let to = Version { major: 3 };
 	printf("version %d %d\n".ptr,
-		within(Version { major: 2 }, from, to) as c_int,
-		within(to, from, to) as c_int);
-	printf("const %d %d\n".ptr, SMALL as c_int, FITS as c_int);
+		within(Version { major: 2 }, from, to) as c.int,
+		within(to, from, to) as c.int);
+	printf("const %d %d\n".ptr, SMALL as c.int, FITS as c.int);
 	return 0;
 }

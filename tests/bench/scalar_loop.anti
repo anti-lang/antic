@@ -2,7 +2,9 @@
 //! times, each pass with its own factor. `scalar_loop.c` is the same program in
 //! C.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 /// Fill `s` with the numbers of a xorshift generator.
 fn fill(s: []int)

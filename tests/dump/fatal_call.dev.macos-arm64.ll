@@ -183,8 +183,8 @@ b2:
 @fatal_call.1 = hidden constant <{ [16 x i8] }> <{ [16 x i8] c"fatal_call.anti\00" }>, align 1
 @fatal_call.2 = hidden constant <{ [19 x i8] }> <{ [19 x i8] c"fatal_call.checked\00" }>, align 1
 @fatal_call.3 = hidden constant <{ [11 x i8] }> <{ [11 x i8] c"fatal_call\00" }>, align 1
-@fatal_call.4 = hidden constant <{ ptr, [24 x i8], ptr, [8 x i8], ptr, [8 x i8] }> <{ ptr @fatal_call.1, [24 x i8] c"\0F\00\00\00\00\00\00\00\0E\00\00\00\00\00\00\00\03\00\00\00\00\00\00\00", ptr @fatal_call.2, [8 x i8] c"\12\00\00\00\00\00\00\00", ptr @fatal_call.3, [8 x i8] c"\0A\00\00\00\00\00\00\00" }>, align 8
-@fatal_call.5 = hidden constant <{ [47 x i8] }> <{ [47 x i8] c"fatal_call.anti:27: value out of range for i32\00" }>, align 1
+@fatal_call.4 = hidden constant <{ ptr, [24 x i8], ptr, [8 x i8], ptr, [8 x i8] }> <{ ptr @fatal_call.1, [24 x i8] c"\0F\00\00\00\00\00\00\00\0F\00\00\00\00\00\00\00\03\00\00\00\00\00\00\00", ptr @fatal_call.2, [8 x i8] c"\12\00\00\00\00\00\00\00", ptr @fatal_call.3, [8 x i8] c"\0A\00\00\00\00\00\00\00" }>, align 8
+@fatal_call.5 = hidden constant <{ [47 x i8] }> <{ [47 x i8] c"fatal_call.anti:28: value out of range for i32\00" }>, align 1
 
 declare void @anti_rt_exit(i32 noundef) noreturn cold #1
 declare noundef ptr @anti.lang.StackTrace.capture(i64 noundef) #1

@@ -63,7 +63,7 @@ void test_types(void)
     CHECK(types_fn(&types, params, 2, f64) != types_fn(&types, params, 1, f64));
 
     named(i64, "int");
-    named(f64, "float");
+    named(f64, "f64");
     named(u8, "byte");
     named(types_builtin(&types, TYPE_I32), "i32");
     named(types_pointer(&types, types_slice(&types, u8)), "*[]byte");
@@ -71,7 +71,7 @@ void test_types(void)
     named(types_pointer(&types, types_pointer_nullable(&types, u8)),
           "*?*byte");
     named(types_array(&types, f32, 4), "[4]f32");
-    named(types_fn(&types, params, 2, f64), "fn(int, *byte) -> float");
+    named(types_fn(&types, params, 2, f64), "fn(int, *byte) -> f64");
     named(types_fn(&types, NULL, 0, types_builtin(&types, TYPE_VOID)),
           "fn()");
 

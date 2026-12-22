@@ -4,9 +4,10 @@
 //! table. A build with `-g` gives the file and the line from the line table as
 //! well.
 
+import anti.c;
 import anti.lang;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 /// The trace of the calls that lead here, the innermost first.
 fn inner() -> *lang.StackTrace
@@ -29,8 +30,8 @@ fn skipped() -> *lang.StackTrace
 /// Print the function, the file and the line of one frame.
 fn put(f: lang.Frame)
 {
-	printf("%.*s %.*s:%d\n".ptr, f.function.len as c_int, f.function.ptr,
-		f.file.len as c_int, f.file.ptr, f.line as c_int);
+	printf("%.*s %.*s:%d\n".ptr, f.function.len as c.int, f.function.ptr,
+		f.file.len as c.int, f.file.ptr, f.line as c.int);
 }
 
 fn main() -> int
@@ -41,14 +42,14 @@ fn main() -> int
 	put(named[0]);
 	put(named[1]);
 	put(named[2]);
-	printf("again %d\n".ptr, (t.symbolize().ptr == named.ptr) as c_int);
-	printf("at least 3 %d\n".ptr, (t.frames.len >= 3) as c_int);
+	printf("again %d\n".ptr, (t.symbolize().ptr == named.ptr) as c.int);
+	printf("at least 3 %d\n".ptr, (t.frames.len >= 3) as c.int);
 	let id = t.frames[0].build_id;
-	printf("id %.*s\n".ptr, id.len as c_int, id.ptr);
+	printf("id %.*s\n".ptr, id.len as c.int, id.ptr);
 	printf("one module %d\n".ptr,
-		(t.frames[0].base == t.frames[2].base) as c_int);
+		(t.frames[0].base == t.frames[2].base) as c.int);
 	printf("address %d\n".ptr,
-		(named[0].address == t.frames[0].address) as c_int);
+		(named[0].address == t.frames[0].address) as c.int);
 	let s = skipped();
 	defer delete(s);
 	put(s.symbolize()[0]);
@@ -57,6 +58,6 @@ fn main() -> int
 	while first < text.len && text[first] != 10 do {
 		first += 1;
 	}
-	printf("%.*s\n".ptr, first as c_int, text.ptr);
+	printf("%.*s\n".ptr, first as c.int, text.ptr);
 	return 0;
 }

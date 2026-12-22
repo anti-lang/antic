@@ -1,9 +1,10 @@
 //! A `worker fn` handles the error of a failing call with a `catch` handler, in
 //! a `let` and in a statement.
 
+import anti.c;
 import anti.lang;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 fn risky(n: int) -> int may fail
 {
@@ -42,7 +43,7 @@ fn main() -> int
 	let t = alloc Task { };
 	for n in 1..5 {
 		t.n = n;
-		printf("%d\n".ptr, run(t) as c_int);
+		printf("%d\n".ptr, run(t) as c.int);
 	}
 	delete(t);
 	return 0;

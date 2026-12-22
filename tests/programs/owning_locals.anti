@@ -4,7 +4,9 @@
 //! down at the end of its block. The parts of a class go last to first, as the
 //! parts of a struct and the locals of a block do.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 class Res
 {
@@ -12,7 +14,7 @@ class Res
 
 	fn destruct(self)
 	{
-		printf("destruct %d\n".ptr, self.n as c_int);
+		printf("destruct %d\n".ptr, self.n as c.int);
 	}
 }
 
@@ -64,7 +66,7 @@ fn main() -> int
 	}
 	{
 		let items: [2] ?Res = [Res { n: 9 }, Res { n: 10 }];
-		printf("taken %d\n".ptr, take(items) as c_int);
+		printf("taken %d\n".ptr, take(items) as c.int);
 	}
 	{
 		let s = Two { a: Res { n: 11 }, b: Res { n: 12 } };

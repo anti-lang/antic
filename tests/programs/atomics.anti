@@ -2,7 +2,9 @@
 //! sequentially consistent operation. `static atomic` declares a field of the
 //! class, which is a global with the class's symbol.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 class Counter
 {
@@ -22,13 +24,13 @@ fn main() -> int
 	let c = Counter { n: 0 };
 
 	c.n.store(5);
-	printf("%d\n".ptr, c.bump() as c_int);
-	printf("%d %d\n".ptr, c.n.load() as c_int, Counter.total.load() as c_int);
-	printf("%d\n".ptr, Counter.total.compare_swap(1, 9) as c_int);
-	printf("%d\n".ptr, Counter.total.compare_swap(1, 4) as c_int);
-	printf("%d %d\n".ptr, Counter.total.swap(3) as c_int,
-		Counter.total.load() as c_int);
-	printf("%d %d\n".ptr, c.n.sub(2) as c_int, c.n.load() as c_int);
-	printf("%d %d\n".ptr, c.n.or(1) as c_int, c.n.and(6) as c_int);
+	printf("%d\n".ptr, c.bump() as c.int);
+	printf("%d %d\n".ptr, c.n.load() as c.int, Counter.total.load() as c.int);
+	printf("%d\n".ptr, Counter.total.compare_swap(1, 9) as c.int);
+	printf("%d\n".ptr, Counter.total.compare_swap(1, 4) as c.int);
+	printf("%d %d\n".ptr, Counter.total.swap(3) as c.int,
+		Counter.total.load() as c.int);
+	printf("%d %d\n".ptr, c.n.sub(2) as c.int, c.n.load() as c.int);
+	printf("%d %d\n".ptr, c.n.or(1) as c.int, c.n.and(6) as c.int);
 	return 0;
 }

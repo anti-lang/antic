@@ -3,9 +3,10 @@
 //! field. The fresh value is torn down where the statement ends when the `??`
 //! took it, and the local keeps its own.
 
+import anti.c;
 import anti.lang;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 class Owner
 {
@@ -13,7 +14,7 @@ class Owner
 
 	pub fn destruct(self)
 	{
-		printf("destruct %d\n".ptr, self.n as c_int);
+		printf("destruct %d\n".ptr, self.n as c.int);
 	}
 }
 
@@ -29,7 +30,7 @@ fn nothing() -> ?Owner
 
 fn show(x: Owner)
 {
-	printf("show %d\n".ptr, x.n as c_int);
+	printf("show %d\n".ptr, x.n as c.int);
 }
 
 fn main() -> int
@@ -40,8 +41,8 @@ fn main() -> int
 	show(nothing() ?? held);
 	show(empty ?? Owner { n: 2 });
 	let n = (some(3) ?? held).n;
-	printf("n %d\n".ptr, n as c_int);
+	printf("n %d\n".ptr, n as c.int);
 	let m = (empty ?? Owner { n: 4 }).n;
-	printf("m %d\n".ptr, m as c_int);
+	printf("m %d\n".ptr, m as c.int);
 	return 0;
 }

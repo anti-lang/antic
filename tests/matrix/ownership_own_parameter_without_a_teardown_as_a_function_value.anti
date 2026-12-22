@@ -3,7 +3,9 @@
 //! the `T` of a copy whose argument owns nothing. The function that takes the
 //! pointer deletes the key, once.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 class Key
 {
@@ -11,7 +13,7 @@ class Key
 
 	fn destruct(self)
 	{
-		printf("  teardown of key %d\n".ptr, self.n as c_int);
+		printf("  teardown of key %d\n".ptr, self.n as c.int);
 	}
 }
 
@@ -40,12 +42,12 @@ fn drop_key(own k: *Key) -> int
 fn main() -> int
 {
 	let a = twice;
-	printf("an int: %d\n".ptr, a(4) as c_int);
+	printf("an int: %d\n".ptr, a(4) as c.int);
 	let b = drop_key;
-	printf("a pointer: %d\n".ptr, b(alloc Key { n: 5 }) as c_int);
+	printf("a pointer: %d\n".ptr, b(alloc Key { n: 5 }) as c.int);
 	let bag = Bag<int> { };
 	let put = Bag<int>.put;
 	put(&bag, 6);
-	printf("a copy of int: %d\n".ptr, bag.count as c_int);
+	printf("a copy of int: %d\n".ptr, bag.count as c.int);
 	return 0;
 }

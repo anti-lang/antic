@@ -4,7 +4,9 @@
 //! `let` of the interface and as an argument, and `alloc Square(n)` as the
 //! result of a function.
 
-extern fn printf(fmt: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(fmt: ?*byte, ...) -> c.int;
 
 abstract class Shape
 {
@@ -30,7 +32,7 @@ class Square
 
 fn show(own s: *Shape)
 {
-	printf("%d\n".ptr, s.area() as c_int);
+	printf("%d\n".ptr, s.area() as c.int);
 	delete(s);
 }
 

@@ -1,9 +1,10 @@
 //! `count` of a collection is read from every module: of a `List`, a `Map` and
 //! a `Set`, in an expression, in a condition and as the bound of a loop.
 
+import anti.c;
 import anti.collection.{List, Map, Set};
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 fn main() -> int
 {
@@ -15,7 +16,7 @@ fn main() -> int
 	for i in 0..numbers.count {
 		turns += 1;
 	}
-	printf("list %lld %lld %d\n".ptr, numbers.count, turns, (numbers.count > 2) as c_int);
+	printf("list %lld %lld %d\n".ptr, numbers.count, turns, (numbers.count > 2) as c.int);
 	let ages = Map<int, int>.new();
 	ages.set(1, 10);
 	ages.set(2, 20);

@@ -4,7 +4,9 @@
 //! `none`. The elements have zero tables and are never used, so the program
 //! frees nothing and runs in release mode alone.
 
-extern fn printf(fmt: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(fmt: ?*byte, ...) -> c.int;
 
 abstract class Shape
 {
@@ -34,6 +36,6 @@ fn main() -> int
 {
 	let s: ?*Shape = alloc(Square, 2);
 	let n: ?*Shape = nothing();
-	printf("%d %d\n".ptr, (s != none) as c_int, (n == none) as c_int);
+	printf("%d %d\n".ptr, (s != none) as c.int, (n == none) as c.int);
 	return 0;
 }

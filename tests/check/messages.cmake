@@ -69,7 +69,7 @@ anti_message(source_of_another_suffix
     ARGS check --work "${WORK}/check" --runtime "${RUNTIME}" notes.txt
     ERR "anti: notes.txt: expected a .anti file")
 
-# The formatting class. Two files that each hold a line `anti fmt` writes
+# [L-4]. The formatting class. Two files that each hold a line `anti fmt` writes
 # otherwise are two findings.
 anti_message(format_two_files
     FILES anti.toml "${check_manifest}"
@@ -161,7 +161,7 @@ anti_message(fault_work_not_made
 # The source read again for the formatting, format_class of check.c.
 anti_message(fault_format_source_unread
     FILES anti.toml "${check_manifest}" src/com/example/one.anti "${fault_library}"
-    FAULT open:8:EACCES
+    FAULT open:13:EACCES
     OUT "anti check: front end: 1 file, 1 target, 0 warnings"
         "anti check: formatting: 1 file, 1 finding"
     ARGS check --work ../check --runtime "${RUNTIME}"

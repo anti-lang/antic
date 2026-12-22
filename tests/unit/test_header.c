@@ -65,10 +65,11 @@ static void owning_structs(void)
     const char *plain;
 
     if (header_text("com.example.geo",
-                    "export class Leaf { pub n: c_int = 0,"
+                    "import anti.c;\n"
+                    "export class Leaf { pub n: c.int = 0,"
                     " fn destruct(self) { } }\n"
-                    "export struct Owner { leaf: Leaf, n: c_int }\n"
-                    "export struct Plain { n: c_int }\n",
+                    "export struct Owner { leaf: Leaf, n: c.int }\n"
+                    "export struct Plain { n: c.int }\n",
                     false, &out)) {
         owner = strstr(text_cstr(&out), "typedef struct Owner {");
         plain = strstr(text_cstr(&out), "typedef struct Plain {");
@@ -184,16 +185,17 @@ static void guard_names(void)
 void test_header(void)
 {
     header_of("com.example.geo",
+              "import anti.c;\n"
               "/// A point on the plane.\n"
               "export struct Vec2 {\n"
               "    /// Across.\n"
-              "    x: c_int,\n"
-              "    y: c_int,\n"
+              "    x: c.int,\n"
+              "    y: c.int,\n"
               "}\n"
               "export packed struct Tight { tag: u8, value: i32 }\n"
               "export struct Wide align(16) { a: i8, flags: u32 : 3 }\n"
               "export union Num { i: i64, d: f64 }\n"
-              "export struct Holder { tags: [4]u8, cb: fn(c_long, ?*byte) -> bool,"
+              "export struct Holder { tags: [4]u8, cb: fn(c.long, ?*byte) -> bool,"
               " next: ?*Holder, prev: *Holder, n: Num }\n"
               "/// The largest count.\n"
               "export const LIMIT: int = 10;\n"
@@ -201,11 +203,11 @@ void test_header(void)
               "export const ON: bool = true;\n"
               "export const NAME: str = \"g\\\"eo\";\n"
               "/// Dot product. The caller frees nothing.\n"
-              "export fn dot(a: Vec2, b: *Vec2) -> c_int { return a.x * b.x; }\n"
-              "export fn fill(own p: *byte, n: c_size_t, w: c_wchar, u: uint) {}\n"
-              "export struct Keys { register: c_int, NULL: c_int }\n"
+              "export fn dot(a: Vec2, b: *Vec2) -> c.int { return a.x * b.x; }\n"
+              "export fn fill(own p: *byte, n: c.size_t, w: c.wchar, u: u64) {}\n"
+              "export struct Keys { register: c.int, NULL: c.int }\n"
               "export struct Breaks { a: u8, _: u32 : 0, b: u8 : 3 }\n"
-              "export fn pick(default: c_int, new: c_int, k: Keys) -> c_int {\n"
+              "export fn pick(default: c.int, new: c.int, k: Keys) -> c.int {\n"
               "    return default;\n"
               "}\n"
               "pub fn hidden() -> int { return 1; }\n",
@@ -291,7 +293,8 @@ void test_header(void)
        per distinct tuple of an exported signature, named after its
        elements. */
     header_of("com.example.geo",
-              "export struct Vec2 { x: c_int, y: c_int }\n"
+              "import anti.c;\n"
+              "export struct Vec2 { x: c.int, y: c.int }\n"
               "/// Both answers of a division.\n"
               "export fn divmod(a: int, b: int) -> (int, int) {\n"
               "    return (a / b, a % b);\n"

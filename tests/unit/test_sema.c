@@ -100,22 +100,25 @@ void test_sema(void)
           "        int_lit 1          u32\n");
     /* uint and the C types with a fixed size are other spellings of the
        sized types. */
-    typed("extern fn f(a: c_int, b: c_uchar, c: c_size_t, d: c_double) -> uint;",
-          "extern_fn f                fn(i32, byte, u64, float) -> u64\n"
+    typed("import anti.c;\n"
+          "extern fn f(a: c.int, b: c.uchar, c: c.size_t, d: c.double) -> u64;",
+          "import anti.c\n"
+          "extern_fn f                fn(i32, byte, u64, f64) -> u64\n"
           "  param a\n"
-          "    type c_int\n"
+          "    type c.int\n"
           "  param b\n"
-          "    type c_uchar\n"
+          "    type c.uchar\n"
           "  param c\n"
-          "    type c_size_t\n"
+          "    type c.size_t\n"
           "  param d\n"
-          "    type c_double\n"
+          "    type c.double\n"
           "  result\n"
-          "    type uint\n");
-    accepts("fn f(a: c_char, b: c_short, c: c_ushort, d: c_uint) {\n"
+          "    type u64\n");
+    accepts("import anti.c;\n"
+            "fn f(a: c.char, b: c.short, c: c.ushort, d: c.uint) {\n"
             "    let x: i8 = a; let y: i16 = b; let z: u16 = c;\n"
-            "    let w: u32 = d; let v: c_float = 1.5; let u: f32 = v;\n"
-            "    let s: i64 = 1 as c_longlong; let t: u64 = 1 as c_ulonglong;\n"
+            "    let w: u32 = d; let v: c.float = 1.5; let u: f32 = v;\n"
+            "    let s: i64 = 1 as c.longlong; let t: u64 = 1 as c.ulonglong;\n"
             "}");
     /* A length computed from size_of stays symbolic until the back end
        folds it. Equal lengths make one array type. */
@@ -145,12 +148,13 @@ void test_sema(void)
             "struct `S` contains itself");
     /* An export fn takes and returns only types with a C representation,
        and an exported struct holds only such fields. */
-    accepts("export struct Vec2 { x: c_int, y: c_int, tags: [4]u8 }\n"
+    accepts("import anti.c;\n"
+            "export struct Vec2 { x: c.int, y: c.int, tags: [4]u8 }\n"
             "export union Num { i: i64, d: f64 }\n"
             "export const LIMIT: int = 10;\n"
             "export const NAME: str = \"geo\";\n"
             "export fn dot(a: Vec2, b: *Vec2, n: *Num, cb: fn(i32) -> bool,\n"
-            "              p: *byte, f: float, u: uint, q: **Vec2) -> c_int {\n"
+            "              p: *byte, f: f64, u: u64, q: **Vec2) -> c.int {\n"
             "    return a.x;\n"
             "}\n");
     rejects("export fn f(s: str) {}", 1, 13,
@@ -200,8 +204,9 @@ void test_sema(void)
             "}\n");
     rejects("struct S { a: f32 : 3 }", 1, 15,
             "a bitfield has a sized integer type, found `f32`");
-    rejects("struct S { a: c_long : 3 }", 1, 15,
-            "a bitfield has a sized integer type, found `c_long`");
+    rejects("import anti.c;\n"
+            "struct S { a: c.long : 3 }", 2, 15,
+            "a bitfield has a sized integer type, found `c.long`");
     rejects("struct S { a: u8 : 9 }", 1, 20,
             "a bitfield of `u8` has 1 to 8 bits");
     rejects("struct S { a: u8 : 0 }", 1, 20,
@@ -258,47 +263,54 @@ void test_sema(void)
             "a union is not a constant expression");
     /* c_long, c_ulong and c_wchar are types of their own whose width the
        target decides. A literal fits the narrower width. */
-    typed("extern fn labs(n: c_long) -> c_long;\n"
-          "fn f(a: i32, w: c_wchar) -> c_ulong {\n"
-          "    return (labs(a as c_long) + 1) as c_ulong + w as c_ulong;\n"
+    typed("import anti.c;\n"
+          "extern fn labs(n: c.long) -> c.long;\n"
+          "fn f(a: i32, w: c.wchar) -> c.ulong {\n"
+          "    return (labs(a as c.long) + 1) as c.ulong + w as c.ulong;\n"
           "}\n",
-          "extern_fn labs             fn(c_long) -> c_long\n"
+          "import anti.c\n"
+          "extern_fn labs             fn(c.long) -> c.long\n"
           "  param n\n"
-          "    type c_long\n"
+          "    type c.long\n"
           "  result\n"
-          "    type c_long\n"
-          "function f                 fn(i32, c_wchar) -> c_ulong\n"
+          "    type c.long\n"
+          "function f                 fn(i32, c.wchar) -> c.ulong\n"
           "  param a                  i32\n"
           "    type i32\n"
-          "  param w                  c_wchar\n"
-          "    type c_wchar\n"
+          "  param w                  c.wchar\n"
+          "    type c.wchar\n"
           "  result\n"
-          "    type c_ulong\n"
+          "    type c.ulong\n"
           "  block\n"
           "    return_stmt\n"
-          "      additive +           c_ulong\n"
-          "        cast               c_ulong\n"
-          "          additive +       c_long\n"
-          "            call           c_long\n"
-          "              ident labs   fn(c_long) -> c_long\n"
-          "              cast         c_long\n"
+          "      additive +           c.ulong\n"
+          "        cast               c.ulong\n"
+          "          additive +       c.long\n"
+          "            call           c.long\n"
+          "              ident labs   fn(c.long) -> c.long\n"
+          "              cast         c.long\n"
           "                ident a    i32\n"
-          "                type c_long\n"
-          "            int_lit 1      c_long\n"
-          "          type c_ulong\n"
-          "        cast               c_ulong\n"
-          "          ident w          c_wchar\n"
-          "          type c_ulong\n");
-    accepts("fn f() { let a: c_long = -2147483648; let b: c_ulong = 4294967295;"
-            " let c: c_wchar = 65535; }");
-    rejects("fn f() { let a: c_long = 2147483648; }", 1, 26,
-            "`2147483648` does not fit `c_long` on every target");
-    rejects("fn f() { let c: c_wchar = 65536; }", 1, 27,
-            "`65536` does not fit `c_wchar` on every target");
-    rejects("fn f(a: c_long) -> i64 { return a; }", 1, 33,
-            "expected `i64`, found `c_long`");
-    rejects("const BIG: c_ulong = 65536 as c_ulong * 65536 as c_ulong;", 1, 22,
-            "the value does not fit `c_ulong` on every target");
+          "                type c.long\n"
+          "            int_lit 1      c.long\n"
+          "          type c.ulong\n"
+          "        cast               c.ulong\n"
+          "          ident w          c.wchar\n"
+          "          type c.ulong\n");
+    accepts("import anti.c;\n"
+            "fn f() { let a: c.long = -2147483648; let b: c.ulong = 4294967295;"
+            " let c: c.wchar = 65535; }");
+    rejects("import anti.c;\n"
+            "fn f() { let a: c.long = 2147483648; }", 2, 26,
+            "`2147483648` does not fit `c.long` on every target");
+    rejects("import anti.c;\n"
+            "fn f() { let c: c.wchar = 65536; }", 2, 27,
+            "`65536` does not fit `c.wchar` on every target");
+    rejects("import anti.c;\n"
+            "fn f(a: c.long) -> i64 { return a; }", 2, 33,
+            "expected `i64`, found `c.long`");
+    rejects("import anti.c;\n"
+            "const BIG: c.ulong = 65536 as c.ulong * 65536 as c.ulong;", 2, 22,
+            "the value does not fit `c.ulong` on every target");
     accepts("fn f() { let big = 5_000_000_000; let half: f32 = 0.5; }");
     accepts("fn f() { let x: u8 = 250 + 10; let p: ?*int = none; }");
     /* An unsigned sum wraps where it runs. A constant leaves the range
@@ -328,8 +340,8 @@ void test_sema(void)
             "the operands of `+` have the types `int` and `u8`");
     rejects("fn f(x: int) -> bool { return x & 1 == 0; }", 1, 31,
             "the operands of `&` have the types `int` and `bool`");
-    rejects("fn f(a: float) -> float { return a % 2.0; }", 1, 34,
-            "`%` needs integer operands, found `float`");
+    rejects("fn f(a: f64) -> f64 { return a % 2.0; }", 1, 30,
+            "`%` needs integer operands, found `f64`");
     rejects("fn f(x: int) -> bool { return x as bool; }", 1, 31,
             "cannot convert `int` to `bool`");
     rejects("fn f(a: bool, b: bool) -> bool { return a < b; }", 1, 41,
@@ -438,8 +450,8 @@ void test_sema(void)
             "`f64`");
     rejects("extern fn printf(fmt: ?*byte, ...) -> i32;\n"
             "fn f(x: bool) { printf(\"\".ptr, x); }", 2, 32,
-            "a variadic argument has type i32, u32, int, u64, c_long, "
-            "c_ulong, float or a pointer, found `bool`");
+            "a variadic argument has type i32, u32, int, u64, c.long, "
+            "c.ulong, f64 or a pointer, found `bool`");
     rejects("fn g() {}\nfn f() { let x = g(); }", 2, 18,
             "`g` returns no value");
 

@@ -4,11 +4,12 @@
 //! afresh, so the signal raised after the second arrives. Memory that runs out
 //! for the thread stops the program. A case of `faults_os.faults` refuses one
 //! call, through the variable `ANTI_FAULT` of `src/rt/fault.h`.
+import anti.c;
 import anti.io;
 import anti.os;
 import anti.time;
 
-extern fn raise(sig: c_int) -> c_int;
+extern fn raise(sig: c.int) -> c.int;
 
 class Seen
 {
@@ -26,7 +27,7 @@ fn main() -> int
 	io.println("slept");
 	os.on_signal(os.INTERRUPT, caught);
 	os.on_signal(os.INTERRUPT, caught);
-	raise(os.INTERRUPT as c_int);
+	raise(os.INTERRUPT as c.int);
 	/* The runtime reads the pipe on a thread, so the program waits for
 	   the count to change. */
 	let spins = 0;

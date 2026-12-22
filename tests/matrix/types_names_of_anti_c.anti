@@ -1,0 +1,37 @@
+//! The 14 types of `anti.c`, each with the width of the target, through the
+//! module, through another name of it and by a direct import.
+
+import anti.c.{long, size_t, wchar};
+import anti.c as native;
+
+// [P-9]
+
+extern fn printf(format: ?*byte, ...) -> c.int;
+extern fn labs(n: long) -> long;
+extern fn strlen(s: ?*byte) -> size_t;
+
+struct Pair
+{
+	a: native.short,
+	b: long,
+}
+
+fn main() -> int
+{
+	printf("%d %d %d %d %d %d\n".ptr, size_of(c.char) as c.int,
+		size_of(c.uchar) as c.int, size_of(c.short) as c.int,
+		size_of(c.ushort) as c.int, size_of(c.int) as c.int,
+		size_of(c.uint) as c.int);
+	printf("%d %d %d %d\n".ptr, size_of(c.long) as c.int,
+		size_of(c.ulong) as c.int, size_of(c.longlong) as c.int,
+		size_of(c.ulonglong) as c.int);
+	printf("%d %d %d %d\n".ptr, size_of(c.size_t) as c.int,
+		size_of(c.float) as c.int, size_of(c.double) as c.int,
+		size_of(c.wchar) as c.int);
+	let p = Pair { a: 3, b: -4 };
+	let same: *native.long = &p.b;
+	let w: wchar = 65;
+	printf("%d %ld %zu %d\n".ptr, p.a as c.int, labs(*same),
+		strlen("four".ptr), w as c.int);
+	return 0;
+}

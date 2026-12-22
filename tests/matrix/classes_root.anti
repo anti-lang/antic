@@ -6,10 +6,11 @@
 //! per place and input. `construct` and `destruct` count the objects, and the
 //! last line holds the counts.
 
+import anti.c;
 import anti.lang;
 import anti.text;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 class Task
 {
@@ -66,7 +67,7 @@ fn in_function(e: *Env, k: int) -> int
 	let out = text.Builder.new();
 	one.serialize(&out);
 	let listed = is_watched(out.text(), k);
-	for i, flag in[same, differs, named, listed] {
+	for i, flag in [same, differs, named, listed] {
 		if flag {
 			acc += 100 << i;
 		}
@@ -92,7 +93,7 @@ class Host
 		let out = text.Builder.new();
 		one.serialize(&out);
 		let listed = is_watched(out.text(), k);
-		for i, flag in[same, differs, named, listed] {
+		for i, flag in [same, differs, named, listed] {
 			if flag {
 				acc += 100 << i;
 			}
@@ -117,7 +118,7 @@ fn in_loop(e: *Env, k: int) -> int
 		let out = text.Builder.new();
 		one.serialize(&out);
 		let listed = is_watched(out.text(), k);
-		for i, flag in[same, differs, named, listed] {
+		for i, flag in [same, differs, named, listed] {
 			if flag {
 				acc += 100 << i;
 			}
@@ -143,7 +144,7 @@ fn in_arm(e: *Env, k: int) -> int
 			let out = text.Builder.new();
 			one.serialize(&out);
 			let listed = is_watched(out.text(), k);
-			for i, flag in[same, differs, named, listed] {
+			for i, flag in [same, differs, named, listed] {
 				if flag {
 					acc += 100 << i;
 				}
@@ -176,7 +177,7 @@ fn in_if_let(e: *Env, start: int) -> int
 		let out = text.Builder.new();
 		one.serialize(&out);
 		let listed = is_watched(out.text(), k);
-		for i, flag in[same, differs, named, listed] {
+		for i, flag in [same, differs, named, listed] {
 			if flag {
 				acc += 100 << i;
 			}
@@ -203,7 +204,7 @@ fn in_defer(e: *Env, k: int, out: *int)
 		let out = text.Builder.new();
 		one.serialize(&out);
 		let listed = is_watched(out.text(), k);
-		for i, flag in[same, differs, named, listed] {
+		for i, flag in [same, differs, named, listed] {
 			if flag {
 				acc += 100 << i;
 			}
@@ -232,7 +233,7 @@ fn in_catch(e: *Env, k: int) -> int
 		let out = text.Builder.new();
 		one.serialize(&out);
 		let listed = is_watched(out.text(), k);
-		for i, flag in[same, differs, named, listed] {
+		for i, flag in [same, differs, named, listed] {
 			if flag {
 				acc += 100 << i;
 			}
@@ -261,7 +262,7 @@ fn in_closure(e: *Env, start: int) -> int
 		let out = text.Builder.new();
 		one.serialize(&out);
 		let listed = is_watched(out.text(), k);
-		for i, flag in[same, differs, named, listed] {
+		for i, flag in [same, differs, named, listed] {
 			if flag {
 				acc += 100 << i;
 			}
@@ -288,7 +289,7 @@ worker fn in_worker(t: *Task) -> int
 	let out = text.Builder.new();
 	one.serialize(&out);
 	let listed = is_watched(out.text(), k);
-	for i, flag in[same, differs, named, listed] {
+	for i, flag in [same, differs, named, listed] {
 		if flag {
 			acc += 100 << i;
 		}
@@ -318,7 +319,7 @@ fn in_generic<T>(e: *Env, k: int) -> int
 	let out = text.Builder.new();
 	one.serialize(&out);
 	let listed = is_watched(out.text(), k);
-	for i, flag in[same, differs, named, listed] {
+	for i, flag in [same, differs, named, listed] {
 		if flag {
 			acc += 100 << i;
 		}
@@ -344,7 +345,7 @@ class Inner
 		let out = text.Builder.new();
 		one.serialize(&out);
 		let listed = is_watched(out.text(), k);
-		for i, flag in[same, differs, named, listed] {
+		for i, flag in [same, differs, named, listed] {
 			if flag {
 				acc += 100 << i;
 			}
@@ -371,21 +372,21 @@ fn main() -> int
 	let host = Host { base: 0 };
 	let outer = Outer { };
 	for k in 1..3 {
-		printf("function %d %d\n".ptr, k as c_int, in_function(e, k) as c_int);
-		printf("method %d %d\n".ptr, k as c_int, host.in_method(e, k) as c_int);
-		printf("loop %d %d\n".ptr, k as c_int, in_loop(e, k) as c_int);
-		printf("arm %d %d\n".ptr, k as c_int, in_arm(e, k) as c_int);
-		printf("if_let %d %d\n".ptr, k as c_int, in_if_let(e, k) as c_int);
+		printf("function %d %d\n".ptr, k as c.int, in_function(e, k) as c.int);
+		printf("method %d %d\n".ptr, k as c.int, host.in_method(e, k) as c.int);
+		printf("loop %d %d\n".ptr, k as c.int, in_loop(e, k) as c.int);
+		printf("arm %d %d\n".ptr, k as c.int, in_arm(e, k) as c.int);
+		printf("if_let %d %d\n".ptr, k as c.int, in_if_let(e, k) as c.int);
 		let deferred = 0;
 		in_defer(e, k, &deferred);
-		printf("defer %d %d\n".ptr, k as c_int, deferred as c_int);
-		printf("catch %d %d\n".ptr, k as c_int, in_catch(e, k) as c_int);
-		printf("closure %d %d\n".ptr, k as c_int, in_closure(e, k) as c_int);
-		printf("worker %d %d\n".ptr, k as c_int, run_worker(e, k) as c_int);
-		printf("generic %d %d\n".ptr, k as c_int, in_generic<i32>(e, k) as c_int);
-		printf("nested %d %d\n".ptr, k as c_int, outer.go(e, k) as c_int);
+		printf("defer %d %d\n".ptr, k as c.int, deferred as c.int);
+		printf("catch %d %d\n".ptr, k as c.int, in_catch(e, k) as c.int);
+		printf("closure %d %d\n".ptr, k as c.int, in_closure(e, k) as c.int);
+		printf("worker %d %d\n".ptr, k as c.int, run_worker(e, k) as c.int);
+		printf("generic %d %d\n".ptr, k as c.int, in_generic<i32>(e, k) as c.int);
+		printf("nested %d %d\n".ptr, k as c.int, outer.go(e, k) as c.int);
 	}
-	printf("objects %d %d\n".ptr, Watched.made.load() as c_int, Watched.gone.load() as c_int);
+	printf("objects %d %d\n".ptr, Watched.made.load() as c.int, Watched.gone.load() as c.int);
 	free(e);
 	delete(task);
 	return 0;

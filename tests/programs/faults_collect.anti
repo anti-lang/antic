@@ -4,7 +4,9 @@
 //! refuses one allocation, through the variable `ANTI_FAULT` of
 //! `src/rt/fault.h`.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 /// Counts down from left, so `to_slice` grows its room as the walk goes on.
 struct Countdown
@@ -27,7 +29,7 @@ fn main() -> int
 {
 	let down = Countdown { left: 3 };
 	let left = down.to_slice();
-	printf("collected %d\n".ptr, left.len as c_int);
+	printf("collected %d\n".ptr, left.len as c.int);
 	free(left.ptr);
 	return 0;
 }

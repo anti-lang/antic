@@ -3,9 +3,10 @@
 //! which frees nothing [M-9]. Each node popped is deleted, and the nodes left
 //! are freed with the list.
 
+import anti.c;
 import com.example.chain;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 fn main() -> int
 {
@@ -19,8 +20,8 @@ fn main() -> int
 	let second = c.pop_front() else {
 		return 1;
 	};
-	printf("popped %d %d, next none %d\n".ptr, first.value as c_int, second.value as c_int,
-		(first.next == none) as c_int);
+	printf("popped %d %d, next none %d\n".ptr, first.value as c.int, second.value as c.int,
+		(first.next == none) as c.int);
 	delete(first);
 	delete(second);
 	return 0;

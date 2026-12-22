@@ -3,9 +3,10 @@
 //! is read at run time, so the compiler computes no line from constants,
 //! although it may drop an operation such as `n * 1`.
 
+import anti.c;
 import anti.math;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 union Bits32
 {
@@ -22,13 +23,13 @@ union Bits64
 fn show32(name: str, x: f32)
 {
 	let b = Bits32 { f: x };
-	printf("%-28.*s %08x\n".ptr, name.len as c_int, name.ptr, b.u);
+	printf("%-28.*s %08x\n".ptr, name.len as c.int, name.ptr, b.u);
 }
 
 fn show64(name: str, x: f64)
 {
 	let b = Bits64 { f: x };
-	printf("%-28.*s %016llx\n".ptr, name.len as c_int, name.ptr, b.u);
+	printf("%-28.*s %016llx\n".ptr, name.len as c.int, name.ptr, b.u);
 }
 
 fn from32(u: u32) -> f32

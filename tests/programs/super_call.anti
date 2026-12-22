@@ -2,7 +2,9 @@
 //! the base's body directly, so a concrete function can add to what the
 //! function it replaces does.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 class Base
 {
@@ -26,6 +28,6 @@ fn main() -> int
 {
 	let d = Derived { n: 2 };
 	let p: *Base = &d;
-	printf("%d %d\n".ptr, d.value() as c_int, p.value() as c_int);
+	printf("%d %d\n".ptr, d.value() as c.int, p.value() as c.int);
 	return 0;
 }

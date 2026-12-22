@@ -2,7 +2,9 @@
 //! of the rules of 2026-10-13: in a function of the module, in a function of
 //! another class, in a closure and after `alloc`.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 class Counter
 {
@@ -39,8 +41,8 @@ fn main() -> int
 		return c.n;
 	};
 	let p = alloc Counter(4);
-	printf("function %d, class %d, closure %d, alloc %d\n".ptr, in_a_function() as c_int, m.make() as c_int,
-		made() as c_int, p.n as c_int);
+	printf("function %d, class %d, closure %d, alloc %d\n".ptr, in_a_function() as c.int, m.make() as c.int,
+		made() as c.int, p.n as c.int);
 	delete(p);
 	return 0;
 }

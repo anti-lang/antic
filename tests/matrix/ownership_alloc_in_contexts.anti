@@ -7,9 +7,10 @@
 //! worker deletes no object, so it tears each down in place through a generic
 //! function and frees it.
 
+import anti.c;
 import anti.lang;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 class Node
 {
@@ -395,11 +396,11 @@ fn clear<T>(own p: *T)
 
 fn show(place: str, m: *Marks)
 {
-	printf("alloc of a literal in %.*s: %d\n".ptr, place.len as c_int, place.ptr, m.literal as c_int);
-	printf("alloc(T, n) in %.*s: %d\n".ptr, place.len as c_int, place.ptr, m.many as c_int);
-	printf("alloc with arguments in %.*s: %d\n".ptr, place.len as c_int, place.ptr, m.built as c_int);
-	printf("free in %.*s: %d\n".ptr, place.len as c_int, place.ptr, m.freed as c_int);
-	printf("delete in %.*s: %d\n".ptr, place.len as c_int, place.ptr, m.deleted as c_int);
+	printf("alloc of a literal in %.*s: %d\n".ptr, place.len as c.int, place.ptr, m.literal as c.int);
+	printf("alloc(T, n) in %.*s: %d\n".ptr, place.len as c.int, place.ptr, m.many as c.int);
+	printf("alloc with arguments in %.*s: %d\n".ptr, place.len as c.int, place.ptr, m.built as c.int);
+	printf("free in %.*s: %d\n".ptr, place.len as c.int, place.ptr, m.freed as c.int);
+	printf("delete in %.*s: %d\n".ptr, place.len as c.int, place.ptr, m.deleted as c.int);
 	*m = Marks { literal: 0, many: 0, built: 0, freed: 0, deleted: 0 };
 }
 
@@ -434,6 +435,6 @@ fn main() -> int
 	show("generic body", &m);
 	places.in_class(15, &m);
 	show("a class at module level", &m);
-	printf("alive: %d %d\n".ptr, Node.live.load() as c_int, Built.live.load() as c_int);
+	printf("alive: %d %d\n".ptr, Node.live.load() as c.int, Built.live.load() as c.int);
 	return 0;
 }

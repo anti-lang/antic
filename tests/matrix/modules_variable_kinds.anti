@@ -4,9 +4,10 @@
 //! [P-5]
 // done: P-5 libfile dev_release
 
+import anti.c;
 import matrix.modules_variable_kinds_lib as lib;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 struct Point
 {
@@ -39,14 +40,14 @@ fn own_module()
 	count = 4;
 	ready = !ready;
 	let n = count ?? 0;
-	printf("struct %d %d\n".ptr, point.x as c_int, point.y as c_int);
-	printf("array %d %d %d\n".ptr, cells[0] as c_int, cells[1] as c_int,
-		cells[2] as c_int);
-	printf("tuple %d %d\n".ptr, both.0 as c_int, both.1 as c_int);
+	printf("struct %d %d\n".ptr, point.x as c.int, point.y as c.int);
+	printf("array %d %d %d\n".ptr, cells[0] as c.int, cells[1] as c.int,
+		cells[2] as c.int);
+	printf("tuple %d %d\n".ptr, both.0 as c.int, both.1 as c.int);
 	printf("f64 %.2f\n".ptr, scale);
-	printf("enum %d\n".ptr, dir as c_int);
-	printf("optional %d\n".ptr, n as c_int);
-	printf("bool %d\n".ptr, ready as c_int);
+	printf("enum %d\n".ptr, dir as c.int);
+	printf("optional %d\n".ptr, n as c.int);
+	printf("bool %d\n".ptr, ready as c.int);
 }
 
 fn library()
@@ -60,14 +61,14 @@ fn library()
 	lib.maybe = 9;
 	lib.flag = true;
 	let after = lib.maybe ?? -1;
-	printf("struct %d %d\n".ptr, lib.spot.x as c_int, lib.spot.y as c_int);
-	printf("array %d %d %d\n".ptr, lib.row[0] as c_int, lib.row[1] as c_int,
-		lib.row[2] as c_int);
-	printf("tuple %d %d\n".ptr, lib.pair.0 as c_int, lib.pair.1 as c_int);
+	printf("struct %d %d\n".ptr, lib.spot.x as c.int, lib.spot.y as c.int);
+	printf("array %d %d %d\n".ptr, lib.row[0] as c.int, lib.row[1] as c.int,
+		lib.row[2] as c.int);
+	printf("tuple %d %d\n".ptr, lib.pair.0 as c.int, lib.pair.1 as c.int);
 	printf("f64 %.2f\n".ptr, lib.ratio);
-	printf("enum %d\n".ptr, lib.hue as c_int);
-	printf("optional %d %d\n".ptr, before as c_int, after as c_int);
-	printf("bool %d\n".ptr, lib.flag as c_int);
+	printf("enum %d\n".ptr, lib.hue as c.int);
+	printf("optional %d %d\n".ptr, before as c.int, after as c.int);
+	printf("bool %d\n".ptr, lib.flag as c.int);
 }
 
 fn main() -> int

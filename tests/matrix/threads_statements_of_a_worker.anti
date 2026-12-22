@@ -2,7 +2,9 @@
 //! construct in its body, and the same construct in a loop where a line of the
 //! output says so. A class pointer carries what a worker writes.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 class Consumer
 {
@@ -150,31 +152,31 @@ fn either(a: bool, b: bool) -> int
 fn main() -> int
 {
 	let c = alloc Consumer { };
-	printf("while %d %d\n".ptr, consume(c, 5) as c_int, c.total as c_int);
-	printf("for in a range %d\n".ptr, produce(100, 4) as c_int);
+	printf("while %d %d\n".ptr, consume(c, 5) as c.int, c.total as c.int);
+	printf("for in a range %d\n".ptr, produce(100, 4) as c.int);
 	let numbers = [1, 2, 3, 4];
 	let all = numbers[0..4];
 	let function_sum = 0;
 	for x in all {
 		function_sum += x;
 	}
-	printf("for in a slice %d %d\n".ptr, total(all) as c_int,
-		function_sum as c_int);
+	printf("for in a slice %d %d\n".ptr, total(all) as c.int,
+		function_sum as c.int);
 	let circles = [Consumer { total: 3 }, Consumer { total: 4 }];
-	printf("for in a slice of classes %d\n".ptr, areas(circles[0..2]) as c_int);
-	printf("switch %d %d %d\n".ptr, run(0, c) as c_int, run(1, c) as c_int,
-		run(7, c) as c_int);
+	printf("for in a slice of classes %d\n".ptr, areas(circles[0..2]) as c.int);
+	printf("switch %d %d %d\n".ptr, run(0, c) as c.int, run(1, c) as c.int,
+		run(7, c) as c.int);
 	let roles = [0, 1, 2];
-	printf("switch in a loop %d\n".ptr, run_all(roles[0..3], c) as c_int);
-	printf("alloc and free %d, in a loop %d\n".ptr, held(6) as c_int,
-		held_in_a_loop(4) as c_int);
-	printf("atomic %d, in a loop %d\n".ptr, counted() as c_int,
-		counted_in_a_loop(4) as c_int);
-	printf("or %d\n".ptr, either(false, true) as c_int);
+	printf("switch in a loop %d\n".ptr, run_all(roles[0..3], c) as c.int);
+	printf("alloc and free %d, in a loop %d\n".ptr, held(6) as c.int,
+		held_in_a_loop(4) as c.int);
+	printf("atomic %d, in a loop %d\n".ptr, counted() as c.int,
+		counted_in_a_loop(4) as c.int);
+	printf("or %d\n".ptr, either(false, true) as c.int);
 	let points = [Point { x: 1, y: 2 }, Point { x: 3, y: 4 }];
-	printf("array of structs %d\n".ptr, (points[0].y + points[1].x) as c_int);
-	printf("for by pointer %d %d\n".ptr, moved(points[0..2]) as c_int,
-		points[1].x as c_int);
+	printf("array of structs %d\n".ptr, (points[0].y + points[1].x) as c.int);
+	printf("for by pointer %d %d\n".ptr, moved(points[0..2]) as c.int,
+		points[1].x as c.int);
 	let none_held: ?*Consumer = none;
 	free(none_held);
 	free(c);

@@ -4,7 +4,9 @@
 //! `T`. `Cells<T, N: int>` does the same with a constant parameter, which binds
 //! the `N` of the copy to the `N` of the class.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 class Vec<T: add>
 {

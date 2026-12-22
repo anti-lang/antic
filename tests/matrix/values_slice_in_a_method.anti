@@ -1,7 +1,9 @@
 //! A slice of an array field in a function of a class, with constant bounds and
 //! with bounds the function computes.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 class Row
 {
@@ -26,6 +28,6 @@ class Row
 fn main() -> int
 {
 	let r = Row { };
-	printf("slice %d %d\n".ptr, r.sum_of(0, 4) as c_int, r.middle() as c_int);
+	printf("slice %d %d\n".ptr, r.sum_of(0, 4) as c.int, r.middle() as c.int);
 	return 0;
 }

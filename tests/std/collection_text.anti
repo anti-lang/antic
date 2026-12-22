@@ -4,12 +4,13 @@
 //! that holds them. A union and a compiled pattern have no text of their own,
 //! so a field of either is `?`.
 
+import anti.c;
 import anti.collection.{List};
 import anti.lang;
 import anti.regex;
 import anti.text;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 struct Point
 {
@@ -62,7 +63,7 @@ fn twice(n: int) -> int
 /// Print `s` and free it.
 fn show(s: str)
 {
-	printf("%.*s\n".ptr, s.len as c_int, s.ptr);
+	printf("%.*s\n".ptr, s.len as c.int, s.ptr);
 	free(s.ptr);
 }
 

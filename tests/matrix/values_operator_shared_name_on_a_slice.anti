@@ -3,7 +3,9 @@
 //! the bare name, and `<` of the struct calls the other. R034 of "Rules of
 //! 2026-10-13" refuses an `operator fn eq` on a slice, so the pair is of `lt`.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 struct Key
 {
@@ -25,6 +27,6 @@ fn main() -> int
 {
 	let a = Key { id: 1, note: 2 };
 	let b = Key { id: 2, note: 3 };
-	printf("%d\n".ptr, (a < b) as c_int);
+	printf("%d\n".ptr, (a < b) as c.int);
 	return 0;
 }

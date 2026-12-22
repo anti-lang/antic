@@ -1,9 +1,11 @@
 //! An export function that never returns, which the header declares so.
 
-extern fn exit(code: c_int) -> never;
+import anti.c;
+
+extern fn exit(code: c.int) -> never;
 
 /// Leave the program with the code.
-export fn leave(code: c_int) -> never
+export fn leave(code: c.int) -> never
 {
 	exit(code);
 }

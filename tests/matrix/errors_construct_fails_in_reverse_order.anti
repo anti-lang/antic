@@ -6,9 +6,10 @@
 //! program fails at each step, on the heap and as a value, and then builds and
 //! deletes one object.
 
+import anti.c;
 import anti.lang;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 class Part
 {
@@ -24,7 +25,7 @@ class Part
 
 	fn destruct(self)
 	{
-		printf(" part%d".ptr, self.tag as c_int);
+		printf(" part%d".ptr, self.tag as c.int);
 	}
 }
 
@@ -72,9 +73,9 @@ class Leaf inherits Base
 
 fn on_the_heap(n: int)
 {
-	printf("heap %d:".ptr, n as c_int);
+	printf("heap %d:".ptr, n as c.int);
 	let leaf = alloc Leaf(n) catch e {
-		printf(", error %d\n".ptr, e.code as c_int);
+		printf(", error %d\n".ptr, e.code as c.int);
 		return;
 	};
 	printf(" built,".ptr);
@@ -84,9 +85,9 @@ fn on_the_heap(n: int)
 
 fn as_a_value(n: int)
 {
-	printf("value %d:".ptr, n as c_int);
+	printf("value %d:".ptr, n as c.int);
 	let leaf = Leaf(n) catch e {
-		printf(", error %d\n".ptr, e.code as c_int);
+		printf(", error %d\n".ptr, e.code as c.int);
 		return;
 	};
 	printf(" built,".ptr);

@@ -6,13 +6,15 @@
 //! hash of a scalar and of a text is the same on every target, so the first
 //! lines pin the values themselves.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 enum Color { Red, Green, Blue }
 
-fn same(a: u64, b: u64) -> c_int
+fn same(a: u64, b: u64) -> c.int
 {
-	return (a == b) as c_int;
+	return (a == b) as c.int;
 }
 
 fn twice(x: int) -> int
@@ -29,10 +31,10 @@ fn main() -> int
 	let small: i8 = -1;
 	let other: i8 = -1;
 	let wide: u16 = 7;
-	let cl: c_long = 9;
+	let cl: c.long = 9;
 	printf("integers %d %d %d %d\n".ptr, same(small.hash(), other.hash()),
 		same(wide.hash(), (7 as u16).hash()), same(cl.hash(),
-		(9 as c_long).hash()), same((1).hash(), (2).hash()));
+		(9 as c.long).hash()), same((1).hash(), (2).hash()));
 	printf("bool %d %d\n".ptr, same(true.hash(), true.hash()),
 		same(true.hash(), false.hash()));
 	printf("char %d %d\n".ptr, same('a'.hash(), 'a'.hash()), same('a'.hash(),
@@ -45,7 +47,7 @@ fn main() -> int
 	let half: f32 = 0.5;
 	let quiet: f32 = -0.0;
 	let loud: f32 = 0.0;
-	printf("floats %d %d %d %d\n".ptr, (zero == negative) as c_int,
+	printf("floats %d %d %d %d\n".ptr, (zero == negative) as c.int,
 		same(zero.hash(), negative.hash()), same(quiet.hash(), loud.hash()),
 		same(half.hash(), loud.hash()));
 
@@ -60,7 +62,7 @@ fn main() -> int
 	/* The same bytes at two addresses. */
 	let sentence = "say hello";
 	let word = sentence[4..9];
-	printf("text %d %d %d\n".ptr, (word.ptr != "hello".ptr) as c_int,
+	printf("text %d %d %d\n".ptr, (word.ptr != "hello".ptr) as c.int,
 		same("hello".hash(), word.hash()), same("hello".hash(),
 		"hellO".hash()));
 

@@ -466,11 +466,11 @@ static void second_failure(void)
     length = ir_sym_op(&m, IR_SUB, IR_I64,
                        ir_sym_size_of(&m, ir_scalar(IR_CLONG)),
                        ir_sym_int(&m, IR_I64, 8));
-    array = ir_array_add(&m, "[size_of(c_long) - 8]i32", ir_scalar(IR_I32),
-                         length, "size_of(c_long) - 8");
+    array = ir_array_add(&m, "[size_of(c.long) - 8]i32", ir_scalar(IR_I32),
+                         length, "size_of(c.long) - 8");
     m.aggs[s]->fields[1].type = ir_aggregate(array);
     refused(&m, TARGET_WINDOWS_X86_64,
-            "the array length `size_of(c_long) - 8` is -4 on windows-x86_64, "
+            "the array length `size_of(c.long) - 8` is -4 on windows-x86_64, "
             "and an array length is at least 1");
     ir_module_free(&m);
     arena_free(&arena);

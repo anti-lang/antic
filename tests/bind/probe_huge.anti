@@ -1,9 +1,10 @@
 //! The ABI probe in Anti of huge.h. It prints what `probe_huge.c` prints, from
 //! the binding.
 
+import anti.c;
 import bindtest.huge;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 struct BoxHugeHolder
 {
@@ -25,7 +26,7 @@ fn dump(name: str, p: *byte, n: int)
 	printf("%s".ptr, name.ptr);
 	let i = 0;
 	while i < n do {
-		printf(" %02x".ptr, p[i] as c_int);
+		printf(" %02x".ptr, p[i] as c.int);
 		i += 1;
 	}
 	printf("\n".ptr);
@@ -33,8 +34,8 @@ fn dump(name: str, p: *byte, n: int)
 
 fn main() -> int
 {
-	printf("HugeHolder size %d align %d\n".ptr, size_of(huge.HugeHolder) as c_int,
-		(size_of(BoxHugeHolder) - size_of(huge.HugeHolder)) as c_int);
+	printf("HugeHolder size %d align %d\n".ptr, size_of(huge.HugeHolder) as c.int,
+		(size_of(BoxHugeHolder) - size_of(huge.HugeHolder)) as c.int);
 	let v0 = alloc(huge.HugeHolder, 1) else { return 1; };
 	clear(v0 as *byte, size_of(huge.HugeHolder));
 	v0.top = huge.Huge.HUGE_TOP;

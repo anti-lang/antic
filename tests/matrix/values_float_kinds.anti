@@ -10,7 +10,9 @@
 //! libraries. The last two lines hold one literal just above a tie: as an `f32`
 //! literal it is rounded once, and before `as f32` it is an `f64` first.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 fn arith_on_f32(one: f32)
 {
@@ -220,7 +222,7 @@ fn arith_on_f32(one: f32)
 	let r22: f32 = a22 - b22;
 	let x22: f32 = a22;
 	x22 -= b22;
-	printf("sub f32 inf inf = nan %d %d %d\n".ptr, (F22 != F22) as c_int, (r22 != r22) as c_int, (x22 != x22) as c_int);
+	printf("sub f32 inf inf = nan %d %d %d\n".ptr, (F22 != F22) as c.int, (r22 != r22) as c.int, (x22 != x22) as c.int);
 	const A23: f32 = 1.0 / 0.0;
 	const B23: f32 = 0.0;
 	const F23: f32 = A23 - B23;
@@ -346,7 +348,7 @@ fn arith_on_f32(one: f32)
 	let r36: f32 = a36 * b36;
 	let x36: f32 = a36;
 	x36 *= b36;
-	printf("mul f32 inf 0 = nan %d %d %d\n".ptr, (F36 != F36) as c_int, (r36 != r36) as c_int, (x36 != x36) as c_int);
+	printf("mul f32 inf 0 = nan %d %d %d\n".ptr, (F36 != F36) as c.int, (r36 != r36) as c.int, (x36 != x36) as c.int);
 	const A37: f32 = 3.0e38;
 	const B37: f32 = 10.0;
 	const F37: f32 = A37 * B37;
@@ -409,7 +411,7 @@ fn arith_on_f32(one: f32)
 	let r43: f32 = a43 / b43;
 	let x43: f32 = a43;
 	x43 /= b43;
-	printf("div f32 -0 0 = nan %d %d %d\n".ptr, (F43 != F43) as c_int, (r43 != r43) as c_int, (x43 != x43) as c_int);
+	printf("div f32 -0 0 = nan %d %d %d\n".ptr, (F43 != F43) as c.int, (r43 != r43) as c.int, (x43 != x43) as c.int);
 	const A44: f32 = 1.0;
 	const B44: f32 = 0.0;
 	const F44: f32 = A44 / B44;
@@ -436,7 +438,7 @@ fn arith_on_f32(one: f32)
 	let r46: f32 = a46 / b46;
 	let x46: f32 = a46;
 	x46 /= b46;
-	printf("div f32 0 0 = nan %d %d %d\n".ptr, (F46 != F46) as c_int, (r46 != r46) as c_int, (x46 != x46) as c_int);
+	printf("div f32 0 0 = nan %d %d %d\n".ptr, (F46 != F46) as c.int, (r46 != r46) as c.int, (x46 != x46) as c.int);
 	const A47: f32 = 1.0;
 	const B47: f32 = -0.0;
 	const F47: f32 = A47 / B47;
@@ -454,7 +456,7 @@ fn arith_on_f32(one: f32)
 	let r48: f32 = a48 / b48;
 	let x48: f32 = a48;
 	x48 /= b48;
-	printf("div f32 inf inf = nan %d %d %d\n".ptr, (F48 != F48) as c_int, (r48 != r48) as c_int, (x48 != x48) as c_int);
+	printf("div f32 inf inf = nan %d %d %d\n".ptr, (F48 != F48) as c.int, (r48 != r48) as c.int, (x48 != x48) as c.int);
 	const A49: f32 = 1.0 / 0.0;
 	const B49: f32 = 0.0;
 	const F49: f32 = A49 / B49;
@@ -501,7 +503,7 @@ fn arith_on_f32(one: f32)
 	const F55: f32 = -A55;
 	let a55: f32 = (one - one) / (one - one);
 	let r55: f32 = -a55;
-	printf("neg f32 nan = nan %d %d\n".ptr, (F55 != F55) as c_int, (r55 != r55) as c_int);
+	printf("neg f32 nan = nan %d %d\n".ptr, (F55 != F55) as c.int, (r55 != r55) as c.int);
 	const A56: f32 = -0.0;
 	const F56: f32 = -A56;
 	let a56: f32 = -0.0 * one;
@@ -726,7 +728,7 @@ fn arith_on_f64(one: f64)
 	let r23: f64 = a23 - b23;
 	let x23: f64 = a23;
 	x23 -= b23;
-	printf("sub f64 inf inf = nan %d %d %d\n".ptr, (F23 != F23) as c_int, (r23 != r23) as c_int, (x23 != x23) as c_int);
+	printf("sub f64 inf inf = nan %d %d %d\n".ptr, (F23 != F23) as c.int, (r23 != r23) as c.int, (x23 != x23) as c.int);
 	const A24: f64 = 1.0 / 0.0;
 	const B24: f64 = 0.0;
 	const F24: f64 = A24 - B24;
@@ -861,7 +863,7 @@ fn arith_on_f64(one: f64)
 	let r38: f64 = a38 * b38;
 	let x38: f64 = a38;
 	x38 *= b38;
-	printf("mul f64 inf 0 = nan %d %d %d\n".ptr, (F38 != F38) as c_int, (r38 != r38) as c_int, (x38 != x38) as c_int);
+	printf("mul f64 inf 0 = nan %d %d %d\n".ptr, (F38 != F38) as c.int, (r38 != r38) as c.int, (x38 != x38) as c.int);
 	const A39: f64 = 1.0e308;
 	const B39: f64 = 10.0;
 	const F39: f64 = A39 * B39;
@@ -933,7 +935,7 @@ fn arith_on_f64(one: f64)
 	let r46: f64 = a46 / b46;
 	let x46: f64 = a46;
 	x46 /= b46;
-	printf("div f64 -0 0 = nan %d %d %d\n".ptr, (F46 != F46) as c_int, (r46 != r46) as c_int, (x46 != x46) as c_int);
+	printf("div f64 -0 0 = nan %d %d %d\n".ptr, (F46 != F46) as c.int, (r46 != r46) as c.int, (x46 != x46) as c.int);
 	const A47: f64 = 1.0;
 	const B47: f64 = 0.0;
 	const F47: f64 = A47 / B47;
@@ -960,7 +962,7 @@ fn arith_on_f64(one: f64)
 	let r49: f64 = a49 / b49;
 	let x49: f64 = a49;
 	x49 /= b49;
-	printf("div f64 0 0 = nan %d %d %d\n".ptr, (F49 != F49) as c_int, (r49 != r49) as c_int, (x49 != x49) as c_int);
+	printf("div f64 0 0 = nan %d %d %d\n".ptr, (F49 != F49) as c.int, (r49 != r49) as c.int, (x49 != x49) as c.int);
 	const A50: f64 = 1.0;
 	const B50: f64 = -0.0;
 	const F50: f64 = A50 / B50;
@@ -978,7 +980,7 @@ fn arith_on_f64(one: f64)
 	let r51: f64 = a51 / b51;
 	let x51: f64 = a51;
 	x51 /= b51;
-	printf("div f64 inf inf = nan %d %d %d\n".ptr, (F51 != F51) as c_int, (r51 != r51) as c_int, (x51 != x51) as c_int);
+	printf("div f64 inf inf = nan %d %d %d\n".ptr, (F51 != F51) as c.int, (r51 != r51) as c.int, (x51 != x51) as c.int);
 	const A52: f64 = 1.0 / 0.0;
 	const B52: f64 = 0.0;
 	const F52: f64 = A52 / B52;
@@ -1034,7 +1036,7 @@ fn arith_on_f64(one: f64)
 	const F59: f64 = -A59;
 	let a59: f64 = (one - one) / (one - one);
 	let r59: f64 = -a59;
-	printf("neg f64 nan = nan %d %d\n".ptr, (F59 != F59) as c_int, (r59 != r59) as c_int);
+	printf("neg f64 nan = nan %d %d\n".ptr, (F59 != F59) as c.int, (r59 != r59) as c.int);
 	const A60: f64 = -0.0;
 	const F60: f64 = -A60;
 	let a60: f64 = -0.0 * one;
@@ -1060,7 +1062,7 @@ fn compare_on_f32(one: f32)
 	let r0_4 = a0 > b0;
 	const F0_5: bool = A0 >= B0;
 	let r0_5 = a0 >= b0;
-	printf("compare f32 nan 1 = %d%d %d%d %d%d %d%d %d%d %d%d\n".ptr, F0_0 as c_int, r0_0 as c_int, F0_1 as c_int, r0_1 as c_int, F0_2 as c_int, r0_2 as c_int, F0_3 as c_int, r0_3 as c_int, F0_4 as c_int, r0_4 as c_int, F0_5 as c_int, r0_5 as c_int);
+	printf("compare f32 nan 1 = %d%d %d%d %d%d %d%d %d%d %d%d\n".ptr, F0_0 as c.int, r0_0 as c.int, F0_1 as c.int, r0_1 as c.int, F0_2 as c.int, r0_2 as c.int, F0_3 as c.int, r0_3 as c.int, F0_4 as c.int, r0_4 as c.int, F0_5 as c.int, r0_5 as c.int);
 	const A1: f32 = 1.0;
 	const B1: f32 = 0.0 / 0.0;
 	let a1: f32 = 1.0 * one;
@@ -1077,7 +1079,7 @@ fn compare_on_f32(one: f32)
 	let r1_4 = a1 > b1;
 	const F1_5: bool = A1 >= B1;
 	let r1_5 = a1 >= b1;
-	printf("compare f32 1 nan = %d%d %d%d %d%d %d%d %d%d %d%d\n".ptr, F1_0 as c_int, r1_0 as c_int, F1_1 as c_int, r1_1 as c_int, F1_2 as c_int, r1_2 as c_int, F1_3 as c_int, r1_3 as c_int, F1_4 as c_int, r1_4 as c_int, F1_5 as c_int, r1_5 as c_int);
+	printf("compare f32 1 nan = %d%d %d%d %d%d %d%d %d%d %d%d\n".ptr, F1_0 as c.int, r1_0 as c.int, F1_1 as c.int, r1_1 as c.int, F1_2 as c.int, r1_2 as c.int, F1_3 as c.int, r1_3 as c.int, F1_4 as c.int, r1_4 as c.int, F1_5 as c.int, r1_5 as c.int);
 	const A2: f32 = 0.0 / 0.0;
 	const B2: f32 = 0.0 / 0.0;
 	let a2: f32 = (one - one) / (one - one);
@@ -1094,7 +1096,7 @@ fn compare_on_f32(one: f32)
 	let r2_4 = a2 > b2;
 	const F2_5: bool = A2 >= B2;
 	let r2_5 = a2 >= b2;
-	printf("compare f32 nan nan = %d%d %d%d %d%d %d%d %d%d %d%d\n".ptr, F2_0 as c_int, r2_0 as c_int, F2_1 as c_int, r2_1 as c_int, F2_2 as c_int, r2_2 as c_int, F2_3 as c_int, r2_3 as c_int, F2_4 as c_int, r2_4 as c_int, F2_5 as c_int, r2_5 as c_int);
+	printf("compare f32 nan nan = %d%d %d%d %d%d %d%d %d%d %d%d\n".ptr, F2_0 as c.int, r2_0 as c.int, F2_1 as c.int, r2_1 as c.int, F2_2 as c.int, r2_2 as c.int, F2_3 as c.int, r2_3 as c.int, F2_4 as c.int, r2_4 as c.int, F2_5 as c.int, r2_5 as c.int);
 	const A3: f32 = -0.0;
 	const B3: f32 = 0.0;
 	let a3: f32 = -0.0 * one;
@@ -1111,7 +1113,7 @@ fn compare_on_f32(one: f32)
 	let r3_4 = a3 > b3;
 	const F3_5: bool = A3 >= B3;
 	let r3_5 = a3 >= b3;
-	printf("compare f32 -0 0 = %d%d %d%d %d%d %d%d %d%d %d%d\n".ptr, F3_0 as c_int, r3_0 as c_int, F3_1 as c_int, r3_1 as c_int, F3_2 as c_int, r3_2 as c_int, F3_3 as c_int, r3_3 as c_int, F3_4 as c_int, r3_4 as c_int, F3_5 as c_int, r3_5 as c_int);
+	printf("compare f32 -0 0 = %d%d %d%d %d%d %d%d %d%d %d%d\n".ptr, F3_0 as c.int, r3_0 as c.int, F3_1 as c.int, r3_1 as c.int, F3_2 as c.int, r3_2 as c.int, F3_3 as c.int, r3_3 as c.int, F3_4 as c.int, r3_4 as c.int, F3_5 as c.int, r3_5 as c.int);
 	const A4: f32 = 1.0 / 0.0;
 	const B4: f32 = 1.0e30;
 	let a4: f32 = one / (one - one);
@@ -1128,7 +1130,7 @@ fn compare_on_f32(one: f32)
 	let r4_4 = a4 > b4;
 	const F4_5: bool = A4 >= B4;
 	let r4_5 = a4 >= b4;
-	printf("compare f32 inf 1.0000000150474662e+30 = %d%d %d%d %d%d %d%d %d%d %d%d\n".ptr, F4_0 as c_int, r4_0 as c_int, F4_1 as c_int, r4_1 as c_int, F4_2 as c_int, r4_2 as c_int, F4_3 as c_int, r4_3 as c_int, F4_4 as c_int, r4_4 as c_int, F4_5 as c_int, r4_5 as c_int);
+	printf("compare f32 inf 1.0000000150474662e+30 = %d%d %d%d %d%d %d%d %d%d %d%d\n".ptr, F4_0 as c.int, r4_0 as c.int, F4_1 as c.int, r4_1 as c.int, F4_2 as c.int, r4_2 as c.int, F4_3 as c.int, r4_3 as c.int, F4_4 as c.int, r4_4 as c.int, F4_5 as c.int, r4_5 as c.int);
 	const A5: f32 = -1.0 / 0.0;
 	const B5: f32 = 1.0 / 0.0;
 	let a5: f32 = -one / (one - one);
@@ -1145,7 +1147,7 @@ fn compare_on_f32(one: f32)
 	let r5_4 = a5 > b5;
 	const F5_5: bool = A5 >= B5;
 	let r5_5 = a5 >= b5;
-	printf("compare f32 -inf inf = %d%d %d%d %d%d %d%d %d%d %d%d\n".ptr, F5_0 as c_int, r5_0 as c_int, F5_1 as c_int, r5_1 as c_int, F5_2 as c_int, r5_2 as c_int, F5_3 as c_int, r5_3 as c_int, F5_4 as c_int, r5_4 as c_int, F5_5 as c_int, r5_5 as c_int);
+	printf("compare f32 -inf inf = %d%d %d%d %d%d %d%d %d%d %d%d\n".ptr, F5_0 as c.int, r5_0 as c.int, F5_1 as c.int, r5_1 as c.int, F5_2 as c.int, r5_2 as c.int, F5_3 as c.int, r5_3 as c.int, F5_4 as c.int, r5_4 as c.int, F5_5 as c.int, r5_5 as c.int);
 	const A6: f32 = 1.0 / 0.0;
 	const B6: f32 = 1.0 / 0.0;
 	let a6: f32 = one / (one - one);
@@ -1162,7 +1164,7 @@ fn compare_on_f32(one: f32)
 	let r6_4 = a6 > b6;
 	const F6_5: bool = A6 >= B6;
 	let r6_5 = a6 >= b6;
-	printf("compare f32 inf inf = %d%d %d%d %d%d %d%d %d%d %d%d\n".ptr, F6_0 as c_int, r6_0 as c_int, F6_1 as c_int, r6_1 as c_int, F6_2 as c_int, r6_2 as c_int, F6_3 as c_int, r6_3 as c_int, F6_4 as c_int, r6_4 as c_int, F6_5 as c_int, r6_5 as c_int);
+	printf("compare f32 inf inf = %d%d %d%d %d%d %d%d %d%d %d%d\n".ptr, F6_0 as c.int, r6_0 as c.int, F6_1 as c.int, r6_1 as c.int, F6_2 as c.int, r6_2 as c.int, F6_3 as c.int, r6_3 as c.int, F6_4 as c.int, r6_4 as c.int, F6_5 as c.int, r6_5 as c.int);
 	const A7: f32 = 1.5;
 	const B7: f32 = 1.5;
 	let a7: f32 = 1.5 * one;
@@ -1179,7 +1181,7 @@ fn compare_on_f32(one: f32)
 	let r7_4 = a7 > b7;
 	const F7_5: bool = A7 >= B7;
 	let r7_5 = a7 >= b7;
-	printf("compare f32 1.5 1.5 = %d%d %d%d %d%d %d%d %d%d %d%d\n".ptr, F7_0 as c_int, r7_0 as c_int, F7_1 as c_int, r7_1 as c_int, F7_2 as c_int, r7_2 as c_int, F7_3 as c_int, r7_3 as c_int, F7_4 as c_int, r7_4 as c_int, F7_5 as c_int, r7_5 as c_int);
+	printf("compare f32 1.5 1.5 = %d%d %d%d %d%d %d%d %d%d %d%d\n".ptr, F7_0 as c.int, r7_0 as c.int, F7_1 as c.int, r7_1 as c.int, F7_2 as c.int, r7_2 as c.int, F7_3 as c.int, r7_3 as c.int, F7_4 as c.int, r7_4 as c.int, F7_5 as c.int, r7_5 as c.int);
 	const A8: f32 = 0.1;
 	const B8: f32 = 0.2;
 	let a8: f32 = 0.1 * one;
@@ -1196,7 +1198,7 @@ fn compare_on_f32(one: f32)
 	let r8_4 = a8 > b8;
 	const F8_5: bool = A8 >= B8;
 	let r8_5 = a8 >= b8;
-	printf("compare f32 0.10000000149011612 0.20000000298023224 = %d%d %d%d %d%d %d%d %d%d %d%d\n".ptr, F8_0 as c_int, r8_0 as c_int, F8_1 as c_int, r8_1 as c_int, F8_2 as c_int, r8_2 as c_int, F8_3 as c_int, r8_3 as c_int, F8_4 as c_int, r8_4 as c_int, F8_5 as c_int, r8_5 as c_int);
+	printf("compare f32 0.10000000149011612 0.20000000298023224 = %d%d %d%d %d%d %d%d %d%d %d%d\n".ptr, F8_0 as c.int, r8_0 as c.int, F8_1 as c.int, r8_1 as c.int, F8_2 as c.int, r8_2 as c.int, F8_3 as c.int, r8_3 as c.int, F8_4 as c.int, r8_4 as c.int, F8_5 as c.int, r8_5 as c.int);
 }
 
 fn compare_on_f64(one: f64)
@@ -1217,7 +1219,7 @@ fn compare_on_f64(one: f64)
 	let r0_4 = a0 > b0;
 	const F0_5: bool = A0 >= B0;
 	let r0_5 = a0 >= b0;
-	printf("compare f64 nan 1 = %d%d %d%d %d%d %d%d %d%d %d%d\n".ptr, F0_0 as c_int, r0_0 as c_int, F0_1 as c_int, r0_1 as c_int, F0_2 as c_int, r0_2 as c_int, F0_3 as c_int, r0_3 as c_int, F0_4 as c_int, r0_4 as c_int, F0_5 as c_int, r0_5 as c_int);
+	printf("compare f64 nan 1 = %d%d %d%d %d%d %d%d %d%d %d%d\n".ptr, F0_0 as c.int, r0_0 as c.int, F0_1 as c.int, r0_1 as c.int, F0_2 as c.int, r0_2 as c.int, F0_3 as c.int, r0_3 as c.int, F0_4 as c.int, r0_4 as c.int, F0_5 as c.int, r0_5 as c.int);
 	const A1: f64 = 1.0;
 	const B1: f64 = 0.0 / 0.0;
 	let a1: f64 = 1.0 * one;
@@ -1234,7 +1236,7 @@ fn compare_on_f64(one: f64)
 	let r1_4 = a1 > b1;
 	const F1_5: bool = A1 >= B1;
 	let r1_5 = a1 >= b1;
-	printf("compare f64 1 nan = %d%d %d%d %d%d %d%d %d%d %d%d\n".ptr, F1_0 as c_int, r1_0 as c_int, F1_1 as c_int, r1_1 as c_int, F1_2 as c_int, r1_2 as c_int, F1_3 as c_int, r1_3 as c_int, F1_4 as c_int, r1_4 as c_int, F1_5 as c_int, r1_5 as c_int);
+	printf("compare f64 1 nan = %d%d %d%d %d%d %d%d %d%d %d%d\n".ptr, F1_0 as c.int, r1_0 as c.int, F1_1 as c.int, r1_1 as c.int, F1_2 as c.int, r1_2 as c.int, F1_3 as c.int, r1_3 as c.int, F1_4 as c.int, r1_4 as c.int, F1_5 as c.int, r1_5 as c.int);
 	const A2: f64 = 0.0 / 0.0;
 	const B2: f64 = 0.0 / 0.0;
 	let a2: f64 = (one - one) / (one - one);
@@ -1251,7 +1253,7 @@ fn compare_on_f64(one: f64)
 	let r2_4 = a2 > b2;
 	const F2_5: bool = A2 >= B2;
 	let r2_5 = a2 >= b2;
-	printf("compare f64 nan nan = %d%d %d%d %d%d %d%d %d%d %d%d\n".ptr, F2_0 as c_int, r2_0 as c_int, F2_1 as c_int, r2_1 as c_int, F2_2 as c_int, r2_2 as c_int, F2_3 as c_int, r2_3 as c_int, F2_4 as c_int, r2_4 as c_int, F2_5 as c_int, r2_5 as c_int);
+	printf("compare f64 nan nan = %d%d %d%d %d%d %d%d %d%d %d%d\n".ptr, F2_0 as c.int, r2_0 as c.int, F2_1 as c.int, r2_1 as c.int, F2_2 as c.int, r2_2 as c.int, F2_3 as c.int, r2_3 as c.int, F2_4 as c.int, r2_4 as c.int, F2_5 as c.int, r2_5 as c.int);
 	const A3: f64 = -0.0;
 	const B3: f64 = 0.0;
 	let a3: f64 = -0.0 * one;
@@ -1268,7 +1270,7 @@ fn compare_on_f64(one: f64)
 	let r3_4 = a3 > b3;
 	const F3_5: bool = A3 >= B3;
 	let r3_5 = a3 >= b3;
-	printf("compare f64 -0 0 = %d%d %d%d %d%d %d%d %d%d %d%d\n".ptr, F3_0 as c_int, r3_0 as c_int, F3_1 as c_int, r3_1 as c_int, F3_2 as c_int, r3_2 as c_int, F3_3 as c_int, r3_3 as c_int, F3_4 as c_int, r3_4 as c_int, F3_5 as c_int, r3_5 as c_int);
+	printf("compare f64 -0 0 = %d%d %d%d %d%d %d%d %d%d %d%d\n".ptr, F3_0 as c.int, r3_0 as c.int, F3_1 as c.int, r3_1 as c.int, F3_2 as c.int, r3_2 as c.int, F3_3 as c.int, r3_3 as c.int, F3_4 as c.int, r3_4 as c.int, F3_5 as c.int, r3_5 as c.int);
 	const A4: f64 = 1.0 / 0.0;
 	const B4: f64 = 1.0e30;
 	let a4: f64 = one / (one - one);
@@ -1285,7 +1287,7 @@ fn compare_on_f64(one: f64)
 	let r4_4 = a4 > b4;
 	const F4_5: bool = A4 >= B4;
 	let r4_5 = a4 >= b4;
-	printf("compare f64 inf 1e+30 = %d%d %d%d %d%d %d%d %d%d %d%d\n".ptr, F4_0 as c_int, r4_0 as c_int, F4_1 as c_int, r4_1 as c_int, F4_2 as c_int, r4_2 as c_int, F4_3 as c_int, r4_3 as c_int, F4_4 as c_int, r4_4 as c_int, F4_5 as c_int, r4_5 as c_int);
+	printf("compare f64 inf 1e+30 = %d%d %d%d %d%d %d%d %d%d %d%d\n".ptr, F4_0 as c.int, r4_0 as c.int, F4_1 as c.int, r4_1 as c.int, F4_2 as c.int, r4_2 as c.int, F4_3 as c.int, r4_3 as c.int, F4_4 as c.int, r4_4 as c.int, F4_5 as c.int, r4_5 as c.int);
 	const A5: f64 = -1.0 / 0.0;
 	const B5: f64 = 1.0 / 0.0;
 	let a5: f64 = -one / (one - one);
@@ -1302,7 +1304,7 @@ fn compare_on_f64(one: f64)
 	let r5_4 = a5 > b5;
 	const F5_5: bool = A5 >= B5;
 	let r5_5 = a5 >= b5;
-	printf("compare f64 -inf inf = %d%d %d%d %d%d %d%d %d%d %d%d\n".ptr, F5_0 as c_int, r5_0 as c_int, F5_1 as c_int, r5_1 as c_int, F5_2 as c_int, r5_2 as c_int, F5_3 as c_int, r5_3 as c_int, F5_4 as c_int, r5_4 as c_int, F5_5 as c_int, r5_5 as c_int);
+	printf("compare f64 -inf inf = %d%d %d%d %d%d %d%d %d%d %d%d\n".ptr, F5_0 as c.int, r5_0 as c.int, F5_1 as c.int, r5_1 as c.int, F5_2 as c.int, r5_2 as c.int, F5_3 as c.int, r5_3 as c.int, F5_4 as c.int, r5_4 as c.int, F5_5 as c.int, r5_5 as c.int);
 	const A6: f64 = 1.0 / 0.0;
 	const B6: f64 = 1.0 / 0.0;
 	let a6: f64 = one / (one - one);
@@ -1319,7 +1321,7 @@ fn compare_on_f64(one: f64)
 	let r6_4 = a6 > b6;
 	const F6_5: bool = A6 >= B6;
 	let r6_5 = a6 >= b6;
-	printf("compare f64 inf inf = %d%d %d%d %d%d %d%d %d%d %d%d\n".ptr, F6_0 as c_int, r6_0 as c_int, F6_1 as c_int, r6_1 as c_int, F6_2 as c_int, r6_2 as c_int, F6_3 as c_int, r6_3 as c_int, F6_4 as c_int, r6_4 as c_int, F6_5 as c_int, r6_5 as c_int);
+	printf("compare f64 inf inf = %d%d %d%d %d%d %d%d %d%d %d%d\n".ptr, F6_0 as c.int, r6_0 as c.int, F6_1 as c.int, r6_1 as c.int, F6_2 as c.int, r6_2 as c.int, F6_3 as c.int, r6_3 as c.int, F6_4 as c.int, r6_4 as c.int, F6_5 as c.int, r6_5 as c.int);
 	const A7: f64 = 1.5;
 	const B7: f64 = 1.5;
 	let a7: f64 = 1.5 * one;
@@ -1336,7 +1338,7 @@ fn compare_on_f64(one: f64)
 	let r7_4 = a7 > b7;
 	const F7_5: bool = A7 >= B7;
 	let r7_5 = a7 >= b7;
-	printf("compare f64 1.5 1.5 = %d%d %d%d %d%d %d%d %d%d %d%d\n".ptr, F7_0 as c_int, r7_0 as c_int, F7_1 as c_int, r7_1 as c_int, F7_2 as c_int, r7_2 as c_int, F7_3 as c_int, r7_3 as c_int, F7_4 as c_int, r7_4 as c_int, F7_5 as c_int, r7_5 as c_int);
+	printf("compare f64 1.5 1.5 = %d%d %d%d %d%d %d%d %d%d %d%d\n".ptr, F7_0 as c.int, r7_0 as c.int, F7_1 as c.int, r7_1 as c.int, F7_2 as c.int, r7_2 as c.int, F7_3 as c.int, r7_3 as c.int, F7_4 as c.int, r7_4 as c.int, F7_5 as c.int, r7_5 as c.int);
 	const A8: f64 = 0.1;
 	const B8: f64 = 0.2;
 	let a8: f64 = 0.1 * one;
@@ -1353,7 +1355,7 @@ fn compare_on_f64(one: f64)
 	let r8_4 = a8 > b8;
 	const F8_5: bool = A8 >= B8;
 	let r8_5 = a8 >= b8;
-	printf("compare f64 0.10000000000000001 0.20000000000000001 = %d%d %d%d %d%d %d%d %d%d %d%d\n".ptr, F8_0 as c_int, r8_0 as c_int, F8_1 as c_int, r8_1 as c_int, F8_2 as c_int, r8_2 as c_int, F8_3 as c_int, r8_3 as c_int, F8_4 as c_int, r8_4 as c_int, F8_5 as c_int, r8_5 as c_int);
+	printf("compare f64 0.10000000000000001 0.20000000000000001 = %d%d %d%d %d%d %d%d %d%d %d%d\n".ptr, F8_0 as c.int, r8_0 as c.int, F8_1 as c.int, r8_1 as c.int, F8_2 as c.int, r8_2 as c.int, F8_3 as c.int, r8_3 as c.int, F8_4 as c.int, r8_4 as c.int, F8_5 as c.int, r8_5 as c.int);
 }
 
 fn widths_run(one: f64)
@@ -1387,7 +1389,7 @@ fn widths_run(one: f64)
 	const F5: f32 = A5 as f32;
 	let a5: f64 = (one - one) / (one - one);
 	let r5: f32 = a5 as f32;
-	printf("as f32 nan = nan %d %d\n".ptr, (F5 != F5) as c_int, (r5 != r5) as c_int);
+	printf("as f32 nan = nan %d %d\n".ptr, (F5 != F5) as c.int, (r5 != r5) as c.int);
 	const A6: f64 = 1.0 / 0.0;
 	const F6: f32 = A6 as f32;
 	let a6: f64 = one / (one - one);

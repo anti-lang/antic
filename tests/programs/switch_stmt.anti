@@ -2,7 +2,9 @@
 //! a single call or assignment, and `else` takes the rest. A switch on an enum
 //! without `else` covers every value.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 enum Kind: u8 { Circle, Square, Line }
 
@@ -26,8 +28,8 @@ fn main() -> int
 			else => total += 1
 		}
 	}
-	printf("%d %d %d %d\n".ptr, sides(Kind.Circle) as c_int,
-		sides(Kind.Square) as c_int, sides(Kind.Line) as c_int,
-		total as c_int);
+	printf("%d %d %d %d\n".ptr, sides(Kind.Circle) as c.int,
+		sides(Kind.Square) as c.int, sides(Kind.Line) as c.int,
+		total as c.int);
 	return 0;
 }

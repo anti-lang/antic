@@ -240,7 +240,7 @@ static struct expr *anonymous_fn(struct parser *p, const struct token *at)
         parser_keep_own_marks(p, &param.keep, &param.owned);
         parser_fn_param_marks(p, &param.keep);
         param.pos = parser_pos_of(parser_peek(p));
-        if (!parser_expect_name(p, &param.name) ||
+        if (!parser_expect_declared(p, &param.name) ||
             (parser_accept(p, TOKEN_COLON) &&
              (param.type = parser_type(p)) == NULL)) {
             free(list.data);
@@ -640,11 +640,6 @@ static struct expr *field_link(struct parser *p, struct expr *e,
         if (!element_name(p, &outer->as.field.name)) {
             return NULL;
         }
-    } else if (parser_check(p, TOKEN_SUPER)) {
-        /* `self.super` names the base. */
-        outer->as.field.name.text = p->source + parser_peek(p)->offset;
-        outer->as.field.name.length = parser_peek(p)->length;
-        parser_next(p);
     } else if (!parser_expect_function_name(p, &outer->as.field.name)) {
         return NULL;
     }
@@ -927,7 +922,15 @@ static struct expr *binary(struct parser *p, int min)
 
 struct expr *parser_expression(struct parser *p)
 {
-    return binary(p, 1);
+    struct expr *e = binary(p, 1);
+
+    if (e != NULL && parser_check(p, TOKEN_QUESTION) &&
+        parser_peek_at(p, 1)->kind != TOKEN_DOT) {
+        parser_error_here(p, "`?:` is no operator of Anti, write `if` and "
+                          "`else`");
+        return NULL;
+    }
+    return e;
 }
 
 /* A condition may not hold a struct or slice literal outside

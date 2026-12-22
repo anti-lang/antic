@@ -5,10 +5,11 @@
 //! `*T` and as a function type, and `==` on two functions. The program prints
 //! one line per form.
 
+import anti.c;
 import anti.lang;
 import anti.text;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 class Counter
 {
@@ -114,14 +115,14 @@ fn main() -> int
 	let plain: ?fn(?fn(int) -> int) -> int = none;
 	let third = 1.0 / 3.0;
 	let digits = f"{third:.12}";
-	printf("fields %d %d\n".ptr, counter.n as c_int, (counter.link.load() == none) as c_int);
-	printf("abstract %d\n".ptr, square.area() as c_int);
-	printf("marks %d %d %d\n".ptr, kept(twice) as c_int, (marked == none) as c_int, (plain == none) as c_int);
-	printf("else if let %d %d %d\n".ptr, chain(9) as c_int, chain(2) as c_int, chain(0) as c_int);
-	printf("less %d %d\n".ptr, (a < (b + c)) as c_int, (a < [1, 2, 3].len as int) as c_int);
-	printf("precision %.*s\n".ptr, digits.len as c_int, digits.ptr);
-	printf("let else %d %d %d %d\n".ptr, declared(1) as c_int, left_by_if_let(2) as c_int, declared_function(0) as c_int, declared_function(4) as c_int);
-	printf("functions %d %d\n".ptr, (twice == twice) as c_int, (twice == chain) as c_int);
+	printf("fields %d %d\n".ptr, counter.n as c.int, (counter.link.load() == none) as c.int);
+	printf("abstract %d\n".ptr, square.area() as c.int);
+	printf("marks %d %d %d\n".ptr, kept(twice) as c.int, (marked == none) as c.int, (plain == none) as c.int);
+	printf("else if let %d %d %d\n".ptr, chain(9) as c.int, chain(2) as c.int, chain(0) as c.int);
+	printf("less %d %d\n".ptr, (a < (b + c)) as c.int, (a < [1, 2, 3].len as int) as c.int);
+	printf("precision %.*s\n".ptr, digits.len as c.int, digits.ptr);
+	printf("let else %d %d %d %d\n".ptr, declared(1) as c.int, left_by_if_let(2) as c.int, declared_function(0) as c.int, declared_function(4) as c.int);
+	printf("functions %d %d\n".ptr, (twice == twice) as c.int, (twice == chain) as c.int);
 	free(digits.ptr);
 	return 0;
 }

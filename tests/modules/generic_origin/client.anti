@@ -3,15 +3,16 @@
 //! the file, the module and the function of the library, as those of a plain
 //! function do, although the client compiles the copy.
 
+import anti.c;
 import anti.lang;
 import com.example.origin;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 fn show(what: str, at: lang.SourceLocation)
 {
-	printf("%s %s:%d:%d %s %s\n".ptr, what.ptr, at.file.ptr, at.line as c_int,
-		at.column as c_int, at.function.ptr, at.module.ptr);
+	printf("%s %s:%d:%d %s %s\n".ptr, what.ptr, at.file.ptr, at.line as c.int,
+		at.column as c.int, at.function.ptr, at.module.ptr);
 }
 
 fn main() -> int

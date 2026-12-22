@@ -3,6 +3,6 @@
 
 fn main() -> int
 {
-	let a = -missing;
+	let a = -nothing;
 	return 0;
 }

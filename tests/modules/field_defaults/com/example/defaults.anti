@@ -2,6 +2,8 @@
 //! library file carries each default, and a client that builds the class with
 //! no field named reads them all.
 
+import anti.c;
+
 pub struct Point
 {
 	x: int,
@@ -37,7 +39,7 @@ pub class Defaults
 	pub call: ?fn(int) -> int = none,
 	pub computed: int = BASE * 2 + 1,
 	pub sized: int = size_of(Point) as int,
-	pub long: c_long = 11,
+	pub long: c.long = 11,
 }
 
 pub class Below inherits Defaults

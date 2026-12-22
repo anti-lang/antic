@@ -5,7 +5,9 @@
 //! do both inside a generic function, where the copy puts its argument in
 //! place.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 abstract class Reader
 {
@@ -74,12 +76,12 @@ fn in_a_generic<T>(w: *Wrap<T>) -> int
 
 fn main() -> int
 {
-	printf("self %d\n".ptr, with_self() as c_int);
-	printf("parameter of T %d\n".ptr, with_a_parameter_of_t() as c_int);
+	printf("self %d\n".ptr, with_self() as c.int);
+	printf("parameter of T %d\n".ptr, with_a_parameter_of_t() as c.int);
 	printf("qualified by an interface %d\n".ptr,
-		qualified_by_an_interface() as c_int);
-	printf("passed as an argument %d\n".ptr, passed_as_an_argument() as c_int);
+		qualified_by_an_interface() as c.int);
+	printf("passed as an argument %d\n".ptr, passed_as_an_argument() as c.int);
 	let w = Wrap<i64> { };
-	printf("in a generic %d\n".ptr, in_a_generic(&w) as c_int);
+	printf("in a generic %d\n".ptr, in_a_generic(&w) as c.int);
 	return 0;
 }

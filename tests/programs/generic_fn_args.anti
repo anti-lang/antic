@@ -5,9 +5,10 @@
 //! keeps a function in a field of its parameter, and a generic worker takes a
 //! function over its parameter.
 
+import anti.c;
 import anti.lang;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 class Holder<T>
 {
@@ -84,7 +85,7 @@ fn main() -> int
 	let anon = Holder<fn(int) -> int> {
 		item: fn(x: int) -> int { return x * x; }
 	};
-	printf("%d %d\n".ptr, h.item(21) as c_int, anon.item(5) as c_int);
+	printf("%d %d\n".ptr, h.item(21) as c.int, anon.item(5) as c.int);
 
 	let t = alloc Table<fn(int) -> int>(inc);
 	t.push(twice);
@@ -94,28 +95,28 @@ fn main() -> int
 	for i in 0..t.count {
 		v = t.get(i)(v);
 	}
-	printf("%d %d\n".ptr, t.count as c_int, v as c_int);
+	printf("%d %d\n".ptr, t.count as c.int, v as c.int);
 	free(t);
 
 	let maybe = Holder<?fn(int) -> int> { item: none };
 	let set = Holder<?fn(int) -> int> { item: inc };
-	printf("%d %d\n".ptr, (maybe.item == none) as c_int,
-		(set.item ?? twice)(1) as c_int);
+	printf("%d %d\n".ptr, (maybe.item == none) as c.int,
+		(set.item ?? twice)(1) as c.int);
 
 	let failing = Holder<fn(int) -> int may fail> { item: checked };
 	let ok = failing.item(4) catch fatal;
 	let bad = failing.item(-4) catch e {
 		yield -1;
 	};
-	printf("%d %d\n".ptr, ok as c_int, bad as c_int);
+	printf("%d %d\n".ptr, ok as c.int, bad as c.int);
 
 	let slot = alloc Slot<int>(fn(x: int) -> int { return x + 10; });
-	printf("%d\n".ptr, slot.run(5) as c_int);
+	printf("%d\n".ptr, slot.run(5) as c.int);
 	delete(slot);
 
 	let values: [4]int = [1, 2, 3, 4];
 	let first = scaled(values[0..2], fn(x) { return x * 3; });
 	let second = scaled(values[2..4], fn(x) { return x * 3; });
-	printf("%d %d\n".ptr, first as c_int, second as c_int);
+	printf("%d %d\n".ptr, first as c.int, second as c.int);
 	return 0;
 }

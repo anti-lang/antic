@@ -4,9 +4,10 @@
 //! and a series of `f64` calls `math.sin` and `math.cos`. Every step stores its
 //! results in memory, and the program prints a sum of each part.
 
+import anti.c;
 import anti.math;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 /// Fill `s` with numbers from -1 to 1 of a xorshift generator.
 fn fill(s: []f32, seed: u64)

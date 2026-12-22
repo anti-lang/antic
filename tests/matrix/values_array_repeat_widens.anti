@@ -3,7 +3,9 @@
 //! is a `?*int`, and a pointer to a class where it is a pointer to its
 //! interface.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 abstract class Named
 {

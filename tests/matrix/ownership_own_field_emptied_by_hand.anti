@@ -5,7 +5,9 @@
 //! counts the live nodes, so the last line shows that no node was lost or freed
 //! twice.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 class Node
 {
@@ -56,10 +58,10 @@ class Box<T>
 fn report(context: ?*byte, empty: bool, n: ?*Node)
 {
 	let node = n else {
-		printf("%s: field none %d, gave none\n".ptr, context, empty as c_int);
+		printf("%s: field none %d, gave none\n".ptr, context, empty as c.int);
 		return;
 	};
-	printf("%s: field none %d, gave %d\n".ptr, context, empty as c_int, node.value as c_int);
+	printf("%s: field none %d, gave %d\n".ptr, context, empty as c.int, node.value as c.int);
 	delete(node);
 }
 
@@ -124,6 +126,6 @@ fn main() -> int
 	of_a_nested_field();
 	of_a_generic_class();
 	of_an_empty_field();
-	printf("live %d\n".ptr, Node.live.load() as c_int);
+	printf("live %d\n".ptr, Node.live.load() as c.int);
 	return 0;
 }

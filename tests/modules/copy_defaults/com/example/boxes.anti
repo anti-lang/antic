@@ -1,15 +1,17 @@
 //! A generic box of a library module and a function that makes a copy of it.
 
+import anti.c;
+
 /// Up to eight values, their count and their limit.
 pub class Box<T>
 {
 	pub items: [8]T,
-	pub count: c_int = 0,
-	pub limit: c_int = 8,
+	pub count: c.int = 0,
+	pub limit: c.int = 8,
 }
 
 /// A box of eight values of zero.
-pub fn empty() -> Box<c_int>
+pub fn empty() -> Box<c.int>
 {
-	return Box<c_int> { items: [0; 8] };
+	return Box<c.int> { items: [0; 8] };
 }

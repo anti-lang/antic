@@ -3,9 +3,10 @@
 //! held. Each line prints what the closure read, the value after the second
 //! closure and the values alive.
 
+import anti.c;
 import anti.lang;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 class Counted
 {
@@ -84,9 +85,9 @@ fn row(n: int) -> [2]Key
 }
 
 /// The values alive now.
-fn alive() -> c_int
+fn alive() -> c.int
 {
-	return (Key.live.load() + Counted.live.load()) as c_int;
+	return (Key.live.load() + Counted.live.load()) as c.int;
 }
 
 fn call(f: fn())
@@ -104,7 +105,7 @@ fn in_counted()
 	call(fn() {
 		a = counted(2);
 	});
-	printf("capture of a class with a destruct: %d %d, alive %d\n".ptr, seen as c_int, a.n as c_int, alive());
+	printf("capture of a class with a destruct: %d %d, alive %d\n".ptr, seen as c.int, a.n as c.int, alive());
 }
 
 fn in_key()
@@ -117,7 +118,7 @@ fn in_key()
 	call(fn() {
 		a = key(2);
 	});
-	printf("capture of a class with an own field: %d %d, alive %d\n".ptr, seen as c_int, a.n as c_int, alive());
+	printf("capture of a class with an own field: %d %d, alive %d\n".ptr, seen as c.int, a.n as c.int, alive());
 }
 
 fn in_pair()
@@ -130,7 +131,7 @@ fn in_pair()
 	call(fn() {
 		a = pair(2);
 	});
-	printf("capture of an owning struct: %d %d, alive %d\n".ptr, seen as c_int, a.k.n as c_int, alive());
+	printf("capture of an owning struct: %d %d, alive %d\n".ptr, seen as c.int, a.k.n as c.int, alive());
 }
 
 fn in_tuple()
@@ -143,7 +144,7 @@ fn in_tuple()
 	call(fn() {
 		a = tuple(2);
 	});
-	printf("capture of an owning tuple: %d %d, alive %d\n".ptr, seen as c_int, a.0.n as c_int, alive());
+	printf("capture of an owning tuple: %d %d, alive %d\n".ptr, seen as c.int, a.0.n as c.int, alive());
 }
 
 fn in_maybe()
@@ -156,7 +157,7 @@ fn in_maybe()
 	call(fn() {
 		a = maybe(2);
 	});
-	printf("capture of an owning optional: %d %d, alive %d\n".ptr, seen as c_int, (a != none) as int as c_int, alive());
+	printf("capture of an owning optional: %d %d, alive %d\n".ptr, seen as c.int, (a != none) as int as c.int, alive());
 }
 
 fn in_row()
@@ -169,7 +170,7 @@ fn in_row()
 	call(fn() {
 		a = row(2);
 	});
-	printf("capture of an owning array: %d %d, alive %d\n".ptr, seen as c_int, a[0].n as c_int, alive());
+	printf("capture of an owning array: %d %d, alive %d\n".ptr, seen as c.int, a[0].n as c.int, alive());
 }
 
 fn main() -> int

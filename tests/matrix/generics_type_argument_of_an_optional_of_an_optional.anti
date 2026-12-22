@@ -1,9 +1,10 @@
 //! A type argument in an expression that starts with `??`, the token of two
 //! `?`, reads as a list of types after `<`, as one that starts with `?` does.
 
+import anti.c;
 import anti.lang;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 fn size<T>() -> int
 {
@@ -13,7 +14,7 @@ fn size<T>() -> int
 fn main() -> int
 {
 	printf("twice %d\n".ptr,
-		(size<??int>() == size_of(??int) as int) as c_int);
-	printf("once %d\n".ptr, (size<?int>() == size_of(?int) as int) as c_int);
+		(size<??int>() == size_of(??int) as int) as c.int);
+	printf("once %d\n".ptr, (size<?int>() == size_of(?int) as int) as c.int);
 	return 0;
 }

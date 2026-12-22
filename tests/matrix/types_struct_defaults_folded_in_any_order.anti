@@ -2,7 +2,9 @@
 //! default of a struct declared later in the file. The constant folds that
 //! default first, so the order of the declarations does not matter. [T-6]
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 struct Before
 {
@@ -19,6 +21,6 @@ const LATER: After = After { };
 fn main() -> int
 {
 	let b = Before { };
-	printf("before %d later %d\n".ptr, b.y as c_int, LATER.y as c_int);
+	printf("before %d later %d\n".ptr, b.y as c.int, LATER.y as c.int);
 	return 0;
 }

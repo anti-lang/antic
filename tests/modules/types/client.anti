@@ -1,9 +1,10 @@
 //! The client of the types library: the types of the area types of a library
 //! module, read, written and laid out by another module.
 
+import anti.c;
 import com.example.types;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 fn twice(n: int) -> int
 {
@@ -16,8 +17,8 @@ fn main() -> int
 	o.wide += 1;
 	let w = &o.wide;
 	*w += 10;
-	printf("packed struct %d %llu %llu %d\n".ptr, o.tag as c_int, o.wide,
-		types.wide_of(&o), o.mid as c_int);
+	printf("packed struct %d %llu %llu %d\n".ptr, o.tag as c.int, o.wide,
+		types.wide_of(&o), o.mid as c.int);
 	let mine = types.Odd { tag: 1, wide: 2, mid: 3 };
 	printf("packed literal %llu\n".ptr, types.wide_of(&mine));
 	let s = types.sizes();
@@ -27,18 +28,18 @@ fn main() -> int
 	let b = types.make_bits(29);
 	b.low += 1;
 	b.wide -= 1;
-	printf("bitfields %d %d %u\n".ptr, b.low as c_int, b.high as c_int, b.wide);
+	printf("bitfields %d %d %u\n".ptr, b.low as c.int, b.high as c.int, b.wide);
 	let u = types.Word { whole: 0x1234 };
 	u.nibble = 0xF;
-	printf("union %x %d\n".ptr, u.whole, u.low as c_int);
+	printf("union %x %d\n".ptr, u.whole, u.low as c.int);
 	let l = types.level_of(150);
 	let n = 0;
 	switch l {
 		types.Level.Low => n = 1,
 		types.Level.High => n = 2,
 	}
-	printf("enum %lld %d %d\n".ptr, n, l as c_int,
-		(types.level_of(5) == types.Level.Low) as c_int);
+	printf("enum %lld %d %d\n".ptr, n, l as c.int,
+		(types.level_of(5) == types.Level.Low) as c.int);
 	let row: [3]int = [1, 2, 3];
 	let i = 2;
 	row[i] += 10;

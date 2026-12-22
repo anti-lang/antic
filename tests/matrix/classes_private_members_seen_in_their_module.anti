@@ -4,7 +4,9 @@
 //! field in a literal, and a class below reaches the private field and function
 //! of its base.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 class Counter
 {
@@ -47,12 +49,12 @@ class Circle inherits Shape
 fn main() -> int
 {
 	let c = Counter { n: 10 };
-	printf("private function: %d\n".ptr, c.bump() as c_int);
-	printf("private static function: %d\n".ptr, Counter.helper() as c_int);
-	printf("private constant: %d\n".ptr, Counter.STEP as c_int);
-	printf("private static field: %d\n".ptr, Counter.made.load() as c_int);
-	printf("private field in a literal: %d\n".ptr, c.n as c_int);
+	printf("private function: %d\n".ptr, c.bump() as c.int);
+	printf("private static function: %d\n".ptr, Counter.helper() as c.int);
+	printf("private constant: %d\n".ptr, Counter.STEP as c.int);
+	printf("private static field: %d\n".ptr, Counter.made.load() as c.int);
+	printf("private field in a literal: %d\n".ptr, c.n as c.int);
 	let circle = Circle { };
-	printf("from a class below: %d\n".ptr, circle.both() as c_int);
+	printf("from a class below: %d\n".ptr, circle.both() as c.int);
 	return 0;
 }

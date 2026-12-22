@@ -1,7 +1,9 @@
 //! A `const` of a struct, of a tuple and of an array whose parts are of an
 //! optional type.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 struct Reading
 {

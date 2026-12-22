@@ -883,13 +883,13 @@ An `enum` of C is an `int` with names, and any integer converts to it without a 
 
 - The values count from 0. A value without `=` is one more than the value before it.
 - The constant expression after `=` may name the values before it by their bare names, as numbers of the underlying type: `All = Read | Write`. A value named there that stands later, or the value itself, is refused, so no cycle forms.
-- The underlying type follows the name after a colon, `enum Mode: u8`. Without one it is `c_int`. Every value fits the underlying type.
+- The underlying type follows the name after a colon, `enum Mode: u8`. Without one it is `c.int`. Every value fits the underlying type.
 - A value is written with its type, `Kind.Circle`, and is a constant expression.
 - `==` and `!=` compare two values of one enum. `<` and the other order comparisons are refused.
 - `as` converts an enum to a number and an integer to an enum. A float and a value of another enum are refused, and the program converts them through an integer, `x as int as Mode`. A dev build tests a conversion to an enum against the declared values. Any other number ends the program with `value not declared by Mode`. A release build does not test.
 - `switch` takes an enum. Its arms name the values with their type, and a `switch` without `else` covers every value.
 - `k.hash()` hashes the value as its integer.
-- An enum without values compiles and has the size of `c_int`.
+- An enum without values compiles and has the size of `c.int`.
 - Two values may share a number, `Ok = 0, Success = 0`. They are then equal, and a `switch` refuses two arms that name them both.
 - The value after `=` is a constant of the underlying type. A value computed from `size_of` is refused, and so is a conversion `n as E`, which is no constant expression, in a value and in a `const`.
 - A class body may declare an enum, which only that class names.
@@ -1155,7 +1155,7 @@ b0:
     %17 = call i64 @speeds.Speed.rank(%0)
 ```
 
-- `deref(size_of i32)` is the size of `c_int`, the underlying type of `Speed`. The load carries the range of the two values.
+- `deref(size_of i32)` is the size of `c.int`, the underlying type of `Speed`. The load carries the range of the two values.
 - `s.rank()` is a direct call with `&s`, which `opt` may inline, and the constant `LIMIT` is a number in place.
 
 Where it lives: `sema_declare_enums` of `src/antic/sema_declare.c` gives each value its number. `enum_check` of `src/antic/lower_check.c` writes the dev check, and `lower_switch` of `src/antic/lower_stmt.c` the chain of compares.
@@ -1191,7 +1191,7 @@ For a Java programmer:
 For a C programmer:
 
 - An enum does not convert to `int` on its own, and an integer does not convert to an enum. Both directions take `as`.
-- The default underlying type is `c_int`, as in C. `enum Mode: u8` makes it one byte.
+- The default underlying type is `c.int`, as in C. `enum Mode: u8` makes it one byte.
 - Two enums are two types, and `==` between them is refused.
 
 For a C++ programmer:

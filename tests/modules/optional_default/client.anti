@@ -1,9 +1,10 @@
 //! The client of the holder library. It builds the class without naming a field
 //! and reads the three defaults.
 
+import anti.c;
 import com.example.holder;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 fn main() -> int
 {

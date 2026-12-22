@@ -2,9 +2,10 @@
 //! over. The end of the block tears them down. Each line prints the values and
 //! the values alive.
 
+import anti.c;
 import anti.lang;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 class Counted
 {
@@ -83,9 +84,9 @@ fn row(n: int) -> [2]Key
 }
 
 /// The values alive now.
-fn alive() -> c_int
+fn alive() -> c.int
 {
-	return (Key.live.load() + Counted.live.load()) as c_int;
+	return (Key.live.load() + Counted.live.load()) as c.int;
 }
 
 fn in_counted()
@@ -93,8 +94,8 @@ fn in_counted()
 	let a = counted(1);
 	let b = counted(1);
 	let c = counted(2);
-	printf("let of a class with a destruct: %d %d %d, alive %d\n".ptr, a.n as c_int, b.n as c_int,
-		c.n as c_int, alive());
+	printf("let of a class with a destruct: %d %d %d, alive %d\n".ptr, a.n as c.int, b.n as c.int,
+		c.n as c.int, alive());
 }
 
 fn in_key()
@@ -102,8 +103,8 @@ fn in_key()
 	let a = key(1);
 	let b = key(1);
 	let c = key(2);
-	printf("let of a class with an own field: %d %d %d, alive %d\n".ptr, a.n as c_int, b.n as c_int,
-		c.n as c_int, alive());
+	printf("let of a class with an own field: %d %d %d, alive %d\n".ptr, a.n as c.int, b.n as c.int,
+		c.n as c.int, alive());
 }
 
 fn in_pair()
@@ -111,8 +112,8 @@ fn in_pair()
 	let a = pair(1);
 	let b = pair(1);
 	let c = pair(2);
-	printf("let of an owning struct: %d %d %d, alive %d\n".ptr, a.k.n as c_int, b.k.n as c_int,
-		c.k.n as c_int, alive());
+	printf("let of an owning struct: %d %d %d, alive %d\n".ptr, a.k.n as c.int, b.k.n as c.int,
+		c.k.n as c.int, alive());
 }
 
 fn in_tuple()
@@ -120,8 +121,8 @@ fn in_tuple()
 	let a = tuple(1);
 	let b = tuple(1);
 	let c = tuple(2);
-	printf("let of an owning tuple: %d %d %d, alive %d\n".ptr, a.0.n as c_int, b.0.n as c_int,
-		c.0.n as c_int, alive());
+	printf("let of an owning tuple: %d %d %d, alive %d\n".ptr, a.0.n as c.int, b.0.n as c.int,
+		c.0.n as c.int, alive());
 }
 
 fn in_maybe()
@@ -129,8 +130,8 @@ fn in_maybe()
 	let a = maybe(1);
 	let b = maybe(1);
 	let c = maybe(2);
-	printf("let of an owning optional: %d %d %d, alive %d\n".ptr, (a != none) as int as c_int, (b != none) as int as c_int,
-		(c != none) as int as c_int, alive());
+	printf("let of an owning optional: %d %d %d, alive %d\n".ptr, (a != none) as int as c.int, (b != none) as int as c.int,
+		(c != none) as int as c.int, alive());
 }
 
 fn in_row()
@@ -138,8 +139,8 @@ fn in_row()
 	let a = row(1);
 	let b = row(1);
 	let c = row(2);
-	printf("let of an owning array: %d %d %d, alive %d\n".ptr, a[0].n as c_int, b[0].n as c_int,
-		c[0].n as c_int, alive());
+	printf("let of an owning array: %d %d %d, alive %d\n".ptr, a[0].n as c.int, b[0].n as c.int,
+		c[0].n as c.int, alive());
 }
 
 fn main() -> int

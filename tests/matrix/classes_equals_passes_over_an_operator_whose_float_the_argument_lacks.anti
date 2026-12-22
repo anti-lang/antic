@@ -2,9 +2,10 @@
 //! eq<T: Float>`. `f64` is a `Float`, so `Box<f64>` compares through the
 //! operator. `int` is none, so `Box<int>` compares its fields.
 
+import anti.c;
 import anti.lang;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 class Box<T>
 {
@@ -23,6 +24,6 @@ fn main() -> int
 	let b = Box<int> { item: 1, stamp: 2 };
 	let c = Box<f64> { item: 1.5, stamp: 1 };
 	let d = Box<f64> { item: 1.5, stamp: 2 };
-	printf("%d %d\n".ptr, a.equals(&b) as c_int, c.equals(&d) as c_int);
+	printf("%d %d\n".ptr, a.equals(&b) as c.int, c.equals(&d) as c.int);
 	return 0;
 }

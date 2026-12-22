@@ -1,7 +1,9 @@
 //! The library of ownership_own_field_moved_into_a_library_function: a function
 //! with an `own` parameter.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 pub class Key
 {
@@ -9,7 +11,7 @@ pub class Key
 
 	fn destruct(self)
 	{
-		printf("teardown of key %d\n".ptr, self.n as c_int);
+		printf("teardown of key %d\n".ptr, self.n as c.int);
 	}
 }
 

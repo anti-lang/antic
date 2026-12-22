@@ -2,7 +2,7 @@
 
 fn read<C: index>(c: C) -> int
 {
-	return c[missing];
+	return c[nothing];
 }
 
 fn main() -> int

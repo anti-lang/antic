@@ -1,13 +1,14 @@
 //! Reads the size of a struct of the library `com.example.sizes` whose lengths
 //! the target computes, and the two bitfields of its other struct.
 
+import anti.c;
 import com.example.sizes;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 fn main() -> int
 {
 	let p = sizes.Packed { low: 300, high: 100 };
-	printf("%d %d %d\n".ptr, size_of(sizes.Wide) as c_int, p.low as c_int, p.high as c_int);
+	printf("%d %d %d\n".ptr, size_of(sizes.Wide) as c.int, p.low as c.int, p.high as c.int);
 	return 0;
 }

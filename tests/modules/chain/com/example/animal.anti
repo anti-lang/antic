@@ -3,9 +3,10 @@
 //! has a `construct` with an argument, which a class of the program calls
 //! through `self.super`.
 
+import anti.c;
 import anti.lang;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 /// An animal with legs and a sound.
 pub class Animal
@@ -15,12 +16,12 @@ pub class Animal
 
 	fn construct(self)
 	{
-		printf("animal %d\n".ptr, self.legs as c_int);
+		printf("animal %d\n".ptr, self.legs as c.int);
 	}
 
 	fn destruct(self)
 	{
-		printf("animal out %d\n".ptr, self.legs as c_int);
+		printf("animal out %d\n".ptr, self.legs as c.int);
 	}
 
 	/// The sound, which each class below replaces.
@@ -48,6 +49,6 @@ pub class Pet
 			fail lang.Error.new(6, "a pet has an owner");
 		}
 		self.owner = owner;
-		printf("pet %d\n".ptr, owner as c_int);
+		printf("pet %d\n".ptr, owner as c.int);
 	}
 }

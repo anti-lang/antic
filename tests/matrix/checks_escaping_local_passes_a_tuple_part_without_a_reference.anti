@@ -4,7 +4,9 @@
 //! a `return`, a local of an outer block and a field behind a parameter. Each
 //! context is a function of its own and prints one line.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 struct Holder
 {

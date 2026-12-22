@@ -372,9 +372,9 @@ if(CASE STREQUAL "bind_define_name")
                 --runtime "${RUNTIME}" -D WITH_EXTRA)
     file(READ "${WORK}/plain/api.anti" plain)
     file(READ "${WORK}/option/api.anti" option)
-    set(extra "pub extern fn extra(a: c_int) -> c_int;")
+    set(extra "pub extern fn extra(a: c.int) -> c.int;")
     lacks("${plain}" "${extra}" "the binding without -D")
-    holds("${plain}" "pub extern fn base(a: c_int) -> c_int;"
+    holds("${plain}" "pub extern fn base(a: c.int) -> c.int;"
           "the binding without -D")
     holds("${option}" "${extra}" "the binding of -D WITH_EXTRA")
     return()
@@ -386,8 +386,8 @@ if(CASE STREQUAL "bind_define_value")
                 --runtime "${RUNTIME}" -D LIMIT=7)
     file(READ "${WORK}/plain/api.anti" plain)
     file(READ "${WORK}/option/api.anti" option)
-    holds("${plain}" "pub const BOUND: c_int = 3;" "the binding without -D")
-    holds("${option}" "pub const BOUND: c_int = 7;"
+    holds("${plain}" "pub const BOUND: c.int = 3;" "the binding without -D")
+    holds("${option}" "pub const BOUND: c.int = 7;"
           "the binding of -D LIMIT=7")
     return()
 endif()
@@ -407,7 +407,7 @@ if(CASE STREQUAL "bind_target")
         anti_passes("anti bind --target ${target}" "${WORK}" bind --clang
                     api.h -o ${out} --runtime "${RUNTIME}" --target ${target})
         file(READ "${WORK}/${out}/api.anti" bound)
-        holds("${bound}" "pub const SYSTEM: c_int = ${value};"
+        holds("${bound}" "pub const SYSTEM: c.int = ${value};"
               "the binding of --target ${target}")
     endforeach()
     return()
@@ -563,16 +563,16 @@ if(CASE STREQUAL "library_root")
         file(WRITE "${root}/anti.toml"
              "[package]\nname = \"com.example.app\"\nversion = \"0.1.0\"\n")
         file(WRITE "${root}/src/com/example/first.anti"
-             "//! The first module.\n\n/// One.\n"
-             "export fn first_one() -> c_int\n{\n\treturn 1;\n}\n")
+             "//! The first module.\n\nimport anti.c;\n\n/// One.\n"
+             "export fn first_one() -> c.int\n{\n\treturn 1;\n}\n")
         file(WRITE "${root}/src/com/example/second.anti"
-             "//! The second module.\n\nimport com.example.first;\n\n"
-             "/// Two.\nexport fn second_two() -> c_int\n{\n"
+             "//! The second module.\n\nimport anti.c;\nimport com.example.first;\n\n"
+             "/// Two.\nexport fn second_two() -> c.int\n{\n"
              "\treturn first.first_one() + 1;\n}\n")
     endforeach()
     file(WRITE "${WORK}/plain/src/com/example/app.anti"
-         "//! The module of the package name.\n\n/// Zero.\n"
-         "export fn app_zero() -> c_int\n{\n\treturn 0;\n}\n")
+         "//! The module of the package name.\n\nimport anti.c;\n\n/// Zero.\n"
+         "export fn app_zero() -> c.int\n{\n\treturn 0;\n}\n")
     foreach(copy plain option)
         anti_passes("anti build --lib static of ${copy}" "${WORK}/${copy}"
                     build --lib static ${tools})

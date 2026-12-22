@@ -1,13 +1,15 @@
 //! A public function of an `export class` crosses to C, so its parameters have
 //! types that C can hold, and a `str` is none.
 
+import anti.c;
+
 export class Named
 {
-	pub n: c_int = 0,
+	pub n: c.int = 0,
 
 	pub fn rename(self, name: str)
 	{
-		self.n = name.len as c_int;
+		self.n = name.len as c.int;
 	}
 }
 

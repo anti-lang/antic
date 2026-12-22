@@ -1,12 +1,13 @@
-//! An enum over `c_long` passed to a function and returned from one. A type
+//! An enum over `c.long` passed to a function and returned from one. A type
 //! whose width differs between the targets gives no range to the value of a
 //! parameter or of a result.
 
+import anti.c;
 import anti.lang;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
-enum Wide: c_long
+enum Wide: c.long
 {
 	A = 1,
 	B = 2,
@@ -27,7 +28,7 @@ fn other(w: Wide) -> Wide
 
 fn main() -> int
 {
-	printf("pick %d\n".ptr, pick(Wide.B) as c_int);
-	printf("other %d\n".ptr, pick(other(Wide.A)) as c_int);
+	printf("pick %d\n".ptr, pick(Wide.B) as c.int);
+	printf("other %d\n".ptr, pick(other(Wide.A)) as c.int);
 	return 0;
 }

@@ -7,9 +7,10 @@
 //! teardown: the field of the failing class, the `destruct` of the base, then
 //! the field of the base.
 
+import anti.c;
 import anti.lang;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 class Part
 {
@@ -25,7 +26,7 @@ class Part
 
 	fn destruct(self)
 	{
-		printf(" part%d".ptr, self.tag as c_int);
+		printf(" part%d".ptr, self.tag as c.int);
 	}
 }
 
@@ -183,7 +184,7 @@ fn generic_copy()
 {
 	printf("generic copy:".ptr);
 	let h = alloc Holder<u8>(1) catch e {
-		printf(", error %d\n".ptr, e.code as c_int);
+		printf(", error %d\n".ptr, e.code as c.int);
 		return;
 	};
 	delete(h);
@@ -193,7 +194,7 @@ fn below_a_copy()
 {
 	printf("below a copy:".ptr);
 	let b = BelowACopy(2) catch e {
-		printf(", error %d\n".ptr, e.code as c_int);
+		printf(", error %d\n".ptr, e.code as c.int);
 		return;
 	};
 }
@@ -202,14 +203,14 @@ fn made_by_a_class()
 {
 	printf("made by a class:".ptr);
 	let outer = Outer { };
-	printf(", error %d\n".ptr, outer.build() as c_int);
+	printf(", error %d\n".ptr, outer.build() as c.int);
 }
 
 fn with_interface()
 {
 	printf("interface:".ptr);
 	let w = alloc WithInterface(4) catch e {
-		printf(", error %d\n".ptr, e.code as c_int);
+		printf(", error %d\n".ptr, e.code as c.int);
 		return;
 	};
 	delete(w);
@@ -219,7 +220,7 @@ fn closed()
 {
 	printf("below:".ptr);
 	let f = Closed(5) catch e {
-		printf(", error %d\n".ptr, e.code as c_int);
+		printf(", error %d\n".ptr, e.code as c.int);
 		return;
 	};
 }
@@ -228,7 +229,7 @@ fn two_levels()
 {
 	printf("two levels:".ptr);
 	let low = alloc Low(6) catch e {
-		printf(", error %d\n".ptr, e.code as c_int);
+		printf(", error %d\n".ptr, e.code as c.int);
 		return;
 	};
 	delete(low);

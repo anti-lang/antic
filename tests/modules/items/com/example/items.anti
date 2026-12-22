@@ -6,6 +6,8 @@
 //! module level. The client reaches each one by the name of the module, by an
 //! alias of the module and by a direct import.
 
+import anti.c;
+
 pub const LIMIT: int = 40;
 pub const RATIO: f64 = 1.5;
 pub const NAME: str = "items";
@@ -28,9 +30,9 @@ pub fn pick<T>(own a: T, own b: T, first: bool) -> T
 	return b;
 }
 
-pub extern fn abs(n: c_int) -> c_int;
+pub extern fn abs(n: c.int) -> c.int;
 
-pub extern fn snprintf(buffer: ?*byte, size: c_size_t, format: ?*byte, ...) -> c_int;
+pub extern fn snprintf(buffer: ?*byte, size: c.size_t, format: ?*byte, ...) -> c.int;
 
 pub struct Point
 {

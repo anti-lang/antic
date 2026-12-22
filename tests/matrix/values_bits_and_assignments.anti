@@ -4,9 +4,10 @@
 //! Each construct in each place is a function of its own, named after both, and
 //! the program prints one line per construct, place and input.
 
+import anti.c;
 import anti.lang;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 class Task
 {
@@ -558,202 +559,202 @@ fn main() -> int
 	let task = alloc Task { };
 	{
 		let box = Box_shift { base: 1000 };
-		printf("shift method %d\n".ptr, box.run(1) as c_int);
-		printf("shift method %d\n".ptr, box.run(2) as c_int);
-		printf("shift method %d\n".ptr, box.run(3) as c_int);
-		printf("shift method %d\n".ptr, box.run(4) as c_int);
-		printf("shift arm %d\n".ptr, in_arm_shift(0) as c_int);
-		printf("shift arm %d\n".ptr, in_arm_shift(1) as c_int);
-		printf("shift arm %d\n".ptr, in_arm_shift(2) as c_int);
-		printf("shift arm %d\n".ptr, in_arm_shift(3) as c_int);
-		printf("shift arm %d\n".ptr, in_arm_shift(4) as c_int);
-		printf("shift if_let %d\n".ptr, in_if_let_shift(0) as c_int);
-		printf("shift if_let %d\n".ptr, in_if_let_shift(1) as c_int);
-		printf("shift if_let %d\n".ptr, in_if_let_shift(2) as c_int);
-		printf("shift if_let %d\n".ptr, in_if_let_shift(3) as c_int);
-		printf("shift if_let %d\n".ptr, in_if_let_shift(4) as c_int);
+		printf("shift method %d\n".ptr, box.run(1) as c.int);
+		printf("shift method %d\n".ptr, box.run(2) as c.int);
+		printf("shift method %d\n".ptr, box.run(3) as c.int);
+		printf("shift method %d\n".ptr, box.run(4) as c.int);
+		printf("shift arm %d\n".ptr, in_arm_shift(0) as c.int);
+		printf("shift arm %d\n".ptr, in_arm_shift(1) as c.int);
+		printf("shift arm %d\n".ptr, in_arm_shift(2) as c.int);
+		printf("shift arm %d\n".ptr, in_arm_shift(3) as c.int);
+		printf("shift arm %d\n".ptr, in_arm_shift(4) as c.int);
+		printf("shift if_let %d\n".ptr, in_if_let_shift(0) as c.int);
+		printf("shift if_let %d\n".ptr, in_if_let_shift(1) as c.int);
+		printf("shift if_let %d\n".ptr, in_if_let_shift(2) as c.int);
+		printf("shift if_let %d\n".ptr, in_if_let_shift(3) as c.int);
+		printf("shift if_let %d\n".ptr, in_if_let_shift(4) as c.int);
 		let deferred = 0;
 		in_defer_shift(1, &deferred);
-		printf("shift defer %d\n".ptr, deferred as c_int);
+		printf("shift defer %d\n".ptr, deferred as c.int);
 		in_defer_shift(2, &deferred);
-		printf("shift defer %d\n".ptr, deferred as c_int);
+		printf("shift defer %d\n".ptr, deferred as c.int);
 		in_defer_shift(3, &deferred);
-		printf("shift defer %d\n".ptr, deferred as c_int);
+		printf("shift defer %d\n".ptr, deferred as c.int);
 		in_defer_shift(4, &deferred);
-		printf("shift defer %d\n".ptr, deferred as c_int);
-		printf("shift catch %d\n".ptr, in_catch_shift(0) as c_int);
-		printf("shift catch %d\n".ptr, in_catch_shift(1) as c_int);
-		printf("shift catch %d\n".ptr, in_catch_shift(2) as c_int);
-		printf("shift catch %d\n".ptr, in_catch_shift(3) as c_int);
-		printf("shift catch %d\n".ptr, in_catch_shift(4) as c_int);
-		printf("shift closure %d\n".ptr, in_closure_shift(1) as c_int);
-		printf("shift closure %d\n".ptr, in_closure_shift(2) as c_int);
-		printf("shift closure %d\n".ptr, in_closure_shift(3) as c_int);
-		printf("shift closure %d\n".ptr, in_closure_shift(4) as c_int);
+		printf("shift defer %d\n".ptr, deferred as c.int);
+		printf("shift catch %d\n".ptr, in_catch_shift(0) as c.int);
+		printf("shift catch %d\n".ptr, in_catch_shift(1) as c.int);
+		printf("shift catch %d\n".ptr, in_catch_shift(2) as c.int);
+		printf("shift catch %d\n".ptr, in_catch_shift(3) as c.int);
+		printf("shift catch %d\n".ptr, in_catch_shift(4) as c.int);
+		printf("shift closure %d\n".ptr, in_closure_shift(1) as c.int);
+		printf("shift closure %d\n".ptr, in_closure_shift(2) as c.int);
+		printf("shift closure %d\n".ptr, in_closure_shift(3) as c.int);
+		printf("shift closure %d\n".ptr, in_closure_shift(4) as c.int);
 		task.n = 1;
-		printf("shift worker %d\n".ptr, in_worker_shift(task) as c_int);
+		printf("shift worker %d\n".ptr, in_worker_shift(task) as c.int);
 		task.n = 2;
-		printf("shift worker %d\n".ptr, in_worker_shift(task) as c_int);
+		printf("shift worker %d\n".ptr, in_worker_shift(task) as c.int);
 		task.n = 3;
-		printf("shift worker %d\n".ptr, in_worker_shift(task) as c_int);
+		printf("shift worker %d\n".ptr, in_worker_shift(task) as c.int);
 		task.n = 4;
-		printf("shift worker %d\n".ptr, in_worker_shift(task) as c_int);
+		printf("shift worker %d\n".ptr, in_worker_shift(task) as c.int);
 		let outer = Outer_shift { };
-		printf("shift nested %d\n".ptr, outer.go(1) as c_int);
-		printf("shift nested %d\n".ptr, outer.go(2) as c_int);
-		printf("shift nested %d\n".ptr, outer.go(3) as c_int);
-		printf("shift nested %d\n".ptr, outer.go(4) as c_int);
+		printf("shift nested %d\n".ptr, outer.go(1) as c.int);
+		printf("shift nested %d\n".ptr, outer.go(2) as c.int);
+		printf("shift nested %d\n".ptr, outer.go(3) as c.int);
+		printf("shift nested %d\n".ptr, outer.go(4) as c.int);
 	}
 	{
-		printf("bitwise arm %d\n".ptr, in_arm_bitwise(0) as c_int);
-		printf("bitwise arm %d\n".ptr, in_arm_bitwise(1) as c_int);
-		printf("bitwise arm %d\n".ptr, in_arm_bitwise(2) as c_int);
-		printf("bitwise arm %d\n".ptr, in_arm_bitwise(3) as c_int);
-		printf("bitwise arm %d\n".ptr, in_arm_bitwise(4) as c_int);
-		printf("bitwise if_let %d\n".ptr, in_if_let_bitwise(0) as c_int);
-		printf("bitwise if_let %d\n".ptr, in_if_let_bitwise(1) as c_int);
-		printf("bitwise if_let %d\n".ptr, in_if_let_bitwise(2) as c_int);
-		printf("bitwise if_let %d\n".ptr, in_if_let_bitwise(3) as c_int);
-		printf("bitwise if_let %d\n".ptr, in_if_let_bitwise(4) as c_int);
+		printf("bitwise arm %d\n".ptr, in_arm_bitwise(0) as c.int);
+		printf("bitwise arm %d\n".ptr, in_arm_bitwise(1) as c.int);
+		printf("bitwise arm %d\n".ptr, in_arm_bitwise(2) as c.int);
+		printf("bitwise arm %d\n".ptr, in_arm_bitwise(3) as c.int);
+		printf("bitwise arm %d\n".ptr, in_arm_bitwise(4) as c.int);
+		printf("bitwise if_let %d\n".ptr, in_if_let_bitwise(0) as c.int);
+		printf("bitwise if_let %d\n".ptr, in_if_let_bitwise(1) as c.int);
+		printf("bitwise if_let %d\n".ptr, in_if_let_bitwise(2) as c.int);
+		printf("bitwise if_let %d\n".ptr, in_if_let_bitwise(3) as c.int);
+		printf("bitwise if_let %d\n".ptr, in_if_let_bitwise(4) as c.int);
 		let deferred = 0;
 		in_defer_bitwise(1, &deferred);
-		printf("bitwise defer %d\n".ptr, deferred as c_int);
+		printf("bitwise defer %d\n".ptr, deferred as c.int);
 		in_defer_bitwise(2, &deferred);
-		printf("bitwise defer %d\n".ptr, deferred as c_int);
+		printf("bitwise defer %d\n".ptr, deferred as c.int);
 		in_defer_bitwise(3, &deferred);
-		printf("bitwise defer %d\n".ptr, deferred as c_int);
+		printf("bitwise defer %d\n".ptr, deferred as c.int);
 		in_defer_bitwise(4, &deferred);
-		printf("bitwise defer %d\n".ptr, deferred as c_int);
-		printf("bitwise catch %d\n".ptr, in_catch_bitwise(0) as c_int);
-		printf("bitwise catch %d\n".ptr, in_catch_bitwise(1) as c_int);
-		printf("bitwise catch %d\n".ptr, in_catch_bitwise(2) as c_int);
-		printf("bitwise catch %d\n".ptr, in_catch_bitwise(3) as c_int);
-		printf("bitwise catch %d\n".ptr, in_catch_bitwise(4) as c_int);
-		printf("bitwise closure %d\n".ptr, in_closure_bitwise(1) as c_int);
-		printf("bitwise closure %d\n".ptr, in_closure_bitwise(2) as c_int);
-		printf("bitwise closure %d\n".ptr, in_closure_bitwise(3) as c_int);
-		printf("bitwise closure %d\n".ptr, in_closure_bitwise(4) as c_int);
+		printf("bitwise defer %d\n".ptr, deferred as c.int);
+		printf("bitwise catch %d\n".ptr, in_catch_bitwise(0) as c.int);
+		printf("bitwise catch %d\n".ptr, in_catch_bitwise(1) as c.int);
+		printf("bitwise catch %d\n".ptr, in_catch_bitwise(2) as c.int);
+		printf("bitwise catch %d\n".ptr, in_catch_bitwise(3) as c.int);
+		printf("bitwise catch %d\n".ptr, in_catch_bitwise(4) as c.int);
+		printf("bitwise closure %d\n".ptr, in_closure_bitwise(1) as c.int);
+		printf("bitwise closure %d\n".ptr, in_closure_bitwise(2) as c.int);
+		printf("bitwise closure %d\n".ptr, in_closure_bitwise(3) as c.int);
+		printf("bitwise closure %d\n".ptr, in_closure_bitwise(4) as c.int);
 		task.n = 1;
-		printf("bitwise worker %d\n".ptr, in_worker_bitwise(task) as c_int);
+		printf("bitwise worker %d\n".ptr, in_worker_bitwise(task) as c.int);
 		task.n = 2;
-		printf("bitwise worker %d\n".ptr, in_worker_bitwise(task) as c_int);
+		printf("bitwise worker %d\n".ptr, in_worker_bitwise(task) as c.int);
 		task.n = 3;
-		printf("bitwise worker %d\n".ptr, in_worker_bitwise(task) as c_int);
+		printf("bitwise worker %d\n".ptr, in_worker_bitwise(task) as c.int);
 		task.n = 4;
-		printf("bitwise worker %d\n".ptr, in_worker_bitwise(task) as c_int);
-		printf("bitwise generic %d %d\n".ptr, in_generic_bitwise<int>(1) as c_int,
-			in_generic_bitwise<str>(1) as c_int);
-		printf("bitwise generic %d %d\n".ptr, in_generic_bitwise<int>(2) as c_int,
-			in_generic_bitwise<str>(2) as c_int);
-		printf("bitwise generic %d %d\n".ptr, in_generic_bitwise<int>(3) as c_int,
-			in_generic_bitwise<str>(3) as c_int);
-		printf("bitwise generic %d %d\n".ptr, in_generic_bitwise<int>(4) as c_int,
-			in_generic_bitwise<str>(4) as c_int);
+		printf("bitwise worker %d\n".ptr, in_worker_bitwise(task) as c.int);
+		printf("bitwise generic %d %d\n".ptr, in_generic_bitwise<int>(1) as c.int,
+			in_generic_bitwise<str>(1) as c.int);
+		printf("bitwise generic %d %d\n".ptr, in_generic_bitwise<int>(2) as c.int,
+			in_generic_bitwise<str>(2) as c.int);
+		printf("bitwise generic %d %d\n".ptr, in_generic_bitwise<int>(3) as c.int,
+			in_generic_bitwise<str>(3) as c.int);
+		printf("bitwise generic %d %d\n".ptr, in_generic_bitwise<int>(4) as c.int,
+			in_generic_bitwise<str>(4) as c.int);
 		let outer = Outer_bitwise { };
-		printf("bitwise nested %d\n".ptr, outer.go(1) as c_int);
-		printf("bitwise nested %d\n".ptr, outer.go(2) as c_int);
-		printf("bitwise nested %d\n".ptr, outer.go(3) as c_int);
-		printf("bitwise nested %d\n".ptr, outer.go(4) as c_int);
+		printf("bitwise nested %d\n".ptr, outer.go(1) as c.int);
+		printf("bitwise nested %d\n".ptr, outer.go(2) as c.int);
+		printf("bitwise nested %d\n".ptr, outer.go(3) as c.int);
+		printf("bitwise nested %d\n".ptr, outer.go(4) as c.int);
 	}
 	{
-		printf("compare if_let %d\n".ptr, in_if_let_compare(0) as c_int);
-		printf("compare if_let %d\n".ptr, in_if_let_compare(1) as c_int);
-		printf("compare if_let %d\n".ptr, in_if_let_compare(2) as c_int);
-		printf("compare if_let %d\n".ptr, in_if_let_compare(3) as c_int);
-		printf("compare if_let %d\n".ptr, in_if_let_compare(4) as c_int);
+		printf("compare if_let %d\n".ptr, in_if_let_compare(0) as c.int);
+		printf("compare if_let %d\n".ptr, in_if_let_compare(1) as c.int);
+		printf("compare if_let %d\n".ptr, in_if_let_compare(2) as c.int);
+		printf("compare if_let %d\n".ptr, in_if_let_compare(3) as c.int);
+		printf("compare if_let %d\n".ptr, in_if_let_compare(4) as c.int);
 		let deferred = 0;
 		in_defer_compare(1, &deferred);
-		printf("compare defer %d\n".ptr, deferred as c_int);
+		printf("compare defer %d\n".ptr, deferred as c.int);
 		in_defer_compare(2, &deferred);
-		printf("compare defer %d\n".ptr, deferred as c_int);
+		printf("compare defer %d\n".ptr, deferred as c.int);
 		in_defer_compare(3, &deferred);
-		printf("compare defer %d\n".ptr, deferred as c_int);
+		printf("compare defer %d\n".ptr, deferred as c.int);
 		in_defer_compare(4, &deferred);
-		printf("compare defer %d\n".ptr, deferred as c_int);
+		printf("compare defer %d\n".ptr, deferred as c.int);
 	}
 	{
-		printf("assign if_let %d\n".ptr, in_if_let_assign(0) as c_int);
-		printf("assign if_let %d\n".ptr, in_if_let_assign(1) as c_int);
-		printf("assign if_let %d\n".ptr, in_if_let_assign(2) as c_int);
-		printf("assign if_let %d\n".ptr, in_if_let_assign(3) as c_int);
-		printf("assign if_let %d\n".ptr, in_if_let_assign(4) as c_int);
+		printf("assign if_let %d\n".ptr, in_if_let_assign(0) as c.int);
+		printf("assign if_let %d\n".ptr, in_if_let_assign(1) as c.int);
+		printf("assign if_let %d\n".ptr, in_if_let_assign(2) as c.int);
+		printf("assign if_let %d\n".ptr, in_if_let_assign(3) as c.int);
+		printf("assign if_let %d\n".ptr, in_if_let_assign(4) as c.int);
 		let deferred = 0;
 		in_defer_assign(1, &deferred);
-		printf("assign defer %d\n".ptr, deferred as c_int);
+		printf("assign defer %d\n".ptr, deferred as c.int);
 		in_defer_assign(2, &deferred);
-		printf("assign defer %d\n".ptr, deferred as c_int);
+		printf("assign defer %d\n".ptr, deferred as c.int);
 		in_defer_assign(3, &deferred);
-		printf("assign defer %d\n".ptr, deferred as c_int);
+		printf("assign defer %d\n".ptr, deferred as c.int);
 		in_defer_assign(4, &deferred);
-		printf("assign defer %d\n".ptr, deferred as c_int);
+		printf("assign defer %d\n".ptr, deferred as c.int);
 	}
 	{
-		printf("compound if_let %d\n".ptr, in_if_let_compound(0) as c_int);
-		printf("compound if_let %d\n".ptr, in_if_let_compound(1) as c_int);
-		printf("compound if_let %d\n".ptr, in_if_let_compound(2) as c_int);
-		printf("compound if_let %d\n".ptr, in_if_let_compound(3) as c_int);
-		printf("compound if_let %d\n".ptr, in_if_let_compound(4) as c_int);
+		printf("compound if_let %d\n".ptr, in_if_let_compound(0) as c.int);
+		printf("compound if_let %d\n".ptr, in_if_let_compound(1) as c.int);
+		printf("compound if_let %d\n".ptr, in_if_let_compound(2) as c.int);
+		printf("compound if_let %d\n".ptr, in_if_let_compound(3) as c.int);
+		printf("compound if_let %d\n".ptr, in_if_let_compound(4) as c.int);
 		let outer = Outer_compound { };
-		printf("compound nested %d\n".ptr, outer.go(1) as c_int);
-		printf("compound nested %d\n".ptr, outer.go(2) as c_int);
-		printf("compound nested %d\n".ptr, outer.go(3) as c_int);
-		printf("compound nested %d\n".ptr, outer.go(4) as c_int);
+		printf("compound nested %d\n".ptr, outer.go(1) as c.int);
+		printf("compound nested %d\n".ptr, outer.go(2) as c.int);
+		printf("compound nested %d\n".ptr, outer.go(3) as c.int);
+		printf("compound nested %d\n".ptr, outer.go(4) as c.int);
 	}
 	{
 		let box = Box_compound_wrapping { base: 1000 };
-		printf("compound_wrapping method %d\n".ptr, box.run(1) as c_int);
-		printf("compound_wrapping method %d\n".ptr, box.run(2) as c_int);
-		printf("compound_wrapping method %d\n".ptr, box.run(3) as c_int);
-		printf("compound_wrapping method %d\n".ptr, box.run(4) as c_int);
-		printf("compound_wrapping arm %d\n".ptr, in_arm_compound_wrapping(0) as c_int);
-		printf("compound_wrapping arm %d\n".ptr, in_arm_compound_wrapping(1) as c_int);
-		printf("compound_wrapping arm %d\n".ptr, in_arm_compound_wrapping(2) as c_int);
-		printf("compound_wrapping arm %d\n".ptr, in_arm_compound_wrapping(3) as c_int);
-		printf("compound_wrapping arm %d\n".ptr, in_arm_compound_wrapping(4) as c_int);
-		printf("compound_wrapping if_let %d\n".ptr, in_if_let_compound_wrapping(0) as c_int);
-		printf("compound_wrapping if_let %d\n".ptr, in_if_let_compound_wrapping(1) as c_int);
-		printf("compound_wrapping if_let %d\n".ptr, in_if_let_compound_wrapping(2) as c_int);
-		printf("compound_wrapping if_let %d\n".ptr, in_if_let_compound_wrapping(3) as c_int);
-		printf("compound_wrapping if_let %d\n".ptr, in_if_let_compound_wrapping(4) as c_int);
+		printf("compound_wrapping method %d\n".ptr, box.run(1) as c.int);
+		printf("compound_wrapping method %d\n".ptr, box.run(2) as c.int);
+		printf("compound_wrapping method %d\n".ptr, box.run(3) as c.int);
+		printf("compound_wrapping method %d\n".ptr, box.run(4) as c.int);
+		printf("compound_wrapping arm %d\n".ptr, in_arm_compound_wrapping(0) as c.int);
+		printf("compound_wrapping arm %d\n".ptr, in_arm_compound_wrapping(1) as c.int);
+		printf("compound_wrapping arm %d\n".ptr, in_arm_compound_wrapping(2) as c.int);
+		printf("compound_wrapping arm %d\n".ptr, in_arm_compound_wrapping(3) as c.int);
+		printf("compound_wrapping arm %d\n".ptr, in_arm_compound_wrapping(4) as c.int);
+		printf("compound_wrapping if_let %d\n".ptr, in_if_let_compound_wrapping(0) as c.int);
+		printf("compound_wrapping if_let %d\n".ptr, in_if_let_compound_wrapping(1) as c.int);
+		printf("compound_wrapping if_let %d\n".ptr, in_if_let_compound_wrapping(2) as c.int);
+		printf("compound_wrapping if_let %d\n".ptr, in_if_let_compound_wrapping(3) as c.int);
+		printf("compound_wrapping if_let %d\n".ptr, in_if_let_compound_wrapping(4) as c.int);
 		let deferred = 0;
 		in_defer_compound_wrapping(1, &deferred);
-		printf("compound_wrapping defer %d\n".ptr, deferred as c_int);
+		printf("compound_wrapping defer %d\n".ptr, deferred as c.int);
 		in_defer_compound_wrapping(2, &deferred);
-		printf("compound_wrapping defer %d\n".ptr, deferred as c_int);
+		printf("compound_wrapping defer %d\n".ptr, deferred as c.int);
 		in_defer_compound_wrapping(3, &deferred);
-		printf("compound_wrapping defer %d\n".ptr, deferred as c_int);
+		printf("compound_wrapping defer %d\n".ptr, deferred as c.int);
 		in_defer_compound_wrapping(4, &deferred);
-		printf("compound_wrapping defer %d\n".ptr, deferred as c_int);
-		printf("compound_wrapping catch %d\n".ptr, in_catch_compound_wrapping(0) as c_int);
-		printf("compound_wrapping catch %d\n".ptr, in_catch_compound_wrapping(1) as c_int);
-		printf("compound_wrapping catch %d\n".ptr, in_catch_compound_wrapping(2) as c_int);
-		printf("compound_wrapping catch %d\n".ptr, in_catch_compound_wrapping(3) as c_int);
-		printf("compound_wrapping catch %d\n".ptr, in_catch_compound_wrapping(4) as c_int);
-		printf("compound_wrapping closure %d\n".ptr, in_closure_compound_wrapping(1) as c_int);
-		printf("compound_wrapping closure %d\n".ptr, in_closure_compound_wrapping(2) as c_int);
-		printf("compound_wrapping closure %d\n".ptr, in_closure_compound_wrapping(3) as c_int);
-		printf("compound_wrapping closure %d\n".ptr, in_closure_compound_wrapping(4) as c_int);
+		printf("compound_wrapping defer %d\n".ptr, deferred as c.int);
+		printf("compound_wrapping catch %d\n".ptr, in_catch_compound_wrapping(0) as c.int);
+		printf("compound_wrapping catch %d\n".ptr, in_catch_compound_wrapping(1) as c.int);
+		printf("compound_wrapping catch %d\n".ptr, in_catch_compound_wrapping(2) as c.int);
+		printf("compound_wrapping catch %d\n".ptr, in_catch_compound_wrapping(3) as c.int);
+		printf("compound_wrapping catch %d\n".ptr, in_catch_compound_wrapping(4) as c.int);
+		printf("compound_wrapping closure %d\n".ptr, in_closure_compound_wrapping(1) as c.int);
+		printf("compound_wrapping closure %d\n".ptr, in_closure_compound_wrapping(2) as c.int);
+		printf("compound_wrapping closure %d\n".ptr, in_closure_compound_wrapping(3) as c.int);
+		printf("compound_wrapping closure %d\n".ptr, in_closure_compound_wrapping(4) as c.int);
 		task.n = 1;
-		printf("compound_wrapping worker %d\n".ptr, in_worker_compound_wrapping(task) as c_int);
+		printf("compound_wrapping worker %d\n".ptr, in_worker_compound_wrapping(task) as c.int);
 		task.n = 2;
-		printf("compound_wrapping worker %d\n".ptr, in_worker_compound_wrapping(task) as c_int);
+		printf("compound_wrapping worker %d\n".ptr, in_worker_compound_wrapping(task) as c.int);
 		task.n = 3;
-		printf("compound_wrapping worker %d\n".ptr, in_worker_compound_wrapping(task) as c_int);
+		printf("compound_wrapping worker %d\n".ptr, in_worker_compound_wrapping(task) as c.int);
 		task.n = 4;
-		printf("compound_wrapping worker %d\n".ptr, in_worker_compound_wrapping(task) as c_int);
-		printf("compound_wrapping generic %d %d\n".ptr, in_generic_compound_wrapping<int>(1) as c_int,
-			in_generic_compound_wrapping<str>(1) as c_int);
-		printf("compound_wrapping generic %d %d\n".ptr, in_generic_compound_wrapping<int>(2) as c_int,
-			in_generic_compound_wrapping<str>(2) as c_int);
-		printf("compound_wrapping generic %d %d\n".ptr, in_generic_compound_wrapping<int>(3) as c_int,
-			in_generic_compound_wrapping<str>(3) as c_int);
-		printf("compound_wrapping generic %d %d\n".ptr, in_generic_compound_wrapping<int>(4) as c_int,
-			in_generic_compound_wrapping<str>(4) as c_int);
+		printf("compound_wrapping worker %d\n".ptr, in_worker_compound_wrapping(task) as c.int);
+		printf("compound_wrapping generic %d %d\n".ptr, in_generic_compound_wrapping<int>(1) as c.int,
+			in_generic_compound_wrapping<str>(1) as c.int);
+		printf("compound_wrapping generic %d %d\n".ptr, in_generic_compound_wrapping<int>(2) as c.int,
+			in_generic_compound_wrapping<str>(2) as c.int);
+		printf("compound_wrapping generic %d %d\n".ptr, in_generic_compound_wrapping<int>(3) as c.int,
+			in_generic_compound_wrapping<str>(3) as c.int);
+		printf("compound_wrapping generic %d %d\n".ptr, in_generic_compound_wrapping<int>(4) as c.int,
+			in_generic_compound_wrapping<str>(4) as c.int);
 		let outer = Outer_compound_wrapping { };
-		printf("compound_wrapping nested %d\n".ptr, outer.go(1) as c_int);
-		printf("compound_wrapping nested %d\n".ptr, outer.go(2) as c_int);
-		printf("compound_wrapping nested %d\n".ptr, outer.go(3) as c_int);
-		printf("compound_wrapping nested %d\n".ptr, outer.go(4) as c_int);
+		printf("compound_wrapping nested %d\n".ptr, outer.go(1) as c.int);
+		printf("compound_wrapping nested %d\n".ptr, outer.go(2) as c.int);
+		printf("compound_wrapping nested %d\n".ptr, outer.go(3) as c.int);
+		printf("compound_wrapping nested %d\n".ptr, outer.go(4) as c.int);
 	}
 	delete(task);
 	return 0;

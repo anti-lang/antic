@@ -5,7 +5,9 @@
 //! subject. The arrays of packed structs, of unions and of enums stand in the
 //! programs of those types.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 fn array_of_i8()
 {
@@ -117,7 +119,7 @@ fn array_of_u64()
 
 fn array_of_uint()
 {
-	let xs: [4]uint = [1, 2, 3, 4];
+	let xs: [4]u64 = [1, 2, 3, 4];
 	let i = 2;
 	xs[0] = 10;
 	xs[i] = 30;
@@ -170,8 +172,8 @@ fn array_of_bool()
 	xs[i] = !xs[i];
 	xs[1] = xs[0] && !xs[i + 1];
 	xs[0] = xs[i] || xs[3];
-	printf("bool %d %d %d %d\n".ptr, xs[0] as c_int, xs[1] as c_int,
-		xs[i] as c_int, xs[3] as c_int);
+	printf("bool %d %d %d %d\n".ptr, xs[0] as c.int, xs[1] as c.int,
+		xs[i] as c.int, xs[3] as c.int);
 }
 
 fn array_of_char()
@@ -353,8 +355,8 @@ fn arrays_of_arrays()
 	let a3: [2][2][2]u8 = [[[1, 2], [3, 4]], [[5, 6], [7, 8]]];
 	a3[j][j][0] = 70;
 	a3[0][j][i - 1] += 10;
-	printf("three levels %d %d %d %lld %lld\n".ptr, a3[1][1][0] as c_int,
-		a3[i - 1][0][j] as c_int, a3[0][1][1] as c_int, size_of([2][2][2]u8),
+	printf("three levels %d %d %d %lld %lld\n".ptr, a3[1][1][0] as c.int,
+		a3[i - 1][0][j] as c.int, a3[0][1][1] as c.int, size_of([2][2][2]u8),
 		size_of([2][3]int));
 }
 
@@ -399,7 +401,7 @@ fn lengths_and_fields()
 	let i = 6;
 	local[i + 1] = 9;
 	printf("lengths %lld %lld %lld %lld %lld %d\n".ptr, l.ys.len, l.zs.len,
-		l.ws.len, l.vs.len, size_of(Lengths), local[7] as c_int);
+		l.ws.len, l.vs.len, size_of(Lengths), local[7] as c.int);
 	printf("constant parameter %lld %lld\n".ptr, sum<3>([1, 2, 3]),
 		sum([4, 5]));
 	let h = Holder { xs: [1, 2, 3], rows: [[1, 2], [3, 4]] };
@@ -414,7 +416,7 @@ fn lengths_and_fields()
 	let a = [[1, 2], [3, 4]];
 	let b = [[1, 2], [3, 4]];
 	let c = [[1, 2], [3, 5]];
-	printf("eq %d %d\n".ptr, (a == b) as c_int, (a == c) as c_int);
+	printf("eq %d %d\n".ptr, (a == b) as c.int, (a == c) as c.int);
 	let ps: [3]Point = [Point { x: 1, y: 2 }, Point { x: 3, y: 4 },
 		Point { x: 5, y: 6 }];
 	let n = 0;

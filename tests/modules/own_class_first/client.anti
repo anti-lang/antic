@@ -1,9 +1,10 @@
 //! Functions of classes of a library whose first parameter points at their own
 //! class, with `self` and without it.
 
+import anti.c;
 import com.example.nodes;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 fn classes()
 {
@@ -30,10 +31,10 @@ fn failures()
 	};
 	printf("may fail %lld %lld %lld %lld\n".ptr, up, down, no_up, no_down);
 	nodes.Node.same(&a, &b) catch e {
-		printf("%.*s\n".ptr, e.message.len as c_int, e.message.ptr);
+		printf("%.*s\n".ptr, e.message.len as c.int, e.message.ptr);
 	};
 	a.matches(&b) catch e {
-		printf("%.*s\n".ptr, e.message.len as c_int, e.message.ptr);
+		printf("%.*s\n".ptr, e.message.len as c.int, e.message.ptr);
 	};
 }
 

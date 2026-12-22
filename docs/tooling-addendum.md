@@ -274,25 +274,25 @@ Bindings use C names so a generated file reads like the header. Fixed aliases:
 
 | Anti | Type |
 |---|---|
-| `c_char` | `i8` |
-| `c_uchar` | `u8` |
-| `c_short` | `i16` |
-| `c_ushort` | `u16` |
-| `c_int` | `i32` |
-| `c_uint` | `u32` |
-| `c_longlong` | `i64` |
-| `c_ulonglong` | `u64` |
-| `c_size_t` | `u64` |
-| `c_float` | `f32` |
-| `c_double` | `f64` |
+| `c.char` | `i8` |
+| `c.uchar` | `u8` |
+| `c.short` | `i16` |
+| `c.ushort` | `u16` |
+| `c.int` | `i32` |
+| `c.uint` | `u32` |
+| `c.longlong` | `i64` |
+| `c.ulonglong` | `u64` |
+| `c.size_t` | `u64` |
+| `c.float` | `f32` |
+| `c.double` | `f64` |
 
 Target-sized primitives, decided by the back end from the target name:
 
 | Anti | Windows | Linux and macOS |
 |---|---|---|
-| `c_long` | 32 bits | 64 bits |
-| `c_ulong` | 32 bits | 64 bits |
-| `c_wchar` | 16 bits | 32 bits |
+| `c.long` | 32 bits | 64 bits |
+| `c.ulong` | 32 bits | 64 bits |
+| `c.wchar` | 16 bits | 32 bits |
 
 Arithmetic on a target-sized type overflows at the target's width. Convert at the
 boundary: `let n = value as int;`.
@@ -301,12 +301,12 @@ Other mappings in `extern fn` declarations: `char*` is `*byte`, `void*` is `*byt
 function pointer is an Anti function type, a struct by value is an Anti struct with C
 layout, and a C enum is an Anti enum. A parameter that takes a combination of enum values
 as bit flags keeps the integer type of C, and the caller converts each value with `as`.
-Variadic externs are allowed: `extern fn printf(fmt: *byte, ...) -> c_int;`.
+Variadic externs are allowed: `extern fn printf(fmt: *byte, ...) -> c.int;`.
 
 ## Sizeless IR
 
 The IR contains types, never sizes, offsets or register classes. The `.antl` stays
-byte-identical on every host because it records `c_long`, not 4 or 8.
+byte-identical on every host because it records `c.long`, not 4 or 8.
 
 The front end lowers `size_of(T)`, field access and array indexing to symbolic values:
 `size_of T`, `offsetof T.f`, `stride [N]T`. The optimizer never folds them. The back end
@@ -321,7 +321,7 @@ the length expression.
 
 The back end owns, per target:
 
-- Sizes of `c_long`, `c_ulong` and `c_wchar`.
+- Sizes of `c.long`, `c.ulong` and `c.wchar`.
 - Struct and union layout, including `packed` and `align(N)`.
 - Bitfield layout.
 - Folding of `size_of`, offsets and strides, and the check that a folded array length is
@@ -434,13 +434,13 @@ field. For every bitfield it prints the bytes of a struct with only that field s
 `anti test` compiles the same probe in Anti from the generated binding and compares the
 two outputs on every target. A mismatch names the target, the struct and the field.
 
-The probe covers `c_long`, `c_wchar`, unions, bitfields, packed and aligned structs. It
+The probe covers `c.long`, `c.wchar`, unions, bitfields, packed and aligned structs. It
 is the ABI test for chapter 18.
 
 ## Chapter changes
 
-- Chapter 2: sized types, aliases, untyped literals and `as`. Also `c_long`,
-  `c_ulong`, `c_wchar`, `union`, bitfields, `packed` and `align(N)`. Every listing in
+- Chapter 2: sized types, aliases, untyped literals and `as`. Also `c.long`,
+  `c.ulong`, `c.wchar`, `union`, bitfields, `packed` and `align(N)`. Every listing in
   the formatter style.
 - Chapter 4: the four doc markers in line and block form.
 - Chapter 7: the sizeless IR rule and the symbolic `size_of`, `offsetof` and `stride`

@@ -1,7 +1,9 @@
 //! An array repeat of a class value makes each element in place with the
 //! defaults of the class, and a change of one element leaves the others.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 class Person
 {
@@ -12,7 +14,7 @@ fn main() -> int
 {
 	let people: [2]Person = [Person { }; 2];
 	people[1].age = 40;
-	printf("repeat %d %d\n".ptr, people[0].age as c_int,
-		people[1].age as c_int);
+	printf("repeat %d %d\n".ptr, people[0].age as c.int,
+		people[1].age as c.int);
 	return 0;
 }

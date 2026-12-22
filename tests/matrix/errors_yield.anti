@@ -5,9 +5,10 @@
 //! `yield` that takes no value. The program prints one line per place and
 //! input.
 
+import anti.c;
 import anti.lang;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 class Task
 {
@@ -290,21 +291,21 @@ fn main() -> int
 	let host = Host { base: 0 };
 	let outer = Outer { };
 	for n in 0..5 {
-		printf("function %d %d\n".ptr, n as c_int, in_function(n) as c_int);
-		printf("method %d %d\n".ptr, n as c_int, host.in_method(n) as c_int);
-		printf("loop %d %d\n".ptr, n as c_int, in_loop(n) as c_int);
-		printf("arm %d %d\n".ptr, n as c_int, in_arm(n) as c_int);
-		printf("if_let %d %d\n".ptr, n as c_int, in_if_let(n) as c_int);
+		printf("function %d %d\n".ptr, n as c.int, in_function(n) as c.int);
+		printf("method %d %d\n".ptr, n as c.int, host.in_method(n) as c.int);
+		printf("loop %d %d\n".ptr, n as c.int, in_loop(n) as c.int);
+		printf("arm %d %d\n".ptr, n as c.int, in_arm(n) as c.int);
+		printf("if_let %d %d\n".ptr, n as c.int, in_if_let(n) as c.int);
 		let deferred = 0;
 		in_defer(n, &deferred);
-		printf("defer %d %d\n".ptr, n as c_int, deferred as c_int);
-		printf("catch %d %d\n".ptr, n as c_int, in_catch(n) as c_int);
-		printf("closure %d %d\n".ptr, n as c_int, in_closure(n) as c_int);
+		printf("defer %d %d\n".ptr, n as c.int, deferred as c.int);
+		printf("catch %d %d\n".ptr, n as c.int, in_catch(n) as c.int);
+		printf("closure %d %d\n".ptr, n as c.int, in_closure(n) as c.int);
 		task.n = n;
-		printf("worker %d %d\n".ptr, n as c_int, in_worker(task) as c_int);
-		printf("generic %d %d %d\n".ptr, n as c_int, in_generic<int>(n) as c_int,
-			in_generic<bool>(n) as c_int);
-		printf("nested %d %d\n".ptr, n as c_int, outer.go(n) as c_int);
+		printf("worker %d %d\n".ptr, n as c.int, in_worker(task) as c.int);
+		printf("generic %d %d %d\n".ptr, n as c.int, in_generic<int>(n) as c.int,
+			in_generic<bool>(n) as c.int);
+		printf("nested %d %d\n".ptr, n as c.int, outer.go(n) as c.int);
 	}
 	delete(task);
 	return 0;

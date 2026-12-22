@@ -64,15 +64,15 @@ static bool take(struct eval *e, const char *op)
 
 static bool is_float_type(const char *type)
 {
-    return strcmp(type, "c_float") == 0 || strcmp(type, "c_double") == 0;
+    return strcmp(type, "c.float") == 0 || strcmp(type, "c.double") == 0;
 }
 
-/* Whether the scalar Anti type is unsigned: u8 to u64, c_uchar to
-   c_ulonglong and c_size_t. */
+/* Whether the scalar Anti type is unsigned: u8 to u64, c.uchar to
+   c.ulonglong and c.size_t. */
 static bool is_unsigned_type(const char *type)
 {
-    return type[0] == 'u' || strncmp(type, "c_u", 3) == 0 ||
-           strcmp(type, "c_size_t") == 0;
+    return type[0] == 'u' || strncmp(type, "c.u", 3) == 0 ||
+           strcmp(type, "c.size_t") == 0;
 }
 
 static void fail(struct eval *e)
@@ -114,7 +114,7 @@ static int64_t sign_extended(uint64_t x, unsigned bits)
     return bind_signed((low ^ sign) - sign);
 }
 
-/* An integer wraps at the width of its type, as C computes it. c_long
+/* An integer wraps at the width of its type, as C computes it. c.long
    and the wider types keep 64 bits. */
 static void narrow(struct bind_eval *v)
 {
@@ -123,18 +123,18 @@ static void narrow(struct bind_eval *v)
     if (v->kind != BIND_EVAL_INT) {
         return;
     }
-    if (strcmp(v->type, "c_int") == 0 || strcmp(v->type, "i32") == 0) {
+    if (strcmp(v->type, "c.int") == 0 || strcmp(v->type, "i32") == 0) {
         v->i = sign_extended(x, 32);
-    } else if (strcmp(v->type, "c_uint") == 0 || strcmp(v->type, "u32") == 0) {
+    } else if (strcmp(v->type, "c.uint") == 0 || strcmp(v->type, "u32") == 0) {
         v->i = (int64_t)(uint32_t)x;
-    } else if (strcmp(v->type, "c_short") == 0 || strcmp(v->type, "i16") == 0) {
+    } else if (strcmp(v->type, "c.short") == 0 || strcmp(v->type, "i16") == 0) {
         v->i = sign_extended(x, 16);
-    } else if (strcmp(v->type, "c_ushort") == 0 ||
+    } else if (strcmp(v->type, "c.ushort") == 0 ||
                strcmp(v->type, "u16") == 0) {
         v->i = (int64_t)(uint16_t)x;
-    } else if (strcmp(v->type, "c_char") == 0 || strcmp(v->type, "i8") == 0) {
+    } else if (strcmp(v->type, "c.char") == 0 || strcmp(v->type, "i8") == 0) {
         v->i = sign_extended(x, 8);
-    } else if (strcmp(v->type, "c_uchar") == 0 || strcmp(v->type, "u8") == 0) {
+    } else if (strcmp(v->type, "c.uchar") == 0 || strcmp(v->type, "u8") == 0) {
         v->i = (int64_t)(uint8_t)x;
     }
 }
@@ -166,7 +166,7 @@ static struct bind_eval number(struct eval *e)
     }
     if (!hex && (start[n] == '.' || start[n] == 'e' || start[n] == 'E')) {
         v.kind = BIND_EVAL_FLOAT;
-        v.type = "c_double";
+        v.type = "c.double";
         errno = 0;
         v.f = strtod(start, &end);
         e->pos += (size_t)(end - start);
@@ -177,7 +177,7 @@ static struct bind_eval number(struct eval *e)
             v.f = 0.0;
         }
         if (e->s[e->pos] == 'f' || e->s[e->pos] == 'F') {
-            v.type = "c_float";
+            v.type = "c.float";
             float_narrowed(e, &v);
             e->pos++;
         } else if (e->s[e->pos] == 'l' || e->s[e->pos] == 'L') {
@@ -217,15 +217,15 @@ static struct bind_eval number(struct eval *e)
         }
         if (longs == 2 || u > 0xFFFFFFFFull ||
             (!is_unsigned && !hex && u > 0x7FFFFFFFull)) {
-            v.type = is_unsigned ? "c_ulonglong" : "c_longlong";
+            v.type = is_unsigned ? "c.ulonglong" : "c.longlong";
         } else if (longs == 1) {
-            v.type = is_unsigned ? "c_ulong" : "c_long";
+            v.type = is_unsigned ? "c.ulong" : "c.long";
         } else if (hex && u > 0x7FFFFFFFull) {
             /* A hexadecimal constant that int cannot hold is unsigned
                int in C. */
-            v.type = "c_uint";
+            v.type = "c.uint";
         } else {
-            v.type = is_unsigned ? "c_uint" : "c_int";
+            v.type = is_unsigned ? "c.uint" : "c.int";
         }
     }
     return v;
@@ -293,13 +293,13 @@ static const char *cast_type(const struct eval *e, const char *words)
         const char *c;
         const char *anti;
     } casts[] = {
-        {"float", "c_float"},          {"double", "c_double"},
-        {"int", "c_int"},              {"unsigned int", "c_uint"},
-        {"unsigned", "c_uint"},        {"long", "c_long"},
-        {"unsigned long", "c_ulong"},  {"long long", "c_longlong"},
-        {"unsigned long long", "c_ulonglong"},
-        {"short", "c_short"},          {"unsigned short", "c_ushort"},
-        {"char", "c_char"},            {"unsigned char", "c_uchar"},
+        {"float", "c.float"},          {"double", "c.double"},
+        {"int", "c.int"},              {"unsigned int", "c.uint"},
+        {"unsigned", "c.uint"},        {"long", "c.long"},
+        {"unsigned long", "c.ulong"},  {"long long", "c.longlong"},
+        {"unsigned long long", "c.ulonglong"},
+        {"short", "c.short"},          {"unsigned short", "c.ushort"},
+        {"char", "c.char"},            {"unsigned char", "c.uchar"},
     };
     size_t i;
 
@@ -337,7 +337,7 @@ static struct bind_eval converted(struct eval *e, struct bind_eval v,
         }
         v.i = (int64_t)v.f;
     }
-    if (strcmp(type, "c_float") == 0) {
+    if (strcmp(type, "c.float") == 0) {
         float_narrowed(e, &v);
     }
     v.kind = is_float_type(type) ? BIND_EVAL_FLOAT : BIND_EVAL_INT;
@@ -356,7 +356,7 @@ static struct bind_eval primary(struct eval *e)
 
     /* A value that fails still has a type, which narrow reads. */
     memset(&v, 0, sizeof v);
-    v.type = "c_int";
+    v.type = "c.int";
     space(e);
     c = e->s[e->pos];
     if (c == '(') {
@@ -435,7 +435,7 @@ static struct bind_eval operand(struct eval *e)
 
     if (!enter(e)) {
         memset(&v, 0, sizeof v);
-        v.type = "c_int";
+        v.type = "c.int";
         return v;
     }
     v = unary(e);
@@ -487,9 +487,9 @@ static const char *rank_type(const char *type)
         const char *fixed;
         const char *c;
     } ranks[] = {
-        {"i32", "c_int"},        {"u32", "c_uint"},
-        {"i64", "c_longlong"},   {"u64", "c_ulonglong"},
-        {"c_size_t", "c_ulong"},
+        {"i32", "c.int"},        {"u32", "c.uint"},
+        {"i64", "c.longlong"},   {"u64", "c.ulonglong"},
+        {"c.size_t", "c.ulong"},
     };
     size_t i;
 
@@ -506,7 +506,7 @@ static const char *rank_type(const char *type)
 static const char *common(const struct bind_eval *a, const struct bind_eval *b)
 {
     static const char *const ranks[] = {
-        "c_int", "c_uint", "c_long", "c_ulong", "c_longlong", "c_ulonglong",
+        "c.int", "c.uint", "c.long", "c.ulong", "c.longlong", "c.ulonglong",
     };
     const char *ta = rank_type(a->type);
     const char *tb = rank_type(b->type);
@@ -515,10 +515,10 @@ static const char *common(const struct bind_eval *a, const struct bind_eval *b)
     size_t rb = 0;
 
     if (a->kind == BIND_EVAL_FLOAT || b->kind == BIND_EVAL_FLOAT) {
-        return strcmp(a->type, "c_double") == 0 ||
-                       strcmp(b->type, "c_double") == 0
-                   ? "c_double"
-                   : "c_float";
+        return strcmp(a->type, "c.double") == 0 ||
+                       strcmp(b->type, "c.double") == 0
+                   ? "c.double"
+                   : "c.float";
     }
     for (i = 0; i < sizeof ranks / sizeof ranks[0]; i++) {
         if (strcmp(ranks[i], ta) == 0) {
@@ -565,7 +565,7 @@ static struct bind_eval apply(struct eval *e, struct bind_eval a,
         if (!isfinite(a.f)) {
             fail(e);
         }
-        if (strcmp(type, "c_float") == 0) {
+        if (strcmp(type, "c.float") == 0) {
             float_narrowed(e, &a);
         }
         return a;
@@ -676,8 +676,8 @@ bool bind_eval(struct bind_module *b, const char *expr, bind_lookup lookup,
 }
 
 /* DESIGN: a float is written with the digits that give back the same
-   value. printf's %g needs 9 of them for a c_float and 17 for a
-   c_double. Anti reads a literal with a `.` or an exponent as a float, so one
+   value. printf's %g needs 9 of them for a c.float and 17 for a
+   c.double. Anti reads a literal with a `.` or an exponent as a float, so one
    without either gains `.0`. */
 void bind_float_text(double f, const char *type, struct text *out)
 {
@@ -685,7 +685,7 @@ void bind_float_text(double f, const char *type, struct text *out)
     const char *digits;
     const char *e;
 
-    text_appendf(&number, strcmp(type, "c_float") == 0 ? "%.9g" : "%.17g",
+    text_appendf(&number, strcmp(type, "c.float") == 0 ? "%.9g" : "%.17g",
                  f);
     digits = text_cstr(&number);
     e = strchr(digits, 'e');

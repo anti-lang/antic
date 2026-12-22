@@ -1,7 +1,9 @@
 //! A static field of a generic class belongs to the copy, as its functions do.
 //! Each copy counts its own objects.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 class Box<T>
 {
@@ -20,6 +22,6 @@ fn main() -> int
 	let a = Box<int>.make(1);
 	let b = Box<int>.make(2);
 	let c = Box<u8>.make(3);
-	printf("made: %d %d %d\n".ptr, Box<int>.made.load() as c_int, Box<u8>.made.load() as c_int, Box<i16>.made.load() as c_int);
+	printf("made: %d %d %d\n".ptr, Box<int>.made.load() as c.int, Box<u8>.made.load() as c.int, Box<i16>.made.load() as c.int);
 	return 0;
 }

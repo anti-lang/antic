@@ -2,7 +2,9 @@
 //! descriptor, so it holds for T and every class below it. `p as? *T` gives
 //! `none` where the test fails, and `p as *T` traps there.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 abstract class Shape
 {
@@ -36,13 +38,13 @@ fn main() -> int
 	let p: *Shape = &s;
 	let q: *Shape = &b;
 
-	printf("%d %d %d %d\n".ptr, (p is *Square) as c_int,
-		(p is *Box) as c_int, (q is *Square) as c_int,
-		(p is *Shape) as c_int);
+	printf("%d %d %d %d\n".ptr, (p is *Square) as c.int,
+		(p is *Box) as c.int, (q is *Square) as c.int,
+		(p is *Shape) as c.int);
 	let r = p as? *Square;
 	let n = q as? *Square;
-	printf("%d %d\n".ptr, r.area() as c_int, (n == none) as c_int);
+	printf("%d %d\n".ptr, r.area() as c.int, (n == none) as c.int);
 	let t = p as *Square;
-	printf("%d\n".ptr, t.side as c_int);
+	printf("%d\n".ptr, t.side as c.int);
 	return 0;
 }

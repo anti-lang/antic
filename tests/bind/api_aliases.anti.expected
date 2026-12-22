@@ -1,6 +1,8 @@
 //! The binding of api_aliases, which `anti bind` wrote from `api_aliases.json`.
 //! Nothing in it is written by hand. Run `anti bind` again to change it.
 
+import anti.c;
+
 pub enum Mode
 {
 	MODE_A = 0,
@@ -8,13 +10,13 @@ pub enum Mode
 
 pub struct Vec
 {
-	x: c_float,
+	x: c.float,
 }
 
 pub extern fn a_struct(p: ?*Vec);
 
 pub extern fn a_enum(p: Mode);
 
-pub extern fn a_hex(p: ?*c_int);
+pub extern fn a_hex(p: ?*c.int);
 
-pub extern fn a_array_param(p: ?fn(?*c_int));
+pub extern fn a_array_param(p: ?fn(?*c.int));

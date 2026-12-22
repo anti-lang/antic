@@ -469,7 +469,7 @@ static bool angle_list(struct angles *a, size_t *at, bool declaration)
                 do {
                     (*at)++;
                     k = angle_kind(a, *at);
-                    if (k != TOKEN_IDENT && k != TOKEN_INT_TYPE) {
+                    if (k != TOKEN_IDENT) {
                         return false;
                     }
                     (*at)++;
@@ -583,10 +583,6 @@ static bool angle_type_at(struct angles *a, size_t *at)
 {
     enum token_kind k = angle_kind(a, *at);
 
-    if (lexer_token_is_builtin_type(k)) {
-        (*at)++;
-        return true;
-    }
     switch (k) {
     case TOKEN_QUESTION:
     case TOKEN_QUESTION_QUESTION:
@@ -873,21 +869,14 @@ static void flush(struct emitter *e)
     e->type_bracket = false;
 }
 
-/* The words that read as a keyword in their place and are identifiers to
-   the lexer. A value never ends with one, so the operator after it opens
-   an expression: `for i in 0..10 by -3` steps by minus three. Every other
-   contextual word stands before a name, where nothing turns on it. */
+/* Whether the n bytes at s are `by`, which reads as a word before the step
+   of a range and is an identifier to the lexer. A value never ends with
+   one, so the operator after it opens an expression: `for i in 0..10 by
+   -3` steps by minus three. Every other contextual word stands before a
+   name, where nothing turns on it. */
 static bool contextual_word(const char *s, size_t n)
 {
-    static const char *const words[] = { "by", "in" };
-    size_t i;
-
-    for (i = 0; i < sizeof words / sizeof words[0]; i++) {
-        if (strlen(words[i]) == n && memcmp(words[i], s, n) == 0) {
-            return true;
-        }
-    }
-    return false;
+    return n == 2 && memcmp(s, "by", 2) == 0;
 }
 
 /* Whether the piece is the word of an `allow` clause, which the `(` after
@@ -927,14 +916,13 @@ static bool ends_value(const struct piece *p)
     case TOKEN_RBRACKET:
     case TOKEN_RBRACE:
     case TOKEN_SELF:
-    case TOKEN_SUPER:
     case TOKEN_TRUE:
     case TOKEN_FALSE:
     case TOKEN_NONE:
     case TOKEN_HERE:
         return true;
     default:
-        return lexer_token_is_builtin_type(p->token->kind);
+        return false;
     }
 }
 
@@ -1012,8 +1000,7 @@ static bool call_word(enum token_kind kind)
 static bool opens_type(enum token_kind kind)
 {
     return kind == TOKEN_IDENT || kind == TOKEN_STAR ||
-           kind == TOKEN_QUESTION_STAR || kind == TOKEN_LBRACKET ||
-           lexer_token_is_builtin_type(kind);
+           kind == TOKEN_QUESTION_STAR || kind == TOKEN_LBRACKET;
 }
 
 /* Whether a `+ - * &` in this place is a prefix, which binds to the value

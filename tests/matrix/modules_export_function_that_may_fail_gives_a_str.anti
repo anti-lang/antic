@@ -2,9 +2,10 @@
 //! the result of one that cannot fail has, and a `str` is none. C reads it
 //! through the out pointer.
 
+import anti.c;
 import anti.lang;
 
-export fn name(n: c_int) -> str may fail
+export fn name(n: c.int) -> str may fail
 {
 	if n < 0 {
 		fail "below zero";

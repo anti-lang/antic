@@ -2,11 +2,12 @@
 //! type that C can hold, and the refusal names the result that the function
 //! declares and no parameter.
 
+import anti.c;
 import anti.lang;
 
 export class Named
 {
-	pub n: c_int = 0,
+	pub n: c.int = 0,
 
 	pub fn name(self) -> str may fail
 	{

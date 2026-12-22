@@ -1,10 +1,10 @@
-//! `<` on an `int` and a `uint` is refused: no comparison mixes a signed and an
+//! `<` on an `int` and a `u64` is refused: no comparison mixes a signed and an
 //! unsigned type.
 
 fn main() -> int
 {
 	let a: int = 1;
-	let b: uint = 2;
+	let b: u64 = 2;
 	let c = a < b;
 	return 0;
 }

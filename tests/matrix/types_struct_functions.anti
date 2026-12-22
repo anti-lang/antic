@@ -5,9 +5,12 @@
 //! result of a call take a call of their own, a function of the body calls
 //! another through `self`, and a private function is reached from anywhere in
 //! its module. [T-7] [F-12] [S-10]
+
+import anti.c;
+
 // done: T-6 dev_release
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 struct Counter
 {
@@ -57,16 +60,16 @@ fn main() -> int
 {
 	let c = Counter { };
 	c.bump();
-	printf("value %d\n".ptr, c.value() as c_int);
+	printf("value %d\n".ptr, c.value() as c.int);
 	c.twice();
-	printf("twice %d\n".ptr, c.n as c_int);
+	printf("twice %d\n".ptr, c.n as c.int);
 	through(&c);
-	printf("pointer %d\n".ptr, c.n as c_int);
+	printf("pointer %d\n".ptr, c.n as c.int);
 	let m = Counter.made(5);
 	m.bump();
-	printf("static %d constant %d\n".ptr, m.n as c_int, Counter.START as c_int);
-	printf("literal %d\n".ptr, Counter { n: 2 }.value() as c_int);
-	printf("result %d\n".ptr, Counter.made(3).value() as c_int);
-	printf("private %d %d\n".ptr, c.secret() as c_int, c.hidden_part() as c_int);
+	printf("static %d constant %d\n".ptr, m.n as c.int, Counter.START as c.int);
+	printf("literal %d\n".ptr, Counter { n: 2 }.value() as c.int);
+	printf("result %d\n".ptr, Counter.made(3).value() as c.int);
+	printf("private %d %d\n".ptr, c.secret() as c.int, c.hidden_part() as c.int);
 	return 0;
 }

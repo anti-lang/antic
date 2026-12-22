@@ -6,11 +6,12 @@
 //! and whose `else` ends in a `while true`. A function that returns `never`
 //! ends in a `switch` on an enum. Each prints one line.
 
+import anti.c;
 import anti.lang;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
-extern fn exit(status: c_int) -> never;
+extern fn exit(status: c.int) -> never;
 
 enum Way
 {
@@ -28,7 +29,7 @@ fn value(n: int) -> int may fail
 
 fn stop(n: int) -> never
 {
-	printf("never %d\n".ptr, n as c_int);
+	printf("never %d\n".ptr, n as c.int);
 	exit(0);
 }
 
@@ -120,24 +121,24 @@ fn never_on_an_enum(w: Way, n: int) -> never
 
 fn main() -> int
 {
-	printf("handler forever %d %d\n".ptr, handler_forever(1) as c_int,
-		handler_forever(5) as c_int);
+	printf("handler forever %d %d\n".ptr, handler_forever(1) as c.int,
+		handler_forever(5) as c.int);
 	let hits = 0;
 	let a = handler_in_block(&hits, 2);
 	let b = handler_in_block(&hits, 4);
-	printf("handler in block %d %d %d\n".ptr, a as c_int, b as c_int,
-		hits as c_int);
+	printf("handler in block %d %d %d\n".ptr, a as c.int, b as c.int,
+		hits as c.int);
 	let one = 1;
 	let given = let_else_in_switch(&one, 1) catch {
 		yield -1;
 	};
 	let failed = let_else_in_switch(none, 7) catch e {
-		printf("failed %.*s\n".ptr, e.message.len as c_int, e.message.ptr);
+		printf("failed %.*s\n".ptr, e.message.len as c.int, e.message.ptr);
 		yield -2;
 	};
-	printf("let else %d %d\n".ptr, given as c_int, failed as c_int);
+	printf("let else %d %d\n".ptr, given as c.int, failed as c.int);
 	let none_int: ?int = none;
-	printf("if let %d %d %d\n".ptr, result_in_if_let(1, 0) as c_int,
-		result_in_if_let(6, 0) as c_int, result_in_if_let(none_int, 0) as c_int);
+	printf("if let %d %d %d\n".ptr, result_in_if_let(1, 0) as c.int,
+		result_in_if_let(6, 0) as c.int, result_in_if_let(none_int, 0) as c.int);
 	never_on_an_enum(Way.Back, 4);
 }

@@ -2,10 +2,11 @@
 //! hands a value of the kind to a function of another module and prints what
 //! comes back.
 
+import anti.c;
 import anti.lang;
 import com.example.kinds;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 class Mine
 {
@@ -48,26 +49,26 @@ fn main() -> int
 	printf("u64 %lld\n".ptr, kinds.pass_u64(41) as int);
 	printf("uint %lld\n".ptr, kinds.pass_uint(41) as int);
 	printf("byte %lld\n".ptr, kinds.pass_byte(41) as int);
-	printf("c_char %lld\n".ptr, kinds.pass_c_char(41) as int);
-	printf("c_uchar %lld\n".ptr, kinds.pass_c_uchar(41) as int);
-	printf("c_short %lld\n".ptr, kinds.pass_c_short(41) as int);
-	printf("c_ushort %lld\n".ptr, kinds.pass_c_ushort(41) as int);
-	printf("c_int %lld\n".ptr, kinds.pass_c_int(41) as int);
-	printf("c_uint %lld\n".ptr, kinds.pass_c_uint(41) as int);
-	printf("c_long %lld\n".ptr, kinds.pass_c_long(41) as int);
-	printf("c_ulong %lld\n".ptr, kinds.pass_c_ulong(41) as int);
-	printf("c_longlong %lld\n".ptr, kinds.pass_c_longlong(41) as int);
-	printf("c_ulonglong %lld\n".ptr, kinds.pass_c_ulonglong(41) as int);
-	printf("c_size_t %lld\n".ptr, kinds.pass_c_size_t(41) as int);
-	printf("c_wchar %lld\n".ptr, kinds.pass_c_wchar(41) as int);
+	printf("c.char %lld\n".ptr, kinds.pass_c_char(41) as int);
+	printf("c.uchar %lld\n".ptr, kinds.pass_c_uchar(41) as int);
+	printf("c.short %lld\n".ptr, kinds.pass_c_short(41) as int);
+	printf("c.ushort %lld\n".ptr, kinds.pass_c_ushort(41) as int);
+	printf("c.int %lld\n".ptr, kinds.pass_c_int(41) as int);
+	printf("c.uint %lld\n".ptr, kinds.pass_c_uint(41) as int);
+	printf("c.long %lld\n".ptr, kinds.pass_c_long(41) as int);
+	printf("c.ulong %lld\n".ptr, kinds.pass_c_ulong(41) as int);
+	printf("c.longlong %lld\n".ptr, kinds.pass_c_longlong(41) as int);
+	printf("c.ulonglong %lld\n".ptr, kinds.pass_c_ulonglong(41) as int);
+	printf("c.size_t %lld\n".ptr, kinds.pass_c_size_t(41) as int);
+	printf("c.wchar %lld\n".ptr, kinds.pass_c_wchar(41) as int);
 	printf("i8 below zero %lld u8 at its end %lld\n".ptr, kinds.pass_i8(-2) as int, kinds.pass_u8(254) as int);
-	printf("f32 %.2f f64 %.2f c_float %.2f c_double %.2f\n".ptr, kinds.pass_f32(1.0) as f64,
+	printf("f32 %.2f f64 %.2f c.float %.2f c.double %.2f\n".ptr, kinds.pass_f32(1.0) as f64,
 		kinds.pass_f64(1.0), kinds.pass_c_float(1.5) as f64, kinds.pass_c_double(1.5) as f64);
-	printf("bool %d %d\n".ptr, kinds.pass_bool(true) as c_int, kinds.pass_bool(false) as c_int);
+	printf("bool %d %d\n".ptr, kinds.pass_bool(true) as c.int, kinds.pass_bool(false) as c.int);
 	printf("char %c %c\n".ptr, kinds.pass_char('a') as u32, kinds.pass_char('q') as u32);
 	let s1 = kinds.pass_str("ab");
 	let s2 = kinds.pass_str("abc");
-	printf("str %.*s %.*s\n".ptr, s1.len as c_int, s1.ptr, s2.len as c_int, s2.ptr);
+	printf("str %.*s %.*s\n".ptr, s1.len as c.int, s1.ptr, s2.len as c.int, s2.ptr);
 	let numbers: [3]int = [1, 2, 3];
 	let rest = kinds.pass_slice(numbers[0..3]);
 	printf("slice %lld %lld %lld\n".ptr, rest.len, rest[0], rest[1]);
@@ -75,13 +76,13 @@ fn main() -> int
 	printf("array %lld %lld %lld\n".ptr, turned[0], turned[1], turned[2]);
 	let n = 10;
 	let p = kinds.pass_pointer(&n);
-	printf("pointer %lld %d\n".ptr, *p, (p == &n) as c_int);
+	printf("pointer %lld %d\n".ptr, *p, (p == &n) as c.int);
 	let q = kinds.pass_nullable(&n);
 	let empty = kinds.pass_nullable(none);
-	printf("nullable pointer %lld %d %d\n".ptr, n, (q != none) as c_int, (empty == none) as c_int);
+	printf("nullable pointer %lld %d %d\n".ptr, n, (q != none) as c.int, (empty == none) as c.int);
 	printf("optional %lld %lld\n".ptr, kinds.pass_optional(1) ?? -1, kinds.pass_optional(none) ?? -1);
 	let t = kinds.pass_tuple((1, "one"));
-	printf("tuple %.*s %lld\n".ptr, t.0.len as c_int, t.0.ptr, t.1);
+	printf("tuple %.*s %lld\n".ptr, t.0.len as c.int, t.0.ptr, t.1);
 	let f = kinds.pass_function(next);
 	let g = kinds.pass_function(zero);
 	printf("function %lld %lld\n".ptr, f(4), g(4));
@@ -99,20 +100,20 @@ fn main() -> int
 	let pt = kinds.pass_struct(kinds.Point { x: 1, y: 2 });
 	printf("struct %lld %lld\n".ptr, pt.x, pt.y);
 	let d = kinds.pass_packed(kinds.Dense { tag: 1, wide: 21 });
-	printf("packed struct %d %llu\n".ptr, d.tag as c_int, d.wide);
+	printf("packed struct %d %llu\n".ptr, d.tag as c.int, d.wide);
 	let w = kinds.pass_union(kinds.Word { whole: 0x0203 });
-	printf("union %x %d\n".ptr, w.whole, w.low as c_int);
-	printf("enum %d %d\n".ptr, (kinds.pass_enum(kinds.Level.Low) == kinds.Level.High) as c_int,
-		(kinds.pass_enum(kinds.Level.High) == kinds.Level.Low) as c_int);
+	printf("union %x %d\n".ptr, w.whole, w.low as c.int);
+	printf("enum %d %d\n".ptr, (kinds.pass_enum(kinds.Level.Low) == kinds.Level.High) as c.int,
+		(kinds.pass_enum(kinds.Level.High) == kinds.Level.Low) as c.int);
 	let counter = kinds.Counter { n: 5 };
 	let same = kinds.pass_class(&counter);
-	printf("class %lld %d\n".ptr, same.n, (same == &counter) as c_int);
+	printf("class %lld %d\n".ptr, same.n, (same == &counter) as c.int);
 	let copy = kinds.pass_class_value(counter);
 	printf("class value %lld %lld\n".ptr, copy.n, counter.n);
 	let mine = Mine { };
 	let named = kinds.pass_interface(&mine.named);
 	let name = named.name();
-	printf("interface %.*s\n".ptr, name.len as c_int, name.ptr);
+	printf("interface %.*s\n".ptr, name.len as c.int, name.ptr);
 	let tally = kinds.Tally { };
 	printf("class with an atomic field %lld\n".ptr, kinds.pass_atomic(&tally, 6).add(1));
 	let owned = kinds.make_owned(12);
@@ -120,8 +121,8 @@ fn main() -> int
 	printf("lent value %lld\n".ptr, kinds.pass_lent(&counter, fn(c) { c.n += 30; }));
 	let gp = kinds.pass_generic(kinds.Point { x: 7, y: 8 });
 	printf("generic parameter %lld %lld %.*s %d\n".ptr, kinds.pass_generic(13), gp.y,
-		kinds.pass_generic("text").len as c_int, kinds.pass_generic("text").ptr,
-		kinds.pass_generic<u8>(200) as c_int);
+		kinds.pass_generic("text").len as c.int, kinds.pass_generic("text").ptr,
+		kinds.pass_generic<u8>(200) as c.int);
 	let e = lang.Error.new(14, "fourteen");
 	printf("error %lld\n".ptr, kinds.pass_error(e));
 	delete(e);

@@ -4,9 +4,10 @@
 //! A request larger than a block, and an alignment above the one the blocks
 //! have, take a block of their own. The allocator stays usable after
 //! `free_all`, and its `destruct` gives back what is left.
+import anti.c;
 import anti.mem;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 /// A pointer read as a number, for the test of its alignment.
 union Address
@@ -145,7 +146,7 @@ fn main() -> int
 	if status != 0 {
 		return status;
 	}
-	printf("after destruct: %d\n".ptr, blocks.live as c_int);
+	printf("after destruct: %d\n".ptr, blocks.live as c.int);
 
 	let arena = mem.ArenaAllocator.new(blocks, 128);
 	let a: *mem.Allocator = &arena;
@@ -161,12 +162,12 @@ fn main() -> int
 		return 23;
 	}
 	arena.free_all();
-	printf("after free_all: %d\n".ptr, blocks.live as c_int);
+	printf("after free_all: %d\n".ptr, blocks.live as c.int);
 	let again = a.alloc(40, 16) else { return 22; };
 	fill(again, 40, 3);
-	printf("reused: %d\n".ptr, blocks.live as c_int);
+	printf("reused: %d\n".ptr, blocks.live as c.int);
 	arena.free_all();
-	printf("end: %d\n".ptr, blocks.live as c_int);
+	printf("end: %d\n".ptr, blocks.live as c.int);
 	delete(blocks);
 	return 0;
 }

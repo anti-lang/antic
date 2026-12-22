@@ -3,10 +3,11 @@
 //! the `catch fatal` of `value`, with status 1, before it prints the length of
 //! a match.
 
+import anti.c;
 import anti.lang;
 import anti.regex;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 fn main() -> int
 {
@@ -14,6 +15,6 @@ fn main() -> int
 	let found = regex.find_all("abc", r) catch fatal;
 	printf("before next\n".ptr);
 	let m = found.value();
-	printf("length %d\n".ptr, m.all.len as c_int);
+	printf("length %d\n".ptr, m.all.len as c.int);
 	return 0;
 }

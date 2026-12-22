@@ -4,6 +4,8 @@
 //! seeded random generator and the name of its server, and the functions of a
 //! connection resolve at link.
 
+import anti.c;
+
 extern fn printf(format: ?*byte, ...) -> i32;
 extern fn mbedtls_probe_version() -> i32;
 extern fn mbedtls_probe_sha256() -> i32;
@@ -12,7 +14,7 @@ extern fn mbedtls_probe_linked() -> i32;
 
 fn show(v: i32)
 {
-	printf("%d\n".ptr, v as c_int);
+	printf("%d\n".ptr, v as c.int);
 }
 
 fn main() -> int

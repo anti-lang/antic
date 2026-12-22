@@ -2,13 +2,15 @@
 //! the arm, before the statement after the `switch`, and at a `return`, a
 //! `break` and a `continue` in the arm.
 
+import anti.c;
+
 // [S-21]
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 fn note(n: int)
 {
-	printf("[%d]".ptr, n as c_int);
+	printf("[%d]".ptr, n as c.int);
 }
 
 fn steps(n: int) -> int
@@ -44,7 +46,7 @@ fn main() -> int
 {
 	for n in 0..4 {
 		let got = steps(n);
-		printf(" %d\n".ptr, got as c_int);
+		printf(" %d\n".ptr, got as c.int);
 	}
 	return 0;
 }

@@ -1,7 +1,9 @@
 //! A `for` over a collection with an iterator of its own. A `continue`, a
 //! `break` and a `return` in the body each run the `defer` of the turn.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 class Count
 {
@@ -53,13 +55,13 @@ fn walk(stop: int, log: *int) -> int
 fn main() -> int
 {
 	let log = 0;
-	printf("%d".ptr, walk(3, &log) as c_int);
-	printf(" %d\n".ptr, log as c_int);
+	printf("%d".ptr, walk(3, &log) as c.int);
+	printf(" %d\n".ptr, log as c.int);
 	log = 0;
-	printf("%d".ptr, walk(9, &log) as c_int);
-	printf(" %d\n".ptr, log as c_int);
+	printf("%d".ptr, walk(9, &log) as c.int);
+	printf(" %d\n".ptr, log as c.int);
 	log = 0;
-	printf("%d".ptr, walk(4, &log) as c_int);
-	printf(" %d\n".ptr, log as c_int);
+	printf("%d".ptr, walk(4, &log) as c.int);
+	printf(" %d\n".ptr, log as c.int);
 	return 0;
 }

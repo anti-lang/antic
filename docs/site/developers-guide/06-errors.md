@@ -221,7 +221,9 @@ The three functions below carry one error from `fail` to its handler.
 
 ```anti
 //! name: travel
-extern fn note(code: c_int);
+import anti.c;
+
+extern fn note(code: c.int);
 
 fn half(n: int) -> int may fail
 {
@@ -240,7 +242,7 @@ fn quarter(n: int) -> int may fail
 export fn report(n: int) -> int
 {
 	let q = quarter(n) catch e {
-		note(e.code as c_int);
+		note(e.code as c.int);
 		yield -1;
 	};
 	return q;
@@ -609,7 +611,9 @@ A release build keeps the compare and the branch after every call it does not in
 
 ```anti
 //! name: thr
-extern fn note(code: c_int);
+import anti.c;
+
+extern fn note(code: c.int);
 
 export fn twice(f: fn(int) -> int may fail, n: int) -> int may fail
 {

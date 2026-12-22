@@ -5,12 +5,13 @@
 //! where the room comes from. Keys and values that own memory count the ones
 //! alive, so heavy churn ends with none alive.
 
+import anti.c;
 import anti.collection.{Map};
 import anti.lang;
 import anti.mem;
 import anti.text;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 extern fn anti_lang_Object_copy(object: ?*byte, to: ?*byte);
 
 /// Ends the program where a pointer of the test is `none`.
@@ -132,7 +133,7 @@ fn give_back(p: ?*int)
 
 fn show(s: str)
 {
-	printf("%.*s\n".ptr, s.len as c_int, s.ptr);
+	printf("%.*s\n".ptr, s.len as c.int, s.ptr);
 	free(s.ptr);
 }
 

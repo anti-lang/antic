@@ -1,11 +1,12 @@
 //! An `extern fn remove` of C beside `fs.remove` of `anti.fs`. The two share a
 //! name and live in two modules, so each call reaches its own function.
 
+import anti.c;
 import anti.lang;
 import anti.fs;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
-extern fn remove(path: ?*byte) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
+extern fn remove(path: ?*byte) -> c.int;
 
 fn main() -> int
 {

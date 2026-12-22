@@ -1,7 +1,9 @@
 //! A closure never reaches C: the function pointer of an `extern fn` is one
 //! word and holds no context.
 
-extern fn qsort(base: ?*byte, n: c_size_t, size: c_size_t, order: fn(?*byte, ?*byte) -> c_int);
+import anti.c;
+
+extern fn qsort(base: ?*byte, n: c.size_t, size: c.size_t, order: fn(?*byte, ?*byte) -> c.int);
 
 fn main() -> int
 {

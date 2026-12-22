@@ -3,9 +3,10 @@
 //! and returns for the others, with an error in hand and with a text. The
 //! program prints one line per place and input.
 
+import anti.c;
 import anti.lang;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 class Task
 {
@@ -14,7 +15,7 @@ class Task
 
 fn failed(place: str, e: *lang.Error) -> int
 {
-	printf("%s failed: %d %s\n".ptr, place.ptr, e.code as c_int,
+	printf("%s failed: %d %s\n".ptr, place.ptr, e.code as c.int,
 		e.message.ptr);
 	return -1;
 }
@@ -99,20 +100,20 @@ fn main() -> int
 		let a = in_arm(n) catch e {
 			yield failed("arm", e);
 		};
-		printf("arm %d\n".ptr, a as c_int);
+		printf("arm %d\n".ptr, a as c.int);
 		let b = in_if_let(n) catch e {
 			yield failed("if_let", e);
 		};
-		printf("if_let %d\n".ptr, b as c_int);
+		printf("if_let %d\n".ptr, b as c.int);
 		task.n = n;
 		let w = in_worker(task) catch e {
 			yield failed("worker", e);
 		};
-		printf("worker %d\n".ptr, w as c_int);
+		printf("worker %d\n".ptr, w as c.int);
 		let o = outer.go(n) catch e {
 			yield failed("nested", e);
 		};
-		printf("nested %d\n".ptr, o as c_int);
+		printf("nested %d\n".ptr, o as c.int);
 	}
 	delete(task);
 	return 0;

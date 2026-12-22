@@ -87,7 +87,7 @@ static void field_marks(struct parser *p, struct param *field)
    class. Returns false after an error. */
 static bool field_declaration(struct parser *p, struct param *field)
 {
-    return parser_expect_name(p, &field->name) &&
+    return parser_expect_declared(p, &field->name) &&
            parser_expect(p, TOKEN_COLON) &&
            (field->type = parser_type(p)) != NULL &&
            parser_no_field_clause(p) &&
@@ -164,7 +164,7 @@ static struct item *class_item(struct parser *p, struct item *it)
 
     parser_next(p);
     it->kind = ITEM_CLASS;
-    if (!parser_expect_name(p, &it->name) || !parser_type_params(p, it)) {
+    if (!parser_expect_declared(p, &it->name) || !parser_type_params(p, it)) {
         return NULL;
     }
     /* DESIGN: `align(N)` stays directly after the name, as on a struct,
@@ -228,7 +228,7 @@ static struct item *struct_item(struct parser *p, struct item *it)
 
     it->kind =
         parser_next(p)->kind == TOKEN_UNION ? ITEM_UNION : ITEM_STRUCT;
-    if (!parser_expect_name(p, &it->name) ||
+    if (!parser_expect_declared(p, &it->name) ||
         (it->kind == ITEM_STRUCT && !parser_type_params(p, it))) {
         return NULL;
     }
@@ -303,11 +303,11 @@ static struct item *enum_item(struct parser *p, struct item *it)
 
     parser_next(p);
     it->kind = ITEM_ENUM;
-    if (!parser_expect_name(p, &it->name)) {
+    if (!parser_expect_declared(p, &it->name)) {
         return NULL;
     }
     /* `enum Mode: u8` names the underlying type. Without one the type
-       is c_int, which the checker fills in. */
+       is c.int, which the checker fills in. */
     if (parser_accept(p, TOKEN_COLON) &&
         (it->base = parser_type(p)) == NULL) {
         return NULL;
@@ -334,7 +334,7 @@ static struct item *enum_item(struct parser *p, struct item *it)
             leave_body(p, close);
             return NULL;
         }
-        if (!parser_expect_name(p, &value.name) ||
+        if (!parser_expect_declared(p, &value.name) ||
             (parser_accept(p, TOKEN_ASSIGN) &&
              (value.value = parser_expression(p)) == NULL)) {
             free(values.data);
@@ -390,7 +390,10 @@ static struct item *item_level(struct parser *p)
        stands before fn, after pub, and no other item takes it, since the
        checker holds a worker to rules of its own that only a function can
        meet. */
-    it->worker = parser_accept(p, TOKEN_WORKER);
+    if (parser_is_word(p, parser_peek(p), "worker")) {
+        parser_next(p);
+        it->worker = true;
+    }
     if (it->worker && parser_peek(p)->kind != TOKEN_FN) {
         parser_error_here(p, "`worker` stands before `fn`");
         return NULL;
@@ -420,7 +423,8 @@ static struct item *item_level(struct parser *p)
     case TOKEN_FN:
         parser_next(p);
         it->kind = ITEM_FN;
-        if (!parser_expect_name(p, &it->name) || !parser_type_params(p, it)) {
+        if (!parser_expect_declared(p, &it->name) ||
+            !parser_type_params(p, it)) {
             return NULL;
         }
         if (!parser_params(p, false, &it->variadic, NULL, &it->params,
@@ -444,7 +448,7 @@ static struct item *item_level(struct parser *p)
             parser_skip_declaration(p);
             return NULL;
         }
-        if (!parser_expect_name(p, &it->name)) {
+        if (!parser_expect_declared(p, &it->name)) {
             return NULL;
         }
         if (!parser_params(p, true, &it->variadic, NULL, &it->params,
@@ -483,7 +487,7 @@ static struct item *item_level(struct parser *p)
         }
         parser_next(p);
         it->kind = ITEM_VAR;
-        if (!parser_expect_name(p, &it->name) ||
+        if (!parser_expect_declared(p, &it->name) ||
             !parser_expect(p, TOKEN_COLON) ||
             (it->type = parser_type(p)) == NULL ||
             !parser_expect(p, TOKEN_ASSIGN) ||
@@ -495,7 +499,7 @@ static struct item *item_level(struct parser *p)
     case TOKEN_CONST:
         parser_next(p);
         it->kind = ITEM_CONST;
-        if (!parser_expect_name(p, &it->name) ||
+        if (!parser_expect_declared(p, &it->name) ||
             !parser_expect(p, TOKEN_COLON) ||
             (it->type = parser_type(p)) == NULL ||
             !parser_expect(p, TOKEN_ASSIGN) ||

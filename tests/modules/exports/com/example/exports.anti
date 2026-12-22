@@ -3,20 +3,21 @@
 //! implies `pub`, so another module of Anti reaches each one as it reaches a
 //! public item.
 
+import anti.c;
 import anti.lang;
 
-export const EXPORT_LIMIT: c_int = 8;
+export const EXPORT_LIMIT: c.int = 8;
 export const EXPORT_NAME: str = "exports";
 export const EXPORT_READY: bool = true;
 export const EXPORT_RATIO: f64 = 0.5;
 
 export struct Vec2
 {
-	x: c_int,
-	y: c_int,
+	x: c.int,
+	y: c.int,
 
 	/// The sum of the two parts, which C calls as `Vec2_sum`.
-	pub fn sum(self) -> c_int
+	pub fn sum(self) -> c.int
 	{
 		return self.x + self.y;
 	}
@@ -28,18 +29,18 @@ export union Bits
 	parts: [4]u8,
 }
 
-export fn export_dot(a: Vec2, b: Vec2) -> c_int
+export fn export_dot(a: Vec2, b: Vec2) -> c.int
 {
 	return a.x * b.x + a.y * b.y;
 }
 
 /// A function whose symbol is the C name of a function `Probe.read`.
-export fn Probe_read() -> c_int
+export fn Probe_read() -> c.int
 {
 	return 4;
 }
 
-export fn export_half(n: c_int) -> c_int may fail
+export fn export_half(n: c.int) -> c.int may fail
 {
 	if n % 2 != 0 {
 		fail "odd";
@@ -47,7 +48,7 @@ export fn export_half(n: c_int) -> c_int may fail
 	return n / 2;
 }
 
-export fn export_fill(out: *Vec2, n: c_int)
+export fn export_fill(out: *Vec2, n: c.int)
 {
 	out.x = n;
 	out.y = n + 1;
@@ -55,9 +56,9 @@ export fn export_fill(out: *Vec2, n: c_int)
 
 export class Meter
 {
-	pub total: c_int = 0,
+	pub total: c.int = 0,
 
-	pub fn add(self, n: c_int) -> c_int
+	pub fn add(self, n: c.int) -> c.int
 	{
 		self.total += n;
 		return self.total;
@@ -71,11 +72,11 @@ export class Meter
 
 export struct IntSpan
 {
-	low: c_int,
-	high: c_int,
+	low: c.int,
+	high: c.int,
 }
 
-export fn export_width(s: IntSpan) -> c_int
+export fn export_width(s: IntSpan) -> c.int
 {
 	return s.high - s.low;
 }

@@ -4,11 +4,12 @@
 //! field as nested JSON arrays, one per level, `[[1, 2], [3, 4]]` for a
 //! `[2][2]int`. `Object.deserialize` reads both back, and fails when the count
 //! of a tuple or of any level of an array differs from the one its type has.
+import anti.c;
 import anti.io;
 import anti.mem;
 import anti.text;
 
-extern fn printf(fmt: ?*byte, ...) -> c_int;
+extern fn printf(fmt: ?*byte, ...) -> c.int;
 
 struct Point
 {
@@ -26,9 +27,9 @@ class Record
 	pub rows: [2][1]Point = [[Point { x: 0, y: 0 }], [Point { x: 0, y: 0 }]],
 }
 
-fn b(v: bool) -> c_int
+fn b(v: bool) -> c.int
 {
-	return v as c_int;
+	return v as c.int;
 }
 
 /// Read text back, or `none` where it fails.

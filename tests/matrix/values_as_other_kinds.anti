@@ -1,7 +1,9 @@
 //! `as` on the kinds that are no plain numbers. A line `-- bool_char_enum`
 //! stands before the output.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 // `as` on a `bool`, a `char` and an enum. A `bool` converts to every integer
 // type as 0 or 1. A `char` converts to `u32` and back. An enum converts to and
@@ -38,7 +40,7 @@ const YES_U8: u8 = YES as u8;
 const YES_U16: u16 = YES as u16;
 const YES_U32: u32 = YES as u32;
 const YES_U64: u64 = YES as u64;
-const YES_UINT: uint = YES as uint;
+const YES_UINT: u64 = YES as u64;
 const YES_BYTE: byte = YES as byte;
 const NO_I8: i8 = NO as i8;
 const NO_U64: u64 = NO as u64;
@@ -67,18 +69,18 @@ fn bool_char_enum_part(args: []str) -> int
 	let zero = args.len - 1;
 	let yes = truth(zero);
 	let no = !yes;
-	printf("bool i8 %d %d\n".ptr, YES_I8 as c_int, yes as i8 as c_int);
-	printf("bool i16 %d %d\n".ptr, YES_I16 as c_int, yes as i16 as c_int);
-	printf("bool i32 %d %d\n".ptr, YES_I32 as c_int, yes as i32 as c_int);
+	printf("bool i8 %d %d\n".ptr, YES_I8 as c.int, yes as i8 as c.int);
+	printf("bool i16 %d %d\n".ptr, YES_I16 as c.int, yes as i16 as c.int);
+	printf("bool i32 %d %d\n".ptr, YES_I32 as c.int, yes as i32 as c.int);
 	printf("bool i64 %lld %lld\n".ptr, YES_I64, yes as i64);
 	printf("bool int %lld %lld\n".ptr, YES_INT, yes as int);
-	printf("bool u8 %d %d\n".ptr, YES_U8 as c_int, yes as u8 as c_int);
-	printf("bool u16 %d %d\n".ptr, YES_U16 as c_int, yes as u16 as c_int);
+	printf("bool u8 %d %d\n".ptr, YES_U8 as c.int, yes as u8 as c.int);
+	printf("bool u16 %d %d\n".ptr, YES_U16 as c.int, yes as u16 as c.int);
 	printf("bool u32 %u %u\n".ptr, YES_U32, yes as u32);
 	printf("bool u64 %llu %llu\n".ptr, YES_U64, yes as u64);
-	printf("bool uint %llu %llu\n".ptr, YES_UINT, yes as uint);
-	printf("bool byte %d %d\n".ptr, YES_BYTE as c_int, yes as byte as c_int);
-	printf("false i8 %d %d\n".ptr, NO_I8 as c_int, no as i8 as c_int);
+	printf("bool uint %llu %llu\n".ptr, YES_UINT, yes as u64);
+	printf("bool byte %d %d\n".ptr, YES_BYTE as c.int, yes as byte as c.int);
+	printf("false i8 %d %d\n".ptr, NO_I8 as c.int, no as i8 as c.int);
 	printf("false u64 %llu %llu\n".ptr, NO_U64, no as u64);
 
 	let letter = 'a';
@@ -92,11 +94,11 @@ fn bool_char_enum_part(args: []str) -> int
 	let write = Mode.Write;
 	let low = Level.Low;
 	printf("enum int %lld %lld\n".ptr, EMPTY_INT, empty as int);
-	printf("enum u8 %d %d\n".ptr, EMPTY_U8 as c_int, empty as u8 as c_int);
+	printf("enum u8 %d %d\n".ptr, EMPTY_U8 as c.int, empty as u8 as c.int);
 	printf("enum f64 %g %g\n".ptr, EMPTY_F64, empty as f64);
 	printf("enum of u8 int %lld %lld\n".ptr, WRITE_INT, write as int);
-	printf("enum of u8 i16 %d %d\n".ptr, WRITE_I8_WIDE as c_int,
-		write as i16 as c_int);
+	printf("enum of u8 i16 %d %d\n".ptr, WRITE_I8_WIDE as c.int,
+		write as i16 as c.int);
 	printf("enum of i16 int %lld %lld\n".ptr, LOW_INT, low as int);
 	printf("enum of i16 f32 %g %g\n".ptr, LOW_F32 as f64, low as f32 as f64);
 
@@ -104,9 +106,9 @@ fn bool_char_enum_part(args: []str) -> int
 	let square = (two - 1) as Kind;
 	let read = (two as u8 - 1) as Mode;
 	let high = (300.0 * (two as f64 - 1.0)) as i16 as Level;
-	printf("int enum %d\n".ptr, (square == Kind.Square) as c_int);
-	printf("u8 enum %d\n".ptr, (read == Mode.Read) as c_int);
-	printf("f64 enum %d\n".ptr, (high == Level.High) as c_int);
+	printf("int enum %d\n".ptr, (square == Kind.Square) as c.int);
+	printf("u8 enum %d\n".ptr, (read == Mode.Read) as c.int);
+	printf("f64 enum %d\n".ptr, (high == Level.High) as c.int);
 	return 0;
 }
 

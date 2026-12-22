@@ -3,9 +3,10 @@
 //! is the same program in C, with a buffer that grows as the runtime's does and
 //! the digits written as `append_int` writes them.
 
+import anti.c;
 import anti.text;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 fn main() -> int
 {

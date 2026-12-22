@@ -8,21 +8,22 @@
 //! `to_bytes` and `to_text` copy, and `to_text` fails on bytes that are no
 //! valid UTF-8.
 
+import anti.c;
 import anti.lang;
 import anti.regex;
 import anti.text;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 fn show(label: str, data: []byte)
 {
-	printf("%.*s [".ptr, label.len as c_int, label.ptr);
+	printf("%.*s [".ptr, label.len as c.int, label.ptr);
 	for i in 0..data.len {
 		let b = data[i];
 		if b >= 0x20 && b < 0x7F {
-			printf("%c".ptr, b as c_int);
+			printf("%c".ptr, b as c.int);
 		} else {
-			printf("\\x%02X".ptr, b as c_int);
+			printf("\\x%02X".ptr, b as c.int);
 		}
 	}
 	printf("]\n".ptr);
@@ -30,7 +31,7 @@ fn show(label: str, data: []byte)
 
 fn count(label: str, n: int)
 {
-	printf("%.*s %lld\n".ptr, label.len as c_int, label.ptr, n);
+	printf("%.*s %lld\n".ptr, label.len as c.int, label.ptr, n);
 }
 
 fn mode()
@@ -164,13 +165,13 @@ fn conversions()
 	count("bytes", bytes.len);
 	bytes[0] = 0x48;
 	let back = bytes.to_text() catch fatal;
-	printf("%.*s %.*s\n".ptr, text.len as c_int, text.ptr, back.len as c_int,
+	printf("%.*s %.*s\n".ptr, text.len as c.int, text.ptr, back.len as c.int,
 		back.ptr);
 	free(back.ptr);
 	free(bytes.ptr);
 	let bad = x"61 C3";
 	let t = bad.to_text() catch e {
-		printf("%.*s\n".ptr, e.message.len as c_int, e.message.ptr);
+		printf("%.*s\n".ptr, e.message.len as c.int, e.message.ptr);
 		yield "";
 	};
 	count("left", t.len);

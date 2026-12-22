@@ -6,7 +6,9 @@
 //! which `anti_rt_dup` makes. A case of `faults_memory.faults` refuses one
 //! allocation, through the variable `ANTI_FAULT` of `src/rt/fault.h`.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 struct Wide align(64)
 {
@@ -49,12 +51,12 @@ fn main() -> int
 	let h = Holder { counts: []i32 { ptr: room, len: 2 } };
 	h.counts[0] = 4;
 	let c = twin(h);
-	printf("copy %d\n".ptr, c.counts[0] as c_int);
+	printf("copy %d\n".ptr, c.counts[0] as c.int);
 	let b = Boxed { inner: alloc Inner { n: 5 } };
 	let d = twin(b);
 	let inner = d.inner else {
 		return 1;
 	};
-	printf("object %d\n".ptr, inner.n as c_int);
+	printf("object %d\n".ptr, inner.n as c.int);
 	return 0;
 }

@@ -1,7 +1,9 @@
 //! An `extern fn` is not exported. One with `export` after `extern` gets one
 //! message, at `export`.
 
-extern export fn abs(n: c_int) -> c_int;
+import anti.c;
+
+extern export fn abs(n: c.int) -> c.int;
 
 fn main() -> int
 {

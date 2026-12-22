@@ -1,12 +1,14 @@
 //! A field default of a generic class that names an `extern fn` of the module
 //! is no constant expression. A library file could carry no such default.
 
-extern fn abs(n: c_int) -> c_int;
+import anti.c;
+
+extern fn abs(n: c.int) -> c.int;
 
 class Holder<T>
 {
 	pub item: T,
-	pub call: fn(c_int) -> c_int = abs,
+	pub call: fn(c.int) -> c.int = abs,
 }
 
 fn main() -> int

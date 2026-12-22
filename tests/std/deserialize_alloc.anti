@@ -10,10 +10,11 @@
 //! every block at once. `Scratch` takes memory of its own in its `construct`
 //! and `Holder` holds a resource, and four module variables count that each is
 //! given back.
+import anti.c;
 import anti.mem;
 import anti.text;
 
-extern fn printf(fmt: ?*byte, ...) -> c_int;
+extern fn printf(fmt: ?*byte, ...) -> c.int;
 
 /// The most blocks that `Kept` lends.
 const ROOM: int = 32;
@@ -209,7 +210,7 @@ class Branch
 fn tally(when: str)
 {
 	printf("%s: taken %d, given %d, opened %d, closed %d\n".ptr, when.ptr,
-		taken as c_int, given as c_int, opened as c_int, closed as c_int);
+		taken as c.int, given as c.int, opened as c.int, closed as c.int);
 }
 
 /// The text that the default `serialize` writes for a tree with a string in
@@ -265,14 +266,14 @@ fn main() -> int
 		return 7;
 	}
 	printf("kept: %d lent, %d live, strings kept %d\n".ptr,
-		kept.lent as c_int, kept.live as c_int,
-		strings_kept(t, &kept) as c_int);
+		kept.lent as c.int, kept.live as c.int,
+		strings_kept(t, &kept) as c.int);
 	tally("before delete");
 	delete(t, &kept);
 	tally("after delete");
-	printf("after delete: %d live\n".ptr, kept.live as c_int);
+	printf("after delete: %d live\n".ptr, kept.live as c.int);
 	kept.free_all();
-	printf("after free_all: %d live\n".ptr, kept.live as c_int);
+	printf("after free_all: %d live\n".ptr, kept.live as c.int);
 
 	/* The weight is no number, so the text fails after four blocks, and
 	   deserialize gives each of them back. */
@@ -281,8 +282,8 @@ fn main() -> int
 		"{\"type\":\"Branch\",\"title\":\"oak\",\"left\":{\"type\":\"Leaf\",\"name\":\"low\",\"weight\":\"x\"}}",
 		&failed);
 	printf("failed: none %d, %d lent, %d live\n".ptr,
-		(refused == none) as c_int, failed.lent as c_int,
-		failed.live as c_int);
+		(refused == none) as c.int, failed.lent as c.int,
+		failed.live as c.int);
 
 	let behind = Kept.new();
 	let lender = Lender { to: &behind };
@@ -290,12 +291,12 @@ fn main() -> int
 	if lent == none || !(lent is *Tree) {
 		return 5;
 	}
-	printf("lender: %d lent, strings kept %d\n".ptr, behind.lent as c_int,
-		strings_kept(lent as *Tree, &behind) as c_int);
+	printf("lender: %d lent, strings kept %d\n".ptr, behind.lent as c.int,
+		strings_kept(lent as *Tree, &behind) as c.int);
 	delete(lent as *Tree, &lender);
-	printf("after delete through the lender: %d live\n".ptr, behind.live as c_int);
+	printf("after delete through the lender: %d live\n".ptr, behind.live as c.int);
 	behind.free_all();
-	printf("after free_all: %d live\n".ptr, behind.live as c_int);
+	printf("after free_all: %d live\n".ptr, behind.live as c.int);
 
 	let counting = Counting { };
 	let arena = mem.ArenaAllocator.new(&counting, 4096);
@@ -304,12 +305,12 @@ fn main() -> int
 		return 4;
 	}
 	let a = from_arena as *Tree;
-	printf("arena: %.*s, %d live\n".ptr, a.title.len as c_int, a.title.ptr,
-		counting.live as c_int);
+	printf("arena: %.*s, %d live\n".ptr, a.title.len as c.int, a.title.ptr,
+		counting.live as c.int);
 	delete(a, &arena);
-	printf("after delete over the arena: %d live\n".ptr, counting.live as c_int);
+	printf("after delete over the arena: %d live\n".ptr, counting.live as c.int);
 	arena.free_all();
-	printf("after free_all: %d live\n".ptr, counting.live as c_int);
+	printf("after free_all: %d live\n".ptr, counting.live as c.int);
 	tally("at the end");
 	return 0;
 }

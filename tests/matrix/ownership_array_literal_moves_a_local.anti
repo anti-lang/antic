@@ -7,7 +7,9 @@
 //! values alive with the array and after its block, so a teardown that is
 //! missed or runs twice shows.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 class Leaf
 {
@@ -85,9 +87,9 @@ fn row(n: int) -> [2]Key
 	return [key(n), key(n + 100)];
 }
 
-fn alive() -> c_int
+fn alive() -> c.int
 {
-	return (Key.live.load() + Counted.live.load()) as c_int;
+	return (Key.live.load() + Counted.live.load()) as c.int;
 }
 
 fn of_counted()
@@ -95,15 +97,15 @@ fn of_counted()
 	let a = counted(1);
 	let b = counted(2);
 	let xs = [a, b, counted(3)];
-	printf("a class with a destruct: %d %d %d, alive %d\n".ptr, xs[0].n as c_int, xs[1].n as c_int,
-		xs[2].n as c_int, alive());
+	printf("a class with a destruct: %d %d %d, alive %d\n".ptr, xs[0].n as c.int, xs[1].n as c.int,
+		xs[2].n as c.int, alive());
 }
 
 fn of_keys()
 {
 	let a = key(1);
 	let xs = [key(2), a];
-	printf("a class with an own field: %d %d, alive %d\n".ptr, xs[0].n as c_int, xs[1].n as c_int,
+	printf("a class with an own field: %d %d, alive %d\n".ptr, xs[0].n as c.int, xs[1].n as c.int,
 		alive());
 }
 
@@ -111,43 +113,43 @@ fn of_pairs()
 {
 	let a = pair(1);
 	let xs = [a, pair(2)];
-	printf("an owning struct: %d %d, alive %d\n".ptr, xs[0].k.n as c_int, xs[1].k.n as c_int, alive());
+	printf("an owning struct: %d %d, alive %d\n".ptr, xs[0].k.n as c.int, xs[1].k.n as c.int, alive());
 }
 
 fn of_tuples()
 {
 	let a = tuple(1);
 	let xs = [a, tuple(2)];
-	printf("an owning tuple: %d %d, alive %d\n".ptr, xs[0].0.n as c_int, xs[1].0.n as c_int, alive());
+	printf("an owning tuple: %d %d, alive %d\n".ptr, xs[0].0.n as c.int, xs[1].0.n as c.int, alive());
 }
 
 fn of_optionals()
 {
 	let a = maybe(1);
 	let xs = [a, maybe(2)];
-	printf("an owning optional: %d %d, alive %d\n".ptr, (xs[0] != none) as c_int,
-		(xs[1] != none) as c_int, alive());
+	printf("an owning optional: %d %d, alive %d\n".ptr, (xs[0] != none) as c.int,
+		(xs[1] != none) as c.int, alive());
 }
 
 fn of_rows()
 {
 	let a = row(1);
 	let xs = [a, row(2)];
-	printf("an owning array: %d %d, alive %d\n".ptr, xs[0][1].n as c_int, xs[1][0].n as c_int, alive());
+	printf("an owning array: %d %d, alive %d\n".ptr, xs[0][1].n as c.int, xs[1][0].n as c.int, alive());
 }
 
 fn later_element()
 {
 	let a = key(7);
 	let xs = [a, key(a.n + 1)];
-	printf("a later element reads the local: %d %d, alive %d\n".ptr, xs[0].n as c_int,
-		xs[1].n as c_int, alive());
+	printf("a later element reads the local: %d %d, alive %d\n".ptr, xs[0].n as c.int,
+		xs[1].n as c.int, alive());
 }
 
 fn of_a_parameter(own k: Key) -> int
 {
 	let xs = [k, key(10)];
-	printf("an own parameter: %d %d, alive %d\n".ptr, xs[0].n as c_int, xs[1].n as c_int, alive());
+	printf("an own parameter: %d %d, alive %d\n".ptr, xs[0].n as c.int, xs[1].n as c.int, alive());
 	return xs[0].n;
 }
 
@@ -169,7 +171,7 @@ fn on_one_path(yes: bool)
 	let a = key(30);
 	if yes {
 		let xs = [a, key(31)];
-		printf("on one path: %d, alive %d\n".ptr, xs[0].n as c_int, alive());
+		printf("on one path: %d, alive %d\n".ptr, xs[0].n as c.int, alive());
 	}
 	printf("after the path: alive %d\n".ptr, alive());
 }
@@ -178,7 +180,7 @@ fn of_numbers()
 {
 	let n = 5;
 	let xs = [n, n + 1];
-	printf("a local that owns nothing stays: %d %d %d\n".ptr, xs[0] as c_int, xs[1] as c_int, n as c_int);
+	printf("a local that owns nothing stays: %d %d %d\n".ptr, xs[0] as c.int, xs[1] as c.int, n as c.int);
 }
 
 fn main() -> int
@@ -193,13 +195,13 @@ fn main() -> int
 	printf("after the blocks: alive %d\n".ptr, alive());
 	later_element();
 	let n = of_a_parameter(key(9));
-	printf("after the function: %d, alive %d\n".ptr, n as c_int, alive());
+	printf("after the function: %d, alive %d\n".ptr, n as c.int, alive());
 	let g = in_a_generic<Key>(key(11), key(12));
 	let h = in_a_generic<int>(13, 14);
-	printf("in a generic: %d %d %d %d, alive %d\n".ptr, g[0].n as c_int, g[1].n as c_int, h[0] as c_int,
-		h[1] as c_int, alive());
+	printf("in a generic: %d %d %d %d, alive %d\n".ptr, g[0].n as c.int, g[1].n as c.int, h[0] as c.int,
+		h[1] as c.int, alive());
 	let r = returned();
-	printf("returned: %d %d, alive %d\n".ptr, r[0].n as c_int, r[1].n as c_int, alive());
+	printf("returned: %d %d, alive %d\n".ptr, r[0].n as c.int, r[1].n as c.int, alive());
 	on_one_path(true);
 	on_one_path(false);
 	of_numbers();

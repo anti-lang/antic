@@ -5,7 +5,9 @@
 //! `T(args)`. A bitfield of a base class is reached from the object, where
 //! every class of the chain starts.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 class Base
 {
@@ -26,8 +28,8 @@ class Packed inherits Base
 
 fn show(name: str, p: *Packed)
 {
-	printf("%s %d %d %d %d\n".ptr, name.ptr, p.low as c_int,
-		p.flag as c_int, p.high as c_int, p.mid as c_int);
+	printf("%s %d %d %d %d\n".ptr, name.ptr, p.low as c.int,
+		p.flag as c.int, p.high as c.int, p.mid as c.int);
 }
 
 fn main() -> int

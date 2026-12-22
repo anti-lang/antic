@@ -6,7 +6,9 @@
 //! fn hash`. A pointer to a struct reaches the struct, as the call of a method
 //! does.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 struct Point
 {
@@ -70,9 +72,9 @@ struct Entry
 	level: u8 : 5,
 }
 
-fn same(a: u64, b: u64) -> c_int
+fn same(a: u64, b: u64) -> c.int
 {
-	return (a == b) as c_int;
+	return (a == b) as c.int;
 }
 
 fn main() -> int
@@ -88,18 +90,18 @@ fn main() -> int
 
 	let ada = Name { text: "ada" };
 	let bob = Name { text: "bob" };
-	printf("own %llu %d %d\n".ptr, ada.hash(), (ada == bob) as c_int,
+	printf("own %llu %d %d\n".ptr, ada.hash(), (ada == bob) as c.int,
 		same(ada.hash(), bob.hash()));
 
 	let c = Counter { count: 3, label: 4 };
 	let d = Counter { count: 3, label: 4 };
 	let e = Counter { count: 4, label: 3 };
-	printf("class %d %d %d\n".ptr, c.equals(&d) as c_int, same(c.hash(),
+	printf("class %d %d %d\n".ptr, c.equals(&d) as c.int, same(c.hash(),
 		d.hash()), same(c.hash(), e.hash()));
 	let t = Tally { count: 1, label: 2, extra: 3 };
 	let u = Tally { count: 1, label: 2, extra: 3 };
 	let w = Tally { count: 1, label: 2, extra: 4 };
-	printf("chain %d %d %d\n".ptr, t.equals(&u) as c_int, same(t.hash(),
+	printf("chain %d %d %d\n".ptr, t.equals(&u) as c.int, same(t.hash(),
 		u.hash()), same(t.hash(), w.hash()));
 	let b = Badge { number: 7 };
 	printf("badge %llu\n".ptr, b.hash());

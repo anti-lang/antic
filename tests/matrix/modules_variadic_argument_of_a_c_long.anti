@@ -1,12 +1,14 @@
-//! R128 of "Rules of 2026-10-13": a `c_long` and a `c_ulong` are variadic
+//! R128 of "Rules of 2026-10-13": a `c.long` and a `c.ulong` are variadic
 //! arguments, whose width follows the target as the `long` of C does.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 fn main() -> int
 {
-	let value: c_long = -7;
-	let count: c_ulong = 8;
+	let value: c.long = -7;
+	let count: c.ulong = 8;
 	printf("%ld %lu\n".ptr, value, count);
 	return 0;
 }

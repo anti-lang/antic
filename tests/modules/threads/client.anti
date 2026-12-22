@@ -3,23 +3,24 @@
 //! here. A direct import brings the names `add` and `sum`, and `threads.keep`
 //! and `threads.count` name a worker by its module.
 
+import anti.c;
 import anti.lang;
 import com.example.threads.{add, sum};
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 fn main() -> int
 {
-	printf("atomic_places %d %d\n".ptr, threads.lib_atomic_places(1) as c_int, threads.generic_atomic_places<i16>(2, 7) as c_int);
-	printf("atomic_arithmetic %d %d\n".ptr, threads.lib_atomic_arithmetic(1) as c_int, threads.generic_atomic_arithmetic<i16>(2, 7) as c_int);
+	printf("atomic_places %d %d\n".ptr, threads.lib_atomic_places(1) as c.int, threads.generic_atomic_places<i16>(2, 7) as c.int);
+	printf("atomic_arithmetic %d %d\n".ptr, threads.lib_atomic_arithmetic(1) as c.int, threads.generic_atomic_arithmetic<i16>(2, 7) as c.int);
 	let t = alloc threads.Task { n: 40 };
-	printf("worker %d\n".ptr, add(t, 2) as c_int);
+	printf("worker %d\n".ptr, add(t, 2) as c.int);
 	let numbers = [1, 2, 3, 4];
-	printf("slices %d %d\n".ptr, sum(numbers[0..2], 10) as c_int,
-		sum(numbers[2..4], 10) as c_int);
+	printf("slices %d %d\n".ptr, sum(numbers[0..2], 10) as c.int,
+		sum(numbers[2..4], 10) as c.int);
 	let result = threads.keep(t, 3);
-	printf("qualified worker %d %d\n".ptr, result as c_int, t.n as c_int);
-	printf("qualified slice %d\n".ptr, threads.count(numbers[0..4]) as c_int);
+	printf("qualified worker %d %d\n".ptr, result as c.int, t.n as c.int);
+	printf("qualified slice %d\n".ptr, threads.count(numbers[0..4]) as c.int);
 	delete(t);
 	return 0;
 }

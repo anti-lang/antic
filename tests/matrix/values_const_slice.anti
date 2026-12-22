@@ -1,6 +1,8 @@
 //! A `const` of the kind slice is refused: its value is no constant expression.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 fn on_slice()
 {

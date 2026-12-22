@@ -4,7 +4,9 @@
 //! leak check: the count of the leaves alive and the count of the teardowns of
 //! the keys, which a second teardown of the same key would raise.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 class Leaf
 {
@@ -86,8 +88,8 @@ fn tuple_generic<T>(own x: T, n: int) -> (T, int)
 
 fn check(name: str)
 {
-	printf("%.*s: torn %d, leaves %d\n".ptr, name.len as c_int, name.ptr,
-		Key.torn.load() as c_int, Leaf.live.load() as c_int);
+	printf("%.*s: torn %d, leaves %d\n".ptr, name.len as c.int, name.ptr,
+		Key.torn.load() as c.int, Leaf.live.load() as c.int);
 }
 
 fn main() -> int
@@ -95,44 +97,44 @@ fn main() -> int
 	{
 		let k = key(1);
 		let t = (k, 1);
-		printf("tuple %d\n".ptr, t.0.number() as c_int);
+		printf("tuple %d\n".ptr, t.0.number() as c.int);
 	}
 	check("tuple let");
 	{
 		let k = key(2);
 		let p = Pair { k: k, n: 2 };
-		printf("struct %d\n".ptr, p.k.number() as c_int);
+		printf("struct %d\n".ptr, p.k.number() as c.int);
 	}
 	check("struct let");
 	{
 		let k = key(3);
 		let h = Holder { k: k };
-		printf("class %d\n".ptr, h.k.number() as c_int);
+		printf("class %d\n".ptr, h.k.number() as c.int);
 	}
 	check("class let");
 	{
 		let t = tuple_of(5);
-		printf("tuple returned %d\n".ptr, t.0.number() as c_int);
+		printf("tuple returned %d\n".ptr, t.0.number() as c.int);
 	}
 	check("tuple returned");
 	{
 		let p = pair_of(6);
-		printf("struct returned %d\n".ptr, p.k.number() as c_int);
+		printf("struct returned %d\n".ptr, p.k.number() as c.int);
 	}
 	check("struct returned");
 	{
 		let t = tuple_own(key(7), 7);
-		printf("own tuple %d\n".ptr, t.0.number() as c_int);
+		printf("own tuple %d\n".ptr, t.0.number() as c.int);
 	}
 	check("own tuple");
 	{
 		let t = tuple_generic<Key>(key(8), 8);
-		printf("generic tuple %d\n".ptr, t.0.number() as c_int);
+		printf("generic tuple %d\n".ptr, t.0.number() as c.int);
 	}
 	check("generic tuple");
 	{
 		let t = tuple_generic<int>(9, 9);
-		printf("generic plain %d %d\n".ptr, t.0 as c_int, t.1 as c_int);
+		printf("generic plain %d %d\n".ptr, t.0 as c.int, t.1 as c.int);
 	}
 	check("generic plain");
 	return 0;

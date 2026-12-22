@@ -2,17 +2,18 @@
 //! with `self` reads a value through a pointer. Each line names the method and
 //! what it gave.
 
+import anti.c;
 import anti.lang;
 import anti.regex;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 /// Print the first group of `m` and whether the second took part.
 fn show(m: *Match)
 {
 	let g = m.group(1);
-	printf("group %.*s\n".ptr, g.len as c_int, g.ptr);
-	printf("took_part %d\n".ptr, m.took_part(2) as c_int);
+	printf("group %.*s\n".ptr, g.len as c.int, g.ptr);
+	printf("took_part %d\n".ptr, m.took_part(2) as c.int);
 }
 
 fn main() -> int

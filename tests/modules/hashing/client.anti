@@ -3,9 +3,10 @@
 //! that reaches the `operator fn hash` of the library may have effects, so its
 //! dropped result gets no warning `unused-result`.
 
+import anti.c;
 import com.example.keys;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 struct Entry
 {
@@ -13,9 +14,9 @@ struct Entry
 	tag: keys.Tag<int>,
 }
 
-fn same(a: u64, b: u64) -> c_int
+fn same(a: u64, b: u64) -> c.int
 {
-	return (a == b) as c_int;
+	return (a == b) as c.int;
 }
 
 fn main() -> int
@@ -43,24 +44,24 @@ fn main() -> int
 	n.hash();
 	e.hash();
 	printf("tuple %d\n".ptr, same(keys.with_one("x"), ("x", 1).hash()));
-	printf("larger %d\n".ptr, keys.larger(4, 9) as c_int);
-	printf("equal %d %d\n".ptr, (e == f) as c_int, (f == f) as c_int);
+	printf("larger %d\n".ptr, keys.larger(4, 9) as c.int);
+	printf("equal %d %d\n".ptr, (e == f) as c.int, (f == f) as c.int);
 	let t = keys.Tag<int> { item: 3, mark: 1 };
 	let u = keys.Tag<int> { item: 4, mark: 1 };
-	printf("tags %d %d\n".ptr, keys.same_tags(t, t) as c_int,
-		keys.same_tags(t, u) as c_int);
-	printf("pairs %d %d\n".ptr, keys.same_pair((1, "x"), (1, "x")) as c_int,
-		keys.same_pair((1, "x"), (1, "y")) as c_int);
+	printf("tags %d %d\n".ptr, keys.same_tags(t, t) as c.int,
+		keys.same_tags(t, u) as c.int);
+	printf("pairs %d %d\n".ptr, keys.same_pair((1, "x"), (1, "x")) as c.int,
+		keys.same_pair((1, "x"), (1, "y")) as c.int);
 	let l = keys.Label { text: "ab" };
 	let k = keys.Label { text: "ax" };
 	let x = keys.Boxed<int> { item: 3 };
 	let y = keys.Boxed<int> { item: 4 };
-	printf("shared %d %d %d\n".ptr, (l == k) as c_int, (x == x) as c_int,
-		(x == y) as c_int);
+	printf("shared %d %d %d\n".ptr, (l == k) as c.int, (x == x) as c.int,
+		(x == y) as c.int);
 	let a = keys.Coded { code: keys.Code { n: 12 }, mark: 1 };
 	let b = keys.Coded { code: keys.Code { n: 22 }, mark: 1 };
 	let c = keys.Coded { code: keys.Code { n: 23 }, mark: 1 };
-	printf("pick %d %d\n".ptr, keys.pick(a, b, 1, 0) as c_int,
-		keys.pick(a, c, 1, 0) as c_int);
+	printf("pick %d %d\n".ptr, keys.pick(a, b, 1, 0) as c.int,
+		keys.pick(a, c, 1, 0) as c.int);
 	return 0;
 }

@@ -5,9 +5,10 @@
 //! are passed twice, since a test for `none` and an index on such a temporary
 //! have programs of their own.
 
+import anti.c;
 import anti.lang;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 class Counted
 {
@@ -86,9 +87,9 @@ fn row(n: int) -> [2]Key
 }
 
 /// The values alive now.
-fn alive() -> c_int
+fn alive() -> c.int
 {
-	return (Key.live.load() + Counted.live.load()) as c_int;
+	return (Key.live.load() + Counted.live.load()) as c.int;
 }
 
 fn peek_counted(x: Counted) -> int
@@ -102,7 +103,7 @@ fn in_counted()
 	let before = alive();
 	let n = counted(2).n;
 	let m = peek_counted(counted(3));
-	printf("temporary of a class with a destruct: %d %d, alive %d then %d\n".ptr, n as c_int, m as c_int, before,
+	printf("temporary of a class with a destruct: %d %d, alive %d then %d\n".ptr, n as c.int, m as c.int, before,
 		alive());
 }
 
@@ -117,7 +118,7 @@ fn in_key()
 	let before = alive();
 	let n = key(2).n;
 	let m = peek_key(key(3));
-	printf("temporary of a class with an own field: %d %d, alive %d then %d\n".ptr, n as c_int, m as c_int, before,
+	printf("temporary of a class with an own field: %d %d, alive %d then %d\n".ptr, n as c.int, m as c.int, before,
 		alive());
 }
 
@@ -132,7 +133,7 @@ fn in_pair()
 	let before = alive();
 	let n = pair(2).k.n;
 	let m = peek_pair(pair(3));
-	printf("temporary of an owning struct: %d %d, alive %d then %d\n".ptr, n as c_int, m as c_int, before,
+	printf("temporary of an owning struct: %d %d, alive %d then %d\n".ptr, n as c.int, m as c.int, before,
 		alive());
 }
 
@@ -147,7 +148,7 @@ fn in_tuple()
 	let before = alive();
 	let n = tuple(2).0.n;
 	let m = peek_tuple(tuple(3));
-	printf("temporary of an owning tuple: %d %d, alive %d then %d\n".ptr, n as c_int, m as c_int, before,
+	printf("temporary of an owning tuple: %d %d, alive %d then %d\n".ptr, n as c.int, m as c.int, before,
 		alive());
 }
 
@@ -162,7 +163,7 @@ fn in_maybe()
 	let before = alive();
 	let n = peek_maybe(maybe(2));
 	let m = peek_maybe(maybe(3));
-	printf("temporary of an owning optional: %d %d, alive %d then %d\n".ptr, n as c_int, m as c_int, before,
+	printf("temporary of an owning optional: %d %d, alive %d then %d\n".ptr, n as c.int, m as c.int, before,
 		alive());
 }
 
@@ -177,7 +178,7 @@ fn in_row()
 	let before = alive();
 	let n = peek_row(row(2));
 	let m = peek_row(row(3));
-	printf("temporary of an owning array: %d %d, alive %d then %d\n".ptr, n as c_int, m as c_int, before,
+	printf("temporary of an owning array: %d %d, alive %d then %d\n".ptr, n as c.int, m as c.int, before,
 		alive());
 }
 

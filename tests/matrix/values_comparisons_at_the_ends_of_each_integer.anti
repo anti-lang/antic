@@ -2,7 +2,9 @@
 //! bounds near the ends of the type: the low end is inside, the high end and
 //! the value below the low end are outside.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 fn in_i8(x: i8) -> int
 {
@@ -68,7 +70,7 @@ fn in_u64(x: u64) -> int
 	return 0;
 }
 
-fn in_uint(x: uint) -> int
+fn in_uint(x: u64) -> int
 {
 	if x >= 0xFFFFFFFFFFFFFFF0 && x < 0xFFFFFFFFFFFFFFFF {
 		return 1;
@@ -78,23 +80,23 @@ fn in_uint(x: uint) -> int
 
 fn main() -> int
 {
-	printf("%d %d %d\n".ptr, in_i8(-3) as c_int, in_i8(3) as c_int,
-		in_i8(-4) as c_int);
-	printf("%d %d %d\n".ptr, in_i16(-300) as c_int, in_i16(300) as c_int,
-		in_i16(-301) as c_int);
-	printf("%d %d %d\n".ptr, in_i32(-70000) as c_int, in_i32(70000) as c_int,
-		in_i32(-70001) as c_int);
-	printf("%d %d %d\n".ptr, in_i64(-5000000000) as c_int, in_i64(5000000000) as c_int,
-		in_i64(-5000000001) as c_int);
-	printf("%d %d %d\n".ptr, in_u8(250) as c_int, in_u8(255) as c_int,
-		in_u8(249) as c_int);
-	printf("%d %d %d\n".ptr, in_u16(65000) as c_int, in_u16(65535) as c_int,
-		in_u16(64999) as c_int);
-	printf("%d %d %d\n".ptr, in_u32(4000000000) as c_int, in_u32(4294967295) as c_int,
-		in_u32(3999999999) as c_int);
-	printf("%d %d %d\n".ptr, in_u64(0xFFFFFFFFFFFFFFF0) as c_int, in_u64(0xFFFFFFFFFFFFFFFF) as c_int,
-		in_u64(0xFFFFFFFFFFFFFFEF) as c_int);
-	printf("%d %d %d\n".ptr, in_uint(0xFFFFFFFFFFFFFFF0) as c_int, in_uint(0xFFFFFFFFFFFFFFFF) as c_int,
-		in_uint(0xFFFFFFFFFFFFFFEF) as c_int);
+	printf("%d %d %d\n".ptr, in_i8(-3) as c.int, in_i8(3) as c.int,
+		in_i8(-4) as c.int);
+	printf("%d %d %d\n".ptr, in_i16(-300) as c.int, in_i16(300) as c.int,
+		in_i16(-301) as c.int);
+	printf("%d %d %d\n".ptr, in_i32(-70000) as c.int, in_i32(70000) as c.int,
+		in_i32(-70001) as c.int);
+	printf("%d %d %d\n".ptr, in_i64(-5000000000) as c.int, in_i64(5000000000) as c.int,
+		in_i64(-5000000001) as c.int);
+	printf("%d %d %d\n".ptr, in_u8(250) as c.int, in_u8(255) as c.int,
+		in_u8(249) as c.int);
+	printf("%d %d %d\n".ptr, in_u16(65000) as c.int, in_u16(65535) as c.int,
+		in_u16(64999) as c.int);
+	printf("%d %d %d\n".ptr, in_u32(4000000000) as c.int, in_u32(4294967295) as c.int,
+		in_u32(3999999999) as c.int);
+	printf("%d %d %d\n".ptr, in_u64(0xFFFFFFFFFFFFFFF0) as c.int, in_u64(0xFFFFFFFFFFFFFFFF) as c.int,
+		in_u64(0xFFFFFFFFFFFFFFEF) as c.int);
+	printf("%d %d %d\n".ptr, in_uint(0xFFFFFFFFFFFFFFF0) as c.int, in_uint(0xFFFFFFFFFFFFFFFF) as c.int,
+		in_uint(0xFFFFFFFFFFFFFFEF) as c.int);
 	return 0;
 }

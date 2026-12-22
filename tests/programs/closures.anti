@@ -4,9 +4,10 @@
 //! reference, a `keep` parameter stores a named function, and a worker takes a
 //! function that captures nothing.
 
+import anti.c;
 import anti.lang;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 struct Point
 {
@@ -226,7 +227,7 @@ fn main() -> int
 		failed = true;
 		yield -1;
 	};
-	printf("%lld %lld %d\n".ptr, half, none_left, failed as c_int);
+	printf("%lld %lld %d\n".ptr, half, none_left, failed as c.int);
 
 	// A function that captures nothing reaches a worker.
 	printf("%lld\n".ptr, map_sum(all, fn(n) { return n * 3; }));

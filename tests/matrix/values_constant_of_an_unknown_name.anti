@@ -1,6 +1,6 @@
 //! A constant whose value names nothing the module declares.
 
-const A: int = missing + 1;
+const A: int = nothing + 1;
 
 fn main() -> int
 {

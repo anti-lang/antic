@@ -2,7 +2,9 @@
 //! the path of its function, by R003 of the rules of 2026-10-13, so no `return`
 //! follows it.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 enum Kind
 {
@@ -24,6 +26,6 @@ fn name(k: Kind) -> int
 
 fn main() -> int
 {
-	printf("%d %d\n".ptr, name(Kind.A) as c_int, name(Kind.B) as c_int);
+	printf("%d %d\n".ptr, name(Kind.A) as c.int, name(Kind.B) as c.int);
 	return 0;
 }

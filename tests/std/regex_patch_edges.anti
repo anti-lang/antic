@@ -6,21 +6,22 @@
 //! names the first of them, as `src/rt/regex.h` says, so the second place keeps
 //! its bytes.
 
+import anti.c;
 import anti.lang;
 import anti.regex;
 import anti.text;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 fn show(label: str, n: int, data: []byte)
 {
-	printf("%.*s %lld [".ptr, label.len as c_int, label.ptr, n);
+	printf("%.*s %lld [".ptr, label.len as c.int, label.ptr, n);
 	for i in 0..data.len {
 		let b = data[i];
 		if b >= 0x20 && b < 0x7F {
-			printf("%c".ptr, b as c_int);
+			printf("%c".ptr, b as c.int);
 		} else {
-			printf("\\x%02X".ptr, b as c_int);
+			printf("\\x%02X".ptr, b as c.int);
 		}
 	}
 	printf("]\n".ptr);
@@ -43,7 +44,7 @@ fn fail_name(e: *lang.Error) -> str
 fn failed(label: str, e: *lang.Error)
 {
 	let name = fail_name(e);
-	printf("%.*s %.*s\n".ptr, label.len as c_int, label.ptr, name.len as c_int,
+	printf("%.*s %.*s\n".ptr, label.len as c.int, label.ptr, name.len as c.int,
 		name.ptr);
 }
 

@@ -2,9 +2,10 @@
 //! of the call yields the value the place then holds, as the handler of a `let`
 //! does. A `construct` that succeeds gives the place its object.
 
+import anti.c;
 import anti.lang;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 class Kid
 {
@@ -23,10 +24,10 @@ class Kid
 fn show(name: str, k: ?*Kid)
 {
 	if let found = k {
-		printf("%.*s %d\n".ptr, name.len as c_int, name.ptr, found.n as c_int);
+		printf("%.*s %d\n".ptr, name.len as c.int, name.ptr, found.n as c.int);
 		delete(found);
 	} else {
-		printf("%.*s none\n".ptr, name.len as c_int, name.ptr);
+		printf("%.*s none\n".ptr, name.len as c.int, name.ptr);
 	}
 }
 

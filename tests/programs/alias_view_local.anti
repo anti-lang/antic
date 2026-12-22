@@ -7,7 +7,9 @@
 //! the type the memory holds. The test runs in release mode, where the loads
 //! and stores carry !tbaa.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 extern fn getenv(name: ?*byte) -> ?*byte;
 
 struct Pair
@@ -40,12 +42,12 @@ fn either(p: *byte, other: *byte) -> *byte
 	return p;
 }
 
-fn as_bits(x: *f32, spare: *byte) -> float
+fn as_bits(x: *f32, spare: *byte) -> f64
 {
 	*x = 1.0;
 	let bits = either(x as *byte, spare) as *u32;
 	*bits = 0x40490fdb;
-	return *x as float;
+	return *x as f64;
 }
 
 fn as_other(ps: *[2]Pair, spare: *byte) -> int

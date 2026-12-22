@@ -3,7 +3,9 @@
 //! reuse the value of the first load. S17 of the second audit printed 2, the
 //! `v` of `n.link`.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 extern fn calloc(count: u64, size: u64) -> ?*Node;
 
 struct Node
@@ -28,7 +30,7 @@ fn main() -> int
 	c.v = 3;
 	let b = Node { link: c, v: 2 };
 	let a = Node { link: &b, v: 1 };
-	printf("%d\n".ptr, second(&a) as c_int);
+	printf("%d\n".ptr, second(&a) as c.int);
 	free(c);
 	return 0;
 }

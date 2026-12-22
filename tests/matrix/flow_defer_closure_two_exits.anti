@@ -1,7 +1,9 @@
 //! A `defer` whose statement holds a closure, in a function with two exits. The
 //! deferred statement stands at both, and each runs the closure once.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 fn each(count: int, f: fn(int))
 {
@@ -29,7 +31,7 @@ fn main() -> int
 	let got = 0;
 	for n in 1..4 {
 		run(n, &got);
-		printf("%d\n".ptr, got as c_int);
+		printf("%d\n".ptr, got as c.int);
 	}
 	return 0;
 }

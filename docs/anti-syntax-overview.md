@@ -2,7 +2,7 @@
 
 Every feature of the language in one place, each with what it does and an example where one helps. The rules are in `docs/decisions.md`, `docs/anti-object-model.md` and `docs/anti-language-additions.md`. This overview follows them and adds nothing. Where a feature is not built yet, its section says so.
 
-The test `overview_examples` runs every `anti` block of this page through the front end of antic, so an example that stops compiling fails the suite. A block that declares `main` is built and run as well, and the `text` block after it holds what the program prints. A block that opens with `anti refused` shows a program that antic refuses, and its line `//! error:` holds the text of the message the test expects. A block that opens with `anti not-built` shows a feature that is not built yet, and the test passes over it. The last sentence of its section names that feature. A hidden block before an example declares the names the example uses without showing them. The test writes `import anti.lang;` before every block that lacks it, so a block names `lang.Error` without the import. A file of its own writes that line.
+The test `overview_examples` runs every `anti` block of this page through the front end of antic, so an example that stops compiling fails the suite. A block that declares `main` is built and run as well, and the `text` block after it holds what the program prints. A block that opens with `anti refused` shows a program that antic refuses, and its line `//! error:` holds the text of the message the test expects. A block that opens with `anti not-built` shows a feature that is not built yet, and the test passes over it. The last sentence of its section names that feature. A hidden block before an example declares the names the example uses without showing them. The names of `anti.lang` need no import, and a file imports `anti.c` before it names a C type.
 
 Contents:
 
@@ -138,11 +138,11 @@ Two other lines stand at module level. `link framework "CoreAudio";` names a fra
 
 ## Types
 
-Sized numbers `i8 i16 i32 i64 u8 u16 u32 u64 f32 f64`, with `int` for `i64`, `uint` for `u64`, `float` for `f64`, `byte` for `u8`. `bool`. `char`, a 32-bit Unicode scalar. `str`, immutable UTF-8, pointer plus length, NUL-terminated outside its length. A file name the system gives keeps its bytes where they are no UTF-8, so it still opens the file. `==` compares the text of two `str` values, `<` compares their bytes, which for UTF-8 is the order of the code points, and a `str` meets `eq`, `lt` and `hash`. Fixed arrays `[N]T`. Slices `[]T`, pointer plus length. Pointers `*T` and nullable pointers `?*T`. Optional values `?T` of any type, and `??T` is a `?T` whose value is a `?T`. Function pointers `fn(i32) -> i32` and nullable ones `?fn(i32) -> i32`. Tuples `(int, str)`, anonymous structs with C layout. Structs, enums, classes. No implicit conversions between numbers.
+Sized numbers `i8 i16 i32 i64 u8 u16 u32 u64 f32 f64`, with `int` for `i64` and `byte` for `u8`. `bool`. `char`, a 32-bit Unicode scalar. `str`, immutable UTF-8, pointer plus length, NUL-terminated outside its length. A file name the system gives keeps its bytes where they are no UTF-8, so it still opens the file. `==` compares the text of two `str` values, `<` compares their bytes, which for UTF-8 is the order of the code points, and a `str` meets `eq`, `lt` and `hash`. Fixed arrays `[N]T`. Slices `[]T`, pointer plus length. Pointers `*T` and nullable pointers `?*T`. Optional values `?T` of any type, and `??T` is a `?T` whose value is a `?T`. Function pointers `fn(i32) -> i32` and nullable ones `?fn(i32) -> i32`. Tuples `(int, str)`, anonymous structs with C layout. Structs, enums, classes. No implicit conversions between numbers.
 
 A slice and a `str` have `.len`, an `int`, and `.ptr`, a `?*T` or a `?*byte`, both read-only. An array has `.len` alone. The length `N` of `[N]T` is a constant `int` of at least 1. A length computed from `size_of` stands in the type of a field or a local alone, and the `.len` of such an array is no constant. `s[i]` on a `str` is a `byte`, and `s[lo..hi]` is a `[]byte`. `a[lo..hi]` on an array or a slice is a `[]T`, and both bounds are required.
 
-The compiler declares `Object`, `Regex`, `ByteRegex`, `Match`, `ByteMatch` and the constraint `Float` in `anti.lang`, and the source of `anti.lang` declares the rest of the root. The C types for bindings are `c_char c_uchar c_short c_ushort c_int c_uint c_long c_ulong c_longlong c_ulonglong c_size_t c_float c_double c_wchar`. `c_long`, `c_ulong` and `c_wchar` take the width of the target. A `void *` of C is a `*byte`, and a `?*byte` where it may be `NULL`.
+The compiler declares `Object`, `Regex`, `ByteRegex`, `Match`, `ByteMatch` and the constraint `Float` in `anti.lang`, and the source of `anti.lang` declares the rest of the root. The C types for bindings are the names of the module `anti.c`, which `import anti.c;` brings in as `c`: `c.char c.uchar c.short c.ushort c.int c.uint c.long c.ulong c.longlong c.ulonglong c.size_t c.float c.double c.wchar`. `c.long`, `c.ulong` and `c.wchar` take the width of the target. A `void *` of C is a `*byte`, and a `?*byte` where it may be `NULL`.
 
 <!-- overview: context, docs-style:ignore
 ```anti
@@ -169,7 +169,7 @@ let word: [size_of(i64)]byte = [0; size_of(i64)];
 
 ## Literals
 
-Integers in decimal and hex with `_` separators, and no `0b` or `0o` prefix. A decimal literal other than `0` does not start with `0`. Floats with digits on both sides of `.` and an optional exponent, `1.0e9`, so `1e9` is no literal. Characters `'q'` with the escapes of a string. Strings `"..."` with the escapes `\n \r \t \\ \" \' \0 \xHH \u{H}`, where `\u{}` takes one to six hex digits. In a `str` or a `char` `\xHH` stops at 7F and `\0` is refused, and a byte string takes both. `r"..."` raw, `b"..."` bytes, `br"..."` raw bytes. Hash delimiters `#"..."#` on every form but `x"..."`, for quotes inside. Interpolation `f"..."` with format specifications, and `rf"..."` for interpolation without escapes. The text of an `f"..."` is memory of the C library, freed with `free(s.ptr)`, and text that should live in an `ArenaAllocator` is built with `anti.text.Builder`, whose `take_in(from)` takes the allocator. Bytes in hex `x"00 AB CC"`. A pattern literal `re"..."`, see [Regular expressions](#regular-expressions). The prefixes are `r`, `b`, `br`, `f`, `rf`, `x` and `re`, one meaning each, and `fr"` is refused with a message that names `rf"`. Arrays `[1, 2, 3]` and the repeat `[v; n]`, which copies `v` into `n` elements. A slice from a pointer `[]T { ptr: p, len: n }`. `true`, `false`, `none`. Literals take their type from context, and without one an integer literal is an `int` and a float literal a `float`.
+Integers in decimal and hex with `_` separators, and no `0b` or `0o` prefix. A decimal literal other than `0` does not start with `0`. Floats with digits on both sides of `.` and an optional exponent, `1.0e9`, so `1e9` is no literal. Characters `'q'` with the escapes of a string. Strings `"..."` with the escapes `\n \r \t \\ \" \' \0 \xHH \u{H}`, where `\u{}` takes one to six hex digits. In a `str` or a `char` `\xHH` stops at 7F and `\0` is refused, and a byte string takes both. `r"..."` raw, `b"..."` bytes, `br"..."` raw bytes. Hash delimiters `#"..."#` on every form but `x"..."`, for quotes inside. Interpolation `f"..."` with format specifications, and `rf"..."` for interpolation without escapes. The text of an `f"..."` is memory of the C library, freed with `free(s.ptr)`, and text that should live in an `ArenaAllocator` is built with `anti.text.Builder`, whose `take_in(from)` takes the allocator. Bytes in hex `x"00 AB CC"`. A pattern literal `re"..."`, see [Regular expressions](#regular-expressions). The prefixes are `r`, `b`, `br`, `f`, `rf`, `x` and `re`, one meaning each, and `fr"` is refused with a message that names `rf"`. Arrays `[1, 2, 3]` and the repeat `[v; n]`, which copies `v` into `n` elements. A slice from a pointer `[]T { ptr: p, len: n }`. `true`, `false`, `none`. Literals take their type from context, and without one an integer literal is an `int` and a float literal an `f64`.
 
 <!-- overview: context, docs-style:ignore
 ```anti
@@ -523,7 +523,9 @@ Positional arguments first, named ones after in any order. No overloading by sig
 `-> never` refuses a reachable end and a `return` in the body, and no value has the type. Its call ends the path of the caller as `return` does.
 
 ```anti
-extern fn exit(status: c_int) -> never;
+import anti.c;
+
+extern fn exit(status: c.int) -> never;
 
 fn half(n: int) -> int
 {
@@ -727,7 +729,7 @@ let p = Point { x: 1 };
 
 ## Enums
 
-A named integer type with C layout, over `c_int` unless the declaration names the type. A value without `=` follows the one before it, and every value fits the underlying type. The expression after `=` names the values before it by their bare names, as numbers of the underlying type, `All = Read | Write`, and a later value is refused. `as` converts an enum to any numeric type and an integer to an enum, and a dev build checks a conversion to an enum. A float and a value of another enum convert to an enum through an integer. `==` and `!=` compare two values, and `switch` takes them with their type.
+A named integer type with C layout, over `c.int` unless the declaration names the type. A value without `=` follows the one before it, and every value fits the underlying type. The expression after `=` names the values before it by their bare names, as numbers of the underlying type, `All = Read | Write`, and a later value is refused. `as` converts an enum to any numeric type and an integer to an enum, and a dev build checks a conversion to an enum. A float and a value of another enum convert to an enum through an integer. `==` and `!=` compare two values, and `switch` takes them with their type.
 
 ```anti
 enum Kind { Circle, Square, Empty }
@@ -739,7 +741,7 @@ let m = 2 as Kind;
 if k != m { }
 ```
 
-An enum without values compiles, with the size of `c_int`. Two values may share a number, and a `switch` refuses two arms that name them both. An enum body takes functions and constants after its values. A function there takes `self` as a pointer to the enum, and `s.rank()` passes `&s`. A constant is `Speed.LIMIT`.
+An enum without values compiles, with the size of `c.int`. Two values may share a number, and a `switch` refuses two arms that name them both. An enum body takes functions and constants after its values. A function there takes `self` as a pointer to the enum, and `s.rank()` passes `&s`. A constant is `Speed.LIMIT`.
 
 ```anti
 import anti.io;
@@ -1317,27 +1319,29 @@ struct Color { r: u8, g: u8, b: u8, a: u8 }
 ```
 -->
 ```anti
-extern fn printf(fmt: ?*byte, ...) -> c_int;
-extern fn DrawCircleV(center: Vector2, radius: c_float, color: Color);
+import anti.c;
 
-export fn dot(a: Vec2, b: Vec2) -> c_int { return a.x * b.x + a.y * b.y; }
-export struct Vec2 { x: c_int, y: c_int }
+extern fn printf(fmt: ?*byte, ...) -> c.int;
+extern fn DrawCircleV(center: Vector2, radius: c.float, color: Color);
+
+export fn dot(a: Vec2, b: Vec2) -> c.int { return a.x * b.x + a.y * b.y; }
+export struct Vec2 { x: c.int, y: c.int }
 export union Bits { whole: u32, parts: [4]u8 }
-export const LIMIT: c_int = 8;
+export const LIMIT: c.int = 8;
 export enum Mode: u8 { Read, Write }
 
 export class Counter
 {
-	pub n: c_int = 0,
+	pub n: c.int = 0,
 
-	pub fn get(self) -> c_int { return self.n; }
+	pub fn get(self) -> c.int { return self.n; }
 }
 
 link framework "CoreAudio";
 link linux "X11";
 ```
 
-`extern fn` declares a C function. Every pointer of one is `?*T`, `...` declares a variadic one, whose arguments are integers of 32 or 64 bits, `c_long` and `c_ulong` among them, `f64` or pointers, and `may fail` and `export` are refused on it. Its signature takes C types alone: a `str`, a slice, a tuple, an optional value and an `own` parameter are refused, and a `char` passes as a 32-bit integer. One C function has one signature in a program, and a second `extern fn` of its name with another one is refused. `export` on `fn`, `struct`, `union`, `class`, `enum` and `const` implies `pub` and puts the item into the C header, a function under its unmangled name and an enum as a C enum. The signature of an `export fn` and the fields of an `export struct` or `export union` use sized integers, `int`, `uint`, `float`, `bool`, the C types, pointers to such types, exported structs and unions, and function pointers of such signatures. `char`, `str`, slices, arrays by value and non-exported structs are refused, and a field may be a fixed array of an allowed type. An `export const` has a numeric type, `bool` or `str`. An exported name that `<stdbool.h>`, `<stddef.h>` or `<stdint.h>` defines, as `SIZE_MAX`, is refused. An `export fn` of a class body is `pub` as well, and `export` before an `operator fn` is refused, since C has no operators. `link framework "Name";` links a macOS program against a framework of Apple's SDK, and `link linux "Name";` a Linux program against a library of the glibc sysroot. A Linux program that reaches a `link linux` line links dynamically against glibc 2.35, and every other one statically against musl.
+`extern fn` declares a C function. Every pointer of one is `?*T`, `...` declares a variadic one, whose arguments are integers of 32 or 64 bits, `c.long` and `c.ulong` among them, `f64` or pointers, and `may fail` and `export` are refused on it. Its signature takes C types alone: a `str`, a slice, a tuple, an optional value and an `own` parameter are refused, and a `char` passes as a 32-bit integer. One C function has one signature in a program, and a second `extern fn` of its name with another one is refused. `export` on `fn`, `struct`, `union`, `class`, `enum` and `const` implies `pub` and puts the item into the C header, a function under its unmangled name and an enum as a C enum. The signature of an `export fn` and the fields of an `export struct` or `export union` use sized integers, `int`, `f32`, `f64`, `bool`, the C types, pointers to such types, exported structs and unions, and function pointers of such signatures. `char`, `str`, slices, arrays by value and non-exported structs are refused, and a field may be a fixed array of an allowed type. An `export const` has a numeric type, `bool` or `str`. An exported name that `<stdbool.h>`, `<stddef.h>` or `<stdint.h>` defines, as `SIZE_MAX`, is refused. An `export fn` of a class body is `pub` as well, and `export` before an `operator fn` is refused, since C has no operators. `link framework "Name";` links a macOS program against a framework of Apple's SDK, and `link linux "Name";` a Linux program against a library of the glibc sysroot. A Linux program that reaches a `link linux` line links dynamically against glibc 2.35, and every other one statically against musl.
 
 `anti bind raylib_api.json` and `anti bind --clang header.h` generate bindings. `anti build --lib static|shared` builds a library with a header. A name of the header that C or C++ reserves gets a trailing `_`, and an `export fn` with such a name is refused. A tuple of the header writes the length before each user type name, `anti_tuple_int_7my_type`. A class is exported with its layout, tables, `anti_<Class>_init`, `anti_<Class>_construct` for a `construct` with arguments, and the dispatch wrappers. `embed("file")` puts a file's bytes in the binary. Not built yet: `embed`.
 
@@ -1346,12 +1350,14 @@ link linux "X11";
 `target.os`, `target.cpu` and `target.mode` are constants. A `switch` on them is allowed at module level and must cover every value or carry `else`. The back end keeps one arm.
 
 ```anti not-built
+import anti.c;
+
 switch target.os {
 	Os.Windows => {
 		extern fn GetTickCount64() -> u64;
 	},
 	else => {
-		extern fn clock_gettime(id: c_int, ts: *Timespec) -> c_int;
+		extern fn clock_gettime(id: c.int, ts: *Timespec) -> c.int;
 	},
 }
 ```
@@ -1736,9 +1742,11 @@ The options of `antic` that this page names, and the ones that decide how a prog
 
 ## Reserved words
 
-Keywords: `abstract alloc as assert atomic break catch class concrete const continue defer delete destroy do dup else enum export extern fail false fn for free here if implements import inherits is let none pub return self size_of static struct super switch tests true try union while worker yield`. The type names are keywords as well: `bool byte char f32 f64 float i8 i16 i32 i64 int str u8 u16 u32 u64 uint` and the C types `c_char c_uchar c_short c_ushort c_int c_uint c_long c_ulong c_longlong c_ulonglong c_size_t c_float c_double c_wchar`. `thread` is reserved, and no rule of the grammar accepts it. `null` is refused with a message that names `none`.
+Keywords, 41 words: `abstract alloc as assert break catch class concrete const continue defer delete do else enum export extern fail false fn for if implements import in inherits interface let none pub return self size_of struct switch tests true try union while yield`. Seven more words stay reserved until the forms that take them leave the language: `atomic destroy dup free here is static`. `null` is refused with a message that names `none`, and `++`, `--` and `?:` with the form to write.
 
-Contextual words: `packed align by in own operator keep allow lent`, `fatal` after `catch`, `may fail` after a signature, `never` after `->`, and `link framework` and `link linux` at module level. `alloc`, `free` and `union` name a function of a class after `fn` and a member after `.`. `super` names a member after `.` alone, as in `self.super`.
+Contextual words, each a word only where it stands: `align` after a struct or union name, `allow` before a statement or item, `by` in a `for` range, `fatal` after `catch`, `framework` after `link`, `keep` before a parameter, `link` at module level, `may` before `fail` after a signature, `never` after `->`, `operator` before `fn` in a body, `own` before a field, `packed` before `struct` or `union`, `super` after `self.`, and `worker` before `fn`. Elsewhere each is an identifier. A class holds its base as `super`, so no member of a class takes that name. `alloc`, `free` and `union` name a function of a class after `fn` and a member after `.`.
+
+Type names: `bool byte char f32 f64 i8 i16 i32 i64 int str u8 u16 u32 u64` are identifiers that `anti.lang` declares. Every name of `anti.lang` is visible in every module without an import. A declaration that reuses a type name is refused. Any other name of `anti.lang`, such as `Match` or `Error`, may be declared again. The declaration hides it in its module, where `lang.Error` still reaches it. The C types are `char uchar short ushort int u64 long ulong longlong ulonglong size_t f64 double wchar` of the module `anti.c`, as `c.int` after `import anti.c;`.
 
 Tokens beside the operators of C: `:: => -> .. ... ?* ??`, `as?`, the wrapping forms `+% -% *%`, their compound assignments `+%= -%= *%=`, `<` and `>` around type parameters and type arguments with `>>` closing two lists, `?` before any type, and `.{` of a direct import.
 

@@ -1,1 +1,1 @@
-modules_export_and_internal.anti:3:8: error: `internal` is no level, an item or a member is `pub` or private to its module
+modules_export_and_internal.anti:5:8: error: `internal` is no level, an item or a member is `pub` or private to its module

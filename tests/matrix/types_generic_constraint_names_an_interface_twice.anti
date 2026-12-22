@@ -1,6 +1,8 @@
 //! A constraint that names one interface twice holds it once.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 abstract class Shape
 {
@@ -26,6 +28,6 @@ fn area_of<T: Shape + Shape>(x: *T) -> int
 fn main() -> int
 {
 	let s = Square { };
-	printf("%d\n".ptr, area_of<Square>(&s) as c_int);
+	printf("%d\n".ptr, area_of<Square>(&s) as c.int);
 	return 0;
 }

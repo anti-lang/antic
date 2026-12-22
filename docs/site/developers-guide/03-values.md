@@ -27,14 +27,14 @@ The scalar types have fixed widths, and four of them have a second name.
 | Type | Second name | Bits | Values |
 |---|---|---|---|
 | `i8`, `i16`, `i32`, `i64` | `int` for `i64` | 8 to 64 | signed, two's complement |
-| `u8`, `u16`, `u32`, `u64` | `byte` for `u8`, `uint` for `u64` | 8 to 64 | unsigned |
-| `f32`, `f64` | `float` for `f64` | 32, 64 | IEEE 754 binary |
+| `u8`, `u16`, `u32`, `u64` | `byte` for `u8` | 8 to 64 | unsigned |
+| `f32`, `f64` | | 32, 64 | IEEE 754 binary |
 | `bool` | | 8 | `true` and `false` |
 | `char` | | 32 | one Unicode scalar value |
 
-The compound types are `str`, the array `[N]T`, the slice `[]T` and the pointers `*T` and `?*T`. The optional `?T`, the function type `fn(A) -> R` and the tuple `(A, B)` complete them. The C types `c_int`, `c_long` and the others exist for bindings and stand in [chapter 17]({{% relref "17-c-interop" %}}).
+The compound types are `str`, the array `[N]T`, the slice `[]T` and the pointers `*T` and `?*T`. The optional `?T`, the function type `fn(A) -> R` and the tuple `(A, B)` complete them. The C types `c.int`, `c.long` and the others exist for bindings and stand in [chapter 17]({{% relref "17-c-interop" %}}).
 
-A literal has no suffix. It takes its type from where it stands, and an integer literal without such a context is an `int`, a float literal a `float`.
+A literal has no suffix. It takes its type from where it stands, and an integer literal without such a context is an `int`, a float literal an `f64`.
 
 | Literal | Forms | Rules |
 |---|---|---|
@@ -86,7 +86,7 @@ let x: i8 = 300;
 ```
 
 ```anti refused
-//! error: invalid character in numeric literal
+//! error: a float literal needs digits on both sides of `.`
 let big = 1e9;
 ```
 
@@ -230,7 +230,7 @@ fn main() -> int
 	show("i32", size_of(i32));
 	show("int", size_of(int));
 	show("f32", size_of(f32));
-	show("float", size_of(float));
+	show("f64", size_of(f64));
 	show("char", size_of(char));
 	show("*int", size_of(*int));
 	show("[4]i16", size_of([4]i16));
@@ -247,7 +247,7 @@ i16           2
 i32           4
 int           8
 f32           4
-float         8
+f64           8
 char          4
 *int          8
 [4]i16        8
@@ -274,7 +274,7 @@ The width of an integer is a choice of memory. `int` is the type of every length
 
 For a Java programmer:
 
-- `int` is 64 bits and `float` is 64 bits. The 32-bit types are `i32` and `f32`.
+- `int` is 64 bits. The 32-bit types are `i32` and `f32`.
 - `char` is 32 bits and holds a whole code point, never half of a surrogate pair.
 - `byte` is unsigned, 0 to 255.
 - No widening happens by itself. An `i32` passed where an `int` is expected is an error.
@@ -668,7 +668,7 @@ let b = !a;
 ```
 
 ```anti refused
-//! error: expected `;`
+//! error: `?:` is no operator of Anti
 let x = 1;
 let y = x > 0 ? 1 : 2;
 ```
@@ -883,7 +883,7 @@ shift count out of range for <<\00"
 The checker refuses each of the following.
 
 ```anti refused
-//! error: `+%` needs integer operands, found `float`
+//! error: `+%` needs integer operands, found `f64`
 let a = 1.5;
 let b = a +% a;
 ```
@@ -895,13 +895,13 @@ let v = -u;
 ```
 
 ```anti refused
-//! error: `%` needs integer operands, found `float`
+//! error: `%` needs integer operands, found `f64`
 let a = 1.5;
 let b = a % 2.0;
 ```
 
 ```anti refused
-//! error: expected an expression
+//! error: `++` is no operator of Anti, write `+= 1`
 let x = 5;
 let y = x++;
 ```
@@ -1009,7 +1009,7 @@ For a C programmer:
 - A signed overflow is defined: a stop in dev mode, a wrap in release mode. The compiler never assumes that it cannot happen.
 - A narrow unsigned type is not promoted. `200 + 100` in a `u8` is 44.
 - A shift by the width or more and a division by zero are defined in release mode, as the table gives them.
-- Unsigned overflow is never checked. A `uint` that goes below 0 wraps in a dev build too.
+- Unsigned overflow is never checked. A `u64` that goes below 0 wraps in a dev build too.
 
 For a C++ programmer:
 
@@ -1024,7 +1024,7 @@ For a C++ programmer:
 
 ### The feature
 
-`f32` and `f64` are the two float types, and `float` is a second name for `f64`. A float literal without a context is a `float`.
+`f32` and `f64` are the two float types. A float literal without a context is an `f64`.
 
 The operators are `+ - * /`, unary `-` and the six comparisons. `%` takes no float. Arithmetic follows IEEE 754 on every target: a division by zero gives an infinity, `0.0 / 0.0` gives a NaN, and nothing is checked in any build. A comparison with a NaN is false, except `!=`, which is true.
 
@@ -1065,7 +1065,7 @@ fn say(line: str)
 
 fn main(args: []str) -> int
 {
-	let one = args.len as float;
+	let one = args.len as f64;
 	let zero = one - 1.0;
 	let third: f32 = (one as f32) / 3.0;
 	say(f"f32 1/3 = {third}");
@@ -1109,7 +1109,7 @@ let y = x * 2.5;
 ```
 
 ```anti refused
-//! error: the operands of `<` have the types `int` and `float`
+//! error: the operands of `<` have the types `int` and `f64`
 let a = 7;
 let b = 2.0;
 let c = a < b;
@@ -1162,19 +1162,19 @@ Where it lives: `src/antic/llvm_emit_function.c` writes the float instructions. 
 
 A dev build and a release build compute the same float results, since neither adds a check or a fast-math flag.
 
-The width is a choice of precision and memory. `float` holds 15 to 17 significant decimal digits and is the type of a float literal without a context. `f32` holds 6 to 9 in half the bytes. A scalar operation costs one instruction at either width. `f32` pays in an array and in data for a C library, where twice the values fit the same bytes.
+The width is a choice of precision and memory. `f64` holds 15 to 17 significant decimal digits and is the type of a float literal without a context. `f32` holds 6 to 9 in half the bytes. A scalar operation costs one instruction at either width. `f32` pays in an array and in data for a C library, where twice the values fit the same bytes.
 
 ### Pitfalls
 
 For a Java programmer:
 
-- `float` is 64 bits. The 32-bit type is `f32`.
+- There is no `float`. The type of 64 bits is `f64` and the one of 32 bits `f32`.
 - `1` is no float. `let x: f32 = 1;` is an error, and the literal is `1.0`.
 - A float converted to an integer saturates, as in Java, and a NaN gives 0, as in Java.
 
 For a C programmer:
 
-- `float` is the `double` of C. A struct for a C library uses `f32` or `c_float`.
+- `f64` is the `double` of C. A struct for a C library uses `f32` or `c.float`.
 - No float converts to a wider float or to an integer by itself, and no integer to a float.
 - `%` takes no float. The remainder of two floats is `fmod` of the C library through a binding.
 - A float out of range converted to an integer is defined. In C it is undefined behaviour.
@@ -2050,7 +2050,7 @@ let pair = (n, name);
 let bytes = [1, 2, 3];
 ```
 
-A literal takes its type from where it stands. Five places give one. They are the initialiser of a typed `let`, an argument and a returned value. The other operand of a binary operator and an element of a typed array give one too. Without such a context an integer literal is an `int` and a float literal a `float`.
+A literal takes its type from where it stands. Five places give one. They are the initialiser of a typed `let`, an argument and a returned value. The other operand of a binary operator and an element of a typed array give one too. Without such a context an integer literal is an `int` and a float literal an `f64`.
 
 ```anti
 fn half(x: f32) -> f32 { return x / 2.0; }
@@ -2072,7 +2072,7 @@ let z = is_less<u8>(3, 4);
 
 The first call compares two `int`. The second fixes `T` as `u8` at its first argument, and the literal `4` then becomes a `u8`. The third names the type argument.
 
-A literal of a generic struct takes its type arguments from its field values, where neither the literal nor its context writes them. Each value whose field names a parameter is checked alone, with no type expected, and binds the parameter. `Pair { a: 1.5, b: 2.5 }` is a `Pair<float>`. Two values that bind one parameter to two types are refused, and so is a literal whose fields settle nothing, as `none` does not. [Chapter 10]({{% relref "10-generics" %}}) covers generic structs.
+A literal of a generic struct takes its type arguments from its field values, where neither the literal nor its context writes them. Each value whose field names a parameter is checked alone, with no type expected, and binds the parameter. `Pair { a: 1.5, b: 2.5 }` is a `Pair<f64>`. Two values that bind one parameter to two types are refused, and so is a literal whose fields settle nothing, as `none` does not. [Chapter 10]({{% relref "10-generics" %}}) covers generic structs.
 
 ```anti
 struct Pair<T>
@@ -2115,7 +2115,7 @@ let n: i16 = xs.len;
 ```
 
 ```anti refused
-//! error: expected `int`, found `float`
+//! error: expected `int`, found `f64`
 struct Pair<T>
 {
 	a: T,
@@ -2213,7 +2213,7 @@ Inference runs in the checker and adds nothing to the program. Writing a type ou
 For a Java programmer:
 
 - `let n = 5;` makes a 64-bit `int`, where `var n = 5;` of Java makes 32 bits.
-- `let x = 1.0;` makes a 64-bit `float`.
+- `let x = 1.0;` makes a 64-bit `f64`.
 
 For a C programmer:
 

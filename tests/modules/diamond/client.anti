@@ -3,11 +3,12 @@
 //! copy of a generic made on one side to the other side. Three modules declare
 //! a `Point` and three a `Thing`, each a type of its own.
 
+import anti.c;
 import anti.lang;
 import com.example.left;
 import com.example.right;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 struct Point
 {
@@ -38,15 +39,15 @@ fn main() -> int
 	let kind_a = a.kind();
 	let kind_b = b.label();
 	printf("classes %lld %lld %lld %.*s %.*s\n".ptr, a.n, b.n, b.extra,
-		kind_a.len as c_int, kind_a.ptr, kind_b.len as c_int, kind_b.ptr);
+		kind_a.len as c.int, kind_a.ptr, kind_b.len as c.int, kind_b.ptr);
 	let mine = Thing { };
 	let theirs = left.own_thing();
 	printf("three classes of one name %lld %lld %lld\n".ptr, mine.n, theirs.n, b.n);
 	printf("three structs of one name %lld %lld %lld\n".ptr, size_of(Point),
 		size_of(left.Point), size_of(right.Point));
-	printf("is across the diamond %d %d %d %d %d\n".ptr, left.is_base_thing(a) as c_int,
-		left.is_base_thing(b) as c_int, right.is_right_thing(a) as c_int,
-		right.is_right_thing(b) as c_int, left.is_base_thing(&mine) as c_int);
+	printf("is across the diamond %d %d %d %d %d\n".ptr, left.is_base_thing(a) as c.int,
+		left.is_base_thing(b) as c.int, right.is_right_thing(a) as c.int,
+		right.is_right_thing(b) as c.int, left.is_base_thing(&mine) as c.int);
 	let ls = left.state();
 	let rs = right.state();
 	printf("one static field and one module variable %lld %lld %lld %lld\n".ptr, ls.0, ls.1, rs.0, rs.1);

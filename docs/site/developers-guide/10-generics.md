@@ -371,7 +371,7 @@ fn keep<T>(a: T) -> T
 At run time a generic does not exist. Each use with concrete arguments is a function or a type of its own, as if the program had written it out for those types. A call reaches it directly. No value carries a type at run time, nothing is boxed, and no table of types is passed. The checker makes each copy from the checked syntax tree of the generic, with the arguments in every type, and checks it as written code. The IR of antic and the LLVM module hold the copies alone, with no type parameter left.
 
 ```ir excerpt=gen target=linux-x86_64 mode=release
-type gen.Cell<float> = struct { super: anti.lang.Object, value: f64, reads: i64 }
+type gen.Cell<f64> = struct { super: anti.lang.Object, value: f64, reads: i64 }
 ...
 type gen.Pair<int, str> = struct { first: i64, second: str }
 ...
@@ -387,15 +387,15 @@ b0:
     %2 = slt i8 %0, %1
     branch %2, b1, b2
 ...
-fn gen.largest<float>(%0: f64, %1: f64) -> f64 {
+fn gen.largest<f64>(%0: f64, %1: f64) -> f64 {
 b0:
     %2 = flt i8 %0, %1
 ```
 
-- A copy is named after its generic and its arguments, `gen.Pair<int, str>`. The name spells an argument by its plain name, so `f64` reads `float` and `u8` reads `byte`.
-- Each copy of a type is an ordinary struct or class of the IR. `Cell<float>` has a table pointer and its own table, as any class has.
+- A copy is named after its generic and its arguments, `gen.Pair<int, str>`. The name spells an argument by its plain name, so `f64` reads `f64` and `u8` reads `byte`.
+- Each copy of a type is an ordinary struct or class of the IR. `Cell<f64>` has a table pointer and its own table, as any class has.
 - `largest_int` is the function written by hand, and `largest<int>` is the copy. Their bodies are the same two instructions: `slt`, a signed compare of two `i64`, and the branch.
-- `largest<float>` is a second function. Its compare is `flt`, on two `f64` that travel in float registers.
+- `largest<f64>` is a second function. Its compare is `flt`, on two `f64` that travel in float registers.
 
 The LLVM text writes the brackets of a name as escapes, since a symbol of an object file takes neither `<` nor `>`.
 
@@ -1338,21 +1338,21 @@ type forms.Tally<int> = struct { super: anti.lang.Object, total: i64 }
 ...
 type forms.Node<int> = struct { value: i64, next: ptr }
 ...
-    %85 = call f64 @forms.Stack<int>.top<float>(%0, 0, %82, %84)
+    %85 = call f64 @forms.Stack<int>.top<f64>(%0, 0, %82, %84)
 ...
     %96 = call i8 @forms.Stack<int>.top<bool>(%0, 0, %93, %95)
 ...
 fn forms.checked<int>(%0: i64, %1: i64, %2: ptr nonnull deref(size_of i64)) -> ptr {
 ...
-fn forms.checked<float>(%0: f64, %1: f64, %2: ptr nonnull deref(size_of f64)) -> ptr {
+fn forms.checked<f64>(%0: f64, %1: f64, %2: ptr nonnull deref(size_of f64)) -> ptr {
 ...
-fn forms.Stack<int>.top<float>(%0: ptr nonnull deref(size_of forms.Stack<int>), %1: i64, %2: ptr, %3: ptr) -> f64 {
+fn forms.Stack<int>.top<f64>(%0: ptr nonnull deref(size_of forms.Stack<int>), %1: i64, %2: ptr, %3: ptr) -> f64 {
 ...
 fn forms.Stack<int>.top<bool>(%0: ptr nonnull deref(size_of forms.Stack<int>), %1: i64, %2: ptr, %3: ptr) -> i8 zeroext range 0, 2 {
 ```
 
 - `forms.Node<int>` is the copy of `Node` that `Stack<int>` names, with `value` an `i64`. A `Stack<str>` would name a `Node<str>` with a `str`.
-- `top` has two copies under the one copy of its class, `Stack<int>.top<float>` and `Stack<int>.top<bool>`. Both calls are direct, and neither function stands in the table of `Stack<int>`.
+- `top` has two copies under the one copy of its class, `Stack<int>.top<f64>` and `Stack<int>.top<bool>`. Both calls are direct, and neither function stands in the table of `Stack<int>`.
 - A `may fail` copy has the signature of any failing function: the result goes through the out pointer `%2`, and the function returns the error or null.
 
 Where it lives: `sema_compile_copies` of `src/antic/sema_copies.c` makes the copies of a function with parameters of its own. `src/antic/antl_tree.c` writes the tree of a generic into the library file.
@@ -1488,9 +1488,9 @@ fn com.example.shelf.clamp(%0: i64) -> i64 {
 ...
 fn com.example.shelf.largest<int>(%0: i64, %1: i64) -> i64 {
 ...
-fn com.example.shelf.counted<float>(%0: agg []float) -> i64 {
+fn com.example.shelf.counted<f64>(%0: agg []f64) -> i64 {
 b0:
-    %1 = ptradd inbounds %0, offset_of []float.len
+    %1 = ptradd inbounds %0, offset_of []f64.len
     %2 = load i64 %1 !type i64
     %3 = call i64 @com.example.shelf.clamp(%2)
 ```
@@ -1498,7 +1498,7 @@ b0:
 - The two copies of `Slot` are classes of the program under the path of the library, each with the layout of its argument.
 - `clamp` is the IR of the library file. A release build compiles the whole program in one call, so the library's own code joins the module of the program.
 - `shelf.Slot<u8>.BYTES` is `size_of i8`, the constant `size_of(T) as int` with `u8` in place. The back end folds it to 1, and `Slot<i32>.BYTES` to 4. `COUNT` is the number 3.
-- `counted<float>` is the copy that the program made. Its call of the private `clamp` is a direct call of the library's function.
+- `counted<f64>` is the copy that the program made. Its call of the private `clamp` is a direct call of the library's function.
 
 A dev build compiles each module to an object of its own. The object of the library defines `com.example.shelf.clamp` and no copy. The object of the program defines each copy as a weak symbol, `.weak com.example.shelf.largest$3cint$3e`, and calls `clamp` by its symbol. The link keeps one definition of each copy that more than one module made.
 

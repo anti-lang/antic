@@ -1,9 +1,10 @@
 //! The ABI probe in Anti of the header that the case probe_anonymous_member
 //! writes. It prints what `probe_anon.c` prints, from the binding.
 
+import anti.c;
 import bindtest.anon;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 struct BoxOuter
 {
@@ -25,7 +26,7 @@ fn dump(name: str, p: *byte, n: int)
 	printf("%s".ptr, name.ptr);
 	let i = 0;
 	while i < n do {
-		printf(" %02x".ptr, p[i] as c_int);
+		printf(" %02x".ptr, p[i] as c.int);
 		i += 1;
 	}
 	printf("\n".ptr);
@@ -33,8 +34,8 @@ fn dump(name: str, p: *byte, n: int)
 
 fn main() -> int
 {
-	printf("Outer size %d align %d\n".ptr, size_of(anon.Outer) as c_int,
-		(size_of(BoxOuter) - size_of(anon.Outer)) as c_int);
+	printf("Outer size %d align %d\n".ptr, size_of(anon.Outer) as c.int,
+		(size_of(BoxOuter) - size_of(anon.Outer)) as c.int);
 	let v0 = alloc(anon.Outer, 1) else { return 1; };
 	clear(v0 as *byte, size_of(anon.Outer));
 	v0.a = 1;

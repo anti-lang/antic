@@ -7,6 +7,6 @@ fn main() -> int
 {
 	let room: [4]byte = [97, 98, 99, 100];
 	let data = room[0..4];
-	let t = "ab".replace(re"(a)", missing);
+	let t = "ab".replace(re"(a)", nothing);
 	return 0;
 }

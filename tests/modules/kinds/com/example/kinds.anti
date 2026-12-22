@@ -6,6 +6,7 @@
 //! interface, an owning value, a pointer lent to a function and a type
 //! parameter. The client calls each one and prints what comes back.
 
+import anti.c;
 import anti.lang;
 
 pub struct Point
@@ -104,7 +105,7 @@ pub fn pass_u64(v: u64) -> u64
 	return v + 1;
 }
 
-pub fn pass_uint(v: uint) -> uint
+pub fn pass_uint(v: u64) -> u64
 {
 	return v + 1;
 }
@@ -114,62 +115,62 @@ pub fn pass_byte(v: byte) -> byte
 	return v + 1;
 }
 
-pub fn pass_c_char(v: c_char) -> c_char
+pub fn pass_c_char(v: c.char) -> c.char
 {
 	return v + 1;
 }
 
-pub fn pass_c_uchar(v: c_uchar) -> c_uchar
+pub fn pass_c_uchar(v: c.uchar) -> c.uchar
 {
 	return v + 1;
 }
 
-pub fn pass_c_short(v: c_short) -> c_short
+pub fn pass_c_short(v: c.short) -> c.short
 {
 	return v + 1;
 }
 
-pub fn pass_c_ushort(v: c_ushort) -> c_ushort
+pub fn pass_c_ushort(v: c.ushort) -> c.ushort
 {
 	return v + 1;
 }
 
-pub fn pass_c_int(v: c_int) -> c_int
+pub fn pass_c_int(v: c.int) -> c.int
 {
 	return v + 1;
 }
 
-pub fn pass_c_uint(v: c_uint) -> c_uint
+pub fn pass_c_uint(v: c.uint) -> c.uint
 {
 	return v + 1;
 }
 
-pub fn pass_c_long(v: c_long) -> c_long
+pub fn pass_c_long(v: c.long) -> c.long
 {
 	return v + 1;
 }
 
-pub fn pass_c_ulong(v: c_ulong) -> c_ulong
+pub fn pass_c_ulong(v: c.ulong) -> c.ulong
 {
 	return v + 1;
 }
 
-pub fn pass_c_longlong(v: c_longlong) -> c_longlong
+pub fn pass_c_longlong(v: c.longlong) -> c.longlong
 {
 	return v + 1;
 }
 
-pub fn pass_c_ulonglong(v: c_ulonglong) -> c_ulonglong
+pub fn pass_c_ulonglong(v: c.ulonglong) -> c.ulonglong
 {
 	return v + 1;
 }
 
-pub fn pass_c_size_t(v: c_size_t) -> c_size_t
+pub fn pass_c_size_t(v: c.size_t) -> c.size_t
 {
 	return v + 1;
 }
 
-pub fn pass_c_wchar(v: c_wchar) -> c_wchar
+pub fn pass_c_wchar(v: c.wchar) -> c.wchar
 {
 	return v + 1;
 }
@@ -184,12 +185,12 @@ pub fn pass_f64(v: f64) -> f64
 	return v + 0.25;
 }
 
-pub fn pass_c_float(v: c_float) -> c_float
+pub fn pass_c_float(v: c.float) -> c.float
 {
 	return v * 2.0;
 }
 
-pub fn pass_c_double(v: c_double) -> c_double
+pub fn pass_c_double(v: c.double) -> c.double
 {
 	return v * 4.0;
 }

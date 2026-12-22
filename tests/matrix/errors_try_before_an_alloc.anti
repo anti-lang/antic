@@ -2,9 +2,10 @@
 //! as it stands before any failing call, and forwards the error of the
 //! `construct`.
 
+import anti.c;
 import anti.lang;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 class Machine
 {
@@ -35,6 +36,6 @@ fn main() -> int
 	let b = make(3) catch e {
 		yield -e.code;
 	};
-	printf("%d %d\n".ptr, a as c_int, b as c_int);
+	printf("%d %d\n".ptr, a as c.int, b as c.int);
 	return 0;
 }

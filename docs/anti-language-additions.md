@@ -121,7 +121,7 @@ let (q, r) = divide(7, 0) catch e { yield (0, 0); };
 
 A function whose result is `never` ends the program on every path. Settled on 2026-10-05 with the optimization facts of `docs/work-order-llvm-optimization.md`.
 
-- `fn stop(code: int) -> never` declares one, and so does `extern fn exit(status: c_int) -> never` for a function of C such as `exit` and `abort`.
+- `fn stop(code: int) -> never` declares one, and so does `extern fn exit(status: c.int) -> never` for a function of C such as `exit` and `abort`.
 - The checker refuses a body of such a function whose end is reachable, and a `return` in it. A function that returns `never` cannot be `may fail`, since a failure returns to the caller.
 - A call of a function that returns `never` ends its path as `return` does. A function with a result may end with one, and `if p == none { stop(1); }` narrows `p` for the rest of the block.
 - The type has no values, so no variable, field or parameter has it. `never` is a contextual word after `->`.
@@ -129,7 +129,7 @@ A function whose result is `never` ends the program on every path. Settled on 20
 - `Error.fatal` of `anti.lang` is `final fn fatal(self) -> never`, so `catch fatal` calls it directly. The generated header writes `ANTI_NORETURN` before an exported function that returns `never`, which is `_Noreturn` in C and `[[noreturn]]` in C++.
 
 ```anti
-extern fn exit(status: c_int) -> never;
+extern fn exit(status: c.int) -> never;
 
 fn half(n: int) -> int
 {
@@ -234,7 +234,7 @@ The step `tbaa-rules` of `docs/work-order-llvm-optimization.md` wrote the rules 
 
 - An access reads or writes memory as a type. A field is accessed as its type, inside the struct, the class, the tuple or the union that holds it. An element is accessed as the element type of its array, slice or pointer, and `*p` as the type `p` points at. A copy of a struct, a class value, a tuple, a variant, a `?T` or an array is an access as that type.
 - Memory holds a type. A local, a global, a field and an element hold the type they are declared with, for as long as they live. Memory from `alloc`, from an `Allocator` or from a function of C holds no type until an access gives it one. There a store gives the bytes it writes the type it stores, and a later store of another type gives them that type. A copy of bytes there gives them the type of the bytes it copies. Memory given back to its allocator and taken again holds no type until the next store.
-- Same type. Two accesses of the same type may refer to the same memory. A type and its alias are one type: `int` and `i64`, `byte` and `u8`, `c_int` and `i32`.
+- Same type. Two accesses of the same type may refer to the same memory. A type and its alias are one type: `int` and `i64`, `byte` and `u8`, `c.int` and `i32`.
 - Integers. An access of an integer type may refer to the same memory as one of the same width and the other sign. An enum counts as its base type, and `char` as `u32`.
 - Bytes. An access as `u8` or `i8` may refer to any memory. A view as `*byte` or `[]byte` reads and writes the bytes of any value, wherever the view goes.
 - Pointers. Every pointer is one type for these rules. An access of a `*T`, a `?*T`, a function value, a `str` or the `ptr` of a slice may refer to memory that holds a pointer of any other type. `as` converts between any two pointer types, and a collection keeps memory as `*T` that its allocator gave out as `*byte`.

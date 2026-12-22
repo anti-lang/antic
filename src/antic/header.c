@@ -12,9 +12,9 @@
 #include "alloc.h"
 
 /* The C name of a scalar type. DESIGN: a sized type maps to its <stdint.h>
-   name, and int, uint and float to int64_t, uint64_t and double. c_long,
-   c_ulong and c_wchar map to long, unsigned long and wchar_t. The other c_
-   types are sized types, so c_int is int32_t. */
+   name, and int, u64 and f64 to int64_t, uint64_t and double. c.long,
+   c.ulong and c.wchar map to long, unsigned long and wchar_t. The other c_
+   types are sized types, so c.int is int32_t. */
 static const char *scalar_name(const struct type *t)
 {
     switch (t->kind) {

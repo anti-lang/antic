@@ -1,6 +1,8 @@
 //! A library for C has no function `main`.
 
-export fn library_one() -> c_int
+import anti.c;
+
+export fn library_one() -> c.int
 {
 	return 1;
 }

@@ -5,10 +5,11 @@
 //! `?T` and a field of a struct. A declared value reads back in each place, a
 //! value between two declared ones is refused, and so is 0 where the enum
 //! declares no 0.
+import anti.c;
 import anti.lang;
 import anti.mem;
 
-extern fn printf(fmt: ?*byte, ...) -> c_int;
+extern fn printf(fmt: ?*byte, ...) -> c.int;
 
 enum Mode: u8 { Off, Slow, Fast }
 
@@ -44,9 +45,9 @@ fn read(label: str, text: str)
 	if let m = h.maybe {
 		maybe = m as int;
 	}
-	printf("%s: %d %d %d %d %d %d\n".ptr, label.ptr, h.mode as c_int,
-		h.modes[0] as c_int, h.modes[1] as c_int, maybe as c_int,
-		h.pair.mode as c_int, h.gap as c_int);
+	printf("%s: %d %d %d %d %d %d\n".ptr, label.ptr, h.mode as c.int,
+		h.modes[0] as c.int, h.modes[1] as c.int, maybe as c.int,
+		h.pair.mode as c.int, h.gap as c.int);
 	arena.free_all();
 }
 

@@ -5,9 +5,10 @@
 //! `?*T`, and a call through a value of a failing function type takes the
 //! handler as well.
 
+import anti.c;
 import anti.lang;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 class Counted inherits lang.Error
 {
@@ -56,12 +57,12 @@ fn make(n: int) -> *Box may fail
 fn report(name: str, own b: ?*Box)
 {
 	if b != none {
-		printf("%s box %d live %d\n".ptr, name.ptr, b.n as c_int,
-			Counted.live.load() as c_int);
+		printf("%s box %d live %d\n".ptr, name.ptr, b.n as c.int,
+			Counted.live.load() as c.int);
 		delete(b);
 		return;
 	}
-	printf("%s none live %d\n".ptr, name.ptr, Counted.live.load() as c_int);
+	printf("%s none live %d\n".ptr, name.ptr, Counted.live.load() as c.int);
 }
 
 fn main() -> int
@@ -93,6 +94,6 @@ fn main() -> int
 	};
 	report("assigned", assigned);
 	find(-7) catch { };
-	printf("dropped live %d\n".ptr, Counted.live.load() as c_int);
+	printf("dropped live %d\n".ptr, Counted.live.load() as c.int);
 	return 0;
 }

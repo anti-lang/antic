@@ -2,7 +2,9 @@
 //! default of the struct, so a literal of the class may leave it out. A literal
 //! that names it writes its own value. [T-15]
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 struct Size
 {
@@ -19,12 +21,12 @@ class Box
 fn main() -> int
 {
 	let a = Box { };
-	printf("default %d %d %d\n".ptr, a.size.w as c_int, a.size.h as c_int,
-		a.depth as c_int);
+	printf("default %d %d %d\n".ptr, a.size.w as c.int, a.size.h as c.int,
+		a.depth as c.int);
 	let b = Box { size: Size { w: 7 } };
-	printf("named %d %d\n".ptr, b.size.w as c_int, b.size.h as c_int);
+	printf("named %d %d\n".ptr, b.size.w as c.int, b.size.h as c.int);
 	let c = alloc Box { };
-	printf("alloc %d %d\n".ptr, c.size.w as c_int, c.size.h as c_int);
+	printf("alloc %d %d\n".ptr, c.size.w as c.int, c.size.h as c.int);
 	delete(c);
 	return 0;
 }

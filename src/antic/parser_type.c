@@ -140,9 +140,10 @@ static bool scan_length(const struct parser *p, struct angle_scan *s)
 static bool scan_type_level(const struct parser *p, struct angle_scan *s)
 {
     enum token_kind k = parser_peek_at(p, s->at)->kind;
+    size_t count;
 
-    if (lexer_token_is_builtin_type(k)) {
-        s->at++;
+    if (parser_type_name_at(p, s->at, &count) != TYPE_NAME_NONE) {
+        s->at += count;
         return true;
     }
     switch (k) {
@@ -284,6 +285,8 @@ static struct type_expr *type_level(struct parser *p)
 {
     const struct token *t = parser_peek(p);
     struct type_expr *ty = parser_node(p, sizeof *ty);
+    enum type_name name;
+    size_t count;
 
     ty->pos = parser_pos_of(t);
     /* `?T` is a T or `none`, for any type. `?*T` is one token, and `?fn`
@@ -305,10 +308,13 @@ static struct type_expr *type_level(struct parser *p)
         }
         return ty;
     }
-    if (lexer_token_is_builtin_type(t->kind)) {
-        parser_next(p);
+    /* A type name takes no type arguments, so `x as int < y` compares. */
+    if ((name = parser_type_name_at(p, 0, &count)) != TYPE_NAME_NONE) {
+        for (; count > 0; count--) {
+            parser_next(p);
+        }
         ty->kind = TYPEX_BUILTIN;
-        ty->builtin = t->kind;
+        ty->builtin = name;
     } else if (t->kind == TOKEN_IDENT) {
         ty->kind = TYPEX_NAMED;
         parser_expect_name(p, &ty->name);

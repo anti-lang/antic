@@ -4,7 +4,9 @@
 //! what the value type says, in any position. `for x in &m` binds the tuple
 //! itself, and `for x in m` and `to_slice` take a copy of every part.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 /// Keys and values in two arrays, as a B-tree node holds them.
 class Split
@@ -70,17 +72,17 @@ fn main() -> int
 		*v += 1;
 	}
 	for (k, v) in m {
-		printf("%.*s %d\n".ptr, k.len as c_int, k.ptr, v as c_int);
+		printf("%.*s %d\n".ptr, k.len as c.int, k.ptr, v as c.int);
 	}
 	for e in &m {
 		*e.1 += 10;
-		printf("entry %.*s\n".ptr, e.0.len as c_int, e.0.ptr);
+		printf("entry %.*s\n".ptr, e.0.len as c.int, e.0.ptr);
 	}
 	for e in m {
-		printf("copy %.*s %d\n".ptr, e.0.len as c_int, e.0.ptr, e.1 as c_int);
+		printf("copy %.*s %d\n".ptr, e.0.len as c.int, e.0.ptr, e.1 as c.int);
 	}
 	let all = m.iter().to_slice();
-	printf("slice %d %d\n".ptr, all.len as c_int, all[2].1 as c_int);
+	printf("slice %d %d\n".ptr, all.len as c.int, all[2].1 as c.int);
 	free(all.ptr);
 
 	let rows = Rows { };
@@ -88,8 +90,8 @@ fn main() -> int
 		*count *= 10;
 	}
 	for (n, label, count) in rows {
-		printf("%.*s %d %d\n".ptr, label.len as c_int, label.ptr, n as c_int,
-			count as c_int);
+		printf("%.*s %d %d\n".ptr, label.len as c.int, label.ptr, n as c.int,
+			count as c.int);
 	}
 
 	/* A slice lends each element in place, so every part is lent. */
@@ -98,7 +100,7 @@ fn main() -> int
 		*a += 100;
 		*b += 200;
 	}
-	printf("pairs %d %d %d %d\n".ptr, pairs[0].0 as c_int, pairs[0].1 as c_int,
-		pairs[1].0 as c_int, pairs[1].1 as c_int);
+	printf("pairs %d %d %d %d\n".ptr, pairs[0].0 as c.int, pairs[0].1 as c.int,
+		pairs[1].0 as c.int, pairs[1].1 as c.int);
 	return 0;
 }

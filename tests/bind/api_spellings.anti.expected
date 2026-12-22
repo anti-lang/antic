@@ -2,13 +2,15 @@
 //! `api_spellings.json`. Nothing in it is written by hand. Run `anti bind`
 //! again to change it.
 
+import anti.c;
+
 pub struct Lengths
 {
-	a: [16]c_int,
-	b: [16]c_int,
-	c: [16]c_int,
-	d: [16]c_int,
-	e: [31]c_int,
+	a: [16]c.int,
+	b: [16]c.int,
+	c: [16]c.int,
+	d: [16]c.int,
+	e: [31]c.int,
 }
 
 pub extern fn t_va_builtin(p: ?*byte);

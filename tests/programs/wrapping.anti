@@ -2,7 +2,9 @@
 //! and never trap. Each one runs on values that the program reads at run time
 //! and again on constants.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 /// A value the optimizer cannot see through.
 fn opaque(n: int) -> int

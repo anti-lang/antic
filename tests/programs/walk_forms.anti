@@ -3,7 +3,9 @@
 //! element in place through it. Both hold for an array, a slice and a
 //! collection whose iterator lends its elements through `value`.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 struct Person
 {
@@ -66,12 +68,12 @@ fn main() -> int
 	for p in s {
 		sum += p.age;
 	}
-	printf("slice %d\n".ptr, sum as c_int);
+	printf("slice %d\n".ptr, sum as c.int);
 	for i, p in &s {
 		p.age = i;
 	}
-	printf("indexed %d %d %d\n".ptr, ages[0].age as c_int,
-		ages[1].age as c_int, ages[2].age as c_int);
+	printf("indexed %d %d %d\n".ptr, ages[0].age as c.int,
+		ages[1].age as c.int, ages[2].age as c.int);
 
 	let people = People {
 		items: [Person { age: 5 }, Person { age: 6 },
@@ -80,12 +82,12 @@ fn main() -> int
 	for p in &people {
 		p.age *= 2;
 	}
-	printf("doubled %d\n".ptr, total(&people) as c_int);
+	printf("doubled %d\n".ptr, total(&people) as c.int);
 	for p in &people {
 		older(p);
 	}
 	for p in people {
-		printf("age %d\n".ptr, p.age as c_int);
+		printf("age %d\n".ptr, p.age as c.int);
 	}
 	let it = people.iter();
 	while it.next() do {
@@ -94,8 +96,8 @@ fn main() -> int
 	}
 	let copies = people.iter().to_slice();
 	copies[0].age = 0;
-	printf("copies %d %d, first %d\n".ptr, copies.len as c_int,
-		copies[1].age as c_int, people.items[0].age as c_int);
+	printf("copies %d %d, first %d\n".ptr, copies.len as c.int,
+		copies[1].age as c.int, people.items[0].age as c.int);
 	free(copies.ptr);
 	return 0;
 }

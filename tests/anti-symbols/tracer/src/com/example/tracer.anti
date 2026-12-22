@@ -15,7 +15,7 @@ fn inner(depth: int) -> int
 }
 
 /// One call more on the trace, through a copy of a generic whose name holds a
-/// blank, `through<float, str>`.
+/// blank, `through<f64, str>`.
 fn through<A, B>(depth: int, weight: A, tag: B) -> int
 {
 	return inner(depth);

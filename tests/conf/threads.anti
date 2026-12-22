@@ -1,12 +1,14 @@
 //! [B-12]. `--anti.threads=<n>` gives the count of the worker pool, which the
 //! runtime reads through `anti_rt_conf_threads`.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 extern fn anti_rt_conf_threads() -> i32;
 
 fn main(args: []str) -> int
 {
-	printf("args %d threads %d\n".ptr, args.len as c_int, anti_rt_conf_threads());
+	printf("args %d threads %d\n".ptr, args.len as c.int, anti_rt_conf_threads());
 	return 0;
 }

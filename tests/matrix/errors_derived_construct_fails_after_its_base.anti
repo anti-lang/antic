@@ -4,9 +4,10 @@
 //! same holds for a base whose `construct` cannot fail, which the `Drone` calls
 //! without `try`.
 
+import anti.c;
 import anti.lang;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 class Part
 {
@@ -113,8 +114,8 @@ fn plain_base(n: int, rotors: int) -> int
 
 fn main() -> int
 {
-	printf("%d, alive %d\n".ptr, derived(2, 3) as c_int, alive() as c_int);
-	printf("%d, alive %d\n".ptr, plain_base(2, 9) as c_int, alive() as c_int);
-	printf("%d, alive %d\n".ptr, plain_base(2, 4) as c_int, alive() as c_int);
+	printf("%d, alive %d\n".ptr, derived(2, 3) as c.int, alive() as c.int);
+	printf("%d, alive %d\n".ptr, plain_base(2, 9) as c.int, alive() as c.int);
+	printf("%d, alive %d\n".ptr, plain_base(2, 4) as c.int, alive() as c.int);
 	return 0;
 }

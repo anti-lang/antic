@@ -2,7 +2,9 @@
 //! struct. R034 of "Rules of 2026-10-13" refuses the operator on a slice, whose
 //! `==` nothing calls, and this program holds the union, whose `==` calls it.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 union Word
 {
@@ -26,10 +28,10 @@ fn main() -> int
 	let x = Word { whole: 1 };
 	let y = Word { whole: 1 };
 	let z = Word { whole: 2 };
-	printf("union %d %d\n".ptr, (x == y) as c_int, (x == z) as c_int);
+	printf("union %d %d\n".ptr, (x == y) as c.int, (x == z) as c.int);
 	let a = Boxed { w: x, n: 1 };
 	let b = Boxed { w: y, n: 1 };
 	let c = Boxed { w: z, n: 1 };
-	printf("struct %d %d\n".ptr, (a == b) as c_int, (a == c) as c_int);
+	printf("struct %d %d\n".ptr, (a == b) as c.int, (a == c) as c.int);
 	return 0;
 }

@@ -90,10 +90,10 @@ anti_message(library_beside_a_source STATUS 0
 # The first mistake of the front end ends the command, so the source after
 # it gets no interface file.
 anti_message(source_after_a_mistake
-    FILES one.anti "fn one() -> int\n{\n\treturn missing;\n}\n"
+    FILES one.anti "fn one() -> int\n{\n\treturn gone;\n}\n"
           two.anti "//! Two.\n\n/// Two.\npub fn two() -> int\n{\n\treturn 2;\n}\n"
     ARGS doc -o "${WORK}/pages" --runtime "${RUNTIME}" one.anti two.anti
-    ERR "one.anti:3:9: error: unknown name `missing`")
+    ERR "one.anti:3:9: error: unknown name `gone`")
 anti_message(source_imports_no_module
     FILES one.anti "//! A module.\n\nimport com.example.gone;\n\n/// One.\npub fn one() -> int\n{\n\treturn 1;\n}\n"
     ARGS doc -o "${WORK}/pages" --runtime "${RUNTIME}" one.anti
@@ -107,12 +107,12 @@ set(fault_manifest "[package]\nname = \"com.example\"\nversion = \"0.1.0\"\n")
 set(fault_library "//! The smallest library.\n\n/// One.\npub fn one() -> int\n{\n\treturn 1;\n}\n")
 anti_message(fault_page_not_written
     FILES anti.toml "${fault_manifest}" src/com/example/one.anti "${fault_library}"
-    FAULT open:11:EACCES
+    FAULT open:15:EACCES
     ARGS doc -o pages --runtime "${RUNTIME}"
     ERR "anti: cannot write pages/com.example.one.html")
 anti_message(fault_index_not_written
     FILES anti.toml "${fault_manifest}" src/com/example/one.anti "${fault_library}"
-    FAULT open:12:EACCES
+    FAULT open:16:EACCES
     ARGS doc -o pages --runtime "${RUNTIME}"
     ERR "anti: cannot write pages/index.html")
 # T153: the work directory beside the pages, which anti doc leaves without
@@ -188,19 +188,19 @@ anti_message(fault_source_unopened
     ERR "antic: cannot open src/com/example/one.anti")
 # The page of a module that imports another reads the library file of the
 # import that the compile wrote before, library_interface of driver.c. The
-# search for it reads it with the thirty-eighth read, and the load with the
-# forty-second.
+# search for it reads it with the forty-second read, and the load with the
+# forty-sixth.
 set(fault_importer "//! Two.\n\nimport com.example.one;\n\n/// Two.\npub fn two() -> int\n{\n\treturn one.one() + 1;\n}\n")
 anti_message(fault_page_import_unfound
     FILES anti.toml "${fault_manifest}" src/com/example/one.anti "${fault_library}"
           src/com/example/two.anti "${fault_importer}"
-    FAULT read:38:EIO
+    FAULT read:42:EIO
     ARGS doc -o pages --runtime "${RUNTIME}"
     ERR "antic: cannot read build/doc-work/com/example/one.antl")
 anti_message(fault_page_import_unloaded
     FILES anti.toml "${fault_manifest}" src/com/example/one.anti "${fault_library}"
           src/com/example/two.anti "${fault_importer}"
-    FAULT read:42:EIO
+    FAULT read:46:EIO
     ARGS doc -o pages --runtime "${RUNTIME}"
     ERR "antic: cannot read build/doc-work/com/example/one.antl")
 

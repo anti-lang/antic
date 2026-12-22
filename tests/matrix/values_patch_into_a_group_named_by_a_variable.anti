@@ -1,10 +1,11 @@
 //! `patch` writes into a group of a pattern literal that a variable names,
 //! which the program reads at run time.
 
+import anti.c;
 import anti.lang;
 import anti.regex;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 fn main() -> int
 {
@@ -15,7 +16,7 @@ fn main() -> int
 		printf("failed\n".ptr);
 		return 1;
 	};
-	printf("%d places: %d %d %d %d\n".ptr, n as c_int, room[0] as c_int,
-		room[1] as c_int, room[2] as c_int, room[3] as c_int);
+	printf("%d places: %d %d %d %d\n".ptr, n as c.int, room[0] as c.int,
+		room[1] as c.int, room[2] as c.int, room[3] as c.int);
 	return 0;
 }

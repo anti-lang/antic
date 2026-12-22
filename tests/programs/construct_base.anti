@@ -2,10 +2,11 @@
 //! at the top of its body. `try` forwards the error of the base, so the derived
 //! body stops there and no object is made. A derived `construct` that leaves
 //! the call out keeps the defaults of the base's fields.
+import anti.c;
 import anti.io;
 import anti.lang;
 
-extern fn printf(fmt: ?*byte, ...) -> c_int;
+extern fn printf(fmt: ?*byte, ...) -> c.int;
 
 class Account
 {
@@ -29,7 +30,7 @@ class Savings inherits Account
 	fn construct(self, balance: int, rate: int) may fail
 	{
 		try self.super.construct(balance);
-		printf("savings body %d\n".ptr, balance as c_int);
+		printf("savings body %d\n".ptr, balance as c.int);
 		self.rate = rate;
 	}
 }
@@ -50,11 +51,11 @@ class Blank inherits Account
 fn main() -> int
 {
 	let s = alloc Savings(100, 3) catch fatal;
-	printf("savings %d %d\n".ptr, s.balance as c_int, s.rate as c_int);
+	printf("savings %d %d\n".ptr, s.balance as c.int, s.rate as c.int);
 	io.println(s.owner);
 	delete(s);
 	let failed: ?*Savings = alloc Savings(-5, 3) catch e {
-		printf("refused %d\n".ptr, e.code as c_int);
+		printf("refused %d\n".ptr, e.code as c.int);
 		io.println(e.message);
 		yield none;
 	};
@@ -62,12 +63,12 @@ fn main() -> int
 		return 1;
 	}
 	let v = Savings(-1, 2) catch e {
-		printf("value refused %d\n".ptr, e.code as c_int);
+		printf("value refused %d\n".ptr, e.code as c.int);
 		yield Savings { rate: 9 };
 	};
-	printf("value %d %d\n".ptr, v.balance as c_int, v.rate as c_int);
+	printf("value %d %d\n".ptr, v.balance as c.int, v.rate as c.int);
 	let b = alloc Blank(4) catch fatal;
-	printf("blank %d %d\n".ptr, b.balance as c_int, b.note as c_int);
+	printf("blank %d %d\n".ptr, b.balance as c.int, b.note as c.int);
 	io.println(b.owner);
 	delete(b);
 	return 0;

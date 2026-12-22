@@ -7,7 +7,9 @@
 //! is a value tears the value down where the function ends. Each `Key` prints
 //! its teardown, and each line prints the keys alive.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 class Key
 {
@@ -23,7 +25,7 @@ class Key
 	fn destruct(self)
 	{
 		Key.live.sub(1);
-		printf("  teardown of key %d\n".ptr, self.n as c_int);
+		printf("  teardown of key %d\n".ptr, self.n as c.int);
 	}
 }
 
@@ -32,9 +34,9 @@ struct Slot<T>
 	held: T,
 }
 
-fn alive() -> c_int
+fn alive() -> c.int
 {
-	return Key.live.load() as c_int;
+	return Key.live.load() as c.int;
 }
 
 fn dropped<T>(own x: T)
@@ -67,20 +69,20 @@ fn main() -> int
 	printf("not handed on: alive %d\n".ptr, alive());
 	delete(kept);
 	let p = handed_on<*Key>(alloc Key { n: 2 });
-	printf("handed on by return: %d, alive %d\n".ptr, p.n as c_int, alive());
+	printf("handed on by return: %d, alive %d\n".ptr, p.n as c.int, alive());
 	delete(p);
 	let three = alloc Key { n: 3 };
 	let also = three;
 	let gone = on_one_path<*Key>(false, three);
-	printf("not handed on one path: %d, alive %d\n".ptr, (gone != none) as c_int, alive());
+	printf("not handed on one path: %d, alive %d\n".ptr, (gone != none) as c.int, alive());
 	delete(also);
 	let q = on_one_path<*Key>(true, alloc Key { n: 4 }) else {
 		return 1;
 	};
-	printf("handed on the other path: %d, alive %d\n".ptr, q.n as c_int, alive());
+	printf("handed on the other path: %d, alive %d\n".ptr, q.n as c.int, alive());
 	delete(q);
 	let s = in_a_field<*Key>(alloc Key { n: 5 });
-	printf("handed on into a field: %d, alive %d\n".ptr, s.held.n as c_int, alive());
+	printf("handed on into a field: %d, alive %d\n".ptr, s.held.n as c.int, alive());
 	delete(s.held);
 	dropped<Key>(Key { n: 6 });
 	printf("a value that is not handed on: alive %d\n".ptr, alive());

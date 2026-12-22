@@ -1,8 +1,10 @@
 //! An `extern fn` and a function of the module share no name.
 
-extern fn abs(n: c_int) -> c_int;
+import anti.c;
 
-fn abs(n: c_int) -> c_int
+extern fn abs(n: c.int) -> c.int;
+
+fn abs(n: c.int) -> c.int
 {
 	return n;
 }

@@ -1,13 +1,15 @@
 //! The binding of forms, which `anti bind` wrote from `forms.h`. Nothing in it
 //! is written by hand. Run `anti bind` again to change it.
 
-pub const FORMS_FIRST: c_int = 0;
+import anti.c;
 
-pub const FORMS_SECOND: c_int = 5;
+pub const FORMS_FIRST: c.int = 0;
+
+pub const FORMS_SECOND: c.int = 5;
 
 pub const FORMS_MODE: FormsMode = FormsMode.FORMS_MODE_B;
 
-pub const FORMS_SECOND_AGAIN: c_int = 5;
+pub const FORMS_SECOND_AGAIN: c.int = 5;
 
 pub const FORMS_PAIR: FormsPair = FormsPair { x: 1.5, y: 2.0 };
 
@@ -39,59 +41,59 @@ pub struct FormsOuter
 
 pub struct FormsInner
 {
-	a: c_int,
+	a: c.int,
 }
 
 pub struct FormsOuter_plain
 {
-	b: c_int,
+	b: c.int,
 }
 
 pub union FormsOuter_either
 {
-	c: c_int,
-	d: c_float,
+	c: c.int,
+	d: c.float,
 }
 
 pub struct FormsPair
 {
-	x: c_float,
-	y: c_float,
+	x: c.float,
+	y: c.float,
 }
 
 pub struct FormsCount
 {
-	n: c_int,
-	flag: c_uchar,
+	n: c.int,
+	flag: c.uchar,
 }
 
 pub packed struct FormsTight
 {
-	c: c_char,
-	i: c_int,
+	c: c.char,
+	i: c.int,
 }
 
 pub struct FormsLoose
 {
-	c: c_char,
-	i: c_int,
+	c: c.char,
+	i: c.int,
 }
 
 pub struct FormsKept
 {
-	c: c_char,
-	i: c_int,
+	c: c.char,
+	i: c.int,
 }
 
 pub struct FormsFixed
 {
-	c: c_int,
+	c: c.int,
 }
 
 pub union FormsEither
 {
-	i: c_int,
-	f: c_float,
+	i: c.int,
+	f: c.float,
 }
 
 pub struct FormsBlank
@@ -103,7 +105,7 @@ pub struct FormsTwice
 {
 	first: FormsBlank,
 	second: FormsBlank,
-	n: c_int,
+	n: c.int,
 }
 
 pub struct FormsHolder
@@ -111,6 +113,6 @@ pub struct FormsHolder
 	twice: FormsTwice,
 }
 
-pub extern fn forms_take(m: FormsMode, o: ?*FormsOuter, p: FormsPair) -> c_int;
+pub extern fn forms_take(m: FormsMode, o: ?*FormsOuter, p: FormsPair) -> c.int;
 
-pub extern fn forms_either(e: FormsEither) -> c_int;
+pub extern fn forms_either(e: FormsEither) -> c.int;

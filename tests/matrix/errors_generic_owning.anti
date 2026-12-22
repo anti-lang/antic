@@ -6,9 +6,10 @@
 //! counts itself alive, so each line prints the value and the nodes alive after
 //! the call, and a teardown that is missed or runs twice shows.
 
+import anti.c;
 import anti.lang;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 class Node
 {
@@ -57,22 +58,22 @@ fn forward<T>(ok: bool, own v: T) -> T may fail
 fn by_value()
 {
 	let a = settle<Node>(true, Node { n: 1 });
-	printf("given %d, alive %d\n".ptr, (a != none) as c_int, alive() as c_int);
+	printf("given %d, alive %d\n".ptr, (a != none) as c.int, alive() as c.int);
 	let b = settle<Node>(false, Node { n: 2 });
-	printf("failed %d, alive %d\n".ptr, (b != none) as c_int, alive() as c_int);
+	printf("failed %d, alive %d\n".ptr, (b != none) as c.int, alive() as c.int);
 	let c = forward<Node>(true, Node { n: 3 }) catch {
 		yield Node { n: 4 };
 	};
-	printf("forwarded %d, alive %d\n".ptr, c.n as c_int, alive() as c_int);
+	printf("forwarded %d, alive %d\n".ptr, c.n as c.int, alive() as c.int);
 	let d = forward<Node>(false, Node { n: 3 }) catch {
 		yield Node { n: 4 };
 	};
-	printf("yielded %d, alive %d\n".ptr, d.n as c_int, alive() as c_int);
+	printf("yielded %d, alive %d\n".ptr, d.n as c.int, alive() as c.int);
 }
 
 fn main() -> int
 {
 	by_value();
-	printf("after the values, alive %d\n".ptr, alive() as c_int);
+	printf("after the values, alive %d\n".ptr, alive() as c.int);
 	return 0;
 }

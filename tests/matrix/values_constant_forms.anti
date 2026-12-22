@@ -3,10 +3,12 @@
 //! pointer constant against `none` and a character between two others. The
 //! program prints each value.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
 
-const LONG: c_long = -5;
-const SHIFTED: c_long = LONG << 2;
+extern fn printf(format: ?*byte, ...) -> c.int;
+
+const LONG: c.long = -5;
+const SHIFTED: c.long = LONG << 2;
 const LONGER: bool = "abc" > "ab";
 const SHORTER: bool = "ab" > "abc";
 const LETTERS: bool = 'a' < 'b';
@@ -17,9 +19,9 @@ const INSIDE: bool = 'k' >= 'a' && 'k' < 'z';
 
 fn main() -> int
 {
-	printf("c_long %lld %lld\n".ptr, LONG as int, SHIFTED as int);
-	printf("texts %d %d\n".ptr, LONGER as c_int, SHORTER as c_int);
-	printf("letters %d flags %d\n".ptr, LETTERS as c_int, FLAGS as c_int);
-	printf("absent %d inside %d\n".ptr, ABSENT as c_int, INSIDE as c_int);
+	printf("c.long %lld %lld\n".ptr, LONG as int, SHIFTED as int);
+	printf("texts %d %d\n".ptr, LONGER as c.int, SHORTER as c.int);
+	printf("letters %d flags %d\n".ptr, LETTERS as c.int, FLAGS as c.int);
+	printf("absent %d inside %d\n".ptr, ABSENT as c.int, INSIDE as c.int);
 	return 0;
 }

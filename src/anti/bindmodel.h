@@ -20,7 +20,7 @@
 
 enum bind_kind {
     BIND_VOID,
-    BIND_SCALAR,        /* name is the Anti type, as c_int or u8 */
+    BIND_SCALAR,        /* name is the Anti type, as c.int or u8 */
     BIND_BOOL,
     BIND_POINTER,       /* to */
     BIND_ARRAY,         /* to, length */
@@ -73,7 +73,7 @@ struct bind_value {
 
 struct bind_enum {
     const char *name;
-    const char *base;           /* NULL for c_int */
+    const char *base;           /* NULL for c.int */
     struct bind_value *values;
     size_t value_count;
     const char *doc;
@@ -199,6 +199,11 @@ bool bind_named(const struct bind_module *b, const char *kind,
 /* Whether name, an identifier of C, is a word of Anti: one the lexer of
    Anti reads as no identifier, as `fn`, `class` and `none`. */
 bool bind_is_anti_word(const char *name);
+
+/* Whether a function or a constant of the binding cannot take the name: a
+   word of Anti, or `c`, the name of the module `anti.c` that a binding
+   imports. */
+bool bind_is_taken(const char *name);
 
 /* Append the name of C as the binding writes it in Anti. A word of Anti
    takes a trailing `_`, which changes no layout and no call. A record, an

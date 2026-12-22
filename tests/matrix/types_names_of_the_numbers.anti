@@ -1,0 +1,33 @@
+//! `int` is `i64` and `byte` is `u8`, one type under two names, and each number
+//! type has the width of its name. A `bool` is `true` or `false`, and a `char`
+//! a 32-bit scalar value.
+
+import anti.c;
+
+// [T-1] [T-3]
+
+extern fn printf(format: ?*byte, ...) -> c.int;
+
+fn add(p: *i64, b: []u8) -> int
+{
+	return *p + b.len;
+}
+
+fn main() -> int
+{
+	let n: int = 40;
+	let bytes: [2]byte = [1, 2];
+	printf("%lld\n".ptr, add(&n, bytes[0..2]));
+	let same: ?*int = &n as *i64;
+	printf("%d\n".ptr, (same != none) as c.int);
+	printf("%d %d %d %d\n".ptr, size_of(i8) as c.int, size_of(i16) as c.int,
+		size_of(i32) as c.int, size_of(i64) as c.int);
+	printf("%d %d %d %d\n".ptr, size_of(u8) as c.int, size_of(u16) as c.int,
+		size_of(u32) as c.int, size_of(u64) as c.int);
+	printf("%d %d %d %d\n".ptr, size_of(f32) as c.int, size_of(f64) as c.int,
+		size_of(bool) as c.int, size_of(char) as c.int);
+	let last = '\u{10FFFF}';
+	let yes = last > 'a';
+	printf("%d %d %x\n".ptr, yes as c.int, false as c.int, last as c.uint);
+	return 0;
+}

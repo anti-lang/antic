@@ -1,7 +1,9 @@
 //! A generic that nothing uses compiles to nothing, and a `type` names the type
 //! it stands for. The program runs without a copy.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 fn max<T: lt>(own a: T, own b: T) -> T
 {
@@ -47,6 +49,6 @@ fn main() -> int
 {
 	let counter = Counter { count: 1 };
 	let n: int = counter.bump();
-	printf("count %d\n".ptr, n as c_int);
+	printf("count %d\n".ptr, n as c.int);
 	return 0;
 }

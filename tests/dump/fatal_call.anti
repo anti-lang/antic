@@ -2,9 +2,10 @@
 // error path calls `Error.fatal` directly and ends with `unreachable`, and the
 // declaration of each function that never returns carries `noreturn cold`.
 
+import anti.c;
 import anti.lang;
 
-extern fn anti_rt_exit(status: c_int) -> never;
+extern fn anti_rt_exit(status: c.int) -> never;
 
 extern fn size(p: ?*byte) -> int;
 
@@ -24,5 +25,5 @@ pub fn pick(p: ?*byte) -> int
 
 pub fn stop(code: int) -> never
 {
-	anti_rt_exit(code as c_int);
+	anti_rt_exit(code as c.int);
 }

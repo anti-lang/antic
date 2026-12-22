@@ -1,9 +1,10 @@
 //! The client of the handlers library. It builds the class without naming a
 //! field and calls the default the library gave the field.
 
+import anti.c;
 import com.example.handlers;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 fn main() -> int
 {

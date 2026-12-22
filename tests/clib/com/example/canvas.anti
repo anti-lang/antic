@@ -2,29 +2,30 @@
 //! pointer first, so C reads the layout as nested structs and calls the entry
 //! through the table.
 
+import anti.c;
 import anti.lang;
 
 /// What a shape can be drawn with.
 export abstract class Ink
 {
 	/// The colour the shape draws with.
-	pub abstract fn colour(self) -> c_int;
+	pub abstract fn colour(self) -> c.int;
 }
 
 /// A shape on the canvas.
 export class Shape
 {
-	x: c_int = 0,
-	y: c_int = 0,
+	x: c.int = 0,
+	y: c.int = 0,
 
 	/// The area of the shape, which each class below decides.
-	export fn area(self) -> c_int
+	export fn area(self) -> c.int
 	{
 		return 0;
 	}
 
 	/// Move the shape by dx and dy.
-	export fn move(self, dx: c_int, dy: c_int)
+	export fn move(self, dx: c.int, dy: c.int)
 	{
 		self.x = self.x + dx;
 		self.y = self.y + dy;
@@ -35,14 +36,14 @@ export class Shape
 export class Square inherits Shape
 {
 	implements ink: Ink,
-	side: c_int = 1,
+	side: c.int = 1,
 
-	concrete fn area(self) -> c_int
+	concrete fn area(self) -> c.int
 	{
 		return self.side * self.side;
 	}
 
-	concrete fn colour(self) -> c_int
+	concrete fn colour(self) -> c.int
 	{
 		return 7;
 	}
@@ -51,16 +52,16 @@ export class Square inherits Shape
 /// A circle of a positive radius.
 export class Circle inherits Shape
 {
-	radius: c_int = 1,
+	radius: c.int = 1,
 
 	/// Take the radius, or fail when it is not positive.
-	fn construct(self, radius: c_int) may fail
+	fn construct(self, radius: c.int) may fail
 	{
 		if radius <= 0 { fail "the radius must be positive"; }
 		self.radius = radius;
 	}
 
-	concrete fn area(self) -> c_int
+	concrete fn area(self) -> c.int
 	{
 		return 3 * self.radius * self.radius;
 	}
@@ -70,7 +71,7 @@ export class Circle inherits Shape
 export abstract class Tint
 {
 	/// The colour at the shade k.
-	pub abstract fn colour(self, k: c_int) -> c_int;
+	pub abstract fn colour(self, k: c.int) -> c.int;
 }
 
 /// A stamp, which fills `colour` once for each ink.
@@ -78,14 +79,14 @@ export class Stamp
 {
 	implements ink: Ink,
 	implements tint: Tint,
-	shade: c_int = 2,
+	shade: c.int = 2,
 
-	concrete fn Ink::colour(self) -> c_int
+	concrete fn Ink::colour(self) -> c.int
 	{
 		return 5;
 	}
 
-	concrete fn Tint::colour(self, k: c_int) -> c_int
+	concrete fn Tint::colour(self, k: c.int) -> c.int
 	{
 		return self.shade * k;
 	}
@@ -94,9 +95,9 @@ export class Stamp
 /// A tile, whose body of `area` names the base.
 export class Tile inherits Shape
 {
-	side: c_int = 3,
+	side: c.int = 3,
 
-	concrete fn Shape::area(self) -> c_int
+	concrete fn Shape::area(self) -> c.int
 	{
 		return self.side * self.side;
 	}

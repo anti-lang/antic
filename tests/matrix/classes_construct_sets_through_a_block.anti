@@ -1,9 +1,10 @@
 //! A `construct` that may fail sets every field without a default on each path
 //! that succeeds, through a block.
 
+import anti.c;
 import anti.lang;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 class ByBlock
 {
@@ -23,6 +24,6 @@ class ByBlock
 fn main() -> int
 {
 	let s = ByBlock(4) catch fatal;
-	printf("%d\n".ptr, s.a as c_int);
+	printf("%d\n".ptr, s.a as c.int);
 	return 0;
 }

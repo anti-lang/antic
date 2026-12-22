@@ -1,0 +1,8 @@
+//! `here` gives a struct of `anti.lang`, which no search root holds in a build
+//! without the runtime archive.
+
+fn main() -> int
+{
+	let p = here;
+	return 0;
+}

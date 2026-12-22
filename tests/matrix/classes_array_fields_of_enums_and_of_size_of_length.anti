@@ -3,9 +3,10 @@
 //! class names the base type of the enum for the first two and no count for the
 //! last. The default `==` compares each part.
 
+import anti.c;
 import anti.lang;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 struct P
 {
@@ -36,14 +37,14 @@ fn main() -> int
 {
 	let k = Kinds { room: Room { cells: [0; size_of(P)], rows: [[0; size_of(P)]; 2] } };
 	let other = Kinds { room: Room { cells: [0; size_of(P)], rows: [[0; size_of(P)]; 2] } };
-	printf("same %d\n".ptr, (k == other) as c_int);
+	printf("same %d\n".ptr, (k == other) as c.int);
 	other.levels[1] = Level.Low;
-	printf("levels %d\n".ptr, (k == other) as c_int);
+	printf("levels %d\n".ptr, (k == other) as c.int);
 	other.levels[1] = Level.High;
 	other.grid[1][0] = Level.Low;
-	printf("grid %d\n".ptr, (k == other) as c_int);
+	printf("grid %d\n".ptr, (k == other) as c.int);
 	other.grid[1][0] = Level.High;
 	other.room.rows[1][15] = 4;
-	printf("room %d\n".ptr, (k == other) as c_int);
+	printf("room %d\n".ptr, (k == other) as c.int);
 	return 0;
 }

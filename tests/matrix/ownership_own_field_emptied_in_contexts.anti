@@ -5,9 +5,10 @@
 //! the field holds `none`. Each `Node` counts the live nodes, so the last line
 //! shows that every node taken out was freed once.
 
+import anti.c;
 import anti.lang;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 class Node
 {
@@ -193,17 +194,17 @@ fn in_worker(k: int) -> int
 
 fn main() -> int
 {
-	printf("emptied in loop body: %d\n".ptr, in_loop(1) as c_int);
-	printf("emptied in switch arm: %d\n".ptr, in_switch(3) as c_int);
-	printf("emptied in if let: %d\n".ptr, in_if_let(4) as c_int);
+	printf("emptied in loop body: %d\n".ptr, in_loop(1) as c.int);
+	printf("emptied in switch arm: %d\n".ptr, in_switch(3) as c.int);
+	printf("emptied in if let: %d\n".ptr, in_if_let(4) as c.int);
 	let out = 0;
 	in_defer(5, &out);
-	printf("emptied in defer: %d\n".ptr, out as c_int);
-	printf("emptied in catch handler: %d\n".ptr, in_catch(7) as c_int);
-	printf("emptied in closure: %d\n".ptr, in_closure(8) as c_int);
-	printf("emptied in worker: %d\n".ptr, in_worker(9) as c_int);
+	printf("emptied in defer: %d\n".ptr, out as c.int);
+	printf("emptied in catch handler: %d\n".ptr, in_catch(7) as c.int);
+	printf("emptied in closure: %d\n".ptr, in_closure(8) as c.int);
+	printf("emptied in worker: %d\n".ptr, in_worker(9) as c.int);
 	let places = Places { };
-	printf("emptied in a class at module level: %d\n".ptr, places.in_class(13) as c_int);
-	printf("live %d\n".ptr, Node.live.load() as c_int);
+	printf("emptied in a class at module level: %d\n".ptr, places.in_class(13) as c.int);
+	printf("live %d\n".ptr, Node.live.load() as c.int);
 	return 0;
 }

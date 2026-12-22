@@ -4,7 +4,9 @@
 //! and a result, through a field of the struct and through the table of the
 //! interface.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 struct Pair
 {
@@ -105,13 +107,13 @@ fn kind_00(x: int, numbers: []int, point: *Point, named: *Named)
 	let box = Box<i8> { v: 0 - 3 };
 	let got = box.get();
 	let through = same<i8>(0 - 3);
-	let inside = 0 as c_int;
+	let inside = 0 as c.int;
 	let wrapped = Wrap<i8> { value: 0 - 3 };
-	inside = wrapped.value as c_int;
+	inside = wrapped.value as c.int;
 	let fixed = Fixed<i8> { v: 0 - 3 };
 	let source: *Source<i8> = &fixed;
 	let next = source.next();
-	printf("i8: %d %d %d %d\n".ptr, got as c_int, through as c_int, inside, next as c_int);
+	printf("i8: %d %d %d %d\n".ptr, got as c.int, through as c.int, inside, next as c.int);
 }
 
 fn kind_01(x: int, numbers: []int, point: *Point, named: *Named)
@@ -120,13 +122,13 @@ fn kind_01(x: int, numbers: []int, point: *Point, named: *Named)
 	let box = Box<i16> { v: 300 };
 	let got = box.get();
 	let through = same<i16>(300);
-	let inside = 0 as c_int;
+	let inside = 0 as c.int;
 	let wrapped = Wrap<i16> { value: 300 };
-	inside = wrapped.value as c_int;
+	inside = wrapped.value as c.int;
 	let fixed = Fixed<i16> { v: 300 };
 	let source: *Source<i16> = &fixed;
 	let next = source.next();
-	printf("i16: %d %d %d %d\n".ptr, got as c_int, through as c_int, inside, next as c_int);
+	printf("i16: %d %d %d %d\n".ptr, got as c.int, through as c.int, inside, next as c.int);
 }
 
 fn kind_02(x: int, numbers: []int, point: *Point, named: *Named)
@@ -135,13 +137,13 @@ fn kind_02(x: int, numbers: []int, point: *Point, named: *Named)
 	let box = Box<i32> { v: 70000 };
 	let got = box.get();
 	let through = same<i32>(70000);
-	let inside = 0 as c_int;
+	let inside = 0 as c.int;
 	let wrapped = Wrap<i32> { value: 70000 };
-	inside = wrapped.value as c_int;
+	inside = wrapped.value as c.int;
 	let fixed = Fixed<i32> { v: 70000 };
 	let source: *Source<i32> = &fixed;
 	let next = source.next();
-	printf("i32: %d %d %d %d\n".ptr, got as c_int, through as c_int, inside, next as c_int);
+	printf("i32: %d %d %d %d\n".ptr, got as c.int, through as c.int, inside, next as c.int);
 }
 
 fn kind_03(x: int, numbers: []int, point: *Point, named: *Named)
@@ -150,13 +152,13 @@ fn kind_03(x: int, numbers: []int, point: *Point, named: *Named)
 	let box = Box<i64> { v: 5 };
 	let got = box.get();
 	let through = same<i64>(5);
-	let inside = 0 as c_int;
+	let inside = 0 as c.int;
 	let wrapped = Wrap<i64> { value: 5 };
-	inside = wrapped.value as c_int;
+	inside = wrapped.value as c.int;
 	let fixed = Fixed<i64> { v: 5 };
 	let source: *Source<i64> = &fixed;
 	let next = source.next();
-	printf("i64: %d %d %d %d\n".ptr, got as c_int, through as c_int, inside, next as c_int);
+	printf("i64: %d %d %d %d\n".ptr, got as c.int, through as c.int, inside, next as c.int);
 }
 
 fn kind_04(x: int, numbers: []int, point: *Point, named: *Named)
@@ -165,13 +167,13 @@ fn kind_04(x: int, numbers: []int, point: *Point, named: *Named)
 	let box = Box<int> { v: 6 };
 	let got = box.get();
 	let through = same<int>(6);
-	let inside = 0 as c_int;
+	let inside = 0 as c.int;
 	let wrapped = Wrap<int> { value: 6 };
-	inside = wrapped.value as c_int;
+	inside = wrapped.value as c.int;
 	let fixed = Fixed<int> { v: 6 };
 	let source: *Source<int> = &fixed;
 	let next = source.next();
-	printf("int: %d %d %d %d\n".ptr, got as c_int, through as c_int, inside, next as c_int);
+	printf("int: %d %d %d %d\n".ptr, got as c.int, through as c.int, inside, next as c.int);
 }
 
 fn kind_05(x: int, numbers: []int, point: *Point, named: *Named)
@@ -180,13 +182,13 @@ fn kind_05(x: int, numbers: []int, point: *Point, named: *Named)
 	let box = Box<u8> { v: 200 };
 	let got = box.get();
 	let through = same<u8>(200);
-	let inside = 0 as c_int;
+	let inside = 0 as c.int;
 	let wrapped = Wrap<u8> { value: 200 };
-	inside = wrapped.value as c_int;
+	inside = wrapped.value as c.int;
 	let fixed = Fixed<u8> { v: 200 };
 	let source: *Source<u8> = &fixed;
 	let next = source.next();
-	printf("u8: %d %d %d %d\n".ptr, got as c_int, through as c_int, inside, next as c_int);
+	printf("u8: %d %d %d %d\n".ptr, got as c.int, through as c.int, inside, next as c.int);
 }
 
 fn kind_06(x: int, numbers: []int, point: *Point, named: *Named)
@@ -195,13 +197,13 @@ fn kind_06(x: int, numbers: []int, point: *Point, named: *Named)
 	let box = Box<u16> { v: 60000 };
 	let got = box.get();
 	let through = same<u16>(60000);
-	let inside = 0 as c_int;
+	let inside = 0 as c.int;
 	let wrapped = Wrap<u16> { value: 60000 };
-	inside = wrapped.value as c_int;
+	inside = wrapped.value as c.int;
 	let fixed = Fixed<u16> { v: 60000 };
 	let source: *Source<u16> = &fixed;
 	let next = source.next();
-	printf("u16: %d %d %d %d\n".ptr, got as c_int, through as c_int, inside, next as c_int);
+	printf("u16: %d %d %d %d\n".ptr, got as c.int, through as c.int, inside, next as c.int);
 }
 
 fn kind_07(x: int, numbers: []int, point: *Point, named: *Named)
@@ -210,13 +212,13 @@ fn kind_07(x: int, numbers: []int, point: *Point, named: *Named)
 	let box = Box<u32> { v: 7 };
 	let got = box.get();
 	let through = same<u32>(7);
-	let inside = 0 as c_int;
+	let inside = 0 as c.int;
 	let wrapped = Wrap<u32> { value: 7 };
-	inside = wrapped.value as c_int;
+	inside = wrapped.value as c.int;
 	let fixed = Fixed<u32> { v: 7 };
 	let source: *Source<u32> = &fixed;
 	let next = source.next();
-	printf("u32: %d %d %d %d\n".ptr, got as c_int, through as c_int, inside, next as c_int);
+	printf("u32: %d %d %d %d\n".ptr, got as c.int, through as c.int, inside, next as c.int);
 }
 
 fn kind_08(x: int, numbers: []int, point: *Point, named: *Named)
@@ -225,28 +227,28 @@ fn kind_08(x: int, numbers: []int, point: *Point, named: *Named)
 	let box = Box<u64> { v: 8 };
 	let got = box.get();
 	let through = same<u64>(8);
-	let inside = 0 as c_int;
+	let inside = 0 as c.int;
 	let wrapped = Wrap<u64> { value: 8 };
-	inside = wrapped.value as c_int;
+	inside = wrapped.value as c.int;
 	let fixed = Fixed<u64> { v: 8 };
 	let source: *Source<u64> = &fixed;
 	let next = source.next();
-	printf("u64: %d %d %d %d\n".ptr, got as c_int, through as c_int, inside, next as c_int);
+	printf("u64: %d %d %d %d\n".ptr, got as c.int, through as c.int, inside, next as c.int);
 }
 
 fn kind_09(x: int, numbers: []int, point: *Point, named: *Named)
 {
 	let some: ?int = 13;
-	let box = Box<uint> { v: 9 };
+	let box = Box<u64> { v: 9 };
 	let got = box.get();
-	let through = same<uint>(9);
-	let inside = 0 as c_int;
-	let wrapped = Wrap<uint> { value: 9 };
-	inside = wrapped.value as c_int;
-	let fixed = Fixed<uint> { v: 9 };
-	let source: *Source<uint> = &fixed;
+	let through = same<u64>(9);
+	let inside = 0 as c.int;
+	let wrapped = Wrap<u64> { value: 9 };
+	inside = wrapped.value as c.int;
+	let fixed = Fixed<u64> { v: 9 };
+	let source: *Source<u64> = &fixed;
 	let next = source.next();
-	printf("uint: %d %d %d %d\n".ptr, got as c_int, through as c_int, inside, next as c_int);
+	printf("uint: %d %d %d %d\n".ptr, got as c.int, through as c.int, inside, next as c.int);
 }
 
 fn kind_10(x: int, numbers: []int, point: *Point, named: *Named)
@@ -255,13 +257,13 @@ fn kind_10(x: int, numbers: []int, point: *Point, named: *Named)
 	let box = Box<byte> { v: 10 };
 	let got = box.get();
 	let through = same<byte>(10);
-	let inside = 0 as c_int;
+	let inside = 0 as c.int;
 	let wrapped = Wrap<byte> { value: 10 };
-	inside = wrapped.value as c_int;
+	inside = wrapped.value as c.int;
 	let fixed = Fixed<byte> { v: 10 };
 	let source: *Source<byte> = &fixed;
 	let next = source.next();
-	printf("byte: %d %d %d %d\n".ptr, got as c_int, through as c_int, inside, next as c_int);
+	printf("byte: %d %d %d %d\n".ptr, got as c.int, through as c.int, inside, next as c.int);
 }
 
 fn kind_11(x: int, numbers: []int, point: *Point, named: *Named)
@@ -270,13 +272,13 @@ fn kind_11(x: int, numbers: []int, point: *Point, named: *Named)
 	let box = Box<f32> { v: 1.5 };
 	let got = box.get();
 	let through = same<f32>(1.5);
-	let inside = 0 as c_int;
+	let inside = 0 as c.int;
 	let wrapped = Wrap<f32> { value: 1.5 };
-	inside = (wrapped.value * 2.0) as c_int;
+	inside = (wrapped.value * 2.0) as c.int;
 	let fixed = Fixed<f32> { v: 1.5 };
 	let source: *Source<f32> = &fixed;
 	let next = source.next();
-	printf("f32: %d %d %d %d\n".ptr, (got * 2.0) as c_int, (through * 2.0) as c_int, inside, (next * 2.0) as c_int);
+	printf("f32: %d %d %d %d\n".ptr, (got * 2.0) as c.int, (through * 2.0) as c.int, inside, (next * 2.0) as c.int);
 }
 
 fn kind_12(x: int, numbers: []int, point: *Point, named: *Named)
@@ -285,13 +287,13 @@ fn kind_12(x: int, numbers: []int, point: *Point, named: *Named)
 	let box = Box<f64> { v: 2.5 };
 	let got = box.get();
 	let through = same<f64>(2.5);
-	let inside = 0 as c_int;
+	let inside = 0 as c.int;
 	let wrapped = Wrap<f64> { value: 2.5 };
-	inside = (wrapped.value * 2.0) as c_int;
+	inside = (wrapped.value * 2.0) as c.int;
 	let fixed = Fixed<f64> { v: 2.5 };
 	let source: *Source<f64> = &fixed;
 	let next = source.next();
-	printf("f64: %d %d %d %d\n".ptr, (got * 2.0) as c_int, (through * 2.0) as c_int, inside, (next * 2.0) as c_int);
+	printf("f64: %d %d %d %d\n".ptr, (got * 2.0) as c.int, (through * 2.0) as c.int, inside, (next * 2.0) as c.int);
 }
 
 fn kind_13(x: int, numbers: []int, point: *Point, named: *Named)
@@ -300,13 +302,13 @@ fn kind_13(x: int, numbers: []int, point: *Point, named: *Named)
 	let box = Box<bool> { v: true };
 	let got = box.get();
 	let through = same<bool>(true);
-	let inside = 0 as c_int;
+	let inside = 0 as c.int;
 	let wrapped = Wrap<bool> { value: true };
-	inside = wrapped.value as c_int;
+	inside = wrapped.value as c.int;
 	let fixed = Fixed<bool> { v: true };
 	let source: *Source<bool> = &fixed;
 	let next = source.next();
-	printf("bool: %d %d %d %d\n".ptr, got as c_int, through as c_int, inside, next as c_int);
+	printf("bool: %d %d %d %d\n".ptr, got as c.int, through as c.int, inside, next as c.int);
 }
 
 fn kind_14(x: int, numbers: []int, point: *Point, named: *Named)
@@ -315,13 +317,13 @@ fn kind_14(x: int, numbers: []int, point: *Point, named: *Named)
 	let box = Box<char> { v: 'a' };
 	let got = box.get();
 	let through = same<char>('a');
-	let inside = 0 as c_int;
+	let inside = 0 as c.int;
 	let wrapped = Wrap<char> { value: 'a' };
-	inside = (wrapped.value == 'a') as c_int;
+	inside = (wrapped.value == 'a') as c.int;
 	let fixed = Fixed<char> { v: 'a' };
 	let source: *Source<char> = &fixed;
 	let next = source.next();
-	printf("char: %d %d %d %d\n".ptr, (got == 'a') as c_int, (through == 'a') as c_int, inside, (next == 'a') as c_int);
+	printf("char: %d %d %d %d\n".ptr, (got == 'a') as c.int, (through == 'a') as c.int, inside, (next == 'a') as c.int);
 }
 
 fn kind_15(x: int, numbers: []int, point: *Point, named: *Named)
@@ -330,13 +332,13 @@ fn kind_15(x: int, numbers: []int, point: *Point, named: *Named)
 	let box = Box<str> { v: "four" };
 	let got = box.get();
 	let through = same<str>("four");
-	let inside = 0 as c_int;
+	let inside = 0 as c.int;
 	let wrapped = Wrap<str> { value: "four" };
-	inside = wrapped.value.len as c_int;
+	inside = wrapped.value.len as c.int;
 	let fixed = Fixed<str> { v: "four" };
 	let source: *Source<str> = &fixed;
 	let next = source.next();
-	printf("str: %d %d %d %d\n".ptr, got.len as c_int, through.len as c_int, inside, next.len as c_int);
+	printf("str: %d %d %d %d\n".ptr, got.len as c.int, through.len as c.int, inside, next.len as c.int);
 }
 
 fn kind_16(x: int, numbers: []int, point: *Point, named: *Named)
@@ -345,13 +347,13 @@ fn kind_16(x: int, numbers: []int, point: *Point, named: *Named)
 	let box = Box<[]int> { v: numbers[0..3] };
 	let got = box.get();
 	let through = same<[]int>(numbers[0..3]);
-	let inside = 0 as c_int;
+	let inside = 0 as c.int;
 	let wrapped = Wrap<[]int> { value: numbers[0..3] };
-	inside = wrapped.value.len as c_int;
+	inside = wrapped.value.len as c.int;
 	let fixed = Fixed<[]int> { v: numbers[0..3] };
 	let source: *Source<[]int> = &fixed;
 	let next = source.next();
-	printf("slice: %d %d %d %d\n".ptr, got.len as c_int, through.len as c_int, inside, next.len as c_int);
+	printf("slice: %d %d %d %d\n".ptr, got.len as c.int, through.len as c.int, inside, next.len as c.int);
 }
 
 fn kind_17(x: int, numbers: []int, point: *Point, named: *Named)
@@ -360,13 +362,13 @@ fn kind_17(x: int, numbers: []int, point: *Point, named: *Named)
 	let box = Box<[2]int> { v: [11, 12] };
 	let got = box.get();
 	let through = same<[2]int>([11, 12]);
-	let inside = 0 as c_int;
+	let inside = 0 as c.int;
 	let wrapped = Wrap<[2]int> { value: [11, 12] };
-	inside = wrapped.value[1] as c_int;
+	inside = wrapped.value[1] as c.int;
 	let fixed = Fixed<[2]int> { v: [11, 12] };
 	let source: *Source<[2]int> = &fixed;
 	let next = source.next();
-	printf("fixed array: %d %d %d %d\n".ptr, got[1] as c_int, through[1] as c_int, inside, next[1] as c_int);
+	printf("fixed array: %d %d %d %d\n".ptr, got[1] as c.int, through[1] as c.int, inside, next[1] as c.int);
 }
 
 fn kind_18(x: int, numbers: []int, point: *Point, named: *Named)
@@ -375,13 +377,13 @@ fn kind_18(x: int, numbers: []int, point: *Point, named: *Named)
 	let box = Box<*int> { v: &x };
 	let got = box.get();
 	let through = same<*int>(&x);
-	let inside = 0 as c_int;
+	let inside = 0 as c.int;
 	let wrapped = Wrap<*int> { value: &x };
-	inside = *wrapped.value as c_int;
+	inside = *wrapped.value as c.int;
 	let fixed = Fixed<*int> { v: &x };
 	let source: *Source<*int> = &fixed;
 	let next = source.next();
-	printf("pointer: %d %d %d %d\n".ptr, *got as c_int, *through as c_int, inside, *next as c_int);
+	printf("pointer: %d %d %d %d\n".ptr, *got as c.int, *through as c.int, inside, *next as c.int);
 }
 
 fn kind_19(x: int, numbers: []int, point: *Point, named: *Named)
@@ -390,13 +392,13 @@ fn kind_19(x: int, numbers: []int, point: *Point, named: *Named)
 	let box = Box<?*int> { v: pass(&x) };
 	let got = box.get();
 	let through = same<?*int>(pass(&x));
-	let inside = 0 as c_int;
+	let inside = 0 as c.int;
 	let wrapped = Wrap<?*int> { value: pass(&x) };
-	inside = (wrapped.value != none) as c_int;
+	inside = (wrapped.value != none) as c.int;
 	let fixed = Fixed<?*int> { v: pass(&x) };
 	let source: *Source<?*int> = &fixed;
 	let next = source.next();
-	printf("nullable pointer: %d %d %d %d\n".ptr, (got != none) as c_int, (through != none) as c_int, inside, (next != none) as c_int);
+	printf("nullable pointer: %d %d %d %d\n".ptr, (got != none) as c.int, (through != none) as c.int, inside, (next != none) as c.int);
 }
 
 fn kind_20(x: int, numbers: []int, point: *Point, named: *Named)
@@ -405,13 +407,13 @@ fn kind_20(x: int, numbers: []int, point: *Point, named: *Named)
 	let box = Box<?int> { v: some };
 	let got = box.get();
 	let through = same<?int>(some);
-	let inside = 0 as c_int;
+	let inside = 0 as c.int;
 	let wrapped = Wrap<?int> { value: some };
-	inside = (wrapped.value ?? 0) as c_int;
+	inside = (wrapped.value ?? 0) as c.int;
 	let fixed = Fixed<?int> { v: some };
 	let source: *Source<?int> = &fixed;
 	let next = source.next();
-	printf("optional value: %d %d %d %d\n".ptr, (got ?? 0) as c_int, (through ?? 0) as c_int, inside, (next ?? 0) as c_int);
+	printf("optional value: %d %d %d %d\n".ptr, (got ?? 0) as c.int, (through ?? 0) as c.int, inside, (next ?? 0) as c.int);
 }
 
 fn kind_21(x: int, numbers: []int, point: *Point, named: *Named)
@@ -420,13 +422,13 @@ fn kind_21(x: int, numbers: []int, point: *Point, named: *Named)
 	let box = Box<(int, bool)> { v: (14, true) };
 	let got = box.get();
 	let through = same<(int, bool)>((14, true));
-	let inside = 0 as c_int;
+	let inside = 0 as c.int;
 	let wrapped = Wrap<(int, bool)> { value: (14, true) };
-	inside = wrapped.value.0 as c_int;
+	inside = wrapped.value.0 as c.int;
 	let fixed = Fixed<(int, bool)> { v: (14, true) };
 	let source: *Source<(int, bool)> = &fixed;
 	let next = source.next();
-	printf("tuple: %d %d %d %d\n".ptr, got.0 as c_int, through.0 as c_int, inside, next.0 as c_int);
+	printf("tuple: %d %d %d %d\n".ptr, got.0 as c.int, through.0 as c.int, inside, next.0 as c.int);
 }
 
 fn kind_22(x: int, numbers: []int, point: *Point, named: *Named)
@@ -435,13 +437,13 @@ fn kind_22(x: int, numbers: []int, point: *Point, named: *Named)
 	let box = Box<Pair> { v: Pair { a: 1, b: 15 } };
 	let got = box.get();
 	let through = same<Pair>(Pair { a: 1, b: 15 });
-	let inside = 0 as c_int;
+	let inside = 0 as c.int;
 	let wrapped = Wrap<Pair> { value: Pair { a: 1, b: 15 } };
-	inside = wrapped.value.b as c_int;
+	inside = wrapped.value.b as c.int;
 	let fixed = Fixed<Pair> { v: Pair { a: 1, b: 15 } };
 	let source: *Source<Pair> = &fixed;
 	let next = source.next();
-	printf("struct: %d %d %d %d\n".ptr, got.b as c_int, through.b as c_int, inside, next.b as c_int);
+	printf("struct: %d %d %d %d\n".ptr, got.b as c.int, through.b as c.int, inside, next.b as c.int);
 }
 
 fn kind_23(x: int, numbers: []int, point: *Point, named: *Named)
@@ -450,13 +452,13 @@ fn kind_23(x: int, numbers: []int, point: *Point, named: *Named)
 	let box = Box<Packed> { v: Packed { tag: 1, wide: 16 } };
 	let got = box.get();
 	let through = same<Packed>(Packed { tag: 1, wide: 16 });
-	let inside = 0 as c_int;
+	let inside = 0 as c.int;
 	let wrapped = Wrap<Packed> { value: Packed { tag: 1, wide: 16 } };
-	inside = wrapped.value.wide as c_int;
+	inside = wrapped.value.wide as c.int;
 	let fixed = Fixed<Packed> { v: Packed { tag: 1, wide: 16 } };
 	let source: *Source<Packed> = &fixed;
 	let next = source.next();
-	printf("packed struct: %d %d %d %d\n".ptr, got.wide as c_int, through.wide as c_int, inside, next.wide as c_int);
+	printf("packed struct: %d %d %d %d\n".ptr, got.wide as c.int, through.wide as c.int, inside, next.wide as c.int);
 }
 
 fn kind_24(x: int, numbers: []int, point: *Point, named: *Named)
@@ -465,13 +467,13 @@ fn kind_24(x: int, numbers: []int, point: *Point, named: *Named)
 	let box = Box<Color> { v: Color.Green };
 	let got = box.get();
 	let through = same<Color>(Color.Green);
-	let inside = 0 as c_int;
+	let inside = 0 as c.int;
 	let wrapped = Wrap<Color> { value: Color.Green };
-	inside = wrapped.value as c_int;
+	inside = wrapped.value as c.int;
 	let fixed = Fixed<Color> { v: Color.Green };
 	let source: *Source<Color> = &fixed;
 	let next = source.next();
-	printf("enum: %d %d %d %d\n".ptr, got as c_int, through as c_int, inside, next as c_int);
+	printf("enum: %d %d %d %d\n".ptr, got as c.int, through as c.int, inside, next as c.int);
 }
 
 fn kind_26(x: int, numbers: []int, point: *Point, named: *Named)
@@ -480,13 +482,13 @@ fn kind_26(x: int, numbers: []int, point: *Point, named: *Named)
 	let box = Box<Point> { v: Point { x: 18 } };
 	let got = box.get();
 	let through = same<Point>(Point { x: 18 });
-	let inside = 0 as c_int;
+	let inside = 0 as c.int;
 	let wrapped = Wrap<Point> { value: Point { x: 18 } };
-	inside = wrapped.value.x as c_int;
+	inside = wrapped.value.x as c.int;
 	let fixed = Fixed<Point> { v: Point { x: 18 } };
 	let source: *Source<Point> = &fixed;
 	let next = source.next();
-	printf("class: %d %d %d %d\n".ptr, got.x as c_int, through.x as c_int, inside, next.x as c_int);
+	printf("class: %d %d %d %d\n".ptr, got.x as c.int, through.x as c.int, inside, next.x as c.int);
 }
 
 fn kind_27(x: int, numbers: []int, point: *Point, named: *Named)
@@ -495,13 +497,13 @@ fn kind_27(x: int, numbers: []int, point: *Point, named: *Named)
 	let box = Box<*Point> { v: keep(point) };
 	let got = box.get();
 	let through = same<*Point>(keep(point));
-	let inside = 0 as c_int;
+	let inside = 0 as c.int;
 	let wrapped = Wrap<*Point> { value: keep(point) };
-	inside = wrapped.value.x as c_int;
+	inside = wrapped.value.x as c.int;
 	let fixed = Fixed<*Point> { v: keep(point) };
 	let source: *Source<*Point> = &fixed;
 	let next = source.next();
-	printf("pointer to a class: %d %d %d %d\n".ptr, got.x as c_int, through.x as c_int, inside, next.x as c_int);
+	printf("pointer to a class: %d %d %d %d\n".ptr, got.x as c.int, through.x as c.int, inside, next.x as c.int);
 }
 
 fn kind_28(x: int, numbers: []int, point: *Point, named: *Named)
@@ -510,13 +512,13 @@ fn kind_28(x: int, numbers: []int, point: *Point, named: *Named)
 	let box = Box<*Named> { v: again(named) };
 	let got = box.get();
 	let through = same<*Named>(again(named));
-	let inside = 0 as c_int;
+	let inside = 0 as c.int;
 	let wrapped = Wrap<*Named> { value: again(named) };
-	inside = wrapped.value.name() as c_int;
+	inside = wrapped.value.name() as c.int;
 	let fixed = Fixed<*Named> { v: again(named) };
 	let source: *Source<*Named> = &fixed;
 	let next = source.next();
-	printf("interface: %d %d %d %d\n".ptr, got.name() as c_int, through.name() as c_int, inside, next.name() as c_int);
+	printf("interface: %d %d %d %d\n".ptr, got.name() as c.int, through.name() as c.int, inside, next.name() as c.int);
 }
 
 fn kind_29(x: int, numbers: []int, point: *Point, named: *Named)
@@ -525,13 +527,13 @@ fn kind_29(x: int, numbers: []int, point: *Point, named: *Named)
 	let box = Box<fn(int) -> int> { v: twice };
 	let got = box.get();
 	let through = same<fn(int) -> int>(twice);
-	let inside = 0 as c_int;
+	let inside = 0 as c.int;
 	let wrapped = Wrap<fn(int) -> int> { value: twice };
-	inside = wrapped.value(21) as c_int;
+	inside = wrapped.value(21) as c.int;
 	let fixed = Fixed<fn(int) -> int> { v: twice };
 	let source: *Source<fn(int) -> int> = &fixed;
 	let next = source.next();
-	printf("function value: %d %d %d %d\n".ptr, got(21) as c_int, through(21) as c_int, inside, next(21) as c_int);
+	printf("function value: %d %d %d %d\n".ptr, got(21) as c.int, through(21) as c.int, inside, next(21) as c.int);
 }
 
 fn main() -> int

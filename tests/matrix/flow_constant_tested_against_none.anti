@@ -1,7 +1,9 @@
 //! A constant pointer is `none`, and a test of it against `none` narrows no
 //! local.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 const nothing: ?*int = none;
 

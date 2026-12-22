@@ -2,6 +2,8 @@
 //! last test have names that v1 called around every test. They are tests as any
 //! other and run where they stand.
 
+import anti.c;
+
 // [TOOL-5] [TOOL-6]
 // done: TOOL-5 dev_release
 
@@ -32,7 +34,7 @@ pub class Stack
 	}
 }
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 /// The stack both tests take, with two values pushed.
 fn full_stack() -> Stack

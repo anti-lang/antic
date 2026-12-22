@@ -1275,9 +1275,9 @@ static struct expr *format_align(struct checker *c, struct pos pos,
         name);
 }
 
-/* `<value> as T`, for T a builtin type keyword. */
+/* `<value> as T`, for T a type name. */
 static struct expr *format_cast(struct checker *c, struct expr *value,
-                                enum token_kind type)
+                                enum type_name type)
 {
     struct expr *e = sema_new_node(c, EXPR_CAST, value->pos);
     struct type_expr *t = arena_alloc(c->arena, sizeof *t);
@@ -1319,7 +1319,7 @@ static struct expr *format_value_call(struct checker *c,
     bool fits;
 
     if (types_is_integer(t)) {
-        /* A `c_wchar` has the signedness of `wchar_t` on the target, which
+        /* A `c.wchar` has the signedness of `wchar_t` on the target, which
            the back end gives `as int`, so it goes to `append_int` as the
            `int` it holds, by T329 of docs/audit/tests-findings.md. */
         bool is_signed = types_is_signed(t) || t->kind == TYPE_CWCHAR;
@@ -1328,7 +1328,8 @@ static struct expr *format_value_call(struct checker *c,
         args[0] = t->kind == TYPE_I64 || t->kind == TYPE_U64
                       ? value
                       : format_cast(c, value,
-                                    is_signed ? TOKEN_INT_TYPE : TOKEN_U64);
+                                    is_signed ? TYPE_NAME_INT
+                                              : TYPE_NAME_U64);
         args[1] = format_number(c, pos,
                                 spec->kind == 'x' || spec->kind == 'X' ? 16
                                 : spec->kind == 'b'                    ? 2
@@ -1485,6 +1486,32 @@ static struct type *check_format(struct checker *c, struct expr *e)
 
 /* The kinds of an expression */
 
+/* Whether name is a type name of `anti.lang`, or a C type that an import
+   of `anti.c` lists. No scope holds either, since the parser resolves
+   both. */
+static bool names_a_type(const struct checker *c, const struct name *name)
+{
+    size_t i;
+    size_t j;
+
+    if (types_find_name(name->text, name->length) != TYPE_NAME_NONE) {
+        return true;
+    }
+    if (types_find_c_name(name->text, name->length) == TYPE_NAME_NONE) {
+        return false;
+    }
+    for (i = 0; i < c->module->import_count; i++) {
+        const struct import *imp = &c->module->imports[i];
+        for (j = 0; j < imp->name_count; j++) {
+            if (sema_name_is(&imp->module, C_MODULE) &&
+                types_same_name(&imp->names[j].name, name)) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
 /* A name that stands as a value. */
 static struct type *check_name(struct checker *c, struct expr *e)
 {
@@ -1496,6 +1523,11 @@ static struct type *check_name(struct checker *c, struct expr *e)
     sym = e->qualified ? e->symbol : sema_lookup(c, &e->as.name);
     e->symbol = sym;
     if (sym == NULL && sema_later_enum_value(c, e)) {
+        return sema_builtin(c, TYPE_ERROR);
+    }
+    if (sym == NULL && names_a_type(c, &e->as.name)) {
+        sema_error_at(c, e->pos, "`%.*s` is a type, not a value",
+                      (int)e->as.name.length, e->as.name.text);
         return sema_builtin(c, TYPE_ERROR);
     }
     if (sym == NULL) {

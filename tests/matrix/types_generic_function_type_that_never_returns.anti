@@ -1,12 +1,14 @@
 //! A function type `fn(T) -> never` in a generic function, whose copy keeps the
 //! mark.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
-extern fn exit(code: c_int) -> never;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
+extern fn exit(code: c.int) -> never;
 
 fn stop(code: int) -> never
 {
-	printf("stop %d\n".ptr, code as c_int);
+	printf("stop %d\n".ptr, code as c.int);
 	exit(0);
 }
 

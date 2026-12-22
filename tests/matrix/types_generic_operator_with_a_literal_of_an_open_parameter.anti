@@ -2,7 +2,9 @@
 //! is a type parameter that the first operand leaves open. The literal takes
 //! its own type, as the call `add(a, 5)` gives it.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 struct Key<T>
 {

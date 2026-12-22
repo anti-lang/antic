@@ -1,9 +1,11 @@
-//! An enum converts as its underlying type does. `Sign` stands over `c_int` and
+//! An enum converts as its underlying type does. `Sign` stands over `c.int` and
 //! `Level` over `i16`, both signed, so a negative value stays negative in a
 //! wider integer and in a float. The first value of a line is folded in a
 //! constant, and the second is computed.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 enum Sign
 {
@@ -27,8 +29,8 @@ fn main(args: []str) -> int
 	let zero = args.len - 1;
 	let minus = (zero - 1) as Sign;
 	let low = (zero - 300) as Level;
-	printf("c_int enum int %lld %lld\n".ptr, MINUS_INT, minus as int);
-	printf("c_int enum f64 %g %g\n".ptr, MINUS_F64, minus as f64);
+	printf("c.int enum int %lld %lld\n".ptr, MINUS_INT, minus as int);
+	printf("c.int enum f64 %g %g\n".ptr, MINUS_F64, minus as f64);
 	printf("i16 enum int %lld %lld\n".ptr, LOW_INT, low as int);
 	printf("i16 enum f32 %g %g\n".ptr, LOW_F32 as f64, low as f32 as f64);
 	return 0;

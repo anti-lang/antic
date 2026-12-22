@@ -3,7 +3,9 @@
 //! type argument, `alloc`, a `const` and a result. A line names the form and
 //! the place. `keep` marks a parameter and a parameter of a function type.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 struct Point
 {

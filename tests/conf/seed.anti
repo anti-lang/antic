@@ -1,9 +1,10 @@
 //! [B-12]. `--anti.hash_seed=<n>` fixes the seed of the hashing collections.
 //! The hash of a key mixed with a fixed seed is the same on every run.
 
+import anti.c;
 import anti.lang;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 fn main() -> int
 {

@@ -6,7 +6,9 @@
 //! through the table of an interface sub-object and `is` read the table after
 //! that call as well.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 /// A function of the runtime that changes nothing here.
 extern fn anti_rt_memory_kept(p: ?*Shape);
@@ -69,15 +71,15 @@ pub fn main() -> int
 	let c = alloc Circle { };
 	let s: *Shape = c;
 	grow(s);
-	printf("%d\n".ptr, s.area() as c_int);
+	printf("%d\n".ptr, s.area() as c.int);
 	let q: *Shape = alloc Square { n: 2 };
 	grow(q);
-	printf("%d\n".ptr, q.area() as c_int);
+	printf("%d\n".ptr, q.area() as c.int);
 	let sized: *Sized = c;
-	printf("%d\n".ptr, sized.size() as c_int);
-	printf("%d %d\n".ptr, (s is *Circle) as c_int, (q is *Circle) as c_int);
+	printf("%d\n".ptr, sized.size() as c.int);
+	printf("%d %d\n".ptr, (s is *Circle) as c.int, (q is *Circle) as c.int);
 	let all = [s, q];
-	printf("%d\n".ptr, total(all[0..2]) as c_int);
+	printf("%d\n".ptr, total(all[0..2]) as c.int);
 	delete(c);
 	delete(q);
 	return 0;

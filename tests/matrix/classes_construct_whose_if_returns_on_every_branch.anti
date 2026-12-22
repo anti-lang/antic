@@ -2,7 +2,9 @@
 //! field. No path goes on past the `if`, and each path that returns has set the
 //! field, so the class compiles.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 class Box
 {

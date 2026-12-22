@@ -6,7 +6,9 @@
 //! back as a result each read back as the type the memory holds. The test runs
 //! in release mode, where the loads and stores carry !tbaa.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 extern fn getenv(name: ?*byte) -> ?*byte;
 
 struct Pair

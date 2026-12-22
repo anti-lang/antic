@@ -6,9 +6,10 @@
 //! [F-8]
 // done: P-5 generic dev_release
 
+import anti.c;
 import anti.lang;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 let calls: int = 0;
 pub let total: i32 = 100;
@@ -156,19 +157,19 @@ fn function_variables() -> int
 fn main() -> int
 {
 	let host = Host { base: 1 };
-	printf("function %d\n".ptr, in_function(2) as c_int);
-	printf("method %d\n".ptr, host.in_method(3) as c_int);
-	printf("loop %d\n".ptr, in_loop(1) as c_int);
-	printf("arm %d\n".ptr, in_arm(4) as c_int);
-	printf("if_let %d\n".ptr, in_if_let(2) as c_int);
-	printf("defer %d\n".ptr, in_defer(5) as c_int);
-	printf("catch %d\n".ptr, in_catch(3) as c_int);
-	printf("closure %d\n".ptr, in_closure(4) as c_int);
-	printf("generic %d\n".ptr, in_generic<i32>(1) as c_int);
-	printf("address %d\n".ptr, through_address(42) as c_int);
+	printf("function %d\n".ptr, in_function(2) as c.int);
+	printf("method %d\n".ptr, host.in_method(3) as c.int);
+	printf("loop %d\n".ptr, in_loop(1) as c.int);
+	printf("arm %d\n".ptr, in_arm(4) as c.int);
+	printf("if_let %d\n".ptr, in_if_let(2) as c.int);
+	printf("defer %d\n".ptr, in_defer(5) as c.int);
+	printf("catch %d\n".ptr, in_catch(3) as c.int);
+	printf("closure %d\n".ptr, in_closure(4) as c.int);
+	printf("generic %d\n".ptr, in_generic<i32>(1) as c.int);
+	printf("address %d\n".ptr, through_address(42) as c.int);
 	total += 1;
-	printf("pub %d\n".ptr, total as c_int);
-	printf("pointer %d\n".ptr, pointer_variable() as c_int);
-	printf("functions %d\n".ptr, function_variables() as c_int);
+	printf("pub %d\n".ptr, total as c.int);
+	printf("pointer %d\n".ptr, pointer_variable() as c.int);
+	printf("functions %d\n".ptr, function_variables() as c.int);
 	return 0;
 }

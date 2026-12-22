@@ -3,9 +3,10 @@
 //! The outer call passes that place, however many failing calls its arguments
 //! hold.
 
+import anti.c;
 import anti.lang;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 struct Pair
 {
@@ -40,13 +41,13 @@ fn pair(a: int, b: int) -> Pair may fail
 fn run() may fail
 {
 	let x = try twice(try make(7));
-	printf("int %d\n".ptr, x as c_int);
+	printf("int %d\n".ptr, x as c.int);
 	let p = try pair(try make(7), try twice(4));
-	printf("pair %d %d\n".ptr, p.a as c_int, p.b as c_int);
+	printf("pair %d %d\n".ptr, p.a as c.int, p.b as c.int);
 	x = try twice(try twice(try make(3)));
-	printf("assigned %d\n".ptr, x as c_int);
+	printf("assigned %d\n".ptr, x as c.int);
 	let q = pair(try make(1), 2) catch fatal;
-	printf("caught %d %d\n".ptr, q.a as c_int, q.b as c_int);
+	printf("caught %d %d\n".ptr, q.a as c.int, q.b as c.int);
 }
 
 fn main() -> int

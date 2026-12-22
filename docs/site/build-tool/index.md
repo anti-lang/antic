@@ -308,7 +308,7 @@ The command `anti bind` writes an ordinary `.anti` module from a C API descripti
 
 The module is `anti.<name of the first file>` unless `--module <path>` names another, and it goes to `<dir>/<last segment>.anti` under the directory of `-o`. The options `-I` and `-D` reach clang and the shim. The layout of a bound struct is computed by antic, as for every struct, and never read from clang.
 
-A binding uses the C types of Anti, such as `c_int` and `c_char`, so it reads like the header. A typedef of the C library stands for the Anti type of its meaning on every target, so `int64_t` is `i64`. A declaration that has no Anti type, such as one that names `long double`, is left out with a warning that says why, and the command goes on.
+A binding uses the C types of Anti, such as `c.int` and `c.char`, so it reads like the header. A typedef of the C library stands for the Anti type of its meaning on every target, so `int64_t` is `i64`. A declaration that has no Anti type, such as one that names `long double`, is left out with a warning that says why, and the command goes on.
 
 A `static inline` function of a C header has no symbol. When the header has such functions, `anti bind` writes `shim_<name>.c` next to the binding, with an exported wrapper of the same name for each. Shim and binding come from one run of the generator, so they always match.
 

@@ -41,15 +41,15 @@ Mangled names such as `geometry.dot` are not C identifiers. The `export` keyword
 a function its plain C symbol:
 
 ```anti
-export fn dot(a: Vec2, b: Vec2) -> c_int
+export fn dot(a: Vec2, b: Vec2) -> c.int
 {
     return a.x * b.x + a.y * b.y;
 }
 
 export struct Vec2
 {
-    x: c_int,
-    y: c_int,
+    x: c.int,
+    y: c.int,
 }
 ```
 

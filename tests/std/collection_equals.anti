@@ -6,15 +6,16 @@
 //! through `*Object` compares the elements alone, as `==` does. A collection
 //! that differs in an element is unequal both ways.
 
+import anti.c;
 import anti.collection.{List, Map, Set};
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 /// Print whether `a == b` and `a.equals(b)` through `*Object` agree.
 fn both(label: str, equal: bool, a: *Object, b: *Object)
 {
-	printf("%.*s: == %d, equals %d\n".ptr, label.len as c_int, label.ptr,
-		equal as c_int, a.equals(b) as c_int);
+	printf("%.*s: == %d, equals %d\n".ptr, label.len as c.int, label.ptr,
+		equal as c.int, a.equals(b) as c.int);
 }
 
 fn main() -> int

@@ -4,6 +4,8 @@
 //! as raylib packs it, and the window, drawing, model and audio functions
 //! resolve at link.
 
+import anti.c;
+
 extern fn printf(format: ?*byte, ...) -> i32;
 extern fn raylib_probe_resize() -> i32;
 extern fn raylib_probe_text() -> i32;
@@ -12,7 +14,7 @@ extern fn raylib_probe_linked() -> i32;
 
 fn show(v: i32)
 {
-	printf("%d\n".ptr, v as c_int);
+	printf("%d\n".ptr, v as c.int);
 }
 
 fn main() -> int

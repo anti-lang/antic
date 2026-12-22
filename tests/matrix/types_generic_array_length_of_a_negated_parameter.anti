@@ -2,7 +2,9 @@
 //! parameter twice, `[-(-N)]int`. That is a length of the parameters alone, so
 //! a signature takes it.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 fn total<N: int>(a: [-(-N)]int) -> int
 {
@@ -15,6 +17,6 @@ fn total<N: int>(a: [-(-N)]int) -> int
 
 fn main() -> int
 {
-	printf("%d\n".ptr, total<3>([1, 2, 3]) as c_int);
+	printf("%d\n".ptr, total<3>([1, 2, 3]) as c.int);
 	return 0;
 }

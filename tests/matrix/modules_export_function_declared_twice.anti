@@ -1,11 +1,13 @@
 //! One module exports a function once.
 
-export fn twice() -> c_int
+import anti.c;
+
+export fn twice() -> c.int
 {
 	return 0;
 }
 
-export fn twice() -> c_int
+export fn twice() -> c.int
 {
 	return 1;
 }

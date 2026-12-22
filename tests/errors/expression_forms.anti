@@ -59,7 +59,7 @@ fn conv<T: Float, U: Float>(x: T) -> U
 
 fn main() -> int
 {
-	let a = missing.to_slice();
+	let a = nothing.to_slice();
 	let n = 3;
 	let b = n.to_slice();
 	let h = H { n: 1 };
@@ -72,11 +72,11 @@ fn main() -> int
 	let l2 = n is Circle;
 	let l3 = n is nope.X;
 	let l4 = n is f.X;
-	let l5 = missing is Circle;
-	let l9 = missing is int;
-	let l6 = missing is Nope.X;
-	let l7 = missing is f.X;
-	let l8 = missing is H.X;
+	let l5 = nothing is Circle;
+	let l9 = nothing is int;
+	let l6 = nothing is Nope.X;
+	let l7 = nothing is f.X;
+	let l8 = nothing is H.X;
 	let ip = &n;
 	let fp = f"{ip}";
 	let fe = f"{n:e}";
@@ -85,11 +85,11 @@ fn main() -> int
 	let lm = nope.X { };
 	let lf = f { };
 	let du = dup(k.get);
-	let tu = (missing, 1);
-	let ar = [missing; 3];
-	let at: [3]int = [missing; 3];
-	let tr = try missing;
-	try missing = 3;
+	let tu = (nothing, 1);
+	let ar = [nothing; 3];
+	let at: [3]int = [nothing; 3];
+	let tr = try nothing;
+	try nothing = 3;
 	let fl = conv<f32, f64>(1.5);
 	return 0;
 }

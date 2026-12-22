@@ -4,9 +4,10 @@
 //! of an interface. The call that succeeds moves to the sub-object of the
 //! interface, and the pointer the handler yields stays as it is.
 
+import anti.c;
 import anti.lang;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 abstract class Counter
 {
@@ -66,14 +67,14 @@ fn other(n: int) -> *Other
 /// Print the number of the base and delete it.
 fn show(name: str, own b: *Base)
 {
-	printf("%.*s %d\n".ptr, name.len as c_int, name.ptr, b.n as c_int);
+	printf("%.*s %d\n".ptr, name.len as c.int, name.ptr, b.n as c.int);
 	delete(b);
 }
 
 /// Print what the counter adds to 1 and delete it.
 fn count(name: str, own c: *Counter)
 {
-	printf("%.*s %d\n".ptr, name.len as c_int, name.ptr, c.add(1) as c_int);
+	printf("%.*s %d\n".ptr, name.len as c.int, name.ptr, c.add(1) as c.int);
 	delete(c);
 }
 

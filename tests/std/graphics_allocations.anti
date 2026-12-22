@@ -4,6 +4,7 @@
 //! among them. The hook counts them across a thousand frames that draw every
 //! shape, move, turn and scale canvases down a recursion, write a score with
 //! `say` and read the input and the clock.
+import anti.c;
 import anti.graphics.{LIME, PINK, xy};
 import anti.io;
 import anti.math;
@@ -23,15 +24,15 @@ fn put(b: *text.Builder, s: str)
 	free(s.ptr);
 }
 
-extern fn __sanitizer_install_malloc_and_free_hooks(on_alloc: ?fn(?*byte, c_size_t),
-	on_free: ?fn(?*byte)) -> c_int;
+extern fn __sanitizer_install_malloc_and_free_hooks(on_alloc: ?fn(?*byte, c.size_t),
+	on_free: ?fn(?*byte)) -> c.int;
 
 class Count
 {
 	pub static atomic allocations: int = 0;
 }
 
-fn counted(p: ?*byte, size: c_size_t)
+fn counted(p: ?*byte, size: c.size_t)
 {
 	Count.allocations.add(1);
 }

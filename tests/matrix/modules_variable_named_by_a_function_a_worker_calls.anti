@@ -1,7 +1,9 @@
 //! A function that a worker calls may name a module variable, though the body
 //! of the worker names none. [K-3]
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 let calls: int = 0;
 
@@ -18,8 +20,8 @@ worker fn work(n: int) -> int
 
 fn main() -> int
 {
-	printf("%d\n".ptr, work(2) as c_int);
-	printf("%d\n".ptr, work(3) as c_int);
-	printf("%d\n".ptr, calls as c_int);
+	printf("%d\n".ptr, work(2) as c.int);
+	printf("%d\n".ptr, work(3) as c.int);
+	printf("%d\n".ptr, calls as c.int);
 	return 0;
 }

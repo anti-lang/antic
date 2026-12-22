@@ -1,10 +1,12 @@
 //! The library module of `types_wrapping_length_across_a_library_file.anti`.
 
-pub const CELLS: int = size_of(c_long) -% 2;
+import anti.c;
+
+pub const CELLS: int = size_of(c.long) -% 2;
 
 pub struct Row
 {
-	cells: [size_of(c_long) +% 1]int,
+	cells: [size_of(c.long) +% 1]int,
 }
 
 pub struct Grid<N: int>

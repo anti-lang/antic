@@ -2,12 +2,14 @@
 //! `extern` gets one message, at `struct`, and its body goes with it, the `;`
 //! of its fields and the braces of a union inside it included.
 
+import anti.c;
+
 extern struct Handle
 {
-	fd: c_int;
+	fd: c.int;
 	union
 	{
-		flags: c_int;
+		flags: c.int;
 	}
 }
 

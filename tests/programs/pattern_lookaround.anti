@@ -4,16 +4,17 @@
 //! does: the lookahead patches the one place that stood before the write, and
 //! the lookbehind patches the one place whose byte before it was `a`.
 
+import anti.c;
 import anti.lang;
 import anti.regex;
 import anti.text;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 fn show(label: str, n: int, data: []byte)
 {
-	printf("%.*s %lld [%.*s]\n".ptr, label.len as c_int, label.ptr, n,
-		data.len as c_int, data.ptr);
+	printf("%.*s %lld [%.*s]\n".ptr, label.len as c.int, label.ptr, n,
+		data.len as c.int, data.ptr);
 }
 
 fn main() -> int

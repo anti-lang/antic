@@ -3,9 +3,10 @@
 //! statement that drops the result tears down what the handler gave. Each line
 //! prints the values and the values alive.
 
+import anti.c;
 import anti.lang;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 class Counted
 {
@@ -84,9 +85,9 @@ fn row(n: int) -> [2]Key
 }
 
 /// The values alive now.
-fn alive() -> c_int
+fn alive() -> c.int
 {
-	return (Key.live.load() + Counted.live.load()) as c_int;
+	return (Key.live.load() + Counted.live.load()) as c.int;
 }
 
 fn failing_counted(n: int) -> Counted may fail
@@ -105,7 +106,7 @@ fn in_counted()
 	let b = failing_counted(0) catch e {
 		yield counted(6);
 	};
-	printf("yield of a class with a destruct: %d %d, alive %d\n".ptr, a.n as c_int, b.n as c_int, alive());
+	printf("yield of a class with a destruct: %d %d, alive %d\n".ptr, a.n as c.int, b.n as c.int, alive());
 	failing_counted(1) catch e {
 		yield counted(7);
 	};
@@ -131,7 +132,7 @@ fn in_key()
 	let b = failing_key(0) catch e {
 		yield key(6);
 	};
-	printf("yield of a class with an own field: %d %d, alive %d\n".ptr, a.n as c_int, b.n as c_int, alive());
+	printf("yield of a class with an own field: %d %d, alive %d\n".ptr, a.n as c.int, b.n as c.int, alive());
 	failing_key(1) catch e {
 		yield key(7);
 	};
@@ -157,7 +158,7 @@ fn in_pair()
 	let b = failing_pair(0) catch e {
 		yield pair(6);
 	};
-	printf("yield of an owning struct: %d %d, alive %d\n".ptr, a.k.n as c_int, b.k.n as c_int, alive());
+	printf("yield of an owning struct: %d %d, alive %d\n".ptr, a.k.n as c.int, b.k.n as c.int, alive());
 	failing_pair(1) catch e {
 		yield pair(7);
 	};
@@ -183,7 +184,7 @@ fn in_tuple()
 	let b = failing_tuple(0) catch e {
 		yield tuple(6);
 	};
-	printf("yield of an owning tuple: %d %d, alive %d\n".ptr, a.0.n as c_int, b.0.n as c_int, alive());
+	printf("yield of an owning tuple: %d %d, alive %d\n".ptr, a.0.n as c.int, b.0.n as c.int, alive());
 	failing_tuple(1) catch e {
 		yield tuple(7);
 	};
@@ -209,7 +210,7 @@ fn in_maybe()
 	let b = failing_maybe(0) catch e {
 		yield maybe(6);
 	};
-	printf("yield of an owning optional: %d %d, alive %d\n".ptr, (a != none) as int as c_int, (b != none) as int as c_int, alive());
+	printf("yield of an owning optional: %d %d, alive %d\n".ptr, (a != none) as int as c.int, (b != none) as int as c.int, alive());
 	failing_maybe(1) catch e {
 		yield maybe(7);
 	};
@@ -235,7 +236,7 @@ fn in_row()
 	let b = failing_row(0) catch e {
 		yield row(6);
 	};
-	printf("yield of an owning array: %d %d, alive %d\n".ptr, a[0].n as c_int, b[0].n as c_int, alive());
+	printf("yield of an owning array: %d %d, alive %d\n".ptr, a[0].n as c.int, b[0].n as c.int, alive());
 	failing_row(1) catch e {
 		yield row(7);
 	};

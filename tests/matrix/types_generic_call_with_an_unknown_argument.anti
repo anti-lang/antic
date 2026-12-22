@@ -8,5 +8,5 @@ fn same<T>(own x: T) -> T
 
 fn main() -> int
 {
-	return same(missing);
+	return same(nothing);
 }

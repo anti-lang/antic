@@ -411,8 +411,9 @@ void test_optimize(void)
     /* Folding wraps and truncates as the target does. */
     /* An operation on a target-sized type wraps at a width that only the
        back end knows, so the optimizer leaves it. */
-    optimizes("fn f() -> c_long {\n"
-              "    let x: c_long = 65536;\n"
+    optimizes("import anti.c;\n"
+              "fn f() -> c.long {\n"
+              "    let x: c.long = 65536;\n"
               "    return x * 70000;\n"
               "}\n",
               "extern fn anti_rt_check_failed(ptr, i64, i32, i64, i64) -> never\n"

@@ -5,11 +5,12 @@
 //! strings of the trace stay with `from`, and `free_all` gives them back.
 //! Windows ends a program whose `_aligned_free` meets a block of `malloc`, and
 //! the names of `symbolize` reached the allocator there.
+import anti.c;
 import anti.lang;
 import anti.mem;
 import anti.text;
 
-extern fn printf(fmt: ?*byte, ...) -> c_int;
+extern fn printf(fmt: ?*byte, ...) -> c.int;
 
 /// The most blocks that `Strict` lends.
 const ROOM: int = 256;
@@ -96,10 +97,10 @@ fn main() -> int
 	}
 	let read = back as *lang.StackTrace;
 	let named = read.symbolize();
-	printf("named %d\n".ptr, (named.len == read.frames.len) as c_int);
+	printf("named %d\n".ptr, (named.len == read.frames.len) as c.int);
 	delete(read, &strict);
-	printf("foreign %d\n".ptr, strict.foreign as c_int);
+	printf("foreign %d\n".ptr, strict.foreign as c.int);
 	strict.free_all();
-	printf("live %d\n".ptr, strict.live as c_int);
+	printf("live %d\n".ptr, strict.live as c.int);
 	return 0;
 }

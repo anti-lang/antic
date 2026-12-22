@@ -4,6 +4,8 @@
 //! the null back end has one playback device, and the functions that open a
 //! device and read a file resolve at link.
 
+import anti.c;
+
 extern fn printf(format: ?*byte, ...) -> i32;
 extern fn miniaudio_probe_version() -> i32;
 extern fn miniaudio_probe_square() -> i32;
@@ -12,7 +14,7 @@ extern fn miniaudio_probe_linked() -> i32;
 
 fn show(v: i32)
 {
-	printf("%d\n".ptr, v as c_int);
+	printf("%d\n".ptr, v as c.int);
 }
 
 fn main() -> int

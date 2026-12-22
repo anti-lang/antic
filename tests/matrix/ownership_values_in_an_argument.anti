@@ -4,9 +4,10 @@
 //! that is not `own` is torn down when the call returns. Each line prints what
 //! the functions read and the values alive.
 
+import anti.c;
 import anti.lang;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 class Counted
 {
@@ -85,9 +86,9 @@ fn row(n: int) -> [2]Key
 }
 
 /// The values alive now.
-fn alive() -> c_int
+fn alive() -> c.int
 {
-	return (Key.live.load() + Counted.live.load()) as c_int;
+	return (Key.live.load() + Counted.live.load()) as c.int;
 }
 
 fn take_counted(own x: Counted) -> int
@@ -118,15 +119,15 @@ fn in_counted()
 	let n3 = lend_counted(&a);
 	let before = alive();
 	let n4 = take_counted(a);
-	printf("argument of a class with a destruct: %d %d %d %d, alive %d then %d\n".ptr, n1 as c_int, n2 as c_int,
-		n3 as c_int, n4 as c_int, before, alive());
+	printf("argument of a class with a destruct: %d %d %d %d, alive %d then %d\n".ptr, n1 as c.int, n2 as c.int,
+		n3 as c.int, n4 as c.int, before, alive());
 	let n5 = take_counted(counted(2));
 	let n6 = peek_counted(counted(3));
 	let b = counted(4);
 	let c = counted(4);
 	let n7 = take_counted(c);
-	printf("fresh argument of a class with a destruct: %d %d %d, alive %d\n".ptr, n5 as c_int, n6 as c_int,
-		n7 as c_int, alive());
+	printf("fresh argument of a class with a destruct: %d %d %d, alive %d\n".ptr, n5 as c.int, n6 as c.int,
+		n7 as c.int, alive());
 }
 
 fn take_key(own x: Key) -> int
@@ -157,15 +158,15 @@ fn in_key()
 	let n3 = lend_key(&a);
 	let before = alive();
 	let n4 = take_key(a);
-	printf("argument of a class with an own field: %d %d %d %d, alive %d then %d\n".ptr, n1 as c_int, n2 as c_int,
-		n3 as c_int, n4 as c_int, before, alive());
+	printf("argument of a class with an own field: %d %d %d %d, alive %d then %d\n".ptr, n1 as c.int, n2 as c.int,
+		n3 as c.int, n4 as c.int, before, alive());
 	let n5 = take_key(key(2));
 	let n6 = peek_key(key(3));
 	let b = key(4);
 	let c = key(4);
 	let n7 = take_key(c);
-	printf("fresh argument of a class with an own field: %d %d %d, alive %d\n".ptr, n5 as c_int, n6 as c_int,
-		n7 as c_int, alive());
+	printf("fresh argument of a class with an own field: %d %d %d, alive %d\n".ptr, n5 as c.int, n6 as c.int,
+		n7 as c.int, alive());
 }
 
 fn take_pair(own x: Pair) -> int
@@ -196,15 +197,15 @@ fn in_pair()
 	let n3 = lend_pair(&a);
 	let before = alive();
 	let n4 = take_pair(a);
-	printf("argument of an owning struct: %d %d %d %d, alive %d then %d\n".ptr, n1 as c_int, n2 as c_int,
-		n3 as c_int, n4 as c_int, before, alive());
+	printf("argument of an owning struct: %d %d %d %d, alive %d then %d\n".ptr, n1 as c.int, n2 as c.int,
+		n3 as c.int, n4 as c.int, before, alive());
 	let n5 = take_pair(pair(2));
 	let n6 = peek_pair(pair(3));
 	let b = pair(4);
 	let c = pair(4);
 	let n7 = take_pair(c);
-	printf("fresh argument of an owning struct: %d %d %d, alive %d\n".ptr, n5 as c_int, n6 as c_int,
-		n7 as c_int, alive());
+	printf("fresh argument of an owning struct: %d %d %d, alive %d\n".ptr, n5 as c.int, n6 as c.int,
+		n7 as c.int, alive());
 }
 
 fn take_tuple(own x: (Key, int)) -> int
@@ -235,15 +236,15 @@ fn in_tuple()
 	let n3 = lend_tuple(&a);
 	let before = alive();
 	let n4 = take_tuple(a);
-	printf("argument of an owning tuple: %d %d %d %d, alive %d then %d\n".ptr, n1 as c_int, n2 as c_int,
-		n3 as c_int, n4 as c_int, before, alive());
+	printf("argument of an owning tuple: %d %d %d %d, alive %d then %d\n".ptr, n1 as c.int, n2 as c.int,
+		n3 as c.int, n4 as c.int, before, alive());
 	let n5 = take_tuple(tuple(2));
 	let n6 = peek_tuple(tuple(3));
 	let b = tuple(4);
 	let c = tuple(4);
 	let n7 = take_tuple(c);
-	printf("fresh argument of an owning tuple: %d %d %d, alive %d\n".ptr, n5 as c_int, n6 as c_int,
-		n7 as c_int, alive());
+	printf("fresh argument of an owning tuple: %d %d %d, alive %d\n".ptr, n5 as c.int, n6 as c.int,
+		n7 as c.int, alive());
 }
 
 fn take_maybe(own x: ?Key) -> int
@@ -274,15 +275,15 @@ fn in_maybe()
 	let n3 = lend_maybe(&a);
 	let before = alive();
 	let n4 = take_maybe(a);
-	printf("argument of an owning optional: %d %d %d %d, alive %d then %d\n".ptr, n1 as c_int, n2 as c_int,
-		n3 as c_int, n4 as c_int, before, alive());
+	printf("argument of an owning optional: %d %d %d %d, alive %d then %d\n".ptr, n1 as c.int, n2 as c.int,
+		n3 as c.int, n4 as c.int, before, alive());
 	let n5 = take_maybe(maybe(2));
 	let n6 = peek_maybe(maybe(3));
 	let b = maybe(4);
 	let c = maybe(4);
 	let n7 = take_maybe(c);
-	printf("fresh argument of an owning optional: %d %d %d, alive %d\n".ptr, n5 as c_int, n6 as c_int,
-		n7 as c_int, alive());
+	printf("fresh argument of an owning optional: %d %d %d, alive %d\n".ptr, n5 as c.int, n6 as c.int,
+		n7 as c.int, alive());
 }
 
 fn take_row(own x: [2]Key) -> int
@@ -313,15 +314,15 @@ fn in_row()
 	let n3 = lend_row(&a);
 	let before = alive();
 	let n4 = take_row(a);
-	printf("argument of an owning array: %d %d %d %d, alive %d then %d\n".ptr, n1 as c_int, n2 as c_int,
-		n3 as c_int, n4 as c_int, before, alive());
+	printf("argument of an owning array: %d %d %d %d, alive %d then %d\n".ptr, n1 as c.int, n2 as c.int,
+		n3 as c.int, n4 as c.int, before, alive());
 	let n5 = take_row(row(2));
 	let n6 = peek_row(row(3));
 	let b = row(4);
 	let c = row(4);
 	let n7 = take_row(c);
-	printf("fresh argument of an owning array: %d %d %d, alive %d\n".ptr, n5 as c_int, n6 as c_int,
-		n7 as c_int, alive());
+	printf("fresh argument of an owning array: %d %d %d, alive %d\n".ptr, n5 as c.int, n6 as c.int,
+		n7 as c.int, alive());
 }
 
 fn main() -> int

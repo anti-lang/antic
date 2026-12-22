@@ -1,9 +1,10 @@
 //! A class implements two interfaces. Each sub-object carries its own table,
 //! whose entries are thunks into the class's own functions, so a call through
 //! an interface pointer and a direct call reach one body.
+import anti.c;
 import anti.io;
 
-extern fn printf(fmt: ?*byte, ...) -> c_int;
+extern fn printf(fmt: ?*byte, ...) -> c.int;
 
 abstract class Drawable
 {
@@ -35,7 +36,7 @@ class Square
 
 	concrete fn draw(self)
 	{
-		printf("square %d\n".ptr, self.side as c_int);
+		printf("square %d\n".ptr, self.side as c.int);
 	}
 
 	concrete fn size(self) -> int
@@ -74,19 +75,19 @@ fn main() -> int
 	let one: *Drawable = &s;
 	one.draw();
 	let size: *Sizeable = &s;
-	printf("size %d\n".ptr, size.size() as c_int);
-	printf("twice %d\n".ptr, size.twice() as c_int);
-	printf("direct %d\n".ptr, s.size() as c_int);
+	printf("size %d\n".ptr, size.size() as c.int);
+	printf("twice %d\n".ptr, size.twice() as c.int);
+	printf("direct %d\n".ptr, s.size() as c.int);
 	/* An interface pointer leads back to the object it points into. */
 	if one is *Square {
 		let back = one as *Square;
-		printf("back %d\n".ptr, back.side as c_int);
+		printf("back %d\n".ptr, back.side as c.int);
 	}
 	if one == size {
 		printf("same\n".ptr);
 	}
 	let rd: *Readable = &s;
-	printf("read %d\n".ptr, rd.read() as c_int);
+	printf("read %d\n".ptr, rd.read() as c.int);
 	let other: *Drawable = &d;
 	if one != other {
 		printf("other\n".ptr);
@@ -94,6 +95,6 @@ fn main() -> int
 	/* A call on a sub-object goes through its table, as a call through
 	   the interface pointer does, and so does a name it promotes. */
 	s.dr.draw();
-	printf("sub %d %d\n".ptr, s.rd.read() as c_int, s.twice() as c_int);
+	printf("sub %d %d\n".ptr, s.rd.read() as c.int, s.twice() as c.int);
 	return 0;
 }

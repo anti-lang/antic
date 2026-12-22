@@ -5,7 +5,9 @@
 //! freed. The Universal C Runtime of Windows has no aligned_alloc, so the
 //! program is no test of every target.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 extern fn strcpy(to: ?*byte, from: ?*byte) -> ?*byte;
 extern fn malloc(size: u64) -> ?*byte;
 extern fn calloc(count: u64, size: u64) -> ?*byte;

@@ -2,17 +2,18 @@
 //! As the default value of a parameter it is the position of the call, so a
 //! function reads the line of its caller.
 
+import anti.c;
 import anti.lang;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 /// Print one position after a label.
 fn put(label: str, at: lang.SourceLocation)
 {
-	printf("%.*s %.*s:%d:%d %.*s %.*s\n".ptr, label.len as c_int, label.ptr,
-		at.file.len as c_int, at.file.ptr, at.line as c_int,
-		at.column as c_int, at.function.len as c_int, at.function.ptr,
-		at.module.len as c_int, at.module.ptr);
+	printf("%.*s %.*s:%d:%d %.*s %.*s\n".ptr, label.len as c.int, label.ptr,
+		at.file.len as c.int, at.file.ptr, at.line as c.int,
+		at.column as c.int, at.function.len as c.int, at.function.ptr,
+		at.module.len as c.int, at.module.ptr);
 }
 
 /// The position of the call, which the default fills.
@@ -49,6 +50,6 @@ fn main() -> int
 	let probe = Probe { };
 	put("method", probe.position());
 	probe.note("member");
-	printf("marks %d\n".ptr, probe.marks as c_int);
+	printf("marks %d\n".ptr, probe.marks as c.int);
 	return 0;
 }

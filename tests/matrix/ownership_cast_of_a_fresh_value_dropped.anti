@@ -3,9 +3,10 @@
 //! value has gives that value, so the statement drops a fresh value and tears
 //! it down after the call and at the end of the statement, as a call is.
 
+import anti.c;
 import anti.lang;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 class Owner
 {
@@ -13,7 +14,7 @@ class Owner
 
 	pub fn destruct(self)
 	{
-		printf("destruct %d\n".ptr, self.n as c_int);
+		printf("destruct %d\n".ptr, self.n as c.int);
 	}
 }
 
@@ -24,13 +25,13 @@ fn make(n: int) -> Owner
 
 fn show(x: Owner)
 {
-	printf("show %d\n".ptr, x.n as c_int);
+	printf("show %d\n".ptr, x.n as c.int);
 }
 
 fn main() -> int
 {
 	show(make(1) as Owner);
 	let n = (make(2) as Owner).n;
-	printf("n %d\n".ptr, n as c_int);
+	printf("n %d\n".ptr, n as c.int);
 	return 0;
 }

@@ -7,9 +7,10 @@
 //! lowers, so a second teardown of the same key shows as a count below zero. A
 //! value given whole by value is torn down each turn as well.
 
+import anti.c;
 import anti.lang;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 class Leaf
 {
@@ -91,8 +92,8 @@ class Keys
 
 fn check(name: str)
 {
-	printf("%.*s %d %d\n".ptr, name.len as c_int, name.ptr,
-		Leaf.live.load() as c_int, Key.live.load() as c_int);
+	printf("%.*s %d %d\n".ptr, name.len as c.int, name.ptr,
+		Leaf.live.load() as c.int, Key.live.load() as c.int);
 }
 
 fn first_at_least(m: *Counts, least: int) -> int
@@ -143,12 +144,12 @@ fn main() -> int
 		*v += 100;
 	}
 	check("continue");
-	printf("return %d\n".ptr, first_at_least(&m, 21) as c_int);
+	printf("return %d\n".ptr, first_at_least(&m, 21) as c.int);
 	check("return");
 	let failed = failing(&m) catch e {
 		yield -1;
 	};
-	printf("fail %d\n".ptr, failed as c_int);
+	printf("fail %d\n".ptr, failed as c.int);
 	check("fail");
 	for e in &m {
 		*e.1 += 1;
@@ -161,10 +162,10 @@ fn main() -> int
 	}
 	check("copy break");
 	for e in m {
-		printf("copy %d %d\n".ptr, e.0.n as c_int, e.1 as c_int);
+		printf("copy %d %d\n".ptr, e.0.n as c.int, e.1 as c.int);
 	}
 	check("copy end");
-	printf("copy return %d\n".ptr, copy_at_least(&m, 30) as c_int);
+	printf("copy return %d\n".ptr, copy_at_least(&m, 30) as c.int);
 	check("copy return");
 
 	let keys = Keys { };

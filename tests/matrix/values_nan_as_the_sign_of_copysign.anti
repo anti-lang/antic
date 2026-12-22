@@ -5,9 +5,10 @@
 //! for three NaNs: 0/0 of a zero read at run time, its negation and a negative
 //! NaN with a payload. Every target gives 1 for all three.
 
+import anti.c;
 import anti.math;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 union Bits32
 {
@@ -132,7 +133,7 @@ fn sign_in_generic<T: Float>(one: T, x: T) -> T
 
 fn line(context: str, a: f32, b: f32, c: f32)
 {
-	printf("copysign %.*s %g %g %g\n".ptr, context.len as c_int, context.ptr,
+	printf("copysign %.*s %g %g %g\n".ptr, context.len as c.int, context.ptr,
 		a as f64, b as f64, c as f64);
 }
 

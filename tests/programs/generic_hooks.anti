@@ -5,7 +5,9 @@
 //! module, whose arguments come from the operands. A generic function
 //! constrained by the hooks walks and compares copies of both.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 class List<T>
 {
@@ -141,33 +143,33 @@ fn main() -> int
 	for x in ints {
 		sum += x;
 	}
-	printf("%d %d %d\n".ptr, sum as c_int, ints[1] as c_int,
-		total(&ints, 0) as c_int);
+	printf("%d %d %d\n".ptr, sum as c.int, ints[1] as c.int,
+		total(&ints, 0) as c.int);
 
 	let cash = List<Money<int>>(Money<int> { amount: 0 });
 	cash.push(Money<int> { amount: 7 });
 	cash.push(Money<int> { amount: 2 });
 	let most = cash[0] + cash[1];
 	let biggest = largest(cash[0], cash[1]);
-	printf("%d %d %d\n".ptr, most.amount as c_int, biggest.amount as c_int,
-		total(&cash, Money<int> { amount: 100 }).amount as c_int);
+	printf("%d %d %d\n".ptr, most.amount as c.int, biggest.amount as c.int,
+		total(&cash, Money<int> { amount: 100 }).amount as c.int);
 
-	let halves = List<Money<float>>(Money<float> { amount: 0.0 });
-	halves.push(Money<float> { amount: 0.5 });
-	halves.push(Money<float> { amount: 1.5 });
+	let halves = List<Money<f64>>(Money<f64> { amount: 0.0 });
+	halves.push(Money<f64> { amount: 0.5 });
+	halves.push(Money<f64> { amount: 1.5 });
 	let seen = 0;
 	for m in halves {
 		seen += 1;
 	}
-	printf("%d %d %d\n".ptr, seen as c_int, count(&halves) as c_int,
-		(total(&halves, Money<float> { amount: 0.0 }).amount * 10.0) as c_int);
+	printf("%d %d %d\n".ptr, seen as c.int, count(&halves) as c.int,
+		(total(&halves, Money<f64> { amount: 0.0 }).amount * 10.0) as c.int);
 
 	let span = Span<str> { values: ["a", "bc", "def", ""], used: 3 };
 	let letters = 0;
 	for word in span {
 		letters += word.len;
 	}
-	printf("%d %d %d\n".ptr, letters as c_int, span[2].len as c_int,
-		count(&span) as c_int);
+	printf("%d %d %d\n".ptr, letters as c.int, span[2].len as c.int,
+		count(&span) as c.int);
 	return 0;
 }

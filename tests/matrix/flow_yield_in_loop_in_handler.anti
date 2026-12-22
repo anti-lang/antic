@@ -1,9 +1,10 @@
 //! A `yield` in a loop in a `catch` handler leaves the loop and the handler.
 //! Its value is computed before the `defer` of the turn runs.
 
+import anti.c;
 import anti.lang;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 fn risky(n: int) -> int may fail
 {
@@ -30,7 +31,7 @@ fn run(n: int) -> int
 
 fn main() -> int
 {
-	printf("%d\n".ptr, run(1) as c_int);
-	printf("%d\n".ptr, run(2) as c_int);
+	printf("%d\n".ptr, run(1) as c.int);
+	printf("%d\n".ptr, run(2) as c.int);
 	return 0;
 }

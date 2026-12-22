@@ -1,7 +1,9 @@
 //! `f16` is an ordinary name: of a type, a type parameter, a parameter, a local
 //! and a field.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 struct f16
 {
@@ -35,8 +37,8 @@ fn main() -> int
 {
 	let p = Pair { f16: 3, other: f16 { bits: 15360 } };
 	p.f16 += 1;
-	printf("%d %d\n".ptr, p.f16 as c_int, p.other.bits as c_int);
-	printf("%d %d\n".ptr, first<int>(7) as c_int, doubled(4) as c_int);
-	printf("%d\n".ptr, bits_of(&p.other) as c_int);
+	printf("%d %d\n".ptr, p.f16 as c.int, p.other.bits as c.int);
+	printf("%d %d\n".ptr, first<int>(7) as c.int, doubled(4) as c.int);
+	printf("%d\n".ptr, bits_of(&p.other) as c.int);
 	return 0;
 }

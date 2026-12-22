@@ -10,7 +10,9 @@
 //! `Triple` of 24 bytes leaves its address there. The stack arguments are all
 //! 1, and every function returns 42.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 struct Pair { a: int, b: int }
 

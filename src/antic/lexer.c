@@ -24,6 +24,12 @@ struct kind_info {
     enum category category;
 };
 
+/* DESIGN: the words are the 41 of L-10 of docs/v2-spec.md and seven words
+   of v1 that a later step of sprint 2 of v2 removes with their forms: `is`
+   in B7, `dup` and `destroy` in D12b, `free` in D13, `static` and `atomic`
+   in L6 and `here` with the errors of E-9. Each is a name from its step on.
+   The contextual words of L-11 are identifiers here, and the parser reads
+   each in its one place. */
 static const struct kind_info kinds[TOKEN_KIND_COUNT] = {
     [TOKEN_AS] = {"as", CAT_KEYWORD},
     [TOKEN_BREAK] = {"break", CAT_KEYWORD},
@@ -48,45 +54,12 @@ static const struct kind_info kinds[TOKEN_KIND_COUNT] = {
     [TOKEN_ALLOC] = {"alloc", CAT_KEYWORD},
     [TOKEN_FREE] = {"free", CAT_KEYWORD},
     [TOKEN_SIZE_OF] = {"size_of", CAT_KEYWORD},
-    [TOKEN_BOOL_TYPE] = {"bool", CAT_KEYWORD},
-    [TOKEN_BYTE_TYPE] = {"byte", CAT_KEYWORD},
-    [TOKEN_CHAR_TYPE] = {"char", CAT_KEYWORD},
-    [TOKEN_F32] = {"f32", CAT_KEYWORD},
-    [TOKEN_F64] = {"f64", CAT_KEYWORD},
-    [TOKEN_FLOAT_TYPE] = {"float", CAT_KEYWORD},
-    [TOKEN_I8] = {"i8", CAT_KEYWORD},
-    [TOKEN_I16] = {"i16", CAT_KEYWORD},
-    [TOKEN_I32] = {"i32", CAT_KEYWORD},
-    [TOKEN_I64] = {"i64", CAT_KEYWORD},
-    [TOKEN_INT_TYPE] = {"int", CAT_KEYWORD},
-    [TOKEN_STR_TYPE] = {"str", CAT_KEYWORD},
-    [TOKEN_U8] = {"u8", CAT_KEYWORD},
-    [TOKEN_U16] = {"u16", CAT_KEYWORD},
-    [TOKEN_U32] = {"u32", CAT_KEYWORD},
-    [TOKEN_U64] = {"u64", CAT_KEYWORD},
-    [TOKEN_UINT_TYPE] = {"uint", CAT_KEYWORD},
-    [TOKEN_C_CHAR] = {"c_char", CAT_KEYWORD},
-    [TOKEN_C_DOUBLE] = {"c_double", CAT_KEYWORD},
-    [TOKEN_C_FLOAT] = {"c_float", CAT_KEYWORD},
-    [TOKEN_C_INT] = {"c_int", CAT_KEYWORD},
-    [TOKEN_C_LONGLONG] = {"c_longlong", CAT_KEYWORD},
-    [TOKEN_C_SHORT] = {"c_short", CAT_KEYWORD},
-    [TOKEN_C_SIZE_T] = {"c_size_t", CAT_KEYWORD},
-    [TOKEN_C_UCHAR] = {"c_uchar", CAT_KEYWORD},
-    [TOKEN_C_UINT] = {"c_uint", CAT_KEYWORD},
-    [TOKEN_C_ULONGLONG] = {"c_ulonglong", CAT_KEYWORD},
-    [TOKEN_C_USHORT] = {"c_ushort", CAT_KEYWORD},
-    [TOKEN_C_LONG] = {"c_long", CAT_KEYWORD},
-    [TOKEN_C_ULONG] = {"c_ulong", CAT_KEYWORD},
-    [TOKEN_C_WCHAR] = {"c_wchar", CAT_KEYWORD},
-    [TOKEN_WORKER] = {"worker", CAT_KEYWORD},
     [TOKEN_SELF] = {"self", CAT_KEYWORD},
     [TOKEN_ABSTRACT] = {"abstract", CAT_KEYWORD},
     [TOKEN_CONCRETE] = {"concrete", CAT_KEYWORD},
     [TOKEN_ENUM] = {"enum", CAT_KEYWORD},
     [TOKEN_INHERITS] = {"inherits", CAT_KEYWORD},
     [TOKEN_CLASS] = {"class", CAT_KEYWORD},
-    [TOKEN_SUPER] = {"super", CAT_KEYWORD},
     [TOKEN_IS] = {"is", CAT_KEYWORD},
     [TOKEN_DUP] = {"dup", CAT_KEYWORD},
     [TOKEN_DELETE] = {"delete", CAT_KEYWORD},
@@ -103,6 +76,9 @@ static const struct kind_info kinds[TOKEN_KIND_COUNT] = {
     [TOKEN_TESTS] = {"tests", CAT_KEYWORD},
     [TOKEN_FAIL] = {"fail", CAT_KEYWORD},
     [TOKEN_HERE] = {"here", CAT_KEYWORD},
+    [TOKEN_IN] = {"in", CAT_KEYWORD},
+    /* Step B5 of sprint 2 of v2 builds the interface that the word opens. */
+    [TOKEN_INTERFACE] = {"interface", CAT_KEYWORD},
     [TOKEN_LPAREN] = {"(", CAT_SYMBOL},
     [TOKEN_RPAREN] = {")", CAT_SYMBOL},
     [TOKEN_LBRACE] = {"{", CAT_SYMBOL},
@@ -165,12 +141,6 @@ static const struct kind_info kinds[TOKEN_KIND_COUNT] = {
     [TOKEN_PLUS_WRAP_ASSIGN] = {"+%=", CAT_SYMBOL},
     [TOKEN_MINUS_WRAP_ASSIGN] = {"-%=", CAT_SYMBOL},
     [TOKEN_STAR_WRAP_ASSIGN] = {"*%=", CAT_SYMBOL},
-};
-
-/* The word the language reserves for threads and does not use. It lexes
-   as TOKEN_RESERVED, which no grammar rule accepts. */
-static const char *const reserved[] = {
-    "thread",
 };
 
 struct lexer {
@@ -597,11 +567,9 @@ static void skip_trivia(struct lexer *lx)
     }
 }
 
-/* The kind of the word of n bytes at s: a keyword, TOKEN_RESERVED or
-   TOKEN_IDENT. */
+/* The kind of the word of n bytes at s: a reserved word or TOKEN_IDENT. */
 static enum token_kind word_kind(const char *s, size_t n)
 {
-    size_t i;
     int k;
 
     for (k = 0; k < TOKEN_KIND_COUNT; k++) {
@@ -609,11 +577,6 @@ static enum token_kind word_kind(const char *s, size_t n)
         if (kinds[k].category == CAT_KEYWORD && strlen(spelling) == n &&
             memcmp(spelling, s, n) == 0) {
             return (enum token_kind)k;
-        }
-    }
-    for (i = 0; i < sizeof reserved / sizeof reserved[0]; i++) {
-        if (strlen(reserved[i]) == n && memcmp(reserved[i], s, n) == 0) {
-            return TOKEN_RESERVED;
         }
     }
     return TOKEN_IDENT;
@@ -632,18 +595,13 @@ bool lexer_is_keyword(const char *s, size_t n)
     return word_kind(s, n) != TOKEN_IDENT || is_null(s, n);
 }
 
-bool lexer_token_is_builtin_type(enum token_kind kind)
-{
-    return kind >= TOKEN_BOOL_TYPE && kind <= TOKEN_C_WCHAR;
-}
-
 static void identifier(struct lexer *lx, size_t start, int line, int column)
 {
     while (is_ident_char(at(lx, 0))) {
         advance(lx);
     }
     if (is_null(lx->src + start, lx->pos - start)) {
-        error_at(lx, line, column, "`null` is `none` in Anti");
+        error_at(lx, line, column, "`null` is no word of Anti, write `none`");
         push(lx, TOKEN_ERROR, start, line, column);
         return;
     }
@@ -680,6 +638,53 @@ static void number_error(struct lexer *lx, size_t start, int line,
         advance(lx);
     }
     push(lx, TOKEN_ERROR, start, line, column);
+}
+
+#define FLOAT_DIGITS "a float literal needs digits on both sides of `.`"
+
+/* Whether the bytes ahead of the position open an exponent, `e9` or
+   `E-9`. */
+static bool exponent_at(const struct lexer *lx, size_t ahead)
+{
+    int c = at(lx, ahead);
+    int next = at(lx, ahead + 1);
+
+    return (c == 'e' || c == 'E') &&
+           (is_digit(next) ||
+            ((next == '+' || next == '-') && is_digit(at(lx, ahead + 2))));
+}
+
+/* Report a float literal with no digits on one side of its `.`, and pass
+   the rest of it with its exponent. */
+static void float_error(struct lexer *lx, size_t start, int line, int column)
+{
+    error_at(lx, line, column, "%s", FLOAT_DIGITS);
+    while (is_ident_char(at(lx, 0)) || at(lx, 0) == '.') {
+        bool exponent = exponent_at(lx, 0);
+        advance(lx);
+        if (exponent && !is_digit(at(lx, 0))) {
+            advance(lx);
+        }
+    }
+    push(lx, TOKEN_ERROR, start, line, column);
+}
+
+/* Whether the last token ends a value, so that a `.` after it reads a
+   field or an element of it. */
+static bool after_value(const struct lexer *lx)
+{
+    const struct token_list *list = lx->out;
+    enum token_kind last;
+
+    if (list->count == 0) {
+        return false;
+    }
+    last = list->items[list->count - 1].kind;
+    return last == TOKEN_RPAREN || last == TOKEN_RBRACKET ||
+           last == TOKEN_RBRACE || last == TOKEN_SELF || last == TOKEN_NONE ||
+           last == TOKEN_ERROR ||
+           (last >= TOKEN_IDENT && last <= TOKEN_FORMAT) ||
+           last == TOKEN_PATTERN;
 }
 
 /* DESIGN: `t.0.1` reads element 1 of element 0, so a number that stands
@@ -759,6 +764,15 @@ static void number(struct lexer *lx, size_t start, int line, int column)
         goto done;
     }
 
+    /* `1e9`, `1.` and `1.e9`. The range `1..9` starts with `..`, and a
+       letter other than an exponent after the `.` opens no fraction. */
+    if (!hex && !element &&
+        (exponent_at(lx, 0) ||
+         (at(lx, 0) == '.' && at(lx, 1) != '.' &&
+          (!is_ident_start(at(lx, 1)) || exponent_at(lx, 1))))) {
+        float_error(lx, start, line, column);
+        goto done;
+    }
     if (is_ident_char(at(lx, 0))) {
         number_error(lx, start, line, column,
                      "invalid character in numeric literal");
@@ -1405,6 +1419,24 @@ static void interpolated(struct lexer *lx, const struct string_prefix *prefix,
     free(pieces.items);
 }
 
+/* `++` and `--`, which are no operators of Anti. Returns false at anything
+   else. */
+static bool step_operator(struct lexer *lx, size_t start, int line,
+                          int column)
+{
+    int c = at(lx, 0);
+
+    if ((c != '+' && c != '-') || at(lx, 1) != c) {
+        return false;
+    }
+    error_at(lx, line, column,
+             "`%c%c` is no operator of Anti, write `%c= 1`", c, c, c);
+    advance(lx);
+    advance(lx);
+    push(lx, TOKEN_ERROR, start, line, column);
+    return true;
+}
+
 static bool symbol(struct lexer *lx, size_t start, int line, int column)
 {
     size_t best_length = 0;
@@ -1463,13 +1495,17 @@ static void lex_token(struct lexer *lx)
         number(lx, start, line, column);
     } else if (c == '\'') {
         character(lx, start, line, column);
-    } else if (!symbol(lx, start, line, column)) {
+    } else if (c == '.' && is_digit(at(lx, 1)) && !after_value(lx)) {
+        float_error(lx, start, line, column);
+    } else if (!step_operator(lx, start, line, column) &&
+               !symbol(lx, start, line, column)) {
         size_t n;
         anti_rt_utf8_decode((const unsigned char *)lx->src + lx->pos,
                             lx->length - lx->pos, &n);
         if (c >= 0x80) {
             error_at(lx, line, column,
-                     "unexpected character outside a literal");
+                     "a character outside ASCII stands in a literal or a "
+                     "comment alone");
         } else if (c == 0) {
             error_at(lx, line, column, "NUL is not allowed here");
         } else {
@@ -1540,7 +1576,6 @@ const char *lexer_token_kind_name(enum token_kind kind)
     case TOKEN_BYTES: return "byte string literal";
     case TOKEN_FORMAT: return "interpolated string literal";
     case TOKEN_PATTERN: return "pattern literal";
-    case TOKEN_RESERVED: return "reserved word";
     case TOKEN_DOC:
     case TOKEN_MODULE_DOC: return "doc comment";
     default: break;
@@ -1569,7 +1604,6 @@ const char *lexer_token_category(enum token_kind kind)
     case TOKEN_BYTES:
     case TOKEN_FORMAT:
     case TOKEN_PATTERN: return "string_lit";
-    case TOKEN_RESERVED: return "keyword";
     case TOKEN_DOC:
     case TOKEN_MODULE_DOC: return "doc";
     case TOKEN_EOF: return "eof";

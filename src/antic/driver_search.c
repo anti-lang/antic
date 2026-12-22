@@ -93,11 +93,13 @@ const char **driver_libraries_with_input(const struct options *o)
 /* driver_find_libraries, which names a file it cannot read when say is
    set. */
 static bool find_libraries(const struct options *o, const struct module *tree,
-                           struct arena *arena, struct paths *out, bool say)
+                           const char *module, struct arena *arena,
+                           struct paths *out, bool say)
 {
     struct paths modules = {0};
     struct paths wanted = {0};
     char error[200];
+    static const struct name c_module = {C_MODULE, sizeof C_MODULE - 1};
     size_t read = 0;
     size_t i;
     bool ok = true;
@@ -107,7 +109,11 @@ static bool find_libraries(const struct options *o, const struct module *tree,
         driver_add_path(out, o->libraries[i]);
     }
     for (i = 0; i < tree->import_count; i++) {
-        char *name = arena_alloc(arena, tree->imports[i].module.length + 1);
+        char *name;
+        if (types_same_name(&tree->imports[i].module, &c_module)) {
+            continue;
+        }
+        name = arena_alloc(arena, tree->imports[i].module.length + 1);
         memcpy(name, tree->imports[i].module.text,
                tree->imports[i].module.length);
         driver_add_path(&wanted, name);
@@ -146,15 +152,29 @@ static bool find_libraries(const struct options *o, const struct module *tree,
             }
         }
     }
+    /* DESIGN: every module but `anti.lang` sees its names without an
+       import, by L-12 of docs/v2-spec.md, so the front end always loads the
+       library file. It stands last where no import reaches it, and the
+       driver takes it out of a program that uses none of its names. Such a
+       program then links without an object of the module, as before. */
+    if (ok && module != NULL && strcmp(module, LANG_MODULE) != 0 &&
+        !contains(&modules, LANG_MODULE)) {
+        const char *found = search_roots(o, LANG_MODULE, arena);
+        if (found != NULL) {
+            driver_add_path(out, found);
+            out->lang_last = true;
+        }
+    }
     free((void *)modules.items);
     free((void *)wanted.items);
     return ok;
 }
 
 bool driver_find_libraries(const struct options *o, const struct module *tree,
-                           struct arena *arena, struct paths *out)
+                           const char *module, struct arena *arena,
+                           struct paths *out)
 {
-    return find_libraries(o, tree, arena, out, true);
+    return find_libraries(o, tree, module, arena, out, true);
 }
 
 /* driver_libraries, which names a file it cannot read when say is set. */
@@ -167,7 +187,7 @@ static bool libraries(const struct options *options, struct arena *arena,
     size_t n;
     size_t i;
 
-    if (!find_libraries(options, &empty, arena, &found, say)) {
+    if (!find_libraries(options, &empty, NULL, arena, &found, say)) {
         free((void *)found.items);
         return false;
     }
@@ -334,7 +354,8 @@ bool driver_load_libraries(const struct paths *paths, const char *module,
                            const struct module *tree, const char *input,
                            struct arena *arena, struct types *types,
                            struct ir_module *program,
-                           const struct interface **out)
+                           const struct interface **out,
+                           struct ir_mark *before_lang)
 {
     size_t n = paths->count;
     struct text *files = alloc_zeroed(n + 1, sizeof *files);
@@ -380,7 +401,8 @@ bool driver_load_libraries(const struct paths *paths, const char *module,
     while (ok && count < n) {
         size_t before = count;
         for (i = 0; i < n && ok; i++) {
-            bool ready = !loaded[i];
+            bool ready = !loaded[i] &&
+                         (!paths->lang_last || i + 1 < n || count + 1 == n);
             for (j = 0; j < headers[i].import_count && ready; j++) {
                 bool found = false;
                 for (k = 0; k < count && !found; k++) {
@@ -390,6 +412,9 @@ bool driver_load_libraries(const struct paths *paths, const char *module,
             }
             if (!ready) {
                 continue;
+            }
+            if (before_lang != NULL && i + 1 == n) {
+                *before_lang = ir_module_mark(program);
             }
             into.library_count = count;
             out[count] = antl_read((const uint8_t *)files[i].data,

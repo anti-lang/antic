@@ -4,9 +4,10 @@
 //! fails again keeps its origin. `e.text()` names the position, then the cause
 //! chain, then the trace.
 
+import anti.c;
 import anti.lang;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 fn deep(n: int) -> int may fail
 {
@@ -40,12 +41,12 @@ fn again(n: int) -> int may fail
 fn show(e: *lang.Error)
 {
 	let at = e.at;
-	printf("at %.*s:%d:%d %.*s %.*s\n".ptr, at.file.len as c_int,
-		at.file.ptr, at.line as c_int, at.column as c_int,
-		at.function.len as c_int, at.function.ptr, at.module.len as c_int,
+	printf("at %.*s:%d:%d %.*s %.*s\n".ptr, at.file.len as c.int,
+		at.file.ptr, at.line as c.int, at.column as c.int,
+		at.function.len as c.int, at.function.ptr, at.module.len as c.int,
 		at.module.ptr);
 	let t = e.text();
-	printf("%.*s\n".ptr, t.len as c_int, t.ptr);
+	printf("%.*s\n".ptr, t.len as c.int, t.ptr);
 }
 
 fn main() -> int

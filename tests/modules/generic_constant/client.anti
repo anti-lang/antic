@@ -1,13 +1,14 @@
 //! A program that names the constants of copies of a generic class of a library
 //! outside the class, as `Name.CONST`, T202 of docs/audit/tests-findings.md.
 
+import anti.c;
 import com.example.lib;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 fn main() -> int
 {
-	printf("%d %d %d\n".ptr, lib.Gen<u8>.M as c_int,
-		lib.Gen<u8>.SIZE as c_int, lib.Gen<i32>.SIZE as c_int);
+	printf("%d %d %d\n".ptr, lib.Gen<u8>.M as c.int,
+		lib.Gen<u8>.SIZE as c.int, lib.Gen<i32>.SIZE as c.int);
 	return 0;
 }

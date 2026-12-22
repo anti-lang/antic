@@ -2,10 +2,11 @@
 //! a `?T` stands. Each takes the type of the T and passes as the `?T` that
 //! holds it, as an integer literal does, and the program reads each back.
 
+import anti.c;
 import anti.lang;
 import anti.text;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 fn main() -> int
 {
@@ -15,16 +16,16 @@ fn main() -> int
 	let n = 4;
 	let t: ?str = f"n {n}";
 	if let x = b {
-		printf("bytes %d\n".ptr, x.len as c_int);
+		printf("bytes %d\n".ptr, x.len as c.int);
 	}
 	if let x = s {
-		printf("slice %d\n".ptr, x.len as c_int);
+		printf("slice %d\n".ptr, x.len as c.int);
 	}
 	if let x = r {
-		printf("repeat %d %d\n".ptr, x[0] as c_int, x[1] as c_int);
+		printf("repeat %d %d\n".ptr, x[0] as c.int, x[1] as c.int);
 	}
 	if let x = t {
-		printf("format %.*s\n".ptr, x.len as c_int, x.ptr);
+		printf("format %.*s\n".ptr, x.len as c.int, x.ptr);
 		free(x.ptr);
 	}
 	return 0;

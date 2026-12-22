@@ -6,12 +6,13 @@
 //! from, and a class that counts its teardowns shows that every element is torn
 //! down once.
 
+import anti.c;
 import anti.collection.{List};
 import anti.lang;
 import anti.mem;
 import anti.text;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 /// Ends the program where a pointer of the test is `none`.
 fn stop() -> never
@@ -110,12 +111,12 @@ fn print_total<C: collection.Iterable<int>>(c: *C)
 	if n == 0 {
 		return;
 	}
-	printf("total %d\n".ptr, n as c_int);
+	printf("total %d\n".ptr, n as c.int);
 }
 
 fn show(s: str)
 {
-	printf("%.*s\n".ptr, s.len as c_int, s.ptr);
+	printf("%.*s\n".ptr, s.len as c.int, s.ptr);
 	free(s.ptr);
 }
 
@@ -127,26 +128,26 @@ fn allocations()
 		for i in 0..100 {
 			b.push(i);
 		}
-		printf("made with room: %d allocation\n".ptr, counting.allocs as c_int);
+		printf("made with room: %d allocation\n".ptr, counting.allocs as c.int);
 		b.push(100);
-		printf("past it: %d allocations\n".ptr, counting.allocs as c_int);
+		printf("past it: %d allocations\n".ptr, counting.allocs as c.int);
 	}
-	printf("after the block: %d frees\n".ptr, counting.frees as c_int);
+	printf("after the block: %d frees\n".ptr, counting.frees as c.int);
 	let c = List<int>.new(0, &counting);
 	let before = counting.allocs;
 	c.push(1);
-	printf("small start: %d allocation\n".ptr, (counting.allocs - before) as c_int);
+	printf("small start: %d allocation\n".ptr, (counting.allocs - before) as c.int);
 	before = counting.allocs;
 	for k in 1..9 {
 		c.push(k);
 	}
-	printf("doubled: %d allocation\n".ptr, (counting.allocs - before) as c_int);
+	printf("doubled: %d allocation\n".ptr, (counting.allocs - before) as c.int);
 	before = counting.allocs;
 	c.reserve(100);
-	printf("reserve: %d allocation\n".ptr, (counting.allocs - before) as c_int);
+	printf("reserve: %d allocation\n".ptr, (counting.allocs - before) as c.int);
 	before = counting.allocs;
 	c.shrink();
-	printf("shrink: %d allocation\n".ptr, (counting.allocs - before) as c_int);
+	printf("shrink: %d allocation\n".ptr, (counting.allocs - before) as c.int);
 }
 
 fn criteria() may fail
@@ -158,9 +159,9 @@ fn criteria() may fail
 	let evens = b.find_all(fn(x) {
 		return x % 2 == 0;
 	});
-	printf("find_all: %d copies\n".ptr, evens.count as c_int);
+	printf("find_all: %d copies\n".ptr, evens.count as c.int);
 	for x in evens {
-		printf("  %d\n".ptr, x as c_int);
+		printf("  %d\n".ptr, x as c.int);
 	}
 	let first = b.find_first(fn(x) {
 		return x > 2;
@@ -168,20 +169,20 @@ fn criteria() may fail
 	let missing = b.find_first(fn(x) {
 		return x > 20;
 	}) ?? -1;
-	printf("find_first: %d %d\n".ptr, first as c_int, missing as c_int);
+	printf("find_first: %d %d\n".ptr, first as c.int, missing as c.int);
 	let four = try b.find_one(fn(x) {
 		return x == 4;
 	});
-	printf("find_one: %d\n".ptr, four as c_int);
+	printf("find_one: %d\n".ptr, four as c.int);
 	let many = b.find_one(fn(x) {
 		return x > 3;
 	}) catch e {
 		let n = e as *collection.NotOne;
-		printf("%.*s (count %d)\n".ptr, e.message.len as c_int, e.message.ptr,
-			n.count as c_int);
+		printf("%.*s (count %d)\n".ptr, e.message.len as c.int, e.message.ptr,
+			n.count as c.int);
 		return;
 	};
-	printf("not reached %d\n".ptr, many as c_int);
+	printf("not reached %d\n".ptr, many as c.int);
 }
 
 fn failures()
@@ -193,22 +194,22 @@ fn failures()
 		return x > 10;
 	}) catch e {
 		let n = e as *collection.NotOne;
-		printf("%.*s (count %d)\n".ptr, e.message.len as c_int, e.message.ptr,
-			n.count as c_int);
+		printf("%.*s (count %d)\n".ptr, e.message.len as c.int, e.message.ptr,
+			n.count as c.int);
 		yield 0;
 	};
-	printf("gave %d\n".ptr, none_found as c_int);
+	printf("gave %d\n".ptr, none_found as c.int);
 	b.update_one(fn(x) {
 		return x > 0;
 	}, fn(p) {
 		*p = 0;
 	}) catch e {
-		printf("%.*s\n".ptr, e.message.len as c_int, e.message.ptr);
+		printf("%.*s\n".ptr, e.message.len as c.int, e.message.ptr);
 	};
 	let gone = b.remove_one(fn(x) {
 		return x == 9;
 	}) catch e {
-		printf("%.*s\n".ptr, e.message.len as c_int, e.message.ptr);
+		printf("%.*s\n".ptr, e.message.len as c.int, e.message.ptr);
 		yield -1;
 	};
 	show(f"unchanged {gone}: {b.count}");
@@ -272,7 +273,7 @@ fn texts()
 	let out = text.Builder.new();
 	points.serialize(&out);
 	words.serialize(&out);
-	let floats = List<float>.new();
+	let floats = List<f64>.new();
 	floats.push(1.5);
 	floats.serialize(&out);
 	show(out.take());
@@ -312,14 +313,14 @@ fn owned()
 			let p = t.n else { stop(); };
 			return p[0] == 1;
 		});
-		printf("copies %d, torn %d\n".ptr, ones.count as c_int, Tag.torn.load() as c_int);
+		printf("copies %d, torn %d\n".ptr, ones.count as c.int, Tag.torn.load() as c.int);
 		let gone = tags.remove_all(fn(t) {
 			let p = t.n else { stop(); };
 			return p[0] == 2;
 		});
-		printf("removed %d, torn %d\n".ptr, gone as c_int, Tag.torn.load() as c_int);
+		printf("removed %d, torn %d\n".ptr, gone as c.int, Tag.torn.load() as c.int);
 	}
-	printf("after the block, torn %d\n".ptr, Tag.torn.load() as c_int);
+	printf("after the block, torn %d\n".ptr, Tag.torn.load() as c.int);
 }
 
 fn walks()
@@ -345,11 +346,11 @@ fn owning_elements()
 		held.push(Held { tag: Tag.of(1), n: 3 });
 		let ones = held.find_all(fn(h) { return h.n != 2; });
 		let gone = held.remove_all(fn(h) { return h.n == 2; });
-		printf("held: %d copies, %d removed, torn %d\n".ptr, ones.count as c_int,
-			gone as c_int, (Tag.torn.load() - before) as c_int);
+		printf("held: %d copies, %d removed, torn %d\n".ptr, ones.count as c.int,
+			gone as c.int, (Tag.torn.load() - before) as c.int);
 	}
 	printf("held after the block, torn %d\n".ptr,
-		(Tag.torn.load() - before) as c_int);
+		(Tag.torn.load() - before) as c.int);
 	before = Tag.torn.load();
 	{
 		let pairs = List<(Tag, int)>.new();
@@ -358,11 +359,11 @@ fn owning_elements()
 		let copies = pairs.find_all(fn(t) { return t.1 == 1; });
 		let gone = pairs.remove_all(fn(t) { return t.1 == 2; });
 		printf("tuples: %d copies, %d removed, torn %d\n".ptr,
-			copies.count as c_int, gone as c_int,
-			(Tag.torn.load() - before) as c_int);
+			copies.count as c.int, gone as c.int,
+			(Tag.torn.load() - before) as c.int);
 	}
 	printf("tuples after the block, torn %d\n".ptr,
-		(Tag.torn.load() - before) as c_int);
+		(Tag.torn.load() - before) as c.int);
 }
 
 fn main() -> int

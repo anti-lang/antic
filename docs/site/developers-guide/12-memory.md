@@ -957,11 +957,12 @@ A module that writes `delete(p, from)` imports `anti.mem`.
 
 ```anti
 //! name: pools
+import anti.c;
 import anti.io;
 import anti.text;
 import anti.mem;
 
-extern fn memset(p: ?*byte, c: c_int, n: c_size_t) -> ?*byte;
+extern fn memset(p: ?*byte, c: c.int, n: c.size_t) -> ?*byte;
 
 class Counting inherits mem.Allocator
 {
@@ -1002,7 +1003,7 @@ class Tag
 fn tag(from: *mem.Allocator, id: int) -> *Tag
 {
 	let raw = from.alloc(size_of(Tag), 8) else { io.exit(1); };
-	memset(raw, 0, size_of(Tag) as c_size_t);
+	memset(raw, 0, size_of(Tag) as c.size_t);
 	let made = raw as *Tag;
 	*made = Tag { id: id };
 	return made;

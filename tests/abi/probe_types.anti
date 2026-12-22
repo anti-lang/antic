@@ -2,7 +2,9 @@
 //! for the same types, so any difference in layout shows as a difference in the
 //! output. See the design note at the head of probe.c.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 // The types of the area types of docs/notes/test-matrix.md, as probe_types.c
 // declares them.
@@ -39,7 +41,7 @@ struct InBox
 packed struct Out
 {
 	lead: u8,
-	in: In,
+	part: In,
 	tail: u32,
 }
 
@@ -66,7 +68,7 @@ struct Norm
 {
 	lead: u8,
 	out: Out,
-	in: In,
+	part: In,
 }
 
 struct NormBox
@@ -150,7 +152,7 @@ fn dump(name: str, p: *byte, n: int)
 	printf("%s".ptr, name.ptr);
 	let i = 0;
 	while i < n do {
-		printf(" %02x".ptr, p[i] as c_int);
+		printf(" %02x".ptr, p[i] as c.int);
 		i += 1;
 	}
 	printf("\n".ptr);
@@ -158,8 +160,8 @@ fn dump(name: str, p: *byte, n: int)
 
 fn size(name: str, n: int, box: int)
 {
-	printf("%s size %d align %d\n".ptr, name.ptr, n as c_int,
-		(box - n) as c_int);
+	printf("%s size %d align %d\n".ptr, name.ptr, n as c.int,
+		(box - n) as c.int);
 }
 
 fn main() -> int
@@ -186,21 +188,21 @@ fn main() -> int
 	dump("OddFields.xs[2]", oddFields as *byte, size_of(OddFields));
 	free(oddFields);
 	size("In", size_of(In), size_of(InBox));
-	let in = alloc(In, 1) else { return 1; };
-	clear(in as *byte, size_of(In));
-	in.a = 1;
-	dump("In.a", in as *byte, size_of(In));
-	clear(in as *byte, size_of(In));
-	in.b = 1;
-	dump("In.b", in as *byte, size_of(In));
-	free(in);
+	let part = alloc(In, 1) else { return 1; };
+	clear(part as *byte, size_of(In));
+	part.a = 1;
+	dump("In.a", part as *byte, size_of(In));
+	clear(part as *byte, size_of(In));
+	part.b = 1;
+	dump("In.b", part as *byte, size_of(In));
+	free(part);
 	size("Out", size_of(Out), size_of(OutBox));
 	let out = alloc(Out, 1) else { return 1; };
 	clear(out as *byte, size_of(Out));
 	out.lead = 1;
 	dump("Out.lead", out as *byte, size_of(Out));
 	clear(out as *byte, size_of(Out));
-	out.in.b = 1;
+	out.part.b = 1;
 	dump("Out.in.b", out as *byte, size_of(Out));
 	clear(out as *byte, size_of(Out));
 	out.tail = 1;
@@ -224,7 +226,7 @@ fn main() -> int
 	norm.out.tail = 1;
 	dump("Norm.out.tail", norm as *byte, size_of(Norm));
 	clear(norm as *byte, size_of(Norm));
-	norm.in.a = 1;
+	norm.part.a = 1;
 	dump("Norm.in.a", norm as *byte, size_of(Norm));
 	free(norm);
 	size("Sixteen", size_of(Sixteen), size_of(SixteenBox));

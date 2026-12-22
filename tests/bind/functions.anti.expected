@@ -1,40 +1,42 @@
 //! The binding of functions, which `anti bind` wrote from `functions.h`.
 //! Nothing in it is written by hand. Run `anti bind` again to change it.
 
+import anti.c;
+
 pub struct FnBits
 {
-	one: c_uint : 1,
-	signed_one: c_int : 1,
-	three: c_uint : 3,
+	one: c.uint : 1,
+	signed_one: c.int : 1,
+	three: c.uint : 3,
 }
 
 pub struct FnHolder
 {
-	call: ?fn(c_int) -> c_int,
-	grid: [2][3]c_int,
+	call: ?fn(c.int) -> c.int,
+	grid: [2][3]c.int,
 }
 
 pub extern fn fn_none();
 
-pub extern fn fn_variadic(format: ?*byte, ...) -> c_int;
+pub extern fn fn_variadic(format: ?*byte, ...) -> c.int;
 
-pub extern fn fn_gives_function(which: c_int) -> ?fn(c_int) -> c_int;
+pub extern fn fn_gives_function(which: c.int) -> ?fn(c.int) -> c.int;
 
-pub extern fn fn_takes_function(call: ?fn(c_int, c_float) -> c_int, done: ?fn());
+pub extern fn fn_takes_function(call: ?fn(c.int, c.float) -> c.int, done: ?fn());
 
-pub extern fn fn_takes_array(values: ?*c_int, grid: ?*byte);
+pub extern fn fn_takes_array(values: ?*c.int, grid: ?*byte);
 
 // A parameter is volatile in C.
-pub extern fn fn_volatile(p: ?*c_int);
+pub extern fn fn_volatile(p: ?*c.int);
 
-pub extern fn fn_unnamed(p0: c_int, p1: c_float) -> c_int;
+pub extern fn fn_unnamed(p0: c.int, p1: c.float) -> c.int;
 
-pub extern fn fn_twice(first: c_int) -> c_int;
+pub extern fn fn_twice(first: c.int) -> c.int;
 
-pub extern fn fn_inline_none() -> c_int;
+pub extern fn fn_inline_none() -> c.int;
 
-pub extern fn fn_inline_void(x: c_int);
+pub extern fn fn_inline_void(x: c.int);
 
-pub extern fn fn_inline_array(values: ?*c_int) -> c_int;
+pub extern fn fn_inline_array(values: ?*c.int) -> c.int;
 
-pub extern fn fn_inline_function(call: ?fn(c_int) -> c_int) -> c_int;
+pub extern fn fn_inline_function(call: ?fn(c.int) -> c.int) -> c.int;

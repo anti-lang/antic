@@ -4,9 +4,10 @@
 //! class implements holds the sub-object. A build with the memory checks stops
 //! a write past the memory of the base.
 
+import anti.c;
 import anti.lang;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 abstract class Counter
 {
@@ -66,12 +67,12 @@ class Made inherits Base
 fn show(place: str, own b: *Base)
 {
 	if let kid = b as? *Kid {
-		printf("%.*s %d %d %d\n".ptr, place.len as c_int, place.ptr,
-			kid.a as c_int, kid.b as c_int, kid.c as c_int);
+		printf("%.*s %d %d %d\n".ptr, place.len as c.int, place.ptr,
+			kid.a as c.int, kid.b as c.int, kid.c as c.int);
 	}
 	if let made = b as? *Made {
-		printf("%.*s %d %d\n".ptr, place.len as c_int, place.ptr,
-			made.a as c_int, made.b as c_int);
+		printf("%.*s %d %d\n".ptr, place.len as c.int, place.ptr,
+			made.a as c.int, made.b as c.int);
 	}
 	delete(b);
 }
@@ -87,7 +88,7 @@ fn main() -> int
 	let handled: *Base = alloc Made(3) catch fatal;
 	show("handled", handled);
 	let counter: *Counter = alloc Counts(7);
-	printf("interface %d\n".ptr, counter.add(1) as c_int);
+	printf("interface %d\n".ptr, counter.add(1) as c.int);
 	delete(counter);
 	return 0;
 }

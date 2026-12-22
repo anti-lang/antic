@@ -5,13 +5,15 @@
 //! through the union. The test runs in release mode, where the loads and stores
 //! carry !tbaa.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 extern fn getenv(name: ?*byte) -> ?*byte;
 
 union Word
 {
 	i: int,
-	f: float,
+	f: f64,
 }
 
 struct Left

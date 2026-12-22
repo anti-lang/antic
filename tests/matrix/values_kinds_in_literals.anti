@@ -4,9 +4,10 @@
 //! kind is a function of its own, named after both, which prints the two values
 //! it holds.
 
+import anti.c;
 import anti.lang;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 fn risky_up(n: int) -> int may fail
 {
@@ -159,7 +160,7 @@ fn array_on_u64()
 
 fn array_on_uint()
 {
-	let xs: [2]uint = [18446744073709551615, 1];
+	let xs: [2]u64 = [18446744073709551615, 1];
 	printf("array uint %llu %llu\n".ptr, xs[0] as u64, xs[1] as u64);
 }
 
@@ -184,7 +185,7 @@ fn array_on_f64()
 fn array_on_bool()
 {
 	let xs: [2]bool = [true, false];
-	printf("array bool %d %d\n".ptr, xs[0] as c_int, xs[1] as c_int);
+	printf("array bool %d %d\n".ptr, xs[0] as c.int, xs[1] as c.int);
 }
 
 fn array_on_char()
@@ -367,8 +368,8 @@ fn array_repeat_on_u64()
 
 fn array_repeat_on_uint()
 {
-	let xs: [3]uint = [18446744073709551615; 3];
-	let ys: [2]uint = [1; 2];
+	let xs: [3]u64 = [18446744073709551615; 3];
+	let ys: [2]u64 = [1; 2];
 	printf("array_repeat uint %llu %llu\n".ptr, xs[2] as u64, ys[0] as u64);
 }
 
@@ -397,7 +398,7 @@ fn array_repeat_on_bool()
 {
 	let xs: [3]bool = [true; 3];
 	let ys: [2]bool = [false; 2];
-	printf("array_repeat bool %d %d\n".ptr, xs[2] as c_int, ys[0] as c_int);
+	printf("array_repeat bool %d %d\n".ptr, xs[2] as c.int, ys[0] as c.int);
 }
 
 fn array_repeat_on_char()
@@ -604,8 +605,8 @@ fn slice_literal_on_u64()
 
 fn slice_literal_on_uint()
 {
-	let xs: [2]uint = [18446744073709551615, 1];
-	let s = []uint { ptr: &xs[0], len: 2 };
+	let xs: [2]u64 = [18446744073709551615, 1];
+	let s = []u64 { ptr: &xs[0], len: 2 };
 	printf("slice_literal uint %llu %llu\n".ptr, s[0] as u64, s[1] as u64);
 }
 
@@ -634,7 +635,7 @@ fn slice_literal_on_bool()
 {
 	let xs: [2]bool = [true, false];
 	let s = []bool { ptr: &xs[0], len: 2 };
-	printf("slice_literal bool %d %d\n".ptr, s[0] as c_int, s[1] as c_int);
+	printf("slice_literal bool %d %d\n".ptr, s[0] as c.int, s[1] as c.int);
 }
 
 fn slice_literal_on_char()
@@ -835,8 +836,8 @@ fn tuple_element_on_u64()
 
 fn tuple_element_on_uint()
 {
-	let t: (uint, int) = (18446744073709551615, 7);
-	let u: (int, uint) = (7, 1);
+	let t: (u64, int) = (18446744073709551615, 7);
+	let u: (int, u64) = (7, 1);
 	printf("tuple_element uint %llu %llu\n".ptr, t.0 as u64, u.1 as u64);
 }
 
@@ -865,7 +866,7 @@ fn tuple_element_on_bool()
 {
 	let t: (bool, int) = (true, 7);
 	let u: (int, bool) = (7, false);
-	printf("tuple_element bool %d %d\n".ptr, t.0 as c_int, u.1 as c_int);
+	printf("tuple_element bool %d %d\n".ptr, t.0 as c.int, u.1 as c.int);
 }
 
 fn tuple_element_on_char()

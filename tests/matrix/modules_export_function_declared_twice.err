@@ -1,1 +1,1 @@
-modules_export_function_declared_twice.anti:8:11: error: `twice` is already declared
+modules_export_function_declared_twice.anti:10:11: error: `twice` is already declared

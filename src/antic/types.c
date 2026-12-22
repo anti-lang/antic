@@ -1373,26 +1373,89 @@ void types_name_spelled(struct text *out, const struct type *t,
     spelled_names = outer;
 }
 
-unsigned types_spelling_of(enum token_kind kind)
+/* The one list of the type names, indexed by enum type_name: the name,
+   the type it stands for and the bit of its spelling. The text of a C
+   type starts with C_PREFIX, the module `anti.c` as a program names it. */
+#define C_PREFIX "c."
+static const struct type_name_info {
+    const char *text;
+    enum type_kind kind;
+    unsigned spelling;
+} type_names[TYPE_NAME_COUNT] = {
+    [TYPE_NAME_NONE] = {"", TYPE_ERROR, 0},
+    [TYPE_NAME_BOOL] = {"bool", TYPE_BOOL, 0},
+    [TYPE_NAME_BYTE] = {"byte", TYPE_U8, 0},
+    [TYPE_NAME_CHAR] = {"char", TYPE_CHAR, 0},
+    [TYPE_NAME_F32] = {"f32", TYPE_F32, 0},
+    [TYPE_NAME_F64] = {"f64", TYPE_F64, 0},
+    [TYPE_NAME_I8] = {"i8", TYPE_I8, 0},
+    [TYPE_NAME_I16] = {"i16", TYPE_I16, 0},
+    [TYPE_NAME_I32] = {"i32", TYPE_I32, 0},
+    [TYPE_NAME_I64] = {"i64", TYPE_I64, TYPES_SPELL_I64},
+    [TYPE_NAME_INT] = {"int", TYPE_I64, 0},
+    [TYPE_NAME_STR] = {"str", TYPE_STR, 0},
+    [TYPE_NAME_U8] = {"u8", TYPE_U8, TYPES_SPELL_U8},
+    [TYPE_NAME_U16] = {"u16", TYPE_U16, 0},
+    [TYPE_NAME_U32] = {"u32", TYPE_U32, 0},
+    [TYPE_NAME_U64] = {"u64", TYPE_U64, 0},
+    [TYPE_NAME_C_CHAR] = {"c.char", TYPE_I8, TYPES_SPELL_C_CHAR},
+    [TYPE_NAME_C_UCHAR] = {"c.uchar", TYPE_U8, TYPES_SPELL_C_UCHAR},
+    [TYPE_NAME_C_SHORT] = {"c.short", TYPE_I16, TYPES_SPELL_C_SHORT},
+    [TYPE_NAME_C_USHORT] = {"c.ushort", TYPE_U16, TYPES_SPELL_C_USHORT},
+    [TYPE_NAME_C_INT] = {"c.int", TYPE_I32, TYPES_SPELL_C_INT},
+    [TYPE_NAME_C_UINT] = {"c.uint", TYPE_U32, TYPES_SPELL_C_UINT},
+    [TYPE_NAME_C_LONG] = {"c.long", TYPE_CLONG, 0},
+    [TYPE_NAME_C_ULONG] = {"c.ulong", TYPE_CULONG, 0},
+    [TYPE_NAME_C_LONGLONG] = {"c.longlong", TYPE_I64,
+                              TYPES_SPELL_C_LONGLONG},
+    [TYPE_NAME_C_ULONGLONG] = {"c.ulonglong", TYPE_U64,
+                               TYPES_SPELL_C_ULONGLONG},
+    [TYPE_NAME_C_SIZE_T] = {"c.size_t", TYPE_U64, TYPES_SPELL_C_SIZE_T},
+    [TYPE_NAME_C_FLOAT] = {"c.float", TYPE_F32, TYPES_SPELL_C_FLOAT},
+    [TYPE_NAME_C_DOUBLE] = {"c.double", TYPE_F64, TYPES_SPELL_C_DOUBLE},
+    [TYPE_NAME_C_WCHAR] = {"c.wchar", TYPE_CWCHAR, 0},
+};
+
+/* The name from first up to end whose text after skip bytes is the n
+   bytes at text, or TYPE_NAME_NONE. */
+static enum type_name find_name(enum type_name first, enum type_name end,
+                                size_t skip, const char *text, size_t n)
 {
-    switch (kind) {
-    case TOKEN_I64: return TYPES_SPELL_I64;
-    case TOKEN_U8: return TYPES_SPELL_U8;
-    case TOKEN_F64: return TYPES_SPELL_F64;
-    case TOKEN_UINT_TYPE: return TYPES_SPELL_UINT;
-    case TOKEN_C_CHAR: return TYPES_SPELL_C_CHAR;
-    case TOKEN_C_SHORT: return TYPES_SPELL_C_SHORT;
-    case TOKEN_C_INT: return TYPES_SPELL_C_INT;
-    case TOKEN_C_LONGLONG: return TYPES_SPELL_C_LONGLONG;
-    case TOKEN_C_UCHAR: return TYPES_SPELL_C_UCHAR;
-    case TOKEN_C_USHORT: return TYPES_SPELL_C_USHORT;
-    case TOKEN_C_UINT: return TYPES_SPELL_C_UINT;
-    case TOKEN_C_ULONGLONG: return TYPES_SPELL_C_ULONGLONG;
-    case TOKEN_C_SIZE_T: return TYPES_SPELL_C_SIZE_T;
-    case TOKEN_C_FLOAT: return TYPES_SPELL_C_FLOAT;
-    case TOKEN_C_DOUBLE: return TYPES_SPELL_C_DOUBLE;
-    default: return 0;
+    unsigned i;
+
+    for (i = first; i < end; i++) {
+        const char *name = type_names[i].text + skip;
+        if (strlen(name) == n && memcmp(name, text, n) == 0) {
+            return (enum type_name)i;
+        }
     }
+    return TYPE_NAME_NONE;
+}
+
+enum type_name types_find_name(const char *text, size_t n)
+{
+    return find_name(TYPE_NAME_BOOL, TYPE_NAME_C_CHAR, 0, text, n);
+}
+
+enum type_name types_find_c_name(const char *text, size_t n)
+{
+    return find_name(TYPE_NAME_C_CHAR, TYPE_NAME_COUNT, sizeof C_PREFIX - 1,
+                     text, n);
+}
+
+const char *types_name_text(enum type_name name)
+{
+    return type_names[name].text;
+}
+
+struct type *types_named(struct types *types, enum type_name name)
+{
+    return types_builtin(types, type_names[name].kind);
+}
+
+unsigned types_spelling_of(enum type_name name)
+{
+    return type_names[name].spelling;
 }
 
 static unsigned type_expr_spelled(const struct type_expr *t)
@@ -1593,32 +1656,19 @@ static const char *second_name(enum type_kind kind)
 {
     /* A name of C first, since an item that spells one is a binding of C
        and reads as C does. */
-    static const struct {
-        enum type_kind kind;
-        unsigned bit;
-        const char *name;
-    } names[] = {
-        {TYPE_I8, TYPES_SPELL_C_CHAR, "c_char"},
-        {TYPE_I16, TYPES_SPELL_C_SHORT, "c_short"},
-        {TYPE_I32, TYPES_SPELL_C_INT, "c_int"},
-        {TYPE_I64, TYPES_SPELL_C_LONGLONG, "c_longlong"},
-        {TYPE_I64, TYPES_SPELL_I64, "i64"},
-        {TYPE_U8, TYPES_SPELL_C_UCHAR, "c_uchar"},
-        {TYPE_U8, TYPES_SPELL_U8, "u8"},
-        {TYPE_U16, TYPES_SPELL_C_USHORT, "c_ushort"},
-        {TYPE_U32, TYPES_SPELL_C_UINT, "c_uint"},
-        {TYPE_U64, TYPES_SPELL_C_SIZE_T, "c_size_t"},
-        {TYPE_U64, TYPES_SPELL_C_ULONGLONG, "c_ulonglong"},
-        {TYPE_U64, TYPES_SPELL_UINT, "uint"},
-        {TYPE_F32, TYPES_SPELL_C_FLOAT, "c_float"},
-        {TYPE_F64, TYPES_SPELL_C_DOUBLE, "c_double"},
-        {TYPE_F64, TYPES_SPELL_F64, "f64"},
+    static const enum type_name names[] = {
+        TYPE_NAME_C_CHAR,   TYPE_NAME_C_SHORT,     TYPE_NAME_C_INT,
+        TYPE_NAME_C_LONGLONG, TYPE_NAME_I64,       TYPE_NAME_C_UCHAR,
+        TYPE_NAME_U8,       TYPE_NAME_C_USHORT,    TYPE_NAME_C_UINT,
+        TYPE_NAME_C_SIZE_T, TYPE_NAME_C_ULONGLONG, TYPE_NAME_C_FLOAT,
+        TYPE_NAME_C_DOUBLE,
     };
     size_t i;
 
     for (i = 0; i < sizeof names / sizeof names[0]; i++) {
-        if (names[i].kind == kind && (spelled_names & names[i].bit) != 0) {
-            return names[i].name;
+        const struct type_name_info *n = &type_names[names[i]];
+        if (n->kind == kind && (spelled_names & n->spelling) != 0) {
+            return n->text;
         }
     }
     return NULL;
@@ -1673,9 +1723,9 @@ static void print_type(struct text *out, const struct type *t, bool qualified)
         [TYPE_I64] = "int", [TYPE_U8] = "byte", [TYPE_U16] = "u16",
         [TYPE_U32] = "u32", [TYPE_U64] = "u64",
         [TYPE_F32] = "f32",
-        [TYPE_CLONG] = "c_long", [TYPE_CULONG] = "c_ulong",
-        [TYPE_CWCHAR] = "c_wchar",
-        [TYPE_F64] = "float", [TYPE_STR] = "str", [TYPE_NONE] = "none",
+        [TYPE_CLONG] = "c.long", [TYPE_CULONG] = "c.ulong",
+        [TYPE_CWCHAR] = "c.wchar",
+        [TYPE_F64] = "f64", [TYPE_STR] = "str", [TYPE_NONE] = "none",
         [TYPE_ERROR] = "<error>",
     };
     size_t i;

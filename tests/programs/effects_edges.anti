@@ -5,9 +5,10 @@
 //! does would let LLVM reuse the first answer or move the write past the call,
 //! and the second line of each pair would repeat the first.
 
+import anti.c;
 import anti.text;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 /// Holds an owned buffer, which the copy of a value copies.
 class Holder
@@ -32,9 +33,9 @@ class Count
 	}
 }
 
-fn yes(b: bool) -> c_int
+fn yes(b: bool) -> c.int
 {
-	return b as c_int;
+	return b as c.int;
 }
 
 /// The text of `raw`, a view that shares its bytes.
@@ -49,7 +50,7 @@ fn compare(raw: *byte) -> int
 	let first = a.hash();
 	for round in 0..3 {
 		printf("round %d: same %d, before %d, after %d, hash kept %d\n".ptr,
-			round as c_int, yes(a == "abcd"), yes(a < "abcd"),
+			round as c.int, yes(a == "abcd"), yes(a < "abcd"),
 			yes("abcd" < a), yes(a.hash() == first));
 		raw[3] = raw[3] + 1;
 	}
@@ -72,17 +73,17 @@ fn copies() -> int
 	let before = twin(h);
 	h.s[0] = 9;
 	let after = twin(h);
-	printf("copies %d %d %d\n".ptr, before.s[0] as c_int, after.s[0] as c_int,
-		h.s[0] as c_int);
+	printf("copies %d %d %d\n".ptr, before.s[0] as c.int, after.s[0] as c.int,
+		h.s[0] as c.int);
 	return 0;
 }
 
 fn grown()
 {
 	let all = Count { }.to_slice();
-	printf("grown %d:".ptr, all.len as c_int);
+	printf("grown %d:".ptr, all.len as c.int);
 	for x in all {
-		printf(" %d".ptr, x as c_int);
+		printf(" %d".ptr, x as c.int);
 	}
 	printf("\n".ptr);
 	free(all.ptr);

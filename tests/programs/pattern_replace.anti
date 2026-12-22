@@ -8,15 +8,16 @@
 //! fails with `MissingGroup`. A template that ends inside a form, as `<${1`
 //! does, writes the rest as it stands.
 
+import anti.c;
 import anti.lang;
 import anti.regex;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 fn show(label: str, text: str)
 {
-	printf("%.*s [%.*s]\n".ptr, label.len as c_int, label.ptr,
-		text.len as c_int, text.ptr);
+	printf("%.*s [%.*s]\n".ptr, label.len as c.int, label.ptr,
+		text.len as c.int, text.ptr);
 	free(text.ptr);
 }
 
@@ -89,14 +90,14 @@ fn functions()
 		return m.all;
 	});
 	show("closure", widths);
-	printf("closure saw %d\n".ptr, seen as c_int);
+	printf("closure saw %d\n".ptr, seen as c.int);
 	let total = 0;
 	let kept = "1 2 3 4".replace(re"\d", fn(m) {
 		total += m.pre.len;
 		return m.all;
 	}, 2);
 	show("closure limit", kept);
-	printf("closure pre %d\n".ptr, total as c_int);
+	printf("closure pre %d\n".ptr, total as c.int);
 }
 
 fn compiled() may fail
@@ -108,18 +109,18 @@ fn compiled() may fail
 		calls += 1;
 		return m.group(2);
 	}, -1));
-	printf("compiled calls %d\n".ptr, calls as c_int);
+	printf("compiled calls %d\n".ptr, calls as c.int);
 	let missing = "me@home".replace(r, "$3") catch e {
-		printf("missing group %d\n".ptr, (e is *regex.MissingGroup) as c_int);
+		printf("missing group %d\n".ptr, (e is *regex.MissingGroup) as c.int);
 		yield "";
 	};
 	let named = "me@home".replace(r, "${who}") catch e {
-		printf("missing name %d\n".ptr, (e is *regex.MissingGroup) as c_int);
+		printf("missing name %d\n".ptr, (e is *regex.MissingGroup) as c.int);
 		yield "";
 	};
 	show("compiled open", try "me@home".replace(r, "${2"));
 	let huge = "me@home".replace(r, "$99999999999999999999") catch e {
-		printf("huge group %d\n".ptr, (e is *regex.MissingGroup) as c_int);
+		printf("huge group %d\n".ptr, (e is *regex.MissingGroup) as c.int);
 		yield "";
 	};
 	let slow = try Regex.compile(r"(*LIMIT_MATCH=1000)(\w+\s?)*$");
@@ -130,7 +131,7 @@ fn compiled() may fail
 		return m.all;
 	}) catch e {
 		printf("expensive %d, asked %d\n".ptr,
-			(e is *regex.TooExpensive) as c_int, asked as c_int);
+			(e is *regex.TooExpensive) as c.int, asked as c.int);
 		yield "";
 	};
 }

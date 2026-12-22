@@ -1,9 +1,10 @@
 //! A `try` in a closure that may fail forwards the error to the caller of the
 //! closure.
 
+import anti.c;
 import anti.lang;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 fn step(n: int) may fail
 {
@@ -31,7 +32,7 @@ fn run(n: int) -> int
 
 fn main() -> int
 {
-	printf("%d\n".ptr, run(1) as c_int);
-	printf("%d\n".ptr, run(3) as c_int);
+	printf("%d\n".ptr, run(1) as c.int);
+	printf("%d\n".ptr, run(3) as c.int);
 	return 0;
 }

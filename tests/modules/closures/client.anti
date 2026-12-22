@@ -1,9 +1,10 @@
 //! A program that passes closures and functions to the parameters of another
 //! module, each in the form the library file records.
 
+import anti.c;
 import com.example.walk;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 fn add_ten(n: int) -> int
 {
@@ -23,18 +24,18 @@ fn main() -> int
 	walk.each(all, fn(n) {
 		total += n;
 	});
-	printf("total %d\n".ptr, total as c_int);
-	printf("mapped %d\n".ptr, walk.map_sum(all, fn(n) { return n * 5; }) as c_int);
+	printf("total %d\n".ptr, total as c.int);
+	printf("mapped %d\n".ptr, walk.map_sum(all, fn(n) { return n * 5; }) as c.int);
 	let b = walk.Button { click: triple };
 	b.on_click(fn(n) { return n * 4; });
 	let clicks = 0;
 	b.repeat(3, fn(v) {
 		clicks += v;
 	});
-	printf("clicks %d\n".ptr, clicks as c_int);
+	printf("clicks %d\n".ptr, clicks as c.int);
 	let t = alloc walk.Timer { tick: triple };
 	t.on_tick(add_ten);
-	printf("ticks %d\n".ptr, t.run(3) as c_int);
+	printf("ticks %d\n".ptr, t.run(3) as c.int);
 	delete(t);
 	return 0;
 }

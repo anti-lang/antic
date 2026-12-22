@@ -2,9 +2,10 @@
 //! function as the program writes it, `copies.Box<int>.check` and
 //! `copies.through<int>`. Their symbols escape the angle brackets.
 
+import anti.c;
 import anti.lang;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 /// Print the names of the three innermost frames of `t`, and free it.
 fn report(own t: *lang.StackTrace)
@@ -12,7 +13,7 @@ fn report(own t: *lang.StackTrace)
 	defer delete(t);
 	let named = t.symbolize();
 	for i in 0..3 {
-		printf("%.*s\n".ptr, named[i].function.len as c_int,
+		printf("%.*s\n".ptr, named[i].function.len as c.int,
 			named[i].function.ptr);
 	}
 }
@@ -45,7 +46,7 @@ fn main() -> int
 {
 	let b = Box<int> { value: 3 };
 	let v = through(&b, true) catch e {
-		printf("%.*s\n".ptr, e.at.function.len as c_int, e.at.function.ptr);
+		printf("%.*s\n".ptr, e.at.function.len as c.int, e.at.function.ptr);
 		yield 0;
 	};
 	return v;

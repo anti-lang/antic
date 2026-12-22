@@ -1,7 +1,9 @@
 //! A generic function infers a constant parameter from the length of an array,
 //! and a length that `size_of` gives folds for every target.
 
-extern fn printf(fmt: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(fmt: ?*byte, ...) -> c.int;
 
 struct Pair
 {

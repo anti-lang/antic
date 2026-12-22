@@ -1,0 +1,67 @@
+//! Every name of `anti.lang` stands in a module without an import. A
+//! declaration of the module hides such a name, and `lang.Frame` still reaches
+//! it. The library module beside this one names the same and brings `anti.lang`
+//! into the program.
+
+import anti.c;
+import matrix.modules_names_of_lang_without_an_import_lib as lib;
+
+// [L-12]
+
+extern fn printf(format: ?*byte, ...) -> c.int;
+
+/// Hides `Frame` of `anti.lang` in this module.
+struct Frame
+{
+	width: int,
+}
+
+class Refused inherits Error
+{
+	pub limit: int,
+}
+
+fn check(n: int) -> int may fail
+{
+	if n > 3 {
+		fail alloc Refused { code: 1, message: "past the limit", limit: 3 };
+	}
+	return n;
+}
+
+fn line(at: SourceLocation) -> lang.int
+{
+	return at.line as int;
+}
+
+fn say(e: *Error)
+{
+	let same: *lang.Error = e;
+	printf("%s\n".ptr, same.message.ptr);
+}
+
+/// A local of the name of a function of `anti.lang`.
+fn hidden() -> int
+{
+	let missing = 5;
+	return missing;
+}
+
+fn main() -> int
+{
+	let mine = Frame { width: 4 };
+	let theirs: ?*lang.Frame = none;
+	printf("%lld %d\n".ptr, mine.width, (theirs == none) as c.int);
+	printf("line %lld, hidden %lld\n".ptr, line(here), hidden());
+	let n = check(9) catch e {
+		say(e);
+		yield 0;
+	};
+	printf("%lld\n".ptr, n);
+	let m = lib.positive(-1) catch e {
+		say(e);
+		yield 1;
+	};
+	printf("%lld\n".ptr, m);
+	return 0;
+}

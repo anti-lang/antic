@@ -3,7 +3,9 @@
 //! torn down once, after the call returns, by "Ownership at a call" and the
 //! decision on temporaries of 2026-09-28. Each `Key` prints its teardown.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 class Key
 {
@@ -11,7 +13,7 @@ class Key
 
 	fn destruct(self)
 	{
-		printf("  teardown of key %d\n".ptr, self.n as c_int);
+		printf("  teardown of key %d\n".ptr, self.n as c.int);
 	}
 }
 
@@ -33,7 +35,7 @@ fn number(k: Key) -> int
 fn main() -> int
 {
 	let ops = Ops { f: number };
-	printf("through a field: %d\n".ptr, ops.f(key(1)) as c_int);
+	printf("through a field: %d\n".ptr, ops.f(key(1)) as c.int);
 	printf("after the call\n".ptr);
 	return 0;
 }

@@ -2,9 +2,10 @@
 //! patterns compiled from the empty text are equal, and two of texts of
 //! different lengths are not.
 
+import anti.c;
 import anti.regex;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 struct Rule
 {
@@ -17,8 +18,8 @@ fn main() -> int
 	let again = Regex.compile("") catch fatal;
 	let longer = Regex.compile("ab") catch fatal;
 	printf("empty texts: %d\n".ptr,
-		(Rule { r: empty } == Rule { r: again }) as c_int);
+		(Rule { r: empty } == Rule { r: again }) as c.int);
 	printf("other lengths: %d\n".ptr,
-		(Rule { r: empty } == Rule { r: longer }) as c_int);
+		(Rule { r: empty } == Rule { r: longer }) as c.int);
 	return 0;
 }

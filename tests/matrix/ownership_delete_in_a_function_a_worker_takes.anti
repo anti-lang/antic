@@ -2,9 +2,10 @@
 //! the object it made itself, and the checker follows the calls a worker makes
 //! by name, which a call through a function value is not.
 
+import anti.c;
 import anti.lang;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 class Node
 {
@@ -31,6 +32,6 @@ fn main() -> int
 		return n;
 	});
 	delete(t);
-	printf("delete in a function of a worker: %d\n".ptr, n as c_int);
+	printf("delete in a function of a worker: %d\n".ptr, n as c.int);
 	return 0;
 }

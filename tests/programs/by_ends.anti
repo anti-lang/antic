@@ -7,14 +7,16 @@
 //! functions read their bounds at run time, once: a body that assigns the
 //! variables of the bounds does not move the ends of the walk.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 fn up_u8(lo: u8, hi: u8)
 {
 	let n = 0;
-	printf("u8 %u..%u by 10:".ptr, lo as c_uint, hi as c_uint);
+	printf("u8 %u..%u by 10:".ptr, lo as c.uint, hi as c.uint);
 	for i in lo..hi by 10 {
-		printf(" %u".ptr, i as c_uint);
+		printf(" %u".ptr, i as c.uint);
 		n = n + 1;
 		if n == 40 {
 			printf(" runaway".ptr);
@@ -27,9 +29,9 @@ fn up_u8(lo: u8, hi: u8)
 fn up_i8(lo: i8, hi: i8)
 {
 	let n = 0;
-	printf("i8 %d..%d by 100:".ptr, lo as c_int, hi as c_int);
+	printf("i8 %d..%d by 100:".ptr, lo as c.int, hi as c.int);
 	for i in lo..hi by 100 {
-		printf(" %d".ptr, i as c_int);
+		printf(" %d".ptr, i as c.int);
 		n = n + 1;
 		if n == 40 {
 			printf(" runaway".ptr);
@@ -42,9 +44,9 @@ fn up_i8(lo: i8, hi: i8)
 fn down_i8(lo: i8, hi: i8)
 {
 	let n = 0;
-	printf("i8 %d..%d by -50:".ptr, lo as c_int, hi as c_int);
+	printf("i8 %d..%d by -50:".ptr, lo as c.int, hi as c.int);
 	for i in lo..hi by -50 {
-		printf(" %d".ptr, i as c_int);
+		printf(" %d".ptr, i as c.int);
 		n = n + 1;
 		if n == 40 {
 			printf(" runaway".ptr);
@@ -57,9 +59,9 @@ fn down_i8(lo: i8, hi: i8)
 fn down_i16(lo: i16, hi: i16)
 {
 	let n = 0;
-	printf("i16 %d..%d by -20000:".ptr, lo as c_int, hi as c_int);
+	printf("i16 %d..%d by -20000:".ptr, lo as c.int, hi as c.int);
 	for i in lo..hi by -20000 {
-		printf(" %d".ptr, i as c_int);
+		printf(" %d".ptr, i as c.int);
 		n = n + 1;
 		if n == 40 {
 			printf(" runaway".ptr);
@@ -140,7 +142,7 @@ fn main() -> int
 	let n = 0;
 	printf("constant u8:".ptr);
 	for i in 0 as u8..255 by 10 {
-		printf(" %u".ptr, i as c_uint);
+		printf(" %u".ptr, i as c.uint);
 		n = n + 1;
 		if n == 40 {
 			printf(" runaway".ptr);
@@ -151,7 +153,7 @@ fn main() -> int
 	n = 0;
 	printf("constant i8:".ptr);
 	for i in -100 as i8..100 by -50 {
-		printf(" %d".ptr, i as c_int);
+		printf(" %d".ptr, i as c.int);
 		n = n + 1;
 		if n == 40 {
 			printf(" runaway".ptr);

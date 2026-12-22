@@ -3,7 +3,9 @@
 //! of its chain, on itself and on another object. A function of the module and
 //! an `operator fn` at module level reach the private members of its classes.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 class Shape
 {
@@ -72,12 +74,12 @@ fn main() -> int
 {
 	let shape = Shape.with(5);
 	let circle = Circle { open: 32 };
-	printf("its own class: %d\n".ptr, shape.through_a_closure() as c_int);
-	printf("a class below: %d %d\n".ptr, circle.own_chain() as c_int, circle.other_object(&shape) as c_int);
-	printf("a function of the module: %d\n".ptr, outside(&shape) as c_int);
-	printf("public: %d %d\n".ptr, shape.open as c_int, circle.open as c_int);
+	printf("its own class: %d\n".ptr, shape.through_a_closure() as c.int);
+	printf("a class below: %d %d\n".ptr, circle.own_chain() as c.int, circle.other_object(&shape) as c.int);
+	printf("a function of the module: %d\n".ptr, outside(&shape) as c.int);
+	printf("public: %d %d\n".ptr, shape.open as c.int, circle.open as c.int);
 	let same = Account.of(5) == Account.of(5);
 	let other = Account.of(5) != Account.of(6);
-	printf("an operator of the module: %d %d\n".ptr, same as c_int, other as c_int);
+	printf("an operator of the module: %d %d\n".ptr, same as c.int, other as c.int);
 	return 0;
 }

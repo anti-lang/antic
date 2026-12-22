@@ -2,7 +2,9 @@
 //! is still open. `Early<int>` holds `Mid` twice, and `Mid` holds a copy of
 //! `Late`, which stands last in the file.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 struct User
 {
@@ -31,7 +33,7 @@ fn main() -> int
 	let one = Mid { c: Late<int> { v: 1 } };
 	let two = Mid { c: Late<int> { v: 2 } };
 	let user = User { u: Early<int> { m: one, n: two, t: 4 } };
-	printf("%d %d\n".ptr, (user.u.m.c.v + user.u.n.c.v + user.u.t) as c_int,
-		size_of(User) as c_int);
+	printf("%d %d\n".ptr, (user.u.m.c.v + user.u.n.c.v + user.u.t) as c.int,
+		size_of(User) as c.int);
 	return 0;
 }

@@ -1,6 +1,8 @@
 //! The binding of api_parts, which `anti bind` wrote from `api_parts.json`.
 //! Nothing in it is written by hand. Run `anti bind` again to change it.
 
-pub const WHOLE: c_float = 2.0;
+import anti.c;
 
-pub extern fn plain() -> c_int;
+pub const WHOLE: c.float = 2.0;
+
+pub extern fn plain() -> c.int;

@@ -1,7 +1,9 @@
 //! `let v: int = get(n) else { }` on a `?int`. The declared type is that of the
 //! value the `else` leaves bound.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 fn get(n: int) -> ?int
 {
@@ -21,6 +23,6 @@ fn tripled(n: int) -> int
 
 fn main() -> int
 {
-	printf("%d %d\n".ptr, tripled(0) as c_int, tripled(2) as c_int);
+	printf("%d %d\n".ptr, tripled(0) as c.int, tripled(2) as c.int);
 	return 0;
 }

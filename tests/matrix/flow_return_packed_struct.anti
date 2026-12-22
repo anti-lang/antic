@@ -1,6 +1,8 @@
 //! A `return` of a packed struct.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 packed struct Header
 {
@@ -16,7 +18,7 @@ fn header(n: int) -> Header
 fn main() -> int
 {
 	let h = header(7);
-	printf("%d %d %d\n".ptr, h.tag as c_int, h.size as c_int,
-		size_of(Header) as c_int);
+	printf("%d %d %d\n".ptr, h.tag as c.int, h.size as c.int,
+		size_of(Header) as c.int);
 	return 0;
 }

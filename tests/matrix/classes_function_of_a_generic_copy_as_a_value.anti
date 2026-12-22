@@ -2,7 +2,9 @@
 //! called through the local that holds it. `Base<i16>.make` names the function
 //! of the copy, so the call gives the size of an `i16`.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 class Base<T>
 {
@@ -18,6 +20,6 @@ fn main() -> int
 {
 	let f = Base<i16>.make;
 	let n = f();
-	printf("%d\n".ptr, n as c_int);
+	printf("%d\n".ptr, n as c.int);
 	return 0;
 }

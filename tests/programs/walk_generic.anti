@@ -2,9 +2,10 @@
 //! changes of the collection. Every copy walks in both forms, and generic
 //! functions walk a copy by value and in place.
 
+import anti.c;
 import anti.lang;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 class Stack<T>
 {
@@ -86,8 +87,8 @@ fn main() -> int
 	for x in a {
 		total += x;
 	}
-	printf("int %d %d\n".ptr, total as c_int, count_of(&a) as c_int);
-	let b = Stack<float> { items: [0.0; 4] };
+	printf("int %d %d\n".ptr, total as c.int, count_of(&a) as c.int);
+	let b = Stack<f64> { items: [0.0; 4] };
 	b.push(1.5);
 	b.push(0.5);
 	fill(&b, 2.5);

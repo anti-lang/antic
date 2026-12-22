@@ -5,11 +5,12 @@
 //! every warning, so the program compiles there because the clauses hold.
 
 allow(shadowed-catch, "the clause of the whole file stands before the imports");
+import anti.c;
 import anti.lang;
 allow(never-fails, "a second clause stands among the imports");
 import anti.text;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 fn one() -> int may fail
 {
@@ -49,6 +50,6 @@ fn main() -> int
 {
 	printf("shadowed catch %lld %lld %lld\n".ptr, first(1), first(2), second(3));
 	printf("never fails %lld\n".ptr, (one() catch fatal) + (two() catch fatal));
-	printf("text %d\n".ptr, text.equal("a", "a") as c_int);
+	printf("text %d\n".ptr, text.equal("a", "a") as c.int);
 	return 0;
 }

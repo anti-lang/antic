@@ -13,7 +13,7 @@ Checks `n`, and fails for one below zero.
 ## call_back
 
 ```anti
-pub extern fn call_back(f: fn(c_int) -> c_int) -> c_int
+pub extern fn call_back(f: fn(c.int) -> c.int) -> c.int
 ```
 
 Calls `f` from C.

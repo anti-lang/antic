@@ -1,12 +1,14 @@
 //! C sees no copy of a generic, so an `export fn` over one is refused at its
 //! parameter.
 
+import anti.c;
+
 struct Box<T>
 {
 	v: T,
 }
 
-export fn unbox(b: Box<c_int>) -> c_int
+export fn unbox(b: Box<c.int>) -> c.int
 {
 	return b.v;
 }

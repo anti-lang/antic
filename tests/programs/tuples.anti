@@ -4,9 +4,10 @@
 //! function gives its tuple through the out pointer, which `catch`, `try` and
 //! `yield` reach as they reach any other result.
 
+import anti.c;
 import anti.lang;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 /// Two answers and no name for the pair.
 fn divmod(a: int, b: int) -> (int, int)
@@ -43,46 +44,46 @@ fn counted(n: int) -> (int, str)
 fn main() -> int
 {
 	let t = divmod(7, 2);
-	printf("elements %d %d\n".ptr, t.0 as c_int, t.1 as c_int);
-	printf("call %d\n".ptr, divmod(9, 4).1 as c_int);
-	printf("parameter %d\n".ptr, add_up(t) as c_int);
+	printf("elements %d %d\n".ptr, t.0 as c.int, t.1 as c.int);
+	printf("call %d\n".ptr, divmod(9, 4).1 as c.int);
+	printf("parameter %d\n".ptr, add_up(t) as c.int);
 
 	let (q, r) = divmod(9, 4);
-	printf("let %d %d\n".ptr, q as c_int, r as c_int);
+	printf("let %d %d\n".ptr, q as c.int, r as c.int);
 
 	let pair = counted(2);
-	printf("mixed %d %.*s\n".ptr, pair.0 as c_int, pair.1.len as c_int,
+	printf("mixed %d %.*s\n".ptr, pair.0 as c.int, pair.1.len as c.int,
 		pair.1.ptr);
 	let (n, word) = counted(3);
-	printf("mixed let %d %.*s\n".ptr, n as c_int, word.len as c_int, word.ptr);
+	printf("mixed let %d %.*s\n".ptr, n as c.int, word.len as c.int, word.ptr);
 
 	let (a, b) = divide(7, 2) catch fatal;
-	printf("catch %d %d\n".ptr, a as c_int, b as c_int);
+	printf("catch %d %d\n".ptr, a as c.int, b as c.int);
 
 	let (c, d) = divide(7, 0) catch e {
-		printf("caught %.*s\n".ptr, e.message.len as c_int, e.message.ptr);
+		printf("caught %.*s\n".ptr, e.message.len as c.int, e.message.ptr);
 		yield (0, 0);
 	};
-	printf("yield %d %d\n".ptr, c as c_int, d as c_int);
+	printf("yield %d %d\n".ptr, c as c.int, d as c.int);
 
 	let (m, k) = doubled(8, 3) catch fatal;
-	printf("try %d %d\n".ptr, m as c_int, k as c_int);
+	printf("try %d %d\n".ptr, m as c.int, k as c.int);
 	let (u, v) = doubled(8, 0) catch e {
-		printf("forwarded %.*s\n".ptr, e.message.len as c_int, e.message.ptr);
+		printf("forwarded %.*s\n".ptr, e.message.len as c.int, e.message.ptr);
 		yield (-1, -1);
 	};
-	printf("forwarded %d %d\n".ptr, u as c_int, v as c_int);
+	printf("forwarded %d %d\n".ptr, u as c.int, v as c.int);
 
 	let items = [10, 20, 30];
 	for i, x in items {
-		printf("at %d %d\n".ptr, i as c_int, x as c_int);
+		printf("at %d %d\n".ptr, i as c.int, x as c.int);
 	}
 	for i, p in &items {
 		*p = *p + i;
 	}
 	let s = items[0..3];
 	for i, x in s {
-		printf("after %d %d\n".ptr, i as c_int, x as c_int);
+		printf("after %d %d\n".ptr, i as c.int, x as c.int);
 	}
 	return 0;
 }

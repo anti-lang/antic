@@ -2,8 +2,10 @@
 //! exported item gives the warning `nothing-exported`. A build of a library for
 //! C is a release build, which refuses every warning.
 
+import anti.c;
+
 /// One, which C cannot call.
-pub fn library_one() -> c_int
+pub fn library_one() -> c.int
 {
 	return 1;
 }

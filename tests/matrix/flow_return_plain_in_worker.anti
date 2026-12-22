@@ -1,6 +1,8 @@
 //! A `return` without a value in a `worker fn` ends the worker.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 class Task
 {
@@ -23,7 +25,7 @@ fn main() -> int
 	for n in 1..4 {
 		t.n = n;
 		run(t);
-		printf("%d\n".ptr, t.out as c_int);
+		printf("%d\n".ptr, t.out as c.int);
 	}
 	delete(t);
 	return 0;

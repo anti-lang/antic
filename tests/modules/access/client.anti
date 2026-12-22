@@ -2,9 +2,10 @@
 //! operators of that module reach the private fields and functions of its
 //! classes, a generic one included, in the copies this module makes.
 
+import anti.c;
 import com.example.ledger;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 fn main() -> int
 {
@@ -13,15 +14,15 @@ fn main() -> int
 	a.add(5);
 	b.add(2);
 	b.add(3);
-	printf("accounts: equal %d, same hash %d\n".ptr, (*a == *b) as c_int,
-		(a.hash() == b.hash()) as c_int);
+	printf("accounts: equal %d, same hash %d\n".ptr, (*a == *b) as c.int,
+		(a.hash() == b.hash()) as c.int);
 	b.add(1);
-	printf("accounts: equal %d\n".ptr, (*a == *b) as c_int);
+	printf("accounts: equal %d\n".ptr, (*a == *b) as c.int);
 	let x = ledger.Box<int>.of(7);
 	let y = ledger.Box<int>.of(7);
 	let opened = x.open();
-	printf("boxes: equal %d, same hash %d\n".ptr, (x == y) as c_int,
-		(x.hash() == y.hash()) as c_int);
+	printf("boxes: equal %d, same hash %d\n".ptr, (x == y) as c.int,
+		(x.hash() == y.hash()) as c.int);
 	free(a);
 	free(b);
 	return 0;

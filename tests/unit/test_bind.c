@@ -61,12 +61,12 @@ static void spellings(void)
 
     memset(&b, 0, sizeof b);
     b.source = "test";
-    CHECK(is_scalar(parse(&b, "unsigned long long"), "c_ulonglong"));
-    CHECK(is_scalar(parse(&b, "long unsigned int"), "c_ulong"));
-    CHECK(is_scalar(parse(&b, "signed char"), "c_char"));
-    CHECK(is_scalar(parse(&b, "const volatile short"), "c_short"));
+    CHECK(is_scalar(parse(&b, "unsigned long long"), "c.ulonglong"));
+    CHECK(is_scalar(parse(&b, "long unsigned int"), "c.ulong"));
+    CHECK(is_scalar(parse(&b, "signed char"), "c.char"));
+    CHECK(is_scalar(parse(&b, "const volatile short"), "c.short"));
     CHECK(is_scalar(parse(&b, "uint8_t"), "u8"));
-    CHECK(is_scalar(parse(&b, "size_t"), "c_size_t"));
+    CHECK(is_scalar(parse(&b, "size_t"), "c.size_t"));
     t = parse(&b, "long double");
     CHECK(t != NULL && t->kind == BIND_UNSUPPORTED);
     t = parse(&b, "struct Unknown *");
@@ -75,13 +75,13 @@ static void spellings(void)
     /* `const unsigned char *const *` is a pointer to a pointer. */
     t = parse(&b, "const unsigned char *const *");
     CHECK(t != NULL && t->kind == BIND_POINTER && t->to->kind == BIND_POINTER &&
-          is_scalar(t->to->to, "c_uchar"));
+          is_scalar(t->to->to, "c.uchar"));
 
     /* `float[2][3]` is an array of 2 arrays of 3. */
     t = parse(&b, "float[2][3]");
     CHECK(t != NULL && t->kind == BIND_ARRAY && t->length == 2 &&
           t->to->kind == BIND_ARRAY && t->to->length == 3 &&
-          is_scalar(t->to->to, "c_float"));
+          is_scalar(t->to->to, "c.float"));
 
     t = parse(&b, "void (*)(int, const char *, ...)");
     CHECK(t != NULL && t->kind == BIND_POINTER &&
@@ -94,10 +94,10 @@ static void spellings(void)
     t = parse(&b, "void (*(*)(int))(char)");
     CHECK(t != NULL && t->kind == BIND_POINTER &&
           t->to->kind == BIND_FUNCTION && t->to->param_count == 1 &&
-          is_scalar(t->to->params[0], "c_int") &&
+          is_scalar(t->to->params[0], "c.int") &&
           t->to->to->kind == BIND_POINTER &&
           t->to->to->to->kind == BIND_FUNCTION &&
-          is_scalar(t->to->to->to->params[0], "c_char"));
+          is_scalar(t->to->to->to->params[0], "c.char"));
 
     t = parse(&b, "int (void)");
     CHECK(t != NULL && t->kind == BIND_FUNCTION && t->param_count == 0);
@@ -123,16 +123,16 @@ static void expressions(void)
     memset(&b, 0, sizeof b);
     b.source = "test";
     CHECK(value_of(&b, "(1u << 31)", &v) && v.i == 2147483648ll &&
-          strcmp(v.type, "c_uint") == 0);
-    CHECK(value_of(&b, "0x7fffffff", &v) && strcmp(v.type, "c_int") == 0);
-    CHECK(value_of(&b, "0xFFFFFFFF", &v) && strcmp(v.type, "c_uint") == 0);
-    CHECK(value_of(&b, "4294967296", &v) && strcmp(v.type, "c_longlong") == 0);
-    CHECK(value_of(&b, "-(3)", &v) && v.i == -3 && strcmp(v.type, "c_int") == 0);
+          strcmp(v.type, "c.uint") == 0);
+    CHECK(value_of(&b, "0x7fffffff", &v) && strcmp(v.type, "c.int") == 0);
+    CHECK(value_of(&b, "0xFFFFFFFF", &v) && strcmp(v.type, "c.uint") == 0);
+    CHECK(value_of(&b, "4294967296", &v) && strcmp(v.type, "c.longlong") == 0);
+    CHECK(value_of(&b, "-(3)", &v) && v.i == -3 && strcmp(v.type, "c.int") == 0);
     CHECK(value_of(&b, "1.5f * 2", &v) && v.kind == BIND_EVAL_FLOAT &&
-          v.f == 3.0 && strcmp(v.type, "c_float") == 0);
+          v.f == 3.0 && strcmp(v.type, "c.float") == 0);
     CHECK(value_of(&b, "(float)1 / 4", &v) && v.f == 0.25 &&
-          strcmp(v.type, "c_float") == 0);
-    CHECK(value_of(&b, "1.0 / 4", &v) && strcmp(v.type, "c_double") == 0);
+          strcmp(v.type, "c.float") == 0);
+    CHECK(value_of(&b, "1.0 / 4", &v) && strcmp(v.type, "c.double") == 0);
     CHECK(value_of(&b, "\"ab\" \"cd\"", &v) && v.kind == BIND_EVAL_STRING &&
           strcmp(v.text, "abcd") == 0);
     CHECK(value_of(&b, "~0u", &v) && v.i == 0xFFFFFFFFll);
@@ -170,10 +170,10 @@ static void expressions(void)
     CHECK(!value_of(&b, "-3e38f * 10", &v));
     CHECK(!value_of(&b, "(float)1e300", &v));
     CHECK(!value_of(&b, "(float)-1e300", &v));
-    CHECK(value_of(&b, "3e38f * 1", &v) && strcmp(v.type, "c_float") == 0);
-    CHECK(value_of(&b, "(float)3e38", &v) && strcmp(v.type, "c_float") == 0);
+    CHECK(value_of(&b, "3e38f * 1", &v) && strcmp(v.type, "c.float") == 0);
+    CHECK(value_of(&b, "(float)3e38", &v) && strcmp(v.type, "c.float") == 0);
     CHECK(value_of(&b, "18446744073709551615u", &v) && v.i == -1 &&
-          strcmp(v.type, "c_ulonglong") == 0);
+          strcmp(v.type, "c.ulonglong") == 0);
     CHECK(value_of(&b, "1e-999", &v) && v.f == 0.0);
     /* A negative value shifts right as C's arithmetic shift does. */
     CHECK(value_of(&b, "-8 >> 1", &v) && v.i == -4);

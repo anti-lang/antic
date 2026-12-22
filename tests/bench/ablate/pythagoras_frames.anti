@@ -4,11 +4,12 @@
 //! in build/pythagoras-tree, with 6000 frames and a printed sum. It needs the
 //! library files of tree.geometry and tree.tuning of that copy under -I.
 
+import anti.c;
 import anti.graphics.{xy};
 import tree.geometry;
 import tree.tuning;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 // PERF DECISION: the frame allocates nothing. The buffer of squares and the
 // colours of every level are made once before the loop, and a frame rewrites

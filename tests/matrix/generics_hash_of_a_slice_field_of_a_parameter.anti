@@ -3,7 +3,9 @@
 //! generic function without constraints hashes it, as `==` compares it. The
 //! program prints the two answers of each.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 struct Box<T>
 {
@@ -26,8 +28,8 @@ fn main() -> int
 	let x = Box<int> { xs: a[0..2] };
 	let y = Box<int> { xs: a[0..2] };
 	let z = Box<int> { xs: a[0..1] };
-	printf("hash %d %d\n".ptr, (key(x) == key(y)) as c_int,
-		(key(x) == key(x)) as c_int);
-	printf("equal %d %d\n".ptr, same(x, y) as c_int, same(x, z) as c_int);
+	printf("hash %d %d\n".ptr, (key(x) == key(y)) as c.int,
+		(key(x) == key(x)) as c.int);
+	printf("equal %d %d\n".ptr, same(x, y) as c.int, same(x, z) as c.int);
 	return 0;
 }

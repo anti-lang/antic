@@ -54,7 +54,7 @@ parameters, the result, the fields, the cases, the base and the member
 declarations of an item write. A function body is not read. The interface
 keeps them per item, and the library file carries them as a word after the
 flags of an item. A name of C wins over the other names of its type, and an enum
-without a base reads `c_int`, the base the specification gives it. The
+without a base reads `c.int`, the base the specification gives it. The
 format version was 85 then.
 
 A type of another module stands as the declaration spells it, by 1 of

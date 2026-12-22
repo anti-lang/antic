@@ -4,6 +4,7 @@
 //! them by the name of the module. A dev build links the dev object of each
 //! module, and a release build reads each library file.
 
+import anti.c;
 import anti.lang;
 import anti.io;
 import anti.text;
@@ -20,16 +21,16 @@ import anti.math;
 import anti.mem;
 import anti.regex;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 fn main() -> int
 {
-	printf("text %d\n".ptr, text.equal("a", "a") as c_int);
+	printf("text %d\n".ptr, text.equal("a", "a") as c.int);
 	let e = lang.Error.new(3, "three");
 	printf("lang %lld\n".ptr, e.code);
 	delete(e);
-	printf("time %d\n".ptr, (time.as_seconds(time.seconds(2)) == 2) as c_int);
-	printf("args %d\n".ptr, (args.UNKNOWN_OPTION != args.MISSING_VALUE) as c_int);
+	printf("time %d\n".ptr, (time.as_seconds(time.seconds(2)) == 2) as c.int);
+	printf("args %d\n".ptr, (args.UNKNOWN_OPTION != args.MISSING_VALUE) as c.int);
 	let numbers = collection.List<int>.new();
 	numbers.push(4);
 	numbers.push(5);

@@ -1,9 +1,10 @@
 //! The ABI probe in Anti of pair_first.h and pair_second.h. It prints what
 //! `probe_pair.c` prints, from the binding.
 
+import anti.c;
 import bindtest.pair;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 struct BoxPairPoint
 {
@@ -25,7 +26,7 @@ fn dump(name: str, p: *byte, n: int)
 	printf("%s".ptr, name.ptr);
 	let i = 0;
 	while i < n do {
-		printf(" %02x".ptr, p[i] as c_int);
+		printf(" %02x".ptr, p[i] as c.int);
 		i += 1;
 	}
 	printf("\n".ptr);
@@ -33,8 +34,8 @@ fn dump(name: str, p: *byte, n: int)
 
 fn main() -> int
 {
-	printf("PairPoint size %d align %d\n".ptr, size_of(pair.PairPoint) as c_int,
-		(size_of(BoxPairPoint) - size_of(pair.PairPoint)) as c_int);
+	printf("PairPoint size %d align %d\n".ptr, size_of(pair.PairPoint) as c.int,
+		(size_of(BoxPairPoint) - size_of(pair.PairPoint)) as c.int);
 	let v0 = alloc(pair.PairPoint, 1) else { return 1; };
 	clear(v0 as *byte, size_of(pair.PairPoint));
 	v0.x = 1;

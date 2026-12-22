@@ -1,6 +1,8 @@
-//! A constant of type `c_long` fits the `c_long` of every target.
+//! A constant of type `c.long` fits the `c.long` of every target.
 
-const WIDE: c_long = 5000000000;
+import anti.c;
+
+const WIDE: c.long = 5000000000;
 
 fn main() -> int
 {

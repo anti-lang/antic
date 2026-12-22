@@ -2,7 +2,9 @@
 //! address of the element. The element is stored in a slot of its own each
 //! turn, and the function the address goes to reads that turn's value.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 class Count
 {
@@ -33,7 +35,7 @@ class CountIter
 
 fn show(p: *int)
 {
-	printf("%d\n".ptr, *p as c_int);
+	printf("%d\n".ptr, *p as c.int);
 }
 
 fn main() -> int

@@ -2,7 +2,9 @@
 //! gives what `x = x op e` gives, on a local, a field, an element and a place
 //! behind a pointer, and none of them traps in dev mode.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 /// A value the optimizer cannot see through.
 fn opaque(n: int) -> int

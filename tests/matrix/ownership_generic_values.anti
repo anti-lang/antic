@@ -4,7 +4,9 @@
 //! element and a `return`, `=` destroys the value its place held, and `dup` is
 //! the copy. Each line prints the number of the value and the keys alive.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 class Leaf
 {
@@ -39,9 +41,9 @@ fn key(n: int) -> Key
 	return Key { n: n, leaf: alloc Leaf { n: n } };
 }
 
-fn alive() -> c_int
+fn alive() -> c.int
 {
-	return Key.live.load() as c_int;
+	return Key.live.load() as c.int;
 }
 
 fn through_let<T>(own x: T) -> T
@@ -110,30 +112,30 @@ fn clear<T>(own p: *T)
 fn with_a_class() -> int
 {
 	let a = through_let<Key>(key(1));
-	printf("let of a T: %d, alive %d\n".ptr, a.n as c_int, alive());
+	printf("let of a T: %d, alive %d\n".ptr, a.n as c.int, alive());
 	let b = assigned<Key>(key(2), key(3));
-	printf("= of a T: %d, alive %d\n".ptr, b.n as c_int, alive());
+	printf("= of a T: %d, alive %d\n".ptr, b.n as c.int, alive());
 	let c = copied<Key>(&b);
 	Key.live.add(1);
 	c.n = 30;
-	printf("dup of a T: %d %d, a leaf of its own %d, alive %d\n".ptr, c.n as c_int, b.n as c_int,
-		(c.leaf != b.leaf) as c_int, alive());
+	printf("dup of a T: %d %d, a leaf of its own %d, alive %d\n".ptr, c.n as c.int, b.n as c.int,
+		(c.leaf != b.leaf) as c.int, alive());
 	let s = in_a_field<Key>(key(4));
-	printf("field of a T: %d, alive %d\n".ptr, s.held.n as c_int, alive());
+	printf("field of a T: %d, alive %d\n".ptr, s.held.n as c.int, alive());
 	let q = in_an_element<Key>(key(5)) else {
 		return 1;
 	};
-	printf("element of a T: %d, alive %d\n".ptr, q[1].n as c_int, alive());
+	printf("element of a T: %d, alive %d\n".ptr, q[1].n as c.int, alive());
 	clear(&q[1]);
 	free(q);
 	let e = passed_on<Key>(key(6));
 	dropped<Key>(key(7));
-	printf("argument of a T: %d, alive %d\n".ptr, e.n as c_int, alive());
+	printf("argument of a T: %d, alive %d\n".ptr, e.n as c.int, alive());
 	let t = in_a_tuple<Key>(key(8));
 	let held = in_an_optional<Key>(key(9), true);
 	let empty = in_an_optional<Key>(key(10), false);
-	printf("tuple and optional of a T: %d %d %d, alive %d\n".ptr, t.0.n as c_int,
-		(held != none) as c_int, (empty != none) as c_int, alive());
+	printf("tuple and optional of a T: %d %d %d, alive %d\n".ptr, t.0.n as c.int,
+		(held != none) as c.int, (empty != none) as c.int, alive());
 	return 0;
 }
 
@@ -151,9 +153,9 @@ fn with_a_number() -> int
 	dropped<int>(n);
 	let t = in_a_tuple<int>(8);
 	let held = in_an_optional<int>(9, true);
-	printf("the same with int: %d %d %d %d %d %d %d %d, n %d\n".ptr, a as c_int, b as c_int,
-		c as c_int, s.held as c_int, q[1] as c_int, e as c_int, t.0 as c_int,
-		(held ?? -1) as c_int, n as c_int);
+	printf("the same with int: %d %d %d %d %d %d %d %d, n %d\n".ptr, a as c.int, b as c.int,
+		c as c.int, s.held as c.int, q[1] as c.int, e as c.int, t.0 as c.int,
+		(held ?? -1) as c.int, n as c.int);
 	free(q);
 	return 0;
 }

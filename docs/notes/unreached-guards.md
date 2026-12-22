@@ -440,7 +440,7 @@ phase.
 | `refuse_abstract_call` | An abstract member that no level of the chain declares. | The member was found on the same chain. |
 | `refuse_own_member` | A member without a symbol or a type. | Both callers pass a function that the declaration pass gave a symbol and a type. |
 | `level_allows` | A copy of a generic function of a library, which keeps the module of the generic. | The checker checks the levels in the tree of the generic, where the library compiles it. A client that reads a private field of a copy through `==` and `<` of a library reaches no check of a level. |
-| `sema_resolve_origin` | No class `anti.lang.Error`, which it leaves. | A `may fail` function of a module that does not import `anti.lang` is refused at its declaration, and its body is not checked. |
+| `sema_resolve_origin` | No class `anti.lang.Error`, which it leaves. | A `may fail` function of a program whose roots hold no `anti.lang` is refused at its declaration, and its body is not checked. |
 | `refuse_field` | A missing field of a copy that a refused chain of copies left unfilled. | The copy past the limit of 256 levels has no name that a program can write. |
 | `check_type_member` | A member without a symbol, and a static field that is not atomic. | The declaration pass gives every member a symbol, and the parser refuses `static` without `atomic`. |
 | `type_namespace` | `Object` that no lookup finds. | `Object.deserialize` is checked as its own call before the namespace of a type. |
@@ -1007,7 +1007,7 @@ to `src/anti/fmt.c`. The rows of the sections of `trace.c` and
 | `module_id` and `anti_rt_trace_symbolize` of `trace.c` | A notice the platform layer read, and the arms of ELF and PE. | Those are the paths of Linux and Windows. |
 | `add` of `trace.c` | A size past `INT64_MAX`. | A trace holds a few hundred bytes per frame. |
 | `anti_rt_trace_text` of `trace.c` | A trace whose every frame lies outside every module, so that no line of a module stands first. | A capture starts inside the program, which is a module. |
-| `range_start` of `lower_stmt.c` | A range of no integer type, and a constant low bound of a type whose width follows the target. | The checker types every range with an integer type, and lowering writes `0 as c_long` as a conversion rather than as a constant. |
+| `range_start` of `lower_stmt.c` | A range of no integer type, and a constant low bound of a type whose width follows the target. | The checker types every range with an integer type, and lowering writes `0 as c.long` as a conversion rather than as a constant. |
 | `token_ahead` and `piece_is_word` of `src/anti/fmt.c` | No token after a line break in the body of a class or an enum, a dropped piece, and a piece that is none. | The body closes with `}` after the line, the dropped pieces are the parentheses of a condition, which no line of a body opens with, and each caller passes a piece it found. |
 | `opens_member` of `src/anti/fmt.c` | `pub` or `export` after a marker, and `operator` before a token that is no `fn`. | It reads the tokens as `parser_starts_member` does, and antic refuses each after a field without its comma, with `` expected `fn` `` or `` expected `,` ``. |
 
@@ -1323,7 +1323,7 @@ T384 and T386 in `src/antic/sema_escape.c`.
 The sides left unsorted, which a test can reach or no probe of the batch
 reached. In `check_collection` of `src/antic/sema_escape.c` a receiver
 `*p` of a collection, which the pass anchors nowhere. In `fold_inst` of
-`src/antic/optimize.c` a second operand of type `c_long` or `c_wchar`
+`src/antic/optimize.c` a second operand of type `c.long` or `c.wchar`
 beside a first of another type. In `scalar_bytes` of the same file a
 field of a type of no fixed width, and in `offsets_apart` the pairs of
 offsets that are no two fields of one struct, no start and field of the
@@ -1513,7 +1513,7 @@ the batch, at `0ff649a3`.
 | `fn_signature` of `src/antic/docpage.c`, lines 268, 269 and 277 | No list of names, and a parameter without its name. | Every caller passes one name per parameter. The parser gives each parameter its name, and the library file carries them. |
 | `fn_signature` of `src/antic/docpage.c`, line 284 | A variadic function without a parameter before `...`. | The parser refuses `extern fn only(...)` with `expected identifier`, and `body_entries`, which alone passes `self`, passes no `...`. |
 | `const_value` of `src/antic/docpage.c`, lines 343 and 355 | A constant value without its type. | The checker gives every constant value its type, and the reader of a library file reads it with the value. |
-| `type_signature` and `enum_values` of `src/antic/docpage.c`, lines 376 and 497 | An enum without its base. | The checker gives every enum a base, `c_int` where it names none, and the library file carries it. |
+| `type_signature` and `enum_values` of `src/antic/docpage.c`, lines 376 and 497 | An enum without its base. | The checker gives every enum a base, `c.int` where it names none, and the library file carries it. |
 | `type_signature` of `src/antic/docpage.c`, line 402 | A class without a base. | `anti.lang.Object` alone has none, which the compiler declares and which stands on no page. |
 | `field_signature` of `src/antic/docpage.c`, line 429 | The table pointer among the fields of a class. | `anti.lang.Object` alone holds the table pointer, and every other class reaches it through its base. |
 | `body_values` and `body_entries` of `src/antic/docpage.c`, lines 528, 529, 594 and 595 | A member without its symbol or its type. | `declare_members` of `src/antic/sema_declare.c` gives every member of a class its symbol and every function its type, the error type among them. |

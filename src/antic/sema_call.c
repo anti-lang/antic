@@ -665,7 +665,11 @@ static const struct symbol *module_qualifier(const struct checker *c,
     if (base->kind != EXPR_NAME) {
         return NULL;
     }
-    sym = sema_lookup(c, &base->as.name);
+    /* A name the checker resolved keeps its symbol, as the one a copy of a
+       generic walks. The scope of the use may hold a module of that name,
+       by T680 of docs/audit/tests-findings.md. */
+    sym = base->symbol != NULL ? base->symbol
+                               : sema_lookup(c, &base->as.name);
     return sym != NULL && sym->kind == SYMBOL_MODULE ? sym : NULL;
 }
 
@@ -677,13 +681,20 @@ static struct type *check_qualified(struct checker *c, struct expr *e,
     struct name base = e->as.field.base->as.name;
     struct name name = e->as.field.name;
     struct symbol *item = sema_library_item(module->home, &name);
+    const char *home = module->home->module;
+    bool type = strcmp(home, C_MODULE) == 0
+                    ? types_find_c_name(name.text, name.length) !=
+                          TYPE_NAME_NONE
+                    : strcmp(home, LANG_MODULE) == 0 &&
+                          types_find_name(name.text, name.length) !=
+                              TYPE_NAME_NONE;
 
-    if (item == NULL) {
+    if (item == NULL && !type) {
         sema_error_at(c, e->pos, "`%.*s` has no public item `%.*s`",
                       (int)base.length, base.text, (int)name.length, name.text);
         return sema_builtin(c, TYPE_ERROR);
     }
-    if (item->kind == SYMBOL_STRUCT) {
+    if (item == NULL || item->kind == SYMBOL_STRUCT) {
         sema_error_at(c, e->pos, "`%.*s.%.*s` is a type, not a value",
                       (int)base.length, base.text, (int)name.length, name.text);
         return sema_builtin(c, TYPE_ERROR);
@@ -1107,7 +1118,7 @@ static bool method_call(struct checker *c, struct expr *call)
 }
 
 /* DESIGN: a variadic argument is a type C passes as it is: an integer
-   of 32 or 64 bits, `c_long` and `c_ulong` among them, an `f64` or a
+   of 32 or 64 bits, `c.long` and `c.ulong` among them, an `f64` or a
    pointer. C promotes a smaller integer and a `float`, so those take
    `as`, by R128 of "Rules of 2026-10-13". */
 static bool variadic_ok(const struct type *t)
@@ -2136,7 +2147,7 @@ static struct type *check_call(struct checker *c, struct expr *e,
             } else if (!sema_is_error(t) && !variadic_ok(t)) {
                 sema_error_at(c, arg->pos,
                               "a variadic argument has type i32, u32, "
-                              "int, u64, c_long, c_ulong, float or a "
+                              "int, u64, c.long, c.ulong, f64 or a "
                               "pointer, found `%s`",
                               sema_tn(t));
                 ok = false;

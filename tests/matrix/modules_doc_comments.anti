@@ -6,9 +6,10 @@
 //#! An ordinary comment.
 
 // [L-3]
+import anti.c;
 import anti.lang;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 /// A constant.
 //# A note on the constant.
@@ -101,7 +102,7 @@ class Counter
 
 /// An `extern fn`.
 //# A note on an `extern fn`.
-extern fn abs(n: c_int) -> c_int;
+extern fn abs(n: c.int) -> c.int;
 
 /// An operator at module level.
 operator fn add(a: Point, b: Point) -> Point
@@ -130,7 +131,7 @@ fn main() -> int
 	let c = Counter { };
 	let named: *Named = &c.named;
 	printf("%lld %lld %lld %d %d %lld %lld %lld %d %lld %lld\n".ptr, LIMIT, p.x, p.y,
-		w.low as c_int, (l == Level.High) as c_int, row[1], c.bump(),
+		w.low as c.int, (l == Level.High) as c.int, row[1], c.bump(),
 		named.name(), abs(-9), pick(7, 8, false), Counter.zero());
 	return 0;
 }

@@ -6,10 +6,11 @@
 //! first, an `own` buffer, and what a class value held inline owns. Over an
 //! `ArenaAllocator`, `free` of one piece gives nothing back, so `delete` runs
 //! every destruct and `free_all` gives back the blocks.
+import anti.c;
 import anti.mem;
 
-extern fn printf(fmt: ?*byte, ...) -> c_int;
-extern fn memset(p: ?*byte, c: c_int, n: c_size_t) -> ?*byte;
+extern fn printf(fmt: ?*byte, ...) -> c.int;
+extern fn memset(p: ?*byte, c: c.int, n: c.size_t) -> ?*byte;
 
 /// An allocator over the C library that counts the blocks it lends.
 class Counting inherits mem.Allocator
@@ -40,7 +41,7 @@ class Leaf
 
 	fn destruct(self)
 	{
-		printf("destruct Leaf %d\n".ptr, self.n as c_int);
+		printf("destruct Leaf %d\n".ptr, self.n as c.int);
 	}
 }
 
@@ -61,7 +62,7 @@ class Tag
 
 	fn destruct(self)
 	{
-		printf("destruct Tag %d\n".ptr, self.id as c_int);
+		printf("destruct Tag %d\n".ptr, self.id as c.int);
 	}
 }
 
@@ -71,7 +72,7 @@ class Item
 
 	fn destruct(self)
 	{
-		printf("destruct Item %d\n".ptr, self.n as c_int);
+		printf("destruct Item %d\n".ptr, self.n as c.int);
 	}
 }
 
@@ -99,7 +100,7 @@ class Outer
 fn take(from: *mem.Allocator, size: int) -> ?*byte
 {
 	let raw = from.alloc(size, 16) else { return none; };
-	memset(raw, 0, size as c_size_t);
+	memset(raw, 0, size as c.size_t);
 	return raw;
 }
 
@@ -143,17 +144,17 @@ fn main() -> int
 {
 	let counting = Counting { };
 	let o = outer(&counting) else { return 1; };
-	printf("made: %d live\n".ptr, counting.live as c_int);
+	printf("made: %d live\n".ptr, counting.live as c.int);
 	delete(o, &counting);
-	printf("after delete: %d live\n".ptr, counting.live as c_int);
+	printf("after delete: %d live\n".ptr, counting.live as c.int);
 
 	let blocks = Counting { };
 	let arena = mem.ArenaAllocator.new(&blocks, 4096);
 	let a = outer(&arena) else { return 2; };
-	printf("arena: %d live\n".ptr, blocks.live as c_int);
+	printf("arena: %d live\n".ptr, blocks.live as c.int);
 	delete(a, &arena);
-	printf("after delete over the arena: %d live\n".ptr, blocks.live as c_int);
+	printf("after delete over the arena: %d live\n".ptr, blocks.live as c.int);
 	arena.free_all();
-	printf("after free_all: %d live\n".ptr, blocks.live as c_int);
+	printf("after free_all: %d live\n".ptr, blocks.live as c.int);
 	return 0;
 }

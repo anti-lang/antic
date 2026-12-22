@@ -235,20 +235,20 @@ The runner is Anti source that `anti test` writes, one file per module. The runn
 //! The runner `anti test` wrote for one module.
 import com.example.change as tested;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 extern fn anti_rt_test_running(name: ?*byte, length: int);
 
 fn main() -> int
 {
 	anti_rt_test_running("com.example.change.ten_is_two_fives".ptr, 35);
 	tested.ten_is_two_fives();
-	printf("ok %.*s\n".ptr, 35 as c_int, "com.example.change.ten_is_two_fives".ptr);
+	printf("ok %.*s\n".ptr, 35 as c.int, "com.example.change.ten_is_two_fives".ptr);
 	anti_rt_test_running("com.example.change.seven_is_three_twos".ptr, 38);
 	tested.seven_is_three_twos();
-	printf("ok %.*s\n".ptr, 38 as c_int, "com.example.change.seven_is_three_twos".ptr);
+	printf("ok %.*s\n".ptr, 38 as c.int, "com.example.change.seven_is_three_twos".ptr);
 	anti_rt_test_running("com.example.change.nine_is_three_threes".ptr, 39);
 	tested.nine_is_three_threes();
-	printf("ok %.*s\n".ptr, 39 as c_int, "com.example.change.nine_is_three_threes".ptr);
+	printf("ok %.*s\n".ptr, 39 as c.int, "com.example.change.nine_is_three_threes".ptr);
 	anti_rt_test_running(none, 0);
 	return 0;
 }

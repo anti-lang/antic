@@ -1,10 +1,12 @@
 //! A second module that names the framework of `com.example.cf`. The build
 //! passes each framework of the library files to antic once.
 
+import anti.c;
+
 link framework "CoreFoundation";
 
 /// Whether a time of CoreFoundation lies after its reference date.
-pub fn after(t: c_double) -> bool
+pub fn after(t: c.double) -> bool
 {
 	return t > 0.0;
 }

@@ -1,7 +1,9 @@
 //! A worker is a function of Anti. An `extern fn` with `worker` after `extern`
 //! gets one message, at `worker`.
 
-extern worker fn abs(n: c_int) -> c_int;
+import anti.c;
+
+extern worker fn abs(n: c.int) -> c.int;
 
 fn main() -> int
 {

@@ -16,32 +16,34 @@
 //! the processor, its negation and a negative NaN with a payload. Every target
 //! gives the canonical NaN for all three.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
 
-extern fn nan_bits32(v: c_float) -> c_uint;
-extern fn nan_bits64(v: c_double) -> c_ulonglong;
-extern fn nan_pair_y(p: NanPair) -> c_uint;
-extern fn nan_wide_y(p: NanWide) -> c_ulonglong;
-extern fn nan_variadic(count: c_int, ...) -> c_ulonglong;
-extern fn nan_exported(z: c_float, kind: c_int) -> c_uint;
-extern fn nan_exported64(z: c_double, kind: c_int) -> c_ulonglong;
-extern fn nan_callback(f: fn(c_float, c_int) -> c_float, z: c_float, kind: c_int) -> c_uint;
-extern fn nan_keep(v: c_float) -> c_float;
-extern fn nan_kept() -> c_uint;
-extern fn nan_keeper() -> ?fn(c_float) -> c_float;
-extern fn nan_context(z: c_float, kind: c_int, through: c_int) -> c_uint;
-extern fn nan_result(z: c_float, kind: c_int, how: c_int) -> c_uint;
+extern fn printf(format: ?*byte, ...) -> c.int;
+
+extern fn nan_bits32(v: c.float) -> c.uint;
+extern fn nan_bits64(v: c.double) -> c.ulonglong;
+extern fn nan_pair_y(p: NanPair) -> c.uint;
+extern fn nan_wide_y(p: NanWide) -> c.ulonglong;
+extern fn nan_variadic(count: c.int, ...) -> c.ulonglong;
+extern fn nan_exported(z: c.float, kind: c.int) -> c.uint;
+extern fn nan_exported64(z: c.double, kind: c.int) -> c.ulonglong;
+extern fn nan_callback(f: fn(c.float, c.int) -> c.float, z: c.float, kind: c.int) -> c.uint;
+extern fn nan_keep(v: c.float) -> c.float;
+extern fn nan_kept() -> c.uint;
+extern fn nan_keeper() -> ?fn(c.float) -> c.float;
+extern fn nan_context(z: c.float, kind: c.int, through: c.int) -> c.uint;
+extern fn nan_result(z: c.float, kind: c.int, how: c.int) -> c.uint;
 
 struct NanPair
 {
-	x: c_float,
-	y: c_float,
+	x: c.float,
+	y: c.float,
 }
 
 struct NanWide
 {
-	x: c_double,
-	y: c_double,
+	x: c.double,
+	y: c.double,
 }
 
 union Bits32
@@ -81,42 +83,42 @@ fn make64(z: f64, kind: int) -> f64
 	return b.f + z;
 }
 
-export fn anti_nan_make(z: c_float, kind: c_int) -> c_float
+export fn anti_nan_make(z: c.float, kind: c.int) -> c.float
 {
 	return make(z, kind as int);
 }
 
-export fn anti_nan_make64(z: c_double, kind: c_int) -> c_double
+export fn anti_nan_make64(z: c.double, kind: c.int) -> c.double
 {
 	return make64(z, kind as int);
 }
 
-fn made(z: c_float, kind: c_int) -> c_float
+fn made(z: c.float, kind: c.int) -> c.float
 {
 	return make(z, kind as int);
 }
 
-fn pair_y(z: f32, kind: int) -> c_uint
+fn pair_y(z: f32, kind: int) -> c.uint
 {
 	let p = NanPair { x: 1.0, y: make(z, kind) };
 	return nan_pair_y(p);
 }
 
-fn wide_y(z: f64, kind: int) -> c_ulonglong
+fn wide_y(z: f64, kind: int) -> c.ulonglong
 {
 	let p = NanWide { x: 1.0, y: make64(z, kind) };
 	return nan_wide_y(p);
 }
 
 /// The value of f at x, through a parameter of two words.
-fn apply(f: fn(c_float) -> c_float, x: c_float) -> c_float
+fn apply(f: fn(c.float) -> c.float, x: c.float) -> c.float
 {
 	return f(x);
 }
 
 /// The bits C reads of NaN number `kind`, passed to `nan_keep` of C as a
 /// function value of two words with a null context.
-fn two_words(z: f32, kind: int) -> c_uint
+fn two_words(z: f32, kind: int) -> c.uint
 {
 	apply(nan_keep, make(z, kind));
 	return nan_kept();
@@ -124,7 +126,7 @@ fn two_words(z: f32, kind: int) -> c_uint
 
 /// The bits C reads of NaN number `kind`, passed through the pointer of one
 /// word that `nan_keeper` of C gives.
-fn one_word(z: f32, kind: int) -> c_uint
+fn one_word(z: f32, kind: int) -> c.uint
 {
 	let keep = nan_keeper() else {
 		return 0;
@@ -135,9 +137,9 @@ fn one_word(z: f32, kind: int) -> c_uint
 
 /// The bits C reads of NaN number `kind`, which a closure takes and hands on to
 /// C.
-fn closure(z: f32, kind: int) -> c_uint
+fn closure(z: f32, kind: int) -> c.uint
 {
-	let bits: c_uint = 0;
+	let bits: c.uint = 0;
 	apply(fn(v) {
 		bits = nan_bits32(v);
 		return v;
@@ -147,8 +149,8 @@ fn closure(z: f32, kind: int) -> c_uint
 
 /// Pass NaN number `kind` to `f`, a callback of C with a context of its own,
 /// directly when `through` is 0 and through `apply` otherwise.
-export fn anti_nan_pass(f: fn(c_float) -> c_float, z: c_float, kind: c_int,
-	through: c_int) -> c_float
+export fn anti_nan_pass(f: fn(c.float) -> c.float, z: c.float, kind: c.int,
+	through: c.int) -> c.float
 {
 	if through == 0 {
 		return f(make(z, kind as int));
@@ -159,8 +161,8 @@ export fn anti_nan_pass(f: fn(c_float) -> c_float, z: c_float, kind: c_int,
 /// The bits of NaN number `kind` that `f`, a callback of C with a context of
 /// its own, returns. They are handed to C when `how` is 0, written into a union
 /// when it is 1 and stored through `out` of C otherwise.
-export fn anti_nan_result(f: fn(c_float) -> c_float, kind: c_float, how: c_int,
-	out: *c_float) -> c_uint
+export fn anti_nan_result(f: fn(c.float) -> c.float, kind: c.float, how: c.int,
+	out: *c.float) -> c.uint
 {
 	if how == 0 {
 		return nan_bits32(f(kind));
@@ -173,15 +175,15 @@ export fn anti_nan_result(f: fn(c_float) -> c_float, kind: c_float, how: c_int,
 	return 0;
 }
 
-fn line(context: str, a: c_uint, b: c_uint, c: c_uint)
+fn line(context: str, a: c.uint, b: c.uint, c: c.uint)
 {
-	printf("c %.*s %08x %08x %08x\n".ptr, context.len as c_int, context.ptr, a,
+	printf("c %.*s %08x %08x %08x\n".ptr, context.len as c.int, context.ptr, a,
 		b, c);
 }
 
-fn line64(context: str, a: c_ulonglong, b: c_ulonglong, c: c_ulonglong)
+fn line64(context: str, a: c.ulonglong, b: c.ulonglong, c: c.ulonglong)
 {
-	printf("c %.*s %016llx %016llx %016llx\n".ptr, context.len as c_int,
+	printf("c %.*s %016llx %016llx %016llx\n".ptr, context.len as c.int,
 		context.ptr, a, b, c);
 }
 

@@ -2,6 +2,8 @@
 //! module reaches the first, and the functions of this module reach both. The
 //! class `Account` holds a member of each level.
 
+import anti.c;
+
 pub const OPEN: int = 1;
 pub const NEAR: int = 2;
 const HIDDEN: int = 3;
@@ -36,13 +38,13 @@ fn hidden_pick<T>(own a: T, own b: T) -> T
 	return a;
 }
 
-pub extern fn labs(n: c_long) -> c_long;
+pub extern fn labs(n: c.long) -> c.long;
 
-extern fn llabs(n: c_longlong) -> c_longlong;
+extern fn llabs(n: c.longlong) -> c.longlong;
 
 pub fn open_abs(n: int) -> int
 {
-	return llabs(n as c_longlong) as int;
+	return llabs(n as c.longlong) as int;
 }
 
 pub struct NearPoint

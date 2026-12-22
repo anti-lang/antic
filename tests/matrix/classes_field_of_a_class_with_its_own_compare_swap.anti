@@ -2,7 +2,9 @@
 //! name, as a value field and through a pointer field. The call is the function
 //! of the class and no atomic operation.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 class Cell
 {
@@ -31,7 +33,7 @@ fn main() -> int
 	let first = h.cell.compare_swap(1, 5);
 	let second = h.cell.compare_swap(1, 6);
 	let third = h.link.compare_swap(3, 7);
-	printf("%d %d %d %d %d\n".ptr, first as c_int, second as c_int,
-		third as c_int, h.cell.v as c_int, far.v as c_int);
+	printf("%d %d %d %d %d\n".ptr, first as c.int, second as c.int,
+		third as c.int, h.cell.v as c.int, far.v as c.int);
 	return 0;
 }

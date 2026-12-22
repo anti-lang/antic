@@ -5,11 +5,12 @@
 //! the path when no `break` belongs to it: the `break` of a loop inside it and
 //! of an anonymous function do not. Each function prints one line.
 
+import anti.c;
 import anti.lang;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
-extern fn exit(status: c_int) -> never;
+extern fn exit(status: c.int) -> never;
 
 fn with_fail(n: int) -> int may fail
 {
@@ -25,7 +26,7 @@ fn with_fail(n: int) -> int may fail
 
 fn stop(n: int) -> never
 {
-	printf("never %d\n".ptr, n as c_int);
+	printf("never %d\n".ptr, n as c.int);
 	exit(0);
 }
 
@@ -114,9 +115,9 @@ fn main() -> int
 	let given = with_fail(1) catch {
 		yield -10;
 	};
-	printf("fail %d %d\n".ptr, given as c_int, failed as c_int);
-	printf("never %d\n".ptr, with_never(1) as c_int);
-	printf("loop %d %d\n".ptr, in_a_loop(4) as c_int, in_a_loop(9) as c_int);
-	printf("while true %d\n".ptr, inner_breaks(3) as c_int);
+	printf("fail %d %d\n".ptr, given as c.int, failed as c.int);
+	printf("never %d\n".ptr, with_never(1) as c.int);
+	printf("loop %d %d\n".ptr, in_a_loop(4) as c.int, in_a_loop(9) as c.int);
+	printf("while true %d\n".ptr, inner_breaks(3) as c.int);
 	spin(0);
 }

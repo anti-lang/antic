@@ -16,11 +16,12 @@
 //! asked for. The allocators alone give `none`, as the language's `alloc(T, n)`
 //! does, and the caller of one decides.
 
+import anti.c;
 import anti.lang;
 
 extern fn anti_rt_mem_alloc(size: int, align: int) -> ?*byte;
 extern fn anti_rt_mem_free(p: ?*byte);
-extern fn memcpy(to: ?*byte, from: ?*byte, count: c_size_t) -> ?*byte;
+extern fn memcpy(to: ?*byte, from: ?*byte, count: c.size_t) -> ?*byte;
 
 /// The largest `int`, which the bytes of a block never pass.
 const LARGEST: int = 0x7FFFFFFFFFFFFFFF;
@@ -168,7 +169,7 @@ pub class ArenaAllocator inherits Allocator
 		/* DESIGN: the blocks have one owner. By S318 of the third audit, a
 		   copy of the bytes gave every block back twice. */
 		memcpy(to as ?*byte, self as ?*byte,
-			size_of(ArenaAllocator) as c_size_t);
+			size_of(ArenaAllocator) as c.size_t);
 		let made = to as *ArenaAllocator;
 		made.head = none;
 		made.used = 0;

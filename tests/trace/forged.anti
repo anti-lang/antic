@@ -3,12 +3,13 @@
 //! frames name a base where no image lies and a module that does not exist
 //! names the same functions as the trace it was written from.
 
+import anti.c;
 import anti.lang;
 import anti.mem;
 import anti.regex;
 import anti.text;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 /// The trace of the calls that lead here, the innermost first.
 fn inner() -> *lang.StackTrace
@@ -27,8 +28,8 @@ fn put(label: str, named: []lang.Frame)
 {
 	for i in 0..3 {
 		let f = named[i];
-		printf("%.*s %.*s\n".ptr, label.len as c_int, label.ptr,
-			f.function.len as c_int, f.function.ptr);
+		printf("%.*s %.*s\n".ptr, label.len as c.int, label.ptr,
+			f.function.len as c.int, f.function.ptr);
 	}
 }
 
@@ -50,7 +51,7 @@ fn main() -> int
 		return 1;
 	}
 	let read = back as *lang.StackTrace;
-	printf("forged base %d\n".ptr, (read.frames[0].base == 16) as c_int);
+	printf("forged base %d\n".ptr, (read.frames[0].base == 16) as c.int);
 	put("read back", read.symbolize());
 	delete(read, from);
 	return 0;

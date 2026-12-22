@@ -2,4 +2,6 @@
 //! `api_many_params.json`. Nothing in it is written by hand. Run `anti bind`
 //! again to change it.
 
-pub extern fn t_many(p: ?fn(c_int, c_int, c_int, c_int, c_int, c_int, c_int, c_int, c_int, c_int, c_int, c_int, c_int, c_int, c_int, c_int, c_int, c_int, c_int, c_int, c_int, c_int, c_int, c_int, c_int, c_int, c_int, c_int, c_int, c_int, c_int, c_int, c_int, c_int, c_int, c_int, c_int, c_int, c_int, c_int, c_int, c_int, c_int, c_int, c_int, c_int, c_int, c_int, c_int, c_int, c_int, c_int, c_int, c_int, c_int, c_int, c_int, c_int, c_int, c_int, c_int, c_int, c_int, c_int, c_int));
+import anti.c;
+
+pub extern fn t_many(p: ?fn(c.int, c.int, c.int, c.int, c.int, c.int, c.int, c.int, c.int, c.int, c.int, c.int, c.int, c.int, c.int, c.int, c.int, c.int, c.int, c.int, c.int, c.int, c.int, c.int, c.int, c.int, c.int, c.int, c.int, c.int, c.int, c.int, c.int, c.int, c.int, c.int, c.int, c.int, c.int, c.int, c.int, c.int, c.int, c.int, c.int, c.int, c.int, c.int, c.int, c.int, c.int, c.int, c.int, c.int, c.int, c.int, c.int, c.int, c.int, c.int, c.int, c.int, c.int, c.int, c.int));

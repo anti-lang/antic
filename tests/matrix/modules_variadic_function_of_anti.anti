@@ -1,6 +1,8 @@
 //! `...` belongs to an `extern fn`. A function of Anti takes none.
 
-fn odd(n: c_int, ...) -> c_int
+import anti.c;
+
+fn odd(n: c.int, ...) -> c.int
 {
 	return n;
 }

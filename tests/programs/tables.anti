@@ -3,7 +3,9 @@
 //! knows its class and goes direct. An abstract class has no value of its own
 //! and appears only behind a pointer.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 abstract class Shape
 {
@@ -66,10 +68,10 @@ fn main() -> int
 	let list: [2]*Shape = [&s, &b];
 	let heap = alloc Square { side: 4 };
 
-	printf("%d %d\n".ptr, total(list[0..2]) as c_int,
-		doubled(list[0..2]) as c_int);
-	printf("%d %d\n".ptr, s.twice() as c_int, b.twice() as c_int);
-	printf("%d %d\n".ptr, heap.area() as c_int, heap.twice() as c_int);
+	printf("%d %d\n".ptr, total(list[0..2]) as c.int,
+		doubled(list[0..2]) as c.int);
+	printf("%d %d\n".ptr, s.twice() as c.int, b.twice() as c.int);
+	printf("%d %d\n".ptr, heap.area() as c.int, heap.twice() as c.int);
 	free(heap);
 	return 0;
 }

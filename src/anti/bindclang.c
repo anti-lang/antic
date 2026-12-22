@@ -1054,11 +1054,11 @@ static void declare_enum(struct reader *r, const struct json_value *node)
         }
         e->value_count++;
     }
-    /* DESIGN: the base of an enum is c_int, the type of an enumerator in
+    /* DESIGN: the base of an enum is c.int, the type of an enumerator in
        C, unless a value leaves its range. clang then gives the enum
        unsigned int when no value is negative. An unsigned enum with a
        value above INT64_MAX, whose bits stand in the int64_t as a
-       negative one, is c_ulonglong, apart from Windows. A fixed base, as
+       negative one, is c.ulonglong, apart from Windows. A fixed base, as
        `enum E : unsigned char`, is the base on every target, since C lays
        the enum out as that type, by T137. */
     fixed = json_member_string(json_get(node, "fixedUnderlyingType"),
@@ -1074,13 +1074,13 @@ static void declare_enum(struct reader *r, const struct json_value *node)
         return;
     }
     if (fixed_type != NULL && fixed_type->kind == BIND_SCALAR) {
-        if (strcmp(fixed_type->name, "c_int") != 0) {
+        if (strcmp(fixed_type->name, "c.int") != 0) {
             e->base = fixed_type->name;
         }
     } else if (is_unsigned && above_int64 && !r->int_enums) {
-        e->base = "c_ulonglong";
+        e->base = "c.ulonglong";
     } else if (high > 0x7FFFFFFF || low < -0x7FFFFFFF - 1) {
-        e->base = low >= 0 && high <= 0xFFFFFFFFll ? "c_uint" : "c_longlong";
+        e->base = low >= 0 && high <= 0xFFFFFFFFll ? "c.uint" : "c.longlong";
     }
     if (before < r->enums.count) {
         r->enums.items[before] = entry;
@@ -1381,7 +1381,7 @@ static bool lookup(void *context, const char *name, struct bind_eval *out)
                 memset(out, 0, sizeof *out);
                 out->kind = BIND_EVAL_INT;
                 out->i = e->e->values[j].value;
-                out->type = e->e->base != NULL ? e->e->base : "c_int";
+                out->type = e->e->base != NULL ? e->e->base : "c.int";
                 if (e->e->name != NULL) {
                     out->enum_type = e->e->name;
                     out->enum_value = e->e->values[j].name;
@@ -1754,7 +1754,7 @@ static void read_macros(struct reader *r)
                       m->name);
             continue;
         }
-        if (bind_is_anti_word(m->name)) {
+        if (bind_is_taken(m->name)) {
             bind_warn(r->b, "the macro `%s` is a word of Anti and is skipped",
                       m->name);
             continue;
@@ -1783,7 +1783,7 @@ static bool run(const struct arg_list *args, struct text *out,
 
 /* Every named enum of the header goes into the module. An anonymous
    enum holds constants, which become `const` values of its base type,
-   c_int without one. */
+   c.int without one. */
 static void settle_enums(struct reader *r)
 {
     size_t i;
@@ -1800,7 +1800,7 @@ static void settle_enums(struct reader *r)
             memset(&v, 0, sizeof v);
             v.kind = BIND_EVAL_INT;
             v.i = e->e->values[j].value;
-            v.type = e->e->base != NULL ? e->e->base : "c_int";
+            v.type = e->e->base != NULL ? e->e->base : "c.int";
             bind_eval_const(r->b, e->e->values[j].name, &v, NULL);
         }
     }

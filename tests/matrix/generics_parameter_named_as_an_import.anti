@@ -1,0 +1,33 @@
+//! A parameter of a generic function that is named as an import of the module
+//! hides the import in a call and in a loop of each copy.
+
+import anti.c;
+import anti.collection.{List};
+import anti.text;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
+
+fn count<C: iter>(text: C) -> int
+{
+	let n = 0;
+	for x in text {
+		n += 1;
+	}
+	return n;
+}
+
+fn size(c: []int) -> int
+{
+	return c.len;
+}
+
+fn main() -> int
+{
+	let list = List<int>.new();
+	list.push(1);
+	list.push(2);
+	printf("walked %lld\n".ptr, count(&list));
+	let three = [1, 2, 3];
+	printf("length %lld\n".ptr, size(three[0..3]));
+	return 0;
+}

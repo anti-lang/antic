@@ -2,10 +2,11 @@
 //! shares copies with a second library. Release mode links the library files,
 //! and dev mode the objects of each module.
 
+import anti.c;
 import com.example.gen;
 import com.example.mid;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 struct Money
 {
@@ -119,63 +120,63 @@ fn least<T: eq + lt>(own a: T, own b: T) -> T
 
 fn main() -> int
 {
-	printf("%d %d %d\n".ptr, gen.max(3, 7) as c_int,
-		(gen.max(2.5, 1.5) * 2.0) as c_int,
-		gen.max(Money { cents: 5 }, Money { cents: 9 }).cents as c_int);
-	printf("%d %d %d\n".ptr, gen.double(21) as c_int, least(4, 2) as c_int,
-		mid.biggest(8, 6) as c_int);
+	printf("%d %d %d\n".ptr, gen.max(3, 7) as c.int,
+		(gen.max(2.5, 1.5) * 2.0) as c.int,
+		gen.max(Money { cents: 5 }, Money { cents: 9 }).cents as c.int);
+	printf("%d %d %d\n".ptr, gen.double(21) as c.int, least(4, 2) as c.int,
+		mid.biggest(8, 6) as c.int);
 
 	let numbers = gen.List<int> { items: []int { ptr: alloc(int, 2), len: 2 } };
 	numbers.push(3);
 	numbers.push(4);
 	numbers.push(5);
-	printf("%d %d %d\n".ptr, numbers.count as c_int,
-		gen.sum(&numbers, 0) as c_int, numbers.size() as c_int);
+	printf("%d %d %d\n".ptr, numbers.count as c.int,
+		gen.sum(&numbers, 0) as c.int, numbers.size() as c.int);
 	let people = gen.List<*Person> {
 		items: []*Person { ptr: alloc(*Person, 1), len: 1 }
 	};
 	people.push(alloc Person { age: 30 });
 	people.push(alloc Person { age: 31 });
-	printf("%d %d %.*s\n".ptr, people.get(1).age as c_int,
-		gen.clamped(people.items) as c_int, people.type_name().len as c_int,
+	printf("%d %d %.*s\n".ptr, people.get(1).age as c.int,
+		gen.clamped(people.items) as c.int, people.type_name().len as c.int,
 		people.type_name().ptr);
 
 	let shared = mid.listed(10);
-	printf("%d %d %d\n".ptr, shared.get(1) as c_int,
-		gen.sum(shared, 0) as c_int, (shared is *gen.List<int>) as c_int);
+	printf("%d %d %d\n".ptr, shared.get(1) as c.int,
+		gen.sum(shared, 0) as c.int, (shared is *gen.List<int>) as c.int);
 
 	let p = gen.make(3, 2.5);
-	printf("%d %d\n".ptr, p.first as c_int, p.second as c_int);
-	printf("%d\n".ptr, gen.apply(5, fn(x: int) -> int { return x * 2; }) as c_int);
+	printf("%d %d\n".ptr, p.first as c.int, p.second as c.int);
+	printf("%d\n".ptr, gen.apply(5, fn(x: int) -> int { return x * 2; }) as c.int);
 
 	let a = mid.boxed(4);
 	let b: gen.Box<int> = gen.made();
 	b = a;
-	printf("%d %.*s\n".ptr, b.get() as c_int, b.type_name().len as c_int,
+	printf("%d %.*s\n".ptr, b.get() as c.int, b.type_name().len as c.int,
 		b.type_name().ptr);
 
 	let ring = gen.Ring<Money, 8> { items: [Money { cents: 0 }; 8], count: 0 };
-	printf("%d\n".ptr, gen.capacity(&ring) as c_int);
+	printf("%d\n".ptr, gen.capacity(&ring) as c.int);
 
 	let small = Square { side: 3 };
 	let big = Square { side: 4 };
-	printf("%d\n".ptr, gen.larger(&small, &big) as c_int);
+	printf("%d\n".ptr, gen.larger(&small, &big) as c.int);
 
 	let n = Numbers { values: [1, 2, 3, 4] };
 	gen.swap(&n);
-	printf("%d %d %d\n".ptr, n[0] as c_int, n[1] as c_int, gen.count(&n) as c_int);
+	printf("%d %d %d\n".ptr, n[0] as c.int, n[1] as c.int, gen.count(&n) as c.int);
 	let plane = Plane { values: [1, 2, 3, 4] };
 	gen.swap_corners(&plane);
-	printf("%d %d\n".ptr, plane[0, 0] as c_int, plane[1, 1] as c_int);
+	printf("%d %d\n".ptr, plane[0, 0] as c.int, plane[1, 1] as c.int);
 	let tally: [2](str, int) = [("a", 3), ("b", 4)];
 	gen.bump(tally[0..2]);
-	printf("%d\n".ptr, gen.counted(tally[0..2]) as c_int);
+	printf("%d\n".ptr, gen.counted(tally[0..2]) as c.int);
 	let lent_tally = gen.Tally { };
 	for (key, count) in &lent_tally {
 		*count += key;
 	}
 	for (key, count) in lent_tally {
-		printf("%d %d\n".ptr, key as c_int, count as c_int);
+		printf("%d %d\n".ptr, key as c.int, count as c.int);
 	}
 
 	let values = [7, 8];
@@ -183,24 +184,24 @@ fn main() -> int
 	let missing = gen.first(values[0..0]) catch e {
 		yield -1;
 	};
-	printf("%d %d\n".ptr, one as c_int, missing as c_int);
+	printf("%d %d\n".ptr, one as c.int, missing as c.int);
 	let text = gen.label(values[0..2], "values");
-	printf("%.*s\n".ptr, text.len as c_int, text.ptr);
+	printf("%.*s\n".ptr, text.len as c.int, text.ptr);
 	free(text.ptr);
 
 	let end = gen.last(values[0..2]) ?? 0;
 	let none_end = gen.last(values[0..0]) ?? -1;
 	let halved = gen.half(8) ?? 0;
 	let odd = gen.half(7);
-	printf("%d %d %d %d\n".ptr, end as c_int, none_end as c_int,
-		halved as c_int, (odd == none) as c_int);
+	printf("%d %d %d %d\n".ptr, end as c.int, none_end as c.int,
+		halved as c.int, (odd == none) as c.int);
 
 	let slow = Slow { };
 	let pulled: int = gen.pull(&slow);
 	let doubled = gen.doubled(Counts { a: 1, b: -4 });
-	printf("%d %d %d\n".ptr, pulled as c_int, doubled.a as c_int,
-		doubled.b as c_int);
+	printf("%d %d %d\n".ptr, pulled as c.int, doubled.a as c.int,
+		doubled.b as c.int);
 	let slots = gen.Slots<u8> { items: [0; 3] };
-	printf("%d %d\n".ptr, slots.count() as c_int, slots.items.len as c_int);
+	printf("%d %d\n".ptr, slots.count() as c.int, slots.items.len as c.int);
 	return 0;
 }

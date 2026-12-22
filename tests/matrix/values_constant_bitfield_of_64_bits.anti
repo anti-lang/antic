@@ -1,7 +1,9 @@
 //! A constant struct whose bitfield takes all 64 bits of its unit. The back end
 //! writes the bits of the constant with a mask of the whole unit.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 struct Wide
 {

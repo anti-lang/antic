@@ -4,15 +4,16 @@
 //! id and the name again with the library out of memory, and makes the text of
 //! the trace. S306 of docs/audit/summary.md.
 
+import anti.c;
 import anti.io;
 import anti.lang;
 import anti.text;
 
-extern fn dlopen(path: ?*byte, mode: c_int) -> ?*byte;
+extern fn dlopen(path: ?*byte, mode: c.int) -> ?*byte;
 extern fn dlsym(handle: ?*byte, name: ?*byte) -> u64;
-extern fn dlclose(handle: ?*byte) -> c_int;
+extern fn dlclose(handle: ?*byte) -> c.int;
 extern fn strstr(text: ?*byte, part: ?*byte) -> ?*byte;
-extern fn dladdr(address: u64, info: ?*DlInfo) -> c_int;
+extern fn dladdr(address: u64, info: ?*DlInfo) -> c.int;
 extern fn anti_rt_trace_frame(address: u64, out: ?*lang.RawFrame);
 extern fn anti_rt_trace_text(frames: ?*lang.RawFrame, count: int) -> ?*byte;
 extern fn anti_rt_trace_symbolize(frame: ?*lang.RawFrame, out: ?*lang.Frame);
@@ -27,7 +28,7 @@ struct DlInfo
 }
 
 /// `RTLD_NOW` of the C library.
-const NOW: c_int = 2;
+const NOW: c.int = 2;
 
 // Print one fact and free its text.
 fn line(s: str)

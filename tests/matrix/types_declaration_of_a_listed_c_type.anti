@@ -1,0 +1,14 @@
+//! A C type that a direct import lists is no name of a declaration.
+
+import anti.c.{long};
+
+struct long
+{
+	n: int,
+}
+
+fn main() -> int
+{
+	let long = 1;
+	return 0;
+}

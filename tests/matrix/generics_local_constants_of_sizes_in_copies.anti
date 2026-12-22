@@ -1,10 +1,12 @@
 //! A local constant of a copy of a generic, and one of a function of a copy of
 //! a generic class, whose value names `size_of(T)`. The copy puts its argument
-//! in place. The value of `i16` folds to an integer, and that of `c_long`,
+//! in place. The value of `i16` folds to an integer, and that of `c.long`,
 //! whose size differs between the targets, stays a size that the back end lays
 //! out per target.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 fn twice_size<T>() -> int
 {
@@ -26,8 +28,8 @@ class Holder<T>
 
 fn main() -> int
 {
-	printf("%d %d\n".ptr, twice_size<i16>() as c_int, twice_size<c_long>() as c_int);
-	let h = Holder<c_long> { };
-	printf("%d\n".ptr, h.widths() as c_int);
+	printf("%d %d\n".ptr, twice_size<i16>() as c.int, twice_size<c.long>() as c.int);
+	let h = Holder<c.long> { };
+	printf("%d\n".ptr, h.widths() as c.int);
 	return 0;
 }

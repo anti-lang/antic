@@ -2,7 +2,9 @@
 //! class: `?*T` of `Box<int>` is `?*int`. The static holds memory of `alloc`,
 //! since the address of a local would outlive the local there.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 class Box<T>
 {
@@ -19,9 +21,9 @@ fn main() -> int
 	Box<int>.last.store(n);
 	let p = Box<int>.last.load();
 	if p != none {
-		printf("last: %d\n".ptr, *p as c_int);
+		printf("last: %d\n".ptr, *p as c.int);
 	}
-	printf("other copy: %d\n".ptr, (Box<u8>.last.load() == none) as c_int);
+	printf("other copy: %d\n".ptr, (Box<u8>.last.load() == none) as c.int);
 	Box<int>.last.store(none);
 	free(n);
 	return 0;

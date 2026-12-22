@@ -4,9 +4,10 @@
 //! a statement. Each block holds a `str`, which is an aggregate, a local whose
 //! address is taken, and the result of a failing call.
 
+import anti.c;
 import anti.lang;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 extern fn getenv(name: ?*byte) -> ?*byte;
 
 enum Kind { First, Second }

@@ -1,7 +1,9 @@
 //! Decision 26: a pointer to a `str` in the signature of an `extern fn` is a
 //! `str` there and is refused.
 
-extern fn fill(out: ?*str) -> c_int;
+import anti.c;
+
+extern fn fill(out: ?*str) -> c.int;
 
 fn main() -> int
 {

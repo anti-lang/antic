@@ -1,4 +1,4 @@
-//! `*` on an `int` and a `float` is refused.
+//! `*` on an `int` and a `f64` is refused.
 
 fn main() -> int
 {

@@ -1,7 +1,7 @@
 // The refusals of the parser for generics.
 
 // A constant parameter takes an `int`.
-struct Ring < T, N: u8 >
+struct Ring<T, N: u8>
 {
 	items: [N]T,
 }
@@ -12,6 +12,6 @@ fn one(items: List < int >>)
 }
 
 // A list of type parameters holds names.
-fn two < int > (a: int)
+fn two<int>(a: int)
 {
 }

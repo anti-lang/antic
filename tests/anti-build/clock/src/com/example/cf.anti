@@ -2,7 +2,9 @@
 //! The line below names the framework, so a program that imports the module
 //! links against it without naming it.
 
+import anti.c;
+
 link framework "CoreFoundation";
 
 /// The seconds since the reference date of CoreFoundation.
-pub extern fn CFAbsoluteTimeGetCurrent() -> c_double;
+pub extern fn CFAbsoluteTimeGetCurrent() -> c.double;

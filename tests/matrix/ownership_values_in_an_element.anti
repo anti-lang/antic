@@ -4,9 +4,10 @@
 //! memory is zero and holds no value yet. Each line prints the values and the
 //! values alive.
 
+import anti.c;
 import anti.lang;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 class Counted
 {
@@ -85,9 +86,9 @@ fn row(n: int) -> [2]Key
 }
 
 /// The values alive now.
-fn alive() -> c_int
+fn alive() -> c.int
 {
-	return (Key.live.load() + Counted.live.load()) as c_int;
+	return (Key.live.load() + Counted.live.load()) as c.int;
 }
 
 fn one() -> int
@@ -109,14 +110,14 @@ fn in_counted()
 	xs[0] = counted(3);
 	let i = one();
 	xs[i] = counted(4);
-	printf("element of a class with a destruct: %d %d, alive %d\n".ptr, xs[0].n as c_int, xs[i].n as c_int,
+	printf("element of a class with a destruct: %d %d, alive %d\n".ptr, xs[0].n as c.int, xs[i].n as c.int,
 		alive());
 	let q = alloc(Counted, 2) else {
 		return;
 	};
 	q[i] = counted(5);
 	q[i] = counted(6);
-	printf("element of alloc of a class with a destruct: %d, alive %d\n".ptr, q[i].n as c_int, alive());
+	printf("element of alloc of a class with a destruct: %d, alive %d\n".ptr, q[i].n as c.int, alive());
 	clear(&q[i]);
 	free(q);
 	printf("element of a class with a destruct after the teardown: alive %d\n".ptr, alive());
@@ -128,14 +129,14 @@ fn in_key()
 	xs[0] = key(3);
 	let i = one();
 	xs[i] = key(4);
-	printf("element of a class with an own field: %d %d, alive %d\n".ptr, xs[0].n as c_int, xs[i].n as c_int,
+	printf("element of a class with an own field: %d %d, alive %d\n".ptr, xs[0].n as c.int, xs[i].n as c.int,
 		alive());
 	let q = alloc(Key, 2) else {
 		return;
 	};
 	q[i] = key(5);
 	q[i] = key(6);
-	printf("element of alloc of a class with an own field: %d, alive %d\n".ptr, q[i].n as c_int, alive());
+	printf("element of alloc of a class with an own field: %d, alive %d\n".ptr, q[i].n as c.int, alive());
 	clear(&q[i]);
 	free(q);
 	printf("element of a class with an own field after the teardown: alive %d\n".ptr, alive());
@@ -147,14 +148,14 @@ fn in_pair()
 	xs[0] = pair(3);
 	let i = one();
 	xs[i] = pair(4);
-	printf("element of an owning struct: %d %d, alive %d\n".ptr, xs[0].k.n as c_int, xs[i].k.n as c_int,
+	printf("element of an owning struct: %d %d, alive %d\n".ptr, xs[0].k.n as c.int, xs[i].k.n as c.int,
 		alive());
 	let q = alloc(Pair, 2) else {
 		return;
 	};
 	q[i] = pair(5);
 	q[i] = pair(6);
-	printf("element of alloc of an owning struct: %d, alive %d\n".ptr, q[i].k.n as c_int, alive());
+	printf("element of alloc of an owning struct: %d, alive %d\n".ptr, q[i].k.n as c.int, alive());
 	clear(&q[i]);
 	free(q);
 	printf("element of an owning struct after the teardown: alive %d\n".ptr, alive());
@@ -166,14 +167,14 @@ fn in_tuple()
 	xs[0] = tuple(3);
 	let i = one();
 	xs[i] = tuple(4);
-	printf("element of an owning tuple: %d %d, alive %d\n".ptr, xs[0].0.n as c_int, xs[i].0.n as c_int,
+	printf("element of an owning tuple: %d %d, alive %d\n".ptr, xs[0].0.n as c.int, xs[i].0.n as c.int,
 		alive());
 	let q = alloc((Key, int), 2) else {
 		return;
 	};
 	q[i] = tuple(5);
 	q[i] = tuple(6);
-	printf("element of alloc of an owning tuple: %d, alive %d\n".ptr, q[i].0.n as c_int, alive());
+	printf("element of alloc of an owning tuple: %d, alive %d\n".ptr, q[i].0.n as c.int, alive());
 	clear(&q[i]);
 	free(q);
 	printf("element of an owning tuple after the teardown: alive %d\n".ptr, alive());
@@ -185,14 +186,14 @@ fn in_maybe()
 	xs[0] = maybe(3);
 	let i = one();
 	xs[i] = maybe(4);
-	printf("element of an owning optional: %d %d, alive %d\n".ptr, (xs[0] != none) as int as c_int, (xs[i] != none) as int as c_int,
+	printf("element of an owning optional: %d %d, alive %d\n".ptr, (xs[0] != none) as int as c.int, (xs[i] != none) as int as c.int,
 		alive());
 	let q = alloc(?Key, 2) else {
 		return;
 	};
 	q[i] = maybe(5);
 	q[i] = maybe(6);
-	printf("element of alloc of an owning optional: %d, alive %d\n".ptr, (q[i] != none) as int as c_int, alive());
+	printf("element of alloc of an owning optional: %d, alive %d\n".ptr, (q[i] != none) as int as c.int, alive());
 	clear(&q[i]);
 	free(q);
 	printf("element of an owning optional after the teardown: alive %d\n".ptr, alive());
@@ -204,14 +205,14 @@ fn in_row()
 	xs[0] = row(3);
 	let i = one();
 	xs[i] = row(4);
-	printf("element of an owning array: %d %d, alive %d\n".ptr, xs[0][0].n as c_int, xs[i][0].n as c_int,
+	printf("element of an owning array: %d %d, alive %d\n".ptr, xs[0][0].n as c.int, xs[i][0].n as c.int,
 		alive());
 	let q = alloc([2]Key, 2) else {
 		return;
 	};
 	q[i] = row(5);
 	q[i] = row(6);
-	printf("element of alloc of an owning array: %d, alive %d\n".ptr, q[i][0].n as c_int, alive());
+	printf("element of alloc of an owning array: %d, alive %d\n".ptr, q[i][0].n as c.int, alive());
 	clear(&q[i]);
 	free(q);
 	printf("element of an owning array after the teardown: alive %d\n".ptr, alive());

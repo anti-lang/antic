@@ -2,14 +2,15 @@
 //! out the fields with defaults, which take the defaults of the generic in the
 //! library and here.
 
+import anti.c;
 import com.example.boxes;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 fn main() -> int
 {
 	let b = boxes.empty();
-	let c = boxes.Box<c_int> { items: [1; 8] };
+	let c = boxes.Box<c.int> { items: [1; 8] };
 	printf("count %d limit %d\n".ptr, b.count, b.limit);
 	printf("count %d limit %d\n".ptr, c.count, c.limit + c.items[0]);
 	return 0;

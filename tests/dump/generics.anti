@@ -106,7 +106,7 @@ fn uses(squares: []*Square, bytes: []u8)
 	let p: Pair<int, str> = Pair { first: 1, second: "one" };
 	let q: Pair<int, str> = Pair<int, str> { first: 2, second: "two" };
 	let m = max(3, 7);
-	let f = max<float>(1.5, 2.5);
+	let f = max<f64>(1.5, 2.5);
 	let s = smallest(1, 2);
 	let b = first(bytes);
 	let r: Ring<u8, 4> = Ring<u8, 4> { items: [1, 2, 3, 4], head: 0 };

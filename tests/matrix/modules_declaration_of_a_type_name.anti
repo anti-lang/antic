@@ -1,0 +1,60 @@
+//! Every declaration that reuses a type name of `anti.lang` is refused.
+
+import anti.io as str;
+import vendor.i32;
+
+// [L-12]
+
+enum char { A }
+
+const f64 = 1;
+
+let byte = 2;
+
+struct int
+{
+	a: int,
+}
+
+fn bool() -> int
+{
+	return 1;
+}
+
+fn param(a: int, u16: int) -> int
+{
+	return a;
+}
+
+struct Named
+{
+	u32: int,
+}
+
+struct Counted
+{
+	n: int,
+
+	fn i64(self) { }
+}
+
+extern fn u8() -> i32;
+
+fn id<f32>(x: int) -> int
+{
+	return x;
+}
+
+fn main() -> int
+{
+	let str = 1;
+	for i8 in 0..3 {
+	}
+	const u64 = 3;
+	return 0;
+}
+
+class i16
+{
+	a: int,
+}

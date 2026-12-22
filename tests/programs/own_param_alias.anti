@@ -4,7 +4,9 @@
 //! plain pointer and reads it through the owner. The read gives the value of
 //! the last write, in every build.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 class Node
 {

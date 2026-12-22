@@ -1,0 +1,2 @@
+types_declaration_of_a_listed_c_type.anti:5:8: error: `long` is a type name of `anti.c`
+types_declaration_of_a_listed_c_type.anti:12:6: error: `long` is a type name of `anti.c`

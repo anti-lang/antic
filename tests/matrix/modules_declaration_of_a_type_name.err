@@ -1,0 +1,16 @@
+modules_declaration_of_a_type_name.anti:3:19: error: `str` is a type name of `anti.lang`
+modules_declaration_of_a_type_name.anti:4:8: error: `i32` is a type name of `anti.lang`
+modules_declaration_of_a_type_name.anti:8:6: error: `char` is a type name of `anti.lang`
+modules_declaration_of_a_type_name.anti:10:7: error: `f64` is a type name of `anti.lang`
+modules_declaration_of_a_type_name.anti:12:5: error: `byte` is a type name of `anti.lang`
+modules_declaration_of_a_type_name.anti:14:8: error: `int` is a type name of `anti.lang`
+modules_declaration_of_a_type_name.anti:19:4: error: `bool` is a type name of `anti.lang`
+modules_declaration_of_a_type_name.anti:24:18: error: `u16` is a type name of `anti.lang`
+modules_declaration_of_a_type_name.anti:31:2: error: `u32` is a type name of `anti.lang`
+modules_declaration_of_a_type_name.anti:38:5: error: `i64` is a type name of `anti.lang`
+modules_declaration_of_a_type_name.anti:41:11: error: `u8` is a type name of `anti.lang`
+modules_declaration_of_a_type_name.anti:43:7: error: `f32` is a type name of `anti.lang`
+modules_declaration_of_a_type_name.anti:50:6: error: `str` is a type name of `anti.lang`
+modules_declaration_of_a_type_name.anti:51:6: error: `i8` is a type name of `anti.lang`
+modules_declaration_of_a_type_name.anti:53:8: error: `u64` is a type name of `anti.lang`
+modules_declaration_of_a_type_name.anti:57:7: error: `i16` is a type name of `anti.lang`

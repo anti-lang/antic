@@ -158,8 +158,30 @@ static struct symbol *body_constant(const struct item *it,
     return NULL;
 }
 
+/* DESIGN: every name of `anti.lang` is visible in every module without an
+   import, by L-12 of docs/v2-spec.md, and `lang` names the module. A name
+   the module declares or imports is found before, so it hides the one of
+   `anti.lang`, and `lang.Name` still reaches that. The symbol of name, or
+   NULL. */
+static struct symbol *lang_name(const struct checker *c,
+                                const struct name *name)
+{
+    struct symbol *found;
+
+    if (c->lang == NULL) {
+        return NULL;
+    }
+    found = types_same_name(name, &c->lang->name)
+                ? c->lang
+                : sema_library_item(c->lang->home, name);
+    if (found != NULL) {
+        c->module->uses_lang = true;
+    }
+    return found;
+}
+
 /* An item of the module by name, the constants of c->ctx.within
-   first. */
+   first, or a name of `anti.lang`. */
 struct symbol *sema_module_find(const struct checker *c,
                                 const struct name *name)
 {
@@ -171,8 +193,10 @@ struct symbol *sema_module_find(const struct checker *c,
     found = c->ctx.within != NULL ? body_constant(c->ctx.within, name)
                                   : NULL;
 
-    return found != NULL ? found
-                         : sema_scope_find_local(&c->module_scope, name);
+    if (found == NULL) {
+        found = sema_scope_find_local(&c->module_scope, name);
+    }
+    return found != NULL ? found : lang_name(c, name);
 }
 
 struct symbol *sema_lookup(const struct checker *c, const struct name *name)
@@ -192,6 +216,10 @@ struct symbol *sema_lookup(const struct checker *c, const struct name *name)
 
 /* Modules */
 
+/* `anti.c`, whose names the parser resolves. No item of it is left for
+   the checker. */
+static const struct interface c_module = {.module = C_MODULE};
+
 const struct interface *sema_find_library(const struct checker *c,
                                           const struct name *module)
 {
@@ -202,7 +230,7 @@ const struct interface *sema_find_library(const struct checker *c,
             return c->libraries[i];
         }
     }
-    return NULL;
+    return sema_name_is(module, C_MODULE) ? &c_module : NULL;
 }
 
 struct symbol *sema_library_item(const struct interface *lib,
@@ -411,44 +439,6 @@ void sema_end_narrowing(struct checker *c, const struct symbol *sym)
 }
 
 /* Types */
-
-static struct type *builtin_of_token(struct checker *c, enum token_kind k)
-{
-    switch (k) {
-    case TOKEN_BOOL_TYPE: return sema_builtin(c, TYPE_BOOL);
-    case TOKEN_CHAR_TYPE: return sema_builtin(c, TYPE_CHAR);
-    case TOKEN_I8:
-    case TOKEN_C_CHAR: return sema_builtin(c, TYPE_I8);
-    case TOKEN_I16:
-    case TOKEN_C_SHORT: return sema_builtin(c, TYPE_I16);
-    case TOKEN_I32:
-    case TOKEN_C_INT: return sema_builtin(c, TYPE_I32);
-    case TOKEN_I64:
-    case TOKEN_INT_TYPE:
-    case TOKEN_C_LONGLONG: return sema_builtin(c, TYPE_I64);
-    case TOKEN_U8:
-    case TOKEN_BYTE_TYPE:
-    case TOKEN_C_UCHAR: return sema_builtin(c, TYPE_U8);
-    case TOKEN_U16:
-    case TOKEN_C_USHORT: return sema_builtin(c, TYPE_U16);
-    case TOKEN_U32:
-    case TOKEN_C_UINT: return sema_builtin(c, TYPE_U32);
-    case TOKEN_U64:
-    case TOKEN_UINT_TYPE:
-    case TOKEN_C_ULONGLONG:
-    case TOKEN_C_SIZE_T: return sema_builtin(c, TYPE_U64);
-    case TOKEN_C_LONG: return sema_builtin(c, TYPE_CLONG);
-    case TOKEN_C_ULONG: return sema_builtin(c, TYPE_CULONG);
-    case TOKEN_C_WCHAR: return sema_builtin(c, TYPE_CWCHAR);
-    case TOKEN_F32:
-    case TOKEN_C_FLOAT: return sema_builtin(c, TYPE_F32);
-    case TOKEN_F64:
-    case TOKEN_FLOAT_TYPE:
-    case TOKEN_C_DOUBLE: return sema_builtin(c, TYPE_F64);
-    case TOKEN_STR_TYPE: return sema_builtin(c, TYPE_STR);
-    default: return sema_builtin(c, TYPE_ERROR);
-    }
-}
 
 /* Whether s is built of constant parameters and integers alone, with no
    `size_of`. */
@@ -680,7 +670,7 @@ static struct type *resolve_type_inner(struct checker *c, struct type_expr *t)
 
     switch (t->kind) {
     case TYPEX_BUILTIN:
-        return builtin_of_token(c, t->builtin);
+        return types_named(c->types, t->builtin);
     /* `?T` of any type. Before a pointer or a function type it is the
        `?*T` or `?fn(...)` that holds `none` as zero, and before a type
        that may already be `none` it is a `?T` of its own. */
@@ -814,6 +804,9 @@ struct symbol *sema_std_item(struct checker *c, const struct name *module,
     const struct interface *lib = sema_find_library(c, module);
     struct symbol *sym = lib != NULL ? sema_library_item(lib, name) : NULL;
 
+    if (sym != NULL && types_same_name(module, &lang_module)) {
+        c->module->uses_lang = true;
+    }
     if (sym == NULL && own && types_same_name(&c->module_name, module)) {
         sym = sema_lookup(c, name);
     }
@@ -866,9 +859,8 @@ struct symbol *sema_std_function(struct checker *c, struct pos pos,
 
 /* DESIGN: `may fail` gives a function the convention a program used to
    write by hand: `?*lang.Error` as the result and an out pointer for
-   what it computes. The class is an ordinary imported one, so a module
-   that writes the form imports `anti.lang` as it does for every error it
-   names. */
+   what it computes. The class is an ordinary one of `anti.lang`, whose
+   names every module sees without an import. */
 struct type *sema_error_class(struct checker *c, struct pos pos)
 {
     static const struct name class_name = {LANG_ERROR, sizeof LANG_ERROR - 1};
@@ -876,7 +868,7 @@ struct type *sema_error_class(struct checker *c, struct pos pos)
 
     if (sym == NULL || sym->type->kind != TYPE_CLASS) {
         sema_error_at(c, pos, "`may fail` gives `?*" LANG_MODULE "." LANG_ERROR
-                      "`, so the module imports `" LANG_MODULE "`");
+                      "`, and no search root holds `" LANG_MODULE "`");
         return NULL;
     }
     return sym->type;
@@ -892,7 +884,7 @@ struct type *sema_location_type(struct checker *c, struct pos pos)
 
     if (sym == NULL || sym->type->kind != TYPE_STRUCT) {
         sema_error_at(c, pos, "`here` gives an `" LANG_MODULE "."
-                      LANG_SOURCE_LOCATION "`, so the module imports `"
+                      LANG_SOURCE_LOCATION "`, and no search root holds `"
                       LANG_MODULE "`");
         return NULL;
     }
@@ -1234,6 +1226,22 @@ static void check_boundary(struct checker *c)
                           module->linux_library_count, "linux", "library");
 }
 
+/* The symbol of `anti.lang`, which no import declares. It stays NULL in the
+   module itself and where no search root holds the library file. */
+static void open_lang(struct checker *c)
+{
+    static const struct name short_name = {"lang", 4};
+    const struct interface *lib = sema_find_library(c, &lang_module);
+
+    if (lib == NULL || types_same_name(&c->module_name, &lang_module)) {
+        return;
+    }
+    c->lang = arena_alloc(c->arena, sizeof *c->lang);
+    c->lang->kind = SYMBOL_MODULE;
+    c->lang->name = short_name;
+    c->lang->home = lib;
+}
+
 /* DESIGN: sema_check runs its passes in order. Each walks
    `module->items` once, and a later pass reads what an earlier one
    declared. */
@@ -1263,6 +1271,7 @@ bool sema_check(struct module *module, const struct sema_inputs *in,
        hold. */
     c.types->deep = false;
     sema_declare_root(&c);
+    open_lang(&c);
     for (i = 0; i < module->import_count; i++) {
         sema_declare_import(&c, &module->imports[i]);
     }

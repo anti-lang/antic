@@ -2,9 +2,10 @@
 //! text, through `text.equal`, and runs the first arm that matches. The value
 //! is computed once, and an arm may be a constant.
 
+import anti.c;
 import anti.text;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 const QUIT: str = "quit";
 
@@ -30,22 +31,22 @@ fn code(word: str) -> int
 
 fn main() -> int
 {
-	printf("%d %d %d %d %d %d %d\n".ptr, code("add") as c_int,
-		code("ad") as c_int, code("sub") as c_int, code("") as c_int,
-		code("quit") as c_int, code("mul") as c_int, code("adds") as c_int);
+	printf("%d %d %d %d %d %d %d\n".ptr, code("add") as c.int,
+		code("ad") as c.int, code("sub") as c.int, code("") as c.int,
+		code("quit") as c.int, code("mul") as c.int, code("adds") as c.int);
 	let read = 0;
 	switch next_word(&read) {
 		"add" => printf("add".ptr),
 		"sub" => printf("sub".ptr),
 		else => printf("none".ptr)
 	}
-	printf(" read %d\n".ptr, read as c_int);
+	printf(" read %d\n".ptr, read as c.int);
 	for n in 20..23 {
 		let s = f"{n}";
 		switch s {
 			"20" => printf("twenty\n".ptr),
 			"22" => printf("twenty-two\n".ptr),
-			else => printf("other %d\n".ptr, n as c_int)
+			else => printf("other %d\n".ptr, n as c.int)
 		}
 		free(s.ptr);
 	}

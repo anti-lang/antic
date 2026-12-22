@@ -5,9 +5,10 @@
 //! which `Counted` keeps. The handler of a call and a handler without a name
 //! each take the exits that can leave them.
 
+import anti.c;
 import anti.lang;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 class Counted inherits lang.Error
 {
@@ -26,7 +27,7 @@ class Counted inherits lang.Error
 	concrete fn destruct(self)
 	{
 		Counted.live.sub(1);
-		printf("deleted %d\n".ptr, self.code as c_int);
+		printf("deleted %d\n".ptr, self.code as c.int);
 	}
 }
 
@@ -43,7 +44,7 @@ fn plain(code: int) may fail
 /// Report the errors alive after one exit, which is none.
 fn check(name: str)
 {
-	printf("%s live %d\n".ptr, name.ptr, Counted.live.load() as c_int);
+	printf("%s live %d\n".ptr, name.ptr, Counted.live.load() as c.int);
 }
 
 fn by_yield() -> int
@@ -57,7 +58,7 @@ fn by_yield() -> int
 fn by_end()
 {
 	plain(2) catch e {
-		printf("handled %d\n".ptr, e.code as c_int);
+		printf("handled %d\n".ptr, e.code as c.int);
 	};
 }
 
@@ -130,36 +131,36 @@ fn failed_or_kept(code: int) may fail
 		if e.code == 12 {
 			fail e;
 		}
-		printf("kept %d\n".ptr, e.code as c_int);
+		printf("kept %d\n".ptr, e.code as c.int);
 	};
 }
 
 fn main() -> int
 {
-	printf("yield %d\n".ptr, by_yield() as c_int);
+	printf("yield %d\n".ptr, by_yield() as c.int);
 	check("yield");
 	by_end();
 	check("end");
-	printf("break %d\n".ptr, by_break() as c_int);
+	printf("break %d\n".ptr, by_break() as c.int);
 	check("break");
-	printf("continue %d\n".ptr, by_continue() as c_int);
+	printf("continue %d\n".ptr, by_continue() as c.int);
 	check("continue");
-	printf("return %d\n".ptr, by_return() as c_int);
+	printf("return %d\n".ptr, by_return() as c.int);
 	check("return");
-	printf("unnamed break %d\n".ptr, unnamed_break() as c_int);
+	printf("unnamed break %d\n".ptr, unnamed_break() as c.int);
 	check("unnamed break");
 	let p = passed(10) else {
 		return 1;
 	};
-	printf("passed %d\n".ptr, p.code as c_int);
+	printf("passed %d\n".ptr, p.code as c.int);
 	delete(p);
 	check("return e");
 	failed_again(11) catch e {
-		printf("failed again %d\n".ptr, e.code as c_int);
+		printf("failed again %d\n".ptr, e.code as c.int);
 	};
 	check("fail e");
 	failed_or_kept(12) catch e {
-		printf("failed %d\n".ptr, e.code as c_int);
+		printf("failed %d\n".ptr, e.code as c.int);
 	};
 	failed_or_kept(13) catch e {
 		return 3;

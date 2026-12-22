@@ -2,7 +2,9 @@
 //! a struct, a class and a union. Each line gives the size and how far a local,
 //! a field and an element of `alloc(T, n)` stand from a multiple of 4096.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 union Address
 {
@@ -50,7 +52,7 @@ fn main() -> int
 	free(block);
 	let frame = Frame { };
 	printf("class %lld %lld %d\n".ptr, size_of(Frame), off(&frame as *byte),
-		frame.a as c_int);
+		frame.a as c.int);
 	let slot = Slot { b: 5 };
 	printf("union %lld %lld\n".ptr, size_of(Slot), off(&slot as *byte));
 	return 0;

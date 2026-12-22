@@ -2,9 +2,10 @@
 //! bind` writes and the shim beside it. The two static ones reach their
 //! wrappers, and the C99 inline one its external definition.
 
+import anti.c;
 import bindtest.layout;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 fn main() -> int
 {

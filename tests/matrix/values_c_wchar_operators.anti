@@ -1,53 +1,55 @@
-//! The operators of a `c_wchar` at run time. `wchar_t` is signed on some
+//! The operators of a `c.wchar` at run time. `wchar_t` is signed on some
 //! targets and unsigned on others, and the values here are small and positive,
 //! so every target gives the same result.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
 
-fn divided(w: c_wchar, by: c_wchar) -> c_wchar
+extern fn printf(format: ?*byte, ...) -> c.int;
+
+fn divided(w: c.wchar, by: c.wchar) -> c.wchar
 {
 	return w / by;
 }
 
-fn rest(w: c_wchar, by: c_wchar) -> c_wchar
+fn rest(w: c.wchar, by: c.wchar) -> c.wchar
 {
 	return w % by;
 }
 
-fn shifted(w: c_wchar, by: c_wchar) -> c_wchar
+fn shifted(w: c.wchar, by: c.wchar) -> c.wchar
 {
 	return w >> by;
 }
 
-fn at_most(w: c_wchar, limit: c_wchar) -> bool
+fn at_most(w: c.wchar, limit: c.wchar) -> bool
 {
 	return w <= limit;
 }
 
-fn above(w: c_wchar, limit: c_wchar) -> bool
+fn above(w: c.wchar, limit: c.wchar) -> bool
 {
 	return w > limit;
 }
 
-fn at_least(w: c_wchar, limit: c_wchar) -> bool
+fn at_least(w: c.wchar, limit: c.wchar) -> bool
 {
 	return w >= limit;
 }
 
-fn from_float(f: f64) -> c_wchar
+fn from_float(f: f64) -> c.wchar
 {
-	return f as c_wchar;
+	return f as c.wchar;
 }
 
 fn main() -> int
 {
-	let w: c_wchar = 200;
-	printf("/ %d\n".ptr, divided(w, 3) as c_int);
-	printf("%% %d\n".ptr, rest(w, 7) as c_int);
-	printf(">> %d\n".ptr, shifted(w, 2) as c_int);
-	printf("<= %d %d\n".ptr, at_most(w, 200) as c_int, at_most(w, 199) as c_int);
-	printf("> %d %d\n".ptr, above(w, 199) as c_int, above(w, 200) as c_int);
-	printf(">= %d %d\n".ptr, at_least(w, 200) as c_int, at_least(w, 201) as c_int);
-	printf("from a float %d\n".ptr, from_float(12.75) as c_int);
+	let w: c.wchar = 200;
+	printf("/ %d\n".ptr, divided(w, 3) as c.int);
+	printf("%% %d\n".ptr, rest(w, 7) as c.int);
+	printf(">> %d\n".ptr, shifted(w, 2) as c.int);
+	printf("<= %d %d\n".ptr, at_most(w, 200) as c.int, at_most(w, 199) as c.int);
+	printf("> %d %d\n".ptr, above(w, 199) as c.int, above(w, 200) as c.int);
+	printf(">= %d %d\n".ptr, at_least(w, 200) as c.int, at_least(w, 201) as c.int);
+	printf("from a float %d\n".ptr, from_float(12.75) as c.int);
 	return 0;
 }

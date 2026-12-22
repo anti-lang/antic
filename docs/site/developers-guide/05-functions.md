@@ -423,7 +423,9 @@ fn caller() -> int
 
 ```anti refused
 //! error: an `extern fn` declares what C declares, and C has no default values
-extern fn put_n(s: ?*byte, n: c_int = 1) -> c_int;
+import anti.c;
+
+extern fn put_n(s: ?*byte, n: c.int = 1) -> c.int;
 ```
 
 ```anti refused
@@ -512,10 +514,11 @@ A call of such a function ends the path it stands on, as a `return` does. The ch
 
 ```anti
 //! name: nev
+import anti.c;
 import anti.io;
 import anti.text;
 
-extern fn exit(status: c_int) -> never;
+extern fn exit(status: c.int) -> never;
 
 fn stop(why: str) -> never
 {
@@ -565,7 +568,9 @@ fn stop() -> never
 
 ```anti refused
 //! error: `never` is the result of a function that does not return, and no value has it
-extern fn exit(status: c_int) -> never;
+import anti.c;
+
+extern fn exit(status: c.int) -> never;
 
 fn caller() -> int
 {
@@ -633,7 +638,7 @@ For a Java programmer:
 For a C programmer:
 
 - `never` is checked. A function marked so that could return does not compile.
-- `exit` declared as `extern fn exit(status: c_int) -> never;` gives the checker the same fact for a C function. There the marking is a promise the declaration makes.
+- `exit` declared as `extern fn exit(status: c.int) -> never;` gives the checker the same fact for a C function. There the marking is a promise the declaration makes.
 
 For a C++ programmer:
 

@@ -1,14 +1,15 @@
 //! The client of the later library. It reads the default of a field whose class
 //! the library declares after the class of the field.
 
+import anti.c;
 import com.example.later;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 fn main() -> int
 {
 	let b = alloc later.Base { code: 5 };
-	printf("base %d %d\n".ptr, b.code as c_int, b.held.n as c_int);
+	printf("base %d %d\n".ptr, b.code as c.int, b.held.n as c.int);
 	delete(b);
 	return 0;
 }

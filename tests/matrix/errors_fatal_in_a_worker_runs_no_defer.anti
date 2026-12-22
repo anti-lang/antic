@@ -2,15 +2,16 @@
 //! no `defer` runs: not the one of the worker and not the one of `main`. The
 //! first thread returns, so its `defer` runs once.
 
+import anti.c;
 import anti.lang;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
-extern fn fflush(stream: ?*byte) -> c_int;
+extern fn fflush(stream: ?*byte) -> c.int;
 
-extern fn usleep(us: c_uint) -> c_int;
+extern fn usleep(us: c.uint) -> c.int;
 
-extern fn anti_rt_thread_start(body: fn()) -> c_int;
+extern fn anti_rt_thread_start(body: fn()) -> c.int;
 
 class Task
 {
@@ -29,7 +30,7 @@ fn risky(n: int) -> int may fail
 
 fn say(n: int)
 {
-	printf("the defer of %d\n".ptr, n as c_int);
+	printf("the defer of %d\n".ptr, n as c.int);
 	fflush(none);
 }
 
@@ -59,10 +60,10 @@ fn main() -> int
 {
 	defer say(0);
 	run_and_wait(1);
-	printf("the first gave %d\n".ptr, Task.got.load() as c_int);
+	printf("the first gave %d\n".ptr, Task.got.load() as c.int);
 	fflush(none);
 	Task.n.store(5);
 	run_and_wait(2);
-	printf("after fatal %d\n".ptr, Task.got.load() as c_int);
+	printf("after fatal %d\n".ptr, Task.got.load() as c.int);
 	return 0;
 }

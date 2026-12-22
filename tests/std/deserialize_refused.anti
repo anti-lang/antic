@@ -6,10 +6,11 @@
 //! of its slice and the struct it owns. Each read that fails gives back every
 //! block it took. `delete` gives back what the object owns, and the string
 //! stays lent until the caller gives it back.
+import anti.c;
 import anti.mem;
 import anti.text;
 
-extern fn printf(fmt: ?*byte, ...) -> c_int;
+extern fn printf(fmt: ?*byte, ...) -> c.int;
 
 /// An allocator over the C library that lends `left` more blocks.
 class Budget inherits mem.Allocator
@@ -73,17 +74,17 @@ fn main() -> int
 			let r = back as *Record;
 			let at = r.at else { return 2; };
 			let name = r.name.ptr;
-			printf("budget %d: %.*s %d %d at %d %d\n".ptr, n as c_int,
-				r.name.len as c_int, r.name.ptr, r.counts[0] as c_int,
-				r.counts[1] as c_int, at.x as c_int, at.y as c_int);
+			printf("budget %d: %.*s %d %d at %d %d\n".ptr, n as c.int,
+				r.name.len as c.int, r.name.ptr, r.counts[0] as c.int,
+				r.counts[1] as c.int, at.x as c.int, at.y as c.int);
 			delete(r, &budget);
-			printf("after delete: %d live\n".ptr, budget.live as c_int);
+			printf("after delete: %d live\n".ptr, budget.live as c.int);
 			budget.free(name);
-			printf("after the string: %d live\n".ptr, budget.live as c_int);
+			printf("after the string: %d live\n".ptr, budget.live as c.int);
 			return 0;
 		}
-		printf("budget %d: refused, %d live\n".ptr, n as c_int,
-			budget.live as c_int);
+		printf("budget %d: refused, %d live\n".ptr, n as c.int,
+			budget.live as c.int);
 		n += 1;
 	}
 	return 1;

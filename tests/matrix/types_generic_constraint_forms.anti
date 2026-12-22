@@ -4,7 +4,9 @@
 //! type that may hold `none` and a length that holds `size_of(T)`. The program
 //! prints one line per form.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 abstract class Shape
 {
@@ -77,10 +79,10 @@ fn main() -> int
 	if let f = step.next {
 		n = f(21);
 	}
-	printf("hooks %d\n".ptr, bits(13, 3) as c_int);
-	printf("interface %d\n".ptr, area_of(&square) as c_int);
-	printf("interfaces %d\n".ptr, both(&square) as c_int);
-	printf("optional %d %d\n".ptr, or_else(some, 9) as c_int, or_else(nothing, 9) as c_int);
-	printf("field %d %d\n".ptr, n as c_int, step.room.len as c_int);
+	printf("hooks %d\n".ptr, bits(13, 3) as c.int);
+	printf("interface %d\n".ptr, area_of(&square) as c.int);
+	printf("interfaces %d\n".ptr, both(&square) as c.int);
+	printf("optional %d %d\n".ptr, or_else(some, 9) as c.int, or_else(nothing, 9) as c.int);
+	printf("field %d %d\n".ptr, n as c.int, step.room.len as c.int);
 	return 0;
 }

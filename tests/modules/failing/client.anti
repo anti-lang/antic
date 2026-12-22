@@ -3,10 +3,11 @@
 //! inside a `may fail` function of this module. A function of the library
 //! passes as a value of its failing type.
 
+import anti.c;
 import anti.lang;
 import com.example.counter;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 fn double(n: int) -> int
 {
@@ -28,28 +29,28 @@ fn main() -> int
 	let c = alloc counter.Counter { limit: 3 };
 	defer delete(c);
 	let q = quarter(8) catch fatal;
-	printf("q %d\n".ptr, q as c_int);
+	printf("q %d\n".ptr, q as c.int);
 	let r = quarter(6) catch e {
-		printf("caught %d %.*s\n".ptr, e.code as c_int,
-			e.message.len as c_int, e.message.ptr);
+		printf("caught %d %.*s\n".ptr, e.code as c.int,
+			e.message.len as c.int, e.message.ptr);
 		yield -1;
 	};
-	printf("r %d\n".ptr, r as c_int);
+	printf("r %d\n".ptr, r as c.int);
 	c.twice() catch fatal;
-	printf("n %d\n".ptr, c.n as c_int);
+	printf("n %d\n".ptr, c.n as c.int);
 	c.twice() catch e {
-		printf("limit %d %.*s\n".ptr, e.code as c_int,
-			e.message.len as c_int, e.message.ptr);
+		printf("limit %d %.*s\n".ptr, e.code as c.int,
+			e.message.len as c.int, e.message.ptr);
 	};
-	printf("n %d\n".ptr, c.n as c_int);
+	printf("n %d\n".ptr, c.n as c.int);
 	let h = counter.half;
 	let t = counter.twice_by(h, 12) catch fatal;
 	let u = counter.twice_by(counter.half, 6) catch e {
-		printf("twice %.*s\n".ptr, e.message.len as c_int, e.message.ptr);
+		printf("twice %.*s\n".ptr, e.message.len as c.int, e.message.ptr);
 		yield -1;
 	};
-	printf("t %d u %d\n".ptr, t as c_int, u as c_int);
-	printf("apply %d %d\n".ptr, counter.apply_or(none, 4) as c_int,
-		counter.apply_or(double, 4) as c_int);
+	printf("t %d u %d\n".ptr, t as c.int, u as c.int);
+	printf("apply %d %d\n".ptr, counter.apply_or(none, 4) as c.int,
+		counter.apply_or(double, 4) as c.int);
 	return 0;
 }

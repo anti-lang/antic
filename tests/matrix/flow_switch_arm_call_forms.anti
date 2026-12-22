@@ -2,9 +2,10 @@
 //! `free`, `delete` and a call with its handler. Each form is a function of its
 //! own, and the program prints one line per form and input.
 
+import anti.c;
 import anti.lang;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 class Box
 {
@@ -62,9 +63,9 @@ fn with_handler(n: int) -> int
 fn main() -> int
 {
 	for n in 0..2 {
-		printf("free %d %d\n".ptr, n as c_int, with_free(n) as c_int);
-		printf("delete %d %d\n".ptr, n as c_int, with_delete(n) as c_int);
-		printf("handler %d %d\n".ptr, n as c_int, with_handler(n) as c_int);
+		printf("free %d %d\n".ptr, n as c.int, with_free(n) as c.int);
+		printf("delete %d %d\n".ptr, n as c.int, with_delete(n) as c.int);
+		printf("handler %d %d\n".ptr, n as c.int, with_handler(n) as c.int);
 	}
 	return 0;
 }

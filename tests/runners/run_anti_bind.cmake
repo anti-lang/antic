@@ -305,7 +305,7 @@ elseif(CASE STREQUAL "nested_enum")
     tool_run("" "${ANTI}" bind --clang "${BIND}/tagged.h" --module bindtest.tagged
                 -o "${WORK}/out" --runtime "${RUNTIME}")
     file(READ "${WORK}/out/tagged.anti" module)
-    string(FIND "${module}" "pub const TAGGED_Y: c_int = 1;" at)
+    string(FIND "${module}" "pub const TAGGED_Y: c.int = 1;" at)
     if(at LESS 0)
         message(FATAL_ERROR "the binding holds no constant TAGGED_Y\n"
                             "${module}")
@@ -336,7 +336,7 @@ elseif(CASE STREQUAL "fixed_enum")
     tool_run("" "${ANTI}" bind --clang "${BIND}/fixed.h" --module bindtest.fixed
                 -o "${WORK}/out" --runtime "${RUNTIME}")
     file(READ "${WORK}/out/fixed.anti" module)
-    foreach(line "pub enum Small: c_uchar" "pub enum Wide: c_ulonglong")
+    foreach(line "pub enum Small: c.uchar" "pub enum Wide: c.ulonglong")
         string(FIND "${module}" "${line}" at)
         if(at EQUAL -1)
             message(FATAL_ERROR "fixed.anti holds no line `${line}`\n${module}")
@@ -402,10 +402,10 @@ elseif(CASE STREQUAL "raylib")
     file(READ "${WORK}/out/raylib.anti" module)
     foreach(line "link framework \"Cocoa\";" "link linux \"X11\";"
             "pub const RAYWHITE: Color = Color { r: 245, g: 245, b: 245, a: 255 };"
-            "pub extern fn SetConfigFlags(flags: c_uint);"
+            "pub extern fn SetConfigFlags(flags: c.uint);"
             "pub extern fn Vector3Add(v1: Vector3, v2: Vector3) -> Vector3;"
             "pub extern fn GetCameraForward(camera: ?*Camera3D) -> Vector3;"
-            "pub extern fn rlGetVersion() -> c_int;")
+            "pub extern fn rlGetVersion() -> c.int;")
         string(FIND "${module}" "${line}" at)
         if(at EQUAL -1)
             message(FATAL_ERROR "raylib.anti holds no line `${line}`")
@@ -612,7 +612,7 @@ elseif(CASE STREQUAL "clang_malformed")
            "void g(struct L${long} *p);\n")
     # S32 of the second audit. An enumerator without a value after INT64_MAX.
     # The next value is 2^63, as a value written above INT64_MAX is, in an enum
-    # of c_ulonglong.
+    # of c.ulonglong.
     string(APPEND text "enum Wide : unsigned long long "
            "{ WIDE_TOP = 0x7fffffffffffffff, WIDE_NEXT };\n"
            "void wide(enum Wide w);\n")
@@ -624,9 +624,9 @@ elseif(CASE STREQUAL "clang_malformed")
     tool_run("" "${ANTI}" bind --clang "${h}" --module bindtest.malformed
                 -o "${WORK}/out" --runtime "${RUNTIME}")
     file(READ "${WORK}/out/malformed.anti" module)
-    foreach(line "pub extern fn f(m: Mode);" "pub const F: c_int = 1;"
-            "pub const CHAIN5000: c_int = 1;" "_f1\n{\n\ta: c_int," "_f2\n{\n\tb: c_float,"
-            "pub enum Wide: c_ulonglong" "WIDE_NEXT = 9223372036854775808," "pub const LATE: c_int = 1;"
+    foreach(line "pub extern fn f(m: Mode);" "pub const F: c.int = 1;"
+            "pub const CHAIN5000: c.int = 1;" "_f1\n{\n\ta: c.int," "_f2\n{\n\tb: c.float,"
+            "pub enum Wide: c.ulonglong" "WIDE_NEXT = 9223372036854775808," "pub const LATE: c.int = 1;"
             "pub extern fn late(p: ?*Late);")
         string(FIND "${module}" "${line}" at)
         if(at EQUAL -1)
@@ -714,7 +714,7 @@ elseif(CASE STREQUAL "api_typedef_chain")
 elseif(CASE STREQUAL "api_alias_chain_long")
     # T159: forty aliases, each of which names the one before it once, and
     # the first is int. The chain names no alias twice, so the parameter
-    # is a c_int, and the reader gives no warning.
+    # is a c.int, and the reader gives no warning.
     set(aliases "{\"name\": \"G0\", \"type\": \"int\"}")
     foreach(i RANGE 1 40)
         math(EXPR before "${i} - 1")
@@ -727,7 +727,7 @@ elseif(CASE STREQUAL "api_alias_chain_long")
                 -o "${WORK}/out")
     expect_same_text("the warnings of the chain" "" "${tool_stderr}")
     file(READ "${WORK}/out/chain.anti" bound)
-    if(NOT bound MATCHES "pub extern fn deep\\(g: c_int\\);")
+    if(NOT bound MATCHES "pub extern fn deep\\(g: c.int\\);")
         message(FATAL_ERROR "the chain bound no `deep`:\n${bound}")
     endif()
 elseif(CASE STREQUAL "clang_typedef_chain")
@@ -880,18 +880,18 @@ elseif(CASE STREQUAL "clang_sides")
                     --module bindtest.sides --target ${target}
                     -o "${WORK}/out-${target}" --runtime "${RUNTIME}")
         file(READ "${WORK}/out-${target}/sides.anti" module)
-        set(huge "pub enum Huge: c_ulonglong\n{\n\tHUGE_TOP = 18446744073709551615,")
+        set(huge "pub enum Huge: c.ulonglong\n{\n\tHUGE_TOP = 18446744073709551615,")
         if(target MATCHES "^windows-")
             set(huge "pub enum Huge\n{\n\tHUGE_TOP = -1,")
         endif()
-        foreach(line "pub const CE_A: c_int = 0;" "pub const TWICE: c_int = 2;"
+        foreach(line "pub const CE_A: c.int = 0;" "pub const TWICE: c.int = 2;"
                 "pub const SPACED: Fwd = Fwd { a: 7 };"
-                "pub enum Low: c_longlong\n{\n\tLOW_MIN = -2147483649,"
+                "pub enum Low: c.longlong\n{\n\tLOW_MIN = -2147483649,"
                 "pub enum Fixed\n{" "${huge}" "pub enum TwoA\n{\n\tTWO_A = 0,\n}"
-                "pub struct Big align(16)\n{\n\ta: c_int,\n}"
+                "pub struct Big align(16)\n{\n\ta: c.int,\n}"
                 "pub struct Outer\n{\n\tanon0: Outer_anon0,\n\tnamed: Outer_named,\n\tu: Outer_u,\n}"
                 "pub struct Const\n{\n\ts: Const_s,\n\tu: Const_u,\n}"
-                "pub extern fn take(o: ?*Outer, c: ?*Const, l: ?*Late, h: Huge, n: ?*byte, p: ?*PackedFirst, t: TwoA, k: c_int);")
+                "pub extern fn take(o: ?*Outer, c: ?*Const, l: ?*Late, h: Huge, n: ?*byte, p: ?*PackedFirst, t: TwoA, k: c.int);")
             string(FIND "${module}" "${line}" at)
             if(at EQUAL -1)
                 message(FATAL_ERROR "sides.anti for ${target} holds no "
@@ -983,7 +983,7 @@ cat \"$d/ast\"
     tool_run("" ${fake})
     file(READ "${WORK}/out/fake.anti" module)
     foreach(line "pub enum Vals\n{\n\tV0 = 0,\n\tV1 = 1,\n}" "pub struct NoId\n{"
-            "pub struct Twice\n{\n\ta: c_int,\n}\n" "pub extern fn extra(p0: c_int);"
+            "pub struct Twice\n{\n\ta: c.int,\n}\n" "pub extern fn extra(p0: c.int);"
             "pub extern fn uses(o: ?*byte, n: ?*NoId);"
             "pub const TABBED: Twice = Twice { a: 2 };")
         string(FIND "${module}" "${line}" at)
@@ -1075,18 +1075,18 @@ elseif(CASE STREQUAL "macro_sides")
     tool_run("" "${ANTI}" bind --clang "${WORK}/macros.h"
                 --module bindtest.macros -o "${WORK}/out" --runtime "${RUNTIME}")
     file(READ "${WORK}/out/macros.anti" module)
-    foreach(line "pub const HEXU: c_int = 31;" "pub const EXP: c_double = 1000.0;"
-            "pub const EXPU: c_double = 1000.0;" "pub const FSUF: c_float = 1.5;"
-            "pub const LSUF: c_long = 5;" "pub const BIGD: c_longlong = 3000000000;"
-            "pub const DOT: c_double = 0.5;" "pub const USE_UNDER: c_int = 4;"
-            "pub const MIX: c_double = 2.5;" "pub const FD: c_double = 3.5;"
-            "pub const MINDIV: c_longlong = -4611686018427387904;"
-            "pub const USHR: c_uint = 2;" "pub const BAR: c_int = 5;"
+    foreach(line "pub const HEXU: c.int = 31;" "pub const EXP: c.double = 1000.0;"
+            "pub const EXPU: c.double = 1000.0;" "pub const FSUF: c.float = 1.5;"
+            "pub const LSUF: c.long = 5;" "pub const BIGD: c.longlong = 3000000000;"
+            "pub const DOT: c.double = 0.5;" "pub const USE_UNDER: c.int = 4;"
+            "pub const MIX: c.double = 2.5;" "pub const FD: c.double = 3.5;"
+            "pub const MINDIV: c.longlong = -4611686018427387904;"
+            "pub const USHR: c.uint = 2;" "pub const BAR: c.int = 5;"
             "pub const NESTED: Pair = Pair { a: 3, b: 3 };"
             "pub const UNS: Pair = Pair { a: 3, b: 4 };" "pub const U32: u32 = 5;"
             "pub const I16: i16 = -2;" "pub const U16: u16 = 4464;" "pub const I8: i8 = -56;"
-            "pub const U32_SUM: c_uint = 2;" "pub const INT_FLOAT: c_double = 2.5;"
-            "pub const BIG_L: c_long = 5;" "pub const TRUNC: c_int = 2;")
+            "pub const U32_SUM: c.uint = 2;" "pub const INT_FLOAT: c.double = 2.5;"
+            "pub const BIG_L: c.long = 5;" "pub const TRUNC: c.int = 2;")
         string(FIND "${module}" "${line}" at)
         if(at EQUAL -1)
             message(FATAL_ERROR "macros.anti holds no line `${line}`\n${module}")
@@ -1107,7 +1107,7 @@ elseif(CASE STREQUAL "macro_sides")
     tool_run("" "${ANTI}" bind "${WORK}/tabs.json" --module bindtest.tabs
                 -o "${WORK}/out")
     file(READ "${WORK}/out/tabs.anti" module)
-    foreach(line "pub const TABBED: c_int = 3;" "pub const PAIR: Pair = Pair { a: 1, b: 2 };")
+    foreach(line "pub const TABBED: c.int = 3;" "pub const PAIR: Pair = Pair { a: 1, b: 2 };")
         string(FIND "${module}" "${line}" at)
         if(at EQUAL -1)
             message(FATAL_ERROR "tabs.anti holds no line `${line}`\n${module}")
@@ -1124,7 +1124,7 @@ elseif(CASE STREQUAL "enum_declared_first")
                 --module bindtest.first -o "${WORK}/out" --runtime "${RUNTIME}")
     compile_binding(first bindtest.first)
     file(READ "${WORK}/out/first.anti" module)
-    if(NOT module MATCHES "pub enum E: c_uchar\n{\n\tE_A = 0,\n\tE_B = 1,\n}")
+    if(NOT module MATCHES "pub enum E: c.uchar\n{\n\tE_A = 0,\n\tE_B = 1,\n}")
         message(FATAL_ERROR "first.anti holds no enum E with its values\n${module}")
     endif()
     # A declaration after the definition adds nothing.
@@ -1141,9 +1141,9 @@ elseif(CASE STREQUAL "shift_types")
     tool_run("" "${ANTI}" bind --clang "${WORK}/shifts.h"
                 --module bindtest.shifts -o "${WORK}/out" --runtime "${RUNTIME}")
     file(READ "${WORK}/out/shifts.anti" module)
-    foreach(line "pub const SHR: c_int = -4;" "pub const SHL: c_int = 4;"
-            "pub const SHU: c_uint = 4;" "pub const SHLL: c_longlong = 1099511627776;"
-            "pub const SHC: c_int = 100;")
+    foreach(line "pub const SHR: c.int = -4;" "pub const SHL: c.int = 4;"
+            "pub const SHU: c.uint = 4;" "pub const SHLL: c.longlong = 1099511627776;"
+            "pub const SHC: c.int = 100;")
         string(FIND "${module}" "${line}" at)
         if(at EQUAL -1)
             message(FATAL_ERROR "shifts.anti holds no line `${line}`\n${module}")
@@ -1162,8 +1162,8 @@ elseif(CASE STREQUAL "cast_types")
     expect_same_text("the warnings of the casts" "" "${tool_stderr}")
     file(READ "${WORK}/out/casts.anti" module)
     foreach(line "pub const BYTE: u8 = 3;" "pub const WORD: i32 = -1;"
-            "pub const SIZE: c_size_t = 3;" "pub const COUNT: c_int = 7;"
-            "pub const SUM: c_int = 260;")
+            "pub const SIZE: c.size_t = 3;" "pub const COUNT: c.int = 7;"
+            "pub const SUM: c.int = 260;")
         string(FIND "${module}" "${line}" at)
         if(at EQUAL -1)
             message(FATAL_ERROR "casts.anti holds no line `${line}`\n${module}")
@@ -1194,7 +1194,7 @@ elseif(CASE STREQUAL "tag_beside_function")
     tool_run("" "${ANTI}" bind --clang "${BIND}/tag.h" --module bindtest.tag
                 -o "${WORK}/out" --runtime "${RUNTIME}")
     file(READ "${WORK}/out/tag.anti" module)
-    foreach(line "pub struct stat_\n" "pub extern fn stat(path: ?*byte, out: ?*stat_) -> c_int;")
+    foreach(line "pub struct stat_\n" "pub extern fn stat(path: ?*byte, out: ?*stat_) -> c.int;")
         string(FIND "${module}" "${line}" at)
         if(at EQUAL -1)
             message(FATAL_ERROR "tag.anti holds no line `${line}`\n${module}")
@@ -1274,7 +1274,7 @@ elseif(CASE STREQUAL "write_sides")
         message(FATAL_ERROR "anti bind left `four` in\n${tool_stderr}")
     endif()
     file(READ "${WORK}/out/api.anti" module)
-    string(FIND "${module}" "pub extern fn many(...) -> c_int;" at)
+    string(FIND "${module}" "pub extern fn many(...) -> c.int;" at)
     if(at EQUAL -1)
         message(FATAL_ERROR "api.anti holds no function `many`\n${module}")
     endif()

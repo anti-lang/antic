@@ -2,9 +2,10 @@
 //! links raylib, miniaudio and the system libraries of raylib with no option of
 //! `anti test`, and the calls open no window.
 
+import anti.c;
 import anti.raylib;
 
-pub fn packed(c: raylib.Color) -> c_int
+pub fn packed(c: raylib.Color) -> c.int
 {
 	return raylib.ColorToInt(c);
 }

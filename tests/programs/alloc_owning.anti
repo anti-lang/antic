@@ -6,7 +6,9 @@
 //! was never made, or a second teardown of one, lowers the count of the keys
 //! below zero while the count of the leaves stays right.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 class Leaf
 {
@@ -77,7 +79,7 @@ fn main() -> int
 	};
 	pairs[0] = Pair { k: key(1), n: 1 };
 	pairs[1] = Pair { k: key(2), n: 2 };
-	printf("pairs %d %d\n".ptr, pairs[0].k.n as c_int, pairs[1].n as c_int);
+	printf("pairs %d %d\n".ptr, pairs[0].k.n as c.int, pairs[1].n as c.int);
 	clear(&pairs[0]);
 	clear(&pairs[1]);
 	free(pairs);
@@ -88,7 +90,7 @@ fn main() -> int
 	};
 	tuples[0] = (key(3), 3);
 	tuples[1] = (key(4), 4);
-	printf("tuples %d %d\n".ptr, tuples[0].0.n as c_int, tuples[1].1 as c_int);
+	printf("tuples %d %d\n".ptr, tuples[0].0.n as c.int, tuples[1].1 as c.int);
 	clear(&tuples[0]);
 	clear(&tuples[1]);
 	free(tuples);
@@ -99,11 +101,11 @@ fn main() -> int
 	};
 	optionals[0] = key(5);
 	optionals[1] = none;
-	printf("optionals %d\n".ptr, (optionals[1] == none) as c_int);
+	printf("optionals %d\n".ptr, (optionals[1] == none) as c.int);
 	clear(&optionals[0]);
 	free(optionals);
 
-	printf("live %d %d\n".ptr, Leaf.live.load() as c_int,
-		Key.live.load() as c_int);
+	printf("live %d %d\n".ptr, Leaf.live.load() as c.int,
+		Key.live.load() as c.int);
 	return 0;
 }

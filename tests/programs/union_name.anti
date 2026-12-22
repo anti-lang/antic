@@ -4,7 +4,9 @@
 //! calls each through the table, by the class name, once more and inside a
 //! condition. A `union` type stands beside them.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 union Word
 {
@@ -49,17 +51,17 @@ fn main() -> int
 	let a = alloc Flags { value: 3 };
 	let b = alloc Flags { value: 12 };
 	let m: *Mask = a;
-	printf("%d\n".ptr, m.union(b) as c_int);
-	printf("%d\n".ptr, Flags.union(a, b) as c_int);
-	printf("%d\n".ptr, m.union(b) as c_int);
+	printf("%d\n".ptr, m.union(b) as c.int);
+	printf("%d\n".ptr, Flags.union(a, b) as c.int);
+	printf("%d\n".ptr, m.union(b) as c.int);
 	if a.union(b) == 15 {
 		printf("both\n".ptr);
 	}
 	let x = Bag<int> { first: 1, second: 2 };
 	let y = Bag<int> { first: 3, second: 4 };
 	let z = x.union(&y);
-	printf("%d %d\n".ptr, z.first as c_int, z.second as c_int);
-	printf("%d\n".ptr, size_of(Word) as c_int);
+	printf("%d %d\n".ptr, z.first as c.int, z.second as c.int);
+	printf("%d\n".ptr, size_of(Word) as c.int);
 	delete(a);
 	delete(b);
 	return 0;

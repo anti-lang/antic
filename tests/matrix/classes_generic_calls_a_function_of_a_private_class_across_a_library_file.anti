@@ -2,9 +2,10 @@
 //! the module. A program that names other items of the module reads its library
 //! file.
 
+import anti.c;
 import matrix.classes_generic_calls_a_function_of_a_private_class_across_a_library_file_lib as lib;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 fn main() -> int
 {

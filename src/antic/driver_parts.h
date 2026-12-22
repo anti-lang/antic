@@ -16,6 +16,7 @@
 
 #include "arena.h"
 #include "driver.h"
+#include "ir.h"
 #include "linker.h"
 #include "text.h"
 
@@ -67,6 +68,9 @@ struct paths {
     const char **items;
     size_t count;
     size_t capacity;
+    /* The last file holds `anti.lang`, which no import of the compilation
+       reaches. driver_find_libraries sets it. */
+    bool lang_last;
 };
 
 /* The texts behind the facts of a link. */
@@ -168,13 +172,21 @@ bool driver_link_program(const struct options *o, const char *object,
 
 void driver_add_path(struct paths *p, const char *path);
 const char **driver_libraries_with_input(const struct options *o);
+/* The library files that o names and the ones that the imports of tree
+   reach. module names the module being checked, which sees `anti.lang`
+   without an import, or is NULL for a build of library files. */
 bool driver_find_libraries(const struct options *o, const struct module *tree,
-                           struct arena *arena, struct paths *out);
+                           const char *module, struct arena *arena,
+                           struct paths *out);
+/* Read the files of paths into program and out, each after the ones it
+   imports. before_lang, unless it is NULL, takes the counts of program
+   before the last file, which paths->lang_last names as `anti.lang`. */
 bool driver_load_libraries(const struct paths *paths, const char *module,
                            const struct module *tree, const char *input,
                            struct arena *arena, struct types *types,
                            struct ir_module *program,
-                           const struct interface **out);
+                           const struct interface **out,
+                           struct ir_mark *before_lang);
 
 /* driver_library.c */
 

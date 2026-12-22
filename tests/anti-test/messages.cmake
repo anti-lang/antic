@@ -81,14 +81,14 @@ anti_message(fault_runner_not_written
 # runner_frameworks of test.c.
 anti_message(fault_imports_unread
     FILES com/example/twice.anti "${twice_text}"
-    FAULT read:9:EIO
+    FAULT read:13:EIO
     OUT "anti test: 1 tests in 1 modules, 1 module failed"
     ARGS test --work ../test --runtime "${RUNTIME}" com/example/twice.anti
     ERR "${one_segment}"
         "antic: cannot read ../test/twice.antl")
 anti_message(fault_frameworks_unread
     FILES com/example/twice.anti "${twice_text}"
-    FAULT read:11:EIO
+    FAULT read:15:EIO
     OUT "anti test: 1 tests in 1 modules, 1 module failed"
     ARGS test --work ../test --runtime "${RUNTIME}" com/example/twice.anti
     ERR "${one_segment}"
@@ -98,7 +98,7 @@ anti_message(fault_frameworks_unread
 # lines.
 anti_message(fault_linux_libraries_unread
     FILES com/example/twice.anti "${twice_text}"
-    FAULT read:15:EIO
+    FAULT read:19:EIO
     OUT "anti test: 1 tests in 1 modules, 1 module failed"
     ARGS test --work ../test --runtime "${RUNTIME}" com/example/twice.anti
     ERR "${one_segment}"
@@ -196,7 +196,7 @@ anti_message(project_library_not_compiled
     ERR "antic: cannot write ${built}/obj/com/example/twice.tests.antl")
 anti_message(project_library_imports_unread
     SETUP write_project
-    FAULT open:57:EACCES
+    FAULT open:71:EACCES
     ARGS test --runtime "${RUNTIME}"
     ERR "anti: cannot read ${built}/lib/com/example/half.antl")
 anti_message(project_library_key_not_written
@@ -268,7 +268,7 @@ anti_message(project_object_cache_not_made
     ERR "anti: cannot make ${built}/obj/com/example")
 anti_message(project_object_imports_unread
     SETUP write_project
-    FAULT open:67:EACCES
+    FAULT open:81:EACCES
     ARGS test --runtime "${RUNTIME}"
     ERR "anti: cannot read ${built}/lib/com/example/half.antl")
 anti_message(project_object_key_not_written
@@ -295,19 +295,19 @@ anti_message(project_runner_cache_not_made
     ERR "anti: cannot make ${built}/obj/com/example")
 anti_message(project_runner_library_unread
     SETUP write_project
-    FAULT open:113:EACCES
+    FAULT open:132:EACCES
     OUT "${failed_module}"
     ARGS test --runtime "${RUNTIME}"
     ERR "anti: cannot read build/tests/lib/com/example/twice.antl")
 anti_message(project_runner_imports_unread
     SETUP write_project
-    FAULT open:119:EACCES
+    FAULT open:138:EACCES
     OUT "${failed_module}"
     ARGS test --runtime "${RUNTIME}"
     ERR "anti: cannot read ${built}/lib/com/example/half.antl")
 anti_message(project_runner_object_key_unread
     SETUP write_project
-    FAULT open:120:EACCES
+    FAULT open:139:EACCES
     OUT "${failed_module}"
     ARGS test --runtime "${RUNTIME}"
     ERR "anti: cannot read ${built}/obj/com/example/twice.tests.o.key")

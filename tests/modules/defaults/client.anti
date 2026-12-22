@@ -2,9 +2,10 @@
 //! parameters that have a default. The position a default `here` gives is the
 //! call in this file.
 
+import anti.c;
 import com.example.greeter;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 fn main() -> int
 {
@@ -13,11 +14,11 @@ fn main() -> int
 	let t = greeter.Tally { };
 	t.add();
 	t.add(5);
-	printf("total %d\n".ptr, t.total as c_int);
+	printf("total %d\n".ptr, t.total as c.int);
 	let h = greeter.Holder { };
-	printf("holder %d %d %d made %d\n".ptr, h.pair.a as c_int,
-		h.pair.b as c_int, h.pair.sum() as c_int, h.pair.made as c_int);
-	printf("count %d\n".ptr, h.count as c_int);
+	printf("holder %d %d %d made %d\n".ptr, h.pair.a as c.int,
+		h.pair.b as c.int, h.pair.sum() as c.int, h.pair.made as c.int);
+	printf("count %d\n".ptr, h.count as c.int);
 	greeter.show();
 	return 0;
 }

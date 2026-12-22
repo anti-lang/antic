@@ -6,7 +6,9 @@
 //! an interface of the constraints. The dev build of the same program prints
 //! the same.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 fn max<T: lt>(own a: T, own b: T) -> T
 {
@@ -117,7 +119,7 @@ class Counter<T: add> inherits Source<T>
 
 	concrete fn destruct(self)
 	{
-		printf("destruct %.*s\n".ptr, self.type_name().len as c_int,
+		printf("destruct %.*s\n".ptr, self.type_name().len as c.int,
 			self.type_name().ptr);
 	}
 }
@@ -221,18 +223,18 @@ fn count<C: iter>(c: C) -> int
 
 fn main() -> int
 {
-	printf("%d %d %d\n".ptr, max(3, 7) as c_int, (max(2.5, 1.5) * 2.0) as c_int,
-		max(Money { cents: 5 }, Money { cents: 9 }).cents as c_int);
+	printf("%d %d %d\n".ptr, max(3, 7) as c.int, (max(2.5, 1.5) * 2.0) as c.int,
+		max(Money { cents: 5 }, Money { cents: 9 }).cents as c.int);
 
 	let numbers = List<int> { items: []int { ptr: alloc(int, 2), len: 2 } };
 	numbers.push(3);
 	numbers.push(4);
 	numbers.push(5);
-	printf("%d %d %d\n".ptr, numbers.count as c_int, sum(&numbers, 0) as c_int,
-		numbers.size() as c_int);
+	printf("%d %d %d\n".ptr, numbers.count as c.int, sum(&numbers, 0) as c.int,
+		numbers.size() as c.int);
 	let bytes = List<u8> { items: []u8 { ptr: alloc(u8, 1), len: 1 } };
 	bytes.push(7);
-	printf("%d %d\n".ptr, bytes.get(0) as c_int, bytes.size() as c_int);
+	printf("%d %d\n".ptr, bytes.get(0) as c.int, bytes.size() as c.int);
 	let people = List<*Person> {
 		items: []*Person {
 			ptr: alloc(*Person, 1),
@@ -247,32 +249,32 @@ fn main() -> int
 		}
 	};
 	orders.push(alloc Order { total: 12 });
-	printf("%d %d\n".ptr, people.get(0).age as c_int,
-		orders.get(0).total as c_int);
-	printf("%.*s %.*s\n".ptr, numbers.type_name().len as c_int,
-		numbers.type_name().ptr, people.type_name().len as c_int,
+	printf("%d %d\n".ptr, people.get(0).age as c.int,
+		orders.get(0).total as c.int);
+	printf("%.*s %.*s\n".ptr, numbers.type_name().len as c.int,
+		numbers.type_name().ptr, people.type_name().len as c.int,
 		people.type_name().ptr);
 
 	let p = make(3, 2.5);
-	printf("%d %d\n".ptr, p.first as c_int, p.second as c_int);
-	printf("%d\n".ptr, apply(5, fn(x: int) -> int { return x * 2; }) as c_int);
+	printf("%d %d\n".ptr, p.first as c.int, p.second as c.int);
+	printf("%d\n".ptr, apply(5, fn(x: int) -> int { return x * 2; }) as c.int);
 
 	{
 		let c = Counter<int>(10, 5);
-		printf("%d %d\n".ptr, pull<int>(&c) as c_int, c.next() as c_int);
-		let f = alloc Counter<float>(0.5, 0.25);
-		printf("%d\n".ptr, (pull<float>(f) * 100.0) as c_int);
+		printf("%d %d\n".ptr, pull<int>(&c) as c.int, c.next() as c.int);
+		let f = alloc Counter<f64>(0.5, 0.25);
+		printf("%d\n".ptr, (pull<f64>(f) * 100.0) as c.int);
 		delete(f);
 	}
 	let b = IntBox { value: 21 };
-	printf("%d\n".ptr, b.doubled() as c_int);
+	printf("%d\n".ptr, b.doubled() as c.int);
 
 	let small = Square { side: 3 };
 	let big = Square { side: 4 };
-	printf("%d\n".ptr, larger(&small, &big) as c_int);
+	printf("%d\n".ptr, larger(&small, &big) as c.int);
 
 	let n = Numbers { values: [1, 2, 3, 4] };
 	swap(&n);
-	printf("%d %d %d\n".ptr, n[0] as c_int, n[1] as c_int, count(&n) as c_int);
+	printf("%d %d %d\n".ptr, n[0] as c.int, n[1] as c.int, count(&n) as c.int);
 	return 0;
 }

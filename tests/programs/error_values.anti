@@ -5,9 +5,10 @@
 //! hands its error to the caller with `return e`, and nothing deletes it on the
 //! way.
 
+import anti.c;
 import anti.lang;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 class Store
 {
@@ -47,19 +48,19 @@ fn caught(code: int) -> ?*lang.Error
 	let v = risky(code) catch e {
 		return e;
 	};
-	printf("value %d\n".ptr, v as c_int);
+	printf("value %d\n".ptr, v as c.int);
 	return none;
 }
 
 fn main() -> int
 {
 	let e = make(1);
-	printf("make %d\n".ptr, e.code as c_int);
+	printf("make %d\n".ptr, e.code as c.int);
 	delete(e);
 	let m = maybe(2) else {
 		return 1;
 	};
-	printf("maybe %d\n".ptr, m.code as c_int);
+	printf("maybe %d\n".ptr, m.code as c.int);
 	delete(m);
 	if maybe(0) != none {
 		return 2;
@@ -68,11 +69,11 @@ fn main() -> int
 	let kept = s.stored() else {
 		return 3;
 	};
-	printf("stored %d\n".ptr, kept.code as c_int);
+	printf("stored %d\n".ptr, kept.code as c.int);
 	let c = caught(4) else {
 		return 4;
 	};
-	printf("caught %d %s\n".ptr, c.code as c_int, c.message.ptr);
+	printf("caught %d %s\n".ptr, c.code as c.int, c.message.ptr);
 	delete(c);
 	if caught(0) != none {
 		return 5;

@@ -2,7 +2,9 @@
 //! levels down, with the private field it writes. A private function has no
 //! table entry and is a direct call.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 class Shape
 {
@@ -46,10 +48,10 @@ fn main() -> int
 {
 	let c = alloc Circle { x: 0 };
 	c.widen();
-	printf("circle %d\n".ptr, c.radius() as c_int);
+	printf("circle %d\n".ptr, c.radius() as c.int);
 	let r = alloc Ring { x: 0 };
-	printf("ring %d\n".ptr, r.thicken() as c_int);
-	printf("ring radius %d\n".ptr, r.radius() as c_int);
+	printf("ring %d\n".ptr, r.thicken() as c.int);
+	printf("ring radius %d\n".ptr, r.radius() as c.int);
 	delete(c);
 	delete(r);
 	return 0;

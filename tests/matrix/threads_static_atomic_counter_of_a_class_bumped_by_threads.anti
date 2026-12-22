@@ -1,12 +1,13 @@
 //! A static atomic field of a class counts the numbers that every one of five
 //! threads saw, and its `add` gives the value it held before.
 
+import anti.c;
 import anti.io;
 import anti.text;
 
-extern fn usleep(us: c_uint) -> c_int;
+extern fn usleep(us: c.uint) -> c.int;
 
-extern fn anti_rt_thread_start(body: fn()) -> c_int;
+extern fn anti_rt_thread_start(body: fn()) -> c.int;
 
 class Stats
 {

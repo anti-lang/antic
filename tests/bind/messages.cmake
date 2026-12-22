@@ -76,6 +76,13 @@ anti_message(api_module_a_keyword
     FILES api.json "{\"functions\": []}"
     ARGS bind api.json --module anti.fn -o "${WORK}/out"
     ERR "anti: `anti.fn` is no module path, whose segments are lowercase identifiers and no keyword")
+# The binding imports `anti.c` as `c`, so nothing else of it takes the name.
+anti_message(api_function_named_c STATUS 0
+    FILES api.json "{\"functions\": [{\"name\": \"c\", \"returnType\": \"int\", \"params\": []}], \"defines\": [{\"name\": \"c\", \"type\": \"INT\", \"value\": 3}]}"
+    OUT "bind: anti.api from api.json, 0 functions, 2 warnings"
+    ARGS bind api.json -o "${WORK}/out"
+    ERR "anti: api.json: warning: the define `c` is a word of Anti and is skipped"
+        "anti: api.json: warning: `c` is left out: its name is a word of Anti")
 anti_message(api_enum_value STATUS 0
     FILES api.json "{\"functions\": [], \"enums\": [{\"name\": \"Mode\", \"values\": [{\"name\": \"MODE_A\", \"value\": \"first\"}, {\"name\": \"MODE_B\", \"value\": 1}]}]}"
     OUT "bind: anti.api from api.json, 0 functions, 1 warning"

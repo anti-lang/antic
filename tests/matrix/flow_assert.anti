@@ -3,9 +3,10 @@
 //! module level. Each place is a function of its own, and the program prints
 //! one line per place and input.
 
+import anti.c;
 import anti.lang;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 class Task
 {
@@ -162,63 +163,63 @@ fn main() -> int
 {
 	let task = alloc Task { };
 	let box = Box { base: 1000 };
-	printf("method %d\n".ptr, box.run(1) as c_int);
-	printf("method %d\n".ptr, box.run(2) as c_int);
-	printf("method %d\n".ptr, box.run(3) as c_int);
-	printf("method %d\n".ptr, box.run(4) as c_int);
-	printf("loop %d\n".ptr, in_loop(1) as c_int);
-	printf("loop %d\n".ptr, in_loop(2) as c_int);
-	printf("loop %d\n".ptr, in_loop(3) as c_int);
-	printf("loop %d\n".ptr, in_loop(4) as c_int);
-	printf("arm %d\n".ptr, in_arm(0) as c_int);
-	printf("arm %d\n".ptr, in_arm(1) as c_int);
-	printf("arm %d\n".ptr, in_arm(2) as c_int);
-	printf("arm %d\n".ptr, in_arm(3) as c_int);
-	printf("arm %d\n".ptr, in_arm(4) as c_int);
-	printf("if_let %d\n".ptr, in_if_let(0) as c_int);
-	printf("if_let %d\n".ptr, in_if_let(1) as c_int);
-	printf("if_let %d\n".ptr, in_if_let(2) as c_int);
-	printf("if_let %d\n".ptr, in_if_let(3) as c_int);
-	printf("if_let %d\n".ptr, in_if_let(4) as c_int);
+	printf("method %d\n".ptr, box.run(1) as c.int);
+	printf("method %d\n".ptr, box.run(2) as c.int);
+	printf("method %d\n".ptr, box.run(3) as c.int);
+	printf("method %d\n".ptr, box.run(4) as c.int);
+	printf("loop %d\n".ptr, in_loop(1) as c.int);
+	printf("loop %d\n".ptr, in_loop(2) as c.int);
+	printf("loop %d\n".ptr, in_loop(3) as c.int);
+	printf("loop %d\n".ptr, in_loop(4) as c.int);
+	printf("arm %d\n".ptr, in_arm(0) as c.int);
+	printf("arm %d\n".ptr, in_arm(1) as c.int);
+	printf("arm %d\n".ptr, in_arm(2) as c.int);
+	printf("arm %d\n".ptr, in_arm(3) as c.int);
+	printf("arm %d\n".ptr, in_arm(4) as c.int);
+	printf("if_let %d\n".ptr, in_if_let(0) as c.int);
+	printf("if_let %d\n".ptr, in_if_let(1) as c.int);
+	printf("if_let %d\n".ptr, in_if_let(2) as c.int);
+	printf("if_let %d\n".ptr, in_if_let(3) as c.int);
+	printf("if_let %d\n".ptr, in_if_let(4) as c.int);
 	let deferred = 0;
 	in_defer(1, &deferred);
-	printf("defer %d\n".ptr, deferred as c_int);
+	printf("defer %d\n".ptr, deferred as c.int);
 	in_defer(2, &deferred);
-	printf("defer %d\n".ptr, deferred as c_int);
+	printf("defer %d\n".ptr, deferred as c.int);
 	in_defer(3, &deferred);
-	printf("defer %d\n".ptr, deferred as c_int);
+	printf("defer %d\n".ptr, deferred as c.int);
 	in_defer(4, &deferred);
-	printf("defer %d\n".ptr, deferred as c_int);
-	printf("catch %d\n".ptr, in_catch(0) as c_int);
-	printf("catch %d\n".ptr, in_catch(1) as c_int);
-	printf("catch %d\n".ptr, in_catch(2) as c_int);
-	printf("catch %d\n".ptr, in_catch(3) as c_int);
-	printf("catch %d\n".ptr, in_catch(4) as c_int);
-	printf("closure %d\n".ptr, in_closure(1) as c_int);
-	printf("closure %d\n".ptr, in_closure(2) as c_int);
-	printf("closure %d\n".ptr, in_closure(3) as c_int);
-	printf("closure %d\n".ptr, in_closure(4) as c_int);
+	printf("defer %d\n".ptr, deferred as c.int);
+	printf("catch %d\n".ptr, in_catch(0) as c.int);
+	printf("catch %d\n".ptr, in_catch(1) as c.int);
+	printf("catch %d\n".ptr, in_catch(2) as c.int);
+	printf("catch %d\n".ptr, in_catch(3) as c.int);
+	printf("catch %d\n".ptr, in_catch(4) as c.int);
+	printf("closure %d\n".ptr, in_closure(1) as c.int);
+	printf("closure %d\n".ptr, in_closure(2) as c.int);
+	printf("closure %d\n".ptr, in_closure(3) as c.int);
+	printf("closure %d\n".ptr, in_closure(4) as c.int);
 	task.n = 1;
-	printf("worker %d\n".ptr, in_worker(task) as c_int);
+	printf("worker %d\n".ptr, in_worker(task) as c.int);
 	task.n = 2;
-	printf("worker %d\n".ptr, in_worker(task) as c_int);
+	printf("worker %d\n".ptr, in_worker(task) as c.int);
 	task.n = 3;
-	printf("worker %d\n".ptr, in_worker(task) as c_int);
+	printf("worker %d\n".ptr, in_worker(task) as c.int);
 	task.n = 4;
-	printf("worker %d\n".ptr, in_worker(task) as c_int);
-	printf("generic %d %d\n".ptr, in_generic<int>(1) as c_int,
-		in_generic<str>(1) as c_int);
-	printf("generic %d %d\n".ptr, in_generic<int>(2) as c_int,
-		in_generic<str>(2) as c_int);
-	printf("generic %d %d\n".ptr, in_generic<int>(3) as c_int,
-		in_generic<str>(3) as c_int);
-	printf("generic %d %d\n".ptr, in_generic<int>(4) as c_int,
-		in_generic<str>(4) as c_int);
+	printf("worker %d\n".ptr, in_worker(task) as c.int);
+	printf("generic %d %d\n".ptr, in_generic<int>(1) as c.int,
+		in_generic<str>(1) as c.int);
+	printf("generic %d %d\n".ptr, in_generic<int>(2) as c.int,
+		in_generic<str>(2) as c.int);
+	printf("generic %d %d\n".ptr, in_generic<int>(3) as c.int,
+		in_generic<str>(3) as c.int);
+	printf("generic %d %d\n".ptr, in_generic<int>(4) as c.int,
+		in_generic<str>(4) as c.int);
 	let outer = Outer { };
-	printf("nested %d\n".ptr, outer.go(1) as c_int);
-	printf("nested %d\n".ptr, outer.go(2) as c_int);
-	printf("nested %d\n".ptr, outer.go(3) as c_int);
-	printf("nested %d\n".ptr, outer.go(4) as c_int);
+	printf("nested %d\n".ptr, outer.go(1) as c.int);
+	printf("nested %d\n".ptr, outer.go(2) as c.int);
+	printf("nested %d\n".ptr, outer.go(3) as c.int);
+	printf("nested %d\n".ptr, outer.go(4) as c.int);
 	delete(task);
 	return 0;
 }

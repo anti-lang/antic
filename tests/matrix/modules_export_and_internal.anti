@@ -1,6 +1,8 @@
 //! `internal` after `export` is no level either, and gets one message.
 
-export internal fn both() -> c_int
+import anti.c;
+
+export internal fn both() -> c.int
 {
 	return 0;
 }

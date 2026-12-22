@@ -1,10 +1,11 @@
 //! A match stands as a condition, and one that `if let` bound already is a
 //! match that is there.
 
+import anti.c;
 import anti.lang;
 import anti.regex;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 fn main() -> int
 {

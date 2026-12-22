@@ -8,7 +8,7 @@ set(program "fn main() -> int\n{\n\treturn 42;\n}\n")
 set(library "//! A library.\n\npub fn twice(x: int) -> int\n{\n\treturn x * 2;\n}\n")
 set(tools --runtime "${RUNTIME}")
 # A library for C, which exports a function.
-set(exporting "//! A library for C.\n\nexport fn twice(x: c_int) -> c_int\n{\n\treturn x * 2;\n}\n")
+set(exporting "//! A library for C.\n\nimport anti.c;\n\nexport fn twice(x: c.int) -> c.int\n{\n\treturn x * 2;\n}\n")
 
 # Run antic in the directory of the case, which must succeed.
 function(antic_runs)
@@ -92,7 +92,7 @@ endfunction()
 # The dev build of a library file lays out its constants for the target,
 # and a size that is zero on Linux divides by zero there.
 anti_message(dev_library_layout
-    FILES com/example/lib.anti "//! A size that is zero on Linux.\n\nconst K: int = 8 / (size_of(c_long) - 8);\n\n/// K.\npub fn k() -> int\n{\n\treturn K;\n}\n"
+    FILES com/example/lib.anti "//! A size that is zero on Linux.\n\nimport anti.c;\n\nconst K: int = 8 / (size_of(c.long) - 8);\n\n/// K.\npub fn k() -> int\n{\n\treturn K;\n}\n"
     SETUP compile_the_library
     ARGS ${tools} --dev --target linux-x86_64 com/example/lib.antl
     ERR "antic: a size expression divides by zero on linux-x86_64")
@@ -248,7 +248,7 @@ anti_message(library_soname_version_at_the_bound_of_macos STATUS 0
 # docs/anti-language-additions.md.
 include("${CMAKE_CURRENT_LIST_DIR}/../tools/cpu-levels.cmake")
 antic_read_cpu_levels("${CMAKE_CURRENT_LIST_DIR}/../tools/cpu-levels")
-set(pattern_library "//! A library for C.\n\nimport anti.regex;\n\nexport fn has_b() -> c_int\n{\n\tif \"abc\".matches(re\"b\") {\n\t\treturn 1;\n\t}\n\treturn 0;\n}\n")
+set(pattern_library "//! A library for C.\n\nimport anti.c;\nimport anti.regex;\n\nexport fn has_b() -> c.int\n{\n\tif \"abc\".matches(re\"b\") {\n\t\treturn 1;\n\t}\n\treturn 0;\n}\n")
 anti_message(library_static_below_the_level_of_its_natives
     FILES exp.anti "${pattern_library}"
     ARGS ${tools} -I "${RUNTIME}/std" --target macos-arm64 --cpu armv8.0
@@ -393,7 +393,7 @@ anti_message(fault_source_unread
 # driver.c.
 anti_message(fault_output_not_created
     FILES com/example/lib.anti "${library}"
-    FAULT open:2:EACCES
+    FAULT open:5:EACCES
     ARGS ${tools} -c -I "${PROJECT}" -o lib.antl
          "${PROJECT}/com/example/lib.anti"
     ERR "antic: cannot create lib.antl")
@@ -413,7 +413,7 @@ anti_message(fault_output_not_written
     ERR "antic: cannot write lib.antl")
 anti_message(fault_output_not_closed
     FILES com/example/lib.anti "${library}"
-    FAULT close:2:ENOSPC
+    FAULT close:4:ENOSPC
     ARGS ${tools} -c -I "${PROJECT}" -o lib.antl
          "${PROJECT}/com/example/lib.anti"
     ERR "antic: cannot write lib.antl")
@@ -481,7 +481,7 @@ anti_message(fault_llc_not_forked
 anti_message(fault_llc_not_entered
     FILES main.anti "${program}"
     DIRECTORIES out
-    FAULT open:7:EACCES
+    FAULT open:9:EACCES
     ARGS ${tools} --lto none -o out/main main.anti
     ERR "antic: cannot enter out/: Permission denied"
         "antic: llc failed")
@@ -539,7 +539,7 @@ anti_message(fault_soname_not_unlinked
     ERR "antic: cannot write libexp.so")
 anti_message(fault_soname_not_linked
     FILES exp.anti "${exporting}"
-    FAULT open:12:EACCES
+    FAULT open:14:EACCES
     ARGS ${tools} --target linux-x86_64 --lib shared --soname
          --package-version 1.2.3 -o libexp.so exp.anti
     ERR "antic: cannot write libexp.so")
@@ -605,7 +605,7 @@ endif()
 if(CMAKE_HOST_APPLE)
     anti_message(fault_frameworks_without_an_sdk
         FILES main.anti "${program}"
-        FAULT open:15:EACCES
+        FAULT open:17:EACCES
         ARGS ${tools} --framework CoreFoundation --framework Foundation
              main.anti
         ERR "antic: the frameworks CoreFoundation, Foundation link for ${HOST} against Apple's SDK, which no package holds and ${RUNTIME}/sysroot/${HOST}/sdk lacks. A Mac keeps the SDK in /Library/Developer/CommandLineTools/SDKs. Run anti sdk export on a Mac and anti sdk import here.")
@@ -638,11 +638,11 @@ endif()
 if(CMAKE_HOST_APPLE)
     anti_message(fault_runtime_unopened_for_id STATUS 0
         FILES main.anti "${program}"
-        FAULT open:5:EACCES
+        FAULT open:7:EACCES
         ARGS ${tools} main.anti)
     anti_message(fault_runtime_unread_for_id
         FILES main.anti "${program}"
-        FAULT read:5:EIO
+        FAULT read:7:EIO
         ARGS ${tools} main.anti
         ERR "antic: cannot read ${bundled}")
 endif()
@@ -652,7 +652,7 @@ endif()
 # the program all the same, with a notice that lacks it.
 anti_message(fault_runtime_license_unread
     FILES main.anti "${program}"
-    FAULT open:4:EACCES
+    FAULT open:6:EACCES
     ARGS ${tools} main.anti
     ERR "antic: cannot open ${RUNTIME}/licenses/anti_rt.txt")
 
@@ -712,7 +712,7 @@ if(CMAKE_HOST_APPLE)
     # driver_link.c, which the thirteenth open reads.
     anti_message(fault_sysroot_version_unread
         FILES main.anti "${program}"
-        FAULT open:13:EACCES
+        FAULT open:15:EACCES
         ARGS ${tools} main.anti
         ERR "antic: cannot open ${RUNTIME}/sysroot/${HOST}/sdk-version"
             "antic: linking for ${HOST} needs the sysroot ${RUNTIME}/sysroot/${HOST} of the package")
@@ -738,7 +738,7 @@ if(CMAKE_HOST_APPLE)
     anti_message(fault_imported_sdk_unread STATUS 0
         FILES main.anti "${program}"
         SETUP imported_sdk
-        FAULT open:15:EACCES
+        FAULT open:17:EACCES
         ARGS --runtime "${stand_in}" --framework CoreFoundation main.anti
         ERR "antic: cannot open ${stand_in}/sysroot/${HOST}/sdk/sdk-version")
 endif()
@@ -768,7 +768,7 @@ anti_message(fault_windows_path_kept STATUS 0
 # eleventh, and its write, the second.
 anti_message(fault_memory_dll_unread
     FILES main.anti "${program}"
-    FAULT open:11:EACCES
+    FAULT open:13:EACCES
     ARGS ${tools} ${windows_program} --memory-checks -o main.exe main.anti
     ERR "antic: cannot open ${RUNTIME}/lib/windows-x86_64/clang_rt.asan_dynamic.dll")
 anti_message(fault_memory_dll_not_written

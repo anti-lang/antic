@@ -1,7 +1,10 @@
 //! An operator calls the function of its name on the left operand's type. `!=`,
 //! `>`, `<=` and `>=` derive from `eq` and `lt`, and a struct takes its
 //! operators from free functions of its module.
-extern fn printf(fmt: ?*byte, ...) -> c_int;
+
+import anti.c;
+
+extern fn printf(fmt: ?*byte, ...) -> c.int;
 
 class Vec2
 {
@@ -43,14 +46,14 @@ operator fn add(x: Pair, y: Pair) -> Pair
 fn main() -> int
 {
 	let p = Pair { a: 1, b: 2 } + Pair { a: 10, b: 20 };
-	printf("%d %d\n".ptr, p.a as c_int, p.b as c_int);
+	printf("%d %d\n".ptr, p.a as c.int, p.b as c.int);
 	let a = Vec2 { x: 1, y: 2 };
 	let b = Vec2 { x: 3, y: 4 };
 	let c = a + b;
-	printf("%d %d\n".ptr, c.x as c_int, c.y as c_int);
-	printf("%d %d %d %d\n".ptr, (a == b) as c_int, (a != b) as c_int,
-		(a < b) as c_int, (a > b) as c_int);
+	printf("%d %d\n".ptr, c.x as c.int, c.y as c.int);
+	printf("%d %d %d %d\n".ptr, (a == b) as c.int, (a != b) as c.int,
+		(a < b) as c.int, (a > b) as c.int);
 	let n = -a;
-	printf("%d %d\n".ptr, n.x as c_int, n.y as c_int);
+	printf("%d %d\n".ptr, n.x as c.int, n.y as c.int);
 	return 0;
 }

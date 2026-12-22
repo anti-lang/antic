@@ -1,7 +1,9 @@
 //! A `while true` without a `break` of its own ends the path of its function,
 //! by R003 of the rules of 2026-10-13, so no `return` follows it.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 fn forever(n: int) -> int
 {
@@ -16,6 +18,6 @@ fn forever(n: int) -> int
 
 fn main() -> int
 {
-	printf("%d %d\n".ptr, forever(1) as c_int, forever(17) as c_int);
+	printf("%d %d\n".ptr, forever(1) as c.int, forever(17) as c.int);
 	return 0;
 }

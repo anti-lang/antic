@@ -1,9 +1,10 @@
 //! The error a `catch` binds is deleted when the handler exits, so `yield e` is
 //! refused: the binding of the `let` would hold a deleted error.
 
+import anti.c;
 import anti.lang;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 fn make(n: int) -> *lang.Error may fail
 {

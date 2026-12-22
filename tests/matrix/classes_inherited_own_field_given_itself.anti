@@ -2,9 +2,10 @@
 //! field keeps the pointer it holds and its one owner, as a field of `Box`
 //! itself does, and the teardown of `b` frees the node once.
 
+import anti.c;
 import anti.lang;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 class Node
 {
@@ -27,7 +28,7 @@ fn main() -> int
 	b.one = alloc Node { n: 1 };
 	b.one = b.one;
 	if let got = b.one {
-		printf("one %d\n".ptr, got.n as c_int);
+		printf("one %d\n".ptr, got.n as c.int);
 	}
 	return 0;
 }

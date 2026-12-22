@@ -1,9 +1,11 @@
 //! The rule "Pointers" of "Aliasing of views": every pointer is one type. A
-//! store of a `*int` reaches a read as `?*byte`, as `*float` and as the `ptr`
-//! of a `str` or a slice, and a function value meets a `?fn` and a `?*byte`.
-//! The test runs in release mode, where the loads and stores carry !tbaa.
+//! store of a `*int` reaches a read as `?*byte`, as `*f64` and as the `ptr` of
+//! a `str` or a slice, and a function value meets a `?fn` and a `?*byte`. The
+//! test runs in release mode, where the loads and stores carry !tbaa.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 extern fn getenv(name: ?*byte) -> ?*byte;
 
 struct Slot
@@ -45,7 +47,7 @@ fn optional(s: *Slot, q: *?*byte, to: *int) -> bool
 	return s.p as ?*byte == none;
 }
 
-fn other_type(s: *Slot, q: **float, to: *float) -> bool
+fn other_type(s: *Slot, q: **f64, to: *f64) -> bool
 {
 	s.p = s.p;
 	*q = to;
@@ -83,24 +85,24 @@ fn main() -> int
 {
 	let a = 1;
 	let b = 2;
-	let x: float = 0.5;
+	let x: f64 = 0.5;
 	let s = alloc Slot { p: &a, f: seven };
 	let spare = alloc Slot { p: &a, f: seven };
 	let p = either(&s.p as *byte, &spare.p as *byte);
 	let f = either(&s.f as *byte, &spare.f as *byte);
-	printf("optional %d\n".ptr, optional(s, p as *?*byte, &b) as c_int);
+	printf("optional %d\n".ptr, optional(s, p as *?*byte, &b) as c.int);
 	printf("other type %d\n".ptr,
-		other_type(s, p as **float, &x) as c_int);
+		other_type(s, p as **f64, &x) as c.int);
 	let ints: [2]int = [3, 4];
 	let n = alloc Named { name: "abc", items: ints[0..2] };
 	let other = alloc Named { name: "abc", items: ints[0..2] };
 	let w = either(&n.name as *byte, &other.name as *byte);
 	let t = "xyz";
-	printf("str %d\n".ptr, text(&n.name, w as *?*byte, t.ptr) as c_int);
+	printf("str %d\n".ptr, text(&n.name, w as *?*byte, t.ptr) as c.int);
 	let o = either(&n.items as *byte, &other.items as *byte);
 	printf("slice %lld\n".ptr, slice(&n.items, o as **int, &ints[1]));
 	printf("function %lld\n".ptr, function(s, f as *?fn() -> int));
 	printf("function bytes %d\n".ptr,
-		function_bytes(s, f as *?*byte) as c_int);
+		function_bytes(s, f as *?*byte) as c.int);
 	return 0;
 }

@@ -4,9 +4,12 @@
 //! a `char`, a `str`, an enum value, a struct literal, an array, `none` and the
 //! bitfield of a packed struct. A constant of the struct takes the defaults as
 //! a literal does. [T-6] [T-15]
+
+import anti.c;
+
 // done: T-6 dev_release
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 enum Mode: u8 { Off, On }
 
@@ -40,7 +43,7 @@ packed struct Bits
 
 const SHAPE: Kinds = Kinds { required: 1, n: 2 };
 
-fn yes(b: bool) -> c_int
+fn yes(b: bool) -> c.int
 {
 	if b {
 		return 1;
@@ -50,12 +53,12 @@ fn yes(b: bool) -> c_int
 
 fn show(k: Kinds)
 {
-	printf("n %d f %.1f flag %d c %d s %s mode %d\n".ptr, k.n as c_int, k.f,
+	printf("n %d f %.1f flag %d c %d s %s mode %d\n".ptr, k.n as c.int, k.f,
 		yes(k.flag), yes(k.c == 'k'), k.s.ptr, yes(k.mode == Mode.On));
 	printf("inner %d %d list %d %d %d none %d required %d\n".ptr,
-		k.inner.a as c_int, k.inner.b as c_int, k.list[0] as c_int,
-		k.list[1] as c_int, k.list[2] as c_int, yes(k.maybe == none),
-		k.required as c_int);
+		k.inner.a as c.int, k.inner.b as c.int, k.list[0] as c.int,
+		k.list[1] as c.int, k.list[2] as c.int, yes(k.maybe == none),
+		k.required as c.int);
 }
 
 fn main() -> int
@@ -64,6 +67,6 @@ fn main() -> int
 	show(Kinds { required: 11, n: 1, flag: false, s: "named", maybe: 5 });
 	show(SHAPE);
 	let b = Bits { high: 2 };
-	printf("bits %d %d\n".ptr, b.low as c_int, b.high as c_int);
+	printf("bits %d %d\n".ptr, b.low as c.int, b.high as c.int);
 	return 0;
 }

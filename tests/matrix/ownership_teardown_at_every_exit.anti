@@ -6,9 +6,10 @@
 //! ... else` take a fresh value over. Each line prints the keys alive after the
 //! exit, which is 0 where every teardown ran once.
 
+import anti.c;
 import anti.lang;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 class Leaf
 {
@@ -46,9 +47,9 @@ fn maybe(n: int) -> ?Key
 	return key(n);
 }
 
-fn alive() -> c_int
+fn alive() -> c.int
 {
-	return Key.live.load() as c_int;
+	return Key.live.load() as c.int;
 }
 
 fn take(own k: Key) -> int
@@ -192,43 +193,43 @@ fn main() -> int
 	let seen = 0;
 	let r1 = by_return(1);
 	let r2 = by_return(0);
-	printf("return: %d %d, alive %d\n".ptr, r1 as c_int, r2 as c_int, alive());
-	printf("break and continue: %d, alive %d\n".ptr, by_break_and_continue(5) as c_int, alive());
+	printf("return: %d %d, alive %d\n".ptr, r1 as c.int, r2 as c.int, alive());
+	printf("break and continue: %d, alive %d\n".ptr, by_break_and_continue(5) as c.int, alive());
 	let f1 = by_fail(1, &seen) catch e {
 		yield -1;
 	};
-	printf("fail: %d, seen %d, alive %d\n".ptr, f1 as c_int, seen as c_int, alive());
+	printf("fail: %d, seen %d, alive %d\n".ptr, f1 as c.int, seen as c.int, alive());
 	let f2 = by_fail(0, &seen) catch e {
 		yield -1;
 	};
-	printf("no fail: %d, seen %d, alive %d\n".ptr, f2 as c_int, seen as c_int, alive());
+	printf("no fail: %d, seen %d, alive %d\n".ptr, f2 as c.int, seen as c.int, alive());
 	let t1 = by_try(1) catch e {
 		yield -1;
 	};
 	let t2 = by_try(0) catch e {
 		yield -1;
 	};
-	printf("try: %d %d, alive %d\n".ptr, t1 as c_int, t2 as c_int, alive());
+	printf("try: %d %d, alive %d\n".ptr, t1 as c.int, t2 as c.int, alive());
 	let h1 = by_handler(1);
 	let h2 = by_handler(0);
-	printf("handler: %d %d, alive %d\n".ptr, h1 as c_int, h2 as c_int, alive());
+	printf("handler: %d %d, alive %d\n".ptr, h1 as c.int, h2 as c.int, alive());
 	let s1 = by_block(1);
 	let s2 = by_block(0);
-	printf("block: %d %d, alive %d\n".ptr, s1 as c_int, s2 as c_int, alive());
+	printf("block: %d %d, alive %d\n".ptr, s1 as c.int, s2 as c.int, alive());
 	let a1 = by_arm(0);
 	let a2 = by_arm(1);
 	let a3 = by_arm(2);
-	printf("switch arm: %d %d %d, alive %d\n".ptr, a1 as c_int, a2 as c_int, a3 as c_int, alive());
+	printf("switch arm: %d %d %d, alive %d\n".ptr, a1 as c.int, a2 as c.int, a3 as c.int, alive());
 	let c1 = by_closure(1);
 	let c2 = by_closure(2);
-	printf("closure: %d %d, alive %d\n".ptr, c1 as c_int, c2 as c_int, alive());
+	printf("closure: %d %d, alive %d\n".ptr, c1 as c.int, c2 as c.int, alive());
 	let m1 = by_a_move_on_one_path(1);
 	let m2 = by_a_move_on_one_path(0);
-	printf("move on one path: %d %d, alive %d\n".ptr, m1 as c_int, m2 as c_int, alive());
+	printf("move on one path: %d %d, alive %d\n".ptr, m1 as c.int, m2 as c.int, alive());
 	let i1 = by_if_let(4);
 	let i2 = by_if_let(0);
 	let i3 = by_if_let(-1);
-	printf("if let and let else: %d %d %d, alive %d\n".ptr, i1 as c_int, i2 as c_int, i3 as c_int,
+	printf("if let and let else: %d %d %d, alive %d\n".ptr, i1 as c.int, i2 as c.int, i3 as c.int,
 		alive());
 	return 0;
 }

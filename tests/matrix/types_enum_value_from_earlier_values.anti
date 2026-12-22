@@ -4,9 +4,10 @@
 //! it follows it. The values serve a `switch`, `as` and a field of a struct. A
 //! value of an enum of another module stands in the expression as well.
 
+import anti.c;
 import anti.text;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 enum Mode: u8
 {
@@ -62,14 +63,14 @@ fn name(m: Mode) -> str
 
 fn main() -> int
 {
-	printf("mode %d %d %d %d %d %d\n".ptr, Mode.Read as c_int, Mode.Write as c_int,
-		Mode.All as c_int, Mode.Next as c_int, Mode.Twice as c_int,
-		Mode.Last as c_int);
-	printf("level %d %d %d\n".ptr, Level.Low as c_int, Level.High as c_int,
-		Level.Span as c_int);
-	printf("placed %d %d\n".ptr, Placed.Middle as c_int, Placed.After as c_int);
+	printf("mode %d %d %d %d %d %d\n".ptr, Mode.Read as c.int, Mode.Write as c.int,
+		Mode.All as c.int, Mode.Next as c.int, Mode.Twice as c.int,
+		Mode.Last as c.int);
+	printf("level %d %d %d\n".ptr, Level.Low as c.int, Level.High as c.int,
+		Level.Span as c.int);
+	printf("placed %d %d\n".ptr, Placed.Middle as c.int, Placed.After as c.int);
 	let a = Access { mode: Mode.All };
 	let n = name(a.mode);
-	printf("switch %.*s\n".ptr, n.len as c_int, n.ptr);
+	printf("switch %.*s\n".ptr, n.len as c.int, n.ptr);
 	return 0;
 }

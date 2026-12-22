@@ -2,12 +2,14 @@
 //! that leaves with `return;`. The defer ends the path, so nothing follows it,
 //! and the program ends inside the defer.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
-extern fn exit(code: c_int) -> never;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
+extern fn exit(code: c.int) -> never;
 
 fn stop(code: int) -> never
 {
-	printf("stop %d\n".ptr, code as c_int);
+	printf("stop %d\n".ptr, code as c.int);
 	exit(0);
 }
 
@@ -16,7 +18,7 @@ fn leaves(v: int)
 	defer {
 		stop(v);
 	}
-	printf("leaves %d\n".ptr, v as c_int);
+	printf("leaves %d\n".ptr, v as c.int);
 	return;
 }
 

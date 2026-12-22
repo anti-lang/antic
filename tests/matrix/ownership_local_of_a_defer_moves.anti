@@ -3,9 +3,10 @@
 //! no exit runs that statement after the move, and the move compiles as it does
 //! in a function body.
 
+import anti.c;
 import anti.lang;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 class Node
 {
@@ -34,6 +35,6 @@ fn main() -> int
 {
 	let out = 0;
 	in_defer(&out);
-	printf("defer: %d\n".ptr, out as c_int);
+	printf("defer: %d\n".ptr, out as c.int);
 	return 0;
 }

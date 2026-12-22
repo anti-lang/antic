@@ -1,0 +1,99 @@
+//! Each of the 14 contextual words is a word where it stands alone and an
+//! identifier elsewhere: here a function, a parameter, a local and a field.
+
+import anti.c;
+
+// [L-11]
+
+extern fn printf(format: ?*byte, ...) -> c.int;
+
+struct Words
+{
+	align: int,
+	allow: int,
+	by: int,
+	fatal: int,
+	framework: int,
+	keep: int,
+	link: int,
+	may: int,
+	never: int,
+	operator: int,
+	own: int,
+	packed: int,
+	super: int,
+	worker: int,
+}
+
+packed struct Tight align(8)
+{
+	a: u8,
+	b: u32,
+}
+
+fn align(allow: int) -> int { return allow + 1; }
+
+fn by(fatal: int) -> int { return fatal + 2; }
+
+fn framework(keep: int) -> int { return keep + 3; }
+
+fn link(may: int) -> int { return may + 4; }
+
+fn never(operator: int) -> int { return operator + 5; }
+
+fn own(packed: int) -> int { return packed + 6; }
+
+fn super(worker: int) -> int { return worker + 7; }
+
+fn half(n: int) -> int may fail
+{
+	if n % 2 != 0 {
+		fail "odd";
+	}
+	return n / 2;
+}
+
+fn main() -> int
+{
+	let align = align(1);
+	let allow = 2;
+	let by = by(3);
+	let fatal = 4;
+	let framework = framework(5);
+	let keep = 6;
+	let link = link(7);
+	let may = 8;
+	let never = never(9);
+	let operator = 10;
+	let own = own(11);
+	let packed = 12;
+	let super = super(13);
+	let worker = 14;
+	let w = Words {
+		align: align,
+		allow: allow,
+		by: by,
+		fatal: fatal,
+		framework: framework,
+		keep: keep,
+		link: link,
+		may: may,
+		never: never,
+		operator: operator,
+		own: own,
+		packed: packed,
+		super: super,
+		worker: worker,
+	};
+	printf("%lld %lld %lld %lld %lld %lld %lld\n".ptr, w.align, w.allow, w.by,
+		w.fatal, w.framework, w.keep, w.link);
+	printf("%lld %lld %lld %lld %lld %lld %lld\n".ptr, w.may, w.never,
+		w.operator, w.own, w.packed, w.super, w.worker);
+	let sum = 0;
+	for keep in 0..10 by 3 {
+		sum += keep;
+	}
+	printf("by %lld, half %lld, tight %d\n".ptr, sum, half(8) catch fatal,
+		size_of(Tight) as c.int);
+	return 0;
+}

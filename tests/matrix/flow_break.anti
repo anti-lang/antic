@@ -2,9 +2,10 @@
 //! defer, closure, generic body, a class at module level. Each place is a
 //! function of its own, and the program prints one line per place and input.
 
+import anti.c;
 import anti.lang;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 fn in_arm(n: int) -> int
 {
@@ -126,39 +127,39 @@ class Outer
 
 fn main() -> int
 {
-	printf("arm %d\n".ptr, in_arm(0) as c_int);
-	printf("arm %d\n".ptr, in_arm(1) as c_int);
-	printf("arm %d\n".ptr, in_arm(4) as c_int);
-	printf("arm %d\n".ptr, in_arm(12) as c_int);
-	printf("if_let %d\n".ptr, in_if_let(0) as c_int);
-	printf("if_let %d\n".ptr, in_if_let(1) as c_int);
-	printf("if_let %d\n".ptr, in_if_let(4) as c_int);
-	printf("if_let %d\n".ptr, in_if_let(12) as c_int);
+	printf("arm %d\n".ptr, in_arm(0) as c.int);
+	printf("arm %d\n".ptr, in_arm(1) as c.int);
+	printf("arm %d\n".ptr, in_arm(4) as c.int);
+	printf("arm %d\n".ptr, in_arm(12) as c.int);
+	printf("if_let %d\n".ptr, in_if_let(0) as c.int);
+	printf("if_let %d\n".ptr, in_if_let(1) as c.int);
+	printf("if_let %d\n".ptr, in_if_let(4) as c.int);
+	printf("if_let %d\n".ptr, in_if_let(12) as c.int);
 	let deferred = 0;
 	in_defer(0, &deferred);
-	printf("defer %d\n".ptr, deferred as c_int);
+	printf("defer %d\n".ptr, deferred as c.int);
 	in_defer(1, &deferred);
-	printf("defer %d\n".ptr, deferred as c_int);
+	printf("defer %d\n".ptr, deferred as c.int);
 	in_defer(4, &deferred);
-	printf("defer %d\n".ptr, deferred as c_int);
+	printf("defer %d\n".ptr, deferred as c.int);
 	in_defer(12, &deferred);
-	printf("defer %d\n".ptr, deferred as c_int);
-	printf("closure %d\n".ptr, in_closure(0) as c_int);
-	printf("closure %d\n".ptr, in_closure(1) as c_int);
-	printf("closure %d\n".ptr, in_closure(4) as c_int);
-	printf("closure %d\n".ptr, in_closure(12) as c_int);
-	printf("generic %d %d\n".ptr, in_generic<int>(0) as c_int,
-		in_generic<str>(0) as c_int);
-	printf("generic %d %d\n".ptr, in_generic<int>(1) as c_int,
-		in_generic<str>(1) as c_int);
-	printf("generic %d %d\n".ptr, in_generic<int>(4) as c_int,
-		in_generic<str>(4) as c_int);
-	printf("generic %d %d\n".ptr, in_generic<int>(12) as c_int,
-		in_generic<str>(12) as c_int);
+	printf("defer %d\n".ptr, deferred as c.int);
+	printf("closure %d\n".ptr, in_closure(0) as c.int);
+	printf("closure %d\n".ptr, in_closure(1) as c.int);
+	printf("closure %d\n".ptr, in_closure(4) as c.int);
+	printf("closure %d\n".ptr, in_closure(12) as c.int);
+	printf("generic %d %d\n".ptr, in_generic<int>(0) as c.int,
+		in_generic<str>(0) as c.int);
+	printf("generic %d %d\n".ptr, in_generic<int>(1) as c.int,
+		in_generic<str>(1) as c.int);
+	printf("generic %d %d\n".ptr, in_generic<int>(4) as c.int,
+		in_generic<str>(4) as c.int);
+	printf("generic %d %d\n".ptr, in_generic<int>(12) as c.int,
+		in_generic<str>(12) as c.int);
 	let outer = Outer { };
-	printf("nested %d\n".ptr, outer.go(0) as c_int);
-	printf("nested %d\n".ptr, outer.go(1) as c_int);
-	printf("nested %d\n".ptr, outer.go(4) as c_int);
-	printf("nested %d\n".ptr, outer.go(12) as c_int);
+	printf("nested %d\n".ptr, outer.go(0) as c.int);
+	printf("nested %d\n".ptr, outer.go(1) as c.int);
+	printf("nested %d\n".ptr, outer.go(4) as c.int);
+	printf("nested %d\n".ptr, outer.go(12) as c.int);
 	return 0;
 }

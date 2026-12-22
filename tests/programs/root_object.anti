@@ -3,7 +3,9 @@
 //! class name and `equals` and `hash` walk the fields of the chain. A class
 //! replaces one with a `concrete fn`.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 class Point
 {
@@ -28,10 +30,10 @@ fn main() -> int
 	let a: *Point = &p;
 	let b: *Point = &n;
 
-	printf("%.*s %.*s\n".ptr, a.type_name().len as c_int,
-		a.type_name().ptr, b.type_name().len as c_int,
+	printf("%.*s %.*s\n".ptr, a.type_name().len as c.int,
+		a.type_name().ptr, b.type_name().len as c.int,
 		b.type_name().ptr);
-	printf("%d %d\n".ptr, a.equals(&q) as c_int, a.equals(&r) as c_int);
-	printf("%d\n".ptr, (a.hash() == (&q as *Point).hash()) as c_int);
+	printf("%d %d\n".ptr, a.equals(&q) as c.int, a.equals(&r) as c.int);
+	printf("%d\n".ptr, (a.hash() == (&q as *Point).hash()) as c.int);
 	return 0;
 }

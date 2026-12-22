@@ -90,6 +90,11 @@ static bool ends_with(const char *s, const char *suffix)
     return n >= m && strcmp(s + n - m, suffix) == 0;
 }
 
+/* The bytes one read of read_file takes. The library file of `anti.lang`,
+   which almost every compile reads, comes in one read, so a test that
+   counts the reads of a run does not follow its size. */
+enum { READ_BLOCK = 256 * 1024 };
+
 /* Read the whole file into out. A source stops at LEX_SOURCE_MAX, and a
    larger one is refused before more of it is read. A read that fails
    leaves out as it was, so no caller reads the part before the failure,
@@ -100,7 +105,7 @@ static bool read_file(const char *path, struct text *out, bool source,
 {
     size_t limit = source ? LEX_SOURCE_MAX : SIZE_MAX;
     FILE *f = platform_open(path, false);
-    char buffer[4096];
+    char buffer[READ_BLOCK];
     size_t n;
     size_t total = 0;
     size_t before = out->length;
@@ -1340,6 +1345,7 @@ static int compile(const struct options *o, struct text *source,
     const struct interface **libraries = NULL;
     struct interface own;
     struct paths paths = {0};
+    struct ir_mark before_lang = {0};
     struct sema_inputs in;
     int status = 1;
 
@@ -1375,12 +1381,13 @@ static int compile(const struct options *o, struct text *source,
         goto done;
     }
     types_init(&types, &arena);
-    if (!driver_find_libraries(o, tree, &arena, &paths)) {
+    if (!driver_find_libraries(o, tree, text_cstr(module), &arena, &paths)) {
         goto done;
     }
     libraries = alloc_zeroed(paths.count + 1, sizeof *libraries);
     if (!driver_load_libraries(&paths, text_cstr(module), tree, o->input,
-                               &arena, &types, &program, libraries)) {
+                               &arena, &types, &program, libraries,
+                               &before_lang)) {
         goto done;
     }
     /* DESIGN: the front end compiles the copies of the generics as a build
@@ -1399,6 +1406,10 @@ static int compile(const struct options *o, struct text *source,
     if (!sema_check(tree, &in, whole_program_check(o))) {
         settle_diagnostics(o, tree, &diags, false);
         goto done;
+    }
+    if (paths.lang_last && !tree->uses_lang) {
+        ir_module_cut(&program, &before_lang);
+        paths.count--;
     }
     /* DESIGN: a static library for C of a module that exports nothing
        offers C no item, which the warning `nothing-exported` says, by R131
@@ -1545,12 +1556,12 @@ static const struct interface *library_interface(const struct options *o,
         say_antic("%s %s\n", o->input, error);
         goto done;
     }
-    if (!driver_find_libraries(&with_input, &empty, arena, &paths)) {
+    if (!driver_find_libraries(&with_input, &empty, NULL, arena, &paths)) {
         goto done;
     }
     libraries = alloc_zeroed(paths.count + 1, sizeof *libraries);
     if (!driver_load_libraries(&paths, "", NULL, NULL, arena, types,
-                               program, libraries)) {
+                               program, libraries, NULL)) {
         goto done;
     }
     for (i = 0; i < paths.count; i++) {
@@ -1630,12 +1641,12 @@ static int compile_library_file(const struct options *o,
         say_antic("%s %s\n", o->input, error);
         goto done;
     }
-    if (!driver_find_libraries(&with_input, &empty, &arena, &paths)) {
+    if (!driver_find_libraries(&with_input, &empty, NULL, &arena, &paths)) {
         goto done;
     }
     libraries = alloc_zeroed(paths.count + 1, sizeof *libraries);
     if (!driver_load_libraries(&paths, "", NULL, NULL, &arena, &types,
-                               &program, libraries)) {
+                               &program, libraries, NULL)) {
         goto done;
     }
     /* No module is lowered here, so lower_checked does not verify the

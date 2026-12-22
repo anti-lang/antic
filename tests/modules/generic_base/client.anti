@@ -2,17 +2,18 @@
 //! library inherits `Base`, so its table replaces `get` and a pointer to it
 //! stands for a pointer to the base.
 
+import anti.c;
 import com.example.shapes;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 fn main() -> int
 {
 	let b = shapes.Box<i64> { item: 7 };
 	let base = shapes.Base { };
-	printf("box %d %d %d\n".ptr, b.get() as c_int, b.plus(2) as c_int,
-		shapes.count(&b) as c_int);
-	printf("base %d\n".ptr, shapes.count(&base) as c_int);
-	printf("item %d\n".ptr, b.item as c_int);
+	printf("box %d %d %d\n".ptr, b.get() as c.int, b.plus(2) as c.int,
+		shapes.count(&b) as c.int);
+	printf("base %d\n".ptr, shapes.count(&base) as c.int);
+	printf("item %d\n".ptr, b.item as c.int);
 	return 0;
 }

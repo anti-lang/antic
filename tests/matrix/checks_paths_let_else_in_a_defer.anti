@@ -2,7 +2,9 @@
 //! without leaving. A `defer` takes no `return`, so nothing but a loop of its
 //! own or a call that never returns could end that path.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 fn show(p: ?*int)
 {

@@ -2,11 +2,12 @@
 //! error, and nothing after the call runs: neither the statements nor the
 //! `defer` of the function.
 
+import anti.c;
 import anti.lang;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
-extern fn fflush(stream: ?*byte) -> c_int;
+extern fn fflush(stream: ?*byte) -> c.int;
 
 fn risky(n: int) -> int may fail
 {
@@ -18,9 +19,9 @@ fn risky(n: int) -> int may fail
 
 fn run(n: int) -> int
 {
-	defer printf("the defer of run(%d)\n".ptr, n as c_int);
+	defer printf("the defer of run(%d)\n".ptr, n as c.int);
 	let v = risky(n) catch fatal;
-	printf("got %d\n".ptr, v as c_int);
+	printf("got %d\n".ptr, v as c.int);
 	fflush(none);
 	return v;
 }

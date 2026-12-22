@@ -1,7 +1,9 @@
 //! `none` at module level, as the default of a parameter of type `?int` beside
 //! one of type `?*Node`. A call that leaves both out passes `none` twice.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 class Node
 {
@@ -16,8 +18,8 @@ fn take(p: ?*Node = none, v: ?int = none) -> int
 fn main() -> int
 {
 	let node = Node { n: 1 };
-	printf("neither: %d\n".ptr, take() as c_int);
-	printf("the pointer: %d\n".ptr, take(&node) as c_int);
-	printf("both: %d\n".ptr, take(&node, 4) as c_int);
+	printf("neither: %d\n".ptr, take() as c.int);
+	printf("the pointer: %d\n".ptr, take(&node) as c.int);
+	printf("both: %d\n".ptr, take(&node, 4) as c.int);
 	return 0;
 }

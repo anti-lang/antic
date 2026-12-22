@@ -2,13 +2,15 @@
 //! function of a class exports something, so `--lib static` gives no warning
 //! `nothing-exported`.
 
+import anti.c;
+
 /// A gauge that C reads.
 class Gauge
 {
-	pub level: c_int = 0,
+	pub level: c.int = 0,
 
 	/// The level.
-	export fn read(self) -> c_int
+	export fn read(self) -> c.int
 	{
 		return self.level;
 	}

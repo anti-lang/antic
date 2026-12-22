@@ -32,7 +32,7 @@ static struct binding *bindings(struct parser *p, size_t *count)
         struct binding b;
         memset(&b, 0, sizeof b);
         b.pos = parser_pos_of(parser_peek(p));
-        if (!parser_expect_name(p, &b.name)) {
+        if (!parser_expect_declared(p, &b.name)) {
             free(names.data);
             return NULL;
         }
@@ -81,7 +81,7 @@ static struct stmt *let_or_const(struct parser *p)
         parser_error_here(p, "`own` stands on a field of a class");
         return NULL;
     }
-    if (!parser_expect_name(p, &s->as.let.name)) {
+    if (!parser_expect_declared(p, &s->as.let.name)) {
         return NULL;
     }
     if (t->kind == TOKEN_CONST ? !parser_expect(p, TOKEN_COLON)
@@ -185,7 +185,7 @@ static struct stmt *if_let(struct parser *p, const struct token *t)
     s->as.switch_stmt.if_let = true;
     arm->pos = parser_pos_of(parser_peek(p));
     arm->value = parser_new_expr(p, EXPR_NAME, parser_peek(p));
-    if (!parser_expect_name(p, &arm->value->as.name)) {
+    if (!parser_expect_declared(p, &arm->value->as.name)) {
         return NULL;
     }
     if (!parser_expect(p, TOKEN_ASSIGN)) {
@@ -294,7 +294,7 @@ bool parser_read_handler(struct parser *p, struct handler *out)
     out->kind = HANDLE_BLOCK;
     if (parser_peek(p)->kind == TOKEN_IDENT) {
         out->pos = parser_pos_of(parser_peek(p));
-        if (!parser_expect_name(p, &out->name)) {
+        if (!parser_expect_declared(p, &out->name)) {
             return false;
         }
     }
@@ -322,7 +322,7 @@ static bool tuple_pattern(const struct parser *p)
         at += 2;
     }
     return at > 2 && parser_peek_at(p, at + 1)->kind == TOKEN_RPAREN &&
-           parser_is_word(p, parser_peek_at(p, at + 2), "in");
+           parser_peek_at(p, at + 2)->kind == TOKEN_IN;
 }
 
 static struct stmt *statement(struct parser *p);
@@ -340,10 +340,10 @@ static struct stmt *for_statement(struct parser *p, const struct token *t)
        that repeats a block needs no counter. A name and `in` open the
        bound form, and anything else is the range itself. */
     bool bound = parser_peek_at(p, 1)->kind == TOKEN_IDENT &&
-                 (parser_is_word(p, parser_peek_at(p, 2), "in") ||
+                 (parser_peek_at(p, 2)->kind == TOKEN_IN ||
                   (parser_peek_at(p, 2)->kind == TOKEN_COMMA &&
                    parser_peek_at(p, 3)->kind == TOKEN_IDENT &&
-                   parser_is_word(p, parser_peek_at(p, 4), "in")));
+                   parser_peek_at(p, 4)->kind == TOKEN_IN));
     bool pattern = tuple_pattern(p);
 
     parser_next(p);
@@ -358,7 +358,7 @@ static struct stmt *for_statement(struct parser *p, const struct token *t)
             struct binding b;
             memset(&b, 0, sizeof b);
             b.pos = parser_pos_of(parser_peek(p));
-            if (!parser_expect_name(p, &b.name)) {
+            if (!parser_expect_declared(p, &b.name)) {
                 free(names.data);
                 return NULL;
             }
@@ -369,10 +369,7 @@ static struct stmt *for_statement(struct parser *p, const struct token *t)
         if (pattern) {
             parser_next(p);
         }
-        /* DESIGN: `in` is a contextual word, as `packed` and `align`
-           are. The decision adds four keywords and `in` is not among
-           them, so a program may still name a variable `in`. */
-        parser_next(p);
+        parser_next(p);         /* `in` */
     }
     p->no_struct_literal = true;
     from = parser_peek_at(p, parser_check(p, TOKEN_AMP) ? 1 : 0)->offset;

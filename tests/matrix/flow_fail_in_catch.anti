@@ -1,9 +1,10 @@
 //! A `fail` in a `catch` handler leaves the function with a new error, and the
 //! error of the handler is deleted.
 
+import anti.c;
 import anti.lang;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 fn risky(n: int) -> int may fail
 {
@@ -28,7 +29,7 @@ fn main() -> int
 			printf("%s\n".ptr, e.message.ptr);
 			yield -1;
 		};
-		printf("%d\n".ptr, got as c_int);
+		printf("%d\n".ptr, got as c.int);
 	}
 	return 0;
 }

@@ -2,7 +2,9 @@
 //! interface. A call on the class reaches the first, and a call through the
 //! interface the second.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 abstract class Reader
 {
@@ -37,6 +39,6 @@ fn through(r: *Reader) -> int
 fn main() -> int
 {
 	let b = Both { };
-	printf("%d %d\n".ptr, b.get() as c_int, through(&b.r) as c_int);
+	printf("%d %d\n".ptr, b.get() as c.int, through(&b.r) as c.int);
 	return 0;
 }

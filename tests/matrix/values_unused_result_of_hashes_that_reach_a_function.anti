@@ -4,9 +4,10 @@
 //! class below may replace, and a `Regex` as a field, whose hash is a function
 //! of the runtime. The program prints one line per form.
 
+import anti.c;
 import anti.regex;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 class Plain
 {

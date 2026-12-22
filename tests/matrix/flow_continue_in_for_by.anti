@@ -1,7 +1,9 @@
 //! A `continue` in a `for` with a step goes on with the next value of the step,
 //! forwards and with `by -3`.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 fn main() -> int
 {
@@ -19,6 +21,6 @@ fn main() -> int
 		}
 		down = down * 10 + i;
 	}
-	printf("%d %d\n".ptr, up as c_int, down as c_int);
+	printf("%d %d\n".ptr, up as c.int, down as c.int);
 	return 0;
 }

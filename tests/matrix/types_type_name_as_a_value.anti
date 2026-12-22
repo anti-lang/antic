@@ -1,0 +1,8 @@
+//! A type name of `anti.lang` is no value.
+
+fn main() -> int
+{
+	let a = int;
+	let b = str.len;
+	return u8(3);
+}

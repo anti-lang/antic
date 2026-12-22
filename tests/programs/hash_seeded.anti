@@ -3,9 +3,10 @@
 //! collections keep their buckets by it, so the values are pinned on every
 //! target. The seed 0 and a key of 0 are among them.
 
+import anti.c;
 import anti.lang;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 fn show(hash: u64, with: u64)
 {

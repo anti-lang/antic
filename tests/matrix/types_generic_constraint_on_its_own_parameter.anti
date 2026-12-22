@@ -2,7 +2,9 @@
 //! argument of the parameter in its place, so a class that implements
 //! `Before<Num>` meets it for `T = Num`.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 abstract class Before<U>
 {
@@ -32,7 +34,7 @@ fn main() -> int
 {
 	let a = alloc Num { v: 7 };
 	let b = alloc Num { v: 3 };
-	printf("%d\n".ptr, first<Num>(a, b).v as c_int);
+	printf("%d\n".ptr, first<Num>(a, b).v as c.int);
 	delete(a);
 	delete(b);
 	return 0;

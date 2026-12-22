@@ -1,11 +1,13 @@
 //! A function that returns `never` does not convert to a function type that
 //! returns.
 
-extern fn exit(code: c_int) -> never;
+import anti.c;
+
+extern fn exit(code: c.int) -> never;
 
 fn die(n: int) -> never
 {
-	exit(n as c_int);
+	exit(n as c.int);
 }
 
 fn run(f: fn(int))

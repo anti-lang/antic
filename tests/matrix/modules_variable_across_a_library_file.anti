@@ -4,19 +4,20 @@
 //! reads. [P-5]
 // done: P-5 libfile generic
 
+import anti.c;
 import matrix.modules_variable_across_a_library_file_lib as lib;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 fn main() -> int
 {
-	printf("read %d\n".ptr, lib.count as c_int);
+	printf("read %d\n".ptr, lib.count as c.int);
 	lib.count = 10;
 	lib.count += 2;
-	printf("written %d %d\n".ptr, lib.count as c_int, lib.current() as c_int);
-	printf("bump %d\n".ptr, lib.bump(1) as c_int);
-	printf("copy %d\n".ptr, lib.bump_by<i64>() as c_int);
-	printf("copy %d\n".ptr, lib.bump_by<i16>() as c_int);
-	printf("bump %d\n".ptr, lib.bump(0) as c_int);
+	printf("written %d %d\n".ptr, lib.count as c.int, lib.current() as c.int);
+	printf("bump %d\n".ptr, lib.bump(1) as c.int);
+	printf("copy %d\n".ptr, lib.bump_by<i64>() as c.int);
+	printf("copy %d\n".ptr, lib.bump_by<i16>() as c.int);
+	printf("bump %d\n".ptr, lib.bump(0) as c.int);
 	return 0;
 }

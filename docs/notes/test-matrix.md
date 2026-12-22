@@ -17,7 +17,8 @@ of its open cells. It names each test in its cell in the same commit.
 The constructs come from the sources of the front end:
 
 - `src/antic/lexer.c` holds the table `kinds`, with every keyword and every
-  symbol, the list `reserved` and the table `string_prefixes`.
+  symbol, and the table `string_prefixes`. `type_names` of
+  `src/antic/types.c` holds the names of the types.
 - `src/antic/parser.c`, `parser_item.c`, `parser_decl.c`, `parser_stmt.c`,
   `parser_expr.c`, `parser_type.c` and `parser_clause.c` build the tree.
 - `src/antic/ast.h` names the node kinds, and each list below says which
@@ -58,20 +59,22 @@ Three limits of this reading matter to a matrix step:
 
 ### Keywords and symbols
 
-`src/antic/lexer.c` holds 79 keywords in `kinds`:
+`src/antic/lexer.c` holds the 41 words of `L-10` in `kinds`:
 
-`as` `break` `const` `continue` `do` `else` `export` `extern` `fn` `if`
-`import` `let` `pub` `return` `struct` `while` `union` `true` `false` `none`
-`alloc` `free` `size_of` `bool` `byte` `char` `f32` `f64` `float` `i8`
-`i16` `i32` `i64` `int` `str` `u8` `u16` `u32` `u64` `uint` `c_char`
-`c_double` `c_float` `c_int` `c_longlong` `c_short` `c_size_t` `c_uchar`
-`c_uint` `c_ulonglong` `c_ushort` `c_long` `c_ulong` `c_wchar` `worker`
-`self` `abstract` `concrete` `enum` `inherits` `class`
-`super` `is` `dup` `delete` `destroy` `static` `assert` `switch` `for` `defer`
-`implements` `catch` `try` `yield` `tests`
-`fail` `here` `atomic`
+`abstract` `alloc` `as` `assert` `break` `catch` `class` `concrete` `const`
+`continue` `defer` `delete` `do` `else` `enum` `export` `extern` `fail`
+`false` `fn` `for` `if` `implements` `import` `in` `inherits` `interface`
+`let` `none` `pub` `return` `self` `size_of` `struct` `switch` `tests`
+`true` `try` `union` `while` `yield`
 
-It reserves one more word, `thread`, which is no keyword and no name.
+Seven words of v1 stay beside them until their steps: `atomic` `destroy`
+`dup` `free` `here` `is` `static`.
+
+`src/antic/types.c` holds the names of the types in `type_names`. The 15 of
+`anti.lang` are `bool` `byte` `char` `f32` `f64` `i8` `i16` `i32` `i64`
+`int` `str` `u8` `u16` `u32` `u64`, and the 14 of `anti.c` are `c.char`
+`c.uchar` `c.short` `c.ushort` `c.int` `c.uint` `c.long` `c.ulong`
+`c.longlong` `c.ulonglong` `c.size_t` `c.float` `c.double` `c.wchar`.
 
 The 56 symbols of `kinds`:
 
@@ -99,8 +102,8 @@ asks for it with `parser_is_word`:
 | `parser.c` | `framework`, `link`, `linux` |
 | `parser_clause.c` | `allow` |
 | `parser_decl.c` | `allow`, `keep`, `lent`, `may`, `never`, `operator`, `own`, `packed` |
-| `parser_item.c` | `align`, `may`, `operator`, `own`, `packed` |
-| `parser_stmt.c` | `by`, `fatal`, `in` |
+| `parser_item.c` | `align`, `may`, `operator`, `own`, `packed`, `worker` |
+| `parser_stmt.c` | `by`, `fatal` |
 | `parser_type.c` | `lent`, `may`, `own` |
 
 ### Items
@@ -305,7 +308,7 @@ result of an exported function and of a callback.
 
 | Form | Node kind |
 |---|---|
-| `int`, `u8`, `f32`, `str`, `c_int` and the other built-in names | `TYPEX_BUILTIN` |
+| `int`, `u8`, `f32`, `str`, `c.int` and the other built-in names | `TYPEX_BUILTIN` |
 | `Name`, `module.Name`, `Name<A, B>` | `TYPEX_NAMED` |
 | `*T`, `?*T` | `TYPEX_POINTER` |
 | `[N]T` | `TYPEX_ARRAY` |, slice literal `matrix/types_forms`, call `matrix/types_forms` | none |
@@ -364,8 +367,8 @@ apart, and marks of `struct type` and of a symbol split them further:
 | Kind | Read from |
 |---|---|
 | `i8`, `i16`, `i32`, `i64` and `int` | `TYPE_I8` to `TYPE_I64`, `types_is_signed` |
-| `u8`, `u16`, `u32`, `u64`, `uint` and `byte` | `TYPE_U8` to `TYPE_U64`, `types_is_integer` |
-| the C types, `c_int` to `c_wchar` | `TYPE_CLONG`, `TYPE_CULONG`, `TYPE_CWCHAR`, and the width of the others |
+| `u8`, `u16`, `u32`, `u64` and `byte` | `TYPE_U8` to `TYPE_U64`, `types_is_integer` |
+| the C types, `c.int` to `c.wchar` | `TYPE_CLONG`, `TYPE_CULONG`, `TYPE_CWCHAR`, and the width of the others |
 | `f32` and `f64` | `TYPE_F32`, `TYPE_F64`, `types_is_float` |
 | `bool` and `char` | `TYPE_BOOL`, `TYPE_CHAR` |
 | `str` | `TYPE_STR` |
@@ -406,7 +409,7 @@ matrix instead of a kind:
 - An atomic is the rows "`atomic` field" and "atomic `load`" to
   "atomic `compare_swap`".
 - A closure is the row "anonymous function" and the context "closure".
-- A C type prints as the integer of its width, so `c_int` counts as `i32`.
+- A C type prints as the integer of its width, so `c.int` counts as `i32`.
 
 ## The matrix
 
@@ -707,8 +710,9 @@ read a cell it wrote:
 
 The expected output of a generated program comes from a model of the rule
 in the generator, never from a run. `i64` and `int` are one type, as are
-`u64` and `uint` and `u8` and `byte`, and each spelling has its lines.
-The row of the character literal named `byte` twice, so the kinds of the
+`u8` and `byte`, and each spelling has its lines.
+`c.int` and the other names of C of v1 are `c.int` and its like since
+`L-12` and `P-9`. The row of the character literal named `byte` twice, so the kinds of the
 area count one less than before.
 
 The tests of the step beside the cells, where two rules of the checker or
@@ -1506,8 +1510,8 @@ In one file, the refusals of `tests/matrix/`:
 
 C in both directions:
 
-- `program_abi_ctypes`, with `_dev` and `_memory_checks`: each of `c_char`
-  to `c_wchar`, `c_float` and `c_double` to a function of C and back. A
+- `program_abi_ctypes`, with `_dev` and `_memory_checks`: each of `c.char`
+  to `c.wchar`, `c.float` and `c.double` to a function of C and back. A
   type crosses alone, at its limits, among fourteen arguments and in a
   struct by value. It crosses through a pointer, through a callback and as
   a variadic argument as well. C then calls fourteen functions the program

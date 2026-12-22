@@ -1,9 +1,10 @@
 //! `==` compares a pointer to a derived class on the left with a pointer to its
 //! base on the right. Each line of the output names the pair and the result.
 
+import anti.c;
 import anti.lang;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 class Base
 {
@@ -16,7 +17,7 @@ class Derived inherits Base
 
 fn show(label: str, hit: bool)
 {
-	printf("%.*s %d\n".ptr, label.len as c_int, label.ptr, hit as c_int);
+	printf("%.*s %d\n".ptr, label.len as c.int, label.ptr, hit as c.int);
 }
 
 fn main() -> int

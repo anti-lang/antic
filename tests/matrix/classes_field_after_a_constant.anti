@@ -1,7 +1,9 @@
 //! The members of a class body stand in any order: a field follows a constant,
 //! a static field and a function.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 class Mixed
 {
@@ -21,6 +23,6 @@ class Mixed
 fn main() -> int
 {
 	let m = Mixed { };
-	printf("%d\n".ptr, m.sum() as c_int);
+	printf("%d\n".ptr, m.sum() as c.int);
 	return 0;
 }

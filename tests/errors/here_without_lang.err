@@ -1,0 +1,1 @@
+here_without_lang.anti:6:10: error: `here` gives an `anti.lang.SourceLocation`, and no search root holds `anti.lang`

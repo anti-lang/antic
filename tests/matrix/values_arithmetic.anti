@@ -3,9 +3,10 @@
 //! construct in each place is a function of its own, named after both, and the
 //! program prints one line per construct, place and input.
 
+import anti.c;
 import anti.lang;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 class Task
 {
@@ -260,93 +261,93 @@ fn main() -> int
 	{
 	}
 	{
-		printf("wrapping arm %d\n".ptr, in_arm_wrapping(0) as c_int);
-		printf("wrapping arm %d\n".ptr, in_arm_wrapping(1) as c_int);
-		printf("wrapping arm %d\n".ptr, in_arm_wrapping(2) as c_int);
-		printf("wrapping arm %d\n".ptr, in_arm_wrapping(3) as c_int);
-		printf("wrapping arm %d\n".ptr, in_arm_wrapping(4) as c_int);
-		printf("wrapping if_let %d\n".ptr, in_if_let_wrapping(0) as c_int);
-		printf("wrapping if_let %d\n".ptr, in_if_let_wrapping(1) as c_int);
-		printf("wrapping if_let %d\n".ptr, in_if_let_wrapping(2) as c_int);
-		printf("wrapping if_let %d\n".ptr, in_if_let_wrapping(3) as c_int);
-		printf("wrapping if_let %d\n".ptr, in_if_let_wrapping(4) as c_int);
+		printf("wrapping arm %d\n".ptr, in_arm_wrapping(0) as c.int);
+		printf("wrapping arm %d\n".ptr, in_arm_wrapping(1) as c.int);
+		printf("wrapping arm %d\n".ptr, in_arm_wrapping(2) as c.int);
+		printf("wrapping arm %d\n".ptr, in_arm_wrapping(3) as c.int);
+		printf("wrapping arm %d\n".ptr, in_arm_wrapping(4) as c.int);
+		printf("wrapping if_let %d\n".ptr, in_if_let_wrapping(0) as c.int);
+		printf("wrapping if_let %d\n".ptr, in_if_let_wrapping(1) as c.int);
+		printf("wrapping if_let %d\n".ptr, in_if_let_wrapping(2) as c.int);
+		printf("wrapping if_let %d\n".ptr, in_if_let_wrapping(3) as c.int);
+		printf("wrapping if_let %d\n".ptr, in_if_let_wrapping(4) as c.int);
 		let deferred = 0;
 		in_defer_wrapping(1, &deferred);
-		printf("wrapping defer %d\n".ptr, deferred as c_int);
+		printf("wrapping defer %d\n".ptr, deferred as c.int);
 		in_defer_wrapping(2, &deferred);
-		printf("wrapping defer %d\n".ptr, deferred as c_int);
+		printf("wrapping defer %d\n".ptr, deferred as c.int);
 		in_defer_wrapping(3, &deferred);
-		printf("wrapping defer %d\n".ptr, deferred as c_int);
+		printf("wrapping defer %d\n".ptr, deferred as c.int);
 		in_defer_wrapping(4, &deferred);
-		printf("wrapping defer %d\n".ptr, deferred as c_int);
-		printf("wrapping catch %d\n".ptr, in_catch_wrapping(0) as c_int);
-		printf("wrapping catch %d\n".ptr, in_catch_wrapping(1) as c_int);
-		printf("wrapping catch %d\n".ptr, in_catch_wrapping(2) as c_int);
-		printf("wrapping catch %d\n".ptr, in_catch_wrapping(3) as c_int);
-		printf("wrapping catch %d\n".ptr, in_catch_wrapping(4) as c_int);
-		printf("wrapping closure %d\n".ptr, in_closure_wrapping(1) as c_int);
-		printf("wrapping closure %d\n".ptr, in_closure_wrapping(2) as c_int);
-		printf("wrapping closure %d\n".ptr, in_closure_wrapping(3) as c_int);
-		printf("wrapping closure %d\n".ptr, in_closure_wrapping(4) as c_int);
+		printf("wrapping defer %d\n".ptr, deferred as c.int);
+		printf("wrapping catch %d\n".ptr, in_catch_wrapping(0) as c.int);
+		printf("wrapping catch %d\n".ptr, in_catch_wrapping(1) as c.int);
+		printf("wrapping catch %d\n".ptr, in_catch_wrapping(2) as c.int);
+		printf("wrapping catch %d\n".ptr, in_catch_wrapping(3) as c.int);
+		printf("wrapping catch %d\n".ptr, in_catch_wrapping(4) as c.int);
+		printf("wrapping closure %d\n".ptr, in_closure_wrapping(1) as c.int);
+		printf("wrapping closure %d\n".ptr, in_closure_wrapping(2) as c.int);
+		printf("wrapping closure %d\n".ptr, in_closure_wrapping(3) as c.int);
+		printf("wrapping closure %d\n".ptr, in_closure_wrapping(4) as c.int);
 		task.n = 1;
-		printf("wrapping worker %d\n".ptr, in_worker_wrapping(task) as c_int);
+		printf("wrapping worker %d\n".ptr, in_worker_wrapping(task) as c.int);
 		task.n = 2;
-		printf("wrapping worker %d\n".ptr, in_worker_wrapping(task) as c_int);
+		printf("wrapping worker %d\n".ptr, in_worker_wrapping(task) as c.int);
 		task.n = 3;
-		printf("wrapping worker %d\n".ptr, in_worker_wrapping(task) as c_int);
+		printf("wrapping worker %d\n".ptr, in_worker_wrapping(task) as c.int);
 		task.n = 4;
-		printf("wrapping worker %d\n".ptr, in_worker_wrapping(task) as c_int);
-		printf("wrapping generic %d %d\n".ptr, in_generic_wrapping<int>(1) as c_int,
-			in_generic_wrapping<str>(1) as c_int);
-		printf("wrapping generic %d %d\n".ptr, in_generic_wrapping<int>(2) as c_int,
-			in_generic_wrapping<str>(2) as c_int);
-		printf("wrapping generic %d %d\n".ptr, in_generic_wrapping<int>(3) as c_int,
-			in_generic_wrapping<str>(3) as c_int);
-		printf("wrapping generic %d %d\n".ptr, in_generic_wrapping<int>(4) as c_int,
-			in_generic_wrapping<str>(4) as c_int);
+		printf("wrapping worker %d\n".ptr, in_worker_wrapping(task) as c.int);
+		printf("wrapping generic %d %d\n".ptr, in_generic_wrapping<int>(1) as c.int,
+			in_generic_wrapping<str>(1) as c.int);
+		printf("wrapping generic %d %d\n".ptr, in_generic_wrapping<int>(2) as c.int,
+			in_generic_wrapping<str>(2) as c.int);
+		printf("wrapping generic %d %d\n".ptr, in_generic_wrapping<int>(3) as c.int,
+			in_generic_wrapping<str>(3) as c.int);
+		printf("wrapping generic %d %d\n".ptr, in_generic_wrapping<int>(4) as c.int,
+			in_generic_wrapping<str>(4) as c.int);
 		let outer = Outer_wrapping { };
-		printf("wrapping nested %d\n".ptr, outer.go(1) as c_int);
-		printf("wrapping nested %d\n".ptr, outer.go(2) as c_int);
-		printf("wrapping nested %d\n".ptr, outer.go(3) as c_int);
-		printf("wrapping nested %d\n".ptr, outer.go(4) as c_int);
+		printf("wrapping nested %d\n".ptr, outer.go(1) as c.int);
+		printf("wrapping nested %d\n".ptr, outer.go(2) as c.int);
+		printf("wrapping nested %d\n".ptr, outer.go(3) as c.int);
+		printf("wrapping nested %d\n".ptr, outer.go(4) as c.int);
 	}
 
 	{
-		printf("unary arm %d\n".ptr, in_arm_unary(0) as c_int);
-		printf("unary arm %d\n".ptr, in_arm_unary(1) as c_int);
-		printf("unary arm %d\n".ptr, in_arm_unary(2) as c_int);
-		printf("unary arm %d\n".ptr, in_arm_unary(3) as c_int);
-		printf("unary arm %d\n".ptr, in_arm_unary(4) as c_int);
-		printf("unary if_let %d\n".ptr, in_if_let_unary(0) as c_int);
-		printf("unary if_let %d\n".ptr, in_if_let_unary(1) as c_int);
-		printf("unary if_let %d\n".ptr, in_if_let_unary(2) as c_int);
-		printf("unary if_let %d\n".ptr, in_if_let_unary(3) as c_int);
-		printf("unary if_let %d\n".ptr, in_if_let_unary(4) as c_int);
+		printf("unary arm %d\n".ptr, in_arm_unary(0) as c.int);
+		printf("unary arm %d\n".ptr, in_arm_unary(1) as c.int);
+		printf("unary arm %d\n".ptr, in_arm_unary(2) as c.int);
+		printf("unary arm %d\n".ptr, in_arm_unary(3) as c.int);
+		printf("unary arm %d\n".ptr, in_arm_unary(4) as c.int);
+		printf("unary if_let %d\n".ptr, in_if_let_unary(0) as c.int);
+		printf("unary if_let %d\n".ptr, in_if_let_unary(1) as c.int);
+		printf("unary if_let %d\n".ptr, in_if_let_unary(2) as c.int);
+		printf("unary if_let %d\n".ptr, in_if_let_unary(3) as c.int);
+		printf("unary if_let %d\n".ptr, in_if_let_unary(4) as c.int);
 		let deferred = 0;
 		in_defer_unary(1, &deferred);
-		printf("unary defer %d\n".ptr, deferred as c_int);
+		printf("unary defer %d\n".ptr, deferred as c.int);
 		in_defer_unary(2, &deferred);
-		printf("unary defer %d\n".ptr, deferred as c_int);
+		printf("unary defer %d\n".ptr, deferred as c.int);
 		in_defer_unary(3, &deferred);
-		printf("unary defer %d\n".ptr, deferred as c_int);
+		printf("unary defer %d\n".ptr, deferred as c.int);
 		in_defer_unary(4, &deferred);
-		printf("unary defer %d\n".ptr, deferred as c_int);
+		printf("unary defer %d\n".ptr, deferred as c.int);
 		let outer = Outer_unary { };
-		printf("unary nested %d\n".ptr, outer.go(1) as c_int);
-		printf("unary nested %d\n".ptr, outer.go(2) as c_int);
-		printf("unary nested %d\n".ptr, outer.go(3) as c_int);
-		printf("unary nested %d\n".ptr, outer.go(4) as c_int);
+		printf("unary nested %d\n".ptr, outer.go(1) as c.int);
+		printf("unary nested %d\n".ptr, outer.go(2) as c.int);
+		printf("unary nested %d\n".ptr, outer.go(3) as c.int);
+		printf("unary nested %d\n".ptr, outer.go(4) as c.int);
 	}
 	{
 		let deferred = 0;
 		in_defer_as(1, &deferred);
-		printf("as defer %d\n".ptr, deferred as c_int);
+		printf("as defer %d\n".ptr, deferred as c.int);
 		in_defer_as(2, &deferred);
-		printf("as defer %d\n".ptr, deferred as c_int);
+		printf("as defer %d\n".ptr, deferred as c.int);
 		in_defer_as(3, &deferred);
-		printf("as defer %d\n".ptr, deferred as c_int);
+		printf("as defer %d\n".ptr, deferred as c.int);
 		in_defer_as(4, &deferred);
-		printf("as defer %d\n".ptr, deferred as c_int);
+		printf("as defer %d\n".ptr, deferred as c.int);
 	}
 	delete(task);
 	return 0;

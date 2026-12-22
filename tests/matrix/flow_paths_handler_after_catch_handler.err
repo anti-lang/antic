@@ -1,1 +1,1 @@
-flow_paths_handler_after_catch_handler.anti:26:19: error: the handler of a value can reach its end without `yield`
+flow_paths_handler_after_catch_handler.anti:27:19: error: the handler of a value can reach its end without `yield`

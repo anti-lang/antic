@@ -5,14 +5,15 @@
 //! `bool` and a struct. The entries stand in the order they were set. `to_text`
 //! writes a struct as its fields.
 
+import anti.c;
 import anti.collection.{Map};
 import anti.text;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 fn show(s: str)
 {
-	printf("%.*s\n".ptr, s.len as c_int, s.ptr);
+	printf("%.*s\n".ptr, s.len as c.int, s.ptr);
 	free(s.ptr);
 }
 

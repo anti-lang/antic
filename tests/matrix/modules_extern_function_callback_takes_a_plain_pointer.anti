@@ -1,6 +1,8 @@
 //! Every pointer of an `extern fn` is `?*T`, those of a callback included.
 
-extern fn each(f: fn(*c_int) -> c_int) -> c_int;
+import anti.c;
+
+extern fn each(f: fn(*c.int) -> c.int) -> c.int;
 
 fn main() -> int
 {

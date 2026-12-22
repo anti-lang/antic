@@ -1,9 +1,10 @@
 //! One seed gives one sequence, and two generators of one seed agree. `below`
 //! stays inside its limit and `fraction` inside the unit range.
+import anti.c;
 import anti.io;
 import anti.random;
 
-extern fn printf(fmt: ?*byte, ...) -> c_int;
+extern fn printf(fmt: ?*byte, ...) -> c.int;
 
 fn main() -> int
 {

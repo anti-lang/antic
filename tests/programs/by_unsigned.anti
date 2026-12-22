@@ -3,7 +3,9 @@
 //! An unsigned range that crosses 2^63 compares its values unsigned, and a
 //! signed step of `-2^63` walks down.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 fn main() -> int
 {
@@ -19,7 +21,7 @@ fn main() -> int
 	printf("\n".ptr);
 	printf("bytes:".ptr);
 	for i in 126 as u8..130 {
-		printf(" %u".ptr, i as c_uint);
+		printf(" %u".ptr, i as c.uint);
 	}
 	printf("\n".ptr);
 	printf("lowest:".ptr);

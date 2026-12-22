@@ -6,9 +6,10 @@
 //! program prints one line per place and input. `!=` is the opposite of `eq`,
 //! `>` swaps the operands of `lt`, and `<=` and `>=` derive from it.
 
+import anti.c;
 import anti.lang;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 class Task
 {
@@ -90,7 +91,7 @@ fn in_function(e: *Env, k: int) -> int
 	let other = Plain { a: k, b: 2 } != Plain { a: k, b: 3 };
 	let hashed = Vec { x: k, y: 2 }.hash() == Vec { x: k, y: 2 }.hash();
 	let called = m.add(m).cents == 2 * m.cents;
-	for i, flag in[above, below, near, far, more, same, other, hashed, called] {
+	for i, flag in [above, below, near, far, more, same, other, hashed, called] {
 		if flag {
 			acc += 1000 << i;
 		}
@@ -119,7 +120,7 @@ class Host
 		let other = Plain { a: k, b: 2 } != Plain { a: k, b: 3 };
 		let hashed = Vec { x: k, y: 2 }.hash() == Vec { x: k, y: 2 }.hash();
 		let called = m.add(m).cents == 2 * m.cents;
-		for i, flag in[above, below, near, far, more, same, other, hashed, called] {
+		for i, flag in [above, below, near, far, more, same, other, hashed, called] {
 			if flag {
 				acc += 1000 << i;
 			}
@@ -147,7 +148,7 @@ fn in_loop(e: *Env, k: int) -> int
 		let other = Plain { a: k, b: 2 } != Plain { a: k, b: 3 };
 		let hashed = Vec { x: k, y: 2 }.hash() == Vec { x: k, y: 2 }.hash();
 		let called = m.add(m).cents == 2 * m.cents;
-		for i, flag in[above, below, near, far, more, same, other, hashed, called] {
+		for i, flag in [above, below, near, far, more, same, other, hashed, called] {
 			if flag {
 				acc += 1000 << i;
 			}
@@ -176,7 +177,7 @@ fn in_arm(e: *Env, k: int) -> int
 			let other = Plain { a: k, b: 2 } != Plain { a: k, b: 3 };
 			let hashed = Vec { x: k, y: 2 }.hash() == Vec { x: k, y: 2 }.hash();
 			let called = m.add(m).cents == 2 * m.cents;
-			for i, flag in[above, below, near, far, more, same, other, hashed, called] {
+			for i, flag in [above, below, near, far, more, same, other, hashed, called] {
 				if flag {
 					acc += 1000 << i;
 				}
@@ -212,7 +213,7 @@ fn in_if_let(e: *Env, start: int) -> int
 		let other = Plain { a: k, b: 2 } != Plain { a: k, b: 3 };
 		let hashed = Vec { x: k, y: 2 }.hash() == Vec { x: k, y: 2 }.hash();
 		let called = m.add(m).cents == 2 * m.cents;
-		for i, flag in[above, below, near, far, more, same, other, hashed, called] {
+		for i, flag in [above, below, near, far, more, same, other, hashed, called] {
 			if flag {
 				acc += 1000 << i;
 			}
@@ -242,7 +243,7 @@ fn in_defer(e: *Env, k: int, out: *int)
 		let other = Plain { a: k, b: 2 } != Plain { a: k, b: 3 };
 		let hashed = Vec { x: k, y: 2 }.hash() == Vec { x: k, y: 2 }.hash();
 		let called = m.add(m).cents == 2 * m.cents;
-		for i, flag in[above, below, near, far, more, same, other, hashed, called] {
+		for i, flag in [above, below, near, far, more, same, other, hashed, called] {
 			if flag {
 				acc += 1000 << i;
 			}
@@ -274,7 +275,7 @@ fn in_catch(e: *Env, k: int) -> int
 		let other = Plain { a: k, b: 2 } != Plain { a: k, b: 3 };
 		let hashed = Vec { x: k, y: 2 }.hash() == Vec { x: k, y: 2 }.hash();
 		let called = m.add(m).cents == 2 * m.cents;
-		for i, flag in[above, below, near, far, more, same, other, hashed, called] {
+		for i, flag in [above, below, near, far, more, same, other, hashed, called] {
 			if flag {
 				acc += 1000 << i;
 			}
@@ -306,7 +307,7 @@ fn in_closure(e: *Env, start: int) -> int
 		let other = Plain { a: k, b: 2 } != Plain { a: k, b: 3 };
 		let hashed = Vec { x: k, y: 2 }.hash() == Vec { x: k, y: 2 }.hash();
 		let called = m.add(m).cents == 2 * m.cents;
-		for i, flag in[above, below, near, far, more, same, other, hashed, called] {
+		for i, flag in [above, below, near, far, more, same, other, hashed, called] {
 			if flag {
 				acc += 1000 << i;
 			}
@@ -336,7 +337,7 @@ worker fn in_worker(t: *Task) -> int
 	let other = Plain { a: k, b: 2 } != Plain { a: k, b: 3 };
 	let hashed = Vec { x: k, y: 2 }.hash() == Vec { x: k, y: 2 }.hash();
 	let called = m.add(m).cents == 2 * m.cents;
-	for i, flag in[above, below, near, far, more, same, other, hashed, called] {
+	for i, flag in [above, below, near, far, more, same, other, hashed, called] {
 		if flag {
 			acc += 1000 << i;
 		}
@@ -369,7 +370,7 @@ fn in_generic<T>(e: *Env, k: int) -> int
 	let other = Plain { a: k, b: 2 } != Plain { a: k, b: 3 };
 	let hashed = Vec { x: k, y: 2 }.hash() == Vec { x: k, y: 2 }.hash();
 	let called = m.add(m).cents == 2 * m.cents;
-	for i, flag in[above, below, near, far, more, same, other, hashed, called] {
+	for i, flag in [above, below, near, far, more, same, other, hashed, called] {
 		if flag {
 			acc += 1000 << i;
 		}
@@ -398,7 +399,7 @@ class Inner
 		let other = Plain { a: k, b: 2 } != Plain { a: k, b: 3 };
 		let hashed = Vec { x: k, y: 2 }.hash() == Vec { x: k, y: 2 }.hash();
 		let called = m.add(m).cents == 2 * m.cents;
-		for i, flag in[above, below, near, far, more, same, other, hashed, called] {
+		for i, flag in [above, below, near, far, more, same, other, hashed, called] {
 			if flag {
 				acc += 1000 << i;
 			}
@@ -425,19 +426,19 @@ fn main() -> int
 	let host = Host { base: 0 };
 	let outer = Outer { };
 	for k in 1..3 {
-		printf("function %d %d\n".ptr, k as c_int, in_function(e, k) as c_int);
-		printf("method %d %d\n".ptr, k as c_int, host.in_method(e, k) as c_int);
-		printf("loop %d %d\n".ptr, k as c_int, in_loop(e, k) as c_int);
-		printf("arm %d %d\n".ptr, k as c_int, in_arm(e, k) as c_int);
-		printf("if_let %d %d\n".ptr, k as c_int, in_if_let(e, k) as c_int);
+		printf("function %d %d\n".ptr, k as c.int, in_function(e, k) as c.int);
+		printf("method %d %d\n".ptr, k as c.int, host.in_method(e, k) as c.int);
+		printf("loop %d %d\n".ptr, k as c.int, in_loop(e, k) as c.int);
+		printf("arm %d %d\n".ptr, k as c.int, in_arm(e, k) as c.int);
+		printf("if_let %d %d\n".ptr, k as c.int, in_if_let(e, k) as c.int);
 		let deferred = 0;
 		in_defer(e, k, &deferred);
-		printf("defer %d %d\n".ptr, k as c_int, deferred as c_int);
-		printf("catch %d %d\n".ptr, k as c_int, in_catch(e, k) as c_int);
-		printf("closure %d %d\n".ptr, k as c_int, in_closure(e, k) as c_int);
-		printf("worker %d %d\n".ptr, k as c_int, run_worker(e, k) as c_int);
-		printf("generic %d %d\n".ptr, k as c_int, in_generic<i32>(e, k) as c_int);
-		printf("nested %d %d\n".ptr, k as c_int, outer.go(e, k) as c_int);
+		printf("defer %d %d\n".ptr, k as c.int, deferred as c.int);
+		printf("catch %d %d\n".ptr, k as c.int, in_catch(e, k) as c.int);
+		printf("closure %d %d\n".ptr, k as c.int, in_closure(e, k) as c.int);
+		printf("worker %d %d\n".ptr, k as c.int, run_worker(e, k) as c.int);
+		printf("generic %d %d\n".ptr, k as c.int, in_generic<i32>(e, k) as c.int);
+		printf("nested %d %d\n".ptr, k as c.int, outer.go(e, k) as c.int);
 	}
 	free(e);
 	delete(task);

@@ -5,7 +5,9 @@
 //! leaves alive and the count of the teardowns of the keys, which a second
 //! teardown of the same key would raise.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 class Leaf
 {
@@ -88,8 +90,8 @@ fn copied<T>(own x: T) -> T
 
 fn check(name: str)
 {
-	printf("%.*s: torn %d, leaves %d\n".ptr, name.len as c_int, name.ptr,
-		Key.torn.load() as c_int, Leaf.live.load() as c_int);
+	printf("%.*s: torn %d, leaves %d\n".ptr, name.len as c.int, name.ptr,
+		Key.torn.load() as c.int, Leaf.live.load() as c.int);
 }
 
 fn main() -> int
@@ -98,29 +100,29 @@ fn main() -> int
 	check("relet");
 	{
 		let k = relet_back<Key>(key(2));
-		printf("relet back %d\n".ptr, k.number() as c_int);
+		printf("relet back %d\n".ptr, k.number() as c.int);
 	}
 	check("relet back");
 	{
 		let k = assign<Key>(key(3), key(4));
-		printf("assign %d\n".ptr, k.number() as c_int);
+		printf("assign %d\n".ptr, k.number() as c.int);
 	}
 	check("assign");
 	{
 		let t = pair<Key>(key(5));
-		printf("pair %d %d\n".ptr, t.0.number() as c_int, t.1 as c_int);
+		printf("pair %d %d\n".ptr, t.0.number() as c.int, t.1 as c.int);
 	}
 	check("pair");
 	{
 		let k = copied<Key>(key(6));
 		// The copy of the key made a leaf, which no constructor counted.
 		Leaf.live.add(1);
-		printf("copied %d\n".ptr, k.number() as c_int);
+		printf("copied %d\n".ptr, k.number() as c.int);
 	}
 	check("copied");
 	relet<int>(7);
-	printf("plain %d %d %d\n".ptr, relet_back<int>(8) as c_int,
-		assign<int>(9, 10) as c_int, copied<int>(11) as c_int);
+	printf("plain %d %d %d\n".ptr, relet_back<int>(8) as c.int,
+		assign<int>(9, 10) as c.int, copied<int>(11) as c.int);
 	check("plain");
 	return 0;
 }

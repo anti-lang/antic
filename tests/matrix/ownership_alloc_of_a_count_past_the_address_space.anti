@@ -2,7 +2,9 @@
 //! space gives `none`: 2^61 values of 8 bytes are 2^64 bytes. The program
 //! writes the first value when it gets memory.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 fn count(k: int) -> int
 {
@@ -16,7 +18,7 @@ fn main() -> int
 		return 0;
 	};
 	q[0] = 7;
-	printf("a count of 2^61: memory, %d\n".ptr, q[0] as c_int);
+	printf("a count of 2^61: memory, %d\n".ptr, q[0] as c.int);
 	free(q);
 	return 0;
 }

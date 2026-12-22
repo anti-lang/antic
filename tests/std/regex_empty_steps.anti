@@ -5,21 +5,22 @@
 //! one byte, since its data holds no characters, where a text pattern steps one
 //! character.
 
+import anti.c;
 import anti.lang;
 import anti.regex;
 import anti.text;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 fn count_text(label: str, pattern: str, s: str)
 {
 	let r = regex.compile(pattern) catch fatal;
 	let found = regex.find_all(s, r) catch fatal;
-	printf("%.*s".ptr, label.len as c_int, label.ptr);
+	printf("%.*s".ptr, label.len as c.int, label.ptr);
 	let at = 0;
 	for m in found {
 		at = at + m.pre.len;
-		printf(" %d".ptr, at as c_int);
+		printf(" %d".ptr, at as c.int);
 		at = at + m.all.len;
 	}
 	printf("\n".ptr);
@@ -37,7 +38,7 @@ fn main() -> int
 	let at = 0;
 	for m in found {
 		at = at + m.pre.len;
-		printf(" %d".ptr, at as c_int);
+		printf(" %d".ptr, at as c.int);
 		at = at + m.all.len;
 	}
 	printf("\n".ptr);

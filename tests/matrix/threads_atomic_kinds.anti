@@ -4,7 +4,9 @@
 //! arithmetic. A `bool` takes `and` and `or` as well. Each line holds what the
 //! operations gave, in the order the program wrote them.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 class Cells
 {
@@ -17,7 +19,7 @@ class Cells
 	pub atomic v_u16: u16 = 0,
 	pub atomic v_u32: u32 = 0,
 	pub atomic v_u64: u64 = 0,
-	pub atomic v_uint: uint = 0,
+	pub atomic v_uint: u64 = 0,
 	pub atomic v_byte: byte = 0,
 	pub atomic on: bool = false,
 	pub atomic letter: char = 'a',
@@ -49,7 +51,7 @@ fn of_i8(c: *Cells)
 	let field_second = c.v_i8.compare_swap(11, 0);
 	printf("i8 field %lld %lld %lld %lld %lld %d %d %lld\n".ptr, field_swapped as i64,
 		field_added as i64, field_subtracted as i64, field_masked as i64, field_joined as i64,
-		field_first as c_int, field_second as c_int, c.v_i8.load() as i64);
+		field_first as c.int, field_second as c.int, c.v_i8.load() as i64);
 }
 
 fn of_i16(c: *Cells)
@@ -64,7 +66,7 @@ fn of_i16(c: *Cells)
 	let field_second = c.v_i16.compare_swap(11, 0);
 	printf("i16 field %lld %lld %lld %lld %lld %d %d %lld\n".ptr, field_swapped as i64,
 		field_added as i64, field_subtracted as i64, field_masked as i64, field_joined as i64,
-		field_first as c_int, field_second as c_int, c.v_i16.load() as i64);
+		field_first as c.int, field_second as c.int, c.v_i16.load() as i64);
 }
 
 fn of_i32(c: *Cells)
@@ -79,7 +81,7 @@ fn of_i32(c: *Cells)
 	let field_second = c.v_i32.compare_swap(11, 0);
 	printf("i32 field %lld %lld %lld %lld %lld %d %d %lld\n".ptr, field_swapped as i64,
 		field_added as i64, field_subtracted as i64, field_masked as i64, field_joined as i64,
-		field_first as c_int, field_second as c_int, c.v_i32.load() as i64);
+		field_first as c.int, field_second as c.int, c.v_i32.load() as i64);
 }
 
 fn of_i64(c: *Cells)
@@ -94,7 +96,7 @@ fn of_i64(c: *Cells)
 	let field_second = c.v_i64.compare_swap(11, 0);
 	printf("i64 field %lld %lld %lld %lld %lld %d %d %lld\n".ptr, field_swapped as i64,
 		field_added as i64, field_subtracted as i64, field_masked as i64, field_joined as i64,
-		field_first as c_int, field_second as c_int, c.v_i64.load() as i64);
+		field_first as c.int, field_second as c.int, c.v_i64.load() as i64);
 }
 
 fn of_int(c: *Cells)
@@ -109,7 +111,7 @@ fn of_int(c: *Cells)
 	let field_second = c.v_int.compare_swap(11, 0);
 	printf("int field %lld %lld %lld %lld %lld %d %d %lld\n".ptr, field_swapped as i64,
 		field_added as i64, field_subtracted as i64, field_masked as i64, field_joined as i64,
-		field_first as c_int, field_second as c_int, c.v_int.load() as i64);
+		field_first as c.int, field_second as c.int, c.v_int.load() as i64);
 }
 
 fn of_u8(c: *Cells)
@@ -124,7 +126,7 @@ fn of_u8(c: *Cells)
 	let field_second = c.v_u8.compare_swap(11, 0);
 	printf("u8 field %llu %llu %llu %llu %llu %d %d %llu\n".ptr, field_swapped as u64,
 		field_added as u64, field_subtracted as u64, field_masked as u64, field_joined as u64,
-		field_first as c_int, field_second as c_int, c.v_u8.load() as u64);
+		field_first as c.int, field_second as c.int, c.v_u8.load() as u64);
 }
 
 fn of_u16(c: *Cells)
@@ -139,7 +141,7 @@ fn of_u16(c: *Cells)
 	let field_second = c.v_u16.compare_swap(11, 0);
 	printf("u16 field %llu %llu %llu %llu %llu %d %d %llu\n".ptr, field_swapped as u64,
 		field_added as u64, field_subtracted as u64, field_masked as u64, field_joined as u64,
-		field_first as c_int, field_second as c_int, c.v_u16.load() as u64);
+		field_first as c.int, field_second as c.int, c.v_u16.load() as u64);
 }
 
 fn of_u32(c: *Cells)
@@ -154,7 +156,7 @@ fn of_u32(c: *Cells)
 	let field_second = c.v_u32.compare_swap(11, 0);
 	printf("u32 field %llu %llu %llu %llu %llu %d %d %llu\n".ptr, field_swapped as u64,
 		field_added as u64, field_subtracted as u64, field_masked as u64, field_joined as u64,
-		field_first as c_int, field_second as c_int, c.v_u32.load() as u64);
+		field_first as c.int, field_second as c.int, c.v_u32.load() as u64);
 }
 
 fn of_u64(c: *Cells)
@@ -169,7 +171,7 @@ fn of_u64(c: *Cells)
 	let field_second = c.v_u64.compare_swap(11, 0);
 	printf("u64 field %llu %llu %llu %llu %llu %d %d %llu\n".ptr, field_swapped as u64,
 		field_added as u64, field_subtracted as u64, field_masked as u64, field_joined as u64,
-		field_first as c_int, field_second as c_int, c.v_u64.load() as u64);
+		field_first as c.int, field_second as c.int, c.v_u64.load() as u64);
 }
 
 fn of_uint(c: *Cells)
@@ -184,7 +186,7 @@ fn of_uint(c: *Cells)
 	let field_second = c.v_uint.compare_swap(11, 0);
 	printf("uint field %llu %llu %llu %llu %llu %d %d %llu\n".ptr, field_swapped as u64,
 		field_added as u64, field_subtracted as u64, field_masked as u64, field_joined as u64,
-		field_first as c_int, field_second as c_int, c.v_uint.load() as u64);
+		field_first as c.int, field_second as c.int, c.v_uint.load() as u64);
 }
 
 fn of_byte(c: *Cells)
@@ -199,7 +201,7 @@ fn of_byte(c: *Cells)
 	let field_second = c.v_byte.compare_swap(11, 0);
 	printf("byte field %llu %llu %llu %llu %llu %d %d %llu\n".ptr, field_swapped as u64,
 		field_added as u64, field_subtracted as u64, field_masked as u64, field_joined as u64,
-		field_first as c_int, field_second as c_int, c.v_byte.load() as u64);
+		field_first as c.int, field_second as c.int, c.v_byte.load() as u64);
 }
 
 fn of_bool(c: *Cells)
@@ -210,8 +212,8 @@ fn of_bool(c: *Cells)
 	let field_masked = c.on.and(false);
 	let field_first = c.on.compare_swap(false, true);
 	let field_second = c.on.compare_swap(false, true);
-	printf("bool field %d %d %d %d %d %d\n".ptr, field_swapped as c_int, field_joined as c_int,
-		field_masked as c_int, field_first as c_int, field_second as c_int, c.on.load() as c_int);
+	printf("bool field %d %d %d %d %d %d\n".ptr, field_swapped as c.int, field_joined as c.int,
+		field_masked as c.int, field_first as c.int, field_second as c.int, c.on.load() as c.int);
 }
 
 fn of_char(c: *Cells)
@@ -220,8 +222,8 @@ fn of_char(c: *Cells)
 	let field_swapped = c.letter.swap('c');
 	let field_first = c.letter.compare_swap('c', 'd');
 	let field_second = c.letter.compare_swap('c', 'e');
-	printf("char field %u %d %d %u\n".ptr, field_swapped as u32, field_first as c_int,
-		field_second as c_int, c.letter.load() as u32);
+	printf("char field %u %d %d %u\n".ptr, field_swapped as u32, field_first as c.int,
+		field_second as c.int, c.letter.load() as u32);
 }
 
 fn of_pointer(links: *Links, a: *int, b: *int)
@@ -230,8 +232,8 @@ fn of_pointer(links: *Links, a: *int, b: *int)
 	let field_swapped = links.p.swap(a);
 	let field_first = links.p.compare_swap(a, b);
 	let field_second = links.p.compare_swap(a, b);
-	printf("pointer field %d %d %d %d\n".ptr, *field_swapped as c_int, field_first as c_int,
-		field_second as c_int, *links.p.load() as c_int);
+	printf("pointer field %d %d %d %d\n".ptr, *field_swapped as c.int, field_first as c.int,
+		field_second as c.int, *links.p.load() as c.int);
 }
 
 fn of_nullable_pointer(links: *Links, a: *int, b: *int)
@@ -241,9 +243,9 @@ fn of_nullable_pointer(links: *Links, a: *int, b: *int)
 	let field_swapped = links.q.swap(none);
 	let field_first = links.q.compare_swap(none, a);
 	let field_second = links.q.compare_swap(none, b);
-	printf("nullable_pointer field %d %d %d %d %d\n".ptr, pointee(field_empty) as c_int,
-		pointee(field_swapped) as c_int, field_first as c_int, field_second as c_int,
-		pointee(links.q.load()) as c_int);
+	printf("nullable_pointer field %d %d %d %d %d\n".ptr, pointee(field_empty) as c.int,
+		pointee(field_swapped) as c.int, field_first as c.int, field_second as c.int,
+		pointee(links.q.load()) as c.int);
 }
 
 fn main() -> int

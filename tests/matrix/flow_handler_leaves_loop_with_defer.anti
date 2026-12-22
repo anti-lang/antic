@@ -1,9 +1,10 @@
 //! A `break` and a `continue` in a `catch` handler leave through the `defer` of
 //! the turn of the loop.
 
+import anti.c;
 import anti.lang;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 fn risky(n: int) -> int may fail
 {
@@ -23,7 +24,7 @@ fn main() -> int
 		};
 		acc += v;
 	}
-	printf("%d\n".ptr, acc as c_int);
+	printf("%d\n".ptr, acc as c.int);
 	let all = 0;
 	for i in 0..5 {
 		defer all += 1;
@@ -32,6 +33,6 @@ fn main() -> int
 		};
 		all += v;
 	}
-	printf("%d\n".ptr, all as c_int);
+	printf("%d\n".ptr, all as c.int);
 	return 0;
 }

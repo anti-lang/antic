@@ -1,7 +1,9 @@
 //! `alloc(T, 0)` gives an address that `free` takes, and `free` takes `none`
 //! and does nothing.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 fn count(k: int) -> int
 {
@@ -16,10 +18,10 @@ fn nothing() -> ?*int
 fn main() -> int
 {
 	let q = alloc(int, count(1));
-	printf("a count of 0: %d\n".ptr, (q != none) as c_int);
+	printf("a count of 0: %d\n".ptr, (q != none) as c.int);
 	free(q);
 	let empty = nothing();
 	free(empty);
-	printf("free of none: %d\n".ptr, (empty == none) as c_int);
+	printf("free of none: %d\n".ptr, (empty == none) as c.int);
 	return 0;
 }

@@ -1,10 +1,11 @@
 //! A match that a function that may fail gives, whose handler yields `none` for
 //! the failure, stands as a condition, in `if`, after `!`, `&&` and `||`.
 
+import anti.c;
 import anti.lang;
 import anti.regex;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 fn first(line: str, r: Regex) -> ?Match may fail
 {

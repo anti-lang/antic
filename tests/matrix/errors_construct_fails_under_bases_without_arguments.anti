@@ -7,9 +7,10 @@
 //! run, and the fields it holds by default are torn down all the same. A class
 //! value held as a field was built with the object and goes with it.
 
+import anti.c;
 import anti.lang;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 class Counted
 {
@@ -77,9 +78,9 @@ class Leaf inherits Middle
 
 fn build(n: int)
 {
-	printf("%d:".ptr, n as c_int);
+	printf("%d:".ptr, n as c.int);
 	let leaf = alloc Leaf(n) catch e {
-		printf(", error %d\n".ptr, e.code as c_int);
+		printf(", error %d\n".ptr, e.code as c.int);
 		return;
 	};
 	printf(",".ptr);

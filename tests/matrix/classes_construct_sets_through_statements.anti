@@ -4,9 +4,10 @@
 //! `for`, a block and a `switch`. The program prints the field of each for an
 //! input that succeeds and the outcome of one that fails.
 
+import anti.c;
 import anti.lang;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 fn step(x: int) -> int may fail
 {
@@ -141,11 +142,11 @@ fn main() -> int
 	let by_blocks = ByBlocks(2) catch {
 		return 6;
 	};
-	printf("let %d %d\n".ptr, by_let.a as c_int, by_let_caught.a as c_int);
-	printf("call %d\n".ptr, by_call.a as c_int);
-	printf("assign %d\n".ptr, by_assign.a as c_int);
-	printf("loops %d %d %d\n".ptr, by_loops.a as c_int, by_loops.b as c_int, by_loops.c as c_int);
-	printf("blocks %d %d %d\n".ptr, by_blocks.a as c_int, by_blocks.b as c_int, by_blocks.c as c_int);
+	printf("let %d %d\n".ptr, by_let.a as c.int, by_let_caught.a as c.int);
+	printf("call %d\n".ptr, by_call.a as c.int);
+	printf("assign %d\n".ptr, by_assign.a as c.int);
+	printf("loops %d %d %d\n".ptr, by_loops.a as c.int, by_loops.b as c.int, by_loops.c as c.int);
+	printf("blocks %d %d %d\n".ptr, by_blocks.a as c.int, by_blocks.b as c.int, by_blocks.c as c.int);
 	let failed = 0;
 	let late = ByBlocks(2000) catch {
 		failed = 1;

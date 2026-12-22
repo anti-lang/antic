@@ -2,11 +2,13 @@
 //! names, so the total counts every addition. The program starts the threads
 //! through the platform layer of the runtime.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
 
-extern fn usleep(us: c_uint) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
-extern fn anti_rt_thread_start(body: fn()) -> c_int;
+extern fn usleep(us: c.uint) -> c.int;
+
+extern fn anti_rt_thread_start(body: fn()) -> c.int;
 
 class Counter
 {
@@ -40,7 +42,7 @@ fn main() -> int
 	while Counter.ended.load() < 4 do {
 		usleep(1000);
 	}
-	printf("%d\n".ptr, c.n.load() as c_int);
+	printf("%d\n".ptr, c.n.load() as c.int);
 	free(c);
 	return 0;
 }

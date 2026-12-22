@@ -1,7 +1,9 @@
 //! A closure in the body of a loop reads the variable of each form of `for`,
 //! with a step, with an index, in place and beside a `defer` and a `continue`.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 fn each(count: int, f: fn(int))
 {
@@ -22,14 +24,14 @@ fn main() -> int
 		}
 		acc += 100;
 	}
-	printf("%d\n".ptr, acc as c_int);
+	printf("%d\n".ptr, acc as c.int);
 	let items = [5, 6, 7];
 	for i, x in items {
 		each(1, fn(k) {
 			acc += i * x;
 		});
 	}
-	printf("%d\n".ptr, acc as c_int);
+	printf("%d\n".ptr, acc as c.int);
 	for p in &items {
 		each(1, fn(k) {
 			*p += 1;
@@ -44,6 +46,6 @@ fn main() -> int
 			acc += x;
 		});
 	}
-	printf("%d %d\n".ptr, acc as c_int, items[2] as c_int);
+	printf("%d %d\n".ptr, acc as c.int, items[2] as c.int);
 	return 0;
 }

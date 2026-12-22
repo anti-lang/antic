@@ -4,7 +4,9 @@
 //! new value after `delete` of it loses no second one, in a class and in a copy
 //! of a generic class. Each key prints its teardown.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 class Key
 {
@@ -12,7 +14,7 @@ class Key
 
 	fn destruct(self)
 	{
-		printf("  teardown of key %d\n".ptr, self.n as c_int);
+		printf("  teardown of key %d\n".ptr, self.n as c.int);
 	}
 }
 
@@ -54,7 +56,7 @@ fn assigned_again()
 	let p = alloc Key { n: 1 };
 	delete(p);
 	p = alloc Key { n: 2 };
-	printf("assigned again: %d\n".ptr, p.n as c_int);
+	printf("assigned again: %d\n".ptr, p.n as c.int);
 	delete(p);
 }
 
@@ -63,7 +65,7 @@ fn moved_and_assigned_again()
 	let p = alloc Key { n: 3 };
 	take(p);
 	p = alloc Key { n: 4 };
-	printf("moved and assigned again: %d\n".ptr, p.n as c_int);
+	printf("moved and assigned again: %d\n".ptr, p.n as c.int);
 	take(p);
 }
 
@@ -75,7 +77,7 @@ fn a_path_that_ends(early: bool)
 		printf("a path that ends early\n".ptr);
 		return;
 	}
-	printf("a path that goes on: %d\n".ptr, p.n as c_int);
+	printf("a path that goes on: %d\n".ptr, p.n as c.int);
 	delete(p);
 }
 
@@ -86,7 +88,7 @@ fn dead_in_a_branch_and_alive_again(again: bool)
 		delete(p);
 		p = alloc Key { n: 7 };
 	}
-	printf("alive after the join: %d\n".ptr, p.n as c_int);
+	printf("alive after the join: %d\n".ptr, p.n as c.int);
 	delete(p);
 }
 
@@ -97,7 +99,7 @@ fn moved_in_one_branch_and_read_in_the_other(moving: bool)
 		keep(k);
 		printf("moved in one branch\n".ptr);
 	} else {
-		printf("read in the other: %d\n".ptr, k.n as c_int);
+		printf("read in the other: %d\n".ptr, k.n as c.int);
 	}
 }
 
@@ -105,7 +107,7 @@ fn assigned_again_in_each_turn()
 {
 	let p = alloc Key { n: 10 };
 	for i in 0..3 {
-		printf("turn %d: %d\n".ptr, i as c_int, p.n as c_int);
+		printf("turn %d: %d\n".ptr, i as c.int, p.n as c.int);
 		delete(p);
 		p = alloc Key { n: 11 + i };
 	}
@@ -135,7 +137,7 @@ fn own_field_given_a_new_value()
 {
 	let b = alloc Box { one: alloc Key { n: 40 } };
 	b.renew(41);
-	printf("own field: %d\n".ptr, b.one.n as c_int);
+	printf("own field: %d\n".ptr, b.one.n as c.int);
 	delete(b);
 }
 
@@ -143,7 +145,7 @@ fn own_field_of_a_generic_class()
 {
 	let s = alloc Shelf<int> { one: alloc Key { n: 50 }, extra: 0 };
 	s.renew(51);
-	printf("own field of a generic class: %d\n".ptr, s.one.n as c_int);
+	printf("own field of a generic class: %d\n".ptr, s.one.n as c.int);
 	delete(s);
 }
 

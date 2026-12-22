@@ -5,7 +5,9 @@
 //! owns a `Tag`, which counts itself alive, so a teardown missed shows in the
 //! count.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 extern fn anti_lang_Object_copy(object: ?*byte, to: ?*byte);
 
 class Tag
@@ -37,7 +39,7 @@ class Res
 
 	fn destruct(self)
 	{
-		printf("destruct %d\n".ptr, self.n as c_int);
+		printf("destruct %d\n".ptr, self.n as c.int);
 	}
 }
 
@@ -74,7 +76,7 @@ fn main() -> int
 		s: []Pair { ptr: s, len: 2 },
 		o: [] ?Res { ptr: o, len: 2 }
 	};
-	printf("%d tags\n".ptr, Tag.live.load() as c_int);
+	printf("%d tags\n".ptr, Tag.live.load() as c.int);
 	printf("delete b\n".ptr);
 	delete(b);
 	let empty = alloc Box {
@@ -83,6 +85,6 @@ fn main() -> int
 		o: [] ?Res { ptr: none, len: 0 }
 	};
 	delete(empty);
-	printf("%d tags\n".ptr, Tag.live.load() as c_int);
+	printf("%d tags\n".ptr, Tag.live.load() as c.int);
 	return 0;
 }

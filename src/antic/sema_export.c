@@ -180,7 +180,7 @@ static const struct type *no_c_type(const struct type *t)
 /* DESIGN: an `extern fn` takes C types alone, by decision 26 and R126
    of "Rules of 2026-10-13". A `str`, a slice, a tuple and a `?T` are
    refused in its signature and in the callbacks and pointers there. A
-   `str` names `?*c_char`, what C takes for a text. `char` stays a 32-bit
+   `str` names `?*c.char`, what C takes for a text. `char` stays a 32-bit
    integer. A function of the runtime is the one exception, since its C
    side takes the layout antic gives each of those types. Reports the
    type at pos and gives true, or gives false when t is a C type. what
@@ -196,7 +196,7 @@ static bool check_extern_type(struct checker *c, struct pos pos,
         return false;
     }
     if (part->kind == TYPE_STR) {
-        sema_error_at(c, pos, "%s %s a `str`, and C %s `?*c_char`", what,
+        sema_error_at(c, pos, "%s %s a `str`, and C %s `?*c.char`", what,
                       verb, gives ? "gives" : "takes");
     } else {
         sema_error_at(c, pos, "%s %s a `%s`, which C cannot represent", what,
@@ -805,6 +805,7 @@ static bool before(const struct item *a, const struct item *b)
 void sema_interface(const struct module *module, const char *module_name,
                     struct arena *arena, struct interface *out)
 {
+    bool lang = false;              /* an import names `anti.lang` */
     size_t i;
     size_t k;
 
@@ -816,13 +817,21 @@ void sema_interface(const struct module *module, const char *module_name,
     out->package.version = PACKAGE_VERSION_DEFAULT;
     out->package.license = "";
     out->package.license_text = "";
-    out->imports = types_alloc_array(arena, module->import_count + 1,
+    out->imports = types_alloc_array(arena, module->import_count + 2,
                                      sizeof *out->imports);
     for (i = 0; i < module->import_count; i++) {
-        out->imports[i] = keep_name(arena, module->imports[i].module.text,
-                                    module->imports[i].module.length);
+        lang = lang ||
+               sema_name_is(&module->imports[i].module, LANG_MODULE);
+        if (!sema_name_is(&module->imports[i].module, C_MODULE)) {
+            out->imports[out->import_count++] =
+                keep_name(arena, module->imports[i].module.text,
+                          module->imports[i].module.length);
+        }
     }
-    out->import_count = module->import_count;
+    if (module->uses_lang && !lang) {
+        out->imports[out->import_count++] =
+            keep_name(arena, LANG_MODULE, sizeof LANG_MODULE - 1);
+    }
     out->frameworks = types_alloc_array(arena, module->framework_count + 1,
                                         sizeof *out->frameworks);
     for (i = 0; i < module->framework_count; i++) {

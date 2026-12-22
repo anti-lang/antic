@@ -1,9 +1,10 @@
 //! The ABI probe in Anti of the header that the case unnamed_bitfield writes.
 //! It prints what `probe_gap.c` prints, from the binding.
 
+import anti.c;
 import bindtest.gap;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 struct BoxGap
 {
@@ -31,7 +32,7 @@ fn dump(name: str, p: *byte, n: int)
 	printf("%s".ptr, name.ptr);
 	let i = 0;
 	while i < n do {
-		printf(" %02x".ptr, p[i] as c_int);
+		printf(" %02x".ptr, p[i] as c.int);
 		i += 1;
 	}
 	printf("\n".ptr);
@@ -39,15 +40,15 @@ fn dump(name: str, p: *byte, n: int)
 
 fn main() -> int
 {
-	printf("Gap size %d align %d\n".ptr, size_of(gap.Gap) as c_int,
-		(size_of(BoxGap) - size_of(gap.Gap)) as c_int);
+	printf("Gap size %d align %d\n".ptr, size_of(gap.Gap) as c.int,
+		(size_of(BoxGap) - size_of(gap.Gap)) as c.int);
 	let v0 = alloc(gap.Gap, 1) else { return 1; };
 	clear(v0 as *byte, size_of(gap.Gap));
 	v0.b = 1;
 	dump("Gap.b", v0 as *byte, size_of(gap.Gap));
 	free(v0);
-	printf("Nest size %d align %d\n".ptr, size_of(gap.Nest) as c_int,
-		(size_of(BoxNest) - size_of(gap.Nest)) as c_int);
+	printf("Nest size %d align %d\n".ptr, size_of(gap.Nest) as c.int,
+		(size_of(BoxNest) - size_of(gap.Nest)) as c.int);
 	let v1 = alloc(gap.Nest, 1) else { return 1; };
 	clear(v1 as *byte, size_of(gap.Nest));
 	v1.g.b = 1;

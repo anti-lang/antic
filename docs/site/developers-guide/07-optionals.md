@@ -120,7 +120,7 @@ fn nothing() -> *int
 ```
 
 ```anti refused
-//! error: `null` is `none` in Anti
+//! error: `null` is no word of Anti, write `none`
 let p: ?*int = null;
 ```
 

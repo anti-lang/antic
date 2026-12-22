@@ -3,7 +3,9 @@
 //! reads the objects themselves and compares what they hold alone, leaving out
 //! the count of their changes.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 class Tally
 {
@@ -46,13 +48,13 @@ fn main() -> int
 	a.add(5);
 	b.add(2);
 	b.add(3);
-	printf("changes %d %d\n".ptr, a.count() as c_int, b.count() as c_int);
-	printf("equal %d, same hash %d\n".ptr, (*a == *b) as c_int,
-		(a.hash() == b.hash()) as c_int);
+	printf("changes %d %d\n".ptr, a.count() as c.int, b.count() as c.int);
+	printf("equal %d, same hash %d\n".ptr, (*a == *b) as c.int,
+		(a.hash() == b.hash()) as c.int);
 	b.add(1);
-	printf("equal %d, not equal %d\n".ptr, (*a == *b) as c_int,
-		(*a != *b) as c_int);
-	printf("itself %d\n".ptr, (*a == *a) as c_int);
+	printf("equal %d, not equal %d\n".ptr, (*a == *b) as c.int,
+		(*a != *b) as c.int);
+	printf("itself %d\n".ptr, (*a == *a) as c.int);
 	free(a);
 	free(b);
 	return 0;

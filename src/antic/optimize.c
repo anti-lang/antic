@@ -233,7 +233,7 @@ static bool is_target_sized(enum ir_type type)
     return type == IR_CLONG || type == IR_CWCHAR;
 }
 
-/* DESIGN: an operation on c_long or c_wchar wraps at a width that only the
+/* DESIGN: an operation on c.long or c.wchar wraps at a width that only the
    back end knows, so no pass computes one. */
 static bool fold_inst(const struct ir_inst *inst, struct ir_operand *out)
 {
@@ -1330,7 +1330,7 @@ static bool element_of(const struct ir_module *m, struct ir_operand offset,
    constants are apart where the bytes of their types do not overlap.
    Before the back end folds them, the offsets are symbolic, and two
    symbols that differ may still name one address: `offset_of Pair.second`
-   and `size_of i32` both reach the second element of a `[2]c_int` that a
+   and `size_of i32` both reach the second element of a `[2]c.int` that a
    view reads as a `Pair`. The pass then holds two offsets apart in
    three cases alone: two fields of one struct, the start of the slot
    and a field after the first of the struct the slot holds, and two

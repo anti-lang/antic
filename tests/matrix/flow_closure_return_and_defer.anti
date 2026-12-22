@@ -1,7 +1,9 @@
 //! A `return` in a closure computes its value before the `defer` of the closure
 //! changes the captured local.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 fn apply(n: int, f: fn(int) -> int) -> int
 {
@@ -20,7 +22,7 @@ fn run(n: int) -> int
 
 fn main() -> int
 {
-	printf("%d\n".ptr, run(1) as c_int);
-	printf("%d\n".ptr, run(4) as c_int);
+	printf("%d\n".ptr, run(1) as c.int);
+	printf("%d\n".ptr, run(4) as c.int);
 	return 0;
 }

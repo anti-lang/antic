@@ -1,21 +1,23 @@
 //! The binding of api_types, which `anti bind` wrote from `api_types.json`.
 //! Nothing in it is written by hand. Run `anti bind` again to change it.
 
+import anti.c;
+
 pub enum Mode
 {
 	MODE_A = 0,
 }
 
-pub extern fn t_longlong(p: c_longlong);
+pub extern fn t_longlong(p: c.longlong);
 
-pub extern fn t_slonglong(p: c_longlong);
+pub extern fn t_slonglong(p: c.longlong);
 
-pub extern fn t_signed(p: c_int);
+pub extern fn t_signed(p: c.int);
 
-pub extern fn t_unsigned(p: c_uint);
+pub extern fn t_unsigned(p: c.uint);
 
 pub extern fn t_const_after(p: Mode);
 
-pub extern fn t_no_params(p: ?fn() -> c_int);
+pub extern fn t_no_params(p: ?fn() -> c.int);
 
-pub extern fn t_function(p: ?fn(c_int) -> c_int);
+pub extern fn t_function(p: ?fn(c.int) -> c.int);

@@ -1,1 +1,1 @@
-modules_extern_before_export.anti:4:8: error: expected `fn`
+modules_extern_before_export.anti:6:8: error: expected `fn`

@@ -1,9 +1,10 @@
 //! The middle of a chain of classes over three modules. It inherits a class of
 //! `com.example.animal`, and a program inherits it in turn.
 
+import anti.c;
 import com.example.animal;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 /// A dog, an animal with a tail.
 pub class Dog inherits animal.Animal
@@ -12,7 +13,7 @@ pub class Dog inherits animal.Animal
 
 	fn construct(self)
 	{
-		printf("dog %d %d\n".ptr, self.legs as c_int, self.tail as c_int);
+		printf("dog %d %d\n".ptr, self.legs as c.int, self.tail as c.int);
 	}
 
 	concrete fn sound(self) -> int

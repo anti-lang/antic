@@ -7,13 +7,15 @@
 //! whole reads a part written last. The test runs in release mode, where the
 //! loads and stores carry !tbaa.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 extern fn getenv(name: ?*byte) -> ?*byte;
 
 struct Inner
 {
 	x: int,
-	y: float,
+	y: f64,
 }
 
 struct Outer
@@ -56,7 +58,7 @@ fn first(o: *Outer, p: *int) -> int
 	return o.k;
 }
 
-fn part(o: *Outer, p: *float) -> float
+fn part(o: *Outer, p: *f64) -> f64
 {
 	o.inner.y = 0.25;
 	*p = 0.5;
@@ -87,7 +89,7 @@ fn main() -> int
 	printf("first %lld\n".ptr,
 		first(o, either(o as *byte, spare as *byte) as *int));
 	let y = either(&o.inner.y as *byte, &spare.inner.y as *byte);
-	printf("part %g\n".ptr, part(o, y as *float));
+	printf("part %g\n".ptr, part(o, y as *f64));
 	let d = alloc Derived { };
 	let other = alloc Derived { };
 	printf("base %lld\n".ptr,

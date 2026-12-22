@@ -1,7 +1,9 @@
 //! A `return` without a value in an anonymous function that is an argument of a
 //! worker ends that function.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 class Task
 {
@@ -32,7 +34,7 @@ fn main() -> int
 {
 	let t = alloc Task { };
 	for n in 1..4 {
-		printf("%d\n".ptr, run(t, n) as c_int);
+		printf("%d\n".ptr, run(t, n) as c.int);
 	}
 	delete(t);
 	return 0;

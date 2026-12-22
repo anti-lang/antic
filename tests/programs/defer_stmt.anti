@@ -2,11 +2,13 @@
 //! order of declaration. A return, a break and a continue each leave through
 //! the statements they pass.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 fn note(n: int)
 {
-	printf("%d ".ptr, n as c_int);
+	printf("%d ".ptr, n as c.int);
 }
 
 fn scopes(early: bool) -> int
@@ -25,8 +27,8 @@ fn scopes(early: bool) -> int
 
 fn main() -> int
 {
-	printf("%d\n".ptr, scopes(true) as c_int);
-	printf("%d\n".ptr, scopes(false) as c_int);
+	printf("%d\n".ptr, scopes(true) as c.int);
+	printf("%d\n".ptr, scopes(false) as c.int);
 	for i in 0..4 {
 		defer note(i * 10);
 		if i == 1 {

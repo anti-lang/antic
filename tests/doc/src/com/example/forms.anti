@@ -16,6 +16,7 @@
 //! and `a-b`. A bracket [alone and a [bracket](without an end.
 //! - a list that ends the text
 
+import anti.c;
 import com.example.limits;
 
 /// The largest byte.
@@ -126,7 +127,7 @@ pub class Counted
 }
 
 /// A function of C with any number of arguments.
-pub extern fn printf(format: ?*byte, ...) -> c_int;
+pub extern fn printf(format: ?*byte, ...) -> c.int;
 
 /// Ends the program.
 pub fn stop() -> never

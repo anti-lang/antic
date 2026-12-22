@@ -1,7 +1,9 @@
 //! An array length of a generic struct that negates its constant parameter
 //! twice, which each copy computes.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 struct Row<N: int>
 {
@@ -11,6 +13,6 @@ struct Row<N: int>
 fn main() -> int
 {
 	let r = Row<3> { cells: [1, 2, 3] };
-	printf("%d %d\n".ptr, r.cells.len as c_int, r.cells[2] as c_int);
+	printf("%d %d\n".ptr, r.cells.len as c.int, r.cells[2] as c.int);
 	return 0;
 }

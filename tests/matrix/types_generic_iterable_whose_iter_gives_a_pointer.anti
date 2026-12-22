@@ -1,9 +1,10 @@
 //! A walk in a generic function whose constraint is `Iterable<int>`, over a
 //! class whose `operator fn iter` gives a pointer to its iterator.
 
+import anti.c;
 import anti.collection;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 class Count
 {
@@ -45,6 +46,6 @@ fn total<C: collection.Iterable<int>>(c: *C) -> int
 fn main() -> int
 {
 	let t = Three { };
-	printf("%d\n".ptr, total(&t) as c_int);
+	printf("%d\n".ptr, total(&t) as c.int);
 	return 0;
 }

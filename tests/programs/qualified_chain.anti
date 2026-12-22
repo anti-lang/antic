@@ -1,7 +1,10 @@
 //! The nearest body wins. A plain body of a class below replaces every
 //! qualified body of its name that it inherits, in each table, and a class
 //! below that qualifies its own takes that one table back.
-extern fn printf(fmt: ?*byte, ...) -> c_int;
+
+import anti.c;
+
+extern fn printf(fmt: ?*byte, ...) -> c.int;
 
 abstract class Drawable
 {
@@ -49,8 +52,8 @@ fn report(name: str, t: *Top)
 {
 	let d: *Drawable = t;
 	let s: *Sketch = t;
-	printf("%s %d %d %d %d\n".ptr, name.ptr, d.draw() as c_int,
-		s.draw() as c_int, t.dr.draw() as c_int, t.sk.draw() as c_int);
+	printf("%s %d %d %d %d\n".ptr, name.ptr, d.draw() as c.int,
+		s.draw() as c.int, t.dr.draw() as c.int, t.sk.draw() as c.int);
 }
 
 fn main() -> int
@@ -62,8 +65,8 @@ fn main() -> int
 	report("middle", m);
 	report("bottom", b);
 	let bm: *Middle = b;
-	printf("plain %d %d %d\n".ptr, m.draw() as c_int, bm.draw() as c_int,
-		b.draw() as c_int);
+	printf("plain %d %d %d\n".ptr, m.draw() as c.int, bm.draw() as c.int,
+		b.draw() as c.int);
 	delete(t);
 	delete(m);
 	delete(b);

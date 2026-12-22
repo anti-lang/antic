@@ -2,7 +2,9 @@
 //! `continue` of its own. It runs at the `continue`, at the `break` and at the
 //! brace of every turn.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 fn run(n: int) -> int
 {
@@ -29,8 +31,8 @@ fn run(n: int) -> int
 
 fn main() -> int
 {
-	printf("%d\n".ptr, run(1) as c_int);
-	printf("%d\n".ptr, run(3) as c_int);
-	printf("%d\n".ptr, run(5) as c_int);
+	printf("%d\n".ptr, run(1) as c.int);
+	printf("%d\n".ptr, run(3) as c.int);
+	printf("%d\n".ptr, run(5) as c.int);
 	return 0;
 }

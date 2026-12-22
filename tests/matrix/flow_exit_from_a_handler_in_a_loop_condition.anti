@@ -3,9 +3,10 @@
 //! the loop and `continue` tests the condition again. Each function prints one
 //! line, alone and inside an outer loop.
 
+import anti.c;
 import anti.lang;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 fn value(n: int) -> int may fail
 {
@@ -57,8 +58,8 @@ fn nested_while_break() -> int
 
 fn main() -> int
 {
-	printf("while break %d\n".ptr, while_break() as c_int);
-	printf("while continue %d\n".ptr, while_continue() as c_int);
-	printf("nested while break %d\n".ptr, nested_while_break() as c_int);
+	printf("while break %d\n".ptr, while_break() as c.int);
+	printf("while continue %d\n".ptr, while_continue() as c.int);
+	printf("nested while break %d\n".ptr, nested_while_break() as c.int);
 	return 0;
 }

@@ -4,7 +4,7 @@
 enum Mode
 {
 	A = 1,
-	B = missing + 1,
+	B = nothing + 1,
 }
 
 fn main() -> int

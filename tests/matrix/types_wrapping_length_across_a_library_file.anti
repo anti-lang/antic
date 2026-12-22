@@ -2,16 +2,17 @@
 //! operators from a size the target decides and from a constant parameter. The
 //! program that imports them reads each.
 
+import anti.c;
 import matrix.types_wrapping_length_across_a_library_file_lib.{CELLS, Grid, Row, row_bytes};
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 fn main() -> int
 {
-	let r: Row = Row { cells: [0; size_of(c_long) +% 1] };
-	let wide = r.cells.len - size_of(c_long);
-	printf("row %d %d\n".ptr, wide as c_int, (row_bytes() == size_of(Row)) as c_int);
-	printf("grid %d\n".ptr, (size_of(Grid<3>) / size_of(int)) as c_int);
-	printf("constant %d\n".ptr, (size_of(c_long) - CELLS) as c_int);
+	let r: Row = Row { cells: [0; size_of(c.long) +% 1] };
+	let wide = r.cells.len - size_of(c.long);
+	printf("row %d %d\n".ptr, wide as c.int, (row_bytes() == size_of(Row)) as c.int);
+	printf("grid %d\n".ptr, (size_of(Grid<3>) / size_of(int)) as c.int);
+	printf("constant %d\n".ptr, (size_of(c.long) - CELLS) as c.int);
 	return 0;
 }

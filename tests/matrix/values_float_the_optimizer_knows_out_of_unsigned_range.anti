@@ -2,7 +2,9 @@
 //! unsigned type that cannot hold it. The result is the nearest value of the
 //! type, as it is for a float read at run time.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 fn high() -> u32
 {

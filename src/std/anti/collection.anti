@@ -32,19 +32,20 @@
 //! class body cannot state, and a library file carries no function of a class
 //! with type parameters of its own, which `sort_by` and `map` have.
 
+import anti.c;
 import anti.lang;
 import anti.mem;
 import anti.text;
 
-extern fn memcpy(to: ?*byte, from: ?*byte, count: c_size_t) -> ?*byte;
-extern fn memmove(to: ?*byte, from: ?*byte, count: c_size_t) -> ?*byte;
-extern fn memset(to: ?*byte, value: c_int, count: c_size_t) -> ?*byte;
+extern fn memcpy(to: ?*byte, from: ?*byte, count: c.size_t) -> ?*byte;
+extern fn memmove(to: ?*byte, from: ?*byte, count: c.size_t) -> ?*byte;
+extern fn memset(to: ?*byte, value: c.int, count: c.size_t) -> ?*byte;
 extern fn anti_rt_type_arg(object: ?*byte, depth: int, index: int) -> ?*byte;
 extern fn anti_rt_element_serialize(out: ?*text.Builder, bytes: ?*byte,
 	arg: ?*byte);
 extern fn anti_rt_element_text(out: ?*text.Builder, bytes: ?*byte,
 	arg: ?*byte);
-extern fn anti_rt_arg_is_str(arg: ?*byte) -> c_int;
+extern fn anti_rt_arg_is_str(arg: ?*byte) -> c.int;
 extern fn anti_rt_out_of_memory(size: int) -> never;
 extern fn anti_lang_Object_copy(object: ?*byte, to: ?*byte);
 
@@ -432,7 +433,7 @@ pub abstract class Collection<T>
 		};
 		if used > 0 {
 			memcpy(made as ?*byte, p as ?*byte,
-				(used * size_of(T)) as c_size_t);
+				(used * size_of(T)) as c.size_t);
 		}
 		self.give_back(p);
 		return made;
@@ -444,9 +445,9 @@ pub abstract class Collection<T>
 	{
 		if at + 1 < used {
 			memmove(&p[at] as ?*byte, &p[at + 1] as ?*byte,
-				((used - at - 1) * size_of(T)) as c_size_t);
+				((used - at - 1) * size_of(T)) as c.size_t);
 		}
-		memset(&p[used - 1] as ?*byte, 0, size_of(T) as c_size_t);
+		memset(&p[used - 1] as ?*byte, 0, size_of(T) as c.size_t);
 	}
 
 	/// The capacity that holds `need` elements when `have` does not: the first
@@ -684,7 +685,7 @@ fn room_from<T>(from: *mem.Allocator, n: int) -> ?*T
 	let bytes = room_times(n, size_of(T));
 	let made = from.alloc(bytes, element_align<T>());
 	if made != none {
-		memset(made, 0, bytes as c_size_t);
+		memset(made, 0, bytes as c.size_t);
 	}
 	return made as ?*T;
 }
@@ -908,7 +909,7 @@ pub class Copies<T> inherits Indexed<T>
 	/// allocator, and a copy of each element in it, as `dup` makes one.
 	concrete fn copy(self, to: *Object)
 	{
-		memcpy(to as ?*byte, self as ?*byte, size_of(Copies<T>) as c_size_t);
+		memcpy(to as ?*byte, self as ?*byte, size_of(Copies<T>) as c.size_t);
 		self.copy_into(to as *Copies<T>);
 	}
 
@@ -1140,8 +1141,8 @@ pub class List<T> inherits Indexed<T>
 		let slot = &slots[i];
 		if i < self.count {
 			memmove(&items[i + 1] as ?*byte, slot as ?*byte,
-				((self.count - i) * size_of(T)) as c_size_t);
-			memset(slot as ?*byte, 0, size_of(T) as c_size_t);
+				((self.count - i) * size_of(T)) as c.size_t);
+			memset(slot as ?*byte, 0, size_of(T) as c.size_t);
 		}
 		items[i] = x;
 		self.resized(1, at);
@@ -1169,7 +1170,7 @@ pub class List<T> inherits Indexed<T>
 	{
 		self.destroy_element(self.element(i));
 		let p = self.element(i);
-		memset(p as ?*byte, 0, size_of(T) as c_size_t);
+		memset(p as ?*byte, 0, size_of(T) as c.size_t);
 		let items = self.items else { lang.missing(); };
 		items[i] = x;
 	}
@@ -1285,7 +1286,7 @@ pub class List<T> inherits Indexed<T>
 	/// allocator, and a copy of each element in it, as `dup` makes one.
 	concrete fn copy(self, to: *Object)
 	{
-		memcpy(to as ?*byte, self as ?*byte, size_of(List<T>) as c_size_t);
+		memcpy(to as ?*byte, self as ?*byte, size_of(List<T>) as c.size_t);
 		self.copy_into(to as *List<T>);
 	}
 
@@ -1507,7 +1508,7 @@ pub abstract class EntryTable<E> inherits Collection<E>
 		hashes[at] = 0;
 		let after = self.live_after(at);
 		let taken = (entries[at], after);
-		memset(&entries[at] as ?*byte, 0, size_of(E) as c_size_t);
+		memset(&entries[at] as ?*byte, 0, size_of(E) as c.size_t);
 		return taken;
 	}
 
@@ -1657,7 +1658,7 @@ pub abstract class EntryTable<E> inherits Collection<E>
 			let total = room_plus(at_buckets,
 				room_times(buckets, 16));
 			let made = self.from.alloc(total, block_align<E>()) else { lang.missing(); };
-			memset(made, 0, total as c_size_t);
+			memset(made, 0, total as c.size_t);
 			self.entries = made as ?*E;
 			self.hashes = &made[at_hashes] as ?*u64;
 			self.buckets = &made[at_buckets] as ?*u64;
@@ -1685,7 +1686,7 @@ pub abstract class EntryTable<E> inherits Collection<E>
 			let h = from_hashes[i];
 			if h != 0 {
 				memcpy(&entries[self.used] as ?*byte, &from_entries[i] as ?*byte,
-					size_of(E) as c_size_t);
+					size_of(E) as c.size_t);
 				hashes[self.used] = h;
 				self.place(h, self.used);
 				self.used += 1;

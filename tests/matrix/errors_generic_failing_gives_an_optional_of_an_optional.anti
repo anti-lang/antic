@@ -2,9 +2,10 @@
 //! argument. Its result is a `??int`: the call fails, gives the outer `none`,
 //! or gives the `?int` it was passed, which may be the inner `none`.
 
+import anti.c;
 import anti.lang;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 fn maybe<T>(k: int, own v: T) -> ?T may fail
 {
@@ -33,7 +34,7 @@ fn layers(k: int, v: ?int) -> int
 
 fn main() -> int
 {
-	printf("%d %d %d %d\n".ptr, layers(0, 5) as c_int, layers(1, 5) as c_int,
-		layers(2, none) as c_int, layers(2, 5) as c_int);
+	printf("%d %d %d %d\n".ptr, layers(0, 5) as c.int, layers(1, 5) as c.int,
+		layers(2, none) as c.int, layers(2, 5) as c.int);
 	return 0;
 }

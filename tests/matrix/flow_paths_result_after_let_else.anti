@@ -1,11 +1,12 @@
 //! C3 of the compile-time checks: a function with a result reaches its end
 //! without `return`. A `let` whose `else` leaves goes on with the value.
 
+import anti.c;
 import anti.lang;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
-extern fn exit(status: c_int) -> never;
+extern fn exit(status: c.int) -> never;
 
 fn value(n: int) -> int may fail
 {
@@ -17,7 +18,7 @@ fn value(n: int) -> int may fail
 
 fn stop(n: int) -> never
 {
-	exit(n as c_int);
+	exit(n as c.int);
 }
 
 fn f(p: ?*int, n: int) -> int
@@ -25,7 +26,7 @@ fn f(p: ?*int, n: int) -> int
 	let v = p else {
 		return 1;
 	};
-	printf("%d\n".ptr, *v as c_int);
+	printf("%d\n".ptr, *v as c.int);
 }
 
 fn main() -> int

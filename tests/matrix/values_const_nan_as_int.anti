@@ -3,7 +3,7 @@
 
 fn main() -> int
 {
-	const NAN: float = 0.0 / 0.0;
+	const NAN: f64 = 0.0 / 0.0;
 	let a = NAN as int;
 	return 0;
 }

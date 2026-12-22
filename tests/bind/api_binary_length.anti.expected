@@ -2,10 +2,12 @@
 //! `api_binary_length.json`. Nothing in it is written by hand. Run `anti bind`
 //! again to change it.
 
+import anti.c;
+
 pub struct Bits
 {
-	a: [5]c_int,
-	b: [3]c_char,
+	a: [5]c.int,
+	b: [3]c.char,
 }
 
 pub extern fn t_bits(p: ?*Bits);

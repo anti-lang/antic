@@ -1,7 +1,9 @@
 //! A program whose functions the probe of src/rt/symbols.c looks up in the
 //! binaries of other targets.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 fn inner(n: int) -> int
 {
@@ -11,6 +13,6 @@ fn inner(n: int) -> int
 
 fn main() -> int
 {
-	printf("%d\n".ptr, inner(20) as c_int);
+	printf("%d\n".ptr, inner(20) as c.int);
 	return 0;
 }

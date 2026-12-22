@@ -258,13 +258,13 @@ function uses              fn([]*Square, []byte)
         ident max          fn(int, int) -> int
         int_lit 3          int
         int_lit 7          int
-    let_stmt f             float
-      call                 float
-        ident max          fn(float, float) -> float
+    let_stmt f             f64
+      call                 f64
+        ident max          fn(f64, f64) -> f64
           type_args
-            type float
-        float_lit 1.5      float
-        float_lit 2.5      float
+            type f64
+        float_lit 1.5      f64
+        float_lit 2.5      f64
     let_stmt s             int
       call                 int
         ident smallest     fn(int, int) -> int
@@ -305,11 +305,11 @@ function uses              fn([]*Square, []byte)
             type_args
               type int
         int_lit 5          int
-    let_stmt inferred      Box<float>
-      call                 Box<float>
-        field make         fn(float) -> Box<float>
+    let_stmt inferred      Box<f64>
+      call                 Box<f64>
+        field make         fn(f64) -> Box<f64>
           ident Box        Box
-        float_lit 2.5      float
+        float_lit 2.5      f64
     let_stmt nested        Box<Box<int>>
       type Box
         type_args

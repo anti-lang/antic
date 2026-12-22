@@ -48,6 +48,7 @@ struct parser {
        second and moves past the token. angles counts the lists open. */
     bool half;
     int angles;
+    const struct list *imports;     /* the imports read so far */
 };
 
 /* A growable array of fixed-size elements, copied into the memory pool
@@ -90,6 +91,17 @@ bool parser_chain_link(struct parser *p);
 void parser_chain_end(struct parser *p, const struct chain *c);
 bool parser_expect(struct parser *p, enum token_kind kind);
 bool parser_expect_name(struct parser *p, struct name *name);
+/* The name of a declaration, which is no type name, by L-12. */
+bool parser_expect_declared(struct parser *p, struct name *name);
+/* Whether the token at hand is a type name and so names no declaration,
+   which is reported there. */
+bool parser_refuse_type_name(struct parser *p);
+/* The type name that begins ahead tokens on, with the number of its
+   tokens in *count, or TYPE_NAME_NONE. A type name stands alone, behind
+   the name of `anti.lang` or `anti.c`, or in the list of a direct import
+   of `anti.c`. */
+enum type_name parser_type_name_at(const struct parser *p, size_t ahead,
+                                   size_t *count);
 bool parser_expect_member_name(struct parser *p, struct name *name);
 bool parser_expect_function_name(struct parser *p, struct name *name);
 void *parser_node(struct parser *p, size_t size);

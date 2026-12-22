@@ -1,12 +1,13 @@
 //! Calls a generic function of the library `com.example.limits` that reads a
 //! constant of a class.
 
+import anti.c;
 import com.example.limits;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 fn main() -> int
 {
-	printf("%d\n".ptr, limits.stepped<i16>(2, 7) as c_int);
+	printf("%d\n".ptr, limits.stepped<i16>(2, 7) as c.int);
 	return 0;
 }

@@ -3,9 +3,10 @@
 //! loop of its own in a `defer`, which takes no `return`. Each context is a
 //! function of its own and prints one line.
 
+import anti.c;
 import anti.lang;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 fn held(k: int) -> ?int
 {

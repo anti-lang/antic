@@ -2,7 +2,9 @@
 //! first. It then deletes the object behind every `own` pointer, whose chain
 //! runs in turn, and frees the object.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 class Node
 {
@@ -11,7 +13,7 @@ class Node
 
 	concrete fn destruct(self)
 	{
-		printf("destruct Node %d\n".ptr, self.n as c_int);
+		printf("destruct Node %d\n".ptr, self.n as c.int);
 	}
 }
 
@@ -19,7 +21,7 @@ class Leaf inherits Node
 {
 	concrete fn destruct(self)
 	{
-		printf("destruct Leaf %d\n".ptr, self.n as c_int);
+		printf("destruct Leaf %d\n".ptr, self.n as c.int);
 	}
 }
 
@@ -27,14 +29,14 @@ fn main() -> int
 {
 	let inner = alloc Node { n: 1, child: none };
 	let p = alloc Leaf { n: 7, child: inner };
-	printf("%d\n".ptr, p.n as c_int);
+	printf("%d\n".ptr, p.n as c.int);
 	delete(p);
 
 	/* A local of a class with a destruct body is torn down at the end
 	   of its block. */
 	{
 		let stack = Node { n: 3, child: none };
-		printf("block %d\n".ptr, stack.n as c_int);
+		printf("block %d\n".ptr, stack.n as c.int);
 	}
 	return 0;
 }

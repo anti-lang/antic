@@ -5,9 +5,10 @@
 
 // [E-6]
 
+import anti.c;
 import anti.error;
 
-extern fn anti_rt_write(stream: c_int, bytes: ?*byte, count: c_size_t);
+extern fn anti_rt_write(stream: c.int, bytes: ?*byte, count: c.size_t);
 
 struct Cell
 {

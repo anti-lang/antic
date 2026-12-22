@@ -5,7 +5,9 @@
 //! function infers a constant from the length of an array it is given, and the
 //! body of a generic reads the constant as a value, in a length and in a loop.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 const SAMPLES: int = 6;
 
@@ -78,14 +80,14 @@ fn main() -> int
 	for i in 1..7 {
 		r.push(i);
 	}
-	printf("%d %d %d %d %d\n".ptr, r.count as c_int, r.capacity() as c_int,
-		r.get(0) as c_int, r.get(3) as c_int, size_of(Ring<int, 4>) as c_int);
+	printf("%d %d %d %d %d\n".ptr, r.count as c.int, r.capacity() as c.int,
+		r.get(0) as c.int, r.get(3) as c.int, size_of(Ring<int, 4>) as c.int);
 	let samples = alloc Ring<Sample, SAMPLES>(Sample { left: 0, right: 0 });
 	samples.push(Sample { left: 3, right: -3 });
-	printf("%d %d %d\n".ptr, samples.capacity() as c_int,
-		samples.get(0).right as c_int, size_of(Ring<Sample, SAMPLES>) as c_int);
-	printf("%.*s %.*s\n".ptr, r.type_name().len as c_int, r.type_name().ptr,
-		samples.type_name().len as c_int, samples.type_name().ptr);
+	printf("%d %d %d\n".ptr, samples.capacity() as c.int,
+		samples.get(0).right as c.int, size_of(Ring<Sample, SAMPLES>) as c.int);
+	printf("%.*s %.*s\n".ptr, r.type_name().len as c.int, r.type_name().ptr,
+		samples.type_name().len as c.int, samples.type_name().ptr);
 	free(r);
 	free(samples);
 
@@ -94,12 +96,12 @@ fn main() -> int
 			[0.0, 0.0, 3.0, 0.0], [0.0, 0.0, 0.0, 4.0]]
 	};
 	let wide = Matrix<int, 2, 3> { cells: [[5, 6, 7], [8, 9, 10]] };
-	printf("%d %d %d %d\n".ptr, trace(&m, 0.0) as c_int, trace(&wide, 0) as c_int,
-		size_of(Matrix<f32, 4, 4>) as c_int, size_of(Matrix<int, 2, 3>) as c_int);
+	printf("%d %d %d %d\n".ptr, trace(&m, 0.0) as c.int, trace(&wide, 0) as c.int,
+		size_of(Matrix<f32, 4, 4>) as c.int, size_of(Matrix<int, 2, 3>) as c.int);
 
 	let three: [3]u8 = [1, 2, 3];
 	let pair = doubled<2>();
-	printf("%d %d %d %d\n".ptr, length(three) as c_int, length(pair) as c_int,
-		pair[3] as c_int, pair.len as c_int);
+	printf("%d %d %d %d\n".ptr, length(three) as c.int, length(pair) as c.int,
+		pair[3] as c.int, pair.len as c.int);
 	return 0;
 }

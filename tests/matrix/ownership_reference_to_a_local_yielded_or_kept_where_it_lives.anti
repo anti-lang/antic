@@ -3,10 +3,11 @@
 //! collection of the same block that takes the address of a local, which ends
 //! with the local. Each prints the value it reads through the reference.
 
+import anti.c;
 import anti.collection;
 import anti.lang;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 fn failing() -> *int may fail
 {
@@ -36,7 +37,7 @@ fn same_block() -> int
 
 fn main() -> int
 {
-	printf("yield of an outer local: %d\n".ptr, yielded() as c_int);
-	printf("collection of the same block: %d\n".ptr, same_block() as c_int);
+	printf("yield of an outer local: %d\n".ptr, yielded() as c.int);
+	printf("collection of the same block: %d\n".ptr, same_block() as c.int);
 	return 0;
 }

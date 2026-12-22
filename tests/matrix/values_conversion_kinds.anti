@@ -8,7 +8,9 @@
 //! and an integer the target cannot hold, by R026 of "Rules of 2026-10-13".
 //! `checked` stands where a dev build stops that integer at run time.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 fn to_i8(one: f64)
 {
@@ -218,9 +220,6 @@ fn to_u8(one: f64)
 	printf("as u8 255.99000000000001 = %llu %llu\n".ptr, F10 as u64, r10 as u64);
 	let r11: u8 = (256.0 * one) as u8;
 	printf("as u8 256 = none %llu\n".ptr, r11 as u64);
-	const F12: u8 = -0.99 as u8;
-	let r12: u8 = (-0.99 * one) as u8;
-	printf("as u8 -0.98999999999999999 = %llu %llu\n".ptr, F12 as u64, r12 as u64);
 	let r13: u8 = (-1.0 * one) as u8;
 	printf("as u8 -1 = none %llu\n".ptr, r13 as u64);
 }
@@ -256,9 +255,6 @@ fn to_u16(one: f64)
 	printf("as u16 65535.989999999998 = %llu %llu\n".ptr, F10 as u64, r10 as u64);
 	let r11: u16 = (65536.0 * one) as u16;
 	printf("as u16 65536 = none %llu\n".ptr, r11 as u64);
-	const F12: u16 = -0.99 as u16;
-	let r12: u16 = (-0.99 * one) as u16;
-	printf("as u16 -0.98999999999999999 = %llu %llu\n".ptr, F12 as u64, r12 as u64);
 	let r13: u16 = (-1.0 * one) as u16;
 	printf("as u16 -1 = none %llu\n".ptr, r13 as u64);
 }
@@ -294,9 +290,6 @@ fn to_u32(one: f64)
 	printf("as u32 4294967295.9899998 = %llu %llu\n".ptr, F10 as u64, r10 as u64);
 	let r11: u32 = (4294967296.0 * one) as u32;
 	printf("as u32 4294967296 = none %llu\n".ptr, r11 as u64);
-	const F12: u32 = -0.99 as u32;
-	let r12: u32 = (-0.99 * one) as u32;
-	printf("as u32 -0.98999999999999999 = %llu %llu\n".ptr, F12 as u64, r12 as u64);
 	let r13: u32 = (-1.0 * one) as u32;
 	printf("as u32 -1 = none %llu\n".ptr, r13 as u64);
 }
@@ -333,38 +326,6 @@ fn to_u64(one: f64)
 	printf("as u64 -1 = none %llu\n".ptr, r11 as u64);
 }
 
-fn to_uint(one: f64)
-{
-	let r0: uint = ((one - one) / (one - one)) as uint;
-	printf("as uint nan = none %llu\n".ptr, r0 as u64);
-	let r1: uint = (one / (one - one)) as uint;
-	printf("as uint inf = none %llu\n".ptr, r1 as u64);
-	let r2: uint = (-one / (one - one)) as uint;
-	printf("as uint -inf = none %llu\n".ptr, r2 as u64);
-	let r3: uint = (1.0e30 * one) as uint;
-	printf("as uint 1e+30 = none %llu\n".ptr, r3 as u64);
-	let r4: uint = (-1.0e30 * one) as uint;
-	printf("as uint -1e+30 = none %llu\n".ptr, r4 as u64);
-	const F5: uint = 3.99 as uint;
-	let r5: uint = (3.99 * one) as uint;
-	printf("as uint 3.9900000000000002 = %llu %llu\n".ptr, F5 as u64, r5 as u64);
-	let r6: uint = (-3.99 * one) as uint;
-	printf("as uint -3.9900000000000002 = none %llu\n".ptr, r6 as u64);
-	const F7: uint = -0.99 as uint;
-	let r7: uint = (-0.99 * one) as uint;
-	printf("as uint -0.98999999999999999 = %llu %llu\n".ptr, F7 as u64, r7 as u64);
-	const F8: uint = 1.844674407370955e19 as uint;
-	let r8: uint = (1.844674407370955e19 * one) as uint;
-	printf("as uint 1.844674407370955e+19 = %llu %llu\n".ptr, F8 as u64, r8 as u64);
-	const F9: uint = 0.0 as uint;
-	let r9: uint = (0.0 * one) as uint;
-	printf("as uint 0 = %llu %llu\n".ptr, F9 as u64, r9 as u64);
-	let r10: uint = (1.8446744073709552e19 * one) as uint;
-	printf("as uint 1.8446744073709552e+19 = none %llu\n".ptr, r10 as u64);
-	let r11: uint = (-1.0 * one) as uint;
-	printf("as uint -1 = none %llu\n".ptr, r11 as u64);
-}
-
 fn to_byte(one: f64)
 {
 	let r0: byte = ((one - one) / (one - one)) as byte;
@@ -396,9 +357,6 @@ fn to_byte(one: f64)
 	printf("as byte 255.99000000000001 = %llu %llu\n".ptr, F10 as u64, r10 as u64);
 	let r11: byte = (256.0 * one) as byte;
 	printf("as byte 256 = none %llu\n".ptr, r11 as u64);
-	const F12: byte = -0.99 as byte;
-	let r12: byte = (-0.99 * one) as byte;
-	printf("as byte -0.98999999999999999 = %llu %llu\n".ptr, F12 as u64, r12 as u64);
 	let r13: byte = (-1.0 * one) as byte;
 	printf("as byte -1 = none %llu\n".ptr, r13 as u64);
 }
@@ -577,14 +535,14 @@ fn from_int_run(zero: int)
 	const F29: f64 = A29 as f64;
 	let r29: f64 = (A29 ^ (zero as u64)) as f64;
 	printf("as f64 u64 9223372036854775808 = %.17g %.17g\n".ptr, F29 as f64, r29 as f64);
-	const A30: uint = 9007199254740995;
+	const A30: u64 = 9007199254740995;
 	const F30: f32 = A30 as f32;
-	let r30: f32 = (A30 ^ (zero as uint)) as f32;
-	printf("as f32 uint 9007199254740995 = %.17g %.17g\n".ptr, F30 as f64, r30 as f64);
-	const A31: uint = 9007199254740995;
+	let r30: f32 = (A30 ^ (zero as u64)) as f32;
+	printf("as f32 u64 9007199254740995 = %.17g %.17g\n".ptr, F30 as f64, r30 as f64);
+	const A31: u64 = 9007199254740995;
 	const F31: f64 = A31 as f64;
-	let r31: f64 = (A31 ^ (zero as uint)) as f64;
-	printf("as f64 uint 9007199254740995 = %.17g %.17g\n".ptr, F31 as f64, r31 as f64);
+	let r31: f64 = (A31 ^ (zero as u64)) as f64;
+	printf("as f64 u64 9007199254740995 = %.17g %.17g\n".ptr, F31 as f64, r31 as f64);
 	const A32: byte = 200;
 	const F32: f32 = A32 as f32;
 	let r32: f32 = (A32 ^ (zero as byte)) as f32;
@@ -713,16 +671,6 @@ fn from_i8(z: i8)
 	printf("as u64 i8 127 = %llu %llu\n".ptr, F28 as u64, r28 as u64);
 	printf("as u64 i8 -1 = none checked\n".ptr);
 	printf("as u64 i8 -128 = none checked\n".ptr);
-	const A31: i8 = 100;
-	const F31: uint = A31 as uint;
-	let r31: uint = (A31 ^ z) as uint;
-	printf("as uint i8 100 = %llu %llu\n".ptr, F31 as u64, r31 as u64);
-	const A32: i8 = 127;
-	const F32: uint = A32 as uint;
-	let r32: uint = (A32 ^ z) as uint;
-	printf("as uint i8 127 = %llu %llu\n".ptr, F32 as u64, r32 as u64);
-	printf("as uint i8 -1 = none checked\n".ptr);
-	printf("as uint i8 -128 = none checked\n".ptr);
 	const A35: i8 = 100;
 	const F35: byte = A35 as byte;
 	let r35: byte = (A35 ^ z) as byte;
@@ -844,16 +792,6 @@ fn from_i16(z: i16)
 	printf("as u64 i16 32767 = %llu %llu\n".ptr, F32 as u64, r32 as u64);
 	printf("as u64 i16 -1 = none checked\n".ptr);
 	printf("as u64 i16 -32768 = none checked\n".ptr);
-	const A35: i16 = 100;
-	const F35: uint = A35 as uint;
-	let r35: uint = (A35 ^ z) as uint;
-	printf("as uint i16 100 = %llu %llu\n".ptr, F35 as u64, r35 as u64);
-	const A36: i16 = 32767;
-	const F36: uint = A36 as uint;
-	let r36: uint = (A36 ^ z) as uint;
-	printf("as uint i16 32767 = %llu %llu\n".ptr, F36 as u64, r36 as u64);
-	printf("as uint i16 -1 = none checked\n".ptr);
-	printf("as uint i16 -32768 = none checked\n".ptr);
 	const A39: i16 = 100;
 	const F39: byte = A39 as byte;
 	let r39: byte = (A39 ^ z) as byte;
@@ -983,16 +921,6 @@ fn from_i32(z: i32)
 	printf("as u64 i32 2147483647 = %llu %llu\n".ptr, F36 as u64, r36 as u64);
 	printf("as u64 i32 -1 = none checked\n".ptr);
 	printf("as u64 i32 -2147483648 = none checked\n".ptr);
-	const A39: i32 = 100;
-	const F39: uint = A39 as uint;
-	let r39: uint = (A39 ^ z) as uint;
-	printf("as uint i32 100 = %llu %llu\n".ptr, F39 as u64, r39 as u64);
-	const A40: i32 = 2147483647;
-	const F40: uint = A40 as uint;
-	let r40: uint = (A40 ^ z) as uint;
-	printf("as uint i32 2147483647 = %llu %llu\n".ptr, F40 as u64, r40 as u64);
-	printf("as uint i32 -1 = none checked\n".ptr);
-	printf("as uint i32 -2147483648 = none checked\n".ptr);
 	const A43: i32 = 100;
 	const F43: byte = A43 as byte;
 	let r43: byte = (A43 ^ z) as byte;
@@ -1129,16 +1057,6 @@ fn from_i64(z: i64)
 	printf("as u64 i64 9223372036854775807 = %llu %llu\n".ptr, F40 as u64, r40 as u64);
 	printf("as u64 i64 -1 = none checked\n".ptr);
 	printf("as u64 i64 -9223372036854775808 = none checked\n".ptr);
-	const A43: i64 = 100;
-	const F43: uint = A43 as uint;
-	let r43: uint = (A43 ^ z) as uint;
-	printf("as uint i64 100 = %llu %llu\n".ptr, F43 as u64, r43 as u64);
-	const A44: i64 = 9223372036854775807;
-	const F44: uint = A44 as uint;
-	let r44: uint = (A44 ^ z) as uint;
-	printf("as uint i64 9223372036854775807 = %llu %llu\n".ptr, F44 as u64, r44 as u64);
-	printf("as uint i64 -1 = none checked\n".ptr);
-	printf("as uint i64 -9223372036854775808 = none checked\n".ptr);
 	const A47: i64 = 100;
 	const F47: byte = A47 as byte;
 	let r47: byte = (A47 ^ z) as byte;
@@ -1275,16 +1193,6 @@ fn from_int(z: int)
 	printf("as u64 int 9223372036854775807 = %llu %llu\n".ptr, F40 as u64, r40 as u64);
 	printf("as u64 int -1 = none checked\n".ptr);
 	printf("as u64 int -9223372036854775808 = none checked\n".ptr);
-	const A43: int = 100;
-	const F43: uint = A43 as uint;
-	let r43: uint = (A43 ^ z) as uint;
-	printf("as uint int 100 = %llu %llu\n".ptr, F43 as u64, r43 as u64);
-	const A44: int = 9223372036854775807;
-	const F44: uint = A44 as uint;
-	let r44: uint = (A44 ^ z) as uint;
-	printf("as uint int 9223372036854775807 = %llu %llu\n".ptr, F44 as u64, r44 as u64);
-	printf("as uint int -1 = none checked\n".ptr);
-	printf("as uint int -9223372036854775808 = none checked\n".ptr);
 	const A47: int = 100;
 	const F47: byte = A47 as byte;
 	let r47: byte = (A47 ^ z) as byte;
@@ -1373,14 +1281,6 @@ fn from_u8(z: u8)
 	const F18: u64 = A18 as u64;
 	let r18: u64 = (A18 ^ z) as u64;
 	printf("as u64 u8 255 = %llu %llu\n".ptr, F18 as u64, r18 as u64);
-	const A19: u8 = 100;
-	const F19: uint = A19 as uint;
-	let r19: uint = (A19 ^ z) as uint;
-	printf("as uint u8 100 = %llu %llu\n".ptr, F19 as u64, r19 as u64);
-	const A20: u8 = 255;
-	const F20: uint = A20 as uint;
-	let r20: uint = (A20 ^ z) as uint;
-	printf("as uint u8 255 = %llu %llu\n".ptr, F20 as u64, r20 as u64);
 	const A21: u8 = 100;
 	const F21: byte = A21 as byte;
 	let r21: byte = (A21 ^ z) as byte;
@@ -1468,14 +1368,6 @@ fn from_u16(z: u16)
 	const F20: u64 = A20 as u64;
 	let r20: u64 = (A20 ^ z) as u64;
 	printf("as u64 u16 65535 = %llu %llu\n".ptr, F20 as u64, r20 as u64);
-	const A21: u16 = 100;
-	const F21: uint = A21 as uint;
-	let r21: uint = (A21 ^ z) as uint;
-	printf("as uint u16 100 = %llu %llu\n".ptr, F21 as u64, r21 as u64);
-	const A22: u16 = 65535;
-	const F22: uint = A22 as uint;
-	let r22: uint = (A22 ^ z) as uint;
-	printf("as uint u16 65535 = %llu %llu\n".ptr, F22 as u64, r22 as u64);
 	const A23: u16 = 100;
 	const F23: byte = A23 as byte;
 	let r23: byte = (A23 ^ z) as byte;
@@ -1566,14 +1458,6 @@ fn from_u32(z: u32)
 	const F22: u64 = A22 as u64;
 	let r22: u64 = (A22 ^ z) as u64;
 	printf("as u64 u32 4294967295 = %llu %llu\n".ptr, F22 as u64, r22 as u64);
-	const A23: u32 = 100;
-	const F23: uint = A23 as uint;
-	let r23: uint = (A23 ^ z) as uint;
-	printf("as uint u32 100 = %llu %llu\n".ptr, F23 as u64, r23 as u64);
-	const A24: u32 = 4294967295;
-	const F24: uint = A24 as uint;
-	let r24: uint = (A24 ^ z) as uint;
-	printf("as uint u32 4294967295 = %llu %llu\n".ptr, F24 as u64, r24 as u64);
 	const A25: u32 = 100;
 	const F25: byte = A25 as byte;
 	let r25: byte = (A25 ^ z) as byte;
@@ -1667,14 +1551,6 @@ fn from_u64(z: u64)
 	const F25: u64 = A25 as u64;
 	let r25: u64 = (A25 ^ z) as u64;
 	printf("as u64 u64 18446744073709551615 = %llu %llu\n".ptr, F25 as u64, r25 as u64);
-	const A26: u64 = 100;
-	const F26: uint = A26 as uint;
-	let r26: uint = (A26 ^ z) as uint;
-	printf("as uint u64 100 = %llu %llu\n".ptr, F26 as u64, r26 as u64);
-	const A27: u64 = 18446744073709551615;
-	const F27: uint = A27 as uint;
-	let r27: uint = (A27 ^ z) as uint;
-	printf("as uint u64 18446744073709551615 = %llu %llu\n".ptr, F27 as u64, r27 as u64);
 	const A28: u64 = 100;
 	const F28: byte = A28 as byte;
 	let r28: byte = (A28 ^ z) as byte;
@@ -1684,107 +1560,6 @@ fn from_u64(z: u64)
 	let r29: byte = (A29 ^ z) as byte;
 	printf("as byte u64 255 = %llu %llu\n".ptr, F29 as u64, r29 as u64);
 	printf("as byte u64 18446744073709551615 = none checked\n".ptr);
-}
-
-fn from_uint(z: uint)
-{
-	const A0: uint = 100;
-	const F0: i8 = A0 as i8;
-	let r0: i8 = (A0 ^ z) as i8;
-	printf("as i8 uint 100 = %lld %lld\n".ptr, F0 as int, r0 as int);
-	const A1: uint = 127;
-	const F1: i8 = A1 as i8;
-	let r1: i8 = (A1 ^ z) as i8;
-	printf("as i8 uint 127 = %lld %lld\n".ptr, F1 as int, r1 as int);
-	printf("as i8 uint 18446744073709551615 = none checked\n".ptr);
-	const A3: uint = 100;
-	const F3: i16 = A3 as i16;
-	let r3: i16 = (A3 ^ z) as i16;
-	printf("as i16 uint 100 = %lld %lld\n".ptr, F3 as int, r3 as int);
-	const A4: uint = 32767;
-	const F4: i16 = A4 as i16;
-	let r4: i16 = (A4 ^ z) as i16;
-	printf("as i16 uint 32767 = %lld %lld\n".ptr, F4 as int, r4 as int);
-	printf("as i16 uint 18446744073709551615 = none checked\n".ptr);
-	const A6: uint = 100;
-	const F6: i32 = A6 as i32;
-	let r6: i32 = (A6 ^ z) as i32;
-	printf("as i32 uint 100 = %lld %lld\n".ptr, F6 as int, r6 as int);
-	const A7: uint = 2147483647;
-	const F7: i32 = A7 as i32;
-	let r7: i32 = (A7 ^ z) as i32;
-	printf("as i32 uint 2147483647 = %lld %lld\n".ptr, F7 as int, r7 as int);
-	printf("as i32 uint 18446744073709551615 = none checked\n".ptr);
-	const A9: uint = 100;
-	const F9: i64 = A9 as i64;
-	let r9: i64 = (A9 ^ z) as i64;
-	printf("as i64 uint 100 = %lld %lld\n".ptr, F9 as int, r9 as int);
-	const A10: uint = 9223372036854775807;
-	const F10: i64 = A10 as i64;
-	let r10: i64 = (A10 ^ z) as i64;
-	printf("as i64 uint 9223372036854775807 = %lld %lld\n".ptr, F10 as int, r10 as int);
-	printf("as i64 uint 18446744073709551615 = none checked\n".ptr);
-	const A12: uint = 100;
-	const F12: int = A12 as int;
-	let r12: int = (A12 ^ z) as int;
-	printf("as int uint 100 = %lld %lld\n".ptr, F12 as int, r12 as int);
-	const A13: uint = 9223372036854775807;
-	const F13: int = A13 as int;
-	let r13: int = (A13 ^ z) as int;
-	printf("as int uint 9223372036854775807 = %lld %lld\n".ptr, F13 as int, r13 as int);
-	printf("as int uint 18446744073709551615 = none checked\n".ptr);
-	const A15: uint = 100;
-	const F15: u8 = A15 as u8;
-	let r15: u8 = (A15 ^ z) as u8;
-	printf("as u8 uint 100 = %llu %llu\n".ptr, F15 as u64, r15 as u64);
-	const A16: uint = 255;
-	const F16: u8 = A16 as u8;
-	let r16: u8 = (A16 ^ z) as u8;
-	printf("as u8 uint 255 = %llu %llu\n".ptr, F16 as u64, r16 as u64);
-	printf("as u8 uint 18446744073709551615 = none checked\n".ptr);
-	const A18: uint = 100;
-	const F18: u16 = A18 as u16;
-	let r18: u16 = (A18 ^ z) as u16;
-	printf("as u16 uint 100 = %llu %llu\n".ptr, F18 as u64, r18 as u64);
-	const A19: uint = 65535;
-	const F19: u16 = A19 as u16;
-	let r19: u16 = (A19 ^ z) as u16;
-	printf("as u16 uint 65535 = %llu %llu\n".ptr, F19 as u64, r19 as u64);
-	printf("as u16 uint 18446744073709551615 = none checked\n".ptr);
-	const A21: uint = 100;
-	const F21: u32 = A21 as u32;
-	let r21: u32 = (A21 ^ z) as u32;
-	printf("as u32 uint 100 = %llu %llu\n".ptr, F21 as u64, r21 as u64);
-	const A22: uint = 4294967295;
-	const F22: u32 = A22 as u32;
-	let r22: u32 = (A22 ^ z) as u32;
-	printf("as u32 uint 4294967295 = %llu %llu\n".ptr, F22 as u64, r22 as u64);
-	printf("as u32 uint 18446744073709551615 = none checked\n".ptr);
-	const A24: uint = 100;
-	const F24: u64 = A24 as u64;
-	let r24: u64 = (A24 ^ z) as u64;
-	printf("as u64 uint 100 = %llu %llu\n".ptr, F24 as u64, r24 as u64);
-	const A25: uint = 18446744073709551615;
-	const F25: u64 = A25 as u64;
-	let r25: u64 = (A25 ^ z) as u64;
-	printf("as u64 uint 18446744073709551615 = %llu %llu\n".ptr, F25 as u64, r25 as u64);
-	const A26: uint = 100;
-	const F26: uint = A26 as uint;
-	let r26: uint = (A26 ^ z) as uint;
-	printf("as uint uint 100 = %llu %llu\n".ptr, F26 as u64, r26 as u64);
-	const A27: uint = 18446744073709551615;
-	const F27: uint = A27 as uint;
-	let r27: uint = (A27 ^ z) as uint;
-	printf("as uint uint 18446744073709551615 = %llu %llu\n".ptr, F27 as u64, r27 as u64);
-	const A28: uint = 100;
-	const F28: byte = A28 as byte;
-	let r28: byte = (A28 ^ z) as byte;
-	printf("as byte uint 100 = %llu %llu\n".ptr, F28 as u64, r28 as u64);
-	const A29: uint = 255;
-	const F29: byte = A29 as byte;
-	let r29: byte = (A29 ^ z) as byte;
-	printf("as byte uint 255 = %llu %llu\n".ptr, F29 as u64, r29 as u64);
-	printf("as byte uint 18446744073709551615 = none checked\n".ptr);
 }
 
 fn from_byte(z: byte)
@@ -1862,14 +1637,6 @@ fn from_byte(z: byte)
 	const F18: u64 = A18 as u64;
 	let r18: u64 = (A18 ^ z) as u64;
 	printf("as u64 byte 255 = %llu %llu\n".ptr, F18 as u64, r18 as u64);
-	const A19: byte = 100;
-	const F19: uint = A19 as uint;
-	let r19: uint = (A19 ^ z) as uint;
-	printf("as uint byte 100 = %llu %llu\n".ptr, F19 as u64, r19 as u64);
-	const A20: byte = 255;
-	const F20: uint = A20 as uint;
-	let r20: uint = (A20 ^ z) as uint;
-	printf("as uint byte 255 = %llu %llu\n".ptr, F20 as u64, r20 as u64);
 	const A21: byte = 100;
 	const F21: byte = A21 as byte;
 	let r21: byte = (A21 ^ z) as byte;
@@ -1892,7 +1659,6 @@ fn main(args: []str) -> int
 	to_u16((zero + 1) as f64);
 	to_u32((zero + 1) as f64);
 	to_u64((zero + 1) as f64);
-	to_uint((zero + 1) as f64);
 	to_byte((zero + 1) as f64);
 	from_f32((zero + 1) as f32);
 	from_int_run(zero);
@@ -1905,7 +1671,6 @@ fn main(args: []str) -> int
 	from_u16(zero as u16);
 	from_u32(zero as u32);
 	from_u64(zero as u64);
-	from_uint(zero as uint);
 	from_byte(zero as byte);
 	return 0;
 }

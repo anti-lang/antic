@@ -1,7 +1,9 @@
 //! A `for` over an array or a slice of an aggregate copies the element into a
 //! place of its own, so a body that reads the sequence again sees what it held.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 struct Point
 {
@@ -20,6 +22,6 @@ fn main() -> int
 	for p in s {
 		sum = sum + p.x + s.len;
 	}
-	printf("%d\n".ptr, sum as c_int);
+	printf("%d\n".ptr, sum as c.int);
 	return 0;
 }

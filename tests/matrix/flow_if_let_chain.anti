@@ -1,7 +1,9 @@
 //! An `if let` chain: `else if let` on a second `?int`, `else if` and `else`
 //! follow an `if let` on a `?int`.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 fn half(n: int) -> ?int
 {
@@ -36,7 +38,7 @@ fn run(n: int) -> int
 
 fn main() -> int
 {
-	printf("%d %d %d %d\n".ptr, run(1) as c_int, run(2) as c_int,
-		run(3) as c_int, run(5) as c_int);
+	printf("%d %d %d %d\n".ptr, run(1) as c.int, run(2) as c.int,
+		run(3) as c.int, run(5) as c.int);
 	return 0;
 }

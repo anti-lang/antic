@@ -3,9 +3,10 @@
 //! value of a `yield`. A `defer` that changes what the expression read changes
 //! nothing of what the caller gets. The digits show which `defer` ran.
 
+import anti.c;
 import anti.lang;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 fn fails(n: int, trail: *int) may fail
 {
@@ -47,15 +48,15 @@ fn main() -> int
 {
 	let trail = 0;
 	fails(7, &trail) catch e {
-		printf("fail %d, trail %d\n".ptr, e.code as c_int, trail as c_int);
+		printf("fail %d, trail %d\n".ptr, e.code as c.int, trail as c.int);
 	};
 	trail = 0;
 	let r = returns(8, &trail) catch {
 		yield -1;
 	};
-	printf("return %d, trail %d\n".ptr, r as c_int, trail as c_int);
+	printf("return %d, trail %d\n".ptr, r as c.int, trail as c.int);
 	trail = 0;
 	let y = yields(9, &trail);
-	printf("yield %d, trail %d\n".ptr, y as c_int, trail as c_int);
+	printf("yield %d, trail %d\n".ptr, y as c.int, trail as c.int);
 	return 0;
 }

@@ -3,13 +3,14 @@
 //! its own copy, a module variable that points at an object of a class and a
 //! field of the interface. [P-5]
 
+import anti.c;
 import anti.lang;
 
 /// The negative of a size.
-pub const LOW: int = -size_of(c_long);
+pub const LOW: int = -size_of(c.long);
 
 /// The complement of a size.
-pub const MASK: int = ~size_of(c_long);
+pub const MASK: int = ~size_of(c.long);
 
 /// A node that names its own copy.
 pub struct Node<T>
@@ -93,5 +94,5 @@ pub fn length(n: *Node<int>) -> int
 /// The two constants, which the target decides.
 pub fn sizes() -> [2]int
 {
-	return [-size_of(c_long), ~size_of(c_long)];
+	return [-size_of(c.long), ~size_of(c.long)];
 }

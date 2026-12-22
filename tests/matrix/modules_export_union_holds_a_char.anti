@@ -1,10 +1,12 @@
 //! A field of an `export union` has a type that C can hold, and a `char` is
 //! none.
 
+import anti.c;
+
 export union Either
 {
 	c: char,
-	n: c_int,
+	n: c.int,
 }
 
 fn main() -> int

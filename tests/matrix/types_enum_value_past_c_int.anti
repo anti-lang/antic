@@ -1,4 +1,4 @@
-//! An enum without a base is over `c_int`.
+//! An enum without a base is over `c.int`.
 
 enum Level
 {

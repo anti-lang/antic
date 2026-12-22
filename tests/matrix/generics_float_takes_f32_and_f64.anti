@@ -2,7 +2,9 @@
 //! compares and converts with `as` to and from an integer and either float, and
 //! each copy gives the values of its own type.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 fn twice<T: Float>(x: T) -> T
 {
@@ -34,10 +36,10 @@ fn main() -> int
 	let a: f32 = 1.25;
 	let b: f64 = 2.5;
 	printf("twice: %g %g\n".ptr, widened(twice(a)), twice(b));
-	printf("below: %d %d\n".ptr, below(a, a) as c_int, below(b, 3.0) as c_int);
+	printf("below: %d %d\n".ptr, below(a, a) as c.int, below(b, 3.0) as c.int);
 	printf("a third of an f32: %.9g\n".ptr, widened(a / 3.0));
 	printf("from an int: %g %g\n".ptr, widened(from_int<f32>(7)),
 		from_int<f64>(-7));
-	printf("to an int: %d %d\n".ptr, to_int(a) as c_int, to_int(b) as c_int);
+	printf("to an int: %d %d\n".ptr, to_int(a) as c.int, to_int(b) as c.int);
 	return 0;
 }

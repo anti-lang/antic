@@ -23,30 +23,32 @@ Java reaches C through JNI or the foreign function API, with a stub and a conver
 `extern fn` declares a function that C defines. It has a name, parameters and a result, and it ends in `;` with no body. `...` after the last parameter declares a variadic function. The name is the symbol of C as it stands, with no module in it. `pub extern fn` lets other modules call it.
 
 ```anti
-extern fn strlen(s: ?*byte) -> c_size_t;
-extern fn snprintf(out: ?*byte, room: c_size_t, format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn strlen(s: ?*byte) -> c.size_t;
+extern fn snprintf(out: ?*byte, room: c.size_t, format: ?*byte, ...) -> c.int;
 ```
 
 The C types name the types of C on the target. Eleven of the fourteen are other names of a sized type of Anti. The other three are types of their own, since their width follows the target.
 
 | Anti | C | The same type as | Bytes |
 |---|---|---|---:|
-| `c_char` | `char`, read as signed | `i8` | 1 |
-| `c_uchar` | `unsigned char` | `u8` and `byte` | 1 |
-| `c_short`, `c_ushort` | `short`, `unsigned short` | `i16`, `u16` | 2 |
-| `c_int`, `c_uint` | `int`, `unsigned int` | `i32`, `u32` | 4 |
-| `c_longlong`, `c_ulonglong` | `long long`, `unsigned long long` | `int`, `u64` | 8 |
-| `c_size_t` | `size_t` | `u64` | 8 |
-| `c_float`, `c_double` | `float`, `double` | `f32`, `f64` | 4, 8 |
-| `c_long`, `c_ulong` | `long`, `unsigned long` | none | 8, and 4 on Windows |
-| `c_wchar` | `wchar_t` | none | 4, and 2 on Windows |
+| `c.char` | `char`, read as signed | `i8` | 1 |
+| `c.uchar` | `unsigned char` | `u8` and `byte` | 1 |
+| `c.short`, `c.ushort` | `short`, `unsigned short` | `i16`, `u16` | 2 |
+| `c.int`, `c.uint` | `int`, `unsigned int` | `i32`, `u32` | 4 |
+| `c.longlong`, `c.ulonglong` | `long long`, `unsigned long long` | `int`, `u64` | 8 |
+| `c.size_t` | `size_t` | `u64` | 8 |
+| `c.float`, `c.double` | `float`, `double` | `f32`, `f64` | 4, 8 |
+| `c.long`, `c.ulong` | `long`, `unsigned long` | none | 8, and 4 on Windows |
+| `c.wchar` | `wchar_t` | none | 4, and 2 on Windows |
 
 The rules of a declaration and of a call:
 
 - Every pointer of an `extern fn` is written `?*T`, in a parameter and in the result. C gives no promise that a pointer is not null. A result is tested before it is read, as [chapter 7]({{% relref "07-optionals" %}}) describes.
 - `?*byte` stands for `void *` and for `char *`.
-- A call converts nothing. An `int` does not pass where a `c_int` stands, and `n as c_int` is the conversion.
-- A variadic argument has type `i32`, `u32`, `int`, `u64`, `c_long`, `c_ulong`, `float` or a pointer. An `f32` is refused, since C promotes it to `f64`.
+- A call converts nothing. An `int` does not pass where a `c.int` stands, and `n as c.int` is the conversion.
+- A variadic argument has type `i32`, `u32`, `int`, `u64`, `c.long`, `c.ulong`, `f64` or a pointer. An `f32` is refused, since C promotes it to `f64`.
 - A struct passes by value as the C struct of the same layout, which [chapter 8]({{% relref "08-structs-enums" %}}) describes.
 - A parameter of function type takes a named function. A closure that captures a variable is refused, since C receives one pointer and no context.
 - A text literal ends in a zero byte, so `"hello".ptr` is a C string. `text.from_c(p)` of `anti.text` gives the `str` of a C string.
@@ -58,16 +60,17 @@ The symbol comes from the C library of the target, which every program links. It
 
 ```anti
 //! name: cee
+import anti.c;
 import anti.io;
 import anti.text;
 
-extern fn strlen(s: ?*byte) -> c_size_t;
-extern fn abs(n: c_int) -> c_int;
-extern fn snprintf(out: ?*byte, room: c_size_t, format: ?*byte, ...) -> c_int;
-extern fn qsort(base: ?*byte, count: c_size_t, size: c_size_t, order: fn(?*byte, ?*byte) -> c_int);
+extern fn strlen(s: ?*byte) -> c.size_t;
+extern fn abs(n: c.int) -> c.int;
+extern fn snprintf(out: ?*byte, room: c.size_t, format: ?*byte, ...) -> c.int;
+extern fn qsort(base: ?*byte, count: c.size_t, size: c.size_t, order: fn(?*byte, ?*byte) -> c.int);
 extern fn getenv(name: ?*byte) -> ?*byte;
 
-fn by_value(a: ?*byte, b: ?*byte) -> c_int
+fn by_value(a: ?*byte, b: ?*byte) -> c.int
 {
 	let x = a as ?*i32 else { return 0; };
 	let y = b as ?*i32 else { return 0; };
@@ -85,7 +88,7 @@ fn main() -> int
 	let n = strlen("hello".ptr);
 	let d = abs(-7);
 	let room: [32]byte = [0; 32];
-	let wrote = snprintf(&room[0], 32, "%d and %s".ptr, 42 as c_int, "text".ptr);
+	let wrote = snprintf(&room[0], 32, "%d and %s".ptr, 42 as c.int, "text".ptr);
 	let numbers: [5]i32 = [5, 3, 9, 1, 4];
 	qsort(&numbers[0] as ?*byte, 5, 4, by_value);
 	let missing = getenv("ANTI_GUIDE_UNSET".ptr) == none;
@@ -96,7 +99,7 @@ fn main() -> int
 	line = f"sorted {numbers[0]} {numbers[1]} {numbers[2]} {numbers[3]} {numbers[4]}, unset variable is none: {missing}";
 	io.println(line);
 	free(line.ptr);
-	line = f"sizes: c_char {size_of(c_char)}, c_short {size_of(c_short)}, c_int {size_of(c_int)}, c_longlong {size_of(c_longlong)}, c_size_t {size_of(c_size_t)}, c_float {size_of(c_float)}, c_double {size_of(c_double)}";
+	line = f"sizes: c.char {size_of(c.char)}, c.short {size_of(c.short)}, c.int {size_of(c.int)}, c.longlong {size_of(c.longlong)}, c.size_t {size_of(c.size_t)}, c.float {size_of(c.float)}, c.double {size_of(c.double)}";
 	io.println(line);
 	free(line.ptr);
 	return 0;
@@ -106,7 +109,7 @@ fn main() -> int
 ```text output
 strlen 5, abs 7, snprintf wrote 11: 42 and text
 sorted 1 3 4 5 9, unset variable is none: true
-sizes: c_char 1, c_short 2, c_int 4, c_longlong 8, c_size_t 8, c_float 4, c_double 8
+sizes: c.char 1, c.short 2, c.int 4, c.longlong 8, c.size_t 8, c.float 4, c.double 8
 ```
 
 `qsort` calls `by_value` back from C. The function is an ordinary Anti function, and C calls it through its address.
@@ -115,35 +118,47 @@ The checker refuses the following.
 
 ```anti refused
 //! error: every pointer of the parameter `path` of `extern fn open` is `?*T`
-extern fn open(path: *byte) -> c_int;
+import anti.c;
+
+extern fn open(path: *byte) -> c.int;
 ```
 
 ```anti refused
 //! error: `may fail` belongs to an Anti function, and an `extern fn` writes `-> ?*Error` by hand
-extern fn parse(s: ?*byte) -> c_int may fail;
+import anti.c;
+
+extern fn parse(s: ?*byte) -> c.int may fail;
 ```
 
 ```anti refused
 //! error: an `extern fn` cannot be exported
-export extern fn tick() -> c_int;
+import anti.c;
+
+export extern fn tick() -> c.int;
 ```
 
 ```anti refused
 //! error: an `extern fn` declares what C declares, and C has no default values
-extern fn abs(n: c_int = 3) -> c_int;
+import anti.c;
+
+extern fn abs(n: c.int = 3) -> c.int;
 ```
 
 ```anti refused
 //! error: `abs` is already declared
-extern fn abs(n: c_int) -> c_int;
-extern fn abs(n: c_long) -> c_long;
+import anti.c;
+
+extern fn abs(n: c.int) -> c.int;
+extern fn abs(n: c.long) -> c.long;
 ```
 
 ```anti refused
 //! error: expected `i32`, found `int`
-extern fn abs(n: c_int) -> c_int;
+import anti.c;
 
-fn size(n: int) -> c_int
+extern fn abs(n: c.int) -> c.int;
+
+fn size(n: int) -> c.int
 {
 	return abs(n);
 }
@@ -151,19 +166,23 @@ fn size(n: int) -> c_int
 
 ```anti refused
 //! error: expected `?*byte`, found `str`
-extern fn strlen(s: ?*byte) -> c_size_t;
+import anti.c;
 
-fn size() -> c_size_t
+extern fn strlen(s: ?*byte) -> c.size_t;
+
+fn size() -> c.size_t
 {
 	return strlen("abc");
 }
 ```
 
 ```anti refused
-//! error: a variadic argument has type i32, u32, int, u64, c_long, c_ulong, float or a pointer, found `str`
-extern fn printf(format: ?*byte, ...) -> c_int;
+//! error: a variadic argument has type i32, u32, int, u64, c.long, c.ulong, f64 or a pointer, found `str`
+import anti.c;
 
-fn show() -> c_int
+extern fn printf(format: ?*byte, ...) -> c.int;
+
+fn show() -> c.int
 {
 	return printf("%s".ptr, "text");
 }
@@ -181,7 +200,9 @@ fn first() -> byte
 
 ```anti refused
 //! error: a closure is never kept, and this one captures `n`
-extern fn qsort(base: ?*byte, count: c_size_t, size: c_size_t, order: fn(?*byte, ?*byte) -> c_int);
+import anti.c;
+
+extern fn qsort(base: ?*byte, count: c.size_t, size: c.size_t, order: fn(?*byte, ?*byte) -> c.int);
 
 fn count(a: *[4]i32)
 {
@@ -194,14 +215,16 @@ fn count(a: *[4]i32)
 ```
 
 ```anti refused
-//! error: expected `int`, found `c_long`
-fn widen(a: c_long) -> int
+//! error: expected `int`, found `c.long`
+import anti.c;
+
+fn widen(a: c.long) -> int
 {
 	return a;
 }
 ```
 
-A `c_long` converts with `as`, since it is 4 bytes on one target and 8 on another.
+A `c.long` converts with `as`, since it is 4 bytes on one target and 8 on another.
 
 ### How antic builds it
 
@@ -209,21 +232,23 @@ An `extern fn` is a `declare` line of the LLVM module, and a call of it is one `
 
 ```anti
 //! name: tocee
-extern fn strlen(s: ?*byte) -> c_size_t;
-extern fn printf(format: ?*byte, ...) -> c_int;
-extern fn qsort(base: ?*byte, count: c_size_t, size: c_size_t, order: fn(?*byte, ?*byte) -> c_int);
+import anti.c;
 
-export fn length(s: ?*byte) -> c_size_t
+extern fn strlen(s: ?*byte) -> c.size_t;
+extern fn printf(format: ?*byte, ...) -> c.int;
+extern fn qsort(base: ?*byte, count: c.size_t, size: c.size_t, order: fn(?*byte, ?*byte) -> c.int);
+
+export fn length(s: ?*byte) -> c.size_t
 {
 	return strlen(s);
 }
 
-export fn report(n: c_int, ratio: f64) -> c_int
+export fn report(n: c.int, ratio: f64) -> c.int
 {
 	return printf("%d of %f\n".ptr, n, ratio);
 }
 
-fn by_value(a: ?*byte, b: ?*byte) -> c_int
+fn by_value(a: ?*byte, b: ?*byte) -> c.int
 {
 	let x = a as ?*i32 else { return 0; };
 	let y = b as ?*i32 else { return 0; };
@@ -311,16 +336,16 @@ For a Java programmer:
 
 For a C programmer:
 
-- `c_char` is `i8`, a signed byte, on every target. `char` of C is unsigned on Linux arm64.
-- `int` of Anti is 64 bits. `c_int` is the `int` of C, and the two do not mix without `as`.
-- `c_long` is 4 bytes on Windows and 8 elsewhere. Code that stores one in an `int` converts with `as`.
+- `c.char` is `i8`, a signed byte, on every target. `char` of C is unsigned on Linux arm64.
+- `int` of Anti is 64 bits. `c.int` is the `int` of C, and the two do not mix without `as`.
+- `c.long` is 4 bytes on Windows and 8 elsewhere. Code that stores one in an `int` converts with `as`.
 - The declaration is not checked against the header. A wrong parameter type links and passes the wrong register.
 
 For a C++ programmer:
 
 - No `extern "C"` block exists. Each function is declared on its own line, and `anti bind` writes the lines from a header.
 - A closure never passes to C. C code that takes a callback and a `void *` context receives a named function and a pointer to the state.
-- `extern fn puts(s: str)` is refused. A `str` is two words, the pointer and the length, and C takes a `?*c_char`. A slice, a tuple, an optional value and an `own` parameter are refused there as well, and a `char` passes as a 32-bit integer.
+- `extern fn puts(s: str)` is refused. A `str` is two words, the pointer and the length, and C takes a `?*c.char`. A slice, a tuple, an optional value and an `own` parameter are refused there as well, and a `char` passes as a 32-bit integer.
 
 ## The ABI of a call
 
@@ -334,12 +359,12 @@ A C compiler passes the first arguments in registers and the rest on the stack, 
 
 | Item | What C sees |
 |---|---|
-| `export fn dot(a: Vec2, b: Vec2) -> c_int` | the symbol `dot`, with no module in its name, and a prototype in the header |
-| `export struct Vec2 { x: c_int, y: c_int }` | a `typedef struct Vec2` with the same fields |
+| `export fn dot(a: Vec2, b: Vec2) -> c.int` | the symbol `dot`, with no module in its name, and a prototype in the header |
+| `export struct Vec2 { x: c.int, y: c.int }` | a `typedef struct Vec2` with the same fields |
 | `export union Bits { whole: u32, parts: [4]u8 }` | a `typedef union Bits` |
 | `export enum Color { Red, Green }` | an `enum Color` with the values `Color_Red` and `Color_Green` |
 | `export class Counter { ... }` | a `struct Counter` behind its table pointer, the struct of its table, its descriptor and the helpers `anti_Counter_init`, `anti_Counter_delete` and the others of [chapter 9]({{% relref "09-classes" %}}) |
-| `export const LIMIT: c_int = 8;` | a `#define`, or a `static const` for a `str` |
+| `export const LIMIT: c.int = 8;` | a `#define`, or a `static const` for a `str` |
 
 A function without `export` has the symbol `module.name`, with the dot, which no C program can write. Two modules of one program may not export the same name, and an exported name is none that `<stdbool.h>`, `<stddef.h>` or `<stdint.h>` defines, as `SIZE_MAX`, since the header includes the three.
 
@@ -347,7 +372,7 @@ The signature of an `export fn` and the fields of an `export struct` hold types 
 
 | Allowed | Refused |
 |---|---|
-| the sized integers, `int`, `uint`, `float`, `f32`, `f64`, `bool` | `char` |
+| the sized integers, `int`, `f32`, `f64`, `bool` | `char` |
 | the C types | `str` and every slice |
 | a pointer to an allowed type, and `?*byte` for `void *` | an array by value as a parameter |
 | an `export struct` or `export union`, by value or by pointer | a struct that is not exported |
@@ -362,14 +387,15 @@ A pointer parameter that is written `*T` promises that it is not null, and the h
 
 ```anti
 //! name: geometry
+import anti.c;
 import anti.lang;
 
-extern fn qsort(base: ?*byte, count: c_size_t, size: c_size_t, order: fn(?*byte, ?*byte) -> c_int);
+extern fn qsort(base: ?*byte, count: c.size_t, size: c.size_t, order: fn(?*byte, ?*byte) -> c.int);
 
 export struct Vec2
 {
-	x: c_int,
-	y: c_int,
+	x: c.int,
+	y: c.int,
 }
 
 export struct Box
@@ -379,19 +405,19 @@ export struct Box
 	depth: f64,
 }
 
-export const LIMIT: c_int = 8;
+export const LIMIT: c.int = 8;
 
-export fn dot(a: Vec2, b: Vec2) -> c_int
+export fn dot(a: Vec2, b: Vec2) -> c.int
 {
 	return a.x * b.x + a.y * b.y;
 }
 
-export fn width(b: Box) -> c_int
+export fn width(b: Box) -> c.int
 {
 	return b.high.x - b.low.x;
 }
 
-export fn parse(text: ?*byte, out: ?*c_int) -> c_int
+export fn parse(text: ?*byte, out: ?*c.int) -> c.int
 {
 	let p = text else {
 		return -1;
@@ -399,11 +425,11 @@ export fn parse(text: ?*byte, out: ?*c_int) -> c_int
 	let to = out else {
 		return -1;
 	};
-	*to = (p[0] - 48) as c_int;
+	*to = (p[0] - 48) as c.int;
 	return 0;
 }
 
-export fn checked(n: c_int) -> c_int may fail
+export fn checked(n: c.int) -> c.int may fail
 {
 	if n < 0 {
 		fail "negative";
@@ -411,7 +437,7 @@ export fn checked(n: c_int) -> c_int may fail
 	return n * 2;
 }
 
-fn by_value(a: ?*byte, b: ?*byte) -> c_int
+fn by_value(a: ?*byte, b: ?*byte) -> c.int
 {
 	let x = a as ?*i32 else { return 0; };
 	let y = b as ?*i32 else { return 0; };
@@ -428,7 +454,9 @@ The checker refuses the following.
 
 ```anti refused
 //! error: the parameter `name` of export fn `greet` has type `str`, which C cannot represent
-export fn greet(name: str) -> c_int
+import anti.c;
+
+export fn greet(name: str) -> c.int
 {
 	return 0;
 }
@@ -460,9 +488,11 @@ export fn code(c: char) -> int
 
 ```anti refused
 //! error: `operator fn eq` is not exported, since C has no operators
+import anti.c;
+
 export struct V
 {
-	x: c_int,
+	x: c.int,
 }
 
 export operator fn eq(a: V, b: V) -> bool
@@ -501,7 +531,7 @@ define internal noundef i32 @geometry.by_value(ptr
 - `dso_local` and the plain name `dot` are the export. `by_value` has no `export`, so it is `internal` and carries its module in its name.
 - A `Vec2` is 8 bytes, and System V passes a struct of up to 16 bytes in registers. Each `Vec2` arrives as one `i64`.
 - A `Box` is 24 bytes and passes in memory. `byval([24 x i8])` says that the caller copied it onto the stack.
-- `checked` returns a pointer, the error, and takes a second parameter, the address the `c_int` result goes to.
+- `checked` returns a pointer, the error, and takes a second parameter, the address the `c.int` result goes to.
 
 The machine code of `dot` is what a C compiler writes for the same function.
 
@@ -614,7 +644,7 @@ For a Java programmer:
 
 For a C programmer:
 
-- `int` in a signature is `int64_t` in the header. `c_int` is the type for an `int` of C.
+- `int` in a signature is `int64_t` in the header. `c.int` is the type for an `int` of C.
 - A `*T` parameter is not tested for null. C that passes null to one reads or writes address 0 in a release build.
 - A `bool` is one byte, as `bool` of `<stdbool.h>`.
 
@@ -719,7 +749,9 @@ bind: anti.shapes from shapes.h, 5 functions and a shim, 1 warning
 The command writes two files into `out`: `shapes.anti` and `shim_shapes.c`. This is the body of `shapes.anti`.
 
 ```anti
-pub const SHAPES_VERSION: c_int = 3;
+import anti.c;
+
+pub const SHAPES_VERSION: c.int = 3;
 
 pub const SHAPES_NAME: str = "shapes";
 
@@ -731,28 +763,28 @@ pub enum ShapeKind
 
 pub struct Point
 {
-	x: c_float,
-	y: c_float,
+	x: c.float,
+	y: c.float,
 }
 
 pub struct Shape
 {
 	kind: ShapeKind,
 	at: Point,
-	size: c_double,
+	size: c.double,
 	label: ?*byte,
 	rgba: [4]u8,
 }
 
-pub extern fn shape_area(shape: ?*Shape) -> c_double;
+pub extern fn shape_area(shape: ?*Shape) -> c.double;
 
 pub extern fn shape_center(shape: Shape) -> Point;
 
-pub extern fn shapes_visit(shapes: ?*Shape, count: c_size_t, visit: ?fn(?*Shape, ?*byte) -> c_int, context: ?*byte) -> c_int;
+pub extern fn shapes_visit(shapes: ?*Shape, count: c.size_t, visit: ?fn(?*Shape, ?*byte) -> c.int, context: ?*byte) -> c.int;
 
 pub extern fn shapes_log(format: ?*byte, ...);
 
-pub extern fn point_length_squared(p: Point) -> c_float;
+pub extern fn point_length_squared(p: Point) -> c.float;
 ```
 
 `--clang` reads the header against the sysroot of the target in the package, so a tree without a package passes `--runtime` with the runtime archive. The typedef `ShapeVisitor` is gone, and its function type stands where the header used the name. The comments of the header are not carried over.
@@ -780,13 +812,15 @@ The binding module is compiled as every module is. A call of a bound function is
 
 ```anti
 //! name: bound
+import anti.c;
+
 pub struct Point
 {
-	x: c_float,
-	y: c_float,
+	x: c.float,
+	y: c.float,
 }
 
-pub extern fn point_length_squared(p: Point) -> c_float;
+pub extern fn point_length_squared(p: Point) -> c.float;
 
 export fn far(x: f32, y: f32) -> bool
 {
@@ -1087,8 +1121,8 @@ The header writes a C type for each Anti type.
 | Anti | Header |
 |---|---|
 | `i8` to `u64`, and the C types that are the same types | `int8_t` to `uint64_t` |
-| `int`, `uint`, `float` | `int64_t`, `uint64_t`, `double` |
-| `c_long`, `c_ulong`, `c_wchar` | `long`, `unsigned long`, `wchar_t` |
+| `int`, `u64`, `f64` | `int64_t`, `uint64_t`, `double` |
+| `c.long`, `c.ulong`, `c.wchar` | `long`, `unsigned long`, `wchar_t` |
 | `*byte`, `?*byte` | `uint8_t *` |
 | `*T` | `T * /* non-null */` |
 | a `packed` struct | `#pragma pack(push, 1)` and `#pragma pack(pop)` around it |
@@ -1125,7 +1159,7 @@ For a Java programmer:
 
 For a C programmer:
 
-- A `c_char` parameter is `int8_t` in the header, and `*byte` is `uint8_t *`. A `char *` of C passes with a cast.
+- A `c.char` parameter is `int8_t` in the header, and `*byte` is `uint8_t *`. A `char *` of C passes with a cast.
 - A static library starts its runtime before `main` of the C program, from a constructor of its object. No exported function pays for a start.
 - Two bundled archives in one program do not link. One of them is built without `--bundle-runtime`.
 - A failure Anti cannot report calls `abort()`. The first lines of the header say so.

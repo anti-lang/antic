@@ -1,11 +1,12 @@
 //! A program that names the items of two libraries without their module names,
 //! through direct imports, and reaches each module by its name as well.
 
+import anti.c;
 import com.example.frame.{corner, twice};
 import com.example.shapes.{Color, Counter, Holder, Measured, ORIGIN_X, Pair,
 	Point, area, larger};
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 class Square inherits Measured
 {
@@ -29,31 +30,31 @@ fn main() -> int
 {
 	let p = Point { x: ORIGIN_X, y: 2 };
 	let q: shapes.Point = p;
-	printf("point %d %d\n".ptr, q.x as c_int, q.y as c_int);
-	printf("area %d %d\n".ptr, area(3, 4) as c_int,
-		shapes.area(2, 5) as c_int);
+	printf("point %d %d\n".ptr, q.x as c.int, q.y as c.int);
+	printf("area %d %d\n".ptr, area(3, 4) as c.int,
+		shapes.area(2, 5) as c.int);
 	let c = Color.Green;
-	printf("color %d %d\n".ptr, c as c_int, (c == shapes.Color.Green) as c_int);
+	printf("color %d %d\n".ptr, c as c.int, (c == shapes.Color.Green) as c.int);
 	let counter = Counter.from(4);
 	counter.bump();
-	printf("counter %d\n".ptr, counter.bump() as c_int);
+	printf("counter %d\n".ptr, counter.bump() as c.int);
 	delete(counter);
 	let sq = alloc Square { side: 3 };
 	let m: *Measured = sq;
-	printf("size %d\n".ptr, m.size() as c_int);
+	printf("size %d\n".ptr, m.size() as c.int);
 	delete(sq);
 	let pair = Pair<int> { a: 1, b: 9 };
 	let row: Pair<int> = pair;
-	printf("larger %d %d\n".ptr, larger(row.a, row.b) as c_int,
-		least(row.a, row.b) as c_int);
+	printf("larger %d %d\n".ptr, larger(row.a, row.b) as c.int,
+		least(row.a, row.b) as c.int);
 	let held = alloc Holder<int> { item: 11 };
-	printf("held %d\n".ptr, held.get() as c_int);
+	printf("held %d\n".ptr, held.get() as c.int);
 	delete(held);
 	let items: [3]int = [1, 2, 3];
 	let at = corner(items[0..3]);
-	printf("corner %d %d\n".ptr, at.x as c_int, at.y as c_int);
+	printf("corner %d %d\n".ptr, at.x as c.int, at.y as c.int);
 	let two = twice(5);
-	printf("twice %d %d %d\n".ptr, two.a as c_int, two.b as c_int,
-		frame.qualified(3) as c_int);
+	printf("twice %d %d %d\n".ptr, two.a as c.int, two.b as c.int,
+		frame.qualified(3) as c.int);
 	return 0;
 }

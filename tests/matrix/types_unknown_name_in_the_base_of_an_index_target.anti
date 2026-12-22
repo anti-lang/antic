@@ -3,6 +3,6 @@
 
 fn main() -> int
 {
-	missing[0] = 1;
+	nothing[0] = 1;
 	return 0;
 }

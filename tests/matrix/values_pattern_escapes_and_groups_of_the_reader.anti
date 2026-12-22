@@ -3,14 +3,15 @@
 //! Each is matched against a text it takes, and two against a text they refuse.
 //! A line of the output names the form and says whether the text matched.
 
+import anti.c;
 import anti.lang;
 import anti.regex;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 fn show(label: str, hit: bool)
 {
-	printf("%.*s %d\n".ptr, label.len as c_int, label.ptr, hit as c_int);
+	printf("%.*s %d\n".ptr, label.len as c.int, label.ptr, hit as c.int);
 }
 
 fn main() -> int

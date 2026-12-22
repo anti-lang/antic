@@ -3,9 +3,10 @@
 //! argument, a result and a field. An object moves to its sub-object, so a call
 //! through the interface reaches it.
 
+import anti.c;
 import anti.lang;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 abstract class Counter
 {
@@ -35,10 +36,10 @@ class Holder
 fn show(place: str, c: ?*Counter)
 {
 	if let found = c {
-		printf("%.*s %d\n".ptr, place.len as c_int, place.ptr,
-			found.add(1) as c_int);
+		printf("%.*s %d\n".ptr, place.len as c.int, place.ptr,
+			found.add(1) as c.int);
 	} else {
-		printf("%.*s none\n".ptr, place.len as c_int, place.ptr);
+		printf("%.*s none\n".ptr, place.len as c.int, place.ptr);
 	}
 }
 

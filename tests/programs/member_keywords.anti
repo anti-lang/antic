@@ -4,7 +4,9 @@
 //! by the class name and called again. The built-in `alloc` and `free` work
 //! beside them, inside the functions of those names too.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 abstract class Pool
 {
@@ -34,11 +36,11 @@ fn main() -> int
 {
 	let c = alloc Counter { };
 	let p: *Pool = c;
-	printf("%d\n".ptr, p.alloc(3) as c_int);
-	printf("%d\n".ptr, Counter.alloc(c, 4) as c_int);
+	printf("%d\n".ptr, p.alloc(3) as c.int);
+	printf("%d\n".ptr, Counter.alloc(c, 4) as c.int);
 	p.free(2);
 	p.free(1);
-	printf("%d\n".ptr, c.live as c_int);
+	printf("%d\n".ptr, c.live as c.int);
 	delete(c);
 	return 0;
 }

@@ -449,7 +449,7 @@ for x in items {
 ```
 
 ```anti refused
-//! error: a `for` range counts over an integer, found `float`
+//! error: a `for` range counts over an integer, found `f64`
 let turns = 0;
 for t in 0.0..1.0 {
 	turns += 1;
@@ -697,7 +697,7 @@ An arm names no range of values. `x >= lo && x < hi` tests one, and an `if` chai
 The checker refuses each of the following.
 
 ```anti refused
-//! error: `switch` takes an enum, an integer, a `char` or a `str`, found `float`
+//! error: `switch` takes an enum, an integer, a `char` or a `str`, found `f64`
 let x = 1.5;
 switch x {
 	1.5 => x = 0.0,
@@ -1041,7 +1041,9 @@ Each of the two is one jump. Before the jump stand the deferred statements of th
 
 ```anti
 //! name: scan
-extern fn note(n: c_int);
+import anti.c;
+
+extern fn note(n: c.int);
 
 export fn scan(p: *int, n: int)
 {
@@ -1563,12 +1565,14 @@ fn spin(n: int) -> int
 
 ```anti refused
 //! error: `stop` returns `never` and can reach its end
-extern fn exit(status: c_int) -> never;
+import anti.c;
+
+extern fn exit(status: c.int) -> never;
 
 fn stop(n: int) -> never
 {
 	if n > 0 {
-		exit(n as c_int);
+		exit(n as c.int);
 	}
 }
 ```

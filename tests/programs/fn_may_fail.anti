@@ -4,9 +4,10 @@
 //! field, a `?fn` and a result each hold one, and a call of a function of a
 //! class is handled as well.
 
+import anti.c;
 import anti.lang;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 fn half(n: int) -> int may fail
 {
@@ -67,7 +68,7 @@ fn checked(s: *Steps, n: int) -> bool
 		return true;
 	};
 	check(n) catch e {
-		printf("check %d\n".ptr, e.code as c_int);
+		printf("check %d\n".ptr, e.code as c.int);
 		return false;
 	};
 	return true;
@@ -80,35 +81,35 @@ fn main() -> int
 	let a = f(8) catch e {
 		yield -1;
 	};
-	printf("a %d\n".ptr, a as c_int);
+	printf("a %d\n".ptr, a as c.int);
 	let b = g(7) catch e {
-		printf("b failed %d\n".ptr, e.code as c_int);
+		printf("b failed %d\n".ptr, e.code as c.int);
 		yield -1;
 	};
-	printf("b %d\n".ptr, b as c_int);
+	printf("b %d\n".ptr, b as c.int);
 	let c = twice(half, 12) catch fatal;
-	printf("c %d\n".ptr, c as c_int);
+	printf("c %d\n".ptr, c as c.int);
 	let d = twice(g, 6) catch e {
-		printf("d failed %d\n".ptr, e.code as c_int);
+		printf("d failed %d\n".ptr, e.code as c.int);
 		yield -1;
 	};
-	printf("d %d\n".ptr, d as c_int);
+	printf("d %d\n".ptr, d as c.int);
 	let s = Steps { step: half, check: even };
 	let x = s.step(20) catch fatal;
-	printf("x %d\n".ptr, x as c_int);
-	printf("checked %d %d\n".ptr, checked(&s, 4) as c_int,
-		checked(&s, 5) as c_int);
+	printf("x %d\n".ptr, x as c.int);
+	printf("checked %d %d\n".ptr, checked(&s, 4) as c.int,
+		checked(&s, 5) as c.int);
 	s.check = none;
-	printf("unchecked %d\n".ptr, checked(&s, 5) as c_int);
+	printf("unchecked %d\n".ptr, checked(&s, 5) as c.int);
 	let counter = Counter { };
 	let y = counter.step(3) catch fatal;
 	let z = counter.step(3) catch e {
-		printf("step failed %d\n".ptr, e.code as c_int);
+		printf("step failed %d\n".ptr, e.code as c.int);
 		yield -1;
 	};
-	printf("y %d z %d\n".ptr, y as c_int, z as c_int);
+	printf("y %d z %d\n".ptr, y as c.int, z as c.int);
 	let chosen = chooser();
 	let q = chosen(16) catch fatal;
-	printf("q %d\n".ptr, q as c_int);
+	printf("q %d\n".ptr, q as c.int);
 	return 0;
 }

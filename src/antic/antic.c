@@ -12,6 +12,7 @@
 #include "diagnostic.h"
 #include "notice.h"
 #include "parser.h"
+#include "types.h"
 
 bool antic_library_header(const uint8_t *data, size_t size,
                           struct arena *arena, struct package *package,
@@ -67,7 +68,8 @@ bool antic_is_identifier(const char *name)
     struct token_list tokens = {0};
     bool word = antic_tokens(name, strlen(name), &arena, &tokens) &&
                 tokens.count >= 1 && tokens.items[0].kind == TOKEN_IDENT &&
-                (tokens.count == 1 || tokens.items[1].kind == TOKEN_EOF);
+                (tokens.count == 1 || tokens.items[1].kind == TOKEN_EOF) &&
+                types_find_name(name, strlen(name)) == TYPE_NAME_NONE;
 
     lexer_token_list_free(&tokens);
     arena_free(&arena);
@@ -134,10 +136,12 @@ bool antic_outline(const char *path, const char *source, size_t length,
     imports = arena_alloc(arena, alloc_product(tree->import_count + 1,
                                                sizeof *imports));
     for (i = 0; i < tree->import_count; i++) {
-        imports[i] = pool_name(arena, &tree->imports[i].module);
+        if (!named(&tree->imports[i].module, C_MODULE)) {
+            imports[out->import_count++] =
+                pool_name(arena, &tree->imports[i].module);
+        }
     }
     out->imports = imports;
-    out->import_count = tree->import_count;
     ok = true;
 done:
     lexer_token_list_free(&tokens);

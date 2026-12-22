@@ -6,9 +6,10 @@
 //! slice literals stand in values_aggregates_arrays.anti, by Q9 of "Answers of
 //! 2026-10-24".
 
+import anti.c;
 import anti.lang;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 struct Pt
 {
@@ -444,164 +445,164 @@ fn main() -> int
 	{
 		let deferred = 0;
 		in_defer_struct_literal(1, &deferred);
-		printf("struct_literal defer %d\n".ptr, deferred as c_int);
+		printf("struct_literal defer %d\n".ptr, deferred as c.int);
 		in_defer_struct_literal(2, &deferred);
-		printf("struct_literal defer %d\n".ptr, deferred as c_int);
+		printf("struct_literal defer %d\n".ptr, deferred as c.int);
 		in_defer_struct_literal(3, &deferred);
-		printf("struct_literal defer %d\n".ptr, deferred as c_int);
+		printf("struct_literal defer %d\n".ptr, deferred as c.int);
 		in_defer_struct_literal(4, &deferred);
-		printf("struct_literal defer %d\n".ptr, deferred as c_int);
-		printf("struct_literal closure %d\n".ptr, in_closure_struct_literal(1) as c_int);
-		printf("struct_literal closure %d\n".ptr, in_closure_struct_literal(2) as c_int);
-		printf("struct_literal closure %d\n".ptr, in_closure_struct_literal(3) as c_int);
-		printf("struct_literal closure %d\n".ptr, in_closure_struct_literal(4) as c_int);
+		printf("struct_literal defer %d\n".ptr, deferred as c.int);
+		printf("struct_literal closure %d\n".ptr, in_closure_struct_literal(1) as c.int);
+		printf("struct_literal closure %d\n".ptr, in_closure_struct_literal(2) as c.int);
+		printf("struct_literal closure %d\n".ptr, in_closure_struct_literal(3) as c.int);
+		printf("struct_literal closure %d\n".ptr, in_closure_struct_literal(4) as c.int);
 	}
 	{
-		printf("tuple arm %d\n".ptr, in_arm_tuple(0) as c_int);
-		printf("tuple arm %d\n".ptr, in_arm_tuple(1) as c_int);
-		printf("tuple arm %d\n".ptr, in_arm_tuple(2) as c_int);
-		printf("tuple arm %d\n".ptr, in_arm_tuple(3) as c_int);
-		printf("tuple arm %d\n".ptr, in_arm_tuple(4) as c_int);
-		printf("tuple if_let %d\n".ptr, in_if_let_tuple(0) as c_int);
-		printf("tuple if_let %d\n".ptr, in_if_let_tuple(1) as c_int);
-		printf("tuple if_let %d\n".ptr, in_if_let_tuple(2) as c_int);
-		printf("tuple if_let %d\n".ptr, in_if_let_tuple(3) as c_int);
-		printf("tuple if_let %d\n".ptr, in_if_let_tuple(4) as c_int);
+		printf("tuple arm %d\n".ptr, in_arm_tuple(0) as c.int);
+		printf("tuple arm %d\n".ptr, in_arm_tuple(1) as c.int);
+		printf("tuple arm %d\n".ptr, in_arm_tuple(2) as c.int);
+		printf("tuple arm %d\n".ptr, in_arm_tuple(3) as c.int);
+		printf("tuple arm %d\n".ptr, in_arm_tuple(4) as c.int);
+		printf("tuple if_let %d\n".ptr, in_if_let_tuple(0) as c.int);
+		printf("tuple if_let %d\n".ptr, in_if_let_tuple(1) as c.int);
+		printf("tuple if_let %d\n".ptr, in_if_let_tuple(2) as c.int);
+		printf("tuple if_let %d\n".ptr, in_if_let_tuple(3) as c.int);
+		printf("tuple if_let %d\n".ptr, in_if_let_tuple(4) as c.int);
 		let deferred = 0;
 		in_defer_tuple(1, &deferred);
-		printf("tuple defer %d\n".ptr, deferred as c_int);
+		printf("tuple defer %d\n".ptr, deferred as c.int);
 		in_defer_tuple(2, &deferred);
-		printf("tuple defer %d\n".ptr, deferred as c_int);
+		printf("tuple defer %d\n".ptr, deferred as c.int);
 		in_defer_tuple(3, &deferred);
-		printf("tuple defer %d\n".ptr, deferred as c_int);
+		printf("tuple defer %d\n".ptr, deferred as c.int);
 		in_defer_tuple(4, &deferred);
-		printf("tuple defer %d\n".ptr, deferred as c_int);
-		printf("tuple closure %d\n".ptr, in_closure_tuple(1) as c_int);
-		printf("tuple closure %d\n".ptr, in_closure_tuple(2) as c_int);
-		printf("tuple closure %d\n".ptr, in_closure_tuple(3) as c_int);
-		printf("tuple closure %d\n".ptr, in_closure_tuple(4) as c_int);
+		printf("tuple defer %d\n".ptr, deferred as c.int);
+		printf("tuple closure %d\n".ptr, in_closure_tuple(1) as c.int);
+		printf("tuple closure %d\n".ptr, in_closure_tuple(2) as c.int);
+		printf("tuple closure %d\n".ptr, in_closure_tuple(3) as c.int);
+		printf("tuple closure %d\n".ptr, in_closure_tuple(4) as c.int);
 		let outer = Outer_tuple { };
-		printf("tuple nested %d\n".ptr, outer.go(1) as c_int);
-		printf("tuple nested %d\n".ptr, outer.go(2) as c_int);
-		printf("tuple nested %d\n".ptr, outer.go(3) as c_int);
-		printf("tuple nested %d\n".ptr, outer.go(4) as c_int);
+		printf("tuple nested %d\n".ptr, outer.go(1) as c.int);
+		printf("tuple nested %d\n".ptr, outer.go(2) as c.int);
+		printf("tuple nested %d\n".ptr, outer.go(3) as c.int);
+		printf("tuple nested %d\n".ptr, outer.go(4) as c.int);
 	}
 	{
-		printf("tuple_element arm %d\n".ptr, in_arm_tuple_element(0) as c_int);
-		printf("tuple_element arm %d\n".ptr, in_arm_tuple_element(1) as c_int);
-		printf("tuple_element arm %d\n".ptr, in_arm_tuple_element(2) as c_int);
-		printf("tuple_element arm %d\n".ptr, in_arm_tuple_element(3) as c_int);
-		printf("tuple_element arm %d\n".ptr, in_arm_tuple_element(4) as c_int);
-		printf("tuple_element if_let %d\n".ptr, in_if_let_tuple_element(0) as c_int);
-		printf("tuple_element if_let %d\n".ptr, in_if_let_tuple_element(1) as c_int);
-		printf("tuple_element if_let %d\n".ptr, in_if_let_tuple_element(2) as c_int);
-		printf("tuple_element if_let %d\n".ptr, in_if_let_tuple_element(3) as c_int);
-		printf("tuple_element if_let %d\n".ptr, in_if_let_tuple_element(4) as c_int);
+		printf("tuple_element arm %d\n".ptr, in_arm_tuple_element(0) as c.int);
+		printf("tuple_element arm %d\n".ptr, in_arm_tuple_element(1) as c.int);
+		printf("tuple_element arm %d\n".ptr, in_arm_tuple_element(2) as c.int);
+		printf("tuple_element arm %d\n".ptr, in_arm_tuple_element(3) as c.int);
+		printf("tuple_element arm %d\n".ptr, in_arm_tuple_element(4) as c.int);
+		printf("tuple_element if_let %d\n".ptr, in_if_let_tuple_element(0) as c.int);
+		printf("tuple_element if_let %d\n".ptr, in_if_let_tuple_element(1) as c.int);
+		printf("tuple_element if_let %d\n".ptr, in_if_let_tuple_element(2) as c.int);
+		printf("tuple_element if_let %d\n".ptr, in_if_let_tuple_element(3) as c.int);
+		printf("tuple_element if_let %d\n".ptr, in_if_let_tuple_element(4) as c.int);
 		let deferred = 0;
 		in_defer_tuple_element(1, &deferred);
-		printf("tuple_element defer %d\n".ptr, deferred as c_int);
+		printf("tuple_element defer %d\n".ptr, deferred as c.int);
 		in_defer_tuple_element(2, &deferred);
-		printf("tuple_element defer %d\n".ptr, deferred as c_int);
+		printf("tuple_element defer %d\n".ptr, deferred as c.int);
 		in_defer_tuple_element(3, &deferred);
-		printf("tuple_element defer %d\n".ptr, deferred as c_int);
+		printf("tuple_element defer %d\n".ptr, deferred as c.int);
 		in_defer_tuple_element(4, &deferred);
-		printf("tuple_element defer %d\n".ptr, deferred as c_int);
-		printf("tuple_element catch %d\n".ptr, in_catch_tuple_element(0) as c_int);
-		printf("tuple_element catch %d\n".ptr, in_catch_tuple_element(1) as c_int);
-		printf("tuple_element catch %d\n".ptr, in_catch_tuple_element(2) as c_int);
-		printf("tuple_element catch %d\n".ptr, in_catch_tuple_element(3) as c_int);
-		printf("tuple_element catch %d\n".ptr, in_catch_tuple_element(4) as c_int);
-		printf("tuple_element generic %d %d\n".ptr, in_generic_tuple_element<int>(1) as c_int,
-			in_generic_tuple_element<str>(1) as c_int);
-		printf("tuple_element generic %d %d\n".ptr, in_generic_tuple_element<int>(2) as c_int,
-			in_generic_tuple_element<str>(2) as c_int);
-		printf("tuple_element generic %d %d\n".ptr, in_generic_tuple_element<int>(3) as c_int,
-			in_generic_tuple_element<str>(3) as c_int);
-		printf("tuple_element generic %d %d\n".ptr, in_generic_tuple_element<int>(4) as c_int,
-			in_generic_tuple_element<str>(4) as c_int);
+		printf("tuple_element defer %d\n".ptr, deferred as c.int);
+		printf("tuple_element catch %d\n".ptr, in_catch_tuple_element(0) as c.int);
+		printf("tuple_element catch %d\n".ptr, in_catch_tuple_element(1) as c.int);
+		printf("tuple_element catch %d\n".ptr, in_catch_tuple_element(2) as c.int);
+		printf("tuple_element catch %d\n".ptr, in_catch_tuple_element(3) as c.int);
+		printf("tuple_element catch %d\n".ptr, in_catch_tuple_element(4) as c.int);
+		printf("tuple_element generic %d %d\n".ptr, in_generic_tuple_element<int>(1) as c.int,
+			in_generic_tuple_element<str>(1) as c.int);
+		printf("tuple_element generic %d %d\n".ptr, in_generic_tuple_element<int>(2) as c.int,
+			in_generic_tuple_element<str>(2) as c.int);
+		printf("tuple_element generic %d %d\n".ptr, in_generic_tuple_element<int>(3) as c.int,
+			in_generic_tuple_element<str>(3) as c.int);
+		printf("tuple_element generic %d %d\n".ptr, in_generic_tuple_element<int>(4) as c.int,
+			in_generic_tuple_element<str>(4) as c.int);
 		let outer = Outer_tuple_element { };
-		printf("tuple_element nested %d\n".ptr, outer.go(1) as c_int);
-		printf("tuple_element nested %d\n".ptr, outer.go(2) as c_int);
-		printf("tuple_element nested %d\n".ptr, outer.go(3) as c_int);
-		printf("tuple_element nested %d\n".ptr, outer.go(4) as c_int);
+		printf("tuple_element nested %d\n".ptr, outer.go(1) as c.int);
+		printf("tuple_element nested %d\n".ptr, outer.go(2) as c.int);
+		printf("tuple_element nested %d\n".ptr, outer.go(3) as c.int);
+		printf("tuple_element nested %d\n".ptr, outer.go(4) as c.int);
 	}
 	{
-		printf("index arm %d\n".ptr, in_arm_index(0) as c_int);
-		printf("index arm %d\n".ptr, in_arm_index(1) as c_int);
-		printf("index arm %d\n".ptr, in_arm_index(2) as c_int);
-		printf("index arm %d\n".ptr, in_arm_index(3) as c_int);
-		printf("index arm %d\n".ptr, in_arm_index(4) as c_int);
-		printf("index if_let %d\n".ptr, in_if_let_index(0) as c_int);
-		printf("index if_let %d\n".ptr, in_if_let_index(1) as c_int);
-		printf("index if_let %d\n".ptr, in_if_let_index(2) as c_int);
-		printf("index if_let %d\n".ptr, in_if_let_index(3) as c_int);
-		printf("index if_let %d\n".ptr, in_if_let_index(4) as c_int);
+		printf("index arm %d\n".ptr, in_arm_index(0) as c.int);
+		printf("index arm %d\n".ptr, in_arm_index(1) as c.int);
+		printf("index arm %d\n".ptr, in_arm_index(2) as c.int);
+		printf("index arm %d\n".ptr, in_arm_index(3) as c.int);
+		printf("index arm %d\n".ptr, in_arm_index(4) as c.int);
+		printf("index if_let %d\n".ptr, in_if_let_index(0) as c.int);
+		printf("index if_let %d\n".ptr, in_if_let_index(1) as c.int);
+		printf("index if_let %d\n".ptr, in_if_let_index(2) as c.int);
+		printf("index if_let %d\n".ptr, in_if_let_index(3) as c.int);
+		printf("index if_let %d\n".ptr, in_if_let_index(4) as c.int);
 		let deferred = 0;
 		in_defer_index(1, &deferred);
-		printf("index defer %d\n".ptr, deferred as c_int);
+		printf("index defer %d\n".ptr, deferred as c.int);
 		in_defer_index(2, &deferred);
-		printf("index defer %d\n".ptr, deferred as c_int);
+		printf("index defer %d\n".ptr, deferred as c.int);
 		in_defer_index(3, &deferred);
-		printf("index defer %d\n".ptr, deferred as c_int);
+		printf("index defer %d\n".ptr, deferred as c.int);
 		in_defer_index(4, &deferred);
-		printf("index defer %d\n".ptr, deferred as c_int);
-		printf("index catch %d\n".ptr, in_catch_index(0) as c_int);
-		printf("index catch %d\n".ptr, in_catch_index(1) as c_int);
-		printf("index catch %d\n".ptr, in_catch_index(2) as c_int);
-		printf("index catch %d\n".ptr, in_catch_index(3) as c_int);
-		printf("index catch %d\n".ptr, in_catch_index(4) as c_int);
+		printf("index defer %d\n".ptr, deferred as c.int);
+		printf("index catch %d\n".ptr, in_catch_index(0) as c.int);
+		printf("index catch %d\n".ptr, in_catch_index(1) as c.int);
+		printf("index catch %d\n".ptr, in_catch_index(2) as c.int);
+		printf("index catch %d\n".ptr, in_catch_index(3) as c.int);
+		printf("index catch %d\n".ptr, in_catch_index(4) as c.int);
 		let outer = Outer_index { };
-		printf("index nested %d\n".ptr, outer.go(1) as c_int);
-		printf("index nested %d\n".ptr, outer.go(2) as c_int);
-		printf("index nested %d\n".ptr, outer.go(3) as c_int);
-		printf("index nested %d\n".ptr, outer.go(4) as c_int);
+		printf("index nested %d\n".ptr, outer.go(1) as c.int);
+		printf("index nested %d\n".ptr, outer.go(2) as c.int);
+		printf("index nested %d\n".ptr, outer.go(3) as c.int);
+		printf("index nested %d\n".ptr, outer.go(4) as c.int);
 	}
 	{
-		printf("slice arm %d\n".ptr, in_arm_slice(0) as c_int);
-		printf("slice arm %d\n".ptr, in_arm_slice(1) as c_int);
-		printf("slice arm %d\n".ptr, in_arm_slice(2) as c_int);
-		printf("slice arm %d\n".ptr, in_arm_slice(3) as c_int);
-		printf("slice arm %d\n".ptr, in_arm_slice(4) as c_int);
-		printf("slice if_let %d\n".ptr, in_if_let_slice(0) as c_int);
-		printf("slice if_let %d\n".ptr, in_if_let_slice(1) as c_int);
-		printf("slice if_let %d\n".ptr, in_if_let_slice(2) as c_int);
-		printf("slice if_let %d\n".ptr, in_if_let_slice(3) as c_int);
-		printf("slice if_let %d\n".ptr, in_if_let_slice(4) as c_int);
+		printf("slice arm %d\n".ptr, in_arm_slice(0) as c.int);
+		printf("slice arm %d\n".ptr, in_arm_slice(1) as c.int);
+		printf("slice arm %d\n".ptr, in_arm_slice(2) as c.int);
+		printf("slice arm %d\n".ptr, in_arm_slice(3) as c.int);
+		printf("slice arm %d\n".ptr, in_arm_slice(4) as c.int);
+		printf("slice if_let %d\n".ptr, in_if_let_slice(0) as c.int);
+		printf("slice if_let %d\n".ptr, in_if_let_slice(1) as c.int);
+		printf("slice if_let %d\n".ptr, in_if_let_slice(2) as c.int);
+		printf("slice if_let %d\n".ptr, in_if_let_slice(3) as c.int);
+		printf("slice if_let %d\n".ptr, in_if_let_slice(4) as c.int);
 		let deferred = 0;
 		in_defer_slice(1, &deferred);
-		printf("slice defer %d\n".ptr, deferred as c_int);
+		printf("slice defer %d\n".ptr, deferred as c.int);
 		in_defer_slice(2, &deferred);
-		printf("slice defer %d\n".ptr, deferred as c_int);
+		printf("slice defer %d\n".ptr, deferred as c.int);
 		in_defer_slice(3, &deferred);
-		printf("slice defer %d\n".ptr, deferred as c_int);
+		printf("slice defer %d\n".ptr, deferred as c.int);
 		in_defer_slice(4, &deferred);
-		printf("slice defer %d\n".ptr, deferred as c_int);
-		printf("slice catch %d\n".ptr, in_catch_slice(0) as c_int);
-		printf("slice catch %d\n".ptr, in_catch_slice(1) as c_int);
-		printf("slice catch %d\n".ptr, in_catch_slice(2) as c_int);
-		printf("slice catch %d\n".ptr, in_catch_slice(3) as c_int);
-		printf("slice catch %d\n".ptr, in_catch_slice(4) as c_int);
+		printf("slice defer %d\n".ptr, deferred as c.int);
+		printf("slice catch %d\n".ptr, in_catch_slice(0) as c.int);
+		printf("slice catch %d\n".ptr, in_catch_slice(1) as c.int);
+		printf("slice catch %d\n".ptr, in_catch_slice(2) as c.int);
+		printf("slice catch %d\n".ptr, in_catch_slice(3) as c.int);
+		printf("slice catch %d\n".ptr, in_catch_slice(4) as c.int);
 		task.n = 1;
-		printf("slice worker %d\n".ptr, in_worker_slice(task) as c_int);
+		printf("slice worker %d\n".ptr, in_worker_slice(task) as c.int);
 		task.n = 2;
-		printf("slice worker %d\n".ptr, in_worker_slice(task) as c_int);
+		printf("slice worker %d\n".ptr, in_worker_slice(task) as c.int);
 		task.n = 3;
-		printf("slice worker %d\n".ptr, in_worker_slice(task) as c_int);
+		printf("slice worker %d\n".ptr, in_worker_slice(task) as c.int);
 		task.n = 4;
-		printf("slice worker %d\n".ptr, in_worker_slice(task) as c_int);
-		printf("slice generic %d %d\n".ptr, in_generic_slice<int>(1) as c_int,
-			in_generic_slice<str>(1) as c_int);
-		printf("slice generic %d %d\n".ptr, in_generic_slice<int>(2) as c_int,
-			in_generic_slice<str>(2) as c_int);
-		printf("slice generic %d %d\n".ptr, in_generic_slice<int>(3) as c_int,
-			in_generic_slice<str>(3) as c_int);
-		printf("slice generic %d %d\n".ptr, in_generic_slice<int>(4) as c_int,
-			in_generic_slice<str>(4) as c_int);
+		printf("slice worker %d\n".ptr, in_worker_slice(task) as c.int);
+		printf("slice generic %d %d\n".ptr, in_generic_slice<int>(1) as c.int,
+			in_generic_slice<str>(1) as c.int);
+		printf("slice generic %d %d\n".ptr, in_generic_slice<int>(2) as c.int,
+			in_generic_slice<str>(2) as c.int);
+		printf("slice generic %d %d\n".ptr, in_generic_slice<int>(3) as c.int,
+			in_generic_slice<str>(3) as c.int);
+		printf("slice generic %d %d\n".ptr, in_generic_slice<int>(4) as c.int,
+			in_generic_slice<str>(4) as c.int);
 		let outer = Outer_slice { };
-		printf("slice nested %d\n".ptr, outer.go(1) as c_int);
-		printf("slice nested %d\n".ptr, outer.go(2) as c_int);
-		printf("slice nested %d\n".ptr, outer.go(3) as c_int);
-		printf("slice nested %d\n".ptr, outer.go(4) as c_int);
+		printf("slice nested %d\n".ptr, outer.go(1) as c.int);
+		printf("slice nested %d\n".ptr, outer.go(2) as c.int);
+		printf("slice nested %d\n".ptr, outer.go(3) as c.int);
+		printf("slice nested %d\n".ptr, outer.go(4) as c.int);
 	}
 	{
 	}

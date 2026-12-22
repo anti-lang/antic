@@ -4,11 +4,12 @@
 //! The handler of a call statement may reach its end, since the statement drops
 //! the value. The last handler ends the program with status 4.
 
+import anti.c;
 import anti.lang;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
-extern fn exit(code: c_int) -> never;
+extern fn exit(code: c.int) -> never;
 
 fn risky(n: int) -> int may fail
 {
@@ -138,40 +139,40 @@ fn dropped(n: int) -> int
 fn by_never(n: int) -> int
 {
 	let v = risky(n) catch e {
-		printf("the program ends with %d\n".ptr, e.code as c_int);
-		exit(e.code as c_int);
+		printf("the program ends with %d\n".ptr, e.code as c.int);
+		exit(e.code as c.int);
 	};
 	return v;
 }
 
 fn main() -> int
 {
-	printf("yield %d %d\n".ptr, by_yield(1) as c_int, by_yield(3) as c_int);
-	printf("return %d %d\n".ptr, by_return(1) as c_int, by_return(3) as c_int);
+	printf("yield %d %d\n".ptr, by_yield(1) as c.int, by_yield(3) as c.int);
+	printf("return %d %d\n".ptr, by_return(1) as c.int, by_return(3) as c.int);
 	let a = by_fail(3) catch e {
 		yield e.code;
 	};
 	let b = by_fail(1) catch e {
 		yield e.code;
 	};
-	printf("fail %d %d\n".ptr, b as c_int, a as c_int);
+	printf("fail %d %d\n".ptr, b as c.int, a as c.int);
 	let c = by_fail_of_the_error(3) catch e {
 		yield e.code;
 	};
 	let d = by_fail_of_the_error(1) catch e {
 		yield e.code;
 	};
-	printf("fail e %d %d\n".ptr, d as c_int, c as c_int);
-	printf("break %d %d\n".ptr, by_break(2) as c_int, by_break(6) as c_int);
-	printf("continue %d\n".ptr, by_continue(6) as c_int);
+	printf("fail e %d %d\n".ptr, d as c.int, c as c.int);
+	printf("break %d %d\n".ptr, by_break(2) as c.int, by_break(6) as c.int);
+	printf("continue %d\n".ptr, by_continue(6) as c.int);
 	printf("yield on every path %d %d %d\n".ptr,
-		by_yield_on_every_path(1) as c_int, by_yield_on_every_path(3) as c_int,
-		by_yield_on_every_path(4) as c_int);
+		by_yield_on_every_path(1) as c.int, by_yield_on_every_path(3) as c.int,
+		by_yield_on_every_path(4) as c.int);
 	printf("yield in every arm %d %d %d\n".ptr,
-		by_yield_in_every_arm(1) as c_int, by_yield_in_every_arm(3) as c_int,
-		by_yield_in_every_arm(4) as c_int);
-	printf("assignment %d %d\n".ptr, assigned(1) as c_int, assigned(3) as c_int);
-	printf("dropped %d %d\n".ptr, dropped(1) as c_int, dropped(3) as c_int);
-	printf("never %d\n".ptr, by_never(1) as c_int);
+		by_yield_in_every_arm(1) as c.int, by_yield_in_every_arm(3) as c.int,
+		by_yield_in_every_arm(4) as c.int);
+	printf("assignment %d %d\n".ptr, assigned(1) as c.int, assigned(3) as c.int);
+	printf("dropped %d %d\n".ptr, dropped(1) as c.int, dropped(3) as c.int);
+	printf("never %d\n".ptr, by_never(1) as c.int);
 	return by_never(4);
 }

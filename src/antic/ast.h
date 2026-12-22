@@ -31,8 +31,25 @@ struct expr;
 struct item;
 struct symbolic;
 
+/* The type names of `anti.lang`, by L-12 of docs/v2-spec.md, and the C
+   types of `anti.c`, by P-9, each with the type types.c gives it. */
+enum type_name {
+    TYPE_NAME_NONE,
+    TYPE_NAME_BOOL, TYPE_NAME_BYTE, TYPE_NAME_CHAR, TYPE_NAME_F32,
+    TYPE_NAME_F64, TYPE_NAME_I8, TYPE_NAME_I16, TYPE_NAME_I32,
+    TYPE_NAME_I64, TYPE_NAME_INT, TYPE_NAME_STR, TYPE_NAME_U8,
+    TYPE_NAME_U16, TYPE_NAME_U32, TYPE_NAME_U64,
+    /* The C types start here, up to the end of the list. */
+    TYPE_NAME_C_CHAR, TYPE_NAME_C_UCHAR, TYPE_NAME_C_SHORT,
+    TYPE_NAME_C_USHORT, TYPE_NAME_C_INT, TYPE_NAME_C_UINT,
+    TYPE_NAME_C_LONG, TYPE_NAME_C_ULONG, TYPE_NAME_C_LONGLONG,
+    TYPE_NAME_C_ULONGLONG, TYPE_NAME_C_SIZE_T, TYPE_NAME_C_FLOAT,
+    TYPE_NAME_C_DOUBLE, TYPE_NAME_C_WCHAR,
+    TYPE_NAME_COUNT
+};
+
 enum type_expr_kind {
-    TYPEX_BUILTIN,  /* int, f32, str and the other type keywords */
+    TYPEX_BUILTIN,  /* int, f32, str, c.int and the other type names */
     TYPEX_NAMED,    /* Vec2 or geometry.Vec2 */
     TYPEX_POINTER,  /* *T */
     TYPEX_ARRAY,    /* [N]T */
@@ -46,7 +63,7 @@ enum type_expr_kind {
 struct type_expr {
     enum type_expr_kind kind;
     struct pos pos;
-    enum token_kind builtin;        /* TYPEX_BUILTIN */
+    enum type_name builtin;         /* TYPEX_BUILTIN */
     struct name module;             /* TYPEX_NAMED, empty when unqualified */
     struct name name;               /* TYPEX_NAMED */
     struct type_expr *element;      /* TYPEX_POINTER, TYPEX_ARRAY, TYPEX_SLICE,
@@ -817,6 +834,10 @@ struct module {
     struct doc_text doc;            /* the `//!` text */
     struct import *imports;
     size_t import_count;
+    /* A name of `anti.lang` stands in the module without an import of it,
+       by L-12. The checker sets it, and the library file then records the
+       module as an import. */
+    bool uses_lang;
     struct item **items;
     size_t item_count;
     struct link_name *frameworks;

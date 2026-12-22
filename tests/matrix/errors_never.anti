@@ -6,13 +6,14 @@
 //! that returns, and the last statement of `main` takes the one that does not:
 //! a generic function that returns `never` ends the program with status 8.
 
+import anti.c;
 import anti.lang;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
-extern fn fflush(stream: ?*byte) -> c_int;
+extern fn fflush(stream: ?*byte) -> c.int;
 
-extern fn exit(code: c_int) -> never;
+extern fn exit(code: c.int) -> never;
 
 class Task
 {
@@ -21,9 +22,9 @@ class Task
 
 fn die(code: int) -> never
 {
-	printf("die %d\n".ptr, code as c_int);
+	printf("die %d\n".ptr, code as c.int);
 	fflush(none);
-	exit(code as c_int);
+	exit(code as c.int);
 }
 
 fn stop<T>(times: int) -> never
@@ -190,19 +191,19 @@ fn main() -> int
 	let host = Host { };
 	let task = alloc Task { n: 3 };
 	let three = 3;
-	printf("function %d\n".ptr, in_function(3) as c_int);
-	printf("method %d\n".ptr, host.in_method(3) as c_int);
-	printf("nested %d\n".ptr, host.in_nested(3) as c_int);
-	printf("loop %d\n".ptr, in_loop(3) as c_int);
-	printf("arm %d\n".ptr, in_arm(3) as c_int);
-	printf("if_let %d\n".ptr, in_if_let(3) as c_int);
-	printf("let_else %d\n".ptr, in_let_else(3) as c_int);
-	printf("catch %d\n".ptr, in_catch(3) as c_int);
-	printf("closure %d\n".ptr, in_closure(3) as c_int);
-	printf("never closure %d\n".ptr, in_never_closure(3) as c_int);
-	printf("worker %d\n".ptr, in_worker(task) as c_int);
-	printf("generic %d\n".ptr, in_generic<bool>(3) as c_int);
-	printf("proved %d\n".ptr, proved(&three) as c_int);
+	printf("function %d\n".ptr, in_function(3) as c.int);
+	printf("method %d\n".ptr, host.in_method(3) as c.int);
+	printf("nested %d\n".ptr, host.in_nested(3) as c.int);
+	printf("loop %d\n".ptr, in_loop(3) as c.int);
+	printf("arm %d\n".ptr, in_arm(3) as c.int);
+	printf("if_let %d\n".ptr, in_if_let(3) as c.int);
+	printf("let_else %d\n".ptr, in_let_else(3) as c.int);
+	printf("catch %d\n".ptr, in_catch(3) as c.int);
+	printf("closure %d\n".ptr, in_closure(3) as c.int);
+	printf("never closure %d\n".ptr, in_never_closure(3) as c.int);
+	printf("worker %d\n".ptr, in_worker(task) as c.int);
+	printf("generic %d\n".ptr, in_generic<bool>(3) as c.int);
+	printf("proved %d\n".ptr, proved(&three) as c.int);
 	delete(task);
 	fflush(none);
 	stop<int>(1);

@@ -4,11 +4,12 @@
 //! of its base in another module with an argument, through `self.super`, and
 //! passes its error on.
 
+import anti.c;
 import anti.lang;
 import com.example.animal;
 import com.example.dog;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 class Puppy inherits dog.Dog
 {
@@ -16,7 +17,7 @@ class Puppy inherits dog.Dog
 
 	fn construct(self)
 	{
-		printf("puppy %d\n".ptr, self.tail as c_int);
+		printf("puppy %d\n".ptr, self.tail as c.int);
 	}
 
 	concrete fn sound(self) -> int
@@ -32,14 +33,14 @@ class Cat inherits animal.Pet
 	fn construct(self, owner: int) may fail
 	{
 		try self.super.construct(owner * 2);
-		printf("cat %d %d\n".ptr, self.owner as c_int, self.lives as c_int);
+		printf("cat %d %d\n".ptr, self.owner as c.int, self.lives as c.int);
 	}
 }
 
 fn scope()
 {
 	let v = dog.Dog { tail: 5 };
-	printf("scope %d\n".ptr, v.tail as c_int);
+	printf("scope %d\n".ptr, v.tail as c.int);
 }
 
 fn main() -> int
@@ -50,22 +51,22 @@ fn main() -> int
 	let d: *dog.Dog = dog.make();
 	let b: *animal.Animal = d;
 
-	printf("%d %d %d\n".ptr, a.sound() as c_int, b.sound() as c_int,
-		a.count() as c_int);
-	printf("%d %d %d %d\n".ptr, (a is *Puppy) as c_int,
-		(a is *dog.Dog) as c_int, (b is *Puppy) as c_int,
-		(b is *animal.Animal) as c_int);
-	printf("%d %d %d\n".ptr, p.legs as c_int, p.tail as c_int,
-		p.age as c_int);
+	printf("%d %d %d\n".ptr, a.sound() as c.int, b.sound() as c.int,
+		a.count() as c.int);
+	printf("%d %d %d %d\n".ptr, (a is *Puppy) as c.int,
+		(a is *dog.Dog) as c.int, (b is *Puppy) as c.int,
+		(b is *animal.Animal) as c.int);
+	printf("%d %d %d\n".ptr, p.legs as c.int, p.tail as c.int,
+		p.age as c.int);
 	delete(p);
 	delete(d);
 
 	let cat = alloc Cat(4) catch fatal;
 	let pet: *animal.Pet = cat;
-	printf("%d %d\n".ptr, pet.owner as c_int, (pet is *Cat) as c_int);
+	printf("%d %d\n".ptr, pet.owner as c.int, (pet is *Cat) as c.int);
 	delete(cat);
 	let stray: ?*Cat = alloc Cat(-1) catch e {
-		printf("stray %d\n".ptr, e.code as c_int);
+		printf("stray %d\n".ptr, e.code as c.int);
 		yield none;
 	};
 	if stray != none {

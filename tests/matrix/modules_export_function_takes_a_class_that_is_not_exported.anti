@@ -1,12 +1,14 @@
 //! A parameter of an `export fn` has a type that C can hold, and a pointer to a
 //! class without `export` is none.
 
+import anti.c;
+
 class Hidden
 {
-	pub a: c_int = 0,
+	pub a: c.int = 0,
 }
 
-export fn take(h: *Hidden) -> c_int
+export fn take(h: *Hidden) -> c.int
 {
 	return 0;
 }

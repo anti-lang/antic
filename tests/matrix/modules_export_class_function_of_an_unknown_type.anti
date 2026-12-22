@@ -1,11 +1,13 @@
 //! A public function of an `export class` whose signature names an unknown type
 //! gets the one message of the unknown type, and no message of the export rule.
 
+import anti.c;
+
 export class Box
 {
-	n: c_int = 0,
+	n: c.int = 0,
 
-	pub fn get(self, x: Nope) -> c_int
+	pub fn get(self, x: Nope) -> c.int
 	{
 		return self.n;
 	}

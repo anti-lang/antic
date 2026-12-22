@@ -241,3 +241,21 @@ each, until Eddie reviews them.
   and does not abort, one on a handle that was stale before the exit included.
   The thread that closes still aborts. Reason: the exit made the handle stale and
   not the program, and the process ends with the status it was given.
+- `[provisional]` `P-9`: `anti.c` is a module without a library file. The checker
+  gives its 14 types, and an import of it is no import of a library file.
+  Reason: a source of Anti cannot name a type whose width follows the target.
+- `[provisional]` `L-12`: a field, a parameter, a local and a member are
+  declarations as well, so none of them takes a type name. Reason: the rule
+  says a declaration, and one list of names is the smallest rule. A type
+  name after `.` is no declaration.
+- `[provisional]` `L-12`: `lang` names the module `anti.lang` where nothing else
+  in the module has the name, without an import. Reason: the rule writes
+  `lang.<Name>` for a hidden name and asks for no import.
+- `[provisional]` `L-12`: a library file names `anti.lang` among its imports only
+  when the module uses a name of it, and a program links it only then.
+  Reason: a program without such a name keeps its size.
+- `[provisional]` `L-11`: a class declares no member named `super`. Reason: its
+  field 0, the base, has that name. A struct may have a field `super`.
+- `[provisional]` `P-9`: `anti bind` writes `import anti.c;` into every binding
+  and leaves out a function or a define named `c`. Reason: one form of the
+  file is simpler, and an import needs no use.

@@ -1,5 +1,7 @@
+import anti.c;
+
 /// Twice x.
-export fn other_twice(x: c_int) -> c_int
+export fn other_twice(x: c.int) -> c.int
 {
 	return 2 * x;
 }

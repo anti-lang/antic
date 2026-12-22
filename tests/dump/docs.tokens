@@ -4,10 +4,10 @@
 4:9   symbol   (
 4:10  ident    x
 4:11  symbol   :
-4:13  keyword  int
+4:13  ident    int
 4:16  symbol   )
 4:18  symbol   ->
-4:21  keyword  int
+4:21  ident    int
 5:1   symbol   {
 6:2   keyword  return
 6:9   ident    x

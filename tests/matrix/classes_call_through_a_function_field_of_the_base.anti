@@ -2,7 +2,9 @@
 //! derived class, through a pointer to it and through `self` in a function of
 //! the derived class. The two fields hold functions with defaults of their own.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 fn twice(n: int) -> int
 {
@@ -33,10 +35,10 @@ class Derived inherits Holder
 fn main() -> int
 {
 	let d = Derived { };
-	printf("value %d %d\n".ptr, d.f(3) as c_int, d.g(3) as c_int);
+	printf("value %d %d\n".ptr, d.f(3) as c.int, d.g(3) as c.int);
 	let p = alloc Derived { };
-	printf("pointer %d %d\n".ptr, p.f(4) as c_int, p.g(4) as c_int);
-	printf("self %d\n".ptr, p.both(5) as c_int);
+	printf("pointer %d %d\n".ptr, p.f(4) as c.int, p.g(4) as c.int);
+	printf("self %d\n".ptr, p.both(5) as c.int);
 	delete(p);
 	return 0;
 }

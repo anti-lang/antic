@@ -1,16 +1,17 @@
 //! A library for C whose functions may fail.
 
+import anti.c;
 import anti.lang;
 
 /// A count that must stay positive.
 export struct Counter
 {
-	n: c_int,
+	n: c.int,
 }
 
 /// f of n, or d when f fails. C passes a function of the ABI form, and the
 /// signature names the error through it alone.
-export fn failing_or(keep f: fn(c_int) -> c_int may fail, n: c_int, d: c_int) -> c_int
+export fn failing_or(keep f: fn(c.int) -> c.int may fail, n: c.int, d: c.int) -> c.int
 {
 	let v = f(n) catch e {
 		return d;
@@ -19,34 +20,34 @@ export fn failing_or(keep f: fn(c_int) -> c_int may fail, n: c_int, d: c_int) ->
 }
 
 /// Halve n, or fail when it is odd.
-export fn failing_half(n: c_int) -> c_int may fail
+export fn failing_half(n: c.int) -> c.int may fail
 {
 	if n % 2 != 0 { fail "n is odd"; }
 	return n / 2;
 }
 
 /// Add one to the counter, or fail when it would pass the limit.
-export fn failing_step(c: *Counter, limit: c_int) may fail
+export fn failing_step(c: *Counter, limit: c.int) may fail
 {
 	if c.n >= limit { fail lang.Error.new(1, "the counter is at its limit"); }
 	c.n += 1;
 }
 
 /// f of n, or the error f gives. C passes a function of the ABI form.
-export fn failing_apply(keep f: fn(c_int) -> c_int may fail, n: c_int) -> c_int may fail
+export fn failing_apply(keep f: fn(c.int) -> c.int may fail, n: c.int) -> c.int may fail
 {
 	return try f(n);
 }
 
 /// f of n, or the error f gives. C passes a callback of the ABI form and its
 /// context.
-export fn failing_apply_in(f: fn(c_int) -> c_int may fail, n: c_int) -> c_int may fail
+export fn failing_apply_in(f: fn(c.int) -> c.int may fail, n: c.int) -> c.int may fail
 {
 	return try f(n);
 }
 
 /// Twice n, which never fails.
-export fn failing_twice(n: c_int) -> c_int
+export fn failing_twice(n: c.int) -> c.int
 {
 	return n * 2;
 }
@@ -54,11 +55,11 @@ export fn failing_twice(n: c_int) -> c_int
 /// A gauge whose limit must be positive.
 export class Gauge
 {
-	pub limit: c_int = 0,
-	pub level: c_int = 1,
+	pub limit: c.int = 0,
+	pub level: c.int = 1,
 
 	/// Take the limit, or fail when it is not positive.
-	fn construct(self, limit: c_int) may fail
+	fn construct(self, limit: c.int) may fail
 	{
 		if limit <= 0 { fail "the limit must be positive"; }
 		self.limit = limit;

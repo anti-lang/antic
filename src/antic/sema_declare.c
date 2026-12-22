@@ -372,6 +372,33 @@ void sema_declare_import(struct checker *c, const struct import *imp)
     }
 }
 
+/* The names a direct import of `anti.c` lists. The parser resolves each
+   one where it stands and refuses it as the name of a declaration, so the
+   module scope holds none of them. */
+static void check_c_names(struct checker *c, const struct import *imp)
+{
+    size_t i;
+    size_t j;
+
+    for (i = 0; i < imp->name_count; i++) {
+        const struct import_name *n = &imp->names[i];
+        if (types_find_c_name(n->name.text, n->name.length) ==
+            TYPE_NAME_NONE) {
+            sema_error_at(c, n->pos, "`%.*s` has no public item `%.*s`",
+                          (int)imp->module.length, imp->module.text,
+                          (int)n->name.length, n->name.text);
+        }
+        for (j = 0; j < i; j++) {
+            if (types_same_name(&imp->names[j].name, &n->name)) {
+                sema_error_at(c, n->pos, "`%.*s` of `%.*s` is listed twice",
+                              (int)n->name.length, n->name.text,
+                              (int)imp->module.length, imp->module.text);
+                break;
+            }
+        }
+    }
+}
+
 /* DESIGN: a direct import puts each listed item of the module into the
    module scope under its own name, as `import anti.text.{Builder}` does
    for `Builder`. The entry holds the symbol of the library, the one `text.Builder`
@@ -388,6 +415,10 @@ void sema_declare_direct_names(struct checker *c, const struct import *imp)
     size_t i;
 
     if (lib == NULL) {
+        return;
+    }
+    if (sema_name_is(&imp->module, C_MODULE)) {
+        check_c_names(c, imp);
         return;
     }
     for (i = 0; i < imp->name_count; i++) {
@@ -604,7 +635,7 @@ void sema_declare_items(struct checker *c)
             it->symbol->type->kind = TYPE_CLASS;
             it->symbol->type->has_abstract = it->is_abstract;
         } else if (it->kind == ITEM_ENUM) {
-            /* DESIGN: the underlying type of an enum is c_int unless the
+            /* DESIGN: the underlying type of an enum is c.int unless the
                declaration names one, as an unfixed C enum is an int. */
             struct type *base = it->base != NULL
                                     ? sema_resolve_type(c, it->base)
@@ -612,7 +643,7 @@ void sema_declare_items(struct checker *c)
             /* The values of an enum are integers, as the reader of a
                library file requires. A base that is no integer, or the
                enum itself, gave lowering a NULL or a struct to read (S10
-               of the audit). The error keeps c_int in its place. */
+               of the audit). The error keeps c.int in its place. */
             if (!types_is_integer(base)) {
                 if (!sema_is_error(base)) {
                     sema_error_at(c, it->base->pos, "the underlying type of an "
@@ -988,6 +1019,11 @@ static void resolve_fields(struct checker *c, struct item *it,
         fields[j].owned = it->params[j].owned;
         fields[j].atomic = it->params[j].atomic;
 
+        if (it->kind == ITEM_CLASS && sema_name_is(&fields[j].name, "super")) {
+            sema_error_at(c, fields[j].name_pos, "`super` is the base of the "
+                          "class `%.*s`, so no member takes its name",
+                          (int)it->name.length, it->name.text);
+        }
         fields[j].value = it->params[j].value;
         sema_enter_sized(c, &sized);
         fields[j].type = sema_resolve_type(c, it->params[j].type);
@@ -1024,7 +1060,7 @@ static void declare_fields(struct checker *c, struct item *it)
     size_t j;
 
     /* DESIGN: a class carries its base as field 0, named `super`.
-       The name is a keyword, so no declared field collides with it,
+       resolve_fields refuses the name for a declared field of a class,
        and `self.super` is then ordinary field access. The base is
        nested whole, so the C rules of struct layout place it at
        offset 0 and the class's own fields after it. */
@@ -1286,6 +1322,11 @@ static void declare_members(struct checker *c, struct item *it)
         struct name text;
         bool clashes;
         size_t k;
+        if (it->kind == ITEM_CLASS && sema_name_is(&m->name, "super")) {
+            sema_error_at(c, m->name_pos, "`super` is the base of the class "
+                          "`%.*s`, so no member takes its name",
+                          (int)it->name.length, it->name.text);
+        }
         /* A second `construct` has the message of check_one_construct,
            which names the static function that stands for another
            maker. */

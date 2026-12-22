@@ -92,7 +92,7 @@ static void depth_limit(void)
         size_t n = levels[i];
         depth(nested("fn f() -> int { return ", "(", n, "1", ")", "; }\n"),
               deep);
-        depth(nested("fn f() -> int { return ", "-", n, "1", "", "; }\n"),
+        depth(nested("fn f() -> int { return ", "- ", n, "1", "", "; }\n"),
               deep);
         depth(nested("fn f() { ", "{ ", n, "", "} ", "}\n"), deep);
         depth(nested("fn f(p: ", "*", n, "int", "", ") { }\n"), deep);
@@ -748,7 +748,7 @@ void test_parser(void)
     {
         static const struct expected_error e[] = {
             {1, 14, "expected identifier"}};
-        errors("fn f() { let worker = 1; }", e, 1);
+        errors("fn f() { let class = 1; }", e, 1);
     }
     {
         /* A module variable names its type, by `P-5`. */

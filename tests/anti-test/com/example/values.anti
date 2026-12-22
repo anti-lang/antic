@@ -34,7 +34,7 @@ fn helper_literal_float(n: int) -> int
 	let acc = 0;
 	let x = 2.5;
 	let y = 1.0e2;
-	acc += (x * (n as float)) as int + (y as int);
+	acc += (x * (n as f64)) as int + (y as int);
 	return acc;
 }
 
@@ -407,7 +407,7 @@ tests
 		let acc = 0;
 		let x = 2.5;
 		let y = 1.0e2;
-		acc += (x * (n as float)) as int + (y as int);
+		acc += (x * (n as f64)) as int + (y as int);
 		assert(acc == 107);
 	}
 

@@ -6,7 +6,9 @@
 //! the class `Limits.MAX` names it, as `Limits.ORIGIN` names a constant of a
 //! struct. The program prints one line per form.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 const MAX: int = 5;
 

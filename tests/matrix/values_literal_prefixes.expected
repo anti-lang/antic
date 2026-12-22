@@ -1,0 +1,15 @@
+exit 0
+plain: a	b
+plain #: a "b"
+r: a\tb
+r ##: a"#b
+b: ff 00
+b #: 22
+br: 5c 78
+br #: 22
+x: 00 ab
+f: n is 7
+f #: n is "7"
+rf: \7
+rf #: \"7"
+re: 1 1

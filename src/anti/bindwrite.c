@@ -66,7 +66,7 @@ static void spell_pointer(const struct bind_type *to, struct text *out)
         text_append(out, "?*byte");
         return;
     case BIND_SCALAR:
-        if (strcmp(to->name, "c_char") == 0) {
+        if (strcmp(to->name, "c.char") == 0) {
             text_append(out, "?*byte");
             return;
         }
@@ -215,7 +215,7 @@ void bind_settle(struct bind_module *b)
             f->bound = false;
             continue;
         }
-        if (bind_is_anti_word(f->name)) {
+        if (bind_is_taken(f->name)) {
             why = "its name is a word of Anti";
         } else if (f->result->kind != BIND_VOID &&
                    !spell(f->result, AS_RESULT, &scratch)) {
@@ -326,7 +326,7 @@ static void write_enum(const struct bind_enum *e, struct text *out)
         doc_of(e->values[i].doc, "\t", out);
         text_append(out, "\t");
         name_of(e->values[i].name, out);
-        if (e->base != NULL && strcmp(e->base, "c_ulonglong") == 0) {
+        if (e->base != NULL && strcmp(e->base, "c.ulonglong") == 0) {
             text_appendf(out, " = %llu,\n",
                          (unsigned long long)e->values[i].value);
         } else {
@@ -393,7 +393,7 @@ void bind_write_module(const struct bind_module *b, struct text *out)
                      b->headers[i]);
     }
     text_append(out, ".\n//! Nothing in it is written by hand. Run `anti "
-                "bind` again to change it.\n");
+                "bind` again to change it.\n\nimport anti.c;\n");
     if (count + linux_count > 0) {
         text_append(out, "\n");
         for (i = 0; i < count; i++) {

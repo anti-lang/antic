@@ -3,7 +3,9 @@
 //! class and the run of its `construct`. A default argument is torn down after
 //! the call, as a literal argument is.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 class Pair
 {
@@ -35,14 +37,14 @@ class Holder
 
 fn show(p: Pair = Pair { b: 2 })
 {
-	printf("pair %d %d %d made %d\n".ptr, p.a as c_int, p.b as c_int,
-		p.sum() as c_int, p.made as c_int);
+	printf("pair %d %d %d made %d\n".ptr, p.a as c.int, p.b as c.int,
+		p.sum() as c.int, p.made as c.int);
 }
 
 fn show_labelled(p: Labelled = Labelled { a: 4 })
 {
-	printf("labelled %d %d %.*s %d\n".ptr, p.a as c_int, p.b as c_int,
-		p.label.len as c_int, p.label.ptr, p.sum() as c_int);
+	printf("labelled %d %d %.*s %d\n".ptr, p.a as c.int, p.b as c.int,
+		p.label.len as c.int, p.label.ptr, p.sum() as c.int);
 }
 
 class Noted
@@ -51,13 +53,13 @@ class Noted
 
 	fn destruct(self)
 	{
-		printf("gone %d\n".ptr, self.n as c_int);
+		printf("gone %d\n".ptr, self.n as c.int);
 	}
 }
 
 fn note(x: Noted = Noted { n: 2 })
 {
-	printf("note %d\n".ptr, x.n as c_int);
+	printf("note %d\n".ptr, x.n as c.int);
 }
 
 fn main() -> int
@@ -68,10 +70,10 @@ fn main() -> int
 	show();
 	show_labelled();
 	let h = Holder { };
-	printf("holder %d %d made %d\n".ptr, h.pair.a as c_int,
-		h.pair.b as c_int, h.pair.made as c_int);
-	printf("labelled %d %d %.*s\n".ptr, h.labelled.a as c_int,
-		h.labelled.b as c_int, h.labelled.label.len as c_int,
+	printf("holder %d %d made %d\n".ptr, h.pair.a as c.int,
+		h.pair.b as c.int, h.pair.made as c.int);
+	printf("labelled %d %d %.*s\n".ptr, h.labelled.a as c.int,
+		h.labelled.b as c.int, h.labelled.label.len as c.int,
 		h.labelled.label.ptr);
 	return 0;
 }

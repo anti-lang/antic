@@ -2,14 +2,15 @@
 //! by a word character. The repeat and what follows it then take no character
 //! in common, so the checker passes the nested repeat.
 
+import anti.c;
 import anti.lang;
 import anti.regex;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 fn show(label: str, hit: bool)
 {
-	printf("%.*s %d\n".ptr, label.len as c_int, label.ptr, hit as c_int);
+	printf("%.*s %d\n".ptr, label.len as c.int, label.ptr, hit as c.int);
 }
 
 fn main() -> int

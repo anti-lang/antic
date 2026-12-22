@@ -499,7 +499,7 @@ static bool lookup(void *context, const char *name, struct bind_eval *out)
             if (vname != NULL && strcmp(vname, name) == 0 &&
                 json_integer(json_get(values->items[j], "value"), &out->i)) {
                 out->kind = BIND_EVAL_INT;
-                out->type = "c_int";
+                out->type = "c.int";
                 out->enum_type = json_member_string(enums->items[i], "name");
                 out->enum_value = vname;
                 return true;
@@ -580,7 +580,7 @@ static bool read_defines(struct api *a)
             return false;
         }
         /* A define is skipped as a macro of a header is. */
-        if (!function_like && bind_is_anti_word(name)) {
+        if (!function_like && bind_is_taken(name)) {
             bind_warn(a->b, "the define `%s` is a word of Anti and is skipped",
                       name);
             continue;

@@ -1,7 +1,9 @@
 //! A function of a class takes a literal of the class as its receiver, which
 //! lives to the end of its statement. The program prints what `get` gives.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 class Point
 {

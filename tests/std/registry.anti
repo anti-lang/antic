@@ -2,12 +2,13 @@
 //! `Object.deserialize` builds an object of a class that a text names, with the
 //! defaults of the fields the text leaves out, and one from the JSON that
 //! `serialize` writes, in memory of an arena that gives it all back at the end.
+import anti.c;
 import anti.io;
 import anti.lang;
 import anti.mem;
 import anti.text;
 
-extern fn printf(fmt: ?*byte, ...) -> c_int;
+extern fn printf(fmt: ?*byte, ...) -> c.int;
 
 class Point
 {
@@ -65,14 +66,14 @@ fn main() -> int
 		return 1;
 	}
 	let p = o as *Point;
-	printf("%d %d\n".ptr, p.x as c_int, p.y as c_int);
+	printf("%d %d\n".ptr, p.x as c.int, p.y as c.int);
 
 	let q = Object.deserialize("{\"type\":\"registry.Marked\"}", &arena);
 	if q == none || !(q is *Marked) {
 		return 2;
 	}
 	let m = q as *Marked;
-	printf("%d %d %d\n".ptr, m.y as c_int, m.tag as c_int, m.small as c_int);
+	printf("%d %d %d\n".ptr, m.y as c.int, m.tag as c.int, m.small as c.int);
 
 	/* No complete value, or no such class. */
 	if Object.deserialize("{\"type\":\"Shape\"}", &arena) != none ||
@@ -95,9 +96,9 @@ fn main() -> int
 		return 4;
 	}
 	let r = back as *Marked;
-	printf("%d %d %d %d %d %g %d\n".ptr, r.x as c_int, r.y as c_int,
-		r.tag as c_int, r.next.x as c_int, r.next.y as c_int, r.ratio,
-		r.small as c_int);
+	printf("%d %d %d %d %d %g %d\n".ptr, r.x as c.int, r.y as c.int,
+		r.tag as c.int, r.next.x as c.int, r.next.y as c.int, r.ratio,
+		r.small as c.int);
 	b.clear();
 	r.serialize(&b);
 	io.println(b.text());
@@ -110,7 +111,7 @@ fn main() -> int
 	if sized == none || !(sized is *Sized) {
 		return 5;
 	}
-	printf("%d\n".ptr, (sized as *Sized).n as c_int);
+	printf("%d\n".ptr, (sized as *Sized).n as c.int);
 
 	if Object.deserialize("{\"type\":\"Nothing\"}", &arena) != none ||
 		Object.deserialize("{\"type\":\"Shape\"}", &arena) != none ||

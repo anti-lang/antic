@@ -24,12 +24,13 @@
 //! and every shape. `open` is called from the main thread, which macOS
 //! requires, and fails on any other.
 
+import anti.c;
 import anti.lang;
 import anti.math;
 import anti.raylib as rl;
 import anti.text;
 
-extern fn anti_rt_main_thread() -> c_int;
+extern fn anti_rt_main_thread() -> c.int;
 extern fn anti_rt_out_of_memory(size: int) -> never;
 extern fn anti_rt_out_of_memory_for(count: int, size: int) -> never;
 
@@ -122,7 +123,7 @@ pub const RAYWHITE: Color = Color { r: 245, g: 245, b: 245, a: 255 };
 /// The colour of `value`, written 0xRRGGBBAA, as `GetColor`.
 pub fn hex(value: u32) -> Color
 {
-	return cooked(rl.GetColor(value as c_uint));
+	return cooked(rl.GetColor(value as c.uint));
 }
 
 /// The colour of hue `h` in degrees, saturation `s` and value `v`, both from
@@ -154,8 +155,8 @@ pub fn brightness(c: Color, k: f32) -> Color
 fn raw(c: Color) -> rl.Color
 {
 	return rl.Color {
-		r: c.r as c_uchar, g: c.g as c_uchar, b: c.b as c_uchar,
-		a: c.a as c_uchar
+		r: c.r as c.uchar, g: c.g as c.uchar, b: c.b as c.uchar,
+		a: c.a as c.uchar
 	};
 }
 
@@ -1301,7 +1302,7 @@ pub class RaylibDisplay inherits Display
 			return true;
 		}
 		let hidden = rl.ConfigFlags.FLAG_WINDOW_HIDDEN as u32;
-		rl.SetConfigFlags((flags | hidden) as c_uint);
+		rl.SetConfigFlags((flags | hidden) as c.uint);
 		rl.InitWindow(640, 360, "".ptr);
 		return rl.IsWindowReady();
 	}
@@ -1322,17 +1323,17 @@ pub class RaylibDisplay inherits Display
 			let monitor = rl.GetCurrentMonitor();
 			let mw = rl.GetMonitorWidth(monitor);
 			let mh = rl.GetMonitorHeight(monitor);
-			let w = side(width, mw as int) as c_int;
-			let h = side(height, mh as int) as c_int;
+			let w = side(width, mw as int) as c.int;
+			let h = side(height, mh as int) as c.int;
 			let at = rl.GetMonitorPosition(monitor);
 			rl.SetWindowSize(w, h);
 			if (flags & rl.ConfigFlags.FLAG_WINDOW_HIGHDPI as u32) == 0 {
 				settle(w, h);
 			}
-			rl.SetWindowPosition(at.x as c_int + (mw - w) / 2, at.y as c_int + (mh - h) / 2);
+			rl.SetWindowPosition(at.x as c.int + (mw - w) / 2, at.y as c.int + (mh - h) / 2);
 		}
 		if (flags & hidden) == 0 {
-			rl.ClearWindowState(hidden as c_uint);
+			rl.ClearWindowState(hidden as c.uint);
 		}
 	}
 
@@ -1425,7 +1426,7 @@ pub class RaylibDisplay inherits Display
 	/// raylib's `DrawCircleSector` for a radius in pixels. raylib takes the
 	/// radius it is given as pixels, and a radius of units would give the least
 	/// count.
-	fn segments(self, m: *Transform, radius: f32) -> c_int
+	fn segments(self, m: *Transform, radius: f32) -> c.int
 	{
 		let r = radius * stretch(m) * self.camera.zoom;
 		if r <= SMOOTH_CIRCLE_ERROR_RATE {
@@ -1434,7 +1435,7 @@ pub class RaylibDisplay inherits Display
 		let k = 1.0 - SMOOTH_CIRCLE_ERROR_RATE / r;
 		let th = math.acos(2.0 * k * k - 1.0);
 		let n = math.ceil(2.0 * math.PI / math.max(th, 0.001));
-		return math.clamp(n, 4.0, 1024.0) as c_int;
+		return math.clamp(n, 4.0, 1024.0) as c.int;
 	}
 
 	concrete fn circle_gradient(self, m: *Transform, at: Vec2, radius: f32, inner: Color,
@@ -1483,7 +1484,7 @@ pub class RaylibDisplay inherits Display
 		color: Color)
 	{
 		push(m);
-		rl.DrawPoly(vector(at), sides as c_int, radius, rotation, raw(color));
+		rl.DrawPoly(vector(at), sides as c.int, radius, rotation, raw(color));
 		rl.rlPopMatrix();
 	}
 
@@ -1508,11 +1509,11 @@ pub class RaylibDisplay inherits Display
 		let w = math.max(t.width as f32, 1.0);
 		let h = t.height as f32;
 		let image = rl.Texture {
-			id: t.id as c_uint,
-			width: t.width as c_int,
-			height: t.height as c_int,
-			mipmaps: t.mipmaps as c_int,
-			format: t.format as c_int,
+			id: t.id as c.uint,
+			width: t.width as c.int,
+			height: t.height as c.int,
+			mipmaps: t.mipmaps as c.int,
+			format: t.format as c.int,
 		};
 		let from = rl.Rectangle { x: 0.0, y: 0.0, width: w, height: h };
 		let to = rl.Rectangle { x: at.x, y: at.y, width: width, height: width * h / w };
@@ -1536,18 +1537,18 @@ pub class RaylibDisplay inherits Display
 	concrete fn unload_texture(self, t: *Texture)
 	{
 		rl.UnloadTexture(rl.Texture {
-			id: t.id as c_uint,
-				width: t.width as c_int,
-				height: t.height as c_int,
-				mipmaps: t.mipmaps as c_int,
-				format: t.format as c_int,
+			id: t.id as c.uint,
+				width: t.width as c.int,
+				height: t.height as c.int,
+				mipmaps: t.mipmaps as c.int,
+				format: t.format as c.int,
 		});
 		t.id = 0;
 	}
 
 	concrete fn load_font(self, path: str, size: int, f: *Font) may fail
 	{
-		let face = rl.LoadFontEx(path.ptr, size as c_int, none, 0);
+		let face = rl.LoadFontEx(path.ptr, size as c.int, none, 0);
 		if !rl.IsFontValid(face) || face.texture.id == rl.GetFontDefault().texture.id {
 			fail "the font does not load";
 		}
@@ -1571,17 +1572,17 @@ pub class RaylibDisplay inherits Display
 
 	concrete fn key_pressed(self, k: Key) -> bool
 	{
-		return rl.IsKeyPressed(k as c_int);
+		return rl.IsKeyPressed(k as c.int);
 	}
 
 	concrete fn key_down(self, k: Key) -> bool
 	{
-		return rl.IsKeyDown(k as c_int);
+		return rl.IsKeyDown(k as c.int);
 	}
 
 	concrete fn key_released(self, k: Key) -> bool
 	{
-		return rl.IsKeyReleased(k as c_int);
+		return rl.IsKeyReleased(k as c.int);
 	}
 
 	concrete fn mouse(self) -> Vec2
@@ -1605,17 +1606,17 @@ pub class RaylibDisplay inherits Display
 
 	concrete fn mouse_pressed(self, b: Mouse) -> bool
 	{
-		return rl.IsMouseButtonPressed(b as c_int);
+		return rl.IsMouseButtonPressed(b as c.int);
 	}
 
 	concrete fn mouse_down(self, b: Mouse) -> bool
 	{
-		return rl.IsMouseButtonDown(b as c_int);
+		return rl.IsMouseButtonDown(b as c.int);
 	}
 
 	concrete fn mouse_released(self, b: Mouse) -> bool
 	{
-		return rl.IsMouseButtonReleased(b as c_int);
+		return rl.IsMouseButtonReleased(b as c.int);
 	}
 
 	concrete fn mouse_wheel(self) -> f32
@@ -1625,12 +1626,12 @@ pub class RaylibDisplay inherits Display
 
 	concrete fn touch(self, i: int) -> Vec2
 	{
-		return self.unit(rl.GetTouchPosition(i as c_int));
+		return self.unit(rl.GetTouchPosition(i as c.int));
 	}
 
 	concrete fn gamepad_button_down(self, pad: int, b: Pad) -> bool
 	{
-		return rl.IsGamepadButtonDown(pad as c_int, b as c_int);
+		return rl.IsGamepadButtonDown(pad as c.int, b as c.int);
 	}
 
 	concrete fn time(self) -> f64
@@ -1650,7 +1651,7 @@ pub class RaylibDisplay inherits Display
 
 	concrete fn set_target_fps(self, n: int)
 	{
-		rl.SetTargetFPS(n as c_int);
+		rl.SetTargetFPS(n as c.int);
 	}
 
 	concrete fn toggle_borderless(self)
@@ -1698,7 +1699,7 @@ const SETTLE_FRAMES: int = 30;
 // HiDPI therefore draws frames while it is hidden, and a change of the size
 // away and back gives raylib the size again, until it is no larger than asked.
 // The system makes a window smaller than asked and never larger.
-fn settle(w: c_int, h: c_int)
+fn settle(w: c.int, h: c.int)
 {
 	let tries = 0;
 	while (rl.GetRenderWidth() > w || rl.GetRenderHeight() > h) && tries < SETTLE_FRAMES do {

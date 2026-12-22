@@ -2,7 +2,9 @@
 //! name of the type it takes first. A type whose name passes 255 bytes goes
 //! through its own operator as a short one does.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 /// A point equal to another on `x` alone.
 struct Short
@@ -28,9 +30,9 @@ operator fn eq(a: LongNameNameNameNameNameNameNameNameNameNameNameNameNameNameNa
 	return a.x == b.x;
 }
 
-fn b(v: bool) -> c_int
+fn b(v: bool) -> c.int
 {
-	return v as c_int;
+	return v as c.int;
 }
 
 fn main() -> int

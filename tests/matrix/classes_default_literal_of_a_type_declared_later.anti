@@ -2,7 +2,9 @@
 //! declares after the class of the field, with the fields it names: a struct, a
 //! class value and an array of class values.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 class Holder
 {
@@ -26,8 +28,8 @@ class Later
 fn main() -> int
 {
 	let h = Holder { };
-	printf("struct %d %d\n".ptr, h.point.x as c_int, h.point.y as c_int);
-	printf("class %d %d\n".ptr, h.held.x as c_int, h.held.y as c_int);
-	printf("array %d %d\n".ptr, h.pair[1].x as c_int, h.pair[1].y as c_int);
+	printf("struct %d %d\n".ptr, h.point.x as c.int, h.point.y as c.int);
+	printf("class %d %d\n".ptr, h.held.x as c.int, h.held.y as c.int);
+	printf("array %d %d\n".ptr, h.pair[1].x as c.int, h.pair[1].y as c.int);
 	return 0;
 }

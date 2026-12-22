@@ -4,7 +4,9 @@
 //! has its own `==`. Each is reached by the operator, as a method, through a
 //! generic and inside the default `==` of a struct that holds one.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 struct Point
 {
@@ -64,9 +66,9 @@ fn same<T: eq>(a: T, b: T) -> bool
 	return a == b;
 }
 
-fn b(v: bool) -> c_int
+fn b(v: bool) -> c.int
 {
-	return v as c_int;
+	return v as c.int;
 }
 
 fn main() -> int
@@ -78,8 +80,8 @@ fn main() -> int
 	let t = Rect { w: 1, h: 1 };
 	printf("point %d %d %d\n".ptr, b(p == q), b(p.eq(q)), b(same(p, q)));
 	printf("rect %d %d %d\n".ptr, b(r == s), b(r != t), b(same(r, t)));
-	printf("hash %d %d\n".ptr, (p.hash() == q.hash()) as c_int,
-		r.hash() as c_int);
+	printf("hash %d %d\n".ptr, (p.hash() == q.hash()) as c.int,
+		r.hash() as c.int);
 	let one = Pair<int> { first: 1, second: 2 };
 	let two = Pair<int> { first: 2, second: 1 };
 	printf("pair %d %d\n".ptr, b(one == two), b(same(one, two)));
@@ -87,6 +89,6 @@ fn main() -> int
 	let y = Both { at: q, size: s };
 	printf("both %d\n".ptr, b(x == y));
 	printf("bare %d %d %d %d\n".ptr, b(eq(p, q)), b(eq(r, t)), b(eq(one, two)),
-		hash(r) as c_int);
+		hash(r) as c.int);
 	return 0;
 }

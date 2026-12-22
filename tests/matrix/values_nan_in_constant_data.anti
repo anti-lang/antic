@@ -4,7 +4,11 @@
 //! NaN folded, its negation included. Each line holds the bits of the elements
 //! or the fields, read through a view.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+// [T-2]
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 const NAN: f64 = 0.0 / 0.0;
 const TABLE: [3]f64 = [NAN, -NAN, 1.0];

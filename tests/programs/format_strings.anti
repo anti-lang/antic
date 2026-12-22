@@ -3,6 +3,7 @@
 //! Each line below prints one form, between bars where the width of a field
 //! matters.
 
+import anti.c;
 import anti.io;
 import anti.text;
 
@@ -54,7 +55,7 @@ fn main() -> int
 	let tiny: u8 = 255;
 	let wide: u64 = 18446744073709551615;
 	let lowest = -9223372036854775807 - 1;
-	let c: c_int = -7;
+	let c: c.int = -7;
 	say(f"{small} {tiny} {tiny:08b} {wide} {wide:X} {lowest} {c}");
 
 	/* Floats: the fewest digits, a precision, and the two forms */

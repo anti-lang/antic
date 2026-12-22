@@ -1,9 +1,11 @@
-//! A bitfield has a sized integer type, and the target gives `c_long` its
+//! A bitfield has a sized integer type, and the target gives `c.long` its
 //! width.
+
+import anti.c;
 
 struct Flags
 {
-	n: c_long : 3,
+	n: c.long : 3,
 }
 
 fn main() -> int

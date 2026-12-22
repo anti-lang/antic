@@ -662,38 +662,55 @@ enum nest_result types_nest(struct type *s, struct type *error);
 /* The depth of a type made of these parts: one above the deepest. */
 uint32_t types_depth_above(struct type *const *parts, size_t count);
 
-/* The name of t as a program writes it, with int, float and byte for the
-   aliased types. */
+/* The name of t as a program writes it, with int and byte for the types
+   of two names. */
 void types_name(struct text *out, const struct type *t);
-/* The second names of four types, one bit each. A message names the
-   type by the second name in a file that writes it. */
+/* The second names of two types and the names of C, one bit each. A
+   message names a type by its second name in a file that writes it. */
 enum types_spelling {
     TYPES_SPELL_I64 = 1,            /* `i64` beside `int` */
     TYPES_SPELL_U8 = 2,             /* `u8` beside `byte` */
-    TYPES_SPELL_F64 = 4,            /* `f64` beside `float` */
-    TYPES_SPELL_UINT = 8,           /* `uint` beside `u64` */
     /* The names of C, which the page of `anti doc` writes as the item
        spells them, by R178 of "Rules of 2026-10-13". A message never
        takes them. */
-    TYPES_SPELL_C_CHAR = 16,        /* `c_char` beside `i8` */
-    TYPES_SPELL_C_SHORT = 32,       /* `c_short` beside `i16` */
-    TYPES_SPELL_C_INT = 64,         /* `c_int` beside `i32` */
-    TYPES_SPELL_C_LONGLONG = 128,   /* `c_longlong` beside `int` */
-    TYPES_SPELL_C_UCHAR = 256,      /* `c_uchar` beside `byte` */
-    TYPES_SPELL_C_USHORT = 512,     /* `c_ushort` beside `u16` */
-    TYPES_SPELL_C_UINT = 1024,      /* `c_uint` beside `u32` */
-    TYPES_SPELL_C_ULONGLONG = 2048, /* `c_ulonglong` beside `u64` */
-    TYPES_SPELL_C_SIZE_T = 4096,    /* `c_size_t` beside `u64` */
-    TYPES_SPELL_C_FLOAT = 8192,     /* `c_float` beside `f32` */
-    TYPES_SPELL_C_DOUBLE = 16384    /* `c_double` beside `float` */
+    TYPES_SPELL_C_CHAR = 4,         /* `c.char` beside `i8` */
+    TYPES_SPELL_C_SHORT = 8,        /* `c.short` beside `i16` */
+    TYPES_SPELL_C_INT = 16,         /* `c.int` beside `i32` */
+    TYPES_SPELL_C_LONGLONG = 32,    /* `c.longlong` beside `int` */
+    TYPES_SPELL_C_UCHAR = 64,       /* `c.uchar` beside `byte` */
+    TYPES_SPELL_C_USHORT = 128,     /* `c.ushort` beside `u16` */
+    TYPES_SPELL_C_UINT = 256,       /* `c.uint` beside `u32` */
+    TYPES_SPELL_C_ULONGLONG = 512,  /* `c.ulonglong` beside `u64` */
+    TYPES_SPELL_C_SIZE_T = 1024,    /* `c.size_t` beside `u64` */
+    TYPES_SPELL_C_FLOAT = 2048,     /* `c.float` beside `f32` */
+    TYPES_SPELL_C_DOUBLE = 4096     /* `c.double` beside `f64` */
 };
-/* The bit of enum types_spelling of the token of a builtin type, 0 for
-   the first name of a type. */
-unsigned types_spelling_of(enum token_kind kind);
+/* DESIGN: a type name is an identifier that `anti.lang` declares, by L-12
+   of docs/v2-spec.md, and no declaration may reuse it. The parser so
+   resolves the name where it reads a type, and the checker never looks it
+   up. `anti.c` declares its names the same way, by P-9, and the parser
+   reads them behind the name of that module. The list of types.c holds
+   both. The module holds nothing else, so
+   the compiler reads no file of it: an `import anti.c;` finds it without a
+   search root, and no library file records it. */
+#define C_MODULE "anti.c"
+/* The type name of `anti.lang` that text of n bytes spells, or
+   TYPE_NAME_NONE. */
+enum type_name types_find_name(const char *text, size_t n);
+/* The C type of `anti.c` that text of n bytes spells without its module,
+   `int` or `size_t`, or TYPE_NAME_NONE. */
+enum type_name types_find_c_name(const char *text, size_t n);
+/* The name as a program writes it, `int` or `c.int`. */
+const char *types_name_text(enum type_name name);
+/* The type a type name stands for. */
+struct type *types_named(struct types *types, enum type_name name);
+/* The bit of enum types_spelling of a type name, 0 for the first name of
+   a type. */
+unsigned types_spelling_of(enum type_name name);
 /* The bits of enum types_spelling for the types an item spells in its
    declaration: its parameters, its result, its fields, its base and the
    declarations of its members, without a body. An enum
-   without a base spells `c_int`, which stands for it. */
+   without a base spells `c.int`, which stands for it. */
 unsigned types_item_spelled(const struct item *it);
 /* The name of t as types_name gives it, with the second name of each
    type whose bit stands in spelled. */
@@ -731,7 +748,7 @@ void types_name_qualified(struct text *out, const struct type *t);
    the third answer of "Answers of 2026-11-12" in docs/decisions.md. It
    is the type of the function as types_name_qualified writes it, its
    parameters, its result and its `may fail` mark with the module of
-   every struct, `fn(int) -> float may fail`. With self set the first
+   every struct, `fn(int) -> f64 may fail`. With self set the first
    parameter stays out, since a function of a table and the one that
    replaces it in a class below differ in the type of `self` alone. */
 void types_signature(struct text *out, const struct type *fn, bool self);
@@ -765,9 +782,9 @@ bool types_field_is_unit_break(const struct struct_field *f);
    here. */
 const struct struct_field *types_find_field(const struct type *s,
                                             const struct name *name);
-/* c_long, c_ulong and c_wchar, whose width the target decides. */
+/* c.long, c.ulong and c.wchar, whose width the target decides. */
 bool types_is_target_sized(const struct type *t);
-/* Whether t is a signed integer type, i8 to i64 and c_long. t is not
+/* Whether t is a signed integer type, i8 to i64 and c.long. t is not
    NULL. */
 bool types_is_signed(const struct type *t);
 /* Whether t is f32 or f64. t is not NULL. */

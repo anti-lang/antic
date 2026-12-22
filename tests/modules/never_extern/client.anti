@@ -3,10 +3,11 @@
 //! the program, so the call here ends its path as well, and nothing after it
 //! runs.
 
+import anti.c;
 import com.example.ends;
 
-extern fn exit(code: c_int);
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn exit(code: c.int);
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 fn main() -> int
 {

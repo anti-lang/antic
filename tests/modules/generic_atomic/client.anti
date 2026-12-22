@@ -3,21 +3,22 @@
 //! of a class of the library, and a function of the mid library, whose own copy
 //! of the generic function names the field of the tally library.
 
+import anti.c;
 import com.example.mid;
 import com.example.tally;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 fn main() -> int
 {
 	let a = tally.note<int>(4);
 	let b = tally.note<int>(5);
-	printf("note %d %d\n".ptr, (a + b) as c_int, tally.Tally.count() as c_int);
-	printf("read %d\n".ptr, tally.read<int>(&a) as c_int);
+	printf("note %d %d\n".ptr, (a + b) as c.int, tally.Tally.count() as c.int);
+	printf("read %d\n".ptr, tally.read<int>(&a) as c.int);
 	let s = tally.Slot<int> { held: 0 };
 	s.put(6);
-	printf("put %d %d\n".ptr, s.held as c_int, tally.Tally.count() as c_int);
+	printf("put %d %d\n".ptr, s.held as c.int, tally.Tally.count() as c.int);
 	let m = mid.twice(7);
-	printf("mid %d %d\n".ptr, m as c_int, tally.Tally.count() as c_int);
+	printf("mid %d %d\n".ptr, m as c.int, tally.Tally.count() as c.int);
 	return 0;
 }

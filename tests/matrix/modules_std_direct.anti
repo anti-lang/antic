@@ -4,6 +4,7 @@
 //! would clash with the module `anti.text`, so that one is a plain import.
 
 import anti.args.{MISSING_VALUE, UNKNOWN_OPTION};
+import anti.c;
 import anti.collection.{Iterable, List, Map, Set};
 import anti.error.{SystemError};
 import anti.fs.{File};
@@ -19,16 +20,16 @@ import anti.regex.{BadPattern};
 import anti.text.{equal};
 import anti.time.{as_seconds, seconds};
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 fn main() -> int
 {
-	printf("text %d\n".ptr, equal("a", "a") as c_int);
+	printf("text %d\n".ptr, equal("a", "a") as c.int);
 	let e = Error.new(3, "three");
 	printf("lang %lld\n".ptr, e.code);
 	delete(e);
-	printf("time %d\n".ptr, (as_seconds(seconds(2)) == 2) as c_int);
-	printf("args %d\n".ptr, (UNKNOWN_OPTION != MISSING_VALUE) as c_int);
+	printf("time %d\n".ptr, (as_seconds(seconds(2)) == 2) as c.int);
+	printf("args %d\n".ptr, (UNKNOWN_OPTION != MISSING_VALUE) as c.int);
 	let numbers = List<int>.new();
 	numbers.push(4);
 	numbers.push(5);

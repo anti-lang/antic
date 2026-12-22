@@ -1,7 +1,9 @@
 //! A call through a function that a field holds and through one that a local
 //! holds. Neither names a function of the program.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 fn twice(n: int) -> int
 {
@@ -17,6 +19,6 @@ fn main() -> int
 {
 	let h = Holder { };
 	let g = h.f;
-	printf("%d %d\n".ptr, h.f(3) as c_int, g(4) as c_int);
+	printf("%d %d\n".ptr, h.f(3) as c.int, g(4) as c.int);
 	return 0;
 }

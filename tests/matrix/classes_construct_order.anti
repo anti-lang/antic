@@ -7,9 +7,10 @@
 //! it is torn down, the `destruct` of each base and then the fields, by R025 of
 //! the rules of 2026-10-13.
 
+import anti.c;
 import anti.lang;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 class Wheel
 {
@@ -17,12 +18,12 @@ class Wheel
 
 	fn construct(self)
 	{
-		printf("  construct Wheel %d\n".ptr, self.id as c_int);
+		printf("  construct Wheel %d\n".ptr, self.id as c.int);
 	}
 
 	fn destruct(self)
 	{
-		printf("  destruct Wheel %d\n".ptr, self.id as c_int);
+		printf("  destruct Wheel %d\n".ptr, self.id as c.int);
 	}
 }
 
@@ -32,12 +33,12 @@ class Vehicle
 
 	fn construct(self)
 	{
-		printf("  construct Vehicle %d\n".ptr, self.name as c_int);
+		printf("  construct Vehicle %d\n".ptr, self.name as c.int);
 	}
 
 	fn destruct(self)
 	{
-		printf("  destruct Vehicle %d\n".ptr, self.name as c_int);
+		printf("  destruct Vehicle %d\n".ptr, self.name as c.int);
 	}
 }
 
@@ -48,12 +49,12 @@ class Car inherits Vehicle
 
 	fn construct(self)
 	{
-		printf("  construct Car %d with wheel %d\n".ptr, self.name as c_int, self.front.id as c_int);
+		printf("  construct Car %d with wheel %d\n".ptr, self.name as c.int, self.front.id as c.int);
 	}
 
 	fn destruct(self)
 	{
-		printf("  destruct Car %d\n".ptr, self.name as c_int);
+		printf("  destruct Car %d\n".ptr, self.name as c.int);
 	}
 }
 
@@ -63,7 +64,7 @@ class Taxi inherits Car
 
 	fn construct(self, fare: int) may fail
 	{
-		printf("  construct Taxi %d\n".ptr, fare as c_int);
+		printf("  construct Taxi %d\n".ptr, fare as c.int);
 		if fare < 0 {
 			fail "no fare";
 		}
@@ -72,7 +73,7 @@ class Taxi inherits Car
 
 	fn destruct(self)
 	{
-		printf("  destruct Taxi %d\n".ptr, self.fare as c_int);
+		printf("  destruct Taxi %d\n".ptr, self.fare as c.int);
 	}
 }
 

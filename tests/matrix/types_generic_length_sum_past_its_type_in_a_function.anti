@@ -1,7 +1,9 @@
 //! A length of a copy of a generic function leaves the range of `int`, which a
 //! copy refuses as a constant does, by Q13 of "Answers of 2026-10-24".
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 fn cells<N: int>() -> int
 {
@@ -11,6 +13,6 @@ fn cells<N: int>() -> int
 
 fn main() -> int
 {
-	printf("cells %d\n".ptr, cells<3>() as c_int);
+	printf("cells %d\n".ptr, cells<3>() as c.int);
 	return 0;
 }

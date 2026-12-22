@@ -4,11 +4,12 @@
 //! checks look for leaks.
 // done: LIB-2 libfile generic
 
+import anti.c;
 import anti.io;
 import anti.lang;
 import matrix.types_handles_lib;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 class Room
 {

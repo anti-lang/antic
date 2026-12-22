@@ -1,26 +1,28 @@
-//! `for i in a..b` and the same with `by -2` over a `c_long`, whose width
+//! `for i in a..b` and the same with `by -2` over a `c.long`, whose width
 //! follows the target. The bounds are read at run time.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
 
-fn opaque(v: int) -> c_long
+extern fn printf(format: ?*byte, ...) -> c.int;
+
+fn opaque(v: int) -> c.long
 {
-	return v as c_long;
+	return v as c.long;
 }
 
-fn up(top: c_long) -> int
+fn up(top: c.long) -> int
 {
 	let total = 0;
-	for i in(0 as c_long)..top {
+	for i in (0 as c.long)..top {
 		total = total * 10 + (i as int);
 	}
 	return total;
 }
 
-fn down(top: c_long) -> int
+fn down(top: c.long) -> int
 {
 	let total = 0;
-	for i in(0 as c_long)..top by -2 {
+	for i in (0 as c.long)..top by -2 {
 		total = total * 10 + (i as int);
 	}
 	return total;
@@ -28,7 +30,7 @@ fn down(top: c_long) -> int
 
 fn main() -> int
 {
-	printf("up %d\n".ptr, up(opaque(5)) as c_int);
-	printf("down %d\n".ptr, down(opaque(6)) as c_int);
+	printf("up %d\n".ptr, up(opaque(5)) as c.int);
+	printf("down %d\n".ptr, down(opaque(6)) as c.int);
 	return 0;
 }

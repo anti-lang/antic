@@ -5,9 +5,10 @@
 //! named after both, which prints the two values it holds. A kind that a place
 //! does not take has a refusal of its own.
 
+import anti.c;
 import anti.lang;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 fn risky_up(n: int) -> int may fail
 {
@@ -160,7 +161,7 @@ struct Hold_u64
 
 struct Hold_uint
 {
-	f: uint,
+	f: u64,
 	tag: int,
 }
 
@@ -341,7 +342,7 @@ fn pass_u64(v: u64) -> u64
 	return v;
 }
 
-fn pass_uint(v: uint) -> uint
+fn pass_uint(v: u64) -> u64
 {
 	return v;
 }
@@ -525,9 +526,9 @@ fn let_on_u64()
 
 fn let_on_uint()
 {
-	let first: uint = 18446744073709551615;
+	let first: u64 = 18446744073709551615;
 	let second = first;
-	let third: uint = 1;
+	let third: u64 = 1;
 	printf("let uint %llu %llu\n".ptr, second as u64, third as u64);
 }
 
@@ -560,7 +561,7 @@ fn let_on_bool()
 	let first: bool = true;
 	let second = first;
 	let third: bool = false;
-	printf("let bool %d %d\n".ptr, second as c_int, third as c_int);
+	printf("let bool %d %d\n".ptr, second as c.int, third as c.int);
 }
 
 fn let_on_char()
@@ -778,8 +779,8 @@ fn const_on_u64()
 
 fn const_on_uint()
 {
-	const FIRST: uint = 18446744073709551615;
-	const SECOND: uint = 1;
+	const FIRST: u64 = 18446744073709551615;
+	const SECOND: u64 = 1;
 	printf("const uint %llu %llu\n".ptr, FIRST as u64, SECOND as u64);
 }
 
@@ -808,7 +809,7 @@ fn const_on_bool()
 {
 	const FIRST: bool = true;
 	const SECOND: bool = false;
-	printf("const bool %d %d\n".ptr, FIRST as c_int, SECOND as c_int);
+	printf("const bool %d %d\n".ptr, FIRST as c.int, SECOND as c.int);
 }
 
 fn const_on_char()
@@ -970,8 +971,8 @@ fn assign_on_u64()
 
 fn assign_on_uint()
 {
-	let first: uint = 18446744073709551615;
-	let second: uint = 1;
+	let first: u64 = 18446744073709551615;
+	let second: u64 = 1;
 	let kept = first;
 	first = second;
 	let p = &second;
@@ -1020,7 +1021,7 @@ fn assign_on_bool()
 	first = second;
 	let p = &second;
 	*p = kept;
-	printf("assign bool %d %d\n".ptr, second as c_int, first as c_int);
+	printf("assign bool %d %d\n".ptr, second as c.int, first as c.int);
 }
 
 fn assign_on_char()
@@ -1325,7 +1326,7 @@ fn field_on_bool()
 	let h = Hold_bool { f: true, tag: 1 };
 	let i = Hold_bool { tag: 2, f: true };
 	i.f = false;
-	printf("field bool %d %d\n".ptr, h.f as c_int, i.f as c_int);
+	printf("field bool %d %d\n".ptr, h.f as c.int, i.f as c.int);
 }
 
 fn field_on_char()
@@ -1560,7 +1561,7 @@ fn call_on_f64()
 fn call_on_bool()
 {
 	let first = pass_bool(true);
-	printf("call bool %d %d\n".ptr, first as c_int, pass_bool(false) as c_int);
+	printf("call bool %d %d\n".ptr, first as c.int, pass_bool(false) as c.int);
 }
 
 fn call_on_char()

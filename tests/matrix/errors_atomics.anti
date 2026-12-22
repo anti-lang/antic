@@ -3,9 +3,10 @@
 //! `load`. `seen` adds what `risky` gave, `bad` counts the calls that failed
 //! and `last` holds the last value or the sum of the codes.
 
+import anti.c;
 import anti.lang;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 fn risky(n: int) -> int may fail
 {
@@ -50,7 +51,7 @@ fn main() -> int
 		};
 		cell.last.store(v);
 	}
-	printf("%d %d %d\n".ptr, Tally.seen.load() as c_int,
-		Tally.bad.load() as c_int, cell.last.load() as c_int);
+	printf("%d %d %d\n".ptr, Tally.seen.load() as c.int,
+		Tally.bad.load() as c.int, cell.last.load() as c.int);
 	return 0;
 }

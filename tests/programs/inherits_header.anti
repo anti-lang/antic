@@ -1,9 +1,10 @@
 //! A class names its base in its header, after `abstract` or `pub`, and after
 //! `align(N)`. A base of another module is qualified by the module.
 
+import anti.c;
 import anti.lang;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 abstract class Shape
 {
@@ -59,15 +60,15 @@ fn main() -> int
 {
 	let b = Box { n: 3 };
 	let s: *Shape = &b;
-	printf("%d %d %d\n".ptr, s.area() as c_int, b.super.depth as c_int,
-		size_of(Box) as c_int);
+	printf("%d %d %d\n".ptr, s.area() as c.int, b.super.depth as c.int,
+		size_of(Box) as c.int);
 	let c = Counted { };
-	printf("%d %d\n".ptr, c.twice() as c_int, c.more as c_int);
+	printf("%d %d\n".ptr, c.twice() as c.int, c.more as c.int);
 	let r = Registry { };
-	printf("%d %s\n".ptr, r.twice() as c_int, r.label.ptr);
+	printf("%d %s\n".ptr, r.twice() as c.int, r.label.ptr);
 	let e = Oops { code: 3, message: "bad" };
 	let base: *lang.Error = &e;
-	printf("%d %s %d\n".ptr, base.code as c_int, e.message.ptr,
-		e.extra as c_int);
+	printf("%d %s %d\n".ptr, base.code as c.int, e.message.ptr,
+		e.extra as c.int);
 	return 0;
 }

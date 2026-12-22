@@ -2,9 +2,10 @@
 //! call with effects whose result it drops. Each context is a function of its
 //! own and prints one line.
 
+import anti.c;
 import anti.lang;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 fn bump(p: *int) -> int
 {

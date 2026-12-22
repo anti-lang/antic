@@ -1,11 +1,12 @@
 //! C3 of the compile-time checks: a function with a result reaches its end
 //! without `return`. A loop may run no turn.
 
+import anti.c;
 import anti.lang;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
-extern fn exit(status: c_int) -> never;
+extern fn exit(status: c.int) -> never;
 
 fn value(n: int) -> int may fail
 {
@@ -17,7 +18,7 @@ fn value(n: int) -> int may fail
 
 fn stop(n: int) -> never
 {
-	exit(n as c_int);
+	exit(n as c.int);
 }
 
 fn f(p: ?*int, n: int) -> int

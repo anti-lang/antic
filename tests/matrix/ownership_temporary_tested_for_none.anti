@@ -1,7 +1,10 @@
 //! A call result of type `?T` that owns something, compared with `none` and
 //! read by nothing else. The statement drops it, so it is torn down where the
 //! statement ends.
-extern fn printf(format: ?*byte, ...) -> c_int;
+
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 class Leaf
 {
@@ -31,9 +34,9 @@ fn key(n: int) -> Key
 	return Key { n: n, leaf: alloc Leaf { n: n } };
 }
 
-fn alive() -> c_int
+fn alive() -> c.int
 {
-	return Key.live.load() as c_int;
+	return Key.live.load() as c.int;
 }
 
 fn maybe(n: int) -> ?Key
@@ -44,6 +47,6 @@ fn maybe(n: int) -> ?Key
 fn main() -> int
 {
 	let held = maybe(2) != none;
-	printf("a test of a call result: %d, alive %d\n".ptr, held as c_int, alive());
+	printf("a test of a call result: %d, alive %d\n".ptr, held as c.int, alive());
 	return 0;
 }

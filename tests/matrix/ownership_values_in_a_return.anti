@@ -3,9 +3,10 @@
 //! a new value made from the one a pointer names. Each line prints the three
 //! values and the values alive.
 
+import anti.c;
 import anti.lang;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 class Counted
 {
@@ -84,9 +85,9 @@ fn row(n: int) -> [2]Key
 }
 
 /// The values alive now.
-fn alive() -> c_int
+fn alive() -> c.int
 {
-	return (Key.live.load() + Counted.live.load()) as c_int;
+	return (Key.live.load() + Counted.live.load()) as c.int;
 }
 
 fn local_counted(n: int) -> Counted
@@ -113,8 +114,8 @@ fn in_counted()
 	let b = own_counted(counted(2));
 	let c = own_counted(a);
 	let d = copy_counted(&b);
-	printf("return of a class with a destruct: %d %d %d, alive %d\n".ptr, b.n as c_int, c.n as c_int,
-		d.n as c_int, alive());
+	printf("return of a class with a destruct: %d %d %d, alive %d\n".ptr, b.n as c.int, c.n as c.int,
+		d.n as c.int, alive());
 }
 
 fn local_key(n: int) -> Key
@@ -141,8 +142,8 @@ fn in_key()
 	let b = own_key(key(2));
 	let c = own_key(a);
 	let d = copy_key(&b);
-	printf("return of a class with an own field: %d %d %d, alive %d\n".ptr, b.n as c_int, c.n as c_int,
-		d.n as c_int, alive());
+	printf("return of a class with an own field: %d %d %d, alive %d\n".ptr, b.n as c.int, c.n as c.int,
+		d.n as c.int, alive());
 }
 
 fn local_pair(n: int) -> Pair
@@ -169,8 +170,8 @@ fn in_pair()
 	let b = own_pair(pair(2));
 	let c = own_pair(a);
 	let d = copy_pair(&b);
-	printf("return of an owning struct: %d %d %d, alive %d\n".ptr, b.k.n as c_int, c.k.n as c_int,
-		d.k.n as c_int, alive());
+	printf("return of an owning struct: %d %d %d, alive %d\n".ptr, b.k.n as c.int, c.k.n as c.int,
+		d.k.n as c.int, alive());
 }
 
 fn local_tuple(n: int) -> (Key, int)
@@ -197,8 +198,8 @@ fn in_tuple()
 	let b = own_tuple(tuple(2));
 	let c = own_tuple(a);
 	let d = copy_tuple(&b);
-	printf("return of an owning tuple: %d %d %d, alive %d\n".ptr, b.0.n as c_int, c.0.n as c_int,
-		d.0.n as c_int, alive());
+	printf("return of an owning tuple: %d %d %d, alive %d\n".ptr, b.0.n as c.int, c.0.n as c.int,
+		d.0.n as c.int, alive());
 }
 
 fn local_maybe(n: int) -> ?Key
@@ -225,8 +226,8 @@ fn in_maybe()
 	let b = own_maybe(maybe(2));
 	let c = own_maybe(a);
 	let d = copy_maybe(&b);
-	printf("return of an owning optional: %d %d %d, alive %d\n".ptr, (b != none) as int as c_int, (c != none) as int as c_int,
-		(d != none) as int as c_int, alive());
+	printf("return of an owning optional: %d %d %d, alive %d\n".ptr, (b != none) as int as c.int, (c != none) as int as c.int,
+		(d != none) as int as c.int, alive());
 }
 
 fn local_row(n: int) -> [2]Key
@@ -253,8 +254,8 @@ fn in_row()
 	let b = own_row(row(2));
 	let c = own_row(a);
 	let d = copy_row(&b);
-	printf("return of an owning array: %d %d %d, alive %d\n".ptr, b[0].n as c_int, c[0].n as c_int,
-		d[0].n as c_int, alive());
+	printf("return of an owning array: %d %d %d, alive %d\n".ptr, b[0].n as c.int, c[0].n as c.int,
+		d[0].n as c.int, alive());
 }
 
 fn main() -> int

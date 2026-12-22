@@ -5,12 +5,13 @@
 //! class whose `destruct` counts its calls, a list of lists, and a list of
 //! pointers that owns the pointers and not the objects.
 
+import anti.c;
 import anti.collection.{List, map, sort, sort_by};
 import anti.lang;
 import anti.mem;
 import anti.text;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 /// Ends the program where a pointer of the test is `none`.
 fn stop() -> never
@@ -101,7 +102,7 @@ struct Person
 
 fn show(s: str)
 {
-	printf("%.*s\n".ptr, s.len as c_int, s.ptr);
+	printf("%.*s\n".ptr, s.len as c.int, s.ptr);
 	free(s.ptr);
 }
 
@@ -114,9 +115,9 @@ fn numbers(n: int) -> List<int>
 	return l;
 }
 
-fn half(x: int) -> float
+fn half(x: int) -> f64
 {
-	return x as float / 2.0;
+	return x as f64 / 2.0;
 }
 
 fn ends()
@@ -125,8 +126,8 @@ fn ends()
 	let empty_pop = l.pop() ?? -1;
 	let empty_first = l.first() ?? -1;
 	let empty_last = l.last() ?? -1;
-	printf("empty: %d %d %d %d\n".ptr, l.is_empty() as c_int,
-		empty_pop as c_int, empty_first as c_int, empty_last as c_int);
+	printf("empty: %d %d %d %d\n".ptr, l.is_empty() as c.int,
+		empty_pop as c.int, empty_first as c.int, empty_last as c.int);
 	l.push(1);
 	l.push(2);
 	l.push(3);
@@ -147,8 +148,8 @@ fn ends()
 	let below = l.get(-1) ?? -1;
 	let first = l.first() ?? -1;
 	let last = l.last() ?? -1;
-	printf("get: %d %d %d first %d last %d\n".ptr, inside as c_int,
-		outside as c_int, below as c_int, first as c_int, last as c_int);
+	printf("get: %d %d %d first %d last %d\n".ptr, inside as c.int,
+		outside as c.int, below as c.int, first as c.int, last as c.int);
 }
 
 fn lending()
@@ -216,8 +217,8 @@ fn sorting()
 		return p.age;
 	});
 	for p in people {
-		printf("  %.*s %d\n".ptr, p.name.len as c_int, p.name.ptr,
-			p.age as c_int);
+		printf("  %.*s %d\n".ptr, p.name.len as c.int, p.name.ptr,
+			p.age as c.int);
 	}
 	sort_by(&people, fn(p: Person) -> str {
 		return p.name;
@@ -268,9 +269,9 @@ fn reshaping()
 		}, &counting);
 		let mapped = map(&l, half, &counting);
 		printf("from an allocator: %d allocations, %d elements\n".ptr,
-			counting.allocs as c_int, (kept.count + mapped.count) as c_int);
+			counting.allocs as c.int, (kept.count + mapped.count) as c.int);
 	}
-	printf("given back: %d\n".ptr, counting.frees as c_int);
+	printf("given back: %d\n".ptr, counting.frees as c.int);
 }
 
 fn room()
@@ -281,40 +282,40 @@ fn room()
 		for i in 0..100 {
 			l.push(i);
 		}
-		printf("made with room: %d allocation\n".ptr, counting.allocs as c_int);
+		printf("made with room: %d allocation\n".ptr, counting.allocs as c.int);
 		l.push(100);
-		printf("past it: %d allocations\n".ptr, counting.allocs as c_int);
+		printf("past it: %d allocations\n".ptr, counting.allocs as c.int);
 	}
-	printf("after the block: %d frees\n".ptr, counting.frees as c_int);
+	printf("after the block: %d frees\n".ptr, counting.frees as c.int);
 	counting.allocs = 0;
 	counting.frees = 0;
 	let small = List<int>.new(0, &counting);
 	for i in 0..8 {
 		small.push(i);
 	}
-	printf("small start: %d allocation for 8\n".ptr, counting.allocs as c_int);
+	printf("small start: %d allocation for 8\n".ptr, counting.allocs as c.int);
 	small.push(8);
-	printf("doubled: %d allocations\n".ptr, counting.allocs as c_int);
+	printf("doubled: %d allocations\n".ptr, counting.allocs as c.int);
 	small.reserve(100);
-	printf("reserve: %d allocations\n".ptr, counting.allocs as c_int);
+	printf("reserve: %d allocations\n".ptr, counting.allocs as c.int);
 	for i in 0..100 {
 		small.push(i);
 	}
-	printf("within the reserve: %d allocations\n".ptr, counting.allocs as c_int);
+	printf("within the reserve: %d allocations\n".ptr, counting.allocs as c.int);
 	for i in 0..100 {
 		small.pop();
 	}
 	small.shrink();
 	small.shrink();
 	printf("shrink: %d allocations, %d frees, count %d\n".ptr,
-		counting.allocs as c_int, counting.frees as c_int,
-		small.count as c_int);
+		counting.allocs as c.int, counting.frees as c.int,
+		small.count as c.int);
 	small.clear();
 	small.shrink();
-	printf("shrink of none: %d frees\n".ptr, counting.frees as c_int);
+	printf("shrink of none: %d frees\n".ptr, counting.frees as c.int);
 	small.push(1);
-	printf("again: %d allocations %d\n".ptr, counting.allocs as c_int,
-		small[0] as c_int);
+	printf("again: %d allocations %d\n".ptr, counting.allocs as c.int,
+		small[0] as c.int);
 }
 
 fn shared() may fail
@@ -360,11 +361,11 @@ fn shared() may fail
 		return x > 0;
 	}) catch e {
 		let e1 = e as *collection.NotOne;
-		printf("%.*s (count %d)\n".ptr, e.message.len as c_int, e.message.ptr,
-			e1.count as c_int);
+		printf("%.*s (count %d)\n".ptr, e.message.len as c.int, e.message.ptr,
+			e1.count as c.int);
 		yield -1;
 	};
-	printf("gave %d\n".ptr, many as c_int);
+	printf("gave %d\n".ptr, many as c.int);
 	let a = numbers(3);
 	let b = numbers(3);
 	let c = numbers(4);
@@ -399,19 +400,19 @@ fn owned()
 		tags.insert(1, Tag.of(4));
 		show(f"tags: {tags.to_text()} torn {Tag.torn.load() - before}");
 		tags[0] = Tag.of(5);
-		printf("replaced, torn %d\n".ptr, (Tag.torn.load() - before) as c_int);
+		printf("replaced, torn %d\n".ptr, (Tag.torn.load() - before) as c.int);
 		{
 			let out = tags.remove_at(1);
 			let top = tags.pop();
-			printf("taken %d, torn %d\n".ptr, out.number() as c_int,
-				(Tag.torn.load() - before) as c_int);
+			printf("taken %d, torn %d\n".ptr, out.number() as c.int,
+				(Tag.torn.load() - before) as c.int);
 		}
 		printf("taken ones torn at their block, torn %d\n".ptr,
-			(Tag.torn.load() - before) as c_int);
+			(Tag.torn.load() - before) as c.int);
 		let copy = tags[0];
 		let other = tags.get(1);
-		printf("copies %d, torn %d\n".ptr, copy.number() as c_int,
-			(Tag.torn.load() - before) as c_int);
+		printf("copies %d, torn %d\n".ptr, copy.number() as c.int,
+			(Tag.torn.load() - before) as c.int);
 		let picked = tags.filter(fn(t) {
 			return t.number() > 1;
 		});
@@ -420,20 +421,20 @@ fn owned()
 		});
 		tags.reverse();
 		printf("sorted and reversed, torn %d, count %d\n".ptr,
-			(Tag.torn.load() - before) as c_int, tags.count as c_int);
+			(Tag.torn.load() - before) as c.int, tags.count as c.int);
 	}
 	printf("after the block, torn %d\n".ptr,
-		(Tag.torn.load() - before) as c_int);
+		(Tag.torn.load() - before) as c.int);
 	before = Tag.torn.load();
 	{
 		let tags = List<Tag>.new();
 		tags.push(Tag.of(1));
 		tags.push(Tag.of(2));
 		tags.clear();
-		printf("clear, torn %d\n".ptr, (Tag.torn.load() - before) as c_int);
+		printf("clear, torn %d\n".ptr, (Tag.torn.load() - before) as c.int);
 	}
 	printf("cleared list at its end, torn %d\n".ptr,
-		(Tag.torn.load() - before) as c_int);
+		(Tag.torn.load() - before) as c.int);
 }
 
 fn pointers()
@@ -453,14 +454,14 @@ fn pointers()
 		circles[0] = made[2];
 		circles.clear();
 		printf("pointers: %d alive, top %d, filtered %d\n".ptr,
-			Circle.live.load() as c_int, top.r as c_int, big.count as c_int);
+			Circle.live.load() as c.int, top.r as c.int, big.count as c.int);
 		circles.push(made[1]);
 	}
-	printf("after the list, %d alive\n".ptr, Circle.live.load() as c_int);
+	printf("after the list, %d alive\n".ptr, Circle.live.load() as c.int);
 	for i in 0..3 {
 		delete(made[i]);
 	}
-	printf("after delete, %d alive\n".ptr, Circle.live.load() as c_int);
+	printf("after delete, %d alive\n".ptr, Circle.live.load() as c.int);
 }
 
 fn total<C: collection.Iterable<int>>(c: *C) -> int
@@ -483,6 +484,6 @@ fn main() -> int
 	owned();
 	pointers();
 	let l = numbers(4);
-	printf("through Iterable: %d\n".ptr, total(&l) as c_int);
+	printf("through Iterable: %d\n".ptr, total(&l) as c.int);
 	return 0;
 }

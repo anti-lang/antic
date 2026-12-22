@@ -4,7 +4,9 @@
 //! bodies qualified by one interface fill is not ambiguous, so `p.read()` is
 //! accepted.
 
-extern fn printf(fmt: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(fmt: ?*byte, ...) -> c.int;
 
 abstract class Drawable
 {
@@ -91,6 +93,6 @@ fn main() -> int
 	p.read();
 	h.dr.draw();
 	let c: *Card = p;
-	printf("%d\n".ptr, (c.draw(1) + h.dk.draw(2) + h.rd.read()) as c_int);
+	printf("%d\n".ptr, (c.draw(1) + h.dk.draw(2) + h.rd.read()) as c.int);
 	return 0;
 }

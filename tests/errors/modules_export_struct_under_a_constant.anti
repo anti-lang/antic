@@ -2,11 +2,12 @@
 //! imports exports already, whose macro would replace the name of the struct,
 //! by item 5 of "Answers of 2026-11-19".
 
+import anti.c;
 import com.example.exports;
 
 export struct EXPORT_RATIO
 {
-	a: c_int,
+	a: c.int,
 }
 
 fn main() -> int

@@ -8,13 +8,14 @@
 //! down the negative z axis faces it, and rlgl gives the version of OpenGL
 //! raylib is built for.
 
+import anti.c;
 import anti.raylib;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 fn line(label: str, v: f32)
 {
-	printf("%.*s %.9g\n".ptr, label.len as c_int, label.ptr, v as f64);
+	printf("%.*s %.9g\n".ptr, label.len as c.int, label.ptr, v as f64);
 }
 
 fn main() -> int
@@ -52,7 +53,7 @@ fn main() -> int
 		target: raylib.Vector3 { x: 0.0, y: 0.0, z: -5.0 },
 		up: raylib.Vector3 { x: 0.0, y: 1.0, z: 0.0 },
 		fovy: 45.0,
-		projection: raylib.CameraProjection.CAMERA_PERSPECTIVE as c_int,
+		projection: raylib.CameraProjection.CAMERA_PERSPECTIVE as c.int,
 	};
 	let forward = raylib.GetCameraForward(&camera);
 	line("GetCameraForward z", forward.z);

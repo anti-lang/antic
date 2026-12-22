@@ -9,11 +9,12 @@
 //! `Crate` is reached through its table from here, by a call, a second call and
 //! `points.Crate.size`, and a class here replaces it.
 
+import anti.c;
 import com.example.points;
 import anti.mem;
 import anti.text;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 class Bin
 {
@@ -46,27 +47,27 @@ fn main() -> int
 	let o: *Object = made;
 	let same: *Object = made;
 
-	printf("%d %d\n".ptr, (o is *points.Point) as c_int,
-		points.is_point(local) as c_int);
-	printf("%d %d %d\n".ptr, (o == same) as c_int, (o == local) as c_int,
-		made.equals(local) as c_int);
+	printf("%d %d\n".ptr, (o is *points.Point) as c.int,
+		points.is_point(local) as c.int);
+	printf("%d %d %d\n".ptr, (o == same) as c.int, (o == local) as c.int,
+		made.equals(local) as c.int);
 	let built = Object.deserialize("{\"type\":\"com.example.points.Point\"}",
 		mem.LibcAllocator.shared());
 	if built == none {
 		return 1;
 	}
-	printf("%d %d\n".ptr, (built is *points.Point) as c_int,
-		points.is_point(built) as c_int);
-	printf("%d\n".ptr, (o as *points.Point).shift(4) as c_int);
+	printf("%d %d\n".ptr, (built is *points.Point) as c.int,
+		points.is_point(built) as c.int);
+	printf("%d\n".ptr, (o as *points.Point).shift(4) as c.int);
 
 	let crate = alloc points.Crate { w: 3 };
 	let sized: *points.Sized = crate;
 	let inside: *Object = sized;
-	printf("grow %d\n".ptr, sized.size() as c_int);
+	printf("grow %d\n".ptr, sized.size() as c.int);
 	let grown = (inside as *points.Crate).grow(2);
-	printf("%d %d\n".ptr, grown as c_int, sized.size() as c_int);
+	printf("%d %d\n".ptr, grown as c.int, sized.size() as c.int);
 	let grew = crate.grow(1);
-	printf("grew %d\n".ptr, grew as c_int);
+	printf("grew %d\n".ptr, grew as c.int);
 	let box = alloc Box { w: 4 };
 	let boxed: *points.Crate = box;
 	let named = points.Crate.size;
@@ -74,8 +75,8 @@ fn main() -> int
 	let from_box = boxed.size();
 	let from_again = boxed.size();
 	let from_named = named(boxed);
-	printf("size %d %d %d %d\n".ptr, from_crate as c_int, from_box as c_int,
-		from_again as c_int, from_named as c_int);
+	printf("size %d %d %d %d\n".ptr, from_crate as c.int, from_box as c.int,
+		from_again as c.int, from_named as c.int);
 	delete(box);
 	let deck = alloc points.Deck { };
 	let drawn: *points.Drawable = deck;
@@ -83,8 +84,8 @@ fn main() -> int
 	let seen = drawn.draw();
 	let after = dealt.draw(2);
 	let left = deck.left();
-	printf("deck %d %d %d\n".ptr, seen as c_int, after as c_int,
-		left as c_int);
+	printf("deck %d %d %d\n".ptr, seen as c.int, after as c.int,
+		left as c.int);
 	let shoe = alloc Shoe { cards: 104 };
 	let from: *points.Deck = shoe;
 	let shoe_drawn: *points.Drawable = shoe;
@@ -93,8 +94,8 @@ fn main() -> int
 	let shown = shoe_drawn.draw();
 	let shoe_left = from.left();
 	let decks = shoe.decks();
-	printf("shoe %d %d %d %d\n".ptr, dealt_shoe as c_int, shown as c_int,
-		shoe_left as c_int, decks as c_int);
+	printf("shoe %d %d %d %d\n".ptr, dealt_shoe as c.int, shown as c.int,
+		shoe_left as c.int, decks as c.int);
 	delete(deck);
 	delete(shoe);
 	let pallet = alloc points.Pallet { };
@@ -104,7 +105,7 @@ fn main() -> int
 	b.append(" ");
 	bin.serialize(&b);
 	let written = b.text();
-	printf("%.*s\n".ptr, written.len as c_int, written.ptr);
+	printf("%.*s\n".ptr, written.len as c.int, written.ptr);
 	delete(pallet);
 	delete(bin);
 	delete(crate);

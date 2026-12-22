@@ -37,6 +37,8 @@ static void done(struct lexed *l)
     arena_free(&l->arena);
 }
 
+#define FLOAT_DIGITS "a float literal needs digits on both sides of `.`"
+
 static void kinds(const char *source, const enum token_kind *expected,
                   size_t n)
 {
@@ -57,6 +59,17 @@ static void kinds(const char *source, const enum token_kind *expected,
     CHECK(l.tokens.count > 0 &&
           l.tokens.items[l.tokens.count - 1].kind == TOKEN_EOF);
     done(&l);
+}
+
+/* source holds count words, each an identifier. */
+static void names(const char *source, size_t count)
+{
+    static const enum token_kind ident[] = {
+        TOKEN_IDENT, TOKEN_IDENT, TOKEN_IDENT, TOKEN_IDENT, TOKEN_IDENT,
+        TOKEN_IDENT, TOKEN_IDENT, TOKEN_IDENT, TOKEN_IDENT, TOKEN_IDENT,
+        TOKEN_IDENT, TOKEN_IDENT, TOKEN_IDENT, TOKEN_IDENT, TOKEN_IDENT};
+
+    kinds(source, ident, count);
 }
 
 static void integer(const char *source, uint64_t value)
@@ -366,7 +379,7 @@ void test_lexer(void)
     {
         static const enum token_kind k[] = {
             TOKEN_FN, TOKEN_IDENT, TOKEN_LPAREN, TOKEN_RPAREN, TOKEN_ARROW,
-            TOKEN_INT_TYPE, TOKEN_LBRACE, TOKEN_RETURN, TOKEN_INT,
+            TOKEN_IDENT, TOKEN_LBRACE, TOKEN_RETURN, TOKEN_INT,
             TOKEN_SEMICOLON, TOKEN_RBRACE};
         kinds("fn main() -> int { return 42; }", k, sizeof k / sizeof k[0]);
     }
@@ -417,46 +430,53 @@ void test_lexer(void)
             TOKEN_STAR_WRAP_ASSIGN, TOKEN_PLUS_WRAP, TOKEN_ASSIGN};
         kinds("+%= -%= *%= +% =", k, sizeof k / sizeof k[0]);
     }
+    /* The 41 words of L-10, in its order. */
     {
         static const enum token_kind k[] = {
-            TOKEN_AS, TOKEN_BREAK, TOKEN_CONST, TOKEN_CONTINUE, TOKEN_DO,
-            TOKEN_ELSE, TOKEN_EXPORT, TOKEN_EXTERN, TOKEN_FN, TOKEN_IF,
-            TOKEN_IMPORT,
-            TOKEN_LET, TOKEN_PUB, TOKEN_RETURN, TOKEN_STRUCT, TOKEN_WHILE,
-            TOKEN_UNION,
-            TOKEN_TRUE, TOKEN_FALSE, TOKEN_NONE, TOKEN_ALLOC, TOKEN_FREE,
-            TOKEN_SIZE_OF, TOKEN_BOOL_TYPE, TOKEN_BYTE_TYPE, TOKEN_CHAR_TYPE,
-            TOKEN_F32, TOKEN_F64, TOKEN_FLOAT_TYPE, TOKEN_I8, TOKEN_I16,
-            TOKEN_I32, TOKEN_I64, TOKEN_INT_TYPE, TOKEN_STR_TYPE, TOKEN_U8,
-            TOKEN_U16, TOKEN_U32, TOKEN_U64, TOKEN_UINT_TYPE, TOKEN_C_CHAR,
-            TOKEN_C_DOUBLE, TOKEN_C_FLOAT, TOKEN_C_INT, TOKEN_C_LONGLONG,
-            TOKEN_C_SHORT, TOKEN_C_SIZE_T, TOKEN_C_UCHAR, TOKEN_C_UINT,
-            TOKEN_C_ULONGLONG, TOKEN_C_USHORT, TOKEN_C_LONG, TOKEN_C_ULONG,
-            TOKEN_C_WCHAR, TOKEN_WORKER, TOKEN_SELF,
-            TOKEN_ABSTRACT, TOKEN_CONCRETE, TOKEN_ENUM, TOKEN_IDENT,
-            TOKEN_INHERITS, TOKEN_CLASS, TOKEN_SUPER, TOKEN_IS, TOKEN_DUP,
-            TOKEN_DELETE, TOKEN_DESTROY, TOKEN_STATIC, TOKEN_ASSERT,
-            TOKEN_SWITCH, TOKEN_FOR, TOKEN_DEFER, TOKEN_IMPLEMENTS,
-            TOKEN_IDENT, TOKEN_IDENT, TOKEN_IDENT, TOKEN_CATCH,
-            TOKEN_TRY, TOKEN_YIELD, TOKEN_RESERVED,
-            TOKEN_IDENT, TOKEN_IDENT, TOKEN_IDENT, TOKEN_IDENT, TOKEN_IDENT,
-            TOKEN_IDENT};
-        kinds("as break const continue do else export extern fn if import let pub "
-              "return struct while union true false none alloc free size_of bool "
-              "byte char f32 f64 float i8 i16 i32 i64 int str u8 u16 u32 u64 "
-              "uint c_char c_double c_float c_int c_longlong c_short c_size_t "
-              "c_uchar c_uint c_ulonglong c_ushort c_long c_ulong c_wchar "
-              "worker self abstract concrete enum use inherits "
-              "class super is dup delete destroy static assert switch for "
-              "defer implements singleton internal protected catch try yield "
-              "thread r b br _ Fn c_",
+            TOKEN_ABSTRACT, TOKEN_ALLOC, TOKEN_AS, TOKEN_ASSERT, TOKEN_BREAK,
+            TOKEN_CATCH, TOKEN_CLASS, TOKEN_CONCRETE, TOKEN_CONST,
+            TOKEN_CONTINUE, TOKEN_DEFER, TOKEN_DELETE, TOKEN_DO, TOKEN_ELSE,
+            TOKEN_ENUM, TOKEN_EXPORT, TOKEN_EXTERN, TOKEN_FAIL, TOKEN_FALSE,
+            TOKEN_FN, TOKEN_FOR, TOKEN_IF, TOKEN_IMPLEMENTS, TOKEN_IMPORT,
+            TOKEN_IN, TOKEN_INHERITS, TOKEN_INTERFACE, TOKEN_LET, TOKEN_NONE,
+            TOKEN_PUB, TOKEN_RETURN, TOKEN_SELF, TOKEN_SIZE_OF, TOKEN_STRUCT,
+            TOKEN_SWITCH, TOKEN_TESTS, TOKEN_TRUE, TOKEN_TRY, TOKEN_UNION,
+            TOKEN_WHILE, TOKEN_YIELD};
+        kinds("abstract alloc as assert break catch class concrete const "
+              "continue defer delete do else enum export extern fail false fn "
+              "for if implements import in inherits interface let none pub "
+              "return self size_of struct switch tests true try union while "
+              "yield",
               k, sizeof k / sizeof k[0]);
     }
+    /* The words of v1 that a later step removes with their forms. */
+    {
+        static const enum token_kind k[] = {
+            TOKEN_ATOMIC, TOKEN_DESTROY, TOKEN_DUP, TOKEN_FREE,
+            TOKEN_HERE, TOKEN_IS, TOKEN_STATIC};
+        kinds("atomic destroy dup free here is static", k,
+              sizeof k / sizeof k[0]);
+    }
+    /* Identifiers: the contextual words of L-11, the type names of L-12 and
+       words that earlier versions reserved. */
+    names("align allow by fatal framework keep link may never operator own "
+          "packed super worker",
+          14);
+    names("bool byte char f32 f64 i8 i16 i32 i64 int str u8 u16 u32 u64", 15);
+    names("constraint type", 2);
+    names("thread float uint c_int use singleton internal protected r b br _ "
+          "Fn c_",
+          14);
     {
         static const enum token_kind k[] = {TOKEN_IDENT, TOKEN_IDENT};
         kinds("a // comment\nb", k, 2);
         kinds("a /* x /* y */ b", k, 2);
+        /* [L-1]: a byte order mark is skipped, and a comment and a
+           literal take a character outside ASCII. A byte above 7F
+           elsewhere is refused below. A CR LF in a literal reads as LF. */
         kinds("\xEF\xBB\xBF" "a b", k, 2);
+        kinds("a // \xC3\xA9\nb", k, 2);
+        kinds("a /* \xC3\xA9 */ b", k, 2);
     }
     {
         static const enum token_kind k[] = {TOKEN_INT, TOKEN_DOT_DOT,
@@ -477,6 +497,13 @@ void test_lexer(void)
         done(&l);
     }
 
+    /* [L-2]: a name is ASCII letters, digits and `_`, and starts with no
+       digit. `42abc` is refused below. */
+    names("_ _a a_1 A9 Z", 5);
+
+    /* [L-5]: decimal and hex with `_` between digits. A leading 0, `0b`
+       and `0o` are refused below, and `values_u8_literal_past_its_type` of
+       tests/matrix/ holds the refusal of a value past its type. */
     integer("0", 0);
     integer("42", 42);
     integer("1_000_000", 1000000);
@@ -485,19 +512,29 @@ void test_lexer(void)
     integer("18446744073709551615", UINT64_MAX);
     integer("0xFFFF_FFFF_FFFF_FFFF", UINT64_MAX);
 
+    /* [L-6]: digits on both sides of the `.`, and an optional exponent. */
     floating("3.25", "3.25");
     floating("1.5e3", "1.5e3");
     floating("6.022_140_76e23", "6.02214076e23");
     floating("2.5E-3", "2.5E-3");
     floating("007.5", "007.5");
 
+    /* [L-7]: one scalar value, with the escapes of a string. */
     character("'a'", 'a');
+    character("'\\r'", '\r');
+    character("'\\t'", '\t');
+    character("'\\\\'", '\\');
+    character("'\\\"'", '"');
     character("'\xC3\xA9'", 0xE9);
     character("'\\n'", '\n');
     character("'\\''", '\'');
     character("'\\x41'", 0x41);
     character("'\\u{1F600}'", 0x1F600);
 
+    /* [L-8]: every escape. A `str` and a `char` refuse `\0` and a `\x`
+       above 7F below, and a byte string takes both. */
+    string("\"\\n\\r\\t\\\\\\\"\\'\\x7F\\u{10FFFF}\"", TOKEN_STRING,
+           "\n\r\t\\\"'\x7F\xF4\x8F\xBF\xBF", 11);
     string("\"hi\"", TOKEN_STRING, "hi", 2);
     string("\"a\\nb\\t\\\\\\\"\"", TOKEN_STRING, "a\nb\t\\\"", 6);
     string("\"\\u{E9}\"", TOKEN_STRING, "\xC3\xA9", 2);
@@ -574,11 +611,13 @@ void test_lexer(void)
         done(&l);
     }
 
-    error("a \xC3\xA9", 1, 3, "unexpected character outside a literal");
+    error("a \xC3\xA9", 1, 3,
+          "a character outside ASCII stands in a literal or a comment alone");
     error("a \xff", 1, 3, "invalid UTF-8");
     error("\"\xED\xA0\x80\"", 1, 2, "invalid UTF-8");
     error("# x", 1, 1, "unexpected character `#`");
-    error("let p = null;", 1, 9, "`null` is `none` in Anti");
+    /* [L-13] */
+    error("let p = null;", 1, 9, "`null` is no word of Anti, write `none`");
     error("a $ b", 1, 3, "unexpected character `$`");
     error("/* open", 1, 1, "unterminated block comment");
     error("/** text\n*/", 1, 1,
@@ -604,7 +643,20 @@ void test_lexer(void)
     error("0x", 1, 1, "expected hexadecimal digits after 0x");
     error("0XFF", 1, 1, "invalid character in numeric literal");
     error("42abc", 1, 1, "invalid character in numeric literal");
-    error("1e9", 1, 1, "invalid character in numeric literal");
+    /* A float literal needs digits on both sides of its `.`, by L-6. */
+    error("1e9", 1, 1, FLOAT_DIGITS);
+    error("1E+9", 1, 1, FLOAT_DIGITS);
+    error("1.e9", 1, 1, FLOAT_DIGITS);
+    error("1.", 1, 1, FLOAT_DIGITS);
+    error("f(1.)", 1, 3, FLOAT_DIGITS);
+    error(".5", 1, 1, FLOAT_DIGITS);
+    error("x = .5e-3;", 1, 5, FLOAT_DIGITS);
+    /* `0b` and `0o` are no literals, by L-5. */
+    error("0b101", 1, 1, "invalid character in numeric literal");
+    error("0o17", 1, 1, "invalid character in numeric literal");
+    /* The operators of C that L-14 refuses in the lexer. */
+    error("i++;", 1, 2, "`++` is no operator of Anti, write `+= 1`");
+    error("--i;", 1, 1, "`--` is no operator of Anti, write `-= 1`");
     error("1.0e", 1, 1, "expected digits in the exponent");
     error("1.5_", 1, 1, "`_` must stand between two digits");
     error("1.5e1_", 1, 1, "`_` must stand between two digits");

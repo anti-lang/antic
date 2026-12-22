@@ -3,9 +3,10 @@
 //! it was given, grows by asking for more, and gives the room back in
 //! `destruct`. It runs over the C library, over a counting allocator, which
 //! sees every block come back, and over an `ArenaAllocator`.
+import anti.c;
 import anti.mem;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 /// An allocator that counts the blocks it lends and hands every call on to the
 /// C library.
@@ -129,27 +130,27 @@ fn counted(counting: *Counting) -> bool
 		i += 1;
 	}
 	printf("counting: %d, %d blocks taken, %d live\n".ptr,
-		s.sum() as c_int, counting.taken as c_int, counting.live as c_int);
+		s.sum() as c.int, counting.taken as c.int, counting.live as c.int);
 	return true;
 }
 
 fn main() -> int
 {
-	printf("libc: %d\n".ptr, thousand(mem.LibcAllocator.shared()) as c_int);
+	printf("libc: %d\n".ptr, thousand(mem.LibcAllocator.shared()) as c.int);
 
 	let counting = alloc Counting { };
 	if !counted(counting) {
 		return 1;
 	}
-	printf("after the stack: %d live\n".ptr, counting.live as c_int);
+	printf("after the stack: %d live\n".ptr, counting.live as c.int);
 
 	let arena = mem.ArenaAllocator.new(counting, 1024);
-	printf("arena: %d\n".ptr, thousand(&arena) as c_int);
+	printf("arena: %d\n".ptr, thousand(&arena) as c.int);
 	if counting.live == 0 {
 		return 2;
 	}
 	arena.free_all();
-	printf("after free_all: %d live\n".ptr, counting.live as c_int);
+	printf("after free_all: %d live\n".ptr, counting.live as c.int);
 	delete(counting);
 	return 0;
 }

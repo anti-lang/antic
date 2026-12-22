@@ -4,7 +4,9 @@
 //! by name, `to_slice` collects an iterator, and `e[i]` reads with `index` and
 //! writes with `set_index`.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 class Numbers
 {
@@ -111,7 +113,7 @@ fn main() -> int
 	for n in nums {
 		total = total + n;
 	}
-	printf("sum %d\n".ptr, total as c_int);
+	printf("sum %d\n".ptr, total as c.int);
 
 	// Two loops over one collection, each at its own position.
 	let pairs = 0;
@@ -122,7 +124,7 @@ fn main() -> int
 			}
 		}
 	}
-	printf("pairs %d\n".ptr, pairs as c_int);
+	printf("pairs %d\n".ptr, pairs as c.int);
 
 	// `continue` calls `next` again, and `break` leaves.
 	for n in nums {
@@ -132,7 +134,7 @@ fn main() -> int
 		if n == 8 {
 			break;
 		}
-		printf("seen %d\n".ptr, n as c_int);
+		printf("seen %d\n".ptr, n as c.int);
 	}
 
 	// The iterator itself is needed after the loop.
@@ -142,42 +144,42 @@ fn main() -> int
 			break;
 		}
 	}
-	printf("stopped at %d\n".ptr, it.value() as c_int);
+	printf("stopped at %d\n".ptr, it.value() as c.int);
 
 	// A `for` over an iterator place advances that iterator.
 	for n in it {
-		printf("rest %d\n".ptr, n as c_int);
+		printf("rest %d\n".ptr, n as c.int);
 	}
 
 	// An iterator that a call gives, with an aggregate element.
 	for w in words() {
-		printf("word %.*s\n".ptr, w.len as c_int, w.ptr);
+		printf("word %.*s\n".ptr, w.len as c.int, w.ptr);
 	}
 
 	for k in countdown(3) {
-		printf("count %d\n".ptr, k as c_int);
+		printf("count %d\n".ptr, k as c.int);
 	}
 
 	// `e[i]` and `e[i] = v`, on a value and through a pointer.
 	nums[1] = nums[1] * 10;
-	printf("index %d %d %d\n".ptr, nums[0] as c_int, nums[1] as c_int,
-		nums.index(2) as c_int);
+	printf("index %d %d %d\n".ptr, nums[0] as c.int, nums[1] as c.int,
+		nums.index(2) as c.int);
 	let held = alloc Numbers { };
 	held.push(4);
 	held[0] = held[0] + 1;
-	printf("held %d\n".ptr, held[0] as c_int);
+	printf("held %d\n".ptr, held[0] as c.int);
 	delete(held);
 
 	// `to_slice` collects what remains into memory of its own.
 	let all = nums.iter().to_slice();
-	printf("slice %d:".ptr, all.len as c_int);
+	printf("slice %d:".ptr, all.len as c.int);
 	for x in all {
-		printf(" %d".ptr, x as c_int);
+		printf(" %d".ptr, x as c.int);
 	}
 	printf("\n".ptr);
 	free(all.ptr);
 	let words = Words { }.to_slice();
-	printf("words %d %.*s\n".ptr, words.len as c_int, words[2].len as c_int,
+	printf("words %d %.*s\n".ptr, words.len as c.int, words[2].len as c.int,
 		words[2].ptr);
 	free(words.ptr);
 	return 0;

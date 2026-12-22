@@ -1,7 +1,9 @@
 //! An `&&` in a constant, in the default of a field and in the default of a
 //! parameter.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 const BOTH: bool = 3 > 2 && 2 > 1;
 const ONE: bool = 3 > 2 && 1 > 2;
@@ -22,7 +24,7 @@ fn pick(flag: bool = 2 > 1 && ONE) -> int
 fn main() -> int
 {
 	let o = Options { };
-	printf("%d %d %d %d\n".ptr, BOTH as c_int, ONE as c_int,
-		o.strict as c_int, pick() as c_int);
+	printf("%d %d %d %d\n".ptr, BOTH as c.int, ONE as c.int,
+		o.strict as c.int, pick() as c.int);
 	return 0;
 }

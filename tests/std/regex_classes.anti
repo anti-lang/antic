@@ -6,24 +6,25 @@
 //! one beside a character outside ASCII and a sign after `z`. A pattern of text
 //! takes CRLF as its newline, and a pattern of two groups of one name gives the
 //! first that took part. Each line prints what came of the pattern.
+import anti.c;
 import anti.lang;
 import anti.regex;
 import anti.text;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 /// Compile `pattern` for bytes and print whether `data` matches it, or the
 /// message of the refusal.
 fn try_bytes(pattern: str, data: str)
 {
 	let r = regex.compile_bytes(pattern) catch e {
-		printf("%.*s: %.*s\n".ptr, pattern.len as c_int, pattern.ptr,
-			e.message.len as c_int, e.message.ptr);
+		printf("%.*s: %.*s\n".ptr, pattern.len as c.int, pattern.ptr,
+			e.message.len as c.int, e.message.ptr);
 		return;
 	};
 	let bytes = []byte { ptr: data.ptr, len: data.len };
 	let hit = regex.bytes_matched(bytes, r) catch fatal;
-	printf("%.*s: %d\n".ptr, pattern.len as c_int, pattern.ptr, hit as c_int);
+	printf("%.*s: %d\n".ptr, pattern.len as c.int, pattern.ptr, hit as c.int);
 }
 
 fn main() -> int
@@ -46,12 +47,12 @@ fn main() -> int
 	let all = found.to_slice();
 	let count = all.len;
 	free(all.ptr);
-	printf("crlf %d\n".ptr, count as c_int);
+	printf("crlf %d\n".ptr, count as c.int);
 	let named = regex.compile("(?J)(?<n>a)|(?<n>b)") catch fatal;
 	let m = regex.matches("b", named) catch fatal else {
 		return 1;
 	};
 	let g = m.group("n");
-	printf("named %.*s\n".ptr, g.len as c_int, g.ptr);
+	printf("named %.*s\n".ptr, g.len as c.int, g.ptr);
 	return 0;
 }

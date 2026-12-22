@@ -2,7 +2,9 @@
 // so the header cannot rename it, and it is refused as R130 refuses a name
 // of an included header, by item 6 of "Answers of 2026-11-19".
 
-export fn template(x: c_int) -> c_int
+import anti.c;
+
+export fn template(x: c.int) -> c.int
 {
 	return x;
 }

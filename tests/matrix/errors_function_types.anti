@@ -5,9 +5,10 @@
 //! call of a function of a class is handled as a direct call is: by a handler,
 //! by `try` and by `catch fatal`.
 
+import anti.c;
 import anti.lang;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 fn risky(n: int) -> int may fail
 {
@@ -106,8 +107,8 @@ fn through_values(n: int)
 		yield code_of(e);
 	};
 	printf("%d: local %d, field %d, element %d, result %d, function %d\n".ptr,
-		n as c_int, a as c_int, b as c_int, c as c_int, d as c_int,
-		e2 as c_int);
+		n as c.int, a as c.int, b as c.int, c as c.int, d as c.int,
+		e2 as c.int);
 }
 
 fn main() -> int
@@ -116,18 +117,18 @@ fn main() -> int
 		let t = by_try(risky, n) catch e {
 			yield code_of(e);
 		};
-		printf("%d: handler %d %d, try %d\n".ptr, n as c_int,
-			by_handler(risky, n) as c_int, by_handler(negated, n) as c_int,
-			t as c_int);
+		printf("%d: handler %d %d, try %d\n".ptr, n as c.int,
+			by_handler(risky, n) as c.int, by_handler(negated, n) as c.int,
+			t as c.int);
 		through_values(n);
 	}
-	printf("fatal %d\n".ptr, by_fatal(negated, 4) as c_int);
+	printf("fatal %d\n".ptr, by_fatal(negated, 4) as c.int);
 	for k in 0..3 {
 		let f = choose_or_fail(k) catch e {
-			printf("choose %d failed: %d\n".ptr, k as c_int, e.code as c_int);
+			printf("choose %d failed: %d\n".ptr, k as c.int, e.code as c.int);
 			yield risky;
 		};
-		printf("choose %d: %d\n".ptr, k as c_int, by_handler(f, 2) as c_int);
+		printf("choose %d: %d\n".ptr, k as c.int, by_handler(f, 2) as c.int);
 	}
 	return 0;
 }

@@ -5,13 +5,14 @@
 //! filters lists, counts in maps and sets, writes and reads JSON, and matches a
 //! pattern. It prints one sum of everything it computed. It has no C twin.
 
+import anti.c;
 import anti.collection.{List, Map, Set, sort};
 import anti.json;
 import anti.random;
 import anti.regex;
 import anti.text;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 /// An item of a list, sorted by its weight and then its id.
 struct Item

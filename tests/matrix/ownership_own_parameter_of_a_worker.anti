@@ -1,9 +1,10 @@
 //! A local that owns something as an argument of a worker, to an `own`
 //! parameter. The local moves, the worker tears it down, and the caller tears
 //! it down no more.
+import anti.c;
 import anti.lang;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 class Leaf
 {
@@ -33,9 +34,9 @@ fn key(n: int) -> Key
 	return Key { n: n, leaf: alloc Leaf { n: n } };
 }
 
-fn alive() -> c_int
+fn alive() -> c.int
 {
-	return Key.live.load() as c_int;
+	return Key.live.load() as c.int;
 }
 
 class Task
@@ -53,7 +54,7 @@ fn run()
 	let t = alloc Task { n: 100 };
 	let k = key(7);
 	let n = work(t, k);
-	printf("the worker: %d\n".ptr, n as c_int);
+	printf("the worker: %d\n".ptr, n as c.int);
 	delete(t);
 }
 

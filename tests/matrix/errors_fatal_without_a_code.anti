@@ -2,11 +2,12 @@
 //! program with status 1. The handler stands in a loop and in an anonymous
 //! function.
 
+import anti.c;
 import anti.lang;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
-extern fn fflush(stream: ?*byte) -> c_int;
+extern fn fflush(stream: ?*byte) -> c.int;
 
 fn step(n: int) may fail
 {
@@ -25,7 +26,7 @@ fn main() -> int
 	for n in 0..3 {
 		apply(2 - n, fn(m) {
 			step(m) catch fatal;
-			printf("step %d\n".ptr, m as c_int);
+			printf("step %d\n".ptr, m as c.int);
 			fflush(none);
 		});
 	}

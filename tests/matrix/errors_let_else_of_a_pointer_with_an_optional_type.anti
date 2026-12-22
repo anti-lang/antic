@@ -1,7 +1,9 @@
 //! `let m: ?*int = p else { }` on a `?*int`. The `else` leaves `m` bound to the
 //! pointer, which the program reads without a check.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 fn read(p: ?*int) -> int
 {
@@ -14,6 +16,6 @@ fn read(p: ?*int) -> int
 fn main() -> int
 {
 	let n = 5;
-	printf("%d %d\n".ptr, read(none) as c_int, read(&n) as c_int);
+	printf("%d %d\n".ptr, read(none) as c.int, read(&n) as c.int);
 	return 0;
 }

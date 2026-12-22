@@ -32,8 +32,8 @@ enum ir_type {
     IR_F64,
     IR_PTR,
     IR_AGG,     /* a struct, union, array, str or slice passed by value. */
-    IR_CLONG,   /* c_long and c_ulong: 32 bits on Windows, else 64. */
-    IR_CWCHAR   /* c_wchar: 16 bits on Windows, else 32. */
+    IR_CLONG,   /* c.long and c.ulong: 32 bits on Windows, else 64. */
+    IR_CWCHAR   /* c.wchar: 16 bits on Windows, else 32. */
 };
 
 #define IR_NO_AGG UINT32_MAX
@@ -641,6 +641,26 @@ void ir_generic_copy_add(struct ir_module *m, const char *module,
 /* Release the heap memory of m, its functions and class records among it,
    and leave m zeroed. arena keeps the rest. */
 void ir_module_free(struct ir_module *m);
+
+/* The counts of a module at one moment, which ir_module_cut returns to. */
+struct ir_mark {
+    size_t files;
+    size_t aggs;
+    size_t syms;
+    size_t functions;
+    size_t globals;
+    size_t classes;
+    size_t table_reads;
+    size_t table_writes;
+    size_t generic_copies;
+};
+
+/* The counts of m now. */
+struct ir_mark ir_module_mark(const struct ir_module *m);
+
+/* Take out of m, and release, everything added to it since mark. Nothing
+   that stays may name what goes. */
+void ir_module_cut(struct ir_module *m, const struct ir_mark *mark);
 
 /* Release b with its instructions and their argument lists. The
    optimizer uses it for blocks it removes. */

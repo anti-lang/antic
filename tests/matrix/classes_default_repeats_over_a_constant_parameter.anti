@@ -3,9 +3,10 @@
 //! gives: a repeated number, the parameter itself as the value, a repeated
 //! array and an array of repeated arrays.
 
+import anti.c;
 import anti.lang;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 class Row<N: int>
 {
@@ -22,7 +23,7 @@ fn main() -> int
 	printf("number %lld %lld %lld %lld\n".ptr, three.cells.len, three.cells[2], five.cells.len, five.cells[4]);
 	printf("parameter %lld %lld %lld %lld\n".ptr, three.counts[0], three.counts[2], five.counts[0],
 		five.counts[4]);
-	printf("repeated array %d %d\n".ptr, three.rows[2][1] as c_int, five.rows[4][0] as c_int);
-	printf("array of repeated %d %d\n".ptr, three.columns[1][2] as c_int, five.columns[0][4] as c_int);
+	printf("repeated array %d %d\n".ptr, three.rows[2][1] as c.int, five.rows[4][0] as c.int);
+	printf("array of repeated %d %d\n".ptr, three.columns[1][2] as c.int, five.columns[0][4] as c.int);
 	return 0;
 }

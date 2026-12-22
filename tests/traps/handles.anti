@@ -4,13 +4,14 @@
 //! LIB-3.
 // done: LIB-2 dev_release
 
+import anti.c;
 import anti.io;
 import anti.os;
 import matrix.types_handles_lib;
 
-extern fn raise(sig: c_int) -> c_int;
+extern fn raise(sig: c.int) -> c.int;
 
-extern fn usleep(us: c_uint) -> c_int;
+extern fn usleep(us: c.uint) -> c.int;
 
 class Handler
 {
@@ -68,7 +69,7 @@ fn main(args: []str) -> int
 		} else {
 			os.on_signal(os.INTERRUPT, exit_on_a_signal);
 		}
-		raise(os.INTERRUPT as c_int);
+		raise(os.INTERRUPT as c.int);
 		while Handler.opened.load() == 0 do {
 			usleep(1000);
 		}

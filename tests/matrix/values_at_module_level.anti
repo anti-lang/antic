@@ -3,9 +3,10 @@
 //! the bitwise operators and an index. `here` stands as the default of a
 //! parameter, the one place at module level that takes it.
 
+import anti.c;
 import anti.lang;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 const RAW: str = r"a\nb";
 const BYTES: []byte = b"\x00\xff";
@@ -24,16 +25,16 @@ fn line_of(at: lang.SourceLocation = here) -> int
 
 fn main() -> int
 {
-	printf("raw %d %d\n".ptr, RAW.len as c_int, RAW[1] as c_int);
-	printf("bytes %d %d\n".ptr, BYTES.len as c_int, BYTES[1] as c_int);
-	printf("raw_bytes %d %d\n".ptr, RAW_BYTES.len as c_int,
-		RAW_BYTES[0] as c_int);
-	printf("hex %d %d\n".ptr, HEX.len as c_int, HEX[1] as c_int);
-	printf("tuple_element %d\n".ptr, SECOND_OF_PAIR as c_int);
-	printf("bitwise %d\n".ptr, BITS as c_int);
-	printf("index %d\n".ptr, SECOND_OF_TABLE as c_int);
+	printf("raw %d %d\n".ptr, RAW.len as c.int, RAW[1] as c.int);
+	printf("bytes %d %d\n".ptr, BYTES.len as c.int, BYTES[1] as c.int);
+	printf("raw_bytes %d %d\n".ptr, RAW_BYTES.len as c.int,
+		RAW_BYTES[0] as c.int);
+	printf("hex %d %d\n".ptr, HEX.len as c.int, HEX[1] as c.int);
+	printf("tuple_element %d\n".ptr, SECOND_OF_PAIR as c.int);
+	printf("bitwise %d\n".ptr, BITS as c.int);
+	printf("index %d\n".ptr, SECOND_OF_TABLE as c.int);
 	let first = line_of();
 	let second = line_of();
-	printf("here %d\n".ptr, (second - first) as c_int);
+	printf("here %d\n".ptr, (second - first) as c.int);
 	return 0;
 }

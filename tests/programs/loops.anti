@@ -1,13 +1,14 @@
 //! The loop forms of the core: a range with and without a binding, a slice by
 //! value and by pointer, and `by` with a positive and a negative step. A
 //! negative step walks the same values backwards.
+import anti.c;
 import anti.io;
 
-extern fn printf(fmt: ?*byte, ...) -> c_int;
+extern fn printf(fmt: ?*byte, ...) -> c.int;
 
 fn line(label: str, n: int)
 {
-	printf("%s %d\n".ptr, label.ptr, n as c_int);
+	printf("%s %d\n".ptr, label.ptr, n as c.int);
 }
 
 fn main() -> int

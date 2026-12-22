@@ -2,9 +2,10 @@
 //! module that fails after the base was built, by R114 and R025 of "Rules of
 //! 2026-10-13".
 
+import anti.c;
 import anti.lang;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 pub class Part
 {
@@ -20,7 +21,7 @@ pub class Part
 
 	fn destruct(self)
 	{
-		printf(" part%d".ptr, self.tag as c_int);
+		printf(" part%d".ptr, self.tag as c.int);
 	}
 }
 

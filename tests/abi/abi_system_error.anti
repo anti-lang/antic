@@ -4,21 +4,22 @@
 //! buffer on macOS for a code it does not know. The program copies each message
 //! as its error is made, and compares the two once every error is made.
 
+import anti.c;
 import anti.error;
 import anti.text;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
-extern fn abi_set_errno(code: c_int);
-extern fn abi_set_last_error(code: c_int);
+extern fn printf(format: ?*byte, ...) -> c.int;
+extern fn abi_set_errno(code: c.int);
+extern fn abi_set_last_error(code: c.int);
 
 /// The error of `code` as `errno`, or as the Win32 error when `win32` is set.
 fn made(code: int, win32: bool) -> *error.SystemError
 {
 	if win32 {
-		abi_set_last_error(code as c_int);
+		abi_set_last_error(code as c.int);
 		return error.SystemError.from_win32();
 	}
-	abi_set_errno(code as c_int);
+	abi_set_errno(code as c.int);
 	return error.SystemError.from_errno();
 }
 

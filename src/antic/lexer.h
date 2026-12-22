@@ -35,26 +35,15 @@ enum token_kind {
     TOKEN_PUB, TOKEN_RETURN, TOKEN_STRUCT, TOKEN_WHILE, TOKEN_UNION,
     TOKEN_TRUE, TOKEN_FALSE, TOKEN_NONE,
     TOKEN_ALLOC, TOKEN_FREE, TOKEN_SIZE_OF,
-    /* The words of the built-in types, from bool to c_wchar, which
-       lexer_token_is_builtin_type reads as one range. */
-    TOKEN_BOOL_TYPE, TOKEN_BYTE_TYPE, TOKEN_CHAR_TYPE, TOKEN_F32, TOKEN_F64,
-    TOKEN_FLOAT_TYPE, TOKEN_I8, TOKEN_I16, TOKEN_I32, TOKEN_I64,
-    TOKEN_INT_TYPE, TOKEN_STR_TYPE, TOKEN_U8, TOKEN_U16, TOKEN_U32,
-    TOKEN_U64, TOKEN_UINT_TYPE,
-    TOKEN_C_CHAR, TOKEN_C_DOUBLE, TOKEN_C_FLOAT, TOKEN_C_INT,
-    TOKEN_C_LONGLONG, TOKEN_C_SHORT, TOKEN_C_SIZE_T, TOKEN_C_UCHAR,
-    TOKEN_C_UINT, TOKEN_C_ULONGLONG, TOKEN_C_USHORT, TOKEN_C_LONG,
-    TOKEN_C_ULONG, TOKEN_C_WCHAR,
-    TOKEN_WORKER,
     TOKEN_SELF, TOKEN_ABSTRACT, TOKEN_CONCRETE, TOKEN_ENUM,
-    TOKEN_INHERITS, TOKEN_CLASS, TOKEN_SUPER, TOKEN_IS, TOKEN_DUP,
+    TOKEN_INHERITS, TOKEN_CLASS, TOKEN_IS, TOKEN_DUP,
     TOKEN_DELETE, TOKEN_DESTROY, TOKEN_STATIC,
     TOKEN_ASSERT, TOKEN_SWITCH, TOKEN_FOR, TOKEN_DEFER,
     TOKEN_IMPLEMENTS,
     TOKEN_CATCH, TOKEN_TRY, TOKEN_YIELD,
     TOKEN_TESTS,
     TOKEN_FAIL, TOKEN_HERE,
-    TOKEN_RESERVED,
+    TOKEN_IN, TOKEN_INTERFACE,
 
     /* Operators and punctuation */
     TOKEN_LPAREN, TOKEN_RPAREN, TOKEN_LBRACE, TOKEN_RBRACE, TOKEN_LBRACKET,
@@ -178,12 +167,8 @@ bool lexer_lex(const char *source, size_t length, struct arena *arena,
 /* Release the array of list and leave it empty. */
 void lexer_token_list_free(struct token_list *list);
 
-/* Whether the n bytes at s spell a keyword or a reserved word. */
+/* Whether the n bytes at s spell a reserved word. */
 bool lexer_is_keyword(const char *s, size_t n);
-
-/* Whether the kind is the word of a built-in type, such as `int` or
-   `c_wchar`. */
-bool lexer_token_is_builtin_type(enum token_kind kind);
 
 /* The kind as the grammar spells it, such as `fn` or identifier. */
 const char *lexer_token_kind_name(enum token_kind kind);

@@ -3,9 +3,10 @@
 //! `destruct` as the type argument, the nodes alive after each call show a
 //! teardown that runs twice.
 
+import anti.c;
 import anti.lang;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 class Node
 {
@@ -48,14 +49,14 @@ fn settle<T>(ok: bool, own a: T, own b: T) -> T
 fn by_value()
 {
 	let a = settle<Node>(true, Node { n: 1 }, Node { n: 2 });
-	printf("given %d, alive %d\n".ptr, a.n as c_int, alive() as c_int);
+	printf("given %d, alive %d\n".ptr, a.n as c.int, alive() as c.int);
 	let b = settle<Node>(false, Node { n: 1 }, Node { n: 2 });
-	printf("yielded %d, alive %d\n".ptr, b.n as c_int, alive() as c_int);
+	printf("yielded %d, alive %d\n".ptr, b.n as c.int, alive() as c.int);
 }
 
 fn main() -> int
 {
 	by_value();
-	printf("after the values, alive %d\n".ptr, alive() as c_int);
+	printf("after the values, alive %d\n".ptr, alive() as c.int);
 	return 0;
 }

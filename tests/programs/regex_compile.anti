@@ -7,14 +7,15 @@
 //! or one group. The program asks PCRE2 through the code the handle holds first
 //! whether a pattern matches.
 
+import anti.c;
 import anti.lang;
 import anti.regex;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 extern fn pcre2_match_data_create_from_pattern_8(code: ?*byte,
 	context: ?*byte) -> ?*byte;
-extern fn pcre2_match_8(code: ?*byte, subject: ?*byte, length: c_size_t,
-	start: c_size_t, options: u32, data: ?*byte, context: ?*byte) -> c_int;
+extern fn pcre2_match_8(code: ?*byte, subject: ?*byte, length: c.size_t,
+	start: c.size_t, options: u32, data: ?*byte, context: ?*byte) -> c.int;
 extern fn pcre2_match_data_free_8(data: ?*byte);
 
 /// The code PCRE2 compiled, which the handle holds first.
@@ -27,15 +28,15 @@ fn code(r: Regex) -> ?*byte
 fn matches(r: Regex, s: str) -> bool
 {
 	let data = pcre2_match_data_create_from_pattern_8(code(r), none);
-	let n = pcre2_match_8(code(r), s.ptr, s.len as c_size_t, 0, 0, data, none);
+	let n = pcre2_match_8(code(r), s.ptr, s.len as c.size_t, 0, 0, data, none);
 	pcre2_match_data_free_8(data);
 	return n > 0;
 }
 
 fn show(what: str, r: Regex, s: str)
 {
-	printf("%-26.*s %d\n".ptr, what.len as c_int, what.ptr,
-		matches(r, s) as c_int);
+	printf("%-26.*s %d\n".ptr, what.len as c.int, what.ptr,
+		matches(r, s) as c.int);
 }
 
 fn compiled(text: str)
@@ -44,9 +45,9 @@ fn compiled(text: str)
 		if e is *regex.BadPattern {
 			let bad = e as *regex.BadPattern;
 			printf("bad %.*s: %.*s, code %d at %d, regex.Error %d\n".ptr,
-				text.len as c_int, text.ptr, bad.message.len as c_int,
-				bad.message.ptr, bad.code as c_int, bad.position as c_int,
-				(e is *regex.Error) as c_int);
+				text.len as c.int, text.ptr, bad.message.len as c.int,
+				bad.message.ptr, bad.code as c.int, bad.position as c.int,
+				(e is *regex.Error) as c.int);
 		}
 		return;
 	};

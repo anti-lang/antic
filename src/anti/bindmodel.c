@@ -85,6 +85,11 @@ bool bind_is_anti_word(const char *name)
     return is_c_identifier(name) && !antic_is_identifier(name);
 }
 
+bool bind_is_taken(const char *name)
+{
+    return bind_is_anti_word(name) || strcmp(name, "c") == 0;
+}
+
 void bind_anti_name(const char *name, struct text *out)
 {
     text_append(out, name);

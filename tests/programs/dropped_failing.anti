@@ -4,9 +4,10 @@
 //! Each `Box` counts itself alive, so a teardown missed or run twice shows in
 //! the count.
 
+import anti.c;
 import anti.lang;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 class Box
 {
@@ -53,8 +54,8 @@ fn relay(n: int) may fail
 
 fn live(label: str)
 {
-	printf("%.*s: %d boxes\n".ptr, label.len as c_int, label.ptr,
-		Box.live.load() as c_int);
+	printf("%.*s: %d boxes\n".ptr, label.len as c.int, label.ptr,
+		Box.live.load() as c.int);
 }
 
 fn dropped() -> int

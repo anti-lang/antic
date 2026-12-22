@@ -1,5 +1,7 @@
-fn f() -> c_long
+import anti.c;
+
+fn f() -> c.long
 {
-	let x: c_long = 65536;
+	let x: c.long = 65536;
 	return x * 70000;
 }

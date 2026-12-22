@@ -512,11 +512,11 @@ function uses              fn([]*Square, *Numbers, NumbersIter, []str)
         ident middle       fn(int, int) -> int
         int_lit 1          int
         int_lit 2          int
-    let_stmt f             float
-      call                 float
-        ident middle       fn(float, float) -> float
-        float_lit 1.5      float
-        float_lit 2.5      float
+    let_stmt f             f64
+      call                 f64
+        ident middle       fn(f64, f64) -> f64
+        float_lit 1.5      f64
+        float_lit 2.5      f64
     let_stmt m             Money
       call                 Money
         ident middle       fn(Money, Money) -> Money

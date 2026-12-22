@@ -24,7 +24,7 @@ static const struct {
     const char *c;
     const char *anti;
 } known[] = {
-    {"size_t", "c_size_t"},   {"wchar_t", "c_wchar"},
+    {"size_t", "c.size_t"},   {"wchar_t", "c.wchar"},
     {"int8_t", "i8"},         {"int16_t", "i16"},
     {"int32_t", "i32"},       {"int64_t", "i64"},
     {"uint8_t", "u8"},        {"uint16_t", "u16"},
@@ -211,25 +211,25 @@ static const struct bind_type *builtin(struct parser *p, const struct words *w)
         return bind_type_new(b, BIND_BOOL);
     }
     if (w->is_float) {
-        return scalar(b, "c_float");
+        return scalar(b, "c.float");
     }
     if (w->is_double) {
-        return w->longs > 0 ? unsupported(p) : scalar(b, "c_double");
+        return w->longs > 0 ? unsupported(p) : scalar(b, "c.double");
     }
     if (w->is_char) {
-        return scalar(b, w->is_unsigned ? "c_uchar" : "c_char");
+        return scalar(b, w->is_unsigned ? "c.uchar" : "c.char");
     }
     if (w->is_short) {
-        return scalar(b, w->is_unsigned ? "c_ushort" : "c_short");
+        return scalar(b, w->is_unsigned ? "c.ushort" : "c.short");
     }
     if (w->longs == 1) {
-        return scalar(b, w->is_unsigned ? "c_ulong" : "c_long");
+        return scalar(b, w->is_unsigned ? "c.ulong" : "c.long");
     }
     if (w->longs == 2) {
-        return scalar(b, w->is_unsigned ? "c_ulonglong" : "c_longlong");
+        return scalar(b, w->is_unsigned ? "c.ulonglong" : "c.longlong");
     }
     if (w->is_int || w->is_signed || w->is_unsigned) {
-        return scalar(b, w->is_unsigned ? "c_uint" : "c_int");
+        return scalar(b, w->is_unsigned ? "c.uint" : "c.int");
     }
     return NULL;
 }

@@ -116,6 +116,7 @@ struct checker {
     const struct interface *const *libraries;
     size_t library_count;
     struct scope module_scope;
+    struct symbol *lang;        /* `anti.lang` as a module name, or NULL */
     struct context ctx;         /* written by sema_enter and sema_leave */
     /* The enums of the module whose values are declared or being
        declared, and those whose values are declared. */

@@ -1,7 +1,9 @@
 //! `none == v` and `none != v` of a `?int`, with `none` on the left. The
 //! comparison reads the flag of the operand on the right.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 fn maybe(v: int) -> ?int
 {
@@ -25,7 +27,7 @@ fn is_some(v: int) -> bool
 
 fn main() -> int
 {
-	printf("eq %d %d\n".ptr, is_none(1) as c_int, is_none(0) as c_int);
-	printf("ne %d %d\n".ptr, is_some(1) as c_int, is_some(0) as c_int);
+	printf("eq %d %d\n".ptr, is_none(1) as c.int, is_none(0) as c.int);
+	printf("ne %d %d\n".ptr, is_some(1) as c.int, is_some(0) as c.int);
 	return 0;
 }

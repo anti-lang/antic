@@ -5,9 +5,10 @@
 //! succeeds moves to the sub-object of the interface, and the pointer the
 //! handler yields stays as it is.
 
+import anti.c;
 import anti.lang;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 abstract class Counter
 {
@@ -68,10 +69,10 @@ fn other(n: int) -> *Other
 fn show(name: str, b: ?*Base)
 {
 	if let found = b {
-		printf("%.*s %d\n".ptr, name.len as c_int, name.ptr, found.n as c_int);
+		printf("%.*s %d\n".ptr, name.len as c.int, name.ptr, found.n as c.int);
 		delete(found);
 	} else {
-		printf("%.*s none\n".ptr, name.len as c_int, name.ptr);
+		printf("%.*s none\n".ptr, name.len as c.int, name.ptr);
 	}
 }
 
@@ -79,11 +80,11 @@ fn show(name: str, b: ?*Base)
 fn count(name: str, c: ?*Counter)
 {
 	if let found = c {
-		printf("%.*s %d\n".ptr, name.len as c_int, name.ptr,
-			found.add(1) as c_int);
+		printf("%.*s %d\n".ptr, name.len as c.int, name.ptr,
+			found.add(1) as c.int);
 		delete(found);
 	} else {
-		printf("%.*s none\n".ptr, name.len as c_int, name.ptr);
+		printf("%.*s none\n".ptr, name.len as c.int, name.ptr);
 	}
 }
 

@@ -6,9 +6,11 @@
 //! given back and taken again holds what its next store writes. The test runs
 //! in release mode, where the loads and stores carry !tbaa.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 extern fn getenv(name: ?*byte) -> ?*byte;
-extern fn memcpy(to: ?*byte, from: ?*byte, count: c_size_t) -> ?*byte;
+extern fn memcpy(to: ?*byte, from: ?*byte, count: c.size_t) -> ?*byte;
 
 /// p, or other where ANTI_ALIAS_OTHER is set, which no test sets, so the
 /// optimiser cannot tell the result from p.
@@ -20,21 +22,21 @@ fn either(p: *byte, other: *byte) -> *byte
 	return p;
 }
 
-fn to_float(pi: *int, pf: *float) -> float
+fn to_float(pi: *int, pf: *f64) -> f64
 {
 	*pi = 5;
 	*pf = 2.5;
 	return *pf;
 }
 
-fn to_int(pi: *int, pf: *float) -> int
+fn to_int(pi: *int, pf: *f64) -> int
 {
 	*pf = 2.5;
 	*pi = 9;
 	return *pi;
 }
 
-fn copied(from: *float, to: *float, raw_from: *byte, raw_to: *byte) -> float
+fn copied(from: *f64, to: *f64, raw_from: *byte, raw_to: *byte) -> f64
 {
 	*from = 0.75;
 	memcpy(raw_to as ?*byte, raw_from as ?*byte, 8);
@@ -53,17 +55,17 @@ fn main() -> int
 		return 1;
 	};
 	let pi = either(raw, spare) as *int;
-	let pf = either(raw, spare) as *float;
+	let pf = either(raw, spare) as *f64;
 	printf("float %g\n".ptr, to_float(pi, pf));
 	printf("int %lld\n".ptr, to_int(pi, pf));
 	printf("copied %g\n".ptr,
-		copied(pf, either(other, spare) as *float, raw, other));
+		copied(pf, either(other, spare) as *f64, raw, other));
 	free(raw);
 	let again = alloc(byte, 16) else {
 		return 1;
 	};
 	let pa = either(again, spare) as *int;
-	let pg = either(again, spare) as *float;
+	let pg = either(again, spare) as *f64;
 	printf("again %lld\n".ptr, to_int(pa, pg));
 	free(again);
 	free(spare);

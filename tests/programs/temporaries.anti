@@ -6,7 +6,9 @@
 //! and `Plain` only counts itself in a `destruct`. Each counts itself alive, so
 //! a teardown missed or run twice shows in the count.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 class Box
 {
@@ -140,8 +142,8 @@ fn kept_plain(own x: Plain) -> int
 
 fn live(label: str)
 {
-	printf("%.*s: %d boxes, %d plain\n".ptr, label.len as c_int, label.ptr,
-		Box.live.load() as c_int, Plain.live.load() as c_int);
+	printf("%.*s: %d boxes, %d plain\n".ptr, label.len as c.int, label.ptr,
+		Box.live.load() as c.int, Plain.live.load() as c.int);
 }
 
 fn arguments()
@@ -155,7 +157,7 @@ fn arguments()
 	}
 	n += pair_n(Pair { a: Box.make(7), n: 7 });
 	n += take(Box.make(8));
-	printf("arguments: %d %d\n".ptr, n as c_int, shelf.seen as c_int);
+	printf("arguments: %d %d\n".ptr, n as c.int, shelf.seen as c.int);
 	live("after the arguments");
 }
 
@@ -171,13 +173,13 @@ fn dropped()
 
 fn bound()
 {
-	printf("if let: %d %d\n".ptr, first(found(1)) as c_int,
-		first(found(0)) as c_int);
-	printf("let else: %d %d\n".ptr, first_else(found(2)) as c_int,
-		first_else(found(0)) as c_int);
+	printf("if let: %d %d\n".ptr, first(found(1)) as c.int,
+		first(found(0)) as c.int);
+	printf("let else: %d %d\n".ptr, first_else(found(2)) as c.int,
+		first_else(found(0)) as c.int);
 	let p: ?Plain = Plain.make(3);
-	printf("plain: %d %d\n".ptr, first_plain(p) as c_int,
-		kept_plain(Plain.make(4)) as c_int);
+	printf("plain: %d %d\n".ptr, first_plain(p) as c.int,
+		kept_plain(Plain.make(4)) as c.int);
 	live("after the bindings");
 }
 

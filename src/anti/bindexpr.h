@@ -18,7 +18,7 @@ struct bind_eval {
     int64_t i;
     double f;
     const char *text;           /* BIND_EVAL_STRING */
-    const char *type;           /* the Anti type: c_int, c_float, str */
+    const char *type;           /* the Anti type: c.int, c.float, str */
     /* An integer that is one enumerator alone keeps its enum, so the
        constant takes the enum's type. */
     const char *enum_type;

@@ -1,10 +1,11 @@
 //! A list and two maps hold pointers to objects, which the program owns and
 //! deletes. The generic collections hold a `*Item` as any other value and never
 //! the object it points to, so nothing is cast back.
+import anti.c;
 import anti.collection.{List, Map};
 import anti.io;
 
-extern fn printf(fmt: ?*byte, ...) -> c_int;
+extern fn printf(fmt: ?*byte, ...) -> c.int;
 
 class Item
 {
@@ -66,8 +67,8 @@ fn main() -> int
 		return 10;
 	}
 
-	printf("%d %d %d\n".ptr, list.count as c_int, map.count as c_int,
-		numbers.count as c_int);
+	printf("%d %d %d\n".ptr, list.count as c.int, map.count as c.int,
+		numbers.count as c.int);
 	for item in list {
 		delete(item);
 	}

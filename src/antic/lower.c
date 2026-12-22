@@ -295,7 +295,7 @@ static int max_bits(enum ir_type type)
 
 /* DESIGN: a conversion between integer types truncates when the target
    type is never wider than the source, and extends otherwise. With
-   c_long and c_wchar both cases are one width on some target, and the
+   c.long and c.wchar both cases are one width on some target, and the
    back end turns such a conversion into a copy. */
 bool lower_narrows(enum ir_type from, enum ir_type to)
 {

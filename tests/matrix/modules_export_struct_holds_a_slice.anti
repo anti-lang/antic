@@ -1,9 +1,11 @@
 //! A field of an `export struct` has a type that C can hold, and a slice is
 //! none.
 
+import anti.c;
+
 export struct Row
 {
-	xs: []c_int,
+	xs: []c.int,
 }
 
 fn main() -> int

@@ -7,10 +7,11 @@
 //! after two objects it owns. The second fails inside an owned object, whose
 //! `construct` ran already. The last two repeat a member, an owned object and a
 //! `str`, which fails the text rather than leaving the first value behind.
+import anti.c;
 import anti.mem;
 import anti.text;
 
-extern fn printf(fmt: ?*byte, ...) -> c_int;
+extern fn printf(fmt: ?*byte, ...) -> c.int;
 
 /// The most blocks that `Kept` lends.
 const ROOM: int = 32;
@@ -86,7 +87,7 @@ class Scratch
 
 	fn destruct(self)
 	{
-		printf("destruct Scratch %d\n".ptr, self.size as c_int);
+		printf("destruct Scratch %d\n".ptr, self.size as c.int);
 		free(self.buffer);
 		given += 1;
 	}
@@ -104,7 +105,7 @@ class Holder
 
 	fn destruct(self)
 	{
-		printf("destruct Holder %d\n".ptr, self.label as c_int);
+		printf("destruct Holder %d\n".ptr, self.label as c.int);
 		closed += 1;
 	}
 }
@@ -127,7 +128,7 @@ class Outer
 fn tally(when: str)
 {
 	printf("%s: taken %d, given %d, opened %d, closed %d\n".ptr, when.ptr,
-		taken as c_int, given as c_int, opened as c_int, closed as c_int);
+		taken as c.int, given as c.int, opened as c.int, closed as c.int);
 }
 
 fn main() -> int
@@ -136,8 +137,8 @@ fn main() -> int
 	let refused = Object.deserialize(
 		"{\"type\":\"Outer\",\"title\":\"oak\",\"first\":{\"type\":\"Scratch\",\"size\":1},\"second\":{\"type\":\"Holder\",\"label\":2},\"holder\":{\"label\":3},\"count\":\"x\"}",
 		&late);
-	printf("late: none %d, %d lent, %d live\n".ptr, (refused == none) as c_int,
-		late.lent as c_int, late.live as c_int);
+	printf("late: none %d, %d lent, %d live\n".ptr, (refused == none) as c.int,
+		late.lent as c.int, late.live as c.int);
 	tally("after late");
 
 	let inside = Kept.new();
@@ -145,24 +146,24 @@ fn main() -> int
 		"{\"type\":\"Outer\",\"first\":{\"type\":\"Scratch\",\"size\":4},\"second\":{\"type\":\"Holder\",\"label\":\"x\"}}",
 		&inside);
 	printf("inside: none %d, %d lent, %d live\n".ptr,
-		(failed == none) as c_int, inside.lent as c_int,
-		inside.live as c_int);
+		(failed == none) as c.int, inside.lent as c.int,
+		inside.live as c.int);
 	tally("after inside");
 
 	let twice = Kept.new();
 	let repeated = Object.deserialize(
 		"{\"type\":\"Outer\",\"first\":{\"type\":\"Scratch\",\"size\":5},\"first\":{\"type\":\"Scratch\",\"size\":6}}",
 		&twice);
-	printf("repeated: none %d, %d live\n".ptr, (repeated == none) as c_int,
-		twice.live as c_int);
+	printf("repeated: none %d, %d live\n".ptr, (repeated == none) as c.int,
+		twice.live as c.int);
 	tally("after repeated");
 
 	let words = Kept.new();
 	let titled = Object.deserialize(
 		"{\"type\":\"Outer\",\"title\":\"a\",\"holder\":{\"label\":1},\"title\":\"b\"}",
 		&words);
-	printf("titled: none %d, %d live\n".ptr, (titled == none) as c_int,
-		words.live as c_int);
+	printf("titled: none %d, %d live\n".ptr, (titled == none) as c.int,
+		words.live as c.int);
 	tally("after titled");
 	return 0;
 }

@@ -1,12 +1,14 @@
 //! A function of a class may take type parameters of its own. Each class and
-//! each argument of its own makes a copy, `Box<int>.map<float>`, that every
-//! call names directly. No table holds such a function, so the tables of the
-//! classes are those of the functions without, and a replaced function of a
-//! base still dispatches through them. The program calls one on a generic class
-//! and on a class that is not generic, from outside the class and from inside
-//! it, with its arguments written and inferred.
+//! each argument of its own makes a copy, `Box<int>.map<f64>`, that every call
+//! names directly. No table holds such a function, so the tables of the classes
+//! are those of the functions without, and a replaced function of a base still
+//! dispatches through them. The program calls one on a generic class and on a
+//! class that is not generic, from outside the class and from inside it, with
+//! its arguments written and inferred.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 class Box<T>
 {
@@ -102,31 +104,31 @@ fn area_of(s: *Shape) -> int
 fn main() -> int
 {
 	let b = Box<int> { value: 4 };
-	let halves = b.map(fn(x: int) -> float { return x as float * 1.5; });
+	let halves = b.map(fn(x: int) -> f64 { return x as f64 * 1.5; });
 	let text = b.map<str>(fn(x: int) -> str { return "four"; });
-	printf("%d %.*s\n".ptr, (halves.value * 2.0) as c_int,
-		text.value.len as c_int, text.value.ptr);
+	printf("%d %.*s\n".ptr, (halves.value * 2.0) as c.int,
+		text.value.len as c.int, text.value.ptr);
 	let p = b.pair(2.5);
 	let d = halves.doubled(3);
-	printf("%d %d %d %d\n".ptr, p.first as c_int, (p.second * 2.0) as c_int,
-		(d.first * 2.0) as c_int, d.second as c_int);
+	printf("%d %d %d %d\n".ptr, p.first as c.int, (p.second * 2.0) as c.int,
+		(d.first * 2.0) as c.int, d.second as c.int);
 
 	let c = Counter { n: 0 };
 	let t = c.twice(7);
 	let s = c.twice<str>("ab");
-	printf("%d %d %.*s %d\n".ptr, t.first as c_int, t.second as c_int,
-		s.first.len as c_int, s.first.ptr, c.largest(3, 9) as c_int);
-	printf("%d %d\n".ptr, (c.largest(2.5, 1.5) * 2.0) as c_int, c.n as c_int);
+	printf("%d %d %.*s %d\n".ptr, t.first as c.int, t.second as c.int,
+		s.first.len as c.int, s.first.ptr, c.largest(3, 9) as c.int);
+	printf("%d %d\n".ptr, (c.largest(2.5, 1.5) * 2.0) as c.int, c.n as c.int);
 
 	let sq = Square { side: 5 };
-	printf("%d %d %d\n".ptr, area_of(&sq) as c_int, sq.scaled(3, 4) as c_int,
-		(sq.scaled(0.5, 3.0) * 2.0) as c_int);
+	printf("%d %d %d\n".ptr, area_of(&sq) as c.int, sq.scaled(3, 4) as c.int,
+		(sq.scaled(0.5, 3.0) * 2.0) as c.int);
 
 	let store = alloc Store { };
 	let kept = store.put(11, 2);
 	let named = store.put("x", 3);
-	printf("%d %.*s %d\n".ptr, kept as c_int, named.len as c_int, named.ptr,
-		store.sum() as c_int);
+	printf("%d %.*s %d\n".ptr, kept as c.int, named.len as c.int, named.ptr,
+		store.sum() as c.int);
 	free(store);
 	return 0;
 }

@@ -1,0 +1,24 @@
+//! A class holds its base as `super`, so no field and no function of a class
+//! takes that name. A field of a struct may.
+
+struct Free
+{
+	super: int,
+}
+
+class Base
+{
+	super: int,
+}
+
+class Method
+{
+	n: int,
+
+	fn super(self) { }
+}
+
+fn main() -> int
+{
+	return Free { super: 0 }.super;
+}

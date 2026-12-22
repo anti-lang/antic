@@ -1,7 +1,9 @@
 //! Two guards in one block that each leave where a nullable pointer is `none`.
 //! The second narrows a name that the first narrowed already.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 fn read(p: ?*int) -> int
 {
@@ -17,6 +19,6 @@ fn read(p: ?*int) -> int
 fn main() -> int
 {
 	let n = 7;
-	printf("%d %d\n".ptr, read(&n) as c_int, read(none) as c_int);
+	printf("%d %d\n".ptr, read(&n) as c.int, read(none) as c.int);
 	return 0;
 }

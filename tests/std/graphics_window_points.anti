@@ -2,6 +2,7 @@
 //! opens on the screen of the Mac alone. The monitor answers before `start`,
 //! which opens the window of raylib hidden, the window has no size until it
 //! opens, and then it has the size its fields ask for.
+import anti.c;
 import anti.graphics;
 import anti.io;
 import anti.raylib as rl;
@@ -17,7 +18,7 @@ fn line(s: str)
 fn main() -> int
 {
 	// raylib writes its log to the standard output.
-	rl.SetTraceLogLevel(rl.TraceLogLevel.LOG_WARNING as c_int);
+	rl.SetTraceLogLevel(rl.TraceLogLevel.LOG_WARNING as c.int);
 	let w = graphics.Window { hidden: true };
 	let mw = w.monitor_width();
 	let mh = w.monitor_height();

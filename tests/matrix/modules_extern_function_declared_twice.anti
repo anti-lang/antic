@@ -1,7 +1,9 @@
 //! One module declares an `extern fn` once.
 
-extern fn abs(n: c_int) -> c_int;
-extern fn abs(n: c_int) -> c_int;
+import anti.c;
+
+extern fn abs(n: c.int) -> c.int;
+extern fn abs(n: c.int) -> c.int;
 
 fn main() -> int
 {

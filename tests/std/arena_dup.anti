@@ -6,9 +6,10 @@
 //! of the copy takes a block of its own, and each gives back its own blocks and
 //! none twice. The counting allocator below reads 0 after both are gone.
 
+import anti.c;
 import anti.mem;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 /// An allocator that counts the blocks it lends and hands every call on to the
 /// C library.
@@ -47,13 +48,13 @@ fn main() -> int
 		let arena = mem.ArenaAllocator.new(&counting, 256);
 		let first = arena.alloc(32, 8);
 		let copy = twin(arena);
-		printf("blocks after the copy: %d\n".ptr, counting.live as c_int);
+		printf("blocks after the copy: %d\n".ptr, counting.live as c.int);
 		let second = copy.alloc(32, 8);
 		printf("blocks after a request of the copy: %d\n".ptr,
-			counting.live as c_int);
+			counting.live as c.int);
 		printf("two requests apart: %d\n".ptr,
-			(first != none && second != none && first != second) as c_int);
+			(first != none && second != none && first != second) as c.int);
 	}
-	printf("blocks after both: %d\n".ptr, counting.live as c_int);
+	printf("blocks after both: %d\n".ptr, counting.live as c.int);
 	return 0;
 }

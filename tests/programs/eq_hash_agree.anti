@@ -4,9 +4,10 @@
 //! class with an `f32`. A function with its context compares and hashes by its
 //! code.
 
+import anti.c;
 import anti.lang;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 union Word
 {
@@ -30,14 +31,14 @@ class Single
 	pub wide: f32 = 0.0,
 }
 
-fn b(v: bool) -> c_int
+fn b(v: bool) -> c.int
 {
-	return v as c_int;
+	return v as c.int;
 }
 
-fn same(a: u64, b: u64) -> c_int
+fn same(a: u64, b: u64) -> c.int
 {
-	return (a == b) as c_int;
+	return (a == b) as c.int;
 }
 
 fn compare(f: fn(int) -> int, g: fn(int) -> int)

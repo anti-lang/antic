@@ -6,25 +6,26 @@
 //! the matches cover the text. An empty match steps over a whole character, and
 //! a pattern compiled at run time walks as a literal does.
 
+import anti.c;
 import anti.lang;
 import anti.regex;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 fn walk(label: str, text: str, limit: int)
 {
-	printf("%.*s %d:".ptr, label.len as c_int, label.ptr, limit as c_int);
+	printf("%.*s %d:".ptr, label.len as c.int, label.ptr, limit as c.int);
 	for m in text.find_all(re"\d+", limit) {
-		printf(" %.*s".ptr, m.all.len as c_int, m.all.ptr);
+		printf(" %.*s".ptr, m.all.len as c.int, m.all.ptr);
 	}
 	printf("\n".ptr);
 }
 
 fn pieces(label: str, parts: []str)
 {
-	printf("%.*s %d:".ptr, label.len as c_int, label.ptr, parts.len as c_int);
+	printf("%.*s %d:".ptr, label.len as c.int, label.ptr, parts.len as c.int);
 	for p in parts {
-		printf(" [%.*s]".ptr, p.len as c_int, p.ptr);
+		printf(" [%.*s]".ptr, p.len as c.int, p.ptr);
 	}
 	printf("\n".ptr);
 	free(parts.ptr);
@@ -33,13 +34,13 @@ fn pieces(label: str, parts: []str)
 fn cover(text: str, limit: int)
 {
 	let rest = text;
-	printf("cover %d:".ptr, limit as c_int);
+	printf("cover %d:".ptr, limit as c.int);
 	for m in text.find_all(re"[0-9]+", limit) {
-		printf(" <%.*s>(%.*s)".ptr, m.pre.len as c_int, m.pre.ptr,
-			m.all.len as c_int, m.all.ptr);
+		printf(" <%.*s>(%.*s)".ptr, m.pre.len as c.int, m.pre.ptr,
+			m.all.len as c.int, m.all.ptr);
 		rest = m.post;
 	}
-	printf(" <%.*s>\n".ptr, rest.len as c_int, rest.ptr);
+	printf(" <%.*s>\n".ptr, rest.len as c.int, rest.ptr);
 }
 
 fn compiled() may fail
@@ -51,24 +52,24 @@ fn compiled() may fail
 	for p in try "x;y;z".split(try Regex.compile(r";")) {
 		each += p.len;
 	}
-	printf("compiled pieces %d\n".ptr, each as c_int);
+	printf("compiled pieces %d\n".ptr, each as c.int);
 	let count = 0;
 	for m in try "x1y22z".find_all(try Regex.compile(r"\d")) {
 		count += m.all.len;
 	}
-	printf("compiled walk %d\n".ptr, count as c_int);
+	printf("compiled walk %d\n".ptr, count as c.int);
 	let slow = try Regex.compile(r"(*LIMIT_MATCH=1000)(\w+\s?)*$");
 	let text = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa!";
 	let walked = 0;
 	let all = text.find_all(slow) catch e {
 		printf("the walk fails at the call: %d\n".ptr,
-			(e is *regex.TooExpensive) as c_int);
+			(e is *regex.TooExpensive) as c.int);
 		return;
 	};
 	for m in all {
 		walked += 1;
 	}
-	printf("walked %d\n".ptr, walked as c_int);
+	printf("walked %d\n".ptr, walked as c.int);
 }
 
 fn main() -> int
@@ -93,17 +94,17 @@ fn main() -> int
 	cover("no digits", 0);
 	let steps = 0;
 	for m in "añ€b".find_all(re"") {
-		printf("empty at %d\n".ptr, m.pre.len as c_int);
+		printf("empty at %d\n".ptr, m.pre.len as c.int);
 		steps += 1;
 	}
-	printf("empty matches %d\n".ptr, steps as c_int);
+	printf("empty matches %d\n".ptr, steps as c.int);
 	pieces("empty split", "añb".split(re"x*").to_slice());
 	let found = "k=1;v=2".find_all(re"(\w)=(\d)").to_slice();
 	for m in found {
 		let key = m.group(1);
 		let value = m.group(2);
-		printf("slice %.*s %.*s\n".ptr, key.len as c_int, key.ptr,
-			value.len as c_int, value.ptr);
+		printf("slice %.*s %.*s\n".ptr, key.len as c.int, key.ptr,
+			value.len as c.int, value.ptr);
 	}
 	free(found.ptr);
 	compiled() catch fatal;

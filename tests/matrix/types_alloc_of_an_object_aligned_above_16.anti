@@ -4,7 +4,9 @@
 //! memory of `malloc` would put them at different multiples of 16. The line
 //! counts the objects that stand at no multiple of 64.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 union Address
 {

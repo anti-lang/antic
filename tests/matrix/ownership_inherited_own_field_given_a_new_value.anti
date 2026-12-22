@@ -2,7 +2,9 @@
 //! value into it in the same function. The old value is gone, so the `=` tears
 //! nothing down. Each key prints its teardown. T473.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 class Key
 {
@@ -10,7 +12,7 @@ class Key
 
 	fn destruct(self)
 	{
-		printf("teardown of key %d\n".ptr, self.n as c_int);
+		printf("teardown of key %d\n".ptr, self.n as c.int);
 	}
 }
 
@@ -39,7 +41,7 @@ fn main() -> int
 {
 	let b = alloc Box { one: alloc Key { n: 1 } };
 	b.renew(2);
-	printf("holds %d\n".ptr, b.one.n as c_int);
+	printf("holds %d\n".ptr, b.one.n as c.int);
 	delete(b);
 	return 0;
 }

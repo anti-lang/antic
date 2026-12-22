@@ -1,9 +1,10 @@
 //! Calls two generic functions of the library `com.example.loops` whose loops
 //! the library file carries.
 
+import anti.c;
 import com.example.loops;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 class Count
 {

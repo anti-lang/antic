@@ -2,7 +2,9 @@
 //! `size_of`, read as a value and as the default of a parameter. The value of
 //! each part is known when the target is, so the constant holds it by name.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 struct P
 {
@@ -29,8 +31,8 @@ fn main() -> int
 {
 	let t = TABLE;
 	let s = SIZES;
-	printf("struct %d %d\n".ptr, t.n as c_int, t.m as c_int);
-	printf("array %d %d\n".ptr, s[0] as c_int, s[1] as c_int);
-	printf("defaults %d\n".ptr, of_defaults() as c_int);
+	printf("struct %d %d\n".ptr, t.n as c.int, t.m as c.int);
+	printf("array %d %d\n".ptr, s[0] as c.int, s[1] as c.int);
+	printf("defaults %d\n".ptr, of_defaults() as c.int);
 	return 0;
 }

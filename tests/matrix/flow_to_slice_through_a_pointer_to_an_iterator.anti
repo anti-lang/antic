@@ -1,7 +1,9 @@
 //! `to_slice` collects what an iterator gives, through a pointer to the
 //! iterator as on the iterator itself.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 struct Count
 {
@@ -31,6 +33,6 @@ fn all(c: *Count) -> int
 fn main() -> int
 {
 	let c = Count { at: 0, end: 3 };
-	printf("%d\n".ptr, all(&c) as c_int);
+	printf("%d\n".ptr, all(&c) as c.int);
 	return 0;
 }

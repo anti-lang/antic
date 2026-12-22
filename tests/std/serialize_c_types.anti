@@ -1,26 +1,27 @@
 //! The fields of the C types and of `char` through the default `serialize` and
-//! `Object.deserialize`: `c_long`, `c_ulong`, `c_wchar` and `char` come back
+//! `Object.deserialize`: `c.long`, `c.ulong`, `c.wchar` and `char` come back
 //! with the value they were written with, and so does a bitfield of `char` size
 //! beside them.
+import anti.c;
 import anti.io;
 import anti.mem;
 import anti.text;
 
-extern fn printf(fmt: ?*byte, ...) -> c_int;
+extern fn printf(fmt: ?*byte, ...) -> c.int;
 
 class Wide
 {
-	pub l: c_long = 0,
-	pub u: c_ulong = 0,
-	pub w: c_wchar = 0,
+	pub l: c.long = 0,
+	pub u: c.ulong = 0,
+	pub w: c.wchar = 0,
 	pub c: char = 'a',
 	pub h: i16 = 0,
 }
 
 fn show(k: *Wide)
 {
-	printf("l %ld u %lu w %d c %d h %d\n".ptr, k.l, k.u, k.w as c_int,
-		k.c as u32 as c_int, k.h as c_int);
+	printf("l %ld u %lu w %d c %d h %d\n".ptr, k.l, k.u, k.w as c.int,
+		k.c as u32 as c.int, k.h as c.int);
 }
 
 fn main() -> int

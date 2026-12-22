@@ -5,7 +5,9 @@
 //! struct that a view lays over an int. The test runs in release mode, where
 //! the loads and stores carry !tbaa.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 extern fn getenv(name: ?*byte) -> ?*byte;
 
 struct Pair
@@ -37,7 +39,7 @@ fn into_int(p: *int, b: *byte) -> int
 	return *p;
 }
 
-fn into_float(p: *float, s: []byte) -> float
+fn into_float(p: *f64, s: []byte) -> f64
 {
 	*p = 1.0;
 	s[7] = 0x40;
@@ -65,7 +67,7 @@ fn main() -> int
 	let spare = alloc Pair { a: 0, b: 0 };
 	let a = &ps.a as *byte;
 	printf("int %lld\n".ptr, into_int(&ps.a, either(a, spare as *byte)));
-	let f: float = 0.0;
+	let f: f64 = 0.0;
 	let fb = either(&f as *byte, spare as *byte);
 	printf("float %g\n".ptr, into_float(&f, (*(fb as *[8]byte))[0..8]));
 	let b = &ps.b as *byte;

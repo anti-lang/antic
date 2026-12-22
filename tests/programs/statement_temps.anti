@@ -4,7 +4,9 @@
 //! and a `return` ends them before it leaves. Each `Box` counts itself alive,
 //! so a value missed or torn down twice shows in the count.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 class Box
 {
@@ -49,8 +51,8 @@ struct Pair
 
 fn live(label: str, n: int)
 {
-	printf("%.*s: %d, %d boxes\n".ptr, label.len as c_int, label.ptr, n as c_int,
-		Box.live.load() as c_int);
+	printf("%.*s: %d, %d boxes\n".ptr, label.len as c.int, label.ptr, n as c.int,
+		Box.live.load() as c.int);
 }
 
 fn early() -> int

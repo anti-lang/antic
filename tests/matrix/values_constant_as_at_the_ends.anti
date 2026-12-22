@@ -1,7 +1,9 @@
 //! `as` of a constant that is the least or the largest value of the target type
 //! is taken, by R026 of "Rules of 2026-10-13".
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 const TOP_U8: u8 = 255 as u8;
 const LOW_I8: i8 = -128 as i8;
@@ -14,13 +16,13 @@ const FROM_BOOL: u8 = true as u8;
 
 fn main() -> int
 {
-	printf("u8 %d\n".ptr, TOP_U8 as c_int);
-	printf("i8 %d %d\n".ptr, LOW_I8 as c_int, TOP_I8 as c_int);
-	printf("u16 %d\n".ptr, TOP_U16 as c_int);
-	printf("i32 %d\n".ptr, LOW_I32 as c_int);
+	printf("u8 %d\n".ptr, TOP_U8 as c.int);
+	printf("i8 %d %d\n".ptr, LOW_I8 as c.int, TOP_I8 as c.int);
+	printf("u16 %d\n".ptr, TOP_U16 as c.int);
+	printf("i32 %d\n".ptr, LOW_I32 as c.int);
 	printf("u32 %u\n".ptr, TOP_U32);
-	printf("same width %d\n".ptr, SAME_WIDTH as c_int);
-	printf("bool %d\n".ptr, FROM_BOOL as c_int);
-	printf("local %d\n".ptr, (0 as u8) as c_int);
+	printf("same width %d\n".ptr, SAME_WIDTH as c.int);
+	printf("bool %d\n".ptr, FROM_BOOL as c.int);
+	printf("local %d\n".ptr, (0 as u8) as c.int);
 	return 0;
 }

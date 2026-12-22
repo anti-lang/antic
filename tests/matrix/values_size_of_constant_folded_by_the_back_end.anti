@@ -2,7 +2,9 @@
 //! wrapping operators past the range of their type. The back end folds each
 //! once the target is known. `P` is 16 bytes on every target.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 struct P
 {
@@ -17,9 +19,9 @@ const TIMES: i8 = (size_of(P) as i8) *% (100 as i8);
 
 fn main() -> int
 {
-	printf("rest %d\n".ptr, REST as c_int);
-	printf("less %d\n".ptr, LESS as c_int);
-	printf("more %d\n".ptr, MORE as c_int);
-	printf("times %d\n".ptr, TIMES as c_int);
+	printf("rest %d\n".ptr, REST as c.int);
+	printf("less %d\n".ptr, LESS as c.int);
+	printf("more %d\n".ptr, MORE as c.int);
+	printf("times %d\n".ptr, TIMES as c.int);
 	return 0;
 }

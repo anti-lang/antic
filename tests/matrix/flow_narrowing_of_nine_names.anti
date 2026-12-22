@@ -1,7 +1,9 @@
 //! An `&&` chain that checks nine `?*int` parameters against `none`. Each check
 //! narrows its name in the body of the `if`, the ninth as the first.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 fn sum(a: ?*int, b: ?*int, c: ?*int, d: ?*int, e: ?*int, f: ?*int, g: ?*int,
 	h: ?*int, i: ?*int) -> int
@@ -16,7 +18,7 @@ fn sum(a: ?*int, b: ?*int, c: ?*int, d: ?*int, e: ?*int, f: ?*int, g: ?*int,
 fn main() -> int
 {
 	let n = 1;
-	printf("%d %d\n".ptr, sum(&n, &n, &n, &n, &n, &n, &n, &n, &n) as c_int,
-		sum(&n, &n, &n, &n, &n, &n, &n, &n, none) as c_int);
+	printf("%d %d\n".ptr, sum(&n, &n, &n, &n, &n, &n, &n, &n, &n) as c.int,
+		sum(&n, &n, &n, &n, &n, &n, &n, &n, none) as c.int);
 	return 0;
 }

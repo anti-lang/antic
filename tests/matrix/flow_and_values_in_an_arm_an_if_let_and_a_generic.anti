@@ -6,7 +6,9 @@
 //! and a copy of a struct by `let`. Each place is a function of its own, and
 //! the program prints one line per place.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 struct Point
 {
@@ -209,31 +211,31 @@ fn copy_in_arm(n: int) -> int
 
 fn main() -> int
 {
-	printf("if in an arm %d %d\n".ptr, if_in_arm(0) as c_int, if_in_arm(4) as c_int);
-	printf("return in an if let %d %d\n".ptr, return_in_if_let(4) as c_int,
-		return_in_if_let(3) as c_int);
-	printf("switch in a generic %d %d\n".ptr, switch_in_generic<str>("a", 2) as c_int,
-		switch_in_generic<str>("a", 3) as c_int);
-	printf("arm call in a generic %d %d\n".ptr, arm_call_in_generic<int>(0, 1) as c_int,
-		arm_call_in_generic<int>(0, 4) as c_int);
-	printf("if let in a function %d %d\n".ptr, if_let_in_function(6) as c_int,
-		if_let_in_function(5) as c_int);
-	printf("if let in an if let %d %d\n".ptr, if_let_in_if_let(8) as c_int,
-		if_let_in_if_let(6) as c_int);
-	printf("if let in a generic %d %d\n".ptr, if_let_in_generic<bool>(true, 10) as c_int,
-		if_let_in_generic<bool>(true, 9) as c_int);
-	printf("else in a function %d %d\n".ptr, else_in_function(2) as c_int,
-		else_in_function(1) as c_int);
-	printf("else in an if let %d %d\n".ptr, else_in_if_let(4) as c_int,
-		else_in_if_let(6) as c_int);
-	printf("else in a generic %d %d\n".ptr, else_in_generic<str>("b", 4) as c_int,
-		else_in_generic<str>("b", 3) as c_int);
-	printf("literals in an if let %d\n".ptr, literals_in_if_let(2) as c_int);
-	printf("literals in an arm %d\n".ptr, literals_in_arm(1) as c_int);
-	printf("struct literal in an if let %d\n".ptr, struct_literal_in_if_let(6) as c_int);
-	printf("let and compare in an arm %d %d\n".ptr, let_and_compare_in_arm(1) as c_int,
-		let_and_compare_in_arm(2) as c_int);
-	printf("operators in an if let %d\n".ptr, operators_in_if_let(8) as c_int);
-	printf("copy in an arm %d\n".ptr, copy_in_arm(5) as c_int);
+	printf("if in an arm %d %d\n".ptr, if_in_arm(0) as c.int, if_in_arm(4) as c.int);
+	printf("return in an if let %d %d\n".ptr, return_in_if_let(4) as c.int,
+		return_in_if_let(3) as c.int);
+	printf("switch in a generic %d %d\n".ptr, switch_in_generic<str>("a", 2) as c.int,
+		switch_in_generic<str>("a", 3) as c.int);
+	printf("arm call in a generic %d %d\n".ptr, arm_call_in_generic<int>(0, 1) as c.int,
+		arm_call_in_generic<int>(0, 4) as c.int);
+	printf("if let in a function %d %d\n".ptr, if_let_in_function(6) as c.int,
+		if_let_in_function(5) as c.int);
+	printf("if let in an if let %d %d\n".ptr, if_let_in_if_let(8) as c.int,
+		if_let_in_if_let(6) as c.int);
+	printf("if let in a generic %d %d\n".ptr, if_let_in_generic<bool>(true, 10) as c.int,
+		if_let_in_generic<bool>(true, 9) as c.int);
+	printf("else in a function %d %d\n".ptr, else_in_function(2) as c.int,
+		else_in_function(1) as c.int);
+	printf("else in an if let %d %d\n".ptr, else_in_if_let(4) as c.int,
+		else_in_if_let(6) as c.int);
+	printf("else in a generic %d %d\n".ptr, else_in_generic<str>("b", 4) as c.int,
+		else_in_generic<str>("b", 3) as c.int);
+	printf("literals in an if let %d\n".ptr, literals_in_if_let(2) as c.int);
+	printf("literals in an arm %d\n".ptr, literals_in_arm(1) as c.int);
+	printf("struct literal in an if let %d\n".ptr, struct_literal_in_if_let(6) as c.int);
+	printf("let and compare in an arm %d %d\n".ptr, let_and_compare_in_arm(1) as c.int,
+		let_and_compare_in_arm(2) as c.int);
+	printf("operators in an if let %d\n".ptr, operators_in_if_let(8) as c.int);
+	printf("copy in an arm %d\n".ptr, copy_in_arm(5) as c.int);
 	return 0;
 }

@@ -4,11 +4,12 @@
 //! and a temporary. `pop` and `remove_at` move an element out to the caller.
 //! Each line prints the counts and the keys alive.
 
+import anti.c;
 import anti.collection.{List};
 import anti.lang;
 import anti.mem;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 class Leaf
 {
@@ -43,9 +44,9 @@ fn key(n: int) -> Key
 	return Key { n: n, leaf: alloc Leaf { n: n } };
 }
 
-fn alive() -> c_int
+fn alive() -> c.int
 {
-	return Key.live.load() as c_int;
+	return Key.live.load() as c.int;
 }
 
 /// A list of `n` keys numbered from `first`.
@@ -82,23 +83,23 @@ fn run()
 {
 	let a = keys(1, 2);
 	let b = keys(1, 2);
-	printf("let: %d %d, alive %d\n".ptr, a.count as c_int, number(&b, 1) as c_int, alive());
+	printf("let: %d %d, alive %d\n".ptr, a.count as c.int, number(&b, 1) as c.int, alive());
 	b = keys(10, 3);
-	printf("=: %d, alive %d\n".ptr, b.count as c_int, alive());
+	printf("=: %d, alive %d\n".ptr, b.count as c.int, alive());
 	let c = back(b);
 	let n = take(c);
-	printf("return and argument: %d, alive %d\n".ptr, n as c_int, alive());
+	printf("return and argument: %d, alive %d\n".ptr, n as c.int, alive());
 	let h = Holder { held: a };
 	h.held = keys(20, 1);
-	printf("field: %d, alive %d\n".ptr, number(&h.held, 0) as c_int, alive());
+	printf("field: %d, alive %d\n".ptr, number(&h.held, 0) as c.int, alive());
 	let xs = [keys(30, 1), keys(40, 2)];
 	xs[0] = keys(50, 3);
-	printf("element: %d %d, alive %d\n".ptr, xs[0].count as c_int, xs[1].count as c_int, alive());
+	printf("element: %d %d, alive %d\n".ptr, xs[0].count as c.int, xs[1].count as c.int, alive());
 	keys(60, 4);
 	let popped = xs[1].pop();
 	let removed = xs[0].remove_at(0);
-	printf("temporary and taken out: %d %d %d, alive %d\n".ptr, (popped != none) as c_int,
-		removed.n as c_int, xs[0].count as c_int, alive());
+	printf("temporary and taken out: %d %d %d, alive %d\n".ptr, (popped != none) as c.int,
+		removed.n as c.int, xs[0].count as c.int, alive());
 }
 
 fn main() -> int

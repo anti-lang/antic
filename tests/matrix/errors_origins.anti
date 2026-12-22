@@ -5,9 +5,10 @@
 //! column, the function, the module and the file follow. An error that no
 //! `fail` gave has line 0.
 
+import anti.c;
 import anti.lang;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 fn line_of(at: lang.SourceLocation) -> int
 {
@@ -16,8 +17,8 @@ fn line_of(at: lang.SourceLocation) -> int
 
 fn show(what: str, e: *lang.Error, want: int)
 {
-	printf("%s: %d %d %s %s %s\n".ptr, what.ptr, (e.at.line == want) as c_int,
-		e.at.column as c_int, e.at.function.ptr, e.at.module.ptr,
+	printf("%s: %d %d %s %s %s\n".ptr, what.ptr, (e.at.line == want) as c.int,
+		e.at.column as c.int, e.at.function.ptr, e.at.module.ptr,
 		e.at.file.ptr);
 }
 
@@ -139,10 +140,10 @@ fn main() -> int
 	in_closure(&want) catch e {
 		show("closure", e, want);
 	};
-	printf("handler: %d\n".ptr, in_a_handler(&want) as c_int);
+	printf("handler: %d\n".ptr, in_a_handler(&want) as c.int);
 	let made = lang.Error.new(1, "never failed");
-	printf("no fail: %d %d [%s] [%s]\n".ptr, made.at.line as c_int,
-		made.at.column as c_int, made.at.function.ptr, made.at.file.ptr);
+	printf("no fail: %d %d [%s] [%s]\n".ptr, made.at.line as c.int,
+		made.at.column as c.int, made.at.function.ptr, made.at.file.ptr);
 	delete(made);
 	return 0;
 }

@@ -4,9 +4,10 @@
 //! before it. `hash` hashes the bytes. A generic reaches each hook through its
 //! constraints.
 
+import anti.c;
 import anti.text;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 fn larger<T: eq + lt>(own a: T, own b: T) -> T
 {
@@ -28,7 +29,7 @@ fn fingerprint<T: hash>(x: T) -> u64
 
 fn show(name: str, v: bool)
 {
-	printf("%.*s %d\n".ptr, name.len as c_int, name.ptr, v as c_int);
+	printf("%.*s %d\n".ptr, name.len as c.int, name.ptr, v as c.int);
 }
 
 fn main() -> int
@@ -61,7 +62,7 @@ fn main() -> int
 	show("utf8 4", "zé" > "z\x7f");
 
 	let big = larger("pear", "peach");
-	printf("larger %.*s\n".ptr, big.len as c_int, big.ptr);
+	printf("larger %.*s\n".ptr, big.len as c.int, big.ptr);
 	show("same", same(word, "hello"));
 	show("same not", same(word, "world"));
 	show("hash", fingerprint(word) == "hello".hash());

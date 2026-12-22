@@ -2,10 +2,11 @@
 //! in `new`, as a `List` does. It does not go on empty and fail later at an
 //! `add`.
 
+import anti.c;
 import anti.collection.{Copies};
 import anti.mem;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 /// An allocator that has run out and refuses every request.
 class Refusing inherits mem.Allocator
@@ -25,6 +26,6 @@ fn main() -> int
 	let none_left = Refusing { };
 	printf("before new\n".ptr);
 	let q = Copies<int>.new(4, &none_left);
-	printf("not reached: %d elements\n".ptr, q.count as c_int);
+	printf("not reached: %d elements\n".ptr, q.count as c.int);
 	return 0;
 }

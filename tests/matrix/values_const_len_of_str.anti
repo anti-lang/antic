@@ -3,7 +3,9 @@
 //! counts the bytes of the text, so an escape is one and a letter of two bytes
 //! two.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 const NAME: str = "anti";
 const NAME_LEN: int = NAME.len;

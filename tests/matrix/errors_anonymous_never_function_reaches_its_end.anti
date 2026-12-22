@@ -1,7 +1,9 @@
 //! An anonymous function that takes `-> never` from its parameter and can reach
 //! its end is refused.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 fn run(f: fn(int) -> never)
 {
@@ -11,7 +13,7 @@ fn run(f: fn(int) -> never)
 fn main() -> int
 {
 	run(fn(n) {
-		printf("%d\n".ptr, n as c_int);
+		printf("%d\n".ptr, n as c.int);
 	});
 	return 0;
 }

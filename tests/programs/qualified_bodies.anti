@@ -3,7 +3,10 @@
 //! fills every table of its name that no qualified body fills. A call through
 //! each interface pointer reaches the body of that table, and a call on the
 //! class reaches the unqualified body.
-extern fn printf(fmt: ?*byte, ...) -> c_int;
+
+import anti.c;
+
+extern fn printf(fmt: ?*byte, ...) -> c.int;
 
 abstract class Drawable
 {
@@ -30,7 +33,7 @@ class Hand
 
 	concrete fn Drawable::draw(self)
 	{
-		printf("hand of %d\n".ptr, self.size as c_int);
+		printf("hand of %d\n".ptr, self.size as c.int);
 	}
 
 	concrete fn Card::draw(self, n: int) -> int
@@ -52,7 +55,7 @@ class Board
 
 	concrete fn draw(self)
 	{
-		printf("board %d\n".ptr, self.marks as c_int);
+		printf("board %d\n".ptr, self.marks as c.int);
 	}
 
 	concrete fn Card::draw(self, n: int) -> int
@@ -148,17 +151,17 @@ fn main() -> int
 	let hd: *Drawable = h;
 	let hc: *Card = h;
 	hd.draw();
-	printf("left %d\n".ptr, hc.draw(2) as c_int);
+	printf("left %d\n".ptr, hc.draw(2) as c.int);
 	hd.draw();
 	h.dr.draw();
-	printf("left %d\n".ptr, h.cd.draw(1) as c_int);
+	printf("left %d\n".ptr, h.cd.draw(1) as c.int);
 
 	let b = alloc Board { };
 	let bc: *Card = b;
 	b.draw();
-	printf("marks %d\n".ptr, bc.draw(4) as c_int);
+	printf("marks %d\n".ptr, bc.draw(4) as c.int);
 	show(b, b);
-	printf("marks %d\n".ptr, b.cd.draw(1) as c_int);
+	printf("marks %d\n".ptr, b.cd.draw(1) as c.int);
 
 	let p = Pad { };
 	p.draw();
@@ -168,24 +171,24 @@ fn main() -> int
 	let eb: *Board = e;
 	let ec: *Card = e;
 	eb.draw();
-	printf("marks %d\n".ptr, ec.draw(7) as c_int);
+	printf("marks %d\n".ptr, ec.draw(7) as c.int);
 	show(e, e);
 
 	let t = alloc Tile { };
 	let ts: *Shape = t;
-	printf("tile %d %d\n".ptr, t.area() as c_int, ts.area() as c_int);
+	printf("tile %d %d\n".ptr, t.area() as c.int, ts.area() as c.int);
 
 	let s = alloc Square { };
 	let ss: *Shape = s;
 	let sm: *Measured = s;
 	let direct = Square { side: 5 };
-	printf("square %d %d %d %d\n".ptr, s.area() as c_int,
-		ss.area() as c_int, sm.area() as c_int, direct.area() as c_int);
+	printf("square %d %d %d %d\n".ptr, s.area() as c.int,
+		ss.area() as c.int, sm.area() as c.int, direct.area() as c.int);
 
 	let c = alloc Cube { };
 	let cs: *Square = c;
 	let again = cs.area();
-	printf("cube %d %d\n".ptr, cs.area() as c_int, again as c_int);
+	printf("cube %d %d\n".ptr, cs.area() as c.int, again as c.int);
 
 	delete(h);
 	delete(b);

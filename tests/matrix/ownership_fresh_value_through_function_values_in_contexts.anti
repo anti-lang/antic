@@ -3,7 +3,9 @@
 //! value, so it is torn down once, after the call returns, by "Answers of
 //! 2026-11-13". Each `Key` prints its teardown.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 class Key
 {
@@ -11,7 +13,7 @@ class Key
 
 	fn destruct(self)
 	{
-		printf("  teardown of key %d\n".ptr, self.n as c_int);
+		printf("  teardown of key %d\n".ptr, self.n as c.int);
 	}
 }
 
@@ -48,19 +50,19 @@ fn kept(keep f: fn(Key) -> int) -> int
 fn main() -> int
 {
 	let local = number;
-	printf("through a local: %d\n".ptr, local(key(1)) as c_int);
-	printf("through a parameter: %d\n".ptr, through(number) as c_int);
-	printf("through a keep parameter: %d\n".ptr, kept(number) as c_int);
+	printf("through a local: %d\n".ptr, local(key(1)) as c.int);
+	printf("through a parameter: %d\n".ptr, through(number) as c.int);
+	printf("through a keep parameter: %d\n".ptr, kept(number) as c.int);
 	let base = 0;
 	let closure = fn(k: Key) -> int { return k.n + base; };
-	printf("through a closure: %d\n".ptr, closure(key(5)) as c_int);
-	printf("through a result: %d\n".ptr, pick()(key(6)) as c_int);
+	printf("through a closure: %d\n".ptr, closure(key(5)) as c.int);
+	printf("through a result: %d\n".ptr, pick()(key(6)) as c.int);
 	let all = [number, number];
-	printf("through an element: %d\n".ptr, all[1](key(7)) as c_int);
+	printf("through an element: %d\n".ptr, all[1](key(7)) as c.int);
 	let b = Box { };
 	b.f = number;
 	if let g = b.f {
-		printf("through a field: %d\n".ptr, g(key(8)) as c_int);
+		printf("through a field: %d\n".ptr, g(key(8)) as c.int);
 	}
 	return 0;
 }

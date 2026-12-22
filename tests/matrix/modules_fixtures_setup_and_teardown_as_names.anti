@@ -1,7 +1,9 @@
 //! `fixtures`, `setup` and `teardown` name a constant, a function, a field, a
 //! parameter and a local, as every identifier does.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 const fixtures: int = 1;
 

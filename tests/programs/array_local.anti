@@ -3,7 +3,9 @@
 //! such arrays does the same over all its elements. An element frees what it
 //! owns. An array of plain values is left alone.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 class Leaf
 {
@@ -11,7 +13,7 @@ class Leaf
 
 	concrete fn destruct(self)
 	{
-		printf("destruct Leaf %d\n".ptr, self.n as c_int);
+		printf("destruct Leaf %d\n".ptr, self.n as c.int);
 	}
 }
 
@@ -22,7 +24,7 @@ class Item
 
 	concrete fn destruct(self)
 	{
-		printf("destruct Item %d\n".ptr, self.n as c_int);
+		printf("destruct Item %d\n".ptr, self.n as c.int);
 	}
 }
 
@@ -36,13 +38,13 @@ fn main() -> int
 	{
 		let items = [Item { n: 1, leaf: alloc Leaf { n: 10 } }, Item { n: 2 },
 			Item { n: 3, leaf: alloc Leaf { n: 30 } }];
-		printf("block %d\n".ptr, items.len as c_int);
+		printf("block %d\n".ptr, items.len as c.int);
 	}
 	{
 		let grid = [[Item { n: 4 }, Item { n: 5 }], [Item { n: 6 }, Item { n: 7 }]];
-		printf("grid %d\n".ptr, grid[1][0].n as c_int);
+		printf("grid %d\n".ptr, grid[1][0].n as c.int);
 	}
 	let plain = [Plain { n: 8 }];
-	printf("end %d\n".ptr, plain[0].n as c_int);
+	printf("end %d\n".ptr, plain[0].n as c.int);
 	return 0;
 }

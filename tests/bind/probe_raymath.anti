@@ -1,9 +1,10 @@
 //! The ABI probe in Anti of raymath.h of the pinned raylib. It prints what
 //! `probe_raymath.c` prints, from the binding.
 
+import anti.c;
 import bindtest.raymath;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 struct BoxVector2
 {
@@ -55,7 +56,7 @@ fn dump(name: str, p: *byte, n: int)
 	printf("%s".ptr, name.ptr);
 	let i = 0;
 	while i < n do {
-		printf(" %02x".ptr, p[i] as c_int);
+		printf(" %02x".ptr, p[i] as c.int);
 		i += 1;
 	}
 	printf("\n".ptr);
@@ -63,8 +64,8 @@ fn dump(name: str, p: *byte, n: int)
 
 fn main() -> int
 {
-	printf("Vector2 size %d align %d\n".ptr, size_of(raymath.Vector2) as c_int,
-		(size_of(BoxVector2) - size_of(raymath.Vector2)) as c_int);
+	printf("Vector2 size %d align %d\n".ptr, size_of(raymath.Vector2) as c.int,
+		(size_of(BoxVector2) - size_of(raymath.Vector2)) as c.int);
 	let v0 = alloc(raymath.Vector2, 1) else { return 1; };
 	clear(v0 as *byte, size_of(raymath.Vector2));
 	v0.x = 1.0;
@@ -73,8 +74,8 @@ fn main() -> int
 	v0.y = 1.0;
 	dump("Vector2.y", v0 as *byte, size_of(raymath.Vector2));
 	free(v0);
-	printf("Vector3 size %d align %d\n".ptr, size_of(raymath.Vector3) as c_int,
-		(size_of(BoxVector3) - size_of(raymath.Vector3)) as c_int);
+	printf("Vector3 size %d align %d\n".ptr, size_of(raymath.Vector3) as c.int,
+		(size_of(BoxVector3) - size_of(raymath.Vector3)) as c.int);
 	let v1 = alloc(raymath.Vector3, 1) else { return 1; };
 	clear(v1 as *byte, size_of(raymath.Vector3));
 	v1.x = 1.0;
@@ -86,8 +87,8 @@ fn main() -> int
 	v1.z = 1.0;
 	dump("Vector3.z", v1 as *byte, size_of(raymath.Vector3));
 	free(v1);
-	printf("Vector4 size %d align %d\n".ptr, size_of(raymath.Vector4) as c_int,
-		(size_of(BoxVector4) - size_of(raymath.Vector4)) as c_int);
+	printf("Vector4 size %d align %d\n".ptr, size_of(raymath.Vector4) as c.int,
+		(size_of(BoxVector4) - size_of(raymath.Vector4)) as c.int);
 	let v2 = alloc(raymath.Vector4, 1) else { return 1; };
 	clear(v2 as *byte, size_of(raymath.Vector4));
 	v2.x = 1.0;
@@ -102,8 +103,8 @@ fn main() -> int
 	v2.w = 1.0;
 	dump("Vector4.w", v2 as *byte, size_of(raymath.Vector4));
 	free(v2);
-	printf("Matrix size %d align %d\n".ptr, size_of(raymath.Matrix) as c_int,
-		(size_of(BoxMatrix) - size_of(raymath.Matrix)) as c_int);
+	printf("Matrix size %d align %d\n".ptr, size_of(raymath.Matrix) as c.int,
+		(size_of(BoxMatrix) - size_of(raymath.Matrix)) as c.int);
 	let v3 = alloc(raymath.Matrix, 1) else { return 1; };
 	clear(v3 as *byte, size_of(raymath.Matrix));
 	v3.m0 = 1.0;
@@ -154,15 +155,15 @@ fn main() -> int
 	v3.m15 = 1.0;
 	dump("Matrix.m15", v3 as *byte, size_of(raymath.Matrix));
 	free(v3);
-	printf("float3 size %d align %d\n".ptr, size_of(raymath.float3) as c_int,
-		(size_of(Boxfloat3) - size_of(raymath.float3)) as c_int);
+	printf("float3 size %d align %d\n".ptr, size_of(raymath.float3) as c.int,
+		(size_of(Boxfloat3) - size_of(raymath.float3)) as c.int);
 	let v4 = alloc(raymath.float3, 1) else { return 1; };
 	clear(v4 as *byte, size_of(raymath.float3));
 	v4.v[0] = 1.0;
 	dump("float3.v", v4 as *byte, size_of(raymath.float3));
 	free(v4);
-	printf("float16 size %d align %d\n".ptr, size_of(raymath.float16) as c_int,
-		(size_of(Boxfloat16) - size_of(raymath.float16)) as c_int);
+	printf("float16 size %d align %d\n".ptr, size_of(raymath.float16) as c.int,
+		(size_of(Boxfloat16) - size_of(raymath.float16)) as c.int);
 	let v5 = alloc(raymath.float16, 1) else { return 1; };
 	clear(v5 as *byte, size_of(raymath.float16));
 	v5.v[0] = 1.0;

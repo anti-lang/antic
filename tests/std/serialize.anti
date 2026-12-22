@@ -3,11 +3,12 @@
 //! kind. An `own` slice is written as its elements. A pointer, a slice or a
 //! function pointer that the object does not own is written as `null`, and the
 //! reader takes no address from the text.
+import anti.c;
 import anti.io;
 import anti.mem;
 import anti.text;
 
-extern fn printf(fmt: ?*byte, ...) -> c_int;
+extern fn printf(fmt: ?*byte, ...) -> c.int;
 
 enum Mode: u8 { Off, Slow, Fast }
 
@@ -115,9 +116,9 @@ fn main() -> int
 		return 4;
 	}
 	let f = far as *Every;
-	printf("%d %d %d %d %d\n".ptr, text.equal(first, far_text) as c_int,
-		(f.other == none) as c_int, (f.view.ptr == none) as c_int,
-		(f.view.len == 0) as c_int, (f.call == none) as c_int);
+	printf("%d %d %d %d %d\n".ptr, text.equal(first, far_text) as c.int,
+		(f.other == none) as c.int, (f.view.ptr == none) as c.int,
+		(f.view.len == 0) as c.int, (f.call == none) as c.int);
 
 	/* An address in the text fails the whole text. */
 	let pointer = Object.deserialize("{\"type\":\"Every\",\"other\":4096}",
@@ -131,9 +132,9 @@ fn main() -> int
 		"{\"type\":\"Every\",\"view\":[1,2]}", &arena);
 	let object = Object.deserialize(
 		"{\"type\":\"Every\",\"other\":{\"type\":\"Tag\"}}", &arena);
-	printf("%d %d %d %d %d\n".ptr, (pointer == none) as c_int,
-		(function == none) as c_int, (view == none) as c_int,
-		(elements == none) as c_int, (object == none) as c_int);
+	printf("%d %d %d %d %d\n".ptr, (pointer == none) as c.int,
+		(function == none) as c.int, (view == none) as c.int,
+		(elements == none) as c.int, (object == none) as c.int);
 
 	/* A value that its field cannot hold fails the whole text. */
 	let wide = Object.deserialize("{\"type\":\"Every\",\"a\":128}", &arena);
@@ -142,9 +143,9 @@ fn main() -> int
 		&arena);
 	let number = Object.deserialize("{\"type\":\"Every\",\"on\":1}", &arena);
 	let kind = Object.deserialize("{\"type\":\"Every\",\"name\":5}", &arena);
-	printf("%d %d %d %d %d\n".ptr, (wide == none) as c_int,
-		(negative == none) as c_int, (letters == none) as c_int,
-		(number == none) as c_int, (kind == none) as c_int);
+	printf("%d %d %d %d %d\n".ptr, (wide == none) as c.int,
+		(negative == none) as c.int, (letters == none) as c.int,
+		(number == none) as c.int, (kind == none) as c.int);
 	arena.free_all();
 	delete(made);
 	delete(tag);

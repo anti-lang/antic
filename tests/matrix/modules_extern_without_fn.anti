@@ -1,6 +1,8 @@
 //! An `extern` item is a function.
 
-extern puts(text: ?*byte) -> c_int;
+import anti.c;
+
+extern puts(text: ?*byte) -> c.int;
 
 fn main() -> int
 {

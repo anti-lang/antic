@@ -3,7 +3,9 @@
 //! `int`, so the copy refuses it as a constant does, by R029 of "Rules of
 //! 2026-10-13".
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 struct Box<N: int>
 {
@@ -12,6 +14,6 @@ struct Box<N: int>
 
 fn main() -> int
 {
-	printf("size %d\n".ptr, size_of(Box<1>) as c_int);
+	printf("size %d\n".ptr, size_of(Box<1>) as c.int);
 	return 0;
 }

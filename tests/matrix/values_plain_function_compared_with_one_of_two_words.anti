@@ -3,7 +3,9 @@
 //! compare the two by their code, on either side, by C of "Answers of
 //! 2026-11-19".
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 fn twice(n: int) -> int
 {
@@ -29,7 +31,7 @@ fn other(p: fn(int) -> int) -> bool
 
 fn main() -> int
 {
-	printf("twice %d %d\n".ptr, same(twice) as c_int, other(twice) as c_int);
-	printf("thrice %d %d\n".ptr, same(thrice) as c_int, other(thrice) as c_int);
+	printf("twice %d %d\n".ptr, same(twice) as c.int, other(twice) as c.int);
+	printf("thrice %d %d\n".ptr, same(thrice) as c.int, other(thrice) as c.int);
 	return 0;
 }

@@ -1,9 +1,10 @@
 //! A class of a library with an atomic field, which a worker of the program
 //! adds to.
 
+import anti.c;
 import com.example.queue;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 worker fn post(ledger: *queue.Ledger, times: int) -> int
 {
@@ -18,8 +19,8 @@ fn main() -> int
 	let ledger = alloc queue.Ledger { };
 	let posts = post(ledger, 8);
 	ledger.add(2);
-	printf("%d %d %d\n".ptr, ledger.total() as c_int, posts as c_int,
-		ledger.posts as c_int);
+	printf("%d %d %d\n".ptr, ledger.total() as c.int, posts as c.int,
+		ledger.posts as c.int);
 	free(ledger);
 	return 0;
 }

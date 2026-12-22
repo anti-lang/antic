@@ -2,7 +2,9 @@
 //! one rule, so a move hands it on. Each `Counted` counts itself alive, so a
 //! teardown missed or run twice shows in the count.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 class Counted
 {
@@ -40,12 +42,12 @@ fn main() -> int
 {
 	{
 		let a = Counted.make(1);
-		printf("made: %d, %d alive\n".ptr, a.n as c_int, Counted.live.load() as c_int);
+		printf("made: %d, %d alive\n".ptr, a.n as c.int, Counted.live.load() as c.int);
 		let b = Counted.make(3);
-		printf("moved: %d\n".ptr, keep(b) as c_int);
+		printf("moved: %d\n".ptr, keep(b) as c.int);
 		let o: ?Counted = Counted.make(4);
-		printf("bound: %d\n".ptr, first(o) as c_int);
+		printf("bound: %d\n".ptr, first(o) as c.int);
 	}
-	printf("%d alive\n".ptr, Counted.live.load() as c_int);
+	printf("%d alive\n".ptr, Counted.live.load() as c.int);
 	return 0;
 }

@@ -8,11 +8,12 @@
 //! its teardown and `serialize` reach the rest. Every element owns a block
 //! counted in `Item.live`, which reads 0 after each case.
 
+import anti.c;
 import anti.collection.{List, Map, Set};
 import anti.lang;
 import anti.text;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 extern fn anti_lang_Object_copy(object: ?*byte, to: ?*byte);
 
 /// Ends the program where a pointer of the test is `none`.
@@ -120,7 +121,7 @@ struct Holder
 
 fn show(s: str)
 {
-	printf("%.*s\n".ptr, s.len as c_int, s.ptr);
+	printf("%.*s\n".ptr, s.len as c.int, s.ptr);
 	free(s.ptr);
 }
 

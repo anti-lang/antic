@@ -1,9 +1,11 @@
 //! The rule "Same type" of "Aliasing of views": two accesses of the same type
 //! may refer to the same memory, and a type and its alias are one type. `int`
-//! meets `i64`, `c_int` meets `i32`, and a field meets a pointer of its type.
+//! meets `i64`, `c.int` meets `i32`, and a field meets a pointer of its type.
 //! The test runs in release mode, where the loads and stores carry !tbaa.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 extern fn getenv(name: ?*byte) -> ?*byte;
 
 struct Pair
@@ -29,7 +31,7 @@ fn wide(p: *int, q: *i64) -> int
 	return *p;
 }
 
-fn narrow(p: *c_int, q: *i32) -> c_int
+fn narrow(p: *c.int, q: *i32) -> c.int
 {
 	*p = 3;
 	*q = 4;
@@ -49,10 +51,10 @@ fn main() -> int
 	let spare = alloc Pair { a: 0, b: 0 };
 	let w = either(&ps.a as *byte, &spare.a as *byte);
 	printf("int i64 %lld\n".ptr, wide(&ps.a, w as *i64));
-	let n: c_int = 0;
-	let other: c_int = 0;
+	let n: c.int = 0;
+	let other: c.int = 0;
 	let m = either(&n as *byte, &other as *byte);
-	printf("c_int i32 %d\n".ptr, narrow(&n, m as *i32));
+	printf("c.int i32 %d\n".ptr, narrow(&n, m as *i32));
 	let q = either(&ps.b as *byte, &spare.b as *byte);
 	printf("field %lld\n".ptr, field(ps, q as *int));
 	return 0;

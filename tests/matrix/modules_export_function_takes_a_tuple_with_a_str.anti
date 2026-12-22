@@ -1,7 +1,9 @@
 //! A parameter of an `export fn` has a type that C can hold, and a tuple that
 //! holds a `str` is none.
 
-export fn take(t: (c_int, str)) -> c_int
+import anti.c;
+
+export fn take(t: (c.int, str)) -> c.int
 {
 	return 0;
 }

@@ -5,9 +5,10 @@
 //! per construct and place. A worker and a dispatched closure give one number,
 //! the sum of the five marks.
 
+import anti.c;
 import anti.lang;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 class Leaf
 {
@@ -332,11 +333,11 @@ fn in_generic<T>(own t: T, k: int, m: *Marks) -> T
 
 fn show(place: str, m: *Marks)
 {
-	printf("&x in %.*s: %d\n".ptr, place.len as c_int, place.ptr, m.address as c_int);
-	printf("*p in %.*s: %d\n".ptr, place.len as c_int, place.ptr, m.read as c_int);
-	printf("none in %.*s: %d\n".ptr, place.len as c_int, place.ptr, m.nothing as c_int);
-	printf("?? in %.*s: %d\n".ptr, place.len as c_int, place.ptr, m.other as c_int);
-	printf("to_slice in %.*s: %d\n".ptr, place.len as c_int, place.ptr, m.walked as c_int);
+	printf("&x in %.*s: %d\n".ptr, place.len as c.int, place.ptr, m.address as c.int);
+	printf("*p in %.*s: %d\n".ptr, place.len as c.int, place.ptr, m.read as c.int);
+	printf("none in %.*s: %d\n".ptr, place.len as c.int, place.ptr, m.nothing as c.int);
+	printf("?? in %.*s: %d\n".ptr, place.len as c.int, place.ptr, m.other as c.int);
+	printf("to_slice in %.*s: %d\n".ptr, place.len as c.int, place.ptr, m.walked as c.int);
 	*m = clear();
 }
 
@@ -358,10 +359,10 @@ fn main() -> int
 	show("catch handler", &m);
 	in_closure(8, &m);
 	show("closure", &m);
-	printf("the five in a worker: %d\n".ptr, in_worker(9) as c_int);
+	printf("the five in a worker: %d\n".ptr, in_worker(9) as c.int);
 	let back = in_generic<Node>(Node { n: 50, leaf: alloc Leaf { n: 51 } }, 13, &m);
 	show("generic body", &m);
-	printf("the value of the generic body: %d %d\n".ptr, back.n as c_int, leaf_n(back.leaf) as c_int);
+	printf("the value of the generic body: %d %d\n".ptr, back.n as c.int, leaf_n(back.leaf) as c.int);
 	places.in_class(15, &m);
 	show("a class at module level", &m);
 	return 0;

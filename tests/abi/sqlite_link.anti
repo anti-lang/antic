@@ -5,6 +5,8 @@
 //! row where none matches, and a statement on a missing table fails with
 //! `SQLITE_ERROR`.
 
+import anti.c;
+
 extern fn printf(format: ?*byte, ...) -> i32;
 extern fn sqlite_probe_version() -> i32;
 extern fn sqlite_probe_threadsafe() -> i32;
@@ -12,7 +14,7 @@ extern fn sqlite_probe_query(sql: ?*byte) -> i32;
 
 fn show(v: i32)
 {
-	printf("%d\n".ptr, v as c_int);
+	printf("%d\n".ptr, v as c.int);
 }
 
 fn main() -> int

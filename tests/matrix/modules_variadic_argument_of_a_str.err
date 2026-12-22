@@ -1,1 +1,1 @@
-modules_variadic_argument_of_a_str.anti:8:21: error: a variadic argument has type i32, u32, int, u64, c_long, c_ulong, float or a pointer, found `str`
+modules_variadic_argument_of_a_str.anti:10:21: error: a variadic argument has type i32, u32, int, u64, c.long, c.ulong, f64 or a pointer, found `str`

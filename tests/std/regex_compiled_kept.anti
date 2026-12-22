@@ -3,9 +3,10 @@
 //! reports no leak for one the program no longer holds, by item 8 of "Answers
 //! of 2026-11-19".
 
+import anti.c;
 import anti.regex;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 fn found(text: str) -> bool
 {
@@ -23,8 +24,8 @@ fn found_bytes(data: []byte) -> bool
 
 fn main() -> int
 {
-	printf("text %d %d\n".ptr, found("xaab") as c_int, found("xb") as c_int);
+	printf("text %d %d\n".ptr, found("xaab") as c.int, found("xb") as c.int);
 	let bytes: [3]byte = [0x63, 0x63, 0x64];
-	printf("bytes %d\n".ptr, found_bytes(bytes[0..3]) as c_int);
+	printf("bytes %d\n".ptr, found_bytes(bytes[0..3]) as c.int);
 	return 0;
 }

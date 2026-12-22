@@ -3,7 +3,9 @@
 //! parameter, which a generic function calls with an array of its own constant
 //! parameter. The fixed length binds nothing, and the element binds `T`.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 fn middle<T>(a: [3]T) -> T
 {

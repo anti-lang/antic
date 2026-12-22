@@ -4,9 +4,10 @@
 //! leave with `fail`. A handler on the call and a guard on its result are two
 //! handlers. Each line prints one function for a failure, a `none` and a value.
 
+import anti.c;
 import anti.lang;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 fn opt(k: int) -> ?int may fail
 {
@@ -89,9 +90,9 @@ fn main() -> int
 		let c = else_fails(k) catch e {
 			yield code_of(e);
 		};
-		printf("%d: try %d %d %d, none %d, else %d, test %d\n".ptr, k as c_int,
-			a as c_int, b as c_int, c as c_int, counted_as_none(k) as c_int,
-			handler_then_else(k) as c_int, handler_then_test(k) as c_int);
+		printf("%d: try %d %d %d, none %d, else %d, test %d\n".ptr, k as c.int,
+			a as c.int, b as c.int, c as c.int, counted_as_none(k) as c.int,
+			handler_then_else(k) as c.int, handler_then_test(k) as c.int);
 	}
 	return 0;
 }

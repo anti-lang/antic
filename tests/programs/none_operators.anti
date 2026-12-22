@@ -2,9 +2,11 @@
 //! computes `p` once, and what stands right of the operator runs only when the
 //! answer needs it. A function value follows the pointer rule.
 
+import anti.c;
+
 // [S-7]
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 class Node
 {
@@ -47,7 +49,7 @@ fn show(p: ?*Node)
 	if p == none {
 		printf("none\n".ptr);
 	} else {
-		printf("%d\n".ptr, p.value as c_int);
+		printf("%d\n".ptr, p.value as c.int);
 	}
 }
 
@@ -62,30 +64,30 @@ fn main() -> int
 
 	let first = head ?? &fallback;
 	let other = empty ?? &fallback;
-	printf("coalesce %d %d\n".ptr, first.value as c_int, other.value as c_int);
+	printf("coalesce %d %d\n".ptr, first.value as c.int, other.value as c.int);
 	show(empty ?? empty);
 	let chained = empty ?? empty ?? &c;
-	printf("chain %d\n".ptr, chained.value as c_int);
+	printf("chain %d\n".ptr, chained.value as c.int);
 	let left = 0;
 	let right = 0;
 	let once = counted(head, &left) ?? counted(&b, &right) ?? &fallback;
-	printf("once %d %d %d\n".ptr, once.value as c_int, left as c_int,
-		right as c_int);
+	printf("once %d %d %d\n".ptr, once.value as c.int, left as c.int,
+		right as c.int);
 	let taken = counted(empty, &left) ?? counted(&b, &right) ?? &fallback;
-	printf("taken %d %d %d\n".ptr, taken.value as c_int, left as c_int,
-		right as c_int);
+	printf("taken %d %d %d\n".ptr, taken.value as c.int, left as c.int,
+		right as c.int);
 	if head ?? &fallback == &a {
 		printf("same\n".ptr);
 	}
 
 	let f = maybe_thrice(true) ?? twice;
 	let g = maybe_thrice(false) ?? twice;
-	printf("fn %d %d\n".ptr, f(5) as c_int, g(5) as c_int);
+	printf("fn %d %d\n".ptr, f(5) as c.int, g(5) as c.int);
 	let h = Handlers { on_done: thrice };
 	let held = h.on_done ?? twice;
 	h.on_done = none;
 	let after = h.on_done ?? twice;
-	printf("field %d %d\n".ptr, held(5) as c_int, after(5) as c_int);
+	printf("field %d %d\n".ptr, held(5) as c.int, after(5) as c.int);
 	show(head ?? &fallback);
 	return 0;
 }

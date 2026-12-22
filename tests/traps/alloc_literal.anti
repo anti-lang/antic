@@ -5,7 +5,9 @@
 //! `printf`, since a release build may drop an allocation that nothing outside
 //! `main` reaches, and with it the failure.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 class Huge
 {

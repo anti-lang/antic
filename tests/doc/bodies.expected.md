@@ -25,7 +25,7 @@ A vector of two floats.
 ## Speed
 
 ```anti
-pub enum Speed: c_int
+pub enum Speed: c.int
 ```
 
 A speed.

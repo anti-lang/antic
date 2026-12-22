@@ -1,0 +1,2 @@
+classes_field_named_super.anti:11:2: error: `super` is the base of the class `Base`, so no member takes its name
+classes_field_named_super.anti:18:5: error: `super` is the base of the class `Method`, so no member takes its name

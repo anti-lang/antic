@@ -68,7 +68,9 @@ endfunction()
 # build of source links: every module under `anti.` that source imports and
 # every module those import, each by its path under std/anti/.
 function(antic_dev_imports out source)
-    set(modules "")
+    # Every module may name what `anti.lang` declares without an import, by
+    # L-12 of docs/v2-spec.md.
+    set(modules "lang")
     set(pending "${source}")
     while(pending)
         list(POP_FRONT pending file)
@@ -77,7 +79,8 @@ function(antic_dev_imports out source)
             string(REGEX MATCH "^import anti((\\.[a-z0-9_]+)+)" found "${line}")
             string(SUBSTRING "${CMAKE_MATCH_1}" 1 -1 module)
             string(REPLACE "." "/" module "${module}")
-            if(module IN_LIST modules)
+            # The compiler holds anti.c, so no object stands for it.
+            if(module IN_LIST modules OR module STREQUAL "c")
                 continue()
             endif()
             # anti.raylib has no source in the tree. The build writes it
@@ -1444,8 +1447,8 @@ antic_program_test(program_abi_wchar
     WORK "${CMAKE_CURRENT_BINARY_DIR}/abi")
 
 # Every C type against C, in both directions: the functions of
-# tests/abi/ctypes.c take and return each of `c_char` to `c_wchar`,
-# `c_float` and `c_double`, and call the functions the program exports. The
+# tests/abi/ctypes.c take and return each of `c.char` to `c.wchar`,
+# `c.float` and `c.double`, and call the functions the program exports. The
 # program runs as a release build, as a dev build and under
 # --memory-checks, with one expected output.
 add_library(abi_ctypes OBJECT abi/ctypes.c)
@@ -3873,14 +3876,14 @@ foreach(case
 endforeach()
 add_expect_test(error_modules_later_file_with_another_signature_of_a_function_of_the_table STATUS 1
     DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/errors"
-    PATTERN "changer_user\\.antl calls `com\\.example\\.counter\\.Changer\\.get` as `fn\\(\\) -> int`, and the library holds it as `fn\\(\\) -> float`"
+    PATTERN "changer_user\\.antl calls `com\\.example\\.counter\\.Changer\\.get` as `fn\\(\\) -> int`, and the library holds it as `fn\\(\\) -> f64`"
     COMMAND "$<TARGET_FILE:antic>" -S -I "${LIBS}/stale"
             --runtime "${ANTIC_RUNTIME_DIR}"
             -o "${CMAKE_CURRENT_BINARY_DIR}/modules_later_file_with_another_signature_of_a_function_of_the_table.s"
             modules_later_file_with_another_signature_of_a_function_of_the_table.anti)
 add_expect_test(error_modules_later_file_with_another_signature_of_a_function_of_a_base STATUS 1
     DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/errors"
-    PATTERN "turner_user\\.antl fills the table of `com\\.example\\.turner_user\\.Turner` with `com\\.example\\.counter\\.Changer\\.get` as `fn\\(\\) -> int`, and the library holds it as `fn\\(\\) -> float`"
+    PATTERN "turner_user\\.antl fills the table of `com\\.example\\.turner_user\\.Turner` with `com\\.example\\.counter\\.Changer\\.get` as `fn\\(\\) -> int`, and the library holds it as `fn\\(\\) -> f64`"
     COMMAND "$<TARGET_FILE:antic>" -S -I "${LIBS}/stale"
             --runtime "${ANTIC_RUNTIME_DIR}"
             -o "${CMAKE_CURRENT_BINARY_DIR}/modules_later_file_with_another_signature_of_a_function_of_a_base.s"
@@ -3893,7 +3896,7 @@ foreach(case
     list(GET parts 1 user)
     add_expect_test(error_${name} STATUS 1
         DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/errors"
-        PATTERN "${user}\\.antl needs function `com\\.example\\.counter\\.half` as `fn\\(int\\) -> int`, and the library holds it as `fn\\(int\\) -> float`"
+        PATTERN "${user}\\.antl needs function `com\\.example\\.counter\\.half` as `fn\\(int\\) -> int`, and the library holds it as `fn\\(int\\) -> f64`"
         COMMAND "$<TARGET_FILE:antic>" -S -I "${LIBS}/stale"
                 --runtime "${ANTIC_RUNTIME_DIR}"
                 -o "${CMAKE_CURRENT_BINARY_DIR}/${name}.s" ${name}.anti)
@@ -3918,7 +3921,7 @@ foreach(case
     list(GET parts 3 params)
     add_expect_test(error_${name} STATUS 1
         DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/errors"
-        PATTERN "${user}\\.antl needs function `com\\.example\\.${function}` as `${params} -> int`, and the library holds it as `${params} -> float`"
+        PATTERN "${user}\\.antl needs function `com\\.example\\.${function}` as `${params} -> int`, and the library holds it as `${params} -> f64`"
         COMMAND "$<TARGET_FILE:antic>" -S -I "${LIBS}/stale"
                 --runtime "${ANTIC_RUNTIME_DIR}"
                 -o "${CMAKE_CURRENT_BINARY_DIR}/${name}.s" ${name}.anti)
@@ -4706,7 +4709,8 @@ foreach(case "layout|-S,--target,linux-x86_64,-o,${LISTINGS}/layout.s,layout.ant
         "link_linux_syntax|-S,-o,${LISTINGS}/link_linux_syntax.s,link_linux_syntax.anti"
         "inherits_body|-S,--runtime,${ANTIC_RUNTIME_DIR},-o,${LISTINGS}/inherits_body.s,inherits_body.anti"
         "fail_forms|-S,--runtime,${ANTIC_RUNTIME_DIR},-o,${LISTINGS}/fail_forms.s,fail_forms.anti"
-        "fail_no_import|-S,--runtime,${ANTIC_RUNTIME_DIR},-o,${LISTINGS}/fail_no_import.s,fail_no_import.anti"
+        "fail_without_lang|-S,-o,${LISTINGS}/fail_without_lang.s,fail_without_lang.anti"
+        "here_without_lang|-S,-o,${LISTINGS}/here_without_lang.s,here_without_lang.anti"
         "defaults|-S,--runtime,${ANTIC_RUNTIME_DIR},-o,${LISTINGS}/defaults.s,defaults.anti"
         "tuples|-S,-o,${LISTINGS}/tuples.s,tuples.anti"
         "switch_str|-S,--runtime,${ANTIC_RUNTIME_DIR},-o,${LISTINGS}/switch_str.s,switch_str.anti"

@@ -382,9 +382,10 @@ static void write_runner(const struct test_unit *u, struct text *out)
     size_t i;
 
     text_append(out, "//! The runner `anti test` wrote for one module.\n");
+    text_append(out, "import anti.c;\n");
     text_appendf(out, "import %s as %s;\n\n", text_cstr(&u->unit.path),
                  RUNNER_ALIAS);
-    text_append(out, "extern fn printf(format: ?*byte, ...) -> c_int;\n");
+    text_append(out, "extern fn printf(format: ?*byte, ...) -> c.int;\n");
     text_append(out, "extern fn anti_rt_test_running(name: ?*byte, "
                      "length: int);\n\n");
     text_append(out, "fn main() -> int\n{\n");
@@ -395,7 +396,7 @@ static void write_runner(const struct test_unit *u, struct text *out)
         text_appendf(out, "\tanti_rt_test_running(\"%s\".ptr, %zu);\n",
                      text_cstr(&name), name.length);
         text_appendf(out, "\t" RUNNER_ALIAS ".%s();\n", u->unit.tests[i]);
-        text_appendf(out, "\tprintf(\"ok %%.*s\\n\".ptr, %zu as c_int, "
+        text_appendf(out, "\tprintf(\"ok %%.*s\\n\".ptr, %zu as c.int, "
                           "\"%s\".ptr);\n",
                      name.length, text_cstr(&name));
         text_free(&name);

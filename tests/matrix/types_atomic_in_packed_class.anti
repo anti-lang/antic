@@ -3,7 +3,9 @@
 //! fixes where the object starts. The eight bytes of the field would then cross
 //! a multiple of 16. Every atomic call works on it.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 packed class Counter align(16)
 {
@@ -21,7 +23,7 @@ fn main() -> int
 	let old = c.n.swap(3);
 	printf("swap %llu %llu\n".ptr, old, c.n.load());
 	let done = c.n.compare_swap(3, 4);
-	printf("compare_swap %d %llu %d\n".ptr, done as c_int, c.n.load(),
-		c.tag as c_int);
+	printf("compare_swap %d %llu %d\n".ptr, done as c.int, c.n.load(),
+		c.tag as c.int);
 	return 0;
 }

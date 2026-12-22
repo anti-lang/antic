@@ -2,13 +2,14 @@
 //! whose name a library this module imports exports as a function,
 //! `Probe_read`, is refused.
 
+import anti.c;
 import com.example.exports;
 
 export struct Probe
 {
-	x: c_int,
+	x: c.int,
 
-	pub fn read(self) -> c_int
+	pub fn read(self) -> c.int
 	{
 		return self.x;
 	}

@@ -2,7 +2,9 @@
 //! file declares after the class of the field. The literal names one field, and
 //! the copy takes the default of the other from its generic.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 class Holder
 {
@@ -18,6 +20,6 @@ class Box<T>
 fn main() -> int
 {
 	let h = Holder { };
-	printf("box %d %d\n".ptr, h.box.x as c_int, h.box.y as c_int);
+	printf("box %d %d\n".ptr, h.box.x as c.int, h.box.y as c.int);
 	return 0;
 }

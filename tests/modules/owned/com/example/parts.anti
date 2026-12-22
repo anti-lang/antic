@@ -2,7 +2,9 @@
 //! a program. Each prints when it is destroyed. A function takes a part with an
 //! `own` parameter, and two lend one for the call. Two more lend a slice.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 pub class Leaf
 {
@@ -10,7 +12,7 @@ pub class Leaf
 
 	fn destruct(self)
 	{
-		printf("leaf out %d\n".ptr, self.n as c_int);
+		printf("leaf out %d\n".ptr, self.n as c.int);
 	}
 }
 
@@ -21,7 +23,7 @@ pub class Part
 
 	fn destruct(self)
 	{
-		printf("part out %d\n".ptr, self.n as c_int);
+		printf("part out %d\n".ptr, self.n as c.int);
 	}
 }
 
@@ -33,7 +35,7 @@ pub class Box
 
 	fn destruct(self)
 	{
-		printf("box out %d\n".ptr, self.n as c_int);
+		printf("box out %d\n".ptr, self.n as c.int);
 	}
 
 	/// Give the box a leaf numbered n.
@@ -46,7 +48,7 @@ pub class Box
 /// Take the part p over and tear it down when done.
 pub fn take(own p: Part)
 {
-	printf("take %d\n".ptr, p.n as c_int);
+	printf("take %d\n".ptr, p.n as c.int);
 }
 
 /// Lend the part p to f for the call.

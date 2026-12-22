@@ -6,12 +6,12 @@ fn opaque(n: int) -> int
 	return n;
 }
 
-fn sink(n: uint)
+fn sink(n: u64)
 {
 }
 
 fn main() -> int
 {
-	sink(opaque(-1) as uint);
+	sink(opaque(-1) as u64);
 	return 7;
 }

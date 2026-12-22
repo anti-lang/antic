@@ -5,9 +5,10 @@
 //! runtime gives the raw frame of an address outside every module, and of the
 //! address 0, no module, no build id and the base 0.
 
+import anti.c;
 import anti.lang;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 extern fn anti_rt_trace_frame(address: u64, out: ?*lang.RawFrame);
 
 /// The raw frame the runtime gives for address, on one line.
@@ -16,7 +17,7 @@ fn show_raw(address: u64)
 	let raw = lang.RawFrame { address: 1, module: "m", build_id: "b", base: 1 };
 	anti_rt_trace_frame(address, &raw);
 	printf("%llx [%.*s] [%.*s] %llx\n".ptr, raw.address,
-		raw.module.len as c_int, raw.module.ptr, raw.build_id.len as c_int,
+		raw.module.len as c.int, raw.module.ptr, raw.build_id.len as c.int,
 		raw.build_id.ptr, raw.base);
 }
 
@@ -37,9 +38,9 @@ fn main() -> int
 	};
 	defer delete(t);
 	let s = t.text();
-	printf("%.*s\n".ptr, s.len as c_int, s.ptr);
+	printf("%.*s\n".ptr, s.len as c.int, s.ptr);
 	for f in t.symbolize() {
-		printf("%llx [%.*s] %lld\n".ptr, f.address, f.function.len as c_int,
+		printf("%llx [%.*s] %lld\n".ptr, f.address, f.function.len as c.int,
 			f.function.ptr, f.line);
 	}
 	show_raw(16);

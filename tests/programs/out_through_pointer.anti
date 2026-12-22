@@ -4,9 +4,10 @@
 //! asked. Binding the result to a local first is the same program and was the
 //! only form that ran.
 
+import anti.c;
 import anti.lang;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 fn inner(n: int) -> int may fail
 {
@@ -25,7 +26,7 @@ fn main() -> int
 {
 	let n = 0;
 	outer(&n) catch fatal;
-	printf("n %d\n".ptr, n as c_int);
+	printf("n %d\n".ptr, n as c.int);
 	if n != 42 {
 		return 1;
 	}

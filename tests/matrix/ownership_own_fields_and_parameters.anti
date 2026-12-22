@@ -9,7 +9,9 @@
 //! the order shows: the fields of an object go last to first, as the elements
 //! of a slice do.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 class Key
 {
@@ -25,7 +27,7 @@ class Key
 	fn destruct(self)
 	{
 		Key.live.sub(1);
-		printf("  teardown of key %d\n".ptr, self.n as c_int);
+		printf("  teardown of key %d\n".ptr, self.n as c.int);
 	}
 }
 
@@ -64,9 +66,9 @@ fn keys(first: int, n: int) -> []Key
 	return []Key { ptr: q, len: n };
 }
 
-fn alive() -> c_int
+fn alive() -> c.int
 {
-	return Key.live.load() as c_int;
+	return Key.live.load() as c.int;
 }
 
 fn drop(own p: *Key) -> int
@@ -135,8 +137,8 @@ fn copies()
 		let named = c.named else {
 			return;
 		};
-		printf("own pointer %d, own slice %d, interface %d %d\n".ptr, (c.one != b.one) as c_int,
-			(c.many.ptr != b.many.ptr) as c_int, (c.named != b.named) as c_int, named.id() as c_int);
+		printf("own pointer %d, own slice %d, interface %d %d\n".ptr, (c.one != b.one) as c.int,
+			(c.many.ptr != b.many.ptr) as c.int, (c.named != b.named) as c.int, named.id() as c.int);
 	}
 	printf("after the teardown of the copy: alive %d\n".ptr, alive());
 }
@@ -146,10 +148,10 @@ fn parameters()
 	printf("own parameters:\n".ptr);
 	let p = alloc Key { n: 80 };
 	let n = drop(p);
-	printf("own pointer: %d, alive %d\n".ptr, n as c_int, alive());
+	printf("own pointer: %d, alive %d\n".ptr, n as c.int, alive());
 	let s = keys(90, 2);
 	let count = drop_all(s);
-	printf("own slice: %d, alive %d\n".ptr, count as c_int, alive());
+	printf("own slice: %d, alive %d\n".ptr, count as c.int, alive());
 }
 
 fn main() -> int

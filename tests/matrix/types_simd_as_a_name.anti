@@ -1,7 +1,9 @@
 //! `simd` is an ordinary name: of a constant, a type parameter, a parameter, a
 //! local, a field and a value of an enum.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 const simd: int = 1;
 
@@ -44,8 +46,8 @@ fn main() -> int
 	let v = Lanes { simd: 5, w: 6 };
 	v.simd += 1;
 	let h = Holder { n: 8 };
-	printf("%d %d %d\n".ptr, simd as c_int, v.simd as c_int, v.w as c_int);
-	printf("%d %d\n".ptr, first<int>(7) as c_int, doubled(4) as c_int);
-	printf("%d %d\n".ptr, h.next_of() as c_int, Width.simd as c_int);
+	printf("%d %d %d\n".ptr, simd as c.int, v.simd as c.int, v.w as c.int);
+	printf("%d %d\n".ptr, first<int>(7) as c.int, doubled(4) as c.int);
+	printf("%d %d\n".ptr, h.next_of() as c.int, Width.simd as c.int);
 	return 0;
 }

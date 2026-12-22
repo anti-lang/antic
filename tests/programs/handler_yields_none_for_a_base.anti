@@ -4,9 +4,10 @@
 //! An object then moves to its sub-object of the interface, in a `let` and in
 //! an assignment.
 
+import anti.c;
 import anti.lang;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 abstract class Counter
 {
@@ -47,10 +48,10 @@ fn make(k: int) -> *Kid may fail
 fn show(name: str, b: ?*Base)
 {
 	if let found = b {
-		printf("%.*s %d\n".ptr, name.len as c_int, name.ptr, found.n as c_int);
+		printf("%.*s %d\n".ptr, name.len as c.int, name.ptr, found.n as c.int);
 		delete(found);
 	} else {
-		printf("%.*s none\n".ptr, name.len as c_int, name.ptr);
+		printf("%.*s none\n".ptr, name.len as c.int, name.ptr);
 	}
 }
 
@@ -80,14 +81,14 @@ fn main() -> int
 		yield none;
 	};
 	if let counter = g {
-		printf("interface %d\n".ptr, counter.add(1) as c_int);
+		printf("interface %d\n".ptr, counter.add(1) as c.int);
 		delete(counter);
 	}
 	let h: ?*Counter = alloc Kid(5) catch e {
 		yield none;
 	};
 	if let counter = h {
-		printf("interface alloc %d\n".ptr, counter.add(1) as c_int);
+		printf("interface alloc %d\n".ptr, counter.add(1) as c.int);
 		delete(counter);
 	}
 	let i: ?*Counter = make(-3) catch e {
@@ -101,14 +102,14 @@ fn main() -> int
 		yield none;
 	};
 	if let counter = j {
-		printf("assigned %d\n".ptr, counter.add(1) as c_int);
+		printf("assigned %d\n".ptr, counter.add(1) as c.int);
 		delete(counter);
 	}
 	j = alloc Kid(8) catch e {
 		yield none;
 	};
 	if let counter = j {
-		printf("assigned alloc %d\n".ptr, counter.add(1) as c_int);
+		printf("assigned alloc %d\n".ptr, counter.add(1) as c.int);
 		delete(counter);
 	}
 	j = make(-1) catch e {

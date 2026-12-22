@@ -1,10 +1,12 @@
 //! A field of an `export struct` whose type is unknown gets the one message of
 //! the unknown type, and no message of the export rule.
 
+import anti.c;
+
 export struct Pair
 {
 	a: Nope,
-	b: c_int,
+	b: c.int,
 }
 
 fn main() -> int

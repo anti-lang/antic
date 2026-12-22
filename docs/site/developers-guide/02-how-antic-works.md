@@ -84,24 +84,31 @@ fn side() -> int { return 2; }
 //// An ordinary comment.
 ```
 
-The keywords are reserved everywhere: `abstract alloc as assert atomic break catch class concrete const continue defer delete destroy do dup else enum export extern fail false fn for free here if implements import inherits is let none pub return self size_of static struct super switch tests true try union while worker yield`. The names of the built-in types are keywords as well, `int` and `str` among them, and so are the C types from `c_char` to `c_wchar`. `thread` is reserved, and no rule of the grammar takes it.
+The keywords are reserved everywhere: `abstract alloc as assert break catch class concrete const continue defer delete do else enum export extern fail false fn for if implements import in inherits interface let none pub return self size_of struct switch tests true try union while yield`. "Reserved words" of `docs/anti-syntax-overview.md` names seven more that stay reserved for now.
 
 ```anti refused
 //! error: expected identifier
-let thread = 1;
+let class = 1;
 ```
 
-A contextual word is a keyword in one place and a name everywhere else. `packed`, `align`, `by`, `in`, `own`, `lent`, `keep`, `operator` and `allow` are such words. So are `fatal` after `catch`, `may fail` after a signature, `never` after `->`, and `link framework` and `link linux` at module level. "Reserved words" of `docs/anti-syntax-overview.md` lists every one with its place.
+The names of the types are no keywords. They are identifiers that `anti.lang` declares, and every module sees the names of `anti.lang` without an import. A declaration that reuses a type name is refused. The C types stand in the module `anti.c`, as `c.int`.
+
+```anti refused
+//! error: `int` is a type name of `anti.lang`
+let int = 1;
+```
+
+A contextual word is a keyword in one place and a name everywhere else. `packed`, `align`, `by`, `own`, `keep`, `operator`, `allow`, `super` and `worker` are such words. So are `fatal` after `catch`, `may fail` after a signature, `never` after `->`, and `link framework` at module level. "Reserved words" of `docs/anti-syntax-overview.md` lists every one with its place.
 
 The spelling `null` of C is refused with a message that names `none`, and a letter outside ASCII in a name is refused where it stands.
 
 ```anti refused
-//! error: `null` is `none` in Anti
+//! error: `null` is no word of Anti, write `none`
 let p: ?*int = null;
 ```
 
 ```anti refused
-//! error: unexpected character outside a literal
+//! error: a character outside ASCII stands in a literal or a comment alone
 let größe = 1;
 ```
 
@@ -144,7 +151,7 @@ pub class Square
 ```
 
 - The doc comment of `side` is one token of the kind `doc` that holds the whole comment, and so is the one of `area`.
-- `pub`, `fn` and `int` are keywords and `side` and `area` names.
+- `pub` and `fn` are keywords, and `side`, `area` and `int` are names.
 - The ordinary comment of line 11 gives no token, so the `{` of the body and the `return` of line 12 stand on two adjacent lines of the dump.
 
 The text of a `///` and a `//!` comment travels in the library file of the module, which `anti doc` reads to write its pages. `antic -c --strip-docs` writes the library file without the doc text.
@@ -182,8 +189,7 @@ For a C programmer:
 
 For a C++ programmer:
 
-- The contextual words, as `in`, `by` and `own`, are names wherever their construct does not stand. A variable may be called `own`.
-- `thread` is reserved, although no rule of the grammar takes it.
+- The contextual words, as `by` and `own`, are names wherever their construct does not stand. A variable may be called `own`.
 - A raw text is `r"..."` with every backslash kept, and `#"..."#` holds quotes.
 
 ## Walk-through program
@@ -222,10 +228,10 @@ one argument
 4:8   symbol   (
 4:9   ident    w
 4:10  symbol   :
-4:12  keyword  int
+4:12  ident    int
 ```
 
-`int` is a keyword, as every built-in type name is. A `//` comment produces no token, and a `///` doc comment is one token of the kind `doc`.
+`int` is an identifier, as every type name is, and the checker finds its declaration. A `//` comment produces no token, and a `///` doc comment is one token of the kind `doc`.
 
 ### Syntax tree
 
@@ -682,6 +688,6 @@ llvm-objdump -d walk.o
 
 The first command writes the dev module as `walk.s.ll`. The second writes the release module as bitcode, which `opt -S` prints as text without running a pass. The third leaves the object `walk.o` beside the executable, and `llvm-objdump -d` disassembles it.
 
-The test removes the `//!` lines of a block and writes `import anti.lang;` in front of a block that does not import it. A line number inside an excerpt counts the lines of that module.
+The test removes the `//!` lines of a block and writes `import anti.lang;` in front of a block that does not import it. The import changes nothing in what the block means. The imports of a block move to the front. A line number inside an excerpt counts the lines of that module.
 
 Where it lives: `compile`, `back_end`, `llvm_back_end` and `driver_run` of `src/antic/driver.c` hold the order of the steps. `src/antic/ir_print.c` writes the IR dumps and `src/antic/llvm_emit.c` with the three files `llvm_emit_*.c` the LLVM text. `src/antic/llvm_run.c` runs the tools, and `src/rt/start.c` starts a program.

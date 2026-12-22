@@ -1,7 +1,9 @@
 //! The binding of words, which `anti bind` wrote from `words.h`. Nothing in it
 //! is written by hand. Run `anti bind` again to change it.
 
-pub const none_: c_int = 3;
+import anti.c;
+
+pub const none_: c.int = 3;
 
 pub const PICK: self_ = self_.fn_;
 
@@ -15,14 +17,14 @@ pub enum self_
 
 pub struct type
 {
-	a: c_int,
+	a: c.int,
 	s: self_,
 }
 
 pub struct dup_
 {
-	x: c_int,
-	fn_: c_int,
+	x: c.int,
+	fn_: c.int,
 }
 
 pub extern fn take(t: ?*type, s: self_, d: dup_);

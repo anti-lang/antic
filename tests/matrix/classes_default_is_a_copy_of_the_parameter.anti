@@ -2,9 +2,10 @@
 //! with the parameter of the class as its argument. Each copy of the class
 //! takes the default with its own argument in place.
 
+import anti.c;
 import anti.lang;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 class Cell<T>
 {

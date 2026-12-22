@@ -4,9 +4,10 @@
 //! count of the errors alive, which `Counted` keeps. Each error prints its own
 //! delete, so a second delete shows as a second line.
 
+import anti.c;
 import anti.lang;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 class Counted inherits lang.Error
 {
@@ -25,7 +26,7 @@ class Counted inherits lang.Error
 	concrete fn destruct(self)
 	{
 		Counted.live.sub(1);
-		printf("deleted %d\n".ptr, self.code as c_int);
+		printf("deleted %d\n".ptr, self.code as c.int);
 	}
 }
 
@@ -54,7 +55,7 @@ fn plain(code: int) may fail
 /// Report the errors alive after one case, which is none.
 fn check(name: str)
 {
-	printf("%s live %d\n".ptr, name.ptr, Counted.live.load() as c_int);
+	printf("%s live %d\n".ptr, name.ptr, Counted.live.load() as c.int);
 }
 
 /// `fail` with a wrap of the error, which the caller deletes.
@@ -87,7 +88,7 @@ fn on_one_path(moves: bool) -> int
 		if moves {
 			keep(&h, e);
 		}
-		printf("moved %d\n".ptr, moves as c_int);
+		printf("moved %d\n".ptr, moves as c.int);
 	};
 	if h.held != none {
 		return 1;
@@ -122,22 +123,22 @@ fn by_return() -> ?*lang.Error
 fn main() -> int
 {
 	let a = by_fail() catch e {
-		printf("fail %d\n".ptr, e.code as c_int);
+		printf("fail %d\n".ptr, e.code as c.int);
 		yield 0;
 	};
 	check("fail");
-	printf("yield %d\n".ptr, by_yield() as c_int);
+	printf("yield %d\n".ptr, by_yield() as c.int);
 	check("yield");
-	printf("one path %d\n".ptr, on_one_path(true) as c_int);
+	printf("one path %d\n".ptr, on_one_path(true) as c.int);
 	check("one path moved");
-	printf("one path %d\n".ptr, on_one_path(false) as c_int);
+	printf("one path %d\n".ptr, on_one_path(false) as c.int);
 	check("one path kept");
-	printf("break %d\n".ptr, by_break() as c_int);
+	printf("break %d\n".ptr, by_break() as c.int);
 	check("break");
 	let r = by_return() else {
 		return 1;
 	};
-	printf("return %d\n".ptr, r.code as c_int);
+	printf("return %d\n".ptr, r.code as c.int);
 	delete(r);
 	check("return");
 	return a;

@@ -1,7 +1,9 @@
 //! An `extern` item is a function. A C constant declared after `extern` gets
 //! one message, at `const`.
 
-extern const LIMIT: c_int;
+import anti.c;
+
+extern const LIMIT: c.int;
 
 fn main() -> int
 {

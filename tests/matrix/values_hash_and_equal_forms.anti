@@ -2,9 +2,10 @@
 //! fields of one struct type with `operator fn hash` and `operator fn eq`. The
 //! program prints one line.
 
+import anti.c;
 import anti.lang;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 struct Key
 {
@@ -33,6 +34,6 @@ fn main() -> int
 	let a = Pair { left: Key { id: 1, note: 5 }, right: Key { id: 2, note: 6 } };
 	let b = Pair { left: Key { id: 1, note: 8 }, right: Key { id: 2, note: 9 } };
 	let c = Pair { left: Key { id: 9, note: 5 }, right: Key { id: 2, note: 6 } };
-	printf("struct fields %d %d %d\n".ptr, (a == b) as c_int, (a == c) as c_int, (a.hash() == b.hash()) as c_int);
+	printf("struct fields %d %d %d\n".ptr, (a == b) as c.int, (a == c) as c.int, (a.hash() == b.hash()) as c.int);
 	return 0;
 }

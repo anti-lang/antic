@@ -4,11 +4,13 @@
 //! elements of an array field each reach the next read in Anti. The test runs
 //! in release mode, where the loads and stores carry !tbaa.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
-extern fn memcpy(to: ?*byte, from: ?*byte, count: c_size_t) -> ?*byte;
-extern fn memset(to: ?*byte, value: c_int, count: c_size_t) -> ?*byte;
-extern fn qsort(base: ?*byte, count: c_size_t, size: c_size_t,
-	compare: fn(?*byte, ?*byte) -> c_int);
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
+extern fn memcpy(to: ?*byte, from: ?*byte, count: c.size_t) -> ?*byte;
+extern fn memset(to: ?*byte, value: c.int, count: c.size_t) -> ?*byte;
+extern fn qsort(base: ?*byte, count: c.size_t, size: c.size_t,
+	compare: fn(?*byte, ?*byte) -> c.int);
 
 struct Pair
 {
@@ -18,7 +20,7 @@ struct Pair
 
 struct Floats
 {
-	fs: [3]float,
+	fs: [3]f64,
 }
 
 struct Sorted
@@ -27,7 +29,7 @@ struct Sorted
 	values: [4]i32,
 }
 
-fn compare(x: ?*byte, y: ?*byte) -> c_int
+fn compare(x: ?*byte, y: ?*byte) -> c.int
 {
 	let a = x as *i32;
 	let b = y as *i32;
@@ -48,7 +50,7 @@ fn copied(ps: *Pair, from: *Pair) -> int
 	return ps.b;
 }
 
-fn cleared(fs: *[3]float) -> float
+fn cleared(fs: *[3]f64) -> f64
 {
 	(*fs)[1] = 2.5;
 	memset(fs as ?*byte, 0, 24);

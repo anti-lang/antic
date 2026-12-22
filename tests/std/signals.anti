@@ -1,10 +1,11 @@
 //! A program registers a function for a signal and raises it. The runtime calls
 //! the function on a thread of its own, so the function does what any other
 //! function may.
+import anti.c;
 import anti.io;
 import anti.os;
 
-extern fn raise(sig: c_int) -> c_int;
+extern fn raise(sig: c.int) -> c.int;
 
 extern fn anti_rt_atomic_load(address: ?*int, width: int) -> int;
 extern fn anti_rt_atomic_store(address: ?*int, width: int, value: int);
@@ -22,7 +23,7 @@ fn caught(sig: int)
 fn main() -> int
 {
 	os.on_signal(os.INTERRUPT, caught);
-	raise(os.INTERRUPT as c_int);
+	raise(os.INTERRUPT as c.int);
 	/* The runtime reads the pipe on a thread, so the program waits for
 	   the count to change. */
 	let spins = 0;

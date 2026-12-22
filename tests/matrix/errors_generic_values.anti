@@ -4,9 +4,10 @@
 //! value with `??` where there is none. Each line prints both outcomes of
 //! `settle` and the three of `chosen`.
 
+import anti.c;
 import anti.lang;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 struct Point
 {
@@ -139,110 +140,110 @@ fn main() -> int
 	let r3 = chosen<[]int>(0, numbers[0..2], numbers[0..3]);
 	let r4 = chosen<[]int>(1, numbers[0..2], numbers[0..3]);
 	let r5 = chosen<[]int>(2, numbers[0..2], numbers[0..3]);
-	printf("slice: %d %d, %d %d %d\n".ptr, r1.len as c_int,
-		r2.len as c_int,
-		r3.len as c_int,
-		r4.len as c_int,
-		r5.len as c_int);
+	printf("slice: %d %d, %d %d %d\n".ptr, r1.len as c.int,
+		r2.len as c.int,
+		r3.len as c.int,
+		r4.len as c.int,
+		r5.len as c.int);
 	let r6 = settle<[3]int>(true, [1, 2, 3], [4, 5, 6]);
 	let r7 = settle<[3]int>(false, [1, 2, 3], [4, 5, 6]);
 	let r8 = chosen<[3]int>(0, [1, 2, 3], [4, 5, 6]);
 	let r9 = chosen<[3]int>(1, [1, 2, 3], [4, 5, 6]);
 	let r10 = chosen<[3]int>(2, [1, 2, 3], [4, 5, 6]);
-	printf("fixed array: %d %d, %d %d %d\n".ptr, r6[2] as c_int,
-		r7[2] as c_int,
-		r8[2] as c_int,
-		r9[2] as c_int,
-		r10[2] as c_int);
+	printf("fixed array: %d %d, %d %d %d\n".ptr, r6[2] as c.int,
+		r7[2] as c.int,
+		r8[2] as c.int,
+		r9[2] as c.int,
+		r10[2] as c.int);
 	let r11 = settle<*int>(true, &one, &two);
 	let r12 = settle<*int>(false, &one, &two);
 	let r13 = chosen<*int>(0, &one, &two);
 	let r14 = chosen<*int>(1, &one, &two);
 	let r15 = chosen<*int>(2, &one, &two);
-	printf("pointer: %d %d, %d %d %d\n".ptr, *r11 as c_int,
-		*r12 as c_int,
-		*r13 as c_int,
-		*r14 as c_int,
-		*r15 as c_int);
+	printf("pointer: %d %d, %d %d %d\n".ptr, *r11 as c.int,
+		*r12 as c.int,
+		*r13 as c.int,
+		*r14 as c.int,
+		*r15 as c.int);
 	let r16 = settle<(int, int)>(true, (1, 2), (3, 4));
 	let r17 = settle<(int, int)>(false, (1, 2), (3, 4));
 	let r18 = chosen<(int, int)>(0, (1, 2), (3, 4));
 	let r19 = chosen<(int, int)>(1, (1, 2), (3, 4));
 	let r20 = chosen<(int, int)>(2, (1, 2), (3, 4));
-	printf("tuple: %d %d, %d %d %d\n".ptr, r16.1 as c_int,
-		r17.1 as c_int,
-		r18.1 as c_int,
-		r19.1 as c_int,
-		r20.1 as c_int);
+	printf("tuple: %d %d, %d %d %d\n".ptr, r16.1 as c.int,
+		r17.1 as c.int,
+		r18.1 as c.int,
+		r19.1 as c.int,
+		r20.1 as c.int);
 	let r21 = settle<Point>(true, Point { x: 1, y: 2 }, Point { x: 3, y: 4 });
 	let r22 = settle<Point>(false, Point { x: 1, y: 2 }, Point { x: 3, y: 4 });
 	let r23 = chosen<Point>(0, Point { x: 1, y: 2 }, Point { x: 3, y: 4 });
 	let r24 = chosen<Point>(1, Point { x: 1, y: 2 }, Point { x: 3, y: 4 });
 	let r25 = chosen<Point>(2, Point { x: 1, y: 2 }, Point { x: 3, y: 4 });
-	printf("struct: %d %d, %d %d %d\n".ptr, r21.y as c_int,
-		r22.y as c_int,
-		r23.y as c_int,
-		r24.y as c_int,
-		r25.y as c_int);
+	printf("struct: %d %d, %d %d %d\n".ptr, r21.y as c.int,
+		r22.y as c.int,
+		r23.y as c.int,
+		r24.y as c.int,
+		r25.y as c.int);
 	let r26 = settle<Record>(true, Record { tag: 1, n: 2 }, Record { tag: 3, n: 4 });
 	let r27 = settle<Record>(false, Record { tag: 1, n: 2 }, Record { tag: 3, n: 4 });
 	let r28 = chosen<Record>(0, Record { tag: 1, n: 2 }, Record { tag: 3, n: 4 });
 	let r29 = chosen<Record>(1, Record { tag: 1, n: 2 }, Record { tag: 3, n: 4 });
 	let r30 = chosen<Record>(2, Record { tag: 1, n: 2 }, Record { tag: 3, n: 4 });
-	printf("packed struct: %d %d, %d %d %d\n".ptr, r26.n as c_int,
-		r27.n as c_int,
-		r28.n as c_int,
-		r29.n as c_int,
-		r30.n as c_int);
+	printf("packed struct: %d %d, %d %d %d\n".ptr, r26.n as c.int,
+		r27.n as c.int,
+		r28.n as c.int,
+		r29.n as c.int,
+		r30.n as c.int);
 	let r36 = settle<Word>(true, Word { n: 7 }, Word { n: 8 });
 	let r37 = settle<Word>(false, Word { n: 7 }, Word { n: 8 });
 	let r38 = chosen<Word>(0, Word { n: 7 }, Word { n: 8 });
 	let r39 = chosen<Word>(1, Word { n: 7 }, Word { n: 8 });
 	let r40 = chosen<Word>(2, Word { n: 7 }, Word { n: 8 });
-	printf("union: %d %d, %d %d %d\n".ptr, r36.n as c_int,
-		r37.n as c_int,
-		r38.n as c_int,
-		r39.n as c_int,
-		r40.n as c_int);
+	printf("union: %d %d, %d %d %d\n".ptr, r36.n as c.int,
+		r37.n as c.int,
+		r38.n as c.int,
+		r39.n as c.int,
+		r40.n as c.int);
 	let r41 = settle<Level>(true, Level.High, Level.Low);
 	let r42 = settle<Level>(false, Level.High, Level.Low);
 	let r43 = chosen<Level>(0, Level.High, Level.Low);
 	let r44 = chosen<Level>(1, Level.High, Level.Low);
 	let r45 = chosen<Level>(2, Level.High, Level.Low);
-	printf("enum: %d %d, %d %d %d\n".ptr, r41 as c_int,
-		r42 as c_int,
-		r43 as c_int,
-		r44 as c_int,
-		r45 as c_int);
+	printf("enum: %d %d, %d %d %d\n".ptr, r41 as c.int,
+		r42 as c.int,
+		r43 as c.int,
+		r44 as c.int,
+		r45 as c.int);
 	let r51 = settle<fn(int) -> int>(true, twice, thrice);
 	let r52 = settle<fn(int) -> int>(false, twice, thrice);
 	let r53 = chosen<fn(int) -> int>(0, twice, thrice);
 	let r54 = chosen<fn(int) -> int>(1, twice, thrice);
 	let r55 = chosen<fn(int) -> int>(2, twice, thrice);
-	printf("function value: %d %d, %d %d %d\n".ptr, r51(5) as c_int,
-		r52(5) as c_int,
-		r53(5) as c_int,
-		r54(5) as c_int,
-		r55(5) as c_int);
+	printf("function value: %d %d, %d %d %d\n".ptr, r51(5) as c.int,
+		r52(5) as c.int,
+		r53(5) as c.int,
+		r54(5) as c.int,
+		r55(5) as c.int);
 	let r56 = settle<fn(int) -> int may fail>(true, failing, passing);
 	let r57 = settle<fn(int) -> int may fail>(false, failing, passing);
 	let r58 = chosen<fn(int) -> int may fail>(0, failing, passing);
 	let r59 = chosen<fn(int) -> int may fail>(1, failing, passing);
 	let r60 = chosen<fn(int) -> int may fail>(2, failing, passing);
-	printf("may-fail function value: %d %d, %d %d %d\n".ptr, result_of(r56) as c_int,
-		result_of(r57) as c_int,
-		result_of(r58) as c_int,
-		result_of(r59) as c_int,
-		result_of(r60) as c_int);
+	printf("may-fail function value: %d %d, %d %d %d\n".ptr, result_of(r56) as c.int,
+		result_of(r57) as c.int,
+		result_of(r58) as c.int,
+		result_of(r59) as c.int,
+		result_of(r60) as c.int);
 	let r61 = settle<Plain>(true, Plain { n: 11 }, Plain { n: 12 });
 	let r62 = settle<Plain>(false, Plain { n: 11 }, Plain { n: 12 });
 	let r63 = chosen<Plain>(0, Plain { n: 11 }, Plain { n: 12 });
 	let r64 = chosen<Plain>(1, Plain { n: 11 }, Plain { n: 12 });
 	let r65 = chosen<Plain>(2, Plain { n: 11 }, Plain { n: 12 });
-	printf("class: %d %d, %d %d %d\n".ptr, r61.n as c_int,
-		r62.n as c_int,
-		r63.n as c_int,
-		r64.n as c_int,
-		r65.n as c_int);
+	printf("class: %d %d, %d %d %d\n".ptr, r61.n as c.int,
+		r62.n as c.int,
+		r63.n as c.int,
+		r64.n as c.int,
+		r65.n as c.int);
 	return 0;
 }

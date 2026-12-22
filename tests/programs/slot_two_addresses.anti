@@ -2,7 +2,9 @@
 //! Scalar replacement must keep both slots in memory, since q holds either
 //! address. S18 of the second audit printed `1 1`.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 struct Pair
 {
@@ -25,6 +27,6 @@ fn main() -> int
 {
 	let first = pick(true, 1, 2);
 	let second = pick(false, 1, 2);
-	printf("%d %d\n".ptr, first as c_int, second as c_int);
+	printf("%d %d\n".ptr, first as c.int, second as c.int);
 	return 0;
 }

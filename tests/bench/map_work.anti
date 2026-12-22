@@ -4,9 +4,10 @@
 //! with a table laid out and grown as `EntryTable<E>` of `anti.collection` does
 //! it.
 
+import anti.c;
 import anti.collection.{Map};
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 /// The key of entry `i` on round `r`, spread over the integers.
 fn key(i: int, r: int) -> int

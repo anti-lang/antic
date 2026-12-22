@@ -2,7 +2,9 @@
 //! has the type of the second parameter, which a literal takes as a variable
 //! does.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 class Money
 {
@@ -30,6 +32,6 @@ fn main() -> int
 	let twice = m * 2;
 	let v = Vec { x: 3 };
 	let moved = v << 2;
-	printf("%d %d\n".ptr, twice.cents as c_int, moved.x as c_int);
+	printf("%d %d\n".ptr, twice.cents as c.int, moved.x as c.int);
 	return 0;
 }

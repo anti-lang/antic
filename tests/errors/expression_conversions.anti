@@ -94,7 +94,7 @@ fn main() -> int
 	if let found = m {
 		let fi: int = found;
 	}
-	let q = !missing;
+	let q = !nothing;
 	let r = &pair()[0];
 	let s = true as f64;
 	let u: u32 = 3;

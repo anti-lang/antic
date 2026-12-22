@@ -1,7 +1,9 @@
 //! `x.hash()` on a value of a type parameter whose constraint is an interface
 //! that declares `hash`. The call goes to the function of the interface.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 abstract class Hashed
 {
@@ -31,6 +33,6 @@ fn of<T: Hashed>(x: T) -> u64
 
 fn main() -> int
 {
-	printf("%d\n".ptr, of<Seven>(Seven { n: 1 }) as c_int);
+	printf("%d\n".ptr, of<Seven>(Seven { n: 1 }) as c.int);
 	return 0;
 }

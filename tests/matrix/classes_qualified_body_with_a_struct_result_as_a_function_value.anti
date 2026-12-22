@@ -4,7 +4,9 @@
 //! table, so a class below that replaces the body is honoured, and the struct
 //! comes back through it.
 
-extern fn printf(fmt: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(fmt: ?*byte, ...) -> c.int;
 
 struct Point
 {
@@ -46,9 +48,9 @@ fn main() -> int
 	let a = named(h, 2);
 	let b = named(p, 3);
 	let c = Hand.spot(p, 4);
-	printf("%d %d %d\n".ptr, a.x as c_int, a.y as c_int, a.z as c_int);
-	printf("%d %d %d\n".ptr, b.x as c_int, b.y as c_int, b.z as c_int);
-	printf("%d %d %d\n".ptr, c.x as c_int, c.y as c_int, c.z as c_int);
+	printf("%d %d %d\n".ptr, a.x as c.int, a.y as c.int, a.z as c.int);
+	printf("%d %d %d\n".ptr, b.x as c.int, b.y as c.int, b.z as c.int);
+	printf("%d %d %d\n".ptr, c.x as c.int, c.y as c.int, c.z as c.int);
 	delete(h);
 	delete(p);
 	return 0;

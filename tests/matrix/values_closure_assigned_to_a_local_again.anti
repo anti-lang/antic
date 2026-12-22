@@ -2,7 +2,9 @@
 //! captures a variable of the same block in `same_block`, and one of a block
 //! further in than the first captured in `inner_block`.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 fn same_block() -> int
 {
@@ -34,7 +36,7 @@ fn inner_block() -> int
 
 fn main() -> int
 {
-	printf("same block %d\n".ptr, same_block() as c_int);
-	printf("inner block %d\n".ptr, inner_block() as c_int);
+	printf("same block %d\n".ptr, same_block() as c.int);
+	printf("inner block %d\n".ptr, inner_block() as c.int);
 	return 0;
 }

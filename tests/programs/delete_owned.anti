@@ -9,7 +9,9 @@
 //! local whose inline field needs a teardown is torn down at the end of its
 //! block.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 class Leaf
 {
@@ -18,7 +20,7 @@ class Leaf
 
 	concrete fn destruct(self)
 	{
-		printf("destruct Leaf %d\n".ptr, self.n as c_int);
+		printf("destruct Leaf %d\n".ptr, self.n as c.int);
 	}
 }
 
@@ -39,7 +41,7 @@ class Tag
 
 	concrete fn destruct(self)
 	{
-		printf("destruct Tag %d\n".ptr, self.id as c_int);
+		printf("destruct Tag %d\n".ptr, self.id as c.int);
 	}
 }
 
@@ -50,7 +52,7 @@ class Part
 
 	concrete fn destruct(self)
 	{
-		printf("destruct Part %d\n".ptr, self.n as c_int);
+		printf("destruct Part %d\n".ptr, self.n as c.int);
 	}
 }
 
@@ -63,7 +65,7 @@ class Outer
 
 	concrete fn destruct(self)
 	{
-		printf("destruct Outer %d\n".ptr, self.n as c_int);
+		printf("destruct Outer %d\n".ptr, self.n as c.int);
 	}
 }
 
@@ -74,7 +76,7 @@ class Item
 
 	concrete fn destruct(self)
 	{
-		printf("destruct Item %d\n".ptr, self.n as c_int);
+		printf("destruct Item %d\n".ptr, self.n as c.int);
 	}
 }
 
@@ -123,8 +125,8 @@ fn main() -> int
 		let c_extra_leaf = c.extra.leaf else { return 21; };
 		c_extra_leaf.n = 90;
 		let o_part_leaf = o.part.leaf else { return 22; };
-		printf("%d %d %d\n".ptr, (c.part.leaf != o.part.leaf) as c_int,
-			(c.extra.leaf != o.extra.leaf) as c_int, o_part_leaf.n as c_int);
+		printf("%d %d %d\n".ptr, (c.part.leaf != o.part.leaf) as c.int,
+			(c.extra.leaf != o.extra.leaf) as c.int, o_part_leaf.n as c.int);
 	}
 	delete(o);
 
@@ -138,14 +140,14 @@ fn main() -> int
 		twin_leaf.n = 130;
 		twin_shelf.items[1].n = 140;
 		let shelf_leaf = shelf.items[0].leaf else { return 24; };
-		printf("%d %d\n".ptr, (twin_shelf.items[0].leaf != shelf.items[0].leaf) as c_int,
-			shelf_leaf.n as c_int);
+		printf("%d %d\n".ptr, (twin_shelf.items[0].leaf != shelf.items[0].leaf) as c.int,
+			shelf_leaf.n as c.int);
 	}
 	delete(shelf);
 
 	{
 		let p = Plain { part: Part { n: 10, leaf: alloc Leaf { n: 11 } } };
-		printf("block %d\n".ptr, p.part.n as c_int);
+		printf("block %d\n".ptr, p.part.n as c.int);
 	}
 	return 0;
 }

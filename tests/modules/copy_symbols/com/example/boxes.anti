@@ -1,12 +1,13 @@
 //! A generic box of a library module and a function that makes a copy of it.
 
+import anti.c;
 import anti.lang;
 
 /// Up to eight values and their count.
 pub class Box<T>
 {
 	pub items: [8]T,
-	pub count: c_int = 0,
+	pub count: c.int = 0,
 
 	/// Put a value in.
 	pub fn add(self, value: T)
@@ -19,7 +20,7 @@ pub class Box<T>
 /// A box that holds 5, as an object.
 pub fn made() -> *Object
 {
-	let b = alloc Box<c_int> { items: [0; 8] };
+	let b = alloc Box<c.int> { items: [0; 8] };
 	b.add(5);
 	return b;
 }

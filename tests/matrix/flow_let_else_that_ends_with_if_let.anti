@@ -1,7 +1,9 @@
 //! The `else` of a `let` leaves. An `if let` whose block and whose `else` both
 //! return is a statement that leaves.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 fn half(n: int) -> ?int
 {
@@ -33,6 +35,6 @@ fn pick(n: int) -> int
 
 fn main() -> int
 {
-	printf("%d %d %d\n".ptr, pick(7) as c_int, pick(6) as c_int, pick(5) as c_int);
+	printf("%d %d %d\n".ptr, pick(7) as c.int, pick(6) as c.int, pick(5) as c.int);
 	return 0;
 }

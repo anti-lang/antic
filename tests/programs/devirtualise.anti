@@ -3,7 +3,9 @@
 //! `program_devirtualise_dev` runs this program in dev mode, and both print the
 //! same line.
 
-extern fn printf(fmt: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(fmt: ?*byte, ...) -> c.int;
 
 abstract class Speaker
 {
@@ -78,7 +80,7 @@ fn main() -> int
 	let counted = count(&k);
 	let first = value(&b);
 	let second = value(&e);
-	printf("%d %d %d %d\n".ptr, spoken as c_int, counted as c_int,
-		first as c_int, second as c_int);
+	printf("%d %d %d %d\n".ptr, spoken as c.int, counted as c.int,
+		first as c.int, second as c.int);
 	return 0;
 }

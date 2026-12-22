@@ -4,10 +4,11 @@
 //! pythagoras-tree does. It needs the library files of tree.geometry and
 //! tree.tuning of the copy in build/pythagoras-tree under -I.
 
+import anti.c;
 import tree.geometry;
 import tree.tuning;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 fn main() -> int
 {

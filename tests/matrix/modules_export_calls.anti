@@ -5,9 +5,10 @@
 //! class at module level. Each place is a function of its own, and the program
 //! prints one line per place and input.
 
+import anti.c;
 import anti.lang;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 class Task
 {
@@ -20,12 +21,12 @@ struct Env
 	task: *Task,
 }
 
-export const MATRIX_STEP: c_int = 3;
+export const MATRIX_STEP: c.int = 3;
 
 export struct MatrixPair
 {
-	a: c_int,
-	b: c_int,
+	a: c.int,
+	b: c.int,
 }
 
 export union MatrixWord
@@ -34,16 +35,16 @@ export union MatrixWord
 	low: u8,
 }
 
-export fn matrix_sum(p: MatrixPair) -> c_int
+export fn matrix_sum(p: MatrixPair) -> c.int
 {
 	return p.a + p.b;
 }
 
 export class MatrixMeter
 {
-	pub total: c_int = 0,
+	pub total: c.int = 0,
 
-	pub fn add(self, n: c_int) -> c_int
+	pub fn add(self, n: c.int) -> c.int
 	{
 		self.total += n;
 		return self.total;
@@ -52,11 +53,11 @@ export class MatrixMeter
 
 export struct MatrixSpan
 {
-	low: c_int,
-	high: c_int,
+	low: c.int,
+	high: c.int,
 }
 
-export fn matrix_width(s: MatrixSpan) -> c_int
+export fn matrix_width(s: MatrixSpan) -> c.int
 {
 	return s.high - s.low;
 }
@@ -64,12 +65,12 @@ export fn matrix_width(s: MatrixSpan) -> c_int
 fn in_function(e: *Env, k: int) -> int
 {
 	let acc = 0;
-	let p = MatrixPair { a: k as c_int, b: MATRIX_STEP };
+	let p = MatrixPair { a: k as c.int, b: MATRIX_STEP };
 	acc += matrix_sum(p) as int;
 	let w = MatrixWord { whole: 0x0100 + k as u32 };
 	acc += w.low as int * 10;
 	let meter = MatrixMeter { };
-	meter.add(k as c_int);
+	meter.add(k as c.int);
 	acc += meter.add(MATRIX_STEP) as int * 100;
 	acc += matrix_width(MatrixSpan { low: 1, high: 5 }) as int * 1000;
 	return acc;
@@ -82,12 +83,12 @@ class Host
 	pub fn in_method(self, e: *Env, k: int) -> int
 	{
 		let acc = self.base;
-		let p = MatrixPair { a: k as c_int, b: MATRIX_STEP };
+		let p = MatrixPair { a: k as c.int, b: MATRIX_STEP };
 		acc += matrix_sum(p) as int;
 		let w = MatrixWord { whole: 0x0100 + k as u32 };
 		acc += w.low as int * 10;
 		let meter = MatrixMeter { };
-		meter.add(k as c_int);
+		meter.add(k as c.int);
 		acc += meter.add(MATRIX_STEP) as int * 100;
 		acc += matrix_width(MatrixSpan { low: 1, high: 5 }) as int * 1000;
 		return acc;
@@ -99,12 +100,12 @@ fn in_loop(e: *Env, k: int) -> int
 	let acc = 0;
 	for turn in 0..2 {
 		acc += turn;
-		let p = MatrixPair { a: k as c_int, b: MATRIX_STEP };
+		let p = MatrixPair { a: k as c.int, b: MATRIX_STEP };
 		acc += matrix_sum(p) as int;
 		let w = MatrixWord { whole: 0x0100 + k as u32 };
 		acc += w.low as int * 10;
 		let meter = MatrixMeter { };
-		meter.add(k as c_int);
+		meter.add(k as c.int);
 		acc += meter.add(MATRIX_STEP) as int * 100;
 		acc += matrix_width(MatrixSpan { low: 1, high: 5 }) as int * 1000;
 	}
@@ -117,12 +118,12 @@ fn in_arm(e: *Env, k: int) -> int
 	switch k {
 		100 => acc = -5,
 		else => {
-			let p = MatrixPair { a: k as c_int, b: MATRIX_STEP };
+			let p = MatrixPair { a: k as c.int, b: MATRIX_STEP };
 			acc += matrix_sum(p) as int;
 			let w = MatrixWord { whole: 0x0100 + k as u32 };
 			acc += w.low as int * 10;
 			let meter = MatrixMeter { };
-			meter.add(k as c_int);
+			meter.add(k as c.int);
 			acc += meter.add(MATRIX_STEP) as int * 100;
 			acc += matrix_width(MatrixSpan { low: 1, high: 5 }) as int * 1000;
 		},
@@ -142,12 +143,12 @@ fn in_if_let(e: *Env, start: int) -> int
 {
 	let acc = 0;
 	if let k = hold(start) {
-		let p = MatrixPair { a: k as c_int, b: MATRIX_STEP };
+		let p = MatrixPair { a: k as c.int, b: MATRIX_STEP };
 		acc += matrix_sum(p) as int;
 		let w = MatrixWord { whole: 0x0100 + k as u32 };
 		acc += w.low as int * 10;
 		let meter = MatrixMeter { };
-		meter.add(k as c_int);
+		meter.add(k as c.int);
 		acc += meter.add(MATRIX_STEP) as int * 100;
 		acc += matrix_width(MatrixSpan { low: 1, high: 5 }) as int * 1000;
 	} else {
@@ -161,12 +162,12 @@ fn in_defer(e: *Env, k: int, out: *int)
 	let acc = 0;
 	defer *out = acc;
 	defer {
-		let p = MatrixPair { a: k as c_int, b: MATRIX_STEP };
+		let p = MatrixPair { a: k as c.int, b: MATRIX_STEP };
 		acc += matrix_sum(p) as int;
 		let w = MatrixWord { whole: 0x0100 + k as u32 };
 		acc += w.low as int * 10;
 		let meter = MatrixMeter { };
-		meter.add(k as c_int);
+		meter.add(k as c.int);
 		acc += meter.add(MATRIX_STEP) as int * 100;
 		acc += matrix_width(MatrixSpan { low: 1, high: 5 }) as int * 1000;
 	}
@@ -182,12 +183,12 @@ fn in_catch(e: *Env, k: int) -> int
 {
 	let acc = 0;
 	always() catch {
-		let p = MatrixPair { a: k as c_int, b: MATRIX_STEP };
+		let p = MatrixPair { a: k as c.int, b: MATRIX_STEP };
 		acc += matrix_sum(p) as int;
 		let w = MatrixWord { whole: 0x0100 + k as u32 };
 		acc += w.low as int * 10;
 		let meter = MatrixMeter { };
-		meter.add(k as c_int);
+		meter.add(k as c.int);
 		acc += meter.add(MATRIX_STEP) as int * 100;
 		acc += matrix_width(MatrixSpan { low: 1, high: 5 }) as int * 1000;
 	};
@@ -203,12 +204,12 @@ fn in_closure(e: *Env, start: int) -> int
 {
 	let acc = 0;
 	apply(start, fn(k) {
-		let p = MatrixPair { a: k as c_int, b: MATRIX_STEP };
+		let p = MatrixPair { a: k as c.int, b: MATRIX_STEP };
 		acc += matrix_sum(p) as int;
 		let w = MatrixWord { whole: 0x0100 + k as u32 };
 		acc += w.low as int * 10;
 		let meter = MatrixMeter { };
-		meter.add(k as c_int);
+		meter.add(k as c.int);
 		acc += meter.add(MATRIX_STEP) as int * 100;
 		acc += matrix_width(MatrixSpan { low: 1, high: 5 }) as int * 1000;
 	});
@@ -219,12 +220,12 @@ worker fn in_worker(t: *Task) -> int
 {
 	let k = t.n;
 	let acc = 0;
-	let p = MatrixPair { a: k as c_int, b: MATRIX_STEP };
+	let p = MatrixPair { a: k as c.int, b: MATRIX_STEP };
 	acc += matrix_sum(p) as int;
 	let w = MatrixWord { whole: 0x0100 + k as u32 };
 	acc += w.low as int * 10;
 	let meter = MatrixMeter { };
-	meter.add(k as c_int);
+	meter.add(k as c.int);
 	acc += meter.add(MATRIX_STEP) as int * 100;
 	acc += matrix_width(MatrixSpan { low: 1, high: 5 }) as int * 1000;
 	return acc;
@@ -241,12 +242,12 @@ fn run_worker(e: *Env, k: int) -> int
 fn in_generic<T>(e: *Env, k: int) -> int
 {
 	let acc = size_of(T) as int * 10000;
-	let p = MatrixPair { a: k as c_int, b: MATRIX_STEP };
+	let p = MatrixPair { a: k as c.int, b: MATRIX_STEP };
 	acc += matrix_sum(p) as int;
 	let w = MatrixWord { whole: 0x0100 + k as u32 };
 	acc += w.low as int * 10;
 	let meter = MatrixMeter { };
-	meter.add(k as c_int);
+	meter.add(k as c.int);
 	acc += meter.add(MATRIX_STEP) as int * 100;
 	acc += matrix_width(MatrixSpan { low: 1, high: 5 }) as int * 1000;
 	return acc;
@@ -259,12 +260,12 @@ class Inner
 	pub fn run(self, e: *Env, k: int) -> int
 	{
 		let acc = self.base;
-		let p = MatrixPair { a: k as c_int, b: MATRIX_STEP };
+		let p = MatrixPair { a: k as c.int, b: MATRIX_STEP };
 		acc += matrix_sum(p) as int;
 		let w = MatrixWord { whole: 0x0100 + k as u32 };
 		acc += w.low as int * 10;
 		let meter = MatrixMeter { };
-		meter.add(k as c_int);
+		meter.add(k as c.int);
 		acc += meter.add(MATRIX_STEP) as int * 100;
 		acc += matrix_width(MatrixSpan { low: 1, high: 5 }) as int * 1000;
 		return acc;
@@ -288,19 +289,19 @@ fn main() -> int
 	let host = Host { base: 0 };
 	let outer = Outer { };
 	for k in 1..3 {
-		printf("function %d %d\n".ptr, k as c_int, in_function(e, k) as c_int);
-		printf("method %d %d\n".ptr, k as c_int, host.in_method(e, k) as c_int);
-		printf("loop %d %d\n".ptr, k as c_int, in_loop(e, k) as c_int);
-		printf("arm %d %d\n".ptr, k as c_int, in_arm(e, k) as c_int);
-		printf("if_let %d %d\n".ptr, k as c_int, in_if_let(e, k) as c_int);
+		printf("function %d %d\n".ptr, k as c.int, in_function(e, k) as c.int);
+		printf("method %d %d\n".ptr, k as c.int, host.in_method(e, k) as c.int);
+		printf("loop %d %d\n".ptr, k as c.int, in_loop(e, k) as c.int);
+		printf("arm %d %d\n".ptr, k as c.int, in_arm(e, k) as c.int);
+		printf("if_let %d %d\n".ptr, k as c.int, in_if_let(e, k) as c.int);
 		let deferred = 0;
 		in_defer(e, k, &deferred);
-		printf("defer %d %d\n".ptr, k as c_int, deferred as c_int);
-		printf("catch %d %d\n".ptr, k as c_int, in_catch(e, k) as c_int);
-		printf("closure %d %d\n".ptr, k as c_int, in_closure(e, k) as c_int);
-		printf("worker %d %d\n".ptr, k as c_int, run_worker(e, k) as c_int);
-		printf("generic %d %d\n".ptr, k as c_int, in_generic<i32>(e, k) as c_int);
-		printf("nested %d %d\n".ptr, k as c_int, outer.go(e, k) as c_int);
+		printf("defer %d %d\n".ptr, k as c.int, deferred as c.int);
+		printf("catch %d %d\n".ptr, k as c.int, in_catch(e, k) as c.int);
+		printf("closure %d %d\n".ptr, k as c.int, in_closure(e, k) as c.int);
+		printf("worker %d %d\n".ptr, k as c.int, run_worker(e, k) as c.int);
+		printf("generic %d %d\n".ptr, k as c.int, in_generic<i32>(e, k) as c.int);
+		printf("nested %d %d\n".ptr, k as c.int, outer.go(e, k) as c.int);
 	}
 	free(e);
 	delete(task);

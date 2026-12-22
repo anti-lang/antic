@@ -396,14 +396,16 @@ antic: src/com/example/shapes.antl has format version 92, and antic reads versio
 
 ### How antic builds it
 
-`antic -c` runs the front end and the lowering, and stops before the back end. What it writes is what the back end would have read: the IR of each function as lowering left it, before any optimization. The program below holds a struct whose layout differs between the targets, since `c_long` is 8 bytes on Linux and 4 on Windows.
+`antic -c` runs the front end and the lowering, and stops before the back end. What it writes is what the back end would have read: the IR of each function as lowering left it, before any optimization. The program below holds a struct whose layout differs between the targets, since `c.long` is 8 bytes on Linux and 4 on Windows.
 
 ```anti
 //! name: sizes
+import anti.c;
+
 export struct Entry
 {
-	key: c_long,
-	value: c_int,
+	key: c.long,
+	value: c.int,
 }
 
 export fn second(e: *Entry) -> int
@@ -422,7 +424,7 @@ b0:
 ```
 
 - `size_of sizes.Entry` and `offset_of sizes.Entry.value` are symbols and no numbers. The IR is the same for every target.
-- The load reads an `i32`, the `c_int` field, at the offset the back end will give it.
+- The load reads an `i32`, the `c.int` field, at the offset the back end will give it.
 
 The back end lays out `Entry` for its target and folds the symbols. On linux-x86_64 the field stands at 8 and the struct is 16 bytes:
 
@@ -471,7 +473,7 @@ For a Java programmer:
 For a C programmer:
 
 - No header is written by hand and none is compiled again. The interface comes from the source, and an import reads it in one pass.
-- One file serves every target, so a `c_long` field has its offset per target in the back end, never in the file.
+- One file serves every target, so a `c.long` field has its offset per target in the back end, never in the file.
 
 For a C++ programmer:
 
@@ -986,7 +988,7 @@ The page is plain HTML with seven class names and no styling: `doc`, `index`, `i
 
 Three facts of the page follow from how the tool reads a module.
 
-- A signature is written from the checked interface, with each type as the source spells it. `f64` stays `f64`, and `float`, its other name, stays `float`.
+- A signature is written from the checked interface, with each type as the source spells it. `i64` stays `i64`, and `int`, its other name, stays `int`.
 - A code span that names an item of the module becomes a link to it. The parameter `metres` of `feet` links to the function `metres`, since the tool matches the name alone.
 - An `anti` block of a doc comment becomes a `pre` of class `code`.
 

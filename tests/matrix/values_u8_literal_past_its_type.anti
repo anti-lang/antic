@@ -1,0 +1,9 @@
+//! An integer literal that does not fit its type is refused.
+
+// [L-5]
+
+fn main() -> int
+{
+	let a: u8 = 300;
+	return 0;
+}

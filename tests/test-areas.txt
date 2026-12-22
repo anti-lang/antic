@@ -483,6 +483,7 @@ test error_(regex|pattern|patch|text_equal|text_older) patterns std-regex librar
 test error_(text_builder|text_to) std-text library
 test error_(lang|source|stale) library std-lang
 test error_(format|hex) text
+test error_here errors
 test error_(call|caller|construct|class|concrete|abstract|inherits|member|private|static|qualified|overloads|refused_base|hooks|defaults|function_named) classes
 test error_(closures|function_not|anonymous) closures
 test error_(copies|copy|delete|deref|lent|literal_moves|own|walk_lent|walk_copy|if_let_moves) ownership

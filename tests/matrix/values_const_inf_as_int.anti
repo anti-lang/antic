@@ -3,7 +3,7 @@
 
 fn main() -> int
 {
-	const INF: float = 1.0 / 0.0;
+	const INF: f64 = 1.0 / 0.0;
 	let a = INF as int;
 	return 0;
 }

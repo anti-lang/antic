@@ -1,7 +1,9 @@
 //! `snapshot` is a name: a struct, a field, a parameter and a local carry it, a
 //! closure captures it, and a statement that starts with it is an assignment.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 struct snapshot
 {
@@ -24,6 +26,6 @@ fn main() -> int
 	let snapshot = twice(s.snapshot);
 	snapshot = snapshot + 1;
 	let got = run(fn(n) { return n + snapshot; });
-	printf("snapshot %d %d\n".ptr, snapshot as c_int, got as c_int);
+	printf("snapshot %d %d\n".ptr, snapshot as c.int, got as c.int);
 	return 0;
 }

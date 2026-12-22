@@ -6,9 +6,10 @@
 
 // [S-21]
 
+import anti.c;
 import anti.lang;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 fn risky(n: int) -> int may fail
 {
@@ -63,16 +64,16 @@ fn main() -> int
 	let got = build(2, false, &log) catch {
 		yield -1;
 	};
-	printf("fail %d %d\n".ptr, got as c_int, log as c_int);
+	printf("fail %d %d\n".ptr, got as c.int, log as c.int);
 	log = 0;
 	got = build(2, true, &log) catch {
 		yield -2;
 	};
-	printf("try %d %d\n".ptr, got as c_int, log as c_int);
+	printf("try %d %d\n".ptr, got as c.int, log as c.int);
 	log = 0;
 	got = build(9, false, &log) catch {
 		yield -3;
 	};
-	printf("return %d %d\n".ptr, got as c_int, log as c_int);
+	printf("return %d %d\n".ptr, got as c.int, log as c.int);
 	return 0;
 }

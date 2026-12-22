@@ -1,0 +1,54 @@
+//! Every prefix of a literal, alone and with `#` delimiters, and the type a
+//! byte literal has.
+
+import anti.c;
+import anti.regex;
+import anti.text;
+
+// [L-9]
+
+extern fn printf(format: ?*byte, ...) -> c.int;
+
+fn say(what: str, s: str)
+{
+	printf("%s: %.*s\n".ptr, what.ptr, s.len as c.int, s.ptr);
+}
+
+fn bytes(what: str, b: []byte)
+{
+	printf("%s:".ptr, what.ptr);
+	for x in b {
+		printf(" %02x".ptr, x as c.int);
+	}
+	printf("\n".ptr);
+}
+
+fn main() -> int
+{
+	let n = 7;
+	say("plain", "a\tb");
+	say("plain #", #"a "b""#);
+	say("r", r"a\tb");
+	say("r ##", r##"a"#b"##);
+	bytes("b", b"\xff\0");
+	bytes("b #", b#"""#);
+	bytes("br", br"\x");
+	bytes("br #", br#"""#);
+	bytes("x", x"00 AB");
+	let f1 = f"n is {n}";
+	let f2 = f#"n is "{n}""#;
+	let f3 = rf"\{n}";
+	let f4 = rf#"\"{n}""#;
+	say("f", f1);
+	say("f #", f2);
+	say("rf", f3);
+	say("rf #", f4);
+	free(f1.ptr);
+	free(f2.ptr);
+	free(f3.ptr);
+	free(f4.ptr);
+	let small = "a7".matches(re"[a-z]\d") != none;
+	let quoted = "a\"".matches(re#"a""#) != none;
+	printf("re: %d %d\n".ptr, small as c.int, quoted as c.int);
+	return 0;
+}

@@ -14,6 +14,7 @@
 #include "cpu.h"
 #include "driver.h"
 #include "target.h"
+#include "types.h"
 
 static void identifiers(void)
 {
@@ -21,21 +22,30 @@ static void identifiers(void)
     CHECK(antic_is_identifier("_x9"));
     CHECK(!antic_is_identifier("fn"));
     CHECK(!antic_is_identifier("int"));
+    CHECK(!antic_is_identifier("interface"));
+    CHECK(antic_is_identifier("worker"));
+    CHECK(antic_is_identifier("Error"));
     CHECK(!antic_is_identifier("null"));
     CHECK(!antic_is_identifier("a b"));
     CHECK(!antic_is_identifier("9a"));
     CHECK(!antic_is_identifier(""));
 }
 
-static void builtin_types(void)
+/* The type names of `anti.lang` and the C types of `anti.c`, each found by
+   its own list. */
+static void type_names(void)
 {
-    CHECK(lexer_token_is_builtin_type(TOKEN_BOOL_TYPE));
-    CHECK(lexer_token_is_builtin_type(TOKEN_INT_TYPE));
-    CHECK(lexer_token_is_builtin_type(TOKEN_F32));
-    CHECK(lexer_token_is_builtin_type(TOKEN_C_WCHAR));
-    CHECK(!lexer_token_is_builtin_type(TOKEN_SIZE_OF));
-    CHECK(!lexer_token_is_builtin_type(TOKEN_WORKER));
-    CHECK(!lexer_token_is_builtin_type(TOKEN_IDENT));
+    CHECK(types_find_name("bool", 4) == TYPE_NAME_BOOL);
+    CHECK(types_find_name("u64", 3) == TYPE_NAME_U64);
+    CHECK(types_find_name("float", 5) == TYPE_NAME_NONE);
+    CHECK(types_find_name("uint", 4) == TYPE_NAME_NONE);
+    CHECK(types_find_name("size_t", 6) == TYPE_NAME_NONE);
+    CHECK(types_find_name("Error", 5) == TYPE_NAME_NONE);
+    CHECK(types_find_c_name("char", 4) == TYPE_NAME_C_CHAR);
+    CHECK(types_find_c_name("wchar", 5) == TYPE_NAME_C_WCHAR);
+    CHECK(types_find_c_name("i32", 3) == TYPE_NAME_NONE);
+    CHECK_STR(types_name_text(TYPE_NAME_INT), "int");
+    CHECK_STR(types_name_text(TYPE_NAME_C_SIZE_T), "c.size_t");
 }
 
 static const char outline_source[] =
@@ -146,7 +156,7 @@ static void doc_pages(void)
 void test_interface(void)
 {
     identifiers();
-    builtin_types();
+    type_names();
     outlines();
     library_headers();
     doc_pages();

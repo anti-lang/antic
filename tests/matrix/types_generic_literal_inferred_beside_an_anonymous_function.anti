@@ -3,7 +3,9 @@
 //! gives `T`. The function and `none` take their types from the field, so the
 //! value alone binds `T`.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 struct Holder<T>
 {

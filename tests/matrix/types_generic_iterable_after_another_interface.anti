@@ -1,9 +1,10 @@
 //! A walk in a generic function whose constraints name an interface of the
 //! program before `Iterable<int>`. The element comes from the second.
 
+import anti.c;
 import anti.collection;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 abstract class Named
 {
@@ -55,6 +56,6 @@ fn total<C: Named + collection.Iterable<int>>(c: *C) -> int
 fn main() -> int
 {
 	let t = Three { };
-	printf("%d\n".ptr, total(&t) as c_int);
+	printf("%d\n".ptr, total(&t) as c.int);
 	return 0;
 }

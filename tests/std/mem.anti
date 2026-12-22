@@ -4,9 +4,10 @@
 //! `none`, and a size of zero gives memory that `free` takes.
 //! `LibcAllocator.shared()` is one object, which a program holds as
 //! `*mem.Allocator`.
+import anti.c;
 import anti.mem;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 /// A pointer read as a number, for the test of its alignment.
 union Address
@@ -41,7 +42,7 @@ fn main() -> int
 			i += 1;
 		}
 		heap.free(p);
-		printf("%d\n".ptr, align as c_int);
+		printf("%d\n".ptr, align as c.int);
 		align *= 2;
 	}
 

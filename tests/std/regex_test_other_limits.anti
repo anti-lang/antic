@@ -2,11 +2,12 @@
 //! limit of depth that `(*LIMIT_DEPTH=n)` sets, for a text, and the limit of
 //! the heap that `(*LIMIT_HEAP=n)` sets, for bytes.
 
+import anti.c;
 import anti.lang;
 import anti.regex;
 import anti.text;
 
-extern fn printf(fmt: ?*byte, ...) -> c_int;
+extern fn printf(fmt: ?*byte, ...) -> c.int;
 
 fn tested(text: str, r: Regex) -> int may fail
 {
@@ -26,8 +27,8 @@ fn tested_bytes(data: []byte, r: ByteRegex) -> int may fail
 
 fn report(label: str, e: *lang.Error)
 {
-	printf("%.*s expensive %d\n".ptr, label.len as c_int, label.ptr,
-		(e is *regex.TooExpensive) as c_int);
+	printf("%.*s expensive %d\n".ptr, label.len as c.int, label.ptr,
+		(e is *regex.TooExpensive) as c.int);
 }
 
 fn main() -> int

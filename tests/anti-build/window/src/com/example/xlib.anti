@@ -2,6 +2,8 @@
 //! writes one. The lines below name the two libraries, so a program that
 //! imports the module links against glibc without naming them.
 
+import anti.c;
+
 link linux "X11";
 link linux "GL";
 
@@ -9,4 +11,4 @@ link linux "GL";
 pub extern fn XOpenDisplay(name: ?*byte) -> ?*byte;
 
 /// The text of a property of the current GL context, or none without one.
-pub extern fn glGetString(name: c_uint) -> ?*byte;
+pub extern fn glGetString(name: c.uint) -> ?*byte;

@@ -324,12 +324,12 @@ static void fills_arith_facts(void)
 static void fills_access_types(void)
 {
     static const char source[] =
-        "struct Point { x: int, y: float, on: bool }\n"
-        "union Word { i: int, f: float }\n"
+        "struct Point { x: int, y: f64, on: bool }\n"
+        "union Word { i: int, f: f64 }\n"
         "union Deep { p: Point, n: int }\n"
         "class Box { pub n: int = 0 }\n"
         "class Big inherits Box { pub m: int = 0 }\n"
-        "fn get(p: *Point) -> float { return p.y; }\n"
+        "fn get(p: *Point) -> f64 { return p.y; }\n"
         "fn set(p: *Point) { p.x = 3; }\n"
         "fn bump(p: *Point) { p.x += 1; }\n"
         "fn elem(a: []int, i: int) -> int { return a[i]; }\n"
@@ -338,7 +338,7 @@ static void fills_access_types(void)
         " let q = p as *int; return *q + (p as *Point).x; }\n"
         "fn bytes(p: *u8, q: *Point) -> bool {"
         " return *p == 0 && q.on; }\n"
-        "fn word(w: *Word) -> float { return w.f; }\n"
+        "fn word(w: *Word) -> f64 { return w.f; }\n"
         "fn deep(d: *Deep) -> int { return d.p.x; }\n"
         "fn boxed(b: *Big) -> int { return b.n + b.m; }\n";
 
@@ -413,14 +413,14 @@ static void records_check_kinds(void)
                    ANTI_CHECK_OVERFLOW);
     checks_kind_of("fn f(a: int) -> i8 { return a as i8; }",
                    ANTI_CHECK_VALUE);
-    checks_kind_of("fn f(a: uint) -> i8 { return a as i8; }",
+    checks_kind_of("fn f(a: u64) -> i8 { return a as i8; }",
                    ANTI_CHECK_VALUE_U);
     /* A signed division checks its divisor, and the least value by -1
        as an overflow, by R031 of "Rules of 2026-10-13". */
     checks_kinds_of("fn f(a: int, b: int) -> int { return a / b; }",
                     ANTI_CHECK_LEFT, ANTI_CHECK_OVERFLOW);
     checks_kind_of("fn f(a: int) -> int { return -a; }", ANTI_CHECK_VALUE);
-    checks_kind_of("fn f(a: uint, b: uint) -> uint { return a / b; }",
+    checks_kind_of("fn f(a: u64, b: u64) -> u64 { return a / b; }",
                    ANTI_CHECK_LEFT_U);
     checks_kind_of("fn f(a: int, b: int) -> int { return a << b; }",
                    ANTI_CHECK_SHIFT);
@@ -686,13 +686,14 @@ static void records_type_ids(void)
     const struct ir_global *d;
 
     lowered_run(&l,
+        "import anti.c;\n"
         "struct Size { w: i32, h: f64 }\n"
         "union Bits { i: i32, f: f32 }\n"
         "enum Mode: u8 { A, B }\n"
         "class Inner { pub v: int = 0 }\n"
         "class Holder {\n"
-        "    a: bool, b: char, c: i8, d: i16, e: i32, f: i64, g: c_long,\n"
-        "    h: u8, i: u16, j: u32, k: u64, l: c_ulong, m: c_wchar,\n"
+        "    a: bool, b: char, c: i8, d: i16, e: i32, f: i64, g: c.long,\n"
+        "    h: u8, i: u16, j: u32, k: u64, l: c.ulong, m: c.wchar,\n"
         "    n: f32, o: f64, p: str, q: *i32, r: fn(i32) -> i32,\n"
         "    s: []u16, t: [4]i8, u: Size, v: Bits, w: Mode, x: Inner,\n"
         "    y: *Size, z: []Size, own next: *Inner, modes: []Mode,\n"
@@ -1279,9 +1280,10 @@ void test_lower(void)
     /* A target-sized C type has an IR type of its own. A conversion extends
        from a type that is never wider and truncates to one that is never
        wider. */
-    lowers("extern fn labs(n: c_long) -> c_long;\n"
-           "fn f(a: i32, w: c_wchar) -> i64 {\n"
-           "    let x = labs(a as c_long) + 1;\n"
+    lowers("import anti.c;\n"
+           "extern fn labs(n: c.long) -> c.long;\n"
+           "fn f(a: i32, w: c.wchar) -> i64 {\n"
+           "    let x = labs(a as c.long) + 1;\n"
            "    return x as i64 + w as i64 + (x as i32) as i64;\n"
            "}\n",
            "extern fn labs(clong) -> clong\n"
@@ -2124,9 +2126,9 @@ void test_lower(void)
            "fn count(a: [5]int) -> int {\n"
            "    return a.len + make().len;\n"
            "}\n",
-           "type [2]float = array 2 of f64\n"
+           "type [2]f64 = array 2 of f64\n"
            "type [5]int = array 5 of i64\n"
-           "extern fn make() -> agg [2]float\n"
+           "extern fn make() -> agg [2]f64\n"
            "extern fn anti_rt_check_failed(ptr, i64, i32, i64, i64) -> never\n"
            "fn main.count(%0: agg [5]int) -> i64 {\n"
            "b0:\n"

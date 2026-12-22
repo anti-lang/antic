@@ -6,7 +6,9 @@
 //! the processor, its negation and a negative NaN with a payload. Every target
 //! answers 1 for all three.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 union Bits32
 {
@@ -163,8 +165,8 @@ fn hash_in_generic<T: hash>(x: T, y: T) -> int
 
 fn line(context: str, a: int, b: int, c: int)
 {
-	printf("hash %.*s %d %d %d\n".ptr, context.len as c_int, context.ptr,
-		a as c_int, b as c_int, c as c_int);
+	printf("hash %.*s %d %d %d\n".ptr, context.len as c.int, context.ptr,
+		a as c.int, b as c.int, c as c.int);
 }
 
 fn main(args: []str) -> int

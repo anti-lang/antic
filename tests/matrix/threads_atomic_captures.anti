@@ -1,7 +1,9 @@
 //! An object with an atomic field that an anonymous function captures. A
 //! closure changes the field of the local itself.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 fn run(f: fn() -> int) -> int
 {
@@ -21,6 +23,6 @@ fn main() -> int
 	};
 	let first = run(bump);
 	let second = run(bump);
-	printf("closure: %d %d, field %d\n".ptr, first as c_int, second as c_int, cell.hits.load() as c_int);
+	printf("closure: %d %d, field %d\n".ptr, first as c.int, second as c.int, cell.hits.load() as c.int);
 	return 0;
 }

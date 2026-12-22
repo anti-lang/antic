@@ -3,7 +3,9 @@
 //! `u32`. Each pair writes through both types and reads the first. The test
 //! runs in release mode, where the loads and stores carry !tbaa.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 extern fn getenv(name: ?*byte) -> ?*byte;
 
 enum Level: u16
@@ -65,13 +67,13 @@ fn main() -> int
 	let raw = words as *byte;
 	let spare = &words[1] as *byte;
 	printf("i16 u16 %d\n".ptr,
-		signs16(raw as *i16, either(raw, spare) as *u16) as c_int);
+		signs16(raw as *i16, either(raw, spare) as *u16) as c.int);
 	printf("i32 u32 %d\n".ptr,
 		signs32(raw as *i32, either(raw, spare) as *u32));
 	printf("int u64 %lld\n".ptr,
 		signs64(raw as *int, either(raw, spare) as *u64));
 	printf("enum u16 %d\n".ptr,
-		level(raw as *Level, either(raw, spare) as *u16) as c_int);
+		level(raw as *Level, either(raw, spare) as *u16) as c.int);
 	printf("char u32 %u\n".ptr,
 		letter(raw as *char, either(raw, spare) as *u32));
 	free(words);

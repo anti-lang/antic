@@ -2,7 +2,10 @@
 //! reach it through the table of its interface, so a class below that replaces
 //! it is honoured, with a plain body or a qualified one. A value has its
 //! concrete class and calls the body directly.
-extern fn printf(fmt: ?*byte, ...) -> c_int;
+
+import anti.c;
+
+extern fn printf(fmt: ?*byte, ...) -> c.int;
 
 abstract class Drawable
 {
@@ -23,7 +26,7 @@ class Hand
 
 	concrete fn Drawable::draw(self)
 	{
-		printf("hand %d\n".ptr, self.size as c_int);
+		printf("hand %d\n".ptr, self.size as c.int);
 	}
 
 	concrete fn Readable::read(self, n: int) -> int
@@ -42,7 +45,7 @@ class Fist inherits Hand
 {
 	concrete fn draw(self)
 	{
-		printf("fist %d\n".ptr, self.size as c_int);
+		printf("fist %d\n".ptr, self.size as c.int);
 	}
 }
 
@@ -51,7 +54,7 @@ class Palm inherits Hand
 {
 	concrete fn Drawable::draw(self)
 	{
-		printf("palm %d\n".ptr, self.size as c_int);
+		printf("palm %d\n".ptr, self.size as c.int);
 	}
 
 	concrete fn Readable::read(self, n: int) -> int
@@ -67,7 +70,7 @@ fn show(h: *Hand)
 	let named = Hand.draw;
 	named(h);
 	Hand.draw(h);
-	printf("read %d %d\n".ptr, h.read(2) as c_int, Hand.read(h, 3) as c_int);
+	printf("read %d %d\n".ptr, h.read(2) as c.int, Hand.read(h, 3) as c.int);
 	h.inside();
 }
 

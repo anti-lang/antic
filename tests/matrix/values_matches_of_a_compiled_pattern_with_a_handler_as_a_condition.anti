@@ -1,10 +1,11 @@
 //! A `matches` of a compiled pattern whose handler yields `false` for a failure
 //! stands as a condition, in `if`, after `!`, `&&` and `||`.
 
+import anti.c;
 import anti.lang;
 import anti.regex;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 fn in_if(r: Regex)
 {

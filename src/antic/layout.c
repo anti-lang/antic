@@ -35,7 +35,7 @@ static void fail(struct layouts *l, const char *format, ...)
     l->failed = true;
 }
 
-/* The fixed-width IR type of c_long or c_wchar on the target, or type. */
+/* The fixed-width IR type of c.long or c.wchar on the target, or type. */
 static enum ir_type target_type(const struct layouts *l, enum ir_type type)
 {
     bool windows = target_info(l->target)->os == OS_WINDOWS;
@@ -376,7 +376,7 @@ static bool wchar_signed(const struct layouts *l);
 static enum ir_op signed_op(enum ir_op op);
 
 /* The operation of the symbolic value s on the target. An operation on
-   c_wchar takes its signed form where wchar_t is signed, as the
+   c.wchar takes its signed form where wchar_t is signed, as the
    instructions of wchar_signedness do, so a constant and a variable of
    one value agree. */
 static enum ir_op target_op(const struct layouts *l, const struct ir_sym *s)
@@ -569,7 +569,7 @@ static enum ir_op signed_op(enum ir_op op)
     }
 }
 
-/* DESIGN: c_wchar has the signedness of wchar_t on the target. Lowering
+/* DESIGN: c.wchar has the signedness of wchar_t on the target. Lowering
    writes the unsigned form of every operation on it, and the back end
    turns that into the signed form where wchar_t is signed. */
 static void wchar_signedness(const struct layouts *l, struct ir_inst *inst)
@@ -609,7 +609,7 @@ bool layout_resolve(struct layouts *l, struct ir_function *f, bool *resolved)
                     return false;
                 }
             }
-            /* A conversion between c_long and a type of its width on
+            /* A conversion between c.long and a type of its width on
                this target changes nothing. */
             if (is_conversion(inst->op) && inst->a.type == inst->type) {
                 inst->op = IR_COPY;

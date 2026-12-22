@@ -2,11 +2,12 @@
 //! object `Object.deserialize` makes from the text holds no pattern there. The
 //! default `equals` then tells it from the object that holds one, and the hash
 //! of two such objects is the same.
+import anti.c;
 import anti.mem;
 import anti.regex;
 import anti.text;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 class Holder
 {
@@ -21,12 +22,12 @@ fn main() -> int
 	let b = text.Builder.new();
 	k.serialize(&b);
 	let written = b.text();
-	printf("%.*s\n".ptr, written.len as c_int, written.ptr);
+	printf("%.*s\n".ptr, written.len as c.int, written.ptr);
 	let one = Object.deserialize(written, mem.LibcAllocator.shared()) as *Holder;
 	let two = Object.deserialize(written, mem.LibcAllocator.shared()) as *Holder;
-	printf("equals the original: %d\n".ptr, one.equals(k) as c_int);
-	printf("equals the other: %d\n".ptr, one.equals(two) as c_int);
-	printf("one hash: %d\n".ptr, (one.hash() == two.hash()) as c_int);
+	printf("equals the original: %d\n".ptr, one.equals(k) as c.int);
+	printf("equals the other: %d\n".ptr, one.equals(two) as c.int);
+	printf("one hash: %d\n".ptr, (one.hash() == two.hash()) as c.int);
 	delete(one);
 	delete(two);
 	delete(k);

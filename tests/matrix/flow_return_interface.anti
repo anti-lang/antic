@@ -1,6 +1,8 @@
 //! A `return` of a pointer to an interface, and a call through it.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 abstract class Shape
 {
@@ -25,7 +27,7 @@ fn make(n: int) -> *Shape
 fn main() -> int
 {
 	let s = make(4);
-	printf("%d\n".ptr, s.area() as c_int);
+	printf("%d\n".ptr, s.area() as c.int);
 	delete(s);
 	return 0;
 }

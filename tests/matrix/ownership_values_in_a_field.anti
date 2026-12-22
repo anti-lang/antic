@@ -3,9 +3,10 @@
 //! `delete` of an object tears its field down. Each line prints the values and
 //! the values alive.
 
+import anti.c;
 import anti.lang;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 class Counted
 {
@@ -84,9 +85,9 @@ fn row(n: int) -> [2]Key
 }
 
 /// The values alive now.
-fn alive() -> c_int
+fn alive() -> c.int
 {
-	return (Key.live.load() + Counted.live.load()) as c_int;
+	return (Key.live.load() + Counted.live.load()) as c.int;
 }
 
 class Holder_counted
@@ -103,12 +104,12 @@ fn in_counted()
 {
 	let a = counted(1);
 	let h = Holder_counted { held: a };
-	printf("field of a class with a destruct: %d, alive %d\n".ptr, h.held.n as c_int, alive());
+	printf("field of a class with a destruct: %d, alive %d\n".ptr, h.held.n as c.int, alive());
 	h.held = counted(2);
 	let s = Wrap_counted { held: counted(3) };
 	let p = alloc Holder_counted { held: counted(4) };
-	printf("field of a class with a destruct assigned: %d %d %d, alive %d\n".ptr, h.held.n as c_int,
-		s.held.n as c_int, p.held.n as c_int, alive());
+	printf("field of a class with a destruct assigned: %d %d %d, alive %d\n".ptr, h.held.n as c.int,
+		s.held.n as c.int, p.held.n as c.int, alive());
 	delete(p);
 	printf("field of a class with a destruct after delete: alive %d\n".ptr, alive());
 }
@@ -127,12 +128,12 @@ fn in_key()
 {
 	let a = key(1);
 	let h = Holder_key { held: a };
-	printf("field of a class with an own field: %d, alive %d\n".ptr, h.held.n as c_int, alive());
+	printf("field of a class with an own field: %d, alive %d\n".ptr, h.held.n as c.int, alive());
 	h.held = key(2);
 	let s = Wrap_key { held: key(3) };
 	let p = alloc Holder_key { held: key(4) };
-	printf("field of a class with an own field assigned: %d %d %d, alive %d\n".ptr, h.held.n as c_int,
-		s.held.n as c_int, p.held.n as c_int, alive());
+	printf("field of a class with an own field assigned: %d %d %d, alive %d\n".ptr, h.held.n as c.int,
+		s.held.n as c.int, p.held.n as c.int, alive());
 	delete(p);
 	printf("field of a class with an own field after delete: alive %d\n".ptr, alive());
 }
@@ -151,12 +152,12 @@ fn in_pair()
 {
 	let a = pair(1);
 	let h = Holder_pair { held: a };
-	printf("field of an owning struct: %d, alive %d\n".ptr, h.held.k.n as c_int, alive());
+	printf("field of an owning struct: %d, alive %d\n".ptr, h.held.k.n as c.int, alive());
 	h.held = pair(2);
 	let s = Wrap_pair { held: pair(3) };
 	let p = alloc Holder_pair { held: pair(4) };
-	printf("field of an owning struct assigned: %d %d %d, alive %d\n".ptr, h.held.k.n as c_int,
-		s.held.k.n as c_int, p.held.k.n as c_int, alive());
+	printf("field of an owning struct assigned: %d %d %d, alive %d\n".ptr, h.held.k.n as c.int,
+		s.held.k.n as c.int, p.held.k.n as c.int, alive());
 	delete(p);
 	printf("field of an owning struct after delete: alive %d\n".ptr, alive());
 }
@@ -175,12 +176,12 @@ fn in_tuple()
 {
 	let a = tuple(1);
 	let h = Holder_tuple { held: a };
-	printf("field of an owning tuple: %d, alive %d\n".ptr, h.held.0.n as c_int, alive());
+	printf("field of an owning tuple: %d, alive %d\n".ptr, h.held.0.n as c.int, alive());
 	h.held = tuple(2);
 	let s = Wrap_tuple { held: tuple(3) };
 	let p = alloc Holder_tuple { held: tuple(4) };
-	printf("field of an owning tuple assigned: %d %d %d, alive %d\n".ptr, h.held.0.n as c_int,
-		s.held.0.n as c_int, p.held.0.n as c_int, alive());
+	printf("field of an owning tuple assigned: %d %d %d, alive %d\n".ptr, h.held.0.n as c.int,
+		s.held.0.n as c.int, p.held.0.n as c.int, alive());
 	delete(p);
 	printf("field of an owning tuple after delete: alive %d\n".ptr, alive());
 }
@@ -199,12 +200,12 @@ fn in_maybe()
 {
 	let a = maybe(1);
 	let h = Holder_maybe { held: a };
-	printf("field of an owning optional: %d, alive %d\n".ptr, (h.held != none) as int as c_int, alive());
+	printf("field of an owning optional: %d, alive %d\n".ptr, (h.held != none) as int as c.int, alive());
 	h.held = maybe(2);
 	let s = Wrap_maybe { held: maybe(3) };
 	let p = alloc Holder_maybe { held: maybe(4) };
-	printf("field of an owning optional assigned: %d %d %d, alive %d\n".ptr, (h.held != none) as int as c_int,
-		(s.held != none) as int as c_int, (p.held != none) as int as c_int, alive());
+	printf("field of an owning optional assigned: %d %d %d, alive %d\n".ptr, (h.held != none) as int as c.int,
+		(s.held != none) as int as c.int, (p.held != none) as int as c.int, alive());
 	delete(p);
 	printf("field of an owning optional after delete: alive %d\n".ptr, alive());
 }
@@ -223,12 +224,12 @@ fn in_row()
 {
 	let a = row(1);
 	let h = Holder_row { held: a };
-	printf("field of an owning array: %d, alive %d\n".ptr, h.held[0].n as c_int, alive());
+	printf("field of an owning array: %d, alive %d\n".ptr, h.held[0].n as c.int, alive());
 	h.held = row(2);
 	let s = Wrap_row { held: row(3) };
 	let p = alloc Holder_row { held: row(4) };
-	printf("field of an owning array assigned: %d %d %d, alive %d\n".ptr, h.held[0].n as c_int,
-		s.held[0].n as c_int, p.held[0].n as c_int, alive());
+	printf("field of an owning array assigned: %d %d %d, alive %d\n".ptr, h.held[0].n as c.int,
+		s.held[0].n as c.int, p.held[0].n as c.int, alive());
 	delete(p);
 	printf("field of an owning array after delete: alive %d\n".ptr, alive());
 }

@@ -4,11 +4,13 @@
 //! it. A popped node stays linked from `first` until `destruct`, so no thread
 //! reads a node another freed.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
 
-extern fn usleep(us: c_uint) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
-extern fn anti_rt_thread_start(body: fn()) -> c_int;
+extern fn usleep(us: c.uint) -> c.int;
+
+extern fn anti_rt_thread_start(body: fn()) -> c.int;
 
 class Node
 {
@@ -122,8 +124,8 @@ fn main() -> int
 	while Market.ended.load() < 8 do {
 		usleep(1000);
 	}
-	printf("%d %d %d\n".ptr, queue.pushed() as c_int, Market.sum.load() as c_int,
-		queue.pop() as c_int);
+	printf("%d %d %d\n".ptr, queue.pushed() as c.int, Market.sum.load() as c.int,
+		queue.pop() as c.int);
 	delete(queue);
 	return 0;
 }

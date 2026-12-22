@@ -5,9 +5,10 @@
 
 // [S-15]
 
+import anti.c;
 import anti.text;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 enum Dir: u8 { Left, Right, Up, Down }
 
@@ -63,13 +64,13 @@ fn narrowed(cell: ?*Cell, n: int) -> int
 fn main() -> int
 {
 	let c = Cell { v: 7 };
-	printf("number %d %d %d\n".ptr, number(1) as c_int, number(5) as c_int,
-		number(2) as c_int);
-	printf("enum %d %d %d\n".ptr, direction(Dir.Left) as c_int,
-		direction(Dir.Up) as c_int, direction(Dir.Down) as c_int);
-	printf("str %d %d %d\n".ptr, word("one") as c_int, word("two") as c_int,
-		word("three") as c_int);
-	printf("narrowed %d %d %d\n".ptr, narrowed(&c, 1) as c_int,
-		narrowed(&c, 2) as c_int, narrowed(none, 2) as c_int);
+	printf("number %d %d %d\n".ptr, number(1) as c.int, number(5) as c.int,
+		number(2) as c.int);
+	printf("enum %d %d %d\n".ptr, direction(Dir.Left) as c.int,
+		direction(Dir.Up) as c.int, direction(Dir.Down) as c.int);
+	printf("str %d %d %d\n".ptr, word("one") as c.int, word("two") as c.int,
+		word("three") as c.int);
+	printf("narrowed %d %d %d\n".ptr, narrowed(&c, 1) as c.int,
+		narrowed(&c, 2) as c.int, narrowed(none, 2) as c.int);
 	return 0;
 }

@@ -1,9 +1,10 @@
 //! The name that `let ... else` binds may lend its address. A pointer to it
 //! reads the narrowed pointer, and the `else` block takes the `none`.
 
+import anti.c;
 import anti.lang;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 fn narrowed(p: ?*int) -> int
 {
@@ -17,7 +18,7 @@ fn narrowed(p: ?*int) -> int
 fn main() -> int
 {
 	let n = 4;
-	printf("some %d\n".ptr, narrowed(&n) as c_int);
-	printf("none %d\n".ptr, narrowed(none) as c_int);
+	printf("some %d\n".ptr, narrowed(&n) as c.int);
+	printf("none %d\n".ptr, narrowed(none) as c.int);
 	return 0;
 }

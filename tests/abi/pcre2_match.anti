@@ -5,13 +5,15 @@
 //! group fails at offset 3, and a pattern that is not in the subject does not
 //! match.
 
+import anti.c;
+
 extern fn printf(format: ?*byte, ...) -> i32;
 extern fn pcre2_probe(pattern: ?*byte, subject: ?*byte, group: i32, end: i32) -> i32;
 extern fn pcre2_probe_config(what: i32) -> i32;
 
 fn show(v: i32)
 {
-	printf("%d\n".ptr, v as c_int);
+	printf("%d\n".ptr, v as c.int);
 }
 
 fn main() -> int

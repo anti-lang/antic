@@ -1,9 +1,10 @@
 //! The default of a field that names a constant parameter of its class has the
 //! value of each copy: `N + 1` is 4 in `Row<3>` and 6 in `Row<5>`.
 
+import anti.c;
 import anti.lang;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 class Row<N: int>
 {

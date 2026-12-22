@@ -1,7 +1,9 @@
 //! A `switch` on each integer type that the other tests leave out, with an arm
 //! at the smallest or the largest value of the type.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 fn on_i8(x: i8) -> int
 {
@@ -83,7 +85,7 @@ fn on_u64(x: u64) -> int
 	return acc;
 }
 
-fn on_uint(x: uint) -> int
+fn on_uint(x: u64) -> int
 {
 	let acc = 0;
 	switch x {
@@ -105,25 +107,25 @@ fn on_byte(x: byte) -> int
 
 fn main() -> int
 {
-	printf("%d %d %d\n".ptr, on_i8(-128) as c_int, on_i8(127) as c_int,
-		on_i8(5) as c_int);
-	printf("%d %d %d\n".ptr, on_i16(-32768) as c_int, on_i16(32767) as c_int,
-		on_i16(5) as c_int);
-	printf("%d %d %d\n".ptr, on_i32(-2147483648) as c_int, on_i32(2147483647) as c_int,
-		on_i32(5) as c_int);
-	printf("%d %d %d\n".ptr, on_i64(-9223372036854775807) as c_int, on_i64(9223372036854775807) as c_int,
-		on_i64(5) as c_int);
-	printf("%d %d %d\n".ptr, on_u8(0) as c_int, on_u8(255) as c_int,
-		on_u8(5) as c_int);
-	printf("%d %d %d\n".ptr, on_u16(1) as c_int, on_u16(65535) as c_int,
-		on_u16(5) as c_int);
-	printf("%d %d %d\n".ptr, on_u32(1) as c_int, on_u32(4294967295) as c_int,
-		on_u32(5) as c_int);
-	printf("%d %d %d\n".ptr, on_u64(1) as c_int, on_u64(0xFFFFFFFFFFFFFFFF) as c_int,
-		on_u64(5) as c_int);
-	printf("%d %d %d\n".ptr, on_uint(1) as c_int, on_uint(0xFFFFFFFFFFFFFFFF) as c_int,
-		on_uint(5) as c_int);
-	printf("%d %d %d\n".ptr, on_byte(1) as c_int, on_byte(0xFF) as c_int,
-		on_byte(5) as c_int);
+	printf("%d %d %d\n".ptr, on_i8(-128) as c.int, on_i8(127) as c.int,
+		on_i8(5) as c.int);
+	printf("%d %d %d\n".ptr, on_i16(-32768) as c.int, on_i16(32767) as c.int,
+		on_i16(5) as c.int);
+	printf("%d %d %d\n".ptr, on_i32(-2147483648) as c.int, on_i32(2147483647) as c.int,
+		on_i32(5) as c.int);
+	printf("%d %d %d\n".ptr, on_i64(-9223372036854775807) as c.int, on_i64(9223372036854775807) as c.int,
+		on_i64(5) as c.int);
+	printf("%d %d %d\n".ptr, on_u8(0) as c.int, on_u8(255) as c.int,
+		on_u8(5) as c.int);
+	printf("%d %d %d\n".ptr, on_u16(1) as c.int, on_u16(65535) as c.int,
+		on_u16(5) as c.int);
+	printf("%d %d %d\n".ptr, on_u32(1) as c.int, on_u32(4294967295) as c.int,
+		on_u32(5) as c.int);
+	printf("%d %d %d\n".ptr, on_u64(1) as c.int, on_u64(0xFFFFFFFFFFFFFFFF) as c.int,
+		on_u64(5) as c.int);
+	printf("%d %d %d\n".ptr, on_uint(1) as c.int, on_uint(0xFFFFFFFFFFFFFFFF) as c.int,
+		on_uint(5) as c.int);
+	printf("%d %d %d\n".ptr, on_byte(1) as c.int, on_byte(0xFF) as c.int,
+		on_byte(5) as c.int);
 	return 0;
 }

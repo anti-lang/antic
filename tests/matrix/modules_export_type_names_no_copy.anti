@@ -1,12 +1,14 @@
 //! `export type` offers no copy of a generic to C. It gets the message of
 //! `type` and no second one.
 
+import anti.c;
+
 struct Box<T>
 {
 	v: T,
 }
 
-export type IntBox = Box < c_int >;
+export type IntBox = Box < c.int >;
 
 fn main() -> int
 {

@@ -69,7 +69,7 @@ A text.
 ## Level
 
 ```anti
-pub enum Level: c_int
+pub enum Level: c.int
 ```
 
 A level.
@@ -184,7 +184,7 @@ A class of atomic fields.
 ## printf
 
 ```anti
-pub extern fn printf(format: ?*byte, ...) -> c_int
+pub extern fn printf(format: ?*byte, ...) -> c.int
 ```
 
 A function of C with any number of arguments.

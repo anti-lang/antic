@@ -1,7 +1,9 @@
 //! `as` to the type a value has already is taken for every kind of type, by
 //! R059 of "Rules of 2026-10-13", and gives the value. A line names its kind.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 struct Point
 {
@@ -46,9 +48,9 @@ fn main() -> int
 	let p = Point { x: 1, y: 2 } as Point;
 	printf("struct %lld\n".ptr, (p as Point).y);
 	let k = Kind.B as Kind;
-	printf("enum %d\n".ptr, k as c_int);
+	printf("enum %d\n".ptr, k as c.int);
 	let w = Word { whole: 258 } as Word;
-	printf("union %d\n".ptr, w.low as c_int);
+	printf("union %d\n".ptr, w.low as c.int);
 	let o: ?int = 6;
 	let q = same<?int>(o);
 	printf("optional %lld\n".ptr, q ?? 0);
@@ -58,6 +60,6 @@ fn main() -> int
 	printf("tuple %lld\n".ptr, (t as (int, int)).0 + (t as (int, int)).1);
 	let b = true as bool;
 	let c = 'x' as char;
-	printf("bool and char %d %d\n".ptr, b as c_int, (c == 'x') as c_int);
+	printf("bool and char %d %d\n".ptr, b as c.int, (c == 'x') as c.int);
 	return 0;
 }

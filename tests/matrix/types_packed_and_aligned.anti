@@ -4,9 +4,10 @@
 //! size and by the address of a local, of an element, of a field and of memory
 //! from `alloc`. A line names its subject.
 
+import anti.c;
 import anti.lang;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 // A field of each width at an odd offset: 1, 9, 11, 19, 23, 31 and 47.
 
@@ -66,8 +67,8 @@ fn loads_at_odd_offsets()
 		tag: 1, wide: 0x1122334455667788, mid: 0xBEEF, real: 2.5,
 		half: 1.5, p: &n, s: "hello", xs: [10, 20, 30]
 	};
-	printf("loads %d %llx %x %g %g %lld %lld %d\n".ptr, o.tag as c_int, o.wide,
-		o.mid as c_int, o.real, o.half as f64, *(o.p ?? &n), o.s.len, o.xs[1]);
+	printf("loads %d %llx %x %g %g %lld %lld %d\n".ptr, o.tag as c.int, o.wide,
+		o.mid as c.int, o.real, o.half as f64, *(o.p ?? &n), o.s.len, o.xs[1]);
 	printf("size %lld\n".ptr, size_of(Odd));
 	printf("through a pointer %llx\n".ptr, read_wide(&o));
 	printf("by value %g %g\n".ptr, by_value(o), o.real);
@@ -81,19 +82,19 @@ fn loads_at_odd_offsets()
 	let m = &o.mid;
 	*m -= 0xBE00;
 	printf("address of a field %llx %g %g %x\n".ptr, o.wide, o.real,
-		o.half as f64, o.mid as c_int);
+		o.half as f64, o.mid as c.int);
 	o.wide <<= 4;
 	o.mid += 1;
 	o.xs[2] -= 1;
 	o.p = none;
-	printf("writes %llx %x %d %d\n".ptr, o.wide, o.mid as c_int, o.xs[2],
-		(o.p == none) as c_int);
+	printf("writes %llx %x %d %d\n".ptr, o.wide, o.mid as c.int, o.xs[2],
+		(o.p == none) as c.int);
 }
 
 fn results_and_copies()
 {
 	let m = make(9);
-	printf("result %d %llu %lld %d\n".ptr, m.tag as c_int, m.wide, m.s.len,
+	printf("result %d %llu %lld %d\n".ptr, m.tag as c.int, m.wide, m.s.len,
 		m.xs[2]);
 	let c = m;
 	c.wide = 1;
@@ -108,8 +109,8 @@ fn results_and_copies()
 	for x in &arr {
 		x.mid += x.tag as u16;
 	}
-	printf("lent elements %d %d\n".ptr, arr[0].mid as c_int,
-		arr[1].mid as c_int);
+	printf("lent elements %d %d\n".ptr, arr[0].mid as c.int,
+		arr[1].mid as c.int);
 	let got = nth<Odd>(arr[0..3], 1);
 	printf("type argument %llu\n".ptr, got.wide);
 	let pair = (1 as u8, m);
@@ -171,14 +172,14 @@ fn failing_call_into_a_field()
 		yield make(50);
 	};
 	printf("failing call into a field %llu %llu %d\n".ptr, first, h.odd.wide,
-		h.lead as c_int);
+		h.lead as c.int);
 	printf("sizes %lld %lld %lld\n".ptr, size_of(Holder), size_of(Over),
 		size_of(PackedOver));
 	h.po.b += 100;
 	let b = &h.po.b;
 	*b += 1000;
-	printf("packed and aligned %d %d %d\n".ptr, h.po.a as c_int, h.po.b,
-		h.po.c as c_int);
+	printf("packed and aligned %d %d %d\n".ptr, h.po.a as c.int, h.po.b,
+		h.po.c as c.int);
 }
 
 // A field of every other kind in a packed struct, each at an odd offset.
@@ -235,7 +236,7 @@ fn kinds_at_odd_offsets()
 	k.o = none;
 	printf("optional %lld %lld\n".ptr, before, k.o ?? 7);
 	k.t.1 += 40;
-	printf("tuple %d %lld\n".ptr, k.t.0 as c_int, k.t.1);
+	printf("tuple %d %lld\n".ptr, k.t.0 as c.int, k.t.1);
 	let n = 0;
 	switch k.e {
 		Level.Low => n = 1,
@@ -248,8 +249,8 @@ fn kinds_at_odd_offsets()
 	k.pt.y += k.pt.x;
 	let y = &k.pt.y;
 	*y *= 2;
-	printf("scalars %d %u %d %g %d\n".ptr, k.b as c_int, k.ch as u32,
-		k.i as c_int, k.h as f64, k.pt.y);
+	printf("scalars %d %u %d %g %d\n".ptr, k.b as c.int, k.ch as u32,
+		k.i as c.int, k.h as f64, k.pt.y);
 	printf("size %lld\n".ptr, size_of(Kinds));
 }
 
@@ -290,7 +291,7 @@ fn aligned_addresses()
 	let i = 1;
 	let h = Inside { lead: 1, w: m };
 	printf("locals %lld %lld\n".ptr, at(&l as *byte), at(&m as *byte));
-	printf("element %lld %d\n".ptr, at(&arr[i] as *byte), arr[i].a as c_int);
+	printf("element %lld %d\n".ptr, at(&arr[i] as *byte), arr[i].a as c.int);
 	printf("field %lld\n".ptr, at(&h.w as *byte));
 	let p = alloc(Over, 3) else {
 		return;
@@ -313,7 +314,7 @@ struct In align(8)
 packed struct Out
 {
 	lead: u8,
-	in: In,
+	part: In,
 	tail: u32,
 }
 
@@ -321,21 +322,21 @@ struct Norm
 {
 	lead: u8,
 	out: Out,
-	in: In,
+	part: In,
 }
 
 fn aligned_in_packed()
 {
 	let n = Norm {
-		lead: 1, out: Out { lead: 2, in: In { a: 3, b: 4 }, tail: 5 },
-		in: In { a: 6, b: 7 }
+		lead: 1, out: Out { lead: 2, part: In { a: 3, b: 4 }, tail: 5 },
+		part: In { a: 6, b: 7 }
 	};
-	let p = &n.out.in;
+	let p = &n.out.part;
 	p.b += 100;
 	let q = &n.out.tail;
 	*q += 1000;
-	printf("aligned in packed %d %d %d\n".ptr, n.out.in.b as c_int, n.out.tail,
-		n.in.b as c_int);
+	printf("aligned in packed %d %d %d\n".ptr, n.out.part.b as c.int, n.out.tail,
+		n.part.b as c.int);
 	printf("sizes %lld %lld %lld\n".ptr, size_of(In), size_of(Out), size_of(Norm));
 }
 
@@ -372,16 +373,16 @@ fn other_types()
 	t.b += 40;
 	let b = &t.b;
 	*b += 100;
-	printf("packed class %llu %d %lld\n".ptr, t.b, t.c as c_int, size_of(Tight));
+	printf("packed class %llu %d %lld\n".ptr, t.b, t.c as c.int, size_of(Tight));
 	let s = Spread { a: 4 };
-	printf("aligned class %d %lld %lld\n".ptr, s.a as c_int,
+	printf("aligned class %d %lld %lld\n".ptr, s.a as c.int,
 		at(&s as *byte) % 32, size_of(Spread));
 	let u = Bytes { b: 0x01020304 };
 	u.c[4] = 9;
-	printf("packed union %d %d %lld\n".ptr, u.a as c_int, u.c[4] as c_int,
+	printf("packed union %d %d %lld\n".ptr, u.a as c.int, u.c[4] as c.int,
 		size_of(Bytes));
 	let x = Sixteen { b: 0x0506 };
-	printf("aligned union %d %lld %lld\n".ptr, x.a as c_int,
+	printf("aligned union %d %lld %lld\n".ptr, x.a as c.int,
 		at(&x as *byte) % 16, size_of(Sixteen));
 }
 
@@ -423,7 +424,7 @@ fn other_alignments()
 	let p = Pressed<u64> { a: 1, v: 99 };
 	let r = &p.v;
 	*r += 1;
-	printf("generic %d %llu %lld %lld %lld\n".ptr, g.v as c_int, p.v,
+	printf("generic %d %llu %lld %lld %lld\n".ptr, g.v as c.int, p.v,
 		size_of(Raised<u8>), size_of(Pressed<u64>), size_of(Pressed<u16>));
 	printf("alignment the fields give %lld\n".ptr, size_of(Four));
 	printf("packed below a field %lld\n".ptr, size_of(Two));

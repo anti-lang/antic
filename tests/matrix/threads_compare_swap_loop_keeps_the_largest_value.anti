@@ -1,12 +1,13 @@
 //! The lock-free maximum: each of six threads reads a static atomic field and
 //! retries `compare_swap` until its value stands or a larger one does.
 
+import anti.c;
 import anti.io;
 import anti.text;
 
-extern fn usleep(us: c_uint) -> c_int;
+extern fn usleep(us: c.uint) -> c.int;
 
-extern fn anti_rt_thread_start(body: fn()) -> c_int;
+extern fn anti_rt_thread_start(body: fn()) -> c.int;
 
 class Best
 {

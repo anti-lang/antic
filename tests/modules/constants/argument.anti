@@ -2,9 +2,10 @@
 //! constant of the module itself stands there. T094 of
 //! docs/audit/tests-findings.md.
 
+import anti.c;
 import com.example.limits;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 struct Ring<T, N: int>
 {
@@ -14,6 +15,6 @@ struct Ring<T, N: int>
 fn main() -> int
 {
 	let r = Ring<u8, limits.COUNT> { items: [1, 2, 3, 4] };
-	printf("type argument %lld %d\n".ptr, r.items.len, r.items[3] as c_int);
+	printf("type argument %lld %d\n".ptr, r.items.len, r.items[3] as c.int);
 	return 0;
 }

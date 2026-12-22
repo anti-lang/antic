@@ -4,11 +4,12 @@
 //! each place is a function of its own, named after both, and the program
 //! prints one line per construct, place and input.
 
+import anti.c;
 import anti.lang;
 import anti.regex;
 import anti.text;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 class Task
 {
@@ -726,269 +727,269 @@ fn main() -> int
 	let task = alloc Task { };
 	{
 		let box = Box_literal_raw { base: 1000 };
-		printf("literal_raw method %d\n".ptr, box.run(1) as c_int);
-		printf("literal_raw method %d\n".ptr, box.run(2) as c_int);
-		printf("literal_raw method %d\n".ptr, box.run(3) as c_int);
-		printf("literal_raw method %d\n".ptr, box.run(4) as c_int);
-		printf("literal_raw arm %d\n".ptr, in_arm_literal_raw(0) as c_int);
-		printf("literal_raw arm %d\n".ptr, in_arm_literal_raw(1) as c_int);
-		printf("literal_raw arm %d\n".ptr, in_arm_literal_raw(2) as c_int);
-		printf("literal_raw arm %d\n".ptr, in_arm_literal_raw(3) as c_int);
-		printf("literal_raw arm %d\n".ptr, in_arm_literal_raw(4) as c_int);
-		printf("literal_raw if_let %d\n".ptr, in_if_let_literal_raw(0) as c_int);
-		printf("literal_raw if_let %d\n".ptr, in_if_let_literal_raw(1) as c_int);
-		printf("literal_raw if_let %d\n".ptr, in_if_let_literal_raw(2) as c_int);
-		printf("literal_raw if_let %d\n".ptr, in_if_let_literal_raw(3) as c_int);
-		printf("literal_raw if_let %d\n".ptr, in_if_let_literal_raw(4) as c_int);
+		printf("literal_raw method %d\n".ptr, box.run(1) as c.int);
+		printf("literal_raw method %d\n".ptr, box.run(2) as c.int);
+		printf("literal_raw method %d\n".ptr, box.run(3) as c.int);
+		printf("literal_raw method %d\n".ptr, box.run(4) as c.int);
+		printf("literal_raw arm %d\n".ptr, in_arm_literal_raw(0) as c.int);
+		printf("literal_raw arm %d\n".ptr, in_arm_literal_raw(1) as c.int);
+		printf("literal_raw arm %d\n".ptr, in_arm_literal_raw(2) as c.int);
+		printf("literal_raw arm %d\n".ptr, in_arm_literal_raw(3) as c.int);
+		printf("literal_raw arm %d\n".ptr, in_arm_literal_raw(4) as c.int);
+		printf("literal_raw if_let %d\n".ptr, in_if_let_literal_raw(0) as c.int);
+		printf("literal_raw if_let %d\n".ptr, in_if_let_literal_raw(1) as c.int);
+		printf("literal_raw if_let %d\n".ptr, in_if_let_literal_raw(2) as c.int);
+		printf("literal_raw if_let %d\n".ptr, in_if_let_literal_raw(3) as c.int);
+		printf("literal_raw if_let %d\n".ptr, in_if_let_literal_raw(4) as c.int);
 		let deferred = 0;
 		in_defer_literal_raw(1, &deferred);
-		printf("literal_raw defer %d\n".ptr, deferred as c_int);
+		printf("literal_raw defer %d\n".ptr, deferred as c.int);
 		in_defer_literal_raw(2, &deferred);
-		printf("literal_raw defer %d\n".ptr, deferred as c_int);
+		printf("literal_raw defer %d\n".ptr, deferred as c.int);
 		in_defer_literal_raw(3, &deferred);
-		printf("literal_raw defer %d\n".ptr, deferred as c_int);
+		printf("literal_raw defer %d\n".ptr, deferred as c.int);
 		in_defer_literal_raw(4, &deferred);
-		printf("literal_raw defer %d\n".ptr, deferred as c_int);
-		printf("literal_raw catch %d\n".ptr, in_catch_literal_raw(0) as c_int);
-		printf("literal_raw catch %d\n".ptr, in_catch_literal_raw(1) as c_int);
-		printf("literal_raw catch %d\n".ptr, in_catch_literal_raw(2) as c_int);
-		printf("literal_raw catch %d\n".ptr, in_catch_literal_raw(3) as c_int);
-		printf("literal_raw catch %d\n".ptr, in_catch_literal_raw(4) as c_int);
-		printf("literal_raw closure %d\n".ptr, in_closure_literal_raw(1) as c_int);
-		printf("literal_raw closure %d\n".ptr, in_closure_literal_raw(2) as c_int);
-		printf("literal_raw closure %d\n".ptr, in_closure_literal_raw(3) as c_int);
-		printf("literal_raw closure %d\n".ptr, in_closure_literal_raw(4) as c_int);
+		printf("literal_raw defer %d\n".ptr, deferred as c.int);
+		printf("literal_raw catch %d\n".ptr, in_catch_literal_raw(0) as c.int);
+		printf("literal_raw catch %d\n".ptr, in_catch_literal_raw(1) as c.int);
+		printf("literal_raw catch %d\n".ptr, in_catch_literal_raw(2) as c.int);
+		printf("literal_raw catch %d\n".ptr, in_catch_literal_raw(3) as c.int);
+		printf("literal_raw catch %d\n".ptr, in_catch_literal_raw(4) as c.int);
+		printf("literal_raw closure %d\n".ptr, in_closure_literal_raw(1) as c.int);
+		printf("literal_raw closure %d\n".ptr, in_closure_literal_raw(2) as c.int);
+		printf("literal_raw closure %d\n".ptr, in_closure_literal_raw(3) as c.int);
+		printf("literal_raw closure %d\n".ptr, in_closure_literal_raw(4) as c.int);
 		task.n = 1;
-		printf("literal_raw worker %d\n".ptr, in_worker_literal_raw(task) as c_int);
+		printf("literal_raw worker %d\n".ptr, in_worker_literal_raw(task) as c.int);
 		task.n = 2;
-		printf("literal_raw worker %d\n".ptr, in_worker_literal_raw(task) as c_int);
+		printf("literal_raw worker %d\n".ptr, in_worker_literal_raw(task) as c.int);
 		task.n = 3;
-		printf("literal_raw worker %d\n".ptr, in_worker_literal_raw(task) as c_int);
+		printf("literal_raw worker %d\n".ptr, in_worker_literal_raw(task) as c.int);
 		task.n = 4;
-		printf("literal_raw worker %d\n".ptr, in_worker_literal_raw(task) as c_int);
-		printf("literal_raw generic %d %d\n".ptr, in_generic_literal_raw<int>(1) as c_int,
-			in_generic_literal_raw<str>(1) as c_int);
-		printf("literal_raw generic %d %d\n".ptr, in_generic_literal_raw<int>(2) as c_int,
-			in_generic_literal_raw<str>(2) as c_int);
-		printf("literal_raw generic %d %d\n".ptr, in_generic_literal_raw<int>(3) as c_int,
-			in_generic_literal_raw<str>(3) as c_int);
-		printf("literal_raw generic %d %d\n".ptr, in_generic_literal_raw<int>(4) as c_int,
-			in_generic_literal_raw<str>(4) as c_int);
+		printf("literal_raw worker %d\n".ptr, in_worker_literal_raw(task) as c.int);
+		printf("literal_raw generic %d %d\n".ptr, in_generic_literal_raw<int>(1) as c.int,
+			in_generic_literal_raw<str>(1) as c.int);
+		printf("literal_raw generic %d %d\n".ptr, in_generic_literal_raw<int>(2) as c.int,
+			in_generic_literal_raw<str>(2) as c.int);
+		printf("literal_raw generic %d %d\n".ptr, in_generic_literal_raw<int>(3) as c.int,
+			in_generic_literal_raw<str>(3) as c.int);
+		printf("literal_raw generic %d %d\n".ptr, in_generic_literal_raw<int>(4) as c.int,
+			in_generic_literal_raw<str>(4) as c.int);
 		let outer = Outer_literal_raw { };
-		printf("literal_raw nested %d\n".ptr, outer.go(1) as c_int);
-		printf("literal_raw nested %d\n".ptr, outer.go(2) as c_int);
-		printf("literal_raw nested %d\n".ptr, outer.go(3) as c_int);
-		printf("literal_raw nested %d\n".ptr, outer.go(4) as c_int);
+		printf("literal_raw nested %d\n".ptr, outer.go(1) as c.int);
+		printf("literal_raw nested %d\n".ptr, outer.go(2) as c.int);
+		printf("literal_raw nested %d\n".ptr, outer.go(3) as c.int);
+		printf("literal_raw nested %d\n".ptr, outer.go(4) as c.int);
 	}
 	{
 		let box = Box_literal_bytes { base: 1000 };
-		printf("literal_bytes method %d\n".ptr, box.run(1) as c_int);
-		printf("literal_bytes method %d\n".ptr, box.run(2) as c_int);
-		printf("literal_bytes method %d\n".ptr, box.run(3) as c_int);
-		printf("literal_bytes method %d\n".ptr, box.run(4) as c_int);
-		printf("literal_bytes arm %d\n".ptr, in_arm_literal_bytes(0) as c_int);
-		printf("literal_bytes arm %d\n".ptr, in_arm_literal_bytes(1) as c_int);
-		printf("literal_bytes arm %d\n".ptr, in_arm_literal_bytes(2) as c_int);
-		printf("literal_bytes arm %d\n".ptr, in_arm_literal_bytes(3) as c_int);
-		printf("literal_bytes arm %d\n".ptr, in_arm_literal_bytes(4) as c_int);
-		printf("literal_bytes if_let %d\n".ptr, in_if_let_literal_bytes(0) as c_int);
-		printf("literal_bytes if_let %d\n".ptr, in_if_let_literal_bytes(1) as c_int);
-		printf("literal_bytes if_let %d\n".ptr, in_if_let_literal_bytes(2) as c_int);
-		printf("literal_bytes if_let %d\n".ptr, in_if_let_literal_bytes(3) as c_int);
-		printf("literal_bytes if_let %d\n".ptr, in_if_let_literal_bytes(4) as c_int);
+		printf("literal_bytes method %d\n".ptr, box.run(1) as c.int);
+		printf("literal_bytes method %d\n".ptr, box.run(2) as c.int);
+		printf("literal_bytes method %d\n".ptr, box.run(3) as c.int);
+		printf("literal_bytes method %d\n".ptr, box.run(4) as c.int);
+		printf("literal_bytes arm %d\n".ptr, in_arm_literal_bytes(0) as c.int);
+		printf("literal_bytes arm %d\n".ptr, in_arm_literal_bytes(1) as c.int);
+		printf("literal_bytes arm %d\n".ptr, in_arm_literal_bytes(2) as c.int);
+		printf("literal_bytes arm %d\n".ptr, in_arm_literal_bytes(3) as c.int);
+		printf("literal_bytes arm %d\n".ptr, in_arm_literal_bytes(4) as c.int);
+		printf("literal_bytes if_let %d\n".ptr, in_if_let_literal_bytes(0) as c.int);
+		printf("literal_bytes if_let %d\n".ptr, in_if_let_literal_bytes(1) as c.int);
+		printf("literal_bytes if_let %d\n".ptr, in_if_let_literal_bytes(2) as c.int);
+		printf("literal_bytes if_let %d\n".ptr, in_if_let_literal_bytes(3) as c.int);
+		printf("literal_bytes if_let %d\n".ptr, in_if_let_literal_bytes(4) as c.int);
 		let deferred = 0;
 		in_defer_literal_bytes(1, &deferred);
-		printf("literal_bytes defer %d\n".ptr, deferred as c_int);
+		printf("literal_bytes defer %d\n".ptr, deferred as c.int);
 		in_defer_literal_bytes(2, &deferred);
-		printf("literal_bytes defer %d\n".ptr, deferred as c_int);
+		printf("literal_bytes defer %d\n".ptr, deferred as c.int);
 		in_defer_literal_bytes(3, &deferred);
-		printf("literal_bytes defer %d\n".ptr, deferred as c_int);
+		printf("literal_bytes defer %d\n".ptr, deferred as c.int);
 		in_defer_literal_bytes(4, &deferred);
-		printf("literal_bytes defer %d\n".ptr, deferred as c_int);
-		printf("literal_bytes catch %d\n".ptr, in_catch_literal_bytes(0) as c_int);
-		printf("literal_bytes catch %d\n".ptr, in_catch_literal_bytes(1) as c_int);
-		printf("literal_bytes catch %d\n".ptr, in_catch_literal_bytes(2) as c_int);
-		printf("literal_bytes catch %d\n".ptr, in_catch_literal_bytes(3) as c_int);
-		printf("literal_bytes catch %d\n".ptr, in_catch_literal_bytes(4) as c_int);
-		printf("literal_bytes closure %d\n".ptr, in_closure_literal_bytes(1) as c_int);
-		printf("literal_bytes closure %d\n".ptr, in_closure_literal_bytes(2) as c_int);
-		printf("literal_bytes closure %d\n".ptr, in_closure_literal_bytes(3) as c_int);
-		printf("literal_bytes closure %d\n".ptr, in_closure_literal_bytes(4) as c_int);
+		printf("literal_bytes defer %d\n".ptr, deferred as c.int);
+		printf("literal_bytes catch %d\n".ptr, in_catch_literal_bytes(0) as c.int);
+		printf("literal_bytes catch %d\n".ptr, in_catch_literal_bytes(1) as c.int);
+		printf("literal_bytes catch %d\n".ptr, in_catch_literal_bytes(2) as c.int);
+		printf("literal_bytes catch %d\n".ptr, in_catch_literal_bytes(3) as c.int);
+		printf("literal_bytes catch %d\n".ptr, in_catch_literal_bytes(4) as c.int);
+		printf("literal_bytes closure %d\n".ptr, in_closure_literal_bytes(1) as c.int);
+		printf("literal_bytes closure %d\n".ptr, in_closure_literal_bytes(2) as c.int);
+		printf("literal_bytes closure %d\n".ptr, in_closure_literal_bytes(3) as c.int);
+		printf("literal_bytes closure %d\n".ptr, in_closure_literal_bytes(4) as c.int);
 		task.n = 1;
-		printf("literal_bytes worker %d\n".ptr, in_worker_literal_bytes(task) as c_int);
+		printf("literal_bytes worker %d\n".ptr, in_worker_literal_bytes(task) as c.int);
 		task.n = 2;
-		printf("literal_bytes worker %d\n".ptr, in_worker_literal_bytes(task) as c_int);
+		printf("literal_bytes worker %d\n".ptr, in_worker_literal_bytes(task) as c.int);
 		task.n = 3;
-		printf("literal_bytes worker %d\n".ptr, in_worker_literal_bytes(task) as c_int);
+		printf("literal_bytes worker %d\n".ptr, in_worker_literal_bytes(task) as c.int);
 		task.n = 4;
-		printf("literal_bytes worker %d\n".ptr, in_worker_literal_bytes(task) as c_int);
-		printf("literal_bytes generic %d %d\n".ptr, in_generic_literal_bytes<int>(1) as c_int,
-			in_generic_literal_bytes<str>(1) as c_int);
-		printf("literal_bytes generic %d %d\n".ptr, in_generic_literal_bytes<int>(2) as c_int,
-			in_generic_literal_bytes<str>(2) as c_int);
-		printf("literal_bytes generic %d %d\n".ptr, in_generic_literal_bytes<int>(3) as c_int,
-			in_generic_literal_bytes<str>(3) as c_int);
-		printf("literal_bytes generic %d %d\n".ptr, in_generic_literal_bytes<int>(4) as c_int,
-			in_generic_literal_bytes<str>(4) as c_int);
+		printf("literal_bytes worker %d\n".ptr, in_worker_literal_bytes(task) as c.int);
+		printf("literal_bytes generic %d %d\n".ptr, in_generic_literal_bytes<int>(1) as c.int,
+			in_generic_literal_bytes<str>(1) as c.int);
+		printf("literal_bytes generic %d %d\n".ptr, in_generic_literal_bytes<int>(2) as c.int,
+			in_generic_literal_bytes<str>(2) as c.int);
+		printf("literal_bytes generic %d %d\n".ptr, in_generic_literal_bytes<int>(3) as c.int,
+			in_generic_literal_bytes<str>(3) as c.int);
+		printf("literal_bytes generic %d %d\n".ptr, in_generic_literal_bytes<int>(4) as c.int,
+			in_generic_literal_bytes<str>(4) as c.int);
 		let outer = Outer_literal_bytes { };
-		printf("literal_bytes nested %d\n".ptr, outer.go(1) as c_int);
-		printf("literal_bytes nested %d\n".ptr, outer.go(2) as c_int);
-		printf("literal_bytes nested %d\n".ptr, outer.go(3) as c_int);
-		printf("literal_bytes nested %d\n".ptr, outer.go(4) as c_int);
+		printf("literal_bytes nested %d\n".ptr, outer.go(1) as c.int);
+		printf("literal_bytes nested %d\n".ptr, outer.go(2) as c.int);
+		printf("literal_bytes nested %d\n".ptr, outer.go(3) as c.int);
+		printf("literal_bytes nested %d\n".ptr, outer.go(4) as c.int);
 	}
 	{
 		let box = Box_literal_hex { base: 1000 };
-		printf("literal_hex method %d\n".ptr, box.run(1) as c_int);
-		printf("literal_hex method %d\n".ptr, box.run(2) as c_int);
-		printf("literal_hex method %d\n".ptr, box.run(3) as c_int);
-		printf("literal_hex method %d\n".ptr, box.run(4) as c_int);
-		printf("literal_hex loop %d\n".ptr, in_loop_literal_hex(1) as c_int);
-		printf("literal_hex loop %d\n".ptr, in_loop_literal_hex(2) as c_int);
-		printf("literal_hex loop %d\n".ptr, in_loop_literal_hex(3) as c_int);
-		printf("literal_hex loop %d\n".ptr, in_loop_literal_hex(4) as c_int);
-		printf("literal_hex arm %d\n".ptr, in_arm_literal_hex(0) as c_int);
-		printf("literal_hex arm %d\n".ptr, in_arm_literal_hex(1) as c_int);
-		printf("literal_hex arm %d\n".ptr, in_arm_literal_hex(2) as c_int);
-		printf("literal_hex arm %d\n".ptr, in_arm_literal_hex(3) as c_int);
-		printf("literal_hex arm %d\n".ptr, in_arm_literal_hex(4) as c_int);
-		printf("literal_hex if_let %d\n".ptr, in_if_let_literal_hex(0) as c_int);
-		printf("literal_hex if_let %d\n".ptr, in_if_let_literal_hex(1) as c_int);
-		printf("literal_hex if_let %d\n".ptr, in_if_let_literal_hex(2) as c_int);
-		printf("literal_hex if_let %d\n".ptr, in_if_let_literal_hex(3) as c_int);
-		printf("literal_hex if_let %d\n".ptr, in_if_let_literal_hex(4) as c_int);
+		printf("literal_hex method %d\n".ptr, box.run(1) as c.int);
+		printf("literal_hex method %d\n".ptr, box.run(2) as c.int);
+		printf("literal_hex method %d\n".ptr, box.run(3) as c.int);
+		printf("literal_hex method %d\n".ptr, box.run(4) as c.int);
+		printf("literal_hex loop %d\n".ptr, in_loop_literal_hex(1) as c.int);
+		printf("literal_hex loop %d\n".ptr, in_loop_literal_hex(2) as c.int);
+		printf("literal_hex loop %d\n".ptr, in_loop_literal_hex(3) as c.int);
+		printf("literal_hex loop %d\n".ptr, in_loop_literal_hex(4) as c.int);
+		printf("literal_hex arm %d\n".ptr, in_arm_literal_hex(0) as c.int);
+		printf("literal_hex arm %d\n".ptr, in_arm_literal_hex(1) as c.int);
+		printf("literal_hex arm %d\n".ptr, in_arm_literal_hex(2) as c.int);
+		printf("literal_hex arm %d\n".ptr, in_arm_literal_hex(3) as c.int);
+		printf("literal_hex arm %d\n".ptr, in_arm_literal_hex(4) as c.int);
+		printf("literal_hex if_let %d\n".ptr, in_if_let_literal_hex(0) as c.int);
+		printf("literal_hex if_let %d\n".ptr, in_if_let_literal_hex(1) as c.int);
+		printf("literal_hex if_let %d\n".ptr, in_if_let_literal_hex(2) as c.int);
+		printf("literal_hex if_let %d\n".ptr, in_if_let_literal_hex(3) as c.int);
+		printf("literal_hex if_let %d\n".ptr, in_if_let_literal_hex(4) as c.int);
 		let deferred = 0;
 		in_defer_literal_hex(1, &deferred);
-		printf("literal_hex defer %d\n".ptr, deferred as c_int);
+		printf("literal_hex defer %d\n".ptr, deferred as c.int);
 		in_defer_literal_hex(2, &deferred);
-		printf("literal_hex defer %d\n".ptr, deferred as c_int);
+		printf("literal_hex defer %d\n".ptr, deferred as c.int);
 		in_defer_literal_hex(3, &deferred);
-		printf("literal_hex defer %d\n".ptr, deferred as c_int);
+		printf("literal_hex defer %d\n".ptr, deferred as c.int);
 		in_defer_literal_hex(4, &deferred);
-		printf("literal_hex defer %d\n".ptr, deferred as c_int);
-		printf("literal_hex catch %d\n".ptr, in_catch_literal_hex(0) as c_int);
-		printf("literal_hex catch %d\n".ptr, in_catch_literal_hex(1) as c_int);
-		printf("literal_hex catch %d\n".ptr, in_catch_literal_hex(2) as c_int);
-		printf("literal_hex catch %d\n".ptr, in_catch_literal_hex(3) as c_int);
-		printf("literal_hex catch %d\n".ptr, in_catch_literal_hex(4) as c_int);
-		printf("literal_hex closure %d\n".ptr, in_closure_literal_hex(1) as c_int);
-		printf("literal_hex closure %d\n".ptr, in_closure_literal_hex(2) as c_int);
-		printf("literal_hex closure %d\n".ptr, in_closure_literal_hex(3) as c_int);
-		printf("literal_hex closure %d\n".ptr, in_closure_literal_hex(4) as c_int);
+		printf("literal_hex defer %d\n".ptr, deferred as c.int);
+		printf("literal_hex catch %d\n".ptr, in_catch_literal_hex(0) as c.int);
+		printf("literal_hex catch %d\n".ptr, in_catch_literal_hex(1) as c.int);
+		printf("literal_hex catch %d\n".ptr, in_catch_literal_hex(2) as c.int);
+		printf("literal_hex catch %d\n".ptr, in_catch_literal_hex(3) as c.int);
+		printf("literal_hex catch %d\n".ptr, in_catch_literal_hex(4) as c.int);
+		printf("literal_hex closure %d\n".ptr, in_closure_literal_hex(1) as c.int);
+		printf("literal_hex closure %d\n".ptr, in_closure_literal_hex(2) as c.int);
+		printf("literal_hex closure %d\n".ptr, in_closure_literal_hex(3) as c.int);
+		printf("literal_hex closure %d\n".ptr, in_closure_literal_hex(4) as c.int);
 		task.n = 1;
-		printf("literal_hex worker %d\n".ptr, in_worker_literal_hex(task) as c_int);
+		printf("literal_hex worker %d\n".ptr, in_worker_literal_hex(task) as c.int);
 		task.n = 2;
-		printf("literal_hex worker %d\n".ptr, in_worker_literal_hex(task) as c_int);
+		printf("literal_hex worker %d\n".ptr, in_worker_literal_hex(task) as c.int);
 		task.n = 3;
-		printf("literal_hex worker %d\n".ptr, in_worker_literal_hex(task) as c_int);
+		printf("literal_hex worker %d\n".ptr, in_worker_literal_hex(task) as c.int);
 		task.n = 4;
-		printf("literal_hex worker %d\n".ptr, in_worker_literal_hex(task) as c_int);
-		printf("literal_hex generic %d %d\n".ptr, in_generic_literal_hex<int>(1) as c_int,
-			in_generic_literal_hex<str>(1) as c_int);
-		printf("literal_hex generic %d %d\n".ptr, in_generic_literal_hex<int>(2) as c_int,
-			in_generic_literal_hex<str>(2) as c_int);
-		printf("literal_hex generic %d %d\n".ptr, in_generic_literal_hex<int>(3) as c_int,
-			in_generic_literal_hex<str>(3) as c_int);
-		printf("literal_hex generic %d %d\n".ptr, in_generic_literal_hex<int>(4) as c_int,
-			in_generic_literal_hex<str>(4) as c_int);
+		printf("literal_hex worker %d\n".ptr, in_worker_literal_hex(task) as c.int);
+		printf("literal_hex generic %d %d\n".ptr, in_generic_literal_hex<int>(1) as c.int,
+			in_generic_literal_hex<str>(1) as c.int);
+		printf("literal_hex generic %d %d\n".ptr, in_generic_literal_hex<int>(2) as c.int,
+			in_generic_literal_hex<str>(2) as c.int);
+		printf("literal_hex generic %d %d\n".ptr, in_generic_literal_hex<int>(3) as c.int,
+			in_generic_literal_hex<str>(3) as c.int);
+		printf("literal_hex generic %d %d\n".ptr, in_generic_literal_hex<int>(4) as c.int,
+			in_generic_literal_hex<str>(4) as c.int);
 		let outer = Outer_literal_hex { };
-		printf("literal_hex nested %d\n".ptr, outer.go(1) as c_int);
-		printf("literal_hex nested %d\n".ptr, outer.go(2) as c_int);
-		printf("literal_hex nested %d\n".ptr, outer.go(3) as c_int);
-		printf("literal_hex nested %d\n".ptr, outer.go(4) as c_int);
+		printf("literal_hex nested %d\n".ptr, outer.go(1) as c.int);
+		printf("literal_hex nested %d\n".ptr, outer.go(2) as c.int);
+		printf("literal_hex nested %d\n".ptr, outer.go(3) as c.int);
+		printf("literal_hex nested %d\n".ptr, outer.go(4) as c.int);
 	}
 	{
-		printf("format arm %d\n".ptr, in_arm_format(0) as c_int);
-		printf("format arm %d\n".ptr, in_arm_format(1) as c_int);
-		printf("format arm %d\n".ptr, in_arm_format(2) as c_int);
-		printf("format arm %d\n".ptr, in_arm_format(3) as c_int);
-		printf("format arm %d\n".ptr, in_arm_format(4) as c_int);
-		printf("format if_let %d\n".ptr, in_if_let_format(0) as c_int);
-		printf("format if_let %d\n".ptr, in_if_let_format(1) as c_int);
-		printf("format if_let %d\n".ptr, in_if_let_format(2) as c_int);
-		printf("format if_let %d\n".ptr, in_if_let_format(3) as c_int);
-		printf("format if_let %d\n".ptr, in_if_let_format(4) as c_int);
+		printf("format arm %d\n".ptr, in_arm_format(0) as c.int);
+		printf("format arm %d\n".ptr, in_arm_format(1) as c.int);
+		printf("format arm %d\n".ptr, in_arm_format(2) as c.int);
+		printf("format arm %d\n".ptr, in_arm_format(3) as c.int);
+		printf("format arm %d\n".ptr, in_arm_format(4) as c.int);
+		printf("format if_let %d\n".ptr, in_if_let_format(0) as c.int);
+		printf("format if_let %d\n".ptr, in_if_let_format(1) as c.int);
+		printf("format if_let %d\n".ptr, in_if_let_format(2) as c.int);
+		printf("format if_let %d\n".ptr, in_if_let_format(3) as c.int);
+		printf("format if_let %d\n".ptr, in_if_let_format(4) as c.int);
 		let deferred = 0;
 		in_defer_format(1, &deferred);
-		printf("format defer %d\n".ptr, deferred as c_int);
+		printf("format defer %d\n".ptr, deferred as c.int);
 		in_defer_format(2, &deferred);
-		printf("format defer %d\n".ptr, deferred as c_int);
+		printf("format defer %d\n".ptr, deferred as c.int);
 		in_defer_format(3, &deferred);
-		printf("format defer %d\n".ptr, deferred as c_int);
+		printf("format defer %d\n".ptr, deferred as c.int);
 		in_defer_format(4, &deferred);
-		printf("format defer %d\n".ptr, deferred as c_int);
-		printf("format closure %d\n".ptr, in_closure_format(1) as c_int);
-		printf("format closure %d\n".ptr, in_closure_format(2) as c_int);
-		printf("format closure %d\n".ptr, in_closure_format(3) as c_int);
-		printf("format closure %d\n".ptr, in_closure_format(4) as c_int);
+		printf("format defer %d\n".ptr, deferred as c.int);
+		printf("format closure %d\n".ptr, in_closure_format(1) as c.int);
+		printf("format closure %d\n".ptr, in_closure_format(2) as c.int);
+		printf("format closure %d\n".ptr, in_closure_format(3) as c.int);
+		printf("format closure %d\n".ptr, in_closure_format(4) as c.int);
 		task.n = 1;
-		printf("format worker %d\n".ptr, in_worker_format(task) as c_int);
+		printf("format worker %d\n".ptr, in_worker_format(task) as c.int);
 		task.n = 2;
-		printf("format worker %d\n".ptr, in_worker_format(task) as c_int);
+		printf("format worker %d\n".ptr, in_worker_format(task) as c.int);
 		task.n = 3;
-		printf("format worker %d\n".ptr, in_worker_format(task) as c_int);
+		printf("format worker %d\n".ptr, in_worker_format(task) as c.int);
 		task.n = 4;
-		printf("format worker %d\n".ptr, in_worker_format(task) as c_int);
+		printf("format worker %d\n".ptr, in_worker_format(task) as c.int);
 		let outer = Outer_format { };
-		printf("format nested %d\n".ptr, outer.go(1) as c_int);
-		printf("format nested %d\n".ptr, outer.go(2) as c_int);
-		printf("format nested %d\n".ptr, outer.go(3) as c_int);
-		printf("format nested %d\n".ptr, outer.go(4) as c_int);
+		printf("format nested %d\n".ptr, outer.go(1) as c.int);
+		printf("format nested %d\n".ptr, outer.go(2) as c.int);
+		printf("format nested %d\n".ptr, outer.go(3) as c.int);
+		printf("format nested %d\n".ptr, outer.go(4) as c.int);
 	}
 	{
 		let box = Box_pattern { base: 1000 };
-		printf("pattern method %d\n".ptr, box.run(1) as c_int);
-		printf("pattern method %d\n".ptr, box.run(2) as c_int);
-		printf("pattern method %d\n".ptr, box.run(3) as c_int);
-		printf("pattern method %d\n".ptr, box.run(4) as c_int);
-		printf("pattern arm %d\n".ptr, in_arm_pattern(0) as c_int);
-		printf("pattern arm %d\n".ptr, in_arm_pattern(1) as c_int);
-		printf("pattern arm %d\n".ptr, in_arm_pattern(2) as c_int);
-		printf("pattern arm %d\n".ptr, in_arm_pattern(3) as c_int);
-		printf("pattern arm %d\n".ptr, in_arm_pattern(4) as c_int);
-		printf("pattern if_let %d\n".ptr, in_if_let_pattern(0) as c_int);
-		printf("pattern if_let %d\n".ptr, in_if_let_pattern(1) as c_int);
-		printf("pattern if_let %d\n".ptr, in_if_let_pattern(2) as c_int);
-		printf("pattern if_let %d\n".ptr, in_if_let_pattern(3) as c_int);
-		printf("pattern if_let %d\n".ptr, in_if_let_pattern(4) as c_int);
+		printf("pattern method %d\n".ptr, box.run(1) as c.int);
+		printf("pattern method %d\n".ptr, box.run(2) as c.int);
+		printf("pattern method %d\n".ptr, box.run(3) as c.int);
+		printf("pattern method %d\n".ptr, box.run(4) as c.int);
+		printf("pattern arm %d\n".ptr, in_arm_pattern(0) as c.int);
+		printf("pattern arm %d\n".ptr, in_arm_pattern(1) as c.int);
+		printf("pattern arm %d\n".ptr, in_arm_pattern(2) as c.int);
+		printf("pattern arm %d\n".ptr, in_arm_pattern(3) as c.int);
+		printf("pattern arm %d\n".ptr, in_arm_pattern(4) as c.int);
+		printf("pattern if_let %d\n".ptr, in_if_let_pattern(0) as c.int);
+		printf("pattern if_let %d\n".ptr, in_if_let_pattern(1) as c.int);
+		printf("pattern if_let %d\n".ptr, in_if_let_pattern(2) as c.int);
+		printf("pattern if_let %d\n".ptr, in_if_let_pattern(3) as c.int);
+		printf("pattern if_let %d\n".ptr, in_if_let_pattern(4) as c.int);
 		let deferred = 0;
 		in_defer_pattern(1, &deferred);
-		printf("pattern defer %d\n".ptr, deferred as c_int);
+		printf("pattern defer %d\n".ptr, deferred as c.int);
 		in_defer_pattern(2, &deferred);
-		printf("pattern defer %d\n".ptr, deferred as c_int);
+		printf("pattern defer %d\n".ptr, deferred as c.int);
 		in_defer_pattern(3, &deferred);
-		printf("pattern defer %d\n".ptr, deferred as c_int);
+		printf("pattern defer %d\n".ptr, deferred as c.int);
 		in_defer_pattern(4, &deferred);
-		printf("pattern defer %d\n".ptr, deferred as c_int);
-		printf("pattern catch %d\n".ptr, in_catch_pattern(0) as c_int);
-		printf("pattern catch %d\n".ptr, in_catch_pattern(1) as c_int);
-		printf("pattern catch %d\n".ptr, in_catch_pattern(2) as c_int);
-		printf("pattern catch %d\n".ptr, in_catch_pattern(3) as c_int);
-		printf("pattern catch %d\n".ptr, in_catch_pattern(4) as c_int);
-		printf("pattern closure %d\n".ptr, in_closure_pattern(1) as c_int);
-		printf("pattern closure %d\n".ptr, in_closure_pattern(2) as c_int);
-		printf("pattern closure %d\n".ptr, in_closure_pattern(3) as c_int);
-		printf("pattern closure %d\n".ptr, in_closure_pattern(4) as c_int);
+		printf("pattern defer %d\n".ptr, deferred as c.int);
+		printf("pattern catch %d\n".ptr, in_catch_pattern(0) as c.int);
+		printf("pattern catch %d\n".ptr, in_catch_pattern(1) as c.int);
+		printf("pattern catch %d\n".ptr, in_catch_pattern(2) as c.int);
+		printf("pattern catch %d\n".ptr, in_catch_pattern(3) as c.int);
+		printf("pattern catch %d\n".ptr, in_catch_pattern(4) as c.int);
+		printf("pattern closure %d\n".ptr, in_closure_pattern(1) as c.int);
+		printf("pattern closure %d\n".ptr, in_closure_pattern(2) as c.int);
+		printf("pattern closure %d\n".ptr, in_closure_pattern(3) as c.int);
+		printf("pattern closure %d\n".ptr, in_closure_pattern(4) as c.int);
 		task.n = 1;
-		printf("pattern worker %d\n".ptr, in_worker_pattern(task) as c_int);
+		printf("pattern worker %d\n".ptr, in_worker_pattern(task) as c.int);
 		task.n = 2;
-		printf("pattern worker %d\n".ptr, in_worker_pattern(task) as c_int);
+		printf("pattern worker %d\n".ptr, in_worker_pattern(task) as c.int);
 		task.n = 3;
-		printf("pattern worker %d\n".ptr, in_worker_pattern(task) as c_int);
+		printf("pattern worker %d\n".ptr, in_worker_pattern(task) as c.int);
 		task.n = 4;
-		printf("pattern worker %d\n".ptr, in_worker_pattern(task) as c_int);
-		printf("pattern generic %d %d\n".ptr, in_generic_pattern<int>(1) as c_int,
-			in_generic_pattern<str>(1) as c_int);
-		printf("pattern generic %d %d\n".ptr, in_generic_pattern<int>(2) as c_int,
-			in_generic_pattern<str>(2) as c_int);
-		printf("pattern generic %d %d\n".ptr, in_generic_pattern<int>(3) as c_int,
-			in_generic_pattern<str>(3) as c_int);
-		printf("pattern generic %d %d\n".ptr, in_generic_pattern<int>(4) as c_int,
-			in_generic_pattern<str>(4) as c_int);
+		printf("pattern worker %d\n".ptr, in_worker_pattern(task) as c.int);
+		printf("pattern generic %d %d\n".ptr, in_generic_pattern<int>(1) as c.int,
+			in_generic_pattern<str>(1) as c.int);
+		printf("pattern generic %d %d\n".ptr, in_generic_pattern<int>(2) as c.int,
+			in_generic_pattern<str>(2) as c.int);
+		printf("pattern generic %d %d\n".ptr, in_generic_pattern<int>(3) as c.int,
+			in_generic_pattern<str>(3) as c.int);
+		printf("pattern generic %d %d\n".ptr, in_generic_pattern<int>(4) as c.int,
+			in_generic_pattern<str>(4) as c.int);
 		let outer = Outer_pattern { };
-		printf("pattern nested %d\n".ptr, outer.go(1) as c_int);
-		printf("pattern nested %d\n".ptr, outer.go(2) as c_int);
-		printf("pattern nested %d\n".ptr, outer.go(3) as c_int);
-		printf("pattern nested %d\n".ptr, outer.go(4) as c_int);
+		printf("pattern nested %d\n".ptr, outer.go(1) as c.int);
+		printf("pattern nested %d\n".ptr, outer.go(2) as c.int);
+		printf("pattern nested %d\n".ptr, outer.go(3) as c.int);
+		printf("pattern nested %d\n".ptr, outer.go(4) as c.int);
 	}
 	delete(task);
 	return 0;

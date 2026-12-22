@@ -80,7 +80,7 @@ static bool lent_marks_result(struct parser *p)
                !(parser_is_word(p, next, "may") &&
                  parser_peek_at(p, 2)->kind == TOKEN_FAIL);
     default:
-        return lexer_token_is_builtin_type(next->kind);
+        return false;
     }
 }
 
@@ -145,7 +145,7 @@ bool parser_params(struct parser *p, bool allow_variadic, bool *variadic,
         parser_keep_own_marks(p, &param.keep, &param.owned);
         parser_fn_param_marks(p, &param.keep);
         param.pos = parser_pos_of(parser_peek(p));
-        if (!parser_expect_name(p, &param.name) ||
+        if (!parser_expect_declared(p, &param.name) ||
             !parser_expect(p, TOKEN_COLON) ||
             (param.type = parser_type(p)) == NULL) {
             free(list.data);
@@ -376,15 +376,17 @@ bool parser_type_params(struct parser *p, struct item *it)
         struct type_param tp;
         memset(&tp, 0, sizeof tp);
         tp.pos = parser_pos_of(parser_peek(p));
-        if (!parser_expect_name(p, &tp.name)) {
+        if (!parser_expect_declared(p, &tp.name)) {
             free(list.data);
             p->angles--;
             return false;
         }
         if (parser_accept(p, TOKEN_COLON)) {
-            if (parser_accept(p, TOKEN_INT_TYPE)) {
+            size_t count;
+            if (parser_is_word(p, parser_peek(p), "int")) {
+                parser_next(p);
                 tp.constant = true;
-            } else if (lexer_token_is_builtin_type(parser_peek(p)->kind)) {
+            } else if (parser_type_name_at(p, 0, &count) != TYPE_NAME_NONE) {
                 parser_error_here(p,
                                   "a constant parameter is written `N: int`");
                 free(list.data);
@@ -454,7 +456,7 @@ static struct item *member_level(struct parser *p, const struct item *owner)
         m->kind = ITEM_CONST;
         m->is_static = true;
         m->name_pos = parser_pos_of(parser_peek(p));
-        if (!parser_expect_name(p, &m->name)) {
+        if (!parser_expect_declared(p, &m->name)) {
             return NULL;
         }
         if (!atomic) {
@@ -476,7 +478,7 @@ static struct item *member_level(struct parser *p, const struct item *owner)
     if (m->contract == FN_PLAIN && parser_accept(p, TOKEN_CONST)) {
         m->kind = ITEM_CONST;
         m->name_pos = parser_pos_of(parser_peek(p));
-        if (!parser_expect_name(p, &m->name) ||
+        if (!parser_expect_declared(p, &m->name) ||
             !parser_expect(p, TOKEN_COLON) ||
             (m->type = parser_type(p)) == NULL ||
             !parser_expect(p, TOKEN_ASSIGN) ||
@@ -491,6 +493,11 @@ static struct item *member_level(struct parser *p, const struct item *owner)
     }
     m->kind = ITEM_FN;
     m->name_pos = parser_pos_of(parser_peek(p));
+    /* The name of a base before `::` is no declaration. */
+    if (parser_peek_at(p, 1)->kind != TOKEN_COLON_COLON &&
+        parser_refuse_type_name(p)) {
+        return NULL;
+    }
     if (!parser_expect_function_name(p, &m->name)) {
         return NULL;
     }
@@ -506,7 +513,8 @@ static struct item *member_level(struct parser *p, const struct item *owner)
         m->qualifier = m->name;
         m->qualifier_pos = m->name_pos;
         m->name_pos = parser_pos_of(parser_peek(p));
-        if (!parser_expect_function_name(p, &m->name)) {
+        if (parser_refuse_type_name(p) ||
+            !parser_expect_function_name(p, &m->name)) {
             return NULL;
         }
     }

@@ -2,7 +2,9 @@
 //! `T` has a default or `T` has none, and `construct` runs on it. A literal
 //! that names the field gives its own value instead.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 class Part
 {
@@ -10,12 +12,12 @@ class Part
 
 	fn construct(self)
 	{
-		printf("construct Part %d\n".ptr, self.n as c_int);
+		printf("construct Part %d\n".ptr, self.n as c.int);
 	}
 
 	concrete fn destruct(self)
 	{
-		printf("destruct Part %d\n".ptr, self.n as c_int);
+		printf("destruct Part %d\n".ptr, self.n as c.int);
 	}
 }
 
@@ -39,8 +41,8 @@ fn main() -> int
 {
 	{
 		let h = Holder { };
-		printf("block %d %d %d\n".ptr, h.part.n as c_int, h.extra.n as c_int,
-			h.n as c_int);
+		printf("block %d %d %d\n".ptr, h.part.n as c.int, h.extra.n as c.int,
+			h.n as c.int);
 	}
 	let p = alloc Holder { part: Part { n: 7 } };
 	delete(p);

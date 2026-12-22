@@ -5,9 +5,10 @@
 //! element, through every level of it. The sub-object of an interface is a view
 //! of the object that holds it and is passed over.
 
+import anti.c;
 import anti.text;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 struct Point
 {
@@ -71,9 +72,9 @@ fn boxed(y: int, label: str, corner: int, end: int) -> *Boxed
 	};
 }
 
-fn b(v: bool) -> c_int
+fn b(v: bool) -> c.int
 {
-	return v as c_int;
+	return v as c.int;
 }
 
 fn main() -> int

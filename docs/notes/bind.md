@@ -72,8 +72,8 @@ operators and the binary operators of arithmetic, shifts and bits. The type
 follows C, a suffix included, and a value wraps at the width of its type. A
 shift takes the type of its left operand, by T272. A cast may name a
 typedef of the C library or of the input whose type is a scalar, by T273. A
-float is written with the digits that give it back, 9 for a `c_float` and 17
-for a `c_double`. A macro that is one enumerator becomes a
+float is written with the digits that give it back, 9 for a `c.float` and 17
+for a `c.double`. A macro that is one enumerator becomes a
 constant of the enum. Every other macro is skipped with a warning.
 
 The macros `anti bind` skips, each with a warning, by R174 of "Rules of

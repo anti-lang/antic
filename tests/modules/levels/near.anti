@@ -4,9 +4,10 @@
 //! [C-4], and calls the `size` that `Book` keeps public [C-7]. [P-1]
 // done: P-1 libfile dev_release
 
+import anti.c;
 import com.example.levels.{NearCounter, NearPoint, near};
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 class Mine
 {
@@ -54,17 +55,17 @@ fn main() -> int
 	let p = levels.NearPoint { x: 1, y: 2 } + NearPoint { x: 10, y: 20 };
 	printf("struct and operator %lld %lld %lld\n".ptr, p.x, p.y, levels.open_point_sum(3, 4));
 	let pair = levels.NearPair<int, bool> { first: 6, second: true };
-	printf("generic struct %lld %d\n".ptr, pair.first, pair.second as c_int);
+	printf("generic struct %lld %d\n".ptr, pair.first, pair.second as c.int);
 	let w = levels.NearWord { whole: 0x0102 };
-	printf("union %d\n".ptr, w.low as c_int);
+	printf("union %d\n".ptr, w.low as c.int);
 	printf("enum %lld\n".ptr, level_number(levels.NearLevel.High));
 	let c = levels.NearCounter { };
 	let c2 = NearCounter { n: 10 };
 	printf("class %lld %lld %lld\n".ptr, c.bump(), c2.bump(), levels.open_count(3));
 	let mine = Mine { };
 	let name = levels.near_name(&mine.named);
-	printf("interface %.*s\n".ptr, name.len as c_int, name.ptr);
-	printf("constraint %d\n".ptr, levels.near_keyed(9) as c_int);
+	printf("interface %.*s\n".ptr, name.len as c.int, name.ptr);
+	printf("constraint %d\n".ptr, levels.near_keyed(9) as c.int);
 	let account = levels.Account.make(1);
 	let savings = Savings { id: 2 };
 	printf("members %lld %lld %lld %lld\n".ptr, account.id, account.total(),

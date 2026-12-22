@@ -4,9 +4,10 @@
 //! for its result. The call writes a slot of its own, and its value is read
 //! from there. The `catch` of each result below is the form of a `let`.
 
+import anti.c;
 import anti.lang;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 fn number(n: int) -> int may fail
 {

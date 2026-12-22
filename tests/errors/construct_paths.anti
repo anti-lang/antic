@@ -47,7 +47,7 @@ class Unknown
 			fail "negative";
 		}
 		zz.a = x;
-		missing(x);
+		nothing(x);
 		self.a = 1;
 	}
 }

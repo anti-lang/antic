@@ -1,1 +1,1 @@
-modules_extern_without_fn.anti:3:8: error: expected `fn`
+modules_extern_without_fn.anti:5:8: error: expected `fn`

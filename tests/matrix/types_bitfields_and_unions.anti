@@ -5,9 +5,10 @@
 //! the bytes of one field through another. Every target of Anti stores the low
 //! byte first. A line names its subject.
 
+import anti.c;
 import anti.lang;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 struct Bits
 {
@@ -28,8 +29,8 @@ struct Bits
 fn show(name: str, b: *Bits)
 {
 	printf("%s %d %d %d %d %llu %llu %lld %d %d %u %u\n".ptr, name.ptr,
-		b.a as c_int, b.b as c_int, b.c as c_int, b.d, b.e, b.f, b.g,
-		b.h as c_int, b.plain as c_int, b.i, b.j);
+		b.a as c.int, b.b as c.int, b.c as c.int, b.d, b.e, b.f, b.g,
+		b.h as c.int, b.plain as c.int, b.i, b.j);
 }
 
 fn write_all(b: *Bits, n: int)
@@ -82,13 +83,13 @@ fn fields_of_a_packed_struct()
 {
 	let n = 29;
 	let p = PackedBits { lead: 9, a: 0xFFFFF, b: 0x1FFFFFFFFFFFFFF, c: -1024 };
-	printf("packed literal %d %x %llx %d\n".ptr, p.lead as c_int, p.a, p.b,
-		p.c as c_int);
+	printf("packed literal %d %x %llx %d\n".ptr, p.lead as c.int, p.a, p.b,
+		p.c as c.int);
 	p.a = (n * 1000) as u32;
 	p.b -= 1;
 	p.c += 2047;
-	printf("packed writes %d %x %llx %d\n".ptr, p.lead as c_int, p.a, p.b,
-		p.c as c_int);
+	printf("packed writes %d %x %llx %d\n".ptr, p.lead as c.int, p.a, p.b,
+		p.c as c.int);
 }
 
 // Every bitfield of a union starts at bit 0.
@@ -132,11 +133,11 @@ struct Broken
 fn widths_and_breaks()
 {
 	let c = Computed { a: 15, b: 9 };
-	printf("constant widths %d %d %lld\n".ptr, c.a as c_int, c.b as c_int,
+	printf("constant widths %d %d %lld\n".ptr, c.a as c.int, c.b as c.int,
 		size_of(Computed));
 	let b = Broken { a: 5, b: 2 };
 	b.b += 1;
-	printf("unit breaks %d %d\n".ptr, b.a as c_int, b.b as c_int);
+	printf("unit breaks %d %d\n".ptr, b.a as c.int, b.b as c.int);
 }
 
 // Where another rule meets a bitfield.
@@ -167,8 +168,8 @@ fn other_rules()
 	m.d = tripled(-1) catch e {
 		yield -7;
 	};
-	printf("failing call %d %d %d %d\n".ptr, first, m.d, m.a as c_int,
-		m.b as c_int);
+	printf("failing call %d %d %d %d\n".ptr, first, m.d, m.a as c.int,
+		m.b as c.int);
 	let lo = Mixed { a: 7, b: 31, c: 250, d: 0 };
 	let ms: [3]Mixed = [Mixed { a: 1, b: 10, c: 0, d: 0 },
 		Mixed { a: 2, b: 20, c: 0, d: 0 }, Mixed { a: 3, b: 30, c: 0, d: 0 }];
@@ -177,8 +178,8 @@ fn other_rules()
 	}
 	let i = 2;
 	ms[i].d -= 9;
-	printf("lent elements %d %d %d %d\n".ptr, ms[0].b as c_int,
-		ms[1].b as c_int, ms[2].b as c_int, ms[i].d);
+	printf("lent elements %d %d %d %d\n".ptr, ms[0].b as c.int,
+		ms[1].b as c.int, ms[2].b as c.int, ms[i].d);
 	let k = Mixed { a: 4, b: 40, c: 0, d: 0 };
 	let bump = fn() {
 		k.a += 1;
@@ -186,13 +187,13 @@ fn other_rules()
 	};
 	bump();
 	bump();
-	printf("closure %d %d\n".ptr, k.a as c_int, k.b as c_int);
+	printf("closure %d %d\n".ptr, k.a as c.int, k.b as c.int);
 	let x = Mixed { a: 1, b: 10, c: 5, d: -6 };
 	let y = Mixed { a: 1, b: 10, c: 5, d: -6 };
 	let z = Mixed { a: 1, b: 11, c: 5, d: -6 };
-	printf("eq and hash %d %d %d %d\n".ptr, (x == y) as c_int,
-		(x == z) as c_int, (x.hash() == y.hash()) as c_int,
-		(x.hash() == z.hash()) as c_int);
+	printf("eq and hash %d %d %d %d\n".ptr, (x == y) as c.int,
+		(x == z) as c.int, (x.hash() == y.hash()) as c.int,
+		(x.hash() == z.hash()) as c.int);
 	let n = 0;
 	switch k.a {
 		6 => n = 1,
@@ -200,7 +201,7 @@ fn other_rules()
 	}
 	let o: ?u16 = k.b;
 	printf("switch, range and optional %lld %d %lld\n".ptr, n,
-		(k.a >= 4 && k.a < 7) as c_int, (o ?? 0) as int);
+		(k.a >= 4 && k.a < 7) as c.int, (o ?? 0) as int);
 }
 
 // A union of every kind of field.
@@ -251,17 +252,17 @@ fn set_low(u: *Any, v: u16)
 fn unions_of_every_kind()
 {
 	let u = Any { f: 1.0 };
-	printf("float as bytes %llx %d %d\n".ptr, u.u, u.b[7] as c_int,
-		u.b[6] as c_int);
+	printf("float as bytes %llx %d %d\n".ptr, u.u, u.b[7] as c.int,
+		u.b[6] as c.int);
 	u.i = -2;
-	printf("integer as parts %llx %x %d %d\n".ptr, u.u, u.s.y, u.b[0] as c_int,
-		u.h as c_int);
+	printf("integer as parts %llx %x %d %d\n".ptr, u.u, u.s.y, u.b[0] as c.int,
+		u.h as c.int);
 	u.s = Point { x: 0x1234, y: 7 };
-	printf("struct as scalars %lld %x %d %d %u\n".ptr, u.i, u.k as c_int,
-		u.o.0 as c_int, u.o.1 as c_int, u.c as u32);
+	printf("struct as scalars %lld %x %d %d %u\n".ptr, u.i, u.k as c.int,
+		u.o.0 as c.int, u.o.1 as c.int, u.c as u32);
 	u.b[1] = 0;
 	u.b[0] = 1;
-	printf("bytes as scalars %d %d\n".ptr, u.t as c_int, u.s.x);
+	printf("bytes as scalars %d %d\n".ptr, u.t as c.int, u.s.x);
 	printf("by value and as a result %llx %llx\n".ptr, whole(u),
 		whole(of_float(2.0)));
 	printf("size %lld\n".ptr, size_of(Any));
@@ -325,13 +326,13 @@ fn unions_in_other_types()
 	let s = Holds { u: Outer { w: 0x10203 }, n: 1 };
 	let copy = s;
 	copy.u.i.a = 9;
-	printf("union in a union %d %x %x\n".ptr, s.u.i.b as c_int, s.u.w,
+	printf("union in a union %d %x %x\n".ptr, s.u.i.b as c.int, s.u.w,
 		copy.u.w);
 	let a = Full { a: 5 };
 	let b = Full { b: [5, 0, 0, 0, 0, 0, 0, 0] };
 	let c = Full { a: 6 };
-	printf("hash of the bytes %d %d\n".ptr, (a.hash() == b.hash()) as c_int,
-		(a.hash() == c.hash()) as c_int);
+	printf("hash of the bytes %d %d\n".ptr, (a.hash() == b.hash()) as c.int,
+		(a.hash() == c.hash()) as c.int);
 }
 
 fn main() -> int

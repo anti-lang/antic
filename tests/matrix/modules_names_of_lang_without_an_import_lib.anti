@@ -1,0 +1,17 @@
+//! A library module that names `Error` of `anti.lang` and imports nothing.
+
+/// `n`, or an error when it is below 0.
+pub fn positive(n: int) -> int may fail
+{
+	if n < 0 {
+		let e: *Error = Error.new(2, "below 0");
+		fail e;
+	}
+	return n;
+}
+
+/// Twice `n`, for the C header.
+export fn doubled(n: int) -> int
+{
+	return n * 2;
+}

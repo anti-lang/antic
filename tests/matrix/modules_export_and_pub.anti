@@ -1,6 +1,8 @@
 //! `export` implies `pub`, and an item takes one of the two.
 
-pub export fn both() -> c_int
+import anti.c;
+
+pub export fn both() -> c.int
 {
 	return 0;
 }

@@ -1,7 +1,9 @@
 //! A `return` without a value in a closure ends the closure and not the
 //! function around it.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 fn each(count: int, f: fn(int))
 {
@@ -28,7 +30,7 @@ fn main() -> int
 	for n in 1..4 {
 		got = 0;
 		run(n, &got);
-		printf("%d\n".ptr, got as c_int);
+		printf("%d\n".ptr, got as c.int);
 	}
 	return 0;
 }

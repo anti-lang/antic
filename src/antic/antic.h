@@ -93,8 +93,8 @@ bool antic_library_starts(const uint8_t *data, size_t size);
 bool antic_tokens(const char *source, size_t length, struct arena *arena,
                   struct token_list *out);
 
-/* Whether name is one identifier, which no keyword and no reserved word
-   is. */
+/* Whether name is one identifier that a declaration may take, which no
+   reserved word and no type name is. */
 bool antic_is_identifier(const char *name);
 
 /* What the commands of anti read of a source without checking it. */

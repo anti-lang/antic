@@ -314,14 +314,14 @@ static bool build_library(struct compilation *s, const char *name,
     return build_damaged(s, name, source, NULL, bytes);
 }
 
-static const char scale_source[] = "pub const SCALE: uint = 6;\n"
-                                   "pub fn scale(x: uint) -> uint {\n"
+static const char scale_source[] = "pub const SCALE: u64 = 6;\n"
+                                   "pub fn scale(x: u64) -> u64 {\n"
                                    "    return x * SCALE;\n"
                                    "}\n";
 
 /* The library file of scale_source, byte by byte. */
 static const uint8_t scale_antl[] = {
-    'A', 'N', 'T', 'L', 140, 0, 0, 0,               /* magic, version */
+    'A', 'N', 'T', 'L', 141, 0, 0, 0,               /* magic, version */
     5, 0, 0, 0, 's', 'c', 'a', 'l', 'e',            /* package name */
     5, 0, 0, 0, '0', '.', '0', '.', '0',            /* package version */
     0, 0, 0, 0,                                     /* dependencies */
@@ -338,12 +338,12 @@ static const uint8_t scale_antl[] = {
     22, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,      /* 1: fn(int) -> int */
     2, 0, 0, 0,                                     /* items */
     2, 5, 0, 0, 0, 'S', 'C', 'A', 'L', 'E', 0, 0, 0, 0, 0,
-    8, 0, 0, 0,                                     /* spells `uint` */
+    0, 0, 0, 0,                                     /* no second name */
     0, 0, 0, 0,                                     /* no module spelled */
     0, 0, 0, 0,
     0, 6, 0, 0, 0, 0, 0, 0, 0,                      /* const SCALE = 6 */
     3, 5, 0, 0, 0, 's', 'c', 'a', 'l', 'e', 1, 0, 0, 0, 0,
-    8, 0, 0, 0,                                     /* spells `uint` */
+    0, 0, 0, 0,                                     /* no second name */
     0, 0, 0, 0,                                     /* no module spelled */
     0, 0, 0, 0,
     1, 0, 0, 0, 'x',                                /* fn scale(x) */
@@ -1047,8 +1047,8 @@ static void keeps_access_types(void)
 
     compilation_open(&a);
     build_library(&a, "geo",
-                  "pub struct P { x: int, y: float }\n"
-                  "pub fn y(p: *P) -> float { return p.y; }\n"
+                  "pub struct P { x: int, y: f64 }\n"
+                  "pub fn y(p: *P) -> f64 { return p.y; }\n"
                   "pub fn at(a: []int, i: int) -> int { return a[i]; }\n",
                   &first);
     compilation_open(&b);
@@ -1097,8 +1097,9 @@ static void keeps_effects(void)
                   &same);
     compilation_open(&b);
     build_library(&b, "mine",
+                  "import anti.c;\n"
                   "extern fn anti_rt_same_bytes(a: ?*byte, an: int, "
-                  "b: ?*byte, bn: int) -> c_int;\n"
+                  "b: ?*byte, bn: int) -> c.int;\n"
                   "pub fn eq(a: str, b: str) -> bool {\n"
                   "    return anti_rt_same_bytes(a.ptr, a.len, b.ptr, "
                   "b.len) != 0;\n"
@@ -1627,9 +1628,9 @@ static void damaged_files(void)
     size_t n;
 
     memcpy(copy, scale_antl, sizeof copy);
-    copy[4] = 141;
+    copy[4] = 142;
     refuses_file(copy, sizeof copy,
-                 "has format version 141, and antic reads version 140");
+                 "has format version 142, and antic reads version 141");
     memcpy(copy, scale_antl, sizeof copy);
     copy[3] = 'X';
     refuses_file(copy, sizeof copy, "is not a library file");
@@ -2481,9 +2482,10 @@ static void damaged_relocations(void)
    gives a `bool`, so its record carries the range of the result, and
    `labs` is a function of C. */
 static const char signature_source[] =
-    "extern fn labs(n: c_long) -> c_long;\n"
+    "import anti.c;\n"
+    "extern fn labs(n: c.long) -> c.long;\n"
     "pub fn zsmall(x: int) -> bool { return x > 3; }\n"
-    "pub fn zcall(n: int) -> int { return labs(n as c_long) as int; }\n";
+    "pub fn zcall(n: int) -> int { return labs(n as c.long) as int; }\n";
 
 /* The byte of the flags of the signature record of the function name of
    the module module, which is "" for a function of C. The record starts
@@ -4918,8 +4920,9 @@ static void runtime_names(void)
 
 /* A variadic C function that a generic calls. */
 static const char variadic_source[] =
-    "extern fn printf(format: ?*c_char, ...) -> c_int;\n"
-    "pub fn say<T>(x: T) -> c_int {\n"
+    "import anti.c;\n"
+    "extern fn printf(format: ?*c.char, ...) -> c.int;\n"
+    "pub fn say<T>(x: T) -> c.int {\n"
     "    return printf(none, 1);\n"
     "}\n";
 

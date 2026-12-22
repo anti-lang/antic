@@ -1,9 +1,10 @@
 //! The comparisons on the kinds of value that are no numbers. A line `--
 //! compare` stands before the output.
 
+import anti.c;
 import anti.lang;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 // `==` and `!=` on the kinds of value that are no numbers, and `<` to `>=` on
 // the ones that have an order. A struct, a packed struct, a tuple, a fixed
@@ -58,7 +59,7 @@ fn down(n: int) -> int
 
 fn show(name: str, same: bool, differs: bool)
 {
-	printf("%s %d %d\n".ptr, name.ptr, same as c_int, differs as c_int);
+	printf("%s %d %d\n".ptr, name.ptr, same as c.int, differs as c.int);
 }
 
 fn equality(zero: int)
@@ -104,17 +105,17 @@ fn order(zero: int)
 	let pear = "pear";
 	let v1 = Version { major: 1, minor: 9 + zero };
 	let v2 = Version { major: 2, minor: 0 };
-	printf("char %d %d %d %d\n".ptr, ('a' < b) as c_int, (b <= 'b') as c_int,
-		(b > last) as c_int, (last >= b) as c_int);
-	printf("str %d %d %d %d\n".ptr, (pear < "plum") as c_int,
-		(pear <= "pear") as c_int, (pear > "pea") as c_int,
-		("" >= pear) as c_int);
-	printf("str by bytes %d %d\n".ptr, ("Z" < "a") as c_int,
-		("z" < "\u{e9}") as c_int);
-	printf("struct with lt %d %d\n".ptr, (v1 < v2) as c_int,
-		(v2 < v1) as c_int);
-	printf("derived from lt %d %d %d %d\n".ptr, (v1 > v2) as c_int,
-		(v1 <= v2) as c_int, (v1 >= v2) as c_int, (v2 >= v2) as c_int);
+	printf("char %d %d %d %d\n".ptr, ('a' < b) as c.int, (b <= 'b') as c.int,
+		(b > last) as c.int, (last >= b) as c.int);
+	printf("str %d %d %d %d\n".ptr, (pear < "plum") as c.int,
+		(pear <= "pear") as c.int, (pear > "pea") as c.int,
+		("" >= pear) as c.int);
+	printf("str by bytes %d %d\n".ptr, ("Z" < "a") as c.int,
+		("z" < "\u{e9}") as c.int);
+	printf("struct with lt %d %d\n".ptr, (v1 < v2) as c.int,
+		(v2 < v1) as c.int);
+	printf("derived from lt %d %d %d %d\n".ptr, (v1 > v2) as c.int,
+		(v1 <= v2) as c.int, (v1 >= v2) as c.int, (v2 >= v2) as c.int);
 }
 
 fn compare_part(args: []str) -> int

@@ -3,7 +3,9 @@
 //! defaults from every level apply, and a member function reaches an inherited
 //! field through `self`.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 class Shape
 {
@@ -38,10 +40,10 @@ fn main() -> int
 	let d = Circle { x: 0.0, y: 0.0, r: 1.0 };
 
 	c.move(1.0, 1.0);
-	printf("%d %d %d %d\n".ptr, c.x as c_int, c.y as c_int,
-		c.area() as c_int, c.span() as c_int);
-	printf("%d %d\n".ptr, d.r as c_int, d.span() as c_int);
-	printf("%d %d\n".ptr, size_of(Shape) as c_int,
-		size_of(Circle) as c_int);
+	printf("%d %d %d %d\n".ptr, c.x as c.int, c.y as c.int,
+		c.area() as c.int, c.span() as c.int);
+	printf("%d %d\n".ptr, d.r as c.int, d.span() as c.int);
+	printf("%d %d\n".ptr, size_of(Shape) as c.int,
+		size_of(Circle) as c.int);
 	return 0;
 }

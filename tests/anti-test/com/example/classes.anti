@@ -374,7 +374,7 @@ fn helper_operators(k: int) -> int
 	let other = Plain { a: k, b: 2 } != Plain { a: k, b: 3 };
 	let hashed = Vec { x: k, y: 2 }.hash() == Vec { x: k, y: 2 }.hash();
 	let called = m.add(m).cents == 2 * m.cents;
-	for i, flag in[above, below, near, far, more, same, other, hashed, called] {
+	for i, flag in [above, below, near, far, more, same, other, hashed, called] {
 		if flag {
 			acc += 1000 << i;
 		}
@@ -419,7 +419,7 @@ fn helper_root(k: int) -> int
 	let out = text.Builder.new();
 	one.serialize(&out);
 	let listed = is_watched(out.text(), k);
-	for i, flag in[same, differs, named, listed] {
+	for i, flag in [same, differs, named, listed] {
 		if flag {
 			acc += 100 << i;
 		}
@@ -562,7 +562,7 @@ tests
 		let other = Plain { a: k, b: 2 } != Plain { a: k, b: 3 };
 		let hashed = Vec { x: k, y: 2 }.hash() == Vec { x: k, y: 2 }.hash();
 		let called = m.add(m).cents == 2 * m.cents;
-		for i, flag in[above, below, near, far, more, same, other, hashed, called] {
+		for i, flag in [above, below, near, far, more, same, other, hashed, called] {
 			if flag {
 				acc += 1000 << i;
 			}
@@ -625,7 +625,7 @@ tests
 		let out = text.Builder.new();
 		one.serialize(&out);
 		let listed = is_watched(out.text(), k);
-		for i, flag in[same, differs, named, listed] {
+		for i, flag in [same, differs, named, listed] {
 			if flag {
 				acc += 100 << i;
 			}

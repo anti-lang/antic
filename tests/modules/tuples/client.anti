@@ -1,10 +1,11 @@
 //! A program that takes apart the tuples of another module. The type comes from
 //! the library file, so the two modules name one type.
 
+import anti.c;
 import anti.lang;
 import com.example.pairs;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 /// The tuple of another module, given on this module's result channel.
 fn halved(a: int, b: int) -> (int, int) may fail
@@ -16,17 +17,17 @@ fn halved(a: int, b: int) -> (int, int) may fail
 fn main() -> int
 {
 	let (q, r) = pairs.divmod(17, 5);
-	printf("divmod %d %d\n".ptr, q as c_int, r as c_int);
+	printf("divmod %d %d\n".ptr, q as c.int, r as c.int);
 	let t = pairs.divmod(9, 4);
-	printf("elements %d %d\n".ptr, t.0 as c_int, t.1 as c_int);
+	printf("elements %d %d\n".ptr, t.0 as c.int, t.1 as c.int);
 	let (a, b) = pairs.divide(8, 3) catch fatal;
-	printf("divide %d %d\n".ptr, a as c_int, b as c_int);
+	printf("divide %d %d\n".ptr, a as c.int, b as c.int);
 	let (c, d) = pairs.divide(8, 0) catch e {
-		printf("caught %.*s\n".ptr, e.message.len as c_int, e.message.ptr);
+		printf("caught %.*s\n".ptr, e.message.len as c.int, e.message.ptr);
 		yield (0, 0);
 	};
-	printf("yield %d %d\n".ptr, c as c_int, d as c_int);
+	printf("yield %d %d\n".ptr, c as c.int, d as c.int);
 	let (m, n) = halved(12, 5) catch fatal;
-	printf("halved %d %d\n".ptr, m as c_int, n as c_int);
+	printf("halved %d %d\n".ptr, m as c.int, n as c.int);
 	return 0;
 }

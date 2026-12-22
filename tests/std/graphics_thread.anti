@@ -1,12 +1,13 @@
 //! `graphics.open` refuses any thread but the main one, which macOS requires of
 //! a window, and opens on the main thread. The program draws on the Recorder,
 //! so no window opens: the refusal stands in `open` before the display.
+import anti.c;
 import anti.graphics;
 import anti.io;
 import anti.text;
 import anti.time;
 
-extern fn anti_rt_thread_start(body: fn()) -> c_int;
+extern fn anti_rt_thread_start(body: fn()) -> c.int;
 
 // Print the text of an f"..." and free it.
 fn line(s: str)

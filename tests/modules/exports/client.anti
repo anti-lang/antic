@@ -2,20 +2,21 @@
 //! exported items of another module by the name of the module and by a direct
 //! import.
 
+import anti.c;
 import anti.lang;
 import com.example.exports.{Bits, EXPORT_LIMIT, IntSpan, Meter, Vec2, export_dot};
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 fn main() -> int
 {
-	printf("export const %d %.*s %d %.1f\n".ptr, EXPORT_LIMIT, exports.EXPORT_NAME.len as c_int,
-		exports.EXPORT_NAME.ptr, exports.EXPORT_READY as c_int, exports.EXPORT_RATIO);
+	printf("export const %d %.*s %d %.1f\n".ptr, EXPORT_LIMIT, exports.EXPORT_NAME.len as c.int,
+		exports.EXPORT_NAME.ptr, exports.EXPORT_READY as c.int, exports.EXPORT_RATIO);
 	let a = Vec2 { x: 1, y: 2 };
 	let b = exports.Vec2 { x: 3, y: 4 };
 	printf("export fn and export struct %d %d\n".ptr, export_dot(a, b), exports.export_dot(b, b));
 	let bits = Bits { whole: 0x04030201 };
-	printf("export union %d %d\n".ptr, bits.parts[0] as c_int, bits.parts[3] as c_int);
+	printf("export union %d %d\n".ptr, bits.parts[0] as c.int, bits.parts[3] as c.int);
 	let half = exports.export_half(10) catch {
 		yield -1;
 	};

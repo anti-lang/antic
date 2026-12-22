@@ -11,9 +11,10 @@
 //! On the error path the callee writes nothing, the handler leaves the block,
 //! and the zero table it leaves behind reaches no teardown.
 
+import anti.c;
 import anti.lang;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 class Leaf
 {
@@ -21,7 +22,7 @@ class Leaf
 
 	concrete fn destruct(self)
 	{
-		printf("destruct Leaf %d\n".ptr, self.n as c_int);
+		printf("destruct Leaf %d\n".ptr, self.n as c.int);
 	}
 }
 
@@ -32,7 +33,7 @@ class Box
 
 	concrete fn destruct(self)
 	{
-		printf("destruct Box %d\n".ptr, self.n as c_int);
+		printf("destruct Box %d\n".ptr, self.n as c.int);
 	}
 
 	/// A box, or a failure when `n` is negative.
@@ -63,7 +64,7 @@ fn filled() -> int
 {
 	let box = Box.make(1) catch fatal;
 	let leaf = box.leaf else { return 0; };
-	printf("filled %d %d\n".ptr, box.n as c_int, leaf.n as c_int);
+	printf("filled %d %d\n".ptr, box.n as c.int, leaf.n as c.int);
 	return box.n;
 }
 
@@ -71,10 +72,10 @@ fn filled() -> int
 fn failed() -> int
 {
 	let box = Box.make(-1) catch e {
-		printf("caught %d\n".ptr, e.code as c_int);
+		printf("caught %d\n".ptr, e.code as c.int);
 		return 2;
 	};
-	printf("unreached %d\n".ptr, box.n as c_int);
+	printf("unreached %d\n".ptr, box.n as c.int);
 	return 3;
 }
 

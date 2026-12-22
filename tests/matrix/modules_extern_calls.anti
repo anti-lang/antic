@@ -1,13 +1,14 @@
-//! Calls of an `extern fn`: one that takes a `c_int`, one that takes a
-//! `c_long`, one that takes a pointer and gives a `c_size_t`, a variadic one,
+//! Calls of an `extern fn`: one that takes a `c.int`, one that takes a
+//! `c.long`, one that takes a pointer and gives a `c.size_t`, a variadic one,
 //! and one held as a function value, in each of these places: function, method,
 //! loop body, switch arm, if let, defer, catch handler, closure, worker,
 //! generic body, a class at module level. Each place is a function of its own,
 //! and the program prints one line per place and input.
 
+import anti.c;
 import anti.lang;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 class Task
 {
@@ -20,22 +21,22 @@ struct Env
 	task: *Task,
 }
 
-extern fn abs(n: c_int) -> c_int;
+extern fn abs(n: c.int) -> c.int;
 
-extern fn labs(n: c_long) -> c_long;
+extern fn labs(n: c.long) -> c.long;
 
-extern fn strlen(s: ?*byte) -> c_size_t;
+extern fn strlen(s: ?*byte) -> c.size_t;
 
-extern fn snprintf(buffer: ?*byte, size: c_size_t, format: ?*byte, ...) -> c_int;
+extern fn snprintf(buffer: ?*byte, size: c.size_t, format: ?*byte, ...) -> c.int;
 
 fn in_function(e: *Env, k: int) -> int
 {
 	let acc = 0;
-	acc += abs((0 - k) as c_int) as int;
-	acc += labs((0 - k * 10) as c_long) as int;
+	acc += abs((0 - k) as c.int) as int;
+	acc += labs((0 - k * 10) as c.long) as int;
 	acc += strlen("four".ptr) as int * 100;
 	let buffer: [8]byte = [0; 8];
-	acc += snprintf(&buffer[0], 8, "%d-%d".ptr, k as c_int, 77 as c_int) as int * 1000;
+	acc += snprintf(&buffer[0], 8, "%d-%d".ptr, k as c.int, 77 as c.int) as int * 1000;
 	let f = abs;
 	acc += f(-2) as int * 10000;
 	return acc;
@@ -48,11 +49,11 @@ class Host
 	pub fn in_method(self, e: *Env, k: int) -> int
 	{
 		let acc = self.base;
-		acc += abs((0 - k) as c_int) as int;
-		acc += labs((0 - k * 10) as c_long) as int;
+		acc += abs((0 - k) as c.int) as int;
+		acc += labs((0 - k * 10) as c.long) as int;
 		acc += strlen("four".ptr) as int * 100;
 		let buffer: [8]byte = [0; 8];
-		acc += snprintf(&buffer[0], 8, "%d-%d".ptr, k as c_int, 77 as c_int) as int * 1000;
+		acc += snprintf(&buffer[0], 8, "%d-%d".ptr, k as c.int, 77 as c.int) as int * 1000;
 		let f = abs;
 		acc += f(-2) as int * 10000;
 		return acc;
@@ -64,11 +65,11 @@ fn in_loop(e: *Env, k: int) -> int
 	let acc = 0;
 	for turn in 0..2 {
 		acc += turn;
-		acc += abs((0 - k) as c_int) as int;
-		acc += labs((0 - k * 10) as c_long) as int;
+		acc += abs((0 - k) as c.int) as int;
+		acc += labs((0 - k * 10) as c.long) as int;
 		acc += strlen("four".ptr) as int * 100;
 		let buffer: [8]byte = [0; 8];
-		acc += snprintf(&buffer[0], 8, "%d-%d".ptr, k as c_int, 77 as c_int) as int * 1000;
+		acc += snprintf(&buffer[0], 8, "%d-%d".ptr, k as c.int, 77 as c.int) as int * 1000;
 		let f = abs;
 		acc += f(-2) as int * 10000;
 	}
@@ -81,11 +82,11 @@ fn in_arm(e: *Env, k: int) -> int
 	switch k {
 		100 => acc = -5,
 		else => {
-			acc += abs((0 - k) as c_int) as int;
-			acc += labs((0 - k * 10) as c_long) as int;
+			acc += abs((0 - k) as c.int) as int;
+			acc += labs((0 - k * 10) as c.long) as int;
 			acc += strlen("four".ptr) as int * 100;
 			let buffer: [8]byte = [0; 8];
-			acc += snprintf(&buffer[0], 8, "%d-%d".ptr, k as c_int, 77 as c_int) as int * 1000;
+			acc += snprintf(&buffer[0], 8, "%d-%d".ptr, k as c.int, 77 as c.int) as int * 1000;
 			let f = abs;
 			acc += f(-2) as int * 10000;
 		},
@@ -105,11 +106,11 @@ fn in_if_let(e: *Env, start: int) -> int
 {
 	let acc = 0;
 	if let k = hold(start) {
-		acc += abs((0 - k) as c_int) as int;
-		acc += labs((0 - k * 10) as c_long) as int;
+		acc += abs((0 - k) as c.int) as int;
+		acc += labs((0 - k * 10) as c.long) as int;
 		acc += strlen("four".ptr) as int * 100;
 		let buffer: [8]byte = [0; 8];
-		acc += snprintf(&buffer[0], 8, "%d-%d".ptr, k as c_int, 77 as c_int) as int * 1000;
+		acc += snprintf(&buffer[0], 8, "%d-%d".ptr, k as c.int, 77 as c.int) as int * 1000;
 		let f = abs;
 		acc += f(-2) as int * 10000;
 	} else {
@@ -123,11 +124,11 @@ fn in_defer(e: *Env, k: int, out: *int)
 	let acc = 0;
 	defer *out = acc;
 	defer {
-		acc += abs((0 - k) as c_int) as int;
-		acc += labs((0 - k * 10) as c_long) as int;
+		acc += abs((0 - k) as c.int) as int;
+		acc += labs((0 - k * 10) as c.long) as int;
 		acc += strlen("four".ptr) as int * 100;
 		let buffer: [8]byte = [0; 8];
-		acc += snprintf(&buffer[0], 8, "%d-%d".ptr, k as c_int, 77 as c_int) as int * 1000;
+		acc += snprintf(&buffer[0], 8, "%d-%d".ptr, k as c.int, 77 as c.int) as int * 1000;
 		let f = abs;
 		acc += f(-2) as int * 10000;
 	}
@@ -143,11 +144,11 @@ fn in_catch(e: *Env, k: int) -> int
 {
 	let acc = 0;
 	always() catch {
-		acc += abs((0 - k) as c_int) as int;
-		acc += labs((0 - k * 10) as c_long) as int;
+		acc += abs((0 - k) as c.int) as int;
+		acc += labs((0 - k * 10) as c.long) as int;
 		acc += strlen("four".ptr) as int * 100;
 		let buffer: [8]byte = [0; 8];
-		acc += snprintf(&buffer[0], 8, "%d-%d".ptr, k as c_int, 77 as c_int) as int * 1000;
+		acc += snprintf(&buffer[0], 8, "%d-%d".ptr, k as c.int, 77 as c.int) as int * 1000;
 		let f = abs;
 		acc += f(-2) as int * 10000;
 	};
@@ -163,11 +164,11 @@ fn in_closure(e: *Env, start: int) -> int
 {
 	let acc = 0;
 	apply(start, fn(k) {
-		acc += abs((0 - k) as c_int) as int;
-		acc += labs((0 - k * 10) as c_long) as int;
+		acc += abs((0 - k) as c.int) as int;
+		acc += labs((0 - k * 10) as c.long) as int;
 		acc += strlen("four".ptr) as int * 100;
 		let buffer: [8]byte = [0; 8];
-		acc += snprintf(&buffer[0], 8, "%d-%d".ptr, k as c_int, 77 as c_int) as int * 1000;
+		acc += snprintf(&buffer[0], 8, "%d-%d".ptr, k as c.int, 77 as c.int) as int * 1000;
 		let f = abs;
 		acc += f(-2) as int * 10000;
 	});
@@ -178,11 +179,11 @@ worker fn in_worker(t: *Task) -> int
 {
 	let k = t.n;
 	let acc = 0;
-	acc += abs((0 - k) as c_int) as int;
-	acc += labs((0 - k * 10) as c_long) as int;
+	acc += abs((0 - k) as c.int) as int;
+	acc += labs((0 - k * 10) as c.long) as int;
 	acc += strlen("four".ptr) as int * 100;
 	let buffer: [8]byte = [0; 8];
-	acc += snprintf(&buffer[0], 8, "%d-%d".ptr, k as c_int, 77 as c_int) as int * 1000;
+	acc += snprintf(&buffer[0], 8, "%d-%d".ptr, k as c.int, 77 as c.int) as int * 1000;
 	let f = abs;
 	acc += f(-2) as int * 10000;
 	return acc;
@@ -199,11 +200,11 @@ fn run_worker(e: *Env, k: int) -> int
 fn in_generic<T>(e: *Env, k: int) -> int
 {
 	let acc = size_of(T) as int * 10000;
-	acc += abs((0 - k) as c_int) as int;
-	acc += labs((0 - k * 10) as c_long) as int;
+	acc += abs((0 - k) as c.int) as int;
+	acc += labs((0 - k * 10) as c.long) as int;
 	acc += strlen("four".ptr) as int * 100;
 	let buffer: [8]byte = [0; 8];
-	acc += snprintf(&buffer[0], 8, "%d-%d".ptr, k as c_int, 77 as c_int) as int * 1000;
+	acc += snprintf(&buffer[0], 8, "%d-%d".ptr, k as c.int, 77 as c.int) as int * 1000;
 	let f = abs;
 	acc += f(-2) as int * 10000;
 	return acc;
@@ -216,11 +217,11 @@ class Inner
 	pub fn run(self, e: *Env, k: int) -> int
 	{
 		let acc = self.base;
-		acc += abs((0 - k) as c_int) as int;
-		acc += labs((0 - k * 10) as c_long) as int;
+		acc += abs((0 - k) as c.int) as int;
+		acc += labs((0 - k * 10) as c.long) as int;
 		acc += strlen("four".ptr) as int * 100;
 		let buffer: [8]byte = [0; 8];
-		acc += snprintf(&buffer[0], 8, "%d-%d".ptr, k as c_int, 77 as c_int) as int * 1000;
+		acc += snprintf(&buffer[0], 8, "%d-%d".ptr, k as c.int, 77 as c.int) as int * 1000;
 		let f = abs;
 		acc += f(-2) as int * 10000;
 		return acc;
@@ -244,19 +245,19 @@ fn main() -> int
 	let host = Host { base: 0 };
 	let outer = Outer { };
 	for k in 1..3 {
-		printf("function %d %d\n".ptr, k as c_int, in_function(e, k) as c_int);
-		printf("method %d %d\n".ptr, k as c_int, host.in_method(e, k) as c_int);
-		printf("loop %d %d\n".ptr, k as c_int, in_loop(e, k) as c_int);
-		printf("arm %d %d\n".ptr, k as c_int, in_arm(e, k) as c_int);
-		printf("if_let %d %d\n".ptr, k as c_int, in_if_let(e, k) as c_int);
+		printf("function %d %d\n".ptr, k as c.int, in_function(e, k) as c.int);
+		printf("method %d %d\n".ptr, k as c.int, host.in_method(e, k) as c.int);
+		printf("loop %d %d\n".ptr, k as c.int, in_loop(e, k) as c.int);
+		printf("arm %d %d\n".ptr, k as c.int, in_arm(e, k) as c.int);
+		printf("if_let %d %d\n".ptr, k as c.int, in_if_let(e, k) as c.int);
 		let deferred = 0;
 		in_defer(e, k, &deferred);
-		printf("defer %d %d\n".ptr, k as c_int, deferred as c_int);
-		printf("catch %d %d\n".ptr, k as c_int, in_catch(e, k) as c_int);
-		printf("closure %d %d\n".ptr, k as c_int, in_closure(e, k) as c_int);
-		printf("worker %d %d\n".ptr, k as c_int, run_worker(e, k) as c_int);
-		printf("generic %d %d\n".ptr, k as c_int, in_generic<i32>(e, k) as c_int);
-		printf("nested %d %d\n".ptr, k as c_int, outer.go(e, k) as c_int);
+		printf("defer %d %d\n".ptr, k as c.int, deferred as c.int);
+		printf("catch %d %d\n".ptr, k as c.int, in_catch(e, k) as c.int);
+		printf("closure %d %d\n".ptr, k as c.int, in_closure(e, k) as c.int);
+		printf("worker %d %d\n".ptr, k as c.int, run_worker(e, k) as c.int);
+		printf("generic %d %d\n".ptr, k as c.int, in_generic<i32>(e, k) as c.int);
+		printf("nested %d %d\n".ptr, k as c.int, outer.go(e, k) as c.int);
 	}
 	free(e);
 	delete(task);

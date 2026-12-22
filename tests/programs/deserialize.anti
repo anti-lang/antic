@@ -1,9 +1,10 @@
 //! `Object.deserialize` reads the registry of every class of the program, which
 //! the module that links writes. The test `program_deserialize_dev` builds this
 //! program in dev mode as well.
+import anti.c;
 import anti.mem;
 
-extern fn printf(fmt: ?*byte, ...) -> c_int;
+extern fn printf(fmt: ?*byte, ...) -> c.int;
 
 class Point
 {
@@ -20,7 +21,7 @@ fn main() -> int
 		return 1;
 	}
 	let p = o as *Point;
-	printf("%d %d\n".ptr, p.x as c_int, p.y as c_int);
+	printf("%d %d\n".ptr, p.x as c.int, p.y as c.int);
 	arena.free_all();
 	return 0;
 }

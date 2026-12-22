@@ -1,0 +1,10 @@
+//! `uint` and `float` name no type.
+
+// [T-1] [T-2]
+
+fn main() -> int
+{
+	let a: uint = 1;
+	let b: float = 1.0;
+	return 0;
+}

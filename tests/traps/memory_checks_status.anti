@@ -7,17 +7,18 @@
 //! address changed so that the leak check does not know it before.
 // [B-7]
 
+import anti.c;
 import anti.io;
 import anti.text;
 
-extern fn atexit(f: fn()) -> c_int;
-extern fn exit(status: c_int) -> never;
-extern fn fdopen(fd: c_int, mode: ?*byte) -> ?*byte;
-extern fn fgetc(file: ?*byte) -> c_int;
-extern fn pipe(ends: ?*c_int) -> c_int;
+extern fn atexit(f: fn()) -> c.int;
+extern fn exit(status: c.int) -> never;
+extern fn fdopen(fd: c.int, mode: ?*byte) -> ?*byte;
+extern fn fgetc(file: ?*byte) -> c.int;
+extern fn pipe(ends: ?*c.int) -> c.int;
 extern fn pthread_create(id: ?*u64, with: ?*byte,
-	start: fn(?*byte) -> ?*byte, arg: ?*byte) -> c_int;
-extern fn usleep(microseconds: c_uint) -> c_int;
+	start: fn(?*byte) -> ?*byte, arg: ?*byte) -> c.int;
+extern fn usleep(microseconds: c.uint) -> c.int;
 
 struct Cell
 {
@@ -53,7 +54,7 @@ fn read_one(file: ?*byte) -> ?*byte
 
 fn lose_while_reading()
 {
-	let ends: [2]c_int = [0, 0];
+	let ends: [2]c.int = [0, 0];
 	let id: u64 = 0;
 	pipe(&ends[0]);
 	pthread_create(&id, none, read_one, fdopen(ends[0], "r".ptr));
@@ -98,7 +99,7 @@ fn main(args: []str) -> int
 	io.print("printed before the end");
 	switch args[1] {
 		"exit" => io.exit(status),
-		"c_exit" => exit(status as c_int),
+		"c_exit" => exit(status as c.int),
 		else => { },
 	}
 	return status;

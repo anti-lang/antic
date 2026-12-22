@@ -5,7 +5,9 @@
 //! `*Object` reaches the same function, and two objects of different classes
 //! are never equal.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 struct Point
 {
@@ -42,9 +44,9 @@ class Outer
 	pub label: str = "",
 }
 
-fn b(v: bool) -> c_int
+fn b(v: bool) -> c.int
 {
-	return v as c_int;
+	return v as c.int;
 }
 
 fn main() -> int

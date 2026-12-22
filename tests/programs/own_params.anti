@@ -9,7 +9,9 @@
 //! second teardown of either finds its `Box` torn down already and leaves the
 //! count right.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 class Box
 {
@@ -26,7 +28,7 @@ class Box
 	concrete fn destruct(self)
 	{
 		Box.live.sub(1);
-		printf("destruct %d\n".ptr, self.n as c_int);
+		printf("destruct %d\n".ptr, self.n as c.int);
 	}
 }
 
@@ -62,7 +64,7 @@ class Bin<T>
 
 fn take(own b: Box)
 {
-	printf("take %d\n".ptr, b.n as c_int);
+	printf("take %d\n".ptr, b.n as c.int);
 }
 
 fn pass_on(own b: Box)
@@ -87,7 +89,7 @@ fn maybe_take(own b: Box, yes: bool)
 	if yes {
 		take(b);
 	}
-	printf("maybe %d\n".ptr, yes as c_int);
+	printf("maybe %d\n".ptr, yes as c.int);
 }
 
 fn next(own n: int) -> int
@@ -114,9 +116,9 @@ fn run()
 	take(Box.make(3));
 	let c = Box.make(4);
 	let kept = give_back(c);
-	printf("kept %d\n".ptr, kept.n as c_int);
+	printf("kept %d\n".ptr, kept.n as c.int);
 	let d = Box.make(5);
-	printf("local %d\n".ptr, keep_in_local(d) as c_int);
+	printf("local %d\n".ptr, keep_in_local(d) as c.int);
 	maybe_take(Box.make(6), true);
 	maybe_take(Box.make(7), false);
 	{
@@ -129,25 +131,25 @@ fn run()
 	let s = Shelf { slot: Box.make(9) };
 	let f = Box.make(10);
 	s.put(f);
-	printf("shelf %d\n".ptr, s.slot.n as c_int);
+	printf("shelf %d\n".ptr, s.slot.n as c.int);
 	let k = 41;
-	printf("next %d\n".ptr, next(k) as c_int);
+	printf("next %d\n".ptr, next(k) as c.int);
 	Box.live.add(1);
 	let p = alloc Box { n: 11 };
 	free_it(p);
 	let bin = Bin<Box> { held: Box.make(12) };
 	let g = Box.make(13);
 	bin.put(g);
-	printf("bin %d\n".ptr, bin.held.n as c_int);
+	printf("bin %d\n".ptr, bin.held.n as c.int);
 	let h = Box.make(14);
 	let back = hold(h);
-	printf("held %d\n".ptr, back.n as c_int);
-	printf("hold %d\n".ptr, hold(7) as c_int);
+	printf("held %d\n".ptr, back.n as c.int);
+	printf("hold %d\n".ptr, hold(7) as c.int);
 }
 
 fn main() -> int
 {
 	run();
-	printf("live %d\n".ptr, Box.live.load() as c_int);
+	printf("live %d\n".ptr, Box.live.load() as c.int);
 	return 0;
 }

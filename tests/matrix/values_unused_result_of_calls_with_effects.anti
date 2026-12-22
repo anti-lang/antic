@@ -5,7 +5,9 @@
 //! reaches one, and `x.hash()` on a value of a type parameter, in the generic
 //! and in its copies. The program prints one line per form.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 struct Key
 {
@@ -14,7 +16,7 @@ struct Key
 
 operator fn hash(k: Key) -> u64
 {
-	printf("operator hash %d\n".ptr, k.id as c_int);
+	printf("operator hash %d\n".ptr, k.id as c.int);
 	return k.id as u64;
 }
 
@@ -69,7 +71,7 @@ fn main() -> int
 	let count = 0;
 	bump(&count);
 	bump(&count);
-	printf("function of the program %d\n".ptr, count as c_int);
+	printf("function of the program %d\n".ptr, count as c.int);
 	twice(4);
 	printf("function without effects\n".ptr);
 	let named = alloc Named { name: "four" };

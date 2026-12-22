@@ -1,7 +1,9 @@
 //! A `break` and a `continue` in the arm and in the `else` of an `if let` leave
 //! and go on with the loop around it.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 fn pick(i: int) -> ?int
 {
@@ -28,6 +30,6 @@ fn main() -> int
 		}
 		acc += 1000;
 	}
-	printf("%d\n".ptr, acc as c_int);
+	printf("%d\n".ptr, acc as c.int);
 	return 0;
 }

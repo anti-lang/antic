@@ -7,14 +7,14 @@
 struct Point
 {
 	x: int,
-	y: float,
+	y: f64,
 	on: bool,
 }
 
 union Word
 {
 	i: int,
-	f: float,
+	f: f64,
 }
 
 class Box
@@ -27,7 +27,7 @@ class Big inherits Box
 	pub m: i32 = 0,
 }
 
-fn field(p: *Point) -> float
+fn field(p: *Point) -> f64
 {
 	p.x = 1;
 	return p.y;
@@ -61,7 +61,7 @@ fn bytes(p: *Point, b: *byte) -> bool
 	return p.on;
 }
 
-fn word(w: *Word) -> float
+fn word(w: *Word) -> f64
 {
 	w.i = 3;
 	return w.f;

@@ -3,10 +3,11 @@
 //! a literal and the same text compiled at run time are equal, in a class and
 //! in a struct alike.
 
+import anti.c;
 import anti.lang;
 import anti.regex;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 fn twice(n: int) -> int
 {
@@ -39,9 +40,9 @@ struct Rule
 	weight: int,
 }
 
-fn b(v: bool) -> c_int
+fn b(v: bool) -> c.int
 {
-	return v as c_int;
+	return v as c.int;
 }
 
 fn main() -> int

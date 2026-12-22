@@ -4,7 +4,9 @@
 //! fn eq` goes through it. A key of a hashing collection may then be a tuple,
 //! which `keys` checks with the two hooks a map asks of its key type.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 struct Point
 {
@@ -39,9 +41,9 @@ fn keys<K: eq + hash>(a: K, b: K) -> bool
 	return a.hash() == b.hash() && a == b;
 }
 
-fn b(v: bool) -> c_int
+fn b(v: bool) -> c.int
 {
-	return v as c_int;
+	return v as c.int;
 }
 
 fn main() -> int

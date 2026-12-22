@@ -1,7 +1,9 @@
 //! A parameter `?T` takes a plain value, which gives `T`, and `none` beside a
 //! written type argument.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 fn or_zero<T: add>(x: ?T, zero: T) -> T
 {
@@ -10,6 +12,6 @@ fn or_zero<T: add>(x: ?T, zero: T) -> T
 
 fn main() -> int
 {
-	printf("%d %d\n".ptr, or_zero(5, 0) as c_int, or_zero<int>(none, 9) as c_int);
+	printf("%d %d\n".ptr, or_zero(5, 0) as c.int, or_zero<int>(none, 9) as c.int);
 	return 0;
 }

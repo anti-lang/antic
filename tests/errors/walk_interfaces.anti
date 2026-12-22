@@ -56,7 +56,7 @@ fn bare<C: collection.Iterable>(c: *C)
 
 fn main() -> int
 {
-	let f = Stack<float> { items: [0.0; 4] };
+	let f = Stack<f64> { items: [0.0; 4] };
 	let n = total(&f);
 	let m = drain(f.iter());
 	let k = 3;

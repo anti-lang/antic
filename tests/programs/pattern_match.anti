@@ -6,22 +6,23 @@
 //! at run time makes the call fail with `TooExpensive` at the match limit, and
 //! a handler that yields `none` counts that as no match.
 
+import anti.c;
 import anti.lang;
 import anti.io;
 import anti.regex;
 import anti.text;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 fn show(label: str, text: str)
 {
-	printf("%.*s [%.*s]\n".ptr, label.len as c_int, label.ptr,
-		text.len as c_int, text.ptr);
+	printf("%.*s [%.*s]\n".ptr, label.len as c.int, label.ptr,
+		text.len as c.int, text.ptr);
 }
 
 fn flag(label: str, value: bool)
 {
-	printf("%.*s %d\n".ptr, label.len as c_int, label.ptr, value as c_int);
+	printf("%.*s %d\n".ptr, label.len as c.int, label.ptr, value as c.int);
 }
 
 /// The fields of a match of a literal, and the groups as fields.
@@ -35,7 +36,7 @@ fn fields()
 	show("all", m.all);
 	show("pre", m.pre);
 	show("post", m.post);
-	printf("count %d\n".ptr, m.count as c_int);
+	printf("count %d\n".ptr, m.count as c.int);
 	show("m.year", m.year);
 	show("m.month", m.month);
 	show("m.3", m.3);
@@ -104,7 +105,7 @@ fn forms()
 		steps += 1;
 		rest = digit.post;
 	}
-	printf("steps %d\n".ptr, steps as c_int);
+	printf("steps %d\n".ptr, steps as c.int);
 	let digits = line.matches(re"\d+");
 	let either = digits ?? line.matches(re"\w+");
 	if either {

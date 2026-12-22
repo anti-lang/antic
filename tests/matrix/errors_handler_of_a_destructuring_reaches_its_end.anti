@@ -1,9 +1,10 @@
 //! Decision 20: the handler of a `let` that takes a tuple apart reaches its end
 //! and gives neither name a value. It is refused.
 
+import anti.c;
 import anti.lang;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 fn divide(a: int, b: int) -> (int, int) may fail
 {

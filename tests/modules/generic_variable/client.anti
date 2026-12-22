@@ -5,24 +5,25 @@
 //! variable of the library. [P-5]
 // done: P-5 libfile generic
 
+import anti.c;
 import com.example.mid;
 import com.example.tally;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 fn main() -> int
 {
 	let a = tally.note<int>(4);
 	let b = tally.note<int>(5);
-	printf("note %d %d %d\n".ptr, (a + b) as c_int, tally.seen as c_int,
-		tally.count() as c_int);
+	printf("note %d %d %d\n".ptr, (a + b) as c.int, tally.seen as c.int,
+		tally.count() as c.int);
 	let s = tally.Slot<int> { held: 0 };
 	s.put(6);
-	printf("put %d %d\n".ptr, s.held as c_int, tally.count() as c_int);
+	printf("put %d %d\n".ptr, s.held as c.int, tally.count() as c.int);
 	let m = mid.twice(7);
-	printf("mid %d %d %d\n".ptr, m as c_int, tally.seen as c_int,
-		tally.count() as c_int);
+	printf("mid %d %d %d\n".ptr, m as c.int, tally.seen as c.int,
+		tally.count() as c.int);
 	tally.seen = 0;
-	printf("written %d\n".ptr, tally.seen as c_int);
+	printf("written %d\n".ptr, tally.seen as c.int);
 	return 0;
 }

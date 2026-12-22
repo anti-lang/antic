@@ -1,6 +1,8 @@
 //! A function without `self` is called on the name of its class.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 class Maker
 {
@@ -14,6 +16,6 @@ class Maker
 
 fn main() -> int
 {
-	printf("%d\n".ptr, Maker.seven() as c_int);
+	printf("%d\n".ptr, Maker.seven() as c.int);
 	return 0;
 }

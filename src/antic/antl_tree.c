@@ -39,6 +39,7 @@ _Static_assert(ITEM_CLASS == 6, "raise ANTL_VERSION, then update this");
    the reader of an item refuses the kind. */
 _Static_assert(ITEM_VAR == 7, "raise ANTL_VERSION, then update this");
 _Static_assert(TYPEX_OPTIONAL == 8, "raise ANTL_VERSION, then update this");
+_Static_assert(TYPE_NAME_COUNT == 30, "raise ANTL_VERSION, then update this");
 _Static_assert(HANDLE_TRY == 3, "raise ANTL_VERSION, then update this");
 _Static_assert(ATOMIC_CAS == 7, "raise ANTL_VERSION, then update this");
 _Static_assert(VIS_PUB == 1, "raise ANTL_VERSION, then update this");
@@ -741,7 +742,7 @@ static void io_typex_body(struct io *io, struct type_expr *x)
 
     IO_ENUM(io, x->kind, TYPEX_OPTIONAL);
     io_pos(io, &x->pos);
-    io_token(io, &x->builtin);
+    IO_ENUM(io, x->builtin, TYPE_NAME_C_WCHAR);
     io_name(io, &x->module);
     io_name(io, &x->name);
     io_typex(io, &x->element);

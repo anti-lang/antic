@@ -12,13 +12,14 @@
 //! members. `member` gives `false` for a member the object does not hold, and
 //! `unquote` may fail.
 
+import anti.c;
 import anti.lang;
 import anti.text;
 
 extern fn anti_rt_json_write_text(out: ?*text.Builder, bytes: ?*byte,
 	len: int);
 extern fn anti_rt_json_unquote(out: ?*text.Builder, bytes: ?*byte,
-	len: int) -> c_int;
+	len: int) -> c.int;
 extern fn anti_rt_json_member(source: ?*byte, len: int, name: ?*byte,
 	name_len: int, start: ?*int, value_len: ?*int) -> bool;
 

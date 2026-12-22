@@ -1,9 +1,10 @@
 //! `lent` is a word of its place alone: a type may carry the name, and a result
 //! of that type stands before a block, before `may fail` and before a clause.
 
+import anti.c;
 import anti.lang;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 struct lent
 {

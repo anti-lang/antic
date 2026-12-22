@@ -12,8 +12,10 @@
 //! build in an optimised program, where the checked `+` at the end of its range
 //! passes.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
-extern fn memset(p: ?*Box, value: c_int, n: u64) -> ?*Box;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
+extern fn memset(p: ?*Box, value: c.int, n: u64) -> ?*Box;
 
 struct Pair
 {

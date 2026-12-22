@@ -1,12 +1,14 @@
 //! A parameter of an `export fn` has a type that C can hold, and a struct
 //! without `export` is none.
 
+import anti.c;
+
 struct Hidden
 {
-	a: c_int,
+	a: c.int,
 }
 
-export fn take(h: Hidden) -> c_int
+export fn take(h: Hidden) -> c.int
 {
 	return 0;
 }

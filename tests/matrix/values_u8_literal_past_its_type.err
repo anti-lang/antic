@@ -1,0 +1,1 @@
+values_u8_literal_past_its_type.anti:7:14: error: `300` does not fit `u8`

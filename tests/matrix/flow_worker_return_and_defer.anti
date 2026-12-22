@@ -1,7 +1,9 @@
 //! A `return` in a `worker fn` computes its value before the `defer` of the
 //! worker runs.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 class Task
 {
@@ -19,7 +21,7 @@ fn main() -> int
 {
 	let t = alloc Task { n: 1, out: 5 };
 	let got = run(t);
-	printf("%d %d\n".ptr, got as c_int, t.out as c_int);
+	printf("%d %d\n".ptr, got as c.int, t.out as c.int);
 	delete(t);
 	return 0;
 }

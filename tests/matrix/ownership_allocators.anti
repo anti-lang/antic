@@ -8,10 +8,11 @@
 //! counting allocator prints the blocks it has out, so a piece that goes back
 //! to the wrong allocator shows.
 
+import anti.c;
 import anti.lang;
 import anti.mem;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 /// An allocator over the C library that counts the blocks it lends.
 class Counting inherits mem.Allocator
@@ -114,14 +115,14 @@ fn the_c_library() -> int
 		off += past(p, align) + (p[0] + p[23] - 3) as int;
 		libc.free(p);
 	}
-	printf("eight aligned blocks: %d bytes off\n".ptr, off as c_int);
+	printf("eight aligned blocks: %d bytes off\n".ptr, off as c.int);
 	let below = libc.alloc(-1, 8);
 	let odd = libc.alloc(8, 3);
 	let zero = libc.alloc(8, 0);
 	let empty = libc.alloc(0, 8);
 	printf("none for a size below zero %d, for an align of 3 %d, for an align of 0 %d\n".ptr,
-		(below == none) as c_int, (odd == none) as c_int, (zero == none) as c_int);
-	printf("an address for a size of zero: %d\n".ptr, (empty != none) as c_int);
+		(below == none) as c.int, (odd == none) as c.int, (zero == none) as c.int);
+	printf("an address for a size of zero: %d\n".ptr, (empty != none) as c.int);
 	libc.free(empty);
 	libc.free(none);
 	return 0;
@@ -133,12 +134,12 @@ fn a_counting_allocator() -> int
 	let k = key_in(&counting, 1) else {
 		return 1;
 	};
-	printf("a key and its leaf: %d %d, blocks out %d, alive %d\n".ptr, k.n as c_int,
-		(k.leaf != none) as c_int, counting.out as c_int, Key.live.load() as c_int);
+	printf("a key and its leaf: %d %d, blocks out %d, alive %d\n".ptr, k.n as c.int,
+		(k.leaf != none) as c.int, counting.out as c.int, Key.live.load() as c.int);
 	delete(k, &counting);
-	printf("after delete(p, from): blocks out %d, alive %d\n".ptr, counting.out as c_int,
-		Key.live.load() as c_int);
-	printf("taken %d\n".ptr, counting.taken as c_int);
+	printf("after delete(p, from): blocks out %d, alive %d\n".ptr, counting.out as c.int,
+		Key.live.load() as c.int);
+	printf("taken %d\n".ptr, counting.taken as c.int);
 	return 0;
 }
 
@@ -154,37 +155,37 @@ fn an_arena() -> int
 			return 1;
 		};
 		printf("two pieces of one block: apart %d, bytes off %d, blocks out %d\n".ptr,
-			(a != b) as c_int, (past(a, 8) + past(b, 16)) as c_int, counting.out as c_int);
+			(a != b) as c.int, (past(a, 8) + past(b, 16)) as c.int, counting.out as c.int);
 		let wide = arena.alloc(40, 64) else {
 			return 1;
 		};
 		printf("a piece at an align of 64: bytes off %d, blocks out %d\n".ptr,
-			past(wide, 64) as c_int, counting.out as c_int);
+			past(wide, 64) as c.int, counting.out as c.int);
 		let large = arena.alloc(4000, 16) else {
 			return 1;
 		};
 		large[3999] = 7;
-		printf("a piece larger than a block: %d, blocks out %d\n".ptr, large[3999] as c_int,
-			counting.out as c_int);
+		printf("a piece larger than a block: %d, blocks out %d\n".ptr, large[3999] as c.int,
+			counting.out as c.int);
 		arena.free(a);
-		printf("after free of one piece: blocks out %d\n".ptr, counting.out as c_int);
+		printf("after free of one piece: blocks out %d\n".ptr, counting.out as c.int);
 		let k = key_in(&arena, 5) else {
 			return 1;
 		};
-		printf("a key in the arena: %d, alive %d\n".ptr, k.n as c_int, Key.live.load() as c_int);
+		printf("a key in the arena: %d, alive %d\n".ptr, k.n as c.int, Key.live.load() as c.int);
 		delete(k, &arena);
-		printf("after delete(p, from): alive %d, blocks out %d\n".ptr, Key.live.load() as c_int,
-			counting.out as c_int);
+		printf("after delete(p, from): alive %d, blocks out %d\n".ptr, Key.live.load() as c.int,
+			counting.out as c.int);
 		arena.free_all();
-		printf("after free_all: blocks out %d\n".ptr, counting.out as c_int);
+		printf("after free_all: blocks out %d\n".ptr, counting.out as c.int);
 		let again = arena.alloc(8, 8) else {
 			return 1;
 		};
 		again[0] = 9;
-		printf("a piece after free_all: %d, blocks out %d\n".ptr, again[0] as c_int,
-			counting.out as c_int);
+		printf("a piece after free_all: %d, blocks out %d\n".ptr, again[0] as c.int,
+			counting.out as c.int);
 	}
-	printf("after the arena: blocks out %d\n".ptr, counting.out as c_int);
+	printf("after the arena: blocks out %d\n".ptr, counting.out as c.int);
 	return 0;
 }
 

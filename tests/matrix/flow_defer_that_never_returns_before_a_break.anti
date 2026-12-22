@@ -1,19 +1,20 @@
 //! A `defer` whose call never returns runs at a `break` of its loop body, and
 //! ends the program there.
 
+import anti.c;
 import anti.lang;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
-extern fn fflush(stream: ?*byte) -> c_int;
+extern fn fflush(stream: ?*byte) -> c.int;
 
-extern fn exit(status: c_int) -> never;
+extern fn exit(status: c.int) -> never;
 
 fn stop(n: int) -> never
 {
-	printf("stop %d\n".ptr, n as c_int);
+	printf("stop %d\n".ptr, n as c.int);
 	fflush(none);
-	exit(n as c_int);
+	exit(n as c.int);
 }
 
 fn main() -> int

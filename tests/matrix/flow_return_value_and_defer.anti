@@ -2,7 +2,9 @@
 //! run. A `return` that names a struct local reads the local after they ran, as
 //! "Memory model as in C" in docs/decisions.md says.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 struct Pair
 {
@@ -40,10 +42,10 @@ fn built(n: int) -> Pair
 
 fn main() -> int
 {
-	printf("%d %d\n".ptr, scalar(1) as c_int, sum(1) as c_int);
+	printf("%d %d\n".ptr, scalar(1) as c.int, sum(1) as c.int);
 	let p = named(1);
-	printf("%d %d\n".ptr, p.a as c_int, p.b as c_int);
+	printf("%d %d\n".ptr, p.a as c.int, p.b as c.int);
 	let q = built(1);
-	printf("%d %d\n".ptr, q.a as c_int, q.b as c_int);
+	printf("%d %d\n".ptr, q.a as c.int, q.b as c.int);
 	return 0;
 }

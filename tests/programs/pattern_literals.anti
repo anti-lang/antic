@@ -4,11 +4,12 @@
 //! repeat in a repeat compiles, and a `Regex` passes to a worker as a `str`
 //! does.
 
+import anti.c;
 import anti.lang;
 import anti.regex;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
-extern fn pcre2_pattern_info_8(code: ?*byte, what: u32, out: ?*u32) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
+extern fn pcre2_pattern_info_8(code: ?*byte, what: u32, out: ?*u32) -> c.int;
 
 /// The number of groups of r, which PCRE2 names PCRE2_INFO_CAPTURECOUNT. The
 /// handle holds the code PCRE2 compiled first.
@@ -39,12 +40,12 @@ fn main() -> int
 {
 	let first = date();
 	let again = date();
-	printf("groups %d\n".ptr, groups(first) as c_int);
-	printf("one pattern %d\n".ptr, (first.handle == again.handle) as c_int);
-	printf("shared %d\n".ptr, (first.handle == same_text().handle) as c_int);
+	printf("groups %d\n".ptr, groups(first) as c.int);
+	printf("one pattern %d\n".ptr, (first.handle == again.handle) as c.int);
+	printf("shared %d\n".ptr, (first.handle == same_text().handle) as c.int);
 	let words = re"^(\w+\s?)*$";
-	printf("nested repeats %d\n".ptr, groups(words) as c_int);
+	printf("nested repeats %d\n".ptr, groups(words) as c.int);
 	let items = [1, 2, 3, 4];
-	printf("worker %d\n".ptr, count(items[0..4], words) as c_int);
+	printf("worker %d\n".ptr, count(items[0..4], words) as c.int);
 	return 0;
 }

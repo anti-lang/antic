@@ -12,7 +12,7 @@ expression_conversions.anti:87:14: error: the value may be `none`, check it or u
 expression_conversions.anti:89:19: error: `p` may be `none`, check it or use `?*T`
 expression_conversions.anti:93:16: error: expected `int`, found `?Match`
 expression_conversions.anti:95:17: error: expected `int`, found `Match`
-expression_conversions.anti:97:11: error: unknown name `missing`
+expression_conversions.anti:97:11: error: unknown name `nothing`
 expression_conversions.anti:98:11: error: unary `&` needs a place
 expression_conversions.anti:99:10: error: cannot convert `bool` to `f64`
 expression_conversions.anti:101:10: error: cannot convert `u32` to `bool`

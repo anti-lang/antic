@@ -2,7 +2,9 @@
 //! its type arguments written out or inferred from the arguments, and from
 //! another function of the class. The copy owns a slice.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 class Box<T>
 {
@@ -33,7 +35,7 @@ fn main() -> int
 	let a = Box<int>.make(3, 7);
 	let b = Box.make(2, 1.5);
 	let c = a.twice();
-	printf("%d %d %.1f %d\n".ptr, a.count as c_int, a.items[2] as c_int,
-		b.items[1], c.count as c_int);
+	printf("%d %d %.1f %d\n".ptr, a.count as c.int, a.items[2] as c.int,
+		b.items[1], c.count as c.int);
 	return 0;
 }

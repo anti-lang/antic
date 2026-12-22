@@ -3,14 +3,16 @@
 //! down from the high bound would give. Each range runs with constant bounds
 //! and again with bounds the loop reads at run time.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 /// Print the values of `lo..hi by -k` for the constant k of each call.
 fn down3(name: str, lo: int, hi: int)
 {
 	printf("%s:".ptr, name.ptr);
 	for i in lo..hi by -3 {
-		printf(" %d".ptr, i as c_int);
+		printf(" %d".ptr, i as c.int);
 	}
 	printf("\n".ptr);
 }
@@ -19,7 +21,7 @@ fn down4(name: str, lo: int, hi: int)
 {
 	printf("%s:".ptr, name.ptr);
 	for i in lo..hi by -4 {
-		printf(" %d".ptr, i as c_int);
+		printf(" %d".ptr, i as c.int);
 	}
 	printf("\n".ptr);
 }
@@ -28,7 +30,7 @@ fn down5(name: str, lo: int, hi: int)
 {
 	printf("%s:".ptr, name.ptr);
 	for i in lo..hi by -5 {
-		printf(" %d".ptr, i as c_int);
+		printf(" %d".ptr, i as c.int);
 	}
 	printf("\n".ptr);
 }
@@ -37,12 +39,12 @@ fn main() -> int
 {
 	printf("constant:".ptr);
 	for i in 0..10 by -3 {
-		printf(" %d".ptr, i as c_int);
+		printf(" %d".ptr, i as c.int);
 	}
 	printf("\n".ptr);
 	printf("forward:".ptr);
 	for i in 0..10 by 3 {
-		printf(" %d".ptr, i as c_int);
+		printf(" %d".ptr, i as c.int);
 	}
 	printf("\n".ptr);
 	down3("span 10", 0, 10);

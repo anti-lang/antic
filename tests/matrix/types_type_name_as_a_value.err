@@ -1,0 +1,3 @@
+types_type_name_as_a_value.anti:5:10: error: `int` is a type, not a value
+types_type_name_as_a_value.anti:6:10: error: `str` is a type, not a value
+types_type_name_as_a_value.anti:7:9: error: `u8` is a type, not a value

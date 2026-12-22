@@ -3,6 +3,6 @@
 
 fn main() -> int
 {
-	let x: int = 1 + missing;
+	let x: int = 1 + nothing;
 	return x;
 }

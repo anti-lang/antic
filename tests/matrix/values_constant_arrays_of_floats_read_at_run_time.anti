@@ -1,12 +1,14 @@
 //! Constant arrays that hold floats, read by an index the program computes. The
 //! back end lays out their bytes per target, an `f32` in four bytes and an
-//! `f64` in eight, beside a `c_long` whose size the target decides.
+//! `f64` in eight, beside a `c.long` whose size the target decides.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 struct Mix
 {
-	n: c_long,
+	n: c.long,
 	f: f32,
 	d: f64,
 }

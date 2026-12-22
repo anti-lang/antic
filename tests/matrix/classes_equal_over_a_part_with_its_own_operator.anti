@@ -1,7 +1,9 @@
 //! The default `==` of a class with a field of a class whose body declares
 //! `operator fn eq`. The part compares through its operator.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 class Tally
 {
@@ -24,6 +26,6 @@ fn main() -> int
 	let a = Board { };
 	let b = Board { };
 	b.left.hits.store(2);
-	printf("%d %d\n".ptr, (a == b) as c_int, (a == a) as c_int);
+	printf("%d %d\n".ptr, (a == b) as c.int, (a == a) as c.int);
 	return 0;
 }

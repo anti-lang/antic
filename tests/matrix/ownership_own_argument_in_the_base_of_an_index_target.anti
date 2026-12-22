@@ -1,7 +1,10 @@
 //! The base of the target of `e[i] = v` and `e[i] += v` is a call that takes an
 //! owning local. The local moves into the call once, the assignment writes
 //! through the slice the call gives, and the callee tears the local down once.
-extern fn printf(format: ?*byte, ...) -> c_int;
+
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 class Box
 {
@@ -26,25 +29,25 @@ fn slots(own b: Box, into: []int) -> []int
 	return into;
 }
 
-fn alive() -> c_int
+fn alive() -> c.int
 {
-	return Box.live.load() as c_int;
+	return Box.live.load() as c.int;
 }
 
-fn assigned() -> c_int
+fn assigned() -> c.int
 {
 	let store = [0, 0, 0, 0];
 	let b = Box { n: 5 };
 	slots(b, store[0..4])[0] = 2;
-	return (store[0] + store[3]) as c_int;
+	return (store[0] + store[3]) as c.int;
 }
 
-fn compound() -> c_int
+fn compound() -> c.int
 {
 	let store = [1, 0, 0, 0];
 	let b = Box { n: 7 };
 	slots(b, store[0..4])[0] += 2;
-	return (store[0] + store[3]) as c_int;
+	return (store[0] + store[3]) as c.int;
 }
 
 fn main() -> int

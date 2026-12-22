@@ -1,10 +1,11 @@
 //! A binding of `if let` whose address a call takes, before an anonymous
 //! function in the same call, is read again in the block.
 
+import anti.c;
 import anti.lang;
 import anti.regex;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 fn touch<T>(p: *T, f: fn() -> int) -> int
 {
@@ -17,7 +18,7 @@ fn main() -> int
 		let n = touch(&m, fn() -> int {
 			return 7;
 		});
-		printf("%d\n".ptr, n as c_int);
+		printf("%d\n".ptr, n as c.int);
 		if m {
 			printf("matched\n".ptr);
 		}

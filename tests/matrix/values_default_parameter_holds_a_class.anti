@@ -4,9 +4,10 @@
 //! and runs the defaults of the class for the fields the literal left out. One
 //! function per type, and one line of output per call.
 
+import anti.c;
 import anti.lang;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 class Pt
 {
@@ -39,9 +40,9 @@ fn of_tuple(b: (Pt, int) = (Pt { x: 8 }, 9)) -> int
 
 fn main() -> int
 {
-	printf("array %d\n".ptr, of_array() as c_int);
-	printf("array given %d\n".ptr, of_array([Pt { }, Pt { x: 3, y: 4 }]) as c_int);
-	printf("struct %d\n".ptr, of_struct() as c_int);
-	printf("tuple %d\n".ptr, of_tuple() as c_int);
+	printf("array %d\n".ptr, of_array() as c.int);
+	printf("array given %d\n".ptr, of_array([Pt { }, Pt { x: 3, y: 4 }]) as c.int);
+	printf("struct %d\n".ptr, of_struct() as c.int);
+	printf("tuple %d\n".ptr, of_tuple() as c.int);
 	return 0;
 }

@@ -3,10 +3,11 @@
 //! an alias of the module, and by the bare name a direct import lists. An
 //! `extern fn` is taken as a value through the module and its alias as well.
 
+import anti.c;
 import com.example.items as it;
 import com.example.items.{Counter, LIMIT, Level, Named, Pair, Point, Source, Stack, Tag, Word, abs, base, last, pick, snprintf, twice};
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 class Evens
 {
@@ -53,8 +54,8 @@ fn main() -> int
 {
 	printf("const %lld %lld %lld\n".ptr, items.LIMIT, it.LIMIT, LIMIT);
 	printf("const f64 %.1f bool %d char %c u8 %d\n".ptr, items.RATIO,
-		it.READY as c_int, items.MARK as u32, it.SMALL as c_int);
-	printf("const str %.*s u64 %llu product %lld\n".ptr, items.NAME.len as c_int,
+		it.READY as c.int, items.MARK as u32, it.SMALL as c.int);
+	printf("const str %.*s u64 %llu product %lld\n".ptr, items.NAME.len as c.int,
 		items.NAME.ptr, it.WIDE, items.DOUBLE);
 	printf("fn %lld %lld %lld\n".ptr, items.twice(1), it.twice(2), twice(3));
 	printf("generic fn %lld %lld %lld\n".ptr, items.pick(1, 2, true),
@@ -64,9 +65,9 @@ fn main() -> int
 	let aliased = it.abs;
 	printf("extern fn value %d %d\n".ptr, held(-4), aliased(-5));
 	let text: [16]byte = [0; 16];
-	let wrote = snprintf(&text[0], 16, "%d-%d".ptr, 4 as c_int, 5 as c_int);
-	let again = items.snprintf(&text[0], 16, "%d+%d".ptr, 6 as c_int, 7 as c_int);
-	let third = it.snprintf(&text[0], 16, "%d*%d".ptr, 8 as c_int, 9 as c_int);
+	let wrote = snprintf(&text[0], 16, "%d-%d".ptr, 4 as c.int, 5 as c.int);
+	let again = items.snprintf(&text[0], 16, "%d+%d".ptr, 6 as c.int, 7 as c.int);
+	let third = it.snprintf(&text[0], 16, "%d*%d".ptr, 8 as c.int, 9 as c.int);
 	printf("variadic extern fn %d %d %d %s\n".ptr, wrote, again, third, &text[0]);
 
 	let a = items.Point { x: 1, y: 2 };
@@ -78,12 +79,12 @@ fn main() -> int
 	let q = it.Pair<u8, f64> { first: 2, second: 2.5 };
 	let r = Pair<str, int> { first: "three", second: 3 };
 	printf("generic struct %lld %d %d %.1f %.*s %lld\n".ptr, p.first,
-		p.second as c_int, q.first as c_int, q.second, r.first.len as c_int,
+		p.second as c.int, q.first as c.int, q.second, r.first.len as c.int,
 		r.first.ptr, r.second);
 	let w = items.Word { whole: 0x1234 };
 	let w2 = it.Word { low: 7 };
 	let w3 = Word { whole: 0xFF01 };
-	printf("union %x %d %d\n".ptr, w.whole, w2.low as c_int, w3.low as c_int);
+	printf("union %x %d %d\n".ptr, w.whole, w2.low as c.int, w3.low as c.int);
 	printf("enum %lld %lld %lld\n".ptr, level_number(items.Level.Low),
 		level_number(it.Level.Mid), level_number(Level.High));
 	let k1 = items.Counter { };
@@ -98,9 +99,9 @@ fn main() -> int
 	let n2 = it.name_of(&tag2.named);
 	let n3: *Named = &tag3.named;
 	let n4 = items.name_of(&mine.named);
-	printf("interface %.*s %.*s %.*s %.*s\n".ptr, n1.len as c_int, n1.ptr,
-		n2.len as c_int, n2.ptr, n3.name().len as c_int, n3.name().ptr,
-		n4.len as c_int, n4.ptr);
+	printf("interface %.*s %.*s %.*s %.*s\n".ptr, n1.len as c.int, n1.ptr,
+		n2.len as c.int, n2.ptr, n3.name().len as c.int, n3.name().ptr,
+		n4.len as c.int, n4.ptr);
 	items.last = 1;
 	it.last += 10;
 	last += 100;
@@ -132,6 +133,6 @@ fn main() -> int
 	let ip2: it.Pair<int, int> = it.Pair<int, int> { first: 3, second: 4 };
 	let ip3 = Pair<int, int> { first: 5, second: 6 };
 	printf("copy %lld %lld %lld\n".ptr, ip.second, ip2.second, ip3.second);
-	printf("constraint %d\n".ptr, (both(7) <= 2) as c_int);
+	printf("constraint %d\n".ptr, (both(7) <= 2) as c.int);
 	return 0;
 }

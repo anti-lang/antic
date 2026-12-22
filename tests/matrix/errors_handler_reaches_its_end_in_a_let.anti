@@ -1,9 +1,10 @@
 //! Decision 20: the handler of a `let` reaches its end and gives its binding no
 //! value, which is refused.
 
+import anti.c;
 import anti.lang;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 fn value(n: int) -> int may fail
 {

@@ -1,6 +1,7 @@
 //! An `export fn` with C types is an ordinary function to the module that
 //! declares it: a call, a function value and a call from a loop.
 
+import anti.c;
 import anti.io;
 import anti.text;
 
@@ -10,15 +11,15 @@ fn say(s: str)
 	free(s.ptr);
 }
 
-export fn checksum(data: ?*byte, n: c_int) -> c_uint
+export fn checksum(data: ?*byte, n: c.int) -> c.uint
 {
 	let p = data else {
 		return 0;
 	};
 	let s = []byte { ptr: p, len: n as int };
-	let sum: c_uint = 0;
+	let sum: c.uint = 0;
 	for b in s {
-		sum = sum *% 31 +% (b as c_uint);
+		sum = sum *% 31 +% (b as c.uint);
 	}
 	return sum;
 }
@@ -26,12 +27,12 @@ export fn checksum(data: ?*byte, n: c_int) -> c_uint
 fn main() -> int
 {
 	let text = "hello";
-	let direct = checksum(text.ptr, text.len as c_int);
+	let direct = checksum(text.ptr, text.len as c.int);
 	let f = checksum;
 	let again = f(text.ptr, 3);
-	let total: c_uint = 0;
+	let total: c.uint = 0;
 	for i in 0..3 {
-		total +%= checksum(text.ptr, i as c_int);
+		total +%= checksum(text.ptr, i as c.int);
 	}
 	say(f"{direct} {again} {total}");
 	return 0;

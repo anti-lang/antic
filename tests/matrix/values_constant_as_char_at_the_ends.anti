@@ -1,7 +1,9 @@
 //! A constant conversion to `char` of the values beside the surrogates and of
 //! `0x10FFFF` is taken, by R027 of "Rules of 2026-10-13".
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 const BEFORE: char = 0xD7FF as u32 as char;
 const AFTER: char = 0xE000 as u32 as char;

@@ -1,14 +1,16 @@
 //! `x"..."` is a `[]byte` of hex pairs. It ignores whitespace, so a literal may
 //! span lines, and it holds the bytes that the escapes of `b"..."` write.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 fn dump(label: str, bytes: []byte)
 {
-	printf("%s %d:".ptr, label.ptr, bytes.len as c_int);
+	printf("%s %d:".ptr, label.ptr, bytes.len as c.int);
 	let i = 0;
 	while i < bytes.len do {
-		printf(" %02X".ptr, bytes[i] as c_int);
+		printf(" %02X".ptr, bytes[i] as c.int);
 		i += 1;
 	}
 	printf("\n".ptr);

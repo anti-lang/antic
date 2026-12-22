@@ -2,19 +2,20 @@
 //! which then ends the path. The call here does not fail, so the program goes
 //! on after it.
 
+import anti.c;
 import anti.lang;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
-extern fn fflush(stream: ?*byte) -> c_int;
+extern fn fflush(stream: ?*byte) -> c.int;
 
-extern fn exit(status: c_int) -> never;
+extern fn exit(status: c.int) -> never;
 
 fn stop(n: int) -> never
 {
-	printf("stop %d\n".ptr, n as c_int);
+	printf("stop %d\n".ptr, n as c.int);
 	fflush(none);
-	exit(n as c_int);
+	exit(n as c.int);
 }
 
 fn value(n: int) -> int may fail
@@ -32,6 +33,6 @@ fn main() -> int
 		printf("yield\n".ptr);
 		yield 0;
 	};
-	printf("after %d\n".ptr, v as c_int);
+	printf("after %d\n".ptr, v as c.int);
 	return 0;
 }

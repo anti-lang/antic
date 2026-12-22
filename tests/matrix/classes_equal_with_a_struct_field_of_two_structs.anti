@@ -2,7 +2,9 @@
 //! struct twice. The walk that looks for a part without `==` reads the inner
 //! struct once.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 struct Inner
 {
@@ -25,6 +27,6 @@ fn main() -> int
 	let x = Holder { t: Twice { a: Inner { n: 1 }, b: Inner { n: 2 } } };
 	let y = Holder { t: Twice { a: Inner { n: 1 }, b: Inner { n: 2 } } };
 	let z = Holder { t: Twice { a: Inner { n: 1 }, b: Inner { n: 3 } } };
-	printf("same %d other %d\n".ptr, (x == y) as c_int, (x == z) as c_int);
+	printf("same %d other %d\n".ptr, (x == y) as c.int, (x == z) as c.int);
 	return 0;
 }

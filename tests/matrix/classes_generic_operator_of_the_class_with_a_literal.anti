@@ -3,7 +3,9 @@
 //! the type `f64`, as a variable of that type does, by T176. `Grid<T, N: int>`
 //! does the same with a constant parameter beside `T`.
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 class Vec<T: add + mul>
 {

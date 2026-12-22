@@ -3,9 +3,10 @@
 //! starts with one is an assignment or a call, and a struct literal follows a
 //! type of the name.
 
+import anti.c;
 import anti.lang;
 
-extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn printf(format: ?*byte, ...) -> c.int;
 
 const concurrent: int = 3;
 
@@ -36,11 +37,11 @@ fn main() -> int
 {
 	let m = Mutex { guarded: 1, by: 2 };
 	let held = Held { };
-	printf("%d %d %d\n".ptr, sync(m) as c_int, guarded(4, 2) as c_int,
-		concurrent as c_int);
+	printf("%d %d %d\n".ptr, sync(m) as c.int, guarded(4, 2) as c.int,
+		concurrent as c.int);
 	let total = held.synchronized + held.sync;
 	let sync = total;
 	sync += 1;
-	printf("%d\n".ptr, sync as c_int);
+	printf("%d\n".ptr, sync as c.int);
 	return 0;
 }

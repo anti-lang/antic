@@ -2,16 +2,18 @@
 //! `pair_second.h`. Nothing in it is written by hand. Run `anti bind` again to
 //! change it.
 
-pub const PAIR_LIMIT: c_int = 7;
+import anti.c;
+
+pub const PAIR_LIMIT: c.int = 7;
 
 pub struct PairPoint
 {
-	x: c_int,
-	y: c_int,
+	x: c.int,
+	y: c.int,
 }
 
-pub extern fn pair_sum(p: PairPoint) -> c_int;
+pub extern fn pair_sum(p: PairPoint) -> c.int;
 
-pub extern fn pair_scale(p: PairPoint, by: c_int) -> PairPoint;
+pub extern fn pair_scale(p: PairPoint, by: c.int) -> PairPoint;
 
-pub extern fn pair_twice(v: c_int) -> c_int;
+pub extern fn pair_twice(v: c.int) -> c.int;

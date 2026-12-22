@@ -1,10 +1,12 @@
 //! Plane geometry for C programs.
 
+import anti.c;
+
 /// A point on the plane.
 export struct Vec2
 {
-	x: c_int,
-	y: c_int,
+	x: c.int,
+	y: c.int,
 }
 
 /// An integer or a float in 8 bytes.
@@ -24,21 +26,21 @@ export struct Flags
 /// The largest layer.
 export const LAYERS: int = 16;
 
-extern fn anti_rt_ready() -> c_int;
+extern fn anti_rt_ready() -> c.int;
 
-fn square(v: c_int) -> c_int
+fn square(v: c.int) -> c.int
 {
 	return v * v;
 }
 
 /// The dot product of a and b.
-export fn geo_dot(a: Vec2, b: Vec2) -> c_int
+export fn geo_dot(a: Vec2, b: Vec2) -> c.int
 {
 	return a.x * b.x + a.y * b.y;
 }
 
 /// v with both coordinates multiplied by k.
-export fn geo_scale(v: Vec2, k: c_int) -> Vec2
+export fn geo_scale(v: Vec2, k: c.int) -> Vec2
 {
 	return Vec2 { x: v.x * k, y: v.y * k };
 }
@@ -57,19 +59,19 @@ export fn geo_layer(f: *Flags) -> u32
 }
 
 /// The squared length of v, through a function pointer.
-export fn geo_apply(keep f: fn(c_int) -> c_int, v: Vec2) -> c_int
+export fn geo_apply(keep f: fn(c.int) -> c.int, v: Vec2) -> c.int
 {
 	return f(v.x) + f(v.y) + square(0);
 }
 
 /// f of each coordinate of v, summed. C passes a callback and its context.
-export fn geo_sum_by(f: fn(c_int) -> c_int, v: Vec2) -> c_int
+export fn geo_sum_by(f: fn(c.int) -> c.int, v: Vec2) -> c.int
 {
 	return f(v.x) + f(v.y);
 }
 
 /// 1 once the runtime is initialised.
-export fn geo_ready() -> c_int
+export fn geo_ready() -> c.int
 {
 	return anti_rt_ready();
 }
