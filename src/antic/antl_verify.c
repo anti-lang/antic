@@ -375,6 +375,26 @@ static bool callee_read(const struct expr *e)
             sema_is_hash_call(e));
 }
 
+/* Whether the call e carries the arguments that lowering reads for its
+   function of `anti.thread`: the list, the size and the worker of
+   `parallel`, and the lock and the function of `with`. */
+static bool thread_args_read(const struct expr *e)
+{
+    const struct expr *size;
+
+    switch (e->as.call.thread) {
+    case THREAD_CALL_NONE:
+        return true;
+    case THREAD_CALL_PARALLEL:
+        size = e->as.call.arg_count == 3 ? e->as.call.args[1] : NULL;
+        return size != NULL && size->type != NULL &&
+               types_is_integer(size->type);
+    case THREAD_CALL_WITH:
+        return e->as.call.arg_count == 2;
+    }
+    return false;
+}
+
 /* The rules of one expression apart from what it holds. */
 static void check_expr(struct verify *v, const struct expr *e)
 {
@@ -394,6 +414,7 @@ static void check_expr(struct verify *v, const struct expr *e)
                     all_set(e->as.call.args, e->as.call.arg_count) &&
                     all_set(e->as.call.hash_calls, e->as.call.hash_count));
         need(v, e->as.call.callee == NULL || callee_read(e));
+        need(v, thread_args_read(e));
         need(v, e->as.call.copy_count == 0 ||
                     e->as.call.copy_count == copy_params(e->as.call.callee));
         break;

@@ -3614,6 +3614,35 @@ static struct expr *helper_call(struct damaged *s)
     return tree_let(s, "helped")->as.binary.left;
 }
 
+/* The byte of `anti.thread` in a call that carries other arguments. The
+   call `thelper(sum)` has one argument and `tpair(x, n)` has two. */
+static void with_short_of_args(struct damaged *s)
+{
+    helper_call(s)->as.call.thread = THREAD_CALL_WITH;
+}
+
+static void parallel_short_of_args(struct damaged *s)
+{
+    tree_let(s, "kept")->as.call.thread = THREAD_CALL_PARALLEL;
+}
+
+/* Three arguments, and the size among them is `x` of the type `T`. */
+static void parallel_size_no_integer(struct damaged *s)
+{
+    struct expr *call = helper_call(s);
+    const struct expr *x = tree_let(s, "kept")->as.call.args[0];
+    struct expr **args = arena_alloc(s->arena, 3 * sizeof *args);
+    size_t i;
+
+    for (i = 0; i < 3; i++) {
+        args[i] = arena_alloc(s->arena, sizeof *args[i]);
+        *args[i] = *x;
+    }
+    call->as.call.args = args;
+    call->as.call.arg_count = 3;
+    call->as.call.thread = THREAD_CALL_PARALLEL;
+}
+
 static void callee_literal_without_type(struct damaged *s)
 {
     struct expr *lit = arena_alloc(s->arena, sizeof *lit);
@@ -4284,6 +4313,8 @@ static void damaged_trees(void)
         line_negative,           field_past_struct,
         init_past_struct,        init_past_slice,
         callee_literal_without_type, callee_field_without_type,
+        with_short_of_args,      parallel_short_of_args,
+        parallel_size_no_integer,
         copy_without_generic,    fn_twice,
         extern_fn_past_contract, extern_fn_past_visibility,
         extern_past_kinds,       name_bound_later,
