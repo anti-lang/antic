@@ -1,0 +1,81 @@
+//! `constraint`, `Number` and `Ordered` are ordinary names. `constraint` names
+//! a constant, a type, a field, a function, a parameter, a local and a type
+//! parameter, and `Number` and `Ordered` name interfaces of the module that
+//! constrain a parameter.
+
+import anti.io;
+import anti.text;
+
+fn line(s: str)
+{
+	io.println(s);
+	free(s.ptr);
+}
+
+struct Rule
+{
+	constraint: int,
+}
+
+abstract class Number
+{
+	pub abstract fn whole(self) -> int;
+}
+
+abstract class Ordered
+{
+	pub abstract fn place(self) -> int;
+}
+
+class Step
+{
+	implements number: Number,
+	implements ordered: Ordered,
+	pub n: int = 0,
+
+	concrete fn whole(self) -> int
+	{
+		return self.n;
+	}
+
+	concrete fn place(self) -> int
+	{
+		return self.n + 1;
+	}
+
+	pub fn constraint(self) -> int
+	{
+		return self.n + 2;
+	}
+}
+
+fn constraint(constraint: int) -> int
+{
+	return constraint * 2;
+}
+
+fn held<constraint: add>(a: constraint, b: constraint) -> constraint
+{
+	return a + b;
+}
+
+fn both<T: Number + Ordered>(t: *T) -> int
+{
+	return t.whole() * 100 + t.place();
+}
+
+fn main() -> int
+{
+	line(f"function {constraint(4)}");
+	line(f"type parameter {held(2, 3)}");
+	let step = Step { n: 5 };
+	line(f"method {step.constraint()}");
+	line(f"interfaces {both(&step)}");
+	let r = Rule { constraint: 6 };
+	r.constraint += 1;
+	line(f"field {r.constraint}");
+	let constraint = 9;
+	constraint = constraint + 1;
+	line(f"local {constraint}");
+	return 0;
+}

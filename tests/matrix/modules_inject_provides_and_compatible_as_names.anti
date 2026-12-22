@@ -35,10 +35,8 @@ enum Values
 	compatible,
 }
 
-constraint Adds = add;
-
 // The words as a type parameter, parameters and locals.
-fn parameters<provides: Adds>(inject: provides, compatible: provides) -> provides
+fn parameters<provides: add>(inject: provides, compatible: provides) -> provides
 {
 	let sum = inject + compatible;
 	return sum;

@@ -1,8 +1,0 @@
-//! A `constraint` names the constraints of its set.
-
-constraint Same =;
-
-fn main() -> int
-{
-	return 0;
-}

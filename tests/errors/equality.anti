@@ -1,10 +1,10 @@
 //! The refusals of the default `==` and of order. A struct or a class gets a
-//! default `==` and no default `<`, so a type used where `lt` or `Ordered` is
-//! needed declares `operator fn lt`, and the refusal says so. A struct with a
-//! field that has no `==` gets no default and the refusal names the field. A
-//! union gets none, and neither does a Match. A class that holds either gets
-//! none unless it replaces `equals`, and the refusal names the field. A tuple,
-//! a `?T` or an array with a part that has no `==` gets none either.
+//! default `==` and no default `<`, so a type used where `lt` is needed
+//! declares `operator fn lt`, and the refusal says so. A struct with a field
+//! that has no `==` gets no default and the refusal names the field. A union
+//! gets none, and neither does a Match. A class that holds either gets none
+//! unless it replaces `equals`, and the refusal names the field. A tuple, a
+//! `?T` or an array with a part that has no `==` gets none either.
 
 struct Point
 {
@@ -57,7 +57,7 @@ class Replaced
 	}
 }
 
-fn larger<T: Ordered>(own a: T, own b: T) -> T
+fn larger<T: eq + lt>(own a: T, own b: T) -> T
 {
 	if a < b {
 		return b;

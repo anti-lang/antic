@@ -9,8 +9,7 @@ import anti.lang;
 extern fn printf(format: ?*byte, ...) -> c_int;
 
 // A value of a type parameter in an assignment, as the argument and the result
-// of a call, and under the operators its constraint gives it. `Number` gives
-// `+ - * /` and unary `-`, and `Ordered` gives `==` and `<`.
+// of a call, and under the operators its constraints give it.
 
 fn same(n: int) -> int
 {
@@ -34,12 +33,12 @@ fn assign<T>(a: T, b: T, read: fn(T) -> int) -> int
 	return read(first);
 }
 
-fn arith<T: Number>(a: T, b: T) -> T
+fn arith<T: add + sub + mul + div + neg + lt>(a: T, b: T) -> T
 {
 	return (a + b) * a - b / a + -b;
 }
 
-fn least<T: Ordered>(a: T, b: T) -> T
+fn least<T: eq + lt>(a: T, b: T) -> T
 {
 	if a < b || a == b {
 		return dup(a);

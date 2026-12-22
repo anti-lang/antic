@@ -601,8 +601,8 @@ enum field_form { FIELD_PLAIN, FIELD_BASE, FIELD_TABLE, FIELD_IMPL };
 enum visibility { VIS_PRIVATE, VIS_PUB };
 
 /* One constraint of a type parameter as written after its `:`: a hook
-   of the operator table, an interface, or a set that `constraint` names.
-   module is empty when the name is not qualified. */
+   of the operator table, an interface or a built-in constraint. module
+   is empty when the name is not qualified. */
 struct constraint_ref {
     struct name module;
     struct name name;
@@ -653,7 +653,6 @@ enum item_kind {
     ITEM_CONST,
     ITEM_ENUM,
     ITEM_CLASS,
-    ITEM_CONSTRAINT,                /* `constraint Ordered = eq + lt;` */
     ITEM_TYPE,                      /* `type People = List<Person>;` */
     ITEM_VAR                        /* `let calls: int = 0;` */
 };
@@ -691,9 +690,6 @@ struct item {
        not generic. */
     struct type_param *type_params;
     size_t type_param_count;
-    /* ITEM_CONSTRAINT: the set it names. */
-    struct constraint_ref *constraints;
-    size_t constraint_count;
     struct expr *value;             /* ITEM_CONST, ITEM_VAR */
     bool packed;        /* ITEM_STRUCT, ITEM_UNION, ITEM_CLASS */
     struct expr *align;             /* the same three, or NULL */
@@ -833,8 +829,8 @@ struct module {
     /* Set by the driver on a build past the front end: the checker
        makes a compiled copy for every use of a generic. */
     bool compile_copies;
-    /* The items sema_strip_generics took out: the generics, every `type`
-       and every `constraint`. The interface of the module carries them. */
+    /* The items sema_strip_generics took out: the generics and every
+       `type`. The interface of the module carries them. */
     struct item **stripped;
     size_t stripped_count;
 };

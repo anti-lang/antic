@@ -2,8 +2,8 @@
 //! through direct imports, and reaches each module by its name as well.
 
 import com.example.frame.{corner, twice};
-import com.example.shapes.{Color, Counter, Holder, Measured, ORIGIN_X, Ordered,
-	Pair, Point, Row, area, larger};
+import com.example.shapes.{Color, Counter, Holder, Measured, ORIGIN_X, Pair,
+	Point, Row, area, larger};
 
 extern fn printf(format: ?*byte, ...) -> c_int;
 
@@ -17,7 +17,7 @@ class Square inherits Measured
 	}
 }
 
-fn least<T: Ordered>(own a: T, own b: T) -> T
+fn least<T: eq + lt>(own a: T, own b: T) -> T
 {
 	if a < b {
 		return a;

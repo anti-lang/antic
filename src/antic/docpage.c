@@ -531,20 +531,6 @@ static void body_entries(struct doc_entry *item, const struct type *t)
     }
 }
 
-/* `constraint Name = a + b`, whose set its type holds with the
-   constraints the declaration wrote. */
-static void constraint_signature(struct text *out, const struct name *name,
-                                 const struct type *set)
-{
-    const struct item *it = set != NULL ? set->declared_by : NULL;
-
-    text_appendf(out, "pub constraint %.*s = ", (int)name->length,
-                 name->text);
-    if (it != NULL) {
-        constraint_list(out, it->constraints, it->constraint_count);
-    }
-}
-
 /* `type Name = T`. A name of a copy of a generic links to the generic. */
 static void alias_signature(struct doc_entry *one, const struct name *name,
                             const struct type *t)
@@ -610,9 +596,6 @@ static void interface_item(struct doc_page *p, const struct symbol *sym)
         fn.param_count = declared_params(sym->type);
         fn.variadic = sym->variadic;
         fn_signature(&one->signature, &fn);
-        break;
-    case SYMBOL_CONSTRAINT:
-        constraint_signature(&one->signature, &sym->name, sym->type);
         break;
     case SYMBOL_CONST:
         text_appendf(&one->signature, "pub const %.*s: ",

@@ -1,5 +1,6 @@
-//! A generic `clamp` and `lerp` under `T: Number` for `f32`, `i8` and `i32`,
-//! with owned parameters so the function may return them.
+//! A generic `clamp` and `lerp` under the hooks of the arithmetic and `lt`, for
+//! `f32`, `i8` and `i32`, with owned parameters so the function may return
+//! them.
 
 import anti.io;
 import anti.text;
@@ -10,7 +11,7 @@ fn say(s: str)
 	free(s.ptr);
 }
 
-fn clamp<T: Number>(own x: T, own lo: T, own hi: T) -> T
+fn clamp<T: add + sub + mul + div + neg + lt>(own x: T, own lo: T, own hi: T) -> T
 {
 	if x < lo {
 		return lo;
@@ -21,7 +22,7 @@ fn clamp<T: Number>(own x: T, own lo: T, own hi: T) -> T
 	return x;
 }
 
-fn lerp<T: Number>(a: T, b: T, num: T, den: T) -> T
+fn lerp<T: add + sub + mul + div + neg + lt>(a: T, b: T, num: T, den: T) -> T
 {
 	return a + (b - a) * num / den;
 }

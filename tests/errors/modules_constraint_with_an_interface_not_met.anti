@@ -1,5 +1,6 @@
-//! A `constraint` of a library that names an interface, on a type parameter of
-//! this module. A class that does not implement the interface is no argument.
+//! An interface of a library beside a hook in the constraints of a type
+//! parameter of this module. A class that does not implement the interface is
+//! no argument.
 
 import com.example.items;
 
@@ -8,7 +9,7 @@ class Plain
 	pub n: int = 0,
 }
 
-fn label<T: items.Labelled>(t: *T) -> int
+fn label<T: items.Named + eq>(t: *T) -> int
 {
 	return t.name().len;
 }

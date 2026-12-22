@@ -24,8 +24,7 @@ enum symbol_kind {
     SYMBOL_EXTERN_FN,
     SYMBOL_STRUCT,
     SYMBOL_MODULE,  /* the name an import declares */
-    SYMBOL_GLOBAL,  /* a module variable or a static atomic field */
-    SYMBOL_CONSTRAINT   /* `constraint Ordered = eq + lt;` */
+    SYMBOL_GLOBAL   /* a module variable or a static atomic field */
 };
 
 enum const_kind {
@@ -209,7 +208,7 @@ bool sema_check(struct module *module, const struct sema_inputs *in,
                 bool program);
 
 /* Take the generics out of a checked module. That is every generic item,
-   every `type` and every `constraint`, and every function of a class body
+   every `type`, and every function of a class body
    with type parameters of its own. The passes after the checker compile
    what remains. */
 void sema_strip_generics(struct module *module, struct arena *arena);

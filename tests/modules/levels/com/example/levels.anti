@@ -178,16 +178,12 @@ pub type NearRow = [2]int;
 
 type HiddenRow = [2]int;
 
-pub constraint NearKey = eq + hash;
-
-constraint HiddenKey = eq + hash;
-
-pub fn near_keyed<K: NearKey>(k: K) -> bool
+pub fn near_keyed<K: eq + hash>(k: K) -> bool
 {
 	return hidden_keyed(k);
 }
 
-fn hidden_keyed<K: HiddenKey>(k: K) -> bool
+fn hidden_keyed<K: eq + hash>(k: K) -> bool
 {
 	return k == k && k.hash() == k.hash();
 }

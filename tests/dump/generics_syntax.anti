@@ -4,7 +4,7 @@
 // `(`, `.` or `{` comes after it, the rule of C#. Anything else is a
 // comparison.
 
-fn read<K: eq + hash, V>(m: Map<K, List<V>>, k: K) -> ?*List<V>
+fn read<K: eq + hash + geo.Shape, V>(m: Map<K, List<V>>, k: K) -> ?*List<V>
 {
 	let nested: List<List<int>> = List<List<int>>.new();
 	let generic = max<int>(a, b);
@@ -28,5 +28,3 @@ class List<T> inherits Iterable<T>
 
 type People = List<Person>;
 export type PersonList = List<Person>;
-constraint Key = eq + hash;
-constraint Sortable = Ordered + geo.Shape;

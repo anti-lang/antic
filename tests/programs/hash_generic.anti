@@ -4,10 +4,7 @@
 //! struct, and the class of an object reached through a pointer. A tuple that
 //! holds a `T` takes its default hash in the copy. A struct with a generic
 //! `operator fn hash` is hashed through its copy inside the default hash of
-//! another struct. `Ordered` of `anti.lang` gives `==` and `<`, named bare and
-//! as `lang.Ordered`.
-
-import anti.lang;
+//! another struct.
 
 extern fn printf(format: ?*byte, ...) -> c_int;
 
@@ -62,7 +59,7 @@ fn with_one<T: hash>(own v: T) -> u64
 	return t.hash();
 }
 
-fn larger<T: Ordered>(own a: T, own b: T) -> T
+fn larger<T: eq + lt>(own a: T, own b: T) -> T
 {
 	if a < b {
 		return b;
@@ -70,7 +67,7 @@ fn larger<T: Ordered>(own a: T, own b: T) -> T
 	return a;
 }
 
-fn smaller<T: lang.Ordered>(own a: T, own b: T) -> T
+fn smaller<T: eq + lt>(own a: T, own b: T) -> T
 {
 	if a < b || a == b {
 		return a;

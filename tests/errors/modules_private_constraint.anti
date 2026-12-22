@@ -1,8 +1,8 @@
-//! A private constraint of a library is not reached.
+//! A private interface of a library is no constraint here.
 
 import com.example.levels;
 
-fn keyed<K: levels.HiddenKey>(k: K) -> bool
+fn keyed<K: levels.HiddenNamed>(k: K) -> bool
 {
 	return true;
 }

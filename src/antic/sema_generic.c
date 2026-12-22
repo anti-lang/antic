@@ -34,20 +34,11 @@ static const char *const hook_names[] = {
 _Static_assert(HOOK_COUNT == TYPE_PARAM_FLOAT_BIT,
                "TYPE_PARAM_FLOAT stands after the bits of the hook table");
 
-/* The hooks of `anti.lang.Number`. */
-static const char *const number_hooks[] = {
-    "add", "sub", "mul", "div", "neg", "lt"
-};
-
-/* The hooks of `anti.lang.Float` beside TYPE_PARAM_FLOAT: those of
-   `Number` and `eq`. */
+/* The hooks of `anti.lang.Float` beside TYPE_PARAM_FLOAT: the arithmetic,
+   `lt` and `eq`. */
 static const char *const float_hooks[] = {
     "add", "sub", "mul", "div", "neg", "lt", "eq"
 };
-
-/* The hooks of `anti.lang.Ordered`, which the source of `anti.lang`
-   declares as well. */
-static const char *const ordered_hooks[] = {"eq", "lt"};
 
 static int hook_index(const struct name *name)
 {
@@ -191,16 +182,8 @@ void sema_declare_generics(struct checker *c)
         for (j = 0; j < it->member_count; j++) {
             declare_params(c, it->members[j]);
         }
-        if (it->kind == ITEM_CONSTRAINT) {
-            it->symbol->type = types_param(c->types, it->name);
-            it->symbol->type->declared_by = it;
-        }
     }
 }
-
-/* Add the constraint r to the set of p. */
-static void add_constraint(struct checker *c, struct type *p,
-                           const struct constraint_ref *r);
 
 /* Which interface of walking the copy t is: WALK_ITERABLE for a copy of
    `Iterable` of `anti.collection`, WALK_ITERATOR for one of `Iterator`,
@@ -241,86 +224,12 @@ static void add_iface(struct checker *c, struct type *p, struct type *iface)
     p->ifaces = ifaces;
 }
 
-/* DESIGN: a `constraint` set and a `type` line that name others
-   resolve them first. sema_chain_prepare takes a long chain apart, and
+/* DESIGN: a `type` line that names others resolves them first. sema_chain_prepare takes a long chain apart, and
    a chain of more than CHAIN_DEPTH_MAX of them resolved inside each
    other is refused, which a cycle through a long chain reaches. */
 #define CHAIN_DEPTH_MAX 64
 
-static bool resolve_set(struct checker *c, struct symbol *sym);
-
-/* Add to d the `constraint` sets that the set sym names. */
-static void set_deps(struct chain_deps *d, struct symbol *sym)
-{
-    const struct item *it = sym->item;
-    struct context at = sema_declaration_context(d->c, NULL);
-    struct context saved;
-    size_t i;
-
-    sema_enter(d->c, &at, &saved);
-    for (i = 0; i < it->constraint_count; i++) {
-        const struct constraint_ref *r = &it->constraints[i];
-        struct symbol *named;
-        if (r->module.length > 0 || hook_index(&r->name) >= 0) {
-            continue;
-        }
-        named = sema_module_find(d->c, &r->name);
-        if (named != NULL && named->kind == SYMBOL_CONSTRAINT) {
-            sema_chain_add(d, named);
-        }
-    }
-    sema_leave(d->c, &saved);
-}
-
-static void set_resolve(struct checker *c, struct symbol *sym)
-{
-    resolve_set(c, sym);
-}
-
-/* The set a `constraint` names, resolved on its first use. A set that
-   names itself, directly or through others, is refused. */
-static bool resolve_set(struct checker *c, struct symbol *sym)
-{
-    const struct item *it = sym->item;
-    struct context at = sema_declaration_context(c, NULL);
-    struct context saved;
-    size_t i;
-
-    if (sym->state == EVAL_DONE) {
-        return true;
-    }
-    if (sym->state == EVAL_BUSY) {
-        sema_error_at(c, it->name_pos, "constraint `%.*s` names itself",
-                      (int)it->name.length, it->name.text);
-        return false;
-    }
-    if (c->set_depth == 0) {
-        c->set_depth++;
-        sema_chain_prepare(c, sym, set_deps, set_resolve);
-        c->set_depth--;
-        if (sym->state == EVAL_DONE) {
-            return true;
-        }
-    }
-    if (c->set_depth >= CHAIN_DEPTH_MAX) {
-        sema_error_at(c, it->name_pos, "constraint `%.*s` needs a chain of "
-                      "more than %d constraints", (int)it->name.length,
-                      it->name.text, CHAIN_DEPTH_MAX);
-        sym->state = EVAL_DONE;
-        return false;
-    }
-    sym->state = EVAL_BUSY;
-    c->set_depth++;
-    sema_enter(c, &at, &saved);
-    for (i = 0; i < it->constraint_count; i++) {
-        add_constraint(c, sym->type, &it->constraints[i]);
-    }
-    sema_leave(c, &saved);
-    c->set_depth--;
-    sym->state = EVAL_DONE;
-    return true;
-}
-
+/* Add the constraint r to the set of p. */
 static void add_constraint(struct checker *c, struct type *p,
                            const struct constraint_ref *r)
 {
@@ -335,34 +244,11 @@ static void add_constraint(struct checker *c, struct type *p,
     }
     if (r->module.length == 0) {
         sym = sema_module_find(c, &r->name);
-        if (sym != NULL && sym->kind == SYMBOL_CONSTRAINT) {
-            if (resolve_set(c, sym)) {
-                p->hooks |= sym->type->hooks;
-                for (i = 0; i < sym->type->iface_count; i++) {
-                    add_iface(c, p, sym->type->ifaces[i]);
-                }
-            }
-            return;
-        }
-        if (sym == NULL && sema_name_is(&r->name, LANG_NUMBER)) {
-            for (i = 0; i < sizeof number_hooks / sizeof number_hooks[0];
-                 i++) {
-                p->hooks |= 1u << hook_of(number_hooks[i]);
-            }
-            return;
-        }
         if (sym == NULL && sema_name_is(&r->name, LANG_FLOAT)) {
             for (i = 0; i < sizeof float_hooks / sizeof float_hooks[0]; i++) {
                 p->hooks |= 1u << hook_of(float_hooks[i]);
             }
             p->hooks |= TYPE_PARAM_FLOAT;
-            return;
-        }
-        if (sym == NULL && sema_name_is(&r->name, LANG_ORDERED)) {
-            for (i = 0; i < sizeof ordered_hooks / sizeof ordered_hooks[0];
-                 i++) {
-                p->hooks |= 1u << hook_of(ordered_hooks[i]);
-            }
             return;
         }
         if (sym == NULL || sym->kind != SYMBOL_STRUCT) {
@@ -373,22 +259,6 @@ static void add_constraint(struct checker *c, struct type *p,
         }
         t = sym->type;
     } else {
-        /* A `constraint` of another module comes with its library
-           file, which holds its set. */
-        const struct symbol *module = sema_scope_find_local(&c->module_scope,
-                                                            &r->module);
-        const struct interface *lib =
-            module != NULL && module->kind == SYMBOL_MODULE
-                ? module->home
-                : sema_find_library(c, &r->module);
-        sym = lib != NULL ? sema_library_item(lib, &r->name) : NULL;
-        if (sym != NULL && sym->kind == SYMBOL_CONSTRAINT) {
-            p->hooks |= sym->type->hooks;
-            for (i = 0; i < sym->type->iface_count; i++) {
-                add_iface(c, p, sym->type->ifaces[i]);
-            }
-            return;
-        }
         t = sema_interface_named(c, &r->module, &r->name, r->pos);
         if (t == NULL) {
             return;
@@ -565,15 +435,6 @@ void sema_resolve_generics(struct checker *c)
     size_t i;
     size_t j;
 
-    for (i = 0; i < module->item_count; i++) {
-        struct item *it = module->items[i];
-        if (it->symbol == NULL) {
-            continue;
-        }
-        if (it->kind == ITEM_CONSTRAINT) {
-            resolve_set(c, it->symbol);
-        }
-    }
     for (i = 0; i < module->item_count; i++) {
         struct item *it = module->items[i];
         if (it->symbol == NULL) {
@@ -2774,8 +2635,7 @@ void sema_check_generic_item(struct checker *c, const struct item *it)
 /* Whether the passes after the checker leave the item out. */
 static bool stripped(const struct item *it)
 {
-    return it->type_param_count > 0 || it->kind == ITEM_TYPE ||
-           it->kind == ITEM_CONSTRAINT;
+    return it->type_param_count > 0 || it->kind == ITEM_TYPE;
 }
 
 void sema_strip_generics(struct module *module, struct arena *arena)

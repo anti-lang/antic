@@ -1,0 +1,1 @@
+generics_ordered_is_no_constraint.anti:4:13: error: `Ordered` is no hook of the operator table, no interface and no constraint

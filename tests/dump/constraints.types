@@ -1,9 +1,3 @@
-constraint_decl Ordered    Ordered
-  constraint eq
-  constraint lt
-constraint_decl Measured   Measured
-  constraint Ordered
-  constraint Shape
 class_decl Shape           Shape
   abstract
   pub function area        fn(*Shape) -> f32
@@ -263,7 +257,12 @@ function max               fn(T, T) -> T
       ident a              T
 function middle            fn(T, T) -> T
   type_param T
-    constraint Number
+    constraint add
+    constraint sub
+    constraint mul
+    constraint div
+    constraint neg
+    constraint lt
   param a                  T
     type T
   param b                  T
@@ -322,7 +321,8 @@ function both              fn(T, T) -> T
       ident b              T
 function same              fn(T, T) -> bool
   type_param T
-    constraint Ordered
+    constraint eq
+    constraint lt
   param a                  T
     type T
   param b                  T
@@ -340,7 +340,9 @@ function same              fn(T, T) -> bool
           ident b          T
 function largest           fn(*T, *T) -> f32
   type_param T
-    constraint Measured
+    constraint eq
+    constraint lt
+    constraint Shape
   param a                  *T
     type *
       type T

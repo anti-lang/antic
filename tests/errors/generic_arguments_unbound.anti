@@ -13,7 +13,7 @@ operator fn add<T>(a: Box, b: [2]T) -> Box
 	return a;
 }
 
-class Vec<T: Number>
+class Vec<T: add>
 {
 	pub x: T,
 

@@ -1,1 +1,1 @@
-modules_export_of_a_constraint.anti:3:8: error: a `constraint` is not exported, since C has no generics
+modules_export_of_a_constraint.anti:4:8: error: `constraint` names no set, write the constraints joined by `+`

@@ -473,24 +473,6 @@ static struct item *item_level(struct parser *p)
         return class_item(p, it);
     case TOKEN_ENUM:
         return enum_item(p, it);
-    case TOKEN_CONSTRAINT:
-        /* `constraint Ordered = eq + lt;` names a set of constraints. C
-           has none, so a constraint is never exported. */
-        if (it->exported) {
-            parser_error_here(p, "a `constraint` is not exported, since C "
-                                 "has no generics");
-            return NULL;
-        }
-        parser_next(p);
-        it->kind = ITEM_CONSTRAINT;
-        if (!parser_expect_name(p, &it->name) ||
-            !parser_expect(p, TOKEN_ASSIGN) ||
-            (it->constraints = parser_constraint_list(
-                 p, &it->constraint_count)) == NULL ||
-            !parser_expect(p, TOKEN_SEMICOLON)) {
-            return NULL;
-        }
-        return it;
     case TOKEN_TYPE:
         /* `type People = List<Person>;` names a type, and
            `export type PersonList = List<Person>;` offers it to C. */

@@ -1,8 +1,6 @@
 // Generics through the checker: type parameters on a function, a struct, a
 // class and an interface, copies named with their type arguments, the arguments
-// a call infers, a `constraint` and a `type`.
-
-constraint Ordered = eq + lt;
+// a call infers, and a `type`.
 
 abstract class Shape
 {
@@ -43,7 +41,7 @@ fn max<T: lt>(own a: T, own b: T) -> T
 	return a;
 }
 
-fn smallest<T: Ordered>(own a: T, own b: T) -> T
+fn smallest<T: eq + lt>(own a: T, own b: T) -> T
 {
 	if a < b && a != b {
 		return a;

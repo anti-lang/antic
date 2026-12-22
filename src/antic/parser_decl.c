@@ -256,6 +256,34 @@ bool parser_refuse_word(struct parser *p)
     return true;
 }
 
+/* DESIGN: an item of v1 whose form v2 drops, whose word is a name in v2.
+   Before a name, at the start of an item, the word gets one message of
+   its own, and the rest of the declaration goes with it, up to its `;`,
+   so the items after it parse with no second message. `constraint` is
+   the named set that row "Named `constraint` sets, `Number`, `type`
+   aliases" of docs/v2-feature-ledger.md drops, since `+` joins the
+   constraints where a parameter needs them. */
+bool parser_refuse_declaration(struct parser *p)
+{
+    size_t at = parser_check(p, TOKEN_PUB) || parser_check(p, TOKEN_EXPORT)
+                    ? 1
+                    : 0;
+    const struct token *word = parser_peek_at(p, at);
+
+    if (parser_peek_at(p, at + 1)->kind != TOKEN_IDENT) {
+        return false;
+    }
+    if (!parser_is_word(p, word, "constraint")) {
+        return false;
+    }
+    diagnostics_add(p->diags, word->line, word->column,
+                    "`constraint` names no set, write the constraints "
+                    "joined by `+`");
+    p->ok = false;
+    parser_skip_declaration(p);
+    return true;
+}
+
 /* Whether the next token opens a function or a constant of a body.
    DESIGN: `pub` stands before a field as well as before a function, so
    the test looks past the marker, and past a word that
@@ -291,10 +319,9 @@ bool parser_starts_member(const struct parser *p)
     }
 }
 
-/* The constraints after the `:` of a type parameter or the `=` of a
-   `constraint`, joined by `+`. Each is a name, qualified by a module or
-   not. */
-struct constraint_ref *parser_constraint_list(struct parser *p,
+/* The constraints after the `:` of a type parameter, joined by `+`. Each
+   is a name, qualified by a module or not. */
+static struct constraint_ref *constraint_list(struct parser *p,
                                               size_t *count)
 {
     struct list refs = {NULL, 0, 0, sizeof(struct constraint_ref)};
@@ -358,7 +385,7 @@ bool parser_type_params(struct parser *p, struct item *it)
                 free(list.data);
                 p->angles--;
                 return false;
-            } else if ((tp.constraints = parser_constraint_list(
+            } else if ((tp.constraints = constraint_list(
                             p, &tp.constraint_count)) == NULL) {
                 free(list.data);
                 p->angles--;

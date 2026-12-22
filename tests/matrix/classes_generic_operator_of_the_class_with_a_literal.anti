@@ -5,7 +5,7 @@
 
 extern fn printf(format: ?*byte, ...) -> c_int;
 
-class Vec<T: Number>
+class Vec<T: add + mul>
 {
 	pub x: T,
 
@@ -15,7 +15,7 @@ class Vec<T: Number>
 	}
 }
 
-class Grid<T: Number, N: int>
+class Grid<T: add + mul, N: int>
 {
 	pub x: T,
 

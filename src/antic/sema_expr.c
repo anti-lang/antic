@@ -1514,11 +1514,6 @@ static struct type *check_name(struct checker *c, struct expr *e)
                       (int)e->as.name.length, e->as.name.text);
         return sema_builtin(c, TYPE_ERROR);
     }
-    if (sym->kind == SYMBOL_CONSTRAINT) {
-        sema_error_at(c, e->pos, "`%.*s` is a constraint, not a value",
-                      (int)e->as.name.length, e->as.name.text);
-        return sema_builtin(c, TYPE_ERROR);
-    }
     /* DESIGN: a generic function names a copy where it is called,
        since the arguments of the call give its type arguments. A
        name of one anywhere else names no function. */

@@ -83,9 +83,6 @@ export fn exported<T>(own a: T) -> T
 
 export type Exported = Circle;
 
-constraint Loop = Again;
-constraint Again = Loop;
-
 fn loose<T: nothing>(own a: T) -> T
 {
 	return a;
@@ -124,7 +121,6 @@ fn uses(a: int, b: int, c: int, size: int, circles: []*Circle)
 	let pair = Pair { first: 1 };
 	let typed: Ring<3, 4> = none;
 	let counted: Ring<int, int> = none;
-	let constraint_value = Loop;
 }
 
 abstract class Figure

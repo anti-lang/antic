@@ -321,7 +321,6 @@ static enum symbol_kind item_symbol_kind(enum item_kind kind)
     case ITEM_ENUM:
     case ITEM_CLASS:
     case ITEM_TYPE: return SYMBOL_STRUCT;
-    case ITEM_CONSTRAINT: return SYMBOL_CONSTRAINT;
     case ITEM_VAR: return SYMBOL_GLOBAL;
     default: return SYMBOL_CONST;
     }

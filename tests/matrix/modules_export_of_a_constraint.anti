@@ -1,8 +1,15 @@
-//! A `constraint` is not exported, since C has no generics.
+//! `constraint` names no set, and after `export` it gets the message of the
+//! word and no second one.
 
 export constraint Key = eq + hash;
 
+class Counter
+{
+	pub n: int = 0,
+}
+
 fn main() -> int
 {
-	return 0;
+	let c = Counter { };
+	return c.n;
 }

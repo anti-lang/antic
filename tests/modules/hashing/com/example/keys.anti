@@ -40,7 +40,7 @@ pub fn with_one<T: hash>(own v: T) -> u64
 }
 
 /// The larger of `a` and `b`.
-pub fn larger<T: Ordered>(own a: T, own b: T) -> T
+pub fn larger<T: eq + lt>(own a: T, own b: T) -> T
 {
 	if a < b {
 		return b;

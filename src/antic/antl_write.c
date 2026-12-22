@@ -455,8 +455,8 @@ void antl_put_symbolic(struct writer *w, const struct symbolic *s)
     }
 }
 
-/* The constraints of a parameter or of a `constraint` as written, each
-   a module and a name. `anti doc` prints them. */
+/* The constraints of a parameter as written, each a module and a
+   name. `anti doc` prints them. */
 static void put_constraint_refs(struct writer *w,
                                 const struct constraint_ref *refs,
                                 size_t count)
@@ -545,12 +545,11 @@ static void put_body(struct writer *w, const struct type *t)
 
 /* DESIGN: a type parameter is an entry of the type table. It carries its
    name and a role: 0 for a parameter a generic declares, 1 for the value
-   a walk of one gives, 2 for the value `e[i]` of one reads, and 3 for
-   the set a `constraint` names. The value of a hook follows the index of
-   its parameter. A declared parameter carries the mark of `N: int` and
-   its constraints as written, and a set carries those of its
-   `constraint`. Every one then carries the hooks it meets, one bit per
-   entry of the hook table, and the interfaces it names. */
+   a walk of one gives and 2 for the value `e[i]` of one reads. The value
+   of a hook follows the index of its parameter. A declared parameter
+   carries the mark of `N: int` and its constraints as written. Every one
+   then carries the hooks it meets, one bit per entry of the hook table,
+   and the interfaces it names. */
 static void put_param_type(struct writer *w, const struct type *t)
 {
     size_t i;
@@ -559,20 +558,11 @@ static void put_param_type(struct writer *w, const struct type *t)
     if (t->hook_owner != NULL) {
         antl_put_u8(w, t->hook_owner->walked == t ? 1 : 2);
         antl_put_type_ref(w, t->hook_owner);
-    } else if (t->param != NULL) {
+    } else {
         antl_put_u8(w, 0);
         antl_put_u8(w, t->param->constant);
         put_constraint_refs(w, t->param->constraints,
                             t->param->constraint_count);
-    } else {
-        antl_put_u8(w, 3);
-        put_constraint_refs(w,
-                            t->declared_by != NULL
-                                ? t->declared_by->constraints
-                                : NULL,
-                            t->declared_by != NULL
-                                ? t->declared_by->constraint_count
-                                : 0);
     }
     antl_put_u32(w, t->hooks);
     antl_put_count(w, t->iface_count);

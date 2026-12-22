@@ -1,8 +1,8 @@
 //! The wrapping operators have no hook in the table of operators, so no
 //! constraint gives one, and `+%` on a value of a type parameter is refused
-//! even where `Number` gives `+`.
+//! even where `add` gives `+`.
 
-fn wrap<T: Number>(a: T, b: T) -> T
+fn wrap<T: add>(a: T, b: T) -> T
 {
 	return a +% b;
 }

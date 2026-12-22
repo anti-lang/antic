@@ -60,7 +60,7 @@ A function body draws its statements from the constructs of
   constants
 - tuples taken apart with `let (a, b)`
 - dispatch through `*Shape`, `self.super` and an interface pointer
-- the generic `pick<T>`, `gsum<T: Number>` and `Cell<T>`
+- the generic `pick<T>`, `gsum<T: add>` and `Cell<T>`
 - `?int` with `if let`, `??`, `let ... else` and a local that starts as
   `none`
 - `may fail` with `catch e`, `catch`, a handler that yields `none`, `try` and

@@ -165,7 +165,6 @@ static const struct kind_info kinds[TOKEN_KIND_COUNT] = {
     [TOKEN_PLUS_WRAP_ASSIGN] = {"+%=", CAT_SYMBOL},
     [TOKEN_MINUS_WRAP_ASSIGN] = {"-%=", CAT_SYMBOL},
     [TOKEN_STAR_WRAP_ASSIGN] = {"*%=", CAT_SYMBOL},
-    [TOKEN_CONSTRAINT] = {"constraint", CAT_KEYWORD},
     [TOKEN_TYPE] = {"type", CAT_KEYWORD},
 };
 

@@ -66,14 +66,6 @@ pub const NAME: str
 
 A text.
 
-## Same
-
-```anti
-pub constraint Same = eq
-```
-
-What two values of a type are compared by.
-
 ## Level
 
 ```anti
@@ -208,7 +200,7 @@ Ends the program.
 ## same
 
 ```anti
-pub fn same<A: Same + limits.Sized, B>(a: A, b: B) -> bool
+pub fn same<A: eq + limits.Sized, B>(a: A, b: B) -> bool
 ```
 
 Whether a value of one type equals itself, beside one of another.

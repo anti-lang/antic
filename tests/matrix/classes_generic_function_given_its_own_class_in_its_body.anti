@@ -6,16 +6,16 @@
 
 extern fn printf(format: ?*byte, ...) -> c_int;
 
-class Vec<T: Number>
+class Vec<T: add>
 {
 	pub x: T,
 
-	pub fn plus<U: Number>(self, other: Vec<U>) -> Vec<T>
+	pub fn plus<U: add>(self, other: Vec<U>) -> Vec<T>
 	{
 		return Vec<T> { x: self.x + self.x };
 	}
 
-	operator fn add<U: Number>(self, other: Vec<U>) -> Vec<T>
+	operator fn add<U: add>(self, other: Vec<U>) -> Vec<T>
 	{
 		return Vec<T> { x: self.x + self.x + self.x };
 	}
@@ -31,11 +31,11 @@ class Vec<T: Number>
 	}
 }
 
-class Cells<T: Number, N: int>
+class Cells<T: add, N: int>
 {
 	pub x: T,
 
-	pub fn plus<U: Number>(self, other: Cells<U, N>) -> Cells<T, N>
+	pub fn plus<U: add>(self, other: Cells<U, N>) -> Cells<T, N>
 	{
 		return Cells<T, N> { x: self.x + self.x };
 	}

@@ -1,9 +1,6 @@
 // What the constraints of a generic give its body, and the types that meet
-// them where it is used: hooks, interfaces, both joined with `+`, named
-// sets, `Number` of `anti.lang` and a parameter without constraints.
-
-constraint Ordered = eq + lt;
-constraint Measured = Ordered + Shape;
+// them where it is used: hooks, interfaces, both joined with `+` and a
+// parameter without constraints.
 
 abstract class Shape
 {
@@ -30,7 +27,8 @@ class Square inherits Shape
 	}
 }
 
-// A number type of the program joins `Number` by having its hooks.
+// A number type of the program meets the constraints of the arithmetic by
+// having their hooks.
 struct Money
 {
 	cents: int,
@@ -111,7 +109,7 @@ fn max<T: lt>(own a: T, own b: T) -> T
 	return a;
 }
 
-fn middle<T: Number>(a: T, b: T) -> T
+fn middle<T: add + sub + mul + div + neg + lt>(a: T, b: T) -> T
 {
 	let half = (a + b) / (b - a);
 	if half < a || half >= b {
@@ -128,12 +126,12 @@ fn both<T: add + lt>(a: T, own b: T) -> T
 	return b;
 }
 
-fn same<T: Ordered>(a: T, b: T) -> bool
+fn same<T: eq + lt>(a: T, b: T) -> bool
 {
 	return a == b || a <= b;
 }
 
-fn largest<T: Measured>(a: *T, b: *T) -> f32
+fn largest<T: eq + lt + Shape>(a: *T, b: *T) -> f32
 {
 	if a.area() < b.area() && a != b {
 		return b.area();

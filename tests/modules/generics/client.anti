@@ -109,7 +109,7 @@ class NumbersIter
 	}
 }
 
-fn least<T: gen.Ordered>(own a: T, own b: T) -> T
+fn least<T: eq + lt>(own a: T, own b: T) -> T
 {
 	if a < b {
 		return a;

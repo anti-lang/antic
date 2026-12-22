@@ -1,0 +1,17 @@
+//! `constraint` names no set, and before a name at the start of an item it gets
+//! one message. The class after it is declared as written. The constraints are
+//! joined by `+` where a parameter needs them.
+
+/// What a key needs.
+constraint Key = eq + hash;
+
+class Counter
+{
+	pub n: int = 0,
+}
+
+fn main() -> int
+{
+	let c = Counter { };
+	return c.n;
+}

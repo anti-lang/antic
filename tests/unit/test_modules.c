@@ -321,7 +321,7 @@ static const char scale_source[] = "pub const SCALE: uint = 6;\n"
 
 /* The library file of scale_source, byte by byte. */
 static const uint8_t scale_antl[] = {
-    'A', 'N', 'T', 'L', 138, 0, 0, 0,               /* magic, version */
+    'A', 'N', 'T', 'L', 139, 0, 0, 0,               /* magic, version */
     5, 0, 0, 0, 's', 'c', 'a', 'l', 'e',            /* package name */
     5, 0, 0, 0, '0', '.', '0', '.', '0',            /* package version */
     0, 0, 0, 0,                                     /* dependencies */
@@ -1627,9 +1627,9 @@ static void damaged_files(void)
     size_t n;
 
     memcpy(copy, scale_antl, sizeof copy);
-    copy[4] = 139;
+    copy[4] = 140;
     refuses_file(copy, sizeof copy,
-                 "has format version 139, and antic reads version 138");
+                 "has format version 140, and antic reads version 139");
     memcpy(copy, scale_antl, sizeof copy);
     copy[3] = 'X';
     refuses_file(copy, sizeof copy, "is not a library file");
@@ -3723,7 +3723,7 @@ static void extern_fn_past_visibility(struct damaged *s)
 static void extern_past_kinds(struct damaged *s)
 {
     own_symbol(s, helper_call(s)->as.call.callee)->kind =
-        (enum symbol_kind)(SYMBOL_CONSTRAINT + 1);
+        (enum symbol_kind)(SYMBOL_GLOBAL + 1);
 }
 
 /* Item 1 of "Answers of 2026-11-19": a name of a local stands after a
@@ -4156,12 +4156,11 @@ static void signed_numbers(void)
     compilation_close(&s);
 }
 
-/* A library of the records the sweep below damages: a constraint, a
-   generic that names it, a struct of a constant parameter,
+/* A library of the records the sweep below damages: a generic
+   with constraints, a struct of a constant parameter,
    an enum, a class with defaults, a `?T`, a tuple, a length of
    `size_of` and a hook, and a default of a parameter. */
 static const char sweep_source[] =
-    "pub constraint Small = eq + lt;\n"
     "pub struct Pair<T, N: int> { v: [N]T, n: int }\n"
     "pub struct Reals { x: f32, y: f32, z: f32, w: f32 }\n"
     "pub enum Color: u8 { Red, Green }\n"
@@ -4176,7 +4175,7 @@ static const char sweep_source[] =
     "        return self.w + i;\n"
     "    }\n"
     "}\n"
-    "pub fn least<T: Small>(own a: T, own b: T) -> T {\n"
+    "pub fn least<T: eq + lt>(own a: T, own b: T) -> T {\n"
     "    if a < b {\n"
     "        return a;\n"
     "    }\n"
@@ -5329,6 +5328,46 @@ static void damaged_item_marks(void)
     }
 }
 
+/* The kind of an item is one of enum symbol_kind, whose last is a module
+   variable. The byte stands before the name of `SCALE`. */
+static void damaged_item_kind(void)
+{
+    uint8_t copy[sizeof scale_antl];
+
+    CHECK(scale_antl[SCALE_ITEMS + 4] == SYMBOL_CONST);
+    memcpy(copy, scale_antl, sizeof copy);
+    copy[SCALE_ITEMS + 4] = SYMBOL_GLOBAL + 1;
+    refuses_file(copy, sizeof copy, NULL);
+}
+
+/* A type parameter `T` of the type table with that role, no constraint,
+   no hook and no interface. */
+static bool param_role_reads(uint8_t role)
+{
+    struct text e = {0};
+    bool ok;
+
+    put_u8(&e, TYPE_PARAM);
+    put_str(&e, "T");
+    put_u8(&e, role);
+    if (role == 0) {
+        put_u8(&e, 0);                  /* no `N: int` */
+    }
+    put_u32(&e, 0);
+    put_u32(&e, 0);
+    put_u32(&e, 0);
+    ok = scale_reads(1, &e, NULL);
+    text_free(&e);
+    return ok;
+}
+
+/* The roles of a type parameter end at 2, the value `e[i]` reads. */
+static void damaged_param_roles(void)
+{
+    CHECK(param_role_reads(0));
+    CHECK(!param_role_reads(3));
+}
+
 /* `[L]uint`, whose length L is the symbolic value of kind and op over the
    integer 2. */
 static bool symbolic_length_reads(uint8_t kind, uint8_t op)
@@ -6253,6 +6292,8 @@ void test_modules(void)
     damaged_enum_bodies();
     damaged_function_marks();
     damaged_item_marks();
+    damaged_item_kind();
+    damaged_param_roles();
     damaged_type_entries();
     damaged_symbolic_ops();
     missing_struct();

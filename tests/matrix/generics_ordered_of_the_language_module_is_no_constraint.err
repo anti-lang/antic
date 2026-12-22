@@ -1,0 +1,1 @@
+generics_ordered_of_the_language_module_is_no_constraint.anti:5:13: error: `lang` has no public class `Ordered`

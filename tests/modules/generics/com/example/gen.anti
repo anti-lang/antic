@@ -14,9 +14,6 @@ pub fn max<T: lt>(own a: T, own b: T) -> T
 	return a;
 }
 
-/// Values that compare.
-pub constraint Ordered = eq + lt;
-
 const LIMIT: int = 100;
 
 // A private function, which a copy in another module calls.

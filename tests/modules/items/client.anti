@@ -4,7 +4,7 @@
 //! `extern fn` is taken as a value through the module and its alias as well.
 
 import com.example.items as it;
-import com.example.items.{Counter, IntPair, Key, LIMIT, Level, Named, Pair, Point, Points, Source, Stack, Tag, Word, abs, base, last, pick, snprintf, twice};
+import com.example.items.{Counter, IntPair, LIMIT, Level, Named, Pair, Point, Points, Source, Stack, Tag, Word, abs, base, last, pick, snprintf, twice};
 
 extern fn printf(format: ?*byte, ...) -> c_int;
 
@@ -33,7 +33,7 @@ class Mine
 	}
 }
 
-fn both<K: Key>(k: K) -> u64
+fn both<K: eq + hash>(k: K) -> u64
 {
 	return k.hash() % 2 + items.keyed(k);
 }

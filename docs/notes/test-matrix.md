@@ -58,7 +58,7 @@ Three limits of this reading matter to a matrix step:
 
 ### Keywords and symbols
 
-`src/antic/lexer.c` holds 81 keywords in `kinds`:
+`src/antic/lexer.c` holds 80 keywords in `kinds`:
 
 `as` `break` `const` `continue` `do` `else` `export` `extern` `fn` `if`
 `import` `let` `pub` `return` `struct` `while` `union` `true` `false` `none`
@@ -69,7 +69,7 @@ Three limits of this reading matter to a matrix step:
 `self` `abstract` `concrete` `enum` `inherits` `class`
 `super` `is` `dup` `delete` `destroy` `static` `assert` `switch` `for` `defer`
 `implements` `catch` `try` `yield` `tests`
-`fail` `here` `atomic` `constraint` `type`
+`fail` `here` `atomic` `type`
 
 It reserves one more word, `thread`, which is no keyword and no name.
 
@@ -125,7 +125,6 @@ asks for it with `parser_is_word`:
 | `abstract` before `class` | `ITEM_CLASS` with a mark | `parser_item.c` |
 | `const N: T = e;` | `ITEM_CONST` | `parser_item.c` |
 | `let name: T = e;` | `ITEM_VAR` | `parser_item.c` |
-| `constraint Ordered = eq + lt;` | `ITEM_CONSTRAINT` | `parser_item.c` |
 | `type Name<T> = ...;` | `ITEM_TYPE` | `parser_item.c` |
 | `pub`, `export` before an item | `enum visibility`, the export mark | `parser_item.c` |
 
@@ -421,14 +420,14 @@ column means that no source holds the row at all.
 |---|---|---|---|---|---|
 | Flow | 23 | 256 | 0 | 71 | 0 |
 | Values | 37 | 474 | 0 | 845 | 1 |
-| Types | 30 | 166 | 9 | 0 | 0 |
+| Types | 29 | 164 | 9 | 0 | 0 |
 | Ownership | 16 | 152 | 6 | 74 | 0 |
 | Errors | 11 | 93 | 0 | 34 | 0 |
 | Threads | 10 | 107 | 1 | 120 | 0 |
 | Classes | 17 | 39 | 0 | 0 | 0 |
 | Modules | 16 | 28 | 0 | 0 | 0 |
 | Checks | 6 | 54 | 0 | 0 | 0 |
-| All | 166 | 1369 | 16 | 1144 | 1 |
+| All | 165 | 1367 | 16 | 1144 | 1 |
 
 ### Flow
 
@@ -817,7 +816,6 @@ has no test here.
 | `enum` with a base type | `programs/alias_integers` | none |
 | `enum` value with a number | `programs/alias_integers` | none |
 | `type` alias | module level `programs/generic_unused`, library module `modules/direct/com/example/shapes`, generic `matrix/types_alias_with_type_parameters` | none |
-| `constraint` | module level `programs/generic_unused`, library module `modules/direct/com/example/shapes` | none |
 | type parameter `<T>` | `programs/caller_params` | none |
 | constant parameter `<N: int>` | `programs/checker_context` | none |
 | constraint on a parameter `<T: C>` | `programs/caller_params` | none |
@@ -1474,7 +1472,7 @@ The refusals at the boundary, `error_modules_*`, one message each:
 - A private item, fifteen kinds. They are a constant, a function, a
   generic function and an `extern fn`. A struct as a literal and as a
   type, a generic struct, a union and an enum follow. A class as a literal
-  and as a base, an interface, an alias, a constraint and a name of a
+  and as a base, an interface in a constraint, an alias and a name of a
   direct import complete them. A private module variable makes the
   sixteenth, and the interface is T087.
 - The members of a class of a library: six refusals

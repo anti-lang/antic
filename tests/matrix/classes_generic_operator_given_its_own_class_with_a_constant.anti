@@ -5,11 +5,11 @@
 
 extern fn printf(format: ?*byte, ...) -> c_int;
 
-class Cells<T: Number, N: int>
+class Cells<T: add, N: int>
 {
 	pub x: T,
 
-	operator fn add<U: Number>(self, other: Cells<U, N>) -> Cells<T, N>
+	operator fn add<U: add>(self, other: Cells<U, N>) -> Cells<T, N>
 	{
 		return Cells<T, N> { x: self.x + self.x + self.x };
 	}

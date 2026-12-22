@@ -1,0 +1,12 @@
+//! `anti.lang` has no constraint `Number`. The hooks of the arithmetic are
+//! written joined by `+`.
+
+fn twice<T: Number>(own a: T) -> T
+{
+	return a;
+}
+
+fn main() -> int
+{
+	return twice(0);
+}

@@ -34,10 +34,10 @@
 /* The file stores these enums as bytes. */
 _Static_assert(EXPR_PATTERN == 29, "raise ANTL_VERSION, then update this");
 _Static_assert(STMT_BLOCK == 15, "raise ANTL_VERSION, then update this");
-_Static_assert(ITEM_TYPE == 8, "raise ANTL_VERSION, then update this");
+_Static_assert(ITEM_TYPE == 7, "raise ANTL_VERSION, then update this");
 /* A tree holds no module variable, which a copy names by its symbol, so
    the reader of an item refuses the kind. */
-_Static_assert(ITEM_VAR == 9, "raise ANTL_VERSION, then update this");
+_Static_assert(ITEM_VAR == 8, "raise ANTL_VERSION, then update this");
 _Static_assert(TYPEX_OPTIONAL == 8, "raise ANTL_VERSION, then update this");
 _Static_assert(HANDLE_TRY == 3, "raise ANTL_VERSION, then update this");
 _Static_assert(ATOMIC_CAS == 7, "raise ANTL_VERSION, then update this");
@@ -763,7 +763,7 @@ static void io_typex_body(struct io *io, struct type_expr *x)
 
 static void io_sym_body(struct io *io, struct symbol *s)
 {
-    IO_ENUM(io, s->kind, SYMBOL_CONSTRAINT);
+    IO_ENUM(io, s->kind, SYMBOL_GLOBAL);
     io_name(io, &s->name);
     io_pos(io, &s->pos);
     io_type(io, &s->type);
@@ -1463,7 +1463,7 @@ static struct symbol *read_extern(struct reader *r)
     home = antl_get_name(r);
     marks = antl_get_u8(r);
     lookup = antl_get_u8(r);
-    if (r->failed || kind > SYMBOL_CONSTRAINT || type_index >= r->table_count ||
+    if (r->failed || kind > SYMBOL_GLOBAL || type_index >= r->table_count ||
         marks > 15 || lookup > LOOK_GENERIC) {
         antl_damaged(r);
         return NULL;

@@ -1,15 +1,12 @@
 // The refusals of constraints: a body that uses more than its constraints
 // give, and a use whose type lacks a hook or an interface.
 
-constraint Ordered = eq + lt;
-constraint Measured = Ordered + Shape;
-
 abstract class Shape
 {
 	pub abstract fn area(self) -> f32;
 }
 
-// Plain has the hooks of `Ordered` and does not inherit `Shape`.
+// Plain has the hooks `eq` and `lt` and does not inherit `Shape`.
 class Plain
 {
 	pub size: int,
@@ -43,17 +40,17 @@ fn max<T: lt>(own a: T, own b: T) -> T
 	return a;
 }
 
-fn middle<T: Number>(a: T, b: T) -> T
+fn middle<T: add + sub + mul + div + neg + lt>(a: T, b: T) -> T
 {
 	return (a + b) / (b - a);
 }
 
-fn same<T: Ordered>(a: T, b: T) -> bool
+fn same<T: eq + lt>(a: T, b: T) -> bool
 {
 	return a == b;
 }
 
-fn largest<T: Measured>(a: *T) -> f32
+fn largest<T: eq + lt + Shape>(a: *T) -> f32
 {
 	return a.area();
 }
@@ -79,7 +76,7 @@ fn negate<T: add>(a: T) -> T
 	return -a;
 }
 
-fn scaled<T: Ordered>(a: T) -> T
+fn scaled<T: eq + lt>(a: T) -> T
 {
 	return a * a;
 }

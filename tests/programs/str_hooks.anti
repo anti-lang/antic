@@ -1,14 +1,14 @@
-//! `str` has the hooks `eq`, `lt` and `hash`, so it meets `eq`, `Ordered` and
-//! `hash`. `==` compares the text and not the address, `<` compares byte by
-//! byte, which for UTF-8 is the order of the code points, and a text that
-//! begins another comes before it. `hash` hashes the bytes. A generic reaches
-//! each hook through its constraints.
+//! `str` has the hooks `eq`, `lt` and `hash`, so it meets each of them. `==`
+//! compares the text and not the address, `<` compares byte by byte, which for
+//! UTF-8 is the order of the code points, and a text that begins another comes
+//! before it. `hash` hashes the bytes. A generic reaches each hook through its
+//! constraints.
 
 import anti.text;
 
 extern fn printf(format: ?*byte, ...) -> c_int;
 
-fn larger<T: Ordered>(own a: T, own b: T) -> T
+fn larger<T: eq + lt>(own a: T, own b: T) -> T
 {
 	if a < b {
 		return b;

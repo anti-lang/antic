@@ -1427,8 +1427,8 @@ static int compile(const struct options *o, struct text *source,
        module another imports. */
     /* DESIGN: the checker made a compiled copy of every generic the module
        uses with concrete arguments, each an ordinary item. The generics
-       then leave the module, with its `type` names and its constraints, so
-       the passes after the checker see no type parameter. */
+       then leave the module, with its `type` names, so the passes after
+       the checker see no type parameter. */
     if (o->library || !o->front_end) {
         sema_strip_generics(tree, &arena);
     }

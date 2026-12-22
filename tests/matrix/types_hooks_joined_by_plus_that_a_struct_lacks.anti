@@ -1,0 +1,21 @@
+//! A struct without `operator fn lt` has the first of the hooks `eq + lt` and
+//! not the second, which the message names.
+
+struct Pair
+{
+	a: int,
+}
+
+fn larger<T: eq + lt>(own a: T, own b: T) -> T
+{
+	if a < b {
+		return b;
+	}
+	return a;
+}
+
+fn main() -> int
+{
+	let p = larger(Pair { a: 1 }, Pair { a: 2 });
+	return 0;
+}

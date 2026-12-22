@@ -236,8 +236,7 @@ struct type {
     bool unfilled;
     /* TYPE_PARAM: the declaration, the hooks its constraints give and
        the interfaces they name. The hooks hold one bit per entry of the
-       hook table. The item is the generic that declares it. A
-       `constraint` holds its set in a TYPE_PARAM as well. */
+       hook table. The item is the generic that declares it. */
     const struct type_param *param;
     const struct item *declared_by;
     uint32_t hooks;                 /* and TYPE_PARAM_FLOAT */
@@ -411,26 +410,14 @@ struct type *types_object(struct types *types);
    module then imports, and so is a pattern literal, whose errors are
    classes of that module. */
 #define LANG_REGEX "Regex"
-/* DESIGN: `Number` is the constraint of numeric code that `anti.lang`
-   ships, `add + sub + mul + div + neg + lt`, which the compiler declares
-   as it does `Regex`. A type joins it by having those hooks, so the set
-   is open. A constraint, type or function named `Number` in the module
-   wins over it. */
-#define LANG_NUMBER "Number"
-/* DESIGN: `Ordered` is `eq + lt`, which `anti.lang` ships. The source of
-   `anti.lang` declares it, so `lang.Ordered` names it through the library
-   file, and the compiler gives it to a bare `Ordered` as it gives
-   `Number`. A constraint, type or function named `Ordered` in the module
-   wins over it. */
-#define LANG_ORDERED "Ordered"
 /* DESIGN: `Float` is the constraint of anti.math, which `f32` and `f64`
    meet and no other type, by Q1 of "Answers of 2026-11-06" in
-   docs/decisions.md. The compiler declares it as it does `Number`. It
-   gives the hooks of `Number` and `eq`, and a value of a parameter it
-   constrains converts with `as` as an `f32` or an `f64` does. The set is
-   closed, so the bit TYPE_PARAM_FLOAT of the hooks of the parameter marks
-   it, above the bits of the hook table. A constraint, type or function
-   named `Float` in the module wins over it. */
+   docs/decisions.md. The compiler declares it as it does `Regex`. It
+   gives the hooks of the arithmetic, `lt` and `eq`, and a value of a
+   parameter it constrains converts with `as` as an `f32` or an `f64`
+   does. The set is closed, so the bit TYPE_PARAM_FLOAT of the hooks of
+   the parameter marks it, above the bits of the hook table. A type or a
+   function named `Float` in the module wins over it. */
 #define LANG_FLOAT "Float"
 /* The bit of the hooks of a TYPE_PARAM that `Float` sets. The hook table
    of sema_generic.c holds 20 entries, bits 0 to 19, so the bit stands

@@ -45,9 +45,6 @@ enum Level
 //# A note on the alias.
 type Row = [2]int;
 
-/// A constraint.
-constraint Key = eq + hash;
-
 /// An interface.
 abstract class Named
 {
@@ -118,7 +115,7 @@ operator fn add(a: Point, b: Point) -> Point
 
 /// A generic function.
 //# A note on a generic function.
-fn pick<K: Key>(own a: K, own b: K, first: bool) -> K
+fn pick<K: eq + hash>(own a: K, own b: K, first: bool) -> K
 {
 	if first {
 		return a;

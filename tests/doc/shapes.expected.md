@@ -137,14 +137,6 @@ Circles that a tray holds.
 - `pub fn add(self, c: Circle)`
   Add one circle.
 
-## Ordered
-
-```anti
-pub constraint Ordered = eq + lt
-```
-
-Measurements that compare, which `Shelf` sorts by.
-
 ## larger
 
 ```anti
@@ -156,7 +148,7 @@ The larger of two measurements.
 ## Shelf
 
 ```anti
-pub class Shelf<T: Ordered, N: int>
+pub class Shelf<T: eq + lt, N: int>
 ```
 
 A shelf of up to `N` measurements.

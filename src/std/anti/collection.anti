@@ -28,9 +28,9 @@
 //! `MapKeys`, `MapValues` and `SetWalk<T>` lend the elements to a loop, and
 //! `Copies<T>` holds the copies that `find_all` gives. `sort`, `sort_by` and
 //! `map` are functions of this module that take the list first,
-//! `collection.sort(&people)`. `sort` needs `T: Ordered`, which a function of
-//! the class body cannot state, and a library file carries no function of a
-//! class with type parameters of its own, which `sort_by` and `map` have.
+//! `collection.sort(&people)`. `sort` needs `T: lt`, which a function of the
+//! class body cannot state, and a library file carries no function of a class
+//! with type parameters of its own, which `sort_by` and `map` have.
 
 import anti.lang;
 import anti.mem;
@@ -1323,7 +1323,7 @@ pub operator fn hash<T: hash>(a: List<T>) -> u64
 /// Sort the elements of `l` in place, smallest first. The sort is stable, so
 /// equal elements keep their order, and it allocates nothing. A call names the
 /// list first, `collection.sort(&l)`.
-pub fn sort<T: Ordered>(l: *List<T>)
+pub fn sort<T: lt>(l: *List<T>)
 {
 	l.sort_with(fn(a, b) {
 		return *a < *b;
@@ -1333,7 +1333,7 @@ pub fn sort<T: Ordered>(l: *List<T>)
 /// Sort the elements of `l` in place by the key `key` gives each, smallest
 /// first. The sort is stable and allocates nothing. A call names the list
 /// first, `collection.sort_by(&l, key)`.
-pub fn sort_by<T, K: Ordered>(l: *List<T>, key: fn(T) -> K)
+pub fn sort_by<T, K: lt>(l: *List<T>, key: fn(T) -> K)
 {
 	l.sort_with(fn(a, b) {
 		return key(*a) < key(*b);

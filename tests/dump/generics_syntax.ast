@@ -2,6 +2,7 @@ function read
   type_param K
     constraint eq
     constraint hash
+    constraint geo.Shape
   type_param V
   param m
     type Map
@@ -121,9 +122,3 @@ export type_decl PersonList
   type List
     type_args
       type Person
-constraint_decl Key
-  constraint eq
-  constraint hash
-constraint_decl Sortable
-  constraint Ordered
-  constraint geo.Shape

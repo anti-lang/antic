@@ -49,11 +49,6 @@
 <pre class="signature">pub const NAME: str</pre>
 <p>A text.</p>
 </section>
-<section class="item" id="Same">
-<h2>Same</h2>
-<pre class="signature">pub constraint Same = eq</pre>
-<p>What two values of a type are compared by.</p>
-</section>
 <section class="item" id="Level">
 <h2>Level</h2>
 <pre class="signature">pub enum Level: c_int</pre>
@@ -178,7 +173,7 @@
 </section>
 <section class="item" id="same">
 <h2>same</h2>
-<pre class="signature">pub fn same&lt;A: Same + limits.Sized, B&gt;(a: A, b: B) -&gt; bool</pre>
+<pre class="signature">pub fn same&lt;A: eq + limits.Sized, B&gt;(a: A, b: B) -&gt; bool</pre>
 <p>Whether a value of one type equals itself, beside one of another.</p>
 </section>
 <section class="item" id="hold">

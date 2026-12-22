@@ -9,7 +9,7 @@ struct Key<T>
 	k: T,
 }
 
-operator fn add<T: Number, U: Number>(a: Key<T>, b: U) -> T
+operator fn add<T: add, U: add>(a: Key<T>, b: U) -> T
 {
 	return a.k;
 }

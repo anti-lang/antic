@@ -145,9 +145,9 @@ void parser_may_fail_after(struct parser *p, struct item *it);
 bool parser_never_result(const struct parser *p);
 /* Refuse a word whose form v2 drops, written where the form stood. */
 bool parser_refuse_word(struct parser *p);
+/* Refuse an item whose form v2 drops, and pass the rest of it. */
+bool parser_refuse_declaration(struct parser *p);
 bool parser_starts_member(const struct parser *p);
-struct constraint_ref *parser_constraint_list(struct parser *p,
-                                              size_t *count);
 bool parser_type_params(struct parser *p, struct item *it);
 bool parser_inherits_in_body(struct parser *p, const struct item *it);
 bool parser_starts_type(const struct parser *p);

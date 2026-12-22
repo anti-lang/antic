@@ -163,8 +163,6 @@ class Plain
 	pub b: int = 0,
 }
 
-constraint Summable = add;
-
 fn larger<T: lt>(own a: T, own b: T) -> T
 {
 	if a < b {
@@ -173,7 +171,7 @@ fn larger<T: lt>(own a: T, own b: T) -> T
 	return a;
 }
 
-fn total<T: Summable>(items: []T, own zero: T) -> T
+fn total<T: add>(items: []T, own zero: T) -> T
 {
 	let sum = zero;
 	for x in items {

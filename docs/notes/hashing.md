@@ -14,7 +14,6 @@ under "Generics and collections".
 - `src/rt/hash.h` holds the three constants and `anti_rt_hash_mix`, which antic and the runtime both read. `src/rt/hash.c` holds `anti_rt_hash_bytes`, the seed and its choice at start. `anti_rt_init` calls `anti_rt_hash_seed_start` first, which draws the seed from the random source of the system, or from the clocks when the system gives no random bytes. The seed is an atomic `int64_t`, which `anti_rt_hash_seed_set` writes for `--anti.hash_seed`.
 - `anti_rt_entropy` of the platform layer fills bytes from `arc4random_buf`, `getrandom` or `rand_s`. `platform_windows.c` defines `_CRT_RAND_S` before its first header for the last.
 - A function of a library file written `operator fn` carries bit 6 of its flags, which `sema_interface` takes from the item and the reader puts in `is_operator` of the symbol. `symbol_is_operator` of `sema_operator.c` reads the item where there is one and the flag otherwise. The tree of a generic carries `hashes` and `hash_calls` after `pattern` of a call.
-- `Ordered` has an item in `src/std/anti/lang.anti` and a bare name in `add_constraint`, `ordered_hooks` beside `number_hooks`.
 - The tests: `programs/hash_builtin.anti`, `hash_default.anti` and `hash_generic.anti` with their `_dev` runs, `modules_hashing_release` and `modules_hashing_dev` over `tests/modules/hashing/`, `error_hashing`, and the tests `conf_hash_seed` and `conf_hash_seed_*`.
 
 ## The default `==`

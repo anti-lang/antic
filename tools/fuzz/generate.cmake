@@ -374,7 +374,7 @@ function(fuzz_expr out type depth)
         fuzz_expr(a ${from} ${next})
         fuzz_convert(text ${from} ${type} "${a}")
     elseif(kind STREQUAL "number")
-        # The plain `+` of a Number takes operands of 16 bits, so it
+        # The plain `+` of the generic takes operands of 16 bits, so it
         # cannot overflow.
         fuzz_expr(a ${type} ${next})
         fuzz_expr(b ${type} ${next})
@@ -1148,7 +1148,7 @@ function(fuzz_declarations out)
 
     string(APPEND text "fn apply_int(x: int, f: fn(int) -> int) -> int\n{\n\treturn f(x);\n}\n\n")
     string(APPEND text "fn run_int(x: int, f: fn(int))\n{\n\tf(x);\n\tf(x +% 1);\n}\n\n")
-    string(APPEND text "fn gsum<T: Number>(a: T, b: T) -> T\n{\n\treturn a + b;\n}\n\n")
+    string(APPEND text "fn gsum<T: add>(a: T, b: T) -> T\n{\n\treturn a + b;\n}\n\n")
     string(APPEND text "class Tally\n{\n\tatomic total: int = 0,\n\n")
     string(APPEND text "\tpub fn add(self, n: int)\n\t{\n\t\tself.total.add(n);\n\t}\n\n")
     string(APPEND text "\tpub fn get(self) -> int\n\t{\n\t\treturn self.total.load();\n\t}\n}\n\n")

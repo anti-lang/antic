@@ -36,9 +36,6 @@ pub const NOTHING: ?*int = none;
 /// A text.
 pub const NAME: str = "forms";
 
-/// What two values of a type are compared by.
-pub constraint Same = eq;
-
 /// A level.
 pub enum Level
 {
@@ -138,7 +135,7 @@ pub fn stop() -> never
 }
 
 /// Whether a value of one type equals itself, beside one of another.
-pub fn same<A: Same + limits.Sized, B>(a: A, b: B) -> bool
+pub fn same<A: eq + limits.Sized, B>(a: A, b: B) -> bool
 {
 	return a == a;
 }

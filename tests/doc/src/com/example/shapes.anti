@@ -156,9 +156,6 @@ pub class Tray
 	}
 }
 
-/// Measurements that compare, which `Shelf` sorts by.
-pub constraint Ordered = eq + lt;
-
 /// The larger of two measurements.
 pub fn larger<T: lt>(own a: T, own b: T) -> T
 {
@@ -169,7 +166,7 @@ pub fn larger<T: lt>(own a: T, own b: T) -> T
 }
 
 /// A shelf of up to `N` measurements.
-pub class Shelf<T: Ordered, N: int>
+pub class Shelf<T: eq + lt, N: int>
 {
 	/// The measurements, oldest first.
 	pub items: [N]T,

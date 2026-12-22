@@ -43,7 +43,6 @@ class Counter
 	}
 }
 
-constraint Ordered = eq + lt;
 type Count = int;
 
 fn main() -> int

@@ -279,7 +279,7 @@ static void check_nesting(struct reader *r, uint32_t count)
 /* The number of hooks a type parameter can meet, one bit each. */
 enum { HOOK_BITS = 20 };
 
-/* The constraints as written of a parameter or a `constraint`. */
+/* The constraints as written of a parameter. */
 static struct constraint_ref *read_constraint_refs(struct reader *r,
                                                    size_t *count)
 {
@@ -346,12 +346,6 @@ static struct type *read_param_type(struct reader *r, uint32_t at,
         if (constant > 1) {
             antl_damaged(r);
         }
-    } else if (role == 3) {
-        struct item *set = antl_allocate(r, 1, sizeof *set);
-        set->kind = ITEM_CONSTRAINT;
-        set->name = name;
-        set->constraints = read_constraint_refs(r, &set->constraint_count);
-        t->declared_by = set;
     } else {
         antl_damaged(r);
         return NULL;
@@ -1410,10 +1404,6 @@ void antl_read_items(struct reader *r)
                  ((types_has_fields(sym->type) ||
                    sym->type->kind == TYPE_ENUM) &&
                   antl_name_equals(&sym->type->module, iface->module));
-            break;
-        case SYMBOL_CONSTRAINT:
-            ok = sym->type->kind == TYPE_PARAM && sym->type->param == NULL &&
-                 sym->type->hook_owner == NULL;
             break;
         case SYMBOL_CONST: {
             struct const_value *value = arena_alloc(r->arena, sizeof *value);

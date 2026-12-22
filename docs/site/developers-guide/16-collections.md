@@ -1385,7 +1385,7 @@ Java compares references with `==` and values with `equals`, and orders with `Co
 
 `<` is built in for the numbers, `char` and `str`. A struct and a class have no default order. `operator fn lt(a: S, b: S) -> bool` at module level gives a type `<`, and `>`, `<=` and `>=` follow from it.
 
-`Ordered` of `anti.lang` is the constraint `eq + lt`. `sort` and the key of `sort_by` ask for it.
+`sort` asks for `lt` on the element and `sort_by` on the key, `T: lt`.
 
 Every collection has `==` when its elements have it.
 
@@ -1417,7 +1417,7 @@ operator fn lt(a: Version, b: Version) -> bool
 	return a.minor < b.minor;
 }
 
-fn newest<T: Ordered>(a: T, b: T) -> T
+fn newest<T: lt>(a: T, b: T) -> T
 {
 	if a < b {
 		return dup(b);
@@ -1482,7 +1482,7 @@ by minor: 2.0 2.1 1.9
 maps in another order equal: true
 ```
 
-`Version` declares `lt` alone. Its `==` is the default, and the two together meet `Ordered`.
+`Version` declares `lt` alone. Its `==` is the default, so it meets `eq + lt`.
 
 The checker refuses the following.
 
@@ -1589,7 +1589,7 @@ define internal noundef zeroext range(i8 0, 2) i8 @before(ptr
 
 `sort_with` sorts runs of 20 elements by insertion and merges runs that double in length. Each merge works in place by rotations, so the sort takes no second block.
 
-Where it lives: `sema_equals` and `sema_default_eq` of `src/antic/sema_hash.c`, `src/antic/lower_eq.c`, and `Ordered` of `src/std/anti/lang.anti`. `equal` and `sort_stable` stand in `src/std/anti/collection.anti`, and the `operator fn eq` of each collection in its module.
+Where it lives: `sema_equals` and `sema_default_eq` of `src/antic/sema_hash.c`, and `src/antic/lower_eq.c`. `equal` and `sort_stable` stand in `src/std/anti/collection.anti`, and the `operator fn eq` of each collection in its module.
 
 ### What it costs
 

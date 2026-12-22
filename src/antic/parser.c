@@ -420,7 +420,6 @@ static void sync_item(struct parser *p)
         case TOKEN_EXTERN:
         case TOKEN_CONST:
         case TOKEN_LET:
-        case TOKEN_CONSTRAINT:
         case TOKEN_TYPE:
         case TOKEN_PUB:
         case TOKEN_EXPORT:
@@ -763,6 +762,9 @@ bool parser_parse(const char *source, const struct token_list *tokens,
             if (!link_line(&p, &linux_libraries, "linux")) {
                 recover_item(&p, before);
             }
+            continue;
+        }
+        if (parser_refuse_declaration(&p)) {
             continue;
         }
         it = parser_item(&p);

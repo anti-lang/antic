@@ -1,0 +1,13 @@
+//! `anti.lang` declares no `Ordered`, so `lang.Ordered` names nothing.
+
+import anti.lang;
+
+fn first<T: lang.Ordered>(a: T, b: T) -> bool
+{
+	return true;
+}
+
+fn main() -> int
+{
+	return first(0, 1) as int;
+}

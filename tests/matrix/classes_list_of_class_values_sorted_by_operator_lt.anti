@@ -1,5 +1,5 @@
-//! A class with `operator fn lt` meets `Ordered` with its default `==`, so
-//! `sort` of a `List` of its values orders them by the operator.
+//! A class with `operator fn lt` meets `lt`, so `sort` of a `List` of its
+//! values orders them by the operator.
 
 import anti.collection.{List, sort};
 import anti.io;

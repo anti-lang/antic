@@ -2063,7 +2063,7 @@ let d: [3]i16 = [1, 2, 3];
 A call of a generic function takes its type arguments from its arguments, from left to right. [Chapter 10]({{% relref "10-generics" %}}) covers generics.
 
 ```anti
-fn is_less<T: Ordered>(a: T, b: T) -> bool { return a < b; }
+fn is_less<T: lt>(a: T, b: T) -> bool { return a < b; }
 let small: u8 = 3;
 let x = is_less(3, 4);
 let y = is_less(small, 4);
@@ -2103,7 +2103,7 @@ let a = [1, 2.0];
 
 ```anti refused
 //! error: expected `int`, found `u8`
-fn is_less<T: Ordered>(a: T, b: T) -> bool { return a < b; }
+fn is_less<T: lt>(a: T, b: T) -> bool { return a < b; }
 let small: u8 = 3;
 let n = is_less(4, small);
 ```

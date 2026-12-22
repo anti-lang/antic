@@ -2,7 +2,7 @@
 //! struct literal does not.
 import anti.io;
 
-fn less<T: Ordered>(a: T, b: T) -> bool
+fn less<T: eq + lt>(a: T, b: T) -> bool
 {
 	return a < b;
 }

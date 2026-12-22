@@ -472,9 +472,10 @@ A constraint after `:` states what the generic needs from a type argument. The b
 | `hash` | `x.hash()` | every type with a hash |
 | `iter`, `index` | `for x in c`, `c[i]` | a type with that hook |
 | an abstract class, `S: Shape` | the `pub` functions of the interface on a `*S` | a class that implements or inherits it |
+| `Float` | the arithmetic operators, `a < b`, `a == b` and `as` to the other width | `f32` and `f64` alone |
 | `A + B` | what both give | a type that meets both |
 
-`constraint Summable = add + lt;` names a set, and the name stands wherever a constraint may. `anti.lang` declares `Number`, the arithmetic operators with `lt`, and `Ordered`, which is `eq + lt`.
+A set of constraints has no name. The parameter writes the sum, `T: add + lt`.
 
 The checker checks twice. The body is checked against the constraints where the generic is written. Each use is checked where it stands: the type argument must meet every constraint. So an error that a constraint catches names the code that made it, the body or the call. A few rules hold for one copy alone, as the refusals of the next sections show. Their message stands at the line of the generic that the copy breaks.
 
@@ -512,8 +513,6 @@ class Square
 	}
 }
 
-constraint Summable = add + lt;
-
 fn largest<T: lt>(own a: T, own b: T) -> T
 {
 	if a < b {
@@ -522,7 +521,7 @@ fn largest<T: lt>(own a: T, own b: T) -> T
 	return a;
 }
 
-fn capped<T: Summable>(own a: T, own b: T, own top: T) -> T
+fn capped<T: add + lt>(own a: T, own b: T, own top: T) -> T
 {
 	let sum = a + b;
 	if top < sum {
@@ -531,12 +530,12 @@ fn capped<T: Summable>(own a: T, own b: T, own top: T) -> T
 	return sum;
 }
 
-fn mean<T: Number>(a: T, b: T, two: T) -> T
+fn mean<T: add + div>(a: T, b: T, two: T) -> T
 {
 	return (a + b) / two;
 }
 
-fn same<T: Ordered>(a: T, b: T) -> bool
+fn same<T: eq + lt>(a: T, b: T) -> bool
 {
 	return a == b || !(a < b) && !(b < a);
 }
@@ -651,7 +650,10 @@ fn measure() -> int
 
 ```anti refused
 //! error: `missing` is no hook of the operator table, no interface and no constraint
-constraint Key = eq + missing;
+fn first<K: eq + missing>(a: K, b: K) -> bool
+{
+	return a == b;
+}
 ```
 
 ```anti refused
@@ -772,7 +774,7 @@ For a C++ programmer:
 
 - A body may use only what its constraints give. A use that happens to work for today's arguments, without a constraint, is refused.
 - A constraint is checked at each use by name. No substitution failure silently removes a candidate.
-- A struct has no `<` unless its module declares `operator fn lt`, so `Ordered` is not met by a struct by default.
+- A struct has no `<` unless its module declares `operator fn lt`, so a struct does not meet `eq + lt` by default.
 
 ## Constant parameters
 
@@ -1392,7 +1394,7 @@ A C++ template ships as source in a header, and every translation unit that incl
 
 ### The feature
 
-`antic -c` writes the library file of a module, `<module>.antl`, which [chapter 18]({{% relref "18-the-tool" %}}) describes. For every `pub` generic of the module, a function, a struct, a class, a `constraint` or a `type`, it carries the checked syntax tree with the type parameters open. It carries no source text.
+`antic -c` writes the library file of a module, `<module>.antl`, which [chapter 18]({{% relref "18-the-tool" %}}) describes. For every `pub` generic of the module, a function, a struct, a class or a `type`, it carries the checked syntax tree with the type parameters open. It carries no source text.
 
 - A module that imports the library makes its copies from that tree with its own arguments. A copy has the path of the module that declares the generic, `com.example.shelf.largest<int>`. Two modules that make one copy therefore make one type and one symbol.
 - A copy reaches what the body of the generic reaches, the private functions and constants of the library module among them. `counted` below calls the private `clamp`.

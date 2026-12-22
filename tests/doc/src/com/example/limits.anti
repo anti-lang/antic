@@ -1,10 +1,14 @@
-//! What the module `forms` imports: a constraint and a function that ends the
+//! What the module `forms` imports: an interface and a function that ends the
 //! program.
 
 extern fn abort() -> never;
 
-/// What has a hash.
-pub constraint Sized = hash;
+/// What has a size.
+pub abstract class Sized
+{
+	/// The size.
+	pub abstract fn size(self) -> int;
+}
 
 /// End the program.
 pub fn halt() -> never

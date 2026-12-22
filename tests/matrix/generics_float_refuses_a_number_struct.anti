@@ -1,5 +1,5 @@
-//! A struct with the hooks of `Number` meets `Number` and is no `Float`, whose
-//! set is closed.
+//! A struct with the hooks of the arithmetic, `lt` and `eq` is no `Float`,
+//! whose set is closed.
 
 struct Fixed
 {

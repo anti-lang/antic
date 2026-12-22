@@ -1,0 +1,12 @@
+//! `anti.lang` has no constraint `Ordered`. A parameter whose values are
+//! compared and ordered is written `T: eq + lt`.
+
+fn first<T: Ordered>(a: T, b: T) -> bool
+{
+	return true;
+}
+
+fn main() -> int
+{
+	return first(0, 1) as int;
+}

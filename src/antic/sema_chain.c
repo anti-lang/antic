@@ -1,6 +1,5 @@
 /* Takes apart a long chain of declarations that name each other, of
-   constants, `type` lines and `constraint` sets, and resolves it from its
-   leaves. */
+   constants and of `type` lines, and resolves it from its leaves. */
 
 #include <stdlib.h>
 #include <string.h>
@@ -9,8 +8,8 @@
 #include "sema_checker.h"
 
 /* DESIGN: a declaration that names another resolves that one first, and
-   the checker recursed once per link of a chain. Constants, `type` lines
-   and `constraint` sets are such chains. A chain deeper than
+   the checker recursed once per link of a chain. Constants and `type`
+   lines are such chains. A chain deeper than
    CHAIN_DIRECT links is taken apart first. A walk with a stack of its
    own finds the declarations the first one depends on. Each is then
    resolved after the ones it names, so no resolution goes more than one

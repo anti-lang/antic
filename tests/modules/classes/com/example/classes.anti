@@ -163,8 +163,6 @@ pub class Plain
 	pub b: int = 0,
 }
 
-pub constraint Summable = add;
-
 pub fn larger<T: lt>(own a: T, own b: T) -> T
 {
 	if a < b {
@@ -173,7 +171,7 @@ pub fn larger<T: lt>(own a: T, own b: T) -> T
 	return a;
 }
 
-pub fn total<T: Summable>(items: []T, own zero: T) -> T
+pub fn total<T: add>(items: []T, own zero: T) -> T
 {
 	let sum = zero;
 	for x in items {
@@ -556,9 +554,9 @@ pub fn generic_operators<T>(k: int, extra: T) -> int
 	return acc;
 }
 
-/// Holds a generic function with a hook as its constraint, one with a named
-/// constraint and one that may fail, a generic class with `N: int` and a nested
-/// type, a generic variant and a generic interface.
+/// Holds a generic function with a hook as its constraint, one that adds and
+/// one that may fail, a generic class with `N: int` and a nested type, a
+/// generic variant and a generic interface.
 pub fn lib_generics(k: int) -> int
 {
 	let acc = 0;

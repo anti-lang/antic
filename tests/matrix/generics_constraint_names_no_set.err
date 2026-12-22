@@ -1,0 +1,1 @@
+generics_constraint_names_no_set.anti:6:1: error: `constraint` names no set, write the constraints joined by `+`
