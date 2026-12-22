@@ -407,13 +407,13 @@ also matrix_closures_calls_and_assignments_through_captures_memory_checks$ core
 also matrix_checks_unused_result_passes_in_contexts_memory_checks$ core
 also matrix_generics_copy_filled_before_the_types_of_its_fields_memory_checks$ core
 also matrix_harness_library_file_memory_checks$ core
-also program_(object_model|wrap_c|generic_hooks|switch_stmt|own_params|deserialize|pattern_replace|closures|mixed_work)$ core
+also program_(object_model|wrap_c|generic_hooks|switch_stmt|own_params|deserialize|pattern_replace|closures)$ core
 also modules_(classes|generics|errors)_release$ core
 also (dump_ir_main|dump_llvm_main_macos-arm64|emit_identity)$ core
 also check_(narrow|bounds_array|overflow_add|list_changed)$ core
 also std_(collection|text|regex_classes|args|fs)$ core
 also clib_(static|header)$ core
-also anti_(build|test_values)$ core
+also anti_test_values$ core
 
 # The programs of tests/programs/.
 test program_(abi|c_types|callbacks|wrap_c|platform|stack_arg|letters) clib emit
