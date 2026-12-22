@@ -1,0 +1,64 @@
+//! [M-2] An array of class values is copied nowhere: by a `let`, by `=`, into
+//! an element, a field or a literal, out of a pointer, as a parameter, as a
+//! result or by a `for` that takes the array by value.
+
+import anti.lang;
+
+class Key
+{
+	pub n: int = 0,
+}
+
+class Ring
+{
+	pub keys: [2]Key,
+}
+
+fn parameter(keys: [2]Key)
+{
+}
+
+fn result(keys: *[2]Key) -> [2]Key
+{
+	return *keys;
+}
+
+fn by_let()
+{
+	let a = [Key { n: 1 }, Key { n: 2 }];
+	let b = a;
+	let c: [2]Key = a;
+}
+
+fn by_assignment(p: *[2]Key, r: *Ring)
+{
+	let a = [Key { n: 1 }, Key { n: 2 }];
+	a = *p;
+	r.keys = a;
+	*p = a;
+}
+
+fn into_an_element()
+{
+	let a = [Key { n: 1 }, Key { n: 2 }];
+	let rows = [[Key { n: 3 }, Key { n: 4 }], a];
+	rows[0] = a;
+}
+
+fn into_a_field()
+{
+	let a = [Key { n: 1 }, Key { n: 2 }];
+	let r = Ring { keys: a };
+}
+
+fn out_of_a_pointer(p: *[2]Key)
+{
+	let a = *p;
+}
+
+fn by_for()
+{
+	let a = [Key { n: 1 }, Key { n: 2 }];
+	for x in a {
+	}
+}

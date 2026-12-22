@@ -1,0 +1,42 @@
+//! A class of a program below `List` has a function named `add` that stores
+//! nothing. It takes the address of a local of an inner block, which the `push`
+//! of the list itself does not.
+
+import anti.c;
+import anti.collection.{List};
+
+extern fn printf(format: ?*byte, ...) -> c.int;
+
+class Sum inherits List<int>
+{
+	pub total: int = 0,
+
+	pub fn add(self, p: *int)
+	{
+		self.total += *p;
+	}
+}
+
+class Cell<T> inherits List<T>
+{
+	pub reads: int = 0,
+
+	pub fn add(self, p: *int)
+	{
+		self.reads += *p;
+	}
+}
+
+fn main() -> int
+{
+	let s = Sum { };
+	let c = Cell<int> { };
+	for i in 1..4 {
+		let n = i * 10;
+		s.add(&n);
+		c.add(&n);
+		s.push(n);
+	}
+	printf("%d %d %d\n".ptr, s.total as c.int, c.reads as c.int, s.len() as c.int);
+	return 0;
+}

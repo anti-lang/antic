@@ -2216,8 +2216,12 @@ struct type *sema_check_expr(struct checker *c, struct expr *e,
     t = check_expr_inner(c, e, value_expected(e, expected), placed);
     if (!placed && !sema_is_error(t) && t->kind == TYPE_CLASS &&
         (e->kind == EXPR_STRUCT_LIT || e->kind == EXPR_CALL)) {
-        sema_error_at(c, e->pos, "a class value is made in a `let`, a field, "
-                      "an element or by `alloc`");
+        /* A function that would give a class value has its message where
+           it is declared or where a type argument is refused. */
+        if (e->kind == EXPR_STRUCT_LIT || e->as.call.builds != NULL) {
+            sema_error_at(c, e->pos, "a class value is made in a `let`, a "
+                          "field, an element or by `alloc`");
+        }
         t = sema_builtin(c, TYPE_ERROR);
     }
     if (e->tried.line != 0 && !sema_is_error(t)) {

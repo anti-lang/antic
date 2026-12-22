@@ -1,0 +1,39 @@
+//! [M-2] A call of a generic with a class value is refused once, whether the
+//! call is a statement, the value of a `let` or names its type argument, and
+//! whether the generic gives the value back or takes it alone.
+
+class First
+{
+	pub n: int = 0,
+}
+
+class Second
+{
+	pub n: int = 0,
+}
+
+class Third
+{
+	pub n: int = 0,
+}
+
+fn same<T>(x: T) -> T
+{
+	return x;
+}
+
+fn take<T>(x: T)
+{
+}
+
+fn main() -> int
+{
+	let a = First { };
+	let b = Second { };
+	let c = Third { };
+	same(a);
+	let d = same(b);
+	same<Third>(c);
+	take(a);
+	return 0;
+}

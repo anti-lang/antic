@@ -1,0 +1,23 @@
+//! E-7: the handler deletes the error it binds, so `push`, `insert`, `set` and
+//! `add` of a collection do not take it.
+
+import anti.collection.{List, Map, Set};
+import anti.lang;
+
+fn failing() may fail
+{
+	fail "refused";
+}
+
+fn main() -> int
+{
+	let l = List<*lang.Error> { };
+	let m = Map<int, *lang.Error> { };
+	let s = Set<*lang.Error> { };
+	failing() catch e { l.push(e); };
+	failing() catch e { l.insert(0, e); };
+	failing() catch e { l.set(0, e); };
+	failing() catch e { m.set(1, e); };
+	failing() catch e { s.add(e); };
+	return l.len();
+}

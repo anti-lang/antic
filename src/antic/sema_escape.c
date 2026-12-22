@@ -774,27 +774,42 @@ static void check_store(struct escape_walk *w, const struct expr *target,
                                    : deeper(referred(w, held), root));
 }
 
-/* Whether t is a class of `anti.collection`, each of which is a
-   collection, or a class that inherits one. */
-static bool is_collection(const struct type *t)
+/* Whether t is a class of `anti.collection` that declares the function
+   it. A class below a collection may declare one of the same name, which
+   stores nothing by its name. */
+static bool declares(const struct type *t, const struct item *it)
 {
-    for (; t != NULL && t->kind == TYPE_CLASS; t = t->base) {
-        const struct type *home = t->generic != NULL ? t->generic : t;
-        if (sema_name_is(&home->module, COLLECTION_MODULE)) {
+    const struct type *home = t->generic != NULL ? t->generic : t;
+    size_t i;
+
+    if (!sema_name_is(&home->module, COLLECTION_MODULE)) {
+        return false;
+    }
+    for (i = 0; i < t->member_count; i++) {
+        if (t->members[i] == it) {
             return true;
         }
     }
     return false;
 }
 
-/* Whether the function fn of a collection stores its arguments there. */
-static bool stores_arguments(const struct symbol *fn)
+/* Whether fn is a function that a collection of the chain of t declares
+   and that stores its arguments there. */
+static bool stores_arguments(const struct type *t, const struct symbol *fn)
 {
     static const char *const names[] = {"add", "insert", "push", "set"};
     size_t i;
 
     for (i = 0; i < sizeof names / sizeof names[0]; i++) {
         if (sema_name_is(&fn->item->name, names[i])) {
+            break;
+        }
+    }
+    if (i == sizeof names / sizeof names[0]) {
+        return false;
+    }
+    for (; t != NULL && t->kind == TYPE_CLASS; t = t->base) {
+        if (declares(t, fn->item)) {
             return true;
         }
     }
@@ -806,7 +821,8 @@ static bool stores_arguments(const struct symbol *fn)
    Their names stand here until step B8 of v2 gives a parameter the mark
    `keep`, which `X-3` of docs/v2-spec.md reads in place of them. The
    checker writes `all.push(x)` as the call of `List.push` with `&all`
-   first, and the collection is the place that first argument reaches. */
+   first, and the collection is the place that first argument reaches. The
+   error of a handler ends with it, so by `E-7` none of them takes it. */
 static void check_collection(struct escape_walk *w, const struct expr *call)
 {
     const struct expr *callee = call->as.call.callee;
@@ -816,7 +832,7 @@ static void check_collection(struct escape_walk *w, const struct expr *call)
     size_t i;
 
     if (callee->kind != EXPR_NAME || fn == NULL || fn->item == NULL ||
-        !fn->item->has_self || !stores_arguments(fn) ||
+        !fn->item->has_self ||
         call->as.call.arg_count == 0) {
         return;
     }
@@ -824,7 +840,7 @@ static void check_collection(struct escape_walk *w, const struct expr *call)
     t = receiver->type != NULL && receiver->type->kind == TYPE_POINTER
             ? receiver->type->element
             : NULL;
-    if (!is_collection(t)) {
+    if (!stores_arguments(t, fn)) {
         return;
     }
     for (i = 1; i < call->as.call.arg_count; i++) {
@@ -832,6 +848,7 @@ static void check_collection(struct escape_walk *w, const struct expr *call)
         struct anchor a;
         const struct expr *place;
 
+        sema_refuse_escaping_error(w->c, call->as.call.args[i]);
         root = root_of(w, call->as.call.args[i]);
         if (root == NULL) {
             continue;

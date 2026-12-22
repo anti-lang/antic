@@ -1,0 +1,5 @@
+errors_caught_error_stored_in_a_collection.anti:17:29: error: `e` outlives its `catch`
+errors_caught_error_stored_in_a_collection.anti:18:34: error: `e` outlives its `catch`
+errors_caught_error_stored_in_a_collection.anti:19:31: error: `e` outlives its `catch`
+errors_caught_error_stored_in_a_collection.anti:20:31: error: `e` outlives its `catch`
+errors_caught_error_stored_in_a_collection.anti:21:28: error: `e` outlives its `catch`

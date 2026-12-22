@@ -1,0 +1,125 @@
+//! M-6: a local that `delete` ended takes a new object, which the program
+//! deletes in its turn, in a branch, on a path that leaves and in each turn of
+//! a loop. [M-9] An `own` field of `self` given a new object after `delete` of
+//! the old one loses none, in a class and in a copy of a generic class. Each
+//! key prints its teardown.
+
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
+
+class Key
+{
+	pub n: int = 0,
+
+	fn destruct(self)
+	{
+		printf("  teardown of key %d\n".ptr, self.n as c.int);
+	}
+}
+
+class Box
+{
+	pub own one: *Key,
+
+	pub fn renew(self, n: int)
+	{
+		delete(self.one);
+		self.one = alloc Key { n: n };
+	}
+}
+
+class Shelf<T>
+{
+	pub own one: *Key,
+	pub extra: T,
+
+	pub fn renew(self, n: int)
+	{
+		delete(self.one);
+		self.one = alloc Key { n: n };
+	}
+}
+
+fn assigned_again()
+{
+	let p = alloc Key { n: 1 };
+	delete(p);
+	p = alloc Key { n: 2 };
+	printf("assigned again: %d\n".ptr, p.n as c.int);
+	delete(p);
+}
+
+fn a_path_that_ends(early: bool)
+{
+	let p = alloc Key { n: 5 };
+	if early {
+		delete(p);
+		printf("a path that ends early\n".ptr);
+		return;
+	}
+	printf("a path that goes on: %d\n".ptr, p.n as c.int);
+	delete(p);
+}
+
+fn dead_in_a_branch_and_alive_again(again: bool)
+{
+	let p = alloc Key { n: 6 };
+	if again {
+		delete(p);
+		p = alloc Key { n: 7 };
+	}
+	printf("alive after the join: %d\n".ptr, p.n as c.int);
+	delete(p);
+}
+
+fn assigned_again_in_each_turn()
+{
+	let p = alloc Key { n: 10 };
+	for i in 0..3 {
+		printf("turn %d: %d\n".ptr, i as c.int, p.n as c.int);
+		delete(p);
+		p = alloc Key { n: 11 + i };
+	}
+	delete(p);
+}
+
+fn a_turn_that_leaves()
+{
+	let p = alloc Key { n: 30 };
+	while true do {
+		delete(p);
+		break;
+	}
+	printf("left the loop\n".ptr);
+}
+
+fn own_field_given_a_new_value()
+{
+	let b = alloc Box { one: alloc Key { n: 40 } };
+	b.renew(41);
+	printf("own field: %d\n".ptr, b.one.n as c.int);
+	delete(b);
+}
+
+fn own_field_of_a_generic_class()
+{
+	let s = alloc Shelf<int> { one: alloc Key { n: 50 }, extra: 0 };
+	s.renew(51);
+	printf("own field of a generic class: %d\n".ptr, s.one.n as c.int);
+	delete(s);
+}
+
+fn main() -> int
+{
+	assigned_again();
+	a_path_that_ends(true);
+	a_path_that_ends(false);
+	dead_in_a_branch_and_alive_again(true);
+	dead_in_a_branch_and_alive_again(false);
+	assigned_again_in_each_turn();
+	a_turn_that_leaves();
+	own_field_given_a_new_value();
+	own_field_of_a_generic_class();
+	return 0;
+}

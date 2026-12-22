@@ -1595,7 +1595,9 @@ static void check_stmt(struct checker *c, struct stmt *s)
         /* The error a handler binds is refused as by `let`. */
         t = sema_check_expr(c, s->as.yielded, c->handler.yields);
         sema_refuse_escaping_error(c, s->as.yielded);
-        sema_require(c, s->as.yielded, t, c->handler.yields);
+        if (sema_require(c, s->as.yielded, t, c->handler.yields)) {
+            sema_refuse_class_copy(c, s->as.yielded, c->handler.yields);
+        }
         return;
     /* DESIGN: `for i in lo..hi` counts over an integer range, and
        `for x in slice` walks a slice or an array. The variable is

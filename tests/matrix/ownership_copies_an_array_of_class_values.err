@@ -1,0 +1,12 @@
+ownership_copies_an_array_of_class_values.anti:17:14: error: a class value cannot be copied, pass `&x`
+ownership_copies_an_array_of_class_values.anti:21:29: error: a class value cannot be copied, pass `&x`
+ownership_copies_an_array_of_class_values.anti:29:10: error: a class value cannot be copied, pass `&x`
+ownership_copies_an_array_of_class_values.anti:30:18: error: a class value cannot be copied, pass `&x`
+ownership_copies_an_array_of_class_values.anti:36:6: error: a class value cannot be copied, pass `&x`
+ownership_copies_an_array_of_class_values.anti:37:11: error: a class value cannot be copied, pass `&x`
+ownership_copies_an_array_of_class_values.anti:38:7: error: a class value cannot be copied, pass `&x`
+ownership_copies_an_array_of_class_values.anti:44:44: error: a class value cannot be copied, pass `&x`
+ownership_copies_an_array_of_class_values.anti:45:12: error: a class value cannot be copied, pass `&x`
+ownership_copies_an_array_of_class_values.anti:51:23: error: a class value cannot be copied, pass `&x`
+ownership_copies_an_array_of_class_values.anti:56:10: error: a class value cannot be copied, pass `&x`
+ownership_copies_an_array_of_class_values.anti:62:11: error: a class value cannot be copied, pass `&x`
