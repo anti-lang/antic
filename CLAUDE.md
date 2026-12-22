@@ -89,6 +89,11 @@ not re-open a settled decision without asking Eddie.
   touches no area, by answer 1 of "Answers of 2026-11-28", so its fast set
   is the unit tests, the guards and the tests it adds or changes. A test of
   `packaging` runs only for a path that selects `packaging`, by answer 2.
+  On `v2`, since 2026-12-22, a step runs `./c test changed v2` once, when it
+  is finished. Before each commit it runs by name the tests it adds or
+  changes, the unit tests of the files it touches and the guards it can
+  break, and the same after a review fix or a rebase. The full suites run
+  once for a batch of merged steps, before their push.
   A push that includes such a commit runs the full host
   suite, in its three parts, and both sanitizer suites first, once per push
   and not once per commit. `cmake --preset asan` and `cmake --preset
