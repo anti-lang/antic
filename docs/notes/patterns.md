@@ -68,7 +68,8 @@ user of the tools can observe, under "Regular expressions".
   the runtime and for the checker alike.
 - `sema_check_pattern` of `src/antic/sema_pattern.c` takes the expected type. A literal checked
   against a `ByteRegex` compiles in byte mode and has that type, and every other one is
-  a `Regex`. The type of the checked literal carries the mode from then on.
+  a `*Regex`, the address of its global. `pattern_value` reads a `*Regex` through its
+  pointer for the functions of the module, which take a `Regex`. The type of the checked literal carries the mode from then on.
   `types_match` gives a `ByteMatch` for a literal whose type is a `ByteRegex`.
   `lower_pattern` keys its globals by the text and the mode, and calls
   `anti_rt_regex_literal_bytes` for a byte literal.

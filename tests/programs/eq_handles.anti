@@ -43,9 +43,9 @@ fn main() -> int
 		b(plain.hash() == also.hash()));
 
 	let made = Regex.compile("a+b") catch fatal;
-	let x = Rule { pattern: re"a+b", weight: 1 };
+	let x = Rule { pattern: *re"a+b", weight: 1 };
 	let y = Rule { pattern: made, weight: 1 };
-	let z = Rule { pattern: re"a+c", weight: 1 };
+	let z = Rule { pattern: *re"a+c", weight: 1 };
 	printf("rule %d %d %d\n".ptr, b(x == y), b(x == z), b(x.hash() == y.hash()));
 	return 0;
 }

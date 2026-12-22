@@ -49,7 +49,7 @@ fn main() -> int
 	flags.push(Flags { low: 1, high: 2 });
 	io.println(f"{flags}");
 	let parts = List<Unread> { };
-	parts.push(Unread { u: [Bits { i: 1 }, Bits { i: 2 }], c: re"a" });
+	parts.push(Unread { u: [Bits { i: 1 }, Bits { i: 2 }], c: *re"a" });
 	io.println(f"{parts}");
 	return 0;
 }

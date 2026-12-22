@@ -12,6 +12,7 @@
 #include "../rt/regex.h"
 #include "alloc.h"
 #include "arena.h"
+#include "text.h"
 
 /* The pattern of length bytes compiled by PCRE2, as a byte pattern when
    bytes_mode holds. The caller owns the handle and gives it to
@@ -34,7 +35,6 @@ bool pattern_compiles(const char *bytes, size_t length, bool bytes_mode,
     int32_t code = 0;
     int64_t at = 0;
     void *compiled = compile(bytes, length, bytes_mode, &code, &at);
-    size_t n;
 
     if (compiled != NULL) {
         anti_rt_regex_free(compiled);
@@ -42,11 +42,12 @@ bool pattern_compiles(const char *bytes, size_t length, bool bytes_mode,
     }
     anti_rt_regex_message_into(code, text, sizeof text);
     *offset = (size_t)at;
-    if (room > 0) {
-        n = strlen((const char *)text);
-        n = n < room - 1 ? n : room - 1;
-        memcpy(message, text, n);
-        message[n] = '\0';
+    /* R-1 of docs/v2-spec.md gives this one in words of its own. */
+    if (strcmp((const char *)text, "missing closing parenthesis") == 0) {
+        text_format(message, room, "the pattern misses a closing parenthesis");
+    } else {
+        text_format(message, room, "malformed pattern: %s",
+                    (const char *)text);
     }
     return false;
 }

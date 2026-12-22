@@ -134,9 +134,6 @@ P-8 header
 K-1 json
 
 # Pattern literals
-R-1 libfile
-R-1 generic
-R-1 dev_release
 
 # Format values, Sink, Text
 W-1 generic

@@ -208,6 +208,28 @@ static struct expr *no_name(struct checker *c, struct pos pos)
     return e;
 }
 
+/* Check the pattern of a method of `str` or, with bytes, of `[]byte`, and
+   give it as the value the function takes. A `*Regex`, as a literal gives,
+   is read through its pointer. NULL after an error. */
+static struct expr *pattern_value(struct checker *c, struct expr *e,
+                                  bool bytes)
+{
+    struct type *want = bytes ? types_byte_regex(c->types)
+                              : types_regex(c->types);
+    struct type *t = sema_check_expr(c, e, want);
+    struct expr *at;
+
+    if (bytes || t->kind != TYPE_POINTER || t->nullable ||
+        t->element != want) {
+        return sema_require(c, e, t, want) ? e : NULL;
+    }
+    at = sema_new_node(c, EXPR_UNARY, e->pos);
+    at->as.unary.op = TOKEN_STAR;
+    at->as.unary.operand = e;
+    at->type = want;
+    return at;
+}
+
 /* DESIGN: `s.m(args)` with a pattern is the call of a function of
    `anti.regex` with s first. A pattern literal written at the call calls
    the function that ends in `_literal`, which cannot fail and takes the
@@ -248,12 +270,12 @@ static bool method_call(struct checker *c, struct expr *e, bool bytes)
         }
         return false;
     }
-    pattern = e->as.call.args[0];
-    if (!check_arg(c, pattern, bytes ? types_byte_regex(c->types)
-                                     : types_regex(c->types))) {
+    literal = e->as.call.args[0]->kind == EXPR_PATTERN ? e->as.call.args[0]
+                                                       : NULL;
+    pattern = pattern_value(c, e->as.call.args[0], bytes);
+    if (pattern == NULL) {
         return false;
     }
-    literal = pattern->kind == EXPR_PATTERN ? pattern : NULL;
     if (sema_name_is(&field->as.field.name, "replace")) {
         with = e->as.call.args[1];
         function = with->kind == EXPR_FN;
@@ -925,9 +947,11 @@ static struct pos pattern_position(const struct expr *e, size_t offset)
    at start, so a malformed pattern is an error at the byte PCRE2 names.
    The module imports `anti.regex`, whose classes are the failures of a
    pattern and which names what the program links, as an `f"..."` asks
-   for `anti.text`. A literal takes its mode from where it stands, as an
-   anonymous function takes its types: where a `ByteRegex` is expected it
-   is a byte pattern, and everywhere else a pattern of text. */
+   for `anti.text`. Its type is `*Regex`, by R-1 of docs/v2-spec.md: the
+   pointer to the record that the program fills at start. A literal takes
+   its mode from where it stands, as an anonymous function takes its types:
+   where a `ByteRegex` is expected it is a byte pattern and that value, and
+   everywhere else a pattern of text. */
 struct type *sema_check_pattern(struct checker *c, struct expr *e,
                                 struct type *expected)
 {
@@ -943,11 +967,12 @@ struct type *sema_check_pattern(struct checker *c, struct expr *e,
     }
     if (!pattern_compiles(e->as.text.bytes, e->as.text.length, bytes,
                           &offset, message, sizeof message)) {
-        sema_error_at(c, pattern_position(e, offset), "malformed pattern: %s",
-                      message);
+        sema_error_at(c, pattern_position(e, offset), "%s at byte %zu",
+                      message, offset);
         return sema_builtin(c, TYPE_ERROR);
     }
-    return bytes ? types_byte_regex(c->types) : types_regex(c->types);
+    return bytes ? types_byte_regex(c->types)
+                 : types_pointer(c->types, types_regex(c->types));
 }
 
 /* DESIGN: `Regex.compile(text)` is the call `compile(text)` of

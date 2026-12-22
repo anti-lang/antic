@@ -1,7 +1,7 @@
-pattern_bytes.anti:15:29: error: malformed pattern: a byte pattern cannot negate a class that holds a character outside ASCII, which text mode can
-pattern_bytes.anti:16:29: error: malformed pattern: a range of a byte pattern cannot reach beyond ASCII, which text mode can
-pattern_bytes.anti:17:32: error: malformed pattern: using UCP is disabled by the application
-pattern_bytes.anti:24:23: error: expected `ByteRegex`, found `Regex`
+pattern_bytes.anti:15:29: error: malformed pattern: a byte pattern cannot negate a class that holds a character outside ASCII, which text mode can at byte 3
+pattern_bytes.anti:16:29: error: malformed pattern: a range of a byte pattern cannot reach beyond ASCII, which text mode can at byte 3
+pattern_bytes.anti:17:32: error: malformed pattern: using UCP is disabled by the application at byte 6
+pattern_bytes.anti:24:23: error: expected `ByteRegex`, found `*Regex`
 pattern_bytes.anti:26:20: error: expected `Regex`, found `ByteRegex`
 pattern_bytes.anti:31:31: error: `with` of 3 bytes at offset 0 does not fit the 2 bytes of `find`
 pattern_bytes.anti:32:32: error: `with` of 2 bytes at offset 0 does not fit group 1 of the pattern, which can be 1 byte long

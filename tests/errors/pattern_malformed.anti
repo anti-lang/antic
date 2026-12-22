@@ -17,4 +17,4 @@ second(?<";
 	return 0;
 }
 
-const WORDS: Regex = re"\w+";
+const WORDS: *Regex = re"\w+";

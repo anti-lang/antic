@@ -38,7 +38,7 @@ fn main() -> int
 	let t = (Plain { n: 4 }, 5);
 	t.hash();
 	printf("hooked value in a tuple\n".ptr);
-	let m = Matcher { pattern: re"a+" };
+	let m = Matcher { pattern: *re"a+" };
 	m.hash();
 	printf("pattern in a struct\n".ptr);
 	return 0;

@@ -1173,7 +1173,7 @@ The string literals have seven prefixes.
 | `br"..."` | `[]byte` | bytes with every backslash kept |
 | `x"00 AB CC"` | `[]byte` | bytes written as hex pairs |
 
-`re"..."` is a pattern literal of type `Regex`, which "Pattern literals" below describes. Every form but `x"..."` takes hash delimiters, `#"a "quoted" word"#`, for a text that holds quotes. `fr"` is no prefix, and the lexer names the right one.
+`re"..."` is a pattern literal of type `*Regex`, which "Pattern literals" below describes. Every form but `x"..."` takes hash delimiters, `#"a "quoted" word"#`, for a text that holds quotes. `fr"` is no prefix, and the lexer names the right one.
 
 ```anti refused
 //! error: `fr"` is not a prefix, write `rf"`
@@ -1542,7 +1542,7 @@ Java compiles a regular expression with `Pattern.compile` at run time, and a mal
 
 ### The feature
 
-`re"..."` is a pattern literal. It is raw, so a backslash stands for itself, and it takes hash delimiters as every string literal does. Its type is `Regex`, a struct of `anti.lang` that the compiler declares. A module that writes a pattern imports `anti.regex`, and the engine is PCRE2.
+`re"..."` is a pattern literal. It is raw, so a backslash stands for itself, and it takes hash delimiters as every string literal does. Its type is `*Regex`, a pointer to a struct of `anti.lang` that the compiler declares. The program compiles each literal once before `main`, and the pointer is good until the program exits. A module that writes a pattern imports `anti.regex`, and the engine is PCRE2.
 
 The compiler compiles every literal while it checks the module. A malformed literal is refused at the byte PCRE2 names, so no program runs with a pattern that does not compile. The compiler also knows the groups of a literal, and checks each use of a group and each template against them.
 
@@ -1559,7 +1559,7 @@ The compiler compiles every literal while it checks the module. A malformed lite
 
 A `?Match` behaves as a `?*T` does, an optional of [chapter 7]({{% relref "07-optionals" %}}). It stands alone as a condition, in `if`, `while`, `&&`, `||` and `!`, and `if let` and `let ... else` bind the match. A match has the fields `all`, `pre` and `post`, the texts of the match and of what stands before and after it, and `count`, the number of groups. `m.group(n)` and `m.took_part(n)` read a group by number. For a literal a group is a field as well: `m.1` by its number and `m.year` by its name.
 
-A call with a literal at the call never fails. A search that reaches the match limit of PCRE2 stops the program with the pattern and the line. A pattern is a literal only where it stands in the call. A `Regex` bound to a local first, and one that `Regex.compile(text)` gives at run time, make the call one that may fail, with `regex.TooExpensive` or `regex.MissingGroup`. `Regex.compile` itself fails with `regex.BadPattern`, which holds the message and the position of PCRE2.
+A call with a literal at the call never fails. A search that reaches the match limit of PCRE2 stops the program with the pattern and the line. A pattern is a literal only where it stands in the call. A literal bound to a local first, and one that `Regex.compile(text)` gives at run time, make the call one that may fail, with `regex.TooExpensive` or `regex.MissingGroup`. `Regex.compile` itself fails with `regex.BadPattern`, which holds the message and the position of PCRE2.
 
 The same methods work on `[]byte`, where `.` matches any byte and nothing needs to be valid UTF-8. A literal takes its mode from where it stands, so `re"\xFFa"` searched in bytes is a `ByteRegex` and its match a `ByteMatch`, whose texts are slices of the searched bytes. `ByteRegex.compile(text)` compiles a byte pattern at run time.
 
@@ -1629,7 +1629,7 @@ Regex 8, Match 96, ?Match 104
 The checker refuses each of the following.
 
 ```anti refused
-//! error: malformed pattern: missing closing parenthesis
+//! error: the pattern misses a closing parenthesis at byte 3
 import anti.regex;
 let m = "a".matches(re"(ab");
 ```
@@ -1658,7 +1658,7 @@ let m = "7 of 9".matches(r);
 ```anti refused
 //! error: a pattern literal is not a constant expression
 import anti.regex;
-const R: Regex = re"a+";
+const R: *Regex = re"a+";
 ```
 
 PCRE2 backtracks through every way to split a text between two nested repeats such as `(a+)+`. A text that fails to match then costs time exponential in its length, up to the match limit. A possessive quantifier, `a++`, and an atomic group, `(?>...)`, forbid the backtracking. The compiler refuses no such pattern.

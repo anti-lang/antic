@@ -9,12 +9,12 @@
 #include <stddef.h>
 #include <stdint.h>
 
-/* The room a message of PCRE2 takes in a diagnostic. */
-#define ANTI_PATTERN_MESSAGE 112
+/* The room a message of pattern_compiles takes in a diagnostic. */
+#define ANTI_PATTERN_MESSAGE 136
 
 /* Whether the pattern of length bytes compiles, as a byte pattern when
    bytes_mode holds. When it does not, *offset is the byte PCRE2 names and
-   message holds its text, ended by a NUL and cut to room bytes. */
+   message says what is wrong, ended by a NUL and cut to room bytes. */
 bool pattern_compiles(const char *bytes, size_t length, bool bytes_mode,
                       size_t *offset, char *message, size_t room);
 

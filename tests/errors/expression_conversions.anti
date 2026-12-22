@@ -87,7 +87,7 @@ fn main() -> int
 	let k: *H = find();
 	let p: ?*Circle = &c;
 	let l: *Circle = p;
-	let m = regex.matches("abc", re"b") catch {
+	let m = regex.matches("abc", *re"b") catch {
 		return 1;
 	};
 	let mi: int = m;

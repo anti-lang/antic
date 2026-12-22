@@ -1529,7 +1529,7 @@ Not built yet.
 
 ## Regular expressions
 
-A pattern literal `re"..."` is raw and has type `Regex`. The compiler checks it, knows its groups and compiles it once before `main`. `Regex.compile(text)` compiles one at run time and may fail with `BadPattern`. The engine is PCRE2, linked only when a program uses a pattern, and a module that writes a pattern imports `anti.regex`.
+A pattern literal `re"..."` is raw and has type `*Regex`. The compiler checks it, knows its groups and compiles it once before `main`. `Regex.compile(text)` compiles one at run time and may fail with `BadPattern`. The engine is PCRE2, linked only when a program uses a pattern, and a module that writes a pattern imports `anti.regex`.
 
 <!-- overview: context, docs-style:ignore
 ```anti

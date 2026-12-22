@@ -13,7 +13,7 @@
 /* DESIGN: a pattern literal is a global of the module that holds its
    Regex, one per distinct pattern and mode. The global starts empty, and the
    function IR_PATTERNS_START of the module, which runs before main, fills it
-   through the runtime. A use of the literal reads the global, so no
+   through the runtime. A literal is the address of its global, so no
    pattern is compiled lazily and no flag guards a first use. */
 struct ir_operand lower_pattern(struct lowerer *l, const struct expr *e)
 {

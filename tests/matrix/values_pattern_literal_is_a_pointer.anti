@@ -1,0 +1,63 @@
+//! A pattern literal has the type `*Regex`: in a `let` with and without its
+//! type, as an argument, a result, a field, an element, the capture of a
+//! closure, the argument of a generic function and an optional. Two literals of
+//! one text in a module are one pattern. A method of a text searches with the
+//! pointer.
+
+// [R-1]
+
+import anti.io;
+import anti.regex;
+
+struct Rule
+{
+	pattern: *Regex,
+	name: str,
+}
+
+fn number() -> *Regex
+{
+	return re"[0-9]+";
+}
+
+fn found(s: str, r: *Regex) -> bool
+{
+	let m = s.matches(r) catch { yield none; };
+	return m != none;
+}
+
+fn same<T: eq>(a: T, b: T) -> bool
+{
+	return a == b;
+}
+
+fn say(what: str, right: bool)
+{
+	if right {
+		io.println(what);
+	}
+}
+
+fn main() -> int
+{
+	let typed: *Regex = re"[0-9]+";
+	let plain = re#"say "[a-z]+""#;
+	say("typed", found("on 7", typed) && !found("on", typed));
+	say("quotes", found(#"say "hi""#, plain));
+	say("argument", found("abc", re"b"));
+	say("result", number() == typed);
+	let rule = Rule { pattern: re"^x", name: "x" };
+	say("field", found("xy", rule.pattern) && !found("yx", rule.pattern));
+	let rules = [typed, re"c$"];
+	say("element", found("abc", rules[1]));
+	let search = fn(s: str) -> bool { return found(s, typed); };
+	say("closure", search("1"));
+	say("generic", same(typed, re"[0-9]+") && !same(typed, plain));
+	let maybe: ?*Regex = re"z";
+	if let r = maybe {
+		say("optional", found("z", r));
+	}
+	let copy: Regex = *typed;
+	say("copy", copy.handle == typed.handle);
+	return 0;
+}

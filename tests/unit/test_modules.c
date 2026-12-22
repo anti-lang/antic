@@ -4928,7 +4928,7 @@ static void pattern_lines(void)
     library(&s, "anti.regex", "");
     compilation_check(&s, "main", source, true, &ok);
     expect_refused(ok, &s.diags, source, 4, 10,
-                   "malformed pattern: subpattern name expected");
+                   "malformed pattern: subpattern name expected at byte 15");
     compilation_close(&s);
 }
 

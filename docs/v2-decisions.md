@@ -634,3 +634,10 @@ each, until Eddie reviews them.
 - `[provisional]` `LIB-13`: a text that `Arena.copy` gives carries a NUL after it, and a
   block of an `Arena` holds 4096 bytes or one larger request. Reason: `T-4` gives the
   texts of the readers of the library a NUL, and an `Arena` of a few texts stays small.
+- `[provisional]` `R-1`: only a missing parenthesis has the words of the rule, "the
+  pattern misses a closing parenthesis at byte 4". Any other malformed pattern gives
+  `malformed pattern:`, the text of PCRE2 and `at byte N`. Reason: the rule quotes
+  one message, and PCRE2 has a text for each error.
+- `[provisional]` `R-1`: until step L5 removes `ByteRegex`, a literal stays a byte
+  pattern of that type where one is expected. Reason: the methods of `[]byte` take
+  it, and L5 deletes them.
