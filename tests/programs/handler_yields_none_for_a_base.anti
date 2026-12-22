@@ -1,17 +1,17 @@
 //! A `let` of a `?*T` of a base or of an interface takes a call that gives a
 //! pointer of a class below it, and the handler of the call yields `none` or
 //! counts the failure as `none` against it, as for a `?*T` of the class itself.
-//! An object then moves to its sub-object of the interface, in a `let` and in
-//! an assignment.
+//! An object then gets its table for the interface, in a `let` and in an
+//! assignment.
 
 import anti.c;
 import anti.lang;
 
 extern fn printf(format: ?*byte, ...) -> c.int;
 
-abstract class Counter
+interface Counter
 {
-	abstract fn add(self, n: int) -> int;
+	fn add(self, n: int) -> int;
 }
 
 class Base
@@ -19,10 +19,8 @@ class Base
 	pub n: int = 0,
 }
 
-class Kid inherits Base
+class Kid inherits Base implements Counter
 {
-	implements counter: Counter,
-
 	fn construct(self, k: int) may fail
 	{
 		if k < 0 {
@@ -31,7 +29,7 @@ class Kid inherits Base
 		self.n = k;
 	}
 
-	concrete fn Counter::add(self, n: int) -> int
+	pub fn add(self, n: int) -> int
 	{
 		return self.n + n;
 	}

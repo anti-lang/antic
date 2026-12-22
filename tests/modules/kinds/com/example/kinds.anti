@@ -44,9 +44,9 @@ pub class Counter
 	}
 }
 
-pub abstract class Named
+pub interface Named
 {
-	pub abstract fn name(self) -> str;
+	fn name(self) -> str;
 }
 
 pub fn pass_i8(v: i8) -> i8

@@ -21,7 +21,6 @@
    Each function is the one of the type itself, which takes the object, so
    no code stands between a call and the function. sema_table_of gives
    the same order, which the reader of a library file compares. */
-enum { TABLE_TEARDOWN, TABLE_TYPE, TABLE_FIRST };
 
 struct ir_global *lower_interface_mark(struct lowerer *l,
                                        const struct type *t)
@@ -137,19 +136,75 @@ static struct ir_operand table_for(struct lowerer *l,
     return lower_temp(l, ir_load_access(l->f, l->b, entry, IR_ACCESS_ENTRY));
 }
 
+/* DESIGN: the handler of a call or an `alloc` at a place of an interface
+   yields any value of the place, by D of "Answers of 2026-11-19" in
+   docs/decisions.md. The call writes one word, the object, and the handler
+   two. Both write a slot of two words whose table is zero at first. An
+   object without a table afterwards is the one the call made, or one the
+   handler yielded by its class, and it takes the table of its class
+   there. */
+static struct ir_operand handled_to_interface(struct lowerer *l,
+                                              const struct expr *e)
+{
+    const struct expr *operand = e->as.cast.operand;
+    struct ir_operand slot =
+        lower_temp(l, ir_entry_slot(l->f, lower_vtype_of(l, e->type)));
+    struct ir_operand word = lower_context_word(l, e->type, slot);
+    struct ir_operand object;
+    struct ir_operand table;
+    struct ir_operand has_table;
+    struct ir_operand held;
+    struct ir_block *bare;
+    struct ir_block *set;
+    struct ir_block *join;
+
+    ir_store(l->f, l->b, IR_PTR, ir_int_op(IR_PTR, 0), word);
+    if (operand->kind == EXPR_ALLOC) {
+        lower_alloc_into(l, operand, slot);
+    } else {
+        struct ir_operand err;
+        l->out_address = slot;
+        err = lower_call(l, operand);
+        lower_handle_error(l, operand, err, slot, true, lower_none());
+    }
+    bare = lower_new_block(l);
+    set = lower_new_block(l);
+    join = lower_new_block(l);
+    object = lower_interface_words(l, slot, &table);
+    has_table = lower_temp(l, ir_binary(l->f, l->b, IR_NE, IR_I8, table,
+                                        ir_int_op(IR_PTR, 0)));
+    ir_branch(l->f, l->b, has_table, join, bare);
+    l->b = bare;
+    held = lower_temp(l, ir_binary(l->f, l->b, IR_NE, IR_I8, object,
+                                   ir_int_op(IR_PTR, 0)));
+    ir_branch(l->f, l->b, held, set, join);
+    l->b = set;
+    table = table_for(l, object, operand->type->element, e->type->element);
+    ir_store(l->f, l->b, IR_PTR, table, word);
+    ir_jump(l->f, l->b, join);
+    l->b = join;
+    return slot;
+}
+
 /* DESIGN: `none` of a `?*C` becomes `none` of the interface, two zero
    words, and reads no table. */
 struct ir_operand lower_to_interface_pointer(struct lowerer *l,
                                              const struct expr *e)
 {
-    const struct type *from = e->as.cast.operand->type;
-    struct ir_operand object = lower_expr(l, e->as.cast.operand);
+    const struct expr *operand = e->as.cast.operand;
+    const struct type *from = operand->type;
+    struct ir_operand object;
     struct ir_operand held;
     struct ir_operand table;
     struct ir_block *set;
     struct ir_block *join;
     uint32_t result;
 
+    if (lower_is_handled_alloc(operand) ||
+        (lower_is_handled_call(operand) && operand->as.call.out != NULL)) {
+        return handled_to_interface(l, e);
+    }
+    object = lower_expr(l, operand);
     if (!from->nullable) {
         table = table_for(l, object, from->element, e->type->element);
         return lower_pair(l, e->type, object, table);

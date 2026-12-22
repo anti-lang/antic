@@ -1049,7 +1049,7 @@ function(fuzz_declarations out)
 
     string(APPEND text "struct Cell<T>\n{\n\tv: T,\n}\n\n")
 
-    string(APPEND text "abstract class Scaled\n{\n\tabstract fn scale(self, x: int) -> int;\n}\n\n")
+    string(APPEND text "interface Scaled\n{\n\tfn scale(self, x: int) -> int;\n}\n\n")
 
     # An abstract shape and a chain of shapes below it.
     string(APPEND text "abstract class Shape\n{\n\tpub base: int = 0,\n\n")
@@ -1074,19 +1074,20 @@ function(fuzz_declarations out)
             fuzz_pick(op "+%" "^" "-%")
             set(e "(self.super.eval(x) ${op} ${e})")
         endif()
-        string(APPEND text "class ${name} inherits ${parent}\n{\n")
+        string(APPEND text "class ${name} inherits ${parent}")
         # The first shape and some of the others that inherit no
         # interface implement Scaled.
         fuzz_chance(implements 40)
         if(parent STREQUAL "Shape" AND (s EQUAL 0 OR implements))
-            string(APPEND text "\timplements sc: Scaled,\n\n")
+            string(APPEND text " implements Scaled")
             list(APPEND scaled ${name})
         endif()
+        string(APPEND text "\n{\n")
         string(APPEND text "\tconcrete fn eval(self, x: int) -> int\n\t{\n")
         string(APPEND text "\t\treturn ${e};\n\t}\n")
         if(name IN_LIST scaled)
             fuzz_expr(e int 1)
-            string(APPEND text "\n\tconcrete fn scale(self, x: int) -> int\n\t{\n")
+            string(APPEND text "\n\tpub fn scale(self, x: int) -> int\n\t{\n")
             string(APPEND text "\t\treturn ${e};\n\t}\n")
         endif()
         string(APPEND text "}\n\n")

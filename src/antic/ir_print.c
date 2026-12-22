@@ -458,8 +458,6 @@ static void global_ref(struct text *out, const struct ir_module *m,
 static void class_record(struct text *out, const struct ir_module *m,
                          const struct ir_class *c)
 {
-    size_t i;
-
     text_append(out, "class ");
     ir_name_append(out, c->module, c->name);
     text_append(out, (c->flags & IR_CLASS_ABSTRACT) != 0 ? " abstract" : "");
@@ -472,10 +470,6 @@ static void class_record(struct text *out, const struct ir_module *m,
         text_append(out, " init ");
         symbol(out, m->functions[c->init]->module,
                m->functions[c->init]->name);
-    }
-    for (i = 0; i < c->subtable_count; i++) {
-        global_ref(out, m, "implements", c->subtables[i].interface);
-        global_ref(out, m, "in", c->subtables[i].table);
     }
     text_append(out, "\n");
 }

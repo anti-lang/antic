@@ -1,16 +1,16 @@
 //! A `?*T` of a class that converts to a `?*I` of an interface it implements.
 //! `none` stays `none` in every place the conversion stands: a `let`, an
-//! argument, a result and a field. An object moves to its sub-object, so a call
-//! through the interface reaches it.
+//! argument, a result and a field. An object gets its table, so a call through
+//! the interface reaches it.
 
 import anti.c;
 import anti.lang;
 
 extern fn printf(format: ?*byte, ...) -> c.int;
 
-abstract class Counter
+interface Counter
 {
-	abstract fn add(self, n: int) -> int;
+	fn add(self, n: int) -> int;
 }
 
 class Base
@@ -18,11 +18,9 @@ class Base
 	pub n: int = 0,
 }
 
-class Kid inherits Base
+class Kid inherits Base implements Counter
 {
-	implements counter: Counter,
-
-	concrete fn Counter::add(self, n: int) -> int
+	pub fn add(self, n: int) -> int
 	{
 		return self.n + n;
 	}

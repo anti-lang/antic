@@ -667,9 +667,6 @@ static void dump_params(struct dumper *d, int depth, const char *label,
             simple(d, depth + 1, "bits", NULL);
             dump_expr(d, depth + 2, params[i].bits);
         }
-        if (params[i].form == FIELD_IMPL) {
-            simple(d, depth + 1, "implements", NULL);
-        }
         if (params[i].vis == VIS_PUB) {
             simple(d, depth + 1, "pub", NULL);
         }
@@ -744,11 +741,7 @@ static void dump_members(struct dumper *d, const struct item *it)
         if (m->is_operator) {
             simple(d, 2, "operator", NULL);
         }
-        if (m->contract != FN_PLAIN && m->qualifier.length > 0) {
-            size_t at = begin(d, 2);
-            label_name(d, "concrete", NULL, &m->qualifier);
-            end(d, at, NULL);
-        } else if (m->contract != FN_PLAIN) {
+        if (m->contract != FN_PLAIN) {
             simple(d, 2, m->contract == FN_ABSTRACT ? "abstract" : "concrete",
                    NULL);
         }

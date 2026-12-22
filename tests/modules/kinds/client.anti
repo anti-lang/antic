@@ -8,11 +8,9 @@ import com.example.kinds;
 
 extern fn printf(format: ?*byte, ...) -> c.int;
 
-class Mine
+class Mine implements kinds.Named
 {
-	implements named: kinds.Named,
-
-	pub concrete fn name(self) -> str
+	pub fn name(self) -> str
 	{
 		return "mine";
 	}
@@ -111,7 +109,7 @@ fn main() -> int
 	let copy = kinds.pass_class_value(counter);
 	printf("class value %lld %lld\n".ptr, copy.n, counter.n);
 	let mine = Mine { };
-	let named = kinds.pass_interface(&mine.named);
+	let named = kinds.pass_interface(&mine);
 	let name = named.name();
 	printf("interface %.*s\n".ptr, name.len as c.int, name.ptr);
 	let owned = kinds.make_owned(12);

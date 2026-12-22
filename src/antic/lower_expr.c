@@ -154,7 +154,7 @@ void lower_build_into(struct lowerer *l, const struct expr *e,
     /* A T where a `?T` is expected is built in place, and the flag is
        written after it. */
     if (wraps(e)) {
-        if (e->to_iface != NULL || !lower_is_aggregate(e->type)) {
+        if (!lower_is_aggregate(e->type)) {
             /* A signed `+` ends its block, so the value is lowered
                before the store reads the block. */
             struct ir_operand value = lower_converted(l, e);
@@ -794,30 +794,6 @@ static struct ir_operand coalesce(struct lowerer *l, const struct expr *e)
     return lower_temp(l, result);
 }
 
-/* DESIGN: `==` on class pointers compares object identity. A pointer to
-   an interface sub-object points into the middle of an object. Each
-   side therefore moves back to the start of its object before the
-   addresses are compared. A pointer to a concrete class is already there. Only a
-   pointer whose static type is abstract can be a sub-object. The runtime
-   does the move, because it also has to answer for `none`. One side that
-   may be a sub-object is enough: a pointer to an interface and one to
-   the object itself compare as one object, by T083 of
-   docs/audit/tests-findings.md. */
-static bool class_pointer(const struct type *t)
-{
-    return t->kind == TYPE_POINTER && t->element->kind == TYPE_CLASS;
-}
-
-static bool may_be_sub(const struct type *t)
-{
-    return class_pointer(t) && t->element->has_abstract;
-}
-
-static struct ir_operand object_of(struct lowerer *l, struct ir_operand p)
-{
-    return lower_rt_call(l, RT_FN_OBJECT_OF, &p);
-}
-
 /* A comparison of two `str` values at a and b. `==` and `!=` ask the
    runtime whether the bytes are the same, and the orderings compare them
    as unsigned bytes, which gives -1, 0 or 1. */
@@ -855,11 +831,6 @@ static struct ir_operand lower_binary(struct lowerer *l, const struct expr *e)
     struct ir_operand left;
     struct ir_operand right;
     struct ir_operand checked;
-    bool identity = (op == TOKEN_EQ || op == TOKEN_NE) &&
-                    class_pointer(e->as.binary.left->type) &&
-                    class_pointer(e->as.binary.right->type) &&
-                    (may_be_sub(e->as.binary.left->type) ||
-                     may_be_sub(e->as.binary.right->type));
 
     if (op == TOKEN_AND_AND || op == TOKEN_OR_OR) {
         return short_circuit(l, e);
@@ -900,12 +871,6 @@ static struct ir_operand lower_binary(struct lowerer *l, const struct expr *e)
     }
     if (lower_none_in_first_word(e->as.binary.right->type)) {
         right = lower_temp(l, ir_load(l->f, l->b, IR_PTR, right));
-    }
-    if (identity && may_be_sub(e->as.binary.left->type)) {
-        left = object_of(l, left);
-    }
-    if (identity && may_be_sub(e->as.binary.right->type)) {
-        right = object_of(l, right);
     }
     checked = lower_binary_checks(l, op, operands, left, right, e->pos.line);
     if (checked.kind != IR_NONE) {
@@ -1015,8 +980,8 @@ static struct ir_operand class_test(struct lowerer *l, struct ir_operand p,
 /* `p as *T` traps on a mismatch and `p as? *T` gives `none`. */
 static struct ir_operand checked_cast(struct lowerer *l, struct ir_operand p,
                                       const struct type *from,
-                                      const struct type *to, bool gives_null,
-                                      bool from_sub)
+                                      const struct type *to,
+                                      bool gives_null)
 {
     struct ir_operand ok = class_test(l, p, from, to);
     struct ir_block *bad = lower_new_block(l);
@@ -1026,23 +991,6 @@ static struct ir_operand checked_cast(struct lowerer *l, struct ir_operand p,
     struct ir_operand args[2];
     uint32_t result = ir_unary(l->f, l->b, IR_COPY, IR_PTR, p);
 
-    /* A pointer to an interface sub-object leads back to the object by
-       the offset its descriptor holds. */
-    if (from_sub) {
-        struct ir_operand table = lower_temp(l, ir_load(l->f, l->b, IR_PTR, p));
-        struct ir_operand descriptor =
-            lower_temp(l, ir_load(l->f, l->b, IR_PTR, table));
-        struct ir_operand offset =
-            descriptor_field(l, descriptor, RT_DESCRIPTOR_OFFSET, IR_I64);
-        ir_assign(l->f, l->b, result,
-                  lower_temp(l, ir_ptradd(
-                                    l->f, l->b, p,
-                                    lower_temp(l, ir_binary(
-                                                      l->f, l->b, IR_SUB,
-                                                      IR_I64,
-                                                      ir_int_op(IR_I64, 0),
-                                                      offset)))));
-    }
     ir_branch(l->f, l->b, ok, join, bad);
     l->b = bad;
     if (gives_null) {
@@ -1135,16 +1083,12 @@ static struct ir_operand lower_cast(struct lowerer *l, const struct expr *e)
     }
     if (from->kind == TYPE_POINTER && from->element->kind == TYPE_CLASS &&
         to->kind == TYPE_POINTER && to->element->kind == TYPE_CLASS) {
-        /* A conversion up a chain is the same address. One that leaves
-           an interface sub-object moves back to the object, whatever the
-           depths say, because the two chains are unrelated. */
-        if (!e->as.cast.from_sub &&
-            lower_class_depth(to->element) <=
-                lower_class_depth(from->element)) {
+        /* A conversion up a chain is the same address. */
+        if (lower_class_depth(to->element) <=
+            lower_class_depth(from->element)) {
             return v;
         }
-        return checked_cast(l, v, from, to->element, e->as.cast.checked,
-                            e->as.cast.from_sub);
+        return checked_cast(l, v, from, to->element, e->as.cast.checked);
     }
     if (converts_as_integer(from) && converts_as_integer(to)) {
         lower_narrow_check(l, e, from, to, v);
@@ -1253,7 +1197,7 @@ static const struct type *fresh_argument(const struct symbol *sym,
 
     if (fn == NULL || index >= fn->param_count ||
         fn->params[index]->kind == TYPE_POINTER ||
-        arg->to_iface != NULL || arg->to_context || arg->moves ||
+        arg->to_context || arg->moves ||
         (sym != NULL && index < sym->owned_count && sym->owned[index])) {
         return NULL;
     }
@@ -1566,41 +1510,6 @@ struct ir_operand lower_expr(struct lowerer *l, const struct expr *e)
     return lower_wrap(l, e->to_optional, e->type, v);
 }
 
-/* DESIGN: a pointer to a class becomes a pointer to one of its
-   interfaces by adding the offset of the sub-object. The checker marked
-   the expression, and every place a value flows into an interface slot
-   passes through here. */
-struct ir_operand lower_to_interface(struct lowerer *l, const struct expr *e,
-                                    struct ir_operand v, bool may_be_none)
-{
-    struct ir_operand offset =
-        lower_field_offset(l, e->to_iface->home, &e->to_iface->name);
-    struct ir_operand held;
-    struct ir_block *moved;
-    struct ir_block *join;
-    uint32_t result;
-
-    if (!may_be_none) {
-        return lower_temp(l, ir_ptradd(l->f, l->b, v, offset));
-    }
-    /* DESIGN: `none` of a `?*T` is no object and has no sub-object, so it
-       converts to `none` of the interface, and a pointer to an object
-       moves by the offset as before, by T277 of
-       docs/audit/tests-findings.md. */
-    result = ir_unary(l->f, l->b, IR_COPY, IR_PTR, v);
-    held = lower_temp(l, ir_binary(l->f, l->b, IR_NE, IR_I8, v,
-                                   ir_int_op(IR_PTR, 0)));
-    moved = lower_new_block(l);
-    join = lower_new_block(l);
-    ir_branch(l->f, l->b, held, moved, join);
-    l->b = moved;
-    ir_assign(l->f, l->b, result,
-              lower_temp(l, ir_ptradd(l->f, l->b, v, offset)));
-    ir_jump(l->f, l->b, join);
-    l->b = join;
-    return lower_temp(l, result);
-}
-
 static struct ir_operand lower_converted(struct lowerer *l,
                                          const struct expr *e)
 {
@@ -1611,10 +1520,35 @@ static struct ir_operand lower_converted(struct lowerer *l,
     if (e->to_context) {
         return lower_pair(l, e->type, v, ir_int_op(IR_PTR, 0));
     }
-    if (e->to_iface == NULL || lower_converts_in_place(e)) {
-        return v;
+    return v;
+}
+
+bool lower_is_handled_alloc(const struct expr *e)
+{
+    const struct expr *call =
+        e->kind == EXPR_ALLOC ? e->as.alloc.value : NULL;
+
+    return call != NULL && call->kind == EXPR_CALL &&
+           call->as.call.builds != NULL &&
+           call->as.call.handler.kind != HANDLE_NONE;
+}
+
+/* `alloc T(args) catch e { }` as an operand: the pointer lies in a slot of
+   the frame, and the handler may give it another with `yield`, as the slot
+   of a `let` takes one, by T368 of docs/audit/tests-findings.md. */
+void lower_alloc_into(struct lowerer *l, const struct expr *e,
+                      struct ir_operand slot)
+{
+    const struct type *t = e->type->element;
+    struct ir_operand size = lower_size_operand(l, t);
+    struct ir_operand object = lower_new_memory(l, t, size);
+    struct ir_operand err;
+
+    ir_store(l->f, l->b, IR_PTR, object, slot);
+    err = lower_construct(l, e->as.alloc.value, object);
+    if (err.kind != IR_NONE) {
+        lower_handle_error(l, e->as.alloc.value, err, slot, true, object);
     }
-    return lower_to_interface(l, e, v, types_is_nullable(e->type));
 }
 
 static struct ir_operand lower_expr_value(struct lowerer *l,
@@ -1658,11 +1592,6 @@ static struct ir_operand lower_expr_value(struct lowerer *l,
         if (e->symbol != NULL && e->symbol->kind == SYMBOL_CONST) {
             return lower_constant(l, e->symbol->value, type);
         }
-        if (e->symbol != NULL && e->as.field.through != NULL) {
-            struct ir_function *thunk =
-                lower_reach_thunk(l, e->as.field.through, e->symbol);
-            return lower_temp(l, ir_addr(l->f, l->b, ir_func_op(thunk)));
-        }
         if (e->symbol != NULL && (e->symbol->kind == SYMBOL_FN ||
                                   e->symbol->kind == SYMBOL_EXTERN_FN)) {
             return lower_temp(
@@ -1691,26 +1620,14 @@ static struct ir_operand lower_expr_value(struct lowerer *l,
         /* One object of the literal's type, with the literal written
            into it. The count form multiplies by the element size. */
         if (e->as.alloc.value != NULL) {
-            const struct expr *call = e->as.alloc.value;
-            v = lower_new_memory(l, e->type->element,
-                                 lower_size_operand(l, e->type->element));
-            /* `alloc T(args) catch e { }` as an operand: the pointer lies
-               in a slot of the frame, and the handler may give it another
-               with `yield`, as the slot of a `let` takes one, by T368 of
-               docs/audit/tests-findings.md. */
-            if (call->kind == EXPR_CALL && call->as.call.builds != NULL &&
-                call->as.call.handler.kind != HANDLE_NONE) {
+            if (lower_is_handled_alloc(e)) {
                 struct ir_operand slot = lower_temp(
                     l, ir_entry_slot(l->f, lower_vtype_of(l, e->type)));
-                struct ir_operand err;
-                ir_store(l->f, l->b, IR_PTR, v, slot);
-                err = lower_construct(l, call, v);
-                if (err.kind == IR_NONE) {
-                    return v;
-                }
-                lower_handle_converted(l, call, err, slot, true, v, e);
+                lower_alloc_into(l, e, slot);
                 return lower_temp(l, ir_load(l->f, l->b, IR_PTR, slot));
             }
+            v = lower_new_memory(l, e->type->element,
+                                 lower_size_operand(l, e->type->element));
             lower_build_into(l, e->as.alloc.value, v);
             return v;
         }

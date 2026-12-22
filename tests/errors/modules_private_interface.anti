@@ -2,11 +2,9 @@
 
 import com.example.levels;
 
-class Mine
+class Mine implements levels.HiddenNamed
 {
-	implements named: levels.HiddenNamed,
-
-	pub concrete fn name(self) -> str
+	pub fn name(self) -> str
 	{
 		return "mine";
 	}

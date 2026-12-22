@@ -5,17 +5,16 @@ import anti.c;
 
 extern fn printf(format: ?*byte, ...) -> c.int;
 
-abstract class Hashed
+interface Hashed
 {
-	abstract fn hash(self) -> u64;
+	fn hash(self) -> u64;
 }
 
-class Seven
+class Seven implements Hashed
 {
-	implements hashed: Hashed,
 	pub n: int = 0,
 
-	concrete fn hash(self) -> u64
+	pub fn hash(self) -> u64
 	{
 		return 7;
 	}

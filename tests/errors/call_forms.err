@@ -1,9 +1,9 @@
-call_forms.anti:67:10: error: `Made` has no `construct` with arguments, so a literal builds it
-call_forms.anti:68:15: error: expected `int`, found `str`
-call_forms.anti:70:10: error: cannot call `int`
-call_forms.anti:71:11: error: `H` is a type, not a value
-call_forms.anti:73:10: error: `int` has no field `compile`
-call_forms.anti:74:11: error: `Object` has no function `nothing`
-call_forms.anti:76:10: error: `Vec2` has no function `missing`
-call_forms.anti:77:10: error: cannot call `f32`
-call_forms.anti:78:10: error: `Vec2` has no function `nope`
+call_forms.anti:66:10: error: `Made` has no `construct` with arguments, so a literal builds it
+call_forms.anti:67:15: error: expected `int`, found `str`
+call_forms.anti:69:10: error: cannot call `int`
+call_forms.anti:70:11: error: `H` is a type, not a value
+call_forms.anti:72:10: error: `int` has no field `compile`
+call_forms.anti:73:11: error: `Object` has no function `nothing`
+call_forms.anti:75:10: error: `Vec2` has no function `missing`
+call_forms.anti:76:10: error: cannot call `f32`
+call_forms.anti:77:10: error: `Vec2` has no function `nope`

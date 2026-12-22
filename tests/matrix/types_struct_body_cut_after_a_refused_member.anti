@@ -5,4 +5,4 @@
 struct Cut
 {
 	x: int,
-	implements
+	abstract

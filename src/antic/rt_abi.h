@@ -160,8 +160,6 @@
     X(RT_FN_INIT, anti_rt_init, RETURNS, RT_ANY, (VOID, void))             \
     X(RT_FN_LOCK_PLACE, anti_rt_lock_place, RETURNS, RT_ANY, (VOID, void), \
       (PTR, const char *), (PTR, const char *), (I64, int64_t))            \
-    X(RT_FN_OBJECT_OF, anti_rt_object_of, RETURNS, RT_ANY, (PTR, void *),  \
-      (PTR, void *))                                                       \
     X(RT_FN_OUT_OF_MEMORY, anti_rt_out_of_memory, NEVER, RT_ANY,           \
       (VOID, void), (I64, int64_t))                                        \
     X(RT_FN_PATTERN_HASH, anti_rt_pattern_hash, RETURNS, RT_ANY,           \
@@ -235,7 +233,6 @@ bool rt_without_effects(const char *name, size_t length);
     F(RT_DESCRIPTOR_ANCESTORS, ancestors, PTR)                             \
     F(RT_DESCRIPTOR_FIELD_COUNT, field_count, I64)                         \
     F(RT_DESCRIPTOR_FIELDS, fields, PTR)                                   \
-    F(RT_DESCRIPTOR_OFFSET, offset, I64)                                   \
     F(RT_DESCRIPTOR_TYPE_ARG_COUNT, type_arg_count, I64)                   \
     F(RT_DESCRIPTOR_TYPE_ARGS, type_args, PTR)                             \
     F(RT_DESCRIPTOR_MODULE, module, PTR)

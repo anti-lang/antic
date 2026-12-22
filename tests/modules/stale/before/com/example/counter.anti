@@ -38,19 +38,17 @@ pub class Mover
 }
 
 /// An interface whose function stands at another slot in the later file.
-pub abstract class Source
+pub interface Source
 {
 	/// The count of the source.
-	pub abstract fn get(self) -> int;
+	fn get(self) -> int;
 }
 
-/// A class that fills the table of `Source` as a sub-object.
-pub class Holder
+/// A class that implements `Source`.
+pub class Holder implements Source
 {
-	implements s: Source,
-
 	/// The count, reached through the table of `Source`.
-	concrete fn Source::get(self) -> int
+	pub fn get(self) -> int
 	{
 		return 5;
 	}

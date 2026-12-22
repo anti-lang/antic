@@ -28,107 +28,6 @@ struct type *sema_struct_of(struct type *t)
     return types_has_fields(t) ? t : NULL;
 }
 
-/* DESIGN: a name used on a value or a type reaches the member that
-   find_member gives, less the bodies qualified by an interface. Each of
-   those fills the table of its interface alone. At one level a plain
-   body comes before one qualified by a base. A call therefore reaches the
-   unqualified function when there is one. Without one, bodies qualified
-   by one interface give the nearest of them. A use of it goes through
-   the table of that interface. Two interfaces make the name ambiguous,
-   which ambiguous_member reports. */
-static struct item *reached_member(const struct type *t,
-                                   const struct name *name)
-{
-    const struct type *level;
-    struct item *lone = NULL;
-    bool two = false;
-    size_t i;
-
-    for (level = t; level != NULL;
-         level = level->kind == TYPE_CLASS ? level->base : NULL) {
-        struct item *base_body = NULL;
-        for (i = 0; i < level->member_count; i++) {
-            struct item *m = level->members[i];
-            if (!types_same_name(&m->name, name)) {
-                continue;
-            }
-            if (m->kind != ITEM_FN) {
-                return m;
-            }
-            switch (types_body_table(level, m)) {
-            case BODY_PLAIN:
-                return m;
-            case BODY_BASE:
-                base_body = base_body != NULL ? base_body : m;
-                break;
-            case BODY_INTERFACE:
-                if (lone == NULL) {
-                    lone = m;
-                } else if (!types_same_name(&lone->qualifier, &m->qualifier)) {
-                    two = true;
-                }
-                break;
-            }
-        }
-        if (base_body != NULL) {
-            return base_body;
-        }
-    }
-    return two ? NULL : lone;
-}
-
-/* DESIGN: take a name that only bodies qualified by two or more
-   interfaces fill on the chain of t. It is ambiguous on a value of t,
-   and the message names the interfaces. The program reaches one through
-   a sub-object or an interface pointer. Returns whether it reported. */
-static bool ambiguous_member(struct checker *c, struct pos pos,
-                             const struct type *t, const struct name *name,
-                             const char *what)
-{
-    const struct name *seen[16];
-    size_t count = 0;
-    struct text list = {0};
-    const struct type *up;
-    size_t i;
-    size_t k;
-
-    if (t == NULL || t->kind != TYPE_CLASS ||
-        reached_member(t, name) != NULL) {
-        return false;
-    }
-    for (up = t; up != NULL; up = up->base) {
-        for (i = 0; i < up->member_count; i++) {
-            const struct item *m = up->members[i];
-            if (m->kind != ITEM_FN || !types_same_name(&m->name, name) ||
-                types_body_table(up, m) != BODY_INTERFACE) {
-                continue;
-            }
-            for (k = 0; k < count; k++) {
-                if (types_same_name(seen[k], &m->qualifier)) {
-                    break;
-                }
-            }
-            if (k == count && count < sizeof seen / sizeof seen[0]) {
-                seen[count++] = &m->qualifier;
-            }
-        }
-    }
-    if (count == 0) {
-        return false;
-    }
-    for (k = 0; k < count; k++) {
-        text_appendf(&list, "%s`%.*s`",
-                     k == 0 ? "" : k + 1 == count ? " and " : ", ",
-                     (int)seen[k]->length, seen[k]->text);
-    }
-    sema_error_at(c, pos, "`%s` fills `%.*s` only for %s, so %s is ambiguous, "
-                  "reach it through an interface", sema_tn(t),
-                  (int)name->length,
-                  name->text, text_cstr(&list), what);
-    text_free(&list);
-    return true;
-}
-
 /* DESIGN: an abstract function has no body, and no function of the IR
    stands for it. A direct use of one, `self.super.f()` or `T.f`, would
    reach the function at index 0 of the module, so the checker refuses
@@ -165,36 +64,6 @@ static bool refuse_own_member(struct checker *c, const struct expr *e,
                 (int)m->name.length, m->name.text);
     return sema_refuse_own_value(c, e->pos, shown, m->symbol,
                                  sema_member_type(c, m->symbol->type, t));
-}
-
-/* DESIGN: a use of a function on a class reaches it through a table.
-   Two kinds hold no entry of the primary table: a body qualified by an
-   interface, and a plain body beside one qualified by a base. Each fills
-   the table of an interface sub-object instead. The use goes through the
-   first sub-object of the chain whose table it fills. A class below that
-   replaces it is therefore honoured. NULL when the use goes through the
-   primary table or needs no table. */
-static const struct struct_field *table_sub_object(const struct type *s,
-                                                   const struct item *m)
-{
-    const struct type *up;
-    size_t i;
-
-    if (s == NULL || s->kind != TYPE_CLASS || m == NULL ||
-        m->kind != ITEM_FN || !m->pub ||
-        types_holds_entry(s, m)) {
-        return NULL;
-    }
-    for (up = s; up != NULL; up = up->base) {
-        for (i = 0; i < up->field_count; i++) {
-            const struct struct_field *f = &up->fields[i];
-            if (f->form == FIELD_IMPL &&
-                types_interface_member(s, f->type, &m->name) == m) {
-                return f;
-            }
-        }
-    }
-    return NULL;
 }
 
 /* DESIGN: a class with an open function is never a complete value. It
@@ -266,109 +135,31 @@ const struct type *sema_inherited(const struct type *t)
     return t != NULL && t->kind == TYPE_CLASS ? t->base : NULL;
 }
 
-/* DESIGN: an `inherits` base and an interface sub-object promote the
-   names of their type onto the class that holds them. The checker rewrites `v.x` into `v.name.x`
-   and `v.f(args)` into `T.f(&v.name, args)`, so nothing below the checker
-   knows about promotion. The containing class's own names win, and a
-   name that two fields both provide is an error at the use. */
-/* The answers of one search for a promoted name: the types met that
-   provide it and those that do not, apart for a search of the public
-   members alone. A type that two fields hold is searched once, and an
-   ambiguity inside it is reported once. */
-struct promotion {
-    struct ptr_set yes[2];
-    struct ptr_set no[2];
-};
-
-static const struct struct_field *promotes(struct checker *c,
-                                           const struct type *s,
-                                           const struct name *name,
-                                           bool *ambiguous,
-                                           struct promotion *p);
-
-/* Whether the type t provides name as a field or as a public function,
-   directly or through its own promoting fields. */
-/* DESIGN: an interface sub-object promotes the public members of its
-   type and nothing else. A base promotes what the class
-   itself may see, because the chain is one namespace. */
-static bool provides(struct checker *c, const struct type *t,
-                     const struct name *name, bool pub_only,
-                     struct promotion *p)
+/* DESIGN: an `inherits` base promotes the names of its chain onto the
+   class that holds it. The checker rewrites `v.x` into `v.super.x` and
+   `v.f(args)` into `T.f(&v.super, args)`, so nothing below the checker
+   knows about promotion. The containing class's own names win. The base
+   promotes what the class itself may see, because the chain is one
+   namespace. The field `super` of s when its base promotes name, and NULL
+   otherwise. */
+static const struct struct_field *promoting_field(const struct type *s,
+                                                  const struct name *name)
 {
-    const struct struct_field *f;
-    const struct item *m;
-    bool ambiguous = false;
-    bool found;
-
-    if (!types_has_fields(t)) {
-        return false;
-    }
-    if (ptr_set_has(&p->yes[pub_only], t)) {
-        return true;
-    }
-    if (ptr_set_has(&p->no[pub_only], t)) {
-        return false;
-    }
-    f = types_find_field(t, name);
-    m = f == NULL ? sema_find_member(t, name) : NULL;
-    if (f != NULL) {
-        found = !pub_only || t->kind != TYPE_CLASS || f->vis == VIS_PUB ||
-                f->form != FIELD_PLAIN;
-    } else if (m != NULL && m->pub) {
-        found = true;
-    } else {
-        found = promotes(c, t, name, &ambiguous, p) != NULL;
-    }
-    ptr_set_add(found ? &p->yes[pub_only] : &p->no[pub_only], t);
-    return found;
-}
-
-static const struct struct_field *promotes(struct checker *c,
-                                           const struct type *s,
-                                           const struct name *name,
-                                           bool *ambiguous,
-                                           struct promotion *p)
-{
-    const struct struct_field *found = NULL;
+    const struct type *t;
     size_t i;
 
-    for (i = 0; s != NULL && i < s->field_count; i++) {
-        const struct struct_field *f = &s->fields[i];
-        if (f->form == FIELD_PLAIN ||
-            !provides(c, f->type, name, f->form != FIELD_BASE, p)) {
-            continue;
+    for (t = sema_inherited(s); t != NULL; t = sema_inherited(t)) {
+        const struct item *m = sema_find_member(t, name);
+        if (types_find_field(t, name) != NULL || (m != NULL && m->pub)) {
+            break;
         }
-        if (found != NULL) {
-            *ambiguous = true;
-            sema_error_at(c, f->pos,
-                          "`%.*s` is provided by both `%.*s` and `%.*s`",
-                          (int)name->length, name->text,
-                          (int)found->name.length, found->name.text,
-                          (int)f->name.length, f->name.text);
-            return NULL;
+    }
+    for (i = 0; t != NULL && i < s->field_count; i++) {
+        if (s->fields[i].form == FIELD_BASE) {
+            return &s->fields[i];
         }
-        found = f;
     }
-    return found;
-}
-
-/* The field of s that promotes name, or NULL. */
-static const struct struct_field *promoting_field(struct checker *c,
-                                                  const struct type *s,
-                                                  const struct name *name,
-                                                  bool *ambiguous)
-{
-    struct promotion p;
-    const struct struct_field *found;
-    size_t i;
-
-    memset(&p, 0, sizeof p);
-    found = promotes(c, s, name, ambiguous, &p);
-    for (i = 0; i < 2; i++) {
-        ptr_set_free(&p.yes[i]);
-        ptr_set_free(&p.no[i]);
-    }
-    return found;
+    return NULL;
 }
 
 /* Replace the base of e with `base.name`, the promoting field, so the
@@ -521,7 +312,7 @@ static bool literal_complete(const struct type *t, struct ptr_set *answered)
         for (i = 0; i < up->field_count; i++) {
             const struct struct_field *f = &up->fields[i];
             if (f->form == FIELD_BASE || f->form == FIELD_TABLE ||
-                f->form == FIELD_IMPL || types_field_is_unit_break(f)) {
+                types_field_is_unit_break(f)) {
                 continue;
             }
             if (f->value == NULL && f->constant == NULL &&
@@ -671,8 +462,8 @@ bool sema_field_takes_literal(const struct struct_field *f)
 static bool field_visible(const struct checker *c, const struct type *s,
                           const struct struct_field *f)
 {
-    /* DESIGN: the base, the table pointer and an interface sub-object
-       carry no level of their own. They are the shape of the class
+    /* DESIGN: the base and the table pointer carry no level of their
+       own. They are the shape of the class
        rather than data it hides. What they promote keeps its own
        level. */
     if (s->kind != TYPE_CLASS || f->form != FIELD_PLAIN) {
@@ -688,7 +479,7 @@ struct symbol *sema_method_symbol(const struct checker *c,
                                   const struct type *s,
                                   const struct name *name)
 {
-    struct item *m = reached_member(s, name);
+    struct item *m = sema_find_member(s, name);
 
     return m != NULL && m->kind == ITEM_FN && member_visible(c, s, m)
                ? m->symbol
@@ -764,42 +555,6 @@ static struct type *check_qualified(struct checker *c, struct expr *e,
     return item->type;
 }
 
-/* Whether any class of the program places a sub-object of t inside
-   itself. A pointer to such a class points into the middle of an
-   object. The receiver of a call through it needs the offset that only
-   the thunk of the concrete class knows. */
-bool sema_implemented_in(const struct type *t, const struct type *iface)
-{
-    size_t i;
-
-    for (; t != NULL; t = t->kind == TYPE_CLASS ? t->base : NULL) {
-        for (i = 0; i < t->field_count; i++) {
-            const struct struct_field *f = &t->fields[i];
-            if (f->form == FIELD_IMPL && sema_descends_from(f->type, iface)) {
-                return true;
-            }
-        }
-    }
-    return false;
-}
-
-/* DESIGN: an interface sub-object, as `c.ser`, is a value inside an
-   object of a class that fills its table. A call on it goes through that
-   table, as a call through a pointer to the interface does. The table
-   holds the thunk into the body of the class. */
-static bool names_sub_object(const struct expr *e)
-{
-    const struct type *s;
-    const struct struct_field *f;
-
-    if (e->kind != EXPR_FIELD) {
-        return false;
-    }
-    s = sema_struct_of(e->as.field.base->type);
-    f = s != NULL ? types_find_field(s, &e->as.field.name) : NULL;
-    return f != NULL && f->form == FIELD_IMPL;
-}
-
 /* Whether a is b, a class below b, or a copy of the generic b or of a
    class below it. A function of b then takes a as `self`. So does a
    generic function whose first parameter is a copy of the generic of a,
@@ -827,7 +582,7 @@ static bool field_shadows_function(const struct type *s,
                                    const struct name *name)
 {
     const struct struct_field *f = types_find_field(s, name);
-    const struct item *m = reached_member(s, name);
+    const struct item *m = sema_find_member(s, name);
 
     return f != NULL && f->type != NULL && f->type->kind != TYPE_FN &&
            m != NULL && m->kind == ITEM_FN;
@@ -849,7 +604,7 @@ static bool calls_field(const struct type *s, const struct name *name)
     for (level = s->kind == TYPE_CLASS ? s->base : NULL; level != NULL;
          level = level->kind == TYPE_CLASS ? level->base : NULL) {
         if (types_find_field(level, name) != NULL) {
-            m = reached_member(s, name);
+            m = sema_find_member(s, name);
             return m == NULL || m->kind != ITEM_FN;
         }
     }
@@ -911,14 +666,10 @@ static bool no_method_call(struct checker *c, struct expr *call,
                            struct type *s)
 {
     struct expr *field = call->as.call.callee;
-    const struct item *hidden = reached_member(s, &field->as.field.name);
-    bool ambiguous = false;
+    const struct item *hidden = sema_find_member(s, &field->as.field.name);
     const struct struct_field *through =
-        promoting_field(c, s, &field->as.field.name, &ambiguous);
+        promoting_field(s, &field->as.field.name);
 
-    if (ambiguous) {
-        return false;
-    }
     if (through != NULL) {
         promote_base(c, field, through);
         sema_check_expr(c, field->as.field.base, NULL);
@@ -1093,14 +844,10 @@ static bool method_call(struct checker *c, struct expr *call)
     struct type *s = body_of(t);
     struct symbol *f;
     const struct item *member = s != NULL
-                                    ? reached_member(s, &field->as.field.name)
+                                    ? sema_find_member(s, &field->as.field.name)
                                     : NULL;
     struct type *first;
 
-    if (ambiguous_member(c, field->pos, s, &field->as.field.name,
-                         "the call")) {
-        return false;
-    }
     if (member != NULL && sema_name_is(&field->as.field.name, "destruct") &&
         refuse_lifecycle_call(c, call, member)) {
         return false;
@@ -1133,15 +880,6 @@ static bool method_call(struct checker *c, struct expr *call)
     if (receiver == NULL || refuse_lifecycle_call(c, call, member)) {
         return false;
     }
-    if (t->kind == TYPE_POINTER || names_sub_object(field->as.field.base)) {
-        const struct struct_field *sub = table_sub_object(s, member);
-        if (sub != NULL) {
-            promote_base(c, field, sub);
-            sema_check_expr(c, field->as.field.base, NULL);
-            return !sema_is_error(field->as.field.base->type) &&
-                   method_call(c, call);
-        }
-    }
     /* DESIGN: a call on a class reached through a pointer goes through
        the table. The object may be of a class below the static type. A
        value has its concrete type, and a private function has no entry,
@@ -1153,7 +891,7 @@ static bool method_call(struct checker *c, struct expr *call)
        that imports this one replaces what this one cannot see. Such a
        direct call is a miscompile, so the whole-program pass alone makes
        one. */
-    if ((t->kind == TYPE_POINTER || names_sub_object(field->as.field.base) ||
+    if ((t->kind == TYPE_POINTER ||
          (sema_is_hook(s, member) &&
           sema_reached_by_pointer(field->as.field.base))) &&
         s->kind == TYPE_CLASS && member != NULL && member->pub &&
@@ -1439,7 +1177,7 @@ static struct type *check_handled(struct checker *c, struct expr *e,
        result, so it is checked against the type the binding holds. A
        `let n: ?*T = alloc T(args) catch e { yield none; }` names that
        type, and the handler yields `none` against it. A `let` of a `?*B`
-       of a base or an interface of the class takes the `?*T` of the
+       of a base of the class takes the `?*T` of the
        result, which converts to it as the `*T` does, so the handler
        yields `none` there too, by T278 of docs/audit/tests-findings.md. */
     if (expected != NULL && types_is_nullable(expected) &&
@@ -1448,8 +1186,7 @@ static struct type *check_handled(struct checker *c, struct expr *e,
     } else if (expected != NULL && types_is_nullable(expected) &&
                expected->kind == TYPE_POINTER && result->kind == TYPE_POINTER &&
                !result->nullable &&
-               (sema_descends_from(result->element, expected->element) ||
-                sema_implemented_in(result->element, expected->element))) {
+               sema_descends_from(result->element, expected->element)) {
         result = types_pointer_nullable(c->types, result->element);
         /* The handler yields any value of the binding, by D of "Answers
            of 2026-11-19" in docs/decisions.md. */
@@ -1457,11 +1194,17 @@ static struct type *check_handled(struct checker *c, struct expr *e,
     } else if (expected != NULL && expected->kind == TYPE_POINTER &&
                !expected->nullable && result->kind == TYPE_POINTER &&
                !result->nullable && result->element != expected->element &&
-               (sema_descends_from(result->element, expected->element) ||
-                sema_implemented_in(result->element, expected->element))) {
+               sema_descends_from(result->element, expected->element)) {
         /* At a parameter or a `let` of a `*Base` that may not be `none`,
            the handler yields any `*Base`, by item 8 of "Answers of
            2026-11-29", as D gives a `?*Base` any `?*Base`. */
+        yields = expected;
+    } else if (types_is_interface_pointer(expected) &&
+               result->kind == TYPE_POINTER &&
+               (types_is_nullable(expected) || !types_is_nullable(result)) &&
+               types_implements(result->element, expected->element) != NULL) {
+        /* At a place of a `*I` or a `?*I` of an interface the handler
+           yields any value of the place, as at one of a base. */
         yields = expected;
     }
     if (yields == NULL) {
@@ -2193,7 +1936,7 @@ static struct type *check_type_member(struct checker *c, struct expr *e,
                                       struct type *t)
 {
     struct name *name = &e->as.field.name;
-    struct item *m = reached_member(t, name);
+    struct item *m = sema_find_member(t, name);
     const struct struct_field *f;
     struct expr *base = e->as.field.base;
 
@@ -2209,9 +1952,6 @@ static struct type *check_type_member(struct checker *c, struct expr *e,
     if (t->kind == TYPE_ENUM && (f = types_find_field(t, name)) != NULL) {
         e->as.field.enum_value = (uint32_t)(f - t->fields) + 1;
         return t;
-    }
-    if (ambiguous_member(c, e->pos, t, name, "the name")) {
-        return sema_builtin(c, TYPE_ERROR);
     }
     /* A name read through an enum names one of its values, by T027 of
        docs/audit/tests-findings.md. */
@@ -2246,21 +1986,13 @@ static struct type *check_type_member(struct checker *c, struct expr *e,
     if (m->kind == ITEM_CONST && !sema_const_symbol(c, m->symbol, e->pos)) {
         return sema_builtin(c, TYPE_ERROR);
     }
-    /* DESIGN: `T.f` names the body of T. A body qualified by an
-       interface is reached through the table of its sub-object instead,
-       as a call on the class reaches it. A class of a library file has
-       no item that owns its members, so the level is found on the
-       chain. */
+    /* DESIGN: `T.f` names the body of T. */
     if (refuse_abstract_call(c, e->pos, t, m)) {
         return sema_builtin(c, TYPE_ERROR);
     }
     if (m->kind == ITEM_FN && c->callee != e &&
         refuse_own_member(c, e, t, m)) {
         return sema_builtin(c, TYPE_ERROR);
-    }
-    if (m->kind == ITEM_FN && types_member_level(t, m) != NULL &&
-        types_body_table(types_member_level(t, m), m) == BODY_INTERFACE) {
-        e->as.field.through = table_sub_object(t, m);
     }
     e->symbol = m->symbol;
     if (m->runtime != NULL && sema_name_is(&m->name, ROOT_DESERIALIZE) &&
@@ -2328,34 +2060,20 @@ static bool type_namespace(struct checker *c, struct expr *e,
     return false;
 }
 
-/* A name on a value of the struct s that no field of s holds: a name a
-   field of s promotes, or a refusal. base is the type
-   of the value, s itself or a pointer to it. */
+/* A name on a value of the struct s that no field of s holds: a name its
+   base promotes, or a refusal. */
 static struct type *check_member_name(struct checker *c, struct expr *e,
-                                      struct type *base, struct type *s)
+                                      struct type *s)
 {
     struct name *name = &e->as.field.name;
-    const struct item *m = reached_member(s, name);
-    bool ambiguous = false;
+    const struct item *m = sema_find_member(s, name);
     const struct struct_field *through;
 
-    if (ambiguous_member(c, e->pos, s, name, "the name")) {
-        return sema_builtin(c, TYPE_ERROR);
-    }
-    /* A function of the chain wins over a name that a field
-       promotes, as a call finds it. One without an entry of
-       the primary table is bound through its sub-object. */
+    /* A function of the chain wins over a name that the base promotes,
+       as a call finds it. */
     through = m != NULL && m->kind == ITEM_FN
                   ? NULL
-                  : promoting_field(c, s, name, &ambiguous);
-    if (ambiguous) {
-        return sema_builtin(c, TYPE_ERROR);
-    }
-    if (through == NULL &&
-        (base->kind == TYPE_POINTER ||
-         names_sub_object(e->as.field.base))) {
-        through = table_sub_object(s, m);
-    }
+                  : promoting_field(s, name);
     if (through != NULL) {
         promote_base(c, e, through);
         return sema_check_field(c, e);
@@ -2396,10 +2114,10 @@ static struct type *check_member_name(struct checker *c, struct expr *e,
     return sema_builtin(c, TYPE_ERROR);
 }
 
-/* A name on a value of the struct, class or tuple s. base is
-   the type of the value, s itself or a pointer to it. */
+/* A name on a value of the struct, class or tuple s, or on a pointer to
+   one. */
 static struct type *check_struct_field(struct checker *c, struct expr *e,
-                                       struct type *base, struct type *s)
+                                       struct type *s)
 {
     struct name *name = &e->as.field.name;
     const struct struct_field *f;
@@ -2423,7 +2141,7 @@ static struct type *check_struct_field(struct checker *c, struct expr *e,
         return sema_builtin(c, TYPE_ERROR);
     }
     if (f == NULL) {
-        return check_member_name(c, e, base, s);
+        return check_member_name(c, e, s);
     }
     /* A field the checker wrote to reach a base or a promoted name
        carries no level of its own. */
@@ -2465,7 +2183,7 @@ static struct type *check_builtin_field(struct checker *c, struct expr *e,
        body is. */
     if (body_of(base) != NULL && (body_of(base)->kind == TYPE_ENUM ||
                                   body_of(base)->kind == TYPE_INTERFACE)) {
-        const struct item *m = reached_member(body_of(base), name);
+        const struct item *m = sema_find_member(body_of(base), name);
         if (m != NULL && m->kind == ITEM_FN) {
             sema_error_at(c, e->pos, "call `%.*s`, a function of a value is "
                           "no function value", (int)name->length, name->text);
@@ -2498,7 +2216,7 @@ struct type *sema_check_field(struct checker *c, struct expr *e)
     }
     base = sema_usable_pointer(c, e->as.field.base, base);
     if ((s = sema_struct_of(base)) != NULL) {
-        return check_struct_field(c, e, base, s);
+        return check_struct_field(c, e, s);
     }
     return check_builtin_field(c, e, base);
 }
@@ -2604,12 +2322,9 @@ bool sema_check_field_inits(struct checker *c, struct expr *e,
         return ok;
     }
     for (j = 0; j < field_count; j++) {
-        /* An interface sub-object is the compiler's field. It carries a
-           table pointer that the literal never writes, so a literal that
-           leaves it out is complete. A field of the error type has had
-           its message already. */
+        /* A field of the error type has had its message already. */
         if (types_field_is_unit_break(&fields[j]) ||
-            fields[j].form == FIELD_IMPL || sema_is_error(fields[j].type)) {
+            sema_is_error(fields[j].type)) {
             continue;
         }
         for (i = 0; i < count; i++) {

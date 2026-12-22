@@ -1,4 +1,4 @@
-abstract_call.anti:46:10: error: `area` is abstract in `Shape` and has no body to call
-abstract_call.anti:48:10: error: `area` is abstract in `Shape` and has no body to call
-abstract_call.anti:25:10: error: `area` is abstract in `Shape` and has no body to call
-abstract_call.anti:30:3: error: `close` is abstract in `Closable` and has no body to call
+abstract_call.anti:45:10: error: `area` is abstract in `Shape` and has no body to call
+abstract_call.anti:47:10: error: `area` is abstract in `Shape` and has no body to call
+abstract_call.anti:23:10: error: `area` is abstract in `Shape` and has no body to call
+abstract_call.anti:29:3: error: `close` is abstract in `Closable` and has no body to call

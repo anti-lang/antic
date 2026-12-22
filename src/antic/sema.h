@@ -291,6 +291,10 @@ struct table_entry {
 /* The parameters of the entry of an interface, which no function has. */
 #define TABLE_INTERFACE_PARAMS UINT32_MAX
 
+/* The entries that start the table of a type for an interface, by `C-15`.
+   The functions of the interface follow from TABLE_FIRST. */
+enum { TABLE_TEARDOWN, TABLE_TYPE, TABLE_FIRST };
+
 /* The most entries the table of t can hold, which bounds the out array
    of sema_table_of. */
 size_t sema_table_bound(const struct type *t);

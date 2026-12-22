@@ -6,12 +6,11 @@ import com.example.order;
 
 extern fn printf(format: ?*byte, ...) -> c.int;
 
-class Num
+class Num implements order.Before<Num>
 {
-	implements by: order.Before<Num>,
 	pub v: int = 0,
 
-	concrete fn before(self, o: *Num) -> bool
+	pub fn before(self, o: *Num) -> bool
 	{
 		return self.v < o.v;
 	}

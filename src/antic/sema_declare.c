@@ -461,25 +461,6 @@ void sema_declare_direct_names(struct checker *c, const struct import *imp)
     }
 }
 
-/* DESIGN: two functions of one name in one body are one name twice,
-   unless their qualifiers differ. Each qualified body fills a table of
-   its own. The class's own name means no qualifier. Two qualifiers that
-   reach one table are refused later, when the chain is known. */
-static bool same_qualifier(const struct item *it, const struct item *a,
-                           const struct item *b)
-{
-    bool a_plain = a->qualifier.length == 0 ||
-                   types_same_name(&a->qualifier, &it->name);
-    bool b_plain = b->qualifier.length == 0 ||
-                   types_same_name(&b->qualifier, &it->name);
-
-    if (a->kind != ITEM_FN || b->kind != ITEM_FN || (a_plain && b_plain)) {
-        return true;
-    }
-    return !a_plain && !b_plain &&
-           types_same_name(&a->qualifier, &b->qualifier);
-}
-
 /* A framework is named once, and its name is one name of Apple's SDK:
    no path and no empty text, since it becomes -framework <name>. A
    library of `link linux` follows the same rules, since it becomes
@@ -1252,23 +1233,6 @@ static void declare_members(struct checker *c, struct item *it)
 {
     size_t j;
 
-    /* DESIGN: a qualifier names a type as the class body writes it. Each
-       qualifier takes the name of the type it finds, which every later
-       comparison with the names of the chain reads, by T084 of
-       docs/audit/tests-findings.md. */
-    for (j = 0; j < it->member_count; j++) {
-        struct item *m = it->members[j];
-        struct symbol *named;
-        if (m->qualifier.length == 0) {
-            continue;
-        }
-        named = sema_module_find(c, &m->qualifier);
-        if (named != NULL && named->kind == SYMBOL_STRUCT &&
-            named->type != NULL && named->type->kind == TYPE_CLASS &&
-            !types_same_name(&named->type->name, &m->qualifier)) {
-            m->qualifier = named->type->name;
-        }
-    }
     for (j = 0; j < it->member_count; j++) {
         struct item *m = it->members[j];
         struct symbol *sym = m->symbol != NULL
@@ -1286,8 +1250,7 @@ static void declare_members(struct checker *c, struct item *it)
            which names the static function that stands for another
            maker. */
         for (k = 0; k < j && !sema_name_is(&m->name, "construct"); k++) {
-            if (types_same_name(&it->members[k]->name, &m->name) &&
-                same_qualifier(it, it->members[k], m)) {
+            if (types_same_name(&it->members[k]->name, &m->name)) {
                 sema_error_at(c, m->name_pos, "`%.*s` declares `%.*s` twice",
                               (int)it->name.length, it->name.text,
                               (int)m->name.length, m->name.text);

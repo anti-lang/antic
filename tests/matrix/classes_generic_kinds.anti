@@ -31,16 +31,14 @@ class Point
 	pub x: int = 0,
 }
 
-abstract class Named
+interface Named
 {
-	abstract fn name(self) -> int;
+	fn name(self) -> int;
 }
 
-class Twenty
+class Twenty implements Named
 {
-	implements nm: Named,
-
-	concrete fn name(self) -> int
+	pub fn name(self) -> int
 	{
 		return 20;
 	}

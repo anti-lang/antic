@@ -533,8 +533,7 @@ static bool global_ok(const struct ir_module *m, uint32_t g, bool optional)
 }
 
 /* Every global, function, aggregate and field a class record names
-   exists: its descriptors, tables and init, its aggregate, and the
-   aggregate and field of each subtable. */
+   exists: its descriptors, its table, its init and its aggregate. */
 static bool check_class(const struct ir_module *m, const struct ir_class *c,
                         struct text *errors)
 {
@@ -542,14 +541,7 @@ static bool check_class(const struct ir_module *m, const struct ir_class *c,
               global_ok(m, c->base, false) && global_ok(m, c->table, true) &&
               (c->init == IR_NO_INDEX || c->init < m->function_count) &&
               c->agg < m->agg_count;
-    size_t i;
 
-    for (i = 0; ok && i < c->subtable_count; i++) {
-        const struct ir_subtable *sub = &c->subtables[i];
-        ok = global_ok(m, sub->interface, false) &&
-             global_ok(m, sub->table, false) && sub->agg < m->agg_count &&
-             sub->field < m->aggs[sub->agg]->field_count;
-    }
     if (!ok) {
         text_append(errors, "class ");
         ir_name_append(errors, c->module, c->name);

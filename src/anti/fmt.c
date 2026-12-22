@@ -1016,8 +1016,7 @@ static bool last_ends_value(const struct emitter *e)
         return false;
     }
     if (e->tok2 != NULL && e->tok2->kind == PIECE_TOKEN &&
-        (e->tok2->token->kind == TOKEN_DOT ||
-         e->tok2->token->kind == TOKEN_COLON_COLON) &&
+        e->tok2->token->kind == TOKEN_DOT &&
         e->tok != NULL && e->tok->kind == PIECE_TOKEN) {
         return true;
     }
@@ -1031,8 +1030,7 @@ static bool last_ends_value(const struct emitter *e)
 static bool last_opens_value(const struct emitter *e)
 {
     if (e->tok2 != NULL && e->tok2->kind == PIECE_TOKEN &&
-        (e->tok2->token->kind == TOKEN_DOT ||
-         e->tok2->token->kind == TOKEN_COLON_COLON)) {
+        e->tok2->token->kind == TOKEN_DOT) {
         return false;
     }
     if (e->tok != NULL && e->tok->kind == PIECE_TOKEN &&
@@ -1136,7 +1134,6 @@ static bool space_before(const struct emitter *e, const struct piece *p)
     case TOKEN_LBRACKET:
     case TOKEN_DOT:
     case TOKEN_DOT_DOT:
-    case TOKEN_COLON_COLON:
         return false;
     case TOKEN_QUESTION:
         /* `p as? *Circle` keeps its space, and `?fn(int)` has none. */
@@ -1159,7 +1156,6 @@ static bool space_before(const struct emitter *e, const struct piece *p)
     case TOKEN_SEMICOLON:
     case TOKEN_RPAREN:
     case TOKEN_RBRACKET:
-    case TOKEN_COLON_COLON:
     case TOKEN_DOT:
     case TOKEN_DOT_DOT:
         return false;
@@ -2252,7 +2248,7 @@ static bool breaks_line(struct emitter *e, const struct piece_list *l,
     return true;
 }
 
-/* `union` after `fn`, `::` or `.` names a function, as the parser reads
+/* `union` after `fn` or `.` names a function, as the parser reads
    it, and is written as a name: no space before its `(` and no item
    brace after a statement that calls it. */
 static void name_unions(struct token_list *tokens)
@@ -2262,8 +2258,7 @@ static void name_unions(struct token_list *tokens)
     for (i = 1; i < tokens->count; i++) {
         enum token_kind before = tokens->items[i - 1].kind;
         if (tokens->items[i].kind == TOKEN_UNION &&
-            (before == TOKEN_FN || before == TOKEN_COLON_COLON ||
-             before == TOKEN_DOT)) {
+            (before == TOKEN_FN || before == TOKEN_DOT)) {
             tokens->items[i].kind = TOKEN_IDENT;
         }
     }

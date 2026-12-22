@@ -1,17 +1,16 @@
 //! A `?*Square` passes where a pointer to an interface of the class is expected
 //! once it is tested, and the message says so where it is not.
 
-abstract class Shape
+interface Shape
 {
-	abstract fn area(self) -> int;
+	fn area(self) -> int;
 }
 
-class Square
+class Square implements Shape
 {
-	implements shape: Shape,
 	pub side: int = 2,
 
-	concrete fn area(self) -> int
+	pub fn area(self) -> int
 	{
 		return self.side * self.side;
 	}

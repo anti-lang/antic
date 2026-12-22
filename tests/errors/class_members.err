@@ -1,12 +1,12 @@
-class_members.anti:125:19: error: `Own` declares `draw` twice
-class_members.anti:14:14: error: `operator fn index` is written `operator fn index(self, i: I) -> V`
-class_members.anti:29:14: error: `operator fn index` is written `operator fn index(self, i: I) -> V`
-class_members.anti:45:14: error: `operator fn set_index` is written `operator fn set_index(self, i: I, v: V)`
-class_members.anti:60:14: error: `operator fn set_index` is written `operator fn set_index(self, i: I, v: V)`
-class_members.anti:70:14: error: `operator fn hash` is written `operator fn hash(self) -> u64`
-class_members.anti:140:5: error: `Base` already has `n`
-class_members.anti:145:5: error: `Base` already has `m`
-class_members.anti:150:5: error: `Base` already has `LIMIT`
-class_members.anti:165:35: error: `out` of `concrete fn serialize` has type `?*Builder`, and `Object.serialize` takes `*Builder`
-class_members.anti:174:35: error: `out` of `concrete fn serialize` has type `*int`, and `Object.serialize` takes `*Builder`
-class_members.anti:183:35: error: `out` of `concrete fn serialize` has type `*Thing`, and `Object.serialize` takes `*Builder`
+class_members.anti:95:9: error: `Own` declares `draw` twice
+class_members.anti:13:14: error: `operator fn index` is written `operator fn index(self, i: I) -> V`
+class_members.anti:28:14: error: `operator fn index` is written `operator fn index(self, i: I) -> V`
+class_members.anti:44:14: error: `operator fn set_index` is written `operator fn set_index(self, i: I, v: V)`
+class_members.anti:59:14: error: `operator fn set_index` is written `operator fn set_index(self, i: I, v: V)`
+class_members.anti:69:14: error: `operator fn hash` is written `operator fn hash(self) -> u64`
+class_members.anti:110:5: error: `Base` already has `n`
+class_members.anti:115:5: error: `Base` already has `m`
+class_members.anti:120:5: error: `Base` already has `LIMIT`
+class_members.anti:135:35: error: `out` of `concrete fn serialize` has type `?*Builder`, and `Object.serialize` takes `*Builder`
+class_members.anti:144:35: error: `out` of `concrete fn serialize` has type `*int`, and `Object.serialize` takes `*Builder`
+class_members.anti:153:35: error: `out` of `concrete fn serialize` has type `*Thing`, and `Object.serialize` takes `*Builder`

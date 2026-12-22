@@ -3,8 +3,8 @@
 //! not: `grow` writes `n` after the literal wrote its default, and every call
 //! through a table after it reads the value that `grow` wrote. It gives the
 //! object to a function of C, whose body the compiler does not see. A call
-//! through the table of an interface sub-object and `is` read the table after
-//! that call as well.
+//! through a pointer to an interface and `is` read the table after that call as
+//! well.
 
 import anti.c;
 
@@ -13,9 +13,9 @@ extern fn printf(format: ?*byte, ...) -> c.int;
 /// A function of the runtime that changes nothing here.
 extern fn anti_rt_memory_kept(p: ?*Shape);
 
-abstract class Sized
+interface Sized
 {
-	abstract fn size(self) -> int;
+	fn size(self) -> int;
 }
 
 class Shape
@@ -28,16 +28,14 @@ class Shape
 	}
 }
 
-class Circle inherits Shape
+class Circle inherits Shape implements Sized
 {
-	implements sz: Sized,
-
 	concrete fn area(self) -> int
 	{
 		return self.n * 10;
 	}
 
-	concrete fn size(self) -> int
+	pub fn size(self) -> int
 	{
 		return self.n + 1000;
 	}

@@ -49,18 +49,16 @@ class Named<T> inherits Base<T>
 	}
 }
 
-abstract class Reader<T>
+interface Reader<T>
 {
-	abstract fn read(self) -> T;
+	fn read(self) -> T;
 }
 
-class Holder<T>
+class Holder<T> implements Reader<T>
 {
-	implements rd: Reader<T>,
-
 	pub v: T,
 
-	concrete fn read(self) -> T
+	pub fn read(self) -> T
 	{
 		return dup(self.v);
 	}

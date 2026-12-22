@@ -1,16 +1,14 @@
 //! A type parameter passes on to a generic function that asks for an interface
 //! where its own constraints name that interface.
 
-abstract class Shape
+interface Shape
 {
-	abstract fn area(self) -> int;
+	fn area(self) -> int;
 }
 
-class Square
+class Square implements Shape
 {
-	implements shape: Shape,
-
-	concrete fn area(self) -> int
+	pub fn area(self) -> int
 	{
 		return 4;
 	}

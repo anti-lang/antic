@@ -1,6 +1,6 @@
-//! A class implements two interfaces as named sub-objects. `&c` converts to a
-//! pointer of each, a function of each module-level helper calls through it,
-//! and the calls reach the one object.
+//! A class implements two interfaces. `&c` converts to a pointer of each, a
+//! function of each module-level helper calls through it, and the calls reach
+//! the one object.
 
 import anti.io;
 import anti.text;
@@ -11,34 +11,32 @@ fn say(s: str)
 	free(s.ptr);
 }
 
-abstract class Named
+interface Named
 {
-	abstract fn name(self) -> str;
+	fn name(self) -> str;
 }
 
-abstract class Counted
+interface Counted
 {
-	abstract fn count(self) -> int;
-	abstract fn bump(self);
+	fn count(self) -> int;
+	fn bump(self);
 }
 
-class Clicker
+class Clicker implements Named, Counted
 {
-	implements n: Named,
-	implements c: Counted,
 	pub clicks: int = 0,
 
-	concrete fn Named::name(self) -> str
+	pub fn name(self) -> str
 	{
 		return "clicker";
 	}
 
-	concrete fn Counted::count(self) -> int
+	pub fn count(self) -> int
 	{
 		return self.clicks;
 	}
 
-	concrete fn Counted::bump(self)
+	pub fn bump(self)
 	{
 		self.clicks += 1;
 	}

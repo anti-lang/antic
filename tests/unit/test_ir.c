@@ -1054,9 +1054,9 @@ static void verifier_sides(void)
     arena_free(&arena);
 }
 
-/* A class record names a global, a function, an aggregate or a field of
-   the module in every part: the descriptors, the tables and the init,
-   its aggregate, and the aggregate and field of each subtable. One class
+/* A class record names a global, a function or an aggregate of the module
+   in every part: the descriptors, the table, the init and its aggregate.
+   The record of an interface table names two globals. One class
    gets each wrong part and the others are whole, the last after the wrong
    ones. An init function in a module of no functions is past the list. */
 static void class_records(void)
@@ -1080,23 +1080,10 @@ static void class_records(void)
     c->descriptor = g;
     c->base = g;
     c->agg = agg;
-    ir_class_subtable(c, g, g, agg, 0);
 
     c = ir_class_add(&m, "main", "Shapeless");
     c->descriptor = g;
     c->base = g;
-
-    c = ir_class_add(&m, "main", "SubAggregate");
-    c->descriptor = g;
-    c->base = g;
-    c->agg = agg;
-    ir_class_subtable(c, g, g, agg + 1, 0);
-
-    c = ir_class_add(&m, "main", "SubField");
-    c->descriptor = g;
-    c->base = g;
-    c->agg = agg;
-    ir_class_subtable(c, g, g, agg, 1);
 
     c = ir_class_add(&m, "main", "Baseless");
     c->descriptor = g;
@@ -1115,41 +1102,29 @@ static void class_records(void)
     c->init = 0;
     c->agg = agg;
 
-    c = ir_class_add(&m, "main", "SubInterface");
-    c->descriptor = g;
-    c->base = g;
-    c->agg = agg;
-    ir_class_subtable(c, g + 1, g, agg, 0);
-
-    c = ir_class_add(&m, "main", "SubTable");
-    c->descriptor = g;
-    c->base = g;
-    c->agg = agg;
-    ir_class_subtable(c, g, g + 1, agg, 0);
-
     c = ir_class_add(&m, "main", "Later");
     c->descriptor = g;
     c->base = g;
     c->agg = agg;
 
+    ir_interface_table_add(&m, g, g);
+    ir_interface_table_add(&m, g + 1, g);
+    ir_interface_table_add(&m, g, g + 1);
+
     verified(&m,
              "class main.Shapeless names what the module does not hold\n"
-             "class main.SubAggregate names what the module does not "
-             "hold\n"
-             "class main.SubField names what the module does not hold\n"
              "class main.Baseless names what the module does not hold\n"
              "class main.Tableless names what the module does not hold\n"
              "class main.Uninitialized names what the module does not "
              "hold\n"
-             "class main.SubInterface names what the module does not "
-             "hold\n"
-             "class main.SubTable names what the module does not hold\n");
+             "an interface table names what the module does not hold\n"
+             "an interface table names what the module does not hold\n");
     ir_module_free(&m);
     arena_free(&arena);
 }
 
-/* A class record prints every flag and every list it holds: here the
-   flag `required` and a subtable. */
+/* A class record prints every flag it holds, here `required`. A table of
+   an interface has a line of its own. */
 static void class_printed(void)
 {
     struct arena arena = {0};
@@ -1171,13 +1146,13 @@ static void class_printed(void)
     c->descriptor = g;
     c->base = g;
     c->agg = agg;
-    ir_class_subtable(c, g, g, agg, 0);
+    ir_interface_table_add(&m, g, g);
     printed(&m, "type main.Shape = struct { x: i64 }\n"
                 "global main.descriptor size 8 align 8 bytes 00 00 00 00 00 "
                 "00 00 00\n"
                 "class main.Whole required descriptor @main.descriptor base "
-                "@main.descriptor implements @main.descriptor in "
-                "@main.descriptor\n");
+                "@main.descriptor\n"
+                "interface of @main.descriptor table @main.descriptor\n");
     verified(&m, "");
     ir_module_free(&m);
     arena_free(&arena);

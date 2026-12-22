@@ -3,11 +3,7 @@ square 3
 dot
 square 3
 size 9
-twice 18
 direct 9
-back 3
-same
 read 103
 other
-square 3
-sub 103 18
+same

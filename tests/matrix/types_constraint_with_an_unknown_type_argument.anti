@@ -1,14 +1,14 @@
 //! A constraint whose type argument names no type gets the message on the type
 //! alone.
 
-abstract class Into<T>
+interface Into<T>
 {
-	abstract fn into(self) -> int;
+	fn into(self) -> int;
 }
 
-class Whole inherits Into<int>
+class Whole implements Into<int>
 {
-	concrete fn into(self) -> int
+	pub fn into(self) -> int
 	{
 		return 1;
 	}

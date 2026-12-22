@@ -1,10 +1,9 @@
-//! `is`, `as` and `as?` on a pointer to a base and on a pointer to an
-//! interface, and `==` and `!=` on two pointers of one chain, in each of these
+//! `is`, `as` and `as?` on a pointer to a base, and `==` and `!=` on two
+//! pointers of one chain and on two pointers to an interface, in each of these
 //! places: function, method, loop body, switch arm, if let, defer, catch
 //! handler, closure, worker, generic body, a class at module level. Each place
 //! is a function of its own, and the program prints one line per place and
-//! input. A square is reached as a `*Shape` and as a `*Named`, and both lead
-//! back to it.
+//! input. A square is reached as a `*Shape` and as a `*Named`.
 
 import anti.c;
 import anti.lang;
@@ -34,21 +33,19 @@ abstract class Shape
 	}
 }
 
-abstract class Named
+interface Named
 {
-	abstract fn name(self) -> int;
+	fn name(self) -> int;
 }
 
-class Square inherits Shape
+class Square inherits Shape implements Named
 {
-	implements nm: Named,
-
 	concrete fn area(self) -> int
 	{
 		return self.side * self.side;
 	}
 
-	concrete fn name(self) -> int
+	pub fn name(self) -> int
 	{
 		return self.side + 100;
 	}
@@ -70,6 +67,7 @@ fn in_function(e: *Env, k: int) -> int
 	let shape: *Shape = &sq;
 	let other: *Shape = &ci;
 	let named: *Named = &sq;
+	let again: *Named = &sq;
 	if shape is *Square {
 		acc += 1;
 	}
@@ -82,11 +80,11 @@ fn in_function(e: *Env, k: int) -> int
 	if found == none {
 		acc += 2000;
 	}
-	let whole = named as *Square;
+	let whole = shape as *Square;
 	if whole == shape {
 		acc += 10000;
 	}
-	if named == shape {
+	if named == again {
 		acc += 100000;
 	}
 	if other != shape {
@@ -107,6 +105,7 @@ class Host
 		let shape: *Shape = &sq;
 		let other: *Shape = &ci;
 		let named: *Named = &sq;
+		let again: *Named = &sq;
 		if shape is *Square {
 			acc += 1;
 		}
@@ -119,11 +118,11 @@ class Host
 		if found == none {
 			acc += 2000;
 		}
-		let whole = named as *Square;
+		let whole = shape as *Square;
 		if whole == shape {
 			acc += 10000;
 		}
-		if named == shape {
+		if named == again {
 			acc += 100000;
 		}
 		if other != shape {
@@ -143,6 +142,7 @@ fn in_loop(e: *Env, k: int) -> int
 		let shape: *Shape = &sq;
 		let other: *Shape = &ci;
 		let named: *Named = &sq;
+		let again: *Named = &sq;
 		if shape is *Square {
 			acc += 1;
 		}
@@ -155,11 +155,11 @@ fn in_loop(e: *Env, k: int) -> int
 		if found == none {
 			acc += 2000;
 		}
-		let whole = named as *Square;
+		let whole = shape as *Square;
 		if whole == shape {
 			acc += 10000;
 		}
-		if named == shape {
+		if named == again {
 			acc += 100000;
 		}
 		if other != shape {
@@ -180,6 +180,7 @@ fn in_arm(e: *Env, k: int) -> int
 			let shape: *Shape = &sq;
 			let other: *Shape = &ci;
 			let named: *Named = &sq;
+			let again: *Named = &sq;
 			if shape is *Square {
 				acc += 1;
 			}
@@ -192,11 +193,11 @@ fn in_arm(e: *Env, k: int) -> int
 			if found == none {
 				acc += 2000;
 			}
-			let whole = named as *Square;
+			let whole = shape as *Square;
 			if whole == shape {
 				acc += 10000;
 			}
-			if named == shape {
+			if named == again {
 				acc += 100000;
 			}
 			if other != shape {
@@ -224,6 +225,7 @@ fn in_if_let(e: *Env, start: int) -> int
 		let shape: *Shape = &sq;
 		let other: *Shape = &ci;
 		let named: *Named = &sq;
+		let again: *Named = &sq;
 		if shape is *Square {
 			acc += 1;
 		}
@@ -236,11 +238,11 @@ fn in_if_let(e: *Env, start: int) -> int
 		if found == none {
 			acc += 2000;
 		}
-		let whole = named as *Square;
+		let whole = shape as *Square;
 		if whole == shape {
 			acc += 10000;
 		}
-		if named == shape {
+		if named == again {
 			acc += 100000;
 		}
 		if other != shape {
@@ -262,6 +264,7 @@ fn in_defer(e: *Env, k: int, out: *int)
 		let shape: *Shape = &sq;
 		let other: *Shape = &ci;
 		let named: *Named = &sq;
+		let again: *Named = &sq;
 		if shape is *Square {
 			acc += 1;
 		}
@@ -274,11 +277,11 @@ fn in_defer(e: *Env, k: int, out: *int)
 		if found == none {
 			acc += 2000;
 		}
-		let whole = named as *Square;
+		let whole = shape as *Square;
 		if whole == shape {
 			acc += 10000;
 		}
-		if named == shape {
+		if named == again {
 			acc += 100000;
 		}
 		if other != shape {
@@ -302,6 +305,7 @@ fn in_catch(e: *Env, k: int) -> int
 		let shape: *Shape = &sq;
 		let other: *Shape = &ci;
 		let named: *Named = &sq;
+		let again: *Named = &sq;
 		if shape is *Square {
 			acc += 1;
 		}
@@ -314,11 +318,11 @@ fn in_catch(e: *Env, k: int) -> int
 		if found == none {
 			acc += 2000;
 		}
-		let whole = named as *Square;
+		let whole = shape as *Square;
 		if whole == shape {
 			acc += 10000;
 		}
-		if named == shape {
+		if named == again {
 			acc += 100000;
 		}
 		if other != shape {
@@ -342,6 +346,7 @@ fn in_closure(e: *Env, start: int) -> int
 		let shape: *Shape = &sq;
 		let other: *Shape = &ci;
 		let named: *Named = &sq;
+		let again: *Named = &sq;
 		if shape is *Square {
 			acc += 1;
 		}
@@ -354,11 +359,11 @@ fn in_closure(e: *Env, start: int) -> int
 		if found == none {
 			acc += 2000;
 		}
-		let whole = named as *Square;
+		let whole = shape as *Square;
 		if whole == shape {
 			acc += 10000;
 		}
-		if named == shape {
+		if named == again {
 			acc += 100000;
 		}
 		if other != shape {
@@ -376,6 +381,7 @@ worker fn in_worker(k: int) -> int
 	let shape: *Shape = &sq;
 	let other: *Shape = &ci;
 	let named: *Named = &sq;
+	let again: *Named = &sq;
 	if shape is *Square {
 		acc += 1;
 	}
@@ -388,11 +394,11 @@ worker fn in_worker(k: int) -> int
 	if found == none {
 		acc += 2000;
 	}
-	let whole = named as *Square;
+	let whole = shape as *Square;
 	if whole == shape {
 		acc += 10000;
 	}
-	if named == shape {
+	if named == again {
 		acc += 100000;
 	}
 	if other != shape {
@@ -417,6 +423,7 @@ fn in_generic<T>(e: *Env, k: int) -> int
 	let shape: *Shape = &sq;
 	let other: *Shape = &ci;
 	let named: *Named = &sq;
+	let again: *Named = &sq;
 	if shape is *Square {
 		acc += 1;
 	}
@@ -429,11 +436,11 @@ fn in_generic<T>(e: *Env, k: int) -> int
 	if found == none {
 		acc += 2000;
 	}
-	let whole = named as *Square;
+	let whole = shape as *Square;
 	if whole == shape {
 		acc += 10000;
 	}
-	if named == shape {
+	if named == again {
 		acc += 100000;
 	}
 	if other != shape {
@@ -454,6 +461,7 @@ class Inner
 		let shape: *Shape = &sq;
 		let other: *Shape = &ci;
 		let named: *Named = &sq;
+		let again: *Named = &sq;
 		if shape is *Square {
 			acc += 1;
 		}
@@ -466,11 +474,11 @@ class Inner
 		if found == none {
 			acc += 2000;
 		}
-		let whole = named as *Square;
+		let whole = shape as *Square;
 		if whole == shape {
 			acc += 10000;
 		}
-		if named == shape {
+		if named == again {
 			acc += 100000;
 		}
 		if other != shape {

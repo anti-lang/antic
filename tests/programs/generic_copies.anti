@@ -147,16 +147,16 @@ class IntBox inherits Box<int>
 	}
 }
 
-abstract class Measured
+interface Measured
 {
-	pub abstract fn area(self) -> int;
+	fn area(self) -> int;
 }
 
-class Square inherits Measured
+class Square implements Measured
 {
 	pub side: int,
 
-	concrete fn area(self) -> int
+	pub fn area(self) -> int
 	{
 		return self.side * self.side;
 	}

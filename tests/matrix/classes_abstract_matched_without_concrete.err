@@ -1,1 +1,1 @@
-classes_abstract_matched_without_concrete.anti:12:9: error: `name` of `C` matches an abstract function and needs `concrete`
+classes_abstract_matched_without_concrete.anti:10:9: error: `C.name` replaces `Named.name` and needs `concrete`

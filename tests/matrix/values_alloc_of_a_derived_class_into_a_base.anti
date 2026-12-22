@@ -1,17 +1,17 @@
 //! `alloc T(args)` of a class below the class that the `let` names takes the
 //! memory of the class it builds. The `let` names a `*T` and a `?*T` of the
 //! base, and the call holds a handler or none. A `let` of an interface the
-//! class implements holds the sub-object. A build with the memory checks stops
-//! a write past the memory of the base.
+//! class implements holds the object and its table. A build with the memory
+//! checks stops a write past the memory of the base.
 
 import anti.c;
 import anti.lang;
 
 extern fn printf(format: ?*byte, ...) -> c.int;
 
-abstract class Counter
+interface Counter
 {
-	abstract fn add(self, n: int) -> int;
+	fn add(self, n: int) -> int;
 }
 
 class Base
@@ -19,9 +19,8 @@ class Base
 	pub n: int = 0,
 }
 
-class Counts inherits Base
+class Counts inherits Base implements Counter
 {
-	implements counter: Counter,
 	pub a: int = 0,
 
 	fn construct(self, k: int)
@@ -29,7 +28,7 @@ class Counts inherits Base
 		self.a = k;
 	}
 
-	concrete fn Counter::add(self, n: int) -> int
+	pub fn add(self, n: int) -> int
 	{
 		return self.a + n;
 	}

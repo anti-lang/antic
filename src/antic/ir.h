@@ -466,21 +466,6 @@ enum ir_class_flag {
     IR_CLASS_REQUIRED = 2           /* an inline class field no default fills */
 };
 
-/* The table of one interface sub-object of a concrete class, the ones it
-   inherits among them.
-
-   DESIGN: the sub-object of an interface sits at a field of the class
-   that declares it. The aggregate and the index give its offset. A pass
-   over the whole program then converts a pointer to the class into a
-   pointer to the interface, without the types. */
-struct ir_subtable {
-    uint32_t interface;             /* the global of the interface's
-                                       descriptor */
-    uint32_t table;                 /* the global of the table */
-    uint32_t agg;                   /* the aggregate of the sub-object */
-    uint32_t field;                 /* its field of that aggregate */
-};
-
 /* A class record. The descriptor, the base's descriptor and the tables
    are globals. The table of an abstract class is IR_NO_INDEX. The init
    function sets the tables of an object, writes the defaults and runs
@@ -494,8 +479,6 @@ struct ir_class {
     uint32_t table;
     uint32_t init;                  /* a function, or IR_NO_INDEX */
     uint32_t agg;                   /* its aggregate */
-    struct ir_subtable *subtables;
-    size_t subtable_count;
 };
 
 /* The table that a type has for an interface it implements. The calls
@@ -678,8 +661,6 @@ void ir_block_free(struct ir_block *b);
 /* Release the blocks and the temporaries of f and leave their counts and
    capacities at 0, so f takes new ones afterwards. */
 void ir_function_free_body(struct ir_function *f);
-/* Release the lists of a class record and leave them empty. */
-void ir_class_free(struct ir_class *c);
 
 /* Release the body and the parameters of f, as ir_function_free_body does
    for the body. The optimizer uses both for functions it removes. */
@@ -836,12 +817,6 @@ struct ir_global *ir_global_add_value(struct ir_module *m, const char *module,
 /* Add the record of a class with no tables, no base and no fields. */
 struct ir_class *ir_class_add(struct ir_module *m, const char *module,
                               const char *name);
-
-/* Add to c the table of an interface sub-object: the global of the
-   interface's descriptor, the global of the table, and the aggregate and
-   the field of the sub-object. */
-void ir_class_subtable(struct ir_class *c, uint32_t interface,
-                       uint32_t table, uint32_t agg, uint32_t field);
 
 /* Add to m the record of a table of an interface: the global of the
    interface and the global of the table. */

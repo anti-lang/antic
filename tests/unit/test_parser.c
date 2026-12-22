@@ -799,12 +799,10 @@ void test_parser(void)
     }
 
     /* A class names its base in its header. The body opens with the
-       interfaces it implements. Then come the
        fields with their visibility and defaults, then the constants and
        the functions. */
     parses_to("class Circle inherits Shape\n"
               "{\n"
-              "    implements ser: Serializable,\n"
               "    r: f32 = 1.0,\n"
               "    pub label: str,\n"
               "    n: int,\n"
@@ -822,13 +820,10 @@ void test_parser(void)
               "\n"
               "    operator fn add(self, o: Circle) -> Circle {}\n"
               "\n"
-              "    concrete fn Serializable::serialize(self) {}\n"
+              "    concrete fn serialize(self) {}\n"
               "}\n",
               "class_decl Circle\n"
               "  inherits Shape\n"
-              "  field ser\n"
-              "    type Serializable\n"
-              "    implements\n"
               "  field r\n"
               "    type f32\n"
               "    default\n"
@@ -864,7 +859,7 @@ void test_parser(void)
               "      type Circle\n"
               "    block\n"
               "  pub function serialize\n"
-              "    concrete Serializable\n"
+              "    concrete\n"
               "    self\n"
               "    block\n");
     /* A module variable, public or private, by `P-5`. */

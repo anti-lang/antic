@@ -1,6 +1,6 @@
 //! `alloc(Square, 2)` converted to a pointer to an interface of the class where
 //! it stands, beside a `?*Square` of `none`. The raw form gives `?*T`, and the
-//! conversion moves a pointer that is not `none` to its sub-object and keeps
+//! conversion puts the table beside a pointer that is not `none` and keeps
 //! `none`. The elements have zero tables and are never used, so the program
 //! frees nothing and runs in release mode alone.
 
@@ -8,20 +8,18 @@ import anti.c;
 
 extern fn printf(fmt: ?*byte, ...) -> c.int;
 
-abstract class Shape
+interface Shape
 {
-	abstract fn area(self) -> int;
+	fn area(self) -> int;
 }
 
-class Square
+class Square implements Shape
 {
 	pub tag: int = 0,
 
-	implements sh: Shape,
-
 	pub side: int = 1,
 
-	concrete fn area(self) -> int
+	pub fn area(self) -> int
 	{
 		return self.side;
 	}

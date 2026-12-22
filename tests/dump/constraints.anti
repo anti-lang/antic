@@ -2,16 +2,16 @@
 // them where it is used: hooks, interfaces, both joined with `+` and a
 // parameter without constraints.
 
-abstract class Shape
+interface Shape
 {
-	pub abstract fn area(self) -> f32;
+	fn area(self) -> f32;
 }
 
-class Square inherits Shape
+class Square implements Shape
 {
 	pub side: f32,
 
-	concrete fn area(self) -> f32
+	pub fn area(self) -> f32
 	{
 		return self.side * self.side;
 	}

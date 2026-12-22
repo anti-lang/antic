@@ -35,7 +35,7 @@ const struct anti_descriptor *const anti_lang_Object_ancestors[1] = {
 
 const struct anti_descriptor anti_lang_Object_descriptor = {
     object_name, 6, NULL, (int64_t)sizeof(struct anti_object), 0,
-    anti_lang_Object_ancestors, 0, NULL, 0, 0, NULL,
+    anti_lang_Object_ancestors, 0, NULL, 0, NULL,
     &anti_rt_lang_module
 };
 
@@ -46,19 +46,8 @@ const struct anti_descriptor *anti_rt_descriptor(const void *object)
     return o == NULL || o->table == NULL ? NULL : o->table[0];
 }
 
-/* DESIGN: a pointer to an interface sub-object points into the middle of
-   an object. The descriptor of that sub-object's table records how far,
-   so every operation that reads the whole object starts here. A class
-   pointer has zero there and comes back unchanged. */
-void *anti_rt_object_of(void *object)
-{
-    const struct anti_descriptor *d = anti_rt_descriptor(object);
-
-    return d == NULL ? object : (char *)object - d->offset;
-}
-
-/* The start of the object, once its table is known to be set. type is
-   the class the program holds it as, and the trap names it. */
+/* The object, once its table is known to be set. type is the class the
+   program holds it as, and the trap names it. */
 static void *checked_object(void *object, const struct anti_descriptor *type)
 {
     const struct anti_object *o = object;
@@ -69,7 +58,7 @@ static void *checked_object(void *object, const struct anti_descriptor *type)
         }
         anti_rt_table_unset(type->name, type->name_length);
     }
-    return anti_rt_object_of(object);
+    return object;
 }
 
 struct anti_text anti_lang_Object_type_name(struct anti_object *self)
@@ -604,7 +593,7 @@ static void put_value(struct anti_builder *b, const void *bytes,
         if (value == NULL) {
             put(b, "null");
         } else if (owned && ANTI_TYPE_ELEMENT(type) == ANTI_TYPE_CLASS) {
-            serialize_object(b, anti_rt_object_of(value));
+            serialize_object(b, value);
         } else if (owned && t == ANTI_TYPE_PTR &&
                    anti_rt_element_walked(type, d)) {
             put_value(b, value, anti_rt_pointee_type(type, d), d, 0);
@@ -920,7 +909,7 @@ static void show_value(struct anti_builder *b, void *bytes, int64_t type,
             put(b, "none");
         } else if (t == ANTI_TYPE_PTR &&
                    ANTI_TYPE_ELEMENT(type) == ANTI_TYPE_CLASS) {
-            show_object(b, anti_rt_object_of(value));
+            show_object(b, value);
         } else if (t == ANTI_TYPE_PTR && anti_rt_element_walked(type, d)) {
             show_value(b, value, anti_rt_pointee_type(type, d), d, 0);
         } else {

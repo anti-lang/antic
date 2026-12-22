@@ -87,7 +87,6 @@ static const struct kind_info kinds[TOKEN_KIND_COUNT] = {
     [TOKEN_COMMA] = {",", CAT_SYMBOL},
     [TOKEN_SEMICOLON] = {";", CAT_SYMBOL},
     [TOKEN_COLON] = {":", CAT_SYMBOL},
-    [TOKEN_COLON_COLON] = {"::", CAT_SYMBOL},
     [TOKEN_DOT] = {".", CAT_SYMBOL},
     [TOKEN_DOT_DOT] = {"..", CAT_SYMBOL},
     [TOKEN_ELLIPSIS] = {"...", CAT_SYMBOL},

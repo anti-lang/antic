@@ -178,7 +178,7 @@ static enum walk_iface walk_iface(const struct type *t)
 {
     const struct type *g = t != NULL ? t->generic : NULL;
 
-    if (g == NULL || g->kind != TYPE_CLASS ||
+    if (g == NULL || g->kind != TYPE_INTERFACE ||
         !sema_name_is(&g->module, COLLECTION_MODULE) ||
         t->args == NULL || t->args[0] == NULL) {
         return WALK_NONE;
@@ -243,8 +243,7 @@ static void add_constraint(struct checker *c, struct type *p,
             return;
         }
     }
-    if (t == NULL || (t->kind != TYPE_INTERFACE &&
-                      (t->kind != TYPE_CLASS || !t->has_abstract))) {
+    if (t == NULL || t->kind != TYPE_INTERFACE) {
         sema_error_at(c, r->pos, "`%.*s` is no hook of the operator table, no "
                       "interface and no constraint",
                       (int)r->name.length, r->name.text);
@@ -420,7 +419,7 @@ static bool meets_iface(struct checker *c, struct type *t,
     }
     if (t->kind == TYPE_PARAM) {
         for (i = 0; i < t->iface_count; i++) {
-            if (sema_descends_from(t->ifaces[i], iface)) {
+            if (t->ifaces[i] == iface) {
                 return true;
             }
         }
@@ -428,14 +427,10 @@ static bool meets_iface(struct checker *c, struct type *t,
     }
     /* DESIGN: a pointer to a struct or a class meets the interfaces of
        its type, by `G-4` of docs/v2-spec.md. */
-    if (iface->kind == TYPE_INTERFACE) {
-        if (t->kind == TYPE_POINTER && !t->nullable) {
-            t = t->element;
-        }
-        return types_implements(t, iface) != NULL;
+    if (t->kind == TYPE_POINTER && !t->nullable) {
+        t = t->element;
     }
-    return t->kind == TYPE_CLASS && (sema_descends_from(t, iface) ||
-                                     sema_implemented_in(t, iface));
+    return types_implements(t, iface) != NULL;
 }
 
 /* Whether t meets the closed set of `Float` where p asks for it: an
@@ -1568,9 +1563,15 @@ static void unify(struct type *param, struct type *arg,
 
 /* The copy of the generic g that the type t, or the type a pointer t
    points to, is or inherits, or NULL. Inside the body of g a value of it
-   has g itself as its type, which this gives as well. */
+   has g itself as its type, which this gives as well. An interface stands
+   alone, with no chain. */
 struct type *sema_copy_in_chain(struct type *t, const struct type *g)
 {
+    struct type *at = t != NULL && t->kind == TYPE_POINTER ? t->element : t;
+
+    if (at != NULL && at->kind == TYPE_INTERFACE) {
+        return at == g || at->generic == g ? at : NULL;
+    }
     for (t = t != NULL ? sema_struct_of(t) : NULL; t != NULL;
          t = t->kind == TYPE_CLASS ? t->base : NULL) {
         if (t == g || t->generic == g) {

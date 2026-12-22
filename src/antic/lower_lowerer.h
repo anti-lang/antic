@@ -12,9 +12,11 @@
    - lower_pattern.c pattern literals and the constructor that compiles
      them.
    - lower_class.c the functions lowering writes for a class: its init,
-     `construct` and the thunks.
+     `construct`.
    - lower_desc.c the descriptors, the tables and the records of classes,
      structs and interfaces.
+   - lower_interface.c pointers to interfaces and the tables a type has
+     for the interfaces it implements.
    - lower_expr.c expressions and calls.
    - lower_error.c the error channel of calls and `fail`.
    - lower_stmt.c statements, loops and the exits of a block.
@@ -405,13 +407,8 @@ void lower_patterns_start(struct lowerer *l);
 /* lower_class.c */
 
 struct ir_block *lower_when_made(struct lowerer *l, struct ir_operand p);
-struct ir_function *lower_reach_thunk(struct lowerer *l,
-                                      const struct struct_field *sub,
-                                      const struct symbol *sym);
 void lower_run_construct(struct lowerer *l, const struct type *t,
                          struct ir_operand dest);
-void lower_store_interface_tables(struct lowerer *l, const struct type *t,
-                                  struct ir_operand dest);
 bool lower_has_default(const struct struct_field *field);
 void lower_store_field_default(struct lowerer *l, const struct type *owner,
                                size_t i, struct ir_operand object);
@@ -421,10 +418,6 @@ struct ir_operand lower_construct(struct lowerer *l,
 void lower_class_init(struct lowerer *l, const struct item *it);
 const struct item *lower_find_member_fn(const struct type *t,
                                         const struct name *name);
-struct ir_function *lower_interface_thunk(struct lowerer *l,
-                                          const struct type *t,
-                                          const struct struct_field *sub,
-                                          const struct item *fn);
 
 /* lower_desc.c */
 
@@ -447,8 +440,52 @@ struct ir_global *lower_module_descriptor(struct lowerer *l,
                                           const char *module);
 uint32_t lower_class_depth(const struct type *t);
 
-/* lower_interface.c: a pointer to an interface, two words, and the table
-   that a type has for each interface it implements. */
+/* The entry of the table of the class t that holds its table for the
+   interface iface, as lower_table_index gives the entry of a function, and
+   the record of a read of it, as lower_note_table_read. */
+size_t lower_interface_index(const struct type *t, const struct type *iface);
+void lower_note_interface_read(struct lowerer *l, const struct type *t,
+                               const struct type *iface, size_t slot);
+/* DESIGN: the end of the name of a part the compiler writes for a class,
+   `<Class>.<part>:written`. The init of the class, its table, its
+   descriptor and the rest of its data carry it. A function and a static
+   of the class are `<Class>.<name>`, and a name a program writes holds a
+   `:` nowhere. No member of a class then takes the name of a part, as
+   `pub fn init(self)` took that of the init before (T209). The teardown
+   and the copy keep `<Class>.<entry>`: each fills the
+   entry of the root's table of its name, which a class declares only as
+   that entry, and a chain that declares `copy` gets `copy:written`. */
+#define LOWER_WRITTEN IR_WRITTEN
+/* Append to out the name of the part `part` of class t. */
+void lower_class_part(struct text *out, const struct type *t,
+                      const char *part);
+struct ir_global *lower_class_global(struct lowerer *l, const struct type *t,
+                                     const char *suffix, char **module_out,
+                                     char **name_out);
+size_t lower_own_fields(const struct type *t);
+struct ir_global *lower_class_descriptor(struct lowerer *l,
+                                         const struct type *t);
+struct ir_global *lower_struct_descriptor(struct lowerer *l,
+                                          const struct type *t);
+bool lower_has_body(const struct item *fn);
+struct ir_function *lower_class_function(struct lowerer *l,
+                                         const struct type *t,
+                                         const char *part);
+const struct item *lower_level_fn(const struct type *t,
+                                  const struct name *name);
+const struct item *lower_declared_copy(const struct type *t);
+/* The copy the compiler writes for the class t, which fills the copy
+   entry of its table and runs the `copy` its chain declares last. */
+struct ir_function *lower_written_copy(struct lowerer *l,
+                                       const struct type *t);
+struct ir_global *lower_class_table(struct lowerer *l, const struct type *t);
+bool lower_defines(const struct lowerer *l, const struct type *t,
+                   const char *module);
+struct ir_operand lower_static_descriptor(struct lowerer *l,
+                                          const struct type *t);
+void lower_class_record(struct lowerer *l, const struct item *it);
+
+/* lower_interface.c */
 
 /* The global that stands for the interface t. A call through a pointer to
    it and each table of it name the global, so the passes over the whole
@@ -481,64 +518,6 @@ struct ir_operand lower_interface_entry(struct lowerer *l,
    behind an interface pointer. */
 const struct ir_function *lower_interface_signature(struct lowerer *l,
                                                     const struct type *fn);
-/* The entry of the table of the class t that holds its table for the
-   interface iface, as lower_table_index gives the entry of a function, and
-   the record of a read of it, as lower_note_table_read. */
-size_t lower_interface_index(const struct type *t, const struct type *iface);
-void lower_note_interface_read(struct lowerer *l, const struct type *t,
-                               const struct type *iface, size_t slot);
-/* DESIGN: the end of the name of a part the compiler writes for a class,
-   `<Class>.<part>:written`. The init of the class, its table, its
-   descriptor and the rest of its data carry it. A function and a static
-   of the class are `<Class>.<name>`, and a name a program writes holds a
-   `:` nowhere. No member of a class then takes the name of a part, as
-   `pub fn init(self)` took that of the init before (T209). The teardown
-   and the copy keep `<Class>.<entry>`: each fills the
-   entry of the root's table of its name, which a class declares only as
-   that entry, and a chain that declares `copy` gets `copy:written`. */
-#define LOWER_WRITTEN IR_WRITTEN
-/* Append to out the name of the part `part` of class t. */
-void lower_class_part(struct text *out, const struct type *t,
-                      const char *part);
-/* DESIGN: a part of the sub-object of the interface field `s` of a class
-   is `<Class>.s:<part>`: its table `Circle.dr:table:written`, its
-   descriptor and the thunk `Circle.dr:draw.thunk`. The `:` after the field
-   kept them apart from the parts of a type that v1 nested in the class
-   under the name of the field (T216). v2 nests no type, and no other name
-   takes that place. The `:` stays until Eddie decides, since a change
-   moves the symbol of every such part. */
-#define LOWER_SUB_PART ":"
-/* Append to out `<field>:`, which every part of the sub-object of the
-   field sub starts with. */
-void lower_sub_object(struct text *out, const struct struct_field *sub);
-struct ir_global *lower_class_global(struct lowerer *l, const struct type *t,
-                                     const char *suffix, char **module_out,
-                                     char **name_out);
-size_t lower_own_fields(const struct type *t);
-struct ir_global *lower_class_descriptor(struct lowerer *l,
-                                         const struct type *t);
-struct ir_global *lower_struct_descriptor(struct lowerer *l,
-                                          const struct type *t);
-bool lower_has_body(const struct item *fn);
-struct ir_function *lower_class_function(struct lowerer *l,
-                                         const struct type *t,
-                                         const char *part);
-const struct item *lower_level_fn(const struct type *t,
-                                  const struct name *name);
-const struct item *lower_declared_copy(const struct type *t);
-/* The copy the compiler writes for the class t, which fills the copy
-   entry of its table and runs the `copy` its chain declares last. */
-struct ir_function *lower_written_copy(struct lowerer *l,
-                                       const struct type *t);
-struct ir_global *lower_class_table(struct lowerer *l, const struct type *t);
-struct ir_global *lower_interface_table(struct lowerer *l,
-                                        const struct type *t,
-                                        const struct struct_field *sub);
-bool lower_defines(const struct lowerer *l, const struct type *t,
-                   const char *module);
-struct ir_operand lower_static_descriptor(struct lowerer *l,
-                                          const struct type *t);
-void lower_class_record(struct lowerer *l, const struct item *it);
 
 /* lower_expr.c */
 
@@ -582,10 +561,14 @@ void lower_drop_arguments(struct lowerer *l, const struct symbol *sym,
                           const struct ir_operand *values, size_t count,
                           size_t first);
 
-/* The class pointer v of e moved to the interface sub-object that
-   e->to_iface names. Where may_be_none holds, `none` stays `none`. */
-struct ir_operand lower_to_interface(struct lowerer *l, const struct expr *e,
-                                    struct ir_operand v, bool may_be_none);
+/* Whether the expression is an `alloc T(args)` whose error a handler
+   takes. */
+bool lower_is_handled_alloc(const struct expr *e);
+
+/* Lower that `alloc` into the word at slot, which receives the new object
+   or what the handler yields. */
+void lower_alloc_into(struct lowerer *l, const struct expr *e,
+                      struct ir_operand slot);
 
 /* lower_error.c */
 
@@ -597,18 +580,6 @@ struct ir_operand lower_handled_operand(struct lowerer *l,
 void lower_handle_error(struct lowerer *l, const struct expr *call,
                         struct ir_operand err, struct ir_operand out,
                         bool has_out, struct ir_operand release);
-/* lower_handle_error, and where converts moves to an interface, the
-   move of the pointer in out on the success path alone. */
-void lower_handle_converted(struct lowerer *l, const struct expr *call,
-                            struct ir_operand err, struct ir_operand out,
-                            bool has_out, struct ir_operand release,
-                            const struct expr *converts);
-/* Move the pointer in slot to the sub-object of the interface value
-   converts to. */
-void lower_convert_in_place(struct lowerer *l, const struct expr *value,
-                            struct ir_operand slot);
-/* Whether e converts to its interface in its slot. */
-bool lower_converts_in_place(const struct expr *e);
 bool lower_is_handled_call(const struct expr *e);
 void lower_fail(struct lowerer *l, const struct stmt *s);
 

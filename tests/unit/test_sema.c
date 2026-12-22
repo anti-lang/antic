@@ -589,19 +589,13 @@ void test_sema(void)
             "`Pet` already has `tag`");
 
     /* A `concrete fn` takes the signature of the entry it fills, `own`
-       included, from the base chain, from an interface and through a
-       qualifier. errors/concrete_signature.anti holds the refusals. */
+       included, from the base chain. errors/concrete_signature.anti holds the refusals. */
     accepts("class Point { pub x: int = 0 }\n"
             "abstract class Shape { abstract fn area(self, k: int) -> int;\n"
             "    abstract fn take(self, own p: ?*Point); }\n"
-            "abstract class Named { abstract fn label(self, k: i32) -> i32;\n"
-            "    abstract fn size(self) -> int; }\n"
-            "class Square inherits Shape { implements n: Named,\n"
+            "class Square inherits Shape {\n"
             "    concrete fn area(self, k: int) -> int { return k; }\n"
-            "    concrete fn take(self, own p: ?*Point) { }\n"
-            "    concrete fn size(self) -> int { return 1; }\n"
-            "    concrete fn Named::label(self, k: i32) -> i32 "
-            "{ return k; } }\n");
+            "    concrete fn take(self, own p: ?*Point) { } }\n");
     rejects("abstract class Shape { abstract fn area(self, k: int) -> int; }\n"
             "class Square inherits Shape {\n"
             "    concrete fn area(self, k: i32) -> int { return 0; } }\n", 3,

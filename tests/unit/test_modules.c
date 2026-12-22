@@ -321,7 +321,7 @@ static const char scale_source[] = "pub const SCALE: u64 = 6;\n"
 
 /* The library file of scale_source, byte by byte. */
 static const uint8_t scale_antl[] = {
-    'A', 'N', 'T', 'L', 146, 0, 0, 0,               /* magic, version */
+    'A', 'N', 'T', 'L', 147, 0, 0, 0,               /* magic, version */
     5, 0, 0, 0, 's', 'c', 'a', 'l', 'e',            /* package name */
     5, 0, 0, 0, '0', '.', '0', '.', '0',            /* package version */
     0, 0, 0, 0,                                     /* dependencies */
@@ -467,7 +467,7 @@ static void round_trip(void)
                   "type [2]anti.rt.Field = array 2 of anti.rt.Field\n"
                   "type vec.Hidden = struct { v: vec.V2, next: ptr }\n"
                   "extern fn anti_rt_alloc_aligned(i64, i64, i64, i64) -> ptr\n"
-                  "global vec.V2.descriptor anti.rt.Descriptor { @vec.1, i64 2, ptr 0, size_of vec.V2, i64 0, ptr 0, i64 2, @vec.V2.fields, i64 0, i64 0, ptr 0, ptr 0 }\n"
+                  "global vec.V2.descriptor anti.rt.Descriptor { @vec.1, i64 2, ptr 0, size_of vec.V2, i64 0, ptr 0, i64 2, @vec.V2.fields, i64 0, ptr 0, ptr 0 }\n"
                   "global vec.1 size 3 align 1 bytes 56 32 00\n"
                   "global vec.2 size 2 align 1 bytes 78 00\n"
                   "global vec.3 size 2 align 1 bytes 79 00\n"
@@ -475,7 +475,7 @@ static void round_trip(void)
                   "@vec.2, i64 1, offset_of vec.V2.x, i64 6, i64 0, ptr 0 }, "
                   "anti.rt.Field { @vec.3, i64 1, offset_of vec.V2.y, i64 6, "
                   "i64 0, ptr 0 } }\n"
-                  "global vec.Hidden.descriptor anti.rt.Descriptor { @vec.6, i64 6, ptr 0, size_of vec.Hidden, i64 0, ptr 0, i64 2, @vec.Hidden.fields, i64 0, i64 0, ptr 0, ptr 0 }\n"
+                  "global vec.Hidden.descriptor anti.rt.Descriptor { @vec.6, i64 6, ptr 0, size_of vec.Hidden, i64 0, ptr 0, i64 2, @vec.Hidden.fields, i64 0, ptr 0, ptr 0 }\n"
                   "global vec.6 size 7 align 1 bytes 48 69 64 64 65 6e 00\n"
                   "global vec.7 size 2 align 1 bytes 76 00\n"
                   "global vec.8 size 5 align 1 bytes 6e 65 78 74 00\n"
@@ -1536,7 +1536,7 @@ static void dependencies(void)
                   "type shapes.Box = struct { corner: vec.V2 }\n"
                   "type [1]anti.rt.Field = array 1 of anti.rt.Field\n"
                   "extern fn anti_rt_alloc_aligned(i64, i64, i64, i64) -> ptr\n"
-                  "global vec.V2.descriptor anti.rt.Descriptor { @vec.1, i64 2, ptr 0, size_of vec.V2, i64 0, ptr 0, i64 2, @vec.V2.fields, i64 0, i64 0, ptr 0, ptr 0 }\n"
+                  "global vec.V2.descriptor anti.rt.Descriptor { @vec.1, i64 2, ptr 0, size_of vec.V2, i64 0, ptr 0, i64 2, @vec.V2.fields, i64 0, ptr 0, ptr 0 }\n"
                   "global vec.1 size 3 align 1 bytes 56 32 00\n"
                   "global vec.2 size 2 align 1 bytes 78 00\n"
                   "global vec.3 size 2 align 1 bytes 79 00\n"
@@ -1544,7 +1544,7 @@ static void dependencies(void)
                   "@vec.2, i64 1, offset_of vec.V2.x, i64 6, i64 0, ptr 0 }, "
                   "anti.rt.Field { @vec.3, i64 1, offset_of vec.V2.y, i64 6, "
                   "i64 0, ptr 0 } }\n"
-                  "global vec.Hidden.descriptor anti.rt.Descriptor { @vec.6, i64 6, ptr 0, size_of vec.Hidden, i64 0, ptr 0, i64 2, @vec.Hidden.fields, i64 0, i64 0, ptr 0, ptr 0 }\n"
+                  "global vec.Hidden.descriptor anti.rt.Descriptor { @vec.6, i64 6, ptr 0, size_of vec.Hidden, i64 0, ptr 0, i64 2, @vec.Hidden.fields, i64 0, ptr 0, ptr 0 }\n"
                   "global vec.6 size 7 align 1 bytes 48 69 64 64 65 6e 00\n"
                   "global vec.7 size 2 align 1 bytes 76 00\n"
                   "global vec.8 size 5 align 1 bytes 6e 65 78 74 00\n"
@@ -1553,7 +1553,7 @@ static void dependencies(void)
                   "@vec.V2.descriptor }, anti.rt.Field { @vec.8, i64 4, "
                   "offset_of vec.Hidden.next, i64 5393, i64 0, "
                   "@vec.Hidden.descriptor } }\n"
-                  "global shapes.Box.descriptor anti.rt.Descriptor { @shapes.1, i64 3, ptr 0, size_of shapes.Box, i64 0, ptr 0, i64 1, @shapes.Box.fields, i64 0, i64 0, ptr 0, ptr 0 }\n"
+                  "global shapes.Box.descriptor anti.rt.Descriptor { @shapes.1, i64 3, ptr 0, size_of shapes.Box, i64 0, ptr 0, i64 1, @shapes.Box.fields, i64 0, ptr 0, ptr 0 }\n"
                   "global shapes.1 size 4 align 1 bytes 42 6f 78 00\n"
                   "global shapes.2 size 7 align 1 bytes 63 6f 72 6e 65 72 00\n"
                   "global vec.V2.descriptor size 0 align 1 bytes\n"
@@ -1635,9 +1635,9 @@ static void damaged_files(void)
     size_t n;
 
     memcpy(copy, scale_antl, sizeof copy);
-    copy[4] = 147;
+    copy[4] = 148;
     refuses_file(copy, sizeof copy,
-                 "has format version 147, and antic reads version 146");
+                 "has format version 148, and antic reads version 147");
     memcpy(copy, scale_antl, sizeof copy);
     copy[3] = 'X';
     refuses_file(copy, sizeof copy, "is not a library file");
@@ -1976,7 +1976,7 @@ static void damaged_records(void)
 
     /* S12 of the first audit: a member of a class body whose type is `int`,
        and one whose type has a parameter the declaration did not write. */
-    at = name_end(&bytes, "zzm", false) + 4;
+    at = name_end(&bytes, "zzm", false);
     poke_u32(value, int_type);
     refuses_poke(&bytes, at, value, 4);
     poke_u32(value, fn_type);
@@ -2744,19 +2744,18 @@ static void keeps_classes(void)
         "{\n"
         "    abstract fn area(self) -> int;\n"
         "}\n"
-        "pub abstract class Named\n"
+        "pub interface Named\n"
         "{\n"
-        "    abstract fn label(self) -> int;\n"
+        "    fn label(self) -> int;\n"
         "}\n"
-        "pub class Square inherits Shape\n"
+        "pub class Square inherits Shape implements Named\n"
         "{\n"
-        "    implements n: Named,\n"
         "    side: int = 2,\n"
         "    concrete fn area(self) -> int\n"
         "    {\n"
         "        return self.side * self.side;\n"
         "    }\n"
-        "    concrete fn label(self) -> int\n"
+        "    pub fn label(self) -> int\n"
         "    {\n"
         "        return 1;\n"
         "    }\n"
@@ -4072,8 +4071,8 @@ static void truncated_trees(void)
     compilation_close(&s);
 }
 
-/* A class of each record that a class of the IR carries: the sub-object
-   of an interface. */
+/* A class below another and a class that implements an interface, which
+   has a record of its table. */
 static const char class_records_source[] =
     "pub abstract class Speaker\n"
     "{\n"
@@ -4087,22 +4086,21 @@ static const char class_records_source[] =
     "        return 1;\n"
     "    }\n"
     "}\n"
-    "pub abstract class Named\n"
+    "pub interface Named\n"
     "{\n"
-    "    pub abstract fn name(self) -> int;\n"
+    "    fn name(self) -> int;\n"
     "}\n"
-    "pub class Cell\n"
+    "pub class Cell implements Named\n"
     "{\n"
-    "    implements named: Named,\n"
     "    score: int = 0,\n"
-    "    concrete fn name(self) -> int\n"
+    "    pub fn name(self) -> int\n"
     "    {\n"
     "        return self.score;\n"
     "    }\n"
     "}\n";
 
-/* Every prefix of a file whose class records hold a sub-object is
-   refused, so a file that ends inside one of those records is. */
+/* Every prefix of a file with class records and a table of an interface
+   is refused, so a file that ends inside one of those records is. */
 static void truncated_class_records(void)
 {
     struct compilation s;
@@ -5185,11 +5183,9 @@ static void damaged_struct_entries(void)
 }
 
 /* The entries of a struct or a class `s0` of one field `f: uint` whose body
-   holds the function `g(self)`, with the marks marks and the qualifier
-   qualifier: the type at index 2, a pointer to it, `void` and the type of
+   holds the function `g(self)`, with the marks marks: the type at index 2, a pointer to it, `void` and the type of
    `g`. Whether scale_antl with them reads. */
-static bool body_function_reads(uint8_t kind, uint8_t marks,
-                                const char *qualifier, uint8_t vis)
+static bool body_function_reads(uint8_t kind, uint8_t marks, uint8_t vis)
 {
     struct text e = {0};
     struct text d = {0};
@@ -5211,7 +5207,6 @@ static bool body_function_reads(uint8_t kind, uint8_t marks,
     put_u32(&e, 0);                     /* no interfaces */
     put_u32(&e, 1);                     /* the function `g` */
     put_str(&e, "g");
-    put_str(&e, qualifier);
     put_u32(&e, 5);
     put_u8(&e, marks);
     put_u8(&e, vis);
@@ -5237,22 +5232,20 @@ static bool body_function_reads(uint8_t kind, uint8_t marks,
     return ok;
 }
 
-/* A function of a struct body carries no contract and no qualifier, which a
-   class may. It may be an operator hook, whose mark is 16, and it is `pub`
+/* A function of a struct body carries no contract, which a class may. It may be an operator hook, whose mark is 16, and it is `pub`
    or private, never a level above them. */
 static void damaged_struct_functions(void)
 {
-    CHECK(body_function_reads(TYPE_STRUCT, 0, "", VIS_PUB));
-    CHECK(body_function_reads(TYPE_STRUCT, 32, "", VIS_PUB));
-    CHECK(!body_function_reads(TYPE_STRUCT, FN_ABSTRACT, "", VIS_PUB));
-    CHECK(!body_function_reads(TYPE_STRUCT, FN_CONCRETE, "", VIS_PUB));
-    CHECK(body_function_reads(TYPE_STRUCT, 16, "", VIS_PUB));
-    CHECK(!body_function_reads(TYPE_STRUCT, 64, "", VIS_PUB));
-    CHECK(!body_function_reads(TYPE_STRUCT, 0, "s0", VIS_PUB));
-    CHECK(!body_function_reads(TYPE_STRUCT, 0, "", VIS_PUB + 1));
-    CHECK(!body_function_reads(TYPE_STRUCT, 0, "", VIS_PUB + 2));
-    CHECK(body_function_reads(TYPE_CLASS, 16, "", VIS_PUB));
-    CHECK(body_function_reads(TYPE_CLASS, 0, "", VIS_PRIVATE));
+    CHECK(body_function_reads(TYPE_STRUCT, 0, VIS_PUB));
+    CHECK(body_function_reads(TYPE_STRUCT, 32, VIS_PUB));
+    CHECK(!body_function_reads(TYPE_STRUCT, FN_ABSTRACT, VIS_PUB));
+    CHECK(!body_function_reads(TYPE_STRUCT, FN_CONCRETE, VIS_PUB));
+    CHECK(body_function_reads(TYPE_STRUCT, 16, VIS_PUB));
+    CHECK(!body_function_reads(TYPE_STRUCT, 64, VIS_PUB));
+    CHECK(!body_function_reads(TYPE_STRUCT, 0, VIS_PUB + 1));
+    CHECK(!body_function_reads(TYPE_STRUCT, 0, VIS_PUB + 2));
+    CHECK(body_function_reads(TYPE_CLASS, 16, VIS_PUB));
+    CHECK(body_function_reads(TYPE_CLASS, 0, VIS_PRIVATE));
 }
 
 /* The entries of an enum `e0` over `uint` of the value `A` whose body holds
@@ -5275,7 +5268,6 @@ static bool enum_body_reads(uint8_t marks, uint32_t fn_type, uint8_t vis)
     put_str(&e, "");
     put_u32(&e, 1);                     /* the function `g` */
     put_str(&e, "g");
-    put_str(&e, "");
     put_u32(&e, fn_type);
     put_u8(&e, marks);
     put_u8(&e, vis);
@@ -5377,7 +5369,6 @@ static void put_function(struct text *e, uint32_t type, uint8_t marks,
                          uint8_t vis)
 {
     put_str(e, "g");
-    put_str(e, "");
     put_u32(e, type);
     put_u8(e, marks);
     put_u8(e, vis);
@@ -5974,8 +5965,8 @@ static void defined_twice(void)
 }
 
 /* The class records of the IR, each with one part that names nothing or
-   holds a value no class has: the sub-object of an interface past the
-   fields of the class, and a flag past the three that a class carries. */
+   holds a value no class has, as a flag past the ones that a class
+   carries. The record of an interface table names two globals. */
 /* The record of `Cell`, the one class of the module. */
 static struct ir_class *cell_record(struct ir_module *ir)
 {
@@ -5990,11 +5981,14 @@ static struct ir_class *cell_record(struct ir_module *ir)
     return ir->classes[0];
 }
 
-static void subtable_past_fields(struct ir_module *ir)
+static void interface_past_globals(struct ir_module *ir)
 {
-    struct ir_class *c = cell_record(ir);
+    ir_interface_table_add(ir, 9999, cell_record(ir)->table);
+}
 
-    ir_class_subtable(c, c->descriptor, c->descriptor, c->agg, 99);
+static void interface_table_past_globals(struct ir_module *ir)
+{
+    ir_interface_table_add(ir, cell_record(ir)->descriptor, 9999);
 }
 
 static void flag_past_flags(struct ir_module *ir)
@@ -6023,8 +6017,8 @@ static void damaged_class_records(void)
                                  "    return c.v;\n"
                                  "}\n";
     void (*const damages[])(struct ir_module *) = {
-        NULL, subtable_past_fields, flag_past_flags, init_past_functions,
-        class_without_module};
+        NULL, interface_past_globals, interface_table_past_globals,
+        flag_past_flags, init_past_functions, class_without_module};
     size_t i;
 
     for (i = 0; i < sizeof damages / sizeof damages[0]; i++) {
@@ -6234,9 +6228,8 @@ static size_t bytes_at(const struct text *bytes, const uint8_t *pattern,
    the function record of an extern symbol seven. Bit 4 and bit 2 marked
    `final`, which left with step B3 of v2, and the reader refuses a byte
    with a bit above the marks. The member `get` of `Box` stands with its
-   name, an empty qualifier and its type before its marks, and the record
-   of `thelper` with its flag of an item, its name and an empty qualifier
-   before its flags. */
+   name and its type before its marks, and the record of `thelper` with its
+   flag of an item and its name before its flags. */
 static void damaged_function_marks(void)
 {
     static const char box_source[] =
@@ -6249,9 +6242,9 @@ static void damaged_function_marks(void)
         "        return self.n;\n"
         "    }\n"
         "}\n";
-    static const uint8_t get[] = {3, 0, 0, 0, 'g', 'e', 't', 0, 0, 0, 0};
+    static const uint8_t get[] = {3, 0, 0, 0, 'g', 'e', 't'};
     static const uint8_t helper[] = {1, 7, 0, 0, 0, 't', 'h', 'e', 'l',
-                                     'p', 'e', 'r', 0, 0, 0, 0};
+                                     'p', 'e', 'r', 0, 0, 0};
     struct compilation s;
     struct text bytes = {0};
     size_t at;
@@ -6274,7 +6267,7 @@ static void damaged_function_marks(void)
         CHECK(reads_file(&bytes));
         at = bytes_at(&bytes, helper, sizeof helper);
         if (at != SIZE_MAX) {
-            at += sizeof helper;
+            at += sizeof helper - 3;
             marks = (uint8_t)(bytes.data[at] | 128);
             refuses_poke(&bytes, at, &marks, 1);
         }

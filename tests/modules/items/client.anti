@@ -9,12 +9,11 @@ import com.example.items.{Counter, LIMIT, Level, Named, Pair, Point, Source, Sta
 
 extern fn printf(format: ?*byte, ...) -> c.int;
 
-class Evens
+class Evens implements Source<int>
 {
-	implements source: Source<int>,
 	at: int = 0,
 
-	pub concrete fn next(self) -> ?int
+	pub fn next(self) -> ?int
 	{
 		if self.at >= 4 {
 			return none;
@@ -24,11 +23,9 @@ class Evens
 	}
 }
 
-class Mine
+class Mine implements it.Named
 {
-	implements named: it.Named,
-
-	pub concrete fn name(self) -> str
+	pub fn name(self) -> str
 	{
 		return "mine";
 	}
@@ -95,10 +92,10 @@ fn main() -> int
 	let tag2 = it.Tag { text: "second" };
 	let tag3 = Tag { text: "third" };
 	let mine = Mine { };
-	let n1 = items.name_of(&tag.named);
-	let n2 = it.name_of(&tag2.named);
-	let n3: *Named = &tag3.named;
-	let n4 = items.name_of(&mine.named);
+	let n1 = items.name_of(&tag);
+	let n2 = it.name_of(&tag2);
+	let n3: *Named = &tag3;
+	let n4 = items.name_of(&mine);
 	printf("interface %.*s %.*s %.*s %.*s\n".ptr, n1.len as c.int, n1.ptr,
 		n2.len as c.int, n2.ptr, n3.name().len as c.int, n3.name().ptr,
 		n4.len as c.int, n4.ptr);
@@ -116,7 +113,7 @@ fn main() -> int
 	printf("generic class %lld %lld %lld %lld\n".ptr, s1.top ?? 0, s1.depth,
 		s2.depth, s3.depth);
 	let evens = Evens { };
-	let src: *items.Source<int> = &evens.source;
+	let src: *items.Source<int> = &evens;
 	let total = 0;
 	while true do {
 		let v = src.next() else {

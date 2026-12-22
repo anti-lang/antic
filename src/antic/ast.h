@@ -220,11 +220,6 @@ struct expr {
     /* EXPR_NAME: an argument that moves the error a `catch` binds into
        an `own` parameter, so the handler holds it no longer. */
     bool moves;
-    /* DESIGN: a pointer to a class converts to a pointer to one of its
-       interfaces by adding the offset of the sub-object. The checker
-       records the field here and lowering adds the offset, so every
-       place a value flows into an interface slot is covered once. */
-    const struct struct_field *to_iface;
     /* A plain function where the form of two words is expected. Lowering
        pairs the code with the context `none`. Set by the checker. */
     bool to_context;
@@ -278,7 +273,6 @@ struct expr {
             bool checked;           /* `as?`, which gives `none` on a mismatch */
             bool apart;             /* its `?` stood apart from `as` */
             bool test;              /* `is`, which gives a bool */
-            bool from_sub;          /* the source may be a sub-object */
             struct type *target;        /* the class of `is` and `as` */
         } cast;
         struct {
@@ -345,9 +339,6 @@ struct expr {
         struct {
             struct expr *base;
             struct name name;
-            /* The sub-object whose table `T.f` reaches, for a body
-               qualified by an interface. NULL for every other field. */
-            const struct struct_field *through;
             /* The checker checked the base already, and every later
                reading takes its type as it stands. A second check would
                repeat what the first did, the move of an `own` argument
@@ -588,12 +579,11 @@ struct doc_text {
     size_t length;
 };
 
-/* How a field joins its class. A plain field is its own name, and an
-   `implements` field holds the sub-object of an interface. The checker
+/* How a field joins its class. A plain field is its own name. The checker
    adds two more that no declaration writes. One is the base of a class,
    named by `inherits` and carried as the field `super`. The other is the
    table pointer of the root `anti.lang.Object`. */
-enum field_form { FIELD_PLAIN, FIELD_BASE, FIELD_TABLE, FIELD_IMPL };
+enum field_form { FIELD_PLAIN, FIELD_BASE, FIELD_TABLE };
 
 /* DESIGN: the two levels of C-4 of docs/v2-spec.md. An item and a member
    are public, or private to the module that declares them. */
@@ -706,7 +696,7 @@ struct item {
                                        empty when unqualified. */
     struct pos base_pos;
     /* ITEM_CLASS: the type arguments of a generic base,
-       `inherits Iterable<T>`. */
+       `inherits Stack<T>`. */
     struct type_expr **base_args;
     size_t base_arg_count;
     /* ITEM_CLASS, ITEM_STRUCT: the interfaces after `implements`. */
@@ -715,8 +705,6 @@ struct item {
     bool is_abstract;               /* ITEM_CLASS, or ITEM_FN in a body */
     bool is_operator;               /* ITEM_FN that an operator calls */
     enum visibility vis;
-    struct name qualifier;          /* `concrete fn X::f`, the X */
-    struct pos qualifier_pos;
     /* Of an anonymous function, the function whose body holds it. The
        captures are the variables of the functions around it that it
        uses. A parameter written without a type takes it from the

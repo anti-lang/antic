@@ -1,18 +1,18 @@
 //! The rule "Class pointers" of "Aliasing of views": `as` between two classes
-//! of one chain, or to an interface the class implements, gives the same object
-//! or its sub-object, and its accesses follow the rule of structs and classes.
-//! A field of a base meets the same field through the derived class, after an
-//! `as` each way and after a call through an interface. The test runs in
-//! release mode, where the loads and stores carry !tbaa.
+//! of one chain, or to an interface the class implements, gives the same
+//! object, and its accesses follow the rule of structs and classes. A field of
+//! a base meets the same field through the derived class, after an `as` each
+//! way and after a call through an interface. The test runs in release mode,
+//! where the loads and stores carry !tbaa.
 
 import anti.c;
 
 extern fn printf(format: ?*byte, ...) -> c.int;
 extern fn getenv(name: ?*byte) -> ?*byte;
 
-abstract class Counter
+interface Counter
 {
-	abstract fn add(self, n: int);
+	fn add(self, n: int);
 }
 
 class Animal
@@ -20,12 +20,11 @@ class Animal
 	pub legs: int = 0,
 }
 
-class Dog inherits Animal
+class Dog inherits Animal implements Counter
 {
-	implements counter: Counter,
 	pub tail: int = 0,
 
-	concrete fn Counter::add(self, n: int)
+	pub fn add(self, n: int)
 	{
 		self.legs = self.legs + n;
 	}

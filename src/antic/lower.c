@@ -1325,18 +1325,8 @@ void lower_module(struct module *module, const char *module_name,
         if (it->kind == ITEM_CLASS && !it->is_abstract &&
             it->symbol != NULL && it->symbol->type != NULL) {
             const struct type *t = it->symbol->type;
-            const struct type *up;
-            size_t k;
             lower_class_table(&l, t);
             lower_implemented_tables(&l, t);
-            for (up = t; up != NULL;
-                 up = up->kind == TYPE_CLASS ? up->base : NULL) {
-                for (k = 0; k < up->field_count; k++) {
-                    if (up->fields[k].form == FIELD_IMPL) {
-                        lower_interface_table(&l, t, &up->fields[k]);
-                    }
-                }
-            }
             lower_class_init(&l, it);
             lower_class_teardown(&l, t);
             lower_class_copy(&l, t);

@@ -185,86 +185,6 @@ static bool converts_to_base(const struct type *got,
     return false;
 }
 
-/* DESIGN: a pointer to a class converts to a pointer to any interface
-   it implements. The sub-object sits inside the object, so the value
-   moves by its offset, which is the one conversion in the language that
-   changes an address. A name two sub-objects both reach has no single
-   answer, and the program writes the path itself. */
-static const struct struct_field *interface_path(const struct type *got,
-                                                 const struct type *to,
-                                                 const struct struct_field **second)
-{
-    const struct struct_field *found = NULL;
-    const struct type *t;
-
-    *second = NULL;
-    if (got->kind != TYPE_POINTER || to->kind != TYPE_POINTER ||
-        got->element->kind != TYPE_CLASS || to->element->kind != TYPE_CLASS) {
-        return NULL;
-    }
-    for (t = got->element; t != NULL; t = sema_inherited(t)) {
-        size_t i;
-        for (i = 0; i < t->field_count; i++) {
-            if (t->fields[i].form != FIELD_IMPL ||
-                !sema_descends_from(t->fields[i].type, to->element)) {
-                continue;
-            }
-            if (found != NULL) {
-                *second = &t->fields[i];
-                return found;
-            }
-            found = &t->fields[i];
-        }
-    }
-    return found;
-}
-
-/* Whether a pointer of type got reaches the interface of to through two
-   sub-objects, which converts_to_interface reports. */
-static bool two_paths(const struct type *got, const struct type *to)
-{
-    const struct struct_field *second;
-
-    interface_path(got, to, &second);
-    return second != NULL;
-}
-
-/* The message names the value as the program writes it, `&c` or `p`,
-   by "Messages" in docs/anti-object-model.md and T070 of
-   docs/audit/tests-findings.md, and the type where the value has no
-   short spelling. */
-static const struct struct_field *converts_to_interface(struct checker *c,
-                                                        const struct expr *e,
-                                                        const struct type *got,
-                                                        const struct type *to)
-{
-    const struct struct_field *second;
-    const struct struct_field *found = interface_path(got, to, &second);
-    struct text value = {0};
-
-    if (second == NULL) {
-        return found;
-    }
-    if (e->kind == EXPR_UNARY && e->as.unary.op == TOKEN_AMP) {
-        text_appendf(&value, "&");
-        if (!sema_spell(&value, e->as.unary.operand)) {
-            text_free(&value);
-        }
-    } else if (!sema_spell(&value, e)) {
-        text_free(&value);
-    }
-    if (value.length == 0) {
-        text_appendf(&value, "%s", sema_tn(got));
-    }
-    sema_error_at(c, e->pos,
-                  "`%s` converts to `%s` through `%.*s` and through `%.*s`, "
-                  "name one", text_cstr(&value), sema_tn(to),
-                  (int)found->name.length, found->name.text,
-                  (int)second->name.length, second->name.text);
-    text_free(&value);
-    return NULL;
-}
-
 /* The spelling of e for a message: a name, or a path of field names on
    one. Anything else has no short spelling and the caller says "the
    value" instead. */
@@ -518,7 +438,6 @@ static void to_interface(struct checker *c, struct expr *e, struct type *to)
 bool sema_require(struct checker *c, struct expr *e, struct type *got,
                   struct type *expected)
 {
-    const struct struct_field *iface;
     int form;
 
     if (sema_is_error(got) || sema_is_error(expected)) {
@@ -588,7 +507,6 @@ bool sema_require(struct checker *c, struct expr *e, struct type *got,
         held = sema_require(c, e, got->element, expected);
         sema_leave(c, &quiet);
         if (held) {
-            e->to_iface = NULL;
             e->to_context = false;
             sema_error_may_be_none(c, e, got);
             return false;
@@ -609,13 +527,6 @@ bool sema_require(struct checker *c, struct expr *e, struct type *got,
         if (got == bare || converts_to_base(got, bare)) {
             return true;
         }
-        if ((iface = converts_to_interface(c, e, got, bare)) != NULL) {
-            e->to_iface = iface;
-            return true;
-        }
-        if (two_paths(got, bare)) {
-            return false;
-        }
     }
     /* A `?*T` where a `*T` is expected is the nullable rule itself, and
        names the value rather than the two types. */
@@ -624,22 +535,13 @@ bool sema_require(struct checker *c, struct expr *e, struct type *got,
         struct type *bare = types_without_none(c->types, got);
         if (bare == expected ||
             (expected->kind == TYPE_POINTER &&
-             (converts_to_base(bare, expected) ||
-              converts_to_interface(c, e, bare, expected) != NULL))) {
+             converts_to_base(bare, expected))) {
             sema_error_may_be_none(c, e, got);
             return false;
         }
     }
     if (converts_to_base(got, expected)) {
         return true;
-    }
-    if ((iface = converts_to_interface(c, e, got, expected)) != NULL) {
-        e->to_iface = iface;
-        return true;
-    }
-    /* The two paths are one mistake, and its message stands already. */
-    if (two_paths(got, expected)) {
-        return false;
     }
     if (got->kind == TYPE_VOID) {
         if (e->kind == EXPR_CALL && e->as.call.callee->kind == EXPR_NAME) {
@@ -1117,31 +1019,8 @@ static struct type *check_class_cast(struct checker *c, struct expr *e,
                       "`%s` and `%s`", op, sema_tn(from), sema_tn(to));
         return sema_builtin(c, TYPE_ERROR);
     }
-    /* A conversion to an interface the class implements is the implicit
-       one. It needs no check, only the offset of the sub-object. */
-    if (!e->as.cast.test) {
-        const struct struct_field *iface =
-            converts_to_interface(c, e, from, to);
-        if (iface != NULL) {
-            e->as.cast.operand->to_iface = iface;
-            e->as.cast.target = NULL;
-            return to;
-        }
-    }
-    /* A cast from an interface pointer down to a class that implements
-       it reaches the object through the offset the descriptor holds. So
-       does a cast from an abstract class to a class of another chain: the
-       object behind it may be of a class below that one, which implements
-       the abstract class as an interface, by T073 of
-       docs/audit/tests-findings.md. */
-    if (sema_implemented_in(to->element, from->element)) {
-        e->as.cast.from_sub = true;
-    } else if (!sema_descends_from(to->element, from->element) &&
-               !sema_descends_from(from->element, to->element) &&
-               from->element->has_abstract) {
-        e->as.cast.from_sub = true;
-    } else if (!sema_descends_from(to->element, from->element) &&
-               !sema_descends_from(from->element, to->element)) {
+    if (!sema_descends_from(to->element, from->element) &&
+        !sema_descends_from(from->element, to->element)) {
         sema_error_at(c, e->pos,
                       "`%s` is never `%s`, the classes share no chain",
                       sema_tn(from), sema_tn(to));

@@ -21,7 +21,8 @@ bool lower_same_name(const struct name *a, const struct name *b)
 }
 
 /* The primary table of t, in the order sema_table_of gives, which the
-   C header reads as well. The caller frees the entries. */
+   reader of a library file takes as well. The caller frees the
+   entries. */
 static void table_of(const struct type *t, struct table *out)
 {
     out->entries = alloc_zeroed(sema_table_bound(t), sizeof *out->entries);
@@ -240,12 +241,6 @@ uint32_t lower_fields_agg(struct lowerer *l, size_t n)
 
 /* The aggregate of a class descriptor. Every class shares it.
 
-   DESIGN: the descriptor of an interface table records how far the
-   sub-object sits from the start of the object, in RT_DESCRIPTOR_OFFSET.
-   A pointer to the sub-object therefore leads back to the object itself,
-   which is what `is`, `as`, `delete` and identity need. The descriptor of
-   a class has zero there.
-
    DESIGN: a copy of a generic class records its type arguments, one
    field record each. The offset of a record holds the size of its
    argument. A generic collection then writes, copies and tears down its
@@ -282,12 +277,6 @@ void lower_class_part(struct text *out, const struct type *t,
 {
     types_symbol_name(out, t);
     text_appendf(out, ".%s" LOWER_WRITTEN, part);
-}
-
-void lower_sub_object(struct text *out, const struct struct_field *sub)
-{
-    text_appendf(out, "%.*s" LOWER_SUB_PART, (int)sub->name.length,
-                 sub->name.text);
 }
 
 /* A global of the module named `<class>.<suffix>:written`, or NULL when
@@ -1100,9 +1089,6 @@ struct ir_global *lower_class_descriptor(struct lowerer *l,
         value->items[RT_DESCRIPTOR_FIELDS].kind = IR_CONST_ADDR;
         value->items[RT_DESCRIPTOR_FIELDS].global = class_fields(l, t)->index;
     }
-    value->items[RT_DESCRIPTOR_OFFSET].kind = IR_CONST_INT;
-    value->items[RT_DESCRIPTOR_OFFSET].scalar = IR_I64;
-    value->items[RT_DESCRIPTOR_OFFSET].integer = 0;
     value->items[RT_DESCRIPTOR_TYPE_ARG_COUNT].kind = IR_CONST_INT;
     value->items[RT_DESCRIPTOR_TYPE_ARG_COUNT].scalar = IR_I64;
     value->items[RT_DESCRIPTOR_TYPE_ARG_COUNT].integer = 0;
@@ -1176,43 +1162,6 @@ struct ir_global *lower_struct_descriptor(struct lowerer *l,
         value->items[RT_DESCRIPTOR_FIELDS].kind = IR_CONST_ADDR;
         value->items[RT_DESCRIPTOR_FIELDS].global = class_fields(l, t)->index;
     }
-    return g;
-}
-
-/* The descriptor that entry 0 of an interface table points at. It is
-   the class's own descriptor with the offset of the sub-object. A
-   pointer into the middle of an object therefore still names the class
-   and still leads back to its start. */
-static struct ir_global *interface_descriptor(struct lowerer *l,
-                                              const struct type *t,
-                                              const struct struct_field *sub)
-{
-    const struct ir_global *of = lower_class_descriptor(l, t);
-    struct ir_const *value;
-    struct ir_global *g;
-    struct text label = {0};
-    char *module;
-    char *name;
-
-    lower_sub_object(&label, sub);
-    text_append(&label, "descriptor");
-    g = lower_class_global(l, t, text_cstr(&label), &module, &name);
-    text_free(&label);
-    if (g != NULL) {
-        return g;
-    }
-    value = ir_const_agg(l->m, ir_aggregate(lower_descriptor_agg(l)),
-                         RT_DESCRIPTOR_ITEM_COUNT);
-    memcpy(value->items, l->m->globals[of->index]->value->items,
-           RT_DESCRIPTOR_ITEM_COUNT * sizeof *value->items);
-    value->items[RT_DESCRIPTOR_OFFSET].kind = IR_CONST_SYM;
-    value->items[RT_DESCRIPTOR_OFFSET].scalar = IR_I64;
-    value->items[RT_DESCRIPTOR_OFFSET].sym =
-        ir_sym_offset_of(l->m, lower_agg_of(l, sub->home),
-                         (uint32_t)(sub - sub->home->fields));
-    g = ir_global_add_value(l->m, module, name, value);
-    free(module);
-    free(name);
     return g;
 }
 
@@ -1356,64 +1305,6 @@ struct ir_global *lower_class_table(struct lowerer *l, const struct type *t)
     return g;
 }
 
-/* The table of one interface sub-object of t, whose entries are thunks
-   into t's own functions. */
-struct ir_global *lower_interface_table(struct lowerer *l,
-                                        const struct type *t,
-                                        const struct struct_field *sub)
-{
-    struct ir_module *m = l->m;
-    struct table table = {0};
-    struct ir_const *value;
-    struct ir_global *g;
-    char *module;
-    char *name;
-    struct text label = {0};
-    size_t i;
-
-    lower_sub_object(&label, sub);
-    text_append(&label, "table");
-    g = lower_class_global(l, t, text_cstr(&label), &module, &name);
-    text_free(&label);
-    if (g != NULL) {
-        return g;
-    }
-    lower_note_table_write(l, t, sub->type);
-    table_of(sub->type, &table);
-    value = ir_const_agg(m, ir_aggregate(lower_table_agg(l, table.count + 1)),
-                         table.count + 1);
-    g = ir_global_add_value(m, module, name, value);
-    value->items[0].kind = IR_CONST_ADDR;
-    value->items[0].scalar = IR_PTR;
-    value->items[0].global = interface_descriptor(l, t, sub)->index;
-    for (i = 0; i < table.count; i++) {
-        /* The class fills the entry where it declares or inherits the
-           name, and the thunk moves the receiver back to the object.
-           Where it does not, the interface's own body serves, and that
-           body already takes a pointer to the sub-object. */
-        const struct item *fn =
-            types_interface_member(t, sub->type, &table.entries[i].name);
-        bool own = fn != NULL && fn->symbol != NULL && lower_has_body(fn);
-        if (!own) {
-            fn = lower_find_member_fn(sub->type, &table.entries[i].name);
-        }
-        value->items[i + 1].scalar = IR_PTR;
-        if (fn != NULL && fn->symbol != NULL && lower_has_body(fn)) {
-            value->items[i + 1].kind = IR_CONST_FUNC;
-            value->items[i + 1].global =
-                own ? lower_interface_thunk(l, t, sub, fn)->index
-                    : lower_callee_function(l, fn->symbol)->index;
-        } else {
-            value->items[i + 1].kind = IR_CONST_INT;
-            value->items[i + 1].integer = 0;
-        }
-    }
-    free(table.entries);
-    free(module);
-    free(name);
-    return g;
-}
-
 /* Whether a field of the chain of t holds a class value inline that no
    default fills. Only a literal that names it then makes the class. */
 static bool requires_class_field(const struct type *t)
@@ -1441,8 +1332,6 @@ void lower_class_record(struct lowerer *l, const struct item *it)
     char *module_path;
     char *name;
     struct ir_class *c;
-    const struct type *up;
-    size_t k;
 
     types_symbol_name(&symbol, t);
     name = lower_copy_text(&symbol);
@@ -1463,19 +1352,6 @@ void lower_class_record(struct lowerer *l, const struct item *it)
         text_free(&init);
         c->init = f != NULL ? f->index : IR_NO_INDEX;
         c->table = lower_class_table(l, t)->index;
-        for (up = t; up != NULL;
-             up = up->kind == TYPE_CLASS ? up->base : NULL) {
-            for (k = 0; k < up->field_count; k++) {
-                if (up->fields[k].form == FIELD_IMPL) {
-                    uint32_t interface =
-                        lower_class_descriptor(l, up->fields[k].type)->index;
-                    uint32_t table =
-                        lower_interface_table(l, t, &up->fields[k])->index;
-                    ir_class_subtable(c, interface, table, lower_agg_of(l, up),
-                                      (uint32_t)k);
-                }
-            }
-        }
     }
     free(module_path);
 }

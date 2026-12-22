@@ -340,7 +340,7 @@ each, until Eddie reviews them.
   level names, after the functions of that level. A class pointer that converts reads
   the table for the interface there. The rule names the conversion and no way to the
   table. A slot keeps one load for a base pointer and adds nothing to an object, so
-  its C layout stays. The C header shows such a slot as `reserved`.
+  its C layout stays.
 - `[provisional]` `C-15`, `T-13`: `p as *I` is allowed where `p` converts to `*I`
   without it, as `as` takes every conversion that is implicit. Any other `as` from
   or to an interface pointer is refused, since the two words come from the type

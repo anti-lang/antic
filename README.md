@@ -1,7 +1,7 @@
 # Anti
 
-Anti is a compiled, statically typed language. It has C layout, classes with
-interfaces as inline sub-objects, errors as return values and structured
+Anti is a compiled, statically typed language. It has C layout, classes and
+interfaces, errors as return values and structured
 parallelism. `antic` is its compiler, written in C11 from scratch with no lexer
 or parser generator. It writes LLVM IR text, and opt and llc of the pinned LLVM
 release turn it into objects. There are six targets: Linux, macOS and Windows,

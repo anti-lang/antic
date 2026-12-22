@@ -1,16 +1,15 @@
-class_decl Shape           Shape
-  abstract
+interface_decl Shape       Shape
   pub function area        fn(*Shape) -> f32
     abstract
     self
     result
       type f32
 class_decl Square          Square
-  inherits Shape
+  implements
+    type Shape
   field side
     type f32
   pub function area        fn(*Square) -> f32
-    concrete
     self
     result
       type f32

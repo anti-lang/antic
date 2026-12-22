@@ -25,7 +25,7 @@ tools can observe.
 
 - Lowering writes a class record for each class a module declares. It names the
   descriptor, the base's descriptor, the primary table and the aggregate. It names the
-  table of each interface sub-object with the interface's descriptor. It carries two
+  table of each interface the class implements with the global of the interface. It carries two
   flags: abstract and a required field, an inline class field that no default
   fills. The registry writes the last one as `ANTI_CLASS_REQUIRED` of
   `src/rt/registry.h`.
@@ -43,8 +43,8 @@ tools can observe.
   index therefore never identifies a class.
 - The root `anti.lang.Object` has no record. A call through a `*Object` reaches every
   table of the program.
-- A primary table serves its class and every class above it. The table of a sub-object
-  serves its interface and every class above that interface. A call at a slot reaches the
+- A primary table serves its class and every class above it. The table of a class or a
+  struct for an interface serves that interface alone. A call at a slot reaches the
   entry at that slot of every table that serves its static class.
 
 ## The registry
@@ -74,8 +74,9 @@ tools can observe.
   that serves its static class holds one function at the slot. The call then names that
   function and loses its signature and its table, and the optimizer removes the loads
   that computed the old target.
-- Two sub-objects of one interface in two classes give two thunks, even when both reach
-  one body. The call stays indirect.
+- The table of an interface holds the functions of the type themselves. A call through a
+  pointer to an interface becomes direct when every table for the interface holds one
+  function at the slot. An interface that one type implements always gives that.
 - A call whose static class no concrete class serves keeps its table call.
 
 ## The merge of identical copies

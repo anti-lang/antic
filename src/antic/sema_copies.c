@@ -236,34 +236,6 @@ static struct type_expr *xt(struct clone *cl, struct type_expr *t)
     return n;
 }
 
-/* The field of the copy that stands where f stands in the type t of the
-   generic, found along the chain of bases. A field of a type that is not
-   generic is itself. The level that declares f is the field's home, so
-   the walk compares no pointer with the bounds of an array f does not
-   lie in. */
-static const struct struct_field *xf(struct clone *cl, struct type *t,
-                                     const struct struct_field *f)
-{
-    struct type *up;
-
-    if (f == NULL || t == NULL || !cl->fresh) {
-        return f;
-    }
-    if (t->kind == TYPE_POINTER) {
-        t = t->element;
-    }
-    for (up = t; up != NULL; up = up->kind == TYPE_CLASS ? up->base : NULL) {
-        if (f->home == up) {
-            struct type *copy = ty(cl, up, f->pos);
-            size_t index = (size_t)(f - up->fields);
-            return copy != NULL && index < copy->field_count
-                       ? &copy->fields[index]
-                       : f;
-        }
-    }
-    return f;
-}
-
 /* Symbols */
 
 static struct symbol *xsym(struct clone *cl, struct symbol *s)
@@ -956,35 +928,6 @@ static struct type *walked_param(struct type *t)
     return is_param(t) ? t : NULL;
 }
 
-/* The receiver of a call of a function of an interface that constrains
-   a type parameter. It stands as its argument now, which reaches the
-   interface as any class value does. */
-static struct expr *receiver(struct clone *cl, struct expr *n,
-                             const struct expr *e)
-{
-    struct checker *c = cl->k->c;
-    struct type *got = ty(cl, e->param_type, e->pos);
-    struct type *want = n->type;
-    struct expr *value = n;
-
-    n->type = got;
-    if (got == NULL || want == NULL || sema_is_error(got)) {
-        return n;
-    }
-    if (got->kind != TYPE_POINTER) {
-        value = sema_new_node(c, EXPR_UNARY, n->pos);
-        value->as.unary.op = TOKEN_AMP;
-        value->as.unary.operand = n;
-        value->type = types_pointer(c->types, got);
-        sema_mark_address_taken(n);
-        got = value->type;
-    }
-    if (!sema_require(c, value, got, want)) {
-        cl->k->failed = true;
-    }
-    return value;
-}
-
 /* DESIGN: a copy calls a function of an interface constraint as a call
    on a value of the argument does, by `G-5` of docs/v2-spec.md. It names
    the function that the argument gives for the interface, and no pointer
@@ -1072,22 +1015,13 @@ static bool open_node(const struct expr *e)
 static void xcall(struct clone *cl, struct expr *n, const struct expr *e)
 {
     struct symbol *copy;
-    bool constraint = false;
+    bool constraint = cl->fresh && e->as.call.arg_count > 0 &&
+                      e->as.call.args[0]->param_type != NULL;
 
     cl->callee = e->as.call.callee->kind == EXPR_NAME;
     n->as.call.callee = xe(cl, e->as.call.callee);
     cl->callee = false;
     n->as.call.args = xlist(cl, e->as.call.args, e->as.call.arg_count);
-    if (cl->fresh && e->as.call.arg_count > 0 &&
-        e->as.call.args[0]->param_type != NULL &&
-        e->as.call.dispatch != NULL &&
-        e->as.call.dispatch->kind == TYPE_INTERFACE) {
-        constraint = true;
-    } else if (e->as.call.arg_count > 0 &&
-               e->as.call.args[0]->param_type != NULL && cl->fresh) {
-        n->as.call.args[0] = receiver(cl, n->as.call.args[0],
-                                      e->as.call.args[0]);
-    }
     n->as.call.dispatch =
         ty(cl, e->as.call.dispatch, e->pos);
     xh(cl, &n->as.call.handler, &e->as.call.handler);
@@ -1174,7 +1108,6 @@ static struct expr *xe(struct clone *cl, struct expr *e)
     /* A node the copy reads again takes its type from that reading. */
     n->type = cl->fresh && open_node(e) ? NULL : ty(cl, e->type, e->pos);
     n->symbol = xsym(cl, e->symbol);
-    n->to_iface = xf(cl, e->type, e->to_iface);
     n->to_optional = ty(cl, e->to_optional, e->pos);
     switch (e->kind) {
     case EXPR_NAME:
@@ -1231,8 +1164,6 @@ static struct expr *xe(struct clone *cl, struct expr *e)
         n->as.field.base = xe(cl, e->as.field.base);
         n->symbol = member_of_copy(cl, n->symbol, e->as.field.base->type,
                                    e->pos);
-        n->as.field.through =
-            xf(cl, e->as.field.base->type, e->as.field.through);
         break;
     case EXPR_STRUCT_LIT:
         n->as.struct_lit.fields = xinits(cl, e->as.struct_lit.fields,

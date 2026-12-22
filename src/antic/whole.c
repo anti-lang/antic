@@ -22,8 +22,7 @@
 
 /* One table of a concrete class and the classes whose pointers may point
    at an object that holds it. Those are the class of a primary table and
-   every class above it, or the interface of a sub-object's table and
-   every class above that. The root serves every table and is not listed. */
+   every class above it, or the one interface of its table. The root serves every table and is not listed. */
 struct served {
     uint32_t table;                 /* a global */
     uint32_t *classes;              /* indices of class records */
@@ -112,7 +111,6 @@ struct whole *whole_build(const struct ir_module *program)
     struct whole *w = alloc_zeroed(1, sizeof *w);
     size_t tables = 0;
     size_t i;
-    size_t j;
 
     w->m = program;
     w->slot_count = 16;
@@ -128,20 +126,15 @@ struct whole *whole_build(const struct ir_module *program)
         s->name = d->name;
         s->record = (uint32_t)i;
         if (c->table != IR_NO_INDEX) {
-            tables += 1 + c->subtable_count;
+            tables++;
         }
     }
     tables += program->interface_table_count;
     w->tables = alloc_zeroed(tables, sizeof *w->tables);
     for (i = 0; i < program->class_count; i++) {
         const struct ir_class *c = program->classes[i];
-        if (c->table == IR_NO_INDEX) {
-            continue;
-        }
-        add_table(w, c->table, (uint32_t)i);
-        for (j = 0; j < c->subtable_count; j++) {
-            add_table(w, c->subtables[j].table,
-                      class_of(w, c->subtables[j].interface));
+        if (c->table != IR_NO_INDEX) {
+            add_table(w, c->table, (uint32_t)i);
         }
     }
     for (i = 0; i < program->interface_table_count; i++) {

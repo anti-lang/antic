@@ -9,11 +9,9 @@ import com.example.levels.{NearCounter, NearPoint, near};
 
 extern fn printf(format: ?*byte, ...) -> c.int;
 
-class Mine
+class Mine implements levels.NearNamed
 {
-	implements named: levels.NearNamed,
-
-	pub concrete fn name(self) -> str
+	pub fn name(self) -> str
 	{
 		return "mine";
 	}
@@ -63,7 +61,7 @@ fn main() -> int
 	let c2 = NearCounter { n: 10 };
 	printf("class %lld %lld %lld\n".ptr, c.bump(), c2.bump(), levels.open_count(3));
 	let mine = Mine { };
-	let name = levels.near_name(&mine.named);
+	let name = levels.near_name(&mine);
 	printf("interface %.*s\n".ptr, name.len as c.int, name.ptr);
 	printf("constraint %d\n".ptr, levels.near_keyed(9) as c.int);
 	let account = levels.Account.make(1);

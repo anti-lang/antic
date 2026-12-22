@@ -688,7 +688,6 @@ void lower_store_tables(struct lowerer *l, const struct type *t,
                                           ir_global_op(
                                               lower_class_table(l, t)))),
                     dest, IR_ACCESS_TABLE);
-    lower_store_interface_tables(l, t, dest);
 }
 
 /* Whether the literal lit names the field name. */

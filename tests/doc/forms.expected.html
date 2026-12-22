@@ -97,10 +97,10 @@
 </section>
 <section class="item" id="Named">
 <h2>Named</h2>
-<pre class="signature">pub abstract class Named</pre>
+<pre class="signature">pub interface Named</pre>
 <p>What a named thing gives.</p>
 <ul class="members">
-<li><code>pub abstract fn name(self) -&gt; str</code>
+<li><code>fn name(self) -&gt; str</code>
 <p>The name.</p>
 </li>
 </ul>
@@ -132,7 +132,7 @@
 </section>
 <section class="item" id="Leaf">
 <h2>Leaf</h2>
-<pre class="signature">pub class Leaf inherits Base</pre>
+<pre class="signature">pub class Leaf inherits Base implements Named</pre>
 <p>A class with every kind of field.</p>
 <ul class="fields">
 <li><code>part: Part</code>
@@ -146,7 +146,7 @@
 </li>
 </ul>
 <ul class="members">
-<li><code>pub concrete fn name(self) -&gt; str</code>
+<li><code>pub fn name(self) -&gt; str</code>
 </li>
 </ul>
 </section>

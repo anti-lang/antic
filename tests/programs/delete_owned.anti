@@ -24,17 +24,15 @@ class Leaf
 	}
 }
 
-abstract class Named
+interface Named
 {
-	abstract fn label(self) -> int;
+	fn label(self) -> int;
 }
 
-class Tag
+class Tag implements Named
 {
 	pub id: int = 0,
-	implements named: Named,
-
-	concrete fn Named::label(self) -> int
+	pub fn label(self) -> int
 	{
 		return self.id;
 	}

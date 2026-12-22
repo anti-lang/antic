@@ -1,1 +1,1 @@
-classes_interface_constraint_not_met.anti:30:9: error: `Other` has no `Shape`, which `area_of` needs for `T`
+classes_interface_constraint_not_met.anti:29:9: error: `Other` has no `Shape`, which `area_of` needs for `T`

@@ -907,9 +907,9 @@ static struct type *allocator_pointer(struct checker *c)
 
 /* DESIGN: `Object.deserialize` takes the allocator of the memory it makes
    as a `*anti.mem.Allocator`. The type of a use names that class, so an
-   argument converts to it as to any parameter, through the sub-object of
-   an interface as well. The module imports `anti.mem`. The type of the use, or NULL after an
-   error at pos. */
+   argument converts to it as to any parameter, to an
+   interface as well. The module imports `anti.mem`. The type of the use,
+   or NULL after an error at pos. */
 struct type *sema_deserialize_type(struct checker *c, struct pos pos,
                                    const struct type *declared)
 {

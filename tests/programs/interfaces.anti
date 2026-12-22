@@ -1,61 +1,48 @@
-//! A class implements two interfaces. Each sub-object carries its own table,
-//! whose entries are thunks into the class's own functions, so a call through
-//! an interface pointer and a direct call reach one body.
+//! A class implements three interfaces. The table of each holds the class's own
+//! functions, so a call through an interface pointer and a direct call reach
+//! one body.
 import anti.c;
-import anti.io;
 
 extern fn printf(fmt: ?*byte, ...) -> c.int;
 
-abstract class Drawable
+interface Drawable
 {
-	abstract fn draw(self);
+	fn draw(self);
 }
 
-abstract class Readable
+interface Readable
 {
-	abstract fn read(self) -> int;
+	fn read(self) -> int;
 }
 
-abstract class Sizeable
+interface Sizeable
 {
-	abstract fn size(self) -> int;
-
-	pub fn twice(self) -> int
-	{
-		return self.size() * 2;
-	}
+	fn size(self) -> int;
 }
 
-class Square
+class Square implements Drawable, Sizeable, Readable
 {
-	implements dr: Drawable,
-	implements sz: Sizeable,
-	implements rd: Readable,
-
 	pub side: int = 2,
 
-	concrete fn draw(self)
+	pub fn draw(self)
 	{
 		printf("square %d\n".ptr, self.side as c.int);
 	}
 
-	concrete fn size(self) -> int
+	pub fn size(self) -> int
 	{
 		return self.side * self.side;
 	}
 
-	/* A qualified body fills the table of that interface alone. */
-	concrete fn Readable::read(self) -> int
+	pub fn read(self) -> int
 	{
 		return self.side + 100;
 	}
 }
 
-class Dot
+class Dot implements Drawable
 {
-	implements dr: Drawable,
-
-	concrete fn draw(self)
+	pub fn draw(self)
 	{
 		printf("dot\n".ptr);
 	}
@@ -76,25 +63,17 @@ fn main() -> int
 	one.draw();
 	let size: *Sizeable = &s;
 	printf("size %d\n".ptr, size.size() as c.int);
-	printf("twice %d\n".ptr, size.twice() as c.int);
 	printf("direct %d\n".ptr, s.size() as c.int);
-	/* An interface pointer leads back to the object it points into. */
-	if one is *Square {
-		let back = one as *Square;
-		printf("back %d\n".ptr, back.side as c.int);
-	}
-	if one == size {
-		printf("same\n".ptr);
-	}
 	let rd: *Readable = &s;
 	printf("read %d\n".ptr, rd.read() as c.int);
 	let other: *Drawable = &d;
 	if one != other {
 		printf("other\n".ptr);
 	}
-	/* A call on a sub-object goes through its table, as a call through
-	   the interface pointer does, and so does a name it promotes. */
-	s.dr.draw();
-	printf("sub %d %d\n".ptr, s.rd.read() as c.int, s.twice() as c.int);
+	/* The object stands in the pointer to each interface of it. */
+	let again: *Drawable = &s;
+	if one == again {
+		printf("same\n".ptr);
+	}
 	return 0;
 }

@@ -189,8 +189,7 @@ struct type {
     bool item_exported;
 
     /* The object model. A struct or an enum owns the functions and
-       constants of its body. A pointer to an interface of a class is one
-       pointer, to the sub-object of that interface inside the object. */
+       constants of its body. */
     struct item **members;
     size_t member_count;
     /* TYPE_STRUCT, TYPE_CLASS: the interfaces its header names after
@@ -557,28 +556,10 @@ bool types_is_lang_cache(const struct type *owner,
 /* Whether t is the class `anti.lang.Error` itself. */
 bool types_is_lang_error(const struct type *t);
 
-/* DESIGN: a `concrete fn` fills the tables its qualifier names. One
-   without a qualifier, or qualified by its own class, is a plain body. It
-   fills the primary table. It also fills each interface table of its name
-   that no qualified body of its level fills. The nearest body wins, so a
-   plain body replaces the qualified bodies of the levels above it. A body
-   qualified by a class of the base chain fills the primary table alone.
-   It wins there over a plain body of the same level. Any other qualifier
-   names an interface, and the body fills its table alone. The checker,
-   lowering and the header read the tables through the functions below,
-   so the three agree. */
-enum body_table {
-    BODY_PLAIN,
-    BODY_BASE,
-    BODY_INTERFACE
-};
-
-/* The tables that the member m of the level t of a chain fills. */
-enum body_table types_body_table(const struct type *t, const struct item *m);
-/* The function of the chain of t that the primary table holds under
-   name. It sits at the level nearest to t that declares one, and there a
-   body qualified by a base comes before a plain one. NULL when no level
-   declares the name outside the table of an interface. */
+/* The function of the chain of t that the table of t holds under name.
+   It sits at the level nearest to t that declares one. NULL when no level
+   does. The checker, lowering and the header read the table through this
+   function, so the three agree. */
 const struct item *types_primary_member(const struct type *t,
                                         const struct name *name);
 /* Whether the function m stands in the table of its class: a public one,
@@ -587,16 +568,9 @@ bool types_in_table(const struct item *m);
 /* The level of the chain of t that declares the member m, or NULL. */
 const struct type *types_member_level(const struct type *t,
                                       const struct item *m);
-/* Whether m holds its entry in the primary table of its level of the
-   chain of t. A plain body beside one qualified by a base holds none. */
+/* Whether m holds its entry in the table of its level of the chain of
+   t. A function with type parameters of its own holds none. */
 bool types_holds_entry(const struct type *t, const struct item *m);
-/* The public function of the chain of t that fills the entry name of the
-   table of iface. It sits at the level nearest to t that declares one.
-   There a body qualified by a class of the chain of iface comes before a
-   plain one. */
-const struct item *types_interface_member(const struct type *t,
-                                          const struct type *iface,
-                                          const struct name *name);
 /* Whether t is `*I` or `?*I` of an interface, a value of two words. The
    checker, the lowering and the reader of library files ask it alone. */
 bool types_is_interface_pointer(const struct type *t);
@@ -609,10 +583,9 @@ const struct type *types_implements(const struct type *t,
    docs/v2-spec.md. */
 bool types_same_besides_self(const struct type *mine,
                              const struct type *theirs);
-/* The symbol name of the member m of the class named owner. It is `T.f`,
-   and `T.Q.f` for a body qualified by another class, so that two bodies
-   of one name have two symbols. The text lies in the memory pool and ends
-   in a NUL, and the pool frees it. */
+/* The symbol name `T.f` of the member m of the class named owner. The
+   text lies in the memory pool and ends in a NUL, and the pool frees
+   it. */
 struct name types_member_symbol(struct arena *arena, const struct name *owner,
                                 const struct item *m);
 
@@ -834,11 +807,6 @@ int types_bits(const struct type *t);
    parameter. str counts as pointer-free, because its bytes never change. */
 bool types_pointer_free(const struct type *t);
 
-/* The level of the chain of t, t itself first, whose name is q, or NULL.
-   The chain of a class goes up through its bases, and any other type is
-   a chain of one. */
-const struct type *types_level_named(const struct type *t,
-                                     const struct name *q);
 /* Whether the names a and b spell the same bytes. */
 bool types_same_name(const struct name *a, const struct name *b);
 /* Whether t has fields: a struct, a union, a class, a tuple and a

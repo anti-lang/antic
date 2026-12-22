@@ -1,12 +1,12 @@
 // The refusals of constraints: a body that uses more than its constraints
 // give, and a use whose type lacks a hook or an interface.
 
-abstract class Shape
+interface Shape
 {
-	pub abstract fn area(self) -> f32;
+	fn area(self) -> f32;
 }
 
-// Plain has the hooks `eq` and `lt` and does not inherit `Shape`.
+// Plain has the hooks `eq` and `lt` and does not implement `Shape`.
 class Plain
 {
 	pub size: int,

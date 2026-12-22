@@ -18,11 +18,9 @@ class Triangle inherits classes.Shape
 	}
 }
 
-class Tag
+class Tag implements classes.Named
 {
-	implements nm: classes.Named,
-
-	concrete fn name(self) -> int
+	pub fn name(self) -> int
 	{
 		return 5;
 	}
@@ -43,7 +41,7 @@ fn main() -> int
 	let both = classes.Both { };
 	let reader: *classes.Reader = &both;
 	let writer: *classes.Writer = &both;
-	printf("qualified %d %d\n".ptr, reader.read() as c.int, writer.read() as c.int);
+	printf("two interfaces %d %d\n".ptr, reader.read() as c.int, writer.write() as c.int);
 	let sealed = classes.Sealed { n: 6 };
 	printf("plain %d\n".ptr, sealed.get() as c.int);
 	printf("static %d\n".ptr, classes.Counter.step(2) as c.int);

@@ -1,14 +1,12 @@
-//! A function that fills an abstract entry of an interface says `concrete`.
+//! A function that fills an abstract entry of its base says `concrete`.
 
 abstract class Named
 {
 	abstract fn name(self) -> int;
 }
 
-class C
+class C inherits Named
 {
-	implements a: Named,
-
 	pub fn name(self) -> int
 	{
 		return 1;

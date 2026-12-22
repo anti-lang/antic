@@ -1,82 +1,37 @@
-//! Which body each table of a class holds. An unqualified `concrete fn` fills
-//! every table that has its name, a qualified one fills its own table and wins
-//! there, and the nearest body of a chain wins. A body qualified by a base
-//! fills the primary table, and a plain body beside it the table of an
-//! interface. An interface that inherits another converts to it.
+//! Which function each table of a class holds. One function of a class fills
+//! the entry of its name in the table of every interface and of its base, the
+//! nearest function of a chain wins, and a class that names no interface keeps
+//! those of its base.
 
 import anti.c;
 
 extern fn printf(format: ?*byte, ...) -> c.int;
 
-abstract class Reader
+interface Reader
 {
-	abstract fn get(self) -> int;
-
-	pub fn twice(self) -> int
-	{
-		return self.get() * 2;
-	}
+	fn get(self) -> int;
 }
 
-abstract class Writer
+interface Writer
 {
-	abstract fn get(self) -> int;
+	fn get(self) -> int;
+	fn put(self, n: int) -> int;
 }
 
-abstract class Sized
+class One implements Reader, Writer
 {
-	abstract fn size(self) -> int;
-}
-
-abstract class Deep inherits Sized
-{
-	abstract fn depth(self) -> int;
-}
-
-class Both
-{
-	implements r: Reader,
-	implements w: Writer,
-
-	concrete fn Reader::get(self) -> int
-	{
-		return 1;
-	}
-
-	concrete fn Writer::get(self) -> int
-	{
-		return 2;
-	}
-}
-
-class One
-{
-	implements r: Reader,
-	implements w: Writer,
-
-	concrete fn get(self) -> int
+	pub fn get(self) -> int
 	{
 		return 3;
 	}
-}
 
-class Mixed
-{
-	implements r: Reader,
-	implements w: Writer,
-
-	concrete fn get(self) -> int
+	pub fn put(self, n: int) -> int
 	{
-		return 4;
-	}
-
-	concrete fn Writer::get(self) -> int
-	{
-		return 5;
+		return n + 1;
 	}
 }
 
-class Below inherits Both
+class Below inherits One
 {
 	concrete fn get(self) -> int
 	{
@@ -84,57 +39,27 @@ class Below inherits Both
 	}
 }
 
-class Half inherits Both
+class Lowest inherits Below
 {
-	concrete fn Reader::get(self) -> int
+	concrete fn put(self, n: int) -> int
 	{
-		return 7;
-	}
-}
-
-class Own inherits One
-{
-	concrete fn Own::get(self) -> int
-	{
-		return 8;
-	}
-}
-
-class Well
-{
-	implements d: Deep,
-
-	concrete fn size(self) -> int
-	{
-		return 9;
-	}
-
-	concrete fn depth(self) -> int
-	{
-		return 10;
+		return n + 2;
 	}
 }
 
 abstract class Shape
 {
-	abstract fn area(self) -> int;
+	pub abstract fn area(self) -> int;
 }
 
-abstract class Named
+interface Named
 {
-	abstract fn area(self) -> int;
+	fn area(self) -> int;
 }
 
-class Square inherits Shape
+class Square inherits Shape implements Named
 {
-	implements n: Named,
-
-	concrete fn Shape::area(self) -> int
-	{
-		return 11;
-	}
-
-	concrete fn area(self) -> int
+	pub concrete fn area(self) -> int
 	{
 		return 12;
 	}
@@ -142,37 +67,24 @@ class Square inherits Shape
 
 fn show(what: str, r: *Reader, w: *Writer)
 {
-	printf("%.*s: reader %d, writer %d, twice %d\n".ptr, what.len as c.int, what.ptr, r.get() as c.int, w.get() as c.int, r.twice() as c.int);
+	printf("%.*s: reader %d, writer %d %d\n".ptr, what.len as c.int, what.ptr, r.get() as c.int, w.get() as c.int, w.put(10) as c.int);
 }
 
 fn main() -> int
 {
-	let both = Both { };
 	let one = One { };
-	let mixed = Mixed { };
 	let below = Below { };
-	let half = Half { };
-	let own = Own { };
-	show("two qualified bodies", &both, &both);
-	show("one unqualified body", &one, &one);
-	show("a qualified body beside an unqualified one", &mixed, &mixed);
-	show("an unqualified body below two qualified ones", &below, &below);
-	show("a qualified body below two qualified ones", &half, &half);
-	show("a body qualified by its own class", &own, &own);
-	printf("on the sub-objects: %d %d\n".ptr, both.r.get() as c.int, both.w.get() as c.int);
-	printf("on the class: %d %d %d %d\n".ptr, one.get() as c.int, mixed.get() as c.int, below.get() as c.int, own.get() as c.int);
-	printf("the body of the interface by name: %d\n".ptr, Reader.twice(&both.r) as c.int);
-	let reader: *Reader = &below;
-	printf("calls of the tables: %d %d\n".ptr, half.r.twice() as c.int, reader.get() as c.int);
-
-	let well = Well { };
-	let deep: *Deep = &well;
-	let sized: *Sized = deep;
-	printf("an interface that inherits another: %d %d %d\n".ptr, deep.depth() as c.int, deep.size() as c.int, sized.size() as c.int);
+	let lowest = Lowest { };
+	show("one function for two interfaces", &one, &one);
+	show("a function replaced below", &below, &below);
+	show("another function replaced below that", &lowest, &lowest);
+	let base: *One = &lowest;
+	show("through a pointer to the base", base, base);
+	printf("on the class: %d %d %d\n".ptr, one.get() as c.int, below.get() as c.int, base.put(10) as c.int);
 
 	let square = Square { };
 	let shape: *Shape = &square;
 	let named: *Named = &square;
-	printf("a body qualified by the base: %d %d %d\n".ptr, shape.area() as c.int, named.area() as c.int, square.area() as c.int);
+	printf("one function for a base and an interface: %d %d %d\n".ptr, shape.area() as c.int, named.area() as c.int, square.area() as c.int);
 	return 0;
 }

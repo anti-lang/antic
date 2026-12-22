@@ -3,8 +3,7 @@
 //! that gives nothing and a `set_index` that gives a value, two bodies of
 //! `draw` beside a constant and another function, functions named as a field
 //! and a constant of the base, and a replacement of `serialize` whose builder
-//! is no `*text.Builder`. Two bodies that fill the table of the base and that
-//! of an interface stand.
+//! is no `*text.Builder`.
 
 import anti.lang;
 import anti.text;
@@ -76,53 +75,24 @@ struct Hashed
 	}
 }
 
-abstract class Shape
+interface Drawable
 {
-	abstract fn area(self) -> int;
+	fn draw(self);
 }
 
-abstract class Measured
+class Own implements Drawable
 {
-	abstract fn area(self) -> int;
-}
-
-abstract class Drawable
-{
-	abstract fn draw(self);
-}
-
-class Both inherits Shape
-{
-	implements me: Measured,
-
-	const SIDE: int = 2;
-
-	concrete fn Shape::area(self) -> int
-	{
-		return 1;
-	}
-
-	concrete fn Measured::area(self) -> int
-	{
-		return 2;
-	}
-}
-
-class Own
-{
-	implements dr: Drawable,
-
 	const SIDE: int = 2;
 
 	fn other(self)
 	{
 	}
 
-	concrete fn draw(self)
+	pub fn draw(self)
 	{
 	}
 
-	concrete fn Own::draw(self)
+	pub fn draw(self)
 	{
 	}
 }

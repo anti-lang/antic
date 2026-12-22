@@ -1,6 +1,6 @@
 exit 0
-an interface and the object: 1 1
-an interface and the base: 1 0
-two interfaces: 1
+one object: 1 0
+two objects of one class: 0 1
+another interface: 1
 the base and the object: 1
-on the heap: 1 0
+on the heap: 1 0 0

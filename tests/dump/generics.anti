@@ -2,16 +2,16 @@
 // class and an interface, copies named with their type arguments, and the
 // arguments a call infers.
 
-abstract class Shape
+interface Shape
 {
-	pub abstract fn area(self) -> f32;
+	fn area(self) -> f32;
 }
 
-class Square inherits Shape
+class Square implements Shape
 {
 	side: f32,
 
-	concrete fn area(self) -> f32
+	pub fn area(self) -> f32
 	{
 		return self.side * self.side;
 	}

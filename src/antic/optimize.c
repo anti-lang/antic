@@ -1530,9 +1530,6 @@ static void remove_unused_functions(struct ir_module *m, const char *entry,
        run before the optimizer. The removal below renumbers the globals
        and the functions, so the records go rather than name the wrong
        ones. */
-    for (i = 0; i < m->class_count; i++) {
-        ir_class_free(m->classes[i]);
-    }
     m->class_count = 0;
     m->interface_table_count = 0;
     for (i = 0; i < m->function_count; i++) {

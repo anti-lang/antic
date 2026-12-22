@@ -47,11 +47,11 @@ class Slow inherits Ticks
 	pub pause: int = 1,
 }
 
-class Square inherits gen.Measured
+class Square implements gen.Measured
 {
 	pub side: int,
 
-	concrete fn area(self) -> int
+	pub fn area(self) -> int
 	{
 		return self.side * self.side;
 	}

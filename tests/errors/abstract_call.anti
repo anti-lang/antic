@@ -1,23 +1,21 @@
 //! A direct call of an abstract function has no body to reach. The checker
 //! refuses `self.super.area()`, a call of `Shape.area` and the function value
 //! `Shape.area`, which would call the function at index 0 of the module. A call
-//! through a pointer or a sub-object reads the table, and `self.super.area()`
-//! of a base that fills it is direct.
+//! through a pointer reads the table, and `self.super.area()` of a base that
+//! fills it is direct.
 
 abstract class Shape
 {
 	abstract fn area(self) -> int;
 }
 
-abstract class Closable
+interface Closable
 {
-	abstract fn close(self);
+	fn close(self);
 }
 
-class Square inherits Shape
+class Square inherits Shape implements Closable
 {
-	implements cl: Closable,
-
 	pub side: int = 2,
 
 	concrete fn area(self) -> int
@@ -25,9 +23,10 @@ class Square inherits Shape
 		return self.super.area() + self.side;
 	}
 
-	concrete fn close(self)
+	pub fn close(self)
 	{
-		Closable.close(&self.cl);
+		let c: *Closable = self;
+		Closable.close(c);
 	}
 }
 
@@ -44,7 +43,7 @@ fn main() -> int
 	let s = alloc Cube { };
 	let p: *Shape = s;
 	let f = Shape.area;
-	s.cl.close();
+	s.close();
 	let n = Shape.area(p) + f(p) + p.area();
 	delete(s);
 	return n;

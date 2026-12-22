@@ -817,10 +817,10 @@ let a = c.area();
 c.move(1.0, 1.0);
 ```
 
-- `class Name inherits Base` names the base in the header, after the name and after `align(N)` when the class has one. One base, `anti.lang.Object` when absent, and `module.Class` for a base of another module. The base is no member, so `inherits` in the body is refused, and `implements` stays there as a named sub-object. `self.super` is the base part and `self.super.f()` the base's function, which is refused when that function is abstract.
+- `class Name inherits Base` names the base in the header, after the name and after `align(N)` when the class has one. One base, `anti.lang.Object` when absent, and `module.Class` for a base of another module. `implements Drawable, Named` after it names the interfaces. Neither is a member, so `inherits` in the body is refused. `self.super` is the base part and `self.super.f()` the base's function, which is refused when that function is abstract.
 - `pub fn` goes into the table and is visible everywhere, `fn` in its module only. A function without `self` is static: `Circle.new(...)`. A `const` of the body is reached by its bare name inside the class, in its fields, their defaults and its functions, and as `Shape.MAX` outside it. A local or a parameter of the same name wins. Every function of the module reaches the private fields and functions of its classes, and a function of another module does not: "`hp` is private to `game.units`".
 - `abstract class` is required when any function has no body. An abstract function takes `self`, and `construct` and `destruct` are never abstract. `final` is no mark and is refused.
-- `concrete fn` replaces an inherited entry, `concrete fn Base::f` documents which, `concrete fn Iface::f` fills one interface's table only.
+- `concrete fn` replaces an entry of the base.
 - Fields are private to the module unless `pub`, and a field may be a bitfield as in a struct. A literal outside the class names `pub` fields only, and names a class of another module as `shapes.Circle { }`. Defaults fill the rest, then `construct` runs. The default of a field of a function type names a function declared at module level in the module of its class, and a function of another module, an `extern fn` and a function of a class body are refused. An inline class field without a default takes `T { }` when every field of `T` has a default or `T` has none, and `construct` runs on it. Otherwise the literal must name it.
 - `alloc T { fields }` and `alloc T(args)` create on the heap and return `*T`. `T { fields }` and `T(args)` are values. A class has one `construct`, and every other maker is a static function. `construct` runs after a literal and after `alloc`, and `destruct` runs in `delete` and in the teardown at the end of a block, so neither is called by name. A `construct` with arguments that can fail is written `may fail`, leaves with `fail` and succeeds at its end. Every path that succeeds assigns every field without a default, which the compiler checks. `T(args)` carries the error of `construct` to the handler at the call, and a failed `alloc` frees the object.
 - A `construct` below that wants its base initialised calls `self.super.construct(args)` as the first statement of its body, and `try` forwards a failure of the base. One that leaves the call out keeps the defaults of the base's fields. A `construct` that fails tears down what was built before it, in reverse order: every field already set, then each base whose `construct` finished, with its `destruct`. Its own `destruct` does not run.
@@ -841,7 +841,7 @@ class Circle
 
 ## Interfaces
 
-An interface is an abstract class. A class implements any number.
+An interface holds functions alone, each with `self` and without a body. A class or a struct implements any number.
 
 <!-- overview: context, docs-style:ignore
 ```anti
@@ -853,33 +853,37 @@ abstract class Shape
 ```
 -->
 ```anti
-abstract class Serializable
+interface Writable
 {
-	abstract fn serialize(self, out: *text.Builder);
+	fn write_to(self, out: *text.Builder);
 }
 
-abstract class Drawable
+interface Drawable
 {
-	abstract fn draw(self);
-	pub fn describe(self) -> str { return self.type_name(); }
+	fn draw(self);
 }
 
-class Circle inherits Shape
+class Circle inherits Shape implements Writable, Drawable
 {
-	implements ser: Serializable,
-	implements dr: Drawable,
+	pub fn write_to(self, out: *text.Builder) { }
+	pub fn draw(self) { }
+}
 
-	concrete fn Serializable::serialize(self, out: *text.Builder) { }
-	concrete fn Drawable::draw(self) { }
+struct Dot implements Drawable
+{
+	at: int,
+	pub fn draw(self) { }
 }
 
 let c = Circle { };
 let b = text.Builder.new();
-let s = &c as *Serializable;
-s.serialize(&b);
+let w: *Writable = &c;
+w.write_to(&b);
 ```
 
-`implements name: Iface,` places the interface's table pointer and fields inside the object at a named field. `&c` converts to `*Serializable` implicitly. A `concrete fn` without a qualifier fills every table with that name that no qualified body of its class fills, and the nearest body wins down the chain. Two qualified bodies of one name fill the tables of two interfaces whose signatures differ, and `c.f()` on the class is ambiguous when two or more interfaces have qualified bodies of `f` and no unqualified body exists. A single qualified body is reached through its interface's table. `use` is no form of a field and is refused. A program with an abstract class that no class fills gets the warning `unfilled-abstract`.
+The type gives each function of the interface as a `pub fn` of the same name and signature. A class implements what its base implements. Two interfaces that declare one name with two signatures are refused together. The functions of an interface are public, so none of them takes `pub`, and an interface holds no field and no constant.
+
+`&c` converts to `*Writable` where one is expected. A pointer to an interface is two words, the object and a table. The table holds the functions of the interface for the type of the object, and a call through the pointer reads it there. `delete(w)` runs the teardown of the object and frees it. `==` on two pointers to one interface compares the objects, and `?*Writable` holds `none`. A pointer to an interface does not convert to one of another interface. The C header shows no interface.
 
 ## Generics
 
@@ -906,7 +910,7 @@ fn max<T: lt>(own a: T, own b: T) -> T
 
 struct Pair<A, B> { first: A, second: B, }
 struct Ring<T> { items: [8]T, head: int, }
-abstract class Source<T> { abstract fn next(self) -> ?T; }
+interface Source<T> { fn next(self) -> ?T; }
 
 let p: Pair<int, str> = Pair { first: 1, second: "one" };
 let q = Pair<int, str> { first: 2, second: "two" };
@@ -1752,7 +1756,7 @@ Contextual words, each a word only where it stands: `align` after a struct or un
 
 Type names: `bool byte char f32 f64 i8 i16 i32 i64 int str u8 u16 u32 u64` are identifiers that `anti.lang` declares. Every name of `anti.lang` is visible in every module without an import. A declaration that reuses a type name is refused. Any other name of `anti.lang`, such as `Match` or `Error`, may be declared again. The declaration hides it in its module, where `lang.Error` still reaches it. The C types are `char uchar short ushort int uint long ulong longlong ulonglong size_t float double wchar` of the module `anti.c`, as `c.int` after `import anti.c;`.
 
-Tokens beside the operators of C: `:: => -> .. ... ?* ??`, `as?`, the wrapping forms `+% -% *%`, their compound assignments `+%= -%= *%=`, `<` and `>` around type parameters and type arguments with `>>` closing two lists, `?` before any type, and `.{` of a direct import.
+Tokens beside the operators of C: `=> -> .. ... ?* ??`, `as?`, the wrapping forms `+% -% *%`, their compound assignments `+%= -%= *%=`, `<` and `>` around type parameters and type arguments with `>>` closing two lists, `?` before any type, and `.{` of a direct import.
 
 String prefixes: `r b br f rf x re`. `fr"` is refused with a message that names `rf"`.
 

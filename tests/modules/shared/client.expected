@@ -5,7 +5,7 @@
 grow 30
 5 50
 grew 6
-size 60 4 4 4
+size 60 4 4 40
 deck 52 50 50
 shoe 100 100 100 1
 {"type":"com.example.points.Pallet","extent":{"w":1,"h":2}} {"type":"client.Bin","extent":{"w":5,"h":6}}

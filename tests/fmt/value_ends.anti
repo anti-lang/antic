@@ -1,8 +1,8 @@
 //! Forms whose canonical form turns on what ends a value and on what opens a
 //! type: a `-` after a char, a bytes literal, a pattern literal, `none` and
-//! `here`, the `-` after a field reached through `.` and `::`, an anonymous
-//! function after `[`, `yield`, `=>` and `??`, `union` named after `.` and
-//! `::`, lists of types inside angle brackets and the block doc comments.
+//! `here`, the `-` after a field reached through `.`, an anonymous function
+//! after `[`, `yield`, `=>` and `??`, `union` named after `.`, lists of types
+//! inside angle brackets and the block doc comments.
 
 fn lists(a: Map<[N]int, fn(keep fn(int), int) -> int may fail>, b: List<fn(int)>)
 {
@@ -63,12 +63,12 @@ fn forms(q: ?*int) -> int
 	let d = here - 1;
 	let e = q.n - 1;
 	let g = q.by - 3;
-	let h = Shape::by - 3;
+	let h = Shape.by - 3;
 	let k = [2]?*int { none, none };
 	let m = x[?*int];
 	let n = q.fn(1);
 	let o = x.union(1);
-	let s = Shape::union(1);
+	let s = Shape.union(1);
 	let t = [fn(x: int) -> int { return x; }];
 	let u = sw ?? fn(x: int) -> int { return x; };
 	return a;

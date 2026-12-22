@@ -135,11 +135,11 @@ The members of a class body, from `parser_item.c` and `parser_decl.c`:
 | Form | Node kind |
 |---|---|
 | field `x: T = e`, with `pub` or private | `FIELD_PLAIN` |
-| field with `implements` | `FIELD_IMPL` |
+| `implements` of a class or a struct | the interfaces of the header |
 | field mark `own` | a mark of a field |
 | bitfield `x: u8 : 3` | a field with bits |
 | `fn f(self, a: A)`, a static `fn f(a: A)` | `ITEM_FN`, `FN_PLAIN` |
-| `abstract fn`, `concrete fn`, `concrete fn Base::f` | `FN_ABSTRACT`, `FN_CONCRETE` |
+| `abstract fn`, `concrete fn` | `FN_ABSTRACT`, `FN_CONCRETE` |
 | `operator fn` | `ITEM_FN` with a mark |
 | `const N: T = e;` | `ITEM_CONST` |
 
@@ -384,7 +384,7 @@ apart, and marks of `struct type` and of a symbol split them further:
 | enum | `TYPE_ENUM` |
 | tuple | `TYPE_TUPLE` |
 | class | `TYPE_CLASS` |
-| interface | a class with `has_abstract` |
+| interface | `ITEM_INTERFACE`, `TYPE_INTERFACE` |
 | generic parameter | `TYPE_PARAM` |
 | function value | `TYPE_FN` |
 | closure | `context` of a function type, with `keep` |
@@ -1201,12 +1201,12 @@ The rules of threads of "Rules of 2026-10-13":
 | static function of a class | class body `programs/catch_exits`, generic `programs/generic_static`, library module `modules/access/com/example/ledger` | none |
 | `abstract fn` | class body `programs/alias_class_pointers`, generic `programs/generic_copies`, library module `modules/direct/com/example/shapes` | none |
 | `concrete fn` | class body `programs/alias_class_pointers`, generic `programs/generic_copies`, library module `modules/chain/com/example/dog` | none |
-| `concrete fn Base::f` | class body `matrix/classes_tables`, library module `modules/classes/com/example/classes` | none |
 | `operator fn` | class body `programs/caller_params`, generic `programs/generic_hooks`, library module `modules/generic_hooks/com/example/row`, module level `matrix/classes_all_operators` | none |
 | `construct` | class body `programs/class_bitfields`, generic `matrix/classes_generics`, library module `modules/chain/com/example/animal` | none |
 | `destruct` | class body `programs/alloc_owning`, generic `programs/generic_copies`, library module `modules/chain/com/example/animal` | none |
 | constant of a class | class body `programs/alloc_owning`, generic `matrix/classes_constant_of_a_generic_class` T072, library module `modules/class_members/com/example/counter` T076 | none |
-| field with `implements` | `programs/alias_class_pointers` | none |
+| `interface` | module level `matrix/classes_tables`, generic `matrix/classes_generic_classes`, library module `modules/classes/com/example/classes` | none |
+| `implements` | class `programs/alias_class_pointers`, struct `matrix/classes_interface_pointers`, library module `modules/classes/com/example/classes` | none |
 | `pub` member | `programs/alias_class_pointers` | none |
 | private member | `programs/private_calls` | none |
 | `self.super.f()` | `programs/construct_base` | none |
@@ -1249,10 +1249,8 @@ The programs below hold them in the places of "The contexts".
 
 The rules of the area, each in a program of its own:
 
-- The tables: `matrix/classes_tables` holds an unqualified body for two
-  interfaces, two qualified ones, both, and the nearest body of a chain.
-  It holds a body qualified by its own class and by its base as well, and
-  an interface that inherits another.
+- The tables: `matrix/classes_tables` holds one function for two
+  interfaces, an interface of a base and the nearest function of a chain.
 - `construct` and `destruct`: `matrix/classes_construct_order` holds the
   order along a chain, an inline field, an owned object, an array, an
   assignment and a `construct` that fails.
@@ -1279,17 +1277,14 @@ Where two rules meet, and where three do:
   `matrix/classes_constant_of_a_generic_class`, T072.
 - A pointer to an interface, a pointer to the object or to its base and
   `==`: `matrix/classes_identity_of_an_interface_pointer`, T083.
-- A pointer to an interface, the abstract base of the object and `as`:
-  `matrix/classes_cast_from_an_interface_to_a_base`, T073.
 - An index of a type parameter and a literal:
   `matrix/types_generic_index_with_a_literal_of_its_parameter`, T074.
 - A generic function, a library file and a constant of a class:
   `modules_generic_class_constant`, T029.
 - A class of another module, `pub` and a static member:
   `modules_class_members`, T076.
-- Two interfaces, a chain and the qualified and unqualified bodies of
-  one name: `matrix/classes_tables` and
-  `matrix/classes_call_of_two_qualified_bodies`.
+- Two interfaces, a chain and one function of a name:
+  `matrix/classes_tables`.
 - A `construct` that fails, a chain and the `destruct` of each level:
   `matrix/classes_construct_order`.
 - A type parameter, a literal and the back end:

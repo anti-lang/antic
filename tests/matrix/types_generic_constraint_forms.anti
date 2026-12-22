@@ -8,28 +8,26 @@ import anti.c;
 
 extern fn printf(format: ?*byte, ...) -> c.int;
 
-abstract class Shape
+interface Shape
 {
-	abstract fn area(self) -> int;
+	fn area(self) -> int;
 }
 
-abstract class Named
+interface Named
 {
-	abstract fn code(self) -> int;
+	fn code(self) -> int;
 }
 
-class Square
+class Square implements Shape, Named
 {
-	implements shape: Shape,
-	implements named: Named,
 	pub side: int = 3,
 
-	concrete fn area(self) -> int
+	pub fn area(self) -> int
 	{
 		return self.side * self.side;
 	}
 
-	concrete fn code(self) -> int
+	pub fn code(self) -> int
 	{
 		return 7;
 	}

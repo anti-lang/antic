@@ -274,7 +274,7 @@ b5:
   ret { i64, i64 } %v45
 }
 
-@effects.Count.descriptor = hidden constant <{ ptr, [48 x i8], ptr, [32 x i8] }> <{ ptr @effects.1, [48 x i8] c"\05\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\08\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\01\00\00\00\00\00\00\00", ptr @effects.Count.fields, [32 x i8] zeroinitializer }>, align 8
+@effects.Count.descriptor = hidden constant <{ ptr, [48 x i8], ptr, [24 x i8] }> <{ ptr @effects.1, [48 x i8] c"\05\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\08\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\01\00\00\00\00\00\00\00", ptr @effects.Count.fields, [24 x i8] zeroinitializer }>, align 8
 @effects.1 = hidden constant <{ [6 x i8] }> <{ [6 x i8] c"Count\00" }>, align 1
 @effects.2 = hidden constant <{ [3 x i8] }> <{ [3 x i8] c"at\00" }>, align 1
 @effects.Count.fields = hidden constant <{ ptr, [40 x i8] }> <{ ptr @effects.2, [40 x i8] c"\02\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\06\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00" }>, align 8

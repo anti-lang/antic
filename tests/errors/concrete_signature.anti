@@ -24,16 +24,14 @@ abstract class Shape
 	abstract fn fill(self, own p: ?*Point, k: int) -> int may fail;
 }
 
-abstract class Named
+interface Named
 {
-	abstract fn label(self) -> int;
-	abstract fn tag(self, k: int) -> int;
+	fn label(self) -> int;
+	fn tag(self, k: int) -> int;
 }
 
-class Square inherits Shape
+class Square inherits Shape implements Named
 {
-	implements n: Named,
-
 	concrete fn area(self, k: int) -> int
 	{
 		return k;
@@ -76,12 +74,12 @@ class Square inherits Shape
 		fail "fill";
 	}
 
-	concrete fn label(self) -> i32
+	pub fn label(self) -> i32
 	{
 		return 0;
 	}
 
-	concrete fn Named::tag(self) -> int
+	pub fn tag(self) -> int
 	{
 		return 0;
 	}
@@ -121,29 +119,11 @@ class Quiet inherits mem.Allocator
 
 abstract class Round
 {
-	abstract fn radius(self) -> int;
 	abstract fn spin(self);
 }
 
 class Disc inherits Round
 {
-	implements n: Named,
-
-	concrete fn label(self) -> int
-	{
-		return 0;
-	}
-
-	concrete fn tag(self, k: int) -> int
-	{
-		return k;
-	}
-
-	concrete fn Named::radius(self) -> int
-	{
-		return 0;
-	}
-
 	concrete fn spin()
 	{
 	}

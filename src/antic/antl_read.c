@@ -369,9 +369,7 @@ static void bind_param(struct reader *r, const struct param_refs *p,
     for (i = 0; i < p->count; i++) {
         struct type *iface =
             p->ifaces[i] < count ? r->table[p->ifaces[i]] : NULL;
-        if (iface == NULL ||
-            (iface->kind != TYPE_INTERFACE &&
-             (iface->kind != TYPE_CLASS || !iface->has_abstract))) {
+        if (iface == NULL || iface->kind != TYPE_INTERFACE) {
             antl_damaged(r);
             return;
         }
@@ -619,7 +617,7 @@ static void read_fields(struct reader *r, struct field_refs *s)
         /* Bit 5 marked an `atomic` field, bit 6 a `mutable` field of a
            singleton and bit 7 a `transient` field, which no file of this
            version writes. */
-        if ((form & 15) > FIELD_IMPL || (form >> 5) != 0 ||
+        if ((form & 15) > FIELD_TABLE || (form >> 5) != 0 ||
             s->fields[j].vis > VIS_PUB) {
             antl_damaged(r);
         }
@@ -687,7 +685,6 @@ static void read_members(struct reader *r, struct field_refs *s)
         memset(m, 0, sizeof *m);
         memset(sym, 0, sizeof *sym);
         m->name = antl_get_name(r);
-        m->qualifier = antl_get_name(r);
         s->member_types[j] = antl_get_u32(r);
         marks = antl_get_u8(r);
         m->contract = (enum fn_contract)(marks & 15);
@@ -698,19 +695,17 @@ static void read_members(struct reader *r, struct field_refs *s)
             antl_damaged(r);
         }
         /* DESIGN: a function of a struct or an enum body is plain. It
-           fills no table, so it has no contract and no qualifier. A
+           fills no table, so it has no contract. A
            struct has the hooks of `C-20` of docs/v2-spec.md, and an enum
            has none. It is `pub` or private, by `C-4`. */
         if (s->s->kind == TYPE_INTERFACE) {
             /* A function of an interface has no body and is public. */
-            if (marks != (FN_ABSTRACT | (marks & 32)) || m->vis != VIS_PUB ||
-                m->qualifier.length > 0) {
+            if (marks != (FN_ABSTRACT | (marks & 32)) || m->vis != VIS_PUB) {
                 antl_damaged(r);
             }
         } else if (s->s->kind != TYPE_CLASS &&
                    ((marks & 15) != 0 ||
                     (m->is_operator && s->s->kind != TYPE_STRUCT) ||
-                    m->qualifier.length > 0 ||
                     (m->vis != VIS_PUB && m->vis != VIS_PRIVATE))) {
             antl_damaged(r);
         }
@@ -983,11 +978,13 @@ static void bind_implements(struct reader *r, const struct field_refs *s,
     s->s->implement_count = s->implement_count;
 }
 
-/* Whether the struct or class t gives every function of the interfaces
-   its header names, as check_implementation of sema_class.c asks. The
+/* Check that the struct or class t gives every function of the interfaces
+   its header names, as check_implementation of sema_class.c does. The
    types of a function of a generic name its parameters, so the count of
-   the parameters stands for the signature there. */
-static bool gives_its_interfaces(const struct type *t)
+   the parameters stands for the signature there. An interface of another
+   module may come from a later library than the one the file was built
+   against, so the message names the function that t lacks there. */
+static void check_implements(struct reader *r, const struct type *t)
 {
     size_t i;
     size_t j;
@@ -998,16 +995,31 @@ static bool gives_its_interfaces(const struct type *t)
             const struct type *want = iface->members[j]->symbol->type;
             const struct item *m = sema_implementation(t, iface->members[j]);
             const struct type *got = m != NULL ? m->symbol->type : NULL;
-            if (got == NULL || m->vis != VIS_PUB || !m->has_self ||
-                got->kind != TYPE_FN ||
-                got->param_count != want->param_count ||
-                (t->generic == NULL && iface->generic == NULL &&
-                 m->owner == NULL && !types_same_besides_self(got, want))) {
-                return false;
+            struct text class_name = {0};
+            struct text iface_name = {0};
+            if (got != NULL && m->vis == VIS_PUB && m->has_self &&
+                got->kind == TYPE_FN &&
+                got->param_count == want->param_count &&
+                (t->generic != NULL || iface->generic != NULL ||
+                 m->owner != NULL || types_same_besides_self(got, want))) {
+                continue;
             }
+            if (types_same_name(&t->module, &iface->module)) {
+                antl_damaged(r);
+                return;
+            }
+            types_name_qualified(&class_name, t);
+            types_name_qualified(&iface_name, iface);
+            antl_fail(r, "fills the table of `%s` without `%s.%.*s`, and the "
+                         "library holds it at slot %zu",
+                      text_cstr(&class_name), text_cstr(&iface_name),
+                      (int)iface->members[j]->name.length,
+                      iface->members[j]->name.text, TABLE_FIRST + j);
+            text_free(&class_name);
+            text_free(&iface_name);
+            return;
         }
     }
-    return true;
 }
 
 static void bind_struct(struct reader *r, struct field_refs *s,
@@ -1041,7 +1053,7 @@ static void bind_struct(struct reader *r, struct field_refs *s,
     }
     /* DESIGN: a class of a library carries the public functions of
        its body. The reader builds one item per function. It has the
-       name `T.f` or `T.Q.f` of its symbol, so a call resolves and
+       name `T.f` of its symbol, so a call resolves and
        reaches the symbol the library defines. */
     for (j = 0; j < s->member_count && !r->failed; j++) {
         struct item *m = s->members[j];
@@ -1189,9 +1201,7 @@ void antl_read_types(struct reader *r)
         }
     }
     for (i = 0; i < struct_count && !r->failed; i++) {
-        if (!gives_its_interfaces(structs[i].s)) {
-            antl_damaged(r);
-        }
+        check_implements(r, structs[i].s);
     }
     for (i = 0; i < struct_count && !r->failed; i++) {
         read_struct_defaults(r, &structs[i]);

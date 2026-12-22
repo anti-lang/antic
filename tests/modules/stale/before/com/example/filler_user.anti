@@ -3,13 +3,11 @@
 
 import com.example.counter;
 
-/// A class that fills the table of `Source` as a sub-object.
-pub class Filler
+/// A class that implements `Source`.
+pub class Filler implements counter.Source
 {
-	implements s: counter.Source,
-
 	/// The count, reached through the table of `Source`.
-	concrete fn Source::get(self) -> int
+	pub fn get(self) -> int
 	{
 		return 6;
 	}

@@ -6,9 +6,9 @@ import anti.collection;
 
 extern fn printf(format: ?*byte, ...) -> c.int;
 
-abstract class Named
+interface Named
 {
-	abstract fn code(self) -> int;
+	fn code(self) -> int;
 }
 
 struct Count
@@ -28,12 +28,11 @@ struct Count
 	}
 }
 
-class Three
+class Three implements Named
 {
-	implements named: Named,
 	pub n: int = 3,
 
-	concrete fn code(self) -> int
+	pub fn code(self) -> int
 	{
 		return 40;
 	}

@@ -22,18 +22,16 @@ class Dog inherits Speaker
 	}
 }
 
-abstract class Counter
+interface Counter
 {
-	abstract fn count(self) -> int;
+	fn count(self) -> int;
 }
 
-class Clock
+class Clock implements Counter
 {
-	implements c: Counter,
-
 	pub hours: int = 12,
 
-	concrete fn count(self) -> int
+	pub fn count(self) -> int
 	{
 		return self.hours;
 	}

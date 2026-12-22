@@ -147,10 +147,9 @@ which refuses the form first or never builds it.
 | `copy_refused` | A copy without an item that is no error type, which falls back to the message of `copy_failed`. | `type_item` makes an item of every copy of a generic of the program, and `sema_copy_named` gives the error type in place of a copy past a limit alone. |
 | `copy_failed` | A copy that fails, of a generic of the module itself or of another module, and a refusal without a name, which names no generic. | The one form that failed, that of T095, was a type nested in a generic class, which step D9 of v2 deleted, and every clone names the generic it copies. |
 | `type_item` and `member_of_copy` | A type item without its generic, a member without a symbol, a type or a copy, and a member that the generic class lacks. | The checker binds each one before the copies are made, and the member is one of the class of the generic. |
-| `xf` | A field that no level of the chain of its type declares, which it keeps. | The checker took the field from that chain. |
 | `redirect`, `xassign` and `xfor` | An open index, `set_index` and `for` over a slice or an array. | No slice or array meets `index`, so the copy turns every open index into a call. |
 | `recheck`, `receiver`, `xparams`, `xi` and `xfor` | A recheck that fails, a receiver without its types, a clone that is not fresh, an item that has its clone already and a walk of a collection that fails. | The checked tree passed the same checks, the argument met the constraint of the walk, and each item is asked for once. |
-| `ty`, `map_add`, `xf`, `xsym`, `generic_home`, `copy_function`, `direct_callee`, `walked_param`, `xcall`, `xi` and `generic_type_item` | An operand that is NULL and a map of the type arguments that is empty. | Every caller passes the operand, and a copy has at least one type argument. |
+| `ty`, `map_add`, `xsym`, `generic_home`, `copy_function`, `direct_callee`, `walked_param`, `xcall`, `xi` and `generic_type_item` | An operand that is NULL and a map of the type arguments that is empty. | Every caller passes the operand, and a copy has at least one type argument. |
 | `refuse` and `xs` | A value outside the cases of the `switch`. | The `switch` of `refuse` names every refusal, and that of `xs` every kind of statement. |
 
 ## `src/antic/driver_link.c`
@@ -249,7 +248,7 @@ It reads the IR that lowering and the reader of a library file give it.
 
 | Function | What it guards against | Why no input reaches it |
 |---|---|---|
-| `class_of` | A global past the globals of the program. | Every caller passes the descriptor or the base of a class record, or the interface of a subtable, which lowering and the reader set to a global of the program. |
+| `class_of` | A global past the globals of the program. | Every caller passes the descriptor or the base of a class record, or the global of the interface of a table, which lowering and the reader set to a global of the program. |
 | `whole_free` | No pass to free. | `whole_build` never gives NULL, and its one caller frees what it built. |
 | `entry_at` | A table that holds no list of functions, a slot past its end and an entry that is no function. | Lowering writes every table as a list of the functions of its class, a stub in every abstract slot, and a call names a slot of the class it calls through. |
 | `same_sym` | A symbolic value past the list, or none, and a kind outside the four. | Lowering names a value of the list, and the reader of the IR refuses a symbolic value of another kind. |
@@ -361,8 +360,6 @@ third phase.
 | `class_type_args`, `class_ancestors`, `class_functions` | A part of a descriptor that the module holds already. | `lower_class_descriptor` builds each part once, after it found no descriptor. A class of another module stops there with a reference. |
 | `class_ancestors` | The ancestors of the root. | `lower_class_descriptor` returns the descriptor of the runtime for the root before it asks for any part. |
 | `class_functions` | A class whose table holds no entry. | Every table holds the five functions of the root. |
-| `interface_descriptor` | A descriptor of a sub-object that the module holds already. | `lower_interface_table` asks for it once, after it found no table of its own. |
-| `lower_interface_table` | An entry of the interface that neither the class nor the interface fills. | The checker refuses a class that leaves an abstract function of its interface without a body. |
 
 ## `src/antic/platform.c`
 
@@ -657,8 +654,7 @@ The thunks and `T(args)`, sorted by batch 3l of the third phase.
 
 | Function | What it guards against | Why no input reaches it |
 |---|---|---|
-| `lower_find_member_fn` | No public function of the name in the chain. | `lower_interface_table` asks for an entry the class does not fill, which the interface fills, since a concrete class has a body for every abstract function and an abstract class gets no table. `lower_error.c` asks for `fatal`, which `anti.lang.Error` declares. |
-| `lower_interface_thunk` | A thunk the module holds already. | `lower_class_global` keeps the table of each sub-object, which is built once, and one function fills one entry. |
+| `lower_find_member_fn` | No public function of the name in the chain. | `lower_error.c` asks for `fatal`, which `anti.lang.Error` declares. |
 | `lower_construct` | `T(args)` of a class without a `construct` of its own. | `check_construct` of `sema_call.c` refuses it with `` has no `construct` with arguments, so a literal builds it ``. |
 
 ## `src/antic/antl_write.c`
@@ -751,7 +747,6 @@ The rules of classes, sorted by batch 3m of the third phase.
 
 | Function | What it guards against | Why no input reaches it |
 |---|---|---|
-| `check_replacement` | A qualified `concrete fn` whose qualifier names no table. | The caller skips such a function, whose message `check_qualifiers` gives, by T071. |
 
 ## `src/antic/sema_export.c`
 
@@ -1027,7 +1022,6 @@ the sections of `lower_stmt.c` and `antl_read_ir.c` above keep theirs.
 | Function | What it guards against | Why no input reaches it |
 |---|---|---|
 | `drop_result`, `lower_move_argument`, `lower_clear_moved`, `lower_let`, `lower_keep_temp`, `lower_forget_received`, `lower_switch` and `lower_stmt` of `lower_stmt.c` | A block that a value, the test of an arm or the call of a base ended before the code after it. | No expression ends its path. A call of a function that returns `never` gives no value, and antic refuses it as an operand with `` `die` returns no value ``. A `defer` whose call never returns ends the path at an exit of its block alone, which the programs of batch 3x take at a `return`, a `break`, a `continue`, a `yield` and a `fail`. |
-| `lower_convert_in_place` of `lower_error.c` | A block that the value of a `let` ended before the move of its slot to an interface. | No expression ends its path, as the row above says. The move left `lower_stmt.c` with D of "Answers of 2026-11-19", and its guard is the guard of `convert_in_place` there. |
 | `lower_stmt_kind` of `lower_stmt.c` | A block that the value of a `yield` or a call with a handler ended, and a `may fail` function with a result that returns no value. | The value runs before any exit, and the call that did not fail reaches the join after its handler. A `return` without a value in a function with a result is refused. |
 | `lower_let_value` and `lower_assign` of `lower_stmt.c` | A call with a handler that writes no result, in a `let` or an `=`, and `alloc` of a call that builds no class. | antic refuses the first with `` `quiet` returns no value `` and the second with `` `alloc` of one object takes a literal or a class with arguments ``. |
 | `drop_result` of `lower_stmt.c` | A call of `hash` whose result the statement drops. | antic refuses it as `unused-result`. |
@@ -1357,7 +1351,7 @@ The fix of T391 adds one side that no input reaches, in the last row.
 | `depth_above` of `src/antic/types.c` | A part that stands `UINT32_MAX` levels deep. | The checker refuses a type that nests deeper than `TYPES_NEST_MAX` levels, far below it. |
 | `lent_form`, `types_holds_lent`, `types_is_lent`, `types_is_nullable`, `types_with_none` and `types_is_maybe_match` of `src/antic/types.c` | A type that is NULL. | Every caller passes the type of a value, a field or a parameter, which the checker gave it. |
 | `types_symbolic_print` of `src/antic/types.c` | A unary minus before an integer that is unsigned or below 2 to the 63. | The checker folds a unary minus of an integer, and a symbolic value stays one where `size_of` stands below it. |
-| `types_symbolic_print` and `types_primary_member` and `types_interface_member` of `src/antic/types.c`, `resolve_type_inner` of `src/antic/sema.c` | A value of an enum that the switch does not name. | Each switch names every value of its enum. |
+| `types_symbolic_print` and `types_primary_member` of `src/antic/types.c`, `resolve_type_inner` of `src/antic/sema.c` | A value of an enum that the switch does not name. | Each switch names every value of its enum. |
 | `same_literal` of `src/antic/types.c` | A match of a literal met before the plain match, when the plain one is asked for. | The checker declares the plain `Match` and `ByteMatch` of `anti.lang` before it checks any literal. |
 | `types_signature` of `src/antic/types.c` | A signature with `self` of a function without parameters. | A function with `self` has it as its first parameter. |
 | `pointer_free` of `src/antic/types.c` | A field without a type. | The checker gives every field its type, the type of an error among them. |
@@ -1383,7 +1377,7 @@ fixes of T394 and T395 add the sides of the last four rows.
 
 | Function | What it guards against | Why no input reaches it |
 |---|---|---|
-| `lower_destroy_owned`, `lower_clear_owned`, `lower_copy_owned` and `lower_copies_parts` of `src/antic/lower_owning.c` | A field of a struct or a tuple that is a base, a table or an interface. | A struct body holds plain fields alone, by "Structs" in `docs/anti-object-model.md`, and a tuple holds its elements. |
+| `lower_destroy_owned`, `lower_clear_owned`, `lower_copy_owned` and `lower_copies_parts` of `src/antic/lower_owning.c` | A field of a struct or a tuple that is a base or a table. | A struct body holds plain fields alone, by "Structs" in `docs/anti-object-model.md`, and a tuple holds its elements. |
 | `lower_copy_owned` of `src/antic/lower_owning.c` | A function value in a part that a copy reaches. | `lower_copies_parts` never enters a function value. |
 | `lower_chain_unbuilds` and `unbuild_base` of `src/antic/lower_owning.c` | A level of the chain that is no class, and a chain without its root. | The base of a class is a class, and every chain ends at `anti.lang.Object`, whose base is none, where both loops stop. |
 | `lower_unbuild` of `src/antic/lower_owning.c` | A class without a base. | Every class has a base, `anti.lang.Object` at the least, and the `construct` of `Object` cannot fail. |
@@ -1394,7 +1388,7 @@ fixes of T394 and T395 add the sides of the last four rows.
 | `check_defaults` of `src/antic/sema_declare.c` | A function whose type is missing, is the error type or has fewer parameters than the item. | `function_type_of` of `src/antic/sema.c` gives every function a type of its parameters, and the error type when one parameter has it, as the row of `check_owned` says. |
 | `resolve_base` of `src/antic/sema_declare.c` | A base whose symbol is a struct of the error type. | The checker gives the symbol of a type a type of its kind. |
 | `check_field_defaults` and `check_function_defaults` of `src/antic/sema_declare.c` | A declared field past the fields of its type. | `declare_fields` gives the type every declared field, after the base. |
-| `declare_members` of `src/antic/sema_declare.c` | A qualifier that names a struct symbol without a type. | The checker gives every struct symbol its type. A function of a struct body with the name of a field reaches the check beside it, `matrix/types_struct_field_and_function_of_one_name`. |
+| `declare_members` of `src/antic/sema_declare.c` | A struct symbol without a type. | The checker gives every struct symbol its type. A function of a struct body with the name of a field reaches the check beside it, `matrix/types_struct_field_and_function_of_one_name`. |
 | `sema_declare_all_members` of `src/antic/sema_declare.c` | A struct, a union or a class without a type, and a constant of a body without a symbol. | The loops above give every item and every member its symbol and its type. |
 | `function_in` of `src/antic/sema_const.c` | A part that is `NULL`. | The parser gives every operand, element and field of a literal its expression. |
 | `sema_refuse_value_parts` of `src/antic/sema_const.c` | A place read after the functions have their types, and a refusal that `fail_const` takes back. | Each caller reads its place before, and `sema_const_symbol` calls it before alone. `fail_const` gives `false` always. |
@@ -1410,7 +1404,7 @@ their own headings above stand as they were.
 | Function | What it guards against | Why no input reaches it |
 |---|---|---|
 | `build_slice` of `src/antic/lower_expr.c` | A base of a slice without a whole length. | A slice is taken of an array, a slice or a `str`, and the checker refuses a pointer with `` cannot slice `*int` ``. |
-| `lower_build_into` of `src/antic/lower_expr.c` | A value converted to an interface and wrapped into a `?T` in place. | A `?*T` of an interface is a pointer that holds `none`, and no `?T` of a value wraps one. |
+| `lower_build_into` of `src/antic/lower_expr.c` | A value converted to an interface and wrapped into a `?T` in place. | A `?*I` of an interface holds `none` in its object word, and no `?T` of a value wraps one. |
 | `lower_build_into`, `lower_collect`, `coalesce_value`, `coalesce`, `lower_argument`, `lower_drop_arguments`, `lower_expr` and `lower_expr_value` of `src/antic/lower_expr.c` | A block that the value it lowered ended. | No expression that gives a value ends its path. A call of a `-> never` function gives no value, and the checker refuses it as one with `` `stop` returns no value ``. |
 | `build_value_into` of `src/antic/lower_expr.c` | An error of a `construct` that runs on the heap without a handler. | A `construct` that may fail takes a handler, `try` among them, and `lower_expr_value` lowers an `alloc` with a handler itself. |
 | `lower_address` of `src/antic/lower_expr.c` | A constant that is neither a name nor a field, a cast of an aggregate to another type, and a binary operation on aggregates other than `??`. | A constant is read by a name or by `T.NAME`. `as` between aggregates gives the type the value has already. |
@@ -1501,13 +1495,12 @@ the batch, at `0ff649a3`.
 | `lower_table_index` of `src/antic/lower_desc.c`, line 42 | A function the table of the class lacks. | Every caller asks for a function the checker found in the chain of the class. |
 | `lower_note_table_read` and `foreign_class` of `src/antic/lower_desc.c`, lines 75 and 101 | A class with a base that the compiler declares. | `anti.lang.Object` is the one class the compiler declares, and it has no base. |
 | `lower_note_table_read` of `src/antic/lower_desc.c`, line 80 | A slot outside the table. | Every caller passes the slot that `lower_table_index` found. |
-| `foreign_class`, `note_table_write`, `lower_class_depth` and `lower_declared_copy` of `src/antic/lower_desc.c`, lines 100, 134, 236 and 1849 | No type, and a type that is no class. | Each walks the chain of a class up to the root, whose base ends it. |
-| `note_table_write` of `src/antic/lower_desc.c`, line 147 | A copy whose table holds more entries than the table of its generic. | A copy takes the functions of its generic, and no others. |
+| `foreign_class`, `lower_note_table_write`, `lower_class_depth` and `lower_declared_copy` of `src/antic/lower_desc.c`, lines 100, 134, 236 and 1849 | No type, and a type that is no class. | Each walks the chain of a class up to the root, whose base ends it. |
+| `lower_note_table_write` of `src/antic/lower_desc.c`, line 147 | A copy whose table holds more entries than the table of its generic. | A copy takes the functions of its generic, and no others. |
 | `type_id_of` of `src/antic/lower_desc.c`, line 449 | A kind past the table of the built-in types. | Every kind that the switch above it leaves to the table is a built-in scalar of it. |
 | `lower_class_table` of `src/antic/lower_desc.c`, lines 1887 and 1902 | An entry of a table without its item, its symbol or its function type. | `table_of` gives every entry the item of its function, the root's among them, and the checker gives each its symbol and its type. |
 | `lower_class_descriptor` of `src/antic/lower_desc.c`, lines 1645 and 1646 | A copy of a generic without its arguments or its parameters. | The checker makes a copy from one argument per parameter of a generic. |
 | `lower_struct_descriptor` of `src/antic/lower_desc.c`, line 1717 | A struct without a field. | The parser refuses an empty body with `expected identifier`. |
-| `lower_interface_table` of `src/antic/lower_desc.c`, lines 1955 and 1960 | A function of the class or of the interface without a symbol or a body. | The checker gives every member its symbol and refuses a class that leaves an abstract function of its interface without a body. |
 | `requires_class_field` and `lower_class_record` of `src/antic/lower_desc.c`, lines 1999 and 2047 | A base that is no class. | The base of a class is a class, and the root ends the walk. |
 | `lower_static_descriptor` of `src/antic/lower_desc.c`, line 2111 | A type other than a class and a pointer to one. | The checker refuses `delete`, `destroy` and `dup` of any other type, as `` `delete` needs a class pointer, found `*Point` ``, and the teardown of an owned buffer asks for a class alone. |
 
@@ -1522,7 +1515,6 @@ batch.
 
 | Function | What it guards against | Why no input reaches it |
 |---|---|---|
-| `xf` of `src/antic/sema_copies.c`, line 222 | A level of the chain without its copy, and a copy with fewer fields than its generic. | `ty` gives a copy of every level, and a copy has the fields of its generic in their order. |
 | `xsym` of `src/antic/sema_copies.c` | A substitution that gives none. | `sema_subst_symbolic` gives NULL for NULL alone, and a symbolic value holds its expression. |
 | `xsym` of `src/antic/sema_copies.c`, line 259 | The frame of a local that the clone has not mapped. | The frame is the function or the anonymous function that declares the local, and the clone maps each before it walks its body: `make_body` maps the function, and `xi` maps the anonymous function first. |
 | `type_item` of `src/antic/sema_copies.c`, lines 492 and 496 | A constant without its symbol, and a member that is no function and no constant, or one without its symbol. | The members of a type are its functions and its constants, each declared with its symbol. A field stands in the type. |
@@ -1665,18 +1657,12 @@ line numbers are those of the sources after the batch.
 
 | Function | What it guards against | Why no input reaches it |
 |---|---|---|
-| `lower_find_member_fn` of `src/antic/lower_class.c`, line 386 | A name that no public function of the chain declares, and a chain that holds no class. | `call_fatal` asks for `fatal` of `anti.lang.Error`, and the table of an interface asks for an entry, which a public function of the interface or of a class above it declares. The base of a class is a class. |
-| `lower_interface_thunk` of `src/antic/lower_class.c`, line 425 | A thunk of one class, sub-object and function asked for twice. | Its one caller writes the table of a class and a sub-object once, and returns the table it wrote before. |
+| `lower_find_member_fn` of `src/antic/lower_class.c`, line 386 | A name that no public function of the chain declares, and a chain that holds no class. | `call_fatal` asks for `fatal` of `anti.lang.Error`. The base of a class is a class. |
 | `lower_run_construct` of `src/antic/lower_class.c`, line 565 | A `construct` of the chain without a symbol or without a body. | The checker gives every function of a class body a symbol, a library file carries the body of a `construct` its class needs, and item 3 of "Answers of 2026-11-24" refuses `abstract fn construct`. |
-| `lower_store_interface_tables` of `src/antic/lower_class.c`, line 594 | A chain that holds no class. | The base of a class is a class. |
 | `lower_construct` of `src/antic/lower_class.c`, line 634 | A class without a base. | Every class but `anti.lang.Object` has a base, `Object` when it names none, and no program can name `Object` to build it. |
 | `lower_construct` of `src/antic/lower_class.c`, line 643 | `T(args)` of a class without a `construct`. | The checker refuses it with `` `T` has no `construct` with arguments, so a literal builds it ``. |
 | `lower_construct` of `src/antic/lower_class.c`, line 659 | An argument past the parameters of `construct`. | The checker refuses a call with more arguments than parameters. |
 | `lower_construct` of `src/antic/lower_class.c`, line 680 | A block that ended at the call of a `construct` that may fail. | A `construct` gives nothing or `?*Error`, so its call ends no block. |
-| `lower_convert_in_place` of `src/antic/lower_error.c`, line 116 | No value, and a block that ended. | A `let` holds a value, and `lower_handle_converted` passes one it checked. `lower_let_value` of `src/antic/lower_stmt.c` calls it after a `construct` that cannot fail, on the block of the `let`, and `lower_handle_converted` on the success path of the call. |
-| `lower_converts_in_place` of `src/antic/lower_error.c`, lines 128 and 131 | A handled call without an out pointer, and `alloc` of a call that builds no class. | A call that may fail and gives a pointer writes it through its out pointer. `alloc` of a call takes a class with arguments alone, and the checker refuses the rest with `` `alloc` of one object takes a literal or a class with arguments ``. |
-| `lower_handle_converted` of `src/antic/lower_error.c`, line 169 | A conversion to an interface without an out pointer. | A value that converts to an interface is a pointer, which the out pointer of the call carries. |
-| `lower_handle_converted` of `src/antic/lower_error.c`, the arm of `HANDLE_NONE` | A call without a handler. | The checker refuses a call that may fail without a handler. |
 | `lower_fail` of `src/antic/lower_error.c`, line 392 | A `fail` without the class of the error or without `capture`. | `sema_resolve_origin` refuses a `fail` where `anti.lang` lacks either, and a refused program is not lowered. |
 
 ## The sides of batch 3bd

@@ -32,28 +32,26 @@ pub class Mover
 }
 
 /// An interface with a function before `get`, which moves it to the next slot.
-pub abstract class Source
+pub interface Source
 {
 	/// The first count of the source.
-	pub abstract fn first(self) -> int;
+	fn first(self) -> int;
 
 	/// The count of the source.
-	pub abstract fn get(self) -> int;
+	fn get(self) -> int;
 }
 
-/// A class that fills the table of `Source` as a sub-object.
-pub class Holder
+/// A class that implements `Source`.
+pub class Holder implements Source
 {
-	implements s: Source,
-
 	/// The first count.
-	concrete fn Source::first(self) -> int
+	pub fn first(self) -> int
 	{
 		return 4;
 	}
 
 	/// The count.
-	concrete fn Source::get(self) -> int
+	pub fn get(self) -> int
 	{
 		return 5;
 	}

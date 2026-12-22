@@ -12,33 +12,6 @@
 #include "alloc.h"
 #include "sema_checker.h"
 
-/* The class or interface that the qualifier q of a `concrete fn` of t
-   names, or NULL. q may name t or a class of its chain. It may also name
-   an interface that a class of the chain implements, or a class of the
-   chain of that interface. */
-static const struct type *qualified_table(const struct type *t,
-                                          const struct name *q)
-{
-    const struct type *up;
-    size_t k;
-
-    for (up = t; up != NULL; up = sema_inherited(up)) {
-        if (types_same_name(q, &up->name)) {
-            return up;
-        }
-        for (k = 0; k < up->field_count; k++) {
-            const struct type *iface =
-                up->fields[k].form == FIELD_IMPL
-                    ? types_level_named(up->fields[k].type, q)
-                    : NULL;
-            if (iface != NULL) {
-                return iface;
-            }
-        }
-    }
-    return NULL;
-}
-
 /* The function name that the primary table of the chain of t holds, or
    NULL. owner receives the class that declares it. */
 static const struct item *chain_entry(const struct type *t,
@@ -54,31 +27,6 @@ static const struct item *chain_entry(const struct type *t,
     }
     *owner = level;
     return found;
-}
-
-/* Whether the level t itself fills the table of iface with a body
-   qualified by a class of the chain of iface. That body wins in the
-   table over an unqualified one of its level, as lowering fills it. A
-   level above counts for nothing, because the nearest body wins. */
-static bool qualified_body(const struct type *t, const struct type *iface,
-                           const struct name *name)
-{
-    const struct type *chain;
-    size_t i;
-
-    for (i = 0; i < t->member_count; i++) {
-        const struct item *m = t->members[i];
-        if (m->kind != ITEM_FN || m->qualifier.length == 0 ||
-            !types_same_name(&m->name, name)) {
-            continue;
-        }
-        for (chain = iface; chain != NULL; chain = sema_inherited(chain)) {
-            if (types_same_name(&m->qualifier, &chain->name)) {
-                return true;
-            }
-        }
-    }
-    return false;
 }
 
 /* The parameters a signature writes: those of its type without `self`
@@ -163,10 +111,8 @@ static bool same_signature(struct checker *c, const struct item *m,
     /* A function of a copy of a generic takes the arguments of the copy
        in place of the parameters. */
     theirs = sema_member_type(c, theirs, owner);
-    text_format(fn, sizeof fn, "concrete fn %.*s%s%.*s",
-                (int)m->qualifier.length, m->qualifier.text,
-                m->qualifier.length > 0 ? "::" : "", (int)m->name.length,
-                m->name.text);
+    text_format(fn, sizeof fn, "concrete fn %.*s",
+                (int)m->name.length, m->name.text);
     text_format(at, sizeof at, "%s.%.*s", sema_tn(owner),
                 (int)entry->name.length,
                 entry->name.text);
@@ -244,57 +190,6 @@ static bool same_signature(struct checker *c, const struct item *m,
     return true;
 }
 
-/* Whether two bodies of t with two qualifiers fill one table. Both may
-   name a class of the base chain. Both may name a class of the chain of
-   one interface that the chain of t implements. */
-static bool one_table(const struct type *t, const struct item *a,
-                      const struct item *b)
-{
-    enum body_table a_table = types_body_table(t, a);
-    const struct type *up;
-    size_t k;
-
-    if (a_table != types_body_table(t, b) || a_table == BODY_PLAIN) {
-        return false;
-    }
-    if (a_table == BODY_BASE) {
-        return true;
-    }
-    for (up = t; up != NULL; up = sema_inherited(up)) {
-        for (k = 0; k < up->field_count; k++) {
-            const struct type *iface = up->fields[k].type;
-            if (up->fields[k].form == FIELD_IMPL &&
-                types_level_named(iface, &a->qualifier) != NULL &&
-                types_level_named(iface, &b->qualifier) != NULL) {
-                return true;
-            }
-        }
-    }
-    return false;
-}
-
-/* Whether t or a class it inherits implements a type that had its
-   message, such as an interface another module does not make public.
-   Nothing says what a `concrete fn` of t fills from it, so one that
-   fills nothing else gets no second message for the one mistake, by
-   T087 of docs/audit/tests-findings.md. */
-static bool implements_refused(const struct type *t)
-{
-    const struct type *up;
-    size_t k;
-
-    for (up = t; up != NULL; up = sema_inherited(up)) {
-        for (k = 0; k < up->field_count; k++) {
-            if (up->fields[k].form == FIELD_IMPL &&
-                (up->fields[k].type == NULL ||
-                 sema_is_error(up->fields[k].type))) {
-                return true;
-            }
-        }
-    }
-    return false;
-}
-
 /* Whether a level of the chain of t declares a function named name that
    has an entry in the table and that the module checked may name. A
    function of a contract has an entry at either level, by C-4, and one
@@ -322,40 +217,17 @@ static bool public_in_chain(const struct checker *c, const struct type *t,
     return false;
 }
 
-/* The entries a `concrete fn` m of t fills, each compared with m. A
-   qualified body fills the table its qualifier names. An unqualified one
-   fills the entry of the base chain, unless a body qualified by a base
-   holds it. It also fills the entry of every interface of the chain that
-   no qualified body fills. One that fills none of them is refused. */
+/* The entry of the base chain that a `concrete fn` m of t fills,
+   compared with m. One that fills none is refused. */
 static void check_replacement(struct checker *c, const struct item *it,
                               const struct type *t, const struct item *m)
 {
     const struct type *owner = NULL;
-    const struct item *entry;
-    const struct type *up;
-    bool filled = false;
-    size_t k;
+    const struct item *entry =
+        types_holds_entry(t, m)
+            ? chain_entry(sema_inherited(t), &m->name, &owner)
+            : NULL;
 
-    if (m->qualifier.length > 0 && !types_same_name(&m->qualifier, &t->name)) {
-        const struct type *table = qualified_table(t, &m->qualifier);
-        if (table == NULL) {
-            return;
-        }
-        entry = chain_entry(table, &m->name, &owner);
-        if (entry == NULL) {
-            sema_error_at(c, m->name_pos, "`concrete fn %.*s::%.*s` of `%.*s` "
-                          "fills no abstract function",
-                          (int)m->qualifier.length,
-                          m->qualifier.text, (int)m->name.length, m->name.text,
-                          (int)it->name.length, it->name.text);
-            return;
-        }
-        same_signature(c, m, entry, owner);
-        return;
-    }
-    entry = types_holds_entry(t, m)
-                ? chain_entry(sema_inherited(t), &m->name, &owner)
-                : NULL;
     /* A private function has no entry and is called
        directly, by "Visibility" in docs/anti-object-model.md, so a
        `concrete fn` of its name replaces nothing, by T188 of
@@ -367,86 +239,18 @@ static void check_replacement(struct checker *c, const struct item *it,
         !public_in_chain(c, sema_inherited(t), &m->name)) {
         entry = NULL;
     }
-    if (entry != NULL && !same_signature(c, m, entry, owner)) {
-        return;
-    }
-    filled = entry != NULL;
-    for (up = t; up != NULL; up = sema_inherited(up)) {
-        for (k = 0; k < up->field_count; k++) {
-            const struct type *iface = up->fields[k].type;
-            if (up->fields[k].form != FIELD_IMPL ||
-                qualified_body(t, iface, &m->name)) {
-                continue;
-            }
-            entry = chain_entry(iface, &m->name, &owner);
-            if (entry != NULL && !same_signature(c, m, entry, owner)) {
-                return;
-            }
-            filled = filled || entry != NULL;
-        }
-    }
-    if (!filled && !implements_refused(t)) {
+    if (entry != NULL) {
+        same_signature(c, m, entry, owner);
+    } else {
         sema_error_at(c, m->name_pos, "`%.*s.%.*s` is `concrete` and "
                       "replaces nothing", (int)it->name.length, it->name.text,
                       (int)m->name.length, m->name.text);
     }
 }
 
-/* DESIGN: `implements name: I` places a sub-object of the abstract
-   class I inside the class. Only an abstract class may be implemented,
-   and one class implements an interface once, so that every name it
-   provides has one path. */
-static void check_implements(struct checker *c, const struct item *it,
-                             const struct type *t)
-{
-    size_t j;
-
-    for (j = 0; j < t->field_count; j++) {
-        const struct type *iface = t->fields[j].type;
-        const struct type *chain;
-        size_t k;
-        if (t->fields[j].form != FIELD_IMPL) {
-            continue;
-        }
-        /* A type that had its message is no second mistake. */
-        if (iface != NULL && sema_is_error(iface)) {
-            continue;
-        }
-        if (iface == NULL || iface->kind != TYPE_CLASS ||
-            !iface->has_abstract) {
-            sema_error_at(c, t->fields[j].pos, "`%s` is not abstract and "
-                          "cannot be implemented", sema_tn(iface));
-            continue;
-        }
-        for (k = 0; k < j; k++) {
-            if (t->fields[k].form == FIELD_IMPL &&
-                t->fields[k].type == iface) {
-                sema_error_at(c, t->fields[j].pos,
-                              "`%.*s` implements `%s` twice",
-                              (int)it->name.length, it->name.text,
-                              sema_tn(iface));
-            }
-        }
-        for (chain = sema_inherited(t); chain != NULL;
-             chain = sema_inherited(chain)) {
-            for (k = 0; k < chain->field_count; k++) {
-                if (chain->fields[k].form == FIELD_IMPL &&
-                    chain->fields[k].type == iface) {
-                    sema_error_at(c, t->fields[j].pos, "`%.*s` implements "
-                                  "`%s`, which `%.*s` implements already",
-                                  (int)it->name.length, it->name.text,
-                                  sema_tn(iface), (int)chain->name.length,
-                                  chain->name.text);
-                }
-            }
-        }
-    }
-}
-
 /* A plain field of an abstract class is refused here, after
-   every class knows whether a contract reaches it. The base and an
-   interface sub-object are the two places an abstract class is a
-   value, so they are skipped. */
+   every class knows whether a contract reaches it. The base is the one
+   place an abstract class is a value, so it is skipped. */
 static void refuse_abstract_fields(struct checker *c, const struct type *t)
 {
     size_t j;
@@ -454,8 +258,7 @@ static void refuse_abstract_fields(struct checker *c, const struct type *t)
     for (j = 0; j < t->field_count; j++) {
         char what[96];
         if (t->fields[j].form == FIELD_BASE ||
-            t->fields[j].form == FIELD_TABLE ||
-            t->fields[j].form == FIELD_IMPL) {
+            t->fields[j].form == FIELD_TABLE) {
             continue;
         }
         text_format(what, sizeof what, "the field `%.*s`",
@@ -465,39 +268,12 @@ static void refuse_abstract_fields(struct checker *c, const struct type *t)
     }
 }
 
-/* The function of the chain or of an implemented interface that the
-   member m of t matches by name, or NULL. */
+/* The function of the chain above t that the member m of t matches by
+   name, or NULL. */
 static const struct item *matched_above(const struct type *t,
                                         const struct item *m)
 {
-    const struct item *above = NULL;
-    const struct type *base;
-
-    if (sema_inherited(t) != NULL) {
-        above = types_primary_member(sema_inherited(t), &m->name);
-    }
-    /* An interface declares functions the class fills, so a
-       `concrete fn` matches there as well as in the base chain. An
-       interface a base implements counts, because a body below replaces
-       the one of the base in its table. */
-    for (base = t; above == NULL && base != NULL; base = sema_inherited(base)) {
-        size_t k;
-        for (k = 0; above == NULL && k < base->field_count; k++) {
-            const struct type *iface;
-            if (base->fields[k].form != FIELD_IMPL) {
-                continue;
-            }
-            for (iface = base->fields[k].type;
-                 iface != NULL &&
-                 above == NULL; iface = sema_inherited(iface)) {
-                const struct item *found = sema_find_member(iface, &m->name);
-                if (found != NULL && found->kind == ITEM_FN) {
-                    above = found;
-                }
-            }
-        }
-    }
-    return above;
+    return types_primary_member(sema_inherited(t), &m->name);
 }
 
 /* DESIGN: C-7 of docs/v2-spec.md. A `concrete fn` keeps the level of
@@ -521,25 +297,6 @@ enum visibility sema_member_visibility(const struct item *m)
         level = sema_declaring_class(up);
     }
     return at->vis;
-}
-
-/* DESIGN: a contract is declared with `abstract fn` and filled with
-   `concrete fn` of the same signature. The checker walks the chain of
-   `inherits` fields of every struct and refuses one that leaves a
-   contract unfilled, and `check_replacement` compares each `concrete
-   fn` with the entries it fills. */
-/* Whether another function of the body of it has the name of m. */
-static bool declared_twice(const struct item *it, const struct item *m)
-{
-    size_t k;
-
-    for (k = 0; k < it->member_count; k++) {
-        if (it->members[k] != m && it->members[k]->kind == ITEM_FN &&
-            types_same_name(&it->members[k]->name, &m->name)) {
-            return true;
-        }
-    }
-    return false;
 }
 
 /* Whether m is `abstract fn construct` or `abstract fn destruct`, which
@@ -578,6 +335,11 @@ static void refuse_written_level(struct checker *c, const struct item *it,
                   above->name.text);
 }
 
+/* DESIGN: a contract is declared with `abstract fn` and filled with
+   `concrete fn` of the same signature. The checker walks the chain of
+   `inherits` fields of every struct and refuses one that leaves a
+   contract unfilled, and `check_replacement` compares each `concrete
+   fn` with the entries it fills. */
 static void check_contracts(struct checker *c, const struct item *it,
                             const struct type *t)
 {
@@ -605,20 +367,6 @@ static void check_contracts(struct checker *c, const struct item *it,
         if (m->contract == FN_ABSTRACT) {
             continue;
         }
-        /* A qualifier that names no table, and a body qualified by its
-           own class beside a plain one, have a message of their own in
-           check_qualifiers and in declare_members. One mistake gives one
-           message, by T071 of docs/audit/tests-findings.md. */
-        if (m->contract == FN_CONCRETE && m->qualifier.length > 0 &&
-            (qualified_table(t, &m->qualifier) == NULL ||
-             (types_same_name(&m->qualifier, &t->name) &&
-              declared_twice(it, m)))) {
-            continue;
-        }
-        if (m->contract == FN_CONCRETE && above == NULL &&
-            implements_refused(t)) {
-            continue;
-        }
         if (m->contract == FN_CONCRETE && above == NULL) {
             sema_error_at(c, m->name_pos, "`%.*s.%.*s` is `concrete` and "
                           "replaces nothing", (int)it->name.length,
@@ -627,12 +375,6 @@ static void check_contracts(struct checker *c, const struct item *it,
             check_replacement(c, it, t, m);
             refuse_written_level(c, it, t, m, above);
             m->vis = sema_member_visibility(m);
-        } else if (m->contract == FN_PLAIN && above != NULL &&
-                   above->contract != FN_PLAIN) {
-            sema_error_at(c, m->name_pos, "`%.*s` of `%.*s` matches an "
-                          "abstract function and needs `concrete`",
-                          (int)m->name.length, m->name.text,
-                          (int)it->name.length, it->name.text);
         }
     }
 }
@@ -731,7 +473,9 @@ static void require_filled_chain(struct checker *c, const struct item *it,
                 continue;
             }
             filled = types_primary_member(t, &a->name);
-            if (filled == NULL || filled->contract != FN_CONCRETE) {
+            /* A function that lacks `concrete` got its message from
+               refuse_redeclared. */
+            if (filled == NULL || filled->contract == FN_ABSTRACT) {
                 sema_error_at(c, it->name_pos, "`%.*s` lacks `concrete fn "
                               "%.*s`", (int)it->name.length, it->name.text,
                               (int)a->name.length, a->name.text);
@@ -957,89 +701,10 @@ static void check_one_construct(struct checker *c, const struct item *it)
     }
 }
 
-/* DESIGN: the qualifier of a `concrete fn` names the table it fills:
-   the class itself, a class of its chain, or an interface it
-   implements. Any other name reaches no table. Two qualifiers that
-   reach one table fill it twice, which is refused as a name declared
-   twice. */
-static void check_qualifiers(struct checker *c, const struct item *it,
-                             const struct type *t)
-{
-    size_t j;
-
-    for (j = 0; j < it->member_count; j++) {
-        const struct item *m = it->members[j];
-        size_t k;
-        if (m->kind != ITEM_FN || m->qualifier.length == 0) {
-            continue;
-        }
-        if (qualified_table(t, &m->qualifier) == NULL) {
-            sema_error_at(c, m->qualifier_pos, "`%.*s` is no base and no "
-                          "interface of `%.*s`", (int)m->qualifier.length,
-                          m->qualifier.text, (int)it->name.length,
-                          it->name.text);
-            continue;
-        }
-        for (k = 0; k < j; k++) {
-            const struct item *other = it->members[k];
-            if (other->kind == ITEM_FN &&
-                types_same_name(&other->name, &m->name) &&
-                other->qualifier.length > 0 &&
-                !types_same_name(&other->qualifier, &m->qualifier) &&
-                one_table(t, other, m)) {
-                sema_error_at(c, m->name_pos, "`%.*s` declares `%.*s` twice",
-                              (int)it->name.length, it->name.text,
-                              (int)m->name.length, m->name.text);
-            }
-        }
-    }
-}
-
-/* An interface leaves its functions open, and the class that
-   implements it fills them. The chain of the interface counts, because
-   an interface may inherit another abstract class. */
-static void require_filled_interfaces(struct checker *c,
-                                      const struct item *it,
-                                      const struct type *t)
-{
-    size_t j;
-
-    for (j = 0; j < t->field_count && !it->is_abstract; j++) {
-        const struct type *iface;
-        if (t->fields[j].form != FIELD_IMPL) {
-            continue;
-        }
-        for (iface = t->fields[j].type; iface != NULL;
-             iface = sema_inherited(iface)) {
-            size_t k;
-            for (k = 0; k < iface->member_count; k++) {
-                const struct item *a = iface->members[k];
-                const struct item *filled;
-                if (a->kind != ITEM_FN || a->contract != FN_ABSTRACT) {
-                    continue;
-                }
-                filled = types_interface_member(t, t->fields[j].type,
-                                                &a->name);
-                /* A plain function that matches it has the message of
-                   check_contracts, which names the missing `concrete`. */
-                if (filled != NULL && filled->contract == FN_PLAIN) {
-                    continue;
-                }
-                if (filled == NULL || filled->contract != FN_CONCRETE) {
-                    sema_error_at(c, it->name_pos, "`%.*s` lacks `concrete "
-                                  "fn %.*s` of `%s`", (int)it->name.length,
-                                  it->name.text, (int)a->name.length,
-                                  a->name.text, sema_tn(iface));
-                }
-            }
-        }
-    }
-}
-
 /* The checks of every type with fields: its interfaces, its abstract
    fields, then its contracts and the functions of its body. */
-/* DESIGN: an abstract class has no complete value. It stands as a base,
-   as an interface and behind a pointer, and no value of it is held in
+/* DESIGN: an abstract class has no complete value. It stands as a base
+   and behind a pointer, and no value of it is held in
    place: a parameter, a result, the element of a slice, an array or a
    `?T`, a part of a tuple and a type argument, by "Inheritance" in
    docs/anti-object-model.md and T078 of docs/audit/tests-findings.md. A
@@ -1267,13 +932,6 @@ void sema_check_classes(struct checker *c)
         struct item *it = module->items[i];
         struct type *t = it->symbol != NULL ? it->symbol->type : NULL;
         if (types_has_fields(t)) {
-            check_implements(c, it, t);
-        }
-    }
-    for (i = 0; i < module->item_count; i++) {
-        struct item *it = module->items[i];
-        struct type *t = it->symbol != NULL ? it->symbol->type : NULL;
-        if (types_has_fields(t)) {
             refuse_abstract_fields(c, t);
         }
     }
@@ -1297,9 +955,7 @@ void sema_check_classes(struct checker *c)
         require_filled_chain(c, it, t);
         check_operator_names(c, it, t);
         check_one_construct(c, it);
-        check_qualifiers(c, it, t);
         check_interfaces(c, it, t);
-        require_filled_interfaces(c, it, t);
     }
 }
 
@@ -1384,22 +1040,9 @@ size_t sema_table_of(const struct type *t, struct table_entry *out)
                               NULL, sema_root_fns[i].name);
         }
     }
-    /* DESIGN: `concrete fn I::f` fills the table of I alone, and the
-       primary table keeps the inherited entry or a plain body. A body
-       qualified by a base fills the primary table. It wins over a plain
-       body of the same level, so it is added after it. The rule is
-       types_body_table's. */
     for (i = 0; i < t->member_count; i++) {
         const struct item *m = t->members[i];
-        if (m->kind == ITEM_FN && m->pub &&
-            types_body_table(t, m) == BODY_PLAIN) {
-            count = table_add(out, count, m->name, member_params(m), m, NULL);
-        }
-    }
-    for (i = 0; i < t->member_count; i++) {
-        const struct item *m = t->members[i];
-        if (m->kind == ITEM_FN && m->pub &&
-            types_body_table(t, m) == BODY_BASE) {
+        if (m->kind == ITEM_FN && m->pub) {
             count = table_add(out, count, m->name, member_params(m), m, NULL);
         }
     }

@@ -465,7 +465,6 @@ const struct type *sema_checking_class(const struct checker *c);
 struct symbol *sema_method_symbol(const struct checker *c,
                                   const struct type *s,
                                   const struct name *name);
-bool sema_implemented_in(const struct type *t, const struct type *iface);
 struct symbol *sema_error_maker(struct checker *c, struct pos pos);
 struct symbol *sema_error_text_maker(struct checker *c, struct pos pos,
                                      bool takes);

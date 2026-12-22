@@ -486,30 +486,9 @@ static struct item *member_level(struct parser *p, const struct item *owner)
     }
     m->kind = ITEM_FN;
     m->name_pos = parser_pos_of(parser_peek(p));
-    /* The name of a base before `::` is no declaration. */
-    if (parser_peek_at(p, 1)->kind != TOKEN_COLON_COLON &&
-        parser_refuse_type_name(p)) {
+    if (parser_refuse_type_name(p) ||
+        !parser_expect_function_name(p, &m->name)) {
         return NULL;
-    }
-    if (!parser_expect_function_name(p, &m->name)) {
-        return NULL;
-    }
-    /* DESIGN: `concrete fn Serializable::f` fills the table of that base
-       or interface alone. The qualifier is read as a name and a `::`, so
-       the function name that follows it takes the place of the first. */
-    if (parser_check(p, TOKEN_COLON_COLON)) {
-        if (m->contract != FN_CONCRETE) {
-            parser_error_here(p, "a `::` qualifier belongs to a `concrete fn`");
-            return NULL;
-        }
-        parser_next(p);
-        m->qualifier = m->name;
-        m->qualifier_pos = m->name_pos;
-        m->name_pos = parser_pos_of(parser_peek(p));
-        if (parser_refuse_type_name(p) ||
-            !parser_expect_function_name(p, &m->name)) {
-            return NULL;
-        }
     }
     /* DESIGN: a function in the body of a type uses the type parameters
        of that type and declares none, by G-11. The list gets one message
@@ -776,7 +755,6 @@ static bool class_word(const struct parser *p, const struct item *it)
     case TOKEN_ABSTRACT:
     case TOKEN_CONCRETE:
     case TOKEN_INHERITS:
-    case TOKEN_IMPLEMENTS:
     case TOKEN_EXPORT:
         return true;
     case TOKEN_PUB:
@@ -828,9 +806,6 @@ static void refuse_class_word(struct parser *p, const struct item *it)
         return;
     case TOKEN_INHERITS:
         parser_error_here(p, "a base belongs to a class");
-        return;
-    case TOKEN_IMPLEMENTS:
-        parser_error_here(p, "an interface field belongs to a class");
         return;
     /* DESIGN: an exported struct writes its public functions into the C
        header with it, so a function of the body takes no `export` of its

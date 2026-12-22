@@ -1,7 +1,6 @@
-//! A generic interface whose public body the class leaves to it, `hello`,
-//! declared after a constant and another function of the interface. The table
-//! of the class takes the body of the copy of the interface, which the lookup
-//! finds past the two.
+//! A generic base whose public body the class leaves to it, `hello`, declared
+//! after a constant and another function of the base. The table of the class
+//! takes the body of the copy of the base, which the lookup finds past the two.
 
 import anti.c;
 
@@ -24,10 +23,8 @@ abstract class Greeter<T>
 	}
 }
 
-class G
+class G inherits Greeter<u8>
 {
-	implements g: Greeter<u8>,
-
 	concrete fn n(self, x: u8) -> int
 	{
 		return x as int;

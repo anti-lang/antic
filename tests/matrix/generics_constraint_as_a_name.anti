@@ -22,28 +22,26 @@ struct constraint
 	n: int,
 }
 
-abstract class Number
+interface Number
 {
-	pub abstract fn whole(self) -> int;
+	fn whole(self) -> int;
 }
 
-abstract class Ordered
+interface Ordered
 {
-	pub abstract fn place(self) -> int;
+	fn place(self) -> int;
 }
 
-class Step
+class Step implements Number, Ordered
 {
-	implements number: Number,
-	implements ordered: Ordered,
 	pub n: int = 0,
 
-	concrete fn whole(self) -> int
+	pub fn whole(self) -> int
 	{
 		return self.n;
 	}
 
-	concrete fn place(self) -> int
+	pub fn place(self) -> int
 	{
 		return self.n + 1;
 	}

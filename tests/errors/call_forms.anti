@@ -8,17 +8,16 @@
 
 import anti.lang;
 
-abstract class Runner
+interface Runner
 {
-	abstract fn run(self) -> int;
+	fn run(self) -> int;
 }
 
-class Runs
+class Runs implements Runner
 {
-	implements runner: Runner,
 	pub n: int = 1,
 
-	concrete fn Runner::run(self) -> int
+	pub fn run(self) -> int
 	{
 		return self.n;
 	}

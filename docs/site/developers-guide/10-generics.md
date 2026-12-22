@@ -20,17 +20,17 @@ Java checks a generic against its bounds and erases the type parameters. One cla
 
 ### The feature
 
-A function, a struct, a class and an abstract class take type parameters between `<` and `>` after the name.
+A function, a struct, a class and an interface take type parameters between `<` and `>` after the name.
 
 - `fn largest<T: lt>(own a: T, own b: T) -> T` has one type parameter with a constraint, which the next section covers.
 - `struct Pair<A, B> { first: A, second: B }` has two.
 - `struct Ring<T> { items: [4]T, head: int }` holds an array of its parameter. The length is a constant of the program, since a type parameter takes a type alone.
-- `class Cell<T>` and `abstract class Source<T>` follow the same form, and a class implements a generic interface as `implements src: Source<int>`.
+- `class Cell<T>` and `interface Source<T>` follow the same form, and a class implements a generic interface as `class Countdown implements Source<int>`.
 
 A use names its arguments, or the compiler infers them.
 
 - A call infers the type arguments from its arguments: `largest(3, 7)` is `largest<int>`.
-- A class argument gives them through its bases. With `class Countdown inherits Source<int>`, `drain(&c)` for a parameter `*Source<T>` is `drain<int>`. The walk follows `inherits` up the chain, which has one path, and the first copy of `Source` decides. A class that names `Source<int>` in an `implements` line gives no type argument and writes it out, `drain<int>(&c)`.
+- A class argument gives them through its bases. With `class Countdown inherits Steps<int>`, `drain(&c)` for a parameter `*Steps<T>` is `drain<int>`. The walk follows `inherits` up the chain, which has one path, and the first copy of `Steps` decides. A class that names an interface `Source<int>` after `implements` gives no type argument, and the call writes it out, `total<int>(&c)`.
 - A call writes them out where nothing gives them, `largest<f64>(2.5, 1.5)`.
 - A type always writes them: `Pair<int, str>`, `Cell<f64> { value: 2.5 }`.
 - A literal takes them from the type the context expects: `let p: Pair<int, str> = Pair { first: 1, second: "one" };`.
@@ -86,18 +86,16 @@ class Cell<T>
 	}
 }
 
-abstract class Source<T>
+interface Source<T>
 {
-	abstract fn next(self) -> ?T;
+	fn next(self) -> ?T;
 }
 
-class Countdown
+class Countdown implements Source<int>
 {
-	implements src: Source<int>,
-
 	pub left: int = 3,
 
-	concrete fn next(self) -> ?int
+	pub fn next(self) -> ?int
 	{
 		if self.left == 0 {
 			return none;
@@ -145,19 +143,24 @@ sizes: Pair<int, str> 24, Pair<f32, f32> 8, Pair<u8, bool> 2, Ring<u8> 16, Ring<
 
 Each copy of a type has the layout of its arguments. `Pair<u8, bool>` is 2 bytes and `Pair<int, str>` is 24. `Ring<u8>` holds four bytes inline, and `Ring<int>` holds 32.
 
-Inference through the base classes follows `inherits` up the chain. `Longer` below inherits `Countdown`, which inherits `Source<int>`, so `sum(&l, 0)` finds `T = int` two levels up. `Letters` names `Source<char>` in an `implements` line, which gives no type argument, and its call writes `count<char>(&w)`.
+Inference through the base classes follows `inherits` up the chain. `Longer` below inherits `Countdown`, which inherits `Steps<int>`, so `sum(&l, 0)` finds `T = int` two levels up. `Letters` implements `Source<char>`, which gives no type argument, and its call writes `count<char>(&w)`.
 
 ```anti
 //! name: bases
 import anti.io;
 import anti.text;
 
-abstract class Source<T>
+abstract class Steps<T>
 {
 	abstract fn next(self) -> ?T;
 }
 
-class Countdown inherits Source<int>
+interface Source<T>
+{
+	fn next(self) -> ?T;
+}
+
+class Countdown inherits Steps<int>
 {
 	pub left: int = 3,
 
@@ -173,13 +176,11 @@ class Countdown inherits Source<int>
 
 class Longer inherits Countdown { }
 
-class Letters
+class Letters implements Source<char>
 {
-	implements src: Source<char>,
-
 	pub left: int = 2,
 
-	concrete fn next(self) -> ?char
+	pub fn next(self) -> ?char
 	{
 		if self.left == 0 {
 			return none;
@@ -189,7 +190,7 @@ class Letters
 	}
 }
 
-fn sum<T: add>(s: *Source<T>, own zero: T) -> T
+fn sum<T: add>(s: *Steps<T>, own zero: T) -> T
 {
 	let total = zero;
 	let v = s.next();
@@ -226,32 +227,32 @@ sum 3 6, count 2
 ```
 
 ```ir excerpt=bases target=linux-x86_64 mode=release
-    %18 = call i64 @bases.sum<int>(%0, 0)
+    %16 = call i64 @bases.sum<int>(%0, 0)
 ...
-    %23 = call i64 @bases.sum<int>(%1, 0)
+    %21 = call i64 @bases.sum<int>(%1, 0)
 ...
-    %28 = ptradd %2, offset_of bases.Letters.src
-    %29 = call i64 @bases.count<char>(%28)
+    store ptr %2, %30
+    %31 = ptradd %30, offset_of interface pointer.table
+    store ptr %29, %31
+    %32 = call i64 @bases.count<char>(%30)
 ...
-fn bases.sum<int>(%0: ptr nonnull deref(size_of bases.Source<int>), %1: i64) -> i64 {
+fn bases.sum<int>(%0: ptr nonnull deref(size_of bases.Steps<int>), %1: i64) -> i64 {
 ```
 
-The two calls of `sum` reach one copy, `sum<int>`, with the address of each object. A class that inherits `Source<int>` holds it at offset 0, so the address needs no change. The call of `count` adds the offset of the part `src` first, since `Letters` holds `Source<char>` as a sub-object.
+The two calls of `sum` reach one copy, `sum<int>`, with the address of each object. A class that inherits `Steps<int>` holds it at offset 0, so the address needs no change. The call of `count` makes a pointer to the interface first: the object, and the table for `Source<char>` that the table of `Letters` names.
 
 The checker refuses each of the following.
 
 ```anti refused
 //! error: `s` of `count` takes `*Source<T>`, found `*Letters`
-abstract class Source<T>
+interface Source<T>
 {
-	abstract fn next(self) -> ?T;
+	fn next(self) -> ?T;
 }
 
-class Letters
+class Letters implements Source<char>
 {
-	implements src: Source<char>,
-
-	concrete fn next(self) -> ?char { return none; }
+	pub fn next(self) -> ?char { return none; }
 }
 
 fn count<T>(s: *Source<T>) -> int
@@ -393,7 +394,7 @@ b0:
 The LLVM text writes the brackets of a name as escapes, since a symbol of an object file takes neither `<` nor `>`.
 
 ```llvm excerpt=gen target=linux-x86_64 mode=dev
-  %v38 = call i64 (i64, i64) @gen.largest$3cint$3e(i64 3, i64 7)
+  %v34 = call i64 (i64, i64) @gen.largest$3cint$3e(i64 3, i64 7)
 ...
 define weak_odr hidden noundef i64 @gen.largest$3cint$3e(i64 noundef %p0, i64 noundef %p1) #0 {
 ```
@@ -422,7 +423,7 @@ The cost of a generic is its code size and nothing at run time. The section on c
 The choice among the forms that serve more than one type:
 
 - A generic makes one copy per distinct set of arguments, and each copy runs as the hand-written function: `largest<int>` is the two instructions of `largest_int`. Its cost is code, and a release build merges copies whose IR is the same.
-- A function over an interface pointer, `*Source<int>` or `*Shape`, has one body for every class, and each call through it is two loads and an indirect call. It suits code that holds objects of more than one class at once, and code whose size matters more than the call.
+- A function over an interface pointer, `*Source<int>` or `*Shape`, has one body for every class, and each call through it is an indirect call. It suits code that holds objects of more than one class at once, and code whose size matters more than the call.
 - A function written once per type is what a generic writes for the program, with the same code. It is the form when the bodies differ, since a generic has one body and no specialisation.
 - A `*byte` with a size in the style of C loses the type, and the checker no longer checks the body. No form of Anti needs it for a container.
 
@@ -461,7 +462,7 @@ A constraint after `:` states what the generic needs from a type argument. The b
 | `add`, `sub`, `mul`, `div`, `neg` | the operator | the same |
 | `hash` | `x.hash()` | every type with a hash |
 | `iter`, `index` | `for x in c`, `c[i]` | a type with that hook |
-| an abstract class, `S: Shape` | the `pub` functions of the interface on a `*S` | a class that implements or inherits it |
+| an interface, `S: Shape` | the functions of the interface on a `*S` | a class or a struct that implements it |
 | `Float` | the arithmetic operators, `a < b`, `a == b` and `as` to the other width | `f32` and `f64` alone |
 | `A + B` | what both give | a type that meets both |
 
@@ -489,18 +490,16 @@ struct Money
 	}
 }
 
-abstract class Shape
+interface Shape
 {
-	abstract fn area(self) -> int;
+	fn area(self) -> int;
 }
 
-class Square
+class Square implements Shape
 {
-	implements shape: Shape,
-
 	pub side: int = 1,
 
-	concrete fn area(self) -> int
+	pub fn area(self) -> int
 	{
 		return self.side * self.side;
 	}
@@ -615,16 +614,14 @@ fn count_of<T>(a: T) -> int
 
 ```anti refused
 //! error: `Other` has no `Shape`, which `area_of` needs for `S`
-abstract class Shape
+interface Shape
 {
-	abstract fn area(self) -> int;
+	fn area(self) -> int;
 }
 
-class Square
+class Square implements Shape
 {
-	implements shape: Shape,
-
-	concrete fn area(self) -> int { return 4; }
+	pub fn area(self) -> int { return 4; }
 }
 
 class Other { pub x: int = 0, }
@@ -663,49 +660,6 @@ struct Pair<T>
 }
 ```
 
-The receiver of a function of an interface constraint needs one path to the interface. A class that reaches `Closable` through two of its parts leaves the copy two sub-objects to choose from. The checker refuses the call in the copy.
-
-```anti refused
-//! error: `t` converts to `*Closable` through `ser` and through `w`, name one
-abstract class Closable
-{
-	abstract fn close(self) -> int;
-}
-
-abstract class Serializable inherits Closable
-{
-	abstract fn write(self) -> int;
-}
-
-abstract class Writer inherits Closable
-{
-	abstract fn flush(self) -> int;
-}
-
-class Both
-{
-	implements ser: Serializable,
-	implements w: Writer,
-
-	concrete fn close(self) -> int { return 1; }
-
-	concrete fn write(self) -> int { return 2; }
-
-	concrete fn flush(self) -> int { return 3; }
-}
-
-fn close_of<T: Closable>(t: *T) -> int
-{
-	return t.close();
-}
-
-fn main() -> int
-{
-	let b = Both { };
-	return close_of(&b);
-}
-```
-
 ### How antic builds it
 
 A constraint is a rule of the checker and leaves no code. In a copy, an operator on a value of the type argument is checked again with the concrete type. It becomes what that type gives it.
@@ -723,17 +677,16 @@ b0:
 ...
 fn cons.area_of<cons.Square>(%0: ptr nonnull deref(size_of cons.Square)) -> i64 {
 b0:
-    %1 = ptradd %0, offset_of cons.Square.shape
-    %2 = load ptr %1 !table
-    %3 = mul i64 6, size_of ptr
-    %4 = ptradd %2, %3
-    %5 = load ptr %4 !entry
-    %6 = call i64 %5 via @cons.fn.1(%1) table @cons.Shape.descriptor:written 6
+    %1 = load ptr %0 !table
+    %2 = mul i64 6, size_of ptr
+    %3 = ptradd %1, %2
+    %4 = load ptr %3 !entry
+    %5 = call i64 %4 via @cons.fn.1(%0) table @cons.Square.descriptor:written 6
 ```
 
 - In `largest<cons.Money>` the `<` of the body is a direct call of `cons.Money.lt`, the `operator fn` of the struct. No table of operators is passed, and nothing is looked up at run time.
 - In `largest<int>` the same `<` is the instruction `slt`.
-- In `area_of<cons.Square>` the constraint is an interface. The copy takes the address of the `shape` part of the `Square` and calls `area` through the table of that part. [Chapter 9]({{% relref "09-classes" %}}) shows that code for any interface call. A release build binds the call when one class fills the entry.
+- In `area_of<cons.Square>` the constraint is an interface. The copy calls `area` of the type itself. A `*Square` may point at an object of a class below `Square`, so the call goes through the table of the class, as every call on a `*Square` does. A release build binds the call when no class below replaces the function. For a struct the call is direct.
 
 The three constraint forms therefore cost a direct call, an instruction, or a dispatch, and the form of the type argument decides which.
 
@@ -746,14 +699,14 @@ Where it lives: `sema_meets_hook` and `sema_meets_param` of `src/antic/sema_gene
 | A constraint | nothing at run time | nothing |
 | An operator on a built-in type argument | one instruction, with its dev check where the operator has one | one instruction |
 | An operator on a struct or class argument | one direct call of its `operator fn` | the same, or inlined |
-| A function of an interface constraint | one dispatch through the interface table | a dispatch, or a direct call when one class fills the entry |
+| A function of an interface constraint | a direct call on a struct, one dispatch through the table of a class | the same, or a direct call when no class below replaces it |
 | Heap allocations, calls into the runtime | 0 | 0 |
 | Work of the checker | the body once, and each use once | the same |
 
 The choice among the constraints:
 
 - An operator constraint, `T: lt` or `T: add`, costs an instruction for a built-in type. For a struct or a class it costs a direct call of the `operator fn`, with no dispatch. It is the form for arithmetic and comparison over many types.
-- An interface constraint, `S: Shape`, makes a copy per class that still calls through the table of the interface part, as `area_of<cons.Square>` shows. Its gain over a plain `*Shape` parameter is the type: a result or a second parameter of type `S` keeps the class.
+- An interface constraint, `S: Shape`, makes a copy per type that calls the function of that type, as `area_of<cons.Square>` shows. A result or a second parameter of type `S` keeps the type as well, which a plain `*Shape` loses.
 - No constraint at all gives a container that stores, moves and measures its values. Every collection of [chapter 16]({{% relref "16-collections" %}}) starts there and adds `eq`, `hash` or `lt` where an operation needs it.
 
 ### Pitfalls
@@ -761,7 +714,7 @@ The choice among the constraints:
 For a Java programmer:
 
 - A constraint names an operator, `T: lt`, where Java names an interface with a method. `a < b` is then written on values of `T`.
-- An interface constraint, `S: Shape`, takes a pointer to the class itself. The copy still calls the functions of the interface through its table, as a call through a `Shape` would.
+- An interface constraint, `S: Shape`, takes a pointer to the type itself. The copy calls the functions of that type, and makes no pointer to the interface.
 
 For a C programmer:
 

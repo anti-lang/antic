@@ -2,17 +2,17 @@
 //! takes yields any `?*Base`, another class below `Base` among them, by D of
 //! "Answers of 2026-11-19" in `docs/decisions.md`. One whose `*Kid` a place of
 //! a `?*Counter` of an interface takes yields any `?*Counter`. The call that
-//! succeeds moves to the sub-object of the interface, and the pointer the
-//! handler yields stays as it is.
+//! succeeds gets the table of its class, and the pointer the handler yields
+//! keeps its own.
 
 import anti.c;
 import anti.lang;
 
 extern fn printf(format: ?*byte, ...) -> c.int;
 
-abstract class Counter
+interface Counter
 {
-	abstract fn add(self, n: int) -> int;
+	fn add(self, n: int) -> int;
 }
 
 class Base
@@ -20,10 +20,8 @@ class Base
 	pub n: int = 0,
 }
 
-class Kid inherits Base
+class Kid inherits Base implements Counter
 {
-	implements counter: Counter,
-
 	fn construct(self, k: int) may fail
 	{
 		if k < 0 {
@@ -32,18 +30,16 @@ class Kid inherits Base
 		self.n = k;
 	}
 
-	concrete fn Counter::add(self, n: int) -> int
+	pub fn add(self, n: int) -> int
 	{
 		return self.n + n;
 	}
 }
 
-class Other inherits Base
+class Other inherits Base implements Counter
 {
 	pad: int = 0,
-	implements counter: Counter,
-
-	concrete fn Counter::add(self, n: int) -> int
+	pub fn add(self, n: int) -> int
 	{
 		return self.n + n + 100;
 	}

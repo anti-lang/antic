@@ -600,51 +600,17 @@ static const struct type *level_above(const struct type *t)
     return t->kind == TYPE_CLASS ? t->base : NULL;
 }
 
-const struct type *types_level_named(const struct type *t,
-                                     const struct name *q)
-{
-    for (; t != NULL; t = level_above(t)) {
-        if (types_same_name(q, &t->name)) {
-            return t;
-        }
-    }
-    return NULL;
-}
-
-enum body_table types_body_table(const struct type *t, const struct item *m)
-{
-    if (m->qualifier.length == 0 || types_same_name(&m->qualifier, &t->name)) {
-        return BODY_PLAIN;
-    }
-    return types_level_named(level_above(t), &m->qualifier) != NULL
-               ? BODY_BASE
-               : BODY_INTERFACE;
-}
-
 const struct item *types_primary_member(const struct type *t,
                                         const struct name *name)
 {
     size_t i;
 
     for (; t != NULL; t = level_above(t)) {
-        const struct item *plain = NULL;
         for (i = 0; i < t->member_count; i++) {
             const struct item *m = t->members[i];
-            if (m->kind != ITEM_FN || !types_same_name(&m->name, name)) {
-                continue;
-            }
-            switch (types_body_table(t, m)) {
-            case BODY_BASE:
+            if (m->kind == ITEM_FN && types_same_name(&m->name, name)) {
                 return m;
-            case BODY_PLAIN:
-                plain = plain != NULL ? plain : m;
-                break;
-            case BODY_INTERFACE:
-                break;
             }
-        }
-        if (plain != NULL) {
-            return plain;
         }
     }
     return NULL;
@@ -724,47 +690,10 @@ bool types_holds_entry(const struct type *t, const struct item *m)
     return false;
 }
 
-const struct item *types_interface_member(const struct type *t,
-                                          const struct type *iface,
-                                          const struct name *name)
-{
-    size_t i;
-
-    for (; t != NULL; t = level_above(t)) {
-        const struct item *plain = NULL;
-        for (i = 0; i < t->member_count; i++) {
-            const struct item *m = t->members[i];
-            if (m->kind != ITEM_FN || !m->pub ||
-                !types_same_name(&m->name, name)) {
-                continue;
-            }
-            switch (types_body_table(t, m)) {
-            case BODY_PLAIN:
-                plain = plain != NULL ? plain : m;
-                break;
-            case BODY_INTERFACE:
-                if (types_level_named(iface, &m->qualifier) != NULL) {
-                    return m;
-                }
-                break;
-            case BODY_BASE:
-                break;
-            }
-        }
-        if (plain != NULL) {
-            return plain;
-        }
-    }
-    return NULL;
-}
-
 struct name types_member_symbol(struct arena *arena, const struct name *owner,
                                 const struct item *m)
 {
-    bool qualified = m->qualifier.length > 0 &&
-                     !types_same_name(&m->qualifier, owner);
-    size_t length = owner->length + 1 + m->name.length +
-                    (qualified ? m->qualifier.length + 1 : 0);
+    size_t length = owner->length + 1 + m->name.length;
     char *text = arena_alloc(arena, length + 1);
     char *at = text;
     struct name symbol;
@@ -772,11 +701,6 @@ struct name types_member_symbol(struct arena *arena, const struct name *owner,
     memcpy(at, owner->text, owner->length);
     at += owner->length;
     *at++ = '.';
-    if (qualified) {
-        memcpy(at, m->qualifier.text, m->qualifier.length);
-        at += m->qualifier.length;
-        *at++ = '.';
-    }
     memcpy(at, m->name.text, m->name.length);
     symbol.text = text;
     symbol.length = length;

@@ -1320,7 +1320,7 @@ The forms of a callback with state:
 |---|---|---|---|
 | closure | the variables of the caller, reached through the context | one indirect call, one load per variable at entry | no |
 | named function and a pointer parameter | a struct the caller passes | one indirect call | the function, as one word |
-| interface of [chapter 9]({{% relref "09-classes" %}}) | the fields of an object | a call through the table of the class | yes |
+| interface of [chapter 9]({{% relref "09-classes" %}}) | the fields of an object | a call through the table of its type | yes |
 
 A closure is the cheaper form where the callee calls the function before it returns and keeps nothing. A loop body and a comparison passed to a sort are such callbacks. Code that keeps the callback for later takes a named function or an object.
 
@@ -1561,7 +1561,7 @@ The forms that choose code at run time:
 |---|---|---|
 | a function value in a field | 8 | one indirect call |
 | a function value at a parameter | 16 | one indirect call with the context |
-| an interface of [chapter 9]({{% relref "09-classes" %}}) | the object, with its table pointer | a call through the table, or a direct call where a release build devirtualises |
+| an interface of [chapter 9]({{% relref "09-classes" %}}) | the object, beside a pointer of two words | a call through the table, or a direct call where a release build devirtualises |
 | a generic of [chapter 10]({{% relref "10-generics" %}}) | nothing at run time | a direct call of the copy for the type, chosen at compile time |
 | a `switch` over an enum | the enum | compares or a table, and direct calls |
 

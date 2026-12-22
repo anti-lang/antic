@@ -1,7 +1,5 @@
 /* The functions lowering writes for a class. The init of a class with
-   the defaults of its fields, `construct` and the run of its bodies, the
-   thunks of interfaces and of promoted fields,
-   and the interface tables a new object holds. */
+   the defaults of its fields, `construct` and the run of its bodies. */
 
 #include <stdlib.h>
 
@@ -20,7 +18,7 @@ bool lower_has_default(const struct struct_field *field)
 }
 
 /* DESIGN: every complete class has a function that prepares an object
-   allocated elsewhere. It stores the table pointers and writes the
+   allocated elsewhere. It stores the table pointer and writes the
    default of every field of the chain, as a literal of the class does.
    Then it runs construct when that takes no arguments. The registry that
    `Object.deserialize` reads names it as `<Class>.init:written`, by LOWER_WRITTEN, so a function of the class
@@ -193,156 +191,6 @@ const struct item *lower_find_member_fn(const struct type *t,
     return NULL;
 }
 
-/* DESIGN: an interface table holds thunks. A thunk takes `self` as a
-   pointer to the sub-object. It subtracts the offset of that sub-object
-   to reach the object, then calls the class's own function. Every
-   function is written once. It serves the direct call and the call
-   through the interface alike. */
-struct ir_function *lower_interface_thunk(struct lowerer *l,
-                                          const struct type *t,
-                                          const struct struct_field *sub,
-                                          const struct item *fn)
-{
-    const struct type *sig = fn->symbol->type;
-    struct ir_function *outer_f = l->f;
-    struct ir_block *outer_b = l->b;
-    struct ir_function *target = lower_callee_function(l, fn->symbol);
-    struct ir_function *f;
-    struct ir_operand *args;
-    struct ir_block *entry;
-    struct ir_operand back;
-    uint32_t value;
-    struct text name = {0};
-    size_t i;
-
-    types_symbol_name(&name, t);
-    text_append(&name, ".");
-    lower_sub_object(&name, sub);
-    text_appendf(&name, "%.*s.thunk", (int)fn->name.length, fn->name.text);
-    f = lower_find_function(l->m, l->module_name, text_cstr(&name));
-    if (f != NULL) {
-        text_free(&name);
-        return f;
-    }
-    f = ir_function_add(l->m, l->module_name, text_cstr(&name),
-                        lower_ir_type_of(sig->result),
-                        lower_result_agg(l, sig->result));
-    text_free(&name);
-    f->result_agg = lower_result_agg(l, sig->result);
-    lower_add_params(l, f, sig, fn->symbol);
-    /* The thunk takes the address of the sub-object, which the size of
-       the class does not measure. */
-    f->params[0].deref_size = IR_NO_INDEX;
-    entry = ir_block_add(f);
-    l->f = f;
-    l->b = entry;
-    /* The thunk passes on each IR parameter as it came, so a parameter
-       of two words passes as two. */
-    args = alloc_zeroed(f->param_count + 1, sizeof *args);
-    back = lower_temp(l, ir_binary(f, entry, IR_SUB, IR_I64,
-                                   ir_int_op(IR_I64, 0),
-                                   lower_field_offset(l, sub->home,
-                                                      &sub->name)));
-    args[0] = lower_temp(l,
-                         ir_ptradd(f, entry, lower_temp(l, f->params[0].temp),
-                                   back));
-    for (i = 1; i < f->param_count; i++) {
-        args[i] = lower_temp(l, f->params[i].temp);
-    }
-    value = ir_call(f, entry, lower_ir_type_of(sig->result),
-                    ir_func_op(target), args, f->param_count);
-    free(args);
-    if (sig->result->kind == TYPE_VOID) {
-        ir_ret(f, entry, IR_VOID, lower_none());
-    } else {
-        /* An aggregate result travels as the address of its storage,
-           which is what the called function already returned. */
-        ir_ret(f, entry, f->result == IR_AGG ? IR_PTR : f->result,
-               lower_temp(l, value));
-    }
-    l->f = outer_f;
-    l->b = outer_b;
-    return f;
-}
-
-/* DESIGN: `T.f` of a body qualified by an interface is a function of
-   its own, which the module that names it writes. It moves the object to
-   the sub-object, reads the entry of its table and calls that. A class
-   below that replaces the body is therefore honoured. The call names the
-   interface and the slot, as every call through a table does. */
-struct ir_function *lower_reach_thunk(struct lowerer *l,
-                                      const struct struct_field *sub,
-                                      const struct symbol *sym)
-{
-    const struct type *sig = sym->type;
-    struct ir_function *outer_f = l->f;
-    struct ir_block *outer_b = l->b;
-    size_t index = lower_table_index(sub->type, &sym->item->name,
-                                     sig->param_count);
-    struct ir_function *f;
-    struct ir_operand *args;
-    struct ir_operand table;
-    struct ir_operand target;
-    struct ir_inst *call;
-    uint32_t value;
-    struct text name = {0};
-    size_t i;
-
-    types_symbol_name(&name, sub->home);
-    text_append(&name, ".");
-    lower_sub_object(&name, sub);
-    text_appendf(&name, "%.*s.reach", (int)sym->item->name.length,
-                 sym->item->name.text);
-    f = lower_find_function(l->m, l->module_name, text_cstr(&name));
-    if (f != NULL) {
-        text_free(&name);
-        return f;
-    }
-    f = ir_function_add(l->m, l->module_name, text_cstr(&name),
-                        lower_ir_type_of(sig->result),
-                        lower_result_agg(l, sig->result));
-    text_free(&name);
-    f->result_agg = lower_result_agg(l, sig->result);
-    lower_add_params(l, f, sig, sym);
-    /* As for a thunk, the first parameter is the address of a part of
-       the object. */
-    f->params[0].deref_size = IR_NO_INDEX;
-    l->f = f;
-    l->b = ir_block_add(f);
-    args = alloc_zeroed(f->param_count + 1, sizeof *args);
-    args[0] = lower_offset_address(l, lower_temp(l, f->params[0].temp),
-                                   lower_field_offset(l, sub->home,
-                                                      &sub->name));
-    for (i = 1; i < f->param_count; i++) {
-        args[i] = lower_temp(l, f->params[i].temp);
-    }
-    lower_note_table_read(l, sub->type, &sym->item->name, sig->param_count,
-                          index);
-    table = lower_load_table(l, args[0], sub->type);
-    target = lower_temp(
-        l, ir_load_access(l->f, l->b,
-                          lower_offset_address(l, table,
-                                               lower_entry_offset(l, index)),
-                          IR_ACCESS_ENTRY));
-    value = ir_call_indirect(l->f, l->b, lower_ir_type_of(sig->result), target,
-                             lower_signature(l, sig), args, f->param_count);
-    call = &l->b->insts[l->b->count - 1];
-    call->c = ir_global_op(lower_class_descriptor(l, sub->type));
-    call->field = (uint32_t)index;
-    free(args);
-    if (sig->result->kind == TYPE_VOID) {
-        ir_ret(l->f, l->b, IR_VOID, lower_none());
-    } else {
-        /* An aggregate result travels as the address of its storage,
-           which is what the called function already returned. */
-        ir_ret(l->f, l->b, f->result == IR_AGG ? IR_PTR : f->result,
-               lower_temp(l, value));
-    }
-    l->f = outer_f;
-    l->b = outer_b;
-    return f;
-}
-
 /* Run every `construct` without arguments of the chain of t on the
    object at dest.
    DESIGN: `construct` runs after a literal has written every field,
@@ -368,35 +216,6 @@ void lower_run_construct(struct lowerer *l, const struct type *t,
         }
         ir_call(l->f, l->b, IR_VOID,
                 ir_func_op(lower_callee_function(l, m->symbol)), &dest, 1);
-    }
-}
-
-/* Store the table pointer of every interface sub-object of t into the
-   object at dest. */
-void lower_store_interface_tables(struct lowerer *l, const struct type *t,
-                                  struct ir_operand dest)
-{
-    const struct type *up;
-    size_t i;
-
-    for (up = t; up != NULL; up = up->kind == TYPE_CLASS ? up->base : NULL) {
-        for (i = 0; i < up->field_count; i++) {
-            const struct struct_field *field = &up->fields[i];
-            struct ir_operand table;
-            struct ir_operand at;
-
-            if (field->form != FIELD_IMPL) {
-                continue;
-            }
-            /* The table is made before the block is read: the order of
-               the arguments of a C call is unspecified. */
-            struct ir_global *made = lower_interface_table(l, t, field);
-            table = lower_temp(l, ir_addr(l->f, l->b, ir_global_op(made)));
-
-            at = lower_offset_address(l, dest,
-                                      lower_field_offset(l, up, &field->name));
-            ir_store_access(l->f, l->b, table, at, IR_ACCESS_TABLE);
-        }
     }
 }
 

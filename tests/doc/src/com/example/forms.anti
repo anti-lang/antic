@@ -71,10 +71,10 @@ pub union Word
 }
 
 /// What a named thing gives.
-pub abstract class Named
+pub interface Named
 {
 	/// The name.
-	pub abstract fn name(self) -> str;
+	fn name(self) -> str;
 }
 
 /// A part another class holds.
@@ -98,9 +98,8 @@ pub class Base
 }
 
 /// A class with every kind of field.
-pub class Leaf inherits Base
+pub class Leaf inherits Base implements Named
 {
-	implements named: Named,
 	/// A part the class holds inline.
 	pub part: Part = Part { n: 0 },
 	/// An owned pointer.
@@ -108,7 +107,7 @@ pub class Leaf inherits Base
 	/// Three bits.
 	pub low: u8 : 3 = 0,
 
-	concrete fn name(self) -> str
+	pub fn name(self) -> str
 	{
 		return "leaf";
 	}

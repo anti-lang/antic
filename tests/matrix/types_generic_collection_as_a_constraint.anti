@@ -1,5 +1,5 @@
-//! `Collection<int>` of `anti.collection` as a constraint is an interface as
-//! any other: a class meets it by inheriting it, and no hook stands for it.
+//! `Collection<int>` of `anti.collection` is an abstract class, and a class is
+//! no constraint.
 
 import anti.collection;
 

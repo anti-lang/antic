@@ -117,14 +117,13 @@ class Outer
 	}
 }
 
-abstract class Named
+interface Named
 {
-	abstract fn name(self) -> int;
+	fn name(self) -> int;
 }
 
-class WithInterface inherits Base
+class WithInterface inherits Base implements Named
 {
-	implements named: Named,
 	own second: ?*Part = none,
 
 	fn construct(self, n: int) may fail
@@ -134,7 +133,7 @@ class WithInterface inherits Base
 		fail lang.Error.new(n, "the class with an interface fails");
 	}
 
-	concrete fn name(self) -> int
+	pub fn name(self) -> int
 	{
 		return 4;
 	}

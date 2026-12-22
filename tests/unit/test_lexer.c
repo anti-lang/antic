@@ -393,12 +393,12 @@ void test_lexer(void)
             TOKEN_CARET, TOKEN_CARET_ASSIGN, TOKEN_TILDE, TOKEN_PLUS,
             TOKEN_PLUS_ASSIGN, TOKEN_STAR, TOKEN_STAR_ASSIGN, TOKEN_SLASH,
             TOKEN_SLASH_ASSIGN, TOKEN_PERCENT, TOKEN_PERCENT_ASSIGN,
-            TOKEN_COMMA, TOKEN_COLON_COLON, TOKEN_COLON, TOKEN_SEMICOLON,
+            TOKEN_COMMA, TOKEN_COLON, TOKEN_SEMICOLON,
             TOKEN_LBRACKET,
             TOKEN_RBRACKET, TOKEN_LPAREN, TOKEN_RPAREN, TOKEN_LBRACE,
             TOKEN_RBRACE};
         kinds(".. ... . -> - -= == = != ! <= << <<= < >= >> >>= > && & &= "
-              "|| | |= ^ ^= ~ + += * *= / /= % %= , :: : ; [ ] ( ) { }",
+              "|| | |= ^ ^= ~ + += * *= / /= % %= , : ; [ ] ( ) { }",
               k, sizeof k / sizeof k[0]);
     }
     /* `??` is one token, as `?*` is, and a lone `?` stays one, before a
@@ -584,7 +584,7 @@ void test_lexer(void)
     pieces("rf\"C:\\t\\{n}\\n\"", "\"C:\\t\\\"(n)\"\\n\"");
     pieces("f\"{g(a, b):08.3f}\"", "\"\"(g ( a , b ):08.3f)\"\"");
     pieces("f\"{p { x: 1 }.x}\"", "\"\"(p { x : 1 } . x)\"\"");
-    pieces("f\"{m::n} {a[i]:x}\"", "\"\"(m :: n)\" \"(a [ i ]:x)\"\"");
+    pieces("f\"{m.n} {a[i]:x}\"", "\"\"(m . n)\" \"(a [ i ]:x)\"\"");
     pieces("f\"{x:{w}}\"", "\"\"(x:{w})\"\"");
     pieces("f\"{x:}\"", "\"\"(x:)\"\"");
     pieces("f\"{ n /* a note */ }\"", "\"\"(n)\"\"");

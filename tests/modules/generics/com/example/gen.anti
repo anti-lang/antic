@@ -147,9 +147,9 @@ pub fn capacity<T>(r: *Ring<T>) -> int
 }
 
 /// A shape with an area.
-pub abstract class Measured
+pub interface Measured
 {
-	pub abstract fn area(self) -> int;
+	fn area(self) -> int;
 }
 
 /// The larger area of two shapes.

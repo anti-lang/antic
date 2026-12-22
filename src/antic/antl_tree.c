@@ -346,59 +346,6 @@ static void io_value(struct io *io, const struct const_value **v)
     }
 }
 
-/* The type whose fields hold f: the struct that declares it, or one of
-   the chain of hint. */
-static const struct type *field_owner(const struct struct_field *f,
-                                      const struct type *hint)
-{
-    const struct type *t = f->home;
-
-    if (t != NULL && t->field_count > 0 && f >= t->fields &&
-        f < t->fields + t->field_count) {
-        return t;
-    }
-    if (hint != NULL && hint->kind == TYPE_POINTER) {
-        hint = hint->element;
-    }
-    for (t = hint; t != NULL; t = t->kind == TYPE_CLASS ? t->base : NULL) {
-        if (t->field_count > 0 && f >= t->fields &&
-            f < t->fields + t->field_count) {
-            return t;
-        }
-    }
-    return NULL;
-}
-
-/* A field of a struct: the struct and the index of the field. */
-static void io_field(struct io *io, const struct struct_field **f,
-                     const struct type *hint)
-{
-    const struct type *owner = NULL;
-    uint32_t index = 0;
-
-    if (!reading(io) && *f != NULL) {
-        owner = field_owner(*f, hint);
-        if (owner == NULL) {
-            bad(io);
-            return;
-        }
-        index = (uint32_t)(*f - owner->fields);
-    }
-    io_ctype(io, &owner);
-    if (owner != NULL) {
-        io_u32(io, &index);
-    }
-    if (reading(io)) {
-        if (owner == NULL) {
-            *f = NULL;
-        } else if (index >= owner->field_count) {
-            bad(io);
-        } else {
-            *f = &owner->fields[index];
-        }
-    }
-}
-
 /* References within a tree */
 
 static void collect(struct io *io, int kind, void *p);
@@ -903,7 +850,6 @@ static void io_expr_body(struct io *io, struct expr *e)
     /* A node the checker built checked, as the receiver of a nested
        hash call, which a copy hands to the checker again as it stands. */
     io_bool(io, &e->prechecked);
-    io_field(io, &e->to_iface, e->type);
     io_bool(io, &e->to_context);
     io_type(io, &e->to_optional);
     io_type(io, &e->param_type);
@@ -942,7 +888,6 @@ static void io_expr_body(struct io *io, struct expr *e)
         io_typex(io, &e->as.cast.type);
         io_bool(io, &e->as.cast.checked);
         io_bool(io, &e->as.cast.test);
-        io_bool(io, &e->as.cast.from_sub);
         io_type(io, &e->as.cast.target);
         break;
     case EXPR_CALL:
@@ -960,8 +905,6 @@ static void io_expr_body(struct io *io, struct expr *e)
     case EXPR_FIELD:
         io_expr(io, &e->as.field.base);
         io_name(io, &e->as.field.name);
-        io_field(io, &e->as.field.through,
-                 e->as.field.base != NULL ? e->as.field.base->type : NULL);
         io_bool(io, &e->as.field.checked);
         io_u32(io, &e->as.field.enum_value);
         io_bool(io, &e->as.field.promoted);
@@ -1218,7 +1161,6 @@ static void put_extern(struct writer *w, struct io *io,
     antl_put_u8(w, it != NULL);
     if (it != NULL) {
         antl_put_bytes(w, it->name.text, it->name.length);
-        antl_put_bytes(w, it->qualifier.text, it->qualifier.length);
         antl_put_u8(w, (uint8_t)((unsigned)it->contract |
                                  (unsigned)it->is_operator << 2 |
                                  (unsigned)it->has_self << 3 |
@@ -1248,8 +1190,8 @@ static struct item *generic_named(const struct interface *iface,
     return NULL;
 }
 
-/* The function record of an extern symbol: its name, its qualifier, its
-   marks and its visibility. runtime is its C symbol, empty for one that
+/* The function record of an extern symbol: its name, its marks and
+   its visibility. runtime is its C symbol, empty for one that
    is not of the root. */
 static void read_extern_fn(struct reader *r, struct symbol *sym,
                            const char *runtime)
@@ -1259,7 +1201,6 @@ static void read_extern_fn(struct reader *r, struct symbol *sym,
 
     it->kind = ITEM_FN;
     it->name = antl_get_name(r);
-    it->qualifier = antl_get_name(r);
     flags = antl_get_u8(r);
     it->contract = (enum fn_contract)(flags & 3);
     it->is_operator = (flags >> 2 & 1) != 0;

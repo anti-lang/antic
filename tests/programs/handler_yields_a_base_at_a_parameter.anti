@@ -1,17 +1,17 @@
 //! The handler of a call at a `*Base` parameter, or at a `let` of a `*Base`
 //! that may not be `none`, yields any `*Base`, another class below `Base` among
 //! them, by item 8 of "Answers of 2026-11-29". The same holds at a `*Counter`
-//! of an interface. The call that succeeds moves to the sub-object of the
-//! interface, and the pointer the handler yields stays as it is.
+//! of an interface. The call that succeeds gets the table of its class, and the
+//! pointer the handler yields keeps its own.
 
 import anti.c;
 import anti.lang;
 
 extern fn printf(format: ?*byte, ...) -> c.int;
 
-abstract class Counter
+interface Counter
 {
-	abstract fn add(self, n: int) -> int;
+	fn add(self, n: int) -> int;
 }
 
 class Base
@@ -19,10 +19,8 @@ class Base
 	pub n: int = 0,
 }
 
-class Kid inherits Base
+class Kid inherits Base implements Counter
 {
-	implements counter: Counter,
-
 	fn construct(self, k: int) may fail
 	{
 		if k < 0 {
@@ -31,18 +29,16 @@ class Kid inherits Base
 		self.n = k;
 	}
 
-	concrete fn Counter::add(self, n: int) -> int
+	pub fn add(self, n: int) -> int
 	{
 		return self.n + n;
 	}
 }
 
-class Other inherits Base
+class Other inherits Base implements Counter
 {
 	pad: int = 0,
-	implements counter: Counter,
-
-	concrete fn Counter::add(self, n: int) -> int
+	pub fn add(self, n: int) -> int
 	{
 		return self.n + n + 100;
 	}

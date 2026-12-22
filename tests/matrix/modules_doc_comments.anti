@@ -49,11 +49,11 @@ enum Level
 }
 
 /// An interface.
-abstract class Named
+interface Named
 {
 	/// An abstract function.
 	//# A note on an abstract function.
-	pub abstract fn name(self) -> int;
+	fn name(self) -> int;
 }
 
 /// A struct that a class uses.
@@ -64,10 +64,8 @@ struct Pair
 
 /// A class.
 //# A note on the class.
-class Counter
+class Counter implements Named
 {
-	/// An interface a class implements.
-	implements named: Named,
 	/// A field of a class.
 	//# A note on a field of a class.
 	pub n: int = 0,
@@ -91,7 +89,7 @@ class Counter
 	}
 
 	/// A function that fills an entry.
-	pub concrete fn name(self) -> int
+	pub fn name(self) -> int
 	{
 		return self.n * 10;
 	}
@@ -126,7 +124,7 @@ fn main() -> int
 	let l = Level.High;
 	let row: [2]int = [5, /*# in a literal */ 6]; //# after a statement
 	let c = Counter { };
-	let named: *Named = &c.named;
+	let named: *Named = &c;
 	printf("%lld %lld %lld %d %d %lld %lld %lld %d %lld %lld\n".ptr, LIMIT, p.x, p.y,
 		w.low as c.int, (l == Level.High) as c.int, row[1], c.bump(),
 		named.name(), abs(-9), pick(7, 8, false), Counter.zero());

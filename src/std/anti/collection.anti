@@ -62,8 +62,7 @@ const LARGEST: int = 0x7FFFFFFFFFFFFFFF;
 /// collection of `int`. A type meets it when its `iter` hook gives an iterator
 /// that meets `Iterator<T>`, so a class with the hook meets it without a line
 /// of its own.
-pub abstract class Iterable<T>
-	allow(unfilled-abstract, "a type meets it through its hooks")
+pub interface Iterable<T>
 {
 }
 
@@ -71,8 +70,7 @@ pub abstract class Iterable<T>
 ///
 /// A type meets it as a constraint when its `next` hook moves on and its
 /// `value` hook gives a `T`, or a `lent *T` of an element in place.
-pub abstract class Iterator<T>
-	allow(unfilled-abstract, "a type meets it through its hooks")
+pub interface Iterator<T>
 {
 }
 

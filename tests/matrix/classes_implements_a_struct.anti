@@ -1,13 +1,12 @@
-//! `implements` names an abstract class, and a struct is none.
+//! `implements` names an interface, and a struct is none.
 
 struct Point
 {
 	x: int,
 }
 
-class C
+class C implements Point
 {
-	implements p: Point,
 }
 
 fn main() -> int

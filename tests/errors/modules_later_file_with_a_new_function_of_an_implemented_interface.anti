@@ -1,7 +1,7 @@
 //! A library file writes the table of an interface of `counter` that a class of
-//! the file implements, and the later file of `counter` holds a function of the
-//! interface at another slot. By "Answers of 2026-11-12" the read refuses the
-//! library file.
+//! the file implements, and the interface of the later file of `counter` has a
+//! function that the class lacks. By "Answers of 2026-11-12" the read refuses
+//! the library file.
 
 import com.example.counter;
 import com.example.filler_user;

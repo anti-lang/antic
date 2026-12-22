@@ -1,1 +1,0 @@
-classes_name_of_two_sub_objects.anti:33:9: error: `Both` fills `size` only for `Left` and `Right`, so the call is ambiguous, reach it through an interface

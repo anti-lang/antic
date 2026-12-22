@@ -383,16 +383,13 @@ static void type_signature(struct text *out, const struct name *name,
     }
 }
 
-/* The declaration of a field, with the word of its form and its marks.
+/* The declaration of a field, with its marks.
    The base of a class and its table pointer are no fields a program
    wrote. */
 static bool field_signature(struct text *out, const struct struct_field *f)
 {
     if (f->form == FIELD_BASE || f->form == FIELD_TABLE) {
         return false;
-    }
-    if (f->form == FIELD_IMPL) {
-        text_append(out, "implements ");
     }
     if (f->owned) {
         text_append(out, "own ");

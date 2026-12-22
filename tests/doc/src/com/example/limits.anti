@@ -4,10 +4,10 @@
 extern fn abort() -> never;
 
 /// What has a size.
-pub abstract class Sized
+pub interface Sized
 {
 	/// The size.
-	pub abstract fn size(self) -> int;
+	fn size(self) -> int;
 }
 
 /// End the program.

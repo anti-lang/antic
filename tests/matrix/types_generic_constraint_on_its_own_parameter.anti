@@ -6,9 +6,9 @@ import anti.c;
 
 extern fn printf(format: ?*byte, ...) -> c.int;
 
-abstract class Before<U>
+interface Before<U>
 {
-	abstract fn before(self, o: *U) -> bool;
+	fn before(self, o: *U) -> bool;
 }
 
 fn first<T: Before<T>>(a: *T, b: *T) -> *T
@@ -19,12 +19,11 @@ fn first<T: Before<T>>(a: *T, b: *T) -> *T
 	return b;
 }
 
-class Num
+class Num implements Before<Num>
 {
-	implements order: Before<Num>,
 	pub v: int = 0,
 
-	concrete fn before(self, o: *Num) -> bool
+	pub fn before(self, o: *Num) -> bool
 	{
 		return self.v < o.v;
 	}

@@ -17,21 +17,19 @@ pub abstract class Shape
 	}
 }
 
-pub abstract class Named
+pub interface Named
 {
-	pub abstract fn name(self) -> int;
+	fn name(self) -> int;
 }
 
-pub class Square inherits Shape
+pub class Square inherits Shape implements Named
 {
-	implements nm: Named,
-
 	concrete fn area(self) -> int
 	{
 		return self.side * self.side;
 	}
 
-	concrete fn name(self) -> int
+	pub fn name(self) -> int
 	{
 		return self.side + 100;
 	}
@@ -279,28 +277,25 @@ pub class Watched
 	}
 }
 
-pub abstract class Reader
+pub interface Reader
 {
-	pub abstract fn read(self) -> int;
+	fn read(self) -> int;
 }
 
-pub abstract class Writer
+pub interface Writer
 {
-	pub abstract fn read(self) -> int;
+	fn write(self) -> int;
 }
 
-/// Fills the two tables with two bodies of one name.
-pub class Both
+/// Implements two interfaces.
+pub class Both implements Reader, Writer
 {
-	implements r: Reader,
-	implements w: Writer,
-
-	concrete fn Reader::read(self) -> int
+	pub fn read(self) -> int
 	{
 		return 1;
 	}
 
-	concrete fn Writer::read(self) -> int
+	pub fn write(self) -> int
 	{
 		return 2;
 	}
@@ -350,7 +345,7 @@ pub fn label(n: *Named) -> int
 }
 
 /// Holds a call through a pointer to a base, a call through a pointer to an
-/// interface, a call on a sub-object, `self.super.f()` and a second call of a
+/// interface, a call on the class, `self.super.f()` and a second call of a
 /// function of the base.
 pub fn lib_calls(k: int) -> int
 {
@@ -359,7 +354,7 @@ pub fn lib_calls(k: int) -> int
 	let cu = Cube { side: k };
 	let shape: *Shape = &cu;
 	let named: *Named = &sq;
-	acc += shape.area() + named.name() + shape.twice() + sq.nm.name();
+	acc += shape.area() + named.name() + shape.twice() + sq.name();
 	return acc;
 }
 
@@ -371,7 +366,7 @@ pub fn generic_calls<T>(k: int, extra: T) -> int
 	let cu = Cube { side: k };
 	let shape: *Shape = &cu;
 	let named: *Named = &sq;
-	acc += shape.area() + named.name() + shape.twice() + sq.nm.name();
+	acc += shape.area() + named.name() + shape.twice() + sq.name();
 	return acc;
 }
 
@@ -415,8 +410,8 @@ pub fn generic_objects<T>(k: int, extra: T) -> int
 	return acc;
 }
 
-/// Holds `is`, `as` and `as?` on a pointer to a base and on a pointer to an
-/// interface, and `==` and `!=` on two pointers of one chain.
+/// Holds `is`, `as` and `as?` on a pointer to a base, and `==` and `!=` on two
+/// pointers of one chain and on two pointers to an interface.
 pub fn lib_conversions(k: int) -> int
 {
 	let acc = 0;
@@ -425,6 +420,7 @@ pub fn lib_conversions(k: int) -> int
 	let shape: *Shape = &sq;
 	let other: *Shape = &ci;
 	let named: *Named = &sq;
+	let again: *Named = &sq;
 	if shape is *Square {
 		acc += 1;
 	}
@@ -437,11 +433,11 @@ pub fn lib_conversions(k: int) -> int
 	if found == none {
 		acc += 2000;
 	}
-	let whole = named as *Square;
+	let whole = shape as *Square;
 	if whole == shape {
 		acc += 10000;
 	}
-	if named == shape {
+	if named == again {
 		acc += 100000;
 	}
 	if other != shape {
@@ -459,6 +455,7 @@ pub fn generic_conversions<T>(k: int, extra: T) -> int
 	let shape: *Shape = &sq;
 	let other: *Shape = &ci;
 	let named: *Named = &sq;
+	let again: *Named = &sq;
 	if shape is *Square {
 		acc += 1;
 	}
@@ -471,11 +468,11 @@ pub fn generic_conversions<T>(k: int, extra: T) -> int
 	if found == none {
 		acc += 2000;
 	}
-	let whole = named as *Square;
+	let whole = shape as *Square;
 	if whole == shape {
 		acc += 10000;
 	}
-	if named == shape {
+	if named == again {
 		acc += 100000;
 	}
 	if other != shape {

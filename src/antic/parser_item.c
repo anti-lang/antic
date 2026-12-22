@@ -104,14 +104,11 @@ static struct item *interface_item(struct parser *p, struct item *it)
     return it;
 }
 
-/* The marks before the name of a field of a class: `implements`, its
-   level and the contextual words of its kind. */
+/* The marks before the name of a field of a class: its level and the
+   contextual words of its kind. */
 static void field_marks(struct parser *p, struct param *field)
 {
-    if (parser_accept(p, TOKEN_IMPLEMENTS)) {
-        field->form = FIELD_IMPL;
-    }
-    if (field->form == FIELD_PLAIN && parser_accept(p, TOKEN_PUB)) {
+    if (parser_accept(p, TOKEN_PUB)) {
         field->vis = VIS_PUB;
         /* `pub protected w: int` gets the message of the word, as
            `protected w: int` does, and the field parses on. */

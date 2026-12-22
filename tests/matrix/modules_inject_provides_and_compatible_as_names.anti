@@ -1,6 +1,7 @@
 //! `inject`, `provides` and `compatible` are ordinary names: of a constant, a
 //! type, an import, a type parameter, a parameter, a local, a field, a
-//! function, a value of an enum and an interface field.
+//! function, a value of an enum and a field and a function of a class that
+//! implements an interface.
 import anti.io;
 import anti.lang;
 import anti.text as provides;
@@ -73,17 +74,17 @@ class Derived inherits Base
 	}
 }
 
-abstract class Speaker
+interface Speaker
 {
-	abstract fn compatible(self) -> int;
+	fn compatible(self) -> int;
 }
 
-class Holder
+class Holder implements Speaker
 {
-	implements inject: Speaker,
+	pub inject: int = 21,
 	pub provides: int = 22,
 
-	concrete fn compatible(self) -> int
+	pub fn compatible(self) -> int
 	{
 		return 14;
 	}
@@ -145,7 +146,7 @@ fn members()
 	let b: *Base = &d;
 	line(f"member {d.inject()} {b.provides()} {b.compatible}");
 	let h = Holder { };
-	let s: *Speaker = &h.inject;
+	let s: *Speaker = &h;
 	line(f"interface {s.compatible()} {h.provides}");
 }
 

@@ -137,9 +137,9 @@ pub fn open_count(times: int) -> int
 	return c.n;
 }
 
-pub abstract class NearNamed
+pub interface NearNamed
 {
-	pub abstract fn name(self) -> str;
+	fn name(self) -> str;
 }
 
 /// A class whose private abstract function no other module can fill, so no
@@ -171,9 +171,9 @@ pub class Book inherits Ledger
 	}
 }
 
-abstract class HiddenNamed
+interface HiddenNamed
 {
-	abstract fn name(self) -> str;
+	fn name(self) -> str;
 }
 
 pub fn near_name(n: *NearNamed) -> str

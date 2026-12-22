@@ -72,22 +72,12 @@ void ir_function_free(struct ir_function *f)
     f->param_capacity = 0;
 }
 
-void ir_class_free(struct ir_class *c)
-{
-    free(c->subtables);
-    c->subtables = NULL;
-    c->subtable_count = 0;
-}
-
 void ir_module_free(struct ir_module *m)
 {
     size_t i;
 
     for (i = 0; i < m->function_count; i++) {
         ir_function_free(m->functions[i]);
-    }
-    for (i = 0; i < m->class_count; i++) {
-        ir_class_free(m->classes[i]);
     }
     free(m->classes);
     free(m->functions);
@@ -124,9 +114,6 @@ void ir_module_cut(struct ir_module *m, const struct ir_mark *mark)
 
     for (i = mark->functions; i < m->function_count; i++) {
         ir_function_free(m->functions[i]);
-    }
-    for (i = mark->classes; i < m->class_count; i++) {
-        ir_class_free(m->classes[i]);
     }
     m->file_count = mark->files;
     m->agg_count = mark->aggs;
@@ -562,20 +549,6 @@ struct ir_class *ir_class_add(struct ir_module *m, const char *module,
     c->agg = IR_NO_AGG;
     m->classes[m->class_count++] = c;
     return c;
-}
-
-void ir_class_subtable(struct ir_class *c, uint32_t interface, uint32_t table,
-                       uint32_t agg, uint32_t field)
-{
-    struct ir_subtable *grown =
-        alloc_resize(c->subtables, c->subtable_count + 1, sizeof *grown);
-
-    c->subtables = grown;
-    c->subtables[c->subtable_count].interface = interface;
-    c->subtables[c->subtable_count].table = table;
-    c->subtables[c->subtable_count].agg = agg;
-    c->subtables[c->subtable_count].field = field;
-    c->subtable_count++;
 }
 
 void ir_interface_table_add(struct ir_module *m, uint32_t interface,

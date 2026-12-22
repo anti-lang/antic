@@ -1,31 +1,31 @@
-//! An abstract class as the constraint of a type parameter: a generic function
-//! over a slice of class values calls the abstract function, for two classes
-//! that fill it.
+//! An interface as the constraint of a type parameter: a generic function over
+//! a slice of class values calls its function, for two classes that implement
+//! it.
 
 import anti.io;
 import anti.text;
 
-abstract class Shape
+interface Shape
 {
-	abstract fn area(self) -> f64;
+	fn area(self) -> f64;
 }
 
-class Square inherits Shape
+class Square implements Shape
 {
 	pub side: f64 = 1.0,
 
-	concrete fn area(self) -> f64
+	pub fn area(self) -> f64
 	{
 		return self.side * self.side;
 	}
 }
 
-class Strip inherits Shape
+class Strip implements Shape
 {
 	pub w: f64 = 1.0,
 	pub h: f64 = 1.0,
 
-	concrete fn area(self) -> f64
+	pub fn area(self) -> f64
 	{
 		return self.w * self.h;
 	}

@@ -143,18 +143,17 @@ static const char shapes[] =
     "        return 0;\n"
     "    }\n"
     "}\n"
-    "pub abstract class Named\n"
+    "pub interface Named\n"
     "{\n"
-    "    abstract fn label(self) -> int;\n"
+    "    fn label(self) -> int;\n"
     "}\n"
-    "pub class Square inherits Shape\n"
+    "pub class Square inherits Shape implements Named\n"
     "{\n"
-    "    implements n: Named,\n"
     "    concrete fn area(self) -> int\n"
     "    {\n"
     "        return 1;\n"
     "    }\n"
-    "    concrete fn label(self) -> int\n"
+    "    pub fn label(self) -> int\n"
     "    {\n"
     "        return 2;\n"
     "    }\n"
@@ -285,8 +284,8 @@ static void decides_table_facts(void)
 
 /* A call through the table of a class reaches the entry at its slot in
    the table of every concrete class at or below it. A call through an
-   interface reaches the tables of its sub-objects, and a call through
-   the root reaches every table of the program. */
+   interface reaches the tables of the types that implement it, and a
+   call through the root reaches the table of every class. */
 static void finds_entries(void)
 {
     struct program p;
@@ -306,19 +305,18 @@ static void finds_entries(void)
                   global_named(&p.ir, "main", "Tile.descriptor:written"), 6,
                   "Tile.area");
     check_entries(w, &p.ir,
-                  global_named(&p.ir, "main", "Named.descriptor:written"), 6,
-                  "Square.n:label.thunk Tile.n:label.thunk");
+                  global_named(&p.ir, "main", "Named.interface:written"), 2,
+                  "Square.label");
     check_entries(w, &p.ir,
                   global_named(&p.ir, "main", "anti_lang_Object_descriptor"), 1,
-                  "anti_lang_Object_type_name Square.n:type_name.thunk "
-                  "Tile.n:type_name.thunk");
+                  "anti_lang_Object_type_name");
     whole_free(w);
     close_program(&p);
 }
 
 /* A module that implements an interface of a library names the
-   library's descriptor through a reference of its own. The pass takes
-   both for one class. */
+   library's global of it through a reference of its own. The pass takes
+   both for one interface. */
 static void joins_modules(void)
 {
     struct program p;
@@ -328,19 +326,17 @@ static void joins_modules(void)
     load_library(&p, "shapes", shapes);
     load_library(&p, "tags",
                  "import shapes;\n"
-                 "pub class Tag\n"
+                 "pub class Tag implements shapes.Named\n"
                  "{\n"
-                 "    implements n: shapes.Named,\n"
-                 "    concrete fn label(self) -> int\n"
+                 "    pub fn label(self) -> int\n"
                  "    {\n"
                  "        return 4;\n"
                  "    }\n"
                  "}\n");
     w = whole_build(&p.ir);
     check_entries(w, &p.ir,
-                  global_named(&p.ir, "shapes", "Named.descriptor:written"), 6,
-                  "Square.n:label.thunk Tile.n:label.thunk "
-                  "Tag.n:label.thunk");
+                  global_named(&p.ir, "shapes", "Named.interface:written"), 2,
+                  "Square.label Tag.label");
     whole_free(w);
     close_program(&p);
 }
@@ -400,12 +396,13 @@ static void passes(bool release, const char *expected)
 
 /* Release mode calls a function directly when every table that the
    pointer may point at holds that one function at the slot. Two classes
-   fill `area`, and two sub-objects give `label` a thunk each, so those
-   two calls stay indirect. Dev mode changes no call. */
+   fill `area`, so that call stays indirect. `label` goes through a pointer
+   to an interface, and the tables of both classes hold the one of
+   `Square`. Dev mode changes no call. */
 static void devirtualises(void)
 {
     passes(true,
-           "fn main.calls(%0: ptr nonnull deref(size_of main.Shape), %1: ptr nonnull deref(size_of main.Named), %2: ptr nonnull deref(size_of main.Tile)) -> i64 {\n"
+           "fn main.calls(%0: ptr nonnull deref(size_of main.Shape), %1: agg interface pointer, %2: ptr nonnull deref(size_of main.Tile)) -> i64 {\n"
            "b0:\n"
            "    %3 = load ptr %0 !table\n"
            "    %4 = mul i64 6, size_of ptr\n"
@@ -420,38 +417,40 @@ static void devirtualises(void)
            "    %13 = addov nsw i64 %7, %12\n"
            "    branchov %13, b1, b2\n"
            "b1:\n"
-           "    %14 = addr @main.26\n"
+           "    %14 = addr @main.20\n"
            "    call void @anti_rt_check_failed(%14, 22, 1, %7, %12)\n"
            "    unreachable\n"
            "b2:\n"
-           "    %15 = load ptr %1 !table\n"
-           "    %16 = mul i64 6, size_of ptr\n"
-           "    %17 = ptradd %15, %16\n"
-           "    %18 = load ptr %17 !entry\n"
-           "    %19 = call i64 %18 via @main.fn.0(%1) table @main.Named.descriptor:written 6\n"
-           "    %20 = addov nsw i64 %13, %19\n"
-           "    branchov %20, b3, b4\n"
+           "    %15 = load ptr %1\n"
+           "    %16 = ptradd %1, size_of ptr\n"
+           "    %17 = load ptr %16\n"
+           "    %18 = mul i64 2, size_of ptr\n"
+           "    %19 = ptradd %17, %18\n"
+           "    %20 = load ptr %19 !entry\n"
+           "    %21 = call i64 @main.Square.label(%15)\n"
+           "    %22 = addov nsw i64 %13, %21\n"
+           "    branchov %22, b3, b4\n"
            "b3:\n"
-           "    %21 = addr @main.26\n"
-           "    call void @anti_rt_check_failed(%21, 22, 1, %13, %19)\n"
+           "    %23 = addr @main.20\n"
+           "    call void @anti_rt_check_failed(%23, 22, 1, %13, %21)\n"
            "    unreachable\n"
            "b4:\n"
-           "    %22 = load ptr %2 !table\n"
-           "    %23 = mul i64 6, size_of ptr\n"
-           "    %24 = ptradd %22, %23\n"
-           "    %25 = load ptr %24 !entry\n"
-           "    %26 = call i64 @main.Tile.area(%2)\n"
-           "    %27 = addov nsw i64 %20, %26\n"
-           "    branchov %27, b5, b6\n"
+           "    %24 = load ptr %2 !table\n"
+           "    %25 = mul i64 6, size_of ptr\n"
+           "    %26 = ptradd %24, %25\n"
+           "    %27 = load ptr %26 !entry\n"
+           "    %28 = call i64 @main.Tile.area(%2)\n"
+           "    %29 = addov nsw i64 %22, %28\n"
+           "    branchov %29, b5, b6\n"
            "b5:\n"
-           "    %28 = addr @main.26\n"
-           "    call void @anti_rt_check_failed(%28, 22, 1, %20, %26)\n"
+           "    %30 = addr @main.20\n"
+           "    call void @anti_rt_check_failed(%30, 22, 1, %22, %28)\n"
            "    unreachable\n"
            "b6:\n"
-           "    ret i64 %27\n"
+           "    ret i64 %29\n"
            "}\n");
     passes(false,
-           "fn main.calls(%0: ptr nonnull deref(size_of main.Shape), %1: ptr nonnull deref(size_of main.Named), %2: ptr nonnull deref(size_of main.Tile)) -> i64 {\n"
+           "fn main.calls(%0: ptr nonnull deref(size_of main.Shape), %1: agg interface pointer, %2: ptr nonnull deref(size_of main.Tile)) -> i64 {\n"
            "b0:\n"
            "    %3 = load ptr %0 !table\n"
            "    %4 = mul i64 6, size_of ptr\n"
@@ -466,35 +465,37 @@ static void devirtualises(void)
            "    %13 = addov nsw i64 %7, %12\n"
            "    branchov %13, b1, b2\n"
            "b1:\n"
-           "    %14 = addr @main.26\n"
+           "    %14 = addr @main.20\n"
            "    call void @anti_rt_check_failed(%14, 22, 1, %7, %12)\n"
            "    unreachable\n"
            "b2:\n"
-           "    %15 = load ptr %1 !table\n"
-           "    %16 = mul i64 6, size_of ptr\n"
-           "    %17 = ptradd %15, %16\n"
-           "    %18 = load ptr %17 !entry\n"
-           "    %19 = call i64 %18 via @main.fn.0(%1) table @main.Named.descriptor:written 6\n"
-           "    %20 = addov nsw i64 %13, %19\n"
-           "    branchov %20, b3, b4\n"
+           "    %15 = load ptr %1\n"
+           "    %16 = ptradd %1, size_of ptr\n"
+           "    %17 = load ptr %16\n"
+           "    %18 = mul i64 2, size_of ptr\n"
+           "    %19 = ptradd %17, %18\n"
+           "    %20 = load ptr %19 !entry\n"
+           "    %21 = call i64 %20 via @main.fn.0(%15) table @main.Named.interface:written 2\n"
+           "    %22 = addov nsw i64 %13, %21\n"
+           "    branchov %22, b3, b4\n"
            "b3:\n"
-           "    %21 = addr @main.26\n"
-           "    call void @anti_rt_check_failed(%21, 22, 1, %13, %19)\n"
+           "    %23 = addr @main.20\n"
+           "    call void @anti_rt_check_failed(%23, 22, 1, %13, %21)\n"
            "    unreachable\n"
            "b4:\n"
-           "    %22 = load ptr %2 !table\n"
-           "    %23 = mul i64 6, size_of ptr\n"
-           "    %24 = ptradd %22, %23\n"
-           "    %25 = load ptr %24 !entry\n"
-           "    %26 = call i64 %25 via @main.fn.0(%2) table @main.Tile.descriptor:written 6\n"
-           "    %27 = addov nsw i64 %20, %26\n"
-           "    branchov %27, b5, b6\n"
+           "    %24 = load ptr %2 !table\n"
+           "    %25 = mul i64 6, size_of ptr\n"
+           "    %26 = ptradd %24, %25\n"
+           "    %27 = load ptr %26 !entry\n"
+           "    %28 = call i64 %27 via @main.fn.0(%2) table @main.Tile.descriptor:written 6\n"
+           "    %29 = addov nsw i64 %22, %28\n"
+           "    branchov %29, b5, b6\n"
            "b5:\n"
-           "    %28 = addr @main.26\n"
-           "    call void @anti_rt_check_failed(%28, 22, 1, %20, %26)\n"
+           "    %30 = addr @main.20\n"
+           "    call void @anti_rt_check_failed(%30, 22, 1, %22, %28)\n"
            "    unreachable\n"
            "b6:\n"
-           "    ret i64 %27\n"
+           "    ret i64 %29\n"
            "}\n");
 }
 

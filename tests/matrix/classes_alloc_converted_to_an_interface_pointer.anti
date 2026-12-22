@@ -8,15 +8,13 @@ import anti.c;
 
 extern fn printf(fmt: ?*byte, ...) -> c.int;
 
-abstract class Shape
+interface Shape
 {
-	abstract fn area(self) -> int;
+	fn area(self) -> int;
 }
 
-class Square
+class Square implements Shape
 {
-	implements sh: Shape,
-
 	pub side: int = 1,
 
 	fn construct(self, side: int)
@@ -24,7 +22,7 @@ class Square
 		self.side = side;
 	}
 
-	concrete fn area(self) -> int
+	pub fn area(self) -> int
 	{
 		return self.side * self.side;
 	}

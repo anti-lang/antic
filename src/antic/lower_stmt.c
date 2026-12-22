@@ -691,10 +691,7 @@ static void lower_assign(struct lowerer *l, const struct stmt *s)
 {
     const struct expr *target = s->as.assign.target;
     const struct expr *value = s->as.assign.value;
-    /* A value that moves to an interface afterwards is no place of the
-       call, by T278 of docs/audit/tests-findings.md. */
-    bool handled = lower_is_handled_call(value) && value->as.call.out != NULL &&
-                   value->to_iface == NULL;
+    bool handled = lower_is_handled_call(value) && value->as.call.out != NULL;
     struct place p;
     struct ir_operand old = lower_none();
     struct ir_operand v;
@@ -988,10 +985,7 @@ static void lower_let_value(struct lowerer *l, const struct stmt *s)
         ir_store(l->f, l->b, IR_PTR, object, place);
         err = lower_construct(l, call, object);
         if (err.kind != IR_NONE) {
-            lower_handle_converted(l, call, err, place, true, object,
-                                   s->as.let.value);
-        } else {
-            lower_convert_in_place(l, s->as.let.value, place);
+            lower_handle_error(l, call, err, place, true, object);
         }
         lower_let_else(l, s);
         return;
@@ -1013,8 +1007,8 @@ static void lower_let_value(struct lowerer *l, const struct stmt *s)
         }
         l->out_address = out;
         err = lower_call(l, s->as.let.value);
-        lower_handle_converted(l, s->as.let.value, err, out, has_out,
-                               lower_none(), s->as.let.value);
+        lower_handle_error(l, s->as.let.value, err, out, has_out,
+                           lower_none());
         /* DESIGN: the binding is a local of its type and is torn down at
            the end of its block like any other. It is registered after the
            handler. Every path that reaches this point has a value in the

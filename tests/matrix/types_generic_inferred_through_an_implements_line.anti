@@ -2,16 +2,14 @@
 //! line names gives no type argument, since a class may implement more than
 //! one.
 
-abstract class Source<T>
+interface Source<T>
 {
-	abstract fn get(self) -> T;
+	fn get(self) -> T;
 }
 
-class Counter
+class Counter implements Source<int>
 {
-	implements source: Source<int>,
-
-	concrete fn get(self) -> int
+	pub fn get(self) -> int
 	{
 		return 1;
 	}

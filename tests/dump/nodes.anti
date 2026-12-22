@@ -14,16 +14,15 @@ fn function_types(a: fn(keep fn(int) -> int) -> int, b: fn(fn(int) -> int) -> in
 {
 }
 
-abstract class Named
+interface Named
 {
-	abstract fn name(self) -> int;
-	abstract fn stop(self) -> never;
-	abstract fn load(self) -> int may fail;
+	fn name(self) -> int;
+	fn stop(self) -> never;
+	fn load(self) -> int may fail;
 }
 
-class Tagged
+class Tagged implements Named
 {
-	implements nm: Named,
 	hits: int = 0,
 
 	pub fn shown(self) -> int
@@ -31,7 +30,7 @@ class Tagged
 		return 1;
 	}
 
-	concrete fn name(self) -> int
+	pub fn name(self) -> int
 	{
 		return 2;
 	}

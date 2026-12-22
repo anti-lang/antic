@@ -797,14 +797,6 @@ antic_program_test(program_devirtualise_dev
     "${CMAKE_CURRENT_SOURCE_DIR}/programs/devirtualise.anti"
     OPTIONS "--dev"
     WORK "${CMAKE_CURRENT_BINARY_DIR}/programs-dev")
-# Qualified bodies in dev mode, where every call through an interface
-# reads a table this module wrote.
-foreach(name IN ITEMS qualified_bodies qualified_chain qualified_single)
-    antic_program_test(program_${name}_dev
-        "${CMAKE_CURRENT_SOURCE_DIR}/programs/${name}.anti"
-        OPTIONS "--dev"
-        WORK "${CMAKE_CURRENT_BINARY_DIR}/programs-dev")
-endforeach()
 # The facts of arithmetic with the checks of a dev build in a release
 # build, where the checked operations carry nsw.
 antic_program_test(program_arith_facts_checks
@@ -3762,15 +3754,17 @@ endforeach()
 # holds the function at another slot is refused as well. The later file of
 # `counter` adds a function before `Mover.bump` and one before `Source.get`.
 foreach(case
-        "modules_later_file_with_a_function_at_another_slot|moved_user|com\\.example\\.counter\\.Mover\\.bump"
-        "modules_later_file_with_a_function_of_an_interface_at_another_slot|reach_user|com\\.example\\.counter\\.Source\\.get")
+        "modules_later_file_with_a_function_at_another_slot|moved_user|com\\.example\\.counter\\.Mover\\.bump|6|7"
+        "modules_later_file_with_a_function_of_an_interface_at_another_slot|reach_user|com\\.example\\.counter\\.Source\\.get|2|3")
     string(REPLACE "|" ";" parts "${case}")
     list(GET parts 0 name)
     list(GET parts 1 user)
     list(GET parts 2 function)
+    list(GET parts 3 slot)
+    list(GET parts 4 later)
     add_expect_test(error_${name} STATUS 1
         DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/errors"
-        PATTERN "${user}\\.antl calls `${function}` at slot 6 of its table, and the library holds it at slot 7"
+        PATTERN "${user}\\.antl calls `${function}` at slot ${slot} of its table, and the library holds it at slot ${later}"
         COMMAND "$<TARGET_FILE:antic>" -S -I "${LIBS}/stale"
                 --runtime "${ANTIC_RUNTIME_DIR}"
                 -o "${CMAKE_CURRENT_BINARY_DIR}/${name}.s" ${name}.anti)
@@ -3779,19 +3773,19 @@ foreach(case
 endforeach()
 # The same answers reach a table that a library file writes. A class of the
 # user inherits `Mover` or `Grower`, or implements `Source`, of the first
-# file of `counter`. The later file moves a function of `Mover` and of
-# `Source` to the next slot and adds one at the end of `Grower`.
+# file of `counter`. The later file moves a function of `Mover` to the next
+# slot, adds one at the end of `Grower` and one before `get` of `Source`.
 foreach(case
-        "modules_later_file_with_a_function_of_a_base_at_another_slot|pusher_user|Pusher|com\\.example\\.counter\\.Mover\\.bump"
-        "modules_later_file_with_a_function_of_an_implemented_interface_at_another_slot|filler_user|Filler|com\\.example\\.counter\\.Source\\.get")
+        "modules_later_file_with_a_function_of_a_base_at_another_slot|pusher_user|Pusher|with `com\\.example\\.counter\\.Mover\\.bump` at slot 6, and the library holds it at slot 7"
+        "modules_later_file_with_a_new_function_of_an_implemented_interface|filler_user|Filler|without `com\\.example\\.counter\\.Source\\.first`, and the library holds it at slot 2")
     string(REPLACE "|" ";" parts "${case}")
     list(GET parts 0 name)
     list(GET parts 1 user)
     list(GET parts 2 class)
-    list(GET parts 3 function)
+    list(GET parts 3 what)
     add_expect_test(error_${name} STATUS 1
         DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/errors"
-        PATTERN "${user}\\.antl fills the table of `com\\.example\\.${user}\\.${class}` with `${function}` at slot 6, and the library holds it at slot 7"
+        PATTERN "${user}\\.antl fills the table of `com\\.example\\.${user}\\.${class}` ${what}"
         COMMAND "$<TARGET_FILE:antic>" -S -I "${LIBS}/stale"
                 --runtime "${ANTIC_RUNTIME_DIR}"
                 -o "${CMAKE_CURRENT_BINARY_DIR}/${name}.s" ${name}.anti)
@@ -4681,8 +4675,6 @@ foreach(case "layout|-S,--target,linux-x86_64,-o,${LISTINGS}/layout.s,layout.ant
         "concrete_signature|-S,--runtime,${ANTIC_RUNTIME_DIR},-o,${LISTINGS}/concrete_signature.s,concrete_signature.anti"
         "refused_base_uses|-S,-o,${LISTINGS}/refused_base_uses.s,refused_base_uses.anti"
         "assert_call|-S,--runtime,${ANTIC_RUNTIME_DIR},-o,${LISTINGS}/assert_call.s,assert_call.anti"
-        "qualified_bodies|-S,--runtime,${ANTIC_RUNTIME_DIR},-o,${LISTINGS}/qualified_bodies.s,qualified_bodies.anti"
-        "qualified_calls|-S,--runtime,${ANTIC_RUNTIME_DIR},-o,${LISTINGS}/qualified_calls.s,qualified_calls.anti"
         "abstract_call|-S,--runtime,${ANTIC_RUNTIME_DIR},-o,${LISTINGS}/abstract_call.s,abstract_call.anti"
         "quiet_constant|-S,-o,${LISTINGS}/quiet_constant.s,quiet_constant.anti"
         "link_framework|-S,-o,${LISTINGS}/link_framework.s,link_framework.anti"

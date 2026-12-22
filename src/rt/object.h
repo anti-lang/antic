@@ -172,10 +172,6 @@ struct anti_descriptor {
     const struct anti_descriptor *const *ancestors;
     int64_t field_count;
     const struct anti_field *fields;
-    /* How far the sub-object of an interface sits from the start of the
-       object. The descriptor of a class has zero here, and the one an
-       interface table points at has the offset of its sub-object. */
-    int64_t offset;
     /* The type arguments of a copy of a generic class, one record each,
        whose offset holds the size of the argument. None for every other
        class. */
@@ -204,9 +200,8 @@ enum anti_entry {
 
 /* DESIGN: anti.mem.Allocator declares alloc and free as its first two
    functions. They take the two entries after the five of the root. That
-   holds for the table of every allocator and of the
-   sub-object of an interface. The runtime calls them there, as a call through a
-   `*Allocator` does. src/std/anti/mem.anti keeps the order. */
+   holds for the table of every allocator. The runtime calls them there,
+   as a call through a `*Allocator` does. src/std/anti/mem.anti keeps the order. */
 #define ANTI_ENTRY_ALLOC ((int)ANTI_ENTRY_COUNT)
 #define ANTI_ENTRY_FREE (ANTI_ENTRY_ALLOC + 1)
 
@@ -328,10 +323,6 @@ extern const struct anti_descriptor *const anti_lang_Object_ancestors[1];
 /* The descriptor of the module anti.lang, which the root's descriptor
    and every class of anti.lang point at. */
 extern const struct anti_module anti_rt_lang_module;
-
-/* The start of the object that object points into. A pointer to an
-   interface sub-object moves back by the offset its descriptor holds. */
-void *anti_rt_object_of(void *object);
 
 /* The five functions of anti.lang.Object. A class replaces any of them
    with a concrete function of the same name. */

@@ -2,8 +2,8 @@
 //! `com.example.animal`.
 
 /// Something that adds to a count.
-pub abstract class Counter
+pub interface Counter
 {
 	/// Add n to the count.
-	pub abstract fn add(self, n: int);
+	fn add(self, n: int);
 }

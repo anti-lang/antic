@@ -114,12 +114,12 @@ A word read two ways.
 ## Named
 
 ```anti
-pub abstract class Named
+pub interface Named
 ```
 
 What a named thing gives.
 
-- `pub abstract fn name(self) -> str`
+- `fn name(self) -> str`
   The name.
 
 ## Part
@@ -150,7 +150,7 @@ A base.
 ## Leaf
 
 ```anti
-pub class Leaf inherits Base
+pub class Leaf inherits Base implements Named
 ```
 
 A class with every kind of field.
@@ -162,7 +162,7 @@ A class with every kind of field.
 - `low: u8 : 3`
   Three bits.
 
-- `pub concrete fn name(self) -> str`
+- `pub fn name(self) -> str`
 
 ## Locked
 

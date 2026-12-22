@@ -29,18 +29,16 @@ pub fn is_point(o: *Object) -> bool
 }
 
 /// Something that has a size.
-pub abstract class Sized
+pub interface Sized
 {
-	pub abstract fn size(self) -> int;
+	fn size(self) -> int;
 }
 
 /// A crate, which has a size through its interface.
-pub class Crate
+pub class Crate implements Sized
 {
 	pub w: int = 2,
-	implements sized: Sized,
-
-	concrete fn Sized::size(self) -> int
+	pub fn size(self) -> int
 	{
 		return self.w * 10;
 	}
@@ -54,30 +52,27 @@ pub class Crate
 }
 
 /// Something drawn.
-pub abstract class Drawable
+pub interface Drawable
 {
-	pub abstract fn draw(self) -> int;
+	fn draw(self) -> int;
 }
 
 /// Something dealt from.
-pub abstract class Dealt
+pub interface Dealt
 {
-	pub abstract fn draw(self, n: int) -> int;
+	fn deal(self, n: int) -> int;
 }
 
-/// A deck, which fills `draw` once for each interface.
-pub class Deck
+/// A deck, which implements two interfaces.
+pub class Deck implements Drawable, Dealt
 {
 	pub cards: int = 52,
-	implements drawn: Drawable,
-	implements dealt: Dealt,
-
-	concrete fn Drawable::draw(self) -> int
+	pub fn draw(self) -> int
 	{
 		return self.cards;
 	}
 
-	concrete fn Dealt::draw(self, n: int) -> int
+	pub fn deal(self, n: int) -> int
 	{
 		self.cards = self.cards - n;
 		return self.cards;

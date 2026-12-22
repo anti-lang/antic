@@ -3,8 +3,8 @@
 //! an arena is built this way, since an `f"..."` takes its memory from the C
 //! library alone. `Kept` remembers each block it lends, so the test sees that
 //! each text is one of them and that none is left once they all go back.
-//! `Lender` lends through the sub-object of an interface, and an
-//! `ArenaAllocator` gives every text back at once.
+//! `Lender` counts the blocks it lends, and an `ArenaAllocator` gives every
+//! text back at once.
 import anti.c;
 import anti.mem;
 import anti.text;
@@ -89,12 +89,9 @@ class Kept inherits mem.Allocator
 	}
 }
 
-/// An allocator through the sub-object of an interface, which counts the blocks
-/// it lends.
-class Lender
+/// An allocator that counts the blocks it lends.
+class Lender inherits mem.Allocator
 {
-	implements lending: mem.Allocator,
-
 	pub live: int = 0,
 
 	concrete fn alloc(self, size: int, align: int) -> ?*byte
@@ -147,7 +144,7 @@ fn main() -> int
 	b.append(" lent");
 	let d = b.take_in(&lender);
 	printf("lender: %s, %d live\n".ptr, d.ptr, lender.live as c.int);
-	lender.lending.free(d.ptr);
+	lender.free(d.ptr);
 	printf("after free: %d live\n".ptr, lender.live as c.int);
 
 	let counting = Lender { };

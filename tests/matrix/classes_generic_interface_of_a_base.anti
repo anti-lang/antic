@@ -1,24 +1,21 @@
 //! A pointer to a copy of a generic class converts to a pointer to the generic
 //! interface its base implements, inside the body of a generic function. The
-//! sub-object stands after two fields of the type parameter, so its place
-//! differs between the copies of `u8` and `i64`.
+//! tables of the copies of `u8` and `i64` hold the function of their own copy.
 
 import anti.c;
 
 extern fn printf(format: ?*byte, ...) -> c.int;
 
-abstract class Reader<T>
+interface Reader<T>
 {
-	abstract fn read(self) -> T;
+	fn read(self) -> T;
 }
 
-class Base<T>
+class Base<T> implements Reader<T>
 {
 	pub v: T,
 	pub w: T,
-	implements rd: Reader<T>,
-
-	concrete fn read(self) -> T
+	pub fn read(self) -> T
 	{
 		return dup(self.w);
 	}

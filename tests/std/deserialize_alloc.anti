@@ -5,11 +5,10 @@
 //! holds. `Kept` remembers each block it lends, so the test sees that the
 //! strings of the object are among them, which pieces the teardown gives back
 //! and that none is left at the end. A text that fails gives back what it made.
-//! `Lender` lends through the sub-object of an interface. Over an
-//! `ArenaAllocator`, `delete` runs every destruct and `free_all` gives back
-//! every block at once. `Scratch` takes memory of its own in its `construct`
-//! and `Holder` holds a resource, and four module variables count that each is
-//! given back.
+//! `Lender` hands every call on to another allocator. Over an `ArenaAllocator`,
+//! `delete` runs every destruct and `free_all` gives back every block at once.
+//! `Scratch` takes memory of its own in its `construct` and `Holder` holds a
+//! resource, and four module variables count that each is given back.
 import anti.c;
 import anti.mem;
 import anti.text;
@@ -95,12 +94,9 @@ class Kept inherits mem.Allocator
 	}
 }
 
-/// An allocator through the sub-object of an interface, which hands every call
-/// on to a `Kept`.
-class Lender
+/// An allocator that hands every call on to a `Kept`.
+class Lender inherits mem.Allocator
 {
-	implements lending: mem.Allocator,
-
 	pub to: *Kept,
 
 	concrete fn alloc(self, size: int, align: int) -> ?*byte

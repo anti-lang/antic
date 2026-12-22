@@ -1137,9 +1137,8 @@ static bool has_class(const struct ir_module *program, const struct ir_class *c)
 static void read_classes(struct reader *r, struct ir_module *program,
                          struct ir_maps *maps)
 {
-    uint32_t count = antl_get_count(r, 37);
+    uint32_t count = antl_get_count(r, 33);
     uint32_t i;
-    uint32_t j;
 
     for (i = 0; i < count && !r->failed; i++) {
         const char *module = antl_get_cstr(r);
@@ -1150,7 +1149,6 @@ static void read_classes(struct reader *r, struct ir_module *program,
         uint32_t table = antl_get_u32(r);
         uint32_t init = antl_get_u32(r);
         uint32_t agg = antl_get_u32(r);
-        uint32_t subtables;
         struct ir_class *c;
 
         if (r->failed ||
@@ -1167,30 +1165,9 @@ static void read_classes(struct reader *r, struct ir_module *program,
         c->table = map_global(r, maps, table, true);
         c->init = init == IR_NO_INDEX ? init : maps->functions[init];
         c->agg = map_agg(r, program, maps, agg);
-        subtables = antl_get_count(r, 16);
-        for (j = 0; j < subtables && !r->failed; j++) {
-            uint32_t interface = antl_get_u32(r);
-            uint32_t at = antl_get_u32(r);
-            uint32_t sub_agg = antl_get_u32(r);
-            uint32_t sub_field = antl_get_u32(r);
-            uint32_t mapped = map_agg(r, program, maps, sub_agg);
-            uint32_t mapped_interface;
-            uint32_t mapped_at;
-            if (r->failed || sub_field >= program->aggs[mapped]->field_count) {
-                antl_damaged(r);
-                return;
-            }
-            /* Each call may mark the file damaged, so each has a line
-               of its own. */
-            mapped_interface = map_global(r, maps, interface, false);
-            mapped_at = map_global(r, maps, at, false);
-            ir_class_subtable(c, mapped_interface, mapped_at, mapped,
-                              sub_field);
-        }
         /* The record of a copy of a generic that the program has
            already stays behind. */
         if (ir_is_copy_name(name) && has_class(program, c)) {
-            ir_class_free(c);
             program->class_count--;
         }
     }

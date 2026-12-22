@@ -1,7 +1,7 @@
 ---
 title: "Classes"
 description: "Classes and the object in memory, construct and destruct, fields and methods, dispatch through interfaces, operators and descriptors."
-summary: "Classes and the object in memory, `construct` and `destruct`, fields and methods, interfaces as inline sub-objects with thunks and the dispatch through them, operators, and the descriptors, each with how antic builds it and what it costs."
+summary: "Classes and the object in memory, `construct` and `destruct`, fields and methods, interfaces as pointers of two words and the dispatch through them, operators, and the descriptors, each with how antic builds it and what it costs."
 date: 2026-10-11T08:10:24+02:00
 lastmod: 2026-10-26T12:00:00+01:00
 draft: true
@@ -20,10 +20,10 @@ A Java object lives on the heap behind a reference. It starts with a header of 1
 
 ### The feature
 
-`class Name { }` declares a class. Its body holds fields, constants and functions, and may hold `implements` lines.
+`class Name { }` declares a class. Its body holds fields, constants and functions.
 
 - `class Circle inherits Shape` names the one base in the header. A class without `inherits` has the root `anti.lang.Object` as its base. A base of another module is written `shapes.Shape`.
-- `abstract class` is a class with a function that has no body. It has no complete value: no literal, no `alloc`, no variable of its type. It stands behind a pointer, as a base and as an interface.
+- `abstract class` is a class with a function that has no body. It has no complete value: no literal, no `alloc`, no variable of its type. It stands behind a pointer, as a base.
 - A field is private to its module unless it is `pub`, which makes it visible everywhere. Every function of the module reaches a private field, and a function of another module is refused: "`hp` is private to `game.units`".
 - A derived class adds fields after those of its base. It redeclares no field and no function of its chain, apart from a `concrete fn`.
 
@@ -373,7 +373,7 @@ For a C++ programmer:
 
 - A class value passed where its base is expected is refused. Nothing slices.
 - Every class has a table, also one with no `pub` function. A type without behaviour is a struct.
-- `==` on two pointers compares identity even when one points at an interface part of the object.
+- `==` on two class pointers compares the objects by identity, and no class changes that.
 
 ## construct and destruct
 
@@ -743,7 +743,6 @@ A function of a class body takes `self`, a `*Class`, as its first parameter. A f
 - `fn` without a marker is private to the module. It has no table entry and is called directly.
 - `abstract fn f(self) -> R;` has no body and an entry in the table at either level. It takes `self`, since an object reaches it through its table. A class with one is an `abstract class`. A private one is filled in its own module alone, so a class of another module that leaves it open is not inherited there.
 - `concrete fn f(self)` replaces an inherited entry and keeps the level of the function it replaces. The word is required: a function that matches an inherited one without it is refused, and so is a `concrete fn` that matches nothing.
-- `concrete fn Animal::speak(self)` names the base whose entry it replaces, for the reader. A name that is no base and no interface of the class is refused. The interfaces of the next section take the same form, where it chooses one table.
 - A function without `self` is static and is called as `Circle.unit()`.
 - `const NAME: T = e;` is a constant of the class. Inside the class its bare name `UNIT` reaches it: in another constant, the type and the default of a field and every function. Outside the class, and in a class that inherits it, it is `Shape.UNIT`. A local or a parameter of the same name wins, and the constant hides an item of the module of the same name. `self.UNIT` is refused.
 - `self.super.f(args)` calls the body of the base, directly.
@@ -922,40 +921,6 @@ class Loud inherits Animal
 }
 ```
 
-The qualified form compiles as the plain one does.
-
-```anti
-class Animal
-{
-	pub fn speak(self) -> int { return 1; }
-}
-
-class Loud inherits Animal
-{
-	concrete fn Animal::speak(self) -> int { return 2; }
-}
-
-fn talk(a: *Animal) -> int
-{
-	return a.speak();
-}
-```
-
-```anti refused
-//! error: `Other` is no base and no interface of `Loud`
-class Animal
-{
-	pub fn speak(self) -> int { return 1; }
-}
-
-class Other { pub n: int = 0, }
-
-class Loud inherits Animal
-{
-	concrete fn Other::speak(self) -> int { return 2; }
-}
-```
-
 ```anti refused
 //! error: `Loud.run` is `concrete` and replaces nothing
 class Animal { pub legs: int = 4, }
@@ -1115,66 +1080,69 @@ A Java class implements any number of interfaces, and a call through an interfac
 
 ### The feature
 
-An interface is an abstract class. It may hold fields, constants and functions with bodies beside its abstract functions, and Anti has no other interface form.
+An interface is a list of functions. Each takes `self` and has no body, and an interface holds nothing else: no field, no constant and no function with a body.
 
-`implements name: Interface,` in a class body places a sub-object of the interface inside the class, at a field with that name. A class implements any number of interfaces, each once.
+`implements Drawable, Named` in the header of a class or a struct names its interfaces, after `inherits` when the class has a base. The type gives each function of them as a `pub fn` of the same name and signature.
 
-- `concrete fn draw(self)` fills the entry `draw` of every table of the class that has one.
-- `concrete fn Drawable::draw(self)` fills the table of that interface alone. Two interfaces that declare one name with different signatures take two qualified bodies.
-- The fields of the interface are reached as `self.dr.layer`, and its `pub` members also directly on the class, as `c.above(1)`.
-- `&c` converts to `*Drawable` without a cast.
-- `d is *Circle`, `d as *Circle` and `d as? *Circle` lead from an interface pointer back to the class.
-- `==` on two pointers into one object is true, whichever parts they point at.
+- The functions of an interface are public. None of them takes `pub`, and a private function of the type fills no entry.
+- A class implements what its base implements. A class below replaces such a function with `concrete fn`, as any other.
+- Two interfaces that declare one function with one signature share it. Two signatures of one name are refused.
+- A pointer to an interface is two words: the object, and a table of the functions of the interface for the type of that object.
+- `&c` converts to `*Drawable` where one is expected, or with `as`. A pointer to one interface does not convert to a pointer to another.
+- `?*Drawable` holds `none` in the same two words. `delete(d)` runs the teardown of the object and frees it, whatever its type is.
+- `==` on two pointers to one interface compares the objects.
+
+A pointer to an interface has no element: `*d`, `d[i]` and `free(d)` are refused. C has no interface, so an `export fn` takes none.
 
 ```anti
 //! name: faces
 import anti.io;
 import anti.text;
 
-pub abstract class Drawable
+pub interface Drawable
 {
+	fn draw(self) -> int;
+	fn above(self, other: int) -> bool;
+}
+
+pub interface Named
+{
+	fn rank(self) -> int;
+}
+
+pub class Circle implements Drawable, Named
+{
+	pub r: int = 1,
 	pub layer: int = 0,
 
-	abstract fn draw(self) -> int;
+	pub fn draw(self) -> int
+	{
+		return self.r * 2;
+	}
 
 	pub fn above(self, other: int) -> bool
 	{
 		return self.layer > other;
 	}
-}
 
-pub abstract class Named
-{
-	abstract fn rank(self) -> int;
-}
-
-pub class Circle
-{
-	implements dr: Drawable,
-	implements nm: Named,
-
-	pub r: int = 1,
-
-	concrete fn draw(self) -> int
-	{
-		return self.r * 2;
-	}
-
-	concrete fn rank(self) -> int
+	pub fn rank(self) -> int
 	{
 		return self.r + 100;
 	}
 }
 
-pub class Square
+pub struct Square implements Drawable
 {
-	implements dr: Drawable,
+	side: int,
 
-	pub side: int = 1,
-
-	concrete fn draw(self) -> int
+	pub fn draw(self) -> int
 	{
 		return self.side * 4;
+	}
+
+	pub fn above(self, other: int) -> bool
+	{
+		return false;
 	}
 }
 
@@ -1188,244 +1156,199 @@ pub fn rank_of(n: *Named) -> int
 	return n.rank();
 }
 
-pub fn as_named(c: *Circle) -> *Named
+pub fn either(c: *Circle, s: *Square, round: bool) -> int
 {
-	return c;
+	let d: *Drawable = s;
+	if round {
+		d = c;
+	}
+	return render(d);
+}
+
+pub fn rank_of_circle(c: *Circle) -> int
+{
+	return rank_of(c);
 }
 
 fn main() -> int
 {
-	let c = Circle { r: 5 };
+	let c = Circle { r: 5, layer: 2 };
 	let s = Square { side: 3 };
-	c.dr.layer = 2;
 	let d: *Drawable = &c;
-	let n = as_named(&c);
-	let back = d as *Circle;
-	let line = f"render {render(d)} {render(&s)}, rank {rank_of(n)}, direct {c.draw()}, above {d.above(1)} {c.above(5)}, same {d == n}, back {back.r}, is {d is *Square}";
+	let e: *Drawable = &c;
+	let line = f"render {render(d)} {either(&c, &s, false)}, rank {rank_of_circle(&c)}, direct {c.draw()}, above {d.above(1)} {d.above(5)}, same {d == e}";
 	io.println(line);
 	free(line.ptr);
-	line = f"sizes: Drawable {size_of(Drawable)}, Named {size_of(Named)}, Circle {size_of(Circle)}, Square {size_of(Square)}";
+	line = f"sizes: pointer {size_of(*Drawable)}, Circle {size_of(Circle)}, Square {size_of(Square)}";
 	io.println(line);
 	free(line.ptr);
 	return 0;
 }
 ```
 ```text output
-render 10 12, rank 105, direct 10, above true false, same true, back 5, is false
-sizes: Drawable 16, Named 8, Circle 40, Square 32
+render 10 12, rank 105, direct 10, above true false, same true
+sizes: pointer 16, Circle 24, Square 8
 ```
 
-`Circle` is its own table pointer, the 16 bytes of `Drawable`, the 8 bytes of `Named` and its field `r`. It holds three table pointers.
+`Circle` is its table pointer and its two fields, and `Square` is its one field. An interface adds nothing to an object.
 
 The checker refuses each of the following.
 
 ```anti refused
-//! error: `Circle` lacks `concrete fn draw` of `Drawable`
-abstract class Drawable
+//! error: `Circle` implements `Drawable` and gives no `pub fn draw` of the signature `fn() -> int`
+interface Drawable
 {
-	abstract fn draw(self) -> int;
+	fn draw(self) -> int;
 }
 
-class Circle
+class Circle implements Drawable
 {
-	implements dr: Drawable,
-
 	pub r: int = 1,
 }
 ```
 
 ```anti refused
-//! error: `Point` is not abstract and cannot be implemented
+//! error: `Point` is no interface
 class Point { pub x: int = 0, }
 
-class Circle { implements at: Point, }
+class Circle implements Point { }
 ```
 
 ```anti refused
 //! error: `Circle` implements `Drawable` twice
-abstract class Drawable
+interface Drawable
 {
-	abstract fn draw(self) -> int;
+	fn draw(self) -> int;
 }
 
-class Circle
+class Circle implements Drawable, Drawable
 {
-	implements first: Drawable,
-	implements second: Drawable,
-
-	concrete fn draw(self) -> int { return 1; }
+	pub fn draw(self) -> int { return 1; }
 }
 ```
 
 ```anti refused
-//! error: `concrete fn go` returns `int`, and `Flag.go` returns `bool`
-abstract class Step
+//! error: `Step` and `Flag` declare `go` with two signatures, and `Both` implements both
+interface Step
 {
-	abstract fn go(self) -> int;
+	fn go(self) -> int;
 }
 
-abstract class Flag
+interface Flag
 {
-	abstract fn go(self) -> bool;
+	fn go(self) -> bool;
 }
 
-class Both
+class Both implements Step, Flag
 {
-	implements s: Step,
-	implements f: Flag,
-
-	concrete fn go(self) -> int { return 1; }
-}
-```
-
-```anti refused
-//! error: `Both` fills `go` only for `Step` and `Stride`, so the call is ambiguous, reach it through an interface
-abstract class Step
-{
-	abstract fn go(self) -> int;
-}
-
-abstract class Stride
-{
-	abstract fn go(self) -> int;
-}
-
-class Both
-{
-	implements s: Step,
-	implements t: Stride,
-
-	concrete fn Step::go(self) -> int { return 1; }
-
-	concrete fn Stride::go(self) -> int { return 2; }
-}
-
-fn walk(b: *Both) -> int
-{
-	return b.go();
+	pub fn go(self) -> int { return 1; }
 }
 ```
 
 ### How antic builds it
 
-The sub-object of an interface is a field of the class struct, with the layout of the interface: its table pointer and its fields.
+A pointer to an interface is a struct of two pointers, whatever the interface is.
 
 ```ir excerpt=faces target=linux-x86_64 mode=release
-type faces.Circle = struct { super: anti.lang.Object, dr: faces.Drawable, nm: faces.Named, r: i64 }
+type faces.Circle = struct { super: anti.lang.Object, r: i64, layer: i64 }
 ...
-fn faces.render(%0: ptr nonnull deref(size_of faces.Drawable)) -> i64 {
+type interface pointer = struct { object: ptr, table: ptr }
+...
+fn faces.render(%0: agg interface pointer) -> i64 {
 b0:
+    %1 = load ptr %0
+    %2 = ptradd %0, size_of ptr
+    %3 = load ptr %2
+    %4 = mul i64 2, size_of ptr
+    %5 = ptradd %3, %4
+    %6 = load ptr %5 !entry
+    %7 = call i64 %6 via @faces.fn.0(%1) table @faces.Drawable.interface:written 2
+    ret i64 %7
+...
     %1 = load ptr %0 !table
-    %2 = mul i64 6, size_of ptr
+    %2 = mul i64 10, size_of ptr
     %3 = ptradd %1, %2
     %4 = load ptr %3 !entry
-    %5 = call i64 %4 via @faces.fn.0(%0) table @faces.Drawable.descriptor:written 6
-...
-fn faces.as_named(%0: ptr nonnull deref(size_of faces.Circle)) -> ptr {
-b0:
-    %1 = ptradd %0, offset_of faces.Circle.nm
-    ret ptr %1
-...
-fn faces.Circle.dr:draw.thunk(%0: ptr nonnull) -> i64 {
-b0:
-    %1 = sub i64 0, offset_of faces.Circle.dr
-    %2 = ptradd %0, %1
-    %3 = call i64 @faces.Circle.draw(%2)
+    store ptr %0, %5
 ```
 
-- `Circle` holds `dr` at offset 8 and `nm` at offset 24, each a complete `Drawable` or `Named` with a table pointer of its own.
-- `as_named` is the conversion of `*Circle` to `*Named`: the address of the object plus the offset of `nm`. The pointer points into the middle of the object.
-- `render` dispatches through a `*Drawable` exactly as the last section dispatches through a class pointer. The caller knows nothing of `Circle`. It loads the table that the sub-object points at and calls entry 6.
-- That table belongs to `Circle`, and its entry 6 is the thunk. The thunk subtracts the offset of `dr` from the pointer, which gives the address of the `Circle`, and calls `Circle.draw` with it. `draw` is compiled once and serves the direct call and the interface call.
+- `render` loads the object and the table, and calls entry 2 of the table with the object. The function that it reaches is `Circle.draw` itself. No code stands between the two.
+- `rank_of_circle` makes a pointer to an interface from a `*Circle`. The object may be of a class below `Circle`, so its own table names the table for `Named`, at entry 10 here.
+- For a struct the table is a constant, since a struct has no type below it.
 
-Each class has one table per interface it implements, beside its own.
+Each type has one table per interface it implements.
 
 ```llvm excerpt=faces target=linux-x86_64 mode=dev
-define hidden noundef i64 @faces.Circle.dr$3adraw.thunk(ptr noundef nonnull %p0) #0 {
+@faces.Circle.table$3awritten = hidden constant
 ...
-  %v1 = getelementptr i8, ptr %v0, i64 -8
+@faces.Circle.faces.Drawable.table$3awritten = hidden constant
 ...
-  %v3 = call i64 (ptr) @faces.Circle.draw(ptr %v2)
-...
-@faces.Circle.dr$3atable$3awritten = hidden constant
-...
-@faces.Circle.nm$3atable$3awritten = hidden constant
+@faces.Square.faces.Drawable.table$3awritten = hidden constant
 ```
 
-The first of the two has the 6 entries every table starts with and the two `pub` functions of `Drawable`. Its first 5 function entries point at thunks as well, so that `d.type_name()` or the teardown of an object through a `*Drawable` reaches the whole `Circle`. Its last entry is `Drawable.above`, the body the interface itself supplies, which takes the sub-object and needs no thunk. Entry 0 points at a descriptor of the sub-object that records the offset 8, which `is`, `as` and `==` use to find the enclosing object.
+Entry 0 of such a table is the teardown of the type, which `delete` calls, or null for a struct that owns nothing. Entry 1 is the descriptor of the type. The functions of the interface follow, in the order of its declaration. The table of the class ends with one entry per interface, which points at that table.
 
 ```asm excerpt=faces target=linux-x86_64 mode=release keep=functions
-<faces.render>:
+<faces.either>:
+testb $0x1, %dl
+je
 movq (%rdi), %rax
-jmpq *0x30(%rax)
+movq 0x48(%rax), %rax
+jmpq *0x10(%rax)
+leaq
+movq %rsi, %rdi
+jmpq *0x10(%rax)
 ...
-<faces.rank_of>:
+<faces.rank_of_circle>:
 movq 0x8(%rdi), %rax
 addq $0x64, %rax
 retq
-...
-<faces.as_named>:
-leaq 0x18(%rdi), %rax
-retq
-...
-<faces.Circle.dr$3adraw.thunk>:
-movq 0x18(%rdi), %rax
-addq %rax, %rax
-retq
 ```
 
-- `render` is the two instructions of any dispatch, since `Circle` and `Square` both implement `Drawable`.
-- The thunk of a release build has the body of `draw` inlined. It reads `r` at `0x18` from the sub-object, which is offset 32 of the `Circle`, and doubles it. The interface call costs one indirect jump and no second call.
-- `Circle` is the only class that implements `Named`, so the whole-program pass binds `n.rank()` in `rank_of` to its thunk. `opt` then inlines it into one load at offset 8 of the sub-object and one add.
-- `as_named` is one `leaq`.
+- `render` is inlined into `either`, which jumps through entry 2 at `0x10` of the table. The `Circle` gives its table for `Drawable` through its own, and the `Square` by its address.
+- `Circle` is the only type that implements `Named`, so the whole-program pass binds `n.rank()` in `rank_of` to `Circle.rank`. `opt` then inlines it into one load and one add.
 
-On arm64 `render` is `ldr x8, [x0]`, `ldr x1, [x8, #0x30]` and `br x1`.
-
-Where it lives: `lower_interface_thunk` of `src/antic/lower_class.c` writes a thunk, and `lower_class_record` of `src/antic/lower_desc.c` the table of each interface. `devirtualise` of `src/antic/whole.c`. `checked_object` of `src/rt/object.c` goes from a sub-object to its object.
+Where it lives: `src/antic/lower_interface.c` writes the tables, the conversion and the call. `devirtualise` of `src/antic/whole.c` binds the calls.
 
 ### What it costs
 
 | Cost | Dev | Release |
 |---|---|---|
-| Bytes per implemented interface, per object | 8 for its table pointer, and its fields | the same |
-| Bytes per implemented interface, per class | one table, one descriptor, and one thunk per function entry that is not the interface's own body | the same, less what nothing reaches |
-| `&c` to an interface pointer | one add of a constant | one instruction, or folded |
-| A call through an interface pointer | two loads, one test, one indirect call to the thunk, one direct call from it | two loads and one indirect jump into a thunk with the body inlined |
-| The same call with one implementing class in the program | the same as above | a direct call, or inlined |
-| A call of a function the interface supplies | two loads, one test, one indirect call, no thunk | the same without the test, or direct |
+| Bytes per implemented interface, per object | 0 | 0 |
+| Bytes per implemented interface, per type | 16 and 8 per function, and 8 in the table of a class | the same, less what nothing reaches |
+| A pointer to an interface | 16 bytes, passed in two registers | the same |
+| `&c` to a pointer to an interface | two loads for a class, an address for a struct | the same, or folded |
+| A call through a pointer to an interface | one load, one indirect call | the same, in registers |
+| The same call with one implementing type in the program | the same as above | a direct call, or inlined |
 | Heap allocations, calls into the runtime | 0 | 0 |
-| Checks inserted | the zero table before the dispatch | none |
+| Checks inserted | the zero table, at the conversion of a class pointer | none |
 
-A call through an interface pointer takes two loads and an indirect transfer, as a call through a class pointer does. The work that tells the classes apart was done when the table was written.
+A call through a pointer to an interface loads one word less than a call through a class pointer. The pointer holds the table already, and the conversion paid for it.
 
 Three routes to one function show where the dispatch stays. `Square` and `Disc` both implement `Shape`, so the whole-program pass cannot bind a call through `Shape`.
 
 ```anti
 //! name: routes
-pub abstract class Shape
+pub interface Shape
 {
-	abstract fn area(self) -> int;
+	fn area(self) -> int;
 }
 
-pub class Square
+pub class Square implements Shape
 {
-	implements shape: Shape,
-
 	pub side: int = 1,
 
-	concrete fn area(self) -> int
+	pub fn area(self) -> int
 	{
 		return self.side * self.side;
 	}
 }
 
-pub class Disc
+pub class Disc implements Shape
 {
-	implements shape: Shape,
-
 	pub r: int = 1,
 
-	concrete fn area(self) -> int
+	pub fn area(self) -> int
 	{
 		return 3 * self.r * self.r;
 	}
@@ -1441,8 +1364,12 @@ pub fn by_copy(q: *Square) -> int
 	return area_of(q);
 }
 
-pub fn by_face(s: *Shape) -> int
+pub fn by_face(q: *Square, d: *Disc, round: bool) -> int
 {
+	let s: *Shape = q;
+	if round {
+		s = d;
+	}
 	return s.area();
 }
 
@@ -1455,45 +1382,47 @@ pub fn by_class(q: *Square) -> int
 ```asm excerpt=routes target=linux-x86_64 mode=release keep=functions
 <routes.by_copy>:
 movq 0x8(%rdi), %rax
-addq $0x8, %rdi
-jmpq *0x30(%rax)
+imulq %rax, %rax
+retq
 ...
 <routes.by_face>:
+testb $0x1, %dl
+cmovneq %rsi, %rdi
 movq (%rdi), %rax
-jmpq *0x30(%rax)
+movq 0x38(%rax), %rax
+jmpq *0x10(%rax)
 ...
 <routes.by_class>:
-movq 0x10(%rdi), %rax
+movq 0x8(%rdi), %rax
 imulq %rax, %rax
 retq
 ```
 
-- `by_face` is the interface call: the load of the table and the jump through entry 6.
-- `by_copy` calls the copy `area_of<Square>`, which `opt` inlined. The copy reaches `area` through the interface of its constraint. It converts the `*Square` to its `shape` part, the `addq $0x8`, and dispatches through the table of that part, as `by_face` does.
+- `by_face` is the interface call: the load of the table and the jump through entry 2. Before it stands the conversion, which loads the table of the class and its entry for `Shape`.
+- `by_copy` calls the copy `area_of<Square>`, which `opt` inlined. The copy knows its type and calls `Square.area` as `by_class` does.
 - `by_class` calls `area` on a `*Square`. No class below `Square` replaces it, so the call is direct and the body stands in place.
 
 The choice among the forms that call one of a set of implementations:
 
-- A pointer to the interface, `*Shape`, is two loads and an indirect call per use. Code that holds objects of more than one class in one list takes this form. A release build binds the call when one class of the program fills the entry.
-- A generic with an interface constraint, `area_of<S: Shape>`, makes one copy per class and still dispatches, as `by_copy` shows. It earns its copies when the result or another parameter has the type `S`, which a `*Shape` loses.
+- A pointer to the interface, `*Shape`, is an indirect call per use. Code that holds objects of more than one type in one list takes this form. A release build binds the call when one type of the program fills the entry.
+- A generic with an interface constraint, `area_of<S: Shape>`, makes one copy per type and calls the function of that type. It costs the code of each copy.
 - A call on the class itself is direct and may be inlined. Code that knows the class takes this form.
 
 ### Pitfalls
 
 For a Java programmer:
 
-- An interface pointer is a different address than the object pointer. `==` still answers whether two pointers name one object.
-- An interface may hold fields, and each implementing object carries them.
-- Each implemented interface adds 8 bytes to every object of the class.
+- An interface has no default methods, no constants and no base interface. A function that many types share is a function of the module that takes the interface.
+- `==` compares two pointers to one interface, and not a pointer to an interface with one to the object.
 
 For a C programmer:
 
-- A `*Drawable` cannot be cast to its class with pointer arithmetic by hand. `d as *Circle` reads the offset from the descriptor.
+- A `*Drawable` is two words. A cast to `*byte` is refused, and so is `free(d)`. `delete(d)` ends the object.
 
 For a C++ programmer:
 
-- `implements` is a named member. `self.dr.layer` says which sub-object a field belongs to, so two interfaces with a field of one name do not clash.
-- No virtual inheritance exists. Implementing one interface twice, directly or through the chain, is refused.
+- No vtable pointer of the interface stands in the object, and no `this` is adjusted. The pointer carries the table instead.
+- Implementing one interface twice, directly or through the chain, is refused.
 - A release build of a whole program devirtualises across modules.
 
 ## Operators
@@ -2023,14 +1952,14 @@ read back a Circle, r 2.5, same object false
 The descriptor is a constant record that the module of the class writes once per program, with a list of the fields behind it.
 
 ```ir excerpt=mirror target=linux-x86_64 mode=release
-type anti.rt.Descriptor = struct { name: ptr, name_length: i64, parent: ptr, size: i64, depth: i64, ancestors: ptr, field_count: i64, fields: ptr, offset: i64, type_arg_count: i64, type_args: ptr, module: ptr }
+type anti.rt.Descriptor = struct { name: ptr, name_length: i64, parent: ptr, size: i64, depth: i64, ancestors: ptr, field_count: i64, fields: ptr, type_arg_count: i64, type_args: ptr, module: ptr }
 ...
 type anti.rt.Field = struct { name: ptr, name_length: i64, offset: i64, type: i64, owned: i64, descriptor: ptr }
 ...
 type anti.rt.Module = struct { path: ptr, path_length: i64 }
 ```
 
-- A descriptor has 12 words, 96 bytes. `depth` and `ancestors` serve `is` and `as`. `offset` is the distance from an interface part to its object. `module` points at the descriptor of the module of the class, whose path `serialize` writes before the name of the class.
+- A descriptor has 11 words, 88 bytes. `depth` and `ancestors` serve `is` and `as`. `module` points at the descriptor of the module of the class, whose path `serialize` writes before the name of the class.
 - A field record has 6 words, 48 bytes: the name, the offset, a type id and the `own` mark. For an inline struct or class it also holds the descriptor of that type.
 - A module descriptor has 2 words, 16 bytes: the module path and its length. A program holds one per module.
 
@@ -2042,8 +1971,7 @@ Where it lives: `src/antic/lower_desc.c` writes the descriptors and the field li
 
 | Cost | Dev | Release |
 |---|---|---|
-| Read-only bytes per class | a descriptor of 96, 48 per field, and the names | the same for a class that is reached |
-| Read-only bytes per interface part of a class | a descriptor of 96 | the same |
+| Read-only bytes per class | a descriptor of 88, 48 per field, and the names | the same for a class that is reached |
 | Bytes per object | 0 | 0 |
 | `serialize` | one walk of the field list, and the appends of the text | the same |
 | `Object.deserialize` | a search of the registry by name, the memory of the object, the defaults, `construct` without arguments, one pass over the text | the same |

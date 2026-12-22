@@ -30,8 +30,7 @@ function function_types
     type ?
       type int
   block
-class_decl Named
-  abstract
+interface_decl Named
   pub function name
     abstract
     self
@@ -48,9 +47,8 @@ class_decl Named
       type int
     may_fail
 class_decl Tagged
-  field nm
+  implements
     type Named
-    implements
   field hits
     type int
     default
@@ -63,7 +61,6 @@ class_decl Tagged
       return_stmt
         int_lit 1
   pub function name
-    concrete
     self
     result
       type int

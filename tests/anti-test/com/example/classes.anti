@@ -19,21 +19,19 @@ abstract class Shape
 	}
 }
 
-abstract class Named
+interface Named
 {
-	pub abstract fn name(self) -> int;
+	fn name(self) -> int;
 }
 
-class Square inherits Shape
+class Square inherits Shape implements Named
 {
-	implements nm: Named,
-
 	concrete fn area(self) -> int
 	{
 		return self.side * self.side;
 	}
 
-	concrete fn name(self) -> int
+	pub fn name(self) -> int
 	{
 		return self.side + 100;
 	}
@@ -297,7 +295,7 @@ fn helper_calls(k: int) -> int
 	let cu = Cube { side: k };
 	let shape: *Shape = &cu;
 	let named: *Named = &sq;
-	acc += shape.area() + named.name() + shape.twice() + sq.nm.name();
+	acc += shape.area() + named.name() + shape.twice() + sq.name();
 	return acc;
 }
 
@@ -339,11 +337,11 @@ fn helper_conversions(k: int) -> int
 	if found == none {
 		acc += 2000;
 	}
-	let whole = named as *Square;
-	if whole == shape {
+	let again: *Named = &sq;
+	if named == again {
 		acc += 10000;
 	}
-	if named == shape {
+	if back == shape {
 		acc += 100000;
 	}
 	if other != shape {
@@ -449,7 +447,7 @@ tests
 		let cu = Cube { side: k };
 		let shape: *Shape = &cu;
 		let named: *Named = &sq;
-		acc += shape.area() + named.name() + shape.twice() + sq.nm.name();
+		acc += shape.area() + named.name() + shape.twice() + sq.name();
 		assert(acc == 368);
 	}
 
@@ -509,11 +507,11 @@ tests
 		if found == none {
 			acc += 2000;
 		}
-		let whole = named as *Square;
-		if whole == shape {
+		let again: *Named = &sq;
+		if named == again {
 			acc += 10000;
 		}
-		if named == shape {
+		if back == shape {
 			acc += 100000;
 		}
 		if other != shape {

@@ -480,10 +480,6 @@ static void put_body(struct writer *w, const struct type *t)
             continue;
         }
         antl_put_bytes(w, m->name.text, m->name.length);
-        /* The qualifier decides the table a body fills and
-           the symbol it has, so an importing module builds
-           the same tables. */
-        antl_put_bytes(w, m->qualifier.text, m->qualifier.length);
         antl_put_type_ref(w, m->symbol->type);
         antl_put_u8(w, (uint8_t)((unsigned)m->contract |
                                  (unsigned)m->is_operator << 4 |
@@ -1051,13 +1047,6 @@ static void put_ir(struct writer *w, const struct ir_module *ir)
         antl_put_u32(w, c->table);
         antl_put_u32(w, c->init);
         antl_put_u32(w, c->agg);
-        antl_put_count(w, c->subtable_count);
-        for (j = 0; j < c->subtable_count; j++) {
-            antl_put_u32(w, c->subtables[j].interface);
-            antl_put_u32(w, c->subtables[j].table);
-            antl_put_u32(w, c->subtables[j].agg);
-            antl_put_u32(w, c->subtables[j].field);
-        }
     }
     /* The tables that the types of the module have for the interfaces
        they implement. */
