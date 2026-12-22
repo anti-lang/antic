@@ -631,6 +631,9 @@ void types_set_fields(struct types *types, struct type *s,
    See docs/decisions.md. */
 #define TYPES_NEST_MAX 256
 
+/* The largest N of `align(N)`. */
+#define TYPES_ALIGN_MAX 4096
+
 enum nest_result { NEST_FITS, NEST_CYCLE, NEST_DEEP };
 
 /* Measure how deep the values of s nest. The walk recurses no deeper

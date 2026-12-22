@@ -1,7 +1,7 @@
 #ifndef ANTIC_PARSER_H
 #define ANTIC_PARSER_H
 
-/* The one entry point of the parser, which builds the syntax tree of a
+/* The entry point of the parser, which builds the syntax tree of a
    module from its tokens. */
 
 #include <stdbool.h>
@@ -18,5 +18,8 @@
 bool parser_parse(const char *source, const struct token_list *tokens,
                   struct arena *arena, struct diagnostics *diags,
                   struct module **out);
+
+/* Whether kind is `=` or one of the compound assignments. */
+bool parser_is_assign_op(enum token_kind kind);
 
 #endif

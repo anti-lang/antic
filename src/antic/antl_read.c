@@ -770,7 +770,7 @@ static void read_struct_marks(struct reader *r, struct type *t)
     t->packed = (flags & 2) != 0;
     t->has_abstract = (flags & 4) != 0;
     t->align = antl_get_u64(r);
-    if (flags > 7 || (t->align & (t->align - 1)) != 0) {
+    if (flags > 7 || !antl_align_fits(t->align)) {
         antl_damaged(r);
     }
 }
@@ -938,18 +938,20 @@ static struct type *read_type(struct reader *r, uint32_t at,
     }
 }
 
-/* Put the types of the fields and the functions of the struct s in
-   place, now that the table of count entries is whole. */
 /* Whether a field may have the type t as its form gives it. No field
    has `void`, the type of `none` or the error type, which the type
-   table carries for the trees. The base of a class is a class. */
-static bool field_type_fits(const struct type *t, enum field_form form)
+   table carries for the trees. The base of a class is a class, and
+   lowering finds it by the name `super`. */
+static bool field_type_fits(const struct type *t, const struct struct_field *f)
 {
+    static const struct name super_name = {"super", 5};
+
     if (t->kind == TYPE_VOID || t->kind == TYPE_NONE ||
         t->kind == TYPE_ERROR) {
         return false;
     }
-    return form != FIELD_BASE || t->kind == TYPE_CLASS;
+    return f->form != FIELD_BASE ||
+           (t->kind == TYPE_CLASS && types_same_name(&f->name, &super_name));
 }
 
 /* Put the interfaces that the header of the struct s names in place. */
@@ -1015,6 +1017,8 @@ static void check_implements(struct reader *r, const struct type *t)
     }
 }
 
+/* Put the types of the fields and the functions of the struct s in
+   place, now that the table of count entries is whole. */
 static void bind_struct(struct reader *r, struct field_refs *s,
                         uint32_t count)
 {
@@ -1022,7 +1026,7 @@ static void bind_struct(struct reader *r, struct field_refs *s,
 
     for (j = 0; j < s->count; j++) {
         if (s->types[j] >= count ||
-            !field_type_fits(r->table[s->types[j]], s->fields[j].form) ||
+            !field_type_fits(r->table[s->types[j]], &s->fields[j]) ||
             (s->fields[j].form == FIELD_BASE &&
              (j != 0 || s->s->kind != TYPE_CLASS))) {
             antl_damaged(r);

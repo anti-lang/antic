@@ -28,8 +28,10 @@
      lowering recurse along the same paths.
    - A statement, a block, a written type and an anonymous function
      stand in one place, as the checker leaves them. An expression may
-     stand in several, since the checker shares some, and the copy pass
-     keeps it shared through its map.
+     stand in several of one function, since the checker shares some, and
+     the copy pass keeps it shared through its map.
+   - An anonymous function names the function it stands in, and the
+     function of the tree names none.
    - A reference stands where the checker always sets one: the symbol of
      a name and of a `let`, the operands of an operator, the body of a
      loop, the type of an expression that lowering evaluates.
@@ -47,7 +49,12 @@
      loop and its names, the error of a handler, or a hidden local that
      the checker writes on the expression or statement that reads it. A
      name of none is refused, by item 1 of "Answers of 2026-11-19" in
-     docs/decisions.md and T350 of docs/audit/tests-findings.md.
+     docs/decisions.md and T350 of docs/audit/tests-findings.md. The
+     binding ends with its block, and an anonymous function sees of the
+     bindings around it the ones it captures.
+   - The types of an expression, of what it holds and of the statement
+     agree, by the rules of antl_verify_types.c, which check_expr and
+     check_stmt call.
 
    The symbols of other items that the trees name are held to the rules
    of the tables as well: a function has the type of a function, a
@@ -69,13 +76,21 @@ enum { MARK_NEW, MARK_BUSY, MARK_DONE };
    reads the number or the symbol of the field and never the base. */
 enum role { AS_VALUE, AS_CALLEE, AS_TARGET, AS_TYPE };
 
+/* Whether sym has a value or an address, which a type and a module lack. */
+static bool names_value(const struct symbol *sym)
+{
+    return sym->kind == SYMBOL_LOCAL || sym->kind == SYMBOL_PARAM ||
+           sym->kind == SYMBOL_GLOBAL || sym->kind == SYMBOL_CONST ||
+           sym->kind == SYMBOL_FN || sym->kind == SYMBOL_EXTERN_FN;
+}
+
 /* Whether e, at role, has the type and the symbol that lowering reads. */
 static bool stands_as(const struct expr *e, enum role role)
 {
     if (role == AS_TYPE) {
         return e->kind == EXPR_NAME || e->kind == EXPR_FIELD;
     }
-    if (e->kind == EXPR_NAME && e->symbol == NULL) {
+    if (e->symbol != NULL ? !names_value(e->symbol) : e->kind == EXPR_NAME) {
         return false;
     }
     return e->type != NULL || role == AS_CALLEE ||
@@ -91,6 +106,14 @@ struct mark {
     bool loose;
     /* The records along the longest path down from it, itself included. */
     uint32_t height;
+    /* Of an expression, the function that holds it, and whether it stands
+       as the name of a type or a module, whose types nothing reads. */
+    const struct item *in;
+    bool names;
+    /* The handler and the `defer` it stands in, which its own `yield` and
+       `try` leave. */
+    const struct expr *handled;
+    bool deferred;
 };
 
 /* What the walk of one record gives back to the record that holds it. */
@@ -106,8 +129,17 @@ struct verify {
     struct mark *stmts;
     struct mark *exprs;
     struct mark *typexes;
-    /* One per symbol of the tree: a binding of it stands before. */
-    bool *bound;
+    /* One per symbol of the tree: how deep the function nests that sees
+       it, or 0 when no binding of it stands before. */
+    uint32_t *bound;
+    uint32_t level;                 /* how deep the walk is in functions */
+    /* The symbols bound so far, the latest last. A block ends the bindings
+       made in it. */
+    const struct symbol **binding;
+    size_t binding_count;
+    const struct item *in;          /* the function the walk is in */
+    const struct expr *handled;     /* the call whose handler holds it */
+    bool deferred;                  /* inside a `defer` */
     bool failed;
 };
 
@@ -123,7 +155,21 @@ static void need(struct verify *v, bool ok)
 static void bind(struct verify *v, const struct symbol *sym)
 {
     if (sym != NULL && sym >= v->t->syms && sym < v->t->syms + v->t->sym_count) {
-        v->bound[sym - v->t->syms] = true;
+        need(v, sym->kind == SYMBOL_LOCAL || sym->kind == SYMBOL_PARAM ||
+                    sym->kind == SYMBOL_CONST);
+        if (v->bound[sym - v->t->syms] == 0) {
+            v->binding[v->binding_count++] = sym;
+            v->bound[sym - v->t->syms] = v->level;
+        }
+        need(v, v->bound[sym - v->t->syms] == v->level);
+    }
+}
+
+/* End every binding but the first count. */
+static void unbind_to(struct verify *v, size_t count)
+{
+    while (v->binding_count > count) {
+        v->bound[v->binding[--v->binding_count] - v->t->syms] = 0;
     }
 }
 
@@ -135,7 +181,7 @@ static bool bound_before(const struct verify *v, const struct symbol *sym)
     return sym == NULL || sym < v->t->syms ||
            sym >= v->t->syms + v->t->sym_count ||
            (sym->kind != SYMBOL_LOCAL && sym->kind != SYMBOL_PARAM) ||
-           v->bound[sym - v->t->syms];
+           v->bound[sym - v->t->syms] == v->level;
 }
 
 static void bind_list(struct verify *v, const struct binding *list,
@@ -325,13 +371,14 @@ static bool slice_inits_found(const struct expr *e)
     return true;
 }
 
-/* Whether every name of list has its symbol, with its type. */
+/* Whether every name of list has its symbol, with its name and its type. */
 static bool bindings_set(const struct binding *list, size_t count)
 {
     size_t i;
 
     for (i = 0; i < count; i++) {
-        if (list[i].symbol == NULL || list[i].symbol->type == NULL) {
+        if (list[i].symbol == NULL || list[i].symbol->type == NULL ||
+            !types_same_name(&list[i].name, &list[i].symbol->name)) {
             return false;
         }
     }
@@ -481,7 +528,19 @@ static void check_expr(struct verify *v, const struct expr *e)
     case EXPR_FN:
         need(v, e->as.fn != NULL);
         break;
-    default:
+    /* These hold no part that lowering reads without a look, and
+       antl_verify_types.c asks for the parts of the last. */
+    case EXPR_INT:
+    case EXPR_FLOAT:
+    case EXPR_CHAR:
+    case EXPR_STRING:
+    case EXPR_BYTES:
+    case EXPR_BOOL:
+    case EXPR_NONE:
+    case EXPR_NAME:
+    case EXPR_HERE:
+    case EXPR_PATTERN:
+    case EXPR_ALLOC:
         break;
     }
 }
@@ -592,9 +651,13 @@ static void check_stmt(struct verify *v, const struct stmt *s)
     case STMT_BLOCK:
         need(v, s->as.block != NULL);
         break;
-    default:
+    case STMT_RETURN:
+    case STMT_YIELD:
+    case STMT_BREAK:
+    case STMT_CONTINUE:
         break;
     }
+    need(v, v->failed || antl_verify_stmt_types(s, v->in->symbol->type));
 }
 
 /* The rules of a function: its type, its parameters and its body.
@@ -614,6 +677,9 @@ static void check_fn(struct verify *v, const struct item *it)
         const struct symbol *sym = it->params[i].symbol;
         need(v, sym != NULL && sym->type == type->params[first + i]);
     }
+    /* The copy pass makes the type of a copy from the written result. */
+    need(v, v->failed || (it->may_fail == type->may_fail &&
+                          antl_verify_result(it->result, type)));
 }
 
 /* The walk */
@@ -687,6 +753,41 @@ static struct seen walk_arms(struct verify *v, const struct switch_arm *arms,
     return s;
 }
 
+/* The handler of the call e. `try` leaves the function with the error. */
+static struct seen walk_handler(struct verify *v, const struct expr *e,
+                                uint32_t depth)
+{
+    const struct expr *around = v->handled;
+    struct seen s;
+
+    need(v, e->as.call.handler.kind != HANDLE_TRY ||
+                (!v->deferred && v->in->symbol->type->may_fail));
+    bind(v, e->as.call.handler.symbol);
+    v->handled = e;
+    s = walk_block(v, e->as.call.handler.body, depth);
+    v->handled = around;
+    return s;
+}
+
+/* A `defer` runs on the way out of its block, so nothing in it leaves
+   it: no `return`, `fail` or `try`, no `yield` of a handler around it and
+   no `break` of a loop around it. */
+static struct seen walk_deferred(struct verify *v, const struct stmt *s,
+                                 uint32_t depth)
+{
+    const struct expr *handled = v->handled;
+    bool deferred = v->deferred;
+    struct seen r;
+
+    v->handled = NULL;
+    v->deferred = true;
+    r = walk_stmt(v, s, depth);
+    need(v, !r.loose);
+    v->handled = handled;
+    v->deferred = deferred;
+    return r;
+}
+
 /* An expression may stand in more than one place. The copy pass keeps it
    shared through its map. */
 static struct seen walk_at(struct verify *v, const struct expr *e,
@@ -703,9 +804,20 @@ static struct seen walk_at(struct verify *v, const struct expr *e,
     need(v, stands_as(e, role));
     m = mark_in(v->exprs, v->t->exprs, v->t->expr_count, sizeof *e, e);
     if (!enter(v, m, depth, true, &s)) {
+        /* One function reads no name of another, and what the first place
+           allows the second allows as well. */
+        need(v, v->failed ||
+                    (m->in == v->in && (role == AS_TYPE || !m->names) &&
+                     m->handled == v->handled &&
+                     m->deferred == v->deferred));
         return s;
     }
+    m->in = v->in;
+    m->names = role == AS_TYPE;
+    m->handled = v->handled;
+    m->deferred = v->deferred;
     check_expr(v, e);
+    need(v, v->failed || m->names || antl_verify_expr_types(e));
     switch (e->kind) {
     case EXPR_NAME:
         need(v, bound_before(v, e->symbol));
@@ -726,8 +838,7 @@ static struct seen walk_at(struct verify *v, const struct expr *e,
     case EXPR_CALL:
         join(&s, walk_at(v, e->as.call.callee, d, AS_CALLEE));
         join(&s, walk_list(v, e->as.call.args, e->as.call.arg_count, d));
-        bind(v, e->as.call.handler.symbol);
-        join(&s, walk_block(v, e->as.call.handler.body, d));
+        join(&s, walk_handler(v, e, d));
         /* The call that writes its result through itself names itself
            as out, which the copy pass keeps. */
         if (e->as.call.out != e) {
@@ -785,13 +896,13 @@ static struct seen walk_at(struct verify *v, const struct expr *e,
         join(&s, walk_typex(v, e->as.size_of, d));
         break;
     case EXPR_FORMAT:
-        for (i = 0; i < e->as.format.count; i++) {
-            bind(v, e->as.format.parts[i].bound);
-        }
+        /* Lowering writes the text of a part, computes its value, binds it
+           and calls the writer, one part after the other. */
         for (i = 0; i < e->as.format.count; i++) {
             const struct format_part *p = &e->as.format.parts[i];
-            join(&s, walk_expr(v, p->value, d));
             join(&s, walk_expr(v, p->text_call, d));
+            join(&s, walk_expr(v, p->value, d));
+            bind(v, p->bound);
             join(&s, walk_expr(v, p->value_call, d));
         }
         join(&s, walk_expr(v, e->as.format.closure, d));
@@ -801,7 +912,15 @@ static struct seen walk_at(struct verify *v, const struct expr *e,
     case EXPR_FN:
         join(&s, walk_fn(v, e->as.fn, d));
         break;
-    default:
+    case EXPR_INT:
+    case EXPR_FLOAT:
+    case EXPR_CHAR:
+    case EXPR_STRING:
+    case EXPR_BYTES:
+    case EXPR_BOOL:
+    case EXPR_NONE:
+    case EXPR_HERE:
+    case EXPR_PATTERN:
         break;
     }
     return leave(m, s);
@@ -874,9 +993,10 @@ static struct seen walk_stmt(struct verify *v, const struct stmt *s,
         join(&r, loop);
         break;
     case STMT_DEFER:
-        join(&r, walk_stmt(v, s->as.deferred, d));
+        join(&r, walk_deferred(v, s->as.deferred, d));
         break;
     case STMT_FAIL:
+        need(v, !v->deferred);
         join(&r, walk_expr(v, s->as.fail.value, d));
         break;
     case STMT_SWITCH:
@@ -890,9 +1010,12 @@ static struct seen walk_stmt(struct verify *v, const struct stmt *s,
         join(&r, walk_expr(v, s->as.assertion.cond, d));
         break;
     case STMT_RETURN:
+        need(v, !v->deferred);
         join(&r, walk_expr(v, s->as.return_value, d));
         break;
     case STMT_YIELD:
+        need(v, v->handled != NULL &&
+                    antl_verify_yield_types(s->as.yielded, v->handled));
         join(&r, walk_expr(v, s->as.yielded, d));
         break;
     case STMT_BLOCK:
@@ -910,6 +1033,7 @@ static struct seen walk_block(struct verify *v, const struct block *b,
                               uint32_t depth)
 {
     struct seen s = {0, false};
+    size_t bindings = v->binding_count;
     struct mark *m;
     size_t i;
 
@@ -921,8 +1045,10 @@ static struct seen walk_block(struct verify *v, const struct block *b,
         return s;
     }
     for (i = 0; i < b->count; i++) {
+        need(v, b->stmts[i] != NULL);
         join(&s, walk_stmt(v, b->stmts[i], depth + 1));
     }
+    unbind_to(v, bindings);
     return leave(m, s);
 }
 
@@ -956,12 +1082,21 @@ static struct seen walk_body(struct verify *v, const struct item *it,
                              uint32_t depth)
 {
     struct seen s = {0, false};
+    const struct item *around = v->in;
+    const struct expr *handled = v->handled;
+    bool deferred = v->deferred;
+    size_t bindings = v->binding_count;
     size_t i;
 
     check_fn(v, it);
+    /* Lowering goes up from an anonymous function to the item. */
+    need(v, it->enclosing == around);
     if (v->failed) {
         return s;
     }
+    v->in = it;
+    v->handled = NULL;
+    v->deferred = false;
     bind(v, it->self);
     for (i = 0; i < it->param_count; i++) {
         bind(v, it->params[i].symbol);
@@ -970,7 +1105,30 @@ static struct seen walk_body(struct verify *v, const struct item *it,
     join(&s, walk_typex(v, it->result, depth));
     join(&s, walk_block(v, it->body, depth));
     need(v, !s.loose);
+    unbind_to(v, bindings);
+    v->in = around;
+    v->handled = handled;
+    v->deferred = deferred;
     return s;
+}
+
+/* Give each variable that the function it captures from the level from to
+   the level to. Returns false for one the level from does not see. */
+static bool move_captures(struct verify *v, const struct item *it,
+                          uint32_t from, uint32_t to)
+{
+    size_t i;
+
+    for (i = 0; i < it->capture_count; i++) {
+        const struct symbol *sym = it->captures[i];
+        if (sym < v->t->syms || sym >= v->t->syms + v->t->sym_count ||
+            v->bound[sym - v->t->syms] != from) {
+            v->failed = true;
+            return false;
+        }
+        v->bound[sym - v->t->syms] = to;
+    }
+    return true;
 }
 
 static struct seen walk_fn(struct verify *v, const struct item *it,
@@ -986,7 +1144,21 @@ static struct seen walk_fn(struct verify *v, const struct item *it,
     if (!enter(v, m, depth, false, &s)) {
         return s;
     }
-    return leave(m, walk_body(v, it, depth + 1));
+    /* The function sees its own bindings and what it captures, which the
+       function around it sees. */
+    if (!move_captures(v, it, v->level, v->level + 1)) {
+        return s;
+    }
+    v->level++;
+    s = walk_body(v, it, depth + 1);
+    v->level--;
+    move_captures(v, it, v->level + 1, v->level);
+    return leave(m, s);
+}
+
+bool antl_align_fits(uint64_t align)
+{
+    return (align & (align - 1)) == 0 && align <= TYPES_ALIGN_MAX;
 }
 
 bool antl_verify_variable_type(const struct type *t)
@@ -1045,12 +1217,20 @@ bool antl_verify_tree(struct reader *r, const struct antl_tree *t)
     v.exprs = antl_allocate(r, t->expr_count, sizeof *v.exprs);
     v.typexes = antl_allocate(r, t->typex_count, sizeof *v.typexes);
     v.bound = antl_allocate(r, t->sym_count, sizeof *v.bound);
+    v.binding = antl_allocate(r, t->sym_count, sizeof *v.binding);
+    v.binding_count = 0;
+    v.level = 1;
+    v.in = NULL;
+    v.handled = NULL;
+    v.deferred = false;
     v.failed = false;
     /* A local and a parameter have a type, which lowering lays out. */
     for (i = 0; i < t->sym_count; i++) {
         const struct symbol *sym = &t->syms[i];
         need(&v, (sym->kind != SYMBOL_LOCAL && sym->kind != SYMBOL_PARAM) ||
                      sym->type != NULL);
+        /* Lowering reads the value of a constant where it is named. */
+        need(&v, sym->kind != SYMBOL_CONST || sym->value != NULL);
     }
     if (!v.failed) {
         walk_body(&v, t->fn, 0);

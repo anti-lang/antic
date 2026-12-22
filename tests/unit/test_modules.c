@@ -4398,18 +4398,23 @@ static void name_target_without_type(struct damaged *s)
     tree_stmt(s, STMT_ASSIGN, 0)->as.assign.target->type = NULL;
 }
 
-/* A chain of `-` of length under `-n`, which the anonymous function `f`
-   then holds as well, as the right operand of `k + 1`. */
+/* A chain of `-` of length under `-n`, which `thelper(sum) + TLIMIT` then
+   holds as well, as the argument and one record deeper. */
 static size_t chain_length;
 
 static void chain_in_two_places(struct damaged *s)
 {
-    struct item *fn;
-    struct stmt *ret;
-
     unary_chain(s, chain_length);
-    fn = tree_let(s, "f")->as.fn;
-    ret = fn->body->stmts[0];
+    helper_call(s)->as.call.args[0] = tree_let(s, "neg")->as.unary.operand;
+}
+
+/* The operand of `-n` as the right operand of `k + 1` in the anonymous
+   function `f`, which reads no `n`. */
+static void operand_in_two_functions(struct damaged *s)
+{
+    struct item *fn = tree_let(s, "f")->as.fn;
+    struct stmt *ret = fn->body->stmts[0];
+
     ret->as.return_value->as.binary.right =
         tree_let(s, "neg")->as.unary.operand;
 }
@@ -4692,8 +4697,8 @@ static void source_file(const char *source, void (*damage)(struct damaged *),
     compilation_close(&s);
 }
 
-/* The longest chain of `-` under `-n` that the anonymous function `f`
-   may hold as well, found by trying each length from the deepest. */
+/* The longest chain of `-` under `-n` that the call of `thelper` may hold
+   as well, found by trying each length from the deepest. */
 static size_t longest_shared_chain(void)
 {
     size_t length;
@@ -4737,6 +4742,324 @@ static void shared_chains(void)
     chain_length = longest + 1;
     tree_file(long_chain, true);
     tree_file(chain_in_two_places, false);
+    tree_file(operand_in_two_functions, false);
+}
+
+/* A generic of the kinds that the two sources before lack: a call through
+   an interface, a pointer to a class as one to an interface, `==` of a
+   struct, the address of a parameter, a name of a function and of a
+   constant, a walk of an iterator, one with an index, a `switch` and
+   `defer`. */
+static const char kinds_source[] =
+    "pub interface KS { fn size(self) -> int; }\n"
+    "pub class KB implements KS {\n"
+    "    pub n: int = 1,\n"
+    "    pub fn size(self) -> int { return self.n; }\n"
+    "}\n"
+    "pub class KO { pub m: int = 1 }\n"
+    "pub class KBag {\n"
+    "    pub items: [3]int = [1, 2, 3],\n"
+    "    operator fn iter(self) -> KIter {\n"
+    "        return KIter { bag: self, at: -1 };\n"
+    "    }\n"
+    "}\n"
+    "pub struct KIter {\n"
+    "    bag: *KBag,\n"
+    "    at: int,\n"
+    "    operator fn next(self) -> ?int {\n"
+    "        self.at += 1;\n"
+    "        if self.at > 2 {\n"
+    "            return none;\n"
+    "        }\n"
+    "        return self.bag.items[self.at];\n"
+    "    }\n"
+    "}\n"
+    "pub struct KP { a: int, b: int }\n"
+    "pub const KLIMIT: int = 4;\n"
+    "pub fn kplain(n: int) -> int { return n; }\n"
+    "pub fn kinds<T>(x: T, n: int, ks: *KS, kb: *KB, ko: *KO, bag: *KBag,"
+    " pair: (int, bool), two: KP) -> int {\n"
+    "    let got = kplain(n);\n"
+    "    let size = ks.size();\n"
+    "    let up = kb as *KS;\n"
+    "    let same = two == two;\n"
+    "    let less = n < 4;\n"
+    "    let limit = KLIMIT;\n"
+    "    let f = kplain;\n"
+    "    let place = &n;\n"
+    "    let list = bag.items[0..2];\n"
+    "    let (l, r) = pair;\n"
+    "    let total = 0;\n"
+    "    for v in bag {\n"
+    "        total += v;\n"
+    "    }\n"
+    "    for i, v in list {\n"
+    "        total += v;\n"
+    "    }\n"
+    "    switch n {\n"
+    "        1 => total += 1,\n"
+    "        else => total += 2,\n"
+    "    }\n"
+    "    defer total += 1;\n"
+    "    return total;\n"
+    "}\n";
+
+/* The value of `let name` in the body of `kinds`. */
+static struct expr *kinds_let(struct damaged *s, const char *name)
+{
+    const struct item *it = generic_of(s->written, "kinds");
+    size_t i;
+
+    for (i = 0; it != NULL && i < it->body->count; i++) {
+        struct stmt *st = it->body->stmts[i];
+        if (st->kind == STMT_LET && st->as.let.name.length == strlen(name) &&
+            memcmp(st->as.let.name.text, name, strlen(name)) == 0) {
+            return st->as.let.value;
+        }
+    }
+    check_failures++;
+    fprintf(stderr, "no `let %s` in `kinds`\n", name);
+    return NULL;
+}
+
+/* The type of the parameter at of `kinds`. */
+static struct type *kinds_param(struct damaged *s, size_t at)
+{
+    return generic_of(s->written, "kinds")->params[at].symbol->type;
+}
+
+/* `two`, a struct. */
+static struct expr *kinds_struct(struct damaged *s)
+{
+    return kinds_let(s, "same")->as.binary.left;
+}
+
+static struct stmt *kinds_walk(struct damaged *s, size_t nth)
+{
+    return stmt_of(s, "kinds", STMT_FOR, nth);
+}
+
+/* `kplain(n)` whose callee has no type, on another symbol or with other
+   arguments than the function takes. */
+static void untyped_callee_without_argument(struct damaged *s)
+{
+    struct expr *got = kinds_let(s, "got");
+
+    got->as.call.callee->type = NULL;
+    got->as.call.arg_count = 0;
+}
+
+static void untyped_callee_of_a_constant(struct damaged *s)
+{
+    struct expr *got = kinds_let(s, "got");
+
+    got->as.call.callee = kinds_let(s, "limit");
+    got->as.call.callee->type = NULL;
+}
+
+static void untyped_callee_with_a_struct(struct damaged *s)
+{
+    struct expr *got = kinds_let(s, "got");
+
+    got->as.call.callee->type = NULL;
+    got->as.call.args[0] = kinds_struct(s);
+}
+
+static void dispatch_on_a_struct(struct damaged *s)
+{
+    kinds_let(s, "size")->as.call.dispatch = kinds_param(s, 7);
+}
+
+static void dispatch_on_a_class(struct damaged *s)
+{
+    kinds_let(s, "size")->as.call.dispatch = kinds_param(s, 4)->element;
+}
+
+static void dispatch_on_no_entry(struct damaged *s)
+{
+    kinds_let(s, "size")->as.call.entry.text = "none";
+}
+
+static void cast_to_no_interface_of_it(struct damaged *s)
+{
+    kinds_let(s, "up")->as.cast.operand->type = kinds_param(s, 4);
+}
+
+static void address_of_a_function(struct damaged *s)
+{
+    kinds_let(s, "place")->as.unary.operand = kinds_let(s, "f");
+}
+
+static void address_of_a_constant(struct damaged *s)
+{
+    kinds_let(s, "place")->as.unary.operand = kinds_let(s, "limit");
+}
+
+static void assignment_to_a_constant(struct damaged *s)
+{
+    kinds_walk(s, 0)->as.for_loop.body->stmts[0]->as.assign.target =
+        kinds_let(s, "limit");
+}
+
+static void name_of_another_type(struct damaged *s)
+{
+    struct expr *value = stmt_of(s, "kinds", STMT_RETURN, 0)->as.return_value;
+
+    value->symbol = kinds_struct(s)->symbol;
+    value->as.name = value->symbol->name;
+}
+
+static void function_of_another_type(struct damaged *s)
+{
+    struct type *fn = arena_alloc(s->arena, sizeof *fn);
+
+    *fn = *kinds_let(s, "f")->type;
+    fn->param_count = 0;
+    kinds_let(s, "f")->type = fn;
+}
+
+static void equals_on_numbers(struct damaged *s)
+{
+    struct expr *less = kinds_let(s, "less");
+
+    less->as.binary.op = TOKEN_EQ;
+    less->as.binary.equals = true;
+}
+
+static void structs_without_equals(struct damaged *s)
+{
+    kinds_let(s, "same")->as.binary.equals = false;
+}
+
+static void part_of_another_type(struct damaged *s)
+{
+    struct stmt *let = stmt_of(s, "kinds", STMT_LET, 9);
+
+    CHECK(let->as.let.name_count == 2);
+    let->as.let.names[0].symbol->type = kinds_param(s, 7);
+}
+
+static void names_of_a_slice(struct damaged *s)
+{
+    struct stmt *let = stmt_of(s, "kinds", STMT_LET, 9);
+    struct stmt *list = stmt_of(s, "kinds", STMT_LET, 8);
+
+    list->as.let.names = let->as.let.names;
+    list->as.let.name_count = let->as.let.name_count;
+}
+
+static void walk_from_a_bool(struct damaged *s)
+{
+    kinds_walk(s, 0)->as.for_loop.hooks.start = kinds_let(s, "less");
+}
+
+static void walk_without_start(struct damaged *s)
+{
+    kinds_walk(s, 0)->as.for_loop.hooks.start = NULL;
+}
+
+static void kinds_without_step(struct damaged *s)
+{
+    kinds_walk(s, 0)->as.for_loop.hooks.step = NULL;
+}
+
+static void walk_that_never_ends(struct damaged *s)
+{
+    kinds_walk(s, 0)->as.for_loop.hooks.step = kinds_let(s, "got");
+}
+
+static void walk_of_another_value(struct damaged *s)
+{
+    struct stmt *walk = kinds_walk(s, 0);
+
+    walk->as.for_loop.names[0].symbol->type = kinds_param(s, 7);
+}
+
+static void walk_with_half_a_watch(struct damaged *s)
+{
+    kinds_walk(s, 0)->as.for_loop.hooks.changed = kinds_let(s, "less");
+}
+
+static void walk_with_a_struct_index(struct damaged *s)
+{
+    kinds_walk(s, 1)->as.for_loop.names[0].symbol->type = kinds_param(s, 7);
+}
+
+static void walk_without_a_step(struct damaged *s)
+{
+    kinds_walk(s, 1)->as.for_loop.step_value = 0;
+}
+
+static void switch_on_a_struct(struct damaged *s)
+{
+    struct stmt *over = stmt_of(s, "kinds", STMT_SWITCH, 0);
+
+    over->as.switch_stmt.value = kinds_struct(s);
+    over->as.switch_stmt.arms[0].test = kinds_let(s, "less");
+}
+
+/* A `defer` that leaves the function, as its `return` or its `yield`. */
+static void defer_returns(struct damaged *s)
+{
+    struct stmt *deferred = stmt_of(s, "kinds", STMT_DEFER, 0)->as.deferred;
+
+    deferred->kind = STMT_RETURN;
+    deferred->as.return_value = kinds_let(s, "limit");
+}
+
+static void yield_without_a_handler(struct damaged *s)
+{
+    stmt_of(s, "kinds", STMT_RETURN, 0)->kind = STMT_YIELD;
+}
+
+static void pattern_that_is_none(struct damaged *s)
+{
+    kinds_let(s, "size")->as.call.pattern = kinds_let(s, "less");
+}
+
+static void constraint_of_no_param(struct damaged *s)
+{
+    kinds_let(s, "size")->as.call.args[0]->param_type = kinds_param(s, 1);
+}
+
+static void damaged_kinds(void)
+{
+    void (*const kinds[])(struct damaged *) = {
+        untyped_callee_without_argument,
+        untyped_callee_of_a_constant,
+        untyped_callee_with_a_struct,
+        dispatch_on_a_struct,
+        dispatch_on_a_class,
+        dispatch_on_no_entry,
+        cast_to_no_interface_of_it,
+        address_of_a_function,
+        address_of_a_constant,
+        assignment_to_a_constant,
+        name_of_another_type,
+        function_of_another_type,
+        equals_on_numbers,
+        structs_without_equals,
+        part_of_another_type,
+        names_of_a_slice,
+        walk_from_a_bool,
+        walk_without_start,
+        kinds_without_step,
+        walk_that_never_ends,
+        walk_of_another_value,
+        walk_with_half_a_watch,
+        walk_with_a_struct_index,
+        walk_without_a_step,
+        switch_on_a_struct,
+        defer_returns,
+        yield_without_a_handler,
+        pattern_that_is_none,
+        constraint_of_no_param};
+    size_t i;
+
+    source_file(kinds_source, NULL, true);
+    for (i = 0; i < sizeof kinds / sizeof kinds[0]; i++) {
+        source_file(kinds_source, kinds[i], false);
+    }
 }
 
 /* The record of the private function `thelper` with the kind of a
@@ -4797,6 +5120,7 @@ static void damaged_forms(void)
         source_file(forms_source, forms[i], false);
     }
     extern_kind_bytes();
+    damaged_kinds();
 }
 
 /* A generic that calls a function of the root, whose C symbol the file

@@ -330,7 +330,7 @@ static void read_tables(struct reader *r, struct ir_module *program,
         t->shared = (flags & 2) != 0;
         t->align = antl_get_u64(r);
         if (flags > 3 || (t->shared && form != IR_FORM_CLASS) ||
-            (t->align & (t->align - 1)) != 0) {
+            !antl_align_fits(t->align)) {
             antl_damaged(r);
         }
         t->length = antl_get_u32(r);
@@ -464,6 +464,9 @@ static struct ir_const *read_const(struct reader *r, struct ir_module *program,
                 return NULL;
             }
             c->items[i] = *item;
+        }
+        if (!r->failed && !antl_verify_const_type(program, c)) {
+            antl_damaged(r);
         }
         break;
     default: /* IR_CONST_NONE */
@@ -653,6 +656,13 @@ static void read_body(struct reader *r, struct ir_module *program,
             }
             if (!r->failed && inst.of.type == IR_AGG) {
                 inst.of.agg = map_agg(r, program, maps, inst.of.agg);
+            }
+            /* The field of an access is its kind, and that of an address
+               its one fact. */
+            if (((op == IR_LOAD || op == IR_STORE) &&
+                 inst.field > IR_ACCESS_ENTRY) ||
+                (op == IR_PTRADD && inst.field > IR_INBOUNDS)) {
+                antl_damaged(r);
             }
             /* A load or a store has the type of "Aliasing of views" or
                none, and a field of it names a field of a struct. */
@@ -1322,7 +1332,7 @@ static void read_global(struct reader *r, struct ir_module *program,
         module = NULL;
     }
     /* The back end writes the alignment as a power of two. */
-    if ((align & (align - 1)) != 0) {
+    if (!antl_align_fits(align)) {
         antl_damaged(r);
     }
     if (!antl_take(r, size)) {

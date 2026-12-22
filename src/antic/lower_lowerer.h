@@ -31,6 +31,7 @@
 
 #include "ast.h"
 #include "ir.h"
+#include "lower.h"
 #include "ptrset.h"
 #include "rt_abi.h"
 #include "sema.h"
@@ -205,8 +206,6 @@ struct table {
 
 struct ir_operand lower_none(void);
 struct ir_operand lower_temp(const struct lowerer *l, uint32_t t);
-enum ir_type lower_ir_type_of(const struct type *t);
-bool lower_is_aggregate(const struct type *t);
 uint32_t lower_agg_of(struct lowerer *l, const struct type *t);
 struct ir_vtype lower_vtype_of(struct lowerer *l, const struct type *t);
 struct ir_operand lower_size_operand(struct lowerer *l, const struct type *t);

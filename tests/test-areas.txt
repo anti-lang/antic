@@ -52,6 +52,7 @@ src/antic/antl_read.c library core
 src/antic/antl_read_ir.c library core
 src/antic/antl_tree.c library core
 src/antic/antl_verify.c library core
+src/antic/antl_verify_types.c library core
 src/antic/antl_write.c library core
 src/antic/applesdk.* driver
 src/antic/arena.* parse core

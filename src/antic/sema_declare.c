@@ -102,10 +102,7 @@ static uint8_t bitfield_width(struct checker *c, struct param *field,
     return (uint8_t)v.as.integer;
 }
 
-/* The largest N of align(N). */
-#define ALIGN_LARGEST 4096
-
-/* The N of align(N): a constant power of two up to ALIGN_LARGEST, or 0
+/* The N of align(N): a constant power of two up to TYPES_ALIGN_MAX, or 0
    after an error. */
 static uint64_t alignment(struct checker *c, struct expr *e)
 {
@@ -130,9 +127,9 @@ static uint64_t alignment(struct checker *c, struct expr *e)
     }
     /* R051 of "Answers of 2026-10-18": the largest alignment is the
        size of a page. */
-    if (v.as.integer > ALIGN_LARGEST) {
+    if (v.as.integer > TYPES_ALIGN_MAX) {
         sema_error_at(c, e->pos, "an alignment is at most %d, found %lld",
-                      ALIGN_LARGEST, (long long)v.as.integer);
+                      TYPES_ALIGN_MAX, (long long)v.as.integer);
         return 0;
     }
     return v.as.integer;

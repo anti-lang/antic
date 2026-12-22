@@ -9,7 +9,7 @@
    the items, and antl_read_ir.c reads the IR. antl_tree.c writes and
    reads the section of the generics: their declarations and the checked
    tree of each body. antl_verify.c holds what the reader built to the
-   rules a file must meet. No other file includes this one. */
+   rules a file must meet, and antl_verify_types.c its types. No other file includes this one. */
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -251,6 +251,10 @@ void antl_read_generics(struct reader *r);
 
 /* antl_verify.c */
 
+/* Whether align is one a declaration may have: 0, or a power of two up to
+   TYPES_ALIGN_MAX. */
+bool antl_align_fits(uint64_t align);
+
 /* The records of the tree of one body as the reader made them, each
    table one array in the order of the file. fn is the function the tree
    belongs to, which stands outside the tables. */
@@ -282,5 +286,26 @@ bool antl_verify_variable_type(const struct type *t);
 /* Whether the constant c of the IR has a type the back end lays out as
    the value it holds. Its items are held one by one as they are read. */
 bool antl_verify_const(const struct ir_const *c);
+
+/* antl_verify_types.c */
+
+/* Whether the types of e and of what it holds agree as lowering reads
+   them. antl_verify.c has found every part of e that the kind of e
+   needs. */
+bool antl_verify_expr_types(const struct expr *e);
+/* The same for the values of the statement s in a function of type fn. */
+bool antl_verify_stmt_types(const struct stmt *s, const struct type *fn);
+/* Whether result, as written or NULL for none, names what a function of
+   type fn gives. */
+bool antl_verify_result(const struct type_expr *result,
+                        const struct type *fn);
+/* Whether value, NULL for none, is what a `yield` in the handler of call
+   gives in the place of the result of call. */
+bool antl_verify_yield_types(const struct expr *value,
+                             const struct expr *call);
+/* Whether the items of the aggregate constant c are those of its type,
+   which m holds. */
+bool antl_verify_const_type(const struct ir_module *m,
+                            const struct ir_const *c);
 
 #endif

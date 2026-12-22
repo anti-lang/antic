@@ -19,6 +19,7 @@
 #include "attributes.h"
 #include "diagnostic.h"
 #include "lexer.h"
+#include "parser.h"
 
 /* DESIGN: recursive descent, one function per grammar rule, with
    precedence climbing for the binary operators. After an error the parser
@@ -133,7 +134,6 @@ struct expr *parser_condition(struct parser *p);
 
 /* parser_stmt.c */
 
-bool parser_is_assign_op(enum token_kind kind);
 struct block *parser_block(struct parser *p);
 /* `catch e { }`, `catch { }` or `catch fatal` into out.
    The next token is the `catch`. */

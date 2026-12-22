@@ -18,6 +18,7 @@ set(ANTIC_CORE_SOURCES
     src/antic/antl_read_ir.c
     src/antic/antl_tree.c
     src/antic/antl_verify.c
+    src/antic/antl_verify_types.c
     src/antic/antl_write.c
     src/antic/applesdk.c
     src/antic/arith.c

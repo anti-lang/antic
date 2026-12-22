@@ -1,0 +1,1082 @@
+/* The rules of the types in a tree the reader of a library file built:
+   the type each expression needs of its operands, and the type each
+   statement needs of its values. */
+
+#include "antl_io.h"
+#include "ir.h"
+#include "lower.h"
+#include "parser.h"
+#include "sema.h"
+#include "types.h"
+
+static const struct name len_name = {"len", 3};
+static const struct name ptr_name = {"ptr", 3};
+
+/* DESIGN: lowering picks what it writes for an expression by the type of
+   the expression, and then reads the operands as that type says. A tree
+   whose type and operands disagree makes it follow a pointer that is not
+   there, recurse without an end, or write IR that no back end takes. The
+   rules here hold the two to one another by shape: the type of the IR
+   that a value takes, or an aggregate. Two types of one shape lower
+   alike, so a changed byte that leaves the shape gives a program that
+   differs and never a crash.
+
+   A value of a type parameter has the shape its copy gives it. It stands
+   where a value of the same parameter does, and the operators on it are
+   calls of its hooks, which the copy pass writes. */
+
+/* A type parameter that a value of t has, or NULL. */
+static const struct type *param_of(const struct type *t)
+{
+    return t != NULL && t->kind == TYPE_PARAM ? t : NULL;
+}
+
+static enum ir_type shape(const struct type *t)
+{
+    return lower_is_aggregate(t) ? IR_AGG : lower_ir_type_of(t);
+}
+
+/* Whether a value of a lowers as one of b. */
+static bool alike(const struct type *a, const struct type *b)
+{
+    return a != NULL && b != NULL && param_of(a) == param_of(b) &&
+           shape(a) == shape(b);
+}
+
+/* The type of the value e gives to the place it stands in. */
+static const struct type *given(const struct expr *e)
+{
+    return e->to_optional != NULL ? e->to_optional : e->type;
+}
+
+/* Whether e is a value a place of type t takes. */
+static bool fits(const struct expr *e, const struct type *t)
+{
+    if (e->to_context) {
+        return t != NULL && t->kind == TYPE_FN && t->context;
+    }
+    return alike(given(e), t);
+}
+
+static bool is_kind(const struct type *t, enum type_kind kind)
+{
+    return t != NULL && t->kind == kind;
+}
+
+static bool is_bool(const struct expr *e)
+{
+    return is_kind(e->type, TYPE_BOOL);
+}
+
+static bool is_integer(const struct expr *e)
+{
+    return e->type != NULL && types_is_integer(e->type);
+}
+
+/* A scalar or an enum, which has the number of one. */
+static bool is_number(const struct type *t)
+{
+    return t != NULL &&
+           ((t->kind >= TYPE_BOOL && t->kind <= TYPE_F64) ||
+            t->kind == TYPE_ENUM);
+}
+
+/* A value an operator takes: a number, or a value of a type parameter,
+   whose operator the copy pass reads as its hook. */
+static bool is_operand(const struct type *t)
+{
+    return is_number(t) || is_kind(t, TYPE_PARAM);
+}
+
+static bool is_text(const struct type *t)
+{
+    return is_kind(t, TYPE_STR) || is_kind(t, TYPE_SLICE);
+}
+
+/* A type that has a `none`. */
+static bool may_be_none(const struct type *t)
+{
+    return is_kind(t, TYPE_POINTER) || is_kind(t, TYPE_FN) ||
+           is_kind(t, TYPE_OPTIONAL) || is_kind(t, TYPE_NONE);
+}
+
+/* The type of an element of t, or NULL for a type without elements. */
+static const struct type *element_of(const struct type *t)
+{
+    return is_kind(t, TYPE_POINTER) || is_kind(t, TYPE_ARRAY) ||
+                   is_kind(t, TYPE_SLICE)
+               ? t->element
+               : NULL;
+}
+
+/* Whether sym is a variable, whose place lowering reads and writes. */
+static bool is_variable(const struct symbol *sym)
+{
+    return sym != NULL &&
+           (sym->kind == SYMBOL_LOCAL || sym->kind == SYMBOL_PARAM ||
+            sym->kind == SYMBOL_GLOBAL);
+}
+
+static bool is_function(const struct symbol *sym)
+{
+    return sym != NULL &&
+           (sym->kind == SYMBOL_FN || sym->kind == SYMBOL_EXTERN_FN);
+}
+
+/* Whether e stands for a place, or for a value that lowering writes into
+   a slot of its own to have its address: an aggregate, or an enum that a
+   call gives. */
+static bool has_address(const struct expr *e)
+{
+    if (e->kind == EXPR_NAME) {
+        return is_variable(e->symbol);
+    }
+    return e->kind == EXPR_FIELD ||
+           e->kind == EXPR_INDEX || e->kind == EXPR_CALL ||
+           (e->kind == EXPR_UNARY && e->as.unary.op == TOKEN_STAR) ||
+           (e->type != NULL && shape(e->type) == IR_AGG);
+}
+
+/* Whether the conversions that lowering makes of the value of e start
+   from its type: a function gets its context, and a T becomes the `?T`
+   that holds it. */
+static bool converts(const struct expr *e)
+{
+    const struct type *to = e->to_optional;
+
+    if (e->to_context && !is_kind(e->type, TYPE_FN)) {
+        return false;
+    }
+    return to == NULL || (is_kind(to, TYPE_OPTIONAL)
+                              ? alike(to->element, e->type)
+                              : alike(to, e->type));
+}
+
+static bool unary_types(const struct expr *e)
+{
+    const struct type *of = e->as.unary.operand->type;
+
+    switch (e->as.unary.op) {
+    case TOKEN_MINUS:
+    case TOKEN_TILDE:
+        return is_operand(e->type) && alike(e->type, of);
+    case TOKEN_BANG:
+        return is_bool(e) && is_kind(of, TYPE_BOOL);
+    case TOKEN_STAR:
+        return is_kind(of, TYPE_POINTER) && alike(e->type, of->element);
+    case TOKEN_AMP:
+        return is_kind(e->type, TYPE_POINTER) &&
+               has_address(e->as.unary.operand);
+    default:
+        return false;
+    }
+}
+
+/* Whether each of the count calls of a hook of a part, `eq` or `hash`,
+   names the function that lowering calls on the addresses of the parts. */
+static bool hook_calls(struct expr *const *calls, size_t count,
+                       size_t params, bool gives_bool)
+{
+    size_t i;
+
+    for (i = 0; i < count; i++) {
+        const struct expr *callee =
+            calls[i]->kind == EXPR_CALL ? calls[i]->as.call.callee : NULL;
+        const struct type *fn = callee != NULL ? callee->type : NULL;
+        if (!is_kind(fn, TYPE_FN) || !is_function(callee->symbol) ||
+            fn->param_count != params || fn->may_fail ||
+            is_kind(fn->result, TYPE_BOOL) != gives_bool ||
+            !is_number(fn->result)) {
+            return false;
+        }
+    }
+    return true;
+}
+
+/* The operands of `==` and `!=`. An aggregate compares part by part and
+   carries the mark, but for the ones that lowering compares by one word,
+   by their bytes or against `none`. */
+static bool equality_types(const struct expr *e)
+{
+    const struct type *left = e->as.binary.left->type;
+    const struct type *right = e->as.binary.right->type;
+
+    if (e->as.binary.equals) {
+        return alike(left, right) &&
+               (param_of(left) != NULL || shape(left) == IR_AGG) &&
+               hook_calls(e->as.binary.eq_calls, e->as.binary.eq_count, 2,
+                          true);
+    }
+    if (e->as.binary.left->kind == EXPR_NONE) {
+        return may_be_none(right);
+    }
+    if (e->as.binary.right->kind == EXPR_NONE) {
+        return may_be_none(left);
+    }
+    /* A function with its context compares by its code. */
+    if (is_kind(left, TYPE_FN) && is_kind(right, TYPE_FN)) {
+        return true;
+    }
+    return alike(left, right) &&
+           (param_of(left) != NULL || shape(left) != IR_AGG ||
+            left->kind == TYPE_STR || left->kind == TYPE_POINTER);
+}
+
+static bool binary_types(const struct expr *e)
+{
+    const struct expr *left = e->as.binary.left;
+    const struct expr *right = e->as.binary.right;
+
+    if (e->as.binary.equals && e->as.binary.op != TOKEN_EQ &&
+        e->as.binary.op != TOKEN_NE) {
+        return false;
+    }
+    switch (e->as.binary.op) {
+    case TOKEN_AND_AND:
+    case TOKEN_OR_OR:
+        return is_bool(e) && is_bool(left) && is_bool(right);
+    case TOKEN_QUESTION_QUESTION:
+        return fits(right, e->type) &&
+               may_be_none(left->type) &&
+               (alike(left->type, e->type) ||
+                (left->type->kind == TYPE_OPTIONAL &&
+                 alike(left->type->element, e->type)));
+    case TOKEN_EQ:
+    case TOKEN_NE:
+        return is_bool(e) && equality_types(e);
+    case TOKEN_LT:
+    case TOKEN_LE:
+    case TOKEN_GT:
+    case TOKEN_GE:
+        return is_bool(e) && alike(left->type, right->type) &&
+               (is_operand(left->type) || is_kind(left->type, TYPE_STR));
+    case TOKEN_PLUS:
+    case TOKEN_MINUS:
+    case TOKEN_STAR:
+    case TOKEN_SLASH:
+        return is_operand(e->type) && alike(e->type, left->type) &&
+               alike(left->type, right->type);
+    case TOKEN_PERCENT:
+    case TOKEN_PLUS_WRAP:
+    case TOKEN_MINUS_WRAP:
+    case TOKEN_STAR_WRAP:
+    case TOKEN_AMP:
+    case TOKEN_PIPE:
+    case TOKEN_CARET:
+    case TOKEN_SHL:
+    case TOKEN_SHR:
+        return is_operand(e->type) && !types_is_float(e->type) &&
+               alike(e->type, left->type) && alike(left->type, right->type);
+    default:
+        return false;
+    }
+}
+
+static bool cast_types(const struct expr *e)
+{
+    const struct type *from = e->as.cast.operand->type;
+    const struct type *to = e->type;
+
+    if (from == NULL || to == NULL) {
+        return false;
+    }
+    if (from == to || param_of(from) != NULL || param_of(to) != NULL) {
+        return true;
+    }
+    /* The table of the interface comes from what the pointer points at. */
+    if (shape(to) == IR_AGG) {
+        return types_is_interface_pointer(to) && from->kind == TYPE_POINTER &&
+               (types_is_interface_pointer(from) ||
+                param_of(from->element) != NULL ||
+                types_implements(from->element, to->element) != NULL);
+    }
+    /* check_expr of antl_verify.c holds the types of `as?`. */
+    return e->as.cast.checked ||
+           (shape(from) != IR_AGG && shape(from) != IR_VOID &&
+            shape(to) != IR_VOID);
+}
+
+/* Whether t is a pointer to a class of the chain of `Error`, whose
+   `fatal` a handler calls. */
+static bool is_error(const struct type *t)
+{
+    t = is_kind(t, TYPE_POINTER) ? t->element : NULL;
+    while (is_kind(t, TYPE_CLASS) && !types_is_lang_error(t)) {
+        t = t->base;
+    }
+    return is_kind(t, TYPE_CLASS);
+}
+
+/* The type of the value a function of type fn gives. One that may fail
+   writes it through its last parameter, and gives none without it. */
+static const struct type *value_of(const struct type *fn)
+{
+    if (!fn->may_fail) {
+        return fn->result;
+    }
+    return fn->has_out && fn->param_count > 0
+               ? fn->params[fn->param_count - 1]->element
+               : NULL;
+}
+
+/* The type of the `construct` that `T(args)` runs, or NULL for a class
+   without one. The search is the one of lower_construct. */
+static const struct type *construct_type(const struct type *t)
+{
+    static const struct name construct_name = {"construct", 9};
+    const struct item *found = NULL;
+    size_t i;
+
+    for (i = 0; i < t->member_count; i++) {
+        const struct item *m = t->members[i];
+        if (m->kind == ITEM_FN && types_same_name(&m->name, &construct_name)) {
+            found = m;
+        }
+    }
+    return found != NULL && found->symbol != NULL ? found->symbol->type
+                                                  : NULL;
+}
+
+/* The type of the function that the call e runs, or NULL when it names
+   none: the default hash, whose call lowering or the copy pass writes, and
+   the build of a class without a `construct`. */
+static const struct type *called_type(const struct expr *e)
+{
+    const struct expr *callee = e->as.call.callee;
+
+    if (e->as.call.builds != NULL) {
+        return construct_type(e->as.call.builds);
+    }
+    if (callee->type == NULL && callee->kind == EXPR_NAME &&
+        is_function(callee->symbol)) {
+        return callee->symbol->type;
+    }
+    return callee->type;
+}
+
+/* Whether the handler of e is one the checker writes: a block for `catch`
+   alone, and none on a call that cannot fail. Lowering reads the class of
+   the error from the callee, that of a build as well. */
+static bool handler_types(const struct expr *e, const struct type *fn)
+{
+    const struct handler *h = &e->as.call.handler;
+    const struct type *callee = e->as.call.callee->type;
+
+    if ((h->kind == HANDLE_BLOCK) != (h->body != NULL)) {
+        return false;
+    }
+    if (h->kind == HANDLE_NONE) {
+        return e->as.call.out == NULL;
+    }
+    return is_kind(fn, TYPE_FN) && fn->may_fail && is_error(fn->result) &&
+           is_kind(callee, TYPE_FN) && callee->may_fail &&
+           is_error(callee->result) &&
+           (h->symbol == NULL || is_error(h->symbol->type));
+}
+
+/* Whether the entry that the call e goes through stands in the table of
+   its class or interface. The object is the first argument, and the
+   copy pass reads the type of a value of a type parameter there. */
+static bool dispatch_types(const struct expr *e)
+{
+    const struct type *t = e->as.call.dispatch;
+    const struct expr *object =
+        e->as.call.arg_count > 0 ? e->as.call.args[0] : NULL;
+    size_t i;
+
+    if (t == NULL) {
+        return true;
+    }
+    if (object == NULL || !is_kind(object->type, TYPE_POINTER)) {
+        return false;
+    }
+    if (t->kind == TYPE_CLASS) {
+        return is_kind(object->type->element, TYPE_CLASS);
+    }
+    if (t->kind != TYPE_INTERFACE ||
+        !is_kind(object->type->element, TYPE_INTERFACE)) {
+        return false;
+    }
+    for (i = 0; i < t->member_count; i++) {
+        if (types_same_name(&t->members[i]->name, &e->as.call.entry)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/* The arguments of the call e against the parameters of fn, from the
+   parameter first. Only a function that says so takes more. */
+static bool argument_types(const struct expr *e, const struct type *fn,
+                           size_t first, size_t count)
+{
+    const struct symbol *named = e->as.call.callee->symbol;
+    size_t i;
+
+    if (count < fn->param_count ||
+        (count > fn->param_count && (named == NULL || !named->variadic))) {
+        return false;
+    }
+    for (i = 0; i < e->as.call.arg_count && first + i < fn->param_count; i++) {
+        if (!fits(e->as.call.args[i], fn->params[first + i])) {
+            return false;
+        }
+    }
+    return true;
+}
+
+static bool call_types(const struct expr *e)
+{
+    const struct type *fn = called_type(e);
+    size_t args = e->as.call.arg_count;
+
+    if (!handler_types(e, fn) || !dispatch_types(e) ||
+        !hook_calls(e->as.call.hash_calls, e->as.call.hash_count, 1, false) ||
+        (e->as.call.pattern != NULL &&
+         e->as.call.pattern->kind != EXPR_PATTERN)) {
+        return false;
+    }
+    if (e->as.call.hashes) {
+        return sema_is_hash_call(e) &&
+               e->as.call.callee->as.field.base->type != NULL && is_integer(e);
+    }
+    if (e->as.call.builds != NULL) {
+        return e->as.call.builds->kind == TYPE_CLASS &&
+               (fn == NULL ? args == 0
+                           : fn->kind == TYPE_FN &&
+                                 argument_types(e, fn, 1, args + 1));
+    }
+    if (fn == NULL) {
+        return sema_is_hash_call(e);
+    }
+    return fn->kind == TYPE_FN &&
+           argument_types(e, fn, 0, args + (e->as.call.out != NULL ? 1 : 0)) &&
+           (value_of(fn) != NULL ? alike(e->type, value_of(fn))
+                                 : is_kind(e->type, TYPE_VOID));
+}
+
+/* Whether e has the type of the symbol it names. A name that a check
+   narrowed reads the T of a variable of type `?T`, and one that calls a
+   function of a constraint had the type of the parameter. stands_as of
+   antl_verify.c says where a name of a type or a module stands, which
+   lowering never reads. */
+static bool symbol_types(const struct expr *e)
+{
+    const struct type *t = e->param_type != NULL ? e->param_type : e->type;
+    const struct type *of = e->symbol->type;
+
+    if (is_function(e->symbol)) {
+        /* A callee may lack its type, by stands_as of antl_verify.c. */
+        return is_kind(of, TYPE_FN) &&
+               (t == NULL || (is_kind(t, TYPE_FN) &&
+                              t->param_count == of->param_count &&
+                              t->may_fail == of->may_fail));
+    }
+    if (!is_variable(e->symbol) && e->symbol->kind != SYMBOL_CONST) {
+        return true;
+    }
+    while (!alike(t, of) && is_kind(of, TYPE_OPTIONAL)) {
+        of = of->element;
+    }
+    return alike(t, of);
+}
+
+/* A field that names a symbol or the value of an enum reads no base. */
+static bool field_types(const struct expr *e)
+{
+    const struct type *t = e->as.field.base->type;
+    const struct name *name = &e->as.field.name;
+
+    if (e->symbol != NULL) {
+        return symbol_types(e);
+    }
+    if (e->as.field.enum_value != 0) {
+        return is_kind(e->type, TYPE_ENUM);
+    }
+    /* A field without a type is the callee of `x.hash()`, by stands_as of
+       antl_verify.c and by call_types. */
+    if (t == NULL || e->type == NULL) {
+        return t != NULL;
+    }
+    if (t->kind == TYPE_POINTER) {
+        t = t->element;
+    }
+    /* The checker writes the field of a base as a field of `super`, so the
+       type itself holds each field, as lowering reads it. */
+    if (types_has_fields(t)) {
+        const struct struct_field *f = types_find_field(t, name);
+        if (f != NULL) {
+            return alike(e->type, f->type);
+        }
+    }
+    if (is_text(t) || is_kind(t, TYPE_ARRAY)) {
+        return types_same_name(name, &len_name)
+                   ? is_integer(e)
+                   : t->kind != TYPE_ARRAY &&
+                         types_same_name(name, &ptr_name) &&
+                         is_kind(e->type, TYPE_POINTER);
+    }
+    /* A function of an interface or of a constraint. */
+    return is_kind(e->type, TYPE_FN) &&
+           (is_kind(t, TYPE_INTERFACE) || is_kind(t, TYPE_PARAM));
+}
+
+static bool inits_types(const struct expr *e)
+{
+    const struct type *level;
+    size_t i;
+
+    for (i = 0; i < e->as.struct_lit.field_count; i++) {
+        const struct field_init *init = &e->as.struct_lit.fields[i];
+        const struct struct_field *f = NULL;
+        for (level = e->type; f == NULL && types_has_fields(level);
+             level = level->base) {
+            f = types_find_field(level, &init->name);
+        }
+        if (f == NULL || !fits(init->value, f->type)) {
+            return false;
+        }
+    }
+    return types_has_fields(e->type);
+}
+
+static bool slice_inits_types(const struct expr *e)
+{
+    size_t i;
+
+    for (i = 0; i < e->as.slice_lit.field_count; i++) {
+        const struct field_init *init = &e->as.slice_lit.fields[i];
+        bool length = types_same_name(&init->name, &len_name);
+        if (length ? !is_integer(init->value)
+                   : !is_kind(init->value->type, TYPE_POINTER)) {
+            return false;
+        }
+    }
+    return is_text(e->type);
+}
+
+/* Whether each of the count values fits an element of the array t. */
+static bool elements_types(struct expr *const *list, size_t count,
+                           const struct type *t)
+{
+    size_t i;
+
+    if (!is_kind(t, TYPE_ARRAY) ||
+        t->length_of != NULL || t->length != count) {
+        return false;
+    }
+    for (i = 0; i < count; i++) {
+        if (!fits(list[i], t->element)) {
+            return false;
+        }
+    }
+    return true;
+}
+
+static bool tuple_types(const struct expr *e)
+{
+    size_t i;
+
+    if (!is_kind(e->type, TYPE_TUPLE) ||
+        e->type->field_count != e->as.tuple.count) {
+        return false;
+    }
+    for (i = 0; i < e->as.tuple.count; i++) {
+        if (!fits(e->as.tuple.elements[i], e->type->fields[i].type)) {
+            return false;
+        }
+    }
+    return true;
+}
+
+static bool index_types(const struct expr *e)
+{
+    const struct type *base = e->as.index.base->type;
+
+    /* The target of an assignment to a value of a type parameter has no
+       type, and the copy pass writes the call of `set_index`. */
+    if (is_kind(base, TYPE_PARAM)) {
+        return true;
+    }
+    return is_integer(e->as.index.index) &&
+           (is_kind(base, TYPE_STR) ? is_number(e->type)
+                                    : alike(e->type, element_of(base)));
+}
+
+static bool slice_types(const struct expr *e)
+{
+    const struct type *base = e->as.slice.base->type;
+
+    return is_text(e->type) && e->as.slice.low != NULL &&
+           e->as.slice.high != NULL && is_integer(e->as.slice.low) &&
+           is_integer(e->as.slice.high) &&
+           (is_kind(base, TYPE_STR) || element_of(base) != NULL);
+}
+
+/* An element of a collection has the type of a parameter, and lowering of
+   the copy asks whether `delete` takes it. */
+static bool delete_types(const struct expr *e)
+{
+    const struct type *of = e->as.delete_operand->type;
+
+    return is_kind(e->type, TYPE_VOID) &&
+           (is_kind(of, TYPE_POINTER) || is_text(of) ||
+            param_of(of) != NULL);
+}
+
+/* `alloc [n]T` gives a slice, and every other form a pointer.
+   `alloc T(args)` builds the T, and the call has no type of a value. */
+static bool alloc_types(const struct expr *e)
+{
+    const struct type *t = e->type;
+    const struct expr *value = e->as.alloc.value;
+
+    if (value == NULL) {
+        return is_kind(t, TYPE_SLICE) && e->as.alloc.count != NULL &&
+               is_integer(e->as.alloc.count);
+    }
+    if (!is_kind(t, TYPE_POINTER)) {
+        return false;
+    }
+    return value->kind == EXPR_CALL && value->as.call.builds != NULL
+               ? value->as.call.builds == t->element
+               : alike(value->type, t->element);
+}
+
+/* The three forms of an `f"..."`, as format_shaped of antl_verify.c tells
+   them apart. The parts write and give no value, and the other two give a
+   `Format`. */
+static bool format_types(const struct expr *e)
+{
+    size_t i;
+
+    if (!e->as.format.body) {
+        return types_is_format(e->type) &&
+               (e->as.format.closure != NULL
+                    ? is_kind(e->as.format.closure->type, TYPE_FN)
+                    : is_kind(e->as.format.text->type, TYPE_STR) &&
+                          is_kind(e->as.format.writer->type, TYPE_FN));
+    }
+    for (i = 0; i < e->as.format.count; i++) {
+        const struct format_part *part = &e->as.format.parts[i];
+        if (part->value != NULL && !fits(part->value, part->bound->type)) {
+            return false;
+        }
+    }
+    return is_kind(e->type, TYPE_VOID);
+}
+
+/* The cursor of an iterator, the value it starts from and the call of
+   `next`, whose value may be `none`. */
+static bool iteration_types(const struct iteration *it)
+{
+    return it->cursor != NULL && it->cursor->type != NULL &&
+           it->start != NULL && fits(it->start, it->cursor->type) &&
+           it->step != NULL && types_is_nullable(it->step->type);
+}
+
+/* `here` writes its texts and its numbers into the fields of a struct. */
+static bool location_types(const struct type *t)
+{
+    size_t i;
+
+    if (!is_kind(t, TYPE_STRUCT)) {
+        return false;
+    }
+    for (i = 0; i < t->field_count; i++) {
+        if (!is_kind(t->fields[i].type, TYPE_STR) &&
+            !is_number(t->fields[i].type)) {
+            return false;
+        }
+    }
+    return true;
+}
+
+/* An anonymous function that captures takes the form of two words, and one
+   that captures nothing is its address. */
+static bool closure_types(const struct expr *e)
+{
+    const struct type *t = e->type;
+    const struct type *made =
+        e->as.fn->symbol != NULL ? e->as.fn->symbol->type : NULL;
+
+    return is_kind(t, TYPE_FN) && is_kind(made, TYPE_FN) &&
+           t->param_count == made->param_count &&
+           t->context == (e->as.fn->capture_count > 0);
+}
+
+bool antl_verify_expr_types(const struct expr *e)
+{
+    const struct type *t = e->type;
+
+    /* The copy pass converts a value whose type was a type parameter, or a
+       pointer to one. */
+    if (!converts(e) ||
+        (e->param_type != NULL && param_of(e->param_type) == NULL &&
+         (e->param_type->kind != TYPE_POINTER ||
+          param_of(e->param_type->element) == NULL))) {
+        return false;
+    }
+    switch (e->kind) {
+    case EXPR_INT:
+    case EXPR_CHAR:
+        return is_number(t);
+    case EXPR_FLOAT:
+        return t != NULL && types_is_float(t);
+    case EXPR_BOOL:
+        return is_bool(e);
+    case EXPR_STRING:
+    case EXPR_BYTES:
+        return is_text(t);
+    case EXPR_FORMAT:
+        return format_types(e);
+    case EXPR_NONE:
+        return may_be_none(t);
+    case EXPR_HERE:
+        return location_types(t);
+    case EXPR_PATTERN:
+        return types_is_byte_regex(t) ||
+               (is_kind(t, TYPE_POINTER) && !t->nullable &&
+                types_is_regex(t->element));
+    case EXPR_FN:
+        return closure_types(e);
+    case EXPR_SIZE_OF:
+        return is_integer(e) && e->as.size_of->type != NULL;
+    case EXPR_UNARY:
+        return unary_types(e);
+    case EXPR_BINARY:
+        return binary_types(e);
+    case EXPR_CAST:
+        return cast_types(e);
+    case EXPR_CALL:
+        return call_types(e);
+    case EXPR_FIELD:
+        return field_types(e);
+    case EXPR_STRUCT_LIT:
+        return inits_types(e);
+    case EXPR_SLICE_LIT:
+        return slice_inits_types(e);
+    case EXPR_ARRAY_LIT:
+        return elements_types(e->as.array_lit.elements, e->as.array_lit.count,
+                              t);
+    case EXPR_ARRAY_REPEAT:
+        return is_kind(t, TYPE_ARRAY) &&
+               fits(e->as.array_repeat.value, t->element) &&
+               is_integer(e->as.array_repeat.count);
+    case EXPR_TUPLE:
+        return tuple_types(e);
+    case EXPR_INDEX:
+        return index_types(e);
+    case EXPR_SLICE:
+        return slice_types(e);
+    case EXPR_ALLOC:
+        return alloc_types(e);
+    case EXPR_DELETE:
+        return delete_types(e);
+    /* A local has the name that the tree reads it by. */
+    case EXPR_NAME:
+        return e->symbol == NULL ||
+               ((e->symbol->kind == SYMBOL_GLOBAL || !is_variable(e->symbol) ||
+                 types_same_name(&e->as.name, &e->symbol->name)) &&
+                symbol_types(e));
+    }
+    /* A new kind of expression is refused until it has a rule here. */
+    return false;
+}
+
+static bool switch_types(const struct stmt *s)
+{
+    const struct type *over = s->as.switch_stmt.bound != NULL
+                                  ? s->as.switch_stmt.bound->type
+                                  : s->as.switch_stmt.value->type;
+    size_t i;
+
+    /* Without a local that holds the value, lowering copies a number. */
+    if (s->as.switch_stmt.bound != NULL
+            ? !fits(s->as.switch_stmt.value, over)
+            : !is_number(over)) {
+        return false;
+    }
+    for (i = 0; i < s->as.switch_stmt.count; i++) {
+        const struct switch_arm *a = &s->as.switch_stmt.arms[i];
+        if (a->test != NULL ? !is_bool(a->test)
+                            : !is_number(over) ||
+                                  !alike(a->value->type, over)) {
+            return false;
+        }
+    }
+    return true;
+}
+
+/* The names that take the parts of the tuple t apart. at says that the
+   loop holds the address of the tuple, and each name then the address of
+   its part. */
+static bool part_types(const struct binding *names, size_t count,
+                       const struct type *t, bool at)
+{
+    size_t i;
+
+    if (!is_kind(t, TYPE_TUPLE) || t->field_count != count ||
+        t->param_count != count) {
+        return false;
+    }
+    for (i = 0; i < count; i++) {
+        const struct type *name = names[i].symbol->type;
+        const struct type *part = t->fields[i].type;
+        if (at ? !is_kind(name, TYPE_POINTER)
+               : !alike(name, part)) {
+            return false;
+        }
+    }
+    return true;
+}
+
+/* A loop over an iterator: the value of a turn, and the check of the
+   changes of a collection, of which all four calls stand or none. */
+static bool hooks_types(const struct stmt *s)
+{
+    const struct iteration *it = &s->as.for_loop.hooks;
+    const struct symbol *each = s->as.for_loop.element != NULL
+                                    ? s->as.for_loop.element
+                                    : s->as.for_loop.names[0].symbol;
+    bool watched = it->changed != NULL;
+    const struct type *given;
+
+    if (!iteration_types(it)) {
+        return false;
+    }
+    /* The value stands first in a `?T`. That of a pointer or a function is
+       the word itself. */
+    given = it->step->type;
+    return alike(each->type, given->kind == TYPE_OPTIONAL ? given->element
+                                                          : given) &&
+           (it->change_file != NULL) == watched &&
+           (it->change_file_length != NULL) == watched &&
+           (it->change_line != NULL) == watched &&
+           (!watched ||
+            (is_bool(it->changed) &&
+             is_kind(it->change_file->type, TYPE_POINTER) &&
+             is_integer(it->change_file_length) &&
+             is_integer(it->change_line)));
+}
+
+/* A loop over the elements of a slice or an array. The copy pass walks a
+   type parameter, or what a pointer to one points at, anew. */
+static bool sequence_types(const struct stmt *s)
+{
+    const struct type *over = s->as.for_loop.over->type;
+    const struct type *element = element_of(over);
+    size_t names = s->as.for_loop.name_count;
+    const struct symbol *each = s->as.for_loop.element != NULL
+                                    ? s->as.for_loop.element
+                                    : s->as.for_loop.names[names - 1].symbol;
+
+    if (names == 2 && !s->as.for_loop.pattern &&
+        !types_is_integer(s->as.for_loop.names[0].symbol->type)) {
+        return false;
+    }
+    if (s->as.for_loop.step_value == 0) {
+        return false;
+    }
+    return is_kind(over, TYPE_PARAM) || is_kind(over, TYPE_POINTER) ||
+           (s->as.for_loop.by_pointer
+                ? is_kind(each->type, TYPE_POINTER) &&
+                      alike(each->type->element, element)
+                : alike(each->type, element));
+}
+
+static bool for_types(const struct stmt *s)
+{
+    const struct symbol *element = s->as.for_loop.element;
+    const struct expr *low = s->as.for_loop.low;
+    const struct expr *high = s->as.for_loop.high;
+
+    if (s->as.for_loop.over != NULL) {
+        if (s->as.for_loop.pattern) {
+            bool at = s->as.for_loop.by_pointer;
+            if (at && !is_kind(element->type, TYPE_POINTER)) {
+                return false;
+            }
+            if (!part_types(s->as.for_loop.names, s->as.for_loop.name_count,
+                            at ? element->type->element : element->type, at)) {
+                return false;
+            }
+        }
+        return s->as.for_loop.hooks.cursor != NULL ? hooks_types(s)
+                                                   : sequence_types(s);
+    }
+    return s->as.for_loop.step_value != 0 && is_integer(low) &&
+           is_integer(high) && alike(low->type, high->type) &&
+           (s->as.for_loop.name_count == 0 ||
+            alike(s->as.for_loop.names[0].symbol->type, low->type));
+}
+
+bool antl_verify_result(const struct type_expr *result, const struct type *fn)
+{
+    const struct type *given = value_of(fn);
+
+    return result == NULL || result->type == NULL ||
+           alike(result->type, given);
+}
+
+/* Whether a `return` of the function type fn takes value, or none where
+   it is NULL. A function that may fail writes the value through its last
+   parameter. */
+static bool return_types(const struct expr *value, const struct type *fn)
+{
+    const struct type *t = value_of(fn);
+
+    if (value == NULL) {
+        return t == NULL || t->kind == TYPE_VOID;
+    }
+    return t != NULL && fits(value, t);
+}
+
+/* Whether sym is a function that gives a pointer and whose last parameter
+   has the kind last. */
+static bool gives_pointer(const struct symbol *sym, size_t least, size_t most,
+                          enum type_kind last)
+{
+    const struct type *t = sym->type;
+
+    return is_kind(t, TYPE_FN) && t->param_count >= least &&
+           t->param_count <= most && is_kind(t->result, TYPE_POINTER) &&
+           is_kind(t->params[t->param_count - 1], last);
+}
+
+/* The error of a `fail`, the function that makes one from a text, and
+   what writes the place of the statement into it. */
+static bool fail_types(const struct stmt *s)
+{
+    const struct symbol *make = s->as.fail.make;
+    const struct symbol *capture = s->as.fail.capture;
+
+    return (make != NULL ? is_kind(s->as.fail.value->type, TYPE_STR) &&
+                               gives_pointer(make, 1, 2, TYPE_STR)
+                         : is_error(s->as.fail.value->type)) &&
+           (s->as.fail.error == NULL ||
+            types_is_lang_error(s->as.fail.error)) &&
+           (capture == NULL || gives_pointer(capture, 1, 1, TYPE_I64));
+}
+
+/* `let m = v else { }` takes the value out of a `?T`, and
+   `let (a, b) = v;` the parts out of a tuple. */
+static bool let_types(const struct stmt *s)
+{
+    const struct type *t = s->as.let.symbol->type;
+    const struct expr *value = s->as.let.value;
+
+    if (s->as.let.symbol->kind != SYMBOL_LOCAL || value == NULL ||
+        (s->as.let.name_count > 0 &&
+         !part_types(s->as.let.names, s->as.let.name_count, t, false))) {
+        return false;
+    }
+    return fits(value, t) ||
+           (s->as.let.otherwise != NULL &&
+            is_kind(value->type, TYPE_OPTIONAL) &&
+            alike(value->type->element, t));
+}
+
+bool antl_verify_yield_types(const struct expr *value, const struct expr *call)
+{
+    const struct type *built = call->as.call.builds;
+
+    if (built != NULL) {
+        return value != NULL && (call->as.call.on_heap
+                                     ? is_kind(value->type, TYPE_POINTER)
+                                     : fits(value, built));
+    }
+    return call->as.call.out != NULL
+               ? value != NULL && fits(value, call->type)
+               : value == NULL;
+}
+
+bool antl_verify_stmt_types(const struct stmt *s, const struct type *fn)
+{
+    size_t i;
+
+    switch (s->kind) {
+    case STMT_LET:
+        return let_types(s);
+    case STMT_CONST:
+        return s->as.let.symbol->kind == SYMBOL_CONST;
+    case STMT_RETURN:
+        return return_types(s->as.return_value, fn);
+    case STMT_ASSIGN:
+        return parser_is_assign_op(s->as.assign.op) &&
+               has_address(s->as.assign.target) &&
+               (s->as.assign.target->type == NULL ||
+                fits(s->as.assign.value, s->as.assign.target->type));
+    case STMT_IF:
+        for (i = 0; i < s->as.if_chain.count; i++) {
+            if (!is_bool(s->as.if_chain.branches[i].cond)) {
+                return false;
+            }
+        }
+        return true;
+    case STMT_WHILE:
+        return is_bool(s->as.loop.cond);
+    case STMT_ASSERT:
+        return is_bool(s->as.assertion.cond);
+    case STMT_SWITCH:
+        return switch_types(s);
+    case STMT_FOR:
+        return for_types(s);
+    case STMT_FAIL:
+        return fn->may_fail && fail_types(s);
+    /* The walk holds the value of a `yield` to the call it stands in, and
+       these take no value of a type of their own. */
+    case STMT_YIELD:
+    case STMT_EXPR:
+    case STMT_DEFER:
+    case STMT_BREAK:
+    case STMT_CONTINUE:
+    case STMT_BLOCK:
+        return true;
+    }
+    /* A new kind of statement is refused until it has a rule here. */
+    return false;
+}
+
+/* Whether the item c stands in the field f of an aggregate. The back end
+   writes as many bytes as the type of the item has, and the address of a
+   global or of a function as a pointer. */
+static bool item_types(const struct ir_const *c, const struct ir_field *f)
+{
+    switch (c->kind) {
+    case IR_CONST_NONE:
+        return true;
+    case IR_CONST_AGG:
+        return f->type.type == IR_AGG && f->type.agg == c->type.agg;
+    case IR_CONST_ADDR:
+    case IR_CONST_FUNC:
+        return f->type.type == IR_PTR && f->bits == 0;
+    case IR_CONST_INT:
+        return f->type.type == c->scalar;
+    case IR_CONST_FLOAT:
+    case IR_CONST_SYM:
+        return f->type.type == c->scalar && f->bits == 0;
+    }
+    return false;
+}
+
+/* The items fill an array, whose length is a number: the checker refuses
+   the constant of a length that the target decides. */
+bool antl_verify_const_type(const struct ir_module *m, const struct ir_const *c)
+{
+    const struct ir_aggtype *t = m->aggs[c->type.agg];
+    bool array = t->kind == IR_AGG_ARRAY;
+    size_t i;
+
+    if (array ? m->syms[t->length].kind != IR_SYM_INT ||
+                    m->syms[t->length].value != c->item_count
+              : c->item_count > t->field_count) {
+        return false;
+    }
+    for (i = 0; i < c->item_count; i++) {
+        if (!item_types(&c->items[i], &t->fields[array ? 0 : i])) {
+            return false;
+        }
+    }
+    return true;
+}
