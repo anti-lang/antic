@@ -1250,6 +1250,8 @@ fn main() -> int
 (1, 2), Plain, marker at (1, 2)
 ```
 
+`put` stands there because an `f"..."` is an argument at a parameter of type `Format` alone, and `out.write` takes bytes. The body of `put` has the literal as its parameter `f` and writes it with `f.write(out)`.
+
 The checker refuses a struct without `implements lang.Text`.
 
 ```anti refused

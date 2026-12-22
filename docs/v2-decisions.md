@@ -499,5 +499,12 @@ each, until Eddie reviews them.
   `G-4` lets a pointer meet the interfaces of its type. A `*Text` does not, since the
   list of `W-5` has no interface pointer. Its text comes from `t.to_text(out)`.
 - `[provisional]` `W-5`, `LIB-14`: `List`, `Map` and `Set` keep a `to_text` of their
-  own, which writes `[1, 2]` and `{"a": 1}` into the sink. Reason: `C-19` lets a
+  own, which writes `[1, 2]` and `{"a": 1}` into the sink. An element that is a
+  class writes its own text and no other element does. A `List` of a struct that
+  implements `Text` writes `[{"x": 1}]`, and one of enums the numbers, `[1]`. Reason: `C-19` lets a
   class replace the function, and `LIB-14` does not say that it goes.
+- `[provisional]` `E-8`: `e.to_text(out)` writes what `e.text()` gives, which puts
+  `file:line:column: ` before an error that a `fail` gave its position, and
+  `  caused by: ` before each cause. The rule states neither. Reason: `e.print()`
+  writes the same text by the rule, and `print` and `catch fatal` still name the
+  position. `E-8` stays open with the constructor and the `own` message.
