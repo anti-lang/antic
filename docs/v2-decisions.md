@@ -183,3 +183,12 @@ each, until Eddie reviews them.
   stays outside the collections: a class below `lang.Error` replaces `fatal`,
   and `e.fatal()` runs the replacement, T660, which waits for a rule. Reason:
   no member of the library may let a program break it, and v2 has no `final`.
+- `[provisional]` `E-8`, `LIB-5`: three names of `anti.lang` that the
+  specification does not list stay public, since another module of the library
+  calls each of them. `NotOne` of `anti.collection` keeps its message through
+  `Error.keep`. `anti.collection` and `anti.regex` call `missing` where a
+  pointer they hold is `none`. `on_fatal` of `anti.error` stores the hook of
+  `Fatal`. The copy that `dup` makes of an error takes its text through a
+  private function, so a class that replaces `keep` cannot break it. Reason: a
+  module of the library reaches another one through its public items alone, by
+  `C-4`, and v2 has no level between public and private.
