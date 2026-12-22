@@ -1,4 +1,4 @@
-//! [C-20] `operator fn eq` of a struct takes a second value of the struct. One
+//! C-20: `operator fn eq` of a struct takes a second value of the struct. One
 //! that takes an `int` is refused where it is declared, and the default `==` of
 //! the struct that holds it gives no second message.
 

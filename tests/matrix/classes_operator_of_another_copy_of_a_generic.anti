@@ -1,4 +1,4 @@
-//! [C-20] An `operator fn add` of `Box<T>` that takes a `Box<int>` is refused,
+//! C-20: An `operator fn add` of `Box<T>` that takes a `Box<int>` is refused,
 //! since `o` has the type of `self`. The sum of two `Box<i8>` gives no second
 //! message.
 

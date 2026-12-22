@@ -1,4 +1,4 @@
-//! [C-20] An operator calls the function of its name in the body of the type of
+//! C-20: An operator calls the function of its name in the body of the type of
 //! its left operand. `!=`, `>`, `<=` and `>=` derive from `eq` and `lt`.
 
 import anti.c;

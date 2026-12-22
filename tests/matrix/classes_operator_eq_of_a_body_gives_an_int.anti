@@ -1,5 +1,5 @@
-//! [C-20] `operator fn eq` of a class gives a `bool`. One that gives an `int`
-//! is refused where it is declared, and the message gives the right signature.
+//! C-20: `operator fn eq` of a class gives a `bool`. One that gives an `int` is
+//! refused where it is declared, and the message gives the right signature.
 
 class Money
 {

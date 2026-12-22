@@ -1,10 +1,10 @@
-//! [C-20] An `operator fn` of a struct and of a class, the comparisons that
-//! `eq` and `lt` give, and the default `hash` of a struct, in each of these
-//! places: function, method, loop body, switch arm, if let, defer, catch
-//! handler, closure, worker, generic body, a class at module level. Each place
-//! is a function of its own, and the program prints one line per place and
-//! input. `!=` is the opposite of `eq`, `>` swaps the operands of `lt`, and
-//! `<=` and `>=` derive from it.
+//! C-20: An `operator fn` of a struct and of a class, the comparisons that `eq`
+//! and `lt` give, and the default `hash` of a struct, in each of these places:
+//! function, method, loop body, switch arm, if let, defer, catch handler,
+//! closure, worker, generic body, a class at module level. Each place is a
+//! function of its own, and the program prints one line per place and input.
+//! `!=` is the opposite of `eq`, `>` swaps the operands of `lt`, and `<=` and
+//! `>=` derive from it.
 
 import anti.c;
 import anti.lang;

@@ -1,4 +1,4 @@
-//! [C-20] The operand `o` of an `operator fn add` of a struct has the type of
+//! C-20: The operand `o` of an `operator fn add` of a struct has the type of
 //! the struct. One that takes a pointer to it is refused.
 
 struct Pair

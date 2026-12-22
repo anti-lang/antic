@@ -175,7 +175,7 @@ static void declare_deserialize(struct checker *c, struct type *object)
     object->member_count++;
 }
 
-/* DESIGN: anti.lang.Object declares seven public functions whose bodies
+/* DESIGN: anti.lang.Object declares five public functions whose bodies
    live in the runtime. The checker builds one item per function, so
    `v.type_name()` resolves like any inherited call and lowering finds the
    runtime symbol behind it. The list is built once per session, from

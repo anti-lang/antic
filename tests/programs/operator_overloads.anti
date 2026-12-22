@@ -1,4 +1,4 @@
-//! [C-20] Two structs of one module and a generic struct each have their own
+//! C-20: Two structs of one module and a generic struct each have their own
 //! `==`, and an operator picks one by the type of its left operand. `Point` and
 //! `Rect` each have their own `hash` as well. Each is reached by the operator,
 //! as a method, through a generic and inside the default `==` of a struct that

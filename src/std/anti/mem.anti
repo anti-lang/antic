@@ -34,7 +34,7 @@ const BLOCK_ALIGN: int = 16;
 pub abstract class Allocator
 {
 	/* DESIGN: `Object.deserialize` and `delete(p, from)` call `alloc` and
-	   `free` from the runtime as the two table entries after the seven of
+	   `free` from the runtime as the two table entries after the five of
 	   the root, which src/rt/object.h names. They stay the first two
 	   functions, in this order. */
 

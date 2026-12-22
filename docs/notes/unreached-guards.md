@@ -783,7 +783,6 @@ third phase.
 
 | Function | What it guards against | Why no input reaches it |
 |---|---|---|
-| `sema_hook_well_formed` | A hook without a function type, and a hook other than `next`, `value` and `iter`. | `check_operator_item` of `sema_class.c` returns before for a hook without a function type, and a loop asks once `sema_declare_all_members` gave every member its type. Every caller names one of the three hooks. |
 
 ## `src/antic/lower.c`
 
@@ -1665,7 +1664,6 @@ numbers are those of the sources after the batch.
 | `binary_operands` of `src/antic/sema_operator.c`, line 100 | A comparison with `none` whose sides fail after both were checked. | The value side returns before when it fails or holds no `none`, and the `none` side is checked against a type that may be `none`, which it takes. |
 | `binary_operands` of `src/antic/sema_operator.c`, line 111 | `none == none` whose right side fails where the left side took the type of the context. | Both sides are checked against the one type of the context. |
 | `sema_operator_item` and `sema_hook` of `src/antic/sema_operator.c` | No type. | Each caller passes the type of a checked operand. |
-| `sema_hook_well_formed` of `src/antic/sema_operator.c`, lines 345, 350, 353 and 365 | No hook, and a hook other than `next`, `value` and `iter`. | Each caller asks for a hook it found, by one of the three names. |
 | `same_signature` of `src/antic/sema_operator.c`, line 590 | Two forms of one signature where the form counts. | Both callers pass `false`, by C of "Answers of 2026-11-19". |
 | `unrelated_pointers` of `src/antic/sema_operator.c`, lines 626 and 627 | A pointer beside no pointer, and a class pointer beside a pointer to no class. | It runs after `comparable_pointers` or for two types that are one, which pairs a pointer with a pointer of one element or two class pointers alone. |
 | `check_comparison` of `src/antic/sema_operator.c`, line 811 | A `?T` on the right alone beside `none`. | The `none` side takes the type of the value side, so the two sides are one `?T`. |

@@ -1,4 +1,4 @@
-//! [C-20] An `operator fn` stands in the body of a struct or a class. One at
+//! C-20: An `operator fn` stands in the body of a struct or a class. One at
 //! module level is refused.
 
 struct Pair

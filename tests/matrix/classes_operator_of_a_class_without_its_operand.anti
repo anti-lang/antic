@@ -1,4 +1,4 @@
-//! [C-20] An `operator fn lt` of a class that takes `self` alone is refused
+//! C-20: An `operator fn lt` of a class that takes `self` alone is refused
 //! where it is declared, and `a < a` gives no second message.
 
 class Count

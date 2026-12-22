@@ -1,5 +1,5 @@
 //! A class with `operator fn eq` and `operator fn lt` meets `eq + lt`, so
-//! `sort` of a `List` of its values orders them by the operator. [C-20]
+//! `sort` of a `List` of its values orders them by the operator. C-20
 
 import anti.collection.{List, sort};
 import anti.io;

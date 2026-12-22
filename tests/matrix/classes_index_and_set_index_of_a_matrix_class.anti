@@ -1,4 +1,4 @@
-//! [C-20] A matrix class with an `operator fn index` and a `set_index` of one
+//! C-20: A matrix class with an `operator fn index` and a `set_index` of one
 //! index, a tuple of the row and the column: `m[(r, c)]` reads and `m[(r, c)] =
 //! v` writes, inside loops, and a change of an element goes through the two.
 

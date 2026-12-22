@@ -1,4 +1,4 @@
-//! [C-20] An `operator fn add` with a second operand is refused where it is
+//! C-20: An `operator fn add` with a second operand is refused where it is
 //! declared.
 
 struct V

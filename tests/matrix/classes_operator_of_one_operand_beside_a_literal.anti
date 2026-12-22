@@ -1,4 +1,4 @@
-//! [C-20] An `operator fn add` of a struct that takes `self` alone is refused
+//! C-20: An `operator fn add` of a struct that takes `self` alone is refused
 //! where it is declared, and `p + 1` gives no second message.
 
 struct Pair
