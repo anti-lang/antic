@@ -1,0 +1,22 @@
+//! An implementation has the marks `keep` of the function of the interface it
+//! gives, that of `self` included.
+
+interface Child
+{
+	fn join(keep self, up: *int);
+}
+
+class Leaf implements Child
+{
+	pub n: int = 0,
+
+	pub fn join(self, up: *int)
+	{
+		*up += self.n;
+	}
+}
+
+fn main() -> int
+{
+	return 0;
+}

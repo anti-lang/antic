@@ -74,6 +74,39 @@ static bool builder_pointer(const struct type *t)
            sema_name_is(&t->element->name, "Builder");
 }
 
+/* Whether the function m, which a message names what, has the `keep` marks
+   of the function entry, which it names at. The marks are part of the
+   signature, by `M-13` of docs/v2-spec.md. The message stands at the first
+   parameter that differs, or at pos for `self` and for a function of
+   another module. */
+static bool same_keeps(struct checker *c, const struct item *m,
+                       const char *what, const struct item *entry,
+                       const char *at, struct pos pos)
+{
+    size_t extra = m->has_self ? 1 : 0;
+    size_t i;
+
+    for (i = 0; i < m->param_count + extra; i++) {
+        bool mine = sema_keeps(m->symbol, i);
+        struct name name = {"self", 4};
+        if (mine == sema_keeps(entry->symbol, i)) {
+            continue;
+        }
+        if (i >= extra) {
+            name = m->params[i - extra].name;
+            if (m->params[i - extra].pos.line > 0) {
+                pos = m->params[i - extra].pos;
+            }
+        }
+        sema_error_at(c, pos,
+                      mine ? "`%s` keeps `%.*s`, and `%s` does not"
+                           : "`%s` does not keep `%.*s`, and `%s` does",
+                      what, (int)name.length, name.text, at);
+        return false;
+    }
+    return true;
+}
+
 /* DESIGN: a `concrete fn` fills an entry with the signature of the
    function that declared the entry, exactly: `self`, the type of
    each parameter, the result and `may fail`. A call through the
@@ -172,7 +205,7 @@ static bool same_signature(struct checker *c, const struct item *m,
                       fn, at);
         return false;
     }
-    return true;
+    return same_keeps(c, m, fn, entry, at, m->name_pos);
 }
 
 /* Whether a level of the chain of t declares a function named name that
@@ -870,6 +903,14 @@ static void check_implementation(struct checker *c, const struct item *it,
                       "`%s`", sema_tn(t), (int)f->name.length, f->name.text,
                       text_cstr(&given), sema_tn(iface), text_cstr(&wanted));
         text_free(&given);
+    } else {
+        char what[160];
+        char at[160];
+        text_format(what, sizeof what, "%s.%.*s", sema_tn(t),
+                    (int)f->name.length, f->name.text);
+        text_format(at, sizeof at, "%s.%.*s", sema_tn(iface),
+                    (int)f->name.length, f->name.text);
+        same_keeps(c, m, what, f, at, m->owner == it ? m->name_pos : pos);
     }
     text_free(&wanted);
 }

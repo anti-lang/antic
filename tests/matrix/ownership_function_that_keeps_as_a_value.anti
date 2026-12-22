@@ -1,0 +1,21 @@
+//! A named function that keeps a parameter is no function value, since a call
+//! through a value keeps nothing.
+
+let last: ?*int = none;
+
+fn add(keep p: *int)
+{
+	last = p;
+}
+
+fn each(f: fn(*int))
+{
+	let x = 1;
+	f(&x);
+}
+
+fn main() -> int
+{
+	each(add);
+	return 0;
+}

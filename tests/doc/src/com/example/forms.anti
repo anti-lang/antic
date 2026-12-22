@@ -144,3 +144,20 @@ pub fn same<A: eq + limits.Sized, B>(a: A, b: B) -> bool
 pub fn hold(f: fn(int) -> int, keep g: fn(int) -> int)
 {
 }
+
+/// Stores the first pointer and reads the second.
+pub fn remember(keep p: *int, q: *int)
+{
+}
+
+/// Stores the object of a call.
+pub class Link
+{
+	pub up: ?*Link = none,
+
+	/// Makes this link the one above `below`.
+	pub fn join(keep self, below: *Link)
+	{
+		below.up = self;
+	}
+}

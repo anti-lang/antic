@@ -229,6 +229,29 @@ void antl_read_param_defaults(struct reader *r, struct symbol *sym)
     sym->default_count = count;
 }
 
+void antl_read_keeps(struct reader *r, struct symbol *sym)
+{
+    uint32_t count = antl_get_count(r, 1);
+    bool *list;
+    bool any = false;
+    uint32_t i;
+
+    if (r->failed || count == 0) {
+        return;
+    }
+    list = antl_allocate(r, count, sizeof *list);
+    for (i = 0; i < count && !r->failed; i++) {
+        list[i] = antl_get_flag(r);
+        any = any || list[i];
+    }
+    if (!any) {
+        antl_damaged(r);
+        return;
+    }
+    sym->keeps = list;
+    sym->keep_count = count;
+}
+
 /* Refuse a type table whose values nest deeper than TYPES_NEST_MAX or
    hold themselves. A type of a library read before was measured by its
    reader. */
@@ -685,6 +708,7 @@ static void read_members(struct reader *r, struct field_refs *s)
         m->pub = types_in_table(m);
         m->symbol = sym;
         read_param_names(r, m, sym);
+        antl_read_keeps(r, sym);
         sym->kind = SYMBOL_FN;
         sym->item = m;
         sym->home = r->iface;
@@ -1046,6 +1070,7 @@ static void bind_struct(struct reader *r, struct field_refs *s,
                           m->param_count + (fn->has_out ? 1u : 0u);
         if (fn->param_count != m->param_count + (m->has_self ? 1u : 0u) +
                                    (fn->has_out ? 1u : 0u) ||
+            m->symbol->keep_count > fn->param_count ||
             (s->s->kind == TYPE_INTERFACE && !m->has_self)) {
             antl_damaged(r);
             break;
@@ -1409,6 +1434,8 @@ void antl_read_items(struct reader *r)
                 }
                 sym->params = names;
                 antl_read_param_defaults(r, sym);
+                antl_read_keeps(r, sym);
+                ok = sym->keep_count <= sym->type->param_count;
             }
             if (kind == SYMBOL_EXTERN_FN) {
                 sym->variadic = antl_get_flag(r);

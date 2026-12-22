@@ -495,8 +495,7 @@ static struct item *item_level(struct parser *p)
         if (!parser_type_params(p, it, it->worker)) {
             return NULL;
         }
-        if (!parser_params(p, false, &it->variadic, NULL, &it->params,
-                           &it->param_count) ||
+        if (!parser_params(p, it, false, false) ||
             !parser_result_type(p, it)) {
             return NULL;
         }
@@ -519,8 +518,7 @@ static struct item *item_level(struct parser *p)
         if (!parser_expect_declared(p, &it->name)) {
             return NULL;
         }
-        if (!parser_params(p, true, &it->variadic, NULL, &it->params,
-                           &it->param_count) ||
+        if (!parser_params(p, it, true, false) ||
             !parser_result_type(p, it)) {
             return NULL;
         }

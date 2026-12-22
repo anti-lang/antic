@@ -1,0 +1,25 @@
+//! A `concrete fn` with a `keep` that the function it replaces does not have is
+//! refused, since a call through the base lends the argument.
+
+class Base
+{
+	pub fn note(self, p: *int)
+	{
+		*p += 1;
+	}
+}
+
+class Below inherits Base
+{
+	pub at: ?*int = none,
+
+	concrete fn note(self, keep p: *int)
+	{
+		self.at = p;
+	}
+}
+
+fn main() -> int
+{
+	return 0;
+}

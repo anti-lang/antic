@@ -2224,6 +2224,18 @@ static struct type *refuse_tried(struct checker *c, struct expr *e,
     return sema_builtin(c, TYPE_ERROR);
 }
 
+/* Whether e names a function that keeps a parameter, by `M-15` of
+   docs/v2-spec.md. Its value would lose the mark, since a function type
+   carries none. */
+static bool names_keeper(const struct expr *e)
+{
+    return (e->kind == EXPR_NAME || e->kind == EXPR_FIELD) &&
+           e->symbol != NULL &&
+           (e->symbol->kind == SYMBOL_FN ||
+            e->symbol->kind == SYMBOL_EXTERN_FN) &&
+           e->symbol->keep_count > 0;
+}
+
 struct type *sema_check_expr(struct checker *c, struct expr *e,
                              struct type *expected)
 {
@@ -2246,6 +2258,12 @@ struct type *sema_check_expr(struct checker *c, struct expr *e,
     }
     if (e->tried.line != 0 && !sema_is_error(t)) {
         t = refuse_tried(c, e, t);
+    }
+    if (c->callee != e && !sema_is_error(t) && names_keeper(e)) {
+        sema_error_at(c, e->pos, "`%.*s` keeps a parameter, so it is no "
+                      "function value", (int)e->symbol->name.length,
+                      e->symbol->name.text);
+        t = sema_builtin(c, TYPE_ERROR);
     }
     e->type = t;
     return t;

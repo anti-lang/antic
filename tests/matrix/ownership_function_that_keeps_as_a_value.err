@@ -1,0 +1,1 @@
+ownership_function_that_keeps_as_a_value.anti:19:7: error: `add` keeps a parameter, so it is no function value

@@ -1,0 +1,25 @@
+//! A `concrete fn` has the marks `keep` of the function it replaces, and one
+//! without them is refused.
+
+class Base
+{
+	pub at: ?*int = none,
+
+	pub fn note(self, keep p: *int)
+	{
+		self.at = p;
+	}
+}
+
+class Below inherits Base
+{
+	concrete fn note(self, p: *int)
+	{
+		*p += 1;
+	}
+}
+
+fn main() -> int
+{
+	return 0;
+}

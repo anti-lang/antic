@@ -379,6 +379,7 @@ static struct type_expr *type_level(struct parser *p)
         while (!parser_check(p, TOKEN_RPAREN)) {
             bool keep = false;
             struct type_expr *param;
+            parser_refuse_type_keep(p);
             parser_fn_param_marks(p, &keep);
             param = parser_type(p);
             if (param == NULL) {

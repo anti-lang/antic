@@ -765,8 +765,7 @@ static struct type *resolve_type_inner(struct checker *c, struct type_expr *t)
    it is marked `keep`. It then takes the form of two words, the code and
    a context. A `keep` parameter holds the one C function pointer, as a
    field and a global do, and so does every parameter of an `extern fn`,
-   since a closure cannot reach C. The mark belongs to a parameter of
-   function type alone. */
+   since a closure cannot reach C. */
 struct type *sema_param_form(struct checker *c, struct type *t, bool keep,
                              struct pos pos)
 {
@@ -776,11 +775,6 @@ struct type *sema_param_form(struct checker *c, struct type *t, bool keep,
         return t;
     }
     if (sema_refuse_class_value(c, pos, t)) {
-        return sema_builtin(c, TYPE_ERROR);
-    }
-    if (keep && !fn) {
-        sema_error_at(c, pos, "`keep` marks a parameter of function type, and "
-                      "this one is `%s`", sema_tn(t));
         return sema_builtin(c, TYPE_ERROR);
     }
     if (!fn) {
@@ -962,6 +956,33 @@ static struct type *marked_type_of(struct checker *c, struct item *it)
                                        : t;
 }
 
+/* Give the symbol of it the `keep` marks its declaration writes. The mark
+   of a parameter of function type stands in the type alone. */
+static void record_keeps(struct checker *c, const struct item *it)
+{
+    size_t extra = it->has_self ? 1 : 0;
+    size_t count = it->param_count + extra;
+    bool *keeps = NULL;
+    size_t i;
+
+    for (i = 0; i < count; i++) {
+        const struct param *p = i < extra ? NULL : &it->params[i - extra];
+        bool keep = p == NULL ? it->keep_self
+                              : p->keep && p->type->kind != TYPEX_FN;
+        if (!keep) {
+            continue;
+        }
+        if (keeps == NULL) {
+            keeps = types_alloc_array(c->arena, count, sizeof *keeps);
+        }
+        keeps[i] = true;
+    }
+    if (it->symbol != NULL) {
+        it->symbol->keeps = keeps;
+        it->symbol->keep_count = keeps != NULL ? count : 0;
+    }
+}
+
 /* DESIGN: the types of a signature name the type parameters of the
    function, so the function is the signature being resolved while its
    types are. */
@@ -975,6 +996,7 @@ struct type *sema_function_type(struct checker *c, struct item *it)
     sema_enter(c, &next, &saved);
     t = marked_type_of(c, it);
     sema_leave(c, &saved);
+    record_keeps(c, it);
     sema_refuse_deep(c, it->name_pos, NULL);
     return t;
 }

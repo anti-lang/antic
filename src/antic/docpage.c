@@ -185,8 +185,8 @@ static void type_params(struct text *out, const struct type *t)
 
 /* One function a page shows: the words before its form word, the form
    word, the name, the generic that declares it or NULL, its type, the
-   names of its parameters or NULL, how many of them follow self, whether
-   it takes self and whether it is variadic. */
+   names of its parameters or NULL, its symbol, how many of them follow
+   self, whether it takes self and whether it is variadic. */
 struct fn_shown {
     const char *lead;
     const char *keyword;
@@ -194,6 +194,7 @@ struct fn_shown {
     const struct item *generic;
     const struct type *type;
     const struct name *params;
+    const struct symbol *symbol;    /* its `keep` marks */
     size_t param_count;
     bool self;
     bool variadic;
@@ -215,7 +216,7 @@ static void fn_signature(struct text *out, const struct fn_shown *f)
     fn_params(out, f->generic);
     text_append(out, "(");
     if (f->self) {
-        text_append(out, "self");
+        text_append(out, sema_keeps(f->symbol, 0) ? "keep self" : "self");
     }
     for (i = 0; i < f->param_count && first + i < f->type->param_count; i++) {
         const struct type *p = f->type->params[first + i];
@@ -225,6 +226,7 @@ static void fn_signature(struct text *out, const struct fn_shown *f)
         if (p->kind == TYPE_FN && !c_function(f->keyword)) {
             text_append(out, !p->context ? "keep " : "");
         }
+        text_append(out, sema_keeps(f->symbol, first + i) ? "keep " : "");
         if (f->params != NULL && f->params[i].length > 0) {
             text_appendf(out, "%.*s: ", (int)f->params[i].length,
                          f->params[i].text);
@@ -526,6 +528,7 @@ static void body_entries(struct doc_entry *item, const struct type *t)
         shown.name = &m->name;
         shown.type = m->symbol->type;
         shown.params = m->symbol->params;
+        shown.symbol = m->symbol;
         shown.param_count = params;
         shown.self = self;
         fn_signature(&one->signature, &shown);
@@ -556,6 +559,7 @@ static void interface_item(struct doc_page *p, const struct symbol *sym)
         fn.generic = sym->item;
         fn.type = sym->type;
         fn.params = sym->params;
+        fn.symbol = sym;
         fn.param_count = declared_params(sym->type);
         fn_signature(&one->signature, &fn);
         break;
@@ -565,6 +569,7 @@ static void interface_item(struct doc_page *p, const struct symbol *sym)
         fn.name = &sym->name;
         fn.type = sym->type;
         fn.params = sym->params;
+        fn.symbol = sym;
         fn.param_count = declared_params(sym->type);
         fn.variadic = sym->variadic;
         fn_signature(&one->signature, &fn);

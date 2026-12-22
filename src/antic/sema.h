@@ -125,6 +125,14 @@ struct symbol {
        argument. */
     const struct param_default *defaults;
     size_t default_count;
+    /* DESIGN: the `keep` marks of a function, one per parameter the
+       program writes, `self` included, in the order of the type. NULL when
+       it keeps none. They belong to the function and not to its type, by
+       `M-15` of docs/v2-spec.md, so a call through a function value keeps
+       nothing. An interface function carries them as any other does, for
+       step B10 of v2. A parameter of function type is never among them. */
+    const bool *keeps;
+    size_t keep_count;
     /* DESIGN: a local or a parameter belongs to the frame of one
        function. An anonymous function that names one of another frame
        captures it. depth counts the blocks around its declaration. A
@@ -231,6 +239,14 @@ bool sema_place_view(const struct expr *e);
    copy pass reads again. The verifier of library files asks it of a
    callee without a type. */
 bool sema_is_hash_call(const struct expr *e);
+/* Whether a value of type t holds a pointer, by `M-11` of docs/v2-spec.md:
+   a pointer, a slice, a `str`, a value of a type parameter, or an aggregate
+   with a part that holds one. The fields of a struct count once they are
+   declared. */
+bool sema_holds_pointer(const struct type *t);
+/* Whether the function sym keeps its parameter at index i of its type,
+   `self` included. sym may be NULL, for a call through a value. */
+bool sema_keeps(const struct symbol *sym, size_t i);
 /* Whether sym is a module variable, of this module or of another. */
 bool sema_is_module_variable(const struct symbol *sym);
 /* Whether fn has a body: here, in the runtime, or in the module whose

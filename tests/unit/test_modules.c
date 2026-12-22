@@ -348,6 +348,7 @@ static const uint8_t scale_antl[] = {
     0, 0, 0, 0,
     1, 0, 0, 0, 'x',                                /* fn scale(x) */
     0, 0, 0, 0,                                     /* no defaults */
+    0, 0, 0, 0,                                     /* no `keep` */
     0, 0, 0, 0,                                     /* generics */
     0, 0, 0, 0,                                     /* extern symbols */
     0, 0, 0, 0,                                     /* generic bodies */
@@ -2983,7 +2984,7 @@ static void spelling_records(void)
 /* Where the tables sit in scale_antl. The count of the type table comes
    first and the items follow the table. Then come the counts of the
    symbolic values and of the aggregates of the IR. */
-enum { SCALE_TYPES = 67, SCALE_ITEMS = 86, SCALE_SYMS = 187, SCALE_AGGS = 191 };
+enum { SCALE_TYPES = 67, SCALE_ITEMS = 86, SCALE_SYMS = 191, SCALE_AGGS = 195 };
 
 /* The index of link k of a chain of n: each link names the next one
    forward, or the one before it backward. The end of the chain is the
@@ -5134,6 +5135,7 @@ static bool body_function_reads(uint8_t kind, uint8_t marks, uint8_t vis)
     put_u8(&e, vis);
     put_str(&e, "");
     put_u32(&e, 0);                     /* no names besides `self` */
+    put_u32(&e, 0);                     /* no `keep` */
     put_u32(&e, 0);                     /* no private functions */
     put_u32(&e, 0);                     /* no constants */
     put_u8(&e, TYPE_POINTER);
@@ -5194,6 +5196,7 @@ static bool enum_body_reads(uint8_t marks, uint32_t fn_type, uint8_t vis)
     put_u8(&e, vis);
     put_str(&e, "");
     put_u32(&e, 0);                     /* no names besides `self` */
+    put_u32(&e, 0);                     /* no `keep` */
     put_u32(&e, 1);                     /* the private function `h` */
     put_str(&e, "h");
     put_u32(&e, 1);                     /* the constant `K` */
@@ -5294,6 +5297,7 @@ static void put_function(struct text *e, uint32_t type, uint8_t marks,
     put_u8(e, vis);
     put_str(e, "");
     put_u32(e, 0);                      /* no names besides `self` */
+    put_u32(e, 0);                      /* no `keep` */
 }
 
 /* The type `fn(*T)` of the type at index of, whose pointer has the index
@@ -5439,6 +5443,59 @@ static void damaged_item_kind(void)
     memcpy(copy, scale_antl, sizeof copy);
     copy[SCALE_ITEMS + 4] = SYMBOL_GLOBAL + 1;
     refuses_file(copy, sizeof copy, NULL);
+}
+
+/* The marks `keep` of `scale`: their count, which is 0 or that of the
+   parameters, and a byte for each. */
+static bool keeps_read(uint32_t count, uint8_t mark)
+{
+    enum { KEEPS = SCALE_SYMS - 29 };
+    struct text b = {0};
+    uint32_t i;
+    bool ok;
+
+    CHECK(scale_antl[KEEPS - 5] == 'x');
+    text_append_bytes(&b, (const char *)scale_antl, KEEPS);
+    put_u32(&b, count);
+    for (i = 0; i < count; i++) {
+        put_u8(&b, mark);
+    }
+    text_append_bytes(&b, (const char *)scale_antl + KEEPS + 4,
+                      sizeof scale_antl - KEEPS - 4);
+    ok = reads_file(&b);
+    text_free(&b);
+    return ok;
+}
+
+/* A function that keeps nothing writes no marks, by `M-16` of
+   docs/v2-spec.md, so a list without one is damage. */
+static void damaged_keeps(void)
+{
+    CHECK(keeps_read(0, 0));
+    CHECK(keeps_read(1, 1));
+    CHECK(!keeps_read(1, 0));
+    CHECK(!keeps_read(1, 2));
+    CHECK(!keeps_read(2, 1));
+}
+
+/* The library file of a mark differs from the file without it, so its
+   digest does, and `anti build` compiles every importer again. [M-16] */
+static void keep_changes_the_file(void)
+{
+    static const char *const sources[] = {
+        "pub fn f(p: *int) { }\n", "pub fn f(keep p: *int) { }\n"};
+    struct text bytes[2] = {{0}, {0}};
+    size_t i;
+
+    for (i = 0; i < 2; i++) {
+        struct compilation s;
+        compilation_open(&s);
+        build_library(&s, "kept", sources[i], &bytes[i]);
+        compilation_close(&s);
+    }
+    CHECK(bytes[0].length + 1 == bytes[1].length);
+    text_free(&bytes[0]);
+    text_free(&bytes[1]);
 }
 
 /* A type parameter `T` of the type table with that role, no constraint,
@@ -6367,6 +6424,8 @@ void test_modules(void)
     damaged_function_marks();
     damaged_item_marks();
     damaged_item_kind();
+    damaged_keeps();
+    keep_changes_the_file();
     damaged_param_roles();
     damaged_type_entries();
     damaged_symbolic_ops();

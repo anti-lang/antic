@@ -180,4 +180,23 @@
 <pre class="signature">pub fn hold(f: fn(int) -&gt; int, keep g: fn(int) -&gt; int)</pre>
 <p>Keeps the second function for a later call.</p>
 </section>
+<section class="item" id="remember">
+<h2>remember</h2>
+<pre class="signature">pub fn remember(keep p: *int, q: *int)</pre>
+<p>Stores the first pointer and reads the second.</p>
+</section>
+<section class="item" id="Link">
+<h2>Link</h2>
+<pre class="signature">pub class Link</pre>
+<p>Stores the object of a call.</p>
+<ul class="fields">
+<li><code>up: ?*Link</code>
+</li>
+</ul>
+<ul class="members">
+<li><code>pub fn join(keep self, below: *Link)</code>
+<p>Makes this link the one above <code>below</code>.</p>
+</li>
+</ul>
+</section>
 </main>

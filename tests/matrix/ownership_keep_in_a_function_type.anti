@@ -1,0 +1,7 @@
+//! A function type carries no `keep` before a parameter that is no function.
+
+fn main() -> int
+{
+	let f: ?fn(keep * int) = none;
+	return 0;
+}

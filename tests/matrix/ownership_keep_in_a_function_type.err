@@ -1,0 +1,1 @@
+ownership_keep_in_a_function_type.anti:5:13: error: a function type carries no `keep` mark

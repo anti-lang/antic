@@ -1,0 +1,14 @@
+//! An anonymous function is a function value alone, whose type carries no mark,
+//! so a `keep` before a parameter that is no function is refused.
+
+fn each(f: fn(*int))
+{
+	let x = 1;
+	f(&x);
+}
+
+fn main() -> int
+{
+	each(fn(keep p: *int) { });
+	return 0;
+}

@@ -151,9 +151,15 @@ bool parser_header_clauses(struct parser *p);
 
 bool parser_is_fn_mark(const struct parser *p, size_t at);
 void parser_fn_param_marks(struct parser *p, bool *keep);
+/* Refuse `keep` before a type of the list of a function type that is no
+   function type, by M-15 of docs/v2-spec.md. The word is read, and the
+   type parses on. */
+void parser_refuse_type_keep(struct parser *p);
 bool parser_result_type(struct parser *p, struct item *it);
-bool parser_params(struct parser *p, bool allow_variadic, bool *variadic,
-                   bool *has_self, struct param **out, size_t *count);
+/* The parameters of the function it, into its params, has_self, keep_self
+   and variadic. False after an error. */
+bool parser_params(struct parser *p, struct item *it, bool allow_variadic,
+                   bool allow_self);
 void parser_may_fail_after(struct parser *p, struct item *it);
 bool parser_never_result(const struct parser *p);
 /* Refuse a word whose form v2 drops, written where the form stood. */

@@ -1,5 +1,5 @@
 closures.anti:13:19: error: an anonymous function stands in the body of a function
-closures.anti:41:15: error: `keep` marks a parameter of function type, and this one is `int`
+closures.anti:41:15: error: `keep` stands on a parameter that holds a pointer
 closures.anti:47:8: error: `f` is not marked `keep` and cannot be stored
 closures.anti:48:20: error: `f` is not marked `keep` and cannot be stored
 closures.anti:50:8: error: `g` holds a function that is not kept and cannot be stored

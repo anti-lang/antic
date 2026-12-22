@@ -1,0 +1,1 @@
+ownership_keep_left_out_of_a_concrete_fn.anti:16:25: error: `concrete fn note` does not keep `p`, and `Base.note` does

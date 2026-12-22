@@ -1401,8 +1401,30 @@ void sema_declare_all_members(struct checker *c)
     }
 }
 
-/* Every body calls with the defaults and the `own` parameters, so they
-   are known before the first body is checked. */
+/* Refuse `keep` on a parameter whose type holds no pointer, by `M-13` of
+   docs/v2-spec.md. The parameter of a struct type is read here, once the
+   fields of every struct are declared. */
+static void check_keeps(struct checker *c, const struct item *it)
+{
+    const struct type *fn = it->symbol != NULL ? it->symbol->type : NULL;
+    size_t extra = it->has_self ? 1 : 0;
+    size_t i;
+
+    if (fn == NULL || fn->kind != TYPE_FN) {
+        return;
+    }
+    for (i = 0; i < it->param_count && i + extra < fn->param_count; i++) {
+        const struct type *t = fn->params[i + extra];
+        if (it->params[i].keep && t->kind != TYPE_FN &&
+            !sema_holds_pointer(t)) {
+            sema_error_at(c, it->params[i].pos,
+                          "`keep` stands on a parameter that holds a pointer");
+        }
+    }
+}
+
+/* Every body calls with the defaults, so they are known before the first
+   body is checked. */
 void sema_check_signatures(struct checker *c)
 {
     const struct module *module = c->module;
@@ -1414,6 +1436,7 @@ void sema_check_signatures(struct checker *c)
         struct context outer;
         if (it->kind == ITEM_FN || it->kind == ITEM_EXTERN_FN) {
             check_defaults(c, it);
+            check_keeps(c, it);
         }
         if (it->kind == ITEM_FN && it->worker) {
             sema_check_worker(c, it);
@@ -1422,6 +1445,7 @@ void sema_check_signatures(struct checker *c)
         for (j = 0; it->symbol != NULL && j < it->member_count; j++) {
             if (it->members[j]->kind == ITEM_FN) {
                 check_defaults(c, it->members[j]);
+                check_keeps(c, it->members[j]);
             }
         }
         sema_leave(c, &outer);

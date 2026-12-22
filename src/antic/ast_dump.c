@@ -736,7 +736,7 @@ static void dump_members(struct dumper *d, const struct item *it)
                    NULL);
         }
         if (m->has_self) {
-            simple(d, 2, "self", NULL);
+            simple(d, 2, m->keep_self ? "keep self" : "self", NULL);
         }
         dump_type_params(d, 2, m);
         dump_params(d, 2, "param", m->params, m->param_count, NULL);
@@ -820,7 +820,7 @@ static void dump_module(struct dumper *d, const struct module *module)
                        NULL);
             }
             if (it->has_self) {
-                simple(d, 1, "self", NULL);
+                simple(d, 1, it->keep_self ? "keep self" : "self", NULL);
             }
             dump_params(d, 1, "param", it->params, it->param_count, NULL);
             if (it->variadic) {

@@ -1,0 +1,1 @@
+ownership_keep_of_an_anonymous_function.anti:12:15: error: an anonymous function keeps no parameter, and only a named one takes `keep`

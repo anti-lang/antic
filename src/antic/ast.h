@@ -620,7 +620,10 @@ struct param {
     enum field_form form;           /* fields only */
     enum visibility vis;            /* fields only */
     bool owned;                     /* `own`: the object frees the memory */
-    /* A parameter of function type that stores its argument. */
+    /* `keep`: the function may store the parameter, by `M-13` of
+       docs/v2-spec.md. DESIGN: on a parameter of function type it is the
+       mark of v1, which gives the form of one word. It stays until the
+       step that builds `F-7` and `F-11` takes it out. */
     bool keep;
 };
 
@@ -675,6 +678,7 @@ struct item {
     enum fn_contract contract;      /* ITEM_FN */
     bool in_tests;                  /* ITEM_FN: a function of `tests` */
     bool has_self;                  /* ITEM_FN: self is its first parameter */
+    bool keep_self;                 /* ITEM_FN: `keep self` */
     struct symbol *self;            /* ITEM_FN: the symbol of self */
     const char *runtime;            /* ITEM_FN of the root: its C symbol. */
     const struct item *owner;       /* the class or enum that declares it. */

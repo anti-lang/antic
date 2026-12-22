@@ -191,3 +191,59 @@ struct name sema_place_name(const struct expr *e)
     }
     return none_name;
 }
+
+/* Whether a value of type t holds a pointer. answered holds the types with
+   fields met in this walk, none of which holds one. */
+static bool holds_pointer(const struct type *t, struct ptr_set *answered)
+{
+    size_t i;
+
+    if (t == NULL) {
+        return false;
+    }
+    switch (t->kind) {
+    case TYPE_POINTER:
+    case TYPE_SLICE:
+    case TYPE_STR:
+    case TYPE_PARAM:
+        return true;
+    case TYPE_ARRAY:
+    case TYPE_OPTIONAL:
+        return holds_pointer(t->element, answered);
+    case TYPE_TUPLE:
+        for (i = 0; i < t->param_count; i++) {
+            if (holds_pointer(t->params[i], answered)) {
+                return true;
+            }
+        }
+        return false;
+    case TYPE_STRUCT:
+    case TYPE_CLASS:
+        if (!ptr_set_add(answered, t)) {
+            return false;
+        }
+        for (i = 0; i < t->field_count; i++) {
+            if (t->fields[i].form != FIELD_TABLE &&
+                holds_pointer(t->fields[i].type, answered)) {
+                return true;
+            }
+        }
+        return false;
+    default:
+        return false;
+    }
+}
+
+bool sema_holds_pointer(const struct type *t)
+{
+    struct ptr_set answered = {0};
+    bool holds = holds_pointer(t, &answered);
+
+    ptr_set_free(&answered);
+    return holds;
+}
+
+bool sema_keeps(const struct symbol *sym, size_t i)
+{
+    return sym != NULL && i < sym->keep_count && sym->keeps[i];
+}

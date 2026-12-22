@@ -207,3 +207,24 @@ pub fn hold(f: fn(int) -> int, keep g: fn(int) -> int)
 
 Keeps the second function for a later call.
 
+## remember
+
+```anti
+pub fn remember(keep p: *int, q: *int)
+```
+
+Stores the first pointer and reads the second.
+
+## Link
+
+```anti
+pub class Link
+```
+
+Stores the object of a call.
+
+- `up: ?*Link`
+
+- `pub fn join(keep self, below: *Link)`
+  Makes this link the one above `below`.
+

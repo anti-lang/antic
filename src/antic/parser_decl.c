@@ -10,10 +10,11 @@
 #include "parser_parser.h"
 #include "types.h"
 
-/* DESIGN: `keep` is a contextual word before a parameter of function
-   type, in a parameter list and in the list of a function type. The mark
-   stands before a name followed by a colon, or before `fn` or `?fn`, so a
-   parameter or a type may still carry the name. */
+/* DESIGN: `keep` is a contextual word before a parameter, by `L-11` and
+   `M-13` of docs/v2-spec.md, and before a function type in the list of a
+   function type. The mark stands before `self`, before a name followed by
+   a colon, or before `fn` or `?fn`, so a parameter or a type may still
+   carry the name. */
 bool parser_is_fn_mark(const struct parser *p, size_t at)
 {
     const struct token *t = parser_peek_at(p, at);
@@ -22,11 +23,34 @@ bool parser_is_fn_mark(const struct parser *p, size_t at)
     if (!parser_is_word(p, t, "keep")) {
         return false;
     }
-    return after->kind == TOKEN_FN ||
+    return after->kind == TOKEN_FN || after->kind == TOKEN_SELF ||
            (after->kind == TOKEN_QUESTION &&
             parser_peek_at(p, at + 2)->kind == TOKEN_FN) ||
            (after->kind == TOKEN_IDENT &&
             parser_peek_at(p, at + 2)->kind == TOKEN_COLON);
+}
+
+void parser_refuse_type_keep(struct parser *p)
+{
+    const struct token *word = parser_peek(p);
+
+    if (!parser_is_word(p, word, "keep") || parser_is_fn_mark(p, 0)) {
+        return;
+    }
+    switch (parser_peek_at(p, 1)->kind) {
+    case TOKEN_IDENT:
+    case TOKEN_STAR:
+    case TOKEN_QUESTION:
+    case TOKEN_LBRACKET:
+    case TOKEN_LPAREN:
+        break;
+    default:
+        return;
+    }
+    diagnostics_add(p->diags, word->line, word->column,
+                    "a function type carries no `keep` mark");
+    p->ok = false;
+    parser_next(p);
 }
 
 bool parser_refuse_own(struct parser *p)
@@ -83,20 +107,28 @@ bool parser_result_type(struct parser *p, struct item *it)
    empty list, whose *out is NULL, is no failure. */
 /* DESIGN: `self` is written as the first parameter and carries no type,
    because its type is always a pointer to the struct that declares the
-   function. It reaches the parameter list as has_self, not as a param. */
-bool parser_params(struct parser *p, bool allow_variadic, bool *variadic,
-                   bool *has_self, struct param **out, size_t *count)
+   function. `keep` is the one mark it takes. It reaches the item as
+   has_self, not as a param. */
+bool parser_params(struct parser *p, struct item *it, bool allow_variadic,
+                   bool allow_self)
 {
     struct list list = {NULL, 0, 0, sizeof(struct param)};
 
-    *out = NULL;
-    *count = 0;
+    it->params = NULL;
+    it->param_count = 0;
     if (!parser_expect(p, TOKEN_LPAREN)) {
         return false;
     }
-    if (has_self != NULL && parser_check(p, TOKEN_SELF)) {
+    if (allow_self &&
+        (parser_check(p, TOKEN_SELF) ||
+         (parser_is_fn_mark(p, 0) &&
+          parser_peek_at(p, 1)->kind == TOKEN_SELF))) {
+        it->keep_self = !parser_check(p, TOKEN_SELF);
+        if (it->keep_self) {
+            parser_next(p);
+        }
         parser_next(p);
-        *has_self = true;
+        it->has_self = true;
         if (!parser_accept(p, TOKEN_COMMA)) {
             return parser_expect(p, TOKEN_RPAREN);
         }
@@ -106,7 +138,7 @@ bool parser_params(struct parser *p, bool allow_variadic, bool *variadic,
         memset(&param, 0, sizeof param);
         if (allow_variadic && list.count > 0 &&
             parser_accept(p, TOKEN_ELLIPSIS)) {
-            *variadic = true;
+            it->variadic = true;
             parser_accept(p, TOKEN_COMMA);
             break;
         }
@@ -134,7 +166,7 @@ bool parser_params(struct parser *p, bool allow_variadic, bool *variadic,
         free(list.data);
         return false;
     }
-    *out = parser_list_finish(p, &list, count);
+    it->params = parser_list_finish(p, &list, &it->param_count);
     return true;
 }
 
@@ -472,8 +504,7 @@ static struct item *member_level(struct parser *p, const struct item *owner)
             return NULL;
         }
     }
-    if (!parser_params(p, false, &m->variadic, &m->has_self, &m->params,
-                       &m->param_count) ||
+    if (!parser_params(p, m, false, true) ||
         !parser_result_type(p, m)) {
         return NULL;
     }
@@ -511,7 +542,9 @@ static struct item *interface_function(struct parser *p,
         return NULL;
     }
     if (parser_peek_at(p, 2)->kind == TOKEN_LPAREN &&
-        parser_peek_at(p, 3)->kind != TOKEN_SELF) {
+        parser_peek_at(p, 3)->kind != TOKEN_SELF &&
+        !(parser_is_fn_mark(p, 3) &&
+          parser_peek_at(p, 4)->kind == TOKEN_SELF)) {
         parser_error_here(p, "a function of an interface takes `self`");
         return NULL;
     }

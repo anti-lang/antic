@@ -252,6 +252,11 @@ static struct type *anonymous_type(struct checker *c, struct item *it,
     }
     for (i = 0; i < it->param_count; i++) {
         struct param *p = &it->params[i];
+        if (p->keep && (p->type == NULL || p->type->kind != TYPEX_FN)) {
+            sema_error_at(c, p->pos, "an anonymous function keeps no "
+                          "parameter, and only a named one takes `keep`");
+            return NULL;
+        }
         if (p->type != NULL) {
             p->type->of_param = true;
             params[i] = sema_param_form(c, sema_resolve_type(c, p->type),

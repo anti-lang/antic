@@ -508,6 +508,7 @@ static void put_body(struct writer *w, const struct type *t)
                                        : &m->params[j].name;
             antl_put_bytes(w, n->text, n->length);
         }
+        antl_put_keeps(w, m->symbol);
     }
     /* DESIGN: by R139 a call of a private function of a class
        of another module is reported as private. The name of
@@ -756,6 +757,20 @@ void antl_put_param_defaults(struct writer *w, const struct symbol *sym)
         if (!d->here && d->value != NULL) {
             antl_put_value(w, d->value);
         }
+    }
+}
+
+/* DESIGN: the `keep` marks travel with each signature, by `M-16` of
+   docs/v2-spec.md, so a change of one changes the digest of the file. A
+   count gives the parameters, `self` included, and is 0 when the function
+   keeps none. A byte for each parameter follows, 1 where it is kept. */
+void antl_put_keeps(struct writer *w, const struct symbol *sym)
+{
+    size_t i;
+
+    antl_put_count(w, sym->keep_count);
+    for (i = 0; i < sym->keep_count; i++) {
+        antl_put_u8(w, sym->keeps[i]);
     }
 }
 
@@ -1198,6 +1213,7 @@ bool antl_write(struct text *out, const struct interface *iface,
                 antl_put_bytes(&w, sym->params[j].text, sym->params[j].length);
             }
             antl_put_param_defaults(&w, sym);
+            antl_put_keeps(&w, sym);
         }
         if (sym->kind == SYMBOL_EXTERN_FN) {
             antl_put_u8(&w, sym->variadic);
