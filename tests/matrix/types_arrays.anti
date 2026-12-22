@@ -241,7 +241,7 @@ fn array_of_nullable_pointer()
 
 fn array_of_optional()
 {
-	let xs: [3] ?int = [1, none, 3];
+	let xs: [3]?int = [1, none, 3];
 	let i = 2;
 	xs[1] = 5;
 	xs[i] = none;

@@ -13,7 +13,7 @@ struct Reading
 
 const READING: Reading = Reading { value: 5, unit: 2 };
 const PAIR: (?int, int) = (none, 2);
-const ROW: [2] ?int = [5, none];
+const ROW: [2]?int = [5, none];
 
 fn main() -> int
 {

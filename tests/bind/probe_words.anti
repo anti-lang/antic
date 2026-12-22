@@ -42,7 +42,7 @@ fn main() -> int
 {
 	printf("type size %d align %d\n".ptr, size_of(words.type) as c.int,
 		(size_of(Boxtype) - size_of(words.type)) as c.int);
-	let v0 = &(alloc [1] ?words.type)[0] as *byte as *words.type;
+	let v0 = &(alloc [1]?words.type)[0] as *byte as *words.type;
 	clear(v0 as *byte, size_of(words.type));
 	v0.a = 1;
 	dump("type.a", v0 as *byte, size_of(words.type));
@@ -52,7 +52,7 @@ fn main() -> int
 	delete(v0);
 	printf("dup size %d align %d\n".ptr, size_of(words.dup) as c.int,
 		(size_of(Boxdup) - size_of(words.dup)) as c.int);
-	let v1 = &(alloc [1] ?words.dup)[0] as *byte as *words.dup;
+	let v1 = &(alloc [1]?words.dup)[0] as *byte as *words.dup;
 	clear(v1 as *byte, size_of(words.dup));
 	v1.x = 1;
 	dump("dup.x", v1 as *byte, size_of(words.dup));

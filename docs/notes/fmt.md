@@ -84,7 +84,7 @@ anything else. Three cases are read apart:
 - `in` and `by` read as keywords where they stand alone, so the step of
   `for i in 0..10 by -3` is minus three. Behind a dot or before a bracket they
   are names again, so `by[0..1]` indexes a slice.
-- The `]` of a type closes up against what follows, so `[]*Object` and `[][]i32`
+- The `]` of a type closes up against what follows, so `[]*Object`, `[]?int` and `[][]i32`
   hold no space while `a[i] * 2` does.
 
 The colon of a bitfield width keeps its space. It is the second colon of the

@@ -42,7 +42,7 @@ fn main() -> int
 {
 	printf("Inner size %d align %d\n".ptr, size_of(nested.Inner) as c.int,
 		(size_of(BoxInner) - size_of(nested.Inner)) as c.int);
-	let v0 = &(alloc [1] ?nested.Inner)[0] as *byte as *nested.Inner;
+	let v0 = &(alloc [1]?nested.Inner)[0] as *byte as *nested.Inner;
 	clear(v0 as *byte, size_of(nested.Inner));
 	v0.anon0.x = 1;
 	dump("Inner.anon0", v0 as *byte, size_of(nested.Inner));
@@ -52,7 +52,7 @@ fn main() -> int
 	delete(v0);
 	printf("Wrap size %d align %d\n".ptr, size_of(nested.Wrap) as c.int,
 		(size_of(BoxWrap) - size_of(nested.Wrap)) as c.int);
-	let v2 = &(alloc [1] ?nested.Wrap)[0] as *byte as *nested.Wrap;
+	let v2 = &(alloc [1]?nested.Wrap)[0] as *byte as *nested.Wrap;
 	clear(v2 as *byte, size_of(nested.Wrap));
 	v2.i.anon0.x = 1;
 	dump("Wrap.i", v2 as *byte, size_of(nested.Wrap));

@@ -36,7 +36,7 @@ fn main() -> int
 {
 	printf("PairPoint size %d align %d\n".ptr, size_of(pair.PairPoint) as c.int,
 		(size_of(BoxPairPoint) - size_of(pair.PairPoint)) as c.int);
-	let v0 = &(alloc [1] ?pair.PairPoint)[0] as *byte as *pair.PairPoint;
+	let v0 = &(alloc [1]?pair.PairPoint)[0] as *byte as *pair.PairPoint;
 	clear(v0 as *byte, size_of(pair.PairPoint));
 	v0.x = 1;
 	dump("PairPoint.x", v0 as *byte, size_of(pair.PairPoint));

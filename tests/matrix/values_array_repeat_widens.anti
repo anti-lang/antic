@@ -25,7 +25,7 @@ fn main() -> int
 	let a = 11;
 	let b = 22;
 	let one = One { };
-	let values: [3] ?int = [5; 3];
+	let values: [3]?int = [5; 3];
 	let pointers: [3]?*int = [&a; 3];
 	let named: [2]*Named = [&one; 2];
 	printf("optional %lld\n".ptr, values[2] ?? -1);

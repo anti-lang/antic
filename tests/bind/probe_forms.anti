@@ -114,7 +114,7 @@ fn main() -> int
 {
 	printf("FormsOuter size %d align %d\n".ptr, size_of(forms.FormsOuter) as c.int,
 		(size_of(BoxFormsOuter) - size_of(forms.FormsOuter)) as c.int);
-	let v0 = &(alloc [1] ?forms.FormsOuter)[0] as *byte as *forms.FormsOuter;
+	let v0 = &(alloc [1]?forms.FormsOuter)[0] as *byte as *forms.FormsOuter;
 	clear(v0 as *byte, size_of(forms.FormsOuter));
 	v0.inner.a = 1;
 	dump("FormsOuter.inner", v0 as *byte, size_of(forms.FormsOuter));
@@ -127,21 +127,21 @@ fn main() -> int
 	delete(v0);
 	printf("FormsInner size %d align %d\n".ptr, size_of(forms.FormsInner) as c.int,
 		(size_of(BoxFormsInner) - size_of(forms.FormsInner)) as c.int);
-	let v1 = &(alloc [1] ?forms.FormsInner)[0] as *byte as *forms.FormsInner;
+	let v1 = &(alloc [1]?forms.FormsInner)[0] as *byte as *forms.FormsInner;
 	clear(v1 as *byte, size_of(forms.FormsInner));
 	v1.a = 1;
 	dump("FormsInner.a", v1 as *byte, size_of(forms.FormsInner));
 	delete(v1);
 	printf("FormsOuter_plain size %d align %d\n".ptr, size_of(forms.FormsOuter_plain) as c.int,
 		(size_of(BoxFormsOuter_plain) - size_of(forms.FormsOuter_plain)) as c.int);
-	let v2 = &(alloc [1] ?forms.FormsOuter_plain)[0] as *byte as *forms.FormsOuter_plain;
+	let v2 = &(alloc [1]?forms.FormsOuter_plain)[0] as *byte as *forms.FormsOuter_plain;
 	clear(v2 as *byte, size_of(forms.FormsOuter_plain));
 	v2.b = 1;
 	dump("FormsOuter_plain.b", v2 as *byte, size_of(forms.FormsOuter_plain));
 	delete(v2);
 	printf("FormsOuter_either size %d align %d\n".ptr, size_of(forms.FormsOuter_either) as c.int,
 		(size_of(BoxFormsOuter_either) - size_of(forms.FormsOuter_either)) as c.int);
-	let v3 = &(alloc [1] ?forms.FormsOuter_either)[0] as *byte as *forms.FormsOuter_either;
+	let v3 = &(alloc [1]?forms.FormsOuter_either)[0] as *byte as *forms.FormsOuter_either;
 	clear(v3 as *byte, size_of(forms.FormsOuter_either));
 	v3.c = 1;
 	dump("FormsOuter_either.c", v3 as *byte, size_of(forms.FormsOuter_either));
@@ -151,7 +151,7 @@ fn main() -> int
 	delete(v3);
 	printf("FormsPair size %d align %d\n".ptr, size_of(forms.FormsPair) as c.int,
 		(size_of(BoxFormsPair) - size_of(forms.FormsPair)) as c.int);
-	let v4 = &(alloc [1] ?forms.FormsPair)[0] as *byte as *forms.FormsPair;
+	let v4 = &(alloc [1]?forms.FormsPair)[0] as *byte as *forms.FormsPair;
 	clear(v4 as *byte, size_of(forms.FormsPair));
 	v4.x = 1.0;
 	dump("FormsPair.x", v4 as *byte, size_of(forms.FormsPair));
@@ -161,7 +161,7 @@ fn main() -> int
 	delete(v4);
 	printf("FormsCount size %d align %d\n".ptr, size_of(forms.FormsCount) as c.int,
 		(size_of(BoxFormsCount) - size_of(forms.FormsCount)) as c.int);
-	let v5 = &(alloc [1] ?forms.FormsCount)[0] as *byte as *forms.FormsCount;
+	let v5 = &(alloc [1]?forms.FormsCount)[0] as *byte as *forms.FormsCount;
 	clear(v5 as *byte, size_of(forms.FormsCount));
 	v5.n = 1;
 	dump("FormsCount.n", v5 as *byte, size_of(forms.FormsCount));
@@ -171,7 +171,7 @@ fn main() -> int
 	delete(v5);
 	printf("FormsTight size %d align %d\n".ptr, size_of(forms.FormsTight) as c.int,
 		(size_of(BoxFormsTight) - size_of(forms.FormsTight)) as c.int);
-	let v6 = &(alloc [1] ?forms.FormsTight)[0] as *byte as *forms.FormsTight;
+	let v6 = &(alloc [1]?forms.FormsTight)[0] as *byte as *forms.FormsTight;
 	clear(v6 as *byte, size_of(forms.FormsTight));
 	v6.c = 1;
 	dump("FormsTight.c", v6 as *byte, size_of(forms.FormsTight));
@@ -181,7 +181,7 @@ fn main() -> int
 	delete(v6);
 	printf("FormsLoose size %d align %d\n".ptr, size_of(forms.FormsLoose) as c.int,
 		(size_of(BoxFormsLoose) - size_of(forms.FormsLoose)) as c.int);
-	let v7 = &(alloc [1] ?forms.FormsLoose)[0] as *byte as *forms.FormsLoose;
+	let v7 = &(alloc [1]?forms.FormsLoose)[0] as *byte as *forms.FormsLoose;
 	clear(v7 as *byte, size_of(forms.FormsLoose));
 	v7.c = 1;
 	dump("FormsLoose.c", v7 as *byte, size_of(forms.FormsLoose));
@@ -191,7 +191,7 @@ fn main() -> int
 	delete(v7);
 	printf("FormsKept size %d align %d\n".ptr, size_of(forms.FormsKept) as c.int,
 		(size_of(BoxFormsKept) - size_of(forms.FormsKept)) as c.int);
-	let v8 = &(alloc [1] ?forms.FormsKept)[0] as *byte as *forms.FormsKept;
+	let v8 = &(alloc [1]?forms.FormsKept)[0] as *byte as *forms.FormsKept;
 	clear(v8 as *byte, size_of(forms.FormsKept));
 	v8.c = 1;
 	dump("FormsKept.c", v8 as *byte, size_of(forms.FormsKept));
@@ -201,14 +201,14 @@ fn main() -> int
 	delete(v8);
 	printf("FormsFixed size %d align %d\n".ptr, size_of(forms.FormsFixed) as c.int,
 		(size_of(BoxFormsFixed) - size_of(forms.FormsFixed)) as c.int);
-	let v9 = &(alloc [1] ?forms.FormsFixed)[0] as *byte as *forms.FormsFixed;
+	let v9 = &(alloc [1]?forms.FormsFixed)[0] as *byte as *forms.FormsFixed;
 	clear(v9 as *byte, size_of(forms.FormsFixed));
 	v9.c = 1;
 	dump("FormsFixed.c", v9 as *byte, size_of(forms.FormsFixed));
 	delete(v9);
 	printf("FormsEither size %d align %d\n".ptr, size_of(forms.FormsEither) as c.int,
 		(size_of(BoxFormsEither) - size_of(forms.FormsEither)) as c.int);
-	let v10 = &(alloc [1] ?forms.FormsEither)[0] as *byte as *forms.FormsEither;
+	let v10 = &(alloc [1]?forms.FormsEither)[0] as *byte as *forms.FormsEither;
 	clear(v10 as *byte, size_of(forms.FormsEither));
 	v10.i = 1;
 	dump("FormsEither.i", v10 as *byte, size_of(forms.FormsEither));
@@ -218,18 +218,18 @@ fn main() -> int
 	delete(v10);
 	printf("FormsBlank size %d align %d\n".ptr, size_of(forms.FormsBlank) as c.int,
 		(size_of(BoxFormsBlank) - size_of(forms.FormsBlank)) as c.int);
-	let v11 = &(alloc [1] ?forms.FormsBlank)[0] as *byte as *forms.FormsBlank;
+	let v11 = &(alloc [1]?forms.FormsBlank)[0] as *byte as *forms.FormsBlank;
 	delete(v11);
 	printf("FormsTwice size %d align %d\n".ptr, size_of(forms.FormsTwice) as c.int,
 		(size_of(BoxFormsTwice) - size_of(forms.FormsTwice)) as c.int);
-	let v12 = &(alloc [1] ?forms.FormsTwice)[0] as *byte as *forms.FormsTwice;
+	let v12 = &(alloc [1]?forms.FormsTwice)[0] as *byte as *forms.FormsTwice;
 	clear(v12 as *byte, size_of(forms.FormsTwice));
 	v12.n = 1;
 	dump("FormsTwice.n", v12 as *byte, size_of(forms.FormsTwice));
 	delete(v12);
 	printf("FormsHolder size %d align %d\n".ptr, size_of(forms.FormsHolder) as c.int,
 		(size_of(BoxFormsHolder) - size_of(forms.FormsHolder)) as c.int);
-	let v13 = &(alloc [1] ?forms.FormsHolder)[0] as *byte as *forms.FormsHolder;
+	let v13 = &(alloc [1]?forms.FormsHolder)[0] as *byte as *forms.FormsHolder;
 	clear(v13 as *byte, size_of(forms.FormsHolder));
 	v13.twice.n = 1;
 	dump("FormsHolder.twice", v13 as *byte, size_of(forms.FormsHolder));

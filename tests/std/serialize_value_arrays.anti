@@ -19,11 +19,11 @@ class Tag
 
 class Parts
 {
-	pub maybe: [2] ?int = [none, 5],
+	pub maybe: [2]?int = [none, 5],
 	pub pairs: [1](int, bool) = [(7, true)],
 	pub bits: [2]Bits,
 	pub tags: [2]Tag,
-	pub own more_maybe: [] ?int,
+	pub own more_maybe: []?int,
 	pub own more_pairs: [](int, bool),
 	pub own more_bits: []Bits,
 	pub own bit: ?*Bits = none,
@@ -32,7 +32,7 @@ class Parts
 /// Room for one `Bits`, which has no default, and a `?Bits` has one.
 fn bits() -> *Bits
 {
-	return &(alloc [1] ?Bits)[0] as *byte as *Bits;
+	return &(alloc [1]?Bits)[0] as *byte as *Bits;
 }
 
 fn main() -> int
@@ -40,7 +40,7 @@ fn main() -> int
 	let p = alloc Parts {
 		bits: [Bits { i: 1 }, Bits { i: 2 }],
 		tags: [Tag { n: 1 }, Tag { n: 2 }],
-		more_maybe: alloc [1] ?int,
+		more_maybe: alloc [1]?int,
 		more_pairs: alloc [1](int, bool),
 		more_bits: []Bits { ptr: bits(), len: 1 },
 		bit: bits(),

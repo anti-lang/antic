@@ -139,7 +139,7 @@ fn odd_name(o: Odd) -> int
 
 fn enums()
 {
-	let boxes = &(alloc [2] ?Box)[0] as *byte as *Box;
+	let boxes = &(alloc [2]?Box)[0] as *byte as *Box;
 	memset(boxes, 0, size_of(Box) as u64 * 2);
 	printf("zero %lld %lld\n".ptr, boxes[0].odd as int, boxes[0].full as int);
 	say("zero flag", boxes[0].flag);

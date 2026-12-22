@@ -36,7 +36,7 @@ fn main() -> int
 {
 	printf("Bits size %d align %d\n".ptr, size_of(bits.Bits) as c.int,
 		(size_of(BoxBits) - size_of(bits.Bits)) as c.int);
-	let v0 = &(alloc [1] ?bits.Bits)[0] as *byte as *bits.Bits;
+	let v0 = &(alloc [1]?bits.Bits)[0] as *byte as *bits.Bits;
 	clear(v0 as *byte, size_of(bits.Bits));
 	v0.one = 1;
 	dump("Bits.one", v0 as *byte, size_of(bits.Bits));

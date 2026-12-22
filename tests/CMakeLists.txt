@@ -6879,6 +6879,13 @@ add_expect_test(fmt_optional_of_an_optional STATUS 0
     COMMAND "$<TARGET_FILE:anti>" fmt --check
             "${CMAKE_CURRENT_SOURCE_DIR}/fmt/optional_of_an_optional.anti")
 
+# The `]` of a type closes up against the `?` after it, as `docs/v2-spec.md`
+# writes `alloc [n]?T`.
+add_expect_test(fmt_optional_element STATUS 0
+    PATTERN "^$"
+    COMMAND "$<TARGET_FILE:anti>" fmt --check
+            "${CMAKE_CURRENT_SOURCE_DIR}/fmt/optional_element.anti")
+
 # Every source of the standard library and of the tests stands in the
 # canonical form, so that `anti fmt` over the checkout writes nothing.
 add_test(NAME fmt_canonical

@@ -75,13 +75,13 @@ fn elements() -> int
 	rows[1] = [7, 8, 9, 10];
 	printf("fixed array: %d %d\n".ptr, rows[1][3] as c.int, rows[1].len as c.int);
 	delete(rows);
-	let functions = alloc [2] ?fn(int) -> int;
+	let functions = alloc [2]?fn(int) -> int;
 	functions[1] = twice;
 	if let f = functions[1] {
 		printf("function value: %d\n".ptr, f(11) as c.int);
 	}
 	delete(functions);
-	let options = alloc [2] ?int;
+	let options = alloc [2]?int;
 	options[0] = none;
 	options[1] = 12;
 	printf("optional value: %d %d\n".ptr, (options[0] ?? -1) as c.int,

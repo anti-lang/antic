@@ -359,7 +359,7 @@ worker fn one_15(v: ?int) -> ?int
 	return v;
 }
 
-worker fn last_15(chunk: [] ?int) -> ?int
+worker fn last_15(chunk: []?int) -> ?int
 {
 	return chunk[chunk.len - 1];
 }
@@ -368,7 +368,7 @@ worker fn last_15(chunk: [] ?int) -> ?int
 fn kind_15()
 {
 	let a = thread.start(one_15, none).join();
-	let items: [2] ?int = [none, 5];
+	let items: [2]?int = [none, 5];
 	let b = thread.parallel(items[0..2], 1, last_15);
 	say(f"an optional value: {a ?? -1} {b[1] ?? -1}");
 	delete(b);

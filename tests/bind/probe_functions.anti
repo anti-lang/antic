@@ -42,7 +42,7 @@ fn main() -> int
 {
 	printf("FnBits size %d align %d\n".ptr, size_of(functions.FnBits) as c.int,
 		(size_of(BoxFnBits) - size_of(functions.FnBits)) as c.int);
-	let v0 = &(alloc [1] ?functions.FnBits)[0] as *byte as *functions.FnBits;
+	let v0 = &(alloc [1]?functions.FnBits)[0] as *byte as *functions.FnBits;
 	clear(v0 as *byte, size_of(functions.FnBits));
 	v0.one = 1;
 	dump("FnBits.one", v0 as *byte, size_of(functions.FnBits));
@@ -52,7 +52,7 @@ fn main() -> int
 	delete(v0);
 	printf("FnHolder size %d align %d\n".ptr, size_of(functions.FnHolder) as c.int,
 		(size_of(BoxFnHolder) - size_of(functions.FnHolder)) as c.int);
-	let v1 = &(alloc [1] ?functions.FnHolder)[0] as *byte as *functions.FnHolder;
+	let v1 = &(alloc [1]?functions.FnHolder)[0] as *byte as *functions.FnHolder;
 	clear(v1 as *byte, size_of(functions.FnHolder));
 	v1.grid[0][0] = 1;
 	dump("FnHolder.grid", v1 as *byte, size_of(functions.FnHolder));

@@ -1,0 +1,19 @@
+//! The `]` of a type closes up against the `?` of its element, in the type of a
+//! field, a parameter, a `let` and a result, in an `alloc`, in a slice of a
+//! pointer and in a row of rows. The `??` after an index keeps its spaces.
+
+struct Room
+{
+	numbers: [2]?int,
+	rows: [2][2]?int,
+	calls: []?fn(int) -> int,
+	pointers: []?*Room,
+}
+
+fn first(all: []?int) -> []?int
+{
+	let made = alloc [2]?int;
+	let part = []?int { ptr: &all[0], len: 1 };
+	made[0] = part[0] ?? 1;
+	return made;
+}

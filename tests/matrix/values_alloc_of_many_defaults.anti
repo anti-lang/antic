@@ -35,7 +35,7 @@ fn main() -> int
 	let texts = alloc [2]str;
 	let slices = alloc [2][]int;
 	let pointers = alloc [2]?*int;
-	let maybes = alloc [2] ?int;
+	let maybes = alloc [2]?int;
 	let modes = alloc [2]Mode;
 	let points = alloc [2]Point;
 	let zeros = alloc [2]Zero;

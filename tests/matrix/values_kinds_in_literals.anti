@@ -226,7 +226,7 @@ fn array_on_nullable_pointer()
 
 fn array_on_optional()
 {
-	let xs: [2] ?int = [5, none];
+	let xs: [2]?int = [5, none];
 	printf("array optional %lld %lld\n".ptr, (xs[0] ?? -1), (xs[1] ?? -1));
 }
 
@@ -443,8 +443,8 @@ fn array_repeat_on_optional()
 {
 	let some: ?int = 5;
 	let nothing: ?int = none;
-	let xs: [3] ?int = [some; 3];
-	let ys: [2] ?int = [nothing; 2];
+	let xs: [3]?int = [some; 3];
+	let ys: [2]?int = [nothing; 2];
 	printf("array_repeat optional %lld %lld\n".ptr, (xs[2] ?? -1), (ys[0] ?? -1));
 }
 
@@ -669,8 +669,8 @@ fn slice_literal_on_nullable_pointer()
 
 fn slice_literal_on_optional()
 {
-	let xs: [2] ?int = [5, none];
-	let s = [] ?int { ptr: &xs[0], len: 2 };
+	let xs: [2]?int = [5, none];
+	let s = []?int { ptr: &xs[0], len: 2 };
 	printf("slice_literal optional %lld %lld\n".ptr, (s[0] ?? -1), (s[1] ?? -1));
 }
 

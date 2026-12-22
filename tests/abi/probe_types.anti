@@ -167,7 +167,7 @@ fn size(name: str, n: int, box: int)
 fn main() -> int
 {
 	size("OddFields", size_of(OddFields), size_of(OddFieldsBox));
-	let oddFields = &(alloc [1] ?OddFields)[0] as *byte as *OddFields;
+	let oddFields = &(alloc [1]?OddFields)[0] as *byte as *OddFields;
 	clear(oddFields as *byte, size_of(OddFields));
 	oddFields.tag = 1;
 	dump("OddFields.tag", oddFields as *byte, size_of(OddFields));
@@ -188,7 +188,7 @@ fn main() -> int
 	dump("OddFields.xs[2]", oddFields as *byte, size_of(OddFields));
 	delete(oddFields);
 	size("In", size_of(In), size_of(InBox));
-	let part = &(alloc [1] ?In)[0] as *byte as *In;
+	let part = &(alloc [1]?In)[0] as *byte as *In;
 	clear(part as *byte, size_of(In));
 	part.a = 1;
 	dump("In.a", part as *byte, size_of(In));
@@ -197,7 +197,7 @@ fn main() -> int
 	dump("In.b", part as *byte, size_of(In));
 	delete(part);
 	size("Out", size_of(Out), size_of(OutBox));
-	let out = &(alloc [1] ?Out)[0] as *byte as *Out;
+	let out = &(alloc [1]?Out)[0] as *byte as *Out;
 	clear(out as *byte, size_of(Out));
 	out.lead = 1;
 	dump("Out.lead", out as *byte, size_of(Out));
@@ -209,7 +209,7 @@ fn main() -> int
 	dump("Out.tail", out as *byte, size_of(Out));
 	delete(out);
 	size("Bytes", size_of(Bytes), size_of(BytesBox));
-	let bytes = &(alloc [1] ?Bytes)[0] as *byte as *Bytes;
+	let bytes = &(alloc [1]?Bytes)[0] as *byte as *Bytes;
 	clear(bytes as *byte, size_of(Bytes));
 	bytes.b = 1;
 	dump("Bytes.b", bytes as *byte, size_of(Bytes));
@@ -218,7 +218,7 @@ fn main() -> int
 	dump("Bytes.c[4]", bytes as *byte, size_of(Bytes));
 	delete(bytes);
 	size("Norm", size_of(Norm), size_of(NormBox));
-	let norm = &(alloc [1] ?Norm)[0] as *byte as *Norm;
+	let norm = &(alloc [1]?Norm)[0] as *byte as *Norm;
 	clear(norm as *byte, size_of(Norm));
 	norm.lead = 1;
 	dump("Norm.lead", norm as *byte, size_of(Norm));
@@ -230,13 +230,13 @@ fn main() -> int
 	dump("Norm.in.a", norm as *byte, size_of(Norm));
 	delete(norm);
 	size("Sixteen", size_of(Sixteen), size_of(SixteenBox));
-	let sixteen = &(alloc [1] ?Sixteen)[0] as *byte as *Sixteen;
+	let sixteen = &(alloc [1]?Sixteen)[0] as *byte as *Sixteen;
 	clear(sixteen as *byte, size_of(Sixteen));
 	sixteen.b = 1;
 	dump("Sixteen.b", sixteen as *byte, size_of(Sixteen));
 	delete(sixteen);
 	size("Rows", size_of(Rows), size_of(RowsBox));
-	let rows = &(alloc [1] ?Rows)[0] as *byte as *Rows;
+	let rows = &(alloc [1]?Rows)[0] as *byte as *Rows;
 	clear(rows as *byte, size_of(Rows));
 	rows.lead = 1;
 	dump("Rows.lead", rows as *byte, size_of(Rows));

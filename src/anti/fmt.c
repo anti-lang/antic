@@ -1026,12 +1026,13 @@ static bool call_word(enum token_kind kind)
     }
 }
 
-/* Whether the kind opens a type, so that the `]` of `[]byte` closes up
-   while the one of `[1, 2] as ...` does not. */
+/* Whether the kind opens a type, so that the `]` of `[]byte` and of `[]?T`
+   closes up while the one of `[1, 2] as ...` does not. */
 static bool opens_type(enum token_kind kind)
 {
     return kind == TOKEN_IDENT || kind == TOKEN_STAR ||
-           kind == TOKEN_QUESTION_STAR || kind == TOKEN_LBRACKET;
+           kind == TOKEN_QUESTION_STAR || kind == TOKEN_LBRACKET ||
+           kind == TOKEN_QUESTION || kind == TOKEN_QUESTION_QUESTION;
 }
 
 /* Whether a `+ - * &` in this place is a prefix, which binds to the value
@@ -1126,7 +1127,10 @@ static bool space_before(const struct emitter *e, const struct piece *p)
     case TOKEN_DOT_DOT:
         return false;
     case TOKEN_QUESTION:
-        return prev != TOKEN_AS;
+        if (prev == TOKEN_AS) {
+            return false;
+        }
+        break;
     case TOKEN_LPAREN:
         return !last_ends_value(e) && !call_word(prev);
     case TOKEN_LBRACKET:
