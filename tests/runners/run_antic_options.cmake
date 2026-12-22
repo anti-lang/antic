@@ -19,13 +19,6 @@
 #   strict_library        --warnings-as-errors beside -c
 #   strict_front_end      --warnings-as-errors beside --front-end
 #   strict_dev            --warnings-as-errors beside --dev
-#   bundle_static         --bundle-runtime beside --lib static
-#   bundle_static_linux   --bundle-runtime beside --lib static, for
-#                         Linux: lld joins the runtime into one object
-#   bundle_shared         --bundle-runtime beside --lib shared, which
-#                         R132 of "Rules of 2026-10-13" refuses
-#   soname_linux          --soname beside --lib shared and
-#                         --package-version, for Linux
 #   output_assembly       -o beside -S
 #   output_library        -o beside -c
 #   output_program        -o of a program
@@ -41,13 +34,8 @@
 #                         program
 #   output_native_library -o with the separators of the host, `\` on
 #                         Windows: every file of a static library, of a
-#                         Linux library of --soname and of a Windows DLL
-#                         stands in the directory of the output
+#                         Linux library and of a Windows DLL stands in the directory of the output
 #   linker_lld            --linker lld beside the default
-#   bundle_package_name   --package-name beside --bundle-runtime for
-#                         macOS: the marker of the archive names the
-#                         package, with `_` for each byte that is no
-#                         letter and no digit
 #   framework_static      --framework beside --lib static for macOS: the
 #                         line that links a C program names the framework
 #                         after the runtime
@@ -106,32 +94,6 @@ function(lacks text needle what)
     if(NOT at LESS 0)
         message(FATAL_ERROR "${what} holds `${needle}`:\n${text}")
     endif()
-endfunction()
-
-# The names an object or an archive defines, each on a line of its own
-# and without the underscore Mach-O puts before a name of C. llvm-objdump
-# writes `*UND*` in the line of an undefined name of ELF and Mach-O and
-# `(sec  0)` in that of COFF.
-function(defined_symbols out file)
-    execute_process(COMMAND "${OBJDUMP}" --syms "${file}"
-                    OUTPUT_VARIABLE table RESULT_VARIABLE status
-                    ENCODING NONE)
-    if(NOT status EQUAL 0)
-        message(FATAL_ERROR "llvm-objdump read no symbols of ${file}")
-    endif()
-    string(REPLACE "\r" "" table "${table}")
-    string(REPLACE ";" "," table "${table}")
-    string(REPLACE "\n" ";" lines "${table}")
-    set(names "\n")
-    foreach(line IN LISTS lines)
-        if(line MATCHES "[*]UND[*]" OR line MATCHES "[(]sec +0[)]")
-            continue()
-        endif()
-        if(line MATCHES "[ \t]_?([A-Za-z_][A-Za-z0-9_]*)$")
-            string(APPEND names "${CMAKE_MATCH_1}\n")
-        endif()
-    endforeach()
-    set(${out} "${names}" PARENT_SCOPE)
 endfunction()
 
 # The files of a directory, sorted, as one text with a space between them.
@@ -246,49 +208,6 @@ endif()
 set(library_source "${SOURCES}/errors/modules_library_options.anti")
 set(tools --runtime "${RUNTIME}" --llvm-ar "${LLVM_AR}")
 
-if(CASE STREQUAL "bundle_static")
-    antic_output(plain_said --lib static ${tools} -o "${WORK}/plain.a"
-                 "${library_source}")
-    antic_output(bundle_said --lib static --bundle-runtime ${tools}
-                 -o "${WORK}/bundle.a" "${library_source}")
-    # anti_rt_check_failed is a function of every runtime. The archive
-    # of --bundle-runtime defines it in a member of the runtime on
-    # Mach-O and in the one joined object on ELF and COFF, by the entry
-    # on --bundle-runtime in docs/decisions.md.
-    defined_symbols(plain "${WORK}/plain.a")
-    defined_symbols(bundle "${WORK}/bundle.a")
-    lacks("${plain}" "\nanti_rt_check_failed\n"
-          "the archive without --bundle-runtime")
-    holds("${bundle}" "\nanti_rt_check_failed\n"
-          "the archive of --bundle-runtime")
-    # The line antic prints names what the C program links beside the
-    # archive: the runtime of the host, unless the archive holds it.
-    antic_machine_host(machine)
-    antic_static_library(runtime_file anti_rt "${machine}")
-    holds("${plain_said}" "${runtime_file}"
-          "the line of the build without --bundle-runtime")
-    lacks("${bundle_said}" "${runtime_file}"
-          "the line of the build with --bundle-runtime")
-    return()
-endif()
-
-# A bundled archive of Mach-O holds a marker member that defines
-# anti_rt_bundle_<package>, driver_bundle_marker of driver_library.c.
-if(CASE STREQUAL "bundle_package_name")
-    antic_output(plain_said --lib static --bundle-runtime --target macos-arm64
-                 ${tools} -o "${WORK}/plain.a" "${library_source}")
-    antic_output(named_said --lib static --bundle-runtime --target macos-arm64
-                 --package-name "Geo2.x~y" ${tools} -o "${WORK}/named.a"
-                 "${library_source}")
-    defined_symbols(plain "${WORK}/plain.a")
-    defined_symbols(named "${WORK}/named.a")
-    lacks("${plain}" "\nanti_rt_bundle_Geo2_x_y\n"
-          "the archive without --package-name")
-    holds("${named}" "\nanti_rt_bundle_Geo2_x_y\n"
-          "the archive of --package-name")
-    return()
-endif()
-
 # A framework is a library of the system, which no archive holds, so the
 # line of a static library names it as the link of a program does, T446
 # of docs/audit/tests-findings.md.
@@ -301,81 +220,6 @@ if(CASE STREQUAL "framework_static")
     lacks("${plain_said}" "-framework" "the line without --framework")
     holds("${framework_said}" "libanti_rt.a -framework CoreFoundation\n"
           "the line of --framework")
-    return()
-endif()
-
-# An ELF target joins the library object and the members of the runtime
-# into one object with ld.lld -r, join_bundle of driver_library.c, where
-# the Mac lists the members in the archive.
-if(CASE STREQUAL "bundle_static_linux")
-    antic_output(plain_said --lib static --target linux-x86_64 ${tools}
-                 -o "${WORK}/plain.a" "${library_source}")
-    antic_output(bundle_said --lib static --bundle-runtime
-                 --target linux-x86_64 ${tools}
-                 -o "${WORK}/bundle.a" "${library_source}")
-    defined_symbols(plain "${WORK}/plain.a")
-    defined_symbols(bundle "${WORK}/bundle.a")
-    lacks("${plain}" "\nanti_rt_check_failed\n"
-          "the archive without --bundle-runtime")
-    holds("${bundle}" "\nanti_rt_check_failed\n"
-          "the archive of --bundle-runtime")
-    holds("${plain_said}" "/lib/linux-x86_64/"
-          "the line of the build without --bundle-runtime")
-    lacks("${bundle_said}" "/lib/linux-x86_64/"
-          "the line of the build with --bundle-runtime")
-    return()
-endif()
-
-if(CASE STREQUAL "bundle_shared")
-    antic_output(said --lib shared ${tools} -o "${WORK}/plain.so"
-                 "${library_source}")
-    antic(status said err --lib shared --bundle-runtime ${tools}
-          -o "${WORK}/bundle.so" "${library_source}")
-    if(NOT status STREQUAL "2" OR EXISTS "${WORK}/bundle.h")
-        message(FATAL_ERROR "--bundle-runtime beside --lib shared ended "
-                            "with ${status}, and must be refused\n${err}")
-    endif()
-    holds("${err}" "--bundle-runtime" "the refusal")
-    return()
-endif()
-
-if(CASE STREQUAL "soname_linux")
-    file(MAKE_DIRECTORY "${WORK}/plain" "${WORK}/option")
-    antic_output(said --lib shared --target linux-x86_64
-                 --package-version 3.4.5 ${tools}
-                 -o "${WORK}/plain/libtwo.so" "${library_source}")
-    antic_output(said --lib shared --soname --target linux-x86_64
-                 --package-version 3.4.5 ${tools}
-                 -o "${WORK}/option/libtwo.so" "${library_source}")
-    if(EXISTS "${WORK}/plain/libtwo.so.3" OR
-       IS_SYMLINK "${WORK}/plain/libtwo.so")
-        message(FATAL_ERROR "the build without --soname wrote a versioned "
-                            "library")
-    endif()
-    if(NOT EXISTS "${WORK}/option/libtwo.so.3" OR
-       IS_SYMLINK "${WORK}/option/libtwo.so.3")
-        message(FATAL_ERROR "--soname wrote no library libtwo.so.3")
-    endif()
-    if(NOT IS_SYMLINK "${WORK}/option/libtwo.so")
-        message(FATAL_ERROR "libtwo.so of --soname is no link")
-    endif()
-    file(READ_SYMLINK "${WORK}/option/libtwo.so" target)
-    if(NOT target STREQUAL "libtwo.so.3")
-        message(FATAL_ERROR "libtwo.so of --soname links to ${target}")
-    endif()
-    foreach(pair "plain/libtwo.so|without" "option/libtwo.so.3|with")
-        string(REPLACE "|" ";" parts "${pair}")
-        list(GET parts 0 file)
-        list(GET parts 1 name)
-        execute_process(COMMAND "${READOBJ}" --dynamic-table "${WORK}/${file}"
-                        OUTPUT_VARIABLE ${name} RESULT_VARIABLE status
-                        ENCODING NONE)
-        if(NOT status EQUAL 0)
-            message(FATAL_ERROR "llvm-readobj read no ${file}")
-        endif()
-    endforeach()
-    lacks("${without}" "SONAME" "the library without --soname")
-    holds("${with}" "Library soname: [libtwo.so.3]" "the library of --soname")
     return()
 endif()
 
@@ -638,16 +482,9 @@ if(CASE STREQUAL "output_native_library")
     wrote(native sub/other.h)
     if(EXISTS "${RUNTIME}/sysroot/linux-x86_64")
         file(TO_NATIVE_PATH "sub/libother.so" shared)
-        antic_in(native --lib shared --soname --package-version 2.0.1
-                 --target linux-x86_64 -o "${shared}" named.anti)
-        wrote(native sub/libother.so.2)
-        if(NOT IS_SYMLINK "${WORK}/native/sub/libother.so")
-            message(FATAL_ERROR "sub/libother.so of --soname is no link")
-        endif()
-        file(READ_SYMLINK "${WORK}/native/sub/libother.so" target)
-        if(NOT target STREQUAL "libother.so.2")
-            message(FATAL_ERROR "sub/libother.so links to ${target}")
-        endif()
+        antic_in(native --lib shared --target linux-x86_64 -o "${shared}"
+                 named.anti)
+        wrote(native sub/libother.so)
     endif()
     if(EXISTS "${RUNTIME}/sysroot/windows-x86_64")
         file(TO_NATIVE_PATH "sub/dir.v2/other" dll)

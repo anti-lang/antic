@@ -982,26 +982,17 @@ static void macos_shared(struct link_command *c, enum target t,
                          const struct text *library)
 {
     struct text *install = next(c);
-    struct text *compat = next(c);
 
     text_appendf(install, "@rpath/%s", platform_file_name(in->executable));
-    text_appendf(compat, "%s.0.0", s->major != NULL ? s->major : "");
     macos_start(c, t, in, true);
     add(c, "-o");
     add(c, in->executable);
     drop_unused(c, t, in);
     /* DESIGN: by R151 of "Rules of 2026-10-13" every library of macOS
        has the install name @rpath/<file name>, so a program finds it
-       through its rpath and not at the path the link wrote it to.
-       --soname adds the two versions. */
+       through its rpath and not at the path the link wrote it to. */
     add(c, "-install_name");
     add(c, text_cstr(install));
-    if (s->major != NULL) {
-        add(c, "-compatibility_version");
-        add(c, text_cstr(compat));
-        add(c, "-current_version");
-        add(c, s->version);
-    }
     /* A shared library for C shows its export functions and
        anti_licenses, and no name of the runtime. */
     if (s->exported_file != NULL) {
@@ -1019,7 +1010,6 @@ static void macos_shared(struct link_command *c, enum target t,
    glibc holds. library is the runtime archive of a library for C. */
 static void linux_shared(struct link_command *c, enum target t,
                          const struct link_inputs *in,
-                         const struct shared_options *s,
                          const struct text *library, bool glibc)
 {
     const char *linker = program(c, in, t);
@@ -1041,10 +1031,6 @@ static void linux_shared(struct link_command *c, enum target t,
     drop_unused(c, t, in);
     add(c, "-o");
     add(c, in->executable);
-    if (s->major != NULL) {
-        add(c, "-soname");
-        add(c, platform_file_name(in->executable));
-    }
     add_inputs(c, in);
     add(c, text_cstr(library));
     /* The platform linker searches the C library beside the start
@@ -1119,7 +1105,7 @@ void link_shared_command(struct link_command *c, enum target t,
     runtime_library(library, in->runtime, t, in->cpu, glibc, LTO_NONE);
     switch (target_info(t)->os) {
     case OS_MACOS: macos_shared(c, t, in, s, library); break;
-    case OS_LINUX: linux_shared(c, t, in, s, library, glibc); break;
+    case OS_LINUX: linux_shared(c, t, in, library, glibc); break;
     case OS_WINDOWS: windows_shared(c, t, in, s, library); break;
     }
 }
@@ -1142,26 +1128,6 @@ void link_archive_command(struct link_command *c, enum target t,
     add(c, archive);
     for (i = 0; i < count; i++) {
         add(c, members[i]);
-    }
-}
-
-/* DESIGN: ELF alone joins with a linker. ld64.lld writes no relocatable
-   object and no linker of COFF does, and a build runs no linker of the
-   host. A bundled runtime of Mach-O is an archive with a marker member,
-   and COFF joins with coff_join. See bundle in driver_library.c. */
-void link_relocatable_command(struct link_command *c, enum target t,
-                              const struct link_inputs *in, const char *output,
-                              const char *const *objects, size_t count)
-{
-    size_t i;
-
-    start(c);
-    add(c, program(c, in, t));
-    add(c, "-r");
-    add(c, "-o");
-    add(c, output);
-    for (i = 0; i < count; i++) {
-        add(c, objects[i]);
     }
 }
 
@@ -1216,8 +1182,7 @@ void link_line_raylib(struct text *out, enum target t, const char *runtime,
 }
 
 void link_line(struct text *out, enum target t, const char *library,
-               const char *runtime, enum cpu_level cpu, bool bundled,
-               bool regex)
+               const char *runtime, enum cpu_level cpu, bool regex)
 {
     /* DESIGN: a line of Windows names the libraries alone, by Q8 of
        "Answers of 2026-10-24" in docs/decisions.md. cl is no tool of the
@@ -1241,14 +1206,11 @@ void link_line(struct text *out, enum target t, const char *library,
        notice, and the runtime defines none, so a program that lost its
        notice fails to link. The line names the licence stub before the
        runtime library, which a C program of the library links with, by
-       item 14 of "Answers of 2026-11-29". A bundled runtime carries the
-       stub already. */
-    if (!bundled) {
-        text_append(out, " ");
-        runtime_object(out, runtime, t, cpu, RUNTIME_LICENSE_STUB);
-        text_append(out, " ");
-        link_runtime_library(out, runtime, t, cpu);
-    }
+       item 14 of "Answers of 2026-11-29". */
+    text_append(out, " ");
+    runtime_object(out, runtime, t, cpu, RUNTIME_LICENSE_STUB);
+    text_append(out, " ");
+    link_runtime_library(out, runtime, t, cpu);
     if (target_info(t)->os == OS_LINUX) {
         text_append(out, " -lpthread -lm");
     }

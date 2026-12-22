@@ -15,14 +15,6 @@
 # The cases:
 #   strip_docs         `build --strip-docs` writes a library file without
 #                      its doc text
-#   soname_macos       `build --lib shared --soname` writes the install
-#                      name and the two versions of a library of macOS,
-#                      and without it the install name alone
-#   soname_linux       it writes the soname of a library of Linux
-#   soname_linux_dist  and dist/ holds the file that soname names, with
-#                      the link beside it
-#   soname_windows     it changes no header and no export of a library of
-#                      Windows
 #   run_arguments      `run -- <argument>...` runs the program with these
 #                      arguments, options of anti among them, by [TOOL-4]
 #   target_all         `build --target all` builds for the six targets
@@ -152,113 +144,6 @@ if(CASE STREQUAL "strip_docs")
     lacks("${stripped}" "${module_doc}" "the page of --strip-docs")
     lacks("${stripped}" "${item_doc}" "the page of --strip-docs")
     holds("${stripped}" "area" "the page of --strip-docs")
-    return()
-endif()
-
-# The shared library of the shapes project for a target, without --soname
-# in `plain` and with it in `option`. The version of the package is 2.0.1.
-function(two_libraries target)
-    two_projects()
-    anti_passes("anti build --lib shared" "${plain}" build --lib shared
-                --target ${target} ${tools})
-    anti_passes("anti build --lib shared --soname" "${option}" build
-                --lib shared --soname --target ${target} ${tools})
-    set(plain "${plain}/dist/${target}/dev" PARENT_SCOPE)
-    set(option "${option}/dist/${target}/dev" PARENT_SCOPE)
-endfunction()
-
-# The name, the current version and the compatibility version that the
-# load command LC_ID_DYLIB of a library of macOS holds.
-function(dylib_id file out)
-    tool_output(headers "${OBJDUMP}" --macho --private-headers "${file}")
-    if(NOT headers MATCHES "cmd LC_ID_DYLIB\n[^\n]*\n +name ([^ \n]+)[^\n]*\n[^\n]*\n +current version ([0-9.]+)\n *compatibility version ([0-9.]+)\n")
-        message(FATAL_ERROR "${file} holds no LC_ID_DYLIB:\n${headers}")
-    endif()
-    set(${out} "${CMAKE_MATCH_1} ${CMAKE_MATCH_2} ${CMAKE_MATCH_3}"
-        PARENT_SCOPE)
-endfunction()
-
-if(CASE STREQUAL "soname_macos")
-    two_libraries(${HOST})
-    dylib_id("${plain}/libshapes.dylib" without)
-    dylib_id("${option}/libshapes.dylib" with)
-    # R151 of "Rules of 2026-10-13": without --soname the install name is
-    # @rpath/<file name> as well, and the library carries no version.
-    if(NOT without STREQUAL "@rpath/libshapes.dylib 0.0.0 0.0.0")
-        message(FATAL_ERROR "the library without --soname has the install "
-                            "name and the versions `${without}`, and the "
-                            "test expects `@rpath/libshapes.dylib 0.0.0 "
-                            "0.0.0`")
-    endif()
-    if(NOT with STREQUAL "@rpath/libshapes.dylib 2.0.1 2.0.0")
-        message(FATAL_ERROR "the library of --soname has the install name, "
-                            "the current version and the compatibility "
-                            "version `${with}`, and the test expects "
-                            "`@rpath/libshapes.dylib 2.0.1 2.0.0`")
-    endif()
-    return()
-endif()
-
-if(CASE STREQUAL "soname_linux")
-    two_libraries(linux-x86_64)
-    tool_output(without "${READOBJ}" --dynamic-table "${plain}/libshapes.so")
-    tool_output(with "${READOBJ}" --dynamic-table "${option}/libshapes.so")
-    lacks("${without}" "SONAME" "the library without --soname")
-    holds("${with}" "Library soname: [libshapes.so.2]"
-          "the library of --soname")
-    return()
-endif()
-
-if(CASE STREQUAL "soname_linux_dist")
-    two_libraries(linux-x86_64)
-    if(EXISTS "${plain}/libshapes.so.2")
-        message(FATAL_ERROR "the build without --soname wrote libshapes.so.2")
-    endif()
-    file(GLOB found RELATIVE "${option}" "${option}/libshapes*")
-    if(NOT EXISTS "${option}/libshapes.so.2")
-        message(FATAL_ERROR "dist/ of --soname holds no libshapes.so.2, the "
-                            "file the soname names. It holds: ${found}")
-    endif()
-    if(NOT IS_SYMLINK "${option}/libshapes.so")
-        message(FATAL_ERROR "libshapes.so in dist/ of --soname is no link "
-                            "to libshapes.so.2")
-    endif()
-    file(READ_SYMLINK "${option}/libshapes.so" target)
-    if(NOT target STREQUAL "libshapes.so.2")
-        message(FATAL_ERROR "libshapes.so links to ${target}")
-    endif()
-    return()
-endif()
-
-# The headers and the exports of a library of Windows, as llvm-readobj
-# prints them, without the name of the file and the time of the link.
-# DESIGN: the link of a Windows library writes its time into the file, so
-# two links of one input differ in those bytes and the case compares no
-# whole file.
-function(dll_facts file out)
-    tool_output(text "${READOBJ}" --file-headers --coff-exports "${file}")
-    string(REGEX REPLACE "(^|\n)File: [^\n]*" "\\1" text "${text}")
-    string(REGEX REPLACE "\n *TimeDateStamp: [^\n]*" "" text "${text}")
-    set(${out} "${text}" PARENT_SCOPE)
-endfunction()
-
-if(CASE STREQUAL "soname_windows")
-    two_libraries(windows-x86_64)
-    dll_facts("${plain}/shapes.dll" without)
-    dll_facts("${option}/shapes.dll" with)
-    holds("${with}" "MajorImageVersion: 0\n" "the library of --soname")
-    holds("${with}" "MinorImageVersion: 0\n" "the library of --soname")
-    holds("${with}" "Name: anti_licenses\n" "the library of --soname")
-    if(NOT without STREQUAL with)
-        message(FATAL_ERROR "--soname changed the headers or the exports of "
-                            "a library of Windows, which has no version in "
-                            "its file:\n${without}\nand:\n${with}")
-    endif()
-    file(SHA256 "${plain}/shapes.h" without)
-    file(SHA256 "${option}/shapes.h" with)
-    if(NOT without STREQUAL with)
-        message(FATAL_ERROR "--soname changed shapes.h")
-    endif()
     return()
 endif()
 

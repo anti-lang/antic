@@ -812,8 +812,7 @@ __attribute__((weak)) void anti_rt_memory_kept(const void *p)
 
 /* DESIGN: the leak check at exit of src/rt/leaks.c calls AddressSanitizer
    through a function that a program of --memory-checks replaces as well. A
-   bundled static library holds every file of the runtime and must link
-   without AddressSanitizer, so no file of the runtime names its check. */
+   static library for C links the runtime without AddressSanitizer, so no file of the runtime names its check. */
 __attribute__((weak)) int anti_rt_leaks_found(void)
 {
     return 0;

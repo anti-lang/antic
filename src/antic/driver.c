@@ -45,7 +45,6 @@ static void extras_free(struct extras *e)
     text_free(&e->name);
     text_free(&e->header);
     text_free(&e->package);
-    text_free(&e->marker);
     text_free(&e->notice);
     text_free(&e->exports);
     text_free(&e->frameworks);
@@ -610,14 +609,13 @@ static bool lower_checked(const char *input, const char *file,
 
 /* Run the passes over the whole program. */
 static void whole_passes(struct ir_module *program, const char *module,
-                         bool release, bool bundled, bool library, bool dev)
+                         bool release, bool library, bool dev)
 {
     struct whole_options options;
 
     memset(&options, 0, sizeof options);
     options.entry = module;
     options.release = release;
-    options.bundled = bundled;
     options.library = library;
     options.dev = dev;
     whole_program(program, &options);
@@ -641,7 +639,7 @@ static int dump_ir(const char *input, const char *file, struct module *tree,
     }
     if (optimize) {
         if (!dev || has_main(program, module)) {
-            whole_passes(program, module, !dev, false, false, dev);
+            whole_passes(program, module, !dev, false, dev);
         }
         optimize_program(program, module);
         if (!ir_verify(program, &errors)) {
@@ -839,8 +837,6 @@ static int llvm_back_end(const struct options *o, struct ir_module *program,
              o->lib != LIB_STATIC;
     emit.notice = with_notice;
     emit.no_entry = !extras->program;
-    emit.bundle = extras->marker.length > 0 ? text_cstr(&extras->marker)
-                                            : NULL;
     ok = ok && llvm_emit_module(&out, &emit, program, &layouts, error,
                                 sizeof error);
     if (ok && o->dump_llvm) {
@@ -1119,8 +1115,7 @@ static int back_end(const struct options *o, struct module *tree,
     extras->program = has_main(program, module) && tree != NULL &&
                       !(o->tests && o->dev && o->object_count == 0);
     if (!o->dev || o->lib != LIB_NONE || extras->program) {
-        whole_passes(program, module, !o->dev, o->bundle_runtime,
-                     o->lib != LIB_NONE, o->dev);
+        whole_passes(program, module, !o->dev, o->lib != LIB_NONE, o->dev);
     }
     /* The notice names PCRE2 where the link takes it, and musl where
        the program holds anti.math, by Q2 of "Answers of 2026-11-06". */
@@ -1462,12 +1457,8 @@ static int compile(const struct options *o, struct text *source,
                    paths.count * sizeof *all);
             all[paths.count] = &own;
             library_name(o, text_cstr(module), &extras->name);
-            if (o->bundle_runtime && o->lib == LIB_STATIC &&
-                target_info(o->target)->format == FORMAT_MACHO) {
-                driver_bundle_marker(&extras->marker, own.package.name);
-            }
             header_write(&extras->header, text_cstr(&extras->name), all,
-                         paths.count + 1, o->bundle_runtime);
+                         paths.count + 1);
             if (!antl_write_header(&extras->package, &own)) {
                 say_antic("%s is too large for a library file\n",
                           o->input);
@@ -1710,25 +1701,12 @@ bool driver_compile_llvm(const struct options *o, const struct text *text,
     return ok;
 }
 
-/* DESIGN: three options do not stand beside the kind of library they
-   meet, by R132 and R150 of "Rules of 2026-10-13". --bundle-runtime puts
-   the runtime into an archive, and a shared library links it. A library
-   for C is a release build, as --lto and the profiles are, so neither
-   kind takes --dev, by Q8 of "Answers of 2026-11-10" for a shared
-   library. --soname names the major version of a shared library, and an
-   archive has none. */
+/* DESIGN: --dev does not stand beside a library, by R150 of "Rules of
+   2026-10-13". A library for C is a release build, as --lto and the
+   profiles are, so neither kind takes --dev, by Q8 of "Answers of
+   2026-11-10" for a shared library. */
 static bool library_options_usable(const struct options *o)
 {
-    if (o->lib == LIB_SHARED && o->bundle_runtime) {
-        say_antic("--bundle-runtime puts the runtime into a library of "
-                  "--lib static, and a library of --lib shared links it\n");
-        return false;
-    }
-    if (o->lib == LIB_STATIC && o->soname) {
-        say_antic("--soname gives a library of --lib shared its major "
-                  "version, and a library of --lib static has none\n");
-        return false;
-    }
     if (o->lib == LIB_STATIC && o->dev) {
         say_antic("--lib static builds in release mode, without --dev\n");
         return false;
@@ -1820,10 +1798,7 @@ int driver_run(const struct options *given)
     }
     if (o->lib != LIB_NONE && !o->assembly_only &&
         (o->runtime == NULL ||
-         ((o->lib == LIB_SHARED ||
-           (o->bundle_runtime &&
-            target_info(o->target)->format == FORMAT_ELF)) &&
-          !can_link(o)))) {
+         (o->lib == LIB_SHARED && !can_link(o)))) {
         if (o->runtime == NULL) {
             say_antic("--lib needs --runtime <dir>, the directory "
                       "that holds %s/<target>/<level>/\n",

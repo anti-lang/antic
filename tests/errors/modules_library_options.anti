@@ -1,5 +1,5 @@
 //! A library for C that the option tests build: `--lib` takes `static` or
-//! `shared`, and `--soname` needs `--package-version`.
+//! `shared`.
 
 import anti.c;
 

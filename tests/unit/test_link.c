@@ -110,7 +110,7 @@ static void strips_debug(void)
         TARGET_LINUX_X86_64, TARGET_LINUX_ARM64, TARGET_MACOS_X86_64,
         TARGET_MACOS_ARM64, TARGET_WINDOWS_X86_64, TARGET_WINDOWS_ARM64
     };
-    struct shared_options none = {NULL, NULL, NULL, NULL};
+    struct shared_options none = {NULL, NULL};
     size_t i;
 
     for (i = 0; i < sizeof targets / sizeof targets[0]; i++) {
@@ -195,13 +195,11 @@ static void strips_debug(void)
 /* An output path written with the separator of the host splits at it.
    The PDB and the import library of a Windows link stand beside the
    output, a dot in the name of a directory is no suffix, and the install
-   name of a macOS library and the soname of a Linux one are the file
-   name alone. A Windows path split at `/` alone gave the PDB
-   out\dir.pdb and the soname with its directories, M335. */
+   name of a macOS library is the file name alone. A Windows path split at
+   `/` alone gave the PDB out\dir.pdb, M335. */
 static void host_separators(void)
 {
-    struct shared_options none = {NULL, NULL, NULL, NULL};
-    struct shared_options soname = {NULL, "2", "2.0.1", NULL};
+    struct shared_options none = {NULL, NULL};
     struct link_inputs in;
     struct link_command c;
     struct text out = {0};
@@ -229,16 +227,6 @@ static void host_separators(void)
     in.cpu = cpu_default(TARGET_MACOS_ARM64);
     link_shared_command(&c, TARGET_MACOS_ARM64, &in, &none);
     CHECK(holds(&c, "@rpath/libgeo.dylib"));
-    link_command_free(&c);
-
-    in = lld_inputs;
-    in.object = "geo.o";
-    in.executable = "out" HOST_SEP "libgeo.so.2";
-    in.extra_count = 0;
-    in.cpu = cpu_default(TARGET_LINUX_X86_64);
-    link_shared_command(&c, TARGET_LINUX_X86_64, &in, &soname);
-    CHECK(holds(&c, "-soname"));
-    CHECK(holds(&c, "libgeo.so.2"));
     link_command_free(&c);
 }
 
@@ -425,16 +413,12 @@ static void shared(enum target t, const struct link_inputs *in,
 }
 
 /* Libraries for C. llvm-ar writes an archive in the format of the object
-   files, and the platform linker a shared library. The objects of a
-   bundled runtime of ELF join into one relocatable object. */
+   files, and the platform linker a shared library. */
 static void libraries(void)
 {
     static const char *const members[] = {"geo.o", "geo.package.o"};
-    static const char *const joined_inputs[] = {"geo.o", "init.c.o",
-                                                "utf.c.o"};
-    struct shared_options none = {NULL, NULL, NULL, NULL};
-    struct shared_options versioned = {NULL, "1", "1.2.4", NULL};
-    struct shared_options def = {"geo.def", NULL, NULL, NULL};
+    struct shared_options none = {NULL, NULL};
+    struct shared_options def = {"geo.def", NULL};
     struct link_inputs in = unix_inputs;
     struct link_inputs win = windows_inputs;
     struct link_command c;
@@ -461,15 +445,15 @@ static void libraries(void)
            "-syslibroot /sdk -o libgeo.dylib -dead_strip -install_name "
            "@rpath/libgeo.dylib geo.o "
            "/rt/lib/macos-arm64/armv8.5/libanti_rt.a -lSystem");
-    shared(TARGET_MACOS_X86_64, &in, &versioned,
+    shared(TARGET_MACOS_X86_64, &in, &none,
            "ld -dylib -S -arch x86_64 -platform_version macos 11.0 15.4 "
            "-syslibroot /sdk -o libgeo.dylib -dead_strip -install_name "
-           "@rpath/libgeo.dylib -compatibility_version 1.0.0 -current_version "
-           "1.2.4 geo.o /rt/lib/macos-x86_64/v3/libanti_rt.a -lSystem");
-    in.executable = "libgeo.so.1";
-    shared(TARGET_LINUX_X86_64, &in, &versioned,
+           "@rpath/libgeo.dylib geo.o "
+           "/rt/lib/macos-x86_64/v3/libanti_rt.a -lSystem");
+    in.executable = "libgeo.so";
+    shared(TARGET_LINUX_X86_64, &in, &none,
            "ld -shared --exclude-libs ALL --strip-debug --gc-sections -o "
-           "libgeo.so.1 -soname libgeo.so.1 geo.o "
+           "libgeo.so geo.o "
            "/rt/lib/linux-x86_64/v3/libanti_rt.a -L/usr/lib/x86_64-linux-gnu "
            "-lc");
     in.executable = "libgeo.so";
@@ -485,15 +469,8 @@ static void libraries(void)
            "/DEF:geo.def geo.obj C:/rt/lib/windows-arm64/armv8.2/anti_rt.lib "
            "msvcrt.lib libvcruntime.lib ucrt.lib legacy_stdio_definitions.lib");
 
-    link_relocatable_command(&c, TARGET_LINUX_X86_64, &in, "joined.o",
-                             joined_inputs, 3);
-    joined(&c, "ld -r -o joined.o geo.o init.c.o utf.c.o");
-    link_command_free(&c);
-
-    /* lld links the libraries too. ld64.lld writes no relocatable object,
-       so a bundled runtime on macOS is an archive and joins nothing. A
-       shared library on Linux links no C library, whose symbols the
-       process provides. */
+    /* lld links the libraries too. A shared library on Linux links no C
+       library, whose symbols the process provides. */
     in = lld_inputs;
     in.object = "geo.o";
     in.extra_count = 0;
@@ -503,10 +480,10 @@ static void libraries(void)
            "11.0 26.5 -syslibroot /rt/sysroot/t -o libgeo.dylib -dead_strip "
            "--icf=safe -install_name @rpath/libgeo.dylib geo.o "
            "/rt/lib/macos-arm64/armv8.5/libanti_rt.a -lSystem");
-    in.executable = "libgeo.so.1";
-    shared(TARGET_LINUX_X86_64, &in, &versioned,
+    in.executable = "libgeo.so";
+    shared(TARGET_LINUX_X86_64, &in, &none,
            "/rt/bin/ld.lld -shared --exclude-libs ALL --strip-debug "
-           "--gc-sections --icf=safe -o libgeo.so.1 -soname libgeo.so.1 geo.o "
+           "--gc-sections --icf=safe -o libgeo.so geo.o "
            "/rt/lib/linux-x86_64/v3/libanti_rt.a");
     win = lld_windows_inputs;
     win.object = "geo.obj";
@@ -518,13 +495,7 @@ static void libraries(void)
            "/IMPLIB:geo.lib /LIBPATH:/rt/sysroot/t/lib geo.obj "
            "/rt/lib/windows-arm64/armv8.2/anti_rt.lib clang_rt.builtins.lib "
           "ucrtbase.lib ntdll.lib kernel32.lib");
-    link_relocatable_command(&c, TARGET_LINUX_ARM64, &in, "joined.o",
-                             joined_inputs, 3);
-    joined(&c, "/rt/bin/ld.lld -r -o joined.o geo.o init.c.o utf.c.o");
-    link_command_free(&c);
-
-    link_line(&line, TARGET_LINUX_X86_64, "libgeo.a", "/rt", CPU_V3, false,
-              false);
+    link_line(&line, TARGET_LINUX_X86_64, "libgeo.a", "/rt", CPU_V3, false);
     /* The licence stub stands before the runtime library. */
     CHECK_STR(text_cstr(&line),
               "cc main.c libgeo.a "
@@ -532,15 +503,13 @@ static void libraries(void)
               "/rt/lib/linux-x86_64/v3/libanti_rt.a -lpthread -lm");
     text_free(&line);
     /* A program of a lower level links the runtime of that level. */
-    link_line(&line, TARGET_LINUX_X86_64, "libgeo.a", "/rt", CPU_V1, false,
-              false);
+    link_line(&line, TARGET_LINUX_X86_64, "libgeo.a", "/rt", CPU_V1, false);
     CHECK_STR(text_cstr(&line),
               "cc main.c libgeo.a "
               "/rt/lib/linux-x86_64/v1/anti_rt_license_stub.o "
               "/rt/lib/linux-x86_64/v1/libanti_rt.a -lpthread -lm");
     text_free(&line);
-    link_line(&line, TARGET_MACOS_ARM64, "libgeo.a", "/rt", CPU_ARMV8_5,
-              false, false);
+    link_line(&line, TARGET_MACOS_ARM64, "libgeo.a", "/rt", CPU_ARMV8_5, false);
     CHECK_STR(text_cstr(&line),
               "cc main.c libgeo.a "
               "/rt/lib/macos-arm64/armv8.5/anti_rt_license_stub.o "
@@ -548,20 +517,14 @@ static void libraries(void)
     text_free(&line);
     /* A line of Windows names the libraries alone, by Q8 of "Answers of
        2026-10-24": no compiler of the host is the one to name. */
-    link_line(&line, TARGET_WINDOWS_X86_64, "geo.lib", "C:/rt", CPU_V3,
-              true, false);
-    CHECK_STR(text_cstr(&line), "geo.lib");
-    text_free(&line);
-    link_line(&line, TARGET_WINDOWS_ARM64, "geo.lib", "C:/rt", CPU_ARMV8_2,
-              false, false);
+    link_line(&line, TARGET_WINDOWS_ARM64, "geo.lib", "C:/rt", CPU_ARMV8_2, false);
     CHECK_STR(text_cstr(&line),
               "geo.lib C:/rt/lib/windows-arm64/armv8.2/anti_rt_license_stub.obj "
               "C:/rt/lib/windows-arm64/armv8.2/anti_rt.lib");
     text_free(&line);
     /* A library that holds anti.regex names the glue and PCRE2, which
        the archive never holds, by T146. */
-    link_line(&line, TARGET_MACOS_ARM64, "libgeo.a", "/rt", CPU_ARMV8_5,
-              false, true);
+    link_line(&line, TARGET_MACOS_ARM64, "libgeo.a", "/rt", CPU_ARMV8_5, true);
     CHECK_STR(text_cstr(&line),
               "cc main.c libgeo.a /rt/lib/macos-arm64/libanti_rt_regex.a "
               "/rt/lib/macos-arm64/libpcre2-8.a "
@@ -908,7 +871,7 @@ static void profile_links(void)
    the DLL up to its last dot, and the whole name of one without a dot. */
 static void platform_links(void)
 {
-    struct shared_options none = {"geo.def", NULL, NULL, NULL};
+    struct shared_options none = {"geo.def", NULL};
     struct link_inputs win = extra_windows_inputs;
 
     win.profile_generate = true;
@@ -948,8 +911,8 @@ static void platform_links(void)
 static void shared_modes(void)
 {
     static const char *const names[] = {"X11", "GL"};
-    struct shared_options none = {NULL, NULL, NULL, NULL};
-    struct shared_options def = {"geo.def", NULL, NULL, NULL};
+    struct shared_options none = {NULL, NULL};
+    struct shared_options def = {"geo.def", NULL};
     struct link_inputs in = lld_inputs;
     struct link_command c;
 

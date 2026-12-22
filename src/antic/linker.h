@@ -94,12 +94,10 @@ void link_command(struct link_command *c, enum target t,
 /* Release the strings and the argument list of c. */
 void link_command_free(struct link_command *c);
 
-/* The version facts of a shared library, NULL when absent. The .def file
-   names the exports of a DLL. */
+/* The files that name the exports of a shared library, NULL when absent.
+   The .def file is the one of a DLL. */
 struct shared_options {
     const char *def_file;
-    const char *major;          /* --soname: the compatibility version */
-    const char *version;        /* --soname: the full version */
     /* macOS: the file of the exported symbols. Only the export
        functions and anti_licenses stand in it, so a shared library for
        C shows the documented surface and no name of the runtime. */
@@ -117,21 +115,14 @@ void link_archive_command(struct link_command *c, enum target t,
                           const char *llvm_ar, const char *archive,
                           const char *const *members, size_t count);
 
-/* Build the command line that joins objects into one relocatable object
-   for a bundled runtime of an ELF target, with the linker of in. */
-void link_relocatable_command(struct link_command *c, enum target t,
-                              const struct link_inputs *in, const char *output,
-                              const char *const *objects, size_t count);
-
 /* Append the command line that links a C program main.c with the static
    library, as antic prints it, or for Windows the libraries of that line
-   alone. A bundled runtime needs no runtime library.
+   alone.
    A library that holds anti.regex names the glue of the runtime and
    PCRE2 after it, which the archive never holds, as the link of an
    executable takes them. */
 void link_line(struct text *out, enum target t, const char *library,
-               const char *runtime, enum cpu_level cpu, bool bundled,
-               bool regex);
+               const char *runtime, enum cpu_level cpu, bool regex);
 
 /* Append the path of the runtime as bitcode of mode for target t at level
    cpu below runtime. */

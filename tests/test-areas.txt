@@ -60,7 +60,6 @@ src/antic/ast.h parse core
 src/antic/ast_dump.c parse
 src/antic/ast_walk.c checks core
 src/antic/attributes.h programs emit core
-src/antic/coff.* programs clib
 src/antic/cpu.* programs emit rt-start
 src/antic/diagnostic.* parse core
 src/antic/docpage.c anti-doc
@@ -476,7 +475,7 @@ test dev_object_ std-lang
 test (graphics_|anti_test_graphics) std-graphics
 
 # The refusals of tests/errors/ that need options.
-test error_modules_(export|extern|library_exports|body_function|soname|library_kind|enum_value_named) clib modules
+test error_modules_(export|extern|library_exports|body_function|library_kind|enum_value_named) clib modules
 test error_modules_(later|missing_dep|generic|module_of|private_generic) library modules
 test error_modules_ modules
 test error_(allow|checks|escap|quiet|warning|own_copy_never) checks
@@ -525,7 +524,7 @@ test ir_ ir
 test (llvm|profile|codeview|pdb|debug|distinct|shared|asserts|lto)(_|$) emit
 test cpu_ emit rt-start
 test (cross|link|framework|macos|musl|mimalloc|linux)_ driver emit
-test clib_(notice|options|bundle|forged|loader) clib driver
+test clib_(notice|options|static|forged|loader) clib driver
 test (abi|clib)_ clib
 test runtime_ driver
 test native_ driver rt-trace
@@ -562,7 +561,7 @@ test symbols_ anti-symbols rt-trace
 test anti_message_(fault_)?sdk anti-sdk
 test anti_message_(fault_)?new anti-new
 test (anti_message_(fault_)?license|license) anti-license
-test anti_option_(soname|target|symbols_from|lib|strip) anti-options anti-build
+test anti_option_(target|symbols_from|lib|strip) anti-options anti-build
 test anti_option_(bind|build|check|doc|test|license|sdk|symbols) anti-options
 test anti_sdk anti-sdk
 test anti_ anti-options

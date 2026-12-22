@@ -319,8 +319,7 @@ bool driver_links_musl(const struct options *o, const struct extras *extras)
 }
 
 /* DESIGN: every link of a module takes its inputs from
-   driver_link_inputs_of: a program, a library for C and the join of a
-   bundled runtime alike. The frameworks, the libraries of
+   driver_link_inputs_of: a program and a library for C alike. The frameworks, the libraries of
    `link linux`, the glibc mode and the memory checks of the module then
    reach each of them. A shared library once filled its own and lost all
    four. */

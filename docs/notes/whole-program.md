@@ -55,8 +55,7 @@ tools can observe.
 - The pass asks what the entries of the program reach, the way the optimizer's removal of
   unused functions marks them. When `anti_lang_Object_deserialize` is among them,
   `whole_reads_registry` says so and the pass writes `anti_rt_registry`. A dev build writes the registry
-  whatever the reach says, since its objects carry every function of their modules, and
-  so does a library for C with the runtime bundled. The registry is an exported global with a count and an array of
+  whatever the reach says, since its objects carry every function of their modules. The registry is an exported global with a count and an array of
   `anti.rt.Class` records. Each record holds the descriptor, the init function, the
   module path and the flag of a class with a required field.
 - The module paths are byte globals of module `anti.rt`, one per module, named
@@ -100,7 +99,6 @@ tools can observe.
 
 - `whole_write_backtrace_default` writes `anti_rt_backtrace_default`, on in dev mode and
   off in release. It goes into a program that reaches the runtime's reader of it, which
-  `whole_asks_backtrace` finds. A dev build gets it whatever the reach says, and so does a
-  library for C with the runtime bundled. The reach is
+  `whole_asks_backtrace` finds. A dev build gets it whatever the reach says. The reach is
   taken again after the registry. A program that reaches the reader through the registry
   alone then gets the default as well.

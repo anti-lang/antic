@@ -1705,7 +1705,7 @@ The `anti` tool has twelve commands.
 | Command | What it does |
 |---|---|
 | `anti new <name>` | Writes a starter project: `anti.toml`, `src/` with one module and `test/`. |
-| `anti build` | Reads `anti.toml`, resolves the dependencies into `anti.lock`, fetches every library file and compiles the project. Dev mode writes one object per module, cached by digest, with `-g` on. A build whose inputs did not change links nothing. `--release` compiles the whole program in one call and writes the symbols archive beside it. `--target`, `--cpu`, `--offline`, `--strip-docs`, `--lto`, `--memory-checks`, `--lib static\|shared`, `--bundle-runtime`, `--soname`, `--profile-generate` and `--profile-use`. It writes `NOTICE.txt` beside a program. An empty `anti.toml` is a manifest, and the program takes its name from `program` of `[package]`, from the last segment of `name` or from the project directory. |
+| `anti build` | Reads `anti.toml`, resolves the dependencies into `anti.lock`, fetches every library file and compiles the project. Dev mode writes one object per module, cached by digest, with `-g` on. A build whose inputs did not change links nothing. `--release` compiles the whole program in one call and writes the symbols archive beside it. `--target`, `--cpu`, `--offline`, `--strip-docs`, `--lto`, `--memory-checks`, `--lib static\|shared`, `--profile-generate` and `--profile-use`. It writes `NOTICE.txt` beside a program. An empty `anti.toml` is a manifest, and the program takes its name from `program` of `[package]`, from the last segment of `name` or from the project directory. |
 | `anti run` | Builds for the host and runs what it wrote, with the options of `build` that apply to the host. A dev build has the memory checks, and `--no-memory-checks` leaves them out. |
 | `anti sdk export` | Packs the stubs and the version of Apple's SDK into `apple-sdk-<version>.tar.xz`, on a Mac. |
 | `anti sdk import <bundle>` | Unpacks that bundle into the sysroot of Anti on any host, for a program that names a framework. |
@@ -1730,7 +1730,7 @@ The options of `antic` that this page names, and the ones that decide how a prog
 | `--target <name>`, `--cpu <level>` | The target and the processor level, see [Processor levels](#processor-levels). |
 | `--lto full\|thin\|none` | The link of the program and the runtime as bitcode, full by default in a release build, or as objects. |
 | `--profile-generate`, `--profile-use <file>` | Instrument a program, and build with the profile that `llvm-profdata merge` wrote. |
-| `--lib static\|shared`, `--bundle-runtime`, `--soname` | A library for C with its header, the runtime inside the static one and the major version as the soname of the shared one. `--bundle-runtime` beside `--lib shared`, `--soname` beside `--lib static` and `--lib static` beside `--dev` are refused. |
+| `--lib static\|shared` | A library for C with its header. `--lib` beside `--dev` is refused. |
 | `--linker lld\|platform` | lld of the package, the default, or the linker of the platform. |
 | `--framework <name>`, `--linux-lib <name>` | What `link framework` and `link linux` pass. |
 | `--package-name`, `--package-version` | The package of a library file. |

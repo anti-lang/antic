@@ -1,7 +1,7 @@
 ---
 title: "C interop"
-description: "extern fn, the C types, the ABI of a call, anti bind, link, and libraries for C with --lib and --bundle-runtime."
-summary: "`extern fn` and the C types, the ABI of a call, `anti bind`, `link`, and libraries for C with `--lib` and `--bundle-runtime`, each with how antic builds it and what it costs."
+description: "extern fn, the C types, the ABI of a call, anti bind, link, and libraries for C with --lib."
+summary: "`extern fn` and the C types, the ABI of a call, `anti bind`, `link`, and libraries for C with `--lib`, each with how antic builds it and what it costs."
 date: 2026-10-11T08:10:24+02:00
 lastmod: 2026-10-26T12:00:00+01:00
 draft: true
@@ -987,8 +987,6 @@ A C library is an archive of objects or a shared object, and a header that decla
 |---|---|
 | `--lib static` | an archive: `lib<name>.a`, and `<name>.lib` on Windows |
 | `--lib shared` | a shared library: `lib<name>.so`, `lib<name>.dylib`, or `<name>.dll` with its import library |
-| `--bundle-runtime` | with `--lib static`: put the runtime into the archive |
-| `--soname` | with `--lib shared`: give the library the major version of the package. It needs `--package-version` |
 
 Both forms write `<name>.h` beside the library. The header holds every `export` item of the module: the structs and unions, the constants, and a prototype per function. A `///` comment of an exported item becomes a `/** */` comment above it. The header is written again by every build.
 
@@ -997,10 +995,9 @@ The form of the library decides how the runtime reaches the C program.
 | Form | Where the runtime is | What the C program links |
 |---|---|---|
 | `--lib static` | outside the archive | the archive, `libanti_rt.a` of the package, `-lpthread -lm` |
-| `--lib static --bundle-runtime` | inside the archive | the archive, `-lpthread -lm` |
 | `--lib shared` | inside the shared library, every symbol of it hidden | the shared library |
 
-antic prints the link line of a static library when it has written it. On macOS the line lacks `-lpthread -lm`, which `libSystem` holds. Two static libraries of Anti in one C program share the one `libanti_rt.a`. Two bundled libraries in one program fail to link, with the duplicate symbol `anti_rt_bundle`.
+antic prints the link line of a static library when it has written it. On macOS the line lacks `-lpthread -lm`, which `libSystem` holds. Two static libraries of Anti in one C program share the one `libanti_rt.a`.
 
 A C program calls an exported function without a call that starts anything. A static or a shared library starts its runtime from a constructor, an entry of `.init_array` in its object. The constructor runs when the image that holds it loads. For a static library that is the start of the C program, before its `main`. No exported function checks for a start.
 
@@ -1008,19 +1005,17 @@ Memory crosses as between two C libraries. A library takes its memory from the `
 
 No class crosses. A library shows C its data as exported structs, whose public functions the header declares as `<Struct>_<fn>`.
 
-The session below builds the module `geometry` of "The ABI of a call" in the three forms for linux-x86_64.
+The session below builds the module `geometry` of "The ABI of a call" in both forms for linux-x86_64.
 
 ```sh
 antic --target linux-x86_64 --lib static geometry.anti
-antic --target linux-x86_64 --lib static --bundle-runtime geometry.anti
 antic --target linux-x86_64 --lib shared geometry.anti
 ```
 
-The first two commands print the link line:
+The first command prints the link line:
 
 ```text
-cc main.c libgeometry.a <package>/lib/linux-x86_64/v3/libanti_rt.a -lpthread -lm
-cc main.c libgeometry.a -lpthread -lm
+cc main.c libgeometry.a <package>/lib/linux-x86_64/v3/anti_rt_license_stub.o <package>/lib/linux-x86_64/v3/libanti_rt.a -lpthread -lm
 ```
 
 For a Windows target the line names the libraries alone, as `geometry.lib` and the `anti_rt.lib` of the target. A C compiler of Windows takes them in its own syntax.
@@ -1028,10 +1023,9 @@ For a Windows target the line names the libraries alone, as `geometry.lib` and t
 | File | Bytes | Contents |
 |---|---:|---|
 | `libgeometry.a`, static | 51,904 | `geometry.o` and `geometry.package.o` |
-| `libgeometry.a`, bundled | 381,062 | `geometry.bundled.o` and `geometry.package.o` |
 | `libgeometry.so` | 86,816 | the module and the runtime in one image |
 
-The sizes are those of antic of `c2806b61` for linux-x86_64. The header of all three is the same, apart from its first comment. In the bundled form that comment adds that the archive holds the runtime and that one such archive goes into a program:
+The sizes are those of antic of `c2806b61` for linux-x86_64. The header of both is the same:
 
 ```c
 typedef struct Vec2 {
@@ -1061,17 +1055,15 @@ antic refuses a library form it cannot write, with one message each.
 
 | Command line | Message |
 |---|---|
-| `--lib shared --soname` | `antic: --soname needs --package-version` |
-| `--lib static --soname` | `antic: --soname gives a library of --lib shared its major version, and a library of --lib static has none` |
-| `--lib shared --bundle-runtime` | `antic: --bundle-runtime puts the runtime into a library of --lib static, and a library of --lib shared links it` |
+| `--lib shared --dev` | `antic: --lib shared builds in release mode, without --dev` |
 | `--lib static --dev` | `antic: --lib static builds in release mode, without --dev` |
 
 A module that exports nothing gets the warning `nothing-exported` from `--lib static`, which the release build of a library refuses as it refuses every warning: `the module exports nothing, and --lib static writes a library for C`. `allow(nothing-exported, "reason")` at the top of the file silences it.
 
 The name of a shared library follows its platform.
 
-- On Linux, `--soname --package-version 1.2.3` writes `libgeometry.so.1` with the soname `libgeometry.so.1`, and the link `libgeometry.so` beside it.
-- On macOS, every library has the install name `@rpath/libgeometry.dylib`, so a program finds it through its rpath. `--soname` adds the current version 1.2.3 and the compatibility version 1.0.0.
+- On Linux, the file is `libgeometry.so` and names no soname.
+- On macOS, every library has the install name `@rpath/libgeometry.dylib`, so a program finds it through its rpath.
 - On Windows, lld-link runs with `/Brepro`, so two links of one input give equal bytes. Two builds of `geometry.dll` and `geometry.lib` for windows-x86_64 compare equal.
 
 ### How antic builds it
@@ -1091,7 +1083,7 @@ b0:
 - The exported functions are `dso_local` definitions under their C names.
 - `by_value` is `internal`. It stays in the library because `sort4` passes its address to `qsort`, and no symbol of it leaves the object.
 
-A static library is an archive that `llvm-ar` of the package writes. Its second member, `geometry.package.o`, holds the package header of the library, which `anti license --from-archive` reads. `--bundle-runtime` links the object of the library and the objects of the runtime into one relocatable object, on Linux and Windows. On macOS the archive holds the library object, the runtime members and one marker member.
+A static library is an archive that `llvm-ar` of the package writes. Its second member, `geometry.package.o`, holds the package header of the library, which `anti license --from-archive` reads.
 
 A shared library is linked by lld with the runtime inside. Only the exported names are visible. The dynamic symbol table of `libgeometry.so` defines seven names: `dot`, `width`, `parse`, `checked`, `sort4`, `anti_rt_backtrace_default` and `anti_licenses`. The first five are the exported functions of the module. The other 43 dynamic symbols are functions of the C library that the image imports, such as `malloc`, `qsort` and `pthread_mutex_lock`. The image holds an `.init_array` section, whose entry starts the runtime when the library loads.
 
@@ -1108,7 +1100,7 @@ The header writes a C type for each Anti type.
 | `align(N)` of a struct or a union that is not packed | `ANTI_ALIGNAS(N)` on its first field, `_Alignas` in C and `alignas` in C++ |
 | `align(N)` of a packed type | `ANTI_ALIGNED(N)` on the type, `__attribute__((aligned(n)))` or `__declspec(align(n))` of MSVC, which no `#pragma pack` caps |
 
-Where it lives: `src/antic/header.c` writes the header, `src/antic/driver_library.c` the archive and its bundle, and `src/antic/linker.c` the link of a shared library. `src/antic/llvm_emit.c` writes the constructor of a library, and `anti_rt_init` of `src/rt/init.c` is the start it runs.
+Where it lives: `src/antic/header.c` writes the header, `src/antic/driver_library.c` the archive, and `src/antic/linker.c` the link of a shared library. `src/antic/llvm_emit.c` writes the constructor of a library, and `anti_rt_init` of `src/rt/init.c` is the start it runs.
 
 ### What it costs
 
@@ -1116,17 +1108,15 @@ Where it lives: `src/antic/header.c` writes the header, `src/antic/driver_librar
 |---|---|
 | A call from C | one `call`, as "The ABI of a call" shows |
 | The static archive of the example | 51,904 bytes, and the C program links `libanti_rt.a` once |
-| The bundled archive | 381,062 bytes, with the runtime of the level `v3` inside |
 | The shared library | 86,816 bytes, with the runtime inside |
 | Start of the runtime | once per process for a static library, before `main`. Once per shared library for a shared one, when it loads |
 | Checks | by the mode of the build, as for a program. A library of dev mode carries the checks into the C program |
 
 The sizes are those of release builds for linux-x86_64.
 
-The three forms answer three needs.
+The two forms answer two needs.
 
 - `--lib static` suits a C program that links one or more libraries of Anti. They share one runtime, and the C program names `libanti_rt.a` on its link line.
-- `--lib static --bundle-runtime` suits a C program that links one library of Anti and wants one archive to name. It costs the whole runtime inside the archive, 329,158 bytes more in the example, and a second bundled archive does not link.
 - `--lib shared` suits a library loaded by programs that are not built with it, or by another language. Each shared library carries a runtime of its own, its threads and its hash seed.
 
 ### Pitfalls
@@ -1140,7 +1130,6 @@ For a C programmer:
 
 - A `c.char` parameter is `int8_t` in the header, and `*byte` is `uint8_t *`. A `char *` of C passes with a cast.
 - A static library starts its runtime before `main` of the C program, from a constructor of its object. No exported function pays for a start.
-- Two bundled archives in one program do not link. One of them is built without `--bundle-runtime`.
 - A failure Anti cannot report calls `abort()`. The first lines of the header say so.
 
 For a C++ programmer:

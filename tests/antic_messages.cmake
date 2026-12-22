@@ -188,20 +188,7 @@ anti_message(library_exports_nothing_allowed STATUS 0 ANY_OUT
     ARGS ${tools} --lib static -I "${PROJECT}" -o lib.a
          "${PROJECT}/com/example/lib.anti")
 
-# R132 of "Rules of 2026-10-13": an option that does not stand beside the
-# kind of library is refused with its message.
-anti_message(library_shared_bundles_the_runtime STATUS 2
-    FILES com/example/lib.anti "${exporting}"
-    ARGS ${tools} --lib shared --bundle-runtime -I "${PROJECT}" -o lib.so
-         "${PROJECT}/com/example/lib.anti"
-    ERR "antic: --bundle-runtime puts the runtime into a library of --lib static, and a library of --lib shared links it")
-# R150 of "Rules of 2026-10-13": --soname gives a shared library its major
-# version, and an archive has none, so --lib static refuses it.
-anti_message(library_static_with_a_soname STATUS 2
-    FILES com/example/lib.anti "${exporting}"
-    ARGS ${tools} --lib static --soname -I "${PROJECT}" -o lib.a
-         "${PROJECT}/com/example/lib.anti"
-    ERR "antic: --soname gives a library of --lib shared its major version, and a library of --lib static has none")
+# R150 of "Rules of 2026-10-13": --dev does not stand beside a library.
 anti_message(library_static_in_dev_mode STATUS 2
     FILES com/example/lib.anti "${exporting}"
     ARGS ${tools} --lib static --dev -I "${PROJECT}" -o lib.a
@@ -215,33 +202,6 @@ anti_message(library_shared_in_dev_mode STATUS 2
     ARGS ${tools} --lib shared --dev -I "${PROJECT}" -o libone.so
          "${PROJECT}/com/example/lib.anti"
     ERR "antic: --lib shared builds in release mode, without --dev")
-# T445 of docs/audit/tests-findings.md: a library of macOS holds its
-# version as a version of Mach-O, three numbers of at most 65535, 255 and
-# 255, so --soname refuses a version past them before the link.
-anti_message(library_soname_version_past_macos
-    FILES exp.anti "${exporting}"
-    ARGS ${tools} --target macos-arm64 --lib shared --soname
-         --package-version 1.300.0 -o libexp.dylib exp.anti
-    ERR "antic: --soname on macOS takes a version of one to three numbers up to 65535.255.255, not 1.300.0")
-anti_message(library_soname_version_of_four_numbers
-    FILES exp.anti "${exporting}"
-    ARGS ${tools} --target macos-arm64 --lib shared --soname
-         --package-version 1.2.3.4 -o libexp.dylib exp.anti
-    ERR "antic: --soname on macOS takes a version of one to three numbers up to 65535.255.255, not 1.2.3.4")
-anti_message(library_soname_version_with_a_suffix
-    FILES exp.anti "${exporting}"
-    ARGS ${tools} --target macos-arm64 --lib shared --soname
-         --package-version 1.2rc -o libexp.dylib exp.anti
-    ERR "antic: --soname on macOS takes a version of one to three numbers up to 65535.255.255, not 1.2rc")
-anti_message(library_soname_version_without_a_number
-    FILES exp.anti "${exporting}"
-    ARGS ${tools} --target macos-arm64 --lib shared --soname
-         --package-version 1..2 -o libexp.dylib exp.anti
-    ERR "antic: --soname on macOS takes a version of one to three numbers up to 65535.255.255, not 1..2")
-anti_message(library_soname_version_at_the_bound_of_macos STATUS 0
-    FILES exp.anti "${exporting}"
-    ARGS ${tools} --target macos-arm64 --lib shared --soname
-         --package-version 65535.255.255 -o libexp.dylib exp.anti)
 # T447: the native libraries are built for the default level of the target
 # alone, so a static library of anti.regex below it is refused, as a
 # shared library and a program are, by "CPU levels" of
@@ -528,21 +488,6 @@ anti_message(fault_self_directory STATUS 2
     FAULT stat:2:EACCES
     ARGS main.anti
     ERR "antic: linking needs --runtime <dir>, the directory that holds lib/<target>/<level>/")
-# The soname of a library of Linux is a link beside it, platform_symlink of
-# platform.c. Its unlink is the third remove of the run and the link the
-# twelfth open.
-anti_message(fault_soname_not_unlinked
-    FILES exp.anti "${exporting}"
-    FAULT remove:3:EACCES
-    ARGS ${tools} --target linux-x86_64 --lib shared --soname
-         --package-version 1.2.3 -o libexp.so exp.anti
-    ERR "antic: cannot write libexp.so")
-anti_message(fault_soname_not_linked
-    FILES exp.anti "${exporting}"
-    FAULT open:14:EACCES
-    ARGS ${tools} --target linux-x86_64 --lib shared --soname
-         --package-version 1.2.3 -o libexp.so exp.anti
-    ERR "antic: cannot write libexp.so")
 # The linker of the Mac, which xcrun names, platform_capture of
 # platform.c and xcrun of driver_link.c. opt and llc run first.
 if(CMAKE_HOST_APPLE)
@@ -610,32 +555,14 @@ if(CMAKE_HOST_APPLE)
              main.anti
         ERR "antic: the frameworks CoreFoundation, Foundation link for ${HOST} against Apple's SDK, which no package holds and ${RUNTIME}/sysroot/${HOST}/sdk lacks. A Mac keeps the SDK in /Library/Developer/CommandLineTools/SDKs. Run anti sdk export on a Mac and anti sdk import here.")
 endif()
-# --bundle-runtime of a static library of the Mac lists the members of
-# the runtime with llvm-ar, platform_capture of platform.c and
-# extract_runtime of driver_library.c. opt and llc run twice before it.
-if(CMAKE_HOST_APPLE)
-    include("${CMAKE_CURRENT_LIST_DIR}/../tools/cpu-levels.cmake")
-    antic_read_cpu_levels("${CMAKE_CURRENT_LIST_DIR}/../tools/cpu-levels")
-    set(bundled "${RUNTIME}/lib/${HOST}/${ANTIC_CPU_LEVEL_${HOST}}/libanti_rt.a")
-    anti_message(fault_bundle_no_pipe
-        FILES exp.anti "${exporting}"
-        FAULT run:5:EACCES
-        ARGS ${tools} --lib static --bundle-runtime -o libexp.a exp.anti
-        ERR "antic: pipe: Permission denied"
-            "antic: cannot bundle ${bundled}")
-    anti_message(fault_bundle_not_started
-        FILES exp.anti "${exporting}"
-        FAULT run:6:EACCES
-        ARGS ${tools} --lib static --bundle-runtime -o libexp.a exp.anti
-        ERR "antic: cannot run ${RUNTIME}/bin/llvm-ar: Permission denied"
-            "antic: cannot bundle ${bundled}")
-endif()
 # The build id of a program digests the runtime library it links,
 # build_id and digest_file of driver.c, with the fifth open and read of a
 # release build. A library that does not open adds nothing to the digest,
 # and the link that needs it reports it, so a link that then opens it
 # succeeds. A library that opens and does not read stops the build.
 if(CMAKE_HOST_APPLE)
+    set(runtime_library
+        "${RUNTIME}/lib/${HOST}/${ANTIC_CPU_LEVEL_${HOST}}/libanti_rt.a")
     anti_message(fault_runtime_unopened_for_id STATUS 0
         FILES main.anti "${program}"
         FAULT open:7:EACCES
@@ -644,7 +571,7 @@ if(CMAKE_HOST_APPLE)
         FILES main.anti "${program}"
         FAULT read:7:EIO
         ARGS ${tools} main.anti
-        ERR "antic: cannot read ${bundled}")
+        ERR "antic: cannot read ${runtime_library}")
 endif()
 # The licence text of the runtime, which the notice of every program
 # holds, archive_package of driver.c. The open of the text is the fourth

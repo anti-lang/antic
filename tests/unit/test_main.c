@@ -43,7 +43,6 @@ void test_sha256(void);
 void test_arith(void);
 void test_symbols(void);
 void test_float_read(void);
-void test_coff(void);
 void test_toml(void);
 void test_rt_bounds(void);
 void test_fs(void);
@@ -111,7 +110,6 @@ static const struct group groups[] = {
     {"arith", test_arith},
     {"symbols", test_symbols},
     {"float_read", test_float_read},
-    {"coff", test_coff},
     {"toml", test_toml},
     {"rt_bounds", test_rt_bounds},
     {"fs", test_fs},

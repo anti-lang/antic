@@ -38,8 +38,6 @@ static int usage(FILE *out)
           "  --tests              keep the `tests` block,\n"
           "                       which every other build drops\n"
           "  --lib static|shared  write a library for C and its header\n"
-          "  --bundle-runtime     put the runtime into the static library\n"
-          "  --soname             give the shared library the major version\n"
           "  --llvm-ar <path>     the llvm-ar executable\n"
           "  --linker lld|platform  link with lld of the runtime archive, the\n"
           "                       default, or with the platform linker\n"
@@ -277,12 +275,6 @@ static int run(int argc, char **argv, const struct lists *l)
                           kind);
                 return 2;
             }
-            continue;
-        } else if (strcmp(arg, "--bundle-runtime") == 0) {
-            options.bundle_runtime = true;
-            continue;
-        } else if (strcmp(arg, "--soname") == 0) {
-            options.soname = true;
             continue;
         } else if (strcmp(arg, "--llvm-ar") == 0) {
             slot = &options.llvm_ar;

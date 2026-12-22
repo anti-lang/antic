@@ -252,7 +252,6 @@ anti_message(library_without_its_root STATUS 0
 # R159 of "Rules of 2026-10-13" in docs/decisions.md: run builds a program
 # for this machine, and refuses an option of build that makes none.
 foreach(case "target|--target|linux-x86_64" "lib|--lib|static"
-        "bundle_runtime|--bundle-runtime" "soname|--soname"
         "strip_docs|--strip-docs" "llvm_ar|--llvm-ar|llvm-ar")
     string(REPLACE "|" ";" parts "${case}")
     list(POP_FRONT parts name)
@@ -950,14 +949,6 @@ anti_message(versions_do_not_settle
 anti_message(profile_without_release STATUS 2
     ARGS build --profile-generate
     ERR "anti: --profile-generate and --profile-use build a program with --release, without --lib")
-# R157 of "Rules of 2026-10-13" in docs/decisions.md: --soname and
-# --bundle-runtime build a library for C, so each needs --lib.
-anti_message(soname_without_lib STATUS 2
-    ARGS build --soname
-    ERR "anti: --soname builds a library, with --lib")
-anti_message(bundle_runtime_without_lib STATUS 2
-    ARGS build --bundle-runtime
-    ERR "anti: --bundle-runtime builds a library, with --lib")
 # The profile that --profile-use names is a part of the key of the
 # program, program_key of build.c, so a file it cannot read stops the
 # build there.
@@ -1204,13 +1195,6 @@ anti_message(fault_license_text_unread_for_the_notice
     FAULT open:46:EACCES
     ARGS build ${tools}
     ERR "anti: cannot read ./LICENSE")
-# deliver_soname of build.c: the link that dist/ of a Linux library of
-# --soname holds beside the file its soname names, by T099.
-anti_message(fault_soname_link_not_written
-    FILES anti.toml "${manifest_package}" ${app_source} "${library_text}"
-    FAULT open:39:EACCES
-    ARGS build --lib shared --soname --target linux-x86_64 ${tools}
-    ERR "anti: cannot write ./dist/linux-x86_64/dev/libapp.so")
 anti_message(fault_build_directory_not_made
     FILES anti.toml "${manifest_package}" ${app_source} "${app_text}"
     FAULT mkdir:2:EACCES
@@ -1800,7 +1784,7 @@ anti_message(fault_library_project_notice_sources_unread
     ARGS license --project ${tools}
     ERR "anti: cannot read ${RUNTIME}/licenses/sources.txt")
 # A library for C: the compile of the library itself, and the copies of
-# its header and of the file its soname names into dist/.
+# its header and of the library into dist/.
 anti_message(lib_static_release_exports_nothing
     FILES anti.toml "${manifest_package}" ${app_source} "${library_text}"
     ARGS build --lib static --release ${tools}
@@ -1814,16 +1798,16 @@ anti_message(lib_static_memory_checks STATUS 0
     FILES anti.toml "${manifest_package}" ${app_source} "${exporting_text}"
     ANY_OUT
     ARGS build --lib static --memory-checks ${tools})
-anti_message(fault_soname_header_not_copied
+anti_message(fault_shared_header_not_copied
     FILES anti.toml "${manifest_package}" ${app_source} "${library_text}"
     FAULT open:35:EACCES
-    ARGS build --lib shared --soname --target linux-x86_64 ${tools}
+    ARGS build --lib shared --target linux-x86_64 ${tools}
     ERR "anti: cannot write ./dist/linux-x86_64/dev/app.h")
-anti_message(fault_soname_library_not_copied
+anti_message(fault_shared_library_not_copied
     FILES anti.toml "${manifest_package}" ${app_source} "${library_text}"
     FAULT open:37:EACCES
-    ARGS build --lib shared --soname --target linux-x86_64 ${tools}
-    ERR "anti: cannot write ./dist/linux-x86_64/dev/libapp.so.0")
+    ARGS build --lib shared --target linux-x86_64 ${tools}
+    ERR "anti: cannot write ./dist/linux-x86_64/dev/libapp.so")
 # The targets of [targets] that --target all builds, and an antic of the
 # manifest that this antic satisfies.
 anti_message(targets_all_listed STATUS 0

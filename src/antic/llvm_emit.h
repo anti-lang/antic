@@ -43,9 +43,6 @@ struct llvm_emit_options {
     /* The object is no program, so main is an ordinary function there
        and no alias names it as the entry of the runtime. */
     bool no_entry;
-    /* The symbol of the marker member that the object of a bundled
-       Mach-O library refers to, or NULL. */
-    const char *bundle;
 };
 
 /* Append the LLVM IR text of m, laid out for the target by l, to out.
@@ -61,12 +58,6 @@ bool llvm_emit_module(struct text *out, const struct llvm_emit_options *o,
    constant in the section of the format, which no symbol names. */
 void llvm_emit_package(struct text *out, enum target t, const char *bytes,
                        size_t length);
-
-/* Append the text of the marker member of a bundled Mach-O library for
-   target t: the definitions of RUNTIME_BUNDLE_MARKER, which every bundle
-   defines, and of symbol, which the object of this library refers to. */
-void llvm_emit_bundle_marker(struct text *out, enum target t,
-                             const char *symbol);
 
 /* Append to the text of a program or a shared library the notice
    anti_licenses: the bytes and a NUL, in the read-only section. The

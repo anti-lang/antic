@@ -8,7 +8,7 @@ Eddie kept the guards of this note, the guards of
 "Answers of 2026-11-10, second set". Those answers keep every guard that no input
 reaches, and the guards of `sema_const.c`, `sema_expr.c`,
 `sema_generic.c`, `antl_tree.c`, `sema_escape.c`, `whole.c`,
-`whole_tables.c`, `lower_place.c`, `coff.c`, `llvm_emit_call.c`,
+`whole_tables.c`, `lower_place.c`, `llvm_emit_call.c`,
 `build.c`, `lower_stmt.c`, `lower_expr.c`, `lower_desc.c`,
 `platform.c`, `parser_stmt.c`, `types.c`, `patterns.c`, `repo.c`,
 `sema_call.c`, `sema_value.c`, `registry.c`, `header.c`,
@@ -30,7 +30,7 @@ of the checker were checked against the source of
 `docs/reports/2026-11-11-coverage-phase-3b.md`. Those of
 `sema_escape.c`, `whole.c` and `whole_tables.c` were checked against the
 source of `docs/reports/2026-11-11-coverage-phase-3c.md`, and those of
-`lower_place.c`, `coff.c`, `llvm_emit_call.c` and `build.c` against the
+`lower_place.c`, `llvm_emit_call.c` and `build.c` against the
 source of `docs/reports/2026-11-12-coverage-phase-3d.md`. Those of
 `sema_copies.c` were checked against the source of `docs/reports/2026-11-13-coverage-phase-3e.md`, and those
 of the four files of batch 3f against the source of
@@ -116,7 +116,6 @@ Q9 of the report of the second batch.
 | `build_notice` | A package of the module without a name. | The package of the compiled module always has a name. |
 | `write_library` | A lowering that fails while a library file is written. | A library file holds one module, and the checker refuses two signatures of one C function in a module first. |
 | `write_library` and `compile` | A library file of more than 2^32 entries. | No test input holds that many. |
-| `compile` | `--lib shared --bundle-runtime` at the marker of a bundled archive. | R132 refuses the pair before the compile. |
 | `library_interface` | A library file that holds no module of its own name. | antic writes every library file with the module it is named after. |
 | `report_diagnostics` | The count of a warning that is not promoted. | `anti check` alone asks for the counts, and it passes `--warnings-as-errors`, which promotes every warning. |
 
@@ -270,19 +269,6 @@ an error.
 | `const_tree` | A field of a `?T` of the length of `has` with another name. | A `?T` holds the fields `value` and `has` alone. |
 | `lower_location_value` | A position outside a function, and a field of `SourceLocation` that it does not know. | `here` and `fail` stand in a function, and `anti.lang` gives `SourceLocation` its five fields, each of which it names. |
 
-## `src/antic/coff.c`
-
-The join of COFF objects, sorted by batch 3d of the third phase.
-`unit_coff` builds the objects by hand, so every byte a damaged object
-can hold is an input.
-
-| Function | What it guards against | Why no input reaches it |
-|---|---|---|
-| `put_size` | An offset or a size of the joined object past 4 GiB, the refusal of `put_size` at each of its callers. | The objects lie in memory beside the join, which then needs more than 4 GiB more, and no test holds that. |
-| `name_field` | A long name of a section whose `/` and digits do not fit 8 bytes. | The test before it takes offsets up to 9999999 alone, which `/` and 7 digits hold. |
-| `write_symbols` | An auxiliary record of a static symbol outside a section, and an associative selection of a section that is no COMDAT. | `read_comdats` refuses an auxiliary record of a static symbol outside a section, and reads a selection only from a COMDAT. |
-| `coff_join` | A failure of `read_sections`, and a symbol table whose records do not add up to the count. | `read_sections` returns true on every path, and `write_symbols` writes the records that `number_symbols` counted. |
-
 ## `src/antic/llvm_emit_call.c`
 
 The calls, the parameters and the results of the LLVM text, sorted by
@@ -309,7 +295,6 @@ input.
 |---|---|---|
 | `options_key` | Options without the name of a package. | `name_project` names every project, by its manifest or by the path of its root module. |
 | `object_compile` | A licence text that it cannot read, and an object compile that links. | The object of a library file takes no options of the header, and it is the object of a module that the program imports, which holds no `main`, so antic stops at the object with status 3. |
-| `soname_link` | `--soname` on a library that is not shared, and a Linux library without a version. | antic refuses `--soname` beside `--lib static` and without `--package-version`, so the build that asks fails first. |
 | `deliver_notice` | A notice printed by a path dependency. | A path dependency builds with `BUILD_NOTICE_BUILD`. |
 | `root_module` | A project without a module. | The build refuses a `src/` that holds no `.anti` file. |
 | `build_path_dependency`, `build_targets`, `build_command` of `src/anti/main.c` | A host that is no target of Anti. | anti runs on the six hosts of its targets alone. |
@@ -762,14 +747,6 @@ The shared parts of lowering, sorted by batch 3n of the third phase.
 | `name_of_type` | The name of a type without its module. | Its one caller, `lower_agg_of`, asks for the qualified name. |
 | `lower_field_owner` | A field that no class of the chain declares, for which it gives the class itself. | The checker resolved every field that lowering names to a class of the chain. |
 | `lower_struct_of_expr` | An expression without a type. | The checker gives every expression it passes a type. |
-
-## `src/antic/driver_library.c`
-
-The libraries for C, sorted by batch 3n of the third phase.
-
-| Function | What it guards against | Why no input reaches it |
-|---|---|---|
-| `bundle` | `llvm-ar` that `bin/` of the archive lacks. | Its one caller, `build_static`, looks the tool up first and refuses the library without it. |
 
 ## `src/anti/units.c`, `src/anti/bind.c` and `src/anti/doc.c`
 
@@ -1650,8 +1627,6 @@ The line numbers are those of the sources after the batch.
 
 | Function | What it guards against | Why no input reaches it |
 |---|---|---|
-| `add_marker` of `src/antic/driver_library.c`, line 123 | A marker member of a bundled Mach-O archive that opt or llc does not compile. | opt and llc compiled the module and the copy of the package header before it. A fault of the run of the marker alone reaches it, and the number of that run moves with each member of the runtime. |
-| `extract_runtime` of `src/antic/driver_library.c`, line 177 | An empty line in the listing of `llvm-ar t`. | llvm-ar writes the name of each member on a line of its own and no empty line. |
 | `dsym_has_lines` of `src/antic/driver_link.c`, line 820 | A row of the line table of the dSYM whose file the table of the files lacks. | dsymutil writes the file of every row it copies into the table. |
 
 ## The sides of batch 3bf
@@ -1669,10 +1644,9 @@ names of `llvm_emit.c` that no C name spells are taken by
 
 | Function | What it guards against | Why no input reaches it |
 |---|---|---|
-| `plain_name` of `src/antic/llvm_emit.c`, line 27 | An empty name. | Each name the text writes holds a byte: the symbol of a function or a global, which `target_c_symbol` or `target_mangle` of `src/antic/target.c` writes from a name of the IR, the constructor `anti_rt_init` and the marker of a bundle, which `driver_bundle_marker` of `src/antic/driver_library.c` starts with its prefix. |
+| `plain_name` of `src/antic/llvm_emit.c`, line 27 | An empty name. | Each name the text writes holds a byte: the symbol of a function or a global, which `target_c_symbol` or `target_mangle` of `src/antic/target.c` writes from a name of the IR, and the constructor `anti_rt_init`. |
 | `text_symbol` of `src/antic/llvm_emit.c`, line 73 | A symbol of Mach-O without its leading `_`. | `target_c_symbol` and `target_mangle` of `src/antic/target.c` write `_` before every symbol of Mach-O. |
 | `declaration` of `src/antic/llvm_emit.c`, line 447 | A declaration whose signature fails. | `llvm_emit_signature` of `src/antic/llvm_emit_call.c` fails after a failure of the frame alone. A declaration lays out no frame, and the loop of the functions stops at the first failure before it. |
-| `roots` of `src/antic/llvm_emit.c`, line 657 | The notice of a program beside the marker of a bundle. | The marker stands in a static library of Mach-O alone, and `driver.c` writes no notice into a static library. |
 | `roots` of `src/antic/llvm_emit.c`, line 679 | A C function that the program reaches by name. | `memcheck.c` marks by name the hook of the options of AddressSanitizer alone, which it defines. |
 
 ## The sides of batch 3bg
@@ -1931,8 +1905,7 @@ neither file. Each file misses two sides, and each side is a guard.
   the report of batch 3b did not sort.
 - The sides of a condition in `sema_escape.c`, `whole.c` and
   `whole_tables.c` that the report of batch 3c did not sort.
-- The sides of a condition in `lower_place.c`, `coff.c`,
-  `llvm_emit_call.c` and `build.c` that the report of batch 3d did not
+- The sides of a condition in `lower_place.c`, `llvm_emit_call.c` and `build.c` that the report of batch 3d did not
   sort.
 - The sides of a condition in `sema_copies.c` that the report of batch 3e
   did not sort.

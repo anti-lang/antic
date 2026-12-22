@@ -8,8 +8,7 @@
    link of a program: the facts of the target, Apple's SDK, the Windows
    paths and the native libraries. driver_search.c finds the library files
    of the imports and loads them in order. driver_library.c writes a
-   library for C: the joined COFF objects, the bundled runtime and the
-   copy of the package header. No other file includes this one. */
+   library for C and the copy of the package header. No other file includes this one. */
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -31,10 +30,6 @@ struct extras {
     struct text name;
     struct text header;
     struct text package;
-    /* The symbol anti_rt_bundle_<package> that the library object of a
-       bundled Mach-O library refers to and its marker member defines.
-       Empty in every other build. */
-    struct text marker;
     struct text notice;
     struct text exports;
     /* The program holds `anti.regex`, so the link adds PCRE2. */
@@ -190,10 +185,6 @@ bool driver_load_libraries(const struct paths *paths, const char *module,
 
 /* driver_library.c */
 
-/* Append the symbol of the marker of the bundled library of package:
-   RUNTIME_BUNDLE_MARKER, an underscore and the name, with an underscore
-   for each byte that is no letter and no digit. */
-void driver_bundle_marker(struct text *out, const char *package);
 bool driver_build_c_library(const struct options *o, const char *object,
                             const char *base, const struct extras *extras);
 

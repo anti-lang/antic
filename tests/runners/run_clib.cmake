@@ -7,10 +7,10 @@
 #   SOURCES   tests/clib
 #   HEADERS   tests/clib/headers, with the headers antic must write
 #   WORK      a directory for the output
-#   CASE      static, shared, exports, two, loader, header, bundle, twice,
+#   CASE      static, shared, exports, two, loader, header,
 #             failing, tuples, names,
 #             optional, forms, views,
-#             never, never_cpp, ctypes, ctypes_shared, ctypes_bundle,
+#             never, never_cpp, ctypes, ctypes_shared,
 #             tight, tight_aligned, wide, callbacks, forged_notice,
 #             doc_close, constant_names, tuple_names, keyword_names,
 #             type_order, error_in_field, error_in_pointer,
@@ -22,8 +22,7 @@
 #   TARGET    the target of this host, or with CROSS the Windows target
 #   LLVM_OBJDUMP  llvm-objdump, which lists the symbols of the runtime
 #   CROSS     ON for a target of another host. The case builds and links
-#             the programs and runs none, and only bundle and twice have
-#             one.
+#             the programs and runs none, and only static has one.
 #   SYSROOT   ON for a macOS target whose C programs compile and link
 #             against the sysroot of the runtime archive, on every host
 #   OPTIONS   further options of antic, with | between them
@@ -239,7 +238,9 @@ if(CASE STREQUAL "static")
     separate_arguments(inputs UNIX_COMMAND "${inputs}")
     program("${dir}/roundtrip${EXE}" OPTIONS -I "${dir}"
             SOURCES "${SOURCES}/roundtrip.c" INPUTS ${inputs})
-    expect_output("${dir}/roundtrip${EXE}" "${SOURCES}/roundtrip.expected")
+    if(NOT CROSS)
+        expect_output("${dir}/roundtrip${EXE}" "${SOURCES}/roundtrip.expected")
+    endif()
 elseif(CASE STREQUAL "failing")
     # Two `may fail` functions cross to C as `?*Error f(args, R *out)`, and
     # the header says in a comment that each may fail.
@@ -420,16 +421,12 @@ elseif(CASE STREQUAL "names")
             INPUTS "${library_file}" "${runtime_library}")
     expect_output("${dir}/names${EXE}" "${SOURCES}/names.expected")
 elseif(CASE MATCHES "^ctypes")
-    # Every C type Anti names, in a library built three ways: as an
-    # archive beside the runtime, as a shared library and as an archive
-    # that bundles the runtime. One C program calls each build and prints
+    # Every C type Anti names, in a library built two ways: as an
+    # archive beside the runtime and as a shared library. One C program calls each build and prints
     # the same lines.
     if(CASE STREQUAL "ctypes_shared")
         library(ctypes shared "${dir}")
         set(inputs "${library_link}")
-    elseif(CASE STREQUAL "ctypes_bundle")
-        library(ctypes static "${dir}" --bundle-runtime)
-        set(inputs "${library_file}")
     else()
         library(ctypes static "${dir}")
         string(STRIP "${tool_stdout}" line)
@@ -520,88 +517,9 @@ elseif(CASE STREQUAL "header")
                 "${SOURCES}/shapes.c")
     tool_run("" ${CXX} -std=c++17 -I "${dir}" -fsyntax-only
                 "${SOURCES}/shapes.cpp")
-elseif(CASE STREQUAL "bundle")
-    library(geo static "${dir}" --bundle-runtime)
-    set(geo "${library_file}")
-    expect_header("${dir}/geo.h" geo.bundle.h)
-    string(STRIP "${tool_stdout}" line)
-    # The driver puts the system libraries of the target on the line, and
-    # a Linux program links pthread and the maths library.
-    set(system "")
-    if("${TARGET}" MATCHES "^linux-")
-        set(system " -lpthread -lm")
-    endif()
-    if(NOT line STREQUAL "${LEAD}${geo}${system}")
-        message(FATAL_ERROR "unexpected link line: ${line}")
-    endif()
-    # A C program links the bundled library and nothing else of Anti,
-    # and runs on the runtime inside it.
-    program("${dir}/roundtrip${EXE}" OPTIONS -I "${dir}"
-            SOURCES "${SOURCES}/roundtrip.c" INPUTS "${geo}")
-    if(NOT CROSS)
-        expect_output("${dir}/roundtrip${EXE}" "${SOURCES}/roundtrip.expected")
-    endif()
-    # Two bundled libraries of ELF or COFF in one program. A Mach-O bundle
-    # is an archive, whose duplicate is the marker that the case twice
-    # reads.
-    if(NOT "${TARGET}" MATCHES "^macos-")
-        library(other static "${dir}" --bundle-runtime)
-        if("${TARGET}" MATCHES "^windows-")
-            tool_run("" ${CC} -I "${dir}" -c "${SOURCES}/twolibs.c"
-                        -o "${dir}/two_bundled.o")
-            execute_process(
-                COMMAND "${LLD_LINK}" ${WINDOWS_LINK}
-                        "/OUT:${dir}/two_bundled${EXE}" "${dir}/two_bundled.o"
-                        "${geo}" "${library_file}" ${ANTIC_WINDOWS_LIBRARIES}
-                RESULT_VARIABLE status OUTPUT_VARIABLE out ERROR_VARIABLE err
-                ENCODING NONE)
-        else()
-            execute_process(
-                COMMAND ${CC} -I "${dir}" "${SOURCES}/twolibs.c" "${geo}"
-                        "${library_file}" ${LINK} -o "${dir}/two_bundled${EXE}"
-                RESULT_VARIABLE status OUTPUT_VARIABLE out ERROR_VARIABLE err
-                ENCODING NONE)
-        endif()
-        if(status EQUAL 0 OR NOT "${out}${err}" MATCHES "duplicate symbol|multiple definition")
-            message(FATAL_ERROR "two bundled runtimes linked: ${status}\n${out}${err}")
-        endif()
-        # One of the duplicates is a symbol that the runtime library defines,
-        # and not only one that antic writes into the library object. Every
-        # linker spells a duplicate its own way, and llvm-objdump lists a
-        # definition of COFF, ELF and Mach-O each its own way. ld64.lld names
-        # a Mach-O symbol without the underscore that llvm-objdump prints.
-        file(GLOB runtime_libraries "${RUNTIME}/lib/${TARGET}/*/${RUNTIME_LIBRARY}")
-        list(GET runtime_libraries 0 runtime_library)
-        set(linked "${out}${err}")
-        tool_run("" "${LLVM_OBJDUMP}" --syms "${runtime_library}")
-        set(defined "${tool_stdout}")
-        set(spelled "(duplicate symbol:? '?|multiple definition of `)")
-        string(REGEX MATCHALL "${spelled}[^' \n]+" reported "${linked}")
-        set(runtime_duplicate "")
-        foreach(item IN LISTS reported)
-            string(REGEX REPLACE "^${spelled}" "" name "${item}")
-            string(REGEX REPLACE "([][+.*()^$?|\\])" "\\\\\\1" pattern "${name}")
-            if(defined MATCHES "(\\(sec +[1-9][0-9]*\\)\\(fl 0x[0-9a-f]+\\)\\(ty +[0-9a-f]+\\)\\(scl +2\\) \\(nx [0-9]+\\) 0x[0-9a-f]+ |\n[0-9a-f]+ g [^\n]*[ \t])_?${pattern}\r?\n")
-                set(runtime_duplicate "${name}")
-                break()
-            endif()
-        endforeach()
-        if(runtime_duplicate STREQUAL "")
-            message(FATAL_ERROR "no duplicate is a symbol of the runtime\n${linked}")
-        endif()
-    endif()
-    # A library that reads the notice links against the stub of the bundle
-    # and reports an empty notice.
-    library(notice static "${dir}/notice" --bundle-runtime)
-    program("${dir}/notice/notice${EXE}" OPTIONS -I "${dir}/notice"
-            SOURCES "${SOURCES}/notice.c" INPUTS "${library_file}")
-    if(NOT CROSS)
-        expect_printed("0\n" "${dir}/notice/notice${EXE}")
-    endif()
 elseif(CASE STREQUAL "notice_static")
     # A library that reads the notice links with the line antic prints for
-    # it, without the runtime bundled, and reports an empty notice as a
-    # bundled one does.
+    # it, and reports an empty notice.
     library(notice static "${dir}")
     string(STRIP "${tool_stdout}" line)
     string(REPLACE "${LEAD}" "" inputs "${line}")
@@ -611,8 +529,8 @@ elseif(CASE STREQUAL "notice_static")
     expect_printed("0\n" "${dir}/notice${EXE}")
 elseif(CASE STREQUAL "options_static")
     # A library that asks the options of the runtime for the count of the
-    # worker pool links with the line antic prints for it, without the
-    # runtime bundled, and gets 0, since no command line of Anti names one.
+    # worker pool links with the line antic prints for it, and gets
+    # 0, since no command line of Anti names one.
     library(options static "${dir}")
     string(STRIP "${tool_stdout}" line)
     string(REPLACE "${LEAD}" "" inputs "${line}")
@@ -620,58 +538,6 @@ elseif(CASE STREQUAL "options_static")
     program("${dir}/options${EXE}" OPTIONS -I "${dir}"
             SOURCES "${SOURCES}/options.c" INPUTS ${inputs})
     expect_printed("0\n" "${dir}/options${EXE}")
-elseif(CASE STREQUAL "twice")
-    # Two bundled libraries of a macOS target in one C program. A Mach-O
-    # bundle is an archive: the library object, the members of the runtime
-    # library without the one of src/rt/start.c, and a marker member. The
-    # library object refers to anti_rt_bundle_<package> of its own marker
-    # member, so the link loads the marker of each bundle, and each
-    # defines anti_rt_bundle, which ld64.lld reports as a duplicate.
-    if(NOT MACOS_LINK)
-        message(FATAL_ERROR "the case twice takes a macOS target and SYSROOT")
-    endif()
-    library(geo static "${dir}" --bundle-runtime)
-    set(geo "${library_file}")
-    library(other static "${dir}" --bundle-runtime)
-    tool_run("" "${LLVM_AR}" t "${geo}")
-    string(REPLACE "\r" "" listed "\n${tool_stdout}")
-    foreach(member geo.o geo.bundle.o geo.package.o anti_rt_license_stub.o
-            init.o text.o)
-        if(NOT listed MATCHES "\n${member}\n")
-            message(FATAL_ERROR "${geo} holds no ${member}:${listed}")
-        endif()
-    endforeach()
-    foreach(member start.o license.o geo.bundled.o)
-        if(listed MATCHES "\n${member}\n")
-            message(FATAL_ERROR "${geo} holds ${member}:${listed}")
-        endif()
-    endforeach()
-    # The marker member defines both names, and the library object leaves
-    # the one of its package undefined.
-    tool_run("" "${LLVM_OBJDUMP}" --syms "${geo}")
-    string(REPLACE "\r" "" symbols "${tool_stdout}")
-    foreach(defined _anti_rt_bundle _anti_rt_bundle_com_example_geo)
-        if(NOT symbols MATCHES "\n[0-9a-f]+ g [^\n]*[ \t]${defined}\n")
-            message(FATAL_ERROR "${geo} defines no ${defined}\n${symbols}")
-        endif()
-    endforeach()
-    if(NOT symbols MATCHES "\\*UND\\* _anti_rt_bundle_com_example_geo\n")
-        message(FATAL_ERROR "the library object of ${geo} names no marker\n"
-                            "${symbols}")
-    endif()
-    tool_run("" ${CC} -I "${dir}" -c "${SOURCES}/twolibs.c" -o "${dir}/twolibs.o")
-    execute_process(
-        COMMAND "${LD64}" ${MACOS_LINK} "${dir}/twolibs.o" "${geo}"
-                "${library_file}" -o "${dir}/two_bundled"
-        RESULT_VARIABLE status OUTPUT_VARIABLE out ERROR_VARIABLE err
-        ENCODING NONE)
-    string(REPLACE "\r" "" linked "${out}${err}")
-    if(status EQUAL 0 OR EXISTS "${dir}/two_bundled")
-        message(FATAL_ERROR "two bundled runtimes linked: ${status}\n${linked}")
-    endif()
-    if(NOT linked MATCHES "duplicate symbol: _?anti_rt_bundle\n>>> defined in [^\n]*libgeo\\.a\\(geo\\.bundle\\.o\\)\n>>> defined in [^\n]*libother\\.a\\(other\\.bundle\\.o\\)\n")
-        message(FATAL_ERROR "ld64.lld reports no duplicate marker\n${linked}")
-    endif()
 else()
     message(FATAL_ERROR "unknown CASE ${CASE}")
 endif()

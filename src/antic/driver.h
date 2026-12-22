@@ -76,8 +76,6 @@ struct options {
        sees it and no object or `.antl` carries it. */
     bool tests;
     enum { LIB_NONE, LIB_STATIC, LIB_SHARED } lib; /* --lib static|shared */
-    bool bundle_runtime;        /* --bundle-runtime, with --lib static. */
-    bool soname;                /* --soname, with --lib shared. */
     /* --llvm-ar. NULL: llvm-ar of bin/ of the runtime archive, refused
        as opt is when the archive lacks it. */
     const char *llvm_ar;

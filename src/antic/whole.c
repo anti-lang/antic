@@ -599,12 +599,9 @@ void whole_program(struct ir_module *program,
        it. */
     ir_reach(program, options->entry, false, &reach);
     if (whole_reads_registry(program, &reach) || partial) {
-        whole_write_registry(program, true);
-    } else if (options->bundled) {
-        whole_write_registry(program, false);
+        whole_write_registry(program);
     }
-    backtrace = whole_asks_backtrace(program, &reach) || options->bundled ||
-                partial;
+    backtrace = whole_asks_backtrace(program, &reach) || partial;
     if (backtrace) {
         whole_write_backtrace_default(program, options->release);
     }

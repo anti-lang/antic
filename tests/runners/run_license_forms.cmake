@@ -409,15 +409,6 @@ if(FORM STREQUAL "archive")
         expect_same_text("anti license --from-archive ${archive}"
                          "${expected}" "${out}")
     endforeach()
-    # An archive that bundles the runtime keeps the header as a member.
-    anti_output("anti build --lib static --bundle-runtime" "${WORK}/shapes"
-                out build --lib static --bundle-runtime --target macos-arm64
-                ${tools})
-    anti_output("anti license --from-archive of a bundle" "${WORK}" out
-                license --from-archive
-                "${WORK}/shapes/dist/macos-arm64/dev/libshapes.a")
-    expect_same_text("anti license --from-archive of a bundle" "${expected}"
-                     "${out}")
     # A file that is no archive, and an archive without a package header.
     run_anti("${WORK}" status out err license --from-archive
              "${FIXTURE}/shapes/LICENSE")

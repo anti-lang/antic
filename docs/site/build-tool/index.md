@@ -30,8 +30,8 @@ The table holds every command that `anti --help` lists, and the test `build_tool
 |---|---|
 | `anti new <name>` | Create a project with the default layout and a starter `anti.toml` |
 | `anti build [--release] [--target <t>\|all] [--offline] [--strip-docs] [--cpu <level>] [--memory-checks] [--lto full\|thin\|none]` | Resolve, fetch, compile and link, in dev mode by default |
-| `anti build --lib static [--bundle-runtime]` | Static library and header, then print the link line |
-| `anti build --lib shared [--soname]` | Shared library and header, with an import library on Windows |
+| `anti build --lib static` | Static library and header, then print the link line |
+| `anti build --lib shared` | Shared library and header, with an import library on Windows |
 | `anti run [--release] [--no-memory-checks] [-- <argument>...]` | Build for the host, with the memory checks in dev mode, then run the program with the arguments after `--` |
 | `anti test [--release] [--no-memory-checks] <file.anti>...` | Compile each module with its `tests` block, write a runner and run it |
 | `anti check [--targets all]` | Front end and formatting |
@@ -322,7 +322,7 @@ The option `--lib` of `anti build` turns a library project into a library for C.
 | `macos-*` | `lib<name>.a` | `lib<name>.dylib` |
 | `windows-*` | `<name>.lib` | `<name>.dll` and the import library `<name>.lib` |
 
-A static library holds no runtime. The tool prints the command line that links a C program with the archive and the `libanti_rt.a` of the target and its level. The option `--bundle-runtime` puts the runtime into the archive, and the printed line then names the archive alone. A shared library links the runtime in. The glue of `anti.regex` and PCRE2 are never in the archive. The printed line of a library that imports `anti.regex` names the archives `anti_rt_regex` and `pcre2-8` of `lib/<target>/` of the package after the library, before the runtime.
+A static library holds no runtime. The tool prints the command line that links a C program with the archive and the `libanti_rt.a` of the target and its level. A shared library links the runtime in. The glue of `anti.regex` and PCRE2 are never in the archive. The printed line of a library that imports `anti.regex` names the archives `anti_rt_regex` and `pcre2-8` of `lib/<target>/` of the package after the library, before the runtime.
 
 A dev build of the library project `com.example.geo` for macos-arm64 prints this line, with the path of the package in place of `<package>`.
 
@@ -330,13 +330,13 @@ A dev build of the library project `com.example.geo` for macos-arm64 prints this
 cc main.c ./build/macos-arm64/dev/libgeo.a <package>/lib/macos-arm64/armv8.5/libanti_rt.a
 ```
 
-With `--bundle-runtime` after `--lib static`, the same build prints `cc main.c ./build/macos-arm64/dev/libgeo.a`. For a Windows target the line names the libraries alone, with no compiler and no `main.c`, since a C compiler of Windows takes them in its own syntax.
+For a Windows target the line names the libraries alone, with no compiler and no `main.c`. A C compiler of Windows takes them in its own syntax.
 
-The option `--soname` writes the version from `anti.toml` into a shared library. On Linux the file is `lib<name>.so.<major>` with a `lib<name>.so` symlink, and on macOS the compatibility version and the current version carry it. Windows has no equivalent, and without the option a library carries no version. Every library of macOS has the install name `@rpath/<file name>`, with the option and without it, so a program that links one names its directory with `-rpath`. The major version is the compatibility version, and a change to any exported signature or struct requires a new major version. The shared library of `com.example.geo` at version 0.1.0 names these, as llvm-objdump prints them.
+A shared library carries no version. Every library of macOS has the install name `@rpath/<file name>`. A program that links one names its directory with `-rpath`. The shared library of `com.example.geo` names these, as llvm-objdump prints them.
 
 ```text
 dist/macos-arm64/dev/libgeo.dylib:
-	@rpath/libgeo.dylib (compatibility version 0.0.0, current version 0.1.0)
+	@rpath/libgeo.dylib (compatibility version 0.0.0, current version 0.0.0)
 	/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1356.0.0)
 ```
 

@@ -35,8 +35,8 @@ static int usage(FILE *out)
     fputs("usage: anti new <name>\n"
           "       anti build [--release] [--target <t>|all] [--offline]\n"
           "                  [--strip-docs] [--cpu <level>] [--memory-checks]\n"
-          "                  [--lib static|shared] [--bundle-runtime]\n"
-          "                  [--soname] [--runtime <dir>] [--llvm-ar <path>]\n"
+          "                  [--lib static|shared]\n"
+          "                  [--runtime <dir>] [--llvm-ar <path>]\n"
           "                  [--profile-generate]\n"
           "                  [--profile-use <file>] [--lto full|thin|none]\n"
           "       anti run [--release] [--cpu <level>] [--offline]\n"
@@ -300,10 +300,6 @@ static int build_options(int argc, char **argv, int from,
             request.profile_use = argv[++i];
         } else if (strcmp(argv[i], "--lto") == 0 && i + 1 < argc) {
             request.lto = argv[++i];
-        } else if (strcmp(argv[i], "--bundle-runtime") == 0) {
-            request.bundle_runtime = true;
-        } else if (strcmp(argv[i], "--soname") == 0) {
-            request.soname = true;
         } else if (strcmp(argv[i], "--target") == 0 && i + 1 < argc) {
             request.target = argv[++i];
         } else if (strcmp(argv[i], "--cpu") == 0 && i + 1 < argc) {
@@ -330,8 +326,6 @@ static int build_options(int argc, char **argv, int from,
     if (request.run) {
         const char *refused = request.target != NULL      ? "--target"
                               : request.lib != BUILD_PROGRAM ? "--lib"
-                              : request.bundle_runtime   ? "--bundle-runtime"
-                              : request.soname           ? "--soname"
                               : request.strip_docs       ? "--strip-docs"
                               : request.llvm_ar != NULL  ? "--llvm-ar"
                                                          : NULL;
@@ -364,16 +358,6 @@ static int build_options(int argc, char **argv, int from,
     if (request.lto != NULL &&
         (!request.release || request.lib != BUILD_PROGRAM)) {
         say_anti("--lto builds a program with --release, without --lib\n");
-        return 2;
-    }
-    /* R157 of "Rules of 2026-10-13": both options shape a library for C,
-       and a program would pass them by. */
-    if (request.soname && request.lib == BUILD_PROGRAM) {
-        say_anti("--soname builds a library, with --lib\n");
-        return 2;
-    }
-    if (request.bundle_runtime && request.lib == BUILD_PROGRAM) {
-        say_anti("--bundle-runtime builds a library, with --lib\n");
         return 2;
     }
     *out = request;

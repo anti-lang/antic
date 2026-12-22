@@ -1,6 +1,6 @@
 /* The C header antic writes for a library: the structs, unions,
    constants and functions it exports, the tuples of an exported
-   signature, a bundled archive, the functions of a struct and the include
+   signature, the functions of a struct and the include
    guard. */
 
 #include "../binary_stdio.h"
@@ -18,7 +18,7 @@
 /* Check source as module path, make its interface and write the header
    that antic writes for it into out. Returns false when the source does
    not check. */
-static bool header_text(const char *path, const char *source, bool bundled,
+static bool header_text(const char *path, const char *source,
                         struct text *out)
 {
     struct checked c;
@@ -35,7 +35,7 @@ static bool header_text(const char *path, const char *source, bool bundled,
     } else if (ok) {
         sema_interface(c.module, path, &c.arena, &iface);
         ifaces[0] = &iface;
-        header_write(out, "geo", ifaces, 1, bundled);
+        header_write(out, "geo", ifaces, 1);
     }
     checked_release(&c);
     return ok;
@@ -43,12 +43,12 @@ static bool header_text(const char *path, const char *source, bool bundled,
 
 /* Check source as module path, make its interface and compare the header
    that antic writes for it. */
-static void header_of(const char *path, const char *source, bool bundled,
+static void header_of(const char *path, const char *source,
                       const char *expected)
 {
     struct text out = {0};
 
-    if (header_text(path, source, bundled, &out)) {
+    if (header_text(path, source, &out)) {
         CHECK_STR(text_cstr(&out), expected);
     }
     text_free(&out);
@@ -65,7 +65,7 @@ static void element_names(void)
                     "export struct Shape { side: i32 }\n"
                     "export fn pair(c: (Color, i64), s: ?Shape,"
                     " b: (*Shape, i64)) -> i64 { return c.1 + b.1; }\n",
-                    false, &out)) {
+                    &out)) {
         CHECK(strstr(text_cstr(&out),
                      "int64_t pair(struct anti_tuple_5Color_int c, "
                      "struct anti_opt_5Shape s, "
@@ -87,7 +87,7 @@ static void optional_lengths(void)
                     "export struct slice_int { n: i64 }\n"
                     "export fn pick(a: ?slice_int, c: ?i32) -> i64"
                     " { return 0; }\n",
-                    false, &out)) {
+                    &out)) {
         CHECK(strstr(text_cstr(&out),
                      "int64_t pick(struct anti_opt_9slice_int a, "
                      "struct anti_opt_i32 c);\n") != NULL);
@@ -113,7 +113,7 @@ static void body_functions(void)
                     " fn hidden(self) { } }\n"
                     "pub class Box { pub n: i64,"
                     " pub fn shown(self) -> i64 { return self.n; } }\n",
-                    false, &out)) {
+                    &out)) {
         CHECK(strstr(text_cstr(&out),
                      "void Account_deposits(Account * /* non-null */ self, "
                      "int64_t n);\n") != NULL);
@@ -136,7 +136,7 @@ static void header_orders(const char *source, const char *before,
     const char *first;
     const char *second;
 
-    if (header_text("com.example.geo", source, false, &out)) {
+    if (header_text("com.example.geo", source, &out)) {
         first = strstr(text_cstr(&out), before);
         second = strstr(text_cstr(&out), text);
         CHECK(first != NULL && second != NULL && first < second);
@@ -195,7 +195,7 @@ static void guard_names(void)
     if (c.ok) {
         sema_interface(c.module, "com.example.geo", &c.arena, &iface);
         ifaces[0] = &iface;
-        header_write(&out, "Geo-3", ifaces, 1, false);
+        header_write(&out, "Geo-3", ifaces, 1);
         CHECK(strstr(text_cstr(&out), "#ifndef GEO_3_H\n#define GEO_3_H\n") !=
               NULL);
     }
@@ -232,7 +232,6 @@ void test_header(void)
               "    return default;\n"
               "}\n"
               "pub fn hidden() -> int { return 1; }\n",
-              false,
               "/* geo.h, the C interface of com.example.geo, written by antic.\n"
               "   Do not edit. A failure that Anti cannot report calls abort(). */\n"
               "#ifndef GEO_H\n"
@@ -324,7 +323,6 @@ void test_header(void)
               "    return (v, k);\n"
               "}\n"
               "export fn first(p: (int, int)) -> int { return p.0; }\n",
-              false,
               "/* geo.h, the C interface of com.example.geo, written by antic.\n"
               "   Do not edit. A failure that Anti cannot report calls abort(). */\n"
               "#ifndef GEO_H\n"
@@ -362,34 +360,6 @@ void test_header(void)
               "struct anti_tuple_int_int divmod(int64_t a, int64_t b);\n"
               "struct anti_tuple_4Vec2_f32 scaled(Vec2 v, float k);\n"
               "int64_t first(struct anti_tuple_int_int p);\n"
-              "\n"
-              "#ifdef __cplusplus\n"
-              "}\n"
-              "#endif\n"
-              "\n"
-              "#endif\n");
-    /* A bundled archive carries the runtime, and two in one program
-       define it twice. */
-    header_of("com.example.geo", "export fn one() -> int { return 1; }\n", true,
-              "/* geo.h, the C interface of com.example.geo, written by antic.\n"
-              "   Do not edit. A failure that Anti cannot report calls abort().\n"
-              "   The archive holds the Anti runtime. Link only one archive\n"
-              "   with a bundled runtime into a program. */\n"
-              "#ifndef GEO_H\n"
-              "#define GEO_H\n"
-              "\n"
-              "#include <stdbool.h>\n"
-              "#include <stddef.h>\n"
-              "#include <stdint.h>\n"
-              "\n"
-              "#ifdef __cplusplus\n"
-              "#define ANTI_ALIGNAS(n) alignas(n)\n"
-              "extern \"C\" {\n"
-              "#else\n"
-              "#define ANTI_ALIGNAS(n) _Alignas(n)\n"
-              "#endif\n"
-              "\n"
-              "int64_t one(void);\n"
               "\n"
               "#ifdef __cplusplus\n"
               "}\n"

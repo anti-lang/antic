@@ -473,7 +473,6 @@ add_executable(antic_unit_tests
     unit/test_arith.c
     unit/test_symbols.c
     unit/test_float_read.c
-    unit/test_coff.c
     unit/test_memcheck.c
     unit/test_units.c
     unit/test_llvm_run.c
@@ -2497,10 +2496,10 @@ add_test(NAME float_digits
         "-DLLVM_AR=${ANTIC_LLVM_AR}"
         "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/float_digits"
         -P "${ANTIC_RUNNERS}/run_float_digits.cmake")
-foreach(case static shared exports two loader header bundle
+foreach(case static shared exports two loader header
         failing tuples names
         optional forms views never never_cpp ctypes
-        ctypes_shared ctypes_bundle tight tight_aligned wide callbacks
+        ctypes_shared tight tight_aligned wide callbacks
         forged_notice doc_close constant_names tuple_names keyword_names
         type_order error_in_field error_in_pointer error_in_tuple
         error_in_optional
@@ -2529,15 +2528,30 @@ foreach(case static shared exports two loader header bundle
     set_tests_properties(clib_${case} PROPERTIES
         SKIP_REGULAR_EXPRESSION "SKIP: ")
 endforeach()
-# Two bundled libraries of each Windows target on every host. The pinned
+# A static library of each target of Windows on every host. The pinned
 # clang compiles the C program for the target and lld-link links it, and
-# nothing runs.
+# nothing runs. A static library of each macOS target on every host. The
+# pinned clang compiles the C program against the sysroot of the runtime
+# archive and ld64.lld links it, as antic links an Anti program. A Mac runs
+# it, the one of macos-x86_64 under Rosetta at v1, and every other host
+# links it alone.
 if(ANTIC_LLVM_AR AND CMAKE_C_COMPILER_ID MATCHES "Clang")
-    foreach(target windows-x86_64 windows-arm64)
-        if(target STREQUAL ANTIC_HOST_TARGET)
+    foreach(target windows-x86_64 windows-arm64 macos-arm64 macos-x86_64)
+        set(cross ON)
+        set(sysroot OFF)
+        set(options "")
+        if(target MATCHES "^macos-")
+            set(sysroot ON)
+        elseif(target STREQUAL ANTIC_HOST_TARGET)
             continue()
         endif()
-        add_test(NAME clib_bundle_${target}
+        if(target STREQUAL ANTIC_HOST_TARGET)
+            set(cross OFF)
+        elseif(target STREQUAL ANTIC_EMULATED_TARGET)
+            set(cross OFF)
+            set(options "--cpu|v1")
+        endif()
+        add_test(NAME clib_static_${target}
             COMMAND "${CMAKE_COMMAND}"
                 "-DANTIC=$<TARGET_FILE:antic>"
                 "-DLLVM_AR=${ANTIC_LLVM_AR}"
@@ -2545,59 +2559,17 @@ if(ANTIC_LLVM_AR AND CMAKE_C_COMPILER_ID MATCHES "Clang")
                 "-DSOURCES=${CMAKE_CURRENT_SOURCE_DIR}/clib"
                 "-DHEADERS=${CMAKE_CURRENT_SOURCE_DIR}/clib/headers"
                 "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/clib-${target}"
-                "-DCASE=bundle"
+                "-DCASE=static"
                 "-DCC=${CMAKE_C_COMPILER}"
                 "-DCXX=${CMAKE_C_COMPILER}"
                 "-DTARGET=${target}"
+                "-DOPTIONS=${options}"
                 "-DLLVM_OBJDUMP=${ANTIC_RUNTIME_OBJDUMP}"
-                -DCROSS=ON
+                -DSYSROOT=${sysroot}
+                -DCROSS=${cross}
                 -P "${ANTIC_RUNNERS}/run_clib.cmake")
-        set_tests_properties(clib_bundle_${target} PROPERTIES
+        set_tests_properties(clib_static_${target} PROPERTIES
             SKIP_REGULAR_EXPRESSION "SKIP: ")
-    endforeach()
-endif()
-
-# A bundled library of each macOS target on every host. The pinned clang
-# compiles the C programs against the sysroot of the runtime archive and
-# ld64.lld links them, as antic links an Anti program. A Mac runs them,
-# the ones of macos-x86_64 under Rosetta at v1, and every other host
-# links them alone. clib_bundle_twice_<target> links two bundled libraries
-# into one program and expects the duplicate symbol of their markers.
-if(ANTIC_LLVM_AR AND CMAKE_C_COMPILER_ID MATCHES "Clang")
-    foreach(target macos-arm64 macos-x86_64)
-        set(cross ON)
-        set(options "")
-        if(target STREQUAL ANTIC_HOST_TARGET)
-            set(cross OFF)
-        elseif(target STREQUAL ANTIC_EMULATED_TARGET)
-            set(cross OFF)
-            set(options "--cpu|v1")
-        endif()
-        foreach(case bundle twice)
-            set(name clib_bundle_${target})
-            if(case STREQUAL "twice")
-                set(name clib_bundle_twice_${target})
-            endif()
-            add_test(NAME ${name}
-                COMMAND "${CMAKE_COMMAND}"
-                    "-DANTIC=$<TARGET_FILE:antic>"
-                    "-DLLVM_AR=${ANTIC_LLVM_AR}"
-                    "-DRUNTIME=${ANTIC_RUNTIME_DIR}"
-                    "-DSOURCES=${CMAKE_CURRENT_SOURCE_DIR}/clib"
-                    "-DHEADERS=${CMAKE_CURRENT_SOURCE_DIR}/clib/headers"
-                    "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/clib-${target}"
-                    "-DCASE=${case}"
-                    "-DCC=${CMAKE_C_COMPILER}"
-                    "-DCXX=${CMAKE_C_COMPILER}"
-                    "-DTARGET=${target}"
-                    "-DOPTIONS=${options}"
-                    "-DLLVM_OBJDUMP=${ANTIC_RUNTIME_OBJDUMP}"
-                    -DSYSROOT=ON
-                    -DCROSS=${cross}
-                    -P "${ANTIC_RUNNERS}/run_clib.cmake")
-            set_tests_properties(${name} PROPERTIES
-                SKIP_REGULAR_EXPRESSION "SKIP: ")
-        endforeach()
     endforeach()
 endif()
 
@@ -3981,8 +3953,7 @@ set_tests_properties(error_modules_missing_dependency PROPERTIES
     FIXTURES_REQUIRED diamond_antl)
 
 # What the driver refuses of a library for C: a module with `main`, a kind
-# of library that is neither `static` nor `shared`, and `--soname` without
-# the version it writes into the name. A wrong value of an option ends
+# of library that is neither `static` nor `shared`. A wrong value of an option ends
 # antic with 2, as a wrong command line does.
 add_expect_test(error_modules_library_with_main STATUS 1
     DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/errors"
@@ -4008,13 +3979,6 @@ add_expect_test(error_modules_library_kind STATUS 2
     COMMAND "$<TARGET_FILE:antic>" --lib bundled
             --runtime "${ANTIC_RUNTIME_DIR}"
             -o "${CMAKE_CURRENT_BINARY_DIR}/modules_library_kind.a"
-            modules_library_options.anti)
-add_expect_test(error_modules_soname_without_a_version STATUS 1
-    DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/errors"
-    PATTERN "--soname needs --package-version"
-    COMMAND "$<TARGET_FILE:antic>" --lib shared --soname
-            --runtime "${ANTIC_RUNTIME_DIR}"
-            -o "${CMAKE_CURRENT_BINARY_DIR}/modules_soname${shared_suffix}"
             modules_library_options.anti)
 
 # An import that forms a cycle. The library file of `one` imports `two`,
@@ -4227,7 +4191,7 @@ add_usage_test(antic options_without_an_input ARGS -S --dev)
 add_usage_test(antic llvm_mc_gone FIRST "antic: unknown option --llvm-mc"
     ARGS --llvm-mc llvm-mc "${usage_source}")
 # [TOOL-12] An option v2 dropped is one that antic does not know.
-foreach(gone checks no-checks asserts no-asserts)
+foreach(gone checks no-checks asserts no-asserts bundle-runtime soname)
     string(REPLACE "-" "_" word "${gone}")
     add_usage_test(antic ${word}_gone FIRST "antic: unknown option --${gone}"
         ARGS --${gone} "${usage_source}")
@@ -4283,14 +4247,10 @@ endforeach()
 
 # Options of antic that the driver reads together, one test per case of
 # tests/runners/run_antic_options.cmake, whose header names what each shows.
-set(antic_option_cases strict_library strict_front_end strict_dev bundle_static bundle_shared
+set(antic_option_cases strict_library strict_front_end strict_dev
     output_assembly output_library output_program keep_llvm
     output_static output_shared output_dev_library
-    output_native_library linker_lld framework_static
-    bundle_package_name)
-if(EXISTS "${ANTIC_RUNTIME_DIR}/sysroot/linux-x86_64")
-    list(APPEND antic_option_cases soname_linux bundle_static_linux)
-endif()
+    output_native_library linker_lld framework_static)
 if(EXISTS "${ANTIC_RUNTIME_DIR}/sysroot/windows-x86_64")
     list(APPEND antic_option_cases windows_library_reproducible)
 endif()
@@ -6547,22 +6507,10 @@ endforeach()
 
 # An option of anti beside the run without it, one test per case of
 # tests/runners/run_anti_options.cmake, whose header names what each shows.
-# --soname writes the version of a library of macOS and of Linux and
-# changes nothing of one of Windows. A Mac alone links for macOS, and the
-# other two link from every host whose runtime archive holds the sysroot.
 set(anti_option_cases strip_docs check_root_library check_root_source
     bind_define_name bind_define_value bind_define_shim
     bind_define_shim_name release_path
     library_root run_arguments)
-if(ANTIC_HOST_OS STREQUAL "macos")
-    list(APPEND anti_option_cases soname_macos)
-endif()
-if(EXISTS "${ANTIC_RUNTIME_DIR}/sysroot/linux-x86_64")
-    list(APPEND anti_option_cases soname_linux soname_linux_dist)
-endif()
-if(EXISTS "${ANTIC_RUNTIME_DIR}/sysroot/windows-x86_64")
-    list(APPEND anti_option_cases soname_windows)
-endif()
 # --target all links a program for each of the six targets.
 set(anti_option_six ON)
 foreach(target IN LISTS ANTIC_TARGETS)

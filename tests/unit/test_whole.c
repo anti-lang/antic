@@ -488,7 +488,7 @@ static void print_lines(struct text *out, const struct ir_module *m,
 
 /* Run the passes over a program that reads the registry when reads is
    set, and compare the printed globals of the registry. */
-static void registry(bool reads, bool bundled, const char *expected)
+static void registry(bool reads, const char *expected)
 {
     struct program p;
     struct text out = {0};
@@ -508,7 +508,6 @@ static void registry(bool reads, bool bundled, const char *expected)
     open_program(&p);
     compile(&p, "main", text_cstr(&source), &p.ir);
     memset(&options, 0, sizeof options);
-    options.bundled = bundled;
     whole_program(&p.ir, &options);
     print_lines(&out, &p.ir, "global anti.rt.");
     print_lines(&out, &p.ir, "global anti_rt_registry");
@@ -521,11 +520,10 @@ static void registry(bool reads, bool bundled, const char *expected)
 /* The registry lists every class that `Object.deserialize` may build. That
    is each complete class, with its descriptor, the function that prepares
    an object and the path of its module. A program
-   that never reads the registry gets none. A library with the runtime
-   bundled holds the reader whatever it reads, and gets an empty one. */
+   that never reads the registry gets none. */
 static void writes_registry(void)
 {
-    registry(true, false,
+    registry(true,
              "global anti.rt.registry.0 size 5 align 1 bytes 6d 61 69 6e 00\n"
              "global anti.rt.registry.classes [2]anti.rt.Class { "
              "anti.rt.Class { @main.Square.descriptor:written, "
@@ -534,10 +532,7 @@ static void writes_registry(void)
              "@main.Tile.init:written, @anti.rt.registry.0, i64 4, i64 0 } }\n"
              "global anti_rt_registry anti.rt.Registry { i64 2, "
              "@anti.rt.registry.classes }\n");
-    registry(false, false, "");
-    registry(false, true,
-             "global anti_rt_registry anti.rt.Registry { i64 0, "
-             "ptr 0 }\n");
+    registry(false, "");
 }
 
 /* Whether the program holds a global of that name without a module. */

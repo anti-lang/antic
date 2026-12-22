@@ -149,14 +149,12 @@ and the driver that runs a compilation.
 | `src/antic/applesdk.c` | The newest SDK of the Command Line Tools that ld64.lld reads. |
 | `src/antic/applesdk.h` | The interface of `applesdk.c`. |
 | `src/antic/attributes.h` | The format attribute of antic, so that clang checks the arguments of every function that formats like printf. |
-| `src/antic/coff.c` | The join of COFF objects into one relocatable object. |
-| `src/antic/coff.h` | The interface of `coff.c`. |
 | `src/antic/cpu.c` | The table of the processor levels, their features, their clang arch and the default of each target. |
 | `src/antic/cpu.h` | The interface of `cpu.c`. |
 | `src/antic/docpage.c` | The records of the page of `anti doc`, built from the interface or the syntax tree of a module. |
 | `src/antic/driver.c` | The files of a compilation and the run of it through the front end, lowering, the passes and the back end, ending with the text, the library file or the header. |
 | `src/antic/driver.h` | The options and the entry points of the driver, which `anti` compiles through. |
-| `src/antic/driver_library.c` | A library for C: the archive with its package header and bundled runtime, or the shared library with its exports. |
+| `src/antic/driver_library.c` | A library for C: the archive with its package header, or the shared library with its exports. |
 | `src/antic/driver_link.c` | The link of a program: its facts, inputs, Windows paths and native libraries. |
 | `src/antic/driver_parts.h` | What the files of the driver share, each under the file that defines it. |
 | `src/antic/driver_search.c` | The library files of a compilation, found under the roots and loaded in dependency order, with the link lines they carry. |
@@ -166,7 +164,7 @@ and the driver that runs a compilation.
 | `src/antic/linker.h` | The interface of `linker.c`. |
 | `src/antic/llvm_debug.c` | The debug metadata of the LLVM text: the compile unit, the files, the subprograms and the locations, and the spans the build id leaves out. |
 | `src/antic/llvm_debug.h` | The interface of `llvm_debug.c`. |
-| `src/antic/llvm_emit.c` | The module of LLVM IR text: the names of the symbols, the globals, the declarations, the metadata, the roots and the constructors, with the small texts of a package header, a bundle marker and a notice. |
+| `src/antic/llvm_emit.c` | The module of LLVM IR text: the names of the symbols, the globals, the declarations, the metadata, the roots and the constructors, with the small texts of a package header and a notice. |
 | `src/antic/llvm_emit.h` | The interface of the translation of a laid-out module of the IR into LLVM IR text, which `llvm_emit.c` and its three files beside it define. |
 | `src/antic/llvm_emit_call.c` | The C convention of the LLVM text: the classification, the parameters and the prologue of a function, the arguments and the result of a call, the atomic calls, the signature and the linkage. |
 | `src/antic/llvm_emit_facts.c` | The facts for opt: the ranges of the loads, the `!tbaa` tree, the facts of the tables, the weights of a cold branch and the functions whose frame a stack trace keeps. |
@@ -317,7 +315,7 @@ reads as well says so in its row.
 | `src/rt/libm.h` | The exact functions of `anti.math` and the four roundings of musl that they call. |
 | `src/rt/license.c` | The licence text and the runtime version, read from the notice of the program. |
 | `src/rt/license.h` | The markers of the notice and its build id line, shared with antic and `anti`. |
-| `src/rt/license_stub.c` | The empty licence text and version of a bundled static library. |
+| `src/rt/license_stub.c` | The empty licence text and version of a static library. |
 | `src/rt/lock.c` | The locks and the lock orders of a dev build. |
 | `src/rt/lock.h` | The calls of `lock.c`, which `thread.Locked<T>` will make. |
 | `src/rt/mem.c` | The aligned memory of `alloc [n]T`, the out-of-memory end. |
@@ -500,7 +498,6 @@ Each holds one case per message of a command, which
 | `tests/unit/test_arith.c` | The decimal reader, the quotient, the overflow, the shifts and the conversion to f32 of `arith.c`. |
 | `tests/unit/test_bind.c` | The parser of C type spellings and the evaluator of constant expressions of `anti bind`, and a binding written from a description of rlparser. |
 | `tests/unit/test_channels.c` | A program that runs the channels of the runtime, one case per run, for `run_rt_channels.cmake`. |
-| `tests/unit/test_coff.c` | The join of COFF objects. |
 | `tests/unit/test_commands.c` | `anti check`, `anti doc`, `anti build`, `anti run` and `anti test` in the process on the project of `anti new`. |
 | `tests/unit/test_contract.c` | The layouts and the numbers that a module of the standard library and the runtime both write, read from both sides. |
 | `tests/unit/test_cpu.c` | The level table of antic, the names of `--cpu` and the start-up check of the runtime. |

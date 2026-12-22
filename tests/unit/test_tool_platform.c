@@ -276,9 +276,8 @@ static void deep_stack(void)
 }
 
 /* A name that is a suffix alone starts with its one dot. A path that
-   holds a file is no directory. On a POSIX system a link replaces the
-   link at its path. */
-static void names_and_links(void)
+   holds a file is no directory. */
+static void names_and_files(void)
 {
     static const char file[] = "tool_platform_file.bin";
 
@@ -287,22 +286,6 @@ static void names_and_links(void)
     CHECK(!platform_suffix_alone("dir/app.anti"));
     write_all(file, "f", 1);
     CHECK(!platform_directory_exists(file));
-#if !defined(_WIN32)
-    {
-        char target[64];
-        ssize_t n;
-
-        CHECK(platform_symlink(file, "tool_platform_link"));
-        CHECK(platform_symlink("tool_platform_other", "tool_platform_link"));
-        n = readlink("tool_platform_link", target, sizeof target - 1);
-        CHECK(n == (ssize_t)strlen("tool_platform_other"));
-        if (n > 0) {
-            target[n] = '\0';
-            CHECK(strcmp(target, "tool_platform_other") == 0);
-        }
-        CHECK(platform_remove("tool_platform_link"));
-    }
-#endif
     CHECK(platform_remove(file));
 }
 
@@ -373,7 +356,7 @@ void test_tool_platform(void)
 
     path_rules_of_host();
     list_directory();
-    names_and_links();
+    names_and_files();
     run_with_a_variable();
     deep_stack();
 }

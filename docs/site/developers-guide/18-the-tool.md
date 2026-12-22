@@ -719,7 +719,6 @@ Under the memory checks the standard error of the program is a pipe, which `anti
 | `--cpu <level>` | the processor level, which [chapter 20]({{% relref "20-targets" %}}) lists |
 | `--offline` | contact no repository |
 | `--lib static`, `--lib shared` | write a library for C with its header, as [chapter 17]({{% relref "17-c-interop" %}}) describes |
-| `--bundle-runtime`, `--soname` | the two options of a library for C |
 | `--memory-checks` | build with the memory checks of [chapter 12]({{% relref "12-memory" %}}), which a dev build of `anti run` has without the option |
 | `--no-memory-checks` | `anti run` alone: build without the memory checks |
 | `--strip-docs` | leave the doc text out of the library files |
@@ -732,12 +731,10 @@ A wrong use of a command ends with the exit status 2 and one line, before anythi
 
 | Command line | Message |
 |---|---|
-| `anti build --soname` | `anti: --soname builds a library, with --lib` |
-| `anti build --bundle-runtime` | `anti: --bundle-runtime builds a library, with --lib` |
 | `anti build --target all --cpu v1` | `anti: v1 is no processor level of linux-arm64`, after a check of every target and before a build of any |
 | `anti build --release --memory-checks` | `anti: a release build has no memory checks`, and the same for `anti run` and `anti test` |
 | `anti run --memory-checks --no-memory-checks` | `anti: --memory-checks and --no-memory-checks exclude each other`, and the same for `anti test` |
-| `anti run --target linux-x86_64` | `anti: run builds a program for this machine, so it takes no --target`, and the same for `--lib`, `--bundle-runtime`, `--soname`, `--strip-docs` and `--llvm-ar` |
+| `anti run --target linux-x86_64` | `anti: run builds a program for this machine, so it takes no --target`, and the same for `--lib`, `--strip-docs` and `--llvm-ar` |
 | `anti run` in a library project | ``anti: com.example.one is a library project, which has no `main` to run`` |
 
 A build that finds a file where a directory belongs names it and ends with 1: `anti: ./dist is a file where a directory belongs`.

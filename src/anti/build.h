@@ -71,8 +71,6 @@ struct build_request {
        program. Without one a project with `main` gives an executable and
        a project without it gives the library files of its modules. */
     enum { BUILD_PROGRAM, BUILD_LIB_STATIC, BUILD_LIB_SHARED } lib;
-    bool bundle_runtime;
-    bool soname;
     bool run;                   /* `anti run`, which runs what it built.
                                    target then names the host */
     /* The arguments after `--` of `anti run`, for the program, and NULL

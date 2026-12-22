@@ -11,11 +11,9 @@
 
 /* The C header of a library for C: the export structs, unions, constants
    and functions of the given interfaces, in C types. name is the library
-   name, which names the file name.h and its include guard. With bundled
-   set, the top comment says that the archive holds the runtime. */
+   name, which names the file name.h and its include guard. */
 void header_write(struct text *out, const char *name,
-                  const struct interface *const *ifaces, size_t count,
-                  bool bundled);
+                  const struct interface *const *ifaces, size_t count);
 
 /* Whether name is a keyword of C11 or of C++17. */
 bool header_is_keyword(const struct name *name);

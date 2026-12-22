@@ -1037,16 +1037,12 @@ static bool needs_math(const struct interface *const *ifaces, size_t count)
    opening of `extern "C"`. */
 static void write_preamble(struct text *out, const char *name,
                            const struct interface *const *ifaces,
-                           size_t count, bool bundled)
+                           size_t count)
 {
     text_appendf(out, "/* %s.h, the C interface of %s, written by antic.\n"
                       "   Do not edit. A failure that Anti cannot report calls "
-                      "abort().%s */\n",
-                 name, count > 0 ? ifaces[count - 1]->module : name,
-                 bundled ? "\n   The archive holds the Anti runtime. Link only "
-                           "one archive\n   with a bundled runtime into a "
-                           "program."
-                         : "");
+                      "abort(). */\n",
+                 name, count > 0 ? ifaces[count - 1]->module : name);
     text_append(out, "#ifndef ");
     guard_name(out, name);
     text_append(out, "\n#define ");
@@ -1208,8 +1204,7 @@ static void write_body_functions(struct text *out,
 }
 
 void header_write(struct text *out, const char *name,
-                  const struct interface *const *ifaces, size_t count,
-                  bool bundled)
+                  const struct interface *const *ifaces, size_t count)
 {
     struct emitted done = {0};
     struct text body = {0};
@@ -1218,7 +1213,7 @@ void header_write(struct text *out, const char *name,
 
     macro_ifaces = ifaces;
     macro_iface_count = count;
-    write_preamble(out, name, ifaces, count, bundled);
+    write_preamble(out, name, ifaces, count);
     write_error_class(&body, ifaces, count);
     for (i = 0; i < count; i++) {
         for (j = 0; j < ifaces[i]->item_count; j++) {

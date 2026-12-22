@@ -68,16 +68,11 @@ static uint32_t module_text(struct ir_module *m, const char *module,
    build. That is each complete class, with its descriptor, the function
    that prepares an object and the path of its module. The runtime reads
    it as `anti_rt_registry`. A program whose entries reach no reader of it
-   gets none, so the classes it never names stay out of the link. A
-   library for C with the runtime bundled holds every file of the runtime,
-   the reader among them. It gets an empty registry when nothing reads
-   it.
+   gets none, so the classes it never names stay out of the link.
 
    The list of those classes is a global of an array of `anti.rt.Class`.
-   Returns IR_NO_INDEX and 0 where full is not set and where the program
-   has none. */
-static uint32_t write_class_list(struct ir_module *m, bool full,
-                                 size_t *out_count)
+   Returns IR_NO_INDEX and 0 where the program has none. */
+static uint32_t write_class_list(struct ir_module *m, size_t *out_count)
 {
     uint32_t class_agg = rt_record_agg(m, RT_RECORD_CLASS);
     size_t class_count = m->class_count;
@@ -90,7 +85,7 @@ static uint32_t write_class_list(struct ir_module *m, bool full,
     size_t n = 0;
     size_t i;
 
-    for (i = 0; full && i < class_count; i++) {
+    for (i = 0; i < class_count; i++) {
         const struct ir_class *c = m->classes[i];
         struct ir_const *item;
         if (c->table == IR_NO_INDEX || c->init == IR_NO_INDEX) {
@@ -124,13 +119,13 @@ static uint32_t write_class_list(struct ir_module *m, bool full,
     return list_global;
 }
 
-void whole_write_registry(struct ir_module *m, bool full)
+void whole_write_registry(struct ir_module *m)
 {
     uint32_t registry_agg = rt_record_agg(m, RT_RECORD_REGISTRY);
     struct ir_const *value;
     struct ir_global *g;
     size_t n = 0;
-    uint32_t list = write_class_list(m, full, &n);
+    uint32_t list = write_class_list(m, &n);
 
     value = ir_const_agg(m, ir_aggregate(registry_agg), RT_REGISTRY_ITEM_COUNT);
     const_int(&value->items[RT_REGISTRY_COUNT], IR_I64, n);
@@ -178,9 +173,8 @@ bool whole_asks_backtrace(const struct ir_module *m, const struct ir_reach *r)
    of the program decides, whichever build wrote the library file of a
    `fail`. The pass writes the default as `anti_rt_backtrace_default`
    into a program that reaches the runtime's reader of it, as it writes
-   the registry. A library for C with the runtime bundled holds that
-   reader and gets the default of its own build. A dev build writes it
-   whatever the reach says, for the reason the `dev` option gives. */
+   the registry. A dev build writes it whatever the reach says, for the
+   reason the `dev` option gives. */
 void whole_write_backtrace_default(struct ir_module *m, bool release)
 {
     uint32_t agg = rt_record_agg(m, RT_RECORD_BACKTRACE_DEFAULT);

@@ -21,7 +21,6 @@ set(ANTIC_CORE_SOURCES
     src/antic/antl_write.c
     src/antic/applesdk.c
     src/antic/arith.c
-    src/antic/coff.c
     src/antic/arena.c
     src/antic/ast_dump.c
     src/antic/ast_walk.c

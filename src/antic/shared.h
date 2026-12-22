@@ -75,17 +75,13 @@
    line for them and the test runtime_sources holds every other text to
    a line of the record. */
 #define RUNTIME_UNSOURCED "apsl compiler-rt"
-/* The object beside the runtime library that a bundled archive carries
-   instead of the licence text of src/rt/license.c. */
+/* The object beside the runtime library that a C program links with a
+   static library, instead of the licence text of src/rt/license.c. */
 #define RUNTIME_LICENSE_STUB "anti_rt_license_stub"
 /* The member of a static library for C that holds the copy of the
    package header is <name>LIBRARY_PACKAGE_SUFFIX and the object suffix of
    the target. `anti license --from-archive` finds the copy by it. */
 #define LIBRARY_PACKAGE_SUFFIX ".package"
-/* The symbol that the marker member of every bundled Mach-O library
-   defines, and with _<package> after it the one that the library object
-   of that package refers to. See bundle in driver_library.c. */
-#define RUNTIME_BUNDLE_MARKER "anti_rt_bundle"
 /* DESIGN: the Linux link mode against glibc takes the sysroot and the
    runtime of the target name with this suffix, linux-arm64-glibc beside
    linux-arm64. tools/get-sysroot.cmake and CMakeLists.txt spell the same

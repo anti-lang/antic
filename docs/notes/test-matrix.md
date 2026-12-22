@@ -1373,8 +1373,8 @@ The refusals at the boundary, `error_modules_*`, one message each:
 - `error_modules_direct_import_clash`, `_module_of_a_dependency`,
   `_constant_assigned`, `_function_as_a_type`, `_type_called`,
   `_export_symbol_twice`, `_missing_dependency` and `_import_cycle`, T088.
-- `error_modules_library_with_main`, `_library_kind` and
-  `_soname_without_a_version` hold what the driver refuses of `--lib`.
+- `error_modules_library_with_main` and `_library_kind` hold what the
+  driver refuses of `--lib`.
 
 In one file, the refusals of `tests/matrix/`:
 
@@ -1403,9 +1403,9 @@ C in both directions:
   struct by value. It crosses through a pointer, through a callback and as
   a variadic argument as well. C then calls fourteen functions the program
   exports.
-- `clib_ctypes`, `clib_ctypes_shared` and `clib_ctypes_bundle`: one C
-  program calls a library that takes and gives every C type, built with
-  `--lib static`, with `--lib shared` and with `--bundle-runtime`.
+- `clib_ctypes` and `clib_ctypes_shared`: one C program calls a library
+  that takes and gives every C type, built with `--lib static` and with
+  `--lib shared`.
 
 Where two rules meet, and where three do:
 
