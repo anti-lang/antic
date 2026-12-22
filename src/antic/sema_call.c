@@ -533,13 +533,89 @@ static bool literal_complete(const struct type *t, struct ptr_set *answered)
     return true;
 }
 
+bool sema_single_default(const struct type *t, struct const_value *out)
+{
+    memset(out, 0, sizeof *out);
+    out->type = (struct type *)t;
+    switch (t->kind) {
+    case TYPE_BOOL:
+        out->kind = CONST_BOOL;
+        return true;
+    case TYPE_CHAR:
+        out->kind = CONST_CHAR;
+        return true;
+    case TYPE_F32: case TYPE_F64:
+        out->kind = CONST_FLOAT;
+        return true;
+    case TYPE_ENUM:
+        out->kind = CONST_INT;
+        out->as.integer = t->field_count > 0 ? t->fields[0].number : 0;
+        return t->field_count > 0;
+    case TYPE_STR:
+        out->kind = CONST_TEXT;
+        out->as.text.bytes = "";
+        return true;
+    case TYPE_POINTER: case TYPE_FN:
+        out->kind = CONST_NULL;
+        return t->nullable;
+    case TYPE_OPTIONAL:
+        out->kind = CONST_NULL;
+        return true;
+    default:
+        out->kind = CONST_INT;
+        return types_is_integer(t);
+    }
+}
+
+/* Whether the type t has a default of `T-15` of docs/v2-spec.md. */
+static bool has_default(const struct type *t, struct ptr_set *answered)
+{
+    struct const_value single;
+    size_t i;
+
+    switch (t->kind) {
+    case TYPE_ARRAY:
+        return has_default(t->element, answered);
+    case TYPE_SLICE:
+        return true;
+    case TYPE_TUPLE:
+        for (i = 0; i < t->param_count; i++) {
+            if (!has_default(t->params[i], answered)) {
+                return false;
+            }
+        }
+        return true;
+    case TYPE_STRUCT: case TYPE_CLASS:
+        return literal_complete(t, answered);
+    default:
+        return sema_single_default(t, &single);
+    }
+}
+
+/* Whether f is a field of a copy of a generic class whose type is the
+   argument of a type parameter, as `value` of `Locked<[3]int>` is. */
+static bool holds_argument(const struct struct_field *f)
+{
+    const struct type *generic = f->home != NULL ? f->home->generic : NULL;
+    size_t i;
+
+    for (i = 0; generic != NULL && i < generic->field_count; i++) {
+        if (types_same_name(&generic->fields[i].name, &f->name)) {
+            return generic->fields[i].type != NULL &&
+                   generic->fields[i].type->kind == TYPE_PARAM;
+        }
+    }
+    return false;
+}
+
 static bool takes_literal(const struct struct_field *f,
                           struct ptr_set *answered)
 {
-    return f->value == NULL && f->constant == NULL &&
+    return f->value == NULL && f->constant == NULL && f->type != NULL &&
            (f->home == NULL || f->home->kind == TYPE_CLASS) &&
            f->form == FIELD_PLAIN &&
-           literal_complete(f->type, answered);
+           (literal_complete(f->type, answered) ||
+            (holds_argument(f) && has_default(f->type, answered)));
 }
 
 /* Whether f is the field of a type parameter in a class, whose default

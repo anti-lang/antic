@@ -62,23 +62,55 @@ static struct ir_operand default_scalar(struct lowerer *l,
     return lower_constant(l, field->constant, lower_ir_type_of(field->type));
 }
 
+/* Put the default of `T-15` of docs/v2-spec.md for the type t at address. A
+   struct and a class are written as their literal without a field writes
+   them. */
+static void store_type_default(struct lowerer *l, const struct type *t,
+                               struct ir_operand address)
+{
+    struct const_value single;
+    size_t i;
+
+    switch (t->kind) {
+    case TYPE_STRUCT:
+        lower_prepare_object(l, t, NULL, address);
+        return;
+    case TYPE_CLASS:
+        ir_call(l->f, l->b, IR_VOID, ir_func_op(lower_init_function(l, t)),
+                &address, 1);
+        return;
+    case TYPE_ARRAY:
+        lower_each_element(l, t, address, store_type_default);
+        return;
+    case TYPE_TUPLE:
+        for (i = 0; i < t->field_count; i++) {
+            store_type_default(
+                l, t->fields[i].type,
+                lower_offset_address(l, address,
+                                     lower_field_offset(l, t,
+                                                        &t->fields[i].name)));
+        }
+        return;
+    case TYPE_SLICE:
+        ir_store(l->f, l->b, IR_PTR, ir_int_op(IR_PTR, 0), address);
+        ir_store(l->f, l->b, IR_I64, ir_int_op(IR_I64, 0),
+                 lower_offset_address(l, address,
+                                      lower_field_offset(l, t,
+                                                         &lower_len_name)));
+        return;
+    default:
+        if (sema_single_default(t, &single)) {
+            lower_store_constant(l, t, &single, address);
+        }
+    }
+}
+
 /* Put the default of field at address. */
 static void store_default(struct lowerer *l, const struct struct_field *field,
                           struct ir_operand address)
 {
-    /* An inline struct field without a default is written as `T { }`
-       writes it, from the defaults of the fields of T. */
-    if (field->value == NULL && field->constant == NULL &&
-        field->type->kind == TYPE_STRUCT) {
-        lower_prepare_object(l, field->type, NULL, address);
-        return;
-    }
-    /* An inline class field without a default is written as `T { }`
-       would write it, which the init of T does. */
     if (field->value == NULL && field->constant == NULL) {
-        ir_call(l->f, l->b, IR_VOID,
-                ir_func_op(lower_init_function(l, field->type)),
-                &address, 1);
+        store_type_default(l, field->type, address);
         return;
     }
     if (field->value != NULL) {

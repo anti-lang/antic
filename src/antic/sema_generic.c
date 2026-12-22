@@ -981,65 +981,37 @@ const struct const_value *sema_subst_const(struct checker *c,
 }
 
 /* Write the default of `T-15` of docs/v2-spec.md for the type t into out,
-   and give whether t has one that is a constant whatever the rest of the
-   module declares: a number, a `bool`, a `char`, an enum, a `str`, `none`,
-   and a tuple of them. */
+   and give whether it is a constant whatever the rest of the module
+   declares: one of a single value, and a tuple of them. */
 static bool plain_default(struct checker *c, const struct type *t,
                           struct const_value *out)
 {
     size_t i;
 
+    if (t->kind != TYPE_TUPLE) {
+        return sema_single_default(t, out);
+    }
     memset(out, 0, sizeof *out);
     out->type = (struct type *)t;
-    switch (t->kind) {
-    case TYPE_BOOL:
-        out->kind = CONST_BOOL;
-        return true;
-    case TYPE_CHAR:
-        out->kind = CONST_CHAR;
-        return true;
-    case TYPE_F32: case TYPE_F64:
-        out->kind = CONST_FLOAT;
-        return true;
-    case TYPE_ENUM:
-        out->kind = CONST_INT;
-        out->as.integer = t->field_count > 0 ? t->fields[0].number : 0;
-        return t->field_count > 0;
-    case TYPE_STR:
-        out->kind = CONST_TEXT;
-        out->as.text.bytes = "";
-        return true;
-    case TYPE_POINTER: case TYPE_FN:
-        out->kind = CONST_NULL;
-        return t->nullable;
-    case TYPE_OPTIONAL:
-        out->kind = CONST_NULL;
-        return true;
-    case TYPE_TUPLE:
-        out->kind = CONST_STRUCT;
-        out->as.aggregate.count = t->param_count;
-        out->as.aggregate.items = types_alloc_array(
-            c->arena, t->param_count + 1, sizeof *out->as.aggregate.items);
-        for (i = 0; i < t->param_count; i++) {
-            if (!plain_default(c, t->params[i],
-                               &out->as.aggregate.items[i])) {
-                return false;
-            }
+    out->kind = CONST_STRUCT;
+    out->as.aggregate.count = t->param_count;
+    out->as.aggregate.items = types_alloc_array(
+        c->arena, t->param_count + 1, sizeof *out->as.aggregate.items);
+    for (i = 0; i < t->param_count; i++) {
+        if (!plain_default(c, t->params[i], &out->as.aggregate.items[i])) {
+            return false;
         }
-        return true;
-    default:
-        out->kind = CONST_INT;
-        return types_is_integer(t);
     }
+    return true;
 }
 
 /* DESIGN: a class that holds a value of a type parameter in place names no
    default for it, since the parameter has none. Each copy takes the
    default of its argument, as an inline class field does by `C-3`, so
-   `Locked<int> { }` holds 0. A struct argument whose fields all have
-   defaults and a class argument are written as their literal, by
-   sema_field_takes_literal. A field of a type without a default stays
-   required. */
+   `Locked<int> { }` holds 0. Every other argument with a default of
+   `T-15`, an array, a slice, a struct and a class among them, is written
+   from its type, by sema_field_takes_literal. A field of a type without a
+   default stays required. */
 static void give_default(struct checker *c, const struct type *g,
                          const struct struct_field *of, struct struct_field *f)
 {

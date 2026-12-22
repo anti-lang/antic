@@ -1,0 +1,9 @@
+exit 0
+array 68 66 66
+structs 4 0.5
+enums 3 3
+classes 8 8
+slice 0 true
+tuple 0 4 false
+texts 0 0 -1
+lists 0 1

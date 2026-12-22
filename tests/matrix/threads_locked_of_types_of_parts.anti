@@ -1,0 +1,102 @@
+//! [K-7] and [C-3]. A lock starts at the default of `T-15` for a type of parts:
+//! an array, a slice, a tuple, and each of them around a struct or a class.
+
+import anti.collection.{List};
+import anti.io;
+import anti.text;
+import anti.thread;
+
+enum Colour
+{
+	red = 3,
+	blue,
+}
+
+struct Point
+{
+	x: int = 4,
+	y: f64 = 0.5,
+}
+
+class Box<T>
+{
+	pub value: T,
+}
+
+class Counter
+{
+	pub n: int = 7,
+
+	pub fn construct(self)
+	{
+		self.n += 1;
+	}
+}
+
+/// Write the text `s`, and give its memory back.
+fn say(s: str)
+{
+	io.println(s);
+	free(s.ptr);
+}
+
+worker fn raise(at: *thread.Locked<[3]int>) -> int
+{
+	for i in 0..100 {
+		at.with(fn(v) { (*v)[i % 3] += 1; });
+	}
+	return 0;
+}
+
+fn arrays()
+{
+	let a = alloc thread.Locked<[3]int> { };
+	defer delete(a);
+	let other = thread.start(raise, a);
+	raise(a);
+	other.join();
+	a.with(fn(v) { say(f"array {(*v)[0]} {(*v)[1]} {(*v)[2]}"); });
+	let b = alloc thread.Locked<[2][2]Point> { };
+	defer delete(b);
+	b.with(fn(v) { say(f"structs {(*v)[1][1].x} {(*v)[0][1].y}"); });
+	let c = alloc Box<[2]Colour> { };
+	defer delete(c);
+	say(f"enums {c.value[0] as int} {c.value[1] as int}");
+	let d = alloc Box<[2]Counter> { };
+	defer delete(d);
+	say(f"classes {d.value[0].n} {d.value[1].n}");
+}
+
+fn slices()
+{
+	let a = alloc thread.Locked<[]int> { };
+	defer delete(a);
+	a.with(fn(v) { say(f"slice {(*v).len} {(*v).ptr == none}"); });
+}
+
+fn tuples()
+{
+	let a = alloc thread.Locked<(int, Point, [2]bool)> { };
+	defer delete(a);
+	a.with(fn(v) { say(f"tuple {(*v).0} {(*v).1.x} {(*v).2[1]}"); });
+	let b = alloc thread.Locked<(str, []u8, ?int)> { };
+	defer delete(b);
+	b.with(fn(v) { say(f"texts {(*v).0.len} {(*v).1.len} {(*v).2 ?? -1}"); });
+}
+
+fn lists()
+{
+	let a = alloc Box<[2]List<int>> { };
+	defer delete(a);
+	a.value[1].push(5);
+	say(f"lists {a.value[0].count} {a.value[1].count}");
+}
+
+fn main() -> int
+{
+	arrays();
+	slices();
+	tuples();
+	lists();
+	return 0;
+}

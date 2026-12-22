@@ -341,6 +341,12 @@ struct ir_operand lower_const_address(struct lowerer *l,
 /* Write the constant v of type t to dest. */
 void lower_store_constant(struct lowerer *l, const struct type *t,
                           const struct const_value *v, struct ir_operand dest);
+/* Write a value of the type t at address. */
+typedef void lower_element(struct lowerer *l, const struct type *t,
+                           struct ir_operand address);
+/* Call write in a loop over the elements of the array type t at dest. */
+void lower_each_element(struct lowerer *l, const struct type *t,
+                        struct ir_operand dest, lower_element *write);
 const struct const_value *lower_location_value(struct lowerer *l,
                                                struct pos pos,
                                                const struct type *t);

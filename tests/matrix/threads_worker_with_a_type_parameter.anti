@@ -1,8 +1,0 @@
-//! [K-2]. A worker takes no type parameters.
-
-worker fn first<T>(chunk: []T) -> int { return chunk.len; }
-
-fn main() -> int
-{
-	return 0;
-}

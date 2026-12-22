@@ -1,0 +1,18 @@
+//! [K-7]. An array, a tuple and a struct that hold a type without a default of
+//! `T-15` have none either, and a lock of one is refused at the literal.
+
+import anti.thread;
+
+struct Pair
+{
+	a: int,
+	b: int = 0,
+}
+
+fn main() -> int
+{
+	let a = alloc thread.Locked<[2]Pair> { };
+	let b = alloc thread.Locked<(int, *int)> { };
+	let c = alloc thread.Locked<[2]int> { };
+	return 0;
+}

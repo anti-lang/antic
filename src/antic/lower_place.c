@@ -460,42 +460,77 @@ static bool holds_repeat(const struct const_value *v)
     return false;
 }
 
-/* DESIGN: a repeated array that keeps its value once is written by a
-   loop over the elements of t, whose count is a number in a copy of a
-   generic and a value of the target for a length from `size_of`. The
-   body stores the one value, so an element of any kind is written as
-   lower_store_constant writes it elsewhere. */
-static void store_repeat(struct lowerer *l, const struct type *t,
-                         const struct const_value *v, struct ir_operand dest)
+/* The loop over the elements of an array, from its start to its end. */
+struct element_loop {
+    struct ir_block *test;
+    struct ir_block *done;
+    uint32_t index;
+};
+
+/* Start a loop over the elements of the array type t at dest, whose count
+   is a number in a copy of a generic and a value of the target for a length
+   from `size_of`. Gives the address of the element of the round. */
+static struct ir_operand loop_start(struct lowerer *l, const struct type *t,
+                                    struct ir_operand dest,
+                                    struct element_loop *loop)
 {
     struct ir_operand size = lower_size_operand(l, t->element);
     struct ir_operand length =
         t->length_of != NULL
             ? ir_sym_operand(l->m, lower_sym_of(l, t->length_of))
             : ir_int_op(IR_I64, t->length);
-    struct ir_block *test = lower_new_block(l);
-    struct ir_block *body = lower_new_block(l);
-    struct ir_block *done = lower_new_block(l);
-    uint32_t index =
-        ir_unary(l->f, l->b, IR_COPY, IR_I64, ir_int_op(IR_I64, 0));
+    struct ir_block *body;
     uint32_t more;
     uint32_t offset;
-    uint32_t next;
-    struct ir_operand at;
 
-    ir_jump(l->f, l->b, test);
-    l->b = test;
-    more = ir_binary(l->f, l->b, IR_SLT, IR_I8, lower_temp(l, index), length);
-    ir_branch(l->f, l->b, lower_temp(l, more), body, done);
+    loop->test = lower_new_block(l);
+    body = lower_new_block(l);
+    loop->done = lower_new_block(l);
+    loop->index =
+        ir_unary(l->f, l->b, IR_COPY, IR_I64, ir_int_op(IR_I64, 0));
+    ir_jump(l->f, l->b, loop->test);
+    l->b = loop->test;
+    more = ir_binary(l->f, l->b, IR_SLT, IR_I8, lower_temp(l, loop->index),
+                     length);
+    ir_branch(l->f, l->b, lower_temp(l, more), body, loop->done);
     l->b = body;
-    offset = ir_binary(l->f, l->b, IR_MUL, IR_I64, lower_temp(l, index), size);
-    at = lower_temp(l, ir_ptradd(l->f, l->b, dest, lower_temp(l, offset)));
+    offset = ir_binary(l->f, l->b, IR_MUL, IR_I64,
+                       lower_temp(l, loop->index), size);
+    return lower_temp(l, ir_ptradd(l->f, l->b, dest, lower_temp(l, offset)));
+}
+
+static void loop_end(struct lowerer *l, const struct element_loop *loop)
+{
+    uint32_t next = ir_binary(l->f, l->b, IR_ADD, IR_I64,
+                              lower_temp(l, loop->index),
+                              ir_int_op(IR_I64, 1));
+
+    ir_assign(l->f, l->b, loop->index, lower_temp(l, next));
+    ir_jump(l->f, l->b, loop->test);
+    l->b = loop->done;
+}
+
+/* DESIGN: a repeated array that keeps its value once is written by a loop
+   over the elements of t. The body stores the one value, so an element of
+   any kind is written as lower_store_constant writes it elsewhere. */
+static void store_repeat(struct lowerer *l, const struct type *t,
+                         const struct const_value *v, struct ir_operand dest)
+{
+    struct element_loop loop;
+    struct ir_operand at = loop_start(l, t, dest, &loop);
+
     lower_store_constant(l, t->element, &v->as.aggregate.items[0], at);
-    next = ir_binary(l->f, l->b, IR_ADD, IR_I64, lower_temp(l, index),
-                     ir_int_op(IR_I64, 1));
-    ir_assign(l->f, l->b, index, lower_temp(l, next));
-    ir_jump(l->f, l->b, test);
-    l->b = done;
+    loop_end(l, &loop);
+}
+
+void lower_each_element(struct lowerer *l, const struct type *t,
+                        struct ir_operand dest, lower_element *write)
+{
+    struct element_loop loop;
+    struct ir_operand at = loop_start(l, t, dest, &loop);
+
+    write(l, t->element, at);
+    loop_end(l, &loop);
 }
 
 /* DESIGN: a constant that holds a class value is written part by part.
