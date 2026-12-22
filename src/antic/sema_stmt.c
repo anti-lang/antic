@@ -1398,6 +1398,8 @@ static void check_for(struct checker *c, struct stmt *s)
             mark_walked(s, loop_var);
         }
     }
+    /* What the loop runs over is read once, before the first turn. */
+    sema_end_narrowing_in_loop(c, s->as.for_loop.body);
     c->loop_depth++;
     sema_check_block(c, s->as.for_loop.body);
     c->loop_depth--;
@@ -1600,6 +1602,7 @@ static void check_stmt(struct checker *c, struct stmt *s)
     }
     case STMT_WHILE: {
         struct proved proved = {0};
+        sema_end_narrowing_in_loop(c, s->as.loop.body);
         c->loop_depth++;
         check_condition(c, s->as.loop.cond);
         sema_proved_names(s->as.loop.cond, true, &proved);
@@ -1803,7 +1806,18 @@ static void check_block_narrowing(struct checker *c, struct block *b,
         sema_narrow(c, proved[i], sema_proved_type(c, proved[i]));
     }
     for (i = 0; i < b->count; i++) {
-        check_stmt(c, b->stmts[i]);
+        if (b->stmts[i]->kind == STMT_DEFER) {
+            struct scope deferred;
+            struct block after = {0};
+            after.stmts = b->stmts + i + 1;
+            after.count = b->count - i - 1;
+            sema_enter_scope(c, &deferred);
+            sema_widen_deferred(c, &after);
+            check_stmt(c, b->stmts[i]);
+            sema_leave_scope(c, &deferred);
+        } else {
+            check_stmt(c, b->stmts[i]);
+        }
         sema_refuse_deep(c, b->stmts[i]->pos, NULL);
     }
     sema_leave_scope(c, &scope);

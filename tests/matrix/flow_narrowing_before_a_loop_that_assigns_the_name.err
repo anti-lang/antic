@@ -1,0 +1,1 @@
+flow_narrowing_before_a_loop_that_assigns_the_name.anti:16:11: error: `p` may be `none`, check it or use `?*T`

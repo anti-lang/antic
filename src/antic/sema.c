@@ -401,8 +401,91 @@ struct type *sema_narrowed_type(const struct checker *c,
     return NULL;
 }
 
-/* Record that sym has type t for the rest of the current block. */
+/* What a walk of a body looks for: the ways a name gets another value. */
+struct change_walk {
+    const struct name *name;
+    struct name_changes *found;
+    bool in_closure;
+};
+
+static bool names_it(const struct change_walk *w, const struct expr *e)
+{
+    return e != NULL && e->kind == EXPR_NAME &&
+           types_same_name(&e->as.name, w->name);
+}
+
+static bool visit_change_expr(void *data, const struct expr *e);
+
+static bool visit_change_stmt(void *data, const struct stmt *s)
+{
+    const struct change_walk *w = data;
+
+    if (s->kind == STMT_ASSIGN && names_it(w, s->as.assign.target)) {
+        if (w->in_closure) {
+            w->found->by_closure = true;
+        } else {
+            w->found->assigned = true;
+        }
+    }
+    return true;
+}
+
+static bool visit_change_expr(void *data, const struct expr *e)
+{
+    const struct change_walk *w = data;
+
+    if (e->kind == EXPR_UNARY && e->as.unary.op == TOKEN_AMP &&
+        names_it(w, e->as.unary.operand)) {
+        w->found->address_taken = true;
+    }
+    if (e->kind == EXPR_FN && e->as.fn != NULL) {
+        struct change_walk inner = {w->name, w->found, true};
+        struct ast_visitor v = {visit_change_expr, visit_change_stmt, &inner};
+        ast_walk_block(&v, e->as.fn->body);
+    }
+    return true;
+}
+
+void sema_block_changes(const struct block *b, const struct name *name,
+                        struct name_changes *found)
+{
+    struct change_walk w = {name, found, false};
+    struct ast_visitor v = {visit_change_expr, visit_change_stmt, &w};
+
+    ast_walk_block(&v, b);
+}
+
+/* DESIGN: a closure may run at any call, and a write through a pointer
+   to the variable at any statement, so the checker cannot see where the
+   value changes. A name that a closure of its function assigns, or whose
+   address the function takes, is therefore never narrowed there. The walk
+   covers the whole body, since a loop runs what stands below a read before
+   the next one. */
+static bool changes_unseen(struct symbol *sym)
+{
+    if (!sym->changes_known) {
+        struct name_changes found = {0};
+        if (sym->frame != NULL) {
+            sema_block_changes(sym->frame->body, &sym->name, &found);
+        }
+        sym->changes_known = true;
+        sym->changes_unseen = found.by_closure || found.address_taken;
+    }
+    return sym->changes_unseen;
+}
+
+/* Record that sym has type t for the rest of the current block, unless
+   the function may change it unseen. */
 void sema_narrow(struct checker *c, struct symbol *sym, struct type *t)
+{
+    if (!changes_unseen(sym)) {
+        sema_set_narrowed(c, sym, t);
+    }
+}
+
+/* Record in the current scope that a read of sym gives a value of type
+   t. */
+void sema_set_narrowed(struct checker *c, struct symbol *sym, struct type *t)
 {
     struct scope *s = c->ctx.scope;
     size_t i;
@@ -431,6 +514,50 @@ void sema_end_narrowing(struct checker *c, const struct symbol *sym)
         for (i = 0; i < s->narrowed_count; i++) {
             if (s->narrowed[i].symbol == sym) {
                 s->narrowed[i].type = sym->type;
+            }
+        }
+    }
+}
+
+/* DESIGN: the body of a loop runs again after an assignment that stands
+   below a read of the name, so what a check before the loop proved holds
+   for no name that the loop assigns. The walk reads the spelling, so a
+   name of an inner block that shadows it counts as well. */
+void sema_end_narrowing_in_loop(struct checker *c, const struct block *body)
+{
+    const struct scope *s;
+    size_t i;
+
+    for (s = c->ctx.scope; s != NULL; s = s->parent) {
+        for (i = 0; i < s->narrowed_count; i++) {
+            struct symbol *sym = s->narrowed[i].symbol;
+            struct name_changes found = {0};
+            if (s->narrowed[i].type != sym->type) {
+                sema_block_changes(body, &sym->name, &found);
+            }
+            if (found.assigned) {
+                sema_end_narrowing(c, sym);
+            }
+        }
+    }
+}
+
+/* DESIGN: a `defer` runs when its block ends, after every statement below
+   it. A name that one of the statements of after assigns is read in the
+   `defer` with its declared type. The caller gives the scope, which
+   holds that type for the `defer` alone. */
+void sema_widen_deferred(struct checker *c, const struct block *after)
+{
+    const struct scope *s;
+    size_t i;
+
+    for (s = c->ctx.scope->parent; s != NULL; s = s->parent) {
+        for (i = 0; i < s->narrowed_count; i++) {
+            struct symbol *sym = s->narrowed[i].symbol;
+            struct name_changes found = {0};
+            sema_block_changes(after, &sym->name, &found);
+            if (found.assigned) {
+                sema_set_narrowed(c, sym, sym->type);
             }
         }
     }

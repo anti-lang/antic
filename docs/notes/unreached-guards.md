@@ -1574,8 +1574,8 @@ those of the coverage run after the batch.
 | `method_call` of `src/antic/sema_pattern.c`, line 303 | A template after an argument that failed its check. | The template is the second argument of `replace`, the first that the loop reads. |
 | `sema_match_field` of `src/antic/sema_pattern.c`, line 742 | A group number past `u64`. | The lexer refuses such a number, and a library file holds the name of a field that a checked tree held. |
 | `test_of` of `src/antic/sema_pattern.c`, line 786 | A type that cannot be `none`. | `sema_check_test` passes a `?Match`, and `sema_if_let_none` a type that `check_switch` of `src/antic/sema_stmt.c` found may be `none`. |
-| `names_it` of `src/antic/sema_pattern.c`, line 840 | An expression that is NULL. | The parser writes the target of every assignment and the operand of every `&`. |
-| `visit_write_expr` of `src/antic/sema_pattern.c`, line 866 | An anonymous function without its function. | The parser gives every anonymous function its function. |
+| `names_it` of `src/antic/sema.c`, line 413 | An expression that is NULL. | The parser writes the target of every assignment and the operand of every `&`. |
+| `visit_change_expr` of `src/antic/sema.c`, line 441 | An anonymous function without its function. | The parser gives every anonymous function its function. |
 | `sema_if_let_none` of `src/antic/sema_pattern.c`, line 926 | A binding that its scope holds already. | The binding is the first name of a scope of its own. |
 | `pattern_position` of `src/antic/sema_pattern.c`, lines 977, 983 and 984 | A spelling that ends before its closing quote. | The lexer writes a pattern literal with its quotes, and PCRE2 names an offset inside the pattern. |
 | `read_file` of `src/antic/driver.c`, line 119 | A source too large, read without its message. | `read_source` reads every source and names its failure, and the quiet read takes a library file, which has no limit. |

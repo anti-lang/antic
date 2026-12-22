@@ -124,6 +124,10 @@ struct symbol {
     /* The name of an `if let` on a `?T` that its block never assigns, so
        a closure in the block reads it narrowed as well. */
     bool steady;
+    /* Whether the function of a local or a parameter may change it where
+       the checker cannot see it, once changes_known is set. */
+    bool changes_known;
+    bool changes_unseen;
     /* A parameter written `own`, which the function owns and tears down
        at every exit unless it moves on. */
     bool own_param;

@@ -331,7 +331,22 @@ struct context sema_declaration_context(struct checker *c,
 struct type *sema_narrowed_type(const struct checker *c,
                                 const struct symbol *sym);
 void sema_narrow(struct checker *c, struct symbol *sym, struct type *t);
+void sema_set_narrowed(struct checker *c, struct symbol *sym, struct type *t);
 void sema_end_narrowing(struct checker *c, const struct symbol *sym);
+/* End the narrowing of each name that the body of a loop assigns. */
+void sema_end_narrowing_in_loop(struct checker *c, const struct block *body);
+/* Give the current scope, that of a `defer`, the declared type of each
+   name that the statements after it assign. */
+void sema_widen_deferred(struct checker *c, const struct block *after);
+/* The ways a body gives a name another value, by its spelling. */
+struct name_changes {
+    bool assigned;              /* by a statement of the body itself */
+    bool by_closure;            /* by an anonymous function in it */
+    bool address_taken;
+};
+/* Add to found the ways b changes name. */
+void sema_block_changes(const struct block *b, const struct name *name,
+                        struct name_changes *found);
 struct type *sema_array_of(struct checker *c, struct expr *e,
                            struct type *element);
 struct type *sema_imported_struct(struct checker *c,

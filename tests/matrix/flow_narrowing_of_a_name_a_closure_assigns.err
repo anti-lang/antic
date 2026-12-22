@@ -1,0 +1,1 @@
+flow_narrowing_of_a_name_a_closure_assigns.anti:18:10: error: `p` may be `none`, check it or use `?*T`

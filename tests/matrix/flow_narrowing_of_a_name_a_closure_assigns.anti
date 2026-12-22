@@ -1,0 +1,21 @@
+//! A name that a closure of the function assigns is not narrowed by a check,
+//! since the closure may run at any call, by S-14.
+
+class Node
+{
+	pub n: int = 7,
+}
+
+fn main() -> int
+{
+	let node = Node { };
+	let p: ?*Node = &node;
+	let clear = fn() {
+		p = none;
+	};
+	if p != none {
+		clear();
+		return p.n;
+	}
+	return 0;
+}

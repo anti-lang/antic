@@ -1,0 +1,98 @@
+//! A check narrows a name in a loop, a `defer` and a closure that change
+//! nothing of it. `if let` reads the value of a name that a closure assigns, by
+//! S-14.
+
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
+
+class Node
+{
+	pub n: int = 7,
+	pub next: ?*Node = none,
+}
+
+fn run(f: fn())
+{
+	f();
+}
+
+fn say(what: str, n: int)
+{
+	printf("%.*s %d\n".ptr, what.len as c.int, what.ptr, n as c.int);
+}
+
+fn in_a_loop(p: ?*Node) -> int
+{
+	let sum = 0;
+	if p != none {
+		for 0..3 {
+			sum += p.n;
+		}
+	}
+	return sum;
+}
+
+/// What the loop runs over is read before the body assigns the name.
+fn over_a_field(first: ?*Node) -> int
+{
+	let p = first;
+	let sum = 0;
+	if p != none {
+		for i in 0..p.n {
+			sum += i;
+			p = none;
+		}
+	}
+	return sum;
+}
+
+fn along_a_list(first: ?*Node) -> int
+{
+	let sum = 0;
+	let at = first;
+	while at != none do {
+		sum += at.n;
+		at = at.next;
+	}
+	return sum;
+}
+
+fn in_a_defer(p: ?*Node, out: *int)
+{
+	if p == none {
+		return;
+	}
+	defer {
+		*out = p.n;
+	}
+	*out = 1;
+}
+
+fn past_a_closure(first: *Node) -> int
+{
+	let p: ?*Node = first;
+	let read = 0;
+	if let q = p {
+		run(fn() { p = none; });
+		read = q.n;
+	}
+	if p == none {
+		return read;
+	}
+	return 0;
+}
+
+fn main() -> int
+{
+	let last = Node { n: 5 };
+	let first = Node { next: &last };
+	say("in a loop", in_a_loop(&first));
+	say("over a field", over_a_field(&first));
+	say("along a list", along_a_list(&first));
+	let out = 0;
+	in_a_defer(&first, &out);
+	say("in a defer", out);
+	say("past a closure", past_a_closure(&first));
+	return 0;
+}
