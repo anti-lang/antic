@@ -1,4 +1,4 @@
-//! [K-7] and [C-3]. A lock starts at the default of `T-15` for a type of parts:
+//! [K-7]. A lock starts at the default of `T-15` for a type of parts, by C-3:
 //! an array, a slice, a tuple, and each of them around a struct or a class.
 
 import anti.collection.{List};
