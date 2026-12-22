@@ -366,7 +366,7 @@ For a Java programmer:
 For a C programmer:
 
 - The table pointer is the first field of every class, and the header of a library declares it. A `memset` over an object clears it.
-- `as` on a class pointer is a checked conversion. It is no reinterpretation of the bits.
+- `as` on a class pointer goes to a base alone, at no cost. `as?` goes down and tests the class of the object.
 
 For a C++ programmer:
 

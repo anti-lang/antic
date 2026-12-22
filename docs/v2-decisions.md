@@ -356,9 +356,10 @@ each, until Eddie reviews them.
 - `[provisional]` `C-17`: `as?` takes a pointer to an interface to every class,
   whether the class implements the interface or not, since a class below it may.
   On a class pointer it goes to a class above as well, where it always gives the
-  object. `as? ?*C` is refused, since the rule writes `*C`. Every refusal but the
-  one of the rule names the type found: "`as?` takes a pointer to a class, as in
-  `p as? *C`, found `*Named`".
+  object. `as? ?*C` is refused, since the rule writes `*C`. `as? *T` of a type
+  parameter is refused in the generic as written, since `T` may be no class. Every
+  refusal but the one of the rule names the type found: "`as?` takes a pointer to
+  a class, as in `p as? *C`, found `*Named`".
 - `[provisional]` `C-18`: `as` from a class pointer to a class below, or from an
   interface pointer to a class, is refused with "cannot convert `*Shape` to
   `*Circle` with `as`, write `as? *Circle`". `is` is an ordinary name by `L-10`,
@@ -369,5 +370,5 @@ each, until Eddie reviews them.
   parameter, or between the pointers of two parameters, is refused in the generic
   as written, with "cannot convert `*Base` to `*T`". `T` may be a class below, and
   the body is checked once. A conversion to a base is refused with it, since the
-  body does not know its `T`. A pointer to a built-in type still converts to `*T`,
-  which the allocation of a container needs.
+  body does not know its `T`. A pointer to a built-in type or to a struct still
+  converts to `*T`, and the allocation of a container needs the first.
