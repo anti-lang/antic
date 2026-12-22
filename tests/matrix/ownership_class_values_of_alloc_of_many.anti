@@ -1,7 +1,7 @@
 //! `alloc [n]T` of a class makes each element in place, the first one first,
 //! and `delete` of the slice tears the elements down last to first. Each runs
 //! its `destruct`, then its `own` field and then its inline field. [M-4]
-//! `delete` of a slice of no elements runs none.
+//! `delete` of a slice of no elements runs none. [M-6]
 
 import anti.c;
 

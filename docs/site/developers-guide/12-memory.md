@@ -56,7 +56,7 @@ fn main() -> int
 
 A pointer has no arithmetic. `p + 1` and `q - p` are refused, a pointer does not convert to an integer or back, and `<` does not compare two pointers. `&p[i]` is the one form that moves a pointer.
 
-`delete` takes memory that `alloc` gave: a `*T`, a `[]T` or a `str`. `delete` of `none` and of an empty slice does nothing. It runs the teardown of an object, which [chapter 11]({{% relref "11-ownership" %}}) holds. A slice of `alloc [n]T` of a class tears its elements down from the last to the first.
+`delete` takes memory that `alloc` gave: a `*T`, a `[]T`, a `str` or a pointer to an interface. `delete` of `none` and of an empty slice does nothing. It runs the teardown of an object, which [chapter 11]({{% relref "11-ownership" %}}) holds. A slice of `alloc [n]T` of a class tears its elements down from the last to the first.
 
 The safety check `escaping-local` of [References to locals and uses after the end]({{% relref "11-ownership#references-to-locals-and-uses-after-the-end" %}}) refuses a pointer to a local that is returned. It refuses one that is stored where it outlives the local. A read through a pointer after `delete` compiles and is an error of the program. `--memory-checks` reports it at run time.
 
@@ -360,7 +360,7 @@ A Java array is an object with its length, checked at every index. A C array dec
 | Form | What it gives |
 |---|---|
 | `[1, 2, 3]` | an array literal of type `[3]T` |
-| `[v; N]` | an array of `N` copies of `v` |
+| `[v; N]` | an array of `N` copies of `v`. Of a class value `T { }` it makes each element in its place |
 | `a[lo..hi]` | a slice of the array or the slice `a`, from element `lo` up to and not including `hi` |
 | `[]T { ptr: p, len: n }` | a slice from a pointer and a length |
 | `s.ptr` and `s.len` | the two parts of a slice. `s.ptr` is a `?*T` |

@@ -42,7 +42,7 @@ A literal has no suffix. It takes its type from where it stands, and an integer 
 | Float | `3.14`, `1.0e9`, `1.5E-3` | digits on both sides of the `.`, so `1.`, `.5` and `1e9` are no literals |
 | Character | `'q'`, `'\n'`, `'\u{1F600}'` | exactly one character |
 | Boolean | `true`, `false` | |
-| Array | `[1, 2, 3]`, `[0; 16]` | `[v; n]` copies `v` into `n` elements |
+| Array | `[1, 2, 3]`, `[0; 16]` | `[v; n]` copies `v` into `n` elements, and makes each one in its place where `v` is a class value |
 
 A literal must fit its type. The checker reads `-128` as one value, so it fits an `i8`.
 

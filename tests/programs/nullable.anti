@@ -110,7 +110,7 @@ fn main() -> int
 	let kept = shape(true) else { return 7; };
 	delete(kept);
 
-	/* `alloc [n]T` gives `?*T`, because `malloc` gives none. */
+	/* `alloc [n]T` gives a slice, which is never `none`. */
 	let room = alloc [8]byte;
 	room[0] = 65;
 	io.println("allocated");

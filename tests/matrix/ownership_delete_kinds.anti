@@ -1,7 +1,7 @@
 //! `delete` takes a `*T` of a number, of a struct and of a class, a `?*T`, a
 //! `[]T`, a `str` and a pointer to an interface, and `none` of the last three
 //! kinds does nothing. An element of a slice of pointers stays, since a slice
-//! owns nothing.
+//! owns nothing. [M-6]
 
 import anti.c;
 import anti.text;

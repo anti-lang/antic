@@ -1,6 +1,7 @@
-//! `[T { }; n]` of a class with a teardown make each element in place, and the
+//! `[T { }; n]` of a class with a teardown makes each element in place, and the
 //! end of the block tears the elements down last to first. The repeat is a
-//! local, a field of a class and an element of an array of arrays. [M-4]
+//! local, a field of a class and an element of an array of arrays. A call in a
+//! field of the literal runs once per element. [M-4]
 
 import anti.c;
 
@@ -48,6 +49,25 @@ class Enemy
 	}
 }
 
+class Ticket
+{
+	pub n: int = 0,
+
+	fn destruct(self)
+	{
+		printf("ticket %d\n".ptr, self.n as c.int);
+	}
+}
+
+let drawn: int = 0;
+
+/// The number of the next ticket, one more at each call.
+fn draw() -> int
+{
+	drawn += 1;
+	return drawn;
+}
+
 class Wing
 {
 	pub parts: [2]Part = [Part { }; 2],
@@ -64,6 +84,10 @@ fn main() -> int
 	{
 		let grid = [[Part { }; 2]; 2];
 		printf("grid %d %d\n".ptr, grid[0][0].n as c.int, grid[1][1].n as c.int);
+	}
+	{
+		let tickets = [Ticket { n: draw() }; 3];
+		printf("drawn %d first %d\n".ptr, drawn as c.int, tickets[0].n as c.int);
 	}
 	let wing = alloc Wing { };
 	printf("wing %d\n".ptr, wing.parts[1].n as c.int);

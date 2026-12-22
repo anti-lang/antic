@@ -1,6 +1,6 @@
 //! `alloc [n]T` of a count whose size in bytes does not fit the address space
-//! ends the program, also where the product would wrap to a small one: 2^61
-//! values of 8 bytes are 2^64 bytes. [M-5]
+//! ends the program, also where the product would wrap to a small one: 2^61 + 1
+//! values of 8 bytes are 2^64 + 8 bytes, which wraps to 8. [M-5]
 
 fn count(k: int) -> int
 {

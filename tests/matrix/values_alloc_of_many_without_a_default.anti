@@ -1,7 +1,7 @@
 //! `alloc [n]T` needs a default of `T`. A pointer has none, and the text names
 //! the form that has one. So do a function value, a struct with a field without
 //! a default, an enum without values, a union, a class whose `construct` takes
-//! a parameter and an abstract class.
+//! a parameter and an abstract class. [M-5]
 
 enum Empty
 {

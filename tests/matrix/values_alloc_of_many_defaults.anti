@@ -1,6 +1,6 @@
 //! `alloc [n]T` gives `n` defaults of `T`: zeros, the empty text, the empty
 //! slice, `none`, the first value of an enum, and the defaults of the fields of
-//! a struct, in an array and in a tuple as well. [T-15]
+//! a struct, in an array and in a tuple as well. [T-15] [M-5]
 
 import anti.c;
 

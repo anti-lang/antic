@@ -1,5 +1,5 @@
 //! The value of an enum is read before the functions have their types, so
-//! `free` in one is refused there, as a constant must be.
+//! `delete` in one is refused there, as a constant must be.
 
 fn f() -> int
 {

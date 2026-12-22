@@ -126,6 +126,7 @@ fn parts(n: int) may fail
 	let all = [1, try value(n)];
 	let both = (1, try value(n));
 	let made = Pair { a: 1, b: try value(n) };
+	let many = [Pair { a: 1, b: try value(n) }; 4];
 	items[try value(n)] = 1;
 }
 
