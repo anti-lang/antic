@@ -321,21 +321,19 @@ lldb stops at a file and a line of a release build with `-g` and prints the fram
 (lldb) breakpoint set -f levels.anti -l 12
 Breakpoint 1: where = levels`levels.tick + 12 at levels.anti:12
 (lldb) run
-* thread #1, queue = 'com.apple.main-thread', stop reason = breakpoint 1.1
+* thread #14, stop reason = breakpoint 1.1
     frame #0: 0x0000000100000980 levels`levels.tick at levels.anti:12 [opt]
 (lldb) bt
   * frame #0: 0x0000000100000980 levels`levels.tick at levels.anti:12 [opt]
-    frame #1: 0x000000010000099c levels`anti.thread.JobCall<*anti.thread.Atomic<int>, int>.run at thread.anti:133 [opt]
-    frame #2: 0x0000000100009690 levels`anti_rt_job_wait + 124
-    frame #3: 0x0000000100000a40 levels`anti.thread.Job<int>.join at thread.anti:171 [opt]
-    frame #4: 0x00000001000007c8 levels`levels.main at levels.anti:20 [opt]
-    frame #5: 0x0000000100006130 levels`main + 504
-    frame #6: 0x00000001864c54e4 dyld`start + 6992
+    frame #1: 0x000000010000099c levels`anti.thread.JobCall<*anti.thread.Atomic<int>, int>.run at thread.anti:138 [opt]
+    frame #2: 0x0000000100008b70 levels`worker_main + 84
+    frame #3: 0x0000000100005424 levels`thread_main + 24
+    frame #4: 0x0000000186890c58 libsystem_pthread.dylib`_pthread_start + 136
 (lldb) frame variable
 error: no variable information is available in debug info for this compile unit
 ```
 
-The file of the session is the block above without its first line, so `tick` returns at line 12. The main thread ran the job itself, since its `join` came before a thread of the pool took it. Frame 5 is `main` of the runtime, which has no line. `frame variable` has nothing to print.
+The file of the session is the block above without its first line, so `tick` returns at line 12. Thread 14 is a thread of the pool, which took the job. In another run the main thread runs it itself, when its `join` comes first. The frames 2 and 3 are of the runtime and have no line. `frame variable` has nothing to print.
 
 `StackTrace.symbolize()` of [chapter 6]({{% relref "06-errors#error-origins-and-stack-traces" %}}) reads the same lines. In a build with `-g` it names the file and the line of each frame, and without it the function alone.
 
@@ -369,12 +367,12 @@ Where it lives: `src/antic/llvm_debug.c` writes the nodes, and `link_command` of
 
 ### What it costs
 
-`-g` changes no instruction of the program. `llvm-objdump -d` of the pinned tools prints the same 11,426 lines for the program of the session and for the build without the option, addresses included. The debug sections make the Mach-O file 116,048 bytes against 110,896. The debug map of a Mach-O program names each object by its absolute path, so the size with `-g` grows with the directory of the build. The same build in a directory whose name is 32 characters longer is 116,080 bytes.
+`-g` changes no instruction of the program. `llvm-objdump -d` of the pinned tools prints the same 10,831 lines for the program of the session and for the build without the option, addresses included. The debug sections make the Mach-O file 114,912 bytes against 110,192. The debug map of a Mach-O program names each object by its absolute path, so the size with `-g` grows with the directory of the build. The same build in a directory whose name is 32 characters longer is 114,944 bytes.
 
 | Cost | Without `-g` | With `-g` |
 |---|---|---|
-| Instructions of the program | the plain build | the same, 11,426 lines of `llvm-objdump -d` in both |
-| Bytes of the Mach-O program of the session | 110,896 | 116,048, and more for a build directory of a longer name |
+| Instructions of the program | the plain build | the same, 10,831 lines of `llvm-objdump -d` in both |
+| Bytes of the Mach-O program of the session | 110,192 | 114,912, and more for a build directory of a longer name |
 | The build id | the id of the program | the same id, since the digest leaves the debug information out |
 | Calls into the runtime, heap allocations, locks, checks | none added | none added |
 | A dev object of `anti build` | always built with `-g` | the same |
@@ -416,11 +414,11 @@ The id stands in the notice of the program, as the line `build <id>` after the b
 
 | Link | Build id |
 |---|---|
-| `antic -o levels levels.anti` | `37b375dd069ff8b47b3176448ea2907fba6fdcd2cda6abe576f1c841c131ee70` |
+| `antic -o levels levels.anti` | `dc7a39f712811d086a09fde76fe5c31ff8b9b52e362552f2c650bbcd61e45467` |
 | the same command in another directory | the same |
 | with `-g` | the same |
 | with `--lto none` | the same |
-| with `--target linux-x86_64` | `5c17d3d8aa0ab9a811bbf84cfe1fb34ceeddd8a65d9341e35c35e1d41cd7e51d` |
+| with `--target linux-x86_64` | `5c67d419d86c00f0ff7f526f2eeba6c5bad1648088762551cd87dca9283254be` |
 
 A change of the source or of the runtime library gives another id, and so does a compiler that writes another LLVM text. The test `program_build_id` of the suite links one program twice, with `-g` and without it, and compares the ids.
 
