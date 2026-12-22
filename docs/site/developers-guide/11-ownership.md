@@ -873,13 +873,15 @@ A C or C++ function may return the address of a local, and the caller reads a fr
 
 The safety check `escaping-local` follows one function at a time and refuses what it shows. It stops every build, in dev and in release. No check of the compiler follows a value past its end.
 
-**`escaping-local`** refuses a reference that outlives its local. The address of a local or of a parameter is a reference to it. So are the address of a part of one and a slice of a local array. So is every value made from one by a field access, an index, a slice or a view with `as`. The result of a call is one too, when its type holds a pointer and a parameter without `keep` takes a reference. A reference may stand in the locals of the block of its local and of the blocks inside it. It may stand in a part of such a local as well. A call it is passed to gets it lent. The check refuses a reference in each of these places.
+**`escaping-local`** refuses a reference that outlives its local. The address of a local or of a parameter is a reference to it. So are the address of a part of one and a slice of a local array. So is every value made from one by a field access, an index, a slice or a view with `as`. The result of a call is one too, that of an `extern fn` included, when its type holds a pointer and a parameter without `keep` takes a reference. Two results are none. The first is heap text of the library, from `text.copy`, `text.format`, `text.join`, `text.lower`, `text.upper`, `text.to_c`, `take` and `fs.list`. The second is a struct whose pointers cannot point into the argument, by their types. A reference may stand in the locals of the block of its local and of the blocks inside it. It may stand in a part of such a local as well. A call it is passed to gets it lent. The check refuses a reference in each of these places.
 
-- Returned, or yielded out of a handler that declares its local.
+- Returned, given to `fail`, or yielded out of a handler that declares its local.
 - Stored into a local of an outer block or a part of one, or into a module variable.
 - Stored into memory that a pointer reaches, that of `alloc` and of a parameter among them.
 - Passed to a parameter marked `keep`, as the value of `push` of a `List` is.
 - Passed inside another value. A struct that holds a reference, or a pointer to such a struct, goes to no function. Its parts are passed alone.
+
+A pointer that may lead to one of several places counts as leading to all of them. A local that a `defer` or a function literal names holds what any `=` of the function gives it. An object whose `construct` has `keep self` is made by `alloc`.
 
 The message names the reference, its local and the line where the local ends.
 
@@ -1099,7 +1101,7 @@ Three forms follow from the check.
 
 - A value that a function shares by pointer for the life of the program comes from `alloc`, as `let player = alloc Player { };` with `defer delete(player);`. A `keep` parameter takes no address of a local, even in `main`.
 - A function that returns a pointer gives a reference to its object when that object is a local, whatever the pointer is. The field itself does not. `list.push(lv.target)` passes where `list.push(lv.target_of())` is refused.
-- A struct that holds a reference is used where it stands, as the third list item above says.
+- A struct that holds a reference is used where it stands, since a reference is never passed inside another value.
 
 **A use after the end.** `delete` ends an object, and so does the end of the block of its `let`. The compiler refuses no use after the end. A program built with `--memory-checks` reports a read and a write of memory that is free, with the line of each. It stops at a second `delete` as well, and the report names a SEGV in `anti_rt_delete` of the runtime for an object. Dev mode and release mode run on with whatever the memory holds.
 
@@ -1188,6 +1190,9 @@ The 2 is never torn down. A `renew` that deletes on both paths frees every node.
 `escaping-local` refuses what it proves and lets pass what one function cannot see. These compile.
 
 - A parameter that comes back from a call, `let g = same(p);`, and is stored after it.
+- A parameter without `keep` inside a struct or behind `&`, as in `use(Pair { a: p, b: p })`, whose parts `use` stores.
+- An operand that holds a reference, in `v == w`, whose `eq` stores a field of it.
+- An element that a `next` gives by value in a `for` loop, stored after it, when it lies in the iterator.
 - A closure made before a `delete` and called after it.
 - Two places that hold one object, of which one deletes it while the other keeps the pointer.
 

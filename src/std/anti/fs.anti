@@ -122,6 +122,12 @@ pub fn close(f: *File) may fail
 	delete(f);
 }
 
+/// How many names a directory gave.
+struct Found
+{
+	count: int,
+}
+
 /// The names of the entries of the directory `path`.
 ///
 /// The names leave out `.` and `..` and come in the order the system gives. The
@@ -131,12 +137,16 @@ pub fn close(f: *File) may fail
 /// the `SystemError` of the number the system gave.
 pub fn list(path: str) -> []str may fail
 {
-	let count = 0;
-	let names = anti_rt_fs_list(path.ptr, path.len, &count);
+	/* DESIGN: the result of a call is a local reference when an argument is
+	   one, by M-11 of docs/v2-spec.md, and the names leave the function. The
+	   runtime therefore writes their count into a record of the heap. */
+	let found = alloc Found { count: 0 };
+	defer free(found);
+	let names = anti_rt_fs_list(path.ptr, path.len, &found.count);
 	if names == none {
 		fail error.SystemError.from_errno();
 	}
-	return []str { ptr: names, len: count };
+	return []str { ptr: names, len: found.count };
 }
 
 /// Remove the file at `path`.

@@ -1,0 +1,20 @@
+//! The handler deletes the error it binds, so the address of a field of it does
+//! not leave the function.
+
+fn get() -> *str may fail
+{
+	fail "refused";
+}
+
+fn text() -> ?*str
+{
+	let q = get() catch e {
+		return &e.message;
+	};
+	return none;
+}
+
+fn main() -> int
+{
+	return (text() == none) as int;
+}

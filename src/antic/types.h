@@ -497,6 +497,10 @@ struct type *types_object(struct types *types);
    the table of the runtime. */
 #define LANG_HANDLE "Handle"
 
+/* The module of `list`, whose result is heap text by `M-10` of
+   docs/v2-spec.md. */
+#define FS_MODULE "anti.fs"
+
 #define TEXT_MODULE "anti.text"
 /* A `switch` on a `str` compares the value with each arm by this
    function of the same module. */

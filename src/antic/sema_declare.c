@@ -1413,6 +1413,12 @@ static void check_keeps(struct checker *c, const struct item *it)
     if (fn == NULL || fn->kind != TYPE_FN) {
         return;
     }
+    /* The object ends with the call, so no reference to it outlives it. */
+    if (it->keep_self && it->owner != NULL && it->owner->kind == ITEM_CLASS &&
+        sema_name_is(&it->name, "destruct")) {
+        sema_error_at(c, it->name_pos, "`destruct` keeps no `self`, since the "
+                      "object ends with it");
+    }
     for (i = 0; i < it->param_count && i + extra < fn->param_count; i++) {
         const struct type *t = fn->params[i + extra];
         if (it->params[i].keep && t->kind != TYPE_FN &&

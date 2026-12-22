@@ -424,29 +424,58 @@ each, until Eddie reviews them.
   a `str` always pass it on. Reason: `here` in a function of a local object
   gives a position whose texts cannot lie in the object, and refusing it as an
   argument would be a false refusal.
+  The letter would refuse 20 lines in 6 tests of `anti.graphics` and one of
+  `here`. An address gets out by it only behind a cast to a pointer of another
+  type.
 - `[provisional]` `M-11`: heap text of the functions that `M-10` lists,
-  and that of `take` until step L2, is no local reference. The check knows
-  them by name. Reason: `return text.copy(b.text());` of a local
+  `fs.list` among them, and that of `take` until step L2, is no local
+  reference. The check knows them by name. Reason: `return text.copy(b.text());` of a local
   builder gives memory of its own.
-- `[provisional]` `M-11`: the result of an `extern fn` is no local reference.
-  Reason: by `M-17` C reads its argument during the call alone.
 - `[provisional]` `M-11`: `alloc T { p: &x }` gives a pointer that holds the
   reference, and `T(args)` and `alloc T(args)` give none, since `construct`
   cannot store what it does not keep. Reason: the literal shows the store.
 - `[provisional]` `M-11`: an operator hook that a program reaches through its
   operator, and a call the compiler writes, take a value that holds a local
   reference. Reason: the program wrote no argument there that it could pass
-  alone.
+  alone, and the letter would refuse `a == b` on structs that hold a slice.
+  The hook reads a field of its operand, which `M-14` does not derive, so an
+  address gets out: `v == w` with `v.p = &x`, whose `eq(self, b: V)` does
+  `seen = b.p;`.
 - `[provisional]` `M-11`: an element that a loop hook gives by value has no
   origin, and `&e` over a hook has that of the collection. Reason: the rule
-  names the walk of an array alone.
+  names the walk of an array alone, and the letter would refuse every loop that
+  hands on the pointers of a local list. An address gets out where `next`
+  gives a place of the iterator: `for p in it { seen = p; }` of a local `it`
+  whose `next` returns `&self.n`.
+- `[provisional]` `M-11`: a value of a type parameter goes to a function with a
+  local reference in it. Reason: the body knows no part of it that it could
+  pass alone. The function that is called stores a value of that type only
+  where it marks it `keep`.
+- `[provisional]` `M-11`: a pointer that may lead to several places counts as
+  leading to all of them. A store through it needs each of them to end with
+  the reference or before it. A local that a `defer` or a function literal
+  names holds what every `=` of the function gives it. Reason: the check
+  proves no order between them.
+- `[provisional]` `C-7`: a `construct` with `keep self` runs on an object of
+  `alloc` alone: "`D.construct` keeps `self`, so `alloc` makes the object". A
+  `destruct` takes no `keep self`: "`destruct` keeps no `self`, since the
+  object ends with it". Reason: the object in place is a local, and the rule
+  gives no text.
 - `[provisional]` `M-12`: a place that a pointer reaches lies outside the
   scope of every local, the memory of `alloc` in the same function included.
   Reason: the check cannot follow where that memory ends.
 - `[provisional]` `M-14`: a value derived from a parameter without `keep` may
   stand in a part of a local, which then counts as derived. A pointer read
   from a field of a struct parameter is not derived. Reason: the local ends
-  with the call, and `M-11` keeps references out of the field.
+  with the call, and the rule derives through the parts it names alone. One
+  way out stays open. `fn f(p: *int) { g(Pair { a: p, b: p }); }`, where `g`
+  stores its `p.a`, lets `f(&x)` leak, since `M-11` refuses a reference to a
+  local inside an argument and not a lent parameter there. `let g = same(p);`
+  and a store of `g` is the other way out, since the rule derives nothing
+  through a call.
+- `[provisional]` `M-14`: the refusal of a store reads "`p` is not marked `keep`
+  and cannot be stored". Reason: the rule gives the text for a `keep` parameter
+  alone.
 - `[provisional]` `E-7`: an argument at a `keep` parameter that is the error a
   `catch` binds is refused as a store of it is: "`e` outlives its `catch`".
   Reason: the rule refuses the store and gives no text.

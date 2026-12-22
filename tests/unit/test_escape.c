@@ -217,14 +217,164 @@ static void lent_parameters(void)
     passes("fn f(p: *int) -> int { let x = Pair { a: p, b: p }; return *x.a; }");
 }
 
-/* C reads the memory of a parameter during the call alone, and stores the
-   pointer that `keep` marks. */
+/* C stores the pointer that `keep` marks, and what it returns may be one of
+   its arguments. */
 static void lent_to_c(void)
 {
-    passes("extern fn look(p: ?*int) -> ?*int;\n"
-           "fn f() -> ?*int { let x = 1; return look(&x); }");
+    refuses("extern fn look(p: ?*int) -> ?*int;\n"
+            "fn f() -> ?*int { let x = 1; return look(&x); }", 2, 37,
+            X_ENDS("20"));
+    passes("extern fn size(p: ?*int) -> int;\n"
+           "fn f() -> int { let x = 1; return size(&x); }");
     refuses("extern fn hook(keep p: ?*int);\nfn f() { let x = 1; hook(&x); }",
             2, 26, X_ENDS("20"));
+}
+
+/* A pointer that may lead to more than one place. A store through it is
+   refused unless every place ends with the reference or before it. */
+static void more_than_one_place(void)
+{
+    refuses("struct At { q: ?*int }\nfn f(c: bool) -> At {\n"
+            "  let a = At { q: none }; let b = At { q: none }; let x = 1;\n"
+            "  let p = &a; if c { p = &b; } p.q = &x; return b; }", 4, 49,
+            X_ENDS("22"));
+    refuses("fn f(c: bool) { let x = 1; let a = Box { }; let p = &a;\n"
+            "  if c { let y = 2; let b = Box { }; p = &a; p.q = &y; } }", 2,
+            52, "`&y` refers to the local `y`, which ends at line 20");
+    refuses("fn f(o: *Box, c: bool) { let x = 1; let a = Box { };\n"
+            "  let p = o; if c { p = &a; } p.q = &x; }", 2, 37, X_ENDS("20"));
+    refuses("fn f(c: bool) -> ?*int { let x = 1; let a = Box { };\n"
+            "  let p = &a; if c { p = alloc Box { q: &x }; } return p.q; }",
+            2, 56, X_ENDS("20"));
+    passes("fn f(c: bool) { let x = 1; let a = Box { }; let b = Box { };\n"
+           "  let p = &a; if c { p = &b; } p.q = &x; }");
+    passes("fn f(c: bool) { let x = 1; let a = Box { }; let p: ?*Box = none;"
+           "\n  if c { p = &a; } if p != none { p.q = &x; } }");
+}
+
+/* A value goes from local to local, one step per turn of a loop. */
+static void through_the_turns(void)
+{
+    refuses("fn f(n: int) -> ?*int { let x = 1; let a: ?*int = none;\n"
+            "  let b: ?*int = none; let c: ?*int = none;\n"
+            "  for i in 0..n { a = b; b = c; c = &x; } return a; }", 3, 50,
+            X_ENDS("21"));
+    refuses("fn f(n: int) { let x = 1; let z: ?*int = none;\n"
+            "  for i in 0..n { seen = z; let a: ?*int = none;\n"
+            "    let b: ?*int = none; for j in 0..n { a = b; b = &x; }\n"
+            "    z = a; } }", 2, 26, X_ENDS("22"));
+    refuses("fn may(keep p: ?*int) -> bool { return p != none; }\n"
+            "fn f() { let x = 1; let a: ?*int = none;\n"
+            "  while may(a) do { a = &x; } }", 3, 13, X_ENDS("21"));
+    passes("fn f(n: int) -> int { let x = 1; let a = &x; let b = &x;\n"
+           "  for i in 0..n { a = b; b = &x; } return *a; }");
+}
+
+/* A `defer` and a function literal run at another time than they stand. */
+static void out_of_order(void)
+{
+    refuses("fn f() -> ?*int { let x = 1; let a: ?*int = none;\n"
+            "  a = &x; defer a = none; return a; }", 2, 34, X_ENDS("20"));
+    refuses("fn f() { let x = 1; let a: ?*int = none;\n"
+            "  defer seen = a; a = &x; }", 2, 16, X_ENDS("20"));
+    refuses("fn twice(g: fn()) { g(); g(); }\n"
+            "fn f() -> ?*int { let x = 1; let a: ?*int = none;\n"
+            "  let b: ?*int = none; twice(fn() { b = a; a = &x; });\n"
+            "  return b; }", 4, 10, X_ENDS("22"));
+    refuses("fn both(g: fn(), h: fn()) { h(); g(); }\n"
+            "fn f() { let x = 1; let a: ?*int = none;\n"
+            "  both(fn() { seen = a; }, fn() { a = &x; }); }", 3, 22,
+            X_ENDS("21"));
+    passes("fn f() -> int { let x = 1; let a = &x; defer read(a);\n"
+           "  a = &x; return *a; }");
+}
+
+/* A pointer behind the pointers of a value. */
+static void behind_a_pointer(void)
+{
+    refuses("struct H { q: *int }\nstruct W { h: *H }\n"
+            "fn wrap(p: *int) -> W { return W { h: alloc H { q: p } }; }\n"
+            "fn f() -> W { let x = 1; return wrap(&x); }", 4, 33, X_ENDS("22"));
+}
+
+/* The other ways out. The matrix holds those of a failing call, whose
+   refusals need `anti.lang`: `fail`, a handler that yields the address of a
+   local, and the address of a field of a caught error. */
+static void other_exits(void)
+{
+    refuses("fn pick(g: fn() -> *int) -> *int { return g(); }\n"
+            "fn f() -> *int { let x = 1;\n"
+            "  return pick(fn() -> *int { return &x; }); }", 3, 37,
+            X_ENDS("21"));
+    refuses("class D { pub n: int = 0,\n"
+            "  fn construct(keep self, n: int) { seen = &self.n; } }\n"
+            "fn f() { let d = D(5); }", 3, 18,
+            "`D.construct` keeps `self`, so `alloc` makes the object");
+    refuses("class D { pub n: int = 0,\n"
+            "  fn construct(keep self) { seen = &self.n; } }\n"
+            "class O { pub d: D = D { }, }\nfn f() { let o = O { }; }", 4, 18,
+            "`D.construct` keeps `self`, so `alloc` makes the object");
+    passes("class D { pub n: int = 0,\n"
+           "  fn construct(keep self, n: int) { seen = &self.n; } }\n"
+           "fn f() -> *D { return alloc D(5); }");
+    refuses("class D { pub n: int = 0,\n"
+            "  fn destruct(keep self) { seen = &self.n; } }", 2, 6,
+            "`destruct` keeps no `self`, since the object ends with it");
+}
+
+/* The elements of an array that a parameter holds are no part of what it
+   lends. */
+static void elements(void)
+{
+    passes("fn f(l: *Store<str>, xs: [2]str) { for x in xs { l.put(x); } }");
+    refuses("fn f(l: *Store<*int>) { let y = 1; let xs = [&y];\n"
+            "  for x in xs { l.put(x); } }", 2, 23,
+            "`&y` refers to the local `y`, which ends at line 20");
+}
+
+/* Every type of result that holds a pointer, and every kind of argument
+   that reaches a local. */
+static void kinds_of_result(void)
+{
+    refuses("fn part(xs: []int) -> []int { return xs; }\n"
+            "fn f() -> []int { let a = [1, 2]; return part(a[0..2]); }", 2,
+            42, "`a[0..2]` refers to the local `a`, which ends at line 20");
+    refuses("fn name(b: *Box) -> str { return b.s; }\n"
+            "fn f() -> str { let b = Box { }; return name(&b); }", 2, 41,
+            "`&b` refers to the local `b`, which ends at line 20");
+    refuses("interface Shape { fn area(self) -> int; }\n"
+            "class Dot implements Shape { pub n: int = 0,\n"
+            "  pub fn area(self) -> int { return self.n; } }\n"
+            "fn shape(d: *Dot) -> *Shape { return d; }\n"
+            "fn f() -> *Shape { let d = Dot { }; return shape(&d); }", 5, 44,
+            "`&d` refers to the local `d`, which ends at line 23");
+    /* A literal argument reads the locals around it. */
+    passes("fn run(g: fn() -> int) -> int { return g(); }\n"
+           "fn f() -> int { let x = 1; let p = &x;\n"
+           "  return run(fn() -> int { return *p + x; }); }");
+}
+
+/* The forms that pass by a line of docs/v2-decisions.md. */
+static void allowed_forms(void)
+{
+    /* A struct whose pointers cannot lie in the argument, by the types. */
+    passes("struct Name { s: str }\n"
+           "fn name(p: *int) -> Name { return Name { s: \"a\" }; }\n"
+           "fn f() -> Name { let x = 1; return name(&x); }");
+    /* The operand of an operator hook. */
+    passes("struct At { q: *int,\n"
+           "  operator fn eq(self, b: At) -> bool { return *self.q == *b.q; } "
+           "}\nfn f() -> bool { let x = 1; let a = At { q: &x };\n"
+           "  let b = At { q: &x }; return a == b; }");
+    /* The element that a hook of a loop gives by value. */
+    passes("class Once { pub n: int = 0, done: bool = false,\n"
+           "  operator fn next(self) -> ?*int { if self.done { return none; }\n"
+           "    self.done = true; return &self.n; } }\n"
+           "fn f() { let o = Once { }; for p in o { seen = p; } }");
+    /* A lent parameter in a struct that is passed on, and the result of a
+       call that takes one. */
+    passes("fn f(p: *int) -> int { return pair(Pair { a: p, b: p }); }");
+    passes("fn f(p: *int) { let q = same(p); seen = q; }");
 }
 
 void test_escape(void)
@@ -232,6 +382,14 @@ void test_escape(void)
     leaves();
     carries();
     passed_alone();
+    more_than_one_place();
+    through_the_turns();
+    out_of_order();
+    behind_a_pointer();
+    other_exits();
+    elements();
+    kinds_of_result();
+    allowed_forms();
     lent_parameters();
     lent_to_c();
 }

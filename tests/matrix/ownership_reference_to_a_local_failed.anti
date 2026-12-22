@@ -1,0 +1,22 @@
+//! An error that holds the address of a local leaves the function through
+//! `fail`, as a value does through `return`.
+
+class Bad inherits Error
+{
+	pub place: ?*int = none,
+}
+
+fn failing() may fail
+{
+	let x = 1;
+	let e = alloc Bad { message: "refused", place: &x };
+	fail e;
+}
+
+fn main() -> int
+{
+	failing() catch e {
+		return 1;
+	};
+	return 0;
+}

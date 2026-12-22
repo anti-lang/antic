@@ -1,0 +1,1 @@
+ownership_reference_a_handler_yields_kept.anti:22:8: error: `&x` refers to the local `x`, which ends at line 24 [escaping-local]

@@ -117,6 +117,17 @@ pub class LengthMismatch inherits Error
 {
 }
 
+/// Where PCRE2 stopped in a pattern that it refused, and why.
+///
+/// DESIGN: the result of a call is a local reference when an argument is one,
+/// by M-11 of docs/v2-spec.md. A function that returns what the runtime gives
+/// therefore hands it a record of the heap to write in.
+struct Stop
+{
+	code: i32,
+	offset: int,
+}
+
 /// Compile the pattern `text`. `Regex.compile(text)` calls it.
 ///
 /// The pattern is text, so `\d`, `\w` and `\s` mean their ASCII sets unless it
@@ -125,11 +136,12 @@ pub class LengthMismatch inherits Error
 /// ends, so each call takes memory of its own for good.
 pub fn compile(text: str) -> Regex may fail
 {
-	let code: i32 = 0;
-	let offset = 0;
-	let made = anti_rt_regex_compile(text.ptr, text.len, &code, &offset);
+	let stop = alloc Stop { code: 0, offset: 0 };
+	defer free(stop);
+	let made = anti_rt_regex_compile(text.ptr, text.len, &stop.code,
+		&stop.offset);
 	let handle = made else {
-		fail bad_pattern(code, offset);
+		fail bad_pattern(stop.code, stop.offset);
 	};
 	anti_rt_regex_kept(handle);
 	return Regex { handle: handle };
@@ -143,11 +155,12 @@ pub fn compile(text: str) -> Regex may fail
 /// compiled form stays until the program ends, as that of `compile` does.
 pub fn compile_bytes(text: str) -> ByteRegex may fail
 {
-	let code: i32 = 0;
-	let offset = 0;
-	let made = anti_rt_regex_compile_bytes(text.ptr, text.len, &code, &offset);
+	let stop = alloc Stop { code: 0, offset: 0 };
+	defer free(stop);
+	let made = anti_rt_regex_compile_bytes(text.ptr, text.len, &stop.code,
+		&stop.offset);
 	let handle = made else {
-		fail bad_pattern(code, offset);
+		fail bad_pattern(stop.code, stop.offset);
 	};
 	anti_rt_regex_kept(handle);
 	return ByteRegex { handle: handle };
@@ -439,9 +452,10 @@ pub fn replace_fn(s: str, r: Regex, with: fn(Match) -> str, limit: int = 0,
 	if it.begin(limit, true) < 0 {
 		fail too_expensive();
 	}
-	let out = Growing { bytes: none, length: 0, capacity: 0 };
-	replaced(&it, s, with, &out);
-	return anti_rt_regex_take(&out);
+	let out = alloc Growing { bytes: none, length: 0, capacity: 0 };
+	defer free(out);
+	replaced(&it, s, with, out);
+	return anti_rt_regex_take(out);
 }
 
 /// `s` with each match of the pattern literal `r`, whose text is `pattern`,
@@ -454,9 +468,10 @@ pub fn replace_fn_literal(s: str, r: Regex, pattern: str,
 	if it.begin(limit, false) < 0 {
 		stop_expensive(pattern, at);
 	}
-	let out = Growing { bytes: none, length: 0, capacity: 0 };
-	replaced(&it, s, with, &out);
-	return anti_rt_regex_take(&out);
+	let out = alloc Growing { bytes: none, length: 0, capacity: 0 };
+	defer free(out);
+	replaced(&it, s, with, out);
+	return anti_rt_regex_take(out);
 }
 
 /// Write the text `s` to `out`, with each match of the walk `it` replaced by
@@ -761,9 +776,10 @@ pub fn bytes_replace_fn(data: []byte, r: ByteRegex,
 	if expensive {
 		fail too_expensive();
 	}
-	let out = Growing { bytes: none, length: 0, capacity: 0 };
-	bytes_replaced(&it, data, with, &out);
-	return anti_rt_regex_take_bytes(&out);
+	let out = alloc Growing { bytes: none, length: 0, capacity: 0 };
+	defer free(out);
+	bytes_replaced(&it, data, with, out);
+	return anti_rt_regex_take_bytes(out);
 }
 
 /// `data` with each match of the byte pattern literal `r`, whose text is
@@ -776,9 +792,10 @@ pub fn bytes_replace_fn_literal(data: []byte, r: ByteRegex, pattern: str,
 	if expensive {
 		stop_expensive(pattern, at);
 	}
-	let out = Growing { bytes: none, length: 0, capacity: 0 };
-	bytes_replaced(&it, data, with, &out);
-	return anti_rt_regex_take_bytes(&out);
+	let out = alloc Growing { bytes: none, length: 0, capacity: 0 };
+	defer free(out);
+	bytes_replaced(&it, data, with, out);
+	return anti_rt_regex_take_bytes(out);
 }
 
 /// Write the bytes `data` to `out`, with each match of the walk `it` replaced

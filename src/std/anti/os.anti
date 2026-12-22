@@ -51,12 +51,15 @@ pub fn signal_pending() -> int
 ///
 /// `getenv` reads a C string. A `str` that is a slice of a longer text has no
 /// NUL after its last byte, so the name goes to it as a copy, which ends in
-/// one.
+/// one. The copy is heap memory, since the result of a call is a local
+/// reference when an argument is one, by M-11 of docs/v2-spec.md.
 fn variable(name: str) -> str
 {
 	let named = text.Builder { };
 	named.append(name);
-	let value = getenv(named.text().ptr);
+	let copy = named.take();
+	defer free(copy.ptr);
+	let value = getenv(copy.ptr);
 	if value == none {
 		return "";
 	}
