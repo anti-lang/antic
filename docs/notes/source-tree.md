@@ -371,6 +371,7 @@ The modules of the standard library, in Anti. The header of a module is its
 | `src/std/anti/lang.anti` | The root that imports nothing: the types the compiler knows by name, `Sink` and `Format` with what writes each value, `Error` with its text, the trace of a stack and the hash seed. |
 | `src/std/anti/license.anti` | The licence notice of the program. |
 | `src/std/anti/math.anti` | The functions of the C library, the scalar helpers of raymath and five constants, generic over `Float`. |
+| `src/std/anti/mem.anti` | `Arena`, whose copies of texts and slices go together, and `slice`. |
 | `src/std/anti/os.anti` | Signals, and the three per-user directories of the platform. |
 | `src/std/anti/random.anti` | The generator `Random`. |
 | `src/std/anti/regex.anti` | The run-time half of patterns: the errors, `compile`, the iterators, every function the pattern methods call, and `patch`. |

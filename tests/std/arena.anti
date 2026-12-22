@@ -1,0 +1,102 @@
+//! `mem.Arena`: a copy of a text with a NUL after it and a copy of a slice
+//! live in its blocks, past the memory they were made from. They
+//! hold across many blocks, a request larger than a block among them, and each
+//! element stands at its alignment. The teardown frees every block, which the
+//! run with the memory checks sees.
+import anti.io;
+import anti.mem;
+import anti.text;
+
+struct Spot
+{
+	mark: byte,
+	at: i64,
+}
+
+struct Wide align(64)
+{
+	n: int,
+}
+
+fn ends(s: str) -> bool
+{
+	let p = s.ptr else { return false; };
+	return p[s.len] == 0;
+}
+
+/// The bytes at which `p` misses a multiple of `align`.
+fn off(p: ?*byte, align: int) -> int
+{
+	let raw = 1;
+	*(&raw as *?*byte) = p;
+	return raw % align;
+}
+
+fn texts(a: *mem.Arena)
+{
+	let made = text.format(f"{6 * 7} is made");
+	let kept = a.copy(made);
+	delete(made);
+	let nothing = a.copy("");
+	io.println(f"[{kept}] {ends(kept)} [{nothing}] {ends(nothing)}");
+}
+
+fn slices(a: *mem.Arena)
+{
+	let spots: [3]Spot = [Spot { mark: 1, at: 10 }, Spot { mark: 2, at: 20 },
+		Spot { mark: 3, at: 30 }];
+	let first = a.copy("x");
+	let kept = mem.slice(a, spots[0..3]);
+	spots[1].at = 99;
+	let miss = off(kept.ptr as ?*byte, 8);
+	io.println(f"{first} {kept.len} {kept[1].at} {kept[2].mark} off {miss}");
+	let wides: [2]Wide = [Wide { n: 5 }, Wide { n: 6 }];
+	let wide = mem.slice(a, wides[0..2]);
+	io.println(f"{wide[1].n} off {off(wide.ptr as ?*byte, 64)}");
+	let names: [2]str = ["left", "right"];
+	let both = mem.slice(a, names[0..2]);
+	io.println(f"{both[0]} {both[1]} {mem.slice(a, names[0..0]).len}");
+}
+
+/// Copy 1000 texts of several lengths and one longer than a block, and read
+/// every one back.
+fn many(a: *mem.Arena)
+{
+	let line = text.Builder { };
+	let seen: [1000]str = [""; 1000];
+	for i in 0..1000 {
+		line.add(f"{i},");
+		if line.len() > 90 {
+			line.clear();
+		}
+		seen[i] = a.copy(line.text());
+	}
+	let whole = text.Builder { };
+	for i in 0..10000 {
+		whole.add("z");
+	}
+	let long = a.copy(whole.text());
+	let after = a.copy("after");
+	let good = 0;
+	line.clear();
+	for i in 0..1000 {
+		line.add(f"{i},");
+		if line.len() > 90 {
+			line.clear();
+		}
+		if seen[i] == line.text() && ends(seen[i]) {
+			good += 1;
+		}
+	}
+	io.println(f"{good} {long == whole.text()} {after}");
+}
+
+fn main() -> int
+{
+	let a = mem.Arena { };
+	texts(&a);
+	slices(&a);
+	many(&a);
+	let unused = mem.Arena { };
+	return 0;
+}

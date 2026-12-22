@@ -1,0 +1,110 @@
+//! Memory for texts and slices that all go at once.
+//!
+//! `mem.Arena { }` is an empty `Arena`. Its `copy` copies a text into its
+//! blocks, and `slice` of the module the elements of a slice. The copies live
+//! until its teardown, which frees every block.
+
+import anti.c;
+import anti.lang;
+
+extern fn anti_rt_text_slice(bytes: ?*byte, len: int) -> str;
+extern fn memcpy(to: ?*byte, from: ?*byte, count: c.size_t) -> ?*byte;
+
+/// The bytes of a block, unless one request takes more.
+///
+/// A block holds the texts of a level or of a settings file, and an `Arena` of
+/// a few texts stays small.
+const BLOCK: int = 4096;
+
+/// The head of a block, at the start of its memory.
+struct Head
+{
+	below: ?*byte,
+}
+
+/// A value behind one byte, whose size tells the alignment of `T`.
+struct Behind<T>
+{
+	first: byte,
+	value: T,
+}
+
+/// Memory that copies of texts and slices share until its teardown.
+///
+/// Nothing gives one copy back alone.
+pub class Arena
+{
+	block: ?*byte = none,
+	used: int = 0,
+	size: int = 0,
+
+	/// A copy of `s` in the blocks, with a NUL after it.
+	pub fn copy(self, s: str) -> str
+	{
+		let to = self.room(s.len + 1, 1);
+		memcpy(to, s.ptr, s.len as c.size_t);
+		to[s.len] = 0;
+		return anti_rt_text_slice(to, s.len);
+	}
+
+	/// `count` bytes at a multiple of `align`, a power of two.
+	fn room(self, count: int, align: int) -> *byte
+	{
+		if let b = self.block {
+			let over = address(&b[self.used]) % align;
+			let at = self.used + (align - over) % align;
+			if at + count <= self.size {
+				self.used = at + count;
+				return &b[at];
+			}
+		}
+		let size = size_of(Head) + align + count;
+		if size < BLOCK {
+			size = BLOCK;
+		}
+		let fresh = alloc [size]byte;
+		let made = &fresh[0];
+		(made as *Head).below = self.block;
+		self.block = made;
+		self.size = size;
+		self.used = size_of(Head);
+		return self.room(count, align);
+	}
+
+	fn destruct(self)
+	{
+		while true do {
+			let b = self.block else { break; };
+			self.block = (b as *Head).below;
+			delete(b);
+		}
+	}
+}
+
+/// A copy of the elements of `xs` in the blocks of `a`.
+///
+/// The elements are copied as values, so a pointer or a text among them still
+/// refers to what it did. The copy of a slice without elements is empty.
+pub fn slice<T>(a: *Arena, xs: []T) -> []T
+{
+	/* DESIGN: LIB-13 writes `slice` as a function of `Arena`, and by G-11 a
+	   function of a class takes no type parameters of its own. It is a
+	   function of the module until Eddie answers which of the two gives way. */
+	if xs.len == 0 {
+		return []T { ptr: none, len: 0 };
+	}
+	let align = size_of(Behind<T>) - size_of(T);
+	let to = a.room(xs.len * size_of(T), align) as *T;
+	for i in 0..xs.len {
+		to[i] = xs[i];
+	}
+	return []T { ptr: to, len: xs.len };
+}
+
+/// The address in `p` as a number, which no conversion of the language gives.
+fn address(p: *byte) -> int
+{
+	let raw = 0;
+	*(&raw as **byte) = p;
+	return raw;
+}

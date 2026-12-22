@@ -31,7 +31,7 @@ areas: conversions operators generics fields classes closures flow
 areas: ownership modules library errors threads checks ir emit clib
 areas: output driver
 areas: std-args std-collection std-error std-fs std-graphics std-io
-areas: std-json std-lang std-license std-math std-os std-random
+areas: std-json std-lang std-license std-math std-mem std-os std-random
 areas: std-regex std-text std-time
 areas: rt-handle rt-memory rt-object rt-platform rt-start rt-trace
 areas: anti-bind anti-build anti-check anti-doc anti-fmt anti-license
@@ -250,6 +250,7 @@ src/std/anti/math.anti std-math std-graphics output
 src/std/anti/os.anti std-os output
 src/std/anti/random.anti std-random output
 src/std/anti/regex.anti std-regex patterns output
+src/std/anti/mem.anti std-mem
 src/std/anti/text.anti std-text text output
 src/std/anti/thread.anti threads rt-handle output
 src/std/anti/time.anti std-time output
@@ -324,7 +325,7 @@ test matrix_classes_ classes
 test matrix_modules_(export|extern|variadic|c_function|qsort|link) clib
 test matrix_modules_(std|sets) modules std-collection
 test matrix_modules_argument_parser std-args
-test matrix_modules_(builder|parse_int) std-text
+test matrix_modules_parse_int std-text
 test matrix_modules_json std-json
 test matrix_modules_seeded std-random
 test matrix_modules_time std-time
@@ -453,6 +454,7 @@ test handles_ rt-handle
 test thread_ threads rt-handle
 test std_(serialize|deserialize|faults_registry|registry|object|stale) rt-object std-lang
 test std_(regex|faults_regex) std-regex patterns
+test std_arena std-mem
 test std_(text|builder|float|format|faults_text) std-text text
 test std_(fs|faults_fs) std-fs
 test std_(faults_os|userdirs) std-os rt-platform
@@ -480,7 +482,6 @@ test error_modules_ modules
 test error_(allow|checks|escap|quiet|warning|own_copy_never) checks
 test error_(assert|tests) checks parse
 test error_(regex|pattern|patch|text_equal|text_older) patterns std-regex library
-test error_text_to std-text library
 test error_(lang|source|stale) library std-lang
 test error_(format|hex) text
 test error_here errors

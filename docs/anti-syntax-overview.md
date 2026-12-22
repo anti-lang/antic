@@ -1660,7 +1660,7 @@ let f = fs.open("app.log", fs.Mode.Append) catch fatal;
 fs.close(f) catch fatal;
 ```
 
-The 16 modules, with their public items and the functions among them that may fail:
+The 17 modules, with their public items and the functions among them that may fail:
 
 | Module | Public items | May fail |
 |---|---|---|
@@ -1678,6 +1678,7 @@ The 16 modules, with their public items and the functions among them that may fa
 | `anti.json` | `write`, `write_text`, `write_int`, `write_bool`, `member`, `unquote` | `unquote` |
 | `anti.raylib` | every function, struct, enum and constant of `raylib.h`, `rlgl.h`, `raymath.h` and `rcamera.h` of raylib 6.0, one module in which raymath and rcamera take the types of raylib, which `anti bind --clang` writes during the build. A program that imports it links raylib, miniaudio and the system libraries of raylib with no option | |
 | `anti.math` | `sin`, `cos`, `tan`, `asin`, `acos`, `atan`, `atan2`, `sinh`, `cosh`, `tanh`, `sqrt`, `cbrt`, `pow`, `exp`, `exp2`, `log`, `log2`, `log10`, `hypot`, `floor`, `ceil`, `round`, `trunc`, `fmod`, `abs`, `min`, `max`, `copysign`, `is_nan`, `is_inf`, `clamp`, `lerp`, `normalize`, `remap`, `wrap`, `PI`, `TAU`, `E`, `DEG2RAD`, `RAD2DEG`, `PI_F64`, `TAU_F64`, `E_F64`, `DEG2RAD_F64`, `RAD2DEG_F64` | |
+| `anti.mem` | `Arena` with `copy`, `slice` | |
 | `anti.graphics` | `open`, `Window`, `Frames`, `Canvas`, `Texture`, `Font`, `recorded`, `count`, `Call`, `Shape`, `Vec2`, `xy`, `Rect`, `Color`, `hex`, `hsv`, the named colours of raylib, `Key`, `Mouse`, `Pad`, `NoDisplay`, `NotMainThread` | `open`, `Window.start`, `Texture.load`, `Font.load` |
 | `anti.regex` | `Error`, `BadPattern`, `TooExpensive`, `MissingGroup`, `LengthMismatch`, `compile`, `compile_bytes`, `Cursor`, `Matches`, `Pieces`, `ByteMatches`, `BytePieces`, and the functions behind the methods of `str` and `[]byte` | `compile`, `compile_bytes`, and a method with a compiled pattern |
 

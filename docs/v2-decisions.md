@@ -629,3 +629,9 @@ each, until Eddie reviews them.
   `anti.json` and `anti.graphics` leave them. Reason: other steps rewrite those three
   modules, and `slice` stands in for `s[lo..hi]`, which gives a `[]byte` until `T-4` is
   built.
+- `[provisional]` `LIB-13`, `G-11`: `slice` is a function of the module, called as
+  `mem.slice(&texts, xs)`. Reason: `LIB-13` writes it as a function of `Arena` with a
+  type parameter, and `G-11` refuses such a function of a class.
+- `[provisional]` `LIB-13`: a text that `Arena.copy` gives carries a NUL after it, and a
+  block of an `Arena` holds 4096 bytes or one larger request. Reason: `T-4` gives the
+  texts of the readers of the library a NUL, and an `Arena` of a few texts stays small.

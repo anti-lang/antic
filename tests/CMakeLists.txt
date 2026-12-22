@@ -2016,7 +2016,7 @@ if(NOT ANTIC_HOST_TARGET STREQUAL "windows-arm64")
         TIMEOUT 120)
     # A heap text and a slice of anti.text go back once, and the teardown of
     # an Arena frees every block, or the run reports the leak.
-    foreach(name text_functions)
+    foreach(name text_functions arena)
         add_test(NAME std_${name}_memory_checks
             COMMAND "${CMAKE_COMMAND}"
                 ${ANTIC_AND_RUNTIME}

@@ -911,6 +911,75 @@ For a C++ programmer:
 - `s[i]` is `at()` in a dev build and `operator[]` in a release build, by the mode and not by the spelling.
 - No iterator is checked, since a walk makes no check. A collection that changes under a walk is found by the change check of [chapter 4]({{% relref "04-flow" %}}).
 
+## `mem.Arena`
+
+### What you know
+
+In C a parser copies each name with `strdup` and frees them one by one, or takes one large block and cuts the names from it. `mem.Arena` is the second form.
+
+### The feature
+
+A `mem.Arena` of `anti.mem` holds copies of texts and slices that live and go together. `mem.Arena { }` is an empty one.
+
+| Form | What it gives |
+|---|---|
+| `texts.copy(s)` | a copy of the text `s`, with a NUL after it |
+| `mem.slice(&texts, xs)` | a copy of the elements of the slice `xs` |
+
+Every copy lives until the teardown of the `Arena`, at the end of its block or at `delete`. No copy goes back alone. An element is copied as a value, so a pointer or a text inside it still refers to what it did.
+
+```anti
+//! name: together
+import anti.io;
+import anti.mem;
+import anti.text;
+
+fn main() -> int
+{
+	let texts = mem.Arena { };
+	let line = text.Builder { };
+	let names: [3]str = [""; 3];
+	for i in 0..3 {
+		line.clear();
+		line.add(f"player {i}");
+		names[i] = texts.copy(line.text());
+	}
+	let last = mem.slice(&texts, names[1..3]);
+	names[2] = "gone";
+	for name in last {
+		io.println(name);
+	}
+	return 0;
+}
+```
+
+```text output
+player 1
+player 2
+```
+
+`line.text()` is a view that the next `clear` ends, so each name is copied before the builder goes on. `last` keeps its two texts when `names` changes. The program writes no `delete`: the teardown of `texts` at the end of `main` gives the block back.
+
+### How antic builds it
+
+`Arena` is a class of `src/std/anti/mem.anti` and no part of the language. It keeps a list of blocks, and a copy takes the next free bytes of the newest one, at the alignment of its type. A generic copy of `mem.slice` stands in the program for each element type.
+
+### What it costs
+
+| Operation | Cost |
+|---|---|
+| a copy that fits the block | a remainder, an addition, a compare and the copy of the bytes |
+| a copy that does not fit | one block of 4096 bytes from the C library, or a larger one for a larger copy |
+| the teardown | one `delete` per block |
+
+The end of a block that a copy did not fit stays unused. Many small copies cost less than as many calls of `text.copy`. One text that a program frees early belongs in `text.copy`.
+
+### Pitfalls
+
+- A copy ends with its `Arena`. A text that outlives it needs `text.copy`.
+- An `Arena` that lives as long as the program and takes copies in a loop grows without end.
+- `delete` of a copy is an error, which `--memory-checks` reports.
+
 ## --memory-checks
 
 ### What you know
