@@ -1506,3 +1506,13 @@ code. B4a ran 6780 in 1133 s for the bodies of structs and enums and the
 deletion of bound functions, 6679 in 1344 s after the rebase on D12a,
 6708 in 1095 s after the first review and 6712 in 1045 s on the final
 code.
+The steps B3a, L1, B3b, B1, B4b, B3c and L6 and the test areas ran the
+suites once for the batch, on the commit 5d2c638d0. `host` ran in the
+same three parts, up to test 6526: 478 s, 304 s and 299 s, 1081 s in all.
+Each sanitizer suite ran in the six parts of `asan`, the last up to test
+6524: `asan` 285 s, 241 s, 292 s, 449 s, 88 s and 762 s, 2117 s in all,
+and `ubsan` 353 s, 193 s, 292 s, 429 s, 95 s and 487 s, 1849 s in all.
+Every test passed, and both sanitizer suites are past their limit of 1800
+s. `guide_examples` took 761 s of the last part of `asan`, so most cores
+stood idle there. The next batch runs each suite as one `ctest -j14`, in
+which a long test runs beside the others.
