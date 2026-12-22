@@ -148,6 +148,11 @@ bool sema_refuse_c_function(struct checker *c, const struct symbol *callee,
                             const struct expr *arg, const struct type *got,
                             const struct type *param)
 {
+    /* `p ?? q` hands on q as it hands on p. */
+    while (arg->kind == EXPR_BINARY &&
+           arg->as.binary.op == TOKEN_QUESTION_QUESTION) {
+        arg = arg->as.binary.right;
+    }
     if ((callee != NULL && callee->kind == SYMBOL_FN && !callee->exported) ||
         param->context || param->worker || param->kind != TYPE_FN ||
         got->kind != TYPE_FN ||

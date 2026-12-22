@@ -1,0 +1,2 @@
+modules_extern_function_takes_a_literal_after_coalesce.anti:8:16: error: a C function pointer takes a named function alone
+modules_extern_function_takes_a_literal_after_coalesce.anti:15:21: error: a C function pointer takes a named function alone

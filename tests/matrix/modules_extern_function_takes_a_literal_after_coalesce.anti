@@ -1,0 +1,18 @@
+//! A function literal on the right of `??` never reaches C either, at any depth
+//! of `??`. [F-11]
+
+extern fn on_event(f: fn(int));
+
+fn first(q: ?fn(int))
+{
+	on_event(q ?? fn(n: int) { });
+}
+
+fn main() -> int
+{
+	let p: ?fn(int) = none;
+	let q: ?fn(int) = none;
+	on_event(p ?? q ?? fn(n: int) { });
+	first(none);
+	return 0;
+}

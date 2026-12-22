@@ -338,7 +338,8 @@ struct type *types_fn_flagged(struct types *types, struct type *const *params,
                               size_t param_count, struct type *result,
                               bool may_fail, bool has_out);
 /* The same function type in another form. With context set it is the
-   form of a parameter. Without, it is the plain form of one C function pointer. The `?` stays. */
+   form of a parameter. Without, it is the plain form of one C function
+   pointer. The `?` stays. */
 struct type *types_fn_form(struct types *types, struct type *fn, bool context);
 /* The same function type with the result `never`. */
 struct type *types_fn_never(struct types *types, struct type *fn);

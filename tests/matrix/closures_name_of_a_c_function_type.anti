@@ -1,0 +1,13 @@
+//! A message writes `extern fn(A)` for a C function pointer inside a function
+//! type, at any depth, since the parameter of any other function has another
+//! form. [F-11]
+
+export fn run(f: fn(), g: fn(fn()))
+{
+}
+
+fn main() -> int
+{
+	let n: int = run;
+	return n;
+}

@@ -46,8 +46,8 @@ static bool binary_operands(struct checker *c, struct expr *e,
         struct type **value_type = l->kind == EXPR_NONE ? right : left;
         struct type **none_type = l->kind == EXPR_NONE ? left : right;
         if (value->kind != EXPR_NONE) {
-            *value_type = sema_whole_optional(sema_check_fn_place(c, value, outer),
-                                              value);
+            *value_type = sema_whole_optional(
+                sema_check_fn_place(c, value, outer), value);
             if (sema_is_error(*value_type)) {
                 return false;
             }
@@ -80,7 +80,8 @@ static bool binary_operands(struct checker *c, struct expr *e,
     }
     if (sema_is_untyped(l) && !sema_is_untyped(r)) {
         *right = sema_check_fn_place(c, r, outer);
-        *left = sema_check_fn_place(c, l, sema_is_error(*right) ? outer : *right);
+        *left = sema_check_fn_place(c, l,
+                                    sema_is_error(*right) ? outer : *right);
     } else {
         *left = sema_check_fn_place(c, l, outer);
         *right = sema_check_fn_place(
@@ -768,8 +769,8 @@ static struct type *check_coalesce(struct checker *c, struct expr *e,
     struct type *hint = NULL;
     struct type *left;
     struct type *got;
-    /* What stands on both sides is what the whole hands on. */
-    bool passed = c->fn_place == e;
+    /* What stands on both sides is what the whole hands on or calls. */
+    bool passed = c->fn_place == e || c->callee == e;
     bool nested;
 
     if (expected != NULL && !sema_is_error(expected)) {

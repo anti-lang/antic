@@ -45,6 +45,11 @@ fn fallen_back(f: ?fn(int) -> int) -> int
 	return apply(f ?? twice, 6);
 }
 
+fn called_after_coalesce(f: ?fn(int) -> int) -> int
+{
+	return (f ?? twice)(7);
+}
+
 fn compared(f: fn(int) -> int, g: fn(int) -> int) -> int
 {
 	return (f == g) as int + (f != twice) as int * 2;
@@ -62,6 +67,7 @@ fn main() -> int
 	printf("captured %lld %lld\n".ptr, captured(twice), captured_deep(fn(n) { return n + k; }));
 	printf("narrowed %lld %lld\n".ptr, narrowed(none), narrowed(fn(n) { return n + k; }));
 	printf("fallen back %lld %lld\n".ptr, fallen_back(none), fallen_back(fn(n) { return n + k; }));
+	printf("called after ?? %lld %lld\n".ptr, called_after_coalesce(none), called_after_coalesce(fn(n) { return n + k; }));
 	printf("compared %lld %lld\n".ptr, compared(twice, twice), compared(fn(n) { return n; }, twice));
 	written(twice);
 	written(fn(n) { return n + k; });

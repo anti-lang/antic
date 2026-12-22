@@ -73,7 +73,7 @@ enum ir_type lower_ir_type_of(const struct type *t)
 }
 
 /* Whether t is a function type in the form of two words, the code and a
-   context. A parameter that does not keep its argument takes it. */
+   context. Every parameter of function type but one of C takes it. */
 bool lower_is_context(const struct type *t)
 {
     return t != NULL && t->kind == TYPE_FN && t->context;
@@ -394,8 +394,8 @@ static enum ir_ext param_ext(const struct type *t)
    size of T, which "Nullable pointers" of docs/anti-language-additions.md
    guarantees.
    DESIGN: a parameter of function type is two parameters of the IR, the
-   code and then the context. Every convention then passes two pointers, where a struct
-   of two words would go by reference on Windows. */
+   code and then the context. Every convention then passes two pointers,
+   where a struct of two words would go by reference on Windows. */
 void lower_add_param(struct lowerer *l, struct ir_function *f,
                      const struct type *t)
 {

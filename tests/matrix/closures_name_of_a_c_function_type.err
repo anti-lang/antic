@@ -1,0 +1,1 @@
+closures_name_of_a_c_function_type.anti:11:15: error: expected `int`, found `fn(extern fn(), extern fn(extern fn()))`

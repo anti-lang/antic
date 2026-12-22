@@ -65,8 +65,8 @@ static uint32_t lower_captures_agg(struct lowerer *l, const struct item *it);
 
 /* DESIGN: `self` is the first IR parameter of a member function and has
    no entry in the declared list. Every declared parameter therefore sits
-   one place further along. One that does not keep its argument takes two
-   places, which a slot joins into its pair. */
+   one place further along. One of function type takes two places, which a
+   slot joins into its pair. */
 static size_t first_param(const struct item *it)
 {
     return it->has_self ? 1 : 0;

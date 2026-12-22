@@ -1157,7 +1157,7 @@ static void check_let(struct checker *c, struct stmt *s)
         declared = NULL;
     }
     /* A local of function type holds a closure in the form of two
-       words, as a parameter that does not keep its argument does. */
+       words, as a parameter does. */
     if (declared != NULL && !sema_is_error(t) && t->kind == TYPE_FN &&
         t->context && declared->kind == TYPE_FN && !declared->context &&
         types_fn_form(c->types, t, false) ==
