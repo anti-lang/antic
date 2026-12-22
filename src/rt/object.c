@@ -832,7 +832,11 @@ static void builder_write(void *self, struct anti_text bytes)
     anti_rt_builder_append(self, bytes.ptr, bytes.len);
 }
 
-/* A builder of the runtime as a sink. No class of a program is its type. */
+/* A builder of the runtime as a sink. No class of a program is its type.
+   antic never sees this table, so it may bind a call through a `*Sink` to the
+   one `write` it knows. `Collected` of anti.lang is in every program that
+   holds such a call, and its `write` makes the same append on the same
+   layout, so a call bound to it writes here as well. */
 static const struct anti_sink_table builder_sink = {
     NULL, &anti_lang_Object_descriptor, builder_write
 };

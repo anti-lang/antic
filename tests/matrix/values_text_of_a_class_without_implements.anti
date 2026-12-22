@@ -1,0 +1,20 @@
+//! A class that does not name `Text` after `implements` meets it in `{}` alone,
+//! so a pointer to it is no `*Text` [W-5].
+
+import anti.lang;
+
+class Plain
+{
+	pub n: int = 0,
+}
+
+fn show(t: *lang.Text)
+{
+}
+
+fn main() -> int
+{
+	let p = Plain { };
+	show(&p);
+	return 0;
+}

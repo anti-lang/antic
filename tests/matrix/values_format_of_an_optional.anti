@@ -1,4 +1,4 @@
-//! A `?int` in an `f"..."`.
+//! A `?int` in an `f"..."`, which does not meet `Text` [W-5].
 
 import anti.lang;
 
