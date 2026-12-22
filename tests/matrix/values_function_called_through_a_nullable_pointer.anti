@@ -1,0 +1,22 @@
+//! `p.f()` reads the object at `p` through `self`, so a pointer that may be
+//! `none` is refused as its receiver. [T-12]
+
+class Door
+{
+	pub width: int = 3,
+
+	pub fn half(self) -> int
+	{
+		return self.width / 2;
+	}
+}
+
+fn half_of(d: ?*Door) -> int
+{
+	return d.half();
+}
+
+fn main() -> int
+{
+	return half_of(none);
+}

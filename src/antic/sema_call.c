@@ -953,6 +953,13 @@ static struct expr *method_receiver(struct checker *c, struct expr *receiver,
                                     struct type *t, struct type *first,
                                     const struct symbol *f)
 {
+    /* A function reads `self`, so a pointer that may be `none` is no
+       receiver, by T720 of docs/audit/tests-findings.md. */
+    if (types_is_nullable(t) && t->kind == TYPE_POINTER &&
+        !types_is_nullable(first)) {
+        sema_error_may_be_none(c, receiver, t);
+        return NULL;
+    }
     /* DESIGN: a call result or a literal may be the receiver. It lives
        to the end of its statement, as a temporary of C++ does, so a
        pointer the function gives out into it stays good there. */

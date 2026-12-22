@@ -43,7 +43,9 @@ fn main() -> int
 		(p is *Shape) as c.int);
 	let r = p as? *Square;
 	let n = q as? *Square;
-	printf("%d %d\n".ptr, r.area() as c.int, (n == none) as c.int);
+	if r != none {
+		printf("%d %d\n".ptr, r.area() as c.int, (n == none) as c.int);
+	}
 	let t = p as *Square;
 	printf("%d\n".ptr, t.side as c.int);
 	return 0;

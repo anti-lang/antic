@@ -1,0 +1,1 @@
+values_function_called_through_a_nullable_pointer.anti:16:9: error: `d` may be `none`, check it or use `?*T`
