@@ -1,0 +1,29 @@
+//! A part of an `f"..."` runs each time the text is written. A closure in a
+//! later part assigns the name that an earlier one reads, so the second write
+//! would read what the first one left. A check around the literal does not
+//! narrow it, by S-14.
+
+import anti.io;
+import anti.lang;
+
+fn twice(f: lang.Format)
+{
+	io.println(f);
+	io.println(f);
+}
+
+fn run(clear: fn()) -> int
+{
+	clear();
+	return 0;
+}
+
+fn main() -> int
+{
+	let n = 7;
+	let o: ?*int = &n;
+	if o != none {
+		twice(f"{*o}{run(fn() { o = none; })}");
+	}
+	return 0;
+}

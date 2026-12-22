@@ -390,9 +390,9 @@ each, until Eddie reviews them.
 - `[provisional]` `W-1`, `S-14`: inside an `f"..."` a name keeps the type that a
   test around the literal gave it, as `if p != none { io.println(f"{*p}"); }`
   needs. Reason: the literal reads the variable where its frame stands, and the
-  use inside the literal stands under the same test. The function that takes the
-  value may call a closure that assigns the name before it writes. The step FIX1
-  narrows no name that a closure assigns, which closes that route.
+  use inside the literal stands under the same test. A test narrows no name that
+  a closure assigns or whose address the function takes, by the line on `S-14`
+  above. So nothing changes the name between the test and a write.
 - `[provisional]` `W-1`, `F-2`: a parameter of type `Format` takes no default.
   Reason: `F-2` asks for a constant expression, and a `Format` reads its frame.
 - `[provisional]` `W-6`: an enum value that has no name, as a cast makes one,

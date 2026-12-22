@@ -1,0 +1,24 @@
+//! A function that takes an `f"..."` may call a closure before it writes the
+//! text. The closure assigns a name that a part reads, so a check around the
+//! literal does not narrow it, by S-14.
+
+import anti.io;
+import anti.lang;
+
+fn show(f: lang.Format, clear: fn())
+{
+	clear();
+	io.println(f);
+}
+
+fn main() -> int
+{
+	let n = 7;
+	let o: ?*int = &n;
+	if o != none {
+		show(f"{*o}", fn() {
+			o = none;
+		});
+	}
+	return 0;
+}

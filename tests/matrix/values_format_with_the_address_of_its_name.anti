@@ -1,0 +1,21 @@
+//! A part of an `f"..."` hands on the address of a name that an earlier part
+//! reads. The function behind it writes `none` there, so a check around the
+//! literal does not narrow the name, by S-14.
+
+import anti.io;
+
+fn drop(at: *?*int) -> int
+{
+	*at = none;
+	return 0;
+}
+
+fn main() -> int
+{
+	let n = 7;
+	let o: ?*int = &n;
+	if o != none {
+		io.println(f"{*o}{drop(&o)}");
+	}
+	return 0;
+}
