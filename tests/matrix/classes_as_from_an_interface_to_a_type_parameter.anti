@@ -1,0 +1,31 @@
+//! `as` takes no interface pointer to a `*T`, which may be a class. [C-18]
+
+class Base
+{
+	pub n: int = 1,
+}
+
+class Derived inherits Base implements Named
+{
+	pub m: int = 7,
+
+	pub fn name(self) -> int
+	{
+		return self.m;
+	}
+}
+
+interface Named
+{
+	fn name(self) -> int;
+}
+
+fn down<T>(p: *Named) -> *T
+{
+	return p as *T;
+}
+
+fn main() -> int
+{
+	return down<Derived>(alloc Derived { }).m;
+}

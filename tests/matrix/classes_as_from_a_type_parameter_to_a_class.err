@@ -1,0 +1,1 @@
+classes_as_from_a_type_parameter_to_a_class.anti:26:9: error: cannot convert `*T` to `*Derived`

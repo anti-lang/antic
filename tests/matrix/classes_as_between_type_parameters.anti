@@ -1,0 +1,31 @@
+//! `as` takes no `*T` to a `*U`, since `U` may be a class below `T`. [C-18]
+
+class Base
+{
+	pub n: int = 1,
+}
+
+class Derived inherits Base implements Named
+{
+	pub m: int = 7,
+
+	pub fn name(self) -> int
+	{
+		return self.m;
+	}
+}
+
+interface Named
+{
+	fn name(self) -> int;
+}
+
+fn down<T, U>(p: *T) -> *U
+{
+	return p as *U;
+}
+
+fn main() -> int
+{
+	return down<Base, Derived>(alloc Base { }).m;
+}

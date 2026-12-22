@@ -1,0 +1,1 @@
+classes_as_from_an_interface_to_a_type_parameter.anti:25:9: error: cannot convert `*Named` to `*T`

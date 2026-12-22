@@ -1067,6 +1067,24 @@ static struct type *check_upcast(struct checker *c, struct expr *e,
     return sema_builtin(c, TYPE_ERROR);
 }
 
+/* Whether t is a pointer to a value of a type parameter. */
+static bool param_pointer(const struct type *t)
+{
+    return t->kind == TYPE_POINTER && t->element->kind == TYPE_PARAM;
+}
+
+/* DESIGN: a type parameter may stand for a class, so `as` between a `*T`
+   and a class pointer, or between the pointers of two parameters, could
+   reach a class below, which `C-18` of docs/v2-spec.md leaves to `as?`
+   alone. The body of a generic is checked once, where it is written, by
+   `G-2`, so it is refused there for every T. */
+static bool may_reach_below(const struct type *from, const struct type *to)
+{
+    return (param_pointer(from) && (param_pointer(to) || class_pointer(to)) &&
+            from->element != to->element) ||
+           (class_pointer(from) && param_pointer(to));
+}
+
 static struct type *check_cast(struct checker *c, struct expr *e)
 {
     struct expr *operand = e->as.cast.operand;
@@ -1139,7 +1157,7 @@ static struct type *check_cast(struct checker *c, struct expr *e)
                       "through an integer", sema_tn(from), sema_tn(to));
         return sema_builtin(c, TYPE_ERROR);
     }
-    if (!can_convert(from, to)) {
+    if (may_reach_below(from, to) || !can_convert(from, to)) {
         sema_error_at(c, e->pos, "cannot convert `%s` to `%s`", sema_tn(from),
                       sema_tn(to));
         return sema_builtin(c, TYPE_ERROR);

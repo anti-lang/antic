@@ -365,3 +365,9 @@ each, until Eddie reviews them.
   so `p is *Circle` gets the message of the parser for what stands after `p`.
 - `[provisional]` `L-14`: a `?` that touches `as` belongs to it, so `p as?*C` is
   `p as? *C`. `p as ?*C` stays the conversion to a pointer that may be `none`.
+- `[provisional]` `C-18`, `G-2`: `as` between a class pointer and a `*T` of a type
+  parameter, or between the pointers of two parameters, is refused in the generic
+  as written, with "cannot convert `*Base` to `*T`". `T` may be a class below, and
+  the body is checked once. A conversion to a base is refused with it, since the
+  body does not know its `T`. A pointer to a built-in type still converts to `*T`,
+  which the allocation of a container needs.

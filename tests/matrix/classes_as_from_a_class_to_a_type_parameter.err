@@ -1,0 +1,1 @@
+classes_as_from_a_class_to_a_type_parameter.anti:26:9: error: cannot convert `*Base` to `*T`
