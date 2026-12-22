@@ -337,6 +337,28 @@ static const struct type *construct_type(const struct type *t)
                                                   : NULL;
 }
 
+/* Whether the callee of a build has the type callee where its class
+   declares the `construct` of type made. The checker gives the callee the
+   type with the arguments of the class in place, so a parameter that names
+   a type parameter says nothing here. */
+static bool construct_called(const struct type *made, const struct type *callee)
+{
+    size_t i;
+
+    if (!is_kind(made, TYPE_FN) || !is_kind(callee, TYPE_FN) ||
+        made->param_count != callee->param_count ||
+        made->may_fail != callee->may_fail) {
+        return false;
+    }
+    for (i = 1; i < made->param_count; i++) {
+        if (!sema_has_params(made->params[i]) &&
+            !alike(made->params[i], callee->params[i])) {
+            return false;
+        }
+    }
+    return true;
+}
+
 /* The type of the function that the call e runs, or NULL when it names
    none: the default hash, whose call lowering or the copy pass writes, and
    the build of a class without a `construct`. */
@@ -345,7 +367,8 @@ static const struct type *called_type(const struct expr *e)
     const struct expr *callee = e->as.call.callee;
 
     if (e->as.call.builds != NULL) {
-        return construct_type(e->as.call.builds);
+        return construct_type(e->as.call.builds) != NULL ? callee->type
+                                                         : NULL;
     }
     if (callee->type == NULL && callee->kind == EXPR_NAME &&
         is_function(callee->symbol)) {
@@ -441,10 +464,11 @@ static bool call_types(const struct expr *e)
                e->as.call.callee->as.field.base->type != NULL && is_integer(e);
     }
     if (e->as.call.builds != NULL) {
+        const struct type *made = construct_type(e->as.call.builds);
         return e->as.call.builds->kind == TYPE_CLASS &&
-               (fn == NULL ? args == 0
-                           : fn->kind == TYPE_FN &&
-                                 argument_types(e, fn, 1, args + 1));
+               (made == NULL ? args == 0
+                             : construct_called(made, fn) &&
+                                   argument_types(e, fn, 1, args + 1));
     }
     if (fn == NULL) {
         return sema_is_hash_call(e);
@@ -932,16 +956,25 @@ static bool return_types(const struct expr *value, const struct type *fn)
     return t != NULL && fits(value, t);
 }
 
-/* Whether sym is a function that gives a pointer and whose last parameter
-   has the kind last. */
-static bool gives_pointer(const struct symbol *sym, size_t least, size_t most,
-                          enum type_kind last)
+/* Whether sym makes an error of value: `new` of a code and a text, or a
+   function of the text or the `Format` alone. */
+static bool makes_error(const struct symbol *sym, const struct expr *value)
 {
     const struct type *t = sym->type;
 
-    return is_kind(t, TYPE_FN) && t->param_count >= least &&
-           t->param_count <= most && is_kind(t->result, TYPE_POINTER) &&
-           is_kind(t->params[t->param_count - 1], last);
+    return is_kind(t, TYPE_FN) && is_error(t->result) &&
+           (t->param_count == 1 ||
+            (t->param_count == 2 && types_is_integer(t->params[0]))) &&
+           fits(value, t->params[t->param_count - 1]);
+}
+
+/* Whether sym gives the frames of a stack for a count to leave out. */
+static bool captures_stack(const struct symbol *sym)
+{
+    const struct type *t = sym->type;
+
+    return is_kind(t, TYPE_FN) && t->param_count == 1 &&
+           types_is_integer(t->params[0]) && is_kind(t->result, TYPE_POINTER);
 }
 
 /* The error of a `fail`, the function that makes one from a text, and
@@ -951,12 +984,11 @@ static bool fail_types(const struct stmt *s)
     const struct symbol *make = s->as.fail.make;
     const struct symbol *capture = s->as.fail.capture;
 
-    return (make != NULL ? is_kind(s->as.fail.value->type, TYPE_STR) &&
-                               gives_pointer(make, 1, 2, TYPE_STR)
+    return (make != NULL ? makes_error(make, s->as.fail.value)
                          : is_error(s->as.fail.value->type)) &&
            (s->as.fail.error == NULL ||
             types_is_lang_error(s->as.fail.error)) &&
-           (capture == NULL || gives_pointer(capture, 1, 1, TYPE_I64));
+           (capture == NULL || captures_stack(capture));
 }
 
 /* `let m = v else { }` takes the value out of a `?T`, and
@@ -977,10 +1009,20 @@ static bool let_types(const struct stmt *s)
             alike(value->type->element, t));
 }
 
-bool antl_verify_yield_types(const struct expr *value, const struct expr *call)
+bool antl_verify_yield_types(const struct expr *value, const struct expr *call,
+                             const struct type *place)
 {
     const struct type *built = call->as.call.builds;
 
+    /* A pointer to a class takes its table where the call ends, so a
+       `yield` gives that or the pointer to the interface. */
+    if (place != NULL && value != NULL && fits(value, place)) {
+        return true;
+    }
+    if (value != NULL && types_is_interface_pointer(value->type)) {
+        return built == NULL && call->as.call.out != NULL &&
+               fits(value, call->type);
+    }
     if (built != NULL) {
         return value != NULL && (call->as.call.on_heap
                                      ? is_kind(value->type, TYPE_POINTER)

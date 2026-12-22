@@ -1,0 +1,9 @@
+exit 0
+1 odd 1
+2 a literal
+3 a text
+4 odd 1
+builds 17 -1
+other 4 7
+nothing 4 0
+built 4 7

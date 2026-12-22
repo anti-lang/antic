@@ -754,7 +754,6 @@ struct symbol *sema_type_param_find(const struct checker *c,
 void sema_declare_generics(struct checker *c);
 void sema_resolve_generics(struct checker *c);
 void sema_run_pending(struct checker *c);
-bool sema_has_params(const struct type *t);
 /* t with the arguments of map in place of its parameters. */
 struct type *sema_subst(struct checker *c, struct type *t,
                         const struct generic_map *map);

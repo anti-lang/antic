@@ -252,6 +252,8 @@ bool sema_holds_pointer(const struct type *t);
 /* Whether the function sym keeps its parameter at index i of its type,
    `self` included. sym may be NULL, for a call through a value. */
 bool sema_keeps(const struct symbol *sym, size_t i);
+/* Whether t names a type parameter, itself or in a type it holds. */
+bool sema_has_params(const struct type *t);
 /* Whether sym is a module variable, of this module or of another. */
 bool sema_is_module_variable(const struct symbol *sym);
 /* Whether fn has a body: here, in the runtime, or in the module whose

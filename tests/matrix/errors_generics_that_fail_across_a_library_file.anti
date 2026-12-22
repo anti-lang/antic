@@ -1,0 +1,28 @@
+//! A generic of a library file fails with every form of `fail`, builds generic
+//! classes with a `construct` and yields at the place of an interface. Its tree
+//! comes back from the file as the checker left it.
+// [E-3]
+
+import anti.c;
+import matrix.errors_generics_that_fail_across_a_library_file_lib as lib;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
+
+fn failed(n: int)
+{
+	lib.fails(1.5, n, "a text") catch e {
+		printf("%d %s\n".ptr, n as c.int, e.message.ptr);
+	};
+}
+
+fn main() -> int
+{
+	for n in 1..5 {
+		failed(n);
+	}
+	printf("builds %lld %lld\n".ptr, lib.builds("t", 3), lib.builds(2, 11));
+	printf("other %lld %lld\n".ptr, lib.other(1, 2), lib.other(1, 4));
+	printf("nothing %lld %lld\n".ptr, lib.nothing(1, 2), lib.nothing(1, 4));
+	printf("built %lld %lld\n".ptr, lib.built(1, 2), lib.built(1, 40));
+	return 0;
+}

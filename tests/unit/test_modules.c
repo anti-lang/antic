@@ -6256,6 +6256,25 @@ static void defined_twice(void)
     compilation_close(&a);
 }
 
+/* The library of source written with damage reads where damage is NULL,
+   and is refused with a message for any other. */
+static void ir_file(const char *source, void (*damage)(struct ir_module *))
+{
+    struct compilation s;
+    struct text bytes = {0};
+
+    compilation_open(&s);
+    if (build_changed(&s, "cl", source, NULL, damage, &bytes)) {
+        if (damage == NULL) {
+            CHECK(reads_file(&bytes));
+        } else {
+            refuses_file((const uint8_t *)bytes.data, bytes.length, NULL);
+        }
+    }
+    text_free(&bytes);
+    compilation_close(&s);
+}
+
 /* The class records of the IR, each with one part that names nothing or
    holds a value no class has, as a flag past the ones that a class
    carries. The record of an interface table names two globals. */
@@ -6314,18 +6333,132 @@ static void damaged_class_records(void)
     size_t i;
 
     for (i = 0; i < sizeof damages / sizeof damages[0]; i++) {
-        struct compilation s;
-        struct text bytes = {0};
-        compilation_open(&s);
-        if (build_changed(&s, "cl", source, NULL, damages[i], &bytes)) {
-            if (damages[i] == NULL) {
-                CHECK(reads_file(&bytes));
-            } else {
-                refuses_file((const uint8_t *)bytes.data, bytes.length, NULL);
+        ir_file(source, damages[i]);
+    }
+}
+
+/* The constants and the types of the IR that a damaged byte made antic
+   read past, one global each: arrays of numbers, a tuple with an address
+   and a function that loads. */
+static const char constants_source[] =
+    "pub let table: [3]int = [1, 2, 3];\n"
+    "pub let small: [3]u8 = [1, 2, 3];\n"
+    "pub let names: [2]str = [\"a\", \"b\"];\n"
+    "pub struct Pair { a: int, b: int }\n"
+    "pub fn load(p: *Pair, i: int) -> int {\n"
+    "    return table[i] + small[i] as int + names[i].len + p.b;\n"
+    "}\n";
+
+/* The value of the global name. */
+static struct ir_const *constant_of(struct ir_module *ir, const char *name)
+{
+    size_t i;
+
+    for (i = 0; i < ir->global_count; i++) {
+        if (strcmp(ir->globals[i]->name, name) == 0 &&
+            ir->globals[i]->value != NULL) {
+            return ir->globals[i]->value;
+        }
+    }
+    check_failures++;
+    fprintf(stderr, "no constant `%s`\n", name);
+    return NULL;
+}
+
+static struct ir_sym *length_of(struct ir_module *ir, const char *name)
+{
+    return &ir->syms[ir->aggs[constant_of(ir, name)->type.agg]->length];
+}
+
+static void length_past_the_items(struct ir_module *ir)
+{
+    length_of(ir, "table")->value |= (uint64_t)16 << 56;
+}
+
+static void length_the_target_decides(struct ir_module *ir)
+{
+    struct ir_sym *length = length_of(ir, "table");
+
+    length->kind = IR_SYM_SIZE_OF;
+    length->of = ir_scalar(IR_I64);
+}
+
+static void item_wider_than_its_field(struct ir_module *ir)
+{
+    constant_of(ir, "small")->items[1].scalar = IR_I64;
+}
+
+/* The pointer of the first `str` in a field that is a number. */
+static void address_in_a_number(struct ir_module *ir)
+{
+    const struct ir_const *text = &constant_of(ir, "names")->items[0];
+
+    CHECK(text->items[0].kind == IR_CONST_ADDR);
+    ir->aggs[text->type.agg]->fields[0].type = ir_scalar(IR_I64);
+}
+
+static void huge_alignment(struct ir_module *ir)
+{
+    size_t i;
+
+    for (i = 0; i < ir->agg_count; i++) {
+        if (ir->aggs[i]->form == IR_FORM_STRUCT) {
+            ir->aggs[i]->align = (uint64_t)8 << 56;
+            return;
+        }
+    }
+    check_failures++;
+    fprintf(stderr, "no struct in the IR\n");
+}
+
+/* The first load of a word of `load`, which writes a temporary, with a
+   type of an aggregate or of another number. */
+static void retype_load(struct ir_module *ir, enum ir_type type)
+{
+    size_t f;
+    size_t b;
+    size_t i;
+
+    for (f = 0; f < ir->function_count; f++) {
+        for (b = 0; b < ir->functions[f]->block_count; b++) {
+            struct ir_block *block = ir->functions[f]->blocks[b];
+            for (i = 0; i < block->count; i++) {
+                if (block->insts[i].op == IR_LOAD) {
+                    block->insts[i].type = type;
+                    return;
+                }
             }
         }
-        text_free(&bytes);
-        compilation_close(&s);
+    }
+    check_failures++;
+    fprintf(stderr, "no load in the IR\n");
+}
+
+static void load_of_an_aggregate(struct ir_module *ir)
+{
+    retype_load(ir, IR_AGG);
+}
+
+static void load_of_another_number(struct ir_module *ir)
+{
+    retype_load(ir, IR_F64);
+}
+
+static void damaged_ir_values(void)
+{
+    void (*const damages[])(struct ir_module *) = {
+        NULL,
+        length_past_the_items,
+        length_the_target_decides,
+        item_wider_than_its_field,
+        address_in_a_number,
+        huge_alignment,
+        load_of_an_aggregate,
+        load_of_another_number};
+    size_t i;
+
+    for (i = 0; i < sizeof damages / sizeof damages[0]; i++) {
+        ir_file(constants_source, damages[i]);
     }
 }
 
@@ -6758,6 +6891,7 @@ void test_modules(void)
     declared_types();
     damaged_trees();
     damaged_forms();
+    damaged_ir_values();
     damaged_declarations();
     damaged_bytes();
     tree_counts();

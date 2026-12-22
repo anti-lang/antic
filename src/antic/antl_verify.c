@@ -139,6 +139,10 @@ struct verify {
     size_t binding_count;
     const struct item *in;          /* the function the walk is in */
     const struct expr *handled;     /* the call whose handler holds it */
+    /* The pointer to an interface that the value of that call becomes, or
+       NULL, and the cast that the walk is in. */
+    const struct type *place;
+    const struct expr *cast;
     bool deferred;                  /* inside a `defer` */
     bool failed;
 };
@@ -753,19 +757,37 @@ static struct seen walk_arms(struct verify *v, const struct switch_arm *arms,
     return s;
 }
 
+/* The pointer to an interface that the value of the call e becomes in the
+   place it stands in, or NULL. The value of a failing call goes there from
+   the handler as well, see handled_to_interface of lower_interface.c. */
+static const struct type *place_of(const struct verify *v, const struct expr *e)
+{
+    const struct expr *from = v->cast != NULL ? v->cast->as.cast.operand : NULL;
+
+    if (from != NULL && from->kind == EXPR_ALLOC) {
+        from = from->as.alloc.value;
+    }
+    return from == e && types_is_interface_pointer(v->cast->type)
+               ? v->cast->type
+               : NULL;
+}
+
 /* The handler of the call e. `try` leaves the function with the error. */
 static struct seen walk_handler(struct verify *v, const struct expr *e,
                                 uint32_t depth)
 {
     const struct expr *around = v->handled;
+    const struct type *place = v->place;
     struct seen s;
 
     need(v, e->as.call.handler.kind != HANDLE_TRY ||
                 (!v->deferred && v->in->symbol->type->may_fail));
     bind(v, e->as.call.handler.symbol);
     v->handled = e;
+    v->place = place_of(v, e);
     s = walk_block(v, e->as.call.handler.body, depth);
     v->handled = around;
+    v->place = place;
     return s;
 }
 
@@ -794,6 +816,7 @@ static struct seen walk_at(struct verify *v, const struct expr *e,
                            uint32_t depth, enum role role)
 {
     struct seen s = {0, false};
+    const struct expr *cast;
     struct mark *m;
     uint32_t d = depth + 1;
     size_t i;
@@ -832,7 +855,10 @@ static struct seen walk_at(struct verify *v, const struct expr *e,
                            d));
         break;
     case EXPR_CAST:
+        cast = v->cast;
+        v->cast = e;
         join(&s, walk_expr(v, e->as.cast.operand, d));
+        v->cast = cast;
         join(&s, walk_typex(v, e->as.cast.type, d));
         break;
     case EXPR_CALL:
@@ -1015,7 +1041,8 @@ static struct seen walk_stmt(struct verify *v, const struct stmt *s,
         break;
     case STMT_YIELD:
         need(v, v->handled != NULL &&
-                    antl_verify_yield_types(s->as.yielded, v->handled));
+                    antl_verify_yield_types(s->as.yielded, v->handled,
+                                            v->place));
         join(&r, walk_expr(v, s->as.yielded, d));
         break;
     case STMT_BLOCK:
@@ -1222,6 +1249,8 @@ bool antl_verify_tree(struct reader *r, const struct antl_tree *t)
     v.level = 1;
     v.in = NULL;
     v.handled = NULL;
+    v.place = NULL;
+    v.cast = NULL;
     v.deferred = false;
     v.failed = false;
     /* A local and a parameter have a type, which lowering lays out. */

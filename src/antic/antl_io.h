@@ -300,9 +300,11 @@ bool antl_verify_stmt_types(const struct stmt *s, const struct type *fn);
 bool antl_verify_result(const struct type_expr *result,
                         const struct type *fn);
 /* Whether value, NULL for none, is what a `yield` in the handler of call
-   gives in the place of the result of call. */
+   gives in the place of the result of call. place is the pointer to an
+   interface that the result becomes there, or NULL. */
 bool antl_verify_yield_types(const struct expr *value,
-                             const struct expr *call);
+                             const struct expr *call,
+                             const struct type *place);
 /* Whether the items of the aggregate constant c are those of its type,
    which m holds. */
 bool antl_verify_const_type(const struct ir_module *m,

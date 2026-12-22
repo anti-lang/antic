@@ -1,0 +1,175 @@
+//! Generics whose trees a library file carries, each with a call that can fail
+//! or a `fail`. The value of a `yield` and of an argument has the type of its
+//! place, which is not always that of the call.
+
+import anti.lang;
+
+/// What the shapes give.
+pub interface Area
+{
+	fn area(self) -> int;
+}
+
+/// A square.
+pub class Square implements Area
+{
+	pub side: int = 1,
+
+	/// The area of the square.
+	pub fn area(self) -> int
+	{
+		return self.side * self.side;
+	}
+}
+
+/// The shape that a failed square leaves to.
+pub class Dot implements Area
+{
+	/// The area of a dot.
+	pub fn area(self) -> int
+	{
+		return 7;
+	}
+}
+
+/// A square that refuses a side above 9.
+pub class Small implements Area
+{
+	pub side: int = 1,
+
+	fn construct(self, side: int) may fail
+	{
+		if side > 9 {
+			fail "too wide";
+		}
+		self.side = side;
+	}
+
+	/// The area of the square.
+	pub fn area(self) -> int
+	{
+		return self.side * self.side;
+	}
+}
+
+/// A value and a count, whose `construct` takes both.
+pub class Held<U>
+{
+	pub value: U,
+	pub count: int = 0,
+
+	fn construct(self, keep value: U, count: int = 5)
+	{
+		self.value = value;
+		self.count = count;
+	}
+}
+
+/// The same with a `construct` that can fail.
+pub class Checked<U>
+{
+	pub value: U,
+	pub maybe: ?U = none,
+
+	fn construct(self, keep value: U, keep maybe: ?U, n: int) may fail
+	{
+		if n > 9 {
+			fail f"{n} is above 9";
+		}
+		self.value = value;
+		self.maybe = maybe;
+	}
+}
+
+/// Gives a square, or fails for a side above 3.
+pub fn make(side: int) -> *Square may fail
+{
+	if side > 3 {
+		fail "too wide";
+	}
+	return alloc Square { side: side };
+}
+
+/// Fails with an interpolation, a literal, a `str` or an error in hand.
+pub fn fails<T>(x: T, n: int, text: str) may fail
+{
+	if n == 1 {
+		fail f"odd {n}";
+	}
+	if n == 2 {
+		fail "a literal";
+	}
+	if n == 3 {
+		fail text;
+	}
+	try fails(x, n - 3, "forwarded");
+}
+
+/// Builds generic classes with their own arguments and with T.
+pub fn builds<T>(keep x: T, n: int) -> int
+{
+	let whole = Held<int>(n);
+	let own = Held<T>(x, n);
+	let held = Checked<int>(n, n, n) catch e {
+		return -1;
+	};
+	let real = alloc Held<f64>(0.5, 2);
+	let heap = alloc Checked<T>(x, none, n) catch e {
+		delete(real);
+		return -2;
+	};
+	let none_there = heap.maybe == none;
+	let count = real.count;
+	delete(real);
+	delete(heap);
+	return whole.value + whole.count + count + own.count + held.value +
+		if_true(none_there);
+}
+
+fn if_true(b: bool) -> int
+{
+	return b as int;
+}
+
+/// Yields another class of the interface.
+pub fn other<T>(x: T, side: int) -> int
+{
+	let dot = alloc Dot { };
+	let a: *Area = make(side) catch e {
+		yield dot;
+	};
+	let area = a.area();
+	delete(a);
+	if side <= 3 {
+		delete(dot);
+	}
+	return area;
+}
+
+/// Yields `none` of the interface.
+pub fn nothing<T>(x: T, side: int) -> int
+{
+	let a: ?*Area = make(side) catch e {
+		yield none;
+	};
+	if a == none {
+		return 0;
+	}
+	let area = a.area();
+	delete(a);
+	return area;
+}
+
+/// The same at an `alloc` whose `construct` fails.
+pub fn built<T>(x: T, side: int) -> int
+{
+	let a: ?*Area = alloc Small(side) catch e {
+		yield alloc Dot { };
+	};
+	if a == none {
+		return 0;
+	}
+	let area = a.area();
+	delete(a);
+	return area;
+}

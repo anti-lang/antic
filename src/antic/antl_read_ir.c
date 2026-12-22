@@ -506,6 +506,22 @@ static void remap_const(struct reader *r, struct ir_const *c,
     }
 }
 
+/* Whether inst writes a temporary of its own type. A call that gives an
+   aggregate writes a pointer to it, and no other result is one. */
+static bool result_fits(const struct ir_inst *inst,
+                        const struct ir_function *f)
+{
+    enum ir_type type = inst->type;
+
+    if (inst->result == IR_NO_RESULT) {
+        return true;
+    }
+    if (type == IR_AGG && inst->op == IR_CALL) {
+        type = IR_PTR;
+    }
+    return inst->result < f->temp_count && f->temps[inst->result] == type;
+}
+
 /* The targets of a jump and of a branch are blocks. read_operand has
    checked the index of each block. */
 static bool targets_blocks(const struct ir_inst *inst)
@@ -638,7 +654,7 @@ static void read_body(struct reader *r, struct ir_module *program,
             inst.op = (enum ir_op)op;
             inst.type = (enum ir_type)type;
             if (op > IR_UNREACHABLE || !valid_type(type) ||
-                (inst.result != IR_NO_RESULT && inst.result >= f->temp_count)) {
+                !result_fits(&inst, f)) {
                 antl_damaged(r);
                 break;
             }
