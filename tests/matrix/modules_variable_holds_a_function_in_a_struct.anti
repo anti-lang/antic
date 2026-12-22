@@ -1,0 +1,20 @@
+//! A module variable holds a function by itself, by F-8, and no constant struct
+//! holds one.
+
+struct Rule
+{
+	apply: fn(int) -> int,
+}
+
+fn twice(n: int) -> int
+{
+	return n * 2;
+}
+
+let step: fn(int) -> int = twice;
+let rule: Rule = Rule { apply: twice };
+
+fn main() -> int
+{
+	return step(1) + rule.apply(1);
+}

@@ -1,0 +1,1 @@
+modules_variable_holds_a_function_in_a_struct.anti:15:32: error: a function is not a constant expression

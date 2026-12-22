@@ -1860,8 +1860,12 @@ bool sema_module_variable(struct checker *c, struct symbol *sym)
     ok = ok &&
          sema_require(c, it->value, sema_check_expr(c, it->value, t), t);
     /* A name of a function is no constant, so lowering writes the
-       address of the function from the expression. */
-    if (ok && !sema_names_function(c, it->value)) {
+       address of the function from the expression. `F-8` lets the variable
+       itself hold a function, and no constant struct, tuple or array
+       holds one. */
+    if (ok && !(it->value->symbol != NULL &&
+                (it->value->symbol->kind == SYMBOL_FN ||
+                 it->value->symbol->kind == SYMBOL_EXTERN_FN))) {
         struct const_value *made = arena_alloc(c->arena, sizeof *made);
         ok = sema_eval_const(c, it->value, made);
         sym->value = ok ? made : NULL;
