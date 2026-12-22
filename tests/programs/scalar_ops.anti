@@ -4,7 +4,7 @@
 //! division and remainder, the comparisons, the float arithmetic and the
 //! conversions. No operand leaves the range its operation defines, so every
 //! target gives one result. The program returns the number of results that
-//! differ from the expected values, and exits with 0.
+//! differ from the expected values, and exits with 0. [S-3]
 
 fn main() -> int
 {

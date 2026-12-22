@@ -3,7 +3,7 @@
 //! part, and a part that is a pointer reaches the element. `for (k, v) in &m`
 //! over an array gives a pointer to every part, which changes the element in
 //! place. A pattern takes any number of parts, a closure captures a part and a
-//! generic walks with one.
+//! generic walks with one. [S-11]
 
 import anti.c;
 

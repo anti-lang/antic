@@ -1,5 +1,5 @@
 //! A name shadowed in two inner blocks by values of other types, a `str` and an
-//! `f64`, keeps its own value and type in the outer block.
+//! `f64`, keeps its own value and type in the outer block. [S-9]
 
 import anti.io;
 import anti.lang;

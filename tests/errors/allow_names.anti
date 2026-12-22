@@ -1,6 +1,6 @@
 //! Only a warning can be allowed. An error has no name, so a clause that names
 //! one is refused. So is the name of a safety check, a name of nothing and an
-//! empty reason.
+//! empty reason. [S-25]
 
 import anti.lang;
 

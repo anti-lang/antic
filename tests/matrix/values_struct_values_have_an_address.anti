@@ -1,0 +1,34 @@
+//! A struct literal and a struct that a call gives have an address until the
+//! end of their statement, so each takes a call of a function with `self` and
+//! an operator of the struct. [S-8]
+
+import anti.io;
+
+struct Vec
+{
+	x: int = 0,
+	y: int = 0,
+
+	fn sum(self) -> int { return self.x + self.y; }
+
+	fn grown(self) -> int
+	{
+		self.x += 10;
+		return self.sum();
+	}
+
+	operator fn add(self, o: Vec) -> Vec { return Vec { x: self.x + o.x, y: self.y + o.y }; }
+}
+
+fn made(x: int) -> Vec
+{
+	return Vec { x: x, y: 1 };
+}
+
+fn main() -> int
+{
+	io.println(f"literal {Vec { x: 1, y: 2 }.sum()} {Vec { x: 1 }.grown()}");
+	io.println(f"call {made(3).sum()} {made(3).grown()}");
+	io.println(f"operator {(Vec { x: 1 } + Vec { y: 2 }).sum()} {(made(1) + made(2)).sum()}");
+	return 0;
+}

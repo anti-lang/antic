@@ -1,0 +1,32 @@
+//! A statement is a call or an assignment. A name, a literal, an operator and a
+//! `??` over a call are none. [S-24]
+
+fn find(n: int) -> ?int
+{
+	return n;
+}
+
+fn a_name(n: int)
+{
+	n;
+}
+
+fn a_literal()
+{
+	5;
+}
+
+fn an_operator(n: int)
+{
+	n + 1;
+}
+
+fn a_call_with_a_value_beside_it(n: int)
+{
+	find(n) ?? 2;
+}
+
+fn main() -> int
+{
+	return 0;
+}

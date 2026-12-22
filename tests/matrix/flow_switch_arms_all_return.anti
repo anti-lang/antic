@@ -1,6 +1,6 @@
 //! A `switch` on an enum that covers every value and returns in every arm ends
 //! the path of its function, by R003 of the rules of 2026-10-13, so no `return`
-//! follows it.
+//! follows it. [S-16]
 
 import anti.c;
 

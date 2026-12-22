@@ -1,0 +1,28 @@
+//! A `let` and a `for` take a tuple apart, one level deep. A nested form, a
+//! parameter and an `if let` do not. Each function gets its one message. [S-11]
+
+fn nested_in_a_let(t: (int, (int, int)))
+{
+	let (a, (b, c)) = t;
+}
+
+fn nested_in_a_for(ts: [](int, (int, int)))
+{
+	for (a, (b, c)) in ts {
+	}
+}
+
+fn in_an_if_let(t: ?(int, int))
+{
+	if let (a, b) = t {
+	}
+}
+
+fn in_a_parameter((a, b): (int, int))
+{
+}
+
+fn main() -> int
+{
+	return 0;
+}

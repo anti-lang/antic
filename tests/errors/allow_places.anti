@@ -1,5 +1,6 @@
 //! A clause stands before a statement, last in a declaration's header or at the
 //! top of the file, and not after a field's type. It takes a name and a reason.
+//! [S-25]
 
 import anti.lang;
 

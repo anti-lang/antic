@@ -1,0 +1,35 @@
+//! A class literal stands in a `let`, a field, an element and behind `alloc`.
+//! It is refused as the object of a call, as an argument and in a `return`,
+//! where a struct literal has an address until the end of its statement. [S-8]
+
+class Lamp
+{
+	pub lit: bool = false,
+
+	pub fn turn(self) { self.lit = !self.lit; }
+}
+
+fn see(l: *Lamp) -> bool
+{
+	return l.lit;
+}
+
+fn as_the_object_of_a_call()
+{
+	Lamp { }.turn();
+}
+
+fn as_an_argument() -> bool
+{
+	return see(&Lamp { });
+}
+
+fn in_a_return() -> *Lamp
+{
+	return &Lamp { lit: true };
+}
+
+fn main() -> int
+{
+	return 0;
+}

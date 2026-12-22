@@ -1,4 +1,4 @@
-//! A `defer` whose statement is a `defer` is refused.
+//! A `defer` whose statement is a `defer` is refused. [S-21]
 
 fn main() -> int
 {

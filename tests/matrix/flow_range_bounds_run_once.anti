@@ -1,0 +1,41 @@
+//! The bounds of a range run once, before the first turn. A range excludes its
+//! high end, `by` steps over values, and a negative step visits the values of
+//! the positive one in reverse. A range without a name takes the same turns.
+//! [S-18]
+
+import anti.io;
+
+fn bound(what: str, n: int) -> int
+{
+	io.print(f"{what} ");
+	return n;
+}
+
+fn main() -> int
+{
+	for i in bound("lo", 1)..bound("hi", 4) {
+		io.print(f"{i} ");
+	}
+	io.println("");
+	for i in 0..10 by 4 {
+		io.print(f"{i} ");
+	}
+	for i in 0..10 by -4 {
+		io.print(f"{i} ");
+	}
+	io.println("");
+	let hi = 3;
+	for i in 0..hi {
+		hi = 1;
+		io.print(f"{i} ");
+	}
+	let turns = 0;
+	for 0..5 {
+		turns += 1;
+	}
+	for i in 3..3 {
+		turns += 100;
+	}
+	io.println(f"turns {turns}");
+	return 0;
+}

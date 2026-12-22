@@ -1,5 +1,5 @@
 //! A `switch` with an arm that reaches its end does not end the path of its
-//! function, by R003 of the rules of 2026-10-13.
+//! function, by R003 of the rules of 2026-10-13. [S-16]
 
 fn name(n: int) -> int
 {

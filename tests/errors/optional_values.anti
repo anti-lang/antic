@@ -1,4 +1,5 @@
 //! A `?T` of a value is used as a T only after a test proves it holds one.
+//! [S-14]
 
 struct Point
 {

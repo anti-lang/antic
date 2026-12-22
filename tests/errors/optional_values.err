@@ -1,9 +1,9 @@
-optional_values.anti:25:12: error: `n` may be `none`, test it before reading it
-optional_values.anti:27:10: error: `p` may be `none`, test it before reading it
-optional_values.anti:28:19: error: `n` may be `none`, test it before reading it
-optional_values.anti:37:10: error: `int` cannot hold `none`
-optional_values.anti:40:9: error: `n` may be `none`, test it before reading it
-optional_values.anti:47:10: error: `??` follows a value of type `?*T` or `?T`, found `int`
-optional_values.anti:48:21: error: expected `?int`, found `str`
-optional_values.anti:49:18: error: expected `str`, found an integer literal
-optional_values.anti:58:10: error: `n` may be `none`, test it before reading it
+optional_values.anti:26:12: error: `n` may be `none`, test it before reading it
+optional_values.anti:28:10: error: `p` may be `none`, test it before reading it
+optional_values.anti:29:19: error: `n` may be `none`, test it before reading it
+optional_values.anti:38:10: error: `int` cannot hold `none`
+optional_values.anti:41:9: error: `n` may be `none`, test it before reading it
+optional_values.anti:48:10: error: `??` follows a value of type `?*T` or `?T`, found `int`
+optional_values.anti:49:21: error: expected `?int`, found `str`
+optional_values.anti:50:18: error: expected `str`, found an integer literal
+optional_values.anti:59:10: error: `n` may be `none`, test it before reading it

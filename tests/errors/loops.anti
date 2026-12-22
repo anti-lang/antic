@@ -1,3 +1,5 @@
+//! The step of `by` is a constant that is not 0. [S-18]
+
 fn main() -> int
 {
 	let k = 2;

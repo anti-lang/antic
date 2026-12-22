@@ -1,5 +1,5 @@
 //! An `&&` chain that checks nine `?*int` parameters against `none`. Each check
-//! narrows its name in the body of the `if`, the ninth as the first.
+//! narrows its name in the body of the `if`, the ninth as the first. [S-14]
 
 import anti.c;
 

@@ -3,7 +3,7 @@
 //! a `catch` that leaves, the end of a block inside it, an arm of a `switch`
 //! and the body of a closure. A `defer` still reads the local, and its address
 //! goes to a call on one path of an `if`. Each line prints the keys alive after
-//! the exit, which is 0 where every teardown ran once.
+//! the exit, which is 0 where every teardown ran once. [S-22]
 
 import anti.c;
 import anti.lang;

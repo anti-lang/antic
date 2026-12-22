@@ -1,0 +1,49 @@
+//! A `const` stands at module level, in a block and in the body of a struct, an
+//! enum and a class, where `T.NAME` reaches it. Its value is built from
+//! literals, constants, values of an enum, `size_of`, the operators and `as`
+//! between numbers. [S-10]
+
+import anti.io;
+
+const LIMIT: int = 3 * 4 + 1;
+const HALF: f64 = LIMIT as f64 / 2.0;
+const SMALL: u8 = (LIMIT & 0xF | 0x40) as u8;
+const BIG: bool = LIMIT > 10 && !(LIMIT == 12);
+const WIDE: int = size_of(Point) << 1;
+const FIRST: Level = Level.High;
+
+struct Point
+{
+	x: i32 = 0,
+	y: i32 = 0,
+
+	const AXES: int = 2;
+}
+
+enum Level
+{
+	Low,
+	High,
+
+	const COUNT: int = 2;
+}
+
+class Game
+{
+	pub level: int = 0,
+
+	pub const LAST: int = Level.COUNT * Point.AXES - 1;
+}
+
+fn main() -> int
+{
+	const HERE: int = Game.LAST + 1;
+	io.println(f"module {LIMIT} {HALF} {SMALL} {BIG} {WIDE} {FIRST == Level.High}");
+	io.println(f"bodies {Point.AXES} {Level.COUNT} {Game.LAST}");
+	{
+		const HERE: str = "inner";
+		io.println(f"block {HERE}");
+	}
+	io.println(f"block {HERE}");
+	return 0;
+}

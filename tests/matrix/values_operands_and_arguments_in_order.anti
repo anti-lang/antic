@@ -1,0 +1,32 @@
+//! The operands of an operator and the arguments of a call run from left to
+//! right, at each level of a nested expression. An assignment computes its
+//! place before its value. Each call prints its number. [S-2]
+
+import anti.io;
+
+fn n(k: int) -> int
+{
+	io.print(f"{k} ");
+	return k;
+}
+
+fn three(a: int, b: int, c: int) -> int
+{
+	return a * 100 + b * 10 + c;
+}
+
+fn main() -> int
+{
+	let xs = [0, 0, 0, 0];
+	io.println(f"operands {n(1) + n(2) * n(3) - n(4)}");
+	io.println(f"grouped {(n(1) - n(2)) * (n(3) - n(4))}");
+	io.println(f"compared {n(1) + n(2) < n(3) + n(4)}");
+	io.println(f"arguments {three(n(1), n(2), n(3))}");
+	io.println(f"nested {three(n(1), three(n(2), n(3), n(4)), n(5))}");
+	io.println(f"literals {[n(1), n(2)][n(0)]} {(n(3), n(4)).1}");
+	xs[n(1)] = n(2);
+	io.println(f"assigned {xs[1]}");
+	xs[n(1)] += n(3);
+	io.println(f"changed {xs[1]}");
+	return 0;
+}

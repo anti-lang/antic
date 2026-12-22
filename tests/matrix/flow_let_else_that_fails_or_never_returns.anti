@@ -1,0 +1,35 @@
+//! The `else` of a `let` leaves by `fail` and by a call of a function that
+//! never returns, as by `return`, `break` and `continue`. The last call ends
+//! the program with the status 3. [S-12]
+
+import anti.io;
+
+fn stop(why: str) -> never
+{
+	io.println(why);
+	io.exit(3);
+}
+
+fn by_fail(n: ?int) -> int may fail
+{
+	let v = n else { fail "no value"; };
+	return v;
+}
+
+fn by_a_call(p: ?*int) -> int
+{
+	let v = p else { stop("no pointer"); };
+	return *v;
+}
+
+fn main() -> int
+{
+	let n = 5;
+	let given = by_fail(4) catch { yield -1; };
+	let missing = by_fail(none) catch e {
+		io.println(e.message);
+		yield -1;
+	};
+	io.println(f"{given} {missing} {by_a_call(&n)}");
+	return by_a_call(none);
+}

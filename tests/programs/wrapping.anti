@@ -1,6 +1,6 @@
 //! The wrapping operators `+% -% *%` give the result modulo 2^N in every build
 //! and never trap. Each one runs on values that the program reads at run time
-//! and again on constants.
+//! and again on constants. [S-4]
 
 import anti.c;
 

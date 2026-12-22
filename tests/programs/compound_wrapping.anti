@@ -1,6 +1,6 @@
 //! The compound assignments of the wrapping operators, `+%= -%= *%=`. Each one
 //! gives what `x = x op e` gives, on a local, a field, an element and a place
-//! behind a pointer, and none of them traps in dev mode.
+//! behind a pointer, and none of them traps in dev mode. [S-4]
 
 import anti.c;
 

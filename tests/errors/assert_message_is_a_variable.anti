@@ -1,4 +1,4 @@
-//! An `assert` whose message is a variable.
+//! An `assert` whose message is a variable. [S-23]
 
 fn main() -> int
 {

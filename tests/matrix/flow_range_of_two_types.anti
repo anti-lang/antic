@@ -1,0 +1,12 @@
+//! The two ends of a range are integers of one type. [S-18]
+
+fn main() -> int
+{
+	let lo: u8 = 0;
+	let hi: i32 = 3;
+	let n = 0;
+	for i in lo..hi {
+		n += 1;
+	}
+	return n;
+}

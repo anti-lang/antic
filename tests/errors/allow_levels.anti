@@ -1,7 +1,7 @@
 //! Every level of `allow` silences its warning in a release build, which
 //! accepts none: a statement, the header of a function, of a function of a
 //! class and of a class, and the whole file. A clause in a `tests` block goes
-//! with the block, and a function may still be named `allow`.
+//! with the block, and a function may still be named `allow`. [S-25]
 
 import anti.lang;
 

@@ -1,5 +1,5 @@
 //! C3 in a loop body: the `else` of a `let` reaches its end without leaving the
-//! turn.
+//! turn. [S-12]
 
 fn total(p: ?*int, n: int) -> int
 {

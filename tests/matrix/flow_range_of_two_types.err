@@ -1,0 +1,1 @@
+flow_range_of_two_types.anti:8:15: error: expected `u8`, found `i32`

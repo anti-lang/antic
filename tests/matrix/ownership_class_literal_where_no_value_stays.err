@@ -1,0 +1,3 @@
+ownership_class_literal_where_no_value_stays.anti:19:2: error: a class value is made in a `let`, a field, an element or by `alloc`
+ownership_class_literal_where_no_value_stays.anti:24:14: error: a class value is made in a `let`, a field, an element or by `alloc`
+ownership_class_literal_where_no_value_stays.anti:29:10: error: a class value is made in a `let`, a field, an element or by `alloc`

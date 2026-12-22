@@ -1,6 +1,6 @@
 //! A recursive function over a `?*Node`: an `if` that returns on `none` narrows
 //! the name for the rest of the function, and the recursive call passes the
-//! field, which stays a `?*Node`.
+//! field, which stays a `?*Node`. [S-14]
 
 import anti.io;
 import anti.lang;

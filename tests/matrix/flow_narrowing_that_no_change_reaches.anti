@@ -1,6 +1,6 @@
 //! A check narrows a name in a loop, a `defer` and a closure that change
 //! nothing of it. `if let` reads the value of a name that a closure assigns, by
-//! S-14.
+//! S-14. [S-14]
 
 import anti.c;
 

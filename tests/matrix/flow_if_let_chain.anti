@@ -1,5 +1,5 @@
 //! An `if let` chain: `else if let` on a second `?int`, `else if` and `else`
-//! follow an `if let` on a `?int`.
+//! follow an `if let` on a `?int`. [S-13]
 
 import anti.c;
 

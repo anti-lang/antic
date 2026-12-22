@@ -1,0 +1,53 @@
+//! A block keeps one stack of its `defer` statements and its class values. At
+//! an exit it runs what the block reached, the last first, and nothing of what
+//! stands below the exit. A failing call in a `defer` is a statement with
+//! `catch`. [S-21] [S-22]
+
+import anti.io;
+
+class Noisy
+{
+	pub name: str = "",
+
+	fn destruct(self) { io.print(f"{self.name} "); }
+}
+
+fn refused(what: str) may fail
+{
+	io.print(f"{what} ");
+	fail "refused";
+}
+
+fn leaves(n: int) -> int
+{
+	defer io.println("");
+	let a = Noisy { name: "a" };
+	defer io.print("defer-1 ");
+	let b = Noisy { name: "b" };
+	if n == 0 {
+		return 1;
+	}
+	defer refused("defer-2") catch { io.print("caught "); };
+	let c = Noisy { name: "c" };
+	{
+		let inner = Noisy { name: "inner" };
+		defer io.print("defer-inner ");
+	}
+	return 2;
+}
+
+fn main() -> int
+{
+	let early = leaves(0);
+	let late = leaves(1);
+	let names = ["first", "second", "third"];
+	for i, name in names {
+		let turn = Noisy { name: name };
+		if i == 1 {
+			continue;
+		}
+		defer io.print("turn ");
+	}
+	io.println(f"{early} {late}");
+	return 0;
+}

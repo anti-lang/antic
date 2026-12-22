@@ -1,6 +1,6 @@
 //! A two-dimensional array `[3][4]int`: the inner loop breaks at the first
 //! negative value, the outer loop continues past a row that held one, and a
-//! `for` over the rows copies each `[4]int`.
+//! `for` over the rows copies each `[4]int`. [S-17]
 
 import anti.io;
 import anti.lang;

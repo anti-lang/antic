@@ -1,4 +1,4 @@
-//! An `if let` that binds a `?*int`.
+//! An `if let` that binds a `?*int`. [S-13]
 
 import anti.c;
 

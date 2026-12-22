@@ -1,0 +1,32 @@
+//! A test narrows a local and a parameter. It narrows no field, and a function
+//! literal does not see the narrowing of a name it captures. [S-14]
+
+struct Node
+{
+	next: ?*Node = none,
+}
+
+fn run(f: fn())
+{
+	f();
+}
+
+fn a_field(n: *Node) -> *Node
+{
+	if n.next != none {
+		return n.next;
+	}
+	return n;
+}
+
+fn a_captured_name(p: ?int)
+{
+	if p != none {
+		run(fn() { let x: int = p; });
+	}
+}
+
+fn main() -> int
+{
+	return 0;
+}

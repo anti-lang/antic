@@ -1,0 +1,2 @@
+flow_narrowing_of_a_field_and_in_a_function_literal.anti:17:10: error: `n.next` may be `none`, check it or use `?*T`
+flow_narrowing_of_a_field_and_in_a_function_literal.anti:25:27: error: `p` may be `none`, test it before reading it

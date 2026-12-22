@@ -1,4 +1,4 @@
-//! `(a, b) = e;` assigns to no place, since the left side is a tuple.
+//! `(a, b) = e;` assigns to no place, since the left side is a tuple. [S-11]
 
 fn main() -> int
 {

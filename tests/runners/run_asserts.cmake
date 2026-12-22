@@ -1,5 +1,5 @@
 # `assert` in a release build and in a dev build, a part of `B-1` and `B-2`
-# of docs/v2-spec.md. Run with cmake -P and these values:
+# of docs/v2-spec.md. [S-23] Run with cmake -P and these values:
 #   ANTIC     the antic executable
 #   RUNTIME   the runtime archive
 #   SOURCE    a program whose assertion fails

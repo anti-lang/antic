@@ -1,0 +1,12 @@
+//! A name declared again in the same block is refused, with another type as
+//! well. An inner block may declare it. [S-9]
+
+fn main() -> int
+{
+	let n = 1;
+	{
+		let n = "inner";
+	}
+	let n = "two";
+	return n;
+}

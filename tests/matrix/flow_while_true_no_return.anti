@@ -1,5 +1,5 @@
 //! A `while true` without a `break` of its own ends the path of its function,
-//! by R003 of the rules of 2026-10-13, so no `return` follows it.
+//! by R003 of the rules of 2026-10-13, so no `return` follows it. [S-16]
 
 import anti.c;
 

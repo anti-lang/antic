@@ -1,6 +1,6 @@
 //! The end of a block tears a class value down: its `destruct` first, then its
 //! fields last to first. A local array of the class goes last to first after
-//! it, as the locals of a block go in reverse.
+//! it, as the locals of a block go in reverse. [S-22]
 
 import anti.io;
 import anti.lang;

@@ -1,0 +1,2 @@
+flow_conditions_that_are_no_bool.anti:5:5: error: a condition has type `bool`, found `int`
+flow_conditions_that_are_no_bool.anti:7:12: error: a condition has type `bool`, found `int`

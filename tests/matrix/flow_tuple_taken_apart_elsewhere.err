@@ -1,0 +1,4 @@
+flow_tuple_taken_apart_elsewhere.anti:6:10: error: expected identifier
+flow_tuple_taken_apart_elsewhere.anti:11:18: error: expected `{`
+flow_tuple_taken_apart_elsewhere.anti:17:9: error: expected identifier
+flow_tuple_taken_apart_elsewhere.anti:21:19: error: expected identifier

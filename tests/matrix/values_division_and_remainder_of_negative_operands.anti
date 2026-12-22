@@ -1,5 +1,5 @@
 //! Integer division truncates toward zero and the remainder takes the sign of
-//! the dividend, as in C, for `int`, `i8` and `i32` operands.
+//! the dividend, as in C, for `int`, `i8` and `i32` operands. [S-3]
 
 import anti.io;
 import anti.lang;

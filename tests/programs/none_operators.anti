@@ -1,6 +1,6 @@
 //! `p ?? q` gives `p` as `*T` when it is not `none` and `q` otherwise. It
 //! computes `p` once, and what stands right of the operator runs only when the
-//! answer needs it. A function value follows the pointer rule.
+//! answer needs it. A function value follows the pointer rule. [S-7]
 
 import anti.c;
 

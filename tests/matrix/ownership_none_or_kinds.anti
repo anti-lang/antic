@@ -1,7 +1,7 @@
 //! `p ?? q` on a `?T` of each kind of value: the left side when it holds a
 //! value, and the right side when it is `none`. Each line prints both. The last
 //! lines hold `??` on a pointer to an interface and on a function type that may
-//! fail, and the right side that runs only when the left is `none`.
+//! fail, and the right side that runs only when the left is `none`. [S-7]
 
 import anti.c;
 import anti.lang;

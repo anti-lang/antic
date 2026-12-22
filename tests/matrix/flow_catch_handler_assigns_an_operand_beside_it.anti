@@ -2,7 +2,7 @@
 //! it was when the handler of the call on its right assigns the local that
 //! names it. The place is an element through a hook, an element of an array and
 //! of a slice, and the target of a pointer. A handler inside the handler, in an
-//! assignment and in a `let`, changes nothing of that.
+//! assignment and in a `let`, changes nothing of that. [S-2]
 
 import anti.c;
 

@@ -1,5 +1,5 @@
 //! `try` inside a `defer` is refused, as `return` and `fail` are, even in a
-//! function that may fail.
+//! function that may fail. [S-21]
 
 import anti.text;
 

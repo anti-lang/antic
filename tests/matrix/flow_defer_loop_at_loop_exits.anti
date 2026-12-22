@@ -1,6 +1,6 @@
 //! A `defer` in the body of a loop whose statement holds a loop with a
 //! `continue` of its own. It runs at the `continue`, at the `break` and at the
-//! brace of every turn.
+//! brace of every turn. [S-21]
 
 import anti.c;
 
