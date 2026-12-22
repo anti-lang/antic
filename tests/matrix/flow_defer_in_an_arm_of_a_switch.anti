@@ -4,8 +4,6 @@
 
 import anti.c;
 
-// [S-21]
-
 extern fn printf(format: ?*byte, ...) -> c.int;
 
 fn note(n: int)

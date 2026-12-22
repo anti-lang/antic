@@ -6,8 +6,6 @@
 //! line of `alive` counts the ones left. A generic function, a `defer`, a
 //! handler that fails and one that returns take the same path.
 
-// [S-12]
-
 import anti.c;
 import anti.lang;
 

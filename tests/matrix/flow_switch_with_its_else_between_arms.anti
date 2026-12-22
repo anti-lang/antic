@@ -3,8 +3,6 @@
 //! rest. An arm that assigns a narrowed name leaves it narrowed in the `else`
 //! that the text writes before the arm.
 
-// [S-15]
-
 import anti.c;
 import anti.text;
 

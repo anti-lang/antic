@@ -1,5 +1,5 @@
 //! `catch fatal` ends the program with the code of the error, through the body
-//! of `lang.Error`, though a class below replaces `fatal` [E-6].
+//! of `lang.Error`, though a class below replaces `fatal`.
 
 import anti.io;
 import anti.lang;

@@ -4,8 +4,6 @@
 //! of a slice, and the target of a pointer. A handler inside the handler, in an
 //! assignment and in a `let`, changes nothing of that.
 
-// [S-2]
-
 import anti.c;
 
 extern fn printf(format: ?*byte, ...) -> c.int;

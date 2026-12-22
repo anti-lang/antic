@@ -2,8 +2,6 @@
 //! of a variant. Variants are on the later list, so an arm names its values
 //! alone, and the arm gives one message.
 
-// [S-15]
-
 enum Dir { Left, Right }
 
 fn pick(d: Dir) -> int

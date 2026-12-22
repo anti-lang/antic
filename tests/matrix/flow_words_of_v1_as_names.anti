@@ -3,8 +3,6 @@
 
 import anti.c;
 
-// [L-10]
-
 extern fn printf(format: ?*byte, ...) -> c.int;
 
 struct Step

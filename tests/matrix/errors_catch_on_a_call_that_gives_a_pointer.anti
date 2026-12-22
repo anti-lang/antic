@@ -1,8 +1,6 @@
 //! `catch` after a call that cannot fail and gives a pointer that may be
 //! `none`. The call has no error, so it takes no handler.
 
-// [E-5]
-
 fn find(n: int, at: *int) -> ?*int
 {
 	if n < 0 {

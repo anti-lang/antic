@@ -3,8 +3,6 @@
 //! function does not run. Lowering calls `Error.fatal` directly there, and the
 //! error path ends with the call.
 
-// [E-6]
-
 import anti.c;
 import anti.error;
 

@@ -2,8 +2,7 @@
 //! method of a class, loop body, switch arm, if let, defer, catch handler,
 //! closure and generic body. Each place is a function of its own and prints one
 //! line. A pointer variable starts as `none`, a variable of a function type
-//! holds a named function, and `&` takes the address of a variable. [P-5] [S-6]
-//! [F-8]
+//! holds a named function, and `&` takes the address of a variable. [P-5]
 // done: P-5 generic dev_release
 
 import anti.c;

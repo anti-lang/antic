@@ -1,5 +1,5 @@
 //! A class of another module that leaves a private abstract function open is
-//! not inherited, since no class here can fill it [C-4].
+//! not inherited, since no class here can fill it.
 
 import com.example.levels;
 

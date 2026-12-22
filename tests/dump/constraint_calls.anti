@@ -1,7 +1,7 @@
 //! A copy of a generic calls a function of its constraint directly. The copies
 //! for a struct and for a pointer to one hold that call alone and read no
 //! table. A pointer to a class may point at a class below it, so its copy reads
-//! the table of the class and none of the interface. [G-5]
+//! the table of the class and none of the interface.
 
 interface Sized
 {

@@ -1,4 +1,4 @@
-//! A segment of a module path is an identifier, and a keyword is none [P-1].
+//! A segment of a module path is an identifier, and a keyword is none.
 
 import anti.fn;
 

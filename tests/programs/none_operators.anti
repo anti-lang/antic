@@ -4,8 +4,6 @@
 
 import anti.c;
 
-// [S-7]
-
 extern fn printf(format: ?*byte, ...) -> c.int;
 
 class Node

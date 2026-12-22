@@ -8,7 +8,7 @@
 #   EXE       the suffix of a program of this host
 #   WORK      a directory this run writes into
 #
-# The cases, by [B-7], [TOOL-4] and [TOOL-6] of docs/v2-spec.md:
+# The cases, by [B-7] and [TOOL-6] of docs/v2-spec.md:
 #   run                    `run` reports the blocks the program loses
 #   run_status             and ends with 1 when the program returns 5
 #   run_memory_checks      so does `run --memory-checks`

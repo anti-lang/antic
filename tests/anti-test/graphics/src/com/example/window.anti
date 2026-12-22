@@ -1,6 +1,5 @@
 //! A window under `anti test`, which opens over a recorder without a display.
 //! It runs one frame, whose calls the test reads after the loop.
-// [LIB-26]
 import anti.graphics.{xy};
 
 fn draw(f: graphics.Canvas, t: f64)

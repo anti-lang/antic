@@ -4,7 +4,7 @@
 
 import anti.c;
 
-// [T-1] [T-3]
+// [T-1]
 
 extern fn printf(format: ?*byte, ...) -> c.int;
 

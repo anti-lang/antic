@@ -69,7 +69,7 @@ anti_message(source_of_another_suffix
     ARGS check --work "${WORK}/check" --runtime "${RUNTIME}" notes.txt
     ERR "anti: notes.txt: expected a .anti file")
 
-# [L-4]. The formatting class. Two files that each hold a line `anti fmt` writes
+# The formatting class. Two files that each hold a line `anti fmt` writes
 # otherwise are two findings.
 anti_message(format_two_files
     FILES anti.toml "${check_manifest}"

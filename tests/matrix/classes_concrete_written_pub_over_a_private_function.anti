@@ -1,5 +1,5 @@
 //! A `concrete fn` keeps the level of the function it replaces, so one written
-//! `pub` over a private abstract function is refused [C-7].
+//! `pub` over a private abstract function is refused.
 
 abstract class Shape
 {

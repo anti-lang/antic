@@ -143,7 +143,7 @@ pub interface NearNamed
 }
 
 /// A class whose private abstract function no other module can fill, so no
-/// class of another module inherits it [C-4].
+/// class of another module inherits it.
 pub abstract class Ledger
 {
 	abstract fn entry(self) -> int;
@@ -156,8 +156,8 @@ pub abstract class Ledger
 }
 
 /// A class of this module that fills both functions of `Ledger`. Another module
-/// inherits it [C-4]. Its `entry` stays private and its `size` public, the
-/// levels of the functions they replace [C-7].
+/// inherits it. Its `entry` stays private and its `size` public, the levels of
+/// the functions they replace.
 pub class Book inherits Ledger
 {
 	concrete fn entry(self) -> int

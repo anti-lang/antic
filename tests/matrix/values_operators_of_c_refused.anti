@@ -1,7 +1,5 @@
 //! `?:` of C is refused with the form to write.
 
-// [L-14]
-
 fn main() -> int
 {
 	let a = 1;

@@ -1,5 +1,5 @@
 //! A module variable of a function type holds a named function, and a function
-//! literal is no constant expression. [F-8]
+//! literal is no constant expression.
 
 let step: fn(int) -> int = fn(n: int) -> int {
 	return n * 2;

@@ -1,5 +1,5 @@
 //! The default of a field of a struct is a constant expression, and a call is
-//! none. [T-6] [S-10]
+//! none. [T-6]
 
 fn start() -> int
 {

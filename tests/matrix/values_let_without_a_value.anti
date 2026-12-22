@@ -1,4 +1,4 @@
-//! A `let` without a value, refused at the `;` where its `=` would stand. [S-9]
+//! A `let` without a value, refused at the `;` where its `=` would stand.
 
 fn main() -> int
 {

@@ -7,8 +7,6 @@
 //! operator of its own, a pointer to an interface, a function value, a slice
 //! and an operand behind `as`, `??` or `*`.
 
-// [S-2]
-
 import anti.c;
 
 extern fn printf(format: ?*byte, ...) -> c.int;

@@ -4,8 +4,6 @@
 //! `defer` runs the branch, then the other `defer` of the turn runs, then that
 //! of the function. A `try` that forwards leaves the function as `fail` does.
 
-// [S-21]
-
 import anti.c;
 import anti.lang;
 

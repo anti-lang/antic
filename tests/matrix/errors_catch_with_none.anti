@@ -2,8 +2,6 @@
 //! of them. A handler that counts a failure as `none` is `catch { yield none;
 //! }`.
 
-// [E-5]
-
 import anti.lang;
 
 fn find(n: int) -> ?int may fail

@@ -1,6 +1,6 @@
-//! The `concrete fn` that fills a private abstract function keeps its level
-//! [C-7], so a class of another module cannot replace it [C-4]. One of its name
-//! replaces nothing, as one over a plain private function does.
+//! The `concrete fn` that fills a private abstract function keeps its level, so
+//! a class of another module cannot replace it. One of its name replaces
+//! nothing, as one over a plain private function does.
 
 import com.example.levels;
 

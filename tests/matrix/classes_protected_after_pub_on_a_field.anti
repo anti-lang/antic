@@ -1,5 +1,5 @@
 //! `protected` is no level, and after `pub` before a field of a class it gets
-//! the one message it gets without `pub` [C-4].
+//! the one message it gets without `pub`.
 
 class Box
 {

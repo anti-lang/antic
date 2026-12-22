@@ -1,5 +1,5 @@
 //! `free` is an ordinary name: a function of the program, a member function, a
-//! field, a parameter and a local take it. [L-10]
+//! field, a parameter and a local take it.
 
 import anti.c;
 

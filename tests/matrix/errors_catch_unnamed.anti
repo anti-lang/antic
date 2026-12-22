@@ -5,8 +5,6 @@
 //! and reaches its end, and one is empty. The program prints one line per place
 //! and input.
 
-// [E-5]
-
 import anti.c;
 import anti.lang;
 

@@ -1,8 +1,6 @@
 //! `fallthrough;` in an arm of a `switch`. The word is a name, and a name is no
 //! statement.
 
-// [S-15]
-
 fn pick(n: int) -> int
 {
 	let acc = 0;

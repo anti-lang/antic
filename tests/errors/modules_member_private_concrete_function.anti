@@ -1,5 +1,5 @@
 //! A `concrete fn` keeps the level of the function it replaces, so the one that
-//! fills a private abstract function is private to its module [C-7].
+//! fills a private abstract function is private to its module.
 
 import com.example.levels;
 

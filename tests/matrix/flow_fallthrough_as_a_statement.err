@@ -1,1 +1,1 @@
-flow_fallthrough_as_a_statement.anti:12:15: error: expected a call or an assignment
+flow_fallthrough_as_a_statement.anti:10:15: error: expected a call or an assignment
