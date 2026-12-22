@@ -1214,6 +1214,10 @@ The constructs of the area that have no row of their own:
   `tests/unit/test_threads.c`, `tests/unit/test_channels.c` and
   `tests/unit/test_lock.c`, which `unit_threads`, `unit_channels` and
   `unit_lock` run. `once` of the last holds T063.
+- Handles: `matrix/types_handles` holds them over a library file, in a generic,
+  a field, an array and a module variable. `handles_stale` runs the cases of
+  `tests/traps/handles.anti`, and `unit_handles` those of
+  `tests/unit/test_handle.c`, four threads among them.
 - The words of the locks and of the thread constructs of v1 as names:
   `matrix/threads_words_of_the_old_locks_are_names` and
   `matrix/threads_words_of_the_old_constructs_are_names`. The refusals

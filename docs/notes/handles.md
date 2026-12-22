@@ -1,0 +1,34 @@
+# Handles
+
+The table of `src/rt/handle.c` and `Handle` and `HandleKind` of `anti.lang`, by
+the rules LIB-2 and LIB-3 of `docs/v2-spec.md`. `anti.fs`, `anti.thread`,
+`anti.graphics` and `anti.audio` stand on them from the steps L3, L6, L8 and L9.
+Until then `tests/matrix/types_handles_lib.anti` is the one module that does, and
+it shows the whole form.
+
+## A type on handles
+
+- The module keeps one private variable per type, a `let sounds: lang.HandleKind`
+  whose value is `lang.HandleKind { }`. The address of the variable tells the types apart, so
+  the variable is never copied and never `pub`.
+- The struct holds `handle: lang.Handle = lang.Handle { }`, so its literal
+  without fields is the empty handle.
+- `sounds.open(value as *byte, end_sound)` gives the handle of an object that the
+  module made. `end_sound` ends the object when it is still open at exit.
+- `sounds.get(self.handle, "Sound.play")` gives the object, and ends the program
+  when the handle is stale. The text names the function that the program called.
+- `sounds.take(self.handle, "Sound.unload")` gives the object and closes the
+  entry. The module then ends the object itself.
+- `report: "a `File` was never closed"` in the kind makes a dev build write that
+  line at exit. A file and a job have one. A window, a texture, a font, a sound
+  and music have none.
+
+## What the interface does not hold
+
+- The lock of the table covers the entry and not the object. A thread that takes
+  a handle while another one uses its object is a race of the program.
+- Every copy of a generic struct shares the variable of its module. The fields of
+  a struct are visible, so a program can write the handle of a `Job<int>` into a
+  `Job<str>`. A generic type keeps in its object what tells the copies apart, such
+  as the size of the result, and compares it after `get` or `take`.
+- A stale handle aborts, so no other handle closes then.

@@ -206,6 +206,11 @@ const struct rt_signature *rt_signature(enum rt_function f);
 /* The C name of function f, which the IR and the runtime share. */
 const char *rt_name(enum rt_function f);
 
+/* What the names of the runtime functions of src/rt/handle.h begin with.
+   `HandleKind` of anti.lang declares them, so no row of RT_FUNCTIONS holds
+   them, and they read the record anti_rt_backtrace_default. */
+#define RT_HANDLE_PREFIX "anti_rt_handle_"
+
 /* Whether the row named by the length bytes at name is a function
    without effects: one of the classes none or reads its arguments, with
    willreturn, and with a result. A call of it changes nothing and ends

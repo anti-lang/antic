@@ -193,3 +193,21 @@ each, until Eddie reviews them.
   private function, so a class that replaces `keep` cannot break it. Reason: a
   module of the library reaches another one through its public items alone, by
   `C-4`, and v2 has no level between public and private.
+- `[provisional]` `LIB-2`, `LIB-5`: `anti.lang` has one public name that the
+  specification does not list, `HandleKind`, through which a module of the
+  library builds a type on handles. It has `open`, `get` and `take`, and a
+  module keeps one per type in a private module variable. Reason: another module
+  reaches `anti.lang` through its public items alone, by `C-4`. Every field of a
+  struct is visible, so a program reaches the `Handle` of a sound. `Handle`
+  itself therefore has no function, and a handle of another type is stale.
+- `[provisional]` `LIB-2`, `B-2`: a stale handle in a dev build writes `trap:
+  stale handle in` and the operation, then the frames, and no position, since the
+  runtime knows none. A release build writes the same line with `anti:` in the
+  place of `trap:`, and the frames under `--anti.backtrace` alone. Both abort, as
+  `send` on a closed channel does, so the handles still open are not closed then.
+- `[provisional]` `LIB-3`: the handles close at exit in the order opposite to
+  the one they opened in, so a texture closes before its window. The report of
+  dev mode is one line on the standard error per entry, which names its type:
+  "anti: a `File` was never closed". It leaves the exit status as it is, since
+  the runtime closes the entry and `B-7` gives the status 1 to the memory checks
+  alone.

@@ -1,0 +1,86 @@
+//! Handles over a library file, in a generic, in a field, an array and a module
+//! variable. An entry that closed opens again under another handle, and the
+//! lamps that are open at exit close there, the newest first, before the memory
+//! checks look for leaks.
+// done: LIB-2 libfile generic dev_release
+
+import anti.io;
+import anti.lang;
+import matrix.types_handles_lib;
+
+extern fn printf(format: ?*byte, ...) -> c_int;
+
+class Room
+{
+	pub lamp: types_handles_lib.Lamp = types_handles_lib.Lamp { },
+}
+
+let hall: types_handles_lib.Lamp = types_handles_lib.Lamp { };
+
+fn say(what: str, n: int)
+{
+	printf("%s %lld\n".ptr, what.ptr, n);
+}
+
+fn turn_both(a: types_handles_lib.Lamp, b: *types_handles_lib.Lamp) -> int
+{
+	return a.turn() + b.turn();
+}
+
+fn main() -> int
+{
+	hall = types_handles_lib.lamp("hall");
+	let desk = types_handles_lib.lamp("desk");
+	let copy = desk;
+	say("turns of desk", desk.turn());
+	say("turns through a copy", copy.turn());
+	say("turns of desk and hall", turn_both(desk, &hall));
+
+	let empty = types_handles_lib.Lamp { };
+	if empty.handle == (lang.Handle { }) {
+		io.println("the empty handle");
+	}
+	if desk.handle != (lang.Handle { }) {
+		io.println("an open handle");
+	}
+	desk.unload();
+
+	let shelf = types_handles_lib.lamp("shelf");
+	if shelf.handle.index == desk.handle.index && shelf.handle != desk.handle {
+		io.println("the entry of desk under another handle");
+	}
+
+	let room = alloc Room { };
+	room.lamp = types_handles_lib.lamp("room");
+	say("turns of room", room.lamp.turn());
+	delete(room);
+
+	let reel = types_handles_lib.reel(12);
+	say("length", reel.length());
+	reel.close();
+
+	let numbers = types_handles_lib.start(41);
+	let words = types_handles_lib.start("a text");
+	let pairs = types_handles_lib.start((7, 8));
+	say("number", numbers.join() + 1);
+	io.println(words.join());
+	let (first, second) = pairs.join();
+	say("pair", first * second);
+
+	/* More entries than the first room of the table. */
+	let many: [40]types_handles_lib.Lamp = [types_handles_lib.Lamp { }; 40];
+	for i in 0..40 {
+		many[i] = types_handles_lib.lamp("one of many");
+	}
+	let turns = 0;
+	for i in 0..40 {
+		turns += many[i].turn();
+	}
+	say("turns of many", turns);
+	say("turns of shelf", shelf.turn());
+	io.println(hall.name());
+	for i in 0..38 {
+		types_handles_lib.quiet(many[i]);
+	}
+	return 0;
+}

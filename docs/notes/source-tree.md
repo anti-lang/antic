@@ -303,6 +303,8 @@ reads as well says so in its row.
 | `src/rt/fault.h` | The seam through which a call of the system goes in the runtime, `anti` and antic, and the macros that compile to the call itself without `ANTI_FAULTS`. |
 | `src/rt/fs.c` | The C side of `anti.fs`: open, size, read whole, list, remove and rename. |
 | `src/rt/grow.h` | The one growth rule of a block of the C library. |
+| `src/rt/handle.c` | The table of the handles of the library: open, read, take, the end of the program at a stale handle and the close at exit. |
+| `src/rt/handle.h` | The calls of `handle.c`, behind `Handle` and `HandleKind` of `anti.lang`. |
 | `src/rt/hash.c` | The hash of bytes and the seed of the hashing collections. |
 | `src/rt/hash.h` | The constants and the last step of a hash, shared with antic. |
 | `src/rt/init.c` | The start flag of the runtime and the option of the backtrace. |
@@ -505,6 +507,7 @@ Each holds one case per message of a command, which
 | `tests/unit/test_float_read.c` | The reader and the writer of the text of a float in `src/rt/text.c`. |
 | `tests/unit/test_fmt.c` | `anti fmt` over two sources the parser would refuse. |
 | `tests/unit/test_fs.c` | `anti_rt_fs_read`. |
+| `tests/unit/test_handle.c` | A program that runs the table of the handles, one case per run, for `run_rt_handles.cmake`. |
 | `tests/unit/test_hash_seed.c` | The seed of the hashes when the system gives no random bytes. |
 | `tests/unit/test_header.c` | The C header antic writes for a library, for owning structs. |
 | `tests/unit/test_interface.c` | The walks of `antic.h` that the commands of `anti` call in place of the lexer, the parser and the library reader, and the doc page of `docpage.c`. |
@@ -652,6 +655,7 @@ Each runner runs as `cmake -P`, and its header names the values it takes.
 | `tests/runners/run_glibc_sysroot.cmake` | Checks the glibc pins and runs the sysroot script on stand-in packages. |
 | `tests/runners/run_graphics_link.cmake` | Links the examples of `docs/notes/graphics.md` for one target. |
 | `tests/runners/run_graphics_signatures.cmake` | Refuses a public item of `anti.graphics` that names a raylib type. |
+| `tests/runners/run_handles.cmake` | Runs the cases of `tests/traps/handles.anti` in three builds: a stale handle, and the handles open at exit. |
 | `tests/runners/run_hash_seed.cmake` | Runs a program twice and expects two seeds. |
 | `tests/runners/run_header_names.cmake` | Refuses one of our headers included with angle brackets. |
 | `tests/runners/run_header_sections.cmake` | Checks that each function under a section of a shared header is defined in that file, and that no file outside its family includes the header. |
@@ -765,6 +769,7 @@ Each runner runs as `cmake -P`, and its header names the values it takes.
 | `tests/runners/run_rt_channels.cmake` | Runs each case of `test_channels.c`, some with a fault, and compares the whole report. |
 | `tests/runners/run_rt_extensions.cmake` | Refuses a compiler extension in the runtime outside the files that exist to hold one. |
 | `tests/runners/run_rt_format.cmake` | Compiles every file of the runtime with the warning of a missing format attribute and refuses a warning. |
+| `tests/runners/run_rt_handles.cmake` | Runs each case of `test_handle.c`, some with a fault, and compares the whole report. |
 | `tests/runners/run_rt_headers.cmake` | Checks that each header of the runtime with one interface opens with its purpose and alone declares what its file defines. |
 | `tests/runners/run_rt_lock.cmake` | Runs each case of `test_lock.c` and compares the whole report. |
 | `tests/runners/run_rt_names.cmake` | Refuses an exported name of the runtime outside its prefixes. |

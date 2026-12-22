@@ -3,9 +3,9 @@
 //! It holds the types the compiler knows by name, so every other module can
 //! name them without an import cycle: `Error` with its text, `SourceLocation`,
 //! the trace of a stack in `StackTrace`, the walk guards `Changes` and `Watch`,
-//! the constraint `Ordered` and the hash seed. `Object`, `Regex`, `ByteRegex`,
-//! `Match` and `ByteMatch` belong to it as well, and the compiler declares them
-//! itself.
+//! the constraint `Ordered`, the handles in `Handle` and `HandleKind` and the
+//! hash seed. `Object`, `Regex`, `ByteRegex`, `Match` and `ByteMatch` belong to
+//! it as well, and the compiler declares them itself.
 //!
 //! `Error` is the error convention of the language. A function that can fail is
 //! declared `-> R may fail`, or `may fail` when it has no result. It returns
@@ -27,6 +27,12 @@ extern fn anti_rt_trace_walk(into: ?*u64, room: int, skip: int) -> int;
 extern fn anti_rt_trace_frame(address: u64, out: ?*RawFrame);
 extern fn anti_rt_trace_text(frames: ?*RawFrame, count: int) -> ?*byte;
 extern fn anti_rt_trace_symbolize(frame: ?*RawFrame, out: ?*Frame);
+extern fn anti_rt_handle_open(kind: ?*byte, value: ?*byte,
+	close: fn(?*byte), report: ?*byte, report_length: int) -> Handle;
+extern fn anti_rt_handle_get(kind: ?*byte, index: int, generation: int,
+	operation: ?*byte, operation_length: int) -> ?*byte;
+extern fn anti_rt_handle_take(kind: ?*byte, index: int, generation: int,
+	operation: ?*byte, operation_length: int) -> ?*byte;
 extern fn anti_rt_hash_seed() -> u64;
 extern fn anti_rt_out_of_memory(size: int) -> never;
 extern fn anti_rt_out_of_memory_for(count: int, size: int) -> never;
@@ -488,6 +494,81 @@ pub fn seeded(hash: u64, with: u64) -> u64
 	// src/rt/hash.h, which antic writes inline. It stands here and not in the
 	// runtime, so the inliner of `opt` sees it.
 	return (hash ^ with.hash()).hash();
+}
+
+/// The name of an entry in the table of the runtime: its index and the
+/// generation it had when it opened.
+///
+/// A struct of the library, such as a sound or a file, holds one, and a copy of
+/// it names the same entry. `Handle { }` is the empty handle, which names none.
+/// A handle whose entry closed is stale and stays so, since the entry takes
+/// another generation when it closes. An operation on a stale or an empty
+/// handle ends the program.
+pub struct Handle
+{
+	index: int = 0,
+	generation: int = 0,
+}
+
+/// One type of the library that stands on handles.
+///
+/// A module keeps one in a private module variable per type and opens, reads
+/// and takes the entries of the type through it. The address of the variable
+/// tells the entries of the type from those of every other. A handle of another
+/// type is therefore stale here, whatever numbers a program writes into it.
+pub struct HandleKind
+{
+	/* DESIGN: the operations take the kind and stand on no member of
+	   `Handle`, since every field of a struct is visible, that of a `Sound`
+	   included. A program reaches the handle of a sound and not the private
+	   variable of the kind, so it cannot read the value or take the entry.
+	   The runtime calls the function of `open` alone at exit, and a module
+	   ends the value of `take` itself, so a `join` takes the entry before it
+	   waits. The function goes to `open` and is no field, since a module
+	   variable holds no function inside a struct. */
+
+	/// The line that a dev build writes at exit for each entry that is still
+	/// open, or "" for a type whose entries close without one. Its bytes stay
+	/// as they are until the program ends, as those of a literal do.
+	report: str = "",
+
+	/// Open an entry that holds `value`, and give its handle.
+	///
+	/// `close` ends the value when the entry is still open at exit. The entries
+	/// close in the order opposite to the one they opened in.
+	pub fn open(self, value: *byte, keep close: fn(?*byte)) -> Handle
+	{
+		return anti_rt_handle_open(self as *byte, value, close,
+			self.report.ptr, self.report.len);
+	}
+
+	/// The value of the entry of `handle`.
+	///
+	/// A stale or an empty handle ends the program with "stale handle in
+	/// `<operation>`". `operation` is the name of the function that a program
+	/// called, such as `Sound.play`.
+	pub fn get(self, handle: Handle, operation: str) -> *byte
+	{
+		let value = anti_rt_handle_get(self as *byte, handle.index,
+			handle.generation, operation.ptr, operation.len) else {
+			missing();
+		};
+		return value;
+	}
+
+	/// The value of the entry of `handle`, as `get` gives it, whose entry
+	/// closes.
+	///
+	/// Every copy of the handle is stale from then on. The caller ends the
+	/// value, and nothing calls `close` for it.
+	pub fn take(self, handle: Handle, operation: str) -> *byte
+	{
+		let value = anti_rt_handle_take(self as *byte, handle.index,
+			handle.generation, operation.ptr, operation.len) else {
+			missing();
+		};
+		return value;
+	}
 }
 
 /// The one function that runs before `fatal` ends the program.

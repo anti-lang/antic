@@ -1,0 +1,137 @@
+//! The library module of `types_handles.anti` and of
+//! `tests/traps/handles.anti`. It builds three types on the handles of
+//! `anti.lang`, as a module of the library does: a lamp that closes at exit
+//! without a report, a reel and a task that a dev build reports. The task is
+//! generic.
+
+import anti.io;
+import anti.lang;
+
+/// What the handle of a lamp names.
+struct LampState
+{
+	name: str,
+	turns: int,
+}
+
+/// What the handle of a reel names.
+struct ReelState
+{
+	length: int,
+}
+
+let lamps: lang.HandleKind = lang.HandleKind { };
+let reels: lang.HandleKind = lang.HandleKind {
+	report: "a `Reel` was never closed",
+};
+let tasks: lang.HandleKind = lang.HandleKind {
+	report: "a `Task` was never joined",
+};
+
+fn close_lamp(value: ?*byte)
+{
+	if let state = value as ?*LampState {
+		io.print("close ");
+		io.println(state.name);
+		free(state);
+	}
+}
+
+fn close_plain(value: ?*byte)
+{
+	free(value);
+}
+
+/// A lamp, which closes at exit.
+pub struct Lamp
+{
+	handle: lang.Handle = lang.Handle { },
+
+	/// Turn the lamp, and give how often it turned.
+	pub fn turn(self) -> int
+	{
+		let state = lamps.get(self.handle, "Lamp.turn") as *LampState;
+		state.turns += 1;
+		return state.turns;
+	}
+
+	/// The name the lamp was opened with.
+	pub fn name(self) -> str
+	{
+		let state = lamps.get(self.handle, "Lamp.name") as *LampState;
+		return state.name;
+	}
+
+	/// Close the lamp.
+	pub fn unload(self)
+	{
+		close_lamp(lamps.take(self.handle, "Lamp.unload"));
+	}
+}
+
+/// A lamp that never turned.
+pub fn lamp(name: str) -> Lamp
+{
+	let state = alloc LampState { name: name, turns: 0 };
+	return Lamp { handle: lamps.open(state as *byte, close_lamp) };
+}
+
+/// Close `lamp` and say nothing.
+pub fn quiet(lamp: Lamp)
+{
+	free(lamps.take(lamp.handle, "quiet"));
+}
+
+/// A reel, which a dev build reports when it is open at exit.
+pub struct Reel
+{
+	handle: lang.Handle = lang.Handle { },
+
+	/// The length of the reel.
+	pub fn length(self) -> int
+	{
+		let state = reels.get(self.handle, "Reel.length") as *ReelState;
+		return state.length;
+	}
+
+	/// Close the reel.
+	pub fn close(self)
+	{
+		close_plain(reels.take(self.handle, "Reel.close"));
+	}
+}
+
+/// A reel of `length`.
+pub fn reel(length: int) -> Reel
+{
+	let state = alloc ReelState { length: length };
+	return Reel { handle: reels.open(state as *byte, close_plain) };
+}
+
+/// The value of a task.
+struct Held<R>
+{
+	value: R,
+}
+
+/// A task whose value `join` gives once.
+pub struct Task<R>
+{
+	handle: lang.Handle = lang.Handle { },
+
+	/// The value of the task, which ends it.
+	pub fn join(self) -> R
+	{
+		let held = tasks.take(self.handle, "Task.join") as *Held<R>;
+		let value = held.value;
+		free(held);
+		return value;
+	}
+}
+
+/// A task of `value`.
+pub fn start<R>(own value: R) -> Task<R>
+{
+	let held = alloc Held<R> { value: value };
+	return Task<R> { handle: tasks.open(held as *byte, close_plain) };
+}

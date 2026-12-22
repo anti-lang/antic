@@ -176,9 +176,6 @@ J-1 dev_release
 J-1 json
 
 # Handles
-LIB-2 libfile
-LIB-2 generic
-LIB-2 dev_release
 LIB-2 json
 
 # List, Map, Set

@@ -1,0 +1,43 @@
+//! The handles of `tests/matrix/types_handles_lib.anti` that name no open
+//! entry, and those that are open at exit. The argument names the case, and
+//! `tests/runners/run_handles.cmake` holds what each build writes, by LIB-2 and
+//! LIB-3.
+
+import anti.io;
+import matrix.types_handles_lib;
+
+fn main(args: []str) -> int
+{
+	let lamp = types_handles_lib.lamp("hall");
+	let reel = types_handles_lib.reel(12);
+	let task = types_handles_lib.start(41);
+	io.println(args[1]);
+	let what = args[1];
+	if what == "closed" {
+		lamp.unload();
+		lamp.turn();
+	} else if what == "closed_twice" {
+		lamp.unload();
+		lamp.unload();
+	} else if what == "reopened" {
+		reel.close();
+		let next = types_handles_lib.reel(13);
+		reel.length();
+		next.close();
+	} else if what == "empty" {
+		let none_yet = types_handles_lib.Reel { };
+		none_yet.length();
+	} else if what == "other_type" {
+		let taken = types_handles_lib.Reel { handle: lamp.handle };
+		taken.length();
+	} else if what == "joined_twice" {
+		task.join();
+		task.join();
+	} else if what == "closed_all" {
+		lamp.unload();
+		reel.close();
+		task.join();
+	}
+	io.println("end");
+	return 3;
+}

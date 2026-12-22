@@ -678,6 +678,21 @@ add_test(NAME unit_channels
         "-DPROGRAM=$<TARGET_FILE:rt_channels_tests>"
         "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/rt-channels"
         -P "${ANTIC_RUNNERS}/run_rt_channels.cmake")
+# The table of the handles of LIB-2 and LIB-3, with the same seam. The test
+# stands in for backtrace.c and trace.c.
+antic_rt_sources(handle_sources handle assert atomic utf platform_posix
+    platform_windows)
+add_executable(rt_handles_tests unit/test_handle.c ${handle_sources}
+    "${PROJECT_SOURCE_DIR}/${ANTIC_FAULTS_SOURCE}")
+target_compile_definitions(rt_handles_tests PRIVATE ANTI_FAULTS=1)
+target_include_directories(rt_handles_tests PRIVATE ../src/rt)
+target_link_libraries(rt_handles_tests PRIVATE Threads::Threads
+    ${CMAKE_DL_LIBS})
+add_test(NAME unit_handles
+    COMMAND "${CMAKE_COMMAND}"
+        "-DPROGRAM=$<TARGET_FILE:rt_handles_tests>"
+        "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/rt-handles"
+        -P "${ANTIC_RUNNERS}/run_rt_handles.cmake")
 # The worker pool of the runtime, which no program reaches before
 # `thread.parallel` and `thread.start`, with the same seam. conf.c reads the
 # option that sets its threads.
@@ -2203,6 +2218,27 @@ if(NOT ANTIC_HOST_OS STREQUAL "windows")
             "-DEXPECTED=${CMAKE_CURRENT_SOURCE_DIR}/programs/licenses.notice"
             -P "${ANTIC_RUNNERS}/run_licenses.cmake")
 endif()
+
+# A handle that names no open entry, and the handles open at exit, in a dev
+# build, a release build and a build of --memory-checks. The module is the
+# library of the matrix program types_handles.
+set(handles_memory ON)
+if(ANTIC_HOST_TARGET STREQUAL "windows-arm64")
+    set(handles_memory OFF)
+endif()
+antic_dev_inputs(std_objects std_fixtures io lang)
+list(JOIN std_objects "," std_objects)
+add_test(NAME handles_stale
+    COMMAND "${CMAKE_COMMAND}"
+        ${ANTIC_AND_RUNTIME}
+        "-DROOT=${CMAKE_CURRENT_SOURCE_DIR}"
+        "-DOBJECT=${anti_object}"
+        "-DSTD_OBJECTS=${std_objects}"
+        "-DMEMORY=${handles_memory}"
+        "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/handles-stale"
+        -P "${ANTIC_RUNNERS}/run_handles.cmake")
+set_tests_properties(handles_stale PROPERTIES
+    FIXTURES_REQUIRED "${std_fixtures}")
 
 # Stack traces and the origin of an error. A trace holds addresses that
 # differ from run to run, so run_trace.cmake matches the output against
