@@ -1,9 +1,9 @@
 //! A generic class with each thing a class has: a generic base, a generic
 //! interface, a static function, a function with a type parameter of its own,
-//! `construct` and `destruct`, and `is` and `as` between its copies. Beside
-//! them stand two generic structs, one with an `operator fn` under a constraint
-//! and one with the default `==` and `hash`. The copies take `int`, `str`, a
-//! struct and a pointer to a class.
+//! `construct` and `destruct`, and `as?` between its copies. Beside them stand
+//! two generic structs, one with an `operator fn` under a constraint and one
+//! with the default `==` and `hash`. The copies take `int`, `str`, a struct and
+//! a pointer to a class.
 
 import anti.c;
 import anti.text;

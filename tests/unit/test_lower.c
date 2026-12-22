@@ -142,7 +142,7 @@ static void allocates_zeroed_classes(void)
 
 /* The table facts of "Tables and dispatch" in
    docs/work-order-llvm-optimization.md. The store of a table pointer when
-   an object is made and each load of it for dispatch or `is` are marked
+   an object is made and each load of it for dispatch or `as?` are marked
    !table, and each load of an entry of a table !entry. A function that may
    give an object another table than the one it holds writes tables: `=`
    through a pointer to a class, and a view by `as` of

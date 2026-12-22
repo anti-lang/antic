@@ -1,7 +1,7 @@
 //! The client of the errors library: every construct of the errors area in a
 //! function of a library module, and in a generic one that this module compiles
 //! a copy of. The client handles the errors of the library, tests their class
-//! with `is` and reads the origin that the library's `fail` wrote.
+//! with `as?` and reads the origin that the library's `fail` wrote.
 
 import anti.c;
 import anti.lang;

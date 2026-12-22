@@ -13,4 +13,5 @@ bytes: -1 7 -1 -1 7
 theirs: 8 -1 8 8 -1
 square: -1 -1 -1 -1 -1
 color 5, one object 1
+equal objects: 0 0, one object: 1
 found 81

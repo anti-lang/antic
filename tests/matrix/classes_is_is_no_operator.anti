@@ -1,5 +1,5 @@
 //! `is` is an ordinary name and no operator, so nothing reads it after a value.
-//! [C-17]
+//! [L-10]
 
 class Shape
 {

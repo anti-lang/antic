@@ -1,7 +1,7 @@
 //! `p as? *C` on a class pointer and on a pointer to an interface: an object of
 //! `C`, one of a class below it, one of another class, a struct and `none`. The
 //! classes come from this module and from a library file, and the copies of a
-//! generic class from both.
+//! generic class from both. `==` tells two objects with equal fields apart.
 // [C-17]
 // [C-18]
 // done: C-17 libfile generic dev_release
@@ -105,6 +105,10 @@ fn main() -> int
 	if let t = i as? *Tile {
 		printf("color %d, one object %d\n".ptr, t.color as c.int, (t == &ti) as c.int);
 	}
+	let twin = Tile { side: 2 };
+	let twin_base: *Shape = &twin;
+	let base: *Shape = &ti;
+	printf("equal objects: %d %d, one object: %d\n".ptr, (&twin == &ti) as c.int, (twin_base == base) as c.int, (base == &ti) as c.int);
 	let found = find(true) catch fatal;
 	let kept = found as? *Square else {
 		return 1;

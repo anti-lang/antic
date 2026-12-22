@@ -1,6 +1,5 @@
 //! `as? *T` in a loop over base pointers gives `none` for the objects of
-//! another class, `is` tests the class, and `as` converts where the test proved
-//! it.
+//! another class, and the object for one of a class below.
 
 import anti.io;
 import anti.text;

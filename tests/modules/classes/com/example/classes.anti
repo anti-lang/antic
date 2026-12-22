@@ -410,8 +410,8 @@ pub fn generic_objects<T>(k: int, extra: T) -> int
 	return acc;
 }
 
-/// Holds `is`, `as` and `as?` on a pointer to a base, and `==` and `!=` on two
-/// pointers of one chain and on two pointers to an interface.
+/// Holds `as?` on a pointer to a base, and `==` and `!=` on two pointers of one
+/// chain and on two pointers to an interface.
 pub fn lib_conversions(k: int) -> int
 {
 	let acc = 0;

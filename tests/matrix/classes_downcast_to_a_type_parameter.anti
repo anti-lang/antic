@@ -1,0 +1,41 @@
+//! `as?` goes to no `*T` of a type parameter, in the generic as written. [C-17]
+
+class Base
+{
+	pub n: int = 1,
+}
+
+class Derived inherits Base implements Named
+{
+	pub m: int = 7,
+
+	pub fn name(self) -> int
+	{
+		return self.m;
+	}
+}
+
+interface Named
+{
+	fn name(self) -> int;
+}
+
+fn down<T>(p: *Base) -> ?*T
+{
+	let q = p as? *T;
+	return q;
+}
+
+fn main() -> int
+{
+	let b = Base { };
+	return if_none(down<Derived>(&b));
+}
+
+fn if_none(p: ?*Derived) -> int
+{
+	if p == none {
+		return 0;
+	}
+	return 1;
+}

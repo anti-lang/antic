@@ -3002,7 +3002,7 @@ add_test(NAME classlib
         -P "${ANTIC_RUNNERS}/run_classlib.cmake")
 
 # A program of two modules holds one descriptor and one table per class,
-# so `is`, `==`, `equals` and `Object.deserialize` agree whichever module made
+# so `as?`, `==`, `equals` and `Object.deserialize` agree whichever module made
 # the object, in release mode and in dev mode
 antic_modules_test(shared_class
     ROOT "${CMAKE_CURRENT_SOURCE_DIR}/modules/shared"

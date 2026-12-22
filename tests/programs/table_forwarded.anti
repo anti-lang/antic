@@ -3,8 +3,8 @@
 //! not: `grow` writes `n` after the literal wrote its default, and every call
 //! through a table after it reads the value that `grow` wrote. It gives the
 //! object to a function of C, whose body the compiler does not see. A call
-//! through a pointer to an interface and `is` read the table after that call as
-//! well.
+//! through a pointer to an interface and `as?` read the table after that call
+//! as well.
 
 import anti.c;
 

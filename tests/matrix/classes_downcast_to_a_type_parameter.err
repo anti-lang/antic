@@ -1,0 +1,1 @@
+classes_downcast_to_a_type_parameter.anti:25:10: error: `as?` takes a pointer to a class, as in `p as? *C`, found `*T`

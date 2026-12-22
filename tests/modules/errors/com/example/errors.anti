@@ -1,7 +1,7 @@
 //! One function per construct of the errors area, plain and generic, in a
 //! library module. The client calls each across the module boundary, and the
 //! library file carries the checked tree of every generic one. `Refused` is an
-//! error class of the library, which the client catches and tests with `is`.
+//! error class of the library, which the client catches and tests with `as?`.
 
 import anti.lang;
 
