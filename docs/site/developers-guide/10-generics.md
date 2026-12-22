@@ -392,7 +392,7 @@ b0:
     %2 = flt i8 %0, %1
 ```
 
-- A copy is named after its generic and its arguments, `gen.Pair<int, str>`. The name spells an argument by its plain name, so `f64` reads `f64` and `u8` reads `byte`.
+- A copy is named after its generic and its arguments, `gen.Pair<int, str>`. The name spells an argument by its plain name, so `i64` reads `int` and `u8` reads `byte`.
 - Each copy of a type is an ordinary struct or class of the IR. `Cell<f64>` has a table pointer and its own table, as any class has.
 - `largest_int` is the function written by hand, and `largest<int>` is the copy. Their bodies are the same two instructions: `slt`, a signed compare of two `i64`, and the branch.
 - `largest<f64>` is a second function. Its compare is `flt`, on two `f64` that travel in float registers.

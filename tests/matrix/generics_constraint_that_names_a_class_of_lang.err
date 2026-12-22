@@ -1,0 +1,1 @@
+generics_constraint_that_names_a_class_of_lang.anti:4:12: error: `Error` is no hook of the operator table, no interface and no constraint

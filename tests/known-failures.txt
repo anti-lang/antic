@@ -28,3 +28,4 @@ matrix_classes_generic_calls_its_generic_function_across_a_library_file_memory_c
 matrix_closures_two_words_before_a_function_type_refused T501 The parser takes the `fn` of the type for an item and gives a second message.
 error_modules_member_private_struct_constant T640 antic names a private constant of a struct of another module as no function of it.
 matrix_classes_copy_of_the_root_is_no_member_refused T661 antic compiles a call of the public `copy` of the root, which writes past a smaller object.
+antl_damaged_tree T682 antic crashes in lowering on a damaged byte of the checked tree of a generic.

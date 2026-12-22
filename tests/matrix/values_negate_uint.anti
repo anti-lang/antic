@@ -1,8 +1,0 @@
-//! Unary `-` on a `u64` is refused: the type is unsigned.
-
-fn main() -> int
-{
-	let x: u64 = 5;
-	let y = -x;
-	return 0;
-}

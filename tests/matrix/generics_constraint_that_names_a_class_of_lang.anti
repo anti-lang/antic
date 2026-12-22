@@ -1,0 +1,11 @@
+//! `lang` names the module without an import in a constraint as well, and a
+//! class is no constraint.
+
+fn told<T: lang.Error>(e: *T)
+{
+}
+
+fn main() -> int
+{
+	return 0;
+}

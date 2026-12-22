@@ -670,6 +670,13 @@ static struct type *resolve_type_inner(struct checker *c, struct type_expr *t)
 
     switch (t->kind) {
     case TYPEX_BUILTIN:
+        /* `lang.int` needs `lang` to be the module, as `lang.Error` does. */
+        if (t->module.length > 0) {
+            if (module_of(c, &t->module, t->pos) == NULL) {
+                return sema_builtin(c, TYPE_ERROR);
+            }
+            t->module.length = 0;
+        }
         return types_named(c->types, t->builtin);
     /* `?T` of any type. Before a pointer or a function type it is the
        `?*T` or `?fn(...)` that holds `none` as zero, and before a type
@@ -909,8 +916,7 @@ static struct type *allocator_pointer(struct checker *c)
 /* DESIGN: `Object.deserialize` takes the allocator of the memory it makes
    as a `*anti.mem.Allocator`. The type of a use names that class, so an
    argument converts to it as to any parameter, through the sub-object of
-   an interface as well. The module imports `anti.mem`, as the one that
-   writes `here` imports `anti.lang`. The type of the use, or NULL after an
+   an interface as well. The module imports `anti.mem`. The type of the use, or NULL after an
    error at pos. */
 struct type *sema_deserialize_type(struct checker *c, struct pos pos,
                                    const struct type *declared)

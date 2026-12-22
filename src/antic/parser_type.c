@@ -310,6 +310,11 @@ static struct type_expr *type_level(struct parser *p)
     }
     /* A type name takes no type arguments, so `x as int < y` compares. */
     if ((name = parser_type_name_at(p, 0, &count)) != TYPE_NAME_NONE) {
+        /* The checker refuses a `lang` of the module that is no module. */
+        if (count > 1 && parser_is_word(p, t, "lang")) {
+            ty->module.text = p->source + t->offset;
+            ty->module.length = t->length;
+        }
         for (; count > 0; count--) {
             parser_next(p);
         }

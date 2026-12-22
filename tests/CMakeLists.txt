@@ -4063,6 +4063,15 @@ add_test(NAME dev_library_verify
         -P "${ANTIC_RUNNERS}/run_antl_verify.cmake")
 set_tests_properties(dev_library_verify PROPERTIES FIXTURES_REQUIRED scale_antl)
 
+# T682: a damaged byte in the checked tree of a generic is refused.
+add_test(NAME antl_damaged_tree
+    COMMAND "${CMAKE_COMMAND}"
+        "-DANTIC=$<TARGET_FILE:antic>"
+        "-DPOKE=$<TARGET_FILE:poke_byte>"
+        "-DRUNTIME=${ANTIC_RUNTIME_DIR}"
+        "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/antl-damaged-tree"
+        -P "${ANTIC_RUNNERS}/run_antl_damaged_tree.cmake")
+
 # The forms of the parameters of a library reach its importer.
 # A closure never reaches a `keep` parameter of the library, and neither
 # does a parameter that is not marked `keep`.
@@ -7094,7 +7103,7 @@ set(anti_bind_cases clang headers escaped_path raymath raylib
     raylib_shipped api
     api_malformed clang_malformed forms values functions huge_enum
     nested_enum api_parts api_callbacks api_literals api_types
-    api_words words unsigned_bitfield fixed_enum api_typedef_chain
+    api_words words names_c unsigned_bitfield fixed_enum api_typedef_chain
     clang_of_the_tree clang_of_the_tree_relative api_aliases miniaudio
     api_alias_chain_long api_docs enum_declared_first shift_types cast_types
     struct_literal_ranges clang_sides macro_sides tag_beside_function

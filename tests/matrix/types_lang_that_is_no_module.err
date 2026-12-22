@@ -1,0 +1,2 @@
+types_lang_that_is_no_module.anti:9:14: error: cannot find module `lang`
+types_lang_that_is_no_module.anti:13:14: error: cannot find module `lang`

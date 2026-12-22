@@ -1119,7 +1119,7 @@ static bool method_call(struct checker *c, struct expr *call)
 
 /* DESIGN: a variadic argument is a type C passes as it is: an integer
    of 32 or 64 bits, `c.long` and `c.ulong` among them, an `f64` or a
-   pointer. C promotes a smaller integer and a `float`, so those take
+   pointer. C promotes a smaller integer and an `f32`, so those take
    `as`, by R128 of "Rules of 2026-10-13". */
 static bool variadic_ok(const struct type *t)
 {
@@ -1621,7 +1621,7 @@ struct type *sema_interface_named(struct checker *c,
     const struct interface *lib;
     struct symbol *sym;
 
-    sym = sema_scope_find_local(&c->module_scope, qualifier);
+    sym = sema_module_find(c, qualifier);
     lib = sym != NULL && sym->kind == SYMBOL_MODULE
               ? sym->home
               : sema_find_library(c, qualifier);

@@ -64,7 +64,9 @@ struct type_expr {
     enum type_expr_kind kind;
     struct pos pos;
     enum type_name builtin;         /* TYPEX_BUILTIN */
-    struct name module;             /* TYPEX_NAMED, empty when unqualified */
+    /* TYPEX_NAMED, empty when unqualified. TYPEX_BUILTIN: the `lang` of
+       `lang.int`, until the checker has looked it up. */
+    struct name module;
     struct name name;               /* TYPEX_NAMED */
     struct type_expr *element;      /* TYPEX_POINTER, TYPEX_ARRAY, TYPEX_SLICE,
                                        TYPEX_OPTIONAL */

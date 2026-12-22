@@ -1,0 +1,20 @@
+//! A declaration named `lang` hides the module, so `lang.` reaches neither a
+//! type name nor a class of `anti.lang`.
+
+struct lang
+{
+	a: int,
+}
+
+fn number(n: lang.int)
+{
+}
+
+fn error(e: *lang.Error)
+{
+}
+
+fn main() -> int
+{
+	return 0;
+}

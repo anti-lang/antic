@@ -12,6 +12,6 @@ fn one(items: List < int >>)
 }
 
 // A list of type parameters holds names.
-fn two<int>(a: int)
+fn two < 3 > (a: int)
 {
 }

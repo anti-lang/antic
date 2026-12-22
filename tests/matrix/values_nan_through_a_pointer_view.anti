@@ -8,6 +8,7 @@
 //! gives the canonical NaN for all three. The line `bytes` reads the two bytes
 //! that hold the sign and the top of the payload.
 
+// [T-2]
 import anti.c;
 
 extern fn printf(format: ?*byte, ...) -> c.int;

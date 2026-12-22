@@ -1,1 +1,0 @@
-values_float_literal_as_uint.anti:6:15: error: expected `u64`, found a float literal

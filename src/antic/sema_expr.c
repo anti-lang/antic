@@ -1184,8 +1184,7 @@ static struct type *check_cast(struct checker *c, struct expr *e)
    use cannot be written in a program: `<text>` is the module, `<builder>`
    the local and `<value>` the value of one `{expr}`, which is checked
    once and bound to that local. Each lives in a scope of its own. The
-   module that writes the literal imports `anti.text`, as the one that
-   writes `here` imports `anti.lang`. */
+   module that writes the literal imports `anti.text`. */
 static const struct name hidden_module = {"<text>", 6};
 
 static const struct name hidden_builder = {"<builder>", 9};

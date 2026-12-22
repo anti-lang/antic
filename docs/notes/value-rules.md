@@ -77,9 +77,10 @@ should alter may move.
   knows the copy made by hand, with a comment that says so.
 - Run the new test on the compiler before the change. A test that passes
   there cannot fail, and its count is the wrong one.
-- A program that uses `may fail` or `catch` imports `anti.lang`. Its dev-mode
-  test then passes `anti_lang_dev.o` in `OBJECTS` and requires the fixture
-  `lang_dev_object`. `let p = alloc(T, n) else { }` needs no import.
+- A program that uses `may fail` or `catch` names a class of `anti.lang`, which
+  needs no import. Its dev-mode
+  test passes `anti_lang_dev.o` in `OBJECTS` and requires the fixture
+  `lang_dev_object`. `let p = alloc(T, n) else { }` needs no such object.
 
 ## Traps
 
