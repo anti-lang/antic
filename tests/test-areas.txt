@@ -33,7 +33,7 @@ areas: driver
 areas: std-args std-collection std-error std-fs std-graphics std-io
 areas: std-json std-lang std-license std-math std-mem std-os std-random
 areas: std-regex std-text std-time
-areas: rt-memory rt-object rt-platform rt-start rt-trace
+areas: rt-handle rt-memory rt-object rt-platform rt-start rt-trace
 areas: anti-bind anti-build anti-check anti-doc anti-fmt anti-license
 areas: anti-new anti-options anti-sdk anti-symbols anti-test
 
@@ -149,7 +149,7 @@ src/antic/userdirs.* driver std-os
 src/antic/warnings.* checks core
 src/antic/whole.* programs ir classes core
 src/antic/whole_parts.h programs ir core
-src/antic/whole_tables.c programs ir rt-object rt-trace
+src/antic/whole_tables.c programs ir rt-object rt-trace rt-handle
 
 # The tool, src/anti/.
 src/anti/bind.* anti-bind
@@ -199,6 +199,7 @@ src/rt/fail.h programs rt-start checks
 src/rt/fault.* programs std-fs rt-memory
 src/rt/fs.c programs std-fs
 src/rt/grow.h programs std-text rt-object
+src/rt/handle.* programs rt-handle
 src/rt/hash.* programs operators std-collection
 src/rt/init.c programs rt-start core
 src/rt/io.c programs std-io std-fs
@@ -211,11 +212,11 @@ src/rt/lock.* programs threads
 src/rt/mem.c programs rt-memory core
 src/rt/object.* programs rt-object std-collection core
 src/rt/patterns.c programs std-regex patterns rt-object
-src/rt/platform.h programs rt-platform rt-start core
+src/rt/platform.h programs rt-handle rt-platform rt-start core
 src/rt/platform_entry.c programs rt-start
-src/rt/platform_posix.c programs rt-platform rt-start std-fs core
+src/rt/platform_posix.c programs rt-handle rt-platform rt-start std-fs core
 src/rt/platform_stdio.c programs rt-platform text
-src/rt/platform_windows.c programs rt-platform rt-start
+src/rt/platform_windows.c programs rt-handle rt-platform rt-start
 src/rt/regex.* programs std-regex patterns
 src/rt/registry.* programs rt-object
 src/rt/rt.h programs core
@@ -240,7 +241,7 @@ src/std/anti/fs.anti std-fs
 src/std/anti/graphics.anti std-graphics
 src/std/anti/io.anti std-io
 src/std/anti/json.anti std-json
-src/std/anti/lang.anti std-lang rt-object core
+src/std/anti/lang.anti std-lang rt-handle rt-object core
 src/std/anti/license.anti std-license
 src/std/anti/math.anti std-math std-graphics
 src/std/anti/mem.anti std-mem ownership
@@ -304,6 +305,7 @@ test matrix_types_(generic|constraint|number_constraint|interface_as_the_constra
 test matrix_types_enum enums
 test matrix_types_array_.*index values layout
 test matrix_types_(bitfield|packed|align|union|array|alloc|size_of|atomic) layout
+test matrix_types_handles rt-handle
 test matrix_types_ types
 test matrix_flow_.*worker flow threads
 test matrix_flow_ flow
@@ -343,7 +345,7 @@ also matrix_generics_type_argument parse
 also matrix_flow_allow checks
 also matrix_.*c_wchar text values
 also matrix_classes_(equals|unequal) classes
-also matrix_(modules_constant|classes_constant|classes_static|.*_(static|field)_default_) constants
+also matrix_(modules_constant|modules_variable_holds_a_function|classes_constant|classes_static|.*_(static|field)_default_) constants
 also matrix_(classes_inherited_own|types_generic_operator) conversions operators
 also matrix_types_generic_length constants
 also matrix_(modules_extern_|types_(struct|enum|union)_(with|internal)).*_refused parse
@@ -441,6 +443,7 @@ test program_(index|optional|nullable|inline) values
 test std_args std-args
 test std_(faults_start|runtime_edges|signals) rt-start std-os
 test std_(collection|set|map|copies_no_room|faults_collect) std-collection
+test handles_ rt-handle
 test std_(serialize|deserialize|faults_registry|registry|object|stale) rt-object std-lang
 test std_(regex|faults_regex) std-regex patterns
 test std_(text|builder|float|format|faults_text) std-text text
