@@ -42,7 +42,9 @@ pub class Arena
 	pub fn copy(self, s: str) -> str
 	{
 		let to = self.room(s.len + 1, 1);
-		memcpy(to, s.ptr, s.len as c.size_t);
+		if s.len > 0 {
+			memcpy(to, s.ptr, s.len as c.size_t);
+		}
 		to[s.len] = 0;
 		return anti_rt_text_slice(to, s.len);
 	}

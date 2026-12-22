@@ -1093,7 +1093,8 @@ foreach(source IN LISTS std_sources)
     get_filename_component(name "${source}" NAME_WE)
     # The programs of anti.graphics stand in a list of their own below,
     # since most of them build with an option and one opens a window.
-    if(name MATCHES "^graphics_")
+    # text_allocations takes --memory-checks alone, further down.
+    if(name MATCHES "^graphics_|^text_allocations$")
         continue()
     endif()
     set(expected "")
@@ -2016,7 +2017,8 @@ if(NOT ANTIC_HOST_TARGET STREQUAL "windows-arm64")
         TIMEOUT 120)
     # A heap text and a slice of anti.text go back once, and the teardown of
     # an Arena frees every block, or the run reports the leak.
-    foreach(name text_functions arena)
+    # text_allocations runs here alone, as graphics_allocations below does.
+    foreach(name text_functions text_allocations arena)
         add_test(NAME std_${name}_memory_checks
             COMMAND "${CMAKE_COMMAND}"
                 ${ANTIC_AND_RUNTIME}

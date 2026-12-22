@@ -1870,7 +1870,7 @@ Where it lives: `src/antic/pattern.c` compiles a literal in the checker with PCR
 | `Regex.compile` | one compile by PCRE2 and the same three blocks as a literal. No form of the language gives them back, and `--memory-checks` reports them as a leak |
 | a check of dev mode | none. A dev and a release build make the same calls |
 | locks and atomic operations | none in a search |
-| the executable | PCRE2 links when a program uses a pattern: 576,456 bytes against 228,768 for the same program with `text.find`, release for linux-x86_64 at commit `ba2e424e` |
+| the executable | PCRE2 links when a program uses a pattern: 576,456 bytes against 228,768 for the same program without a pattern, release for linux-x86_64 at commit `ba2e424e` |
 
 A match takes no lock and reads no global apart from the pattern, so threads search with one `Regex` at once. PCRE2 runs without its JIT and matches by backtracking, with its frames in the second block of a search.
 

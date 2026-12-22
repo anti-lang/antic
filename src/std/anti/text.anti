@@ -314,6 +314,8 @@ pub class Builder implements lang.Sink
 	}
 
 	/// Copy the bytes of `b` to the end of the buffer.
+	///
+	/// They may be bytes of the builder itself, such as those of `text`.
 	pub fn write(self, b: []byte)
 	{
 		self.put(b.ptr, b.len);
@@ -361,39 +363,16 @@ pub class Builder implements lang.Sink
 	}
 
 	/* DESIGN: LIB-7 gives a builder `add`, `write`, `text`, `len` and `clear`.
-	   `append`, `append_byte`, `append_int` and `take` below, and `slice` of
-	   the module, stay public for `anti.collection`, `anti.json` and
-	   `anti.graphics`, which other steps of v2 rewrite. The step that moves
-	   the last of them to the functions of LIB-7 deletes these. `slice`
-	   stays until `s[lo..hi]` of a `str` gives a `str`, by T-4. */
+	   `append` and `take` below, and `slice` of the module, stay public for
+	   `anti.args`, `anti.collection`, `anti.json` and `anti.os`, which other
+	   steps of v2 rewrite. The step that moves the last of them to the
+	   functions of LIB-7 deletes these. `slice` stays until `s[lo..hi]` of a
+	   `str` gives a `str`, by T-4. */
 
 	/// Copy the bytes of `s` to the end of the buffer.
 	pub fn append(self, s: str)
 	{
 		self.put(s.ptr, s.len);
-	}
-
-	/// Copy one byte to the end of the buffer.
-	pub fn append_byte(self, b: byte)
-	{
-		/* PERF DECISION: one byte is written in place without a copy, the
-		   form that builder.anti of tests/bench takes for every comma. */
-		if self.length + 1 < self.capacity {
-			if let r = self.room {
-				r[self.length] = b;
-				self.length += 1;
-				r[self.length] = 0;
-				return;
-			}
-		}
-		let one = b;
-		anti_rt_builder_append(self, &one, 1);
-	}
-
-	/// Write the decimal digits of `value` to the end of the buffer.
-	pub fn append_int(self, value: int)
-	{
-		self.add(f"{value}");
 	}
 
 	/// The bytes collected so far, which now belong to the caller.

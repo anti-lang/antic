@@ -175,7 +175,7 @@ pub class Parser
 			out.append("  ");
 			if self.options[i].letter != 0 {
 				out.append("-");
-				out.append_byte(self.options[i].letter);
+				out.write([]byte { ptr: &self.options[i].letter, len: 1 });
 				out.append(", ");
 			} else {
 				out.append("    ");
@@ -188,7 +188,7 @@ pub class Parser
 				room = room + 8;
 			}
 			for 0..width - room + 2 {
-				out.append_byte(0x20);
+				out.append(" ");
 			}
 			out.append(self.options[i].help);
 			out.append("\n");

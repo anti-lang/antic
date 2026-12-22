@@ -43,11 +43,10 @@ pub fn write_text(s: str, out: *text.Builder)
 	anti_rt_json_write_text(out, s.ptr, s.len);
 }
 
-/// Write `value` as a JSON number, the decimal digits that
-/// `text.Builder.append_int` writes.
+/// Write `value` as a JSON number, in decimal digits.
 pub fn write_int(value: int, out: *text.Builder)
 {
-	out.append_int(value);
+	out.add(f"{value}");
 }
 
 /// Write `value` as `true` or `false`.

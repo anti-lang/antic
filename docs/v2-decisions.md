@@ -624,10 +624,9 @@ each, until Eddie reviews them.
   exponent, each of which may be absent, and refuses `nan` and `inf`. A number too small
   for an `f64` gives zero. Reason: the two are no number, and zero is the nearest `f64`.
 - `[provisional]` `LIB-5`, `LIB-7`: `anti.text` has one public name that the table lacks,
-  `Chars`, the iterator that `chars` gives. `append`, `append_byte`, `append_int` and
-  `take` of `Builder` and `slice` of the module stay public until `anti.collection`,
-  `anti.json` and `anti.graphics` leave them. Reason: other steps rewrite those three
-  modules, and `slice` stands in for `s[lo..hi]`, which gives a `[]byte` until `T-4` is
+  `Chars`, the iterator that `chars` gives. `append` and `take` of `Builder` and `slice`
+  of the module stay public until `anti.args`, `anti.collection`, `anti.json` and
+  `anti.os` leave them. Reason: other steps rewrite those modules, and `slice` stands in for `s[lo..hi]`, which gives a `[]byte` until `T-4` is
   built.
 - `[provisional]` `LIB-13`, `G-11`: `slice` is a function of the module, called as
   `mem.slice(&texts, xs)`. Reason: `LIB-13` writes it as a function of `Arena` with a
