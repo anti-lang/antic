@@ -98,6 +98,14 @@ void bind_anti_name(const char *name, struct text *out)
     }
 }
 
+void bind_module_name(const char *name, struct text *out)
+{
+    text_append(out, name);
+    if (bind_is_taken(name)) {
+        text_append(out, "_");
+    }
+}
+
 /* DESIGN: the frameworks of Apple's SDK that each bundled library needs
    on macOS, which the binding names with `link framework`. raylib opens
    its window through GLFW over Cocoa and draws with OpenGL. miniaudio

@@ -257,5 +257,6 @@ each, until Eddie reviews them.
 - `[provisional]` `L-11`: a class declares no member named `super`. Reason: its
   field 0, the base, has that name. A struct may have a field `super`.
 - `[provisional]` `P-9`: `anti bind` writes `import anti.c;` into every binding
-  and leaves out a function or a define named `c`. Reason: one form of the
+  and leaves out a function or a define named `c`. A record, an enum and a
+  constant of an enum without a name take `c_`, at each place. Reason: one form of the
   file is simpler, and an import needs no use.

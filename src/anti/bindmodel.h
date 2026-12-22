@@ -206,9 +206,14 @@ bool bind_is_anti_word(const char *name);
 bool bind_is_taken(const char *name);
 
 /* Append the name of C as the binding writes it in Anti. A word of Anti
-   takes a trailing `_`, which changes no layout and no call. A record, an
-   enum, an enumerator, a constant, a field and a parameter take it. */
+   takes a trailing `_`, which changes no layout and no call. An
+   enumerator, a field and a parameter take it. */
 void bind_anti_name(const char *name, struct text *out);
+
+/* Append the name of a record, an enum or a constant, which stands in the
+   module beside the import of `anti.c`. It takes the `_` where
+   bind_is_taken holds. */
+void bind_module_name(const char *name, struct text *out);
 
 /* The frameworks of Apple's SDK that a library links against on macOS,
    from the table of anti bind. Returns the number of names. */

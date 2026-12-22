@@ -93,7 +93,7 @@ static bool spell(const struct bind_type *t, enum place place,
         text_append(out, t->name);
         return true;
     case BIND_ENUM:
-        name_of(t->name, out);
+        bind_module_name(t->name, out);
         return true;
     case BIND_BOOL:
         text_append(out, "bool");
@@ -102,7 +102,7 @@ static bool spell(const struct bind_type *t, enum place place,
         if (!t->record->bound) {
             return false;
         }
-        name_of(t->record->name, out);
+        bind_module_name(t->record->name, out);
         return true;
     case BIND_POINTER:
         spell_pointer(t->to, out);
@@ -279,7 +279,7 @@ static void write_record(const struct bind_record *r, struct text *out)
         text_append(out, "packed ");
     }
     text_appendf(out, "%s ", r->is_union ? "union" : "struct");
-    name_of(r->name, out);
+    bind_module_name(r->name, out);
     if (r->align > 0) {
         text_appendf(out, " align(%lld)", (long long)r->align);
     }
@@ -317,7 +317,7 @@ static void write_enum(const struct bind_enum *e, struct text *out)
 
     doc_of(e->doc, "", out);
     text_append(out, "pub enum ");
-    name_of(e->name, out);
+    bind_module_name(e->name, out);
     if (e->base != NULL) {
         text_appendf(out, ": %s", e->base);
     }
@@ -411,7 +411,7 @@ void bind_write_module(const struct bind_module *b, struct text *out)
         text_append(out, "\n");
         doc_of(c->doc, "", out);
         text_append(out, "pub const ");
-        name_of(c->name, out);
+        bind_module_name(c->name, out);
         text_appendf(out, ": %s = %s;\n", c->type, c->value);
     }
     for (i = 0; i < b->enums.count; i++) {

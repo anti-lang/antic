@@ -322,6 +322,46 @@ elseif(CASE STREQUAL "words")
     expect_file("${WORK}/warnings" "${BIND}/words.warnings")
     compile_binding(words bindtest.words)
     compare_probes(words "${BIND}")
+elseif(CASE STREQUAL "names_c")
+    # The binding imports `anti.c` as `c`, so a record, an enum and a constant
+    # of that name are `c_` at each place, and a field and a parameter keep
+    # it. Each header has one of the three, since C has one `struct c` or
+    # `enum c`.
+    foreach(header IN ITEMS records enums constants)
+        if(header STREQUAL "records")
+            string(CONCAT text "struct c { int c; };\nint f(struct c *c);\n"
+                               "#define ONE (struct c){ 1 }\n")
+        elseif(header STREQUAL "enums")
+            string(CONCAT text "enum c { a1, b1 };\nstruct s { enum c c; };\n"
+                               "void g(enum c c);\n#define PICK b1\n")
+        else()
+            string(CONCAT text "enum { a2, c };\nstruct s { int c; };\n")
+        endif()
+        file(WRITE "${WORK}/${header}.h" "${text}")
+        tool_run("" "${ANTI}" bind --clang "${WORK}/${header}.h"
+                    --module bindtest.${header} -o "${WORK}/out"
+                    --runtime "${RUNTIME}")
+        compile_binding(${header} bindtest.${header})
+    endforeach()
+    foreach(line IN ITEMS
+            "records|pub struct c_\n{\n\tc: c.int,\n}"
+            "records|pub extern fn f(c: ?*c_) -> c.int"
+            "records|pub const ONE: c_ = c_ { c: 1 }"
+            "enums|pub enum c_\n"
+            "enums|\tc: c_,"
+            "enums|pub extern fn g(c: c_)"
+            "enums|pub const PICK: c_ = c_.b1"
+            "constants|pub const c_: c.int = 1"
+            "constants|\tc: c.int,")
+        string(REPLACE "|" ";" line "${line}")
+        list(GET line 0 header)
+        list(GET line 1 text)
+        file(READ "${WORK}/out/${header}.anti" module)
+        string(FIND "${module}" "${text}" at)
+        if(at LESS 0)
+            message(FATAL_ERROR "the binding lacks\n${text}\nin\n${module}")
+        endif()
+    endforeach()
 elseif(CASE STREQUAL "unsigned_bitfield")
     # A bitfield of one bit of size_t, which the two probes set to 1 and
     # agree on.

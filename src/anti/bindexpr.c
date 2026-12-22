@@ -768,7 +768,7 @@ bool bind_eval_const(struct bind_module *b, const char *name,
     switch (v->kind) {
     case BIND_EVAL_INT:
         if (v->enum_type != NULL) {
-            bind_anti_name(v->enum_type, &value);
+            bind_module_name(v->enum_type, &value);
             c->type = bind_strdup(b, text_cstr(&value));
             text_append(&value, ".");
             bind_anti_name(v->enum_value, &value);
@@ -819,7 +819,7 @@ bool bind_struct_const(struct bind_module *b, const char *name,
     size_t field = 0;
     bool ok = false;
 
-    bind_anti_name(r->name, &type);
+    bind_module_name(r->name, &type);
     text_appendf(&literal, "%s { ", text_cstr(&type));
     for (;;) {
         const char *end = s;
