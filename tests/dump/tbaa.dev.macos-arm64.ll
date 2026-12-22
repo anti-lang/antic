@@ -215,8 +215,8 @@ b0:
 }
 
 @tbaa.Box.table$3awritten = hidden constant <{ ptr, ptr, ptr, ptr, ptr }> <{ ptr @tbaa.Box.descriptor$3awritten, ptr @anti_lang_Object_type_name, ptr @anti_lang_Object_to_text, ptr @anti_lang_Object_serialize, ptr @tbaa.Box.destroy }>, align 8
-@tbaa.Box.descriptor$3awritten = hidden constant <{ ptr, [8 x i8], ptr, [16 x i8], ptr, [8 x i8], ptr, [16 x i8], ptr }> <{ ptr @tbaa.2, [8 x i8] c"\03\00\00\00\00\00\00\00", ptr @anti_lang_Object_descriptor, [16 x i8] c"\10\00\00\00\00\00\00\00\01\00\00\00\00\00\00\00", ptr @tbaa.Box.ancestors$3awritten, [8 x i8] c"\01\00\00\00\00\00\00\00", ptr @tbaa.Box.fields$3awritten, [16 x i8] zeroinitializer, ptr @tbaa.$3cmodule$3e$3awritten }>, align 8
-@tbaa.2 = hidden constant <{ [4 x i8] }> <{ [4 x i8] c"Box\00" }>, align 1
+@tbaa.Box.descriptor$3awritten = hidden constant <{ ptr, [8 x i8], ptr, [16 x i8], ptr, [8 x i8], ptr, [16 x i8], ptr }> <{ ptr @tbaa.2, [8 x i8] c"\08\00\00\00\00\00\00\00", ptr @anti_lang_Object_descriptor, [16 x i8] c"\10\00\00\00\00\00\00\00\01\00\00\00\00\00\00\00", ptr @tbaa.Box.ancestors$3awritten, [8 x i8] c"\01\00\00\00\00\00\00\00", ptr @tbaa.Box.fields$3awritten, [16 x i8] zeroinitializer, ptr @tbaa.$3cmodule$3e$3awritten }>, align 8
+@tbaa.2 = hidden constant <{ [9 x i8] }> <{ [9 x i8] c"tbaa.Box\00" }>, align 1
 @anti_lang_Object_descriptor = external global [0 x i8], align 1
 @tbaa.Box.ancestors$3awritten = hidden constant <{ ptr, ptr }> <{ ptr @anti_lang_Object_descriptor, ptr @tbaa.Box.descriptor$3awritten }>, align 8
 @tbaa.4 = hidden constant <{ [2 x i8] }> <{ [2 x i8] c"n\00" }>, align 1
@@ -224,8 +224,8 @@ b0:
 @tbaa.$3cmodule$3e$3apath$3awritten = weak_odr hidden constant <{ [5 x i8] }> <{ [5 x i8] c"tbaa\00" }>, align 1
 @tbaa.$3cmodule$3e$3awritten = weak_odr hidden constant <{ ptr, [8 x i8] }> <{ ptr @tbaa.$3cmodule$3e$3apath$3awritten, [8 x i8] c"\04\00\00\00\00\00\00\00" }>, align 8
 @tbaa.Big.table$3awritten = hidden constant <{ ptr, ptr, ptr, ptr, ptr }> <{ ptr @tbaa.Big.descriptor$3awritten, ptr @anti_lang_Object_type_name, ptr @anti_lang_Object_to_text, ptr @anti_lang_Object_serialize, ptr @tbaa.Big.destroy }>, align 8
-@tbaa.Big.descriptor$3awritten = hidden constant <{ ptr, [8 x i8], ptr, [16 x i8], ptr, [8 x i8], ptr, [16 x i8], ptr }> <{ ptr @tbaa.10, [8 x i8] c"\03\00\00\00\00\00\00\00", ptr @tbaa.Box.descriptor$3awritten, [16 x i8] c"\18\00\00\00\00\00\00\00\02\00\00\00\00\00\00\00", ptr @tbaa.Big.ancestors$3awritten, [8 x i8] c"\01\00\00\00\00\00\00\00", ptr @tbaa.Big.fields$3awritten, [16 x i8] zeroinitializer, ptr @tbaa.$3cmodule$3e$3awritten }>, align 8
-@tbaa.10 = hidden constant <{ [4 x i8] }> <{ [4 x i8] c"Big\00" }>, align 1
+@tbaa.Big.descriptor$3awritten = hidden constant <{ ptr, [8 x i8], ptr, [16 x i8], ptr, [8 x i8], ptr, [16 x i8], ptr }> <{ ptr @tbaa.10, [8 x i8] c"\08\00\00\00\00\00\00\00", ptr @tbaa.Box.descriptor$3awritten, [16 x i8] c"\18\00\00\00\00\00\00\00\02\00\00\00\00\00\00\00", ptr @tbaa.Big.ancestors$3awritten, [8 x i8] c"\01\00\00\00\00\00\00\00", ptr @tbaa.Big.fields$3awritten, [16 x i8] zeroinitializer, ptr @tbaa.$3cmodule$3e$3awritten }>, align 8
+@tbaa.10 = hidden constant <{ [9 x i8] }> <{ [9 x i8] c"tbaa.Big\00" }>, align 1
 @tbaa.Big.ancestors$3awritten = hidden constant <{ ptr, ptr, ptr }> <{ ptr @anti_lang_Object_descriptor, ptr @tbaa.Box.descriptor$3awritten, ptr @tbaa.Big.descriptor$3awritten }>, align 8
 @tbaa.12 = hidden constant <{ [2 x i8] }> <{ [2 x i8] c"m\00" }>, align 1
 @tbaa.Big.fields$3awritten = hidden constant <{ ptr, [40 x i8] }> <{ ptr @tbaa.12, [40 x i8] c"\01\00\00\00\00\00\00\00\10\00\00\00\00\00\00\00\05\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00" }>, align 8
@@ -238,7 +238,7 @@ b0:
 @tbaa.20 = hidden constant <{ [34 x i8] }> <{ [34 x i8] c"tbaa.anti:38: index out of bounds\00" }>, align 1
 
 declare [2 x i64] @anti_lang_Object_type_name(ptr noundef nonnull dereferenceable(8)) #1
-declare [2 x i64] @anti_lang_Object_to_text(ptr noundef nonnull dereferenceable(8)) #1
+declare void @anti_lang_Object_to_text(ptr noundef nonnull dereferenceable(8), [2 x i64]) #1
 declare void @anti_lang_Object_serialize(ptr noundef nonnull dereferenceable(8), ptr noundef nonnull dereferenceable(8)) #1
 declare void @anti_rt_check_failed(ptr noundef, i64 noundef, i32 noundef, i64 noundef, i64 noundef) noreturn cold #1
 

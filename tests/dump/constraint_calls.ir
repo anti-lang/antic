@@ -5,14 +5,15 @@ type [7]ptr = array 7 of ptr
 type [2]ptr = array 2 of ptr
 type [1]anti.rt.Field = array 1 of anti.rt.Field
 type str = struct { ptr: ptr, len: i64 }
+type interface pointer = struct { object: ptr, table: ptr }
 type [3]ptr = array 3 of ptr
 extern fn anti_lang_Object_type_name(ptr nonnull deref(size_of anti.lang.Object)) -> agg str
-extern fn anti_lang_Object_to_text(ptr nonnull deref(size_of anti.lang.Object)) -> agg str
+extern fn anti_lang_Object_to_text(ptr nonnull deref(size_of anti.lang.Object), agg interface pointer)
 extern fn anti_lang_Object_serialize(ptr nonnull deref(size_of anti.lang.Object), ptr nonnull deref(size_of anti.lang.Object))
 extern fn constraint_calls.fn.0(ptr nonnull deref(size_of constraint_calls.Shape)) -> i64
 global constraint_calls.Shape.table:written [7]ptr { @constraint_calls.Shape.descriptor:written, @anti_lang_Object_type_name, @anti_lang_Object_to_text, @anti_lang_Object_serialize, @constraint_calls.Shape.destroy, @constraint_calls.Shape.size, @constraint_calls.Shape.constraint_calls.Sized.table:written }
-global constraint_calls.Shape.descriptor:written anti.rt.Descriptor { @constraint_calls.2, i64 5, @anti_lang_Object_descriptor, size_of constraint_calls.Shape, i64 1, @constraint_calls.Shape.ancestors:written, i64 1, @constraint_calls.Shape.fields:written, i64 0, ptr 0, @constraint_calls.<module>:written }
-global constraint_calls.2 size 6 align 1 bytes 53 68 61 70 65 00
+global constraint_calls.Shape.descriptor:written anti.rt.Descriptor { @constraint_calls.2, i64 22, @anti_lang_Object_descriptor, size_of constraint_calls.Shape, i64 1, @constraint_calls.Shape.ancestors:written, i64 1, @constraint_calls.Shape.fields:written, i64 0, ptr 0, @constraint_calls.<module>:written }
+global constraint_calls.2 size 23 align 1 bytes 63 6f 6e 73 74 72 61 69 6e 74 5f 63 61 6c 6c 73 2e 53 68 61 70 65 00
 global anti_lang_Object_descriptor size 0 align 1 bytes
 global constraint_calls.Shape.ancestors:written [2]ptr { @anti_lang_Object_descriptor, @constraint_calls.Shape.descriptor:written }
 global constraint_calls.4 size 2 align 1 bytes 6e 00

@@ -8,17 +8,18 @@ type [6]ptr = array 6 of ptr
 type [2]ptr = array 2 of ptr
 type [1]anti.rt.Field = array 1 of anti.rt.Field
 type str = struct { ptr: ptr, len: i64 }
+type interface pointer = struct { object: ptr, table: ptr }
 type [7]ptr = array 7 of ptr
 type [3]ptr = array 3 of ptr
 extern fn anti_lang_Object_type_name(ptr nonnull deref(size_of anti.lang.Object)) -> agg str
-extern fn anti_lang_Object_to_text(ptr nonnull deref(size_of anti.lang.Object)) -> agg str
+extern fn anti_lang_Object_to_text(ptr nonnull deref(size_of anti.lang.Object), agg interface pointer)
 extern fn anti_lang_Object_serialize(ptr nonnull deref(size_of anti.lang.Object), ptr nonnull deref(size_of anti.lang.Object))
 extern fn anti_rt_table_unset(ptr, i64) -> never
 extern fn devirt.fn.0(ptr nonnull deref(size_of devirt.Only)) -> i64
 extern fn anti_rt_check_failed(ptr, i64, i32, i64, i64) -> never
 global devirt.Only.table:written [6]ptr { @devirt.Only.descriptor:written, @anti_lang_Object_type_name, @anti_lang_Object_to_text, @anti_lang_Object_serialize, @devirt.Only.destroy, @devirt.Only.value }
-global devirt.Only.descriptor:written anti.rt.Descriptor { @devirt.2, i64 4, @anti_lang_Object_descriptor, size_of devirt.Only, i64 1, @devirt.Only.ancestors:written, i64 1, @devirt.Only.fields:written, i64 0, ptr 0, @devirt.<module>:written }
-global devirt.2 size 5 align 1 bytes 4f 6e 6c 79 00
+global devirt.Only.descriptor:written anti.rt.Descriptor { @devirt.2, i64 11, @anti_lang_Object_descriptor, size_of devirt.Only, i64 1, @devirt.Only.ancestors:written, i64 1, @devirt.Only.fields:written, i64 0, ptr 0, @devirt.<module>:written }
+global devirt.2 size 12 align 1 bytes 64 65 76 69 72 74 2e 4f 6e 6c 79 00
 global anti_lang_Object_descriptor size 0 align 1 bytes
 global devirt.Only.ancestors:written [2]ptr { @anti_lang_Object_descriptor, @devirt.Only.descriptor:written }
 global devirt.4 size 2 align 1 bytes 6e 00
@@ -26,19 +27,19 @@ global devirt.Only.fields:written [1]anti.rt.Field { anti.rt.Field { @devirt.4, 
 global devirt.<module>:path:written size 7 align 1 bytes 64 65 76 69 72 74 00
 global devirt.<module>:written anti.rt.Module { @devirt.<module>:path:written, i64 6 }
 global devirt.Base.table:written [7]ptr { @devirt.Base.descriptor:written, @anti_lang_Object_type_name, @anti_lang_Object_to_text, @anti_lang_Object_serialize, @devirt.Base.destroy, @devirt.Base.value, @devirt.Base.same }
-global devirt.Base.descriptor:written anti.rt.Descriptor { @devirt.10, i64 4, @anti_lang_Object_descriptor, size_of devirt.Base, i64 1, @devirt.Base.ancestors:written, i64 1, @devirt.Base.fields:written, i64 0, ptr 0, @devirt.<module>:written }
-global devirt.10 size 5 align 1 bytes 42 61 73 65 00
+global devirt.Base.descriptor:written anti.rt.Descriptor { @devirt.10, i64 11, @anti_lang_Object_descriptor, size_of devirt.Base, i64 1, @devirt.Base.ancestors:written, i64 1, @devirt.Base.fields:written, i64 0, ptr 0, @devirt.<module>:written }
+global devirt.10 size 12 align 1 bytes 64 65 76 69 72 74 2e 42 61 73 65 00
 global devirt.Base.ancestors:written [2]ptr { @anti_lang_Object_descriptor, @devirt.Base.descriptor:written }
 global devirt.Base.fields:written [1]anti.rt.Field { anti.rt.Field { @devirt.4, i64 1, offset_of devirt.Base.n, i64 6, i64 0, ptr 0 } }
 global devirt.Derived.table:written [7]ptr { @devirt.Derived.descriptor:written, @anti_lang_Object_type_name, @anti_lang_Object_to_text, @anti_lang_Object_serialize, @devirt.Derived.destroy, @devirt.Derived.value, @devirt.Base.same }
-global devirt.Derived.descriptor:written anti.rt.Descriptor { @devirt.15, i64 7, @devirt.Base.descriptor:written, size_of devirt.Derived, i64 2, @devirt.Derived.ancestors:written, i64 0, ptr 0, i64 0, ptr 0, @devirt.<module>:written }
-global devirt.15 size 8 align 1 bytes 44 65 72 69 76 65 64 00
+global devirt.Derived.descriptor:written anti.rt.Descriptor { @devirt.15, i64 14, @devirt.Base.descriptor:written, size_of devirt.Derived, i64 2, @devirt.Derived.ancestors:written, i64 0, ptr 0, i64 0, ptr 0, @devirt.<module>:written }
+global devirt.15 size 15 align 1 bytes 64 65 76 69 72 74 2e 44 65 72 69 76 65 64 00
 global devirt.Derived.ancestors:written [3]ptr { @anti_lang_Object_descriptor, @devirt.Base.descriptor:written, @devirt.Derived.descriptor:written }
 global devirt.Dog.table:written [6]ptr { @devirt.Dog.descriptor:written, @anti_lang_Object_type_name, @anti_lang_Object_to_text, @anti_lang_Object_serialize, @devirt.Dog.destroy, @devirt.Dog.speak }
-global devirt.Dog.descriptor:written anti.rt.Descriptor { @devirt.19, i64 3, @devirt.Speaker.descriptor:written, size_of devirt.Dog, i64 2, @devirt.Dog.ancestors:written, i64 0, ptr 0, i64 0, ptr 0, @devirt.<module>:written }
-global devirt.19 size 4 align 1 bytes 44 6f 67 00
-global devirt.Speaker.descriptor:written anti.rt.Descriptor { @devirt.21, i64 7, @anti_lang_Object_descriptor, size_of devirt.Speaker, i64 1, @devirt.Speaker.ancestors:written, i64 0, ptr 0, i64 0, ptr 0, @devirt.<module>:written }
-global devirt.21 size 8 align 1 bytes 53 70 65 61 6b 65 72 00
+global devirt.Dog.descriptor:written anti.rt.Descriptor { @devirt.19, i64 10, @devirt.Speaker.descriptor:written, size_of devirt.Dog, i64 2, @devirt.Dog.ancestors:written, i64 0, ptr 0, i64 0, ptr 0, @devirt.<module>:written }
+global devirt.19 size 11 align 1 bytes 64 65 76 69 72 74 2e 44 6f 67 00
+global devirt.Speaker.descriptor:written anti.rt.Descriptor { @devirt.21, i64 14, @anti_lang_Object_descriptor, size_of devirt.Speaker, i64 1, @devirt.Speaker.ancestors:written, i64 0, ptr 0, i64 0, ptr 0, @devirt.<module>:written }
+global devirt.21 size 15 align 1 bytes 64 65 76 69 72 74 2e 53 70 65 61 6b 65 72 00
 global devirt.Speaker.ancestors:written [2]ptr { @anti_lang_Object_descriptor, @devirt.Speaker.descriptor:written }
 global devirt.Dog.ancestors:written [3]ptr { @anti_lang_Object_descriptor, @devirt.Speaker.descriptor:written, @devirt.Dog.descriptor:written }
 global devirt.24 size 30 align 1 bytes 64 65 76 69 72 74 2e 61 6e 74 69 3a 34 37 3a 20 6f 76 65 72 66 6c 6f 77 20 69 6e 20 2b 00
@@ -69,7 +70,7 @@ b0:
     branch %3, b1, b2
 b1:
     %4 = addr @devirt.2
-    call void @anti_rt_table_unset(%4, 4)
+    call void @anti_rt_table_unset(%4, 11)
     unreachable
 b2:
     %5 = mul i64 size_of ptr, 5
@@ -81,7 +82,7 @@ b2:
     branch %10, b3, b4
 b3:
     %11 = addr @devirt.10
-    call void @anti_rt_table_unset(%11, 4)
+    call void @anti_rt_table_unset(%11, 11)
     unreachable
 b4:
     %12 = mul i64 size_of ptr, 5
@@ -100,7 +101,7 @@ b6:
     branch %19, b7, b8
 b7:
     %20 = addr @devirt.10
-    call void @anti_rt_table_unset(%20, 4)
+    call void @anti_rt_table_unset(%20, 11)
     unreachable
 b8:
     %21 = mul i64 size_of ptr, 6
@@ -127,7 +128,7 @@ b0:
     branch %2, b1, b2
 b1:
     %3 = addr @devirt.21
-    call void @anti_rt_table_unset(%3, 7)
+    call void @anti_rt_table_unset(%3, 14)
     unreachable
 b2:
     %4 = mul i64 size_of ptr, 5
