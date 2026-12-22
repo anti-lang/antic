@@ -1,0 +1,8 @@
+//! The minus of a minus keeps its space, since `--` is refused.
+
+fn main() -> int
+{
+	let x = 1;
+	let y = - -x;
+	return y - - -x;
+}

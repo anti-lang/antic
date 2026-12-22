@@ -1078,8 +1078,10 @@ static bool space_before(const struct emitter *e, const struct piece *p)
     default:
         break;
     }
+    /* `- -x` keeps its space, since `--` is refused, by L-14 of
+       docs/v2-spec.md and T681 of docs/audit/tests-findings.md. */
     if (e->prev_prefix) {
-        return false;
+        return prev == TOKEN_MINUS && cur == TOKEN_MINUS;
     }
     switch (cur) {
     case TOKEN_COLON:
