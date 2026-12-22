@@ -22,7 +22,7 @@ class Box<T>
 /// Write `obj` as JSON, read it back and print both.
 fn round(obj: *Object, arena: *mem.ArenaAllocator)
 {
-	let b = text.Builder.new();
+	let b = text.Builder { };
 	obj.serialize(&b);
 	io.println(b.text());
 	let read: ?*Object = Object.deserialize(b.text(), arena);
@@ -41,7 +41,7 @@ fn round(obj: *Object, arena: *mem.ArenaAllocator)
 
 fn main() -> int
 {
-	let arena = mem.ArenaAllocator.new(mem.LibcAllocator.shared(), 4096);
+	let arena = mem.ArenaAllocator(mem.LibcAllocator.shared(), 4096);
 	let mine = Box<Spot> { item: Spot { x: 1 }, count: 2 };
 	let other = Box<lib.Spot> { item: lib.Spot { y: 3 }, count: 4 };
 	round(&mine, &arena);

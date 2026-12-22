@@ -1,5 +1,5 @@
 //! `type_name` and the default `to_text` give the name of a class with its
-//! module path, by C-19.
+//! module path [C-19].
 
 import anti.io;
 
