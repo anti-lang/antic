@@ -3,7 +3,7 @@
 //! through both. Then arrays of arrays, arrays as arguments, as results and as
 //! fields, and the lengths the checker takes. A line names its element or its
 //! subject. The arrays of packed structs, of unions and of enums stand in the
-//! programs of those types.
+//! programs of those types. [T-5] [T-16]
 
 import anti.c;
 

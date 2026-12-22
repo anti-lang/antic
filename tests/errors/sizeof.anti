@@ -1,3 +1,6 @@
+//! `size_of` stands in the length of an array of a field and of a local, and in
+//! no other length. In a constant it converts to an integer type alone. [T-16]
+
 struct H
 {
 	n: i32

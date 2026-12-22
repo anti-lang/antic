@@ -1,6 +1,6 @@
 //! Constants built from `size_of` and from each other give the length of a
 //! fixed array and of its repeat literal, and `size_of` of a `?i32`, a tuple
-//! and a packed struct follows C layout.
+//! and a packed struct follows C layout. [T-16]
 
 import anti.io;
 import anti.lang;

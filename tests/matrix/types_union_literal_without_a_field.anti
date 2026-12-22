@@ -1,4 +1,4 @@
-//! A literal of a union names exactly one field.
+//! A literal of a union names exactly one field. [T-9]
 
 union Word
 {

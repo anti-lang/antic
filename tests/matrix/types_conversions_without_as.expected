@@ -1,0 +1,7 @@
+exit 0
+pointer true
+value 7
+format
+base 4
+interface circle label
+function 42

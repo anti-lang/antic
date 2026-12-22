@@ -1,6 +1,6 @@
 //! `int` is `i64` and `byte` is `u8`, one type under two names, and each number
 //! type has the width of its name. A `bool` is `true` or `false`, and a `char`
-//! a 32-bit scalar value.
+//! a 32-bit scalar value. [T-3]
 
 import anti.c;
 

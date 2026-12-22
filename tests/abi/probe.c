@@ -24,6 +24,7 @@ struct Wide
     int16_t d;
 };
 
+/* The size and the bytes of a union, against probe.anti. [T-9] */
 union Mixed
 {
     int8_t a;

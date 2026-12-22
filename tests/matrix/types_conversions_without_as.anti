@@ -1,0 +1,72 @@
+//! The six conversions that need no `as`, one line each: a pointer to one that
+//! may be `none`, a value to its `?T`, a `str` to a `Format`, a class pointer
+//! to its base, a pointer to an interface, from a class and from a struct, and
+//! a named function to a function value. [T-14]
+
+import anti.io;
+
+interface Named
+{
+	fn name(self) -> str;
+}
+
+class Shape
+{
+	pub sides: int = 4,
+}
+
+class Circle inherits Shape implements Named
+{
+	pub fn name(self) -> str { return "circle"; }
+}
+
+struct Label implements Named
+{
+	text: str = "",
+
+	pub fn name(self) -> str { return self.text; }
+}
+
+fn to_a_nullable_pointer(p: ?*int) -> bool
+{
+	return p != none;
+}
+
+fn to_an_optional(n: ?int) -> int
+{
+	return n ?? -1;
+}
+
+fn to_the_base(s: *Shape) -> int
+{
+	return s.sides;
+}
+
+fn to_an_interface(n: *Named) -> str
+{
+	return n.name();
+}
+
+fn twice(n: int) -> int
+{
+	return n * 2;
+}
+
+fn to_a_function_value(f: fn(int) -> int) -> int
+{
+	return f(21);
+}
+
+fn main() -> int
+{
+	let n = 7;
+	let circle = Circle { };
+	let label = Label { text: "label" };
+	io.println(f"pointer {to_a_nullable_pointer(&n)}");
+	io.println(f"value {to_an_optional(n)}");
+	io.println("format");
+	io.println(f"base {to_the_base(&circle)}");
+	io.println(f"interface {to_an_interface(&circle)} {to_an_interface(&label)}");
+	io.println(f"function {to_a_function_value(twice)}");
+	return 0;
+}

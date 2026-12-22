@@ -1,6 +1,7 @@
 /* A C program that calls a library whose signatures name optional values.
    Each `?T` is a struct of the header with the value and a flag. C reads
-   the flag of one it is given and builds one of its own. */
+   the flag of one it is given and builds one of its own. The struct is
+   the `anti_opt_<T>` of [T-12]. */
 #include "../binary_stdio.h"
 #include <stdbool.h>
 #include <stdio.h>

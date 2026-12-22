@@ -1,0 +1,2 @@
+types_slice_without_one_of_its_bounds.anti:6:15: error: expected an expression
+types_slice_without_one_of_its_bounds.anti:11:11: error: expected an expression

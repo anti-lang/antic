@@ -1,5 +1,5 @@
 //! `none` assigned to a `*T`. A `*T` always points at a value, and `?*T` is the
-//! pointer that may be `none`.
+//! pointer that may be `none`. [T-12]
 
 fn main() -> int
 {

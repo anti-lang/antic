@@ -1,0 +1,71 @@
+//! A tuple has the layout of a C struct with its elements in order, and two
+//! tuple types with the same elements are one type. `?*T` is one pointer. `?T`
+//! of another type is the value and a flag byte. `?*I` of an interface is two
+//! words, and `?fn` holds `none` as they do. [T-11] [T-12]
+
+import anti.io;
+
+interface Named
+{
+	fn name(self) -> str;
+}
+
+struct Label implements Named
+{
+	width: int = 0,
+
+	pub fn name(self) -> str { return "label"; }
+}
+
+/// The fields of `(u8, int, u16)` as C lays them out.
+struct Triple
+{
+	a: u8,
+	b: int,
+	c: u16,
+}
+
+fn made() -> (u8, int, u16)
+{
+	return (1, 2, 3);
+}
+
+fn sum(t: (u8, int, u16)) -> int
+{
+	return t.0 as int + t.1 + t.2 as int;
+}
+
+fn name_of(n: ?*Named) -> str
+{
+	if n == none {
+		return "none";
+	}
+	return n.name();
+}
+
+fn one() -> int
+{
+	return 1;
+}
+
+fn run(f: ?fn() -> int) -> int
+{
+	if f == none {
+		return -1;
+	}
+	return f();
+}
+
+fn main() -> int
+{
+	let t = made();
+	let same = &t as *Triple;
+	io.println(f"tuple {size_of((u8, int, u16)) == size_of(Triple)} {same.a} {same.b} {same.c}");
+	io.println(f"one type {sum(t)}");
+	io.println(f"pointer {size_of(?*int) == size_of(*int)}");
+	io.println(f"value {size_of(?u8)} {size_of(?i32)} {size_of(?int)}");
+	let label = Label { };
+	io.println(f"interface {size_of(?*Named) == 2 * size_of(*int)} {name_of(&label)} {name_of(none)}");
+	io.println(f"function {run(one)} {run(none)}");
+	return 0;
+}

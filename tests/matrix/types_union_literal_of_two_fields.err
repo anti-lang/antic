@@ -1,0 +1,1 @@
+types_union_literal_of_two_fields.anti:12:10: error: a literal of union `Word` names exactly one field

@@ -13,16 +13,9 @@
 # Lexical structure and keywords
 
 # Types and values
-T-3
 T-4
-T-5
 T-8
-T-9
-T-11
-T-12
 T-13
-T-14
-T-16
 
 # Expressions and statements
 S-1

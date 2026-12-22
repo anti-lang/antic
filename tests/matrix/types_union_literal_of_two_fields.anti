@@ -1,0 +1,14 @@
+//! A literal of a union names exactly one field, so one that names two is
+//! refused. [T-9]
+
+union Word
+{
+	low: u8,
+	whole: u32,
+}
+
+fn main() -> int
+{
+	let w = Word { low: 1, whole: 2 };
+	return w.low as int;
+}
