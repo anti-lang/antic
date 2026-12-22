@@ -33,6 +33,7 @@ extern fn anti_rt_handle_get(kind: ?*byte, index: int, generation: int,
 	operation: ?*byte, operation_length: int) -> ?*byte;
 extern fn anti_rt_handle_take(kind: ?*byte, index: int, generation: int,
 	operation: ?*byte, operation_length: int) -> ?*byte;
+extern fn anti_rt_atomic_load(address: ?*byte, width: int) -> int;
 extern fn anti_rt_hash_seed() -> u64;
 extern fn anti_rt_out_of_memory(size: int) -> never;
 extern fn anti_rt_out_of_memory_for(count: int, size: int) -> never;
@@ -388,7 +389,8 @@ pub class Error
 		   it and `e.fatal()` runs the replacement. That body is `-> never`
 		   by C-7, so the caller never sees it return. `catch fatal` calls
 		   this body and no replacement. */
-		let last = fatal_hook;
+		let raw = anti_rt_atomic_load(&fatal_hook as *byte, size_of(?fn()));
+		let last = *(&raw as *?fn());
 		if last != none {
 			last();
 		}
@@ -571,6 +573,10 @@ pub struct HandleKind
 /// The function that runs before `fatal` ends the program, or `none`.
 ///
 /// `error.on_fatal` stores it.
+///
+/// DESIGN: any thread may end the program or register a function, so both go
+/// through the atomic operations of the runtime, as `thread.Atomic` holds
+/// integers alone, by K-6.
 pub let fatal_hook: ?fn() = none;
 
 /// The bytes of a text of `length` bytes and the NUL after it. The largest

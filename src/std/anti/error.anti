@@ -8,6 +8,7 @@
 import anti.c;
 import anti.lang;
 
+extern fn anti_rt_atomic_store(address: ?*byte, width: int, value: int);
 extern fn anti_rt_errno() -> c.int;
 extern fn anti_rt_errno_text(code: c.int) -> ?*byte;
 extern fn anti_rt_last_error() -> c.int;
@@ -56,7 +57,9 @@ pub class SystemError inherits lang.Error
 /// before it.
 pub fn on_fatal(keep f: fn())
 {
-	lang.fatal_hook = f;
+	let raw = 0;
+	*(&raw as *?fn()) = f;
+	anti_rt_atomic_store(&lang.fatal_hook as *byte, size_of(?fn()), raw);
 }
 
 /// Call `fatal` on an error, and return on `none`.
