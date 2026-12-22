@@ -152,8 +152,9 @@ fn counted_up() -> int
 
 fn main() -> int
 {
-	let last = Node { n: 5 };
-	let first = Node { next: &last };
+	let last = alloc Node { n: 5 };
+	defer delete(last);
+	let first = Node { next: last };
 	say("in a loop", in_a_loop(&first));
 	say("over a field", over_a_field(&first));
 	say("along a list", along_a_list(&first));

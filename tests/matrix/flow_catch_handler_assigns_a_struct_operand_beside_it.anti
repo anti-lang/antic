@@ -203,7 +203,7 @@ fn change(s: *Sum, n: int) -> Sum
 	return Sum { a: n, b: 0, c: 0 };
 }
 
-fn turn(i: **Named, to: *Named) -> int
+fn turn(i: **Named, keep to: *Named) -> int
 {
 	*i = to;
 	return 1;
@@ -319,25 +319,29 @@ fn beside_an_operator()
 	say("ge", (s >= change(&s, 5)) as int);
 }
 
+/// What the slice in `beside_two_words` points at.
+let numbers: [2]int = [3, 4];
+
 fn beside_two_words()
 {
-	let a = One { n: 0 };
-	let b = Two { n: 0 };
-	let i: *Named = &a;
-	say("interface", name_of(i, turn(&i, &b)));
-	i = &a;
-	say("interface as optional", name_or_zero(i, turn(&i, &b)));
-	let maybe: ?*Named = &a;
+	let a = alloc One { n: 0 };
+	defer free(a);
+	let b = alloc Two { n: 0 };
+	defer free(b);
+	let i: *Named = a;
+	say("interface", name_of(i, turn(&i, b)));
+	i = a;
+	say("interface as optional", name_or_zero(i, turn(&i, b)));
+	let maybe: ?*Named = a;
 	say("optional interface", name_or_zero(maybe, clear(&maybe)));
-	maybe = &a;
-	say("other interface", name_of(maybe ?? &b, clear(&maybe)));
-	let h = Holder { named: &a };
-	say("interface field", name_of(h.named, turn(&h.named, &b)));
-	i = &a;
-	say("receiver", i.name() * 10 + turn(&i, &b));
+	maybe = a;
+	say("other interface", name_of(maybe ?? b, clear(&maybe)));
+	let h = Holder { named: a };
+	say("interface field", name_of(h.named, turn(&h.named, b)));
+	i = a;
+	say("receiver", i.name() * 10 + turn(&i, b));
 	let f: fn() -> int = one;
 	say("function value", run_beside(f, swap_code(&f)));
-	let numbers = [3, 4];
 	let part = numbers[0..2];
 	say("slice", lead(part, shorten(&part)));
 	part = numbers[0..2];

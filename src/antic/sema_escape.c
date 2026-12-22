@@ -782,8 +782,8 @@ static bool yield_stmt(void *data, const struct stmt *s)
    make it, so `return text.copy(out.text());` of a local
    builder passes. The marks say what a function stores and not what it
    allocates, so the names stand here, beside the rule that has them.
-   `take` and `take_in` are the forms of the builder of today, until step
-   L2 of v2 replaces it. */
+   `take`, `take_in` and the function of the runtime that both and
+   `Error.of_format` call are the forms of the builder of today. */
 static bool gives_heap_text(const struct escape_walk *w,
                             const struct symbol *sym)
 {
@@ -794,6 +794,7 @@ static bool gives_heap_text(const struct escape_walk *w,
                  {TEXT_MODULE, "join"},   {TEXT_MODULE, "lower"},
                  {TEXT_MODULE, "upper"},  {TEXT_MODULE, "to_c"},
                  {TEXT_MODULE, "take"},   {TEXT_MODULE, "take_in"},
+                 {LANG_MODULE, "anti_rt_builder_take"},
                  {FS_MODULE, "list"}};
     const struct item *it = sym->item;
     const struct name *name = it != NULL ? &it->name : &sym->name;
@@ -1645,6 +1646,13 @@ static bool visit_expr(void *data, const struct expr *e)
         for (i = 0; i < e->as.format.count; i++) {
             walk_expr(w, e->as.format.parts[i].value);
         }
+        /* DESIGN: the function of an `f"..."` runs during the call that
+           takes the format value and holds no `=`, so its parts read each
+           local at the place where the literal stands. */
+        if (e->as.format.closure != NULL) {
+            walk_block(w, e->as.format.closure->as.fn->body, false);
+        }
+        walk_expr(w, e->as.format.text);
         return false;
     case EXPR_FN:
         walk_function(w, e->as.fn);
@@ -1988,7 +1996,7 @@ static bool find_expr(void *data, const struct expr *e)
         ptr_set_add(&f->w->deferred, e->symbol);
     }
     if (e->kind == EXPR_FN) {
-        f->w->delayed = true;
+        f->w->delayed = f->w->delayed || !e->as.fn->is_format;
         ast_walk_block(&v, e->as.fn->body);
     }
     return true;

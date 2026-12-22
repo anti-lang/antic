@@ -124,6 +124,16 @@ pub fn eprintln(text: lang.Format)
 	line.flush();
 }
 
+/// How many bytes a read gave.
+///
+/// DESIGN: the result of a call is a local reference when an argument is one,
+/// by M-11 of docs/v2-spec.md, and the bytes leave the function. The runtime
+/// therefore writes their count into a record of the heap.
+struct Got
+{
+	length: int,
+}
+
 /// The next line of the standard input, or `none` at its end.
 ///
 /// The line comes without its line end, `\n` or `\r\n`, as heap text that the
@@ -131,15 +141,16 @@ pub fn eprintln(text: lang.Format)
 /// refuses fails with the `SystemError` of the number it gave.
 pub fn read_line() -> ?str may fail
 {
-	let length = 0;
-	let bytes = anti_rt_read_line(&length);
-	if length < 0 {
+	let got = alloc Got { length: 0 };
+	defer free(got);
+	let bytes = anti_rt_read_line(&got.length);
+	if got.length < 0 {
 		fail error.SystemError.from_errno();
 	}
 	if bytes == none {
 		return none;
 	}
-	return anti_rt_text_slice(bytes, length);
+	return anti_rt_text_slice(bytes, got.length);
 }
 
 /// The rest of the standard input as heap memory, which the program deletes.
@@ -147,12 +158,13 @@ pub fn read_line() -> ?str may fail
 /// It is empty at the end of the input, and fails as `read_line` does.
 pub fn read_all() -> []byte may fail
 {
-	let length = 0;
-	let bytes = anti_rt_read_all(&length);
-	if length < 0 {
+	let got = alloc Got { length: 0 };
+	defer free(got);
+	let bytes = anti_rt_read_all(&got.length);
+	if got.length < 0 {
 		fail error.SystemError.from_errno();
 	}
-	return []byte { ptr: bytes, len: length };
+	return []byte { ptr: bytes, len: got.length };
 }
 
 /// End the program with the exit code `status` after flushing both streams.
