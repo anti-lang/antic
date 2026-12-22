@@ -3,6 +3,7 @@ empty [] 0
 [n is 7, done.] 13
 [] 0
 again
+320 true true
 format [42!] own true nul true
 copy [Mixed] own true nul true
 copy of nothing [] own true nul true

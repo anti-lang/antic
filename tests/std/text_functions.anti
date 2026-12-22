@@ -33,6 +33,14 @@ fn builder()
 	io.println(f"[{b.text()}] {b.len()}");
 	b.add("again");
 	io.println(b.text());
+	/* Each round adds the text of the builder to itself, and the buffer grows
+	   from the memory that the bytes come from. */
+	for 0..6 {
+		b.write(text.to_bytes(b.text()));
+	}
+	let all = b.text();
+	let twice = "againagain";
+	io.println(f"{all.len} {text.starts_with(all, twice)} {text.ends_with(all, twice)}");
 }
 
 fn heap_texts()

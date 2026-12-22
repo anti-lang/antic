@@ -146,15 +146,28 @@ static void reserve(struct anti_builder *b, int64_t count)
    DESIGN: the class also appends in place while the room holds the bytes
    and their NUL, without a call, which LLVM cannot inline into this C.
    It keeps the rule of this function: one byte past the length for the
-   NUL, and growth here alone. Eddie decided it on 2026-10-06, and
-   `put` of src/std/anti/text.anti holds the measurement. */
+   NUL, and growth here alone. Eddie decided it on 2026-10-06. The
+   program `builder` of tests/bench measures it against a C twin.
+
+   DESIGN: bytes may be bytes of the builder itself, which `b.text()`
+   gives. A growth moves them with the room, so they are read from the
+   new one. The class takes no such care, since a room that holds what is
+   added stays where it is. */
 void anti_rt_builder_append(struct anti_builder *b,
                             const unsigned char *bytes, int64_t len)
 {
+    /* Compared as numbers, since two pointers into different blocks have
+       no order in C. */
+    uintptr_t room = (uintptr_t)b->room;
+    uintptr_t from = (uintptr_t)bytes;
+
     if (len <= 0) {
         return;
     }
     reserve(b, len);
+    if (room != 0 && from >= room && from - room < (uintptr_t)b->length) {
+        bytes = b->room + (from - room);
+    }
     memcpy(b->room + b->length, bytes, (size_t)len);
     b->length += len;
     b->room[b->length] = 0;
