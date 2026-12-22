@@ -1,5 +1,5 @@
 //! A copy of a generic class is named with its module path and the paths of its
-//! arguments [C-19]. The module of this program is that of `main`, and the
+//! arguments, by C-19. The module of this program is that of `main`, and the
 //! library module has a path of two parts. An object behind a pointer to its
 //! base gives its own name.
 // done: C-19 libfile generic dev_release
