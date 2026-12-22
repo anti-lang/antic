@@ -292,24 +292,6 @@ bool parser_expect_declared(struct parser *p, struct name *name)
     return !parser_refuse_type_name(p) && parser_expect_name(p, name);
 }
 
-/* DESIGN: `alloc` and `free` name a function of a struct or class and
-   follow `.`, so that `anti.mem.Allocator` has the two functions its
-   work order names. They stay keywords everywhere else. A built-in
-   `alloc` or `free` never stands after `fn` or `.`, so each position
-   has one reading. */
-bool parser_expect_member_name(struct parser *p, struct name *name)
-{
-    const struct token *t = parser_peek(p);
-
-    if (t->kind == TOKEN_ALLOC || t->kind == TOKEN_FREE) {
-        parser_next(p);
-        name->text = p->source + t->offset;
-        name->length = t->length;
-        return true;
-    }
-    return parser_expect_name(p, name);
-}
-
 /* DESIGN: `union` names a function of a struct or class and follows
    `.` as well, so that a set has `union(o)`. The declaration of a union
    type stands at module level, before a name, and never after `fn` or
@@ -324,7 +306,7 @@ bool parser_expect_function_name(struct parser *p, struct name *name)
         name->length = t->length;
         return true;
     }
-    return parser_expect_member_name(p, name);
+    return parser_expect_name(p, name);
 }
 
 void *parser_node(struct parser *p, size_t size)

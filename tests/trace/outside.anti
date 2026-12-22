@@ -26,9 +26,7 @@ fn main() -> int
 	let captured = lang.StackTrace.capture();
 	let real = captured.frames[0];
 	delete(captured);
-	let frames = alloc(lang.RawFrame, 4) else {
-		return 1;
-	};
+	let frames = lang.room_for<lang.RawFrame>(4);
 	frames[0] = lang.RawFrame { address: 16, module: "", build_id: "", base: 0 };
 	frames[1] = real;
 	frames[2] = lang.RawFrame { address: 0, module: "", build_id: "", base: 0 };

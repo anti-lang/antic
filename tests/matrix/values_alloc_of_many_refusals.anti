@@ -1,0 +1,16 @@
+//! The count of `alloc [n]T` is an `int`, the element a type of the program,
+//! and the result a `[]T`. The old form with parentheses is no form.
+
+fn many(flag: bool)
+{
+	let a = alloc ["a"]int;
+	let b = alloc [flag]int;
+	let c = alloc [2]Nope;
+	let d: *int = alloc [2]int;
+	let e = alloc (int, 2);
+}
+
+fn main() -> int
+{
+	return 0;
+}

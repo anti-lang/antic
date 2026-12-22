@@ -1,3 +1,2 @@
-exit 0
-wide
-no room
+abort
+wide 2

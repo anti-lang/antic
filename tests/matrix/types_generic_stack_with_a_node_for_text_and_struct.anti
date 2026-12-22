@@ -36,7 +36,7 @@ class Stack<T>
 		self.head = h.next;
 		self.size -= 1;
 		let v = h.value;
-		free(h);
+		delete(h);
 		return v;
 	}
 
@@ -58,7 +58,7 @@ class Stack<T>
 		let p = self.head;
 		while p != none do {
 			let n = p.next;
-			free(p);
+			delete(p);
 			p = n;
 		}
 	}

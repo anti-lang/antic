@@ -31,16 +31,13 @@ fn pass(s: []int, k: int) -> int
 fn main() -> int
 {
 	let n = 1048576;
-	let p = alloc(int, n) else {
-		return 1;
-	};
-	let s = []int { ptr: p, len: n };
+	let s = alloc [n]int;
 	fill(s);
 	let total = 0;
 	for r in 0..1000 {
 		total = total +% pass(s, r);
 	}
 	printf("%lld\n".ptr, total);
-	free(p);
+	delete(s);
 	return 0;
 }

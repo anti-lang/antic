@@ -196,13 +196,6 @@ enum anti_entry {
     ANTI_ENTRY_COUNT    /* the first entry of the class below the root */
 };
 
-/* DESIGN: anti.mem.Allocator declares alloc and free as its first two
-   functions. They take the two entries after the four of the root. That
-   holds for the table of every allocator. The runtime calls them there,
-   as a call through a `*Allocator` does. src/std/anti/mem.anti keeps the order. */
-#define ANTI_ENTRY_ALLOC ((int)ANTI_ENTRY_COUNT)
-#define ANTI_ENTRY_FREE (ANTI_ENTRY_ALLOC + 1)
-
 /* Every object starts with the address of its table, and entry 0 of a
    table is the descriptor of its class. */
 struct anti_object {
@@ -230,31 +223,12 @@ anti_rt_body anti_rt_entry_body(const void *object, int entry);
    the object as. It names that class when the table of the object is
    zero. A null object is left alone. */
 
-/* DESIGN: memory goes back to the allocator it came from. The teardown
-   in the destruct entry takes the object and the anti.mem.Allocator of
-   the memory it owns. NULL there is the C library, where `alloc` takes
-   it, and the form without an allocator passes NULL. */
-
-/* Give p back to the allocator from, or to the C library when from is
-   NULL. */
-void anti_rt_give(struct anti_object *from, void *p);
-
-/* The allocator that takes nothing back. A teardown given it runs every
-   destruct and leaves the memory where it is. */
-extern struct anti_object anti_rt_give_nothing;
-
-/* Run the destruct body of each class of the chain, destroy every object
-   the chain owns, free every buffer it owns, and free the object. */
+/* Run the teardown of the object, which runs the destruct body of each
+   class of the chain and frees what the chain owns, and free the object. */
 void anti_rt_delete(void *object, const struct anti_descriptor *type);
 
-/* anti_rt_delete that gives every piece of memory back to from, the
-   object included. A NULL object does nothing. */
-void anti_rt_delete_from(void *object, const struct anti_descriptor *type,
-                         struct anti_object *from);
-
-/* anti_rt_delete_from that keeps the object itself. A NULL object does nothing. */
-void anti_rt_destroy_from(void *object, const struct anti_descriptor *type,
-                          struct anti_object *from);
+/* Run the teardown of the object and keep its memory. */
+void anti_rt_destroy(void *object);
 
 /* DESIGN: a pointer to an interface is the object and the table that its
    type has for the interface, by `C-15` of docs/v2-spec.md. Entry 0 of that
@@ -262,10 +236,9 @@ void anti_rt_destroy_from(void *object, const struct anti_descriptor *type,
    descriptor, so neither function reads the object to learn what it is. */
 enum { ANTI_INTERFACE_TEARDOWN, ANTI_INTERFACE_TYPE };
 
-/* Tear down the object behind a pointer to an interface and give its
-   memory back to from. A NULL object does nothing. */
-void anti_rt_delete_interface(void *object, const void *const *table,
-                              struct anti_object *from);
+/* Tear down the object behind a pointer to an interface and free its
+   memory. A NULL object does nothing. */
+void anti_rt_delete_interface(void *object, const void *const *table);
 
 /* DESIGN: a generic collection reaches the type of its elements through
    the record of its type argument, which the descriptor of its copy

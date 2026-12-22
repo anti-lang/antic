@@ -38,6 +38,13 @@ class Order
 	pub total: int,
 }
 
+/// Room for `n` values of `T`, which may have no default, as a `?T` has one.
+fn room<T>(n: int) -> *T
+{
+	let made = alloc [n]?T;
+	return &made[0] as *byte as *T;
+}
+
 class List<T>
 {
 	pub own items: []T,
@@ -46,9 +53,7 @@ class List<T>
 	pub fn push(self, value: T)
 	{
 		if self.count == self.items.len {
-			let grown = alloc(T, self.items.len * 2 + 4) else {
-				return;
-			};
+			let grown = room<T>(self.items.len * 2 + 4);
 			for i in 0..self.count {
 				grown[i] = self.items[i];
 			}
@@ -224,27 +229,21 @@ fn main() -> int
 	printf("%d %d %d\n".ptr, max(3, 7) as c.int, (max(2.5, 1.5) * 2.0) as c.int,
 		max(Money { cents: 5 }, Money { cents: 9 }).cents as c.int);
 
-	let numbers = List<int> { items: []int { ptr: alloc(int, 2), len: 2 } };
+	let numbers = List<int> { items: alloc [2]int };
 	numbers.push(3);
 	numbers.push(4);
 	numbers.push(5);
 	printf("%d %d %d\n".ptr, numbers.count as c.int, sum(&numbers, 0) as c.int,
 		numbers.size() as c.int);
-	let bytes = List<u8> { items: []u8 { ptr: alloc(u8, 1), len: 1 } };
+	let bytes = List<u8> { items: alloc [1]u8 };
 	bytes.push(7);
 	printf("%d %d\n".ptr, bytes.get(0) as c.int, bytes.size() as c.int);
 	let people = List<*Person> {
-		items: []*Person {
-			ptr: alloc(*Person, 1),
-			len: 1
-		}
+		items: []*Person { ptr: room<*Person>(1), len: 1 }
 	};
 	people.push(alloc Person { age: 30 });
 	let orders = List<*Order> {
-		items: []*Order {
-			ptr: alloc(*Order, 1),
-			len: 1
-		}
+		items: []*Order { ptr: room<*Order>(1), len: 1 }
 	};
 	orders.push(alloc Order { total: 12 });
 	printf("%d %d\n".ptr, people.get(0).age as c.int,

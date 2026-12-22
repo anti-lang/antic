@@ -9,7 +9,7 @@ import anti.thread;
 fn put(s: str)
 {
 	io.print(s);
-	free(s.ptr);
+	delete(s);
 }
 
 /// The same with the end of the line.

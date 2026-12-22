@@ -9,7 +9,7 @@ import anti.text;
 fn say(s: str)
 {
 	io.println(s);
-	free(s.ptr);
+	delete(s);
 }
 
 fn main() -> int

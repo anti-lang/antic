@@ -558,67 +558,24 @@ static void merge_copies(struct ir_module *m)
     free(rep);
 }
 
-/* Whether the class record lies at or below the class above, which may
-   be the root's. */
-static bool at_or_below(const struct whole *w, uint32_t record,
-                        uint32_t above)
-{
-    uint32_t up;
-    size_t depth = 0;
-
-    if (above == ROOT) {
-        return true;
-    }
-    for (up = record; up != IR_NO_INDEX && depth <= w->m->class_count;
-         up = class_of(w, w->m->classes[up]->base)) {
-        if (up == above) {
-            return true;
-        }
-        depth++;
-    }
-    return false;
-}
-
-/* The class record of anti.mem.Allocator, or IR_NO_INDEX. */
-static uint32_t allocator_class(const struct ir_module *m)
-{
-    size_t i;
-
-    for (i = 0; i < m->class_count; i++) {
-        if (same_text(m->classes[i]->module, MEM_MODULE) &&
-            same_text(m->classes[i]->name, MEM_ALLOCATOR)) {
-            return (uint32_t)i;
-        }
-    }
-    return IR_NO_INDEX;
-}
-
 /* DESIGN: the table facts of "Tables and dispatch" in
    docs/work-order-llvm-optimization.md say that every load and store of a
    table pointer through one pointer reads or writes one table. That holds
    where the table pointer of an object is written once, when the object
    is made, and no pointer that reached an object reaches an object of
    another class later. A whole program in release mode holds every class
-   and every write, and it holds unless:
-   - a function writes tables, see writes_tables of struct ir_function;
-   - a class outside the standard library inherits anti.mem.Allocator, which
-     may hand out memory that held an object of another class again.
+   and every write, and it holds unless a function writes tables, see
+   writes_tables of struct ir_function.
    A dev object and a library for C share their objects with code the pass
    does not see. */
 static bool tables_written_once(const struct whole *w)
 {
     const struct ir_module *m = w->m;
-    uint32_t allocator = allocator_class(m);
     bool once = true;
     size_t i;
 
     for (i = 0; i < m->function_count && once; i++) {
         once = !m->functions[i]->writes_tables;
-    }
-    for (i = 0; i < m->class_count && once && allocator != IR_NO_INDEX; i++) {
-        once = (m->classes[i]->module != NULL &&
-                modpath_reserved(m->classes[i]->module)) ||
-               !at_or_below(w, (uint32_t)i, allocator);
     }
     return once;
 }

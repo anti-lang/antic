@@ -1225,8 +1225,7 @@ bool sema_eval_const(struct checker *c, struct expr *e,
     case EXPR_INDEX:
         return const_index(c, e, out);
     case EXPR_CALL:
-    case EXPR_FREE:
-    case EXPR_OBJECT:
+    case EXPR_DELETE:
         return fail_const(c, e, "a call");
     case EXPR_ALLOC:
         return fail_const(c, e, "`alloc`");
@@ -1424,8 +1423,7 @@ bool sema_refuse_runtime_parts(struct checker *c, const struct expr *e)
     switch (e->kind) {
     case EXPR_CALL:
         return !fail_const(c, e, "a call");
-    case EXPR_FREE:
-    case EXPR_OBJECT:
+    case EXPR_DELETE:
         return !fail_const(c, e, "a call");
     case EXPR_FIELD:
         return sema_refuse_runtime_parts(c, e->as.field.base);

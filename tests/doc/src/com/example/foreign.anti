@@ -2,7 +2,7 @@
 
 import anti.collection;
 import anti.random;
-import anti.mem as m;
+import anti.text as m;
 import anti.error.{SystemError};
 
 /// Write nothing to `to`.
@@ -10,21 +10,21 @@ pub fn note(to: *random.Random)
 {
 }
 
-/// Hold an allocator, a list of generators and a failure.
+/// Hold a builder, a list of generators and a failure.
 pub struct Held
 {
-	from: ?*m.Allocator,
+	from: ?*m.Builder,
 	generators: ?*collection.List<*random.Random>,
 	failure: ?*SystemError,
 }
 
-/// Take a generator and give back its allocator.
+/// Take a generator and give back its builder.
 pub class Keeper
 {
 	pub n: int = 0,
 
-	/// The allocator of `to`.
-	pub fn with(self, to: *random.Random, from: *m.Allocator) -> *m.Allocator
+	/// The builder of `to`.
+	pub fn with(self, to: *random.Random, from: *m.Builder) -> *m.Builder
 	{
 		return from;
 	}
@@ -35,8 +35,8 @@ pub abstract class Quiet inherits random.Random
 {
 }
 
-/// An allocator of its own.
-pub abstract class Counting inherits m.Allocator
+/// A builder of its own.
+pub abstract class Counting inherits m.Builder
 {
 }
 

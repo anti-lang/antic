@@ -82,15 +82,13 @@ fn main() -> int
 	printf("argument %d\n".ptr, signed(&num.n));
 	let ps = alloc Pair { a: 0, b: 0 };
 	let spare = alloc Pair { a: 0, b: 0 };
-	let raw = alloc(byte, 2 * size_of(Pair)) else {
-		return 1;
-	};
+	let raw = &(alloc [2 * size_of(Pair)]byte)[0];
 	let k = alloc Keeper { p: ps as *int, room: raw as *Pair };
 	k.p = either(ps as *byte, spare as *byte) as *int;
 	printf("field %lld\n".ptr, kept(k, ps));
 	let b = either(&k.room[1].b as *byte, &spare.b as *byte);
 	printf("room %lld\n".ptr, room(k, b as *int));
 	printf("result %lld\n".ptr, result(ps));
-	free(raw);
+	delete(raw);
 	return 0;
 }

@@ -1,1 +1,1 @@
-ownership_delete_of_a_value.anti:12:9: error: `delete` needs a class pointer, found `Node`
+ownership_delete_of_a_value.anti:12:9: error: `delete` takes a pointer, a slice or a `str`, found `Node`

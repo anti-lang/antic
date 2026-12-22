@@ -1,0 +1,35 @@
+//! The library of generics_alloc_of_many_in_a_library_file.anti.
+
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
+
+pub class Enemy
+{
+	pub hp: int = 10,
+
+	fn destruct(self)
+	{
+		printf("enemy %d\n".ptr, self.hp as c.int);
+	}
+}
+
+pub fn enemies(n: int) -> []Enemy
+{
+	return alloc [n]Enemy;
+}
+
+pub fn fresh<T: Default>(n: int) -> []T
+{
+	return alloc [n]T;
+}
+
+/// The elements of `items` in room for `n`, the rest at their default.
+pub fn grown<T: Default>(items: []T, n: int) -> []T
+{
+	let room = fresh<T>(n);
+	for i, x in items {
+		room[i] = x;
+	}
+	return room;
+}

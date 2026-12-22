@@ -13,13 +13,13 @@ fn main() -> int
 	};
 	if line != none {
 		io.println(line);
-		free(line.ptr);
+		delete(line);
 	}
 	let rest = io.read_all() catch e {
 		io.println(f"rest: {e.message}");
 		return 1;
 	};
 	io.println(f"{rest.len}");
-	free(rest.ptr);
+	delete(rest);
 	return 0;
 }

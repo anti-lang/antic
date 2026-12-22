@@ -6,11 +6,10 @@
 #include "lower_lowerer.h"
 
 /* The work on every element, which reaches each of them unchanged: a
-   teardown with the from and the made_only of lower_destroy_owned, or a
-   clear, which reads neither. */
+   teardown with the made_only of lower_destroy_owned, or a clear, which
+   does not read it. */
 struct owned_work {
     bool clear;
-    struct ir_operand from;
     bool made_only;
 };
 
@@ -20,7 +19,7 @@ static void work_on(struct lowerer *l, const struct type *t,
     if (w.clear) {
         lower_clear_owned(l, t, at);
     } else {
-        lower_destroy_owned(l, t, at, w.from, w.made_only);
+        lower_destroy_owned(l, t, at, w.made_only);
     }
 }
 
@@ -118,11 +117,9 @@ static void join(struct lowerer *l, struct ir_block *after)
 }
 
 void lower_destroy_owned(struct lowerer *l, const struct type *t,
-                         struct ir_operand at, struct ir_operand from,
-                         bool made_only)
+                         struct ir_operand at, bool made_only)
 {
-    struct owned_work w = {false, from, made_only};
-    struct ir_operand args[2];
+    struct owned_work w = {false, made_only};
     struct ir_block *after;
 
     switch (t->kind) {
@@ -134,10 +131,8 @@ void lower_destroy_owned(struct lowerer *l, const struct type *t,
             lower_check_table(l, lower_temp(l, ir_load(l->f, l->b, IR_PTR, at)),
                               t);
         }
-        args[0] = at;
-        args[1] = from;
         ir_call(l->f, l->b, IR_VOID,
-                ir_func_op(lower_class_function(l, t, "destroy")), args, 2);
+                ir_func_op(lower_class_function(l, t, "destroy")), &at, 1);
         if (after != NULL) {
             join(l, after);
         }
@@ -153,7 +148,7 @@ void lower_destroy_owned(struct lowerer *l, const struct type *t,
 void lower_clear_owned(struct lowerer *l, const struct type *t,
                        struct ir_operand at)
 {
-    struct owned_work w = {true, lower_none(), false};
+    struct owned_work w = {true, false};
 
     switch (t->kind) {
     case TYPE_CLASS:
@@ -175,44 +170,63 @@ static bool owns_buffer(const struct struct_field *f)
            (f->type->kind == TYPE_POINTER || f->type->kind == TYPE_SLICE);
 }
 
-/* DESIGN: an `own` pointer or slice owns its buffer and what each
-   element owns. An object behind a pointer to a class is deleted through
-   its table, since it may be of a class below the one the field names.
-   Any other element is torn down in place by the one teardown, the
-   elements of a slice last to first, and the buffer then goes back to
-   from. A pointer that is `none` holds nothing. The field holds `none`
-   afterwards, so a second teardown frees nothing. */
-static void destroy_buffer(struct lowerer *l, const struct type *t,
-                           struct ir_operand at, struct ir_operand from)
+/* Delete what the pointer v points at: count elements of the type t names,
+   in the memory that starts at v. */
+static void delete_memory(struct lowerer *l, const struct type *t,
+                          struct ir_operand v, struct ir_operand count)
+{
+    const struct type *element = t->element;
+
+    if (t->kind == TYPE_POINTER && element->kind == TYPE_CLASS) {
+        lower_object_call(l, RT_FN_DELETE, v, t);
+        return;
+    }
+    if (t->kind != TYPE_STR && sema_needs_teardown(element)) {
+        struct ir_block *after = when_set(l, v);
+        struct owned_work w = {false, false};
+        each_element(l, element, count, v, w);
+        join(l, after);
+    }
+    ir_call(l->f, l->b, IR_VOID,
+            ir_func_op(lower_c_function(l, "free", IR_VOID, IR_PTR)), &v, 1);
+}
+
+/* DESIGN: `delete` and the teardown of an `own` field take the memory of
+   the value of type t at at, a pointer, a slice or a `str`, in this one
+   form. An object behind a pointer to a class is deleted through its
+   table, since it may be of a class below the one the type names. Any
+   other element is torn down in place by the one teardown, the elements of
+   a slice last to first, and the memory then goes back with `free`. A
+   pointer that is `none` holds nothing, and `free` of it does nothing. */
+static void delete_words(struct lowerer *l, const struct type *t,
+                         struct ir_operand at)
 {
     const struct type *element = t->element;
     struct ir_operand v = lower_temp(l, ir_load(l->f, l->b, IR_PTR, at));
-    struct ir_operand args[3];
+    struct ir_operand count = ir_int_op(IR_I64, 1);
 
     if (types_is_interface_pointer(t)) {
+        struct ir_operand args[2];
         args[0] = lower_interface_words(l, at, &args[1]);
-        args[2] = from;
         lower_rt_call(l, RT_FN_DELETE_INTERFACE, args);
-    } else if (t->kind == TYPE_POINTER && element->kind == TYPE_CLASS) {
-        args[0] = v;
-        args[1] = lower_static_descriptor(l, element);
-        args[2] = from;
-        lower_rt_call(l, RT_FN_DELETE_FROM, args);
-    } else {
-        if (sema_needs_teardown(element)) {
-            struct ir_block *after = when_set(l, v);
-            struct ir_operand count = t->kind == TYPE_SLICE
-                                          ? lower_slice_length(l, at, t)
-                                          : ir_int_op(IR_I64, 1);
-            struct owned_work w = {false, from, false};
-            each_element(l, element, count, v, w);
-            join(l, after);
-        }
-        args[0] = from;
-        args[1] = v;
-        lower_rt_call(l, RT_FN_GIVE, args);
+        return;
     }
-    ir_store(l->f, l->b, IR_PTR, ir_int_op(IR_PTR, 0), at);
+    if (t->kind == TYPE_SLICE && sema_needs_teardown(element)) {
+        count = lower_slice_length(l, at, t);
+    }
+    delete_memory(l, t, v, count);
+}
+
+void lower_delete(struct lowerer *l, const struct expr *e)
+{
+    const struct type *t = e->type;
+    struct ir_operand v = lower_expr(l, e);
+
+    if (lower_is_aggregate(t)) {
+        delete_words(l, t, v);
+    } else {
+        delete_memory(l, t, v, ir_int_op(IR_I64, 1));
+    }
 }
 
 /* The address of the field f of level up in the object at self. */
@@ -223,24 +237,25 @@ static struct ir_operand field_at(struct lowerer *l, const struct type *up,
     return lower_offset_address(l, self, lower_field_offset(l, up, &f->name));
 }
 
-/* The teardown of the field f of level up, in the object at self. Owned
-   memory goes back to the allocator from. made_only passes over a class
-   value that nothing made yet, whose table is zero. */
+/* The teardown of the field f of level up, in the object at self. An `own`
+   field holds `none` afterwards, so a second teardown frees nothing.
+   made_only passes over a class value that nothing made yet, whose table is
+   zero. */
 static void teardown_field(struct lowerer *l, const struct type *up,
                            const struct struct_field *f,
-                           struct ir_operand self, struct ir_operand from,
-                           bool made_only)
+                           struct ir_operand self, bool made_only)
 {
     if (f->form != FIELD_PLAIN) {
         return;
     }
     if (owns_buffer(f)) {
-        destroy_buffer(l, f->type, field_at(l, up, f, self), from);
+        struct ir_operand at = field_at(l, up, f, self);
+        delete_words(l, f->type, at);
+        ir_store(l->f, l->b, IR_PTR, ir_int_op(IR_PTR, 0), at);
         return;
     }
     if (sema_needs_teardown(f->type)) {
-        lower_destroy_owned(l, f->type, field_at(l, up, f, self), from,
-                            made_only);
+        lower_destroy_owned(l, f->type, field_at(l, up, f, self), made_only);
     }
 }
 
@@ -272,7 +287,6 @@ static void unbuild_base(struct lowerer *l, const struct type *t,
 {
     static const struct name construct_name = {"construct", 9};
     static const struct name destruct_name = {"destruct", 8};
-    struct ir_operand from = ir_int_op(IR_PTR, 0);
     const struct type *up;
     bool built = true;
     size_t i;
@@ -292,7 +306,7 @@ static void unbuild_base(struct lowerer *l, const struct type *t,
     }
     for (up = t->base; up != NULL && up->base != NULL; up = up->base) {
         for (i = up->field_count; i > 0; i--) {
-            teardown_field(l, up, &up->fields[i - 1], self, from, true);
+            teardown_field(l, up, &up->fields[i - 1], self, true);
         }
     }
 }
@@ -311,13 +325,12 @@ void lower_unbuild(struct lowerer *l)
 {
     const struct type *t = l->unbuilds->owner->symbol->type;
     struct ir_operand self = lower_temp(l, l->f->params[0].temp);
-    struct ir_operand from = ir_int_op(IR_PTR, 0);
     struct ir_block *built;
     struct ir_block *after;
     size_t i;
 
     for (i = t->field_count; i > 0 && l->b != NULL; i--) {
-        teardown_field(l, t, &t->fields[i - 1], self, from, true);
+        teardown_field(l, t, &t->fields[i - 1], self, true);
     }
     if (t->base == NULL || l->b == NULL || l->base_failed) {
         return;
@@ -353,13 +366,11 @@ void lower_class_teardown(struct lowerer *l, const struct type *t)
     struct ir_function *f = lower_class_function(l, t, "destroy");
     const struct type *up;
     struct ir_operand self;
-    struct ir_operand from;
     size_t i;
 
     l->f = f;
     l->b = ir_block_add(f);
     self = lower_temp(l, f->params[0].temp);
-    from = lower_temp(l, f->params[1].temp);
     for (up = t; up->base != NULL; up = up->base) {
         const struct item *m = lower_level_fn(up, &destruct_name);
         if (m != NULL) {
@@ -370,7 +381,7 @@ void lower_class_teardown(struct lowerer *l, const struct type *t)
     }
     for (up = t; up->base != NULL; up = up->base) {
         for (i = up->field_count; i > 0; i--) {
-            teardown_field(l, up, &up->fields[i - 1], self, from, false);
+            teardown_field(l, up, &up->fields[i - 1], self, false);
         }
     }
     ir_ret(l->f, l->b, IR_VOID, lower_none());

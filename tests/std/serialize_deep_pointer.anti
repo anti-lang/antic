@@ -13,7 +13,7 @@ class Deep
 fn main() -> int
 {
 	let k = alloc Deep { };
-	k.deep = alloc([1][1][1][1][1][1][1][1][1][1][1][1][1][1][1][1][1]i32, 1);
+	k.deep = (alloc [1][1][1][1][1][1][1][1][1][1][1][1][1][1][1][1][1][1]i32).ptr;
 	let b = text.Builder { };
 	k.serialize(&b);
 	io.println(b.text());

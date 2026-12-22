@@ -110,7 +110,7 @@ antic_build(--memory-checks --runtime "${RUNTIME}" -o
 # main, under the name anti.rt.main that shares its address. See the entry
 # on inlined frames in docs/decisions.md.
 foreach(case read_after_free read_after_delete write_after_delete free_twice
-        write_past_end free_inside kept lost_by_assign)
+        write_past_end free_inside free_part kept lost_by_assign)
     set(in_${case} "(in anti\\.rt\\.main|in memory_checks\\.${case})")
 endforeach()
 function(reports case)
@@ -152,6 +152,9 @@ reports(overflow
 reports(foreign
     "ERROR: AddressSanitizer: attempting free on address which was not malloc\\(\\)-ed"
     "${in_free_inside}")
+reports(part
+    "ERROR: AddressSanitizer: attempting free on address which was not malloc\\(\\)-ed"
+    "${in_free_part}")
 if(NOT HOST MATCHES "^windows")
     reports(leak
         "ERROR: LeakSanitizer: detected memory leaks"

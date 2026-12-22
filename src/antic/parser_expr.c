@@ -492,42 +492,25 @@ static struct expr *primary(struct parser *p)
     case TOKEN_ALLOC:
         parser_next(p);
         e = parser_new_expr(p, EXPR_ALLOC, t);
-        /* DESIGN: `alloc T { ... }` puts one object on the heap and
-           writes the literal into it. `alloc(T, n)` stays the raw form
-           for any type and any count. */
-        if (!parser_check(p, TOKEN_LPAREN)) {
-            if ((e->as.alloc.value = parser_expression(p)) == NULL) {
-                return NULL;
-            }
-            return e;
+        /* DESIGN: `alloc T { ... }` and `alloc T(args)` put one object on
+           the heap, and `alloc [n]T` a slice of n defaults, by `M-5` of
+           docs/v2-spec.md. The `[` tells the two apart, since no literal
+           of one object starts with it. */
+        if (!parser_accept(p, TOKEN_LBRACKET)) {
+            return (e->as.alloc.value = parser_expression(p)) != NULL ? e
+                                                                      : NULL;
         }
-        if (!parser_expect(p, TOKEN_LPAREN) ||
-            (e->as.alloc.type = parser_type(p)) == NULL ||
-            !parser_expect(p, TOKEN_COMMA) ||
-            (e->as.alloc.count = parser_expression(p)) == NULL) {
+        if ((e->as.alloc.count = parser_expression(p)) == NULL ||
+            !parser_expect(p, TOKEN_RBRACKET) ||
+            (e->as.alloc.type = parser_type(p)) == NULL) {
             return NULL;
         }
-        parser_accept(p, TOKEN_COMMA);
-        return parser_expect(p, TOKEN_RPAREN) ? e : NULL;
+        return e;
     case TOKEN_DELETE:
-        e = parser_new_expr(p, EXPR_OBJECT, t);
+        e = parser_new_expr(p, EXPR_DELETE, t);
         parser_next(p);
         if (!parser_expect(p, TOKEN_LPAREN) ||
-            (e->as.object.operand = parser_expression(p)) == NULL) {
-            return NULL;
-        }
-        if (parser_accept(p, TOKEN_COMMA) && !parser_check(p, TOKEN_RPAREN)) {
-            if ((e->as.object.from = parser_expression(p)) == NULL) {
-                return NULL;
-            }
-            parser_accept(p, TOKEN_COMMA);
-        }
-        return parser_expect(p, TOKEN_RPAREN) ? e : NULL;
-    case TOKEN_FREE:
-        parser_next(p);
-        e = parser_new_expr(p, EXPR_FREE, t);
-        if (!parser_expect(p, TOKEN_LPAREN) ||
-            (e->as.free_pointer = parser_expression(p)) == NULL) {
+            (e->as.delete_operand = parser_expression(p)) == NULL) {
             return NULL;
         }
         parser_accept(p, TOKEN_COMMA);

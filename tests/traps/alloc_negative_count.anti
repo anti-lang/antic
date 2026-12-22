@@ -1,0 +1,13 @@
+//! A negative count of `alloc [n]T` stops a dev build with the count. A release
+//! build ends as memory that runs out does.
+
+fn count(k: int) -> int
+{
+	return k - 2;
+}
+
+fn main() -> int
+{
+	let q = alloc [count(1)]int;
+	return q.len;
+}

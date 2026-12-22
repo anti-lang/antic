@@ -120,10 +120,8 @@ fn report(what: str, a: *Kinds, o: *Kinds, before: bool, hashed: bool)
 
 fn main() -> int
 {
-	let numbers = alloc(int, 2);
-	let x = numbers else {
-		return 1;
-	};
+	let numbers = alloc [2]int;
+	let x = &numbers[0];
 	x[0] = 1;
 	x[1] = 2;
 	let a = fresh(x);
@@ -295,6 +293,6 @@ fn main() -> int
 		o.k27 = twice;
 		report("function value", &a, &o, before, hashed);
 	}
-	free(x);
+	delete(x);
 	return 0;
 }

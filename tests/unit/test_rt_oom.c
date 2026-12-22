@@ -44,7 +44,8 @@ int main(int argc, char **argv)
 
     if (argc != 2) {
         fputs("usage: rt_oom_tests take|append|fill|append_count|"
-              "fill_count|elements|elements_count|fs_list\n",
+              "fill_count|elements|elements_count|elements_negative|"
+              "fs_list\n",
               stderr);
         return 2;
     }
@@ -68,10 +69,13 @@ int main(int argc, char **argv)
         anti_rt_builder_append(&b, (const unsigned char *)"four", 4);
         anti_rt_builder_fill(&b, 0, ' ', INT64_MAX);
     } else if (strcmp(name, "elements") == 0) {
-        anti_rt_out_of_memory_for(3, 8);
+        refusing = 1;
+        made = anti_rt_alloc_aligned(3, 8, 16, 0);
     } else if (strcmp(name, "elements_count") == 0) {
         /* The bytes of the elements are past an int64_t. */
-        anti_rt_out_of_memory_for(INT64_MAX / 4, 8);
+        made = anti_rt_alloc_aligned(INT64_MAX / 4, 8, 16, 0);
+    } else if (strcmp(name, "elements_negative") == 0) {
+        made = anti_rt_alloc_aligned(-1, 8, 16, 1);
     } else if (strcmp(name, "start") == 0) {
         /* The start of a program ends with status 70 and one line. */
         refusing = 1;

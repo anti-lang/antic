@@ -54,15 +54,15 @@ extern fn QuaternionMultiply(q1: Vector4, q2: Vector4) -> Vector4;
 
 fn line(v: f32)
 {
-	let format = alloc(byte, 6) else { return; };
+	let format = alloc [6]byte;
 	format[0] = 37;
 	format[1] = 46;
 	format[2] = 57;
 	format[3] = 103;
 	format[4] = 10;
 	format[5] = 0;
-	printf(format, v as f64);
-	free(format);
+	printf(format.ptr, v as f64);
+	delete(format);
 }
 
 fn main() -> int

@@ -1,11 +1,11 @@
 //! The nodes of the parsed tree that no other dump of it holds: the marks of a
 //! parameter and of a function type, the handlers of a failing call, `yield`,
 //! `try`, `assert`, `defer`, `fail`, a walk by pointer, `here`, an anonymous
-//! function with a result, a pattern and `delete` with an allocator. Then the
-//! marks the parser reads that a later stage decides on: `?` before a part of a
-//! type, `?fn`, `may fail` and `keep` of a function type, `as?` against `as`
-//! and the pattern of a `for`. The parser takes the file and the checker would
-//! refuse it, so `--dump-ast` is its one use.
+//! function with a result, a pattern and `delete`. Then the marks the parser
+//! reads that a later stage decides on: `?` before a part of a type, `?fn`,
+//! `may fail` and `keep` of a function type, `as?` against `as` and the pattern
+//! of a `for`. The parser takes the file and the checker would refuse it, so
+//! `--dump-ast` is its one use.
 
 import anti.lang;
 
@@ -79,7 +79,7 @@ fn threads(t: *Tagged, xs: []int) -> int
 	return seen;
 }
 
-fn values(p: *Tagged, from: *Allocator) -> int
+fn values(p: *Tagged) -> int
 {
 	let where = here;
 	let f = fn(x: int) -> int { return x; };
@@ -87,7 +87,7 @@ fn values(p: *Tagged, from: *Allocator) -> int
 	let r = re"a+";
 	let o: ?int = none;
 	let v = 1.0;
-	delete(p, from);
+	let many = alloc [2]int;
 	delete(p);
 	return 0;
 }

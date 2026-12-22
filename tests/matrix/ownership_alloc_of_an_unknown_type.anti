@@ -4,6 +4,6 @@
 fn main() -> int
 {
 	let n = 1;
-	let p = alloc(Nope, 3);
+	let p = alloc [3]Nope;
 	return 0;
 }

@@ -7,7 +7,6 @@
 //! declares no 0.
 import anti.c;
 import anti.lang;
-import anti.mem;
 
 extern fn printf(fmt: ?*byte, ...) -> c.int;
 
@@ -33,11 +32,10 @@ class Holder
 /// Read text into a `Holder` and print the fields it gave, or `refused`.
 fn read(label: str, text: str)
 {
-	let arena = mem.ArenaAllocator(mem.LibcAllocator.shared(), 1024);
-	let back: ?*Object = Object.deserialize(text, &arena);
+	let back: ?*Object = Object.deserialize(text);
 	let h = back as? *Holder else {
 		printf("%s: refused\n".ptr, label.ptr);
-		arena.free_all();
+		delete(back);
 		return;
 	};
 	let maybe = -1;
@@ -47,7 +45,7 @@ fn read(label: str, text: str)
 	printf("%s: %d %d %d %d %d %d\n".ptr, label.ptr, h.mode as c.int,
 		h.modes[0] as c.int, h.modes[1] as c.int, maybe as c.int,
 		h.pair.mode as c.int, h.gap as c.int);
-	arena.free_all();
+	delete(back);
 }
 
 fn main() -> int

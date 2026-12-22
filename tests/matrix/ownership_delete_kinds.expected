@@ -1,0 +1,9 @@
+exit 0
+number 4
+struct 5
+destruct class
+destruct nullable
+destruct interface
+destruct nullable interface
+text
+destruct kept

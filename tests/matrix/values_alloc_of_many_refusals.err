@@ -1,0 +1,5 @@
+values_alloc_of_many_refusals.anti:6:17: error: expected `int`, found `str`
+values_alloc_of_many_refusals.anti:7:17: error: expected `int`, found `bool`
+values_alloc_of_many_refusals.anti:8:19: error: unknown type `Nope`
+values_alloc_of_many_refusals.anti:9:16: error: expected `*int`, found `[]int`
+values_alloc_of_many_refusals.anti:10:16: error: `alloc` of one object takes a literal

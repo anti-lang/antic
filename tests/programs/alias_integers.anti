@@ -61,9 +61,7 @@ fn letter(p: *char, q: *u32) -> u32
 
 fn main() -> int
 {
-	let words = alloc(u64, 2) else {
-		return 1;
-	};
+	let words = &(alloc [2]u64)[0];
 	let raw = words as *byte;
 	let spare = &words[1] as *byte;
 	printf("i16 u16 %d\n".ptr,
@@ -76,6 +74,6 @@ fn main() -> int
 		level(raw as *Level, either(raw, spare) as *u16) as c.int);
 	printf("char u32 %u\n".ptr,
 		letter(raw as *char, either(raw, spare) as *u32));
-	free(words);
+	delete(words);
 	return 0;
 }

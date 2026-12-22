@@ -13,7 +13,7 @@ fn main() -> int
 	let s = [1, 2];
 	let z = s[0..missing_high];
 	let q = missing_base[0..1];
-	let r = alloc(int, "a");
+	let r = alloc ["a"]int;
 	let t: (int, int) = (1, 2, 3);
 	let a = [missing_element, 1];
 	let k = missing_operand as int;

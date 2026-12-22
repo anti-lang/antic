@@ -2,6 +2,7 @@
    the defaults of its fields, `construct` and the run of its bodies. */
 
 #include <stdlib.h>
+#include <string.h>
 
 #include "alloc.h"
 #include "sema.h"
@@ -103,6 +104,72 @@ static void store_type_default(struct lowerer *l, const struct type *t,
     }
 }
 
+/* Whether every bit of the constant v is zero. The sign bit of -0.0 is
+   set, and a text has the address of its bytes. */
+static bool constant_is_zero(const struct const_value *v)
+{
+    static const double zero = 0;
+    size_t i;
+
+    switch (v->kind) {
+    case CONST_INT:
+        return v->as.integer == 0;
+    case CONST_FLOAT:
+        return memcmp(&v->as.floating, &zero, sizeof zero) == 0;
+    case CONST_BOOL:
+        return !v->as.boolean;
+    case CONST_CHAR:
+        return v->as.character == 0;
+    case CONST_NULL:
+        return true;
+    case CONST_ARRAY: case CONST_STRUCT: case CONST_REPEAT:
+        for (i = 0; i < v->as.aggregate.count; i++) {
+            if (!constant_is_zero(&v->as.aggregate.items[i])) {
+                return false;
+            }
+        }
+        return true;
+    default:
+        return false;
+    }
+}
+
+bool lower_default_is_zero(const struct type *t)
+{
+    struct const_value single;
+    size_t i;
+
+    switch (t->kind) {
+    case TYPE_SLICE:
+        return true;
+    case TYPE_ARRAY:
+        return lower_default_is_zero(t->element);
+    case TYPE_TUPLE:
+        for (i = 0; i < t->field_count; i++) {
+            if (!lower_default_is_zero(t->fields[i].type)) {
+                return false;
+            }
+        }
+        return true;
+    case TYPE_STRUCT:
+        for (i = 0; i < t->field_count; i++) {
+            if (t->fields[i].constant == NULL ||
+                !constant_is_zero(t->fields[i].constant)) {
+                return false;
+            }
+        }
+        return true;
+    default:
+        return sema_single_default(t, &single) && constant_is_zero(&single);
+    }
+}
+
+void lower_store_defaults(struct lowerer *l, const struct type *t,
+                          struct ir_operand count, struct ir_operand first)
+{
+    lower_each_of(l, t, count, first, store_type_default);
+}
+
 /* Put the default of field at address. */
 static void store_default(struct lowerer *l, const struct struct_field *field,
                           struct ir_operand address)
@@ -168,9 +235,9 @@ void lower_class_init(struct lowerer *l, const struct item *it)
 }
 
 /* Branch to a new block when the class value at p has a table, and give
-   the block after it, where both paths meet. A place that `=` fills has a
-   zero table when it is an element of `alloc(T, n)` never filled. It
-   holds nothing. */
+   the block after it, where both paths meet. An inline class field has a
+   zero table when a `construct` that may fail has not reached it. It holds
+   nothing. */
 struct ir_block *lower_when_made(struct lowerer *l, struct ir_operand p)
 {
     struct ir_block *made = lower_new_block(l);

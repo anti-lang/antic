@@ -166,24 +166,17 @@ fn calls()
 
 fn allocs()
 {
-	let a = alloc(fn(int) -> int, 2) else {
-		return;
-	};
-	*a = twice;
-	printf("alloc function %lld\n".ptr, (*a)(4));
-	free(a);
-	let c = alloc(Box<int>, 1) else {
-		return;
-	};
-	c.v = 6;
+	let a = alloc [2] ?fn(int) -> int;
+	a[0] = twice;
+	let f = a[0] else { return; };
+	printf("alloc function %lld\n".ptr, f(4));
+	delete(a);
+	let c = alloc Box<int> { v: 6 };
 	printf("alloc type arguments %lld\n".ptr, c.v);
-	free(c);
-	let d = alloc(Buf<int>, 1) else {
-		return;
-	};
-	d.xs = [1, 2];
+	delete(c);
+	let d = alloc Buf<int> { xs: [1, 2] };
 	printf("alloc generic struct with an array %lld\n".ptr, d.xs[1]);
-	free(d);
+	delete(d);
 }
 
 // A constant of a nullable pointer, of a tuple, of a type with type arguments

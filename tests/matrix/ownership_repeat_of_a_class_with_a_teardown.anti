@@ -1,0 +1,72 @@
+//! `[T { }; n]` of a class with a teardown make each element in place, and the
+//! end of the block tears the elements down last to first. The repeat is a
+//! local, a field of a class and an element of an array of arrays. [M-4]
+
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
+
+let made: int = 0;
+
+class Part
+{
+	pub n: int = 0,
+
+	fn construct(self)
+	{
+		made += 1;
+		self.n = made;
+	}
+
+	fn destruct(self)
+	{
+		printf("part %d\n".ptr, self.n as c.int);
+	}
+}
+
+class Enemy
+{
+	pub state: str = "asleep",
+	pub part: Part,
+	pub own spare: ?*Part = none,
+	me: ?*Enemy = none,
+
+	fn construct(self)
+	{
+		self.me = self;
+	}
+
+	/// Whether the enemy stands where its `construct` ran.
+	pub fn in_place(self) -> bool
+	{
+		return self.me == self;
+	}
+
+	fn destruct(self)
+	{
+		printf("enemy %s\n".ptr, self.state.ptr);
+	}
+}
+
+class Wing
+{
+	pub parts: [2]Part = [Part { }; 2],
+}
+
+fn main() -> int
+{
+	{
+		let wave = [Enemy { state: "ready" }; 2];
+		wave[1].state = "last";
+		printf("%d %d\n".ptr, wave[0].in_place() as c.int,
+			wave[1].in_place() as c.int);
+	}
+	{
+		let grid = [[Part { }; 2]; 2];
+		printf("grid %d %d\n".ptr, grid[0][0].n as c.int, grid[1][1].n as c.int);
+	}
+	let wing = alloc Wing { };
+	printf("wing %d\n".ptr, wing.parts[1].n as c.int);
+	delete(wing);
+	return 0;
+}

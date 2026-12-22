@@ -87,7 +87,7 @@ struct anti_text anti_rt_text_slice(const unsigned char *bytes, int64_t len)
 
 /* DESIGN: `s.to_bytes()` and `data.to_text()` copy, since a `[]byte` can
    be written and a `str` never changes. The copy is memory of the C
-   library, which the program frees with `free(result.ptr)`, as it frees
+   library, which the program frees with `delete(result)`, as it frees
    the text of an `f"..."`. An empty copy still holds one byte, so its
    pointer is never null. */
 struct anti_text anti_rt_text_copy(const unsigned char *bytes, int64_t len)
@@ -202,7 +202,7 @@ void anti_rt_builder_fill(struct anti_builder *b, int64_t at, int64_t byte,
 }
 
 /* DESIGN: the bytes an `f"..."` gives belong to the program, which frees
-   them with `free(s.ptr)`. An empty builder has no memory, so it takes
+   them with `delete(s)`. An empty builder has no memory, so it takes
    one byte for the NUL, and every text it gives can be freed alike. When
    that byte finds no memory the program ends, as for every byte of the
    builder. */

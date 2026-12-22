@@ -55,13 +55,13 @@ fn main() -> int
 	b.append("again");
 	io.println(taken);
 	io.println(b.text());
-	free(taken.ptr);
+	delete(taken);
 	let nothing = b.take();
 	let none_left = b.take();
 	if nothing.len != 5 || none_left.len != 0 {
 		return 2;
 	}
-	free(nothing.ptr);
-	free(none_left.ptr);
+	delete(nothing);
+	delete(none_left);
 	return 0;
 }

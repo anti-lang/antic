@@ -469,11 +469,8 @@ static void check_expr(struct verify *v, const struct expr *e)
         need(v, e->as.array_repeat.value != NULL &&
                     e->as.array_repeat.count != NULL);
         break;
-    case EXPR_FREE:
-        need(v, e->as.free_pointer != NULL);
-        break;
-    case EXPR_OBJECT:
-        need(v, e->as.object.operand != NULL);
+    case EXPR_DELETE:
+        need(v, e->as.delete_operand != NULL);
         break;
     case EXPR_SIZE_OF:
         need(v, e->as.size_of != NULL);
@@ -781,12 +778,8 @@ static struct seen walk_at(struct verify *v, const struct expr *e,
         join(&s, walk_expr(v, e->as.alloc.count, d));
         join(&s, walk_expr(v, e->as.alloc.value, d));
         break;
-    case EXPR_FREE:
-        join(&s, walk_expr(v, e->as.free_pointer, d));
-        break;
-    case EXPR_OBJECT:
-        join(&s, walk_expr(v, e->as.object.operand, d));
-        join(&s, walk_expr(v, e->as.object.from, d));
+    case EXPR_DELETE:
+        join(&s, walk_expr(v, e->as.delete_operand, d));
         break;
     case EXPR_SIZE_OF:
         join(&s, walk_typex(v, e->as.size_of, d));

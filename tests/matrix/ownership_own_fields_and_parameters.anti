@@ -53,28 +53,13 @@ class Box
 	pub own next: ?*Box = none,
 }
 
-/// Put the object `from` into the zeroed element `to` and free its memory.
-/// DESIGN: `alloc [n]T` of step D13 makes the elements of a heap slice of class
-/// values. Until then the bytes of an object fill one.
-fn put(to: *Key, from: *Key)
-{
-	let a = to as *byte;
-	let b = from as *byte;
-	for i in 0..size_of(Key) {
-		a[i] = b[i];
-	}
-	free(from);
-}
-
 fn keys(first: int, n: int) -> []Key
 {
-	let q = alloc(Key, n) else {
-		return []Key { ptr: none, len: 0 };
-	};
+	let q = alloc [n]Key;
 	for i in 0..n {
-		put(&q[i], alloc Key { n: first + i });
+		q[i].n = first + i;
 	}
-	return []Key { ptr: q, len: n };
+	return q;
 }
 
 fn alive() -> c.int

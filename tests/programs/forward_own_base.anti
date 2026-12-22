@@ -31,6 +31,6 @@ fn main() -> int
 	let b = Node { link: c, v: 2 };
 	let a = Node { link: &b, v: 1 };
 	printf("%d\n".ptr, second(&a) as c.int);
-	free(c);
+	delete(c);
 	return 0;
 }

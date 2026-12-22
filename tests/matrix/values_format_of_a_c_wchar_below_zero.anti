@@ -10,13 +10,13 @@ fn same(name: str, written: str, read: str)
 {
 	let line = text.format(f"{name}: the value as i64");
 	if !text.equal(written, read) {
-		free(line.ptr);
+		delete(line);
 		line = text.format(f"{name}: {written} where i64 writes {read}");
 	}
 	io.println(line);
-	free(line.ptr);
-	free(written.ptr);
-	free(read.ptr);
+	delete(line);
+	delete(written);
+	delete(read);
 }
 
 fn main() -> int

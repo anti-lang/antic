@@ -38,7 +38,7 @@ fn main() -> int
 	let items: [3]i32 = [2, 3, 4];
 	let squares = each(items[0..3], square);
 	say(f"{squares[0]} {squares[1]} {squares[2]}");
-	free(squares.ptr);
+	delete(squares);
 	if let p = first(two, 2) { say(f"{p.0} {p.1}"); }
 	return 0;
 }

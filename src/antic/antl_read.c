@@ -313,7 +313,7 @@ static struct type *read_param_type(struct reader *r, uint32_t at,
     t->hooks = antl_get_u32(r);
     /* One bit stands for each hook a type parameter can meet, below the bit
        of TYPE_PARAM_FLOAT. */
-    if ((t->hooks & ~TYPE_PARAM_FLOAT) >> TYPE_PARAM_FLOAT_BIT != 0) {
+    if ((t->hooks & ~TYPE_PARAM_CLOSED) >> TYPE_PARAM_FLOAT_BIT != 0) {
         antl_damaged(r);
     }
     n = antl_get_count(r, 4);

@@ -6,7 +6,6 @@
 //! of any level of an array differs from the one its type has.
 import anti.c;
 import anti.io;
-import anti.mem;
 import anti.text;
 
 extern fn printf(fmt: ?*byte, ...) -> c.int;
@@ -40,9 +39,9 @@ fn same(p: *Record, q: *Record) -> bool
 }
 
 /// Read text back, or `none` where it fails.
-fn read(text: str, arena: *mem.ArenaAllocator) -> ?*Record
+fn read(text: str) -> ?*Record
 {
-	let back: ?*Object = Object.deserialize(text, arena);
+	let back: ?*Object = Object.deserialize(text);
 	return back as? *Record;
 }
 
@@ -57,8 +56,7 @@ fn main() -> int
 	let out = text.Builder { };
 	r.serialize(&out);
 	io.println(out.text());
-	let arena = mem.ArenaAllocator(mem.LibcAllocator.shared(), 4096);
-	let back = read(out.text(), &arena) else {
+	let back = read(out.text()) else {
 		return 1;
 	};
 	printf("back %d %d\n".ptr, b(same(r, back)), b(r.pair.hash() == back.pair.hash()));
@@ -82,10 +80,10 @@ fn main() -> int
 	let flat = "{\"type\":\"Record\",\"grid\":[1,2,3,4]}";
 	let ragged = "{\"type\":\"Record\",\"grid\":[[1,2],[3]]}";
 	let nested = "{\"type\":\"Record\",\"grid\":[[1,2],[3,4]]}";
-	printf("counts %d %d %d %d %d\n".ptr, b(read(short, &arena) == none),
-		b(read(long, &arena) == none), b(read(flat, &arena) == none),
-		b(read(ragged, &arena) == none), b(read(nested, &arena) != none));
-	arena.free_all();
+	printf("counts %d %d %d %d %d\n".ptr, b(read(short) == none),
+		b(read(long) == none), b(read(flat) == none),
+		b(read(ragged) == none), b(read(nested) != none));
+	delete(back);
 	delete(r);
 	delete(other);
 	delete(apart);

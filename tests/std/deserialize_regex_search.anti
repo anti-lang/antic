@@ -3,7 +3,6 @@
 //! there. A search with that field stops the program, as the provisional entry
 //! on a `Regex` without a pattern in `docs/decisions.md` says.
 import anti.io;
-import anti.mem;
 import anti.regex;
 
 class Holder
@@ -14,8 +13,7 @@ class Holder
 
 fn main() -> int
 {
-	let back: ?*Object = Object.deserialize("{\"type\":\"Holder\",\"name\":1,\"r\":null}",
-		mem.LibcAllocator.shared());
+	let back: ?*Object = Object.deserialize("{\"type\":\"Holder\",\"name\":1,\"r\":null}");
 	let h = back as? *Holder else { return 2; };
 	let found = regex.matched("aaa", h.r) catch e {
 		io.println(e.message);

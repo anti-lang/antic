@@ -352,8 +352,8 @@ each, until Eddie reviews them.
   implicit. Any other `as` from
   or to an interface pointer is refused, since the two words come from the type
   alone.
-- `[provisional]` `C-13`: `*i`, `i[n]` and `free(i)` are refused on an interface
-  pointer. No value has an interface as its type, and `free` runs no teardown.
+- `[provisional]` `C-13`: `*i` and `i[n]` are refused on an interface
+  pointer. No value has an interface as its type.
 - `[provisional]` `G-5`: a call of a constraint function on a `T` that is a class
   pointer goes through the table of the class, and every other one calls the function
   itself. The rule asks for no table, and that of the interface is gone. A direct call
@@ -389,9 +389,9 @@ each, until Eddie reviews them.
   function that copies. Step B9 builds `G-7` and brings the text of that rule.
   `thread.Locked` takes a class by its name until then, by `K-7`. Reason: the
   rules refuse the other forms and give no message for them.
-- `[provisional]` `M-2`: `[v; n]` of a class whose value has a teardown is
-  refused until step D13, and heap room of class values is filled by
-  `alloc [n]T` of that step. Reason: the repeat of v1 copied the value.
+- `[provisional]` `M-3`: `[v; n]` of a class evaluates `v` once per element,
+  so a call in a field of the literal runs `n` times. Reason: each element is
+  made in place, and one value cannot be copied into the others.
 - `[provisional]` `S-19`: `for x in &e` over a collection or an iterator is
   refused, "`for x in &e` walks an array or a slice, and `W` gives its
   elements through `operator fn next`". Reason: the rule names an array and a
@@ -413,10 +413,9 @@ each, until Eddie reviews them.
 - `[provisional]` `LIB-14`: the functions that store into a collection stand
   by name in the check of a reference to a local, until step B8 declares
   `keep`. Reason: the check would lose the stores otherwise.
-- `[provisional]` `LIB-14`: the collections have no `delete_all`, and no
-  `delete` takes a slice or a `str`, until the steps L4 and D13. The `own`
-  mark stays on pointers and slices of today. Reason: the value model needs
-  none of them.
+- `[provisional]` `LIB-14`: the collections have no `delete_all` until step
+  L4, and the `own` mark stays on pointers and slices of today. Reason: the
+  value model needs neither.
 - `[provisional]` `W-1`, `S-14`: inside an `f"..."` a name keeps the type that a
   test around the literal gave it, as `if p != none { io.println(f"{*p}"); }`
   needs. Reason: the literal reads the variable where its frame stands, and the
@@ -473,3 +472,22 @@ each, until Eddie reviews them.
 - `[provisional]` `LIB-22`: the next line of a text stands `size` below the one before,
   with no space between them. Reason: the rule names one size, and the two units that
   raylib adds are twice the height of the square.
+- `[provisional]` `M-5`: in a release build a negative `n` of `alloc [n]T`,
+  and an `n` whose size passes 64 bits in either mode, end the program with
+  the message of memory that runs out, for 9223372036854775807 bytes.
+  Reason: a release build has no checks, and no such size can be given.
+- `[provisional]` `M-5`: a function value and a class value name `?fn` and
+  `?*T` in the refusal of a `T` without a default. A type parameter reads
+  "`T` has no default, constrain it with `Default`". Reason: `?T` of a class
+  value is refused by `M-2`, and the constraint is what the program lacks.
+- `[provisional]` `M-6`: `delete` of a value of another type reads "`delete`
+  takes a pointer, a slice or a `str`, found `int`". Reason: the rule names
+  the types and gives no message.
+- `[provisional]` `J-5`: `Object.deserialize(text)` reads on the heap of C
+  and takes no allocator. A `str` it reads into a field is heap text that the
+  program deletes, until step L7. Reason: the allocator argument is gone, and
+  a field of `str` carries no `own` yet.
+- `[provisional]` `LIB-14`: `lang.room_for<T>(n)` gives the collections room
+  for values that may have no default. It allocates as many `?T` as cover
+  them. Reason: `alloc [n]T` asks for a default, and a list of `*Enemy`
+  writes each element before it reads it.

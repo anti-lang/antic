@@ -123,6 +123,6 @@ fn main() -> int
 	printf("precision %.*s\n".ptr, digits.len as c.int, digits.ptr);
 	printf("let else %d %d %d %d\n".ptr, declared(1) as c.int, left_by_if_let(2) as c.int, declared_function(0) as c.int, declared_function(4) as c.int);
 	printf("functions %d %d\n".ptr, (twice == twice) as c.int, (twice == chain) as c.int);
-	free(digits.ptr);
+	delete(digits);
 	return 0;
 }

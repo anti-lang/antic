@@ -392,7 +392,7 @@ pub fn find_all_literal(s: str, r: Regex, pattern: str, limit: int = 0,
 ///
 /// `$1` and `${name}` in the template write a group, and `$$` writes a `$`. The
 /// text is new memory of the C library, which the program frees with
-/// `free(result.ptr)`. It fails with `MissingGroup` when the template names a
+/// `delete(result)`. It fails with `MissingGroup` when the template names a
 /// group the pattern lacks, and with `TooExpensive` at the match limit.
 pub fn replace(s: str, r: Regex, with: str, limit: int = 0) -> str may fail
 {
@@ -710,7 +710,7 @@ pub fn bytes_find_all_literal(data: []byte, r: ByteRegex, pattern: str,
 }
 
 /// `data` with the matches of `r` replaced by the template `with`, in new bytes
-/// of the C library, which the program frees with `free(result.ptr)`.
+/// of the C library, which the program frees with `delete(result)`.
 ///
 /// It fails with `MissingGroup` when the template names a group the pattern
 /// lacks, and with `TooExpensive` at the match limit.
@@ -747,7 +747,7 @@ pub fn bytes_replace_literal(data: []byte, r: ByteRegex, pattern: str,
 }
 
 /// `data` with each match of `r` replaced by what `with` returns for it, in new
-/// bytes of the C library, which the program frees with `free(result.ptr)`.
+/// bytes of the C library, which the program frees with `delete(result)`.
 /// `data.replace(r, fn(m) { })` calls it.
 ///
 /// It fails with `TooExpensive` at the match limit.

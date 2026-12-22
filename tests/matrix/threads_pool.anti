@@ -11,7 +11,7 @@ import anti.thread;
 fn put(s: str)
 {
 	io.print(s);
-	free(s.ptr);
+	delete(s);
 }
 
 /// The same with the end of the line.
@@ -45,7 +45,7 @@ fn example()
 {
 	let data = [1; 1000];
 	let parts = thread.parallel(data[0..data.len], 250, sum);
-	defer free(parts.ptr);
+	defer delete(parts);
 	let hits = alloc thread.Atomic<int> { };
 	defer delete(hits);
 	let job = thread.start(count, hits);
@@ -62,13 +62,13 @@ fn chunks()
 	let data = [1, 2, 3, 4, 5, 6, 7];
 	for size in [3, 7, 100, 1] {
 		let parts = thread.parallel(data[0..data.len], size, length);
-		defer free(parts.ptr);
+		defer delete(parts);
 		put(text.format(f"{size}:"));
 		for n in parts { put(text.format(f" {n}")); }
 		io.println("");
 	}
 	let none_at_all = thread.parallel(data[0..0], 2, length);
-	defer free(none_at_all.ptr);
+	defer delete(none_at_all);
 	say(text.format(f"empty: {none_at_all.len}"));
 }
 
@@ -96,7 +96,7 @@ fn structs()
 {
 	let data = [2.5, -1.0, 8.0, 0.5, 3.0];
 	let parts = thread.parallel(data[0..data.len], 2, span);
-	defer free(parts.ptr);
+	defer delete(parts);
 	for p in parts { say(text.format(f"{p.low} {p.high} {p.seen ?? 0}")); }
 }
 
@@ -137,7 +137,7 @@ worker fn deeper(depth: int) -> int
 worker fn nested(chunk: []int) -> int
 {
 	let parts = thread.parallel(chunk, 1, sum);
-	defer free(parts.ptr);
+	defer delete(parts);
 	let total = 0;
 	for n in parts { total += n; }
 	return total;
@@ -149,7 +149,7 @@ fn workers_of_workers()
 	say(text.format(f"{thread.start(deeper, 20).join()}"));
 	let data = [1, 2, 3, 4, 5, 6];
 	let parts = thread.parallel(data[0..data.len], 4, nested);
-	defer free(parts.ptr);
+	defer delete(parts);
 	for n in parts { say(text.format(f"{n}")); }
 }
 

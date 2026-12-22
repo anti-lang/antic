@@ -95,7 +95,7 @@ b0:
     %1 = call i64 @devirt.Dog.speak(%0)
     ret i64 %1
 }
-fn devirt.Only.destroy(%0: ptr, %1: ptr) {
+fn devirt.Only.destroy(%0: ptr) {
 b0:
     ret
 }
@@ -107,7 +107,7 @@ b0:
     store i64 1, %2
     ret
 }
-fn devirt.Base.destroy(%0: ptr, %1: ptr) {
+fn devirt.Base.destroy(%0: ptr) {
 b0:
     ret
 }
@@ -119,7 +119,7 @@ b0:
     store i64 2, %2
     ret
 }
-fn devirt.Derived.destroy(%0: ptr, %1: ptr) {
+fn devirt.Derived.destroy(%0: ptr) {
 b0:
     ret
 }
@@ -131,7 +131,7 @@ b0:
     store i64 2, %2
     ret
 }
-fn devirt.Dog.destroy(%0: ptr, %1: ptr) {
+fn devirt.Dog.destroy(%0: ptr) {
 b0:
     ret
 }

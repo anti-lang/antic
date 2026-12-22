@@ -177,7 +177,7 @@ static bool table_facts(const char *library, const char *main_source,
 
     open_program(&p);
     if (library != NULL) {
-        load_library(&p, "anti.mem", library);
+        load_library(&p, "views", library);
     }
     compile(&p, "main", main_source, &p.ir);
     memset(&options, 0, sizeof options);
@@ -193,8 +193,7 @@ static bool table_facts(const char *library, const char *main_source,
 
 /* DESIGN: the LLVM text of a whole program in release mode carries the
    table facts unless a function may give an object another table than the
-   one it holds, a library file among them, or a class outside the standard library hands out memory as an
-   allocator. A dev build and a library for C are no whole program. */
+   one it holds, a library file among them. A dev build and a library for C are no whole program. */
 static void decides_table_facts(void)
 {
     static const char plain[] =
@@ -217,6 +216,15 @@ static void decides_table_facts(void)
         "    let s: *Shape = alloc Circle { };\n"
         "    return s.area();\n"
         "}\n";
+    static const char rewrites_library[] =
+        "pub class Shape\n"
+        "{\n"
+        "    pub n: int = 1,\n"
+        "}\n"
+        "pub fn view(p: *byte) -> *Shape\n"
+        "{\n"
+        "    return p as *Shape;\n"
+        "}\n";
     static const char rewrites[] =
         "pub class Shape\n"
         "{\n"
@@ -230,38 +238,16 @@ static void decides_table_facts(void)
         "{\n"
         "    return 0;\n"
         "}\n";
-    static const char allocator[] =
-        "pub abstract class Allocator\n"
-        "{\n"
-        "    pub abstract fn alloc(self, size: int, align: int) -> ?*byte;\n"
-        "}\n";
-    static const char reuses[] =
-        "import anti.mem;\n"
-        "class Reuse inherits mem.Allocator\n"
-        "{\n"
-        "    held: ?*byte = none,\n"
-        "    concrete fn alloc(self, size: int, align: int) -> ?*byte\n"
-        "    {\n"
-        "        return self.held;\n"
-        "    }\n"
-        "}\n"
-        "fn main() -> int\n"
-        "{\n"
-        "    let r = alloc Reuse { };\n"
-        "    return 0;\n"
-        "}\n";
-
     CHECK(table_facts(NULL, plain, true, false));
     CHECK(!table_facts(NULL, plain, false, false));
     CHECK(!table_facts(NULL, plain, true, true));
     CHECK(!table_facts(NULL, rewrites, true, false));
-    CHECK(table_facts(allocator, "import anti.mem;\n"
-                                 "fn main() -> int\n"
-                                 "{\n"
-                                 "    return 0;\n"
-                                 "}\n",
-                      true, false));
-    CHECK(!table_facts(allocator, reuses, true, false));
+    CHECK(!table_facts(rewrites_library, "import views;\n"
+                                         "fn main() -> int\n"
+                                         "{\n"
+                                         "    return 0;\n"
+                                         "}\n",
+                       true, false));
 }
 
 /* A call through the table of a class reaches the entry at its slot in

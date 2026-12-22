@@ -1,0 +1,52 @@
+//! `alloc [n]T` needs a default of `T`. A pointer has none, and the text names
+//! the form that has one. So do a function value, a struct with a field without
+//! a default, an enum without values, a union, a class whose `construct` takes
+//! a parameter and an abstract class.
+
+enum Empty
+{
+}
+
+struct Point
+{
+	x: int,
+}
+
+union Bits
+{
+	a: u32,
+	b: f32,
+}
+
+class Body
+{
+	fn construct(self, mass: int)
+	{
+	}
+}
+
+abstract class Shape
+{
+	abstract fn area(self) -> int;
+}
+
+class Square inherits Shape
+{
+	concrete fn area(self) -> int
+	{
+		return 1;
+	}
+}
+
+fn main() -> int
+{
+	let a = alloc [2]*Square;
+	let b = alloc [2] fn() -> int;
+	let c = alloc [2]Point;
+	let d = alloc [2]Empty;
+	let e = alloc [2]Bits;
+	let f = alloc [2]Body;
+	let g = alloc [2]Shape;
+	let h = alloc [2][3]*Square;
+	return 0;
+}

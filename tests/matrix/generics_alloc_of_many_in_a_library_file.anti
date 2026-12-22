@@ -1,0 +1,49 @@
+//! `alloc [n]T` stands in a function and in a generic of another module, over a
+//! number, a struct with defaults and a class of this one. A generic needs the
+//! constraint `Default`, and its copy makes the defaults of its argument. [M-5]
+// done: M-5 libfile generic dev_release
+
+import anti.c;
+import matrix.generics_alloc_of_many_in_a_library_file_lib as rows;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
+
+struct Point
+{
+	x: int = 9,
+}
+
+class Local
+{
+	pub n: int = 6,
+
+	fn destruct(self)
+	{
+		printf("local %d\n".ptr, self.n as c.int);
+	}
+}
+
+fn main() -> int
+{
+	let numbers = rows.fresh<int>(3);
+	printf("int %d %d\n".ptr, numbers.len as c.int, numbers[2] as c.int);
+	delete(numbers);
+	let points = rows.fresh<Point>(2);
+	printf("struct %d\n".ptr, points[1].x as c.int);
+	delete(points);
+	let texts = rows.fresh<str>(2);
+	printf("str %d\n".ptr, texts[1].len as c.int);
+	delete(texts);
+	let row = rows.enemies(2);
+	row[1].hp = 40;
+	printf("class %d %d\n".ptr, row[0].hp as c.int, row[1].hp as c.int);
+	delete(row);
+	let locals = alloc [2]Local;
+	delete(locals);
+	let two = [7, 8];
+	let grown = rows.grown<int>(two[0..2], 4);
+	printf("grown %d %d %d\n".ptr, grown[0] as c.int, grown[1] as c.int,
+		grown[3] as c.int);
+	delete(grown);
+	return 0;
+}

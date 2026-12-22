@@ -88,7 +88,7 @@ fn first(items: []int) -> int
 fn consume(p: *Point) -> int
 {
 	let x = p.x;
-	free(p);
+	delete(p);
 	return x;
 }
 

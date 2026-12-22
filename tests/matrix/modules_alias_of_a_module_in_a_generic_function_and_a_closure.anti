@@ -36,6 +36,6 @@ fn main() -> int
 		return "number";
 	});
 	say(f"{s} / {digits}");
-	free(s.ptr);
+	delete(s);
 	return 0;
 }

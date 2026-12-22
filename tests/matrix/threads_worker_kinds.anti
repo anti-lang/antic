@@ -71,7 +71,7 @@ fn kind_0()
 	let items: [2]i8 = [-8, 7];
 	let b = thread.parallel(items[0..2], 1, last_0);
 	say(f"i8: {a} {b[1]}");
-	free(b.ptr);
+	delete(b);
 }
 
 worker fn one_1(v: i16) -> i16
@@ -91,7 +91,7 @@ fn kind_1()
 	let items: [2]i16 = [-300, 300];
 	let b = thread.parallel(items[0..2], 1, last_1);
 	say(f"i16: {a} {b[1]}");
-	free(b.ptr);
+	delete(b);
 }
 
 worker fn one_2(v: i32) -> i32
@@ -111,7 +111,7 @@ fn kind_2()
 	let items: [2]i32 = [-70000, 70000];
 	let b = thread.parallel(items[0..2], 1, last_2);
 	say(f"i32: {a} {b[1]}");
-	free(b.ptr);
+	delete(b);
 }
 
 worker fn one_3(v: i64) -> i64
@@ -131,7 +131,7 @@ fn kind_3()
 	let items: [2]i64 = [-5000000000, 5000000000];
 	let b = thread.parallel(items[0..2], 1, last_3);
 	say(f"i64: {a} {b[1]}");
-	free(b.ptr);
+	delete(b);
 }
 
 worker fn one_4(v: u8) -> u8
@@ -151,7 +151,7 @@ fn kind_4()
 	let items: [2]u8 = [200, 255];
 	let b = thread.parallel(items[0..2], 1, last_4);
 	say(f"u8: {a} {b[1]}");
-	free(b.ptr);
+	delete(b);
 }
 
 worker fn one_5(v: u16) -> u16
@@ -171,7 +171,7 @@ fn kind_5()
 	let items: [2]u16 = [60000, 65535];
 	let b = thread.parallel(items[0..2], 1, last_5);
 	say(f"u16: {a} {b[1]}");
-	free(b.ptr);
+	delete(b);
 }
 
 worker fn one_6(v: u32) -> u32
@@ -191,7 +191,7 @@ fn kind_6()
 	let items: [2]u32 = [4000000000, 1];
 	let b = thread.parallel(items[0..2], 1, last_6);
 	say(f"u32: {a} {b[1]}");
-	free(b.ptr);
+	delete(b);
 }
 
 worker fn one_7(v: u64) -> u64
@@ -211,7 +211,7 @@ fn kind_7()
 	let items: [2]u64 = [18000000000000000000, 2];
 	let b = thread.parallel(items[0..2], 1, last_7);
 	say(f"u64: {a} {b[1]}");
-	free(b.ptr);
+	delete(b);
 }
 
 worker fn one_8(v: u64) -> u64
@@ -231,7 +231,7 @@ fn kind_8()
 	let items: [2]u64 = [3, 4];
 	let b = thread.parallel(items[0..2], 1, last_8);
 	say(f"uint: {a} {b[1]}");
-	free(b.ptr);
+	delete(b);
 }
 
 worker fn one_9(v: byte) -> byte
@@ -251,7 +251,7 @@ fn kind_9()
 	let items: [2]byte = [65, 250];
 	let b = thread.parallel(items[0..2], 1, last_9);
 	say(f"byte: {a} {b[1]}");
-	free(b.ptr);
+	delete(b);
 }
 
 worker fn one_10(v: f32) -> f32
@@ -271,7 +271,7 @@ fn kind_10()
 	let items: [2]f32 = [1.5, -2.25];
 	let b = thread.parallel(items[0..2], 1, last_10);
 	say(f"f32: {a} {b[1]}");
-	free(b.ptr);
+	delete(b);
 }
 
 worker fn one_11(v: f64) -> f64
@@ -291,7 +291,7 @@ fn kind_11()
 	let items: [2]f64 = [0.125, 1024.5];
 	let b = thread.parallel(items[0..2], 1, last_11);
 	say(f"f64: {a} {b[1]}");
-	free(b.ptr);
+	delete(b);
 }
 
 worker fn one_12(v: bool) -> bool
@@ -311,7 +311,7 @@ fn kind_12()
 	let items: [2]bool = [true, false];
 	let b = thread.parallel(items[0..2], 1, last_12);
 	say(f"bool: {a} {b[1]}");
-	free(b.ptr);
+	delete(b);
 }
 
 worker fn one_13(v: char) -> char
@@ -331,7 +331,7 @@ fn kind_13()
 	let items: [2]char = ['a', '\u{e9}'];
 	let b = thread.parallel(items[0..2], 1, last_13);
 	say(f"char: {a} {b[1]}");
-	free(b.ptr);
+	delete(b);
 }
 
 worker fn one_14(v: [3]int) -> [3]int
@@ -351,7 +351,7 @@ fn kind_14()
 	let items: [2][3]int = [[1, 2, 3], [4, 5, 6]];
 	let b = thread.parallel(items[0..2], 1, last_14);
 	say(f"a fixed array: {a[0]}{a[2]} {b[1][0]}{b[1][2]}");
-	free(b.ptr);
+	delete(b);
 }
 
 worker fn one_15(v: ?int) -> ?int
@@ -371,7 +371,7 @@ fn kind_15()
 	let items: [2] ?int = [none, 5];
 	let b = thread.parallel(items[0..2], 1, last_15);
 	say(f"an optional value: {a ?? -1} {b[1] ?? -1}");
-	free(b.ptr);
+	delete(b);
 }
 
 worker fn one_16(v: (int, bool)) -> (int, bool)
@@ -391,7 +391,7 @@ fn kind_16()
 	let items: [2](int, bool) = [(1, true), (2, false)];
 	let b = thread.parallel(items[0..2], 1, last_16);
 	say(f"a tuple: {a.0} {a.1} {b[1].0} {b[1].1}");
-	free(b.ptr);
+	delete(b);
 }
 
 worker fn one_17(v: Point) -> Point
@@ -411,7 +411,7 @@ fn kind_17()
 	let items: [2]Point = [Point { x: 1, y: 2 }, Point { x: 3, y: 4 }];
 	let b = thread.parallel(items[0..2], 1, last_17);
 	say(f"a struct: {a.x}{a.y} {b[1].x}{b[1].y}");
-	free(b.ptr);
+	delete(b);
 }
 
 worker fn one_18(v: Record) -> Record
@@ -431,7 +431,7 @@ fn kind_18()
 	let items: [2]Record = [Record { tag: 1, n: 20 }, Record { tag: 3, n: 40 }];
 	let b = thread.parallel(items[0..2], 1, last_18);
 	say(f"a packed struct: {a.tag}{a.n} {b[1].tag}{b[1].n}");
-	free(b.ptr);
+	delete(b);
 }
 
 worker fn one_19(v: Level) -> Level
@@ -451,7 +451,7 @@ fn kind_19()
 	let items: [2]Level = [Level.High, Level.Low];
 	let b = thread.parallel(items[0..2], 1, last_19);
 	say(f"an enum: {a as int} {b[1] as int}");
-	free(b.ptr);
+	delete(b);
 }
 
 worker fn one_20(v: [2](?Point, Level)) -> [2](?Point, Level)
@@ -471,7 +471,7 @@ fn kind_20()
 	let items: [2][2](?Point, Level) = [[(Point { x: 1, y: 2 }, Level.High), (none, Level.Low)], [(none, Level.Low), (none, Level.High)]];
 	let b = thread.parallel(items[0..2], 1, last_20);
 	say(f"nested aggregates: {a[0].1 as int}{a[1].1 as int} {b[1][0].1 as int}{b[1][1].1 as int}");
-	free(b.ptr);
+	delete(b);
 }
 
 worker fn one_21(v: Job) -> Job
@@ -491,7 +491,7 @@ fn kind_21(hits: *thread.Atomic<int>)
 	let items: [2]Job = [Job { hits: hits, n: 1 }, Job { hits: hits, n: 2 }];
 	let b = thread.parallel(items[0..2], 1, last_21);
 	say(f"a struct with a pointer: {a.n} {b[1].n}");
-	free(b.ptr);
+	delete(b);
 }
 
 worker fn one_22(v: *thread.Atomic<int>) -> *thread.Atomic<int>
@@ -511,7 +511,7 @@ fn kind_22(hits: *thread.Atomic<int>)
 	let items: [2]*thread.Atomic<int> = [hits, hits];
 	let b = thread.parallel(items[0..2], 1, last_22);
 	say(f"an atomic: {a.add(1)} {b[1].add(1)}");
-	free(b.ptr);
+	delete(b);
 }
 
 worker fn one_23(v: *thread.Locked<Point>) -> *thread.Locked<Point>
@@ -531,7 +531,7 @@ fn kind_23(lock: *thread.Locked<Point>)
 	let items: [2]*thread.Locked<Point> = [lock, lock];
 	let b = thread.parallel(items[0..2], 1, last_23);
 	say(f"a lock: {seen(a)} {seen(b[1])}");
-	free(b.ptr);
+	delete(b);
 }
 
 worker fn one_24(v: *thread.Channel<Point>) -> *thread.Channel<Point>
@@ -551,7 +551,7 @@ fn kind_24(queue: *thread.Channel<Point>)
 	let items: [2]*thread.Channel<Point> = [queue, queue];
 	let b = thread.parallel(items[0..2], 1, last_24);
 	say(f"a channel: {passed(a)} {passed(b[1])}");
-	free(b.ptr);
+	delete(b);
 }
 
 fn main() -> int

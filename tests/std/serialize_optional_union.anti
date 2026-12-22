@@ -3,7 +3,6 @@
 //! union beside it.
 
 import anti.io;
-import anti.mem;
 import anti.text;
 
 union Word
@@ -29,8 +28,7 @@ fn main() -> int
 	let b = text.Builder { };
 	k.serialize(&b);
 	io.println(b.text());
-	let arena = mem.ArenaAllocator(mem.LibcAllocator.shared(), 1024);
-	let back: ?*Object = Object.deserialize(b.text(), &arena);
+	let back: ?*Object = Object.deserialize(b.text());
 	let e = back as? *Words else {
 		return 2;
 	};
@@ -40,7 +38,7 @@ fn main() -> int
 	} else {
 		io.println("ow none");
 	}
-	arena.free_all();
+	delete(back);
 	delete(k);
 	return 0;
 }

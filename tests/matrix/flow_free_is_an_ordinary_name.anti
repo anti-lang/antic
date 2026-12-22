@@ -1,0 +1,45 @@
+//! `free` is an ordinary name: a function of the program, a member function, a
+//! field, a parameter and a local take it. [L-10]
+
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
+
+class Pool
+{
+	pub left: int = 4,
+
+	pub fn free(self) -> int
+	{
+		return self.left;
+	}
+}
+
+struct Slot
+{
+	free: bool = true,
+}
+
+fn free(n: int) -> int
+{
+	return n + 1;
+}
+
+fn twice(free: int) -> int
+{
+	return free * 2;
+}
+
+fn main() -> int
+{
+	let pool = Pool { };
+	let slot = Slot { };
+	let held = free(1);
+	{
+		let free = 5;
+		printf("%d\n".ptr, twice(free) as c.int);
+	}
+	printf("%d %d %d\n".ptr, held as c.int, pool.free() as c.int,
+		slot.free as c.int);
+	return 0;
+}

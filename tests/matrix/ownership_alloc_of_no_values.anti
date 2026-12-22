@@ -1,5 +1,5 @@
-//! `alloc(T, 0)` gives an address that `free` takes, and `free` takes `none`
-//! and does nothing.
+//! `alloc [0]T` gives a slice of no elements over memory of its own, which
+//! `delete` takes.
 
 import anti.c;
 
@@ -10,18 +10,13 @@ fn count(k: int) -> int
 	return k - 1;
 }
 
-fn nothing() -> ?*int
-{
-	return none;
-}
-
 fn main() -> int
 {
-	let q = alloc(int, count(1));
-	printf("a count of 0: %d\n".ptr, (q != none) as c.int);
-	free(q);
-	let empty = nothing();
-	free(empty);
-	printf("free of none: %d\n".ptr, (empty == none) as c.int);
+	let q = alloc [count(1)]int;
+	let r = alloc [count(1)]int;
+	printf("a count of 0: %d %d %d\n".ptr, q.len as c.int,
+		(q.ptr != none) as c.int, (q.ptr == r.ptr) as c.int);
+	delete(r);
+	delete(q);
 	return 0;
 }

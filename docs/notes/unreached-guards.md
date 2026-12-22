@@ -4,8 +4,7 @@ The coverage steps of 2026-11-09 and 2026-11-10 sorted the regions that
 `./c coverage` showed unreached. Most of what stays unreached is a guard.
 A guard tests for a state that the code before it never lets through.
 Eddie kept the guards of this note, the guards of
-`test.c`, `sema_copies.c` and `driver_link.c` and the `EXPR_FREE` arm of
-`visit_call` by "Answers of 2026-11-11" in `docs/decisions.md`, and the others by
+`test.c`, `sema_copies.c` and `driver_link.c` by "Answers of 2026-11-11" in `docs/decisions.md`, and the others by
 "Answers of 2026-11-10, second set". Those answers keep every guard that no input
 reaches, and the guards of `sema_const.c`, `sema_expr.c`,
 `sema_generic.c`, `antl_tree.c`, `sema_escape.c`, `whole.c`,
@@ -93,9 +92,7 @@ Q3 of the report of the second batch.
 
 ## `src/antic/sema_stmt.c`
 
-Q5 of the report of the second batch, and Q1 of
-`docs/reports/2026-11-10-coverage-batch-5.md` for the `EXPR_FREE` arm of
-`visit_call`.
+Q5 of the report of the second batch.
 
 | Function | What it guards against | Why no input reaches it |
 |---|---|---|
@@ -104,7 +101,7 @@ Q5 of the report of the second batch, and Q1 of
 | `sema_check_function`, `check_for` and `check_switch` | `sema_declare` giving NULL for `self`, a loop variable or the name an `if let` binds. | Each name is declared in a scope opened for it, so no other name of that scope clashes. |
 | `fills` and `sema_filled_somewhere` | A type that is no class or is the abstract class itself, an `impl` field that fills the abstract class, and a class of a library that fills a class of the module being compiled. | The callers pass a concrete class other than the abstract one, and `sema_implemented_in` finds the `impl` field first. A library file cannot name a class of a module that imports it, since two modules that import each other are refused. |
 | `sema_check_function` | An anonymous function that reaches its end without `return`. | Its two callers pass the functions of a module and of a class body. `sema_closure.c` checks an anonymous function and gives the same message. |
-| `visit_call` | `free` inside the condition of an `assert`. | `free` gives no value, and the checker refuses a value of `void` wherever one stands, in a tuple literal too since the fix of T224. |
+| `visit_call` | `delete` inside the condition of an `assert`. | `delete` gives no value, and the checker refuses a value of `void` wherever one stands, in a tuple literal too since the fix of T224. |
 
 ## `src/antic/driver.c`
 
@@ -180,7 +177,7 @@ The evaluator of constants, sorted by batch 3a of the third phase.
 | `const_field` | A constant of a class that failed. | The check of `Name.NAME` gives the error type for it, so the evaluator never reads it. |
 | `const_field` | A field that the value of a struct constant does not hold, and a constant `str` whose value is no text. | The checker finds the field, the value of a struct constant holds every field, and a constant of `str` holds a string or another such constant. |
 | `const_index` | An index past the end of a constant array. | `sema_index_outside` refuses it where the checker checks the expression. |
-| `sema_eval_const` | A name without a symbol, `free` and a descriptor in a constant, and a kind outside the `switch`. | The checker binds every name it accepts. `free` gives no value, and a descriptor stands among the arguments of a call. The `switch` names every kind. |
+| `sema_eval_const` | A name without a symbol, `delete` and a descriptor in a constant, and a kind outside the `switch`. | The checker binds every name it accepts. `delete` gives no value, and a descriptor stands among the arguments of a call. The `switch` names every kind. |
 | `const_deps_of` and `sema_refuse_runtime_parts` | An expression that is NULL. | The parser gives every constant its value, and every operand the walks follow is set. |
 | `sema_bitfield_constant` | A bitfield of no integer type. | The declaration refuses it with `a bitfield has a sized integer type`. |
 
@@ -456,7 +453,6 @@ The reader of `Object.deserialize`, sorted by batch 3h of the third phase.
 | `read_array` | An array without an element type or a length. | The compiler writes both for every array field. |
 | `read_value` | A number that the scanner of JSON takes and the reader of a float refuses. | `anti_rt_json_valid_number` refuses every text without digits first. |
 | `read_value` | A tuple or a `?T` without its descriptor. | The compiler writes the descriptor of every tuple and `?T` a field holds. |
-| `anti_lang_Object_deserialize` | No allocator. | `Object.deserialize` takes a `*Allocator`, which is never `none`. |
 
 ## `src/antic/header.c`
 
@@ -1345,7 +1341,7 @@ The fix of T391 adds one side that no input reaches, in the last row.
 | `sema_warn_catch_shadow` of `src/antic/sema.c` | A `catch` without a name. | The checker calls it for a handler that binds a name alone. |
 | `sema_enter_scope` of `src/antic/sema.c` | A scope opened with none around it. | The scope of the module stands around every scope a function opens. |
 | `resolve_named` of `src/antic/sema.c` | A struct whose type is an error, named with type arguments. | The checker gives the symbol of a type a type of its kind, and names `NULL` alone while the declaration resolves. |
-| `sema_std_function`, `sema_error_class`, `sema_location_type` and `allocator_pointer` of `src/antic/sema.c` | An item of the standard library of another kind than the one the compiler names. | The standard library is part of the package, and its items have the kinds the compiler names. |
+| `sema_std_function`, `sema_error_class` and `sema_location_type` of `src/antic/sema.c` | An item of the standard library of another kind than the one the compiler names. | The standard library is part of the package, and its items have the kinds the compiler names. |
 | `check_member_functions` of `src/antic/sema.c` | A function of a class body without a symbol. | The checker declares every function of a body it checks. |
 | `named_by_refused_base` and `report_program` of `src/antic/sema.c` | A class without a symbol or without a type, a worker without a body and an abstract class without a type. | The checker declares every class and gives it its type, and the parser gives every worker its body. |
 | `check_switch` of `src/antic/sema_stmt.c` | An `if let` on a value of the error type whose arm without a binding is no name. | The parser writes the arm of every `if let` as a name. |
@@ -1408,7 +1404,7 @@ their own headings above stand as they were.
 | `const_compare` of `src/antic/sema_const.c` | A text beside a value that is no text. | The operands of a comparison have one type. |
 | `const_repeat` of `src/antic/sema_const.c` | `[v; n]` with a length from `size_of` outside the default of a field. | The checker refuses such a length outside a struct field and a local with `` a length computed from `size_of` is allowed only in a struct field or a local variable ``. |
 | `const_field` of `src/antic/sema_const.c` | A field of a call that has a value, a constant of a class whose value failed, a field without its place in the struct, and a `str` without its text. | A call is never a constant. A constant whose value failed takes the error type, so the check of its use stops first. The checker resolved every field, and a constant `str` holds its text. |
-| `sema_eval_const` of `src/antic/sema_const.c` | A kind outside the switch, a name without a symbol and `free(p)` as a constant. | The switch takes every kind, a name without a symbol had its message, and `free` gives no value. |
+| `sema_eval_const` of `src/antic/sema_const.c` | A kind outside the switch, a name without a symbol and `delete(p)` as a constant. | The switch takes every kind, a name without a symbol had its message, and `delete` gives no value. |
 | `const_deps_of`, `function_in` and `sema_refuse_runtime_parts` of `src/antic/sema_const.c` | A part that is `NULL`. | The parser gives every part its expression. |
 | `sema_refuse_value_parts` of `src/antic/sema_const.c` | A function in an early place once the functions have their types. | The row of batch 3aq says why. |
 

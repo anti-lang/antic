@@ -42,10 +42,10 @@ fn main() -> int
 	printf("struct %d %d %d %d\n".ptr, b(s == t), b(s == u),
 		b(s.hash() == t.hash()), b(s.hash() == u.hash()));
 
-	free(a);
-	free(c);
-	free(d);
-	free(one.ptr);
-	free(two.ptr);
+	delete(a);
+	delete(c);
+	delete(d);
+	delete(one);
+	delete(two);
 	return 0;
 }

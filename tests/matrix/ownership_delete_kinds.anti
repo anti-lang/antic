@@ -1,0 +1,68 @@
+//! `delete` takes a `*T` of a number, of a struct and of a class, a `?*T`, a
+//! `[]T`, a `str` and a pointer to an interface, and `none` of the last three
+//! kinds does nothing. An element of a slice of pointers stays, since a slice
+//! owns nothing.
+
+import anti.c;
+import anti.text;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
+
+interface Named
+{
+	fn name(self) -> str;
+}
+
+class Tag implements Named
+{
+	pub label: str = "tag",
+
+	pub fn name(self) -> str
+	{
+		return self.label;
+	}
+
+	fn destruct(self)
+	{
+		printf("destruct %s\n".ptr, self.label.ptr);
+	}
+}
+
+struct Point
+{
+	x: int,
+}
+
+fn main() -> int
+{
+	let number: *int = &(alloc [1]int)[0];
+	*number = 4;
+	printf("number %d\n".ptr, *number as c.int);
+	delete(number);
+	let point = alloc Point { x: 5 };
+	printf("struct %d\n".ptr, point.x as c.int);
+	delete(point);
+	delete(alloc Tag { label: "class" });
+	let maybe: ?*Tag = alloc Tag { label: "nullable" };
+	delete(maybe);
+	maybe = none;
+	delete(maybe);
+	let named: *Named = alloc Tag { label: "interface" };
+	delete(named);
+	let nameless: ?*Named = alloc Tag { label: "nullable interface" };
+	delete(nameless);
+	nameless = none;
+	delete(nameless);
+	let kept = Tag { label: "kept" };
+	let tags = alloc [2]?*Tag;
+	tags[1] = &kept;
+	delete(tags);
+	let empty = []int { ptr: none, len: 0 };
+	delete(empty);
+	let bytes = "text".to_bytes();
+	let copy = text.to_text(bytes) catch fatal;
+	delete(bytes);
+	printf("%.*s\n".ptr, copy.len as c.int, copy.ptr);
+	delete(copy);
+	return 0;
+}

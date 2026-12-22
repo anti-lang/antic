@@ -55,7 +55,7 @@ fn main() -> int
 	printf("equal %d, not equal %d\n".ptr, (*a == *b) as c.int,
 		(*a != *b) as c.int);
 	printf("itself %d\n".ptr, (*a == *a) as c.int);
-	free(a);
-	free(b);
+	delete(a);
+	delete(b);
 	return 0;
 }

@@ -14,7 +14,7 @@ extern fn printf(format: ?*byte, ...) -> c.int;
 fn show(s: str)
 {
 	printf("%.*s\n".ptr, s.len as c.int, s.ptr);
-	free(s.ptr);
+	delete(s);
 }
 
 /// A point, which has the default `==` and hash and no `lt`, as a key.

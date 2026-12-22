@@ -2,7 +2,6 @@
 //! `Object.deserialize`.
 
 import anti.io;
-import anti.mem;
 import anti.text;
 
 class Long
@@ -17,14 +16,13 @@ fn main() -> int
 	let b = text.Builder { };
 	k.serialize(&b);
 	io.println(f"{b.text().len}");
-	let arena = mem.ArenaAllocator(mem.LibcAllocator.shared(), 1024);
-	let back: ?*Object = Object.deserialize(b.text(), &arena);
+	let back: ?*Object = Object.deserialize(b.text());
 	let e = back as? *Long else {
 		io.println("refused");
 		return 2;
 	};
 	io.println(f"{e.f_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long}");
-	arena.free_all();
+	delete(back);
 	delete(k);
 	return 0;
 }

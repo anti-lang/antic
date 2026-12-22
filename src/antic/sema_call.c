@@ -298,6 +298,8 @@ static bool has_default(const struct type *t, struct ptr_set *answered)
     size_t i;
 
     switch (t->kind) {
+    case TYPE_PARAM:
+        return (t->hooks & TYPE_PARAM_DEFAULT) != 0;
     case TYPE_ARRAY:
         return has_default(t->element, answered);
     case TYPE_SLICE:
@@ -314,6 +316,17 @@ static bool has_default(const struct type *t, struct ptr_set *answered)
     default:
         return sema_single_default(t, &single);
     }
+}
+
+bool sema_type_has_default(const struct type *t)
+{
+    struct ptr_set answered;
+    bool has;
+
+    memset(&answered, 0, sizeof answered);
+    has = has_default(t, &answered);
+    ptr_set_free(&answered);
+    return has;
 }
 
 /* Whether f is a field of a copy of a generic class whose type is the
@@ -1960,11 +1973,6 @@ static struct type *check_type_member(struct checker *c, struct expr *e,
         return sema_builtin(c, TYPE_ERROR);
     }
     e->symbol = m->symbol;
-    if (m->runtime != NULL && sema_name_is(&m->name, ROOT_DESERIALIZE) &&
-        m->symbol->type != NULL) {
-        struct type *fn = sema_deserialize_type(c, e->pos, m->symbol->type);
-        return fn != NULL ? fn : sema_builtin(c, TYPE_ERROR);
-    }
     /* A constant of a copy has the type of the generic's with the arguments
        in place, `?*int` of `Box<int>` for `?*T`. */
     if (m->kind == ITEM_CONST && m->symbol->type != NULL) {

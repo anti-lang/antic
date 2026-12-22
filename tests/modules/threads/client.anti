@@ -18,14 +18,14 @@ fn main() -> int
 	let numbers = [1, 2, 3, 4];
 	let sums = thread.parallel(numbers[0..4], 2, sum);
 	printf("slices %d %d\n".ptr, sums[0] as c.int, sums[1] as c.int);
-	free(sums.ptr);
+	delete(sums);
 	let n = alloc thread.Atomic<int> { };
 	n.store(40);
 	let result = thread.start(threads.keep, (n, 3)).join();
 	printf("qualified worker %d %d\n".ptr, result as c.int, n.load() as c.int);
 	let counts = thread.parallel(numbers[0..4], 4, threads.count);
 	printf("qualified slice %d\n".ptr, counts[0] as c.int);
-	free(counts.ptr);
+	delete(counts);
 	delete(n);
 	return 0;
 }

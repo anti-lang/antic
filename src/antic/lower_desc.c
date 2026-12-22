@@ -1172,11 +1172,10 @@ bool lower_has_body(const struct item *fn)
     return sema_has_body(fn);
 }
 
-/* DESIGN: the compiler writes a teardown for every complete class,
-   `Class.destroy` in the module that declares it. It fills the destruct
-   entry of its table, through which `delete` reaches it, so a teardown
-   never reads the field list. It takes the anti.mem.Allocator that the
-   memory the object owns goes back to, which is zero for the C library. */
+/* DESIGN: the compiler writes one teardown for every complete class,
+   `Class.destroy` in the module that declares it, by `M-7` of
+   docs/v2-spec.md. It fills the destruct entry of the table, and `delete`
+   reaches it there. Ownership therefore never reads the field list. */
 struct ir_function *lower_class_function(struct lowerer *l,
                                          const struct type *t,
                                          const char *part)
@@ -1195,9 +1194,6 @@ struct ir_function *lower_class_function(struct lowerer *l,
                 : ir_declare_add(l->m, module, text_cstr(&name), IR_VOID,
                                  IR_NO_AGG);
         ir_param_add(f, IR_PTR, IR_NO_AGG);
-        if (strcmp(part, "destroy") == 0) {
-            ir_param_add(f, IR_PTR, IR_NO_AGG);
-        }
     }
     text_free(&name);
     free(module);

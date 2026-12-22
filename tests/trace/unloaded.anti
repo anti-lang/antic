@@ -34,7 +34,7 @@ const NOW: c.int = 2;
 fn line(s: str)
 {
 	io.println(s);
-	free(s.ptr);
+	delete(s);
 }
 
 // Whether `address` lies in a module that is loaded.

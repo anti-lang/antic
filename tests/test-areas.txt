@@ -31,7 +31,7 @@ areas: conversions operators generics fields classes closures flow
 areas: ownership modules library errors threads checks ir emit clib
 areas: output driver
 areas: std-args std-collection std-error std-fs std-graphics std-io
-areas: std-json std-lang std-license std-math std-mem std-os std-random
+areas: std-json std-lang std-license std-math std-os std-random
 areas: std-regex std-text std-time
 areas: rt-handle rt-memory rt-object rt-platform rt-start rt-trace
 areas: anti-bind anti-build anti-check anti-doc anti-fmt anti-license
@@ -247,7 +247,6 @@ src/std/anti/json.anti std-json output
 src/std/anti/lang.anti std-lang rt-handle rt-object core
 src/std/anti/license.anti std-license output
 src/std/anti/math.anti std-math std-graphics output
-src/std/anti/mem.anti std-mem ownership output
 src/std/anti/os.anti std-os output
 src/std/anti/random.anti std-random output
 src/std/anti/regex.anti std-regex patterns output
@@ -318,7 +317,6 @@ test matrix_types_handles rt-handle
 test matrix_types_ types
 test matrix_flow_.*worker flow threads
 test matrix_flow_ flow
-test matrix_ownership_(allocators|arena) std-mem ownership
 test matrix_ownership_ ownership
 test matrix_classes_(equal|default_eq|hash|replaced_hash|operator|unary|all_operators|index_and) operators
 test matrix_classes_(call_as_the_default|class_with_two_fields|field|default|constant|static|inherited_own|type_name_of|array_fields) fields
@@ -387,7 +385,7 @@ also matrix_flow_let_else_with_continue_in_a_for_memory_checks$ core
 also matrix_ownership_own_fields_and_parameters_(release|memory_checks)$ core
 also matrix_ownership_teardown_at_every_exit_memory_checks$ core
 also matrix_ownership_own_fields_in_contexts_memory_checks$ core
-also matrix_ownership_alloc_and_free_kinds_memory_checks$ core
+also matrix_ownership_alloc_and_delete_kinds_memory_checks$ core
 also matrix_ownership_class_values_in_contexts_memory_checks$ core
 also matrix_classes_objects_(release|memory_checks)$ core
 also matrix_classes_generic_kinds_memory_checks$ core
@@ -434,7 +432,7 @@ test program_(alloc|delete|lifetime|own|nested_locals) ownership
 test program_(catch|error|failing|fn_may|handled|handler|may_fail|never) errors
 test program_(atomic|workers) threads
 test program_(asserts|checked|test_blocks) checks
-test program_(faults) rt-memory std-collection std-mem
+test program_(faults) rt-memory std-collection
 test program_(args) rt-start
 test program_licenses std-license
 test program_(class|construct|inherits|interfaces|object|private|qualified|root|super|member|defaults|deserialize) classes fields
@@ -463,7 +461,6 @@ test std_(io|faults_io) std-io
 test std_json std-json
 test std_license std-license
 test std_math std-math
-test std_(mem|arena|out_of_memory) std-mem rt-memory
 test std_random std-random
 test std_time std-time
 test std_(error|fatal) std-error std-lang

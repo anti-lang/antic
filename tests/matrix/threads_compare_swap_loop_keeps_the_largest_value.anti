@@ -40,7 +40,7 @@ fn main() -> int
 	}
 	let parts = thread.parallel(scans[0..6], 1, scan);
 	io.println(f"{parts.len} {best.load()}");
-	free(parts.ptr);
+	delete(parts);
 	delete(best);
 	return 0;
 }

@@ -15,7 +15,7 @@ fn main() -> int
 	let title = text.format(f"level {1}");
 	let first = graphics.open(title) catch fatal;
 	first.close();
-	free(title.ptr);
+	delete(title);
 	let second = graphics.open("Two") catch fatal;
 	second.close();
 	io.println("two windows");

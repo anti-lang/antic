@@ -1,5 +1,7 @@
 # The cases of faults_memory.anti: a name and the value of ANTI_FAULT, see
 # tests/CMakeLists.txt. alloc counts the memory of the runtime after the
-# start: the aligned room is the fifth and the other room the sixth.
+# start: the aligned room is the fifth, the zeroed one the sixth and the
+# room of the names the seventh.
 aligned_memory alloc:5:ENOMEM
 room_memory alloc:6:ENOMEM
+names_memory alloc:7:ENOMEM

@@ -2,7 +2,7 @@ extern fn printf(format: ?*byte, ...) -> i32;
 
 fn show(x: f64)
 {
-	let format = alloc(byte, 7) else { return; };
+	let format = alloc [7]byte;
 	format[0] = 37;
 	format[1] = 46;
 	format[2] = 49;
@@ -10,8 +10,8 @@ fn show(x: f64)
 	format[4] = 103;
 	format[5] = 10;
 	format[6] = 0;
-	printf(format, x);
-	free(format);
+	printf(format.ptr, x);
+	delete(format);
 }
 
 fn divide(a: f64, b: f64) -> f64

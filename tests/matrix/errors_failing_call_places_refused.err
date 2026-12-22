@@ -26,7 +26,8 @@ errors_failing_call_places_refused.anti:125:26: error: a failing call stands as 
 errors_failing_call_places_refused.anti:126:20: error: a failing call stands as a statement, a `let`, an assignment or after `return`
 errors_failing_call_places_refused.anti:127:21: error: a failing call stands as a statement, a `let`, an assignment or after `return`
 errors_failing_call_places_refused.anti:128:33: error: a failing call stands as a statement, a `let`, an assignment or after `return`
-errors_failing_call_places_refused.anti:129:12: error: a failing call stands as a statement, a `let`, an assignment or after `return`
-errors_failing_call_places_refused.anti:135:15: error: a failing call stands as a statement, a `let`, an assignment or after `return`
-errors_failing_call_places_refused.anti:137:13: error: a failing call stands as a statement, a `let`, an assignment or after `return`
-errors_failing_call_places_refused.anti:139:23: error: a failing call stands as a statement, a `let`, an assignment or after `return`
+errors_failing_call_places_refused.anti:129:34: error: a failing call stands as a statement, a `let`, an assignment or after `return`
+errors_failing_call_places_refused.anti:130:12: error: a failing call stands as a statement, a `let`, an assignment or after `return`
+errors_failing_call_places_refused.anti:136:15: error: a failing call stands as a statement, a `let`, an assignment or after `return`
+errors_failing_call_places_refused.anti:138:13: error: a failing call stands as a statement, a `let`, an assignment or after `return`
+errors_failing_call_places_refused.anti:140:23: error: a failing call stands as a statement, a `let`, an assignment or after `return`

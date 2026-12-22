@@ -306,6 +306,22 @@ void lower_slice_bounds_check(struct lowerer *l, const struct expr *e,
                  CHECK_BOUNDS, low, high, NULL);
 }
 
+/* DESIGN: `alloc [n]T` with a negative n traps in dev mode, by `M-5` of
+   docs/v2-spec.md. The check stands before the call of the runtime, which
+   ends a release program as memory that runs out does. */
+void lower_alloc_count_check(struct lowerer *l, const struct expr *e,
+                             struct ir_operand count)
+{
+    struct ir_operand ok =
+        lower_temp(l, ir_binary(l->f, l->b, IR_SGE, IR_I8, count,
+                                ir_int_op(IR_I64, 0)));
+
+    check_branch(l, ok, false,
+                 check_text(l, e->as.alloc.count->pos.line,
+                            "negative count of alloc"),
+                 CHECK_VALUE, count, lower_none(), NULL);
+}
+
 /* Trap with the name of t when table is zero. */
 void lower_check_table(struct lowerer *l, struct ir_operand table,
                        const struct type *t)

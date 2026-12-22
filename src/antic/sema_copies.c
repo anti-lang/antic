@@ -1202,12 +1202,8 @@ static struct expr *xe(struct clone *cl, struct expr *e)
         n->as.alloc.count = xe(cl, e->as.alloc.count);
         n->as.alloc.value = xe(cl, e->as.alloc.value);
         break;
-    case EXPR_FREE:
-        n->as.free_pointer = xe(cl, e->as.free_pointer);
-        break;
-    case EXPR_OBJECT:
-        n->as.object.operand = xe(cl, e->as.object.operand);
-        n->as.object.from = xe(cl, e->as.object.from);
+    case EXPR_DELETE:
+        n->as.delete_operand = xe(cl, e->as.delete_operand);
         break;
     case EXPR_SIZE_OF:
         n->as.size_of = xt(cl, e->as.size_of);

@@ -88,7 +88,7 @@ worker fn held(n: int) -> int
 {
 	let p = alloc Point { x: n, y: n + 1 };
 	let copy = *p;
-	free(p);
+	delete(p);
 	return copy.x * copy.y;
 }
 
@@ -99,7 +99,7 @@ worker fn held_in_a_loop(count: int) -> int
 		let p = alloc Point { x: i, y: 1 };
 		let copy = *p;
 		sum += copy.x + copy.y;
-		free(p);
+		delete(p);
 	}
 	return sum;
 }
@@ -122,7 +122,7 @@ fn either(a: bool, b: bool) -> int
 fn one(what: str, parts: []int)
 {
 	printf("%s %d\n".ptr, what.ptr, parts[0] as c.int);
-	free(parts.ptr);
+	delete(parts);
 }
 
 fn main() -> int

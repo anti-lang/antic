@@ -1,1 +1,0 @@
-ownership_delete_of_a_pointer_to_a_struct.anti:12:9: error: `delete` needs a class pointer, found `*Point`

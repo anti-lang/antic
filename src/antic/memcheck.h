@@ -30,8 +30,8 @@
    instead, as on Linux. A report walks the stack by the frame pointers,
    since antic writes no CFI on ELF and the unwinder of a fatal report
    would stop at the first Anti frame. A malloc that AddressSanitizer
-   cannot serve gives null, as the malloc of C does, so `alloc(T, n)`
-   gives none where it gives none without the checks. The leak check that the
+   cannot serve gives null, as the malloc of C does, so `alloc` ends the
+   program with the same text as without the checks. The leak check that the
    runtime of AddressSanitizer runs at exit is off, since src/rt/leaks.c runs
    it. */
 #define MEMCHECK_OPTIONS_HOOK "__asan_default_options"

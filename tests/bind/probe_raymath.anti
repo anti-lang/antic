@@ -66,17 +66,17 @@ fn main() -> int
 {
 	printf("Vector2 size %d align %d\n".ptr, size_of(raymath.Vector2) as c.int,
 		(size_of(BoxVector2) - size_of(raymath.Vector2)) as c.int);
-	let v0 = alloc(raymath.Vector2, 1) else { return 1; };
+	let v0 = &(alloc [1] ?raymath.Vector2)[0] as *byte as *raymath.Vector2;
 	clear(v0 as *byte, size_of(raymath.Vector2));
 	v0.x = 1.0;
 	dump("Vector2.x", v0 as *byte, size_of(raymath.Vector2));
 	clear(v0 as *byte, size_of(raymath.Vector2));
 	v0.y = 1.0;
 	dump("Vector2.y", v0 as *byte, size_of(raymath.Vector2));
-	free(v0);
+	delete(v0);
 	printf("Vector3 size %d align %d\n".ptr, size_of(raymath.Vector3) as c.int,
 		(size_of(BoxVector3) - size_of(raymath.Vector3)) as c.int);
-	let v1 = alloc(raymath.Vector3, 1) else { return 1; };
+	let v1 = &(alloc [1] ?raymath.Vector3)[0] as *byte as *raymath.Vector3;
 	clear(v1 as *byte, size_of(raymath.Vector3));
 	v1.x = 1.0;
 	dump("Vector3.x", v1 as *byte, size_of(raymath.Vector3));
@@ -86,10 +86,10 @@ fn main() -> int
 	clear(v1 as *byte, size_of(raymath.Vector3));
 	v1.z = 1.0;
 	dump("Vector3.z", v1 as *byte, size_of(raymath.Vector3));
-	free(v1);
+	delete(v1);
 	printf("Vector4 size %d align %d\n".ptr, size_of(raymath.Vector4) as c.int,
 		(size_of(BoxVector4) - size_of(raymath.Vector4)) as c.int);
-	let v2 = alloc(raymath.Vector4, 1) else { return 1; };
+	let v2 = &(alloc [1] ?raymath.Vector4)[0] as *byte as *raymath.Vector4;
 	clear(v2 as *byte, size_of(raymath.Vector4));
 	v2.x = 1.0;
 	dump("Vector4.x", v2 as *byte, size_of(raymath.Vector4));
@@ -102,10 +102,10 @@ fn main() -> int
 	clear(v2 as *byte, size_of(raymath.Vector4));
 	v2.w = 1.0;
 	dump("Vector4.w", v2 as *byte, size_of(raymath.Vector4));
-	free(v2);
+	delete(v2);
 	printf("Matrix size %d align %d\n".ptr, size_of(raymath.Matrix) as c.int,
 		(size_of(BoxMatrix) - size_of(raymath.Matrix)) as c.int);
-	let v3 = alloc(raymath.Matrix, 1) else { return 1; };
+	let v3 = &(alloc [1] ?raymath.Matrix)[0] as *byte as *raymath.Matrix;
 	clear(v3 as *byte, size_of(raymath.Matrix));
 	v3.m0 = 1.0;
 	dump("Matrix.m0", v3 as *byte, size_of(raymath.Matrix));
@@ -154,20 +154,20 @@ fn main() -> int
 	clear(v3 as *byte, size_of(raymath.Matrix));
 	v3.m15 = 1.0;
 	dump("Matrix.m15", v3 as *byte, size_of(raymath.Matrix));
-	free(v3);
+	delete(v3);
 	printf("float3 size %d align %d\n".ptr, size_of(raymath.float3) as c.int,
 		(size_of(Boxfloat3) - size_of(raymath.float3)) as c.int);
-	let v4 = alloc(raymath.float3, 1) else { return 1; };
+	let v4 = &(alloc [1] ?raymath.float3)[0] as *byte as *raymath.float3;
 	clear(v4 as *byte, size_of(raymath.float3));
 	v4.v[0] = 1.0;
 	dump("float3.v", v4 as *byte, size_of(raymath.float3));
-	free(v4);
+	delete(v4);
 	printf("float16 size %d align %d\n".ptr, size_of(raymath.float16) as c.int,
 		(size_of(Boxfloat16) - size_of(raymath.float16)) as c.int);
-	let v5 = alloc(raymath.float16, 1) else { return 1; };
+	let v5 = &(alloc [1] ?raymath.float16)[0] as *byte as *raymath.float16;
 	clear(v5 as *byte, size_of(raymath.float16));
 	v5.v[0] = 1.0;
 	dump("float16.v", v5 as *byte, size_of(raymath.float16));
-	free(v5);
+	delete(v5);
 	return 0;
 }

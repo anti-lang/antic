@@ -3,7 +3,6 @@
 
 import anti.io;
 import anti.lang;
-import anti.mem;
 import anti.text;
 
 class Letters
@@ -17,13 +16,12 @@ fn main() -> int
 	let out = text.Builder { };
 	l.serialize(&out);
 	io.println(out.text());
-	let arena = mem.ArenaAllocator(mem.LibcAllocator.shared(), 1024);
-	let back = Object.deserialize(out.text(), &arena);
+	let back = Object.deserialize(out.text());
 	if back != none {
 		let again = text.Builder { };
 		back.serialize(&again);
 		io.println(again.text());
 	}
-	arena.free_all();
+	delete(back);
 	return 0;
 }

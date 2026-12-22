@@ -14,7 +14,7 @@ fn next(label: str) may fail
 		return;
 	}
 	io.println(f"{label}: [{line}] {line.len}");
-	free(line.ptr);
+	delete(line);
 }
 
 fn mark(out: *lang.Sink, f: lang.Format)
@@ -29,11 +29,11 @@ fn main() -> int
 	}
 	let rest = io.read_all() catch fatal;
 	io.println(f"{rest.len} {rest[4]} {rest[11]} {rest[rest.len - 1]}");
-	free(rest.ptr);
+	delete(rest);
 	next("after") catch fatal;
 	let empty = io.read_all() catch fatal;
 	io.println(f"{empty.len}");
-	free(empty.ptr);
+	delete(empty);
 
 	io.print("a");
 	mark(io.out(), f"b{1}");

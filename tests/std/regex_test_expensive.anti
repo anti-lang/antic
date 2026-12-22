@@ -48,6 +48,6 @@ fn main() -> int
 		yield -1;
 	};
 	printf("results %lld %lld\n".ptr, found, found_bytes);
-	free(data.ptr);
+	delete(data);
 	return 0;
 }

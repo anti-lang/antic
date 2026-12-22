@@ -32,7 +32,7 @@
    writer puts, in the same order. */
 
 /* The file stores these enums as bytes. */
-_Static_assert(EXPR_PATTERN == 27, "raise ANTL_VERSION, then update this");
+_Static_assert(EXPR_PATTERN == 26, "raise ANTL_VERSION, then update this");
 _Static_assert(STMT_BLOCK == 15, "raise ANTL_VERSION, then update this");
 _Static_assert(ITEM_CLASS == 6, "raise ANTL_VERSION, then update this");
 /* A tree holds no module variable, which a copy names by its symbol, so
@@ -922,12 +922,8 @@ static void io_expr_body(struct io *io, struct expr *e)
         io_expr(io, &e->as.alloc.count);
         io_expr(io, &e->as.alloc.value);
         break;
-    case EXPR_FREE:
-        io_expr(io, &e->as.free_pointer);
-        break;
-    case EXPR_OBJECT:
-        io_expr(io, &e->as.object.operand);
-        io_expr(io, &e->as.object.from);
+    case EXPR_DELETE:
+        io_expr(io, &e->as.delete_operand);
         break;
     case EXPR_SIZE_OF:
         io_typex(io, &e->as.size_of);

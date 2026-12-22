@@ -116,7 +116,7 @@ import anti.text;
 import anti.text.{equal};
 ```
 
-Some forms of the language need a module of the standard library, and the message of each names the import. `may fail` and `here` need `anti.lang`. A `switch` on a `str` needs `anti.text`, a pattern literal needs `anti.regex`, and `Object.deserialize` and an allocator argument of `delete` need `anti.mem`.
+Some forms of the language need a module of the standard library, and the message of each names the import. `may fail` and `here` need `anti.lang`. A `switch` on a `str` needs `anti.text`, and a pattern literal needs `anti.regex`.
 
 `import anti.collection.{List, Map};` makes the listed names of a module visible in the file without the module's name, so code writes `Map<str, int>` rather than `collection.Map<str, int>`. Each listed name is a public item of that module, and one that clashes with a name already visible in the file is refused, naming both. The module stays reachable by its name, as with a plain `import`. `anti fmt` keeps the list sorted. `import anti.regex.{Regex};` is refused, since `Regex` is declared in `anti.lang` and is no item of `anti.regex`.
 
@@ -169,7 +169,7 @@ let word: [size_of(i64)]byte = [0; size_of(i64)];
 
 ## Literals
 
-Integers in decimal and hex with `_` separators, and no `0b` or `0o` prefix. A decimal literal other than `0` does not start with `0`. Floats with digits on both sides of `.` and an optional exponent, `1.0e9`, so `1e9` is no literal. Characters `'q'` with the escapes of a string. Strings `"..."` with the escapes `\n \r \t \\ \" \' \0 \xHH \u{H}`, where `\u{}` takes one to six hex digits. In a `str` or a `char` `\xHH` stops at 7F and `\0` is refused, and a byte string takes both. `r"..."` raw, `b"..."` bytes, `br"..."` raw bytes. Hash delimiters `#"..."#` on every form but `x"..."`, for quotes inside. Interpolation `f"..."` with format specifications, and `rf"..."` for interpolation without escapes. An `f"..."` is a `Format` of `anti.lang`, which stands as an argument at a parameter of that type and is written there with `f.write(out)`, so it allocates nothing. `text.format(f"...")` gives its text in memory of the C library, freed with `free(s.ptr)`, and text that should live in an `ArenaAllocator` is built with `anti.text.Builder`, whose `take_in(from)` takes the allocator. Bytes in hex `x"00 AB CC"`. A pattern literal `re"..."`, see [Regular expressions](#regular-expressions). The prefixes are `r`, `b`, `br`, `f`, `rf`, `x` and `re`, one meaning each, and `fr"` is refused with a message that names `rf"`. Arrays `[1, 2, 3]` and the repeat `[v; n]`, which copies `v` into `n` elements. A slice from a pointer `[]T { ptr: p, len: n }`. `true`, `false`, `none`. Literals take their type from context, and without one an integer literal is an `int` and a float literal an `f64`.
+Integers in decimal and hex with `_` separators, and no `0b` or `0o` prefix. A decimal literal other than `0` does not start with `0`. Floats with digits on both sides of `.` and an optional exponent, `1.0e9`, so `1e9` is no literal. Characters `'q'` with the escapes of a string. Strings `"..."` with the escapes `\n \r \t \\ \" \' \0 \xHH \u{H}`, where `\u{}` takes one to six hex digits. In a `str` or a `char` `\xHH` stops at 7F and `\0` is refused, and a byte string takes both. `r"..."` raw, `b"..."` bytes, `br"..."` raw bytes. Hash delimiters `#"..."#` on every form but `x"..."`, for quotes inside. Interpolation `f"..."` with format specifications, and `rf"..."` for interpolation without escapes. An `f"..."` is a `Format` of `anti.lang`, which stands as an argument at a parameter of that type and is written there with `f.write(out)`, so it allocates nothing. `text.format(f"...")` gives its text in memory of the C library, freed with `delete(s)`. Bytes in hex `x"00 AB CC"`. A pattern literal `re"..."`, see [Regular expressions](#regular-expressions). The prefixes are `r`, `b`, `br`, `f`, `rf`, `x` and `re`, one meaning each, and `fr"` is refused with a message that names `rf"`. Arrays `[1, 2, 3]` and the repeat `[v; n]`, which copies `v` into `n` elements. A slice from a pointer `[]T { ptr: p, len: n }`. `true`, `false`, `none`. Literals take their type from context, and without one an integer literal is an `int` and a float literal an `f64`.
 
 <!-- overview: context, docs-style:ignore
 ```anti
@@ -818,7 +818,7 @@ c.move(1.0, 1.0);
 - Fields are private to the module unless `pub`, and a field may be a bitfield as in a struct. A literal outside the class names `pub` fields only, and names a class of another module as `shapes.Circle { }`. Defaults fill the rest, then `construct` runs. The default of a field of a function type names a function declared at module level in the module of its class, and a function of another module, an `extern fn` and a function of a class body are refused. An inline class field without a default takes `T { }` when every field of `T` has a default or `T` has none, and `construct` runs on it. Otherwise the literal must name it.
 - `alloc T { fields }` and `alloc T(args)` create on the heap and return `*T`. `T { fields }` and `T(args)` make a class value in a `let`, as an inline field of a class, or as an element of an array, and it stays there. It is never copied, passed or returned, and `&x` hands it on. A class has one `construct`, and every other maker is a static function. `construct` runs after a literal and after `alloc`, and `destruct` runs in `delete` and in the teardown at the end of a block, so neither is called by name. A `construct` with arguments that can fail is written `may fail`, leaves with `fail` and succeeds at its end. Every path that succeeds assigns every field without a default, which the compiler checks. `T(args)` carries the error of `construct` to the handler at the call, and a failed `alloc` frees the object.
 - A `construct` below that wants its base initialised calls `self.super.construct(args)` as the first statement of its body, and `try` forwards a failure of the base. One that leaves the call out keeps the defaults of the base's fields. A `construct` that fails tears down what was built before it, in reverse order: every field already set, then each base whose `construct` finished, with its `destruct`. Its own `destruct` does not run.
-- `delete(p)` runs `destruct` up the chain, frees owned fields, frees the object. `delete(p, from)` gives every piece of owned memory and the object back to the `anti.mem.Allocator` `from`. Memory goes back to the allocator it came from. A class value of a `let` is torn down at the end of its block, and so is each element of a local array of them, last to first.
+- `delete(p)` runs `destruct` up the chain, frees owned fields, frees the object. `delete(s)` of a slice tears its elements down last to first and frees the memory, and of a `str` it frees the bytes. `delete` of `none` does nothing. `free` is an ordinary name. A class value of a `let` is torn down at the end of its block, and so is each element of a local array of them, last to first.
 - `=`, `let`, an argument and `return` of a class value are refused: "a class value cannot be copied, pass `&x`". No struct, tuple, union or `?T` holds one.
 - `p as? *C` on a pointer to a class or to an interface gives a `?*C`: the object when its class is `C` or below it, and `none` otherwise, for a struct too. `as` goes to a base alone, and `p as *C` down a chain is refused with a message that names `as? *C`. `as?` to an interface, to a struct and to a class that cannot hold the object is refused. `==` on class pointers is object identity.
 
@@ -980,7 +980,7 @@ Not built yet: the cache of copies in a dev build.
 
 ## Ownership
 
-`own` on a pointer or slice field of a class says that the object owns the memory. The teardown, `destruct` and `serialize` follow it. `own` anywhere else is refused: "`own` stands on a field of a class". Inline class fields belong to the object by definition. The compiler writes one teardown for every class, which `delete` and the end of the block of a `let` run. It runs `destruct`, deletes each `own` field, tears down each inline class field, in reverse order of declaration, and ends with the base. An `own` slice of class values tears its elements down last to first, as a local array does. `alloc(T, n)` of a class gives zeroed memory, so an element not filled yet has a zero table. `delete` and the teardown trap on a zero table with the class name in every mode, and `as?` and a dispatch do in dev mode.
+`own` on a pointer or slice field of a class says that the object owns the memory. The teardown, `destruct` and `serialize` follow it. `own` anywhere else is refused: "`own` stands on a field of a class". Inline class fields belong to the object by definition. The compiler writes one teardown for every class, which `delete` and the end of the block of a `let` run. It runs `destruct`, deletes each `own` field, tears down each inline class field, in reverse order of declaration, and ends with the base. An `own` slice of class values tears its elements down last to first, as a local array does. Every element of `alloc [n]T` of a class is built, with `construct` when the class has one without parameters. `delete` and the teardown trap on a zero table with the class name in every mode, and `as?` and a dispatch do in dev mode.
 
 <!-- overview: context, docs-style:ignore
 ```anti
@@ -1081,7 +1081,7 @@ if n.next != none {
 }
 ```
 
-`alloc T { }` returns `*T`, `alloc(T, n)` returns `?*T` as raw memory at the alignment of `T`. Every pointer in an `extern fn` is `?*T`. No pointer arithmetic beyond indexing. A function value follows the same rule: `fn(...)` never holds `none` and `?fn(...)` may.
+`alloc T { }` returns `*T`, and `alloc [n]T` returns a `[]T` of `n` defaults at the alignment of `T`. A `T` without a default is refused, and `alloc [n]?T` holds `none` in each element. Both end the program when memory runs out, and a negative `n` traps in dev mode. Every pointer in an `extern fn` is `?*T`. No pointer arithmetic beyond indexing. A function value follows the same rule: `fn(...)` never holds `none` and `?fn(...)` may.
 
 `p as *U` between two pointer types is a view, the same address read as another type. Bytes reach any memory, every pointer is one type and an integer meets its other sign. A struct holds its parts and an array its elements. Two structs of which neither holds the other keep apart. A view used where it stands reaches any memory, and a view passed on is a pointer of its own type. A release build orders loads and stores by these rules. "Aliasing of views" in `docs/anti-language-additions.md` holds them.
 
@@ -1110,7 +1110,7 @@ let first = queue.get(0) else { return 1; };
 
 Every class has a descriptor: name, module, parent, size and the fields with name, offset, type and ownership. `as?`, `serialize` and `Object.deserialize` read it. `serialize` writes `module.Class` in `type`, from the descriptor of the module that the class descriptor points at.
 
-`anti.lang.Object` gives every class `type_name`, `to_text` and `serialize` with defaults over the descriptor, and a `destruct` that does nothing. No class has a `copy`. `Object.deserialize(text, from)` reads the text of `serialize` back into an object, which comes with its strings and the objects it owns from the `anti.mem.Allocator` `from`. The caller gives them back through `from` at once. A tuple and a `?T` of a value have descriptors of their own, so a field of each serializes and reads back, and an array field is written as a JSON array of its elements, nested once per level.
+`anti.lang.Object` gives every class `type_name`, `to_text` and `serialize` with defaults over the descriptor, and a `destruct` that does nothing. No class has a `copy`. `Object.deserialize(text)` reads the text of `serialize` back into an object on the heap, with its strings and the objects it owns. `delete` ends the object and what it owns, and the strings are the caller's to `delete`. A tuple and a `?T` of a value have descriptors of their own, so a field of each serializes and reads back, and an array field is written as a JSON array of its elements, nested once per level.
 
 <!-- overview: context, docs-style:ignore
 ```anti
@@ -1119,12 +1119,8 @@ let b = text.Builder { };
 ```
 -->
 ```anti
-import anti.mem;
-
-let arena = mem.ArenaAllocator(mem.LibcAllocator.shared(), 4096);
-let back = Object.deserialize(b.text(), &arena);
-delete(back, &arena);
-arena.free_all();
+let back = Object.deserialize(b.text());
+delete(back);
 ```
 
 Not built yet: `type_of(T)`, the descriptor of any type.
@@ -1237,7 +1233,7 @@ fn run(data: []int)
 	let job = thread.start(count, hits);
 	let done = job.join();
 	delete(hits);
-	free(parts.ptr);
+	delete(parts);
 }
 ```
 
@@ -1631,7 +1627,7 @@ The 17 modules, with their public items and the functions among them that may fa
 |---|---|---|
 | `anti.lang` | `Sink`, `Format` with `write`, `Error`, `SourceLocation`, `StackTrace`, `RawFrame`, `Frame`, `Changes`, `Watch`, `Handle`, `HandleKind`, `hash_seed`, `seeded`, and the names the compiler declares, see [Types](#types) | |
 | `anti.io` | `print`, `println`, `eprint`, `eprintln`, `out`, `err`, `read_line`, `read_all`, `exit` | `read_line`, `read_all` |
-| `anti.text` | `equal`, `from_c`, `from_bytes`, `to_bytes`, `to_text`, `byte_count`, `char_count`, `slice`, `find_byte`, `parse_int`, `format`, `Align`, `Builder` with `add`, `write`, `append`, `append_byte`, `append_int`, `append_uint`, `append_float`, `append_f32`, `append_bool`, `append_char`, `append_text`, `text`, `len`, `clear`, `take` and `take_in` | `to_text`, `parse_int` |
+| `anti.text` | `equal`, `from_c`, `from_bytes`, `to_bytes`, `to_text`, `byte_count`, `char_count`, `slice`, `find_byte`, `parse_int`, `format`, `Align`, `Builder` with `add`, `write`, `append`, `append_byte`, `append_int`, `append_uint`, `append_float`, `append_f32`, `append_bool`, `append_char`, `append_text`, `text`, `len`, `clear` and `take` | `to_text`, `parse_int` |
 | `anti.license` | `text` | |
 | `anti.error` | `SystemError` with `from_errno` and `from_win32`, `on_fatal`, `check` | |
 | `anti.time` | `Duration` with `nanoseconds`, `microseconds`, `milliseconds`, `seconds`, `as_milliseconds`, `as_seconds`, `add` and `between`, `now`, `wall`, `sleep` | |
@@ -1641,7 +1637,6 @@ The 17 modules, with their public items and the functions among them that may fa
 | `anti.collection` | `List<T>`, `sort`, `sort_by`, `Map<K, V>`, `Set<T>`, and the walks `ListWalk<T>`, `ListRefs<T>`, `MapWalk<K, V>`, `MapKeys<K, V>`, `MapValues<K, V>` and `SetWalk<T>` | |
 | `anti.args` | `Parser`, `UNKNOWN_OPTION`, `MISSING_VALUE`, `FLAG_WITH_VALUE` | `Parser.parse` |
 | `anti.json` | `write`, `write_text`, `write_int`, `write_bool`, `member`, `unquote` | `unquote` |
-| `anti.mem` | `Allocator`, `LibcAllocator`, `ArenaAllocator` | |
 | `anti.raylib` | every function, struct, enum and constant of `raylib.h`, `rlgl.h`, `raymath.h` and `rcamera.h` of raylib 6.0, one module in which raymath and rcamera take the types of raylib, which `anti bind --clang` writes during the build. A program that imports it links raylib, miniaudio and the system libraries of raylib with no option | |
 | `anti.math` | `sin`, `cos`, `tan`, `asin`, `acos`, `atan`, `atan2`, `sinh`, `cosh`, `tanh`, `sqrt`, `cbrt`, `pow`, `exp`, `exp2`, `log`, `log2`, `log10`, `hypot`, `floor`, `ceil`, `round`, `trunc`, `fmod`, `abs`, `min`, `max`, `copysign`, `is_nan`, `is_inf`, `clamp`, `lerp`, `normalize`, `remap`, `wrap`, `PI`, `TAU`, `E`, `DEG2RAD`, `RAD2DEG`, `PI_F64`, `TAU_F64`, `E_F64`, `DEG2RAD_F64`, `RAD2DEG_F64` | |
 | `anti.graphics` | `open`, `Window`, `Frames`, `Canvas`, `Texture`, `Font`, `recorded`, `count`, `Call`, `Shape`, `Vec2`, `xy`, `Rect`, `Color`, `hex`, `hsv`, the named colours of raylib, `Key`, `Mouse`, `Pad`, `NoDisplay`, `NotMainThread` | `open`, `Window.start`, `Texture.load`, `Font.load` |
@@ -1718,7 +1713,7 @@ The options of `antic` that this page names, and the ones that decide how a prog
 
 Keywords, 41 words: `abstract alloc as assert break catch class concrete const continue defer delete do else enum export extern fail false fn for if implements import in inherits interface let none pub return self size_of struct switch tests true try union while yield`. Three more words stay reserved until the forms that take them leave the language: `free here is`. `null` is refused with a message that names `none`, and `++`, `--` and `?:` with the form to write.
 
-Contextual words, each a word only where it stands: `align` after a struct or union name, `allow` before a statement or item, `by` in a `for` range, `fatal` after `catch`, `framework` after `link`, `keep` before a parameter, `link` at module level, `may` before `fail` after a signature, `never` after `->`, `operator` before `fn` in a body, `own` before a field, `packed` before `struct` or `union`, `super` after `self.`, and `worker` before `fn`. Elsewhere each is an identifier. A class holds its base as `super`, so no member of a class takes that name. `alloc`, `free` and `union` name a function of a class after `fn` and a member after `.`.
+Contextual words, each a word only where it stands: `align` after a struct or union name, `allow` before a statement or item, `by` in a `for` range, `fatal` after `catch`, `framework` after `link`, `keep` before a parameter, `link` at module level, `may` before `fail` after a signature, `never` after `->`, `operator` before `fn` in a body, `own` before a field, `packed` before `struct` or `union`, `super` after `self.`, and `worker` before `fn`. Elsewhere each is an identifier. A class holds its base as `super`, so no member of a class takes that name. `union` names a function of a class after `fn` and a member after `.`.
 
 Type names: `bool byte char f32 f64 i8 i16 i32 i64 int str u8 u16 u32 u64` are identifiers that `anti.lang` declares. Every name of `anti.lang` is visible in every module without an import. A declaration that reuses a type name is refused. Any other name of `anti.lang`, such as `Match` or `Error`, may be declared again. The declaration hides it in its module, where `lang.Error` still reaches it. The C types are `char uchar short ushort int uint long ulong longlong ulonglong size_t float double wchar` of the module `anti.c`, as `c.int` after `import anti.c;`.
 

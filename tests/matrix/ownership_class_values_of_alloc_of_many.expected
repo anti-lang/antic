@@ -1,0 +1,12 @@
+exit 0
+awake 1 1
+asleep 2 1
+asleep 3 1
+enemy asleep
+part 4
+part 3
+enemy asleep
+part 2
+enemy awake
+part 1
+nobody 0

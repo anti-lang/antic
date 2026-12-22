@@ -102,7 +102,6 @@ bool parser_refuse_type_name(struct parser *p);
    of `anti.c`. */
 enum type_name parser_type_name_at(const struct parser *p, size_t ahead,
                                    size_t *count);
-bool parser_expect_member_name(struct parser *p, struct name *name);
 bool parser_expect_function_name(struct parser *p, struct name *name);
 void *parser_node(struct parser *p, size_t size);
 size_t parser_keep_tokens(const struct token *all, size_t count,

@@ -1,7 +1,6 @@
 //! `serialize` passes over a `Regex` field and writes it as `null`, so the
 //! object `Object.deserialize` makes from the text holds no pattern there.
 import anti.c;
-import anti.mem;
 import anti.regex;
 import anti.text;
 
@@ -21,11 +20,11 @@ fn main() -> int
 	k.serialize(&b);
 	let written = b.text();
 	printf("%.*s\n".ptr, written.len as c.int, written.ptr);
-	let one_back: ?*Object = Object.deserialize(written, mem.LibcAllocator.shared());
+	let one_back: ?*Object = Object.deserialize(written);
 	let one = one_back as? *Holder else {
 		return 1;
 	};
-	let two_back: ?*Object = Object.deserialize(written, mem.LibcAllocator.shared());
+	let two_back: ?*Object = Object.deserialize(written);
 	let two = two_back as? *Holder else {
 		return 1;
 	};

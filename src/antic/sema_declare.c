@@ -138,15 +138,12 @@ static uint64_t alignment(struct checker *c, struct expr *e)
     return v.as.integer;
 }
 
-/* DESIGN: `Object.deserialize(input: str, from: *Allocator) -> *Object`
-   is the static counterpart of `serialize`, with its body in the
-   runtime. It is visible everywhere but is not `pub` to the tables, which
-   hold functions with `self` alone. Every table therefore still starts
-   with the four functions of the root. It gives `none` when the text is
-   not an object of a class of the program. The checker builds the root
-   before any module and cannot name `anti.mem`, so the item holds `*Object`
-   in the place of the allocator. deserialize_type gives a use the real
-   type. */
+/* DESIGN: `Object.deserialize(input: str) -> *Object` is the static
+   counterpart of `serialize`, with its body in the runtime. It is visible
+   everywhere but is not `pub` to the tables, which hold functions with
+   `self` alone. Every table therefore still starts with the four functions
+   of the root. It gives `none` when the text is not an object of a class
+   of the program. Step L7 of sprint 2 of v2 replaces it with `json.read`. */
 static void declare_deserialize(struct checker *c, struct type *object)
 {
     struct item **members =
@@ -154,10 +151,9 @@ static void declare_deserialize(struct checker *c, struct type *object)
                           sizeof *members);
     struct item *it = arena_alloc(c->arena, sizeof *it);
     struct symbol *sym = arena_alloc(c->arena, sizeof *sym);
-    struct type **params = arena_alloc(c->arena, 2 * sizeof *params);
+    struct type **params = arena_alloc(c->arena, sizeof *params);
 
     params[0] = sema_builtin(c, TYPE_STR);
-    params[1] = types_pointer(c->types, object);
     it->kind = ITEM_FN;
     it->vis = VIS_PUB;
     it->runtime = ROOT_DESERIALIZE;
@@ -167,7 +163,7 @@ static void declare_deserialize(struct checker *c, struct type *object)
     sym->kind = SYMBOL_FN;
     sym->name = it->name;
     sym->item = it;
-    sym->type = types_fn(c->types, params, 2,
+    sym->type = types_fn(c->types, params, 1,
                          types_pointer(c->types, object));
     memcpy(members, object->members, object->member_count * sizeof *members);
     members[object->member_count] = it;

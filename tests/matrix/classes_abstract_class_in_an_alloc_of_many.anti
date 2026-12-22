@@ -1,4 +1,4 @@
-//! An abstract class has no `alloc(T, n)`.
+//! An abstract class has no `alloc [n]T`.
 
 abstract class Shape
 {
@@ -15,6 +15,6 @@ class Square inherits Shape
 
 fn main() -> int
 {
-	let s = alloc(Shape, 2);
+	let s = alloc [2]Shape;
 	return 0;
 }

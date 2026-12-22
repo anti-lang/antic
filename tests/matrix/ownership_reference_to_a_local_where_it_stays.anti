@@ -121,7 +121,7 @@ fn allocated()
 	if let q = h.p {
 		say(f"memory the function allocated: {*q}");
 	}
-	free(h);
+	delete(h);
 }
 
 fn main() -> int

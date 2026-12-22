@@ -1,16 +1,16 @@
 ---
 title: "Memory"
-description: "Pointers, slices and views, the aliasing of views, the bounds checks, anti.mem, the allocator, alloc and free, and --memory-checks."
-summary: "Pointers, slices and views with their aliasing, the bounds checks of dev mode, `anti.mem` and the allocator, `alloc` and `free`, and `--memory-checks`, each with how antic builds it and what it costs."
+description: "Pointers, slices and views, the aliasing of views, the bounds checks, alloc and delete, and --memory-checks."
+summary: "Pointers, slices and views with their aliasing, the bounds checks of dev mode, `alloc` and `delete`, and `--memory-checks`, each with how antic builds it and what it costs."
 date: 2026-10-11T08:10:24+02:00
 lastmod: 2026-10-26T12:00:00+01:00
 draft: true
 weight: 120
 tags: [compilers, programming-languages]
-keywords: [pointers, slices, views, aliasing, bounds checks, allocator, AddressSanitizer, memory checks]
+keywords: [pointers, slices, views, aliasing, bounds checks, AddressSanitizer, memory checks]
 ---
 
-A pointer is one machine address, and a slice is an address and a length. `alloc` is a call of `malloc` and `free` a call of `free`. A dev build checks every index of an array, a slice and a `str` against its length, and a release build drops that check. The checker refuses, in every mode, a constant index outside a fixed array. `--memory-checks` puts a call of AddressSanitizer before every load and store through a pointer.
+A pointer is one machine address, and a slice is an address and a length. `alloc` is a call of `malloc` and `delete` a call of `free`. A dev build checks every index of an array, a slice and a `str` against its length, and a release build drops that check. The checker refuses, in every mode, a constant index outside a fixed array. `--memory-checks` puts a call of AddressSanitizer before every load and store through a pointer.
 
 ## Pointers
 
@@ -29,40 +29,36 @@ A C pointer is an address with arithmetic: `p + 1`, `p - q` and a cast to and fr
 | `p.f` | the field `f` of what `p` points at, without a `*` |
 | `p[i]` | the element `i` counted from `p`, of a `*T` that points into a run of `T` |
 | `alloc T { }` | a new `T` on the heap with the fields of the literal, as a `*T` |
-| `alloc(T, n)` | room for `n` values of `T` on the heap, as a `?*T` |
-| `free(p)` | gives the memory of `alloc` back |
+| `alloc [n]T` | `n` values of `T` on the heap, each with the default of `T`, as a `[]T` |
+| `delete(p)` | ends what `p` points at and gives the memory of `alloc` back |
 | `p as *U` | the same address as a pointer of another type, a view of the next section |
 | `p == q` | whether two pointers of one type point at the same place. Two class pointers compare their objects, as [chapter 9]({{% relref "09-classes" %}}) gives |
 
-`alloc T { }` never gives `none`: the program ends with a message when no memory is left. `alloc(T, n)` gives `none` then, so its result is tested or bound with `catch`.
+`alloc` never gives `none`: the program ends with a message when no memory is left. The count `n` is an `int` of the program and may be zero, which gives a slice of length 0. A negative count is a failed check of a dev build. A release build has no such check, and a negative count or one whose size passes 64 bits ends the program as memory that has run out.
 
-The memory of `alloc(T, n)` stands at the alignment of `T`. It comes from `anti_rt_alloc_aligned` of the runtime, which gives `none` for a count below zero and for one whose size passes 64 bits before it calls the allocator. `malloc` aligns to 16, and a type that `align(N)` raises above that takes its memory from the allocation of the platform, which `free` releases as well. On Windows that memory stands at 16, since the C library there has none above it that `free` releases.
+Every element of `alloc [n]T` holds the default of `T` before the program reads it: zero, `false`, `""`, `none`, an empty slice, or a struct or a class with the defaults of its fields. A `T` without a default is refused, and `alloc [n]?T` holds `n` times `none` in its place.
 
-The memory of `alloc(T, n)` is not written. Its elements hold what the allocator left there, and the program stores each before it reads it. One case differs. Where `T` is a class or owns something, the memory is zeroed. Every element then has a zero table until the program fills it.
-
-No check of the compiler, of dev mode or of `--memory-checks` finds an element that is read before it is written. The read gives the bytes the allocator left there, and the result differs from run to run. A loop that writes every element comes first.
+The memory of `alloc [n]T` stands at the alignment of `T`. It comes from `anti_rt_alloc_aligned` of the runtime. `malloc` aligns to 16, and a type that `align(N)` raises above that takes its memory from the allocation of the platform, which `free` of C releases as well. On Windows that memory stands at 16, since the C library there has none above it that `free` releases.
 
 ```anti
 fn main() -> int
 {
 	let n = 4;
-	let p = alloc(int, n) else {
-		return 1;
-	};
-	for i in 0..n {
-		p[i] = i * i;
+	let s = alloc [n]int;
+	for i in 1..n {
+		s[i] = i * i;
 	}
-	let v = p[n - 1];
-	free(p);
+	let v = s[0] + s[n - 1];
+	delete(s);
 	return v - 9;
 }
 ```
 
 A pointer has no arithmetic. `p + 1` and `q - p` are refused, a pointer does not convert to an integer or back, and `<` does not compare two pointers. `&p[i]` is the one form that moves a pointer.
 
-`free` takes memory that `alloc` gave. It runs no teardown. An object of a class that owns something ends with `delete(p)`, which [chapter 11]({{% relref "11-ownership" %}}) holds.
+`delete` takes memory that `alloc` gave: a `*T`, a `[]T` or a `str`. `delete` of `none` and of an empty slice does nothing. It runs the teardown of an object, which [chapter 11]({{% relref "11-ownership" %}}) holds. A slice of `alloc [n]T` of a class tears its elements down from the last to the first.
 
-The safety check `escaping-local` of [References to locals and uses after the end]({{% relref "11-ownership#references-to-locals-and-uses-after-the-end" %}}) refuses a pointer to a local that is returned or stored where it outlives the local. A read through a pointer after `free` or `delete` compiles and is an error of the program. `--memory-checks` reports it at run time.
+The safety check `escaping-local` of [References to locals and uses after the end]({{% relref "11-ownership#references-to-locals-and-uses-after-the-end" %}}) refuses a pointer to a local that is returned. It refuses one that is stored where it outlives the local. A read through a pointer after `delete` compiles and is an error of the program. `--memory-checks` reports it at run time.
 
 ```anti refused
 //! error: a reference to `x` is returned, and `x` ends at line
@@ -84,14 +80,23 @@ export fn make(x: int) -> *Point
 	return alloc Point { x: x, y: 0 };
 }
 
-export fn four(n: int) -> ?*int
+fn four(n: int) -> []int
 {
-	return alloc(int, n);
+	return alloc [n]int;
+}
+
+export fn first(n: int) -> int
+{
+	let s = four(n);
+	s[0] = n;
+	let v = s[0];
+	delete(s);
+	return v;
 }
 
 export fn drop(p: *Point)
 {
-	free(p);
+	delete(p);
 }
 
 export fn y_of(p: *Point) -> *int
@@ -122,18 +127,15 @@ fn main() -> int
 	let h = make(5);
 	h.x += 1;
 	*y_of(h) = 7;
-	let raw = four(4) else { return 1; };
-	for i in 0..4 {
-		raw[i] = i;
-	}
+	let raw = four(4);
 	raw[3] = 9;
 	let last = &raw[3];
 	let same = last == &raw[3];
-	io.println(f"n {n}, corner.y {corner.y}, nums[2] {nums[2]}, h {h.x} {h.y}, raw {at(raw, 0)} {at(raw, 3)}, same {same}");
+	io.println(f"n {n}, corner.y {corner.y}, nums[2] {nums[2]}, h {h.x} {h.y}, raw {at(&raw[0], 0)} {at(&raw[0], 3)}, same {same}");
 	io.println(f"sizes: *int {size_of(*int)}, ?*int {size_of(?*int)}, *Point {size_of(*Point)}, Point {size_of(Point)}");
-	free(raw);
+	delete(raw);
 	drop(h);
-	return 0;
+	return first(4) - 4;
 }
 ```
 
@@ -211,24 +213,33 @@ fn as_float(p: *int) -> *f64
 ```
 
 ```anti refused
-//! error: the value may be `none`, check it or use `?*T`
-fn one() -> *int
+//! error: `*int` has no default, write `alloc [n]?*int`
+fn pointers(n: int) -> []*int
 {
-	return alloc(int, 1);
+	return alloc [n]*int;
 }
 ```
 
 ```anti refused
-//! error: `free` needs a pointer, found `int`
+//! error: `delete` takes memory from `alloc`
+fn end()
+{
+	let n = 1;
+	delete(&n);
+}
+```
+
+```anti refused
+//! error: `delete` takes a pointer, a slice or a `str`, found `int`
 fn end(n: int)
 {
-	free(n);
+	delete(n);
 }
 ```
 
 ### How antic builds it
 
-A pointer is the type `ptr` of LLVM in both forms. `alloc T { }` is a call of `malloc` with the size of `T`, a test of the result and the stores of the literal. A type that `align(N)` raises above 16 takes its memory from `anti_rt_alloc_aligned` instead, with the same test, as `alloc(T, n)` below does.
+A pointer is the type `ptr` of LLVM in both forms. `alloc T { }` is a call of `malloc` with the size of `T`, a test of the result and the stores of the literal. A type that `align(N)` raises above 16 takes its memory from `anti_rt_alloc_aligned` instead, as `alloc [n]T` below does.
 
 ```llvm excerpt=ptrs target=linux-x86_64 mode=release
 define internal noundef nonnull ptr @make(i64 noundef %p0)
@@ -253,17 +264,20 @@ b2:
 - `b2` stores `x` at offset 0 and `y` at offset 8, and returns the address.
 - The result is `nonnull`, which the type `*Point` promises every caller.
 
-`alloc(T, n)` calls the runtime with the count, the size and the alignment, and tests nothing. The test is the caller's.
+`alloc [n]T` calls the runtime with the count, the size and the alignment, and tests nothing after it.
 
 ```llvm excerpt=ptrs target=linux-x86_64 mode=release
-  %v1 = tail call ptr @anti_rt_alloc_aligned(i64 %p0, i64 8, i64 16, i64 0)
-  ret ptr %v1
+define internal noundef i64 @first(i64 noundef returned %p0)
+b0:
+  %v1.i = tail call ptr @anti_rt_alloc_aligned(i64 %p0, i64 8, i64 16, i64 1)
+  tail call void @free(ptr %v1.i)
+  ret i64 %p0
 ```
 
 - `i64 8` is the size of an `int` and `i64 16` the alignment of `malloc`. A type that `align(N)` raises above 16 passes `N`, and the runtime then takes the memory of `posix_memalign` on macOS and Linux. Windows has no aligned memory that `free` gives back, so a Windows program gets the memory of `malloc` there, aligned to 16 alone.
-- The last argument asks for zeroed memory. A class takes it, so that an element not filled yet has a zero table. The runtime then calls `calloc`, or clears the aligned memory with `memset`.
-- The runtime multiplies, and a count below zero or a product past 64 bits gives `none` with no call of the allocator.
-- The call stays a call in a release build. A `malloc` in the program, whose memory goes to `free` alone, is one LLVM removes, and it takes the result as memory. The release build would then get memory where the dev build gets `none`.
+- The last argument asks for zeroed memory, which every default whose bytes are all zero takes. The runtime then calls `calloc`, or clears the aligned memory with `memset`. Any other default is written into each element by a loop after the call.
+- The runtime multiplies. A count below zero, a product past 64 bits and memory that has run out end the program with `anti_rt_out_of_memory`.
+- `delete(s)` of a slice whose elements need no teardown is a call of `free`. The store and the read of `s[0]` are gone, since LLVM knows the value.
 
 The other three functions of the example are one instruction each.
 
@@ -280,13 +294,13 @@ movq (%rdi,%rsi,8), %rax
 retq
 ```
 
-- `drop` is a jump to `free`. The disassembly of an object prints the jump without the name of its target.
+- `drop` is a jump to `free`, since a `Point` has no teardown. The disassembly of an object prints the jump without the name of its target.
 - `y_of` is `&p.y`: the address in `%rdi` plus the offset 8.
 - `at` is `p[i]`: one load at `p + i * 8`. No check stands before it in dev mode either, since a pointer has no length. On arm64 it is `ldr x0, [x0, x1, lsl #3]`.
 
-Dev mode adds nothing to a dereference, to `alloc` or to `free`, and a release build removes nothing.
+Dev mode adds nothing to a dereference, to `alloc T { }` or to `delete`. It adds the check of the count to `alloc [n]T`.
 
-Where it lives: the cases `EXPR_ALLOC` and `EXPR_FREE` of `lower_expr` in `src/antic/lower_expr.c`, and `lower_new_memory` of `src/antic/lower.c`. `anti_rt_out_of_memory` and `anti_rt_alloc_aligned` of `src/rt/mem.c`.
+Where it lives: the cases `EXPR_ALLOC` and `EXPR_DELETE` of `lower_expr` in `src/antic/lower_expr.c`, and `lower_new_memory` of `src/antic/lower.c`. `anti_rt_out_of_memory` and `anti_rt_alloc_aligned` of `src/rt/mem.c`.
 
 ### What it costs
 
@@ -297,9 +311,9 @@ Where it lives: the cases `EXPR_ALLOC` and `EXPR_FREE` of `lower_expr` in `src/a
 | `*p` and `p.f` | one load or store | the same |
 | `p[i]` | one load or store, no check | the same |
 | `alloc T { }` | one `malloc`, one compare, one branch, one store per field. Above an alignment of 16, one call of `anti_rt_alloc_aligned` in place of `malloc` | the same |
-| `alloc(T, n)` | one call of the runtime, one compare of the count, one multiplication, one `malloc` or `calloc`. Above an alignment of 16, `posix_memalign` on macOS and Linux | the same |
-| `free(p)` | one `free` | the same |
-| Checks inserted | none | none |
+| `alloc [n]T` | one check of the count, one call of the runtime, one multiplication, one `malloc` or `calloc`. Above an alignment of 16, `posix_memalign` on macOS and Linux. One store loop for a default that is not zero | the same without the check |
+| `delete(p)` without a teardown | one `free` | the same |
+| Checks inserted | one per `alloc [n]T` | none |
 | Atomic operations and locks | 0 | 0 |
 
 A program for Linux links statically against musl and takes mimalloc as its `malloc` and `free`. A program for macOS or Windows, and a Linux program that links against glibc, takes the allocator of that C library.
@@ -307,29 +321,28 @@ A program for Linux links statically against musl and takes mimalloc as its `mal
 The counts choose where a value lives and how the program reaches it.
 
 - A local lives in the frame and costs no call. It is the form for a value whose life is the block, and the check `escaping-local` keeps every pointer to it inside that life.
-- `alloc T { }` costs one `malloc` and one `free`, and is the form for a value that outlives the function that makes it. A class that owns something ends with `delete(p)` instead of `free`.
-- `alloc(T, n)` costs one call of the runtime beside the allocation and gives `none` where `alloc T { }` ends the program. It is the form for a run of values whose count is known at run time alone.
+- `alloc T { }` costs one `malloc` and one `free`, and is the form for a value that outlives the function that makes it.
+- `alloc [n]T` costs one call of the runtime beside the allocation. It is the form for a run of values whose count is known at run time alone.
 - A `*T` is 8 bytes and its index has no check in any mode. A `[]T` is 16 bytes and its index is checked in dev mode. A run of values that a function indexes travels as a slice, and a `*T` points at one value.
 
 ### Pitfalls
 
 For a Java programmer:
 
-- A pointer may outlive its object. A pointer to a local is wrong once the function returns, and a pointer to heap memory is wrong after `free`.
-- The memory of `alloc(T, n)` is not zeroed for numbers. Java zeroes every new array.
+- A pointer may outlive its object. A pointer to a local is wrong once the function returns, and a pointer to heap memory is wrong after `delete`.
+- `alloc [n]T` is `new T[n]` with the default of `T` in each element. A type without a default is refused, where Java fills an array with `null`.
 - `p == q` compares addresses, as `==` on two references does.
 
 For a C programmer:
 
 - `p + 1` does not compile. `&p[1]` is the next element, and `p[i]` reads any element.
 - A pointer does not convert to an integer, so no tag lives in the low bits of an address.
-- `alloc T { }` cannot give `none`, and the test for it is not written. `alloc(T, n)` can, and the checker demands the test.
+- `alloc` cannot give `none`, and no test for it is written.
 - `p.f` reaches a field through a pointer. No `->` exists.
 
 For a C++ programmer:
 
-- `alloc T { }` runs no `construct`, and `free(p)` runs no `destruct`. `alloc T(args)` and `delete(p)` of [chapter 9]({{% relref "09-classes" %}}) run them.
-- `free(p)` of an object that owns something leaks what it owns. `delete(p)` is the form with the teardown.
+- `delete` is one form for an object and for a slice. No `delete[]` exists, since the slice holds its length.
 - A `*T` is not a reference: it can be assigned again, and it is copied as an address.
 
 ## Slices and views
@@ -376,7 +389,7 @@ Rules say which two accesses may refer to the same memory once a view exists. A 
 - Two structs of which neither holds the other are kept apart, and so are an `int` and an `f64`.
 - A view used where it stands, through a local, a field or an element along one path, reaches any memory. The first example reads an `f32` as a `u32` this way.
 - A view passed on, as an argument, a result or a stored pointer, is a pointer of its own type. Its accesses follow the rules above.
-- Memory of `alloc` and of an allocator holds no type until a store gives it one.
+- Memory of `alloc` holds no type for the optimizer until a store gives it one.
 
 `as` between two class pointers of one chain, or to an interface, is no view. It is the checked conversion of [chapter 9]({{% relref "09-classes" %}}).
 
@@ -649,7 +662,7 @@ A slice passes in two registers on five targets and as a pointer to a copy of it
 For a Java programmer:
 
 - An array is a value. `let b = a;` copies every element, and a change of `b` leaves `a`.
-- A slice does not keep its elements alive. The checker refuses the `return` of a slice of a local array. A slice of memory of `alloc` is wrong after its `free`, and nothing refuses that.
+- A slice does not keep its elements alive. The checker refuses the `return` of a slice of a local array. A slice of memory of `alloc` is wrong after its `delete`, and nothing refuses that.
 - A part of a slice shares the elements. Java's `Arrays.copyOfRange` copies them, and `s[lo..hi]` refers to the originals.
 
 For a C programmer:
@@ -879,7 +892,7 @@ The counts choose the form of an access.
 - `for x in s` and `for x in &s` make no check in any mode, and are the form for a walk over every element.
 - `s[i]` costs a compare and a branch in dev mode and nothing in release. It is the form for an index that the program computes.
 - `--checks` keeps that compare in release, where the optimizer removes it from a loop whose range it proves. It is the form for a program whose input decides its indices and whose release build must stop rather than read other memory.
-- `p[i]` of a pointer is never checked. It suits an index into memory of C or of `alloc(T, n)` whose length the program holds elsewhere. A slice `[]T { ptr: p, len: n }` brings the check back for the cost of one more word.
+- `p[i]` of a pointer is never checked. It suits an index into memory of C whose length the program holds elsewhere. A slice `[]T { ptr: p, len: n }` brings the check back for the cost of one more word.
 
 ### Pitfalls
 
@@ -898,333 +911,6 @@ For a C++ programmer:
 - `s[i]` is `at()` in a dev build and `operator[]` in a release build, by the mode and not by the spelling.
 - No iterator is checked, since a walk makes no check. A collection that changes under a walk is found by the change check of [chapter 4]({{% relref "04-flow" %}}).
 
-## anti.mem and the allocator
-
-### What you know
-
-C has one allocator, `malloc` and `free`, and a program that wants another passes function pointers around by hand. C++ gives a container an allocator as a template argument, or a `std::pmr::memory_resource` at run time. Java has one heap, tuned from outside the program.
-
-### The feature
-
-`alloc` and `free` of the language are bound to the C library. A class or a function that lets its caller choose where memory comes from takes a `*anti.mem.Allocator` and asks it.
-
-`Allocator` is an abstract class with two functions.
-
-| Function | Contract |
-|---|---|
-| `alloc(size, align) -> ?*byte` | `size` bytes at an address that is a multiple of `align`, a power of two. A negative `size`, an `align` that is no power of two and memory that has run out give `none`. A `size` of zero gives an address that `free` takes |
-| `free(p)` | gives back memory that `alloc` of the same allocator gave. `none` does nothing |
-
-`anti.mem` holds two allocators, and a program writes its own by inheriting `Allocator`.
-
-- `LibcAllocator` is the allocator over the C library. A program takes the one that `mem.LibcAllocator.shared()` gives.
-- `ArenaAllocator(from, block)` hands out memory from blocks that it takes from the allocator `from`. Each block holds `block` bytes, or one larger request alone. A request at an alignment above 16 takes a block of its own. `free` of one allocation gives nothing back. `free_all()` gives back every block at once, and `destruct` gives back what is left.
-
-Memory goes back to the allocator that gave it. Memory of `LibcAllocator` goes back through its `free` and never through `free` of the language. Windows gives aligned memory back with a function of its own.
-
-The memory an allocator gives is raw bytes, a `?*byte`. The program views it as the type it stores there, `raw as *Point`. The memory is not zeroed. No class value is assigned into it, since a class value stays where it is made.
-
-The parts of the language and the library that allocate take an allocator in a form of their own.
-
-| Form | What it does |
-|---|---|
-| `delete(p, from)` | runs the teardown of `p`, gives every `own` field back to `from`, and then the object |
-| `Object.deserialize(input, from)` | takes the object, its strings and the objects it owns from `from` |
-| `builder.take_in(from)` | gives the text of an `anti.text.Builder` in memory of `from` |
-
-A module that writes `delete(p, from)` imports `anti.mem`.
-
-```anti
-//! name: pools
-import anti.io;
-import anti.text;
-import anti.mem;
-
-class Counting inherits mem.Allocator
-{
-	pub live: int = 0,
-	pub taken: int = 0,
-
-	concrete fn alloc(self, size: int, align: int) -> ?*byte
-	{
-		let p = mem.LibcAllocator.shared().alloc(size, align) else {
-			return none;
-		};
-		self.live += 1;
-		self.taken += 1;
-		return p;
-	}
-
-	concrete fn free(self, p: ?*byte)
-	{
-		if p != none {
-			self.live -= 1;
-		}
-		mem.LibcAllocator.shared().free(p);
-	}
-}
-
-struct Point { x: int, y: int }
-
-class Tag
-{
-	pub id: int = 0,
-
-	fn destruct(self)
-	{
-		io.println("  destruct tag");
-	}
-}
-
-fn point(from: *mem.Allocator, x: int) -> *Point
-{
-	let raw = from.alloc(size_of(Point), 8) else { io.exit(1); };
-	let p = raw as *Point;
-	p.x = x;
-	p.y = 0;
-	return p;
-}
-
-fn main() -> int
-{
-	let counting = Counting { };
-	let one = point(&counting, 1);
-	io.println(f"one {one.x}, live {counting.live}");
-	counting.free(one as ?*byte);
-	let tags = "{\"type\":\"pools.Tag\",\"id\":7}";
-	let t = Object.deserialize(tags, &counting);
-	if t == none {
-		return 1;
-	}
-	io.println(f"{t.type_name()}, live {counting.live}");
-	delete(t, &counting);
-	io.println(f"after delete: live {counting.live}");
-
-	let arena = mem.ArenaAllocator(&counting, 4096);
-	let sum = 0;
-	for i in 0..100 {
-		let p = point(&arena, i);
-		sum += p.x;
-	}
-	io.println(f"100 points: sum {sum}, blocks taken {counting.taken - 2}, live {counting.live}");
-	let big = arena.alloc(8000, 8) else { return 1; };
-	let wide = arena.alloc(64, 64) else { return 1; };
-	io.println(f"after two more: live {counting.live}");
-	let b = text.Builder { };
-	b.append("text in a block");
-	let s = b.take_in(&arena);
-	io.println(s);
-	arena.free_all();
-	io.println(f"after free_all: live {counting.live}");
-	io.println(f"sizes: ArenaAllocator {size_of(mem.ArenaAllocator)}, *Allocator {size_of(*mem.Allocator)}");
-	return 0;
-}
-```
-
-```text output
-one 1, live 1
-Tag, live 1
-  destruct tag
-after delete: live 0
-100 points: sum 4950, blocks taken 1, live 1
-after two more: live 3
-text in a block
-after free_all: live 0
-sizes: ArenaAllocator 56, *Allocator 8
-```
-
-- `Counting` hands every request on to the C library and counts the blocks it lent.
-- `Object.deserialize` makes the `Tag` in memory of `counting`. `delete(t, &counting)` runs its `destruct` and gives its memory back to `counting`.
-- The 100 points of 16 bytes come out of one block of 4096 bytes: `counting` saw one request.
-- The request for 8000 bytes is larger than a block, and the request at an alignment of 64 is above 16. Each takes a block of its own, so three blocks are live.
-- The text of the builder lands in a block, and `free_all()` gives all three back. No `free` is written for a point, for `big`, for `wide` or for the text.
-
-The checker refuses each of the following.
-
-```anti refused
-//! error: `Allocator` is abstract and has no complete value, and a literal needs one
-import anti.mem;
-
-fn make() -> int
-{
-	let a = mem.Allocator { };
-	return 0;
-}
-```
-
-```anti refused
-//! error: expected `?*int`, found `?*byte`
-import anti.mem;
-
-fn ints(from: *mem.Allocator) -> ?*int
-{
-	return from.alloc(8, 8);
-}
-```
-
-```anti refused
-//! error: expected `?*byte`, found `*int`
-import anti.mem;
-
-fn back(from: *mem.Allocator, p: *int)
-{
-	from.free(p);
-}
-```
-
-```anti refused
-//! error: a class value cannot be copied, pass `&x`
-import anti.mem;
-
-fn two(from: *mem.Allocator) -> int
-{
-	let a = mem.ArenaAllocator(from, 4096);
-	let b = a;
-	return 0;
-}
-```
-
-```anti refused
-//! error: `Half` lacks `concrete fn free`
-import anti.mem;
-
-class Half inherits mem.Allocator
-{
-	concrete fn alloc(self, size: int, align: int) -> ?*byte
-	{
-		return none;
-	}
-}
-
-fn main() -> int
-{
-	let h = Half { };
-	return 0;
-}
-```
-
-### How antic builds it
-
-An allocator is an object, and `from.alloc(size, align)` is a dispatch through its table. The functions `alloc` and `free` are the first two of `Allocator`. They take the entries 5 and 6, after the descriptor and the four functions of the root.
-
-```ir excerpt=pools target=linux-x86_64 mode=dev
-    %3 = load ptr %0 !table
-    %4 = eq i8 %3, 0
-    branch %4, b1, b2
-b1:
-    %5 = addr @pools.25
-    call void @anti_rt_table_unset(%5, 9)
-    unreachable
-b2:
-    %6 = mul i64 5, size_of ptr
-    %7 = ptradd %3, %6
-    %8 = load ptr %7 !entry
-    %9 = call ptr %8 via @pools.fn.1(%0, size_of pools.Point, 8) table @anti.mem.Allocator.descriptor:written 5
-```
-
-- `%0` is the allocator, and `%3` its table pointer.
-- The test for a zero table is the check of a dispatch in dev mode, which [chapter 9]({{% relref "09-classes" %}}) holds. A release build drops it.
-- `5` times the size of a pointer is the offset of the entry, and `%8` is the function it holds.
-- The call passes the allocator, the size of a `Point` as a symbol and the alignment 8.
-
-The release code of `ArenaAllocator.alloc` shows the same dispatch, where it asks `from` for a new block.
-
-```llvm excerpt=pools target=linux-x86_64 mode=release
-  %v40.i = load ptr, ptr %v38.i, align 8
-  %v42.i = getelementptr i8, ptr %v40.i, i64 40
-  %v44.i = load ptr, ptr %v42.i, align 8
-  %v49.i = tail call ptr %v44.i(ptr nonnull %v38.i, i64 %spec.select11.i, i64 %1)
-```
-
-40 is 5 times 8. The call is indirect, since three classes of the program implement `Allocator`.
-
-A request that fits the head block of an `ArenaAllocator` makes no call in a release build. `alloc` rounds the used count up to the alignment, compares with the limit, adds the size and returns the address. A request that does not fit takes a new head block from `from`. The room left in the old head block is not handed out again.
-
-```llvm excerpt=pools target=linux-x86_64 mode=release
-define internal noundef ptr @anti.mem.ArenaAllocator.alloc(
-b0:
-  %v1.i = icmp sgt i64 %p1, -1
-  %v7.i = icmp sgt i64 %p2, 0
-...
-  %v18.i = icmp samesign ult i64 %0, 2
-...
-  %v10.not = icmp eq ptr %v8, null
-...
-  %v6.i = srem i64 %v17, %p2
-  %v8.i = icmp eq i64 %v6.i, 0
-...
-  %v34.not = icmp sgt i64 %spec.select.i11, %v31
-  %v73 = sub i64 %v31, %spec.select.i11
-  %v76.not = icmp sgt i64 %p1, %v73
-...
-  %v49.not = icmp sgt i64 %p2, %v46
-```
-
-- The first three compares test the arguments. The size is zero or more, the alignment is above zero, and the alignment has at most one bit set. `%0` is the count of its bits.
-- `%v10.not` tests the head block for `none`.
-- `srem` is the remainder of the used count by the alignment, and `%v8.i` tests it for zero.
-- `%v34.not` compares the padding with the room left, and `%v76.not` the size with the room after the padding.
-- `%v49.not` compares the alignment with the alignment of the head block.
-
-The path that fits therefore runs one remainder and eight compares. The functions `valid` and `padding` of `anti.mem` are inlined here, as the `.i` at the end of a name says. A dev build compiles `anti.mem` in dev mode as well. Its `alloc` calls `valid` and `padding` as functions and checks the divisor and each of its additions and subtractions for overflow.
-
-`LibcAllocator.alloc` calls `anti_rt_mem_alloc`, which calls `posix_memalign` on macOS and Linux and `_aligned_malloc` on Windows.
-
-`delete(t, &counting)` is the call `anti_rt_delete_from(t, descriptor, from)`.
-
-```ir excerpt=pools target=linux-x86_64 mode=dev
-    call void @anti_rt_delete_from(%29, %47, %0)
-```
-
-The runtime runs the teardown of the object with `from` as its second argument. The teardown hands each `own` field to `anti_rt_give(from, p)`, as the excerpt of `Sprite.destroy` in [chapter 11]({{% relref "11-ownership" %}}) shows. `anti_rt_give` calls entry 6 of the table of `from`, its `free`. A null `from` stands for the C library and calls `free`.
-
-Where it lives: `Allocator`, `LibcAllocator` and `ArenaAllocator` of `src/std/anti/mem.anti`. `anti_rt_mem_alloc` and `anti_rt_mem_free` of `src/rt/mem.c`. `anti_rt_give` and `anti_rt_delete_from` of `src/rt/object.c`, and `ANTI_ENTRY_ALLOC` and `ANTI_ENTRY_FREE` of `src/rt/object.h`.
-
-### What it costs
-
-| Cost | Dev | Release |
-|---|---|---|
-| Bytes of a `*Allocator` | 8 | 8 |
-| Bytes of an `ArenaAllocator` | 56 | 56 |
-| `from.alloc` and `from.free` | two loads, one indirect call, one test for a zero table | two loads, one indirect call |
-| `ArenaAllocator.alloc` that fits | two calls, of `valid` and `padding`, one remainder, eight compares and the overflow checks of dev mode | one remainder, eight compares, no call |
-| `ArenaAllocator.alloc` that does not fit | one `alloc` of `from` | the same |
-| `ArenaAllocator.free` | an empty function | the same |
-| `free_all()` | one `free` of `from` per block | the same |
-| Bytes of a block the allocator uses itself | 8, the link to the next block, and the padding to the alignment of the request that took the block | the same |
-| Locks and atomic operations | 0 | 0 |
-
-An `ArenaAllocator` is not thread-safe: `alloc` reads and writes its fields without a lock. `LibcAllocator` is as thread-safe as the C library.
-
-The 100 points of the example cost one call into `counting` in place of 100, and no call to give them back one by one.
-
-The counts choose the source of memory.
-
-- `alloc` and `free` of the language call the C library directly, with no table and no indirect call. They are the form for code that has no reason to let its caller choose.
-- A `*Allocator` parameter adds two loads and an indirect call to each request. It is the form for a library or a collection whose caller decides where memory comes from.
-- `ArenaAllocator` serves a request that fits with a remainder and eight compares in release, and gives everything back with one `free` per block. It is the form for many short-lived values that end together, such as the values of one request or one frame. A value that must outlive the others goes elsewhere, since nothing is given back one by one.
-- A class of the program that inherits `Allocator` is the form for memory with rules of its own. `Counting` keeps a count of what is live.
-
-### Pitfalls
-
-For a Java programmer:
-
-- Memory of an `ArenaAllocator` is freed all at once. A pointer into a block is wrong after `free_all()`, and nothing reports it.
-- An allocator is passed by its address. It is an object like any other, and the program keeps it alive as long as its memory is used.
-
-For a C programmer:
-
-- `free(p)` of the language on memory of an `Allocator` is wrong. The memory goes back through `from.free(p)`.
-- The memory of `alloc(size, align)` is not zeroed.
-- A request above the block size works. It takes a block of its own, as large as the request and the link, which becomes the head block. The room left in the block before it is not handed out again.
-
-For a C++ programmer:
-
-- The allocator is no part of a type. A `List<int>` over one allocator has the same type as one over another.
-- `delete(p, from)` gives every `own` field back to `from`. An object whose parts came from different allocators cannot be deleted in one call.
-- `=` to an `own` field frees nothing. An object whose `own` memory came from an allocator ends the old value with `delete(o.f, from)` before the `=`.
-- `ArenaAllocator` runs no teardown of what stands in its blocks. `delete(p, from)` runs it, and `free_all()` then gives back the memory.
-
 ## --memory-checks
 
 ### What you know
@@ -1235,10 +921,11 @@ AddressSanitizer of clang and gcc instruments a C or C++ program. It reports a u
 
 `--memory-checks` builds a program that reports memory errors while it runs. `anti run` and `anti test` build with the checks in dev mode, and `--no-memory-checks` turns them off there. `anti build` and `antic` add them with `--memory-checks`. A release build of `anti` has none, and `--release` with `--memory-checks` is refused with "a release build has no memory checks".
 
-A checked program reports four kinds of error.
+A checked program reports five kinds of error.
 
-- A read or a write of heap memory after its `free`.
-- A second `free` of one block.
+- A read or a write of heap memory after its `delete`.
+- A second `delete` of one block.
+- A `delete` of an address inside a block, such as a field of an object or a later part of a slice.
 - A read or a write outside a heap block.
 - At exit, the heap blocks that the leak checker of AddressSanitizer finds lost, each with the place that allocated it. The Windows runtime reports no leaks.
 
@@ -1247,9 +934,9 @@ A report ends the program with status 1, whatever status the program gives. `ant
 ```anti
 fn stale() -> int
 {
-	let p = alloc(int, 4) else { return 0; };
+	let p = &(alloc [4]int)[0];
 	p[0] = 7;
-	free(p);
+	delete(p);
 	return p[0];
 }
 ```
@@ -1263,7 +950,7 @@ READ of size 8 at 0x603000001c90 thread T0
     #1 0x000104b8897c in main.main main.anti:13
 ```
 
-The report goes on with the place of the `free`, at line 7, and the place of the `alloc`, at line 5.
+The report goes on with the place of the `delete`, at line 7, and the place of the `alloc`, at line 5.
 
 The checks cover memory of the heap. An access to a local or to a global carries no check. The option therefore does not find an index past the end of a local array, which the bounds check of dev mode finds. Nor does it find a read through a pointer to a local whose block has ended, which `escaping-local` refuses where one function shows it.
 
@@ -1297,12 +984,13 @@ export fn local(i: int) -> int
 
 fn main() -> int
 {
-	let p = alloc(int, 4) else { return 1; };
+	let s = alloc [4]int;
+	let p = &s[0];
 	for i in 0..4 {
 		write(p, i, i * i);
 	}
 	io.println(f"read {read(p, 3)}, local {local(2)}");
-	free(p);
+	delete(p);
 	return 0;
 }
 ```
@@ -1389,7 +1077,7 @@ Where it lives: `memcheck_declare` and the pass over each function in `src/antic
 |---|---|---|
 | A load or a store through a pointer | one instruction | one call of `__asan_loadN` or `__asan_storeN` before it |
 | A load or a store of a local or a global | one instruction | the same |
-| `alloc` and `free` | the C library | those of the AddressSanitizer runtime |
+| `alloc` and `delete` | the C library | those of the AddressSanitizer runtime |
 | The link of a release build | full LTO of the program and the runtime | no LTO, unless `--lto` asks for it. A macOS target refuses `--lto` with the option |
 | Checks of dev mode | by the mode | by the mode, unchanged |
 

@@ -3,7 +3,6 @@
 //! the message.
 
 import anti.lang;
-import anti.mem;
 import anti.text;
 
 class Point
@@ -91,18 +90,6 @@ class Page
 class Sheet
 {
 	concrete fn serialize(self, out: *Point)
-	{
-	}
-}
-
-class Quiet inherits mem.Allocator
-{
-	concrete fn alloc(self, size: int, align: int) -> ?*byte
-	{
-		return none;
-	}
-
-	concrete fn free(self, p: int)
 	{
 	}
 }

@@ -22,6 +22,6 @@ fn main() -> int
 	let s = text.format(f"type_args: {b.type_args()} {p.type_args()}");
 	delete(p);
 	io.println(s);
-	free(s.ptr);
+	delete(s);
 	return 0;
 }

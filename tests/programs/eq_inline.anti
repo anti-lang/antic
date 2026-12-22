@@ -59,6 +59,6 @@ fn main() -> int
 	printf("struct %d %d %d %d %d\n".ptr, b(a == same), b(a == at),
 		b(a == label), b(a == corner), b(a == end));
 
-	free(ab.ptr);
+	delete(ab);
 	return 0;
 }

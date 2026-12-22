@@ -6,22 +6,20 @@ import anti.c;
 
 extern fn printf(format: ?*byte, ...) -> c.int;
 
-class Box<T>
+class Box<T: Default>
 {
 	pub own items: []T,
 	pub count: int = 0,
 
 	pub fn make(n: int, fill: T) -> *Box<T>
 	{
-		let room = alloc(T, n) else {
-			return alloc Box<T> { items: []T { ptr: none, len: 0 } };
-		};
+		let room = alloc [n]T;
 		let i = 0;
 		while i < n do {
 			room[i] = fill;
 			i += 1;
 		}
-		return alloc Box<T> { items: []T { ptr: room, len: n }, count: n };
+		return alloc Box<T> { items: room, count: n };
 	}
 
 	pub fn twice(self) -> *Box<T>

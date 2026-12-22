@@ -36,7 +36,7 @@ fn main() -> int
 {
 	printf("Outer size %d align %d\n".ptr, size_of(anon.Outer) as c.int,
 		(size_of(BoxOuter) - size_of(anon.Outer)) as c.int);
-	let v0 = alloc(anon.Outer, 1) else { return 1; };
+	let v0 = &(alloc [1] ?anon.Outer)[0] as *byte as *anon.Outer;
 	clear(v0 as *byte, size_of(anon.Outer));
 	v0.a = 1;
 	dump("Outer.a", v0 as *byte, size_of(anon.Outer));
@@ -49,6 +49,6 @@ fn main() -> int
 	clear(v0 as *byte, size_of(anon.Outer));
 	v0.z = 1;
 	dump("Outer.z", v0 as *byte, size_of(anon.Outer));
-	free(v0);
+	delete(v0);
 	return 0;
 }

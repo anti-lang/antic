@@ -48,7 +48,7 @@ fn main() -> int
 			"22" => printf("twenty-two\n".ptr),
 			else => printf("other %d\n".ptr, n as c.int)
 		}
-		free(s.ptr);
+		delete(s);
 	}
 	return 0;
 }

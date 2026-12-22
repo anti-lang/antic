@@ -42,20 +42,20 @@ fn main() -> int
 {
 	printf("FnBits size %d align %d\n".ptr, size_of(functions.FnBits) as c.int,
 		(size_of(BoxFnBits) - size_of(functions.FnBits)) as c.int);
-	let v0 = alloc(functions.FnBits, 1) else { return 1; };
+	let v0 = &(alloc [1] ?functions.FnBits)[0] as *byte as *functions.FnBits;
 	clear(v0 as *byte, size_of(functions.FnBits));
 	v0.one = 1;
 	dump("FnBits.one", v0 as *byte, size_of(functions.FnBits));
 	clear(v0 as *byte, size_of(functions.FnBits));
 	v0.three = 1;
 	dump("FnBits.three", v0 as *byte, size_of(functions.FnBits));
-	free(v0);
+	delete(v0);
 	printf("FnHolder size %d align %d\n".ptr, size_of(functions.FnHolder) as c.int,
 		(size_of(BoxFnHolder) - size_of(functions.FnHolder)) as c.int);
-	let v1 = alloc(functions.FnHolder, 1) else { return 1; };
+	let v1 = &(alloc [1] ?functions.FnHolder)[0] as *byte as *functions.FnHolder;
 	clear(v1 as *byte, size_of(functions.FnHolder));
 	v1.grid[0][0] = 1;
 	dump("FnHolder.grid", v1 as *byte, size_of(functions.FnHolder));
-	free(v1);
+	delete(v1);
 	return 0;
 }

@@ -37,6 +37,6 @@ fn main() -> int
 	}
 	let s = text.format(f"{cs[1]}{cs[2]}");
 	say(f"{s.len} {text.char_count(s)}");
-	free(s.ptr);
+	delete(s);
 	return 0;
 }

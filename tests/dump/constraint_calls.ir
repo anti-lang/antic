@@ -67,7 +67,7 @@ b0:
     %5 = call i64 %4 via @constraint_calls.fn.0(%0) table @constraint_calls.Shape.descriptor:written 5
     ret i64 %5
 }
-fn constraint_calls.Shape.destroy(%0: ptr, %1: ptr) {
+fn constraint_calls.Shape.destroy(%0: ptr) {
 b0:
     ret
 }

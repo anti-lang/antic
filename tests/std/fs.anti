@@ -53,7 +53,7 @@ fn listed(name: str) -> bool may fail
 {
 	let names = try fs.list(".");
 	let found = holds(names, name);
-	free(names.ptr);
+	delete(names);
 	return found;
 }
 
@@ -141,7 +141,7 @@ fn run() may fail
 	if !holds(names, ".") && !holds(names, "..") {
 		io.println("no dot entries");
 	}
-	free(names.ptr);
+	delete(names);
 
 	try fs.rename(FIRST, SECOND);
 	let first = try listed(FIRST);

@@ -18,7 +18,7 @@ fn show(label: str, text: str)
 {
 	printf("%.*s [%.*s]\n".ptr, label.len as c.int, label.ptr,
 		text.len as c.int, text.ptr);
-	free(text.ptr);
+	delete(text);
 }
 
 fn bracket(m: Match) -> str

@@ -29,7 +29,7 @@ fn main() -> int
 		return 1;
 	};
 	io.println(replaced);
-	free(replaced.ptr);
+	delete(replaced);
 	let all = regex.find_all("a1b22c333", r) catch e {
 		io.println(e.message);
 		return 1;

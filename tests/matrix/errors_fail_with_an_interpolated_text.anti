@@ -15,7 +15,7 @@ fn check(n: int) may fail
 {
 	if n > 10 {
 		let msg = text.format(f"value {n} is above 10");
-		defer free(msg.ptr);
+		defer delete(msg);
 		fail msg;
 	}
 }

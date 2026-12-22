@@ -50,7 +50,7 @@ struct Ranked
 fn show(s: str)
 {
 	printf("%.*s\n".ptr, s.len as c.int, s.ptr);
-	free(s.ptr);
+	delete(s);
 }
 
 /// Print `label` and the elements of `l`.
@@ -58,7 +58,7 @@ fn row(label: str, l: *List<int>)
 {
 	let t = l.to_text();
 	printf("%.*s: %.*s\n".ptr, label.len as c.int, label.ptr, t.len as c.int, t.ptr);
-	free(t.ptr);
+	delete(t);
 }
 
 fn fill(l: *List<int>, n: int)

@@ -24,11 +24,10 @@ struct kind_info {
     enum category category;
 };
 
-/* DESIGN: the words are the 41 of L-10 of docs/v2-spec.md and two words
-   of v1 that a later step of sprint 2 of v2 removes with their forms:
-   `free` in D13 and `here` with the errors of E-9. Each is a name from its
-   step on. The contextual words of L-11 are identifiers here, and the
-   parser reads each in its one place. */
+/* DESIGN: the words are the 41 of L-10 of docs/v2-spec.md and `here` of
+   v1, which a later step of sprint 2 of v2 removes with the errors of E-9.
+   It is a name from that step on. The contextual words of L-11 are
+   identifiers here, and the parser reads each in its one place. */
 static const struct kind_info kinds[TOKEN_KIND_COUNT] = {
     [TOKEN_AS] = {"as", CAT_KEYWORD},
     [TOKEN_BREAK] = {"break", CAT_KEYWORD},
@@ -51,7 +50,6 @@ static const struct kind_info kinds[TOKEN_KIND_COUNT] = {
     [TOKEN_FALSE] = {"false", CAT_KEYWORD},
     [TOKEN_NONE] = {"none", CAT_KEYWORD},
     [TOKEN_ALLOC] = {"alloc", CAT_KEYWORD},
-    [TOKEN_FREE] = {"free", CAT_KEYWORD},
     [TOKEN_SIZE_OF] = {"size_of", CAT_KEYWORD},
     [TOKEN_SELF] = {"self", CAT_KEYWORD},
     [TOKEN_ABSTRACT] = {"abstract", CAT_KEYWORD},

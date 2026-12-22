@@ -27,7 +27,7 @@ fn main() -> int
 	let w = Wrapper { account: a };
 	let v = Wrapper { account: b };
 	let wrapped = w == v;
-	free(a);
-	free(b);
+	delete(a);
+	delete(b);
 	return 0;
 }

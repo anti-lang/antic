@@ -41,7 +41,7 @@ fn main() -> int
 		yield -1;
 	};
 	show("match limit", n, long);
-	free(long.ptr);
-	free(data.ptr);
+	delete(long);
+	delete(data);
 	return 0;
 }

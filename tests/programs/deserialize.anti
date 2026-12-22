@@ -2,7 +2,6 @@
 //! the module that links writes. The test `program_deserialize_dev` builds this
 //! program in dev mode as well.
 import anti.c;
-import anti.mem;
 
 extern fn printf(fmt: ?*byte, ...) -> c.int;
 
@@ -14,13 +13,11 @@ class Point
 
 fn main() -> int
 {
-	let arena = mem.ArenaAllocator(mem.LibcAllocator.shared(), 256);
-	let o: ?*Object = Object.deserialize("{\"type\":\"deserialize.Point\",\"x\":7}",
-		&arena);
+	let o: ?*Object = Object.deserialize("{\"type\":\"deserialize.Point\",\"x\":7}");
 	let p = o as? *Point else {
 		return 1;
 	};
 	printf("%d %d\n".ptr, p.x as c.int, p.y as c.int);
-	arena.free_all();
+	delete(o);
 	return 0;
 }

@@ -1,8 +1,7 @@
-//! Memory of the runtime that runs out where a program asks for it. `alloc(T,
-//! n)` of a type aligned above 16 gives `none`, which the program handles. So
-//! does `alloc(T, n)` of any other type. A case of `faults_memory.faults`
-//! refuses one allocation, through the variable `ANTI_FAULT` of
-//! `src/rt/fault.h`.
+//! Memory that runs out ends the program with one line, for `alloc [n]T` of a
+//! type aligned above 16, of a type whose defaults are zero and of one whose
+//! defaults are not. A case of `faults_memory.faults` refuses one allocation,
+//! through the variable `ANTI_FAULT` of `src/rt/fault.h`.
 
 import anti.c;
 
@@ -10,24 +9,25 @@ extern fn printf(format: ?*byte, ...) -> c.int;
 
 struct Wide align(64)
 {
-	a: u8,
+	a: u8 = 0,
+}
+
+struct Named
+{
+	name: str = "none",
 }
 
 fn main() -> int
 {
-	let wide = alloc(Wide, 2) else {
-		printf("no wide room\n".ptr);
-		return 0;
-	};
-	printf("wide\n".ptr);
-	free(wide);
-	let room = alloc(i32, 2) else {
-		printf("no room\n".ptr);
-		return 0;
-	};
+	let wide = alloc [2]Wide;
+	printf("wide %d\n".ptr, wide.len as c.int);
+	delete(wide);
+	let room = alloc [2]i32;
 	room[0] = 4;
-	room[1] = 5;
 	printf("room %d\n".ptr, room[0] + room[1]);
-	free(room);
+	delete(room);
+	let names = alloc [2]Named;
+	printf("%s\n".ptr, names[1].name.ptr);
+	delete(names);
 	return 0;
 }

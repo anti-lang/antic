@@ -28,22 +28,12 @@ extern fn anti_rt_element_serialize(out: ?*text.Builder, bytes: ?*byte,
 extern fn anti_rt_element_text(out: ?*text.Builder, bytes: ?*byte,
 	arg: ?*byte);
 extern fn anti_rt_arg_is_str(arg: ?*byte) -> c.int;
-extern fn anti_rt_out_of_memory_for(count: int, size: int) -> never;
 
 /// The number of elements a collection makes room for at its first change.
 const FIRST_CAPACITY: int = 8;
 
 /// The depth of a collection in its chain of descriptors, the root at 0.
 const TYPE_DEPTH: int = 1;
-
-/// Room for `n` values of type `T`. The program stops when memory runs out.
-fn room_for<T>(n: int) -> *T
-{
-	let made = alloc(T, n) else {
-		anti_rt_out_of_memory_for(n, size_of(T));
-	};
-	return made;
-}
 
 /// The changes of a collection that nothing changed yet.
 const UNCHANGED: lang.Changes = lang.Changes {
@@ -212,7 +202,7 @@ pub class List<T>
 	///
 	/// A number stands as it is, a `str` and a `char` as a quoted string, and a
 	/// class as its own `to_text`. The text is memory of its own from the C
-	/// library, which `free(s.ptr)` returns.
+	/// library, which `delete(s)` returns.
 	concrete fn to_text(self) -> str
 	{
 		/* DESIGN: `to_text` and `serialize` of the collections stay until
@@ -257,19 +247,19 @@ pub class List<T>
 		if self.room > 0 {
 			room = 2 * self.room;
 		}
-		let made = room_for<T>(room);
+		let made = lang.room_for<T>(room);
 		if self.used > 0 {
 			memmove(made as ?*byte, self.data as ?*byte,
 				(self.used * size_of(T)) as c.size_t);
 		}
-		free(self.data);
+		delete(self.data as ?*byte);
 		self.data = made;
 		self.room = room;
 	}
 
 	fn destruct(self)
 	{
-		free(self.data);
+		delete(self.data as ?*byte);
 	}
 }
 
@@ -603,9 +593,9 @@ struct Table<E>
 	/// Give back the memory of the table.
 	fn close(self)
 	{
-		free(self.entries);
-		free(self.hashes);
-		free(self.buckets);
+		delete(self.entries as ?*byte);
+		delete(self.hashes);
+		delete(self.buckets);
 	}
 
 	/// Write the position `at` of the marked hash `h` into its bucket.
@@ -658,15 +648,13 @@ struct Table<E>
 		while bucket_count < 2 * n do {
 			bucket_count *= 2;
 		}
-		let entries = room_for<E>(n);
-		let hashes = room_for<u64>(n);
-		let buckets = room_for<u64>(2 * bucket_count);
-		memset(buckets as ?*byte, 0,
-			(2 * bucket_count * size_of(u64)) as c.size_t);
+		let entries = lang.room_for<E>(n);
+		let hashes = alloc [n]u64;
+		let buckets = alloc [2 * bucket_count]u64;
 		let old = *self;
 		self.entries = entries;
-		self.hashes = hashes;
-		self.buckets = buckets;
+		self.hashes = hashes.ptr;
+		self.buckets = buckets.ptr;
 		self.room = n;
 		self.bucket_count = bucket_count;
 		self.used = 0;
@@ -808,7 +796,7 @@ pub class Map<K: eq + hash, V>
 
 	/// The entries as text, `{"Ann": 41, "Bob": 30}`, each key and value as
 	/// `to_text` of a list writes an element. The text is memory of its own
-	/// from the C library, which `free(s.ptr)` returns.
+	/// from the C library, which `delete(s)` returns.
 	concrete fn to_text(self) -> str
 	{
 		let out = text.Builder { };

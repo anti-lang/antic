@@ -1,0 +1,4 @@
+generics_default_constraint_refusals.anti:12:9: error: `T` has no default, constrain it with `Default`
+generics_default_constraint_refusals.anti:22:9: error: `T` has no default, which `fresh` needs for `T`
+generics_default_constraint_refusals.anti:27:10: error: `*int` has no default, which `fresh` needs for `T`
+generics_default_constraint_refusals.anti:28:10: error: `Point` has no default, which `fresh` needs for `T`

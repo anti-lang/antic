@@ -91,11 +91,11 @@ fn patterns()
 	let v = "version: 1.10.1".to_bytes();
 	let n = v.patch(re"version: \d+\.\d+\.(\d+)", b"2");
 	show("version", n, v);
-	free(v.ptr);
+	delete(v);
 	let w = "version: 1.10.10".to_bytes();
 	n = w.patch(re"version: \d+\.\d+\.(\d+)", b"2");
 	show("longer span", n, w);
-	free(w.ptr);
+	delete(w);
 	let rows = "a=11 b=22 c=33 d=44".to_bytes();
 	n = rows.patch(re"\w=\d\d", b"#", 0, 1, 2);
 	show("first two", n, rows);
@@ -124,7 +124,7 @@ fn patterns()
 		yield -1;
 	};
 	show("unchanged", n, rows);
-	free(rows.ptr);
+	delete(rows);
 }
 
 fn compiled()
@@ -155,7 +155,7 @@ fn compiled()
 		yield -1;
 	};
 	show("unchanged", n, data);
-	free(data.ptr);
+	delete(data);
 }
 
 fn main() -> int

@@ -1,6 +1,6 @@
 direct_imports.anti:11:8: error: `lang` is already declared
-direct_imports.anti:12:29: error: `anti.mem` has no public item `Block`
-direct_imports.anti:12:36: error: `anti.mem` has no public item `Missing`
+direct_imports.anti:12:19: error: `anti.math` has no public item `Block`
+direct_imports.anti:12:26: error: `anti.math` has no public item `Missing`
 direct_imports.anti:13:20: error: `Error` of `anti.regex` clashes with `Error` of `anti.lang`
 direct_imports.anti:13:27: error: `anti.regex` has no public item `Regex`
 direct_imports.anti:14:28: error: `Builder` of `anti.text` is listed twice

@@ -383,7 +383,7 @@ fn main() -> int
 		printf("nested %d %d\n".ptr, k as c.int, outer.go(e, k) as c.int);
 	}
 	printf("objects %d %d\n".ptr, made as c.int, gone as c.int);
-	free(e);
+	delete(e);
 	delete(task);
 	return 0;
 }

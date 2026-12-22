@@ -77,22 +77,18 @@ pub fn gen_alloc_of_a_literal<T>(x: T) -> *Slot<T>
 	return alloc Slot<T> { held: x };
 }
 
-pub fn run_alloc_of_many(k: int) -> ?*int
+pub fn run_alloc_of_many(k: int) -> []int
 {
-	let q = alloc(int, 3) else {
-		return none;
-	};
+	let q = alloc [3]int;
 	q[0] = k;
 	q[1] = k + 1;
 	q[2] = k + 2;
 	return q;
 }
 
-pub fn gen_alloc_of_many<T>(x: T) -> ?*T
+pub fn gen_alloc_of_many<T: Default>(x: T) -> []T
 {
-	let q = alloc(T, 2) else {
-		return none;
-	};
+	let q = alloc [2]T;
 	q[1] = x;
 	return q;
 }
@@ -110,15 +106,15 @@ pub fn gen_alloc_with_arguments<T>(x: T, k: int) -> int
 	return n;
 }
 
-pub fn run_free(q: ?*int) -> int
+pub fn run_delete_slice(q: []int) -> int
 {
-	free(q);
+	delete(q);
 	return 1;
 }
 
-pub fn gen_free<T>(q: ?*T) -> int
+pub fn gen_delete_slice<T>(q: []T) -> int
 {
-	free(q);
+	delete(q);
 	return 1;
 }
 

@@ -6,7 +6,6 @@
 //! text cut off at any byte is refused. Each line prints what came back, or
 //! `refused`.
 import anti.io;
-import anti.mem;
 import anti.text;
 
 struct Point
@@ -39,17 +38,15 @@ class Named
 /// Read input and print the text of the object it gives, or `refused`.
 fn read(c: *text.Builder, input: str)
 {
-	let arena = mem.ArenaAllocator(mem.LibcAllocator.shared(), 1024);
-	let back = Object.deserialize(input, &arena);
+	let back = Object.deserialize(input);
 	if back == none {
 		io.println("refused");
-		arena.free_all();
 		return;
 	}
 	c.clear();
 	back.serialize(c);
 	io.println(c.text());
-	arena.free_all();
+	delete(back);
 }
 
 /// Read the text of a `Named` whose name is the bytes before, the byte b and
@@ -72,11 +69,11 @@ fn cut(whole: str)
 	let accepted = 0;
 	let n = 0;
 	while n < whole.len do {
-		let arena = mem.ArenaAllocator(mem.LibcAllocator.shared(), 1024);
-		if Object.deserialize(text.slice(whole, 0, n), &arena) != none {
+		let back = Object.deserialize(text.slice(whole, 0, n));
+		if back != none {
 			accepted += 1;
 		}
-		arena.free_all();
+		delete(back);
 		n += 1;
 	}
 	let b = text.Builder { };

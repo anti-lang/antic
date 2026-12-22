@@ -70,7 +70,7 @@ fn lose_after_lines()
 fn free_hidden()
 {
 	let a = Address { bits: turned ^ -1 };
-	free(a.cell);
+	delete(a.cell);
 }
 
 fn hide()
@@ -91,7 +91,7 @@ fn main(args: []str) -> int
 		"reading" => lose_while_reading(),
 		"large" => lose_after_lines(),
 		"at_exit" => hide(),
-		else => free(made()),
+		else => delete(made()),
 	}
 	io.print("printed before the end");
 	switch args[1] {

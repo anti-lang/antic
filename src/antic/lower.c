@@ -439,23 +439,6 @@ void lower_add_params(struct lowerer *l, struct ir_function *f,
     }
 }
 
-/* DESIGN: the C function that gives fresh memory, or none, and keeps no
-   other pointer to it, which "Parameters and results" in
-   docs/work-order-llvm-optimization.md names. The LLVM text marks its
-   result noalias. anti.mem declares it. */
-static bool allocating_function(const char *name)
-{
-    return strcmp(name, MEM_ALLOC) == 0;
-}
-
-/* Mark the C function f allocates when it is that one. */
-void lower_mark_allocates(struct ir_function *f)
-{
-    if (allocating_function(f->name) && f->result == IR_PTR) {
-        f->allocates = true;
-    }
-}
-
 /* Append to args the operands that pass value to a parameter of type
    param. A function with its context passes the two words its aggregate
    at value holds, and every other value passes as it is. */
@@ -545,7 +528,6 @@ struct ir_function *lower_callee_function(struct lowerer *l,
             f = ir_extern_add(l->m, name, lower_ir_type_of(t->result),
                               sym->variadic);
             f->result_agg = lower_result_agg(l, t->result);
-            lower_mark_allocates(f);
         } else {
             f = ir_declare_add(l->m, module, name, lower_ir_type_of(t->result),
                                lower_result_agg(l, t->result));
@@ -1090,9 +1072,6 @@ static void declare_function(struct lowerer *l, const struct item *it)
         if (it->kind == ITEM_FN) {
             f->signature = fn_signature(l, t, it->has_self);
         }
-        if (f->is_extern) {
-            lower_mark_allocates(f);
-        }
         lower_add_params(l, f, t);
     }
     free(name);
@@ -1111,7 +1090,11 @@ struct ir_function *lower_rt_declare(struct lowerer *l, enum rt_function f)
     if (fn == NULL) {
         fn = ir_extern_add(l->m, s->name, s->types[0], false);
         fn->never_returns = s->never_returns;
-        lower_mark_allocates(fn);
+        /* DESIGN: this function gives fresh memory and keeps no other
+           pointer to it, which "Parameters and results" in
+           docs/work-order-llvm-optimization.md names. The LLVM text marks
+           its result noalias. */
+        fn->allocates = f == RT_FN_ALLOC_ALIGNED;
         fn->effects = s->effects;
         fn->guarantees = s->guarantees;
         for (i = 0; i < s->param_count; i++) {
@@ -1164,12 +1147,13 @@ struct ir_operand lower_rt_call_as(struct lowerer *l, enum rt_function f,
    malloc ends the program through anti_rt_out_of_memory, which never
    returns, and the code after the branch writes through the result. A
    type that `align(N)` raises above 16 takes its memory from
-   anti_rt_alloc_aligned at N, as `alloc(T, n)` does by R050, T150 of
-   docs/audit/tests-findings.md. */
+   anti_rt_alloc_aligned at N, as `alloc [n]T` does, T150 of
+   docs/audit/tests-findings.md. That function ends the program itself. */
 struct ir_operand lower_new_memory(struct lowerer *l, const struct type *t,
                                    struct ir_operand size)
 {
     uint64_t align = sema_declared_align(t);
+    struct ir_function *malloc_fn;
     struct ir_operand made;
     struct ir_operand none;
 
@@ -1179,13 +1163,11 @@ struct ir_operand lower_new_memory(struct lowerer *l, const struct type *t,
         args[1] = size;
         args[2] = ir_int_op(IR_I64, align);
         args[3] = ir_int_op(IR_I64, 0);
-        made = lower_rt_call(l, RT_FN_ALLOC_ALIGNED, args);
-    } else {
-        struct ir_function *malloc_fn =
-            lower_c_function(l, "malloc", IR_PTR, IR_I64);
-        made = lower_temp(l, ir_call(l->f, l->b, IR_PTR,
-                                     ir_func_op(malloc_fn), &size, 1));
+        return lower_rt_call(l, RT_FN_ALLOC_ALIGNED, args);
     }
+    malloc_fn = lower_c_function(l, "malloc", IR_PTR, IR_I64);
+    made = lower_temp(l, ir_call(l->f, l->b, IR_PTR, ir_func_op(malloc_fn),
+                                 &size, 1));
     none = lower_temp(
         l, ir_binary(l->f, l->b, IR_EQ, IR_I8, made, ir_int_op(IR_PTR, 0)));
     struct ir_block *lost = lower_new_block(l);

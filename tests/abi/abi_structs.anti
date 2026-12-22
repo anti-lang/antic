@@ -134,19 +134,19 @@ export fn anti_twice(x: int) -> int
 
 fn int_line(v: int)
 {
-	let format = alloc(byte, 5) else { return; };
+	let format = alloc [5]byte;
 	format[0] = 37;
 	format[1] = 108;
 	format[2] = 100;
 	format[3] = 10;
 	format[4] = 0;
-	printf(format, v);
-	free(format);
+	printf(format.ptr, v);
+	delete(format);
 }
 
 fn float_line(v: f64)
 {
-	let format = alloc(byte, 7) else { return; };
+	let format = alloc [7]byte;
 	format[0] = 37;
 	format[1] = 46;
 	format[2] = 49;
@@ -154,8 +154,8 @@ fn float_line(v: f64)
 	format[4] = 103;
 	format[5] = 10;
 	format[6] = 0;
-	printf(format, v);
-	free(format);
+	printf(format.ptr, v);
+	delete(format);
 }
 
 fn swap(p: Pair) -> Pair

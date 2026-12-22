@@ -26,7 +26,7 @@ fn read_after_free() -> int
 {
 	let p = alloc Cell { n: 7 };
 	let q = p;
-	free(p);
+	delete(p);
 	return q.n;
 }
 
@@ -34,8 +34,8 @@ fn free_twice() -> int
 {
 	let p = alloc Cell { n: 7 };
 	let q = p;
-	free(p);
-	free(q);
+	delete(p);
+	delete(q);
 	return 0;
 }
 
@@ -87,7 +87,7 @@ fn clean() -> int
 {
 	let p = alloc Cell { n: 7 };
 	let n = p.n;
-	free(p);
+	delete(p);
 	if !"2026-09-27".matches(re"\d{4}-\d\d-\d\d") {
 		return 1;
 	}
@@ -96,8 +96,17 @@ fn clean() -> int
 
 fn free_inside() -> int
 {
-	let p = alloc Pair { a: 1, b: 2 };
-	free(&p.b);
+	let inner = &(alloc Pair { a: 1, b: 2 }).b;
+	delete(inner);
+	return 0;
+}
+
+// The part starts after the address that `alloc` gave.
+fn free_part() -> int
+{
+	let whole = alloc [4]int;
+	let part = whole[1..4];
+	delete(part);
 	return 0;
 }
 
@@ -111,6 +120,7 @@ fn main(args: []str, env: []str) -> int
 		"double_free" => status = free_twice(),
 		"overflow" => status = write_past_end(),
 		"foreign" => status = free_inside(),
+		"part" => status = free_part(),
 		"leak" => status = kept().n - 7,
 		"lost_by_assign" => status = lost_by_assign(),
 		else => status = clean(),

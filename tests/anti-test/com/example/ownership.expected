@@ -3,7 +3,7 @@ ok com.example.ownership.alloc_of_many_in_a_helper
 ok com.example.ownership.alloc_of_many_in_tests
 ok com.example.ownership.alloc_with_arguments_in_a_helper
 ok com.example.ownership.alloc_with_arguments_in_tests
-ok com.example.ownership.free_and_delete_in_a_helper
+ok com.example.ownership.delete_in_a_helper
 ok com.example.ownership.address_and_read_in_a_helper
 ok com.example.ownership.address_and_read_in_tests
 ok com.example.ownership.none_in_a_helper

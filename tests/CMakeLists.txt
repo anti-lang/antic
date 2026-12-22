@@ -646,7 +646,7 @@ target_link_libraries(rt_oom_tests PRIVATE Threads::Threads ${CMAKE_DL_LIBS})
 add_test(NAME unit_rt_oom
     COMMAND "${CMAKE_COMMAND}"
         "-DPROGRAM=$<TARGET_FILE:rt_oom_tests>"
-        "-DCASES=take,append,fill,append_count,fill_count,elements,elements_count,start"
+        "-DCASES=take,append,fill,append_count,fill_count,elements,elements_count,elements_negative,start"
         "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/rt-oom"
         -P "${ANTIC_RUNNERS}/run_rt_oom.cmake")
 # T139. The listing of anti.fs when the C library refuses its memory.
@@ -768,7 +768,7 @@ function(antic_dev_object module)
     set_tests_properties(dev_object_${name} PROPERTIES
         FIXTURES_SETUP ${name}_dev_object)
 endfunction()
-foreach(module lang regex raylib graphics mem text collection)
+foreach(module lang regex raylib graphics text collection)
     antic_dev_object(${module})
 endforeach()
 
@@ -835,7 +835,7 @@ endforeach()
 antic_program_test(program_hash_builtin_dev
     "${CMAKE_CURRENT_SOURCE_DIR}/programs/hash_builtin.anti"
     OPTIONS "--dev"
-    DEV lang mem text
+    DEV lang text
     WORK "${CMAKE_CURRENT_BINARY_DIR}/programs-dev")
 # The copies of generics in dev mode, which compiles each module apart and
 # prints what the release build of the same program prints.
@@ -873,22 +873,20 @@ antic_program_test(program_pattern_replace_dev
     DEV lang regex
     WORK "${CMAKE_CURRENT_BINARY_DIR}/programs-dev")
 # The registry of the classes in dev mode, where the module that links
-# writes it. The program takes its allocator from anti.mem. A dev link
-# names the object of anti.mem on the command line, and that of anti.lang,
-# which anti.mem imports.
+# writes it. A dev link names the object of anti.lang on the command line.
 antic_program_test(program_deserialize_dev
     "${CMAKE_CURRENT_SOURCE_DIR}/programs/deserialize.anti"
     OPTIONS "--dev"
-    DEV lang mem
+    DEV lang
     WORK "${CMAKE_CURRENT_BINARY_DIR}/programs-dev")
 # The methods of `[]byte` and `patch` in dev mode, where the byte
 # literals compile in the constructor of the program's module. The
-# conversions call anti.text, whose object imports anti.mem.
+# conversions call anti.text.
 foreach(name IN ITEMS pattern_bytes pattern_patch)
     antic_program_test(program_${name}_dev
         "${CMAKE_CURRENT_SOURCE_DIR}/programs/${name}.anti"
         OPTIONS "--dev"
-        DEV lang regex text mem
+        DEV lang regex text
         WORK "${CMAKE_CURRENT_BINARY_DIR}/programs-dev")
 endforeach()
 # DESIGN: the output of program_abi_wchar follows the width and signedness
@@ -1341,7 +1339,7 @@ add_test(NAME std_stale_files
 # The collections in dev mode. The copies of the
 # generics of anti.collection come from its library file into the module
 # of the program, and the link names an object of each module it imports.
-set(collection_dev lang mem text collection)
+set(collection_dev lang text collection)
 # The list in dev mode, and collections that fields of the program hold.
 foreach(name IN ITEMS list fields)
     antic_program_test(std_collection_${name}_dev
@@ -1636,6 +1634,9 @@ antic_check_test(bounds_str "index out of bounds"
 antic_check_test(bounds_last_turn "index out of bounds"
     "bounds_last_turn\\.anti:[0-9]+: index out of bounds: index 4, length 4"
     ON)
+antic_check_test(alloc_negative_count "negative count"
+    "alloc_negative_count\\.anti:11: negative count of alloc: value -1"
+    OFF)
 antic_check_test(overflow_add "overflow in"
     "overflow_add\\.anti:[0-9]+: overflow in \\+: left 9223372036854775807, right 1"
     ON)
@@ -1794,16 +1795,16 @@ antic_check_test(walk_changed_unplaced "was changed while"
     ON DEV lang)
 antic_check_test(list_changed "was changed while"
     "list_changed\\.anti:12: `people` was changed while `for` walked it: changed at list_changed\\.anti:14"
-    ON DEV lang mem text collection)
+    ON DEV lang text collection)
 antic_check_test(list_bounds "index out of bounds"
     "\\.anti:[0-9]+: index out of bounds: index 5, length 4"
-    ON DEV lang mem text collection)
+    ON DEV lang text collection)
 antic_check_test(map_changed "was changed while"
     "map_changed\\.anti:12: `ages` was changed while `for` walked it: changed at map_changed\\.anti:14"
-    ON DEV lang mem text collection)
+    ON DEV lang text collection)
 antic_check_test(set_changed "was changed while"
     "set_changed\\.anti:12: `seen` was changed while `for` walked it: changed at set_changed\\.anti:13"
-    ON DEV lang mem text collection)
+    ON DEV lang text collection)
 add_test(NAME checks_override
     COMMAND "${CMAKE_COMMAND}"
         ${ANTIC_AND_RUNTIME}
@@ -1856,7 +1857,9 @@ add_test(NAME trap_table
 # The programs of tests/traps that stop with the message of <name>.err.
 # alloc_literal and alloc_construct: out of memory is fatal for
 # `alloc T { }` and `alloc T(args)`, which stop with the failure routine
-# instead of writing through a null pointer. pattern_limit: a search with a pattern literal
+# instead of writing through a null pointer.
+# alloc_past_the_address_space: a count past the address space stops
+# `alloc [n]T` the same way. pattern_limit: a search with a pattern literal
 # that reaches the match limit stops with the pattern and the line, and
 # pattern_limit_without_its_text with the line alone where the call gives
 # no text of the pattern. pattern_group_count: a match whose `count` the program raised reads no
@@ -1875,13 +1878,13 @@ add_test(NAME trap_table
 # time stops it with the count of the pattern, and
 # pattern_group_name_long a name longer than any name PCRE2 takes with
 # the name.
-# take_in_refused, error_text_refused and trace_names_refused: the text
-# that `take_in` makes, the text of an error and the names of a trace stop
-# the program when they find no memory, by decision 4 of "Decisions of
-# 2026-10-11".
+# error_text_refused and trace_names_refused: the text of an error and the
+# names of a trace stop the program when they find no memory, by decision 4
+# of "Decisions of 2026-10-11".
 # room_error_kept: the copy of a text of the largest `int` stops the
 # program as memory that runs out, finding S316.
 foreach(name IN ITEMS alloc_literal alloc_construct
+        alloc_past_the_address_space
         pattern_limit pattern_limit_without_its_text
         pattern_group_count pattern_patch_into
         pattern_patch_into_two_groups
@@ -1889,7 +1892,7 @@ foreach(name IN ITEMS alloc_literal alloc_construct
         pattern_patch_name_empty
         pattern_template pattern_group_bytes pattern_group_below_zero
         pattern_group_name_long
-        take_in_refused error_text_refused
+        error_text_refused
         trace_names_refused room_error_kept)
     add_test(NAME trap_${name}
         COMMAND "${CMAKE_COMMAND}"
@@ -1999,6 +2002,17 @@ if(NOT ANTIC_HOST_TARGET STREQUAL "windows-arm64")
             "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/std-memory-checks"
             -P "${ANTIC_RUNNERS}/run_program.cmake")
     set_tests_properties(std_builder_room_memory_checks PROPERTIES TIMEOUT 120)
+    # A text that `Object.deserialize` refuses leaves no block behind.
+    add_test(NAME std_deserialize_undo_memory_checks
+        COMMAND "${CMAKE_COMMAND}"
+            ${ANTIC_AND_RUNTIME}
+            "-DSOURCE=${CMAKE_CURRENT_SOURCE_DIR}/std/deserialize_undo.anti"
+            "-DOPTIONS=--memory-checks"
+            "-DOBJECTS="
+            "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/std-memory-checks"
+            -P "${ANTIC_RUNNERS}/run_program.cmake")
+    set_tests_properties(std_deserialize_undo_memory_checks PROPERTIES
+        TIMEOUT 120)
     # A pattern of Regex.compile and of ByteRegex.compile stays until exit,
     # so a program that drops one gets no leak report.
     add_test(NAME std_regex_compiled_kept_memory_checks
@@ -2827,7 +2841,7 @@ foreach(source IN LISTS matrix_sources)
     endif()
 endforeach()
 # R050 of "Rules of 2026-10-13": the Universal C Runtime has no memory above
-# the alignment of malloc that `free` releases, so `alloc(T, n)` of a type
+# the alignment of malloc that `free` releases, so `alloc [n]T` of a type
 # aligned above 16 stands at 16 on a Windows host. The entry on R050 under
 # "What the rules run added" in docs/decisions.md holds it. The tests stay
 # registered there, as the tests of --memory-checks do on windows-arm64.
@@ -2996,7 +3010,7 @@ antic_modules_test(shared_class
     ROOT "${CMAKE_CURRENT_SOURCE_DIR}/modules/shared"
     LIBRARIES points
     PROGRAM client
-    STD lang mem text
+    STD lang text
     WORK "${CMAKE_CURRENT_BINARY_DIR}/shared")
 # Two modules declare a class of one name, and `Object.deserialize` finds it by
 # its module path alone
@@ -3004,7 +3018,7 @@ antic_modules_test(same_name
     ROOT "${CMAKE_CURRENT_SOURCE_DIR}/modules/same_name"
     LIBRARIES left right
     PROGRAM pick
-    STD lang mem text
+    STD lang text
     WORK "${CMAKE_CURRENT_BINARY_DIR}/same-name")
 # A chain of classes over three modules, each naming its base with the
 # module it comes from
@@ -3041,7 +3055,7 @@ antic_modules_test(generics
     ROOT "${CMAKE_CURRENT_SOURCE_DIR}/modules/generics"
     LIBRARIES gen mid
     PROGRAM client
-    STD lang mem text
+    STD lang text
     WORK "${CMAKE_CURRENT_BINARY_DIR}/generics")
 
 # The constants of copies of a generic class of a library, named outside
@@ -3177,7 +3191,7 @@ antic_modules_test(values
     ROOT "${CMAKE_CURRENT_SOURCE_DIR}/modules/values"
     LIBRARIES values
     PROGRAM client
-    STD lang mem text regex
+    STD lang text regex
     WORK "${CMAKE_CURRENT_BINARY_DIR}/values")
 
 # The constructs of the ownership area in the functions of a library
@@ -3222,7 +3236,7 @@ antic_modules_test(classes
     ROOT "${CMAKE_CURRENT_SOURCE_DIR}/modules/classes"
     LIBRARIES classes
     PROGRAM client
-    STD lang mem text
+    STD lang text
     WORK "${CMAKE_CURRENT_BINARY_DIR}/classes-modules")
 
 # A public module variable of a library module and a public constant of a
@@ -4686,10 +4700,6 @@ foreach(case "layout|-S,--target,linux-x86_64,-o,${LISTINGS}/layout.s,layout.ant
         "format_no_import|-S,--runtime,${ANTIC_RUNTIME_DIR},-o,${LISTINGS}/format_no_import.s,format_no_import.anti"
         "format_call|-S,--runtime,${ANTIC_RUNTIME_DIR},-o,${LISTINGS}/format_call.s,format_call.anti"
         "deserialize_alloc|-S,--runtime,${ANTIC_RUNTIME_DIR},-o,${LISTINGS}/deserialize_alloc.s,deserialize_alloc.anti"
-        "deserialize_no_import|-S,--runtime,${ANTIC_RUNTIME_DIR},-o,${LISTINGS}/deserialize_no_import.s,deserialize_no_import.anti"
-        "delete_from|-S,--runtime,${ANTIC_RUNTIME_DIR},-o,${LISTINGS}/delete_from.s,delete_from.anti"
-        "delete_from_no_import|-S,--runtime,${ANTIC_RUNTIME_DIR},-o,${LISTINGS}/delete_from_no_import.s,delete_from_no_import.anti"
-        "member_keywords|-S,-o,${LISTINGS}/member_keywords.s,member_keywords.anti"
         "compound_wrapping|-S,-o,${LISTINGS}/compound_wrapping.s,compound_wrapping.anti"
         "long_float|-S,-o,${LISTINGS}/long_float.s,long_float.anti"
         "allow_names|-S,-o,${LISTINGS}/allow_names.s,allow_names.anti"
@@ -7870,13 +7880,6 @@ add_test(NAME std_may_fail_only
     COMMAND "${CMAKE_COMMAND}"
         "-DROOT=${ANTIC_STD_SOURCE_DIR}"
         -P "${ANTIC_RUNNERS}/run_may_fail_only.cmake")
-
-# M330. Every `alloc(T, n)` of src/std/ stops the program when the memory
-# runs out, and no module fails for it.
-add_test(NAME std_out_of_memory
-    COMMAND "${CMAKE_COMMAND}"
-        "-DROOT=${ANTIC_STD_SOURCE_DIR}"
-        -P "${ANTIC_RUNNERS}/run_std_out_of_memory.cmake")
 
 # So is every failing function of the test programs. The functions the
 # listing skips write the form on purpose: construct_forms refuses it on

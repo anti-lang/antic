@@ -4,8 +4,8 @@
    so tests/std/deserialize_input.anti cannot see a read past its text.
    This program does in the sanitizer builds. The input of each case is a
    heap copy without a NUL, so AddressSanitizer reports a read past its
-   end. The allocator counts its blocks, so a refused text that keeps
-   one fails, and each class counts the objects prepared and torn down.
+   end and the memory a refused text keeps. Each class counts the objects
+   prepared and torn down.
    The classes and the registry are stand-ins for what antic writes into a
    program. */
 
@@ -25,65 +25,6 @@
 #include "check.h"
 
 int check_failures;
-
-/* The allocator, an anti.mem.Allocator whose table holds alloc and
-   free. Every block it gives out stays on its list until free or the
-   end of the case. */
-
-enum { BLOCKS = 4096 };
-
-struct counting {
-    struct anti_object base;
-    void *blocks[BLOCKS];
-    int64_t live;
-};
-
-static void *counting_alloc(struct anti_object *self, int64_t size,
-                            int64_t align)
-{
-    struct counting *c = (struct counting *)self;
-    void *p;
-
-    CHECK(size >= 0 && align >= 1 && align <= 16);
-    CHECK(c->live < BLOCKS);
-    if (size < 0 || c->live >= BLOCKS) {
-        return NULL;
-    }
-    p = malloc(size > 0 ? (size_t)size : 1);
-    if (p != NULL) {
-        c->blocks[c->live++] = p;
-    }
-    return p;
-}
-
-static void counting_free(struct anti_object *self, void *p)
-{
-    struct counting *c = (struct counting *)self;
-    int64_t i;
-
-    if (p == NULL) {
-        return;
-    }
-    for (i = 0; i < c->live; i++) {
-        if (c->blocks[i] == p) {
-            free(p);
-            c->blocks[i] = c->blocks[--c->live];
-            return;
-        }
-    }
-    check_failures++;
-    fprintf(stderr, "free of a block the allocator never gave out\n");
-}
-
-/* Free what the case left with the allocator, as an arena does. */
-static void free_all(struct counting *c)
-{
-    while (c->live > 0) {
-        free(c->blocks[--c->live]);
-    }
-}
-
-static const void *allocator_table[ANTI_ENTRY_FREE + 1];
 
 /* The classes and the values of their fields, laid out as antic lays
    them out with the C rules. */
@@ -381,16 +322,41 @@ static void init_holder(void *object)
         (const struct anti_descriptor *const *)tables[NAMED];
 }
 
-/* The teardown antic writes for a class: what a Node owns goes back to
-   from. A str is no field's to free. */
-static void teardown(struct anti_object *self, struct anti_object *from)
+/* Whether the texts of an object are the caller's, as they are once
+   deserialize gave it. */
+static bool given;
+
+static void free_text(struct anti_text text)
 {
+    free((void *)(uintptr_t)text.ptr);
+}
+
+/* The teardown antic writes for a class, which frees what a Node owns. A
+   text is no field's to free. The test deletes the texts of the object it
+   got here, where a program does it before `delete`. */
+static void teardown(struct anti_object *self)
+{
+    const struct anti_descriptor *d = anti_rt_descriptor(self);
+
     torn_down++;
-    if (anti_rt_descriptor(self) == &node_d) {
+    if (given && d->fields == named_fields) {
+        free_text(((struct named *)self)->name);
+    } else if (given && d == &holder_d) {
+        free_text(((struct holder *)self)->inner.name);
+    } else if (given && d == &drawing_d) {
+        free_text(((struct drawing *)self)->label);
+        free_text(((struct drawing *)self)->pair.s);
+    }
+    if (d == &packed_d) {
+        void *next;
+        memcpy(&next, (unsigned char *)self + PACKED_NEXT, sizeof next);
+        anti_rt_delete(next, &node_d);
+    }
+    if (d == &node_d) {
         struct node *n = (struct node *)self;
-        anti_rt_delete_from(n->next, &node_d, from);
-        anti_rt_give(from, (void *)(uintptr_t)n->items.ptr);
-        anti_rt_give(from, n->boxed);
+        anti_rt_delete(n->next, &node_d);
+        free((void *)(uintptr_t)n->items.ptr);
+        free(n->boxed);
     }
 }
 
@@ -412,10 +378,6 @@ static void make_tables(void)
 {
     int i;
 
-    allocator_table[ANTI_ENTRY_ALLOC] =
-        body_entry((anti_rt_body)counting_alloc);
-    allocator_table[ANTI_ENTRY_FREE] =
-        body_entry((anti_rt_body)counting_free);
     for (i = 0; i < CLASSES; i++) {
         tables[i][ANTI_ENTRY_DESCRIPTOR] = classes[i].descriptor;
         tables[i][ANTI_ENTRY_SERIALIZE] =
@@ -427,11 +389,8 @@ static void make_tables(void)
 
 /* Reading */
 
-static struct counting *allocator;
-
 /* Read the len bytes of text from a heap copy of exactly that size. A
-   refused text leaves no block with the allocator and every object it
-   prepared torn down. An object that came back serializes into out, when
+   refused text leaves every object it prepared torn down. An object that came back serializes into out, when
    out is not NULL, and goes back with what it owns. */
 static bool read_bytes(const char *text, size_t len, struct anti_builder *out)
 {
@@ -449,23 +408,20 @@ static bool read_bytes(const char *text, size_t len, struct anti_builder *out)
     memcpy(copy, text, len);
     input.ptr = copy;
     input.len = (int64_t)len;
-    allocator->base.table =
-        (const struct anti_descriptor *const *)allocator_table;
-    object = anti_lang_Object_deserialize(input, &allocator->base);
+    given = false;
+    object = anti_lang_Object_deserialize(input);
     free(copy);
     if (object == NULL) {
-        CHECK(allocator->live == 0);
         CHECK(torn_down - gone == prepared - made);
-        free_all(allocator);
         return false;
     }
     if (out != NULL) {
         anti_rt_builder_clear(out);
         anti_lang_Object_serialize(object, out);
     }
-    anti_rt_delete_from(object, NULL, &allocator->base);
+    given = true;
+    anti_rt_delete(object, NULL);
     CHECK(torn_down - gone == prepared - made);
-    free_all(allocator);
     return true;
 }
 
@@ -703,20 +659,12 @@ static void classes_and_depth(void)
 
 int main(void)
 {
-    struct counting *c = calloc(1, sizeof *c);
-
-    if (c == NULL) {
-        fprintf(stderr, "no memory for the allocator\n");
-        return 1;
-    }
-    allocator = c;
     make_tables();
     numbers();
     texts();
     optionals_tuples_arrays();
     owned();
     classes_and_depth();
-    free(c);
     if (check_failures > 0) {
         fprintf(stderr, "%d checks failed\n", check_failures);
         return 1;

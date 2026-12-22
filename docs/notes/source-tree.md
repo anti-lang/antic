@@ -320,7 +320,7 @@ reads as well says so in its row.
 | `src/rt/license_stub.c` | The empty licence text and version of a bundled static library. |
 | `src/rt/lock.c` | The locks and the lock orders of a dev build. |
 | `src/rt/lock.h` | The calls of `lock.c`, which `thread.Locked<T>` will make. |
-| `src/rt/mem.c` | Aligned memory for `anti.mem`, the out-of-memory end. |
+| `src/rt/mem.c` | The aligned memory of `alloc [n]T`, the out-of-memory end. |
 | `src/rt/object.c` | The C behind `anti.lang.Object`: the functions of the root, the walk that writes JSON and text, and `delete`. |
 | `src/rt/object.h` | The layout of descriptors, field records and tables, and the calls of `object.c`. |
 | `src/rt/patterns.c` | The run-time side of `anti.regex`: literals, messages, searches, groups, replace, patch and stops. |
@@ -337,7 +337,7 @@ reads as well says so in its row.
 | `src/rt/signal.c` | The functions a program registers for signals, and their delivery. |
 | `src/rt/signals.h` | The two console signals and the two calls of `signal.c`. |
 | `src/rt/start.c` | The C `main`: the processor check, init, the arguments, the option pass, the program and its status. |
-| `src/rt/std.h` | The C functions behind `anti.io`, `anti.text`, `anti.license`, `anti.mem` and `anti.fs`, with `struct anti_text` and the value of `errno`. |
+| `src/rt/std.h` | The C functions behind `anti.io`, `anti.text`, `anti.license` and `anti.fs`, with `struct anti_text` and the value of `errno`. |
 | `src/rt/str.h` | The layout of a `str` as a function of the runtime takes and gives it: the bytes and their count. |
 | `src/rt/symbols.c` | Bounds-checked readers of ELF and Mach-O symbol tables, the debug map and DWARF line tables. |
 | `src/rt/symbols.h` | The calls of `symbols.c`. |
@@ -371,7 +371,6 @@ The modules of the standard library, in Anti. The header of a module is its
 | `src/std/anti/lang.anti` | The root that imports nothing: the types the compiler knows by name, `Sink` and `Format` with what writes each value, `Error` with its text, the trace of a stack and the hash seed. |
 | `src/std/anti/license.anti` | The licence notice of the program. |
 | `src/std/anti/math.anti` | The functions of the C library, the scalar helpers of raymath and five constants, generic over `Float`. |
-| `src/std/anti/mem.anti` | The interface `Allocator` and its two implementations. |
 | `src/std/anti/os.anti` | Signals, and the three per-user directories of the platform. |
 | `src/std/anti/random.anti` | The generator `Random`. |
 | `src/std/anti/regex.anti` | The run-time half of patterns: the errors, `compile`, the iterators, every function the pattern methods call, and `patch`. |
@@ -796,7 +795,6 @@ Each runner runs as `cmake -P`, and its header names the values it takes.
 | `tests/runners/run_source_tree.cmake` | Refuses a file or a directory without a row in `docs/notes/source-tree.md`, and a row of nothing. |
 | `tests/runners/run_source_tree_self.cmake` | Tests `run_source_tree.cmake` on made-up trees. |
 | `tests/runners/run_spec_rules.cmake` | Refuses a rule id of `docs/v2-spec.md` that no test names and `tests/spec-rules-open.txt` does not list. |
-| `tests/runners/run_std_out_of_memory.cmake` | Checks that memory that runs out in the standard library stops the program with a message. |
 | `tests/runners/run_std_stale_files.cmake` | Checks that a file of a deleted module leaves the runtime archive, and that the archive of the tree holds none. |
 | `tests/runners/run_symbols.cmake` | Looks up two functions in a program built with `-g`. |
 | `tests/runners/run_symbols_layout.cmake` | Compares the sections of a shipped program with those of its debug link. |

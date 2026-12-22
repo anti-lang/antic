@@ -39,8 +39,6 @@ extern fn anti_rt_float_text(room: ?*byte, value: f64, precision: int,
 	exponent: int, single: int) -> int;
 extern fn anti_rt_builder_append(b: ?*Collected, bytes: ?*byte, len: int);
 extern fn anti_rt_builder_take(b: ?*Collected) -> str;
-extern fn anti_rt_out_of_memory(size: int) -> never;
-extern fn anti_rt_out_of_memory_for(count: int, size: int) -> never;
 
 /// The most frames a trace keeps, the innermost ones.
 const TRACE_DEPTH: int = 64;
@@ -128,9 +126,7 @@ pub class StackTrace
 {
 	/// The frames as the capture took them, the innermost first.
 	pub own frames: []RawFrame,
-	/// The frames with their names, once `symbolize` ran. The trace takes this
-	/// memory itself, so it never goes to the allocator of a trace that
-	/// `deserialize` made.
+	/// The frames with their names, once `symbolize` ran.
 	named: ?*FrameNames = none,
 	/// The bytes `text` gave, ended by a NUL.
 	text_cache: ?*byte = none,
@@ -147,9 +143,7 @@ pub class StackTrace
 		if count <= 0 {
 			return t;
 		}
-		let list = alloc(RawFrame, count) else {
-			anti_rt_out_of_memory_for(count, size_of(RawFrame));
-		};
+		let list = room_for<RawFrame>(count);
 		let i = 0;
 		while i < count do {
 			anti_rt_trace_frame(addresses[i], &list[i]);
@@ -193,9 +187,7 @@ pub class StackTrace
 		if self.frames.len == 0 {
 			return none_named;
 		}
-		let list = alloc(Frame, self.frames.len) else {
-			anti_rt_out_of_memory_for(self.frames.len, size_of(Frame));
-		};
+		let list = room_for<Frame>(self.frames.len);
 		let i = 0;
 		while i < self.frames.len do {
 			anti_rt_trace_symbolize(&self.frames[i], &list[i]);
@@ -207,11 +199,11 @@ pub class StackTrace
 
 	fn destruct(self)
 	{
-		free(self.text_cache);
+		delete(self.text_cache);
 		let made = self.named;
 		if made != none {
-			free(made.list);
-			free(made);
+			delete(made.list);
+			delete(made);
 		}
 	}
 }
@@ -319,10 +311,8 @@ pub class Error
 		if trace.len > 0 {
 			length += 1 + trace.len;
 		}
-		let size = with_nul(length);
-		let room = alloc(byte, size) else {
-			anti_rt_out_of_memory(size);
-		};
+		let bytes = alloc [with_nul(length)]byte;
+		let room = &bytes[0];
 		let at = put_line(room, 0, self.at, self.code, self.message);
 		below = self.cause;
 		while below != none do {
@@ -378,10 +368,8 @@ pub class Error
 	{
 		/* DESIGN: private, so it has no entry in the table and no class below
 		   replaces it. */
-		let size = with_nul(message.len);
-		let room = alloc(byte, size) else {
-			anti_rt_out_of_memory(size);
-		};
+		let bytes = alloc [with_nul(message.len)]byte;
+		let room = &bytes[0];
 		let end = put_text(room, 0, message);
 		room[end] = 0;
 		self.kept = room;
@@ -390,8 +378,8 @@ pub class Error
 
 	fn destruct(self)
 	{
-		free(self.text_cache);
-		free(self.kept);
+		delete(self.text_cache);
+		delete(self.kept);
 	}
 }
 
@@ -400,6 +388,23 @@ pub class Error
 pub fn missing() -> never
 {
 	Error.new(1, "the pointer is none").fatal();
+}
+
+/// Room for `count` values of type `T`, which a module of the library fills
+/// before it reads them. Its memory goes back with `delete` of the room as
+/// bytes.
+///
+/// DESIGN: `alloc [n]T` needs a default, and the element of a collection may
+/// have none, as a `*Enemy` has none. A `?T` always has one and stands at the
+/// alignment of its `T`, so the room is as many `?T` as cover the values.
+pub fn room_for<T>(count: int) -> *T
+{
+	let whole = size_of(?T);
+	let part = size_of(T);
+	let n = count / whole * part + (count % whole * part + whole - 1) / whole;
+	let made = alloc [n]?T;
+	let room = made.ptr as ?*byte else { missing(); };
+	return room as *T;
 }
 
 /// The seed of the hashing collections.

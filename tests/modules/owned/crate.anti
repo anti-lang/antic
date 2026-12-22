@@ -20,29 +20,15 @@ class Crate inherits parts.Box
 	}
 }
 
-/// Put the bytes of the part at `from` into the unfilled element at `to`.
-///
-/// DESIGN: an element of `alloc(T, n)` has no table until `alloc [n]T { }` of
-/// step D13 makes it. The value at `from` is freed and not torn down, so the
-/// element holds the one object.
-fn put(to: *parts.Part, from: *parts.Part)
-{
-	let room = to as *byte;
-	let bytes = from as *byte;
-	for i in 0..size_of(parts.Part) {
-		room[i] = bytes[i];
-	}
-	free(from);
-}
-
 fn main() -> int
 {
 	let c = alloc Crate {
 		n: 1,
 		part: parts.Part { n: 2, leaf: alloc parts.Leaf { n: 3 } },
-		list: []parts.Part { ptr: alloc(parts.Part, 1), len: 1 },
+		list: alloc [1]parts.Part,
 	};
-	put(&c.list[0], alloc parts.Part { n: 4, leaf: alloc parts.Leaf { n: 5 } });
+	c.list[0].n = 4;
+	c.list[0].leaf = alloc parts.Leaf { n: 5 };
 	c.fill(6);
 	delete(c);
 	parts.take(alloc parts.Part { n: 7 });

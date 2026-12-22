@@ -72,13 +72,13 @@ fn show_member(label: str, source: str, name: str)
 /// Every byte from 0 to 255 goes through `write_text` and `unquote`.
 fn round_trip() -> int
 {
-	let room = alloc(byte, 256) else { return -1; };
+	let room = alloc [256]byte;
 	let i = 0;
 	while i < 256 do {
 		room[i] = i as byte;
 		i += 1;
 	}
-	let all = text.from_bytes([]byte { ptr: room, len: 256 });
+	let all = text.from_bytes(room);
 	let written = text.Builder { };
 	json.write_text(all, &written);
 	let back = text.Builder { };
@@ -92,7 +92,7 @@ fn round_trip() -> int
 	} else if !failed {
 		result = 1;
 	}
-	free(room);
+	delete(room);
 	return result;
 }
 

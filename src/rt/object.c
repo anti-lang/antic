@@ -1028,72 +1028,38 @@ anti_rt_body anti_rt_entry_body(const void *object, int entry)
    class, which the destruct entry of the table holds. Ownership therefore
    never depends on the field list. */
 
-/* DESIGN: the address of anti_rt_give_nothing is the mark, and nothing
-   reads or writes the object. It is not const, because a teardown takes
-   its allocator as a struct anti_object *, which anti_rt_give hands to
-   the entries of a real one, and a const mark would need a cast that
-   drops the qualifier at every use. */
-struct anti_object anti_rt_give_nothing = {NULL};
-
-void anti_rt_give(struct anti_object *from, void *p)
+void anti_rt_destroy(void *object)
 {
-    void (*give)(struct anti_object *, void *);
-
-    if (from == &anti_rt_give_nothing) {
-        return;
-    }
-    if (from == NULL) {
-        free(p);
-        return;
-    }
-    give = (void (*)(struct anti_object *, void *))anti_rt_entry_body(
-        from, ANTI_ENTRY_FREE);
-    give(from, p);
-}
-
-void anti_rt_destroy_from(void *object, const struct anti_descriptor *type,
-                          struct anti_object *from)
-{
-    void *start = checked_object(object, type);
-    void (*teardown)(struct anti_object *, struct anti_object *) =
-        (void (*)(struct anti_object *, struct anti_object *))
-            anti_rt_entry_body(start, ANTI_ENTRY_DESTRUCT);
+    void (*teardown)(struct anti_object *) =
+        (void (*)(struct anti_object *))anti_rt_entry_body(
+            object, ANTI_ENTRY_DESTRUCT);
 
     if (teardown != NULL) {
-        teardown(start, from);
+        teardown(object);
     }
 }
 
-void anti_rt_delete_from(void *object, const struct anti_descriptor *type,
-                         struct anti_object *from)
+void anti_rt_delete_interface(void *object, const void *const *table)
+{
+    union entry_cast cast;
+
+    if (object == NULL) {
+        return;
+    }
+    cast.entry = table[ANTI_INTERFACE_TEARDOWN];
+    if (cast.body != NULL) {
+        ((void (*)(struct anti_object *))cast.body)(object);
+    }
+    free(object);
+}
+
+void anti_rt_delete(void *object, const struct anti_descriptor *type)
 {
     void *start = checked_object(object, type);
 
     if (start == NULL) {
         return;
     }
-    anti_rt_destroy_from(start, type, from);
-    anti_rt_give(from, start);
-}
-
-void anti_rt_delete_interface(void *object, const void *const *table,
-                              struct anti_object *from)
-{
-    union entry_cast cast;
-    void (*teardown)(struct anti_object *, struct anti_object *);
-
-    if (object == NULL) {
-        return;
-    }
-    cast.entry = table[ANTI_INTERFACE_TEARDOWN];
-    teardown = (void (*)(struct anti_object *, struct anti_object *))cast.body;
-    if (teardown != NULL) {
-        teardown(object, from);
-    }
-    anti_rt_give(from, object);
-}
-
-void anti_rt_delete(void *object, const struct anti_descriptor *type)
-{
-    anti_rt_delete_from(object, type, NULL);
+    anti_rt_destroy(start);
+    free(start);
 }

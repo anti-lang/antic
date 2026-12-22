@@ -124,14 +124,14 @@ fn main() -> int
 	printf("%d %d %d\n".ptr, gen.double(21) as c.int, least(4, 2) as c.int,
 		mid.biggest(8, 6) as c.int);
 
-	let numbers = gen.List<int> { items: []int { ptr: alloc(int, 2), len: 2 } };
+	let numbers = gen.List<int> { items: alloc [2]int };
 	numbers.push(3);
 	numbers.push(4);
 	numbers.push(5);
 	printf("%d %d %d\n".ptr, numbers.count as c.int,
 		gen.sum(&numbers, 0) as c.int, numbers.size() as c.int);
 	let people = gen.List<*Person> {
-		items: []*Person { ptr: alloc(*Person, 1), len: 1 }
+		items: []*Person { ptr: gen.room<*Person>(1), len: 1 }
 	};
 	people.push(alloc Person { age: 30 });
 	people.push(alloc Person { age: 31 });
@@ -185,7 +185,7 @@ fn main() -> int
 	printf("%d %d\n".ptr, one as c.int, missing as c.int);
 	let text = gen.label(values[0..2], "values");
 	printf("%.*s\n".ptr, text.len as c.int, text.ptr);
-	free(text.ptr);
+	delete(text);
 
 	let end = gen.last(values[0..2]) ?? 0;
 	let none_end = gen.last(values[0..0]) ?? -1;

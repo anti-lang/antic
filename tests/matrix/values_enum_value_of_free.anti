@@ -8,7 +8,7 @@ fn f() -> int
 
 enum E
 {
-	A = free(none),
+	A = delete(none),
 	B,
 }
 

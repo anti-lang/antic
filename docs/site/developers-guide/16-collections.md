@@ -10,7 +10,7 @@ tags: [compilers, programming-languages]
 keywords: [collections, List, Map, Set, iteration, hashing]
 ---
 
-A collection is a generic class of the standard library that owns its elements. It is written in Anti and takes its memory from one allocator. Every collection is 96 bytes of shared header and the fields of its own layout. It holds its elements by value in blocks on the heap. The last section holds one table with the cost of each operation.
+A collection is a generic class of the standard library that owns its elements. It is written in Anti and takes its memory from the C library. Every collection is 96 bytes of shared header and the fields of its own layout. It holds its elements by value in blocks on the heap. The last section holds one table with the cost of each operation.
 
 ## List
 
@@ -22,7 +22,7 @@ A collection is a generic class of the standard library that owns its elements. 
 
 `List<T>` of `anti.collection` is a sequence in one block that holds its elements by value.
 
-`let l = List<int> { };` makes an empty list and allocates nothing. Every growing collection of this chapter is made this way, and takes its memory from the C allocator.
+`let l = List<int> { };` makes an empty list and allocates nothing. Every growing collection of this chapter is made this way, and takes its memory from the C library.
 
 A collection is a class value. It lives in a `let` or a field of a class and stays there, and its teardown runs at the end of its block. The teardown gives back the memory of the collection. The elements are values, so nothing runs for them, and what a pointer among them points at stays with the program. A function takes a collection by pointer, `l: *List<int>`.
 
@@ -39,7 +39,7 @@ A collection is a class value. It lives in a `let` or a field of a class and sta
 | `l.items()` | the elements in place, a `[]T` that is valid until the next change |
 | `l.refs()` | an iterator of the addresses of the elements |
 | `l.clear()` | removes every element and keeps the room |
-| `l.to_text()` | the elements as text, `[1, 2, 3]`, in memory the program frees with `free(s.ptr)` |
+| `l.to_text()` | the elements as text, `[1, 2, 3]`, in memory the program frees with `delete(s)` |
 | `l.serialize(out)` | the elements as JSON into a `text.Builder` |
 | `for x in l` | a walk of the elements |
 
@@ -60,7 +60,7 @@ fn show(label: str, l: *List<int>)
 {
 	let t = l.to_text();
 	io.println(f"{label}: {t}, {l.len()} elements");
-	free(t.ptr);
+	delete(t);
 }
 
 fn main() -> int
@@ -295,7 +295,7 @@ The counts are the same in dev and in release, apart from the checks of the last
 
 The checks follow the build that compiles the program, since a copy of a generic is compiled with the module that uses it.
 
-A list reads by position and adds at the end. A removal at the front moves every element behind it. An array `[N]T` or a slice from `alloc(T, n)` has no header of 104 bytes, no record of changes and no walk check. A buffer whose size never changes needs none of them.
+A list reads by position and adds at the end. A removal at the front moves every element behind it. An array `[N]T` or a slice from `alloc [n]T` has no header of 104 bytes, no record of changes and no walk check. A buffer whose size never changes needs none of them.
 
 ### Pitfalls
 
@@ -309,7 +309,7 @@ For a C programmer:
 
 - The slice of `items()` and the pointers of `refs()` point into the block. A `push` that grows the list frees that block.
 - A release build does not check `l[i]`. `get(i)` checks in every build.
-- `free(t.ptr)` is the program's job for the text of `to_text`. The list frees its own block.
+- `delete(t)` is the program's job for the text of `to_text`. The list frees its own block.
 
 For a C++ programmer:
 
@@ -362,7 +362,7 @@ fn main() -> int
 	let dee = ages.get("Dee") ?? -1;
 	let cy = ages.has("Cy");
 	io.println(f"{t}, removed {bob}, Dee {dee}, has Cy {cy}");
-	free(t.ptr);
+	delete(t);
 	for (name, age) in ages {
 		io.println(f"{name} is {age}");
 	}
@@ -549,7 +549,7 @@ fn main() -> int
 	}
 	let t = both.to_text();
 	io.println(f"add again {twice}, in both {t}");
-	free(t.ptr);
+	delete(t);
 
 	let h = Set<int> { };
 	for i in 0..10 {
@@ -1130,7 +1130,7 @@ fn main() -> int
 	let top = newest(l[0], l[2]);
 	let line = text.format(f"lowest {low.major}.{low.minor}, newest {top.major}.{top.minor}");
 	io.println(line);
-	free(line.ptr);
+	delete(line);
 	collection.sort_by(l.items(), fn(v: Version, w: Version) -> bool {
 		return v.minor < w.minor;
 	});
@@ -1138,14 +1138,14 @@ fn main() -> int
 	for v in l {
 		line = text.format(f"{t} {v.major}.{v.minor}");
 		if t.len > 0 {
-			free(t.ptr);
+			delete(t);
 		}
 		t = line;
 	}
 	line = text.format(f"by minor:{t}");
 	io.println(line);
-	free(line.ptr);
-	free(t.ptr);
+	delete(line);
+	delete(t);
 
 	let a = Map<str, int> { };
 	let b = Map<str, int> { };

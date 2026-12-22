@@ -359,7 +359,7 @@ fn total_of(items: *List<int>) -> int
 fn say(line: str)
 {
 	io.println(line);
-	free(line.ptr);
+	delete(line);
 }
 
 fn main() -> int
@@ -615,7 +615,7 @@ For a C++ programmer:
 
 `switch` takes a value of an integer type, an enum, a `char` or a `str`. Each arm names one value, then `=>`, then a body. A comma separates the arms. One arm runs, and none falls into the next.
 
-The body of an arm is a call, an assignment or a block. A call is any call that stands as a statement: `1 => free(p)`, and a call that may fail with its handler, `1 => save(n) catch { }`. Anything else, such as a `return`, stands in a block.
+The body of an arm is a call, an assignment or a block. A call is any call that stands as a statement: `1 => delete(p)`, and a call that may fail with its handler, `1 => save(n) catch { }`. Anything else, such as a `return`, stands in a block.
 
 The value of an arm is a constant expression of the type of the `switch`, and an enum value is written with its type, `Kind.Circle`. Each value has one arm. The checker compares the values, not their spelling, so an arm `size_of(i64)` and an arm `8` name one value. Two values of an enum may share a number, and a `switch` names at most one of them. That arm covers both. `else` takes every value that no arm names, and a `switch` has at most one.
 
@@ -1371,7 +1371,7 @@ For a Java programmer:
 
 For a C programmer:
 
-- The deferred statement reads the variable at the exit. `defer free(p);` frees what `p` holds then, so `p` is not reassigned in between.
+- The deferred statement reads the variable at the exit. `defer delete(p);` frees what `p` holds then, so `p` is not reassigned in between.
 - The `if (failed)` before a cleanup label is a `defer` whose block tests a flag.
 - A deferred statement cannot jump. `return`, `fail`, `try` and a `break` or `continue` of a loop outside it are refused, so cleanup code never leaves its function early.
 

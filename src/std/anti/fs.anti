@@ -24,7 +24,6 @@ extern fn fwrite(bytes: ?*byte, size: c.size_t, count: c.size_t,
 extern fn ferror(file: ?*byte) -> c.int;
 extern fn fflush(file: ?*byte) -> c.int;
 extern fn fclose(file: ?*byte) -> c.int;
-extern fn anti_rt_out_of_memory(size: int) -> never;
 
 /// How `open` opens a file.
 ///
@@ -117,17 +116,17 @@ pub fn close(f: *File) may fail
 {
 	if fclose(f.handle) != 0 {
 		let e = error.SystemError.from_errno();
-		free(f);
+		delete(f);
 		fail e;
 	}
-	free(f);
+	delete(f);
 }
 
 /// The names of the entries of the directory `path`.
 ///
 /// The names leave out `.` and `..` and come in the order the system gives. The
 /// slice and its names are one block, which the caller frees with
-/// `free(names.ptr)`. A name keeps the bytes the system holds, so it opens its
+/// `delete(names)`. A name keeps the bytes the system holds, so it opens its
 /// entry, also where it is no UTF-8. A directory that will not open fails with
 /// the `SystemError` of the number the system gave.
 pub fn list(path: str) -> []str may fail
@@ -165,7 +164,7 @@ pub fn rename(from: str, to: str) may fail
 
 /// The bytes of the whole file at `path`.
 ///
-/// The caller frees them with `free(bytes.ptr)`. An empty file gives a slice of
+/// The caller frees them with `delete(bytes)`. An empty file gives a slice of
 /// no bytes, whose `ptr` is `none`. A file that will not open or read fails
 /// with the `SystemError` of the number the system gave, and a stream without
 /// an end, such as a pipe, fails as `size` does.
@@ -177,14 +176,12 @@ pub fn read_file(path: str) -> []byte may fail
 	if n <= 0 {
 		return []byte { ptr: none, len: 0 };
 	}
-	let room = alloc(byte, n) else {
-		anti_rt_out_of_memory(n);
-	};
-	let got = read(f, []byte { ptr: room, len: n }) catch e {
-		free(room);
+	let room = alloc [n]byte;
+	let got = read(f, room) catch e {
+		delete(room);
 		fail e;
 	};
-	return []byte { ptr: room, len: got };
+	return room[0..got];
 }
 
 /// Write `bytes` as the whole file at `path`, which it creates or empties

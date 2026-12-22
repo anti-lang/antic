@@ -1,9 +1,9 @@
-//! `alloc(T, n)` at module level, as the default of a field: the memory is
-//! taken at run time, so it is no constant expression.
+//! `alloc [n]T` at module level, as the default of a field: the memory is taken
+//! at run time, so it is no constant expression.
 
 class Holder
 {
-	pub own room: ?*int = alloc(int, 3),
+	pub own room: []int = alloc [3]int,
 }
 
 fn main() -> int

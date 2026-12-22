@@ -29,6 +29,6 @@ fn main() -> int
 	if joined == "Appleapple" {
 		say(f"equal text");
 	}
-	free(joined.ptr);
+	delete(joined);
 	return 0;
 }

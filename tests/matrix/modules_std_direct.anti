@@ -13,7 +13,6 @@ import anti.json.{write_int};
 import anti.lang.{Error};
 import anti.license;
 import anti.math.{sqrt};
-import anti.mem.{Allocator};
 import anti.os.{INTERRUPT};
 import anti.random.{Random};
 import anti.regex.{BadPattern};

@@ -464,18 +464,25 @@ struct element_loop {
     uint32_t index;
 };
 
-/* Start a loop over the elements of the array type t at dest, whose count
-   is a number in a copy of a generic and a value of the target for a length
-   from `size_of`. Gives the address of the element of the round. */
-static struct ir_operand loop_start(struct lowerer *l, const struct type *t,
+/* The count of the elements of the array type t, a number in a copy of a
+   generic and a value of the target for a length from `size_of`. */
+static struct ir_operand length_operand(struct lowerer *l,
+                                        const struct type *t)
+{
+    return t->length_of != NULL
+               ? ir_sym_operand(l->m, lower_sym_of(l, t->length_of))
+               : ir_int_op(IR_I64, t->length);
+}
+
+/* Start a loop over length elements of the type element at dest. Gives the
+   address of the element of the round. */
+static struct ir_operand loop_start(struct lowerer *l,
+                                    const struct type *element,
+                                    struct ir_operand length,
                                     struct ir_operand dest,
                                     struct element_loop *loop)
 {
-    struct ir_operand size = lower_size_operand(l, t->element);
-    struct ir_operand length =
-        t->length_of != NULL
-            ? ir_sym_operand(l->m, lower_sym_of(l, t->length_of))
-            : ir_int_op(IR_I64, t->length);
+    struct ir_operand size = lower_size_operand(l, element);
     struct ir_block *body;
     uint32_t more;
     uint32_t offset;
@@ -514,7 +521,8 @@ static void store_repeat(struct lowerer *l, const struct type *t,
                          const struct const_value *v, struct ir_operand dest)
 {
     struct element_loop loop;
-    struct ir_operand at = loop_start(l, t, dest, &loop);
+    struct ir_operand at =
+        loop_start(l, t->element, length_operand(l, t), dest, &loop);
 
     lower_store_constant(l, t->element, &v->as.aggregate.items[0], at);
     loop_end(l, &loop);
@@ -523,10 +531,17 @@ static void store_repeat(struct lowerer *l, const struct type *t,
 void lower_each_element(struct lowerer *l, const struct type *t,
                         struct ir_operand dest, lower_element *write)
 {
-    struct element_loop loop;
-    struct ir_operand at = loop_start(l, t, dest, &loop);
+    lower_each_of(l, t->element, length_operand(l, t), dest, write);
+}
 
-    write(l, t->element, at);
+void lower_each_of(struct lowerer *l, const struct type *element,
+                   struct ir_operand count, struct ir_operand first,
+                   lower_element *write)
+{
+    struct element_loop loop;
+    struct ir_operand at = loop_start(l, element, count, first, &loop);
+
+    write(l, element, at);
     loop_end(l, &loop);
 }
 
@@ -692,7 +707,7 @@ static bool visit_running(void *data, const struct expr *e)
 {
     bool *runs = data;
 
-    *runs = *runs || e->kind == EXPR_CALL || e->kind == EXPR_OBJECT ||
+    *runs = *runs || e->kind == EXPR_CALL || e->kind == EXPR_DELETE ||
             e->kind == EXPR_FORMAT ||
             (e->kind == EXPR_BINARY && e->as.binary.eq_count > 0);
     return !*runs;

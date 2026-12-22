@@ -26,7 +26,7 @@ fn main() -> int
 		yield -1;
 	};
 	show("lookahead", n, ahead);
-	free(ahead.ptr);
+	delete(ahead);
 
 	let behind = "abb".to_bytes();
 	let b = ByteRegex.compile("(?<=a)(b)") catch fatal;
@@ -35,6 +35,6 @@ fn main() -> int
 		yield -1;
 	};
 	show("lookbehind", n, behind);
-	free(behind.ptr);
+	delete(behind);
 	return 0;
 }

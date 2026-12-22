@@ -465,6 +465,7 @@ A constraint after `:` states what the generic needs from a type argument. The b
 | `iter`, `index` | `for x in c`, `c[i]` | a type with that hook |
 | an interface, `S: Shape` | the functions of the interface on an `S` | a pointer to a class or a struct that implements it |
 | `Float` | the arithmetic operators, `a < b`, `a == b` and `as` to the other width | `f32` and `f64` alone |
+| `Default` | `alloc [n]T` | every type with a default value, which chapter 12 names |
 | `A + B` | what both give | a type that meets both |
 
 A set of constraints has no name. The parameter writes the sum, `T: add + lt`.
@@ -537,6 +538,14 @@ fn area_of<S: Shape>(s: S) -> int
 	return s.area();
 }
 
+/// `n` default values of `T`, with `first` in front.
+fn started<T: Default>(n: int, first: T) -> []T
+{
+	let all = alloc [n]T;
+	all[0] = first;
+	return all;
+}
+
 fn bytes<T>(a: T) -> int
 {
 	return size_of(T);
@@ -550,11 +559,15 @@ fn main() -> int
 	let texts = same("a", "b");
 	let words = bytes("text");
 	io.println(f"largest {largest(3, 7)} {m.cents}, capped {capped(4, 5, 100)} {c.cents}, mean {mean(3.0, 4.0, 2.0)} {mean(7, 2, 2)}, same {same(2, 2)} {texts}, area {area_of(&sq)}, bytes {bytes(1 as u8)} {bytes(m)} {words}");
+	let scores = started(3, 8);
+	io.println(f"started {scores.len} {scores[0]} {scores[2]}");
+	delete(scores);
 	return 0;
 }
 ```
 ```text output
 largest 7 9, capped 9 100, mean 3.5 4, same true false, area 9, bytes 1 8 16
+started 3 8 0
 ```
 
 The checker refuses each of the following.
@@ -997,7 +1010,7 @@ class Stack<T>
 		let at = self.head;
 		while at != none do {
 			let next = at.next;
-			free(at);
+			delete(at);
 			at = next;
 		}
 	}

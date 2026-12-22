@@ -8,7 +8,6 @@
 //! other than its default before the object is written.
 import anti.c;
 import anti.io;
-import anti.mem;
 import anti.text;
 
 extern fn printf(fmt: ?*byte, ...) -> c.int;
@@ -49,19 +48,6 @@ class Kinds inherits Base
 	pub name: str = "default",
 }
 
-/// Put the object `from` into the memory `to`, which holds none, and free its
-/// memory. DESIGN: `alloc [n]T` of step D13 makes the elements of a heap slice
-/// of class values. Until then the bytes of an object fill one.
-fn put(to: *Tag, from: *Tag)
-{
-	let a = to as *byte;
-	let b = from as *byte;
-	for i in 0..size_of(Tag) {
-		a[i] = b[i];
-	}
-	free(from);
-}
-
 fn show(k: *Kinds)
 {
 	printf("bits %d %d %d arr %d %d %d word %d\n".ptr, k.low as c.int,
@@ -75,18 +61,14 @@ fn show(k: *Kinds)
 
 fn main() -> int
 {
-	let tags = alloc(Tag, 1) else {
-		return 1;
-	};
-	put(&tags[0], alloc Tag { label: "only" });
-	let rows = alloc([]i32, 1) else {
-		return 1;
-	};
+	let tags = alloc [1]Tag;
+	tags[0].label = "only";
+	let rows = alloc [1][]i32;
 	rows[0] = []i32 { ptr: none, len: 0 };
 	let k = alloc Kinds {
 		word: Word { i: 42 },
-		tags: []Tag { ptr: tags, len: 1 },
-		rows: [][]i32 { ptr: rows, len: 1 },
+		tags: tags,
+		rows: rows,
 		counts: []i32 { ptr: none, len: 0 },
 		name: "",
 	};
@@ -99,13 +81,12 @@ fn main() -> int
 	let b = text.Builder { };
 	k.serialize(&b);
 	io.println(b.text());
-	let arena = mem.ArenaAllocator(mem.LibcAllocator.shared(), 1024);
-	let back: ?*Object = Object.deserialize(b.text(), &arena);
+	let back: ?*Object = Object.deserialize(b.text());
 	let e = back as? *Kinds else {
 		return 2;
 	};
 	show(e);
-	arena.free_all();
+	delete(back);
 	delete(k);
 	return 0;
 }

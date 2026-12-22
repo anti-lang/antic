@@ -408,7 +408,7 @@ static void dump_expr(struct dumper *d, int depth, const struct expr *e)
     case EXPR_ALLOC:
         text_append(d->out, "alloc");
         end(d, start, type);
-        /* `alloc T { }` holds its literal alone, and `alloc(T, n)` a
+        /* `alloc T { }` holds its literal alone, and `alloc [n]T` a
            type and a count (S15 of the audit). */
         if (e->as.alloc.value != NULL) {
             dump_expr(d, depth + 1, e->as.alloc.value);
@@ -417,18 +417,10 @@ static void dump_expr(struct dumper *d, int depth, const struct expr *e)
             dump_expr(d, depth + 1, e->as.alloc.count);
         }
         break;
-    case EXPR_FREE:
-        text_append(d->out, "free");
-        end(d, start, NULL);
-        dump_expr(d, depth + 1, e->as.free_pointer);
-        break;
-    case EXPR_OBJECT:
+    case EXPR_DELETE:
         text_append(d->out, "delete");
         end(d, start, type);
-        dump_expr(d, depth + 1, e->as.object.operand);
-        if (e->as.object.from != NULL) {
-            dump_expr(d, depth + 1, e->as.object.from);
-        }
+        dump_expr(d, depth + 1, e->as.delete_operand);
         break;
     case EXPR_SIZE_OF:
         text_append(d->out, "size_of");

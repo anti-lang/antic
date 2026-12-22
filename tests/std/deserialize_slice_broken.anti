@@ -4,16 +4,15 @@
 
 import anti.io;
 import anti.lang;
-import anti.mem;
 
 class Bag
 {
 	pub own items: []int,
 }
 
-fn try_text(label: str, text: str, arena: *mem.ArenaAllocator)
+fn try_text(label: str, text: str)
 {
-	let back = Object.deserialize(text, arena);
+	let back = Object.deserialize(text);
 	if back == none {
 		io.print(label);
 		io.println(": refused");
@@ -25,10 +24,8 @@ fn try_text(label: str, text: str, arena: *mem.ArenaAllocator)
 
 fn main() -> int
 {
-	let arena = mem.ArenaAllocator(mem.LibcAllocator.shared(), 1024);
-	try_text("whole", "{\"type\":\"Bag\",\"items\":[1,2]}", &arena);
-	try_text("broken", "{\"type\":\"Bag\",\"items\":[1,}", &arena);
-	try_text("open", "{\"type\":\"Bag\",\"items\":[1", &arena);
-	arena.free_all();
+	try_text("whole", "{\"type\":\"Bag\",\"items\":[1,2]}");
+	try_text("broken", "{\"type\":\"Bag\",\"items\":[1,}");
+	try_text("open", "{\"type\":\"Bag\",\"items\":[1");
 	return 0;
 }

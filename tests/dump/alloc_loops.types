@@ -10,8 +10,8 @@ function main              fn() -> int
         struct_lit P       P
           field_init x
             int_lit 1      int
-    let_stmt q             ?*int
-      alloc                ?*int
+    let_stmt q             []int
+      alloc                []int
         type int
         int_lit 4          int
     for_stmt 
@@ -27,10 +27,10 @@ function main              fn() -> int
         int_lit 3          int
       block
     simple_stmt
-      free
+      delete               void
         ident p            *P
     simple_stmt
-      free
-        ident q            ?*int
+      delete               void
+        ident q            []int
     return_stmt
       int_lit 0            int

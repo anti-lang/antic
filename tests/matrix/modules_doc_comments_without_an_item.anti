@@ -28,7 +28,7 @@ fn main() -> int
 	let s = text.format(f"{x /// after the value
 } {/** before the value */ twice(x)}");
 	io.println(s);
-	free(s.ptr);
+	delete(s);
 	return 0;
 }
 

@@ -57,7 +57,7 @@ fn found() -> int
 
 Narrowing reaches a name and nothing else. A field such as `n.next` keeps its declared type after a test, because any call in between may write it. Such a value is copied into a local first, or bound with a form of the last section.
 
-`alloc T { }` gives a `*T`: when no memory is left, the program ends. `alloc(T, n)` gives a `?*T` to raw memory. Every pointer in the signature of an `extern fn` is a `?*T`, since C says nothing about null. A function value follows the same rule: `fn(A) -> R` never holds `none`, and `?fn(A) -> R` may.
+`alloc T { }` gives a `*T` and `alloc [n]T` a `[]T`: when no memory is left, the program ends. Every pointer in the signature of an `extern fn` is a `?*T`, since C says nothing about null. A function value follows the same rule: `fn(A) -> R` never holds `none`, and `?fn(A) -> R` may.
 
 ```anti
 //! name: nodes

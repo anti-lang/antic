@@ -145,9 +145,4 @@ struct package {
 /* The module of the functions of the C library and raymath, whose
    program links the libm of musl of the runtime on every target. */
 #define MATH_MODULE "anti.math"
-/* `Object.deserialize` takes its memory from an allocator of this
-   class, and `delete(p, from)` gives memory back to one. */
-#define MEM_MODULE "anti.mem"
-#define MEM_ALLOCATOR "Allocator"
-
 #endif

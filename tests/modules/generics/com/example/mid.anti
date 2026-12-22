@@ -18,7 +18,7 @@ pub fn boxed(n: int) -> *gen.Box<int>
 /// A list of `n` and `n + 1`.
 pub fn listed(n: int) -> *gen.List<int>
 {
-	let list = alloc gen.List<int> { items: []int { ptr: alloc(int, 1), len: 1 } };
+	let list = alloc gen.List<int> { items: alloc [1]int };
 	list.push(n);
 	list.push(n + 1);
 	return list;

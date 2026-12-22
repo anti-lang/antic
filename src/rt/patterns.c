@@ -660,7 +660,7 @@ static void expand(struct anti_growing *g, const struct anti_match *m,
 }
 
 /* DESIGN: `replace` with a template writes a new text in memory of the C
-   library, which the program frees with `free(result.ptr)`, as it frees
+   library, which the program frees with `delete(result)`, as it frees
    an `f"..."`. The text is new even when nothing matched, so the free is
    the same on every path. The groups of every match come from the search
    itself, whose match data has room for all of them. */

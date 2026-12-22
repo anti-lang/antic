@@ -27,10 +27,10 @@ function main
         int_lit 3
       block
     simple_stmt
-      free
+      delete
         ident p
     simple_stmt
-      free
+      delete
         ident q
     return_stmt
       int_lit 0

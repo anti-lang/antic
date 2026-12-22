@@ -422,8 +422,8 @@ void test_sema(void)
             "}");
     accepts("fn f() -> int { let a = [1, 2, 3]; let z = [0; 16]; "
             "let m: [2]f32 = [0.5, 1.5]; return a[0] + z.len; }");
-    accepts("fn f() { let p = alloc(int, 4) else { return; }; p[0] = 1; "
-            "free(p); let n = size_of([3]i16); }");
+    accepts("fn f() { let p = alloc [4]int; p[0] = 1; "
+            "delete(p); let n = size_of([3]i16); }");
     rejects("fn f(x: int) -> int { return x[0]; }", 1, 30,
             "cannot index `int`");
     rejects("fn f(a: [4]int) -> int { return a[true]; }", 1, 35,
@@ -432,7 +432,8 @@ void test_sema(void)
             "unary `*` needs a pointer, found `int`");
     rejects("fn f() { let a = [0; 0]; }", 1, 22,
             "an array length is at least 1");
-    rejects("fn f() { free(3); }", 1, 15, "`free` needs a pointer, found `int`");
+    rejects("fn f() { delete(3); }", 1, 17,
+            "`delete` takes a pointer, a slice or a `str`, found `int`");
 
     /* Calls, externs and function pointers. */
     accepts("extern fn printf(fmt: ?*byte, ...) -> i32;\n"

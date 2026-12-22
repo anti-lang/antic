@@ -346,7 +346,7 @@ fn main() -> int
 	}
 	printf("parts %d %d\n".ptr, parts_made as c.int, parts_gone as c.int);
 	printf("wholes %d %d\n".ptr, wholes_made as c.int, wholes_gone as c.int);
-	free(e);
+	delete(e);
 	delete(task);
 	return 0;
 }

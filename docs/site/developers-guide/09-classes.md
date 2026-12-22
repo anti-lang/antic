@@ -294,7 +294,7 @@ movq 0x28(%rax), %rax
 
 `is_box` is `s as? *Box != none` on a `*Shape`. It loads the table, then entry 0, the descriptor. The descriptor holds the depth of the class in its chain at offset `0x20` and an array of its ancestors at `0x28`. `Box` has depth 2, so the test reads ancestor 2 of the object's class and compares it with the descriptor of `Box`. The cost is the same for a chain of any length.
 
-A dev build adds one test before a dispatch and an `as?`. A table pointer of zero ends the program in `anti_rt_table_unset` with the class name. Memory from `alloc(T, n)` that was never filled has such a pointer.
+A dev build adds one test before a dispatch and an `as?`. A table pointer of zero ends the program in `anti_rt_table_unset` with the class name. Memory that the program took from C and viewed as an object has such a pointer.
 
 Where it lives: `lower_class_record` and `table_of` of `src/antic/lower_desc.c` write the tables and the descriptors. `lower_init_function` of `src/antic/lower_class.c` writes the stores of a new object. `anti_rt_delete`, `anti_rt_destroy_from` and `checked_object` of `src/rt/object.c`.
 
@@ -656,27 +656,27 @@ b0:
 `delete(m)` is one call, `anti_rt_delete` with the object and the descriptor of its static class. The runtime reads the table of the object, which may belong to a derived class, and calls entry 4. That entry holds a function the compiler writes for every class, here `Named.destroy` of the same program.
 
 ```ir excerpt=build target=linux-x86_64 mode=release
-fn build.Named.destroy(%0: ptr, %1: ptr) {
+fn build.Named.destroy(%0: ptr) {
 b0:
     call void @build.Named.destruct(%0)
     call void @build.Base.destruct(%0)
-    %2 = ptradd %0, offset_of build.Named.buffer
-    %3 = load ptr %2
-    %4 = addr @build.Part.descriptor:written
-    call void @anti_rt_delete_from(%3, %4, %1)
-    store ptr 0, %2
-    %5 = ptradd %0, offset_of build.Named.part
+    %1 = ptradd %0, offset_of build.Named.buffer
+    %2 = load ptr %1
+    %3 = addr @build.Part.descriptor:written
+    call void @anti_rt_delete(%2, %3)
+    store ptr 0, %1
+    %4 = ptradd %0, offset_of build.Named.part
 ...
-    call void @build.Part.destroy(%5, %1)
+    call void @build.Part.destroy(%4)
 ```
 
 - The two `destruct` calls are the chain, the class first and its base second. Both are direct.
-- The `own` field `buffer` goes through `anti_rt_delete_from`, which tears the `Part` down and gives its memory back. `%1` is the allocator, null for the C library.
+- The `own` field `buffer` goes through `anti_rt_delete`, which tears the `Part` down and frees its memory.
 - The inline field `part` is torn down in place by the `destroy` function of its class.
 
 The same function serves a local. At the end of the block of `scoped`, the compiler calls the teardown of `n` with no free at the end.
 
-Where it lives: `lower_run_construct` of `src/antic/lower_class.c` calls the chain of `construct`. `teardown_field` and `lower_destroy_owned` of `src/antic/lower_owning.c` write the teardown of each class and of locals. `anti_rt_delete_from` and `anti_rt_destroy_from` of `src/rt/object.c`.
+Where it lives: `lower_run_construct` of `src/antic/lower_class.c` calls the chain of `construct`. `teardown_field` and `lower_destroy_owned` of `src/antic/lower_owning.c` write the teardown of each class and of locals. `anti_rt_delete` and `anti_rt_destroy` of `src/rt/object.c`.
 
 ### What it costs
 
@@ -686,7 +686,7 @@ Where it lives: `lower_run_construct` of `src/antic/lower_class.c` calls the cha
 | `alloc T(args)` | one `malloc`, the stores, the calls of `construct` | the same |
 | A failed `alloc T(args)` | one `free` and the path of the error | the same |
 | `delete(p)` | one `anti_rt_delete`, one indirect call of the class teardown, one direct call per `destruct` of the chain, one `free` | the same |
-| Each `own` pointer field | one `anti_rt_delete_from` | the same |
+| Each `own` pointer field | one `anti_rt_delete` | the same |
 | Each inline class field | one direct call of its teardown | the same |
 | The end of a block with a class local that owns something | the teardown without the `free` | the same |
 | Heap allocations of a class value | 0 | 0 |
@@ -711,7 +711,7 @@ For a Java programmer:
 
 For a C programmer:
 
-- `delete(p)` frees what the object owns through its `own` fields. A second `free` of such a field is a double free.
+- `delete(p)` frees what the object owns through its `own` fields. A second `delete` of such a field is a double free.
 - `alloc T { }` never gives null, so no test follows it.
 
 For a C++ programmer:
@@ -1081,7 +1081,7 @@ An interface is a list of functions. Each takes `self` and has no body, and an i
 - `?*Drawable` holds `none` in the same two words. `delete(d)` runs the teardown of the object and frees it, whatever its type is.
 - `==` on two pointers to one interface compares the objects.
 
-A pointer to an interface has no element: `*d`, `d[i]` and `free(d)` are refused. C has no interface, so an `export fn` takes none.
+A pointer to an interface has no element: `*d` and `d[i]` are refused. C has no interface, so an `export fn` takes none.
 
 ```anti
 //! name: faces
@@ -1401,7 +1401,7 @@ For a Java programmer:
 
 For a C programmer:
 
-- A `*Drawable` is two words. A cast to `*byte` is refused, and so is `free(d)`. `delete(d)` ends the object.
+- A `*Drawable` is two words. A cast to `*byte` is refused. `delete(d)` ends the object.
 
 For a C++ programmer:
 
@@ -1880,12 +1880,11 @@ Java keeps the name, the fields and the methods of every class at run time. C++ 
 
 Every class has a descriptor: its name, its module, its base, its size and its fields. The runtime reads it for `as?`, for `type_name` and `to_text`, and for JSON. No module of the standard library gives a program the lists of a descriptor.
 
-`obj.serialize(&builder)` writes an object as JSON with its class in the member `type`. `Object.deserialize(text, from)` builds the object back, with its memory from the allocator `from`. Both reach every field, the private ones included. A field that the text cannot carry, such as a bitfield or a union, is written as `null` and keeps its default on the way back.
+`obj.serialize(&builder)` writes an object as JSON with its class in the member `type`. `Object.deserialize(text)` builds the object back on the heap. Both reach every field, the private ones included. A field that the text cannot carry, such as a bitfield or a union, is written as `null` and keeps its default on the way back. A `str` that `deserialize` reads is a copy on the heap. `delete` of the object leaves those texts, and the program deletes them.
 
 ```anti
 //! name: mirror
 import anti.io;
-import anti.mem;
 import anti.text;
 
 struct Size { w: int, h: int }
@@ -1910,12 +1909,10 @@ fn main() -> int
 	let b = text.Builder { };
 	obj.serialize(&b);
 	io.println(b.text());
-	let arena = mem.ArenaAllocator(mem.LibcAllocator.shared(), 4096);
-	let back: ?*Object = Object.deserialize(b.text(), &arena);
+	let back: ?*Object = Object.deserialize(b.text());
 	let circle = back as? *Circle else { return 1; };
 	io.println(f"read back a {circle.type_name()}, r {circle.r}, same object {obj == back}");
-	delete(circle, &arena);
-	arena.free_all();
+	delete(circle);
 	return 0;
 }
 ```

@@ -1,64 +1,21 @@
 //! A text that fails late undoes what `Object.deserialize` built. The reader
-//! runs the destruct of every object whose `construct` already ran, newest
-//! first, and only then gives every block back to the allocator. Four module
-//! variables count the memory and the resources each `construct` took and each
-//! `destruct` gave back, and `Kept` counts the blocks still lent, which is the
-//! leak check. The first text fails in the last member of the outer object,
-//! after two objects it owns. The second fails inside an owned object, whose
-//! `construct` ran already. The last two repeat a member, an owned object and a
-//! `str`, which fails the text rather than leaving the first value behind.
+//! tears down every object it made, as `delete` does, so an object deletes what
+//! its `own` fields hold, and `destruct` reads them as the text set them. A
+//! `str` of the text is empty by then, and the reader frees its bytes. Four
+//! module variables count the memory and the resources each `construct` took
+//! and each `destruct` gave back, and the run under the memory checks finds a
+//! block that stays. The first text fails in the last member of the outer
+//! object, after two objects it owns. The second fails inside an owned object,
+//! whose `construct` ran already. The next two repeat a member, an owned object
+//! and a `str`, which fails the text rather than leaving the first value
+//! behind. Then come the classes whose `destruct` deletes a `str` in every
+//! place that holds one, reads an `own` slice and reads through an `own`
+//! pointer. The last text is read to its end, and the program deletes its texts
+//! and then the object.
 import anti.c;
-import anti.mem;
 import anti.text;
 
 extern fn printf(fmt: ?*byte, ...) -> c.int;
-
-/// The most blocks that `Kept` lends.
-const ROOM: int = 32;
-
-/// An allocator over the C library that remembers every block it lends until
-/// the block comes back.
-class Kept inherits mem.Allocator
-{
-	blocks: ?*?*byte = none,
-	pub lent: int = 0,
-	pub live: int = 0,
-
-	concrete fn alloc(self, size: int, align: int) -> ?*byte
-	{
-		let blocks = self.blocks else { return none; };
-		if self.lent == ROOM {
-			return none;
-		}
-		let p = mem.LibcAllocator.shared().alloc(size, align) else {
-			return none;
-		};
-		blocks[self.lent] = p;
-		self.lent += 1;
-		self.live += 1;
-		return p;
-	}
-
-	concrete fn free(self, p: ?*byte)
-	{
-		let blocks = self.blocks else { return; };
-		let i = 0;
-		while i < self.lent do {
-			if p != none && blocks[i] == p {
-				blocks[i] = none;
-				self.live -= 1;
-				mem.LibcAllocator.shared().free(p);
-				return;
-			}
-			i += 1;
-		}
-	}
-
-	fn destruct(self)
-	{
-		free(self.blocks);
-	}
-}
 
 // What the classes below take and give back, four module variables. [P-5]
 let taken: int = 0;
@@ -75,14 +32,14 @@ class Scratch
 
 	fn construct(self)
 	{
-		self.buffer = alloc(byte, 64);
+		self.buffer = (alloc [64]byte).ptr;
 		taken += 1;
 	}
 
 	fn destruct(self)
 	{
 		printf("destruct Scratch %d\n".ptr, self.size as c.int);
-		free(self.buffer);
+		delete(self.buffer);
 		given += 1;
 	}
 }
@@ -118,6 +75,72 @@ class Outer
 	}
 }
 
+struct Label
+{
+	text: str = "",
+}
+
+class Tag
+{
+	pub text: str = "",
+}
+
+/// A class whose `destruct` deletes its texts, in every place that holds one.
+class Named
+{
+	pub name: str = "",
+	pub label: Label = Label { },
+	pub pair: (int, str) = (0, ""),
+	pub names: [2]str = ["", ""],
+	pub maybe: ?str = none,
+	pub tag: Tag = Tag { },
+	pub n: int = 0,
+
+	fn destruct(self)
+	{
+		printf("destruct Named %d\n".ptr, self.name.len as c.int);
+		delete(self.name);
+		delete(self.label.text);
+		delete(self.pair.1);
+		delete(self.names[0]);
+		delete(self.names[1]);
+		let maybe = self.maybe;
+		if maybe != none {
+			delete(maybe);
+		}
+		delete(self.tag.text);
+	}
+}
+
+/// A class whose `destruct` reads what its `own` fields hold.
+class Bag
+{
+	pub own list: []int,
+	pub own p: ?*int = none,
+	pub own label: ?*Label = none,
+	pub n: int = 0,
+
+	fn destruct(self)
+	{
+		let sum = 0;
+		for x in self.list {
+			sum += x;
+		}
+		let p = self.p;
+		if p != none {
+			sum += *p;
+		}
+		printf("destruct Bag %d\n".ptr, sum as c.int);
+	}
+}
+
+class Whole
+{
+	pub title: str = "",
+	pub own sizes: []int,
+	pub own label: ?*Label = none,
+}
+
 /// Print what the four module variables have counted so far.
 fn tally(when: str)
 {
@@ -127,37 +150,36 @@ fn tally(when: str)
 
 fn main() -> int
 {
-	let late = Kept { blocks: alloc(?*byte, ROOM) };
-	let refused = Object.deserialize(
-		"{\"type\":\"Outer\",\"title\":\"oak\",\"first\":{\"type\":\"Scratch\",\"size\":1},\"second\":{\"type\":\"Holder\",\"label\":2},\"holder\":{\"label\":3},\"count\":\"x\"}",
-		&late);
-	printf("late: none %d, %d lent, %d live\n".ptr, (refused == none) as c.int,
-		late.lent as c.int, late.live as c.int);
+	let refused = Object.deserialize("{\"type\":\"Outer\",\"title\":\"oak\",\"first\":{\"type\":\"Scratch\",\"size\":1},\"second\":{\"type\":\"Holder\",\"label\":2},\"holder\":{\"label\":3},\"count\":\"x\"}");
+	printf("late: none %d\n".ptr, (refused == none) as c.int);
 	tally("after late");
 
-	let inside = Kept { blocks: alloc(?*byte, ROOM) };
-	let failed = Object.deserialize(
-		"{\"type\":\"Outer\",\"first\":{\"type\":\"Scratch\",\"size\":4},\"second\":{\"type\":\"Holder\",\"label\":\"x\"}}",
-		&inside);
-	printf("inside: none %d, %d lent, %d live\n".ptr,
-		(failed == none) as c.int, inside.lent as c.int,
-		inside.live as c.int);
+	let failed = Object.deserialize("{\"type\":\"Outer\",\"first\":{\"type\":\"Scratch\",\"size\":4},\"second\":{\"type\":\"Holder\",\"label\":\"x\"}}");
+	printf("inside: none %d\n".ptr,
+		(failed == none) as c.int);
 	tally("after inside");
 
-	let twice = Kept { blocks: alloc(?*byte, ROOM) };
-	let repeated = Object.deserialize(
-		"{\"type\":\"Outer\",\"first\":{\"type\":\"Scratch\",\"size\":5},\"first\":{\"type\":\"Scratch\",\"size\":6}}",
-		&twice);
-	printf("repeated: none %d, %d live\n".ptr, (repeated == none) as c.int,
-		twice.live as c.int);
+	let repeated = Object.deserialize("{\"type\":\"Outer\",\"first\":{\"type\":\"Scratch\",\"size\":5},\"first\":{\"type\":\"Scratch\",\"size\":6}}");
+	printf("repeated: none %d\n".ptr, (repeated == none) as c.int);
 	tally("after repeated");
 
-	let words = Kept { blocks: alloc(?*byte, ROOM) };
-	let titled = Object.deserialize(
-		"{\"type\":\"Outer\",\"title\":\"a\",\"holder\":{\"label\":1},\"title\":\"b\"}",
-		&words);
-	printf("titled: none %d, %d live\n".ptr, (titled == none) as c.int,
-		words.live as c.int);
+	let titled = Object.deserialize("{\"type\":\"Outer\",\"title\":\"a\",\"holder\":{\"label\":1},\"title\":\"b\"}");
+	printf("titled: none %d\n".ptr, (titled == none) as c.int);
 	tally("after titled");
+
+	let named = Object.deserialize("{\"type\":\"Named\",\"name\":\"oak\",\"label\":{\"text\":\"a\"},\"pair\":[1,\"b\"],\"names\":[\"c\",\"d\"],\"maybe\":\"e\",\"tag\":{\"text\":\"f\"},\"n\":true}");
+	printf("named: none %d\n".ptr, (named == none) as c.int);
+
+	let bag = Object.deserialize("{\"type\":\"Bag\",\"list\":[1,2,3],\"p\":10,\"label\":{\"text\":\"g\"},\"n\":true}");
+	printf("bag: none %d\n".ptr, (bag == none) as c.int);
+
+	let read: ?*Object = Object.deserialize("{\"type\":\"Whole\",\"title\":\"elm\",\"sizes\":[4,5],\"label\":{\"text\":\"h\"}}");
+	let whole = read as? *Whole else { return 1; };
+	let label = whole.label else { return 1; };
+	printf("whole: %s %d %d %s\n".ptr, whole.title.ptr,
+		whole.sizes.len as c.int, whole.sizes[1] as c.int, label.text.ptr);
+	delete(label.text);
+	delete(whole.title);
+	delete(whole);
 	return 0;
 }

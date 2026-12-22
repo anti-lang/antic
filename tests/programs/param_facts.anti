@@ -13,8 +13,8 @@ extern fn printf(format: ?*byte, ...) -> c.int;
 
 struct Point
 {
-	x: int,
-	y: int,
+	x: int = 0,
+	y: int = 0,
 }
 
 class Node
@@ -96,9 +96,7 @@ fn keep_bool(n: int, v: bool) -> bool
 
 fn main() -> int
 {
-	let points = alloc(Point, 4) else {
-		return 1;
-	};
+	let points = alloc [4]Point;
 	for i in 0..4 {
 		points[i] = Point { x: i, y: i * 2 };
 	}
@@ -107,7 +105,7 @@ fn main() -> int
 		total = total + corner(&points[3], i % 100 == 0);
 	}
 	printf("corner %lld\n".ptr, total);
-	free(points);
+	delete(points);
 
 	let h = alloc Holder { };
 	printf("adopt %lld\n".ptr, adopt(h, alloc Node { v: 5 }));

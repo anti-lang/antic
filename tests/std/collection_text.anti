@@ -59,7 +59,7 @@ fn twice(n: int) -> int
 fn show(s: str)
 {
 	printf("%.*s\n".ptr, s.len as c.int, s.ptr);
-	free(s.ptr);
+	delete(s);
 }
 
 fn pointers()

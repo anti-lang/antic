@@ -16,12 +16,12 @@ fn patched(input: str, limit: int)
 	let data = input.to_bytes();
 	let n = data.patch(re"a(b)?", b"X", 0, 0, limit);
 	let result = data.to_text() catch {
-		free(data.ptr);
+		delete(data);
 		return;
 	};
 	say(f"limit {limit}: {n} {result}");
-	free(result.ptr);
-	free(data.ptr);
+	delete(result);
+	delete(data);
 }
 
 fn main() -> int

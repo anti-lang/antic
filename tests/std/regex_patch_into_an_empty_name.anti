@@ -16,6 +16,6 @@ fn main() -> int
 		yield -1;
 	};
 	io.println(f"{n} {data[0]}");
-	free(data.ptr);
+	delete(data);
 	return 0;
 }

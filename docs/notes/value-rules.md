@@ -77,7 +77,7 @@ should alter may move.
 - A program that uses `may fail` or `catch` names a class of `anti.lang`, which
   needs no import. Its dev-mode
   test passes `anti_lang_dev.o` in `OBJECTS` and requires the fixture
-  `lang_dev_object`. `let p = alloc(T, n) else { }` needs no such object.
+  `lang_dev_object`. `alloc [n]T` needs no such object.
 
 ## Traps
 

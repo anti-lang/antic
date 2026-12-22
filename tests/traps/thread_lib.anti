@@ -9,7 +9,7 @@ pub fn chunks<T>(items: []T, size: int, work: worker fn([]T) -> int) -> int
 {
 	let parts = thread.parallel(items, size, work);
 	let count = parts.len;
-	free(parts.ptr);
+	delete(parts);
 	return count;
 }
 

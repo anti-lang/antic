@@ -533,7 +533,7 @@ antic looks for the archive in two places, in this order: the directory above it
 
 A Linux program links statically against the C library musl, and its allocator is mimalloc. The archive `lib/<target>/<level>/libmimalloc.a` stands before `libc.a` on the link line. `malloc`, `free`, `calloc`, `realloc` and `aligned_alloc` of the program, the runtime and musl therefore resolve to mimalloc. `link_command` of `src/antic/linker.c` writes that line. A program that names a library with `link linux` links dynamically against glibc 2.35 and keeps the allocator of glibc.
 
-A macOS program uses the allocator of `libSystem`, and a Windows program the one of `ucrtbase.dll`. On every target `alloc T { }` calls `malloc` and `free` calls `free`. `alloc(T, n)` calls `anti_rt_alloc_aligned` of `src/rt/mem.c`, which calls `malloc`, or `calloc` for elements that must start zeroed, or the aligned allocation of the platform for a type that `align(N)` raises above 16. [Chapter 12]({{% relref "12-memory" %}}) describes `anti.mem`.
+A macOS program uses the allocator of `libSystem`, and a Windows program the one of `ucrtbase.dll`. On every target `alloc T { }` calls `malloc` and `delete` calls `free`. `alloc [n]T` calls `anti_rt_alloc_aligned` of `src/rt/mem.c`, which calls `malloc`, or `calloc` for elements whose default is all zero bytes, or the aligned allocation of the platform for a type that `align(N)` raises above 16. [Chapter 12]({{% relref "12-memory" %}}) describes both forms.
 
 ## Contents of an executable
 

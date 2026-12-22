@@ -717,8 +717,7 @@ static bool lower_calls_never(const struct expr *e)
    is the only way to free one. */
 static void destroy_local(struct lowerer *l, const struct symbol *sym)
 {
-    lower_destroy_owned(l, sym->type, lower_temp(l, sym->ir),
-                        ir_int_op(IR_PTR, 0), false);
+    lower_destroy_owned(l, sym->type, lower_temp(l, sym->ir), false);
 }
 
 /* `let (a, b) = e;`. The value stands in the place of the statement,

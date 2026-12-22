@@ -53,7 +53,9 @@ else()
         src/antic/sema_operator.c:symbol_is_operator
         src/antic/types.c:types_holds_union
         # The moves, which step D12b of v2 deleted.
-        src/antic/sema_value.c:moves_at_call)
+        src/antic/sema_value.c:moves_at_call
+        # The allocators, which step D13 of v2 deleted.
+        src/antic/rt_abi.h:MEM_ALLOC)
 endif()
 
 set(documents "")

@@ -6,7 +6,6 @@
 //! written as `null`, which keeps its default, or as a number. Each line prints
 //! what came back, or `refused`.
 import anti.io;
-import anti.mem;
 import anti.text;
 
 struct Point
@@ -42,17 +41,16 @@ class Node
 /// Read input and print the text of the object it gives, or `refused`.
 fn read(c: *text.Builder, input: str)
 {
-	let arena = mem.ArenaAllocator(mem.LibcAllocator.shared(), 1024);
-	let back = Object.deserialize(input, &arena);
+	let back = Object.deserialize(input);
 	if back == none {
 		io.println("refused");
-		arena.free_all();
+		delete(back);
 		return;
 	}
 	c.clear();
 	back.serialize(c);
 	io.println(c.text());
-	arena.free_all();
+	delete(back);
 }
 
 /// The text of a chain of n objects of `Node`, each holding the next.
@@ -89,10 +87,10 @@ fn main() -> int
 	read(&c, "{\"type\":\"Parts\",\"unknown\":1}");
 	let short = chain(3);
 	read(&c, short);
-	free(short.ptr);
+	delete(short);
 	let deep = chain(70);
 	read(&c, deep);
-	free(deep.ptr);
+	delete(deep);
 	read(&c, "{\"type\":\"Holds\",\"tag\":null}");
 	read(&c, "{\"type\":\"Holds\",\"tag\":5}");
 	return 0;

@@ -141,7 +141,7 @@ fn windows_dir(app: str, tail: str) -> str may fail
 /// `~/.config/<app>`, and `config\` of `%LOCALAPPDATA%\<app>` on Windows. It
 /// fails when the environment names no home, and the message names the variable
 /// that is absent. The text holds memory of its own from the C library, which
-/// the caller frees with `free(dir.ptr)`.
+/// the caller frees with `delete(dir)`.
 pub fn user_config_dir(app: str) -> str may fail
 {
 	if windows() {

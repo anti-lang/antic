@@ -1,0 +1,66 @@
+//! `alloc [n]T` of a class makes each element in place, the first one first,
+//! and `delete` of the slice tears the elements down last to first. Each runs
+//! its `destruct`, then its `own` field and then its inline field. [M-4]
+//! `delete` of a slice of no elements runs none.
+
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
+
+let made: int = 0;
+
+class Part
+{
+	pub n: int = 0,
+
+	fn construct(self)
+	{
+		made += 1;
+		self.n = made;
+	}
+
+	fn destruct(self)
+	{
+		printf("part %d\n".ptr, self.n as c.int);
+	}
+}
+
+class Enemy
+{
+	pub state: str = "asleep",
+	pub part: Part,
+	pub own spare: ?*Part = none,
+	me: ?*Enemy = none,
+
+	fn construct(self)
+	{
+		self.me = self;
+	}
+
+	/// Whether the enemy stands where its `construct` ran.
+	pub fn in_place(self) -> bool
+	{
+		return self.me == self;
+	}
+
+	fn destruct(self)
+	{
+		printf("enemy %s\n".ptr, self.state.ptr);
+	}
+}
+
+fn main() -> int
+{
+	let wave = alloc [3]Enemy;
+	wave[0].state = "awake";
+	wave[2].spare = alloc Part { };
+	for enemy in &wave {
+		printf("%s %d %d\n".ptr, enemy.state.ptr, enemy.part.n as c.int,
+			enemy.in_place() as c.int);
+	}
+	delete(wave);
+	let nobody = alloc [made - 4]Enemy;
+	printf("nobody %d\n".ptr, nobody.len as c.int);
+	delete(nobody);
+	return 0;
+}

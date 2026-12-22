@@ -1,7 +1,7 @@
-//! `alloc(T, n)` gives memory aligned to the alignment of `T`, also above 16,
-//! by R050 of "Rules of 2026-10-13". Each line counts the blocks of one type
-//! that stand at no multiple of its alignment. A block of one byte stands
-//! between two blocks, so the memory of `malloc` would move each by 16.
+//! `alloc [n]T` gives memory aligned to the alignment of `T`, also above 16, by
+//! R050 of "Rules of 2026-10-13". Each line counts the blocks of one type that
+//! stand at no multiple of its alignment. A block of one byte stands between
+//! two blocks, so the memory of `malloc` would move each by 16.
 
 import anti.c;
 
@@ -15,13 +15,13 @@ union Address
 
 struct Wide align(64)
 {
-	a: u8,
+	a: u8 = 0,
 }
 
 struct Inside
 {
-	lead: u8,
-	w: Wide,
+	lead: u8 = 0,
+	w: Wide = Wide { },
 }
 
 class Spread align(32)
@@ -42,62 +42,48 @@ fn off(p: *byte, align: u64) -> int
 	return (a.n % align) as int;
 }
 
-fn misaligned<T>(align: u64) -> int
+fn misaligned<T: Default>(align: u64) -> int
 {
 	let blocks: [4]?*T = [none, none, none, none];
 	let pads: [4]?*u8 = [none, none, none, none];
 	let bad = 0;
 	for i in 0..4 {
-		pads[i] = alloc(u8, 1);
-		let b = alloc(T, i + 1) else {
-			return -1;
-		};
+		pads[i] = (alloc [1]u8).ptr;
+		let b = &(alloc [i + 1]T)[0];
 		blocks[i] = b;
 		if off(b as *byte, align) != 0 {
 			bad += 1;
 		}
 	}
 	for i in 0..4 {
-		free(blocks[i]);
-		free(pads[i]);
+		delete(blocks[i]);
+		delete(pads[i]);
 	}
 	return bad;
 }
 
-// The elements of a class come zeroed, and each takes the values of its
-// fields.
+// The elements of a class hold the defaults of its fields.
 fn elements_of_a_class() -> int
 {
-	let pad = alloc(u8, 1);
-	let p = alloc(Spread, 3) else {
-		return -1;
-	};
-	let bytes = p as *byte;
-	let set = 0;
-	for i in 0..3 * size_of(Spread) {
-		if bytes[i] != 0 {
-			set += 1;
-		}
-	}
+	let pad = alloc [1]u8;
+	let p = alloc [3]Spread;
 	p[2].b = 40;
-	let sum = p[2].a as int + p[2].b + set + off(bytes, 32);
-	free(p);
-	free(pad);
+	let sum = p[2].a as int + p[1].b + p[2].b + off(&p[2] as *byte, 32);
+	delete(p);
+	delete(pad);
 	return sum;
 }
 
 fn elements_of_a_struct() -> int
 {
-	let pad = alloc(u8, 1);
-	let p = alloc(Wide, 4) else {
-		return -1;
-	};
+	let pad = alloc [1]u8;
+	let p = alloc [4]Wide;
 	for i in 0..4 {
 		p[i] = Wide { a: (i + 1) as u8 };
 	}
 	let sum = p[0].a as int + p[3].a as int + off(&p[3] as *byte, 64);
-	free(p);
-	free(pad);
+	delete(p);
+	delete(pad);
 	return sum;
 }
 
@@ -105,10 +91,9 @@ fn main() -> int
 {
 	printf("struct %lld\n".ptr, misaligned<Wide>(64));
 	printf("struct that holds one %lld\n".ptr, misaligned<Inside>(64));
-	printf("union %lld\n".ptr, misaligned<Half>(32));
+	printf("nullable union %lld\n".ptr, misaligned<?Half>(32));
 	printf("array %lld\n".ptr, misaligned<[2]Wide>(64));
 	printf("tuple %lld\n".ptr, misaligned<(u8, Wide)>(64));
-	printf("optional %lld\n".ptr, misaligned<?Half>(32));
 	printf("elements of a class %lld\n".ptr, elements_of_a_class());
 	printf("elements of a struct %lld\n".ptr, elements_of_a_struct());
 	return 0;

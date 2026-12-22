@@ -1814,38 +1814,80 @@ static struct type *check_struct_lit(struct checker *c, struct expr *e,
                : sema_builtin(c, TYPE_ERROR);
 }
 
-/* DESIGN: `delete` runs the destruct chain and frees the object. The error
-   a handler binds is deleted by the handler at every exit, by `E-7` of
-   docs/v2-spec.md, so a `delete` of it would be the second. */
-static struct type *check_object(struct checker *c, struct expr *e)
+/* DESIGN: `alloc [n]T` gives a `[]T` of n defaults of `T-15` of
+   docs/v2-spec.md, so no element is read before a write, and a type
+   without a default is refused by `M-5`. The refusal names the form that
+   holds nothing yet. A class value stands in no `?T`, so its form is the
+   pointer. */
+static struct type *check_alloc_many(struct checker *c, struct expr *e)
 {
-    const struct expr *operand = e->as.object.operand;
-    struct type *t = sema_check_expr(c, e->as.object.operand, NULL);
+    struct type *t = sema_resolve_type(c, e->as.alloc.type);
+    struct type *count = sema_builtin(c, TYPE_I64);
+    struct type *got = sema_check_expr(c, e->as.alloc.count, count);
+
+    if (!sema_require(c, e->as.alloc.count, got, count) || sema_is_error(t)) {
+        return sema_builtin(c, TYPE_ERROR);
+    }
+    if (sema_refuse_abstract_value(c, e->pos, "`alloc`", t)) {
+        return sema_builtin(c, TYPE_ERROR);
+    }
+    if (!sema_type_has_default(t)) {
+        if (t->kind == TYPE_PARAM) {
+            sema_error_at(c, e->pos, "`%s` has no default, constrain it with "
+                          "`" LANG_DEFAULT "`", sema_tn(t));
+        } else {
+            sema_error_at(c, e->pos, "`%s` has no default, write `alloc "
+                          "[n]?%s%s`", sema_tn(t),
+                          sema_class_of_value(t) != NULL ? "*" : "",
+                          sema_tn(t));
+        }
+        return sema_builtin(c, TYPE_ERROR);
+    }
+    return types_slice(c->types, t);
+}
+
+/* Whether e is memory that `alloc` never gives: the address of a place, a
+   text, bytes or a pattern of the source. */
+static bool never_allocated(const struct expr *e)
+{
+    return e->kind == EXPR_STRING || e->kind == EXPR_BYTES ||
+           e->kind == EXPR_PATTERN ||
+           (e->kind == EXPR_UNARY && e->as.unary.op == TOKEN_AMP);
+}
+
+/* DESIGN: `delete` takes a pointer, a slice, a `str` or an interface
+   pointer, by `M-6` of docs/v2-spec.md. It runs the teardown of the object
+   or of each element of the slice and frees the memory. A `none` needs no
+   check before it, since `delete` of one does nothing. The error a handler
+   binds is deleted by the handler at every exit, by `E-7`, so a `delete`
+   of it would be the second. */
+static struct type *check_delete(struct checker *c, struct expr *e)
+{
+    const struct expr *operand = e->as.delete_operand;
+    struct type *t = sema_check_expr(c, e->as.delete_operand, NULL);
 
     if (sema_is_error(t)) {
         return t;
     }
-    if (e->as.object.from != NULL && !sema_check_object_from(c, e, "delete")) {
+    if (never_allocated(operand)) {
+        sema_error_at(c, operand->pos, "`delete` takes memory from `alloc`");
         return sema_builtin(c, TYPE_ERROR);
     }
-    /* `delete` reads the table of the object, so it needs a pointer the
-       program has checked. A `?T` of a value that may be `none` has had
-       its one message. */
-    if (types_is_nullable(t) && t->kind == TYPE_OPTIONAL) {
+    if (t->kind == TYPE_OPTIONAL && (t->element->kind == TYPE_SLICE ||
+                                     t->element->kind == TYPE_STR)) {
         sema_error_may_be_none(c, operand, t);
         return sema_builtin(c, TYPE_ERROR);
     }
-    t = sema_usable_pointer(c, operand, t);
     if (operand->kind == EXPR_NAME && operand->symbol != NULL &&
         operand->symbol->caught) {
         sema_error_at(c, operand->pos, "the handler deletes `%.*s` itself",
                       (int)operand->as.name.length, operand->as.name.text);
         return sema_builtin(c, TYPE_ERROR);
     }
-    if (t->kind != TYPE_POINTER || (t->element->kind != TYPE_CLASS &&
-                                    t->element->kind != TYPE_INTERFACE)) {
-        sema_error_at(c, operand->pos,
-                      "`delete` needs a class pointer, found `%s`", sema_tn(t));
+    if (t->kind != TYPE_POINTER && t->kind != TYPE_SLICE &&
+        t->kind != TYPE_STR) {
+        sema_error_at(c, operand->pos, "`delete` takes a pointer, a slice or "
+                      "a `str`, found `%s`", sema_tn(t));
         return sema_builtin(c, TYPE_ERROR);
     }
     return sema_builtin(c, TYPE_VOID);
@@ -2069,15 +2111,7 @@ static struct type *check_expr_inner(struct checker *c, struct expr *e,
             sema_place_class(c, e->as.array_repeat.value);
         }
         t = sema_check_expr(c, e->as.array_repeat.value, element);
-        /* DESIGN: the repeat form writes one value and copies its bytes into
-           every other element, so a class with a teardown is refused. Step
-           D13 of sprint 2 of v2 makes each element in place, by `M-3`. */
         sema_refuse_class_copy(c, e->as.array_repeat.value, t);
-        if (!sema_is_error(t) && sema_needs_teardown(t)) {
-            sema_error_at(c, e->as.array_repeat.value->pos, "`%s` has a "
-                          "teardown, and the repeat form copies one value "
-                          "into every element", sema_tn(t));
-        }
         /* The value takes the element type of its context, as each
            value of `[a, b]` does: a T where a `?T` is expected, or a
            pointer to a class where a pointer to its interface is. */
@@ -2122,31 +2156,9 @@ static struct type *check_expr_inner(struct checker *c, struct expr *e,
             }
             return types_pointer(c->types, t);
         }
-        t = sema_resolve_type(c, e->as.alloc.type);
-        if (!sema_require(c, e->as.alloc.count,
-                          sema_check_expr(c, e->as.alloc.count,
-                                          sema_builtin(c, TYPE_I64)),
-                          sema_builtin(c, TYPE_I64)) || sema_is_error(t)) {
-            return sema_builtin(c, TYPE_ERROR);
-        }
-        if (sema_refuse_abstract_value(c, e->pos, "`alloc`", t)) {
-            return sema_builtin(c, TYPE_ERROR);
-        }
-        /* DESIGN: `alloc(T, n)` gives `?*T`, because it is `malloc` and
-           `malloc` gives none when the memory is not there. `alloc T { }`
-           and `alloc T(args)` give `*T`: out of memory is fatal there. */
-        return types_pointer_nullable(c->types, t);
-    case EXPR_FREE:
-        t = sema_check_expr(c, e->as.free_pointer, NULL);
-        if (!sema_is_error(t) && (t->kind != TYPE_POINTER ||
-                                  types_is_interface_pointer(t))) {
-            sema_error_at(c, e->as.free_pointer->pos,
-                          "`free` needs a pointer, found `%s`", sema_tn(t));
-            return sema_builtin(c, TYPE_ERROR);
-        }
-        return sema_is_error(t) ? t : sema_builtin(c, TYPE_VOID);
-    case EXPR_OBJECT:
-        return check_object(c, e);
+        return check_alloc_many(c, e);
+    case EXPR_DELETE:
+        return check_delete(c, e);
     case EXPR_SIZE_OF:
         t = sema_resolve_type(c, e->as.size_of);
         return sema_is_error(t) ? t : sema_builtin(c, TYPE_I64);

@@ -5,7 +5,6 @@
 
 import anti.io;
 import anti.lang;
-import anti.mem;
 
 class Floats
 {
@@ -15,12 +14,10 @@ class Floats
 
 fn main() -> int
 {
-	let arena = mem.ArenaAllocator(mem.LibcAllocator.shared(), 1024);
-	let back: ?*Object = Object.deserialize("{\"type\":\"Floats\",\"f\":1e39,\"d\":-1e309}",
-		&arena);
+	let back: ?*Object = Object.deserialize("{\"type\":\"Floats\",\"f\":1e39,\"d\":-1e309}");
 	let g = back as? *Floats else {
 		io.println("refused");
-		arena.free_all();
+		delete(back);
 		return 0;
 	};
 	if g.f > 0.0 && g.f == g.f * 2.0 {
@@ -29,6 +26,6 @@ fn main() -> int
 	if g.d < 0.0 && g.d == g.d * 2.0 {
 		io.println("f64 below its range: minus infinity");
 	}
-	arena.free_all();
+	delete(back);
 	return 0;
 }

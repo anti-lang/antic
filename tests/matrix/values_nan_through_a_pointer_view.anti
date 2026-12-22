@@ -138,11 +138,10 @@ fn view_in_if_let(z: f32, kind: int) -> u32
 fn view_in_defer(z: f32, kind: int, out: *u32)
 {
 	defer {
-		if let xs = alloc(f32, 2) {
-			xs[1] = make(z, kind);
-			*out = *(&xs[1] as *u32);
-			free(xs);
-		}
+		let xs = alloc [2]f32;
+		xs[1] = make(z, kind);
+		*out = *(&xs[1] as *u32);
+		delete(xs);
 	}
 	*out = 1;
 }

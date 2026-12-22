@@ -783,9 +783,10 @@ void anti_rt_streams_binary(void)
 }
 
 /* DESIGN: posix_memalign gives memory at any power of two that is a
-   multiple of the size of a pointer, and free releases it. A smaller
-   alignment is raised to that size, which every smaller one divides. */
-void *anti_rt_aligned_alloc(size_t size, size_t align)
+   multiple of the size of a pointer, and `free` releases it, on macOS, musl
+   with mimalloc and glibc alike. A smaller alignment is raised to that
+   size, which every smaller one divides. */
+void *anti_rt_malloc_aligned(size_t size, size_t align)
 {
     void *p = NULL;
 
@@ -796,18 +797,6 @@ void *anti_rt_aligned_alloc(size_t size, size_t align)
         return NULL;
     }
     return p;
-}
-
-void anti_rt_aligned_free(void *p)
-{
-    free(p);
-}
-
-/* posix_memalign gives memory that free releases, on macOS, musl with
-   mimalloc and glibc alike. */
-void *anti_rt_malloc_aligned(size_t size, size_t align)
-{
-    return anti_rt_aligned_alloc(size, align);
 }
 
 /* DESIGN: the runtime marks what it keeps until exit through a function

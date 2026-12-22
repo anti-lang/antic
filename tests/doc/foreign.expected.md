@@ -16,9 +16,9 @@ Write nothing to `to`.
 pub struct Held
 ```
 
-Hold an allocator, a list of generators and a failure.
+Hold a builder, a list of generators and a failure.
 
-- `from: ?*m.Allocator`
+- `from: ?*m.Builder`
 - `generators: ?*collection.List<*random.Random>`
 - `failure: ?*SystemError`
 
@@ -28,12 +28,12 @@ Hold an allocator, a list of generators and a failure.
 pub class Keeper
 ```
 
-Take a generator and give back its allocator.
+Take a generator and give back its builder.
 
 - `n: int`
 
-- `pub fn with(self, to: *random.Random, from: *m.Allocator) -> *m.Allocator`
-  The allocator of `to`.
+- `pub fn with(self, to: *random.Random, from: *m.Builder) -> *m.Builder`
+  The builder of `to`.
 
 ## Quiet
 
@@ -46,10 +46,10 @@ A generator of its own.
 ## Counting
 
 ```anti
-pub abstract class Counting inherits m.Allocator
+pub abstract class Counting inherits m.Builder
 ```
 
-An allocator of its own.
+A builder of its own.
 
 ## Still
 

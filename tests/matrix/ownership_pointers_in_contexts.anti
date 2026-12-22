@@ -253,17 +253,15 @@ worker fn tally(part: []int) -> int
 
 fn in_worker(k: int) -> int
 {
-	let room = alloc([4]int, 1) else {
-		return -1;
-	};
-	(*room)[0] = k;
-	(*room)[1] = k + 1;
-	(*room)[2] = k + 2;
-	(*room)[3] = k + 3;
-	let first = tally((*room)[0..2]);
-	let second = tally((*room)[2..4]);
+	let room = alloc [1][4]int;
+	room[0][0] = k;
+	room[0][1] = k + 1;
+	room[0][2] = k + 2;
+	room[0][3] = k + 3;
+	let first = tally(room[0][0..2]);
+	let second = tally(room[0][2..4]);
 	let n = first * 100000 + second;
-	free(room);
+	delete(room);
 	return n;
 }
 

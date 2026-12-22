@@ -43,10 +43,10 @@ fn main() -> int
 	say("f #", f2);
 	say("rf", f3);
 	say("rf #", f4);
-	free(f1.ptr);
-	free(f2.ptr);
-	free(f3.ptr);
-	free(f4.ptr);
+	delete(f1);
+	delete(f2);
+	delete(f3);
+	delete(f4);
 	let small = "a7".matches(re"[a-z]\d") != none;
 	let quoted = "a\"".matches(re#"a""#) != none;
 	printf("re: %d %d\n".ptr, small as c.int, quoted as c.int);

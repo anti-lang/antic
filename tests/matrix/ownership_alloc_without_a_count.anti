@@ -1,7 +1,7 @@
-//! An expression follows the `,` of `alloc(T, n)`.
+//! An expression stands between the brackets of `alloc [n]T`.
 
 fn main() -> int
 {
-	let p = alloc(int,);
+	let p = alloc []int;
 	return 0;
 }

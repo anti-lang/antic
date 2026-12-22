@@ -87,21 +87,6 @@ class Plain
 	pub part: Part = Part { n: 0 },
 }
 
-/// Put the bytes of the item at `from` into the unfilled element at `to`.
-///
-/// DESIGN: an element of `alloc(T, n)` has no table until `alloc [n]T { }` of
-/// step D13 makes it. The value at `from` is freed and not torn down, so the
-/// element holds the one object.
-fn put(to: *Item, from: *Item)
-{
-	let room = to as *byte;
-	let bytes = from as *byte;
-	for i in 0..size_of(Item) {
-		room[i] = bytes[i];
-	}
-	free(from);
-}
-
 fn main() -> int
 {
 	let chain = alloc Leaf {
@@ -121,9 +106,10 @@ fn main() -> int
 	};
 	delete(o);
 
-	let shelf = alloc Shelf { items: []Item { ptr: alloc(Item, 2), len: 2 } };
-	put(&shelf.items[0], alloc Item { n: 12, leaf: alloc Leaf { n: 13 } });
-	put(&shelf.items[1], alloc Item { n: 14 });
+	let shelf = alloc Shelf { items: alloc [2]Item };
+	shelf.items[0].n = 12;
+	shelf.items[0].leaf = alloc Leaf { n: 13 };
+	shelf.items[1].n = 14;
 	delete(shelf);
 
 	{

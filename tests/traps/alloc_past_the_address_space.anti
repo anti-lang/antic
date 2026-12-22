@@ -1,0 +1,15 @@
+//! `alloc [n]T` of a count whose size in bytes does not fit the address space
+//! ends the program, also where the product would wrap to a small one: 2^61
+//! values of 8 bytes are 2^64 bytes. [M-5]
+
+fn count(k: int) -> int
+{
+	return k * 2305843009213693953;
+}
+
+fn main() -> int
+{
+	let q = alloc [count(1)]int;
+	q[0] = 7;
+	return q[0];
+}

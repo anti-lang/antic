@@ -216,6 +216,10 @@ static void add_constraint(struct checker *c, struct type *p,
             p->hooks |= TYPE_PARAM_FLOAT;
             return;
         }
+        if (sym == NULL && sema_name_is(&r->name, LANG_DEFAULT)) {
+            p->hooks |= TYPE_PARAM_DEFAULT;
+            return;
+        }
         if (sym == NULL || sym->kind != SYMBOL_STRUCT) {
             sema_error_at(c, r->pos, "`%.*s` is no hook of the operator "
                           "table, no interface and no constraint",
@@ -412,6 +416,9 @@ static const struct name *generic_name(const struct type *g);
 /* The part of a constraint that `Float` is, for refused_before. */
 static const char float_part = 0;
 
+/* The part of a constraint that `Default` is, for the same. */
+static const char default_part = 0;
+
 /* What `anti.thread` asks of the argument of its types, for the same. */
 static const char thread_part = 0;
 
@@ -529,6 +536,14 @@ static void check_meets(struct checker *c, struct type *t,
                       "`%.*s`: `%s` takes `f32` and `f64` alone", sema_tn(t),
                       LANG_FLOAT, (int)generic->length, generic->text,
                       (int)p->name.length, p->name.text, LANG_FLOAT);
+        return;
+    }
+    if ((p->hooks & TYPE_PARAM_DEFAULT) != 0 && !sema_type_has_default(t)) {
+        if (!refused_before(c, t, &default_part, generic)) {
+            sema_error_at(c, pos, "`%s` has no default, which `%.*s` needs "
+                          "for `%.*s`", sema_tn(t), (int)generic->length,
+                          generic->text, (int)p->name.length, p->name.text);
+        }
         return;
     }
     for (i = 0; i < HOOK_COUNT; i++) {

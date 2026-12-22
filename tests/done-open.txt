@@ -73,9 +73,6 @@ S-20 generic
 S-20 dev_release
 
 # alloc, delete, teardown
-M-5 libfile
-M-5 generic
-M-5 dev_release
 M-5 json
 
 # own

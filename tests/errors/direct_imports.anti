@@ -9,7 +9,7 @@
 import anti.io as equal;
 import anti.lang.{Error};
 import anti.lang;
-import anti.mem.{Allocator, Block, Missing};
+import anti.math.{Block, Missing, sqrt};
 import anti.regex.{Error, Regex};
 import anti.text.{Builder, Builder, byte_count, equal, slice};
 

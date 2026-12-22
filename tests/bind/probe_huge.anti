@@ -36,7 +36,7 @@ fn main() -> int
 {
 	printf("HugeHolder size %d align %d\n".ptr, size_of(huge.HugeHolder) as c.int,
 		(size_of(BoxHugeHolder) - size_of(huge.HugeHolder)) as c.int);
-	let v0 = alloc(huge.HugeHolder, 1) else { return 1; };
+	let v0 = &(alloc [1] ?huge.HugeHolder)[0] as *byte as *huge.HugeHolder;
 	clear(v0 as *byte, size_of(huge.HugeHolder));
 	v0.top = huge.Huge.HUGE_TOP;
 	dump("HugeHolder.top", v0 as *byte, size_of(huge.HugeHolder));
@@ -46,6 +46,6 @@ fn main() -> int
 	clear(v0 as *byte, size_of(huge.HugeHolder));
 	v0.n = 1;
 	dump("HugeHolder.n", v0 as *byte, size_of(huge.HugeHolder));
-	free(v0);
+	delete(v0);
 	return 0;
 }

@@ -802,8 +802,7 @@ static bool visit_call(void *data, const struct expr *e)
     switch (e->kind) {
     case EXPR_CALL:
     case EXPR_ALLOC:
-    case EXPR_FREE:
-    case EXPR_OBJECT:
+    case EXPR_DELETE:
     case EXPR_FORMAT:
         *found = true;
         break;

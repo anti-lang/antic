@@ -12,7 +12,7 @@ fn say(s: str)
 {
 	io.print(s);
 	io.print(" ");
-	free(s.ptr);
+	delete(s);
 }
 
 /// Runs the operations on an `Atomic<T>` that starts at the default of `T`.
@@ -36,7 +36,7 @@ fn each<T>(name: str, one: T, high: T, shown: fn(T) -> str)
 	say(text.format(f"{taken} {refused}"));
 	let last = shown(a.load());
 	io.println(last);
-	free(last.ptr);
+	delete(last);
 }
 
 fn main() -> int

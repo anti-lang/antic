@@ -1,1 +1,0 @@
-ownership_shared_is_refused.anti:4:18: error: `anti.mem` has no public item `Shared`

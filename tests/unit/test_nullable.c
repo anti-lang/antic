@@ -200,14 +200,14 @@ void test_nullable(void)
     body_rejects("    let m = maybe() catch { return; };",
                  "this call cannot fail, so it has no error to handle");
 
-    /* alloc T { } and alloc T(args) give `*T`. alloc(T, n) gives `?*T`,
-       because malloc does. */
+    /* alloc T { } and alloc T(args) give `*T`, and alloc [n]T a slice,
+       whose `ptr` is a `?*T` as that of every slice. */
     accepts("struct P { x: int }\n"
-            "fn f() { let p: *P = alloc P { x: 1 }; free(p); }\n");
-    accepts("struct P { x: int }\n"
-            "fn f() { let p: ?*P = alloc(P, 4); free(p); }\n");
-    rejects_with("struct P { x: int }\n"
-                 "fn f() { let p: *P = alloc(P, 4); free(p); }\n",
+            "fn f() { let p: *P = alloc P { x: 1 }; delete(p); }\n");
+    accepts("struct P { x: int = 0 }\n"
+            "fn f() { let p: []P = alloc [4]P; delete(p); }\n");
+    rejects_with("struct P { x: int = 0 }\n"
+                 "fn f() { let p: *P = (alloc [4]P).ptr; delete(p); }\n",
                  "the value may be `none`, check it or use `?*T`");
 
     /* A `?*T` from C: every pointer of an `extern fn` is one, and the
@@ -230,9 +230,9 @@ void test_nullable(void)
     accepts("class Shape { pub n: int = 0 }\n"
             "class Circle inherits Shape { pub r: int = 0 }\n"
             "fn f(p: ?*Shape) -> ?*Circle { return p as? *Circle; }\n");
-    rejects_with("class Shape { pub n: int = 0 }\n"
-                 "fn f(p: ?*Shape) { delete(p); }\n",
-                 "`p` may be `none`, check it or use `?*T`");
+    /* [M-6]: `delete` of `none` does nothing. */
+    accepts("class Shape { pub n: int = 0 }\n"
+            "fn f(p: ?*Shape) { delete(p); }\n");
 
     /* A field of a class follows the same rule as a local. */
     rejects_with("class Link { pub own next: ?*Link = none, pub n: int = 0 }\n"
@@ -247,9 +247,9 @@ void test_nullable(void)
 
     /* Every pointer of an `extern fn` is `?*T`. */
     accepts("extern fn malloc(n: u64) -> ?*byte;\n"
-            "fn f() { let p = malloc(8); if p != none { free(p); } }\n");
+            "fn f() { let p = malloc(8); if p != none { delete(p); } }\n");
     rejects_with("extern fn malloc(n: u64) -> *byte;\n"
-                 "fn f() { let p = malloc(8); free(p); }\n",
+                 "fn f() { let p = malloc(8); delete(p); }\n",
                  "every pointer of the result of `extern fn malloc` is `?*T`");
 
     /* `p ?? q` gives p as `*T` when it is not `none` and q otherwise, and

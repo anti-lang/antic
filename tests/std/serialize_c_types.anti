@@ -4,7 +4,6 @@
 //! beside them.
 import anti.c;
 import anti.io;
-import anti.mem;
 import anti.text;
 
 extern fn printf(fmt: ?*byte, ...) -> c.int;
@@ -31,13 +30,12 @@ fn main() -> int
 	let b = text.Builder { };
 	k.serialize(&b);
 	io.println(b.text());
-	let arena = mem.ArenaAllocator(mem.LibcAllocator.shared(), 1024);
-	let back: ?*Object = Object.deserialize(b.text(), &arena);
+	let back: ?*Object = Object.deserialize(b.text());
 	let read = back as? *Wide else {
 		return 2;
 	};
 	show(read);
-	arena.free_all();
+	delete(read);
 	delete(k);
 	return 0;
 }

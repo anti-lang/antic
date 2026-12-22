@@ -25,7 +25,7 @@ fn main() -> int
 		(x.hash() == y.hash()) as c.int);
 	delete(x);
 	delete(y);
-	free(a);
-	free(b);
+	delete(a);
+	delete(b);
 	return 0;
 }

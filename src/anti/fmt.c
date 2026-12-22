@@ -679,7 +679,7 @@ static bool after_implements(const struct angles *a, size_t at)
 
 /* Whether the name at the token index at stands where a type does:
    after `:`, `->`, a pointer, a bracket, `alloc`, `as`, `inherits`,
-   `size_of(` or `alloc(`, or in the list after `implements`. end is the
+   or `size_of(`, or in the list after `implements`. end is the
    token after the list that follows the name. */
 static bool type_position(const struct angles *a, size_t at, size_t end)
 {
@@ -724,8 +724,7 @@ static bool type_position(const struct angles *a, size_t at, size_t end)
     case TOKEN_COMMA:
         return after_implements(a, at - 1);
     case TOKEN_LPAREN:
-        return at >= 2 && (angle_kind(a, at - 2) == TOKEN_SIZE_OF ||
-                           angle_kind(a, at - 2) == TOKEN_ALLOC);
+        return at >= 2 && angle_kind(a, at - 2) == TOKEN_SIZE_OF;
     default:
         return false;
     }
@@ -1017,11 +1016,9 @@ static bool last_opens_value(const struct emitter *e)
 static bool call_word(enum token_kind kind)
 {
     switch (kind) {
-    case TOKEN_ALLOC:
     case TOKEN_ASSERT:
     case TOKEN_DELETE:
     case TOKEN_FN:
-    case TOKEN_FREE:
     case TOKEN_SIZE_OF:
         return true;
     default:

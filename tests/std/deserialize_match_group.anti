@@ -4,7 +4,6 @@
 //! `Regex` without a pattern does, by the provisional entry on a `Regex`
 //! without a pattern in `docs/decisions.md`.
 import anti.io;
-import anti.mem;
 import anti.regex;
 
 class Holder
@@ -15,8 +14,7 @@ class Holder
 
 fn main() -> int
 {
-	let back: ?*Object = Object.deserialize("{\"type\":\"Holder\",\"name\":1,\"m\":null}",
-		mem.LibcAllocator.shared());
+	let back: ?*Object = Object.deserialize("{\"type\":\"Holder\",\"name\":1,\"m\":null}");
 	let h = back as? *Holder else { return 2; };
 	io.println(h.m.group(1));
 	return 0;

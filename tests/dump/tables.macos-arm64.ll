@@ -112,12 +112,10 @@ b2:
   ret i64 %v27
 }
 
-define internal void @tables.Circle.destroy(ptr noundef %p0, ptr noundef %p1) #0 {
+define internal void @tables.Circle.destroy(ptr noundef %p0) #0 {
 b0:
   %t0 = alloca ptr, align 8
-  %t1 = alloca ptr, align 8
   store ptr %p0, ptr %t0, align 8
-  store ptr %p1, ptr %t1, align 8
   ret void
 }
 

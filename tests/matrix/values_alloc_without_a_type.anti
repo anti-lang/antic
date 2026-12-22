@@ -1,7 +1,7 @@
-//! `alloc` takes a type first.
+//! A type follows the count of `alloc [n]T`.
 
 fn main() -> int
 {
-	let p = alloc(4, 4);
+	let p = alloc [4];
 	return 0;
 }

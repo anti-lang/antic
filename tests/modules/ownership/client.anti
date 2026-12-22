@@ -13,14 +13,12 @@ fn plain()
 	let p = ownership.run_alloc_of_a_literal(1);
 	printf("alloc of a literal %d %d\n".ptr, p.n as c.int,
 		ownership.leaf_n(p.leaf) as c.int);
-	let q = ownership.run_alloc_of_many(2) else {
-		return;
-	};
-	printf("alloc(T, n) %d\n".ptr, (q[0] + q[1] + q[2]) as c.int);
+	let q = ownership.run_alloc_of_many(2);
+	printf("alloc [n]T %d\n".ptr, (q[0] + q[1] + q[2]) as c.int);
 	let b = ownership.run_alloc_with_arguments(3);
 	printf("alloc with arguments %d\n".ptr, b.n as c.int);
 	delete(b);
-	printf("free %d\n".ptr, ownership.run_free(q) as c.int);
+	printf("delete slice %d\n".ptr, ownership.run_delete_slice(q) as c.int);
 	let other = ownership.run_alloc_of_a_literal(1);
 	printf("none %d\n".ptr, ownership.run_none(p) as c.int);
 	printf("?? %d\n".ptr, ownership.run_none_or(p, other) as c.int);
@@ -36,10 +34,9 @@ fn generic()
 	let s = ownership.gen_alloc_of_a_literal<*ownership.Node>(p);
 	printf("generic alloc of a literal %d %d\n".ptr, s.held.n as c.int,
 		ownership.Node.alive() as c.int);
-	let q = ownership.gen_alloc_of_many<*ownership.Node>(other) else {
-		return;
-	};
-	printf("generic alloc(T, n) %d %d\n".ptr, q[1].n as c.int,
+	let q = ownership.gen_alloc_of_many<?*ownership.Node>(other);
+	let node = q[1] ?? other;
+	printf("generic alloc [n]T %d %d\n".ptr, node.n as c.int,
 		ownership.Node.alive() as c.int);
 	printf("generic alloc with arguments %d\n".ptr,
 		ownership.gen_alloc_with_arguments<int>(0, 13) as c.int);
@@ -48,8 +45,8 @@ fn generic()
 	printf("generic ?? %d %d\n".ptr,
 		*ownership.gen_none_or<int>(none, &p.n) as c.int,
 		*ownership.gen_none_or<int>(&other.n, &p.n) as c.int);
-	printf("generic free %d\n".ptr,
-		ownership.gen_free<*ownership.Node>(q) as c.int);
+	printf("generic delete slice %d\n".ptr,
+		ownership.gen_delete_slice<?*ownership.Node>(q) as c.int);
 	printf("generic delete %d\n".ptr,
 		ownership.gen_delete<*ownership.Node>(s) as c.int);
 	printf("generic &x and *p %d\n".ptr,

@@ -38,8 +38,7 @@ void lower_store_value(struct lowerer *l, const struct type *t,
     ir_store(l->f, l->b, lower_ir_type_of(t), v, address);
 }
 
-/* The repeat form of an array literal computes its value once, then
-   fills every element in a loop. */
+/* The repeat form of an array literal fills every element in a loop. */
 static void fill_array(struct lowerer *l, const struct expr *e,
                        struct ir_operand dest)
 {
@@ -54,17 +53,25 @@ static void fill_array(struct lowerer *l, const struct expr *e,
     struct ir_block *test;
     struct ir_block *body;
     struct ir_block *done;
+    /* DESIGN: each element of a class is made in its place, by `M-3` of
+       docs/v2-spec.md, so the loop builds the value once per element. A
+       class value is never copied, and its teardown runs once for each.
+       Every other value is computed once and stored. */
+    bool in_place = sema_class_of_value(element) != NULL;
+    bool copies = lower_is_aggregate(element) && !in_place;
     uint32_t index;
     uint32_t more;
     struct ir_operand at;
 
-    if (lower_is_aggregate(element)) {
+    if (in_place) {
+        /* Nothing before the loop. */
+    } else if (copies) {
         lower_build_into(l, e->as.array_repeat.value, dest);
     } else {
         v = lower_expr(l, e->as.array_repeat.value);
     }
     index = ir_unary(l->f, l->b, IR_COPY, IR_I64,
-                     ir_int_op(IR_I64, lower_is_aggregate(element) ? 1 : 0));
+                     ir_int_op(IR_I64, copies ? 1 : 0));
     test = lower_new_block(l);
     body = lower_new_block(l);
     done = lower_new_block(l);
@@ -78,7 +85,13 @@ static void fill_array(struct lowerer *l, const struct expr *e,
                                                          IR_I64,
                                                          lower_temp(l, index),
                                                          size))));
-    if (lower_is_aggregate(element)) {
+    if (in_place) {
+        lower_build_into(l, e->as.array_repeat.value, at);
+        if (l->b == NULL) {
+            l->b = done;
+            return;
+        }
+    } else if (copies) {
         ir_memcopy(l->f, l->b, at, dest, lower_vtype_of(l, element));
     } else {
         ir_store(l->f, l->b, lower_ir_type_of(element), v, at);
@@ -116,6 +129,40 @@ static void build_slice(struct lowerer *l, const struct expr *e,
     at = lower_offset_address(l, dest,
                               lower_field_offset(l, e->type, &lower_len_name));
     ir_store(l->f, l->b, IR_I64, length, at);
+}
+
+/* DESIGN: `alloc [n]T` gives n defaults of T, by `M-5` of docs/v2-spec.md.
+   The runtime refuses a product that leaves the address space and memory
+   that runs out, and both end the program. It is asked for zeroed memory
+   where every bit of the default is zero, as for numbers, and no loop runs
+   then. Any other default is written into each element in place, first to
+   last, so a class value is never copied. The slice is written last, since
+   the count may read the place it goes to. */
+static void alloc_many(struct lowerer *l, const struct expr *e,
+                       struct ir_operand dest)
+{
+    const struct type *element = e->type->element;
+    uint64_t align = sema_declared_align(element);
+    bool zero = lower_default_is_zero(element);
+    struct ir_operand args[4];
+    struct ir_operand memory;
+
+    args[0] = lower_expr(l, e->as.alloc.count);
+    lower_alloc_count_check(l, e, args[0]);
+    args[1] = lower_size_operand(l, element);
+    args[2] = ir_int_op(IR_I64, align > LOWER_MALLOC_ALIGN
+                                    ? align
+                                    : LOWER_MALLOC_ALIGN);
+    args[3] = ir_int_op(IR_I64, zero);
+    memory = lower_rt_call(l, RT_FN_ALLOC_ALIGNED, args);
+    if (!zero) {
+        lower_store_defaults(l, element, args[0], memory);
+    }
+    ir_store(l->f, l->b, IR_PTR, memory, dest);
+    ir_store(l->f, l->b, IR_I64, args[0],
+             lower_offset_address(l, dest,
+                                  lower_field_offset(l, e->type,
+                                                     &lower_len_name)));
 }
 
 static void build_value_into(struct lowerer *l, const struct expr *e,
@@ -240,6 +287,9 @@ static void build_value_into(struct lowerer *l, const struct expr *e,
         break;
     case EXPR_SLICE:
         build_slice(l, e, dest);
+        break;
+    case EXPR_ALLOC:
+        alloc_many(l, e, dest);
         break;
     default:
         src = lower_address(l, e);
@@ -860,8 +910,7 @@ static const struct type *viewed(const struct type *t)
    and a program that holds it writes no table facts. A conversion
    between two classes keeps the object it points at. The standard
    library writes through such a view only memory that holds one type for
-   its whole life: the room of a collection, two elements of one slice and
-   a block of an allocator. */
+   its whole life: the room of a collection and two elements of one slice. */
 static bool cast_writes_tables(const struct lowerer *l, const struct type *from,
                                const struct type *to)
 {
@@ -1365,76 +1414,19 @@ static struct ir_operand lower_expr_value(struct lowerer *l,
         return lower_place(l, e, &p) ? lower_read_place(l, &p) : lower_none();
     case EXPR_ALLOC:
         /* One object of the literal's type, with the literal written
-           into it. The count form multiplies by the element size. */
-        if (e->as.alloc.value != NULL) {
-            if (lower_is_handled_alloc(e)) {
-                struct ir_operand slot = lower_temp(
-                    l, ir_entry_slot(l->f, lower_vtype_of(l, e->type)));
-                lower_alloc_into(l, e, slot);
-                return lower_temp(l, ir_load(l->f, l->b, IR_PTR, slot));
-            }
-            v = lower_new_memory(l, e->type->element,
-                                 lower_size_operand(l, e->type->element));
-            lower_build_into(l, e->as.alloc.value, v);
-            return v;
+           into it. The count form gives a slice, an aggregate. */
+        if (lower_is_handled_alloc(e)) {
+            struct ir_operand slot =
+                lower_temp(l, ir_entry_slot(l->f, lower_vtype_of(l, e->type)));
+            lower_alloc_into(l, e, slot);
+            return lower_temp(l, ir_load(l->f, l->b, IR_PTR, slot));
         }
-        v = lower_expr(l, e->as.alloc.count);
-        /* DESIGN: the count form takes its memory from the runtime,
-           which refuses a count below zero and a product that leaves 64
-           bits before any call, and gives the memory of malloc, or of
-           the platform at an alignment that `align(N)` raises above 16.
-           A call of malloc in the program would let LLVM remove it with
-           its free and take its result as memory, so a release build
-           would get memory where a dev build gets none. The elements of
-           a class come zeroed, so one the program has not filled has a
-           zero table, which the zero-table check reports. So do the
-           elements of a type that `=` tears down, a struct, a tuple or a
-           `?T` holding a class value or an owned pointer: `=` into one
-           reads the table and the flag of the old value, and destroys
-           nothing where they are zero. Other elements are C's and come
-           as malloc gives them. */
-        {
-            struct ir_operand args[4];
-            uint64_t align = sema_declared_align(e->type->element);
-            args[0] = v;
-            args[1] = lower_size_operand(l, e->type->element);
-            args[2] = ir_int_op(IR_I64, align > LOWER_MALLOC_ALIGN
-                                            ? align
-                                            : LOWER_MALLOC_ALIGN);
-            args[3] = ir_int_op(IR_I64,
-                                e->type->element->kind == TYPE_CLASS ||
-                                    sema_needs_teardown(e->type->element));
-            return lower_rt_call(l, RT_FN_ALLOC_ALIGNED, args);
-        }
-    case EXPR_FREE:
-        v = lower_expr(l, e->as.free_pointer);
-        ir_call(l->f, l->b, IR_VOID,
-                ir_func_op(lower_c_function(l, "free", IR_VOID, IR_PTR)), &v,
-                1);
-        return lower_none();
-    /* `delete` of a class pointer reads the table of the object, so the
-       runtime does the walk. The compiler passes the pointer and the
-       class it has. */
-    case EXPR_OBJECT:
-        v = lower_expr(l, e->as.object.operand);
-        if (e->as.object.operand->type->element->kind == TYPE_INTERFACE) {
-            struct ir_operand args[3];
-            args[0] = lower_interface_words(l, v, &args[1]);
-            args[2] = e->as.object.from != NULL
-                          ? lower_expr(l, e->as.object.from)
-                          : ir_int_op(IR_PTR, 0);
-            lower_rt_call(l, RT_FN_DELETE_INTERFACE, args);
-            return lower_none();
-        }
-        if (e->as.object.from != NULL) {
-            struct ir_operand args[3];
-            args[0] = v;
-            args[1] = lower_static_descriptor(l, e->as.object.operand->type);
-            args[2] = lower_expr(l, e->as.object.from);
-            lower_rt_call(l, RT_FN_DELETE_FROM, args);
-            return lower_none();
-        }
-        lower_object_call(l, RT_FN_DELETE, v, e->as.object.operand->type);
+        v = lower_new_memory(l, e->type->element,
+                             lower_size_operand(l, e->type->element));
+        lower_build_into(l, e->as.alloc.value, v);
+        return v;
+    case EXPR_DELETE:
+        lower_delete(l, e->as.delete_operand);
         return lower_none();
     case EXPR_SIZE_OF:
         return lower_size_operand(l, e->as.size_of->type);

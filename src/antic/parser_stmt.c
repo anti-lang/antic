@@ -111,12 +111,11 @@ static struct stmt *let_or_const(struct parser *p)
 }
 
 /* Whether e is one of the calls that stand as a statement: a call, with
-   the handler it may carry, `free` and `delete`. A statement and an arm
+   the handler it may carry, and `delete`. A statement and an arm
    both take these, so the two readings cannot drift apart. */
 static bool is_call_statement(const struct expr *e)
 {
-    return e->kind == EXPR_CALL || e->kind == EXPR_FREE ||
-           e->kind == EXPR_OBJECT;
+    return e->kind == EXPR_CALL || e->kind == EXPR_DELETE;
 }
 
 /* DESIGN: the arms of a switch are separated by commas, so the body of an

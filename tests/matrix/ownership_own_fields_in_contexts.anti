@@ -74,37 +74,20 @@ class Box<T>
 
 fn numbers(n: int) -> []int
 {
-	let p = alloc(int, n) else {
-		return []int { ptr: none, len: 0 };
-	};
+	let p = alloc [n]int;
 	for i in 0..n {
 		p[i] = i;
 	}
-	return []int { ptr: p, len: n };
-}
-
-/// Put the object `from` into the zeroed element `to` and free its memory.
-/// DESIGN: `alloc [n]T` of step D13 makes the elements of a heap slice of class
-/// values. Until then the bytes of an object fill one.
-fn put(to: *Key, from: *Key)
-{
-	let a = to as *byte;
-	let b = from as *byte;
-	for i in 0..size_of(Key) {
-		a[i] = b[i];
-	}
-	free(from);
+	return p;
 }
 
 fn keys(n: int) -> []Key
 {
-	let p = alloc(Key, n) else {
-		return []Key { ptr: none, len: 0 };
-	};
+	let p = alloc [n]Key;
 	for i in 0..n {
-		put(&p[i], alloc Key { n: i });
+		p[i].n = i;
 	}
-	return []Key { ptr: p, len: n };
+	return p;
 }
 
 fn line(what: str)

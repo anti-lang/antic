@@ -50,7 +50,7 @@ The rules of the checker:
 - A module the file does not import is unknown, and so are its types.
 - Two modules that import each other are refused, and `anti build` names the cycle: `anti: the imports form a cycle: com.example.a -> com.example.b -> com.example.a`.
 
-Some forms of the language need a module of the standard library, and the message of each names the import. `may fail` and `here` need `anti.lang`. A `switch` on a `str` needs `anti.text`. A pattern literal needs `anti.regex`, and `Object.deserialize` and an allocator argument of `delete` need `anti.mem`.
+Some forms of the language need a module of the standard library, and the message of each names the import. `may fail` and `here` need `anti.lang`. A `switch` on a `str` needs `anti.text`. A pattern literal needs `anti.regex`.
 
 The program below uses the three forms on modules of the standard library.
 
@@ -80,7 +80,7 @@ fn main() -> int
 	let y = "b";
 	let line = text.format(f"{whole}: same {same(whole, whole)}, equal {equal(x, y)}");
 	out.println(line);
-	free(line.ptr);
+	delete(line);
 	return 0;
 }
 ```
@@ -751,8 +751,6 @@ build/macos-arm64/dev/obj/anti/io.o
 build/macos-arm64/dev/obj/anti/io.o.key
 build/macos-arm64/dev/obj/anti/lang.o
 build/macos-arm64/dev/obj/anti/lang.o.key
-build/macos-arm64/dev/obj/anti/mem.o
-build/macos-arm64/dev/obj/anti/mem.o.key
 build/macos-arm64/dev/obj/anti/text.o
 build/macos-arm64/dev/obj/anti/text.o.key
 build/macos-arm64/dev/obj/com/example/units.o
@@ -792,7 +790,7 @@ What two builds of `com.example.hello` wrote again, read from the times of the f
 | after a change of `hello.anti` | `hello.antl` and its key, `hello.o`, `hello`, and the two files of `dist/` |
 | with no change | `hello.o`, `hello`, and the two files of `dist/` |
 
-The objects of `anti.io`, `anti.lang`, `anti.mem`, `anti.text` and `com.example.units` stayed in both builds. The module with `main` is the one module every build compiles again, and its compile carries the link.
+The objects of `anti.io`, `anti.lang`, `anti.text` and `com.example.units` stayed in both builds. The module with `main` is the one module every build compiles again, and its compile carries the link.
 
 ### A release build
 

@@ -72,6 +72,6 @@ fn main() -> int
 		doubled(list[0..2]) as c.int);
 	printf("%d %d\n".ptr, s.twice() as c.int, b.twice() as c.int);
 	printf("%d %d\n".ptr, heap.area() as c.int, heap.twice() as c.int);
-	free(heap);
+	delete(heap);
 	return 0;
 }

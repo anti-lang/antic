@@ -67,6 +67,6 @@ fn main() -> int
 	show("same not", same(word, "world"));
 	show("hash", fingerprint(word) == "hello".hash());
 	show("hash not", fingerprint("hello") == fingerprint("hellp"));
-	free(word.ptr);
+	delete(word);
 	return 0;
 }

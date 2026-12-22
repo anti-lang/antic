@@ -55,7 +55,7 @@ fn in_if_let(n: int) -> int may fail
 	if let v = held(n) {
 		if v > 6 {
 			let built = text.format(f"held {v}");
-			defer free(built.ptr);
+			defer delete(built);
 			fail built;
 		}
 		got = v;

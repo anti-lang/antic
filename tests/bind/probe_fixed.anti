@@ -42,23 +42,23 @@ fn main() -> int
 {
 	printf("HoldSmall size %d align %d\n".ptr, size_of(fixed.HoldSmall) as c.int,
 		(size_of(BoxHoldSmall) - size_of(fixed.HoldSmall)) as c.int);
-	let v0 = alloc(fixed.HoldSmall, 1) else { return 1; };
+	let v0 = &(alloc [1] ?fixed.HoldSmall)[0] as *byte as *fixed.HoldSmall;
 	clear(v0 as *byte, size_of(fixed.HoldSmall));
 	v0.s = fixed.Small.SMALL_B;
 	dump("HoldSmall.s", v0 as *byte, size_of(fixed.HoldSmall));
 	clear(v0 as *byte, size_of(fixed.HoldSmall));
 	v0.c = 1;
 	dump("HoldSmall.c", v0 as *byte, size_of(fixed.HoldSmall));
-	free(v0);
+	delete(v0);
 	printf("HoldWide size %d align %d\n".ptr, size_of(fixed.HoldWide) as c.int,
 		(size_of(BoxHoldWide) - size_of(fixed.HoldWide)) as c.int);
-	let v1 = alloc(fixed.HoldWide, 1) else { return 1; };
+	let v1 = &(alloc [1] ?fixed.HoldWide)[0] as *byte as *fixed.HoldWide;
 	clear(v1 as *byte, size_of(fixed.HoldWide));
 	v1.w = fixed.Wide.WIDE_B;
 	dump("HoldWide.w", v1 as *byte, size_of(fixed.HoldWide));
 	clear(v1 as *byte, size_of(fixed.HoldWide));
 	v1.c = 1;
 	dump("HoldWide.c", v1 as *byte, size_of(fixed.HoldWide));
-	free(v1);
+	delete(v1);
 	return 0;
 }

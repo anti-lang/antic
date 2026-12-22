@@ -9,7 +9,7 @@ import anti.text;
 fn say(s: str)
 {
 	io.println(s);
-	free(s.ptr);
+	delete(s);
 }
 
 fn main() -> int
@@ -34,6 +34,6 @@ fn main() -> int
 	if json.member(s, "count", &count) {
 		io.println(count);
 	}
-	free(s.ptr);
+	delete(s);
 	return 0;
 }

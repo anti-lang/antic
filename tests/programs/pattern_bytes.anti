@@ -79,10 +79,10 @@ fn characters()
 	for m in ascii.find_all(re"\w+") {
 		show("word", m.all);
 	}
-	free(word.ptr);
-	free(repeated.ptr);
-	free(mixed.ptr);
-	free(ascii.ptr);
+	delete(word);
+	delete(repeated);
+	delete(mixed);
+	delete(ascii);
 }
 
 fn doubled(m: ByteMatch) -> []byte
@@ -108,10 +108,10 @@ fn walks()
 	}
 	let swapped = data.replace(re"(\w+)=(\w+)", b"$2:$1");
 	show("template", swapped);
-	free(swapped.ptr);
+	delete(swapped);
 	let marked = data.replace(re"\d+", doubled, 2);
 	show("function", marked);
-	free(marked.ptr);
+	delete(marked);
 }
 
 fn compiled()
@@ -163,8 +163,8 @@ fn conversions()
 	let back = bytes.to_text() catch fatal;
 	printf("%.*s %.*s\n".ptr, text.len as c.int, text.ptr, back.len as c.int,
 		back.ptr);
-	free(back.ptr);
-	free(bytes.ptr);
+	delete(back);
+	delete(bytes);
 	let bad = x"61 C3";
 	let t = bad.to_text() catch e {
 		printf("%.*s\n".ptr, e.message.len as c.int, e.message.ptr);

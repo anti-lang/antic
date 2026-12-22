@@ -1198,7 +1198,7 @@ A float without a precision is written with the fewest digits that read back as 
 
 An `f"..."` is an argument of a parameter of type `Format` of `anti.lang`, as that of `io.println`. Nothing is written when it is made. The function that takes it writes it to a `Sink`, a place that takes bytes, with `f.write(out)`, and may do so more than once. Each time the values are read again. No text is built, so nothing is allocated and nothing is freed. A `str` stands in the same place as an `f"..."`. A `Format` is no value to keep: it is the type of a parameter alone.
 
-A program that needs the text itself calls `text.format(f"...")`. The `str` it gives is new memory from the C library. It belongs to the program, and `free(s.ptr)` gives it back.
+A program that needs the text itself calls `text.format(f"...")`. The `str` it gives is new memory from the C library. It belongs to the program, and `delete(s)` gives it back.
 
 `anti.text` holds the functions on a `str`.
 
@@ -1210,8 +1210,8 @@ A program that needs the text itself calls `text.format(f"...")`. The `str` it g
 | `text.find_byte(s, b)` | the index of the first `b`, or -1 |
 | `text.parse_int(s)` | the `int` the text writes. It may fail |
 | `text.from_c(p)`, `text.from_bytes(b)` | a `str` over a C string or over bytes, sharing their memory |
-| `text.to_bytes(s)` | a copy of the bytes in new memory, freed with `free(result.ptr)` |
-| `text.to_text(b)` | a `str` over a copy of the bytes in new memory, freed with `free(result.ptr)`. It fails when the bytes are no valid UTF-8 |
+| `text.to_bytes(s)` | a copy of the bytes in new memory, freed with `delete(result)` |
+| `text.to_text(b)` | a `str` over a copy of the bytes in new memory, freed with `delete(result)`. It fails when the bytes are no valid UTF-8 |
 
 `s.to_bytes()` and `b.to_text()` are the same two calls written as methods, and the module that writes one imports `anti.text`.
 
@@ -1264,7 +1264,7 @@ fn main(args: []str) -> int
 	let n = text.parse_int("42") catch fatal;
 	let made = label(n);
 	say(f"{made}, size_of(str) = {size_of(str)}, size_of(char) = {size_of(char)}");
-	free(made.ptr);
+	delete(made);
 	return 0;
 }
 ```
@@ -1439,7 +1439,7 @@ For a Java programmer:
 - `s.len` counts bytes, not characters. `"héllo".len` is 6.
 - `==` compares the text. No `equals` is needed, and no identity comparison of two texts exists.
 - `+` does not join texts. The form is `text.format(f"{a}{b}")`.
-- A text that `text.format` made is not collected. The program frees it with `free(s.ptr)`.
+- A text that `text.format` made is not collected. The program frees it with `delete(s)`.
 - `s[i]` is a byte of the UTF-8 form, not a `char`.
 
 For a C programmer:
@@ -1495,7 +1495,7 @@ import anti.text;
 fn say(line: str)
 {
 	io.println(line);
-	free(line.ptr);
+	delete(line);
 }
 
 fn main() -> int
@@ -1624,13 +1624,13 @@ fn main() -> int
 	say(f"{a}, {places} places");
 	say(f"{b}");
 	say(f"{c}, {changed} places, short {refused}");
-	free(a.ptr);
-	free(b.ptr);
-	free(c.ptr);
-	free(data.ptr);
-	free(v.ptr);
-	free(ids.ptr);
-	free(short.ptr);
+	delete(a);
+	delete(b);
+	delete(c);
+	delete(data);
+	delete(v);
+	delete(ids);
+	delete(short);
 	return 0;
 }
 ```

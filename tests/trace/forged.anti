@@ -5,7 +5,6 @@
 
 import anti.c;
 import anti.lang;
-import anti.mem;
 import anti.regex;
 import anti.text;
 
@@ -43,15 +42,14 @@ fn main() -> int
 	let based = out.text().replace(re"\x22base\x22:\d+", "\"base\":16");
 	let forged = based.replace(re"\x22module\x22:\x22[^\x22]*\x22",
 		"\"module\":\"/nonexistent/forged\"");
-	free(based.ptr);
-	let from = mem.LibcAllocator.shared();
-	let back: ?*Object = Object.deserialize(forged, from);
-	free(forged.ptr);
+	delete(based);
+	let back: ?*Object = Object.deserialize(forged);
+	delete(forged);
 	let read = back as? *lang.StackTrace else {
 		return 1;
 	};
 	printf("forged base %d\n".ptr, (read.frames[0].base == 16) as c.int);
 	put("read back", read.symbolize());
-	delete(read, from);
+	delete(read);
 	return 0;
 }

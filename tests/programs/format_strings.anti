@@ -98,7 +98,7 @@ lines {n}");
 	io.println(lines);
 	let empty = text.format(f"");
 	say(f"empty {empty.len}, lines {lines.len}");
-	free(empty.ptr);
-	free(lines.ptr);
+	delete(empty);
+	delete(lines);
 	return 0;
 }

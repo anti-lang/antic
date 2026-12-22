@@ -111,30 +111,38 @@ static bool body_holds(const char *source, const char *name,
     return found;
 }
 
-/* alloc(T, n) of a class fills the memory with zeros, so an element the
-   program has not filled has a zero table. A struct and a primitive keep
-   malloc. Each calls the runtime, which checks the count, and the result
-   is a ?*T the program tests. alloc T { } ends the program when malloc
-   gives NULL. */
-static void allocates_zeroed_classes(void)
+/* alloc [n]T calls the runtime, which ends the program when memory runs
+   out. The runtime zeroes the memory of a default whose bytes are zero, and
+   a loop writes every other default into its element. alloc T { } ends the
+   program when malloc gives NULL. */
+static void allocates_many(void)
 {
     static const char source[] =
         "class Item { pub n: int = 0 }\n"
-        "struct Point { x: int, y: int }\n"
-        "fn items(n: int) -> ?*Item { return alloc(Item, n); }\n"
-        "fn points(n: int) -> ?*Point { return alloc(Point, n); }\n"
-        "fn bytes(n: int) -> ?*u8 { return alloc(u8, n); }\n"
+        "struct Point { x: int = 0, y: int = 0 }\n"
+        "struct Named { s: str = \"a\" }\n"
+        "fn items(n: int) -> []Item { return alloc [n]Item; }\n"
+        "fn points(n: int) -> []Point { return alloc [n]Point; }\n"
+        "fn named(n: int) -> []Named { return alloc [n]Named; }\n"
+        "fn bytes(n: int) -> []u8 { return alloc [n]u8; }\n"
         "fn one() -> *Item { return alloc Item { n: 1 }; }\n";
 
     CHECK(body_holds(source, "main.items",
                      "call ptr @anti_rt_alloc_aligned(%0, size_of main.Item, "
-                     "16, 1)"));
+                     "16, 0)"));
+    CHECK(body_holds(source, "main.items",
+                     "call void @main.Item.init:written("));
     CHECK(body_holds(source, "main.points",
                      "call ptr @anti_rt_alloc_aligned(%0, size_of main.Point, "
+                     "16, 1)"));
+    CHECK(!body_holds(source, "main.points", "store i64 0"));
+    CHECK(body_holds(source, "main.named",
+                     "call ptr @anti_rt_alloc_aligned(%0, size_of main.Named, "
                      "16, 0)"));
+    CHECK(body_holds(source, "main.named", "store "));
     CHECK(body_holds(source, "main.bytes",
                      "call ptr @anti_rt_alloc_aligned(%0, size_of i8, 16, "
-                     "0)"));
+                     "1)"));
     CHECK(body_holds(source, "main.one", "call ptr @malloc("));
     CHECK(body_holds(source, "main.one", "call void @anti_rt_out_of_memory("));
     CHECK(!body_holds(source, "main.points", "@anti_rt_out_of_memory("));
@@ -190,8 +198,7 @@ static void fills_param_facts(void)
         " -> i8 { return b; }\n"
         "fn wide(x: u16) -> u16 { return x; }\n"
         "fn plain(x: int) -> int { return x; }\n"
-        "extern fn anti_rt_mem_alloc(size: int, align: int) -> ?*byte;\n"
-        "fn raw() -> ?*byte { return anti_rt_mem_alloc(8, 8); }\n";
+        "fn raw() -> []byte { return alloc [8]byte; }\n";
     struct lowered l;
     const struct ir_function *f;
 
@@ -206,7 +213,7 @@ static void fills_param_facts(void)
                      "(%0: ptr nonnull deref(size_of main.Node)) -> i64 {"));
     lowered_run(&l, source);
     CHECK(l.ok);
-    f = function_named(&l.ir, "anti_rt_mem_alloc");
+    f = function_named(&l.ir, "anti_rt_alloc_aligned");
     CHECK(f != NULL && f->allocates);
     f = function_named(&l.ir, "malloc");
     CHECK(f == NULL || !f->allocates);
@@ -1524,58 +1531,83 @@ void test_lower(void)
            "    ret i64 0\n"
            "}\n");
 
-    /* alloc calls the runtime, free calls the C library, and p[i] is an
-       address. */
-    /* `alloc(T, n)` gives `?*T`, so the program checks it. The `else`
-       of the `let` is the one branch the nullable rules emit, and it is
-       the one the program wrote. */
+    /* alloc [n]T calls the runtime, delete of its slice the C library, and
+       p[i] is an address. */
     lowers("fn k() -> i16 {\n"
-           "    let p = alloc(i16, 4) else { return 0; };\n"
+           "    let p = alloc [4]i16;\n"
            "    p[2] = 7;\n"
            "    let v = p[2];\n"
-           "    free(p);\n"
+           "    delete(p);\n"
            "    return v + size_of(i16) as i16;\n"
            "}\n",
-           "extern fn anti_rt_alloc_aligned(i64, i64, i64, i64) -> ptr\n"
-           "extern fn free(ptr)\n"
+           "type []i16 = struct { ptr: ptr, len: i64 }\n"
            "extern fn anti_rt_check_failed(ptr, i64, i32, i64, i64) -> never\n"
+           "extern fn anti_rt_alloc_aligned(i64, i64, i64, i64) -> ptr allocates\n"
+           "extern fn free(ptr)\n"
            "fn main.k() -> i16 signext {\n"
            "b0:\n"
-           "    %0 = call ptr @anti_rt_alloc_aligned(4, size_of i16, 16, 0)\n"
-           "    %1 = copy ptr %0\n"
-           "    %2 = eq i8 %1, 0\n"
-           "    branch %2, b1, b2\n"
+           "    %0 = slot []i16\n"
+           "    lifestart %0\n"
+           "    %1 = sge i8 4, 0\n"
+           "    branch %1, b2, b1\n"
            "b1:\n"
-           "    ret i16 0\n"
+           "    %2 = addr @main.0\n"
+           "    call void @anti_rt_check_failed(%2, 31, 2, 4, 0)\n"
+           "    unreachable\n"
            "b2:\n"
-           "    %3 = mul i64 2, size_of i16\n"
-           "    %4 = ptradd %1, %3\n"
-           "    store i16 7, %4 !type i16\n"
-           "    %5 = mul i64 2, size_of i16\n"
-           "    %6 = ptradd %1, %5\n"
-           "    %7 = load i16 %6 !type i16\n"
-           "    %8 = copy i16 %7\n"
-           "    call void @free(%1)\n"
-           "    %9 = trunc i16 size_of i16\n"
-           "    %10 = sext i64 %9\n"
-           "    %11 = eq i8 %10, size_of i16\n"
-           "    branch %11, b4, b3\n"
+           "    %3 = call ptr @anti_rt_alloc_aligned(4, size_of i16, 16, 1)\n"
+           "    store ptr %3, %0\n"
+           "    %4 = ptradd %0, offset_of []i16.len\n"
+           "    store i64 4, %4\n"
+           "    %5 = ptradd %0, offset_of []i16.len\n"
+           "    %6 = load i64 %5\n"
+           "    %7 = load ptr %0\n"
+           "    %8 = ult i8 2, %6\n"
+           "    branch %8, b4, b3\n"
            "b3:\n"
-           "    %12 = addr @main.0\n"
-           "    call void @anti_rt_check_failed(%12, 34, 2, size_of i16, 0)\n"
+           "    %9 = addr @main.1\n"
+           "    call void @anti_rt_check_failed(%9, 27, 0, 2, %6)\n"
            "    unreachable\n"
            "b4:\n"
-           "    %13 = trunc i16 size_of i16\n"
-           "    %14 = addov nsw i16 %8, %13\n"
-           "    branchov %14, b5, b6\n"
+           "    %10 = mul i64 2, size_of i16\n"
+           "    %11 = ptradd %7, %10\n"
+           "    store i16 7, %11 !type i16\n"
+           "    %12 = ptradd %0, offset_of []i16.len\n"
+           "    %13 = load i64 %12\n"
+           "    %14 = load ptr %0\n"
+           "    %15 = ult i8 2, %13\n"
+           "    branch %15, b6, b5\n"
            "b5:\n"
-           "    %15 = sext i64 %8\n"
-           "    %16 = sext i64 %13\n"
-           "    %17 = addr @main.1\n"
-           "    call void @anti_rt_check_failed(%17, 21, 1, %15, %16)\n"
+           "    %16 = addr @main.2\n"
+           "    call void @anti_rt_check_failed(%16, 27, 0, 2, %13)\n"
            "    unreachable\n"
            "b6:\n"
-           "    ret i16 %14\n"
+           "    %17 = mul i64 2, size_of i16\n"
+           "    %18 = ptradd %14, %17\n"
+           "    %19 = load i16 %18 !type i16\n"
+           "    %20 = copy i16 %19\n"
+           "    %21 = load ptr %0\n"
+           "    call void @free(%21)\n"
+           "    %22 = trunc i16 size_of i16\n"
+           "    %23 = sext i64 %22\n"
+           "    %24 = eq i8 %23, size_of i16\n"
+           "    branch %24, b8, b7\n"
+           "b7:\n"
+           "    %25 = addr @main.3\n"
+           "    call void @anti_rt_check_failed(%25, 34, 2, size_of i16, 0)\n"
+           "    unreachable\n"
+           "b8:\n"
+           "    %26 = trunc i16 size_of i16\n"
+           "    %27 = addov nsw i16 %20, %26\n"
+           "    branchov %27, b9, b10\n"
+           "b9:\n"
+           "    %28 = sext i64 %20\n"
+           "    %29 = sext i64 %26\n"
+           "    %30 = addr @main.4\n"
+           "    call void @anti_rt_check_failed(%30, 21, 1, %28, %29)\n"
+           "    unreachable\n"
+           "b10:\n"
+           "    ret i16 %27\n"
            "}\n");
 
     lowers("fn m(x: f32) -> f64 {\n"
@@ -2397,7 +2429,7 @@ void test_lower(void)
     records_type_ids();
     records_root_entries();
     records_check_kinds();
-    allocates_zeroed_classes();
+    allocates_many();
     marks_table_accesses();
     fills_param_facts();
     fills_arith_facts();

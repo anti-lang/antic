@@ -1,8 +1,7 @@
 /* The one walk of a function body that every analysis searching a whole
    body or expression for a kind of node visits through. An analysis that
    follows one path of the tree, the last statement of a block or the
-   operands of a condition, recurses on its own. The file also says which
-   operation of an EXPR_OBJECT takes an allocator. */
+   operands of a condition, recurses on its own. */
 
 #include "ast.h"
 
@@ -115,12 +114,8 @@ static void walk_children(const struct ast_visitor *v, const struct expr *e)
         ast_walk_expr(v, e->as.alloc.count);
         ast_walk_expr(v, e->as.alloc.value);
         return;
-    case EXPR_FREE:
-        ast_walk_expr(v, e->as.free_pointer);
-        return;
-    case EXPR_OBJECT:
-        ast_walk_expr(v, e->as.object.operand);
-        ast_walk_expr(v, e->as.object.from);
+    case EXPR_DELETE:
+        ast_walk_expr(v, e->as.delete_operand);
         return;
     case EXPR_FORMAT:
         for (i = 0; i < e->as.format.count; i++) {

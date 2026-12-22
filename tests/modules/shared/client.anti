@@ -11,7 +11,6 @@
 
 import anti.c;
 import com.example.points;
-import anti.mem;
 import anti.text;
 
 extern fn printf(format: ?*byte, ...) -> c.int;
@@ -51,8 +50,7 @@ fn main() -> int
 		points.is_point(local) as c.int);
 	printf("%d %d %d\n".ptr, (o == same) as c.int, (o == local) as c.int,
 		(*made == *local) as c.int);
-	let built: ?*Object = Object.deserialize("{\"type\":\"com.example.points.Point\"}",
-		mem.LibcAllocator.shared());
+	let built: ?*Object = Object.deserialize("{\"type\":\"com.example.points.Point\"}");
 	if built == none {
 		return 1;
 	}

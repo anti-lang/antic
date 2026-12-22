@@ -16,7 +16,6 @@ import anti.collection as a_collection;
 import anti.args as a_args;
 import anti.json as a_json;
 import anti.math as a_math;
-import anti.mem as a_mem;
 import anti.regex as a_regex;
 
 extern fn printf(format: ?*byte, ...) -> c.int;

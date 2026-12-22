@@ -1,1 +1,1 @@
-ownership_alloc_without_a_count.anti:5:20: error: expected an expression
+ownership_alloc_without_a_count.anti:5:17: error: expected an expression

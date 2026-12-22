@@ -19,7 +19,7 @@ fn main() -> int
 		b.append("|");
 		let s = b.take();
 		io.println(s);
-		free(s.ptr);
+		delete(s);
 	}
 	return 0;
 }

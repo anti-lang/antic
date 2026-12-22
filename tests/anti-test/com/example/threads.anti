@@ -33,7 +33,7 @@ fn helper_worker(k: int) -> int
 	acc += thread.start(keep, (n, k + 1)).join() + n.load();
 	let parts = thread.parallel(numbers[0..8], 4, sum);
 	acc += parts[0] * 1000 + parts[1] * 10000;
-	free(parts.ptr);
+	delete(parts);
 	delete(n);
 	return acc;
 }
@@ -76,7 +76,7 @@ tests
 		let numbers = [1, 2, 3];
 		let parts = thread.parallel(numbers[0..3], 3, sum);
 		let acc = parts[0] + thread.start(add, (100, 3)).join();
-		free(parts.ptr);
+		delete(parts);
 		assert(acc == 109);
 	}
 

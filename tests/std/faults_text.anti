@@ -15,13 +15,13 @@ fn main() -> int
 	};
 	let bytes = "copied".to_bytes();
 	io.println("copied");
-	free(bytes.ptr);
+	delete(bytes);
 	let b = text.Builder { };
 	b.append("built");
 	io.println(b.text());
 	let empty = text.Builder { };
 	let taken = empty.take();
 	io.println("taken");
-	free(taken.ptr);
+	delete(taken);
 	return 0;
 }

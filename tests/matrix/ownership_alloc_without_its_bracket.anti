@@ -1,0 +1,7 @@
+//! A `]` follows the count of `alloc [n]T`.
+
+fn main() -> int
+{
+	let p = alloc [4 4]int;
+	return 0;
+}

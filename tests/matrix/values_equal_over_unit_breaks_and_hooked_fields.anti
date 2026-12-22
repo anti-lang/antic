@@ -55,10 +55,10 @@ fn main() -> int
 	let w = alloc Holder { extra: Part { n: 1 }, flags: c };
 	printf("struct with a hook %d %d %d\n".ptr, (*x == *y) as c.int, (*x == *z) as c.int,
 		(*x == *w) as c.int);
-	free(x);
-	free(y);
-	free(z);
-	free(w);
+	delete(x);
+	delete(y);
+	delete(z);
+	delete(w);
 	printf("generic %lld\n".ptr, dropped(Box<int> { v: 1 }));
 	return 0;
 }

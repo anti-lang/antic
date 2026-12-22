@@ -17,7 +17,7 @@ tests
 	{
 		let p = make();
 		let q = p;
-		free(p);
-		free(q);
+		delete(p);
+		delete(q);
 	}
 }

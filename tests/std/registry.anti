@@ -5,7 +5,6 @@
 import anti.c;
 import anti.io;
 import anti.lang;
-import anti.mem;
 import anti.text;
 
 extern fn printf(fmt: ?*byte, ...) -> c.int;
@@ -60,27 +59,26 @@ class Square inherits Shape
 
 fn main() -> int
 {
-	let arena = mem.ArenaAllocator(mem.LibcAllocator.shared(), 1024);
-	let o: ?*Object = Object.deserialize("{\"type\":\"Point\"}", &arena);
+	let o: ?*Object = Object.deserialize("{\"type\":\"Point\"}");
 	let p = o as? *Point else {
 		return 1;
 	};
 	printf("%d %d\n".ptr, p.x as c.int, p.y as c.int);
 
-	let q: ?*Object = Object.deserialize("{\"type\":\"registry.Marked\"}", &arena);
+	let q: ?*Object = Object.deserialize("{\"type\":\"registry.Marked\"}");
 	let m = q as? *Marked else {
 		return 2;
 	};
 	printf("%d %d %d\n".ptr, m.y as c.int, m.tag as c.int, m.small as c.int);
 
 	/* No complete value, or no such class. */
-	if Object.deserialize("{\"type\":\"Shape\"}", &arena) != none ||
-		Object.deserialize("{\"type\":\"Nothing\"}", &arena) != none {
+	if Object.deserialize("{\"type\":\"Shape\"}") != none ||
+		Object.deserialize("{\"type\":\"Nothing\"}") != none {
 		return 3;
 	}
 	/* A field whose class cannot be written as `T { }` has no value
 	   until a literal names it. */
-	if Object.deserialize("{\"type\":\"Holds\"}", &arena) != none {
+	if Object.deserialize("{\"type\":\"Holds\"}") != none {
 		return 4;
 	}
 
@@ -89,7 +87,7 @@ fn main() -> int
 	let b = text.Builder { };
 	made.serialize(&b);
 	io.println(b.text());
-	let back: ?*Object = Object.deserialize(b.text(), &arena);
+	let back: ?*Object = Object.deserialize(b.text());
 	let r = back as? *Marked else {
 		return 4;
 	};
@@ -103,20 +101,22 @@ fn main() -> int
 
 	/* A class whose construct takes arguments comes back with its
 	   fields, since they come from the text. */
-	let sized: ?*Object = Object.deserialize("{ \"type\" : \"Sized\", \"n\" : 4 }",
-		&arena);
+	let sized: ?*Object = Object.deserialize("{ \"type\" : \"Sized\", \"n\" : 4 }");
 	let four = sized as? *Sized else {
 		return 5;
 	};
 	printf("%d\n".ptr, four.n as c.int);
 
-	if Object.deserialize("{\"type\":\"Nothing\"}", &arena) != none ||
-		Object.deserialize("{\"type\":\"Shape\"}", &arena) != none ||
-		Object.deserialize("{\"x\":1}", &arena) != none ||
-		Object.deserialize("{\"type\":\"Point\",\"x\":}", &arena) != none ||
-		Object.deserialize("not json", &arena) != none {
+	if Object.deserialize("{\"type\":\"Nothing\"}") != none ||
+		Object.deserialize("{\"type\":\"Shape\"}") != none ||
+		Object.deserialize("{\"x\":1}") != none ||
+		Object.deserialize("{\"type\":\"Point\",\"x\":}") != none ||
+		Object.deserialize("not json") != none {
 		return 6;
 	}
-	arena.free_all();
+	delete(sized);
+	delete(back);
+	delete(q);
+	delete(o);
 	return 0;
 }

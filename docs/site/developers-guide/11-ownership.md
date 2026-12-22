@@ -61,12 +61,8 @@ class Sprite
 
 fn sprite(atlas: *Texture, n: int) -> *Sprite
 {
-	let raw = alloc(byte, n) else { io.exit(1); };
-	for i in 0..n {
-		raw[i] = 0;
-	}
 	live += 1;
-	return alloc Sprite { pixels: []byte { ptr: raw, len: n }, atlas: atlas };
+	return alloc Sprite { pixels: alloc [n]byte, atlas: atlas };
 }
 
 fn brighten(s: *Sprite, by: byte)
@@ -229,33 +225,33 @@ define hidden void @owners.drop(ptr noundef nonnull dereferenceable(56) %p0) #0 
 `own` reaches the code through the teardown that antic writes for every class, a function named `<Class>.destroy`. The table of the class holds it. `delete(s)` is one call, `anti_rt_delete(s, descriptor)`. The runtime reads the teardown from the table of the object and calls it, then frees the object.
 
 ```llvm excerpt=owners target=linux-x86_64 mode=release
-define internal void @owners.Sprite.destroy(ptr nofree noundef captures(none) %p0, ptr noundef %p1) #0 {
+define internal void @owners.Sprite.destroy(ptr nofree noundef captures(none) %p0) #0 {
 b0:
   %v1.i = load i64, ptr @owners.live.0, align 8
   %v3.i = add i64 %v1.i, -1
   store i64 %v3.i, ptr @owners.live.0, align 8
   %v2 = getelementptr i8, ptr %p0, i64 24
   %v4 = load ptr, ptr %v2, align 8
-  tail call void @anti_rt_delete_from(ptr %v4, ptr nonnull @"owners.Sprite.descriptor$3awritten", ptr %p1)
+  tail call void @anti_rt_delete(ptr %v4, ptr nonnull @"owners.Sprite.descriptor$3awritten")
   store ptr null, ptr %v2, align 8
-  %v10 = getelementptr i8, ptr %p0, i64 8
-  %v12 = load ptr, ptr %v10, align 8
-  tail call void @anti_rt_give(ptr %p1, ptr %v12)
-  store ptr null, ptr %v10, align 8
+  %v9 = getelementptr i8, ptr %p0, i64 8
+  %v11 = load ptr, ptr %v9, align 8
+  tail call void @free(ptr %v11)
+  store ptr null, ptr %v9, align 8
   ret void
 }
 ```
 
-- `%p0` is the object. `%p1` is the allocator that the memory goes back to, and null stands for the C library.
+- `%p0` is the object.
 - The first three lines are the body of `destruct`, which the release build inlined. The `destruct` of every class of the chain runs before any field goes, so a body still reads what the object owns.
-- The fields go last to first. `shadow` stands at offset 24. `anti_rt_delete_from` tears down the object behind it through that object's own table and frees it. A pointer that holds `none` does nothing there.
-- `pixels` stands at offset 8, and the load reads the address of its buffer. `anti_rt_give` frees the buffer: with a null allocator it calls `free`.
+- The fields go last to first. `shadow` stands at offset 24. `anti_rt_delete` tears down the object behind it through that object's own table and frees it. A pointer that holds `none` does nothing there.
+- `pixels` stands at offset 8, and the load reads the address of its buffer. `free` of the C library releases the buffer, since a byte has no teardown.
 - Each `own` field holds `none` after its teardown, so a second teardown of the same object frees nothing.
 - `atlas` at offset 32 and `name` at offset 40 are not `own`, and no instruction touches them.
 
 A dev build writes the same calls in the same order and calls `destruct` where the release build inlined it. Dev mode adds no check here, and a release build removes no call.
 
-Where it lives: `lower_class_teardown` and `destroy_buffer` of `src/antic/lower_owning.c` write the teardown. `anti_rt_delete`, `anti_rt_delete_from` and `anti_rt_give` of `src/rt/object.c`.
+Where it lives: `lower_class_teardown` and `destroy_buffer` of `src/antic/lower_owning.c` write the teardown. `anti_rt_delete` of `src/rt/object.c`.
 
 ### What it costs
 
@@ -264,9 +260,9 @@ Where it lives: `lower_class_teardown` and `destroy_buffer` of `src/antic/lower_
 | Bytes `own` adds to a field | 0 | 0 |
 | Bytes of an `own` pointer field | 8 | 8 |
 | Bytes of an `own` slice field | 16 | 16 |
-| Teardown of an `own` pointer to a class | one `anti_rt_delete_from`, one indirect call of the teardown, one `free`, one store of `none` | the same |
-| Teardown of an `own` slice of bytes | one `anti_rt_give`, one `free`, one store of `none` | the same |
-| Checks | the test for a zero table in `anti_rt_delete_from` | the same |
+| Teardown of an `own` pointer to a class | one `anti_rt_delete`, one indirect call of the teardown, one `free`, one store of `none` | the same |
+| Teardown of an `own` slice of bytes | one `free`, one store of `none` | the same |
+| Checks | the test for a zero table in `anti_rt_delete` | the same |
 | Atomic operations | what a `destruct` of the program does | the same |
 | Locks | 0 | 0 |
 
@@ -279,7 +275,7 @@ Three forms hold a part of an object, and the counts above choose between them.
 | Form | Bytes in the object | Heap allocations | Teardown |
 |---|---|---|---|
 | a class value held inline | the size of the value | 0 | a direct call of the part's teardown, or nothing for a part that owns nothing |
-| `own p: *T` or `own p: ?*T` | 8 | 1 per part | `anti_rt_delete_from`, an indirect call, one `free` |
+| `own p: *T` or `own p: ?*T` | 8 | 1 per part | `anti_rt_delete`, an indirect call, one `free` |
 | `p: *T` without `own` | 8 | 0 | none |
 
 A part with the life of its object and one type is held inline: it costs no allocation and no indirection. An `own` pointer is the form for a part that may be absent, that changes its owner or that holds a derived class. It is also the form for the next node of a recursive structure, which cannot hold itself inline. A plain pointer is the form for an object that lives longer than the holder, such as the texture of the example.
@@ -293,7 +289,7 @@ For a Java programmer:
 
 For a C programmer:
 
-- `own` frees with the object. A `free` of the same field in `destruct` frees it twice. Memory that a class gives back its own way, with `fclose` or a function of a library, stands in a field without `own`.
+- `own` frees with the object. A `delete` of the same field in `destruct` frees it twice. Memory that a class gives back its own way, with `fclose` or a function of a library, stands in a field without `own`.
 - `=` to an `own` field frees nothing, as `=` to a plain pointer field does not. The program deletes the old value before the `=`, and `--memory-checks` reports a value it loses.
 - An `own` field takes memory of `alloc`. The address of a local stored into an object that a parameter or `self` reaches is refused. Stored into an object the function allocated itself, it compiles, and the teardown frees a stack address.
 
@@ -616,14 +612,14 @@ sizes: Res 16, Pair 40
 The checker refuses the following.
 
 ```anti refused
-//! error: `delete` needs a class pointer, found `*Pair`
+//! error: `delete` takes a pointer, a slice or a `str`, found `Pair`
 struct Pair
 {
 	first: int,
 	second: int,
 }
 
-fn end(p: *Pair)
+fn end(p: Pair)
 {
 	delete(p);
 }
@@ -641,14 +637,14 @@ b1:
     %5 = copy i64 0
 ...
 b4:
-    call void @teardown.Res.destroy(%1, 0)
+    call void @teardown.Res.destroy(%1)
     ret i64 %5
 ...
 b8:
-    call void @teardown.Res.destroy(%2, 0)
+    call void @teardown.Res.destroy(%2)
 ...
 b10:
-    call void @teardown.Res.destroy(%1, 0)
+    call void @teardown.Res.destroy(%1)
     ret i64 %17
 }
 ```
@@ -676,7 +672,7 @@ A zero table there is an error of the program, such as a value that C code clear
 The teardown of the class is the function of the section on `own`. For `Res` it is one call.
 
 ```ir excerpt=teardown target=linux-x86_64 mode=release
-fn teardown.Res.destroy(%0: ptr, %1: ptr) {
+fn teardown.Res.destroy(%0: ptr) {
 b0:
     call void @teardown.Res.destruct(%0)
     ret
@@ -720,14 +716,14 @@ For a Java programmer:
 
 For a C programmer:
 
-- A `free` by hand of what an object owns frees it twice, since the teardown frees it again.
+- A `delete` by hand of what an object owns frees it twice, since the teardown frees it again.
 - A `return` in the middle of a function tears down the objects made so far. No `goto cleanup` is written.
 
 For a C++ programmer:
 
 - No temporary of a class exists. An object has a name, a field, an element or a pointer, so no question arises about the end of one that an expression made.
 - A constructor that fails runs the `destruct` of each base that was built and no `destruct` of its own class, as [chapter 9]({{% relref "09-classes" %}}) shows.
-- `delete` of a pointer to a struct is refused, and `free` gives its memory back.
+- `delete` of a pointer to a struct gives the memory back and runs nothing, since a struct has no teardown.
 
 ## The rules at a call
 
@@ -1029,7 +1025,7 @@ fn pick() -> int
 }
 ```
 
-**A use after the end.** `delete` ends an object, and so does the end of the block of its `let`. The compiler refuses no use after the end. A program built with `--memory-checks` reports a read and a write of memory that is free, with the line of each. It stops at a second `delete` as well, and the report names a SEGV in `anti_rt_delete_from` of the runtime. Dev mode and release mode run on with whatever the memory holds.
+**A use after the end.** `delete` ends an object, and so does the end of the block of its `let`. The compiler refuses no use after the end. A program built with `--memory-checks` reports a read and a write of memory that is free, with the line of each. It stops at a second `delete` as well, and the report names a SEGV in `anti_rt_delete` of the runtime for an object. Dev mode and release mode run on with whatever the memory holds.
 
 `=` into an `own` field frees nothing. The program deletes the old value first, as `renew` does.
 
@@ -1185,8 +1181,8 @@ The check costs compile time alone. What the compiler lets pass, the run-time to
 |---|---|---|
 | A reference to a local read after its block ends | nothing | nothing, since the memory checks cover the heap alone |
 | A read or a write of an object after `delete` | nothing | reported as a use after free |
-| A second `delete` | nothing | ends the program with a report of a SEGV in `anti_rt_delete_from` |
-| A second `free` | nothing | reported as a double free |
+| A second `delete` of an object | nothing | ends the program with a report of a SEGV in `anti_rt_delete` |
+| A second `delete` of memory without a teardown | nothing | reported as a double free |
 | A node that the `own` field of `halfdead` leaks | nothing | reported as a leak at exit, on macOS and Linux. The runtime of AddressSanitizer of Windows has no leak check |
 
 A refusal asks for a change of the code. A value that must outlive its block goes to the heap with `alloc` and into an `own` field. A function returns a value in place of its address. Each costs what its section counts.

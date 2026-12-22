@@ -33,8 +33,6 @@ import anti.raylib as rl;
 
 extern fn anti_rt_main_thread() -> c.int;
 extern fn anti_rt_test_is_running() -> c.int;
-extern fn anti_rt_out_of_memory(size: int) -> never;
-extern fn anti_rt_out_of_memory_for(count: int, size: int) -> never;
 extern fn memcpy(to: ?*byte, from: ?*byte, count: c.size_t) -> ?*byte;
 
 /// A point or a size in units of the square.
@@ -503,10 +501,7 @@ fn record_made() -> *Record
 	if let r = record {
 		return r;
 	}
-	let room = alloc(Call, RECORD_CALLS) else {
-		anti_rt_out_of_memory_for(RECORD_CALLS, size_of(Call));
-	};
-	let made = alloc Record { room: room };
+	let made = alloc Record { room: lang.room_for<Call>(RECORD_CALLS) };
 	record = made;
 	return made;
 }
@@ -685,15 +680,12 @@ struct TextSink implements lang.Sink
 }
 
 /// The bytes of `s` with a NUL after them, which a `str` need not have. The
-/// caller frees them.
+/// caller deletes them.
 fn c_text(s: str) -> *byte
 {
-	let copy = alloc(byte, s.len + 1) else {
-		anti_rt_out_of_memory(s.len + 1);
-	};
-	memcpy(copy, s.ptr, s.len as c.size_t);
-	copy[s.len] = 0;
-	return copy;
+	let copy = alloc [s.len + 1]byte;
+	memcpy(copy.ptr, s.ptr, s.len as c.size_t);
+	return &copy[0];
 }
 
 /// What a window holds behind its handle.
@@ -742,7 +734,7 @@ class WindowState
 		// the copy stays until the next title takes its place.
 		let copy = c_text(title);
 		rl.SetWindowTitle(copy);
-		free(title_kept);
+		delete(title_kept);
 		title_kept = copy;
 		let wanted = self.flags | self.given;
 		if (wanted & FULLSCREEN) == 0 {
@@ -1319,7 +1311,7 @@ fn end_texture(value: ?*byte)
 		if held_by_raylib(state.window) {
 			rl.UnloadTexture(state.image);
 		}
-		free(state);
+		delete(state);
 	}
 }
 
@@ -1338,7 +1330,7 @@ fn end_font(value: ?*byte)
 			rl.UnloadFontData(state.face.glyphs, state.face.glyphCount);
 			rl.MemFree(state.face.recs as ?*byte);
 		}
-		free(state);
+		delete(state);
 	}
 }
 
@@ -1395,7 +1387,7 @@ pub struct Texture
 		if window.record == none {
 			let name = c_text(path);
 			image = rl.LoadTexture(name);
-			free(name);
+			delete(name);
 			loaded = rl.IsTextureValid(image);
 		}
 		if !loaded {
@@ -1439,7 +1431,7 @@ pub struct Font
 		if window.record == none {
 			let name = c_text(path);
 			face = rl.LoadFontEx(name, size as c.int, none, 0);
-			free(name);
+			delete(name);
 			// raylib gives its default font for a file it cannot read.
 			loaded = rl.IsFontValid(face) && face.texture.id != rl.GetFontDefault().texture.id;
 		}

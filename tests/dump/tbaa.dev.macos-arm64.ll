@@ -158,12 +158,10 @@ b0:
   ret double %v3
 }
 
-define hidden void @tbaa.Box.destroy(ptr noundef %p0, ptr noundef %p1) #0 {
+define hidden void @tbaa.Box.destroy(ptr noundef %p0) #0 {
 b0:
   %t0 = alloca ptr, align 8
-  %t1 = alloca ptr, align 8
   store ptr %p0, ptr %t0, align 8
-  store ptr %p1, ptr %t1, align 8
   ret void
 }
 
@@ -185,12 +183,10 @@ b0:
   ret void
 }
 
-define hidden void @tbaa.Big.destroy(ptr noundef %p0, ptr noundef %p1) #0 {
+define hidden void @tbaa.Big.destroy(ptr noundef %p0) #0 {
 b0:
   %t0 = alloca ptr, align 8
-  %t1 = alloca ptr, align 8
   store ptr %p0, ptr %t0, align 8
-  store ptr %p1, ptr %t1, align 8
   ret void
 }
 

@@ -29,15 +29,21 @@ class Parts
 	pub own bit: ?*Bits = none,
 }
 
+/// Room for one `Bits`, which has no default, and a `?Bits` has one.
+fn bits() -> *Bits
+{
+	return &(alloc [1] ?Bits)[0] as *byte as *Bits;
+}
+
 fn main() -> int
 {
 	let p = alloc Parts {
 		bits: [Bits { i: 1 }, Bits { i: 2 }],
 		tags: [Tag { n: 1 }, Tag { n: 2 }],
-		more_maybe: [] ?int { ptr: alloc(?int, 1), len: 1 },
-		more_pairs: [](int, bool) { ptr: alloc((int, bool), 1), len: 1 },
-		more_bits: []Bits { ptr: alloc(Bits, 1), len: 1 },
-		bit: alloc(Bits, 1),
+		more_maybe: alloc [1] ?int,
+		more_pairs: alloc [1](int, bool),
+		more_bits: []Bits { ptr: bits(), len: 1 },
+		bit: bits(),
 	};
 	p.more_maybe[0] = 6;
 	p.more_pairs[0] = (8, false);

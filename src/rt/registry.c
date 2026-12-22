@@ -80,32 +80,22 @@ static const struct anti_class *registry_find(const unsigned char *name,
 /* How deep objects and arrays may nest. */
 #define DEPTH_LIMIT ANTI_JSON_DEPTH
 
-/* DESIGN: an object and a buffer of elements take the alignment that
-   malloc gives on every target of the runtime archive. calloc gave them
-   that before deserialize took an allocator. A string takes one. */
-#define OBJECT_ALIGN 16
-
-/* An object whose construct ran, and the address of the field of the
-   object that owns it, or NULL before the reader stores it there. A
-   field may stand at any offset, so the address is kept as bytes and
-   written through memcpy. */
-struct built {
-    void *object;
-    unsigned char *owner;
-};
-
-/* The blocks that one deserialize took from its allocator, which a
-   failure gives back, and the objects it prepared, which a failure
-   destroys first. The lists are memory of the runtime and go before
-   deserialize returns. Each grows by the rule of grow.h, and its room
-   counts bytes. */
-struct made {
-    void **blocks;
+/* A list of addresses, memory of the runtime that goes before deserialize
+   returns. It grows by the rule of grow.h, and its room counts bytes. */
+struct pointers {
+    void **items;
     int64_t count;
     int64_t room;
-    struct built *objects;
-    int64_t object_count;
-    int64_t object_room;
+};
+
+/* What one deserialize made: the blocks it took from the C library, which a
+   failure frees, the objects it prepared, which a failure tears down first,
+   and the fields that own one of the blocks. A field may stand at any
+   offset, so it is written through memcpy. */
+struct made {
+    struct pointers blocks;
+    struct pointers objects;
+    struct pointers owners;
 };
 
 /* DESIGN: a member name and a class name have no length of their own,
@@ -122,95 +112,56 @@ struct name_room {
 
 struct reader {
     struct anti_json scan;
-    struct anti_object *from;   /* the anti.mem.Allocator */
     struct made *made;
     struct name_room *names;
 };
 
-/* size bytes at align from the allocator of the reader, zeroed and
-   remembered for a failure, or NULL. */
-static void *lend(struct reader *r, size_t size, int64_t align)
+/* Add p to list. Memory that runs out there stops the run. */
+static void add(struct pointers *list, void *p)
 {
-    void *(*alloc)(struct anti_object *, int64_t, int64_t) =
-        (void *(*)(struct anti_object *, int64_t, int64_t))
-            anti_rt_entry_body(r->from, ANTI_ENTRY_ALLOC);
-    struct made *m = r->made;
-    int64_t one = (int64_t)sizeof *m->blocks;
-    void **blocks;
-    void *p;
+    int64_t one = (int64_t)sizeof *list->items;
+    void **items = anti_rt_reserve(list->items, &list->room,
+                                   list->count * one, one, 16 * one);
 
-    if ((uint64_t)size > (uint64_t)INT64_MAX) {
-        return NULL;
+    if (items == NULL) {
+        anti_rt_out_of_memory((list->count + 1) * one);
     }
-    blocks = anti_rt_reserve(m->blocks, &m->room, m->count * one, one,
-                             16 * one);
-    if (blocks == NULL) {
-        anti_rt_out_of_memory((m->count + 1) * one);
-    }
-    m->blocks = blocks;
-    p = alloc(r->from, (int64_t)size, align);
+    list->items = items;
+    list->items[list->count++] = p;
+}
+
+/* size bytes of the C library, zeroed and remembered for a failure. Memory
+   that runs out stops the run. A size of 0 gives memory of its own. */
+static void *lend(struct reader *r, size_t size)
+{
+    void *p = ANTI_FAULT(ALLOC, NULL, calloc(size > 0 ? size : 1, 1));
+
     if (p == NULL) {
-        return NULL;
+        anti_rt_out_of_memory((int64_t)size);
     }
-    memset(p, 0, size);
-    m->blocks[m->count++] = p;
+    add(&r->made->blocks, p);
     return p;
 }
 
-/* Room for one more prepared object, taken before its construct runs,
-   so that every object whose construct ran is on the list. */
-static void room_for_object(struct made *m)
-{
-    int64_t one = (int64_t)sizeof *m->objects;
-    struct built *objects =
-        anti_rt_reserve(m->objects, &m->object_room, m->object_count * one,
-                        one, 8 * one);
-
-    if (objects == NULL) {
-        anti_rt_out_of_memory((m->object_count + 1) * one);
-    }
-    m->objects = objects;
-}
-
-/* Record that owner, a field of another object, holds object. */
-static void owned_by(struct made *m, void *object, unsigned char *owner)
-{
-    int64_t i;
-
-    for (i = m->object_count - 1; i >= 0; i--) {
-        if (m->objects[i].object == object) {
-            m->objects[i].owner = owner;
-            return;
-        }
-    }
-}
-
 /* DESIGN: a text that fails undoes what the reader built. Every object
-   whose construct ran is destroyed, the newest first, and only then does
-   every block go back to the allocator. Each owning field is cleared
-   first. The teardown of an object then reaches none of the objects the
-   reader made for it, which have their own place on the list. The
-   teardowns give nothing back, since the blocks go back afterwards. */
-static void give_back(struct reader *r)
+   whose construct ran is torn down, the newest first, and only then is
+   every block freed. Each field that owns a block of the reader is cleared
+   first. The teardown of an object then reaches none of the blocks, which
+   have their own place on the list, and it frees what the construct of the
+   object made. */
+static void give_back(struct made *m)
 {
-    void (*give)(struct anti_object *, void *) =
-        (void (*)(struct anti_object *, void *))anti_rt_entry_body(
-            r->from, ANTI_ENTRY_FREE);
-    struct made *m = r->made;
+    void *none = NULL;
     int64_t i;
 
-    for (i = m->object_count - 1; i >= 0; i--) {
-        if (m->objects[i].owner != NULL) {
-            void *none = NULL;
-            memcpy(m->objects[i].owner, &none, sizeof none);
-        }
+    for (i = 0; i < m->owners.count; i++) {
+        memcpy(m->owners.items[i], &none, sizeof none);
     }
-    while (m->object_count > 0) {
-        void *object = m->objects[--m->object_count].object;
-        anti_rt_destroy_from(object, NULL, &anti_rt_give_nothing);
+    while (m->objects.count > 0) {
+        anti_rt_destroy(m->objects.items[--m->objects.count]);
     }
-    while (m->count > 0) {
-        give(r->from, m->blocks[--m->count]);
+    while (m->blocks.count > 0) {
+        free(m->blocks.items[--m->blocks.count]);
     }
 }
 
@@ -381,10 +332,10 @@ static bool read_integer(struct reader *r, void *bytes, int64_t type)
     }
 }
 
-/* DESIGN: a str that deserialize reads gets bytes of its own from the
-   allocator, with the NUL that every str has after them. A str never owns
-   its bytes, as the rule of `own` says, so no `destruct` could free them.
-   The caller gives them back through the allocator with the object.
+/* DESIGN: a str that deserialize reads gets bytes of its own on the heap,
+   with the NUL that every str has after them. No teardown frees the text
+   of a field without `own`, so the caller deletes it before the object.
+   Step L7 of sprint 2 of v2 puts such a text into a `mem.Arena`.
 
    A str holds valid UTF-8 and no NUL byte, as docs/decisions.md says.
    The scanner takes any byte from 0x20 as it stands and gives a NUL for
@@ -399,8 +350,8 @@ static bool read_text(struct reader *r, struct anti_text *out)
     if (!read_string(&scan, NULL, 0, &length)) {
         return false;
     }
-    bytes = lend(r, length + 1, 1);
-    if (bytes == NULL || !read_string(r, bytes, length, &length) ||
+    bytes = lend(r, length + 1);
+    if (!read_string(r, bytes, length, &length) ||
         memchr(bytes, 0, length) != NULL ||
         anti_rt_text_invalid(bytes, (int64_t)length) >= 0) {
         return false;
@@ -461,10 +412,7 @@ static bool read_elements(struct reader *r, struct anti_text *out,
         if (size > 0 && (size_t)count > SIZE_MAX / size) {
             return false;
         }
-        items = lend(r, (size_t)count * size, OBJECT_ALIGN);
-        if (items == NULL) {
-            return false;
-        }
+        items = lend(r, (size_t)count * size);
     }
     for (i = 0; i < count; i++) {
         if ((i > 0 && !take(r, ',')) ||
@@ -495,9 +443,8 @@ static bool read_owned(struct reader *r, void **out, int64_t type,
         }
         value = read_object(r, d, depth + 1);
     } else {
-        value = lend(r, size, OBJECT_ALIGN);
-        if (value != NULL &&
-            !read_value(r, value, anti_rt_pointee_type(type, d), d, 0,
+        value = lend(r, size);
+        if (!read_value(r, value, anti_rt_pointee_type(type, d), d, 0,
                         depth + 1)) {
             value = NULL;
         }
@@ -645,7 +592,7 @@ static bool read_value(struct reader *r, void *bytes, int64_t type,
             if (!read_owned(r, &value, type, d, depth)) {
                 return false;
             }
-            owned_by(r->made, value, bytes);
+            add(&r->made->owners, bytes);
         } else {
             return false;
         }
@@ -663,6 +610,9 @@ static bool read_value(struct reader *r, void *bytes, int64_t type,
         if (owned ? !read_elements(r, &slice, type, d, depth)
                   : !take_word(r, "null")) {
             return false;
+        }
+        if (slice.ptr != NULL) {
+            add(&r->made->owners, bytes);
         }
         memcpy(bytes, &slice, sizeof slice);
         return true;
@@ -785,13 +735,12 @@ done:
 }
 
 /* DESIGN: an object comes back as a new object of the class that its
-   "type" member names, in memory of the allocator. It is prepared as a
+   "type" member names, on the heap of the C library. It is prepared as a
    literal of the class would be and then filled from the other members.
    A construct with arguments does not run, because the fields come from
    the text. A failure leaves what was built to deserialize, which
-   destroys it and gives every block back. On success the caller runs the
-   destructs with delete(p, from), which gives the owned memory back to
-   the same allocator. */
+   destroys it and frees every block. On success the caller ends the object
+   with `delete`. */
 static void *read_object(struct reader *r,
                          const struct anti_descriptor *expected, int depth)
 {
@@ -807,42 +756,32 @@ static void *read_object(struct reader *r,
         (c->flags & ANTI_CLASS_REQUIRED) != 0) {
         return NULL;
     }
-    room_for_object(r->made);
-    object = lend(r, (size_t)c->descriptor->size, OBJECT_ALIGN);
-    if (object == NULL) {
-        return NULL;
-    }
+    object = lend(r, (size_t)c->descriptor->size);
     c->init(object);
-    r->made->objects[r->made->object_count].object = object;
-    r->made->objects[r->made->object_count].owner = NULL;
-    r->made->object_count++;
+    add(&r->made->objects, object);
     return fill(r, object, c->descriptor, true, depth) ? object : NULL;
 }
 
-void *anti_lang_Object_deserialize(struct anti_text input,
-                                   struct anti_object *from)
+void *anti_lang_Object_deserialize(struct anti_text input)
 {
-    struct made made = {NULL, 0, 0, NULL, 0, 0};
+    struct made made = {{NULL, 0, 0}, {NULL, 0, 0}, {NULL, 0, 0}};
     struct name_room names = {NULL, 0};
     struct reader r;
     void *object;
 
-    if (from == NULL) {
-        return NULL;
-    }
     r.scan.at = input.ptr;
     r.scan.end = input.ptr + (input.len > 0 ? input.len : 0);
-    r.from = from;
     r.made = &made;
     r.names = &names;
     object = read_object(&r, NULL, 0);
     skip_space(&r);
     if (object == NULL || r.scan.at != r.scan.end) {
-        give_back(&r);
+        give_back(&made);
         object = NULL;
     }
-    free(made.blocks);
-    free(made.objects);
+    free(made.blocks.items);
+    free(made.objects.items);
+    free(made.owners.items);
     free(names.bytes);
     return object;
 }

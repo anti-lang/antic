@@ -947,66 +947,6 @@ struct type *sema_location_type(struct checker *c, struct pos pos)
     return sym->type;
 }
 
-/* The type `*anti.mem.Allocator`, or NULL when the module does not
-   import `anti.mem`. */
-static struct type *allocator_pointer(struct checker *c)
-{
-    static const struct name module = {MEM_MODULE, sizeof MEM_MODULE - 1};
-    static const struct name class_name = {MEM_ALLOCATOR,
-                                           sizeof MEM_ALLOCATOR - 1};
-    struct symbol *sym = sema_std_item(c, &module, &class_name, true);
-
-    if (sym == NULL || sym->type->kind != TYPE_CLASS) {
-        return NULL;
-    }
-    return types_pointer(c->types, sym->type);
-}
-
-/* DESIGN: `Object.deserialize` takes the allocator of the memory it makes
-   as a `*anti.mem.Allocator`. The type of a use names that class, so an
-   argument converts to it as to any parameter, to an
-   interface as well. The module imports `anti.mem`. The type of the use,
-   or NULL after an error at pos. */
-struct type *sema_deserialize_type(struct checker *c, struct pos pos,
-                                   const struct type *declared)
-{
-    struct type *from = allocator_pointer(c);
-    struct type **params;
-
-    if (from == NULL) {
-        sema_error_at(c, pos,
-                      "`" LANG_OBJECT "." ROOT_DESERIALIZE "` takes its "
-                      "memory from an `" MEM_MODULE "." MEM_ALLOCATOR
-                      "`, so the module imports `" MEM_MODULE "`");
-        return NULL;
-    }
-    params = arena_alloc(c->arena, 2 * sizeof *params);
-    params[0] = declared->params[0];
-    params[1] = from;
-    return types_fn(c->types, params, 2, declared->result);
-}
-
-/* DESIGN: `delete(p, from)` gives the memory back to the allocator it
-   came from, a `*anti.mem.Allocator`, which converts as any argument
-   does. The module imports `anti.mem`, as the one that
-   calls `Object.deserialize` does. Whether the allocator of e checks. */
-bool sema_check_object_from(struct checker *c, struct expr *e,
-                            const char *what)
-{
-    struct type *expected = allocator_pointer(c);
-    struct type *got;
-
-    if (expected == NULL) {
-        sema_error_at(c, e->as.object.from->pos, "`%s` with an allocator gives "
-                      "the memory back to an `" MEM_MODULE "."
-                      MEM_ALLOCATOR "`, so the module imports `" MEM_MODULE
-                      "`", what);
-        return false;
-    }
-    got = sema_check_expr(c, e->as.object.from, expected);
-    return sema_require(c, e->as.object.from, got, expected);
-}
-
 /* The type of a function item, fn(params) -> result. A function of a
    struct body that takes self has a first parameter of type *T. */
 static struct type *function_type_of(struct checker *c, struct item *it);

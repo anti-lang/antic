@@ -23,7 +23,7 @@
 //! {
 //! 	let data = [1, 2, 3, 4, 5];
 //! 	let parts = thread.parallel(data[0..data.len], 2, sum);
-//! 	defer free(parts.ptr);
+//! 	defer delete(parts);
 //! 	for n in parts {
 //! 		io.println(f"{n}");
 //! 	}
@@ -37,7 +37,6 @@
 
 import anti.lang;
 
-extern fn anti_rt_out_of_memory_for(count: int, size: int) -> never;
 extern fn anti_rt_parallel(base: ?*byte, count: int, element_size: int,
 	size: int, results: ?*byte, result_size: int,
 	run: fn(?*byte, ?*byte, int, ?*byte), context: ?*byte);
@@ -69,7 +68,7 @@ extern fn anti_rt_chan_delete(queue: ?*byte);
 /// shorter. A `size` below 1 stops a dev build, and a release build takes it as 1.
 /// The chunks follow the arguments alone, so the result is the same on every
 /// machine. The call returns when every chunk is done. The results are memory
-/// of their own, which `free` of their `ptr` gives back.
+/// of their own, which `delete` gives back.
 pub fn parallel<T, R>(items: []T, size: int, work: worker fn([]T) -> R) -> []R
 {
 	let cut = size;
@@ -83,9 +82,7 @@ pub fn parallel<T, R>(items: []T, size: int, work: worker fn([]T) -> R) -> []R
 	if chunks == 0 {
 		return []R { ptr: none, len: 0 };
 	}
-	let results = alloc(R, chunks) else {
-		anti_rt_out_of_memory_for(chunks, size_of(R));
-	};
+	let results = lang.room_for<R>(chunks);
 	let call = ChunkCall<T, R> { work: work };
 	let run: fn(?*byte, ?*byte, int, ?*byte) = ChunkCall<T, R>.run;
 	anti_rt_parallel(items.ptr as ?*byte, items.len, size_of(T), cut,
@@ -297,9 +294,7 @@ pub class Channel<T>
 	pub fn construct(self, capacity: int)
 	{
 		self.queue = anti_rt_chan_new(size_of(T), capacity);
-		let room = alloc(T, capacity) else {
-			anti_rt_out_of_memory_for(capacity, size_of(T));
-		};
+		let room = lang.room_for<T>(capacity);
 		self.room = room;
 		anti_rt_chan_room(self.queue, room as ?*byte);
 	}
@@ -333,6 +328,6 @@ pub class Channel<T>
 	fn destruct(self)
 	{
 		anti_rt_chan_delete(self.queue);
-		free(self.room);
+		delete(self.room as ?*byte);
 	}
 }

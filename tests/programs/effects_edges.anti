@@ -36,7 +36,7 @@ fn compare(raw: *byte) -> int
 
 fn main() -> int
 {
-	let raw = alloc(byte, 5) else { return 1; };
+	let raw = &(alloc [5]byte)[0];
 	raw[0] = 97;
 	raw[1] = 98;
 	raw[2] = 99;
@@ -45,6 +45,6 @@ fn main() -> int
 	if compare(raw) != 0 {
 		return 1;
 	}
-	free(raw);
+	delete(raw);
 	return 0;
 }

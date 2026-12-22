@@ -6,7 +6,6 @@
 //! rounds to the nearest value of its field, a tie to the even one, where a
 //! read through an `f64` would round twice.
 import anti.io;
-import anti.mem;
 import anti.text;
 
 class Floats
@@ -40,8 +39,7 @@ fn trip(b: *text.Builder, c: *text.Builder, f: *Floats)
 	f.serialize(b);
 	let first = b.text();
 	io.println(first);
-	let arena = mem.ArenaAllocator(mem.LibcAllocator.shared(), 1024);
-	let back: ?*Object = Object.deserialize(first, &arena);
+	let back: ?*Object = Object.deserialize(first);
 	let g = back as? *Floats else {
 		io.println("refused");
 		return;
@@ -52,7 +50,7 @@ fn trip(b: *text.Builder, c: *text.Builder, f: *Floats)
 		*(&g.s as *u32) != *(&f.s as *u32) {
 		io.println("differs");
 	}
-	arena.free_all();
+	delete(back);
 }
 
 fn double(b: *text.Builder, c: *text.Builder, v: f64)
@@ -72,8 +70,7 @@ fn single(b: *text.Builder, c: *text.Builder, v: f32)
 /// Read input and print the text of the object it gives.
 fn read(c: *text.Builder, input: str)
 {
-	let arena = mem.ArenaAllocator(mem.LibcAllocator.shared(), 1024);
-	let back: ?*Object = Object.deserialize(input, &arena);
+	let back: ?*Object = Object.deserialize(input);
 	if back == none {
 		io.println("refused");
 		return;
@@ -81,7 +78,7 @@ fn read(c: *text.Builder, input: str)
 	c.clear();
 	back.serialize(c);
 	io.println(c.text());
-	arena.free_all();
+	delete(back);
 }
 
 fn main() -> int

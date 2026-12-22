@@ -148,7 +148,7 @@ struct Holder
 
 struct Over align(16)
 {
-	a: u8,
+	a: u8 = 0,
 }
 
 packed struct PackedOver align(4)
@@ -293,11 +293,9 @@ fn aligned_addresses()
 	printf("locals %lld %lld\n".ptr, at(&l as *byte), at(&m as *byte));
 	printf("element %lld %d\n".ptr, at(&arr[i] as *byte), arr[i].a as c.int);
 	printf("field %lld\n".ptr, at(&h.w as *byte));
-	let p = alloc(Over, 3) else {
-		return;
-	};
-	printf("alloc %lld\n".ptr, at(p as *byte) % 16);
-	free(p);
+	let p = alloc [3]Over;
+	printf("alloc %lld\n".ptr, at(&p[0] as *byte) % 16);
+	delete(p);
 	printf("sizes %lld %lld %lld\n".ptr, size_of(Wide), size_of([3]Wide),
 		size_of(Inside));
 }

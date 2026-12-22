@@ -1,5 +1,5 @@
 //! Every module of the standard library but `anti.graphics` and `anti.raylib`,
-//! which link raylib, imported by its path: the 15 modules under `anti.` and
+//! which link raylib, imported by its path: the 14 modules under `anti.` and
 //! the five under `anti.collection.`. The program reaches an item of seven of
 //! them by the name of the module. A dev build links the dev object of each
 //! module, and a release build reads each library file.
@@ -18,7 +18,6 @@ import anti.collection;
 import anti.args;
 import anti.json;
 import anti.math;
-import anti.mem;
 import anti.regex;
 
 extern fn printf(format: ?*byte, ...) -> c.int;

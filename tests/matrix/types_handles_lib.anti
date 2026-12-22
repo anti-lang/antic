@@ -33,13 +33,13 @@ fn close_lamp(value: ?*byte)
 	if let state = value as ?*LampState {
 		io.print("close ");
 		io.println(state.name);
-		free(state);
+		delete(state);
 	}
 }
 
 fn close_plain(value: ?*byte)
 {
-	free(value);
+	delete(value);
 }
 
 /// A lamp, which closes at exit.
@@ -79,7 +79,7 @@ pub fn lamp(name: str) -> Lamp
 /// Close `lamp` and say nothing.
 pub fn quiet(lamp: Lamp)
 {
-	free(lamps.take(lamp.handle, "quiet"));
+	delete(lamps.take(lamp.handle, "quiet"));
 }
 
 /// A reel, which a dev build reports when it is open at exit.
@@ -124,7 +124,7 @@ pub struct Task<R>
 	{
 		let held = tasks.take(self.handle, "Task.join") as *Held<R>;
 		let value = held.value;
-		free(held);
+		delete(held);
 		return value;
 	}
 }

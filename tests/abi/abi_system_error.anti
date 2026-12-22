@@ -31,7 +31,7 @@ fn report(name: str, e: *error.SystemError, was: str)
 		verdict = "kept";
 	}
 	printf("%s %s\n".ptr, name.ptr, verdict.ptr);
-	free(was.ptr);
+	delete(was);
 	delete(e);
 }
 

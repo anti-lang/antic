@@ -2,8 +2,8 @@
 
 #include "fail.h"
 
-/* DESIGN: an object whose table is zero was never made, as an element of
-   `alloc(T, n)` that the program has not filled. Every read of its table
+/* DESIGN: an object whose table is zero was never made, as memory
+   that a view by `as` takes for one. Every read of its table
    would jump through address zero, so the check stops the program first
    with the class the object was taken for. The runtime calls check in
    every mode, and lowering adds the check to a dispatch in dev mode. */

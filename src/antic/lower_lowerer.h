@@ -153,7 +153,7 @@ struct lowerer {
     struct ptr_set handler_writes;
 };
 
-/* The alignment of the memory of malloc on every target. `alloc(T, n)` of
+/* The alignment of the memory of malloc on every target. `alloc [n]T` of
    a type that `align(N)` raises above it takes its memory from the
    runtime, by R050 of "Rules of 2026-10-13". */
 #define LOWER_MALLOC_ALIGN 16
@@ -223,7 +223,6 @@ void lower_add_param(struct lowerer *l, struct ir_function *f,
                      const struct type *t);
 void lower_add_params(struct lowerer *l, struct ir_function *f,
                       const struct type *t);
-void lower_mark_allocates(struct ir_function *f);
 struct ir_function *lower_c_function(struct lowerer *l, const char *name,
                                      enum ir_type result, enum ir_type param);
 struct ir_function *lower_callee_function(struct lowerer *l,
@@ -332,6 +331,10 @@ typedef void lower_element(struct lowerer *l, const struct type *t,
 /* Call write in a loop over the elements of the array type t at dest. */
 void lower_each_element(struct lowerer *l, const struct type *t,
                         struct ir_operand dest, lower_element *write);
+/* The same over the count elements of the type element at first. */
+void lower_each_of(struct lowerer *l, const struct type *element,
+                   struct ir_operand count, struct ir_operand first,
+                   lower_element *write);
 const struct const_value *lower_location_value(struct lowerer *l,
                                                struct pos pos,
                                                const struct type *t);
@@ -374,6 +377,8 @@ void lower_bitfield_check(struct lowerer *l, const struct struct_field *field,
 void lower_slice_bounds_check(struct lowerer *l, const struct expr *e,
                               struct ir_operand low, struct ir_operand high,
                               struct ir_operand whole);
+void lower_alloc_count_check(struct lowerer *l, const struct expr *e,
+                             struct ir_operand count);
 void lower_check_table(struct lowerer *l, struct ir_operand table,
                        const struct type *t);
 /* The check of a dev build that the integer, char or enum v of type from
@@ -410,6 +415,12 @@ struct ir_block *lower_when_made(struct lowerer *l, struct ir_operand p);
 void lower_run_construct(struct lowerer *l, const struct type *t,
                          struct ir_operand dest);
 bool lower_has_default(const struct struct_field *field);
+/* Whether every bit of the default of the type t is zero. */
+bool lower_default_is_zero(const struct type *t);
+/* Write the default of the type t into each of the count elements at
+   first. */
+void lower_store_defaults(struct lowerer *l, const struct type *t,
+                          struct ir_operand count, struct ir_operand first);
 void lower_store_field_default(struct lowerer *l, const struct type *owner,
                                size_t i, struct ir_operand object);
 struct ir_operand lower_construct(struct lowerer *l,
@@ -610,13 +621,13 @@ struct ir_operand lower_hash(struct lowerer *l, const struct expr *e);
 
 /* lower_owning.c */
 
+/* `delete(e)`: the teardown of what e points at, and its memory. */
+void lower_delete(struct lowerer *l, const struct expr *e);
 /* The teardown of the value of type t at at, a class value or an array of
-   them, which gives what it owns back to the allocator from. made_only
-   passes over a class value whose table is zero, which was never made.
-   The caller asks sema_needs_teardown first. */
+   them. made_only passes over a class value whose table is zero, which was
+   never made. The caller asks sema_needs_teardown first. */
 void lower_destroy_owned(struct lowerer *l, const struct type *t,
-                         struct ir_operand at, struct ir_operand from,
-                         bool made_only);
+                         struct ir_operand at, bool made_only);
 /* Clear what the value of type t at at would tear down, so that its
    teardown passes over it. That is the table of each class value. The caller asks
    sema_needs_teardown first. */

@@ -12,12 +12,8 @@
 //! that is the letter of no option, such as `-5`. `--help` and `-h` are
 //! declared for every parser.
 
-import anti.c;
 import anti.lang;
 import anti.text;
-
-extern fn memcpy(to: ?*byte, from: ?*byte, count: c.size_t) -> ?*byte;
-extern fn anti_rt_out_of_memory_for(count: int, size: int) -> never;
 
 /// The code of the error of an option that no declaration holds.
 pub const UNKNOWN_OPTION: int = 1;
@@ -343,13 +339,10 @@ fn grown<T>(items: []T, used: int, wanted: int) -> []T
 	while size < wanted do {
 		size = size * 2;
 	}
-	let room = alloc(T, size) else {
-		anti_rt_out_of_memory_for(size, size_of(T));
-	};
-	if items.ptr != none {
-		memcpy(room as ?*byte, items.ptr as ?*byte,
-			(used * size_of(T)) as c.size_t);
-		free(items.ptr);
+	let room = []T { ptr: lang.room_for<T>(size), len: size };
+	for i in 0..used {
+		room[i] = items[i];
 	}
-	return []T { ptr: room, len: size };
+	delete(items.ptr as ?*byte);
+	return room;
 }

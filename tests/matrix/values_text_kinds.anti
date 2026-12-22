@@ -84,7 +84,7 @@ two";
 fn put(line: str)
 {
 	printf("%s\n".ptr, line.ptr);
-	free(line.ptr);
+	delete(line);
 }
 
 fn format_part(args: []str) -> int

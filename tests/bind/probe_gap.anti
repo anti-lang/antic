@@ -42,17 +42,17 @@ fn main() -> int
 {
 	printf("Gap size %d align %d\n".ptr, size_of(gap.Gap) as c.int,
 		(size_of(BoxGap) - size_of(gap.Gap)) as c.int);
-	let v0 = alloc(gap.Gap, 1) else { return 1; };
+	let v0 = &(alloc [1] ?gap.Gap)[0] as *byte as *gap.Gap;
 	clear(v0 as *byte, size_of(gap.Gap));
 	v0.b = 1;
 	dump("Gap.b", v0 as *byte, size_of(gap.Gap));
-	free(v0);
+	delete(v0);
 	printf("Nest size %d align %d\n".ptr, size_of(gap.Nest) as c.int,
 		(size_of(BoxNest) - size_of(gap.Nest)) as c.int);
-	let v1 = alloc(gap.Nest, 1) else { return 1; };
+	let v1 = &(alloc [1] ?gap.Nest)[0] as *byte as *gap.Nest;
 	clear(v1 as *byte, size_of(gap.Nest));
 	v1.g.b = 1;
 	dump("Nest.g", v1 as *byte, size_of(gap.Nest));
-	free(v1);
+	delete(v1);
 	return 0;
 }

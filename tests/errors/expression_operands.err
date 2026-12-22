@@ -1,6 +1,6 @@
 expression_operands.anti:14:15: error: unknown name `missing_high`
 expression_operands.anti:15:10: error: unknown name `missing_base`
-expression_operands.anti:16:21: error: expected `int`, found `str`
+expression_operands.anti:16:17: error: expected `int`, found `str`
 expression_operands.anti:17:22: error: expected `(int, int)`, found `(int, int, int)`
 expression_operands.anti:18:11: error: unknown name `missing_element`
 expression_operands.anti:19:10: error: unknown name `missing_operand`

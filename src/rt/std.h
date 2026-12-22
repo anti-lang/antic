@@ -1,5 +1,5 @@
-/* The C functions behind the modules anti.io, anti.text, anti.license,
-   anti.mem and anti.fs of the standard library, with the layout of a
+/* The C functions behind the modules anti.io, anti.text, anti.license
+   and anti.fs of the standard library, with the layout of a
    Builder and the value of errno for an `extern fn`. */
 
 #ifndef ANTI_RT_STD_H
@@ -116,14 +116,6 @@ struct anti_text anti_rt_license_text(void);
    extern. */
 int32_t anti_rt_errno(void);
 
-/* size bytes of the C library at a multiple of align, a power of two, or
-   NULL. A size below zero and an align that is no power of two give
-   NULL. In src/rt/mem.c. */
-void *anti_rt_mem_alloc(int64_t size, int64_t align);
-
-/* Release what anti_rt_mem_alloc gave. NULL does nothing. */
-void anti_rt_mem_free(void *p);
-
 /* End the program through the failure routine because size bytes found
    no memory. The compiler calls it where malloc gave NULL for one object
    of `alloc T { }` or `alloc T(args)`. The runtime and the
@@ -131,15 +123,11 @@ void anti_rt_mem_free(void *p);
    of "Decisions of 2026-10-11". In src/rt/mem.c. */
 _Noreturn void anti_rt_out_of_memory(int64_t size);
 
-/* As anti_rt_out_of_memory for count elements of size bytes each, neither
-   below 0. The standard library calls it where `alloc(T, n)` gave `none`.
-   In src/rt/mem.c. */
-_Noreturn void anti_rt_out_of_memory_for(int64_t count, int64_t size);
-
-/* Memory for count elements of size bytes each at align, a power of two,
-   or NULL. Every byte is zero when zeroed is not 0. `free` of C releases
-   it. The compiler calls it for `alloc(T, n)`, with 16 or the alignment
-   that `align(N)` raises above it. In src/rt/mem.c. */
+/* Memory for count elements of size bytes each at align, a power of two.
+   Every byte is zero when zeroed is not 0. `free` of C releases it. A count
+   below zero, a product past the address space and memory that runs out end
+   the program. The compiler calls it for `alloc [n]T`, with 16 or the
+   alignment that `align(N)` raises above it. In src/rt/mem.c. */
 void *anti_rt_alloc_aligned(int64_t count, int64_t size, int64_t align,
                             int64_t zeroed);
 

@@ -105,13 +105,11 @@ worker fn tally(part: []int) -> int
 
 fn in_worker() -> int
 {
-	let room = alloc([2]int, 1) else {
-		return -1;
-	};
-	(*room)[0] = 3;
-	(*room)[1] = 4;
-	let n = tally((*room)[0..1]) * 100 + tally((*room)[1..2]);
-	free(room);
+	let room = alloc [1][2]int;
+	room[0][0] = 3;
+	room[0][1] = 4;
+	let n = tally(room[0][0..1]) * 100 + tally(room[0][1..2]);
+	delete(room);
 	return n;
 }
 

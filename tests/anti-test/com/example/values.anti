@@ -86,8 +86,8 @@ fn helper_format(n: int) -> int
 	let s = text.format(f"n={n:>4}");
 	let raw = text.format(rf"\d{n}");
 	acc += s.len * 10 + raw.len + n;
-	free(s.ptr);
-	free(raw.ptr);
+	delete(s);
+	delete(raw);
 	return acc;
 }
 
@@ -537,8 +537,8 @@ tests
 		let s = text.format(f"n={n:>4}");
 		let raw = text.format(rf"\d{n}");
 		acc += s.len * 10 + raw.len + n;
-		free(s.ptr);
-		free(raw.ptr);
+		delete(s);
+		delete(raw);
 		assert(acc == 66);
 	}
 

@@ -99,13 +99,28 @@ b0:
   ret i8 %v2
 }
 
-define hidden noundef ptr @params.raw() #0 {
+define hidden [2 x i64] @params.raw() #0 {
 b0:
   %t0 = alloca ptr, align 8
-  %v0 = call ptr (i64, i64) @anti_rt_mem_alloc(i64 16, i64 8)
-  store ptr %v0, ptr %t0, align 8
-  %v1 = load ptr, ptr %t0, align 8
-  ret ptr %v1
+  %t1 = alloca ptr, align 8
+  %t2 = alloca ptr, align 8
+  %s0 = alloca [16 x i8], align 8
+  %a0 = alloca [16 x i8], align 8
+  store ptr %s0, ptr %t0, align 8
+  %v0 = call ptr (i64, i64, i64, i64) @anti_rt_alloc_aligned(i64 16, i64 1, i64 16, i64 1)
+  store ptr %v0, ptr %t1, align 8
+  %v1 = load ptr, ptr %t1, align 8
+  %v2 = load ptr, ptr %t0, align 8
+  store ptr %v1, ptr %v2, align 8
+  %v3 = load ptr, ptr %t0, align 8
+  %v4 = getelementptr i8, ptr %v3, i64 8
+  store ptr %v4, ptr %t2, align 8
+  %v5 = load ptr, ptr %t2, align 8
+  store i64 16, ptr %v5, align 8
+  %v6 = load ptr, ptr %t0, align 8
+  call void @llvm.memcpy.p0.p0.i64(ptr %a0, ptr %v6, i64 16, i1 false)
+  %v7 = load [2 x i64], ptr %a0, align 8
+  ret [2 x i64] %v7
 }
 
 @params.Gap.descriptor = hidden constant <{ ptr, [48 x i8], ptr, [24 x i8] }> <{ ptr @params.1, [48 x i8] c"\03\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\10\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\02\00\00\00\00\00\00\00", ptr @params.Gap.fields, [24 x i8] zeroinitializer }>, align 8
@@ -113,11 +128,13 @@ b0:
 @params.2 = hidden constant <{ [2 x i8] }> <{ [2 x i8] c"a\00" }>, align 1
 @params.3 = hidden constant <{ [2 x i8] }> <{ [2 x i8] c"b\00" }>, align 1
 @params.Gap.fields = hidden constant <{ ptr, [40 x i8], ptr, [40 x i8] }> <{ ptr @params.2, [40 x i8] c"\01\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\08\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00", ptr @params.3, [40 x i8] c"\01\00\00\00\00\00\00\00\08\00\00\00\00\00\00\00\06\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00" }>, align 8
-@params.5 = hidden constant <{ [30 x i8] }> <{ [30 x i8] c"params.anti:18: overflow in +\00" }>, align 1
+@params.5 = hidden constant <{ [30 x i8] }> <{ [30 x i8] c"params.anti:16: overflow in +\00" }>, align 1
+@params.6 = hidden constant <{ [40 x i8] }> <{ [40 x i8] c"params.anti:38: negative count of alloc\00" }>, align 1
 
-declare noalias noundef ptr @anti_rt_mem_alloc(i64 noundef, i64 noundef) #1
 declare void @anti_rt_check_failed(ptr noundef, i64 noundef, i32 noundef, i64 noundef, i64 noundef) noreturn cold #1
+declare noalias noundef ptr @anti_rt_alloc_aligned(i64 noundef, i64 noundef, i64 noundef, i64 noundef) #1
 declare { i64, i1 } @llvm.sadd.with.overflow.i64(i64, i64)
+declare void @llvm.memcpy.p0.p0.i64(ptr, ptr, i64, i1)
 
 attributes #0 = { nounwind "frame-pointer"="non-leaf" "target-cpu"="generic" "target-features"="+bti,+ccidx,+complxnum,+crc,+dit,+dotprod,+flagm,+fp-armv8,+fp16fml,+fullfp16,+jsconv,+lse,+neon,+pauth,+predres,+ras,+rcpc,+rdm,+sb,+ssbs,+v8.1a,+v8.2a,+v8.3a,+v8.4a,+v8.5a,+v8a,-fmv" "tune-cpu"="apple-m1" }
 attributes #1 = { nounwind }

@@ -96,7 +96,7 @@ fn main() -> int
 		v = t.get(i)(v);
 	}
 	printf("%d %d\n".ptr, t.count as c.int, v as c.int);
-	free(t);
+	delete(t);
 
 	let maybe = Holder<?fn(int) -> int> { item: none };
 	let set = Holder<?fn(int) -> int> { item: inc };

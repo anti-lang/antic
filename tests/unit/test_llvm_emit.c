@@ -1322,7 +1322,7 @@ static void param_attributes(void)
     ir_param_add(f, IR_AGG, agg);
     ir_param_add(f, IR_I64, IR_NO_AGG);
     ir_ret(f, ir_block_add(f), IR_I8, ir_int_op(IR_I8, 0));
-    f = ir_extern_add(&x.m, "anti_rt_mem_alloc", IR_PTR, false);
+    f = ir_extern_add(&x.m, "anti_rt_alloc_aligned", IR_PTR, false);
     f->allocates = true;
     ir_param_add(f, IR_I64, IR_NO_AGG);
     ir_param_add(f, IR_I64, IR_NO_AGG);
@@ -1335,7 +1335,7 @@ static void param_attributes(void)
                     "ptr noundef nonnull dereferenceable(16) %p0, "
                     "ptr noundef nonnull %p1, [2 x i64] %p2.0, "
                     "i64 noundef %p3) #0 {\n"));
-    CHECK(holds(&x, "declare noalias noundef ptr @anti_rt_mem_alloc("
+    CHECK(holds(&x, "declare noalias noundef ptr @anti_rt_alloc_aligned("
                     "i64 noundef, i64 noundef) #1\n"));
     CHECK(holds(&x, "declare noundef zeroext i8 @flag() #1\n"));
     CHECK(holds(&x, "declare noundef signext i16 @other.small() #1\n"));

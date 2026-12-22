@@ -224,7 +224,7 @@ struct type {
        hook table. The item is the generic that declares it. */
     const struct type_param *param;
     const struct item *declared_by;
-    uint32_t hooks;                 /* and TYPE_PARAM_FLOAT */
+    uint32_t hooks;                 /* and TYPE_PARAM_CLOSED */
     struct type **ifaces;
     size_t iface_count;
     /* TYPE_PARAM: the value a walk of it gives and the value `e[i]`
@@ -421,6 +421,14 @@ struct type *types_object(struct types *types);
    after them, and a library file carries it with the hooks. */
 #define TYPE_PARAM_FLOAT_BIT 12
 #define TYPE_PARAM_FLOAT (1u << TYPE_PARAM_FLOAT_BIT)
+/* DESIGN: `Default` is the constraint of a type with a default of `T-15` of
+   docs/v2-spec.md, by `G-4`. The compiler declares it as it does `Float`,
+   and it has the bit after it. `alloc [n]T` of a type parameter needs it. */
+#define LANG_DEFAULT "Default"
+#define TYPE_PARAM_DEFAULT_BIT 13
+#define TYPE_PARAM_DEFAULT (1u << TYPE_PARAM_DEFAULT_BIT)
+/* The bits of the hooks of a TYPE_PARAM that stand for no hook. */
+#define TYPE_PARAM_CLOSED (TYPE_PARAM_FLOAT | TYPE_PARAM_DEFAULT)
 /* DESIGN: `ByteRegex` is the built-in struct of a pattern of bytes, in
    the form of `Regex`, which searches a `[]byte`. A pattern literal takes
    its mode from where it stands, so it is a `ByteRegex` where one is

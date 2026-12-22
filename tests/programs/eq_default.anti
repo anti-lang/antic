@@ -157,7 +157,7 @@ fn main() -> int
 	let y = Label { text: "12", size: 1 };
 	let z = Label { text: "21", size: 1 };
 	printf("text %d %d\n".ptr, b(x == y), b(x == z));
-	free(made.ptr);
+	delete(made);
 	printf("pairs %d %d %d\n".ptr, b(twins(1, 1)), b(twins(1, 2)),
 		b(twins(p, r)));
 	delete(seen);

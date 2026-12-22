@@ -563,9 +563,9 @@ The pages of this guide use a third form. A block that declares `main` is built 
 ```anti
 import anti.io;
 
-fn squares(n: int) -> *int
+fn squares(n: int) -> []int
 {
-	let p = alloc(int, n) else { io.exit(1); };
+	let p = alloc [n]int;
 	for i in 0..n {
 		p[i] = i * i;
 	}
@@ -585,7 +585,7 @@ tests
 	{
 		let p = squares(4);
 		let v = p[0];
-		free(p);
+		delete(p);
 		assert(v == 0);
 	}
 }
@@ -620,7 +620,7 @@ The report comes at the exit of the runner, after every test of the module. It c
 
 The facts of a checked run follow.
 
-- A use after free and a double free end the runner at the access. The report holds the frames of the access, of the `free` and of the `alloc`. The later tests of the module do not run.
+- A use after free and a double free end the runner at the access. The report holds the frames of the access, of the `delete` and of the `alloc`. The later tests of the module do not run.
 - The leak check runs once per runner, so it reports the leaks of all tests of a module together.
 - `anti test --release` runs the optimized code without the memory checks.
 - A dev run keeps its bounds checks and its assertions beside the memory checks.

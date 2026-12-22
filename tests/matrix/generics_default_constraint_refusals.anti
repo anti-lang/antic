@@ -1,0 +1,31 @@
+//! `alloc [n]T` over a type parameter needs the constraint `Default`, and an
+//! argument without a default does not meet it. A type parameter passed on
+//! needs the constraint as well.
+
+struct Point
+{
+	x: int,
+}
+
+fn plain<T>(n: int) -> []T
+{
+	return alloc [n]T;
+}
+
+fn fresh<T: Default>(n: int) -> []T
+{
+	return alloc [n]T;
+}
+
+fn passed<T>(n: int) -> []T
+{
+	return fresh<T>(n);
+}
+
+fn main() -> int
+{
+	let a = fresh<*int>(2);
+	let b = fresh<Point>(2);
+	let c = fresh<?*int>(2);
+	return 0;
+}

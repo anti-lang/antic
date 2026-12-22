@@ -1,0 +1,11 @@
+exit 0
+numbers 3 0
+float 0.0
+text [] 0
+slice 0
+none 1 1
+enum 3
+struct 4 0.5 origin 7 5
+zero struct 0 1 0
+tuple 0 3
+array 4 origin

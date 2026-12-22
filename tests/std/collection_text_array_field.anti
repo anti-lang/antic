@@ -17,6 +17,6 @@ fn main() -> int
 	rows.push(Row { cells: [9, 10] });
 	let s = rows.to_text();
 	printf("%.*s\n".ptr, s.len as c.int, s.ptr);
-	free(s.ptr);
+	delete(s);
 	return 0;
 }

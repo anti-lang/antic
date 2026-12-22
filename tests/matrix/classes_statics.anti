@@ -223,7 +223,7 @@ fn main() -> int
 		printf("nested %d %d\n".ptr, k as c.int, outer.go(e, k) as c.int);
 	}
 	printf("total %d\n".ptr, total as c.int);
-	free(e);
+	delete(e);
 	delete(task);
 	return 0;
 }

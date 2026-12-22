@@ -113,8 +113,7 @@ enum expr_kind {
     EXPR_ARRAY_LIT,
     EXPR_ARRAY_REPEAT,
     EXPR_ALLOC,
-    EXPR_FREE,
-    EXPR_OBJECT,                    /* delete */
+    EXPR_DELETE,
     EXPR_SIZE_OF,
     EXPR_HERE,                      /* `here`, the position it stands at */
     EXPR_FORMAT,                    /* `f"..."` and `rf"..."` */
@@ -369,15 +368,11 @@ struct expr {
             struct expr *count;
         } array_repeat;
         struct {
-            struct type_expr *type;
-            struct expr *count;     /* NULL in the literal form */
+            struct type_expr *type; /* the T of `alloc [n]T`, or NULL */
+            struct expr *count;     /* its n, or NULL */
             struct expr *value;     /* `alloc T { ... }`, or NULL */
         } alloc;
-        struct expr *free_pointer;  /* EXPR_FREE */
-        struct {
-            struct expr *operand;
-            struct expr *from;      /* the allocator of delete, or NULL */
-        } object;
+        struct expr *delete_operand; /* EXPR_DELETE */
         struct type_expr *size_of;  /* EXPR_SIZE_OF */
         struct {
             struct format_part *parts;

@@ -1067,22 +1067,9 @@ void anti_rt_streams_binary(void)
     _setmode(_fileno(stderr), _O_BINARY);
 }
 
-/* DESIGN: the Universal C Runtime has no aligned_alloc, so the memory at
-   an alignment comes from _aligned_malloc, whose memory only
-   _aligned_free releases. */
-void *anti_rt_aligned_alloc(size_t size, size_t align)
-{
-    return ANTI_FAULT(ALLOC, NULL, _aligned_malloc(size, align));
-}
-
-void anti_rt_aligned_free(void *p)
-{
-    _aligned_free(p);
-}
-
 /* DESIGN: `free` of the Universal C Runtime releases the memory of malloc
    alone, and the memory of _aligned_malloc corrupts its heap. A program
-   releases the memory of `alloc(T, n)` with `free`, and the runtime
+   releases the memory of `alloc [n]T` with `free`, and the runtime
    releases an `own` slice the same way, so the memory stays that of
    malloc and stands at 16. "What the rules run added" in
    docs/decisions.md holds the alignment above it that Windows lacks. */

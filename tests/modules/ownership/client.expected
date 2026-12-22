@@ -1,18 +1,18 @@
 alloc of a literal 1 2
-alloc(T, n) 9
+alloc [n]T 9
 alloc with arguments 6
-free 1
+delete slice 1
 none 11
 ?? 101
 delete 0
 &x and *p 505
 alive 0
 generic alloc of a literal 11 2
-generic alloc(T, n) 12 2
+generic alloc [n]T 12 2
 generic alloc with arguments 26
 generic none 1
 generic ?? 11 12
-generic free 1
+generic delete slice 1
 generic delete 2
 generic &x and *p 1
 alive 0

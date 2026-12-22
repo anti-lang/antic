@@ -61,14 +61,14 @@ fn main() -> int
 	let zeros = text.format(f"{0.5:.1100}");
 	let small = text.format(f"[{-0.5:1110.1100e}]");
 	io.println(f"{zeros.len} {zeros[1101] == 48} {small.len} {small[1108]}");
-	free(zeros.ptr);
-	free(small.ptr);
+	delete(zeros);
+	delete(small);
 
 	let empty = "";
 	let run = text.format(f"[{7:0300}{empty:100}{e:>50}]");
 	io.println(run);
 	io.println(f"{run.len}");
-	free(run.ptr);
+	delete(run);
 
 	let b = text.Builder { };
 	b.add(f"{1} and ");
@@ -84,7 +84,7 @@ fn main() -> int
 	refused(3) catch why { io.println(why.message); };
 	let blank = text.format("");
 	io.println(f"[{blank}] {blank.len}");
-	free(blank.ptr);
+	delete(blank);
 	return 0;
 }
 

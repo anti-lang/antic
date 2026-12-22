@@ -49,7 +49,7 @@ class Item
 fn show(s: str)
 {
 	printf("%.*s\n".ptr, s.len as c.int, s.ptr);
-	free(s.ptr);
+	delete(s);
 }
 
 /// Print `label` and the keys of `m` in the order of a walk.

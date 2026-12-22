@@ -63,7 +63,7 @@ fn main() -> int
 	let parts = thread.parallel(numbers[0..7], 3, sum);
 	let job = thread.start(power, (3, 4));
 	io.println(f"{parts.len} chunks: {parts[0]} {parts[1]} {parts[2]}, a job: {job.join()}");
-	free(parts.ptr);
+	delete(parts);
 	return 0;
 }
 ```

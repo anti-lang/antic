@@ -1,8 +1,8 @@
-//! Each case reads the table of an element of `alloc(T, n)` that the program
-//! never filled, so its table is zero. `delete` traps in every mode. A dispatch
-//! and `as?` trap in dev mode. The teardown of a holder traps in every mode on
-//! a class value held inline whose table is zero, which the case makes by
-//! writing over it. The argument names the case.
+//! Each case reads the table of an object that the program wrote a zero over
+//! through a view of its bytes. `delete` traps in every mode. A dispatch and
+//! `as?` trap in dev mode. The teardown of a holder traps in every mode on a
+//! class value held inline whose table is zero, which the case makes by writing
+//! over it. The argument names the case.
 
 abstract class Shape
 {
@@ -82,6 +82,7 @@ fn run(case: str, items: *Square) -> int
 fn main(args: []str, env: []str) -> int
 {
 	let round = Round { };
-	let items = alloc(Square, 2) else { return 1; };
-	return run(args[1], items) + (&round as *Shape).area() * 0;
+	let items = alloc [2]Square;
+	(&items[1] as *byte as *u64)[0] = 0;
+	return run(args[1], &items[0]) + (&round as *Shape).area() * 0;
 }

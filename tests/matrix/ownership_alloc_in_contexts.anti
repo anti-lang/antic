@@ -1,10 +1,11 @@
-//! `alloc` of a literal, `alloc(T, n)`, `alloc` of a class with arguments,
-//! `free` and `delete`, each in these places: method, loop body, switch arm, if
-//! let, defer, catch handler, closure, worker, generic body, a class at module
-//! level. Each place is a function of its own that fills a `Marks`, and the
-//! program prints one line per construct and place. A `Node` and a `Built`
-//! count themselves alive, so the line of `delete` holds the count after it. A
-//! worker deletes no object, so it allocates a struct and frees it.
+//! `alloc` of a literal, `alloc [n]T`, `alloc` of a class with arguments,
+//! `delete` of a slice and of an object, each in these places: method, loop
+//! body, switch arm, if let, defer, catch handler, closure, worker, generic
+//! body, a class at module level. Each place is a function of its own that
+//! fills a `Marks`, and the program prints one line per construct and place. A
+//! `Node` and a `Built` count themselves alive, so the line of `delete` holds
+//! the count after it. A worker deletes no object, so it allocates a struct and
+//! deletes it.
 
 import anti.c;
 import anti.lang;
@@ -71,20 +72,18 @@ fn failing(k: int) -> int may fail
 	return k;
 }
 
-/// Write `k`, `k + 1` and `k + 2` into the three numbers at `q`.
-fn fill(q: *int, k: int)
+/// Write `k`, `k + 1` and `k + 2` into the three numbers of `q`.
+fn fill(q: []int, k: int)
 {
 	q[0] = k;
 	q[1] = k + 1;
 	q[2] = k + 2;
 }
 
-/// Memory of `alloc(int, 3)` with `k`, `k + 1` and `k + 2`, or `none`.
-fn three(k: int) -> ?*int
+/// Memory of `alloc [3]int` with `k`, `k + 1` and `k + 2`.
+fn three(k: int) -> []int
 {
-	let q = alloc(int, 3) else {
-		return none;
-	};
+	let q = alloc [3]int;
 	fill(q, k);
 	return q;
 }
@@ -97,16 +96,14 @@ class Inner
 	{
 		let p = alloc Node { n: k + self.base };
 		m.literal = p.n;
-		let q = alloc(int, 3) else {
-			return;
-		};
+		let q = alloc [3]int;
 		q[0] = k;
 		q[1] = k + 1;
 		q[2] = k + 2;
 		m.many = q[0] + q[1] + q[2];
 		let b = alloc Built(k);
 		m.built = b.n;
-		free(q);
+		delete(q);
 		m.freed = 1;
 		delete(b);
 		m.deleted = 10 + live;
@@ -122,16 +119,14 @@ class Places
 	{
 		let p = alloc Node { n: k + self.base };
 		m.literal = p.n;
-		let q = alloc(int, 3) else {
-			return;
-		};
+		let q = alloc [3]int;
 		q[0] = k;
 		q[1] = k + 1;
 		q[2] = k + 2;
 		m.many = q[0] + q[1] + q[2];
 		let b = alloc Built(k);
 		m.built = b.n;
-		free(q);
+		delete(q);
 		m.freed = 1;
 		delete(b);
 		m.deleted = 10 + live;
@@ -150,16 +145,14 @@ fn in_loop(k: int, m: *Marks)
 	for i in 0..2 {
 		let p = alloc Node { n: k + i };
 		m.literal += p.n;
-		let q = alloc(int, 3) else {
-			return;
-		};
+		let q = alloc [3]int;
 		q[0] = k;
 		q[1] = k + 1;
 		q[2] = k + i;
 		m.many += q[0] + q[1] + q[2];
 		let b = alloc Built(k + i);
 		m.built += b.n;
-		free(q);
+		delete(q);
 		m.freed += 1;
 		delete(b);
 		m.deleted += 10 + live;
@@ -170,7 +163,7 @@ fn in_loop(k: int, m: *Marks)
 fn in_switch(k: int, m: *Marks)
 {
 	let p: ?*Node = none;
-	let q: ?*int = none;
+	let q = []int { ptr: none, len: 0 };
 	let b: ?*Built = none;
 	for step in 0..6 {
 		switch step {
@@ -180,14 +173,9 @@ fn in_switch(k: int, m: *Marks)
 				p = made;
 			},
 			1 => {
-				q = alloc(int, 3);
-				let room = q else {
-					return;
-				};
-				room[0] = k;
-				room[1] = k + 1;
-				room[2] = k + 2;
-				m.many = room[0] + room[1] + room[2];
+				q = alloc [3]int;
+				fill(q, k);
+				m.many = q[0] + q[1] + q[2];
 			},
 			2 => {
 				let made = alloc Built(k);
@@ -195,7 +183,7 @@ fn in_switch(k: int, m: *Marks)
 				b = made;
 			},
 			3 => {
-				free(q);
+				delete(q);
 				m.freed = 1;
 			},
 			4 => {
@@ -222,14 +210,11 @@ fn in_if_let(k: int, m: *Marks)
 		m.literal = p.n;
 		let b = alloc Built(v);
 		m.built = b.n;
-		if let q = alloc(int, 3) {
-			fill(q, v);
-			m.many = q[0] + q[1] + q[2];
-			free(q);
-			m.freed = 1;
-		} else {
-			m.many = -1;
-		}
+		let q = alloc [3]int;
+		fill(q, v);
+		m.many = q[0] + q[1] + q[2];
+		delete(q);
+		m.freed = 1;
 		delete(b);
 		m.deleted = 10 + live;
 		delete(p);
@@ -245,9 +230,7 @@ fn in_defer(k: int, m: *Marks)
 {
 	let p = alloc Node { n: k };
 	let b = alloc Built(k);
-	let q = three(k) else {
-		return;
-	};
+	let q = three(k);
 	defer {
 		delete(p);
 	}
@@ -256,19 +239,18 @@ fn in_defer(k: int, m: *Marks)
 		m.deleted = 10 + live;
 	}
 	defer {
-		free(q);
+		delete(q);
 		m.freed = 1;
 	}
 	defer {
 		let late = alloc Node { n: k + 10 };
 		m.literal = late.n;
 		delete(late);
-		if let more = alloc(int, 2) {
-			more[0] = k;
-			more[1] = k * 2;
-			m.many = more[0] + more[1];
-			free(more);
-		}
+		let more = alloc [2]int;
+		more[0] = k;
+		more[1] = k * 2;
+		m.many = more[0] + more[1];
+		delete(more);
 		let other = alloc Built(k + 10);
 		m.built = other.n;
 		delete(other);
@@ -280,14 +262,12 @@ fn in_catch(k: int, m: *Marks)
 	let got = failing(k) catch e {
 		let p = alloc Node { n: e.message.len + k };
 		m.literal = p.n;
-		let q = alloc(int, 3) else {
-			yield -1;
-		};
+		let q = alloc [3]int;
 		fill(q, k);
 		m.many = q[0] + q[1] + q[2];
 		let b = alloc Built(k);
 		m.built = b.n;
-		free(q);
+		delete(q);
 		m.freed = 1;
 		delete(b);
 		m.deleted = 10 + live;
@@ -306,14 +286,12 @@ fn in_closure(k: int, m: *Marks)
 	call(fn(v) {
 		let p = alloc Node { n: v };
 		m.literal = p.n;
-		let q = alloc(int, 3) else {
-			return;
-		};
+		let q = alloc [3]int;
 		fill(q, v);
 		m.many = q[0] + q[1] + q[2];
 		let b = alloc Built(v);
 		m.built = b.n;
-		free(q);
+		delete(q);
 		m.freed = 1;
 		delete(b);
 		m.deleted = 10 + live;
@@ -321,37 +299,33 @@ fn in_closure(k: int, m: *Marks)
 	}, k);
 }
 
-/// A worker deletes no object, so it allocates a struct and frees it.
+/// A worker deletes no object, so it allocates a struct and deletes it.
 worker fn tally(part: []int) -> int
 {
 	let sum = 0;
 	for x in part {
 		let p = alloc Slot<int> { held: x };
 		sum += p.held;
-		let q = alloc(int, 3) else {
-			return -1;
-		};
+		let q = alloc [3]int;
 		fill(q, x);
 		sum += q[0] + q[1] + q[2];
-		free(q);
-		free(p);
+		delete(q);
+		delete(p);
 	}
 	return sum;
 }
 
 fn in_worker(k: int, m: *Marks)
 {
-	let room = alloc([4]int, 1) else {
-		return;
-	};
-	(*room)[0] = k;
-	(*room)[1] = k + 1;
-	(*room)[2] = k + 2;
-	(*room)[3] = k + 3;
-	m.literal = tally((*room)[0..2]);
-	m.many = tally((*room)[2..4]);
-	m.built = (*room)[2..4].len;
-	free(room);
+	let room = alloc [1][4]int;
+	room[0][0] = k;
+	room[0][1] = k + 1;
+	room[0][2] = k + 2;
+	room[0][3] = k + 3;
+	m.literal = tally(room[0][0..2]);
+	m.many = tally(room[0][2..4]);
+	m.built = room[0][2..4].len;
+	delete(room);
 	m.freed = 1;
 	m.deleted = 10 + live;
 }
@@ -361,21 +335,19 @@ struct Slot<T>
 	held: T,
 }
 
-/// The generic body: a literal of a generic class, `alloc(T, n)` and the three
-/// ways to give the memory back.
-fn in_generic<T>(x: T, y: T, k: int, m: *Marks) -> ?*T
+/// The generic body: a literal of a generic struct, `alloc [n]T` and `delete`
+/// of an object and of the literal.
+fn in_generic<T: Default>(x: T, y: T, k: int, m: *Marks) -> []T
 {
 	let p = alloc Slot<T> { held: x };
 	m.literal = k;
-	let q = alloc(T, 2) else {
-		return none;
-	};
+	let q = alloc [2]T;
 	q[0] = y;
 	let b = alloc Built(k);
 	m.built = b.n;
 	delete(b);
 	m.deleted = 10 + live;
-	free(p);
+	delete(p);
 	m.freed = 1;
 	return q;
 }
@@ -383,9 +355,9 @@ fn in_generic<T>(x: T, y: T, k: int, m: *Marks) -> ?*T
 fn show(place: str, m: *Marks)
 {
 	printf("alloc of a literal in %.*s: %d\n".ptr, place.len as c.int, place.ptr, m.literal as c.int);
-	printf("alloc(T, n) in %.*s: %d\n".ptr, place.len as c.int, place.ptr, m.many as c.int);
+	printf("alloc [n]T in %.*s: %d\n".ptr, place.len as c.int, place.ptr, m.many as c.int);
 	printf("alloc with arguments in %.*s: %d\n".ptr, place.len as c.int, place.ptr, m.built as c.int);
-	printf("free in %.*s: %d\n".ptr, place.len as c.int, place.ptr, m.freed as c.int);
+	printf("delete of a slice in %.*s: %d\n".ptr, place.len as c.int, place.ptr, m.freed as c.int);
 	printf("delete in %.*s: %d\n".ptr, place.len as c.int, place.ptr, m.deleted as c.int);
 	*m = Marks { literal: 0, many: 0, built: 0, freed: 0, deleted: 0 };
 }
@@ -412,11 +384,9 @@ fn main() -> int
 	show("closure", &m);
 	in_worker(9, &m);
 	show("worker", &m);
-	let kept = in_generic<int>(13, 14, 13, &m) else {
-		return 1;
-	};
+	let kept = in_generic<int>(13, 14, 13, &m);
 	m.many = kept[0];
-	free(kept);
+	delete(kept);
 	show("generic body", &m);
 	places.in_class(15, &m);
 	show("a class at module level", &m);

@@ -38,14 +38,11 @@ struct anti_registry {
 
 extern const struct anti_registry anti_rt_registry;
 
-/* A new object from the JSON that the default serialize writes. The
-   object, every string and every owned object come from the
-   anti.mem.Allocator from. NULL when the text is not such an object of a
-   class of the program, and every block it took is back with from. The
-   caller ends the object with delete(p, from), which gives the object and
-   what it owns back to from. The strings stay with from, and the caller
-   gives back what from still holds, as free_all of an arena does. */
-void *anti_lang_Object_deserialize(struct anti_text input,
-                                   struct anti_object *from);
+/* A new object from the JSON that the default serialize writes, on the heap
+   of the C library with every string and every owned object. NULL when the
+   text is not such an object of a class of the program, and nothing it made
+   is left. The caller ends the object with `delete`, which frees what it
+   owns. The text of a `str` field is the caller's to delete. */
+void *anti_lang_Object_deserialize(struct anti_text input);
 
 #endif

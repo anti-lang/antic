@@ -3,7 +3,6 @@
 //! the array, and the element is the enum, whose numbers are those of its base,
 //! below zero among them.
 import anti.io;
-import anti.mem;
 import anti.text;
 
 enum Mode: i8 { Low = -2, Off = 0, High = 5 }
@@ -17,28 +16,25 @@ class Rows
 fn main() -> int
 {
 	let k = alloc Rows { rows: [][2]Mode { ptr: none, len: 0 } };
-	k.pair = alloc([2]Mode, 1);
+	k.pair = (alloc [1][2]Mode).ptr;
 	if let p = k.pair {
 		*p = [Mode.High, Mode.Low];
 	}
-	let a = alloc([2]Mode, 2) else {
-		return 1;
-	};
+	let a = alloc [2][2]Mode;
 	a[0] = [Mode.Low, Mode.Off];
 	a[1] = [Mode.High, Mode.Low];
-	k.rows = [][2]Mode { ptr: a, len: 2 };
+	k.rows = a;
 	let b = text.Builder { };
 	k.serialize(&b);
 	io.println(b.text());
-	let arena = mem.ArenaAllocator(mem.LibcAllocator.shared(), 1024);
-	let back: ?*Object = Object.deserialize(b.text(), &arena);
+	let back: ?*Object = Object.deserialize(b.text());
 	let e = back as? *Rows else {
 		return 2;
 	};
 	let again = text.Builder { };
 	e.serialize(&again);
 	io.println(f"equal {again.text() == b.text()}");
-	arena.free_all();
+	delete(back);
 	delete(k);
 	return 0;
 }

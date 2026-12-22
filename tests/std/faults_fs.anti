@@ -59,7 +59,7 @@ fn main() -> int
 		yield []byte { ptr: none, len: 0 };
 	};
 	number("read", bytes.len);
-	free(bytes.ptr);
+	delete(bytes);
 	let names = fs.list(".") catch e {
 		failed("list", e);
 		yield []str { ptr: none, len: 0 };
@@ -67,7 +67,7 @@ fn main() -> int
 	if holds(names, FIRST) {
 		io.println("list: found");
 	}
-	free(names.ptr);
+	delete(names);
 	fs.rename(FIRST, SECOND) catch e {
 		failed("rename", e);
 	};

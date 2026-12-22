@@ -1,7 +1,7 @@
 fn main() -> int
 {
-	let room = alloc([2]int, 1) else { return 1; };
-	let values = (*room)[0..2];
+	let room = alloc [1][2]int;
+	let values = room[0][0..2];
 	for values {
 		return 1;
 	}

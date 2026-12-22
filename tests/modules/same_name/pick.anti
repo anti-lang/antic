@@ -4,7 +4,6 @@
 
 import anti.c;
 import anti.lang;
-import anti.mem;
 import com.example.left;
 import com.example.right;
 
@@ -12,7 +11,7 @@ extern fn printf(format: ?*byte, ...) -> c.int;
 
 fn show(name: str, source: str)
 {
-	let made: ?*Object = Object.deserialize(source, mem.LibcAllocator.shared());
+	let made: ?*Object = Object.deserialize(source);
 	if made == none {
 		printf("%.*s: none\n".ptr, name.len as c.int, name.ptr);
 		return;

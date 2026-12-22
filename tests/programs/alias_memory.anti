@@ -45,30 +45,22 @@ fn copied(from: *f64, to: *f64, raw_from: *byte, raw_to: *byte) -> f64
 
 fn main() -> int
 {
-	let raw = alloc(byte, 16) else {
-		return 1;
-	};
-	let spare = alloc(byte, 16) else {
-		return 1;
-	};
-	let other = alloc(byte, 16) else {
-		return 1;
-	};
+	let raw = &(alloc [16]byte)[0];
+	let spare = &(alloc [16]byte)[0];
+	let other = &(alloc [16]byte)[0];
 	let pi = either(raw, spare) as *int;
 	let pf = either(raw, spare) as *f64;
 	printf("float %g\n".ptr, to_float(pi, pf));
 	printf("int %lld\n".ptr, to_int(pi, pf));
 	printf("copied %g\n".ptr,
 		copied(pf, either(other, spare) as *f64, raw, other));
-	free(raw);
-	let again = alloc(byte, 16) else {
-		return 1;
-	};
+	delete(raw);
+	let again = &(alloc [16]byte)[0];
 	let pa = either(again, spare) as *int;
 	let pg = either(again, spare) as *f64;
 	printf("again %lld\n".ptr, to_int(pa, pg));
-	free(again);
-	free(spare);
-	free(other);
+	delete(again);
+	delete(spare);
+	delete(other);
 	return 0;
 }

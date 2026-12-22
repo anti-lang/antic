@@ -4,8 +4,8 @@
  */
 import anti.lang;
 import anti.text.{ equal ,Builder,Align };
-import anti.mem.{LibcAllocator,
-    Allocator};
+import anti.math.{sqrt,
+    floor};
 
 /// The flags of a pixel, which a bitfield holds. The width of a field stands behind a colon of its own, and the canonical form keeps the space before it.
 pub struct Pixel {
@@ -95,5 +95,7 @@ fn marked() -> int
 {
   let a = size<fn(keep fn(int) -> int) -> int>();
   let b = size<fn( *int) -> int>();
+  let points = alloc [ 2 ] Point ;
+  delete (points);
   return a+b;
 }

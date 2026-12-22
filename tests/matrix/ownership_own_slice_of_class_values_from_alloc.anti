@@ -1,0 +1,51 @@
+//! An `own []Member` field over `alloc [n]Member`, whose elements hold the
+//! defaults of the class. The function names each, and the class tears the
+//! elements down last to first with the object.
+
+import anti.io;
+import anti.lang;
+
+fn say(s: lang.Format)
+{
+	io.println(s);
+}
+
+class Member
+{
+	pub name: str = "",
+
+	fn destruct(self)
+	{
+		say(f"drop {self.name}");
+	}
+}
+
+class Team
+{
+	own members: []Member,
+
+	pub fn of(n: int) -> *Team
+	{
+		let t = alloc Team { members: alloc [n]Member };
+		t.members[0].name = "ann";
+		t.members[1].name = "bo";
+		t.members[2].name = "cy";
+		return t;
+	}
+
+	pub fn size(self) -> int
+	{
+		return self.members.len;
+	}
+}
+
+fn main() -> int
+{
+	{
+		let t = Team.of(3);
+		say(f"team of {t.size()}");
+		delete(t);
+	}
+	say(f"end");
+	return 0;
+}

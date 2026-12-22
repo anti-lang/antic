@@ -179,7 +179,7 @@ fn main() -> int
 	}
 	let after = head.next else { return 7; };
 	io.println(f"link {after.value}");
-	free(tail);
+	delete(tail);
 
 	/* A `?T` of a struct with a function, called in place after a test. */
 	let c = counter(true);
@@ -211,7 +211,7 @@ fn main() -> int
 	io.println(f"pointer first {size_of(?*Point)}");
 	if pointer_first != none {
 		io.println(f"pointer first {pointer_first.x}");
-		free(pointer_first);
+		delete(pointer_first);
 	}
 	return 0;
 }

@@ -203,6 +203,10 @@ bool sema_is_shared(const struct type *t);
    `char`, an enum with values, a `str` and `none`. */
 bool sema_single_default(const struct type *t, struct const_value *out);
 
+/* Whether the type t has a default of `T-15` of docs/v2-spec.md. A type
+   parameter has one when `Default` constrains it. */
+bool sema_type_has_default(const struct type *t);
+
 /* Whether a field without a written default takes the one of its type: an
    inline class value whose class a literal may write with no field named,
    and in a copy of a generic class the default of the type argument that
@@ -237,6 +241,9 @@ bool sema_has_body(const struct item *fn);
    `destruct` or owns memory, and an array of such values does. Lowering
    tears down what this names. */
 bool sema_needs_teardown(const struct type *t);
+/* The class of a class value or of the elements of an array of them, or
+   NULL for every other type. */
+const struct type *sema_class_of_value(const struct type *t);
 
 /* The class of a class value or of the elements of an array of them, or
    NULL for every other type. */

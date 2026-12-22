@@ -54,12 +54,6 @@
    descriptor of the root, under this name. */
 #define RUNTIME_LANG_MODULE "anti_rt_lang_module"
 
-/* The runtime function that gives fresh memory to `LibcAllocator`, which
-   anti.mem declares with `extern fn` and antic finds by name. RT_FUNCTIONS
-   leaves it out, since the Anti declaration is the one antic reads, and
-   the unit test library_names of tests/unit/test_contract.c finds it in
-   its module. */
-#define MEM_ALLOC "anti_rt_mem_alloc"
 
 /* The most parameters a runtime function in RT_FUNCTIONS takes. */
 #define RT_PARAMS_MAX 5
@@ -129,14 +123,8 @@
       (PTR, const unsigned char *), (I64, int64_t))                        \
     X(RT_FN_DELETE, anti_rt_delete, RETURNS, RT_ANY, (VOID, void),         \
       (PTR, void *), (PTR, const struct anti_descriptor *))                \
-    X(RT_FN_DELETE_FROM, anti_rt_delete_from, RETURNS, RT_ANY,             \
-      (VOID, void), (PTR, void *), (PTR, const struct anti_descriptor *),  \
-      (PTR, struct anti_object *))                                         \
     X(RT_FN_DELETE_INTERFACE, anti_rt_delete_interface, RETURNS, RT_ANY,   \
-      (VOID, void), (PTR, void *), (PTR, const void *const *),             \
-      (PTR, struct anti_object *))                                         \
-    X(RT_FN_GIVE, anti_rt_give, RETURNS, RT_ANY, (VOID, void),             \
-      (PTR, struct anti_object *), (PTR, void *))                          \
+      (VOID, void), (PTR, void *), (PTR, const void *const *))             \
     X(RT_FN_HASH_BYTES, anti_rt_hash_bytes, RETURNS, RT_READS,             \
       (I64, uint64_t), (PTR, const unsigned char *), (I64, int64_t))       \
     X(RT_FN_INIT, anti_rt_init, RETURNS, RT_ANY, (VOID, void))             \

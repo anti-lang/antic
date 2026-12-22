@@ -53,7 +53,7 @@ fn chunks(size: int)
 	let data = [1, 2, 3];
 	let parts = thread.parallel(data[0..3], size, length);
 	say(f"{parts.len} {parts[0]}");
-	free(parts.ptr);
+	delete(parts);
 }
 
 fn main(args: []str) -> int

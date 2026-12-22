@@ -11,7 +11,7 @@ fn read_after_free() -> int
 {
 	let p = alloc Flags { low: 3, high: 9 };
 	let q = p;
-	free(p);
+	delete(p);
 	return q.high as int;
 }
 

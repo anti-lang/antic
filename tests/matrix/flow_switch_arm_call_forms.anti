@@ -22,15 +22,12 @@ fn risky(n: int) -> int may fail
 
 fn with_free(n: int) -> int
 {
-	let held = alloc(int, 2);
-	let p = held else {
-		return -1;
-	};
+	let p = alloc [2]int;
 	p[0] = n;
 	let seen = p[0];
 	switch n {
-		0 => free(p),
-		else => free(p),
+		0 => delete(p),
+		else => delete(p),
 	}
 	return seen;
 }

@@ -5,7 +5,6 @@
 //! reader takes no address from the text.
 import anti.c;
 import anti.io;
-import anti.mem;
 import anti.text;
 
 extern fn printf(fmt: ?*byte, ...) -> c.int;
@@ -14,8 +13,8 @@ enum Mode: u8 { Off, Slow, Fast }
 
 struct Size
 {
-	w: i32,
-	h: f64,
+	w: i32 = 0,
+	h: f64 = 0.0,
 }
 
 fn twice(n: int) -> int
@@ -66,11 +65,11 @@ fn write(o: *Object, b: *text.Builder) -> str
 fn main() -> int
 {
 	let made = alloc Every {
-		counts: []i32 { ptr: alloc(i32, 3), len: 3 },
+		counts: alloc [3]i32,
 		view: []byte { ptr: none, len: 0 },
 		spot: alloc Size { w: 1, h: 2.0 },
-		words: []str { ptr: alloc(str, 2), len: 2 },
-		sizes: []Size { ptr: alloc(Size, 1), len: 1 },
+		words: alloc [2]str,
+		sizes: alloc [1]Size,
 	};
 	made.counts[0] = 1;
 	made.counts[1] = -2;
@@ -83,8 +82,7 @@ fn main() -> int
 	let first = write(made, &one);
 	io.println(first);
 
-	let arena = mem.ArenaAllocator(mem.LibcAllocator.shared(), 1024);
-	let back: ?*Object = Object.deserialize(first, &arena);
+	let back: ?*Object = Object.deserialize(first);
 	let e = back as? *Every else {
 		return 1;
 	};
@@ -110,7 +108,7 @@ fn main() -> int
 	made.call = twice;
 	let three = text.Builder { };
 	let far_text = write(made, &three);
-	let far: ?*Object = Object.deserialize(far_text, &arena);
+	let far: ?*Object = Object.deserialize(far_text);
 	let f = far as? *Every else {
 		return 4;
 	};
@@ -119,32 +117,26 @@ fn main() -> int
 		(f.view.len == 0) as c.int, (f.call == none) as c.int);
 
 	/* An address in the text fails the whole text. */
-	let pointer = Object.deserialize("{\"type\":\"Every\",\"other\":4096}",
-		&arena);
-	let function = Object.deserialize("{\"type\":\"Every\",\"call\":4096}",
-		&arena);
-	let view = Object.deserialize(
-		"{\"type\":\"Every\",\"view\":{\"address\":4096,\"length\":3}}",
-		&arena);
-	let elements = Object.deserialize(
-		"{\"type\":\"Every\",\"view\":[1,2]}", &arena);
-	let object = Object.deserialize(
-		"{\"type\":\"Every\",\"other\":{\"type\":\"Tag\"}}", &arena);
+	let pointer = Object.deserialize("{\"type\":\"Every\",\"other\":4096}");
+	let function = Object.deserialize("{\"type\":\"Every\",\"call\":4096}");
+	let view = Object.deserialize("{\"type\":\"Every\",\"view\":{\"address\":4096,\"length\":3}}");
+	let elements = Object.deserialize("{\"type\":\"Every\",\"view\":[1,2]}");
+	let object = Object.deserialize("{\"type\":\"Every\",\"other\":{\"type\":\"Tag\"}}");
 	printf("%d %d %d %d %d\n".ptr, (pointer == none) as c.int,
 		(function == none) as c.int, (view == none) as c.int,
 		(elements == none) as c.int, (object == none) as c.int);
 
 	/* A value that its field cannot hold fails the whole text. */
-	let wide = Object.deserialize("{\"type\":\"Every\",\"a\":128}", &arena);
-	let negative = Object.deserialize("{\"type\":\"Every\",\"e\":-1}", &arena);
-	let letters = Object.deserialize("{\"type\":\"Every\",\"letter\":\"ab\"}",
-		&arena);
-	let number = Object.deserialize("{\"type\":\"Every\",\"on\":1}", &arena);
-	let kind = Object.deserialize("{\"type\":\"Every\",\"name\":5}", &arena);
+	let wide = Object.deserialize("{\"type\":\"Every\",\"a\":128}");
+	let negative = Object.deserialize("{\"type\":\"Every\",\"e\":-1}");
+	let letters = Object.deserialize("{\"type\":\"Every\",\"letter\":\"ab\"}");
+	let number = Object.deserialize("{\"type\":\"Every\",\"on\":1}");
+	let kind = Object.deserialize("{\"type\":\"Every\",\"name\":5}");
 	printf("%d %d %d %d %d\n".ptr, (wide == none) as c.int,
 		(negative == none) as c.int, (letters == none) as c.int,
 		(number == none) as c.int, (kind == none) as c.int);
-	arena.free_all();
+	delete(far);
+	delete(back);
 	delete(made);
 	delete(tag);
 	return 0;

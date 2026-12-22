@@ -447,8 +447,8 @@ fn in_arm_format(n: int) -> int
 			let s = text.format(f"n={n:>4}");
 			let raw = text.format(rf"\d{n}");
 			acc += s.len * 10 + raw.len + n;
-			free(s.ptr);
-			free(raw.ptr);
+			delete(s);
+			delete(raw);
 		},
 	}
 	return acc;
@@ -470,8 +470,8 @@ fn in_if_let_format(n: int) -> int
 		let s = text.format(f"n={n:>4}");
 		let raw = text.format(rf"\d{n}");
 		acc += s.len * 10 + raw.len + n;
-		free(s.ptr);
-		free(raw.ptr);
+		delete(s);
+		delete(raw);
 	} else {
 		acc = -1;
 	}
@@ -486,8 +486,8 @@ fn in_defer_format(n: int, out: *int)
 		let s = text.format(f"n={n:>4}");
 		let raw = text.format(rf"\d{n}");
 		acc += s.len * 10 + raw.len + n;
-		free(s.ptr);
-		free(raw.ptr);
+		delete(s);
+		delete(raw);
 	}
 	acc = 5;
 }
@@ -504,8 +504,8 @@ fn in_closure_format(start: int) -> int
 		let s = text.format(f"n={n:>4}");
 		let raw = text.format(rf"\d{n}");
 		acc += s.len * 10 + raw.len + n;
-		free(s.ptr);
-		free(raw.ptr);
+		delete(s);
+		delete(raw);
 		return acc;
 	});
 	return got + acc;
@@ -517,8 +517,8 @@ worker fn in_worker_format(n: int) -> int
 	let s = text.format(f"n={n:>4}");
 	let raw = text.format(rf"\d{n}");
 	acc += s.len * 10 + raw.len + n;
-	free(s.ptr);
-	free(raw.ptr);
+	delete(s);
+	delete(raw);
 	return acc;
 }
 
@@ -532,8 +532,8 @@ class Inner_format
 		let s = text.format(f"n={n:>4}");
 		let raw = text.format(rf"\d{n}");
 		acc += s.len * 10 + raw.len + n;
-		free(s.ptr);
-		free(raw.ptr);
+		delete(s);
+		delete(raw);
 		return acc;
 	}
 }

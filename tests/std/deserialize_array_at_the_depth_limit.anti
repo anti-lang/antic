@@ -4,7 +4,6 @@
 //! one level past the limit. Each line prints the length and what came back, or
 //! `refused`.
 import anti.io;
-import anti.mem;
 import anti.text;
 
 class Deep
@@ -34,13 +33,12 @@ fn chain(n: int) -> str
 /// Read the chain of n objects and print the array of the deepest.
 fn read(n: int)
 {
-	let arena = mem.ArenaAllocator(mem.LibcAllocator.shared(), 1024);
 	let input = chain(n);
-	let back = Object.deserialize(input, &arena);
-	free(input.ptr);
+	let back = Object.deserialize(input);
+	delete(input);
 	if back == none {
 		io.println(f"{n} refused");
-		arena.free_all();
+		delete(back);
 		return;
 	}
 	let at = back as? *Deep;
@@ -50,7 +48,7 @@ fn read(n: int)
 	if at != none {
 		io.println(f"{n} {at.xs[0]} {at.xs[1]}");
 	}
-	arena.free_all();
+	delete(back);
 }
 
 fn main() -> int

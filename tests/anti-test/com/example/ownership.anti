@@ -64,14 +64,12 @@ fn helper_alloc_of_a_literal(k: int) -> int
 
 fn helper_alloc_of_many(k: int) -> int
 {
-	let q = alloc(int, 3) else {
-		return -1;
-	};
+	let q = alloc [3]int;
 	q[0] = k;
 	q[1] = k + 1;
 	q[2] = k + 2;
 	let n = q[0] + q[1] + q[2];
-	free(q);
+	delete(q);
 	return n;
 }
 
@@ -147,14 +145,11 @@ tests
 
 	fn alloc_of_many_in_tests()
 	{
-		let q = alloc(int, 2) else {
-			assert(false);
-			return;
-		};
+		let q = alloc [2]int;
 		q[0] = 4;
 		q[1] = 5;
 		assert(q[0] + q[1] == 9);
-		free(q);
+		delete(q);
 	}
 
 	fn alloc_with_arguments_in_a_helper()
@@ -170,7 +165,7 @@ tests
 		delete(b);
 	}
 
-	fn free_and_delete_in_a_helper()
+	fn delete_in_a_helper()
 	{
 		let got5 = helper_delete(1);
 		assert(got5 == 10);

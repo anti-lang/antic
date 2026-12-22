@@ -283,6 +283,6 @@ fn main() -> int
 	}
 	delete(counter);
 	delete(total);
-	free(e);
+	delete(e);
 	return 0;
 }

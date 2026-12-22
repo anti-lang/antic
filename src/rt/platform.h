@@ -107,9 +107,8 @@ int anti_rt_leaks_found(void);
 
 /* DESIGN: a function of the runtime that stays a call in the program,
    also where the LTO of a release build could inline it. The allocation
-   of `alloc(T, n)` in src/rt/mem.c needs it, since LLVM removes a malloc
-   that stands in the program with its free and takes its result as
-   memory. */
+   of `alloc [n]T` in src/rt/mem.c needs it, since LLVM removes a malloc
+   that stands in the program with its free. */
 #define ANTI_RT_NOINLINE __attribute__((noinline))
 
 /* DESIGN: a function of the runtime that formats like printf, whose
@@ -140,15 +139,6 @@ char **anti_rt_process_environment(size_t *count);
    Windows start in text mode, which writes CRLF for each LF, and the
    streams of macOS and Linux write bytes already. */
 void anti_rt_streams_binary(void);
-
-/* Memory of size bytes, at least 1, at align, a power of two, or NULL.
-   anti_rt_aligned_free gives it back, and nothing else may: Windows keeps
-   it apart from the memory of malloc. */
-void *anti_rt_aligned_alloc(size_t size, size_t align);
-
-/* Give back memory of anti_rt_aligned_alloc. NULL is no memory and is
-   left. */
-void anti_rt_aligned_free(void *p);
 
 /* Memory of size bytes, at least 1, that `free` of C releases, or NULL.
    It stands at align, a power of two, where the platform has such memory.

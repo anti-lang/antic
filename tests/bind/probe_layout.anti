@@ -84,7 +84,7 @@ fn main() -> int
 {
 	printf("LayoutTight size %d align %d\n".ptr, size_of(layout.LayoutTight) as c.int,
 		(size_of(BoxLayoutTight) - size_of(layout.LayoutTight)) as c.int);
-	let v0 = alloc(layout.LayoutTight, 1) else { return 1; };
+	let v0 = &(alloc [1] ?layout.LayoutTight)[0] as *byte as *layout.LayoutTight;
 	clear(v0 as *byte, size_of(layout.LayoutTight));
 	v0.a = 1;
 	dump("LayoutTight.a", v0 as *byte, size_of(layout.LayoutTight));
@@ -94,37 +94,37 @@ fn main() -> int
 	clear(v0 as *byte, size_of(layout.LayoutTight));
 	v0.c = 1;
 	dump("LayoutTight.c", v0 as *byte, size_of(layout.LayoutTight));
-	free(v0);
+	delete(v0);
 	printf("LayoutPacked size %d align %d\n".ptr, size_of(layout.LayoutPacked) as c.int,
 		(size_of(BoxLayoutPacked) - size_of(layout.LayoutPacked)) as c.int);
-	let v1 = alloc(layout.LayoutPacked, 1) else { return 1; };
+	let v1 = &(alloc [1] ?layout.LayoutPacked)[0] as *byte as *layout.LayoutPacked;
 	clear(v1 as *byte, size_of(layout.LayoutPacked));
 	v1.a = 1;
 	dump("LayoutPacked.a", v1 as *byte, size_of(layout.LayoutPacked));
 	clear(v1 as *byte, size_of(layout.LayoutPacked));
 	v1.b = 1;
 	dump("LayoutPacked.b", v1 as *byte, size_of(layout.LayoutPacked));
-	free(v1);
+	delete(v1);
 	printf("LayoutAligned size %d align %d\n".ptr, size_of(layout.LayoutAligned) as c.int,
 		(size_of(BoxLayoutAligned) - size_of(layout.LayoutAligned)) as c.int);
-	let v2 = alloc(layout.LayoutAligned, 1) else { return 1; };
+	let v2 = &(alloc [1] ?layout.LayoutAligned)[0] as *byte as *layout.LayoutAligned;
 	clear(v2 as *byte, size_of(layout.LayoutAligned));
 	v2.x = 1;
 	dump("LayoutAligned.x", v2 as *byte, size_of(layout.LayoutAligned));
-	free(v2);
+	delete(v2);
 	printf("LayoutFirst size %d align %d\n".ptr, size_of(layout.LayoutFirst) as c.int,
 		(size_of(BoxLayoutFirst) - size_of(layout.LayoutFirst)) as c.int);
-	let v3 = alloc(layout.LayoutFirst, 1) else { return 1; };
+	let v3 = &(alloc [1] ?layout.LayoutFirst)[0] as *byte as *layout.LayoutFirst;
 	clear(v3 as *byte, size_of(layout.LayoutFirst));
 	v3.a = 1;
 	dump("LayoutFirst.a", v3 as *byte, size_of(layout.LayoutFirst));
 	clear(v3 as *byte, size_of(layout.LayoutFirst));
 	v3.b = 1;
 	dump("LayoutFirst.b", v3 as *byte, size_of(layout.LayoutFirst));
-	free(v3);
+	delete(v3);
 	printf("LayoutBits size %d align %d\n".ptr, size_of(layout.LayoutBits) as c.int,
 		(size_of(BoxLayoutBits) - size_of(layout.LayoutBits)) as c.int);
-	let v4 = alloc(layout.LayoutBits, 1) else { return 1; };
+	let v4 = &(alloc [1] ?layout.LayoutBits)[0] as *byte as *layout.LayoutBits;
 	clear(v4 as *byte, size_of(layout.LayoutBits));
 	v4.a = 1;
 	dump("LayoutBits.a", v4 as *byte, size_of(layout.LayoutBits));
@@ -137,10 +137,10 @@ fn main() -> int
 	clear(v4 as *byte, size_of(layout.LayoutBits));
 	v4.d = 1;
 	dump("LayoutBits.d", v4 as *byte, size_of(layout.LayoutBits));
-	free(v4);
+	delete(v4);
 	printf("LayoutValue size %d align %d\n".ptr, size_of(layout.LayoutValue) as c.int,
 		(size_of(BoxLayoutValue) - size_of(layout.LayoutValue)) as c.int);
-	let v5 = alloc(layout.LayoutValue, 1) else { return 1; };
+	let v5 = &(alloc [1] ?layout.LayoutValue)[0] as *byte as *layout.LayoutValue;
 	clear(v5 as *byte, size_of(layout.LayoutValue));
 	v5.i = 1;
 	dump("LayoutValue.i", v5 as *byte, size_of(layout.LayoutValue));
@@ -153,10 +153,10 @@ fn main() -> int
 	clear(v5 as *byte, size_of(layout.LayoutValue));
 	v5.n = 1;
 	dump("LayoutValue.n", v5 as *byte, size_of(layout.LayoutValue));
-	free(v5);
+	delete(v5);
 	printf("LayoutNode size %d align %d\n".ptr, size_of(layout.LayoutNode) as c.int,
 		(size_of(BoxLayoutNode) - size_of(layout.LayoutNode)) as c.int);
-	let v6 = alloc(layout.LayoutNode, 1) else { return 1; };
+	let v6 = &(alloc [1] ?layout.LayoutNode)[0] as *byte as *layout.LayoutNode;
 	clear(v6 as *byte, size_of(layout.LayoutNode));
 	v6.m[0] = 1.0;
 	dump("LayoutNode.m", v6 as *byte, size_of(layout.LayoutNode));
@@ -190,26 +190,26 @@ fn main() -> int
 	clear(v6 as *byte, size_of(layout.LayoutNode));
 	v6.on = true;
 	dump("LayoutNode.on", v6 as *byte, size_of(layout.LayoutNode));
-	free(v6);
+	delete(v6);
 	printf("LayoutHolder size %d align %d\n".ptr, size_of(layout.LayoutHolder) as c.int,
 		(size_of(BoxLayoutHolder) - size_of(layout.LayoutHolder)) as c.int);
-	let v7 = alloc(layout.LayoutHolder, 1) else { return 1; };
+	let v7 = &(alloc [1] ?layout.LayoutHolder)[0] as *byte as *layout.LayoutHolder;
 	clear(v7 as *byte, size_of(layout.LayoutHolder));
 	v7.kind = 1;
 	dump("LayoutHolder.kind", v7 as *byte, size_of(layout.LayoutHolder));
 	clear(v7 as *byte, size_of(layout.LayoutHolder));
 	v7.as_.i = 1;
 	dump("LayoutHolder.as", v7 as *byte, size_of(layout.LayoutHolder));
-	free(v7);
+	delete(v7);
 	printf("LayoutHolder_as size %d align %d\n".ptr, size_of(layout.LayoutHolder_as) as c.int,
 		(size_of(BoxLayoutHolder_as) - size_of(layout.LayoutHolder_as)) as c.int);
-	let v8 = alloc(layout.LayoutHolder_as, 1) else { return 1; };
+	let v8 = &(alloc [1] ?layout.LayoutHolder_as)[0] as *byte as *layout.LayoutHolder_as;
 	clear(v8 as *byte, size_of(layout.LayoutHolder_as));
 	v8.i = 1;
 	dump("LayoutHolder_as.i", v8 as *byte, size_of(layout.LayoutHolder_as));
 	clear(v8 as *byte, size_of(layout.LayoutHolder_as));
 	v8.f = 1.0;
 	dump("LayoutHolder_as.f", v8 as *byte, size_of(layout.LayoutHolder_as));
-	free(v8);
+	delete(v8);
 	return 0;
 }

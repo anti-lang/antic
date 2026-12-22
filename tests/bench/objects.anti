@@ -63,9 +63,7 @@ class Counter
 fn main() -> int
 {
 	let n = 4096;
-	let shapes = alloc(*Shape, n) else {
-		return 1;
-	};
+	let shapes = alloc [n]?*Shape;
 	for i in 0..n {
 		if i % 3 == 0 {
 			shapes[i] = alloc Square { side: i & 255 };
@@ -76,7 +74,7 @@ fn main() -> int
 	let c = Counter { n: 0 };
 	for r in 0..20000 {
 		for i in 0..n {
-			let s = shapes[i];
+			let s = shapes[i] else { return 1; };
 			s.grow(r & 7);
 			c.add(s.area());
 		}
@@ -85,6 +83,6 @@ fn main() -> int
 	for i in 0..n {
 		delete(shapes[i]);
 	}
-	free(shapes);
+	delete(shapes);
 	return 0;
 }

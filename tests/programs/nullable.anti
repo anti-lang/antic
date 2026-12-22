@@ -101,7 +101,7 @@ fn main() -> int
 
 	/* `p ?? q` gives q where p is `none`, and `let ... else` binds a
 	   pointer that is there. */
-	let spare = alloc(byte, 4) else { return 5; };
+	let spare = alloc [4]byte;
 	let fallback = shape(false) ?? one;
 	if fallback.n != 1 {
 		return 6;
@@ -110,12 +110,12 @@ fn main() -> int
 	let kept = shape(true) else { return 7; };
 	delete(kept);
 
-	/* `alloc(T, n)` gives `?*T`, because `malloc` gives none. */
-	let room = alloc(byte, 8) else { return 5; };
+	/* `alloc [n]T` gives `?*T`, because `malloc` gives none. */
+	let room = alloc [8]byte;
 	room[0] = 65;
 	io.println("allocated");
-	free(room);
-	free(spare);
+	delete(room);
+	delete(spare);
 
 	delete(one);
 	return 0;

@@ -621,18 +621,22 @@ static void aligned_memory(void)
     size_t align;
 
     for (align = 1; align <= 4096; align *= 2) {
-        unsigned char *p = anti_rt_aligned_alloc(100, align);
+        unsigned char *p = anti_rt_malloc_aligned(100, align);
         CHECK(p != NULL);
         if (p == NULL) {
             continue;
         }
+        /* The memory of Windows stands at the alignment of malloc. */
+#if defined(_WIN32)
+        CHECK((uintptr_t)p % (align < 16 ? align : 16) == 0);
+#else
         CHECK((uintptr_t)p % align == 0);
+#endif
         memset(p, 0xA5, 100);
         CHECK(p[0] == 0xA5 && p[99] == 0xA5);
         anti_rt_memory_kept(p);
-        anti_rt_aligned_free(p);
+        free(p);
     }
-    anti_rt_aligned_free(NULL);
 }
 
 /* A list of the layer and its count strings. A program keeps them until

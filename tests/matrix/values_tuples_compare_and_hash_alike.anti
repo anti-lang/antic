@@ -18,6 +18,6 @@ fn main() -> int
 	let t3 = (2, "a1");
 	say(f"{t1 == t2} {t1 == t3} {t1 != t3}");
 	say(f"{t1.hash() == t2.hash()}");
-	free(s.ptr);
+	delete(s);
 	return 0;
 }

@@ -38,6 +38,6 @@ fn main() -> int
 	let s = text.format(f"descriptor: {c.descriptor()} {p.descriptor()}, fields: {c.fields()} {p.fields()}, functions: {c.functions()} {p.functions()}, ancestors: {c.ancestors()} {p.ancestors()}");
 	delete(p);
 	io.println(s);
-	free(s.ptr);
+	delete(s);
 	return 0;
 }

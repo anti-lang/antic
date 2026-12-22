@@ -6,8 +6,8 @@ the names of a direct import.
 */
 import anti.lang;
 import anti.text.{Align, Builder, equal};
-import anti.mem.{Allocator,
-	LibcAllocator};
+import anti.math.{floor,
+	sqrt};
 
 /// The flags of a pixel, which a bitfield holds. The width of a field stands
 /// behind a colon of its own, and the canonical form keeps the space before it.
@@ -96,5 +96,7 @@ fn marked() -> int
 {
 	let a = size<fn(keep fn(int) -> int) -> int>();
 	let b = size<fn(*int) -> int>();
+	let points = alloc [2]Point;
+	delete(points);
 	return a + b;
 }

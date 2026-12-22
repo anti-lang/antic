@@ -19,10 +19,10 @@ fn main() -> int
 	}
 
 	let c = random.Random(7);
-	let counts = alloc([6]int, 1) else { return 1; };
+	let counts = alloc [1][6]int;
 	i = 0;
 	while i < 6 do {
-		(*counts)[i] = 0;
+		counts[0][i] = 0;
 		i += 1;
 	}
 	i = 0;
@@ -31,13 +31,13 @@ fn main() -> int
 		if roll < 0 || roll > 5 {
 			return 2;
 		}
-		(*counts)[roll] = (*counts)[roll] + 1;
+		counts[0][roll] = counts[0][roll] + 1;
 		i += 1;
 	}
 	i = 0;
 	while i < 6 do {
 		/* Six thousand rolls of a fair die land far from an empty face. */
-		if (*counts)[i] < 800 || (*counts)[i] > 1200 {
+		if counts[0][i] < 800 || counts[0][i] > 1200 {
 			return 3;
 		}
 		i += 1;
@@ -58,7 +58,7 @@ fn main() -> int
 
 	let d = random.Random(42);
 	printf("%llu\n".ptr, d.next());
-	free(counts);
+	delete(counts);
 	io.println("done");
 	return 0;
 }

@@ -8,9 +8,9 @@ import anti.c;
 
 extern fn printf(format: ?*byte, ...) -> c.int;
 
-struct Big { pad: [5000]f32, x: f32 }
+struct Big { pad: [5000]f32 = [0.0; 5000], x: f32 = 0.0 }
 
-struct Edge { pad: [4095]f32, x: f32 }
+struct Edge { pad: [4095]f32 = [0.0; 4095], x: f32 = 0.0 }
 
 fn read(b: *Big) -> f32
 {
@@ -34,21 +34,17 @@ fn write_edge(e: *Edge, v: f32)
 
 fn main() -> int
 {
-	let b = alloc(Big, 1) else {
-		return 1;
-	};
+	let b = &(alloc [1]Big)[0];
 	b.x = 1.5;
 	printf("big %g\n".ptr, read(b) as f64);
 	write(b, 2.5);
 	printf("big %g\n".ptr, read(b) as f64);
-	let e = alloc(Edge, 1) else {
-		return 1;
-	};
+	let e = &(alloc [1]Edge)[0];
 	e.x = 3.5;
 	printf("edge %g\n".ptr, read_edge(e) as f64);
 	write_edge(e, 4.5);
 	printf("edge %g\n".ptr, read_edge(e) as f64);
-	free(b);
-	free(e);
+	delete(b);
+	delete(e);
 	return 0;
 }
