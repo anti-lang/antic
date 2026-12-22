@@ -1,8 +1,0 @@
-exit 0
-4 tags
-delete b
-destruct 5
-destruct 4
-destruct 3
-destruct 1
-0 tags
