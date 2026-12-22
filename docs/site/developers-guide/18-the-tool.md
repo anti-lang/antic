@@ -161,7 +161,9 @@ A release build reads the IR of every module from its library file and compiles 
 ```llvm excerpt=imports target=linux-x86_64 mode=release
 define internal noundef zeroext range(i8 0, 2) i8 @same_c(ptr noundef %p0, ptr noundef %p1)
 b0:
-  %v1.i = tail call { i64, i64 } @anti_rt_text_from_c(ptr %p0)
+  %v1.i = icmp eq ptr %p0, null
+...
+  %v17.i = tail call { i64, i64 } @anti_rt_text_from_c(ptr nonnull %p0)
 ...
   %v12.not.i.i = icmp eq i64 %v3, %v8
 ...
@@ -170,7 +172,7 @@ b0:
 imports.same.exit:
 ```
 
-- `same_c` calls the runtime for each C string. `from_c` of `anti.text` is gone, inlined.
+- `same_c` tests each C string for `none` and calls the runtime for it. `from_c` of `anti.text` is gone, inlined.
 - The compare of the two lengths and the `bcmp` of the bytes are the body of `anti.text.equal`, inlined into `same`, which is inlined into `same_c`. The label `imports.same.exit` is where the inlined `same` ends.
 
 Where it lives: `modpath_of_source` and `modpath_reserved` of `src/antic/modpath.c` give the module path, and `module_name` of `src/antic/driver.c` checks it. `search_roots` and `driver_find_libraries` of `src/antic/driver_search.c` find the library files. `sema_declare_import` and `sema_declare_direct_names` of `src/antic/sema_declare.c` declare the names, and `src/anti/units.c` orders the modules of a project and names a cycle.
