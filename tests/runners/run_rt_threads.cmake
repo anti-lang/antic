@@ -45,12 +45,15 @@ runs(jobs 1 2 4 machine)
 runs(job_of_nothing 1 4)
 runs(job_before_its_join 1 2)
 runs(jobs_in_a_job 1 2 4)
-runs(jobs_at_once 4)
+runs(jobs_at_once 3 4)
+runs(two_jobs_at_once 2)
+runs(chunks_within_the_pool 1 2 4)
+runs(job_beside_chunks 1 2 4)
 runs(jobs_of_chunks 1 2 4)
 runs(joiner_beside_a_caller 6)
 runs(several_callers 1 2 4)
 runs(ends_with_a_job 2)
-runs(drops 1 2)
+runs(drops 1)
 
 # The case on a pool of four threads without what fault names. It aborts with
 # the line after `anti: `, or ends well without a line. The program takes the

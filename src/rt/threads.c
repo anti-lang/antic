@@ -70,8 +70,13 @@ static void wake_caller(void)
    wake-up could go to a waiter whose work is not done, and the other would
    sleep for good. */
 
-/* The state the lock guards. started is 1 once the workers run. */
-static int started;
+/* The state the lock guards. started counts the threads of the pool, and
+   refused is 1 once the system gave no thread. helpers counts the threads
+   of the pool that run a chunk now. */
+static int64_t started;
+static int refused;
+static int64_t helpers;
+static int64_t helpers_max;
 static struct chunks *active;
 static int64_t taken;
 static int64_t finished;
@@ -110,6 +115,12 @@ static void run_chunk(const struct chunks *j, int64_t index)
 static struct job *queued;
 static struct job *queued_last;
 
+/* Whether a thread of the pool may take a chunk. The caller holds the lock. */
+static int chunk_waits(void)
+{
+    return active != NULL && taken < active->chunks && helpers < helpers_max;
+}
+
 /* DESIGN: a worker of the pool runs until exit. The leak check of a
    program of --memory-checks finds no pointer to the block of its
    thread-local variables where the system keeps them on the heap, so
@@ -127,8 +138,7 @@ static void worker_main(void)
         int64_t index;
 
         hold();
-        while (queued == NULL &&
-               (active == NULL || taken == active->chunks)) {
+        while (queued == NULL && !chunk_waits()) {
             wait_ready();
         }
         /* A job comes first, because its caller may already be waiting
@@ -138,6 +148,11 @@ static void worker_main(void)
             queued = single->next;
             if (queued == NULL) {
                 queued_last = NULL;
+            }
+            /* This thread may have left a chunk for the job, which another
+               one takes. */
+            if (chunk_waits()) {
+                wake_all();
             }
             release();
             single->run(single->context);
@@ -149,37 +164,39 @@ static void worker_main(void)
         }
         j = active;
         index = taken++;
+        helpers++;
         release();
 
         run_chunk(j, index);
 
         hold();
+        helpers--;
         finished++;
         wake_caller();
         release();
     }
 }
 
-/* Start the workers on the first call. The caller holds the lock, so a
-   worker waits for it before it looks for work.
+/* Give the pool n threads. The caller holds the lock, so a worker waits for
+   it before it looks for work.
 
-   DESIGN: the thread that waits takes chunks as well, so the pool starts one
-   thread less than its count. A job has a thread of its own even in a pool
-   of one, since the program may send it what it waits for before it joins
-   the job. anti_rt_parallel runs the chunks of a pool of one itself. */
-static void start_locked(void)
+   DESIGN: K-10 of docs/v2-spec.md gives a pool of `--anti.threads` threads.
+   With a count N of 2 or more, N jobs run at once, and the thread that joins
+   one sleeps beside them. The caller of anti_rt_parallel takes chunks as
+   well, so N - 1 threads of the pool help it, and the chunks of one call run
+   on N threads. A pool that ran no job starts N - 1 threads alone. With N of
+   1 the pool runs one job at a time, in the order the jobs started, and a
+   join runs its job in the calling thread when the pool has not taken it.
+   Two jobs that wait for each other need N of 2. anti_rt_parallel then runs
+   every chunk in the calling thread. */
+static void start_locked(int64_t n)
 {
-    int64_t n;
-    int64_t i;
-
-    if (started) {
-        return;
-    }
-    started = 1;
-    n = worker_count() - 1;
-    for (i = 0; i < n || i == 0; i++) {
+    helpers_max = worker_count() - 1;
+    while (started < n && !refused) {
         if (anti_rt_thread_start(worker_main) != 0) {
-            break;
+            refused = 1;
+        } else {
+            started++;
         }
     }
 }
@@ -206,7 +223,7 @@ void anti_rt_parallel(const void *base, int64_t count, int64_t element_size,
 
     hold();
     if (worker_count() > 1) {
-        start_locked();
+        start_locked(worker_count() - 1);
     }
     /* DESIGN: one call splits its slice over the pool at a time. A second
        one comes from a worker or from another thread. It runs its chunks
@@ -249,7 +266,7 @@ void *anti_rt_job_start(anti_rt_job_body *run, void *context)
     job->run = run;
     job->context = context;
     hold();
-    start_locked();
+    start_locked(worker_count());
     if (queued_last == NULL) {
         queued = job;
     } else {

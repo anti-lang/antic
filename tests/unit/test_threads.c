@@ -321,6 +321,76 @@ static void jobs_at_once(void)
     }
 }
 
+static void meeting_pair(void *context, void *out)
+{
+    (void)context;
+    (void)out;
+    raise_count();
+    await(2);
+}
+
+/* [K-10]. A pool of two threads runs two jobs at once while the program
+   waits for the first of them. */
+static void two_jobs_at_once(void)
+{
+    struct test_job *first = start_job(meeting_pair, 0, 0);
+    struct test_job *second;
+
+    await(1);
+    second = start_job(meeting_pair, 0, 0);
+    join_job(first);
+    join_job(second);
+}
+
+/* The chunks that run now, and the most that ran at once. */
+static int64_t running;
+static int64_t most;
+
+static void counted_chunk(void *context, const void *ptr, int64_t len,
+                          void *out)
+{
+    (void)context;
+    (void)ptr;
+    anti_rt_monitor_hold(seen);
+    running++;
+    most = running > most ? running : most;
+    anti_rt_monitor_release(seen);
+    anti_rt_sleep(2000000);
+    anti_rt_monitor_hold(seen);
+    running--;
+    anti_rt_monitor_release(seen);
+    *(int64_t *)out = len;
+}
+
+/* [K-10]. The caller of anti_rt_parallel and the threads that help it are no
+   more than the pool has, also once a job made the pool whole. */
+static void chunks_within_the_pool(void)
+{
+    int64_t got;
+    int round;
+
+    join_job(start_job(count_up, 0, 0));
+    for (round = 0; round < 5; round++) {
+        free(run_chunks(ITEMS, 1, sizeof(int64_t), counted_chunk, NULL,
+                        &got));
+        CHECK(got == ITEMS);
+    }
+    CHECK(most <= anti_rt_conf_threads());
+}
+
+/* A thread of the pool runs a job while the chunks of a slice wait, and every
+   chunk still runs. */
+static void job_beside_chunks(void)
+{
+    int round;
+
+    for (round = 0; round < 20; round++) {
+        struct test_job *job = start_job(count_up, 0, 0);
+        split(ITEMS, 1, ITEMS);
+        join_job(job);
+    }
+}
+
 static void job_chunk(void *context, const void *ptr, int64_t len, void *out)
 {
     int64_t value = *(const int64_t *)ptr;
@@ -498,6 +568,9 @@ static const struct {
     {"job_before_its_join", job_before_its_join},
     {"jobs_in_a_job", jobs_in_a_job},
     {"jobs_at_once", jobs_at_once},
+    {"two_jobs_at_once", two_jobs_at_once},
+    {"chunks_within_the_pool", chunks_within_the_pool},
+    {"job_beside_chunks", job_beside_chunks},
     {"jobs_of_chunks", jobs_of_chunks},
     {"joiner_beside_a_caller", joiner_beside_a_caller},
     {"several_callers", several_callers},
