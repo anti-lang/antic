@@ -3,9 +3,9 @@
 //! It holds the types the compiler knows by name, so every other module can
 //! name them without an import cycle: `Error` with its text, `SourceLocation`,
 //! the trace of a stack in `StackTrace`, the walk guards `Changes` and `Watch`,
-//! the handles in `Handle` and `HandleKind` and the hash seed. `Object`,
-//! `Regex`, `ByteRegex`, `Match` and `ByteMatch` belong to it as well, and the
-//! compiler declares them itself.
+//! the handles in `Handle` and `HandleKind`, the hash seed and `Sink` with the
+//! `Format` that an `f"..."` is. `Object`, `Regex`, `ByteRegex`, `Match` and
+//! `ByteMatch` belong to it as well, and the compiler declares them itself.
 //!
 //! `Error` is the error convention of the language. A function that can fail is
 //! declared `-> R may fail`, or `may fail` when it has no result. It returns
@@ -35,6 +35,10 @@ extern fn anti_rt_handle_take(kind: ?*byte, index: int, generation: int,
 	operation: ?*byte, operation_length: int) -> ?*byte;
 extern fn anti_rt_atomic_load(address: ?*byte, width: int) -> int;
 extern fn anti_rt_hash_seed() -> u64;
+extern fn anti_rt_float_text(room: ?*byte, value: f64, precision: int,
+	exponent: int, single: int) -> int;
+extern fn anti_rt_builder_append(b: ?*Collected, bytes: ?*byte, len: int);
+extern fn anti_rt_builder_take(b: ?*Collected) -> str;
 extern fn anti_rt_out_of_memory(size: int) -> never;
 extern fn anti_rt_out_of_memory_for(count: int, size: int) -> never;
 
@@ -310,6 +314,16 @@ pub class Error
 		return e;
 	}
 
+	/// An error with code 0 that owns the text of `message`.
+	///
+	/// `fail f"..."` calls it, and it is private as `of_copy` is.
+	fn of_format(message: Format) -> *Error
+	{
+		let out = Collected { };
+		message.write(&out);
+		return Error.of_text(anti_rt_builder_take(&out));
+	}
+
 	/// An error that wraps the one below it and takes it over. The error a
 	/// handler binds moves here, and the handler deletes it no longer. It keeps
 	/// `message` as `new` does.
@@ -567,6 +581,359 @@ pub struct HandleKind
 			missing();
 		};
 		return value;
+	}
+}
+
+/// A place that takes bytes, such as a `text.Builder` or the standard output.
+pub abstract class Sink
+{
+	/* DESIGN: an abstract class of one function, the form of an interface
+	   until step B5 builds `interface Sink` of W-4. A caller hands over a
+	   `*Sink` and names nothing else of it, so B5 changes this declaration
+	   and the `implements` lines alone. */
+
+	/// Take the bytes of `b`, which stay as they are during the call alone.
+	///
+	/// It gives no failure. A sink that can fail records the first one and
+	/// reports it from a function of its own.
+	pub abstract fn write(self, b: []byte);
+}
+
+/// The side of its field a text stands on.
+enum Side: u8 { Left, Right, Center }
+
+/// The most digits after the point that a `f64` has other than zeros.
+const FRACTION: int = 1074;
+
+/// The bytes of the longest float with `FRACTION` digits after the point: a
+/// sign, the 309 digits before the point, the point and the digits after it.
+const FLOAT_ROOM: int = 1385;
+
+/// The value of an `f"..."`, or of a `str` that stands in its place.
+///
+/// It is the type of a parameter alone. A function passes it on as an argument
+/// or writes it into a sink with `write`, and keeps it nowhere. The expressions
+/// of the literal run each time the value is written, from left to right.
+pub struct Format
+{
+	/* DESIGN: the two words of a closure `fn(out: *Sink)`, in its order: the
+	   code and the context, which the code takes after its parameters. The
+	   compiler makes an anonymous function of an `f"..."` and reads its two
+	   words as this struct. A `str` gives `held` and the address of the `str`.
+	   The compiler refuses a program that names a field or stores a value. */
+	code: fn(*Sink, ?*byte),
+	context: ?*byte,
+
+	/// Write the text into `out`.
+	pub fn write(self, out: *Sink)
+	{
+		let run = self.code;
+		run(out, self.context);
+	}
+
+	/* DESIGN: the functions below are private, and the compiler calls them
+	   for the parts of an `f"..."`, by the record of the struct in the library
+	   file. They allocate nothing. The width of a field is counted before its
+	   first byte goes out, since a sink takes no byte back. */
+
+	/// Write the `str` that `at` points at, the code of a `str` in the place of
+	/// an `f"..."`.
+	fn held(out: *Sink, at: *str)
+	{
+		put(out, *at);
+	}
+
+	/// Write a text of the literal.
+	fn text(out: *Sink, s: str)
+	{
+		put(out, s);
+	}
+
+	/// Write `value` in base `radix` into a field `width` characters wide.
+	fn whole(out: *Sink, value: int, radix: int, upper: bool, width: int,
+		side: int, zero: bool)
+	{
+		if value < 0 {
+			/* The magnitude of the lowest int lies one past the highest,
+			   so it is taken one step nearer zero and the step is added
+			   back as a u64. */
+			put_digits(out, ((-(value + 1)) as u64) + 1, true, radix, upper,
+				width, side, zero);
+			return;
+		}
+		put_digits(out, value as u64, false, radix, upper, width, side, zero);
+	}
+
+	/// Write `value` in base `radix` into a field `width` characters wide.
+	fn natural(out: *Sink, value: u64, radix: int, upper: bool, width: int,
+		side: int, zero: bool)
+	{
+		put_digits(out, value, false, radix, upper, width, side, zero);
+	}
+
+	/// Write `value` into a field `width` characters wide, with `precision`
+	/// digits after the point, or with the fewest that read back as the same
+	/// value when it is negative. `single` reads the value back as an `f32`.
+	fn real(out: *Sink, value: f64, single: bool, precision: int,
+		exponent: bool, width: int, side: int, zero: bool)
+	{
+		if precision < 0 {
+			let few: [32]byte = [0; 32];
+			let count = anti_rt_float_text(&few[0], value, -1,
+				exponent as int, single as int);
+			put_float(out, few[0..count], 0, width, side, zero);
+			return;
+		}
+		/* No float has a digit other than 0 past FRACTION, so the digits up
+		   to there stand on the stack and the zeros after them are counted. */
+		let kept = precision;
+		if kept > FRACTION {
+			kept = FRACTION;
+		}
+		let room: [FLOAT_ROOM]byte = [0; FLOAT_ROOM];
+		let count = anti_rt_float_text(&room[0], value, kept, exponent as int,
+			0);
+		put_float(out, room[0..count], precision - kept, width, side, zero);
+	}
+
+	/// Write `true` or `false`.
+	fn truth(out: *Sink, value: bool)
+	{
+		if value {
+			put(out, "true");
+		} else {
+			put(out, "false");
+		}
+	}
+
+	/// Write the UTF-8 bytes of `value`.
+	fn letter(out: *Sink, value: char)
+	{
+		let code = value as u32;
+		let b: [4]byte = [0; 4];
+		let count = 1;
+		if code < 0x80 {
+			b[0] = code as byte;
+		} else if code < 0x800 {
+			b[0] = (0xC0 | (code >> 6)) as byte;
+			b[1] = (0x80 | (code & 0x3F)) as byte;
+			count = 2;
+		} else if code < 0x10000 {
+			b[0] = (0xE0 | (code >> 12)) as byte;
+			b[1] = (0x80 | ((code >> 6) & 0x3F)) as byte;
+			b[2] = (0x80 | (code & 0x3F)) as byte;
+			count = 3;
+		} else {
+			b[0] = (0xF0 | (code >> 18)) as byte;
+			b[1] = (0x80 | ((code >> 12) & 0x3F)) as byte;
+			b[2] = (0x80 | ((code >> 6) & 0x3F)) as byte;
+			b[3] = (0x80 | (code & 0x3F)) as byte;
+			count = 4;
+		}
+		out.write(b[0..count]);
+	}
+
+	/// Write `s` into a field `width` characters wide.
+	fn field(out: *Sink, s: str, width: int, side: int)
+	{
+		/* A character counts at its first byte, so a field is measured in
+		   characters and never in bytes. */
+		let missing = width;
+		let i = 0;
+		while i < s.len && missing > 0 do {
+			if (s[i] & 0xC0) != 0x80 {
+				missing -= 1;
+			}
+			i += 1;
+		}
+		put_before(out, missing, side);
+		put(out, s);
+		put_after(out, missing, side);
+	}
+
+	/// Write the name that `names` gives `value`, or its number when it gives
+	/// none. `names` holds `<value>=<name>;` for each name of an enum.
+	fn name(out: *Sink, value: int, names: str)
+	{
+		/* DESIGN: antic writes the names of the enum as one text per use, so
+		   an enum that no literal writes costs nothing. The first of two
+		   names with one value stands for it. */
+		let digits: [20]byte = [0; 20];
+		let count = put_int(&digits[0], 0, value);
+		let at = 0;
+		while at < names.len do {
+			let same = 0;
+			while same < count && names[at + same] == digits[same] do {
+				same += 1;
+			}
+			let found = same == count && names[at + same] == 0x3D;
+			while names[at] != 0x3D do {
+				at += 1;
+			}
+			let first = at + 1;
+			while names[at] != 0x3B do {
+				at += 1;
+			}
+			if found {
+				out.write(names[first..at]);
+				return;
+			}
+			at += 1;
+		}
+		out.write(digits[0..count]);
+	}
+}
+
+/// Write the bytes of `s` into `out`.
+fn put(out: *Sink, s: str)
+{
+	if s.len > 0 {
+		out.write([]byte { ptr: s.ptr, len: s.len });
+	}
+}
+
+/// Write `count` times `b`, a space or a `0`.
+fn put_run(out: *Sink, b: byte, count: int)
+{
+	let run: [32]byte = [b; 32];
+	let rest = count;
+	while rest > 32 do {
+		out.write(run[0..32]);
+		rest -= 32;
+	}
+	if rest > 0 {
+		out.write(run[0..rest]);
+	}
+}
+
+/// Write the spaces that stand before a text whose field lacks `missing`.
+fn put_before(out: *Sink, missing: int, side: int)
+{
+	if side == Side.Right as int {
+		put_run(out, 0x20, missing);
+	} else if side == Side.Center as int {
+		put_run(out, 0x20, missing / 2);
+	}
+}
+
+/// Write the spaces that stand after a text whose field lacks `missing`.
+fn put_after(out: *Sink, missing: int, side: int)
+{
+	if side == Side.Left as int {
+		put_run(out, 0x20, missing);
+	} else if side == Side.Center as int {
+		put_run(out, 0x20, missing - missing / 2);
+	}
+}
+
+/// Write the ASCII bytes of `digits`, a number with its sign, into a field
+/// `width` characters wide. `zero` fills it with `0` after the sign.
+fn put_number(out: *Sink, digits: []byte, width: int, side: int, zero: bool)
+{
+	let missing = width - digits.len;
+	if missing <= 0 {
+		out.write(digits);
+		return;
+	}
+	if !zero {
+		put_before(out, missing, side);
+		out.write(digits);
+		put_after(out, missing, side);
+		return;
+	}
+	let sign = 0;
+	if digits[0] == 0x2D {
+		sign = 1;
+		out.write(digits[0..1]);
+	}
+	put_run(out, 0x30, missing);
+	out.write(digits[sign..digits.len]);
+}
+
+/// Write the digits of `value` in base `radix`, after `-` when `minus` is set,
+/// into a field `width` characters wide.
+fn put_digits(out: *Sink, value: u64, minus: bool, radix: int, upper: bool,
+	width: int, side: int, zero: bool)
+{
+	let base = radix as u64;
+	let letters: byte = 0x61;
+	if upper {
+		letters = 0x41;
+	}
+	/* The digits come out lowest first, so they are gathered from the end of
+	   the array towards its start. */
+	let digits: [65]byte = [0; 65];
+	let at = 65;
+	let n = value;
+	while true do {
+		let digit = (n % base) as byte;
+		at -= 1;
+		if digit < 10 {
+			digits[at] = 0x30 + digit;
+		} else {
+			digits[at] = letters + digit - 10;
+		}
+		n = n / base;
+		if n == 0 {
+			break;
+		}
+	}
+	if minus {
+		at -= 1;
+		digits[at] = 0x2D;
+	}
+	put_number(out, digits[at..65], width, side, zero);
+}
+
+/// Write the text of a float with `more` zeros at the end of its digits after
+/// the point, before its exponent when it has one.
+fn put_float(out: *Sink, digits: []byte, more: int, width: int, side: int,
+	zero: bool)
+{
+	/* `nan`, `inf` and `-inf` have no digits, and a field that takes zeros
+	   fills with them all the same, as `append_float` does. */
+	let last = digits[digits.len - 1];
+	if more == 0 || last > 0x39 {
+		put_number(out, digits, width, side, zero);
+		return;
+	}
+	let end = 0;
+	while end < digits.len && digits[end] != 0x65 do {
+		end += 1;
+	}
+	let missing = width - digits.len - more;
+	let sign = 0;
+	if zero && missing > 0 {
+		if digits[0] == 0x2D {
+			sign = 1;
+			out.write(digits[0..1]);
+		}
+		put_run(out, 0x30, missing);
+	} else {
+		put_before(out, missing, side);
+	}
+	out.write(digits[sign..end]);
+	put_run(out, 0x30, more);
+	if end < digits.len {
+		out.write(digits[end..digits.len]);
+	}
+	if !zero {
+		put_after(out, missing, side);
+	}
+}
+
+/// The bytes of a text that an error takes over, in the form of the buffer of
+/// `text.Builder`, which `src/rt/std.h` states.
+class Collected
+{
+	room: ?*byte = none,
+	length: int = 0,
+	capacity: int = 0,
+	implements sink: Sink,
+
+	concrete fn write(self, b: []byte)
+	{
+		anti_rt_builder_append(self, b.ptr, b.len);
 	}
 }
 

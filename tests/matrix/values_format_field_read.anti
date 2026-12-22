@@ -1,0 +1,13 @@
+//! A field of a `Format`, whose two words belong to the compiler. [W-2]
+
+import anti.lang;
+
+fn show(f: lang.Format) -> bool
+{
+	return f.context == none;
+}
+
+fn main() -> int
+{
+	return show("a") as int;
+}

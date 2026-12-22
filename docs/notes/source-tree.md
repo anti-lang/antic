@@ -309,7 +309,7 @@ reads as well says so in its row.
 | `src/rt/hash.c` | The hash of bytes and the seed of the hashing collections. |
 | `src/rt/hash.h` | The constants and the last step of a hash, shared with antic. |
 | `src/rt/init.c` | The start flag of the runtime and the option of the backtrace. |
-| `src/rt/io.c` | The write and the exit of `anti.io` through the C streams. |
+| `src/rt/io.c` | The write and the exit of `anti.io` through the C streams, the reading of the standard input, and the two stream objects. |
 | `src/rt/json.c` | A scanner of JSON text at the level of tokens, which builds nothing. |
 | `src/rt/json.h` | A scanner of JSON text at the level of tokens and positions. |
 | `src/rt/leaks.c` | The leak check at exit of a program of `--memory-checks`, which ends it with status 1 after a report. |
@@ -366,16 +366,16 @@ The modules of the standard library, in Anti. The header of a module is its
 | `src/std/anti/error.anti` | `SystemError`, `on_fatal` and `check`, beside the `Error` of `anti.lang`. |
 | `src/std/anti/fs.anti` | Files by handle and by whole file. |
 | `src/std/anti/graphics.anti` | Drawing in a window over raylib in units of a square: the window, the canvas, the interface `Display`, raylib and the Recorder. |
-| `src/std/anti/io.anti` | Console output and the exit of a program. |
+| `src/std/anti/io.anti` | Console output, the standard streams as sinks, the reading of the standard input and the exit of a program. |
 | `src/std/anti/json.anti` | Writing and reading the members of the JSON that `serialize` writes. |
-| `src/std/anti/lang.anti` | The root that imports nothing: the types the compiler knows by name, `Error` with its text, the trace of a stack and the hash seed. |
+| `src/std/anti/lang.anti` | The root that imports nothing: the types the compiler knows by name, `Sink` and `Format` with what writes each value, `Error` with its text, the trace of a stack and the hash seed. |
 | `src/std/anti/license.anti` | The licence notice of the program. |
 | `src/std/anti/math.anti` | The functions of the C library, the scalar helpers of raymath and five constants, generic over `Float`. |
 | `src/std/anti/mem.anti` | The interface `Allocator` and its two implementations. |
 | `src/std/anti/os.anti` | Signals, and the three per-user directories of the platform. |
 | `src/std/anti/random.anti` | The generator `Random`. |
 | `src/std/anti/regex.anti` | The run-time half of patterns: the errors, `compile`, the iterators, every function the pattern methods call, and `patch`. |
-| `src/std/anti/text.anti` | Functions on `str`, and `Builder`, which collects bytes and formats values. |
+| `src/std/anti/text.anti` | Functions on `str`, `format`, and `Builder`, a sink that keeps the bytes. |
 | `src/std/anti/thread.anti` | `parallel`, `start` and `Job`, and `Atomic`, `Locked` and `Channel`. |
 | `src/std/anti/time.anti` | `Duration` and the two clocks. |
 

@@ -1,4 +1,4 @@
-//! An `f"..."` calls `anti.text`, which this module does not import.
+//! An `f"..."` as the value of a `let`, in a module without `anti.text`.
 
 fn main() -> int
 {

@@ -69,6 +69,16 @@ static void capture_in(struct checker *c, struct item *it,
     it->captures[it->capture_count++] = sym;
 }
 
+bool sema_reads_in_place(const struct checker *c, const struct symbol *sym)
+{
+    const struct item *it = c->ctx.function;
+
+    while (it != NULL && it != sym->frame && it->is_format) {
+        it = it->enclosing;
+    }
+    return it == sym->frame;
+}
+
 /* DESIGN: a variable an anonymous function names from another frame is
    captured by reference. The variable then lives in memory. Every
    anonymous function between the one that names it and its frame
@@ -79,7 +89,11 @@ void sema_capture(struct checker *c, struct symbol *sym)
     struct item *it;
 
     sym->address_taken = true;
-    sym->captured = true;
+    /* DESIGN: the function of an `f"..."` runs while the call it stands in
+       does and assigns nothing, so it leaves what a check proved of the
+       variable as it is. The mark is that of a closure that a program
+       wrote. */
+    sym->captured = sym->captured || !sema_reads_in_place(c, sym);
     for (it = c->ctx.function; it != NULL && it != sym->frame;
          it = it->enclosing) {
         capture_in(c, it, sym);
@@ -239,6 +253,7 @@ static struct type *anonymous_type(struct checker *c, struct item *it,
     for (i = 0; i < it->param_count; i++) {
         struct param *p = &it->params[i];
         if (p->type != NULL) {
+            p->type->of_param = true;
             params[i] = sema_param_form(c, sema_resolve_type(c, p->type),
                                         p->keep,
                                         p->owned && p->type->kind == TYPEX_FN,

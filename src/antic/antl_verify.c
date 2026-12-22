@@ -408,6 +408,33 @@ static bool downcast_types(const struct expr *e)
            e->type->nullable && e->type->element->kind == TYPE_CLASS;
 }
 
+/* An `f"..."` in one of the forms the checker leaves: the parts, the
+   function that holds them, or a `str` with the function that writes it. */
+static bool format_shaped(const struct expr *e)
+{
+    const struct expr *closure = e->as.format.closure;
+    const struct expr *writer = e->as.format.writer;
+    size_t i;
+
+    if (closure != NULL) {
+        return closure->kind == EXPR_FN && !e->as.format.body &&
+               e->as.format.count == 0 && e->as.format.text == NULL &&
+               writer == NULL;
+    }
+    if (!e->as.format.body) {
+        return e->as.format.count == 0 && e->as.format.text != NULL &&
+               writer != NULL && writer->kind == EXPR_NAME &&
+               writer->symbol != NULL && writer->symbol->kind == SYMBOL_FN;
+    }
+    for (i = 0; i < e->as.format.count; i++) {
+        const struct format_part *p = &e->as.format.parts[i];
+        if (p->value != NULL && (p->bound == NULL || p->value_call == NULL)) {
+            return false;
+        }
+    }
+    return e->as.format.text == NULL && writer == NULL;
+}
+
 /* The rules of one expression apart from what it holds. */
 static void check_expr(struct verify *v, const struct expr *e)
 {
@@ -478,6 +505,9 @@ static void check_expr(struct verify *v, const struct expr *e)
         break;
     case EXPR_SIZE_OF:
         need(v, e->as.size_of != NULL);
+        break;
+    case EXPR_FORMAT:
+        need(v, format_shaped(e));
         break;
     case EXPR_FN:
         need(v, e->as.fn != NULL);
@@ -801,7 +831,6 @@ static struct seen walk_at(struct verify *v, const struct expr *e,
         join(&s, walk_typex(v, e->as.size_of, d));
         break;
     case EXPR_FORMAT:
-        bind(v, e->as.format.builder);
         for (i = 0; i < e->as.format.count; i++) {
             bind(v, e->as.format.parts[i].bound);
         }
@@ -811,8 +840,9 @@ static struct seen walk_at(struct verify *v, const struct expr *e,
             join(&s, walk_expr(v, p->text_call, d));
             join(&s, walk_expr(v, p->value_call, d));
         }
-        join(&s, walk_expr(v, e->as.format.start, d));
-        join(&s, walk_expr(v, e->as.format.take, d));
+        join(&s, walk_expr(v, e->as.format.closure, d));
+        join(&s, walk_expr(v, e->as.format.text, d));
+        join(&s, walk_expr(v, e->as.format.writer, d));
         break;
     case EXPR_COLLECT:
         bind(v, e->as.collect.cursor);

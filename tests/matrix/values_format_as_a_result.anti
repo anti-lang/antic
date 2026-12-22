@@ -1,0 +1,13 @@
+//! A result of type `Format`. [W-2]
+
+import anti.lang;
+
+fn back(f: lang.Format) -> lang.Format
+{
+	return f;
+}
+
+fn main() -> int
+{
+	return 0;
+}

@@ -45,7 +45,8 @@
 # or the line "abort" for a program that the failure routine of the
 # runtime ends with abort, as memory that runs out does. Every byte after
 # that line is the expected standard output. An optional
-# NAME.args file beside the source holds one command-line argument per line.
+# NAME.args file beside the source holds one command-line argument per line,
+# and an optional NAME.stdin file the standard input.
 
 cmake_minimum_required(VERSION 3.21)
 
@@ -140,6 +141,10 @@ endif()
 if(runner STREQUAL "${CMAKE_COMMAND};-E;env")
     set(runner "")
 endif()
+set(input "")
+if(EXISTS "${dir}/${name}.stdin")
+    set(input INPUT "${dir}/${name}.stdin")
+endif()
 # The standard error of a test program is its own business: a program
 # that reports an error writes it there. A case of fault injection names
 # what it holds.
@@ -148,4 +153,5 @@ if(DEFINED ERRORS AND NOT ERRORS STREQUAL "")
     set(errors ERR_FILE "${ERRORS}")
 endif()
 program_expect("${name}" COMMAND ${runner} ${EMULATOR} "${exe}" ${program_args}
-               EXPECTED "${expected_file}" ${errors} ${limit} ${directory})
+               EXPECTED "${expected_file}" ${errors} ${limit} ${directory}
+               ${input})

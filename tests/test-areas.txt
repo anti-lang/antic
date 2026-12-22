@@ -460,7 +460,7 @@ test std_(text|builder|float|format|faults_text) std-text text
 test std_(fs|faults_fs) std-fs
 test std_(faults_os|userdirs) std-os rt-platform
 test std_(graphics|raylib) std-graphics
-test std_io std-io
+test std_(io|faults_io) std-io
 test std_json std-json
 test std_license std-license
 test std_math std-math

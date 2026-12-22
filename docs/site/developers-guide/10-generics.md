@@ -239,7 +239,7 @@ sum 3 6, count 2
 fn bases.sum<int>(%0: ptr nonnull deref(size_of bases.Steps<int>), %1: i64) -> i64 {
 ```
 
-The two calls of `sum` reach one copy, `sum<int>`, with the address of each object. A class that inherits `Steps<int>` holds it at offset 0, so the address needs no change. The call of `count` makes a pointer to the interface first: the object, and the table for `Source<char>` that the table of `Letters` names.
+The two calls of `sum` reach one copy, `sum<int>`, with the address of each object. They stand in `main.0`, the function that writes the parts of the `f"..."`. A class that inherits `Steps<int>` holds it at offset 0, so the address needs no change. The call of `count` makes a pointer to the interface first: the object, and the table for `Source<char>` that the table of `Letters` names.
 
 The checker refuses each of the following.
 

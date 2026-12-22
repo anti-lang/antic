@@ -30,18 +30,12 @@ E-12.1
 # for a move.
 G-12.1
 
-# `f"..."` as an argument without `import anti.text;`.
-P-5.1
-
 # `alloc [1000]int`.
 K-11.1
 
 # `find`, `find_all` and `split` as functions of a pattern literal, and
 # `delete` of a compiled pattern.
 R-7.1
-
-# `f"..."` as an argument without `import anti.text;`.
-W-8.1
 
 # `List` of `anti.collection`, `text.Builder { }`, `mem.Arena` and
 # `json.read`.

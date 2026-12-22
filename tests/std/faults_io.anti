@@ -1,0 +1,25 @@
+//! The standard input when a read is refused or memory runs out: a refused read
+//! fails with the error of the system, and memory that runs out ends the
+//! program. A case of `faults_io.faults` refuses one call, through the variable
+//! `ANTI_FAULT` of `src/rt/fault.h`. [LIB-6]
+
+import anti.io;
+
+fn main() -> int
+{
+	let line = io.read_line() catch e {
+		io.println(f"line: {e.message}");
+		yield none;
+	};
+	if line != none {
+		io.println(line);
+		free(line.ptr);
+	}
+	let rest = io.read_all() catch e {
+		io.println(f"rest: {e.message}");
+		return 1;
+	};
+	io.println(f"{rest.len}");
+	free(rest.ptr);
+	return 0;
+}

@@ -239,7 +239,7 @@ define hidden void @owners.drop(ptr noundef nonnull dereferenceable(56) %p0) #0 
 `own` reaches the code through two functions that antic writes for every class: a teardown named `<Class>.destroy` and a copy named `<Class>.copy`. The table of the class holds both. `delete(s)` is one call, `anti_rt_delete(s, descriptor)`. The runtime reads the teardown from the table of the object and calls it, then frees the object.
 
 ```llvm excerpt=owners target=linux-x86_64 mode=release
-define internal void @owners.Sprite.destroy(ptr nofree noundef captures(none) %p0, ptr noundef %p1) #2 {
+define internal void @owners.Sprite.destroy(ptr nofree noundef captures(none) %p0, ptr noundef %p1) #0 {
 b0:
   %v1.i = load i64, ptr @owners.live.0, align 8
   %v3.i = add i64 %v1.i, -1
@@ -688,12 +688,12 @@ The message of a refused copy names what makes the type owning. A class with a `
 A move is a copy of the bytes and one store. The store writes zero into the table pointer of the local, which is the first word of every class value.
 
 ```ir excerpt=moves target=linux-x86_64 mode=dev
-    memcopy %9, %0, moves.Box
+    memcopy %14, %0, moves.Box
     store ptr 0, %0
-    %10 = call i64 @moves.consume(%9)
+    %15 = call i64 @moves.consume(%14)
 ```
 
-- `%0` is the slot of `a` in the frame of `main`, and `%9` is a second slot of the same frame.
+- `%0` is the slot of `a` in the frame of `main`, and `%14` is a second slot of the same frame.
 - `memcopy` copies the 24 bytes of the `Box` into the second slot, which the call takes.
 - `store ptr 0, %0` clears the table pointer of `a`. The local now holds no value.
 
@@ -702,11 +702,11 @@ A struct or a tuple has no table of its own. A move of one clears the table of e
 The LLVM module shows the same three steps.
 
 ```llvm excerpt=moves target=linux-x86_64 mode=dev
-  call void @llvm.memcpy.p0.p0.i64(ptr %v12, ptr %v13, i64 24, i1 false)
-  %v14 = load ptr, ptr %t0, align 8
-  store ptr null, ptr %v14, align 8
-  %v15 = load ptr, ptr %t5, align 8
-  %v16 = call i64 (ptr) @moves.consume(ptr byval([24 x i8]) align 8 %v15)
+  call void @llvm.memcpy.p0.p0.i64(ptr %v18, ptr %v19, i64 24, i1 false)
+  %v20 = load ptr, ptr %t0, align 8
+  store ptr null, ptr %v20, align 8
+  %v21 = load ptr, ptr %t8, align 8
+  %v22 = call i64 (ptr) @moves.consume(ptr byval([24 x i8]) align 8 %v21)
 ```
 
 `byval([24 x i8])` is how linux-x86_64 passes a class value of 24 bytes: in the memory of the stack. On arm64 the same parameter is a plain pointer to the bytes in the frame of the caller.

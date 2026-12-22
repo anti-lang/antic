@@ -1,0 +1,13 @@
+//! A value of a type parameter without `Text` in an `f"..."`.
+
+import anti.lang;
+
+fn show(f: lang.Format) { }
+
+fn wrap<T>(x: T) { show(f"{x}"); }
+
+fn main() -> int
+{
+	wrap(3);
+	return 0;
+}

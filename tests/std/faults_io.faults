@@ -1,0 +1,9 @@
+# The cases of faults_io.anti: a name and the value of ANTI_FAULT, see
+# tests/CMakeLists.txt. read counts each byte of a line and each block of
+# read_all, and alloc the memory of the runtime after the start: the line is
+# the fifth and the rest the sixth.
+line_refused read:1:EIO
+line_refused_halfway read:3:EIO
+rest_refused read:4:EIO
+line_memory alloc:5:ENOMEM
+rest_memory alloc:6:ENOMEM

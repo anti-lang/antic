@@ -1,0 +1,12 @@
+//! A `?int` in an `f"..."`.
+
+import anti.lang;
+
+fn show(f: lang.Format) { }
+
+fn main() -> int
+{
+	let n: ?int = 4;
+	show(f"{n}");
+	return 0;
+}

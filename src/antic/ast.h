@@ -63,6 +63,9 @@ struct type_expr {
     enum type_expr_kind kind;
     struct pos pos;
     enum type_name builtin;         /* TYPEX_BUILTIN */
+    /* The whole type of a parameter, where a `Format` stands alone. The
+       checker sets it. */
+    bool of_param;
     /* TYPEX_NAMED, empty when unqualified. TYPEX_BUILTIN: the `lang` of
        `lang.int`, until the checker has looked it up. */
     struct name module;
@@ -385,12 +388,16 @@ struct expr {
             struct format_part *parts;
             size_t count;
             bool raw;               /* `rf"..."` */
-            /* Set by the checker: the local `anti.text.Builder` that
-               collects the text, the call that makes it and the call
-               that gives its bytes. */
-            struct symbol *builder;
-            struct expr *start;
-            struct expr *take;
+            /* DESIGN: set by the checker, which leaves one of three
+               forms. closure is the anonymous function that writes a
+               literal, whose parts moved into the one node of its
+               body. body marks that node. text is a `str` in the
+               place of a literal, and writer names the function that
+               writes it. */
+            bool body;
+            struct expr *closure;
+            struct expr *text;
+            struct expr *writer;
         } format;                   /* EXPR_FORMAT */
         /* `it.to_slice()`: the iterator and the loop over it, which
            collects every value into new memory. */
@@ -712,6 +719,8 @@ struct item {
        function uses. The closure reaches it by reference through its
        context, which holds one address per capture in this order. */
     struct symbol **captures;
+    /* The anonymous function the checker makes of an `f"..."`. */
+    bool is_format;
     size_t capture_count;
     size_t capture_capacity;
     /* A copy of a generic of another module: the path of that module.

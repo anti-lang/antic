@@ -1,37 +1,176 @@
-//! Console output and the exit code of a program.
+//! The standard streams and the exit code of a program.
 //!
-//! The functions write the bytes of a `str` unchanged to standard output or
-//! standard error, through the same C streams as `printf`.
+//! `print` and `println` write a text to the standard output, and `eprint` and
+//! `eprintln` to the standard error. The text is an `f"..."` or a `str`, whose
+//! bytes go out unchanged. `out` and `err` give the two streams as a
+//! `lang.Sink`. `read_line` and `read_all` read the standard input. Everything
+//! goes through the same C streams as `printf`.
 
 import anti.c;
+import anti.error;
+import anti.lang;
 
 extern fn anti_rt_write(stream: c.int, bytes: ?*byte, count: c.size_t);
 extern fn anti_rt_exit(status: c.int) -> never;
+extern fn anti_rt_kept(slot: ?*?*Stream) -> ?*Stream;
+extern fn anti_rt_keep_first(slot: ?*?*Stream, made: ?*Stream) -> ?*Stream;
+
+extern fn anti_rt_read_line(length: ?*int) -> ?*byte;
+extern fn anti_rt_read_all(length: ?*int) -> ?*byte;
+extern fn anti_rt_text_slice(bytes: ?*byte, len: int) -> str;
+
+/// The bytes a line waits in before it goes to its stream.
+const LINE_ROOM: int = 256;
+
+/// One text on its way to a stream.
+///
+/// DESIGN: the parts of an `f"..."` arrive one by one, and a call of the C
+/// stream takes its lock each time. The text waits here, so a text of up to 256
+/// bytes goes out in one call and two threads never mix theirs. The buffer lies
+/// in the frame of the function that prints, so printing allocates nothing.
+class Line
+{
+	stream: c.int,
+	used: int = 0,
+	room: [LINE_ROOM]byte = [0; LINE_ROOM],
+	implements sink: lang.Sink,
+
+	concrete fn write(self, b: []byte)
+	{
+		if b.len > LINE_ROOM - self.used {
+			self.flush();
+		}
+		if b.len > LINE_ROOM {
+			anti_rt_write(self.stream, b.ptr, b.len as c.size_t);
+			return;
+		}
+		let i = 0;
+		while i < b.len do {
+			self.room[self.used + i] = b[i];
+			i += 1;
+		}
+		self.used += b.len;
+	}
+
+	fn flush(self)
+	{
+		if self.used > 0 {
+			anti_rt_write(self.stream, &self.room[0],
+				self.used as c.size_t);
+			self.used = 0;
+		}
+	}
+}
+
+/// A stream as a sink, which writes at once.
+class Stream
+{
+	stream: c.int,
+	implements sink: lang.Sink,
+
+	concrete fn write(self, b: []byte)
+	{
+		anti_rt_write(self.stream, b.ptr, b.len as c.size_t);
+	}
+}
+
+/* DESIGN: a class value stands in no module variable, by P-5, so the first
+   call of `out` and of `err` makes its object, which stays until the program
+   ends. Step B5 gives a struct the interface, and each becomes the address of
+   a module variable. */
+let standard_output: ?*Stream = none;
+let standard_error: ?*Stream = none;
+
+/// The object of `stream` in `slot`, which the first call makes.
+fn stream_of(slot: *?*Stream, stream: c.int) -> *lang.Sink
+{
+	if let before = anti_rt_kept(slot) {
+		return before;
+	}
+	let made = alloc Stream { stream: stream };
+	let kept = anti_rt_keep_first(slot, made);
+	if kept != none && kept != made {
+		delete(made);
+		return kept;
+	}
+	return made;
+}
+
+/// The standard output, which takes bytes without a buffer of its own.
+pub fn out() -> *lang.Sink
+{
+	return stream_of(&standard_output, 1);
+}
+
+/// The standard error, which takes bytes without a buffer of its own.
+pub fn err() -> *lang.Sink
+{
+	return stream_of(&standard_error, 2);
+}
 
 /// Write `text` to standard output.
-pub fn print(text: str)
+pub fn print(text: lang.Format)
 {
-	anti_rt_write(1, text.ptr, text.len as c.size_t);
+	let line = Line { stream: 1 };
+	text.write(&line);
+	line.flush();
 }
 
 /// Write `text` and a newline to standard output.
-pub fn println(text: str)
+pub fn println(text: lang.Format)
 {
-	print(text);
-	print("\n");
+	let line = Line { stream: 1 };
+	text.write(&line);
+	line.write(b"\n");
+	line.flush();
 }
 
 /// Write `text` to standard error.
-pub fn eprint(text: str)
+pub fn eprint(text: lang.Format)
 {
-	anti_rt_write(2, text.ptr, text.len as c.size_t);
+	let line = Line { stream: 2 };
+	text.write(&line);
+	line.flush();
 }
 
 /// Write `text` and a newline to standard error.
-pub fn eprintln(text: str)
+pub fn eprintln(text: lang.Format)
 {
-	eprint(text);
-	eprint("\n");
+	let line = Line { stream: 2 };
+	text.write(&line);
+	line.write(b"\n");
+	line.flush();
+}
+
+/// The next line of the standard input, or `none` at its end.
+///
+/// The line comes without its line end, `\n` or `\r\n`, as heap text that the
+/// program deletes. The last line needs no line end. A read that the system
+/// refuses fails with the `SystemError` of the number it gave.
+pub fn read_line() -> ?str may fail
+{
+	let length = 0;
+	let bytes = anti_rt_read_line(&length);
+	if length < 0 {
+		fail error.SystemError.from_errno();
+	}
+	if bytes == none {
+		return none;
+	}
+	return anti_rt_text_slice(bytes, length);
+}
+
+/// The rest of the standard input as heap memory, which the program deletes.
+///
+/// It is empty at the end of the input, and fails as `read_line` does.
+pub fn read_all() -> []byte may fail
+{
+	let length = 0;
+	let bytes = anti_rt_read_all(&length);
+	if length < 0 {
+		fail error.SystemError.from_errno();
+	}
+	return []byte { ptr: bytes, len: length };
 }
 
 /// End the program with the exit code `status` after flushing both streams.

@@ -13,6 +13,22 @@
 /* Write count bytes to standard output for stream 1, else standard error. */
 void anti_rt_write(int32_t stream, const unsigned char *bytes, size_t count);
 
+/* The next line of the standard input without its line end, in memory from
+   malloc with a NUL after its last byte, and its count of bytes in *length.
+   NULL and 0 at the end of the input, and NULL and -1 for a read that the
+   system refused, whose number errno holds. */
+unsigned char *anti_rt_read_line(int64_t *length);
+/* The rest of the standard input in the same form, which is empty and not
+   NULL at its end. */
+unsigned char *anti_rt_read_all(int64_t *length);
+
+/* The object that slot holds for the whole run, or NULL before the first
+   anti_rt_keep_first. `io.out` and `io.err` keep their streams this way. */
+void *anti_rt_kept(_Atomic(void *) *slot);
+/* Put made into slot when it holds nothing, and give what slot holds then.
+   The caller ends made when another thread was first. */
+void *anti_rt_keep_first(_Atomic(void *) *slot, void *made);
+
 /* Flush both streams and end the process with status. */
 _Noreturn void anti_rt_exit(int32_t status);
 
@@ -82,6 +98,13 @@ struct anti_text anti_rt_builder_take(struct anti_builder *b);
    form `d.ddde+XX`, and single reads the digits back as a float. */
 void anti_rt_builder_float(struct anti_builder *b, double value,
                            int64_t precision, int64_t exponent, int64_t single);
+
+/* Write the same digits to room and give their count, without a NUL. An
+   `f"..."` writes a float through it and allocates nothing. The shortest
+   digits take at most 32 bytes, and a precision p at most 311 and p. */
+int64_t anti_rt_float_text(unsigned char *room, double value,
+                           int64_t precision, int64_t exponent,
+                           int64_t single);
 
 /* Read length bytes of text as a float with mantissa bits after its point
    and exponent bits of exponent. An f64 has 52 and 11 and an f32 23 and 8.

@@ -1,0 +1,13 @@
+//! A field of type `Format`. [W-2]
+
+import anti.lang;
+
+struct Held
+{
+	text: lang.Format,
+}
+
+fn main() -> int
+{
+	return 0;
+}

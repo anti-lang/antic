@@ -1731,13 +1731,21 @@ static void check_stmt(struct checker *c, struct stmt *s)
                          sema_check_expr(c, s->as.fail.value, t), t);
             return;
         }
+        if (s->as.fail.value->kind == EXPR_FORMAT) {
+            s->as.fail.make = sema_error_text_maker(c, s->pos, true);
+            if (s->as.fail.make != NULL) {
+                t = s->as.fail.make->type->params[0];
+                sema_require(c, s->as.fail.value,
+                             sema_check_expr(c, s->as.fail.value, t), t);
+            }
+            return;
+        }
         error = c->ctx.function->symbol->type->result;
         t = sema_caught_error(c, error);
         {
             struct type *given = sema_check_expr(c, s->as.fail.value, t);
             if (!sema_is_error(given) && given->kind == TYPE_STR) {
-                s->as.fail.make = sema_error_text_maker(
-                    c, s->pos, s->as.fail.value->kind == EXPR_FORMAT);
+                s->as.fail.make = sema_error_text_maker(c, s->pos, false);
                 return;
             }
             sema_require(c, s->as.fail.value, given, t);

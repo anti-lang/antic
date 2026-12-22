@@ -1,0 +1,21 @@
+exit 0
+tick 1 2/tick 3 4
+text/text
+a literal/a literal
+/
+a|1|true|b{c}|seven (5 pieces, 15 bytes)
+whole (1 pieces, 5 bytes)
+ (0 pieces, 0 bytes)
+through 4/through 4
+through 9
+it gets a text
+it is 7
+generic 4
+text
+4 and 4
+seven by reference
+after, 3
+narrowed 6
+bound 5
+0, 1, 4
+Red Green Blue

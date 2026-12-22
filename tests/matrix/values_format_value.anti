@@ -1,0 +1,133 @@
+//! A format value: what a literal and a `str` write, in every way a parameter
+//! of type `Format` is used, and that writing one allocates and leaks nothing.
+//! [W-2] [W-3]
+
+import anti.io;
+import anti.lang;
+import anti.text;
+
+/// A sink that puts a mark between the pieces it takes.
+class Pieces
+{
+	count: int = 0,
+	bytes: int = 0,
+	implements sink: lang.Sink,
+
+	concrete fn write(self, b: []byte)
+	{
+		if self.count > 0 {
+			io.print("|");
+		}
+		io.out().write(b);
+		self.count += 1;
+		self.bytes += b.len;
+	}
+}
+
+enum Color: u8 { Red = 2, Green, Blue = 20 }
+
+struct Point
+{
+	x: int = 0,
+	label: str = "",
+}
+
+/// Count a call and give its number.
+fn tick(counter: *int) -> int
+{
+	*counter += 1;
+	return *counter;
+}
+
+fn twice(f: lang.Format)
+{
+	io.print(f);
+	io.print("/");
+	io.println(f);
+}
+
+fn pass_on(f: lang.Format)
+{
+	twice(f);
+}
+
+fn pieces(f: lang.Format)
+{
+	let p = Pieces { };
+	f.write(&p);
+	io.println(f" ({p.count} pieces, {p.bytes} bytes)");
+}
+
+fn through(show: fn(lang.Format), n: int)
+{
+	show(f"through {n}");
+}
+
+class Named
+{
+	name: str = "",
+
+	fn show(self, f: lang.Format)
+	{
+		io.println(f"{self.name} gets a text");
+		io.println(f);
+	}
+}
+
+fn first<T>(values: []T, f: lang.Format) -> T
+{
+	io.println(f);
+	return values[0];
+}
+
+const LABEL: str = "abc";
+
+fn captured(f: lang.Format)
+{
+	let run = fn() { io.println(f); };
+	run();
+	io.println(f"after, {text.char_count(LABEL)}");
+}
+
+fn main() -> int
+{
+	let n = 0;
+	let p = Point { x: 7, label: "seven" };
+	let s = "text";
+	let maybe: ?int = 5;
+
+	pass_on(f"tick {tick(&n)} {tick(&n)}");
+	pass_on(s);
+	pass_on("a literal");
+	pass_on("");
+	pieces(f"a{1}{true}b{{c}}{p.label}");
+	pieces("whole");
+	pieces("");
+	through(twice, n);
+	through(fn(f) { io.println(f); }, 9);
+	let named = Named { name: "it" };
+	named.show(f"{named.name} is {p.x}");
+	let one = first([]int { ptr: &n, len: 1 }, f"generic {n}");
+	io.println(f"{one} and {first([]int { ptr: &n, len: 1 }, s)}");
+	captured(f"{p.label} by reference");
+	if maybe != none {
+		io.println(f"narrowed {maybe + 1}");
+	}
+	if let m = maybe {
+		io.println(f"bound {m}");
+	}
+	for i in 0..3 {
+		io.print(f"{i * i}{if_last(i)}");
+	}
+	io.println(f"{Color.Red} {Color.Green} {Color.Blue}");
+	io.eprintln(f"to the standard error, {n}");
+	return 0;
+}
+
+fn if_last(i: int) -> str
+{
+	if i == 2 {
+		return "\n";
+	}
+	return ", ";
+}

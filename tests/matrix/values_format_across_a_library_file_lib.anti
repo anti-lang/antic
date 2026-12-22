@@ -1,0 +1,41 @@
+//! The library of `values_format_across_a_library_file.anti`: a function that
+//! takes a format value, one that makes it and a generic whose body, which the
+//! library file carries, holds both forms.
+
+import anti.lang;
+import anti.text;
+
+/// Counts the bytes that a text has.
+class Counter
+{
+	count: int = 0,
+	implements sink: lang.Sink,
+
+	concrete fn write(self, b: []byte)
+	{
+		self.count += b.len;
+	}
+}
+
+/// The number of bytes of `f`.
+pub fn measure(f: lang.Format) -> int
+{
+	let c = Counter { };
+	f.write(&c);
+	return c.count;
+}
+
+/// Write `n` between marks.
+pub fn marked(b: *text.Builder, n: int)
+{
+	b.add(f"<{n:03}>");
+}
+
+/// Write the size of `value` and `label`, and give the size.
+pub fn sized<T>(b: *text.Builder, value: T, label: str) -> int
+{
+	let size = size_of(T) as int;
+	b.add(f"{label}={size * 2:>4} ");
+	b.add(label);
+	return size;
+}

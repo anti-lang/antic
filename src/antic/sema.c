@@ -665,6 +665,7 @@ static struct type *resolve_fn_type(struct checker *c, struct type_expr *t)
     size_t i;
 
     for (i = 0; i < t->param_count; i++) {
+        t->params[i]->of_param = true;
         params[i] = sema_param_form(c, sema_resolve_type(c, t->params[i]),
                                     t->params[i]->keep, false,
                                     t->params[i]->pos);
@@ -854,6 +855,13 @@ bool sema_refuse_interface_value(struct checker *c, struct pos pos,
 struct type *sema_resolve_pointee(struct checker *c, struct type_expr *t)
 {
     t->type = resolve_type_inner(c, t);
+    /* W-1 and W-2: a `Format` is lent for one call, so no field, result,
+       local or type argument holds one. */
+    if (types_is_format(t->type) && !t->of_param) {
+        sema_error_at(c, t->pos, "a `" LANG_FORMAT "` is the type of a "
+                      "parameter alone");
+        t->type = sema_builtin(c, TYPE_ERROR);
+    }
     if (sema_refuse_deep(c, t->pos, NULL)) {
         t->type = sema_builtin(c, TYPE_ERROR);
     }
@@ -1072,6 +1080,7 @@ static struct type *function_type_of(struct checker *c, struct item *it)
     next.plain_fns = it->kind == ITEM_EXTERN_FN;
     for (i = 0; i < it->param_count; i++) {
         sema_enter(c, &next, &saved);
+        it->params[i].type->of_param = it->kind != ITEM_EXTERN_FN;
         params[i + extra] = sema_param_form(
             c, sema_resolve_type(c, it->params[i].type), it->params[i].keep,
             it->params[i].owned && it->params[i].type->kind == TYPEX_FN,

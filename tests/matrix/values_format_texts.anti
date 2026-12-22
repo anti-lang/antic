@@ -1,0 +1,95 @@
+//! What an `f"..."` writes for each kind of value and specification, into a
+//! builder, into heap text and into an error, with every byte freed. [W-6]
+//! [W-7] [W-8]
+// done: W-1 dev_release
+
+import anti.io;
+import anti.lang;
+import anti.text;
+
+/// A sink with room for a few bytes, which records that it ran out.
+class Small
+{
+	left: int = 4,
+	lost: int = 0,
+	implements sink: lang.Sink,
+
+	concrete fn write(self, b: []byte)
+	{
+		if b.len > self.left {
+			self.lost += b.len - self.left;
+			self.left = 0;
+			return;
+		}
+		self.left -= b.len;
+	}
+}
+
+const NAME: str = "abc";
+
+fn refused(n: int) may fail
+{
+	fail f"no {n} of {n_of(NAME)}";
+}
+
+/// Write into `b` while a format value is written into it.
+fn grow(b: *text.Builder) -> int
+{
+	b.add("<");
+	return b.len();
+}
+
+fn main() -> int
+{
+	let huge = 1.7976931348623157e308;
+	let endless = huge * 10.0;
+	let nothing = endless - endless;
+	let minus = -0.0;
+	let single: f32 = 0.1;
+	let wide: u64 = 18446744073709551615;
+	let lowest = -9223372036854775807 - 1;
+	let e = "\u{e9}\u{20ac}\u{1f600}";
+
+	io.println(f"{nothing} {endless} {-endless} [{endless:6}] [{-endless:<6}]");
+	io.println(f"{minus} {single} {1.0e16} {1.0e15} {0.0001} {0.00001} {huge}");
+	io.println(f"{huge:.0} {5.0e-324:e}");
+	io.println(f"{2.5:.0} {3.5:.0} {0.125:.2f} {-0.4:.0} {1.0:.0e}");
+	io.println(f"[{2.5:012.3}] [{-2.5:012.3}] [{-2.5:^12.3}] [{2.5:e}]");
+	io.println(f"{lowest} {lowest:b} {wide:x} {-1:x} [{-7:05}] [{-7:^5}]");
+	io.println(f"[{e:5}] [{e:>5}] [{e:^6}] [{e:2}] [{n_of(e):3}]");
+	io.println(f"{'a'}{'\u{e9}'}{'\u{20ac}'}{'\u{1f600}'} {true} {false}");
+
+	let zeros = text.format(f"{0.5:.1100}");
+	let small = text.format(f"[{-0.5:1110.1100e}]");
+	io.println(f"{zeros.len} {zeros[1101] == 48} {small.len} {small[1108]}");
+	free(zeros.ptr);
+	free(small.ptr);
+
+	let empty = "";
+	let run = text.format(f"[{7:0300}{empty:100}{e:>50}]");
+	io.println(run);
+	io.println(f"{run.len}");
+	free(run.ptr);
+
+	let b = text.Builder.new();
+	b.add(f"{1} and ");
+	b.add("two");
+	b.add(f" {b.len()} {grow(&b)}>");
+	b.write(b" bytes");
+	io.println(b.text());
+
+	let s = Small { };
+	let f = fn(t: lang.Format) { t.write(&s); };
+	f(f"{12}{345}{6}");
+	io.println(f"{s.lost} lost");
+	refused(3) catch why { io.println(why.message); };
+	let blank = text.format("");
+	io.println(f"[{blank}] {blank.len}");
+	free(blank.ptr);
+	return 0;
+}
+
+fn n_of(s: str) -> int
+{
+	return text.char_count(s);
+}

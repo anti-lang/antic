@@ -1,0 +1,14 @@
+//! A `str` in the place of an `f"..."` against an `anti.lang` whose `Format`
+//! has no `held`, as a library file of another version would give it.
+
+import anti.lang;
+
+fn show(f: lang.Format)
+{
+}
+
+fn main() -> int
+{
+	show("a");
+	return 0;
+}

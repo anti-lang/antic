@@ -3,6 +3,7 @@
    a type with `none`, the forms of a function value, iteration, casts,
    interpolation and the dispatch over the kinds of an expression. */
 
+#include <inttypes.h>
 #include <math.h>
 #include <stdint.h>
 #include <string.h>
@@ -443,6 +444,9 @@ static void to_interface(struct checker *c, struct expr *e, struct type *to)
 
 /* Whether e, a value of type got, stands where the context expects
    expected. A value that does not is reported. */
+static bool format_of_text(struct checker *c, struct expr *e,
+                           struct type *format);
+
 bool sema_require(struct checker *c, struct expr *e, struct type *got,
                   struct type *expected)
 {
@@ -472,6 +476,9 @@ bool sema_require(struct checker *c, struct expr *e, struct type *got,
     }
     if (got == expected) {
         return true;
+    }
+    if (got->kind == TYPE_STR && types_is_format(expected)) {
+        return format_of_text(c, e, expected);
     }
     /* A match of a literal is a plain match, and a `?Match` of a literal
        a plain `?Match`, since all of them have one layout. */
@@ -1189,21 +1196,21 @@ static struct type *check_cast(struct checker *c, struct expr *e)
 
 /* Interpolation */
 
-/* DESIGN: an `f"..."` is checked as the calls it makes on a local
-   `anti.text.Builder`: `new` makes it, `append` writes each text, one
-   `append_*` of the value's type writes each `{expr}` and `take` gives
-   the `str`. The checker writes those calls as nodes and checks them as
-   it checks any call, so the functions are found, and their arguments
-   converted, by the rules a program's own call follows. The names they
-   use cannot be written in a program: `<text>` is the module, `<builder>`
-   the local and `<value>` the value of one `{expr}`, which is checked
-   once and bound to that local. Each lives in a scope of its own. The
-   module that writes the literal imports `anti.text`. */
-static const struct name hidden_module = {"<text>", 6};
-
-static const struct name hidden_builder = {"<builder>", 9};
+/* DESIGN: an `f"..."` is an anonymous function `fn(out: *Sink)` that
+   captures what its expressions name, by W-1 and W-3 of docs/v2-spec.md. Its
+   two words are read as the struct `anti.lang.Format`, so every rule of a
+   closure holds for it: the code runs each time the value is written, the
+   context lies in the frame, and nothing is allocated. The body holds one
+   node, the parts of the literal, with a call of a private function of
+   `Format` for each text and each `{expr}`. The names it uses cannot be
+   written in a program: `<out>` is the sink and `<value>` the value of one
+   `{expr}`, which is checked once and bound to that local. Each `<value>`
+   lives in a scope of its own. */
+static const struct name hidden_out = {"<out>", 5};
 
 const struct name sema_hidden_value = {"<value>", 7};
+
+static const struct name format_module = {LANG_MODULE, sizeof LANG_MODULE - 1};
 
 /* The name of the literal in a message. */
 const char *sema_format_name(const struct expr *e)
@@ -1242,16 +1249,6 @@ static struct expr *format_call(struct checker *c, struct expr *callee,
     return e;
 }
 
-/* A call of function name of `anti.text.Builder` on the local builder. */
-static struct expr *builder_call(struct checker *c, struct pos pos,
-                                 const char *name, struct expr **args,
-                                 size_t count)
-{
-    return format_call(
-        c, format_field(c, format_word(c, pos, &hidden_builder), name), args,
-        count);
-}
-
 static struct expr *format_number(struct checker *c, struct pos pos,
                                   int64_t value)
 {
@@ -1273,19 +1270,6 @@ static struct expr *format_truth(struct checker *c, struct pos pos, bool value)
     struct expr *e = sema_new_node(c, EXPR_BOOL, pos);
     e->as.boolean = value;
     return e;
-}
-
-/* `<text>.Align.<name>`. */
-static struct expr *format_align(struct checker *c, struct pos pos,
-                                 char align, const char *fallback)
-{
-    const char *name = align == '<'   ? TEXT_ALIGN_LEFT
-                       : align == '>' ? TEXT_ALIGN_RIGHT
-                       : align == '^' ? TEXT_ALIGN_CENTER
-                                      : fallback;
-    return format_field(
-        c, format_field(c, format_word(c, pos, &hidden_module), TEXT_ALIGN),
-        name);
 }
 
 /* `<value> as T`, for T a type name. */
@@ -1312,32 +1296,140 @@ static bool format_object(const struct type *t)
             t->element->kind == TYPE_CLASS);
 }
 
-/* The call that appends `<value>`, of type t, with the format
-   specification of part, or NULL after an error. An integer goes to
-   `append_int` or `append_uint` as an `int` or a `u64`, a float to
-   `append_float` or `append_f32`, and a `bool`, a `char` and a `str` to
-   their own. An object is written by its `to_text`. Every argument is
-   given, so the defaults of the functions stay out of the literal. */
+/* The function name of `anti.lang.Format` that takes count arguments, the
+   sink first, or NULL after an error at pos. */
+static struct symbol *format_function(struct checker *c, struct pos pos,
+                                      const char *name, size_t count)
+{
+    static const struct name format = {LANG_FORMAT, sizeof LANG_FORMAT - 1};
+    const struct symbol *sym = sema_std_item(c, &format_module, &format, true);
+    struct name wanted;
+    const struct item *m;
+
+    wanted.text = name;
+    wanted.length = strlen(name);
+    m = sym != NULL ? sema_find_member(sym->type, &wanted) : NULL;
+    if (m == NULL || m->symbol == NULL || m->symbol->type == NULL ||
+        m->symbol->type->kind != TYPE_FN || m->has_self ||
+        m->symbol->type->param_count != count) {
+        sema_error_at(c, pos, "an `f\"...\"` calls `" LANG_MODULE "."
+                      LANG_FORMAT ".%s`, which this `" LANG_MODULE "` lacks",
+                      name);
+        return NULL;
+    }
+    return m->symbol;
+}
+
+/* The name of the function fn of `anti.lang.Format`, as the callee of a
+   call the checker writes. */
+static struct expr *format_callee(struct checker *c, struct pos pos,
+                                  struct symbol *fn)
+{
+    struct expr *e = sema_new_node(c, EXPR_NAME, pos);
+
+    e->as.name = fn->name;
+    e->symbol = fn;
+    e->type = fn->type;
+    return e;
+}
+
+/* The call `Format.name(<out>, args...)`, with each argument checked
+   against its parameter, or NULL after an error. The program names no
+   private function, so the callee is a node of its own and no name to look
+   up. */
+static struct expr *format_put(struct checker *c, struct pos pos,
+                               const char *name, struct expr **args,
+                               size_t count)
+{
+    struct symbol *fn = format_function(c, pos, name, count + 1);
+    struct expr **all;
+    struct expr *call;
+    size_t i;
+
+    if (fn == NULL) {
+        return NULL;
+    }
+    all = types_alloc_array(c->arena, count + 1, sizeof *all);
+    all[0] = format_word(c, pos, &hidden_out);
+    memcpy(all + 1, args, count * sizeof *args);
+    call = format_call(c, format_callee(c, pos, fn), all, count + 1);
+    for (i = 0; i <= count; i++) {
+        struct expr *arg = call->as.call.args[i];
+        struct type *want = fn->type->params[i];
+        if (!sema_require(c, arg, sema_check_expr(c, arg, want), want)) {
+            return NULL;
+        }
+    }
+    call->type = fn->type->result;
+    return call;
+}
+
+/* The sides of a field, in the order of the enum `Side` of
+   src/std/anti/lang.anti. */
+enum { SIDE_LEFT, SIDE_RIGHT, SIDE_CENTER };
+
+static struct expr *format_side(struct checker *c, struct pos pos, char align,
+                                int fallback)
+{
+    return format_number(c, pos, align == '<'   ? SIDE_LEFT
+                                 : align == '>' ? SIDE_RIGHT
+                                 : align == '^' ? SIDE_CENTER
+                                                : fallback);
+}
+
+/* The names of the enum t as one text, `<value>=<name>;` for each, which
+   `Format.name` reads. */
+static struct expr *enum_names(struct checker *c, struct pos pos,
+                               const struct type *t)
+{
+    struct expr *e = sema_new_node(c, EXPR_STRING, pos);
+    struct text names = {0};
+    char *kept;
+    size_t i;
+
+    for (i = 0; i < t->field_count; i++) {
+        text_appendf(&names, "%" PRId64 "=%.*s;", (int64_t)t->fields[i].number,
+                     (int)t->fields[i].name.length, t->fields[i].name.text);
+    }
+    kept = arena_alloc(c->arena, names.length + 1);
+    memcpy(kept, text_cstr(&names), names.length + 1);
+    e->as.text.bytes = kept;
+    e->as.text.length = names.length;
+    e->spelling = e->as.text;
+    text_free(&names);
+    return e;
+}
+
+/* The call that writes `<value>`, of type t, with the format specification
+   of part, or NULL after an error. An integer goes out as an `int` or a
+   `u64`, by its sign, and a float as an `f64` with the mark of an `f32`. */
 static struct expr *format_value_call(struct checker *c,
-                                      const struct expr *e,
                                       const struct format_part *part,
                                       struct type *t)
 {
     const struct format_spec *spec = &part->spec;
     struct pos pos = part->value->pos;
     struct expr *value = format_word(c, pos, &sema_hidden_value);
+    bool integer = types_is_integer(t);
     int64_t width = spec->width < 0 ? 0 : spec->width;
-    struct expr *args[6];
-    const char *name;
-    bool fits;
+    struct expr *args[7];
 
-    if (types_is_integer(t)) {
+    if (integer ? spec->precision >= 0 || spec->kind == 'e' ||
+                      spec->kind == 'f'
+        : types_is_float(t)
+            ? spec->kind != 0 && spec->kind != 'e' && spec->kind != 'f'
+        : t->kind == TYPE_STR
+            ? spec->kind != 0 || spec->precision >= 0 || spec->zero
+            : false) {
+        sema_error_at(c, part->pos, "unknown format `%.*s` for `%s`",
+                      (int)part->source.length, part->source.bytes, sema_tn(t));
+        return NULL;
+    }
+    if (integer) {
         /* A `c.wchar` has the signedness of `wchar_t` on the target, which
-           the back end gives `as int`, so it goes to `append_int` as the
-           `int` it holds, by T329 of docs/audit/tests-findings.md. */
+           the back end gives `as int`, so it goes out as the `int` it
+           holds, by T329 of docs/audit/tests-findings.md. */
         bool is_signed = types_is_signed(t) || t->kind == TYPE_CWCHAR;
-        fits = spec->precision < 0 && spec->kind != 'e' && spec->kind != 'f';
-        name = is_signed ? TEXT_APPEND_INT : TEXT_APPEND_UINT;
         args[0] = t->kind == TYPE_I64 || t->kind == TYPE_U64
                       ? value
                       : format_cast(c, value,
@@ -1350,54 +1442,69 @@ static struct expr *format_value_call(struct checker *c,
                                                                        : 10);
         args[2] = format_truth(c, pos, spec->kind == 'X');
         args[3] = format_number(c, pos, width);
-        args[4] = format_align(c, pos, spec->align, TEXT_ALIGN_RIGHT);
+        args[4] = format_side(c, pos, spec->align, SIDE_RIGHT);
         args[5] = format_truth(c, pos, spec->zero);
-    } else if (types_is_float(t)) {
-        fits = spec->kind == 0 || spec->kind == 'e' || spec->kind == 'f';
-        name = t->kind == TYPE_F32 ? TEXT_APPEND_F32 : TEXT_APPEND_FLOAT;
-        args[0] = value;
-        args[1] = format_number(c, pos,
+        return format_put(c, pos, is_signed ? FORMAT_WHOLE : FORMAT_NATURAL,
+                          args, 6);
+    }
+    if (types_is_float(t)) {
+        args[0] = t->kind == TYPE_F64 ? value
+                                      : format_cast(c, value, TYPE_NAME_F64);
+        args[1] = format_truth(c, pos, t->kind == TYPE_F32);
+        args[2] = format_number(c, pos,
                                 spec->precision >= 0 ? spec->precision
                                 : spec->kind != 0    ? 6
                                                      : -1);
-        args[2] = format_truth(c, pos, spec->kind == 'e');
-        args[3] = format_number(c, pos, width);
-        args[4] = format_align(c, pos, spec->align, TEXT_ALIGN_RIGHT);
-        args[5] = format_truth(c, pos, spec->zero);
-    } else if (t->kind == TYPE_BOOL || t->kind == TYPE_CHAR ||
-               t->kind == TYPE_STR || format_object(t)) {
-        fits = spec->kind == 0 && spec->precision < 0 && !spec->zero;
-        name = t->kind == TYPE_BOOL   ? TEXT_APPEND_BOOL
-               : t->kind == TYPE_CHAR ? TEXT_APPEND_CHAR
-                                      : TEXT_APPEND_TEXT;
-        args[0] = format_object(t)
-                      ? format_call(c, format_field(c, value, ROOT_TO_TEXT),
-                                    NULL, 0)
-                      : value;
+        args[3] = format_truth(c, pos, spec->kind == 'e');
+        args[4] = format_number(c, pos, width);
+        args[5] = format_side(c, pos, spec->align, SIDE_RIGHT);
+        args[6] = format_truth(c, pos, spec->zero);
+        return format_put(c, pos, FORMAT_REAL, args, 7);
+    }
+    if (t->kind != TYPE_STR &&
+        (spec->align != 0 || spec->zero || spec->width >= 0 ||
+         spec->precision >= 0 || spec->kind != 0)) {
+        sema_error_at(c, part->pos, "a format specification stands on a "
+                      "number or a `str`, and this is a `%s`", sema_tn(t));
+        return NULL;
+    }
+    args[0] = value;
+    if (t->kind == TYPE_STR) {
+        if (width == 0) {
+            return format_put(c, pos, FORMAT_TEXT, args, 1);
+        }
         args[1] = format_number(c, pos, width);
-        args[2] = format_align(c, pos, spec->align, TEXT_ALIGN_LEFT);
-    } else {
-        sema_error_at(c, pos, "%s cannot write a `%s`", sema_format_name(e),
-                      sema_tn(t));
-        return NULL;
+        args[2] = format_side(c, pos, spec->align, SIDE_LEFT);
+        return format_put(c, pos, FORMAT_FIELD, args, 3);
     }
-    if (!fits) {
-        sema_error_at(c, part->pos, "unknown format `%.*s` for `%s`",
-                      (int)part->source.length, part->source.bytes, sema_tn(t));
-        return NULL;
+    if (t->kind == TYPE_BOOL || t->kind == TYPE_CHAR) {
+        return format_put(c, pos, t->kind == TYPE_BOOL ? FORMAT_TRUTH
+                                                       : FORMAT_LETTER,
+                          args, 1);
     }
-    return builder_call(c, pos, name, args,
-                        types_is_integer(t) || types_is_float(t) ? 6 : 3);
+    if (t->kind == TYPE_ENUM) {
+        args[0] = format_cast(c, value, TYPE_NAME_INT);
+        args[1] = enum_names(c, pos, t);
+        return format_put(c, pos, FORMAT_NAME, args, 2);
+    }
+    /* DESIGN: an object gives its text as a `str` until step B11 gives
+       `Object.to_text` the sink of W-5, which needs the interface pointers
+       of step B6. */
+    if (format_object(t)) {
+        args[0] = format_call(c, format_field(c, value, ROOT_TO_TEXT), NULL,
+                              0);
+        return format_put(c, pos, FORMAT_TEXT, args, 1);
+    }
+    sema_error_at(c, pos, "`%s` does not meet `" LANG_TEXT "`", sema_tn(t));
+    return NULL;
 }
 
 /* Check the value of one `{expr}`, bind it to `<value>` in a scope of
-   its own, and check the call that appends it. */
-static bool check_format_value(struct checker *c, const struct expr *e,
-                               struct format_part *part)
+   its own, and check the call that writes it. */
+static bool check_format_value(struct checker *c, struct format_part *part)
 {
     struct type *t = sema_check_expr(c, part->value, NULL);
     struct scope scope;
-    bool ok;
 
     if (sema_is_error(t)) {
         return false;
@@ -1407,94 +1514,159 @@ static bool check_format_value(struct checker *c, const struct expr *e,
                                part->value->pos,
                                "`%.*s` is already declared");
     part->bound->type = t;
-    part->value_call = format_value_call(c, e, part, t);
-    ok = part->value_call != NULL &&
-         !sema_is_error(sema_check_expr(c, part->value_call, NULL));
+    part->value_call = format_value_call(c, part, t);
     sema_leave_scope(c, &scope);
-    return ok;
+    return part->value_call != NULL;
 }
 
-/* Whether the class `anti.text.Builder` has every function an `f"..."`
-   calls. A library of another version may lack one, and the message then
-   names it rather than the name only the checker writes. */
-static bool format_api(struct checker *c, const struct expr *e,
-                       const struct type *builder)
+/* The parts of an `f"..."`, the body of its anonymous function. */
+static struct type *check_format_body(struct checker *c, struct expr *e)
 {
-    static const char *const names[] = {
-        TEXT_NEW, TEXT_APPEND, TEXT_APPEND_INT, TEXT_APPEND_UINT,
-        TEXT_APPEND_FLOAT, TEXT_APPEND_F32, TEXT_APPEND_BOOL,
-        TEXT_APPEND_CHAR, TEXT_APPEND_TEXT, TEXT_TAKE
-    };
-    size_t count = sizeof names / sizeof names[0];
+    bool ok = true;
     size_t i;
 
-    for (i = 0; i < count; i++) {
-        struct name name;
-        name.text = names[i];
-        name.length = strlen(names[i]);
-        if (sema_find_member(builder, &name) == NULL) {
-            sema_error_at(c, e->pos, "%s calls `" TEXT_MODULE "." TEXT_BUILDER
-                          ".%s`, which this `" TEXT_MODULE "` lacks",
-                          sema_format_name(e), names[i]);
-            return false;
-        }
-    }
-    return true;
-}
-
-static struct type *check_format(struct checker *c, struct expr *e)
-{
-    static const struct name module = {TEXT_MODULE, sizeof TEXT_MODULE - 1};
-    static const struct name class_name = {TEXT_BUILDER,
-                                           sizeof TEXT_BUILDER - 1};
-    struct symbol *builder = sema_std_item(c, &module, &class_name, false);
-    struct scope scope;
-    struct symbol *home;
-    struct expr *new_callee;
-    bool ok;
-    size_t i;
-
-    if (builder == NULL || builder->type->kind != TYPE_CLASS) {
-        sema_error_at(c, e->pos, "%s builds its text with `" TEXT_MODULE "."
-                      TEXT_BUILDER "`, so the module imports `" TEXT_MODULE "`",
-                      sema_format_name(e));
-        return sema_builtin(c, TYPE_ERROR);
-    }
-    if (!format_api(c, e, builder->type)) {
-        return sema_builtin(c, TYPE_ERROR);
-    }
-    sema_enter_scope(c, &scope);
-    home = sema_declare(c, SYMBOL_MODULE, &hidden_module, e->pos,
-                        "`%.*s` is already declared");
-    home->home = sema_find_library(c, &module);
-    e->as.format.builder = sema_declare(c, SYMBOL_LOCAL, &hidden_builder,
-                                        e->pos,
-                                        "`%.*s` is already declared");
-    e->as.format.builder->type = builder->type;
-    new_callee = format_field(
-        c, format_field(c, format_word(c, e->pos, &hidden_module),
-                        TEXT_BUILDER),
-        TEXT_NEW);
-    e->as.format.start = format_call(c, new_callee, NULL, 0);
-    ok = !sema_is_error(sema_check_expr(c, e->as.format.start, NULL));
     for (i = 0; i < e->as.format.count; i++) {
         struct format_part *part = &e->as.format.parts[i];
         if (part->text.length > 0) {
             struct expr *text = sema_new_node(c, EXPR_STRING, part->pos);
             text->as.text = part->text;
             text->spelling = part->text;
-            part->text_call = builder_call(c, part->pos, TEXT_APPEND, &text, 1);
-            ok = !sema_is_error(sema_check_expr(c, part->text_call,
-                                                NULL)) && ok;
+            part->text_call = format_put(c, part->pos, FORMAT_TEXT, &text, 1);
+            ok = part->text_call != NULL && ok;
         }
         if (part->value != NULL) {
-            ok = check_format_value(c, e, part) && ok;
+            ok = check_format_value(c, part) && ok;
         }
     }
-    e->as.format.take = builder_call(c, e->pos, TEXT_TAKE, NULL, 0);
-    ok = !sema_is_error(sema_check_expr(c, e->as.format.take, NULL)) && ok;
-    sema_leave_scope(c, &scope);
-    return ok ? sema_builtin(c, TYPE_STR) : sema_builtin(c, TYPE_ERROR);
+    return ok ? sema_builtin(c, TYPE_VOID) : sema_builtin(c, TYPE_ERROR);
+}
+
+/* The anonymous function `fn(<out>) { parts }` of the literal e, whose
+   parts move into the node of its body. */
+static struct expr *format_closure(struct checker *c, struct expr *e)
+{
+    struct expr *closure = sema_new_node(c, EXPR_FN, e->pos);
+    struct expr *body = sema_new_node(c, EXPR_FORMAT, e->pos);
+    struct item *it = arena_alloc(c->arena, sizeof *it);
+    struct stmt *s = arena_alloc(c->arena, sizeof *s);
+
+    body->as.format = e->as.format;
+    body->as.format.body = true;
+    body->spelling = e->spelling;
+    e->as.format.parts = NULL;
+    e->as.format.count = 0;
+    s->kind = STMT_EXPR;
+    s->pos = e->pos;
+    s->as.expr = body;
+    it->kind = ITEM_FN;
+    it->pos = e->pos;
+    it->name_pos = e->pos;
+    it->name.text = "fn";
+    it->name.length = 2;
+    it->is_format = true;
+    it->param_count = 1;
+    it->params = types_alloc_array(c->arena, 1, sizeof *it->params);
+    it->params[0].name = hidden_out;
+    it->params[0].pos = e->pos;
+    it->body = arena_alloc(c->arena, sizeof *it->body);
+    it->body->pos = e->pos;
+    it->body->end = e->pos;
+    it->body->stmts = types_alloc_array(c->arena, 1, sizeof *it->body->stmts);
+    it->body->stmts[0] = s;
+    it->body->count = 1;
+    closure->as.fn = it;
+    return closure;
+}
+
+/* DESIGN: an `f"..."` outside the place of a `Format` gives heap text, as it
+   did before step L2, through a call of `anti.text.format`. The checker
+   writes it until the programs of tests/ call `text.format` themselves.
+   W-1 then refuses the literal there. */
+static struct type *check_format_text(struct checker *c, struct expr *e)
+{
+    static const struct name module = {TEXT_MODULE, sizeof TEXT_MODULE - 1};
+    struct symbol *fn;
+    struct expr *literal;
+    struct expr *callee;
+
+    if (c->ctx.function == NULL) {
+        sema_error_at(c, e->pos, "%s is not a constant expression",
+                      sema_format_name(e));
+        return sema_builtin(c, TYPE_ERROR);
+    }
+    if (sema_find_library(c, &module) == NULL) {
+        sema_error_at(c, e->pos, "an `f\"...\"` stands as an argument at a "
+                      "parameter of type `" LANG_FORMAT "`");
+        return sema_builtin(c, TYPE_ERROR);
+    }
+    fn = sema_std_function(c, e->pos, "an `f\"...\"` calls", &module,
+                           TEXT_FORMAT, 1);
+    if (fn == NULL || !types_is_format(fn->type->params[0])) {
+        return sema_builtin(c, TYPE_ERROR);
+    }
+    literal = arena_alloc(c->arena, sizeof *literal);
+    *literal = *e;
+    callee = format_callee(c, e->pos, fn);
+    if (sema_is_error(sema_check_expr(c, literal, fn->type->params[0]))) {
+        return sema_builtin(c, TYPE_ERROR);
+    }
+    *e = *format_call(c, callee, &literal, 1);
+    e->type = fn->type->result;
+    return e->type;
+}
+
+/* The type of an `f"..."` where the program expects expected. */
+static struct type *check_format(struct checker *c, struct expr *e,
+                                 struct type *expected)
+{
+    const struct symbol *held;
+    struct type *form;
+    struct type *got;
+
+    if (e->as.format.body) {
+        return check_format_body(c, e);
+    }
+    if (expected == NULL || !types_is_format(expected)) {
+        return check_format_text(c, e);
+    }
+    /* The code takes the sink first, as every function of `Format` that
+       writes a part does. The closure takes the sink and finds its
+       context. */
+    held = format_function(c, e->pos, FORMAT_HELD, 2);
+    if (held == NULL) {
+        return sema_builtin(c, TYPE_ERROR);
+    }
+    form = types_fn_form(c->types,
+                         types_fn(c->types, held->type->params, 1,
+                                  sema_builtin(c, TYPE_VOID)),
+                         true);
+    e->as.format.closure = format_closure(c, e);
+    got = sema_check_expr(c, e->as.format.closure, form);
+    return sema_require(c, e->as.format.closure, got, form)
+               ? expected
+               : sema_builtin(c, TYPE_ERROR);
+}
+
+/* Make the `str` e the format value of its bytes. The `str` is computed
+   where the argument stands, once, and `Format.held` writes it. */
+static bool format_of_text(struct checker *c, struct expr *e,
+                           struct type *format)
+{
+    struct symbol *held = format_function(c, e->pos, FORMAT_HELD, 2);
+    struct expr *text;
+
+    if (held == NULL) {
+        return false;
+    }
+    text = arena_alloc(c->arena, sizeof *text);
+    *text = *e;
+    memset(e, 0, sizeof *e);
+    e->kind = EXPR_FORMAT;
+    e->pos = text->pos;
+    e->type = format;
+    e->as.format.text = text;
+    e->as.format.writer = format_callee(c, text->pos, held);
+    return true;
 }
 
 /* The kinds of an expression */
@@ -1620,11 +1792,13 @@ static struct type *check_name(struct checker *c, struct expr *e)
         }
     }
     /* A closure may run after the variable has changed, so a
-       captured variable keeps its declared type. The name of an
+       captured variable keeps its declared type. The parts of an
+       `f"..."` run while the call it stands in does, so they read what
+       the check before the call proved. The name of an
        `if let` that its block never assigns holds its value
        wherever the block reaches. */
     if (sym->type != NULL && types_is_nullable(sym->type) &&
-        (sym->frame == c->ctx.function || sym->steady)) {
+        (sema_reads_in_place(c, sym) || sym->steady)) {
         struct type *proved = sema_narrowed_type(c, sym);
         if (proved != NULL) {
             return proved;
@@ -1738,6 +1912,11 @@ static struct type *check_struct_lit(struct checker *c, struct expr *e,
     }
     if (sema_is_error(t)) {
         return t;
+    }
+    if (types_is_format(t)) {
+        sema_error_at(c, e->pos, "an `f\"...\"` or a `str` makes a `"
+                      LANG_FORMAT "`, and no literal does");
+        return sema_builtin(c, TYPE_ERROR);
     }
     /* A type parameter is stored, copied, passed on and measured
        alone, and its fields are those of each argument, so no body
@@ -1952,7 +2131,19 @@ static struct type *check_expr_inner(struct checker *c, struct expr *e,
         }
         return sema_builtin(c, TYPE_ERROR);
     case EXPR_NAME:
-        return check_name(c, e);
+        t = check_name(c, e);
+        /* W-2: a parameter of type `Format` is an argument again or the
+           value `write` is called on, and stands nowhere else. */
+        if (types_is_format(t) && c->format_written != e &&
+            (expected == NULL || !types_is_format(expected))) {
+            sema_error_at(c, e->pos, "`%.*s` is a `" LANG_FORMAT "`, which is "
+                          "passed on as an argument or written with "
+                          "`%.*s.write(out)`", (int)e->as.name.length,
+                          e->as.name.text, (int)e->as.name.length,
+                          e->as.name.text);
+            return sema_builtin(c, TYPE_ERROR);
+        }
+        return t;
     case EXPR_UNARY:
         return check_unary(c, e, expected);
     case EXPR_FN:
@@ -1972,7 +2163,7 @@ static struct type *check_expr_inner(struct checker *c, struct expr *e,
         t = sema_location_type(c, e->pos);
         return t != NULL ? t : sema_builtin(c, TYPE_ERROR);
     case EXPR_FORMAT:
-        return check_format(c, e);
+        return check_format(c, e, expected);
     case EXPR_PATTERN:
         return sema_check_pattern(c, e, expected);
     case EXPR_INDEX:

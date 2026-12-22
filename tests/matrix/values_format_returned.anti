@@ -1,0 +1,13 @@
+//! A `Format` parameter as a result. [W-2]
+
+import anti.lang;
+
+fn show(f: lang.Format) -> str
+{
+	return f;
+}
+
+fn main() -> int
+{
+	return show("a").len;
+}

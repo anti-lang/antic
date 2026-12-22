@@ -960,18 +960,18 @@ struct symbol *sema_error_maker(struct checker *c, struct pos pos)
 }
 
 /* DESIGN: R017 of "Answers of 2026-10-18". `fail` with a `str` that is
-   no literal builds an error that owns its text. `of_text` takes over the
-   memory of an `f"..."`, which was made for the error, and `of_copy`
-   copies any other text, whose bytes the program may free or change. Both
-   give code 0, as `fail "text"` does. */
+   no literal builds an error that owns its text. `of_format` writes an
+   `f"..."` into memory of the error, and `of_copy` copies any other text,
+   whose bytes the program may free or change. Both give code 0, as `fail
+   "text"` does. */
 struct symbol *sema_error_text_maker(struct checker *c, struct pos pos,
-                                     bool takes)
+                                     bool format)
 {
-    static const struct name of_text = {LANG_ERROR_OF_TEXT,
-                                        sizeof LANG_ERROR_OF_TEXT - 1};
+    static const struct name of_format = {LANG_ERROR_OF_FORMAT,
+                                          sizeof LANG_ERROR_OF_FORMAT - 1};
     static const struct name of_copy = {LANG_ERROR_OF_COPY,
                                         sizeof LANG_ERROR_OF_COPY - 1};
-    const struct name *maker = takes ? &of_text : &of_copy;
+    const struct name *maker = format ? &of_format : &of_copy;
     struct type *t = sema_error_class(c, pos);
     const struct item *m = t != NULL ? sema_find_member(t, maker) : NULL;
 
@@ -1478,6 +1478,10 @@ struct type *sema_check_call(struct checker *c, struct expr *e,
     g.prechecked = types_alloc_array(c->arena, e->as.call.arg_count + 2,
                                      sizeof *g.prechecked);
     c->callee = callee;
+    if (callee->kind == EXPR_FIELD &&
+        sema_name_is(&callee->as.field.name, "write")) {
+        c->format_written = callee->as.field.base;
+    }
     t = check_call(c, e, expected, &g);
     c->callee = saved;
     return t;

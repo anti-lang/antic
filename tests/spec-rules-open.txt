@@ -132,13 +132,8 @@ R-7
 
 # Format values, Sink and Text
 W-1
-W-2
-W-3
 W-4
 W-5
-W-6
-W-7
-W-8
 
 # JSON save and load
 J-1
@@ -169,7 +164,6 @@ LIB-4
 LIB-5
 
 # Core modules
-LIB-6
 LIB-7
 LIB-8
 LIB-9

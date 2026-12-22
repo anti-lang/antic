@@ -446,9 +446,10 @@ endfunction()
 #   TIMEOUT <s>      the seconds the program may run. One that runs longer
 #                    is stopped, and its status is then no number
 #   IN <dir>         the directory the program runs in
+#   INPUT <file>     the standard input of the program
 function(program_expect label)
     cmake_parse_arguments(PARSE_ARGV 1 arg "ABORTS;ANY_OUT;ANY_ERR"
-        "STATUS;OUT;OUT_FILE;OUT_MATCH;ERR;ERR_FILE;ERR_MATCH;EXPECTED;TIMEOUT;IN"
+        "STATUS;OUT;OUT_FILE;OUT_MATCH;ERR;ERR_FILE;ERR_MATCH;EXPECTED;TIMEOUT;IN;INPUT"
         "COMMAND")
     set(limit "")
     if(DEFINED arg_TIMEOUT)
@@ -456,6 +457,9 @@ function(program_expect label)
     endif()
     if(DEFINED arg_IN)
         list(APPEND limit WORKING_DIRECTORY "${arg_IN}")
+    endif()
+    if(DEFINED arg_INPUT)
+        list(APPEND limit INPUT_FILE "${arg_INPUT}")
     endif()
     set(skip_OUT 0)
     set(skip_ERR 0)

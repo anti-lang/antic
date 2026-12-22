@@ -387,3 +387,21 @@ each, until Eddie reviews them.
   may not is refused for every pointer, with "cannot convert `?*Derived` to `*Base`,
   since it may be `none`, take the pointer with `if let`". The rules name no
   conversion there, and `*T` never holds `none`.
+- `[provisional]` `W-1`, `S-14`: inside an `f"..."` a name keeps the type that a
+  test around the literal gave it, as `if p != none { io.println(f"{*p}"); }`
+  needs. Reason: `W-3` ends the value with its statement, so no assignment comes
+  between the test and the read, which is why a closure loses the type.
+- `[provisional]` `W-1`, `F-2`: a parameter of type `Format` takes no default.
+  Reason: `F-2` asks for a constant expression, and a `Format` reads its frame.
+- `[provisional]` `W-6`: an enum value that has no name, as a cast makes one,
+  writes its number. Of two names of one value the first is written.
+  Reason: the rule names the value by its name alone.
+- `[provisional]` `W-7`: `0` beside an alignment, and `0` without a width, stay
+  refused. Reason: the rule keeps the form of v1, which refuses both.
+- `[provisional]` `LIB-6`: the four functions that print collect up to 256 bytes
+  of their text in their frame. A line that fits reaches the system in one
+  call. A longer one takes a call for each 256 bytes. `io.out()` writes at each
+  call. Reason: the rules allow no allocation and state no buffer.
+- `[provisional]` `LIB-6`: `read_line` takes a `\n` or a `\r\n` off the end of
+  the line and gives the bytes as they are, with no check that they are UTF-8.
+  Reason: the rule gives a `str` and names no failure but that of the system.

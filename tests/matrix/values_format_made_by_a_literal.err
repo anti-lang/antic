@@ -1,0 +1,1 @@
+values_format_made_by_a_literal.anti:9:7: error: an `f"..."` or a `str` makes a `Format`, and no literal does

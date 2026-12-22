@@ -566,6 +566,11 @@ bool types_is_lang_error(const struct type *t)
     return lang_item(t, TYPE_CLASS, LANG_ERROR);
 }
 
+bool types_is_format(const struct type *t)
+{
+    return lang_item(t, TYPE_STRUCT, LANG_FORMAT);
+}
+
 bool types_is_lang_cache(const struct type *owner,
                          const struct struct_field *f)
 {

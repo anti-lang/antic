@@ -1,14 +1,17 @@
 # Interpolation
 
 Choices made for `f"..."` and `rf"..."` in each pass. They describe the
-inside of the compiler. `docs/decisions.md` holds what a reader of the
-language or a user of the tools can observe, under "Interpolation".
+inside of the compiler. "Format values, Sink and Text" of `docs/v2-spec.md`
+holds the rules, `W-1` to `W-8`.
 
-- The lexer finds the quote that closes the literal first, then reads the content up to it. Each `{expr}` becomes a piece: the decoded text before it, the tokens of the expression ending in `TOKEN_EOF`, and the text after the colon as written. A second lexer over the same source, bounded by the closing quote, makes the tokens, so every token carries its position in the file. The literal is one `TOKEN_FORMAT` whose `value.format` holds the pieces.
+- The lexer finds the quote that closes the literal first, then reads the content up to it. Each `{expr}` becomes a piece of three parts. The first is the decoded text before it, and the second the tokens of the expression up to a `TOKEN_EOF`. The third is the text after the colon as written. A second lexer over the same source, bounded by the closing quote, makes the tokens, so every token carries its position in the file. The literal is one `TOKEN_FORMAT` whose `value.format` holds the pieces.
 - The parser reads the tokens of each piece with a parser of its own over them and reads the specification into `struct format_spec`. An unknown one is reported at the `{`, with the placeholder as written.
-- The parser takes nothing after the literal. An argument list there is a call of the `str` the literal gives, which the checker refuses as `` cannot call `str` ``.
-- The checker writes the calls of the literal as nodes and checks each one as a program's call: `<text>.Builder.new()`, `<builder>.append("...")` for each text, one `append_*` on `<value>` for each value, and `<builder>.take()`. The three names cannot be written in a program. Each stands in a scope of its own, so a literal inside a literal has its own. A value is checked once, before its call, and bound to `<value>`.
-- Lowering gives the builder a slot of the frame, builds `new()` into it, and then lowers the calls in order. Each value is lowered right before its call, and `<value>` takes its temporary, or its address for an aggregate. The literal is the `str` that `take()` gives.
-- A value inside an `{expr}` that leaves on an error, as `try f()` does, leaves the bytes collected so far unfreed.
-- `anti.text` writes an integer in Anti and a float through `anti_rt_builder_float` of `src/rt/text.c`, which finds every digit of the exact value with integers and never asks the C library, so every target writes the same text. A tie rounds to the even digit. `anti_rt_builder_fill` widens a field in place after the value is written.
-- The test `program_format_strings` runs every form, `std_format` calls the functions of `Builder` directly, the unit tests of the lexer read the pieces, and the listings `format_literal`, `format_spec`, `format_types` and `format_no_import` hold the messages.
+- The parser takes nothing after the literal. An argument list there is a call of the literal, which the checker refuses.
+- `anti.lang.Format` is a struct of two words, a function and its context, with the layout of a closure pair. The checker turns a literal at a parameter of that type into an anonymous function that takes a sink and writes the parts. It captures the variables the parts read as every closure does, so a value is read when the literal is written.
+- Inside the literal a name keeps the type that a test around the literal gave it, where a closure would take the declared type. The literal runs before the statement that holds it ends, so nothing between assigns the name.
+- The checker writes one call for each value: `whole`, `natural`, `real`, `truth`, `letter`, `field` or `name` of `Format`, and `text` for the bytes between. A program cannot call them, since they are private. The value is bound to `<value>` and checked once.
+- A `str` at such a parameter becomes the function `Format.held` and the address of a copy of the `str` in the frame of the caller.
+- A literal that stands anywhere else becomes the argument of `anti.text.format`, whose text the program frees. This form leaves with the rewrite of the programs that use it, by `W-1`.
+- `Format` writes an integer in Anti and a float through `anti_rt_float_text` of `src/rt/text.c`, which finds every digit of the exact value with integers and never asks the C library, so every target writes the same text. A tie rounds to the even digit. No function of `Format` allocates.
+- `fail f"..."` calls the private `Error.of_format`, which writes the literal into a block that the error owns.
+- The test `program_format_strings` runs every form. `matrix_values_format_value` holds the uses of a parameter and that a print allocates nothing, `matrix_values_format_texts` what each type writes, and the `matrix_values_format_*_refused` tests the places a `Format` cannot stand.

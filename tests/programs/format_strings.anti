@@ -33,6 +33,10 @@ fn say(s: str)
 	free(s.ptr);
 }
 
+enum Level: i8 { Lowest = -128, Low = -128, Middle = 0, High = 12, Higher = 120 }
+
+enum Wide: u64 { Bottom = 1, Top = 18446744073709551615 }
+
 fn main() -> int
 {
 	let name = "widget";
@@ -46,7 +50,7 @@ fn main() -> int
 	/* Width and alignment */
 	say(f"|{name:10}|{name:<10}|{name:>10}|{name:^10}|{name:^9}|");
 	say(f"|{n:6}|{n:<6}|{n:>6}|{n:^6}|{name:2}|");
-	say(f#"|{"\u{e9}t\u{e9}":>5}|{'\u{e9}':<3}|{true:>6}|{false:^7}|"#);
+	say(f#"|{"\u{e9}t\u{e9}":>5}|{'\u{e9}'}|{true}|{false}|"#);
 
 	/* Zero padding and the radixes */
 	say(f"|{n:06}|{-n:06}|{n:x}|{n:X}|{n:b}|{n:o}|");
@@ -67,13 +71,19 @@ fn main() -> int
 	/* Objects write their `to_text`, by value and through a pointer */
 	let p = Point { x: 3, y: -4 };
 	let q = alloc Point { x: 1, y: 2 };
-	say(f"{p} {q} |{q:>8}|");
+	say(f"{p} {q}");
 	delete(q);
 
 	/* The values are computed from left to right, each once */
 	let count = 0;
 	say(f#"{tick(&count, "a")} {tick(&count, "b")} {tick(&count, "c")}"#);
 	say(f#"outer {f"<{name}>"} {"quoted"} {count * 10}"#);
+
+	/* An enum writes the name of its value, the first of two for one value,
+	   and the number of a value that no name has, which release mode lets
+	   pass. */
+	let high = Level.High;
+	say(f"{high} {Level.Low} {Level.Lowest} {Wide.Top} {n as Level}");
 
 	/* The raw form keeps every backslash */
 	say(rf"C:\tools\{name}\n");

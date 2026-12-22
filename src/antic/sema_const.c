@@ -1237,9 +1237,12 @@ bool sema_eval_const(struct checker *c, struct expr *e,
        It is a default of a parameter and never a constant. */
     case EXPR_HERE:
         return fail_const(c, e, "`here`");
-    /* The text is built at run time, into memory of its own. */
+    /* A format value is code and a context of the frame, and a `str` where
+       a `Format` is expected is one as well. */
     case EXPR_FORMAT:
-        return fail_const(c, e, sema_format_name(e));
+        return fail_const(c, e, e->as.format.text != NULL
+                                    ? "a `" LANG_FORMAT "`"
+                                    : sema_format_name(e));
     /* The pattern is compiled at start, into memory of the runtime. */
     case EXPR_PATTERN:
         return fail_const(c, e, "a pattern literal");

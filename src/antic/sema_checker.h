@@ -143,6 +143,9 @@ struct checker {
     /* The call of the expression statement checked now, whose value
        nothing takes, or NULL. */
     const struct expr *discarded;
+    /* The value that the call checked last calls `write` on, the one place
+       of a `Format` beside an argument, by W-2. */
+    const struct expr *format_written;
     /* The value of the `let` checked now, or NULL. A tuple literal there
        leaves a value of an abstract class to the `let`, which names its
        local as `let s = *sp;` does, by Q6 of "Answers of 2026-11-10". */
@@ -421,6 +424,9 @@ void sema_check_signatures(struct checker *c);
 void sema_check_link_names(struct checker *c, const struct link_name *names,
                            size_t count, const char *kind, const char *what);
 void sema_check_nesting(struct checker *c, struct type *t, struct pos pos);
+/* Whether what is checked now reads sym where its frame stands, itself or
+   through the function of an `f"..."`. */
+bool sema_reads_in_place(const struct checker *c, const struct symbol *sym);
 /* sema_expr.c */
 bool sema_is_place(const struct expr *e);
 /* Refuse the module variable name at pos in the body of a worker. Returns

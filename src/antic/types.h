@@ -389,6 +389,22 @@ struct type *types_object(struct types *types);
    that the compiler writes. */
 #define LANG_MODULE "anti.lang"
 #define LANG_OBJECT "Object"
+/* The interface a type meets to stand in an `f"..."`, and the value that
+   an `f"..."` is. */
+#define LANG_TEXT "Text"
+#define LANG_FORMAT "Format"
+/* DESIGN: the private functions of `Format` that write the parts of an
+   `f"..."`, defined here and nowhere else in antic. FORMAT_HELD is the code
+   of a `str` in the place of a literal. */
+#define FORMAT_HELD "held"
+#define FORMAT_TEXT "text"
+#define FORMAT_FIELD "field"
+#define FORMAT_WHOLE "whole"
+#define FORMAT_NATURAL "natural"
+#define FORMAT_REAL "real"
+#define FORMAT_TRUTH "truth"
+#define FORMAT_LETTER "letter"
+#define FORMAT_NAME "name"
 #define LANG_ERROR "Error"
 #define LANG_SOURCE_LOCATION "SourceLocation"
 #define LANG_STACK_TRACE "StackTrace"
@@ -396,8 +412,8 @@ struct type *types_object(struct types *types);
 #define LANG_ERROR_AT "at"
 #define LANG_ERROR_FRAMES "frames"
 #define LANG_ERROR_OWN_TEXT "own_copied_text"
-#define LANG_ERROR_OF_TEXT "of_text"
 #define LANG_ERROR_OF_COPY "of_copy"
+#define LANG_ERROR_OF_FORMAT "of_format"
 #define LANG_CACHE_TEXT "text_cache"
 #define LANG_CACHE_KEPT "kept"
 #define LANG_CACHE_NAMED "named"
@@ -512,26 +528,9 @@ struct type *types_object(struct types *types);
    the table of the runtime. */
 #define LANG_HANDLE "Handle"
 
-/* DESIGN: an `f"..."` builds its text with `anti.text.Builder`, which
-   the compiler knows by name, with the enum of its alignments and the
-   functions the literal calls. The names are defined here and nowhere
-   else. `to_text` of the root class writes an object. */
+/* `text.format` gives the text of an `f"..."` as heap text. */
 #define TEXT_MODULE "anti.text"
-#define TEXT_BUILDER "Builder"
-#define TEXT_NEW "new"
-#define TEXT_APPEND "append"
-#define TEXT_APPEND_INT "append_int"
-#define TEXT_APPEND_UINT "append_uint"
-#define TEXT_APPEND_FLOAT "append_float"
-#define TEXT_APPEND_F32 "append_f32"
-#define TEXT_APPEND_BOOL "append_bool"
-#define TEXT_APPEND_CHAR "append_char"
-#define TEXT_APPEND_TEXT "append_text"
-#define TEXT_TAKE "take"
-#define TEXT_ALIGN "Align"
-#define TEXT_ALIGN_LEFT "Left"
-#define TEXT_ALIGN_RIGHT "Right"
-#define TEXT_ALIGN_CENTER "Center"
+#define TEXT_FORMAT "format"
 /* A `switch` on a `str` compares the value with each arm by this
    function of the same module. */
 #define TEXT_EQUAL "equal"
@@ -553,6 +552,8 @@ struct type *types_object(struct types *types);
    Whether field f of the level owner of a class is one of them. */
 bool types_is_lang_cache(const struct type *owner,
                          const struct struct_field *f);
+/* Whether t is the struct `anti.lang.Format`, the type of an `f"..."`. */
+bool types_is_format(const struct type *t);
 /* Whether t is the class `anti.lang.Error` itself. */
 bool types_is_lang_error(const struct type *t);
 

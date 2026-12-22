@@ -441,20 +441,15 @@ static struct ir_operand lower_collect(struct lowerer *l, const struct expr *e)
     return result;
 }
 
-/* DESIGN: an `f"..."` is a local `anti.text.Builder` in a slot of the
-   frame, the calls the checker wrote on it, and the `str` its `take`
-   gives. Each value is bound to the local the checker declared for it
-   right before the call that appends it. The values are therefore
-   computed from left to right, each once, between the texts around
-   them. An aggregate is bound by its address, which the call reads at
-   once. */
-static struct ir_operand lower_format(struct lowerer *l, const struct expr *e)
+/* The parts of an `f"..."`, the body of its anonymous function. Each value
+   is bound to the local the checker declared for it right before the call
+   that writes it. The values are therefore computed from left to right,
+   each once, between the texts around them. An aggregate is bound by its
+   address, which the call reads at once. */
+static void lower_format_parts(struct lowerer *l, const struct expr *e)
 {
-    struct symbol *builder = e->as.format.builder;
     size_t i;
 
-    builder->ir = ir_entry_slot(l->f, lower_vtype_of(l, builder->type));
-    lower_build_into(l, e->as.format.start, lower_temp(l, builder->ir));
     for (i = 0; i < e->as.format.count; i++) {
         const struct format_part *part = &e->as.format.parts[i];
         struct ir_operand v;
@@ -473,7 +468,24 @@ static struct ir_operand lower_format(struct lowerer *l, const struct expr *e)
                      v);
         lower_expr(l, part->value_call);
     }
-    return lower_address(l, e->as.format.take);
+}
+
+/* DESIGN: a format value is the two words of a closure, which are the two
+   fields of `anti.lang.Format` in the same order. That of a literal is its
+   closure as it stands. That of a `str` is `Format.held` with the address of
+   a copy of the `str`, which lies in a slot of the frame, so a variable that
+   changes before the text is written leaves the text as it was. */
+static struct ir_operand lower_format(struct lowerer *l, const struct expr *e)
+{
+    struct ir_operand slot;
+
+    if (e->as.format.closure != NULL) {
+        return lower_expr(l, e->as.format.closure);
+    }
+    slot = lower_temp(l, ir_entry_slot(
+                             l->f, lower_vtype_of(l, e->as.format.text->type)));
+    lower_build_into(l, e->as.format.text, slot);
+    return lower_pair(l, e->type, lower_expr(l, e->as.format.writer), slot);
 }
 
 static struct ir_operand coalesce(struct lowerer *l, const struct expr *e);
@@ -1563,6 +1575,10 @@ static struct ir_operand lower_expr_value(struct lowerer *l,
         return ir_int_op(type, e->as.boolean);
     case EXPR_NONE:
         return ir_int_op(type, 0);
+    /* The body of the function of an `f"..."`, which has no value. */
+    case EXPR_FORMAT:
+        lower_format_parts(l, e);
+        return lower_none();
     case EXPR_FN:
         return lower_closure(l, e);
     case EXPR_NAME:

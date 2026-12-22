@@ -3,11 +3,12 @@
 //! A `str` holds UTF-8 bytes and their count. `from_c` makes one from a C
 //! string, and `equal` compares two by their bytes. `Builder` collects bytes
 //! and gives the `str` of what it collected. It writes numbers, truth values,
-//! characters and texts into fields of a width, which is what an `f"..."`
-//! calls. `parse_int` reads the integer a text spells and may fail. `to_bytes`
-//! copies a text into new bytes, and `to_text` copies bytes into a new text and
-//! fails when they are no valid UTF-8. `s.to_bytes()` and `data.to_text()` call
-//! them. Every other function of the module cannot fail.
+//! characters and texts into fields of a width. It is a `lang.Sink`, and `add`
+//! writes an `f"..."` into it. `format` gives the text of an `f"..."` in memory
+//! of its own. `parse_int` reads the integer a text spells and may fail.
+//! `to_bytes` copies a text into new bytes, and `to_text` copies bytes into a
+//! new text and fails when they are no valid UTF-8. `s.to_bytes()` and
+//! `data.to_text()` call them. Every other function of the module cannot fail.
 
 import anti.c;
 import anti.lang;
@@ -75,6 +76,16 @@ pub fn to_text(data: []byte) -> str may fail
 	return anti_rt_text_copy(data.ptr, data.len);
 }
 
+/// The text of `f` as heap text, which the program deletes.
+///
+/// Its bytes end with a NUL, and `free(s.ptr)` gives them back.
+pub fn format(f: lang.Format) -> str
+{
+	let b = Builder.new();
+	f.write(&b);
+	return b.take();
+}
+
 /// The number of bytes of `s`.
 pub fn byte_count(s: str) -> int
 {
@@ -113,11 +124,26 @@ pub class Builder
 	own room: ?*byte,
 	length: int = 0,
 	capacity: int = 0,
+	/* DESIGN: the interface stands after the three fields, whose places
+	   `src/rt/std.h` states. */
+	implements sink: lang.Sink,
 
 	/// An empty builder.
 	pub fn new() -> Builder
 	{
 		return Builder { room: none, length: 0, capacity: 0 };
+	}
+
+	/// Write the text of `f` to the end of the buffer.
+	pub fn add(self, f: lang.Format)
+	{
+		f.write(self);
+	}
+
+	/// Copy the bytes of `b` to the end of the buffer.
+	pub concrete fn write(self, b: []byte)
+	{
+		self.put(b.ptr, b.len);
 	}
 
 	/// Copy the bytes of `s` to the end of the buffer.

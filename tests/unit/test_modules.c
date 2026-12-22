@@ -321,7 +321,7 @@ static const char scale_source[] = "pub const SCALE: u64 = 6;\n"
 
 /* The library file of scale_source, byte by byte. */
 static const uint8_t scale_antl[] = {
-    'A', 'N', 'T', 'L', 148, 0, 0, 0,               /* magic, version */
+    'A', 'N', 'T', 'L', 149, 0, 0, 0,               /* magic, version */
     5, 0, 0, 0, 's', 'c', 'a', 'l', 'e',            /* package name */
     5, 0, 0, 0, '0', '.', '0', '.', '0',            /* package version */
     0, 0, 0, 0,                                     /* dependencies */
@@ -1635,9 +1635,9 @@ static void damaged_files(void)
     size_t n;
 
     memcpy(copy, scale_antl, sizeof copy);
-    copy[4] = 149;
+    copy[4] = 150;
     refuses_file(copy, sizeof copy,
-                 "has format version 149, and antic reads version 148");
+                 "has format version 150, and antic reads version 149");
     memcpy(copy, scale_antl, sizeof copy);
     copy[3] = 'X';
     refuses_file(copy, sizeof copy, "is not a library file");
@@ -6044,67 +6044,17 @@ static void damaged_class_records(void)
     }
 }
 
-/* The functions of `anti.text.Builder` that an `f"..."` calls, with empty
-   bodies, for the interpolation of ops_source. */
-static const char text_stub[] =
-    "pub enum Align: u8 { Left, Right, Center }\n"
-    "pub class Builder\n"
-    "{\n"
-    "    length: int = 0,\n"
-    "    pub fn new() -> Builder\n"
-    "    {\n"
-    "        return Builder { length: 0 };\n"
-    "    }\n"
-    "    pub fn append(self, s: str)\n"
-    "    {\n"
-    "    }\n"
-    "    pub fn append_int(self, value: int, radix: int = 10,\n"
-    "        upper: bool = false, width: int = 0,\n"
-    "        align: Align = Align.Right, zero: bool = false)\n"
-    "    {\n"
-    "    }\n"
-    "    pub fn append_uint(self, value: u64, radix: int = 10,\n"
-    "        upper: bool = false, width: int = 0,\n"
-    "        align: Align = Align.Right, zero: bool = false)\n"
-    "    {\n"
-    "    }\n"
-    "    pub fn append_float(self, value: f64, precision: int = -1,\n"
-    "        exponent: bool = false, width: int = 0,\n"
-    "        align: Align = Align.Right, zero: bool = false)\n"
-    "    {\n"
-    "    }\n"
-    "    pub fn append_f32(self, value: f32, precision: int = -1,\n"
-    "        exponent: bool = false, width: int = 0,\n"
-    "        align: Align = Align.Right, zero: bool = false)\n"
-    "    {\n"
-    "    }\n"
-    "    pub fn append_bool(self, value: bool, width: int = 0,\n"
-    "        align: Align = Align.Left)\n"
-    "    {\n"
-    "    }\n"
-    "    pub fn append_char(self, value: char, width: int = 0,\n"
-    "        align: Align = Align.Left)\n"
-    "    {\n"
-    "    }\n"
-    "    pub fn append_text(self, value: str, width: int = 0,\n"
-    "        align: Align = Align.Left)\n"
-    "    {\n"
-    "    }\n"
-    "    pub fn take(self) -> str\n"
-    "    {\n"
-    "        return \"\";\n"
-    "    }\n"
-    "}\n";
-
 /* The source of anti.lang, whose `Error` a function that may fail
-   gives. */
+   gives and whose `Format` an `f"..."` is. */
 static struct text lang_text;
 
 /* A generic `tree` whose body holds the records tree_source lacks: the
    handler of a call that can fail and an
    interpolation with an alignment and a kind. */
 static const char ops_source[] =
-    "import anti.text;\n"
+    "import anti.lang;\n"
+    "fn show(f: lang.Format) {\n"
+    "}\n"
     "fn tfail(k: int) -> int may fail {\n"
     "    return k;\n"
     "}\n"
@@ -6113,12 +6063,11 @@ static const char ops_source[] =
     "    let caught = tfail(n) catch {\n"
     "        return 0;\n"
     "    };\n"
-    "    let shown = f\"{n:>7x}\";\n"
-    "    free(shown.ptr);\n"
+    "    show(f\"{n:>7x}\");\n"
     "    return added + caught;\n"
     "}\n";
 
-/* Write the files of anti.lang, of anti.text and of the library of
+/* Write the files of anti.lang and of the library of
    ops_source with damage, in the order they read. */
 static bool build_ops(void (*damage)(struct damaged *), struct text *files)
 {
@@ -6127,8 +6076,7 @@ static bool build_ops(void (*damage)(struct damaged *), struct text *files)
 
     compilation_open(&s);
     ok = build_library(&s, "anti.lang", text_cstr(&lang_text), &files[0]) &&
-         build_library(&s, "anti.text", text_stub, &files[1]) &&
-         build_damaged(&s, "to", ops_source, damage, &files[2]);
+         build_damaged(&s, "to", ops_source, damage, &files[1]);
     compilation_close(&s);
     return ok;
 }
@@ -6138,32 +6086,32 @@ static bool build_ops(void (*damage)(struct damaged *), struct text *files)
 static bool ops_read(const struct text *files, size_t at, const void *value,
                      size_t count)
 {
-    struct text poked[3] = {{0}, {0}, {0}};
+    struct text poked[2] = {{0}, {0}};
     struct compilation s;
     struct ir_module program;
     char error[160] = "";
     bool ok;
     size_t i;
 
-    for (i = 0; i < 3; i++) {
+    for (i = 0; i < 2; i++) {
         text_append_bytes(&poked[i], files[i].data, files[i].length);
     }
-    if (at != SIZE_MAX && at + count <= poked[2].length) {
-        memcpy(poked[2].data + at, value, count);
+    if (at != SIZE_MAX && at + count <= poked[1].length) {
+        memcpy(poked[1].data + at, value, count);
     } else if (count > 0) {
         check_failures++;
         fprintf(stderr, "no place to poke at %zu\n", at);
     }
     compilation_open(&s);
     ir_module_init(&program, &s.arena, "main");
-    ok = read_in_order(&s, &program, poked, 3, error, sizeof error);
+    ok = read_in_order(&s, &program, poked, 2, error, sizeof error);
     if (!ok && strstr(error, "is damaged at byte") == NULL) {
         check_failures++;
         fprintf(stderr, "refused for another reason: %s\n", error);
     }
     ir_module_free(&program);
     compilation_close(&s);
-    for (i = 0; i < 3; i++) {
+    for (i = 0; i < 2; i++) {
         text_free(&poked[i]);
     }
     return ok;
@@ -6172,13 +6120,13 @@ static bool ops_read(const struct text *files, size_t at, const void *value,
 /* The library of ops_source written with damage reads, or is refused. */
 static void ops_file(void (*damage)(struct damaged *), bool reads)
 {
-    struct text files[3] = {{0}, {0}, {0}};
+    struct text files[2] = {{0}, {0}};
     size_t i;
 
     if (build_ops(damage, files)) {
         CHECK(ops_read(files, SIZE_MAX, NULL, 0) == reads);
     }
-    for (i = 0; i < 3; i++) {
+    for (i = 0; i < 2; i++) {
         text_free(&files[i]);
     }
 }
@@ -6291,25 +6239,57 @@ static void damaged_ops_bytes(void)
     static const uint8_t spec[] = {'>', 0, 7, 0, 0, 0, 0xff, 0xff, 0xff,
                                    0xff, 'x'};
     static const uint8_t wide = 200;
-    struct text files[3] = {{0}, {0}, {0}};
+    struct text files[2] = {{0}, {0}};
     size_t i;
 
     if (build_ops(NULL, files)) {
-        size_t at = bytes_at(&files[2], spec, sizeof spec);
+        size_t at = bytes_at(&files[1], spec, sizeof spec);
         CHECK(ops_read(files, SIZE_MAX, NULL, 0));
         CHECK(!ops_read(files, at, &wide, 1));
         CHECK(!ops_read(files, at == SIZE_MAX ? at : at + 10, &wide, 1));
     }
-    for (i = 0; i < 3; i++) {
+    for (i = 0; i < 2; i++) {
         text_free(&files[i]);
     }
+}
+
+/* The literal of `show(f"{n:>7x}")`, and the node of its parts. */
+static struct expr *tree_format(struct damaged *s)
+{
+    return tree_stmt(s, STMT_EXPR, 0)->as.expr->as.call.args[0];
+}
+
+static struct expr *format_parts(struct damaged *s)
+{
+    return tree_format(s)->as.format.closure->as.fn->body->stmts[0]->as.expr;
+}
+
+static void format_without_closure(struct damaged *s)
+{
+    tree_format(s)->as.format.closure = NULL;
+}
+
+static void format_with_text(struct damaged *s)
+{
+    tree_format(s)->as.format.text = tree_let(s, "added");
+}
+
+static void format_without_call(struct damaged *s)
+{
+    format_parts(s)->as.format.parts[0].value_call = NULL;
+}
+
+static void format_without_bound(struct damaged *s)
+{
+    format_parts(s)->as.format.parts[0].bound = NULL;
 }
 
 static void damaged_enums(void)
 {
     void (*const damages[])(struct damaged *) = {
-        expr_past_kinds, stmt_past_kinds, 
-        handler_past_kinds};
+        expr_past_kinds, stmt_past_kinds, handler_past_kinds,
+        format_without_closure, format_with_text, format_without_call,
+        format_without_bound};
     size_t i;
 
     tree_file(token_past_kinds, false);

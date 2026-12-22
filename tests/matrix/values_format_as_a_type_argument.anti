@@ -1,0 +1,13 @@
+//! A type argument that is a `Format`. [W-2]
+
+import anti.lang;
+
+fn count<T>(values: []T) -> int
+{
+	return values.len;
+}
+
+fn main() -> int
+{
+	return count<lang.Format>([]lang.Format { ptr: none, len: 0 });
+}

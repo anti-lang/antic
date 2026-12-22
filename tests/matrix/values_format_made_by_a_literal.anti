@@ -1,0 +1,11 @@
+//! A literal of the struct `Format`.
+
+import anti.lang;
+
+fn show(f: lang.Format) { }
+
+fn main() -> int
+{
+	show(lang.Format { });
+	return 0;
+}

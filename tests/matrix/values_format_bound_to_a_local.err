@@ -1,0 +1,1 @@
+values_format_bound_to_a_local.anti:7:13: error: `f` is a `Format`, which is passed on as an argument or written with `f.write(out)`

@@ -1,0 +1,13 @@
+//! An `anti.lang` whose `Format` has no function, as a library file of another
+//! version would give it. An `f"..."` and a `str` in its place call them.
+
+pub abstract class Sink
+{
+	pub abstract fn write(self, b: []byte);
+}
+
+pub struct Format
+{
+	code: fn(*Sink, ?*byte),
+	context: ?*byte,
+}

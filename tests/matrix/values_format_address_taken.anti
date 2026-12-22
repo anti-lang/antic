@@ -1,0 +1,14 @@
+//! The address of a `Format` parameter. [W-2]
+
+import anti.lang;
+
+fn show(f: lang.Format)
+{
+	let at = &f;
+}
+
+fn main() -> int
+{
+	show("a");
+	return 0;
+}

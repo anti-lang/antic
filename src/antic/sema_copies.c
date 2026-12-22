@@ -1080,9 +1080,9 @@ static void xformat(struct clone *cl, struct expr *n, const struct expr *e)
         n->as.format.parts[i].text_call = xe(cl, p->text_call);
         n->as.format.parts[i].value_call = xe(cl, p->value_call);
     }
-    n->as.format.builder = xsym(cl, e->as.format.builder);
-    n->as.format.start = xe(cl, e->as.format.start);
-    n->as.format.take = xe(cl, e->as.format.take);
+    n->as.format.closure = xe(cl, e->as.format.closure);
+    n->as.format.text = xe(cl, e->as.format.text);
+    n->as.format.writer = xe(cl, e->as.format.writer);
 }
 
 static struct expr *xe(struct clone *cl, struct expr *e)

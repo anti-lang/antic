@@ -124,14 +124,15 @@ static void walk_children(const struct ast_visitor *v, const struct expr *e)
         ast_walk_expr(v, e->as.object.from);
         return;
     case EXPR_FORMAT:
-        ast_walk_expr(v, e->as.format.start);
         for (i = 0; i < e->as.format.count; i++) {
             const struct format_part *p = &e->as.format.parts[i];
             ast_walk_expr(v, p->text_call);
             ast_walk_expr(v, p->value);
             ast_walk_expr(v, p->value_call);
         }
-        ast_walk_expr(v, e->as.format.take);
+        ast_walk_expr(v, e->as.format.closure);
+        ast_walk_expr(v, e->as.format.text);
+        ast_walk_expr(v, e->as.format.writer);
         return;
     case EXPR_COLLECT:
         walk_iteration(v, &e->as.collect);

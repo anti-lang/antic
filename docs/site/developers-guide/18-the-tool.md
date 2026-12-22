@@ -50,7 +50,7 @@ The rules of the checker:
 - A module the file does not import is unknown, and so are its types.
 - Two modules that import each other are refused, and `anti build` names the cycle: `anti: the imports form a cycle: com.example.a -> com.example.b -> com.example.a`.
 
-Some forms of the language need a module of the standard library, and the message of each names the import. `may fail` and `here` need `anti.lang`. `f"..."` and a `switch` on a `str` need `anti.text`. A pattern literal needs `anti.regex`, and `Object.deserialize` and an allocator argument of `delete` need `anti.mem`.
+Some forms of the language need a module of the standard library, and the message of each names the import. `may fail` and `here` need `anti.lang`. A `switch` on a `str` needs `anti.text`. A pattern literal needs `anti.regex`, and `Object.deserialize` and an allocator argument of `delete` need `anti.mem`.
 
 The program below uses the three forms on modules of the standard library.
 
@@ -120,7 +120,7 @@ import com.example.nowhere;
 ```
 
 ```anti refused
-//! error: `f"..."` builds its text with `anti.text.Builder`, so the module imports `anti.text`
+//! error: an `f"..."` stands as an argument at a parameter of type `Format`
 fn name(n: int) -> str
 {
 	return f"n is {n}";

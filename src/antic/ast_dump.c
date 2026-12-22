@@ -298,12 +298,22 @@ static void dump_expr(struct dumper *d, int depth, const struct expr *e)
         text_append(d->out, "here");
         end(d, start, type);
         break;
-    /* The values of the `{expr}` parts follow as children, in order, and
-       the allocator of `f"..."(from)` after them. */
+    /* The values of the `{expr}` parts follow as children, in order,
+       whether or not the checker moved them into the function of the
+       literal. A `str` in the place of a literal is its own child. */
     case EXPR_FORMAT:
+        if (e->as.format.text != NULL) {
+            text_append(d->out, "format_of_text");
+            end(d, start, type);
+            dump_expr(d, depth + 1, e->as.format.text);
+            break;
+        }
         text_appendf(d->out, "format_lit %.*s", (int)e->spelling.length,
                      e->spelling.bytes);
         end(d, start, type);
+        if (e->as.format.closure != NULL) {
+            e = e->as.format.closure->as.fn->body->stmts[0]->as.expr;
+        }
         for (i = 0; i < e->as.format.count; i++) {
             if (e->as.format.parts[i].value != NULL) {
                 dump_expr(d, depth + 1, e->as.format.parts[i].value);

@@ -1,0 +1,22 @@
+//! A format value handed to a function of a library file, made inside one and
+//! inside a generic that this module copies. [W-3]
+// done: W-1 libfile
+
+import anti.io;
+import anti.text;
+import matrix.values_format_across_a_library_file_lib as far;
+
+const LABEL: str = "size";
+
+fn main() -> int
+{
+	let n = 12;
+	let b = text.Builder.new();
+	let bytes = far.measure(f"n is {n}");
+	io.println(f"{bytes} {far.measure(LABEL)}");
+	far.marked(&b, n);
+	let small: u8 = 7;
+	io.println(f"{far.sized(&b, small, LABEL)} {far.sized(&b, n, LABEL)}");
+	io.println(b.text());
+	return 0;
+}

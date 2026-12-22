@@ -53,11 +53,14 @@ static bool is_local_struct(const struct writer *w, const struct type *t)
    checker refuses a name of a private member of another module. */
 static bool called_by_the_compiler(const struct type *t, const struct item *m)
 {
-    return antl_name_equals(&t->module, LANG_MODULE) &&
+    /* The same holds for the functions of `Format` that write the parts of an
+       `f"..."`, which are every private one it has. */
+    return types_is_format(t) ||
+           (antl_name_equals(&t->module, LANG_MODULE) &&
            antl_name_equals(&t->name, LANG_ERROR) &&
            (antl_name_equals(&m->name, LANG_ERROR_OWN_TEXT) ||
-            antl_name_equals(&m->name, LANG_ERROR_OF_TEXT) ||
-            antl_name_equals(&m->name, LANG_ERROR_OF_COPY));
+            antl_name_equals(&m->name, LANG_ERROR_OF_FORMAT) ||
+            antl_name_equals(&m->name, LANG_ERROR_OF_COPY)));
 }
 
 /* DESIGN: a class carries its public functions, and its

@@ -492,22 +492,26 @@ static void shortest(const struct parts *p, struct decimal *out)
     round_to(out, 17);
 }
 
-/* Bytes on their way to a builder, handed over a block at a time. */
+/* Bytes on their way to a builder, handed over a block at a time, or into
+   the room of a caller when b is NULL. That room holds the whole text. */
 struct sink {
     struct anti_builder *b;
-    unsigned char room[128];
+    unsigned char *room;
+    int64_t size;
     int64_t used;
 };
 
 static void flush(struct sink *s)
 {
-    anti_rt_builder_append(s->b, s->room, s->used);
-    s->used = 0;
+    if (s->b != NULL) {
+        anti_rt_builder_append(s->b, s->room, s->used);
+        s->used = 0;
+    }
 }
 
 static void put(struct sink *s, char c)
 {
-    if (s->used == (int64_t)sizeof s->room) {
+    if (s->used == s->size) {
         flush(s);
     }
     s->room[s->used++] = (unsigned char)c;
@@ -591,28 +595,23 @@ static void put_shortest(struct sink *s, const struct decimal *v,
     }
 }
 
-void anti_rt_builder_float(struct anti_builder *b, double value,
-                           int64_t precision, int64_t exponent, int64_t single)
+/* The digits of value into s, as anti_rt_builder_float states them. */
+static void put_float(struct sink *s, double value, int64_t precision,
+                      int64_t exponent, int64_t single)
 {
-    struct sink s;
     struct decimal v;
     struct parts p;
 
-    if (isnan(value)) {
-        anti_rt_builder_append(b, (const unsigned char *)"nan", 3);
+    if (isnan(value) || isinf(value)) {
+        const char *word = isnan(value) ? "nan" : value < 0 ? "-inf" : "inf";
+        while (*word != '\0') {
+            put(s, *word++);
+        }
         return;
     }
-    if (isinf(value)) {
-        anti_rt_builder_append(b, (const unsigned char *)(value < 0 ? "-inf"
-                                                                    : "inf"),
-                               value < 0 ? 4 : 3);
-        return;
-    }
-    s.b = b;
-    s.used = 0;
     p = parts_of(value, precision < 0 && single != 0);
     if (p.negative) {
-        put(&s, '-');
+        put(s, '-');
     }
     if (precision < 0) {
         if (p.m == 0) {
@@ -621,7 +620,7 @@ void anti_rt_builder_float(struct anti_builder *b, double value,
         } else {
             shortest(&p, &v);
         }
-        put_shortest(&s, &v, exponent != 0);
+        put_shortest(s, &v, exponent != 0);
     } else {
         /* DESIGN: every digit a precision asks for is written, by item 9
            of "Answers of 2026-11-19" in docs/decisions.md. A precision too
@@ -632,15 +631,34 @@ void anti_rt_builder_float(struct anti_builder *b, double value,
         exact(p.m, p.e, &v);
         if (exponent != 0) {
             round_to(&v, precision < INT64_MAX ? precision + 1 : precision);
-            put_scientific(&s, &v, precision);
+            put_scientific(s, &v, precision);
         } else {
             round_to(&v, v.point > 0 && precision > INT64_MAX - v.point
                              ? INT64_MAX
                              : v.point + precision);
-            put_fixed(&s, &v, precision);
+            put_fixed(s, &v, precision);
         }
     }
+}
+
+void anti_rt_builder_float(struct anti_builder *b, double value,
+                           int64_t precision, int64_t exponent, int64_t single)
+{
+    unsigned char room[128];
+    struct sink s = {b, room, sizeof room, 0};
+
+    put_float(&s, value, precision, exponent, single);
     flush(&s);
+}
+
+int64_t anti_rt_float_text(unsigned char *room, double value,
+                           int64_t precision, int64_t exponent,
+                           int64_t single)
+{
+    struct sink s = {NULL, room, INT64_MAX, 0};
+
+    put_float(&s, value, precision, exponent, single);
+    return s.used;
 }
 
 struct anti_text anti_rt_builder_text(const struct anti_builder *b)

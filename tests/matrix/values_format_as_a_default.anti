@@ -1,0 +1,11 @@
+//! A `str` as the default of a parameter of type `Format`. A default is a
+//! constant and a format value is none.
+
+import anti.lang;
+
+fn show(f: lang.Format = "nothing") { }
+
+fn main() -> int
+{
+	return 0;
+}

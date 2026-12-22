@@ -116,7 +116,7 @@ import anti.text;
 import anti.text.{equal};
 ```
 
-Some forms of the language need a module of the standard library, and the message of each names the import. `may fail` and `here` need `anti.lang`. `f"..."` and a `switch` on a `str` need `anti.text`, a pattern literal needs `anti.regex`, and `Object.deserialize` and an allocator argument of `delete` need `anti.mem`.
+Some forms of the language need a module of the standard library, and the message of each names the import. `may fail` and `here` need `anti.lang`. A `switch` on a `str` needs `anti.text`, a pattern literal needs `anti.regex`, and `Object.deserialize` and an allocator argument of `delete` need `anti.mem`.
 
 `import anti.collection.{Map, MapWalk};` makes the listed names of a module visible in the file without the module's name, so code writes `Map<str, int>` rather than `collection.Map<str, int>`. Each listed name is a public item of that module, and one that clashes with a name already visible in the file is refused, naming both. The module stays reachable by its name, as with a plain `import`. `anti fmt` keeps the list sorted. `import anti.regex.{Regex};` is refused, since `Regex` is declared in `anti.lang` and is no item of `anti.regex`.
 
@@ -169,7 +169,7 @@ let word: [size_of(i64)]byte = [0; size_of(i64)];
 
 ## Literals
 
-Integers in decimal and hex with `_` separators, and no `0b` or `0o` prefix. A decimal literal other than `0` does not start with `0`. Floats with digits on both sides of `.` and an optional exponent, `1.0e9`, so `1e9` is no literal. Characters `'q'` with the escapes of a string. Strings `"..."` with the escapes `\n \r \t \\ \" \' \0 \xHH \u{H}`, where `\u{}` takes one to six hex digits. In a `str` or a `char` `\xHH` stops at 7F and `\0` is refused, and a byte string takes both. `r"..."` raw, `b"..."` bytes, `br"..."` raw bytes. Hash delimiters `#"..."#` on every form but `x"..."`, for quotes inside. Interpolation `f"..."` with format specifications, and `rf"..."` for interpolation without escapes. The text of an `f"..."` is memory of the C library, freed with `free(s.ptr)`, and text that should live in an `ArenaAllocator` is built with `anti.text.Builder`, whose `take_in(from)` takes the allocator. Bytes in hex `x"00 AB CC"`. A pattern literal `re"..."`, see [Regular expressions](#regular-expressions). The prefixes are `r`, `b`, `br`, `f`, `rf`, `x` and `re`, one meaning each, and `fr"` is refused with a message that names `rf"`. Arrays `[1, 2, 3]` and the repeat `[v; n]`, which copies `v` into `n` elements. A slice from a pointer `[]T { ptr: p, len: n }`. `true`, `false`, `none`. Literals take their type from context, and without one an integer literal is an `int` and a float literal an `f64`.
+Integers in decimal and hex with `_` separators, and no `0b` or `0o` prefix. A decimal literal other than `0` does not start with `0`. Floats with digits on both sides of `.` and an optional exponent, `1.0e9`, so `1e9` is no literal. Characters `'q'` with the escapes of a string. Strings `"..."` with the escapes `\n \r \t \\ \" \' \0 \xHH \u{H}`, where `\u{}` takes one to six hex digits. In a `str` or a `char` `\xHH` stops at 7F and `\0` is refused, and a byte string takes both. `r"..."` raw, `b"..."` bytes, `br"..."` raw bytes. Hash delimiters `#"..."#` on every form but `x"..."`, for quotes inside. Interpolation `f"..."` with format specifications, and `rf"..."` for interpolation without escapes. An `f"..."` is a `Format` of `anti.lang`, which stands as an argument at a parameter of that type and is written there with `f.write(out)`, so it allocates nothing. `text.format(f"...")` gives its text in memory of the C library, freed with `free(s.ptr)`, and text that should live in an `ArenaAllocator` is built with `anti.text.Builder`, whose `take_in(from)` takes the allocator. Bytes in hex `x"00 AB CC"`. A pattern literal `re"..."`, see [Regular expressions](#regular-expressions). The prefixes are `r`, `b`, `br`, `f`, `rf`, `x` and `re`, one meaning each, and `fr"` is refused with a message that names `rf"`. Arrays `[1, 2, 3]` and the repeat `[v; n]`, which copies `v` into `n` elements. A slice from a pointer `[]T { ptr: p, len: n }`. `true`, `false`, `none`. Literals take their type from context, and without one an integer literal is an `int` and a float literal an `f64`.
 
 <!-- overview: context, docs-style:ignore
 ```anti
@@ -187,8 +187,8 @@ let q = 'q';
 let nl = '\n';
 let d = r#"a "quoted" string"#;
 let e = b"\x00\x01";
-let g = f"{name:>10} costs {price:8.2f}";
-let h = rf"C:\tools\{name}";
+let g = text.format(f"{name:>10} costs {price:8.2f}");
+let h = text.format(rf"C:\tools\{name}");
 let i = x"00 AB CC";
 let j = br#"raw "bytes""#;
 let x: i8 = -128;
@@ -196,11 +196,10 @@ let zeros = [0; 16];
 let pair = [1, 2];
 ```
 
-A format specification after a colon is `[align][0][width][.precision][kind]`, each part optional and in that order. The alignment is `<`, `>` or `^`, and a width without one puts a number on the right and other text on the left. A `0` pads a numeric value to its width with zeros and stands without an alignment. The kinds `x`, `X`, `b` and `o` write an integer in hex, in upper-case hex, in binary and in octal, and `e` and `f` a float with an exponent and without one, with 6 digits unless a precision is given. A precision takes a float alone. `{{` and `}}` write a brace. A value in `{expr}` is a number, a `bool`, a `char`, a `str`, a class or a `*T` of a class, which writes itself through `to_text`, and every other type, an enum and a `?*T` among them, is refused. An `f"..."` is no constant expression.
+A format specification after a colon is `[align][0][width][.precision][kind]`, each part optional and in that order. A width and an alignment stand on a number or a `str` alone. The alignment is `<`, `>` or `^`, and a width without one puts a number on the right and a `str` on the left. A `0` pads a numeric value to its width with zeros and stands without an alignment. The kinds `x`, `X`, `b` and `o` write an integer in hex, in upper-case hex, in binary and in octal, and `e` and `f` a float with an exponent and without one, with 6 digits unless a precision is given. A precision takes a float alone. `{{` and `}}` write a brace. A value in `{expr}` is a number, a `bool`, a `char`, a `str`, an enum, which writes the name of its value, a class or a `*T` of a class, which writes itself through `to_text`, and every other type, a slice and a `?*T` among them, is refused. An `f"..."` is no constant expression.
 
 ```anti
 import anti.io;
-import anti.text;
 
 fn main() -> int
 {
@@ -1660,9 +1659,9 @@ The 17 modules, with their public items and the functions among them that may fa
 
 | Module | Public items | May fail |
 |---|---|---|
-| `anti.lang` | `Error`, `SourceLocation`, `StackTrace`, `RawFrame`, `Frame`, `Changes`, `Watch`, `Handle`, `HandleKind`, `hash_seed`, `seeded`, and the names the compiler declares, see [Types](#types) | |
-| `anti.io` | `print`, `println`, `eprint`, `eprintln`, `exit` | |
-| `anti.text` | `equal`, `from_c`, `from_bytes`, `to_bytes`, `to_text`, `byte_count`, `char_count`, `slice`, `find_byte`, `parse_int`, `Align`, `Builder` with `append`, `append_byte`, `append_int`, `append_uint`, `append_float`, `append_f32`, `append_bool`, `append_char`, `append_text`, `text`, `len`, `clear`, `take` and `take_in` | `to_text`, `parse_int` |
+| `anti.lang` | `Sink`, `Format` with `write`, `Error`, `SourceLocation`, `StackTrace`, `RawFrame`, `Frame`, `Changes`, `Watch`, `Handle`, `HandleKind`, `hash_seed`, `seeded`, and the names the compiler declares, see [Types](#types) | |
+| `anti.io` | `print`, `println`, `eprint`, `eprintln`, `Stream` with `write`, `out`, `err`, `read_line`, `read_all`, `exit` | `read_line`, `read_all` |
+| `anti.text` | `equal`, `from_c`, `from_bytes`, `to_bytes`, `to_text`, `byte_count`, `char_count`, `slice`, `find_byte`, `parse_int`, `format`, `Align`, `Builder` with `add`, `write`, `append`, `append_byte`, `append_int`, `append_uint`, `append_float`, `append_f32`, `append_bool`, `append_char`, `append_text`, `text`, `len`, `clear`, `take` and `take_in` | `to_text`, `parse_int` |
 | `anti.license` | `text` | |
 | `anti.error` | `SystemError` with `from_errno` and `from_win32`, `on_fatal`, `check` | |
 | `anti.time` | `Duration` with `nanoseconds`, `microseconds`, `milliseconds`, `seconds`, `as_milliseconds`, `as_seconds`, `add` and `between`, `now`, `wall`, `sleep` | |

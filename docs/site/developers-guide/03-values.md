@@ -459,7 +459,7 @@ b0:
 In release mode `opt` turns the three `alloca` into values in registers and folds the function to its result.
 
 ```llvm excerpt=consts target=linux-x86_64 mode=release
-define internal noundef i64 @limit() #4 {
+define internal noundef i64 @limit() #1 {
 b0:
   ret i64 96
 }
@@ -690,7 +690,7 @@ b2:
 `%3` holds the result. It takes the left comparison, and `b1` replaces it with the right one when the left one is true. The IR is not in SSA form, so `%3` is assigned on both paths. The LLVM text of a dev build keeps the branch. In release mode `opt` sees that the right operand cannot trap and has no effect, and computes both comparisons with no branch.
 
 ```llvm excerpt=order target=linux-x86_64 mode=release
-define internal noundef zeroext range(i8 0, 2) i8 @both(i64 noundef %p0, i64 noundef %p1) #4 {
+define internal noundef zeroext range(i8 0, 2) i8 @both(i64 noundef %p0, i64 noundef %p1) #1 {
 b0:
   %v1 = icmp sgt i64 %p0, 0
   %v7 = icmp sgt i64 %p1, 0
@@ -905,13 +905,13 @@ The intrinsic gives the sum and the overflow bit. `add nsw` is the sum as a valu
 In release mode the check is gone before the LLVM text is written. `checked` and `wrapping` are then the same function. The add carries no `nsw`, so LLVM may not assume that it stays in range.
 
 ```llvm excerpt=ints target=linux-x86_64 mode=release
-define internal noundef i64 @checked(i64 noundef %p0, i64 noundef %p1) #4 {
+define internal noundef i64 @checked(i64 noundef %p0, i64 noundef %p1) #1 {
 b0:
   %v2 = add i64 %p1, %p0
   ret i64 %v2
 }
 ...
-define internal noundef i64 @wrapping(i64 noundef %p0, i64 noundef %p1) #4 {
+define internal noundef i64 @wrapping(i64 noundef %p0, i64 noundef %p1) #1 {
 b0:
   %v2 = add i64 %p1, %p0
   ret i64 %v2
@@ -921,7 +921,7 @@ b0:
 A release build keeps the defined results of a division in the code. The dev check is dropped, and the selects stay.
 
 ```llvm excerpt=ints target=linux-x86_64 mode=release
-define internal noundef i64 @divide(i64 noundef %p0, i64 noundef %p1) #4 {
+define internal noundef i64 @divide(i64 noundef %p0, i64 noundef %p1) #1 {
 b0:
   %v2 = icmp eq i64 %p1, 0
   %v3 = icmp eq i64 %p1, -1
@@ -1027,10 +1027,9 @@ export fn to_int(x: f64) -> int
 	return x as int;
 }
 
-fn say(line: str)
+fn say(line: lang.Format)
 {
 	io.println(line);
-	free(line.ptr);
 }
 
 fn main(args: []str) -> int
@@ -1097,7 +1096,7 @@ A float lives in a floating-point register of the processor: an `xmm` register o
 A float operation is one LLVM instruction: `fadd`, `fsub`, `fmul`, `fdiv` or `fcmp`. The text carries no fast-math flag, so LLVM reorders nothing and fuses no multiply with an add.
 
 ```llvm excerpt=floats target=linux-x86_64 mode=release
-define internal noundef double @scale(double noundef %p0, double noundef %p1) #4 {
+define internal noundef double @scale(double noundef %p0, double noundef %p1) #1 {
 b0:
   %v2 = fmul double %p0, %p1
   %v4 = fadd double %v2, 5.000000e-01
@@ -1181,8 +1180,8 @@ The string literals have seven prefixes.
 |---|---|---|
 | `"..."` | `str` | text with escapes |
 | `r"..."` | `str` | text with every backslash kept |
-| `f"..."` | `str` | text with `{expr}` values, built at run time |
-| `rf"..."` | `str` | the same with every backslash kept |
+| `f"..."` | `anti.lang.Format` | text with `{expr}` values, written where it is used |
+| `rf"..."` | `anti.lang.Format` | the same with every backslash kept |
 | `b"..."` | `[]byte` | bytes with escapes |
 | `br"..."` | `[]byte` | bytes with every backslash kept |
 | `x"00 AB CC"` | `[]byte` | bytes written as hex pairs |
@@ -1191,26 +1190,28 @@ The string literals have seven prefixes.
 
 ```anti refused
 //! error: `fr"` is not a prefix, write `rf"`
-import anti.text;
+import anti.io;
 let n = 1;
-let s = fr"{n}";
+io.println(fr"{n}");
 ```
 
 The escapes are `\n \r \t \\ \" \' \0`, `\xHH` and `\u{H}` with one to six hex digits. In a `str` and a `char`, `\xHH` stops at `\x7F` and `\0` is refused, so a `str` literal is always valid UTF-8 without a NUL inside. A byte string takes both.
 
-An `f"..."` writes each `{expr}` into the text. The values it writes are integers, floats, `bool`, `char`, `str` and objects, which it writes through their `to_text`. `{{` and `}}` write a brace. A format specification follows a colon, as `[align][0][width][.precision][kind]`.
+An `f"..."` writes each `{expr}` into the text. The values it writes are integers, floats, `bool`, `char`, `str`, enums, which it writes by the name of the value, and objects, which it writes through their `to_text`. `{{` and `}}` write a brace. A format specification follows a colon, as `[align][0][width][.precision][kind]`.
 
 | Part | Values | Applies to |
 |---|---|---|
-| align | `<` left, `>` right, `^` centre | every value. A number stands on the right by default and every other value on the left |
+| align | `<` left, `>` right, `^` centre | numbers and `str`. A number stands on the right by default and a `str` on the left |
 | `0` | fill with zeros after the sign | numbers, with a width |
-| width | one to nine digits, counted in characters | every value |
+| width | one to nine digits, counted in characters | numbers and `str` |
 | precision | the digits after the point | floats |
 | kind | `x`, `X`, `b`, `o` for integers. `e`, `f` for floats | numbers |
 
 A float without a precision is written with the fewest digits that read back as the same value.
 
-The text of an `f"..."` is new memory from the C library on every evaluation. It belongs to the program, and `free(s.ptr)` gives it back. A module that writes one imports `anti.text`.
+An `f"..."` is an argument of a parameter of type `Format` of `anti.lang`, as that of `io.println`. Nothing is written when it is made. The function that takes it writes it to a `Sink`, a place that takes bytes, with `f.write(out)`, and may do so more than once. Each time the values are read again. No text is built, so nothing is allocated and nothing is freed. A `str` stands in the same place as an `f"..."`. A `Format` is no value to keep: it is the type of a parameter alone.
+
+A program that needs the text itself calls `text.format(f"...")`. The `str` it gives is new memory from the C library. It belongs to the program, and `free(s.ptr)` gives it back.
 
 `anti.text` holds the functions on a `str`.
 
@@ -1230,6 +1231,7 @@ The text of an `f"..."` is new memory from the C library on every evaluation. It
 ```anti
 //! name: texts
 import anti.io;
+import anti.lang;
 import anti.text;
 
 fn same(a: str, b: str) -> bool
@@ -1244,7 +1246,7 @@ fn third(s: str) -> byte
 
 fn label(n: int) -> str
 {
-	return f"n = {n}";
+	return text.format(f"n = {n}");
 }
 
 fn say(line: str)
@@ -1336,28 +1338,26 @@ let c = 'ab';
 
 ```anti refused
 //! error: unterminated `{` in `f"..."`
-import anti.text;
+import anti.io;
 let key = "k";
-let line = f"{key == "k"}";
+io.println(f"{key == "k"}");
 ```
 
 A `"` ends an `f"..."` inside an `{expr}` too. A value that needs a quote is bound to a name first, as `equal` is above, or the literal takes hash delimiters.
 
-An `{expr}` writes a number, a `bool`, a `char`, a `str` or an object. An enum, a pointer and an optional have no text of their own, so each is refused there. An `f"..."` is built at run time, so it is no constant expression.
+An `{expr}` writes a number, a `bool`, a `char`, a `str`, an enum or an object. A pointer, a slice and an optional have no text of their own, so each is refused there. An `f"..."` is written at run time, so it is no constant expression.
 
 ```anti refused
-//! error: `f"..."` cannot write a `?*int`
-import anti.text;
+//! error: `?*int` does not meet `Text`
+import anti.io;
 let p: ?*int = none;
-let s = f"{p}";
+io.println(f"{p}");
 ```
 
 ```anti refused
-//! error: `f"..."` cannot write a `Color`
-import anti.text;
-enum Color { Red, Green }
-let c = Color.Red;
-let s = f"{c}";
+//! error: a `Format` is the type of a parameter alone
+import anti.lang;
+struct Line { text: lang.Format }
 ```
 
 ```anti refused
@@ -1368,7 +1368,7 @@ const S: str = f"a";
 
 ### How antic builds it
 
-A `str` is two words that point at bytes stored elsewhere: in the read-only data for a literal, on the heap for the text of an `f"..."`, or inside another text for a slice. Copying a `str` copies the two words, and no operation of the language writes through one. An `f"..."` is a row of calls on a builder, which grows one block of the heap and hands it to the program.
+A `str` is two words that point at bytes stored elsewhere: in the read-only data for a literal, on the heap for a text that `text.format` made, or inside another text for a slice. Copying a `str` copies the two words, and no operation of the language writes through one. An `f"..."` is a function that writes its parts to a sink, and a pointer to the values it reads.
 
 A `str` is a struct of 16 bytes: the pointer at offset 0 and the length at offset 8. A `[]T` has the same layout. The calling conventions of the targets pass it as the table shows.
 
@@ -1380,38 +1380,38 @@ A `str` is a struct of 16 bytes: the pointer at offset 0 and the length at offse
 
 A string literal is a constant global of the module that holds the bytes and a NUL after them. The NUL is not counted in the length. Two literals with equal bytes are one global. `llc` puts the global into the read-only data: `.rodata` on ELF, `__TEXT,__const` on Mach-O and `.rdata` on COFF.
 
-This is `label`, the function with the `f"n = {n}"`, in dev mode.
+antic makes a function of the parts of an `f"..."`, in the way it makes one of `fn() { }`. This is the function of the literal of `label`, in dev mode.
 
 ```llvm excerpt=texts target=linux-x86_64 mode=dev
-define hidden { i64, i64 } @texts.label(i64 noundef %p0) #0 {
+define hidden void @texts.label.0(ptr noundef nonnull dereferenceable(8) %p0, ptr noundef %p1) #0 {
 ...
-  store ptr @anti.text.Builder.new, ptr %t3, align 8
-  %v0 = load ptr, ptr %t3, align 8
-  call void (ptr) %v0(ptr sret([32 x i8]) align 8 %a0)
+  store ptr @texts.1, ptr %t4, align 8
 ...
-  store ptr @texts.1, ptr %t5, align 8
+  store i64 4, ptr %v6, align 8
 ...
-  store i64 4, ptr %v7, align 8
-...
-  call void (ptr, i64, i64) @anti.text.Builder.append(ptr %v8, i64 %v10, i64 %v12)
-  %v13 = load ptr, ptr %t1, align 8
-  %v14 = load i64, ptr %t0, align 8
-  call void (ptr, i64, i64, i8, i64, i8, i8) @anti.text.Builder.append_int(ptr %v13, i64 %v14, i64 10, i8 zeroext 0, i64 0, i8 zeroext 1, i8 zeroext 0)
-  %v15 = load ptr, ptr %t1, align 8
-  %v16 = call { i64, i64 } (ptr) @anti.text.Builder.take(ptr %v15)
+  call void (ptr, i64, i64) @anti.lang.Format.text(ptr %v7, i64 %v9, i64 %v11)
+  %v12 = load ptr, ptr %t3, align 8
+  %v13 = load i64, ptr %v12, align 8, !tbaa !16
+  store i64 %v13, ptr %t6, align 8
+  %v14 = load ptr, ptr %t0, align 8
+  %v15 = load i64, ptr %t6, align 8
+  call void (ptr, i64, i64, i8, i64, i64, i8) @anti.lang.Format.whole(ptr %v14, i64 %v15, i64 10, i8 zeroext 0, i64 0, i64 1, i8 zeroext 0)
+  ret void
+}
 ```
 
 Line by line:
 
-- The result `{ i64, i64 }` is the `str`, returned in two registers.
-- `Builder.new` builds a `Builder` of 32 bytes into `%a0`, a slot of the frame. `sret` marks the pointer the result is written through.
-- `@texts.1` is the global of the text `n = `, and the `store i64 4` is its length. The two stores build the `str` that `append` takes.
-- `append_int` writes `n`. Its other arguments are the radix 10 and the parts of the format specification, all at their defaults here.
-- `take` gives the collected bytes as a `str` and leaves the builder empty.
+- `%p0` is the sink that takes the bytes. `%p1` is the context, a record in the frame of `label` with the address of `n`.
+- `@texts.1` is the global of the text `n = `, and the `store i64 4` is its length. The two stores build the `str` that `Format.text` writes to the sink.
+- `%v13` reads `n` through the context, so the text shows the value that `n` has when it is written.
+- `Format.whole` writes `n`. Its other arguments are the radix 10 and the parts of the format specification, all at their defaults here.
 
-The checker writes those four calls in place of the literal, so lowering and every later step see ordinary calls of `anti.text`. A float value is `append_float`, a `bool` `append_bool`, a `char` `append_char` and a `str` `append_text`.
+The `Format` that `label` passes on is the address of `texts.label.0` and the address of the context, two words in its frame. A `str` in the place of an `f"..."` becomes a `Format` as well, with the function `Format.held` and the address of the `str`. A float value is written by `Format.real`, a `bool` by `Format.truth`, a `char` by `Format.letter`, a `str` by `Format.field` and an enum by `Format.name`.
 
-The `Builder` holds a pointer to its room, a length and a capacity. `append` copies into the room in place while the bytes and their NUL fit. `anti_rt_builder_append` of `src/rt/text.c` grows the room with `realloc`, to 32 bytes first and then by doubling. `take` hands the room over as it is, so the block of a text is 32 bytes or a power of two times that. A text of no bytes takes a block of one byte.
+`text.format` writes the `Format` to a `Builder`, which is a sink. The `Builder` holds a pointer to its room, a length and a capacity. `anti_rt_builder_append` of `src/rt/text.c` copies into the room while the bytes and their NUL fit. It otherwise grows the room with `realloc`, to 32 bytes first and then by doubling. `take` hands the room over as it is, so the block of a text is 32 bytes or a power of two times that. A text of no bytes takes a block of one byte.
+
+`io.println` writes the `Format` to a `Line` in its own frame, with room for 256 bytes, and hands the full room to the system. A line that fits goes out in one call.
 
 `a == b` on two `str` is a call of `anti_rt_same_bytes`. It compares the lengths first and calls `memcmp` only when they are equal. `a < b` calls `anti_rt_compare_bytes`.
 
@@ -1421,7 +1421,7 @@ The `Builder` holds a pointer to its room, a length and a capacity. `append` cop
 
 `s[2]` loads the length, compares it with the index in one unsigned comparison and loads the byte. A release build drops the comparison.
 
-Where it lives: `src/antic/lexer.c` reads the literal forms and the pieces of an `f"..."`, and `src/antic/sema_expr.c` writes its `Builder` calls. `src/std/anti/text.anti` holds `Builder` and the functions on a `str`, and `src/rt/text.c` holds `anti_rt_builder_append`, `anti_rt_builder_take`, `anti_rt_same_bytes` and `anti_rt_compare_bytes`.
+Where it lives: `src/antic/lexer.c` reads the literal forms and the pieces of an `f"..."`, and `src/antic/sema_expr.c` makes the function that writes them. `src/std/anti/lang.anti` holds `Format` and `Sink`, `src/std/anti/text.anti` holds `Builder` and the functions on a `str`, and `src/rt/text.c` holds `anti_rt_builder_append`, `anti_rt_builder_take`, `anti_rt_same_bytes` and `anti_rt_compare_bytes`.
 
 ### What it costs
 
@@ -1435,13 +1435,14 @@ Where it lives: `src/antic/lexer.c` reads the literal forms and the pieces of an
 | `s[i]` | a compare, a branch and a load | a load |
 | `a == b` | one call of `anti_rt_same_bytes` | the same call, which the LTO link may inline |
 | `text.char_count(s)` | one pass over the bytes | the same |
-| `f"..."` | one heap block of at least 32 bytes, one call per text and per value | the same block, with `append` inlined |
+| `f"..."` | no heap allocation, two words and one word per variable it reads in the frame, one call per text and per value | the same, with the calls inlined where `opt` knows the function |
+| `text.format(f"...")` | one heap block of at least 32 bytes on top | the same block |
 | `text.slice`, `text.from_bytes` | no allocation | no allocation |
 | `text.to_bytes` | one heap block of the length | the same |
 
-An `f"..."` whose text and NUL fit in 32 bytes takes one allocation. A longer one calls `realloc` again each time an append passes the room, which then doubles until it holds the bytes. The program frees the block, and a text that is never freed is a leak that `--memory-checks` reports. Memory that runs out in a builder ends the program with `anti: out of memory for <n> bytes` on the standard error, so an `f"..."` never gives a partial text.
+A text of `text.format` that fits in 32 bytes with its NUL takes one allocation. A longer one calls `realloc` again each time an append passes the room, which then doubles until it holds the bytes. The program frees the block, and a text that is never freed is a leak that `--memory-checks` reports. Memory that runs out in a builder ends the program with `anti: out of memory for <n> bytes` on the standard error, so `text.format` never gives a partial text.
 
-The form of a text follows from the counts. A literal and a slice cost no allocation and no copy, so a text that exists already is passed as a `str` or cut with `s[lo..hi]` and `text.slice`. An `f"..."` costs a block of the heap and one call per piece, which pays for a text built once, such as a line of output. A loop that builds one long text calls `append` on one `Builder` and takes the text once at the end. It then grows one block by doubling, where an `f"..."` per turn would allocate and free a block each turn. Comparing two texts with `==` costs one call and no allocation.
+The form of a text follows from the counts. A literal and a slice cost no allocation and no copy, so a text that exists already is passed as a `str` or cut with `s[lo..hi]` and `text.slice`. An `f"..."` that is printed or written to a sink costs one call per piece and no allocation. `text.format` pays for a text the program keeps. A loop that builds one long text calls `add` on one `Builder` and takes the text once at the end. It then grows one block by doubling, where a `text.format` per turn would allocate and free a block each turn. Comparing two texts with `==` costs one call and no allocation.
 
 No operation on a `str` takes a lock or an atomic operation. The bounds check of `s[i]` follows `--checks` and `--no-checks` as every check of dev mode does. Without it an index past the end reads memory outside the text.
 
@@ -1458,15 +1459,15 @@ For a Java programmer:
 For a C programmer:
 
 - A `str` is 16 bytes and carries its length. `strlen` is never needed, and a `str` may hold no NUL at its end.
-- A literal and the text of an `f"..."` have a NUL after their bytes. A `str` from `text.slice` or `text.from_bytes` shares memory and has none of its own, so its `ptr` is no C string.
+- A literal and a text that `text.format` made have a NUL after their bytes. A `str` from `text.slice` or `text.from_bytes` shares memory and has none of its own, so its `ptr` is no C string.
 - `'a'` is a `char` of 4 bytes, not an `int` and not a byte.
 - A `str` cannot be written through. `text.to_bytes` gives a copy that can.
 
 For a C++ programmer:
 
 - A `str` is a `std::string_view`, not a `std::string`. It owns nothing and no destructor runs for it.
-- The text of an `f"..."` has no owner type. The program frees it once, by hand.
-- A `str` has no buffer of its own for a short text. An `f"..."` of one byte takes a heap block of 32 bytes.
+- A text that `text.format` made has no owner type. The program frees it once, by hand.
+- A `str` has no buffer of its own for a short text. `text.format` of one byte takes a heap block of 32 bytes.
 
 ## Pattern literals
 
@@ -1720,7 +1721,7 @@ digits
 This is its constructor in release mode, and the start of `main`.
 
 ```llvm excerpt=tested target=linux-x86_64 mode=release
-define internal noundef i64 @tested.main() #0 {
+define internal noundef i64 @tested.main() #3 {
 b0:
   %a1.sroa.0.0.copyload = load i64, ptr @tested.pattern.0, align 8
   %0 = inttoptr i64 %a1.sroa.0.0.copyload to ptr
@@ -1934,7 +1935,7 @@ Two tuple types with the same element types are one type. A header that antic wr
 The calling convention treats a tuple as that struct. On the System V targets a tuple of up to 16 bytes travels in two registers.
 
 ```llvm excerpt=pairs target=linux-x86_64 mode=release
-define internal { i64, i64 } @min_max(i64 noundef %p0, i64 noundef %p1) #4 {
+define internal { i64, i64 } @min_max(i64 noundef %p0, i64 noundef %p1) #1 {
 b0:
   %p0.p1 = tail call i64 @llvm.smin.i64(i64 %p0, i64 %p1)
   %p1.p0 = tail call i64 @llvm.smax.i64(i64 %p0, i64 %p1)

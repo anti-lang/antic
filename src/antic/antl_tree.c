@@ -806,9 +806,10 @@ static void io_format(struct io *io, struct expr *e)
         io_expr(io, &p->value_call);
     }
     io_bool(io, &e->as.format.raw);
-    io_sym(io, &e->as.format.builder);
-    io_expr(io, &e->as.format.start);
-    io_expr(io, &e->as.format.take);
+    io_bool(io, &e->as.format.body);
+    io_expr(io, &e->as.format.closure);
+    io_expr(io, &e->as.format.text);
+    io_expr(io, &e->as.format.writer);
 }
 
 static void io_call(struct io *io, struct expr *e)

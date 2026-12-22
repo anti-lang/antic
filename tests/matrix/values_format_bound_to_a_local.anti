@@ -1,0 +1,14 @@
+//! A `Format` parameter bound to a local. [W-2]
+
+import anti.lang;
+
+fn show(f: lang.Format)
+{
+	let kept = f;
+}
+
+fn main() -> int
+{
+	show("a");
+	return 0;
+}

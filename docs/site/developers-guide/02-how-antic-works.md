@@ -296,6 +296,7 @@ b2:
 fn walk.main(%0: agg []str) -> i64 {
 b0:
     %5 = slot str
+    %9 = slot anti.lang.Format
     %1 = ptradd inbounds %0, offset_of []str.len
     %2 = load i64 %1 !type i64
     %3 = call i64 @walk.area(%2, 7)
@@ -313,7 +314,7 @@ The parameter of `main` is `agg []str`, an aggregate that travels as a pointer i
 
 The offset of the field is the symbol `offset_of []str.len` and no number. The IR holds no size, no offset and no alignment. That keeps the IR of a module equal for every target, so one library file serves all six. `src/antic/layout.c` lays every aggregate out for the target. It replaces each symbol with its number right before the LLVM text is written.
 
-`%5 = slot str` reserves memory in the frame for the `str` that `main` passes to `io.println`. Lowering builds the `str` there with two stores in block `b1`, the pointer and the length 12, and passes its address.
+`%5 = slot str` and `%9 = slot anti.lang.Format` reserve memory in the frame for the text that `main` passes to `io.println`. The parameter of `println` has the type `anti.lang.Format`, a text that is written later: the address of a function that writes it and a pointer to what that function reads. Lowering builds the `str` in block `b1` with two stores, the pointer and the length 12. It then builds the `Format` with two more, the function `Format.held`, which writes a `str`, and the address of the `str`.
 
 ```ir excerpt=walk target=linux-x86_64 mode=release
 b1:
@@ -321,13 +322,17 @@ b1:
     store ptr %6, %5
     %7 = ptradd %5, offset_of str.len
     store i64 12, %7
-    call void @anti.io.println(%5)
+    %8 = addr @anti.lang.Format.held
+    store ptr %8, %9
+    %10 = ptradd %9, offset_of anti.lang.Format.context
+    store ptr %5, %10
+    call void @anti.io.println(%9)
     jump b2
 ```
 
-A `str` is two words, a pointer and a length, with no terminating NUL. The IR passes it by the address of a slot. The LLVM text passes it as the convention of the target passes a struct of two words. That is two registers on five targets. windows-x86_64 passes the address of a copy, as its convention does for every struct whose size is not 1, 2, 4 or 8 bytes.
+A `str` is two words, a pointer and a length, with no terminating NUL, and a `Format` is two pointers. The IR passes each by the address of a slot. The LLVM text passes it as the convention of the target passes a struct of two words. That is two registers on five targets. windows-x86_64 passes the address of a copy, as its convention does for every struct whose size is not 1, 2, 4 or 8 bytes.
 
-`--dump-opt` prints the IR after the whole-program pass and the optimizer of antic. That optimizer folds constants, propagates copies, applies peephole rules and removes dead code. It then removes every function and global that `main` does not reach. For `walk` the dump holds four functions: `anti.io.print`, `anti.io.println`, `walk.area` and `walk.main`. `anti.io.eprint`, `anti.io.eprintln` and `anti.io.exit` are gone.
+`--dump-opt` prints the IR after the whole-program pass and the optimizer of antic. That optimizer folds constants, propagates copies, applies peephole rules and removes dead code. It then removes every function and global that `main` does not reach. For `walk` the dump holds `walk.area`, `walk.main`, `anti.io.println`, the class `anti.io.Line` that `println` collects its line in, and the functions of `anti.lang` that write a text into it. `anti.io.print`, `anti.io.eprint`, `anti.io.eprintln` and `anti.io.exit` are gone.
 
 ```opt excerpt=walk target=linux-x86_64 mode=release
 fn walk.area(%0: i64, %1: i64) -> i64 {
@@ -377,16 +382,19 @@ Line by line:
 - `anti_rt_check_failed` never returns, so `unreachable` follows the call.
 - `b2` loads the product and returns it.
 
-In release mode the module holds the whole program, and `opt` has run over it. This is `main` as `llc` receives it. The module holds no `area`, no `anti.io.print` and no `anti.io.println`.
+In release mode the module holds the whole program, and `opt` has run over it. This is `main` as `llc` receives it. The module holds no `area` and no `anti.io.println`.
 
 ```llvm excerpt=walk target=linux-x86_64 mode=release
-define internal noundef i64 @walk.main(i64 %p0.0, i64 %p0.1) #0 {
+define internal noundef i64 @walk.main(i64 %p0.0, i64 %p0.1) #3 {
 b0:
+  %s1.i = alloca [288 x i8], align 8
   %v8 = icmp eq i64 %p0.1, 1
-  br i1 %v8, label %b1, label %b2
 ...
-  tail call void @anti_rt_write(i32 1, ptr nonnull @walk.1, i64 12)
-  tail call void @anti_rt_write(i32 1, ptr nonnull @anti.io.1, i64 1)
+  store i32 1, ptr %v8.i, align 8
+...
+  store i64 13, ptr %v11.i, align 8, !tbaa !3
+  call void @anti_rt_write(i32 1, ptr nonnull %v14.i, i64 13)
+...
   br label %b2
 ...
   ret i64 0
@@ -398,7 +406,8 @@ Line by line:
 - `define internal` keeps `main` out of the symbol table of the link. A whole program keeps every function internal, so `opt` may inline or remove each of them.
 - `%p0.0` and `%p0.1` are the pointer and the length of `args`. The System V convention passes a struct of 16 bytes in two registers, and `abi_classify` of `src/antic/abi.c` splits the parameter.
 - `icmp eq i64 %p0.1, 1` is all that is left of `area(args.len, 7) == 7`. The overflow check is dropped in release mode, so the product is a plain `mul` that wraps. `opt` inlined `area` and solved `len * 7 == 7` to `len == 1`.
-- The two calls of `anti_rt_write` are `io.println`, inlined: the text of 12 bytes and the line feed of 1 byte, both to file descriptor 1. `anti_rt_write` is a function of `src/rt/io.c`.
+- `%s1.i` is the `Line` of `io.println`, inlined into the frame of `main`: the file descriptor 1, the count of its bytes and room for 256 of them. `opt` ran the writer of the text at compile time, so the 13 bytes of the line, its line feed among them, are stored as constants. Nothing is allocated.
+- The one call of `anti_rt_write` sends the whole line to the file descriptor. It is a function of `src/rt/io.c`.
 
 The runtime enters the program through `anti.rt.main`, an alias of the `main` of the program. That `main` is `noinline` and stands in `llvm.compiler.used`, so it keeps its own frame and its name in a stack trace.
 
@@ -439,28 +448,31 @@ b.ne 0x34 <walk.area+0x34>
 
 `smulh` computes the upper 64 bits of the product and `mul` the lower 64. The product fits when the upper half equals the sign of the lower half, which `cmp x8, x9, asr #63` tests.
 
-This is the whole `main` of the release build for linux-x86_64.
+This is `main` of the release build for linux-x86_64.
 
 ```asm excerpt=walk target=linux-x86_64 mode=release
 <walk.main>:
 cmpq $0x1, %rsi
-jne 0x37 <walk.main+0x37>
+jne 0xbe <walk.main+0xbe>
 pushq %rbp
 movq %rsp, %rbp
-leaq (%rip), %rsi
-movl $0xc, %edx
+subq $0x120, %rsp
+...
+movl $0x1, -0x118(%rbp)
+...
+leaq -0x108(%rbp), %rsi
+...
+movl $0xd, %edx
 movl $0x1, %edi
-callq 0x20 <walk.main+0x20>
-leaq (%rip), %rsi
-movl $0x1, %edx
-movl $0x1, %edi
-callq 0x36 <walk.main+0x36>
+...
+callq 0xb6 <walk.main+0xb6>
+addq $0x120, %rsp
 popq %rbp
 xorl %eax, %eax
 retq
 ```
 
-`cmpq $0x1, %rsi` compares the length of `args` with 1, and `jne` skips the printing. The frame is built on the printing path alone. Each call takes the descriptor 1 in `edi`, the address of the text in `rsi` and its length in `edx`. `llvm-objdump -d` prints no relocations. A `callq` therefore shows the address after itself, where the linker later writes `anti_rt_write`. `xorl %eax, %eax` is the `return 0`.
+`cmpq $0x1, %rsi` compares the length of `args` with 1, and `jne` skips the printing. The frame is built on the printing path alone, and its `0x120` bytes hold the `Line`. The lines left out clear the room of the line and store its text. The call takes the descriptor 1 in `edi`, the address of the text in `rsi` and its length in `edx`. `llvm-objdump -d` prints no relocations. The `callq` therefore shows the address after itself, where the linker later writes `anti_rt_write`. `xorl %eax, %eax` is the `return 0`.
 
 ## Dev and release builds
 
@@ -634,10 +646,13 @@ define hidden noundef i64 @hello.twice(i64 noundef %p0) #0 {
 In release mode `opt` has put `twice` into `main` and folded `twice(21) - 42`. `main` returns the constant 0, and the module holds no `twice`.
 
 ```llvm excerpt=hello target=linux-x86_64 mode=release
-define internal noundef i64 @hello.main() #0 {
-b0:
-  tail call void @anti_rt_write(i32 1, ptr nonnull @hello.1, i64 5)
-  tail call void @anti_rt_write(i32 1, ptr nonnull @anti.io.1, i64 1)
+define internal noundef i64 @hello.main() #3 {
+...
+  %s1.i = alloca [288 x i8], align 8
+...
+  store i64 6, ptr %v11.i, align 8, !tbaa !3
+  call void @anti_rt_write(i32 1, ptr nonnull %v14.i, i64 6)
+...
   ret i64 0
 }
 ```
@@ -648,6 +663,7 @@ A function shows in a release excerpt only when `main` reaches it and `opt` has 
 <hello.main>:
 ...
 xorl %eax, %eax
+addq $0x120, %rsp
 popq %rbp
 retq
 ```

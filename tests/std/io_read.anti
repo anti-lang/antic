@@ -1,0 +1,47 @@
+//! The standard input, line by line with each line end, a line longer than one
+//! block and bytes that are no UTF-8, then the rest at once and the end of the
+//! input. The two streams as sinks, whose bytes keep their order with those of
+//! `println`. Every text is deleted. [LIB-6]
+
+import anti.io;
+import anti.lang;
+
+fn next(label: str) may fail
+{
+	let line = try io.read_line();
+	if line == none {
+		io.println(f"{label}: the end");
+		return;
+	}
+	io.println(f"{label}: [{line}] {line.len}");
+	free(line.ptr);
+}
+
+fn mark(out: *lang.Sink, f: lang.Format)
+{
+	f.write(out);
+}
+
+fn main() -> int
+{
+	for i in 0..5 {
+		next("line") catch fatal;
+	}
+	let rest = io.read_all() catch fatal;
+	io.println(f"{rest.len} {rest[4]} {rest[11]} {rest[rest.len - 1]}");
+	free(rest.ptr);
+	next("after") catch fatal;
+	let empty = io.read_all() catch fatal;
+	io.println(f"{empty.len}");
+	free(empty.ptr);
+
+	io.print("a");
+	mark(io.out(), f"b{1}");
+	io.println("c");
+	mark(io.out(), "d\n");
+	mark(io.err(), "e\n");
+	if io.out() == io.out() && io.out() != io.err() {
+		io.println("one object each");
+	}
+	return 0;
+}
