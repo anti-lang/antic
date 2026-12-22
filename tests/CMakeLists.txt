@@ -2441,7 +2441,7 @@ if(NOT ANTIC_HOST_OS STREQUAL "windows")
         COMMAND "${CMAKE_COMMAND}"
             ${ANTIC_AND_RUNTIME}
             "-DSOURCE=${CMAKE_CURRENT_SOURCE_DIR}/std/io.anti"
-            "-DWANTED=ANTI_LICENSES_BEGIN|build [0-9a-f]+|package anti.rt [0-9.]+ 0BSD|package anti [0-9.]+ 0BSD|package com.example.hello 2.0.0 MIT"
+            "-DWANTED=ANTI_LICENSES_BEGIN|build [0-9a-f]+|package anti.rt [0-9.]+ 0BSD|package anti [0-9.]+ 0BSD|package io 0.0.0 MIT"
             "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/licenses-std"
             "-DHOST=${ANTIC_HOST_TARGET}"
             "-DMUSL_VERSION=${ANTIC_MUSL_VERSION}"
@@ -2814,7 +2814,7 @@ add_test(NAME antl_scale
         "-DANTIC=$<TARGET_FILE:antic>"
         "-DSOURCE=${MODULES}/com/example/scale.anti"
         "-DROOT=${MODULES}"
-        "-DOPTIONS=--package-name|com.example|--package-version|1.2.4|--license|MIT|--license-text|${MODULES}/LICENSE.txt|--attribution|Copyright 2026 Example|--dependency|com.example.vec,^1.2,https://anti.example.com/repo"
+        "-DOPTIONS=--license|MIT|--license-text|${MODULES}/LICENSE.txt|--attribution|Copyright 2026 Example|--dependency|com.example.vec,^1.2,https://anti.example.com/repo"
         "-DOUTPUT=${LIBS}/com/example/scale.antl"
         "-DEXPECTED=${MODULES}/scale.antl.hex"
         -P "${ANTIC_RUNNERS}/run_antl.cmake")
@@ -4105,7 +4105,7 @@ add_usage_test(antic llvm_mc_gone FIRST "antic: unknown option --llvm-mc"
     ARGS --llvm-mc llvm-mc "${usage_source}")
 # [TOOL-12] An option v2 dropped is one that antic does not know.
 foreach(gone checks no-checks asserts no-asserts bundle-runtime soname
-        profile-generate profile-use)
+        profile-generate profile-use package-name package-version)
     string(REPLACE "-" "_" word "${gone}")
     add_usage_test(antic ${word}_gone FIRST "antic: unknown option --${gone}"
         ARGS --${gone} "${usage_source}")
@@ -4146,7 +4146,7 @@ add_antic_refusal(lto_memory_checks_macos
     return42.anti)
 foreach(option --lib --linker --lto --framework --linux-lib
         --dependency --attribution -I --llvm-ar
-        --package-name --package-version --license --license-text -o
+        --license --license-text -o
         --target --cpu --opt --llc --runtime)
     string(REGEX REPLACE "^-+" "" word "${option}")
     string(REPLACE "-" "_" word "${word}")

@@ -234,18 +234,17 @@ Each module of a project compiles into its own `.antl` file. The file holds thes
 4. The public interface: its types, its items with the `///` text of each, and the checked tree of every generic.
 5. The lowered, unoptimised IR of every function body.
 
-A library file never stores an ordinary comment. [Chapter 9]({{% relref "/programming/writing-a-compiler/09-modules-and-library-files" %}}) describes the format. The tool hands the fields of the manifest to the driver as the options of antic below would.
+A library file never stores an ordinary comment. [Chapter 9]({{% relref "/programming/writing-a-compiler/09-modules-and-library-files" %}}) describes the format. The tool hands the fields of the manifest to the driver. The table names the option of antic with the same effect.
 
 | Manifest | Option of antic |
 |---|---|
-| `name` | `--package-name <name>` |
-| `version` | `--package-version <version>` |
+| `name`, `version` | none, since antic takes them from `anti` alone |
 | each entry of `[dependencies]` | `--dependency <name>,<constraint>,<url>` |
 | `license` | `--license <spdx>` |
 | `license_text` | `--license-text <file>` |
 | each line of `attribution` | `--attribution <line>` |
 
-Without these options antic writes the module path as the name, the version `0.0.0` and empty licence fields. The option `--license-text` names a file whose content goes into the header, so the header never refers to the source tree. The option `--strip-docs` of `anti build` passes `--strip-docs` to antic, which then leaves the doc text out of the interface.
+A plain call of antic writes the module path as the name and the version `0.0.0`. Without the options the licence fields are empty. The option `--license-text` names a file whose content goes into the header, so the header never refers to the source tree. The option `--strip-docs` of `anti build` passes `--strip-docs` to antic, which then leaves the doc text out of the interface.
 
 ## Check command
 

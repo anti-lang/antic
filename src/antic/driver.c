@@ -1077,10 +1077,14 @@ static int back_end(const struct options *o, struct module *tree,
     return llvm_back_end(o, program, module, llvm_text, extras);
 }
 
+/* The package of the modules of the standard library. */
+#define STD_PACKAGE "anti"
+
 /* The package header from the options. A field without an option stays
    NULL, and sema_interface fills it in. --license-text names a file whose
    content goes into the header. */
-static bool package_header(const struct options *o, struct arena *arena,
+static bool package_header(const struct options *o, const char *module,
+                           struct arena *arena,
                            struct package *out)
 {
     struct package_dependency *deps =
@@ -1090,6 +1094,10 @@ static bool package_header(const struct options *o, struct arena *arena,
     memset(out, 0, sizeof *out);
     out->name = o->package_name;
     out->version = o->package_version;
+    if (out->name == NULL && modpath_reserved(module)) {
+        out->name = STD_PACKAGE;
+        out->version = ANTIC_VERSION;
+    }
     out->license = o->license;
     for (i = 0; i < o->dependency_count; i++) {
         const char *spec = o->dependencies[i];
@@ -1212,7 +1220,7 @@ static bool own_interface(const struct options *o, struct module *tree,
 {
     struct package package;
 
-    if (!package_header(o, arena, &package)) {
+    if (!package_header(o, module, arena, &package)) {
         return false;
     }
     sema_interface(tree, module, arena, out);

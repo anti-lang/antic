@@ -366,11 +366,10 @@ A C library ships a header, which every user compiles again, and an archive or a
 
 ### The feature
 
-A library file, `<module>.antl`, holds the public interface of one module, the checked tree of each of its generics and the IR of every function. It holds no machine code. `antic -c` writes it, beside the source or at the path of `-o`. An import reads it, as "Modules and imports" describes, and `anti doc` writes the pages of a module from it.
+A library file, `<module>.antl`, holds the public interface of one module, the checked tree of each of its generics and the IR of every function. It holds no machine code. `antic -c` writes it, beside the source or at the path of `-o`. Its package header then names the module and the version `0.0.0`, where `anti build` writes the name and the version of `anti.toml`. An import reads it, as "Modules and imports" describes, and `anti doc` writes the pages of a module from it.
 
 | Option of `antic -c` | Effect |
 |---|---|
-| `--package-name <p>`, `--package-version <v>` | the package header of the file. Without them the file names its module and `0.0.0` |
 | `--license <spdx>`, `--license-text <file>`, `--attribution <line>` | the licence fields of the header, which a notice reads |
 | `--strip-docs` | leave the doc text out |
 

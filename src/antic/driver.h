@@ -102,7 +102,12 @@ struct options {
        DRIVER_NATIVE_* bits, written by the same call for the same
        reason. NULL: nobody asks. */
     unsigned *links_natives;
-    const char *package_name;   /* --package-name, of the header. */
+    /* DESIGN: the name and the version of the package header come from
+       `anti`, which reads them in anti.toml. antic has no option for
+       them, by TOOL-12 of docs/v2-spec.md, and writes the module path and
+       0.0.0. A module under the reserved `anti` gets STD_PACKAGE and the
+       version of antic. */
+    const char *package_name;
     const char *package_version;
     const char *const *dependencies;  /* --dependency <name>,<constraint>,<url> */
     size_t dependency_count;

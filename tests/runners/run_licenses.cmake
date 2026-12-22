@@ -18,11 +18,10 @@ cmake_minimum_required(VERSION 3.21)
 include("${CMAKE_CURRENT_LIST_DIR}/../program_output.cmake")
 
 file(MAKE_DIRECTORY "${WORK}")
-antic_build(--runtime "${RUNTIME}" --package-name
-            com.example.hello --package-version 2.0.0 --license MIT -o
-            "${WORK}/licensed" "${SOURCE}")
+antic_build(--runtime "${RUNTIME}" --license MIT -o "${WORK}/licensed"
+            "${SOURCE}")
 file(STRINGS "${WORK}/licensed" lines REGEX "ANTI_LICENSES|^package |^build ")
-set(wanted "ANTI_LICENSES_BEGIN;build [0-9a-f]+;package anti.rt [0-9.]+ 0BSD;package com.example.hello 2.0.0 MIT")
+set(wanted "ANTI_LICENSES_BEGIN;build [0-9a-f]+;package anti.rt [0-9.]+ 0BSD;package return42 0.0.0 MIT")
 if(DEFINED WANTED)
     string(REPLACE "|" ";" wanted "${WANTED}")
 endif()

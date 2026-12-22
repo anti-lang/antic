@@ -1732,7 +1732,6 @@ The options of `antic` that this page names, and the ones that decide how a prog
 | `--lib static\|shared` | A library for C with its header. `--lib` beside `--dev` is refused. |
 | `--linker lld\|platform` | lld of the package, the default, or the linker of the platform. |
 | `--framework <name>`, `--linux-lib <name>` | What `link framework` and `link linux` pass. |
-| `--package-name`, `--package-version` | The package of a library file. |
 | `--warnings-as-errors`, `--strip-docs` | Every warning refused, and the doc text left out of a library file. |
 | `--dump-tokens`, `--dump-ast`, `--dump-types`, `--dump-ir`, `--dump-opt`, `--dump-llvm` | Print one stage of the compiler and stop. |
 | `--keep-llvm` | Keep `<output>.ll` and `<output>.bc` beside the output. |

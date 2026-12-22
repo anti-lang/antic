@@ -56,9 +56,8 @@ static int usage(FILE *out)
           "                       and write nothing, for anti check\n"
           "  --warnings-as-errors refuse every warning, as a release build\n"
           "                       does, for anti check\n"
-          "  --package-name <p>   the package header of the library: name,\n"
-          "  --package-version <v>  version,\n"
-          "  --dependency <n,c,u> a dependency with name, constraint, URL,\n"
+          "  --dependency <n,c,u> the package header of the library: a\n"
+          "                       dependency with name, constraint, URL,\n"
           "  --license <spdx>     the licence identifier,\n"
           "  --license-text <f>   the file of the licence text\n"
           "  --attribution <line> and one attribution line\n",
@@ -349,10 +348,6 @@ static int run(int argc, char **argv, const struct lists *l)
                 l->attribution[options.attribution_count++] = value;
             }
             continue;
-        } else if (strcmp(arg, "--package-name") == 0) {
-            slot = &options.package_name;
-        } else if (strcmp(arg, "--package-version") == 0) {
-            slot = &options.package_version;
         } else if (strcmp(arg, "--license") == 0) {
             slot = &options.license;
         } else if (strcmp(arg, "--license-text") == 0) {

@@ -22,7 +22,7 @@
 #
 # version: [package] holds `version` alone. The program is named after
 # the directory, and the notice inside it names the version, which anti
-# passes to antic as --package-version.
+# hands to the driver of antic.
 #
 # license: [package] holds `license` and `license_text` alone, and the
 # notice names the licence.

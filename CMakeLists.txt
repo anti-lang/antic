@@ -756,7 +756,6 @@ foreach(module IN LISTS ANTIC_STD_MODULES)
         COMMAND "${CMAKE_COMMAND}" -E make_directory "${output_dir}"
         COMMAND antic -c --anti-internal -I "${PROJECT_SOURCE_DIR}/src/std"
             -I "${ANTIC_RUNTIME_DIR}/std"
-            --package-name anti --package-version "${PROJECT_VERSION}"
             --license 0BSD --license-text "${PROJECT_SOURCE_DIR}/src/std/LICENSE"
             -o "${output}" "${ANTIC_STD_SOURCE_DIR}/${module}.anti"
         DEPENDS antic "${ANTIC_STD_SOURCE_DIR}/${module}.anti"
