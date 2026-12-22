@@ -1933,7 +1933,7 @@ fn main() -> int
 	let arena = mem.ArenaAllocator.new(mem.LibcAllocator.shared(), 4096);
 	let back: ?*Object = Object.deserialize(b.text(), &arena);
 	let circle = back as? *Circle else { return 1; };
-	let line = f"read back a {back.type_name()}, r {circle.r}, same object {obj == back}";
+	let line = f"read back a {circle.type_name()}, r {circle.r}, same object {obj == back}";
 	io.println(line);
 	free(line.ptr);
 	delete(circle, &arena);
