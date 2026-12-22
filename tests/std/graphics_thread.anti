@@ -9,7 +9,7 @@ import anti.lang;
 import anti.text;
 import anti.thread;
 
-// Print the text of an f"..." and free it.
+// Print an f"...".
 fn line(s: lang.Format)
 {
 	io.println(s);

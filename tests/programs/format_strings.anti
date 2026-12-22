@@ -1,7 +1,7 @@
 //! `f"..."` embeds expressions in a text, each with an optional format
 //! specification after a colon, and `rf"..."` does the same without escapes.
 //! Each line below prints one form, between bars where the width of a field
-//! matters.
+//! matters. [W-7]
 
 import anti.c;
 import anti.io;
@@ -27,7 +27,7 @@ fn tick(counter: *int, label: str) -> str
 	return text.format(f"{label}{*counter}");
 }
 
-/// Print `s` and give its memory back, which every `f"..."` makes anew.
+/// Print `s`.
 fn say(s: lang.Format)
 {
 	io.println(s);

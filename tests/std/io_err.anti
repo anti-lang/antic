@@ -1,0 +1,21 @@
+//! `io.err()` is the standard error as a sink, whose bytes keep their order
+//! with those of `eprint` and `eprintln`. Nothing of it reaches the standard
+//! output. [LIB-6]
+
+import anti.io;
+import anti.lang;
+
+fn mark(out: *lang.Sink, f: lang.Format)
+{
+	f.write(out);
+}
+
+fn main() -> int
+{
+	io.eprint("a");
+	mark(io.err(), f"b{1}");
+	io.eprintln("c");
+	mark(io.err(), "d\n");
+	io.println("the output");
+	return 0;
+}

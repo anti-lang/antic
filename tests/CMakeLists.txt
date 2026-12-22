@@ -136,7 +136,7 @@ endfunction()
 # run_program.cmake compiles first as LIBRARY and LIBRARY_ROOT.
 function(antic_program_test name source)
     cmake_parse_arguments(PARSE_ARGV 2 arg ""
-                          "WORK;EXPECTED;EMULATOR;SKIP_RUN;TIMEOUT"
+                          "WORK;EXPECTED;ERRORS;EMULATOR;SKIP_RUN;TIMEOUT"
                           "OPTIONS;DEV;OBJECTS;UNSET;LIBRARY")
     if(NOT arg_WORK)
         message(FATAL_ERROR "antic_program_test(${name}) names no WORK")
@@ -149,6 +149,9 @@ function(antic_program_test name source)
     set(optional "")
     if(arg_EXPECTED)
         list(APPEND optional "-DEXPECTED=${arg_EXPECTED}")
+    endif()
+    if(arg_ERRORS)
+        list(APPEND optional "-DERRORS=${arg_ERRORS}")
     endif()
     if(arg_UNSET)
         list(JOIN arg_UNSET "," unset)
@@ -1120,9 +1123,16 @@ foreach(source IN LISTS std_sources)
     if(ANTIC_TEST_LTO AND EXISTS "${lto_expected}")
         set(expected EXPECTED "${lto_expected}")
     endif()
+    # NAME.err holds the whole standard error of a program that is tested
+    # for it.
+    set(errors "")
+    if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/std/${name}.err")
+        set(errors ERRORS "${CMAKE_CURRENT_SOURCE_DIR}/std/${name}.err")
+    endif()
     antic_program_test(std_${name}
         "${source}"
         ${expected}
+        ${errors}
         WORK "${CMAKE_CURRENT_BINARY_DIR}/std")
 endforeach()
 # anti.raylib in dev mode, where the link names the dev object of the

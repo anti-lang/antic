@@ -1,6 +1,7 @@
 //! `io.exit` returns `never`, so a call of it ends the path of a function with
 //! a result, as `return` does. `half` returns on one path and calls `io.exit`
-//! on the other. The second call ends the program with the status 3.
+//! on the other. The second call ends the program with the status 3 and runs no
+//! `defer`, neither of the block it stands in nor of a caller. [LIB-6]
 
 import anti.io;
 import anti.text;
@@ -10,11 +11,13 @@ fn half(n: int) -> int
 	if n % 2 == 0 {
 		return n / 2;
 	}
+	defer io.println("the defer of half");
 	io.exit(3);
 }
 
 fn main() -> int
 {
+	defer io.println("the defer of main");
 	io.println(f"{half(8)}");
 	half(7);
 	io.println("not reached");

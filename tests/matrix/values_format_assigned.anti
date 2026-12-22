@@ -1,0 +1,14 @@
+//! A `Format` parameter assigned to another one. [W-2]
+
+import anti.lang;
+
+fn show(f: lang.Format, g: lang.Format)
+{
+	f = g;
+}
+
+fn main() -> int
+{
+	show("a", "b");
+	return 0;
+}

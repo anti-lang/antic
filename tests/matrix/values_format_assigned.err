@@ -1,0 +1,2 @@
+values_format_assigned.anti:7:2: error: `f` is a `Format`, which is passed on as an argument or written with `f.write(out)`
+values_format_assigned.anti:7:6: error: `g` is a `Format`, which is passed on as an argument or written with `g.write(out)`

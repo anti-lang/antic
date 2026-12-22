@@ -40,7 +40,7 @@ worker fn gather(at: *thread.Locked<int>) -> int
 	return 0;
 }
 
-/// Write the text `s`, and give its memory back.
+/// Write `s`.
 fn say(s: lang.Format)
 {
 	io.println(s);

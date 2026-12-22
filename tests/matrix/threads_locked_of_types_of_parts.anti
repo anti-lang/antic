@@ -33,7 +33,7 @@ class Counter
 	}
 }
 
-/// Write the text `s`, and give its memory back.
+/// Write `s`.
 fn say(s: lang.Format)
 {
 	io.println(s);
