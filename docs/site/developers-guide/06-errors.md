@@ -572,7 +572,7 @@ Every form is the compare of the last section, followed by another block.
 | `catch e { }` | the handler, then `anti_rt_delete` of the error at each exit |
 | `catch fatal` | a call of `Error.fatal`, which does not return |
 
-A release build keeps the compare and the branch after every call it does not inline.
+A release build keeps the compare and the branch after every call it does not inline. The calls below go through a module variable that `count_down` changes, so antic inlines none.
 
 ```anti
 //! name: thr
@@ -580,15 +580,38 @@ import anti.c;
 
 extern fn note(code: c.int);
 
-export fn twice(f: fn(int) -> int may fail, n: int) -> int may fail
+fn half(n: int) -> int may fail
 {
-	let h = try f(n);
-	return try f(h);
+	if n % 2 != 0 {
+		fail "odd";
+	}
+	return n / 2;
 }
 
-export fn guarded(f: fn(int) -> int may fail, n: int) -> int
+fn less(n: int) -> int may fail
 {
-	let v = f(n) catch e {
+	if n == 0 {
+		fail "zero";
+	}
+	return n - 1;
+}
+
+pub let step: fn(int) -> int may fail = half;
+
+export fn count_down()
+{
+	step = less;
+}
+
+export fn twice(n: int) -> int may fail
+{
+	let h = try step(n);
+	return try step(h);
+}
+
+export fn guarded(n: int) -> int
+{
+	let v = step(n) catch e {
 		note(1);
 		yield -1;
 	};
@@ -597,37 +620,34 @@ export fn guarded(f: fn(int) -> int may fail, n: int) -> int
 ```
 
 ```asm excerpt=thr target=linux-x86_64 mode=release
-leaq -0x28(%rbp), %rsi
-movq %rdx, %rdi
-movq %r15, %rdx
-callq *%r14
+leaq -0x18(%rbp), %rsi
+callq *(%rip)
 testq %rax, %rax
-jne 0x44 <twice+0x44>
-movq -0x28(%rbp), %rdi
-leaq -0x20(%rbp), %rsi
-movq %r15, %rdx
-callq *%r14
+jne 0x37 <twice+0x37>
+movq -0x18(%rbp), %rdi
+leaq -0x10(%rbp), %rsi
+callq *(%rip)
 testq %rax, %rax
-jne 0x44 <twice+0x44>
-movq -0x20(%rbp), %rax
+jne 0x37 <twice+0x37>
+movq -0x10(%rbp), %rax
 movq %rax, (%rbx)
 xorl %eax, %eax
 addq $0x18, %rsp
 ```
 
-This is `twice`. `leaq -0x28(%rbp), %rsi` is the out pointer, the address of the slot of `h`. After the call `rax` holds the error or null. `testq` and `jne` are the `try`: both jump to the one exit of the function at `0x44`, the `addq`, with the error still in `rax`. The path without an error loads `h` from its slot and calls again. It stores the final result through the out pointer of `twice` in `rbx` and clears `rax` to return null.
+This is `twice`. `leaq -0x18(%rbp), %rsi` is the out pointer, the address of the slot of `h`. `callq *(%rip)` calls the function that `step` holds, and the linker fills in the address of `step`. After the call `rax` holds the error or null. `testq` and `jne` are the `try`: both jump to the one exit of the function at `0x37`, the `addq`, with the error still in `rax`. The path without an error loads `h` from its slot and calls again. It stores the final result through the out pointer of `twice` in `rbx` and clears `rax` to return null.
 
 ```asm excerpt=thr target=linux-x86_64 mode=release
-callq *%rcx
+callq *(%rip)
 testq %rax, %rax
-je 0x41 <guarded+0x41>
+je 0x39 <guarded+0x39>
 movq %rax, %rbx
 movl $0x1, %edi
-callq 0x2a <guarded+0x2a>
+callq 0x22 <guarded+0x22>
 movq $-0x1, -0x10(%rbp)
 leaq (%rip), %rsi
 movq %rbx, %rdi
-callq 0x41 <guarded+0x41>
+callq 0x39 <guarded+0x39>
 movq -0x10(%rbp), %rax
 ```
 

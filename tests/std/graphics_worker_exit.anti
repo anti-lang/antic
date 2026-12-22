@@ -56,11 +56,13 @@ fn main() -> int
 	let name = "graphics";
 	anti_rt_test_running(name.ptr, name.len);
 	__sanitizer_install_malloc_and_free_hooks(made, freed);
-	kind.open(&value as *byte, print_count);
+	let printing: fn(?*byte) = print_count;
+	kind.open(&value as *byte, &printing);
 	graphics.open("Here") catch fatal;
 	graphics.Texture.load("sprite.png") catch fatal;
 	graphics.Font.load("font.ttf", 32) catch fatal;
-	kind.open(&value as *byte, start_count);
+	let starting: fn(?*byte) = start_count;
+	kind.open(&value as *byte, &starting);
 	thread.start(ender, 7);
 	// A join would run the job on this thread. Nothing comes on the channel.
 	let never = alloc thread.Channel<int>(1);
