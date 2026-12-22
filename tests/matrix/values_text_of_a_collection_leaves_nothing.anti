@@ -1,0 +1,51 @@
+//! A list, a map and a set in an `f"..."` write their text into the sink, and
+//! no block is left at the end. The check of leaks of `--memory-checks` ends a
+//! program that keeps one with an error.
+
+import anti.collection.{List, Map, Set};
+import anti.io;
+import anti.lang;
+
+struct Spot
+{
+	x: int,
+	y: int,
+}
+
+class Shape
+{
+	pub side: int = 0,
+
+	concrete fn to_text(self, out: *lang.Sink)
+	{
+		put(out, f"side {self.side}");
+	}
+}
+
+fn put(out: *lang.Sink, f: lang.Format)
+{
+	f.write(out);
+}
+
+fn main() -> int
+{
+	let ages = List<int> { };
+	ages.push(3);
+	ages.push(4);
+	io.println(f"{ages}, again {ages}");
+	let spots = List<Spot> { };
+	spots.push(Spot { x: 1, y: 2 });
+	io.println(f"{spots}");
+	let shape = Shape { side: 5 };
+	let shapes = List<*Shape> { };
+	shapes.push(&shape);
+	io.println(f"{shapes}");
+	let names = Map<str, int> { };
+	names.set("ann", 30);
+	names.set("bob", 40);
+	io.println(f"{names}");
+	let both = Set<int> { };
+	both.add(7);
+	io.println(f"{both}");
+	return 0;
+}
