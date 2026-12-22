@@ -1,6 +1,6 @@
 //! `copy` is no function of a class, since `anti.lang.Object` gives every class
-//! four members, by C-19, and `copy` is none of them. Its call with a
-//! smaller object writes past the end of that object.
+//! four members, by C-19, and `copy` is none of them. Its call with a smaller
+//! object writes past the end of that object.
 
 class Large
 {
