@@ -1,5 +1,6 @@
 exit 0
 monitor 1920
+a texture after a query alone: no window is open
 vsync: the field vsync of the window changed after a query of the monitor opened it
 resizable: the field resizable of the window changed after a query of the monitor opened it
 highdpi: the field highdpi of the window changed after a query of the monitor opened it

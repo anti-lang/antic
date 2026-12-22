@@ -447,8 +447,9 @@ class Record
 }
 
 // DESIGN: a window, a texture and a font open on the main thread alone, and
-// none of them is sent to another thread, so that thread alone draws and the
-// variables below need no lock.
+// that thread alone draws, so the variables below need no lock. K-1 lets none
+// of them be sent to a worker. K-9 still leaves a function that a worker calls
+// the module variable of a program, and drawing from there is a race.
 
 /// The record of the program, once a window under `anti test` made it. It stays
 /// until the program ends, so a test reads it after the window closed.
@@ -457,6 +458,12 @@ let record: ?*Record = none;
 /// The window of raylib or of the recorder while it stands, open or hidden.
 /// raylib holds one.
 let standing: ?*WindowState = none;
+
+/// The title that raylib holds the address of.
+let title_kept: ?*byte = none;
+
+/// Whether a window that the system refused left the hidden flag in raylib.
+let hidden_left: bool = false;
 
 /// The windows, whose handles `Window`, `Frames` and `Canvas` hold.
 let windows: lang.HandleKind = lang.HandleKind { };
@@ -514,69 +521,177 @@ fn is_empty(h: lang.Handle) -> bool
 	return same(h, lang.Handle { });
 }
 
-/// The bytes that the text of a frame has room for when the window opens.
+/// The bytes a text collects before it draws them, with room for a NUL.
 const TEXT_ROOM: int = 256;
 
-/// The text that a frame draws next, in a buffer that the window holds and uses
-/// again, as raylib's `TextFormat` does. raylib reads it up to its NUL.
-class FrameText implements lang.Sink
+/// Where a text of a frame stands: its look and the end of what it drew.
+struct Pen
 {
-	room: ?*byte = none,
-	capacity: int = 0,
+	/// The function of the canvas that writes it.
+	operation: str = "",
+	frame: Transform = Transform { a: 1.0, b: 0.0, c: 0.0, d: 1.0, x: 0.0, y: 0.0 },
+	/// The font of the program, or the default font of raylib without `loaded`.
+	font: Font = Font { },
+	loaded: bool = false,
+	at: Vec2 = Vec2 { x: 0.0, y: 0.0 },
+	size: f32 = 0.0,
+	color: Color = Color { r: 0, g: 0, b: 0, a: 0 },
+	/// The way from `at` to the next character.
+	x: f32 = 0.0,
+	y: f32 = 0.0,
+	/// Whether the text held a NUL, which ends it for raylib.
+	ended: bool = false,
+}
+
+/// The text that a frame draws, in room that the window holds.
+///
+/// DESIGN: the room never grows, since a frame allocates nothing by LIB-25. A
+/// longer text is drawn in pieces. The module places each character itself,
+/// since a piece starts where the one before ended, and since raylib puts two
+/// units between two lines.
+class FrameText
+{
+	pen: Pen = Pen { },
+	room: [TEXT_ROOM]byte = [0; TEXT_ROOM],
 	used: int = 0,
 
-	/// Forget the text and keep the room.
-	fn clear(self)
+	/// The bytes of the room up to the end of its last whole character.
+	fn whole(self) -> int
 	{
-		self.used = 0;
+		for back in 1..4 {
+			if back > self.used {
+				break;
+			}
+			let b = self.room[self.used - back];
+			if b < 0x80 {
+				break;
+			}
+			if b >= 0xC0 {
+				let length = 2;
+				if b >= 0xF0 {
+					length = 4;
+				} else if b >= 0xE0 {
+					length = 3;
+				}
+				if length > back {
+					return self.used - back;
+				}
+				break;
+			}
+		}
+		return self.used;
 	}
 
-	// PERF DECISION: `reserve(TEXT_ROOM)` runs when the window opens, so a
-	// frame that writes a score and a few words allocates nothing. A longer
-	// text grows the buffer once, which keeps its room from then on.
-	/// Make room for `needed` bytes.
-	fn reserve(self, needed: int)
+	/// Draw the first `count` bytes in `face` and move the pen past them, by
+	/// the steps of raylib's `DrawTextEx`.
+	fn draw(self, face: rl.Font, count: int)
 	{
-		if needed <= self.capacity {
-			return;
+		let spacing = self.pen.size / math.max(face.baseSize as f32, 1.0);
+		// raylib reads a character up to a NUL.
+		let after = self.room[count];
+		self.room[count] = 0;
+		push(&self.pen.frame);
+		let i = 0;
+		while i < count && !self.pen.ended do {
+			let length: c.int = 0;
+			let point = rl.GetCodepointNext(&self.room[i], &length);
+			i += length as int;
+			if point == 0 {
+				self.pen.ended = true;
+			} else if point == 10 {
+				self.pen.x = 0.0;
+				self.pen.y += self.pen.size;
+			} else {
+				if point != 32 && point != 9 {
+					let at = xy(self.pen.at.x + self.pen.x, self.pen.at.y + self.pen.y);
+					rl.DrawTextCodepoint(face, point, vector(at), self.pen.size,
+						raw(self.pen.color));
+				}
+				self.pen.x += advance(&face, rl.GetGlyphIndex(face, point) as int, spacing);
+			}
 		}
-		let capacity = 2 * self.capacity;
-		if capacity < needed {
-			capacity = needed;
-		}
-		let room = alloc(byte, capacity) else {
-			anti_rt_out_of_memory(capacity);
-		};
-		if let old = self.room {
-			memcpy(room, old, self.used as c.size_t);
-			free(old);
-		}
-		self.room = room;
-		self.capacity = capacity;
+		rl.rlPopMatrix();
+		self.room[count] = after;
 	}
 
-	/// Add the bytes of `b` to the end.
+	/// Draw the first `count` bytes and keep the rest.
+	fn send(self, state: *WindowState, count: int)
+	{
+		if state.record == none && count > 0 {
+			let face = rl.GetFontDefault();
+			if self.pen.loaded {
+				face = font_on(self.pen.font, state.handle).face;
+			}
+			self.draw(face, count);
+		}
+		for i in count..self.used {
+			self.room[i - count] = self.room[i];
+		}
+		self.used -= count;
+	}
+
+	/// Add the bytes of `b`, after the room is drawn each time it is full.
+	fn add(self, state: *WindowState, b: []byte)
+	{
+		let from = 0;
+		while from < b.len do {
+			if self.used == TEXT_ROOM - 1 {
+				self.send(state, self.whole());
+			}
+			let some = TEXT_ROOM - 1 - self.used;
+			if some > b.len - from {
+				some = b.len - from;
+			}
+			memcpy(&self.room[self.used], &b[from], some as c.size_t);
+			self.used += some;
+			from += some;
+		}
+	}
+}
+
+/// What glyph `index` of `face` moves the pen by, by the rule of raylib's
+/// `DrawTextEx`. `spacing` is the length of one pixel of the font, and the
+/// space between two characters.
+fn advance(face: *rl.Font, index: int, spacing: f32) -> f32
+{
+	let width = 0.0 as f32;
+	if let glyphs = face.glyphs {
+		width = glyphs[index].advanceX as f32;
+	}
+	if width == 0.0 {
+		if let recs = face.recs {
+			width = recs[index].width;
+		}
+	}
+	return width * spacing + spacing;
+}
+
+/// The text of a frame as a sink, on the stack of the function that writes it.
+/// It finds the window by its handle at each write, since an expression of an
+/// `f"..."` may close the window.
+struct TextSink implements lang.Sink
+{
+	window: lang.Handle,
+	operation: str,
+
+	/// Add the bytes of `b` to the end of the text.
 	pub fn write(self, b: []byte)
 	{
-		if b.len == 0 {
-			return;
-		}
-		self.reserve(self.used + b.len + 1);
-		if let room = self.room {
-			memcpy(&room[self.used], b.ptr, b.len as c.size_t);
-			self.used += b.len;
-		}
+		let state = window_of(self.window, self.operation);
+		state.words.add(state, b);
 	}
+}
 
-	/// The text so far, ended by a NUL.
-	fn text(self) -> ?*byte
-	{
-		self.reserve(self.used + 1);
-		if let room = self.room {
-			room[self.used] = 0;
-		}
-		return self.room;
-	}
+/// The bytes of `s` with a NUL after them, which a `str` need not have. The
+/// caller frees them.
+fn c_text(s: str) -> *byte
+{
+	let copy = alloc(byte, s.len + 1) else {
+		anti_rt_out_of_memory(s.len + 1);
+	};
+	memcpy(copy, s.ptr, s.len as c.size_t);
+	copy[s.len] = 0;
+	return copy;
 }
 
 /// What a window holds behind its handle.
@@ -590,8 +705,8 @@ class WindowState
 	opened: bool = false,
 	/// The flags of raylib it was made with.
 	flags: u32 = 0,
-	/// Whether the program asked raylib itself for a hidden window.
-	stays_hidden: bool = false,
+	/// The flags that the program gave raylib itself.
+	given: u32 = 0,
 	/// Whether a frame began and has not ended.
 	drawing: bool = false,
 	/// The frames begun since the window opened.
@@ -605,7 +720,7 @@ class WindowState
 		rotation: 0.0,
 		zoom: 1.0,
 	},
-	words: ?*FrameText = none,
+	words: FrameText = FrameText { },
 
 	/// Give the window its title, its size and its place, and show it.
 	fn open(self, title: str, width: int, height: int)
@@ -622,7 +737,12 @@ class WindowState
 			}
 			return;
 		}
-		rl.SetWindowTitle(title.ptr);
+		// DESIGN: raylib keeps the address of the title past CloseWindow, so
+		// the copy stays until the next title takes its place.
+		let copy = c_text(title);
+		rl.SetWindowTitle(copy);
+		free(title_kept);
+		title_kept = copy;
 		if !sized {
 			let monitor = rl.GetCurrentMonitor();
 			let mw = rl.GetMonitorWidth(monitor);
@@ -636,7 +756,7 @@ class WindowState
 			}
 			rl.SetWindowPosition(at.x as c.int + (mw - w) / 2, at.y as c.int + (mh - h) / 2);
 		}
-		if !self.stays_hidden {
+		if (self.given & HIDDEN) == 0 {
 			rl.ClearWindowState(HIDDEN as c.uint);
 		}
 	}
@@ -656,12 +776,32 @@ class WindowState
 	{
 		self.drawing = true;
 		self.drawn += 1;
-		let w = self.width as f32;
-		let h = self.height as f32;
 		if let r = self.record {
 			r.reset();
 		} else {
 			rl.BeginDrawing();
+		}
+		let size = self.aim();
+		if self.record == none {
+			rl.BeginMode2D(self.camera);
+		}
+		let side = self.camera.zoom;
+		let bounds = Rect {
+			x: (side - size.x) / 2.0 / side,
+			y: (side - size.y) / 2.0 / side,
+			width: size.x / side,
+			height: size.y / side,
+		};
+		return Canvas { window: self.handle, frame: IDENTITY, bounds: bounds, pixel: 1.0 / side };
+	}
+
+	/// Set the camera to the square of the window, and give the size of the
+	/// window in pixels.
+	fn aim(self) -> Vec2
+	{
+		let w = self.width as f32;
+		let h = self.height as f32;
+		if self.record == none {
 			// DESIGN: BeginMode2D of raylib 6.0 sets the camera in the pixels
 			// of the framebuffer, the render size, and leaves the scale of a
 			// HiDPI screen out. The zoom is therefore the shorter side of the
@@ -672,16 +812,7 @@ class WindowState
 		let side = math.min(w, h);
 		self.camera.offset = rl.Vector2 { x: (w - side) / 2.0, y: (h - side) / 2.0 };
 		self.camera.zoom = side;
-		if self.record == none {
-			rl.BeginMode2D(self.camera);
-		}
-		let bounds = Rect {
-			x: (side - w) / 2.0 / side,
-			y: (side - h) / 2.0 / side,
-			width: w / side,
-			height: h / side,
-		};
-		return Canvas { window: self.handle, frame: IDENTITY, bounds: bounds, pixel: 1.0 / side };
+		return xy(w, h);
 	}
 
 	/// End the frame when one is drawn, as `EndMode2D` and `EndDrawing`.
@@ -709,35 +840,30 @@ class WindowState
 		let n = math.ceil(2.0 * math.PI / math.max(th, 0.001));
 		return math.clamp(n, 4.0, 1024.0) as c.int;
 	}
-
-	/// The text of `f`, which the next text of the window writes over.
-	fn text_of(self, f: lang.Format) -> ?*byte
-	{
-		let words = self.words else {
-			return none;
-		};
-		words.clear();
-		f.write(words);
-		return words.text();
-	}
 }
 
-/// End the window at `value` and what it holds, when a program closes it or
-/// ends. raylib closes a window on the main thread alone, so an exit on another
-/// thread leaves it to the system.
+/// End the window at `value` when a program closes it or ends.
+///
+/// DESIGN: an exit on another thread closes the handles while the main thread
+/// may still draw. raylib closes a window on the main thread alone, so the
+/// three functions that end a handle leave everything to the system then.
 fn end_window(value: ?*byte)
 {
+	if anti_rt_main_thread() == 0 {
+		return;
+	}
 	let state = value as ?*WindowState else {
 		return;
 	};
 	standing = none;
-	if state.record == none && anti_rt_main_thread() != 0 {
+	if state.record == none {
 		state.end();
+		// DESIGN: raylib keeps the flags of a window past CloseWindow. Those
+		// that `ClearWindowState` can take away go here, so the next window has
+		// its own. The program's own stay. `highdpi` and `msaa` stay too, T921
+		// of docs/audit/tests-findings.md. raylib drops `maximized` itself.
+		rl.ClearWindowState((CLEARED & ~state.given) as c.uint);
 		rl.CloseWindow();
-	}
-	if let words = state.words {
-		free(words.room);
-		delete(words);
 	}
 	delete(state);
 }
@@ -756,12 +882,26 @@ fn window_of(handle: lang.Handle, operation: str) -> *WindowState
 	return windows.get(handle, operation) as *WindowState;
 }
 
+/// The flags among `asked` that raylib holds.
+fn raylib_flags(asked: u32) -> u32
+{
+	let held: u32 = 0;
+	let flag: u32 = 1;
+	while flag <= asked do {
+		if (asked & flag) != 0 && rl.IsWindowState(flag as c.uint) {
+			held = held | flag;
+		}
+		flag = flag * 2;
+	}
+	return held;
+}
+
 /// Make the window with the config flags `flags`, hidden, so that the monitors
 /// answer before `start`. It gives `none` where the system gives no window.
 fn prepare(flags: u32) -> ?*WindowState
 {
 	let into: ?*Record = none;
-	let stays_hidden = false;
+	let given: u32 = 0;
 	if anti_rt_test_is_running() != 0 {
 		into = record_made();
 	} else {
@@ -769,20 +909,23 @@ fn prepare(flags: u32) -> ?*WindowState
 		// `SetConfigFlags` before the window opens. A program reaches the
 		// flags that `Window` leaves out that way, and one that asked for a
 		// hidden window gets it.
-		stays_hidden = rl.IsWindowState(HIDDEN as c.uint);
+		given = raylib_flags(CLEARED | HIDDEN);
+		if hidden_left {
+			given = given & ~HIDDEN;
+		}
 		rl.SetConfigFlags((flags | HIDDEN) as c.uint);
-		rl.InitWindow(640, 360, "".ptr);
+		// raylib takes no empty title and would take the one before.
+		rl.InitWindow(640, 360, "window".ptr);
+		// Without a window nothing takes the flag away again.
+		hidden_left = !rl.IsWindowReady() && (given & HIDDEN) == 0;
 		if !rl.IsWindowReady() {
 			return none;
 		}
 	}
-	let words = alloc FrameText { };
-	words.reserve(TEXT_ROOM);
 	let state = alloc WindowState {
 		record: into,
 		flags: flags,
-		stays_hidden: stays_hidden,
-		words: words,
+		given: given,
 	};
 	state.handle = windows.open(state as *byte, end_window);
 	standing = state;
@@ -841,7 +984,7 @@ pub struct Canvas
 		made.frame.b = self.frame.b * k;
 		made.frame.c = self.frame.c * k;
 		made.frame.d = self.frame.d * k;
-		made.pixel = self.pixel / k;
+		made.pixel = self.pixel / math.abs(k);
 		return made;
 	}
 
@@ -1001,22 +1144,54 @@ pub struct Canvas
 	}
 
 	/// Write `f` from `at`, `size` high, in raylib's default font, as
-	/// `DrawTextEx`.
+	/// `DrawTextEx`. The next line stands `size` below.
 	pub fn text(self, at: Vec2, size: f32, f: lang.Format, color: Color)
 	{
-		let words = window_of(self.window, "Canvas.text").text_of(f);
-		if self.on("Canvas.text", Shape.Text, at, xy(0.0, size), color) != none {
-			write_text(rl.GetFontDefault(), words, at, size, color);
-		}
+		self.write_text(Pen {
+			operation: "Canvas.text", frame: self.frame, at: at, size: size,
+				color: color
+		}, f);
 	}
 
-	/// Write `f` from `at`, `size` high, in `font`, as `DrawTextEx`.
+	/// Write `f` from `at`, `size` high, in `font`, as `DrawTextEx`. The next
+	/// line stands `size` below.
 	pub fn text_ex(self, font: Font, at: Vec2, size: f32, f: lang.Format, color: Color)
 	{
-		let face = font_on(font, self.window);
-		let words = window_of(self.window, "Canvas.text_ex").text_of(f);
-		if self.on("Canvas.text_ex", Shape.Text, at, xy(0.0, size), color) != none {
-			write_text(face.face, words, at, size, color);
+		font_on(font, self.window);
+		self.write_text(Pen {
+			operation: "Canvas.text_ex", frame: self.frame, font: font,
+				loaded: true, at: at, size: size, color: color
+		}, f);
+	}
+
+	/// Write `f` with `pen`.
+	fn write_text(self, pen: Pen, f: lang.Format)
+	{
+		let state = window_of(self.window, pen.operation);
+		if let r = state.record {
+			let k = self.frame.stretch();
+			r.add(Shape.Text, self.frame.apply(pen.at), xy(0.0, pen.size * k), pen.color);
+		}
+		// DESIGN: an expression of an `f"..."` may write a text of its own.
+		// What the text around it holds is drawn first, all but the start of a
+		// character, and the pen and those bytes come back afterwards.
+		state.words.send(state, state.words.whole());
+		let outer = state.words.pen;
+		let kept = state.words.used;
+		let start: [4]byte = [0; 4];
+		for i in 0..kept {
+			start[i] = state.words.room[i];
+		}
+		state.words.pen = pen;
+		state.words.used = 0;
+		let sink = TextSink { window: self.window, operation: pen.operation };
+		f.write(&sink);
+		let still = window_of(self.window, pen.operation);
+		still.words.send(still, still.words.used);
+		still.words.pen = outer;
+		still.words.used = kept;
+		for i in 0..kept {
+			still.words.room[i] = start[i];
 		}
 	}
 
@@ -1037,15 +1212,6 @@ pub struct Canvas
 	}
 }
 
-/// Write `words` in `face` under the frame of reference that `Canvas.on` laid,
-/// and take it off.
-fn write_text(face: rl.Font, words: ?*byte, at: Vec2, size: f32, color: Color)
-{
-	let spacing = size / math.max(face.baseSize as f32, 1.0);
-	rl.DrawTextEx(face, words, vector(at), size, spacing, raw(color));
-	rl.rlPopMatrix();
-}
-
 /// What a texture holds behind its handle.
 struct TextureState
 {
@@ -1063,12 +1229,9 @@ struct FontState
 }
 
 /// Whether raylib holds what was loaded for `window`: the window stands and is
-/// no recorder. raylib gives back everything of a window that closes.
+/// no recorder. The graphics memory of a window ends with the window.
 fn held_by_raylib(window: lang.Handle) -> bool
 {
-	if anti_rt_main_thread() == 0 {
-		return false;
-	}
 	if let state = standing {
 		return state.record == none && same(state.handle, window);
 	}
@@ -1078,6 +1241,9 @@ fn held_by_raylib(window: lang.Handle) -> bool
 /// End the image at `value`, when a program unloads it or ends.
 fn end_texture(value: ?*byte)
 {
+	if anti_rt_main_thread() == 0 {
+		return;
+	}
 	if let state = value as ?*TextureState {
 		if held_by_raylib(state.window) {
 			rl.UnloadTexture(state.image);
@@ -1086,12 +1252,20 @@ fn end_texture(value: ?*byte)
 	}
 }
 
-/// End the font at `value`, when a program unloads it or ends.
+/// End the font at `value`, when a program unloads it or ends. Its glyphs and
+/// their places in the image lie in the memory of the program, which outlives
+/// the window.
 fn end_font(value: ?*byte)
 {
+	if anti_rt_main_thread() == 0 {
+		return;
+	}
 	if let state = value as ?*FontState {
 		if held_by_raylib(state.window) {
 			rl.UnloadFont(state.face);
+		} else {
+			rl.UnloadFontData(state.face.glyphs, state.face.glyphCount);
+			rl.MemFree(state.face.recs as ?*byte);
 		}
 		free(state);
 	}
@@ -1124,10 +1298,12 @@ fn loading() -> *WindowState may fail
 	if anti_rt_main_thread() == 0 {
 		fail alloc NotMainThread { message: "a texture and a font load on the main thread alone" };
 	}
-	let state = standing else {
-		fail "no window is open";
-	};
-	return state;
+	if let state = standing {
+		if state.opened {
+			return state;
+		}
+	}
+	fail "no window is open";
 }
 
 /// An image on the display, as raylib's `Texture2D`.
@@ -1146,7 +1322,9 @@ pub struct Texture
 		let image = rl.Texture { id: 0, width: 1, height: 1, mipmaps: 1, format: 0 };
 		let loaded = path.len > 0;
 		if window.record == none {
-			image = rl.LoadTexture(path.ptr);
+			let name = c_text(path);
+			image = rl.LoadTexture(name);
+			free(name);
 			loaded = rl.IsTextureValid(image);
 		}
 		if !loaded {
@@ -1188,7 +1366,9 @@ pub struct Font
 		};
 		let loaded = path.len > 0;
 		if window.record == none {
-			face = rl.LoadFontEx(path.ptr, size as c.int, none, 0);
+			let name = c_text(path);
+			face = rl.LoadFontEx(name, size as c.int, none, 0);
+			free(name);
 			// raylib gives its default font for a file it cannot read.
 			loaded = rl.IsFontValid(face) && face.texture.id != rl.GetFontDefault().texture.id;
 		}
@@ -1360,6 +1540,9 @@ pub struct Window
 		let state = window_of(self.handle, "Window.mouse");
 		if state.record != none {
 			return xy(0.0, 0.0);
+		}
+		if !state.drawing {
+			state.aim();
 		}
 		// raylib gives the position in the logical pixels of the screen, and
 		// the camera stands in those of the framebuffer.
@@ -1561,6 +1744,13 @@ const MONITOR_HEIGHT: int = 1080;
 
 /// The config flag of raylib for a window that does not show.
 const HIDDEN: u32 = rl.ConfigFlags.FLAG_WINDOW_HIDDEN as u32;
+
+/// The flags of `Window` that raylib keeps after a window closed and that
+/// `ClearWindowState` takes away.
+const CLEARED: u32 = rl.ConfigFlags.FLAG_VSYNC_HINT as u32
+	| rl.ConfigFlags.FLAG_WINDOW_RESIZABLE as u32
+	| rl.ConfigFlags.FLAG_FULLSCREEN_MODE as u32
+	| rl.ConfigFlags.FLAG_BORDERLESS_WINDOWED_MODE as u32;
 
 /// The config flags of raylib that give a window its size themselves.
 const SIZED: u32 = rl.ConfigFlags.FLAG_FULLSCREEN_MODE as u32

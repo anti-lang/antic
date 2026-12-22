@@ -1,6 +1,7 @@
 //! Two hidden windows of raylib one after the other, which the suite opens on
 //! the screen of the Mac alone. The second one has the flags its fields name,
-//! whatever the first one had.
+//! whatever the first one had. raylib takes no window its `highdpi` and `msaa`
+//! away. `std_graphics_second_flags` holds the others.
 import anti.c;
 import anti.graphics;
 import anti.io;
@@ -12,10 +13,10 @@ fn main() -> int
 	rl.SetConfigFlags(rl.ConfigFlags.FLAG_WINDOW_HIDDEN as c.uint);
 	let first = graphics.open("First") catch fatal;
 	first.close();
-	let second = graphics.Window { highdpi: false, vsync: false };
+	let second = graphics.Window { highdpi: false, msaa: false };
 	second.start("Second") catch fatal;
 	let highdpi = rl.IsWindowState(rl.ConfigFlags.FLAG_WINDOW_HIGHDPI as c.uint);
-	let vsync = rl.IsWindowState(rl.ConfigFlags.FLAG_VSYNC_HINT as c.uint);
-	io.println(f"highdpi {highdpi}, vsync {vsync}");
+	let msaa = rl.IsWindowState(rl.ConfigFlags.FLAG_MSAA_4X_HINT as c.uint);
+	io.println(f"highdpi {highdpi}, msaa {msaa}, hidden {rl.IsWindowHidden()}");
 	return 0;
 }

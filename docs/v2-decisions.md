@@ -464,5 +464,9 @@ each, until Eddie reviews them.
   flags of the one before.
 - `[provisional]` `LIB-24`, `LIB-2`: a texture and a font load on the main thread
   while a window is open, and fail otherwise. After that window closed a canvas takes
-  them for stale, and `unload` still ends them. Reason: raylib gives back the memory of
-  a window that closes, and `defer t.unload();` runs after the loop closed it.
+  them for stale, and `unload` still ends them. Reason: the graphics memory of
+  a window ends with it, and `defer t.unload();` runs after the loop closed it.
+- `[provisional]` `LIB-21`: `c.bounds` stays the visible `Rect` of the frame, in the
+  units of the square of the window, after `move`, `turn` or `scale`. `c.pixel` is in
+  the units of the canvas. Reason: a turned canvas sees no box of its own axes, and
+  the rule names one `Rect`.

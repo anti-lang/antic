@@ -1,0 +1,32 @@
+//! The flags of raylib that a hidden window leaves for the next one, which the
+//! suite opens on the screen of the Mac alone. A flag of the first window goes
+//! with it, and one that the program gave raylib itself stays.
+import anti.c;
+import anti.graphics;
+import anti.io;
+import anti.raylib as rl;
+
+const VSYNC: c.uint = rl.ConfigFlags.FLAG_VSYNC_HINT as c.uint;
+const RESIZABLE: c.uint = rl.ConfigFlags.FLAG_WINDOW_RESIZABLE as c.uint;
+
+// Open a window that names neither flag, and print those that raylib holds.
+fn show(what: str)
+{
+	let w = graphics.Window { vsync: false, resizable: false };
+	w.start("Next") catch fatal;
+	io.println(f"{what}: vsync {rl.IsWindowState(VSYNC)}, resizable {rl.IsWindowState(RESIZABLE)}, hidden {rl.IsWindowHidden()}");
+	w.close();
+}
+
+fn main() -> int
+{
+	rl.SetTraceLogLevel(rl.TraceLogLevel.LOG_ERROR as c.int);
+	rl.SetConfigFlags(rl.ConfigFlags.FLAG_WINDOW_HIDDEN as c.uint);
+	let first = graphics.open("First") catch fatal;
+	first.close();
+	show("after a window with both");
+	rl.SetConfigFlags(VSYNC);
+	show("after the program asked for vsync");
+	show("after that window");
+	return 0;
+}

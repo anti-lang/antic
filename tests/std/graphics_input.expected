@@ -1,5 +1,6 @@
 exit 0
 values apart from raylib's: 0 keys, 0 buttons of the mouse, 0 of a gamepad
+before the first frame: hidden true, mouse in the corner true
 before: key pressed false, down false, released false
   button pressed false, down false, wheel 0
 down: key pressed true, down true, released false

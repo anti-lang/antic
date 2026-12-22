@@ -41,6 +41,10 @@ fn main() -> int
 	under_test();
 	let w = graphics.Window { msaa: false };
 	line(f"monitor {w.monitor_width()}");
+	graphics.Texture.load("sprite.png") catch e {
+		line(f"a texture after a query alone: {e.message}");
+		yield graphics.Texture { };
+	};
 	w.vsync = false;
 	try_start("vsync", &w);
 	w.vsync = true;

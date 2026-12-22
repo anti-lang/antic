@@ -1,0 +1,9 @@
+exit 0
+two lines: 0 pixels apart, ink true
+a long text: 0 pixels apart, ink true
+a long text of wide characters: 0 pixels apart, ink true
+a long text of many lines: 0 pixels apart, ink true
+a font: 0 pixels apart, ink true
+a long text in a font: 0 pixels apart, ink true
+a text inside a text: 0 pixels apart, ink true
+two texts inside a text in a font: 0 pixels apart, ink true

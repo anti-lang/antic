@@ -14,6 +14,13 @@ fn under_test()
 	anti_rt_test_running(name.ptr, name.len);
 }
 
+// Close `w` and give a text.
+fn shut(w: *graphics.Window) -> str
+{
+	w.close();
+	return "shut";
+}
+
 fn main(args: []str) -> int
 {
 	under_test();
@@ -31,6 +38,8 @@ fn main(args: []str) -> int
 		if what == "canvas" {
 			w.close();
 			f.circle(xy(0.5, 0.5), 0.1, graphics.PINK);
+		} else if what == "closed_inside_a_text" {
+			f.text(xy(0.5, 0.5), 0.1, f"text {shut(&w)}", graphics.PINK);
 		} else if what == "unloaded_texture" {
 			sprite.unload();
 			f.texture(sprite, xy(0.5, 0.5), 0.1, graphics.WHITE);

@@ -61,6 +61,7 @@ fn draw(f: graphics.Canvas, t: graphics.Texture, font: graphics.Font)
 	f.text_ex(font, xy(0.05, 0.9), 0.04, "font", graphics.BROWN);
 	f.texture(t, xy(0.8, 0.8), 0.1, graphics.WHITE);
 	line(f"pixel of the frame {round(f.pixel * 720.0)} / 720, of a canvas half as large {round(c.pixel * 720.0)} / 720");
+	line(f"pixel of a canvas turned over by its scale {round(f.scale(-0.5).pixel * 720.0)} / 720");
 }
 
 fn main() -> int
@@ -101,5 +102,11 @@ fn main() -> int
 	};
 	let next = graphics.open("Next") catch fatal;
 	line(f"the next window starts the record with {graphics.recorded().len} calls, {graphics.count(graphics.Shape.Square)} squares");
+	for f in next.frames() {
+		for i in 0..65540 {
+			f.square(graphics.BLACK);
+		}
+	}
+	line(f"past its room the record keeps {graphics.recorded().len} calls and counts {graphics.count(graphics.Shape.Square)}");
 	return 0;
 }

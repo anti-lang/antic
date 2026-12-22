@@ -76,8 +76,14 @@ raylib keeps the flags that a program gave its `SetConfigFlags` before the
 window opens. A program reaches the flags that `Window` leaves out that way,
 through `anti.raylib`. One that asks for `FLAG_WINDOW_HIDDEN` gets a window that
 stays hidden, which the tests of the suite use. raylib also keeps the flags of a
-window that closed, so a second window cannot turn `highdpi` off again, T921 of
-`docs/audit/tests-findings.md`.
+window that closed. The module takes `vsync`, `resizable`, `fullscreen` and
+`borderless` away with `ClearWindowState` before `CloseWindow`, and leaves those
+the program gave raylib. No function of raylib takes `highdpi` or `msaa` away, so
+a second window cannot turn them off again, T921 of `docs/audit/tests-findings.md`.
+
+raylib keeps the address of a title past `CloseWindow` and reads it at the next
+`InitWindow`. The module hands it a copy and frees that one when the next title
+takes its place.
 
 Four functions give sizes in points, as `int`, for a program that chooses
 the size of its window or lays out by the screen:
@@ -201,14 +207,23 @@ recorder below at 30, 45 and 60 degrees.
   the program.
 - The text is a `Format` of `anti.lang`, or a `str`. The canvas writes it into a
   buffer that the window holds and uses again, as raylib's `TextFormat` does.
-  The buffer is the private class `FrameText`, a `lang.Sink`, and has room for
-  256 bytes when the window opens. A longer text grows it once.
+  The buffer is the private class `FrameText`, and the private `TextSink` is the
+  `lang.Sink` that fills it. It has room for 255 bytes and never grows. When it
+  is full, the module draws the whole characters in it and moves its pen on.
+- The module places each character by the steps of `DrawTextEx`. The next line
+  stands `size` below, where raylib would add two units of the square.
+- An expression of an `f"..."` may write a text of its own. The outer one goes on
+  where it was. One that closes the window makes the outer text a call on a stale
+  handle.
 - `Texture.load(path)` is `LoadTexture`, and `f.texture(t, at, width, tint)` is
   `DrawTexturePro`. `Font.load(path, size)` is `LoadFontEx` for a TTF the
   program ships. Either fails while no window is open.
 - `unload()` gives a texture or a font back, and the end of the program does so
-  for the rest. raylib gives back everything of a window that closes. A texture
-  of a closed window is therefore stale to a canvas, and `unload` still takes it.
+  for the rest. The graphics memory of a window ends with it. A texture of a
+  closed window is therefore stale to a canvas, and `unload` still takes it. The
+  glyphs of a font lie in the memory of the program, and `unload` frees them.
+- A worker that ends the program closes the handles on its own thread. The module
+  then frees nothing, since the main thread may still draw.
 
 ## Input
 
@@ -251,7 +266,8 @@ tests
 A program of the suite calls `anti_rt_test_running` itself, as the runner does,
 and so prints what it draws. `std_graphics_window_points` and
 `std_graphics_input` open a hidden window of raylib, read the pixels of a frame
-and play events.
+and play events. `std_graphics_text` compares each text with the one that raylib
+draws as a whole, in the font Anonymous Pro of the pinned raylib source.
 
 ## Rules the module keeps
 

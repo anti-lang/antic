@@ -1,0 +1,23 @@
+//! The title of a window that closed, in a program with `--memory-checks`.
+//! raylib keeps the address of a title and reads it when the next window opens.
+//! The program frees the title in between. Both windows are hidden, and the
+//! suite opens them on the screen of the Mac alone.
+import anti.c;
+import anti.graphics;
+import anti.io;
+import anti.raylib as rl;
+import anti.text;
+
+fn main() -> int
+{
+	rl.SetTraceLogLevel(rl.TraceLogLevel.LOG_ERROR as c.int);
+	rl.SetConfigFlags(rl.ConfigFlags.FLAG_WINDOW_HIDDEN as c.uint);
+	let title = text.format(f"level {1}");
+	let first = graphics.open(title) catch fatal;
+	first.close();
+	free(title.ptr);
+	let second = graphics.open("Two") catch fatal;
+	second.close();
+	io.println("two windows");
+	return 0;
+}

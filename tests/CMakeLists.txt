@@ -137,7 +137,7 @@ endfunction()
 function(antic_program_test name source)
     cmake_parse_arguments(PARSE_ARGV 2 arg ""
                           "WORK;EXPECTED;ERRORS;EMULATOR;SKIP_RUN;TIMEOUT"
-                          "OPTIONS;DEV;OBJECTS;UNSET;LIBRARY")
+                          "OPTIONS;DEV;OBJECTS;UNSET;LIBRARY;ARGUMENTS")
     if(NOT arg_WORK)
         message(FATAL_ERROR "antic_program_test(${name}) names no WORK")
     endif()
@@ -156,6 +156,10 @@ function(antic_program_test name source)
     if(arg_UNSET)
         list(JOIN arg_UNSET "," unset)
         list(APPEND optional "-DUNSET=${unset}")
+    endif()
+    if(arg_ARGUMENTS)
+        list(JOIN arg_ARGUMENTS "," arguments)
+        list(APPEND optional "-DARGUMENTS=${arguments}")
     endif()
     if(arg_EMULATOR)
         list(APPEND optional "-DEMULATOR=${arg_EMULATOR}")
@@ -1181,6 +1185,10 @@ add_test(NAME std_graphics_stale
 # hosts of the suite may have no display. The tests of a hidden window stay
 # in the suite, by Q1 of "Answers of 2026-11-09, second set" in
 # docs/decisions.md.
+# The tests of a font read Anonymous Pro of the pinned raylib source, which is
+# under the SIL Open Font License. No copy of it stands in the tree.
+set(antic_graphics_font
+    "${ANTIC_RAYLIB_SOURCE}/examples/text/resources/anonymous_pro_bold.ttf")
 if(ANTIC_HOST_OS STREQUAL "macos")
     antic_program_test(std_graphics_hidpi_off
         "${CMAKE_CURRENT_SOURCE_DIR}/std/graphics_hidpi_off.anti"
@@ -1199,6 +1207,17 @@ if(ANTIC_HOST_OS STREQUAL "macos")
     antic_program_test(std_graphics_second_window
         "${CMAKE_CURRENT_SOURCE_DIR}/std/graphics_second_window.anti"
         WORK "${CMAKE_CURRENT_BINARY_DIR}/std-graphics")
+    antic_program_test(std_graphics_second_flags
+        "${CMAKE_CURRENT_SOURCE_DIR}/std/graphics_second_flags.anti"
+        WORK "${CMAKE_CURRENT_BINARY_DIR}/std-graphics")
+    # The text of a hidden window beside that of raylib, and the title and the
+    # paths that raylib reads.
+    foreach(name text c_text)
+        antic_program_test(std_graphics_${name}
+            "${CMAKE_CURRENT_SOURCE_DIR}/std/graphics_${name}.anti"
+            ARGUMENTS "${antic_graphics_font}"
+            WORK "${CMAKE_CURRENT_BINARY_DIR}/std-graphics")
+    endforeach()
 endif()
 
 # The cases of fault injection of tests/programs/ and tests/std/. A file
@@ -2021,7 +2040,7 @@ if(NOT ANTIC_HOST_TARGET STREQUAL "windows-arm64")
     # anti.graphics under --memory-checks. graphics_allocations runs here
     # alone: the runtime of AddressSanitizer calls a hook of the program at
     # every allocation, and the hook counts those of a thousand frames.
-    foreach(name IN LISTS antic_graphics_programs ITEMS allocations)
+    foreach(name IN LISTS antic_graphics_programs ITEMS allocations worker_exit)
         add_test(NAME std_graphics_${name}_memory_checks
             COMMAND "${CMAKE_COMMAND}"
                 ${ANTIC_AND_RUNTIME}
@@ -2033,6 +2052,22 @@ if(NOT ANTIC_HOST_TARGET STREQUAL "windows-arm64")
         set_tests_properties(std_graphics_${name}_memory_checks PROPERTIES
             TIMEOUT 120)
     endforeach()
+    # Hidden windows of raylib under --memory-checks, on the Mac alone. The
+    # frameworks of the system leave blocks behind that the leak check would
+    # report, so it is off here, and graphics_font_closed counts the blocks of
+    # the font itself.
+    if(ANTIC_HOST_OS STREQUAL "macos")
+        foreach(name title_kept font_closed text_room)
+            antic_program_test(std_graphics_${name}_memory_checks
+                "${CMAKE_CURRENT_SOURCE_DIR}/std/graphics_${name}.anti"
+                OPTIONS "--memory-checks"
+                ARGUMENTS "${antic_graphics_font}"
+                WORK "${CMAKE_CURRENT_BINARY_DIR}/std-graphics-memory-checks")
+            set_tests_properties(std_graphics_${name}_memory_checks PROPERTIES
+                TIMEOUT 120
+                ENVIRONMENT "ASAN_OPTIONS=detect_leaks=0")
+        endforeach()
+    endif()
 endif()
 # DESIGN: the runtime of AddressSanitizer for x86_64 stops under
 # qemu-x86_64, in its allocator, and under the x64 emulation of Windows,

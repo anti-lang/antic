@@ -1,0 +1,67 @@
+//! A worker that ends the program while a window stands, with
+//! `--memory-checks`. The exit closes the texture, the font and the window on
+//! the worker, and the main thread may still draw, so nothing of theirs is
+//! freed. Two handles of the program close around them: the newest first, which
+//! starts the count of the blocks freed while the main thread waits, and the
+//! oldest last, which prints it.
+import anti.c;
+import anti.graphics;
+import anti.io;
+import anti.lang;
+import anti.thread;
+
+extern fn anti_rt_test_running(name: ?*byte, length: int);
+extern fn __sanitizer_install_malloc_and_free_hooks(on_alloc: ?fn(?*byte, c.size_t),
+	on_free: ?fn(?*byte)) -> c.int;
+
+let kind: lang.HandleKind = lang.HandleKind { };
+let value: int = 0;
+let counts: bool = false;
+let count_freed: int = 0;
+
+fn made(p: ?*byte, size: c.size_t)
+{
+}
+
+fn freed(p: ?*byte)
+{
+	if counts && p != none {
+		count_freed += 1;
+	}
+}
+
+// The close of the newest handle.
+fn start_count(p: ?*byte)
+{
+	counts = true;
+}
+
+// The close of the oldest handle.
+fn print_count(p: ?*byte)
+{
+	counts = false;
+	io.println(f"freed on the worker: {count_freed}");
+}
+
+worker fn ender(status: int) -> int
+{
+	io.exit(status);
+	return 1;
+}
+
+fn main() -> int
+{
+	let name = "graphics";
+	anti_rt_test_running(name.ptr, name.len);
+	__sanitizer_install_malloc_and_free_hooks(made, freed);
+	kind.open(&value as *byte, print_count);
+	graphics.open("Here") catch fatal;
+	graphics.Texture.load("sprite.png") catch fatal;
+	graphics.Font.load("font.ttf", 32) catch fatal;
+	kind.open(&value as *byte, start_count);
+	thread.start(ender, 7);
+	// A join would run the job on this thread. Nothing comes on the channel.
+	let never = alloc thread.Channel<int>(1);
+	never.recv();
+	return 1;
+}

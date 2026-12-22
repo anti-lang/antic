@@ -1,2 +1,2 @@
 exit 0
-highdpi false, vsync false
+highdpi false, msaa false, hidden true

@@ -1,0 +1,48 @@
+//! A font whose window closed before the program unloads it, with
+//! `--memory-checks`. raylib allocated the glyphs, their images and their
+//! places, and `unload` frees every one. The runtime of AddressSanitizer calls
+//! two hooks of the program, which keep the blocks that the load of the font
+//! left on the main thread and count those that go. The window is hidden, and
+//! the suite opens it on the screen of the Mac alone. The argument names the
+//! font.
+import anti.c;
+import anti.graphics;
+import anti.io;
+import anti.raylib as rl;
+
+extern fn __sanitizer_install_malloc_and_free_hooks(on_alloc: ?fn(?*byte, c.size_t),
+	on_free: ?fn(?*byte)) -> c.int;
+// Whether the thread is the one of `main`. The runtime of the sanitizer calls a
+// hook on every thread of the system too, some before their variables stand, so
+// the hook asks the system and not the runtime.
+extern fn pthread_main_np() -> c.int;
+
+let count_freed: int = 0;
+
+fn made(p: ?*byte, size: c.size_t)
+{
+}
+
+fn freed(p: ?*byte)
+{
+	if p != none && pthread_main_np() != 0 {
+		count_freed += 1;
+	}
+}
+
+fn main(args: []str) -> int
+{
+	rl.SetTraceLogLevel(rl.TraceLogLevel.LOG_ERROR as c.int);
+	rl.SetConfigFlags(rl.ConfigFlags.FLAG_WINDOW_HIDDEN as c.uint);
+	let w = graphics.open("Font") catch fatal;
+	let font = graphics.Font.load(args[1], 32) catch fatal;
+	w.close();
+	let installed = __sanitizer_install_malloc_and_free_hooks(made, freed);
+	let before = count_freed;
+	font.unload();
+	let count = count_freed - before;
+	// An image for each of the 95 glyphs but the one of the space, the block
+	// of the glyphs, the one of their places and the state of the font.
+	io.println(f"hooks installed: {installed != 0}, blocks freed: {count}");
+	return 0;
+}

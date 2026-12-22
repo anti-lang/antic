@@ -218,6 +218,8 @@ fn main() -> int
 	rl.SetConfigFlags(rl.ConfigFlags.FLAG_WINDOW_HIDDEN as c.uint);
 	let w = graphics.Window { width: 800, height: 400 };
 	w.start("Input") catch fatal;
+	play(POSITION, 200, 0);
+	line(f"before the first frame: hidden {rl.IsWindowHidden()}, mouse in the corner {near(w.mouse(), 0.0, 0.0)}");
 	let n = 0;
 	let before = w.time();
 	for f in w.frames() {

@@ -5,6 +5,7 @@ font: the font does not load
 frame 1 at 0.0167, the record holds 0 calls
   bounds -0.389 0 1.778 1
 pixel of the frame 1 / 720, of a canvas half as large 2 / 720
+pixel of a canvas turned over by its scale 2 / 720
 a frame lasts 1 / 60 s
 mouse (0, 0), wheel 0
 keys false false false
@@ -28,3 +29,4 @@ buttons false false false
 squares 1, texts 2, polygons 1
 texture: no window is open
 the next window starts the record with 0 calls, 0 squares
+past its room the record keeps 65536 calls and counts 65540

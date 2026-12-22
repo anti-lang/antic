@@ -23,6 +23,7 @@ endfunction()
 
 stale(never_opened "Window.time")
 stale(canvas "Canvas.circle")
+stale(closed_inside_a_text "Canvas.text")
 stale(unloaded_texture "Canvas.texture")
 stale(empty_font "Canvas.text_ex")
 stale(closed_by_the_loop "Window.close")

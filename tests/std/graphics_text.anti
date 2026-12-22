@@ -1,0 +1,138 @@
+//! The text of a hidden window of raylib, which the suite opens on the screen
+//! of the Mac alone. The program draws each text once through `anti.graphics`
+//! and once as one piece through raylib, with no space between two lines, and
+//! compares the pixels. The argument names the font of `text_ex`.
+// [LIB-22] [LIB-24]
+import anti.c;
+import anti.graphics.{xy};
+import anti.io;
+import anti.lang;
+import anti.raylib as rl;
+import anti.text;
+
+const INK: graphics.Color = graphics.BLACK;
+
+// The pixels of the frame, whose next picture starts blank.
+fn taken(f: graphics.Canvas) -> rl.Image
+{
+	rl.rlDrawRenderBatchActive();
+	let image = rl.LoadImageFromScreen();
+	f.clear(graphics.RAYWHITE);
+	return image;
+}
+
+// Draw `s`, which ends in a NUL, as one piece of raylib.
+fn whole(face: rl.Font, at: graphics.Vec2, size: f32, s: str)
+{
+	rl.DrawTextEx(face, s.ptr, rl.Vector2 { x: at.x, y: at.y }, size,
+		size / face.baseSize as f32, rl.BLACK);
+}
+
+// Print whether the two pictures hold the same pixels, some of them ink.
+fn compare(what: str, ours: rl.Image, theirs: rl.Image)
+{
+	let differ = 0;
+	let ink = 0;
+	for y in 0..ours.height as int {
+		for x in 0..ours.width as int {
+			let a = rl.GetImageColor(ours, x as c.int, y as c.int);
+			let b = rl.GetImageColor(theirs, x as c.int, y as c.int);
+			if a.r != b.r || a.g != b.g || a.b != b.b {
+				differ += 1;
+			}
+			if b.r as int < 128 {
+				ink += 1;
+			}
+		}
+	}
+	rl.UnloadImage(ours);
+	rl.UnloadImage(theirs);
+	io.println(f"{what}: {differ} pixels apart, ink {ink > 100}");
+}
+
+// The text `part` written `count` times.
+fn many(part: str, count: int) -> str
+{
+	let b = text.Builder.new();
+	for i in 0..count {
+		b.append(part);
+	}
+	return text.format(f"{b.text()}");
+}
+
+// Write a text of its own and give the end of the text around it.
+fn inner(f: graphics.Canvas) -> str
+{
+	f.text(xy(0.0, 0.5), 0.1, "in", INK);
+	return "OUT";
+}
+
+fn main(args: []str) -> int
+{
+	rl.SetTraceLogLevel(rl.TraceLogLevel.LOG_ERROR as c.int);
+	rl.SetConfigFlags(rl.ConfigFlags.FLAG_WINDOW_HIDDEN as c.uint);
+	let w = graphics.Window { width: 600, height: 400, msaa: false };
+	w.start("Text") catch fatal;
+	let font = graphics.Font.load(args[1], 32) catch fatal;
+	let face = rl.LoadFontEx(args[1].ptr, 32, none, 0);
+	let plain = rl.GetFontDefault();
+	// The room of the module holds 255 bytes. Each text spans several rooms,
+	// and the characters of two bytes stand at an odd place, so one of them
+	// lies across each edge.
+	let long = many("abc defg", 90);
+	let accents = "\u{e9}\u{fc}";
+	let pairs = many(accents, 90);
+	let wide = text.format(f"a{pairs}");
+	let lines = many("first line\nsecond, longer line\n\nab\n", 9);
+	for f in w.frames() {
+		f.clear(graphics.RAYWHITE);
+		f.text(xy(0.1, 0.1), 0.2, "ab\ncd", INK);
+		let ours = taken(f);
+		rl.SetTextLineSpacing(0);
+		whole(plain, xy(0.1, 0.1), 0.2, "ab\ncd");
+		compare("two lines", ours, taken(f));
+
+		f.text(xy(-0.2, 0.1), 0.004, long, INK);
+		ours = taken(f);
+		whole(plain, xy(-0.2, 0.1), 0.004, long);
+		compare("a long text", ours, taken(f));
+
+		f.text(xy(-0.2, 0.1), 0.012, wide, INK);
+		ours = taken(f);
+		whole(plain, xy(-0.2, 0.1), 0.012, wide);
+		compare("a long text of wide characters", ours, taken(f));
+
+		f.text(xy(0.0, 0.0), 0.02, lines, INK);
+		ours = taken(f);
+		whole(plain, xy(0.0, 0.0), 0.02, lines);
+		compare("a long text of many lines", ours, taken(f));
+
+		f.text_ex(font, xy(0.1, 0.1), 0.15, "Font\nab", INK);
+		ours = taken(f);
+		whole(face, xy(0.1, 0.1), 0.15, "Font\nab");
+		compare("a font", ours, taken(f));
+
+		f.text_ex(font, xy(-0.2, 0.1), 0.004, long, INK);
+		ours = taken(f);
+		whole(face, xy(-0.2, 0.1), 0.004, long);
+		compare("a long text in a font", ours, taken(f));
+
+		f.text(xy(0.0, 0.2), 0.1, f"HHHH{inner(f)}", INK);
+		ours = taken(f);
+		whole(plain, xy(0.0, 0.2), 0.1, "HHHHOUT");
+		whole(plain, xy(0.0, 0.5), 0.1, "in");
+		compare("a text inside a text", ours, taken(f));
+
+		f.text_ex(font, xy(0.0, 0.2), 0.1, f"{accents}{inner(f)}\n{inner(f)}", INK);
+		ours = taken(f);
+		whole(face, xy(0.0, 0.2), 0.1, "\u{e9}\u{fc}OUT\nOUT");
+		whole(plain, xy(0.0, 0.5), 0.1, "in");
+		whole(plain, xy(0.0, 0.5), 0.1, "in");
+		compare("two texts inside a text in a font", ours, taken(f));
+		break;
+	}
+	rl.UnloadFont(face);
+	font.unload();
+	w.close();
+	return 0;
+}

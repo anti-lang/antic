@@ -1,0 +1,39 @@
+//! The title and the path of a hidden window of raylib, which the suite opens
+//! on the screen of the Mac alone. Each is a `str` that is a part of a longer
+//! text, so no NUL stands after it, and raylib reads C strings. The argument
+//! names the font.
+// [LIB-24]
+import anti.c;
+import anti.graphics;
+import anti.io;
+import anti.raylib as rl;
+import anti.text;
+
+// GLFW gives the title that its window has. libraylib holds both functions.
+extern fn glfwGetCurrentContext() -> ?*byte;
+extern fn glfwGetWindowTitle(window: ?*byte) -> ?*byte;
+
+fn main(args: []str) -> int
+{
+	rl.SetTraceLogLevel(rl.TraceLogLevel.LOG_ERROR as c.int);
+	rl.SetConfigFlags(rl.ConfigFlags.FLAG_WINDOW_HIDDEN as c.uint);
+	let titles = "A title and more";
+	let w = graphics.open(text.slice(titles, 0, 7)) catch fatal;
+	io.println(f"title: {text.from_c(glfwGetWindowTitle(glfwGetCurrentContext()))}");
+	let made = rl.GenImageColor(16, 8, rl.SKYBLUE);
+	rl.ExportImage(made, "graphics_c_text.png".ptr);
+	rl.UnloadImage(made);
+	let path = "graphics_c_text.png.bak";
+	let sprite = graphics.Texture.load(text.slice(path, 0, 19)) catch e {
+		io.println(f"texture: {e.message}");
+		yield graphics.Texture { };
+	};
+	let longer = text.format(f"{args[1]}.bak");
+	let font = graphics.Font.load(text.slice(longer, 0, args[1].len), 32) catch e {
+		io.println(f"font: {e.message}");
+		yield graphics.Font { };
+	};
+	io.println("loaded");
+	w.close();
+	return 0;
+}

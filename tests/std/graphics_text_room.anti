@@ -1,0 +1,57 @@
+//! A text of several rooms allocates nothing in a frame of raylib, with
+//! `--memory-checks`. The runtime of AddressSanitizer calls a hook of the
+//! program at every allocation, and the hook counts those of the main thread
+//! while the text is written. The window is hidden, and the suite opens it on
+//! the screen of the Mac alone.
+// [LIB-25]
+import anti.c;
+import anti.graphics.{xy};
+import anti.io;
+import anti.raylib as rl;
+import anti.text;
+
+extern fn __sanitizer_install_malloc_and_free_hooks(on_alloc: ?fn(?*byte, c.size_t),
+	on_free: ?fn(?*byte)) -> c.int;
+// Whether the thread is the one of `main`. The runtime of the sanitizer calls a
+// hook on every thread of the system too, some before their variables stand, so
+// the hook asks the system and not the runtime.
+extern fn pthread_main_np() -> c.int;
+
+let count_allocations: int = 0;
+
+fn counted(p: ?*byte, size: c.size_t)
+{
+	if pthread_main_np() != 0 {
+		count_allocations += 1;
+	}
+}
+
+fn freed(p: ?*byte)
+{
+}
+
+fn main() -> int
+{
+	rl.SetTraceLogLevel(rl.TraceLogLevel.LOG_ERROR as c.int);
+	rl.SetConfigFlags(rl.ConfigFlags.FLAG_WINDOW_HIDDEN as c.uint);
+	let b = text.Builder.new();
+	for i in 0..200 {
+		b.append("a\u{e9}bc ");
+	}
+	let long = b.text();
+	let installed = __sanitizer_install_malloc_and_free_hooks(counted, freed);
+	let w = graphics.open("Room") catch fatal;
+	let opened = count_allocations;
+	for f in w.frames() {
+		f.clear(graphics.RAYWHITE);
+		let before = count_allocations;
+		f.text(xy(0.0, 0.1), 0.01, long, graphics.BLACK);
+		f.text(xy(0.0, 0.2), 0.01, f"{long}{long.len}", graphics.BLACK);
+		let count = count_allocations - before;
+		io.println(f"hooks installed: {installed != 0}, and they count: {opened > 0}");
+		io.println(f"{count} allocations");
+		break;
+	}
+	w.close();
+	return 0;
+}
