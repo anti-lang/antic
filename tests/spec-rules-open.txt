@@ -11,9 +11,6 @@
 # no rule has, and for a rule id that is neither named nor listed.
 
 # Lexical structure and keywords
-L-4
-L-10
-L-14
 
 # Types and values
 T-3

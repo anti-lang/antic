@@ -401,6 +401,15 @@ void test_lexer(void)
               "|| | |= ^ ^= ~ + += * *= / /= % %= , : ; [ ] ( ) { }",
               k, sizeof k / sizeof k[0]);
     }
+    /* [L-14]: every token that Anti has beside those of C: here, in the list
+       above and in the next four. `values_operators_of_c_refused` of
+       tests/matrix/ holds the refusal of `?:`. */
+    {
+        static const enum token_kind k[] = {
+            TOKEN_FAT_ARROW, TOKEN_ARROW, TOKEN_DOT, TOKEN_LBRACE,
+            TOKEN_GT, TOKEN_GT};
+        kinds("=> -> .{ > >", k, sizeof k / sizeof k[0]);
+    }
     /* `??` is one token, as `?*` is, and a lone `?` stays one, before a
        `.` as well. */
     {
@@ -439,7 +448,7 @@ void test_lexer(void)
             TOKEN_STAR_WRAP_ASSIGN, TOKEN_PLUS_WRAP, TOKEN_ASSIGN};
         kinds("+%= -%= *%= +% =", k, sizeof k / sizeof k[0]);
     }
-    /* The 41 words of L-10, in its order. */
+    /* [L-10]: the 41 reserved words, in its order. */
     {
         static const enum token_kind k[] = {
             TOKEN_ABSTRACT, TOKEN_ALLOC, TOKEN_AS, TOKEN_ASSERT, TOKEN_BREAK,
@@ -479,6 +488,11 @@ void test_lexer(void)
     {
         static const enum token_kind k[] = {TOKEN_IDENT, TOKEN_IDENT};
         kinds("a // comment\nb", k, 2);
+        /* [L-4]: any whitespace separates two tokens. The layout stands in
+           tests/fmt/loose.expected, and `anti check` names a file that
+           differs from it in tests/check/messages.cmake. */
+        kinds("a b", k, 2);
+        kinds("\t a\r\n\n \t b \n", k, 2);
         kinds("a /* x /* y */ b", k, 2);
         /* [L-1]: a byte order mark is skipped, and a comment and a
            literal take a character outside ASCII. A byte above 7F
@@ -663,7 +677,7 @@ void test_lexer(void)
     /* `0b` and `0o` are no literals, by L-5. */
     error("0b101", 1, 1, "invalid character in numeric literal");
     error("0o17", 1, 1, "invalid character in numeric literal");
-    /* The operators of C that L-14 refuses in the lexer. */
+    /* The operators of C that [L-14] refuses in the lexer. */
     error("i++;", 1, 2, "`++` is no operator of Anti, write `+= 1`");
     error("--i;", 1, 1, "`--` is no operator of Anti, write `-= 1`");
     error("1.0e", 1, 1, "expected digits in the exponent");

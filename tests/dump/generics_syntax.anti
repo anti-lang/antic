@@ -1,5 +1,5 @@
 // How the parser reads `<` and `>`. In a type, `<` after a name opens
-// type arguments, and `>>` closes two lists. In an expression, `<` after
+// type arguments, and `>>` closes two lists [L-14]. In an expression, `<` after
 // a name opens them when a list of types closed by `>` follows and a
 // `(`, `.` or `{` comes after it, the rule of C#. Anything else is a
 // comparison.

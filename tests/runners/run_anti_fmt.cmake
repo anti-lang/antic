@@ -5,7 +5,7 @@
 #   NAME     the name of the fixture, loose without it
 #   WORK     a directory for the copies this run formats
 #
-# The run covers the rules of the canonical form on one file, the format
+# The run covers the rules of the canonical form [L-4] on one file, the format
 # stability of docs/tooling.md, which asks that `anti fmt` on its own
 # output changes nothing, and `--check`, which writes nothing and lists
 # the files that differ.
