@@ -1,0 +1,37 @@
+//! [F-7] A stored function on the left of `??` and a function parameter on the
+//! right, as an argument and called at once. The whole is an argument or a
+//! callee, so the parameter is passed on or called.
+
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
+
+struct Step
+{
+	q: ?fn(int) -> int,
+}
+
+fn twice(n: int) -> int
+{
+	return n * 2;
+}
+
+fn call(f: fn(int) -> int, n: int) -> int
+{
+	return f(n);
+}
+
+fn both(s: *Step, h: fn(int) -> int) -> int
+{
+	return call(s.q ?? h, 3) * 100 + (s.q ?? h)(4);
+}
+
+fn main() -> int
+{
+	let k = 10;
+	let empty = Step { q: none };
+	let full = Step { q: twice };
+	printf("parameter %lld\n".ptr, both(&empty, fn(n) { return n + k; }));
+	printf("stored %lld\n".ptr, both(&full, fn(n) { return n + k; }));
+	return 0;
+}
