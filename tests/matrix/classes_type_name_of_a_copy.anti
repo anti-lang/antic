@@ -1,7 +1,7 @@
 //! A copy of a generic class is named with its module path and the paths of its
-//! arguments, and a nested type with the class around it, by C-19. The module
-//! of this program is that of `main`, and the library module has a path of two
-//! parts. An object behind a pointer to its base gives its own name.
+//! arguments [C-19]. The module of this program is that of `main`, and the
+//! library module has a path of two parts. An object behind a pointer to
+//! its base gives its own name.
 // done: C-19 libfile generic dev_release
 
 import anti.collection.{List};
@@ -44,7 +44,7 @@ fn main() -> int
 	let small = Small { };
 	let base: *lib.Crate<Spot> = &small;
 	io.println(base.type_name());
-	let spots = List<Spot>.new();
+	let spots = List<Spot> { };
 	io.println(spots.type_name());
 	return 0;
 }

@@ -56,7 +56,9 @@ static const struct anti_class *find_in(const struct anti_registry *r,
    which two modules may both declare. It finds a class when one class
    alone has it. A name that names no descriptor is then cut into a module
    path and the name of a descriptor, at each dot from the last to the
-   first, so a module path of more dots reads. `module.Class` names
+   first, so a module path of more dots reads. The name of a descriptor
+   here is the bare name of the class, which stands at the end of the text
+   it holds, after the path of its module. `module.Class` names
    the class of one module and is never in doubt. By T343 of
    docs/audit/tests-findings.md and item 11 of "Answers of 2026-11-19" in
    docs/decisions.md. */
