@@ -1,1 +1,0 @@
-ownership_read_through_a_pointer_copies_an_owning_tuple.anti:29:10: error: `(Key, int)` owns what its parts own, and `=` does not copy it

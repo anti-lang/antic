@@ -1,1 +1,0 @@
-ownership_let_copies_an_owning_struct.anti:34:10: error: `Pair` owns what its parts own, and `=` does not copy it

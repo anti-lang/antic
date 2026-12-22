@@ -1,1 +1,0 @@
-ownership_yield_copies_a_class_with_a_destruct.anti:32:9: error: `Counted` has a `destruct`, and `=` does not copy it

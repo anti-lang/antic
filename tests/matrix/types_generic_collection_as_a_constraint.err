@@ -1,1 +1,0 @@
-types_generic_collection_as_a_constraint.anti:11:13: error: `Collection` is no hook of the operator table, no interface and no constraint

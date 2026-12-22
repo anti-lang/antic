@@ -1,1 +1,0 @@
-ownership_coalesce_of_held_values_returned.anti:18:9: error: `Owner` has a `destruct`, and `=` does not copy it

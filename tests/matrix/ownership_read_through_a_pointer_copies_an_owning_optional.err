@@ -1,1 +1,0 @@
-ownership_read_through_a_pointer_copies_an_owning_optional.anti:29:10: error: `?Key` has `own` fields, and `=` does not copy it

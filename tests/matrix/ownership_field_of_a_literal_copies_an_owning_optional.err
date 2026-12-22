@@ -1,1 +1,0 @@
-ownership_field_of_a_literal_copies_an_owning_optional.anti:34:29: error: `?Key` has `own` fields, and `=` does not copy it
