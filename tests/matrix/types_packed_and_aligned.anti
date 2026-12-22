@@ -109,7 +109,7 @@ fn results_and_copies()
 	for x in &arr {
 		x.mid += x.tag as u16;
 	}
-	printf("lent elements %d %d\n".ptr, arr[0].mid as c.int,
+	printf("elements by address %d %d\n".ptr, arr[0].mid as c.int,
 		arr[1].mid as c.int);
 	let got = nth<Odd>(arr[0..3], 1);
 	printf("type argument %llu\n".ptr, got.wide);

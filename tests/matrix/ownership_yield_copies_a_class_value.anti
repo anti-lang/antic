@@ -1,7 +1,8 @@
 //! [M-2] `yield` of a class value that stands somewhere, in the handler of a
 //! `T(args)` that fails. The value would be a second one of the same parts, and
-//! both would be torn down. `T(args)` stands in a `let`, a field and an element
-//! of an array, and the `yield` in the handler and in a block of it.
+//! both would be torn down. `T(args)` stands in a `let`, since `E-3` refuses a
+//! call that can fail in a literal, and the `yield` in the handler, in a block
+//! of it and in the handler of a handler.
 
 import anti.lang;
 
@@ -58,16 +59,6 @@ fn in_a_loop_of_the_handler(p: *Item)
 	};
 }
 
-fn in_the_handler_of_a_field(p: *Item)
-{
-	let h = Holder { item: Item(-5) catch { yield *p; } };
-}
-
-fn in_the_handler_of_an_element(p: *Item)
-{
-	let l = [Item { n: 1 }, Item(-5) catch { yield *p; }];
-}
-
 fn in_a_handler_of_a_handler(p: *Item)
 {
 	let c = Item(-5) catch {
@@ -79,5 +70,4 @@ fn in_a_handler_of_a_handler(p: *Item)
 fn of_a_new_value()
 {
 	let c = Item(-5) catch { yield Item { n: 2 }; };
-	let d = Item(-5) catch { yield Item(2) catch fatal; };
 }

@@ -1,10 +1,7 @@
-ownership_yield_copies_a_class_value.anti:33:33: error: a class value cannot be copied, pass `&x`
-ownership_yield_copies_a_class_value.anti:38:33: error: a class value cannot be copied, pass `&x`
-ownership_yield_copies_a_class_value.anti:43:39: error: a class value cannot be copied, pass `&x`
-ownership_yield_copies_a_class_value.anti:48:33: error: a class value cannot be copied, pass `&x`
-ownership_yield_copies_a_class_value.anti:55:22: error: a class value cannot be copied, pass `&x`
-ownership_yield_copies_a_class_value.anti:63:48: error: a class value cannot be copied, pass `&x`
-ownership_yield_copies_a_class_value.anti:68:49: error: a class value cannot be copied, pass `&x`
-ownership_yield_copies_a_class_value.anti:74:34: error: a class value cannot be copied, pass `&x`
-ownership_yield_copies_a_class_value.anti:81:33: error: a class value is made in a `let`, a field, an element or by `alloc`
-ownership_yield_copies_a_class_value.anti:82:33: error: a class value is made in a `let`, a field, an element or by `alloc`
+ownership_yield_copies_a_class_value.anti:34:33: error: a class value cannot be copied, pass `&x`
+ownership_yield_copies_a_class_value.anti:39:33: error: a class value cannot be copied, pass `&x`
+ownership_yield_copies_a_class_value.anti:44:39: error: a class value cannot be copied, pass `&x`
+ownership_yield_copies_a_class_value.anti:49:33: error: a class value cannot be copied, pass `&x`
+ownership_yield_copies_a_class_value.anti:56:22: error: a class value cannot be copied, pass `&x`
+ownership_yield_copies_a_class_value.anti:65:34: error: a class value cannot be copied, pass `&x`
+ownership_yield_copies_a_class_value.anti:72:33: error: a class value is made in a `let`, a field, an element or by `alloc`

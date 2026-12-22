@@ -1,0 +1,3 @@
+classes_part_made_before_a_part_that_fails.anti:25:29: error: a failing call stands as a statement, a `let`, an assignment or after `return`
+classes_part_made_before_a_part_that_fails.anti:30:41: error: a failing call stands as a statement, a `let`, an assignment or after `return`
+classes_part_made_before_a_part_that_fails.anti:35:47: error: a failing call stands as a statement, a `let`, an assignment or after `return`

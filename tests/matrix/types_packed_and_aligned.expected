@@ -9,7 +9,7 @@ writes 1223344556677890 f0 29 1
 result 9 27 3 3
 copy 27 1
 array 11 77 8 0.5 177
-lent elements 16 9
+elements by address 16 9
 type argument 11
 in a tuple 127
 in an optional 1027
