@@ -1138,6 +1138,10 @@ static void fill_one(struct checker *c, struct type *copy)
     copy->unfilled = false;
     c->copy_depth--;
     check_copy(c, copy);
+    if (c->copy_depth == 0) {
+        sema_refuse_deep(c, copy->generic->type_params[0]->param->pos,
+                         &copy->generic->name);
+    }
     /* The chain ends here, and it was not refused. */
     if (c->copy_depth == 0 && c->copy_cut != NULL && !c->copy_refused &&
         !c->copy_name_refused) {

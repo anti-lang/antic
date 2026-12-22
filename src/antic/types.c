@@ -58,6 +58,17 @@ uint32_t types_depth_above(struct type *const *parts, size_t count)
     return depth_above(deepest);
 }
 
+/* The type t, which a constructor gives. One deeper than the limit marks
+   the types, a type made before as well, since a check that gives no
+   message may have made it. */
+static struct type *made(struct types *types, struct type *t)
+{
+    if (t->depth > TYPES_NEST_MAX) {
+        types->deep = true;
+    }
+    return t;
+}
+
 /* DESIGN: derived types sit in one linked list and every constructor
    searches it before it creates a type. A program has few distinct
    types, so a linear search is enough and keeps identity a pointer
@@ -85,7 +96,7 @@ static struct type *find_or_add_params(struct types *types,
             }
         }
         if (i == t->param_count) {
-            return t;
+            return made(types, t);
         }
     }
     t = arena_alloc(types->arena, sizeof *t);
@@ -105,7 +116,7 @@ static struct type *find_or_add_params(struct types *types,
     }
     t->next = types->derived;
     types->derived = t;
-    return t;
+    return made(types, t);
 }
 
 static struct type *find_or_add(struct types *types, const struct type *key)
@@ -268,7 +279,7 @@ static struct type *optional_of(struct types *types, struct type *element)
 
     for (t = types->derived; t != NULL; t = t->next) {
         if (t->kind == TYPE_OPTIONAL && t->element == element) {
-            return t;
+            return made(types, t);
         }
     }
     key.kind = TYPE_OPTIONAL;
@@ -289,7 +300,7 @@ static struct type *optional_of(struct types *types, struct type *element)
     t->next = types->derived;
     types->derived = t;
     types_set_fields(types, t, fields, 2);
-    return t;
+    return made(types, t);
 }
 
 struct type *types_with_none(struct types *types, struct type *t)
@@ -1118,7 +1129,7 @@ struct type *types_tuple(struct types *types, struct type *const *elements,
         for (i = 0; i < count && t->params[i] == elements[i]; i++) {
         }
         if (i == count) {
-            return t;
+            return made(types, t);
         }
     }
     t = arena_alloc(types->arena, sizeof *t);
@@ -1135,7 +1146,7 @@ struct type *types_tuple(struct types *types, struct type *const *elements,
     t->next = types->derived;
     types->derived = t;
     types_set_fields(types, t, fields, count);
-    return t;
+    return made(types, t);
 }
 
 struct type *types_param(struct types *types, struct name name)
@@ -1453,25 +1464,21 @@ static bool name_same(struct name a, struct name b)
            (a.length == 0 || memcmp(a.text, b.text, a.length) == 0);
 }
 
-/* The record of the type that the source spells `qualifier.name`, where
-   type is what the spelling names and no record names its type yet. */
+/* The record of the type that the source spells with qualifier before
+   its name, where type is what the spelling names and no record names
+   its type yet. */
 static void qualifier_add(struct qualifiers *q, const struct type *type,
-                          struct name qualifier, struct name name)
+                          struct name qualifier)
 {
     const struct type *named;
     size_t j;
 
-    /* A `type` of another module may stand for a type of a third, so a
-       record names the type that the name names alone. */
     if (qualifier.length == 0 || type == NULL ||
         (type->kind != TYPE_STRUCT && type->kind != TYPE_CLASS &&
          type->kind != TYPE_ENUM)) {
         return;
     }
     named = type->generic != NULL ? type->generic : type;
-    if (!name_same(named->name, name)) {
-        return;
-    }
     for (j = 0; j < q->count; j++) {
         if (name_same(q->list[j].module, named->module) &&
             name_same(q->list[j].name, named->name)) {
@@ -1496,7 +1503,7 @@ static void type_expr_qualifiers(struct qualifiers *q,
     }
     /* A name with a module before it names a type of that module. */
     if (t->kind == TYPEX_NAMED) {
-        qualifier_add(q, t->type, t->module, t->name);
+        qualifier_add(q, t->type, t->module);
     }
     type_expr_qualifiers(q, t->element);
     type_expr_qualifiers(q, t->result);
@@ -1526,7 +1533,7 @@ static void item_qualifiers(struct qualifiers *q, const struct item *it,
        and type->base is the type it names, by "Answers of 2026-11-23,
        second set" in docs/decisions.md. */
     if (it->kind == ITEM_CLASS && type != NULL) {
-        qualifier_add(q, type->base, it->base_module, it->base_name);
+        qualifier_add(q, type->base, it->base_module);
     }
     for (i = 0; i < it->base_arg_count; i++) {
         type_expr_qualifiers(q, it->base_args[i]);

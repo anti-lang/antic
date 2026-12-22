@@ -1891,6 +1891,7 @@ static void check_block_narrowing(struct checker *c, struct block *b,
     }
     for (i = 0; i < b->count; i++) {
         check_stmt(c, b->stmts[i]);
+        sema_refuse_deep(c, b->stmts[i]->pos, NULL);
     }
     sema_leave_scope(c, &scope);
 }

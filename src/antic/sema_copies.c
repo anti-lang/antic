@@ -308,7 +308,7 @@ static struct pos generic_pos(const struct item *it)
 
 /* Refuse the copies of generic once, for the reason why: "name ever
    deeper copies of it", "a name longer than" the bound, or the count. */
-enum refusal { REFUSE_DEPTH, REFUSE_NAME, REFUSE_COUNT };
+enum refusal { REFUSE_DEPTH, REFUSE_NAME, REFUSE_COUNT, REFUSE_NEST };
 
 static void refuse(struct copies *k, const struct item *generic,
                    enum refusal why)
@@ -334,6 +334,18 @@ static void refuse(struct copies *k, const struct item *generic,
         sema_error_at(k->c, generic_pos(generic), "the module names more "
                       "than %d copies of generic functions", COPY_COUNT_MAX);
         return;
+    case REFUSE_NEST:
+        sema_refuse_deep(k->c, generic_pos(generic), name);
+        return;
+    }
+}
+
+/* Refuse a copy of generic whose arguments make a type of its signature
+   or of its body too deep. */
+static void refuse_nest(struct copies *k, const struct item *generic)
+{
+    if (k->c->types->deep) {
+        refuse(k, generic, REFUSE_NEST);
     }
 }
 
@@ -503,6 +515,7 @@ static struct item *type_item(struct copies *k, struct type *copy)
         fns[made->member_count++] = members[i];
     }
     copy->members = members;
+    refuse_nest(k, generic);
     k->added = alloc_grow(k->added, &k->added_capacity, k->added_count,
                           sizeof *k->added);
     k->added[k->added_count++] = made;
@@ -562,6 +575,7 @@ static struct item *copy_function(struct copies *k, const struct item *generic,
     sym->item = n;
     sym->name = name;
     sym->type = sema_subst(k->c, generic->symbol->type, map);
+    refuse_nest(k, generic);
     sym->home = NULL;
     n->symbol = sym;
     n->name = owner != NULL ? generic->name : name;
@@ -1585,6 +1599,7 @@ static void make_body(struct copies *k, struct work *w)
     k->making = 0;
     sema_leave_scope(c, &scope);
     sema_leave(c, &saved);
+    refuse_nest(k, w->from);
     ptr_map_free(&cl.nodes);
 }
 

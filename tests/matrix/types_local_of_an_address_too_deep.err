@@ -1,0 +1,1 @@
+types_local_of_an_address_too_deep.anti:6:2: error: the type nests deeper than 256 levels

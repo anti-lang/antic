@@ -1,0 +1,13 @@
+//! A function type that may fail holds a pointer to its result as well, so 150
+//! of them inside each other nest deeper than 256 levels.
+
+import anti.lang;
+
+fn take(f: fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> int may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail)
+{
+}
+
+fn main() -> int
+{
+	return 0;
+}

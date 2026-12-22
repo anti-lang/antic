@@ -1,0 +1,1 @@
+types_failing_function_types_too_deep.anti:6:180: error: the type nests deeper than 256 levels

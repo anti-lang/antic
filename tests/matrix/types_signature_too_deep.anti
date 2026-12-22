@@ -1,0 +1,13 @@
+//! A parameter type of 256 levels is allowed, and the function that takes it is
+//! one level deeper.
+
+import anti.lang;
+
+fn take(f: fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> fn() -> int may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail may fail)
+{
+}
+
+fn main() -> int
+{
+	return 0;
+}

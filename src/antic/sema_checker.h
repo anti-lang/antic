@@ -175,6 +175,7 @@ struct checker {
     size_t copy_count;          /* the copies of generic types made */
     bool copy_refused;
     bool copy_name_refused;         /* a cut copy name was reported */
+    bool deep_refused;              /* a type too deep was reported */
     /* The operation of a length that sema_refuse_copy_without_value
        reported last, so a copy that names the length twice reports it
        once. */
@@ -341,6 +342,13 @@ struct type *sema_imported_struct(struct checker *c,
                                   const struct name *module,
                                   const struct name *name, struct pos pos);
 struct type *sema_resolve_type(struct checker *c, struct type_expr *t);
+/* Refuse at pos a type deeper than TYPES_NEST_MAX that was made since the
+   last call. A module gets one such message, and none after a refused
+   chain of copies. A quiet check leaves the mark to the next one that
+   gives messages. generic is the name of the generic whose copy made the
+   type, or NULL. Returns whether there was such a type. */
+bool sema_refuse_deep(struct checker *c, struct pos pos,
+                      const struct name *generic);
 struct type *sema_param_form(struct checker *c, struct type *t, bool keep,
                              bool owned, struct pos pos);
 struct symbol *sema_std_function(struct checker *c, struct pos pos,

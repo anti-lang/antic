@@ -239,11 +239,14 @@ struct type {
     /* DESIGN: how many levels of pointers, arrays, slices, function
        types, tuples, `?T` and type arguments the type stands above
        the names in it, 0 for a name. Each constructor sets it from the
-       parts. A type the program writes nests no deeper than its source,
-       which the parser refuses past PARSE_DEPTH_MAX levels. The checker
-       refuses a copy of a generic whose arguments stand deeper than
-       TYPES_NEST_MAX, so no walk over the parts of a type recurses
-       without a limit. */
+       parts, and marks `deep` of the types for one past TYPES_NEST_MAX.
+       The checker reads the mark where a program makes a type and
+       refuses it there, so a library file never holds a type its reader
+       refuses, and no walk over the parts of a type recurses past the
+       limit. The limit of the parser is not enough. A function type that
+       may fail holds a pointer to its result, two levels for one of the
+       source, and a copy of a generic puts its argument inside the types
+       of the generic. */
     uint32_t depth;
     /* The walk of types_nest: its state, and the number of levels the
        values of the type nest once it is done. */
@@ -262,6 +265,9 @@ struct types {
     struct type *match;             /* anti.lang.Match without a literal */
     struct type *byte_regex;        /* anti.lang.ByteRegex */
     struct type *byte_match;        /* anti.lang.ByteMatch without one */
+    /* A constructor gave a type deeper than TYPES_NEST_MAX since the
+       checker last cleared this. */
+    bool deep;
 };
 
 /* Make types empty, with its built-in types in place, taking every later

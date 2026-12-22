@@ -773,10 +773,34 @@ struct type *sema_param_form(struct checker *c, struct type *t, bool keep,
     return types_fn_form(c->types, t, !keep && !c->ctx.plain_fns);
 }
 
+bool sema_refuse_deep(struct checker *c, struct pos pos,
+                      const struct name *generic)
+{
+    if (!c->types->deep || c->ctx.quiet > 0) {
+        return false;
+    }
+    c->types->deep = false;
+    if (c->copy_refused || c->deep_refused) {
+        return true;
+    }
+    c->deep_refused = true;
+    if (generic != NULL) {
+        sema_error_at(c, pos, "a copy of `%.*s` nests deeper than %d levels",
+                      (int)generic->length, generic->text, TYPES_NEST_MAX);
+    } else {
+        sema_error_at(c, pos, "the type nests deeper than %d levels",
+                      TYPES_NEST_MAX);
+    }
+    return true;
+}
+
 /* Resolve t and record the result in the node for later stages. */
 struct type *sema_resolve_type(struct checker *c, struct type_expr *t)
 {
     t->type = resolve_type_inner(c, t);
+    if (sema_refuse_deep(c, t->pos, NULL)) {
+        t->type = sema_builtin(c, TYPE_ERROR);
+    }
     return t->type;
 }
 
@@ -953,6 +977,7 @@ struct type *sema_function_type(struct checker *c, struct item *it)
     sema_enter(c, &next, &saved);
     t = function_type_of(c, it);
     sema_leave(c, &saved);
+    sema_refuse_deep(c, it->name_pos, NULL);
     return t;
 }
 
@@ -1234,6 +1259,9 @@ bool sema_check(struct module *module, const struct sema_inputs *in,
     sema_enter(&c, &top, &outside);
     c.ok = true;
     c.program = program;
+    /* The reader of a library file refused the types of one it cannot
+       hold. */
+    c.types->deep = false;
     sema_declare_root(&c);
     for (i = 0; i < module->import_count; i++) {
         sema_declare_import(&c, &module->imports[i]);

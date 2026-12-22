@@ -1,0 +1,1 @@
+types_field_of_a_copy_too_deep.anti:4:13: error: a copy of `Deep` nests deeper than 256 levels

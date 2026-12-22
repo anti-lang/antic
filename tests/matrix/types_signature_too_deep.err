@@ -1,0 +1,1 @@
+types_signature_too_deep.anti:6:4: error: the type nests deeper than 256 levels
