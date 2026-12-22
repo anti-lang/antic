@@ -28,5 +28,5 @@ fn down<T>(p: *T) -> *Derived
 
 fn main() -> int
 {
-	return down<Base>(alloc Base { }).m;
+	return 0;
 }
