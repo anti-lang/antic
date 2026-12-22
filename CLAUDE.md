@@ -201,8 +201,10 @@ count and its reason. `./c test changed origin/v2` adds every commit since
 word `modes` after either runs every build of a program and not one.
 `tests/test-areas.txt` holds the areas, a line for each source file and the
 rules that give a test its areas by its name. A new source file needs a
-line there, or the test `test_areas` fails. "Choosing the tests of a
-change" in `docs/notes/hosts-and-harness.md` holds the rest.
+line there, or the test `test_areas` fails. No source file selects
+`guide_examples`, so run it by name after a change of the output of antic,
+an error text, a library signature or a page of the guide. "Choosing the
+tests of a change" in `docs/notes/hosts-and-harness.md` holds the rest.
 
 `./c` is a link to `tools/compile.sh`. It configures a tree on its first
 build and takes `asan`, `ubsan`, `coverage`, `test` and `fresh` as well. The long form is

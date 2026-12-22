@@ -7990,8 +7990,9 @@ add_test(NAME spec_examples
 
 antic_test_area(packaging)
 # DESIGN: guide_examples compiles every page of the guide in turn, which
-# takes minutes, so no change of a source file selects it. emit_identity
-# shows that the output moved, and then this test runs by name.
+# takes minutes, so no change of a source file selects it. It runs by name
+# after a change of the output of antic, an error text, a library
+# signature or a page of the guide.
 # Every page of the developer's guide, through the same runner and its
 # marks: every `anti` block compiles, a program prints its `text output`
 # block, a `refused` block fails with the error it names, and an `llvm`

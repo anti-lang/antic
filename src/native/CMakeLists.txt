@@ -119,8 +119,9 @@ foreach(target IN LISTS ANTIC_TARGETS)
     endif()
 endforeach()
 
-# The area of the tests of this directory, by tests/test-areas.txt. A test here builds a native library, links a program
-# of antic against it or reads a pin, and carries packaging alone.
+# The area of the tests of this directory, by tests/test-areas.txt. A test
+# here builds a native library, links a program of antic against it or
+# reads a pin, and carries packaging alone.
 include("${PROJECT_SOURCE_DIR}/tests/test_areas.cmake")
 antic_test_areas_read()
 antic_test_area(packaging)

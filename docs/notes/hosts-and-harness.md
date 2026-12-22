@@ -299,12 +299,14 @@ eight programs of the matrix stand in it in release mode too.
 ```
 
 `guide_examples` takes three minutes and stands in `packaging`, so no source file selects
-it. Run it by name when `emit_identity` shows that the output of antic moved.
+it. Run it by name when one of these changes: the output of antic, an error text, the
+signature of a library function or a page of the guide. `emit_identity` shows that the
+output moved, and the area `output` gives it to the library modules and the patterns.
 
 `tests/test_areas.cmake` gives the tests their labels and chooses them, and the test
 `test_areas_selection` holds the choice on made-up files. ctest adds the fixtures a chosen
 test needs beyond the count. The map was compared with 304 earlier commits that fixed a
-defect: for 273 of them it selects every test the fix named.
+defect: for 274 of them it selects every test the fix named.
 `docs/reports/2026-12-22-v2-areas.md` names the kinds it misses.
 
 ## Reusing a coverage run

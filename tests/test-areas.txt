@@ -29,7 +29,7 @@ areas: core unit repo packaging
 areas: parse constants values text patterns types enums layout
 areas: conversions operators generics fields classes closures flow
 areas: ownership modules library errors threads checks ir emit clib
-areas: driver
+areas: output driver
 areas: std-args std-collection std-error std-fs std-graphics std-io
 areas: std-json std-lang std-license std-math std-mem std-os std-random
 areas: std-regex std-text std-time
@@ -113,7 +113,7 @@ src/antic/parser_item.c parse core
 src/antic/parser_parser.h parse core
 src/antic/parser_stmt.c parse core
 src/antic/parser_type.c parse core
-src/antic/pattern.* patterns
+src/antic/pattern.* patterns output
 src/antic/platform.* driver
 src/antic/ptrset.* generics core
 src/antic/reach.* programs ir emit
@@ -136,7 +136,7 @@ src/antic/sema_expr.c values conversions core
 src/antic/sema_generic.c generics fields core
 src/antic/sema_hash.c operators generics core
 src/antic/sema_operator.c operators values core
-src/antic/sema_pattern.c patterns
+src/antic/sema_pattern.c patterns flow core
 src/antic/sema_stmt.c flow core
 src/antic/sema_thread.c threads core
 src/antic/sema_value.c ownership core
@@ -234,22 +234,22 @@ src/rt/utf.* programs std-text text
 
 # The standard library, src/std/.
 src/std/LICENSE anti-license
-src/std/anti/args.anti std-args
-src/std/anti/collection.anti std-collection
-src/std/anti/error.anti std-error errors
-src/std/anti/fs.anti std-fs
-src/std/anti/graphics.anti std-graphics
-src/std/anti/io.anti std-io
-src/std/anti/json.anti std-json
+src/std/anti/args.anti std-args output
+src/std/anti/collection.anti std-collection output
+src/std/anti/error.anti std-error errors output
+src/std/anti/fs.anti std-fs output
+src/std/anti/graphics.anti std-graphics output
+src/std/anti/io.anti std-io output
+src/std/anti/json.anti std-json output
 src/std/anti/lang.anti std-lang rt-handle rt-object core
-src/std/anti/license.anti std-license
-src/std/anti/math.anti std-math std-graphics
-src/std/anti/mem.anti std-mem ownership
-src/std/anti/os.anti std-os
-src/std/anti/random.anti std-random
-src/std/anti/regex.anti std-regex patterns
-src/std/anti/text.anti std-text text
-src/std/anti/time.anti std-time
+src/std/anti/license.anti std-license output
+src/std/anti/math.anti std-math std-graphics output
+src/std/anti/mem.anti std-mem ownership output
+src/std/anti/os.anti std-os output
+src/std/anti/random.anti std-random output
+src/std/anti/regex.anti std-regex patterns output
+src/std/anti/text.anti std-text text output
+src/std/anti/time.anti std-time output
 
 # The build, the pins and the native libraries.
 CMakeLists.txt core packaging
@@ -412,6 +412,7 @@ also matrix_harness_library_file_memory_checks$ core
 also program_(object_model|wrap_c|generic_hooks|switch_stmt|own_params|deserialize|pattern_replace|closures)$ core
 also modules_(classes|generics|errors)_release$ core
 also (dump_ir_main|dump_llvm_main_macos-arm64|emit_identity)$ core
+also emit_identity$ output
 also check_(narrow|bounds_array|overflow_add|list_changed)$ core
 also std_(collection|text|regex_classes|args|fs)$ core
 also clib_(static|header)$ core
