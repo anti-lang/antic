@@ -1,0 +1,24 @@
+//! Two locks that a test takes in opposite orders. `anti test` builds a dev
+//! build, so it reports them and the test still passes, by K-11.
+
+import anti.thread;
+
+tests
+{
+	fn opposite_orders()
+	{
+		let queue = alloc thread.Locked<int> { };
+		let stats = alloc thread.Locked<int> { };
+		queue.with(fn(q) {
+			stats.with(fn(s) { *s += 1; });
+		});
+		stats.with(fn(s) {
+			queue.with(fn(q) { *q += *s; });
+		});
+		let seen = 0;
+		queue.with(fn(q) { seen = *q; });
+		assert(seen == 1);
+		delete(queue);
+		delete(stats);
+	}
+}

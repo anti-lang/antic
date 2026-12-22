@@ -80,6 +80,16 @@ endif()
 expect("${text}" "ok com.example.greeting.greeting_knows_its_word"
        "the test of an importing module")
 
+# [K-11]. The tests run in a dev build, which reports two locks taken in
+# opposite orders. The report fails no test.
+run_tests(com/example/locks.anti OFF status text)
+if(NOT status EQUAL 0)
+    message(FATAL_ERROR "anti test failed with ${status}\n${text}")
+endif()
+expect("${text}" "ok com.example.locks.opposite_orders" "the test of the locks")
+expect("${text}" "anti: the lock of `queue` taken after `stats` at com/example/locks.anti:16, and before it at com/example/locks.anti:13"
+       "the report of the locks")
+
 # A failed assertion names the test, then the file and the line the
 # compiler wrote into the message.
 run_tests(com/example/failing.anti OFF status text)

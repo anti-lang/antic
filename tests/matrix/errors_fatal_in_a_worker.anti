@@ -17,17 +17,26 @@ fn risky(n: int) -> int may fail
 	return n * 10;
 }
 
-worker fn run(n: int) -> int
+/// `at` is the number and the channel that tells `main` that a thread of the
+/// pool runs this, since a `join` runs a job that no thread has taken.
+worker fn run(at: (int, *thread.Channel<int>)) -> int
 {
+	let n = at.0;
+	at.1.send(n);
 	return risky(n) catch fatal;
 }
 
 fn main() -> int
 {
-	let first = thread.start(run, 2).join();
+	let started = alloc thread.Channel<int>(1);
+	let one = thread.start(run, (2, started));
+	started.recv();
+	let first = one.join();
 	printf("the first gave %d\n".ptr, first as c.int);
 	fflush(none);
-	let second = thread.start(run, 5).join();
+	let two = thread.start(run, (5, started));
+	started.recv();
+	let second = two.join();
 	printf("after fatal %d\n".ptr, second as c.int);
 	return 0;
 }

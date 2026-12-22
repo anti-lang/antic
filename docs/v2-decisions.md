@@ -320,7 +320,8 @@ each, until Eddie reviews them.
   release build must neither divide by zero nor give fewer results than chunks.
 - `[provisional]` `K-7`, `K-11`: a dev build stops a `with` on a lock its thread holds with
   "the lock is held by this thread at <file>:<line>:<col>", the place of the
-  first `with`, and names each lock of a report by the place of its `with`.
+  `with` that would wait. A report names each lock as its `with` writes it, with
+  the place of that `with`.
   Reason: the rule asks for both places, and a value has no name at run time.
 - `[provisional]` `K-5`, `K-10`: a job that still runs when `main` returns is
   left running, and the exit never waits for it. The close of a `Job` frees what

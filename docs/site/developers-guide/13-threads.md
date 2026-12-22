@@ -373,7 +373,7 @@ Where it lives: `src/std/anti/thread.anti`, `src/rt/lock.c` and `src/rt/sync.c`.
 |---|---|
 | A `Locked<T>` | the table pointer, one word and the value |
 | `with` that no other thread waits for | two atomic operations and two calls |
-| A `Channel<T>` | two allocations, and a lock per `send` and per `recv` |
+| A `Channel<T>` | three allocations, and a lock per `send` and per `recv` |
 
 ### Pitfalls
 

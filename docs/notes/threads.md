@@ -20,8 +20,11 @@ Choices made for `anti.thread`, for workers and for the pool of the runtime.
 
 ## The library
 
-- `Atomic<T>`, `Locked<T>` and `Channel<T>` are classes, so a program holds them
-  in a field or behind a pointer and never copies one. `sema_refuse_thread_copy`
+- `Atomic<T>`, `Locked<T>` and `Channel<T>` are classes. A program holds one in a
+  field or a local, or behind a pointer, and threads share it through its address.
+  `let b = a` of an `Atomic` copies the value, and the two then count apart.
+- `Atomic<T>` and `Locked<T>` keep their alignment in a packed type, by the mark
+  `shared` of the aggregate that `sema_is_shared` sets, T022. `sema_refuse_thread_copy`
   checks their argument at each use and in each copy of a generic: an integer
   type for `Atomic`, and a type that may be sent for `Channel`.
 - `Locked<T>` starts at the default of `T`, by T-15. A field of a type parameter
@@ -54,10 +57,11 @@ Choices made for `anti.thread`, for workers and for the pool of the runtime.
 runs each case on pools of different sizes. The program builds with the seam of
 `src/rt/fault.h`, which refuses the memory of a thread and of a job.
 
-- The pool starts at the first call and lives for the program. The calling thread
-  takes chunks as well as the threads of the pool. A pool of one thread still
-  has one for a job. The program may send that job what it waits for before it
-  joins it.
+- The pool starts at the first call and lives for the program. A pool of N threads
+  runs N jobs at once, by K-10. The caller of `parallel` takes chunks as well,
+  beside N - 1 threads of the pool. A pool of one thread still has one for a job.
+  The program may send that job what it waits for before it joins it. Two jobs that
+  wait for each other need two threads.
 - `anti_rt_parallel` cuts the slice into chunks of the size the caller gives. No
   count of threads or processors changes a chunk.
 - A call that meets a busy pool runs its chunks in the thread that asked for them.

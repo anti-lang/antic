@@ -9,6 +9,7 @@
 //!
 //! ```anti
 //! import anti.io;
+//! import anti.text;
 //! import anti.thread;
 //!
 //! worker fn sum(chunk: []int) -> int
@@ -21,9 +22,13 @@
 //! fn main() -> int
 //! {
 //! 	let data = [1, 2, 3, 4, 5];
-//! 	let parts = thread.parallel(data[..], 2, sum);
-//! 	defer delete(parts);
-//! 	for n in parts { io.println(f"{n}"); }
+//! 	let parts = thread.parallel(data[0..data.len], 2, sum);
+//! 	defer free(parts.ptr);
+//! 	for n in parts {
+//! 		let line = f"{n}";
+//! 		io.println(line);
+//! 		free(line.ptr);
+//! 	}
 //! 	return 0;
 //! }
 //! ```
@@ -66,7 +71,7 @@ extern fn anti_rt_chan_delete(queue: ?*byte);
 /// shorter. A `size` below 1 stops a dev build, and a release build takes it as 1.
 /// The chunks follow the arguments alone, so the result is the same on every
 /// machine. The call returns when every chunk is done. The results are memory
-/// of their own, which `delete` returns.
+/// of their own, which `free` of their `ptr` gives back.
 pub fn parallel<T, R>(items: []T, size: int, work: worker fn([]T) -> R) -> []R
 {
 	let cut = size;

@@ -1,6 +1,8 @@
 //! `graphics.open` refuses any thread but the main one, which macOS requires of
 //! a window, and opens on the main thread. The program draws on the Recorder,
-//! so no window opens: the refusal stands in `open` before the display.
+//! so no window opens: the refusal stands in `open` before the display. A
+//! `join` runs a job that no thread has taken, so `main` waits for a value from
+//! the worker before it joins.
 import anti.graphics;
 import anti.io;
 import anti.text;
@@ -13,20 +15,25 @@ fn line(s: str)
 	free(s.ptr);
 }
 
-worker fn elsewhere(tries: int) -> int
+worker fn elsewhere(started: *thread.Channel<int>) -> int
 {
+	started.send(0);
 	let w = graphics.open("Elsewhere") catch e {
 		let refused = e is *graphics.NotMainThread;
 		line(f"a worker: {e.message}, NotMainThread {refused}");
 		yield graphics.Window { };
 	};
-	return tries + 1;
+	return 1;
 }
 
 fn main() -> int
 {
 	graphics.set_display(graphics.Recorder.shared());
-	let tries = thread.start(elsewhere, 0).join();
+	let started = alloc thread.Channel<int>(1);
+	defer delete(started);
+	let job = thread.start(elsewhere, started);
+	started.recv();
+	let tries = job.join();
 	line(f"the worker ran {tries} time");
 	let w = graphics.open("Here") catch e {
 		e.fatal();

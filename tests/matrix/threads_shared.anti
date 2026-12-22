@@ -1,6 +1,6 @@
 //! [K-6], [K-7] and [K-8]. The three types that threads share.
 
-import anti.collection.{List, Map};
+import anti.collection.{List, Map, Set};
 import anti.io;
 import anti.text;
 import anti.thread;
@@ -112,7 +112,15 @@ worker fn name_them(at: *thread.Locked<Map<int, int>>) -> int
 	return 0;
 }
 
-/// A lock over a struct, over a list and over a map.
+worker fn note_them(at: (*thread.Locked<Set<int>>, int)) -> int
+{
+	for i in 0..50 {
+		at.0.with(fn(s) { s.add(at.1 + i); });
+	}
+	return 0;
+}
+
+/// A lock over a struct, over a list, over a map and over a set.
 fn locks()
 {
 	let totals = alloc thread.Locked<Totals> { };
@@ -133,6 +141,12 @@ fn locks()
 	defer delete(names);
 	thread.start(name_them, names).join();
 	names.with(fn(m) { say(f"{sum} {m.get(1) ?? 0}"); });
+	let seen = alloc thread.Locked<Set<int>> { };
+	defer delete(seen);
+	let here_too = thread.start(note_them, (seen, 0));
+	note_them((seen, 25));
+	here_too.join();
+	seen.with(fn(s) { say(f"{s.count}"); });
 }
 
 struct Reading
