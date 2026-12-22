@@ -284,7 +284,7 @@ pub class Error
 	fn of_copy(message: str) -> *Error
 	{
 		let e = alloc Error { code: 0, cause: none };
-		e.keep(message);
+		e.own_text(message);
 		return e;
 	}
 
@@ -408,6 +408,18 @@ pub class Error
 			Error.new(1, "`keep` gives an error its text once, before `text` forms it")
 				.fatal();
 		}
+		self.own_text(message);
+	}
+
+	/// Take a copy of `message` that this error owns, ended by a NUL, for an
+	/// error that owns no bytes yet.
+	fn own_text(self, message: str)
+	{
+		/* DESIGN: private, so it has no entry in the table and no class below
+		   replaces it. `keep` is public and a class below may replace it, so
+		   `of_copy` and `own_copied_text` call this one: a copy of an error
+		   whose class keeps no text would borrow the bytes of the error it
+		   copies, which that error frees in `destruct`. */
 		let size = with_nul(message.len);
 		let room = alloc(byte, size) else {
 			anti_rt_out_of_memory(size);
@@ -432,7 +444,7 @@ pub class Error
 		self.text_cache = none;
 		self.kept = none;
 		if from.kept != none {
-			self.keep(self.message);
+			self.own_text(self.message);
 		}
 	}
 
