@@ -719,11 +719,7 @@ static void call_by_name(struct checker *c, struct expr *call,
                                         call->as.call.callee->pos);
     struct expr **args;
 
-    /* T740 of docs/audit/tests-findings.md: a second check of the call, as
-       the probe of an atomic call makes of its base, takes the function
-       as it stands. */
     callee->as.name = f->name;
-    callee->qualified = true;
     callee->symbol = f;
     callee->type = f->type;
     args = types_alloc_array(c->arena, call->as.call.arg_count + 1,
@@ -1607,9 +1603,7 @@ static bool name_callee(struct checker *c, struct expr *e,
                         struct type *expected, struct callee_form *form)
 {
     struct expr *callee = form->callee;
-    struct symbol *sym = callee->qualified
-                             ? callee->symbol
-                             : sema_lookup(c, &callee->as.name);
+    struct symbol *sym = sema_lookup(c, &callee->as.name);
 
     callee->symbol = sym;
     /* A class name in the place of a function builds a value. */
