@@ -1,0 +1,17 @@
+//! A program keeps the message of an error, then asks the error to keep another
+//! text. The second `keep` would free the bytes the program holds, so it stops
+//! the program, and the message stays valid up to there.
+
+import anti.io;
+import anti.lang;
+
+fn main() -> int
+{
+	let e = lang.Error.new(1, "a");
+	e.keep("first");
+	let m = e.message;
+	e.keep("second");
+	io.println(m);
+	delete(e);
+	return 0;
+}

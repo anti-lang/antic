@@ -394,24 +394,26 @@ pub class Error
 
 	/// Take a copy of `message` that this error owns, ended by a NUL as the
 	/// text of a literal is. When the memory for it runs out, the program stops
-	/// with a message. The copy it took before goes, and so does the text
-	/// `text` formed from it.
+	/// with a message. An error takes its text once, before `text` forms it: a
+	/// call on an error that owns its message or has formed its text stops the
+	/// program.
 	pub fn keep(self, message: str)
 	{
 		/* DESIGN: public, since `NotOne` of `anti.collection` keeps its
-		   message through it. Any call leaves the error whole: the copy is
-		   taken before the bytes it replaces are freed, so `message` may be
-		   the message itself, and the text formed from the old message goes
-		   with them. A call twice leaks nothing. */
+		   message through it. It frees nothing, so the bytes of `message`
+		   and of `text` that a program still holds stay valid. A second
+		   call would have to free them or leak them, so it stops the
+		   program instead, as `missing` does. */
+		if self.kept != none || self.text_cache != none {
+			Error.new(1, "`keep` gives an error its text once, before `text` forms it")
+				.fatal();
+		}
 		let size = with_nul(message.len);
 		let room = alloc(byte, size) else {
 			anti_rt_out_of_memory(size);
 		};
 		let end = put_text(room, 0, message);
 		room[end] = 0;
-		free(self.kept);
-		free(self.text_cache);
-		self.text_cache = none;
 		self.kept = room;
 		self.message = anti_rt_text_slice(room, message.len);
 	}

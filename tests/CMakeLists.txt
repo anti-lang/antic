@@ -1915,6 +1915,18 @@ foreach(name IN ITEMS place_list_changed_in_update place_map_changed_in_update)
             "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/traps"
             -P "${ANTIC_RUNNERS}/run_trap.cmake")
 endforeach()
+# The keep_ programs: a program holds the message or the text of an error
+# and asks it to keep another text. `keep` frees nothing a program may hold,
+# so it stops the program instead.
+foreach(name IN ITEMS keep_twice keep_after_text)
+    add_test(NAME trap_${name}
+        COMMAND "${CMAKE_COMMAND}"
+            ${ANTIC_AND_RUNTIME}
+            "-DSOURCE=${CMAKE_CURRENT_SOURCE_DIR}/traps/${name}.anti"
+            "-DSTATUS=1"
+            "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/traps"
+            -P "${ANTIC_RUNNERS}/run_trap.cmake")
+endforeach()
 # fatal_call: `catch fatal` on a call that fails runs the function of
 # `error.on_fatal`, prints the error and exits with 1, in release mode,
 # where the error path calls `Error.fatal` directly and ends with unreachable.
