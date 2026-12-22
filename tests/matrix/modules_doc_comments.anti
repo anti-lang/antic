@@ -107,7 +107,7 @@ extern fn abs(n: c.int) -> c.int;
 
 /// A generic function.
 //# A note on a generic function.
-fn pick<K: eq + hash>(own a: K, own b: K, first: bool) -> K
+fn pick<K: eq + hash>(a: K, b: K, first: bool) -> K
 {
 	if first {
 		return a;

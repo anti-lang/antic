@@ -96,18 +96,3 @@ _Noreturn void anti_rt_out_of_memory_for(int64_t count, int64_t size)
                               ? INT64_MAX
                               : count * size);
 }
-
-/* A size of zero is one byte, as for anti_rt_mem_alloc, since realloc may
-   free the memory and give NULL for it. */
-void *anti_rt_grow(void *p, int64_t size)
-{
-    void *grown =
-        size >= 0
-            ? ANTI_FAULT(ALLOC, NULL, realloc(p, size > 0 ? (size_t)size : 1))
-            : NULL;
-
-    if (grown == NULL) {
-        anti_rt_out_of_memory(size);
-    }
-    return grown;
-}

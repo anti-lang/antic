@@ -99,7 +99,7 @@ fn one() -> int
 /// Tear down the value at `p` in place. `destroy` stands on a pointer to a
 /// value of a type parameter alone, and `alloc [n]T` with its `delete` is not
 /// built yet.
-fn clear<T>(own p: *T)
+fn clear<T>(p: *T)
 {
 	destroy(p);
 }

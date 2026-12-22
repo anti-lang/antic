@@ -6,7 +6,7 @@ import anti.lang;
 
 fn main(argv: []str) -> int
 {
-	let p = args.Parser.new("move", "");
+	let p = args.Parser("move", "");
 	p.flag("verbose", 0x76, "write more about what happens");
 	p.parse(argv) catch e {
 		io.println(e.message);
@@ -16,7 +16,7 @@ fn main(argv: []str) -> int
 		io.println(p.at(i) ?? "none");
 	}
 
-	let q = args.Parser.new("move", "");
+	let q = args.Parser("move", "");
 	q.flag("five", 0x35, "move five at once");
 	let five: [2]str = ["move", "-5"];
 	q.parse(five[0..2]) catch e {

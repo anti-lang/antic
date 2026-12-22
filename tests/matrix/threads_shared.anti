@@ -146,7 +146,7 @@ fn locks()
 	let here_too = thread.start(note_them, (seen, 0));
 	note_them((seen, 25));
 	here_too.join();
-	seen.with(fn(s) { say(text.format(f"{s.count}")); });
+	seen.with(fn(s) { say(text.format(f"{s.len()}")); });
 }
 
 struct Reading

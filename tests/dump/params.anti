@@ -1,9 +1,8 @@
 //! One function for each fact of a parameter and a result that the LLVM text
 //! writes. A `*T` is `nonnull dereferenceable(N)`, and a `?*T` takes none of
-//! the facts of a pointer. An `own` pointer is not `noalias`, but the result of
-//! `anti_rt_mem_alloc` is. A result of 8 or 16 bits is `signext` or `zeroext`,
-//! and every scalar is `noundef`. A struct with padding, passed in words, takes
-//! no `noundef`.
+//! the facts of a pointer. The result of `anti_rt_mem_alloc` is `noalias`. A
+//! result of 8 or 16 bits is `signext` or `zeroext`, and every scalar is
+//! `noundef`. A struct with padding, passed in words, takes no `noundef`.
 
 extern fn anti_rt_mem_alloc(size: int, align: int) -> ?*byte;
 
@@ -18,11 +17,6 @@ fn read(p: *Gap, q: ?*Gap) -> int
 	if q != none {
 		return p.b + q.b;
 	}
-	return p.b;
-}
-
-fn take(own p: *Gap) -> int
-{
 	return p.b;
 }
 

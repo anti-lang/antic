@@ -51,7 +51,9 @@ else()
         # The operators at module level and the default `==` of a class,
         # which step B4b of v2 deleted.
         src/antic/sema_operator.c:symbol_is_operator
-        src/antic/types.c:types_holds_union)
+        src/antic/types.c:types_holds_union
+        # The moves, which step D12b of v2 deleted.
+        src/antic/sema_value.c:moves_at_call)
 endif()
 
 set(documents "")

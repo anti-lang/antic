@@ -19,7 +19,7 @@ enum Width: u8
 	simd = 4,
 }
 
-fn first<simd>(own x: simd) -> simd
+fn first<simd>(x: simd) -> simd
 {
 	return x;
 }

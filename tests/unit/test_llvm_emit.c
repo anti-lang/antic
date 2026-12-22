@@ -1298,8 +1298,7 @@ static void coerced(void)
 /* The facts of "Parameters and results" in
    docs/work-order-llvm-optimization.md as attributes. noundef stands on a
    scalar parameter and result and never on a coerced aggregate, whose
-   padding is undefined. A `*T` is nonnull dereferenceable(N), an own
-   pointer is not noalias, by T366 of docs/audit/tests-findings.md, and
+   padding is undefined. A `*T` is nonnull dereferenceable(N), and
    the result of a function that allocates is noalias.
    A result of 8 or 16 bits extends on every definition, and on a
    declaration of C where its convention extends it: System V x86_64 and
@@ -1320,13 +1319,12 @@ static void param_attributes(void)
     f->params[0].deref_size = ir_sym_size_of(&x.m, ir_aggregate(agg));
     ir_param_add(f, IR_PTR, IR_NO_AGG);
     f->params[1].nonnull = true;
-    f->params[1].own = true;
     ir_param_add(f, IR_AGG, agg);
     ir_param_add(f, IR_I64, IR_NO_AGG);
     ir_ret(f, ir_block_add(f), IR_I8, ir_int_op(IR_I8, 0));
-    f = ir_extern_add(&x.m, "anti_rt_copy_buffer", IR_PTR, false);
+    f = ir_extern_add(&x.m, "anti_rt_mem_alloc", IR_PTR, false);
     f->allocates = true;
-    ir_param_add(f, IR_PTR, IR_NO_AGG);
+    ir_param_add(f, IR_I64, IR_NO_AGG);
     ir_param_add(f, IR_I64, IR_NO_AGG);
     f = ir_extern_add(&x.m, "flag", IR_I8, false);
     f->result_ext = IR_EXT_ZERO;
@@ -1337,8 +1335,8 @@ static void param_attributes(void)
                     "ptr noundef nonnull dereferenceable(16) %p0, "
                     "ptr noundef nonnull %p1, [2 x i64] %p2.0, "
                     "i64 noundef %p3) #0 {\n"));
-    CHECK(holds(&x, "declare noalias noundef ptr @anti_rt_copy_buffer("
-                    "ptr noundef, i64 noundef) #1\n"));
+    CHECK(holds(&x, "declare noalias noundef ptr @anti_rt_mem_alloc("
+                    "i64 noundef, i64 noundef) #1\n"));
     CHECK(holds(&x, "declare noundef zeroext i8 @flag() #1\n"));
     CHECK(holds(&x, "declare noundef signext i16 @other.small() #1\n"));
     CHECK(run(&x, TARGET_LINUX_X86_64));

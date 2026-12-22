@@ -1,0 +1,23 @@
+//! The default of a parameter is a constant. A struct literal there names a
+//! field with a call, which is no constant, and the default is refused where it
+//! stands.
+
+struct Part
+{
+	n: int,
+}
+
+fn one() -> int
+{
+	return 1;
+}
+
+fn read(p: Part = Part { n: one() }) -> int
+{
+	return p.n;
+}
+
+fn main() -> int
+{
+	return read(Part { n: 3 });
+}

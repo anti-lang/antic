@@ -8,6 +8,8 @@ class Rank
 
 fn main() -> int
 {
-	let first = Rank { n: 1 } <= Rank { n: 2 };
+	let a = Rank { n: 1 };
+	let b = Rank { n: 2 };
+	let first = a <= b;
 	return 0;
 }

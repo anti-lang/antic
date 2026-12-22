@@ -41,12 +41,12 @@ class Shelf<T>
 	}
 }
 
-fn take(own k: *Key)
+fn take(k: *Key)
 {
 	delete(k);
 }
 
-fn keep(own k: Key) -> int
+fn keep(k: Key) -> int
 {
 	return k.n;
 }

@@ -31,9 +31,9 @@ pub fn make(n: int) -> *base.Thing
 	return alloc base.Thing { n: n };
 }
 
-pub fn own_thing() -> Thing
+pub fn own_thing() -> *Thing
 {
-	return Thing { };
+	return alloc Thing { };
 }
 
 pub fn is_base_thing(o: *Object) -> bool

@@ -321,7 +321,7 @@ static const char scale_source[] = "pub const SCALE: u64 = 6;\n"
 
 /* The library file of scale_source, byte by byte. */
 static const uint8_t scale_antl[] = {
-    'A', 'N', 'T', 'L', 150, 0, 0, 0,               /* magic, version */
+    'A', 'N', 'T', 'L', 151, 0, 0, 0,               /* magic, version */
     5, 0, 0, 0, 's', 'c', 'a', 'l', 'e',            /* package name */
     5, 0, 0, 0, '0', '.', '0', '.', '0',            /* package version */
     0, 0, 0, 0,                                     /* dependencies */
@@ -348,7 +348,6 @@ static const uint8_t scale_antl[] = {
     0, 0, 0, 0,
     1, 0, 0, 0, 'x',                                /* fn scale(x) */
     0, 0, 0, 0,                                     /* no defaults */
-    0, 0, 0, 0,                                     /* no own parameters */
     0, 0, 0, 0,                                     /* generics */
     0, 0, 0, 0,                                     /* extern symbols */
     0, 0, 0, 0,                                     /* generic bodies */
@@ -1450,7 +1449,7 @@ static void keeps_generic_marks(void)
                   "        return self.n as u64;\n"
                   "    }\n"
                   "}\n"
-                  "pub fn mixed<T: hash>(own v: T) -> u64 {\n"
+                  "pub fn mixed<T: hash>(v: T) -> u64 {\n"
                   "    return (v, Name { n: 1 }).hash();\n"
                   "}\n",
                   &bytes);
@@ -1635,9 +1634,9 @@ static void damaged_files(void)
     size_t n;
 
     memcpy(copy, scale_antl, sizeof copy);
-    copy[4] = 151;
+    copy[4] = 152;
     refuses_file(copy, sizeof copy,
-                 "has format version 151, and antic reads version 150");
+                 "has format version 152, and antic reads version 151");
     memcpy(copy, scale_antl, sizeof copy);
     copy[3] = 'X';
     refuses_file(copy, sizeof copy, "is not a library file");
@@ -2288,7 +2287,7 @@ static void damaged_constants(void)
    table for `zf` alone. */
 static const char variable_source[] =
     "pub class ZW { n: int = 0 }\n"
-    "pub struct ZS { p: *int, w: ZW }\n"
+    "pub struct ZS { p: *int, w: *ZW }\n"
     "pub let zv: ?*int = none;\n"
     "pub let zf: f32 = 0.0;\n";
 
@@ -2336,7 +2335,7 @@ static const struct type *poked_variable_type(const struct text *bytes,
 
 /* The record of a public module variable given each other type of the
    table: a file that reads has a type `P-5` allows there, and never a
-   class value, a struct that holds one or a `*int`. The type table may
+   class value or a `*int`. The type table may
    hold `void`, the type of `none` and the error type for the trees, by
    read_type of antl_read.c, so each byte of the table that could be the
    record of `f32` is made the error type: no file that reads gives `zf`
@@ -2801,7 +2800,7 @@ static void keeps_classes(void)
     CHECK(strstr(text_cstr(&before), "class shapes.Square") != NULL);
     CHECK(strstr(text_cstr(&before), "worker fn shapes.tally") != NULL);
     CHECK(strstr(text_cstr(&before),
-                 " table @shapes.Shape.descriptor:written 6") != NULL);
+                 " table @shapes.Shape.descriptor:written 5") != NULL);
     compilation_open(&b);
     ir_module_init(&program, &b.arena, "");
     CHECK(compilation_read(&b, (const uint8_t *)bytes.data, bytes.length,
@@ -2958,7 +2957,7 @@ static void spelling_records(void)
 /* Where the tables sit in scale_antl. The count of the type table comes
    first and the items follow the table. Then come the counts of the
    symbolic values and of the aggregates of the IR. */
-enum { SCALE_TYPES = 67, SCALE_ITEMS = 86, SCALE_SYMS = 191, SCALE_AGGS = 195 };
+enum { SCALE_TYPES = 67, SCALE_ITEMS = 86, SCALE_SYMS = 187, SCALE_AGGS = 191 };
 
 /* The index of link k of a chain of n: each link names the next one
    forward, or the one before it backward. The end of the chain is the
@@ -3390,14 +3389,14 @@ static void flags_refused(const char *name, const char *source)
 static const char tree_source[] =
     "pub enum TColor: u8 { Red, Green }\n"
     "pub struct TPoint { x: int, y: int }\n"
-    "pub fn tpair<T, U>(own x: T, y: U) -> T {\n"
+    "pub fn tpair<T, U>(x: T, y: U) -> T {\n"
     "    return x;\n"
     "}\n"
     "fn thelper(k: int) -> int {\n"
     "    return k;\n"
     "}\n"
     "const TLIMIT: int = 5;\n"
-    "pub fn tree<T>(own x: T, n: int, s: TColor, pairs: [](int, int),"
+    "pub fn tree<T>(x: T, n: int, s: TColor, pairs: [](int, int),"
     " xs: []int) -> int {\n"
     "    let total = 0;\n"
     "    switch s {\n"
@@ -4138,7 +4137,7 @@ static void damaged_field_forms(void)
                                  "}\n"
                                  "pub struct Holder\n"
                                  "{\n"
-                                 "    held: Base,\n"
+                                 "    held: *Base,\n"
                                  "}\n";
     const char *const fields[] = {"other", "held"};
     struct compilation s;
@@ -4227,7 +4226,7 @@ static const char sweep_source[] =
     "        return self.w + i;\n"
     "    }\n"
     "}\n"
-    "pub fn least<T: eq + lt>(own a: T, own b: T) -> T {\n"
+    "pub fn least<T: eq + lt>(a: T, b: T) -> T {\n"
     "    if a < b {\n"
     "        return a;\n"
     "    }\n"
@@ -4501,10 +4500,9 @@ static void local_without_type(struct damaged *s)
 }
 
 /* A generic of the forms that tree_source lacks: the repeat form of an
-   array, `in`, `dup` and `destroy`, an index as a target, a
-   destructuring, `==` that calls an `operator fn eq` of a part, a hash
-   that calls an `operator fn hash` of a part and the two walks of an
-   iterator, which lend each element and copy it. */
+   array, an index as a target, a destructuring, `==` that calls an `operator fn eq` of a part, a hash
+   that calls an `operator fn hash` of a part and a walk of an
+   iterator. */
 static const char forms_source[] =
     "pub class FB { pub own p: ?*int = none }\n"
     "pub struct FE { a: int,\n"
@@ -4524,34 +4522,27 @@ static const char forms_source[] =
     "        return FIter { bag: self, at: -1 };\n"
     "    }\n"
     "}\n"
-    "pub class FIter {\n"
-    "    pub bag: *FBag,\n"
-    "    pub at: int,\n"
-    "    operator fn next(self) -> bool {\n"
+    "pub struct FIter {\n"
+    "    bag: *FBag,\n"
+    "    at: int,\n"
+    "    operator fn next(self) -> ?int {\n"
     "        self.at += 1;\n"
-    "        return self.at < 3;\n"
-    "    }\n"
-    "    operator fn value(self) -> lent *int {\n"
-    "        return &self.bag.items[self.at];\n"
+    "        if self.at > 2 { return none; }\n"
+    "        return self.bag.items[self.at];\n"
     "    }\n"
     "}\n"
     "pub fn forms<T>(x: T, n: int, b: *FB, xs: []int, pair: (int, int),"
-    " w: FW, v: FW, h: (FH, int), bag: *FBag, own q: *T) -> int {\n"
+    " w: FW, v: FW, h: (FH, int), bag: *FBag) -> int {\n"
     "    let arr = [n; 4];\n"
     "    let held = b.p;\n"
     "    xs[0] = 1;\n"
     "    let (l, r) = pair;\n"
-    "    let copied = dup(x);\n"
     "    let same = w == v;\n"
     "    let hashed = h.hash();\n"
-    "    for e in &bag {\n"
-    "        *e += 1;\n"
-    "    }\n"
     "    for k in bag {\n"
     "        xs[2] = k;\n"
     "    }\n"
     "    free(held);\n"
-    "    destroy(q);\n"
     "    return l + r;\n"
     "}\n";
 
@@ -4573,61 +4564,6 @@ static struct expr *forms_let(struct damaged *s, const char *name,
     check_failures++;
     fprintf(stderr, "no `let %s` of kind %d\n", name, (int)kind);
     return NULL;
-}
-
-/* The `destroy(q)` statement of the body of `forms`. */
-static struct expr *forms_destroy(struct damaged *s)
-{
-    const struct item *it = generic_of(s->written, "forms");
-    size_t i;
-
-    for (i = 0; it != NULL && i < it->body->count; i++) {
-        struct stmt *st = it->body->stmts[i];
-        if (st->kind == STMT_EXPR && st->as.expr->kind == EXPR_OBJECT &&
-            st->as.expr->as.object.op == TOKEN_DESTROY) {
-            return st->as.expr;
-        }
-    }
-    check_failures++;
-    fprintf(stderr, "no `destroy` in forms\n");
-    return NULL;
-}
-
-/* `dup(n)`, of an `int` in place of a value of a type parameter. */
-static void dup_of_no_param(struct damaged *s)
-{
-    forms_let(s, "copied", EXPR_OBJECT)->as.object.operand =
-        forms_let(s, "arr", EXPR_ARRAY_REPEAT)->as.array_repeat.count;
-}
-
-/* `destroy(x)`, of a value of a type parameter in place of a pointer to
-   one. */
-static void destroy_of_no_pointer(struct damaged *s)
-{
-    forms_destroy(s)->as.object.operand =
-        forms_let(s, "copied", EXPR_OBJECT)->as.object.operand;
-}
-
-/* `dup(x, n)`, with an allocator after the value. */
-static void dup_with_from(struct damaged *s)
-{
-    struct expr *e = forms_let(s, "copied", EXPR_OBJECT);
-
-    e->as.object.from =
-        forms_let(s, "arr", EXPR_ARRAY_REPEAT)->as.array_repeat.count;
-}
-
-/* `destroy(q, n)`, with an allocator after the pointer. */
-static void destroy_with_from(struct damaged *s)
-{
-    forms_destroy(s)->as.object.from =
-        forms_let(s, "arr", EXPR_ARRAY_REPEAT)->as.array_repeat.count;
-}
-
-/* An object node of an operation that is none of the three. */
-static void object_of_another_op(struct damaged *s)
-{
-    forms_destroy(s)->as.object.op = TOKEN_PLUS;
 }
 
 static void repeat_without_value(struct damaged *s)
@@ -4703,58 +4639,18 @@ static void hash_call_missing(struct damaged *s)
     hashed->as.call.hash_calls[0] = NULL;
 }
 
-/* `for e in &bag` without the place of the element it lends. */
-static void lent_walk_without_place(struct damaged *s)
+/* `for k in bag` without the call of `next`. */
+static void walk_without_step(struct damaged *s)
 {
-    stmt_of(s, "forms", STMT_FOR, 0)->as.for_loop.hooks.place = NULL;
+    stmt_of(s, "forms", STMT_FOR, 0)->as.for_loop.hooks.step = NULL;
 }
 
-/* `for k in bag` without the value of the element it copies. */
-static void copy_walk_without_value(struct damaged *s)
+/* `for k in bag` whose `next` gives a value that is never `none`. */
+static void walk_without_end(struct damaged *s)
 {
-    stmt_of(s, "forms", STMT_FOR, 1)->as.for_loop.hooks.current = NULL;
-}
+    struct expr *step = stmt_of(s, "forms", STMT_FOR, 0)->as.for_loop.hooks.step;
 
-/* A walk by pointer over an iterator whose value holds a lent part, in a
-   generic, whose tree the library file carries. */
-static const char tuple_walk_source[] =
-    "pub class TBag {\n"
-    "    pub keys: [2]int = [1, 2],\n"
-    "    pub vals: [2]int = [3, 4],\n"
-    "    operator fn iter(self) -> TIter {\n"
-    "        return TIter { bag: self, at: -1 };\n"
-    "    }\n"
-    "}\n"
-    "pub class TIter {\n"
-    "    pub bag: *TBag,\n"
-    "    pub at: int,\n"
-    "    operator fn next(self) -> bool {\n"
-    "        self.at += 1;\n"
-    "        return self.at < 2;\n"
-    "    }\n"
-    "    operator fn value(self) -> (int, lent *int) {\n"
-    "        return (self.bag.keys[self.at], &self.bag.vals[self.at]);\n"
-    "    }\n"
-    "}\n"
-    "pub fn walks<T>(x: T, bag: *TBag) -> int {\n"
-    "    let n = 0;\n"
-    "    for e in &bag {\n"
-    "        n += e.0;\n"
-    "    }\n"
-    "    return n;\n"
-    "}\n";
-
-/* The walk of tuple_walk_source by value, whose one variable holds the
-   lent tuple of the value and no element stands beside it, and without
-   the place that lowering reads for such a variable. */
-static void lent_tuple_walk_without_place(struct damaged *s)
-{
-    struct stmt *walk = stmt_of(s, "walks", STMT_FOR, 0);
-    struct symbol *name = walk->as.for_loop.names[0].symbol;
-
-    name->type = walk->as.for_loop.hooks.place->type;
-    walk->as.for_loop.by_pointer = false;
-    walk->as.for_loop.hooks.place = NULL;
+    step->type = step->type->element;
 }
 
 /* Read the library of source written with damage, or refuse it. */
@@ -4860,11 +4756,6 @@ static void damaged_forms(void)
     void (*const forms[])(struct damaged *) = {
         repeat_without_value,
         repeat_without_count,
-        dup_of_no_param,
-        destroy_of_no_pointer,
-        dup_with_from,
-        destroy_with_from,
-        object_of_another_op,
         index_target_without_type,
         index_target_without_base,
         index_target_on_base_without_type,
@@ -4872,8 +4763,8 @@ static void damaged_forms(void)
         destructuring_without_value,
         eq_call_missing,
         hash_call_missing,
-        lent_walk_without_place,
-        copy_walk_without_value};
+        walk_without_step,
+        walk_without_end};
     size_t i;
 
     for (i = 0; i < sizeof trees / sizeof trees[0]; i++) {
@@ -4885,8 +4776,6 @@ static void damaged_forms(void)
     for (i = 0; i < sizeof forms / sizeof forms[0]; i++) {
         source_file(forms_source, forms[i], false);
     }
-    source_file(tuple_walk_source, NULL, true);
-    source_file(tuple_walk_source, lent_tuple_walk_without_place, false);
     extern_kind_bytes();
 }
 
@@ -5232,7 +5121,6 @@ static bool body_function_reads(uint8_t kind, uint8_t marks, uint8_t vis)
     put_u8(&e, 0);
     put_u8(&d, 0);                      /* the field takes no default */
     put_u32(&d, 0);                     /* `g` takes no default */
-    put_u32(&d, 0);                     /* and no `own` parameter */
     ok = scale_reads(4, &e, &d);
     text_free(&e);
     text_free(&d);
@@ -5297,7 +5185,6 @@ static bool enum_body_reads(uint8_t marks, uint32_t fn_type, uint8_t vis)
     put_u32(&e, 4);
     put_u8(&e, 0);
     put_u32(&d, 0);                     /* `g` takes no default */
-    put_u32(&d, 0);                     /* and no `own` parameter */
     put_u8(&d, CONST_INT);              /* `K` is 7 */
     put_u64(&d, 7);
     ok = scale_reads(4, &e, &d);
@@ -5322,7 +5209,7 @@ static void damaged_enum_bodies(void)
     CHECK(!enum_body_reads(0, 5, VIS_PUB + 2));
 }
 
-/* A pointer whose marks take two bits, a `?T` of a pointer that may be
+/* A pointer whose mark takes one bit, a `?T` of a pointer that may be
    none and not of one that may not, and `anti.lang.Regex` as a struct in
    the plain form and as nothing else. */
 static void damaged_type_entries(void)
@@ -5334,7 +5221,7 @@ static void damaged_type_entries(void)
         put_u8(&e, TYPE_POINTER);
         put_u32(&e, 0);
         put_u8(&e, form);
-        CHECK(scale_reads(1, &e, NULL) == (form < 4));
+        CHECK(scale_reads(1, &e, NULL) == (form < 2));
         text_free(&e);
     }
     for (form = 0; form < 2; form++) {
@@ -5443,11 +5330,9 @@ static bool interface_reads(const struct scale_interface *i)
     put_u32(&e, 0);
     put_self_function(&e, 6, 7, 2);
     put_self_function(&e, 6, 9, 0);
-    put_u32(&d, 0);                     /* g of s0: no default, no `own` */
-    put_u32(&d, 0);
+    put_u32(&d, 0);                     /* g of s0: no default */
     put_u8(&d, 0);                      /* the field takes no default */
     if (i->gives) {
-        put_u32(&d, 0);
         put_u32(&d, 0);
     }
     ok = scale_reads(9, &e, &d);
@@ -5613,11 +5498,11 @@ static void missing_struct(void)
 {
     static const char before[] = "pub struct Gone { v: int }\n"
                                  "pub struct Kept<T> { v: T }\n"
-                                 "pub fn same<T>(own x: T) -> T {\n"
+                                 "pub fn same<T>(x: T) -> T {\n"
                                  "    return x;\n"
                                  "}\n";
     static const char after[] = "pub struct Kept<T> { v: T }\n"
-                                "pub fn same<T>(own x: T) -> T {\n"
+                                "pub fn same<T>(x: T) -> T {\n"
                                 "    return x;\n"
                                 "}\n";
     static const char user[] = "import gm;\n"
@@ -6058,7 +5943,7 @@ static const char ops_source[] =
     "fn tfail(k: int) -> int may fail {\n"
     "    return k;\n"
     "}\n"
-    "pub fn tree<T>(own x: T, n: int) -> int {\n"
+    "pub fn tree<T>(x: T, n: int) -> int {\n"
     "    let added = n + 1;\n"
     "    let caught = tfail(n) catch {\n"
     "        return 0;\n"
@@ -6350,7 +6235,7 @@ static const char counter_after[] = "pub class Counter\n"
                                     "}\n";
 static const char counter_user[] =
     "import mg;\n"
-    "pub fn twice<T>(own x: T, c: *mg.Counter) -> int {\n"
+    "pub fn twice<T>(x: T, c: *mg.Counter) -> int {\n"
     "    return c.bump() + c.bump();\n"
     "}\n";
 
@@ -6419,7 +6304,7 @@ static void item_gone(void)
                                 "    return n + 2;\n"
                                 "}\n";
     static const char user[] = "import mg;\n"
-                               "pub fn plus<T>(own x: T) -> int {\n"
+                               "pub fn plus<T>(x: T) -> int {\n"
                                "    return mg.next(1);\n"
                                "}\n";
 

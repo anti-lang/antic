@@ -24,7 +24,7 @@ class Tracked
 fn main() -> int
 {
 	{
-		let m = Map<str, Tracked>.new();
+		let m = Map<str, Tracked> { };
 		m.set("a", Tracked { id: 1 });
 		m.set("b", Tracked { id: 2 });
 		m.set("a", Tracked { id: 3 });

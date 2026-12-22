@@ -26,12 +26,6 @@ class Kept inherits mem.Allocator
 	pub lent: int = 0,
 	pub live: int = 0,
 
-	/// An allocator with room to remember `ROOM` blocks.
-	pub fn new() -> Kept
-	{
-		return Kept { blocks: alloc(?*byte, ROOM) };
-	}
-
 	concrete fn alloc(self, size: int, align: int) -> ?*byte
 	{
 		let blocks = self.blocks else { return none; };
@@ -242,10 +236,10 @@ fn strings_kept(t: *Tree, kept: *Kept) -> bool
 
 fn main() -> int
 {
-	let b = text.Builder.new();
+	let b = text.Builder { };
 	let input = written(&b);
 
-	let kept = Kept.new();
+	let kept = Kept { blocks: alloc(?*byte, ROOM) };
 	let back: ?*Object = Object.deserialize(input, &kept);
 	let t = back as? *Tree else {
 		return 1;
@@ -272,7 +266,7 @@ fn main() -> int
 
 	/* The weight is no number, so the text fails after four blocks, and
 	   deserialize gives each of them back. */
-	let failed = Kept.new();
+	let failed = Kept { blocks: alloc(?*byte, ROOM) };
 	let refused = Object.deserialize(
 		"{\"type\":\"Branch\",\"title\":\"oak\",\"left\":{\"type\":\"Leaf\",\"name\":\"low\",\"weight\":\"x\"}}",
 		&failed);
@@ -280,7 +274,7 @@ fn main() -> int
 		(refused == none) as c.int, failed.lent as c.int,
 		failed.live as c.int);
 
-	let behind = Kept.new();
+	let behind = Kept { blocks: alloc(?*byte, ROOM) };
 	let lender = Lender { to: &behind };
 	let lent: ?*Object = Object.deserialize(input, &lender);
 	let held = lent as? *Tree else {
@@ -294,7 +288,7 @@ fn main() -> int
 	printf("after free_all: %d live\n".ptr, behind.live as c.int);
 
 	let counting = Counting { };
-	let arena = mem.ArenaAllocator.new(&counting, 4096);
+	let arena = mem.ArenaAllocator(&counting, 4096);
 	let from_arena: ?*Object = Object.deserialize(input, &arena);
 	let a = from_arena as? *Tree else {
 		return 4;

@@ -24,7 +24,13 @@ fn forwarded(n: int) -> int may fail
 fn wrapped(n: int) -> int may fail
 {
 	let v = deep(n) catch e {
-		fail lang.Error.wrap(2, "wrapped", e);
+		// `e` stays the error of the handler, so the cause is a new error that
+		// takes over its origin.
+		let below = lang.Error.new(e.code, e.message);
+		below.at = e.at;
+		let w = lang.Error.new(2, "wrapped");
+		w.cause = below;
+		fail w;
 	};
 	return v;
 }

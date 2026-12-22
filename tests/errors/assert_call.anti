@@ -1,8 +1,7 @@
 //! A condition of `assert` that calls a function is a warning wherever the call
 //! stands, since a release build drops the condition and the call with it. A
 //! release build refuses each. Every form that runs code counts as a call:
-//! `alloc`, a call of a function of an object, `f"..."` and `to_slice` of an
-//! iterator.
+//! `alloc`, a call of a function of an object and `f"..."`.
 
 import anti.lang;
 import anti.text;
@@ -11,23 +10,6 @@ import anti.thread;
 class Node
 {
 	pub value: int = 0,
-}
-
-class Count
-{
-	pub at: int = 0,
-	pub end: int = 0,
-
-	operator fn next(self) -> bool
-	{
-		self.at += 1;
-		return self.at <= self.end;
-	}
-
-	operator fn value(self) -> int
-	{
-		return self.at;
-	}
 }
 
 fn count() -> int
@@ -45,6 +27,5 @@ fn main() -> int
 	assert((alloc Node { value: 1 }).value == 1);
 	assert(shared.load() == 0);
 	assert(text.format(f"a{k}").len == 2);
-	assert(Count { at: 0, end: 2 }.to_slice().len == 2);
 	return 0;
 }

@@ -14,7 +14,7 @@ class Whole implements Into<int>
 	}
 }
 
-fn pick<T: Into<Nope>>(own a: T) -> T
+fn pick<T: Into<Nope>>(a: T) -> T
 {
 	return a;
 }

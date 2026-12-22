@@ -27,7 +27,7 @@ class Circle
 fn main() -> int
 {
 	let radii: [4]f64 = [1.5, -2.0, 0.0, 3.0];
-	let all = List<*Circle>.new();
+	let all = List<*Circle> { };
 	for r in radii {
 		let c = alloc Circle(r) catch e {
 			say(f"refused {r}");
@@ -40,6 +40,6 @@ fn main() -> int
 		sum += c.r;
 		delete(c);
 	}
-	say(f"{all.count} {sum}");
+	say(f"{all.len()} {sum}");
 	return 0;
 }

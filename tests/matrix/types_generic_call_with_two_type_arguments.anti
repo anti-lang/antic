@@ -1,6 +1,6 @@
 //! A call gives a generic function as many type arguments as it has parameters.
 
-fn pick<T>(own a: T) -> T
+fn pick<T>(a: T) -> T
 {
 	return a;
 }

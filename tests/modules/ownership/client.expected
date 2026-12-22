@@ -6,19 +6,14 @@ none 11
 ?? 101
 delete 0
 &x and *p 505
-to_slice 3 21
 alive 0
-generic alloc of a literal 11 1
+generic alloc of a literal 11 2
 generic alloc(T, n) 12 2
 generic alloc with arguments 26
-generic dup 12 3
 generic none 1
-generic ?? 12 12
-generic destroy 2
+generic ?? 11 12
 generic free 1
-generic delete 1
+generic delete 2
 generic &x and *p 1
-generic to_slice 215
 alive 0
 here delete 0
-here to_slice 4

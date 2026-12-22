@@ -94,12 +94,6 @@ fn main() -> int
 	{
 		let wheels = [Wheel { id: 60 }, Wheel { id: 61 }, Wheel { id: 62 }];
 	}
-	printf("an assignment into a place that holds a value\n".ptr);
-	{
-		let wheel = Wheel { id: 70 };
-		wheel = Wheel { id: 71 };
-		printf("  after the assignment\n".ptr);
-	}
 	printf("a construct with arguments\n".ptr);
 	{
 		let taxi = Taxi(8) catch fatal;

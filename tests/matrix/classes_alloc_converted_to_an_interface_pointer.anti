@@ -28,7 +28,7 @@ class Square implements Shape
 	}
 }
 
-fn show(own s: *Shape)
+fn show(s: *Shape)
 {
 	printf("%d\n".ptr, s.area() as c.int);
 	delete(s);

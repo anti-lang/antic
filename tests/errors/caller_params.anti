@@ -22,7 +22,7 @@ class Holder
 	pub k: Key,
 }
 
-fn take<T>(own x: T)
+fn take<T>(x: T)
 {
 }
 
@@ -31,7 +31,7 @@ fn by_let<T>(p: T)
 	let a = p;
 }
 
-fn by_assign<T>(p: T, own q: T)
+fn by_assign<T>(p: T, q: T)
 {
 	let a = q;
 	a = p;
@@ -83,7 +83,7 @@ fn class_own(p: Key)
 	take<Key>(p);
 }
 
-fn fixed<T>(own p: T, q: T) -> (T, T)
+fn fixed<T>(p: T, q: T) -> (T, T)
 {
 	let a = p;
 	let b = dup(q);

@@ -1,9 +1,9 @@
 //! [T-17] The default hash of a struct takes its fields in order, each by its
 //! own hash, so two structs with equal fields hash alike and the order of the
 //! fields counts. A field of a struct with `operator fn hash` goes through that
-//! function, and a class value through the one of its class. A pointer to a
-//! struct with the hook reaches it, as the call of a method does, and any other
-//! pointer hashes its address.
+//! function, and a class goes through its own. A pointer to a struct with the
+//! hook reaches it, as the call of a method does, and any other pointer hashes
+//! its address.
 
 import anti.c;
 
@@ -47,9 +47,9 @@ class Counter
 	}
 }
 
-class Badge
+struct Badge
 {
-	pub number: int = 0,
+	number: int,
 
 	operator fn hash(self) -> u64
 	{
@@ -61,7 +61,6 @@ struct Entry
 {
 	name: Name,
 	at: Point,
-	counter: Counter,
 	badge: Badge,
 	weight: f64,
 	flags: u8 : 3,
@@ -101,22 +100,22 @@ fn main() -> int
 
 	let one = Entry {
 		name: Name { text: "ada" }, at: Point { x: 1, y: 2 },
-		counter: Counter { count: 3, label: 4 }, badge: Badge { number: 7 },
+		badge: Badge { number: 7 },
 		weight: 0.0, flags: 5, level: 9
 	};
 	let two = Entry {
 		name: Name { text: "bob" }, at: Point { x: 1, y: 2 },
-		counter: Counter { count: 3, label: 4 }, badge: Badge { number: 7 },
+		badge: Badge { number: 7 },
 		weight: -0.0, flags: 5, level: 9
 	};
 	let three = Entry {
 		name: Name { text: "ada" }, at: Point { x: 1, y: 2 },
-		counter: Counter { count: 3, label: 4 }, badge: Badge { number: 8 },
+		badge: Badge { number: 8 },
 		weight: 0.0, flags: 5, level: 9
 	};
 	let four = Entry {
 		name: Name { text: "ada" }, at: Point { x: 1, y: 2 },
-		counter: Counter { count: 3, label: 4 }, badge: Badge { number: 7 },
+		badge: Badge { number: 7 },
 		weight: 0.0, flags: 5, level: 10
 	};
 	printf("entry %d %d %d\n".ptr, same(one.hash(), two.hash()),

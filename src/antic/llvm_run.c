@@ -122,13 +122,19 @@ done:
    bitcode carries its counts and its summary into the LTO of lld. That
    LTO takes no profile of the instrumentation of IR: ld.lld, ld64.lld and
    lld-link of the pinned release read a context-sensitive profile and a
-   sample profile alone. */
+   sample profile alone.
+   DESIGN: an instrumented program counts the values of a site, such as the
+   sizes of a copy, in one table for all its sites. LLVM gives the table one
+   entry per site, or ten in all, and the program warns on its standard error
+   once they are used, T742 of docs/audit/tests-findings.md. The runtime keeps
+   at most 16 values of a site, so 16 entries each never run out. */
 static void profile_options(const struct llvm_run *r, struct text *profile,
                             struct args *opt)
 {
     if (r->profile_generate) {
         push(opt, "-pgo-kind=pgo-instr-gen-pipeline");
         push(opt, "-profile-file=" LLVM_PROFILE_DEFAULT);
+        push(opt, "-vp-counters-per-site=16");
     } else if (r->profile_use != NULL) {
         text_appendf(profile, "-profile-file=%s", r->profile_use);
         push(opt, "-pgo-kind=pgo-instr-use-pipeline");

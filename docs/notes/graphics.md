@@ -219,7 +219,7 @@ tests
 {
 	fn the_tree_draws_every_square()
 	{
-		let r = graphics.Recorder.new(16.0 / 9.0);
+		let r = graphics.Recorder { aspect: 16.0 / 9.0 };
 		branch(r.canvas(), 0, BASE_ANGLE);
 		let squares = r.count(graphics.Shape.Square);
 		assert(squares == SQUARES);

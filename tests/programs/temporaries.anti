@@ -92,7 +92,7 @@ fn pair_n(p: Pair) -> int
 	return p.n;
 }
 
-fn take(own b: Box) -> int
+fn take(b: Box) -> int
 {
 	return b.n;
 }
@@ -110,7 +110,7 @@ fn pair_of(n: int) -> Pair
 	return Pair { a: Box.make(n), n: n };
 }
 
-fn first(own x: ?Box) -> int
+fn first(x: ?Box) -> int
 {
 	if let b = x {
 		return b.n;
@@ -118,7 +118,7 @@ fn first(own x: ?Box) -> int
 	return -1;
 }
 
-fn first_else(own x: ?Box) -> int
+fn first_else(x: ?Box) -> int
 {
 	let b = x else {
 		return -1;
@@ -126,7 +126,7 @@ fn first_else(own x: ?Box) -> int
 	return b.n;
 }
 
-fn first_plain(own x: ?Plain) -> int
+fn first_plain(x: ?Plain) -> int
 {
 	if let p = x {
 		return p.n;
@@ -134,7 +134,7 @@ fn first_plain(own x: ?Plain) -> int
 	return -1;
 }
 
-fn kept_plain(own x: Plain) -> int
+fn kept_plain(x: Plain) -> int
 {
 	let y = x;
 	return y.n;

@@ -146,14 +146,14 @@ fn later_element()
 		xs[1].n as c.int, alive());
 }
 
-fn of_a_parameter(own k: Key) -> int
+fn of_a_parameter(k: Key) -> int
 {
 	let xs = [k, key(10)];
 	printf("an own parameter: %d %d, alive %d\n".ptr, xs[0].n as c.int, xs[1].n as c.int, alive());
 	return xs[0].n;
 }
 
-fn in_a_generic<T>(own x: T, own y: T) -> [2]T
+fn in_a_generic<T>(x: T, y: T) -> [2]T
 {
 	let a = x;
 	return [a, y];

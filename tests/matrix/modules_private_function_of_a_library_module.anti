@@ -6,7 +6,7 @@ import anti.text;
 
 fn main() -> int
 {
-	let b = text.Builder.new();
+	let b = text.Builder { };
 	b.append("x");
 	b.pad(0, 4, text.Align.Left, false);
 	return b.len();

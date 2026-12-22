@@ -4,11 +4,11 @@
 import anti.io;
 import anti.lang;
 
-class Box
+struct Box
 {
-	pub n: int,
+	n: int,
 
-	pub fn show(self)
+	fn show(self)
 	{
 		if self.n == 1 {
 			io.println("box 1");

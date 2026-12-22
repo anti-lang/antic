@@ -16,7 +16,7 @@ struct Pair
 	other: f16,
 }
 
-fn first<f16>(own x: f16) -> f16
+fn first<f16>(x: f16) -> f16
 {
 	return x;
 }

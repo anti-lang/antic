@@ -135,7 +135,7 @@ fn least() -> i8
 
 fn first<T>(a: T, b: T) -> T
 {
-	return dup(a);
+	return a;
 }
 
 fn inference_part() -> int

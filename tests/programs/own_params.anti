@@ -37,7 +37,7 @@ class Shelf
 {
 	pub slot: Box,
 
-	pub fn put(self, own b: Box)
+	pub fn put(self, b: Box)
 	{
 		self.slot = b;
 	}
@@ -52,7 +52,7 @@ class Bin<T>
 {
 	pub held: T,
 
-	pub fn put(self, own x: T)
+	pub fn put(self, x: T)
 	{
 		self.held = x;
 	}
@@ -63,29 +63,29 @@ class Bin<T>
 	}
 }
 
-fn take(own b: Box)
+fn take(b: Box)
 {
 	printf("take %d\n".ptr, b.n as c.int);
 }
 
-fn pass_on(own b: Box)
+fn pass_on(b: Box)
 {
 	take(b);
 	printf("passed on\n".ptr);
 }
 
-fn give_back(own b: Box) -> Box
+fn give_back(b: Box) -> Box
 {
 	return b;
 }
 
-fn keep_in_local(own b: Box) -> int
+fn keep_in_local(b: Box) -> int
 {
 	let mine = b;
 	return mine.n;
 }
 
-fn maybe_take(own b: Box, yes: bool)
+fn maybe_take(b: Box, yes: bool)
 {
 	if yes {
 		take(b);
@@ -93,17 +93,17 @@ fn maybe_take(own b: Box, yes: bool)
 	printf("maybe %d\n".ptr, yes as c.int);
 }
 
-fn next(own n: int) -> int
+fn next(n: int) -> int
 {
 	return n + 1;
 }
 
-fn free_it(own p: *Box)
+fn free_it(p: *Box)
 {
 	delete(p);
 }
 
-fn hold<T>(own x: T) -> T
+fn hold<T>(x: T) -> T
 {
 	return x;
 }

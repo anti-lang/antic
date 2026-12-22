@@ -3,8 +3,9 @@
 //! the floats, `bool`, `char`, `str`, a slice, an array, a pointer, a nullable
 //! pointer, an optional value, a tuple, a function value, a closure, a function
 //! that may fail, the structs, a union, an enum, a variant, the classes, an
-//! interface, an owning value, a pointer lent to a function and a type
-//! parameter. The client calls each one and prints what comes back.
+//! interface, an object that the function deletes, a pointer handed on to a
+//! function value and a type parameter. The client calls each one and prints
+//! what comes back.
 
 import anti.c;
 import anti.lang;
@@ -305,11 +306,6 @@ pub fn pass_class(c: *Counter) -> *Counter
 	return c;
 }
 
-pub fn pass_class_value(c: Counter) -> Counter
-{
-	return Counter { n: c.n + 7 };
-}
-
 pub fn pass_interface(n: *Named) -> *Named
 {
 	return n;
@@ -320,7 +316,7 @@ pub fn make_owned(n: int) -> *Counter
 	return alloc Counter { n: n };
 }
 
-pub fn pass_own(own c: *Counter) -> int
+pub fn pass_own(c: *Counter) -> int
 {
 	let n = c.n;
 	delete(c);
@@ -333,7 +329,7 @@ pub fn pass_lent(c: *Counter, f: fn(*Counter)) -> int
 	return c.n;
 }
 
-pub fn pass_generic<T>(own v: T) -> T
+pub fn pass_generic<T>(v: T) -> T
 {
 	return v;
 }

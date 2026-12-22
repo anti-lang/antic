@@ -11,7 +11,7 @@ class Built
 	}
 }
 
-fn take(own p: *Built = alloc Built(8)) -> int
+fn take(p: *Built = alloc Built(8)) -> int
 {
 	let n = p.n;
 	delete(p);

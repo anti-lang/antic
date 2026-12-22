@@ -14,10 +14,10 @@ fn main() -> int
 {
 	let k = alloc Long { };
 	k.f_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long = 5;
-	let b = text.Builder.new();
+	let b = text.Builder { };
 	k.serialize(&b);
 	io.println(f"{b.text().len}");
-	let arena = mem.ArenaAllocator.new(mem.LibcAllocator.shared(), 1024);
+	let arena = mem.ArenaAllocator(mem.LibcAllocator.shared(), 1024);
 	let back: ?*Object = Object.deserialize(b.text(), &arena);
 	let e = back as? *Long else {
 		io.println("refused");

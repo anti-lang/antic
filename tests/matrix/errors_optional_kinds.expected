@@ -77,9 +77,6 @@ function value 2: 10 10
 may-fail function value 0: 200 none
 may-fail function value 1: -99 none
 may-fail function value 2: 100 100
-class 0: 12 none
-class 1: -99 none
-class 2: 11 11
 interface 0: 8 none
 interface 1: -99 none
 interface 2: 7 7

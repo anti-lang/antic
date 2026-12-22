@@ -2,7 +2,7 @@
 
 fn boxed<T>(v: T) -> *T
 {
-	let x = dup(v);
+	let x = v;
 	return &x;
 }
 

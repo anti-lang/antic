@@ -209,7 +209,6 @@ static void param_type(struct text *out, const struct ir_module *m,
         ir_sym_print(out, m, p->deref_size);
         text_append(out, ")");
     }
-    text_append(out, p->own ? " own" : "");
 }
 
 /* The memory effects of a C function and its guarantees, after its

@@ -13,5 +13,6 @@ fn main() -> int
 	let c = boxes.Box<c.int> { items: [1; 8] };
 	printf("count %d limit %d\n".ptr, b.count, b.limit);
 	printf("count %d limit %d\n".ptr, c.count, c.limit + c.items[0]);
+	delete(b);
 	return 0;
 }

@@ -45,9 +45,10 @@ class Outer
 
 class Box<T>
 {
-	pub own item: ?*T = none,
+	pub own item: ?*Node = none,
+	pub tag: T,
 
-	pub fn take_item(self) -> ?*T
+	pub fn take_item(self) -> ?*Node
 	{
 		let taken = self.item;
 		self.item = none;
@@ -105,7 +106,7 @@ fn of_a_nested_field()
 
 fn of_a_generic_class()
 {
-	let b = Box<Node> { item: alloc Node { value: 5 } };
+	let b = Box<int> { item: alloc Node { value: 5 }, tag: 1 };
 	let n = b.take_item();
 	report("generic".ptr, b.item == none, n);
 }

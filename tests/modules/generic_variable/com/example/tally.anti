@@ -21,7 +21,7 @@ fn count_one()
 }
 
 /// Count one call and give `x` back.
-pub fn note<T>(own x: T) -> T
+pub fn note<T>(x: T) -> T
 {
 	seen += 1;
 	count_one();
@@ -33,7 +33,7 @@ pub class Slot<T>
 {
 	pub held: T,
 
-	pub fn put(self, own x: T)
+	pub fn put(self, x: T)
 	{
 		count_one();
 		self.held = x;

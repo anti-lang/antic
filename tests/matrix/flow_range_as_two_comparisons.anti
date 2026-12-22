@@ -1,6 +1,6 @@
 //! The test of a value against a range, `x >= lo && x < hi`. The high bound is
 //! computed only when the value reaches the low one, the test is a constant
-//! when its operands are, and a class takes its `operator fn lt` for both
+//! when its operands are, and a struct takes its `operator fn lt` for both
 //! comparisons.
 
 import anti.c;
@@ -10,11 +10,11 @@ extern fn printf(format: ?*byte, ...) -> c.int;
 const SMALL: bool = 3 >= 0 && 3 < 8;
 const FITS: bool = size_of(int) >= 1 && size_of(int) < 9;
 
-class Version
+struct Version
 {
-	pub major: int = 0,
+	major: int = 0,
 
-	operator fn lt(self, o: *Version) -> bool
+	operator fn lt(self, o: Version) -> bool
 	{
 		return self.major < o.major;
 	}

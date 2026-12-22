@@ -409,11 +409,11 @@ static const struct escape_local *root_of(const struct escape_walk *w,
     }
 }
 
-/* Whether sym is a parameter whose memory outlives the call: one that
-   is not `own`, `self` among them. */
+/* Whether sym is a parameter, whose memory outlives the call, `self`
+   among them. */
 static bool outer_param(const struct symbol *sym)
 {
-    return sym != NULL && sym->kind == SYMBOL_PARAM && !sym->own_param;
+    return sym != NULL && sym->kind == SYMBOL_PARAM;
 }
 
 /* The record of the parameter whose pointer the value e copies: the
@@ -598,13 +598,12 @@ struct anchor {
 };
 
 /* DESIGN: a place outlives every local of the function when a parameter
-   that is not `own` reaches it, since the caller holds that memory before
-   the call and after it, and when it is a module variable. A
-   local that holds a copy of such a parameter reaches the same memory. A place
-   in a local, or reached through a reference to one, lives as long as
-   that local. Memory the function allocated, or reached through a pointer
-   it read, has an end the function cannot prove, so it keeps the run-time
-   checks. */
+   reaches it, since the caller holds that memory before the call and after
+   it, and when it is a module variable. A local that holds a copy of such
+   a parameter reaches the same memory. A place in a local, or reached
+   through a reference to one, lives as long as that local. Memory the
+   function allocated, or reached through a pointer it read, has an end the
+   function cannot prove, so it keeps the run-time checks. */
 static struct anchor anchor_of(const struct escape_walk *w,
                                const struct expr *e)
 {
@@ -775,25 +774,39 @@ static void check_store(struct escape_walk *w, const struct expr *target,
                                    : deeper(referred(w, held), root));
 }
 
-/* Whether t is a collection of `anti.collection`, or a class that
-   inherits one. */
+/* Whether t is a class of `anti.collection`, each of which is a
+   collection, or a class that inherits one. */
 static bool is_collection(const struct type *t)
 {
     for (; t != NULL && t->kind == TYPE_CLASS; t = t->base) {
         const struct type *home = t->generic != NULL ? t->generic : t;
-        if (sema_name_is(&home->module, COLLECTION_MODULE) &&
-            sema_name_is(&home->name, COLLECTION_BASE)) {
+        if (sema_name_is(&home->module, COLLECTION_MODULE)) {
             return true;
         }
     }
     return false;
 }
 
-/* DESIGN: a function of a collection that takes an argument as `own`
-   stores it in the collection, so the argument lives as long as the
-   collection does. The checker writes `all.push(x)` as the call of
-   `List.push` with `&all` first, and the collection is the place that
-   first argument reaches. */
+/* Whether the function fn of a collection stores its arguments there. */
+static bool stores_arguments(const struct symbol *fn)
+{
+    static const char *const names[] = {"add", "insert", "push", "set"};
+    size_t i;
+
+    for (i = 0; i < sizeof names / sizeof names[0]; i++) {
+        if (sema_name_is(&fn->item->name, names[i])) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/* DESIGN: `push`, `insert`, `set` and `add` of a collection store their
+   arguments in it, so an argument lives as long as the collection does.
+   Their names stand here until step B8 of v2 gives a parameter the mark
+   `keep`, which `X-3` of docs/v2-spec.md reads in place of them. The
+   checker writes `all.push(x)` as the call of `List.push` with `&all`
+   first, and the collection is the place that first argument reaches. */
 static void check_collection(struct escape_walk *w, const struct expr *call)
 {
     const struct expr *callee = call->as.call.callee;
@@ -803,7 +816,7 @@ static void check_collection(struct escape_walk *w, const struct expr *call)
     size_t i;
 
     if (callee->kind != EXPR_NAME || fn == NULL || fn->item == NULL ||
-        !fn->item->has_self || fn->owned == NULL ||
+        !fn->item->has_self || !stores_arguments(fn) ||
         call->as.call.arg_count == 0) {
         return;
     }
@@ -814,14 +827,11 @@ static void check_collection(struct escape_walk *w, const struct expr *call)
     if (!is_collection(t)) {
         return;
     }
-    for (i = 1; i < call->as.call.arg_count && i < fn->owned_count; i++) {
+    for (i = 1; i < call->as.call.arg_count; i++) {
         const struct escape_local *root;
         struct anchor a;
         const struct expr *place;
 
-        if (!fn->owned[i]) {
-            continue;
-        }
         root = root_of(w, call->as.call.args[i]);
         if (root == NULL) {
             continue;
@@ -1023,8 +1033,7 @@ static void walk_for(struct escape_walk *w, const struct stmt *s)
         walk_expr(w, s->as.for_loop.over);
     }
     walk_expr(w, it->start);
-    walk_expr(w, it->advance);
-    walk_expr(w, it->current);
+    walk_expr(w, it->step);
     for (i = 0; body != NULL && i < s->as.for_loop.name_count; i++) {
         if (s->as.for_loop.names[i].symbol != NULL) {
             declare(w, s->as.for_loop.names[i].symbol, w->depth + 1,

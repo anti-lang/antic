@@ -1,5 +1,5 @@
-//! A program that walks, indexes and collects the collections of another
-//! module, and changes the elements of one in place.
+//! A program that walks and indexes the collections of another module, and
+//! changes the elements of one in place.
 
 import anti.c;
 import com.example.bag;
@@ -21,18 +21,15 @@ fn main() -> int
 	printf("total %d\n".ptr, total as c.int);
 	b[0] = b[2] + 1;
 	printf("first %d\n".ptr, b[0] as c.int);
-	let all = b.iter().to_slice();
-	printf("all %d %d\n".ptr, all.len as c.int, all[0] as c.int);
-	free(all.ptr);
 	let s = bag.Shelf { };
 	s.add(1);
 	s.add(2);
-	for x in &s {
+	for x in s {
 		*x = *x * 10;
 	}
 	let kept = 0;
 	for x in s {
-		kept += x;
+		kept += *x;
 	}
 	printf("shelf %d\n".ptr, kept as c.int);
 	return 0;

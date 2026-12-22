@@ -1,0 +1,18 @@
+//! A generic takes no class value as its type argument, since its body copies
+//! `T`. `*Leaf` is one.
+
+class Leaf
+{
+	n: int = 0,
+}
+
+struct Slot<T>
+{
+	value: T,
+}
+
+fn main() -> int
+{
+	let s: ?*Slot<Leaf> = none;
+	return 0;
+}

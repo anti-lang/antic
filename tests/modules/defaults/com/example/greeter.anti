@@ -58,8 +58,8 @@ pub class Holder
 	pub count: int = 9,
 }
 
-/// The fields of `p`, which defaults to a literal of a class.
-pub fn show(p: Pair = Pair { b: 2 })
+/// The fields of `p`.
+pub fn show(p: *Pair)
 {
 	printf("pair %d %d %d made %d\n".ptr, p.a as c.int, p.b as c.int,
 		p.sum() as c.int, p.made as c.int);

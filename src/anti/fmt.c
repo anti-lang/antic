@@ -495,27 +495,16 @@ static bool angle_list(struct angles *a, size_t *at, bool declaration)
 }
 
 /* The count of tokens of the marks the parser reads before a type of a
-   list at at: `lent` in a tuple, and `keep` or `keep own` in the list of
-   a function type, as parser_is_fn_mark and scan_types of
-   src/antic/parser_type.c read them. Each is a contextual word, so one
-   that no type follows is a type of that name. */
+   list at at: none in a tuple, and `keep` in the list of a function
+   type, as parser_is_fn_mark and scan_types of src/antic/parser_type.c
+   read them. It is a contextual word, so one that no type follows is a
+   type of that name. */
 static size_t angle_marks(const struct angles *a, size_t at, bool tuple)
 {
     enum token_kind next = angle_kind(a, at + 1);
 
-    if (tuple) {
-        return angle_word(a, at, "lent") && next != TOKEN_COMMA &&
-                       next != TOKEN_RPAREN
-                   ? 1
-                   : 0;
-    }
-    if (!angle_word(a, at, "keep")) {
+    if (tuple || !angle_word(a, at, "keep")) {
         return 0;
-    }
-    if (angle_word(a, at + 1, "own") &&
-        (angle_kind(a, at + 2) == TOKEN_FN ||
-         angle_kind(a, at + 2) == TOKEN_QUESTION)) {
-        return 2;
     }
     return next == TOKEN_FN ||
                    (next == TOKEN_QUESTION &&
@@ -992,28 +981,11 @@ static bool ends_value(const struct piece *p)
     }
 }
 
-/* Whether the piece written last is the `lent` of a result, `-> lent *T`,
-   or of a part of a tuple, `(K, lent *V)`, which opens the type after
-   it. */
-static bool last_is_lent(const struct emitter *e)
-{
-    return e->tok != NULL && e->tok->kind == PIECE_TOKEN &&
-           e->tok->token->kind == TOKEN_IDENT && e->tok->length == 4 &&
-           memcmp(e->src + e->tok->offset, "lent", 4) == 0 &&
-           e->tok2 != NULL && e->tok2->kind == PIECE_TOKEN &&
-           (e->tok2->token->kind == TOKEN_ARROW ||
-            e->tok2->token->kind == TOKEN_LPAREN ||
-            e->tok2->token->kind == TOKEN_COMMA);
-}
-
 /* Whether the piece written last ends a value. A name behind a dot is
-   one whatever the lexer calls the word, so `m.destroy()` calls a
+   one whatever the lexer calls the word, so `m.delete()` calls a
    function and `m.free` reads a field. */
 static bool last_ends_value(const struct emitter *e)
 {
-    if (last_is_lent(e)) {
-        return false;
-    }
     if (e->tok2 != NULL && e->tok2->kind == PIECE_TOKEN &&
         e->tok2->token->kind == TOKEN_DOT &&
         e->tok != NULL && e->tok->kind == PIECE_TOKEN) {
@@ -1048,8 +1020,6 @@ static bool call_word(enum token_kind kind)
     case TOKEN_ALLOC:
     case TOKEN_ASSERT:
     case TOKEN_DELETE:
-    case TOKEN_DESTROY:
-    case TOKEN_DUP:
     case TOKEN_FN:
     case TOKEN_FREE:
     case TOKEN_SIZE_OF:

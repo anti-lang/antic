@@ -1,0 +1,52 @@
+//! The iterators of `flow_iterators_across_a_library_file`: a struct, a generic
+//! struct over a slice that gives pointers, a class with `iter` and a generic
+//! function that walks what it is given.
+
+pub struct Count
+{
+	at: int,
+	end: int,
+
+	operator fn next(self) -> ?int
+	{
+		if self.at == self.end {
+			return none;
+		}
+		self.at += 1;
+		return self.at;
+	}
+}
+
+pub struct Places<T>
+{
+	row: []T,
+	at: int,
+
+	operator fn next(self) -> ?*T
+	{
+		if self.at == self.row.len {
+			return none;
+		}
+		self.at += 1;
+		return &self.row[self.at - 1];
+	}
+}
+
+pub class Room<T>
+{
+	pub items: [3]T,
+
+	operator fn iter(self) -> Places<T>
+	{
+		return Places<T> { row: self.items[0..3], at: 0 };
+	}
+}
+
+pub fn turns<C: next>(c: C) -> int
+{
+	let n = 0;
+	for x in c {
+		n += 1;
+	}
+	return n;
+}

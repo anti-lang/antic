@@ -3,7 +3,7 @@
 
 import anti.lang;
 
-fn pick<T>(ok: bool, own v: T) -> T may fail
+fn pick<T>(ok: bool, v: T) -> T may fail
 {
 	if !ok {
 		fail "nothing picked";
@@ -11,7 +11,7 @@ fn pick<T>(ok: bool, own v: T) -> T may fail
 	return v;
 }
 
-fn settle<T>(ok: bool, own v: T) -> T
+fn settle<T>(ok: bool, v: T) -> T
 {
 	let got = pick<T>(ok, v) catch { };
 	return got;

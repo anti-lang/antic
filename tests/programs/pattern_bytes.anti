@@ -103,11 +103,9 @@ fn walks()
 	for piece in data.split(re";") {
 		show("piece", piece);
 	}
-	let parts = data.split(re";+", 1).to_slice();
-	count("parts", parts.len);
-	show("first", parts[0]);
-	show("rest", parts[1]);
-	free(parts.ptr);
+	for part in data.split(re";+", 1) {
+		show("part", part);
+	}
 	let swapped = data.replace(re"(\w+)=(\w+)", b"$2:$1");
 	show("template", swapped);
 	free(swapped.ptr);

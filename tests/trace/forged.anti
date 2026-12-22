@@ -37,7 +37,7 @@ fn main() -> int
 {
 	let t = outer();
 	defer delete(t);
-	let out = text.Builder.new();
+	let out = text.Builder { };
 	t.serialize(&out);
 	put("captured", t.symbolize());
 	let based = out.text().replace(re"\x22base\x22:\d+", "\"base\":16");

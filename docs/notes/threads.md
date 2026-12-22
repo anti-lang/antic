@@ -22,7 +22,7 @@ Choices made for `anti.thread`, for workers and for the pool of the runtime.
 
 - `Atomic<T>`, `Locked<T>` and `Channel<T>` are classes. A program holds one in a
   field or a local, or behind a pointer, and threads share it through its address.
-  `let b = a` of an `Atomic` copies the value, and the two then count apart.
+  `let b = a` of one is refused, as of every class value.
 - `Atomic<T>` and `Locked<T>` keep their alignment in a packed type, by the mark
   `shared` of the aggregate that `sema_is_shared` sets, T022. `sema_refuse_thread_copy`
   checks their argument at each use and in each copy of a generic: an integer
@@ -32,8 +32,6 @@ Choices made for `anti.thread`, for workers and for the pool of the runtime.
   literal.
 - The operations of `Atomic` name the functions of `src/rt/atomic.c`. The emitter
   writes a call of one as the atomic instruction of its width.
-- The functions of the library read a value of `T` through its address, since a
-  plain read of a type parameter moves it.
 - `parallel` allocates the results and hands the runtime one function that knows
   the types, `ChunkCall<T, R>.run`.
 - A dev build checks `size` of `parallel` at the call, so the trap names the line of

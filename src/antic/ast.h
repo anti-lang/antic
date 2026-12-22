@@ -88,7 +88,6 @@ struct type_expr {
     /* The marks of a parameter of a function type. `keep fn(E)` holds
        the one C function pointer. */
     bool keep;
-    bool lent;                      /* `lent *T` in the tuple of a hook */
     struct type *type;              /* set by semantic analysis */
 };
 
@@ -115,11 +114,10 @@ enum expr_kind {
     EXPR_ARRAY_REPEAT,
     EXPR_ALLOC,
     EXPR_FREE,
-    EXPR_OBJECT,                    /* dup, delete or destroy */
+    EXPR_OBJECT,                    /* delete */
     EXPR_SIZE_OF,
     EXPR_HERE,                      /* `here`, the position it stands at */
     EXPR_FORMAT,                    /* `f"..."` and `rf"..."` */
-    EXPR_COLLECT,                   /* `it.to_slice()` of an iterator */
     EXPR_FN,                        /* `fn(params) { body }`, anonymous */
     EXPR_PATTERN                    /* `re"..."`, its bytes in text */
 };
@@ -180,19 +178,13 @@ struct handler {
 };
 
 /* Written by the checker for `for x in e` over a collection or an
-   iterator, and for `to_slice`: the hidden local that holds the
-   iterator, the expression that gives it, and the calls of `next` and
-   `value` on that local. The local holds the iterator itself when start
+   iterator: the hidden local that holds the iterator, the expression that
+   gives it, and the call of `next` on that local. The local holds the iterator itself when start
    makes one, and a pointer to it when e is an iterator in a place. */
 struct iteration {
     struct symbol *cursor;
     struct expr *start;
-    struct expr *advance;
-    struct expr *current;
-    /* The call of `value` where it gives a `lent` pointer, which
-       `for x in &e` binds. current is then the copy it points at. NULL
-       for every other `value`. */
-    struct expr *place;
+    struct expr *step;              /* the call of `next`, a `?T` or a `?*T` */
     /* DESIGN: the check of the changes of a collection, where the
        iterator holds an `anti.lang.Watch`. changed compares the count of
        the collection with the count the watch remembers. The three
@@ -210,7 +202,7 @@ struct expr {
     enum expr_kind kind;
     struct pos pos;
     /* DESIGN: the type arguments written after a name in an expression,
-       `max<int>` and `List<Person>` of `List<Person>.new()`. EXPR_NAME,
+       `max<int>` and `List<int>` of `List<int> { }`. EXPR_NAME,
        EXPR_FIELD and EXPR_STRUCT_LIT carry them. The parser reads them by
        the rule of C#, and none are written when the count is 0. */
     struct type_expr **type_args;
@@ -219,13 +211,11 @@ struct expr {
     struct token_text spelling;     /* source text of a literal */
     struct type *type;              /* set by semantic analysis */
     struct symbol *symbol;          /* EXPR_NAME, set by semantic analysis. */
-    /* EXPR_NAME: a name the checker rewrote from `module.name`, whose symbol
-       is the item of that module. A second check of the node takes the symbol
-       as it stands, since the name alone names nothing of this module. */
+    /* EXPR_NAME: a name the checker rewrote from `module.name` or from a
+       function of a body, whose symbol is that item. A second check of the
+       node takes the symbol as it stands, since the name alone names nothing
+       of this module. */
     bool qualified;
-    /* EXPR_NAME: an argument that moves the error a `catch` binds into
-       an `own` parameter, so the handler holds it no longer. */
-    bool moves;
     /* A plain function where the form of two words is expected. Lowering
        pairs the code with the context `none`. Set by the checker. */
     bool to_context;
@@ -386,7 +376,6 @@ struct expr {
         } alloc;
         struct expr *free_pointer;  /* EXPR_FREE */
         struct {
-            enum token_kind op;     /* dup, delete or destroy */
             struct expr *operand;
             struct expr *from;      /* the allocator of delete, or NULL */
         } object;
@@ -406,9 +395,6 @@ struct expr {
             struct expr *text;
             struct expr *writer;
         } format;                   /* EXPR_FORMAT */
-        /* `it.to_slice()`: the iterator and the loop over it, which
-           collects every value into new memory. */
-        struct iteration collect;   /* EXPR_COLLECT */
         /* EXPR_FN: the anonymous function, an ITEM_FN whose enclosing
            names the function it is written in. */
         struct item *fn;
@@ -517,7 +503,7 @@ struct stmt {
             /* DESIGN: `for (k, v) in e` names the parts of the tuple each
                element is, and sets pattern. The checker gives the loop
                element, a symbol in no scope that holds the whole element,
-               or the lent pointer to it in the form `for (k, v) in &e`.
+               or the pointer to it in the form `for (k, v) in &e`.
                Lowering binds each name from it, and no pair is built. */
             bool pattern;
             struct symbol *element;
@@ -608,7 +594,7 @@ struct constraint_ref {
     struct name module;
     struct name name;
     struct pos pos;
-    /* The type arguments of a generic interface, `Iterable<int>`. */
+    /* The type arguments of a generic interface, `Source<int>`. */
     struct type_expr **type_args;
     size_t type_arg_count;
     struct pos type_args_pos;       /* the `<` */
@@ -671,10 +657,6 @@ struct item {
     bool variadic;                  /* ITEM_EXTERN_FN */
     bool worker;                    /* ITEM_FN, may run on a worker */
     struct type_expr *result;       /* NULL without a result */
-    /* `-> lent *T`: the result is a pointer valid for one turn of a
-       loop. The checker gives it to `operator fn value` alone. */
-    bool result_lent;
-    struct pos result_lent_pos;
     /* `may fail` after the signature. The ABI is then `?*Error f(args,
        R *out)`, with `out` absent without a result. */
     bool may_fail;
@@ -842,9 +824,5 @@ void ast_walk_expr(const struct ast_visitor *v, const struct expr *e);
 /* Visit every statement of b in turn and every statement and expression
    inside each. A NULL b visits nothing. */
 void ast_walk_block(const struct ast_visitor *v, const struct block *b);
-
-/* Whether the operation op of an EXPR_OBJECT takes an allocator after its
-   operand. */
-bool ast_object_takes_from(enum token_kind op);
 
 #endif

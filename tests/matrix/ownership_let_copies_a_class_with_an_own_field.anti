@@ -1,5 +1,5 @@
-//! `let` of a local that holds a class with an `own` field. The copy would give
-//! what the value owns two owners, and `dup` is the copy.
+//! `let` of a local that holds a class value. The refusal names the address as
+//! what to pass.
 
 class Leaf
 {
@@ -12,14 +12,9 @@ class Key
 	pub own leaf: ?*Leaf = none,
 }
 
-fn key(n: int) -> Key
-{
-	return Key { n: n, leaf: alloc Leaf { n: n } };
-}
-
 fn main() -> int
 {
-	let a = key(1);
+	let a = Key { n: 1 };
 	let b = a;
 	return 0;
 }

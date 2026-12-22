@@ -11,7 +11,7 @@ pub class Box<T>
 }
 
 /// A box of eight values of zero.
-pub fn empty() -> Box<c.int>
+pub fn empty() -> *Box<c.int>
 {
-	return Box<c.int> { items: [0; 8] };
+	return alloc Box<c.int> { items: [0; 8] };
 }

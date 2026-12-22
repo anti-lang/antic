@@ -33,7 +33,7 @@ class Counter inherits Source<int>
 	}
 }
 
-fn max<T: lt>(own a: T, own b: T) -> T
+fn max<T: lt>(a: T, b: T) -> T
 {
 	if a < b {
 		return b;
@@ -41,7 +41,7 @@ fn max<T: lt>(own a: T, own b: T) -> T
 	return a;
 }
 
-fn smallest<T: eq + lt>(own a: T, own b: T) -> T
+fn smallest<T: eq + lt>(a: T, b: T) -> T
 {
 	if a < b && a != b {
 		return a;
@@ -54,7 +54,7 @@ fn first<T>(items: []T) -> T
 	return items[0];
 }
 
-fn area_of<T: Shape>(items: []*T) -> f32
+fn area_of<T: Shape>(items: []T) -> f32
 {
 	return items[0].area();
 }
@@ -81,21 +81,21 @@ fn ring_length<T>(r: *Ring<T>) -> int
 	return r.items.len;
 }
 
-class Box<T>
+struct Box<T>
 {
 	value: T,
 
-	pub fn get(self) -> T
+	fn get(self) -> T
 	{
 		return self.value;
 	}
 
-	pub fn make(own v: T) -> Box<T>
+	fn make(v: T) -> Box<T>
 	{
 		return Box<T> { value: v };
 	}
 
-	pub fn pair(self, own other: str) -> Pair<T, str>
+	fn pair(self, other: str) -> Pair<T, str>
 	{
 		return Pair<T, str> { first: self.value, second: other };
 	}

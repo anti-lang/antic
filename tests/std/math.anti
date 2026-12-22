@@ -30,7 +30,7 @@ fn nan_f32() -> f32
 
 fn one_f32_line(name: str, x: f32, r: f32)
 {
-	let b = text.Builder.new();
+	let b = text.Builder { };
 	b.append(name);
 	b.append(" f32");
 	b.append(" ");
@@ -42,7 +42,7 @@ fn one_f32_line(name: str, x: f32, r: f32)
 
 fn two_f32_line(name: str, x: f32, y: f32, r: f32)
 {
-	let b = text.Builder.new();
+	let b = text.Builder { };
 	b.append(name);
 	b.append(" f32");
 	b.append(" ");
@@ -56,7 +56,7 @@ fn two_f32_line(name: str, x: f32, y: f32, r: f32)
 
 fn three_f32_line(name: str, x: f32, y: f32, z: f32, r: f32)
 {
-	let b = text.Builder.new();
+	let b = text.Builder { };
 	b.append(name);
 	b.append(" f32");
 	b.append(" ");
@@ -72,7 +72,7 @@ fn three_f32_line(name: str, x: f32, y: f32, z: f32, r: f32)
 
 fn bool_f32_line(name: str, x: f32, r: bool)
 {
-	let b = text.Builder.new();
+	let b = text.Builder { };
 	b.append(name);
 	b.append(" f32 ");
 	b.append_f32(x);
@@ -93,7 +93,7 @@ fn nan_f64() -> f64
 
 fn one_f64_line(name: str, x: f64, r: f64)
 {
-	let b = text.Builder.new();
+	let b = text.Builder { };
 	b.append(name);
 	b.append(" f64");
 	b.append(" ");
@@ -105,7 +105,7 @@ fn one_f64_line(name: str, x: f64, r: f64)
 
 fn two_f64_line(name: str, x: f64, y: f64, r: f64)
 {
-	let b = text.Builder.new();
+	let b = text.Builder { };
 	b.append(name);
 	b.append(" f64");
 	b.append(" ");
@@ -119,7 +119,7 @@ fn two_f64_line(name: str, x: f64, y: f64, r: f64)
 
 fn three_f64_line(name: str, x: f64, y: f64, z: f64, r: f64)
 {
-	let b = text.Builder.new();
+	let b = text.Builder { };
 	b.append(name);
 	b.append(" f64");
 	b.append(" ");
@@ -135,7 +135,7 @@ fn three_f64_line(name: str, x: f64, y: f64, z: f64, r: f64)
 
 fn bool_f64_line(name: str, x: f64, r: bool)
 {
-	let b = text.Builder.new();
+	let b = text.Builder { };
 	b.append(name);
 	b.append(" f64 ");
 	b.append_float(x);

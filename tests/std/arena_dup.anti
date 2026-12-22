@@ -38,14 +38,14 @@ class Counting inherits mem.Allocator
 /// A copy of a value of a type parameter: the `copy` of the class of `T`.
 fn twin<T>(x: T) -> T
 {
-	return dup(x);
+	return x;
 }
 
 fn main() -> int
 {
 	let counting = Counting { };
 	{
-		let arena = mem.ArenaAllocator.new(&counting, 256);
+		let arena = mem.ArenaAllocator(&counting, 256);
 		let first = arena.alloc(32, 8);
 		let copy = twin(arena);
 		printf("blocks after the copy: %d\n".ptr, counting.live as c.int);

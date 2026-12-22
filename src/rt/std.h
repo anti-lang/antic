@@ -143,11 +143,6 @@ _Noreturn void anti_rt_out_of_memory_for(int64_t count, int64_t size);
 void *anti_rt_alloc_aligned(int64_t count, int64_t size, int64_t align,
                             int64_t zeroed);
 
-/* The memory at p, which malloc or realloc gave, or NULL, grown to size
-   bytes by realloc, never NULL. Out of memory ends the program through
-   anti_rt_out_of_memory, and the memory at p stays. In src/rt/mem.c. */
-void *anti_rt_grow(void *p, int64_t size);
-
 /* The C side of anti.fs, in src/rt/fs.c. A path is the bytes of a str and
    their count. Every function reports a failure through errno. */
 

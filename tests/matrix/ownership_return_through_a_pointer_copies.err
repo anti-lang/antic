@@ -1,1 +1,1 @@
-ownership_return_through_a_pointer_copies.anti:18:9: error: `Key` has `own` fields, and `=` does not copy it
+ownership_return_through_a_pointer_copies.anti:16:24: error: a class value cannot be copied, pass `&x`

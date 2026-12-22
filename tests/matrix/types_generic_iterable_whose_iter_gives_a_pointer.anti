@@ -1,51 +1,56 @@
-//! A walk in a generic function whose constraint is `Iterable<int>`, over a
-//! class whose `operator fn iter` gives a pointer to its iterator.
+//! `operator fn iter` of a struct that gives a pointer to its iterator. The
+//! walk calls `next` through the pointer, so the iterator of the struct moves
+//! on, and a generic function whose constraint is `iter` walks a copy.
 
 import anti.c;
-import anti.collection;
 
 extern fn printf(format: ?*byte, ...) -> c.int;
 
-class Count
+struct Count
 {
-	pub at: int = 0,
-	pub end: int = 3,
+	at: int,
+	end: int,
 
-	operator fn next(self) -> bool
+	operator fn next(self) -> ?int
 	{
+		if self.at == self.end {
+			return none;
+		}
 		self.at += 1;
-		return self.at <= self.end;
-	}
-
-	operator fn value(self) -> int
-	{
 		return self.at;
 	}
 }
 
-class Three
+struct Three
 {
-	pub count: Count,
+	count: *Count,
 
 	operator fn iter(self) -> *Count
 	{
-		self.count.at = 0;
-		return &self.count;
+		return self.count;
 	}
 }
 
-fn total<C: collection.Iterable<int>>(c: *C) -> int
+fn turns<C: iter>(c: C) -> int
 {
 	let n = 0;
 	for x in c {
-		n += x;
+		n += 1;
 	}
 	return n;
 }
 
 fn main() -> int
 {
-	let t = Three { };
-	printf("%d\n".ptr, total(&t) as c.int);
+	let count = Count { at: 0, end: 3 };
+	let t = Three { count: &count };
+	let sum = 0;
+	for x in t {
+		sum += x;
+	}
+	printf("%d %d\n".ptr, sum as c.int, count.at as c.int);
+	printf("%d\n".ptr, turns(t) as c.int);
+	count.at = 1;
+	printf("%d\n".ptr, turns(t) as c.int);
 	return 0;
 }

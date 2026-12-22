@@ -42,6 +42,7 @@ fn before()
 {
 	let w = graphics.Window { };
 	line(f"before start: monitor {w.monitor_width()} by {w.monitor_height()}, window {w.screen_width()} by {w.screen_height()}");
+	w.close();
 }
 
 fn square()

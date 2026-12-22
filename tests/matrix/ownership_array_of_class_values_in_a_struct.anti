@@ -1,0 +1,16 @@
+//! An array of class values in a struct is refused as one class value is.
+
+class Leaf
+{
+	n: int = 0,
+}
+
+struct Row
+{
+	leaves: [2]Leaf,
+}
+
+fn main() -> int
+{
+	return 0;
+}

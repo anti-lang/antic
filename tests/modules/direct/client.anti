@@ -18,7 +18,7 @@ class Square inherits Measured
 	}
 }
 
-fn least<T: eq + lt>(own a: T, own b: T) -> T
+fn least<T: eq + lt>(a: T, b: T) -> T
 {
 	if a < b {
 		return a;

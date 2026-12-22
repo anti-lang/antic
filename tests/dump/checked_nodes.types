@@ -1,4 +1,4 @@
-module_doc "The nodes the checker writes into the tree, which the dump of the parsed\ntree cannot hold: `to_slice` of an iterator."
+module_doc "The types the checker writes into the tree of a struct that points at\nitself, of a function that may fail and of a function of an abstract class."
 import anti.lang
 struct_decl Node
   field n                  int
@@ -6,38 +6,6 @@ struct_decl Node
   field next               ?*Node
     type ?*
       type Node
-class_decl CountIter       CountIter
-  field limit
-    type int
-    pub
-  field at
-    type int
-    pub
-  pub function next        fn(*CountIter) -> bool
-    operator
-    self
-    result
-      type bool
-    block
-      simple_stmt +=
-        field at           int
-          ident self       *CountIter
-        int_lit 1          int
-      return_stmt
-        relation <         bool
-          field at         int
-            ident self     *CountIter
-          field limit      int
-            ident self     *CountIter
-  pub function value       fn(*CountIter) -> int
-    operator
-    self
-    result
-      type int
-    block
-      return_stmt
-        field at           int
-          ident self       *CountIter
 function risky             fn(int) -> int may fail
   param v                  int
     type int
@@ -55,25 +23,6 @@ function risky             fn(int) -> int may fail
             string_lit "negative" str
     return_stmt
       ident v              int
-function collected         fn(*CountIter) -> int
-  param it                 *CountIter
-    type *
-      type CountIter
-  result
-    type int
-  block
-    let_stmt items         []int
-      to_slice             []int
-        ident it           *CountIter
-    defer_stmt
-      block
-        simple_stmt
-          free
-            field ptr      ?*int
-              ident items  []int
-    return_stmt
-      field len            int
-        ident items        []int
 class_decl Named           Named
   abstract
   pub function name        fn(*Named) -> int

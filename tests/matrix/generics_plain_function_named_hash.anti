@@ -1,0 +1,54 @@
+//! T741: a struct, a generic struct and a pointer to one that declare a plain
+//! function `hash`. A call by name reaches the function, and `hash` of a `T` in
+//! a generic body reaches the default hash of the struct.
+
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
+
+struct Plain
+{
+	a: u64,
+
+	fn hash(self) -> u64
+	{
+		return self.a;
+	}
+}
+
+struct Held<T>
+{
+	v: T,
+	mark: u64,
+
+	fn hash(self) -> u64
+	{
+		return self.mark;
+	}
+
+	fn twice(self) -> u64
+	{
+		return self.hash() * 2;
+	}
+}
+
+fn of<T: hash>(x: T) -> u64
+{
+	return x.hash();
+}
+
+fn made<T>(x: T) -> u64
+{
+	let h = Held<T> { v: x, mark: 7 };
+	return h.hash();
+}
+
+fn main() -> int
+{
+	let p = Plain { a: 5 };
+	let pp = &p;
+	let h = Held<int> { v: 1, mark: 6 };
+	printf("%llu %llu %llu %llu %llu\n".ptr, p.hash(), pp.hash(), h.hash(), h.twice(), made(3));
+	printf("%d\n".ptr, (of(p) == of(Plain { a: 5 }) && of(p) != 5) as c.int);
+	return 0;
+}

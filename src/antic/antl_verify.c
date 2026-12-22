@@ -325,28 +325,6 @@ static bool slice_inits_found(const struct expr *e)
     return true;
 }
 
-/* Whether the object node e holds an operation the checker writes, with
-   the operand it takes: `dup` a value of a type parameter, `destroy` a name
-   of a pointer to one, and `delete` any operand the checker took. Lowering
-   reads the type of the operand of `destroy` as a pointer. */
-static bool object_operand_found(const struct expr *e)
-{
-    const struct type *t = e->as.object.operand->type;
-
-    switch (e->as.object.op) {
-    case TOKEN_DUP:
-        return t != NULL && t->kind == TYPE_PARAM;
-    case TOKEN_DESTROY:
-        return e->as.object.operand->kind == EXPR_NAME && t != NULL &&
-               t->kind == TYPE_POINTER && t->element != NULL &&
-               t->element->kind == TYPE_PARAM;
-    case TOKEN_DELETE:
-        return true;
-    default:
-        return false;
-    }
-}
-
 /* Whether every name of list has its symbol, with its type. */
 static bool bindings_set(const struct binding *list, size_t count)
 {
@@ -494,14 +472,8 @@ static void check_expr(struct verify *v, const struct expr *e)
     case EXPR_FREE:
         need(v, e->as.free_pointer != NULL);
         break;
-    /* The checker writes `dup` of a value of a type parameter, `destroy`
-       of a pointer to one and `delete`, and an allocator where
-       ast_object_takes_from says. */
     case EXPR_OBJECT:
-        need(v, e->as.object.operand != NULL &&
-                    (e->as.object.from == NULL ||
-                     ast_object_takes_from(e->as.object.op)) &&
-                    object_operand_found(e));
+        need(v, e->as.object.operand != NULL);
         break;
     case EXPR_SIZE_OF:
         need(v, e->as.size_of != NULL);
@@ -561,20 +533,11 @@ static void check_for(struct verify *v, const struct stmt *s)
                      over->type->kind == TYPE_ARRAY ||
                      walks_param(over->type)));
     }
-    /* An iterator binds the element, or the one name, to the value that
-       lowering reads: the place for a lent element, the current value
-       for a copy. The test is the one of lower_for_hooks. */
+    /* `next` of an iterator gives a value that may be `none`, which the
+       loop tests. */
     if (!v->failed && hooks->cursor != NULL) {
-        const struct symbol *sym;
-        need(v, over != NULL && hooks->advance != NULL);
-        if (v->failed) {
-            return;
-        }
-        sym = element != NULL ? element : s->as.for_loop.names[0].symbol;
-        need(v, sym->type != NULL &&
-                    (s->as.for_loop.by_pointer || types_holds_lent(sym->type)
-                         ? hooks->place
-                         : hooks->current) != NULL);
+        need(v, over != NULL && hooks->step != NULL &&
+                    types_is_nullable(hooks->step->type));
     }
 }
 
@@ -705,9 +668,7 @@ static struct seen walk_iteration(struct verify *v, const struct iteration *it,
     struct seen s = {0, false};
 
     join(&s, walk_expr(v, it->start, depth));
-    join(&s, walk_expr(v, it->advance, depth));
-    join(&s, walk_expr(v, it->current, depth));
-    join(&s, walk_expr(v, it->place, depth));
+    join(&s, walk_expr(v, it->step, depth));
     join(&s, walk_expr(v, it->changed, depth));
     join(&s, walk_expr(v, it->change_file, depth));
     join(&s, walk_expr(v, it->change_file_length, depth));
@@ -843,10 +804,6 @@ static struct seen walk_at(struct verify *v, const struct expr *e,
         join(&s, walk_expr(v, e->as.format.closure, d));
         join(&s, walk_expr(v, e->as.format.text, d));
         join(&s, walk_expr(v, e->as.format.writer, d));
-        break;
-    case EXPR_COLLECT:
-        bind(v, e->as.collect.cursor);
-        join(&s, walk_iteration(v, &e->as.collect, d));
         break;
     case EXPR_FN:
         join(&s, walk_fn(v, e->as.fn, d));

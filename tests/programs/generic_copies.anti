@@ -10,7 +10,7 @@ import anti.c;
 
 extern fn printf(format: ?*byte, ...) -> c.int;
 
-fn max<T: lt>(own a: T, own b: T) -> T
+fn max<T: lt>(a: T, b: T) -> T
 {
 	if a < b {
 		return b;
@@ -54,7 +54,7 @@ class List<T>
 			}
 			self.items = []T { ptr: grown, len: self.items.len * 2 + 4 };
 		}
-		self.items[self.count] = dup(value);
+		self.items[self.count] = value;
 		self.count = self.count + 1;
 	}
 
@@ -71,7 +71,7 @@ class List<T>
 
 fn sum<T: add>(items: *List<T>, zero: T) -> T
 {
-	let total = dup(zero);
+	let total = zero;
 	for i in 0..items.count {
 		total = total + items.get(i);
 	}
@@ -84,7 +84,7 @@ struct Pair<A, B>
 	second: B,
 }
 
-fn make<A, B>(own a: A, own b: B) -> Pair<A, B>
+fn make<A, B>(a: A, b: B) -> Pair<A, B>
 {
 	return Pair<A, B> { first: a, second: b };
 }
@@ -107,8 +107,8 @@ class Counter<T: add> inherits Source<T>
 
 	fn construct(self, start: T, step: T)
 	{
-		self.at = dup(start);
-		self.step = dup(step);
+		self.at = start;
+		self.step = step;
 	}
 
 	concrete fn next(self) -> T
@@ -162,7 +162,7 @@ class Square implements Measured
 	}
 }
 
-fn larger<T: Measured>(a: *T, b: *T) -> int
+fn larger<T: Measured>(a: T, b: T) -> int
 {
 	return max(a.area(), b.area());
 }
@@ -187,19 +187,17 @@ class Numbers
 	}
 }
 
-class NumbersIter
+struct NumbersIter
 {
-	pub list: *Numbers,
-	pub at: int,
+	list: *Numbers,
+	at: int,
 
-	operator fn next(self) -> bool
+	operator fn next(self) -> ?int
 	{
 		self.at = self.at + 1;
-		return self.at < 4;
-	}
-
-	operator fn value(self) -> int
-	{
+		if self.at == 4 {
+			return none;
+		}
 		return self.list.values[self.at];
 	}
 }
@@ -215,7 +213,7 @@ fn count<C: iter>(c: C) -> int
 {
 	let n = 0;
 	for x in c {
-		let kept = dup(x);
+		let kept = x;
 		n = n + 1;
 	}
 	return n;

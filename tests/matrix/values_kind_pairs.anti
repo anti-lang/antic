@@ -19,18 +19,18 @@ fn same(n: int) -> int
 
 fn pass<T>(v: T) -> T
 {
-	return dup(v);
+	return v;
 }
 
-fn take<T>(own v: T) -> T
+fn take<T>(v: T) -> T
 {
 	return v;
 }
 
 fn assign<T>(a: T, b: T, read: fn(T) -> int) -> int
 {
-	let first: T = dup(a);
-	first = dup(b);
+	let first: T = a;
+	first = b;
 	return read(first);
 }
 
@@ -42,9 +42,9 @@ fn arith<T: add + sub + mul + div + neg + lt>(a: T, b: T) -> T
 fn least<T: eq + lt>(a: T, b: T) -> T
 {
 	if a < b || a == b {
-		return dup(a);
+		return a;
 	}
-	return dup(b);
+	return b;
 }
 
 fn generic_part() -> int

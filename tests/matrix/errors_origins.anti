@@ -47,16 +47,6 @@ fn fails_again(want: *int) may fail
 	};
 }
 
-fn wraps(want: *int) may fail
-{
-	let ignored = 0;
-	with_a_text(&ignored) catch e {
-		let outer = lang.Error.wrap(9, "wrapped", e);
-		*want = line_of(here) + 1;
-		fail outer;
-	};
-}
-
 class Inner
 {
 	pub fn run(self, want: *int) may fail
@@ -124,9 +114,6 @@ fn main() -> int
 	};
 	fails_again(&want) catch e {
 		show("fail e", e, want);
-	};
-	wraps(&want) catch e {
-		show("wrap", e, want);
 	};
 	host.in_method(&want) catch e {
 		show("method", e, want);

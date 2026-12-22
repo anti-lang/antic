@@ -102,7 +102,7 @@ fn main() -> int
 	line(text.format(f"the last frame holds {r.len()} calls"));
 	for i in 0..r.len() {
 		let c = r.call(i);
-		let b = text.Builder.new();
+		let b = text.Builder { };
 		put(&b, text.format(f"  {name(c.shape)} size {round(c.size)} colour {c.color.r} {c.color.g} {c.color.b} {c.color.a}"));
 		for k in 0..c.count {
 			put(&b, text.format(f" ({round(c.points[k].x)}, {round(c.points[k].y)})"));

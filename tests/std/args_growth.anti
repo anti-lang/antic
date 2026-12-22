@@ -10,7 +10,7 @@ fn main(argv: []str, env: []str) -> int
 	let names: [10]str = ["a", "b", "c", "d", "e", "f", "g", "i", "j", "k"];
 	let letters: [10]byte = [0x61, 0x62, 0x63, 0x64, 0x65, 0x66, 0x67, 0x69,
 		0x6A, 0x6B];
-	let p = args.Parser.new("grow", "");
+	let p = args.Parser("grow", "");
 	for i in 0..10 {
 		p.flag(names[i], letters[i], "a flag");
 	}

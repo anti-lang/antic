@@ -6,7 +6,7 @@ import anti.text;
 
 fn main() -> int
 {
-	let b = text.Builder.new();
+	let b = text.Builder { };
 	b.append("${day}");
 	let s = "2026-09".replace(re"(?<year>\d+)-(?<month>\d+)", b.text());
 	return s.len as int;

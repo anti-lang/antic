@@ -1,7 +1,7 @@
 //! `anti.lang` has no constraint `Number`. The hooks of the arithmetic are
 //! written joined by `+`.
 
-fn twice<T: Number>(own a: T) -> T
+fn twice<T: Number>(a: T) -> T
 {
 	return a;
 }

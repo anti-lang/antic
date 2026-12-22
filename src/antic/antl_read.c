@@ -229,32 +229,6 @@ void antl_read_param_defaults(struct reader *r, struct symbol *sym)
     sym->default_count = count;
 }
 
-/* The `own` parameters of sym, whose type is in place. */
-void antl_read_param_owned(struct reader *r, struct symbol *sym)
-{
-    uint32_t count = antl_get_u32(r);
-    bool *list;
-    uint32_t i;
-
-    if (r->failed || count == 0) {
-        return;
-    }
-    if (sym->type == NULL || sym->type->kind != TYPE_FN ||
-        count > sym->type->param_count) {
-        antl_damaged(r);
-        return;
-    }
-    list = antl_allocate(r, count, sizeof *list);
-    for (i = 0; i < count && !r->failed; i++) {
-        list[i] = antl_get_flag(r);
-    }
-    if (r->failed) {
-        return;
-    }
-    sym->owned = list;
-    sym->owned_count = count;
-}
-
 /* Refuse a type table whose values nest deeper than TYPES_NEST_MAX or
    hold themselves. A type of a library read before was measured by its
    reader. */
@@ -445,24 +419,19 @@ static struct type *copy_among(struct type *generic, struct type **args)
     return NULL;
 }
 
-/* A pointer to an element written before it, with its `?` and `lent`
-   marks. */
+/* A pointer to an element written before it, with its `?`. */
 static struct type *read_pointer(struct reader *r, uint32_t at)
 {
     struct type *element = antl_type_ref(r, at);
     uint8_t form = antl_get_u8(r);
-    struct type *t = NULL;
 
-    if (form > 3) {
+    if (form > 1) {
         antl_damaged(r);
     }
-    if (element != NULL && !r->failed) {
-        t = types_pointer_of(r->types, element, (form & 1) != 0);
-        if ((form & 2) != 0) {
-            t = types_lent(r->types, t);
-        }
+    if (element == NULL || r->failed) {
+        return NULL;
     }
-    return t;
+    return types_pointer_of(r->types, element, form != 0);
 }
 
 /* A slice of an element written before it. */
@@ -1147,7 +1116,6 @@ static void read_struct_defaults(struct reader *r, const struct field_refs *s)
     }
     for (j = 0; j < s->member_count && !r->failed; j++) {
         antl_read_param_defaults(r, s->members[j]->symbol);
-        antl_read_param_owned(r, s->members[j]->symbol);
     }
     for (j = 0; j < s->value_count && !r->failed; j++) {
         struct symbol *sym = s->values[j]->symbol;
@@ -1441,7 +1409,6 @@ void antl_read_items(struct reader *r)
                 }
                 sym->params = names;
                 antl_read_param_defaults(r, sym);
-                antl_read_param_owned(r, sym);
             }
             if (kind == SYMBOL_EXTERN_FN) {
                 sym->variadic = antl_get_flag(r);

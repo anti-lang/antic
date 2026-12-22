@@ -6,14 +6,12 @@ struct Count
 	at: int,
 	end: int,
 
-	operator fn next(self) -> bool
+	operator fn next(self) -> ?int
 	{
+		if self.at == self.end {
+			return none;
+		}
 		self.at += 1;
-		return self.at <= self.end;
-	}
-
-	operator fn value(self) -> int
-	{
 		return self.at;
 	}
 }

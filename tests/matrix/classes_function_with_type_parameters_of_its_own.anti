@@ -2,7 +2,7 @@
 
 class Box
 {
-	pub fn keep<U>(self, own u: U) -> U
+	pub fn keep<U>(self, u: U) -> U
 	{
 		return u;
 	}

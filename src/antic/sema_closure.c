@@ -256,9 +256,8 @@ static struct type *anonymous_type(struct checker *c, struct item *it,
             p->type->of_param = true;
             params[i] = sema_param_form(c, sema_resolve_type(c, p->type),
                                         p->keep,
-                                        p->owned && p->type->kind == TYPEX_FN,
                                         p->pos);
-        } else if (target != NULL && !p->keep && !p->owned) {
+        } else if (target != NULL && !p->keep) {
             params[i] = target->params[i];
         } else {
             sema_error_at(c, p->pos, "`%.*s` needs a type, which an "

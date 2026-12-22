@@ -27,6 +27,7 @@ fn of<T: Hashed>(x: T) -> u64
 
 fn main() -> int
 {
-	printf("%d\n".ptr, of<Seven>(Seven { n: 1 }) as c.int);
+	let seven = Seven { n: 1 };
+	printf("%d\n".ptr, of<*Seven>(&seven) as c.int);
 	return 0;
 }

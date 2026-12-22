@@ -11,7 +11,7 @@ const LABEL: str = "size";
 fn main() -> int
 {
 	let n = 12;
-	let b = text.Builder.new();
+	let b = text.Builder { };
 	let bytes = far.measure(f"n is {n}");
 	io.println(f"{bytes} {far.measure(LABEL)}");
 	far.marked(&b, n);

@@ -1,13 +1,11 @@
-hooks.anti:113:11: error: `for` walks a range, a slice, an array, a collection or an iterator, found `Plain`
-hooks.anti:116:2: error: `ReadOnly` has no `operator fn set_index`, which `e[i] = v` calls
-hooks.anti:118:2: error: `+=` takes no `operator fn set_index`, and `e[i] = e[i] + v` writes it
-hooks.anti:119:6: error: `for i, x` binds the index and the element of a slice or an array
+hooks.anti:101:11: error: `for` walks a range, a slice, an array, a collection or an iterator, found `Plain`
+hooks.anti:104:2: error: `ReadOnly` has no `operator fn set_index`, which `e[i] = v` calls
+hooks.anti:106:2: error: `+=` takes no `operator fn set_index`, and `e[i] = e[i] + v` writes it
+hooks.anti:107:6: error: `for i, x` binds the index and the element of a slice or an array
 hooks.anti:9:14: error: `operator fn` takes one of `eq lt hash add sub mul div neg index set_index iter next`
-hooks.anti:17:14: error: `operator fn next` is written `operator fn next(self) -> bool`
-hooks.anti:22:14: error: `operator fn value` is written `operator fn value(self) -> T`
-hooks.anti:27:14: error: `operator fn iter` is written `operator fn iter(self) -> I`, where `I` has `operator fn next` and `operator fn value`
-hooks.anti:32:14: error: `operator fn index` is written `operator fn index(self, i: I) -> V`
-hooks.anti:40:14: error: `operator fn next` is written `operator fn next(self) -> bool`
-hooks.anti:45:14: error: `operator fn value` is written `operator fn value(self) -> T`
-hooks.anti:57:14: error: `operator fn set_index` is written `operator fn set_index(self, i: int, v: int)`, as `index` reads
-hooks.anti:99:14: error: `operator fn` takes one of `eq lt hash add sub mul div neg index set_index iter next`
+hooks.anti:17:14: error: `operator fn next` is written `operator fn next(self) -> ?T`
+hooks.anti:22:14: error: `operator fn iter` is written `operator fn iter(self) -> I`, where `I` has `operator fn next`
+hooks.anti:27:14: error: `operator fn index` is written `operator fn index(self, i: I) -> V`
+hooks.anti:35:14: error: `operator fn next` is written `operator fn next(self) -> ?T`
+hooks.anti:48:14: error: `operator fn set_index` is written `operator fn set_index(self, i: int, v: int)`, as `index` reads
+hooks.anti:87:14: error: `operator fn` takes one of `eq lt hash add sub mul div neg index set_index iter next`

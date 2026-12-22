@@ -27,15 +27,15 @@ fn main() -> int
 	a[0] = [Mode.Low, Mode.Off];
 	a[1] = [Mode.High, Mode.Low];
 	k.rows = [][2]Mode { ptr: a, len: 2 };
-	let b = text.Builder.new();
+	let b = text.Builder { };
 	k.serialize(&b);
 	io.println(b.text());
-	let arena = mem.ArenaAllocator.new(mem.LibcAllocator.shared(), 1024);
+	let arena = mem.ArenaAllocator(mem.LibcAllocator.shared(), 1024);
 	let back: ?*Object = Object.deserialize(b.text(), &arena);
 	let e = back as? *Rows else {
 		return 2;
 	};
-	let again = text.Builder.new();
+	let again = text.Builder { };
 	e.serialize(&again);
 	io.println(f"equal {again.text() == b.text()}");
 	arena.free_all();

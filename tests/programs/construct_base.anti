@@ -48,6 +48,16 @@ class Blank inherits Account
 	}
 }
 
+/// A value in a `let`, whose handler leaves the function.
+fn value(balance: int)
+{
+	let v = Savings(balance, 2) catch e {
+		printf("value refused %d\n".ptr, e.code as c.int);
+		return;
+	};
+	printf("value %d %d\n".ptr, v.balance as c.int, v.rate as c.int);
+}
+
 fn main() -> int
 {
 	let s = alloc Savings(100, 3) catch fatal;
@@ -62,11 +72,8 @@ fn main() -> int
 	if failed != none {
 		return 1;
 	}
-	let v = Savings(-1, 2) catch e {
-		printf("value refused %d\n".ptr, e.code as c.int);
-		yield Savings { rate: 9 };
-	};
-	printf("value %d %d\n".ptr, v.balance as c.int, v.rate as c.int);
+	value(-1);
+	value(6);
 	let b = alloc Blank(4) catch fatal;
 	printf("blank %d %d\n".ptr, b.balance as c.int, b.note as c.int);
 	io.println(b.owner);

@@ -76,10 +76,8 @@ static struct stmt *let_or_const(struct parser *p)
     /* `own` stands on a field of a class alone, by M-8, so `let own x`
        is refused at the word. `own` before `=` or `:` is the name of the
        local. */
-    if (t->kind == TOKEN_LET && parser_is_word(p, parser_peek(p), "own") &&
-        parser_peek_at(p, 1)->kind == TOKEN_IDENT) {
-        parser_error_here(p, "`own` stands on a field of a class");
-        return NULL;
+    if (t->kind == TOKEN_LET) {
+        parser_refuse_own(p);
     }
     if (!parser_expect_declared(p, &s->as.let.name)) {
         return NULL;
@@ -113,9 +111,8 @@ static struct stmt *let_or_const(struct parser *p)
 }
 
 /* Whether e is one of the calls that stand as a statement: a call, with
-   the handler it may carry, `free`, `dup`, `delete` and `destroy`. A
-   statement and an arm both take these, so the two readings cannot drift
-   apart. */
+   the handler it may carry, `free` and `delete`. A statement and an arm
+   both take these, so the two readings cannot drift apart. */
 static bool is_call_statement(const struct expr *e)
 {
     return e->kind == EXPR_CALL || e->kind == EXPR_FREE ||

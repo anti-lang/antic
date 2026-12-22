@@ -6,9 +6,9 @@ import com.example.loops;
 
 extern fn printf(format: ?*byte, ...) -> c.int;
 
-class Count
+struct Count
 {
-	pub limit: int = 0,
+	limit: int = 0,
 
 	operator fn iter(self) -> CountIter
 	{
@@ -16,19 +16,17 @@ class Count
 	}
 }
 
-class CountIter
+struct CountIter
 {
-	pub limit: int,
-	pub at: int,
+	limit: int,
+	at: int,
 
-	operator fn next(self) -> bool
+	operator fn next(self) -> ?int
 	{
 		self.at += 1;
-		return self.at < self.limit;
-	}
-
-	operator fn value(self) -> int
-	{
+		if self.at >= self.limit {
+			return none;
+		}
 		return self.at;
 	}
 }

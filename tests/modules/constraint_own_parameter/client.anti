@@ -1,12 +1,13 @@
 //! A program that calls a generic of a library whose constraint names its own
-//! parameter, `T: Before<T>`, with a class that implements `Before<Num>`.
+//! parameter, `T: Before<T>`, with a pointer to a class that implements
+//! `Before<*Num>`.
 
 import anti.c;
 import com.example.order;
 
 extern fn printf(format: ?*byte, ...) -> c.int;
 
-class Num implements order.Before<Num>
+class Num implements order.Before<*Num>
 {
 	pub v: int = 0,
 
@@ -20,7 +21,7 @@ fn main() -> int
 {
 	let a = alloc Num { v: 7 };
 	let b = alloc Num { v: 3 };
-	printf("%d\n".ptr, order.first<Num>(a, b).v as c.int);
+	printf("%d\n".ptr, order.first<*Num>(a, b).v as c.int);
 	delete(a);
 	delete(b);
 	return 0;

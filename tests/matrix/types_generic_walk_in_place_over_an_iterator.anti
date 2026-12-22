@@ -1,0 +1,16 @@
+//! `for x in &c` in a generic function whose constraint is `iter`. The form
+//! walks an array or a slice alone.
+
+fn total<C: iter>(c: C) -> int
+{
+	let n = 0;
+	for x in &c {
+		n += 1;
+	}
+	return n;
+}
+
+fn main() -> int
+{
+	return 0;
+}

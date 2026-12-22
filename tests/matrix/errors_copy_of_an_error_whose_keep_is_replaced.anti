@@ -19,7 +19,7 @@ class Mine inherits lang.Error
 
 fn twin<T>(x: *T) -> T
 {
-	return dup(*x);
+	return *x;
 }
 
 fn main() -> int

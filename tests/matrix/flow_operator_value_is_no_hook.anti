@@ -1,0 +1,22 @@
+//! An `operator fn value` beside `next`. The element of a walk is what `next`
+//! gives, and `value` names no operator.
+
+struct Walk
+{
+	i: int,
+
+	operator fn next(self) -> ?int
+	{
+		return none;
+	}
+
+	operator fn value(self) -> int
+	{
+		return self.i;
+	}
+}
+
+fn main() -> int
+{
+	return 0;
+}

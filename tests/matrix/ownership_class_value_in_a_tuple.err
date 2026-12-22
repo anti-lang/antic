@@ -1,0 +1,1 @@
+ownership_class_value_in_a_tuple.anti:8:18: error: a tuple holds no class value, and `Leaf` is one

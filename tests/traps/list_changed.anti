@@ -6,7 +6,7 @@ import anti.collection.{List};
 
 fn main() -> int
 {
-	let people = List<int>.new();
+	let people = List<int> { };
 	people.push(1);
 	people.push(2);
 	for n in people {

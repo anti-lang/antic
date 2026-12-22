@@ -174,20 +174,6 @@ static void bind_captures(struct lowerer *l, const struct item *it,
     }
 }
 
-/* The exit actions of the scope around the body of it: the owned
-   parameters. */
-static void open_body_scope(struct lowerer *l, const struct item *it)
-{
-    size_t i;
-
-    for (i = 0; i < it->param_count; i++) {
-        const struct symbol *sym = it->params[i].symbol;
-        if (sym->own_param) {
-            lower_push_own_action(l, sym);
-        }
-    }
-}
-
 /* Whether s is `self.super.construct(args)`, the call of the base's
    `construct` that stands first in the body of a `construct`. The
    checker made it a call of that function by name, and refuses a call of
@@ -297,7 +283,6 @@ static void lower_function_body(struct lowerer *l, const struct item *it)
     l->defers = NULL;
     l->may_fail = it->may_fail;
     l->result_out = lower_none();
-    l->temp_count = 0;
     entry = lower_new_block(l);
     l->b = entry;
     find_handler_writes(l, it);
@@ -313,7 +298,6 @@ static void lower_function_body(struct lowerer *l, const struct item *it)
     l->unbuilds = NULL;
     l->base_call = NULL;
     open_unbuild(l, it);
-    open_body_scope(l, it);
     lower_block(l, it->body);
     if (l->b != NULL) {
         lower_run_defers(l, &around, false);
@@ -386,7 +370,7 @@ static struct ir_function *lower_anonymous_function(struct lowerer *l,
                         lower_ir_type_of(t->result),
                         lower_result_agg(l, t->result));
     text_free(&name);
-    lower_add_params(l, f, t, it->symbol);
+    lower_add_params(l, f, t);
     if (it->capture_count > 0) {
         ir_param_add(f, IR_PTR, IR_NO_AGG);
     }

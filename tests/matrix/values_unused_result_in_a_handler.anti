@@ -15,7 +15,6 @@ fn main() -> int
 	let n = -1;
 	check(n) catch e {
 		n.hash();
-		delete(e);
 		return 0;
 	};
 	return 1;

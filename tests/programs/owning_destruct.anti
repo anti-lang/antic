@@ -24,13 +24,13 @@ class Counted
 	}
 }
 
-fn keep(own c: Counted) -> int
+fn keep(c: Counted) -> int
 {
 	let d = c;
 	return d.n;
 }
 
-fn first(own o: ?Counted) -> int
+fn first(o: ?Counted) -> int
 {
 	if let c = o {
 		return c.n;

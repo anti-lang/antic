@@ -1,7 +1,7 @@
 //! A class whose base is refused is still named after the refusal: by a
-//! literal, by a slice of an array of it, by an `own` parameter and by the
-//! default of a field. The refusal of each base is the one message of the
-//! program, and the checker reads no part of the class it lacks.
+//! literal, by a slice of an array of it, by a parameter and by the default of
+//! a field. The refusal of each base is the one message of the program, and the
+//! checker reads no part of the class it lacks.
 
 struct Dot
 {
@@ -29,7 +29,7 @@ fn count(chunk: []Spot) -> int
 	return chunk.len;
 }
 
-fn keep(own s: Spot) -> int
+fn keep(s: *Spot) -> int
 {
 	return s.x;
 }
@@ -39,5 +39,5 @@ fn main() -> int
 	let marks = [Mark { }];
 	let items = [Spot { x: 1 }, Spot { x: 2 }];
 	let s = Spot { x: 3 };
-	return keep(s) + count(items[0..2]);
+	return keep(&s) + count(items[0..2]);
 }

@@ -12,7 +12,7 @@ fn say(s: lang.Format)
 
 fn main(argv: []str) -> int
 {
-	let p = args.Parser.new("probe", "reads options");
+	let p = args.Parser("probe", "reads options");
 	p.flag("verbose", 'v' as u32 as byte, "talk more");
 	p.value("name", 'n' as u32 as byte, "who", "nobody");
 	p.value("count", 'c' as u32 as byte, "how many", "1");

@@ -3,9 +3,9 @@
 //! needed declares `operator fn lt`, and the refusal says so. A struct with a
 //! field that has no `==` or no `hash` gets no default and the refusal names
 //! the field. A union gets none, and neither do a slice and a Match. A class
-//! has no `eq` and no `hash` it does not give, so a struct that holds a value
-//! of it gets none. A struct with an `operator fn eq` gives its `hash` too. A
-//! tuple, a `?T` or an array with a part that has no `==` gets none either.
+//! has no `hash` it does not give, and a pointer to one compares by address. A
+//! struct with an `operator fn eq` gives its `hash` too. A tuple, a `?T` or an
+//! array with a part that has no `==` gets none either.
 
 struct Point
 {
@@ -43,17 +43,12 @@ struct Slices
 	view: []int,
 }
 
-struct Circles
-{
-	one: Circle,
-}
-
 struct Hit
 {
 	found: Match,
 }
 
-fn larger<T: eq + lt>(own a: T, own b: T) -> T
+fn larger<T: eq + lt>(a: T, b: T) -> T
 {
 	if a < b {
 		return b;
@@ -66,9 +61,9 @@ fn points(a: Point, b: Point) -> bool
 	return a < b;
 }
 
-fn circles(a: Circle, b: Circle) -> bool
+fn circles(a: *Circle, b: *Circle) -> bool
 {
-	return a >= b;
+	return *a >= *b;
 }
 
 fn buffers(a: Buffer, b: Buffer) -> bool
@@ -101,26 +96,23 @@ fn views(a: ?[]int, b: ?[]int) -> bool
 	return a == b;
 }
 
-fn unhashed(a: Gives, b: Slices, c: Circles, d: Circle, e: Word, f: []int) -> bool
+fn unhashed(a: Gives, b: Slices, d: *Circle, e: Word, f: []int) -> bool
 {
 	let one = a.hash();
 	let two = b.hash();
-	let three = c.hash();
-	let four = d.hash();
+	let four = (*d).hash();
 	let five = e.hash();
 	return f.hash() == one;
 }
 
-fn compared(b: Slices, c: Circles) -> bool
+fn compared(b: Slices) -> bool
 {
-	return b == b || c == c;
+	return b == b;
 }
 
 fn main() -> int
 {
 	let p = Point { x: 1 };
 	let q = larger(p, p);
-	let c = Circle { r: 1 };
-	let d = larger(c, c);
-	return q.x + d.r;
+	return q.x;
 }

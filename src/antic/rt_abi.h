@@ -89,12 +89,6 @@
 #define RT_READS (IR_EFFECTS_READS_ARGS, IR_GUARANTEES)
 /* Copies between the memory its arguments point to. */
 #define RT_WRITES (IR_EFFECTS_WRITES_ARGS, IR_GUARANTEES)
-/* Copies the memory of an argument into memory of malloc, which is not
-   nosync, and ends the program when malloc fails, so it may not return. */
-#define RT_ALLOCATES (IR_EFFECTS_WRITES_ARGS, IR_NOFREE)
-/* Grows a buffer with realloc, which frees the old one, and ends the
-   program when it fails. */
-#define RT_REALLOCATES (IR_EFFECTS_WRITES_ARGS, 0)
 
 #define RT_EFFECTS_CLASS(effects) RT_EFFECTS_CLASS_ effects
 #define RT_EFFECTS_CLASS_(c, g) c
@@ -133,8 +127,6 @@
     X(RT_FN_COMPARE_BYTES, anti_rt_compare_bytes, RETURNS, RT_READS,       \
       (I64, int64_t), (PTR, const unsigned char *), (I64, int64_t),        \
       (PTR, const unsigned char *), (I64, int64_t))                        \
-    X(RT_FN_COPY_BUFFER, anti_rt_copy_buffer, RETURNS, RT_ALLOCATES,       \
-      (PTR, void *), (PTR, const void *), (I64, int64_t))                  \
     X(RT_FN_DELETE, anti_rt_delete, RETURNS, RT_ANY, (VOID, void),         \
       (PTR, void *), (PTR, const struct anti_descriptor *))                \
     X(RT_FN_DELETE_FROM, anti_rt_delete_from, RETURNS, RT_ANY,             \
@@ -143,16 +135,8 @@
     X(RT_FN_DELETE_INTERFACE, anti_rt_delete_interface, RETURNS, RT_ANY,   \
       (VOID, void), (PTR, void *), (PTR, const void *const *),             \
       (PTR, struct anti_object *))                                         \
-    X(RT_FN_DESTROY, anti_rt_destroy, RETURNS, RT_ANY, (VOID, void),       \
-      (PTR, void *), (PTR, const struct anti_descriptor *))                \
-    X(RT_FN_DUP, anti_rt_dup, RETURNS, RT_ANY, (PTR, void *),              \
-      (PTR, void *), (PTR, const struct anti_descriptor *))                \
-    X(RT_FN_DUP_INTERFACE, anti_rt_dup_interface, RETURNS, RT_ANY,         \
-      (PTR, void *), (PTR, void *), (PTR, const void *const *))            \
     X(RT_FN_GIVE, anti_rt_give, RETURNS, RT_ANY, (VOID, void),             \
       (PTR, struct anti_object *), (PTR, void *))                          \
-    X(RT_FN_GROW, anti_rt_grow, RETURNS, RT_REALLOCATES, (PTR, void *),    \
-      (PTR, void *), (I64, int64_t))                                       \
     X(RT_FN_HASH_BYTES, anti_rt_hash_bytes, RETURNS, RT_READS,             \
       (I64, uint64_t), (PTR, const unsigned char *), (I64, int64_t))       \
     X(RT_FN_INIT, anti_rt_init, RETURNS, RT_ANY, (VOID, void))             \

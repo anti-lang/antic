@@ -106,19 +106,6 @@ struct symbol {
     /* A local that a `let` or a `=` gave an address that a view by `as`
        made, or that was made from one, see sema_value_view. */
     bool holds_view;
-    /* The error a `catch` binds: the loops its handler stands in, the
-       function it moved into, and whether a `defer` of the handler names
-       it. */
-    int caught_loops;
-    const struct symbol *moved_into;
-    bool deferred;
-    /* The `defer` blocks around the declaration. */
-    int deferring;
-    /* DESIGN: a local or a parameter that moved into an `own` parameter,
-       or an `own` parameter that moved on by `=` or `let`, on some path.
-       Lowering tears such a local down only when its table is not zero,
-       since the move clears it and a move may stand on one path alone. */
-    bool moved;
     /* A local or a parameter that a closure captures. */
     bool captured;
     /* The name of an `if let` on a `?T` that its block never assigns, so
@@ -130,9 +117,6 @@ struct symbol {
     bool changes_unseen;
     /* A check for `none` narrowed it not, for that reason. */
     bool check_lost;
-    /* A parameter written `own`, which the function owns and tears down
-       at every exit unless it moves on. */
-    bool own_param;
     const struct name *params;      /* a function of an interface */
     /* DESIGN: the defaults of a function's parameters, one per parameter
        the program writes, `self` included, in the order of the type.
@@ -141,13 +125,6 @@ struct symbol {
        argument. */
     const struct param_default *defaults;
     size_t default_count;
-    /* DESIGN: the `own` parameters of a function, which take over the
-       object passed to them. One flag per parameter, `self` included, as
-       for the defaults, and NULL when none is `own`. They belong to the
-       function and not to its type, so a call through a function value
-       moves nothing. */
-    const bool *owned;
-    size_t owned_count;
     /* DESIGN: a local or a parameter belongs to the frame of one
        function. An anonymous function that names one of another frame
        captures it. depth counts the blocks around its declaration. A
@@ -257,14 +234,14 @@ bool sema_is_module_variable(const struct symbol *sym);
 bool sema_has_body(const struct item *fn);
 /* Whether a value of type t needs a teardown at the end of its block, and
    so owns something. A class value does when its chain declares
-   `destruct` or owns memory. A `?T`, an array, a
-   struct and a tuple do with a part that does. Lowering tears down what
-   this names. */
+   `destruct` or owns memory, and an array of such values does. Lowering
+   tears down what this names. */
 bool sema_needs_teardown(const struct type *t);
 
-/* How a message names what an owning type owns: its `own` fields for a
-   class, its parts for a struct or a tuple. */
-const char *sema_owns_phrase(const struct type *t);
+/* The class of a class value or of the elements of an array of them, or
+   NULL for every other type. */
+const struct type *sema_class_of_value(const struct type *t);
+
 /* The name a message gives the place e: the name of its field or its
    variable. */
 struct name sema_place_name(const struct expr *e);

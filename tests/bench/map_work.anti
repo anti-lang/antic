@@ -1,8 +1,7 @@
 //! A map workload. On each of 20 rounds a `Map<int, int>` takes 100000 keys,
 //! answers 400000 lookups of which three quarters miss, loses every other key
 //! and answers 100000 lookups again. `map_work.c` is the same program in C,
-//! with a table laid out and grown as `EntryTable<E>` of `anti.collection` does
-//! it.
+//! with a table laid out and grown as `Map` of `anti.collection` does it.
 
 import anti.c;
 import anti.collection.{Map};
@@ -19,7 +18,7 @@ fn main() -> int
 {
 	let total = 0;
 	for r in 0..20 {
-		let m = Map<int, int>.new();
+		let m = Map<int, int> { };
 		for i in 0..100000 {
 			m.set(key(i, r), i);
 		}
@@ -32,7 +31,7 @@ fn main() -> int
 		for i in 0..100000 {
 			total = total +% (m.get(key(i, r)) ?? 3);
 		}
-		total = total +% m.count;
+		total = total +% m.len();
 	}
 	printf("%lld\n".ptr, total);
 	return 0;

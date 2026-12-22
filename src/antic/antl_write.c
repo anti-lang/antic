@@ -46,9 +46,9 @@ static bool is_local_struct(const struct writer *w, const struct type *t)
             antl_name_equals(&t->module, module));
 }
 
-/* DESIGN: the three private functions of `anti.lang.Error` that the
+/* DESIGN: the two private functions of `anti.lang.Error` that the
    compiler calls in every module stand in the record of the class,
-   so a `fail` and the copy of an error find them in its library file.
+   so a `fail` finds them in its library file.
    A program cannot name them: the reader keeps their level, and the
    checker refuses a name of a private member of another module. */
 static bool called_by_the_compiler(const struct type *t, const struct item *m)
@@ -57,10 +57,9 @@ static bool called_by_the_compiler(const struct type *t, const struct item *m)
        `f"..."`, which are every private one it has. */
     return types_is_format(t) ||
            (antl_name_equals(&t->module, LANG_MODULE) &&
-           antl_name_equals(&t->name, LANG_ERROR) &&
-           (antl_name_equals(&m->name, LANG_ERROR_OWN_TEXT) ||
-            antl_name_equals(&m->name, LANG_ERROR_OF_FORMAT) ||
-            antl_name_equals(&m->name, LANG_ERROR_OF_COPY)));
+            antl_name_equals(&t->name, LANG_ERROR) &&
+            (antl_name_equals(&m->name, LANG_ERROR_OF_FORMAT) ||
+             antl_name_equals(&m->name, LANG_ERROR_OF_COPY)));
 }
 
 /* DESIGN: a class carries its public functions, and its
@@ -569,12 +568,7 @@ static void put_type(struct writer *w, const struct type *t)
     switch (t->kind) {
     case TYPE_POINTER:
         antl_put_type_ref(w, t->element);
-        /* `*T`, `?*T` and their `lent` forms of the result of `operator
-           fn value` are four types, and a module that imports this one
-           reads which of them a signature names. Bit 0 is `?` and bit 1
-           `lent`. */
-        antl_put_u8(w, (uint8_t)((unsigned)t->nullable |
-                                 (unsigned)t->lent << 1));
+        antl_put_u8(w, t->nullable);
         break;
     case TYPE_SLICE:
         antl_put_type_ref(w, t->element);
@@ -765,18 +759,6 @@ void antl_put_param_defaults(struct writer *w, const struct symbol *sym)
     }
 }
 
-/* The `own` parameters follow the defaults: a count, `self` included and
-   0 when none is `own`, then a byte of 0 or 1 per parameter. */
-void antl_put_param_owned(struct writer *w, const struct symbol *sym)
-{
-    size_t i;
-
-    antl_put_count(w, sym->owned != NULL ? sym->owned_count : 0);
-    for (i = 0; sym->owned != NULL && i < sym->owned_count; i++) {
-        antl_put_u8(w, sym->owned[i] ? 1 : 0);
-    }
-}
-
 /* DESIGN: the defaults of the fields follow the type table. The reader
    reads a value against the type of its field, and it resolves that type
    once the whole table is in. Each field of a struct that the file
@@ -809,7 +791,6 @@ static void put_defaults(struct writer *w, const struct type *t)
     for (i = 0; t->generic == NULL && i < t->member_count; i++) {
         if (carried_member(t, t->members[i])) {
             antl_put_param_defaults(w, t->members[i]->symbol);
-            antl_put_param_owned(w, t->members[i]->symbol);
         }
     }
     /* The values of the constants of the body, in the order of their
@@ -1014,8 +995,7 @@ static void put_ir(struct writer *w, const struct ir_module *ir)
             antl_put_u8(w, (uint8_t)f->params[j].type);
             antl_put_u8(w, (uint8_t)f->params[j].ext);
             antl_put_u32(w, f->params[j].agg);
-            antl_put_u8(w, (uint8_t)((f->params[j].nonnull ? 1 : 0) |
-                                     (f->params[j].own ? 2 : 0)));
+            antl_put_u8(w, f->params[j].nonnull);
             antl_put_u32(w, f->params[j].deref_size);
         }
     }
@@ -1218,7 +1198,6 @@ bool antl_write(struct text *out, const struct interface *iface,
                 antl_put_bytes(&w, sym->params[j].text, sym->params[j].length);
             }
             antl_put_param_defaults(&w, sym);
-            antl_put_param_owned(&w, sym);
         }
         if (sym->kind == SYMBOL_EXTERN_FN) {
             antl_put_u8(&w, sym->variadic);

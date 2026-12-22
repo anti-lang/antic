@@ -19,7 +19,7 @@ class Square implements Shape
 	}
 }
 
-fn area_of<T: Shape + Shape>(x: *T) -> int
+fn area_of<T: Shape + Shape>(x: T) -> int
 {
 	return x.area();
 }
@@ -27,6 +27,6 @@ fn area_of<T: Shape + Shape>(x: *T) -> int
 fn main() -> int
 {
 	let s = Square { };
-	printf("%d\n".ptr, area_of<Square>(&s) as c.int);
+	printf("%d\n".ptr, area_of<*Square>(&s) as c.int);
 	return 0;
 }

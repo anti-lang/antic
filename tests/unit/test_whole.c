@@ -193,8 +193,7 @@ static bool table_facts(const char *library, const char *main_source,
 
 /* DESIGN: the LLVM text of a whole program in release mode carries the
    table facts unless a function may give an object another table than the
-   one it holds, a library file among them, a union holds a class value,
-   or a class outside the standard library hands out memory as an
+   one it holds, a library file among them, or a class outside the standard library hands out memory as an
    allocator. A dev build and a library for C are no whole program. */
 static void decides_table_facts(void)
 {
@@ -223,9 +222,13 @@ static void decides_table_facts(void)
         "{\n"
         "    pub n: int = 1,\n"
         "}\n"
-        "pub fn reset(p: *Shape)\n"
+        "pub fn view(p: *byte) -> *Shape\n"
         "{\n"
-        "    *p = Shape { };\n"
+        "    return p as *Shape;\n"
+        "}\n"
+        "fn main() -> int\n"
+        "{\n"
+        "    return 0;\n"
         "}\n";
     static const char allocator[] =
         "pub abstract class Allocator\n"
@@ -251,12 +254,7 @@ static void decides_table_facts(void)
     CHECK(table_facts(NULL, plain, true, false));
     CHECK(!table_facts(NULL, plain, false, false));
     CHECK(!table_facts(NULL, plain, true, true));
-    CHECK(!table_facts(rewrites, "import anti.mem;\n"
-                                 "fn main() -> int\n"
-                                 "{\n"
-                                 "    return 0;\n"
-                                 "}\n",
-                       true, false));
+    CHECK(!table_facts(NULL, rewrites, true, false));
     CHECK(table_facts(allocator, "import anti.mem;\n"
                                  "fn main() -> int\n"
                                  "{\n"
@@ -264,22 +262,6 @@ static void decides_table_facts(void)
                                  "}\n",
                       true, false));
     CHECK(!table_facts(allocator, reuses, true, false));
-    CHECK(!table_facts(NULL,
-                       "class Shape\n"
-                       "{\n"
-                       "    pub n: int = 1,\n"
-                       "}\n"
-                       "union Either\n"
-                       "{\n"
-                       "    s: Shape,\n"
-                       "    k: int,\n"
-                       "}\n"
-                       "fn main() -> int\n"
-                       "{\n"
-                       "    let e = Either { k: 1 };\n"
-                       "    return e.k;\n"
-                       "}\n",
-                       true, false));
 }
 
 /* A call through the table of a class reaches the entry at its slot in
@@ -296,13 +278,13 @@ static void finds_entries(void)
     compile(&p, "main", shapes, &p.ir);
     w = whole_build(&p.ir);
     shape = global_named(&p.ir, "main", "Shape.descriptor:written");
-    check_entries(w, &p.ir, shape, 6, "Square.area Tile.area");
-    check_entries(w, &p.ir, shape, 7, "Shape.name");
+    check_entries(w, &p.ir, shape, 5, "Square.area Tile.area");
+    check_entries(w, &p.ir, shape, 6, "Shape.name");
     check_entries(w, &p.ir,
-                  global_named(&p.ir, "main", "Square.descriptor:written"), 6,
+                  global_named(&p.ir, "main", "Square.descriptor:written"), 5,
                   "Square.area Tile.area");
     check_entries(w, &p.ir,
-                  global_named(&p.ir, "main", "Tile.descriptor:written"), 6,
+                  global_named(&p.ir, "main", "Tile.descriptor:written"), 5,
                   "Tile.area");
     check_entries(w, &p.ir,
                   global_named(&p.ir, "main", "Named.interface:written"), 2,
@@ -405,12 +387,12 @@ static void devirtualises(void)
            "fn main.calls(%0: ptr nonnull deref(size_of main.Shape), %1: agg interface pointer, %2: ptr nonnull deref(size_of main.Tile)) -> i64 {\n"
            "b0:\n"
            "    %3 = load ptr %0 !table\n"
-           "    %4 = mul i64 6, size_of ptr\n"
+           "    %4 = mul i64 5, size_of ptr\n"
            "    %5 = ptradd %3, %4\n"
            "    %6 = load ptr %5 !entry\n"
-           "    %7 = call i64 %6 via @main.fn.0(%0) table @main.Shape.descriptor:written 6\n"
+           "    %7 = call i64 %6 via @main.fn.0(%0) table @main.Shape.descriptor:written 5\n"
            "    %8 = load ptr %0 !table\n"
-           "    %9 = mul i64 7, size_of ptr\n"
+           "    %9 = mul i64 6, size_of ptr\n"
            "    %10 = ptradd %8, %9\n"
            "    %11 = load ptr %10 !entry\n"
            "    %12 = call i64 @main.Shape.name(%0)\n"
@@ -436,7 +418,7 @@ static void devirtualises(void)
            "    unreachable\n"
            "b4:\n"
            "    %24 = load ptr %2 !table\n"
-           "    %25 = mul i64 6, size_of ptr\n"
+           "    %25 = mul i64 5, size_of ptr\n"
            "    %26 = ptradd %24, %25\n"
            "    %27 = load ptr %26 !entry\n"
            "    %28 = call i64 @main.Tile.area(%2)\n"
@@ -453,15 +435,15 @@ static void devirtualises(void)
            "fn main.calls(%0: ptr nonnull deref(size_of main.Shape), %1: agg interface pointer, %2: ptr nonnull deref(size_of main.Tile)) -> i64 {\n"
            "b0:\n"
            "    %3 = load ptr %0 !table\n"
-           "    %4 = mul i64 6, size_of ptr\n"
+           "    %4 = mul i64 5, size_of ptr\n"
            "    %5 = ptradd %3, %4\n"
            "    %6 = load ptr %5 !entry\n"
-           "    %7 = call i64 %6 via @main.fn.0(%0) table @main.Shape.descriptor:written 6\n"
+           "    %7 = call i64 %6 via @main.fn.0(%0) table @main.Shape.descriptor:written 5\n"
            "    %8 = load ptr %0 !table\n"
-           "    %9 = mul i64 7, size_of ptr\n"
+           "    %9 = mul i64 6, size_of ptr\n"
            "    %10 = ptradd %8, %9\n"
            "    %11 = load ptr %10 !entry\n"
-           "    %12 = call i64 %11 via @main.fn.0(%0) table @main.Shape.descriptor:written 7\n"
+           "    %12 = call i64 %11 via @main.fn.0(%0) table @main.Shape.descriptor:written 6\n"
            "    %13 = addov nsw i64 %7, %12\n"
            "    branchov %13, b1, b2\n"
            "b1:\n"
@@ -484,10 +466,10 @@ static void devirtualises(void)
            "    unreachable\n"
            "b4:\n"
            "    %24 = load ptr %2 !table\n"
-           "    %25 = mul i64 6, size_of ptr\n"
+           "    %25 = mul i64 5, size_of ptr\n"
            "    %26 = ptradd %24, %25\n"
            "    %27 = load ptr %26 !entry\n"
-           "    %28 = call i64 %27 via @main.fn.0(%2) table @main.Tile.descriptor:written 6\n"
+           "    %28 = call i64 %27 via @main.fn.0(%2) table @main.Tile.descriptor:written 5\n"
            "    %29 = addov nsw i64 %22, %28\n"
            "    branchov %29, b5, b6\n"
            "b5:\n"

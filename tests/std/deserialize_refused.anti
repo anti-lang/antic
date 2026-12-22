@@ -62,7 +62,7 @@ fn main() -> int
 	};
 	made.counts[0] = 7;
 	made.counts[1] = -8;
-	let b = text.Builder.new();
+	let b = text.Builder { };
 	made.serialize(&b);
 	delete(made);
 	let input = b.text();

@@ -116,6 +116,6 @@ fn main() -> int
 	let u = Under { id: 1, extra: 1 };
 	let v = Under { id: 1, extra: 2 };
 	answers("the hook of a base", u == v, k == u, u == k, m == u);
-	answers("a constraint", same(&k, &l), same(&k, &m), same(&u, &v), same(&k, &k));
+	answers("a constraint", same(&k.id, &l.id), same(&k.id, &m.id), same(&u.id, &v.id), same(&k.id, &k.id));
 	return 0;
 }

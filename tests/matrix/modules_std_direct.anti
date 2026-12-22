@@ -3,9 +3,9 @@
 //! the items of seven of them by their bare names. `text` of `anti.license`
 //! would clash with the module `anti.text`, so that one is a plain import.
 
-import anti.args.{MISSING_VALUE, UNKNOWN_OPTION};
 import anti.c;
-import anti.collection.{Iterable, List, Map, Set};
+import anti.args.{MISSING_VALUE, UNKNOWN_OPTION};
+import anti.collection.{List, Map, Set};
 import anti.error.{SystemError};
 import anti.fs.{File};
 import anti.io.{println};
@@ -30,15 +30,15 @@ fn main() -> int
 	delete(e);
 	printf("time %d\n".ptr, (as_seconds(seconds(2)) == 2) as c.int);
 	printf("args %d\n".ptr, (UNKNOWN_OPTION != MISSING_VALUE) as c.int);
-	let numbers = List<int>.new();
+	let numbers = List<int> { };
 	numbers.push(4);
 	numbers.push(5);
-	printf("list %lld\n".ptr, numbers.count);
-	let ages = Map<int, int>.new();
+	printf("list %lld\n".ptr, numbers.len());
+	let ages = Map<int, int> { };
 	ages.set(1, 2);
-	printf("map %lld\n".ptr, ages.count);
-	let seen = Set<int>.new();
+	printf("map %lld\n".ptr, ages.len());
+	let seen = Set<int> { };
 	seen.add(3);
-	printf("set %lld\n".ptr, seen.count);
+	printf("set %lld\n".ptr, seen.len());
 	return 0;
 }

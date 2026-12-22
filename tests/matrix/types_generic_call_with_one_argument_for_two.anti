@@ -1,7 +1,7 @@
 //! A call of a generic function writes as many type arguments as the function
 //! has parameters.
 
-fn first<A, B>(own a: A, own b: B) -> A
+fn first<A, B>(a: A, b: B) -> A
 {
 	return a;
 }

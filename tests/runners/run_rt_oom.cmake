@@ -1,6 +1,5 @@
-# S312 and M301. The text builder, the copy of an object and the copy of
-# an owned buffer stop the program through anti_rt_out_of_memory when the
-# C library refuses their memory, and never come back with a literal or
+# S312. The text builder stops the program through
+# anti_rt_out_of_memory when the C library refuses its memory, and never come back with a literal or
 # NULL. Each case aborts with the message of the failure routine, which
 # names the bytes asked for. The case start ends with status 70 and the
 # line of the memory of the start of a program. Run with cmake -P and these values:
@@ -24,8 +23,6 @@ set(bytes_append 4)
 set(bytes_fill 4)
 set(bytes_append_count 9223372036854775803)
 set(bytes_fill_count 9223372036854775807)
-set(bytes_copy_buffer 3)
-set(bytes_dup 24)
 set(bytes_elements 24)
 set(bytes_elements_count 9223372036854775807)
 string(REPLACE "," ";" cases "${CASES}")

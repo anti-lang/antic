@@ -1,133 +1,29 @@
-//! `Set<T>` of `anti.collection` through every operation.
+//! `Set<T>` of `anti.collection`, every function of it.
 //!
 //! A set keeps its elements in insertion order, which removals and the growth
-//! of the room leave as it was. Elements that own memory count the blocks
-//! alive, so heavy churn ends with none alive.
+//! of the room leave as it was. A struct with hooks of its own is an element.
 
 import anti.c;
 import anti.collection.{Set};
-import anti.lang;
-import anti.mem;
 import anti.text;
 
 extern fn printf(format: ?*byte, ...) -> c.int;
-extern fn anti_lang_Object_copy(object: ?*byte, to: ?*byte);
 
-/// Ends the program where a pointer of the test is `none`.
-fn stop() -> never
+/// An element whose `==` and hash read `n` alone.
+struct Id
 {
-	lang.Error.new(1, "the pointer is none").fatal();
-}
+	n: int,
+	label: str,
 
-/// An allocator over the C library that counts what it hands out.
-class Counting inherits mem.Allocator
-{
-	pub allocs: int = 0,
-	pub frees: int = 0,
-
-	concrete fn alloc(self, size: int, align: int) -> ?*byte
+	operator fn eq(self, o: Id) -> bool
 	{
-		self.allocs += 1;
-		return mem.LibcAllocator.shared().alloc(size, align);
-	}
-
-	concrete fn free(self, p: ?*byte)
-	{
-		if p != none {
-			self.frees += 1;
-		}
-		mem.LibcAllocator.shared().free(p);
-	}
-}
-
-let live: int = 0;
-
-/// A value that owns memory and counts the blocks alive. Its copy makes a block
-/// of its own, so a copy that the map makes counts as well.
-class Owned
-{
-	pub n: ?*int = none,
-
-	pub fn of(n: int) -> Owned
-	{
-		return Owned { n: block(n) };
-	}
-
-	pub fn value(self) -> int
-	{
-		let p = self.n else { stop(); };
-		return p[0];
-	}
-
-	concrete fn copy(self, to: *Object)
-	{
-		anti_lang_Object_copy(self as ?*byte, to as ?*byte);
-		let made = to as? *Owned else { return; };
-		made.n = block(self.value());
-	}
-
-	fn destruct(self)
-	{
-		give_back(self.n);
-	}
-}
-
-/// A key that owns memory, with `==` and `hash` over its number. Its blocks
-/// count in `Owned.live`.
-class Id
-{
-	pub n: ?*int = none,
-
-	pub fn of(n: int) -> Id
-	{
-		return Id { n: block(n) };
-	}
-
-	pub fn value(self) -> int
-	{
-		let p = self.n else { stop(); };
-		return p[0];
-	}
-
-	operator fn eq(self, other: *Id) -> bool
-	{
-		return self.value() == other.value();
+		return self.n == o.n;
 	}
 
 	operator fn hash(self) -> u64
 	{
-		return self.value().hash();
+		return self.n.hash();
 	}
-
-	concrete fn copy(self, to: *Object)
-	{
-		anti_lang_Object_copy(self as ?*byte, to as ?*byte);
-		let made = to as? *Id else { return; };
-		made.n = block(self.value());
-	}
-
-	fn destruct(self)
-	{
-		give_back(self.n);
-	}
-}
-
-/// A block that holds `n`, counted in `Owned.live`.
-fn block(n: int) -> *int
-{
-	let p = alloc(int, 1) else { stop(); };
-	p[0] = n;
-	live += 1;
-	return p;
-}
-
-/// Free a block that `block` made.
-fn give_back(p: ?*int)
-{
-	if p != none {
-		live += -1;
-	}
-	free(p);
 }
 
 fn show(s: str)
@@ -139,18 +35,17 @@ fn show(s: str)
 /// Print `label` and the elements of `s` in the order of a walk.
 fn items(label: str, s: *Set<int>)
 {
-	let out = text.Builder.new();
-	out.append(label);
-	for x in s {
-		out.append(text.format(f" {x}"));
+	printf("%.*s".ptr, label.len as c.int, label.ptr);
+	for x in *s {
+		printf(" %d".ptr, x as c.int);
 	}
-	show(out.take());
+	printf("\n".ptr);
 }
 
 fn members()
 {
-	let s = Set<int>.new();
-	show(text.format(f"empty: {s.count} {s.is_empty()}"));
+	let s = Set<int> { };
+	show(text.format(f"empty: {s.len()} {s.has(3)} {s.remove(3)}"));
 	let first = s.add(3);
 	s.add(1);
 	s.add(4);
@@ -158,11 +53,9 @@ fn members()
 	s.add(5);
 	s.add(9);
 	items("added:", &s);
-	let has = s.contains(4);
-	let lacks = s.contains(7);
 	let removed = s.remove(4);
 	let missing = s.remove(4);
-	show(text.format(f"add {first} {again}, contains {has} {lacks}, remove {removed} {missing}"));
+	show(text.format(f"add {first} {again}, has {s.has(5)} {s.has(7)}, remove {removed} {missing}"));
 	s.add(4);
 	s.add(2);
 	items("insertion order:", &s);
@@ -173,185 +66,66 @@ fn members()
 		s.remove(i);
 	}
 	items("after growth:", &s);
+	show(text.format(f"len {s.len()}"));
 	show(s.to_text());
-	let words = Set<str>.new();
-	words.add("b");
-	words.add("a");
-	words.add("b");
-	show(words.to_text());
-	let out = text.Builder.new();
-	words.serialize(&out);
-	s.serialize(&out);
-	show(out.take());
-}
-
-fn operations()
-{
-	let a = Set<int>.new();
-	let b = Set<int>.new();
-	for i in 1..7 {
-		a.add(i);
-	}
-	b.add(8);
-	b.add(4);
-	b.add(2);
-	b.add(6);
-	let common = a.intersect(b);
-	let only = a.minus(b);
-	let both = a.union(b);
-	items("intersect:", &common);
-	items("minus:", &only);
-	items("union:", &both);
-	let turned = b.union(a);
-	items("union the other way:", &turned);
-	let small = Set<int>.new();
-	small.add(2);
-	small.add(5);
-	let empty = Set<int>.new();
-	let inside = small.is_subset(a);
-	let outside = b.is_subset(a);
-	let nothing = empty.is_subset(small);
-	let itself = a.is_subset(a);
-	show(text.format(f"is_subset: {inside} {outside} {nothing} {itself}"));
-	let none_left = small.minus(a);
-	let none_common = empty.intersect(a);
-	let only_a = empty.union(a);
-	show(text.format(f"empty results: {none_left.count} {none_common.count} {only_a.count}"));
-}
-
-fn criteria() may fail
-{
-	let s = Set<int>.new();
-	for i in 1..10 {
-		s.add(i);
-	}
-	let even = s.find_all(fn(x) {
-		return x % 2 == 0;
-	});
-	show(even.to_text());
-	let first = s.find_first(fn(x) {
-		return x > 4;
-	}) ?? -1;
-	let one = try s.find_one(fn(x) {
-		return x == 7;
-	});
-	show(text.format(f"first {first}, one {one}"));
-	let n = s.update_all(fn(x) {
-		return true;
-	}, fn(p) {
-		*p = 0;
-	});
-	show(text.format(f"update_all {n}: elements never change in place"));
-	items("unchanged:", &s);
-	let removed = s.remove_all(fn(x) {
-		return x % 3 == 0;
-	});
-	let taken = s.remove_first(fn(x) {
-		return x > 4;
-	}) ?? -1;
-	let only = try s.remove_one(fn(x) {
-		return x == 1;
-	});
-	show(text.format(f"remove {removed} {taken} {only}"));
-	items("left:", &s);
-	s.add(3);
-	items("order kept:", &s);
 	s.clear();
-	show(text.format(f"clear: {s.count} {s.is_empty()}"));
+	show(text.format(f"clear: {s.len()} {s.has(3)}"));
 	s.add(7);
 	items("after clear:", &s);
 }
 
-fn room()
+fn texts()
 {
-	let counting = Counting { };
-	{
-		let s = Set<int>.new(100, &counting);
-		for i in 0..100 {
-			s.add(i);
-		}
-		show(text.format(f"made with room: {counting.allocs} allocation, capacity {s.capacity()}"));
-		s.add(100);
-		show(text.format(f"past it: {counting.allocs} allocations"));
-	}
-	show(text.format(f"after the block: {counting.frees} frees"));
-	let s = Set<int>.new(0, &counting);
-	s.add(1);
-	show(text.format(f"small start: capacity {s.capacity()}"));
-	let before = counting.allocs;
-	s.reserve(50);
-	show(text.format(f"reserve: capacity {s.capacity()} in {counting.allocs - before} allocation"));
-	s.shrink();
-	show(text.format(f"shrink: capacity {s.capacity()}"));
-	let c = s.union(Set<int>.new());
-	c.add(2);
-	items("copy:", &c);
-	items("original:", &s);
+	let words = Set<str> { };
+	words.add("b");
+	words.add("a");
+	words.add("b");
+	show(words.to_text());
+	let numbers = Set<int> { };
+	let out = text.Builder { };
+	words.serialize(&out);
+	numbers.serialize(&out);
+	numbers.add(3);
+	numbers.serialize(&out);
+	show(out.take());
 }
 
-/// Elements that own memory, torn down once each. The elements stand in locals,
-/// since a class value made at a parameter that does not take it is not torn
-/// down after the call.
-fn owned()
+fn hooks()
 {
-	{
-		let s = Set<Id>.new();
-		s.add(Id.of(1));
-		s.add(Id.of(2));
-		let refused = s.add(Id.of(1));
-		show(text.format(f"refused add {refused}: {live} blocks"));
-		let two = Id.of(2);
-		let gone = s.remove(two);
-		show(text.format(f"removed {gone}: {live} blocks"));
-		let other = Set<Id>.new();
-		other.add(Id.of(1));
-		other.add(Id.of(3));
-		let common = s.intersect(other);
-		let only = s.minus(other);
-		show(text.format(f"intersect {common.count}, minus {only.count}: {live} blocks"));
-		for x in s {
-			show(text.format(f"walk {x.value()}"));
-		}
+	let s = Set<Id> { };
+	let first = s.add(Id { n: 1, label: "first" });
+	let again = s.add(Id { n: 1, label: "again" });
+	for x in s {
+		show(text.format(f"hooks: {first} {again} {x.label}"));
 	}
-	show(text.format(f"after the block: {live} blocks"));
 }
 
-/// Twenty thousand additions and removals over 700 elements that own memory.
+/// Twenty thousand additions and removals over 700 elements.
 fn churn()
 {
-	let counting = Counting { };
-	{
-		let s = Set<Id>.new(0, &counting);
-		for i in 0..20000 {
-			s.add(Id.of(i % 700));
-			if i % 3 == 0 {
-				let gone = Id.of((i * 7) % 700);
-				s.remove(gone);
-			}
-			if i % 5000 == 4999 {
-				s.remove_all(fn(x) {
-					return x.value() % 2 == 0;
-				});
-			}
+	let s = Set<int> { };
+	for i in 0..20000 {
+		s.add(i % 700);
+		if i % 3 == 0 {
+			s.remove((i * 7) % 700);
 		}
-		let total = 0;
-		for x in s {
-			total += 1;
-		}
-		let beyond = live - s.count;
-		show(text.format(f"churn: {s.count} elements, {total} walked, {beyond} blocks beyond them"));
 	}
-	let room = counting.allocs - counting.frees;
-	show(text.format(f"after churn: {live} blocks, {room} blocks of room"));
+	let walked = 0;
+	let found = 0;
+	for x in s {
+		walked += 1;
+		if s.has(x) {
+			found += 1;
+		}
+	}
+	show(text.format(f"churn: {walked == s.len()} {found == walked} {walked > 300}"));
 }
 
 fn main() -> int
 {
 	members();
-	operations();
-	criteria() catch fatal;
-	room();
-	owned();
+	texts();
+	hooks();
 	churn();
 	return 0;
 }

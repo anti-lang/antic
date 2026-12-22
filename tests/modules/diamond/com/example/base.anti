@@ -19,7 +19,7 @@ pub struct Box<T>
 	count: int,
 }
 
-pub fn wrap<T>(own v: T) -> Box<T>
+pub fn wrap<T>(v: T) -> Box<T>
 {
 	return Box<T> { value: v, count: STEP };
 }

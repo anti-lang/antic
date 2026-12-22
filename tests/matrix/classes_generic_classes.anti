@@ -30,7 +30,7 @@ class Base<T>
 
 	pub fn get(self) -> T
 	{
-		return dup(self.value);
+		return self.value;
 	}
 }
 
@@ -38,9 +38,9 @@ class Named<T> inherits Base<T>
 {
 	pub tag: int = 0,
 
-	pub fn of(own value: T, tag: int) -> Named<T>
+	pub fn of(value: T, tag: int) -> *Named<T>
 	{
-		return Named<T> { value: value, tag: tag };
+		return alloc Named<T> { value: value, tag: tag };
 	}
 
 	pub fn apply(self, f: fn(T) -> int) -> int
@@ -60,7 +60,7 @@ class Holder<T> implements Reader<T>
 
 	pub fn read(self) -> T
 	{
-		return dup(self.v);
+		return self.v;
 	}
 }
 
@@ -120,13 +120,18 @@ fn main() -> int
 	printf("a generic base: %d %d %d %d\n".ptr, number.get() as c.int, word.get().len as c.int, point.get().y as c.int, pointer.get().n as c.int);
 	printf("a function of a function type: %d %d\n".ptr, number.apply(doubled) as c.int, word.apply(length) as c.int);
 
-	let base: *Base<int> = &number;
+	let base: *Base<int> = number;
 	let back = base as? *Named<int> else { return 1; };
 	printf("as?: %d\n".ptr, back.tag as c.int);
 
 	let holder = Holder<int> { v: 6 };
 	let words = Holder<str> { v: "six" };
 	printf("a generic interface: %d %d\n".ptr, read_all<int>(&holder) as c.int, text.equal(read_all<str>(&words), "six") as c.int);
+
+	delete(number);
+	delete(word);
+	delete(point);
+	delete(pointer);
 
 	let sum = Sum<int> { total: 3 } + Sum<int> { total: 4 };
 	let wide = Sum<f64> { total: 1.5 } + Sum<f64> { total: 2.0 };

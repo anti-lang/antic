@@ -11,7 +11,7 @@ import anti.text;
 /// Print `n` in decimal.
 fn print_int(n: int)
 {
-	let b = text.Builder.new();
+	let b = text.Builder { };
 	b.append_int(n);
 	io.print(b.text());
 }
@@ -19,7 +19,7 @@ fn print_int(n: int)
 /// Print `label` and the bytes `source` unquotes to, or the failure.
 fn show(label: str, source: str)
 {
-	let b = text.Builder.new();
+	let b = text.Builder { };
 	b.append("kept");
 	io.print(label);
 	io.print(": ");
@@ -35,7 +35,7 @@ fn show(label: str, source: str)
 /// Print the hexadecimal digits of every byte `source` unquotes to.
 fn show_hex(label: str, source: str)
 {
-	let b = text.Builder.new();
+	let b = text.Builder { };
 	json.unquote(source, &b) catch e {
 		io.print(label);
 		io.print(": ");
@@ -79,9 +79,9 @@ fn round_trip() -> int
 		i += 1;
 	}
 	let all = text.from_bytes([]byte { ptr: room, len: 256 });
-	let written = text.Builder.new();
+	let written = text.Builder { };
 	json.write_text(all, &written);
-	let back = text.Builder.new();
+	let back = text.Builder { };
 	let failed = false;
 	json.unquote(written.text(), &back) catch e {
 		failed = true;
@@ -165,14 +165,14 @@ fn main() -> int
 	show_member("no text", "", "a");
 	show_member("space only", "  ", "a");
 
-	let deep = text.Builder.new();
+	let deep = text.Builder { };
 	nested(10, &deep);
 	show_member("10 deep", deep.text(), "a");
 	deep.clear();
 	nested(200, &deep);
 	show_member("200 deep", deep.text(), "a");
 
-	let long = text.Builder.new();
+	let long = text.Builder { };
 	long.append("{\"a\":\"");
 	let i = 0;
 	while i < 100000 do {

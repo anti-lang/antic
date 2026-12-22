@@ -36,7 +36,7 @@ class Derived inherits Holder
 	pub d: Res,
 }
 
-fn take(own items: [2] ?Res) -> int
+fn take(items: [2] ?Res) -> int
 {
 	return 2;
 }

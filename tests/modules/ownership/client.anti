@@ -27,45 +27,35 @@ fn plain()
 	delete(other);
 	printf("delete %d\n".ptr, ownership.run_delete(p) as c.int);
 	printf("&x and *p %d\n".ptr, ownership.run_address_and_read(4) as c.int);
-	let all = ownership.run_to_slice(5);
-	printf("to_slice %d %d\n".ptr, all.len as c.int,
-		(all[0] + all[1] + all[2]) as c.int);
-	free(all.ptr);
 }
 
 fn generic()
 {
-	let s = ownership.gen_alloc_of_a_literal<ownership.Node>(
-		ownership.Node { n: 11 });
+	let p = alloc ownership.Node { n: 11 };
+	let other = alloc ownership.Node { n: 12 };
+	let s = ownership.gen_alloc_of_a_literal<*ownership.Node>(p);
 	printf("generic alloc of a literal %d %d\n".ptr, s.held.n as c.int,
 		ownership.Node.alive() as c.int);
-	let q = ownership.gen_alloc_of_many<ownership.Node>(
-		ownership.Node { n: 12 }) else {
+	let q = ownership.gen_alloc_of_many<*ownership.Node>(other) else {
 		return;
 	};
 	printf("generic alloc(T, n) %d %d\n".ptr, q[1].n as c.int,
 		ownership.Node.alive() as c.int);
 	printf("generic alloc with arguments %d\n".ptr,
 		ownership.gen_alloc_with_arguments<int>(0, 13) as c.int);
-	let twin = ownership.gen_dup<ownership.Node>(&q[1]);
-	ownership.Node.count_copy();
-	printf("generic dup %d %d\n".ptr, twin.n as c.int,
-		ownership.Node.alive() as c.int);
 	printf("generic none %d\n".ptr,
-		(ownership.gen_none<ownership.Node>(&twin) == none) as c.int);
+		(ownership.gen_none<int>(&p.n) == none) as c.int);
 	printf("generic ?? %d %d\n".ptr,
-		ownership.gen_none_or<ownership.Node>(none, &twin).n as c.int,
-		ownership.gen_none_or<ownership.Node>(&q[1], &twin).n as c.int);
-	printf("generic destroy %d\n".ptr,
-		ownership.gen_destroy<ownership.Node>(&q[1]) as c.int);
+		*ownership.gen_none_or<int>(none, &p.n) as c.int,
+		*ownership.gen_none_or<int>(&other.n, &p.n) as c.int);
 	printf("generic free %d\n".ptr,
-		ownership.gen_free<ownership.Node>(q) as c.int);
+		ownership.gen_free<*ownership.Node>(q) as c.int);
 	printf("generic delete %d\n".ptr,
-		ownership.gen_delete<ownership.Node>(s) as c.int);
+		ownership.gen_delete<*ownership.Node>(s) as c.int);
 	printf("generic &x and *p %d\n".ptr,
 		ownership.gen_address_and_read<int>(1, 1) as c.int);
-	printf("generic to_slice %d\n".ptr,
-		ownership.gen_to_slice<int>(0, 6) as c.int);
+	delete(p);
+	delete(other);
 }
 
 /// The constructs on a class of the library, written in this module.
@@ -77,9 +67,6 @@ fn here_on_a_class_of_the_library()
 	};
 	delete(p);
 	printf("here delete %d\n".ptr, ownership.Node.alive() as c.int);
-	let all = ownership.Count { at: 0, end: 4 }.to_slice();
-	printf("here to_slice %d\n".ptr, all.len as c.int);
-	free(all.ptr);
 }
 
 fn main() -> int

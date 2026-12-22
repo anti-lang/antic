@@ -61,14 +61,14 @@ fn other(n: int) -> *Other
 }
 
 /// Print the number of the base and delete it.
-fn show(name: str, own b: *Base)
+fn show(name: str, b: *Base)
 {
 	printf("%.*s %d\n".ptr, name.len as c.int, name.ptr, b.n as c.int);
 	delete(b);
 }
 
 /// Print what the counter adds to 1 and delete it.
-fn count(name: str, own c: *Counter)
+fn count(name: str, c: *Counter)
 {
 	printf("%.*s %d\n".ptr, name.len as c.int, name.ptr, c.add(1) as c.int);
 	delete(c);

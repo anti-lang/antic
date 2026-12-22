@@ -7,9 +7,9 @@ import anti.text;
 
 fn main() -> int
 {
-	let b = text.Builder.new();
+	let b = text.Builder { };
 	b.append_float(0.5, 200000000);
-	let n = text.Builder.new();
+	let n = text.Builder { };
 	json.write_int(b.text().len, &n);
 	io.println(n.text());
 	io.println(text.slice(b.text(), 0, 5));

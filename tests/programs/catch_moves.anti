@@ -37,7 +37,7 @@ class Holder
 }
 
 /// Take the error into the box, which deletes it with itself.
-fn keep(h: *Holder, own e: ?*lang.Error)
+fn keep(h: *Holder, e: ?*lang.Error)
 {
 	h.held = e;
 }

@@ -1,5 +1,6 @@
 exit 0
-full map: capacity 8, keys 1 2 3 4 5 6 7 8
-one removed, one added: capacity 16, keys 2 3 4 5 6 7 8 9
-two removed, one added: capacity 8, keys 3 4 5 6 7 8 9
-set with one removed, one added: capacity 16
+none removed, one added: 1 2 3 4 5 6 7 8 9
+one removed, one added: 2 3 4 5 6 7 8 9
+two removed, one added: 3 4 5 6 7 8 9
+all removed, one added: 9
+set: 1 2 4 5 6 7 8 9

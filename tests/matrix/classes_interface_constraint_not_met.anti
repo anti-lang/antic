@@ -1,4 +1,5 @@
-//! A constraint that names an interface takes a type that implements it.
+//! A constraint that names an interface takes a pointer to a type that
+//! implements it.
 
 interface Shape
 {
@@ -18,7 +19,7 @@ class Other
 	pub n: int = 0,
 }
 
-fn area_of<T: Shape>(s: *T) -> int
+fn area_of<T: Shape>(s: T) -> int
 {
 	return s.area();
 }
@@ -26,5 +27,5 @@ fn area_of<T: Shape>(s: *T) -> int
 fn main() -> int
 {
 	let o = Other { };
-	return area_of<Other>(&o);
+	return area_of<*Other>(&o);
 }

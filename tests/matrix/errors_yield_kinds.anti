@@ -46,11 +46,6 @@ class Tag inherits Named
 	}
 }
 
-class Plain
-{
-	pub n: int = 0,
-}
-
 fn twice(n: int) -> int
 {
 	return n * 2;
@@ -479,7 +474,7 @@ fn kind_enum(ok: bool, a: Level, b: Level) -> int
 
 // A `may fail` after a function type belongs to that type, so a function that
 // may fail names a result that cannot through its type parameter.
-fn give_function<F>(ok: bool, own v: F) -> F may fail
+fn give_function<F>(ok: bool, v: F) -> F may fail
 {
 	if !ok {
 		fail "no function value";
@@ -509,22 +504,6 @@ fn kind_failing(ok: bool, keep a: fn(int) -> int may fail, keep b: fn(int) -> in
 		yield b;
 	};
 	return (result_of(got) as c.int) as int;
-}
-
-fn give_class(ok: bool, v: Plain) -> Plain may fail
-{
-	if !ok {
-		fail "no class";
-	}
-	return v;
-}
-
-fn kind_class(ok: bool, a: Plain, b: Plain) -> int
-{
-	let got = give_class(ok, a) catch {
-		yield b;
-	};
-	return (got.n as c.int) as int;
 }
 
 fn give_interface(ok: bool, v: *Named) -> *Named may fail
@@ -634,8 +613,6 @@ fn main() -> int
 		kind_function(false, twice, thrice) as c.int);
 	printf("may-fail function value: %d %d\n".ptr, kind_failing(true, failing, passing) as c.int,
 		kind_failing(false, failing, passing) as c.int);
-	printf("class: %d %d\n".ptr, kind_class(true, Plain { n: 11 }, Plain { n: 12 }) as c.int,
-		kind_class(false, Plain { n: 11 }, Plain { n: 12 }) as c.int);
 	printf("interface: %d %d\n".ptr, kind_interface(true, tag_a, tag_b) as c.int,
 		kind_interface(false, tag_a, tag_b) as c.int);
 	printf("nullable pointer: %d %d\n".ptr, kind_nullable(true, &one, none) as c.int,

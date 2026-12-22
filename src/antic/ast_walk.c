@@ -43,8 +43,7 @@ static void walk_iteration(const struct ast_visitor *v,
                            const struct iteration *it)
 {
     ast_walk_expr(v, it->start);
-    ast_walk_expr(v, it->advance);
-    ast_walk_expr(v, it->current);
+    ast_walk_expr(v, it->step);
     ast_walk_expr(v, it->changed);
     ast_walk_expr(v, it->change_file);
     ast_walk_expr(v, it->change_file_length);
@@ -133,9 +132,6 @@ static void walk_children(const struct ast_visitor *v, const struct expr *e)
         ast_walk_expr(v, e->as.format.closure);
         ast_walk_expr(v, e->as.format.text);
         ast_walk_expr(v, e->as.format.writer);
-        return;
-    case EXPR_COLLECT:
-        walk_iteration(v, &e->as.collect);
         return;
     case EXPR_INT:
     case EXPR_FLOAT:
@@ -237,14 +233,4 @@ void ast_walk_block(const struct ast_visitor *v, const struct block *b)
     for (i = 0; b != NULL && i < b->count; i++) {
         walk_stmt(v, b->stmts[i]);
     }
-}
-
-/* DESIGN: `delete(p, from)` alone takes an allocator, until step D13 of
-   sprint 2 of v2 removes it. The checker refuses one after `dup` and
-   `destroy`, the verifier of a library file refuses a tree that holds
-   one there, and lowering reads the allocator of a node where this
-   holds, so the three decide by this one test. */
-bool ast_object_takes_from(enum token_kind op)
-{
-    return op == TOKEN_DELETE;
 }

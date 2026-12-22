@@ -29,15 +29,15 @@ fn main() -> int
 	delete(e);
 	printf("time %d\n".ptr, (a_time.as_seconds(a_time.seconds(2)) == 2) as c.int);
 	printf("args %d\n".ptr, (a_args.UNKNOWN_OPTION != a_args.MISSING_VALUE) as c.int);
-	let numbers = a_collection.List<int>.new();
+	let numbers = a_collection.List<int> { };
 	numbers.push(4);
 	numbers.push(5);
-	printf("list %lld\n".ptr, numbers.count);
-	let ages = a_collection.Map<int, int>.new();
+	printf("list %lld\n".ptr, numbers.len());
+	let ages = a_collection.Map<int, int> { };
 	ages.set(1, 2);
-	printf("map %lld\n".ptr, ages.count);
-	let seen = a_collection.Set<int>.new();
+	printf("map %lld\n".ptr, ages.len());
+	let seen = a_collection.Set<int> { };
 	seen.add(3);
-	printf("set %lld\n".ptr, seen.count);
+	printf("set %lld\n".ptr, seen.len());
 	return 0;
 }

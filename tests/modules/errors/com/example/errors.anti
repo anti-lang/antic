@@ -32,7 +32,7 @@ pub fn step(n: int) may fail
 }
 
 /// Gives `v`, or fails when `ok` is false.
-pub fn pick<T>(ok: bool, own v: T) -> T may fail
+pub fn pick<T>(ok: bool, v: T) -> T may fail
 {
 	if !ok {
 		fail "nothing picked";
@@ -53,7 +53,7 @@ pub fn run_fail(n: int) -> int may fail
 }
 
 /// `fail` in a generic function.
-pub fn gen_fail<T>(n: int, own v: T) -> T may fail
+pub fn gen_fail<T>(n: int, v: T) -> T may fail
 {
 	if n == 0 {
 		fail "nothing";
@@ -73,7 +73,7 @@ pub fn run_try(n: int) -> int may fail
 }
 
 /// `try` on a call in a generic function.
-pub fn gen_try<T>(n: int, own v: T) -> T may fail
+pub fn gen_try<T>(n: int, v: T) -> T may fail
 {
 	try step(n);
 	let ten = try risky(n);
@@ -96,7 +96,7 @@ pub fn run_catch_named(n: int) -> int
 }
 
 /// `catch e { }` in a generic function.
-pub fn gen_catch_named<T>(n: int, own good: T, own bad: T, code: *int) -> T
+pub fn gen_catch_named<T>(n: int, good: T, bad: T, code: *int) -> T
 {
 	let got = pick<T>(n > 0, good) catch e {
 		*code = 1 + e.code;
@@ -123,7 +123,7 @@ pub fn run_catch_unnamed(n: int) -> int
 }
 
 /// `catch { }` without a name in a generic function.
-pub fn gen_catch_unnamed<T>(n: int, own good: T, own bad: T) -> T
+pub fn gen_catch_unnamed<T>(n: int, good: T, bad: T) -> T
 {
 	let got = pick<T>(n > 0, good) catch {
 		yield bad;
@@ -144,7 +144,7 @@ pub fn run_catch_fatal(n: int, at: ?*int) -> int
 }
 
 /// `catch fatal` in a generic function.
-pub fn gen_catch_fatal<T>(n: int, own v: T) -> T
+pub fn gen_catch_fatal<T>(n: int, v: T) -> T
 {
 	step(n + 1) catch fatal;
 	let got = pick<T>(true, v) catch fatal;
@@ -169,7 +169,7 @@ pub fn run_yield(n: int) -> int
 }
 
 /// `yield` of a value of a type parameter.
-pub fn gen_yield<T>(ok: bool, own v: T, own other: T) -> T
+pub fn gen_yield<T>(ok: bool, v: T, other: T) -> T
 {
 	let got = pick<T>(ok, v) catch {
 		yield other;

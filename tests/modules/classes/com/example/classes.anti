@@ -164,7 +164,7 @@ pub class Plain
 	}
 }
 
-pub fn larger<T: lt>(own a: T, own b: T) -> T
+pub fn larger<T: lt>(a: T, b: T) -> T
 {
 	if a < b {
 		return b;
@@ -172,7 +172,7 @@ pub fn larger<T: lt>(own a: T, own b: T) -> T
 	return a;
 }
 
-pub fn total<T: add>(items: []T, own zero: T) -> T
+pub fn total<T: add>(items: []T, zero: T) -> T
 {
 	let sum = zero;
 	for x in items {
@@ -181,7 +181,7 @@ pub fn total<T: add>(items: []T, own zero: T) -> T
 	return sum;
 }
 
-pub fn checked<T: lt>(own v: T, own least: T) -> T may fail
+pub fn checked<T: lt>(v: T, least: T) -> T may fail
 {
 	if v < least {
 		fail "too small";
@@ -207,12 +207,12 @@ pub class Stack<T>
 
 	fn slot(self) -> Slot<T>
 	{
-		return Slot<T> { value: dup(self.items[self.count - 1]), at: self.count - 1 };
+		return Slot<T> { value: self.items[self.count - 1], at: self.count - 1 };
 	}
 
 	pub fn push(self, v: T)
 	{
-		self.items[self.count] = dup(v);
+		self.items[self.count] = v;
 		self.count += 1;
 	}
 
@@ -248,7 +248,7 @@ pub class Steps inherits Source<int>
 	}
 }
 
-pub fn drain<T: add>(source: *Source<T>, turns: int, own start: T) -> T
+pub fn drain<T: add>(source: *Source<T>, turns: int, start: T) -> T
 {
 	let sum = start;
 	for turn in 0..turns {
@@ -323,7 +323,7 @@ pub class Cell<T>
 
 	pub fn first(self) -> T
 	{
-		return dup(self.items[0]);
+		return self.items[0];
 	}
 
 	pub fn room(self) -> int
@@ -371,8 +371,7 @@ pub fn generic_calls<T>(k: int, extra: T) -> int
 }
 
 /// Holds a class literal, `alloc T { }`, `T(args)` and `alloc T(args)` with a
-/// `construct` that may fail, `delete`, `destroy` and the teardown at the end
-/// of a block.
+/// `construct` that may fail, `delete` and the teardown at the end of a block.
 pub fn lib_objects(k: int) -> int
 {
 	let acc = 0;
@@ -519,8 +518,11 @@ pub fn lib_operators(k: int) -> int
 	let near = Money { cents: 31 } == Money { cents: 30 + k };
 	let far = Money { cents: 31 } != Money { cents: 41 };
 	let more = m >= Money { cents: k };
-	let same = Plain { a: k, b: 2 } == Plain { a: k, b: 2 };
-	let other = Plain { a: k, b: 2 } != Plain { a: k, b: 3 };
+	let plain = Plain { a: k, b: 2 };
+	let equal = Plain { a: k, b: 2 };
+	let unequal = Plain { a: k, b: 3 };
+	let same = plain == equal;
+	let other = plain != unequal;
 	let hashed = Vec { x: k, y: 2 }.hash() == Vec { x: k, y: 2 }.hash();
 	let called = m.add(m).cents == 2 * m.cents;
 	for i, flag in [above, below, near, far, more, same, other, hashed, called] {
@@ -545,8 +547,11 @@ pub fn generic_operators<T>(k: int, extra: T) -> int
 	let near = Money { cents: 31 } == Money { cents: 30 + k };
 	let far = Money { cents: 31 } != Money { cents: 41 };
 	let more = m >= Money { cents: k };
-	let same = Plain { a: k, b: 2 } == Plain { a: k, b: 2 };
-	let other = Plain { a: k, b: 2 } != Plain { a: k, b: 3 };
+	let plain = Plain { a: k, b: 2 };
+	let equal = Plain { a: k, b: 2 };
+	let unequal = Plain { a: k, b: 3 };
+	let same = plain == equal;
+	let other = plain != unequal;
 	let hashed = Vec { x: k, y: 2 }.hash() == Vec { x: k, y: 2 }.hash();
 	let called = m.add(m).cents == 2 * m.cents;
 	for i, flag in [above, below, near, far, more, same, other, hashed, called] {
@@ -608,7 +613,7 @@ pub fn generic_generics<T>(k: int, extra: T) -> int
 /// writes for a `Watched` whose `n` is `n`.
 fn is_watched(said: str, n: int) -> bool
 {
-	let wanted = text.Builder.new();
+	let wanted = text.Builder { };
 	wanted.append("{\"type\":\"com.example.classes.Watched\",\"n\":");
 	wanted.append_int(n);
 	wanted.append(",\"tag\":\"w\"}");
@@ -629,7 +634,7 @@ pub fn lib_root(k: int) -> int
 	second.n += 1;
 	let differs = first.n != second.n;
 	let named = text.equal(one.type_name(), "Watched");
-	let out = text.Builder.new();
+	let out = text.Builder { };
 	one.serialize(&out);
 	let listed = is_watched(out.text(), k);
 	for i, flag in [same, differs, named, listed] {
@@ -652,7 +657,7 @@ pub fn generic_root<T>(k: int, extra: T) -> int
 	second.n += 1;
 	let differs = first.n != second.n;
 	let named = text.equal(one.type_name(), "Watched");
-	let out = text.Builder.new();
+	let out = text.Builder { };
 	one.serialize(&out);
 	let listed = is_watched(out.text(), k);
 	for i, flag in [same, differs, named, listed] {

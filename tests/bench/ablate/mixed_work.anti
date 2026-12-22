@@ -6,7 +6,7 @@
 //! pattern. It prints one sum of everything it computed. It has no C twin.
 
 import anti.c;
-import anti.collection.{List, Map, Set, sort};
+import anti.collection.{List, Map, Set, sort, sort_by};
 import anti.json;
 import anti.random;
 import anti.regex;
@@ -40,42 +40,46 @@ fn number(s: str) -> int
 fn lists(r: *random.Random) -> int
 {
 	let total = 0;
-	let numbers = List<int>.new();
+	let numbers = List<int> { };
 	for i in 0..60000 {
 		numbers.push(draw(r, 1000000));
 	}
-	sort(&numbers);
-	for i in 0..numbers.count by 97 {
+	sort(numbers.items());
+	for i in 0..numbers.len() by 97 {
 		total = total +% numbers[i];
 	}
-	numbers.filter(fn(x) {
-		return x % 3 == 0;
-	});
-	numbers.reverse();
-	total = total +% numbers.count +% (numbers.first() ?? 0);
+	let thirds = List<int> { };
+	for i in 0..numbers.len() {
+		let x = numbers[numbers.len() - 1 - i];
+		if x % 3 == 0 {
+			thirds.push(x);
+		}
+	}
+	total = total +% thirds.len() +% (thirds.get(0) ?? 0);
 
-	let items = List<Item>.new();
+	let items = List<Item> { };
 	for i in 0..20000 {
 		items.push(Item { id: i, weight: draw(r, 5000) });
 	}
-	items.sort_with(fn(a, b) {
+	sort_by(items.items(), fn(a, b) {
 		return a.weight < b.weight || a.weight == b.weight && a.id < b.id;
 	});
-	for i in 0..items.count by 101 {
+	for i in 0..items.len() by 101 {
 		total = total +% items[i].id;
 	}
-	let heavy = items.find_all(fn(it) {
-		return it.weight > 4900;
-	});
-	total = total +% heavy.count;
+	for it in items {
+		if it.weight > 4900 {
+			total = total +% 1;
+		}
+	}
 
-	let words = List<str>.new();
+	let words = List<str> { };
 	let names = ["ant", "bee", "cat", "dog", "eel", "fox", "gnu", "hen"];
 	for i in 0..8000 {
 		words.push(names[draw(r, 8)]);
 	}
-	sort(&words);
-	total = total +% words[words.count / 2].len +% words.count;
+	sort(words.items());
+	total = total +% words[words.len() / 2].len +% words.len();
 	return total;
 }
 
@@ -83,10 +87,10 @@ fn lists(r: *random.Random) -> int
 fn hashing(r: *random.Random) -> int
 {
 	let total = 0;
-	let counts = Map<int, int>.new();
-	let ordered = Map<int, int>.new();
-	let seen = Set<int>.new();
-	let kept = Set<int>.new();
+	let counts = Map<int, int> { };
+	let ordered = Map<int, int> { };
+	let seen = Set<int> { };
+	let kept = Set<int> { };
 	for i in 0..60000 {
 		let k = draw(r, 20000);
 		let n = counts.get(k) ?? 0;
@@ -100,7 +104,7 @@ fn hashing(r: *random.Random) -> int
 	}
 	for k in 0..20000 by 3 {
 		total = total +% (counts.get(k) ?? 0) +% (ordered.get(k) ?? 1);
-		if kept.contains(k) {
+		if kept.has(k) {
 			total = total +% 5;
 		}
 	}
@@ -108,15 +112,20 @@ fn hashing(r: *random.Random) -> int
 		counts.remove(k);
 		seen.remove(k);
 	}
-	let evens = Set<int>.new();
+	let evens = Set<int> { };
 	for k in 0..20000 by 2 {
 		evens.add(k);
 	}
-	let both = seen.intersect(evens);
-	let either = seen.union(evens);
-	total = total +% counts.count +% seen.count +% both.count +% either.count;
+	let both = 0;
+	for k in seen {
+		if evens.has(k) {
+			both += 1;
+		}
+	}
+	let either = seen.len() + evens.len() - both;
+	total = total +% counts.len() +% seen.len() +% both +% either;
 
-	let words = Map<str, int>.new();
+	let words = Map<str, int> { };
 	let names = ["red", "green", "blue", "cyan", "magenta", "yellow"];
 	for i in 0..30000 {
 		let w = names[draw(r, 6)];
@@ -135,7 +144,7 @@ fn hashing(r: *random.Random) -> int
 fn texts(r: *random.Random) -> int
 {
 	let total = 0;
-	let b = text.Builder.new();
+	let b = text.Builder { };
 	for i in 0..2000 {
 		b.clear();
 		b.append("{\"id\":");
@@ -155,7 +164,7 @@ fn texts(r: *random.Random) -> int
 			total = total +% number(found);
 		}
 	}
-	let line = text.Builder.new();
+	let line = text.Builder { };
 	for i in 0..3000 {
 		line.clear();
 		line.append_int(draw(r, 1000000), 16);
@@ -170,7 +179,7 @@ fn texts(r: *random.Random) -> int
 fn patterns(r: *random.Random) -> int
 {
 	let total = 0;
-	let b = text.Builder.new();
+	let b = text.Builder { };
 	for i in 0..4000 {
 		b.append("word");
 		b.append_int(draw(r, 100000));
@@ -193,7 +202,7 @@ fn patterns(r: *random.Random) -> int
 
 fn main() -> int
 {
-	let r = random.Random.new(20261005);
+	let r = random.Random(20261005);
 	let total = 0;
 	for round in 0..6 {
 		total = total +% lists(&r);

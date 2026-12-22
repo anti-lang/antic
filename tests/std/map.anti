@@ -1,134 +1,49 @@
-//! `Map<K, V>` of `anti.collection` through every operation.
+//! `Map<K, V>` of `anti.collection`, every function of it.
 //!
 //! The map keeps its entries in insertion order, which removals, a key added
-//! again and the growth of the room leave as it was. A counting allocator shows
-//! where the room comes from. Keys and values that own memory count the ones
-//! alive, so heavy churn ends with none alive.
+//! again and the growth of the room leave as it was. A struct with hooks of its
+//! own is a key, a map of pointers leaves the objects to the program, and churn
+//! over the keys ends with every entry where a lookup finds it.
 
 import anti.c;
 import anti.collection.{Map};
-import anti.lang;
-import anti.mem;
 import anti.text;
 
 extern fn printf(format: ?*byte, ...) -> c.int;
-extern fn anti_lang_Object_copy(object: ?*byte, to: ?*byte);
 
-/// Ends the program where a pointer of the test is `none`.
-fn stop() -> never
+/// A key whose `==` and hash read `n` alone.
+struct Id
 {
-	lang.Error.new(1, "the pointer is none").fatal();
-}
+	n: int,
+	label: str,
 
-/// An allocator over the C library that counts what it hands out.
-class Counting inherits mem.Allocator
-{
-	pub allocs: int = 0,
-	pub frees: int = 0,
-
-	concrete fn alloc(self, size: int, align: int) -> ?*byte
+	operator fn eq(self, o: Id) -> bool
 	{
-		self.allocs += 1;
-		return mem.LibcAllocator.shared().alloc(size, align);
-	}
-
-	concrete fn free(self, p: ?*byte)
-	{
-		if p != none {
-			self.frees += 1;
-		}
-		mem.LibcAllocator.shared().free(p);
-	}
-}
-
-let live: int = 0;
-
-/// A value that owns memory and counts the blocks alive. Its copy makes a block
-/// of its own, so a copy that the map makes counts as well.
-class Owned
-{
-	pub n: ?*int = none,
-
-	pub fn of(n: int) -> Owned
-	{
-		return Owned { n: block(n) };
-	}
-
-	pub fn value(self) -> int
-	{
-		let p = self.n else { stop(); };
-		return p[0];
-	}
-
-	concrete fn copy(self, to: *Object)
-	{
-		anti_lang_Object_copy(self as ?*byte, to as ?*byte);
-		let made = to as? *Owned else { return; };
-		made.n = block(self.value());
-	}
-
-	fn destruct(self)
-	{
-		give_back(self.n);
-	}
-}
-
-/// A key that owns memory, with `==` and `hash` over its number. Its blocks
-/// count in `Owned.live`.
-class Id
-{
-	pub n: ?*int = none,
-
-	pub fn of(n: int) -> Id
-	{
-		return Id { n: block(n) };
-	}
-
-	pub fn value(self) -> int
-	{
-		let p = self.n else { stop(); };
-		return p[0];
-	}
-
-	operator fn eq(self, other: *Id) -> bool
-	{
-		return self.value() == other.value();
+		return self.n == o.n;
 	}
 
 	operator fn hash(self) -> u64
 	{
-		return self.value().hash();
+		return self.n.hash();
 	}
+}
 
-	concrete fn copy(self, to: *Object)
+/// The objects alive.
+let live: int = 0;
+
+class Item
+{
+	pub n: int = 0,
+
+	fn construct(self)
 	{
-		anti_lang_Object_copy(self as ?*byte, to as ?*byte);
-		let made = to as? *Id else { return; };
-		made.n = block(self.value());
+		live += 1;
 	}
 
 	fn destruct(self)
 	{
-		give_back(self.n);
+		live -= 1;
 	}
-}
-
-/// A block that holds `n`, counted in `Owned.live`.
-fn block(n: int) -> *int
-{
-	let p = alloc(int, 1) else { stop(); };
-	p[0] = n;
-	live += 1;
-	return p;
-}
-
-/// Free a block that `block` made.
-fn give_back(p: ?*int)
-{
-	if p != none {
-		live += -1;
-	}
-	free(p);
 }
 
 fn show(s: str)
@@ -140,74 +55,48 @@ fn show(s: str)
 /// Print `label` and the keys of `m` in the order of a walk.
 fn keys_of(label: str, m: *Map<int, int>)
 {
-	let out = text.Builder.new();
-	out.append(label);
+	printf("%.*s".ptr, label.len as c.int, label.ptr);
 	for k in m.keys() {
-		out.append(text.format(f" {k}"));
+		printf(" %d".ptr, k as c.int);
 	}
-	show(out.take());
+	printf("\n".ptr);
 }
 
 fn lookups()
 {
-	let m = Map<str, int>.new();
-	show(text.format(f"empty: {m.count} {m.is_empty()}"));
+	let m = Map<str, int> { };
+	let none_yet = m.get("Ann") ?? -1;
+	let taken = m.remove("Ann") ?? -1;
+	let has = m.has("Ann");
+	show(text.format(f"empty: {m.len()} {none_yet} {has} {taken}"));
 	show(m.to_text());
 	m.set("Ann", 41);
 	m.set("Bob", 30);
 	m.set("Cy", 7);
-	let added = m.add("Dee", 22);
-	let again = m.add("Ann", 99);
 	m.set("Bob", 31);
 	show(m.to_text());
-	show(text.format(f"add: {added} {again}, count {m.count} {m.is_empty()}"));
 	let cy = m.get("Cy") ?? -1;
 	let zed = m.get("Zed") ?? -1;
-	let ann = m.contains("Ann");
-	let nobody = m.contains("Zed");
-	show(text.format(f"get: {cy} {zed}, contains: {ann} {nobody}"));
+	let has_ann = m.has("Ann");
+	let has_zed = m.has("Zed");
+	show(text.format(f"get: {cy} {zed}, has: {has_ann} {has_zed}"));
 	let bob = m.remove("Bob") ?? -1;
 	let gone = m.remove("Bob") ?? -1;
-	show(text.format(f"remove: {bob} {gone}, count {m.count}"));
-	show(m.to_text());
-	let hit = m.update("Ann", fn(p) {
-		*p += 1;
-	});
-	let miss = m.update("Zed", fn(p) {
-		*p = 0;
-	});
-	let seen = 0;
-	let read = m.read("Ann", fn(p) {
-		seen = *p;
-	});
-	let unread = m.read("Zed", fn(p) {
-		seen = -1;
-	});
-	let changed = m.modify("Cy", fn(p) {
-		*p = 70;
-	});
-	show(text.format(f"update {hit} {miss}, read {read} {unread} {seen}, modify {changed}"));
+	show(text.format(f"remove: {bob} {gone}, len {m.len()}"));
+	for (k, v) in m {
+		show(text.format(f"{k} = {v}"));
+	}
 	for k in m.keys() {
 		show(text.format(f"key {k}"));
 	}
 	for v in m.values() {
 		show(text.format(f"value {v}"));
 	}
-	for (k, v) in &m {
-		*v += 1000;
-	}
-	for (k, v) in m {
-		show(text.format(f"{k} = {v}"));
-	}
-	for v in &m.values() {
-		*v -= 1000;
-	}
-	show(m.to_text());
 }
 
 fn insertion_order()
 {
-	let m = Map<int, int>.new();
+	let m = Map<int, int> { };
 	for i in 0..10 {
 		m.set(i, i * i);
 	}
@@ -232,229 +121,95 @@ fn insertion_order()
 	m.remove(1);
 	m.set(21, 441);
 	keys_of("at the ends:", &m);
-}
-
-fn criteria() may fail
-{
-	let m = Map<int, int>.new();
-	for i in 1..7 {
-		m.set(i, i * 10);
-	}
-	let even = m.find_all(fn(e) {
-		return e.0 % 2 == 0;
-	});
-	for e in even {
-		show(text.format(f"found {e.0} {e.1}"));
-	}
-	let first = m.find_first(fn(e) {
-		return e.1 > 25;
-	}) ?? (-1, -1);
-	let one = try m.find_one(fn(e) {
-		return e.1 == 40;
-	});
-	show(text.format(f"first {first.0}, one {one.0}"));
-	let many = m.find_one(fn(e) {
-		return e.0 > 2;
-	}) catch e {
-		show(text.format(f"{e.message}"));
-		yield (0, 0);
-	};
-	let n = m.update_all(fn(e) {
-		return e.0 % 2 == 1;
-	}, fn(p) {
-		p.1 += 1;
-		p.0 = 99;
-	});
-	show(text.format(f"update_all {n} {many.0}"));
-	show(m.to_text());
-	let hit = m.update_first(fn(e) {
-		return e.0 > 4;
-	}, fn(p) {
-		p.1 = 0;
-	});
-	try m.update_one(fn(e) {
-		return e.0 == 2;
-	}, fn(p) {
-		p.1 = 2;
-	});
-	show(text.format(f"update_first {hit}"));
-	show(m.to_text());
-	let removed = m.remove_all(fn(e) {
-		return e.1 % 2 == 1;
-	});
-	let taken = m.remove_first(fn(e) {
-		return e.0 > 3;
-	}) ?? (-1, -1);
-	let only = try m.remove_one(fn(e) {
-		return e.0 == 2;
-	});
-	show(text.format(f"remove {removed} {taken.0} {only.0}"));
-	show(m.to_text());
-	m.set(8, 80);
-	keys_of("order kept:", &m);
 	m.clear();
-	show(text.format(f"clear: {m.count} {m.is_empty()}"));
-	show(m.to_text());
+	show(text.format(f"clear: {m.len()} {m.has(21)}"));
 	m.set(5, 5);
 	keys_of("after clear:", &m);
 }
 
-fn room()
-{
-	let counting = Counting { };
-	{
-		let m = Map<int, int>.new(100, &counting);
-		for i in 0..100 {
-			m.set(i, i);
-		}
-		show(text.format(f"made with room: {counting.allocs} allocation, capacity {m.capacity()}"));
-		m.set(100, 100);
-		show(text.format(f"past it: {counting.allocs} allocations"));
-	}
-	show(text.format(f"after the block: {counting.frees} frees"));
-	let m = Map<int, int>.new(0, &counting);
-	m.set(1, 1);
-	show(text.format(f"small start: capacity {m.capacity()}"));
-	for k in 2..10 {
-		m.set(k, k);
-	}
-	show(text.format(f"doubled: capacity {m.capacity()}"));
-	let before = counting.allocs;
-	m.reserve(100);
-	show(text.format(f"reserve: capacity {m.capacity()} in {counting.allocs - before} allocation"));
-	for k in 2..6 {
-		m.remove(k);
-	}
-	m.shrink();
-	show(text.format(f"shrink: capacity {m.capacity()}"));
-	keys_of("shrunk:", &m);
-	m.clear();
-	m.shrink();
-	show(text.format(f"shrink empty: capacity {m.capacity()}, {counting.allocs - counting.frees} blocks"));
-}
-
 fn texts()
 {
-	let names = Map<str, int>.new();
+	let names = Map<str, int> { };
 	names.set("Ann", 41);
 	names.set("say \"hi\"", 2);
-	let numbers = Map<int, str>.new();
+	let numbers = Map<int, str> { };
 	numbers.set(2, "two");
 	numbers.set(1, "one");
 	show(numbers.to_text());
-	let out = text.Builder.new();
+	let out = text.Builder { };
 	names.serialize(&out);
 	numbers.serialize(&out);
-	let empty = Map<str, int>.new();
+	let empty = Map<str, int> { };
 	empty.serialize(&out);
-	let none_yet = Map<int, int>.new();
+	let none_yet = Map<int, int> { };
 	none_yet.serialize(&out);
 	show(out.take());
 }
 
-/// A copy of a value of a type parameter: the `copy` of the map, which copies
-/// each entry.
-fn twin<T>(x: T) -> T
+/// The hooks of a struct decide which key an entry has. A value set again keeps
+/// the key that was there first.
+fn hooks()
 {
-	return dup(x);
-}
-
-fn copies()
-{
-	let a = Map<str, int>.new();
-	a.set("x", 1);
-	a.set("y", 2);
-	a.remove("y");
-	show(a.to_text());
-	{
-		let one = Id.of(1);
-		let two = Id.of(2);
-		let m = Map<Id, Owned>.new();
-		m.set(one, Owned.of(10));
-		m.set(two, Owned.of(20));
-		let c = twin(m);
-		c.set(one, Owned.of(11));
-		let x = m.get(one) ?? Owned.of(-1);
-		let y = c.get(one) ?? Owned.of(-1);
-		show(text.format(f"dup owned: {x.value()} {y.value()} {c.count}, {live} blocks"));
+	let m = Map<Id, int> { };
+	m.set(Id { n: 1, label: "first" }, 10);
+	m.set(Id { n: 2, label: "second" }, 20);
+	m.set(Id { n: 1, label: "again" }, 11);
+	for (k, v) in m {
+		show(text.format(f"hook key {k.n} {k.label} {v}"));
 	}
-	show(text.format(f"after the block: {live} blocks"));
 }
 
-/// Keys and values that own memory: a replaced value, a removed entry, a
-/// refused `add` and a key that a change replaced are each torn down once.
-///
-/// The keys stand in locals, since a class value made at a parameter that does
-/// not take it is not torn down after the call.
-fn owned()
+fn pointers()
 {
 	{
-		let one = Id.of(1);
-		let two = Id.of(2);
-		let m = Map<Id, Owned>.new();
-		m.set(one, Owned.of(10));
-		m.set(two, Owned.of(20));
-		m.set(one, Owned.of(11));
-		show(text.format(f"replaced: {live} blocks"));
-		let t = m.remove(two) ?? Owned.of(-1);
-		show(text.format(f"removed {t.value()}: {live} blocks"));
-		let added = m.add(one, Owned.of(12));
-		show(text.format(f"refused add {added}: {live} blocks"));
-		for (k, v) in &m {
-			show(text.format(f"walk {k.value()} {v.value()}"));
+		let m = Map<int, *Item> { };
+		for i in 0..3 {
+			m.set(i, alloc Item { n: i * 10 });
 		}
-		m.update_all(fn(e) {
-			return true;
-		}, fn(p) {
-			p.0 = Id.of(7);
-		});
-		for k in m.keys() {
-			show(text.format(f"key kept {k.value()}: {live} blocks"));
+		if let old = m.get(1) {
+			delete(old);
+		}
+		m.set(1, alloc Item { n: 11 });
+		if let gone = m.remove(2) {
+			show(text.format(f"removed {gone.n}, {live} alive"));
+			delete(gone);
+		}
+		for (k, v) in m {
+			show(text.format(f"pointer {k} {v.n}"));
+			delete(v);
 		}
 	}
-	show(text.format(f"after the block: {live} blocks"));
+	show(text.format(f"after the map: {live} alive"));
 }
 
-/// Twenty thousand sets and removals over 700 keys, with a `remove_all` now and
-/// then, grow, rebuild and walk the map. No block is left afterwards.
+/// Twenty thousand sets and removals over 700 keys.
 fn churn()
 {
-	let counting = Counting { };
-	{
-		let m = Map<Id, Owned>.new(0, &counting);
-		for i in 0..20000 {
-			let k = Id.of(i % 700);
-			m.set(k, Owned.of(i));
-			if i % 3 == 0 {
-				let gone = Id.of((i * 7) % 700);
-				let value = m.remove(gone);
-			}
-			if i % 5000 == 4999 {
-				m.remove_all(fn(e) {
-					return e.0.value() % 2 == 0;
-				});
-			}
+	let m = Map<int, int> { };
+	for i in 0..20000 {
+		m.set(i % 700, i);
+		if i % 3 == 0 {
+			m.remove((i * 7) % 700);
 		}
-		let total = 0;
-		for (k, v) in m {
-			total += 1;
-		}
-		let beyond = live - 2 * m.count;
-		show(text.format(f"churn: {m.count} entries, {total} walked, {beyond} blocks beyond them"));
 	}
-	let room = counting.allocs - counting.frees;
-	show(text.format(f"after churn: {live} blocks, {room} blocks of room"));
+	let walked = 0;
+	let found = 0;
+	for (k, v) in m {
+		walked += 1;
+		if (m.get(k) ?? -1) == v && v % 700 == k {
+			found += 1;
+		}
+	}
+	show(text.format(f"churn: {walked == m.len()} {found == walked} {walked > 300}"));
 }
 
 fn main() -> int
 {
 	lookups();
 	insertion_order();
-	criteria() catch fatal;
-	room();
 	texts();
-	copies();
-	owned();
+	hooks();
+	pointers();
 	churn();
 	return 0;
 }

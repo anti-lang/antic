@@ -3,7 +3,7 @@
    of its levels, a table without the entry a walk calls, and the
    arguments of the entries of a generic collection outside what
    anti.collection passes. Each walk gives the
-   text of a value no walk reads, `null`, `?` or `none`, and no copy, and
+   text of a value no walk reads, `null`, `?` or `none`, and
    reads nothing outside the record. */
 
 #include <stddef.h>
@@ -229,8 +229,6 @@ static void objects(struct anti_builder *b)
 {
     static struct one_field o;
     struct anti_object unset = {NULL};
-    struct anti_object to = {NULL};
-    struct anti_object made = {bare_table};
 
     anti_lang_Object_serialize(NULL, b);
     CHECK_STR(taken(b), "null");
@@ -243,9 +241,6 @@ static void objects(struct anti_builder *b)
     anti_lang_Object_serialize(&o.base, b);
     CHECK_STR(taken(b), "{\"type\":\"Holder\"}");
     holder.ancestors = holder_chain;
-    anti_lang_Object_copy(&unset, &to);
-    CHECK(to.table == NULL);
-    CHECK(anti_rt_dup(&made, &bare) == NULL);
 }
 
 int main(void)

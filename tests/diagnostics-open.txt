@@ -52,7 +52,7 @@ antic compiles no copy of `%.*s` yet, %s
 # Stays: no program reaches it. An `operator fn iter` that gives no
 # iterator is refused at its declaration, and since T096 a loop over it
 # gives no second message, which error_iter_gives_no_iterator holds.
-`operator fn iter` gives `%s`, which has no `operator fn next` and `operator fn value`
+`operator fn iter` gives `%s`, which has no `operator fn next`
 
 # src/antic/sema_generic.c
 

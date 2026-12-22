@@ -34,12 +34,15 @@ fn main() -> int
 	if bad != none {
 		return 1;
 	}
+	return refused();
+}
+
+/// A value whose `construct` fails leaves its function in the handler.
+fn refused() -> int
+{
 	let zero = Circle(0.0) catch e {
 		io.println("refused");
-		yield Circle { r: 1.0 };
+		return 0;
 	};
-	if zero.r != 1.0 {
-		return 3;
-	}
-	return 0;
+	return zero.r as int + 3;
 }

@@ -14,7 +14,7 @@ fn say(s: str)
 
 fn main() -> int
 {
-	let b = text.Builder.new();
+	let b = text.Builder { };
 	b.append("{");
 	json.write_text("name", &b);
 	b.append(": ");

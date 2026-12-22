@@ -29,12 +29,6 @@ an array, last to first
   destruct Wheel 62
   destruct Wheel 61
   destruct Wheel 60
-an assignment into a place that holds a value
-  construct Wheel 70
-  construct Wheel 71
-  destruct Wheel 70
-  after the assignment
-  destruct Wheel 71
 a construct with arguments
   construct Wheel 0
   construct Vehicle 1

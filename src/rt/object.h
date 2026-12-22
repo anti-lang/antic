@@ -182,24 +182,22 @@ struct anti_descriptor {
     const struct anti_module *module;
 };
 
-/* DESIGN: the five functions of the root take the entries after the
+/* DESIGN: the four functions of the root take the entries after the
    descriptor, in this order, in the table of every class. The order is
    sema_root_fns of src/antic/sema_class.c, and the unit test
    records_root_entries pins the two together. The destruct entry of a
-   class holds the teardown the compiler writes for it. The copy entry
-   holds its copy unless the chain declares one. */
+   class holds the teardown the compiler writes for it. */
 enum anti_entry {
     ANTI_ENTRY_DESCRIPTOR,
     ANTI_ENTRY_TYPE_NAME,
     ANTI_ENTRY_TO_TEXT,
     ANTI_ENTRY_SERIALIZE,
     ANTI_ENTRY_DESTRUCT,
-    ANTI_ENTRY_COPY,
     ANTI_ENTRY_COUNT    /* the first entry of the class below the root */
 };
 
 /* DESIGN: anti.mem.Allocator declares alloc and free as its first two
-   functions. They take the two entries after the five of the root. That
+   functions. They take the two entries after the four of the root. That
    holds for the table of every allocator. The runtime calls them there,
    as a call through a `*Allocator` does. src/std/anti/mem.anti keeps the order. */
 #define ANTI_ENTRY_ALLOC ((int)ANTI_ENTRY_COUNT)
@@ -228,21 +226,14 @@ typedef void (*anti_rt_body)(void);
    object or its table is NULL. */
 anti_rt_body anti_rt_entry_body(const void *object, int entry);
 
-/* DESIGN: the three take the descriptor of the class the program holds
+/* DESIGN: the deletes below take the descriptor of the class the program holds
    the object as. It names that class when the table of the object is
    zero. A null object is left alone. */
-
-/* A copy of the object on the heap of the C library, of its concrete
-   size, or NULL for an object without a descriptor or a copy entry. The
-   copy entry of its table makes it. Memory that runs out ends the program
-   through anti_rt_out_of_memory. The caller frees it with
-   anti_rt_delete, which `delete` calls. */
-void *anti_rt_dup(void *object, const struct anti_descriptor *type);
 
 /* DESIGN: memory goes back to the allocator it came from. The teardown
    in the destruct entry takes the object and the anti.mem.Allocator of
    the memory it owns. NULL there is the C library, where `alloc` takes
-   it, and the two forms without an allocator pass NULL. */
+   it, and the form without an allocator passes NULL. */
 
 /* Give p back to the allocator from, or to the C library when from is
    NULL. */
@@ -256,17 +247,12 @@ extern struct anti_object anti_rt_give_nothing;
    the chain owns, free every buffer it owns, and free the object. */
 void anti_rt_delete(void *object, const struct anti_descriptor *type);
 
-/* The same without the final free, for an object that is not on the
-   heap of its own. */
-void anti_rt_destroy(void *object, const struct anti_descriptor *type);
-
 /* anti_rt_delete that gives every piece of memory back to from, the
    object included. A NULL object does nothing. */
 void anti_rt_delete_from(void *object, const struct anti_descriptor *type,
                          struct anti_object *from);
 
-/* anti_rt_destroy that gives every piece of memory the object owns back
-   to from, and keeps the object. A NULL object does nothing. */
+/* anti_rt_delete_from that keeps the object itself. A NULL object does nothing. */
 void anti_rt_destroy_from(void *object, const struct anti_descriptor *type,
                           struct anti_object *from);
 
@@ -287,7 +273,7 @@ void *anti_rt_dup_interface(void *object, const void *const *table);
 
 /* DESIGN: a generic collection reaches the type of its elements through
    the record of its type argument, which the descriptor of its copy
-   holds. The four functions below write, copy and tear down one element
+   holds. The functions below write one element
    as a walk of the fields treats a field of that type. */
 
 /* The record of the type argument index of the class at depth of the
@@ -310,11 +296,6 @@ void anti_rt_element_serialize(void *out, void *bytes,
    it, a class through its own `to_text`. */
 void anti_rt_element_text(void *out, void *bytes, const struct anti_field *arg);
 
-/* A new buffer on the heap with the bytes at from, or NULL when there are
-   none. Memory that runs out ends the program through
-   anti_rt_out_of_memory. The caller frees it with free. */
-void *anti_rt_copy_buffer(const void *from, int64_t bytes);
-
 /* The descriptor of the root and its one ancestor, which every module
    of a program shares. */
 extern const struct anti_descriptor anti_lang_Object_descriptor;
@@ -324,12 +305,11 @@ extern const struct anti_descriptor *const anti_lang_Object_ancestors[1];
    and every class of anti.lang point at. */
 extern const struct anti_module anti_rt_lang_module;
 
-/* The five functions of anti.lang.Object. A class replaces any of them
+/* The four functions of anti.lang.Object. A class replaces any of them
    with a concrete function of the same name. */
 struct anti_text anti_lang_Object_type_name(struct anti_object *self);
 struct anti_text anti_lang_Object_to_text(struct anti_object *self);
 void anti_lang_Object_serialize(struct anti_object *self, void *out);
 void anti_lang_Object_destruct(struct anti_object *self);
-void anti_lang_Object_copy(struct anti_object *self, struct anti_object *to);
 
 #endif

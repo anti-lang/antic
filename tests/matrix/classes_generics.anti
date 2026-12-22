@@ -21,7 +21,7 @@ struct Env
 	task: *Task,
 }
 
-fn larger<T: lt>(own a: T, own b: T) -> T
+fn larger<T: lt>(a: T, b: T) -> T
 {
 	if a < b {
 		return b;
@@ -29,7 +29,7 @@ fn larger<T: lt>(own a: T, own b: T) -> T
 	return a;
 }
 
-fn total<T: add>(items: []T, own zero: T) -> T
+fn total<T: add>(items: []T, zero: T) -> T
 {
 	let sum = zero;
 	for x in items {
@@ -38,7 +38,7 @@ fn total<T: add>(items: []T, own zero: T) -> T
 	return sum;
 }
 
-fn checked<T: lt>(own v: T, own least: T) -> T may fail
+fn checked<T: lt>(v: T, least: T) -> T may fail
 {
 	if v < least {
 		fail "too small";
@@ -64,12 +64,12 @@ class Stack<T>
 
 	fn slot(self) -> Slot<T>
 	{
-		return Slot<T> { value: dup(self.items[self.count - 1]), at: self.count - 1 };
+		return Slot<T> { value: self.items[self.count - 1], at: self.count - 1 };
 	}
 
 	pub fn push(self, v: T)
 	{
-		self.items[self.count] = dup(v);
+		self.items[self.count] = v;
 		self.count += 1;
 	}
 
@@ -105,7 +105,7 @@ class Steps inherits Source<int>
 	}
 }
 
-fn drain<T: add>(source: *Source<T>, turns: int, own start: T) -> T
+fn drain<T: add>(source: *Source<T>, turns: int, start: T) -> T
 {
 	let sum = start;
 	for turn in 0..turns {

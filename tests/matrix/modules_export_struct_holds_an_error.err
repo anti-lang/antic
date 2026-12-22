@@ -1,1 +1,1 @@
-modules_export_struct_holds_an_error.anti:10:2: error: the field `e` of export struct `Report` has type `Error`, and `Error` is not exported
+modules_export_struct_holds_an_error.anti:10:2: error: a struct holds no class value, and `Error` is one

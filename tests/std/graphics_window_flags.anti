@@ -38,6 +38,7 @@ fn vsync_after()
 	query(&w);
 	w.vsync = false;
 	try_start("vsync after the query", &w);
+	w.close();
 }
 
 fn hidden_after()
@@ -46,6 +47,7 @@ fn hidden_after()
 	query(&w);
 	w.hidden = true;
 	try_start("hidden after the query", &w);
+	w.close();
 }
 
 fn interlaced_after()
@@ -54,6 +56,7 @@ fn interlaced_after()
 	query(&w);
 	w.interlaced = true;
 	try_start("interlaced after the query", &w);
+	w.close();
 }
 
 fn size_after()
@@ -62,6 +65,7 @@ fn size_after()
 	w.width = w.monitor_width() / 2;
 	w.height = w.monitor_height() / 2;
 	try_start("the size after the query", &w);
+	w.close();
 }
 
 fn back_after()
@@ -71,6 +75,7 @@ fn back_after()
 	w.msaa = false;
 	w.msaa = true;
 	try_start("a flag back to its value", &w);
+	w.close();
 }
 
 fn before()
@@ -79,6 +84,7 @@ fn before()
 	w.resizable = false;
 	query(&w);
 	try_start("a flag before the query", &w);
+	w.close();
 }
 
 fn main() -> int

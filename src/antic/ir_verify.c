@@ -189,7 +189,7 @@ static void facts_ok(struct verifier *v)
             fail(v, "parameter %zu is dereferenceable and may be none", i);
         }
         if (p->type != IR_PTR &&
-            (p->nonnull || p->own || p->deref_size != IR_NO_INDEX)) {
+            (p->nonnull || p->deref_size != IR_NO_INDEX)) {
             fail(v, "parameter %zu is %s and has a fact of a pointer", i,
                  ir_type_name(p->type));
         }

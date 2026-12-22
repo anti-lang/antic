@@ -1,8 +1,7 @@
 //! The language hooks of iteration and indexing. `for x in e` walks a
-//! collection through `iter` and an iterator through `next` and `value`, nested
-//! loops over one collection keep their own positions, `while` calls the hooks
-//! by name, `to_slice` collects an iterator, and `e[i]` reads with `index` and
-//! writes with `set_index`.
+//! collection through `iter` and an iterator through `next`, nested loops over
+//! one collection keep their own positions, a `while` calls `next` by name, and
+//! `e[i]` reads with `index` and writes with `set_index`.
 
 import anti.c;
 
@@ -35,36 +34,32 @@ class Numbers
 	}
 }
 
-class NumbersIter
+struct NumbersIter
 {
-	pub list: *Numbers,
-	pub at: int,
+	list: *Numbers,
+	at: int,
 
-	operator fn next(self) -> bool
+	operator fn next(self) -> ?int
 	{
 		self.at = self.at + 1;
-		return self.at < self.list.count;
-	}
-
-	operator fn value(self) -> int
-	{
+		if self.at >= self.list.count {
+			return none;
+		}
 		return self.list.items[self.at];
 	}
 }
 
 /// Walks the words of a fixed table, so the element is a `str`.
-class Words
+struct Words
 {
 	at: int = -1,
 
-	operator fn next(self) -> bool
+	operator fn next(self) -> ?str
 	{
 		self.at = self.at + 1;
-		return self.at < 3;
-	}
-
-	operator fn value(self) -> str
-	{
+		if self.at == 3 {
+			return none;
+		}
 		if self.at == 0 {
 			return "one";
 		}
@@ -75,19 +70,17 @@ class Words
 	}
 }
 
-/// A struct takes its hooks from free functions of its module.
+/// Counts down to 0 from the number below `left`.
 struct Countdown
 {
 	left: int,
 
-	operator fn next(self) -> bool
+	operator fn next(self) -> ?int
 	{
 		self.left = self.left - 1;
-		return self.left >= 0;
-	}
-
-	operator fn value(self) -> int
-	{
+		if self.left < 0 {
+			return none;
+		}
 		return self.left;
 	}
 }
@@ -139,12 +132,11 @@ fn main() -> int
 
 	// The iterator itself is needed after the loop.
 	let it = nums.iter();
-	while it.next() do {
-		if it.value() >= 5 {
-			break;
-		}
+	let reached = 0;
+	while reached < 5 do {
+		reached = it.next() ?? 100;
 	}
-	printf("stopped at %d\n".ptr, it.value() as c.int);
+	printf("stopped at %d\n".ptr, reached as c.int);
 
 	// A `for` over an iterator place advances that iterator.
 	for n in it {
@@ -169,18 +161,5 @@ fn main() -> int
 	held[0] = held[0] + 1;
 	printf("held %d\n".ptr, held[0] as c.int);
 	delete(held);
-
-	// `to_slice` collects what remains into memory of its own.
-	let all = nums.iter().to_slice();
-	printf("slice %d:".ptr, all.len as c.int);
-	for x in all {
-		printf(" %d".ptr, x as c.int);
-	}
-	printf("\n".ptr);
-	free(all.ptr);
-	let words = Words { }.to_slice();
-	printf("words %d %.*s\n".ptr, words.len as c.int, words[2].len as c.int,
-		words[2].ptr);
-	free(words.ptr);
 	return 0;
 }

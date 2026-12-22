@@ -1,17 +1,17 @@
 //! A dropped result of the default hash of a value gets no warning
-//! `unused-result` when a part of the value hashes through a function: a class
-//! value as a field of a struct and as an element of a tuple, whose `operator
-//! fn hash` a class below may replace, and a `Regex` as a field, whose hash is
-//! a function of the runtime. The program prints one line per form.
+//! `unused-result` when a part of the value hashes through a function: a struct
+//! with an `operator fn hash` as a field of a struct and as an element of a
+//! tuple, and a `Regex` as a field, whose hash is a function of the runtime.
+//! The program prints one line per form.
 
 import anti.c;
 import anti.regex;
 
 extern fn printf(format: ?*byte, ...) -> c.int;
 
-class Plain
+struct Plain
 {
-	pub n: int = 0,
+	n: int = 0,
 
 	operator fn hash(self) -> u64
 	{
@@ -34,10 +34,10 @@ fn main() -> int
 {
 	let h = Holder { plain: Plain { n: 1 }, n: 2 };
 	h.hash();
-	printf("class value in a struct\n".ptr);
+	printf("hooked value in a struct\n".ptr);
 	let t = (Plain { n: 4 }, 5);
 	t.hash();
-	printf("class value in a tuple\n".ptr);
+	printf("hooked value in a tuple\n".ptr);
 	let m = Matcher { pattern: re"a+" };
 	m.hash();
 	printf("pattern in a struct\n".ptr);

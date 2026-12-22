@@ -1,0 +1,45 @@
+//! `for` over the iterators of another module, read from its library file.
+
+import anti.c;
+import anti.collection.{List, Map, Set};
+import matrix.flow_iterators_across_a_library_file_lib as lib;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
+
+fn main() -> int
+{
+	let sum = 0;
+	for x in (lib.Count { at: 0, end: 4 }) {
+		sum += x;
+	}
+	let room = lib.Room<int> { items: [1, 2, 3] };
+	for p in room {
+		*p *= 2;
+	}
+	let seen = 0;
+	for p in room {
+		seen = seen * 10 + *p;
+	}
+	printf("%d %d %d %d\n".ptr, sum as c.int, seen as c.int, lib.turns(lib.Count { at: 2, end: 9 }) as c.int,
+		lib.turns(room.iter()) as c.int);
+	let list = List<int> { };
+	let map = Map<int, int> { };
+	let set = Set<int> { };
+	for x in 1..4 {
+		list.push(x);
+		map.set(x, x * 10);
+		set.add(x % 2);
+	}
+	sum = 0;
+	for x in list {
+		sum += x;
+	}
+	for (k, v) in map {
+		sum += k + v;
+	}
+	for x in set {
+		sum += x * 100;
+	}
+	printf("%d\n".ptr, sum as c.int);
+	return 0;
+}

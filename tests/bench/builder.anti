@@ -10,7 +10,7 @@ extern fn printf(format: ?*byte, ...) -> c.int;
 
 fn main() -> int
 {
-	let b = text.Builder.new();
+	let b = text.Builder { };
 	let total = 0;
 	for r in 0..200 {
 		b.clear();

@@ -19,11 +19,6 @@ class Signatures
 		return 0;
 	}
 
-	operator fn value(self, n: int) -> int
-	{
-		return n;
-	}
-
 	operator fn iter(self) -> int
 	{
 		return 0;
@@ -37,13 +32,9 @@ class Signatures
 
 class Failing
 {
-	operator fn next(self) -> bool may fail
+	operator fn next(self) -> ?int may fail
 	{
 		fail "no next";
-	}
-
-	operator fn value(self)
-	{
 	}
 }
 
@@ -79,16 +70,13 @@ class Cells
 	}
 }
 
-class Steps
+struct Steps
 {
-	operator fn next(self) -> bool
-	{
-		return false;
-	}
+	left: int,
 
-	operator fn value(self) -> int
+	operator fn next(self) -> ?int
 	{
-		return 0;
+		return none;
 	}
 }
 
@@ -104,7 +92,7 @@ struct Plain
 
 fn steps() -> Steps
 {
-	return Steps { };
+	return Steps { left: 0 };
 }
 
 fn main() -> int

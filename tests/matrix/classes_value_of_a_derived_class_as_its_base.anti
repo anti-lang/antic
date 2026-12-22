@@ -1,4 +1,4 @@
-//! Values never convert. A `Circle` is no `Shape` by value.
+//! Values never convert. A `Circle` is no element of an array of `Shape`.
 
 class Shape
 {
@@ -10,13 +10,8 @@ class Circle inherits Shape
 	pub r: int = 0,
 }
 
-fn take(s: Shape) -> int
-{
-	return s.x;
-}
-
 fn main() -> int
 {
-	let c = Circle { };
-	return take(c);
+	let row: [1]Shape = [Circle { }];
+	return row[0].x;
 }

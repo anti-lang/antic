@@ -1,6 +1,6 @@
 //! [K-1] and [K-2]. A worker takes no value that another thread could reach at
 //! the same time: a `str`, a slice beside another parameter, a pointer, a
-//! function, a union, a class value, a handle, and what holds one of these.
+//! function, a union, a handle, and what holds one of these.
 
 import anti.collection.{List};
 import anti.lang;
@@ -37,8 +37,6 @@ worker fn beside(chunk: []int, k: int) -> int { return k; }
 worker fn raw(p: *int) -> int { return 0; }
 
 worker fn object(c: *Cell) -> int { return 0; }
-
-worker fn value(c: Cell) -> int { return 0; }
 
 worker fn function(f: fn(int) -> int) -> int { return 0; }
 

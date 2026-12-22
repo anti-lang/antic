@@ -130,11 +130,9 @@ pub class StackTrace
 	pub own frames: []RawFrame,
 	/// The frames with their names, once `symbolize` ran. The trace takes this
 	/// memory itself, so it never goes to the allocator of a trace that
-	/// `deserialize` made. `dup` leaves the copy without them, and it reads its
-	/// own.
+	/// `deserialize` made.
 	named: ?*FrameNames = none,
-	/// The bytes `text` gave, ended by a NUL. `dup` leaves the copy without
-	/// them, and it formats its own.
+	/// The bytes `text` gave, ended by a NUL.
 	text_cache: ?*byte = none,
 
 	/// The trace of the caller and the calls above it, without the `skip`
@@ -207,36 +205,6 @@ pub class StackTrace
 		return []Frame { ptr: list, len: self.frames.len };
 	}
 
-	/// A trace in `to` with frames of its own and without the text and the
-	/// names, as `dup` makes one.
-	concrete fn copy(self, to: *Object)
-	{
-		/* DESIGN: the text and the names have one owner, which frees them in
-		   `destruct`, so the copy starts without them and forms its own. The
-		   frames go into memory of the copy, which its `own` field frees. The
-		   field is written through its address, since `=` to an `own` field
-		   would first delete the frames of this trace, whose address the
-		   copy holds until then. */
-		let made = to as? *StackTrace else { return; };
-		made.named = none;
-		made.text_cache = none;
-		let count = self.frames.len;
-		let list: ?*RawFrame = none;
-		if count > 0 {
-			let room = alloc(RawFrame, count) else {
-				anti_rt_out_of_memory_for(count, size_of(RawFrame));
-			};
-			let i = 0;
-			while i < count do {
-				room[i] = self.frames[i];
-				i += 1;
-			}
-			list = room;
-		}
-		let field = &made.frames;
-		*field = []RawFrame { ptr: list, len: count };
-	}
-
 	fn destruct(self)
 	{
 		free(self.text_cache);
@@ -271,12 +239,10 @@ pub class Error
 	},
 	/// The frames at the first `fail` when backtraces are on, or `none`.
 	own frames: ?*StackTrace = none,
-	/// The bytes `text` gave, ended by a NUL. `dup` leaves the copy without
-	/// them, and it formats its own.
+	/// The bytes `text` gave, ended by a NUL.
 	text_cache: ?*byte = none,
 	/// The bytes of `message` when the error owns them, ended by a NUL, or
-	/// `none`. `destruct` frees them, and `own_copied_text` gives the copy that
-	/// `dup` makes bytes of its own.
+	/// `none`. `destruct` frees them.
 	kept: ?*byte = none,
 
 	/// An error with a code and a message and no cause.
@@ -323,15 +289,6 @@ pub class Error
 		message.write(&out);
 		return Error.of_text(anti_rt_builder_take(&out));
 	}
-
-	/// An error that wraps the one below it and takes it over. The error a
-	/// handler binds moves here, and the handler deletes it no longer. It keeps
-	/// `message` as `new` does.
-	pub fn wrap(code: int, message: str, own cause: ?*Error) -> *Error
-	{
-		return alloc Error { code: code, message: message, cause: cause };
-	}
-
 	/// This error and every cause below it, in one text, and its trace.
 	///
 	/// Each error is `error N: message`, or the message alone when its code is
@@ -422,8 +379,8 @@ pub class Error
 	/// program.
 	pub fn keep(self, message: str)
 	{
-		/* DESIGN: public, since `NotOne` of `anti.collection` keeps its
-		   message through it. It frees nothing, so the bytes of `message`
+		/* DESIGN: public, for an error class whose `construct` forms its
+		   message. It frees nothing, so the bytes of `message`
 		   and of `text` that a program still holds stay valid. A second
 		   call would have to free them or leak them, so it stops the
 		   program instead, as `missing` does. */
@@ -440,9 +397,7 @@ pub class Error
 	{
 		/* DESIGN: private, so it has no entry in the table and no class below
 		   replaces it. `keep` is public and a class below may replace it, so
-		   `of_copy` and `own_copied_text` call this one: a copy of an error
-		   whose class keeps no text would borrow the bytes of the error it
-		   copies, which that error frees in `destruct`. */
+		   `of_copy` calls this one. */
 		let size = with_nul(message.len);
 		let room = alloc(byte, size) else {
 			anti_rt_out_of_memory(size);
@@ -451,24 +406,6 @@ pub class Error
 		room[end] = 0;
 		self.kept = room;
 		self.message = anti_rt_text_slice(room, message.len);
-	}
-
-	/// Give this copy of `from` bytes of its own when `from` owns those of its
-	/// message.
-	///
-	/// The copy that the compiler writes for `Error` ends with this call. It is
-	/// private, and the compiler calls it in every module.
-	fn own_copied_text(self, from: *Error)
-	{
-		/* DESIGN: the copy holds the addresses of the text and of the bytes
-		   of `from`, which `from` frees in `destruct`, so it starts without
-		   them and its `message` borrows the bytes of `from`. It takes bytes
-		   of its own here, so it keeps its text after `from` is deleted. */
-		self.text_cache = none;
-		self.kept = none;
-		if from.kept != none {
-			self.own_text(self.message);
-		}
 	}
 
 	fn destruct(self)

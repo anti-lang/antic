@@ -19,7 +19,7 @@ const TEXT: str = "hello, file\n";
 /// Print `label` and the code and the message of `e` on one line.
 fn failed(label: str, e: *lang.Error)
 {
-	let b = text.Builder.new();
+	let b = text.Builder { };
 	b.append(label);
 	b.append(": failed ");
 	json.write_int(e.code, &b);
@@ -31,7 +31,7 @@ fn failed(label: str, e: *lang.Error)
 /// Print `label` and `n` on one line.
 fn number(label: str, n: int)
 {
-	let b = text.Builder.new();
+	let b = text.Builder { };
 	b.append(label);
 	b.append(": ");
 	json.write_int(n, &b);

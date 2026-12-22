@@ -12,10 +12,10 @@ struct Point
 
 fn main() -> int
 {
-	let points = List<Point>.new();
+	let points = List<Point> { };
 	points.push(Point { x: 1, y: 2 });
 	io.println(points.to_text());
-	let counts = List<?int>.new();
+	let counts = List<?int> { };
 	counts.push(4);
 	io.println(counts.to_text());
 	return 0;

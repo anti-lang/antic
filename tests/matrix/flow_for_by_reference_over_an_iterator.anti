@@ -1,0 +1,20 @@
+//! `for x in &e` walks the elements of an array or a slice in place. An
+//! iterator says in the result of `next` whether it gives a pointer.
+
+struct Walk
+{
+	i: int,
+
+	operator fn next(self) -> ?int
+	{
+		return none;
+	}
+}
+
+fn main() -> int
+{
+	let w = Walk { i: 0 };
+	for x in &w {
+	}
+	return 0;
+}

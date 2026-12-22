@@ -7,8 +7,8 @@ import anti.lang;
 
 extern fn printf(format: ?*byte, ...) -> c.int;
 
-/// Print the names of the three innermost frames of `t`, and free it.
-fn report(own t: *lang.StackTrace)
+/// Print the names of the three innermost frames of `t`, and delete it.
+fn report(t: *lang.StackTrace)
 {
 	defer delete(t);
 	let named = t.symbolize();

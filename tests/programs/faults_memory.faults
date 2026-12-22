@@ -5,5 +5,3 @@
 # the object that anti_rt_dup copies the eighth.
 aligned_memory alloc:5:ENOMEM
 room_memory alloc:6:ENOMEM
-slice_memory alloc:7:ENOMEM
-object_memory alloc:8:ENOMEM

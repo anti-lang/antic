@@ -23,17 +23,17 @@ fn hidden() -> int
 	return HIDDEN * 10;
 }
 
-pub fn open_pick<T>(own a: T, own b: T) -> T
+pub fn open_pick<T>(a: T, b: T) -> T
 {
 	return hidden_pick(a, b);
 }
 
-pub fn near_pick<T>(own a: T, own b: T) -> T
+pub fn near_pick<T>(a: T, b: T) -> T
 {
 	return hidden_pick(b, a);
 }
 
-fn hidden_pick<T>(own a: T, own b: T) -> T
+fn hidden_pick<T>(a: T, b: T) -> T
 {
 	return a;
 }
@@ -215,9 +215,9 @@ pub class Account
 		return self.secret + Account.charge();
 	}
 
-	pub fn make(id: int) -> Account
+	pub fn make(id: int) -> *Account
 	{
-		return Account { id: id };
+		return alloc Account { id: id };
 	}
 
 	pub fn rate() -> int

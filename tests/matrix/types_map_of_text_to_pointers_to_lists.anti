@@ -1,0 +1,40 @@
+//! A `Map<str, *List<int>>` holds pointers to lists: `get` gives the pointer, a
+//! push through it reaches the list in the map, and the program deletes the
+//! lists it made.
+
+import anti.collection.{List, Map};
+import anti.io;
+import anti.text;
+
+fn say(s: str)
+{
+	io.println(s);
+	free(s.ptr);
+}
+
+fn main() -> int
+{
+	let groups = Map<str, *List<int>> { };
+	groups.set("even", alloc List<int> { });
+	groups.set("odd", alloc List<int> { });
+	for i in 0..7 {
+		let key = "odd";
+		if i % 2 == 0 {
+			key = "even";
+		}
+		if let l = groups.get(key) {
+			l.push(i);
+		}
+	}
+	for (k, v) in groups {
+		let sum = 0;
+		for x in v {
+			sum += x;
+		}
+		say(text.format(f"{k} {v.len()} {sum}"));
+	}
+	for v in groups.values() {
+		delete(v);
+	}
+	return 0;
+}

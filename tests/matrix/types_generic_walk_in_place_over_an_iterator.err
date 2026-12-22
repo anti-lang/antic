@@ -1,0 +1,1 @@
+types_generic_walk_in_place_over_an_iterator.anti:7:12: error: `for x in &e` walks an array or a slice, and `C` gives its elements through `operator fn next`

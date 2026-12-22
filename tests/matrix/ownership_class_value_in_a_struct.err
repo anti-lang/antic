@@ -1,0 +1,1 @@
+ownership_class_value_in_a_struct.anti:11:2: error: a struct holds no class value, and `Leaf` is one

@@ -1,8 +1,7 @@
-//! An `own` parameter beside a plain pointer to the same object. A plain
-//! pointer owns nothing, and no rule of the language keeps it from naming the
-//! object that the call takes over, so `adopt` writes the node through the
-//! plain pointer and reads it through the owner. The read gives the value of
-//! the last write, in every build.
+//! Two pointer parameters that name one object. No rule of the language keeps
+//! two pointers from naming the same object, so `adopt` writes the node through
+//! the one pointer and reads it through the other. It deletes the node after
+//! the read. The read gives the value of the last write, in every build.
 
 import anti.c;
 
@@ -15,7 +14,7 @@ class Node
 
 /// Write 1 through the owner and 2 through the plain pointer, then read the
 /// node through the owner and delete it.
-fn adopt(own n: *Node, plain: *Node) -> int
+fn adopt(n: *Node, plain: *Node) -> int
 {
 	n.v = 1;
 	plain.v = 2;

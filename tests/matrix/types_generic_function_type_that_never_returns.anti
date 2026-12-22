@@ -12,7 +12,7 @@ fn stop(code: int) -> never
 	exit(0);
 }
 
-fn run<T>(f: fn(T) -> never, own x: T) -> int
+fn run<T>(f: fn(T) -> never, x: T) -> int
 {
 	f(x);
 }

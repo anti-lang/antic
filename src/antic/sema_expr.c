@@ -455,21 +455,11 @@ bool sema_require(struct checker *c, struct expr *e, struct type *got,
     if (sema_is_error(got) || sema_is_error(expected)) {
         return !sema_is_error(got);
     }
-    /* A `lent` pointer of the result of `operator fn value`, or a tuple
-       that holds one, follows the rules of `*T` past the loop. */
-    if (types_holds_lent(got) || types_holds_lent(expected)) {
-        return sema_require(c, e, types_unlent_parts(c->types, got),
-                            types_unlent_parts(c->types, expected));
-    }
     if (got != expected &&
         (got->kind == TYPE_TUPLE || got->kind == TYPE_ARRAY) &&
         types_plain_parts(c->types, got) == expected) {
         refuse_unkept_parts(c, e);
         return false;
-    }
-    if (types_is_lent(got) || types_is_lent(expected)) {
-        return sema_require(c, e, types_unlent(c->types, got),
-                            types_unlent(c->types, expected));
     }
     if ((form = require_fn_form(c, e, got, expected)) >= 0) {
         return form == 1;
@@ -583,7 +573,6 @@ static struct type *check_unary(struct checker *c, struct expr *e,
 {
     struct expr *operand = e->as.unary.operand;
     struct type *t = NULL;
-    bool ending;
     bool checked = false;
 
     /* Unary `-` calls `neg` on a type that declares it, as the binary
@@ -693,8 +682,6 @@ static struct type *check_unary(struct checker *c, struct expr *e,
         }
         return sema_usable_pointer(c, operand, t)->element;
     case TOKEN_AMP:
-        ending = c->ending_object;
-        c->ending_object = false;
         t = sema_check_expr(c, operand, NULL);
         if (sema_is_error(t)) {
             return t;
@@ -710,9 +697,6 @@ static struct type *check_unary(struct checker *c, struct expr *e,
         }
         if (sema_bitfield_of(operand) != NULL) {
             sema_error_at(c, operand->pos, "a bitfield has no address");
-            return sema_builtin(c, TYPE_ERROR);
-        }
-        if (!ending && sema_refuse_count_write(c, operand, e->pos)) {
             return sema_builtin(c, TYPE_ERROR);
         }
         sema_mark_address_taken(operand);
@@ -837,9 +821,10 @@ static void watch_changes(struct checker *c, struct pos pos,
     }
 }
 
-/* DESIGN: an iteration binds its iterator to a hidden local and calls
-   `next` and `value` on that local by name, as the `while` form of the
-   same loop does. A collection gives a new iterator from `iter`, so every
+/* DESIGN: `for x in e` calls `iter` once where the type of e has the
+   hook, and then `next` until it gives `none`, by `S-20` of
+   docs/v2-spec.md. An iteration binds its iterator to a hidden local and
+   calls `next` on that local by name. A collection gives a new iterator from `iter`, so every
    loop starts at the beginning and nested loops each keep their own. An
    iterator that stands in a place is walked in that place through its
    address, so the loop advances it and the program reads it afterwards,
@@ -879,7 +864,7 @@ bool sema_iterate(struct checker *c, struct expr *e, struct type *t,
         }
         if (!sema_is_iterator(t)) {
             sema_error_at(c, e->pos, "`operator fn iter` gives `%s`, which "
-                          "has no `operator fn next` and `operator fn value`",
+                          "has no `operator fn next`",
                           sema_tn(t));
             *element = sema_builtin(c, TYPE_ERROR);
             return true;
@@ -894,8 +879,7 @@ bool sema_iterate(struct checker *c, struct expr *e, struct type *t,
         start->type = t;
         sema_mark_address_taken(e);
     }
-    if (!sema_hook_well_formed(sema_hook(t, LANG_HOOK_NEXT)) ||
-        !sema_hook_well_formed(sema_hook(t, LANG_HOOK_VALUE))) {
+    if (!sema_hook_well_formed(sema_hook(t, LANG_HOOK_NEXT))) {
         *element = sema_builtin(c, TYPE_ERROR);
         return true;
     }
@@ -903,91 +887,13 @@ bool sema_iterate(struct checker *c, struct expr *e, struct type *t,
     it->cursor = sema_declare(c, SYMBOL_LOCAL, &hidden_iterator, e->pos,
                               "`%.*s` is already declared");
     it->cursor->type = t;
-    it->advance = cursor_call(c, e->pos, LANG_HOOK_NEXT);
-    it->current = cursor_call(c, e->pos, LANG_HOOK_VALUE);
-    if (sema_is_error(sema_check_expr(c, it->advance, NULL))) {
-        *element = sema_builtin(c, TYPE_ERROR);
+    it->step = cursor_call(c, e->pos, LANG_HOOK_NEXT);
+    *element = sema_check_expr(c, it->step, NULL);
+    if (sema_is_error(*element)) {
         return true;
     }
-    *element = sema_check_expr(c, it->current, NULL);
-    /* DESIGN: a `value` that gives a `lent` pointer gives each element in
-       place. `for x in &e` binds the pointer, and `for x in e` and
-       `to_slice` take a copy of what it points at, so one iterator serves
-       both forms of a walk. */
-    if (types_is_lent(*element)) {
-        struct expr *copy = sema_new_node(c, EXPR_UNARY, e->pos);
-        copy->as.unary.op = TOKEN_STAR;
-        copy->as.unary.operand = it->current;
-        copy->type = (*element)->element;
-        it->place = it->current;
-        it->current = copy;
-        *element = copy->type;
-    }
-    /* DESIGN: a value that gives a tuple with lent parts, `(K, lent *V)`,
-       walks in place as well. `for x in &e` binds the tuple as it is, and
-       `for x in e` and `to_slice` a copy of every part, which the node
-       `*` over the tuple writes and no program can. */
-    if (types_holds_lent(*element)) {
-        struct expr *copy = sema_new_node(c, EXPR_UNARY, e->pos);
-        copy->as.unary.op = TOKEN_STAR;
-        copy->as.unary.operand = it->current;
-        copy->type = types_copy_of_parts(c->types, *element);
-        it->place = it->current;
-        it->current = copy;
-        *element = copy->type;
-    }
+    *element = types_without_none(c->types, *element);
     watch_changes(c, e->pos, it);
-    return true;
-}
-
-/* DESIGN: `it.to_slice()` collects an iterator into a new `[]T` of the
-   type its `value` gives, freed with `free(result.ptr)`. Every iterator
-   has it without generics, as `find_all` and `split` return iterators
-   that have it. A type that declares a function `to_slice` of its own
-   keeps it. The call is the iteration of a `for` whose body appends. */
-static bool check_collect(struct checker *c, struct expr *e)
-{
-    struct expr *callee = e->as.call.callee;
-    struct expr *base = callee->as.field.base;
-    struct type *t;
-    struct type *owner;
-    struct type *element = NULL;
-    struct iteration it;
-    struct scope scope;
-
-    if (e->as.call.arg_count != 0 ||
-        !sema_name_is(&callee->as.field.name, LANG_HOOK_TO_SLICE)) {
-        return false;
-    }
-    t = callee->as.field.checked ? base->type : sema_check_expr(c, base, NULL);
-    callee->as.field.checked = true;
-    owner = t;
-    if (owner->kind == TYPE_POINTER && !owner->nullable) {
-        owner = owner->element;
-    }
-    /* A `?*T` of an iterator is read through a pointer that may be
-       `none`, so `to_slice` gets the message of that rule, as a field
-       read through it does, by T276 of docs/audit/tests-findings.md. */
-    if (!sema_is_error(t) && t->kind == TYPE_POINTER && t->nullable &&
-        types_has_fields(t->element) &&
-        sema_method_symbol(c, t->element, &callee->as.field.name) == NULL &&
-        sema_is_iterator(types_without_none(c->types, t))) {
-        sema_error_may_be_none(c, base, t);
-        e->type = NULL;
-        return true;
-    }
-    if (sema_is_error(t) || !types_has_fields(owner) ||
-        sema_method_symbol(c, owner, &callee->as.field.name) != NULL ||
-        !sema_is_iterator(t)) {
-        return false;
-    }
-    memset(&it, 0, sizeof it);
-    sema_enter_scope(c, &scope);
-    sema_iterate(c, base, t, &it, &element);
-    sema_leave_scope(c, &scope);
-    e->kind = EXPR_COLLECT;
-    e->as.collect = it;
-    e->type = sema_is_error(element) ? NULL : types_slice(c->types, element);
     return true;
 }
 
@@ -1714,14 +1620,6 @@ static struct type *check_name(struct checker *c, struct expr *e)
         sema_refuse_type_args(c, e, &e->as.name);
         return sema_builtin(c, TYPE_ERROR);
     }
-    if (c->callee != e && sym->kind == SYMBOL_FN) {
-        char shown[128];
-        text_format(shown, sizeof shown, "%.*s", (int)e->as.name.length,
-                    e->as.name.text);
-        if (sema_refuse_own_value(c, e->pos, shown, sym, sym->type)) {
-            return sema_builtin(c, TYPE_ERROR);
-        }
-    }
     /* A local of another frame is a variable an anonymous function
        captures. */
     if ((sym->kind == SYMBOL_LOCAL || sym->kind == SYMBOL_PARAM) &&
@@ -1733,20 +1631,6 @@ static struct type *check_name(struct checker *c, struct expr *e)
                       "a variadic function has no function pointer "
                       "type");
         return sema_builtin(c, TYPE_ERROR);
-    }
-    if (sym->caught && sym->moved_into != NULL) {
-        sema_error_at(c, e->pos, "`%.*s` has moved into `%.*s` and is not "
-                      "named after it", (int)e->as.name.length,
-                      e->as.name.text, (int)sym->moved_into->name.length,
-                      sym->moved_into->name.text);
-        return sema_builtin(c, TYPE_ERROR);
-    }
-    /* A local declared inside the block of a `defer` lives in it
-       alone, so no exit of the function names it, by T201 of
-       docs/audit/tests-findings.md. */
-    if ((sym->kind == SYMBOL_LOCAL || sym->kind == SYMBOL_PARAM) &&
-        c->deferring > sym->deferring) {
-        sym->deferred = true;
     }
     if (sema_is_module_variable(sym) &&
         ((sym->type == NULL && sym->item != NULL &&
@@ -1930,130 +1814,46 @@ static struct type *check_struct_lit(struct checker *c, struct expr *e,
                : sema_builtin(c, TYPE_ERROR);
 }
 
-/* DESIGN: R083 of "Answers of 2026-10-18". A function deletes or
-   destroys only what it received as `own`. A parameter without `own`
-   belongs to the caller, as `p` and as `&p`. A part of any other value is
-   the business of its owner, whose `own` fields the program may end.
-   Returns whether the operand of e is refused. */
-static bool refuse_ending(struct checker *c, const struct expr *e,
-                          const char *what)
-{
-    const struct expr *place = e->as.object.operand;
-
-    if (place->kind == EXPR_UNARY && place->as.unary.op == TOKEN_AMP) {
-        place = place->as.unary.operand;
-    }
-    if (place->kind == EXPR_NAME && place->symbol != NULL &&
-        place->symbol->kind == SYMBOL_PARAM && !place->symbol->own_param) {
-        sema_error_at(c, place->pos, "`%.*s` belongs to the caller, so `%s` "
-                      "does not take it. Mark it `own` to take it over",
-                      (int)place->symbol->name.length,
-                      place->symbol->name.text, what);
-        return true;
-    }
-    return false;
-}
-
-/* DESIGN: `delete` runs the destruct chain and frees the object.
-   `dup(x)` of a value of a type parameter and `destroy(p)` of a name of a
-   pointer to one are the least of the two forms that step D12b of sprint
-   2 of v2 removes. The generic collections of `anti.collection` copy an
-   element and tear one down in place through them while a value may own
-   something, and nothing else takes either form. */
-/* The place a `delete` of the error a handler binds moves it into, which
-   the messages of sema_move_caught name. */
-static const struct symbol delete_symbol = {.name = {"delete", 6}};
-
+/* DESIGN: `delete` runs the destruct chain and frees the object. The error
+   a handler binds is deleted by the handler at every exit, by `E-7` of
+   docs/v2-spec.md, so a `delete` of it would be the second. */
 static struct type *check_object(struct checker *c, struct expr *e)
 {
-    struct type *t;
-    bool stray;
-    const char *what = e->as.object.op == TOKEN_DUP      ? "dup"
-                       : e->as.object.op == TOKEN_DELETE ? "delete"
-                                                         : "destroy";
-    bool was = c->ending_object;
-    c->ending_object = e->as.object.op == TOKEN_DELETE &&
-                       e->as.object.operand->kind == EXPR_UNARY &&
-                       e->as.object.operand->as.unary.op == TOKEN_AMP;
-    t = sema_check_expr(c, e->as.object.operand, NULL);
-    c->ending_object = was;
+    const struct expr *operand = e->as.object.operand;
+    struct type *t = sema_check_expr(c, e->as.object.operand, NULL);
+
     if (sema_is_error(t)) {
         return t;
     }
-    /* `dup(x)` copies the value of a type parameter. A copy of the
-       generic copies a class value with its copy, an owning struct part
-       by part and a pointer by its address. */
-    stray = e->as.object.from != NULL &&
-            !ast_object_takes_from(e->as.object.op);
-    if (stray) {
-        sema_error_at(c, e->as.object.from->pos, "`%s` takes 1 argument, "
-                      "found 2", what);
-        return sema_builtin(c, TYPE_ERROR);
-    }
-    if (e->as.object.op == TOKEN_DUP) {
-        if (t->kind != TYPE_PARAM) {
-            sema_error_at(c, e->pos, "`dup` copies a value of a type "
-                          "parameter alone");
-            return sema_builtin(c, TYPE_ERROR);
-        }
-        return t;
-    }
-    if (e->as.object.op == TOKEN_DESTROY &&
-        (t->kind != TYPE_POINTER || t->element->kind != TYPE_PARAM)) {
-        sema_error_at(c, e->pos, "`destroy` takes a pointer to a type "
-                      "parameter alone");
-        return sema_builtin(c, TYPE_ERROR);
-    }
-    if (e->as.object.op == TOKEN_DESTROY &&
-        e->as.object.operand->kind != EXPR_NAME) {
-        sema_error_at(c, e->as.object.operand->pos, "`destroy` takes the "
-                      "pointer by its name");
-        return sema_builtin(c, TYPE_ERROR);
-    }
-    if (e->as.object.from != NULL && !sema_check_object_from(c, e, what)) {
+    if (e->as.object.from != NULL && !sema_check_object_from(c, e, "delete")) {
         return sema_builtin(c, TYPE_ERROR);
     }
     /* `delete` reads the table of the object, so it needs a pointer the
        program has checked. A `?T` of a value that may be `none` has had
        its one message. */
     if (types_is_nullable(t) && t->kind == TYPE_OPTIONAL) {
-        sema_error_may_be_none(c, e->as.object.operand, t);
+        sema_error_may_be_none(c, operand, t);
         return sema_builtin(c, TYPE_ERROR);
     }
-    t = sema_usable_pointer(c, e->as.object.operand, t);
-    /* DESIGN: `delete(e)` of the error a handler binds ends the
-       handler's copy, as a move into an `own` parameter does, so the
-       delete that every exit of the handler runs passes over it. It is
-       refused where that move is, and the error is not named after it,
-       by T207 of docs/audit/tests-findings.md. */
-    if (e->as.object.op == TOKEN_DELETE &&
-        e->as.object.operand->kind == EXPR_NAME &&
-        e->as.object.operand->symbol != NULL &&
-        e->as.object.operand->symbol->caught &&
-        !sema_move_caught(c, &delete_symbol, e->as.object.operand)) {
+    t = sema_usable_pointer(c, operand, t);
+    if (operand->kind == EXPR_NAME && operand->symbol != NULL &&
+        operand->symbol->caught) {
+        sema_error_at(c, operand->pos, "the handler deletes `%.*s` itself",
+                      (int)operand->as.name.length, operand->as.name.text);
         return sema_builtin(c, TYPE_ERROR);
-    }
-    /* `destroy(p)` tears down the value that p points at in place. In
-       a copy of the generic a class value runs its teardown, an owning
-       struct or tuple goes part by part, and a value that owns nothing
-       is left alone. */
-    if (e->as.object.op == TOKEN_DESTROY) {
-        return refuse_ending(c, e, what) ? sema_builtin(c, TYPE_ERROR)
-                                         : sema_builtin(c, TYPE_VOID);
     }
     if (t->kind != TYPE_POINTER || (t->element->kind != TYPE_CLASS &&
                                     t->element->kind != TYPE_INTERFACE)) {
-        sema_error_at(c, e->as.object.operand->pos,
-                      "`%s` needs a class pointer, found `%s`", what,
-                      sema_tn(t));
+        sema_error_at(c, operand->pos,
+                      "`delete` needs a class pointer, found `%s`", sema_tn(t));
         return sema_builtin(c, TYPE_ERROR);
     }
-    return refuse_ending(c, e, what) ? sema_builtin(c, TYPE_ERROR)
-                                     : sema_builtin(c, TYPE_VOID);
+    return sema_builtin(c, TYPE_VOID);
 }
 
+/* placed says whether e stands where a class value is made. */
 static struct type *check_expr_inner(struct checker *c, struct expr *e,
-                                     struct type *expected)
+                                     struct type *expected, bool placed)
 {
     struct type *t;
     size_t i;
@@ -2124,12 +1924,7 @@ static struct type *check_expr_inner(struct checker *c, struct expr *e,
     case EXPR_CAST:
         return check_cast(c, e);
     case EXPR_CALL:
-        if (e->as.call.callee->kind == EXPR_FIELD && check_collect(c, e)) {
-            return e->type != NULL ? e->type : sema_builtin(c, TYPE_ERROR);
-        }
         return sema_check_call(c, e, expected);
-    case EXPR_COLLECT:
-        return e->type != NULL ? e->type : sema_builtin(c, TYPE_ERROR);
     case EXPR_HERE:
         t = sema_location_type(c, e->pos);
         return t != NULL ? t : sema_builtin(c, TYPE_ERROR);
@@ -2200,27 +1995,23 @@ static struct type *check_expr_inner(struct checker *c, struct expr *e,
         bool ok = true;
         for (i = 0; i < e->as.array_lit.count; i++) {
             struct expr *item = e->as.array_lit.elements[i];
-            struct type *it = sema_check_expr(c, item, element);
+            struct type *it;
+            if (placed) {
+                sema_place_class(c, item);
+            }
+            it = sema_check_expr(c, item, element);
             if (element == NULL) {
                 element = it;
             } else {
                 ok = sema_require(c, item, it, element) && ok;
             }
-            /* DESIGN: an owning local moves into an array literal, as
-               into a tuple, by R079 of "Rules of 2026-10-13". */
-            if (!sema_literal_moves(item)) {
-                sema_refuse_owned_copy(c, item, it);
-            }
+            sema_refuse_escaping_error(c, item);
+            sema_refuse_class_copy(c, item, it);
         }
         if (!ok || sema_is_error(element)) {
             return sema_builtin(c, TYPE_ERROR);
         }
-        t = types_array(c->types, element, e->as.array_lit.count);
-        for (i = 0; i < e->as.array_lit.count; i++) {
-            sema_move_into_literal(c, e->as.array_lit.elements[i],
-                                   sema_tn(t));
-        }
-        return t;
+        return types_array(c->types, element, e->as.array_lit.count);
     }
     /* `(a, b)` builds a tuple of the types of its elements. A context
        that names a tuple of the same count gives each element its type.
@@ -2259,31 +2050,33 @@ static struct type *check_expr_inner(struct checker *c, struct expr *e,
                 ok = sema_require(c, item, elements[i], element) && ok;
                 elements[i] = element;
             }
-            if (!sema_literal_moves(item)) {
-                sema_refuse_owned_copy(c, item, elements[i]);
+            sema_refuse_escaping_error(c, item);
+            if (sema_refuse_class_part(c, item->pos, "a tuple", elements[i])) {
+                elements[i] = sema_builtin(c, TYPE_ERROR);
             }
             ok = ok && !sema_is_error(elements[i]);
         }
         if (!ok) {
             return sema_builtin(c, TYPE_ERROR);
         }
-        t = types_tuple(c->types, elements, e->as.tuple.count);
-        for (i = 0; i < e->as.tuple.count; i++) {
-            sema_move_into_literal(c, e->as.tuple.elements[i], sema_tn(t));
-        }
-        return t;
+        return types_tuple(c->types, elements, e->as.tuple.count);
     }
     case EXPR_ARRAY_REPEAT: {
         struct type *element = expected != NULL && expected->kind == TYPE_ARRAY
                                    ? expected->element
                                    : NULL;
+        if (placed) {
+            sema_place_class(c, e->as.array_repeat.value);
+        }
         t = sema_check_expr(c, e->as.array_repeat.value, element);
-        /* The repeat form writes one value into every element, which
-           gives what it owns one owner per element. */
-        if (!sema_is_error(t) && sema_type_owns(t)) {
-            sema_error_at(c, e->as.array_repeat.value->pos, "`%s` %s, and "
-                          "the repeat form copies one value into every "
-                          "element", sema_tn(t), sema_owns_phrase(t));
+        /* DESIGN: the repeat form writes one value and copies its bytes into
+           every other element, so a class with a teardown is refused. Step
+           D13 of sprint 2 of v2 makes each element in place, by `M-3`. */
+        sema_refuse_class_copy(c, e->as.array_repeat.value, t);
+        if (!sema_is_error(t) && sema_needs_teardown(t)) {
+            sema_error_at(c, e->as.array_repeat.value->pos, "`%s` has a "
+                          "teardown, and the repeat form copies one value "
+                          "into every element", sema_tn(t));
         }
         /* The value takes the element type of its context, as each
            value of `[a, b]` does: a T where a `?T` is expected, or a
@@ -2300,6 +2093,7 @@ static struct type *check_expr_inner(struct checker *c, struct expr *e,
         /* DESIGN: `alloc T { ... }` allocates one object and writes the
            literal into it, so its type is the type of the literal. */
         if (e->as.alloc.value != NULL) {
+            sema_place_class(c, e->as.alloc.value);
             /* `alloc T(args)` puts the object on the heap and runs its
                `construct` with the arguments. */
             if (e->as.alloc.value->kind == EXPR_CALL) {
@@ -2414,11 +2208,18 @@ struct type *sema_check_expr(struct checker *c, struct expr *e,
                              struct type *expected)
 {
     struct type *t;
+    bool placed = c->placed == e;
 
     if (e->prechecked) {
         return e->type;
     }
-    t = check_expr_inner(c, e, value_expected(e, expected));
+    t = check_expr_inner(c, e, value_expected(e, expected), placed);
+    if (!placed && !sema_is_error(t) && t->kind == TYPE_CLASS &&
+        (e->kind == EXPR_STRUCT_LIT || e->kind == EXPR_CALL)) {
+        sema_error_at(c, e->pos, "a class value is made in a `let`, a field, "
+                      "an element or by `alloc`");
+        t = sema_builtin(c, TYPE_ERROR);
+    }
     if (e->tried.line != 0 && !sema_is_error(t)) {
         t = refuse_tried(c, e, t);
     }

@@ -24,7 +24,7 @@ const TEXT: str = "hello, file\n";
 /// Print `label` and `n` on one line.
 fn number(label: str, n: int)
 {
-	let b = text.Builder.new();
+	let b = text.Builder { };
 	b.append(label);
 	b.append(" ");
 	json.write_int(n, &b);
@@ -71,7 +71,7 @@ fn print_file(path: str) may fail
 	let f = try fs.open(path);
 	defer fs.close(f) catch fatal;
 	let room: [4]byte = [0; 4];
-	let seen = text.Builder.new();
+	let seen = text.Builder { };
 	let count = try fs.read(f, room[0..4]);
 	while count > 0 do {
 		for i in 0..count {

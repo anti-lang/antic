@@ -12,8 +12,8 @@ fn say(s: lang.Format)
 
 fn main() -> int
 {
-	let a = random.Random.new(42);
-	let b = random.Random.new(42);
+	let a = random.Random(42);
+	let b = random.Random(42);
 	let same = true;
 	let in_range = true;
 	let first = a.between(1, 6);

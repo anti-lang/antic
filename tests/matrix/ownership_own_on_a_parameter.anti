@@ -1,0 +1,16 @@
+//! `own` stands on a field of a class alone, so a parameter takes none.
+
+class Leaf
+{
+	n: int = 0,
+}
+
+fn end(own p: *Leaf)
+{
+	delete(p);
+}
+
+fn main() -> int
+{
+	return 0;
+}

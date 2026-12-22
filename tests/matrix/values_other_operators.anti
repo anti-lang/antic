@@ -95,7 +95,8 @@ fn equality(zero: int)
 		Pk { a: 1, b: -2 } != Pk { a: 1, b: -2 });
 	show("tuple", (a, true) == (1, true), (a, true) != (1, true));
 	show("fixed array", row == [1, 2, 3], row != [1, 2, 3]);
-	show("class", counter == Counter { n: 1 }, counter != Counter { n: 1 });
+	let one = Counter { n: 1 };
+	show("class", counter == one, counter != one);
 }
 
 fn order(zero: int)

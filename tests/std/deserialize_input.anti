@@ -39,7 +39,7 @@ class Named
 /// Read input and print the text of the object it gives, or `refused`.
 fn read(c: *text.Builder, input: str)
 {
-	let arena = mem.ArenaAllocator.new(mem.LibcAllocator.shared(), 1024);
+	let arena = mem.ArenaAllocator(mem.LibcAllocator.shared(), 1024);
 	let back = Object.deserialize(input, &arena);
 	if back == none {
 		io.println("refused");
@@ -56,7 +56,7 @@ fn read(c: *text.Builder, input: str)
 /// the bytes after, which need not be valid UTF-8.
 fn named(c: *text.Builder, before: str, b: byte, after: str)
 {
-	let t = text.Builder.new();
+	let t = text.Builder { };
 	t.append("{\"type\":\"Named\",\"name\":\"");
 	t.append(before);
 	t.append_byte(b);
@@ -72,14 +72,14 @@ fn cut(whole: str)
 	let accepted = 0;
 	let n = 0;
 	while n < whole.len do {
-		let arena = mem.ArenaAllocator.new(mem.LibcAllocator.shared(), 1024);
+		let arena = mem.ArenaAllocator(mem.LibcAllocator.shared(), 1024);
 		if Object.deserialize(text.slice(whole, 0, n), &arena) != none {
 			accepted += 1;
 		}
 		arena.free_all();
 		n += 1;
 	}
-	let b = text.Builder.new();
+	let b = text.Builder { };
 	b.append("cut ");
 	b.append_int(whole.len);
 	b.append(" accepted ");
@@ -89,7 +89,7 @@ fn cut(whole: str)
 
 fn main() -> int
 {
-	let c = text.Builder.new();
+	let c = text.Builder { };
 
 	// Integers.
 	read(&c, "{\"type\":\"Numbers\",\"n\":+5}");
@@ -143,7 +143,7 @@ fn main() -> int
 		at: Point { x: 1, y: 2 }, size: 42,
 		label: "a\u{e9}\"b"
 	};
-	let whole = text.Builder.new();
+	let whole = text.Builder { };
 	d.serialize(&whole);
 	read(&c, whole.text());
 	cut(whole.text());

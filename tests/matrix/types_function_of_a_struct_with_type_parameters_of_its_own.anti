@@ -4,7 +4,7 @@ struct Box
 {
 	n: int,
 
-	fn keep<U>(self, own u: U) -> U
+	fn keep<U>(self, u: U) -> U
 	{
 		return u;
 	}

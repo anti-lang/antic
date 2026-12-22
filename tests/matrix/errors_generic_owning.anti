@@ -28,7 +28,7 @@ class Node
 	}
 }
 
-fn give<T>(ok: bool, own v: T) -> T may fail
+fn give<T>(ok: bool, v: T) -> T may fail
 {
 	if !ok {
 		fail "nothing given";
@@ -41,7 +41,7 @@ fn alive() -> int
 	return live;
 }
 
-fn settle<T>(ok: bool, own a: T) -> ?T
+fn settle<T>(ok: bool, a: T) -> ?T
 {
 	let got = give<T>(ok, a) catch {
 		return none;
@@ -49,7 +49,7 @@ fn settle<T>(ok: bool, own a: T) -> ?T
 	return got;
 }
 
-fn forward<T>(ok: bool, own v: T) -> T may fail
+fn forward<T>(ok: bool, v: T) -> T may fail
 {
 	let got = try give<T>(ok, v);
 	return got;

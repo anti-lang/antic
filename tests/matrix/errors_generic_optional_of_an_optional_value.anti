@@ -7,7 +7,7 @@ import anti.c;
 
 extern fn printf(format: ?*byte, ...) -> c.int;
 
-fn maybe<T>(k: int, own v: T) -> ?T
+fn maybe<T>(k: int, v: T) -> ?T
 {
 	if k == 1 {
 		return none;
@@ -15,7 +15,7 @@ fn maybe<T>(k: int, own v: T) -> ?T
 	return v;
 }
 
-fn chosen<T>(k: int, own a: T, own b: T) -> T
+fn chosen<T>(k: int, a: T, b: T) -> T
 {
 	let o = maybe<T>(k, a);
 	return o ?? b;

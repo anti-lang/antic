@@ -23,7 +23,7 @@ fn by_struct<T: lang.SourceLocation>(a: T)
 {
 }
 
-fn walk<T: value>(x: T)
+fn walk<T: eq>(x: T)
 {
 	for e in x {
 	}

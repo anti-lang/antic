@@ -45,6 +45,7 @@ fn main() -> int
 	for i in 0..all.count {
 		printf("ticket %lld %lld\n".ptr, all.items[i].slot, all.items[i].turn);
 	}
+	delete(all);
 
 	let points = Shelf<Point> { items: [Point { x: 0, y: 0 }; 4] };
 	let p = points.put(Point { x: 1, y: 2 });

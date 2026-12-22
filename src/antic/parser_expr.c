@@ -237,7 +237,6 @@ static struct expr *anonymous_fn(struct parser *p, const struct token *at)
     while (!parser_check(p, TOKEN_RPAREN)) {
         struct param param;
         memset(&param, 0, sizeof param);
-        parser_keep_own_marks(p, &param.keep, &param.owned);
         parser_fn_param_marks(p, &param.keep);
         param.pos = parser_pos_of(parser_peek(p));
         if (!parser_expect_declared(p, &param.name) ||
@@ -510,11 +509,8 @@ static struct expr *primary(struct parser *p)
         }
         parser_accept(p, TOKEN_COMMA);
         return parser_expect(p, TOKEN_RPAREN) ? e : NULL;
-    case TOKEN_DUP:
     case TOKEN_DELETE:
-    case TOKEN_DESTROY:
         e = parser_new_expr(p, EXPR_OBJECT, t);
-        e->as.object.op = t->kind;
         parser_next(p);
         if (!parser_expect(p, TOKEN_LPAREN) ||
             (e->as.object.operand = parser_expression(p)) == NULL) {

@@ -1,18 +1,18 @@
-//! A class whose fields take defaults that hold a class value or a function: a
-//! `?T` of a class value with the default `none` and with a handle, a struct of
-//! a class value and bitfields, and a function.
+//! A class whose fields take defaults that hold a struct or a function: a `?T`
+//! of a struct with the default `none` and with a handle, a struct of a struct
+//! and bitfields, and a function.
 
-/// A class value that a field may hold.
-pub class Handle
+/// A struct that a field may hold.
+pub struct Handle
 {
 	/// The number the handle holds.
-	pub n: int = 0,
+	n: int = 0,
 }
 
-/// A struct that holds a class value beside bitfields split in two units.
+/// A struct that holds a struct beside bitfields split in two units.
 pub struct Packed
 {
-	/// The class value.
+	/// The struct.
 	h: Handle,
 	/// Three bits of the first unit.
 	low: u8 : 3,
@@ -36,7 +36,7 @@ pub class Base
 	pub held: ?Handle = none,
 	/// A handle that is there from the start.
 	pub given: ?Handle = Handle { n: 7 },
-	/// A struct of a class value and bitfields.
+	/// A struct of a struct and bitfields.
 	pub packed: Packed = Packed { h: Handle { n: 4 }, low: 3, high: 5 },
 	/// A function the class owns.
 	pub f: fn(int) -> int = twice,

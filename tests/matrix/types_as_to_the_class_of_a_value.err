@@ -1,0 +1,1 @@
+types_as_to_the_class_of_a_value.anti:13:10: error: a class value cannot be copied, pass `&x`

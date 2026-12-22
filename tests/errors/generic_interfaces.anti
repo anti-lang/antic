@@ -1,0 +1,44 @@
+//! The refusals of a generic interface as a constraint: one named without its
+//! type arguments, a pointer to a class that gives another type than the
+//! constraint names, one to a class that lacks the interface, and an `int`.
+
+interface Source<T>
+{
+	fn give(self) -> T;
+}
+
+class Steps<T> implements Source<T>
+{
+	pub at: T,
+
+	pub fn give(self) -> T
+	{
+		return self.at;
+	}
+}
+
+class Plain
+{
+	pub n: int = 0,
+}
+
+fn total<C: Source<int>>(c: C) -> int
+{
+	return c.give();
+}
+
+fn bare<C: Source>(c: C)
+{
+}
+
+fn main() -> int
+{
+	let ints = Steps<int> { at: 1 };
+	let floats = Steps<f64> { at: 1.0 };
+	let plain = Plain { };
+	let n = total(&ints);
+	let m = total(&floats);
+	let k = total(&plain);
+	let o = total(3);
+	return n + m + k + o;
+}

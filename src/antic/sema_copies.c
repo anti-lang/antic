@@ -802,9 +802,7 @@ static void xiter(struct clone *cl, struct iteration *n,
 {
     n->cursor = xsym(cl, it->cursor);
     n->start = xe(cl, it->start);
-    n->advance = xe(cl, it->advance);
-    n->current = xe(cl, it->current);
-    n->place = xe(cl, it->place);
+    n->step = xe(cl, it->step);
     n->changed = xe(cl, it->changed);
     n->change_file = xe(cl, it->change_file);
     n->change_file_length = xe(cl, it->change_file_length);
@@ -954,6 +952,16 @@ static void constraint_call(struct clone *cl, struct expr *n,
     if (got == NULL || sema_is_error(got)) {
         return;
     }
+    /* `x: *T` whose `T` is a pointer holds a pointer to one. */
+    while (got->kind == TYPE_POINTER && got->element->kind == TYPE_POINTER) {
+        struct expr *inner = sema_new_node(c, EXPR_UNARY, value->pos);
+        inner->as.unary.op = TOKEN_STAR;
+        inner->as.unary.operand = value;
+        inner->type = got->element;
+        got = inner->type;
+        value = inner;
+        n->as.call.args[0] = value;
+    }
     s = got->kind == TYPE_POINTER ? got->element : got;
     f.name = e->as.call.entry;
     m = sema_implementation(s, &f);
@@ -1054,6 +1062,9 @@ static void xcall(struct clone *cl, struct expr *n, const struct expr *e)
             n->type = sema_builtin(cl->k->c, TYPE_U64);
             return;
         }
+        /* The hash of a `T` stays the hash, whatever function of the name
+           the type of the argument declares. */
+        n->as.call.hashes = is_param(e->as.call.callee->as.field.base->type);
         reread(cl, n, n->as.call.callee->as.field.base, NULL);
     } else {
         n->as.call.hash_calls =
@@ -1204,9 +1215,6 @@ static struct expr *xe(struct clone *cl, struct expr *e)
     case EXPR_FORMAT:
         xformat(cl, n, e);
         break;
-    case EXPR_COLLECT:
-        xiter(cl, &n->as.collect, &e->as.collect);
-        break;
     case EXPR_FN:
         n->as.fn = xi(cl, e->as.fn);
         break;
@@ -1255,9 +1263,7 @@ static void xassign(struct clone *cl, struct stmt *n, const struct stmt *s)
 static void redirect_iter(struct clone *cl, const struct iteration *it)
 {
     redirect(cl, it->start);
-    redirect(cl, it->advance);
-    redirect(cl, it->current);
-    redirect(cl, it->place);
+    redirect(cl, it->step);
     redirect(cl, it->changed);
     redirect(cl, it->change_file);
     redirect(cl, it->change_file_length);

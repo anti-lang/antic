@@ -1,13 +1,13 @@
-//! A generic class with an `operator fn hash` has the hook in every copy,
+//! A generic struct with an `operator fn hash` has the hook in every copy,
 //! `Box<int>` and the `Box<Box<int>>` that nests it alike.
 
 import anti.c;
 
 extern fn printf(format: ?*byte, ...) -> c.int;
 
-class Box<T>
+struct Box<T>
 {
-	pub v: T,
+	v: T,
 
 	operator fn hash(self) -> u64
 	{

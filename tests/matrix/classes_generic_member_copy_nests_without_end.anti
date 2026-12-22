@@ -1,12 +1,12 @@
-//! A function of a generic class that calls itself on a copy of the class with
-//! a wider type argument has no last copy. The function has no type parameter
-//! of its own, so the message stands at its name.
+//! A function of a generic struct that calls itself on a copy of the struct
+//! with a wider type argument has no last copy. The function has no type
+//! parameter of its own, so the message stands at its name.
 
-class Wrap<T>
+struct Wrap<T>
 {
-	pub n: int = 0,
+	n: int,
 
-	pub fn deeper(self, n: int) -> int
+	fn deeper(self, n: int) -> int
 	{
 		if n == 0 {
 			return 0;

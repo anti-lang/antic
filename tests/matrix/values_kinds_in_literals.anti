@@ -288,7 +288,7 @@ fn array_on_interface()
 
 fn array_on_generic<T>(a: T, b: T, read: fn(T) -> int)
 {
-	let xs: [2]T = [dup(a), dup(b)];
+	let xs: [2]T = [a, b];
 	printf("array generic %lld %lld\n".ptr, read(xs[0]), read(xs[1]));
 }
 
@@ -517,8 +517,8 @@ fn array_repeat_on_interface()
 
 fn array_repeat_on_generic<T>(a: T, b: T, read: fn(T) -> int)
 {
-	let xs: [3]T = [dup(a); 3];
-	let ys: [2]T = [dup(b); 2];
+	let xs: [3]T = [a; 3];
+	let ys: [2]T = [b; 2];
 	printf("array_repeat generic %lld %lld\n".ptr, read(xs[2]), read(ys[0]));
 }
 
@@ -741,7 +741,7 @@ fn slice_literal_on_interface()
 
 fn slice_literal_on_generic<T>(a: T, b: T, read: fn(T) -> int)
 {
-	let xs: [2]T = [dup(a), dup(b)];
+	let xs: [2]T = [a, b];
 	let s = []T { ptr: &xs[0], len: 2 };
 	printf("slice_literal generic %lld %lld\n".ptr, read(s[0]), read(s[1]));
 }
@@ -947,13 +947,6 @@ fn tuple_element_on_enum()
 	printf("tuple_element enum %lld %lld\n".ptr, t.0 as int, u.1 as int);
 }
 
-fn tuple_element_on_class()
-{
-	let t: (Counter, int) = (Counter { n: 5 }, 7);
-	let u: (int, Counter) = (7, Counter { n: 6 });
-	printf("tuple_element class %lld %lld\n".ptr, t.0.n, u.1.n);
-}
-
 fn tuple_element_on_interface()
 {
 	let one = One { };
@@ -965,8 +958,8 @@ fn tuple_element_on_interface()
 
 fn tuple_element_on_generic<T>(a: T, b: T, read: fn(T) -> int)
 {
-	let t: (T, int) = (dup(a), 7);
-	let u: (int, T) = (7, dup(b));
+	let t: (T, int) = (a, 7);
+	let u: (int, T) = (7, b);
 	printf("tuple_element generic %lld %lld\n".ptr, read(t.0), read(u.1));
 }
 
@@ -1093,7 +1086,6 @@ fn main() -> int
 	tuple_element_on_packed_struct();
 	tuple_element_on_union();
 	tuple_element_on_enum();
-	tuple_element_on_class();
 	tuple_element_on_interface();
 	tuple_element_on_generic<int>(11, 22, same);
 	return 0;

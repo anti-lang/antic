@@ -1,6 +1,6 @@
 //! An interface as the constraint of a type parameter: a generic function over
-//! a slice of class values calls its function, for two classes that implement
-//! it.
+//! a slice of pointers to objects calls its function, for two classes that
+//! implement it.
 
 import anti.io;
 import anti.lang;
@@ -47,8 +47,11 @@ fn total<T: Shape>(xs: []T) -> f64
 
 fn main() -> int
 {
-	let sq: [2]Square = [Square { side: 2.0 }, Square { side: 3.0 }];
-	let st: [3]Strip = [Strip { w: 1.0, h: 0.5 }; 3];
+	let a = Square { side: 2.0 };
+	let b = Square { side: 3.0 };
+	let c = Strip { w: 1.0, h: 0.5 };
+	let sq: [2]*Square = [&a, &b];
+	let st: [3]*Strip = [&c; 3];
 	say(f"{total(sq[0..2])} {total(st[0..3])}");
 	return 0;
 }

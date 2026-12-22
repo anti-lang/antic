@@ -44,9 +44,10 @@ fn main() -> int
 	try_bytes("[\u{e9}-\u{ea}]", "a");
 	let lines = regex.compile("(*CRLF)x*") catch fatal;
 	let found = regex.find_all("a\r\nb", lines) catch fatal;
-	let all = found.to_slice();
-	let count = all.len;
-	free(all.ptr);
+	let count = 0;
+	for m in found {
+		count += 1;
+	}
 	printf("crlf %d\n".ptr, count as c.int);
 	let named = regex.compile("(?J)(?<n>a)|(?<n>b)") catch fatal;
 	let m = regex.matches("b", named) catch fatal else {

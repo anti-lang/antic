@@ -1,0 +1,20 @@
+//! `operator fn next` of a struct that gives a `bool`, and a `for` over it. The
+//! hook gives `?T` or `?*T`, and the declaration gets the one message.
+
+struct Walk
+{
+	i: int,
+
+	operator fn next(self) -> bool
+	{
+		return false;
+	}
+}
+
+fn main() -> int
+{
+	let w = Walk { i: 0 };
+	for x in w {
+	}
+	return 0;
+}

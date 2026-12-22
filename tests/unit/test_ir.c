@@ -395,7 +395,6 @@ static void param_facts(void)
         ir_param_add(f, IR_PTR, IR_NO_AGG);
         f->params[0].nonnull = true;
         f->params[0].deref_size = ir_sym_size_of(&m, ir_scalar(IR_I64));
-        f->params[0].own = true;
         ir_param_add(f, IR_I64, IR_NO_AGG);
         b0 = ir_block_add(f);
         ir_ret(f, b0, IR_I8, ir_int_op(IR_I8, 0));
@@ -404,7 +403,7 @@ static void param_facts(void)
             CHECK(strstr(text_cstr(&out),
                          "extern fn grab() -> ptr allocates\n") != NULL);
             CHECK(strstr(text_cstr(&out),
-                         "fn main.f(%0: ptr nonnull deref(size_of i64) own, "
+                         "fn main.f(%0: ptr nonnull deref(size_of i64), "
                          "%1: i64) -> i8 signext {") != NULL);
             text_free(&out);
             verified(&m, "");
@@ -412,7 +411,6 @@ static void param_facts(void)
             grab->result_ext = IR_EXT_ZERO;
             f->allocates = true;
             f->params[0].nonnull = false;
-            f->params[1].own = true;
             f->params[1].nonnull = true;
             f->params[1].deref_size = (uint32_t)m.sym_count;
             verified(&m, "grab: the result is ptr and has an extension\n"
@@ -945,12 +943,12 @@ static void verifier_sides(void)
     b0->insts[0].c.as.temp = 99;
     ir_ret(f, b0, IR_VOID, ir_int_op(IR_I64, 0));
 
-    /* A range on a void result, an owning integer and an integer that is
-       dereferenceable. */
+    /* A range on a void result, and two integers with a fact of a
+       pointer. */
     f = ir_function_add(&m, "main", "facts", IR_VOID, IR_NO_AGG);
     f->result_range = true;
     ir_param_add(f, IR_I64, IR_NO_AGG);
-    f->params[0].own = true;
+    f->params[0].nonnull = true;
     ir_param_add(f, IR_I64, IR_NO_AGG);
     f->params[1].deref_size = ir_sym_size_of(&m, ir_scalar(IR_I64));
     ir_ret(f, ir_block_add(f), IR_VOID, ir_int_op(IR_I64, 0));

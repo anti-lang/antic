@@ -30,7 +30,7 @@ fn make() -> Box<int>
 	return Box<int> { v: 7 };
 }
 
-fn kept<F>(own f: F) -> F
+fn kept<F>(f: F) -> F
 {
 	return f;
 }

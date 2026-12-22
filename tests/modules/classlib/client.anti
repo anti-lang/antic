@@ -11,6 +11,7 @@ fn main() -> int
 
 	printf("%d %d %d\n".ptr, s.size as c.int, s.kind as c.int,
 		s.area() as c.int);
+	delete(s);
 	printf("%d %d\n".ptr, p.area() as c.int, (p as? *shapes.Big != none) as c.int);
 	return 0;
 }

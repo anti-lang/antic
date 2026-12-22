@@ -13,10 +13,10 @@ fn show(label: str, same: bool, other: bool)
 
 fn equal_elements<T: eq>(a: *List<T>, b: *List<T>) -> bool
 {
-	if a.count != b.count {
+	if a.len() != b.len() {
 		return false;
 	}
-	for i in 0..a.count {
+	for i in 0..a.len() {
 		if (*a)[i] != (*b)[i] {
 			return false;
 		}
@@ -26,19 +26,19 @@ fn equal_elements<T: eq>(a: *List<T>, b: *List<T>) -> bool
 
 fn main() -> int
 {
-	let la = List<int>.new();
-	let lb = List<int>.new();
+	let la = List<int> { };
+	let lb = List<int> { };
 	la.push(1);
 	lb.push(1);
 	show("list", la == la, la == lb);
 	show("elements", equal_elements(&la, &lb), la != lb);
-	let ma = Map<str, int>.new();
-	let mb = Map<str, int>.new();
+	let ma = Map<str, int> { };
+	let mb = Map<str, int> { };
 	ma.set("a", 1);
 	mb.set("a", 1);
 	show("map", ma == ma, ma == mb);
-	let sa = Set<int>.new();
-	let sb = Set<int>.new();
+	let sa = Set<int> { };
+	let sb = Set<int> { };
 	sa.add(4);
 	sb.add(4);
 	show("set", sa == sa, sa == sb);

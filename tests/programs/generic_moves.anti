@@ -49,14 +49,14 @@ fn key(n: int) -> Key
 }
 
 /// `let a = x; let b = a;` hands the value on twice.
-fn relet<T>(own x: T)
+fn relet<T>(x: T)
 {
 	let a = x;
 	let b = a;
 }
 
 /// The same, with the value given back.
-fn relet_back<T>(own x: T) -> T
+fn relet_back<T>(x: T) -> T
 {
 	let a = x;
 	let b = a;
@@ -64,7 +64,7 @@ fn relet_back<T>(own x: T) -> T
 }
 
 /// `=` tears down the value it replaces and moves the local in.
-fn assign<T>(own x: T, own y: T) -> T
+fn assign<T>(x: T, y: T) -> T
 {
 	let a = x;
 	let b = y;
@@ -73,7 +73,7 @@ fn assign<T>(own x: T, own y: T) -> T
 }
 
 /// A local of a tuple that holds a `T` moves as well.
-fn pair<T>(own x: T) -> (T, int)
+fn pair<T>(x: T) -> (T, int)
 {
 	let t = (x, 1);
 	let u = t;
@@ -81,10 +81,10 @@ fn pair<T>(own x: T) -> (T, int)
 }
 
 /// `dup` is the explicit copy.
-fn copied<T>(own x: T) -> T
+fn copied<T>(x: T) -> T
 {
 	let a = x;
-	let b = dup(a);
+	let b = a;
 	return b;
 }
 

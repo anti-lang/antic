@@ -1,6 +1,5 @@
-//! `alloc(T, n)` of a class fills the memory with zeros, so an element not
-//! filled yet has a zero table. `type_name` dispatches nothing, and gives the
-//! empty text there, and the name of the class once the element holds a value.
+//! `alloc(T, n)` of a class fills the memory with zeros, so an element has a
+//! zero table. `type_name` dispatches nothing, and gives the empty text there.
 import anti.io;
 
 class Tag
@@ -13,8 +12,9 @@ fn main() -> int
 	let tags = alloc(Tag, 2) else {
 		return 1;
 	};
-	tags[1] = Tag { label: "two" };
-	io.println(f"[{tags[0].type_name()}] [{tags[1].type_name()}]");
+	let one = alloc Tag { };
+	io.println(f"[{tags[0].type_name()}] [{one.type_name()}]");
+	delete(one);
 	free(tags);
 	return 0;
 }

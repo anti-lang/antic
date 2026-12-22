@@ -127,6 +127,9 @@ static void field_marks(struct parser *p, struct param *field)
    class. Returns false after an error. */
 static bool field_declaration(struct parser *p, struct param *field)
 {
+    /* The marks of a class took its `own`, so a word left here stands in a
+       struct or a union, which own nothing by M-8 of docs/v2-spec.md. */
+    parser_refuse_own(p);
     return parser_expect_declared(p, &field->name) &&
            parser_expect(p, TOKEN_COLON) &&
            (field->type = parser_type(p)) != NULL &&

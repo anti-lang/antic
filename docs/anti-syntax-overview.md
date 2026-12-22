@@ -118,16 +118,16 @@ import anti.text.{equal};
 
 Some forms of the language need a module of the standard library, and the message of each names the import. `may fail` and `here` need `anti.lang`. A `switch` on a `str` needs `anti.text`, a pattern literal needs `anti.regex`, and `Object.deserialize` and an allocator argument of `delete` need `anti.mem`.
 
-`import anti.collection.{Map, MapWalk};` makes the listed names of a module visible in the file without the module's name, so code writes `Map<str, int>` rather than `collection.Map<str, int>`. Each listed name is a public item of that module, and one that clashes with a name already visible in the file is refused, naming both. The module stays reachable by its name, as with a plain `import`. `anti fmt` keeps the list sorted. `import anti.regex.{Regex};` is refused, since `Regex` is declared in `anti.lang` and is no item of `anti.regex`.
+`import anti.collection.{List, Map};` makes the listed names of a module visible in the file without the module's name, so code writes `Map<str, int>` rather than `collection.Map<str, int>`. Each listed name is a public item of that module, and one that clashes with a name already visible in the file is refused, naming both. The module stays reachable by its name, as with a plain `import`. `anti fmt` keeps the list sorted. `import anti.regex.{Regex};` is refused, since `Regex` is declared in `anti.lang` and is no item of `anti.regex`.
 
 ```anti
 import anti.collection.{Map};
 import anti.io.{println};
 import anti.text.{Builder, equal};
 
-let ages = Map<str, int>.new();
-let seen = collection.Map<str, bool>.new();
-let b = Builder.new();
+let ages = Map<str, int> { };
+let seen = collection.Map<str, bool> { };
+let b = Builder { };
 b.append("one");
 if equal(b.text(), "one") && text.equal("a", "a") {
 	println(b.text());
@@ -423,22 +423,26 @@ outer: for a in xs {
 
 `by` takes a constant expression. `by -k` visits the same values as `by k` in reverse order. `by 0` is a compile error, the Heederik guardrail.
 
-`for x in e` also walks a collection. The collection has `operator fn iter(self)`, which gives a new iterator on every call, and the iterator has `operator fn next(self) -> bool` and `operator fn value(self) -> T`. Nothing allocates, and nested loops each keep their own position. `for x in it` walks an iterator in its place. `while` calls the same hooks by name when the iterator is needed after the loop. `.to_slice()` collects what an iterator gives into a new slice, freed with `free(s.ptr)`.
+`for x in e` also walks a collection. The collection has `operator fn iter(self)`, which gives a new iterator on every call, and the iterator has `operator fn next(self) -> ?T`, whose `none` ends the walk. Nothing allocates, and nested loops each keep their own position. `for x in it` walks an iterator in its place. A program calls `next` by name when it needs the iterator after the loop.
 
 <!-- overview: context, docs-style:ignore
 ```anti
-class Person { pub age: int = 0, }
+struct Person { age: int, }
 class People
 {
-	pub all: [2]Person = [Person { }; 2],
-	operator fn iter(self) -> PeopleIter { return PeopleIter { list: self, at: -1 }; }
+	pub all: [2]Person = [Person { age: 0 }; 2],
+	operator fn iter(self) -> PeopleIter { return PeopleIter { list: self, at: 0 }; }
 }
-class PeopleIter
+struct PeopleIter
 {
-	pub list: *People,
-	pub at: int,
-	operator fn next(self) -> bool { self.at = self.at + 1; return self.at < 2; }
-	operator fn value(self) -> Person { return self.list.all[self.at]; }
+	list: *People,
+	at: int,
+	operator fn next(self) -> ?Person
+	{
+		if self.at == 2 { return none; }
+		self.at += 1;
+		return self.list.all[self.at - 1];
+	}
 }
 let people = People { };
 ```
@@ -447,41 +451,31 @@ let people = People { };
 for p in people { }
 
 let it = people.iter();
-while it.next() do {
-	let p = it.value();
+for p in it {
 	if p.age >= 65 {
 		break;
 	}
 }
-
-let all = people.iter().to_slice();
-free(all.ptr);
+let after = it.next();       // a ?Person, the one behind the break
 ```
 
-`for x in c` gives a copy of each element, and the loop variable is read-only, so a change that would reach the copy alone is refused. `for x in &c` gives each element as a pointer, and a change through it reaches the element. Both forms hold for slices and for the collections of [Collections](#collections). The iterator decides what walking with `&` gives: its `value` returns what the loop binds, a `lent *T` for a list and a `(K, lent *V)` for a map. The loop owns every part it receives by value and tears it down at the end of each turn, on every exit of the body, and never tears down a lent part. `for (k, v) in m` takes apart the tuple of each element, and its parts are what the value type says, so `for (k, v) in &m` over a map gives `k` as a copy and `v` as a pointer. A collection must not change its size or move its room, as `reserve` and `shrink` do, while a loop walks it. A dev build traps when it does, naming the collection and both places, and `remove_all(test)` removes while it walks.
+`for x in e` binds what `next` gives inside its `?`: a copy for a `?T` and a pointer for a `?*T`. The loop variable is read-only, so a change that would reach a copy alone is refused, and a change through a pointer reaches the element. `for x in &e` stands over an array or a slice alone and gives each element as a pointer. A collection gives copies, and `list.refs()` walks a `List<T>` by pointer. `for (k, v) in m` takes apart the tuple that `next` gives. A collection must not change its size or move its room while a loop walks it. A dev build traps when it does, naming the collection and both places.
 
 <!-- overview: context, docs-style:ignore
 ```anti
-class Person { pub age: int = 0, }
-class People
-{
-	pub all: [2]Person = [Person { }; 2],
-	operator fn iter(self) -> PeopleIter { return PeopleIter { list: self, at: -1 }; }
-}
-class PeopleIter
-{
-	pub list: *People,
-	pub at: int,
-	operator fn next(self) -> bool { self.at = self.at + 1; return self.at < 2; }
-	operator fn value(self) -> lent *Person { return &self.list.all[self.at]; }
-}
-let people = People { };
+import anti.collection.{List};
+struct Person { age: int, }
+let row = [Person { age: 0 }; 2];
+let people = List<Person> { };
 ```
 -->
 ```anti
-for p in people { }       // p is a copy of each Person, read-only
-for p in &people {
+for p in row { }          // p is a copy of each Person, read-only
+for p in &row {
 	p.age += 1;           // p is a *Person
+}
+for p in people.refs() {
+	p.age += 1;           // p is a *Person as well
 }
 ```
 
@@ -654,9 +648,9 @@ fn run(path: str) may fail
 run(path) catch e { e.print(); };
 ```
 
-A handler ends with `yield v` or leaves the block. The name after `catch` is any identifier, scoped to the handler, and `catch { }` binds none. The error is deleted on every exit of the handler unless `return e` or `fail e` hands it on, or a call moved it into an `own` parameter, or `delete(e)` deleted it. `Error.wrap` takes its cause so. `fail "text"` is `fail Error.new(0, "text")`. `fail` of any other `str`, an `f"..."` among them, makes an error of code 0 that owns a copy of the text. `try` forwards the error and is refused outside a function that may fail. A `yield` belongs to the innermost handler that holds it. A failing call stands in four places alone: as a statement, as the value of a `let` or an `if let`, on the right of `=` and after `return`. A `defer` runs on the `fail` path as on `return`, and a flag that its block tests tells the two apart. `Error` has `code`, `message`, an owned `cause`, the origin `at` that `fail` fills, and the frames of a trace when backtraces are on. It lives in `anti.lang`, the root of the standard library, which imports nothing. `e.text()` gives `error N: message`, or the message alone for code 0, with each cause on a line of its own, and the error keeps those bytes until it is deleted. `e.print()` writes that text to the standard error, and `e.fatal()` prints it and ends the program with `e.code` as its exit status, or 1 for code 0. `catch fatal` calls it, and in a worker it ends the whole program without running a `defer`. Libraries subclass it and callers test with `as?`. `anti.error` adds `SystemError`, with `from_errno()` and `from_win32()`, and `on_fatal` and `check`.
+A handler ends with `yield v` or leaves the block. The name after `catch` is any identifier, scoped to the handler, and `catch { }` binds none. The error is deleted on every exit of the handler unless `fail e` hands it on, so `delete(e)` in the handler, and storing or returning `e`, are refused. A wrapper is an error of its own with a `cause`. `fail "text"` is `fail Error.new(0, "text")`. `fail` of any other `str`, an `f"..."` among them, makes an error of code 0 that owns a copy of the text. `try` forwards the error and is refused outside a function that may fail. A `yield` belongs to the innermost handler that holds it. A failing call stands in four places alone: as a statement, as the value of a `let` or an `if let`, on the right of `=` and after `return`. A `defer` runs on the `fail` path as on `return`, and a flag that its block tests tells the two apart. `Error` has `code`, `message`, an owned `cause`, the origin `at` that `fail` fills, and the frames of a trace when backtraces are on. It lives in `anti.lang`, the root of the standard library, which imports nothing. `e.text()` gives `error N: message`, or the message alone for code 0, with each cause on a line of its own, and the error keeps those bytes until it is deleted. `e.print()` writes that text to the standard error, and `e.fatal()` prints it and ends the program with `e.code` as its exit status, or 1 for code 0. `catch fatal` calls it, and in a worker it ends the whole program without running a `defer`. Libraries subclass it and callers test with `as?`. `anti.error` adds `SystemError`, with `from_errno()` and `from_win32()`, and `on_fatal` and `check`.
 
-The ABI of a `may fail` function is `?*Error f(args, R *out)`, with the result through an out pointer. `fn(A) -> R may fail` is its type as a value, a call through it is handled as a direct call is, and the header writes the ABI form. The compiler supplies that pointer over storage whose table it zeroes. The binding is destroyed at the end of its block like any other local. `may fail` is the one failing form. A C binding returns its error as an ordinary value, and a `may fail` wrapper turns it into a `fail`.
+The ABI of a `may fail` function is `?*Error f(args, R *out)`, with the result through an out pointer. `fn(A) -> R may fail` is its type as a value, a call through it is handled as a direct call is, and the header writes the ABI form. The compiler supplies that pointer. No result is a class value, so nothing is torn down with the binding. `may fail` is the one failing form. A C binding returns its error as an ordinary value, and a `may fail` wrapper turns it into a `fail`.
 
 A function fails by its `may fail` marking alone, and one that returns `*Error` or `?*Error` without it gives the error as a value. A `construct` with arguments that can fail is written `may fail`, and one written `-> ?*Error` is refused. The first `fail` of an error writes its origin `at` and, when backtraces are on, its frames, and `e.text()` names the position, the causes and the trace. `--anti.backtrace` turns the frames on in a release build. The checker warns where the name a `catch` binds shadows a variable in scope, `shadowed-catch`, and where a `may fail` function holds no `fail` and no `try`, `never-fails`. `destruct` cannot fail, since a teardown has no caller to hand an error to:
 
@@ -822,10 +816,10 @@ c.move(1.0, 1.0);
 - `abstract class` is required when any function has no body. An abstract function takes `self`, and `construct` and `destruct` are never abstract. `final` is no mark and is refused.
 - `concrete fn` replaces an entry of the base.
 - Fields are private to the module unless `pub`, and a field may be a bitfield as in a struct. A literal outside the class names `pub` fields only, and names a class of another module as `shapes.Circle { }`. Defaults fill the rest, then `construct` runs. The default of a field of a function type names a function declared at module level in the module of its class, and a function of another module, an `extern fn` and a function of a class body are refused. An inline class field without a default takes `T { }` when every field of `T` has a default or `T` has none, and `construct` runs on it. Otherwise the literal must name it.
-- `alloc T { fields }` and `alloc T(args)` create on the heap and return `*T`. `T { fields }` and `T(args)` are values. A class has one `construct`, and every other maker is a static function. `construct` runs after a literal and after `alloc`, and `destruct` runs in `delete` and in the teardown at the end of a block, so neither is called by name. A `construct` with arguments that can fail is written `may fail`, leaves with `fail` and succeeds at its end. Every path that succeeds assigns every field without a default, which the compiler checks. `T(args)` carries the error of `construct` to the handler at the call, and a failed `alloc` frees the object.
+- `alloc T { fields }` and `alloc T(args)` create on the heap and return `*T`. `T { fields }` and `T(args)` make a class value in a `let`, as an inline field of a class, or as an element of an array, and it stays there. It is never copied, passed or returned, and `&x` hands it on. A class has one `construct`, and every other maker is a static function. `construct` runs after a literal and after `alloc`, and `destruct` runs in `delete` and in the teardown at the end of a block, so neither is called by name. A `construct` with arguments that can fail is written `may fail`, leaves with `fail` and succeeds at its end. Every path that succeeds assigns every field without a default, which the compiler checks. `T(args)` carries the error of `construct` to the handler at the call, and a failed `alloc` frees the object.
 - A `construct` below that wants its base initialised calls `self.super.construct(args)` as the first statement of its body, and `try` forwards a failure of the base. One that leaves the call out keeps the defaults of the base's fields. A `construct` that fails tears down what was built before it, in reverse order: every field already set, then each base whose `construct` finished, with its `destruct`. Its own `destruct` does not run.
-- `delete(p)` runs `destruct` up the chain, frees owned fields, frees the object. `delete(p, from)` gives every piece of owned memory and the object back to the `anti.mem.Allocator` `from`. Memory goes back to the allocator it came from. A value is destroyed at the end of its block, and so is each element of a local array of them, last to first.
-- `=` that copies an existing value with owned fields is refused. A fresh value on the right, a literal or `T(args)`, moves, and `=` destroys the value it replaces first.
+- `delete(p)` runs `destruct` up the chain, frees owned fields, frees the object. `delete(p, from)` gives every piece of owned memory and the object back to the `anti.mem.Allocator` `from`. Memory goes back to the allocator it came from. A class value of a `let` is torn down at the end of its block, and so is each element of a local array of them, last to first.
+- `=`, `let`, an argument and `return` of a class value are refused: "a class value cannot be copied, pass `&x`". No struct, tuple, union or `?T` holds one.
 - `p as? *C` on a pointer to a class or to an interface gives a `?*C`: the object when its class is `C` or below it, and `none` otherwise, for a struct too. `as` goes to a base alone, and `p as *C` down a chain is refused with a message that names `as? *C`. `as?` to an interface, to a struct and to a class that cannot hold the object is refused. `==` on class pointers is object identity.
 
 ```anti refused
@@ -876,7 +870,7 @@ struct Dot implements Drawable
 }
 
 let c = Circle { };
-let b = text.Builder.new();
+let b = text.Builder { };
 let w: *Writable = &c;
 w.write_to(&b);
 ```
@@ -887,20 +881,20 @@ The type gives each function of the interface as a `pub fn` of the same name and
 
 ## Generics
 
-Functions, structs, classes and interfaces take type parameters between `<` and `>`. A constraint after `:` states what the generic needs from a type: a hook of the operator table such as `lt`, `add`, `iter` or `hash`, or an interface, combined with `+`. A set of constraints has no name of its own, and the parameter writes the sum, as `T: eq + lt`. The compiler checks the body against the constraints where the generic is written and every use where it is used, so an error lands in the code that made it. A parameter without constraints can be stored, copied, moved, passed on and measured with `size_of`, which is what a container needs. A type parameter takes a type alone, never a constant. The compiler declares the constraint `Float`, which `f32` and `f64` meet and no other type. It gives the hooks `add`, `sub`, `mul`, `div`, `neg`, `lt` and `eq`, and a value of its parameter converts with `as` as an `f32` or an `f64` does. `hash` is the constraint that `x.hash()` on a value of `T` needs.
+Functions, structs, classes and interfaces take type parameters between `<` and `>`. A constraint after `:` states what the generic needs from a type: a hook of the operator table such as `lt`, `add`, `iter` or `hash`, or an interface, combined with `+`. A set of constraints has no name of its own, and the parameter writes the sum, as `T: eq + lt`. The compiler checks the body against the constraints where the generic is written and every use where it is used, so an error lands in the code that made it. A parameter without constraints can be stored, copied, passed on and measured with `size_of`, which is what a container needs. A type parameter takes a type alone, never a constant. The compiler declares the constraint `Float`, which `f32` and `f64` meet and no other type. It gives the hooks `add`, `sub`, `mul`, `div`, `neg`, `lt` and `eq`, and a value of its parameter converts with `as` as an `f32` or an `f64` does. `hash` is the constraint that `x.hash()` on a value of `T` needs.
 
 <!-- overview: context, docs-style:ignore
 ```anti
 import anti.collection.{List};
 
-class Person
+struct Person
 {
-	pub name: str,
+	name: str,
 }
 ```
 -->
 ```anti
-fn max<T: lt>(own a: T, own b: T) -> T
+fn max<T: lt>(a: T, b: T) -> T
 {
 	if a < b {
 		return b;
@@ -915,18 +909,19 @@ interface Source<T> { fn next(self) -> ?T; }
 let p: Pair<int, str> = Pair { first: 1, second: "one" };
 let q = Pair<int, str> { first: 2, second: "two" };
 let m = max(3, 7);                     // max<int>
-let people = List<Person>.new();
+let people = List<Person> { };
 ```
 
-A generic interface is a constraint with its type arguments. `Iterable<T>` of `anti.collection` is met by any type whose `iter` hook gives an iterator of `T`, with no extra code.
+A generic interface is a constraint with its type arguments. A pointer to a class meets it when the class or a base of it implements the interface. A type argument is no class value: the copy would copy one, so `List<Shape>` of a class `Shape` is refused and `List<*Shape>` holds pointers.
 
 <!-- overview: context, docs-style:ignore
 ```anti
 import anti.collection.{Map};
+interface Source<T> { fn give(self) -> T; }
 ```
 -->
 ```anti
-fn count<C: iter>(c: *C) -> int
+fn count<C: iter>(c: C) -> int
 {
 	let n = 0;
 	for x in c {
@@ -935,13 +930,9 @@ fn count<C: iter>(c: *C) -> int
 	return n;
 }
 
-fn total<C: collection.Iterable<int>>(c: *C) -> int
+fn total<C: Source<int>>(c: C) -> int
 {
-	let n = 0;
-	for x in c {
-		n += x;
-	}
-	return n;
+	return c.give() + c.give();
 }
 
 fn find<K: eq + hash, V>(m: *Map<K, V>, k: K) -> ?V
@@ -950,7 +941,7 @@ fn find<K: eq + hash, V>(m: *Map<K, V>, k: K) -> ?V
 }
 ```
 
-Type arguments are inferred from the arguments of a call, and those of a literal of a generic struct from its field values, and written out where nothing gives them. Inference walks up the bases of an argument, and the first base that matches decides. `drain(&c)` with `Countdown inherits Source<int>` gives `T = int` for a parameter `*Source<T>`. In an expression, `<` after a name opens type arguments when a list of types closed by `>` follows and the token after it is `(`, `.` or `{`, so `a < b > c` stays two comparisons. `>>` closes two lists. Every use with concrete arguments gets its own compiled copy, with no boxing, and two uses with the same arguments are one type in every module. A generic that nothing uses compiles to nothing. A dev build marks a copy link-once, and the whole-program pass of a release build merges copies whose code is identical. A function of a body takes no type parameters of its own, and a `worker fn` takes none. A library file stores a generic as its checked syntax tree with its parameters open, and each use lowers that tree with its arguments. C sees no generic and no copy of one, so `export` before a generic function, struct or class is refused.
+Type arguments are inferred from the arguments of a call, and those of a literal of a generic struct from its field values, and written out where nothing gives them. Inference walks up the bases of an argument, and the first base that matches decides. `drain(&c)` with `Countdown inherits Steps<int>` gives `T = int` for a parameter `*Steps<T>`. In an expression, `<` after a name opens type arguments when a list of types closed by `>` follows and the token after it is `(`, `.` or `{`, so `a < b > c` stays two comparisons. `>>` closes two lists. Every use with concrete arguments gets its own compiled copy, with no boxing, and two uses with the same arguments are one type in every module. A generic that nothing uses compiles to nothing. A dev build marks a copy link-once, and the whole-program pass of a release build merges copies whose code is identical. A function of a body takes no type parameters of its own, and a `worker fn` takes none. A library file stores a generic as its checked syntax tree with its parameters open, and each use lowers that tree with its arguments. C sees no generic and no copy of one, so `export` before a generic function, struct or class is refused.
 
 A generic type declares language hooks, so `for x in list` works for every copy of a `List<T>` with `operator fn iter`. A generic function may be `may fail`. Function types and closures appear as type arguments, `List<fn(int) -> int>`, under the rules of `keep`.
 
@@ -961,7 +952,7 @@ class Stack<T>
 {
 	head: ?*Node<T> = none,
 
-	pub fn push(self, own v: T)
+	pub fn push(self, v: T)
 	{
 		self.head = alloc Node<T> { value: v, next: self.head };
 	}
@@ -977,7 +968,7 @@ class Stack<T>
 
 fn total<T: add>(chunk: []T, zero: T) -> T
 {
-	let sum = dup(zero);
+	let sum = zero;
 	for x in chunk {
 		sum = sum + x;
 	}
@@ -989,7 +980,7 @@ Not built yet: the cache of copies in a dev build.
 
 ## Ownership
 
-`own` on a pointer or slice field says the object owns the memory. `destruct`, the copy and `serialize` follow it. Inline class and struct fields are owned by definition. The compiler writes a teardown and a copy for every class, which `delete`, `destroy` and `dup` call. An `own` slice of class values destroys its elements last to first, as a local array does. `alloc(T, n)` of a class gives zeroed memory, so an element not filled yet has a zero table. So does the storage the compiler supplies for the out pointer of a `catch` binding. `delete`, the teardown of a class value held inline and the copy that `dup` makes trap on a zero table with the class name in every mode, and `as?` and a dispatch do in dev mode. `=` into such an element destroys nothing.
+`own` on a pointer or slice field of a class says that the object owns the memory. The teardown, `destruct` and `serialize` follow it. `own` anywhere else is refused: "`own` stands on a field of a class". Inline class fields belong to the object by definition. The compiler writes one teardown for every class, which `delete` and the end of the block of a `let` run. It runs `destruct`, deletes each `own` field, tears down each inline class field, in reverse order of declaration, and ends with the base. An `own` slice of class values tears its elements down last to first, as a local array does. `alloc(T, n)` of a class gives zeroed memory, so an element not filled yet has a zero table. `delete` and the teardown trap on a zero table with the class name in every mode, and `as?` and a dispatch do in dev mode.
 
 <!-- overview: context, docs-style:ignore
 ```anti
@@ -1008,7 +999,7 @@ class Buffer
 }
 ```
 
-A class value with `destruct`, an `own` field or an owning part owns something, and so does a collection. `=` to an `own` field frees nothing, so a program deletes the old value first, and the memory checks report a value it loses. A program moves the object out of an `own ?*T` field by reading the field into a local and writing `none` into it. A struct or a tuple with a part that owns something follows the value rules of a class value: it is torn down part by part at the end of its block, `=` refuses it and it moves into an `own` parameter. One that owns nothing stays plain data. An owning local named in a tuple, array, struct, class or case literal moves into it. In generic code a local of a type parameter moves on `let` and `=` for every `T`, and `dup(x)` copies it. `destroy(p)` tears down in place the value of a type parameter that the pointer `p` names. `dup` takes a value of a type parameter alone and `destroy` a pointer to one by its name, which is how a generic collection copies and tears down an element. A parameter that is not `own` belongs to the caller: `let`, `=`, a literal, an `own` argument and `return` refuse one whose value owns something, or whose type is a type parameter. `own` takes it over. `*alloc T { }` is refused, since nothing could free the new object. A value that owns nothing and holds no pointer is copied into an `own` parameter and stays with its caller. `own` before a parameter takes ownership of the argument, for a value of any type. A function deletes or destroys only what it received as `own`: `delete` and `destroy` of a parameter without `own` are refused. A plain pointer owns nothing: `own x: T` whose `T` is `*Key` owns the pointer and not the object, which `own p: *Key` alone owns. Passing a local moves it. The compiler follows no local past its move, so a use after it compiles and reads what the move left. A function with an `own` parameter that needs a teardown is no function value, so its name stands as the callee of a call alone, and a call through a function value leaves every argument with the caller. The function tears the value down at every exit unless it moves on by a call, `=`, `let` or `return`.
+A class value stays where it is made. It is made in a `let`, as an inline field of a class, as an element of an array, or by `alloc`, and code reaches it through a `*T`. Every other value, a struct with a pointer in it among them, is copied as its bytes and has no teardown. `=` to an `own` field frees nothing, so a program deletes the old value first, and the memory checks report a value it loses. A program takes the object out of an `own ?*T` field by reading the field into a local and writing `none` into it. A plain pointer owns nothing, so a function that deletes what it receives says so in its text. `*alloc T { }` is refused, since nothing could free the new object.
 
 <!-- overview: context, docs-style:ignore
 ```anti
@@ -1024,13 +1015,13 @@ class Texture
 ```
 -->
 ```anti
-fn take(own t: Texture) { }
+fn read(t: *Texture) -> int { return t.id; }
 fn grow(p: *Person) { p.age += 1; }
 fn lend(f: fn(*Person)) { let one = Person { }; f(&one); }
 fn total(xs: []int) -> int { return xs.len; }
 
 let t = Texture { id: 7 };
-take(t);
+let id = read(&t);
 lend(fn(p) { p.age += 1; });
 ```
 
@@ -1103,8 +1094,8 @@ if n.next != none {
 import anti.collection.{List, Map};
 
 struct User { id: int, }
-let ages = Map<str, int>.new();
-let queue = List<int>.new();
+let ages = Map<str, int> { };
+let queue = List<int> { };
 ```
 -->
 ```anti
@@ -1112,25 +1103,25 @@ fn find_user(id: int) -> ?User { return none; }
 
 let age = ages.get("Ann") ?? 0;
 if let a = ages.get("Ann") { }
-let first = queue.first() else { return 1; };
+let first = queue.get(0) else { return 1; };
 ```
 
 ## Descriptors and JSON
 
 Every class has a descriptor: name, module, parent, size and the fields with name, offset, type and ownership. `as?`, `serialize` and `Object.deserialize` read it. `serialize` writes `module.Class` in `type`, from the descriptor of the module that the class descriptor points at.
 
-`anti.lang.Object` gives every class `type_name`, `to_text` and `serialize` with defaults over the descriptor, and `copy` and `destruct`, whose defaults the compiler writes per class. `copy(self, to: *Object)` fills an object that the copy of an `own` field has already allocated at its concrete size, and a replacement fills the fields and never allocates. `Object.deserialize(text, from)` reads the text of `serialize` back into an object, which comes with its strings and the objects it owns from the `anti.mem.Allocator` `from`. The caller gives them back through `from` at once. A tuple and a `?T` of a value have descriptors of their own, so a field of each serializes and reads back, and an array field is written as a JSON array of its elements, nested once per level.
+`anti.lang.Object` gives every class `type_name`, `to_text` and `serialize` with defaults over the descriptor, and a `destruct` that does nothing. No class has a `copy`. `Object.deserialize(text, from)` reads the text of `serialize` back into an object, which comes with its strings and the objects it owns from the `anti.mem.Allocator` `from`. The caller gives them back through `from` at once. A tuple and a `?T` of a value have descriptors of their own, so a field of each serializes and reads back, and an array field is written as a JSON array of its elements, nested once per level.
 
 <!-- overview: context, docs-style:ignore
 ```anti
 import anti.text;
-let b = text.Builder.new();
+let b = text.Builder { };
 ```
 -->
 ```anti
 import anti.mem;
 
-let arena = mem.ArenaAllocator.new(mem.LibcAllocator.shared(), 4096);
+let arena = mem.ArenaAllocator(mem.LibcAllocator.shared(), 4096);
 let back = Object.deserialize(b.text(), &arena);
 delete(back, &arena);
 arena.free_all();
@@ -1522,14 +1513,14 @@ if m == none {
 io.println(f"{m.year} / {m.month}");
 
 for m in line.find_all(re"\d+") { }
-let parts = line.split(re",\s*").to_slice();
+for part in line.split(re",\s*") { }
 let d = "2026-09-23".replace(re"(?<y>\d{4})-(?<m>\d\d)-(?<d>\d\d)", "${d}/${m}/${y}");
 
 let r = Regex.compile(input) catch fatal;
 let n = line.matches(r) catch { yield none; };
 ```
 
-`matches`, `find_all`, `replace` and `split` are methods of `str`. `find_all` and `split` are iterators, and `to_slice()` collects either. `limit` takes that many matches from the start, or from the end when negative. A match is a `?Match`, behaves as a `?*T` does and stands alone as a condition, in `if`, `while`, `&&`, `||` and `!`, and `if let` and `let ... else` bind one. Its fields are `all`, `group(n)`, `took_part(n)`, `count`, `pre` and `post`, and for a pattern literal a group is a field, `m.1` or `m.year`. The match of a literal and a pointer to it reach a `Match` and a `*Match` that name no literal, and a message that refuses one names the literal by its text. A template names groups with `$1` and `${name}`, is checked at compile time for a literal, and a function may give each replacement. A call with a pattern literal never fails and stops at the match limit. A call with a compiled pattern may fail with `regex.TooExpensive` or `regex.MissingGroup`. A pattern is a literal only where it stands in the call, so one bound to a local first is a compiled pattern and its call needs a handler. A pattern literal is no constant expression, and a constant of type `Regex` is refused.
+`matches`, `find_all`, `replace` and `split` are methods of `str`. `find_all` and `split` give iterators, structs that a `for` walks. `limit` takes that many matches from the start, or from the end when negative. A match is a `?Match`, behaves as a `?*T` does and stands alone as a condition, in `if`, `while`, `&&`, `||` and `!`, and `if let` and `let ... else` bind one. Its fields are `all`, `group(n)`, `took_part(n)`, `count`, `pre` and `post`, and for a pattern literal a group is a field, `m.1` or `m.year`. The match of a literal and a pointer to it reach a `Match` and a `*Match` that name no literal, and a message that refuses one names the literal by its text. A template names groups with `$1` and `${name}`, is checked at compile time for a literal, and a function may give each replacement. A call with a pattern literal never fails and stops at the match limit. A call with a compiled pattern may fail with `regex.TooExpensive` or `regex.MissingGroup`. A pattern is a literal only where it stands in the call, so one bound to a local first is a compiled pattern and its call needs a handler. A pattern literal is no constant expression, and a constant of type `Regex` is refused.
 
 ```anti refused
 //! error: `matches` may fail and its error is not handled
@@ -1568,72 +1559,52 @@ data.patch(x"80 10 20 30", x"FF", at: 2);
 
 ## Collections
 
-The collections of `anti.collection` are generic classes used as values, one module per family: `List<T>`, `Map<K, V>` and `Set<T>`. `anti.collection` itself holds `Iterable<T>`, `Iterator<T>` and `Collection<T>`, the operations every collection has. A collection owns its storage and stores its elements by value. It is freed at the end of its block, moves on return and is refused by `=`. Reading gives a copy, as a `?T` where nothing may be there, and `read` and `modify` lend an element to a function. `union` stays a keyword and names a function after `fn` and a member after `.`, as `alloc` and `free` do, so a set has `union(o)`.
+The collections of `anti.collection` are generic classes: `List<T>`, `Map<K, V>` and `Set<T>`. A collection is made with a literal, `List<int> { }`, and stays where it is made, as every class value does. It owns its storage, stores its elements by value and gives its storage back at its teardown. What its elements point at stays with the program. Reading gives a copy, as a `?T` where nothing may be there.
 
-<!-- overview: context, docs-style:ignore
-```anti
-import anti.mem;
-let arena = mem.ArenaAllocator.new(mem.LibcAllocator.shared(), 4096);
-```
--->
 ```anti
 import anti.collection.{List, Map};
-import anti.io;
-import anti.text;
 
-class Person
+struct Person
 {
-	pub name: str = "",
-	pub age: int = 0,
-	pub retired: bool = false,
+	name: str,
+	age: int,
 }
 
-let people = List<Person>.new(1000);
+let people = List<Person> { };
 people.push(Person { name: "Ann", age: 41 });
-let first = people.get(0) ?? Person { };
-people.read(0, fn(p) { io.println(p.name); });
-people.modify(0, fn(p) { p.age += 1; });
-let n = people.update_all(fn(p) { return p.age >= 65; }, fn(p) { p.retired = true; });
-let ann = people.find_one(fn(p) { return text.equal(p.name, "Ann"); }) catch fatal;
-for p in &people {
+let first = people.get(0) ?? Person { name: "", age: 0 };
+people.insert(0, Person { name: "Bob", age: 40 });
+let gone = people.remove(1);
+let count = people.len();
+for p in people.refs() {
 	p.age += 1;
 }
 
-let ages = Map<str, int>.new(0, &arena);
+let ages = Map<str, int> { };
 ages.set("Ann", 41);
 let age = ages.get("Ann") ?? 0;
 for (k, v) in ages { }
-for (k, v) in &ages {
-	*v += 1;
-}
+for name in ages.keys() { }
 ```
 
-Criteria come in three forms: `_all` acts on every match and gives the count, `_first` on the first match in the collection's order, and `_one` on the one match, failing with `NotOne`, which carries the count, when none or more than one matches. `find_all` gives a `Copies<T>`. Every collection takes an optional allocator, `from`, and one that grows takes an initial `capacity`, with `reserve(n)` and `shrink()`. Until named arguments are built, `new` takes both by position, `capacity` first, as the example above does. The named form is the one the specification gives:
-
-```anti not-built
-let people = List<Person>.new(capacity: 1000);
-let ages = Map<str, int>.new(from: &arena);
-```
-
-`Map` walks in insertion order, the same on every run. A hashing collection mixes its hashes with a seed the runtime chooses at start from the random source of the system. `lang.hash_seed()` gives it, `lang.seeded(h, seed)` mixes it into a hash, and `--anti.hash_seed=<n>` fixes it for a test. `sort`, `sort_by` and `map` are functions of `anti.collection` that take the list first, and `map` names both its types, `collection.map<int, str>(&scores, f)`.
+`Map` walks in insertion order, the same on every run. A hashing collection mixes its hashes with a seed the runtime chooses at start from the random source of the system. `lang.hash_seed()` gives it, `lang.seeded(h, seed)` mixes it into a hash, and `--anti.hash_seed=<n>` fixes it for a test. `sort` and `sort_by` are functions of `anti.collection` that take a slice, such as the one `items()` lends until the next change.
 
 ```anti
 import anti.collection.{List, Set};
 
-let scores = List<int>.new();
+let scores = List<int> { };
 scores.push(3);
 scores.push(1);
-collection.sort(&scores);
-let labels = collection.map<int, str>(&scores, fn(n) { return "score"; });
+collection.sort(scores.items());
 
-let seen = Set<str>.new();
-seen.add("Ann");
-let both = seen.union(Set<str>.new());
+let seen = Set<str> { };
+let added = seen.add("Ann");
+let known = seen.has("Ann");
 ```
 
 A collection is a class without `eq` and without `hash`, so `==` on two of them is their identity.
 
-Not built yet: named arguments, which the not-built example above writes, and `deserialize` of a collection.
+Not built yet: `delete_all` and `deserialize` of a collection.
 
 ## Standard library
 
@@ -1667,18 +1638,18 @@ The 17 modules, with their public items and the functions among them that may fa
 | `anti.os` | `INTERRUPT`, `BREAK`, `TERMINATE`, `on_signal`, `signal_pending`, `user_config_dir`, `user_data_dir`, `user_cache_dir` | the three directories |
 | `anti.fs` | `Mode` with `Read`, `Write` and `Append`, `File`, `open` with `Mode.Read` as its default, `read`, `write`, `flush`, `size`, `close`, `list`, `remove`, `rename`, `read_file`, `write_file` | every function |
 | `anti.random` | `Random` | |
-| `anti.collection` | `List<T>`, `sort`, `sort_by`, `map`, `Map<K, V>`, `Set<T>`, the walks `IndexedWalk<T>`, `MapWalk`, `MapKeys`, `MapValues` and `SetWalk<T>`, `Iterable<T>`, `Iterator<T>`, the bases `Collection<T>`, `Indexed<T>` and `EntryTable<E>`, `Copies<T>` and `NotOne`. A program inherits no base, whose members that hold the room or count the changes are private | `find_one`, `update_one` and `remove_one` of every collection |
+| `anti.collection` | `List<T>`, `sort`, `sort_by`, `Map<K, V>`, `Set<T>`, and the walks `ListWalk<T>`, `ListRefs<T>`, `MapWalk<K, V>`, `MapKeys<K, V>`, `MapValues<K, V>` and `SetWalk<T>` | |
 | `anti.args` | `Parser`, `UNKNOWN_OPTION`, `MISSING_VALUE`, `FLAG_WITH_VALUE` | `Parser.parse` |
 | `anti.json` | `write`, `write_text`, `write_int`, `write_bool`, `member`, `unquote` | `unquote` |
 | `anti.mem` | `Allocator`, `LibcAllocator`, `ArenaAllocator` | |
 | `anti.raylib` | every function, struct, enum and constant of `raylib.h`, `rlgl.h`, `raymath.h` and `rcamera.h` of raylib 6.0, one module in which raymath and rcamera take the types of raylib, which `anti bind --clang` writes during the build. A program that imports it links raylib, miniaudio and the system libraries of raylib with no option | |
 | `anti.math` | `sin`, `cos`, `tan`, `asin`, `acos`, `atan`, `atan2`, `sinh`, `cosh`, `tanh`, `sqrt`, `cbrt`, `pow`, `exp`, `exp2`, `log`, `log2`, `log10`, `hypot`, `floor`, `ceil`, `round`, `trunc`, `fmod`, `abs`, `min`, `max`, `copysign`, `is_nan`, `is_inf`, `clamp`, `lerp`, `normalize`, `remap`, `wrap`, `PI`, `TAU`, `E`, `DEG2RAD`, `RAD2DEG`, `PI_F64`, `TAU_F64`, `E_F64`, `DEG2RAD_F64`, `RAD2DEG_F64` | |
-| `anti.graphics` | `open`, `Window`, `Canvas`, `Say`, `Texture`, `Font`, `Display`, `RaylibDisplay`, `Recorder`, `Call`, `Shape`, `Vec2`, `xy`, `Rect`, `Transform`, `apply`, `stretch`, `Color`, `hex`, `hsv`, `fade`, `lerp`, `brightness`, the named colours of raylib, `Key`, `Mouse`, `Pad`, `NoDisplay`, `NotMainThread` | `open`, `Window.start`, `Texture.load`, `Font.load` |
+| `anti.graphics` | `open`, `Window`, `Frames`, `Canvas`, `Say`, `Texture`, `Font`, `Display`, `RaylibDisplay`, `Recorder`, `Call`, `Shape`, `Vec2`, `xy`, `Rect`, `Transform`, `apply`, `stretch`, `Color`, `hex`, `hsv`, `fade`, `lerp`, `brightness`, the named colours of raylib, `Key`, `Mouse`, `Pad`, `NoDisplay`, `NotMainThread` | `open`, `Window.start`, `Texture.load`, `Font.load` |
 | `anti.regex` | `Error`, `BadPattern`, `TooExpensive`, `MissingGroup`, `LengthMismatch`, `compile`, `compile_bytes`, `Cursor`, `Matches`, `Pieces`, `ByteMatches`, `BytePieces`, and the functions behind the methods of `str` and `[]byte` | `compile`, `compile_bytes`, and a method with a compiled pattern |
 
 `anti.math` gives the functions of the C library, the scalar helpers of raymath and the constants `PI`, `TAU`, `E`, `DEG2RAD` and `RAD2DEG` in `f32`, with `PI_F64` and the four others of its kind in `f64`. Each function has one generic name over the constraint `Float` of `anti.lang`, which `f32` and `f64` meet, so `math.sin(a)` takes the type of `a`. A domain error gives NaN, and no function fails. Every function gives the result of the libm of musl, which the runtime carries for all six targets, so every target gives the same bits. A program that links it names musl in its notice. Every target gives one NaN, with the same bits on all six. Every place where a program can see the bits of a float, memory, a union, C, `hash` and `copysign`, gets the canonical NaN `0x7fc00000` or `0x7ff8000000000000`. A call through a function value of two words takes it where the context is `none`, since a closure, whose context is not, never reaches C.
 
-`anti.graphics` draws in units of the largest square that fits the window, over raylib, with no raylib type in a `pub` signature. `graphics.open` opens the window, `for f in w.frames()` draws one frame per turn, and `f.move`, `f.turn` and `f.scale` give a canvas of its own. `Display` is the abstract class behind it, with `RaylibDisplay` as the one a program draws on and `Recorder` for tests without a display, which `graphics.set_display(graphics.Recorder.shared())` selects. A frame allocates nothing, and `open` refuses any thread but the main one. `graphics.Window { width, height }` asks for the size of the window in screen points, and `w.monitor_width()`, `w.monitor_height()`, `w.screen_width()` and `w.screen_height()` give the sizes of the monitor and of the window in points, the monitor before the window opens as well. A flag of the window changed after such a query makes `w.start(title)` fail with a text that names the field.
+`anti.graphics` draws in units of the largest square that fits the window, over raylib, with no raylib type in a `pub` signature. `graphics.open` opens the window, `for f in w.frames()` draws one frame per turn and closes the window at its end, `w.close()` closes it after a `break`, and `f.move`, `f.turn` and `f.scale` give a canvas of its own. `Display` is the abstract class behind it, with `RaylibDisplay` as the one a program draws on and `Recorder` for tests without a display, which `graphics.set_display(graphics.Recorder.shared())` selects. A frame allocates nothing, and `open` refuses any thread but the main one. `graphics.Window { width, height }` asks for the size of the window in screen points, and `w.monitor_width()`, `w.monitor_height()`, `w.screen_width()` and `w.screen_height()` give the sizes of the monitor and of the window in points, the monitor before the window opens as well. A flag of the window changed after such a query makes `w.start(title)` fail with a text that names the field.
 
 ```anti
 import anti.graphics.{LIME, PINK, xy};
@@ -1748,7 +1719,7 @@ The options of `antic` that this page names, and the ones that decide how a prog
 
 ## Reserved words
 
-Keywords, 41 words: `abstract alloc as assert break catch class concrete const continue defer delete do else enum export extern fail false fn for if implements import in inherits interface let none pub return self size_of struct switch tests true try union while yield`. Five more words stay reserved until the forms that take them leave the language: `destroy dup free here is`. `null` is refused with a message that names `none`, and `++`, `--` and `?:` with the form to write.
+Keywords, 41 words: `abstract alloc as assert break catch class concrete const continue defer delete do else enum export extern fail false fn for if implements import in inherits interface let none pub return self size_of struct switch tests true try union while yield`. Three more words stay reserved until the forms that take them leave the language: `free here is`. `null` is refused with a message that names `none`, and `++`, `--` and `?:` with the form to write.
 
 Contextual words, each a word only where it stands: `align` after a struct or union name, `allow` before a statement or item, `by` in a `for` range, `fatal` after `catch`, `framework` after `link`, `keep` before a parameter, `link` at module level, `may` before `fail` after a signature, `never` after `->`, `operator` before `fn` in a body, `own` before a field, `packed` before `struct` or `union`, `super` after `self.`, and `worker` before `fn`. Elsewhere each is an identifier. A class holds its base as `super`, so no member of a class takes that name. `alloc`, `free` and `union` name a function of a class after `fn` and a member after `.`.
 

@@ -1,5 +1,5 @@
-//! A class literal as the default of a parameter, where the literal names a
-//! bitfield of the class and leaves another one out. The call without the
+//! A struct literal as the default of a parameter, where the literal names a
+//! bitfield of the struct and leaves another one out. The call without the
 //! argument reads the named bitfield, the default of the other one and the
 //! field after the unit they share.
 
@@ -7,11 +7,11 @@ import anti.c;
 
 extern fn printf(format: ?*byte, ...) -> c.int;
 
-class Bits
+struct Bits
 {
-	pub low: u8 : 3 = 5,
-	pub flag: u8 : 1 = 1,
-	pub rest: int = 7,
+	low: u8 : 3 = 5,
+	flag: u8 : 1 = 1,
+	rest: int = 7,
 }
 
 fn show(b: Bits = Bits { low: 2, rest: 3 }) -> int

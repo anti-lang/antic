@@ -12,7 +12,7 @@ struct Ring<T>
 	head: int,
 	count: int,
 
-	fn put(self, own x: T)
+	fn put(self, x: T)
 	{
 		self.items[(self.head + self.count) % ROOM] = x;
 		if self.count < ROOM {

@@ -420,15 +420,6 @@ int64_t anti_rt_regex_next(struct anti_cursor *c,
     return status;
 }
 
-/* DESIGN: the match a walk stands at is a `?Match` field, and the checker
-   narrows names alone. `value` reads it through anti_rt_regex_current.
-   It gives the address of the match the field holds, which lies at
-   offset 0, or NULL where the walk has found none yet. */
-struct anti_match *anti_rt_regex_current(struct anti_maybe_match *current)
-{
-    return current->has != 0 ? &current->value : NULL;
-}
-
 /* A walk of a search of the runtime's own. */
 static int64_t walk_begin(struct anti_matches *it, const void *pattern,
                           const unsigned char *s, int64_t length,
@@ -978,12 +969,6 @@ int64_t anti_rt_regex_next_bytes(struct anti_cursor *c,
                                  struct anti_maybe_match *current)
 {
     return anti_rt_regex_next(c, current);
-}
-
-struct anti_match *anti_rt_regex_current_bytes(
-    struct anti_maybe_match *current)
-{
-    return anti_rt_regex_current(current);
 }
 
 int64_t anti_rt_regex_group_bytes(const struct anti_match *m, int64_t n,

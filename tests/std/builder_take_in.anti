@@ -22,12 +22,6 @@ class Kept inherits mem.Allocator
 	pub lent: int = 0,
 	pub live: int = 0,
 
-	/// An allocator with room to remember `ROOM` blocks.
-	pub fn new() -> Kept
-	{
-		return Kept { blocks: alloc(?*byte, ROOM) };
-	}
-
 	concrete fn alloc(self, size: int, align: int) -> ?*byte
 	{
 		let blocks = self.blocks else { return none; };
@@ -114,10 +108,10 @@ class Lender inherits mem.Allocator
 
 fn main() -> int
 {
-	let kept = Kept.new();
+	let kept = Kept { blocks: alloc(?*byte, ROOM) };
 	let n = 42;
 	let name = "pear";
-	let b = text.Builder.new();
+	let b = text.Builder { };
 	b.append_text(name, 6, text.Align.Right);
 	b.append(" costs ");
 	b.append_int(n, 16);
@@ -148,7 +142,7 @@ fn main() -> int
 	printf("after free: %d live\n".ptr, lender.live as c.int);
 
 	let counting = Lender { };
-	let arena = mem.ArenaAllocator.new(&counting, 1024);
+	let arena = mem.ArenaAllocator(&counting, 1024);
 	b.append_int(n);
 	b.append(" in an arena");
 	let e = b.take_in(&arena);

@@ -71,7 +71,7 @@ pub class Holder<T>
 }
 
 /// The larger of two values.
-pub fn larger<T: eq + lt>(own a: T, own b: T) -> T
+pub fn larger<T: eq + lt>(a: T, b: T) -> T
 {
 	if a < b {
 		return b;

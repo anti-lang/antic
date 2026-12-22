@@ -97,7 +97,7 @@ fn local_counted(n: int) -> Counted
 	return a;
 }
 
-fn own_counted(own x: Counted) -> Counted
+fn own_counted(x: Counted) -> Counted
 {
 	return x;
 }
@@ -125,7 +125,7 @@ fn local_key(n: int) -> Key
 	return a;
 }
 
-fn own_key(own x: Key) -> Key
+fn own_key(x: Key) -> Key
 {
 	return x;
 }
@@ -153,7 +153,7 @@ fn local_pair(n: int) -> Pair
 	return a;
 }
 
-fn own_pair(own x: Pair) -> Pair
+fn own_pair(x: Pair) -> Pair
 {
 	return x;
 }
@@ -181,7 +181,7 @@ fn local_tuple(n: int) -> (Key, int)
 	return a;
 }
 
-fn own_tuple(own x: (Key, int)) -> (Key, int)
+fn own_tuple(x: (Key, int)) -> (Key, int)
 {
 	return x;
 }
@@ -209,7 +209,7 @@ fn local_maybe(n: int) -> ?Key
 	return a;
 }
 
-fn own_maybe(own x: ?Key) -> ?Key
+fn own_maybe(x: ?Key) -> ?Key
 {
 	return x;
 }
@@ -237,7 +237,7 @@ fn local_row(n: int) -> [2]Key
 	return a;
 }
 
-fn own_row(own x: [2]Key) -> [2]Key
+fn own_row(x: [2]Key) -> [2]Key
 {
 	return x;
 }

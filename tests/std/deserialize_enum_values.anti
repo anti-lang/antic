@@ -33,7 +33,7 @@ class Holder
 /// Read text into a `Holder` and print the fields it gave, or `refused`.
 fn read(label: str, text: str)
 {
-	let arena = mem.ArenaAllocator.new(mem.LibcAllocator.shared(), 1024);
+	let arena = mem.ArenaAllocator(mem.LibcAllocator.shared(), 1024);
 	let back: ?*Object = Object.deserialize(text, &arena);
 	let h = back as? *Holder else {
 		printf("%s: refused\n".ptr, label.ptr);

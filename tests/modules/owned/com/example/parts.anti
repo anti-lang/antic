@@ -1,6 +1,6 @@
 //! Classes that own memory, which the test `modules_owned` holds and extends in
-//! a program. Each prints when it is destroyed. A function takes a part with an
-//! `own` parameter, and two lend one for the call. Two more lend a slice.
+//! a program. Each prints when it is destroyed. A function takes a part over
+//! and deletes it, and two lend one for the call. Two more lend a slice.
 
 import anti.c;
 
@@ -45,10 +45,11 @@ pub class Box
 	}
 }
 
-/// Take the part p over and tear it down when done.
-pub fn take(own p: Part)
+/// Take the part p over and delete it when done.
+pub fn take(p: *Part)
 {
 	printf("take %d\n".ptr, p.n as c.int);
+	delete(p);
 }
 
 /// Lend the part p to f for the call.

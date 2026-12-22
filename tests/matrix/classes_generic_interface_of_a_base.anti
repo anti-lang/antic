@@ -17,7 +17,7 @@ class Base<T> implements Reader<T>
 	pub w: T,
 	pub fn read(self) -> T
 	{
-		return dup(self.w);
+		return self.w;
 	}
 }
 

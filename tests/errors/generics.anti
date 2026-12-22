@@ -25,7 +25,7 @@ class Plain
 	size: int,
 }
 
-fn max<T: lt>(own a: T, own b: T) -> T
+fn max<T: lt>(a: T, b: T) -> T
 {
 	if a < b {
 		return b;
@@ -72,17 +72,17 @@ struct Ring<T, U>
 	last: U,
 }
 
-export fn exported<T>(own a: T) -> T
+export fn exported<T>(a: T) -> T
 {
 	return a;
 }
 
-fn loose<T: nothing>(own a: T) -> T
+fn loose<T: nothing>(a: T) -> T
 {
 	return a;
 }
 
-fn classy<T: Plain>(own a: T) -> T
+fn classy<T: Plain>(a: T) -> T
 {
 	return a;
 }

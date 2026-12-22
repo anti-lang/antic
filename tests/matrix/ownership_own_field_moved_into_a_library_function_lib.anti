@@ -15,7 +15,7 @@ pub class Key
 	}
 }
 
-pub fn end(own k: *Key) -> int
+pub fn end(k: *Key) -> int
 {
 	let n = k.n;
 	delete(k);

@@ -13,10 +13,10 @@ struct Rows
 fn main() -> int
 {
 	let cells: [2][2]i32 = [[1, 2], [3, 4]];
-	let a = List<[][2]i32>.new();
+	let a = List<[][2]i32> { };
 	a.push(cells[0..2]);
 	io.println(a.to_text());
-	let b = List<Rows>.new();
+	let b = List<Rows> { };
 	b.push(Rows { rows: cells[0..2] });
 	io.println(b.to_text());
 	return 0;

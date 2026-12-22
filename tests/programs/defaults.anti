@@ -46,9 +46,9 @@ class Counter
 	}
 
 	/// A function of the body without self.
-	pub fn starting(at: int = 5) -> Counter
+	pub fn starting(at: int = 5) -> *Counter
 	{
-		return Counter { count: at };
+		return alloc Counter { count: at };
 	}
 }
 
@@ -89,6 +89,7 @@ fn main() -> int
 	printf("count %d\n".ptr, c.count as c.int);
 	let s = Counter.starting();
 	printf("starting %d\n".ptr, s.count as c.int);
+	delete(s);
 	let circle = Circle() catch fatal;
 	printf("circle %d\n".ptr, circle.r as c.int);
 	let given = Circle(7) catch fatal;

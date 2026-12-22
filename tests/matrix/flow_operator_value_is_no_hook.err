@@ -1,0 +1,1 @@
+flow_operator_value_is_no_hook.anti:13:14: error: `operator fn` takes one of `eq lt hash add sub mul div neg index set_index iter next`

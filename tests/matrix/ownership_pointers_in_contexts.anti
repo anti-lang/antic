@@ -1,9 +1,9 @@
-//! The address `&x`, a read through `*p`, `none`, `??` and `to_slice`, each in
-//! these places: method, loop body, switch arm, if let, defer, catch handler,
+//! The address `&x`, a read through `*p`, `none`, and `??`, each in these
+//! places: method, loop body, switch arm, if let, defer, catch handler,
 //! closure, worker, generic body, a class at module level. Each place is a
 //! function of its own that fills a `Marks`, and the program prints one line
 //! per construct and place. A worker and a dispatched closure give one number,
-//! the sum of the five marks.
+//! the sum of the four marks.
 
 import anti.c;
 import anti.lang;
@@ -21,22 +21,11 @@ class Node
 	pub own leaf: ?*Leaf = none,
 }
 
-/// Counts from `at + 1` to `end`.
-class Count
+/// What the generic body takes as its `T`.
+struct Spot
 {
-	pub at: int = 0,
-	pub end: int = 0,
-
-	operator fn next(self) -> bool
-	{
-		self.at = self.at + 1;
-		return self.at <= self.end;
-	}
-
-	operator fn value(self) -> int
-	{
-		return self.at;
-	}
+	n: int,
+	m: int,
 }
 
 struct Marks
@@ -45,7 +34,6 @@ struct Marks
 	read: int,
 	nothing: int,
 	other: int,
-	walked: int,
 }
 
 fn maybe(p: *Node, yes: bool) -> ?*Node
@@ -83,12 +71,12 @@ fn failing(k: int) -> int may fail
 
 fn sum(m: *Marks) -> int
 {
-	return m.address + m.read + m.nothing + m.other + m.walked;
+	return m.address + m.read + m.nothing + m.other;
 }
 
 fn clear() -> Marks
 {
-	return Marks { address: 0, read: 0, nothing: 0, other: 0, walked: 0 };
+	return Marks { address: 0, read: 0, nothing: 0, other: 0 };
 }
 
 class Inner
@@ -106,9 +94,6 @@ class Inner
 		let empty: ?*Node = none;
 		m.nothing = (empty == none) as int + (maybe(&node, true) == none) as int * 10;
 		m.other = (maybe(&node, false) ?? &node).n + 1;
-		let all = Count { at: k + self.base, end: k + self.base + 3 }.to_slice();
-		m.walked = all[0] + all[1] + all[2] + all.len * 100;
-		free(all.ptr);
 	}
 }
 
@@ -127,9 +112,6 @@ class Places
 		let empty: ?*Node = none;
 		m.nothing = (empty == none) as int + (maybe(&node, true) == none) as int * 10;
 		m.other = (maybe(&node, false) ?? &node).n + 1;
-		let all = Count { at: k + self.base, end: k + self.base + 3 }.to_slice();
-		m.walked = all[0] + all[1] + all[2] + all.len * 100;
-		free(all.ptr);
 	}
 
 	pub fn in_class(self, k: int, m: *Marks)
@@ -151,9 +133,6 @@ fn in_loop(k: int, m: *Marks)
 		let empty: ?*Node = none;
 		m.nothing += (empty == none) as int + (maybe(&node, true) == none) as int * 10;
 		m.other += (maybe(&node, false) ?? &node).n + 1;
-		let all = Count { at: k + i, end: k + i + 3 }.to_slice();
-		m.walked += all[0] + all[1] + all[2] + all.len * 100;
-		free(all.ptr);
 	}
 }
 
@@ -173,9 +152,6 @@ fn in_switch(k: int, m: *Marks)
 			let empty: ?*Node = none;
 			m.nothing = (empty == none) as int + (maybe(&node, true) == none) as int * 10;
 			m.other = (maybe(&node, false) ?? &node).n + 1;
-			let all = Count { at: k, end: k + 3 }.to_slice();
-			m.walked = all[0] + all[1] + all[2] + all.len * 100;
-			free(all.ptr);
 		},
 		else => {
 			m.nothing = -2;
@@ -195,9 +171,6 @@ fn in_if_let(k: int, m: *Marks)
 		let empty: ?*Node = none;
 		m.nothing = (empty == none) as int + (maybe(&node, true) == none) as int * 10;
 		m.other = (maybe(&node, false) ?? &node).n + 1;
-		let all = Count { at: v, end: v + 3 }.to_slice();
-		m.walked = all[0] + all[1] + all[2] + all.len * 100;
-		free(all.ptr);
 	} else {
 		m.nothing = -1;
 	}
@@ -216,9 +189,6 @@ fn in_defer(k: int, m: *Marks)
 		let empty: ?*Node = none;
 		m.nothing = (empty == none) as int + (maybe(&node, true) == none) as int * 10;
 		m.other = (maybe(&node, false) ?? &node).n + 1;
-		let all = Count { at: k, end: k + 3 }.to_slice();
-		m.walked = all[0] + all[1] + all[2] + all.len * 100;
-		free(all.ptr);
 	}
 	m.address = -1;
 }
@@ -236,9 +206,6 @@ fn in_catch(k: int, m: *Marks)
 		let empty: ?*Node = none;
 		m.nothing = (empty == none) as int + (maybe(&node, true) == none) as int * 10;
 		m.other = (maybe(&node, false) ?? &node).n + 1;
-		let all = Count { at: k + d, end: k + d + 3 }.to_slice();
-		m.walked = all[0] + all[1] + all[2] + all.len * 100;
-		free(all.ptr);
 		yield 0;
 	};
 }
@@ -260,9 +227,6 @@ fn in_closure(k: int, m: *Marks)
 		let empty: ?*Node = none;
 		m.nothing = (empty == none) as int + (maybe(&node, true) == none) as int * 10;
 		m.other = (maybe(&node, false) ?? &node).n + 1;
-		let all = Count { at: v, end: v + 3 }.to_slice();
-		m.walked = all[0] + all[1] + all[2] + all.len * 100;
-		free(all.ptr);
 	}, k);
 }
 
@@ -282,9 +246,6 @@ worker fn tally(part: []int) -> int
 		let empty: ?*Node = none;
 		m.nothing = (empty == none) as int + (maybe(&node, true) == none) as int * 10;
 		m.other = (maybe(&node, false) ?? &node).n + 1;
-		let all = Count { at: v, end: v + 3 }.to_slice();
-		m.walked = all[0] + all[1] + all[2] + all.len * 100;
-		free(all.ptr);
 		total += sum(m);
 	}
 	return total;
@@ -306,9 +267,9 @@ fn in_worker(k: int) -> int
 	return n;
 }
 
-/// The generic body holds the five and the same of a `T`: the address of its
+/// The generic body holds the four and the same of a `T`: the address of its
 /// parameter, a copy of what the address points at and `??` on `?*T`.
-fn in_generic<T>(own t: T, k: int, m: *Marks) -> T
+fn in_generic<T>(t: T, k: int, m: *Marks) -> T
 {
 	let x = k;
 	let px = &x;
@@ -319,11 +280,8 @@ fn in_generic<T>(own t: T, k: int, m: *Marks) -> T
 	let empty: ?*Node = none;
 	m.nothing = (empty == none) as int + (maybe(&node, true) == none) as int * 10;
 	m.other = (maybe(&node, false) ?? &node).n + 1;
-	let all = Count { at: k, end: k + 3 }.to_slice();
-	m.walked = all[0] + all[1] + all[2] + all.len * 100;
-	free(all.ptr);
 	let pt = &t;
-	let twin = dup(*pt);
+	let twin = *pt;
 	let no_t: ?*T = none;
 	if (no_t ?? pt) == pt && pt != &twin {
 		m.nothing += 100;
@@ -337,7 +295,6 @@ fn show(place: str, m: *Marks)
 	printf("*p in %.*s: %d\n".ptr, place.len as c.int, place.ptr, m.read as c.int);
 	printf("none in %.*s: %d\n".ptr, place.len as c.int, place.ptr, m.nothing as c.int);
 	printf("?? in %.*s: %d\n".ptr, place.len as c.int, place.ptr, m.other as c.int);
-	printf("to_slice in %.*s: %d\n".ptr, place.len as c.int, place.ptr, m.walked as c.int);
 	*m = clear();
 }
 
@@ -359,10 +316,10 @@ fn main() -> int
 	show("catch handler", &m);
 	in_closure(8, &m);
 	show("closure", &m);
-	printf("the five in a worker: %d\n".ptr, in_worker(9) as c.int);
-	let back = in_generic<Node>(Node { n: 50, leaf: alloc Leaf { n: 51 } }, 13, &m);
+	printf("the four in a worker: %d\n".ptr, in_worker(9) as c.int);
+	let back = in_generic<Spot>(Spot { n: 50, m: 51 }, 13, &m);
 	show("generic body", &m);
-	printf("the value of the generic body: %d %d\n".ptr, back.n as c.int, leaf_n(back.leaf) as c.int);
+	printf("the value of the generic body: %d %d\n".ptr, back.n as c.int, back.m as c.int);
 	places.in_class(15, &m);
 	show("a class at module level", &m);
 	return 0;

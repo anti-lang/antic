@@ -3,10 +3,10 @@
 
 pub interface Before<U>
 {
-	fn before(self, o: *U) -> bool;
+	fn before(self, o: U) -> bool;
 }
 
-pub fn first<T: Before<T>>(a: *T, b: *T) -> *T
+pub fn first<T: Before<T>>(a: T, b: T) -> T
 {
 	if a.before(b) {
 		return a;

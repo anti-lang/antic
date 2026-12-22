@@ -9,7 +9,7 @@ extern fn printf(format: ?*byte, ...) -> c.int;
 
 fn main() -> int
 {
-	let b = text.Builder.new();
+	let b = text.Builder { };
 	b.append_float(1.5, 100000001);
 	let t = b.text();
 	printf("length %lld\n".ptr, t.len);

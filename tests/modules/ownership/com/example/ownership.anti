@@ -1,9 +1,9 @@
 //! One function per construct of the ownership area, plain and generic, in a
 //! library module. The client calls each across the module boundary, and the
 //! library file carries the checked tree of every generic one. A `Node` owns a
-//! `Leaf` and counts itself alive, and the client makes, copies and deletes one
-//! of its own, so the teardown and the copy of a class of another module run
-//! from the client as well.
+//! `Leaf` and counts itself alive, and the client makes and deletes one of its
+//! own, so the teardown of a class of another module runs from the client as
+//! well.
 
 pub class Leaf
 {
@@ -32,12 +32,6 @@ pub class Node
 	{
 		return live;
 	}
-
-	/// Count one more node alive, for a copy that `dup` made.
-	pub fn count_copy()
-	{
-		live += 1;
-	}
 }
 
 pub class Built
@@ -47,24 +41,6 @@ pub class Built
 	pub fn construct(self, n: int)
 	{
 		self.n = n * 2;
-	}
-}
-
-/// Counts from `at + 1` to `end`.
-pub class Count
-{
-	pub at: int = 0,
-	pub end: int = 0,
-
-	pub operator fn next(self) -> bool
-	{
-		self.at = self.at + 1;
-		return self.at <= self.end;
-	}
-
-	pub operator fn value(self) -> int
-	{
-		return self.at;
 	}
 }
 
@@ -96,7 +72,7 @@ pub fn run_alloc_of_a_literal(k: int) -> *Node
 	return alloc Node { n: k, leaf: alloc Leaf { n: k + 1 } };
 }
 
-pub fn gen_alloc_of_a_literal<T>(own x: T) -> *Slot<T>
+pub fn gen_alloc_of_a_literal<T>(x: T) -> *Slot<T>
 {
 	return alloc Slot<T> { held: x };
 }
@@ -112,7 +88,7 @@ pub fn run_alloc_of_many(k: int) -> ?*int
 	return q;
 }
 
-pub fn gen_alloc_of_many<T>(own x: T) -> ?*T
+pub fn gen_alloc_of_many<T>(x: T) -> ?*T
 {
 	let q = alloc(T, 2) else {
 		return none;
@@ -126,7 +102,7 @@ pub fn run_alloc_with_arguments(k: int) -> *Built
 	return alloc Built(k);
 }
 
-pub fn gen_alloc_with_arguments<T>(own x: T, k: int) -> int
+pub fn gen_alloc_with_arguments<T>(x: T, k: int) -> int
 {
 	let b = alloc Built(k);
 	let n = b.n;
@@ -147,29 +123,18 @@ pub fn gen_free<T>(q: ?*T) -> int
 }
 
 /// The nodes alive after the `delete`.
-pub fn run_delete(own p: *Node) -> int
+pub fn run_delete(p: *Node) -> int
 {
 	delete(p);
 	return live;
 }
 
-/// The nodes alive after the `delete` of a slot, which tears its value down.
-pub fn gen_delete<T>(own p: *Slot<T>) -> int
+/// The nodes alive after the `delete` of a slot, which leaves the node that its
+/// value points at.
+pub fn gen_delete<T>(p: *Slot<T>) -> int
 {
 	delete(p);
 	return Node.alive();
-}
-
-/// The nodes alive after the `destroy` of the value at `p`.
-pub fn gen_destroy<T>(own p: *T) -> int
-{
-	destroy(p);
-	return Node.alive();
-}
-
-pub fn gen_dup<T>(p: *T) -> T
-{
-	return dup(*p);
 }
 
 pub fn run_address_and_read(k: int) -> int
@@ -181,7 +146,7 @@ pub fn run_address_and_read(k: int) -> int
 }
 
 /// The value at `p` twice in a slot each, read back through `&` and `*`.
-pub fn gen_address_and_read<T>(own x: T, own y: T) -> bool
+pub fn gen_address_and_read<T>(x: T, y: T) -> bool
 {
 	let px = &x;
 	let py = &y;
@@ -212,17 +177,4 @@ pub fn run_none_or(p: *Node, other: *Node) -> int
 pub fn gen_none_or<T>(p: ?*T, other: *T) -> *T
 {
 	return p ?? other;
-}
-
-pub fn run_to_slice(k: int) -> []int
-{
-	return Count { at: k, end: k + 3 }.to_slice();
-}
-
-pub fn gen_to_slice<T>(own x: T, k: int) -> int
-{
-	let all = Count { at: k, end: k + 2 }.to_slice();
-	let n = all[0] + all[1] + all.len * 100;
-	free(all.ptr);
-	return n;
 }

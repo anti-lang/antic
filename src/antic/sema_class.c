@@ -56,11 +56,6 @@ static void returned_text(char *out, size_t size, const struct type *t)
     }
 }
 
-static bool owns_param(const struct symbol *sym, size_t index)
-{
-    return sym->owned != NULL && index < sym->owned_count && sym->owned[index];
-}
-
 /* DESIGN: the root declares `serialize(self, out: *text.Builder)`. The
    checker builds the root before any module and cannot name anti.text.
    The parameter therefore has the type `*Object`, which takes a builder
@@ -80,8 +75,8 @@ static bool builder_pointer(const struct type *t)
 }
 
 /* DESIGN: a `concrete fn` fills an entry with the signature of the
-   function that declared the entry, exactly: `self`, the type and the
-   `own` of each parameter, the result and `may fail`. A call through the
+   function that declared the entry, exactly: `self`, the type of
+   each parameter, the result and `may fail`. A call through the
    table passes what that signature says, so a body that took anything
    else would read arguments that are not there. The message names the
    first difference in the order of the text. */
@@ -128,17 +123,7 @@ static bool same_signature(struct checker *c, const struct item *m,
         const struct param *p = &m->params[i];
         const struct type *got = mine->params[i + extra];
         const struct type *want = theirs->params[i + extra];
-        bool owned = owns_param(m->symbol, i + extra);
         bool builder = root_builder(entry);
-        if (owned != owns_param(entry->symbol, i + extra)) {
-            sema_error_at(c, p->pos,
-                          owned ? "`%.*s` of `%s` is `own`, and `%s` "
-                                  "does not take it as `own`"
-                                : "`%.*s` of `%s` is not `own`, and "
-                                  "`%s` takes it as `own`",
-                          (int)p->name.length, p->name.text, fn, at);
-            return false;
-        }
         if (builder ? !builder_pointer(got) : got != want) {
             sema_error_at(c, p->type->pos,
                           "`%.*s` of `%s` has type `%s`, and `%s` "
@@ -562,9 +547,7 @@ static void refuse_signature(struct checker *c, const struct item *m,
     } else if (sema_name_is(&m->name, LANG_HOOK_SET_INDEX)) {
         text_append(&right, "(self, i: I, v: V)");
     } else if (sema_name_is(&m->name, LANG_HOOK_NEXT)) {
-        text_append(&right, "(self) -> bool");
-    } else if (sema_name_is(&m->name, LANG_HOOK_VALUE)) {
-        text_append(&right, "(self) -> T");
+        text_append(&right, "(self) -> ?T");
     } else if (sema_name_is(&m->name, LANG_HOOK_ITER)) {
         text_append(&right, "(self) -> I");
     } else {
@@ -574,8 +557,7 @@ static void refuse_signature(struct checker *c, const struct item *m,
                   "fn %.*s%s`%s", (int)m->name.length, m->name.text,
                   (int)m->name.length, m->name.text, text_cstr(&right),
                   sema_name_is(&m->name, LANG_HOOK_ITER)
-                      ? ", where `I` has `operator fn next` and `operator fn "
-                        "value`"
+                      ? ", where `I` has `operator fn next`"
                       : "");
     text_free(&right);
     text_free(&own);
@@ -702,20 +684,20 @@ static void check_one_construct(struct checker *c, const struct item *it)
 }
 
 /* DESIGN: an abstract class has no complete value. It stands as a base
-   and behind a pointer, and no value of it is held in
-   place: a parameter, a result, the element of a slice, an array or a
-   `?T`, a part of a tuple and a type argument, by "Inheritance" in
-   docs/anti-object-model.md and T078 of docs/audit/tests-findings.md. A
-   plain field, a local, a literal and `alloc` have a refusal of their
-   own, which names what needs the value. held is false for the type a
-   pointer points at and for a field as a whole. */
+   and behind a pointer, and no value of it is held in place, by
+   "Inheritance" in docs/anti-object-model.md and T078 of
+   docs/audit/tests-findings.md. No class value is a parameter, a result,
+   a part of a tuple or of a `?T` or a type argument, by `M-2` of
+   docs/v2-spec.md, whose message stands for those, so the elements of a
+   slice and of an array are left here. A plain field, a local, a literal
+   and `alloc` have a refusal of their own, which names what needs the
+   value. */
 static bool abstract_value(const struct type *t)
 {
     return t != NULL && t->kind == TYPE_CLASS && t->has_abstract;
 }
 
-static void refuse_abstract_part(struct checker *c, const struct type_expr *x,
-                                 bool held)
+static void refuse_abstract_part(struct checker *c, const struct type_expr *x)
 {
     const struct type *element;
     size_t i;
@@ -726,13 +708,8 @@ static void refuse_abstract_part(struct checker *c, const struct type_expr *x,
     element = x->element != NULL ? x->element->type : NULL;
     switch (x->kind) {
     case TYPEX_NAMED:
-        if (held && abstract_value(x->type)) {
-            sema_error_at(c, x->pos, "`%s` is abstract and has no complete "
-                          "value", sema_tn(x->type));
-            return;
-        }
         for (i = 0; i < x->arg_count; i++) {
-            refuse_abstract_part(c, x->args[i], true);
+            refuse_abstract_part(c, x->args[i]);
         }
         return;
     case TYPEX_SLICE:
@@ -741,26 +718,26 @@ static void refuse_abstract_part(struct checker *c, const struct type_expr *x,
                           "`[]*%s`", sema_tn(x->type), sema_tn(element));
             return;
         }
-        refuse_abstract_part(c, x->element, true);
+        refuse_abstract_part(c, x->element);
         return;
     case TYPEX_ARRAY:
-    case TYPEX_OPTIONAL:
         if (abstract_value(element)) {
             sema_error_at(c, x->pos, "`%s` is abstract and has no complete "
                           "value", sema_tn(element));
             return;
         }
-        refuse_abstract_part(c, x->element, true);
+        refuse_abstract_part(c, x->element);
         return;
     case TYPEX_POINTER:
-        refuse_abstract_part(c, x->element, false);
+    case TYPEX_OPTIONAL:
+        refuse_abstract_part(c, x->element);
         return;
     case TYPEX_TUPLE:
     case TYPEX_FN:
         for (i = 0; i < x->param_count; i++) {
-            refuse_abstract_part(c, x->params[i], true);
+            refuse_abstract_part(c, x->params[i]);
         }
-        refuse_abstract_part(c, x->result, true);
+        refuse_abstract_part(c, x->result);
         return;
     default:
         return;
@@ -773,9 +750,9 @@ static void refuse_abstract_signature(struct checker *c, const struct item *it)
     size_t j;
 
     for (j = 0; j < it->param_count; j++) {
-        refuse_abstract_part(c, it->params[j].type, true);
+        refuse_abstract_part(c, it->params[j].type);
     }
-    refuse_abstract_part(c, it->result, true);
+    refuse_abstract_part(c, it->result);
 }
 
 /* Every signature and every field of the module. */
@@ -796,7 +773,7 @@ static void refuse_abstract_values(struct checker *c)
             continue;
         }
         for (j = 0; j < it->param_count; j++) {
-            refuse_abstract_part(c, it->params[j].type, false);
+            refuse_abstract_part(c, it->params[j].type);
         }
         for (j = 0; j < it->member_count; j++) {
             if (it->members[j]->kind == ITEM_FN) {
@@ -857,8 +834,6 @@ static void check_implementation(struct checker *c, const struct item *it,
     struct type *got;
     struct text wanted = {0};
     struct text given = {0};
-    size_t i;
-    bool same;
 
     if (f->symbol == NULL || sema_is_error(f->symbol->type)) {
         return;
@@ -888,11 +863,7 @@ static void check_implementation(struct checker *c, const struct item *it,
     }
     got = sema_member_type_in(c, m->symbol->type, m->owner,
                               (struct type *)t);
-    same = types_same_besides_self(got, want);
-    for (i = 1; same && i < got->param_count; i++) {
-        same = owns_param(m->symbol, i) == owns_param(f->symbol, i);
-    }
-    if (!same) {
+    if (!types_same_besides_self(got, want)) {
         types_signature(&given, got, true);
         sema_error_at(c, m->owner == it ? m->name_pos : pos,
                       "`%s.%.*s` has the signature `%s`, and `%s` declares "
@@ -957,8 +928,8 @@ void sema_check_classes(struct checker *c)
     }
 }
 
-/* DESIGN: anti.lang.Object declares five public functions whose bodies
-   live in the runtime. Every class inherits all five, so they take the
+/* DESIGN: anti.lang.Object declares four public functions whose bodies
+   live in the runtime. Every class inherits all four, so they take the
    first entries of every table. A class replaces one with a concrete
    function of the same name. The order is `enum anti_entry` of
    src/rt/object.h. */
@@ -966,8 +937,7 @@ const struct root_fn sema_root_fns[SEMA_ROOT_COUNT] = {
     {ROOT_TYPE_NAME, 0, TYPE_STR},
     {ROOT_TO_TEXT, 0, TYPE_STR},
     {ROOT_SERIALIZE, 1, TYPE_VOID},
-    {ROOT_DESTRUCT, 0, TYPE_VOID},
-    {ROOT_COPY, 1, TYPE_VOID}
+    {ROOT_DESTRUCT, 0, TYPE_VOID}
 };
 
 /* The parameters of the member m, `self` among them. The out pointer of

@@ -15,7 +15,7 @@ struct Boxtype
 struct Boxdup
 {
 	c: u8,
-	t: words.dup_,
+	t: words.dup,
 }
 
 fn clear(p: *byte, n: int)
@@ -50,15 +50,15 @@ fn main() -> int
 	v0.s = words.self_.fn_;
 	dump("type.s", v0 as *byte, size_of(words.type));
 	free(v0);
-	printf("dup size %d align %d\n".ptr, size_of(words.dup_) as c.int,
-		(size_of(Boxdup) - size_of(words.dup_)) as c.int);
-	let v1 = alloc(words.dup_, 1) else { return 1; };
-	clear(v1 as *byte, size_of(words.dup_));
+	printf("dup size %d align %d\n".ptr, size_of(words.dup) as c.int,
+		(size_of(Boxdup) - size_of(words.dup)) as c.int);
+	let v1 = alloc(words.dup, 1) else { return 1; };
+	clear(v1 as *byte, size_of(words.dup));
 	v1.x = 1;
-	dump("dup.x", v1 as *byte, size_of(words.dup_));
-	clear(v1 as *byte, size_of(words.dup_));
+	dump("dup.x", v1 as *byte, size_of(words.dup));
+	clear(v1 as *byte, size_of(words.dup));
 	v1.fn_ = 1;
-	dump("dup.fn", v1 as *byte, size_of(words.dup_));
+	dump("dup.fn", v1 as *byte, size_of(words.dup));
 	free(v1);
 	return 0;
 }

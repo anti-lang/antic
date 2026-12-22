@@ -106,7 +106,7 @@ fn main() -> int
 	delete(shoe);
 	let pallet = alloc points.Pallet { };
 	let bin = alloc Bin { extent: points.Extent { w: 5, h: 6 } };
-	let b = text.Builder.new();
+	let b = text.Builder { };
 	pallet.serialize(&b);
 	b.append(" ");
 	bin.serialize(&b);

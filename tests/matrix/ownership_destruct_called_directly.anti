@@ -1,5 +1,5 @@
 //! A direct call of `destruct`, which decision 27 of "Decisions of 2026-10-11"
-//! refuses: `delete`, `destroy` and the end of a block run it.
+//! refuses: `delete` and the end of a block run it.
 
 class Node
 {

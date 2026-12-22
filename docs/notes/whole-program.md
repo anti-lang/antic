@@ -92,8 +92,8 @@ tools can observe.
 ## The table facts
 
 - `tables_written_once` decides `table_facts` of the module in release mode. It runs for
-  a program that is no library. The facts hold when no function writes tables, no union holds a class
-  value and no class outside the standard library inherits `anti.mem.Allocator`. The
+  a program that is no library. The facts hold when no function writes tables and
+  no class outside the standard library inherits `anti.mem.Allocator`. The
   DESIGN above the function gives the reasons, and "Tables and dispatch" in
   `docs/work-order-llvm-optimization.md` what the LLVM text then says.
 

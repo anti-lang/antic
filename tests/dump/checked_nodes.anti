@@ -1,5 +1,5 @@
-//! The nodes the checker writes into the tree, which the dump of the parsed
-//! tree cannot hold: `to_slice` of an iterator.
+//! The types the checker writes into the tree of a struct that points at
+//! itself, of a function that may fail and of a function of an abstract class.
 
 import anti.lang;
 
@@ -9,38 +9,12 @@ struct Node
 	next: ?*Node,
 }
 
-class CountIter
-{
-	pub limit: int,
-	pub at: int,
-
-	operator fn next(self) -> bool
-	{
-		self.at += 1;
-		return self.at < self.limit;
-	}
-
-	operator fn value(self) -> int
-	{
-		return self.at;
-	}
-}
-
 fn risky(v: int) -> int may fail
 {
 	if v < 0 {
 		fail "negative";
 	}
 	return v;
-}
-
-fn collected(it: *CountIter) -> int
-{
-	let items = it.to_slice();
-	defer {
-		free(items.ptr);
-	}
-	return items.len;
 }
 
 abstract class Named

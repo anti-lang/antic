@@ -1,10 +1,10 @@
 //! `hash` as a constraint. A generic with `T: hash` hashes a value of `T`, and
 //! each copy hashes as code written for its type does: the hash of an `int`,
 //! the text of a `str`, the function of a struct that has one, the default of a
-//! struct, the hook of a class, and the address of a pointer. A tuple that
-//! holds a `T` takes its default hash in the copy. A struct with a generic
-//! `operator fn hash` is hashed through its copy inside the default hash of
-//! another struct.
+//! struct, and the address of a pointer, one to a class with the hook as well.
+//! A tuple that holds a `T` takes its default hash in the copy. A struct with a
+//! generic `operator fn hash` is hashed through its copy inside the default
+//! hash of another struct.
 
 import anti.c;
 
@@ -47,13 +47,13 @@ fn key<T: hash>(v: T) -> u64
 	return v.hash();
 }
 
-fn with_one<T: hash>(own v: T) -> u64
+fn with_one<T: hash>(v: T) -> u64
 {
 	let t = (v, 1);
 	return t.hash();
 }
 
-fn larger<T: eq + lt>(own a: T, own b: T) -> T
+fn larger<T: eq + lt>(a: T, b: T) -> T
 {
 	if a < b {
 		return b;
@@ -61,7 +61,7 @@ fn larger<T: eq + lt>(own a: T, own b: T) -> T
 	return a;
 }
 
-fn smaller<T: eq + lt>(own a: T, own b: T) -> T
+fn smaller<T: eq + lt>(a: T, b: T) -> T
 {
 	if a < b || a == b {
 		return a;
@@ -82,8 +82,7 @@ fn main() -> int
 	printf("str %d\n".ptr, same(key("word"), "word".hash()));
 	printf("struct %d\n".ptr, same(key(p), p.hash()));
 	printf("box %llu\n".ptr, key(Box<int> { item: 3 }) - (3).hash());
-	printf("class %llu\n".ptr, key(c));
-	printf("pointer %d %d\n".ptr, same(key(&c), key(&c)), same(key(&c), key(c)));
+	printf("pointer %d %d\n".ptr, same(key(&c), key(&c)), same(key(&c), c.hash()));
 	printf("tuple %d %d\n".ptr, same(with_one(p), (p, 1).hash()),
 		same(with_one(Box<int> { item: 3 }), (Box<int> { item: 3 },
 		1).hash()));

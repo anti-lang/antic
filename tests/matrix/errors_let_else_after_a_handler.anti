@@ -146,7 +146,7 @@ class Part
 	}
 }
 
-fn part(k: int) -> ?Part may fail
+fn part(k: int) -> ?*Part may fail
 {
 	if k == 0 {
 		fail "no part";
@@ -155,21 +155,23 @@ fn part(k: int) -> ?Part may fail
 		return none;
 	}
 	alive += 1;
-	return Part { n: k };
+	return alloc Part { n: k };
 }
 
 fn of_parts(k: int) -> int
 {
 	let p = part(k) catch {
 		alive += 1;
-		yield Part { n: 50 };
+		yield alloc Part { n: 50 };
 	} else {
 		return -1;
 	};
-	return p.n;
+	let n = p.n;
+	delete(p);
+	return n;
 }
 
-fn picked<T>(k: int, own v: T) -> ?T may fail
+fn picked<T>(k: int, v: T) -> ?T may fail
 {
 	if k == 0 {
 		fail "nothing to pick";
@@ -180,7 +182,7 @@ fn picked<T>(k: int, own v: T) -> ?T may fail
 	return v;
 }
 
-fn of_generic<T>(k: int, own v: T, own spare: T) -> T
+fn of_generic<T>(k: int, v: T, spare: T) -> T
 {
 	let got = picked<T>(k, v) catch {
 		yield spare;

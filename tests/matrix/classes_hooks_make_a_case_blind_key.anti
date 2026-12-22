@@ -1,4 +1,4 @@
-//! [C-21] A class gives `hash` and `eq` so two names that differ in case are
+//! [C-21] A struct gives `hash` and `eq` so two names that differ in case are
 //! one key of a `Map`, as `hashCode` and `equals` do in Java.
 
 import anti.collection.{Map};
@@ -19,9 +19,9 @@ fn lower(b: byte) -> u64
 	return b as u64;
 }
 
-class Name
+struct Name
 {
-	pub text: str = "",
+	text: str = "",
 
 	operator fn hash(self) -> u64
 	{
@@ -32,7 +32,7 @@ class Name
 		return h;
 	}
 
-	operator fn eq(self, n: *Name) -> bool
+	operator fn eq(self, n: Name) -> bool
 	{
 		if n.text.len != self.text.len {
 			return false;
@@ -48,10 +48,10 @@ class Name
 
 fn main() -> int
 {
-	let ages = Map<Name, int>.new();
+	let ages = Map<Name, int> { };
 	ages.set(Name { text: "Ann" }, 41);
 	ages.set(Name { text: "ANN" }, 42);
 	ages.set(Name { text: "bo" }, 7);
-	say(f#"{ages.count} {ages.get(Name { text: "aNn" }) ?? -1} {ages.get(Name { text: "BO" }) ?? -1}"#);
+	say(f#"{ages.len()} {ages.get(Name { text: "aNn" }) ?? -1} {ages.get(Name { text: "BO" }) ?? -1}"#);
 	return 0;
 }

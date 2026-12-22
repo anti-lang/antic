@@ -330,17 +330,6 @@ static void tuple_c_name(struct text *out, const struct type *t)
     }
 }
 
-/* The comment before parameter i of sym when it is `own`. The function
-   takes over what C passes to it, as an `own` field is freed by its
-   object. */
-static const char *owned_note(const struct symbol *sym, size_t i)
-{
-    return sym != NULL && sym->owned != NULL && i < sym->owned_count &&
-                   sym->owned[i]
-               ? "/* own */ "
-               : "";
-}
-
 /* The C name of a type is its name. */
 static void c_type_name(struct text *out, const struct type *t)
 {
@@ -896,8 +885,7 @@ static void member_signature(struct text *out, const struct item *m,
             text_appendf(&buffer, "a%zu", k);
         }
         declaration(&param, t->params[i], text_cstr(&buffer), NULL);
-        text_appendf(&inner, "%s%s%s", i > 0 ? ", " : "",
-                     owned_note(m->symbol, i), text_cstr(&param));
+        text_appendf(&inner, "%s%s", i > 0 ? ", " : "", text_cstr(&param));
         text_free(&param);
         text_free(&buffer);
     }
@@ -996,8 +984,7 @@ static void prototype(struct text *out, const struct symbol *sym)
         struct text name = {0};
         c_name(&name, &sym->params[i]);
         declaration(&param, t->params[i], text_cstr(&name), NULL);
-        text_appendf(&inner, "%s%s%s", i > 0 ? ", " : "", owned_note(sym, i),
-                     text_cstr(&param));
+        text_appendf(&inner, "%s%s", i > 0 ? ", " : "", text_cstr(&param));
         text_free(&param);
         text_free(&name);
     }

@@ -49,7 +49,7 @@ class Key implements Keyed, Plain
 	}
 }
 
-fn hash_of<T: Keyed>(k: *T) -> u64
+fn hash_of<T: Keyed>(k: T) -> u64
 {
 	return k.hash();
 }

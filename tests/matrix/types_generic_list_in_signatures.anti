@@ -1,5 +1,5 @@
-//! A copy of a generic class of a library stands in a parameter, a result and a
-//! local, and `List<int>.new()` makes one.
+//! A copy of a generic class of a library stands behind a pointer in a
+//! parameter and a result, and in a local, and `List<int> { }` makes one.
 
 import anti.collection.{List};
 import anti.io;
@@ -10,9 +10,9 @@ fn say(s: lang.Format)
 	io.println(s);
 }
 
-fn make(n: int) -> List<int>
+fn make(n: int) -> *List<int>
 {
-	let s = List<int>.new();
+	let s = alloc List<int> { };
 	for i in 0..n {
 		s.push(i * i);
 	}
@@ -31,7 +31,9 @@ fn total(s: *List<int>) -> int
 fn main() -> int
 {
 	let a = make(5);
-	let b: List<int> = make(3);
-	say(f"{total(&a)} {total(&b)} {a.count} {b.count}");
+	let b: List<int> = List<int> { };
+	b.push(5);
+	say(f"{total(a)} {total(&b)} {a.len()} {b.len()}");
+	delete(a);
 	return 0;
 }

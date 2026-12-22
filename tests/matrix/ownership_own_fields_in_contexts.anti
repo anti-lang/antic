@@ -1,0 +1,154 @@
+//! An `own` field of each kind that takes the word: `*T`, `?*T`, `[]T` of
+//! numbers and of class values, and a pointer to an interface. The object
+//! deletes what they hold, once, whichever way it ends: a `let`, an inline
+//! field, an element, `delete`, a base class and a generic class. `=` into the
+//! field frees nothing, so the old object is deleted first. [M-9]
+
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
+
+/// The keys alive.
+let live: int = 0;
+
+class Key
+{
+	pub n: int = 0,
+
+	fn construct(self)
+	{
+		live += 1;
+	}
+
+	fn destruct(self)
+	{
+		live -= 1;
+	}
+}
+
+interface Named
+{
+	fn id(self) -> int;
+}
+
+class Tag implements Named
+{
+	pub key: Key,
+
+	pub fn id(self) -> int
+	{
+		return self.key.n;
+	}
+}
+
+class Owner
+{
+	pub own one: *Key,
+	pub own maybe: ?*Key = none,
+	pub own numbers: []int,
+	pub own keys: []Key,
+	pub own named: ?*Named = none,
+
+	pub fn replace(self, n: int)
+	{
+		delete(self.one);
+		self.one = alloc Key { n: n };
+	}
+}
+
+class Derived inherits Owner
+{
+	pub own more: ?*Key = none,
+}
+
+class Holder
+{
+	pub inner: Owner,
+}
+
+class Box<T>
+{
+	pub own key: *Key,
+	pub tag: T,
+}
+
+fn numbers(n: int) -> []int
+{
+	let p = alloc(int, n) else {
+		return []int { ptr: none, len: 0 };
+	};
+	for i in 0..n {
+		p[i] = i;
+	}
+	return []int { ptr: p, len: n };
+}
+
+/// Put the object `from` into the zeroed element `to` and free its memory.
+/// DESIGN: `alloc [n]T` of step D13 makes the elements of a heap slice of class
+/// values. Until then the bytes of an object fill one.
+fn put(to: *Key, from: *Key)
+{
+	let a = to as *byte;
+	let b = from as *byte;
+	for i in 0..size_of(Key) {
+		a[i] = b[i];
+	}
+	free(from);
+}
+
+fn keys(n: int) -> []Key
+{
+	let p = alloc(Key, n) else {
+		return []Key { ptr: none, len: 0 };
+	};
+	for i in 0..n {
+		put(&p[i], alloc Key { n: i });
+	}
+	return []Key { ptr: p, len: n };
+}
+
+fn line(what: str)
+{
+	printf("%.*s: alive %d\n".ptr, what.len as c.int, what.ptr, live as c.int);
+}
+
+fn main() -> int
+{
+	{
+		let o = Owner {
+			one: alloc Key { n: 1 },
+			maybe: alloc Key { n: 2 },
+			numbers: numbers(3),
+			keys: keys(2),
+			named: alloc Tag { key: Key { n: 5 } },
+		};
+		line("five kinds");
+		o.replace(6);
+		let named = o.named else {
+			return 1;
+		};
+		printf("%d %d %d\n".ptr, o.one.n as c.int, o.numbers.len as c.int, named.id() as c.int);
+	}
+	line("let");
+	{
+		let o = Owner { one: alloc Key { n: 1 }, numbers: numbers(0), keys: keys(0) };
+	}
+	line("empty");
+	{
+		let h = Holder { inner: Owner { one: alloc Key { }, numbers: numbers(1), keys: keys(1) } };
+		let row = [Box<int> { key: alloc Key { }, tag: 1 }, Box<int> { key: alloc Key { }, tag: 2 }];
+		line("in a field and an array");
+	}
+	line("after them");
+	let d = alloc Derived {
+		one: alloc Key { },
+		numbers: numbers(1),
+		keys: keys(1),
+		more: alloc Key { },
+	};
+	line("derived");
+	let base: *Owner = d;
+	delete(base);
+	line("deleted through its base");
+	return 0;
+}

@@ -275,7 +275,6 @@ struct symbol *sema_declare(struct checker *c, enum symbol_kind kind,
     sym->pos = pos;
     sym->frame = c->ctx.function;
     sym->depth = s->depth;
-    sym->deferring = c->deferring;
     sema_scope_put(s, name, sym);
     return sym;
 }
@@ -665,7 +664,7 @@ static struct type *resolve_fn_type(struct checker *c, struct type_expr *t)
     for (i = 0; i < t->param_count; i++) {
         t->params[i]->of_param = true;
         params[i] = sema_param_form(c, sema_resolve_type(c, t->params[i]),
-                                    t->params[i]->keep, false,
+                                    t->params[i]->keep,
                                     t->params[i]->pos);
         if (sema_is_error(params[i])) {
             return params[i];
@@ -674,6 +673,10 @@ static struct type *resolve_fn_type(struct checker *c, struct type_expr *t)
     if (t->result != NULL &&
         sema_is_error(result = sema_resolve_type(c, t->result))) {
         return result;
+    }
+    if (t->result != NULL &&
+        sema_refuse_class_value(c, t->result->pos, result)) {
+        return sema_builtin(c, TYPE_ERROR);
     }
     /* `fn(A) -> R may fail` takes the ABI form a `may fail` function
        has, so a value of it holds such a function as it is. */
@@ -720,7 +723,10 @@ static struct type *resolve_type_inner(struct checker *c, struct type_expr *t)
        `?*T` or `?fn(...)` that holds `none` as zero, and before a type
        that may already be `none` it is a `?T` of its own. */
     case TYPEX_OPTIONAL:
-        return types_with_none(c->types, sema_resolve_type(c, t->element));
+        element = sema_resolve_type(c, t->element);
+        return sema_refuse_class_part(c, t->pos, "a `?T`", element)
+                   ? sema_builtin(c, TYPE_ERROR)
+                   : types_with_none(c->types, element);
     case TYPEX_NAMED:
         return resolve_named(c, t);
     case TYPEX_POINTER:
@@ -737,39 +743,18 @@ static struct type *resolve_type_inner(struct checker *c, struct type_expr *t)
     case TYPEX_FN:
         return resolve_fn_type(c, t);
     case TYPEX_TUPLE: {
-        /* DESIGN: a part of a tuple is written `lent *T` in the result
-           of `operator fn value` alone, at the top level of the tuple.
-           A map whose keys and values stand apart gives `(K, lent *V)`,
-           and the loop binds what it gives. */
         struct type **elements =
             types_alloc_array(c->arena, t->param_count, sizeof *elements);
-        bool value_result = c->ctx.value_result;
-        struct context next = c->ctx;
-        struct context saved;
-        next.value_result = false;
-        sema_enter(c, &next, &saved);
         for (i = 0; i < t->param_count; i++) {
             elements[i] = sema_resolve_type(c, t->params[i]);
-            if (!sema_is_error(elements[i]) && t->params[i]->lent &&
-                !value_result) {
-                sema_error_at(c, t->params[i]->pos, "`lent` stands before "
-                              "the result of `operator fn value` alone");
-                elements[i] = sema_builtin(c, TYPE_ERROR);
-            } else if (!sema_is_error(elements[i]) && t->params[i]->lent &&
-                       elements[i]->kind != TYPE_POINTER) {
-                sema_error_at(c, t->params[i]->pos, "`lent` marks a pointer "
-                              "part, and this one is `%s`",
-                              sema_tn(elements[i]));
-                elements[i] = sema_builtin(c, TYPE_ERROR);
-            } else if (!sema_is_error(elements[i]) && t->params[i]->lent) {
-                elements[i] = types_lent(c->types, elements[i]);
-            }
             if (sema_is_error(elements[i])) {
-                sema_leave(c, &saved);
                 return elements[i];
             }
+            if (sema_refuse_class_part(c, t->params[i]->pos, "a tuple",
+                                       elements[i])) {
+                return sema_builtin(c, TYPE_ERROR);
+            }
         }
-        sema_leave(c, &saved);
         return types_tuple(c->types, elements, t->param_count);
     }
     }
@@ -783,12 +768,15 @@ static struct type *resolve_type_inner(struct checker *c, struct type_expr *t)
    since a closure cannot reach C. The mark belongs to a parameter of
    function type alone. */
 struct type *sema_param_form(struct checker *c, struct type *t, bool keep,
-                             bool owned, struct pos pos)
+                             struct pos pos)
 {
     bool fn = t->kind == TYPE_FN;
 
     if (sema_is_error(t)) {
         return t;
+    }
+    if (sema_refuse_class_value(c, pos, t)) {
+        return sema_builtin(c, TYPE_ERROR);
     }
     if (keep && !fn) {
         sema_error_at(c, pos, "`keep` marks a parameter of function type, and "
@@ -797,10 +785,6 @@ struct type *sema_param_form(struct checker *c, struct type *t, bool keep,
     }
     if (!fn) {
         return t;
-    }
-    if (owned) {
-        sema_error_at(c, pos, "a parameter of function type is not `own`");
-        return sema_builtin(c, TYPE_ERROR);
     }
     return types_fn_form(c->types, t, !keep && !c->ctx.plain_fns);
 }
@@ -1064,6 +1048,10 @@ static struct type *function_type_of(struct checker *c, struct item *it)
     struct type *result = sema_builtin(c, TYPE_VOID);
     struct context next;
     struct context saved;
+    /* DESIGN: a class value in a hook whose signature `C-20` of
+       docs/v2-spec.md gives in full is refused by the check of the hook,
+       which names the right one. */
+    bool signs = it->is_operator && sema_operator_signs(&it->name);
     size_t i;
 
     if (it->has_self) {
@@ -1079,40 +1067,33 @@ static struct type *function_type_of(struct checker *c, struct item *it)
     for (i = 0; i < it->param_count; i++) {
         sema_enter(c, &next, &saved);
         it->params[i].type->of_param = it->kind != ITEM_EXTERN_FN;
-        params[i + extra] = sema_param_form(
-            c, sema_resolve_type(c, it->params[i].type), it->params[i].keep,
-            it->params[i].owned && it->params[i].type->kind == TYPEX_FN,
-            it->params[i].pos);
+        params[i + extra] = sema_resolve_type(c, it->params[i].type);
+        if (!signs || sema_class_of_value(params[i + extra]) == NULL) {
+            params[i + extra] = sema_param_form(c, params[i + extra],
+                                                it->params[i].keep,
+                                                it->params[i].pos);
+        }
         sema_leave(c, &saved);
         if (sema_is_error(params[i + extra])) {
             return params[i + extra];
         }
     }
-    next = c->ctx;
-    next.value_result = it->is_operator && it->result != NULL &&
-                        sema_name_is(&it->name, LANG_HOOK_VALUE);
     if (it->result != NULL) {
-        sema_enter(c, &next, &saved);
         result = sema_resolve_type(c, it->result);
-        sema_leave(c, &saved);
     }
     if (it->result != NULL && sema_is_error(result)) {
         return result;
     }
-    /* DESIGN: `-> lent *T` is the result of `operator fn value` alone. It
-       lends an element of a collection for one turn of a loop, so that
-       `for x in &c` walks the elements in place and `for x in c` copies
-       each one. */
-    if (it->result_lent) {
-        if (!it->is_operator || !sema_name_is(&it->name, LANG_HOOK_VALUE)) {
-            sema_error_at(c, it->result_lent_pos, "`lent` stands before the "
-                          "result of `operator fn value` alone");
-        } else if (result->kind != TYPE_POINTER) {
-            sema_error_at(c, it->result_lent_pos, "`lent` marks a pointer "
-                          "result, and this one is `%s`", sema_tn(result));
-        } else {
-            result = types_lent(c->types, result);
-        }
+    if (it->result != NULL && signs && sema_class_of_value(result) != NULL &&
+        it->owner->kind == ITEM_CLASS &&
+        !sema_name_is(&it->name, LANG_HOOK_EQ) &&
+        !sema_name_is(&it->name, LANG_HOOK_LT) &&
+        !sema_name_is(&it->name, LANG_HOOK_HASH)) {
+        return sema_builtin(c, TYPE_ERROR);
+    }
+    if (it->result != NULL && !signs &&
+        sema_refuse_class_value(c, it->result->pos, result)) {
+        return sema_builtin(c, TYPE_ERROR);
     }
     /* DESIGN: `construct` and `destruct` keep the forms the object model
        gives them. A `construct` with arguments that can fail is written

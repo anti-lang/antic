@@ -69,22 +69,6 @@ b4:
   ret i64 %v26
 }
 
-define hidden noundef i64 @params.take(ptr noundef nonnull dereferenceable(16) %p0) #0 {
-b0:
-  %t0 = alloca ptr, align 8
-  %t1 = alloca ptr, align 8
-  %t2 = alloca i64, align 8
-  store ptr %p0, ptr %t0, align 8
-  %v0 = load ptr, ptr %t0, align 8
-  %v1 = getelementptr inbounds i8, ptr %v0, i64 8
-  store ptr %v1, ptr %t1, align 8
-  %v2 = load ptr, ptr %t1, align 8
-  %v3 = load i64, ptr %v2, align 8, !tbaa !20
-  store i64 %v3, ptr %t2, align 8
-  %v4 = load i64, ptr %t2, align 8
-  ret i64 %v4
-}
-
 define hidden noundef signext i8 @params.small(i8 signext noundef %p0) #0 {
 b0:
   %t0 = alloca i8, align 1
@@ -129,7 +113,7 @@ b0:
 @params.2 = hidden constant <{ [2 x i8] }> <{ [2 x i8] c"a\00" }>, align 1
 @params.3 = hidden constant <{ [2 x i8] }> <{ [2 x i8] c"b\00" }>, align 1
 @params.Gap.fields = hidden constant <{ ptr, [40 x i8], ptr, [40 x i8] }> <{ ptr @params.2, [40 x i8] c"\01\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\08\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00", ptr @params.3, [40 x i8] c"\01\00\00\00\00\00\00\00\08\00\00\00\00\00\00\00\06\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00" }>, align 8
-@params.5 = hidden constant <{ [30 x i8] }> <{ [30 x i8] c"params.anti:19: overflow in +\00" }>, align 1
+@params.5 = hidden constant <{ [30 x i8] }> <{ [30 x i8] c"params.anti:18: overflow in +\00" }>, align 1
 
 declare noalias noundef ptr @anti_rt_mem_alloc(i64 noundef, i64 noundef) #1
 declare void @anti_rt_check_failed(ptr noundef, i64 noundef, i32 noundef, i64 noundef, i64 noundef) noreturn cold #1

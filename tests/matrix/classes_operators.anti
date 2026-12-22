@@ -68,12 +68,12 @@ struct Money
 	}
 }
 
-class Plain
+struct Plain
 {
-	pub a: int = 0,
-	pub b: int = 0,
+	a: int = 0,
+	b: int = 0,
 
-	operator fn eq(self, o: *Plain) -> bool
+	operator fn eq(self, o: Plain) -> bool
 	{
 		return self.a == o.a && self.b == o.b;
 	}

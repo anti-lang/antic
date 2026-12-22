@@ -13,7 +13,7 @@ fn say(s: lang.Format)
 
 fn main() -> int
 {
-	let cells = Map<(int, int), str>.new();
+	let cells = Map<(int, int), str> { };
 	cells.set((0, 0), "origin");
 	cells.set((2, -1), "rock");
 	cells.set((0, 0), "start");
@@ -21,6 +21,6 @@ fn main() -> int
 	for (k, v) in cells {
 		say(f"{k.0} {k.1} {v}");
 	}
-	say(f"{cells.contains((2, -1))} {cells.contains((-1, 2))} {cells.count}");
+	say(f"{cells.has((2, -1))} {cells.has((-1, 2))} {cells.len()}");
 	return 0;
 }

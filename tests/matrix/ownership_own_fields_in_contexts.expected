@@ -1,0 +1,9 @@
+exit 0
+five kinds: alive 5
+6 3 5
+let: alive 0
+empty: alive 0
+in a field and an array: alive 4
+after them: alive 0
+derived: alive 3
+deleted through its base: alive 0

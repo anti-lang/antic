@@ -10,9 +10,9 @@ pub fn biggest(a: int, b: int) -> int
 }
 
 /// A box of `n`, of the type the program names too.
-pub fn boxed(n: int) -> gen.Box<int>
+pub fn boxed(n: int) -> *gen.Box<int>
 {
-	return gen.Box<int> { value: n };
+	return alloc gen.Box<int> { value: n };
 }
 
 /// A list of `n` and `n + 1`.

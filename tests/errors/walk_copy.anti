@@ -26,20 +26,18 @@ class Ages
 	}
 }
 
-class AgesIter
+struct AgesIter
 {
-	pub of: *Ages,
-	pub at: int,
+	of: *Ages,
+	at: int,
 
-	operator fn next(self) -> bool
+	operator fn next(self) -> ?int
 	{
 		self.at = self.at + 1;
-		return self.at < 4;
-	}
-
-	operator fn value(self) -> lent *int
-	{
-		return &self.of.ages[self.at];
+		if self.at == 4 {
+			return none;
+		}
+		return self.of.ages[self.at];
 	}
 }
 

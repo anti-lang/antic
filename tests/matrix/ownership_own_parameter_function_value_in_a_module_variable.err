@@ -1,1 +1,0 @@
-ownership_own_parameter_function_value_in_a_module_variable.anti:22:6: error: `take` takes `k` as `own`, and a function value moves nothing

@@ -5,7 +5,7 @@ import anti.collection.{Set};
 
 fn main() -> int
 {
-	let xs = Set<int>.new();
+	let xs = Set<int> { };
 	xs.count = 5;
 	return 0;
 }

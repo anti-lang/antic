@@ -1,0 +1,11 @@
+exit 0
+ 3 | 2 1  let, alive 0
+ pair 9 2 5  field, alive 0
+ sum 4 12 11 3 7 1  array, alive 0
+ pair 8 2 1 3  object, alive 0
+ 10 0 1 12 2  loop, alive 0
+ 1 2  arm, alive 0
+ 1 2  handler, alive 0
+ 4  closure, alive 0
+ pair 20 22 21 20  generic, alive 0
+ 3  address, alive 0

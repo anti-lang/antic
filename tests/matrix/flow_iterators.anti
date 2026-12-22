@@ -1,0 +1,152 @@
+//! `for` over the hooks `iter` and `next`, one line per form. `iter` runs once,
+//! `next` runs once more than the body, and a `next` that gives `?*T` binds the
+//! pointer. `break`, `continue`, `return`, a `defer` in the body, a walk inside
+//! a walk, an iterator of a call and one in a field each have a line. [S-20]
+
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
+
+struct Calls
+{
+	iter: int,
+	next: int,
+}
+
+struct Range
+{
+	at: int,
+	end: int,
+	calls: *Calls,
+
+	operator fn next(self) -> ?int
+	{
+		self.calls.next += 1;
+		if self.at == self.end {
+			return none;
+		}
+		self.at += 1;
+		return self.at;
+	}
+}
+
+struct Span
+{
+	end: int,
+	calls: *Calls,
+
+	operator fn iter(self) -> Range
+	{
+		self.calls.iter += 1;
+		return Range { at: 0, end: self.end, calls: self.calls };
+	}
+}
+
+/// The places of a row that hold an even number.
+struct Evens
+{
+	row: []int,
+	at: int,
+
+	operator fn next(self) -> ?*int
+	{
+		while self.at < self.row.len do {
+			self.at += 1;
+			if self.row[self.at - 1] % 2 == 0 {
+				return &self.row[self.at - 1];
+			}
+		}
+		return none;
+	}
+}
+
+/// A `next` that gives a pointer and one that gives a pair.
+struct Pairs
+{
+	at: int,
+
+	operator fn next(self) -> ?(int, bool)
+	{
+		if self.at == 3 {
+			return none;
+		}
+		self.at += 1;
+		return (self.at, self.at % 2 == 0);
+	}
+}
+
+struct Holder
+{
+	pairs: Pairs,
+}
+
+fn first_above(s: Span, low: int) -> int
+{
+	for x in s {
+		if x > low {
+			return x;
+		}
+	}
+	return -1;
+}
+
+fn span(end: int, calls: *Calls) -> Span
+{
+	return Span { end: end, calls: calls };
+}
+
+fn main() -> int
+{
+	let calls = Calls { iter: 0, next: 0 };
+	let sum = 0;
+	for x in span(4, &calls) {
+		sum += x;
+	}
+	printf("iter: %d, iter ran %d, next ran %d\n".ptr, sum as c.int, calls.iter as c.int,
+		calls.next as c.int);
+
+	let r = Range { at: 0, end: 5, calls: &calls };
+	sum = 0;
+	for x in r {
+		if x == 2 {
+			continue;
+		}
+		if x == 4 {
+			break;
+		}
+		sum += x;
+	}
+	printf("next alone, continue and break: %d, left at %d\n".ptr, sum as c.int, r.at as c.int);
+	printf("return: %d %d\n".ptr, first_above(span(9, &calls), 5) as c.int,
+		first_above(span(3, &calls), 5) as c.int);
+
+	let row = [1, 2, 3, 4];
+	for p in (Evens { row: row[0..4], at: 0 }) {
+		*p *= 10;
+	}
+	printf("a pointer: %d %d %d %d\n".ptr, row[0] as c.int, row[1] as c.int, row[2] as c.int,
+		row[3] as c.int);
+
+	let h = Holder { pairs: Pairs { at: 0 } };
+	let even = 0;
+	for (n, yes) in h.pairs {
+		even += n * yes as int;
+	}
+	printf("a pair from a field: %d, left at %d\n".ptr, even as c.int, h.pairs.at as c.int);
+
+	let ends = 0;
+	sum = 0;
+	for x in span(2, &calls) {
+		defer ends += x;
+		for y in span(x, &calls) {
+			sum += x * 10 + y;
+		}
+	}
+	printf("a walk in a walk: %d, defers %d\n".ptr, sum as c.int, ends as c.int);
+	sum = 0;
+	for x in span(0, &calls) {
+		sum += 1;
+	}
+	printf("no element: %d\n".ptr, sum as c.int);
+	return 0;
+}

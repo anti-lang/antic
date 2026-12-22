@@ -106,8 +106,6 @@ fn main() -> int
 	let counter = kinds.Counter { n: 5 };
 	let same = kinds.pass_class(&counter);
 	printf("class %lld %d\n".ptr, same.n, (same == &counter) as c.int);
-	let copy = kinds.pass_class_value(counter);
-	printf("class value %lld %lld\n".ptr, copy.n, counter.n);
 	let mine = Mine { };
 	let named = kinds.pass_interface(&mine);
 	let name = named.name();

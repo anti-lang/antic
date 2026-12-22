@@ -1,4 +1,4 @@
-//! `dup(x)` of a value of a type parameter and `destroy(p)` of a pointer to
+//! `x` of a value of a type parameter and `destroy(p)` of a pointer to
 //! one, in these places of a generic body: loop body, switch arm, if let,
 //! defer, catch handler, closure and a method of a generic class. Each place
 //! copies a `Key` with `dup`, tears a `Key` down in place with `destroy` and
@@ -50,11 +50,11 @@ fn call(f: fn(int) -> int, k: int) -> int
 	return f(k);
 }
 
-fn in_loop<T>(x: T, own p: *T) -> int
+fn in_loop<T>(x: T, p: *T) -> int
 {
 	let got = 0;
 	for i in 0..1 {
-		let c = dup(x);
+		let c = x;
 		live += 1;
 		destroy(p);
 		got = 1;
@@ -63,12 +63,12 @@ fn in_loop<T>(x: T, own p: *T) -> int
 	return got;
 }
 
-fn in_switch<T>(x: T, own p: *T, k: int) -> int
+fn in_switch<T>(x: T, p: *T, k: int) -> int
 {
 	let got = 0;
 	switch k {
 		3 => {
-			let c = dup(x);
+			let c = x;
 			live += 1;
 			destroy(p);
 			got = 1;
@@ -79,11 +79,11 @@ fn in_switch<T>(x: T, own p: *T, k: int) -> int
 	return got;
 }
 
-fn in_if_let<T>(x: T, own p: *T, k: int) -> int
+fn in_if_let<T>(x: T, p: *T, k: int) -> int
 {
 	let got = 0;
 	if let v = held(k) {
-		let c = dup(x);
+		let c = x;
 		live += 1;
 		destroy(p);
 		got = v;
@@ -92,20 +92,20 @@ fn in_if_let<T>(x: T, own p: *T, k: int) -> int
 	return got;
 }
 
-fn in_defer<T>(x: T, own p: *T)
+fn in_defer<T>(x: T, p: *T)
 {
 	defer {
-		let c = dup(x);
+		let c = x;
 		live += 1;
 		destroy(p);
 		free(p);
 	}
 }
 
-fn in_catch<T>(x: T, own p: *T, k: int) -> int
+fn in_catch<T>(x: T, p: *T, k: int) -> int
 {
 	let got = failing(k) catch e {
-		let c = dup(x);
+		let c = x;
 		live += 1;
 		destroy(p);
 		yield 7;
@@ -114,10 +114,10 @@ fn in_catch<T>(x: T, own p: *T, k: int) -> int
 	return got;
 }
 
-fn in_closure<T>(x: T, own p: *T, k: int) -> int
+fn in_closure<T>(x: T, p: *T, k: int) -> int
 {
 	let got = call(fn(v) {
-		let c = dup(x);
+		let c = x;
 		live += 1;
 		destroy(p);
 		return v;
@@ -128,14 +128,21 @@ fn in_closure<T>(x: T, own p: *T, k: int) -> int
 
 class Holder<T>
 {
-	pub fn end(self, x: T, own p: *T) -> int
+	pub fn end(self, x: T, p: *T) -> int
 	{
-		let c = dup(x);
+		let c = x;
 		live += 1;
 		destroy(p);
 		free(p);
 		return 1;
 	}
+}
+
+worker fn ended<T>(p: *T) -> int
+{
+	destroy(p);
+	free(p);
+	return 1;
 }
 
 fn main() -> int

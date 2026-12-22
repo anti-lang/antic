@@ -1,12 +1,12 @@
-//! A set lends no element in a walk, since the element is its key and a change
-//! in place would leave it in the wrong bucket. `for x in &s` takes each
-//! element in place and is refused.
+//! A set gives each element of a walk as a copy, since the element is its key
+//! and a change in place would leave it in the wrong bucket. `for x in &s`
+//! takes each element in place and is refused.
 
 import anti.collection.{Set};
 
 fn main() -> int
 {
-	let s = Set<int>.new();
+	let s = Set<int> { };
 	s.add(1);
 	for x in &s {
 		*x = 2;

@@ -1,14 +1,14 @@
 //! An interface of a library beside a hook in the constraints of a type
-//! parameter of this module. A class that does not implement the interface is
-//! no argument.
+//! parameter of this module. A struct implements no interface, so it is no
+//! argument.
 
 import com.example.items;
 
-class Plain
+struct Plain
 {
-	pub n: int = 0,
+	n: int = 0,
 
-	operator fn eq(self, o: *Plain) -> bool
+	operator fn eq(self, o: Plain) -> bool
 	{
 		return self.n == o.n;
 	}

@@ -6,7 +6,7 @@
 
 fn read<K: eq + hash + geo.Shape, V>(m: Map<K, List<V>>, k: K) -> ?*List<V>
 {
-	let nested: List<List<int>> = List<List<int>>.new();
+	let nested: List<List<int>> = List<List<int>> { };
 	let generic = max<int>(a, b);
 	let literal = Pair<int, str> { first: 1, second: "one" };
 	let qualified = geo.Pair<int, str> { first: 1, second: "one" };
@@ -18,10 +18,10 @@ fn read<K: eq + hash + geo.Shape, V>(m: Map<K, List<V>>, k: K) -> ?*List<V>
 	return none;
 }
 
-class List<T> inherits Iterable<T>
+class List<T> inherits Source<T>
 {
 	pub fn map(self, f: fn(T) -> T) -> List<T>
 	{
-		return List<T>.new();
+		return List<T> { };
 	}
 }

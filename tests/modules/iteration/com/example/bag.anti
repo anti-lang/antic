@@ -1,6 +1,6 @@
 //! Two public collections with the language hooks and their iterators. Another
-//! module walks, indexes and collects them through the library file alone.
-//! `Shelf` lends its elements and counts its changes, and its iterator keeps
+//! module walks and indexes them through the library file alone. `Shelf` gives
+//! the address of each element and counts its changes, and its iterator keeps
 //! the `Watch` of them.
 
 import anti.lang;
@@ -32,24 +32,22 @@ pub class Bag
 	}
 }
 
-pub class BagIter
+pub struct BagIter
 {
-	pub bag: *Bag,
-	pub at: int,
+	bag: *Bag,
+	at: int,
 
-	operator fn next(self) -> bool
+	operator fn next(self) -> ?int
 	{
 		self.at = self.at + 1;
-		return self.at < self.bag.count;
-	}
-
-	operator fn value(self) -> int
-	{
+		if self.at >= self.bag.count {
+			return none;
+		}
 		return self.bag.items[self.at];
 	}
 }
 
-/// A collection that lends its elements through its iterator.
+/// A collection whose iterator gives the address of each element.
 pub class Shelf
 {
 	pub items: [4]int = [0; 4],
@@ -83,20 +81,18 @@ pub class Shelf
 	}
 }
 
-pub class ShelfIter
+pub struct ShelfIter
 {
-	pub shelf: *Shelf,
-	pub at: int,
-	pub watch: lang.Watch,
+	shelf: *Shelf,
+	at: int,
+	watch: lang.Watch,
 
-	operator fn next(self) -> bool
+	operator fn next(self) -> ?*int
 	{
 		self.at = self.at + 1;
-		return self.at < self.shelf.count;
-	}
-
-	operator fn value(self) -> lent *int
-	{
+		if self.at >= self.shelf.count {
+			return none;
+		}
 		return &self.shelf.items[self.at];
 	}
 }

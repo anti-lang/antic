@@ -12,17 +12,17 @@ class Shelf
 {
 	pub slot: Box,
 
-	pub fn put(self, own b: Box)
+	pub fn put(self, b: Box)
 	{
 		self.slot = b;
 	}
 }
 
-fn take(own b: Box)
+fn take(b: Box)
 {
 }
 
-fn number(own n: int) -> int
+fn number(n: int) -> int
 {
 	return n;
 }

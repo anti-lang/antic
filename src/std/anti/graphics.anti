@@ -580,15 +580,15 @@ fn shown() -> *Display
 /// A canvas is a small value. `move`, `turn` and `scale` give a new one and
 /// leave this one as it is, so a recursion gives each call its own frame of
 /// reference, and nothing is pushed by hand or allocated.
-pub class Canvas
+pub struct Canvas
 {
 	display: *Display,
 	at: Transform,
 	/// The part of the square of the frame that the window shows, wider than
 	/// the square on a landscape window and higher on a portrait one.
-	pub bounds: Rect,
+	bounds: Rect,
 	/// The length of one physical pixel in units of this canvas.
-	pub pixel: f32,
+	pixel: f32,
 
 	/// The canvas of the unit square of a frame on `display`.
 	pub fn new(display: *Display, bounds: Rect, pixel: f32) -> Canvas
@@ -741,21 +741,18 @@ pub class Canvas
 /// `TextFormat` does.
 pub class Say
 {
-	b: text.Builder,
+	b: text.Builder = text.Builder { },
 
-	/// An empty text whose buffer holds a line of a game already.
-	pub fn new() -> *Say
+	fn construct(self)
 	{
 		// PERF DECISION: the room for 256 bytes is taken here, before the
 		// window opens, so that a frame that writes a score and a few words
 		// allocates nothing. A longer text grows the buffer once, and the
 		// buffer keeps its room from then on.
-		let s = alloc Say { b: text.Builder.new() };
 		for 0..256 {
-			s.b.append_byte(32);
+			self.b.append_byte(32);
 		}
-		s.b.clear();
-		return s;
+		self.b.clear();
 	}
 
 	/// Forget the text and keep the room.
@@ -793,25 +790,21 @@ pub class Say
 	}
 }
 
-/// An image on the display, as raylib's `Texture2D`.
-pub class Texture
+/// An image on the display, as raylib's `Texture2D`. A copy names the same
+/// image, which `unload` ends.
+pub struct Texture
 {
 	display: ?*Display = none,
 	/// The name the display gives the texture, 0 for none.
-	pub id: u32 = 0,
+	id: u32 = 0,
 	/// The width of the image in pixels.
-	pub width: int = 0,
+	width: int = 0,
 	/// The height of the image in pixels.
-	pub height: int = 0,
+	height: int = 0,
 	/// The mipmap levels of the texture.
-	pub mipmaps: int = 0,
+	mipmaps: int = 0,
 	/// The pixel format of the display, as raylib numbers it.
-	pub format: int = 0,
-
-	fn construct(self)
-	{
-		self.display = shown();
-	}
+	format: int = 0,
 
 	/// The display of the object.
 	fn on(self) -> *Display
@@ -823,32 +816,31 @@ pub class Texture
 	/// where the image does not load.
 	pub fn load(path: str) -> Texture may fail
 	{
-		let t = Texture { };
+		let t = Texture { display: shown() };
 		try t.on().load_texture(path, &t);
 		return t;
 	}
 
-	fn destruct(self)
+	/// Give the image back to the display, as `UnloadTexture`. An unloaded one
+	/// is empty, and unloading that does nothing.
+	pub fn unload(self)
 	{
 		if self.id != 0 {
 			self.on().unload_texture(self);
+			self.id = 0;
 		}
 	}
 }
 
-/// A font of a TTF file the program ships, as raylib's `Font`.
-pub class Font
+/// A font of a TTF file the program ships, as raylib's `Font`. A copy names the
+/// same font, which `unload` ends.
+pub struct Font
 {
 	display: ?*Display = none,
 	/// The size in pixels the glyphs were made at.
-	pub size: int = 0,
+	size: int = 0,
 	/// What the display keeps of the font. A program leaves it alone.
-	pub handle: ?*byte = none,
-
-	fn construct(self)
-	{
-		self.display = shown();
-	}
+	handle: ?*byte = none,
 
 	/// The display of the object.
 	fn on(self) -> *Display
@@ -861,16 +853,81 @@ pub class Font
 	/// load.
 	pub fn load(path: str, size: int) -> Font may fail
 	{
-		let f = Font { };
+		let f = Font { display: shown() };
 		try f.on().load_font(path, size, &f);
 		return f;
 	}
 
-	fn destruct(self)
+	/// Give the font back to the display, as `UnloadFont`. An unloaded one is
+	/// empty, and unloading that does nothing.
+	pub fn unload(self)
 	{
 		if self.handle != none {
 			self.on().unload_font(self);
+			self.handle = none;
 		}
+	}
+}
+
+/// The windows that are open or were, whose handles `Window` holds.
+let windows: lang.HandleKind = lang.HandleKind { };
+
+/// What a window holds behind its handle, one for every copy of it.
+class WindowState
+{
+	display: *Display,
+	opened: bool = false,
+	prepared: bool = false,
+	/// The flags of the hidden window that a query of the monitor opened.
+	prepared_flags: u32 = 0,
+	drawing: bool = false,
+	words: Say = Say { },
+
+	/// End the frame when one is drawn, and close the window.
+	fn finish(self)
+	{
+		if self.drawing {
+			self.display.end();
+			self.drawing = false;
+		}
+		if self.opened || self.prepared {
+			self.display.close();
+			self.opened = false;
+			self.prepared = false;
+		}
+	}
+}
+
+/// End the window at `value` when the program ends.
+fn end_window(value: ?*byte)
+{
+	let state = value as ?*WindowState else {
+		return;
+	};
+	state.finish();
+	delete(state);
+}
+
+/// The frames of a window, which `Window.frames` gives to a `for` loop.
+pub struct Frames
+{
+	window: *WindowState,
+
+	/// End the frame before and start the next one, or close the window and
+	/// give `none` when it asks to close.
+	operator fn next(self) -> ?Canvas
+	{
+		let w = self.window;
+		if w.drawing {
+			w.display.end();
+			w.drawing = false;
+		}
+		if !w.opened || w.display.should_close() {
+			w.finish();
+			return none;
+		}
+		w.drawing = true;
+		return w.display.begin();
 	}
 }
 
@@ -880,74 +937,72 @@ pub class Font
 /// `Window { vsync: false }`. The window opens in the centre of the monitor,
 /// `width` by `height` screen points or two thirds of the monitor in size.
 /// Escape closes it, as raylib's default exit key.
-pub class Window
+///
+/// A copy names the same window. The end of the loop over `frames` closes it.
+/// After a `break`, `close` or the end of the program does.
+pub struct Window
 {
 	/// `FLAG_VSYNC_HINT`.
-	pub vsync: bool = true,
+	vsync: bool = true,
 	/// `FLAG_FULLSCREEN_MODE`.
-	pub fullscreen: bool = false,
+	fullscreen: bool = false,
 	/// `FLAG_WINDOW_RESIZABLE`.
-	pub resizable: bool = true,
+	resizable: bool = true,
 	/// `FLAG_WINDOW_UNDECORATED`.
-	pub undecorated: bool = false,
+	undecorated: bool = false,
 	/// `FLAG_WINDOW_HIDDEN`.
-	pub hidden: bool = false,
+	hidden: bool = false,
 	/// `FLAG_WINDOW_MINIMIZED`.
-	pub minimized: bool = false,
+	minimized: bool = false,
 	/// `FLAG_WINDOW_MAXIMIZED`.
-	pub maximized: bool = false,
+	maximized: bool = false,
 	/// `FLAG_WINDOW_UNFOCUSED`.
-	pub unfocused: bool = false,
+	unfocused: bool = false,
 	/// `FLAG_WINDOW_TOPMOST`.
-	pub topmost: bool = false,
+	topmost: bool = false,
 	/// `FLAG_WINDOW_ALWAYS_RUN`.
-	pub always_run: bool = false,
+	always_run: bool = false,
 	/// `FLAG_WINDOW_TRANSPARENT`.
-	pub transparent: bool = false,
+	transparent: bool = false,
 	/// `FLAG_WINDOW_HIGHDPI`.
-	pub highdpi: bool = true,
+	highdpi: bool = true,
 	/// `FLAG_WINDOW_MOUSE_PASSTHROUGH`.
-	pub mouse_passthrough: bool = false,
+	mouse_passthrough: bool = false,
 	/// `FLAG_BORDERLESS_WINDOWED_MODE`.
-	pub borderless: bool = false,
+	borderless: bool = false,
 	/// `FLAG_MSAA_4X_HINT`.
-	pub msaa: bool = true,
+	msaa: bool = true,
 	/// `FLAG_INTERLACED_HINT`.
-	pub interlaced: bool = false,
+	interlaced: bool = false,
 	/// The width of the window in screen points when it opens. 0 takes two
 	/// thirds of the monitor, and a width above the monitor's takes the
 	/// monitor's. `fullscreen`, `maximized` and `borderless` leave it aside.
-	pub width: int = 0,
+	width: int = 0,
 	/// The height of the window in screen points when it opens, as `width`.
-	pub height: int = 0,
-	display: ?*Display = none,
-	opened: bool = false,
-	prepared: bool = false,
-	/// The flags of the hidden window that a query of the monitor opened.
-	prepared_flags: u32 = 0,
-	drawing: bool = false,
-	own words: ?*Say = none,
+	height: int = 0,
+	handle: lang.Handle = lang.Handle { },
 
-	fn construct(self)
+	/// What the window holds, made at its first use.
+	fn open_state(self) -> *WindowState
 	{
-		self.display = shown();
-		self.words = Say.new();
+		if self.handle.index == 0 && self.handle.generation == 0 {
+			let made = alloc WindowState { display: shown() };
+			self.handle = windows.open(made as *byte, end_window);
+		}
+		return windows.get(self.handle, "graphics.Window") as *WindowState;
 	}
 
-	/// The display of the object.
+	/// The display of the window.
 	fn on(self) -> *Display
 	{
-		return self.display ?? shown();
+		return self.open_state().display;
 	}
 
-	fn destruct(self)
+	/// Close the window, as `CloseWindow`. A window that is not open stays as
+	/// it is.
+	pub fn close(self)
 	{
-		if self.drawing {
-			self.on().end();
-		}
-		if self.opened || self.prepared {
-			self.on().close();
-		}
+		self.open_state().finish();
 	}
 
 	/// Open the window with the title `title`, which `graphics.open` calls.
@@ -961,11 +1016,12 @@ pub class Window
 		if anti_rt_main_thread() == 0 {
 			fail alloc NotMainThread { message: "a window opens on the main thread alone" };
 		}
-		if self.opened {
+		let state = self.open_state();
+		if state.opened {
 			fail "the window is open already";
 		}
 		// A window that a query of this one opened hidden is its own.
-		if !self.prepared && self.on().ready() {
+		if !state.prepared && state.display.ready() {
 			fail "a window is open already";
 		}
 		// DESIGN: raylib takes the flags before InitWindow alone, so the
@@ -973,12 +1029,12 @@ pub class Window
 		// changed since is refused, by Q2 of "Answers of 2026-11-09, second
 		// set" in docs/decisions.md, rather than lost.
 		let flags = self.flags();
-		if self.prepared && flags != self.prepared_flags {
-			let name = changed_field(flags ^ self.prepared_flags);
+		if state.prepared && flags != state.prepared_flags {
+			let name = changed_field(flags ^ state.prepared_flags);
 			fail f"the field {name} of the window changed after a query of the monitor opened it";
 		}
-		try self.on().open(title, flags, self.width, self.height);
-		self.opened = true;
+		try state.display.open(title, flags, self.width, self.height);
+		state.opened = true;
 	}
 
 	/// The config flags of raylib that the fields name.
@@ -1008,43 +1064,16 @@ pub class Window
 
 	/// The frames of the window, one per turn of `for f in w.frames()`, until
 	/// the window asks to close.
-	pub fn frames(self) -> *Window
+	pub fn frames(self) -> Frames
 	{
-		return self;
-	}
-
-	/// End the frame before, and start the next one unless the window asks to
-	/// close.
-	operator fn next(self) -> bool
-	{
-		if self.drawing {
-			self.on().end();
-			self.drawing = false;
-		}
-		if !self.opened || self.on().should_close() {
-			return false;
-		}
-		self.drawing = true;
-		return true;
-	}
-
-	/// The canvas of the frame.
-	operator fn value(self) -> Canvas
-	{
-		return self.on().begin();
+		return Frames { window: self.open_state() };
 	}
 
 	/// The text of the window, empty, to write a line into without allocating:
 	/// `w.say().add("Score ").add_int(score).text()`.
 	pub fn say(self) -> *Say
 	{
-		if self.words == none {
-			self.words = Say.new();
-		}
-		let s = self.words else {
-			anti_rt_out_of_memory(size_of(Say));
-		};
-		return s.clear();
+		return self.open_state().words.clear();
 	}
 
 	/// Whether `k` went down since the frame before, as `IsKeyPressed`.
@@ -1171,20 +1200,28 @@ pub class Window
 	/// 0 before the window opens and on a thread other than the main one.
 	pub fn screen_width(self) -> int
 	{
-		if !self.opened || anti_rt_main_thread() == 0 {
+		if anti_rt_main_thread() == 0 {
 			return 0;
 		}
-		return self.on().screen_width();
+		let state = self.open_state();
+		if !state.opened {
+			return 0;
+		}
+		return state.display.screen_width();
 	}
 
 	/// The height of the window in screen points, as `GetScreenHeight`, as
 	/// `screen_width` gives the width.
 	pub fn screen_height(self) -> int
 	{
-		if !self.opened || anti_rt_main_thread() == 0 {
+		if anti_rt_main_thread() == 0 {
 			return 0;
 		}
-		return self.on().screen_height();
+		let state = self.open_state();
+		if !state.opened {
+			return 0;
+		}
+		return state.display.screen_height();
 	}
 
 	/// Whether the display answers for the monitor. Before `start` the window
@@ -1195,13 +1232,14 @@ pub class Window
 		if anti_rt_main_thread() == 0 {
 			return false;
 		}
-		if self.opened || self.prepared || self.on().ready() {
+		let state = self.open_state();
+		if state.opened || state.prepared || state.display.ready() {
 			return true;
 		}
 		let flags = self.flags();
-		self.prepared = self.on().prepare(flags);
-		self.prepared_flags = flags;
-		return self.prepared;
+		state.prepared = state.display.prepare(flags);
+		state.prepared_flags = flags;
+		return state.prepared;
 	}
 }
 
@@ -1232,15 +1270,15 @@ fn changed_field(changed: u32) -> str
 }
 
 /// Open a window with the title `title` and the flags of `window`, as
-/// `SetConfigFlags` and `InitWindow`. The end of the window it gives is
-/// `CloseWindow`.
+/// `SetConfigFlags` and `InitWindow`.
 ///
 /// It fails with `NoDisplay` on a machine without a display and with
 /// `NotMainThread` on any thread but the main one.
-pub fn open(title: str, own window: Window = Window { }) -> Window may fail
+pub fn open(title: str, window: Window = Window { }) -> Window may fail
 {
-	try window.start(title);
-	return window;
+	let w = window;
+	try w.start(title);
+	return w;
 }
 
 /// The share of the monitor a window takes on each axis when it opens.
@@ -1752,15 +1790,15 @@ pub struct Call
 /// A display that opens no window and records every call, for the tests of
 /// drawing code.
 ///
-/// `Recorder.new(aspect)` gives one whose `canvas` draws a frame of a window
-/// `aspect` times as wide as it is high. `Recorder.shared()` is the recorder of
-/// the program: a window over it runs `frames` frames, each of which starts the
-/// record afresh, so the record holds the last one. A call past the room of the
-/// record is counted and not kept. Every key and button is up, and the mouse
-/// stands at the top left corner of the square. A frame lasts 1/60 of a second.
-/// The monitor holds 1920 by 1080 screen points. A window opens at the size it
-/// asks for within the monitor, or at 1280 by 720, and `aspect` takes the width
-/// of the window over its height.
+/// `Recorder { aspect: 1.5 }` is one whose `canvas` draws a frame of a window
+/// one and a half times as wide as it is high. `Recorder.shared()` is the
+/// recorder of the program: a window over it runs `frames` frames, each of
+/// which starts the record afresh, so the record holds the last one. A call
+/// past the room of the record is counted and not kept. Every key and button is
+/// up, and the mouse stands at the top left corner of the square. A frame lasts
+/// 1/60 of a second. The monitor holds 1920 by 1080 screen points. A window
+/// opens at the size it asks for within the monitor, or at 1280 by 720, and
+/// `aspect` takes the width of the window over its height.
 pub class Recorder inherits Display
 {
 	/// The width of the window over its height.
@@ -1778,18 +1816,21 @@ pub class Recorder inherits Display
 	/// window opens.
 	pub height: int = 0,
 	prepared: bool = false,
+	/// The number of calls the record has room for.
+	pub capacity: int = 65536,
 	own room: ?*Call = none,
-	capacity: int = 0,
 	used: int = 0,
 	counts: [SHAPES]int = [0; SHAPES],
 
-	/// A recorder of a window `aspect` times as wide as it is high, with room
-	/// for `capacity` calls.
-	pub fn new(aspect: f32, capacity: int = 65536) -> Recorder
+	fn construct(self)
 	{
-		let r = Recorder { aspect: aspect };
-		r.reserve(capacity);
-		return r;
+		if self.capacity <= 0 {
+			return;
+		}
+		let room = alloc(Call, self.capacity) else {
+			anti_rt_out_of_memory_for(self.capacity, size_of(Call));
+		};
+		self.room = room;
 	}
 
 	/// The recorder of the program, for `set_display`, made at the first call
@@ -1800,21 +1841,8 @@ pub class Recorder inherits Display
 			return kept;
 		}
 		let made = alloc Recorder { };
-		made.reserve(65536);
 		recorder = made;
 		return made;
-	}
-
-	fn reserve(self, capacity: int)
-	{
-		if capacity <= 0 {
-			return;
-		}
-		let room = alloc(Call, capacity) else {
-			anti_rt_out_of_memory_for(capacity, size_of(Call));
-		};
-		self.room = room;
-		self.capacity = capacity;
 	}
 
 	/// The canvas of a frame of the window.
@@ -1906,9 +1934,6 @@ pub class Recorder inherits Display
 	{
 		if self.opened {
 			fail "a window is open already";
-		}
-		if self.capacity == 0 {
-			self.reserve(65536);
 		}
 		self.opened = true;
 		self.drawn = 0;

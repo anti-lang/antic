@@ -15,7 +15,7 @@ fn first<T>(xs: []T) -> T may fail
 	if xs.len == 0 {
 		fail lang.Error.new(7, "empty");
 	}
-	return dup(xs[0]);
+	return xs[0];
 }
 
 fn first_twice<T: add>(xs: []T) -> T may fail

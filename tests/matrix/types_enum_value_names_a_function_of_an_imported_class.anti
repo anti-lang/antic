@@ -5,7 +5,7 @@ import anti.text.{Builder};
 
 enum Mode
 {
-	A = Builder.new as i32,
+	A = Builder.take as i32,
 }
 
 fn main() -> int

@@ -79,12 +79,12 @@ fn make_tuple(n: int) -> (Key, int)
 	return (key(n), n);
 }
 
-fn take_pair(own p: Pair) -> int
+fn take_pair(p: Pair) -> int
 {
 	return p.n;
 }
 
-fn take_tuple(own t: (Key, int)) -> int
+fn take_tuple(t: (Key, int)) -> int
 {
 	return t.1;
 }
@@ -108,11 +108,11 @@ fn early(n: int) -> int
 /// A copy of the value at `p`, whatever `T` is.
 fn copy_of<T>(p: *T) -> T
 {
-	return dup(*p);
+	return *p;
 }
 
 /// Tear down the value at `p` in place.
-fn clear<T>(own p: *T)
+fn clear<T>(p: *T)
 {
 	destroy(p);
 }

@@ -25,7 +25,7 @@ fn refused(p: *args.Parser, argv: []str) -> int
 
 fn main(argv: []str, env: []str) -> int
 {
-	let p = args.Parser.new("pin", "pin a version of a package");
+	let p = args.Parser("pin", "pin a version of a package");
 	p.flag("verbose", 0x76, "write more about what happens");
 	p.value("output", 0x6F, "the file to write", "a.out");
 	p.value("jobs", 0x6A, "how many jobs run at once", "1");
@@ -48,16 +48,16 @@ fn main(argv: []str, env: []str) -> int
 		io.println(p.at(i) ?? "none");
 	}
 
-	let out = text.Builder.new();
+	let out = text.Builder { };
 	p.help(&out);
 	io.print(out.text());
 
-	let q = args.Parser.new("pin", "");
+	let q = args.Parser("pin", "");
 	let wrong: [2]str = ["pin", "--missing"];
 	if refused(&q, wrong[0..2]) != args.UNKNOWN_OPTION {
 		return 5;
 	}
-	let r = args.Parser.new("pin", "");
+	let r = args.Parser("pin", "");
 	r.value("output", 0x6F, "the file to write", "a.out");
 	let bare: [2]str = ["pin", "-o"];
 	if refused(&r, bare[0..2]) != args.MISSING_VALUE {

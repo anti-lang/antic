@@ -25,9 +25,7 @@
 //! 	let parts = thread.parallel(data[0..data.len], 2, sum);
 //! 	defer free(parts.ptr);
 //! 	for n in parts {
-//! 		let line = f"{n}";
-//! 		io.println(line);
-//! 		free(line.ptr);
+//! 		io.println(f"{n}");
 //! 	}
 //! 	return 0;
 //! }
@@ -183,15 +181,9 @@ pub struct Job<R>
 }
 
 /// Give `work` to the pool as a job that runs on `arg`.
-///
-/// DESIGN: `arg` is read through its address. The signature takes a value that
-/// the caller keeps, and a copy of it would move a pointer to an object out of
-/// the caller, whose `delete` still ends the object. Nothing that may be sent
-/// owns anything, so the two copies are plain values. The operations of
-/// `Atomic` and the sends of `Channel` read theirs the same way.
 pub fn start<A, R>(work: worker fn(A) -> R, arg: A) -> Job<R>
 {
-	let call = alloc JobCall<A, R> { work: work, arg: *(&arg as *A) };
+	let call = alloc JobCall<A, R> { work: work, arg: arg };
 	let run: fn(?*byte) = JobCall<A, R>.run;
 	call.task = anti_rt_job_start(run, call as *byte);
 	return Job<R> { handle: jobs.open(call as *byte, close_job) };
@@ -220,7 +212,7 @@ pub class Atomic<T>
 	pub fn store(self, v: T)
 	{
 		let raw = 0;
-		*(&raw as *T) = *(&v as *T);
+		*(&raw as *T) = v;
 		anti_rt_atomic_store(&self.value as *byte, size_of(T), raw);
 	}
 
@@ -228,7 +220,7 @@ pub class Atomic<T>
 	pub fn add(self, v: T) -> T
 	{
 		let raw = 0;
-		*(&raw as *T) = *(&v as *T);
+		*(&raw as *T) = v;
 		let old = anti_rt_atomic_add(&self.value as *byte, size_of(T), raw);
 		return *(&old as *T);
 	}
@@ -238,7 +230,7 @@ pub class Atomic<T>
 	pub fn sub(self, v: T) -> T
 	{
 		let raw = 0;
-		*(&raw as *T) = *(&v as *T);
+		*(&raw as *T) = v;
 		let old = anti_rt_atomic_sub(&self.value as *byte, size_of(T), raw);
 		return *(&old as *T);
 	}
@@ -247,7 +239,7 @@ pub class Atomic<T>
 	pub fn swap(self, v: T) -> T
 	{
 		let raw = 0;
-		*(&raw as *T) = *(&v as *T);
+		*(&raw as *T) = v;
 		let old = anti_rt_atomic_swap(&self.value as *byte, size_of(T), raw);
 		return *(&old as *T);
 	}
@@ -257,8 +249,8 @@ pub class Atomic<T>
 	{
 		let from = 0;
 		let to = 0;
-		*(&from as *T) = *(&expected as *T);
-		*(&to as *T) = *(&new as *T);
+		*(&from as *T) = expected;
+		*(&to as *T) = new;
 		return anti_rt_atomic_compare_swap(&self.value as *byte, size_of(T),
 			from, to);
 	}

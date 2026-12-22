@@ -1,31 +1,15 @@
 //! Forms of expressions that the checker refuses, one mistake per line. Each
-//! gets its one message: `to_slice` on a name that is not there, on an `int`
-//! and on a struct that is no iterator, `as` with a type of a module that is
+//! gets its one message: a call of a function on a name that is not there, on
+//! an `int` and on a struct that lacks it, `as` with a type of a module that is
 //! not there and with an unknown type, on a value and on a name that is not
 //! there, an interpolation of a pointer, formats an integer does not take,
-//! literals of a module and of a function, `dup` of a function named on a
-//! value, `none` where a type parameter stands, a tuple and arrays of a name
-//! that is not there, and `try` before a name that is not there. `as` converts
-//! between two parameters that `Float` constrains.
+//! literals of a module and of a function, a function named on a value, `none`
+//! where a type parameter stands, a tuple and arrays of a name that is not
+//! there, and `try` before a name that is not there. `as` converts between two
+//! parameters that `Float` constrains.
 
 import anti.lang;
 import anti.text;
-
-struct Countdown
-{
-	left: int,
-
-	operator fn next(self) -> bool
-	{
-		self.left = self.left - 1;
-		return self.left >= 0;
-	}
-
-	operator fn value(self) -> int
-	{
-		return self.left;
-	}
-}
 
 struct H
 {
@@ -59,15 +43,11 @@ fn conv<T: Float, U: Float>(x: T) -> U
 
 fn main() -> int
 {
-	let a = nothing.to_slice();
+	let a = nothing.gone();
 	let n = 3;
-	let b = n.to_slice();
+	let b = n.gone();
 	let h = H { n: 1 };
-	let c = h.to_slice();
-	let down = Countdown { left: 3 };
-	let p = &down;
-	let walked = p.to_slice();
-	free(walked.ptr);
+	let c = h.gone();
 	let l = n as H.X;
 	let l2 = n as Circle;
 	let l3 = n as nope.X;
@@ -84,7 +64,7 @@ fn main() -> int
 	let k = K { };
 	let lm = nope.X { };
 	let lf = f { };
-	let du = dup(k.get);
+	let du = k.get;
 	let tu = (nothing, 1);
 	let ar = [nothing; 3];
 	let at: [3]int = [nothing; 3];

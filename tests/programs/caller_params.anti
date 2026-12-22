@@ -56,7 +56,7 @@ fn key(n: int) -> Key
 }
 
 /// `own` takes the value over, and the function hands it on.
-fn taken<T>(own p: T) -> T
+fn taken<T>(p: T) -> T
 {
 	let a = p;
 	return a;
@@ -65,13 +65,13 @@ fn taken<T>(own p: T) -> T
 /// `dup` copies the value, and the caller keeps its own.
 fn copied<T>(p: T) -> (T, int)
 {
-	let a = dup(p);
+	let a = p;
 	return (a, 1);
 }
 
 /// The larger of two values. Each argument is taken over, and the one that is
 /// not returned is torn down.
-fn max<T: lt>(own a: T, own b: T) -> T
+fn max<T: lt>(a: T, b: T) -> T
 {
 	if a < b {
 		return b;
@@ -79,26 +79,26 @@ fn max<T: lt>(own a: T, own b: T) -> T
 	return a;
 }
 
-fn take<T>(own x: T)
+fn take<T>(x: T)
 {
 }
 
 /// A copy of a parameter, returned.
 fn returned<T>(p: T) -> T
 {
-	return dup(p);
+	return p;
 }
 
 /// A copy of a parameter, in a tuple.
 fn in_tuple<T>(p: T) -> (T, int)
 {
-	return (dup(p), 1);
+	return (p, 1);
 }
 
 /// A copy of a parameter, passed to an `own` parameter.
 fn handed_on<T>(p: T)
 {
-	take<T>(dup(p));
+	take<T>(p);
 }
 
 fn check(name: str)

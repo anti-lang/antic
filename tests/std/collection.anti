@@ -14,13 +14,13 @@ class Item
 
 fn main() -> int
 {
-	let list = List<*Item>.new();
+	let list = List<*Item> { };
 	let i = 0;
 	while i < 100 do {
 		list.push(alloc Item { n: i });
 		i += 1;
 	}
-	if list.count != 100 {
+	if list.len() != 100 {
 		return 1;
 	}
 	let third = list.get(3) else { return 2; };
@@ -31,32 +31,32 @@ fn main() -> int
 		return 3;
 	}
 	let last = list.pop() else { return 4; };
-	if last.n != 99 || list.count != 99 {
+	if last.n != 99 || list.len() != 99 {
 		return 4;
 	}
 
-	let map = Map<str, *Item>.new();
+	let map = Map<str, *Item> { };
 	map.set("one", list[1]);
 	map.set("two", list[2]);
 	map.set("one", list[5]);
-	if map.count != 2 {
+	if map.len() != 2 {
 		return 5;
 	}
 	let under = map.get("one") else { return 6; };
 	if under.n != 5 {
 		return 6;
 	}
-	if map.contains("three") {
+	if map.has("three") {
 		return 7;
 	}
 
-	let numbers = Map<int, *Item>.new();
+	let numbers = Map<int, *Item> { };
 	i = 0;
 	while i < 50 do {
 		numbers.set(i * 7, list[i]);
 		i += 1;
 	}
-	if numbers.count != 50 {
+	if numbers.len() != 50 {
 		return 8;
 	}
 	let found = numbers.get(21) else { return 9; };
@@ -67,8 +67,8 @@ fn main() -> int
 		return 10;
 	}
 
-	printf("%d %d %d\n".ptr, list.count as c.int, map.count as c.int,
-		numbers.count as c.int);
+	printf("%d %d %d\n".ptr, list.len() as c.int, map.len() as c.int,
+		numbers.len() as c.int);
 	for item in list {
 		delete(item);
 	}

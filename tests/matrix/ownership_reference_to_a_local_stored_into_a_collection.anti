@@ -5,7 +5,7 @@ import anti.collection;
 
 fn main() -> int
 {
-	let all = collection.List<*int>.new();
+	let all = collection.List<*int> { };
 	if true {
 		let x = 5;
 		all.push(&x);

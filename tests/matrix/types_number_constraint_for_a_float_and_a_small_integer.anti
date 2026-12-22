@@ -10,7 +10,7 @@ fn say(s: lang.Format)
 	io.println(s);
 }
 
-fn clamp<T: add + sub + mul + div + neg + lt>(own x: T, own lo: T, own hi: T) -> T
+fn clamp<T: add + sub + mul + div + neg + lt>(x: T, lo: T, hi: T) -> T
 {
 	if x < lo {
 		return lo;

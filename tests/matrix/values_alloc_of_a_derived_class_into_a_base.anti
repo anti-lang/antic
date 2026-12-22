@@ -63,7 +63,7 @@ class Made inherits Base
 	}
 }
 
-fn show(place: str, own b: *Base)
+fn show(place: str, b: *Base)
 {
 	if let kid = b as? *Kid {
 		printf("%.*s %d %d %d\n".ptr, place.len as c.int, place.ptr,

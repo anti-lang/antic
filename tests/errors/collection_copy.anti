@@ -1,18 +1,17 @@
-//! `=` between two collections is refused, and so is a `let` that would copy
-//! one, since a collection has a `destruct` and owns its room. A call result
-//! moves.
+//! A collection is a class value, so `=`, a `let` and a result refuse to copy
+//! one. [M-2]
 
 import anti.collection.{List, Map};
 
 fn made() -> List<int>
 {
-	return List<int>.new();
+	return List<int> { };
 }
 
 fn copies(m: *Map<str, int>)
 {
-	let a = List<int>.new();
-	let b = made();
+	let a = List<int> { };
+	let b = List<int> { };
 	b = a;
 	let c = a;
 	let n = *m;

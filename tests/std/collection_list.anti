@@ -1,80 +1,16 @@
-//! `List<T>` of `anti.collection`, every operation of the round.
+//! `List<T>` of `anti.collection`, every function of it.
 //!
-//! The ends, a position and an index, lending, sorting and reshaping, the room
-//! under a counting allocator, the operations every collection has, a list of a
-//! class whose `destruct` counts its calls, a list of lists, and a list of
-//! pointers that owns the pointers and not the objects.
+//! The ends, a position and an index, the slice and the addresses of the
+//! elements, the sorts, the growth of the room, the texts, a list of structs
+//! with hooks and a list of pointers, which leaves the objects to the program.
 
 import anti.c;
-import anti.collection.{List, map, sort, sort_by};
-import anti.lang;
-import anti.mem;
+import anti.collection.{List, sort, sort_by};
 import anti.text;
 
 extern fn printf(format: ?*byte, ...) -> c.int;
 
-/// Ends the program where a pointer of the test is `none`.
-fn stop() -> never
-{
-	lang.Error.new(1, "the pointer is none").fatal();
-}
-
-/// An allocator over the C library that counts what it hands out.
-class Counting inherits mem.Allocator
-{
-	pub allocs: int = 0,
-	pub frees: int = 0,
-
-	concrete fn alloc(self, size: int, align: int) -> ?*byte
-	{
-		self.allocs += 1;
-		return mem.LibcAllocator.shared().alloc(size, align);
-	}
-
-	concrete fn free(self, p: ?*byte)
-	{
-		if p != none {
-			self.frees += 1;
-		}
-		mem.LibcAllocator.shared().free(p);
-	}
-}
-
-let torn: int = 0;
-
-/// A class that owns memory and counts its teardowns.
-class Tag
-{
-	pub own n: ?*int = none,
-
-	pub fn of(n: int) -> Tag
-	{
-		let p = alloc(int, 1) else { stop(); };
-		p[0] = n;
-		return Tag { n: p };
-	}
-
-	pub fn number(self) -> int
-	{
-		let p = self.n else { stop(); };
-		return p[0];
-	}
-
-	concrete fn to_text(self) -> str
-	{
-		let p = self.n else { stop(); };
-		if p[0] == 1 {
-			return "one";
-		}
-		return "other";
-	}
-
-	fn destruct(self)
-	{
-		torn += 1;
-	}
-}
-
+/// The circles alive.
 let live: int = 0;
 
 /// An object a list of pointers points at, which counts the ones alive.
@@ -82,10 +18,9 @@ class Circle
 {
 	pub r: int = 0,
 
-	pub fn make(r: int) -> *Circle
+	fn construct(self)
 	{
 		live += 1;
-		return alloc Circle { r: r };
 	}
 
 	fn destruct(self)
@@ -100,390 +35,219 @@ struct Person
 	age: int,
 }
 
+/// A struct whose order is that of `n` alone.
+struct Ranked
+{
+	n: int,
+	label: str,
+
+	operator fn lt(self, o: Ranked) -> bool
+	{
+		return self.n < o.n;
+	}
+}
+
 fn show(s: str)
 {
 	printf("%.*s\n".ptr, s.len as c.int, s.ptr);
 	free(s.ptr);
 }
 
-fn numbers(n: int) -> List<int>
+/// Print `label` and the elements of `l`.
+fn row(label: str, l: *List<int>)
 {
-	let l = List<int>.new();
+	let t = l.to_text();
+	printf("%.*s: %.*s\n".ptr, label.len as c.int, label.ptr, t.len as c.int, t.ptr);
+	free(t.ptr);
+}
+
+fn fill(l: *List<int>, n: int)
+{
 	for i in 1..n + 1 {
 		l.push(i);
 	}
-	return l;
-}
-
-fn half(x: int) -> f64
-{
-	return x as f64 / 2.0;
 }
 
 fn ends()
 {
-	let l = List<int>.new();
+	let l = List<int> { };
 	let empty_pop = l.pop() ?? -1;
-	let empty_first = l.first() ?? -1;
-	let empty_last = l.last() ?? -1;
-	printf("empty: %d %d %d %d\n".ptr, l.is_empty() as c.int,
-		empty_pop as c.int, empty_first as c.int, empty_last as c.int);
-	l.push(1);
-	l.push(2);
-	l.push(3);
+	let empty_get = l.get(0) ?? -1;
+	show(text.format(f"empty: {l.len()} {empty_pop} {empty_get}"));
+	fill(&l, 3);
 	let top = l.pop() ?? -1;
-	show(text.format(f"push and pop: {top} {l.to_text()} count {l.count}"));
+	show(text.format(f"push and pop: {top}, len {l.len()}"));
 	l.insert(0, 10);
 	l.insert(1, 20);
-	l.insert(l.count, 30);
-	show(text.format(f"insert: {l.to_text()}"));
-	let gone = l.remove_at(1);
-	let front = l.remove_at(0);
-	show(text.format(f"remove_at: {gone} {front} {l.to_text()}"));
+	l.insert(l.len(), 30);
+	row("insert", &l);
+	let gone = l.remove(1);
+	let front = l.remove(0);
+	show(text.format(f"remove: {gone} {front}"));
+	row("after remove", &l);
 	l[0] = 7;
-	l[l.count - 1] = l[0] + 1;
-	show(text.format(f"index: {l[0]} {l[1]} {l.to_text()}"));
+	l[l.len() - 1] = l[0] + 1;
+	l.set(1, 9);
+	row("index and set", &l);
 	let inside = l.get(1) ?? -1;
 	let outside = l.get(5) ?? -1;
 	let below = l.get(-1) ?? -1;
-	let first = l.first() ?? -1;
-	let last = l.last() ?? -1;
-	printf("get: %d %d %d first %d last %d\n".ptr, inside as c.int,
-		outside as c.int, below as c.int, first as c.int, last as c.int);
+	show(text.format(f"get: {inside} {outside} {below}"));
+	l.clear();
+	show(text.format(f"clear: {l.len()}"));
+	fill(&l, 2);
+	row("after clear", &l);
 }
 
-fn lending()
+fn walks()
 {
-	let l = numbers(4);
-	let seen = 0;
-	let read = l.read(2, fn(p) {
-		seen = *p;
-	});
-	let modified = l.modify(0, fn(p) {
-		*p = *p * 100;
-	});
-	let missed = l.modify(4, fn(p) {
-		*p = 0;
-	});
-	show(text.format(f"read and modify: {read} {seen} {modified} {missed} {l.to_text()}"));
+	let l = List<int> { };
+	fill(&l, 4);
 	let total = 0;
-	l.lend_slice(fn(s) {
-		for x in s {
-			total += x;
-		}
-		s[1] = -2;
-	});
-	show(text.format(f"lend_slice: {total} {l.to_text()}"));
-	for p in &l {
-		*p += 1;
-	}
-	let sum = 0;
 	for x in l {
-		sum += x;
+		total += x;
 	}
-	show(text.format(f"walks: {l.to_text()} sum {sum}"));
+	for p in l.refs() {
+		*p *= 10;
+	}
+	let items = l.items();
+	items[1] = -2;
+	for i, x in l.items() {
+		total += i * 100;
+	}
+	show(text.format(f"walks: {total} {items.len}"));
+	row("changed in place", &l);
+	let empty = List<int> { };
+	for x in empty {
+		total = -1;
+	}
+	for p in empty.refs() {
+		total = -1;
+	}
+	show(text.format(f"empty walks: {total > 0} {empty.items().len}"));
 }
 
 fn sorting()
 {
-	let l = List<int>.new();
-	let given = [5, 3, 9, 1, 5, 0, -4, 8, 2, 7];
-	for i in 0..10 {
-		l.push(given[i]);
+	let l = List<int> { };
+	for x in [5, 3, 9, 1, 5, 0, -4, 8, 2, 7] {
+		l.push(x);
 	}
-	sort(&l);
-	show(text.format(f"sort: {l.to_text()}"));
-	let big = List<int>.new();
+	sort(l.items());
+	row("sort", &l);
+	let big = List<int> { };
 	let seed = 12345;
 	for i in 0..1000 {
 		seed = (seed * 1103515245 + 12345) % 2147483648;
 		big.push(seed % 100);
 	}
-	sort(&big);
+	sort(big.items());
 	let ordered = true;
-	for i in 1..big.count {
+	for i in 1..big.len() {
 		if big[i - 1] > big[i] {
 			ordered = false;
 		}
 	}
-	show(text.format(f"sort of 1000: {ordered} {big.count}"));
-	let people = List<Person>.new();
+	show(text.format(f"sort of 1000: {ordered} {big.len()}"));
+	let people = List<Person> { };
 	people.push(Person { name: "Cleo", age: 30 });
 	people.push(Person { name: "Ann", age: 41 });
 	people.push(Person { name: "Bob", age: 30 });
 	people.push(Person { name: "Dan", age: 41 });
 	people.push(Person { name: "Eve", age: 25 });
-	sort_by(&people, fn(p: Person) -> int {
-		return p.age;
+	sort_by(people.items(), fn(a, b) {
+		return a.age < b.age;
 	});
 	for p in people {
-		printf("  %.*s %d\n".ptr, p.name.len as c.int, p.name.ptr,
-			p.age as c.int);
+		printf("  %.*s %d\n".ptr, p.name.len as c.int, p.name.ptr, p.age as c.int);
 	}
-	sort_by(&people, fn(p: Person) -> str {
-		return p.name;
-	});
-	let names = map(&people, fn(p: Person) -> str {
-		return p.name;
-	});
-	show(text.format(f"sort_by name: {names.to_text()}"));
-	let words = List<str>.new();
+	let words = List<str> { };
 	words.push("pear");
 	words.push("apple");
 	words.push("fig");
-	sort(&words);
-	show(text.format(f"sort of str: {words.to_text()}"));
-	l.reverse();
-	show(text.format(f"reverse: {l.to_text()}"));
-	let one = List<int>.new();
-	one.push(1);
-	one.reverse();
-	let none_at_all = List<int>.new();
-	none_at_all.reverse();
-	sort(&none_at_all);
-	show(text.format(f"reverse of one and none: {one.to_text()} {none_at_all.to_text()}"));
+	sort(words.items());
+	show(words.to_text());
+	let ranked = [Ranked { n: 2, label: "b" }, Ranked { n: 1, label: "a" }, Ranked { n: 2, label: "c" }];
+	sort(ranked[0..3]);
+	printf("by the hook: %.*s%.*s%.*s\n".ptr, 1 as c.int, ranked[0].label.ptr, 1 as c.int,
+		ranked[1].label.ptr, 1 as c.int, ranked[2].label.ptr);
+	let none_at_all = List<int> { };
+	sort(none_at_all.items());
+	row("sort of none", &none_at_all);
 }
 
-fn reshaping()
-{
-	let l = numbers(6);
-	let halves = map(&l, half);
-	let doubled = map(&l, fn(x: int) -> int {
-		return x * 2;
-	});
-	let texts = map<int, str>(&l, fn(x) {
-		if x % 2 == 0 {
-			return "even";
-		}
-		return "odd";
-	});
-	let evens = l.filter(fn(x) {
-		return x % 2 == 0;
-	});
-	show(text.format(f"map: {halves.to_text()} {doubled.to_text()} {texts.to_text()}"));
-	show(text.format(f"filter: {evens.to_text()} of {l.to_text()}"));
-	let counting = Counting { };
-	{
-		let kept = l.filter(fn(x) {
-			return x > 3;
-		}, &counting);
-		let mapped = map(&l, half, &counting);
-		printf("from an allocator: %d allocations, %d elements\n".ptr,
-			counting.allocs as c.int, (kept.count + mapped.count) as c.int);
-	}
-	printf("given back: %d\n".ptr, counting.frees as c.int);
-}
-
+/// The room doubles from 8, so the address of the elements changes at the
+/// ninth, the seventeenth and so on, and every element moves along.
 fn room()
 {
-	let counting = Counting { };
-	{
-		let l = List<int>.new(100, &counting);
-		for i in 0..100 {
-			l.push(i);
+	let l = List<int> { };
+	let moves = 0;
+	let last: ?*int = none;
+	for i in 0..100 {
+		l.push(i);
+		let at = l.items().ptr;
+		if at != last {
+			moves += 1;
 		}
-		printf("made with room: %d allocation\n".ptr, counting.allocs as c.int);
-		l.push(100);
-		printf("past it: %d allocations\n".ptr, counting.allocs as c.int);
+		last = at;
 	}
-	printf("after the block: %d frees\n".ptr, counting.frees as c.int);
-	counting.allocs = 0;
-	counting.frees = 0;
-	let small = List<int>.new(0, &counting);
-	for i in 0..8 {
-		small.push(i);
+	let whole = true;
+	for i, x in l.items() {
+		if x != i {
+			whole = false;
+		}
 	}
-	printf("small start: %d allocation for 8\n".ptr, counting.allocs as c.int);
-	small.push(8);
-	printf("doubled: %d allocations\n".ptr, counting.allocs as c.int);
-	small.reserve(100);
-	printf("reserve: %d allocations\n".ptr, counting.allocs as c.int);
-	for i in 0..100 {
-		small.push(i);
-	}
-	printf("within the reserve: %d allocations\n".ptr, counting.allocs as c.int);
-	for i in 0..100 {
-		small.pop();
-	}
-	small.shrink();
-	small.shrink();
-	printf("shrink: %d allocations, %d frees, count %d\n".ptr,
-		counting.allocs as c.int, counting.frees as c.int,
-		small.count as c.int);
-	small.clear();
-	small.shrink();
-	printf("shrink of none: %d frees\n".ptr, counting.frees as c.int);
-	small.push(1);
-	printf("again: %d allocations %d\n".ptr, counting.allocs as c.int,
-		small[0] as c.int);
+	show(text.format(f"growth: at most 5 moves {moves <= 5}, whole {whole}"));
 }
 
-fn shared() may fail
+fn texts()
 {
-	let l = numbers(6);
-	let evens = l.find_all(fn(x) {
-		return x % 2 == 0;
-	});
-	let first = l.find_first(fn(x) {
-		return x > 2;
-	}) ?? -1;
-	let one = try l.find_one(fn(x) {
-		return x == 4;
-	});
-	show(text.format(f"find: {evens.count} {first} {one}"));
-	let n = l.update_all(fn(x) {
-		return x % 2 == 1;
-	}, fn(p) {
-		*p *= 10;
-	});
-	let hit = l.update_first(fn(x) {
-		return x == 2;
-	}, fn(p) {
-		*p = 200;
-	});
-	try l.update_one(fn(x) {
-		return x == 4;
-	}, fn(p) {
-		*p = 400;
-	});
-	show(text.format(f"update: {n} {hit} {l.to_text()}"));
-	let removed = l.remove_all(fn(x) {
-		return x >= 100;
-	});
-	let gone = l.remove_first(fn(x) {
-		return x > 0;
-	}) ?? -1;
-	let last = try l.remove_one(fn(x) {
-		return x == 50;
-	});
-	show(text.format(f"remove: {removed} {gone} {last} {l.to_text()}"));
-	let many = l.find_one(fn(x) {
-		return x > 0;
-	}) catch e {
-		let e1 = e as? *collection.NotOne else { yield -2; };
-		printf("%.*s (count %d)\n".ptr, e.message.len as c.int, e.message.ptr,
-			e1.count as c.int);
-		yield -1;
-	};
-	printf("gave %d\n".ptr, many as c.int);
-	let a = numbers(3);
-	let b = numbers(3);
-	let c = numbers(4);
-	show(text.format(f"eq: {a == a} {a == b} {a != c}"));
-	let words = List<str>.new();
+	let words = List<str> { };
 	words.push("Ann");
-	words.push("Bob");
-	let out = text.Builder.new();
+	words.push("say \"hi\"");
+	show(words.to_text());
+	let people = List<Person> { };
+	people.push(Person { name: "Ann", age: 41 });
+	show(people.to_text());
+	let floats = List<f64> { };
+	floats.push(1.5);
+	let empty = List<int> { };
+	let out = text.Builder { };
+	people.serialize(&out);
 	words.serialize(&out);
-	a.serialize(&out);
+	floats.serialize(&out);
+	empty.serialize(&out);
 	show(out.take());
-	let rows = List<List<int>>.new();
-	rows.push(numbers(2));
-	rows.push(numbers(3));
-	rows.modify(0, fn(p) {
-		p.push(30);
-	});
-	let mine = rows[0];
-	show(text.format(f"list of lists: {mine.to_text()} {rows.count}"));
-	l.clear();
-	show(text.format(f"clear: {l.count} {l.is_empty()} {l.to_text()}"));
-}
-
-fn owned()
-{
-	let before = torn;
-	{
-		let tags = List<Tag>.new();
-		tags.push(Tag.of(1));
-		tags.push(Tag.of(2));
-		tags.push(Tag.of(3));
-		tags.insert(1, Tag.of(4));
-		show(text.format(f"tags: {tags.to_text()} torn {torn - before}"));
-		tags[0] = Tag.of(5);
-		printf("replaced, torn %d\n".ptr, (torn - before) as c.int);
-		{
-			let out = tags.remove_at(1);
-			let top = tags.pop();
-			printf("taken %d, torn %d\n".ptr, out.number() as c.int,
-				(torn - before) as c.int);
-		}
-		printf("taken ones torn at their block, torn %d\n".ptr,
-			(torn - before) as c.int);
-		let copy = tags[0];
-		let other = tags.get(1);
-		printf("copies %d, torn %d\n".ptr, copy.number() as c.int,
-			(torn - before) as c.int);
-		let picked = tags.filter(fn(t) {
-			return t.number() > 1;
-		});
-		sort_by(&tags, fn(t: Tag) -> int {
-			return 0 - t.number();
-		});
-		tags.reverse();
-		printf("sorted and reversed, torn %d, count %d\n".ptr,
-			(torn - before) as c.int, tags.count as c.int);
-	}
-	printf("after the block, torn %d\n".ptr,
-		(torn - before) as c.int);
-	before = torn;
-	{
-		let tags = List<Tag>.new();
-		tags.push(Tag.of(1));
-		tags.push(Tag.of(2));
-		tags.clear();
-		printf("clear, torn %d\n".ptr, (torn - before) as c.int);
-	}
-	printf("cleared list at its end, torn %d\n".ptr,
-		(torn - before) as c.int);
 }
 
 fn pointers()
 {
-	let made = [Circle.make(1), Circle.make(2), Circle.make(3)];
+	let made = [alloc Circle { r: 1 }, alloc Circle { r: 2 }, alloc Circle { r: 3 }];
 	{
-		let circles = List<*Circle>.new();
+		let circles = List<*Circle> { };
+		for c in made {
+			circles.push(c);
+		}
 		circles.push(made[0]);
-		circles.push(made[1]);
-		circles.push(made[2]);
-		circles.push(made[0]);
-		let big = circles.filter(fn(p) {
-			return p.r > 1;
-		});
 		let top = circles.pop() ?? made[1];
-		circles.remove_at(0);
+		circles.remove(0);
 		circles[0] = made[2];
-		circles.clear();
-		printf("pointers: %d alive, top %d, filtered %d\n".ptr,
-			live as c.int, top.r as c.int, big.count as c.int);
-		circles.push(made[1]);
+		show(text.format(f"pointers: {live} alive, top {top.r}, first {circles[0].r}"));
 	}
-	printf("after the list, %d alive\n".ptr, live as c.int);
-	for i in 0..3 {
-		delete(made[i]);
+	show(text.format(f"after the list: {live} alive"));
+	for c in made {
+		delete(c);
 	}
-	printf("after delete, %d alive\n".ptr, live as c.int);
-}
-
-fn total<C: collection.Iterable<int>>(c: *C) -> int
-{
-	let n = 0;
-	for x in c {
-		n += x;
-	}
-	return n;
+	show(text.format(f"after delete: {live} alive"));
 }
 
 fn main() -> int
 {
 	ends();
-	lending();
+	walks();
 	sorting();
-	reshaping();
 	room();
-	shared() catch fatal;
-	owned();
+	texts();
 	pointers();
-	let l = numbers(4);
-	printf("through Iterable: %d\n".ptr, total(&l) as c.int);
 	return 0;
 }

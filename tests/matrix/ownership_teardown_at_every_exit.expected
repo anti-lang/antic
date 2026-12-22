@@ -8,5 +8,4 @@ handler: 3 1, alive 0
 block: 1 0, alive 0
 switch arm: 1 0 0, alive 0
 closure: 2 2, alive 0
-move on one path: 1 0, alive 0
-if let and let else: 4 1 -1, alive 0
+call on one path: 1 0, alive 0

@@ -1,4 +1,5 @@
-//! `*p` of a pointer to an abstract class gives no complete value.
+//! `*p` of a pointer to an abstract class gives no complete value, and `let`
+//! copies no class value.
 
 abstract class Shape
 {

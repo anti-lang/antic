@@ -10,29 +10,6 @@ import anti.text;
 
 extern fn printf(format: ?*byte, ...) -> c.int;
 
-/// Holds an owned buffer, which the copy of a value copies.
-class Holder
-{
-	pub own s: []int,
-}
-
-/// Counts up from `at` to 3, so `to_slice` grows its buffer.
-class Count
-{
-	at: int = 0,
-
-	operator fn next(self) -> bool
-	{
-		self.at = self.at + 1;
-		return self.at <= 3;
-	}
-
-	operator fn value(self) -> int
-	{
-		return self.at * 10;
-	}
-}
-
 fn yes(b: bool) -> c.int
 {
 	return b as c.int;
@@ -57,38 +34,6 @@ fn compare(raw: *byte) -> int
 	return 0;
 }
 
-/// A copy of a value of a type parameter, which a `Holder` makes through
-/// `anti_rt_copy_buffer`.
-fn twin<T>(x: T) -> T
-{
-	return dup(x);
-}
-
-fn copies() -> int
-{
-	let raw = alloc(int, 2) else { return 1; };
-	raw[0] = 1;
-	raw[1] = 2;
-	let h = Holder { s: []int { ptr: raw, len: 2 } };
-	let before = twin(h);
-	h.s[0] = 9;
-	let after = twin(h);
-	printf("copies %d %d %d\n".ptr, before.s[0] as c.int, after.s[0] as c.int,
-		h.s[0] as c.int);
-	return 0;
-}
-
-fn grown()
-{
-	let all = Count { }.to_slice();
-	printf("grown %d:".ptr, all.len as c.int);
-	for x in all {
-		printf(" %d".ptr, x as c.int);
-	}
-	printf("\n".ptr);
-	free(all.ptr);
-}
-
 fn main() -> int
 {
 	let raw = alloc(byte, 5) else { return 1; };
@@ -100,10 +45,6 @@ fn main() -> int
 	if compare(raw) != 0 {
 		return 1;
 	}
-	if copies() != 0 {
-		return 1;
-	}
-	grown();
 	free(raw);
 	return 0;
 }

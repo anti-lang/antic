@@ -182,9 +182,6 @@ static void dump_type(struct dumper *d, int depth, const struct type_expr *t)
         text_append(d->out, "type tuple");
         end(d, start, NULL);
         for (i = 0; i < t->param_count; i++) {
-            if (t->params[i]->lent) {
-                simple(d, depth + 1, "lent", NULL);
-            }
             dump_type(d, depth + 1, t->params[i]);
         }
         break;
@@ -268,12 +265,6 @@ static void dump_expr(struct dumper *d, int depth, const struct expr *e)
             dump_type(d, depth + 2, e->as.fn->result);
         }
         dump_block(d, depth + 1, e->as.fn->body);
-        break;
-    /* The iterator that `to_slice` walks follows as a child. */
-    case EXPR_COLLECT:
-        text_append(d->out, "to_slice");
-        end(d, start, type);
-        dump_expr(d, depth + 1, e->as.collect.start);
         break;
     case EXPR_STRING:
     case EXPR_BYTES:
@@ -432,9 +423,7 @@ static void dump_expr(struct dumper *d, int depth, const struct expr *e)
         dump_expr(d, depth + 1, e->as.free_pointer);
         break;
     case EXPR_OBJECT:
-        text_append(d->out, e->as.object.op == TOKEN_DUP      ? "dup"
-                            : e->as.object.op == TOKEN_DELETE ? "delete"
-                                                              : "destroy");
+        text_append(d->out, "delete");
         end(d, start, type);
         dump_expr(d, depth + 1, e->as.object.operand);
         if (e->as.object.from != NULL) {

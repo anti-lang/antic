@@ -6,7 +6,7 @@ import anti.lang;
 
 fn main(argv: []str) -> int
 {
-	let p = args.Parser.new("pin", "");
+	let p = args.Parser("pin", "");
 	p.value("output", 0x6F, "the file to write", "a.out");
 	p.parse(argv) catch e {
 		io.println(e.message);

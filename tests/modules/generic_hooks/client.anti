@@ -32,7 +32,7 @@ fn main() -> int
 	printf("list lt %d %d\n".ptr, (l < m) as c.int, (m < l) as c.int);
 	printf("list index %d\n".ptr, m[1] as c.int);
 	let sum = 0;
-	for x in &m {
+	for x in m {
 		sum += *x;
 	}
 	printf("list for %d\n".ptr, sum as c.int);

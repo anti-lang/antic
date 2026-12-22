@@ -2,19 +2,12 @@
 # cmake -P and these values:
 #   ANTIC     the antic executable
 #   RUNTIME   the runtime archive
-#   SOURCE    tests/traps/table.anti, or tests/traps/table_copy.anti
-#   COPY      ON for tests/traps/table_copy.anti, the copy of a holder
+#   SOURCE    tests/traps/table.anti
 #   WORK      a directory for the files
 #
-# delete is a call into the runtime, which checks in every mode, and so do
-# the teardown and the copy of a class value held inline. A dispatch and
-# `as?` check in dev mode, and release mode keeps the raw load.
-#
-# The copy stands in a program of its own, since release mode inlines it
-# into main, which the check below reads. It runs as a test of its own,
-# trap_table_copy, so the two halves run side by side: macOS checks every
-# new executable on its first run, and the four of one test took it past
-# 10 s.
+# delete is a call into the runtime, which checks in every mode, and so does
+# the teardown of a class value held inline. A dispatch and `as?` check in
+# dev mode, and release mode keeps the raw load.
 
 cmake_minimum_required(VERSION 3.21)
 
@@ -27,16 +20,6 @@ function(traps build case class)
 endfunction()
 
 file(MAKE_DIRECTORY "${WORK}")
-if(COPY)
-    antic_program("${WORK}/table_copy_release" "${SOURCE}")
-    antic_program("${WORK}/table_copy_dev" "${SOURCE}" --dev)
-    foreach(build release dev)
-        program_expect("table copy ${build}"
-                       COMMAND "${WORK}/table_copy_${build}" ABORTS
-                       ERR "table not set: the object is no Part\n")
-    endforeach()
-    return()
-endif()
 antic_program("${WORK}/table_release" "${SOURCE}")
 antic_program("${WORK}/table_dev" "${SOURCE}" --dev)
 traps(release delete Square)

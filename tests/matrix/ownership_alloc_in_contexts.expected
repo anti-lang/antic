@@ -39,8 +39,8 @@ alloc(T, n) in closure: 27
 alloc with arguments in closure: 16
 free in closure: 1
 delete in closure: 10
-alloc of a literal in worker: 120
-alloc(T, n) in worker: 144
+alloc of a literal in worker: 82
+alloc(T, n) in worker: 98
 alloc with arguments in worker: 2
 free in worker: 1
 delete in worker: 10

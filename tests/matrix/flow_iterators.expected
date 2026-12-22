@@ -1,0 +1,8 @@
+exit 0
+iter: 10, iter ran 1, next ran 5
+next alone, continue and break: 4, left at 4
+return: 6 -1
+a pointer: 1 20 3 40
+a pair from a field: 2, left at 3
+a walk in a walk: 54, defers 3
+no element: 0

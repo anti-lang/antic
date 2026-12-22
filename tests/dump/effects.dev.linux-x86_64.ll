@@ -2,55 +2,6 @@ source_filename = "effects"
 target datalayout = "e-m:e-p270:32:32-p271:32:32-p272:64:64-i64:64-i128:128-f80:128-n8:16:32:64-S128"
 target triple = "x86_64-unknown-linux-gnu"
 
-define hidden noundef zeroext range(i8 0, 2) i8 @effects.Count.next(ptr noundef nonnull dereferenceable(8) %p0) #0 {
-b0:
-  %t0 = alloca ptr, align 8
-  %t1 = alloca i64, align 8
-  %t2 = alloca i64, align 8
-  %t3 = alloca ptr, align 8
-  %t4 = alloca i8, align 1
-  store ptr %p0, ptr %t0, align 8
-  %v0 = load ptr, ptr %t0, align 8
-  %v1 = load i64, ptr %v0, align 8, !tbaa !20
-  store i64 %v1, ptr %t1, align 8
-  %v2 = load i64, ptr %t1, align 8
-  %v3 = call { i64, i1 } @llvm.sadd.with.overflow.i64(i64 %v2, i64 1)
-  %v4 = add nsw i64 %v2, 1
-  %v5 = extractvalue { i64, i1 } %v3, 1
-  store i64 %v4, ptr %t2, align 8
-  br i1 %v5, label %b1, label %b2, !prof !3
-
-b1:
-  store ptr @effects.4, ptr %t3, align 8
-  %v6 = load ptr, ptr %t3, align 8
-  %v7 = load i64, ptr %t1, align 8
-  call void (ptr, i64, i32, i64, i64) @anti_rt_check_failed(ptr %v6, i64 30, i32 1, i64 %v7, i64 1)
-  unreachable
-
-b2:
-  %v8 = load i64, ptr %t2, align 8
-  %v9 = load ptr, ptr %t0, align 8
-  store i64 %v8, ptr %v9, align 8, !tbaa !20
-  %v10 = load i64, ptr %t2, align 8
-  %v11 = icmp sle i64 %v10, 3
-  %v12 = zext i1 %v11 to i8
-  store i8 %v12, ptr %t4, align 1
-  %v13 = load i8, ptr %t4, align 1
-  ret i8 %v13
-}
-
-define hidden noundef i64 @effects.Count.value(ptr noundef nonnull dereferenceable(8) %p0) #0 {
-b0:
-  %t0 = alloca ptr, align 8
-  %t1 = alloca i64, align 8
-  store ptr %p0, ptr %t0, align 8
-  %v0 = load ptr, ptr %t0, align 8
-  %v1 = load i64, ptr %v0, align 8, !tbaa !20
-  store i64 %v1, ptr %t1, align 8
-  %v2 = load i64, ptr %t1, align 8
-  ret i64 %v2
-}
-
 define hidden noundef i64 @effects.texts(i64 %p0.0, i64 %p0.1, i64 %p1.0, i64 %p1.1) #0 {
 b0:
   %t0 = alloca ptr, align 8
@@ -171,122 +122,9 @@ b3:
   br i1 %v55, label %b1, label %b2
 }
 
-define hidden { i64, i64 } @effects.collect() #0 {
-b0:
-  %t0 = alloca ptr, align 8
-  %t1 = alloca ptr, align 8
-  %t2 = alloca ptr, align 8
-  %t3 = alloca i64, align 8
-  %t4 = alloca i64, align 8
-  %t5 = alloca i8, align 1
-  %t6 = alloca i8, align 1
-  %t7 = alloca i64, align 8
-  %t8 = alloca i64, align 8
-  %t9 = alloca i64, align 8
-  %t10 = alloca ptr, align 8
-  %t11 = alloca i64, align 8
-  %t12 = alloca ptr, align 8
-  %s0 = alloca [16 x i8], align 8
-  %s1 = alloca [8 x i8], align 8
-  %a0 = alloca [16 x i8], align 8
-  store ptr %s0, ptr %t0, align 8
-  store ptr %s1, ptr %t1, align 8
-  %v0 = load ptr, ptr %t1, align 8
-  store i64 0, ptr %v0, align 8
-  store ptr null, ptr %t2, align 8
-  store i64 0, ptr %t3, align 8
-  store i64 0, ptr %t4, align 8
-  br label %b1
-
-b1:
-  %v1 = load ptr, ptr %t1, align 8
-  %v2 = call range(i8 0, 2) i8 (ptr) @effects.Count.next(ptr %v1)
-  store i8 %v2, ptr %t5, align 1
-  %v3 = load i8, ptr %t5, align 1
-  %v4 = trunc i8 %v3 to i1
-  br i1 %v4, label %b2, label %b5
-
-b2:
-  %v5 = load i64, ptr %t3, align 8
-  %v6 = load i64, ptr %t4, align 8
-  %v7 = icmp eq i64 %v5, %v6
-  %v8 = zext i1 %v7 to i8
-  store i8 %v8, ptr %t6, align 1
-  %v9 = load i8, ptr %t6, align 1
-  %v10 = trunc i8 %v9 to i1
-  br i1 %v10, label %b3, label %b4
-
-b3:
-  %v11 = load i64, ptr %t4, align 8
-  %v12 = and i64 1, 63
-  %v13 = shl i64 %v11, %v12
-  store i64 %v13, ptr %t7, align 8
-  %v14 = load i64, ptr %t7, align 8
-  %v15 = add i64 %v14, 4
-  store i64 %v15, ptr %t4, align 8
-  %v16 = load i64, ptr %t4, align 8
-  %v17 = and i64 3, 63
-  %v18 = shl i64 %v16, %v17
-  store i64 %v18, ptr %t8, align 8
-  %v19 = load ptr, ptr %t2, align 8
-  %v20 = load i64, ptr %t8, align 8
-  %v21 = call ptr (ptr, i64) @anti_rt_grow(ptr %v19, i64 %v20)
-  store ptr %v21, ptr %t2, align 8
-  br label %b4
-
-b4:
-  %v22 = load i64, ptr %t3, align 8
-  %v23 = and i64 3, 63
-  %v24 = shl i64 %v22, %v23
-  store i64 %v24, ptr %t9, align 8
-  %v25 = load ptr, ptr %t2, align 8
-  %v26 = load i64, ptr %t9, align 8
-  %v27 = getelementptr i8, ptr %v25, i64 %v26
-  store ptr %v27, ptr %t10, align 8
-  %v28 = load ptr, ptr %t1, align 8
-  %v29 = call i64 (ptr) @effects.Count.value(ptr %v28)
-  store i64 %v29, ptr %t11, align 8
-  %v30 = load i64, ptr %t11, align 8
-  %v31 = load ptr, ptr %t10, align 8
-  store i64 %v30, ptr %v31, align 8
-  %v32 = load i64, ptr %t3, align 8
-  %v33 = add i64 %v32, 1
-  store i64 %v33, ptr %t3, align 8
-  br label %b1
-
-b5:
-  %v34 = load ptr, ptr %t2, align 8
-  %v35 = load ptr, ptr %t0, align 8
-  store ptr %v34, ptr %v35, align 8
-  %v36 = load ptr, ptr %t0, align 8
-  %v37 = getelementptr i8, ptr %v36, i64 8
-  store ptr %v37, ptr %t12, align 8
-  %v38 = load i64, ptr %t3, align 8
-  %v39 = load ptr, ptr %t12, align 8
-  store i64 %v38, ptr %v39, align 8
-  %v40 = load ptr, ptr %t0, align 8
-  call void @llvm.memcpy.p0.p0.i64(ptr %a0, ptr %v40, i64 16, i1 false)
-  %v41 = load i64, ptr %a0, align 8
-  %v42 = getelementptr i8, ptr %a0, i64 8
-  %v43 = load i64, ptr %v42, align 8
-  %v44 = insertvalue { i64, i64 } poison, i64 %v41, 0
-  %v45 = insertvalue { i64, i64 } %v44, i64 %v43, 1
-  ret { i64, i64 } %v45
-}
-
-@effects.Count.descriptor = hidden constant <{ ptr, [48 x i8], ptr, [24 x i8] }> <{ ptr @effects.1, [48 x i8] c"\05\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\08\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\01\00\00\00\00\00\00\00", ptr @effects.Count.fields, [24 x i8] zeroinitializer }>, align 8
-@effects.1 = hidden constant <{ [6 x i8] }> <{ [6 x i8] c"Count\00" }>, align 1
-@effects.2 = hidden constant <{ [3 x i8] }> <{ [3 x i8] c"at\00" }>, align 1
-@effects.Count.fields = hidden constant <{ ptr, [40 x i8] }> <{ ptr @effects.2, [40 x i8] c"\02\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\06\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00" }>, align 8
-@effects.4 = hidden constant <{ [31 x i8] }> <{ [31 x i8] c"effects.anti:12: overflow in +\00" }>, align 1
-
-declare void @anti_rt_check_failed(ptr noundef, i64 noundef, i32 noundef, i64 noundef, i64 noundef) noreturn cold #1
 declare noundef i32 @anti_rt_same_bytes(ptr noundef, i64 noundef, ptr noundef, i64 noundef) memory(argmem: read) willreturn nosync nofree #1
 declare noundef i64 @anti_rt_compare_bytes(ptr noundef, i64 noundef, ptr noundef, i64 noundef) memory(argmem: read) willreturn nosync nofree #1
 declare noundef i64 @anti_rt_hash_bytes(ptr noundef, i64 noundef) memory(argmem: read) willreturn nosync nofree #1
-declare noundef ptr @anti_rt_grow(ptr noundef, i64 noundef) memory(argmem: readwrite, inaccessiblemem: readwrite, errnomem: write) #1
-declare { i64, i1 } @llvm.sadd.with.overflow.i64(i64, i64)
-declare void @llvm.memcpy.p0.p0.i64(ptr, ptr, i64, i1)
 
 attributes #0 = { nounwind "frame-pointer"="non-leaf" "target-cpu"="x86-64-v2" "target-features"="+cmov,+crc32,+cx16,+cx8,+fxsr,+mmx,+popcnt,+sahf,+sse,+sse2,+sse3,+sse4.1,+sse4.2,+ssse3,+x87" }
 attributes #1 = { nounwind }
@@ -296,20 +134,3 @@ attributes #1 = { nounwind }
 !0 = !{i32 1, !"wchar_size", i32 4}
 !1 = !{i32 8, !"PIC Level", i32 2}
 !2 = !{!"antic VERSION"}
-!3 = !{!"branch_weights", i32 1, i32 2000}
-!5 = !{!"anti"}
-!6 = !{!"byte", !5, i64 0}
-!7 = !{!"i16", !6, i64 0}
-!8 = !{!"i32", !6, i64 0}
-!9 = !{!"i64", !6, i64 0}
-!10 = !{!"f32", !6, i64 0}
-!11 = !{!"f64", !6, i64 0}
-!12 = !{!"ptr", !6, i64 0}
-!13 = !{!7, !7, i64 0}
-!14 = !{!8, !8, i64 0}
-!15 = !{!9, !9, i64 0}
-!16 = !{!10, !10, i64 0}
-!17 = !{!11, !11, i64 0}
-!18 = !{!12, !12, i64 0}
-!19 = !{!"effects.Count", !9, i64 0}
-!20 = !{!19, !9, i64 0}

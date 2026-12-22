@@ -9,7 +9,7 @@ fn main() -> int
 {
 	let rows: [3]int = [7, -42, 1234];
 	for n in rows {
-		let b = text.Builder.new();
+		let b = text.Builder { };
 		b.append("|");
 		b.append_int(n, 10, false, 6);
 		b.append("|");

@@ -13,7 +13,7 @@ struct Row
 
 fn main() -> int
 {
-	let rows = List<Row>.new();
+	let rows = List<Row> { };
 	rows.push(Row { cells: [9, 10] });
 	let s = rows.to_text();
 	printf("%.*s\n".ptr, s.len as c.int, s.ptr);

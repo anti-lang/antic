@@ -1,20 +1,18 @@
-//! A class meets `Iterable<int>` through its `iter` hook, and one without the
+//! A struct meets the constraint `iter` through its hook, and one without the
 //! hook does not.
 
-import anti.collection;
-
-class Plain
+struct Plain
 {
-	pub n: int = 0,
+	n: int,
 }
 
-fn total<C: collection.Iterable<int>>(c: *C) -> int
+fn total<C: iter>(c: C) -> int
 {
 	return 0;
 }
 
 fn main() -> int
 {
-	let p = Plain { };
-	return total(&p);
+	let p = Plain { n: 1 };
+	return total(p);
 }

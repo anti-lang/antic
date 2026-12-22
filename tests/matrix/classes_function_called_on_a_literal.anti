@@ -1,15 +1,15 @@
-//! A function of a class takes a literal of the class as its receiver, which
+//! A function of a struct takes a literal of the struct as its receiver, which
 //! lives to the end of its statement. The program prints what `get` gives.
 
 import anti.c;
 
 extern fn printf(format: ?*byte, ...) -> c.int;
 
-class Point
+struct Point
 {
-	pub x: int = 0,
+	x: int = 0,
 
-	pub fn get(self) -> int
+	fn get(self) -> int
 	{
 		return self.x;
 	}

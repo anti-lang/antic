@@ -864,17 +864,16 @@ static void read_params(struct reader *r, struct ir_module *program,
         bool narrow = type == IR_I8 || type == IR_I16;
         struct ir_param *p;
         if (!valid_type(type) || type == IR_VOID || ext > IR_EXT_ZERO ||
-            (ext != IR_EXT_NONE) != narrow || facts > 3 ||
+            (ext != IR_EXT_NONE) != narrow || facts > 1 ||
             (facts != 0 && type != IR_PTR) ||
-            (deref != IR_NO_INDEX && (facts & 1) == 0)) {
+            (deref != IR_NO_INDEX && facts == 0)) {
             antl_damaged(r);
             continue;
         }
         ir_param_add(f, (enum ir_type)type, agg);
         p = &f->params[f->param_count - 1];
         p->ext = (enum ir_ext)ext;
-        p->nonnull = (facts & 1) != 0;
-        p->own = (facts & 2) != 0;
+        p->nonnull = facts != 0;
         if (deref != IR_NO_INDEX) {
             p->deref_size = map_sym(r, program, maps, deref);
         }

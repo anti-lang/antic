@@ -1,41 +1,23 @@
-/* The owning values of lowering. One teardown, one copy and one clear of
-   a value of any type, the teardown and the copy the compiler writes for
-   each class, and the one preparation of a new object with its defaults.
+/* The owning values of lowering. One teardown and one clear of
+   a class value and of an array of them, the teardown the compiler writes
+   for each class, and the one preparation of a new object with its defaults.
    sema_needs_teardown is the one rule of what a teardown reaches. */
 
 #include "lower_lowerer.h"
 
-/* What one element gets: a teardown, a copy of what it owns into the
-   place at the same position of into, or a clear. */
-enum work { WORK_DESTROY, WORK_COPY, WORK_CLEAR };
-
-/* The work on every element, which reaches each of them unchanged.
-   from and made_only are those of lower_destroy_owned, and the other
-   kinds of work read neither. */
+/* The work on every element, which reaches each of them unchanged: a
+   teardown with the from and the made_only of lower_destroy_owned, or a
+   clear, which reads neither. */
 struct owned_work {
-    enum work what;
+    bool clear;
     struct ir_operand from;
     bool made_only;
 };
 
-/* A copy or a clear, which read neither from nor made_only. */
-static struct owned_work plain_work(enum work what)
-{
-    struct owned_work w;
-
-    w.what = what;
-    w.from = lower_none();
-    w.made_only = false;
-    return w;
-}
-
 static void work_on(struct lowerer *l, const struct type *t,
-                    struct ir_operand at, struct ir_operand into,
-                    struct owned_work w)
+                    struct ir_operand at, struct owned_work w)
 {
-    if (w.what == WORK_COPY) {
-        lower_copy_owned(l, t, at, into);
-    } else if (w.what == WORK_CLEAR) {
+    if (w.clear) {
         lower_clear_owned(l, t, at);
     } else {
         lower_destroy_owned(l, t, at, w.from, w.made_only);
@@ -70,12 +52,11 @@ struct ir_operand lower_array_count(struct lowerer *l, const struct type *t)
 /* DESIGN: the one loop over a run of elements. It goes last to first, as
    the locals of a block go, so every sequence is torn down in one order:
    an array at any depth, which is one run of its innermost elements, and
-   the buffer of an `own` slice. A copy takes the same loop. count
-   elements of type element start at base, and into is the run of a copy,
-   at the same offsets. */
+   the buffer of an `own` slice. count elements of type element start at
+   base. */
 static void each_element(struct lowerer *l, const struct type *element,
                          struct ir_operand count, struct ir_operand base,
-                         struct ir_operand into, struct owned_work w)
+                         struct owned_work w)
 {
     struct ir_operand size = lower_size_operand(l, element);
     struct ir_block *test = lower_new_block(l);
@@ -84,7 +65,6 @@ static void each_element(struct lowerer *l, const struct type *element,
     uint32_t index = ir_unary(l->f, l->b, IR_COPY, IR_I64, count);
     struct ir_operand offset;
     struct ir_operand at;
-    struct ir_operand copy = lower_none();
 
     ir_jump(l->f, l->b, test);
     l->b = test;
@@ -101,41 +81,18 @@ static void each_element(struct lowerer *l, const struct type *element,
     offset = lower_temp(l, ir_binary(l->f, l->b, IR_MUL, IR_I64,
                                      lower_temp(l, index), size));
     at = lower_temp(l, ir_ptradd(l->f, l->b, base, offset));
-    if (w.what == WORK_COPY) {
-        copy = lower_temp(l, ir_ptradd(l->f, l->b, into, offset));
-    }
-    work_on(l, element, at, copy, w);
+    work_on(l, element, at, w);
     ir_jump(l->f, l->b, test);
     l->b = done;
 }
 
 /* The work on every element of the array t at at. */
 static void each_array_element(struct lowerer *l, const struct type *t,
-                               struct ir_operand at, struct ir_operand into,
-                               struct owned_work w)
+                               struct ir_operand at, struct owned_work w)
 {
     struct ir_operand count = lower_array_count(l, t);
 
-    each_element(l, innermost(t), count, at, into, w);
-}
-
-static bool lower_copies_parts(const struct type *t);
-
-/* Branch to a new block when the flag of the `?T` at at is set, and give
-   the block after it, where both paths meet. */
-static struct ir_block *when_held(struct lowerer *l, const struct type *t,
-                                  struct ir_operand at)
-{
-    struct ir_block *held = lower_new_block(l);
-    struct ir_block *after = lower_new_block(l);
-
-    ir_branch(l->f, l->b,
-              lower_temp(l, ir_binary(l->f, l->b, IR_NE, IR_I8,
-                                      lower_optional_flag(l, t, at),
-                                      ir_int_op(IR_I8, 0))),
-              held, after);
-    l->b = held;
-    return after;
+    each_element(l, innermost(t), count, at, w);
 }
 
 /* Branch to a new block when the pointer p is not `none`, and give the
@@ -153,7 +110,7 @@ static struct ir_block *when_set(struct lowerer *l, struct ir_operand p)
     return after;
 }
 
-/* Close the block that when_held or when_set opened. */
+/* Close the block that when_set or lower_when_made opened. */
 static void join(struct lowerer *l, struct ir_block *after)
 {
     ir_jump(l->f, l->b, after);
@@ -164,10 +121,9 @@ void lower_destroy_owned(struct lowerer *l, const struct type *t,
                          struct ir_operand at, struct ir_operand from,
                          bool made_only)
 {
-    struct owned_work w = {WORK_DESTROY, from, made_only};
+    struct owned_work w = {false, from, made_only};
     struct ir_operand args[2];
     struct ir_block *after;
-    size_t i;
 
     switch (t->kind) {
     case TYPE_CLASS:
@@ -186,28 +142,8 @@ void lower_destroy_owned(struct lowerer *l, const struct type *t,
             join(l, after);
         }
         return;
-    case TYPE_OPTIONAL:
-        after = when_held(l, t, at);
-        lower_destroy_owned(l, t->element, at, from, made_only);
-        join(l, after);
-        return;
     case TYPE_ARRAY:
-        each_array_element(l, t, at, lower_none(), w);
-        return;
-    case TYPE_STRUCT:
-    case TYPE_TUPLE:
-        /* The parts go last to first, as the locals of a block do. */
-        for (i = t->field_count; i > 0; i--) {
-            const struct struct_field *f = &t->fields[i - 1];
-            if (f->form == FIELD_PLAIN &&
-                sema_needs_teardown(f->type)) {
-                lower_destroy_owned(
-                    l, f->type,
-                    lower_offset_address(l, at,
-                                         lower_field_offset(l, t, &f->name)),
-                    from, made_only);
-            }
-        }
+        each_array_element(l, t, at, w);
         return;
     default:
         return;
@@ -217,117 +153,18 @@ void lower_destroy_owned(struct lowerer *l, const struct type *t,
 void lower_clear_owned(struct lowerer *l, const struct type *t,
                        struct ir_operand at)
 {
-    size_t i;
+    struct owned_work w = {true, lower_none(), false};
 
     switch (t->kind) {
     case TYPE_CLASS:
         ir_store(l->f, l->b, IR_PTR, ir_int_op(IR_PTR, 0), at);
         return;
-    case TYPE_OPTIONAL:
-        lower_set_optional(l, t, NULL, at, 0);
-        return;
     case TYPE_ARRAY:
-        each_array_element(l, t, at, lower_none(), plain_work(WORK_CLEAR));
-        return;
-    case TYPE_STRUCT:
-    case TYPE_TUPLE:
-        for (i = 0; i < t->field_count; i++) {
-            const struct struct_field *f = &t->fields[i];
-            if (f->form == FIELD_PLAIN &&
-                sema_needs_teardown(f->type)) {
-                lower_clear_owned(
-                    l, f->type,
-                    lower_offset_address(l, at,
-                                         lower_field_offset(l, t, &f->name)));
-            }
-        }
+        each_array_element(l, t, at, w);
         return;
     default:
         return;
     }
-}
-
-/* The copy of the class value t, which the compiler writes for every
-   class and which runs the one its chain declares. */
-static struct ir_function *copy_of(struct lowerer *l, const struct type *t)
-{
-    return lower_written_copy(l, t);
-}
-
-void lower_copy_owned(struct lowerer *l, const struct type *t,
-                      struct ir_operand from, struct ir_operand into)
-{
-    struct ir_operand args[2];
-    struct ir_block *after;
-    size_t i;
-
-    switch (t->kind) {
-    case TYPE_CLASS:
-        lower_check_table(l, lower_temp(l, ir_load(l->f, l->b, IR_PTR, from)),
-                          t);
-        args[0] = from;
-        args[1] = into;
-        ir_call(l->f, l->b, IR_VOID, ir_func_op(copy_of(l, t)), args, 2);
-        return;
-    case TYPE_OPTIONAL:
-        after = when_held(l, t, from);
-        lower_copy_owned(l, t->element, from, into);
-        join(l, after);
-        return;
-    case TYPE_ARRAY:
-        each_array_element(l, t, from, into, plain_work(WORK_COPY));
-        return;
-    case TYPE_STRUCT:
-    case TYPE_TUPLE:
-        for (i = 0; i < t->field_count; i++) {
-            const struct struct_field *f = &t->fields[i];
-            struct ir_operand offset;
-            struct ir_operand part;
-            struct ir_operand copy;
-            if (f->form != FIELD_PLAIN ||
-                !lower_copies_parts(f->type)) {
-                continue;
-            }
-            /* Each address is bound first, since C leaves the order of
-               two calls in one argument list open. */
-            offset = lower_field_offset(l, t, &f->name);
-            part = lower_offset_address(l, from, offset);
-            copy = lower_offset_address(l, into, offset);
-            lower_copy_owned(l, f->type, part, copy);
-        }
-        return;
-    default:
-        return;
-    }
-}
-
-/* DESIGN: a copy reaches more parts than a teardown. A class value is
-   copied by the copy of its class wherever it stands, whether or not it
-   owns something, since its chain may declare `copy`.
-   Every other part follows sema_needs_teardown: a struct, a tuple, an
-   array or a `?T` copies what its parts copy, and a union
-   copies its bytes alone. */
-static bool lower_copies_parts(const struct type *t)
-{
-    size_t i;
-
-    while (t->kind == TYPE_ARRAY || t->kind == TYPE_OPTIONAL) {
-        t = t->element;
-    }
-    if (t->kind == TYPE_CLASS) {
-        return true;
-    }
-    if ((t->kind != TYPE_STRUCT && t->kind != TYPE_TUPLE) || t->is_union) {
-        return false;
-    }
-    for (i = 0; i < t->field_count; i++) {
-        const struct struct_field *f = &t->fields[i];
-        if (f->form == FIELD_PLAIN &&
-            lower_copies_parts(f->type)) {
-            return true;
-        }
-    }
-    return false;
 }
 
 /* Whether the field f of a class is an `own` pointer or slice, which
@@ -367,8 +204,8 @@ static void destroy_buffer(struct lowerer *l, const struct type *t,
             struct ir_operand count = t->kind == TYPE_SLICE
                                           ? lower_slice_length(l, at, t)
                                           : ir_int_op(IR_I64, 1);
-            struct owned_work w = {WORK_DESTROY, from, false};
-            each_element(l, element, count, v, lower_none(), w);
+            struct owned_work w = {false, from, false};
+            each_element(l, element, count, v, w);
             join(l, after);
         }
         args[0] = from;
@@ -376,42 +213,6 @@ static void destroy_buffer(struct lowerer *l, const struct type *t,
         lower_rt_call(l, RT_FN_GIVE, args);
     }
     ir_store(l->f, l->b, IR_PTR, ir_int_op(IR_PTR, 0), at);
-}
-
-/* DESIGN: the copy of an `own` pointer or slice gets a buffer of its own.
-   An object behind a pointer to a class is copied through its table. Any
-   other buffer is copied byte for byte, and then each element copies
-   what it owns by the one copy, as an element of an array does. A buffer
-   that is `none` or empty gives `none`. */
-static void copy_buffer(struct lowerer *l, const struct type *t,
-                        struct ir_operand from, struct ir_operand into)
-{
-    const struct type *element = t->element;
-    struct ir_operand v = lower_temp(l, ir_load(l->f, l->b, IR_PTR, from));
-    struct ir_operand made;
-
-    if (types_is_interface_pointer(t)) {
-        struct ir_operand args[2];
-        args[0] = lower_interface_words(l, from, &args[1]);
-        made = lower_rt_call(l, RT_FN_DUP_INTERFACE, args);
-    } else if (t->kind == TYPE_POINTER && element->kind == TYPE_CLASS) {
-        made = lower_object_call(l, RT_FN_DUP, v, element);
-    } else {
-        struct ir_operand count = t->kind == TYPE_SLICE
-                                      ? lower_slice_length(l, from, t)
-                                      : ir_int_op(IR_I64, 1);
-        struct ir_operand args[2];
-        args[0] = v;
-        args[1] = lower_temp(l, ir_binary(l->f, l->b, IR_MUL, IR_I64, count,
-                                          lower_size_operand(l, element)));
-        made = lower_rt_call(l, RT_FN_COPY_BUFFER, args);
-        if (lower_copies_parts(element)) {
-            struct ir_block *after = when_set(l, made);
-            each_element(l, element, count, v, made, plain_work(WORK_COPY));
-            join(l, after);
-        }
-    }
-    ir_store(l->f, l->b, IR_PTR, made, into);
 }
 
 /* The address of the field f of level up in the object at self. */
@@ -570,108 +371,6 @@ void lower_class_teardown(struct lowerer *l, const struct type *t)
     for (up = t; up->base != NULL; up = up->base) {
         for (i = up->field_count; i > 0; i--) {
             teardown_field(l, up, &up->fields[i - 1], self, from, false);
-        }
-    }
-    ir_ret(l->f, l->b, IR_VOID, lower_none());
-}
-
-/* The copy of the field f of level up, from the object at self into the
-   one at to, whose bytes are already the same. */
-static void copy_field(struct lowerer *l, const struct type *up,
-                       const struct struct_field *f, struct ir_operand self,
-                       struct ir_operand to)
-{
-    struct ir_operand offset;
-    struct ir_operand from;
-    struct ir_operand into;
-
-    if (f->form != FIELD_PLAIN) {
-        return;
-    }
-    if (!owns_buffer(f) && !lower_copies_parts(f->type)) {
-        return;
-    }
-    /* Each address is bound first, since C leaves the order of two calls
-       in one argument list open. */
-    offset = lower_field_offset(l, up, &f->name);
-    from = lower_offset_address(l, self, offset);
-    into = lower_offset_address(l, to, offset);
-    if (owns_buffer(f)) {
-        copy_buffer(l, f->type, from, into);
-        return;
-    }
-    lower_copy_owned(l, f->type, from, into);
-}
-
-/* DESIGN: an `anti.lang.Error` may own the bytes of its message. Its copy
-   at to holds the address of the bytes of the error at self, so a function
-   of the class gives the copy bytes of its own. A class below `Error` may
-   own them as well, as `NotOne` of `anti.collection` does, so the copy of
-   every class whose chain holds `Error` calls it. */
-static void copy_error_text(struct lowerer *l, const struct type *t,
-                            struct ir_operand self, struct ir_operand to)
-{
-    static const struct name own_text = {LANG_ERROR_OWN_TEXT,
-                                         sizeof LANG_ERROR_OWN_TEXT - 1};
-    const struct item *m = lower_level_fn(t, &own_text);
-    struct ir_operand args[2];
-
-    if (m == NULL) {
-        return;
-    }
-    args[0] = to;
-    args[1] = self;
-    ir_call(l->f, l->b, IR_VOID,
-            ir_func_op(lower_callee_function(l, m->symbol)), args, 2);
-}
-
-/* DESIGN: the copy starts from every byte of the object. It then gives
-   each `own` field fresh memory with a copy of its contents, and each
-   part the one copy of its type. The object behind a pointer is copied,
-   and so is what each element of a buffer owns. A class value held
-   inline copies itself with its own copy. Other pointers keep the
-   address.
-
-   DESIGN: a class whose chain replaces `copy` gets a copy written as
-   well, which stores the tables of the class into `to` and then calls
-   the replaced one. The replaced `copy` fills the fields of memory that
-   holds nothing else, so `to as *Stamp` holds, and the replaced copies
-   of the standard library write over it as before. By T082 of
-   docs/audit/tests-findings.md: the replaced `copy` was called with
-   memory that held no table. */
-void lower_class_copy(struct lowerer *l, const struct type *t)
-{
-    struct ir_function *f = lower_written_copy(l, t);
-    const struct item *declared = lower_declared_copy(t);
-    const struct type *up;
-    struct ir_operand self;
-    struct ir_operand to;
-    size_t i;
-
-    l->f = f;
-    l->b = ir_block_add(f);
-    self = lower_temp(l, f->params[0].temp);
-    to = lower_temp(l, f->params[1].temp);
-    if (declared != NULL) {
-        struct ir_operand args[2];
-        lower_store_tables(l, t, to);
-        args[0] = self;
-        args[1] = to;
-        ir_call(l->f, l->b, IR_VOID,
-                ir_func_op(lower_callee_function(l, declared->symbol)), args,
-                2);
-        ir_ret(l->f, l->b, IR_VOID, lower_none());
-        return;
-    }
-    ir_memcopy(l->f, l->b, to, self, lower_vtype_of(l, t));
-    for (up = t; up->base != NULL; up = up->base) {
-        for (i = 0; i < up->field_count; i++) {
-            copy_field(l, up, &up->fields[i], self, to);
-        }
-    }
-    for (up = t; up != NULL; up = up->base) {
-        if (types_is_lang_error(up)) {
-            copy_error_text(l, up, self, to);
         }
     }
     ir_ret(l->f, l->b, IR_VOID, lower_none());

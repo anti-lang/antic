@@ -16,7 +16,7 @@ file(MAKE_DIRECTORY "${WORK}/good/lib")
 file(WRITE "${WORK}/good/lib/generic.anti"
      "//! A generic whose tree a case damages.\n\n"
      "/** A copy of the value, through a local. */\n"
-     "pub fn same<T>(x: T) -> T\n{\n\tlet y = dup(x);\n\treturn y;\n}\n")
+     "pub fn same<T>(x: T) -> T\n{\n\tlet y = x;\n\treturn y;\n}\n")
 file(WRITE "${WORK}/user.anti"
      "import lib.generic;\n\nfn main() -> int\n{\n\treturn generic.same(0);\n}\n")
 antic_build(-c --runtime "${RUNTIME}" -I "${WORK}/good" -o "${WORK}/good/lib/generic.antl"

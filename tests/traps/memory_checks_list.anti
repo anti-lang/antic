@@ -1,19 +1,19 @@
 //! A pointer into a collection kept across a change of its size is a use after
-//! free, which `--memory-checks` finds. The list is made without a capacity, so
-//! its room holds eight elements. The walk lends the first one, and the push
-//! inside the walk grows the room and frees the old one. The read through the
-//! lent pointer after the push then reads freed memory.
+//! free, which `--memory-checks` finds. The room of the list holds eight
+//! elements. The walk over `refs` gives the address of the first one, and the
+//! push inside the walk grows the room and frees the old one. The read through
+//! the pointer after the push then reads freed memory.
 
 import anti.collection.{List};
 
 fn kept_across_push() -> int
 {
-	let l = List<int>.new();
+	let l = List<int> { };
 	for i in 0..8 {
 		l.push(i);
 	}
 	let n = 0;
-	for x in &l {
+	for x in l.refs() {
 		l.push(8);
 		n += *x;
 	}

@@ -42,12 +42,6 @@ class Stack
 	count: int = 0,
 	capacity: int = 0,
 
-	/// An empty stack whose memory comes from `from`.
-	pub fn new(from: *mem.Allocator) -> Stack
-	{
-		return Stack { from: from };
-	}
-
 	fn destruct(self)
 	{
 		self.from.free(self.room);
@@ -105,7 +99,7 @@ class Stack
 /// -1 when a push fails. The stack ends at the return.
 fn thousand(from: *mem.Allocator) -> int
 {
-	let s = Stack.new(from);
+	let s = Stack { from: from };
 	let i = 0;
 	while i < 1000 do {
 		if !s.push(i) {
@@ -121,7 +115,7 @@ fn thousand(from: *mem.Allocator) -> int
 /// `destruct` gives back the last room.
 fn counted(counting: *Counting) -> bool
 {
-	let s = Stack.new(counting);
+	let s = Stack { from: counting };
 	let i = 0;
 	while i < 1000 do {
 		if !s.push(i) {
@@ -144,7 +138,7 @@ fn main() -> int
 	}
 	printf("after the stack: %d live\n".ptr, counting.live as c.int);
 
-	let arena = mem.ArenaAllocator.new(counting, 1024);
+	let arena = mem.ArenaAllocator(counting, 1024);
 	printf("arena: %d\n".ptr, thousand(&arena) as c.int);
 	if counting.live == 0 {
 		return 2;

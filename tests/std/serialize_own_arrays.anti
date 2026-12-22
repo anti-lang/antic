@@ -24,15 +24,15 @@ fn main() -> int
 	a[0] = [1, 2];
 	a[1] = [3, 4];
 	k.rows = [][2]i32 { ptr: a, len: 2 };
-	let b = text.Builder.new();
+	let b = text.Builder { };
 	k.serialize(&b);
 	io.println(b.text());
-	let arena = mem.ArenaAllocator.new(mem.LibcAllocator.shared(), 1024);
+	let arena = mem.ArenaAllocator(mem.LibcAllocator.shared(), 1024);
 	let back: ?*Object = Object.deserialize(b.text(), &arena);
 	let e = back as? *Rows else {
 		return 2;
 	};
-	let again = text.Builder.new();
+	let again = text.Builder { };
 	e.serialize(&again);
 	io.println(f"equal {again.text() == b.text()}");
 	arena.free_all();

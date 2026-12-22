@@ -15,9 +15,9 @@
    statements and function bodies, and sema_changes.c finds where a part of
    one changes a name. sema_closure.c checks the anonymous
    functions and what they capture. sema_value.c holds the value rules:
-   what a value owns, and when it moves, when it is copied and when a copy
-   is refused. sema_escape.c refuses a reference to a local that would
-   outlive the local.
+   what a teardown reaches, and where a class value is made and refused.
+   sema_escape.c refuses a reference to a local that would outlive the
+   local.
    sema_generic.c checks generics, and sema_copies.c compiles their
    copies. sema_hash.c checks hashing and the default `==`, and
    sema_pattern.c the pattern literals and their calls. sema_export.c
@@ -82,9 +82,6 @@ struct context {
        parameter of it included. The parameters of an `extern fn` are
        checked so. */
     bool plain_fns;
-    /* The result of an `operator fn value` resolves, where a part of a
-       tuple may be written `lent *T`. */
-    bool value_result;
 };
 
 struct scope {
@@ -132,10 +129,6 @@ struct checker {
        inference checked already, or NULL. sema_check_field_inits takes
        it and clears it. */
     struct type **field_given;
-    /* The operand of `delete`, whose address the check of a write of
-       `count` passes over there. R083 of "Answers of
-       2026-10-18" then gives the operand a message of its own. */
-    bool ending_object;
     bool program;               /* the build writes a program, not a library */
     struct handler_state handler;   /* the handler under check */
     bool saw_fail;              /* the body holds a `fail` or a `try` */
@@ -146,6 +139,9 @@ struct checker {
     /* The value that the call checked last calls `write` on, the one place
        of a `Format` beside an argument, by W-2. */
     const struct expr *format_written;
+    /* The expression that stands where a class value is made, see
+       sema_place_class. */
+    const struct expr *placed;
     /* The value of the `let` checked now, or NULL. A tuple literal there
        leaves a value of an abstract class to the `let`, which names its
        local as `let s = *sp;` does, by Q6 of "Answers of 2026-11-10". */
@@ -251,16 +247,13 @@ struct proved {
 #define OP_TEXT 16
 
 /* The language hooks of the operator table. `for x in e` calls the
-   first three, `e[i]` and `e[i] = v` the next two, and a hashing
+   first two, `e[i]` and `e[i] = v` the next two, and a hashing
    collection `hash`. */
 #define LANG_HOOK_ITER "iter"
 #define LANG_HOOK_NEXT "next"
-#define LANG_HOOK_VALUE "value"
 #define LANG_HOOK_INDEX "index"
 #define LANG_HOOK_SET_INDEX "set_index"
 #define LANG_HOOK_HASH "hash"
-/* Not a hook: the function every iterator has, which collects it. */
-#define LANG_HOOK_TO_SLICE "to_slice"
 /* The operators of the table a struct and a class have by default, and
    the one they never have by default. */
 #define LANG_HOOK_EQ "eq"
@@ -363,7 +356,7 @@ struct type *sema_resolve_pointee(struct checker *c, struct type_expr *t);
 bool sema_refuse_deep(struct checker *c, struct pos pos,
                       const struct name *generic);
 struct type *sema_param_form(struct checker *c, struct type *t, bool keep,
-                             bool owned, struct pos pos);
+                             struct pos pos);
 struct symbol *sema_std_function(struct checker *c, struct pos pos,
                                  const char *what, const struct name *module,
                                  const char *text, size_t count);
@@ -486,9 +479,7 @@ void sema_refuse_hidden(struct checker *c, struct pos pos,
 struct type *sema_struct_of(struct type *t);
 bool sema_refuse_abstract_value(struct checker *c, struct pos pos,
                                 const char *what, const struct type *t);
-bool sema_refuse_own_value(struct checker *c, struct pos pos,
-                           const char *shown, const struct symbol *sym,
-                           const struct type *fn);
+
 const struct type *sema_inherited(const struct type *t);
 const struct type *sema_declaring_class(const struct item *m);
 const struct type *sema_checking_class(const struct checker *c);
@@ -546,6 +537,9 @@ bool sema_thread_call(struct checker *c, struct expr *e,
 bool sema_thread_copy(struct checker *c, const struct symbol *sym,
                       struct type *const *args, struct pos work,
                       struct pos value);
+/* Whether generic is `Locked` of `anti.thread`, the one generic that keeps
+   its value as an inline field and so takes a class. */
+bool sema_holds_in_place(const struct type *generic);
 /* Whether generic takes the type argument t as far as `anti.thread` says:
    `Atomic` an integer type and `Channel` a sendable one. Every other
    generic takes any. */
@@ -572,10 +566,10 @@ struct root_fn {
     size_t params;
     enum type_kind result;
 };
-/* The five functions of anti.lang.Object in the order of every table.
+/* The four functions of anti.lang.Object in the order of every table.
    sema_declare_root of sema_declare.c builds their items from it, and the
    tables of sema_class.c take their first entries from it. */
-#define SEMA_ROOT_COUNT 5
+#define SEMA_ROOT_COUNT 4
 extern const struct root_fn sema_root_fns[SEMA_ROOT_COUNT];
 
 /* Check the class model of every type with fields of the module. */
@@ -645,8 +639,6 @@ bool sema_module_variable(struct checker *c, struct symbol *sym);
 /* sema_stmt.c */
 bool sema_refuse_in_deferred(struct checker *c, struct pos pos,
                              const char *word);
-bool sema_refuse_count_write(struct checker *c, const struct expr *target,
-                             struct pos pos);
 
 bool sema_filled_somewhere(const struct checker *c, const struct type *t);
 void sema_proved_names(const struct expr *cond, bool want_true,
@@ -690,35 +682,20 @@ struct type *sema_check_anonymous(struct checker *c, struct expr *e,
 
 /* sema_value.c */
 
-bool sema_type_owns(const struct type *t);
-/* The move of the local or the parameter that e names, into the place or
-   the function that into names. Returns false after an error. */
-bool sema_move_local(struct checker *c, struct expr *e,
-                     const struct name *into);
-/* Bind value of type t to the place named into, as `=`, `let` and `if
-   let` do: an `own` parameter moves into it, and any other existing
-   value that owns memory is refused. */
-void sema_bind_value(struct checker *c, struct expr *value, struct name into,
-                     const struct type *t);
-void sema_refuse_owned_copy(struct checker *c, const struct expr *value,
+/* The message of `M-2` of docs/v2-spec.md. */
+#define CLASS_COPY "a class value cannot be copied, pass `&x`"
+/* Mark e, which is checked next, as the place of a class value. */
+void sema_place_class(struct checker *c, const struct expr *e);
+/* Refuse value of type t where it copies a class value that stands
+   somewhere, a type t of a parameter or a result that is a class value,
+   and a type t of a part of what, which holds none. Each returns whether
+   it refused. */
+bool sema_refuse_class_copy(struct checker *c, const struct expr *value,
                             const struct type *t);
-/* Whether value, a part of a tuple or struct literal, moves into
-   it, and the move of such a part once the literal has read every part.
-   literal names the type of the literal. */
-bool sema_literal_moves(const struct expr *value);
-void sema_move_into_literal(struct checker *c, struct expr *value,
-                            const char *literal);
-/* Refuse value when it names a parameter that is not `own` and whose
-   value owns something or whose type holds a type parameter, and give
-   whether it did. */
-bool sema_refuse_caller_value(struct checker *c, const struct expr *value);
-bool sema_owned_param(const struct symbol *callee, size_t index);
-bool sema_move_caught(struct checker *c, const struct symbol *callee,
-                       struct expr *arg);
-/* The move of arg, argument index of a call of callee, into an `own`
-   parameter. */
-void sema_note_move(struct checker *c, const struct symbol *callee,
-                    size_t index, struct expr *arg);
+bool sema_refuse_class_value(struct checker *c, struct pos pos,
+                             const struct type *t);
+bool sema_refuse_class_part(struct checker *c, struct pos pos,
+                            const char *what, const struct type *t);
 
 /* sema_escape.c */
 
@@ -736,9 +713,12 @@ struct type *sema_infer_literal(struct checker *c, struct expr *e,
 /* The end of a refusal of the hook named hook on type t: what a struct
    or a class without `lt` declares, and "" for any other. */
 const char *sema_no_order(const struct type *t, const char *hook);
-/* Whether name is one of the twenty of the hook table: the fourteen
-   operators, the five language hooks and `hash`. */
+/* Whether name is one of the twelve of the hook table, by `C-20` of
+   docs/v2-spec.md. */
 bool sema_operator_named(const struct name *name);
+/* Whether name is a hook whose whole signature `C-20` gives: `eq`, `lt`,
+   `hash`, `add`, `sub`, `mul`, `div` or `neg`. */
+bool sema_operator_signs(const struct name *name);
 
 struct symbol *sema_type_param_find(const struct checker *c,
                                     const struct name *name);

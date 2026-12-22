@@ -34,7 +34,7 @@ b0:
   %v1 = load ptr, ptr %v0, align 8, !invariant.group !5
   store ptr %v1, ptr %t1, align 8
   %v2 = load ptr, ptr %t1, align 8
-  %v3 = getelementptr i8, ptr %v2, i64 48
+  %v3 = getelementptr i8, ptr %v2, i64 40
   store ptr %v3, ptr %t2, align 8
   %v4 = load ptr, ptr %t2, align 8
   %v5 = load ptr, ptr %v4, align 8, !invariant.load !5
@@ -88,7 +88,7 @@ b2:
   %v12 = load ptr, ptr %v11, align 8, !invariant.group !5
   store ptr %v12, ptr %t4, align 8
   %v13 = load ptr, ptr %t4, align 8
-  %v14 = getelementptr i8, ptr %v13, i64 48
+  %v14 = getelementptr i8, ptr %v13, i64 40
   store ptr %v14, ptr %t5, align 8
   %v15 = load ptr, ptr %t5, align 8
   %v16 = load ptr, ptr %v15, align 8, !invariant.load !5
@@ -121,18 +121,6 @@ b0:
   ret void
 }
 
-define internal void @tables.Circle.copy(ptr noundef %p0, ptr noundef %p1) #0 {
-b0:
-  %t0 = alloca ptr, align 8
-  %t1 = alloca ptr, align 8
-  store ptr %p0, ptr %t0, align 8
-  store ptr %p1, ptr %t1, align 8
-  %v0 = load ptr, ptr %t1, align 8
-  %v1 = load ptr, ptr %t0, align 8
-  call void @llvm.memcpy.p0.p0.i64(ptr %v0, ptr %v1, i64 16, i1 false)
-  ret void
-}
-
 @anti.rt.main = alias i64 (), ptr @tables.main
 
 @tables.Shape.descriptor$3awritten = internal constant <{ ptr, [8 x i8], ptr, [16 x i8], ptr, [8 x i8], ptr, [16 x i8], ptr }> <{ ptr @tables.2, [8 x i8] c"\05\00\00\00\00\00\00\00", ptr @anti_lang_Object_descriptor, [16 x i8] c"\10\00\00\00\00\00\00\00\01\00\00\00\00\00\00\00", ptr @tables.Shape.ancestors$3awritten, [8 x i8] c"\01\00\00\00\00\00\00\00", ptr @tables.Shape.fields$3awritten, [16 x i8] zeroinitializer, ptr @tables.$3cmodule$3e$3awritten }>, align 8
@@ -143,7 +131,7 @@ b0:
 @tables.Shape.fields$3awritten = internal constant <{ ptr, [40 x i8] }> <{ ptr @tables.4, [40 x i8] c"\01\00\00\00\00\00\00\00\08\00\00\00\00\00\00\00\06\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00" }>, align 8
 @tables.$3cmodule$3e$3apath$3awritten = internal constant <{ [7 x i8] }> <{ [7 x i8] c"tables\00" }>, align 1
 @tables.$3cmodule$3e$3awritten = internal constant <{ ptr, [8 x i8] }> <{ ptr @tables.$3cmodule$3e$3apath$3awritten, [8 x i8] c"\06\00\00\00\00\00\00\00" }>, align 8
-@tables.Circle.table$3awritten = internal constant <{ ptr, ptr, ptr, ptr, ptr, ptr, ptr }> <{ ptr @tables.Circle.descriptor$3awritten, ptr @anti_lang_Object_type_name, ptr @anti_lang_Object_to_text, ptr @anti_lang_Object_serialize, ptr @tables.Circle.destroy, ptr @tables.Circle.copy, ptr @tables.Circle.area }>, align 8
+@tables.Circle.table$3awritten = internal constant <{ ptr, ptr, ptr, ptr, ptr, ptr }> <{ ptr @tables.Circle.descriptor$3awritten, ptr @anti_lang_Object_type_name, ptr @anti_lang_Object_to_text, ptr @anti_lang_Object_serialize, ptr @tables.Circle.destroy, ptr @tables.Circle.area }>, align 8
 @tables.Circle.descriptor$3awritten = internal constant <{ ptr, [8 x i8], ptr, [16 x i8], ptr, [32 x i8], ptr }> <{ ptr @tables.10, [8 x i8] c"\06\00\00\00\00\00\00\00", ptr @tables.Shape.descriptor$3awritten, [16 x i8] c"\10\00\00\00\00\00\00\00\02\00\00\00\00\00\00\00", ptr @tables.Circle.ancestors$3awritten, [32 x i8] zeroinitializer, ptr @tables.$3cmodule$3e$3awritten }>, align 8
 @tables.10 = internal constant <{ [7 x i8] }> <{ [7 x i8] c"Circle\00" }>, align 1
 @tables.Circle.ancestors$3awritten = internal constant <{ ptr, ptr, ptr }> <{ ptr @anti_lang_Object_descriptor, ptr @tables.Shape.descriptor$3awritten, ptr @tables.Circle.descriptor$3awritten }>, align 8
@@ -156,7 +144,6 @@ declare noundef i64 @tables.fn.0(ptr noundef nonnull dereferenceable(16)) #1
 declare noundef ptr @malloc(i64 noundef) #1
 declare void @anti_rt_out_of_memory(i64 noundef) noreturn cold #1
 declare void @anti_rt_delete(ptr noundef, ptr noundef) #1
-declare void @llvm.memcpy.p0.p0.i64(ptr, ptr, i64, i1)
 
 attributes #0 = { nounwind "frame-pointer"="non-leaf" "target-cpu"="generic" "target-features"="+bti,+ccidx,+complxnum,+crc,+dit,+dotprod,+flagm,+fp-armv8,+fp16fml,+fullfp16,+jsconv,+lse,+neon,+pauth,+predres,+ras,+rcpc,+rdm,+sb,+ssbs,+v8.1a,+v8.2a,+v8.3a,+v8.4a,+v8.5a,+v8a,-fmv" "tune-cpu"="apple-m1" }
 attributes #1 = { nounwind }

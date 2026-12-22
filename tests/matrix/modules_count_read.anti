@@ -1,5 +1,5 @@
-//! `count` of a collection is read from every module: of a `List`, a `Map` and
-//! a `Set`, in an expression, in a condition and as the bound of a loop.
+//! `len` of a collection is read from every module: of a `List`, a `Map` and a
+//! `Set`, in an expression, in a condition and as the bound of a loop.
 
 import anti.c;
 import anti.collection.{List, Map, Set};
@@ -8,24 +8,24 @@ extern fn printf(format: ?*byte, ...) -> c.int;
 
 fn main() -> int
 {
-	let numbers = List<int>.new();
+	let numbers = List<int> { };
 	for i in 0..3 {
 		numbers.push(i);
 	}
 	let turns = 0;
-	for i in 0..numbers.count {
+	for i in 0..numbers.len() {
 		turns += 1;
 	}
-	printf("list %lld %lld %d\n".ptr, numbers.count, turns, (numbers.count > 2) as c.int);
-	let ages = Map<int, int>.new();
+	printf("list %lld %lld %d\n".ptr, numbers.len(), turns, (numbers.len() > 2) as c.int);
+	let ages = Map<int, int> { };
 	ages.set(1, 10);
 	ages.set(2, 20);
 	ages.set(1, 30);
-	printf("map %lld\n".ptr, ages.count);
-	let seen = Set<int>.new();
+	printf("map %lld\n".ptr, ages.len());
+	let seen = Set<int> { };
 	seen.add(7);
 	seen.add(7);
 	seen.add(8);
-	printf("set %lld\n".ptr, seen.count);
+	printf("set %lld\n".ptr, seen.len());
 	return 0;
 }

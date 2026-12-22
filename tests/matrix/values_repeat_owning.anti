@@ -1,6 +1,5 @@
-//! `[v; n]` of a value that owns something is refused: the repeat form copies
-//! one value into every element, and what it owns would have one owner per
-//! element.
+//! `[v; n]` of a class with a teardown is refused: the repeat form writes one
+//! value into every element, and each element would be torn down for it.
 
 class Handle
 {

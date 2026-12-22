@@ -45,7 +45,7 @@ class Counter
 	}
 }
 
-fn inner<T>(own v: T, n: int) -> (T, int)
+fn inner<T>(v: T, n: int) -> (T, int)
 {
 	return (v, helper(n));
 }
@@ -60,23 +60,23 @@ fn mode_of(n: int) -> Mode
 	return Mode.Plain;
 }
 
-pub fn with_function<T>(own v: T, n: int) -> (T, int)
+pub fn with_function<T>(v: T, n: int) -> (T, int)
 {
 	return (v, helper(n));
 }
 
-pub fn with_constant<T>(own v: T) -> (T, int)
+pub fn with_constant<T>(v: T) -> (T, int)
 {
 	return (v, SECRET);
 }
 
-pub fn with_struct<T>(own v: T, n: int) -> (T, int)
+pub fn with_struct<T>(v: T, n: int) -> (T, int)
 {
 	let p = Pair { a: n, b: n * 2 } + Pair { a: 1, b: 1 };
 	return (v, p.a + p.b);
 }
 
-pub fn with_enum<T>(own v: T, n: int) -> (T, int)
+pub fn with_enum<T>(v: T, n: int) -> (T, int)
 {
 	let m = 1;
 	switch mode_of(n) {
@@ -86,24 +86,24 @@ pub fn with_enum<T>(own v: T, n: int) -> (T, int)
 	return (v, n * m);
 }
 
-pub fn with_class<T>(own v: T) -> (T, int)
+pub fn with_class<T>(v: T) -> (T, int)
 {
 	let c = Counter { };
 	c.bump();
 	return (v, c.bump());
 }
 
-pub fn with_generic<T>(own v: T, n: int) -> (T, int)
+pub fn with_generic<T>(v: T, n: int) -> (T, int)
 {
 	return inner(v, n);
 }
 
-pub fn with_extern<T>(own v: T, n: int) -> (T, int)
+pub fn with_extern<T>(v: T, n: int) -> (T, int)
 {
 	return (v, llabs(n as c.longlong) as int);
 }
 
-pub fn with_near<T>(own v: T, n: int) -> (T, int)
+pub fn with_near<T>(v: T, n: int) -> (T, int)
 {
 	return (v, near(n));
 }

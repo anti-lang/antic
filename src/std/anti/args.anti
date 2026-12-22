@@ -46,19 +46,16 @@ pub class Parser
 	count: int = 0,
 	own rest: []str,
 	rest_count: int = 0,
-	said: text.Builder,
+	said: text.Builder = text.Builder { },
 
 	/// A parser for `program`, which `about` describes in one line.
-	pub fn new(program: str, about: str) -> Parser
+	fn construct(self, program: str, about: str)
 	{
-		let p = Parser {
-			program: program, about: about,
-			options: []Option { ptr: none, len: 0 }, count: 0,
-			rest: []str { ptr: none, len: 0 }, rest_count: 0,
-			said: text.Builder.new()
-		};
-		p.flag("help", 0x68, "write this text and stop");
-		return p;
+		self.options = []Option { ptr: none, len: 0 };
+		self.rest = []str { ptr: none, len: 0 };
+		self.program = program;
+		self.about = about;
+		self.flag("help", 0x68, "write this text and stop");
 	}
 
 	/// Declare an option that stands for itself.

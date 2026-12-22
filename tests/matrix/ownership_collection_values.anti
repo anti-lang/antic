@@ -52,7 +52,7 @@ fn alive() -> c.int
 /// A list of `n` keys numbered from `first`.
 fn keys(first: int, n: int) -> List<Key>
 {
-	let l = List<Key>.new();
+	let l = List<Key> { };
 	for i in 0..n {
 		l.push(key(first + i));
 	}
@@ -69,12 +69,12 @@ fn number(l: *List<Key>, i: int) -> int
 	return n;
 }
 
-fn take(own l: List<Key>) -> int
+fn take(l: List<Key>) -> int
 {
 	return l.count;
 }
 
-fn back(own l: List<Key>) -> List<Key>
+fn back(l: List<Key>) -> List<Key>
 {
 	return l;
 }

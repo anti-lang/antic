@@ -48,11 +48,6 @@ class Tag inherits Named
 	}
 }
 
-class Plain
-{
-	pub n: int = 0,
-}
-
 fn twice(n: int) -> int
 {
 	return n * 2;
@@ -95,7 +90,7 @@ fn pointee(p: ?*int) -> int
 	return -7;
 }
 
-fn give<T>(ok: bool, own v: T) -> T may fail
+fn give<T>(ok: bool, v: T) -> T may fail
 {
 	if !ok {
 		fail "nothing given";
@@ -103,7 +98,7 @@ fn give<T>(ok: bool, own v: T) -> T may fail
 	return v;
 }
 
-fn settle<T>(ok: bool, own a: T, own b: T) -> T
+fn settle<T>(ok: bool, a: T, b: T) -> T
 {
 	let got = give<T>(ok, a) catch {
 		yield b;
@@ -111,7 +106,7 @@ fn settle<T>(ok: bool, own a: T, own b: T) -> T
 	return got;
 }
 
-fn maybe<T>(k: int, own v: T) -> ?T may fail
+fn maybe<T>(k: int, v: T) -> ?T may fail
 {
 	if k == 0 {
 		fail "nothing";
@@ -122,7 +117,7 @@ fn maybe<T>(k: int, own v: T) -> ?T may fail
 	return v;
 }
 
-fn chosen<T>(k: int, own a: T, own b: T) -> T
+fn chosen<T>(k: int, a: T, b: T) -> T
 {
 	let o = maybe<T>(k, a) catch {
 		yield none;
@@ -235,15 +230,5 @@ fn main() -> int
 		result_of(r58) as c.int,
 		result_of(r59) as c.int,
 		result_of(r60) as c.int);
-	let r61 = settle<Plain>(true, Plain { n: 11 }, Plain { n: 12 });
-	let r62 = settle<Plain>(false, Plain { n: 11 }, Plain { n: 12 });
-	let r63 = chosen<Plain>(0, Plain { n: 11 }, Plain { n: 12 });
-	let r64 = chosen<Plain>(1, Plain { n: 11 }, Plain { n: 12 });
-	let r65 = chosen<Plain>(2, Plain { n: 11 }, Plain { n: 12 });
-	printf("class: %d %d, %d %d %d\n".ptr, r61.n as c.int,
-		r62.n as c.int,
-		r63.n as c.int,
-		r64.n as c.int,
-		r65.n as c.int);
 	return 0;
 }

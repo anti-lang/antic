@@ -25,13 +25,11 @@ function read
           type List
             type_args
               type int
-      call
-        field new
-          ident List
+      struct_lit List
+        type_args
+          type List
             type_args
-              type List
-                type_args
-                  type int
+              type int
     let_stmt generic
       call
         ident max
@@ -93,7 +91,7 @@ function read
       none
 class_decl List
   type_param T
-  inherits Iterable
+  inherits Source
     type_args
       type T
   pub function map
@@ -109,8 +107,6 @@ class_decl List
           type T
     block
       return_stmt
-        call
-          field new
-            ident List
-              type_args
-                type T
+        struct_lit List
+          type_args
+            type T

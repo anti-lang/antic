@@ -23,10 +23,10 @@ class Plain
 
 struct Box<T: Named>
 {
-	item: *T,
+	item: T,
 }
 
-fn open<T: Named>(b: Box<T>) -> *T
+fn open<T: Named>(b: Box<T>) -> T
 {
 	return b.item;
 }
@@ -34,7 +34,7 @@ fn open<T: Named>(b: Box<T>) -> *T
 fn main() -> int
 {
 	let p = alloc Plain { };
-	let b = Box<Plain> { item: p };
+	let b = Box<*Plain> { item: p };
 	let q = open(b);
 	let r = open(b);
 	delete(p);

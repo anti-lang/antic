@@ -20,33 +20,15 @@ struct Link
 	next: ?*Link,
 }
 
-class Counter
+struct Counter
 {
-	pub n: int = 0,
+	n: int = 0,
 
-	pub fn bump(self) -> *Counter
+	fn bump(self) -> *Counter
 	{
 		self.n += 1;
 		return self;
 	}
-}
-
-/// A counter with memory of its own, torn down with what holds it.
-class Owner
-{
-	pub own name: ?*byte = none,
-	pub n: int = 0,
-
-	fn destruct(self)
-	{
-		io.println(f"owner {self.n} torn down");
-	}
-}
-
-/// A class that holds an optional class value.
-class Shelf
-{
-	pub top: ?Owner = none,
 }
 
 fn find(xs: []int, want: int) -> ?int
@@ -90,7 +72,7 @@ struct Slot<T>
 	value: ?T,
 }
 
-fn fill<T>(own v: T) -> Slot<T>
+fn fill<T>(v: T) -> Slot<T>
 {
 	return Slot { value: v };
 }
@@ -199,7 +181,7 @@ fn main() -> int
 	io.println(f"link {after.value}");
 	free(tail);
 
-	/* A `?T` of a class value, called in place after a test. */
+	/* A `?T` of a struct with a function, called in place after a test. */
 	let c = counter(true);
 	if c != none {
 		let bumped = c.bump();
@@ -230,22 +212,6 @@ fn main() -> int
 	if pointer_first != none {
 		io.println(f"pointer first {pointer_first.x}");
 		free(pointer_first);
-	}
-
-	/* A `?T` of a class value that owns memory is torn down when it holds
-	   one. */
-	{
-		let o: ?Owner = Owner { n: 1, name: alloc(byte, 8) };
-		let nothing: ?Owner = none;
-		if nothing == none && o != none {
-			io.println("owners made");
-		}
-	}
-	{
-		let shelf = Shelf { top: Owner { n: 2, name: alloc(byte, 8) } };
-		if shelf.top != none {
-			io.println("shelf holds one");
-		}
 	}
 	return 0;
 }

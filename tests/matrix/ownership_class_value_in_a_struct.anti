@@ -1,0 +1,17 @@
+//! A field of a struct holds no class value, since a struct is copied and a
+//! class value is not.
+
+class Leaf
+{
+	n: int = 0,
+}
+
+struct Pair
+{
+	leaf: Leaf,
+}
+
+fn main() -> int
+{
+	return 0;
+}

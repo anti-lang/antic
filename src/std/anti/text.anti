@@ -81,7 +81,7 @@ pub fn to_text(data: []byte) -> str may fail
 /// Its bytes end with a NUL, and `free(s.ptr)` gives them back.
 pub fn format(f: lang.Format) -> str
 {
-	let b = Builder.new();
+	let b = Builder { };
 	f.write(&b);
 	return b.take();
 }
@@ -112,24 +112,18 @@ pub enum Align: u8 { Left, Right, Center }
 
 /// A growing buffer of bytes that gives a `str`.
 ///
-/// `append` copies the bytes of a `str` into the buffer, and `text` gives the
-/// whole of it. The buffer always keeps one byte past its length for the NUL
-/// that every `str` has.
+/// `text.Builder { }` is an empty one. `append` copies the bytes of a `str`
+/// into the buffer, and `text` gives the whole of it. The buffer always keeps
+/// one byte past its length for the NUL that every `str` has.
 ///
 /// The runtime holds the buffer, because the default `serialize` of the root
 /// class writes an object into one. The three fields below are the `struct
 /// anti_builder` of `src/rt/std.h`, in that order.
 pub class Builder implements lang.Sink
 {
-	own room: ?*byte,
+	own room: ?*byte = none,
 	length: int = 0,
 	capacity: int = 0,
-
-	/// An empty builder.
-	pub fn new() -> Builder
-	{
-		return Builder { room: none, length: 0, capacity: 0 };
-	}
 
 	/// Write the text of `f` to the end of the buffer.
 	pub fn add(self, f: lang.Format)

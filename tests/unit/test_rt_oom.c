@@ -1,6 +1,5 @@
-/* S312 and M301. The text builder, the copy of an object and the copy of
-   an owned buffer stop the program through anti_rt_out_of_memory when
-   the C library refuses their memory, as decision 4 of "Decisions of
+/* S312. The text builder stops the program through
+   anti_rt_out_of_memory when the C library refuses its memory, as decision 4 of "Decisions of
    2026-10-11" says, and never come back with a literal or NULL. The
    listing of anti.fs does the same, which T139 holds. The memory of the
    start of a program ends it with status 70, as a refusal at start does.
@@ -17,7 +16,6 @@
 #include <string.h>
 
 #include "../binary_stdio.h"
-#include "body_entry.h"
 #include "fail.h"
 #include "object.h"
 #include "std.h"
@@ -37,12 +35,6 @@ void *refused_realloc(void *p, size_t size)
     return refusing ? NULL : realloc(p, size);
 }
 
-/* The copy entry of the class below, which copies the table alone. */
-static void copy_one(struct anti_object *from, struct anti_object *to)
-{
-    to->table = from->table;
-}
-
 int main(int argc, char **argv)
 {
     const char *name;
@@ -52,7 +44,7 @@ int main(int argc, char **argv)
 
     if (argc != 2) {
         fputs("usage: rt_oom_tests take|append|fill|append_count|"
-              "fill_count|copy_buffer|dup|elements|elements_count|fs_list\n",
+              "fill_count|elements|elements_count|fs_list\n",
               stderr);
         return 2;
     }
@@ -84,22 +76,6 @@ int main(int argc, char **argv)
         /* The start of a program ends with status 70 and one line. */
         refusing = 1;
         made = anti_rt_start_alloc(16);
-    } else if (strcmp(name, "copy_buffer") == 0) {
-        refusing = 1;
-        made = anti_rt_copy_buffer("three", 3);
-    } else if (strcmp(name, "dup") == 0) {
-        static const struct anti_descriptor one = {
-            (const unsigned char *)"One", 3, NULL, 24, 0, NULL, 0, NULL,
-            0, NULL, NULL
-        };
-        const void *table[ANTI_ENTRY_COUNT] = {0};
-        struct anti_object object;
-
-        table[ANTI_ENTRY_DESCRIPTOR] = &one;
-        table[ANTI_ENTRY_COPY] = body_entry((anti_rt_body)copy_one);
-        object.table = (const struct anti_descriptor *const *)table;
-        refusing = 1;
-        made = anti_rt_dup(&object, &one);
     } else if (strcmp(name, "fs_list") == 0) {
         /* T139. The listing of anti.fs fails with ENOMEM, and fs.list
            passes the failure on. */

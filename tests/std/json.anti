@@ -47,7 +47,7 @@ fn text_member(source: str, name: str, into: *text.Builder) may fail
 fn main() -> int
 {
 	let p = alloc Point { x: 3, y: -4 };
-	let b = text.Builder.new();
+	let b = text.Builder { };
 	json.write(p, &b);
 	io.println(b.text());
 	delete(p);

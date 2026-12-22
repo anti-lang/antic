@@ -1,7 +1,7 @@
 //! Two generic functions of the module take two copies of the generic class
-//! `Vec<T>`, called in the body of the class with `*self` and with `self`. The
-//! value of the class in its body is a `Vec<T>`, so each call binds the `U` of
-//! its function to the `T` of the class.
+//! `Vec<T>`, called in the body of the class with `self`. The value of the
+//! class in its body is a `*Vec<T>`, so each call binds the `U` of its function
+//! to the `T` of the class.
 
 import anti.c;
 
@@ -11,25 +11,25 @@ class Vec<T: add>
 {
 	pub x: T,
 
-	pub fn twice(self) -> Vec<T>
+	pub fn twice(self) -> T
 	{
-		return plus(*self, *self);
+		return plus(self, self);
 	}
 
-	pub fn thrice(self) -> Vec<T>
+	pub fn thrice(self) -> T
 	{
-		return triple(self, *self);
+		return triple(self, self);
 	}
 }
 
-fn plus<T: add, U: add>(a: Vec<T>, b: Vec<U>) -> Vec<T>
+fn plus<T: add, U: add>(a: *Vec<T>, b: *Vec<U>) -> T
 {
-	return Vec<T> { x: a.x + a.x };
+	return a.x + a.x;
 }
 
-fn triple<T: add, U: add>(a: *Vec<T>, b: Vec<U>) -> Vec<T>
+fn triple<T: add, U: add>(a: *Vec<T>, b: *Vec<U>) -> T
 {
-	return Vec<T> { x: a.x + a.x + a.x };
+	return a.x + a.x + a.x;
 }
 
 fn main() -> int
@@ -37,6 +37,6 @@ fn main() -> int
 	let v = Vec<int> { x: 3 };
 	let w = v.twice();
 	let t = v.thrice();
-	printf("%lld %lld\n".ptr, w.x, t.x);
+	printf("%lld %lld\n".ptr, w, t);
 	return 0;
 }

@@ -1,7 +1,5 @@
-//! A `construct` that fails before it sets a field of a class value whose class
-//! has a field without a default and an `own` field. The teardown passes over
-//! the field that nothing set, and the leaf of the one that succeeds is freed
-//! once.
+//! A `construct` that fails before it sets the parts of an inline class field
+//! that has an `own` field. The leaf of the one that succeeds is freed once.
 
 import anti.c;
 import anti.lang;
@@ -27,7 +25,7 @@ class Leaf
 
 class Part
 {
-	pub n: int,
+	pub n: int = 0,
 	pub own leaf: ?*Leaf = none,
 }
 
@@ -41,7 +39,8 @@ class Whole
 		if n > 0 {
 			fail "refused";
 		}
-		self.part = Part { n: n, leaf: alloc Leaf { n: n } };
+		self.part.n = n;
+		self.part.leaf = alloc Leaf { n: n };
 		self.w = n;
 	}
 }

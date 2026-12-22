@@ -10,11 +10,6 @@ class Key
 	}
 }
 
-fn take(own k: Key) -> int
-{
-	return k.n;
-}
-
 fn main() -> int
 {
 	let v = *alloc Key { n: 1 };

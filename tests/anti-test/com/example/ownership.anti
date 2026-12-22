@@ -37,24 +37,6 @@ class Built
 	}
 }
 
-/// Counts from `at + 1` to `end`.
-class Count
-{
-	pub at: int = 0,
-	pub end: int = 0,
-
-	operator fn next(self) -> bool
-	{
-		self.at = self.at + 1;
-		return self.at <= self.end;
-	}
-
-	operator fn value(self) -> int
-	{
-		return self.at;
-	}
-}
-
 fn maybe(p: *Node, yes: bool) -> ?*Node
 {
 	if yes {
@@ -134,13 +116,6 @@ fn helper_none_or(k: int) -> int
 		+(maybe(&node, true) ?? &other).n;
 }
 
-fn helper_to_slice(k: int) -> int
-{
-	let all = Count { at: k, end: k + 3 }.to_slice();
-	let n = all[0] + all[1] + all[2] + all.len * 100;
-	free(all.ptr);
-	return n;
-}
 fn helper_emptied(k: int) -> int
 {
 	let node = Node { n: k, leaf: alloc Leaf { n: k + 1 } };
@@ -249,19 +224,6 @@ tests
 		assert(got19 == 30);
 	}
 
-	fn to_slice_in_a_helper()
-	{
-		let got23 = helper_to_slice(1);
-		assert(got23 == 309);
-	}
-
-	fn to_slice_in_tests()
-	{
-		let all = Count { at: 10, end: 12 }.to_slice();
-		assert(all.len == 2);
-		assert(all[0] + all[1] == 23);
-		free(all.ptr);
-	}
 	fn emptied_in_a_helper()
 	{
 		let got24 = helper_emptied(4);

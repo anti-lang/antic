@@ -31,7 +31,7 @@ fn in_function(e: *Env, k: int) -> int
 	}
 	acc += tx.byte_count("abc") * 10;
 	acc += char_count("abcd") * 100;
-	let b = Builder.new();
+	let b = Builder { };
 	b.append_int(k);
 	b.append("xy");
 	let whole: *text.Builder = &b;
@@ -51,7 +51,7 @@ class Host
 		}
 		acc += tx.byte_count("abc") * 10;
 		acc += char_count("abcd") * 100;
-		let b = Builder.new();
+		let b = Builder { };
 		b.append_int(k);
 		b.append("xy");
 		let whole: *text.Builder = &b;
@@ -70,7 +70,7 @@ fn in_loop(e: *Env, k: int) -> int
 		}
 		acc += tx.byte_count("abc") * 10;
 		acc += char_count("abcd") * 100;
-		let b = Builder.new();
+		let b = Builder { };
 		b.append_int(k);
 		b.append("xy");
 		let whole: *text.Builder = &b;
@@ -90,7 +90,7 @@ fn in_arm(e: *Env, k: int) -> int
 			}
 			acc += tx.byte_count("abc") * 10;
 			acc += char_count("abcd") * 100;
-			let b = Builder.new();
+			let b = Builder { };
 			b.append_int(k);
 			b.append("xy");
 			let whole: *text.Builder = &b;
@@ -117,7 +117,7 @@ fn in_if_let(e: *Env, start: int) -> int
 		}
 		acc += tx.byte_count("abc") * 10;
 		acc += char_count("abcd") * 100;
-		let b = Builder.new();
+		let b = Builder { };
 		b.append_int(k);
 		b.append("xy");
 		let whole: *text.Builder = &b;
@@ -138,7 +138,7 @@ fn in_defer(e: *Env, k: int, out: *int)
 		}
 		acc += tx.byte_count("abc") * 10;
 		acc += char_count("abcd") * 100;
-		let b = Builder.new();
+		let b = Builder { };
 		b.append_int(k);
 		b.append("xy");
 		let whole: *text.Builder = &b;
@@ -161,7 +161,7 @@ fn in_catch(e: *Env, k: int) -> int
 		}
 		acc += tx.byte_count("abc") * 10;
 		acc += char_count("abcd") * 100;
-		let b = Builder.new();
+		let b = Builder { };
 		b.append_int(k);
 		b.append("xy");
 		let whole: *text.Builder = &b;
@@ -184,7 +184,7 @@ fn in_closure(e: *Env, start: int) -> int
 		}
 		acc += tx.byte_count("abc") * 10;
 		acc += char_count("abcd") * 100;
-		let b = Builder.new();
+		let b = Builder { };
 		b.append_int(k);
 		b.append("xy");
 		let whole: *text.Builder = &b;
@@ -220,7 +220,7 @@ fn in_generic<T>(e: *Env, k: int) -> int
 	}
 	acc += tx.byte_count("abc") * 10;
 	acc += char_count("abcd") * 100;
-	let b = Builder.new();
+	let b = Builder { };
 	b.append_int(k);
 	b.append("xy");
 	let whole: *text.Builder = &b;
@@ -240,7 +240,7 @@ class Inner
 		}
 		acc += tx.byte_count("abc") * 10;
 		acc += char_count("abcd") * 100;
-		let b = Builder.new();
+		let b = Builder { };
 		b.append_int(k);
 		b.append("xy");
 		let whole: *text.Builder = &b;

@@ -1,6 +1,5 @@
-//! A field that holds a class with an `own` field, named in the literal of
-//! another object. The field keeps its value, and the literal would hold a
-//! second owner.
+//! A class value as the inline field of a literal, which would copy it. The
+//! refusal names the address as what to pass.
 
 class Leaf
 {
@@ -13,11 +12,6 @@ class Key
 	pub own leaf: ?*Leaf = none,
 }
 
-fn key(n: int) -> Key
-{
-	return Key { n: n, leaf: alloc Leaf { n: n } };
-}
-
 class Holder
 {
 	pub held: Key,
@@ -25,7 +19,7 @@ class Holder
 
 fn main() -> int
 {
-	let h = Holder { held: key(1) };
+	let h = Holder { held: Key { n: 1 } };
 	let other = Holder { held: h.held };
 	return 0;
 }

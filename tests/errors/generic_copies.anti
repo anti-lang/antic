@@ -7,9 +7,9 @@ class Holder<T>
 	pub item: T,
 }
 
-fn keep_it<T>(own v: T) -> Holder<T>
+fn keep_it<T>(v: T) -> *Holder<T>
 {
-	return Holder<T> { item: v };
+	return alloc Holder<T> { item: v };
 }
 
 fn main() -> int

@@ -1,6 +1,5 @@
-//! `return` of a field that holds a class with an `own` field, which decision
-//! 22 of "Decisions of 2026-10-11" refuses by the rule of `let` and `=`: the
-//! field keeps its value, and the caller would hold a second owner.
+//! `return` of a field that holds a class value. The refusal names the address
+//! as what to pass.
 
 class Leaf
 {
@@ -11,11 +10,6 @@ class Key
 {
 	pub n: int = 0,
 	pub own leaf: ?*Leaf = none,
-}
-
-fn key(n: int) -> Key
-{
-	return Key { n: n, leaf: alloc Leaf { n: n } };
 }
 
 class Holder
@@ -30,7 +24,7 @@ fn give(h: *Holder) -> Key
 
 fn main() -> int
 {
-	let h = Holder { held: key(1) };
-	let b = give(&h);
+	let h = Holder { held: Key { n: 1 } };
+	give(&h);
 	return 0;
 }

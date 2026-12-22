@@ -1,7 +1,7 @@
 //! The two forms of a walk. `for x in e` gives a copy of each element. The form
-//! `for x in &e` gives a pointer to each element, and the loop changes the
-//! element in place through it. Both hold for an array, a slice and a
-//! collection whose iterator lends its elements through `value`.
+//! `for x in &e` over an array or a slice gives a pointer to each element, and
+//! the loop changes the element in place through it. A collection has one form,
+//! and an iterator of it whose `next` gives `?*T` gives the pointers.
 
 import anti.c;
 
@@ -21,21 +21,40 @@ class People
 	{
 		return PeopleIter { of: self, at: -1 };
 	}
+
+	/// The addresses of the elements, one after the other.
+	pub fn refs(self) -> PeopleRefs
+	{
+		return PeopleRefs { of: self, at: -1 };
+	}
 }
 
-class PeopleIter
+struct PeopleIter
 {
-	pub of: *People,
-	pub at: int,
+	of: *People,
+	at: int,
 
-	operator fn next(self) -> bool
+	operator fn next(self) -> ?Person
 	{
 		self.at = self.at + 1;
-		return self.at < self.of.count;
+		if self.at >= self.of.count {
+			return none;
+		}
+		return self.of.items[self.at];
 	}
+}
 
-	operator fn value(self) -> lent *Person
+struct PeopleRefs
+{
+	of: *People,
+	at: int,
+
+	operator fn next(self) -> ?*Person
 	{
+		self.at = self.at + 1;
+		if self.at >= self.of.count {
+			return none;
+		}
 		return &self.of.items[self.at];
 	}
 }
@@ -79,25 +98,22 @@ fn main() -> int
 		items: [Person { age: 5 }, Person { age: 6 },
 			Person { age: 7 }]
 	};
-	for p in &people {
+	for p in people.refs() {
 		p.age *= 2;
 	}
 	printf("doubled %d\n".ptr, total(&people) as c.int);
-	for p in &people {
+	for p in people.refs() {
 		older(p);
 	}
 	for p in people {
 		printf("age %d\n".ptr, p.age as c.int);
 	}
-	let it = people.iter();
-	while it.next() do {
-		let p = it.value();
-		p.age -= 1;
-	}
-	let copies = people.iter().to_slice();
-	copies[0].age = 0;
-	printf("copies %d %d, first %d\n".ptr, copies.len as c.int,
-		copies[1].age as c.int, people.items[0].age as c.int);
-	free(copies.ptr);
+	let it = people.refs();
+	let first = it.next() else { return 1; };
+	first.age -= 1;
+	let copies = people.iter();
+	let copy = copies.next() else { return 2; };
+	copy.age = 0;
+	printf("copy %d, first %d\n".ptr, copy.age as c.int, people.items[0].age as c.int);
 	return 0;
 }

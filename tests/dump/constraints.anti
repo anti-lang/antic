@@ -84,24 +84,22 @@ class Numbers
 	}
 }
 
-class NumbersIter
+struct NumbersIter
 {
-	pub list: *Numbers,
-	pub at: int,
+	list: *Numbers,
+	at: int,
 
-	operator fn next(self) -> bool
+	operator fn next(self) -> ?int
 	{
 		self.at = self.at + 1;
-		return self.at < 4;
-	}
-
-	operator fn value(self) -> int
-	{
+		if self.at >= 4 {
+			return none;
+		}
 		return self.list.items[self.at];
 	}
 }
 
-fn max<T: lt>(own a: T, own b: T) -> T
+fn max<T: lt>(a: T, b: T) -> T
 {
 	if a < b {
 		return b;
@@ -118,7 +116,7 @@ fn middle<T: add + sub + mul + div + neg + lt>(a: T, b: T) -> T
 	return half;
 }
 
-fn both<T: add + lt>(a: T, own b: T) -> T
+fn both<T: add + lt>(a: T, b: T) -> T
 {
 	if a > b {
 		return a + b;
@@ -131,9 +129,9 @@ fn same<T: eq + lt>(a: T, b: T) -> bool
 	return a == b || a <= b;
 }
 
-fn largest<T: eq + lt + Shape>(a: *T, b: *T) -> f32
+fn largest<T: Shape>(a: T, b: T) -> f32
 {
-	if a.area() < b.area() && a != b {
+	if a.area() < b.area() {
 		return b.area();
 	}
 	return max(a.area(), b.area());
@@ -143,13 +141,13 @@ fn count<C: iter>(c: C) -> int
 {
 	let n = 0;
 	for x in c {
-		let kept = dup(x);
+		let kept = x;
 		n = n + 1;
 	}
 	return n;
 }
 
-fn walk<I: next + value>(i: I) -> int
+fn walk<I: next>(i: I) -> int
 {
 	let n = 0;
 	for x in i {
@@ -174,13 +172,13 @@ struct Slot<T>
 
 fn hold<T>(a: T, items: []T) -> Slot<T>
 {
-	let copy = dup(a);
+	let copy = a;
 	let other: T = items[0];
 	let bytes = size_of(T);
 	return Slot<T> { value: pass(other) };
 }
 
-fn pass<T>(own a: T) -> T
+fn pass<T>(a: T) -> T
 {
 	return a;
 }
@@ -193,7 +191,7 @@ fn uses(squares: []*Square, numbers: *Numbers, it: NumbersIter, names: []str)
 	let sum = both(1, 2);
 	let equal = same('a', 'b');
 	let area = largest(squares[0], squares[1]);
-	let bigger = max(Square { side: 1.0 }, Square { side: 2.0 });
+	let bigger = max(squares[0].side, squares[1].side);
 	let n = count(numbers);
 	let w = walk(it);
 	swap(numbers);

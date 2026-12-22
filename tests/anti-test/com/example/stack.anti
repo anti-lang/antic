@@ -9,13 +9,8 @@ import anti.c;
 
 pub class Stack
 {
-	items: [8]int,
+	items: [8]int = [0; 8],
 	count: int = 0,
-
-	pub fn new() -> Stack
-	{
-		return Stack { items: [0; 8], count: 0 };
-	}
 
 	pub fn push(self, v: int)
 	{
@@ -36,13 +31,11 @@ pub class Stack
 
 extern fn printf(format: ?*byte, ...) -> c.int;
 
-/// The stack both tests take, with two values pushed.
-fn full_stack() -> Stack
+/// Fill the stack that both tests take with two values.
+fn fill(s: *Stack)
 {
-	let s = Stack.new();
 	s.push(1);
 	s.push(2);
-	return s;
 }
 
 tests
@@ -54,14 +47,16 @@ tests
 
 	fn push_grows()
 	{
-		let s = full_stack();
+		let s = Stack { };
+		fill(&s);
 		let n = s.len();
 		assert(n == 2);
 	}
 
 	fn top_is_last()
 	{
-		let s = full_stack();
+		let s = Stack { };
+		fill(&s);
 		let v = s.top();
 		assert(v == 2);
 	}

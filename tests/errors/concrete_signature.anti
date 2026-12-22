@@ -1,6 +1,6 @@
 //! A `concrete fn` takes the signature of the function it fills exactly: the
-//! type and the `own` of each parameter, the result and `may fail`. The first
-//! difference is the message.
+//! type of each parameter, the result and `may fail`. The first difference is
+//! the message.
 
 import anti.lang;
 import anti.mem;
@@ -15,13 +15,11 @@ abstract class Shape
 {
 	abstract fn area(self, k: int) -> int;
 	abstract fn scaled(self, k: int) -> int;
-	abstract fn take(self, own p: ?*Point);
-	abstract fn keep(self, p: ?*Point);
 	abstract fn read(self) -> int may fail;
 	abstract fn check(self) -> int;
 	abstract fn size(self) -> int;
 	abstract fn grow(self, k: int);
-	abstract fn fill(self, own p: ?*Point, k: int) -> int may fail;
+	abstract fn fill(self, p: ?*Point, k: int) -> int may fail;
 }
 
 interface Named
@@ -40,14 +38,6 @@ class Square inherits Shape implements Named
 	concrete fn scaled(self, k: i32) -> int
 	{
 		return 0;
-	}
-
-	concrete fn take(self, p: ?*Point)
-	{
-	}
-
-	concrete fn keep(self, own p: ?*Point)
-	{
 	}
 
 	concrete fn read(self) -> int
@@ -69,7 +59,7 @@ class Square inherits Shape implements Named
 	{
 	}
 
-	concrete fn fill(self, own p: ?*Point, k: int) -> int may fail
+	concrete fn fill(self, p: ?*Point, k: int) -> int may fail
 	{
 		fail "fill";
 	}

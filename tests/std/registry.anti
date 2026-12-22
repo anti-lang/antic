@@ -60,7 +60,7 @@ class Square inherits Shape
 
 fn main() -> int
 {
-	let arena = mem.ArenaAllocator.new(mem.LibcAllocator.shared(), 1024);
+	let arena = mem.ArenaAllocator(mem.LibcAllocator.shared(), 1024);
 	let o: ?*Object = Object.deserialize("{\"type\":\"Point\"}", &arena);
 	let p = o as? *Point else {
 		return 1;
@@ -86,7 +86,7 @@ fn main() -> int
 
 	let first = alloc Point { x: 8, y: 9 };
 	let made = alloc Marked { x: 5, y: 6, tag: 7, next: first, ratio: 2.25 };
-	let b = text.Builder.new();
+	let b = text.Builder { };
 	made.serialize(&b);
 	io.println(b.text());
 	let back: ?*Object = Object.deserialize(b.text(), &arena);

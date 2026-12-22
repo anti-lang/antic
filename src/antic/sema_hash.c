@@ -120,7 +120,10 @@ bool sema_hash_call(struct checker *c, struct expr *e, struct type *t,
                     struct type **result)
 {
     struct ptr_set walked;
+    struct type *holder;
+    bool asked = e->as.call.hashes;
 
+    e->as.call.hashes = false;
     if (t->kind == TYPE_PARAM) {
         /* Without the hook, an interface of the constraints that
            declares `hash` is reached as any function of one. */
@@ -142,12 +145,15 @@ bool sema_hash_call(struct checker *c, struct expr *e, struct type *t,
     if (sema_hook(t, LANG_HOOK_HASH) != NULL) {
         return false;
     }
+    /* A type may declare a function of that name, which its call reaches
+       before the default hash. In the copy of a generic body the call on
+       a `T` asks for the hash, and sema_copies.c marks it. */
+    holder = t->kind == TYPE_POINTER ? t->element : t;
+    if (!asked && types_has_fields(holder) &&
+        sema_find_member(holder, &hash_name) != NULL) {
+        return false;
+    }
     if (!sema_meets_hook(c, t, LANG_HOOK_HASH)) {
-        /* A class or an enum may declare a function of that name. */
-        if (types_has_fields(t) &&
-            sema_find_member(t, &hash_name) != NULL) {
-            return false;
-        }
         sema_refuse_default(c, e->pos, LANG_HOOK_HASH, t, LANG_HOOK_HASH);
         *result = sema_builtin(c, TYPE_ERROR);
         return true;

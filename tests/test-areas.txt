@@ -318,7 +318,6 @@ test matrix_types_handles rt-handle
 test matrix_types_ types
 test matrix_flow_.*worker flow threads
 test matrix_flow_ flow
-test matrix_ownership_(collection|map|list|remove_at) std-collection ownership
 test matrix_ownership_(allocators|arena) std-mem ownership
 test matrix_ownership_ ownership
 test matrix_classes_(equal|default_eq|hash|replaced_hash|operator|unary|all_operators|index_and) operators
@@ -374,7 +373,7 @@ also matrix_types_struct_functions_memory_checks$ core
 also matrix_types_generic_constraint_forms_memory_checks$ core
 also matrix_types_bitfields_and_unions_memory_checks$ core
 also matrix_types_arrays_memory_checks$ core
-also matrix_types_map_of_text_to_a_list_changed_through_modify_memory_checks$ core
+also matrix_types_map_of_text_to_pointers_to_lists_memory_checks$ core
 also matrix_flow_if_memory_checks$ core
 also matrix_flow_if_let_memory_checks$ core
 also matrix_flow_while_memory_checks$ core
@@ -387,9 +386,9 @@ also matrix_flow_return_kinds_memory_checks$ core
 also matrix_flow_let_else_with_continue_in_a_for_memory_checks$ core
 also matrix_ownership_own_fields_and_parameters_(release|memory_checks)$ core
 also matrix_ownership_teardown_at_every_exit_memory_checks$ core
-also matrix_ownership_values_in_a_field_memory_checks$ core
+also matrix_ownership_own_fields_in_contexts_memory_checks$ core
 also matrix_ownership_alloc_and_free_kinds_memory_checks$ core
-also matrix_ownership_generic_values_memory_checks$ core
+also matrix_ownership_class_values_in_contexts_memory_checks$ core
 also matrix_classes_objects_(release|memory_checks)$ core
 also matrix_classes_generic_kinds_memory_checks$ core
 also matrix_classes_construct_order_memory_checks$ core
@@ -417,7 +416,7 @@ also matrix_closures_calls_and_assignments_through_captures_memory_checks$ core
 also matrix_checks_unused_result_passes_in_contexts_memory_checks$ core
 also matrix_generics_copy_filled_before_the_types_of_its_fields_memory_checks$ core
 also matrix_harness_library_file_memory_checks$ core
-also program_(object_model|wrap_c|generic_hooks|switch_stmt|own_params|deserialize|pattern_replace|closures)$ core
+also program_(object_model|wrap_c|generic_hooks|switch_stmt|deserialize|pattern_replace|closures)$ core
 also modules_(classes|generics|errors)_release$ core
 also (dump_ir_main|dump_llvm_main_macos-arm64|emit_identity)$ core
 also emit_identity$ output
@@ -431,7 +430,7 @@ test program_(abi|c_types|callbacks|wrap_c|platform|stack_arg|letters) clib emit
 test program_(pattern|regex) patterns std-regex
 test program_(own_param_alias) ownership emit
 test program_(alias|arith|array_local|big_frame|compare_bits|dropped|effects|f32|fold|forward|llvm|lock_free|loop_branch|narrow|param_facts|pointer_op|return_pieces|scalar|sizes|slot|spill|table|twice|return42|scale|cell|const_data|long_names|deep_nesting|argument_order|devirtualise|out_|checker|mixed_work|build_id|locat|platform) ir
-test program_(alloc|assign_owned|delete|lent|lifetime|literal_moves|own|owning|temporaries|nested_locals|walk_owned|statement_temps) ownership
+test program_(alloc|delete|lifetime|own|nested_locals) ownership
 test program_(catch|error|failing|fn_may|handled|handler|may_fail|never) errors
 test program_(atomic|workers) threads
 test program_(asserts|checked|test_blocks) checks
@@ -451,7 +450,7 @@ test program_(index|optional|nullable|inline) values
 # The programs of tests/std/ and what checks a module of the library.
 test std_args std-args
 test std_(faults_start|runtime_edges|signals) rt-start std-os
-test std_(collection|set|map|copies_no_room|faults_collect) std-collection
+test std_(collection|set|map) std-collection
 test handles_ rt-handle
 test thread_ threads rt-handle
 test std_(serialize|deserialize|faults_registry|registry|object|stale) rt-object std-lang
@@ -490,7 +489,7 @@ test error_(format|hex) text
 test error_here errors
 test error_(call|caller|construct|class|concrete|abstract|inherits|member|private|static|qualified|overloads|refused_base|hooks|defaults|function_named) classes
 test error_(closures|function_not|anonymous) closures
-test error_(copies|copy|delete|deref|lent|literal_moves|own|walk_lent|walk_copy|if_let_moves) ownership
+test error_(copies|copy|class_copy|delete|deref|own|walk_copy) ownership
 test error_(generic|constraints|collection|export_type) generics
 test error_(compare|equality|hashing|operator|hook_signatures|compound) operators
 test error_(deserialize) rt-object classes
@@ -498,7 +497,7 @@ test error_(layout|array|sizeof) layout
 test error_frame emit
 test error_enum enums
 test error_(types|tuple|geo) types
-test error_(literal|long|to_slice|expression|index|optional) values conversions
+test error_(literal|long|expression|index|optional) values conversions
 test error_(foreign|link|missing_(library|runtime)|no_main|raylib|library|duplicate|direct|reserved|runtime_module) driver modules
 test error_(fail|fn_may|never|errors) errors
 test error_if flow parse

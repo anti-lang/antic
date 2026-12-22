@@ -120,6 +120,5 @@ tuple_element struct 2 4
 tuple_element packed_struct 2 4
 tuple_element union 7 9
 tuple_element enum 1 2
-tuple_element class 5 6
 tuple_element interface 1 2
 tuple_element generic 11 22

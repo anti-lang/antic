@@ -12,7 +12,7 @@ fn shutting_down()
 fn main() -> int
 {
 	error.on_fatal(shutting_down);
-	let b = text.Builder.new();
+	let b = text.Builder { };
 	b.append("one");
 	b.append(" two");
 	b.append_byte(33);
@@ -22,8 +22,9 @@ fn main() -> int
 	}
 
 	let below = lang.Error.new(2, "no such file");
-	let e = lang.Error.wrap(3, "cannot read the configuration", below);
-	let out = text.Builder.new();
+	let e = lang.Error.new(3, "cannot read the configuration");
+	e.cause = below;
+	let out = text.Builder { };
 	out.append(e.text());
 	io.println(out.text());
 	delete(e);

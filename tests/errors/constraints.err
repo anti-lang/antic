@@ -4,18 +4,18 @@ constraints.anti:81:9: error: `scaled` uses `*` on `T`, which its constraints do
 constraints.anti:86:9: error: `T` has no field `size`
 constraints.anti:91:9: error: `T` has no function `len`, since no interface of its constraints declares one
 constraints.anti:96:11: error: `walk` uses `for` on `T`, which its constraints do not give. Add `iter` to them
-constraints.anti:103:11: error: `half` uses `for` on `I`, which its constraints do not give. Add `value` to them
-constraints.anti:110:9: error: `read` uses `e[i]` on `T`, which its constraints do not give. Add `index` to them
-constraints.anti:115:2: error: `write` uses `e[i] = v` on `C`, which its constraints do not give. Add `set_index` to them
-constraints.anti:120:2: error: `+=` takes no `operator fn set_index`, and `e[i] = e[i] + v` writes it
-constraints.anti:126:10: error: `compare` uses `<` on `C.value`, which no constraint gives
-constraints.anti:133:9: error: cannot convert `T` to `int`
-constraints.anti:138:5: error: a condition has type `bool`, found `T`
-constraints.anti:146:9: error: `U` has no `lt`, which `max` needs for `T`
-constraints.anti:151:15: error: `Circle` has no `lt`, which `max` needs for `T`. A struct or a class has no default order and declares `operator fn lt`
-constraints.anti:152:14: error: `u8` has no `neg`, which `middle` needs for `T`
-constraints.anti:153:13: error: `str` has no `add`, which `middle` needs for `T`
-constraints.anti:155:14: error: `Plain` has no `Shape`, which `largest` needs for `T`
-constraints.anti:156:15: error: `bool` has no `lt`, which `both` needs for `T`
-constraints.anti:157:16: error: `int` has no `iter`, which `count` needs for `C`
-constraints.anti:158:16: error: `Circle` has no `lt`, which `Sorted` needs for `T`. A struct or a class has no default order and declares `operator fn lt`
+constraints.anti:103:9: error: `read` uses `e[i]` on `T`, which its constraints do not give. Add `index` to them
+constraints.anti:108:2: error: `write` uses `e[i] = v` on `C`, which its constraints do not give. Add `set_index` to them
+constraints.anti:113:2: error: `+=` takes no `operator fn set_index`, and `e[i] = e[i] + v` writes it
+constraints.anti:119:10: error: `compare` uses `<` on `C.next`, which no constraint gives
+constraints.anti:126:9: error: cannot convert `T` to `int`
+constraints.anti:131:5: error: a condition has type `bool`, found `T`
+constraints.anti:139:9: error: `U` has no `lt`, which `max` needs for `T`
+constraints.anti:144:15: error: `Circle` has no `lt`, which `max` needs for `T`. A struct or a class has no default order and declares `operator fn lt`
+constraints.anti:145:14: error: `u8` has no `neg`, which `middle` needs for `T`
+constraints.anti:146:13: error: `str` has no `add`, which `middle` needs for `T`
+constraints.anti:147:14: error: `same` copies `T`, so `Plain` is no type argument of it
+constraints.anti:148:14: error: `largest` copies `T`, so `Plain` is no type argument of it
+constraints.anti:149:15: error: `bool` has no `lt`, which `both` needs for `T`
+constraints.anti:150:16: error: `int` has no `iter`, which `count` needs for `C`
+constraints.anti:151:16: error: `Circle` has no `lt`, which `Sorted` needs for `T`. A struct or a class has no default order and declares `operator fn lt`

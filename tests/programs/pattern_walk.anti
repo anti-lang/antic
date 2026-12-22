@@ -1,12 +1,13 @@
 //! `s.find_all(r)` walks every match from left to right, and `s.split(r)` walks
-//! the pieces between them, which `to_slice()` collects. A `limit` of 0 takes
-//! every match, a positive one that many from the start and a negative one that
-//! many from the end, and a limit beyond the count takes them all. The `pre` of
-//! each match the walk gives runs from the match before it, so the pieces and
-//! the matches cover the text. An empty match steps over a whole character, and
-//! a pattern compiled at run time walks as a literal does.
+//! the pieces between them, which a list collects. A `limit` of 0 takes every
+//! match, a positive one that many from the start and a negative one that many
+//! from the end, and a limit beyond the count takes them all. The `pre` of each
+//! match the walk gives runs from the match before it, so the pieces and the
+//! matches cover the text. An empty match steps over a whole character, and a
+//! pattern compiled at run time walks as a literal does.
 
 import anti.c;
+import anti.collection.{List};
 import anti.lang;
 import anti.regex;
 
@@ -21,14 +22,17 @@ fn walk(label: str, text: str, limit: int)
 	printf("\n".ptr);
 }
 
-fn pieces(label: str, parts: []str)
+fn pieces(label: str, parts: regex.Pieces)
 {
-	printf("%.*s %d:".ptr, label.len as c.int, label.ptr, parts.len as c.int);
+	let all = List<str> { };
 	for p in parts {
+		all.push(p);
+	}
+	printf("%.*s %d:".ptr, label.len as c.int, label.ptr, all.len() as c.int);
+	for p in all {
 		printf(" [%.*s]".ptr, p.len as c.int, p.ptr);
 	}
 	printf("\n".ptr);
-	free(parts.ptr);
 }
 
 fn cover(text: str, limit: int)
@@ -47,7 +51,7 @@ fn compiled() may fail
 {
 	let r = try Regex.compile(r",\s*");
 	let parts = try "a, b,c ,  d".split(r, -2);
-	pieces("compiled split -2", parts.to_slice());
+	pieces("compiled split -2", parts);
 	let each = 0;
 	let semicolon = try Regex.compile(r";");
 	let split = try "x;y;z".split(semicolon);
@@ -86,13 +90,13 @@ fn main() -> int
 	walk("walk", text, -9);
 	walk("walk", "none", 0);
 	walk("walk", "none", -1);
-	pieces("split", text.split(re" ").to_slice());
-	pieces("split", text.split(re" ", 1).to_slice());
-	pieces("split", text.split(re" ", -1).to_slice());
-	pieces("split", text.split(re" ", -3).to_slice());
-	pieces("split", "no space".split(re",").to_slice());
-	pieces("split", "".split(re",").to_slice());
-	pieces("split", "a,,b,".split(re",").to_slice());
+	pieces("split", text.split(re" "));
+	pieces("split", text.split(re" ", 1));
+	pieces("split", text.split(re" ", -1));
+	pieces("split", text.split(re" ", -3));
+	pieces("split", "no space".split(re","));
+	pieces("split", "".split(re","));
+	pieces("split", "a,,b,".split(re","));
 	cover("x12y345z", 0);
 	cover("x12y345z6", -1);
 	cover("no digits", 0);
@@ -102,15 +106,13 @@ fn main() -> int
 		steps += 1;
 	}
 	printf("empty matches %d\n".ptr, steps as c.int);
-	pieces("empty split", "añb".split(re"x*").to_slice());
-	let found = "k=1;v=2".find_all(re"(\w)=(\d)").to_slice();
-	for m in found {
+	pieces("empty split", "añb".split(re"x*"));
+	for m in "k=1;v=2".find_all(re"(\w)=(\d)") {
 		let key = m.group(1);
 		let value = m.group(2);
-		printf("slice %.*s %.*s\n".ptr, key.len as c.int, key.ptr,
+		printf("groups %.*s %.*s\n".ptr, key.len as c.int, key.ptr,
 			value.len as c.int, value.ptr);
 	}
-	free(found.ptr);
 	compiled() catch fatal;
 	return 0;
 }

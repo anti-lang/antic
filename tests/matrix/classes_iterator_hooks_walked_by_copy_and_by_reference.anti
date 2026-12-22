@@ -1,6 +1,7 @@
-//! A class with `iter` and an iterator class with `next` and `value`: `for x in
-//! c` walks copies, and with a `value` that gives a `lent` pointer `for x in
-//! &c` changes the elements in place.
+//! A class with `operator fn iter` and an iterator struct whose `next` gives
+//! `?*int`. `for s in t` walks pointers into the elements, so a write through
+//! `s` reaches the object, and a second struct whose `next` gives `?int` walks
+//! copies. [S-20]
 
 import anti.io;
 import anti.lang;
@@ -16,35 +17,53 @@ class Team
 
 	operator fn iter(self) -> TeamWalk
 	{
-		return TeamWalk { team: self, at: -1 };
+		return TeamWalk { team: self, at: 0 };
+	}
+
+	pub fn copies(self) -> CopyWalk
+	{
+		return CopyWalk { team: self, at: 0 };
 	}
 }
 
-class TeamWalk
+struct TeamWalk
 {
-	pub team: *Team,
-	pub at: int,
+	team: *Team,
+	at: int,
 
-	operator fn next(self) -> bool
+	operator fn next(self) -> ?*int
 	{
+		if self.at == 3 {
+			return none;
+		}
 		self.at += 1;
-		return self.at < 3;
+		return &self.team.scores[self.at - 1];
 	}
+}
 
-	operator fn value(self) -> lent *int
+struct CopyWalk
+{
+	team: *Team,
+	at: int,
+
+	operator fn next(self) -> ?int
 	{
-		return &self.team.scores[self.at];
+		if self.at == 3 {
+			return none;
+		}
+		self.at += 1;
+		return self.team.scores[self.at - 1];
 	}
 }
 
 fn main() -> int
 {
 	let t = Team { scores: [5, 7, 9] };
-	for s in &t {
+	for s in t {
 		*s += 1;
 	}
 	let sum = 0;
-	for s in t {
+	for s in t.copies() {
 		sum += s;
 	}
 	say(f"{t.scores[0]} {t.scores[2]} {sum}");

@@ -84,10 +84,9 @@ static struct type *find_or_add_params(struct types *types,
         if (t->kind != key->kind || t->element != key->element ||
             t->length != key->length || t->length_of != key->length_of ||
             t->result != key->result ||
-            t->nullable != key->nullable || t->lent != key->lent ||
-            t->may_fail != key->may_fail || t->never != key->never ||
-            t->has_out != key->has_out || t->context != key->context ||
-            t->worker != key->worker ||
+            t->nullable != key->nullable || t->may_fail != key->may_fail ||
+            t->never != key->never || t->has_out != key->has_out ||
+            t->context != key->context || t->worker != key->worker ||
             t->param_count != key->param_count) {
             continue;
         }
@@ -136,75 +135,6 @@ struct type *types_pointer_of(struct types *types, struct type *element,
     return find_or_add(types, &key);
 }
 
-static struct type *lent_form(struct types *types, struct type *t, bool lent)
-{
-    struct type key;
-
-    if (t == NULL || t->kind != TYPE_POINTER || t->lent == lent) {
-        return t;
-    }
-    key = *t;
-    key.lent = lent;
-    key.next = NULL;
-    return find_or_add(types, &key);
-}
-
-struct type *types_lent(struct types *types, struct type *t)
-{
-    return lent_form(types, t, true);
-}
-
-struct type *types_unlent(struct types *types, struct type *t)
-{
-    return lent_form(types, t, false);
-}
-
-bool types_holds_lent(const struct type *t)
-{
-    size_t i;
-
-    if (t == NULL || t->kind != TYPE_TUPLE) {
-        return false;
-    }
-    for (i = 0; i < t->param_count; i++) {
-        if (types_is_lent(t->params[i])) {
-            return true;
-        }
-    }
-    return false;
-}
-
-struct type *types_copy_of_parts(struct types *types, struct type *t)
-{
-    struct type **parts;
-    size_t i;
-
-    if (!types_holds_lent(t)) {
-        return t;
-    }
-    parts = types_alloc_array(types->arena, t->param_count, sizeof *parts);
-    for (i = 0; i < t->param_count; i++) {
-        parts[i] = types_is_lent(t->params[i]) ? t->params[i]->element
-                                              : t->params[i];
-    }
-    return types_tuple(types, parts, t->param_count);
-}
-
-struct type *types_unlent_parts(struct types *types, struct type *t)
-{
-    struct type **parts;
-    size_t i;
-
-    if (!types_holds_lent(t)) {
-        return t;
-    }
-    parts = types_alloc_array(types->arena, t->param_count, sizeof *parts);
-    for (i = 0; i < t->param_count; i++) {
-        parts[i] = types_unlent(types, t->params[i]);
-    }
-    return types_tuple(types, parts, t->param_count);
-}
-
 struct type *types_plain_parts(struct types *types, struct type *t)
 {
     struct type **parts;
@@ -228,11 +158,6 @@ struct type *types_plain_parts(struct types *types, struct type *t)
         changed = changed || parts[i] != t->params[i];
     }
     return changed ? types_tuple(types, parts, t->param_count) : t;
-}
-
-bool types_is_lent(const struct type *t)
-{
-    return t != NULL && t->kind == TYPE_POINTER && t->lent;
 }
 
 struct type *types_pointer(struct types *types, struct type *element)
@@ -1683,9 +1608,6 @@ static void print_type(struct text *out, const struct type *t, bool qualified)
 
     switch (t->kind) {
     case TYPE_POINTER:
-        if (t->lent) {
-            text_append(out, "lent ");
-        }
         text_append(out, t->nullable ? "?*" : "*");
         print_type(out, t->element, qualified);
         return;

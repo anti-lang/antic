@@ -1,7 +1,7 @@
-//! A local declared inside the block of a `defer` moves into an `own` parameter
-//! there. The block that declares the local is the statement that names it, so
-//! no exit runs that statement after the move, and the move compiles as it does
-//! in a function body.
+//! A local declared inside the block of a `defer` holds a new object and hands
+//! its pointer to a function there. The function reads the object and gives it
+//! back with `delete`, and the block of the `defer` ends without a second
+//! teardown.
 
 import anti.c;
 import anti.lang;
@@ -13,7 +13,7 @@ class Node
 	pub value: int = 0,
 }
 
-fn gone(own n: ?*Node) -> int
+fn gone(n: ?*Node) -> int
 {
 	let node = n else {
 		return -1;

@@ -151,7 +151,6 @@ bool parser_header_clauses(struct parser *p);
 /* parser_decl.c */
 
 bool parser_is_fn_mark(const struct parser *p, size_t at);
-void parser_keep_own_marks(struct parser *p, bool *keep, bool *owned);
 void parser_fn_param_marks(struct parser *p, bool *keep);
 bool parser_result_type(struct parser *p, struct item *it);
 bool parser_params(struct parser *p, bool allow_variadic, bool *variadic,
@@ -160,6 +159,10 @@ void parser_may_fail_after(struct parser *p, struct item *it);
 bool parser_never_result(const struct parser *p);
 /* Refuse a word whose form v2 drops, written where the form stood. */
 bool parser_refuse_word(struct parser *p);
+/* Refuse `own` before a name, in a place that is no field of a class, by
+   M-8 of docs/v2-spec.md. The word is read, and what follows parses on.
+   `own` before `=`, `:` or `)` is a name. */
+bool parser_refuse_own(struct parser *p);
 /* Refuse an item whose form v2 drops, and pass the rest of it. */
 bool parser_refuse_declaration(struct parser *p);
 bool parser_starts_member(const struct parser *p);

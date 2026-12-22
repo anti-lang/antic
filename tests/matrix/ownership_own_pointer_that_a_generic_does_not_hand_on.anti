@@ -39,16 +39,16 @@ fn alive() -> c.int
 	return live as c.int;
 }
 
-fn dropped<T>(own x: T)
+fn dropped<T>(x: T)
 {
 }
 
-fn handed_on<T>(own x: T) -> T
+fn handed_on<T>(x: T) -> T
 {
 	return x;
 }
 
-fn on_one_path<T>(yes: bool, own x: T) -> ?T
+fn on_one_path<T>(yes: bool, x: T) -> ?T
 {
 	if yes {
 		return x;
@@ -56,7 +56,7 @@ fn on_one_path<T>(yes: bool, own x: T) -> ?T
 	return none;
 }
 
-fn in_a_field<T>(own x: T) -> Slot<T>
+fn in_a_field<T>(x: T) -> Slot<T>
 {
 	return Slot<T> { held: x };
 }

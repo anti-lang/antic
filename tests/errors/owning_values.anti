@@ -14,7 +14,7 @@ struct Pair
 	n: int,
 }
 
-fn take(own p: Pair)
+fn take(p: Pair)
 {
 }
 

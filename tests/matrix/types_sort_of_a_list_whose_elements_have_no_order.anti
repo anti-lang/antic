@@ -10,8 +10,8 @@ struct Plain
 
 fn main() -> int
 {
-	let l = List<Plain>.new();
+	let l = List<Plain> { };
 	l.push(Plain { x: 1 });
-	sort(&l);
+	sort(l.items());
 	return 0;
 }

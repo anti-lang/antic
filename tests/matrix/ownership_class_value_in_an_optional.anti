@@ -1,0 +1,16 @@
+//! A `?T` holds no class value. `?*Leaf` is a pointer that may be `none`.
+
+class Leaf
+{
+	n: int = 0,
+}
+
+fn read(p: ?Leaf) -> int
+{
+	return 0;
+}
+
+fn main() -> int
+{
+	return 0;
+}

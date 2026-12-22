@@ -1,12 +1,11 @@
 //! `anti.mem`: the `Allocator` of the C library, an `ArenaAllocator` over a
-//! counting allocator, and `delete(p, from)`, which gives every piece of an
-//! object back to the allocator it came from. `alloc` gives `none` for a size
-//! below zero and for an `align` that is no power of two, a size of zero gives
-//! an address that `free` takes, and `free(none)` does nothing. A request of
-//! the arena at an `align` above 16 takes a block of its own. A block stands at
-//! a multiple of its `align`, which a union reads from the address. The
-//! counting allocator prints the blocks it has out, so a piece that goes back
-//! to the wrong allocator shows.
+//! counting allocator, and two structs whose memory comes from each and goes
+//! back to it. `alloc` gives `none` for a size below zero and for an `align`
+//! that is no power of two, a size of zero gives an address that `free` takes,
+//! and `free(none)` does nothing. A request of the arena at an `align` above 16
+//! takes a block of its own. A block stands at a multiple of its `align`, which
+//! a union reads from the address. The counting allocator prints the blocks it
+//! has out, so a piece that goes back to the wrong allocator shows.
 
 import anti.c;
 import anti.lang;
@@ -39,27 +38,15 @@ class Counting inherits mem.Allocator
 	}
 }
 
-class Leaf
+struct Leaf
 {
-	pub n: int = 0,
+	n: int,
 }
 
-let live: int = 0;
-
-class Key
+struct Key
 {
-	pub n: int = 0,
-	pub own leaf: ?*Leaf = none,
-
-	fn construct(self)
-	{
-		live += 1;
-	}
-
-	fn destruct(self)
-	{
-		live -= 1;
-	}
+	n: int,
+	leaf: *Leaf,
 }
 
 union Address
@@ -75,15 +62,12 @@ fn past(p: *byte, align: int) -> int
 	return (a.n % (align as u64)) as int;
 }
 
-/// A block of `from` for one `T`, filled with zeros, so it holds no value.
+/// A block of `from` for one `T`.
 fn room<T>(from: *mem.Allocator) -> ?*T
 {
 	let raw = from.alloc(size_of(T), 16) else {
 		return none;
 	};
-	for i in 0..size_of(T) {
-		raw[i] = 0;
-	}
 	return raw as *T;
 }
 
@@ -99,6 +83,13 @@ fn key_in(from: *mem.Allocator, n: int) -> ?*Key
 	};
 	*k = Key { n: n, leaf: leaf };
 	return k;
+}
+
+/// Give the two pieces of a key back.
+fn drop(k: *Key, from: *mem.Allocator)
+{
+	from.free(k.leaf as *byte);
+	from.free(k as *byte);
 }
 
 fn the_c_library() -> int
@@ -134,11 +125,10 @@ fn a_counting_allocator() -> int
 	let k = key_in(&counting, 1) else {
 		return 1;
 	};
-	printf("a key and its leaf: %d %d, blocks out %d, alive %d\n".ptr, k.n as c.int,
-		(k.leaf != none) as c.int, counting.out as c.int, live as c.int);
-	delete(k, &counting);
-	printf("after delete(p, from): blocks out %d, alive %d\n".ptr, counting.out as c.int,
-		live as c.int);
+	printf("a key and its leaf: %d %d, blocks out %d\n".ptr, k.n as c.int,
+		k.leaf.n as c.int, counting.out as c.int);
+	drop(k, &counting);
+	printf("after the pieces went back: blocks out %d\n".ptr, counting.out as c.int);
 	printf("taken %d\n".ptr, counting.taken as c.int);
 	return 0;
 }
@@ -147,7 +137,7 @@ fn an_arena() -> int
 {
 	let counting = Counting { };
 	{
-		let arena = mem.ArenaAllocator.new(&counting, 512);
+		let arena = mem.ArenaAllocator(&counting, 512);
 		let a = arena.alloc(40, 8) else {
 			return 1;
 		};
@@ -172,10 +162,9 @@ fn an_arena() -> int
 		let k = key_in(&arena, 5) else {
 			return 1;
 		};
-		printf("a key in the arena: %d, alive %d\n".ptr, k.n as c.int, live as c.int);
-		delete(k, &arena);
-		printf("after delete(p, from): alive %d, blocks out %d\n".ptr, live as c.int,
-			counting.out as c.int);
+		printf("a key in the arena: %d\n".ptr, k.n as c.int);
+		drop(k, &arena);
+		printf("after the pieces went back: blocks out %d\n".ptr, counting.out as c.int);
 		arena.free_all();
 		printf("after free_all: blocks out %d\n".ptr, counting.out as c.int);
 		let again = arena.alloc(8, 8) else {

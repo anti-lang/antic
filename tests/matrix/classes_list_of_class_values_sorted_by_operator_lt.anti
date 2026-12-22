@@ -1,5 +1,5 @@
-//! A class with `operator fn eq` and `operator fn lt` meets `eq + lt`, so
-//! `sort` of a `List` of its values orders them by the operator. C-20
+//! A struct with `operator fn eq` and `operator fn lt` meets `eq + lt`, so
+//! `sort` of a `List` of its values orders them by the operator. [C-20]
 
 import anti.collection.{List, sort};
 import anti.io;
@@ -10,17 +10,17 @@ fn say(s: lang.Format)
 	io.println(s);
 }
 
-class Person
+struct Person
 {
-	pub name: str = "",
-	pub age: int = 0,
+	name: str = "",
+	age: int = 0,
 
-	operator fn eq(self, o: *Person) -> bool
+	operator fn eq(self, o: Person) -> bool
 	{
 		return self.age == o.age;
 	}
 
-	operator fn lt(self, o: *Person) -> bool
+	operator fn lt(self, o: Person) -> bool
 	{
 		return self.age < o.age;
 	}
@@ -28,12 +28,12 @@ class Person
 
 fn main() -> int
 {
-	let people = List<Person>.new();
+	let people = List<Person> { };
 	people.push(Person { name: "ann", age: 41 });
 	people.push(Person { name: "bo", age: 7 });
 	people.push(Person { name: "cy", age: 66 });
 	people.push(Person { name: "di", age: 23 });
-	sort(&people);
+	sort(people.items());
 	for p in people {
 		say(f"{p.name} {p.age}");
 	}

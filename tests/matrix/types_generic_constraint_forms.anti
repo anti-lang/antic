@@ -44,17 +44,17 @@ fn mixed<T: add + sub + mul + div + neg>(a: T, b: T) -> T
 	return (-(a + b) * a - b) / b;
 }
 
-fn area_of<T: Shape>(s: *T) -> int
+fn area_of<T: Shape>(s: T) -> int
 {
 	return s.area();
 }
 
-fn both<T: Shape + Named>(s: *T) -> int
+fn both<T: Shape + Named>(s: T) -> int
 {
 	return s.area() + s.code();
 }
 
-fn or_else<T>(own a: ?T, own b: T) -> T
+fn or_else<T>(a: ?T, b: T) -> T
 {
 	if let v = a {
 		return v;

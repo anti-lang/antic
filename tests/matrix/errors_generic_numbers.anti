@@ -95,7 +95,7 @@ fn pointee(p: ?*int) -> int
 	return -7;
 }
 
-fn give<T>(ok: bool, own v: T) -> T may fail
+fn give<T>(ok: bool, v: T) -> T may fail
 {
 	if !ok {
 		fail "nothing given";
@@ -103,7 +103,7 @@ fn give<T>(ok: bool, own v: T) -> T may fail
 	return v;
 }
 
-fn settle<T>(ok: bool, own a: T, own b: T) -> T
+fn settle<T>(ok: bool, a: T, b: T) -> T
 {
 	let got = give<T>(ok, a) catch {
 		yield b;
@@ -111,7 +111,7 @@ fn settle<T>(ok: bool, own a: T, own b: T) -> T
 	return got;
 }
 
-fn maybe<T>(k: int, own v: T) -> ?T may fail
+fn maybe<T>(k: int, v: T) -> ?T may fail
 {
 	if k == 0 {
 		fail "nothing";
@@ -122,7 +122,7 @@ fn maybe<T>(k: int, own v: T) -> ?T may fail
 	return v;
 }
 
-fn chosen<T>(k: int, own a: T, own b: T) -> T
+fn chosen<T>(k: int, a: T, b: T) -> T
 {
 	let o = maybe<T>(k, a) catch {
 		yield none;

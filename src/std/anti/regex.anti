@@ -37,7 +37,6 @@ extern fn anti_rt_regex_test(pattern: ?*byte, s: ?*byte, length: int) -> int;
 extern fn anti_rt_regex_begin(c: ?*Cursor, pattern: ?*byte, s: ?*byte,
 	length: int, limit: int, check: int) -> int;
 extern fn anti_rt_regex_next(c: ?*Cursor, current: ?*?Match) -> int;
-extern fn anti_rt_regex_current(current: ?*?Match) -> ?*Match;
 extern fn anti_rt_regex_group(m: ?*Match, n: int, out: ?*str) -> int;
 extern fn anti_rt_regex_group_named(m: ?*Match, name: ?*byte, length: int,
 	out: ?*str) -> int;
@@ -58,7 +57,6 @@ extern fn anti_rt_regex_compile_bytes(bytes: ?*byte, length: int,
 extern fn anti_rt_regex_first_bytes(pattern: ?*byte, s: ?*byte, length: int,
 	out: ?*?ByteMatch) -> int;
 extern fn anti_rt_regex_next_bytes(c: ?*Cursor, current: ?*?ByteMatch) -> int;
-extern fn anti_rt_regex_current_bytes(current: ?*?ByteMatch) -> ?*ByteMatch;
 extern fn anti_rt_regex_stop_group_bytes(file: ?*byte, length: int, line: int,
 	m: ?*ByteMatch, n: int, what: ?*byte, what_length: int) -> never;
 extern fn anti_rt_regex_group_bytes(m: ?*ByteMatch, n: int,
@@ -191,10 +189,8 @@ pub struct Cursor
 /// The `pre` of each match is the text between the match before it and itself,
 /// so the `pre` of every match, the matches and the `post` of the last cover
 /// the whole text.
-pub class Matches
+pub struct Matches
 {
-	/// The match the walk stands at.
-	current: ?Match,
 	/// Where the walk stands.
 	cursor: Cursor,
 	/// The text of a pattern literal, for the stop at the match limit.
@@ -202,21 +198,15 @@ pub class Matches
 	/// The call that began the walk.
 	at: lang.SourceLocation,
 
-	/// Move to the next match, and say whether there is one. `for` calls it.
-	operator fn next(self) -> bool
+	/// The next match, or `none` after the last.
+	operator fn next(self) -> ?Match
 	{
-		let status = anti_rt_regex_next(&self.cursor, &self.current);
+		let found: ?Match = none;
+		let status = anti_rt_regex_next(&self.cursor, &found);
 		if status < 0 {
 			stop_expensive(self.pattern, self.at);
 		}
-		return status > 0;
-	}
-
-	/// The match the walk stands at. `for` calls it after `next`.
-	operator fn value(self) -> Match
-	{
-		let m = anti_rt_regex_current(&self.current) else { lang.missing(); };
-		return *m;
+		return found;
 	}
 
 	/// A walk over `s` with `r`, which has not searched yet. `find_all` and
@@ -224,7 +214,6 @@ pub class Matches
 	pub fn walk(s: str, r: Regex, pattern: str, at: lang.SourceLocation) -> Matches
 	{
 		return Matches {
-			current: none,
 			cursor: Cursor {
 				pattern: r.handle,
 				subject: s,
@@ -254,45 +243,34 @@ pub class Matches
 /// `s.split(r)` gives to a `for` loop.
 ///
 /// A text without a match is one piece, and a text of n matches n + 1 pieces.
-pub class Pieces
+pub struct Pieces
 {
 	/// The walk over the matches.
 	walk: Matches,
-	/// The piece the walk stands at.
-	piece: str,
 	/// The text after the last match the walk gave.
 	rest: str,
 	/// Whether the walk gave its last piece.
 	done: bool,
 
-	/// Move to the next piece, and say whether there is one. `for` calls it.
-	operator fn next(self) -> bool
+	/// The next piece, or `none` after the last.
+	operator fn next(self) -> ?str
 	{
 		if self.done {
-			return false;
+			return none;
 		}
-		if self.walk.next() {
-			let m = self.walk.value();
-			self.piece = m.pre;
+		if let m = self.walk.next() {
 			self.rest = m.post;
-			return true;
+			return m.pre;
 		}
-		self.piece = self.rest;
 		self.done = true;
-		return true;
-	}
-
-	/// The piece the walk stands at. `for` calls it after `next`.
-	operator fn value(self) -> str
-	{
-		return self.piece;
+		return self.rest;
 	}
 
 	/// The pieces of `s` between the matches of the walk `it`, which began.
 	/// `split` makes its walk with it.
 	pub fn over(it: Matches, s: str) -> Pieces
 	{
-		return Pieces { walk: it, piece: "", rest: s, done: false };
+		return Pieces { walk: it, rest: s, done: false };
 	}
 }
 
@@ -494,7 +472,7 @@ fn replaced(it: *Matches, s: str, with: fn(Match) -> str) -> str
 }
 
 /// The pieces of `s` between the matches of `r`, left to right, for a `for`
-/// loop or `to_slice()`. `s.split(r)` calls it.
+/// loop. `s.split(r)` calls it.
 ///
 /// A `limit` takes matches as `find_all` does, and the text between two matches
 /// it passes over stays in one piece. Each piece is a slice of `s`. It searches
@@ -581,10 +559,8 @@ pub fn took_part_named(m: Match, name: str,
 
 /// The matches of a byte pattern in bytes, left to right, which
 /// `data.find_all(r)` gives to a `for` loop.
-pub class ByteMatches
+pub struct ByteMatches
 {
-	/// The match the walk stands at.
-	current: ?ByteMatch,
 	/// Where the walk stands.
 	cursor: Cursor,
 	/// The text of a pattern literal, for the stop at the match limit.
@@ -592,21 +568,15 @@ pub class ByteMatches
 	/// The call that began the walk.
 	at: lang.SourceLocation,
 
-	/// Move to the next match, and say whether there is one. `for` calls it.
-	operator fn next(self) -> bool
+	/// The next match, or `none` after the last.
+	operator fn next(self) -> ?ByteMatch
 	{
-		let status = anti_rt_regex_next_bytes(&self.cursor, &self.current);
+		let found: ?ByteMatch = none;
+		let status = anti_rt_regex_next_bytes(&self.cursor, &found);
 		if status < 0 {
 			stop_expensive(self.pattern, self.at);
 		}
-		return status > 0;
-	}
-
-	/// The match the walk stands at. `for` calls it after `next`.
-	operator fn value(self) -> ByteMatch
-	{
-		let m = anti_rt_regex_current_bytes(&self.current) else { lang.missing(); };
-		return *m;
+		return found;
 	}
 
 	/// A walk over `data` with `r`, begun with a `limit`, and whether a search
@@ -615,7 +585,6 @@ pub class ByteMatches
 		at: lang.SourceLocation, limit: int, check: bool) -> (ByteMatches, bool)
 	{
 		let it = ByteMatches {
-			current: none,
 			cursor: Cursor {
 				pattern: r.handle,
 				subject: "",
@@ -636,44 +605,33 @@ pub class ByteMatches
 
 /// The pieces of bytes between the matches of a byte pattern, left to right,
 /// which `data.split(r)` gives to a `for` loop.
-pub class BytePieces
+pub struct BytePieces
 {
 	/// The walk over the matches.
 	walk: ByteMatches,
-	/// The piece the walk stands at.
-	piece: []byte,
 	/// The bytes after the last match the walk gave.
 	rest: []byte,
 	/// Whether the walk gave its last piece.
 	done: bool,
 
-	/// Move to the next piece, and say whether there is one. `for` calls it.
-	operator fn next(self) -> bool
+	/// The next piece, or `none` after the last.
+	operator fn next(self) -> ?[]byte
 	{
 		if self.done {
-			return false;
+			return none;
 		}
-		if self.walk.next() {
-			let m = self.walk.value();
-			self.piece = m.pre;
+		if let m = self.walk.next() {
 			self.rest = m.post;
-			return true;
+			return m.pre;
 		}
-		self.piece = self.rest;
 		self.done = true;
-		return true;
-	}
-
-	/// The piece the walk stands at. `for` calls it after `next`.
-	operator fn value(self) -> []byte
-	{
-		return self.piece;
+		return self.rest;
 	}
 
 	/// The pieces of `data` between the matches of the walk `it`.
 	pub fn over(it: ByteMatches, data: []byte) -> BytePieces
 	{
-		return BytePieces { walk: it, piece: data[0..0], rest: data, done: false };
+		return BytePieces { walk: it, rest: data, done: false };
 	}
 }
 
@@ -835,7 +793,7 @@ fn bytes_replaced(it: *ByteMatches, data: []byte,
 }
 
 /// The pieces of `data` between the matches of `r`, left to right, for a `for`
-/// loop or `to_slice()`. `data.split(r)` calls it.
+/// loop. `data.split(r)` calls it.
 ///
 /// It searches the whole of `data` once before the walk, so it fails with
 /// `TooExpensive` there and the walk never does.

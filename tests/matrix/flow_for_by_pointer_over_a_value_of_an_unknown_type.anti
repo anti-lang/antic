@@ -1,26 +1,21 @@
-//! `for x in &c` over an iterator whose `operator fn value` gives a type that
+//! `for x in c` over an iterator whose `operator fn next` gives a type that
 //! nothing declares. The one message is that of the type.
 
-class Count
+struct Count
 {
-	pub at: int = 0,
+	at: int,
 
-	operator fn next(self) -> bool
+	operator fn next(self) -> ?Nope
 	{
 		self.at += 1;
-		return self.at <= 3;
-	}
-
-	operator fn value(self) -> Nope
-	{
-		return self.at;
+		return none;
 	}
 }
 
 fn main() -> int
 {
-	let c = Count { };
-	for x in &c {
+	let c = Count { at: 0 };
+	for x in c {
 	}
 	return 0;
 }

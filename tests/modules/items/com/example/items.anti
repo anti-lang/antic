@@ -22,7 +22,7 @@ pub fn twice(n: int) -> int
 	return n * 2;
 }
 
-pub fn pick<T>(own a: T, own b: T, first: bool) -> T
+pub fn pick<T>(a: T, b: T, first: bool) -> T
 {
 	if first {
 		return a;
@@ -101,7 +101,7 @@ pub class Stack<T>
 	pub top: ?T,
 	pub depth: int = 0,
 
-	pub fn push(self, own v: T)
+	pub fn push(self, v: T)
 	{
 		self.top = v;
 		self.depth += 1;

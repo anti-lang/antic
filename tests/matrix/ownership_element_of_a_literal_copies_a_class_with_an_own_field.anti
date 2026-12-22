@@ -1,7 +1,5 @@
-//! An element of an array that holds a class with an `own` field, named in an
-//! array literal. The element stays where it is, so the literal would hold a
-//! copy and the array would stay a second owner. A local moves there, by R079
-//! of "Rules of 2026-10-13".
+//! A class value as an element of an array literal, which would copy it. The
+//! refusal names the address as what to pass.
 
 class Leaf
 {
@@ -14,14 +12,9 @@ class Key
 	pub own leaf: ?*Leaf = none,
 }
 
-fn key(n: int) -> Key
-{
-	return Key { n: n, leaf: alloc Leaf { n: n } };
-}
-
 fn main() -> int
 {
-	let held = [key(1), key(2)];
-	let xs = [held[0], key(3)];
+	let held = [Key { n: 1 }, Key { n: 2 }];
+	let xs = [held[0], Key { n: 3 }];
 	return 0;
 }

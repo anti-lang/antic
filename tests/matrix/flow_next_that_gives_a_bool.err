@@ -1,0 +1,1 @@
+flow_next_that_gives_a_bool.anti:8:14: error: `operator fn next` is written `operator fn next(self) -> ?T`

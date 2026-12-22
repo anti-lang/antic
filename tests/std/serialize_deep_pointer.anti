@@ -14,7 +14,7 @@ fn main() -> int
 {
 	let k = alloc Deep { };
 	k.deep = alloc([1][1][1][1][1][1][1][1][1][1][1][1][1][1][1][1][1]i32, 1);
-	let b = text.Builder.new();
+	let b = text.Builder { };
 	k.serialize(&b);
 	io.println(b.text());
 	delete(k);

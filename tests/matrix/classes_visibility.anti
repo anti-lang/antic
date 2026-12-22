@@ -23,9 +23,9 @@ class Shape
 		return self.helper() + self.x;
 	}
 
-	pub fn with(secret: int) -> Shape
+	pub fn with(secret: int) -> *Shape
 	{
-		return Shape { secret: secret };
+		return alloc Shape { secret: secret };
 	}
 
 	pub fn through_a_closure(self) -> int
@@ -54,9 +54,9 @@ class Account
 {
 	cents: int = 0,
 
-	pub fn of(cents: int) -> Account
+	pub fn of(cents: int) -> *Account
 	{
-		return Account { cents: cents };
+		return alloc Account { cents: cents };
 	}
 
 	operator fn eq(self, b: *Account) -> bool
@@ -75,11 +75,18 @@ fn main() -> int
 	let shape = Shape.with(5);
 	let circle = Circle { open: 32 };
 	printf("its own class: %d\n".ptr, shape.through_a_closure() as c.int);
-	printf("a class below: %d %d\n".ptr, circle.own_chain() as c.int, circle.other_object(&shape) as c.int);
-	printf("a function of the module: %d\n".ptr, outside(&shape) as c.int);
+	printf("a class below: %d %d\n".ptr, circle.own_chain() as c.int, circle.other_object(shape) as c.int);
+	printf("a function of the module: %d\n".ptr, outside(shape) as c.int);
 	printf("public: %d %d\n".ptr, shape.open as c.int, circle.open as c.int);
-	let same = Account.of(5) == Account.of(5);
-	let other = Account.of(5) != Account.of(6);
+	delete(shape);
+	let a = Account.of(5);
+	let b = Account.of(5);
+	let c = Account.of(6);
+	let same = *a == *b;
+	let other = *a != *c;
+	delete(a);
+	delete(b);
+	delete(c);
 	printf("an operator of the module: %d %d\n".ptr, same as c.int, other as c.int);
 	return 0;
 }

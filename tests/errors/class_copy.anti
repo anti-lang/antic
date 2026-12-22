@@ -1,19 +1,24 @@
-import anti.lang;
+//! [M-2] A class value is never copied: by a `let`, by `=`, into an element, a
+//! field or a literal, out of a pointer, as an argument, as a result or by a
+//! repeat of a class with a teardown. A collection is a class and follows the
+//! rule. A class value that a call gives is refused where the function declares
+//! it.
 
-class Leaf
-{
-	pub n: int = 0,
-}
+import anti.collection.{List};
+import anti.lang;
 
 class Item
 {
 	pub n: int = 0,
-	pub own leaf: ?*Leaf = none,
 
 	fn construct(self, n: int) may fail
 	{
 		if n < 0 { fail "negative"; }
 		self.n = n;
+	}
+
+	fn destruct(self)
+	{
 	}
 }
 
@@ -37,28 +42,29 @@ fn make() -> Item
 	return Item { n: 3 };
 }
 
-fn f(shelf: *Shelf, p: *Item)
+fn take(x: Plain)
+{
+}
+
+fn f(shelf: *Shelf, p: *Item, l: *List<int>)
 {
 	let a = Item { n: 1 };
 	let b = a;
 	let h = Holder { item: Item { n: 2 } };
 	let g = h;
-	b = a;
+	b = *p;
 	shelf.items[0] = a;
-	shelf.items[1] = *p;
-	b = h.item;
-
-	shelf.items[0] = Item { n: 4 };
+	shelf.items[1] = Item { n: 4 };
+	h.item = Item { n: 4 };
 	let c = Item(5) catch fatal;
-	b = make();
 	let x = Plain { n: 6 };
 	let y = x;
-	y = x;
+	x = Plain { n: 7 };
+	*p = Item { n: 4 };
 	let pair = [h.item, *p];
 	let rep = [Item { n: 7 }; 2];
 	let h2 = Holder { item: h.item };
 	let fresh = [Item { n: 8 }, Item { n: 9 }];
-	let h3 = Holder { item: Item { n: 10 } };
-	let plains = [x, x];
 	let more = [Plain { n: 11 }; 2];
+	let copy = *l;
 }

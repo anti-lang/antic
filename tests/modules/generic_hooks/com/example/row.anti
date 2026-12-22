@@ -41,25 +41,23 @@ pub class Row<T: eq + lt>
 }
 
 /// The walk over a `Row`.
-pub class RowIter<T: eq + lt>
+pub struct RowIter<T: eq + lt>
 {
-	pub row: *Row<T>,
-	pub at: int,
+	row: *Row<T>,
+	at: int,
 
-	operator fn next(self) -> bool
+	operator fn next(self) -> ?T
 	{
 		self.at = self.at + 1;
-		return self.at < 3;
-	}
-
-	operator fn value(self) -> T
-	{
+		if self.at >= 3 {
+			return none;
+		}
 		return self.row.items[self.at];
 	}
 }
 
-/// A second generic class with the same hooks, whose iterator lends each
-/// element.
+/// A second generic class with the same hooks, whose iterator gives the address
+/// of each element.
 pub class List<T: eq + lt>
 {
 	pub items: [2]T,
@@ -88,20 +86,18 @@ pub class List<T: eq + lt>
 	}
 }
 
-/// The walk over a `List`, which lends each element.
-pub class ListIter<T: eq + lt>
+/// The walk over a `List`, which gives the address of each element.
+pub struct ListIter<T: eq + lt>
 {
-	pub list: *List<T>,
-	pub at: int,
+	list: *List<T>,
+	at: int,
 
-	operator fn next(self) -> bool
+	operator fn next(self) -> ?*T
 	{
 		self.at = self.at + 1;
-		return self.at < 2;
-	}
-
-	operator fn value(self) -> lent *T
-	{
+		if self.at >= 2 {
+			return none;
+		}
 		return &self.list.items[self.at];
 	}
 }

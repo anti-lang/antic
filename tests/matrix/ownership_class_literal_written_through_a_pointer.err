@@ -1,0 +1,1 @@
+ownership_class_literal_written_through_a_pointer.anti:10:7: error: a class value is made in a `let`, a field, an element or by `alloc`

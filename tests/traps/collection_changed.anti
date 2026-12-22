@@ -19,7 +19,7 @@ class Source
 
 fn main() -> int
 {
-	let pair = List<int>.new();
+	let pair = List<int> { };
 	let source = Source { };
 	source.fill(&pair);
 	for n in pair {

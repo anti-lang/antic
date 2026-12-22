@@ -1,23 +1,5 @@
 //! A call of each runtime function whose declaration carries memory effects:
-//! `==`, `<` and `hash` on a `str` and `to_slice`. Only the `dup` of a class
-//! copies an owned buffer, and its tables would fill the text, so
-//! `anti_rt_copy_buffer` is left to the unit test of the classes.
-
-struct Count
-{
-	at: int,
-
-	operator fn next(self) -> bool
-	{
-		self.at = self.at + 1;
-		return self.at <= 3;
-	}
-
-	operator fn value(self) -> int
-	{
-		return self.at;
-	}
-}
+//! `==`, `<` and `hash` on a `str`.
 
 fn texts(a: str, b: str) -> u64
 {
@@ -25,9 +7,4 @@ fn texts(a: str, b: str) -> u64
 		return 1;
 	}
 	return a.hash();
-}
-
-fn collect() -> []int
-{
-	return Count { at: 0 }.to_slice();
 }

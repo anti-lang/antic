@@ -21,7 +21,7 @@ class Empty inherits mem.Allocator
 fn main() -> int
 {
 	let empty = Empty { };
-	let b = text.Builder.new();
+	let b = text.Builder { };
 	b.append("pear");
 	let t = b.take_in(&empty);
 	empty.free(t.ptr);

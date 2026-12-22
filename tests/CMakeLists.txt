@@ -642,7 +642,7 @@ target_link_libraries(rt_oom_tests PRIVATE Threads::Threads ${CMAKE_DL_LIBS})
 add_test(NAME unit_rt_oom
     COMMAND "${CMAKE_COMMAND}"
         "-DPROGRAM=$<TARGET_FILE:rt_oom_tests>"
-        "-DCASES=take,append,fill,append_count,fill_count,copy_buffer,dup,elements,elements_count,start"
+        "-DCASES=take,append,fill,append_count,fill_count,elements,elements_count,start"
         "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/rt-oom"
         -P "${ANTIC_RUNNERS}/run_rt_oom.cmake")
 # T139. The listing of anti.fs when the C library refuses its memory.
@@ -821,11 +821,8 @@ antic_program_test(program_walk_forms_dev
     OPTIONS "--dev"
     WORK "${CMAKE_CURRENT_BINARY_DIR}/programs-dev")
 # The default hash in dev mode, which writes it in each module apart, and
-# the patterns of `for`.
-foreach(name IN ITEMS hash_default for_patterns lent_tuples
-        owning_values temporaries owning_destruct
-        statement_temps literal_moves generic_moves caller_params
-        owning_locals owned_buffers)
+# the patterns of `for`. The teardown of what an `own` field holds.
+foreach(name IN ITEMS hash_default for_patterns delete_owned)
     antic_program_test(program_${name}_dev
         "${CMAKE_CURRENT_SOURCE_DIR}/programs/${name}.anti"
         OPTIONS "--dev"
@@ -840,13 +837,10 @@ antic_program_test(program_hash_builtin_dev
 # prints what the release build of the same program prints.
 foreach(name IN ITEMS generic_copies generic_hooks generic_may_fail
         generic_fn_args walk_generic
-        hash_generic generic_static walk_owned_parts dropped_failing
-        handler_exit_temps)
+        hash_generic generic_static)
     set(dev "")
     if(name STREQUAL "generic_may_fail" OR name STREQUAL "generic_fn_args" OR
-       name STREQUAL "walk_generic" OR name STREQUAL "hash_generic" OR
-       name STREQUAL "walk_owned_parts" OR name STREQUAL "dropped_failing" OR
-       name STREQUAL "handler_exit_temps")
+       name STREQUAL "walk_generic" OR name STREQUAL "hash_generic")
         set(dev lang)
     endif()
     antic_program_test(program_${name}_dev
@@ -1075,17 +1069,6 @@ set_tests_properties(program_args PROPERTIES
 set_tests_properties(program_nullable PROPERTIES
     ENVIRONMENT "ANTI_TEST_NULLABLE=set from C")
 
-# macOS malloc fills fresh memory with 0xaa under MallocScribble, so an
-# element of `alloc(T, n)` in tests/programs/alloc_owning.anti that the
-# compiler failed to zero holds a table there, as the heap of the Linux VM
-# gave it one. Other systems ignore the variable.
-set_tests_properties(program_alloc_owning PROPERTIES
-    ENVIRONMENT "MallocScribble=1")
-if(ANTIC_EMULATED_TARGET)
-    set_tests_properties(program_alloc_owning_${ANTIC_EMULATED_TARGET}
-        PROPERTIES ENVIRONMENT "MallocScribble=1")
-endif()
-
 # A step that reads as negative walks tests/programs/by_unsigned.anti in
 # a loop without end, and the timeout reports it.
 set_tests_properties(program_by_unsigned PROPERTIES TIMEOUT 60)
@@ -1313,18 +1296,11 @@ add_test(NAME std_stale_files
         "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/std-stale-files"
         -P "${ANTIC_RUNNERS}/run_std_stale_files.cmake")
 
-# The parts every collection shares in dev mode. The copies of the
+# The collections in dev mode. The copies of the
 # generics of anti.collection come from its library file into the module
 # of the program, and the link names an object of each module it imports.
 set(collection_dev lang mem text collection)
-antic_program_test(std_collection_parts_dev
-    "${CMAKE_CURRENT_SOURCE_DIR}/std/collection_parts.anti"
-    OPTIONS "--dev"
-    DEV ${collection_dev}
-    WORK "${CMAKE_CURRENT_BINARY_DIR}/std-dev")
-
-# The list in dev mode, and copies of collections that fields of the program
-# reach.
+# The list in dev mode, and collections that fields of the program hold.
 foreach(name IN ITEMS list fields)
     antic_program_test(std_collection_${name}_dev
         "${CMAKE_CURRENT_SOURCE_DIR}/std/collection_${name}.anti"
@@ -1341,8 +1317,8 @@ foreach(name IN ITEMS map map_key_kinds map_tuple set map_growth)
         DEV ${collection_dev}
         WORK "${CMAKE_CURRENT_BINARY_DIR}/std-dev")
 endforeach()
-# The copy and the identity of every collection in dev mode.
-foreach(name IN ITEMS dup identity)
+# The identity of every collection in dev mode.
+foreach(name IN ITEMS identity)
     antic_program_test(std_collection_${name}_dev
         "${CMAKE_CURRENT_SOURCE_DIR}/std/collection_${name}.anti"
         OPTIONS "--dev"
@@ -1768,15 +1744,12 @@ antic_check_test(slice_range_negative "out of bounds"
     "slice_range_negative\\.anti:[0-9]+: .*out of bounds"
     ON)
 antic_check_test(walk_changed "was changed while"
-    "walk_changed\\.anti:68: `bag` was changed while `for` walked it: changed at walk_changed\\.anti:70"
+    "walk_changed\\.anti:66: `bag` was changed while `for` walked it: changed at walk_changed\\.anti:68"
     ON DEV lang)
 # A change whose place was never written names the loop alone.
 antic_check_test(walk_changed_unplaced "was changed while"
-    "walk_changed_unplaced\\.anti:63: `bag` was changed while `for` walked it\n"
+    "walk_changed_unplaced\\.anti:61: `bag` was changed while `for` walked it\n"
     ON DEV lang)
-antic_check_test(collection_changed "was changed while"
-    "collection_changed\\.anti:25: `pair` was changed while `for` walked it: changed at collection_changed\\.anti:27"
-    ON DEV lang mem text collection)
 antic_check_test(list_changed "was changed while"
     "list_changed\\.anti:12: `people` was changed while `for` walked it: changed at list_changed\\.anti:14"
     ON DEV lang mem text collection)
@@ -1788,20 +1761,6 @@ antic_check_test(map_changed "was changed while"
     ON DEV lang mem text collection)
 antic_check_test(set_changed "was changed while"
     "set_changed\\.anti:12: `seen` was changed while `for` walked it: changed at set_changed\\.anti:13"
-    ON DEV lang mem text collection)
-# M304: `reserve` and `shrink` move the room a walk holds, and each
-# counts the move as a change of the collection.
-antic_check_test(list_reserve_changed "was changed while"
-    "list_reserve_changed\\.anti:14: `xs` was changed while `for` walked it: changed at list_reserve_changed\\.anti:16"
-    ON DEV lang mem text collection)
-antic_check_test(list_shrink_changed "was changed while"
-    "list_shrink_changed\\.anti:14: `xs` was changed while `for` walked it: changed at list_shrink_changed\\.anti:16"
-    ON DEV lang mem text collection)
-antic_check_test(map_reserve_changed "was changed while"
-    "map_reserve_changed\\.anti:14: `ages` was changed while `for` walked it: changed at map_reserve_changed\\.anti:16"
-    ON DEV lang mem text collection)
-antic_check_test(map_shrink_changed "was changed while"
-    "map_shrink_changed\\.anti:14: `ages` was changed while `for` walked it: changed at map_shrink_changed\\.anti:16"
     ON DEV lang mem text collection)
 add_test(NAME checks_override
     COMMAND "${CMAKE_COMMAND}"
@@ -1852,16 +1811,6 @@ add_test(NAME trap_table
         "-DSOURCE=${CMAKE_CURRENT_SOURCE_DIR}/traps/table.anti"
         "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/traps"
         -P "${ANTIC_RUNNERS}/run_trap_table.cmake")
-# The copy of a holder whose inline part has a zero table, in a test of its
-# own so the two halves run side by side.
-add_test(NAME trap_table_copy
-    COMMAND "${CMAKE_COMMAND}"
-        ${ANTIC_AND_RUNTIME}
-        "-DSOURCE=${CMAKE_CURRENT_SOURCE_DIR}/traps/table_copy.anti"
-        "-DCOPY=ON"
-        "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/traps"
-        -P "${ANTIC_RUNNERS}/run_trap_table.cmake")
-
 # The programs of tests/traps that stop with the message of <name>.err.
 # alloc_literal and alloc_construct: out of memory is fatal for
 # `alloc T { }` and `alloc T(args)`, which stop with the failure routine
@@ -1888,10 +1837,8 @@ add_test(NAME trap_table_copy
 # that `take_in` makes, the text of an error and the names of a trace stop
 # the program when they find no memory, by decision 4 of "Decisions of
 # 2026-10-11".
-# The room_ programs: a collection asked for room whose size no `int`
-# holds stops the program as memory that runs out, finding S316, in a
-# product, a sum and a doubling of the room of each collection.
-# room_error_kept: the copy of a text of the largest `int` stops it as well.
+# room_error_kept: the copy of a text of the largest `int` stops the
+# program as memory that runs out, finding S316.
 foreach(name IN ITEMS alloc_literal alloc_construct
         pattern_limit pattern_limit_without_its_text
         pattern_group_count pattern_patch_into
@@ -1901,25 +1848,11 @@ foreach(name IN ITEMS alloc_literal alloc_construct
         pattern_template pattern_group_bytes pattern_group_below_zero
         pattern_group_name_long
         take_in_refused error_text_refused
-        trace_names_refused room_list room_list_reserve room_map
-        room_map_buckets room_map_reserve room_error_kept)
+        trace_names_refused room_error_kept)
     add_test(NAME trap_${name}
         COMMAND "${CMAKE_COMMAND}"
             ${ANTIC_AND_RUNTIME}
             "-DSOURCE=${CMAKE_CURRENT_SOURCE_DIR}/traps/${name}.anti"
-            "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/traps"
-            -P "${ANTIC_RUNNERS}/run_trap.cmake")
-endforeach()
-# The place_ programs: a closure that `update_all` runs clears the
-# collection it walks, and the place of the walk after it holds no element.
-# The check of the place stops the program with `Error.fatal`, finding
-# S315, for a list and for a map.
-foreach(name IN ITEMS place_list_changed_in_update place_map_changed_in_update)
-    add_test(NAME trap_${name}
-        COMMAND "${CMAKE_COMMAND}"
-            ${ANTIC_AND_RUNTIME}
-            "-DSOURCE=${CMAKE_CURRENT_SOURCE_DIR}/traps/${name}.anti"
-            "-DSTATUS=1"
             "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/traps"
             -P "${ANTIC_RUNNERS}/run_trap.cmake")
 endforeach()
@@ -3765,7 +3698,7 @@ endforeach()
 # holds the function at another slot is refused as well. The later file of
 # `counter` adds a function before `Mover.bump` and one before `Source.get`.
 foreach(case
-        "modules_later_file_with_a_function_at_another_slot|moved_user|com\\.example\\.counter\\.Mover\\.bump|6|7"
+        "modules_later_file_with_a_function_at_another_slot|moved_user|com\\.example\\.counter\\.Mover\\.bump|5|6"
         "modules_later_file_with_a_function_of_an_interface_at_another_slot|reach_user|com\\.example\\.counter\\.Source\\.get|2|3")
     string(REPLACE "|" ";" parts "${case}")
     list(GET parts 0 name)
@@ -3787,7 +3720,7 @@ endforeach()
 # file of `counter`. The later file moves a function of `Mover` to the next
 # slot, adds one at the end of `Grower` and one before `get` of `Source`.
 foreach(case
-        "modules_later_file_with_a_function_of_a_base_at_another_slot|pusher_user|Pusher|with `com\\.example\\.counter\\.Mover\\.bump` at slot 6, and the library holds it at slot 7"
+        "modules_later_file_with_a_function_of_a_base_at_another_slot|pusher_user|Pusher|with `com\\.example\\.counter\\.Mover\\.bump` at slot 5, and the library holds it at slot 6"
         "modules_later_file_with_a_new_function_of_an_implemented_interface|filler_user|Filler|without `com\\.example\\.counter\\.Source\\.first`, and the library holds it at slot 2")
     string(REPLACE "|" ";" parts "${case}")
     list(GET parts 0 name)
@@ -3826,7 +3759,7 @@ foreach(case
 endforeach()
 add_expect_test(error_modules_later_file_with_a_new_function_of_a_base STATUS 1
     DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/errors"
-    PATTERN "grower_user\\.antl fills the table of `com\\.example\\.grower_user\\.Bigger` without `com\\.example\\.counter\\.Grower\\.more`, and the library holds it at slot 7"
+    PATTERN "grower_user\\.antl fills the table of `com\\.example\\.grower_user\\.Bigger` without `com\\.example\\.counter\\.Grower\\.more`, and the library holds it at slot 6"
     COMMAND "$<TARGET_FILE:antic>" -S -I "${LIBS}/stale"
             --runtime "${ANTIC_RUNTIME_DIR}"
             -o "${CMAKE_CURRENT_BINARY_DIR}/modules_later_file_with_a_new_function_of_a_base.s"
@@ -3853,7 +3786,7 @@ foreach(case
     list(GET parts 1 user)
     add_expect_test(error_${name} STATUS 1
         DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/errors"
-        PATTERN "${user}\\.antl fills the table of `com\\.example\\.counter\\.Bag<int>` with `com\\.example\\.counter\\.Bag\\.get` at slot 6, and the library holds it at slot 7"
+        PATTERN "${user}\\.antl fills the table of `com\\.example\\.counter\\.Bag<int>` with `com\\.example\\.counter\\.Bag\\.get` at slot 5, and the library holds it at slot 6"
         COMMAND "$<TARGET_FILE:antic>" -S -I "${LIBS}/stale"
                 --runtime "${ANTIC_RUNTIME_DIR}"
                 -o "${CMAKE_CURRENT_BINARY_DIR}/${name}.s" ${name}.anti)
@@ -4110,32 +4043,6 @@ add_expect_test(error_closures_modules STATUS 1
             -o "${CMAKE_CURRENT_BINARY_DIR}/closures_modules.s" closures_modules.anti)
 set_tests_properties(error_closures_modules PROPERTIES
     FIXTURES_REQUIRED walk_antl)
-
-# The `own` parameters of a library reach the importer through the library
-# file.
-file(MAKE_DIRECTORY "${LIBS}/owned/com/example")
-add_test(NAME antl_parts
-    COMMAND antic -c -I "${MODULES}/owned"
-            -o "${LIBS}/owned/com/example/parts.antl"
-            "${MODULES}/owned/com/example/parts.anti")
-set_tests_properties(antl_parts PROPERTIES FIXTURES_SETUP parts_antl)
-add_expect_test(error_own_modules STATUS 1
-    DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/errors"
-    EXPECTED "${CMAKE_CURRENT_SOURCE_DIR}/errors/own_modules.err"
-    COMMAND "$<TARGET_FILE:antic>" -S -I "${LIBS}/owned"
-            -o "${CMAKE_CURRENT_BINARY_DIR}/own_modules.s" own_modules.anti)
-set_tests_properties(error_own_modules PROPERTIES
-    FIXTURES_REQUIRED parts_antl)
-# A function of the library whose `own` parameter needs a teardown is no
-# function value, by "Answers of 2026-11-13" in docs/decisions.md.
-add_expect_test(error_modules_own_parameter_function_value STATUS 1
-    DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/errors"
-    EXPECTED "${CMAKE_CURRENT_SOURCE_DIR}/errors/modules_own_parameter_function_value.err"
-    COMMAND "$<TARGET_FILE:antic>" -S -I "${LIBS}/owned"
-            -o "${CMAKE_CURRENT_BINARY_DIR}/modules_own_parameter_function_value.s"
-            modules_own_parameter_function_value.anti)
-set_tests_properties(error_modules_own_parameter_function_value PROPERTIES
-    FIXTURES_REQUIRED parts_antl)
 
 # The private fields and functions of a library's classes stay closed to
 # the operators and functions of the importer.
@@ -4698,26 +4605,17 @@ foreach(case "layout|-S,--target,linux-x86_64,-o,${LISTINGS}/layout.s,layout.ant
         "loops|-S,-o,${LISTINGS}/loops.s,loops.anti"
         "loop_name|-S,-o,${LISTINGS}/loop_name.s,loop_name.anti"
         "errors|-S,--runtime,${ANTIC_RUNTIME_DIR},-o,${LISTINGS}/errors.s,errors.anti"
-        "own_copy|-S,--runtime,${ANTIC_RUNTIME_DIR},-o,${LISTINGS}/own_copy.s,own_copy.anti"
+        "class_copy|-S,--runtime,${ANTIC_RUNTIME_DIR},-o,${LISTINGS}/class_copy.s,class_copy.anti"
         "inline_required|-S,--runtime,${ANTIC_RUNTIME_DIR},-o,${LISTINGS}/inline_required.s,inline_required.anti"
         "construct_sets|-S,--runtime,${ANTIC_RUNTIME_DIR},-o,${LISTINGS}/construct_sets.s,construct_sets.anti"
         "construct_forms|-S,--runtime,${ANTIC_RUNTIME_DIR},-o,${LISTINGS}/construct_forms.s,construct_forms.anti"
         "construct_unknown|-S,--runtime,${ANTIC_RUNTIME_DIR},-o,${LISTINGS}/construct_unknown.s,construct_unknown.anti"
         "failing|-S,--runtime,${ANTIC_RUNTIME_DIR},-o,${LISTINGS}/failing.s,failing.anti"
-        "own_moves|-S,--runtime,${ANTIC_RUNTIME_DIR},-o,${LISTINGS}/own_moves.s,own_moves.anti"
-        "own_params|-S,--runtime,${ANTIC_RUNTIME_DIR},-o,${LISTINGS}/own_params.s,own_params.anti"
-        "if_let_moves|-S,-o,${LISTINGS}/if_let_moves.s,if_let_moves.anti"
-        "owning_destruct|-S,-o,${LISTINGS}/owning_destruct.s,owning_destruct.anti"
-        "literal_moves|-S,-o,${LISTINGS}/literal_moves.s,literal_moves.anti"
-        "caller_params|-S,-o,${LISTINGS}/caller_params.s,caller_params.anti"
         "deref_new|-S,-o,${LISTINGS}/deref_new.s,deref_new.anti"
         "collection_copy|-S,--runtime,${ANTIC_RUNTIME_DIR},-o,${LISTINGS}/collection_copy.s,collection_copy.anti"
         "collection_objects|-S,--runtime,${ANTIC_RUNTIME_DIR},-o,${LISTINGS}/collection_objects.s,collection_objects.anti"
         "for_patterns|-S,-o,${LISTINGS}/for_patterns.s,for_patterns.anti"
-        "owning_values|-S,-o,${LISTINGS}/owning_values.s,owning_values.anti"
-        "lent_tuples|-S,-o,${LISTINGS}/lent_tuples.s,lent_tuples.anti"
         "walk_copy|-S,-o,${LISTINGS}/walk_copy.s,walk_copy.anti"
-        "walk_lent|-S,-o,${LISTINGS}/walk_lent.s,walk_lent.anti"
         "fn_may_fail|-S,--runtime,${ANTIC_RUNTIME_DIR},-o,${LISTINGS}/fn_may_fail.s,fn_may_fail.anti"
         "concrete_signature|-S,--runtime,${ANTIC_RUNTIME_DIR},-o,${LISTINGS}/concrete_signature.s,concrete_signature.anti"
         "refused_base_uses|-S,-o,${LISTINGS}/refused_base_uses.s,refused_base_uses.anti"
@@ -4774,7 +4672,7 @@ foreach(case "layout|-S,--target,linux-x86_64,-o,${LISTINGS}/layout.s,layout.ant
         "overloads|--front-end,overloads.anti"
         "hook_signatures|-S,--runtime,${ANTIC_RUNTIME_DIR},-o,${LISTINGS}/hook_signatures.s,hook_signatures.anti"
         "direct_imports|--front-end,--runtime,${ANTIC_RUNTIME_DIR},direct_imports.anti"
-        "walk_interfaces|--front-end,--runtime,${ANTIC_RUNTIME_DIR},walk_interfaces.anti"
+        "generic_interfaces|--front-end,generic_interfaces.anti"
         "generic_copies|-S,-o,${LISTINGS}/generic_copies.s,generic_copies.anti"
         "copies_deep|-S,-o,${LISTINGS}/copies_deep.s,copies_deep.anti"
         "copies_deep_front_end|--front-end,copies_deep_front_end.anti"
@@ -4787,7 +4685,6 @@ foreach(case "layout|-S,--target,linux-x86_64,-o,${LISTINGS}/layout.s,layout.ant
         "enum_value_called|--front-end,enum_value_called.anti"
         "function_not_kept|--front-end,function_not_kept.anti"
         "iter_gives_no_iterator|--front-end,iter_gives_no_iterator.anti"
-        "lent_result_no_pointer|--front-end,lent_result_no_pointer.anti"
         "patch_argument_count|--front-end,patch_argument_count.anti"
         "patch_finds_an_int|--front-end,patch_finds_an_int.anti"
         "switch_refused_returns|--front-end,switch_refused_returns.anti"
@@ -4800,7 +4697,6 @@ foreach(case "layout|-S,--target,linux-x86_64,-o,${LISTINGS}/layout.s,layout.ant
         "class_members|--front-end,--runtime,${ANTIC_RUNTIME_DIR},class_members.anti"
         "call_forms|--front-end,--runtime,${ANTIC_RUNTIME_DIR},call_forms.anti"
         "generic_forms|--front-end,--runtime,${ANTIC_RUNTIME_DIR},generic_forms.anti"
-        "to_slice_may_be_none|--front-end,to_slice_may_be_none.anti"
         "static_function_named_on_a_value|--front-end,static_function_named_on_a_value.anti"
         "private_function_named_on_a_value|--front-end,private_function_named_on_a_value.anti"
         "generic_argument_none|--front-end,generic_argument_none.anti"
@@ -5470,8 +5366,7 @@ antic_dump_test(ast sides
     "${CMAKE_CURRENT_SOURCE_DIR}/dump/sides.ast"
     ARGS "${CMAKE_CURRENT_SOURCE_DIR}/dump/sides.anti")
 
-# The nodes the checker writes into the tree: an atomic read and write and
-# `to_slice`.
+# The nodes the checker writes into the tree: an atomic read and write.
 antic_dump_test(types checked_nodes
     "${CMAKE_CURRENT_SOURCE_DIR}/dump/checked_nodes.types"
     ARGS -I "${ANTIC_RUNTIME_DIR}/std"
@@ -5547,14 +5442,6 @@ add_test(NAME ir_tuple_out
         "-DANTIC=$<TARGET_FILE:antic>"
         "-DCOMMAND=--runtime,${ANTIC_RUNTIME_DIR},-I,${CMAKE_CURRENT_SOURCE_DIR}/clib,${CMAKE_CURRENT_SOURCE_DIR}/clib/com/example/tuples.anti"
         "-DLINE=export fn com.example.tuples.tuples_divide(%0: i64, %1: i64, %2: ptr nonnull deref(size_of (int, int))) -> ptr {"
-        -P "${ANTIC_RUNNERS}/run_ir_line.cmake")
-
-# An extern function that may free writes its effects without `nofree`.
-add_test(NAME ir_effects_may_free
-    COMMAND "${CMAKE_COMMAND}"
-        "-DANTIC=$<TARGET_FILE:antic>"
-        "-DCOMMAND=--runtime,${ANTIC_RUNTIME_DIR},${CMAKE_CURRENT_SOURCE_DIR}/dump/ir_marks.anti"
-        "-DLINE=extern fn anti_rt_grow(ptr, i64) -> ptr effects writes"
         -P "${ANTIC_RUNNERS}/run_ir_line.cmake")
 
 # The Windows unwind data of unwind.anti, decoded by llvm-readobj from the
@@ -5664,7 +5551,6 @@ set(DUMP "${CMAKE_CURRENT_SOURCE_DIR}/dump")
 # file under tests/dump and the other arguments of antic.
 foreach(case "types|symbolic||symbolic.types|${DUMP}/symbolic.anti"
         "types|symbolic_operators||symbolic_operators.types|${DUMP}/symbolic_operators.anti"
-        "types|lent_optional||lent_optional.types|${DUMP}/lent_optional.anti"
         "types|generics||generics.types|${DUMP}/generics.anti"
         "types|constraints||constraints.types|${DUMP}/constraints.anti"
         "ir|header_main||header/main.ir|${DUMP}/header/main.anti"
@@ -7949,13 +7835,12 @@ add_test(NAME std_out_of_memory
 
 # So is every failing function of the test programs. The functions the
 # listing skips write the form on purpose: construct_forms refuses it on
-# a `construct`, failing and error_values check that a function written
-# so is ordinary, whose error is a value, and catch_exits returns the
-# error of a handler as one, and catch_moves a wrap of it.
+# a `construct`, and failing and error_values check that a function written
+# so is ordinary, whose error is a value.
 add_test(NAME tests_may_fail_only
     COMMAND "${CMAKE_COMMAND}"
         "-DROOT=${CMAKE_CURRENT_SOURCE_DIR}"
-        "-DSKIP=errors/construct_forms.anti:construct,errors/failing.anti:by_hand,errors/failing.anti:fail_by_hand,programs/error_values.anti:stored,programs/error_values.anti:maybe,programs/error_values.anti:caught,programs/catch_exits.anti:passed,programs/catch_moves.anti:by_return"
+        "-DSKIP=errors/construct_forms.anti:construct,errors/failing.anti:by_hand,errors/failing.anti:fail_by_hand,programs/error_values.anti:stored,programs/error_values.anti:maybe,programs/error_values.anti:caught"
         -P "${ANTIC_RUNNERS}/run_may_fail_only.cmake")
 
 # A pin of tools/ is read through tools/pins.cmake alone, and

@@ -1,11 +1,10 @@
 //! [T-17] [T-18] A struct gets a default `==` and no default `<`. The default
 //! compares its fields in order, each with its own `==`, and stops at the first
 //! that differs. A field with `operator fn eq` goes through that function, a
-//! class value through the one of its class, a `str` by its bytes and a float
-//! by its value, so zero of either sign is one value and NaN equals nothing.
-//! Two values equal by the default have the same default hash. A generic takes
-//! the default where its constraints give `eq`, and a generic struct compares
-//! the fields of its argument.
+//! `str` by its bytes and a float by its value, so zero of either sign is one
+//! value and NaN equals nothing. Two values equal by the default have the same
+//! default hash. A generic takes the default where its constraints give `eq`,
+//! and a generic struct compares the fields of its argument.
 
 import anti.c;
 import anti.text;
@@ -58,12 +57,12 @@ class Counter
 	}
 }
 
-class Badge
+struct Badge
 {
-	pub number: int = 0,
-	pub note: int = 0,
+	number: int,
+	note: int,
 
-	operator fn eq(self, o: *Badge) -> bool
+	operator fn eq(self, o: Badge) -> bool
 	{
 		return self.number == o.number;
 	}
@@ -78,7 +77,6 @@ struct Entry
 {
 	at: Point,
 	name: Name,
-	counter: Counter,
 	badge: Badge,
 	weight: f64,
 	next: ?*Entry,
@@ -106,8 +104,8 @@ fn same<T: eq>(a: T, b: T) -> bool
 
 fn twins<T: eq>(a: T, b: T) -> bool
 {
-	let p = Pair<T> { first: dup(a), second: dup(b) };
-	let q = Pair<T> { first: dup(a), second: dup(a) };
+	let p = Pair<T> { first: a, second: b };
+	let q = Pair<T> { first: a, second: a };
 	return p == q;
 }
 
@@ -116,7 +114,6 @@ fn entry(name: str, x: int, number: int, weight: f64, level: u8,
 {
 	return Entry {
 		at: Point { x: x, y: 2 }, name: Name { text: name, seen: seen },
-		counter: Counter { count: 3, label: 4 },
 		badge: Badge { number: number, note: x }, weight: weight, next: none,
 		flags: 5, level: level
 	};
@@ -138,7 +135,7 @@ fn main() -> int
 	let c = Counter { count: 3, label: 4 };
 	let d = Counter { count: 3, label: 4 };
 	let e = Counter { count: 3, label: 5 };
-	printf("class %d %d %d\n".ptr, b(c == d), b(c == e), b(same(c, e)));
+	printf("class %d %d %d\n".ptr, b(c == d), b(c == e), b(same(&c, &c)));
 	let s = Badge { number: 7, note: 1 };
 	let t = Badge { number: 7, note: 2 };
 	printf("badge %d\n".ptr, b(s == t));

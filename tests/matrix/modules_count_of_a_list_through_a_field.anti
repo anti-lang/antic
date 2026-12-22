@@ -10,7 +10,7 @@ class Bag
 
 fn main() -> int
 {
-	let b = Bag { items: collection.List<int>.new() };
+	let b = Bag { items: collection.List<int> { } };
 	b.items.count = 4;
 	return 0;
 }

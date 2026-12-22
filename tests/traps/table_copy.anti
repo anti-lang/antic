@@ -31,7 +31,7 @@ fn broken() -> *Holder
    copy of its class. */
 fn twin<T>(x: T) -> T
 {
-	return dup(x);
+	return x;
 }
 
 fn main() -> int

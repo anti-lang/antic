@@ -1,8 +1,8 @@
 import anti.lang;
 
-class Needs
+struct Needs
 {
-	pub v: int,
+	v: int,
 }
 
 class Box

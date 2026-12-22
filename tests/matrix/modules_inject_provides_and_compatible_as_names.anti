@@ -66,9 +66,9 @@ class Derived inherits Base
 		return self.inject() + inner;
 	}
 
-	pub fn made() -> Derived
+	pub fn made() -> *Derived
 	{
-		let compatible = Derived { };
+		let compatible = alloc Derived { };
 		return compatible;
 	}
 }
@@ -142,8 +142,9 @@ fn caught()
 fn members()
 {
 	let d = Derived.made();
-	let b: *Base = &d;
+	let b: *Base = d;
 	line(f"member {d.inject()} {b.provides()} {b.compatible}");
+	delete(d);
 	let h = Holder { };
 	let s: *Speaker = &h;
 	line(f"interface {s.compatible()} {h.provides}");

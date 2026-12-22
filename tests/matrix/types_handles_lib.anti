@@ -130,7 +130,7 @@ pub struct Task<R>
 }
 
 /// A task of `value`.
-pub fn start<R>(own value: R) -> Task<R>
+pub fn start<R>(value: R) -> Task<R>
 {
 	let held = alloc Held<R> { value: value };
 	return Task<R> { handle: tasks.open(held as *byte, close_plain) };

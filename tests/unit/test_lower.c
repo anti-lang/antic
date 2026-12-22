@@ -144,12 +144,9 @@ static void allocates_zeroed_classes(void)
    docs/work-order-llvm-optimization.md. The store of a table pointer when
    an object is made and each load of it for dispatch or `as?` are marked
    !table, and each load of an entry of a table !entry. A function that may
-   give an object another table than the one it holds writes tables: `=`
-   through a pointer to a class, and a view by `as` of
-   memory as class values or of class values as other memory. A struct
-   holds its class values at their own class, and a conversion between two
-   classes keeps the object. A union that holds a class value is the
-   concern of the pass over the whole program. */
+   give an object another table than the one it holds writes tables: a view
+   by `as` of memory as class values or of class values as other memory. A
+   conversion between two classes keeps the object. */
 static void marks_table_accesses(void)
 {
     static const char source[] =
@@ -157,13 +154,9 @@ static void marks_table_accesses(void)
         " pub fn area(self) -> int { return self.n; } }\n"
         "class Circle inherits Shape {"
         " concrete fn area(self) -> int { return 2; } }\n"
-        "struct Holder { s: Shape }\n"
         "fn make() -> *Shape { return alloc Circle { }; }\n"
         "fn call(s: *Shape) -> int { return s.area(); }\n"
         "fn test(s: *Shape) -> bool { return s as? *Circle != none; }\n"
-        "fn reset(p: *Shape) { *p = Shape { }; }\n"
-        "fn reset_at(p: *Shape) { p[0] = Shape { }; }\n"
-        "fn hold(h: *Holder) { *h = Holder { s: Shape { } }; }\n"
         "fn view(b: *byte) -> *Shape { return b as *Shape; }\n"
         "fn bytes(s: *Shape) -> *byte { return s as *byte; }\n"
         "fn up(c: *Circle) -> *Shape { return c as *Shape; }\n"
@@ -176,11 +169,8 @@ static void marks_table_accesses(void)
     CHECK(body_holds(source, "main.test", " !entry\n"));
     CHECK(!body_holds(source, "main.make", "writes tables"));
     CHECK(!body_holds(source, "main.call", "writes tables"));
-    CHECK(body_holds(source, "main.reset", ") writes tables {"));
-    CHECK(body_holds(source, "main.reset_at", ") writes tables {"));
     CHECK(body_holds(source, "main.view", " writes tables {"));
     CHECK(body_holds(source, "main.bytes", " writes tables {"));
-    CHECK(!body_holds(source, "main.hold", "writes tables"));
     CHECK(!body_holds(source, "main.up", "writes tables"));
     CHECK(!body_holds(source, "main.down", "writes tables"));
 }
@@ -188,22 +178,18 @@ static void marks_table_accesses(void)
 /* The facts of "Parameters and results" in
    docs/work-order-llvm-optimization.md. A `*T` parameter is nonnull and
    dereferenceable for the size of T, `self` among them, and a `?*T` is
-   neither. An `own` pointer is own. A result of 8 or 16 bits extends by
-   its signedness. allocates
-   marks the three runtime functions that give fresh memory. */
+   neither. A result of 8 or 16 bits extends by its signedness. allocates
+   marks the runtime function that gives fresh memory. */
 static void fills_param_facts(void)
 {
     static const char source[] =
         "struct Point { x: int, y: int }\n"
         "class Node { pub n: int = 0,"
         " pub fn get(self) -> int { return self.n; } }\n"
-        "fn take(p: *Point, q: ?*Point, own n: *Node, b: i8, c: bool)"
+        "fn take(p: *Point, q: ?*Point, n: *Node, b: i8, c: bool)"
         " -> i8 { return b; }\n"
         "fn wide(x: u16) -> u16 { return x; }\n"
         "fn plain(x: int) -> int { return x; }\n"
-        "class Holder { pub own n: ?*Node = none }\n"
-        "fn copy<T>(x: T) -> T { return dup(x); }\n"
-        "fn twin(h: Holder) { let c = copy(h); }\n"
         "extern fn anti_rt_mem_alloc(size: int, align: int) -> ?*byte;\n"
         "fn raw() -> ?*byte { return anti_rt_mem_alloc(8, 8); }\n";
     struct lowered l;
@@ -211,7 +197,7 @@ static void fills_param_facts(void)
 
     CHECK(body_holds(source, "main.take",
                      "(%0: ptr nonnull deref(size_of main.Point), %1: ptr, "
-                     "%2: ptr nonnull deref(size_of main.Node) own, "
+                     "%2: ptr nonnull deref(size_of main.Node), "
                      "%3: i8 signext, %4: i8 zeroext) -> i8 signext {"));
     CHECK(body_holds(source, "main.wide",
                      "(%0: i16 zeroext) -> i16 zeroext {"));
@@ -220,8 +206,6 @@ static void fills_param_facts(void)
                      "(%0: ptr nonnull deref(size_of main.Node)) -> i64 {"));
     lowered_run(&l, source);
     CHECK(l.ok);
-    f = function_named(&l.ir, "anti_rt_dup");
-    CHECK(f != NULL && f->allocates);
     f = function_named(&l.ir, "anti_rt_mem_alloc");
     CHECK(f != NULL && f->allocates);
     f = function_named(&l.ir, "malloc");
@@ -532,7 +516,7 @@ static void records_classes(void)
         CHECK(call->c.kind == IR_GLOBAL);
         CHECK_STR(global_name(&l.ir, call->c.as.index),
                   "Shape.descriptor:written");
-        CHECK(call->field == 6);
+        CHECK(call->field == 5);
     }
     lowered_release(&l);
 }
@@ -587,12 +571,12 @@ static void check_field_records(const struct ir_module *m,
     }
 }
 
-/* DESIGN: the five functions of anti.lang.Object take the entries after
+/* DESIGN: the four functions of anti.lang.Object take the entries after
    the descriptor in the table of every class, in the order of enum
    anti_entry in src/rt/object.h. The runtime reads an entry there, so this
    test pins the order and the place of each against the table the
-   compiler writes. The compiler writes the teardown and the copy of a class that replaces none, and the runtime holds the rest.
-   The functions of the class follow. */
+   compiler writes. The compiler writes the teardown, and the runtime
+   holds the rest. The functions of the class follow. */
 static void records_root_entries(void)
 {
     static const char *const names[ANTI_ENTRY_COUNT + 1] = {
@@ -600,7 +584,6 @@ static void records_root_entries(void)
         [ANTI_ENTRY_TO_TEXT] = "anti_lang_Object_to_text",
         [ANTI_ENTRY_SERIALIZE] = "anti_lang_Object_serialize",
         [ANTI_ENTRY_DESTRUCT] = "Cell.destroy",
-        [ANTI_ENTRY_COPY] = "Cell.copy",
         [ANTI_ENTRY_COUNT] = "Cell.get"
     };
     struct lowered l;
@@ -937,12 +920,6 @@ struct rt_effects_row {
 static const struct rt_effects_row rt_effects_rows[] = {
     /* memcmp over the two runs the arguments point to. */
     {"anti_rt_compare_bytes", IR_EFFECTS_READS_ARGS, RT_SETTLED},
-    /* malloc and memcpy from the argument. malloc is not nosync, and the
-       program ends when it fails. */
-    {"anti_rt_copy_buffer", IR_EFFECTS_WRITES_ARGS, IR_NOFREE},
-    /* realloc of the argument, which frees it, and the end of the program
-       when it fails. */
-    {"anti_rt_grow", IR_EFFECTS_WRITES_ARGS, 0},
     /* memcpy from the argument into words of its own. */
     {"anti_rt_hash_bytes", IR_EFFECTS_READS_ARGS, RT_SETTLED},
     /* memcmp over the two runs the arguments point to. */

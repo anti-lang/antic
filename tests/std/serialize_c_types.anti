@@ -28,10 +28,10 @@ fn main() -> int
 {
 	let k = alloc Wide { l: -5, u: 7, w: 66, c: 'q', h: -300 };
 	show(k);
-	let b = text.Builder.new();
+	let b = text.Builder { };
 	k.serialize(&b);
 	io.println(b.text());
-	let arena = mem.ArenaAllocator.new(mem.LibcAllocator.shared(), 1024);
+	let arena = mem.ArenaAllocator(mem.LibcAllocator.shared(), 1024);
 	let back: ?*Object = Object.deserialize(b.text(), &arena);
 	let read = back as? *Wide else {
 		return 2;

@@ -1,0 +1,1 @@
+ownership_own_on_a_field_of_a_struct.anti:11:2: error: `own` stands on a field of a class

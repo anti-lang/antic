@@ -18,11 +18,9 @@ pub class Random
 	/// A generator seeded with `seed`.
 	///
 	/// One seed gives one sequence, on every target and in every build.
-	pub fn new(seed: u64) -> Random
+	fn construct(self, seed: u64)
 	{
-		let r = Random { };
-		r.reseed(seed);
-		return r;
+		self.reseed(seed);
 	}
 
 	/// Start the sequence again from `seed`.

@@ -15,9 +15,9 @@ union Bits
 
 fn main() -> int
 {
-	let arrays = List<[2]Bits>.new();
+	let arrays = List<[2]Bits> { };
 	arrays.push([Bits { i: 1 }, Bits { i: 2 }]);
-	let out = text.Builder.new();
+	let out = text.Builder { };
 	arrays.serialize(&out);
 	io.println(out.text());
 	return 0;

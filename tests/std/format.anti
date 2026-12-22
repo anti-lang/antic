@@ -6,7 +6,7 @@ import anti.text;
 
 fn main() -> int
 {
-	let b = text.Builder.new();
+	let b = text.Builder { };
 	b.append_int(-255);
 	b.append_byte(0x20);
 	b.append_int(255, 16, true, 6, text.Align.Right, true);

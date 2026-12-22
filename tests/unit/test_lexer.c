@@ -461,14 +461,15 @@ void test_lexer(void)
     /* The words of v1 that a later step removes with their forms. */
     {
         static const enum token_kind k[] = {
-            TOKEN_DESTROY, TOKEN_DUP, TOKEN_FREE, TOKEN_HERE};
-        kinds("destroy dup free here", k, sizeof k / sizeof k[0]);
+            TOKEN_FREE, TOKEN_HERE};
+        kinds("free here", k, sizeof k / sizeof k[0]);
     }
     /* Identifiers: the contextual words of L-11, the type names of L-12 and
        words that earlier versions reserved. */
     names("align allow by fatal framework keep link may never operator own "
           "packed super worker",
           14);
+    names("dup destroy", 2);
     names("bool byte char f32 f64 i8 i16 i32 i64 int str u8 u16 u32 u64", 15);
     names("constraint is type", 3);
     names("thread float uint c_int use singleton internal protected r b br _ "

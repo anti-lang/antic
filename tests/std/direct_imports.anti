@@ -3,7 +3,7 @@
 //! and a function that may fail, which `try` forwards. Each module stays
 //! reachable by its name, and `f"..."` finds `anti.text` through it. A generic
 //! class takes its type arguments by its listed name and by the name of its
-//! module, `collection.Map<str, bool>.new()`.
+//! module, `collection.Map<str, bool> { }`.
 import anti.collection.{Map};
 import anti.io.{println};
 import anti.lang;
@@ -19,7 +19,7 @@ fn sum(a: str, b: str) -> int may fail
 
 fn main() -> int
 {
-	let b = Builder.new();
+	let b = Builder { };
 	b.append("left");
 	b.append_text("x", 3, Align.Right);
 	println(b.text());
@@ -31,11 +31,11 @@ fn main() -> int
 		return 2;
 	};
 	io.println(f"{n}");
-	let ages = Map<str, int>.new();
+	let ages = Map<str, int> { };
 	ages.set("Ann", 41);
-	let seen = collection.Map<str, bool>.new();
+	let seen = collection.Map<str, bool> { };
 	seen.set("Ann", true);
-	if ages.count + seen.count != 2 {
+	if ages.len() + seen.len() != 2 {
 		return 3;
 	}
 	return 0;

@@ -16,7 +16,7 @@ pub class Chain<T>
 	own head: ?*Node<T> = none,
 
 	/// Put `value` in front of the first node.
-	pub fn push_front(self, own value: T)
+	pub fn push_front(self, value: T)
 	{
 		let n = alloc Node<T> { value: value };
 		n.next = self.head;

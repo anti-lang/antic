@@ -27,7 +27,7 @@ fn main() -> int
 {
 	let n = Note { s: "note" };
 	let count = n.byte_count();
-	let b = Builder.new();
+	let b = Builder { };
 	let a = Align.Left;
 	return slice();
 }

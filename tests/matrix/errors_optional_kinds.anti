@@ -48,11 +48,6 @@ class Tag inherits Named
 	}
 }
 
-class Plain
-{
-	pub n: int = 0,
-}
-
 fn twice(n: int) -> int
 {
 	return n * 2;
@@ -889,7 +884,7 @@ fn seen_enum(k: int, a: Level, b: Level)
 
 // A `may fail` after a function type belongs to that type, so a function that
 // may fail names a result that cannot through its type parameter.
-fn opt_function<F>(k: int, own v: F) -> ?F may fail
+fn opt_function<F>(k: int, v: F) -> ?F may fail
 {
 	if k == 0 {
 		fail "no function value";
@@ -952,39 +947,6 @@ fn seen_failing(k: int, keep a: fn(int) -> int may fail, keep b: fn(int) -> int 
 	};
 	second = (result_of(w) as c.int) as int;
 	printf("may-fail function value %d: %d %d\n".ptr, k as c.int, first as c.int,
-		second as c.int);
-}
-
-fn opt_class(k: int, v: Plain) -> ?Plain may fail
-{
-	if k == 0 {
-		fail "no class";
-	}
-	if k == 1 {
-		return none;
-	}
-	return v;
-}
-
-fn seen_class(k: int, a: Plain, b: Plain)
-{
-	let o = opt_class(k, a) catch {
-		yield b;
-	};
-	let first = -99;
-	if let v = o {
-		first = (v.n as c.int) as int;
-	}
-	let second = -99;
-	let p = opt_class(k, a) catch {
-		yield none;
-	};
-	let w = p else {
-		printf("class %d: %d none\n".ptr, k as c.int, first as c.int);
-		return;
-	};
-	second = (w.n as c.int) as int;
-	printf("class %d: %d %d\n".ptr, k as c.int, first as c.int,
 		second as c.int);
 }
 
@@ -1106,9 +1068,6 @@ fn main() -> int
 	seen_failing(0, failing, passing);
 	seen_failing(1, failing, passing);
 	seen_failing(2, failing, passing);
-	seen_class(0, Plain { n: 11 }, Plain { n: 12 });
-	seen_class(1, Plain { n: 11 }, Plain { n: 12 });
-	seen_class(2, Plain { n: 11 }, Plain { n: 12 });
 	seen_interface(0, tag_a, tag_b);
 	seen_interface(1, tag_a, tag_b);
 	seen_interface(2, tag_a, tag_b);

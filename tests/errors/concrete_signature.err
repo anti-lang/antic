@@ -1,13 +1,11 @@
-concrete_signature.anti:40:30: error: `k` of `concrete fn scaled` has type `i32`, and `Shape.scaled` takes `int`
-concrete_signature.anti:45:25: error: `p` of `concrete fn take` is not `own`, and `Shape.take` takes it as `own`
-concrete_signature.anti:49:29: error: `p` of `concrete fn keep` is `own`, and `Shape.keep` does not take it as `own`
-concrete_signature.anti:53:14: error: `concrete fn read` cannot fail, and `Shape.read` may fail
-concrete_signature.anti:58:33: error: `concrete fn check` may fail, and `Shape.check` cannot
-concrete_signature.anti:63:28: error: `concrete fn size` returns `i32`, and `Shape.size` returns `int`
-concrete_signature.anti:68:14: error: `concrete fn grow` takes no parameter besides `self`, and `Shape.grow` takes 1
-concrete_signature.anti:77:9: error: `Square.label` has the signature `fn() -> i32`, and `Named` declares `fn() -> int`
-concrete_signature.anti:82:9: error: `Square.tag` has the signature `fn() -> int`, and `Named` declares `fn(int) -> int`
-concrete_signature.anti:95:31: error: `concrete fn to_text` returns `int`, and `Object.to_text` returns `str`
-concrete_signature.anti:103:35: error: `out` of `concrete fn serialize` has type `*Point`, and `Object.serialize` takes `*Builder`
-concrete_signature.anti:115:28: error: `p` of `concrete fn free` has type `int`, and `Allocator.free` takes `?*byte`
-concrete_signature.anti:127:14: error: `concrete fn spin` does not take `self`, and `Round.spin` does
+concrete_signature.anti:38:30: error: `k` of `concrete fn scaled` has type `i32`, and `Shape.scaled` takes `int`
+concrete_signature.anti:43:14: error: `concrete fn read` cannot fail, and `Shape.read` may fail
+concrete_signature.anti:48:33: error: `concrete fn check` may fail, and `Shape.check` cannot
+concrete_signature.anti:53:28: error: `concrete fn size` returns `i32`, and `Shape.size` returns `int`
+concrete_signature.anti:58:14: error: `concrete fn grow` takes no parameter besides `self`, and `Shape.grow` takes 1
+concrete_signature.anti:67:9: error: `Square.label` has the signature `fn() -> i32`, and `Named` declares `fn() -> int`
+concrete_signature.anti:72:9: error: `Square.tag` has the signature `fn() -> int`, and `Named` declares `fn(int) -> int`
+concrete_signature.anti:85:31: error: `concrete fn to_text` returns `int`, and `Object.to_text` returns `str`
+concrete_signature.anti:93:35: error: `out` of `concrete fn serialize` has type `*Point`, and `Object.serialize` takes `*Builder`
+concrete_signature.anti:105:28: error: `p` of `concrete fn free` has type `int`, and `Allocator.free` takes `?*byte`
+concrete_signature.anti:117:14: error: `concrete fn spin` does not take `self`, and `Round.spin` does

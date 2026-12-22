@@ -8,8 +8,8 @@ extern fn printf(fmt: ?*byte, ...) -> c.int;
 
 fn main() -> int
 {
-	let a = random.Random.new(42);
-	let b = random.Random.new(42);
+	let a = random.Random(42);
+	let b = random.Random(42);
 	let i = 0;
 	while i < 100 do {
 		if a.next() != b.next() {
@@ -18,7 +18,7 @@ fn main() -> int
 		i += 1;
 	}
 
-	let c = random.Random.new(7);
+	let c = random.Random(7);
 	let counts = alloc([6]int, 1) else { return 1; };
 	i = 0;
 	while i < 6 do {
@@ -56,7 +56,7 @@ fn main() -> int
 		i += 1;
 	}
 
-	let d = random.Random.new(42);
+	let d = random.Random(42);
 	printf("%llu\n".ptr, d.next());
 	free(counts);
 	io.println("done");

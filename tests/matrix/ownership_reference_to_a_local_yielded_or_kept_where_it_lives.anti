@@ -26,7 +26,7 @@ fn yielded() -> int
 fn same_block() -> int
 {
 	let x = 7;
-	let all = collection.List<*int>.new();
+	let all = collection.List<*int> { };
 	all.push(&x);
 	let total = 0;
 	for p in all {

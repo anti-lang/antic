@@ -23,7 +23,7 @@ fn size(c: []int) -> int
 
 fn main() -> int
 {
-	let list = List<int>.new();
+	let list = List<int> { };
 	list.push(1);
 	list.push(2);
 	printf("walked %lld\n".ptr, count(&list));

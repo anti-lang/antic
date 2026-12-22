@@ -42,7 +42,7 @@ class Node
 /// Read input and print the text of the object it gives, or `refused`.
 fn read(c: *text.Builder, input: str)
 {
-	let arena = mem.ArenaAllocator.new(mem.LibcAllocator.shared(), 1024);
+	let arena = mem.ArenaAllocator(mem.LibcAllocator.shared(), 1024);
 	let back = Object.deserialize(input, &arena);
 	if back == none {
 		io.println("refused");
@@ -58,7 +58,7 @@ fn read(c: *text.Builder, input: str)
 /// The text of a chain of n objects of `Node`, each holding the next.
 fn chain(n: int) -> str
 {
-	let b = text.Builder.new();
+	let b = text.Builder { };
 	let i = 0;
 	while i < n do {
 		b.append("{\"type\":\"Node\",\"next\":");
@@ -75,7 +75,7 @@ fn chain(n: int) -> str
 
 fn main() -> int
 {
-	let c = text.Builder.new();
+	let c = text.Builder { };
 	read(&c, "{\"type\":\"Parts\",\"c\":\"q\",\"items\":[1,2],\"p\":3,\"t\":[4,5]}");
 	read(&c, "{\"type\":\"Parts\",\"c\":5}");
 	read(&c, "{\"type\":\"Parts\",\"c\":\"\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\"}");

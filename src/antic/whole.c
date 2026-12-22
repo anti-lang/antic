@@ -579,28 +579,6 @@ static bool at_or_below(const struct whole *w, uint32_t record,
     return false;
 }
 
-/* Whether a value of the aggregate agg holds a class value, where
-   classes marks the aggregate of every class. An aggregate holds its
-   parts by value, so the walk ends. */
-static bool agg_holds_class(const struct ir_module *m, const bool *classes,
-                            uint32_t agg)
-{
-    const struct ir_aggtype *t = m->aggs[agg];
-    size_t i;
-
-    if (classes[agg]) {
-        return true;
-    }
-    for (i = 0; i < t->field_count; i++) {
-        if (t->fields[i].type.type == IR_AGG &&
-            t->fields[i].type.agg < m->agg_count &&
-            agg_holds_class(m, classes, t->fields[i].type.agg)) {
-            return true;
-        }
-    }
-    return false;
-}
-
 /* The class record of anti.mem.Allocator, or IR_NO_INDEX. */
 static uint32_t allocator_class(const struct ir_module *m)
 {
@@ -623,8 +601,6 @@ static uint32_t allocator_class(const struct ir_module *m)
    another class later. A whole program in release mode holds every class
    and every write, and it holds unless:
    - a function writes tables, see writes_tables of struct ir_function;
-   - a union holds a class value, since its memory holds objects of
-     several classes in turn;
    - a class outside the standard library inherits anti.mem.Allocator, which
      may hand out memory that held an object of another class again.
    A dev object and a library for C share their objects with code the pass
@@ -633,24 +609,12 @@ static bool tables_written_once(const struct whole *w)
 {
     const struct ir_module *m = w->m;
     uint32_t allocator = allocator_class(m);
-    bool *classes;
     bool once = true;
     size_t i;
 
     for (i = 0; i < m->function_count && once; i++) {
         once = !m->functions[i]->writes_tables;
     }
-    classes = alloc_zeroed(m->agg_count + 1, sizeof *classes);
-    for (i = 0; i < m->class_count; i++) {
-        if (m->classes[i]->agg < m->agg_count) {
-            classes[m->classes[i]->agg] = true;
-        }
-    }
-    for (i = 0; i < m->agg_count && once; i++) {
-        once = !(m->aggs[i]->kind == IR_AGG_UNION &&
-                 agg_holds_class(m, classes, (uint32_t)i));
-    }
-    free(classes);
     for (i = 0; i < m->class_count && once && allocator != IR_NO_INDEX; i++) {
         once = (m->classes[i]->module != NULL &&
                 modpath_reserved(m->classes[i]->module)) ||

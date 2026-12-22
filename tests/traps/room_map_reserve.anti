@@ -6,8 +6,8 @@ import anti.collection.{Map};
 
 fn main() -> int
 {
-	let m = Map<int, int>.new();
+	let m = Map<int, int> { };
 	m.set(1, 2);
 	m.reserve(0x7FFFFFFFFFFFFFFF);
-	return m.count;
+	return m.len();
 }

@@ -1,7 +1,8 @@
-//! A literal of a class as the default of a parameter and of a field. The value
-//! keeps the defaults of the fields the literal leaves out, the tables of the
-//! class and the run of its `construct`. A default argument is torn down after
-//! the call, as a literal argument is.
+//! A literal of a class as the default of a field that holds one inline. The
+//! value keeps the defaults of the fields the literal leaves out, the tables of
+//! the class and the run of its `construct`, once per object. A literal that
+//! names the field takes the place of the default, and the teardown of the
+//! owner runs the one of the value that stands in the field.
 
 import anti.c;
 
@@ -29,24 +30,6 @@ class Labelled inherits Pair
 	pub label: str = "none",
 }
 
-class Holder
-{
-	pub pair: Pair = Pair { a: 1 },
-	pub labelled: Labelled = Labelled { b: 3, label: "set" },
-}
-
-fn show(p: Pair = Pair { b: 2 })
-{
-	printf("pair %d %d %d made %d\n".ptr, p.a as c.int, p.b as c.int,
-		p.sum() as c.int, p.made as c.int);
-}
-
-fn show_labelled(p: Labelled = Labelled { a: 4 })
-{
-	printf("labelled %d %d %.*s %d\n".ptr, p.a as c.int, p.b as c.int,
-		p.label.len as c.int, p.label.ptr, p.sum() as c.int);
-}
-
 class Noted
 {
 	pub n: int = 1,
@@ -57,23 +40,29 @@ class Noted
 	}
 }
 
-fn note(x: Noted = Noted { n: 2 })
+class Holder
 {
-	printf("note %d\n".ptr, x.n as c.int);
+	pub pair: Pair = Pair { a: 1 },
+	pub labelled: Labelled = Labelled { b: 3, label: "set" },
+	pub noted: Noted = Noted { n: 2 },
+}
+
+fn show(h: *Holder)
+{
+	printf("pair %d %d %d made %d\n".ptr, h.pair.a as c.int, h.pair.b as c.int,
+		h.pair.sum() as c.int, h.pair.made as c.int);
+	printf("labelled %d %d %.*s %d\n".ptr, h.labelled.a as c.int,
+		h.labelled.b as c.int, h.labelled.label.len as c.int,
+		h.labelled.label.ptr, h.labelled.sum() as c.int);
+	printf("noted %d\n".ptr, h.noted.n as c.int);
 }
 
 fn main() -> int
 {
-	note(Noted { n: 3 });
-	note();
-	show();
-	show();
-	show_labelled();
 	let h = Holder { };
-	printf("holder %d %d made %d\n".ptr, h.pair.a as c.int,
-		h.pair.b as c.int, h.pair.made as c.int);
-	printf("labelled %d %d %.*s\n".ptr, h.labelled.a as c.int,
-		h.labelled.b as c.int, h.labelled.label.len as c.int,
-		h.labelled.label.ptr);
+	show(&h);
+	let given = alloc Holder { pair: Pair { b: 2 }, noted: Noted { n: 3 } };
+	show(given);
+	delete(given);
 	return 0;
 }

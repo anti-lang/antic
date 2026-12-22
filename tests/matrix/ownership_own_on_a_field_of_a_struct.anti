@@ -1,0 +1,17 @@
+//! `own` stands on a field of a class alone. A struct is copied and has no
+//! teardown.
+
+class Leaf
+{
+	n: int = 0,
+}
+
+struct Holder
+{
+	own leaf: ?*Leaf = none,
+}
+
+fn main() -> int
+{
+	return 0;
+}

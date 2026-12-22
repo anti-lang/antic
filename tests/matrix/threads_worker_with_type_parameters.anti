@@ -1,6 +1,6 @@
 //! [K-2]. A `worker fn` takes no type parameters.
 
-worker fn total<T: add>(own a: T, own b: T) -> T
+worker fn total<T: add>(a: T, b: T) -> T
 {
 	return a + b;
 }

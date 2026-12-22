@@ -1,18 +1,18 @@
-//! A default of a parameter whose type holds a class value: an array of
-//! classes, a struct with a class field and two bitfields, and a tuple with a
-//! class. The call writes the constant into a slot of its own, part by part,
-//! and runs the defaults of the class for the fields the literal left out. One
-//! function per type, and one line of output per call.
+//! A default of a parameter whose type holds a struct: an array of structs, a
+//! struct with a struct field and two bitfields, and a tuple with a struct. The
+//! call writes the constant into a slot of its own, part by part, and runs the
+//! defaults of the struct for the fields the literal left out. One function per
+//! type, and one line of output per call.
 
 import anti.c;
 import anti.lang;
 
 extern fn printf(format: ?*byte, ...) -> c.int;
 
-class Pt
+struct Pt
 {
-	pub x: int = 1,
-	pub y: int = 2,
+	x: int = 1,
+	y: int = 2,
 }
 
 struct Wrap

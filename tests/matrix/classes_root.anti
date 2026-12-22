@@ -47,7 +47,7 @@ class Watched
 /// writes for a `Watched` whose `n` is `n`.
 fn is_watched(said: str, n: int) -> bool
 {
-	let wanted = text.Builder.new();
+	let wanted = text.Builder { };
 	wanted.append("{\"type\":\"classes_root.Watched\",\"n\":");
 	wanted.append_int(n);
 	wanted.append(",\"tag\":\"w\"}");
@@ -65,7 +65,7 @@ fn in_function(e: *Env, k: int) -> int
 	second.n += 1;
 	let differs = first.n != second.n;
 	let named = text.equal(one.type_name(), "Watched");
-	let out = text.Builder.new();
+	let out = text.Builder { };
 	one.serialize(&out);
 	let listed = is_watched(out.text(), k);
 	for i, flag in [same, differs, named, listed] {
@@ -91,7 +91,7 @@ class Host
 		second.n += 1;
 		let differs = first.n != second.n;
 		let named = text.equal(one.type_name(), "Watched");
-		let out = text.Builder.new();
+		let out = text.Builder { };
 		one.serialize(&out);
 		let listed = is_watched(out.text(), k);
 		for i, flag in [same, differs, named, listed] {
@@ -116,7 +116,7 @@ fn in_loop(e: *Env, k: int) -> int
 		second.n += 1;
 		let differs = first.n != second.n;
 		let named = text.equal(one.type_name(), "Watched");
-		let out = text.Builder.new();
+		let out = text.Builder { };
 		one.serialize(&out);
 		let listed = is_watched(out.text(), k);
 		for i, flag in [same, differs, named, listed] {
@@ -142,7 +142,7 @@ fn in_arm(e: *Env, k: int) -> int
 			second.n += 1;
 			let differs = first.n != second.n;
 			let named = text.equal(one.type_name(), "Watched");
-			let out = text.Builder.new();
+			let out = text.Builder { };
 			one.serialize(&out);
 			let listed = is_watched(out.text(), k);
 			for i, flag in [same, differs, named, listed] {
@@ -175,7 +175,7 @@ fn in_if_let(e: *Env, start: int) -> int
 		second.n += 1;
 		let differs = first.n != second.n;
 		let named = text.equal(one.type_name(), "Watched");
-		let out = text.Builder.new();
+		let out = text.Builder { };
 		one.serialize(&out);
 		let listed = is_watched(out.text(), k);
 		for i, flag in [same, differs, named, listed] {
@@ -202,7 +202,7 @@ fn in_defer(e: *Env, k: int, out: *int)
 		second.n += 1;
 		let differs = first.n != second.n;
 		let named = text.equal(one.type_name(), "Watched");
-		let out = text.Builder.new();
+		let out = text.Builder { };
 		one.serialize(&out);
 		let listed = is_watched(out.text(), k);
 		for i, flag in [same, differs, named, listed] {
@@ -231,7 +231,7 @@ fn in_catch(e: *Env, k: int) -> int
 		second.n += 1;
 		let differs = first.n != second.n;
 		let named = text.equal(one.type_name(), "Watched");
-		let out = text.Builder.new();
+		let out = text.Builder { };
 		one.serialize(&out);
 		let listed = is_watched(out.text(), k);
 		for i, flag in [same, differs, named, listed] {
@@ -260,7 +260,7 @@ fn in_closure(e: *Env, start: int) -> int
 		second.n += 1;
 		let differs = first.n != second.n;
 		let named = text.equal(one.type_name(), "Watched");
-		let out = text.Builder.new();
+		let out = text.Builder { };
 		one.serialize(&out);
 		let listed = is_watched(out.text(), k);
 		for i, flag in [same, differs, named, listed] {
@@ -283,7 +283,7 @@ worker fn in_worker(k: int) -> int
 	second.n += 1;
 	let differs = first.n != second.n;
 	let named = text.equal(one.type_name(), "Watched");
-	let out = text.Builder.new();
+	let out = text.Builder { };
 	one.serialize(&out);
 	let listed = is_watched(out.text(), k);
 	for i, flag in [same, differs, named, listed] {
@@ -313,7 +313,7 @@ fn in_generic<T>(e: *Env, k: int) -> int
 	second.n += 1;
 	let differs = first.n != second.n;
 	let named = text.equal(one.type_name(), "Watched");
-	let out = text.Builder.new();
+	let out = text.Builder { };
 	one.serialize(&out);
 	let listed = is_watched(out.text(), k);
 	for i, flag in [same, differs, named, listed] {
@@ -339,7 +339,7 @@ class Inner
 		second.n += 1;
 		let differs = first.n != second.n;
 		let named = text.equal(one.type_name(), "Watched");
-		let out = text.Builder.new();
+		let out = text.Builder { };
 		one.serialize(&out);
 		let listed = is_watched(out.text(), k);
 		for i, flag in [same, differs, named, listed] {

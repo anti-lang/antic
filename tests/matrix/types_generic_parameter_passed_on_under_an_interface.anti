@@ -20,12 +20,12 @@ class Square implements Shape
 	}
 }
 
-fn inner<A: Shape>(a: *A) -> int
+fn inner<A: Shape>(a: A) -> int
 {
 	return a.area();
 }
 
-fn outer<B: Shape>(b: *B) -> int
+fn outer<B: Shape>(b: B) -> int
 {
 	return inner<B>(b);
 }
@@ -33,6 +33,6 @@ fn outer<B: Shape>(b: *B) -> int
 fn main() -> int
 {
 	let s = Square { };
-	printf("%d\n".ptr, outer<Square>(&s) as c.int);
+	printf("%d\n".ptr, outer<*Square>(&s) as c.int);
 	return 0;
 }

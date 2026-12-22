@@ -37,20 +37,18 @@ class Bag
 	}
 }
 
-class BagIter
+struct BagIter
 {
-	pub of: *Bag,
-	pub at: int,
-	pub watch: lang.Watch,
+	of: *Bag,
+	at: int,
+	watch: lang.Watch,
 
-	operator fn next(self) -> bool
+	operator fn next(self) -> ?int
 	{
 		self.at += 1;
-		return self.at < self.of.count;
-	}
-
-	operator fn value(self) -> int
-	{
+		if self.at >= self.of.count {
+			return none;
+		}
 		return self.of.items[self.at];
 	}
 }

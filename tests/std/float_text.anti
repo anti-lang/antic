@@ -57,7 +57,7 @@ fn single(b: *text.Builder, v: f32)
 
 fn main() -> int
 {
-	let b = text.Builder.new();
+	let b = text.Builder { };
 	let tiny = power(-1074);
 	let normal = power(-1022);
 	let top = (2.0 - power(-52)) * power(1023);

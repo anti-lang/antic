@@ -48,9 +48,6 @@ struct loop {
     struct ir_block *break_to;
     struct loop *outer;
     struct defers *defers_at;   /* the block scope the loop started in */
-    /* The temporaries kept when the loop started. `break` and `continue`
-       end those kept since, which statements inside the loop made. */
-    size_t temps_at;
 };
 
 /* DESIGN: the statements of `defer` are recorded per block and run at
@@ -103,13 +100,6 @@ struct lower_pattern {
     bool bytes;
 };
 
-/* A fresh value of type that a statement keeps to its end. holder is a
-   slot that holds zero until the value is made, and then its address. */
-struct statement_temp {
-    uint32_t holder;
-    const struct type *type;
-};
-
 struct lowerer {
     struct ir_module *m;
     const char *file;           /* the source path, for an assertion */
@@ -132,13 +122,7 @@ struct lowerer {
     /* The out parameter of the `may fail` function being lowered, where
        `return v` puts what the function computed. */
     struct ir_operand result_out;
-    const struct symbol *moved;     /* the local a `return` hands over */
-    /* The fresh values the statements being lowered read through a field
-       or pass as a receiver, which each statement tears down where it
-       ends. Each has a slot that holds its address once it is made. */
-    struct statement_temp *temps;
-    size_t temp_count;
-    size_t temp_capacity;
+    const struct symbol *moved;     /* the error a `fail` hands on */
     bool may_fail;              /* the function was written `may fail` */
     bool dev;                   /* --dev: every dispatch checks its table */
     /* DESIGN: R025 of "Rules of 2026-10-13". The `construct` that may
@@ -238,7 +222,7 @@ uint32_t lower_result_agg(struct lowerer *l, const struct type *t);
 void lower_add_param(struct lowerer *l, struct ir_function *f,
                      const struct type *t);
 void lower_add_params(struct lowerer *l, struct ir_function *f,
-                      const struct type *t, const struct symbol *sym);
+                      const struct type *t);
 void lower_mark_allocates(struct ir_function *f);
 struct ir_function *lower_c_function(struct lowerer *l, const char *name,
                                      enum ir_type result, enum ir_type param);
@@ -489,11 +473,6 @@ struct ir_function *lower_class_function(struct lowerer *l,
                                          const char *part);
 const struct item *lower_level_fn(const struct type *t,
                                   const struct name *name);
-const struct item *lower_declared_copy(const struct type *t);
-/* The copy the compiler writes for the class t, which fills the copy
-   entry of its table and runs the `copy` its chain declares last. */
-struct ir_function *lower_written_copy(struct lowerer *l,
-                                       const struct type *t);
 struct ir_global *lower_class_table(struct lowerer *l, const struct type *t);
 bool lower_defines(const struct lowerer *l, const struct type *t,
                    const char *module);
@@ -551,8 +530,6 @@ struct ir_operand lower_load_table(struct lowerer *l, struct ir_operand p,
                                    const struct type *t);
 const struct type *lower_integer_form(const struct type *t);
 uint32_t lower_sym_of(struct lowerer *l, const struct symbolic *s);
-struct ir_operand lower_argument(struct lowerer *l,
-                                 const struct expr *arg);
 struct ir_operand lower_call(struct lowerer *l, const struct expr *e);
 struct ir_operand lower_expr(struct lowerer *l, const struct expr *e);
 void lower_branch(struct lowerer *l, const struct expr *e,
@@ -563,20 +540,6 @@ void lower_branch(struct lowerer *l, const struct expr *e,
 struct ir_operand lower_compare_text(struct lowerer *l, enum token_kind op,
                                      const struct type *t,
                                      struct ir_operand a, struct ir_operand b);
-/* The copy of every part of the value lent of an iterator at src into the
-   tuple copy at dest. A lent part gives what it points at. */
-void lower_copy_parts(struct lowerer *l, const struct type *lent,
-                      const struct type *copy, struct ir_operand src,
-                      struct ir_operand dest);
-/* Tear down the call results and the literals among the count arguments
-   args, lowered to values, that the call of sym with type fn took at
-   parameters that neither keep them nor take a pointer. The first
-   argument stands at parameter first. */
-void lower_drop_arguments(struct lowerer *l, const struct symbol *sym,
-                          const struct type *fn, const struct expr *const *args,
-                          const struct ir_operand *values, size_t count,
-                          size_t first);
-
 /* Whether the expression is an `alloc T(args)` whose error a handler
    takes. */
 bool lower_is_handled_alloc(const struct expr *e);
@@ -589,7 +552,7 @@ void lower_alloc_into(struct lowerer *l, const struct expr *e,
 /* lower_error.c */
 
 /* The value of the call e, whose error a handler takes, written into a
-   slot of the frame whose tables are zeroed first. An aggregate is the
+   slot of the frame. An aggregate is the
    address of its slot. */
 struct ir_operand lower_handled_operand(struct lowerer *l,
                                         const struct expr *e);
@@ -602,27 +565,6 @@ void lower_fail(struct lowerer *l, const struct stmt *s);
 /* lower_stmt.c */
 
 void lower_push_unbuild_action(struct lowerer *l);
-void lower_push_own_action(struct lowerer *l, const struct symbol *param);
-struct ir_operand lower_move_argument(struct lowerer *l, const struct expr *arg,
-                                      struct ir_operand value);
-void lower_clear_moved(struct lowerer *l, const struct expr *value);
-/* Whether e makes a fresh value at each use: a call, a literal, a class
-   literal that defaults a parameter, `dup(x)` of a value, `as` of a
-   fresh value to its own type or `a ?? b` of two fresh sides. */
-bool lower_is_fresh(const struct expr *e);
-/* Keep the fresh value that expression e gave at address to the end of
-   its statement, when e is a call result or a literal whose type has a
-   teardown. */
-void lower_keep_temp(struct lowerer *l, const struct expr *e,
-                     struct ir_operand address);
-/* Keep the value of type type at address to the end of its statement,
-   which tears it down, on the path that reaches this point alone. */
-void lower_keep_value(struct lowerer *l, const struct type *type,
-                      struct ir_operand address);
-/* Tear down the values kept since mark, last first. pop forgets them,
-   which the end of a statement does and an exit of the function does
-   not, since other paths still reach them. */
-void lower_end_temps(struct lowerer *l, size_t mark, bool pop);
 void lower_run_defers(struct lowerer *l, const struct defers *scope,
                       bool failing);
 void lower_block(struct lowerer *l, const struct block *b);
@@ -668,22 +610,15 @@ struct ir_operand lower_hash(struct lowerer *l, const struct expr *e);
 
 /* lower_owning.c */
 
-/* The teardown of the value of type t at at, part by part for a struct,
-   a tuple, an array and a `?T`. A class value runs its teardown, which
-   gives what it owns back to the allocator from. made_only passes over a
-   class value whose table is zero, which moved away or was never made.
+/* The teardown of the value of type t at at, a class value or an array of
+   them, which gives what it owns back to the allocator from. made_only
+   passes over a class value whose table is zero, which was never made.
    The caller asks sema_needs_teardown first. */
 void lower_destroy_owned(struct lowerer *l, const struct type *t,
                          struct ir_operand at, struct ir_operand from,
                          bool made_only);
-/* The copy of what the value of type t at from owns into the value at
-   into, whose bytes are already the same. Each class value and each part
-   that holds one is copied as `dup` copies it. */
-void lower_copy_owned(struct lowerer *l, const struct type *t,
-                      struct ir_operand from, struct ir_operand into);
 /* Clear what the value of type t at at would tear down, so that its
-   teardown passes over it. That is the table of each class value, the
-   flag of each `?T`. The caller asks
+   teardown passes over it. That is the table of each class value. The caller asks
    sema_needs_teardown first. */
 void lower_clear_owned(struct lowerer *l, const struct type *t,
                        struct ir_operand at);
@@ -693,11 +628,10 @@ struct ir_operand lower_array_count(struct lowerer *l, const struct type *t);
    object at dest. */
 void lower_store_tables(struct lowerer *l, const struct type *t,
                         struct ir_operand dest);
-/* The functions `Class.destroy` and `Class.copy` of the class t. */
+/* The function `Class.destroy` of the class t. */
 void lower_class_teardown(struct lowerer *l, const struct type *t);
 bool lower_chain_unbuilds(const struct type *t);
 void lower_unbuild(struct lowerer *l);
-void lower_class_copy(struct lowerer *l, const struct type *t);
 /* Write the tables, the fields the literal lit names and the defaults of
    every other field into the new object of type t at dest. */
 void lower_prepare_object(struct lowerer *l, const struct type *t,

@@ -72,7 +72,7 @@ fn closures(items: []int) -> int
 
 /// A constraint that names a generic interface, and a parameter lent to a
 /// function.
-fn walked<C: collection.Iterable<int>>(c: *C, f: fn(*int, *int)) -> int
+fn walked<C: collection.List<int>>(c: *C, f: fn(*int, *int)) -> int
 {
 	return 0;
 }
@@ -84,9 +84,9 @@ fn lends(xs: []int, f: fn([]int, [][]byte))
 }
 
 /// The conversion that gives `none`, with its `?` written apart.
-fn narrowed(p: *collection.Iterable<int>) -> bool
+fn narrowed(p: *collection.List<int>) -> bool
 {
-	let q = p as? *collection.Iterable<int>;
+	let q = p as? *collection.List<int>;
 	let n = 5 as? int;
 	return q != none;
 }

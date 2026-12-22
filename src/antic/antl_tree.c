@@ -32,7 +32,7 @@
    writer puts, in the same order. */
 
 /* The file stores these enums as bytes. */
-_Static_assert(EXPR_PATTERN == 28, "raise ANTL_VERSION, then update this");
+_Static_assert(EXPR_PATTERN == 27, "raise ANTL_VERSION, then update this");
 _Static_assert(STMT_BLOCK == 15, "raise ANTL_VERSION, then update this");
 _Static_assert(ITEM_CLASS == 6, "raise ANTL_VERSION, then update this");
 /* A tree holds no module variable, which a copy names by its symbol, so
@@ -644,9 +644,7 @@ static void io_iteration(struct io *io, struct iteration *it)
 {
     io_sym(io, &it->cursor);
     io_expr(io, &it->start);
-    io_expr(io, &it->advance);
-    io_expr(io, &it->current);
-    io_expr(io, &it->place);
+    io_expr(io, &it->step);
     io_expr(io, &it->changed);
     io_expr(io, &it->change_file);
     io_expr(io, &it->change_file_length);
@@ -679,7 +677,6 @@ static void io_typex_body(struct io *io, struct type_expr *x)
     io_bool(io, &x->never);
     io_bool(io, &x->worker);
     io_bool(io, &x->keep);
-    io_bool(io, &x->lent);
     io_type(io, &x->type);
 }
 
@@ -701,12 +698,7 @@ static void io_sym_body(struct io *io, struct symbol *s)
     io_bool(io, &s->may_fail);
     io_bool(io, &s->caught);
     io_bool(io, &s->holds_view);
-    io_int(io, &s->caught_loops);
-    io_csym(io, &s->moved_into);
-    io_bool(io, &s->deferred);
-    io_bool(io, &s->moved);
     io_bool(io, &s->captured);
-    io_bool(io, &s->own_param);
     io_citem(io, &s->frame);
     io_int(io, &s->depth);
     io_csym(io, &s->holds);
@@ -726,7 +718,6 @@ static void io_params(struct io *io, struct param **list, size_t *count)
         io_pos(io, &p->pos);
         io_typex(io, &p->type);
         io_sym(io, &p->symbol);
-        io_bool(io, &p->owned);
         io_bool(io, &p->keep);
     }
 }
@@ -743,8 +734,6 @@ static void io_item_body(struct io *io, struct item *it)
     io_pos(io, &it->name_pos);
     io_params(io, &it->params, &it->param_count);
     io_typex(io, &it->result);
-    io_bool(io, &it->result_lent);
-    io_pos(io, &it->result_lent_pos);
     io_bool(io, &it->may_fail);
     io_pos(io, &it->may_fail_pos);
     io_bool(io, &it->never);
@@ -848,7 +837,6 @@ static void io_expr_body(struct io *io, struct expr *e)
     io_text(io, &e->spelling);
     io_type(io, &e->type);
     io_sym(io, &e->symbol);
-    io_bool(io, &e->moves);
     /* A node the checker built checked, as the receiver of a nested
        hash call, which a copy hands to the checker again as it stands. */
     io_bool(io, &e->prechecked);
@@ -938,7 +926,6 @@ static void io_expr_body(struct io *io, struct expr *e)
         io_expr(io, &e->as.free_pointer);
         break;
     case EXPR_OBJECT:
-        io_token(io, &e->as.object.op);
         io_expr(io, &e->as.object.operand);
         io_expr(io, &e->as.object.from);
         break;
@@ -947,9 +934,6 @@ static void io_expr_body(struct io *io, struct expr *e)
         break;
     case EXPR_FORMAT:
         io_format(io, e);
-        break;
-    case EXPR_COLLECT:
-        io_iteration(io, &e->as.collect);
         break;
     case EXPR_FN:
         io_item(io, &e->as.fn);
@@ -1444,7 +1428,6 @@ static void put_declaration(struct writer *w, const struct item *it)
                            it->params[i].name.length);
         }
         antl_put_param_defaults(w, it->symbol);
-        antl_put_param_owned(w, it->symbol);
         antl_put_count(w, it->type_param_count);
         for (i = 0; i < it->type_param_count; i++) {
             antl_put_type_ref(w, it->type_params[i].type);
@@ -1564,7 +1547,6 @@ static bool read_fn_declaration(struct reader *r, struct item *it,
         sym->params = names;
     }
     antl_read_param_defaults(r, sym);
-    antl_read_param_owned(r, sym);
     n = antl_get_count(r, 4);
     params = antl_allocate(r, n, sizeof *params);
     for (i = 0; i < n && !r->failed; i++) {
@@ -1673,13 +1655,11 @@ static void io_root(struct io *io, struct item *fn)
     for (i = 0; i < count && !failed(io); i++) {
         io_typex(io, &fn->params[i].type);
         io_sym(io, &fn->params[i].symbol);
-        io_bool(io, &fn->params[i].owned);
         io_bool(io, &fn->params[i].keep);
     }
     io_bool(io, &fn->has_self);
     io_sym(io, &fn->self);
     io_typex(io, &fn->result);
-    io_bool(io, &fn->result_lent);
     io_bool(io, &fn->never);
     io_block(io, &fn->body);
     io_pos(io, &fn->may_fail_pos);

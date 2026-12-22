@@ -35,9 +35,6 @@ struct ir_operand lower_field_address(struct lowerer *l,
     struct ir_operand address;
 
     address = pointer ? lower_expr(l, base) : lower_address(l, base);
-    if (!pointer) {
-        lower_keep_temp(l, base, address);
-    }
     return field_address(l, e, s, address);
 }
 
@@ -80,11 +77,6 @@ struct ir_operand lower_element_address(struct lowerer *l,
 
     base = lower_first_element(l, e->as.index.base, &length);
 
-    /* A fresh array lives to the end of the statement, which tears it
-       down, as a fresh struct does whose field the statement reads. */
-    if (e->as.index.base->type->kind == TYPE_ARRAY) {
-        lower_keep_temp(l, e->as.index.base, base);
-    }
     index = lower_expr(l, e->as.index.index);
 
     if (length.kind != IR_NONE) {
@@ -301,9 +293,6 @@ static bool place_address(struct lowerer *l, const struct expr *e,
             p->address = base->type->kind == TYPE_POINTER
                              ? lower_expr(l, base)
                              : lower_address(l, base);
-            if (base->type->kind != TYPE_POINTER) {
-                lower_keep_temp(l, base, p->address);
-            }
             return true;
         }
         {
@@ -312,9 +301,6 @@ static bool place_address(struct lowerer *l, const struct expr *e,
             const struct type *s = pointer ? base->type->element : base->type;
             struct ir_operand address;
             address = pointer ? lower_expr(l, base) : lower_address(l, base);
-            if (!pointer) {
-                lower_keep_temp(l, base, address);
-            }
             p->address = field_address(l, e, s, address);
         }
         return true;
@@ -706,8 +692,8 @@ static bool visit_running(void *data, const struct expr *e)
 {
     bool *runs = data;
 
-    *runs = *runs || e->kind == EXPR_CALL || e->kind == EXPR_COLLECT ||
-            e->kind == EXPR_OBJECT || e->kind == EXPR_FORMAT ||
+    *runs = *runs || e->kind == EXPR_CALL || e->kind == EXPR_OBJECT ||
+            e->kind == EXPR_FORMAT ||
             (e->kind == EXPR_BINARY && e->as.binary.eq_count > 0);
     return !*runs;
 }
@@ -780,7 +766,8 @@ static bool written_beside(const struct expr *e, const struct expr *later)
    right that writes the place would change it. It is therefore copied where
    such a call follows and something may write the place, by T803 of
    docs/audit/tests-findings.md. A local that nothing else reaches keeps its
-   address. The copy holds the bits alone and owns nothing. */
+   address. A class value stays by address as well, since M-2 copies none,
+   and so does an array of them. */
 struct ir_operand lower_held_operand(struct lowerer *l, const struct expr *e,
                                      struct ir_operand value,
                                      const struct expr *const *later,
@@ -790,8 +777,8 @@ struct ir_operand lower_held_operand(struct lowerer *l, const struct expr *e,
     bool written = false;
     size_t i;
 
-    if (l->b == NULL || value.kind == IR_NONE || e->moves ||
-        lower_wraps(e) || !lower_is_aggregate(e->type)) {
+    if (l->b == NULL || value.kind == IR_NONE || lower_wraps(e) ||
+        !lower_is_aggregate(e->type) || sema_class_of_value(e->type) != NULL) {
         return value;
     }
     for (i = 0; i < count; i++) {

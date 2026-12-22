@@ -19,6 +19,7 @@ fn main() -> int
 	printf("holder %d %d %d made %d\n".ptr, h.pair.a as c.int,
 		h.pair.b as c.int, h.pair.sum() as c.int, h.pair.made as c.int);
 	printf("count %d\n".ptr, h.count as c.int);
-	greeter.show();
+	let p = greeter.Pair { b: 2 };
+	greeter.show(&p);
 	return 0;
 }

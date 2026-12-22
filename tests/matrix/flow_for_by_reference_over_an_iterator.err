@@ -1,0 +1,1 @@
+flow_for_by_reference_over_an_iterator.anti:17:12: error: `for x in &e` walks an array or a slice, and `Walk` gives its elements through `operator fn next`

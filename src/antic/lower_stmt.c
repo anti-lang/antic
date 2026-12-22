@@ -136,7 +136,6 @@ static void lower_loop(struct lowerer *l, const struct stmt *s)
     loop.break_to = exit;
     loop.outer = l->loop;
     loop.defers_at = l->defers;
-    loop.temps_at = l->temp_count;
     ir_jump(l->f, l->b, test);
     l->b = test;
     lower_branch(l, s->as.loop.cond, body, exit);
@@ -192,29 +191,22 @@ static void bind_loop_name(struct lowerer *l, struct symbol *sym,
                            enum ir_type type, struct ir_operand value);
 
 /* Give the names of `for (k, v) in e` the parts of the element at the
-   address at. An element lent whole gives each name the address of its
-   part. Any other element gives each name the value of its part: a copy,
-   or the lent pointer the value of the iterator holds there. In the form
-   `for (k, v) in e` a lent part gives a copy of what it points at. The
-   element keeps its teardown, and the names, which are read-only, take
-   none. */
+   address at. The form `for (k, v) in &e` gives each name the address of
+   its part, and the other the value of it. */
 static void bind_pattern(struct lowerer *l, const struct stmt *s,
                          struct ir_operand at)
 {
     const struct type *tuple = s->as.for_loop.element->type;
     size_t i;
 
-    if (tuple->kind == TYPE_POINTER) {
+    if (s->as.for_loop.by_pointer) {
         tuple = tuple->element;
     }
     for (i = 0; i < s->as.for_loop.name_count; i++) {
         struct symbol *name = s->as.for_loop.names[i].symbol;
         struct ir_operand part = lower_offset_address(
             l, at, lower_field_offset(l, tuple, &tuple->fields[i].name));
-        if (types_is_lent(tuple->params[i]) && !s->as.for_loop.by_pointer) {
-            part = lower_temp(l, ir_load(l->f, l->b, IR_PTR, part));
-        }
-        if (s->as.for_loop.element->type->kind == TYPE_POINTER) {
+        if (s->as.for_loop.by_pointer) {
             bind_loop_name(l, name, IR_PTR, part);
         } else if (lower_is_aggregate(name->type)) {
             ir_memcopy(l->f, l->b, lower_temp(l, name->ir), part,
@@ -227,96 +219,78 @@ static void bind_pattern(struct lowerer *l, const struct stmt *s,
     }
 }
 
-/* DESIGN: `for x in e` over a collection or an iterator is the loop of
-   its `while` form. It binds the iterator once, calls `next` in the test
-   and `value` at the head of the body, and `continue` goes to the test.
-   The iterator lives in a scope around the loop and each value in a scope
-   around one pass of the body, so each is torn down as a `let` of its
-   type is, the value on every exit of the pass. */
+/* Whether the value of a `?T` that `next` gave, held, is there: the flag of
+   a value type, and the word of a pointer or a function. */
+static struct ir_operand gave_one(struct lowerer *l, const struct type *t,
+                                  struct ir_operand held)
+{
+    if (t->kind == TYPE_OPTIONAL) {
+        return lower_temp(l, ir_binary(l->f, l->b, IR_NE, IR_I8,
+                                       lower_optional_flag(l, t, held),
+                                       ir_int_op(IR_I8, 0)));
+    }
+    if (lower_none_in_first_word(t)) {
+        held = lower_temp(l, ir_load(l->f, l->b, IR_PTR, held));
+    }
+    return lower_temp(l, ir_binary(l->f, l->b, IR_NE, IR_I8, held,
+                                   ir_int_op(IR_PTR, 0)));
+}
+
+/* DESIGN: `for x in e` over a collection or an iterator binds the iterator
+   once and calls `next` at the head of every turn. The loop ends at the
+   `none` it gives, and `continue` goes to the next call. The value stands
+   in a slot of the loop, first in the `?T`, and the names of the loop take
+   it from there. A value owns nothing, so nothing is torn down. */
 static void lower_for_hooks(struct lowerer *l, const struct stmt *s)
 {
     const struct iteration *it = &s->as.for_loop.hooks;
-    /* A pattern, and the copy of a value with lent parts, bind the whole
-       element first and read it. */
-    struct symbol *sym = s->as.for_loop.element != NULL
-                             ? s->as.for_loop.element
-                             : s->as.for_loop.names[0].symbol;
-    /* `for x in &e` binds the lent pointer, and `for x in e` the copy. A
-       value with lent parts is bound as it is, and the copy read from it. */
-    const struct expr *current =
-        s->as.for_loop.by_pointer || types_holds_lent(sym->type) ? it->place
-                                                                : it->current;
+    const struct type *given = it->step->type;
+    struct symbol *sym = s->as.for_loop.names[0].symbol;
+    struct ir_operand held;
     struct ir_block *test = lower_new_block(l);
     struct ir_block *body = lower_new_block(l);
     struct ir_block *exit = lower_new_block(l);
-    struct defers around;
-    struct defers pass;
     struct loop loop;
 
-    memset(&around, 0, sizeof around);
-    around.outer = l->defers;
-    l->defers = &around;
     lower_bind_cursor(l, it);
-    if (sema_needs_teardown(it->cursor->type)) {
-        push_exit_action(l, NULL, it->cursor);
-    }
     loop.continue_to = test;
     loop.break_to = exit;
     loop.outer = l->loop;
     loop.defers_at = l->defers;
-    loop.temps_at = l->temp_count;
+    if (lower_is_aggregate(given)) {
+        held = lower_temp(l, ir_entry_slot(l->f, lower_vtype_of(l, given)));
+    }
     ir_jump(l->f, l->b, test);
     l->b = test;
     if (it->changed != NULL) {
         walk_check(l, s);
     }
-    lower_branch(l, it->advance, body, exit);
+    if (lower_is_aggregate(given)) {
+        lower_build_into(l, it->step, held);
+    } else {
+        held = lower_expr(l, it->step);
+    }
+    ir_branch(l->f, l->b, gave_one(l, given, held), body, exit);
     l->loop = &loop;
     l->b = body;
-    memset(&pass, 0, sizeof pass);
-    pass.outer = l->defers;
-    l->defers = &pass;
-    if (lower_is_aggregate(sym->type)) {
-        lower_build_into(l, current, lower_temp(l, sym->ir));
-    } else {
-        /* The call may end the block it starts in, so the value is
-           bound in the block that follows it. */
-        struct ir_operand v = lower_expr(l, current);
-        if (sym->address_taken) {
-            ir_store(l->f, l->b, lower_ir_type_of(sym->type), v,
-                     lower_temp(l, sym->ir));
-        } else {
-            sym->ir = ir_unary(l->f, l->b, IR_COPY,
-                               lower_ir_type_of(sym->type), v);
-        }
-    }
-    /* A copy of an element that the iterator lends belongs to the
-       collection, as the copy of a slice element does. A value with lent
-       parts gives the loop the parts it receives by value. The teardown
-       of the value leaves its pointers alone. */
-    if ((it->place == NULL || types_holds_lent(it->place->type)) &&
-        sema_needs_teardown(sym->type)) {
-        push_exit_action(l, NULL, sym);
-    }
     if (s->as.for_loop.pattern) {
-        bind_pattern(l, s, lower_temp(l, sym->ir));
-    } else if (s->as.for_loop.element != NULL) {
-        struct symbol *copy = s->as.for_loop.names[0].symbol;
-        lower_copy_parts(l, sym->type, copy->type, lower_temp(l, sym->ir),
-                         lower_temp(l, copy->ir));
+        bind_pattern(l, s, held);
+    } else if (lower_is_aggregate(sym->type)) {
+        ir_memcopy(l->f, l->b, lower_temp(l, sym->ir), held,
+                   lower_vtype_of(l, sym->type));
+    } else {
+        enum ir_type type = lower_ir_type_of(sym->type);
+        bind_loop_name(l, sym, type,
+                       lower_is_aggregate(given)
+                           ? lower_temp(l, ir_load(l->f, l->b, type, held))
+                           : held);
     }
     lower_block(l, s->as.for_loop.body);
-    lower_run_defers(l, &pass, false);
     if (l->b != NULL) {
         ir_jump(l->f, l->b, test);
     }
-    l->defers = pass.outer;
-    free(pass.items);
     l->loop = loop.outer;
     l->b = exit;
-    lower_run_defers(l, &around, false);
-    l->defers = around.outer;
-    free(around.items);
 }
 
 /* Give the variable of a `for` the value of this pass. A closure that
@@ -585,7 +559,6 @@ static void lower_for(struct lowerer *l, const struct stmt *s)
     loop.break_to = w.exit;
     loop.outer = l->loop;
     loop.defers_at = l->defers;
-    loop.temps_at = l->temp_count;
     l->loop = &loop;
     l->b = w.body;
     /* The variable of the body: the counter of a range, or the element
@@ -637,17 +610,13 @@ static enum token_kind compound_op(enum token_kind op)
 
 /* DESIGN: `*p = try f();` gives the call the address of the place it
    assigns to. The place is read once, before the call, so a target that
-   computes an address runs its parts exactly once. Nothing is cleared
-   first: the place holds a value, and the `=` the callee runs destroys
-   it, as in every other assignment.
+   computes an address runs its parts exactly once.
 
    Three targets have no address to hand over. A place the back end keeps
    in a temporary has none, and a bitfield has none. A compound
    assignment wants the operand in the place, not the result. Each of
    them takes a slot of the frame instead, and the value moves from there
-   into the place. All three are scalars, so the slot needs no zero
-   table. A local of an aggregate type has a place of its own, and a
-   bitfield is an integer. */
+   into the place. A local of an aggregate type has a place of its own. */
 static struct ir_operand call_into_slot(struct lowerer *l,
                                         const struct expr *call,
                                         const struct place *p)
@@ -665,23 +634,6 @@ static struct ir_operand call_into_slot(struct lowerer *l,
 /* An assignment evaluates the place first and the value second. A
    compound assignment reads the old value before it evaluates the new
    operand, as x = x + e reads x first. */
-/* DESIGN: `=` between values copies bytes, table pointers included. A
-   place reached through a pointer to a class may hold an object of a
-   class below it, which `=` then gives the table of the
-   class of the place. The function is marked, and a program that holds
-   it writes no table facts. Every other place of a class value holds an
-   object of its own class, whose table `=` writes again. */
-static bool assign_writes_tables(const struct expr *target)
-{
-    const struct type *t = target->type;
-    bool through_pointer =
-        target->kind == EXPR_UNARY ||
-        (target->kind == EXPR_INDEX &&
-         target->as.index.base->type->kind == TYPE_POINTER);
-
-    return through_pointer && t->kind == TYPE_CLASS;
-}
-
 static void lower_assign(struct lowerer *l, const struct stmt *s)
 {
     const struct expr *target = s->as.assign.target;
@@ -691,9 +643,6 @@ static void lower_assign(struct lowerer *l, const struct stmt *s)
     struct ir_operand old = lower_none();
     struct ir_operand v;
 
-    if (assign_writes_tables(target)) {
-        l->f->writes_tables = true;
-    }
     if (!lower_place(l, target, &p)) {
         return;
     }
@@ -706,20 +655,9 @@ static void lower_assign(struct lowerer *l, const struct stmt *s)
         lower_handle_error(l, value, err, p.address, true, lower_none());
         return;
     }
-    /* DESIGN: `=` into a place that holds a value needing a teardown
-       destroys the old value first, then moves the new one in. The new
-       value is complete before the old one goes, so it may read it. A
-       place whose table is zero, an unfilled element of `alloc(T, n)`,
-       holds no value, and nothing is destroyed. The zero-table trap is for
-       use, not for assignment into. */
     if (lower_is_aggregate(target->type)) {
         v = lower_expr(l, value);
-        if (sema_needs_teardown(target->type)) {
-            lower_destroy_owned(l, target->type, p.address,
-                                ir_int_op(IR_PTR, 0), true);
-        }
         ir_memcopy(l->f, l->b, p.address, v, lower_vtype_of(l, target->type));
-        lower_clear_moved(l, value);
         return;
     }
     if (s->as.assign.op != TOKEN_ASSIGN) {
@@ -772,73 +710,15 @@ static bool lower_calls_never(const struct expr *e)
     return t != NULL && t->kind == TYPE_FN && t->never;
 }
 
-/* DESIGN: a call whose result the statement drops gives a value that no
-   local holds, so the statement tears it down where it ends, as a `let`
-   of it would be torn down at the end of its block. value is what the
-   call lowered to. */
-static void drop_result(struct lowerer *l, const struct expr *e,
-                        struct ir_operand value)
-{
-    if (e->kind != EXPR_CALL || e->as.call.hashes || e->type == NULL ||
-        l->b == NULL || !sema_needs_teardown(e->type)) {
-        return;
-    }
-    lower_destroy_owned(l, e->type, value, ir_int_op(IR_PTR, 0), false);
-}
-
-/* DESIGN: a local whose type owns something is torn down at the end of
-   its block, as if a `defer` after the `let` tore it down: a class value,
-   a struct or a tuple part by part, an array element by element and a `?T`
-   when its flag is set, at any depth. sema_needs_teardown says which, and lower_destroy_owned is the one
-   teardown. A local that may have moved, and an `own` parameter, are torn
-   down only when their table is not zero. A heap object is never
-   torn down by itself, and `delete` is the only way to free one. */
+/* DESIGN: a class value made by a `let` is torn down at the exit of its
+   block, by `M-4` of docs/v2-spec.md, as if a `defer` after the `let`
+   tore it down, and an array of them last to first. sema_needs_teardown
+   says which. A heap object is never torn down by itself, and `delete`
+   is the only way to free one. */
 static void destroy_local(struct lowerer *l, const struct symbol *sym)
 {
     lower_destroy_owned(l, sym->type, lower_temp(l, sym->ir),
-                        ir_int_op(IR_PTR, 0), sym->moved || sym->own_param);
-}
-
-/* DESIGN: an `own` parameter belongs to its function, which tears it
-   down at every exit unless it moved on. A move clears its table, so the
-   teardown passes over a value whose table is zero. */
-void lower_push_own_action(struct lowerer *l, const struct symbol *param)
-{
-    if (sema_needs_teardown(param->type)) {
-        push_exit_action(l, NULL, param);
-    }
-}
-
-/* DESIGN: a local that moves into an `own` parameter hands its value to
-   the call. A value that needs a teardown is copied into a slot of the
-   frame, which the call takes. The local's table is then cleared, so its
-   own teardown passes over it. value is what the argument lowered to. */
-struct ir_operand lower_move_argument(struct lowerer *l, const struct expr *arg,
-                                      struct ir_operand value)
-{
-    uint32_t slot;
-
-    if (!sema_needs_teardown(arg->type) || l->b == NULL) {
-        return value;
-    }
-    slot = ir_entry_slot(l->f, lower_vtype_of(l, arg->type));
-    ir_memcopy(l->f, l->b, lower_temp(l, slot), value,
-               lower_vtype_of(l, arg->type));
-    lower_clear_owned(l, arg->type, value);
-    return lower_temp(l, slot);
-}
-
-/* An `own` parameter that `=` or `let` moved into a place, and a local
-   that moved into a literal, hold their value no more, so the tables are
-   cleared once the bytes are copied. */
-void lower_clear_moved(struct lowerer *l, const struct expr *value)
-{
-    if (value->kind != EXPR_NAME || !value->moves || value->symbol == NULL ||
-        value->symbol->caught || !sema_needs_teardown(value->type) ||
-        l->b == NULL) {
-        return;
-    }
-    lower_clear_owned(l, value->type, lower_temp(l, value->symbol->ir));
+                        ir_int_op(IR_PTR, 0), false);
 }
 
 /* `let (a, b) = e;`. The value stands in the place of the statement,
@@ -869,16 +749,12 @@ static void destructure(struct lowerer *l, const struct stmt *s)
         } else {
             bound->ir = ir_load(l->f, l->b, lower_ir_type_of(bound->type), at);
         }
-        if (sema_needs_teardown(bound->type)) {
-            push_exit_action(l, NULL, bound);
-        }
     }
 }
 
 /* DESIGN: `let v = o else { }` on a `?T` of a value builds o in a slot of
    its own and tests its flag. The path where it is there copies the value
-   into v. The other runs the `else`, which leaves. v is torn down from
-   there on, as any local of its type is. */
+   into v. The other runs the `else`, which leaves. */
 static void lower_let_unwrap(struct lowerer *l, const struct stmt *s)
 {
     struct symbol *sym = s->as.let.symbol;
@@ -894,7 +770,6 @@ static void lower_let_unwrap(struct lowerer *l, const struct stmt *s)
     if (l->b == NULL || sym == NULL) {
         return;
     }
-    lower_clear_moved(l, s->as.let.value);
     place = lower_temp(l, sym->ir);
     ir_branch(l->f, l->b,
               lower_temp(l, ir_binary(l->f, l->b, IR_NE, IR_I8,
@@ -917,9 +792,6 @@ static void lower_let_unwrap(struct lowerer *l, const struct stmt *s)
         ir_jump(l->f, l->b, rest);
     }
     l->b = rest;
-    if (sema_needs_teardown(sym->type)) {
-        push_exit_action(l, NULL, sym);
-    }
 }
 
 /* `let m = p else { }` is the one check of the nullable rules that emits
@@ -997,22 +869,15 @@ static void lower_let_value(struct lowerer *l, const struct stmt *s)
         struct ir_operand out = lower_temp(l, sym->ir);
         struct ir_operand err;
         bool has_out = s->as.let.value->as.call.out != NULL;
-        if (has_out && sema_needs_teardown(sym->type)) {
-            lower_clear_owned(l, sym->type, out);
-        }
         l->out_address = out;
         err = lower_call(l, s->as.let.value);
         lower_handle_error(l, s->as.let.value, err, out, has_out,
                            lower_none());
         /* DESIGN: the binding is a local of its type and is torn down at
            the end of its block like any other. It is registered after the
-           handler. Every path that reaches this point has a value in the
-           slot: the call wrote it, or the handler gave one with `yield`.
-           A handler that leaves the block never passes here. The defers it
-           runs on the way out leave the slot alone. The zero table of a
-           call that wrote nothing so reaches no teardown. */
-        if (has_out && sema_needs_teardown(sym->type) &&
-            s->as.let.name_count == 0) {
+           handler, which leaves the block when `T(args)` fails, so every
+           path that reaches this point has an object in the slot. */
+        if (has_out && sema_needs_teardown(sym->type)) {
             push_exit_action(l, NULL, sym);
         }
         lower_let_else(l, s);
@@ -1022,10 +887,7 @@ static void lower_let_value(struct lowerer *l, const struct stmt *s)
        the `else` below reads it as well. */
     if (lower_is_aggregate(sym->type)) {
         lower_build_into(l, s->as.let.value, lower_temp(l, sym->ir));
-        lower_clear_moved(l, s->as.let.value);
-        /* A destructuring hands each part to its name, which tears it
-           down, so the value it takes apart takes no teardown. */
-        if (sema_needs_teardown(sym->type) && s->as.let.name_count == 0) {
+        if (sema_needs_teardown(sym->type)) {
             push_exit_action(l, NULL, sym);
         }
         if (!lower_none_in_first_word(sym->type)) {
@@ -1129,103 +991,9 @@ static void assert_branch(struct lowerer *l, struct ir_operand cond,
    That is where the code after the block comes from. */
 static void lower_stmt_kind(struct lowerer *l, const struct stmt *s);
 
-bool lower_is_fresh(const struct expr *e)
-{
-    /* `dup(x)` of a value, an array literal and `as` to the type a fresh
-       value has make a value as a literal does, T399 of
-       docs/audit/tests-findings.md. `a ?? b` of a `?T` writes the value
-       of the side it takes into a slot of its own, which is fresh where
-       both sides are, T398. */
-    switch (e->kind) {
-    case EXPR_OBJECT:
-        return e->as.object.op == TOKEN_DUP && e->type != NULL &&
-               e->type->kind != TYPE_POINTER;
-    case EXPR_ARRAY_LIT:
-        return true;
-    case EXPR_CAST:
-        return e->type != NULL &&
-               e->type == e->as.cast.operand->type &&
-               lower_is_fresh(e->as.cast.operand);
-    case EXPR_BINARY:
-        return e->as.binary.op == TOKEN_QUESTION_QUESTION &&
-               e->as.binary.left->type != NULL &&
-               e->as.binary.left->type->kind == TYPE_OPTIONAL &&
-               lower_is_fresh(e->as.binary.left) &&
-               lower_is_fresh(e->as.binary.right);
-    default:
-        return e->kind == EXPR_CALL || e->kind == EXPR_STRUCT_LIT ||
-               e->kind == EXPR_TUPLE ||
-               (e->kind == EXPR_NAME && e->symbol != NULL &&
-                e->symbol->kind == SYMBOL_CONST &&
-                types_holds_class(e->type));
-    }
-}
-
-/* DESIGN: a fresh value that a statement reads through a field or passes
-   as a receiver lives to the end of the statement, as a temporary of C++
-   does, and is then torn down. `Box.make(1).n` reads the field and then
-   tears the box down. The value may be made on one path of the statement
-   alone, so a slot of the frame holds its address once it is made and
-   zero before, and the end of the statement tears down what the slot
-   holds. A condition of `if` or of a loop ends its values before its
-   branch, and an exit of the function ends every value still kept. */
-void lower_keep_temp(struct lowerer *l, const struct expr *e,
-                     struct ir_operand address)
-{
-    if (l->b == NULL || e == NULL || e->type == NULL ||
-        !lower_is_fresh(e) ||
-        (e->kind == EXPR_CALL && e->as.call.hashes) ||
-        e->type->kind == TYPE_POINTER || !sema_needs_teardown(e->type)) {
-        return;
-    }
-    lower_keep_value(l, e->type, address);
-}
-
-void lower_keep_value(struct lowerer *l, const struct type *type,
-                      struct ir_operand address)
-{
-    struct statement_temp *t;
-
-    l->temps = alloc_grow(l->temps, &l->temp_capacity, l->temp_count,
-                          sizeof *l->temps);
-    t = &l->temps[l->temp_count++];
-    t->holder = ir_entry_zero_slot(l->f);
-    t->type = type;
-    ir_store(l->f, l->b, IR_PTR, address, lower_temp(l, t->holder));
-}
-
-void lower_end_temps(struct lowerer *l, size_t mark, bool pop)
-{
-    size_t i;
-
-    for (i = l->temp_count; i > mark && l->b != NULL; i--) {
-        const struct statement_temp *t = &l->temps[i - 1];
-        struct ir_operand holder = lower_temp(l, t->holder);
-        struct ir_operand p =
-            lower_temp(l, ir_load(l->f, l->b, IR_PTR, holder));
-        struct ir_block *made = lower_new_block(l);
-        struct ir_block *after = lower_new_block(l);
-        ir_branch(l->f, l->b,
-                  lower_temp(l, ir_binary(l->f, l->b, IR_NE, IR_I8, p,
-                                          ir_int_op(IR_PTR, 0))),
-                  made, after);
-        l->b = made;
-        lower_destroy_owned(l, t->type, p, ir_int_op(IR_PTR, 0), false);
-        ir_store(l->f, l->b, IR_PTR, ir_int_op(IR_PTR, 0), holder);
-        ir_jump(l->f, l->b, after);
-        l->b = after;
-    }
-    if (pop && l->temp_count > mark) {
-        l->temp_count = mark;
-    }
-}
-
 static void lower_stmt(struct lowerer *l, const struct stmt *s)
 {
-    size_t mark = l->temp_count;
-
     lower_stmt_kind(l, s);
-    lower_end_temps(l, mark, true);
     /* The call of the base's `construct` is the first statement of the
        body. A call that cannot fail built the base part once it ended,
        and the error path of one that can fail said so itself. */
@@ -1334,7 +1102,6 @@ static void lower_stmt_kind(struct lowerer *l, const struct stmt *s)
         }
         if (s->as.yielded != NULL && h->has_out) {
             lower_store_value(l, s->as.yielded->type, s->as.yielded, h->out);
-            lower_clear_moved(l, s->as.yielded);
         } else if (s->as.yielded != NULL) {
             lower_expr(l, s->as.yielded);
         }
@@ -1357,21 +1124,12 @@ static void lower_stmt_kind(struct lowerer *l, const struct stmt *s)
         /* DESIGN: a call whose error a handler takes and whose result the
            statement drops writes the result into a slot of its own, as
            an operand does, since no place of a `let` is there to take
-           it. What the call or a `yield` of the handler left there is
-           torn down where the statement ends. A handler that leaves no
-           value leaves the zero tables, which the teardown passes
-           over. */
+           it. */
         if (lower_is_handled_call(s->as.expr)) {
-            const struct expr *call = s->as.expr;
-            struct ir_operand value = lower_handled_operand(l, call);
-            if (call->as.call.out != NULL && l->b != NULL &&
-                sema_needs_teardown(call->type)) {
-                lower_destroy_owned(l, call->type, value,
-                                    ir_int_op(IR_PTR, 0), true);
-            }
+            lower_handled_operand(l, s->as.expr);
             return;
         }
-        drop_result(l, s->as.expr, lower_expr(l, s->as.expr));
+        lower_expr(l, s->as.expr);
         /* The call of a function that never returns ended its block, and
            no statement after it runs. */
         if (lower_calls_never(s->as.expr) && l->b != NULL) {
@@ -1430,12 +1188,7 @@ static void lower_stmt_kind(struct lowerer *l, const struct stmt *s)
     case STMT_FAIL:
         lower_fail(l, s);
         return;
-    /* DESIGN: `break` and `continue` in a handler leave their statement
-       before its end, so each ends the temporaries that statements inside
-       the loop still keep, as an exit of the function ends them all. The
-       temporaries of the loop itself stay. */
     case STMT_BREAK:
-        lower_end_temps(l, l->loop->temps_at, false);
         lower_run_defers_to(l, l->loop->defers_at, false);
         if (l->b != NULL) {
             ir_jump(l->f, l->b, l->loop->break_to);
@@ -1443,7 +1196,6 @@ static void lower_stmt_kind(struct lowerer *l, const struct stmt *s)
         l->b = NULL;
         return;
     case STMT_CONTINUE:
-        lower_end_temps(l, l->loop->temps_at, false);
         lower_run_defers_to(l, l->loop->defers_at, false);
         if (l->b != NULL) {
             ir_jump(l->f, l->b, l->loop->continue_to);
@@ -1459,11 +1211,7 @@ static void lower_stmt_kind(struct lowerer *l, const struct stmt *s)
         if (l->result_out.kind != IR_NONE && s->as.return_value != NULL) {
             lower_store_value(l, s->as.return_value->type, s->as.return_value,
                               l->result_out);
-            if (s->as.return_value->kind == EXPR_NAME) {
-                l->moved = s->as.return_value->symbol;
-            }
             lower_run_defers_to(l, NULL, false);
-            l->moved = NULL;
             if (l->b != NULL) {
                 ir_ret(l->f, l->b, IR_PTR, ir_int_op(IR_PTR, 0));
             }
@@ -1494,15 +1242,7 @@ static void lower_stmt_kind(struct lowerer *l, const struct stmt *s)
                 v = lower_temp(l, ir_unary(l->f, l->b, IR_COPY, l->f->result,
                                            v));
             }
-            /* DESIGN: `return local` hands the value to the caller, so
-               the local is not destroyed on the way out. Its `own`
-               fields belong to the returned value now. Every other local
-               of the scope is destroyed as usual. */
-            if (s->as.return_value->kind == EXPR_NAME) {
-                l->moved = s->as.return_value->symbol;
-            }
             lower_run_defers_to(l, NULL, false);
-            l->moved = NULL;
             if (l->b == NULL) {
                 return;
             }
@@ -1564,7 +1304,7 @@ void lower_run_defers(struct lowerer *l, const struct defers *scope,
             }
         } else if (action->stmt != NULL) {
             run_deferred_stmt(l, scope, action->stmt);
-        } else if (action->local != l->moved) {
+        } else {
             destroy_local(l, action->local);
         }
     }
@@ -1577,13 +1317,8 @@ void lower_run_defers_to(struct lowerer *l, const struct defers *stop,
     const struct defers *scope;
     bool outer_leaving = l->leaving;
 
-    /* An exit of the function ends every value a statement still keeps,
-       before the locals it was made after. A deferred statement on the
-       way may leave through an exit of its own, which sets leaving for
-       its own walk alone. */
-    if (stop == NULL) {
-        lower_end_temps(l, 0, false);
-    }
+    /* A deferred statement on the way may leave through an exit of its
+       own, which sets leaving for its own walk alone. */
     l->leaving = stop == NULL;
     for (scope = l->defers; scope != stop; scope = scope->outer) {
         lower_run_defers(l, scope, failing);

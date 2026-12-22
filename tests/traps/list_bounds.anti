@@ -15,7 +15,7 @@ fn sink(n: int)
 
 fn main() -> int
 {
-	let l = List<int>.new();
+	let l = List<int> { };
 	for i in 0..4 {
 		l.push(i);
 	}

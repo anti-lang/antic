@@ -75,7 +75,7 @@ fn holds(p: *byte, n: int, value: byte) -> bool
 /// return.
 fn run(blocks: *Counting) -> int
 {
-	let arena = mem.ArenaAllocator.new(blocks, 256);
+	let arena = mem.ArenaAllocator(blocks, 256);
 	let a: *mem.Allocator = &arena;
 	if blocks.live != 0 {
 		return 1;
@@ -148,7 +148,7 @@ fn main() -> int
 	}
 	printf("after destruct: %d\n".ptr, blocks.live as c.int);
 
-	let arena = mem.ArenaAllocator.new(blocks, 128);
+	let arena = mem.ArenaAllocator(blocks, 128);
 	let a: *mem.Allocator = &arena;
 	let i = 0;
 	while i < 50 do {

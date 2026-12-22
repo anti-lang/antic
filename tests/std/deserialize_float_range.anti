@@ -15,7 +15,7 @@ class Floats
 
 fn main() -> int
 {
-	let arena = mem.ArenaAllocator.new(mem.LibcAllocator.shared(), 1024);
+	let arena = mem.ArenaAllocator(mem.LibcAllocator.shared(), 1024);
 	let back: ?*Object = Object.deserialize("{\"type\":\"Floats\",\"f\":1e39,\"d\":-1e309}",
 		&arena);
 	let g = back as? *Floats else {

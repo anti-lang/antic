@@ -32,7 +32,7 @@ struct Sorted<T: lt>
 	first: T,
 }
 
-fn max<T: lt>(own a: T, own b: T) -> T
+fn max<T: lt>(a: T, b: T) -> T
 {
 	if a < b {
 		return b;
@@ -98,13 +98,6 @@ fn walk<T>(a: T) -> int
 	return 0;
 }
 
-fn half<I: next>(i: I) -> int
-{
-	for x in i {
-	}
-	return 0;
-}
-
 fn read<T>(a: T) -> int
 {
 	return a[0];
@@ -143,7 +136,7 @@ fn test<T>(a: T) -> bool
 
 fn nested<U>(a: U) -> U
 {
-	return max(dup(a), dup(a));
+	return max(a, a);
 }
 
 fn uses(p: *Plain, bytes: u8, texts: str)
@@ -151,7 +144,7 @@ fn uses(p: *Plain, bytes: u8, texts: str)
 	let bigger = max(Circle { r: 1.0 }, Circle { r: 2.0 });
 	let small = middle(bytes, bytes);
 	let word = middle(texts, texts);
-	let plain = same(Plain { size: 1 }, Plain { size: 2 });
+	let plain = same(*p, *p);
 	let shape = largest(p);
 	let summed = both(true, false);
 	let counted = count(3);

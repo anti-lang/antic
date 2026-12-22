@@ -1,7 +1,7 @@
-//! A function whose `own` parameter takes a type without a teardown stays a
-//! function value, by "Answers of 2026-11-13": an `int`, a plain pointer and
-//! the `T` of a copy whose argument owns nothing. The function that takes the
-//! pointer deletes the key, once.
+//! A function value of three functions: one that takes an `int`, one that takes
+//! a pointer and deletes the object, and one of a copy of a generic class. A
+//! call through each runs the function, and the object of the pointer is torn
+//! down once.
 
 import anti.c;
 
@@ -21,18 +21,18 @@ class Bag<T>
 {
 	pub count: int = 0,
 
-	pub fn put(self, own x: T)
+	pub fn put(self, x: T)
 	{
 		self.count += 1;
 	}
 }
 
-fn twice(own n: int) -> int
+fn twice(n: int) -> int
 {
 	return n * 2;
 }
 
-fn drop_key(own k: *Key) -> int
+fn drop_key(k: *Key) -> int
 {
 	let n = k.n;
 	delete(k);

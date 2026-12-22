@@ -1,7 +1,7 @@
 //! A generic class, a generic function, a generic struct and a generic
 //! interface, each in a copy for every kind of value. A line holds the value of
-//! one kind after it went through a field and `dup`, through an `own` parameter
-//! and a result, through a field of the struct and through the table of the
+//! one kind after it went through a field and a local, through a parameter and
+//! a result, through a field of the struct and through the table of the
 //! interface.
 
 import anti.c;
@@ -24,6 +24,11 @@ enum Color
 {
 	Red,
 	Green,
+}
+
+struct Spot
+{
+	x: int,
 }
 
 class Point
@@ -70,7 +75,7 @@ class Box<T>
 
 	pub fn get(self) -> T
 	{
-		return dup(self.v);
+		return self.v;
 	}
 }
 
@@ -90,11 +95,11 @@ class Fixed<T> inherits Source<T>
 
 	concrete fn next(self) -> T
 	{
-		return dup(self.v);
+		return self.v;
 	}
 }
 
-fn same<T>(own v: T) -> T
+fn same<T>(v: T) -> T
 {
 	return v;
 }
@@ -477,16 +482,16 @@ fn kind_24(x: int, numbers: []int, point: *Point, named: *Named)
 fn kind_26(x: int, numbers: []int, point: *Point, named: *Named)
 {
 	let some: ?int = 13;
-	let box = Box<Point> { v: Point { x: 18 } };
+	let box = Box<Spot> { v: Spot { x: 18 } };
 	let got = box.get();
-	let through = same<Point>(Point { x: 18 });
+	let through = same<Spot>(Spot { x: 18 });
 	let inside = 0 as c.int;
-	let wrapped = Wrap<Point> { value: Point { x: 18 } };
+	let wrapped = Wrap<Spot> { value: Spot { x: 18 } };
 	inside = wrapped.value.x as c.int;
-	let fixed = Fixed<Point> { v: Point { x: 18 } };
-	let source: *Source<Point> = &fixed;
+	let fixed = Fixed<Spot> { v: Spot { x: 18 } };
+	let source: *Source<Spot> = &fixed;
 	let next = source.next();
-	printf("class: %d %d %d %d\n".ptr, got.x as c.int, through.x as c.int, inside, next.x as c.int);
+	printf("struct: %d %d %d %d\n".ptr, got.x as c.int, through.x as c.int, inside, next.x as c.int);
 }
 
 fn kind_27(x: int, numbers: []int, point: *Point, named: *Named)

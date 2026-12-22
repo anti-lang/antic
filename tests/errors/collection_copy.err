@@ -1,3 +1,4 @@
-collection_copy.anti:16:6: error: `List<int>` has a `destruct`, and `=` does not copy it
-collection_copy.anti:17:10: error: `List<int>` has a `destruct`, and `=` does not copy it
-collection_copy.anti:18:10: error: `Map<str, int>` has a `destruct`, and `=` does not copy it
+collection_copy.anti:6:14: error: a class value cannot be copied, pass `&x`
+collection_copy.anti:15:6: error: a class value cannot be copied, pass `&x`
+collection_copy.anti:16:10: error: a class value cannot be copied, pass `&x`
+collection_copy.anti:17:10: error: a class value cannot be copied, pass `&x`

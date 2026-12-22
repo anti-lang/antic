@@ -242,7 +242,6 @@ struct ir_operand lower_construct(struct lowerer *l,
     static const struct name construct_name = {"construct", 9};
     const struct type *t = e->as.call.builds;
     struct ir_operand *args;
-    struct ir_operand *values;
     const struct item *m = NULL;
     uint32_t result;
     bool fails;
@@ -264,15 +263,13 @@ struct ir_operand lower_construct(struct lowerer *l,
     }
     args = alloc_zeroed(alloc_sum(alloc_product(e->as.call.arg_count, 2), 1),
                         sizeof *args);
-    values = alloc_zeroed(alloc_sum(e->as.call.arg_count, 1), sizeof *values);
     args[0] = dest;
     count = 1;
     /* An argument at a parameter of the form of two words passes as two
        words, as at any call. */
     for (i = 0; i < e->as.call.arg_count; i++) {
         const struct type *sig = m->symbol->type;
-        struct ir_operand value = lower_argument(l, e->as.call.args[i]);
-        values[i] = value;
+        struct ir_operand value = lower_expr(l, e->as.call.args[i]);
         value = lower_held_argument(
             l, e->as.call.args[i],
             (const struct expr *const *)e->as.call.args + i + 1,
@@ -289,10 +286,5 @@ struct ir_operand lower_construct(struct lowerer *l,
                      ir_func_op(lower_callee_function(l, m->symbol)), args,
                      count);
     free(args);
-    /* The arguments follow `self`, the first parameter. */
-    lower_drop_arguments(l, m->symbol, m->symbol->type,
-                         (const struct expr *const *)e->as.call.args, values,
-                         e->as.call.arg_count, 1);
-    free(values);
     return fails ? lower_temp(l, result) : lower_none();
 }

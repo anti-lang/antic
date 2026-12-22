@@ -64,7 +64,8 @@ fn misaligned<T>(align: u64) -> int
 	return bad;
 }
 
-// The elements of a class come zeroed, and each takes a value.
+// The elements of a class come zeroed, and each takes the values of its
+// fields.
 fn elements_of_a_class() -> int
 {
 	let pad = alloc(u8, 1);
@@ -78,7 +79,7 @@ fn elements_of_a_class() -> int
 			set += 1;
 		}
 	}
-	p[2] = Spread { b: 40 };
+	p[2].b = 40;
 	let sum = p[2].a as int + p[2].b + set + off(bytes, 32);
 	free(p);
 	free(pad);
@@ -104,7 +105,6 @@ fn main() -> int
 {
 	printf("struct %lld\n".ptr, misaligned<Wide>(64));
 	printf("struct that holds one %lld\n".ptr, misaligned<Inside>(64));
-	printf("class %lld\n".ptr, misaligned<Spread>(32));
 	printf("union %lld\n".ptr, misaligned<Half>(32));
 	printf("array %lld\n".ptr, misaligned<[2]Wide>(64));
 	printf("tuple %lld\n".ptr, misaligned<(u8, Wide)>(64));

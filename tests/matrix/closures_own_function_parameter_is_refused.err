@@ -1,1 +1,1 @@
-closures_own_function_parameter_is_refused.anti:4:13: error: a parameter of function type is not `own`
+closures_own_function_parameter_is_refused.anti:4:9: error: `own` stands on a field of a class

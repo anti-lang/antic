@@ -16,7 +16,7 @@ class Deep
 /// The text of a chain of n objects of `Deep`, the last with an array.
 fn chain(n: int) -> str
 {
-	let b = text.Builder.new();
+	let b = text.Builder { };
 	let i = 0;
 	while i < n do {
 		b.append("{\"type\":\"Deep\",\"next\":");
@@ -34,7 +34,7 @@ fn chain(n: int) -> str
 /// Read the chain of n objects and print the array of the deepest.
 fn read(n: int)
 {
-	let arena = mem.ArenaAllocator.new(mem.LibcAllocator.shared(), 1024);
+	let arena = mem.ArenaAllocator(mem.LibcAllocator.shared(), 1024);
 	let input = chain(n);
 	let back = Object.deserialize(input, &arena);
 	free(input.ptr);

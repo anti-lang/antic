@@ -93,8 +93,7 @@ class Outer
 	}
 }
 
-/// `size` bytes of `from`, zeroed, so a class value there has a zero table
-/// until the program makes it.
+/// `size` bytes of `from`, zeroed.
 fn take(from: *mem.Allocator, size: int) -> ?*byte
 {
 	let raw = from.alloc(size, 16) else { return none; };
@@ -102,20 +101,29 @@ fn take(from: *mem.Allocator, size: int) -> ?*byte
 	return raw;
 }
 
+/// Move the `size` bytes of the object `made` to `to` and free its memory.
+/// DESIGN: `alloc from` of a later step makes an object in the memory of an
+/// allocator. Until then its bytes move there.
+fn put(to: *byte, made: *byte, size: int)
+{
+	for i in 0..size {
+		to[i] = made[i];
+	}
+	free(made);
+}
+
 fn leaf(from: *mem.Allocator, n: int) -> ?*Leaf
 {
 	let raw = take(from, size_of(Leaf)) else { return none; };
-	let made = raw as *Leaf;
-	*made = Leaf { n: n };
-	return made;
+	put(raw, (alloc Leaf { n: n }) as *byte, size_of(Leaf));
+	return raw as *Leaf;
 }
 
 fn tag(from: *mem.Allocator, id: int) -> ?*Tag
 {
 	let raw = take(from, size_of(Tag)) else { return none; };
-	let made = raw as *Tag;
-	*made = Tag { id: id };
-	return made;
+	put(raw, (alloc Tag { id: id }) as *byte, size_of(Tag));
+	return raw as *Tag;
 }
 
 /// An `Outer` whose every piece comes from `from`.
@@ -125,15 +133,15 @@ fn outer(from: *mem.Allocator) -> ?*Outer
 	let items = take(from, 2 * size_of(Item)) else { return none; };
 	let counts = take(from, 3 * size_of(i32)) else { return none; };
 	let o = raw as *Outer;
-	*o = Outer {
+	put(raw, (alloc Outer {
 		items: []Item { ptr: items as *Item, len: 2 },
-		counts: []i32 { ptr: counts as *i32, len: 3 },
-	};
+			counts: []i32 { ptr: counts as *i32, len: 3 },
+	}) as *byte, size_of(Outer));
 	o.leaf = leaf(from, 1);
 	let t = tag(from, 2) else { return none; };
 	o.named = t;
-	o.items[0] = Item { n: 3 };
-	o.items[1] = Item { n: 4 };
+	put(&o.items[0] as *byte, (alloc Item { n: 3 }) as *byte, size_of(Item));
+	put(&o.items[1] as *byte, (alloc Item { n: 4 }) as *byte, size_of(Item));
 	o.part.leaf = leaf(from, 5);
 	return o;
 }
@@ -147,7 +155,7 @@ fn main() -> int
 	printf("after delete: %d live\n".ptr, counting.live as c.int);
 
 	let blocks = Counting { };
-	let arena = mem.ArenaAllocator.new(&blocks, 4096);
+	let arena = mem.ArenaAllocator(&blocks, 4096);
 	let a = outer(&arena) else { return 2; };
 	printf("arena: %d live\n".ptr, blocks.live as c.int);
 	delete(a, &arena);

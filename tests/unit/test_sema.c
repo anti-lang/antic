@@ -568,9 +568,9 @@ void test_sema(void)
        never the other. A function that takes `self` and a field are
        another matter, and the chain keeps its one name for each. */
     accepts("class Pet { pub n: int = 0,\n"
-            "    pub fn new(n: int) -> Pet { return Pet { n: n }; } }\n"
+            "    pub fn new(n: int) -> *Pet { return alloc Pet { n: n }; } }\n"
             "class Cat inherits Pet {\n"
-            "    pub fn new() -> Cat { return Cat { n: 1 }; } }\n"
+            "    pub fn new() -> *Cat { return alloc Cat { n: 1 }; } }\n"
             "fn f() -> int { let a = Pet.new(2); let b = Cat.new();\n"
             "    return a.n + b.n; }\n");
     rejects("class Pet { pub n: int = 0, pub fn tag(self) -> int "
@@ -579,7 +579,7 @@ void test_sema(void)
             "{ return 1; } }\n", 2, 33,
             "`Cat.tag` replaces `Pet.tag` and needs `concrete`");
     rejects("class Pet { pub n: int = 0,\n"
-            "    pub fn make() -> Pet { return Pet { n: 1 }; } }\n"
+            "    pub fn make() -> int { return 1; } }\n"
             "class Cat inherits Pet { pub make: int = 0 }\n", 3, 26,
             "`Pet` already has `make`");
     rejects("class Pet { pub n: int = 0, pub fn tag(self) -> int "
@@ -588,14 +588,14 @@ void test_sema(void)
             "{ return 1; } }\n", 2, 33,
             "`Pet` already has `tag`");
 
-    /* A `concrete fn` takes the signature of the entry it fills, `own`
-       included, from the base chain. errors/concrete_signature.anti holds the refusals. */
+    /* A `concrete fn` takes the signature of the entry it fills, from
+       the base chain. errors/concrete_signature.anti holds the refusals. */
     accepts("class Point { pub x: int = 0 }\n"
             "abstract class Shape { abstract fn area(self, k: int) -> int;\n"
-            "    abstract fn take(self, own p: ?*Point); }\n"
+            "    abstract fn take(self, p: ?*Point); }\n"
             "class Square inherits Shape {\n"
             "    concrete fn area(self, k: int) -> int { return k; }\n"
-            "    concrete fn take(self, own p: ?*Point) { } }\n");
+            "    concrete fn take(self, p: ?*Point) { } }\n");
     rejects("abstract class Shape { abstract fn area(self, k: int) -> int; }\n"
             "class Square inherits Shape {\n"
             "    concrete fn area(self, k: i32) -> int { return 0; } }\n", 3,
@@ -749,13 +749,6 @@ void test_sema_constants(void)
             "const O: Out = Out { };\n"
             "const Z: i64 = O.inner.x;\n",
             3, 16, "a class is not a constant expression");
-    rejects("class P { pub x: i64 = 3, pub y: i64, }\n"
-            "struct S { p: P, n: i64 }\n"
-            "const Q: S = S { p: P { y: 1 }, n: 2 };\n",
-            3, 14, "a class is not a constant expression");
-    rejects("class P { pub x: i64 = 3, pub y: i64, }\n"
-            "const X: i64 = P { y: 1 }.x;\n",
-            2, 16, "a field of a class is not a constant expression");
     accepts("struct In { x: i64 }\nstruct Out { inner: In, y: i64 }\n"
             "const O: Out = Out { inner: In { x: 5 }, y: 2 };\n"
             "const Z: i64 = O.inner.x + O.y;\n");
@@ -840,14 +833,13 @@ void test_sema_shared_parts(void)
     struct text source = {0};
     int i;
 
-    /* A literal leaves out every field that takes `T { }`, and a copy
-       of the class tears nothing down. */
+    /* A literal leaves out every field that takes `T { }`. */
     text_append(&source, "class C0 { pub x: int = 0, }\n");
     for (i = 1; i <= 40; i++) {
         text_appendf(&source, "class C%d { pub a: C%d, pub b: C%d, }\n", i,
                      i - 1, i - 1);
     }
-    text_append(&source, "fn f() -> int { let c = C40 { }; let d = c; "
+    text_append(&source, "fn f() -> int { let c = C40 { }; let d = &c; "
                          "return d.a.a.a.a.b.b.b.b.a.a.a.a.b.b.b.b.a.a.a.a"
                          ".b.b.b.b.a.a.a.a.b.b.b.b.a.a.a.a.b.b.b.b.x; }\n"
                          "fn w(chunk: []C40) -> int { return 0; }\n");

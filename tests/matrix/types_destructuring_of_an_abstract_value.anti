@@ -1,5 +1,5 @@
-//! `let (s, n) = (*sp, 1);` where `sp` points at an abstract class. The local
-//! `s` would hold a value of `Shape`, which has no complete value.
+//! `let (s, n) = (*sp, 1);` where `sp` points at an abstract class. A tuple
+//! holds no class value, so the literal is refused.
 
 abstract class Shape
 {

@@ -413,25 +413,23 @@ static void mark_walked(const struct stmt *s, struct symbol *sym)
     }
     sym->copy_of.text = s->as.for_loop.over_text.bytes;
     sym->copy_of.length = s->as.for_loop.over_text.length;
+    sym->walked_part = s->as.for_loop.hooks.cursor != NULL;
 }
 
 /* DESIGN: `for (k, v) in e` takes apart the tuple each element is, and
    its parts are what the type of the element says. In the form
    `for (k, v) in e` every name is a read-only copy of its part, as the
-   variable of `for x in e` is. In the form `for (k, v) in &e` the iterator
-   decides: a value `(K, lent *V)` gives a read-only copy of the key and a
-   pointer to the value, in whatever places the parts stand. An element
-   given whole, `*(A, B)`, as a slice gives each one, gives a pointer to
-   every part. The whole element lives in a symbol of no
-   scope that lowering binds and the names read. */
+   variable of `for x in e` is. In the form `for (k, v) in &e` over a slice
+   or an array the element is `*(A, B)`, which gives a pointer to every
+   part. The whole element has a symbol of no scope, whose type lowering
+   reads. */
 static void bind_pattern(struct checker *c, struct stmt *s,
                          struct type *element)
 {
     struct binding *names = s->as.for_loop.names;
     size_t count = s->as.for_loop.name_count;
-    bool lent = s->as.for_loop.by_pointer;
     struct type *tuple = element;
-    bool whole_lent = false;
+    bool in_place = false;
     struct symbol *whole;
     size_t i;
 
@@ -440,9 +438,9 @@ static void bind_pattern(struct checker *c, struct stmt *s,
                       "tuple of each element, and a range gives integers");
         tuple = sema_builtin(c, TYPE_ERROR);
     } else if (!sema_is_error(tuple)) {
-        if (lent && tuple->kind == TYPE_POINTER) {
+        if (s->as.for_loop.by_pointer) {
             tuple = tuple->element;
-            whole_lent = true;
+            in_place = true;
         }
         if (tuple->kind != TYPE_TUPLE) {
             sema_error_at(c, names[0].pos, "a pattern of `for` takes apart the "
@@ -457,14 +455,11 @@ static void bind_pattern(struct checker *c, struct stmt *s,
             tuple = sema_builtin(c, TYPE_ERROR);
         }
     }
-    whole = s->as.for_loop.element;
-    if (whole == NULL) {
-        whole = arena_alloc(c->arena, sizeof *whole);
-        whole->kind = SYMBOL_LOCAL;
-        whole->pos = names[0].pos;
-        whole->type = element;
-        s->as.for_loop.element = whole;
-    }
+    whole = arena_alloc(c->arena, sizeof *whole);
+    whole->kind = SYMBOL_LOCAL;
+    whole->pos = names[0].pos;
+    whole->type = element;
+    s->as.for_loop.element = whole;
     if (sema_is_error(tuple)) {
         whole->type = tuple;
     }
@@ -473,19 +468,19 @@ static void bind_pattern(struct checker *c, struct stmt *s,
         struct symbol *sym =
             sema_declare(c, SYMBOL_LOCAL, &names[i].name, names[i].pos,
                          "`%.*s` is already declared in this block");
-        if (whole_lent && !sema_is_error(part)) {
+        if (in_place && !sema_is_error(part)) {
             part = types_pointer(c->types, part);
         }
         if (sym == NULL) {
             continue;
         }
-        sym->type = types_unlent(c->types, part);
+        sym->type = part;
         sym->read_only = true;
         names[i].symbol = sym;
-        if (!whole_lent && !types_is_lent(part)) {
+        if (!in_place) {
             sym->copy_of.text = s->as.for_loop.over_text.bytes;
             sym->copy_of.length = s->as.for_loop.over_text.length;
-            sym->walked_part = lent;
+            sym->walked_part = s->as.for_loop.hooks.cursor != NULL;
         }
     }
 }
@@ -607,10 +602,6 @@ static void check_assign(struct checker *c, struct stmt *s)
         sema_check_expr(c, s->as.assign.value, NULL);
         return;
     }
-    if (sema_refuse_count_write(c, target, target->pos)) {
-        sema_check_expr(c, s->as.assign.value, NULL);
-        return;
-    }
     if (!sema_is_place(target) ||
         (target->kind == EXPR_INDEX &&
          target->as.index.base->type->kind == TYPE_STR)) {
@@ -639,7 +630,7 @@ static void check_assign(struct checker *c, struct stmt *s)
         if (bits != NULL) {
             sema_bitfield_constant(c, s->as.assign.value, bits);
         }
-        sema_bind_value(c, s->as.assign.value, sema_place_name(target), t);
+        sema_refuse_class_copy(c, s->as.assign.value, t);
         sema_check_closure_lifetime(c, target, s->as.assign.value);
     }
 }
@@ -814,7 +805,6 @@ static bool visit_call(void *data, const struct expr *e)
     case EXPR_FREE:
     case EXPR_OBJECT:
     case EXPR_FORMAT:
-    case EXPR_COLLECT:
         *found = true;
         break;
     default:
@@ -923,10 +913,6 @@ static void bind_elements(struct checker *c, struct binding *names,
         struct symbol *sym =
             sema_declare(c, SYMBOL_LOCAL, &names[i].name, names[i].pos,
                          "`%.*s` is already declared in this block");
-        if (sema_refuse_abstract_value(c, names[i].pos, "this local",
-                                       element)) {
-            element = sema_builtin(c, TYPE_ERROR);
-        }
         if (sym != NULL) {
             sym->type = element;
             sym->read_only = read_only;
@@ -958,8 +944,7 @@ static void check_destructuring_let(struct checker *c, struct stmt *s)
                       "a destructuring takes a tuple, found `%s`", sema_tn(t));
         t = sema_builtin(c, TYPE_ERROR);
     } else {
-        t = types_unlent_parts(c->types, t);
-        sema_refuse_owned_copy(c, s->as.let.value, t);
+        sema_refuse_class_copy(c, s->as.let.value, t);
     }
     value = arena_alloc(c->arena, sizeof *value);
     value->kind = SYMBOL_LOCAL;
@@ -1149,25 +1134,6 @@ static void mark_let_symbol(struct stmt *s, struct symbol *sym,
     }
 }
 
-/* Refuse the tuple t of a `let` whose element is a value of an abstract
-   class, with the message of the local of `let s = *sp;`, by Q6 of
-   "Answers of 2026-11-10" in docs/decisions.md. */
-static bool refuse_abstract_element(struct checker *c, struct pos pos,
-                                    const struct type *t)
-{
-    size_t i;
-
-    if (sema_is_error(t) || t->kind != TYPE_TUPLE) {
-        return false;
-    }
-    for (i = 0; i < t->param_count; i++) {
-        if (sema_refuse_abstract_value(c, pos, "this local", t->params[i])) {
-            return true;
-        }
-    }
-    return false;
-}
-
 /* `let name = value;` and `let name: T = value;`. */
 static void check_let(struct checker *c, struct stmt *s)
 {
@@ -1194,6 +1160,7 @@ static void check_let(struct checker *c, struct stmt *s)
         t = sema_check_expr(c, s->as.let.value,
                             types_with_none(c->types, declared));
     } else {
+        sema_place_class(c, s->as.let.value);
         t = sema_check_expr(c, s->as.let.value, declared);
     }
     c->let_value = let_value;
@@ -1228,20 +1195,14 @@ static void check_let(struct checker *c, struct stmt *s)
     }
     if (declared != NULL) {
         if (sema_require(c, s->as.let.value, t, declared)) {
-            sema_bind_value(c, s->as.let.value, s->as.let.name, declared);
+            sema_refuse_class_copy(c, s->as.let.value, declared);
         }
         t = declared;
     } else if (!sema_is_error(t) && t->kind == TYPE_VOID) {
         sema_require(c, s->as.let.value, t, sema_builtin(c, TYPE_I64));
         t = sema_builtin(c, TYPE_ERROR);
     } else {
-        t = types_unlent_parts(c->types, types_unlent(c->types, t));
-        sema_bind_value(c, s->as.let.value, s->as.let.name, t);
-    }
-    if (sema_refuse_abstract_value(c, s->as.let.name_pos, "this local",
-                                   t) ||
-        refuse_abstract_element(c, s->as.let.name_pos, t)) {
-        t = sema_builtin(c, TYPE_ERROR);
+        sema_refuse_class_copy(c, s->as.let.value, t);
     }
     sym = sema_declare(c, SYMBOL_LOCAL, &s->as.let.name, s->as.let.name_pos,
                        "`%.*s` is already declared in this block");
@@ -1272,22 +1233,16 @@ static struct type *for_over_element(struct checker *c, struct stmt *s)
                           "collection or an iterator, found `%s`",
                           sema_tn(over));
             element = sema_builtin(c, TYPE_ERROR);
-        } else if (s->as.for_loop.by_pointer &&
-                   s->as.for_loop.hooks.place != NULL) {
-            element = s->as.for_loop.hooks.place->type;
         } else if (s->as.for_loop.by_pointer) {
-            const struct symbol *cursor = s->as.for_loop.hooks.cursor;
-            const struct type *walker =
-                cursor != NULL ? cursor->type : over;
-            if (walker->kind == TYPE_POINTER) {
-                walker = walker->element;
-            }
+            /* DESIGN: `&e` gives a pointer to each element of an array or
+               a slice, by `S-19` of docs/v2-spec.md. What an iterator
+               gives is its own to choose, so a collection has a function
+               that gives pointers, as `refs` of a `List` does. */
             if (!sema_is_error(element)) {
                 sema_error_at(c, s->as.for_loop.over->pos,
-                              "`for x in &e` takes each element in "
-                              "place, and the `operator fn value` of "
-                              "`%s` gives a copy of `%s`",
-                              sema_tn(walker), sema_tn(element));
+                              "`for x in &e` walks an array or a slice, and "
+                              "`%s` gives its elements through `operator fn "
+                              "next`", sema_tn(over));
             }
             element = sema_builtin(c, TYPE_ERROR);
         } else if (types_is_match(element) &&
@@ -1302,6 +1257,9 @@ static struct type *for_over_element(struct checker *c, struct stmt *s)
         element = over->element;
         if (s->as.for_loop.by_pointer) {
             element = types_pointer(c->types, element);
+        } else if (sema_refuse_class_value(c, s->as.for_loop.over->pos,
+                                           element)) {
+            element = sema_builtin(c, TYPE_ERROR);
         }
     } else {
         element = over;
@@ -1347,22 +1305,6 @@ static void check_for(struct checker *c, struct stmt *s)
        name binds the element itself, and a range without a name
        repeats its block and counts in a temporary that no body can
        read. */
-    /* DESIGN: the loop owns every part of the value of an iterator
-       that it receives by value, and tears each down at the end of its
-       turn on every exit of the body, as a `let` is torn down. The lent
-       parts are borrowed. A value with lent parts lives whole in a
-       symbol of no scope that the loop tears down, which leaves the
-       pointers alone, and a pattern or the copy of `for x in e` reads
-       it. `for x in &e` binds such a value itself. */
-    if (s->as.for_loop.hooks.place != NULL &&
-        types_holds_lent(s->as.for_loop.hooks.place->type) &&
-        (s->as.for_loop.pattern || !s->as.for_loop.by_pointer)) {
-        struct symbol *holder = arena_alloc(c->arena, sizeof *holder);
-        holder->kind = SYMBOL_LOCAL;
-        holder->pos = s->pos;
-        holder->type = s->as.for_loop.hooks.place->type;
-        s->as.for_loop.element = holder;
-    }
     if (s->as.for_loop.pattern) {
         bind_pattern(c, s, element);
     } else if (names > 1) {
@@ -1393,8 +1335,7 @@ static void check_for(struct checker *c, struct stmt *s)
                                 s->as.for_loop.names[0].pos,
                                 "`%.*s` is already declared in this block");
         if (loop_var != NULL) {
-            loop_var->type = types_unlent_parts(
-                c->types, types_unlent(c->types, element));
+            loop_var->type = element;
             loop_var->read_only = true;
             /* The element holds a closure that the collection holds. */
             loop_var->holds = s->as.for_loop.over != NULL
@@ -1651,16 +1592,10 @@ static void check_stmt(struct checker *c, struct stmt *s)
             sema_check_expr(c, s->as.yielded, NULL);
             return;
         }
-        /* The value of the `catch` takes the yielded value as `let`
-           takes it: a fresh value and an `own` parameter move, and any
-           other existing value that owns something is refused. The
-           error a handler binds is refused as by `let`. */
+        /* The error a handler binds is refused as by `let`. */
         t = sema_check_expr(c, s->as.yielded, c->handler.yields);
         sema_refuse_escaping_error(c, s->as.yielded);
-        if (sema_require(c, s->as.yielded, t, c->handler.yields)) {
-            static const struct name no_name = {"", 0};
-            sema_bind_value(c, s->as.yielded, no_name, c->handler.yields);
-        }
+        sema_require(c, s->as.yielded, t, c->handler.yields);
         return;
     /* DESIGN: `for i in lo..hi` counts over an integer range, and
        `for x in slice` walks a slice or an array. The variable is
@@ -1790,18 +1725,8 @@ static void check_stmt(struct checker *c, struct stmt *s)
         {
             struct type *given =
                 sema_check_expr(c, s->as.return_value, result);
-            bool held;
-            held = sema_require(c, s->as.return_value, given, result);
-            /* DESIGN: `return` of a local or a parameter moves it, and
-               the function tears it down no more. Any other value that
-               already stands somewhere, a field, `*p` or an element,
-               keeps its place, so decision 22 of "Decisions of
-               2026-10-11" refuses to copy it by the rule of `=`. */
-            if (held && s->as.return_value->kind == EXPR_NAME) {
-                sema_refuse_caller_value(c, s->as.return_value);
-            } else if (held) {
-                sema_refuse_owned_copy(c, s->as.return_value, result);
-            }
+            sema_require(c, s->as.return_value, given, result);
+            sema_refuse_escaping_error(c, s->as.return_value);
         }
         return;
     case STMT_BLOCK:
@@ -1876,7 +1801,6 @@ void sema_check_function(struct checker *c, struct item *it)
                          "`%.*s` is already declared in this block");
         if (sym != NULL) {
             sym->type = it->symbol->type->params[i + (it->has_self ? 1 : 0)];
-            sym->own_param = it->params[i].owned;
             it->params[i].symbol = sym;
         }
     }
@@ -1925,61 +1849,6 @@ void sema_check_function(struct checker *c, struct item *it)
     sema_leave(c, &saved);
 }
 
-/* DESIGN: `count` of a collection is read-only outside its module, by
-   decision 25 of "Decisions of 2026-10-11". The field is `pub count` of
-   `Collection<T>` of `anti.collection`, so the rule of a public field
-   lets every module read it. `anti.collection` alone writes it, the
-   module of every collection: a class of a program that inherits a
-   collection is refused as any other module is, since a count it wrote
-   would let the functions of the base reach past the room, by C-4. A
-   copy of a generic is checked as part of the module of its generic.
-   `&` of it is refused as `=` is, since the address would let a write
-   through. */
-bool sema_refuse_count_write(struct checker *c, const struct expr *target,
-                             struct pos pos)
-{
-    const struct expr *receiver;
-    const struct type *owner;
-    const struct type *home;
-    const struct struct_field *f;
-
-    if (target->kind != EXPR_FIELD ||
-        !sema_name_is(&target->as.field.name, COLLECTION_COUNT)) {
-        return false;
-    }
-    /* The checker reaches an inherited field through the fields it
-       wrote to the base, and the receiver is the collection below them. */
-    receiver = target->as.field.base;
-    while (receiver->kind == EXPR_FIELD && receiver->as.field.promoted) {
-        const struct type *outer = sema_struct_of(receiver->as.field.base->type);
-        const struct struct_field *via =
-            outer != NULL ? types_find_field(outer, &receiver->as.field.name)
-                          : NULL;
-
-        if (via == NULL || via->form != FIELD_BASE) {
-            break;
-        }
-        receiver = receiver->as.field.base;
-    }
-    owner = sema_struct_of(target->as.field.base->type);
-    f = owner != NULL ? types_find_field(owner, &target->as.field.name) : NULL;
-    if (f == NULL || f->home == NULL) {
-        return false;
-    }
-    home = f->home->generic != NULL ? f->home->generic : f->home;
-    if (home->kind != TYPE_CLASS ||
-        !sema_name_is(&home->module, COLLECTION_MODULE) ||
-        !sema_name_is(&home->name, COLLECTION_BASE)) {
-        return false;
-    }
-    if (sema_checks_as_part_of(c, COLLECTION_MODULE,
-                               strlen(COLLECTION_MODULE))) {
-        return false;
-    }
-    sema_error_at(c, pos, "`" COLLECTION_COUNT "` of `%s` is read-only "
-                  "outside its module", sema_tn(sema_struct_of(receiver->type)));
-    return true;
-}
 
 /* main takes one of the three forms of the language. */
 void sema_check_main(struct checker *c, struct item *it)

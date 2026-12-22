@@ -73,14 +73,14 @@ fn pair_of(n: int) -> Pair
 }
 
 /// An `own` parameter placed in a tuple.
-fn tuple_own(own k: Key, n: int) -> (Key, int)
+fn tuple_own(k: Key, n: int) -> (Key, int)
 {
 	return (k, n);
 }
 
 /// A local of a type parameter placed in a tuple, as `take_place` of a
 /// collection builds its result.
-fn tuple_generic<T>(own x: T, n: int) -> (T, int)
+fn tuple_generic<T>(x: T, n: int) -> (T, int)
 {
 	let taken = x;
 	return (taken, n);

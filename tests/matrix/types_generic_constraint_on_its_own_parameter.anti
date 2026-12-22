@@ -1,6 +1,6 @@
 //! A constraint whose argument is its own parameter, `T: Before<T>`, takes the
-//! argument of the parameter in its place, so a class that implements
-//! `Before<Num>` meets it for `T = Num`.
+//! argument of the parameter in its place, so a pointer to a class that
+//! implements `Before<*Num>` meets it for `T = *Num`.
 
 import anti.c;
 
@@ -8,10 +8,10 @@ extern fn printf(format: ?*byte, ...) -> c.int;
 
 interface Before<U>
 {
-	fn before(self, o: *U) -> bool;
+	fn before(self, o: U) -> bool;
 }
 
-fn first<T: Before<T>>(a: *T, b: *T) -> *T
+fn first<T: Before<T>>(a: T, b: T) -> T
 {
 	if a.before(b) {
 		return a;
@@ -19,7 +19,7 @@ fn first<T: Before<T>>(a: *T, b: *T) -> *T
 	return b;
 }
 
-class Num implements Before<Num>
+class Num implements Before<*Num>
 {
 	pub v: int = 0,
 
@@ -33,7 +33,7 @@ fn main() -> int
 {
 	let a = alloc Num { v: 7 };
 	let b = alloc Num { v: 3 };
-	printf("%d\n".ptr, first<Num>(a, b).v as c.int);
+	printf("%d\n".ptr, first<*Num>(a, b).v as c.int);
 	delete(a);
 	delete(b);
 	return 0;

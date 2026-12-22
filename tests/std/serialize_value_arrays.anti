@@ -41,7 +41,7 @@ fn main() -> int
 	};
 	p.more_maybe[0] = 6;
 	p.more_pairs[0] = (8, false);
-	let out = text.Builder.new();
+	let out = text.Builder { };
 	p.serialize(&out);
 	io.println(out.text());
 	delete(p);

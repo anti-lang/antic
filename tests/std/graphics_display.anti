@@ -1,6 +1,7 @@
 //! `graphics.set_display` while a display is in use. An open window stays on
 //! the display it was made over, and the next window goes to the one the call
-//! named. Two recorders show which of them each call reached.
+//! named. Two recorders show which of them each call reached. A `break` leaves
+//! a window open, so both are open at one moment, and `close` ends each.
 import anti.graphics;
 import anti.io;
 import anti.lang;
@@ -35,14 +36,20 @@ fn switch_inside(a: *graphics.Recorder, b: *graphics.Recorder, next: *graphics.R
 		let when = text.format(f"frame {n}");
 		show(when, a, b);
 		free(when.ptr);
+		if n == 3 {
+			break;
+		}
 	}
 	let other = graphics.open("Other") catch e {
 		e.fatal();
 	};
 	for f in other.frames() {
 		f.circle(graphics.xy(0.5, 0.5), 0.5, graphics.LIME);
+		break;
 	}
 	show("both windows", a, b);
+	other.close();
+	w.close();
 }
 
 // Name one display and then the other before anything is made.
@@ -56,12 +63,13 @@ fn named_twice(a: *graphics.Recorder, b: *graphics.Recorder)
 	show("named twice", a, b);
 	graphics.set_display(b);
 	show("named again in use", a, b);
+	w.close();
 }
 
 fn main() -> int
 {
-	let a = graphics.Recorder.new(1.0);
-	let b = graphics.Recorder.new(2.0);
+	let a = graphics.Recorder { aspect: 1.0 };
+	let b = graphics.Recorder { aspect: 2.0 };
 	a.frames = 3;
 	b.frames = 1;
 	graphics.set_display(&a);

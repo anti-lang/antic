@@ -56,7 +56,7 @@ class Square inherits Shape
 
 fn main() -> int
 {
-	let shapes = List<*Shape>.new();
+	let shapes = List<*Shape> { };
 	shapes.push(alloc Circle { name: "c", r: 2.0 });
 	shapes.push(alloc Square { name: "s", side: 3.0 });
 	let total = 0.0;

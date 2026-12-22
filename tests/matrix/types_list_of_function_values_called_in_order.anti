@@ -27,7 +27,7 @@ fn square(n: int) -> int
 
 fn main() -> int
 {
-	let steps = List<fn(int) -> int>.new();
+	let steps = List<fn(int) -> int> { };
 	steps.push(inc);
 	steps.push(double);
 	steps.push(square);
@@ -36,7 +36,7 @@ fn main() -> int
 	for f in steps {
 		v = f(v);
 	}
-	let first = steps.first() ?? double;
-	say(f"{v} {first(10)} {steps.count}");
+	let first = steps.get(0) ?? double;
+	say(f"{v} {first(10)} {steps.len()}");
 	return 0;
 }

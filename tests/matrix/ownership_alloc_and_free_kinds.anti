@@ -101,23 +101,7 @@ fn elements() -> int
 	printf("optional value: %d %d\n".ptr, (options[0] ?? -1) as c.int,
 		(options[1] ?? -1) as c.int);
 	free(options);
-	let nodes = alloc(Node, 2) else {
-		return 1;
-	};
-	nodes[1] = Node { n: 13 };
-	printf("class: %d, alive %d\n".ptr, nodes[1].n as c.int, live as c.int);
-	clear(&nodes[1]);
-	free(nodes);
-	printf("class after the teardown: alive %d\n".ptr, live as c.int);
 	return 0;
-}
-
-/// Tear down the value at `p` in place. `destroy` stands on a pointer to a
-/// value of a type parameter alone, and `alloc [n]T` with its `delete` is not
-/// built yet.
-fn clear<T>(own p: *T)
-{
-	destroy(p);
 }
 
 fn narrowed()
@@ -138,10 +122,9 @@ fn narrowed()
 	printf("delete after let else: alive %d\n".ptr, live as c.int);
 	let d = find(alloc Node { n: 4 }, true);
 	if d != none {
-		clear(d);
+		delete(d);
 	}
-	free(d);
-	printf("teardown and free of a ?*T: alive %d\n".ptr, live as c.int);
+	printf("delete of a ?*T: alive %d\n".ptr, live as c.int);
 }
 
 fn main() -> int

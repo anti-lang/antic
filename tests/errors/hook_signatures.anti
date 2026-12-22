@@ -95,43 +95,6 @@ struct B
 	}
 }
 
-struct Taken
-{
-	n: int,
-
-	operator fn eq(self, own o: Taken) -> bool
-	{
-		return true;
-	}
-
-	operator fn lt(self, own o: Taken) -> bool
-	{
-		return true;
-	}
-
-	operator fn add(self, own o: Taken) -> Taken
-	{
-		return *self;
-	}
-}
-
-class Kept
-{
-	pub n: int = 0,
-
-	operator fn eq(self, own o: *Kept) -> bool
-	{
-		delete(o);
-		return true;
-	}
-
-	operator fn lt(self, own o: *Kept) -> bool
-	{
-		delete(o);
-		return true;
-	}
-}
-
 struct C
 {
 	n: int,

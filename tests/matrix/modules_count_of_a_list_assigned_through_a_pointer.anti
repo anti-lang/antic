@@ -5,7 +5,7 @@ import anti.collection.{List};
 
 fn main() -> int
 {
-	let xs = List<int>.new();
+	let xs = List<int> { };
 	let p = &xs;
 	p.count = 5;
 	return 0;

@@ -1,6 +1,6 @@
 //! `delete(e)` of the error a `catch` binds inside a loop of its handler would
-//! delete it again on the next turn, so it is refused, as a move into an `own`
-//! parameter there is.
+//! delete it again on the next turn, so it is refused. The function that failed
+//! keeps the error, which the handler reads alone.
 
 import anti.lang;
 

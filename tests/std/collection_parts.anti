@@ -152,7 +152,7 @@ fn allocations()
 
 fn criteria() may fail
 {
-	let b = List<int>.new();
+	let b = List<int> { };
 	for i in 1..7 {
 		b.push(i);
 	}
@@ -187,7 +187,7 @@ fn criteria() may fail
 
 fn failures()
 {
-	let b = List<int>.new();
+	let b = List<int> { };
 	b.push(5);
 	b.push(7);
 	let none_found = b.find_one(fn(x) {
@@ -212,12 +212,12 @@ fn failures()
 		printf("%.*s\n".ptr, e.message.len as c.int, e.message.ptr);
 		yield -1;
 	};
-	show(text.format(f"unchanged {gone}: {b.count}"));
+	show(f"unchanged {gone}: {b.len()}");
 }
 
 fn updates()
 {
-	let b = List<int>.new();
+	let b = List<int> { };
 	for i in 1..7 {
 		b.push(i);
 	}
@@ -241,7 +241,7 @@ fn updates()
 	}, fn(p) {
 		*p = 400;
 	}) catch fatal;
-	show(text.format(f"update: {n} {hit} {miss} {b.to_text()}"));
+	show(f"update: {n} {hit} {miss} {b.to_text()}");
 	let removed = b.remove_all(fn(x) {
 		return x >= 100;
 	});
@@ -251,40 +251,40 @@ fn updates()
 	let one = b.remove_one(fn(x) {
 		return x == 50;
 	}) catch fatal;
-	show(text.format(f"remove: {removed} {first} {one} {b.count}"));
+	show(f"remove: {removed} {first} {one} {b.len()}");
 	for p in &b {
 		*p += 1;
 	}
 	show(b.to_text());
 	b.clear();
-	show(text.format(f"clear: {b.count} {b.is_empty()}"));
+	show(f"clear: {b.len()} {b.is_empty()}");
 }
 
 fn texts()
 {
-	let words = List<str>.new();
+	let words = List<str> { };
 	words.push("Ann");
 	words.push("say \"hi\"");
 	show(words.to_text());
-	let points = List<Point>.new();
+	let points = List<Point> { };
 	points.push(Point { x: 1, y: 2 });
 	points.push(Point { x: 3, y: 4 });
 	show(points.to_text());
-	let out = text.Builder.new();
+	let out = text.Builder { };
 	points.serialize(&out);
 	words.serialize(&out);
-	let floats = List<f64>.new();
+	let floats = List<float> { };
 	floats.push(1.5);
 	floats.serialize(&out);
 	show(out.take());
-	let empty = List<int>.new();
+	let empty = List<int> { };
 	show(empty.to_text());
 }
 
 fn owned()
 {
 	{
-		let tags = List<Tag>.new();
+		let tags = List<Tag> { };
 		tags.push(Tag.of(1));
 		tags.push(Tag.of(2));
 		tags.push(Tag.of(1));
@@ -305,11 +305,11 @@ fn owned()
 
 fn walks()
 {
-	let b = List<int>.new();
+	let b = List<int> { };
 	b.push(3);
 	b.push(4);
 	print_total(&b);
-	let empty = List<int>.new();
+	let empty = List<int> { };
 	print_total(&empty);
 }
 
@@ -320,7 +320,7 @@ fn owning_elements()
 {
 	let before = torn;
 	{
-		let held = List<Held>.new();
+		let held = List<Held> { };
 		held.push(Held { tag: Tag.of(1), n: 1 });
 		held.push(Held { tag: Tag.of(2), n: 2 });
 		held.push(Held { tag: Tag.of(1), n: 3 });
@@ -333,7 +333,7 @@ fn owning_elements()
 		(torn - before) as c.int);
 	before = torn;
 	{
-		let pairs = List<(Tag, int)>.new();
+		let pairs = List<(Tag, int)> { };
 		pairs.push((Tag.of(1), 1));
 		pairs.push((Tag.of(2), 2));
 		let copies = pairs.find_all(fn(t) { return t.1 == 1; });

@@ -1,5 +1,5 @@
-//! A generic class with private fields and a static `of` that builds a value
-//! from owned arguments, called with and without type arguments.
+//! A generic class with private fields and a static `of` that builds an object
+//! from its arguments, called with and without type arguments.
 
 import anti.io;
 import anti.lang;
@@ -9,9 +9,9 @@ class Labeled<T>
 	label: str,
 	value: T,
 
-	pub fn of(label: str, own value: T) -> Labeled<T>
+	pub fn of(label: str, value: T) -> *Labeled<T>
 	{
-		return Labeled<T> { label: label, value: value };
+		return alloc Labeled<T> { label: label, value: value };
 	}
 
 	pub fn name(self) -> str
@@ -21,7 +21,7 @@ class Labeled<T>
 
 	pub fn get(self) -> T
 	{
-		return dup(self.value);
+		return self.value;
 	}
 }
 
@@ -36,5 +36,8 @@ fn main() -> int
 	let b = Labeled.of("ratio", 0.25);
 	let c = Labeled<str>.of("name", "ada");
 	say(f"{a.name()}={a.get()} {b.name()}={b.get()} {c.name()}={c.get()}");
+	delete(a);
+	delete(b);
+	delete(c);
 	return 0;
 }

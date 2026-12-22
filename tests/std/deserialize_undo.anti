@@ -24,12 +24,6 @@ class Kept inherits mem.Allocator
 	pub lent: int = 0,
 	pub live: int = 0,
 
-	/// An allocator with room to remember `ROOM` blocks.
-	pub fn new() -> Kept
-	{
-		return Kept { blocks: alloc(?*byte, ROOM) };
-	}
-
 	concrete fn alloc(self, size: int, align: int) -> ?*byte
 	{
 		let blocks = self.blocks else { return none; };
@@ -133,7 +127,7 @@ fn tally(when: str)
 
 fn main() -> int
 {
-	let late = Kept.new();
+	let late = Kept { blocks: alloc(?*byte, ROOM) };
 	let refused = Object.deserialize(
 		"{\"type\":\"Outer\",\"title\":\"oak\",\"first\":{\"type\":\"Scratch\",\"size\":1},\"second\":{\"type\":\"Holder\",\"label\":2},\"holder\":{\"label\":3},\"count\":\"x\"}",
 		&late);
@@ -141,7 +135,7 @@ fn main() -> int
 		late.lent as c.int, late.live as c.int);
 	tally("after late");
 
-	let inside = Kept.new();
+	let inside = Kept { blocks: alloc(?*byte, ROOM) };
 	let failed = Object.deserialize(
 		"{\"type\":\"Outer\",\"first\":{\"type\":\"Scratch\",\"size\":4},\"second\":{\"type\":\"Holder\",\"label\":\"x\"}}",
 		&inside);
@@ -150,7 +144,7 @@ fn main() -> int
 		inside.live as c.int);
 	tally("after inside");
 
-	let twice = Kept.new();
+	let twice = Kept { blocks: alloc(?*byte, ROOM) };
 	let repeated = Object.deserialize(
 		"{\"type\":\"Outer\",\"first\":{\"type\":\"Scratch\",\"size\":5},\"first\":{\"type\":\"Scratch\",\"size\":6}}",
 		&twice);
@@ -158,7 +152,7 @@ fn main() -> int
 		twice.live as c.int);
 	tally("after repeated");
 
-	let words = Kept.new();
+	let words = Kept { blocks: alloc(?*byte, ROOM) };
 	let titled = Object.deserialize(
 		"{\"type\":\"Outer\",\"title\":\"a\",\"holder\":{\"label\":1},\"title\":\"b\"}",
 		&words);

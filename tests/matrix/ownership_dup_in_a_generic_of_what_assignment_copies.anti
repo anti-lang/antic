@@ -1,6 +1,6 @@
-//! Inside a generic function `dup` copies a value of any type. `=` copies a
-//! `str`, a slice, a union and an enum, and `dup(*p)` of each gives the value
-//! it was given. Outside a generic `dup` of each is refused.
+//! `*p` inside a generic function gives the value p points at. A copy of the
+//! function takes a `str`, a slice, a union and an enum, and each comes back
+//! with the value it had.
 
 import anti.c;
 
@@ -20,7 +20,7 @@ enum Level
 
 fn twin<T>(p: *T) -> T
 {
-	return dup(*p);
+	return *p;
 }
 
 fn main() -> int

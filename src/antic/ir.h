@@ -289,7 +289,6 @@ struct ir_param {
     uint32_t agg;                   /* IR_AGG: the aggregate, else IR_NO_AGG */
     uint32_t temp;
     bool nonnull;                   /* a `*T`: never `none` */
-    bool own;                       /* an `own` pointer parameter */
     uint32_t deref_size;            /* size_of T, or IR_NO_INDEX */
 };
 

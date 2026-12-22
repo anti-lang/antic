@@ -19,7 +19,7 @@ fn shown(value: ?str)
 
 fn main(argv: []str) -> int
 {
-	let p = args.Parser.new("pin", "");
+	let p = args.Parser("pin", "");
 	p.value("output", 0x6F, "the file to write", "a.out");
 	p.value("tag", 0x74, "the tag of the version", "");
 	p.parse(argv) catch e {

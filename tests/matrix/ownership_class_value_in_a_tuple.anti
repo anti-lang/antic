@@ -1,0 +1,16 @@
+//! A tuple holds no class value. `(int, *Leaf)` holds a pointer to one.
+
+class Leaf
+{
+	n: int = 0,
+}
+
+fn read(p: (int, Leaf)) -> int
+{
+	return p.0;
+}
+
+fn main() -> int
+{
+	return 0;
+}

@@ -34,7 +34,7 @@ fn opened(path: str)
 
 fn main() -> int
 {
-	let b = text.Builder.new();
+	let b = text.Builder { };
 	b.append("edges");
 	b.append_byte(0);
 	b.append(".txt");

@@ -19,16 +19,16 @@ fn main() -> int
 {
 	let big: f64 = 1.0e300;
 	let x = alloc Floats { f: (big * 10.0) as f32, d: -(big * big) };
-	let first = text.Builder.new();
+	let first = text.Builder { };
 	x.serialize(&first);
-	let arena = mem.ArenaAllocator.new(mem.LibcAllocator.shared(), 1024);
+	let arena = mem.ArenaAllocator(mem.LibcAllocator.shared(), 1024);
 	let back: ?*Object = Object.deserialize(first.text(), &arena);
 	let g = back as? *Floats else {
 		io.println("refused");
 		delete(x);
 		return 0;
 	};
-	let again = text.Builder.new();
+	let again = text.Builder { };
 	g.serialize(&again);
 	if g.f == x.f && g.d == x.d && text.equal(first.text(), again.text()) {
 		io.println("same");

@@ -24,7 +24,7 @@ fn made(code: int, win32: bool) -> *error.SystemError
 }
 
 /// Print whether the message of `e` is still `was`, and free both.
-fn report(name: str, own e: *error.SystemError, was: str)
+fn report(name: str, e: *error.SystemError, was: str)
 {
 	let verdict = "changed";
 	if text.equal(e.message, was) {

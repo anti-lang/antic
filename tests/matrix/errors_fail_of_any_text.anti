@@ -91,7 +91,7 @@ class Outer
 	}
 }
 
-fn in_generic<T>(own x: T, n: int, why: str) -> T may fail
+fn in_generic<T>(x: T, n: int, why: str) -> T may fail
 {
 	if n > 2 {
 		fail why;

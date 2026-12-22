@@ -21,8 +21,8 @@ fn show(s: *Set<int>) -> int
 
 fn main() -> int
 {
-	let a = Set<int>.new();
-	let b = Set<int>.new();
+	let a = Set<int> { };
+	let b = Set<int> { };
 	for x in 1..5 {
 		a.add(x);
 	}

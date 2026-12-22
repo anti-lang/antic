@@ -12,10 +12,9 @@
 
 /* DESIGN: a failing call after `return`, as a statement or on the right of
    an `=` that a hook writes, has no place of a `let` or an assignment to
-   write into. It writes a slot of the frame, whose tables are zeroed first
-   so that the `=` the callee runs destroys nothing, and the value is read
-   from there. An aggregate is its slot, as the value of any other call is
-   its memory. */
+   write into. It writes a slot of the frame, and the value is read from
+   there. An aggregate is its slot, as the value of any other call is its
+   memory. */
 struct ir_operand lower_handled_operand(struct lowerer *l,
                                         const struct expr *e)
 {
@@ -25,9 +24,6 @@ struct ir_operand lower_handled_operand(struct lowerer *l,
 
     if (has_out) {
         out = lower_temp(l, ir_entry_slot(l->f, lower_vtype_of(l, e->type)));
-        if (sema_needs_teardown(e->type)) {
-            lower_clear_owned(l, e->type, out);
-        }
     }
     l->out_address = out;
     err = lower_call(l, e);

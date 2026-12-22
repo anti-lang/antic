@@ -28,11 +28,11 @@ enum Color
 	Green,
 }
 
-class Point
+struct Point
 {
-	pub x: int = 0,
+	x: int = 0,
 
-	operator fn eq(self, o: *Point) -> bool
+	operator fn eq(self, o: Point) -> bool
 	{
 		return self.x == o.x;
 	}
@@ -109,7 +109,7 @@ fn fresh(x: *int) -> Kinds
 /// A copy of a value of a type parameter: the copy of the class of `T`.
 fn twin<T>(x: T) -> T
 {
-	return dup(x);
+	return x;
 }
 
 fn report(what: str, a: *Kinds, o: *Kinds, before: bool, hashed: bool)

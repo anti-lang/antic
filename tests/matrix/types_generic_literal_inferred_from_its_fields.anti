@@ -31,7 +31,7 @@ fn plain() -> int
 	return p.left + (p.right * 2.0) as int;
 }
 
-fn make<T>(own x: T) -> int
+fn make<T>(x: T) -> int
 {
 	let p = Pair { left: 1, right: true };
 	if p.right {

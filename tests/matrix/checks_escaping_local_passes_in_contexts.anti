@@ -104,7 +104,7 @@ struct Box
 
 fn twice<T>(v: T, f: fn(*T) -> int) -> int
 {
-	let x = dup(v);
+	let x = v;
 	let p = &x;
 	return f(p) + f(p);
 }

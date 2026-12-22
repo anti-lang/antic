@@ -1,10 +1,8 @@
 //! Memory of the runtime that runs out where a program asks for it. `alloc(T,
-//! n)` of a type aligned above 16 gives `none`, which the program handles. The
-//! copy of a value with an `own` slice, which `dup` of a value of a type
-//! parameter makes, stops the program, by decision 4 of "Decisions of
-//! 2026-10-11", and so does the copy of the object behind an `own` pointer,
-//! which `anti_rt_dup` makes. A case of `faults_memory.faults` refuses one
-//! allocation, through the variable `ANTI_FAULT` of `src/rt/fault.h`.
+//! n)` of a type aligned above 16 gives `none`, which the program handles. So
+//! does `alloc(T, n)` of any other type. A case of `faults_memory.faults`
+//! refuses one allocation, through the variable `ANTI_FAULT` of
+//! `src/rt/fault.h`.
 
 import anti.c;
 
@@ -13,27 +11,6 @@ extern fn printf(format: ?*byte, ...) -> c.int;
 struct Wide align(64)
 {
 	a: u8,
-}
-
-class Holder
-{
-	pub own counts: []i32,
-}
-
-class Inner
-{
-	pub n: int = 0,
-}
-
-class Boxed
-{
-	pub own inner: ?*Inner = none,
-}
-
-/// A copy of a value of a type parameter.
-fn twin<T>(x: T) -> T
-{
-	return dup(x);
 }
 
 fn main() -> int
@@ -48,15 +25,9 @@ fn main() -> int
 		printf("no room\n".ptr);
 		return 0;
 	};
-	let h = Holder { counts: []i32 { ptr: room, len: 2 } };
-	h.counts[0] = 4;
-	let c = twin(h);
-	printf("copy %d\n".ptr, c.counts[0] as c.int);
-	let b = Boxed { inner: alloc Inner { n: 5 } };
-	let d = twin(b);
-	let inner = d.inner else {
-		return 1;
-	};
-	printf("object %d\n".ptr, inner.n as c.int);
+	room[0] = 4;
+	room[1] = 5;
+	printf("room %d\n".ptr, room[0] + room[1]);
+	free(room);
 	return 0;
 }

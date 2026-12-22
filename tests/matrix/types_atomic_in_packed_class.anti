@@ -1,18 +1,17 @@
 //! [K-6] and [K-7]. An `Atomic` and a `Locked` keep their alignment in a packed
-//! struct or class, which takes it as its own. Without the padding each would
-//! stand one byte after the start. The word of the lock and the value of the
-//! atomic would then lie off their alignment, and some targets refuse the
-//! atomic access.
+//! class, which takes it as its own. Without the padding each would stand one
+//! byte after the start. The word of the lock and the value of the atomic would
+//! then lie off their alignment, and some targets refuse the atomic access.
 
 import anti.io;
 import anti.lang;
 import anti.thread;
 
-packed struct Record align(16)
+packed class Record align(16)
 {
-	tag: u8,
-	hits: thread.Atomic<int>,
-	last: u8,
+	pub tag: u8,
+	pub hits: thread.Atomic<int> = thread.Atomic<int> { },
+	pub last: u8,
 }
 
 packed class Holder align(16)
@@ -22,10 +21,10 @@ packed class Holder align(16)
 	pub few: [2]thread.Atomic<u16> = [thread.Atomic<u16> { }; 2],
 }
 
-packed struct Outer
+packed class Outer
 {
-	tag: u8,
-	inner: Record,
+	pub tag: u8,
+	pub inner: Record,
 }
 
 worker fn count(hits: *thread.Atomic<int>) -> int
@@ -55,7 +54,7 @@ fn aligned(p: *byte) -> bool
 
 fn main() -> int
 {
-	let r = alloc Record { tag: 1, hits: thread.Atomic<int> { }, last: 2 };
+	let r = alloc Record { tag: 1, last: 2 };
 	let job = thread.start(count, &r.hits);
 	count(&r.hits);
 	job.join();
@@ -67,11 +66,11 @@ fn main() -> int
 	h.few[1].add(5);
 	h.total.with(fn(n) { say(f"lock {*n} {h.few[1].load()} {h.tag}"); });
 	say(f"places {aligned(&h.total as *byte)} {aligned(&h.few[1] as *byte)}");
-	let o = alloc Outer { tag: 4, inner: Record { tag: 5, hits: thread.Atomic<int> { }, last: 6 } };
+	let o = alloc Outer { tag: 4, inner: Record { tag: 5, last: 6 } };
 	o.inner.hits.add(9);
 	say(f"nested {o.inner.hits.load()} {aligned(&o.inner.hits as *byte)}");
-	free(r);
+	delete(r);
 	delete(h);
-	free(o);
+	delete(o);
 	return 0;
 }

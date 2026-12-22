@@ -1,10 +1,9 @@
-//! An owning local is torn down once on every exit of its block: the closing
-//! brace, `return`, `break`, `continue`, `fail`, `try`, the handler of a
-//! `catch` that leaves, the end of a block inside it, an arm of a `switch` and
-//! the body of a closure. A `defer` still reads the local, a move on one path
-//! of an `if` leaves the other path to tear it down, and an `if let` and a `let
-//! ... else` take a fresh value over. Each line prints the keys alive after the
-//! exit, which is 0 where every teardown ran once.
+//! A class value of a `let` is torn down once on every exit of its block: the
+//! closing brace, `return`, `break`, `continue`, `fail`, `try`, the handler of
+//! a `catch` that leaves, the end of a block inside it, an arm of a `switch`
+//! and the body of a closure. A `defer` still reads the local, and its address
+//! goes to a call on one path of an `if`. Each line prints the keys alive after
+//! the exit, which is 0 where every teardown ran once.
 
 import anti.c;
 import anti.lang;
@@ -34,25 +33,12 @@ class Key
 	}
 }
 
-fn key(n: int) -> Key
-{
-	return Key { n: n, leaf: alloc Leaf { n: n } };
-}
-
-fn maybe(n: int) -> ?Key
-{
-	if n == 0 {
-		return none;
-	}
-	return key(n);
-}
-
 fn alive() -> c.int
 {
 	return live as c.int;
 }
 
-fn take(own k: Key) -> int
+fn take(k: *Key) -> int
 {
 	return k.n;
 }
@@ -67,11 +53,11 @@ fn failing(n: int) -> int may fail
 
 fn by_return(n: int) -> int
 {
-	let a = key(1);
+	let a = Key { n: 1, leaf: alloc Leaf { n: 1 } };
 	{
-		let b = key(2);
+		let b = Key { n: 2, leaf: alloc Leaf { n: 2 } };
 		if n > 0 {
-			let c = key(3);
+			let c = Key { n: 3, leaf: alloc Leaf { n: 3 } };
 			return a.n + b.n + c.n;
 		}
 	}
@@ -82,11 +68,11 @@ fn by_break_and_continue(n: int) -> int
 {
 	let sum = 0;
 	for i in 0..n {
-		let a = key(i);
+		let a = Key { n: i, leaf: alloc Leaf { n: i } };
 		if i == 1 {
 			continue;
 		}
-		let b = key(i + 10);
+		let b = Key { n: i + 10, leaf: alloc Leaf { n: i + 10 } };
 		if i == 3 {
 			break;
 		}
@@ -97,9 +83,9 @@ fn by_break_and_continue(n: int) -> int
 
 fn by_fail(n: int, seen: *int) -> int may fail
 {
-	let a = key(1);
+	let a = Key { n: 1, leaf: alloc Leaf { n: 1 } };
 	defer *seen = a.n + 100;
-	let b = key(2);
+	let b = Key { n: 2, leaf: alloc Leaf { n: 2 } };
 	if n > 0 {
 		fail "refused";
 	}
@@ -108,17 +94,17 @@ fn by_fail(n: int, seen: *int) -> int may fail
 
 fn by_try(n: int) -> int may fail
 {
-	let a = key(1);
+	let a = Key { n: 1, leaf: alloc Leaf { n: 1 } };
 	let m = try failing(n);
-	let b = key(2);
+	let b = Key { n: 2, leaf: alloc Leaf { n: 2 } };
 	return a.n + b.n + m;
 }
 
 fn by_handler(n: int) -> int
 {
-	let a = key(1);
+	let a = Key { n: 1, leaf: alloc Leaf { n: 1 } };
 	let m = failing(n) catch e {
-		let b = key(2);
+		let b = Key { n: 2, leaf: alloc Leaf { n: 2 } };
 		return a.n + b.n;
 	};
 	return a.n + m;
@@ -127,7 +113,7 @@ fn by_handler(n: int) -> int
 fn by_block(n: int) -> int
 {
 	{
-		let a = key(1);
+		let a = Key { n: 1, leaf: alloc Leaf { n: 1 } };
 		if n > 0 {
 			return a.n;
 		}
@@ -139,11 +125,11 @@ fn by_arm(n: int) -> int
 {
 	switch n {
 		0 => {
-			let a = key(1);
+			let a = Key { n: 1, leaf: alloc Leaf { n: 1 } };
 			return a.n;
 		},
 		1 => {
-			let b = key(2);
+			let b = Key { n: 2, leaf: alloc Leaf { n: 2 } };
 		},
 		else => {
 		},
@@ -159,33 +145,22 @@ fn call(f: fn(int) -> int, n: int) -> int
 fn by_closure(n: int) -> int
 {
 	return call(fn(v) {
-		let a = key(v);
+		let a = Key { n: v, leaf: alloc Leaf { n: v } };
 		if v > 1 {
 			return a.n;
 		}
-		let b = key(v + 1);
+		let b = Key { n: v + 1, leaf: alloc Leaf { n: v + 1 } };
 		return b.n;
 	}, n);
 }
 
-fn by_a_move_on_one_path(n: int) -> int
+fn by_a_call_on_one_path(n: int) -> int
 {
-	let a = key(1);
+	let a = Key { n: 1, leaf: alloc Leaf { n: 1 } };
 	if n > 0 {
-		return take(a);
+		return take(&a);
 	}
 	return 0;
-}
-
-fn by_if_let(n: int) -> int
-{
-	if let k = maybe(n) {
-		return k.n;
-	}
-	let other = maybe(n + 1) else {
-		return -1;
-	};
-	return other.n;
 }
 
 fn main() -> int
@@ -223,13 +198,8 @@ fn main() -> int
 	let c1 = by_closure(1);
 	let c2 = by_closure(2);
 	printf("closure: %d %d, alive %d\n".ptr, c1 as c.int, c2 as c.int, alive());
-	let m1 = by_a_move_on_one_path(1);
-	let m2 = by_a_move_on_one_path(0);
-	printf("move on one path: %d %d, alive %d\n".ptr, m1 as c.int, m2 as c.int, alive());
-	let i1 = by_if_let(4);
-	let i2 = by_if_let(0);
-	let i3 = by_if_let(-1);
-	printf("if let and let else: %d %d %d, alive %d\n".ptr, i1 as c.int, i2 as c.int, i3 as c.int,
-		alive());
+	let m1 = by_a_call_on_one_path(1);
+	let m2 = by_a_call_on_one_path(0);
+	printf("call on one path: %d %d, alive %d\n".ptr, m1 as c.int, m2 as c.int, alive());
 	return 0;
 }

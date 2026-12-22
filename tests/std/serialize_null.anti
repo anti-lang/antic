@@ -49,6 +49,19 @@ class Kinds inherits Base
 	pub name: str = "default",
 }
 
+/// Put the object `from` into the memory `to`, which holds none, and free its
+/// memory. DESIGN: `alloc [n]T` of step D13 makes the elements of a heap slice
+/// of class values. Until then the bytes of an object fill one.
+fn put(to: *Tag, from: *Tag)
+{
+	let a = to as *byte;
+	let b = from as *byte;
+	for i in 0..size_of(Tag) {
+		a[i] = b[i];
+	}
+	free(from);
+}
+
 fn show(k: *Kinds)
 {
 	printf("bits %d %d %d arr %d %d %d word %d\n".ptr, k.low as c.int,
@@ -65,7 +78,7 @@ fn main() -> int
 	let tags = alloc(Tag, 1) else {
 		return 1;
 	};
-	tags[0] = Tag { label: "only" };
+	put(&tags[0], alloc Tag { label: "only" });
 	let rows = alloc([]i32, 1) else {
 		return 1;
 	};
@@ -83,10 +96,10 @@ fn main() -> int
 	k.arr = [7, 8, 9];
 	k.f = none;
 	show(k);
-	let b = text.Builder.new();
+	let b = text.Builder { };
 	k.serialize(&b);
 	io.println(b.text());
-	let arena = mem.ArenaAllocator.new(mem.LibcAllocator.shared(), 1024);
+	let arena = mem.ArenaAllocator(mem.LibcAllocator.shared(), 1024);
 	let back: ?*Object = Object.deserialize(b.text(), &arena);
 	let e = back as? *Kinds else {
 		return 2;

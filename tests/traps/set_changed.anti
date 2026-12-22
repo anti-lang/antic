@@ -6,7 +6,7 @@ import anti.collection.{Set};
 
 fn main() -> int
 {
-	let seen = Set<int>.new();
+	let seen = Set<int> { };
 	seen.add(1);
 	seen.add(2);
 	for n in seen {

@@ -17,7 +17,7 @@ pub class Row<T>
 	/// Add `x` after the last value.
 	pub fn add(self, x: T)
 	{
-		self.items[self.count] = dup(x);
+		self.items[self.count] = x;
 		self.count += 1;
 	}
 }
@@ -32,7 +32,7 @@ pub class Shelf<T> inherits slots.Slots<T>
 	pub fn put(self, x: T) -> slots.Ticket<T>
 	{
 		let i = self.count;
-		self.items[i] = dup(x);
+		self.items[i] = x;
 		self.count += 1;
 		return slots.Ticket<T> { slot: i, turn: self.turns[i] };
 	}
@@ -40,7 +40,7 @@ pub class Shelf<T> inherits slots.Slots<T>
 	/// Put `x` into the slot of `t`, which leaves `t` without an element.
 	pub fn change(self, t: slots.Ticket<T>, x: T) -> slots.Ticket<T>
 	{
-		self.items[t.slot] = dup(x);
+		self.items[t.slot] = x;
 		self.turns[t.slot] += 1;
 		return slots.Ticket<T> { slot: t.slot, turn: self.turns[t.slot] };
 	}
@@ -60,9 +60,9 @@ pub class Shelf<T> inherits slots.Slots<T>
 	}
 
 	/// The tickets of the slots as they stand.
-	pub fn tickets(self) -> Row<slots.Ticket<T>>
+	pub fn tickets(self) -> *Row<slots.Ticket<T>>
 	{
-		let out = Row<slots.Ticket<T>> {
+		let out = alloc Row<slots.Ticket<T>> {
 			items: [slots.Ticket<T> { slot: -1, turn: -1 }; ROOM],
 		};
 		for i in 0..self.count {

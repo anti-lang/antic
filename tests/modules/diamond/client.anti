@@ -52,6 +52,7 @@ fn main() -> int
 	let rs = right.state();
 	printf("two module variables %lld %lld %lld %lld\n".ptr, ls.0, ls.1, rs.0, rs.1);
 	delete(a);
+	delete(theirs);
 	delete(b);
 	return 0;
 }

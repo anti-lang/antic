@@ -54,10 +54,10 @@ fn main() -> int
 		path: [Point { x: 5, y: 6 }, Point { x: 7, y: 8 }],
 		rows: [[Point { x: 1, y: 1 }], [Point { x: 2, y: 2 }]]
 	};
-	let out = text.Builder.new();
+	let out = text.Builder { };
 	r.serialize(&out);
 	io.println(out.text());
-	let arena = mem.ArenaAllocator.new(mem.LibcAllocator.shared(), 4096);
+	let arena = mem.ArenaAllocator(mem.LibcAllocator.shared(), 4096);
 	let back = read(out.text(), &arena) else {
 		return 1;
 	};

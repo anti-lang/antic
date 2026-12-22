@@ -1,0 +1,1 @@
+ownership_class_value_in_an_optional.anti:8:12: error: a `?T` holds no class value, and `Leaf` is one

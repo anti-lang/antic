@@ -48,24 +48,6 @@ static bool refuse_abstract_call(struct checker *c, struct pos pos,
     return true;
 }
 
-/* A function m of the type t named as a value, `T.f`, that takes an
-   `own` parameter which needs a teardown,
-   by "Answers of 2026-11-13". The type of a copy of a generic has its
-   arguments in place. Returns whether it reported. */
-static bool refuse_own_member(struct checker *c, const struct expr *e,
-                              const struct type *t, const struct item *m)
-{
-    char shown[128];
-
-    if (m->symbol == NULL || m->symbol->type == NULL) {
-        return false;
-    }
-    text_format(shown, sizeof shown, "%s.%.*s", sema_tn(t),
-                (int)m->name.length, m->name.text);
-    return sema_refuse_own_value(c, e->pos, shown, m->symbol,
-                                 sema_member_type(c, m->symbol->type, t));
-}
-
 /* DESIGN: a class with an open function is never a complete value. It
    appears as a base and behind a pointer, and nowhere else. A local, a
    plain field, an `alloc` and a literal of it are all refused. */
@@ -78,55 +60,6 @@ bool sema_refuse_abstract_value(struct checker *c, struct pos pos,
     sema_error_at(c, pos, "`%s` is abstract and has no complete value, and %s "
                   "needs one", sema_tn(t), what);
     return true;
-}
-
-/* The name the declaration of the function sym gives its parameter at
-   index of its type, `self` included, or NULL. An item lists the
-   parameters after `self`, and a function at module level of a library
-   file lists every one in its symbol. */
-static const struct name *param_name(const struct symbol *sym, size_t index)
-{
-    const struct item *it = sym->item;
-
-    if (it != NULL && it->params != NULL) {
-        size_t self = it->has_self ? 1 : 0;
-        return index >= self && index - self < it->param_count
-                   ? &it->params[index - self].name
-                   : NULL;
-    }
-    return sym->params != NULL ? &sym->params[index] : NULL;
-}
-
-/* DESIGN: a function with an `own` parameter of a type that needs a
-   teardown is no function value, by "Answers of 2026-11-13" in
-   docs/decisions.md. The marks belong to the function and not to its
-   type, so a call through a function value moves nothing, and the caller
-   tears a fresh argument down once the call returns. Such a function
-   stands as the callee of a call alone. A parameter of a type without a
-   teardown, a plain pointer among them, leaves the function a value.
-   sym is the function, fn its type with the arguments of a copy in place
-   and shown its name as the use writes it. Returns whether it reported. */
-bool sema_refuse_own_value(struct checker *c, struct pos pos,
-                           const char *shown, const struct symbol *sym,
-                           const struct type *fn)
-{
-    size_t i;
-
-    if (sym == NULL || sym->kind != SYMBOL_FN || sym->owned == NULL ||
-        fn == NULL || fn->kind != TYPE_FN) {
-        return false;
-    }
-    for (i = 0; i < sym->owned_count && i < fn->param_count; i++) {
-        const struct name *p = param_name(sym, i);
-        const struct type *t = fn->params[i];
-        if (sym->owned[i] && p != NULL && sema_needs_teardown(t)) {
-            sema_error_at(c, pos, "`%s` takes `%.*s` as `own`, and a "
-                          "function value moves nothing", shown,
-                          (int)p->length, p->text);
-            return true;
-        }
-    }
-    return false;
 }
 
 /* The class that t inherits, or NULL. */
@@ -540,14 +473,6 @@ static struct type *check_qualified(struct checker *c, struct expr *e,
         sema_refuse_worker_variable(c, e->pos, &name)) {
         return sema_builtin(c, TYPE_ERROR);
     }
-    if (!callee) {
-        char shown[128];
-        text_format(shown, sizeof shown, "%.*s.%.*s", (int)base.length,
-                    base.text, (int)name.length, name.text);
-        if (sema_refuse_own_value(c, e->pos, shown, item, item->type)) {
-            return sema_builtin(c, TYPE_ERROR);
-        }
-    }
     e->kind = EXPR_NAME;
     e->as.name = name;
     e->symbol = item;
@@ -794,7 +719,11 @@ static void call_by_name(struct checker *c, struct expr *call,
                                         call->as.call.callee->pos);
     struct expr **args;
 
+    /* T740 of docs/audit/tests-findings.md: a second check of the call, as
+       the probe of an atomic call makes of its base, takes the function
+       as it stands. */
     callee->as.name = f->name;
+    callee->qualified = true;
     callee->symbol = f;
     callee->type = f->type;
     args = types_alloc_array(c->arena, call->as.call.arg_count + 1,
@@ -1061,7 +990,6 @@ static void declare_caught(struct checker *c, struct handler *h,
         h->symbol->type = t;
         h->symbol->read_only = true;
         h->symbol->caught = true;
-        h->symbol->caught_loops = c->loop_depth;
     }
 }
 
@@ -1423,7 +1351,6 @@ static struct type *check_construct(struct checker *c, struct expr *e,
         struct expr *arg = e->as.call.args[i];
         struct type *got = sema_check_expr(c, arg, fn->params[i + 1]);
         ok = sema_require(c, arg, got, fn->params[i + 1]) && ok;
-        sema_note_move(c, m->symbol, i + 1, arg);
     }
     if (!ok) {
         return sema_builtin(c, TYPE_ERROR);
@@ -1680,7 +1607,9 @@ static bool name_callee(struct checker *c, struct expr *e,
                         struct type *expected, struct callee_form *form)
 {
     struct expr *callee = form->callee;
-    struct symbol *sym = sema_lookup(c, &callee->as.name);
+    struct symbol *sym = callee->qualified
+                             ? callee->symbol
+                             : sema_lookup(c, &callee->as.name);
 
     callee->symbol = sym;
     /* A class name in the place of a function builds a value. */
@@ -1929,7 +1858,6 @@ static struct type *check_call(struct checker *c, struct expr *e,
                                  ? g->prechecked[i]
                                  : sema_check_expr(c, arg, fn->params[i]);
             ok = sema_require(c, arg, t, fn->params[i]) && ok;
-            sema_note_move(c, sym, i, arg);
         } else {
             struct type *t = sema_check_expr(c, arg, NULL);
             if (!sema_is_error(t) && t->kind == TYPE_F32) {
@@ -2035,10 +1963,6 @@ static struct type *check_type_member(struct checker *c, struct expr *e,
     }
     /* DESIGN: `T.f` names the body of T. */
     if (refuse_abstract_call(c, e->pos, t, m)) {
-        return sema_builtin(c, TYPE_ERROR);
-    }
-    if (m->kind == ITEM_FN && c->callee != e &&
-        refuse_own_member(c, e, t, m)) {
         return sema_builtin(c, TYPE_ERROR);
     }
     e->symbol = m->symbol;
@@ -2350,6 +2274,7 @@ bool sema_check_field_inits(struct checker *c, struct expr *e,
             sema_refuse_hidden(c, inits[i].pos, &inits[i].name, f->home);
             ok = false;
         }
+        sema_place_class(c, inits[i].value);
         if (!sema_require(c, inits[i].value,
                           given != NULL && given[i] != NULL
                               ? given[i]
@@ -2358,12 +2283,10 @@ bool sema_check_field_inits(struct checker *c, struct expr *e,
             ok = false;
         } else if (sema_bitfield_constant(c, inits[i].value, f)) {
             ok = false;
-        } else if (!sema_literal_moves(inits[i].value)) {
-            sema_refuse_owned_copy(c, inits[i].value, f->type);
+        } else {
+            sema_refuse_escaping_error(c, inits[i].value);
+            sema_refuse_class_copy(c, inits[i].value, f->type);
         }
-    }
-    for (i = 0; i < count; i++) {
-        sema_move_into_literal(c, inits[i].value, type_name);
     }
     if (!ok || skip_missing) {
         return ok;

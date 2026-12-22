@@ -41,9 +41,9 @@ pub class Box<T: eq + hash>
 	opened: int = 0,
 
 	/// A box of `item`.
-	pub fn of(own item: T) -> Box<T>
+	pub fn of(item: T) -> *Box<T>
 	{
-		return Box<T> { item: item };
+		return alloc Box<T> { item: item };
 	}
 
 	pub fn open(self) -> T

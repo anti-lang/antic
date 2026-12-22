@@ -5,7 +5,7 @@ import anti.c;
 
 pub const PICK: self_ = self_.fn_;
 
-pub const ONE_DUP: dup_ = dup_ { x: 1, fn_: 2 };
+pub const ONE_DUP: dup = dup { x: 1, fn_: 2 };
 
 pub enum self_
 {
@@ -19,10 +19,10 @@ pub struct type
 	s: self_,
 }
 
-pub struct dup_
+pub struct dup
 {
 	x: c.int,
 	fn_: c.int,
 }
 
-pub extern fn take(t: ?*type, s: self_, d: dup_);
+pub extern fn take(t: ?*type, s: self_, d: dup);

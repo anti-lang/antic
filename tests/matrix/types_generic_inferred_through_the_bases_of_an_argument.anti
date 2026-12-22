@@ -56,7 +56,7 @@ fn drain<T>(s: *Source<T>) -> T
 	return s.get();
 }
 
-fn maybe<T>(s: ?*Source<T>, own other: T) -> T
+fn maybe<T>(s: ?*Source<T>, other: T) -> T
 {
 	if let p = s {
 		return p.get();

@@ -10,7 +10,7 @@ fn main() -> int
 {
 	let data = "ab".to_bytes();
 	let r = ByteRegex.compile("(a)") catch fatal;
-	let b = text.Builder.new();
+	let b = text.Builder { };
 	let n = data.patch(r, b"9", b.text()) catch e {
 		io.println(e.message);
 		yield -1;

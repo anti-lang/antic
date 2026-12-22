@@ -14,13 +14,13 @@ class Letters
 fn main() -> int
 {
 	let l = Letters { };
-	let out = text.Builder.new();
+	let out = text.Builder { };
 	l.serialize(&out);
 	io.println(out.text());
-	let arena = mem.ArenaAllocator.new(mem.LibcAllocator.shared(), 1024);
+	let arena = mem.ArenaAllocator(mem.LibcAllocator.shared(), 1024);
 	let back = Object.deserialize(out.text(), &arena);
 	if back != none {
-		let again = text.Builder.new();
+		let again = text.Builder { };
 		back.serialize(&again);
 		io.println(again.text());
 	}

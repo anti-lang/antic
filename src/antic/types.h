@@ -134,16 +134,6 @@ struct type {
        emitted for the difference, and the checks are the ones the
        program wrote. */
     bool nullable;                  /* TYPE_POINTER and TYPE_FN: `?*T` */
-    /* DESIGN: `lent *T` is the result of `operator fn value` alone, and
-       a part of a tuple of that result. It marks the element in place of
-       an iterator, so `for x in &e` binds the pointer, `for x in e`
-       copies what it points at, and `for (k, v) in m` and `&m` do the
-       same with each part. The mark stays until step B4 and the library
-       build `iter`, `next` and `refs()`, by rows 64 and 66 of
-       docs/v2-feature-ledger.md, since the collections walk in place
-       through it today. It has the layout of `*T`, and every other
-       place takes it as a plain pointer. */
-    bool lent;                      /* TYPE_POINTER: `lent` */
     uint64_t length;                /* TYPE_ARRAY, 0 when symbolic */
     const struct symbolic *length_of; /* TYPE_ARRAY, a symbolic length */
     struct type **params;           /* TYPE_FN */
@@ -296,10 +286,6 @@ struct type *types_pointer(struct types *types, struct type *element);
 /* `?*T`, the pointer that may hold `none`. */
 struct type *types_pointer_nullable(struct types *types,
                                     struct type *element);
-/* The `lent` form of the pointer t, and t itself for any other type. */
-struct type *types_lent(struct types *types, struct type *t);
-/* The pointer t without `lent`, and t itself for any other type. */
-struct type *types_unlent(struct types *types, struct type *t);
 /* t with every function of the form of two words that a tuple or an
    array of it holds as its part in the plain form. A type argument is
    a type that stands
@@ -307,17 +293,6 @@ struct type *types_unlent(struct types *types, struct type *t);
    held to the rules of `keep` as the closure is, by T369 of
    docs/audit/tests-findings.md. */
 struct type *types_plain_parts(struct types *types, struct type *t);
-/* Whether t is a `lent` pointer. A NULL t and every other type are
-   not. */
-bool types_is_lent(const struct type *t);
-/* Whether t is a tuple with a lent pointer among its parts, which the
-   `operator fn value` of an iterator alone gives. */
-bool types_holds_lent(const struct type *t);
-/* The tuple t with the type each lent part points at in its place: the
-   copy of the value of an iterator that `for x in e` binds. */
-struct type *types_copy_of_parts(struct types *types, struct type *t);
-/* The tuple t with a plain pointer for each lent part. */
-struct type *types_unlent_parts(struct types *types, struct type *t);
 /* Either of the two, for a caller that carries the answer in a value. */
 struct type *types_pointer_of(struct types *types, struct type *element,
                               bool nullable);
@@ -411,7 +386,6 @@ struct type *types_object(struct types *types);
 #define LANG_TRACE_CAPTURE "capture"
 #define LANG_ERROR_AT "at"
 #define LANG_ERROR_FRAMES "frames"
-#define LANG_ERROR_OWN_TEXT "own_copied_text"
 #define LANG_ERROR_OF_COPY "of_copy"
 #define LANG_ERROR_OF_FORMAT "of_format"
 #define LANG_CACHE_TEXT "text_cache"
@@ -445,7 +419,7 @@ struct type *types_object(struct types *types);
 /* The bit of the hooks of a TYPE_PARAM that `Float` sets. The hook table
    of sema_generic.c holds 13 entries, bits 0 to 12, so the bit stands
    after them, and a library file carries it with the hooks. */
-#define TYPE_PARAM_FLOAT_BIT 13
+#define TYPE_PARAM_FLOAT_BIT 12
 #define TYPE_PARAM_FLOAT (1u << TYPE_PARAM_FLOAT_BIT)
 /* DESIGN: `ByteRegex` is the built-in struct of a pattern of bytes, in
    the form of `Regex`, which searches a `[]byte`. A pattern literal takes
@@ -480,21 +454,7 @@ struct type *types_object(struct types *types);
    every turn, and a dev build stops the program when they differ, at the
    `at` of the last change. */
 #define LANG_WATCH "Watch"
-/* DESIGN: `Iterable<T>` and `Iterator<T>` of `anti.collection` are the
-   interfaces of walking. A type meets `Iterable<T>` as a constraint when
-   its `iter` hook gives an iterator that meets `Iterator<T>`, and meets
-   `Iterator<T>` when its `next` and `value` hooks give elements of type
-   `T`, as a copy or lent. So a class with the `iter` hook meets them
-   without a line of its own. A walk of a type parameter that names one
-   gives a `T`. */
 #define COLLECTION_MODULE "anti.collection"
-#define COLLECTION_ITERABLE "Iterable"
-#define COLLECTION_ITERATOR "Iterator"
-/* DESIGN: `Collection<T>` of `anti.collection` is the base of every
-   collection, and its field `count` is read-only outside the module of
-   the collection, by decision 25 of "Decisions of 2026-10-11". */
-#define COLLECTION_BASE "Collection"
-#define COLLECTION_COUNT "count"
 #define WATCH_CHANGES "changes"
 #define WATCH_COUNT "count"
 #define CHANGES_COUNT "count"
@@ -534,12 +494,11 @@ struct type *types_object(struct types *types);
 #define TEXT_EQUAL "equal"
 #define ROOT_TO_TEXT "to_text"
 #define ROOT_DESERIALIZE "deserialize"
-/* The five functions of `anti.lang.Object` whose bodies live in the
+/* The four functions of `anti.lang.Object` whose bodies live in the
    runtime, in the order of its table. ROOT_TO_TEXT is the second. */
 #define ROOT_TYPE_NAME "type_name"
 #define ROOT_SERIALIZE "serialize"
 #define ROOT_DESTRUCT "destruct"
-#define ROOT_COPY "copy"
 
 /* DESIGN: `Error` and `StackTrace` of `anti.lang` keep the bytes their
    text and their names were made from in the fields `text_cache`, `kept`

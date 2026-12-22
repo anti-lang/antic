@@ -1,0 +1,16 @@
+//! `*p = Leaf { }` would copy a class value over an object, so it is refused.
+
+class Leaf
+{
+	n: int = 0,
+}
+
+fn renew(p: *Leaf)
+{
+	*p = Leaf { n: 2 };
+}
+
+fn main() -> int
+{
+	return 0;
+}

@@ -58,33 +58,15 @@ static bool scan_list(const struct parser *p, struct angle_scan *s)
     }
 }
 
-/* Whether the token at the scan is the word `lent` before a type, as a
-   tuple reads it below. */
-static bool scan_lent(const struct parser *p, size_t at)
-{
-    enum token_kind next = parser_peek_at(p, at + 1)->kind;
-
-    return parser_is_word(p, parser_peek_at(p, at), "lent") &&
-           next != TOKEN_COMMA && next != TOKEN_RPAREN;
-}
-
 /* The types of a list that `(` opened at the scan, up to its `)`. Each
-   carries the marks the parser reads before it: `lent` in a tuple, and
-   `keep` or `keep own` in the list of a function type. */
+   carries the marks the parser reads before it, `keep` in the
+   list of a function type. */
 static bool scan_types(const struct parser *p, struct angle_scan *s,
                        bool tuple)
 {
     s->at++;
     while (parser_peek_at(p, s->at)->kind != TOKEN_RPAREN) {
-        if (tuple && scan_lent(p, s->at)) {
-            s->at++;
-        } else if (!tuple &&
-                   parser_is_word(p, parser_peek_at(p, s->at), "keep") &&
-                   parser_is_word(p, parser_peek_at(p, s->at + 1), "own") &&
-                   (parser_peek_at(p, s->at + 2)->kind == TOKEN_FN ||
-                    parser_peek_at(p, s->at + 2)->kind == TOKEN_QUESTION)) {
-            s->at += 2;
-        } else if (!tuple && parser_is_fn_mark(p, s->at)) {
+        if (!tuple && parser_is_fn_mark(p, s->at)) {
             s->at++;
         }
         if (s->half || !scan_type(p, s) || s->half) {
@@ -358,24 +340,10 @@ static struct type_expr *type_level(struct parser *p)
 
         ty->kind = TYPEX_TUPLE;
         while (!parser_check(p, TOKEN_RPAREN)) {
-            struct type_expr *element;
-            /* `(K, lent *V)`: `lent` is a contextual word, so a type of
-               that name still stands alone as an element. */
-            bool lent = parser_is_word(p, parser_peek(p), "lent") &&
-                        parser_peek_at(p, 1)->kind != TOKEN_COMMA &&
-                        parser_peek_at(p, 1)->kind != TOKEN_RPAREN;
-            struct pos lent_pos = parser_pos_of(parser_peek(p));
-            if (lent) {
-                parser_next(p);
-            }
-            element = parser_type(p);
+            struct type_expr *element = parser_type(p);
             if (element == NULL) {
                 free(elements.data);
                 return NULL;
-            }
-            element->lent = lent;
-            if (lent) {
-                element->pos = lent_pos;
             }
             parser_list_push(&elements, &element);
             if (!parser_accept(p, TOKEN_COMMA)) {
@@ -411,21 +379,7 @@ static struct type_expr *type_level(struct parser *p)
         while (!parser_check(p, TOKEN_RPAREN)) {
             bool keep = false;
             struct type_expr *param;
-            /* `keep own fn(...)` reads as the two marks, and a parameter
-               of function type is not `own`, as the checker says of
-               `keep own f:` in a parameter list. */
-            if (parser_is_word(p, parser_peek(p), "keep") &&
-                parser_is_word(p, parser_peek_at(p, 1), "own") &&
-                (parser_peek_at(p, 2)->kind == TOKEN_FN ||
-                 parser_peek_at(p, 2)->kind == TOKEN_QUESTION)) {
-                parser_next(p);
-                parser_error_here(p, "a parameter of function type is not "
-                                  "`own`");
-                parser_next(p);
-                keep = true;
-            } else {
-                parser_fn_param_marks(p, &keep);
-            }
+            parser_fn_param_marks(p, &keep);
             param = parser_type(p);
             if (param == NULL) {
                 free(params.data);

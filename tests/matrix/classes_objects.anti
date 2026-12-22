@@ -257,12 +257,11 @@ worker fn in_worker(k: int) -> int
 	let acc = 0;
 	let part = Part { n: k };
 	let local = Whole(k + 3) catch fatal;
+	acc += part.n + local.m;
 	let bad = Whole(0 - k) catch {
-		acc += 1000;
-		yield Whole { m: 0 };
+		return acc + 1000;
 	};
-	acc += part.n + local.m + bad.m;
-	return acc;
+	return bad.m;
 }
 
 fn run_worker(e: *Env, k: int) -> int

@@ -29,61 +29,41 @@ bool parser_is_fn_mark(const struct parser *p, size_t at)
             parser_peek_at(p, at + 2)->kind == TOKEN_COLON);
 }
 
-/* `keep own name:` reads as the two marks, so the checker gives its one
-   refusal of `own` on a parameter of function type. */
-void parser_keep_own_marks(struct parser *p, bool *keep, bool *owned)
+bool parser_refuse_own(struct parser *p)
 {
-    if (parser_is_word(p, parser_peek(p), "keep") &&
-        parser_is_word(p, parser_peek_at(p, 1), "own") &&
-        parser_peek_at(p, 2)->kind == TOKEN_IDENT &&
-        parser_peek_at(p, 3)->kind == TOKEN_COLON) {
-        parser_next(p);
-        parser_next(p);
-        *keep = true;
-        *owned = true;
+    const struct token *word = parser_peek(p);
+
+    if (!parser_is_word(p, word, "own") ||
+        parser_peek_at(p, 1)->kind != TOKEN_IDENT) {
+        return false;
     }
+    diagnostics_add(p->diags, word->line, word->column,
+                    "`own` stands on a field of a class");
+    p->ok = false;
+    parser_next(p);
+    return true;
 }
 
-/* Read `keep` before a parameter. */
+/* Read `keep` before a parameter, and refuse `own` before it or after it. */
 void parser_fn_param_marks(struct parser *p, bool *keep)
 {
+    parser_refuse_own(p);
+    if (parser_is_word(p, parser_peek(p), "keep") &&
+        parser_is_word(p, parser_peek_at(p, 1), "own") &&
+        parser_peek_at(p, 2)->kind == TOKEN_IDENT) {
+        *keep = true;
+        parser_next(p);
+        parser_refuse_own(p);
+        return;
+    }
     if (parser_is_fn_mark(p, 0)) {
         *keep = true;
         parser_next(p);
     }
 }
 
-/* `-> R` after the parameters of the function it, where R may be written
-   `lent *T` or `lent ?*T`, or `-> never`. It reports false after an
-   error. `lent` is a contextual word, and no type name is followed by `*`
-   or `?`. */
-/* DESIGN: `lent` is a contextual word, so a type may carry the name. After
-   `->` it is the mark where a type follows it, and the checker then says
-   what the mark belongs to, by R063 of "Rules of 2026-10-13": `-> lent int`
-   gets the message of `-> lent ?int`. A name follows the mark as a type
-   unless it starts what follows a result, `may fail` or a clause, which
-   leaves `lent` as the type. */
-static bool lent_marks_result(struct parser *p)
-{
-    const struct token *next = parser_peek_at(p, 1);
-
-    switch (next->kind) {
-    case TOKEN_STAR:
-    case TOKEN_QUESTION:
-    case TOKEN_QUESTION_STAR:
-    case TOKEN_LBRACKET:
-    case TOKEN_LPAREN:
-    case TOKEN_FN:
-        return true;
-    case TOKEN_IDENT:
-        return parser_peek_at(p, 2)->kind != TOKEN_LPAREN &&
-               !(parser_is_word(p, next, "may") &&
-                 parser_peek_at(p, 2)->kind == TOKEN_FAIL);
-    default:
-        return false;
-    }
-}
-
+/* `-> R` after the parameters of the function it, or `-> never`. It
+   reports false after an error. */
 bool parser_result_type(struct parser *p, struct item *it)
 {
     if (!parser_accept(p, TOKEN_ARROW)) {
@@ -93,11 +73,6 @@ bool parser_result_type(struct parser *p, struct item *it)
         it->never = true;
         parser_next(p);
         return true;
-    }
-    if (parser_is_word(p, parser_peek(p), "lent") && lent_marks_result(p)) {
-        it->result_lent = true;
-        it->result_lent_pos = parser_pos_of(parser_peek(p));
-        parser_next(p);
     }
     return (it->result = parser_type(p)) != NULL;
 }
@@ -135,14 +110,6 @@ bool parser_params(struct parser *p, bool allow_variadic, bool *variadic,
             parser_accept(p, TOKEN_COMMA);
             break;
         }
-        /* `own name: T`: the function takes over the object. `own` is a
-           contextual word, so a parameter may still carry that name. */
-        if (parser_is_word(p, parser_peek(p), "own") &&
-            parser_peek_at(p, 1)->kind == TOKEN_IDENT) {
-            parser_next(p);
-            param.owned = true;
-        }
-        parser_keep_own_marks(p, &param.keep, &param.owned);
         parser_fn_param_marks(p, &param.keep);
         param.pos = parser_pos_of(parser_peek(p));
         if (!parser_expect_declared(p, &param.name) ||

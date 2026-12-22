@@ -16,10 +16,10 @@ fn main() -> int
 	let bytes = "copied".to_bytes();
 	io.println("copied");
 	free(bytes.ptr);
-	let b = text.Builder.new();
+	let b = text.Builder { };
 	b.append("built");
 	io.println(b.text());
-	let empty = text.Builder.new();
+	let empty = text.Builder { };
 	let taken = empty.take();
 	io.println("taken");
 	free(taken.ptr);

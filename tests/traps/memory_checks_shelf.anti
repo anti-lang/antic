@@ -21,8 +21,8 @@ pub fn lost() -> int
 /// `value`, from a block that is never freed.
 pub fn lost_of<T>(value: T) -> T
 {
-	let p = alloc Slot<T> { value: dup(value) };
-	return dup(p.value);
+	let p = alloc Slot<T> { value: value };
+	return p.value;
 }
 
 tests

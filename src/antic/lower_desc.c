@@ -12,7 +12,6 @@
 
 /* The part of the name of the copy the compiler writes for a class whose
    chain declares `copy`. */
-#define COPY_WRITTEN "copy" LOWER_WRITTEN
 
 bool lower_same_name(const struct name *a, const struct name *b)
 {
@@ -1203,8 +1202,7 @@ struct ir_function *lower_class_function(struct lowerer *l,
                 : ir_declare_add(l->m, module, text_cstr(&name), IR_VOID,
                                  IR_NO_AGG);
         ir_param_add(f, IR_PTR, IR_NO_AGG);
-        if (strcmp(part, "copy") == 0 || strcmp(part, COPY_WRITTEN) == 0 ||
-            strcmp(part, "destroy") == 0) {
+        if (strcmp(part, "destroy") == 0) {
             ir_param_add(f, IR_PTR, IR_NO_AGG);
         }
     }
@@ -1229,28 +1227,6 @@ const struct item *lower_level_fn(const struct type *t,
         }
     }
     return NULL;
-}
-
-static const struct name copy_name = {"copy", 4};
-
-struct ir_function *lower_written_copy(struct lowerer *l,
-                                       const struct type *t)
-{
-    return lower_class_function(
-        l, t, lower_declared_copy(t) != NULL ? COPY_WRITTEN : "copy");
-}
-
-/* The `copy` the chain of t declares nearest to t, or NULL when it keeps
-   the one of the root and the compiler writes it. */
-const struct item *lower_declared_copy(const struct type *t)
-{
-    const struct item *m = NULL;
-
-    for (; t != NULL && t->kind == TYPE_CLASS && t->base != NULL && m == NULL;
-         t = t->base) {
-        m = lower_level_fn(t, &copy_name);
-    }
-    return m;
 }
 
 /* The global that holds the table of t, built once per class. */
@@ -1282,8 +1258,6 @@ struct ir_global *lower_class_table(struct lowerer *l, const struct type *t)
         const struct ir_function *written =
             lower_same_name(&table.entries[i].name, &destruct_name)
                 ? lower_class_function(l, t, "destroy")
-            : lower_same_name(&table.entries[i].name, &copy_name)
-                ? lower_written_copy(l, t)
                 : NULL;
         value->items[i + 1].scalar = IR_PTR;
         if (table.entries[i].iface != NULL) {

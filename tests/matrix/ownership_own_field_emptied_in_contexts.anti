@@ -32,13 +32,8 @@ class Holder
 	pub own head: ?*Node = none,
 }
 
-fn filled(k: int) -> Holder
-{
-	return Holder { head: alloc Node { value: k } };
-}
-
 /// The value of the node n plus 100 when h holds `none`. It deletes n.
-fn gone(own n: ?*Node, h: *Holder) -> int
+fn gone(n: ?*Node, h: *Holder) -> int
 {
 	let node = n else {
 		return -1;
@@ -90,7 +85,7 @@ fn in_loop(k: int) -> int
 {
 	let total = 0;
 	for i in 0..2 {
-		let h = filled(k + i);
+		let h = Holder { head: alloc Node { value: k + i } };
 		let n = h.head;
 		h.head = none;
 		total += gone(n, &h);
@@ -100,7 +95,7 @@ fn in_loop(k: int) -> int
 
 fn in_switch(k: int) -> int
 {
-	let h = filled(k);
+	let h = Holder { head: alloc Node { value: k } };
 	let got = 0;
 	switch k {
 		3 => {
@@ -116,7 +111,7 @@ fn in_switch(k: int) -> int
 fn in_if_let(k: int) -> int
 {
 	if let v = held(k) {
-		let h = filled(v);
+		let h = Holder { head: alloc Node { value: v } };
 		let n = h.head;
 		h.head = none;
 		return gone(n, &h);
@@ -126,7 +121,7 @@ fn in_if_let(k: int) -> int
 
 fn in_defer(k: int, out: *int)
 {
-	let h = filled(k);
+	let h = Holder { head: alloc Node { value: k } };
 	defer {
 		let n = h.head;
 		h.head = none;
@@ -136,7 +131,7 @@ fn in_defer(k: int, out: *int)
 
 fn in_catch(k: int) -> int
 {
-	let h = filled(k);
+	let h = Holder { head: alloc Node { value: k } };
 	let got = failing(k) catch e {
 		let n = h.head;
 		h.head = none;
@@ -152,7 +147,7 @@ fn call(f: fn(int) -> int, k: int) -> int
 
 fn in_closure(k: int) -> int
 {
-	let h = filled(k);
+	let h = Holder { head: alloc Node { value: k } };
 	return call(fn(v) {
 		let n = h.head;
 		h.head = none;
@@ -166,7 +161,7 @@ worker fn tally(part: []int) -> int
 {
 	let total = 0;
 	for v in part {
-		let h = filled(v);
+		let h = Holder { head: alloc Node { value: v } };
 		let taken = h.head;
 		h.head = none;
 		let n = taken else {

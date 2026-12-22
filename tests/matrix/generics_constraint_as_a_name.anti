@@ -61,7 +61,7 @@ fn held<constraint: add>(a: constraint, b: constraint) -> constraint
 	return a + b;
 }
 
-fn both<T: Number + Ordered>(t: *T) -> int
+fn both<T: Number + Ordered>(t: T) -> int
 {
 	return t.whole() * 100 + t.place();
 }

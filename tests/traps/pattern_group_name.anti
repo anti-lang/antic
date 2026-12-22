@@ -9,7 +9,7 @@ fn main() -> int
 	let m = "2026-09".matches(re"(?<year>\d+)-(?<month>\d+)") else {
 		return 1;
 	};
-	let b = text.Builder.new();
+	let b = text.Builder { };
 	b.append("day");
 	let g = m.group(b.text());
 	return g.len as int;

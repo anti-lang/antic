@@ -1,8 +1,8 @@
-//! A direct import of `List` beside `collection.sort` and `collection.map`
+//! A direct import of `List` beside `collection.sort` and `collection.sort_by`
 //! called through the name of the module, which a direct import leaves
-//! reachable, and the same function `map` imported directly as well.
+//! reachable, and the same function `sort_by` imported directly as well.
 
-import anti.collection.{List, map};
+import anti.collection.{List, sort_by};
 import anti.io;
 import anti.lang;
 
@@ -13,17 +13,19 @@ fn say(s: lang.Format)
 
 fn main() -> int
 {
-	let xs = List<int>.new();
+	let xs = List<int> { };
 	xs.push(5);
 	xs.push(-2);
 	xs.push(9);
-	collection.sort(&xs);
-	let ys = map<int, int>(&xs, fn(n) {
-		return n * 10;
+	collection.sort(xs.items());
+	let first = xs.get(0) ?? 0;
+	sort_by(xs.items(), fn(a, b) {
+		return b < a;
 	});
-	let zs = collection.map<int, int>(&xs, fn(n) {
-		return n + 1;
+	let second = xs.get(0) ?? 0;
+	collection.sort_by(xs.items(), fn(a, b) {
+		return a * a < b * b;
 	});
-	say(f"{xs.get(0) ?? 0} {ys.get(2) ?? 0} {zs.get(1) ?? 0} {zs.count}");
+	say(f"{first} {second} {xs.get(0) ?? 0} {xs.len()}");
 	return 0;
 }

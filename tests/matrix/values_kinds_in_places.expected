@@ -27,7 +27,6 @@ let struct 2 4
 let packed_struct 2 4
 let union 7 9
 let enum 1 2
-let class 5 6
 let interface 1 2
 let generic 11 22
 const i8 127 -128
@@ -80,7 +79,6 @@ assign struct 2 4
 assign packed_struct 2 4
 assign union 7 9
 assign enum 1 2
-assign class 5 6
 assign interface 1 2
 field i8 127 -128
 field i16 32767 -32768
@@ -141,5 +139,4 @@ call struct 2 4
 call packed_struct 2 4
 call union 7 9
 call enum 1 2
-call class 5 6
 call interface 1 2

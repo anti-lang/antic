@@ -118,19 +118,6 @@ static void build_slice(struct lowerer *l, const struct expr *e,
     ir_store(l->f, l->b, IR_I64, length, at);
 }
 
-/* DESIGN: a local that a struct or class literal names moved into
-   it, and its tables are cleared once every part is stored, so the
-   teardown of its block passes over it. A part after it may read it
-   before. */
-static void clear_moved_inits(struct lowerer *l, const struct expr *e)
-{
-    size_t i;
-
-    for (i = 0; i < e->as.struct_lit.field_count; i++) {
-        lower_clear_moved(l, e->as.struct_lit.fields[i].value);
-    }
-}
-
 static void build_value_into(struct lowerer *l, const struct expr *e,
                              struct ir_operand dest);
 static struct ir_operand lower_converted(struct lowerer *l,
@@ -170,42 +157,6 @@ void lower_build_into(struct lowerer *l, const struct expr *e,
     build_value_into(l, e, dest);
 }
 
-/* The copy of every part of the value of an iterator, `*v` over a tuple
-   with lent parts that only the checker writes, into dest. A part that is
-   a lent pointer gives what it points at, and every other part itself. */
-static void copy_parts_into(struct lowerer *l, const struct expr *e,
-                            struct ir_operand dest)
-{
-    struct ir_operand src = lower_address(l, e->as.unary.operand);
-
-    lower_copy_parts(l, e->as.unary.operand->type, e->type, src, dest);
-}
-
-void lower_copy_parts(struct lowerer *l, const struct type *lent,
-                      const struct type *copy, struct ir_operand src,
-                      struct ir_operand dest)
-{
-    size_t i;
-
-    for (i = 0; i < lent->param_count; i++) {
-        const struct type *part = copy->params[i];
-        struct ir_operand from = lower_offset_address(
-            l, src, lower_field_offset(l, lent, &lent->fields[i].name));
-        struct ir_operand to = lower_offset_address(
-            l, dest, lower_field_offset(l, copy, &copy->fields[i].name));
-        if (types_is_lent(lent->params[i])) {
-            from = lower_temp(l, ir_load(l->f, l->b, IR_PTR, from));
-        }
-        if (lower_is_aggregate(part)) {
-            ir_memcopy(l->f, l->b, to, from, lower_vtype_of(l, part));
-        } else {
-            enum ir_type type = lower_ir_type_of(part);
-            ir_store(l->f, l->b, type,
-                     lower_temp(l, ir_load(l->f, l->b, type, from)), to);
-        }
-    }
-}
-
 /* The value of e, of its own type, written to dest. */
 static void build_value_into(struct lowerer *l, const struct expr *e,
                              struct ir_operand dest)
@@ -214,11 +165,6 @@ static void build_value_into(struct lowerer *l, const struct expr *e,
     struct ir_operand src;
     size_t i;
 
-    if (e->kind == EXPR_UNARY && e->as.unary.op == TOKEN_STAR &&
-        e->as.unary.operand->type->kind == TYPE_TUPLE) {
-        copy_parts_into(l, e, dest);
-        return;
-    }
     switch (e->kind) {
     /* `none` of a `?T` writes its flag, and the value stays as it is.
        `none` in the form of two words is two null words, which an `own`
@@ -249,7 +195,6 @@ static void build_value_into(struct lowerer *l, const struct expr *e,
         break;
     case EXPR_STRUCT_LIT:
         lower_prepare_object(l, t, e, dest);
-        clear_moved_inits(l, e);
         lower_run_construct(l, t, dest);
         break;
     case EXPR_ARRAY_LIT:
@@ -258,9 +203,6 @@ static void build_value_into(struct lowerer *l, const struct expr *e,
                 l, t->element, e->as.array_lit.elements[i],
                 lower_offset_address(l, dest,
                                      lower_element_offset(l, t->element, i)));
-        }
-        for (i = 0; i < e->as.array_lit.count; i++) {
-            lower_clear_moved(l, e->as.array_lit.elements[i]);
         }
         break;
     /* `(a, b)` writes one element per field, which is what a struct
@@ -271,9 +213,6 @@ static void build_value_into(struct lowerer *l, const struct expr *e,
                 l, t->fields[i].type, e->as.tuple.elements[i],
                 lower_offset_address(
                     l, dest, lower_field_offset(l, t, &t->fields[i].name)));
-        }
-        for (i = 0; i < e->as.tuple.count; i++) {
-            lower_clear_moved(l, e->as.tuple.elements[i]);
         }
         break;
     case EXPR_ARRAY_REPEAT:
@@ -342,105 +281,6 @@ void lower_bind_cursor(struct lowerer *l, const struct iteration *it)
     lower_bind_value(l, cursor, lower_expr(l, it->start));
 }
 
-/* The value of an iteration's `value` call written to at, an element of
-   memory that holds the type t. */
-static void store_value(struct lowerer *l, const struct expr *current,
-                        struct ir_operand at)
-{
-    struct ir_operand v;
-
-    if (lower_is_aggregate(current->type)) {
-        lower_build_into(l, current, at);
-        return;
-    }
-    /* The call may end the block it starts in, so the store goes into
-       the block that follows it. */
-    v = lower_expr(l, current);
-    ir_store(l->f, l->b, lower_ir_type_of(current->type), v, at);
-}
-
-/* DESIGN: `to_slice` walks the iterator as `for` does and writes each
-   value into memory from `anti_rt_grow`, which is `realloc` and ends the
-   program when no memory is left. The room doubles plus four elements
-   whenever it is full, so a walk of n values moves O(n) bytes. The
-   memory is never shrunk, and the program frees it with
-   `free(result.ptr)`. An iterator that gives nothing gives an empty
-   slice whose ptr is zero, which `free` accepts. */
-static struct ir_operand lower_collect(struct lowerer *l, const struct expr *e)
-{
-    const struct iteration *it = &e->as.collect;
-    const struct type *element = e->type->element;
-    uint32_t slot = ir_entry_slot(l->f, lower_vtype_of(l, e->type));
-    struct ir_operand size = lower_size_operand(l, element);
-    struct ir_block *test = lower_new_block(l);
-    struct ir_block *body = lower_new_block(l);
-    struct ir_block *grow = lower_new_block(l);
-    struct ir_block *put = lower_new_block(l);
-    struct ir_block *exit = lower_new_block(l);
-    struct ir_operand args[2];
-    struct ir_operand bytes;
-    struct ir_operand grown;
-    struct ir_operand room;
-    struct ir_operand result;
-    uint32_t data;
-    uint32_t count;
-    uint32_t capacity;
-
-    lower_bind_cursor(l, it);
-    data = ir_unary(l->f, l->b, IR_COPY, IR_PTR, ir_int_op(IR_PTR, 0));
-    count = ir_unary(l->f, l->b, IR_COPY, IR_I64, ir_int_op(IR_I64, 0));
-    capacity = ir_unary(l->f, l->b, IR_COPY, IR_I64, ir_int_op(IR_I64, 0));
-    ir_jump(l->f, l->b, test);
-    l->b = test;
-    lower_branch(l, it->advance, body, exit);
-    l->b = body;
-    ir_branch(l->f, l->b,
-              lower_temp(l, ir_binary(l->f, l->b, IR_EQ, IR_I8,
-                                      lower_temp(l, count),
-                                      lower_temp(l, capacity))),
-              grow, put);
-    l->b = grow;
-    room = lower_temp(l, ir_binary(l->f, l->b, IR_ADD, IR_I64,
-                                   lower_temp(l, ir_binary(
-                                                     l->f, l->b, IR_MUL,
-                                                     IR_I64,
-                                                     lower_temp(l, capacity),
-                                                     ir_int_op(IR_I64, 2))),
-                                   ir_int_op(IR_I64, 4)));
-    ir_assign(l->f, l->b, capacity, room);
-    bytes = lower_temp(l, ir_binary(l->f, l->b, IR_MUL, IR_I64,
-                                    lower_temp(l, capacity), size));
-    args[0] = lower_temp(l, data);
-    args[1] = bytes;
-    grown = lower_rt_call(l, RT_FN_GROW, args);
-    ir_assign(l->f, l->b, data, grown);
-    ir_jump(l->f, l->b, put);
-    l->b = put;
-    store_value(l, it->current,
-                lower_temp(l, ir_ptradd(
-                                  l->f, l->b, lower_temp(l, data),
-                                  lower_temp(l, ir_binary(
-                                                    l->f, l->b, IR_MUL,
-                                                    IR_I64,
-                                                    lower_temp(l, count),
-                                                    size)))));
-    if (l->b != NULL) {
-        ir_assign(l->f, l->b, count,
-                  lower_temp(l, ir_binary(l->f, l->b, IR_ADD, IR_I64,
-                                          lower_temp(l, count),
-                                          ir_int_op(IR_I64, 1))));
-        ir_jump(l->f, l->b, test);
-    }
-    l->b = exit;
-    result = lower_temp(l, slot);
-    ir_store(l->f, l->b, IR_PTR, lower_temp(l, data), result);
-    ir_store(l->f, l->b, IR_I64, lower_temp(l, count),
-             lower_offset_address(l, result,
-                                  lower_field_offset(l, e->type,
-                                                     &lower_len_name)));
-    return result;
-}
-
 /* The parts of an `f"..."`, the body of its anonymous function. Each value
    is bound to the local the checker declared for it right before the call
    that writes it. The values are therefore computed from left to right,
@@ -500,13 +340,6 @@ struct ir_operand lower_address(struct lowerer *l,
 
     if (sym != NULL && sym->kind == SYMBOL_CONST &&
         (e->kind == EXPR_NAME || e->kind == EXPR_FIELD)) {
-        /* A class literal that defaults a parameter is written into a
-           slot of its own at each call. */
-        if (types_holds_class(e->type)) {
-            slot = ir_entry_slot(l->f, lower_vtype_of(l, e->type));
-            lower_store_constant(l, e->type, sym->value, lower_temp(l, slot));
-            return lower_temp(l, slot);
-        }
         return lower_const_address(l, sym->value, e->type);
     }
     /* The name of a module variable is its whole address. */
@@ -564,21 +397,8 @@ struct ir_operand lower_address(struct lowerer *l,
         return lower_format(l, e);
     case EXPR_PATTERN:
         return lower_pattern(l, e);
-    case EXPR_COLLECT:
-        return lower_collect(l, e);
     case EXPR_FN:
         return lower_closure(l, e);
-    /* `dup` of a struct, a tuple, an array or a class value copies its
-       bytes, then what its parts own. */
-    case EXPR_OBJECT: {
-        struct ir_operand from;
-        slot = ir_entry_slot(l->f, lower_vtype_of(l, e->type));
-        from = lower_expr(l, e->as.object.operand);
-        ir_memcopy(l->f, l->b, lower_temp(l, slot), from,
-                   lower_vtype_of(l, e->type));
-        lower_copy_owned(l, e->type, from, lower_temp(l, slot));
-        return lower_temp(l, slot);
-    }
     /* `none` in the form of two words is two null words. */
     case EXPR_NONE:
         if (lower_none_in_first_word(e->type)) {
@@ -721,9 +541,6 @@ static struct ir_operand coalesce_value(struct lowerer *l,
 {
     const struct type *t = e->type;
     const struct type *from = e->as.binary.left->type;
-    bool left_fresh = lower_is_fresh(e->as.binary.left);
-    bool right_fresh = lower_is_fresh(e->as.binary.right);
-    bool owned = left_fresh != right_fresh && sema_needs_teardown(t);
     struct ir_operand left = lower_expr(l, e->as.binary.left);
     struct ir_operand held = lower_optional_flag(l, from, left);
     struct ir_block *have = lower_new_block(l);
@@ -746,9 +563,6 @@ static struct ir_operand coalesce_value(struct lowerer *l,
     l->b = have;
     if (result == 0) {
         ir_memcopy(l->f, l->b, slot, left, lower_vtype_of(l, t));
-        if (owned && left_fresh) {
-            lower_keep_value(l, t, slot);
-        }
     } else {
         ir_assign(l->f, l->b, result,
                   lower_temp(l, ir_load(l->f, l->b, lower_ir_type_of(t),
@@ -758,9 +572,6 @@ static struct ir_operand coalesce_value(struct lowerer *l,
     l->b = rest;
     if (result == 0) {
         lower_build_into(l, e->as.binary.right, slot);
-        if (owned && right_fresh && l->b != NULL) {
-            lower_keep_value(l, t, slot);
-        }
     } else {
         struct ir_operand v = lower_expr(l, e->as.binary.right);
         if (l->b != NULL) {
@@ -859,8 +670,7 @@ static struct ir_operand lower_binary(struct lowerer *l, const struct expr *e)
     if (e->as.binary.equals) {
         return lower_equals(l, e);
     }
-    /* A `?T` of a value compares with `none` by its flag. A fresh value
-       lives to the end of the statement, which tears it down. */
+    /* A `?T` of a value compares with `none` by its flag. */
     if ((op == TOKEN_EQ || op == TOKEN_NE) &&
         (e->as.binary.left->type->kind == TYPE_OPTIONAL ||
          e->as.binary.right->type->kind == TYPE_OPTIONAL)) {
@@ -868,11 +678,7 @@ static struct ir_operand lower_binary(struct lowerer *l, const struct expr *e)
                                        ? e->as.binary.right
                                        : e->as.binary.left;
         struct ir_operand at = lower_expr(l, value);
-        struct ir_operand held;
-        if (lower_is_aggregate(value->type)) {
-            lower_keep_temp(l, value, at);
-        }
-        held = lower_optional_flag(l, value->type, at);
+        struct ir_operand held = lower_optional_flag(l, value->type, at);
         return lower_temp(l, ir_binary(l->f, l->b,
                                        op == TOKEN_EQ ? IR_EQ : IR_NE, IR_I8,
                                        held, ir_int_op(IR_I8, 0)));
@@ -1161,26 +967,6 @@ uint32_t lower_sym_of(struct lowerer *l, const struct symbolic *s)
     return a;
 }
 
-/* DESIGN: an argument that moves the error a handler binds into an `own`
-   parameter reads the error, then writes `none` into the handler's copy.
-   The delete that every exit of the handler runs then passes over it. Any
-   other local that moves is handed over by `lower_move_argument`. */
-struct ir_operand lower_argument(struct lowerer *l,
-                                 const struct expr *arg)
-{
-    struct ir_operand value = lower_expr(l, arg);
-
-    if (!arg->moves || l->b == NULL) {
-        return value;
-    }
-    if (!arg->symbol->caught) {
-        return lower_move_argument(l, arg, value);
-    }
-    value = lower_temp(l, ir_unary(l->f, l->b, IR_COPY, IR_PTR, value));
-    ir_assign(l->f, l->b, arg->symbol->ir, ir_int_op(IR_PTR, 0));
-    return value;
-}
-
 /* The argument arg, which lowered to value, as the call takes it: a copy
    where one of the count arguments of later, which run after it, may write
    its place. param is the type of its parameter. A pointer takes the place
@@ -1202,7 +988,7 @@ struct ir_operand lower_held_argument(struct lowerer *l,
 /* The argument at the index at of the call e, which lowered to value, as
    the call takes it. The function of an operator takes the address of an
    operand, and the operand is a value, so the copy is one of what stands
-   behind the `&`. A class value is never copied. */
+   behind the `&`. */
 static struct ir_operand hold_argument(struct lowerer *l,
                                        const struct expr *e,
                                        const struct type *param, size_t at,
@@ -1217,79 +1003,10 @@ static struct ir_operand hold_argument(struct lowerer *l,
 
     if (e->as.call.of_operator && arg->kind == EXPR_UNARY &&
         arg->as.unary.op == TOKEN_AMP) {
-        const struct expr *operand = arg->as.unary.operand;
-        return operand->type->kind == TYPE_CLASS
-                   ? value
-                   : lower_held_operand(l, operand, value, later, count);
+        return lower_held_operand(l, arg->as.unary.operand, value, later,
+                                  count);
     }
     return lower_held_argument(l, arg, later, count, param, value);
-}
-
-/* DESIGN: a call result or a literal passed to a parameter that takes a
-   value and is not `own` has no owner but the caller, which tears it
-   down once the call returns, as a `let` would be torn down at the end of
-   its statement. The callee copies what it keeps. A parameter of a
-   pointer type, `self` among them, takes the address of the value and
-   never its ownership, and an `own` parameter takes the value, which the
-   callee tears down. A call through a function value carries no `own`
-   marks, and by "Answers of 2026-11-13" in docs/decisions.md no function
-   whose `own` parameter needs a teardown is a value. Its arguments
-   therefore stay with the caller, which tears them down. sym is the
-   function called, or NULL for a call through a function value, fn its
-   type, arg the argument at the parameter index. */
-static const struct type *fresh_argument(const struct symbol *sym,
-                                         const struct type *fn, size_t index,
-                                         const struct expr *arg)
-{
-    const struct type *t;
-
-    if (fn == NULL || index >= fn->param_count ||
-        fn->params[index]->kind == TYPE_POINTER ||
-        arg->to_context || arg->moves ||
-        (sym != NULL && index < sym->owned_count && sym->owned[index])) {
-        return NULL;
-    }
-    if (!lower_is_fresh(arg)) {
-        return NULL;
-    }
-    t = lower_wraps(arg) ? arg->to_optional : arg->type;
-    return t != NULL && sema_needs_teardown(t) ? t : NULL;
-}
-
-/* A fresh value whose address a call takes, a receiver among them, lives
-   to the end of the statement, since the callee may give out a pointer
-   into it. fn is the type of the function, arg the argument at index and
-   value what it lowered to. */
-static void keep_address_argument(struct lowerer *l, const struct type *fn,
-                                  size_t index, const struct expr *arg,
-                                  struct ir_operand value)
-{
-    if (arg->kind == EXPR_UNARY && arg->as.unary.op == TOKEN_AMP) {
-        lower_keep_temp(l, arg->as.unary.operand, value);
-        return;
-    }
-    if (fn != NULL && index < fn->param_count &&
-        fn->params[index]->kind == TYPE_POINTER && arg->type != NULL &&
-        arg->type->kind != TYPE_POINTER) {
-        lower_keep_temp(l, arg, value);
-    }
-}
-
-void lower_drop_arguments(struct lowerer *l, const struct symbol *sym,
-                          const struct type *fn, const struct expr *const *args,
-                          const struct ir_operand *values, size_t count,
-                          size_t first)
-{
-    size_t i;
-
-    for (i = count; i > 0 && l->b != NULL; i--) {
-        const struct type *t = fresh_argument(sym, fn, first + i - 1,
-                                              args[i - 1]);
-        if (t != NULL) {
-            lower_destroy_owned(l, t, values[i - 1], ir_int_op(IR_PTR, 0),
-                                false);
-        }
-    }
 }
 
 /* The parameters that the dispatched function of the call e declares,
@@ -1377,21 +1094,6 @@ static uint32_t table_target(struct lowerer *l, const struct expr *e,
     return ir_index(index);
 }
 
-/* The function whose `own` marks decide the arguments of a call of
-   callee: the function a name or `T.f` names, or NULL for a call through
-   a function value. sym is the symbol of a callee that is a name. */
-static const struct symbol *own_marks(const struct expr *callee,
-                                      const struct symbol *sym)
-{
-    const struct symbol *named = sym != NULL ? sym : callee->symbol;
-
-    if (named == NULL ||
-        (named->kind != SYMBOL_FN && named->kind != SYMBOL_EXTERN_FN)) {
-        return NULL;
-    }
-    return named;
-}
-
 struct ir_operand lower_call(struct lowerer *l, const struct expr *e)
 {
     const struct expr *callee = e->as.call.callee;
@@ -1413,7 +1115,6 @@ struct ir_operand lower_call(struct lowerer *l, const struct expr *e)
     struct ir_operand *held;
     uint32_t result;
     uint32_t slot;
-    const struct symbol *marks;
     enum ir_type declared;
     bool ends = fn != NULL && fn->never;
     bool through = e->as.call.dispatch != NULL &&
@@ -1431,8 +1132,8 @@ struct ir_operand lower_call(struct lowerer *l, const struct expr *e)
     to.target = lower_none();
     lower_callee(l, callee, fn, &to);
     args = alloc_zeroed(alloc_sum(alloc_product(n, 2), 3), sizeof *args);
-    values = alloc_zeroed(n + 1, sizeof *values);
-    held = alloc_zeroed(n + 1, sizeof *held);
+    values = alloc_zeroed(alloc_sum(n, 1), sizeof *values);
+    held = alloc_zeroed(alloc_sum(n, 1), sizeof *held);
     given = 0;
     /* An argument at a parameter that does not keep it passes as two
        words. */
@@ -1440,9 +1141,8 @@ struct ir_operand lower_call(struct lowerer *l, const struct expr *e)
         size_t at = e->as.call.reversed ? n - 1 - i : i;
         const struct type *param =
             fn != NULL && at < fn->param_count ? fn->params[at] : NULL;
-        struct ir_operand value = lower_argument(l, e->as.call.args[at]);
+        struct ir_operand value = lower_expr(l, e->as.call.args[at]);
         values[at] = value;
-        keep_address_argument(l, fn, at, e->as.call.args[at], value);
         /* The receiver of a call through an interface is the object, and
            its two words are read before the other arguments run. */
         if (i == 0 && through) {
@@ -1472,6 +1172,7 @@ struct ir_operand lower_call(struct lowerer *l, const struct expr *e)
     } else if (e->as.call.thread == THREAD_CALL_WITH && l->dev) {
         lower_lock_place(l, e);
     }
+    free(values);
     slot = table_target(l, e, sym, n, args[0], table_word, &to);
     /* A call whose error a handler takes gives the error pointer here.
        The value of the expression is what the out parameter received, so
@@ -1518,16 +1219,6 @@ struct ir_operand lower_call(struct lowerer *l, const struct expr *e)
         ir_unreachable(l->f, l->b);
         l->b = lower_new_block(l);
     }
-    /* A call through the table without the function's symbol keeps its
-       arguments, since it cannot read the marks. Any other call that
-       names no function goes through a function value. */
-    marks = own_marks(callee, sym);
-    if (marks != NULL || slot == 0) {
-        lower_drop_arguments(l, marks, fn,
-                             (const struct expr *const *)e->as.call.args,
-                             values, e->as.call.arg_count, 0);
-    }
-    free(values);
     return result == IR_NO_RESULT ? lower_none() : lower_temp(l, result);
 }
 
@@ -1721,39 +1412,12 @@ static struct ir_operand lower_expr_value(struct lowerer *l,
                 ir_func_op(lower_c_function(l, "free", IR_VOID, IR_PTR)), &v,
                 1);
         return lower_none();
-    /* `delete` and `destroy` of a class read the table of the object, so
-       the runtime does the walk. The compiler passes the pointer and the
+    /* `delete` of a class pointer reads the table of the object, so the
+       runtime does the walk. The compiler passes the pointer and the
        class it has. */
-    case EXPR_OBJECT: {
-        const struct type *pointee;
-        /* `dup` of a value that is no aggregate is its bytes. */
-        if (e->as.object.op == TOKEN_DUP) {
-            return lower_expr(l, e->as.object.operand);
-        }
-        pointee = e->as.object.operand->type->element;
+    case EXPR_OBJECT:
         v = lower_expr(l, e->as.object.operand);
-        /* `destroy(p)` of a value that is no class value tears it down in
-           place, part by part, and a value that owns nothing not at all. */
-        if (e->as.object.op == TOKEN_DESTROY &&
-            pointee->kind != TYPE_CLASS) {
-            if (sema_needs_teardown(pointee)) {
-                lower_destroy_owned(l, pointee, v, ir_int_op(IR_PTR, 0),
-                                    false);
-            }
-            return lower_none();
-        }
-        /* The error a handler binds that `delete` moved holds `none`
-           in the handler's copy afterwards, as after a move into an
-           `own` parameter, so the delete of the handler's exit passes
-           over it. */
-        if (e->as.object.op == TOKEN_DELETE && e->as.object.operand->moves &&
-            e->as.object.operand->symbol != NULL &&
-            e->as.object.operand->symbol->caught && l->b != NULL) {
-            v = lower_temp(l, ir_unary(l->f, l->b, IR_COPY, IR_PTR, v));
-            ir_assign(l->f, l->b, e->as.object.operand->symbol->ir,
-                      ir_int_op(IR_PTR, 0));
-        }
-        if (pointee->kind == TYPE_INTERFACE) {
+        if (e->as.object.operand->type->element->kind == TYPE_INTERFACE) {
             struct ir_operand args[3];
             args[0] = lower_interface_words(l, v, &args[1]);
             args[2] = e->as.object.from != NULL
@@ -1762,8 +1426,7 @@ static struct ir_operand lower_expr_value(struct lowerer *l,
             lower_rt_call(l, RT_FN_DELETE_INTERFACE, args);
             return lower_none();
         }
-        if (e->as.object.from != NULL &&
-            ast_object_takes_from(e->as.object.op)) {
+        if (e->as.object.from != NULL) {
             struct ir_operand args[3];
             args[0] = v;
             args[1] = lower_static_descriptor(l, e->as.object.operand->type);
@@ -1771,12 +1434,8 @@ static struct ir_operand lower_expr_value(struct lowerer *l,
             lower_rt_call(l, RT_FN_DELETE_FROM, args);
             return lower_none();
         }
-        lower_object_call(l,
-                          e->as.object.op == TOKEN_DELETE ? RT_FN_DELETE
-                                                          : RT_FN_DESTROY,
-                          v, e->as.object.operand->type);
+        lower_object_call(l, RT_FN_DELETE, v, e->as.object.operand->type);
         return lower_none();
-    }
     case EXPR_SIZE_OF:
         return lower_size_operand(l, e->as.size_of->type);
     default:
@@ -1813,10 +1472,6 @@ void lower_branch(struct lowerer *l, const struct expr *e,
         lower_branch(l, e->as.unary.operand, else_block, then_block);
         return;
     }
-    {
-        size_t mark = l->temp_count;
-        v = lower_expr(l, e);
-        lower_end_temps(l, mark, true);
-    }
+    v = lower_expr(l, e);
     ir_branch(l->f, l->b, v, then_block, else_block);
 }

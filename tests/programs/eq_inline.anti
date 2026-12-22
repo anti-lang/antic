@@ -1,7 +1,7 @@
 //! [T-17] The default `==` of a struct walks an inline struct and an array
 //! field by the rules of its own fields: a struct field compares field by
-//! field, a class value through the `operator fn eq` of its class and an array
-//! element by element, through every level of it.
+//! field, one with a hook through its `operator fn eq` and an array element by
+//! element, through every level of it.
 
 import anti.c;
 import anti.text;
@@ -14,12 +14,12 @@ struct Point
 	y: int,
 }
 
-class Tag
+struct Tag
 {
-	pub code: int = 0,
-	pub label: str = "",
+	code: int,
+	label: str,
 
-	operator fn eq(self, o: *Tag) -> bool
+	operator fn eq(self, o: Tag) -> bool
 	{
 		return self.code == o.code && self.label == o.label;
 	}

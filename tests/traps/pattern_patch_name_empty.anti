@@ -8,7 +8,7 @@ import anti.text;
 fn main() -> int
 {
 	let data = "ab".to_bytes();
-	let b = text.Builder.new();
+	let b = text.Builder { };
 	let n = data.patch(re"(a)", b"9", b.text()) catch fatal;
 	return n as int;
 }

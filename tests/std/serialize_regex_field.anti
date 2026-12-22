@@ -17,7 +17,7 @@ fn main() -> int
 {
 	let r = Regex.compile("a+") catch fatal;
 	let k = alloc Holder { name: 1, r: r };
-	let b = text.Builder.new();
+	let b = text.Builder { };
 	k.serialize(&b);
 	let written = b.text();
 	printf("%.*s\n".ptr, written.len as c.int, written.ptr);

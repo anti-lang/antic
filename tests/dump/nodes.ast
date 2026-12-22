@@ -1,4 +1,4 @@
-module_doc "The nodes of the parsed tree that no other dump of it holds: the marks of a\nparameter and of a function type, the handlers of a failing call, `yield`,\n`try`, `assert`, `defer`, `fail`, a walk by pointer, `here`, an anonymous\nfunction with a result, a pattern and `delete` and `destroy` with an\nallocator. Then the marks the parser reads that a later stage decides on: an\n`own` parameter, `lent` before a tuple element, `?fn`, `may fail` and `keep`\nof a function type, `as?` against `as` and the pattern of a `for`. The\nparser takes the file and the checker would refuse it, so `--dump-ast` is\nits one use."
+module_doc "The nodes of the parsed tree that no other dump of it holds: the marks of a\nparameter and of a function type, the handlers of a failing call, `yield`,\n`try`, `assert`, `defer`, `fail`, a walk by pointer, `here`, an anonymous\nfunction with a result, a pattern and `delete` with an allocator. Then the\nmarks the parser reads that a later stage decides on: `?` before a part of a\ntype, `?fn`, `may fail` and `keep` of a function type, `as?` against `as`\nand the pattern of a `for`. The parser takes the file and the checker would\nrefuse it, so `--dump-ast` is its one use."
 import anti.lang
 function function_types
   param a
@@ -180,7 +180,6 @@ function values
   param p
     type *
       type Tagged
-    own
   param from
     type *
       type Allocator
@@ -215,10 +214,6 @@ function values
         ident p
         ident from
     simple_stmt
-      destroy
-        ident p
-        ident from
-    simple_stmt
       delete
         ident p
     return_stmt
@@ -227,7 +222,6 @@ function more_types
   param a
     type tuple
       type int
-      lent
       type *
         type int
   param b

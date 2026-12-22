@@ -237,11 +237,6 @@ void sema_check_extern_fn(struct checker *c, struct item *it)
         if (sema_is_error(t->params[i])) {
             continue;
         }
-        if (p->owned) {
-            sema_error_at(c, p->pos, "an `extern fn` takes no `own` "
-                          "parameter, since C tears down nothing");
-            continue;
-        }
         text_format(place, sizeof place,
                     "the parameter `%.*s` of `extern fn %.*s`",
                     (int)p->name.length, p->name.text, (int)it->name.length,

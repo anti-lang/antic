@@ -70,7 +70,7 @@ fn main() -> int
 	io.println(f"{run.len}");
 	free(run.ptr);
 
-	let b = text.Builder.new();
+	let b = text.Builder { };
 	b.add(f"{1} and ");
 	b.add("two");
 	b.add(f" {b.len()} {grow(&b)}>");

@@ -8,7 +8,7 @@
 #   OPTIONS   optional options of antic, separated by commas, which the
 #             Mac passes for macos-x86_64 under Rosetta
 #
-# The program reads through a pointer the walk lent after the push freed
+# The program reads through a pointer the walk gave after the push freed
 # the room it points into. The report names a read after free and ends
 # the program with status 1. On macOS, whose runtime symbolizes the frames,
 # it also names the function that read, and `push` of the list among the

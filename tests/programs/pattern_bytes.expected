@@ -21,9 +21,8 @@ piece [k1=v1]
 piece [k2=v2]
 piece []
 piece [k3=v3]
-parts 2
-first [k1=v1]
-rest [k2=v2;;k3=v3]
+part [k1=v1]
+part [k2=v2;;k3=v3]
 template [v1:k1;v2:k2;;v3:k3]
 function [k<one>=v<one>;k2=v2;;k3=v3]
 zeros 3

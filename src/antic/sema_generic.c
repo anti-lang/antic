@@ -22,12 +22,11 @@
    make yet with the reason. */
 
 /* The hook table, in the order of the bits of a TYPE_PARAM: the twelve
-   names of `C-20` of docs/v2-spec.md, and `value`, which goes in step B4c
-   as the DESIGN of sema_hook_well_formed says. */
+   names of `C-20` of docs/v2-spec.md. */
 static const char *const hook_names[] = {
     LANG_HOOK_EQ, LANG_HOOK_LT, LANG_HOOK_HASH, "add", "sub", "mul", "div",
     "neg", LANG_HOOK_INDEX, LANG_HOOK_SET_INDEX, LANG_HOOK_ITER,
-    LANG_HOOK_NEXT, LANG_HOOK_VALUE
+    LANG_HOOK_NEXT
 };
 
 #define HOOK_COUNT (sizeof hook_names / sizeof hook_names[0])
@@ -65,6 +64,14 @@ static int hook_of(const char *text)
     name.text = text;
     name.length = strlen(text);
     return hook_index(&name);
+}
+
+bool sema_operator_signs(const struct name *name)
+{
+    int i = hook_index(name);
+
+    /* The names before `index` in the list of the hooks. */
+    return i >= 0 && i < hook_of(LANG_HOOK_INDEX);
 }
 
 /* Declarations */
@@ -169,27 +176,6 @@ void sema_declare_generics(struct checker *c)
     }
 }
 
-/* Which interface of walking the copy t is: WALK_ITERABLE for a copy of
-   `Iterable` of `anti.collection`, WALK_ITERATOR for one of `Iterator`,
-   and WALK_NONE for every other type. */
-enum walk_iface { WALK_NONE, WALK_ITERABLE, WALK_ITERATOR };
-
-static enum walk_iface walk_iface(const struct type *t)
-{
-    const struct type *g = t != NULL ? t->generic : NULL;
-
-    if (g == NULL || g->kind != TYPE_INTERFACE ||
-        !sema_name_is(&g->module, COLLECTION_MODULE) ||
-        t->args == NULL || t->args[0] == NULL) {
-        return WALK_NONE;
-    }
-    if (sema_name_is(&g->name, COLLECTION_ITERABLE)) {
-        return WALK_ITERABLE;
-    }
-    return sema_name_is(&g->name, COLLECTION_ITERATOR) ? WALK_ITERATOR
-                                                         : WALK_NONE;
-}
-
 static void add_iface(struct checker *c, struct type *p, struct type *iface)
 {
     struct type **ifaces;
@@ -266,13 +252,6 @@ static void add_constraint(struct checker *c, struct type *p,
         t = copy;
     }
     add_iface(c, p, t);
-    /* An interface of walking gives the hooks that `for` needs. */
-    if (walk_iface(t) == WALK_ITERABLE) {
-        p->hooks |= 1u << hook_of(LANG_HOOK_ITER);
-    } else if (walk_iface(t) == WALK_ITERATOR) {
-        p->hooks |= 1u << hook_of(LANG_HOOK_NEXT);
-        p->hooks |= 1u << hook_of(LANG_HOOK_VALUE);
-    }
 }
 
 static void resolve_params(struct checker *c, struct item *it)
@@ -353,7 +332,6 @@ static bool meets_hook(struct checker *c, struct type *t, const char *hook)
     }
     if (strcmp(hook, LANG_HOOK_ITER) == 0 ||
         strcmp(hook, LANG_HOOK_NEXT) == 0 ||
-        strcmp(hook, LANG_HOOK_VALUE) == 0 ||
         strcmp(hook, LANG_HOOK_INDEX) == 0 ||
         strcmp(hook, LANG_HOOK_SET_INDEX) == 0) {
         return sema_hook(t, hook) != NULL;
@@ -372,50 +350,15 @@ bool sema_meets_hook(struct checker *c, struct type *t, const char *hook)
     return meets_hook(c, t, hook);
 }
 
-/* The type of the element that the hook of the type t gives, or NULL
-   when t has no such hook. A lent pointer gives what it points at. */
-static struct type *hook_result(struct checker *c, struct type *t,
-                                const char *hook)
-{
-    const struct item *m = sema_hook(t, hook);
-    const struct symbol *sym = m != NULL ? m->symbol : NULL;
-    struct type *fn;
-
-    if (sym == NULL || sym->type == NULL || sym->type->kind != TYPE_FN) {
-        return NULL;
-    }
-    fn = sema_member_type(c, sym->type,
-                          t->kind == TYPE_POINTER ? t->element : t);
-    if (fn->result != NULL && fn->result->kind == TYPE_POINTER &&
-        fn->result->lent) {
-        return fn->result->element;
-    }
-    return fn->result;
-}
-
-/* Whether the type t walks as the interface iface of walking says: an
-   iterator of iface's element, or through `iter` a collection of it. */
-static bool walks_as(struct checker *c, struct type *t,
-                     const struct type *iface)
-{
-    if (walk_iface(iface) == WALK_ITERABLE) {
-        t = hook_result(c, t, LANG_HOOK_ITER);
-        if (t == NULL) {
-            return false;
-        }
-    }
-    return sema_hook(t, LANG_HOOK_NEXT) != NULL &&
-           hook_result(c, t, LANG_HOOK_VALUE) == iface->args[0];
-}
-
-static bool meets_iface(struct checker *c, struct type *t,
+/* Whether t meets the interface iface as a constraint. A pointer to a
+   class meets what the class does, by `G-4` of docs/v2-spec.md. */
+static bool meets_iface(const struct type *t,
                         const struct type *iface)
 {
     size_t i;
 
-    if (t->kind != TYPE_PARAM && walk_iface(iface) != WALK_NONE &&
-        walks_as(c, t, iface)) {
-        return true;
+    if (t->kind == TYPE_POINTER && !t->nullable) {
+        t = t->element;
     }
     if (t->kind == TYPE_PARAM) {
         for (i = 0; i < t->iface_count; i++) {
@@ -454,7 +397,7 @@ static struct type *subst(struct checker *c, struct type *t,
                           const struct generic_map *map);
 
 /* DESIGN: an interface of a constraint may name the parameters of its
-   generic, `C: Iterable<E>` or `T: Before<T>`. The argument meets it with
+   generic, `T: Before<T>`. The argument meets it with
    the arguments of the use in their place, as every other part of the
    copy has them, by T262 of docs/audit/tests-findings.md. map holds the
    arguments of the use, or is NULL where the generic names none. */
@@ -471,6 +414,9 @@ static const char float_part = 0;
 
 /* What `anti.thread` asks of the argument of its types, for the same. */
 static const char thread_part = 0;
+
+/* The refusal of a class value as a type argument, for refused_before. */
+static const char class_part = 0;
 
 /* Whether the argument t of the generic named generic lacked part
    before and had its message there. */
@@ -561,6 +507,20 @@ static void check_meets(struct checker *c, struct type *t,
         }
         return;
     }
+    /* DESIGN: a generic copies its values, and a class value is never
+       copied, by `M-2` of docs/v2-spec.md. `Locked<T>` holds its value in
+       place by `K-7`, so it takes a class by its name. Step B9 of sprint 2
+       of v2 finds every such generic by its body, by `G-7`. */
+    if (sema_class_of_value(t) != NULL &&
+        (of == NULL || !sema_holds_in_place(of))) {
+        if (!refused_before(c, t, &class_part, generic)) {
+            sema_error_at(c, pos, "`%.*s` copies `%.*s`, so `%s` is no type "
+                          "argument of it", (int)generic->length,
+                          generic->text, (int)p->name.length, p->name.text,
+                          sema_tn(t));
+        }
+        return;
+    }
     if (!meets_float(t, p)) {
         if (refused_before(c, t, &float_part, generic)) {
             return;
@@ -586,7 +546,7 @@ static void check_meets(struct checker *c, struct type *t,
     }
     for (i = 0; i < p->iface_count; i++) {
         struct type *iface = constraint_iface(c, p, i, map);
-        if (!meets_iface(c, t, iface)) {
+        if (!meets_iface(t, iface)) {
             if (refused_before(c, t, iface, generic)) {
                 return;
             }
@@ -638,7 +598,7 @@ bool sema_meets_param(struct checker *c, struct type *t, const struct type *p,
         }
     }
     for (i = 0; i < p->iface_count; i++) {
-        if (!meets_iface(c, t, constraint_iface(c, p, i, map))) {
+        if (!meets_iface(t, constraint_iface(c, p, i, map))) {
             return false;
         }
     }
@@ -799,8 +759,7 @@ static struct type *subst(struct checker *c, struct type *t,
         if (element == t->element) {
             return t;
         }
-        element = types_pointer_of(c->types, element, t->nullable);
-        return t->lent ? types_lent(c->types, element) : element;
+        return types_pointer_of(c->types, element, t->nullable);
     case TYPE_SLICE:
         element = subst(c, t->element, map);
         return element == t->element ? t : types_slice(c->types, element);
@@ -1468,10 +1427,6 @@ static void unify(struct type *param, struct type *arg,
             arg = types_fn_form(map->types, arg, false);
         }
         arg = types_plain_parts(map->types, arg);
-        /* A type argument is never `lent`, so a lent pointer at a
-           parameter of a type parameter gives its plain form. So does a
-           tuple that holds one. */
-        arg = types_unlent_parts(map->types, types_unlent(map->types, arg));
         for (i = 0; i < map->count; i++) {
             if (map->params[i] == param && map->args[i] == NULL) {
                 map->args[i] = arg;
@@ -1694,15 +1649,17 @@ static void refuse_unbound(struct checker *c, struct pos pos,
 }
 
 /* Check each argument of map against the constraints of its parameter,
-   which the generic named of declares. */
+   which the generic named of declares. outer is the generic class of the
+   function called, and NULL for a function of its own parameters. */
 static void meets_all(struct checker *c, const struct generic_map *map,
-                      const struct name *of, struct pos pos)
+                      const struct type *outer, const struct name *of,
+                      struct pos pos)
 {
     size_t i;
 
     for (i = 0; i < map->count; i++) {
         if (map->args[i] != NULL) {
-            check_meets(c, map->args[i], map->params[i], NULL, of, pos, map);
+            check_meets(c, map->args[i], map->params[i], outer, of, pos, map);
         }
     }
 }
@@ -1868,6 +1825,7 @@ struct type *sema_infer_literal(struct checker *c, struct expr *e,
                 init->value->kind == EXPR_FN) {
                 break;
             }
+            sema_place_class(c, init->value);
             checked[i] = sema_check_expr(c, init->value, NULL);
             if (sema_is_error(checked[i])) {
                 return checked[i];
@@ -1965,7 +1923,7 @@ struct type *sema_generic_call(struct checker *c, struct expr *e,
     }
     was = c->meets_call;
     c->meets_call = e;
-    meets_all(c, &map, of, e->pos);
+    meets_all(c, &map, outer, of, e->pos);
     c->meets_call = was;
     if (outer != NULL && map.to == NULL && copy != outer) {
         complete_class(c, &map, outer, e->pos);
@@ -2018,7 +1976,7 @@ bool sema_param_operator(struct checker *c, struct expr *e,
 /* DESIGN: the constraints of a parameter name a hook and not the types
    it takes and gives. The value a walk of the parameter gives and the
    value `e[i]` reads are each a type parameter without constraints of
-   their own, `C.value` and `C.index`, made once per parameter. Such a
+   their own, `C.next` and `C.index`, made once per parameter. Such a
    value can be stored, copied and passed on, as an unconstrained
    parameter can. The index and the value `e[i] = v` writes are checked
    without a type expected. Each copy checks the types the hooks of its
@@ -2043,35 +2001,17 @@ static struct type *hook_value(struct checker *c, struct type *p,
 }
 
 /* A `for` over a value of the parameter p, which its constraints allow
-   through `iter`, or through `next` and `value` together. */
+   through `iter` or `next`. */
 bool sema_param_iterate(struct checker *c, struct expr *e, struct type *p,
                         struct type **element)
 {
-    size_t i;
-
-    if (!has_hook(p, LANG_HOOK_ITER)) {
-        const char *missing = NULL;
-        if (!has_hook(p, LANG_HOOK_NEXT)) {
-            missing = has_hook(p, LANG_HOOK_VALUE) ? LANG_HOOK_NEXT
-                                                   : LANG_HOOK_ITER;
-        } else if (!has_hook(p, LANG_HOOK_VALUE)) {
-            missing = LANG_HOOK_VALUE;
-        }
-        if (missing != NULL) {
-            sema_param_lacks(c, e->pos, "for", p, missing);
-            *element = sema_builtin(c, TYPE_ERROR);
-            return true;
-        }
-    }
-    /* An interface of walking names the element. */
-    for (i = 0; i < p->iface_count; i++) {
-        if (walk_iface(p->ifaces[i]) != WALK_NONE) {
-            *element = p->ifaces[i]->args[0];
-            return true;
-        }
+    if (!has_hook(p, LANG_HOOK_ITER) && !has_hook(p, LANG_HOOK_NEXT)) {
+        sema_param_lacks(c, e->pos, "for", p, LANG_HOOK_ITER);
+        *element = sema_builtin(c, TYPE_ERROR);
+        return true;
     }
     if (p->walked == NULL) {
-        p->walked = hook_value(c, p, LANG_HOOK_VALUE);
+        p->walked = hook_value(c, p, LANG_HOOK_NEXT);
     }
     *element = p->walked;
     return true;

@@ -1,59 +1,58 @@
 //! The growth of the room of a `Map` and a `Set`.
 //!
 //! The room is rebuilt when it is full: at its size when a quarter of it holds
-//! removed entries, and twice as large otherwise. A full room with one removed
-//! entry therefore doubles at the next `add`, and one with two of its eight
-//! removed keeps its size. The order of the entries stays as they were added.
+//! removed entries, and twice as large otherwise. The order of the entries
+//! stays as they were added, and an entry that was removed never comes back.
 
 import anti.c;
 import anti.collection.{Map, Set};
 
 extern fn printf(format: ?*byte, ...) -> c.int;
 
-/// A map of the keys 1 to 8, which fills its first room.
-fn full_map() -> Map<int, int>
-{
-	let m = Map<int, int>.new();
-	let k = 1;
-	while k <= 8 do {
-		m.set(k, k * 10);
-		k += 1;
-	}
-	return m;
-}
-
 /// The keys of `m` in their order, on one line after `name`.
 fn keys(name: str, m: *Map<int, int>)
 {
-	printf("%.*s: capacity %d, keys".ptr, name.len as c.int, name.ptr,
-		m.capacity() as c.int);
-	for (k, v) in m {
+	printf("%.*s:".ptr, name.len as c.int, name.ptr);
+	for (k, v) in *m {
 		printf(" %d".ptr, k as c.int);
+		if v != k * 10 {
+			printf(" wrong".ptr);
+		}
 	}
 	printf("\n".ptr);
 }
 
+/// Fill the first room of `m` with the keys 1 to 8, remove the first `gone` of
+/// them and add 9.
+fn grow(name: str, gone: int)
+{
+	let m = Map<int, int> { };
+	for k in 1..9 {
+		m.set(k, k * 10);
+	}
+	for k in 1..gone + 1 {
+		m.remove(k);
+	}
+	m.set(9, 90);
+	keys(name, &m);
+}
+
 fn main() -> int
 {
-	let m = full_map();
-	keys("full map", &m);
-	let one = m.remove(1);
-	m.set(9, 90);
-	keys("one removed, one added", &m);
-	let two = full_map();
-	let first = two.remove(1);
-	let second = two.remove(2);
-	two.set(9, 90);
-	keys("two removed, one added", &two);
-	let s = Set<int>.new();
-	let x = 1;
-	while x <= 8 do {
+	grow("none removed, one added", 0);
+	grow("one removed, one added", 1);
+	grow("two removed, one added", 2);
+	grow("all removed, one added", 8);
+	let s = Set<int> { };
+	for x in 1..9 {
 		s.add(x);
-		x += 1;
 	}
 	s.remove(3);
 	s.add(9);
-	printf("set with one removed, one added: capacity %d\n".ptr,
-		s.capacity() as c.int);
+	printf("set:".ptr);
+	for x in s {
+		printf(" %d".ptr, x as c.int);
+	}
+	printf("\n".ptr);
 	return 0;
 }

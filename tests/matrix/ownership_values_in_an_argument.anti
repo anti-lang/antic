@@ -91,7 +91,7 @@ fn alive() -> c.int
 	return (live + counted_live) as c.int;
 }
 
-fn take_counted(own x: Counted) -> int
+fn take_counted(x: Counted) -> int
 {
 	return x.n;
 }
@@ -130,7 +130,7 @@ fn in_counted()
 		n7 as c.int, alive());
 }
 
-fn take_key(own x: Key) -> int
+fn take_key(x: Key) -> int
 {
 	return x.n;
 }
@@ -169,7 +169,7 @@ fn in_key()
 		n7 as c.int, alive());
 }
 
-fn take_pair(own x: Pair) -> int
+fn take_pair(x: Pair) -> int
 {
 	return x.k.n;
 }
@@ -208,7 +208,7 @@ fn in_pair()
 		n7 as c.int, alive());
 }
 
-fn take_tuple(own x: (Key, int)) -> int
+fn take_tuple(x: (Key, int)) -> int
 {
 	return x.0.n;
 }
@@ -247,7 +247,7 @@ fn in_tuple()
 		n7 as c.int, alive());
 }
 
-fn take_maybe(own x: ?Key) -> int
+fn take_maybe(x: ?Key) -> int
 {
 	return (x != none) as int;
 }
@@ -286,7 +286,7 @@ fn in_maybe()
 		n7 as c.int, alive());
 }
 
-fn take_row(own x: [2]Key) -> int
+fn take_row(x: [2]Key) -> int
 {
 	return x[0].n;
 }

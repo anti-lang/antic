@@ -142,7 +142,7 @@ static uint64_t alignment(struct checker *c, struct expr *e)
    is the static counterpart of `serialize`, with its body in the
    runtime. It is visible everywhere but is not `pub` to the tables, which
    hold functions with `self` alone. Every table therefore still starts
-   with the five functions of the root. It gives `none` when the text is
+   with the four functions of the root. It gives `none` when the text is
    not an object of a class of the program. The checker builds the root
    before any module and cannot name `anti.mem`, so the item holds `*Object`
    in the place of the allocator. deserialize_type gives a use the real
@@ -175,7 +175,7 @@ static void declare_deserialize(struct checker *c, struct type *object)
     object->member_count++;
 }
 
-/* DESIGN: anti.lang.Object declares five public functions whose bodies
+/* DESIGN: anti.lang.Object declares four public functions whose bodies
    live in the runtime. The checker builds one item per function, so
    `v.type_name()` resolves like any inherited call and lowering finds the
    runtime symbol behind it. The list is built once per session, from
@@ -273,42 +273,6 @@ static void check_defaults(struct checker *c, struct item *it)
     }
     it->symbol->defaults = list;
     it->symbol->default_count = list != NULL ? count : 0;
-}
-
-/* DESIGN: `own` on a parameter says the function takes over the value
-   it is given, of any type. A local passed there moves, and the caller
-   names it no more. A value that owns no memory moves as a copy of its
-   bytes. One that does keeps one owner. The caller tears it down no
-   more, and the function tears it down at every exit unless it moves
-   on. */
-static void check_owned(struct checker *c, struct item *it)
-{
-    const struct type *fn = it->symbol != NULL ? it->symbol->type : NULL;
-    size_t extra = it->has_self ? 1 : 0;
-    size_t count = it->param_count + extra;
-    bool *list = NULL;
-    size_t i;
-
-    if (fn == NULL || sema_is_error(fn) || fn->kind != TYPE_FN ||
-        fn->param_count < count) {
-        return;
-    }
-    for (i = 0; i < it->param_count; i++) {
-        const struct param *p = &it->params[i];
-        const struct type *t = fn->params[i + extra];
-        if (!p->owned) {
-            continue;
-        }
-        if (sema_is_error(t)) {
-            continue;
-        }
-        if (list == NULL) {
-            list = types_alloc_array(c->arena, count, sizeof *list);
-        }
-        list[i + extra] = true;
-    }
-    it->symbol->owned = list;
-    it->symbol->owned_count = list != NULL ? count : 0;
 }
 
 static enum symbol_kind item_symbol_kind(enum item_kind kind)
@@ -615,7 +579,7 @@ static void resolve_base(struct checker *c, struct item *it)
                         : NULL;
     }
     /* A generic base is named with its arguments,
-       `inherits Iterable<T>`. */
+       `inherits Source<T>`. */
     if (base_type != NULL && !sema_is_error(base_type) &&
         (base_type->type_param_count > 0 || it->base_arg_count > 0)) {
         base_type = sema_copy_of(c, base_type, it->base_args,
@@ -969,6 +933,13 @@ static void resolve_fields(struct checker *c, struct item *it,
         sema_enter_sized(c, &sized);
         fields[j].type = sema_resolve_type(c, it->params[j].type);
         sema_leave(c, &sized);
+        if (it->kind != ITEM_CLASS &&
+            sema_refuse_class_part(c, fields[j].pos,
+                                   it->kind == ITEM_UNION ? "a union"
+                                                          : "a struct",
+                                   fields[j].type)) {
+            fields[j].type = sema_builtin(c, TYPE_ERROR);
+        }
         if (it->params[j].bits != NULL ||
             types_field_is_unit_break(&fields[j])) {
             fields[j].bits = bitfield_width(c, &it->params[j],
@@ -1086,6 +1057,7 @@ bool sema_field_default(struct checker *c, struct item *it, size_t j)
     f->default_state = 1;
     sema_enter_within(c, it, &outer);
     sema_enter_sized(c, &sized);
+    sema_place_class(c, it->params[j].value);
     if (sema_require(c, it->params[j].value,
                      sema_check_expr(c, it->params[j].value, f->type),
                      f->type)) {
@@ -1140,6 +1112,7 @@ static void check_function_defaults(struct checker *c, struct item *it)
             continue;
         }
         sema_enter_sized(c, &sized);
+        sema_place_class(c, value);
         if (sema_require(c, value, sema_check_expr(c, value, ft), ft)) {
             sema_refuse_uncarried_function(c, value);
         }
@@ -1416,7 +1389,6 @@ void sema_check_signatures(struct checker *c)
         struct context outer;
         if (it->kind == ITEM_FN || it->kind == ITEM_EXTERN_FN) {
             check_defaults(c, it);
-            check_owned(c, it);
         }
         if (it->kind == ITEM_FN && it->worker) {
             sema_check_worker(c, it);
@@ -1425,7 +1397,6 @@ void sema_check_signatures(struct checker *c)
         for (j = 0; it->symbol != NULL && j < it->member_count; j++) {
             if (it->members[j]->kind == ITEM_FN) {
                 check_defaults(c, it->members[j]);
-                check_owned(c, it->members[j]);
             }
         }
         sema_leave(c, &outer);

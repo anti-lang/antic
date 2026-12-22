@@ -78,12 +78,12 @@ fn main() -> int
 	made.words[0] = "one";
 	made.words[1] = "tw\"o";
 	made.sizes[0] = Size { w: 5, h: 0.5 };
-	let one = text.Builder.new();
-	let two = text.Builder.new();
+	let one = text.Builder { };
+	let two = text.Builder { };
 	let first = write(made, &one);
 	io.println(first);
 
-	let arena = mem.ArenaAllocator.new(mem.LibcAllocator.shared(), 1024);
+	let arena = mem.ArenaAllocator(mem.LibcAllocator.shared(), 1024);
 	let back: ?*Object = Object.deserialize(first, &arena);
 	let e = back as? *Every else {
 		return 1;
@@ -108,7 +108,7 @@ fn main() -> int
 	made.other = tag;
 	made.view = []byte { ptr: bytes.ptr, len: 3 };
 	made.call = twice;
-	let three = text.Builder.new();
+	let three = text.Builder { };
 	let far_text = write(made, &three);
 	let far: ?*Object = Object.deserialize(far_text, &arena);
 	let f = far as? *Every else {

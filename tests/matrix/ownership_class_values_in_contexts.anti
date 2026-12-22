@@ -1,0 +1,195 @@
+//! A class value in each place that makes one: a `let`, the inline field of a
+//! class, an element of an array literal and of a repeat, and an object of
+//! `alloc`, in a function, a loop, an arm, a handler, a closure and a method of
+//! a generic class. Each `Key` prints its teardown, so the order shows: the
+//! values of a block go last to first, a field after its object and the
+//! elements last to first. [M-4]
+
+import anti.c;
+import anti.lang;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
+
+/// The keys alive.
+let live: int = 0;
+
+class Key
+{
+	pub n: int = 0,
+
+	fn construct(self)
+	{
+		live += 1;
+	}
+
+	fn destruct(self)
+	{
+		live -= 1;
+		printf(" %d".ptr, self.n as c.int);
+	}
+}
+
+class Pair
+{
+	pub first: Key,
+	pub second: Key,
+	pub n: int = 0,
+
+	fn destruct(self)
+	{
+		printf(" pair %d".ptr, self.n as c.int);
+	}
+}
+
+class Row
+{
+	pub keys: [2]Key,
+}
+
+class Plain
+{
+	pub a: int = 3,
+	pub b: int = 4,
+}
+
+class Maker<T>
+{
+	pub tag: T,
+
+	pub fn make(self, n: int) -> int
+	{
+		let k = Key { n: n };
+		let p = Pair { first: Key { n: n + 1 }, second: Key { n: n + 2 }, n: n };
+		return p.first.n + k.n;
+	}
+}
+
+fn line(what: str)
+{
+	printf("  %.*s, alive %d\n".ptr, what.len as c.int, what.ptr, live as c.int);
+}
+
+fn failing(n: int) -> int may fail
+{
+	if n > 0 {
+		fail "refused";
+	}
+	return n;
+}
+
+fn call(f: fn(int) -> int, n: int) -> int
+{
+	return f(n);
+}
+
+fn in_a_let()
+{
+	let a = Key { n: 1 };
+	let b = Key { n: 2 };
+	{
+		let c = Key { n: 3 };
+	}
+	printf(" |".ptr);
+}
+
+fn in_a_field()
+{
+	let p = Pair { first: Key { n: 1 }, second: Key { n: 2 }, n: 9 };
+	p.first.n = 5;
+}
+
+fn in_an_array()
+{
+	let row = [Key { n: 1 }, Key { n: 2 }, Key { n: 3 }];
+	row[1].n = 7;
+	let plain = [Plain { b: 1 }; 3];
+	printf(" sum %d".ptr, (plain[0].b + plain[2].a) as c.int);
+	let held = Row { keys: [Key { n: 11 }, Key { n: 12 }] };
+}
+
+fn in_an_object()
+{
+	let p = alloc Pair { first: Key { n: 1 }, second: Key { n: 2 }, n: 8 };
+	let k = Key { n: 3 };
+	delete(p);
+}
+
+fn in_a_loop()
+{
+	for i in 0..3 {
+		let k = Key { n: i };
+		if i == 1 {
+			continue;
+		}
+		let l = Key { n: i + 10 };
+	}
+}
+
+fn in_an_arm(n: int) -> int
+{
+	switch n {
+		1 => {
+			let k = Key { n: 1 };
+			return k.n;
+		},
+		else => {
+			let k = Key { n: 2 };
+		},
+	}
+	return 0;
+}
+
+fn in_a_handler() -> int
+{
+	let n = failing(1) catch {
+		let k = Key { n: 1 };
+		yield k.n + 1;
+	};
+	let k = Key { n: n };
+	return k.n;
+}
+
+fn in_a_closure() -> int
+{
+	return call(fn(v) {
+		let k = Key { n: v };
+		return k.n;
+	}, 4);
+}
+
+fn by_address(k: *Key) -> int
+{
+	k.n += 1;
+	return k.n;
+}
+
+fn main() -> int
+{
+	in_a_let();
+	line("let");
+	in_a_field();
+	line("field");
+	in_an_array();
+	line("array");
+	in_an_object();
+	line("object");
+	in_a_loop();
+	line("loop");
+	in_an_arm(1);
+	in_an_arm(2);
+	line("arm");
+	in_a_handler();
+	line("handler");
+	in_a_closure();
+	line("closure");
+	let m = Maker<int> { tag: 1 };
+	m.make(20);
+	line("generic");
+	{
+		let k = Key { n: 1 };
+		by_address(&k);
+		by_address(&k);
+	}
+	line("address");
+	return 0;
+}

@@ -42,11 +42,11 @@ fn risky(code: int) -> int may fail
 	return 5;
 }
 
-/// The error of the failing call, as a value.
+/// An error made in the handler of a failing call, as a value.
 fn caught(code: int) -> ?*lang.Error
 {
 	let v = risky(code) catch e {
-		return e;
+		return lang.Error.new(e.code * 10, "again");
 	};
 	printf("value %d\n".ptr, v as c.int);
 	return none;
@@ -78,8 +78,10 @@ fn main() -> int
 	if caught(0) != none {
 		return 5;
 	}
-	let w = lang.Error.wrap(7, "wrapped", lang.Error.new(8, "below"));
-	printf("%s\n".ptr, w.text().ptr);
+	let w = lang.Error.new(7, "wrapped");
+	w.cause = lang.Error.new(8, "below");
+	let t = w.text();
+	printf("%.*s\n".ptr, t.len as c.int, t.ptr);
 	delete(w);
 	return 0;
 }

@@ -12,7 +12,7 @@ fn parse_all(p: *args.Parser, argv: []str) may fail
 
 fn main(argv: []str) -> int
 {
-	let p = args.Parser.new("pin", "");
+	let p = args.Parser("pin", "");
 	p.flag("verbose", 0x76, "write more about what happens");
 	parse_all(&p, argv) catch e {
 		io.println(e.message);

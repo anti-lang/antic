@@ -1,7 +1,7 @@
-//! The checker reads each subtree once. `-(-a)` calls `neg` twice, a value that
-//! moves into an `own` parameter moves once under `-`, `to_slice`, `[]` and a
-//! promoted function, and a chain of forty calls through function fields checks
-//! each link once.
+//! The checker reads each subtree once. `-(-a)` calls `neg` twice, a call under
+//! `-`, `to_slice`, `[]` and a promoted function runs once, where `to_slice` is
+//! a function of the program, and a chain of forty calls through function
+//! fields checks each link once.
 
 import anti.c;
 
@@ -40,7 +40,7 @@ struct Ref
 	}
 }
 
-fn taken(own r: Ref) -> Ref
+fn taken(r: Ref) -> Ref
 {
 	return r;
 }
@@ -61,7 +61,7 @@ class Sprite
 	pub r: Ref = Ref { n: 0, p: none },
 }
 
-fn pick(own r: Ref, s: *Sprite) -> *Sprite
+fn pick(r: Ref, s: *Sprite) -> *Sprite
 {
 	s.r = r;
 	return s;

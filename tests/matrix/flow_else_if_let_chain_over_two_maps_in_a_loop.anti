@@ -12,10 +12,10 @@ fn say(s: lang.Format)
 
 fn main() -> int
 {
-	let ages = Map<str, int>.new();
+	let ages = Map<str, int> { };
 	ages.set("ann", 31);
 	ages.set("bo", 47);
-	let towns = Map<str, str>.new();
+	let towns = Map<str, str> { };
 	towns.set("cy", "Delft");
 	towns.set("ann", "Leiden");
 	let names: [4]str = ["ann", "cy", "di", "bo"];

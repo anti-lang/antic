@@ -23,7 +23,7 @@ pub class Big inherits Shape
 	}
 }
 
-pub fn make(n: int) -> Shape
+pub fn make(n: int) -> *Shape
 {
-	return Shape { size: n };
+	return alloc Shape { size: n };
 }

@@ -1,5 +1,5 @@
 /* The C behind anti.lang.Object: the functions of the root, the walk
-   that writes JSON and text, and delete, destroy, dup and give. */
+   that writes JSON and text, and delete and give. */
 
 #include <float.h>
 #include <stdbool.h>
@@ -1024,42 +1024,9 @@ anti_rt_body anti_rt_entry_body(const void *object, int entry)
     return cast.body;
 }
 
-/* The bytes of the object. The copy the compiler writes for a class
-   replaces this body in its table and copies what the object owns. */
-void anti_lang_Object_copy(struct anti_object *self, struct anti_object *to)
-{
-    const struct anti_descriptor *d = anti_rt_descriptor(self);
-
-    if (d != NULL) {
-        memcpy(to, self, (size_t)d->size);
-    }
-}
-
-/* DESIGN: delete, destroy and dup call the teardown and the copy that
-   the compiler writes for every class. The destruct and copy entries of
-   the table hold them. Ownership therefore never depends on the field
-   list. A copy keeps the place a pointer to an interface points at, in
-   the new object. Memory that runs out for the copy ends the program, by
-   decision 4 of "Decisions of 2026-10-11". */
-void *anti_rt_dup(void *object, const struct anti_descriptor *type)
-{
-    char *start = checked_object(object, type);
-    const struct anti_descriptor *d = anti_rt_descriptor(start);
-    void (*copy)(struct anti_object *, struct anti_object *) =
-        (void (*)(struct anti_object *, struct anti_object *))
-            anti_rt_entry_body(start, ANTI_ENTRY_COPY);
-    char *made;
-
-    if (d == NULL || copy == NULL) {
-        return NULL;
-    }
-    made = ANTI_FAULT(ALLOC, NULL, malloc((size_t)d->size));
-    if (made == NULL) {
-        anti_rt_out_of_memory(d->size);
-    }
-    copy((struct anti_object *)start, (struct anti_object *)made);
-    return made + ((char *)object - start);
-}
+/* DESIGN: delete calls the teardown that the compiler writes for every
+   class, which the destruct entry of the table holds. Ownership therefore
+   never depends on the field list. */
 
 /* DESIGN: the address of anti_rt_give_nothing is the mark, and nothing
    reads or writes the object. It is not const, because a teardown takes
@@ -1126,42 +1093,7 @@ void anti_rt_delete_interface(void *object, const void *const *table,
     anti_rt_give(from, object);
 }
 
-/* DESIGN: a struct holds no class value and has no teardown, by `M-2` and
-   `M-7` of docs/v2-spec.md, so its copy is its bytes. */
-void *anti_rt_dup_interface(void *object, const void *const *table)
-{
-    const struct anti_descriptor *type;
-
-    if (object == NULL) {
-        return NULL;
-    }
-    type = table[ANTI_INTERFACE_TYPE];
-    return table[ANTI_INTERFACE_TEARDOWN] != NULL
-               ? anti_rt_dup(object, type)
-               : anti_rt_copy_buffer(object, type->size);
-}
-
-void anti_rt_destroy(void *object, const struct anti_descriptor *type)
-{
-    anti_rt_destroy_from(object, type, NULL);
-}
-
 void anti_rt_delete(void *object, const struct anti_descriptor *type)
 {
     anti_rt_delete_from(object, type, NULL);
-}
-
-void *anti_rt_copy_buffer(const void *from, int64_t bytes)
-{
-    void *made;
-
-    if (from == NULL || bytes <= 0) {
-        return NULL;
-    }
-    made = ANTI_FAULT(ALLOC, NULL, malloc((size_t)bytes));
-    if (made == NULL) {
-        anti_rt_out_of_memory(bytes);
-    }
-    memcpy(made, from, (size_t)bytes);
-    return made;
 }

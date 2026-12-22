@@ -1,8 +1,8 @@
 //! The text and the JSON of the elements of a collection, for each kind of
-//! element that `to_text` and `serialize` of `collection.Collection<T>` reach
-//! through the runtime: a pointer, a function, a slice, an array and a struct
-//! that holds them. A union and a compiled pattern have no text of their own,
-//! so a field of either is `?`.
+//! element that `to_text` and `serialize` of a `List<T>` reach through the
+//! runtime: a pointer, a function, a slice, an array and a struct that holds
+//! them. A union and a compiled pattern have no text of their own, so a field
+//! of either is `?`.
 
 import anti.c;
 import anti.collection.{List};
@@ -50,11 +50,6 @@ class Shape
 	}
 }
 
-class Plain
-{
-	pub n: int = 0,
-}
-
 fn twice(n: int) -> int
 {
 	return n * 2;
@@ -70,26 +65,26 @@ fn show(s: str)
 fn pointers()
 {
 	let p = Point { x: 1, y: 2 };
-	let points = List<*Point>.new();
+	let points = List<*Point> { };
 	points.push(&p);
 	show(points.to_text());
-	let maybe = List<?*Point>.new();
+	let maybe = List<?*Point> { };
 	maybe.push(&p);
 	maybe.push(none);
 	show(maybe.to_text());
 	let s = Shape { side: 3 };
-	let shapes = List<*Shape>.new();
+	let shapes = List<*Shape> { };
 	shapes.push(&s);
 	show(shapes.to_text());
 	let n = 7;
-	let ints = List<*int>.new();
+	let ints = List<*int> { };
 	ints.push(&n);
 	show(ints.to_text());
 }
 
 fn functions()
 {
-	let runs = List<fn(int) -> int>.new();
+	let runs = List<fn(int) -> int> { };
 	runs.push(twice);
 	show(runs.to_text());
 }
@@ -97,41 +92,35 @@ fn functions()
 fn slices()
 {
 	let a = [1, 2, 3];
-	let rows = List<[]int>.new();
+	let rows = List<[]int> { };
 	rows.push(a[0..3]);
 	rows.push(a[0..0]);
 	show(rows.to_text());
 	let p = [Point { x: 1, y: 2 }, Point { x: 3, y: 4 }];
-	let points = List<[]Point>.new();
+	let points = List<[]Point> { };
 	points.push(p[0..2]);
 	show(points.to_text());
-	let out = text.Builder.new();
+	let out = text.Builder { };
 	rows.serialize(&out);
 	show(out.take());
 }
 
 fn arrays()
 {
-	let rows = List<[3]int>.new();
+	let rows = List<[3]int> { };
 	rows.push([1, 2, 3]);
 	rows.push([4, 5, 6]);
 	show(rows.to_text());
-	let out = text.Builder.new();
+	let out = text.Builder { };
 	rows.serialize(&out);
 	show(out.take());
-	let plains = List<[2]Plain>.new();
-	plains.push([Plain { n: 1 }, Plain { n: 2 }]);
-	let more = text.Builder.new();
-	plains.serialize(&more);
-	show(more.take());
-	show(plains.to_text());
 }
 
 fn holders()
 {
 	let p = Point { x: 5, y: 6 };
 	let a = [7, 8];
-	let holders = List<Holder>.new();
+	let holders = List<Holder> { };
 	holders.push(Holder { at: &p, none_at: none, run: twice, items: a[0..2] });
 	show(holders.to_text());
 }
@@ -139,7 +128,7 @@ fn holders()
 fn odd_fields()
 {
 	let r = Regex.compile("a+") catch fatal;
-	let odd = List<Odd>.new();
+	let odd = List<Odd> { };
 	odd.push(Odd { u: Bits { i: 3 }, r: r });
 	show(odd.to_text());
 }

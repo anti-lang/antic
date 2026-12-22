@@ -28,7 +28,7 @@ class Wrap<T> implements Reader
 		return self.n;
 	}
 
-	pub fn make(own v: T) -> T
+	pub fn make(v: T) -> T
 	{
 		return v;
 	}

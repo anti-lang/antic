@@ -1,5 +1,5 @@
-//! `let` of `*p` where `p` points at a class with an `own` field. The value
-//! stays where it is, and the copy would give what it owns two owners.
+//! `*p` of a pointer to a class, which would copy the object. The refusal names
+//! the address as what to pass.
 
 class Leaf
 {
@@ -12,14 +12,9 @@ class Key
 	pub own leaf: ?*Leaf = none,
 }
 
-fn key(n: int) -> Key
-{
-	return Key { n: n, leaf: alloc Leaf { n: n } };
-}
-
 fn main() -> int
 {
-	let a = key(1);
+	let a = Key { n: 1 };
 	let p = &a;
 	let b = *p;
 	return 0;

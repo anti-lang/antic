@@ -1,6 +1,6 @@
 //! A parameter of type `fn(T) -> T` takes a function of one parameter.
 
-fn apply<T>(f: fn(T) -> T, own v: T) -> T
+fn apply<T>(f: fn(T) -> T, v: T) -> T
 {
 	return f(v);
 }

@@ -5,7 +5,7 @@ import anti.collection.{Map};
 
 fn main() -> int
 {
-	let xs = Map<int, int>.new();
+	let xs = Map<int, int> { };
 	xs.count = 5;
 	return 0;
 }

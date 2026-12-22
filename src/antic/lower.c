@@ -421,11 +421,9 @@ void lower_add_param(struct lowerer *l, struct ir_function *f,
 }
 
 /* The parameters of the function type t, the result extension of its
-   result, and the mark of each `own` pointer parameter of sym. The flags
-   of sym count `self` and each parameter once, and a parameter with its
-   context is two of the IR. */
+   result. A parameter with its context is two of the IR. */
 void lower_add_params(struct lowerer *l, struct ir_function *f,
-                      const struct type *t, const struct symbol *sym)
+                      const struct type *t)
 {
     size_t i;
 
@@ -438,28 +436,19 @@ void lower_add_params(struct lowerer *l, struct ir_function *f,
                                      &f->result_high);
     for (i = 0; i < t->param_count; i++) {
         lower_add_param(l, f, t->params[i]);
-        if (sym != NULL && sym->owned != NULL && i < sym->owned_count &&
-            sym->owned[i] && t->params[i]->kind == TYPE_POINTER &&
-            !types_is_interface_pointer(t->params[i])) {
-            f->params[f->param_count - 1].own = true;
-        }
     }
 }
 
-/* DESIGN: the C functions that give fresh memory, or none, and keep no
+/* DESIGN: the C function that gives fresh memory, or none, and keeps no
    other pointer to it, which "Parameters and results" in
-   docs/work-order-llvm-optimization.md names. The LLVM text marks their
-   result noalias. anti_rt_dup fills the new object through the copy entry
-   of its class, which fills the fields of the object alone. The first two
-   are rows of RT_FUNCTIONS, and anti.mem declares the third. */
+   docs/work-order-llvm-optimization.md names. The LLVM text marks its
+   result noalias. anti.mem declares it. */
 static bool allocating_function(const char *name)
 {
-    return strcmp(name, rt_name(RT_FN_COPY_BUFFER)) == 0 ||
-           strcmp(name, rt_name(RT_FN_DUP)) == 0 ||
-           strcmp(name, MEM_ALLOC) == 0;
+    return strcmp(name, MEM_ALLOC) == 0;
 }
 
-/* Mark the C function f allocates when it is one of them. */
+/* Mark the C function f allocates when it is that one. */
 void lower_mark_allocates(struct ir_function *f)
 {
     if (allocating_function(f->name) && f->result == IR_PTR) {
@@ -540,7 +529,7 @@ struct ir_function *lower_callee_function(struct lowerer *l,
                               lower_ir_type_of(t->result), false);
             f->result_agg = lower_result_agg(l, t->result);
             f->never_returns = t->never;
-            lower_add_params(l, f, t, sym);
+            lower_add_params(l, f, t);
         }
         text_free(&symbol);
         return f;
@@ -565,7 +554,7 @@ struct ir_function *lower_callee_function(struct lowerer *l,
                                                   sym->item->has_self);
         }
         f->never_returns = t->never;
-        lower_add_params(l, f, t, sym);
+        lower_add_params(l, f, t);
     }
     free(name);
     return f;
@@ -1048,7 +1037,7 @@ static bool same_c_signature(struct lowerer *l, const struct ir_function *f,
     made.name = f->name;
     made.result = lower_ir_type_of(t->result);
     made.result_agg = lower_result_agg(l, t->result);
-    lower_add_params(l, &made, t, it->symbol);
+    lower_add_params(l, &made, t);
     same = made.result == f->result && made.result_agg == f->result_agg &&
            it->variadic == f->variadic && made.param_count == f->param_count;
     for (i = 0; same && i < made.param_count; i++) {
@@ -1104,7 +1093,7 @@ static void declare_function(struct lowerer *l, const struct item *it)
         if (f->is_extern) {
             lower_mark_allocates(f);
         }
-        lower_add_params(l, f, t, it->symbol);
+        lower_add_params(l, f, t);
     }
     free(name);
     it->symbol->ir = f->index;
@@ -1132,8 +1121,7 @@ struct ir_function *lower_rt_declare(struct lowerer *l, enum rt_function f)
     return fn;
 }
 
-/* A call of anti_rt_delete, anti_rt_destroy or anti_rt_dup on object,
-   which the program holds as a t. Only dup gives a value. */
+/* A call of anti_rt_delete on object, which the program holds as a t. */
 struct ir_operand lower_object_call(struct lowerer *l, enum rt_function f,
                                     struct ir_operand object,
                                     const struct type *t)
@@ -1329,7 +1317,6 @@ void lower_module(struct module *module, const char *module_name,
             lower_implemented_tables(&l, t);
             lower_class_init(&l, it);
             lower_class_teardown(&l, t);
-            lower_class_copy(&l, t);
         }
     }
     for (i = 0; i < module->item_count; i++) {
@@ -1372,7 +1359,6 @@ void lower_module(struct module *module, const char *module_name,
         }
     }
     free(l.anonymous);
-    free(l.temps);
     ptr_set_free(&l.handler_writes);
     lower_patterns_start(&l);
     free(l.regex_literals);

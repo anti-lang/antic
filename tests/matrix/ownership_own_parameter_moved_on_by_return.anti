@@ -20,7 +20,7 @@ class Tracked
 	}
 }
 
-fn bump(own t: Tracked) -> Tracked
+fn bump(t: Tracked) -> Tracked
 {
 	t.id += 1;
 	return t;

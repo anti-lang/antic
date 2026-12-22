@@ -10,14 +10,9 @@ struct Walk
 {
 	i: int,
 
-	operator fn next(self) -> bool
+	operator fn next(self) -> ?int
 	{
-		return false;
-	}
-
-	operator fn value(self) -> int
-	{
-		return self.i;
+		return none;
 	}
 }
 

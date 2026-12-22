@@ -15,19 +15,17 @@ class Count
 	}
 }
 
-class CountIter
+struct CountIter
 {
-	pub limit: int,
-	pub at: int,
+	limit: int,
+	at: int,
 
-	operator fn next(self) -> bool
+	operator fn next(self) -> ?int
 	{
 		self.at += 1;
-		return self.at < self.limit;
-	}
-
-	operator fn value(self) -> int
-	{
+		if self.at >= self.limit {
+			return none;
+		}
 		return self.at;
 	}
 }

@@ -1,26 +1,42 @@
 //! A constraint whose argument is another parameter of the generic, `C:
-//! collection.Iterable<E>`, takes the argument of that parameter in its place,
-//! so `List<int>` meets it for `E = int`.
+//! Source<E>`, takes the argument of that parameter in its place, so a pointer
+//! to a class that implements `Source<int>` meets it for `E = int`.
 
 import anti.c;
-import anti.collection;
 
 extern fn printf(format: ?*byte, ...) -> c.int;
 
-fn total<E: add, C: collection.Iterable<E>>(c: *C, own zero: E) -> E
+interface Source<E>
+{
+	fn at(self, i: int) -> E;
+}
+
+class Pair implements Source<int>
+{
+	pub a: int = 0,
+	pub b: int = 0,
+
+	pub fn at(self, i: int) -> int
+	{
+		if i == 0 {
+			return self.a;
+		}
+		return self.b;
+	}
+}
+
+fn total<E: add, C: Source<E>>(c: C, zero: E) -> E
 {
 	let sum = zero;
-	for x in c {
-		sum = sum + x;
+	for i in 0..2 {
+		sum = sum + c.at(i);
 	}
 	return sum;
 }
 
 fn main() -> int
 {
-	let l = collection.List<int>.new();
-	l.push(4);
-	l.push(5);
-	printf("%d\n".ptr, total<int, collection.List<int>>(&l, 0) as c.int);
+	let p = Pair { a: 4, b: 5 };
+	printf("%d\n".ptr, total<int, *Pair>(&p, 0) as c.int);
 	return 0;
 }

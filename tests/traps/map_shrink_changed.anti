@@ -6,7 +6,7 @@ import anti.collection.{Map};
 
 fn main() -> int
 {
-	let ages = Map<int, int>.new();
+	let ages = Map<int, int> { };
 	ages.set(1, 10);
 	ages.set(2, 20);
 	ages.set(3, 30);

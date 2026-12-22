@@ -1,9 +1,9 @@
 //! Language hooks work in generic types. `List<T>` declares `iter`, `index` and
-//! `set_index`, and its iterator `ListIter<T>` declares `next` and `value`, so
-//! `for x in list` and `list[i]` work for every copy. A generic struct takes
-//! its operators and its hooks from generic `operator fn` functions of its
-//! module, whose arguments come from the operands. A generic function
-//! constrained by the hooks walks and compares copies of both.
+//! `set_index`, and its iterator `ListIter<T>` declares `next`, so `for x in
+//! list` and `list[i]` work for every copy. A generic struct takes its
+//! operators and its hooks from generic `operator fn` functions of its module,
+//! whose arguments come from the operands. A generic function constrained by
+//! the hooks walks and compares copies of both.
 
 import anti.c;
 
@@ -21,7 +21,7 @@ class List<T>
 
 	pub fn push(self, v: T)
 	{
-		self.items[self.count] = dup(v);
+		self.items[self.count] = v;
 		self.count += 1;
 	}
 
@@ -37,23 +37,21 @@ class List<T>
 
 	operator fn set_index(self, i: int, v: T)
 	{
-		self.items[i] = dup(v);
+		self.items[i] = v;
 	}
 }
 
-class ListIter<T>
+struct ListIter<T>
 {
-	pub list: *List<T>,
-	pub at: int,
+	list: *List<T>,
+	at: int,
 
-	operator fn next(self) -> bool
+	operator fn next(self) -> ?T
 	{
 		self.at += 1;
-		return self.at < self.list.count;
-	}
-
-	operator fn value(self) -> T
-	{
+		if self.at >= self.list.count {
+			return none;
+		}
 		return self.list[self.at];
 	}
 }
@@ -75,7 +73,7 @@ struct Money<T: add + lt>
 
 fn total<T: add>(list: *List<T>, zero: T) -> T
 {
-	let sum = dup(zero);
+	let sum = zero;
 	for x in list {
 		sum = sum + x;
 	}
@@ -112,19 +110,17 @@ struct SpanWalk<T>
 	span: *Span<T>,
 	at: int,
 
-	operator fn next(self) -> bool
+	operator fn next(self) -> ?T
 	{
 		self.at += 1;
-		return self.at < self.span.used;
-	}
-
-	operator fn value(self) -> T
-	{
+		if self.at >= self.span.used {
+			return none;
+		}
 		return self.span.values[self.at];
 	}
 }
 
-fn largest<T: lt>(own a: T, own b: T) -> T
+fn largest<T: lt>(a: T, b: T) -> T
 {
 	if a < b {
 		return b;

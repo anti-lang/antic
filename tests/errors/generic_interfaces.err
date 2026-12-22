@@ -1,0 +1,4 @@
+generic_interfaces.anti:30:12: error: `Source` is generic, and a constraint writes its type arguments after its name
+generic_interfaces.anti:40:10: error: `*Steps<f64>` has no `Source<int>`, which `total` needs for `C`
+generic_interfaces.anti:41:10: error: `*Plain` has no `Source<int>`, which `total` needs for `C`
+generic_interfaces.anti:42:10: error: `int` has no `Source<int>`, which `total` needs for `C`

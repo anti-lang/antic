@@ -93,24 +93,22 @@ class Plane
 	}
 }
 
-class NumbersIter
+struct NumbersIter
 {
-	pub list: *Numbers,
-	pub at: int,
+	list: *Numbers,
+	at: int,
 
-	operator fn next(self) -> bool
+	operator fn next(self) -> ?int
 	{
 		self.at = self.at + 1;
-		return self.at < 4;
-	}
-
-	operator fn value(self) -> int
-	{
+		if self.at >= 4 {
+			return none;
+		}
 		return self.list.values[self.at];
 	}
 }
 
-fn least<T: eq + lt>(own a: T, own b: T) -> T
+fn least<T: eq + lt>(a: T, b: T) -> T
 {
 	if a < b {
 		return a;
@@ -150,7 +148,7 @@ fn main() -> int
 	printf("%d\n".ptr, gen.apply(5, fn(x: int) -> int { return x * 2; }) as c.int);
 
 	let a = mid.boxed(4);
-	let b: gen.Box<int> = gen.made();
+	let b: *gen.Box<int> = gen.made();
 	b = a;
 	printf("%d %.*s\n".ptr, b.get() as c.int, b.type_name().len as c.int,
 		b.type_name().ptr);
@@ -172,11 +170,11 @@ fn main() -> int
 	gen.bump(tally[0..2]);
 	printf("%d\n".ptr, gen.counted(tally[0..2]) as c.int);
 	let lent_tally = gen.Tally { };
-	for (key, count) in &lent_tally {
+	for (key, count) in lent_tally {
 		*count += key;
 	}
 	for (key, count) in lent_tally {
-		printf("%d %d\n".ptr, key as c.int, count as c.int);
+		printf("%d %d\n".ptr, key as c.int, *count as c.int);
 	}
 
 	let values = [7, 8];

@@ -6,7 +6,7 @@ import anti.lang;
 import anti.text;
 
 /// The larger of two values.
-pub fn max<T: lt>(own a: T, own b: T) -> T
+pub fn max<T: lt>(a: T, b: T) -> T
 {
 	if a < b {
 		return b;
@@ -54,7 +54,7 @@ pub class List<T>
 		if self.count == self.items.len {
 			self.grow();
 		}
-		self.items[self.count] = dup(value);
+		self.items[self.count] = value;
 		self.count = self.count + 1;
 	}
 
@@ -85,7 +85,7 @@ pub class List<T>
 /// The sum of a list.
 pub fn sum<T: add>(items: *List<T>, zero: T) -> T
 {
-	let total = dup(zero);
+	let total = zero;
 	for i in 0..items.count {
 		total = total + items.get(i);
 	}
@@ -100,7 +100,7 @@ pub struct Pair<A, B>
 }
 
 /// A pair of two values.
-pub fn make<A, B>(own a: A, own b: B) -> Pair<A, B>
+pub fn make<A, B>(a: A, b: B) -> Pair<A, B>
 {
 	return Pair<A, B> { first: a, second: b };
 }
@@ -125,9 +125,9 @@ pub class Box<T>
 }
 
 /// A box that this module makes itself.
-pub fn made() -> Box<int>
+pub fn made() -> *Box<int>
 {
-	return Box<int> { value: 5 };
+	return alloc Box<int> { value: 5 };
 }
 
 /// The number of values a ring holds.
@@ -153,7 +153,7 @@ pub interface Measured
 }
 
 /// The larger area of two shapes.
-pub fn larger<T: Measured>(a: *T, b: *T) -> int
+pub fn larger<T: Measured>(a: T, b: T) -> int
 {
 	return max(a.area(), b.area());
 }
@@ -207,7 +207,7 @@ pub fn swap_corners<G: index + set_index>(g: G)
 	g[(1, 1)] = first;
 }
 
-/// Two keys and their counts in two arrays, which lends each count.
+/// Two keys and their counts in two arrays, which a walk reaches in place.
 pub class Tally
 {
 	pub keys: [2]int = [1, 2],
@@ -220,19 +220,17 @@ pub class Tally
 }
 
 /// Walks a `Tally`, giving each key and its count in place.
-pub class TallyIter
+pub struct TallyIter
 {
-	pub tally: *Tally,
-	pub at: int,
+	tally: *Tally,
+	at: int,
 
-	operator fn next(self) -> bool
+	operator fn next(self) -> ?(int, *int)
 	{
 		self.at += 1;
-		return self.at < 2;
-	}
-
-	operator fn value(self) -> (int, lent *int)
-	{
+		if self.at >= 2 {
+			return none;
+		}
 		return (self.tally.keys[self.at], &self.tally.counts[self.at]);
 	}
 }
@@ -260,7 +258,7 @@ pub fn count<C: iter>(c: C) -> int
 {
 	let n = 0;
 	for x in c {
-		let kept = dup(x);
+		let kept = x;
 		n = n + 1;
 	}
 	return n;

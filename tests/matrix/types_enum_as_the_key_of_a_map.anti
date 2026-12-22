@@ -15,11 +15,11 @@ fn say(s: lang.Format)
 fn main() -> int
 {
 	let seen: [7]Color = [Color.Red, Color.Blue, Color.Red, Color.Green, Color.Red, Color.Blue, Color.Red];
-	let counts = Map<Color, int>.new();
+	let counts = Map<Color, int> { };
 	for c in seen {
 		let n = counts.get(c) ?? 0;
 		counts.set(c, n + 1);
 	}
-	say(f"{counts.get(Color.Red) ?? 0} {counts.get(Color.Green) ?? 0} {counts.get(Color.Blue) ?? 0} {counts.count}");
+	say(f"{counts.get(Color.Red) ?? 0} {counts.get(Color.Green) ?? 0} {counts.get(Color.Blue) ?? 0} {counts.len()}");
 	return 0;
 }

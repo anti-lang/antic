@@ -370,7 +370,7 @@ void test_optimize(void)
               "{\n"
               "    return 0;\n"
               "}\n",
-              "type [6]ptr = array 6 of ptr\n"
+              "type [5]ptr = array 5 of ptr\n"
               "type anti.lang.Object = struct { table: ptr }\n"
               "type main.Box = struct { super: anti.lang.Object, n: i64 }\n"
               "type [2]ptr = array 2 of ptr\n"

@@ -23,13 +23,13 @@ class Tracked
 
 fn main() -> int
 {
-	let xs = List<Tracked>.new();
+	let xs = List<Tracked> { };
 	for i in 1..5 {
 		xs.push(Tracked { id: i });
 	}
 	{
-		let t = xs.remove_at(1);
-		say(f"took {t.id} left {xs.count}");
+		let t = xs.remove(1);
+		say(f"took {t.id} left {xs.len()}");
 	}
 	say(f"block done");
 	return 0;

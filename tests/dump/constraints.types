@@ -104,54 +104,19 @@ class_decl Numbers         Numbers
             ident self     *Numbers
           ident i          int
         ident v            int
-class_decl NumbersIter     NumbersIter
-  field list
+struct_decl NumbersIter
+  field list               *Numbers
     type *
       type Numbers
-    pub
-  field at
+  field at                 int
     type int
-    pub
-  pub function next        fn(*NumbersIter) -> bool
-    operator
-    self
-    result
-      type bool
-    block
-      simple_stmt =
-        field at           int
-          ident self       *NumbersIter
-        additive +         int
-          field at         int
-            ident self     *NumbersIter
-          int_lit 1        int
-      return_stmt
-        relation <         bool
-          field at         int
-            ident self     *NumbersIter
-          int_lit 4        int
-  pub function value       fn(*NumbersIter) -> int
-    operator
-    self
-    result
-      type int
-    block
-      return_stmt
-        index              int
-          field items      [4]int
-            field list     *Numbers
-              ident self   *NumbersIter
-          field at         int
-            ident self     *NumbersIter
 function max               fn(T, T) -> T
   type_param T
     constraint lt
   param a                  T
     type T
-    own
   param b                  T
     type T
-    own
   result
     type T
   block
@@ -213,7 +178,6 @@ function both              fn(T, T) -> T
     type T
   param b                  T
     type T
-    own
   result
     type T
   block
@@ -248,33 +212,25 @@ function same              fn(T, T) -> bool
         relation <=        bool
           ident a          T
           ident b          T
-function largest           fn(*T, *T) -> f32
+function largest           fn(T, T) -> f32
   type_param T
-    constraint eq
-    constraint lt
     constraint Shape
-  param a                  *T
-    type *
-      type T
-  param b                  *T
-    type *
-      type T
+  param a                  T
+    type T
+  param b                  T
+    type T
   result
     type f32
   block
     if_stmt
       branch
-        and_expr &&        bool
-          relation <       bool
-            call           f32
-              ident Shape.area fn(*Shape) -> f32
-              ident a      *Shape
-            call           f32
-              ident Shape.area fn(*Shape) -> f32
-              ident b      *Shape
-          equality !=      bool
-            ident a        *T
-            ident b        *T
+        relation <         bool
+          call             f32
+            ident Shape.area fn(*Shape) -> f32
+            ident a        *Shape
+          call             f32
+            ident Shape.area fn(*Shape) -> f32
+            ident b        *Shape
         block
           return_stmt
             call           f32
@@ -299,13 +255,12 @@ function count             fn(C) -> int
   block
     let_stmt n             int
       int_lit 0            int
-    for_stmt x             C.value
+    for_stmt x             C.next
       over
         ident c            C
       block
-        let_stmt kept      C.value
-          dup              C.value
-            ident x        C.value
+        let_stmt kept      C.next
+          ident x          C.next
         simple_stmt =
           ident n          int
           additive +       int
@@ -316,7 +271,6 @@ function count             fn(C) -> int
 function walk              fn(I) -> int
   type_param I
     constraint next
-    constraint value
   param i                  I
     type I
   result
@@ -324,7 +278,7 @@ function walk              fn(I) -> int
   block
     let_stmt n             int
       int_lit 0            int
-    for_stmt x             I.value
+    for_stmt x             I.next
       over
         ident i            I
       block
@@ -375,8 +329,7 @@ function hold              fn(T, []T) -> Slot<T>
         type T
   block
     let_stmt copy          T
-      dup                  T
-        ident a            T
+      ident a              T
     let_stmt other         T
       type T
       index                T
@@ -397,7 +350,6 @@ function pass              fn(T) -> T
   type_param T
   param a                  T
     type T
-    own
   result
     type T
   block
@@ -455,15 +407,17 @@ function uses              fn([]*Square, *Numbers, NumbersIter, []str)
         index              *Square
           ident squares    []*Square
           int_lit 1        int
-    let_stmt bigger        Square
-      call                 Square
-        ident max          fn(Square, Square) -> Square
-        struct_lit Square  Square
-          field_init side
-            float_lit 1.0  f32
-        struct_lit Square  Square
-          field_init side
-            float_lit 2.0  f32
+    let_stmt bigger        f32
+      call                 f32
+        ident max          fn(f32, f32) -> f32
+        field side         f32
+          index            *Square
+            ident squares  []*Square
+            int_lit 0      int
+        field side         f32
+          index            *Square
+            ident squares  []*Square
+            int_lit 1      int
     let_stmt n             int
       call                 int
         ident count        fn(*Numbers) -> int

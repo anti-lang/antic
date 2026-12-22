@@ -46,14 +46,14 @@ fn alive() -> c.int
 	return live as c.int;
 }
 
-fn through_let<T>(own x: T) -> T
+fn through_let<T>(x: T) -> T
 {
 	let a = x;
 	let b = a;
 	return b;
 }
 
-fn assigned<T>(own x: T, own y: T) -> T
+fn assigned<T>(x: T, y: T) -> T
 {
 	let a = x;
 	a = y;
@@ -62,15 +62,15 @@ fn assigned<T>(own x: T, own y: T) -> T
 
 fn copied<T>(p: *T) -> T
 {
-	return dup(*p);
+	return *p;
 }
 
-fn in_a_field<T>(own x: T) -> Slot<T>
+fn in_a_field<T>(x: T) -> Slot<T>
 {
 	return Slot<T> { held: x };
 }
 
-fn in_an_element<T>(own x: T) -> ?*T
+fn in_an_element<T>(x: T) -> ?*T
 {
 	let q = alloc(T, 2) else {
 		return none;
@@ -79,21 +79,21 @@ fn in_an_element<T>(own x: T) -> ?*T
 	return q;
 }
 
-fn passed_on<T>(own x: T) -> T
+fn passed_on<T>(x: T) -> T
 {
 	return through_let<T>(x);
 }
 
-fn dropped<T>(own x: T)
+fn dropped<T>(x: T)
 {
 }
 
-fn in_a_tuple<T>(own x: T) -> (T, int)
+fn in_a_tuple<T>(x: T) -> (T, int)
 {
 	return (x, 1);
 }
 
-fn in_an_optional<T>(own x: T, yes: bool) -> ?T
+fn in_an_optional<T>(x: T, yes: bool) -> ?T
 {
 	if yes {
 		return x;
@@ -104,7 +104,7 @@ fn in_an_optional<T>(own x: T, yes: bool) -> ?T
 /// Tear down the value at `p` in place. `destroy` stands on a pointer to a
 /// value of a type parameter alone, and `alloc [n]T` with its `delete` is not
 /// built yet.
-fn clear<T>(own p: *T)
+fn clear<T>(p: *T)
 {
 	destroy(p);
 }

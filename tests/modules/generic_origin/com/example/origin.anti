@@ -13,7 +13,7 @@ pub fn run_fail(n: int) -> int may fail
 }
 
 /// Fails with a text, in a generic function.
-pub fn gen_fail<T>(n: int, own v: T) -> T may fail
+pub fn gen_fail<T>(n: int, v: T) -> T may fail
 {
 	if n == 0 {
 		fail "generic";

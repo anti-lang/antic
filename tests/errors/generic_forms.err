@@ -1,5 +1,5 @@
 generic_forms.anti:14:17: error: `text` is no hook of the operator table, no interface and no constraint
 generic_forms.anti:18:19: error: `less` is no hook of the operator table, no interface and no constraint
 generic_forms.anti:22:17: error: `SourceLocation` is no hook of the operator table, no interface and no constraint
-generic_forms.anti:28:11: error: `walk` uses `for` on `T`, which its constraints do not give. Add `next` to them
+generic_forms.anti:28:11: error: `walk` uses `for` on `T`, which its constraints do not give. Add `iter` to them
 generic_forms.anti:34:10: error: `bool` has no `lt`, which `less` needs for `T`

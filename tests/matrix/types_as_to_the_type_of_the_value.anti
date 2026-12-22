@@ -30,7 +30,7 @@ fn twice(n: int) -> int
 
 // `as` takes no `?` before its type, so an optional is named by a type
 // parameter.
-fn same<T>(own v: T) -> T
+fn same<T>(v: T) -> T
 {
 	return v as T;
 }

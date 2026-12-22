@@ -23,8 +23,8 @@ empty at 3
 empty at 1
 empty matches 5
 empty split 5: [] [a] [ñ] [b] []
-slice k 1
-slice v 2
+groups k 1
+groups v 2
 compiled split -2 3: [a, b] [c ] [d]
 compiled pieces 3
 compiled walk 3

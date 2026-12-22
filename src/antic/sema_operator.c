@@ -223,11 +223,7 @@ static bool operand_signature(const struct item *hook, const struct type *sig,
 {
     const struct type *o;
 
-    /* An operator hands over an operand it keeps, so no hook takes one as
-       `own`. */
-    if (sig->param_count != 2 ||
-        (hook->symbol->owned != NULL && hook->symbol->owned_count > 1 &&
-         hook->symbol->owned[1])) {
+    if (sig->param_count != 2) {
         return false;
     }
     o = sig->params[1];
@@ -269,15 +265,8 @@ bool sema_hook_well_formed(const struct item *hook)
     if (sema_name_is(name, LANG_HOOK_SET_INDEX)) {
         return sig->param_count == 3 && sig->result->kind == TYPE_VOID;
     }
-    /* DESIGN: `iter`, `next` and `value` keep the form of v1 until step
-       B4c builds the two iteration hooks of `S-20`, together with step
-       D12b, which rewrites the iterators of the library. `value` goes
-       there. */
     if (sema_name_is(name, LANG_HOOK_NEXT)) {
-        return sig->param_count == 1 && sig->result->kind == TYPE_BOOL;
-    }
-    if (sema_name_is(name, LANG_HOOK_VALUE)) {
-        return sig->param_count == 1 && sig->result->kind != TYPE_VOID;
+        return sig->param_count == 1 && types_is_nullable(sig->result);
     }
     if (sema_name_is(name, LANG_HOOK_ITER)) {
         return sig->param_count == 1 && sema_is_iterator(sig->result);
@@ -291,12 +280,11 @@ bool sema_hook_well_formed(const struct item *hook)
     return operand_signature(hook, sig, self);
 }
 
-/* Whether the type t, or the type a `*T` points to, has the hooks of an
+/* Whether the type t, or the type a `*T` points to, has the hook of an
    iterator. */
 bool sema_is_iterator(const struct type *t)
 {
-    return sema_hook(t, LANG_HOOK_NEXT) != NULL &&
-           sema_hook(t, LANG_HOOK_VALUE) != NULL;
+    return sema_hook(t, LANG_HOOK_NEXT) != NULL;
 }
 
 /* The address of the operand a, typed as the pointer to a parameter

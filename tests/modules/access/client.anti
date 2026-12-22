@@ -21,8 +21,10 @@ fn main() -> int
 	let x = ledger.Box<int>.of(7);
 	let y = ledger.Box<int>.of(7);
 	let opened = x.open();
-	printf("boxes: equal %d, same hash %d\n".ptr, (x == y) as c.int,
+	printf("boxes: equal %d, same hash %d\n".ptr, (*x == *y) as c.int,
 		(x.hash() == y.hash()) as c.int);
+	delete(x);
+	delete(y);
 	free(a);
 	free(b);
 	return 0;

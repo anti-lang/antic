@@ -5,7 +5,7 @@ class Box<T>
 {
 	pub value: T,
 
-	fn construct(self, own value: T)
+	fn construct(self, value: T)
 	{
 		self.value = value;
 	}

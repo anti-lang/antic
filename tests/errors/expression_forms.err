@@ -1,28 +1,28 @@
-expression_forms.anti:52:13: error: `none` needs a type that may be `none` from its context
-expression_forms.anti:62:10: error: unknown name `nothing`
-expression_forms.anti:64:10: error: `int` has no field `to_slice`
-expression_forms.anti:66:10: error: `H` has no function `to_slice`
-expression_forms.anti:71:15: error: cannot find module `H`
-expression_forms.anti:72:16: error: unknown type `Circle`
-expression_forms.anti:73:16: error: cannot find module `nope`
-expression_forms.anti:74:16: error: cannot find module `f`
-expression_forms.anti:75:11: error: unknown name `nothing`
-expression_forms.anti:75:22: error: unknown type `Circle`
-expression_forms.anti:76:11: error: unknown name `nothing`
-expression_forms.anti:77:11: error: unknown name `nothing`
-expression_forms.anti:77:22: error: cannot find module `Nope`
-expression_forms.anti:78:11: error: unknown name `nothing`
-expression_forms.anti:78:22: error: cannot find module `f`
-expression_forms.anti:79:11: error: unknown name `nothing`
-expression_forms.anti:79:22: error: cannot find module `H`
-expression_forms.anti:81:26: error: `*int` does not meet `Text`
-expression_forms.anti:82:25: error: unknown format `{n:e}` for `int`
-expression_forms.anti:83:25: error: unknown format `{n:f}` for `int`
-expression_forms.anti:85:11: error: cannot find module `nope`
-expression_forms.anti:86:11: error: unknown struct `f`
-expression_forms.anti:87:15: error: call `get`, a function of a value is no function value
-expression_forms.anti:88:12: error: unknown name `nothing`
-expression_forms.anti:89:12: error: unknown name `nothing`
-expression_forms.anti:90:20: error: unknown name `nothing`
-expression_forms.anti:91:15: error: unknown name `nothing`
-expression_forms.anti:92:6: error: unknown name `nothing`
+expression_forms.anti:36:13: error: `none` needs a type that may be `none` from its context
+expression_forms.anti:46:10: error: unknown name `nothing`
+expression_forms.anti:48:10: error: `int` has no field `gone`
+expression_forms.anti:50:10: error: `H` has no function `gone`
+expression_forms.anti:51:15: error: cannot find module `H`
+expression_forms.anti:52:16: error: unknown type `Circle`
+expression_forms.anti:53:16: error: cannot find module `nope`
+expression_forms.anti:54:16: error: cannot find module `f`
+expression_forms.anti:55:11: error: unknown name `nothing`
+expression_forms.anti:55:22: error: unknown type `Circle`
+expression_forms.anti:56:11: error: unknown name `nothing`
+expression_forms.anti:57:11: error: unknown name `nothing`
+expression_forms.anti:57:22: error: cannot find module `Nope`
+expression_forms.anti:58:11: error: unknown name `nothing`
+expression_forms.anti:58:22: error: cannot find module `f`
+expression_forms.anti:59:11: error: unknown name `nothing`
+expression_forms.anti:59:22: error: cannot find module `H`
+expression_forms.anti:61:26: error: `*int` does not meet `Text`
+expression_forms.anti:62:25: error: unknown format `{n:e}` for `int`
+expression_forms.anti:63:25: error: unknown format `{n:f}` for `int`
+expression_forms.anti:65:11: error: cannot find module `nope`
+expression_forms.anti:66:11: error: unknown struct `f`
+expression_forms.anti:67:11: error: call `get`, a function of a value is no function value
+expression_forms.anti:68:12: error: unknown name `nothing`
+expression_forms.anti:69:12: error: unknown name `nothing`
+expression_forms.anti:70:20: error: unknown name `nothing`
+expression_forms.anti:71:15: error: unknown name `nothing`
+expression_forms.anti:72:6: error: unknown name `nothing`

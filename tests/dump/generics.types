@@ -56,10 +56,8 @@ function max               fn(T, T) -> T
     constraint lt
   param a                  T
     type T
-    own
   param b                  T
     type T
-    own
   result
     type T
   block
@@ -79,10 +77,8 @@ function smallest          fn(T, T) -> T
     constraint lt
   param a                  T
     type T
-    own
   param b                  T
     type T
-    own
   result
     type T
   block
@@ -115,13 +111,12 @@ function first             fn([]T) -> T
       index                T
         ident items        []T
         int_lit 0          int
-function area_of           fn([]*T) -> f32
+function area_of           fn([]T) -> f32
   type_param T
     constraint Shape
-  param items              []*T
+  param items              []T
     type []
-      type *
-        type T
+      type T
   result
     type f32
   block
@@ -129,7 +124,7 @@ function area_of           fn([]*T) -> f32
       call                 f32
         ident Shape.area   fn(*Shape) -> f32
         index              *Shape
-          ident items      []*T
+          ident items      []T
           int_lit 0        int
 function width             fn() -> int
   type_param T
@@ -170,54 +165,10 @@ function ring_length       fn(*Ring<T>) -> int
       field len            int
         field items        [4]T
           ident r          *Ring<T>
-class_decl Box             Box
+struct_decl Box
   type_param T
-  field value
+  field value              T
     type T
-  pub function get         fn(*Box) -> T
-    self
-    result
-      type T
-    block
-      return_stmt
-        field value        T
-          ident self       *Box
-  pub function make        fn(T) -> Box
-    param v                T
-      type T
-      own
-    result
-      type Box
-        type_args
-          type T
-    block
-      return_stmt
-        struct_lit Box     Box
-          type_args
-            type T
-          field_init value
-            ident v        T
-  pub function pair        fn(*Box, str) -> Pair<T, str>
-    self
-    param other            str
-      type str
-      own
-    result
-      type Pair
-        type_args
-          type T
-          type str
-    block
-      return_stmt
-        struct_lit Pair    Pair<T, str>
-          type_args
-            type T
-            type str
-          field_init first
-            field value    T
-              ident self   *Box
-          field_init second
-            ident other    str
 function uses              fn([]*Square, []byte)
   param squares            []*Square
     type []

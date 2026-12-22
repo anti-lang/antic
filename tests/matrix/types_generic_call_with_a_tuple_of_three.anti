@@ -1,7 +1,7 @@
 //! A parameter of type `(T, T)` takes a tuple of two, and a tuple of three
 //! gives no `T`.
 
-fn left<T>(own pair: (T, T)) -> T
+fn left<T>(pair: (T, T)) -> T
 {
 	return pair.0;
 }

@@ -1,0 +1,50 @@
+//! A walk in a generic function whose constraint names a second hook before
+//! `iter`. The elements come from the `iter` of the argument.
+
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
+
+struct Count
+{
+	at: int,
+	end: int,
+
+	operator fn next(self) -> ?int
+	{
+		if self.at == self.end {
+			return none;
+		}
+		self.at += 1;
+		return self.at;
+	}
+}
+
+struct Three
+{
+	n: int,
+
+	operator fn iter(self) -> Count
+	{
+		return Count { at: 0, end: self.n };
+	}
+}
+
+fn total<C: hash + iter>(c: C) -> int
+{
+	let n = 0;
+	for x in c {
+		n += 1;
+	}
+	if c.hash() == c.hash() {
+		n += 40;
+	}
+	return n;
+}
+
+fn main() -> int
+{
+	let t = Three { n: 3 };
+	printf("%d\n".ptr, total(t) as c.int);
+	return 0;
+}

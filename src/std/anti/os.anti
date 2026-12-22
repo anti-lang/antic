@@ -54,7 +54,7 @@ pub fn signal_pending() -> int
 /// one.
 fn variable(name: str) -> str
 {
-	let named = text.Builder.new();
+	let named = text.Builder { };
 	named.append(name);
 	let value = getenv(named.text().ptr);
 	if value == none {
@@ -97,7 +97,7 @@ fn xdg(name: str) -> str
 /// Fails when neither the XDG root nor `HOME` names a directory.
 fn unix_dir(name: str, fallback: str, app: str) -> str may fail
 {
-	let b = text.Builder.new();
+	let b = text.Builder { };
 	let root = xdg(name);
 	if text.byte_count(root) > 0 {
 		b.append(root);
@@ -120,7 +120,7 @@ fn unix_dir(name: str, fallback: str, app: str) -> str may fail
 /// Fails when `LOCALAPPDATA` names no directory.
 fn windows_dir(app: str, tail: str) -> str may fail
 {
-	let b = text.Builder.new();
+	let b = text.Builder { };
 	let local = variable("LOCALAPPDATA");
 	if text.byte_count(local) == 0 {
 		fail lang.Error.new(1, "the environment names no LOCALAPPDATA");
