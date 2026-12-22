@@ -27,7 +27,7 @@ fn main() -> int
 	risky() catch failed {
 		let said = text.format(f"{failed}");
 		io.println(f"same as text: {said == failed.text()}, {said.len > 8}");
-		free(said.ptr);
+		delete(said);
 	};
 	delete(e);
 	delete(bare);
