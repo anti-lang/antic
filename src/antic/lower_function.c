@@ -241,6 +241,47 @@ static void open_unbuild(struct lowerer *l, const struct item *it)
     lower_push_unbuild_action(l);
 }
 
+/* The walk of a body for the names that its handlers assign. */
+struct handler_walk {
+    struct lowerer *l;
+    bool inside;                /* the walk is in a handler */
+};
+
+static bool visit_handler_stmt(void *data, const struct stmt *s)
+{
+    const struct handler_walk *w = data;
+
+    if (w->inside && s->kind == STMT_ASSIGN &&
+        s->as.assign.target->kind == EXPR_NAME &&
+        s->as.assign.target->symbol != NULL) {
+        ptr_set_add(&w->l->handler_writes, s->as.assign.target->symbol);
+    }
+    return true;
+}
+
+static bool visit_handler_expr(void *data, const struct expr *e)
+{
+    const struct handler_walk *w = data;
+
+    if (e->kind == EXPR_CALL && e->as.call.handler.body != NULL &&
+        !w->inside) {
+        struct handler_walk inner = {w->l, true};
+        struct ast_visitor v = {visit_handler_expr, visit_handler_stmt, NULL};
+        v.data = &inner;
+        ast_walk_block(&v, e->as.call.handler.body);
+    }
+    return true;
+}
+
+static void find_handler_writes(struct lowerer *l, const struct item *it)
+{
+    struct handler_walk w = {l, false};
+    struct ast_visitor v = {visit_handler_expr, visit_handler_stmt, NULL};
+
+    v.data = &w;
+    ast_walk_block(&v, it->body);
+}
+
 static void lower_function_body(struct lowerer *l, const struct item *it)
 {
     struct defers around;
@@ -259,6 +300,7 @@ static void lower_function_body(struct lowerer *l, const struct item *it)
     l->temp_count = 0;
     entry = lower_new_block(l);
     l->b = entry;
+    find_handler_writes(l, it);
     param_slots(l, it, entry);
     lower_reserve_slots(l, entry, it->body);
     store_params(l, it, entry);

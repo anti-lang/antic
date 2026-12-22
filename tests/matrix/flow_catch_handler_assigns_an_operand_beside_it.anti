@@ -1,0 +1,63 @@
+//! Operands run from left to right, so an operand keeps the value it had when
+//! the handler of a call to its right assigns the local.
+
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
+
+class Node
+{
+	pub n: int = 7,
+
+	pub fn plus(self, k: int) -> int
+	{
+		return self.n + k;
+	}
+}
+
+fn risky(n: int) -> int may fail
+{
+	if n > 0 {
+		fail "no";
+	}
+	return n;
+}
+
+fn pair(a: int, b: int) -> int
+{
+	return a * 10 + b;
+}
+
+fn plus(node: *Node, k: int) -> int
+{
+	return node.n + k;
+}
+
+fn say(what: str, n: int)
+{
+	printf("%.*s %d\n".ptr, what.len as c.int, what.ptr, n as c.int);
+}
+
+fn main() -> int
+{
+	let node = Node { };
+	let n = 2;
+	say("argument", pair(n, risky(1) catch e { n = 5; yield 1; }));
+	n = 2;
+	say("operator", n + (risky(1) catch e { n = 5; yield 1; }));
+	n = 2;
+	n += risky(1) catch e { n = 5; yield 1; };
+	say("compound", n);
+	n = 2;
+	let xs = [0, 1, 2, 3, 4, 5];
+	say("slice", xs[n..(risky(1) catch e { n = 5; yield 4; })].len);
+	let p: ?*Node = &node;
+	if p != none {
+		say("pointer", plus(p, risky(1) catch e { p = none; yield 1; }));
+	}
+	p = &node;
+	if p != none {
+		say("receiver", p.plus(risky(1) catch e { p = none; yield 1; }));
+	}
+	return 0;
+}

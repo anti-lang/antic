@@ -260,6 +260,7 @@ static bool place_address(struct lowerer *l, const struct expr *e,
     p->bitfield = false;
     p->bits = NULL;
     p->in_temp = false;
+    p->copied = false;
     p->typed = ir_scalar(IR_VOID);
     p->member = 0;
     p->type = lower_ir_type_of(e->type);
@@ -277,6 +278,7 @@ static bool place_address(struct lowerer *l, const struct expr *e,
         }
         p->in_temp = !sym->address_taken && !lower_is_aggregate(sym->type) &&
                      !lower_is_aggregate(e->type);
+        p->copied = ptr_set_has(&l->handler_writes, sym);
         p->temp = sym->ir;
         p->address = p->in_temp ? lower_none() : lower_temp(l, sym->ir);
         return true;
@@ -703,6 +705,15 @@ struct ir_operand lower_read_place(struct lowerer *l, const struct place *p)
 {
     struct ir_operand value;
 
+    /* DESIGN: operands run from left to right. The handler of a call is a
+       block inside an expression, and one that assigns a local changes its
+       temporary after an operand to the left of the call has named it. A
+       read of such a local therefore copies the value. No other local pays
+       for it, since no other statement runs between two operands. */
+    if (p->in_temp && p->copied) {
+        return lower_temp(l, ir_unary(l->f, l->b, IR_COPY, p->type,
+                                      lower_temp(l, p->temp)));
+    }
     if (p->in_temp) {
         return lower_temp(l, p->temp);
     }

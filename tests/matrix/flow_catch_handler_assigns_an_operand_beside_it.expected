@@ -1,0 +1,7 @@
+exit 0
+argument 21
+operator 3
+compound 3
+slice 2
+pointer 8
+receiver 8

@@ -1,0 +1,34 @@
+//! Operands run from left to right, so a struct argument keeps the value it had
+//! when the handler of a call to its right assigns a field of the local.
+
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
+
+struct Point
+{
+	x: int,
+	y: int,
+	z: int,
+}
+
+fn risky(n: int) -> int may fail
+{
+	if n > 0 {
+		fail "no";
+	}
+	return n;
+}
+
+fn first(p: Point, k: int) -> int
+{
+	return p.x * 10 + k;
+}
+
+fn main() -> int
+{
+	let p = Point { x: 2, y: 1, z: 0 };
+	let got = first(p, risky(1) catch e { p.x = 5; yield 1; });
+	printf("%d\n".ptr, got as c.int);
+	return 0;
+}

@@ -31,6 +31,7 @@
 
 #include "ast.h"
 #include "ir.h"
+#include "ptrset.h"
 #include "rt_abi.h"
 #include "sema.h"
 #include "text.h"
@@ -171,6 +172,9 @@ struct lowerer {
     size_t anonymous_count;
     size_t anonymous_capacity;
     size_t anonymous_named;
+    /* The locals and parameters that the handler of a call assigns, each a
+       struct symbol, of the functions lowered so far. */
+    struct ptr_set handler_writes;
 };
 
 /* The alignment of the memory of malloc on every target. `alloc(T, n)` of
@@ -182,6 +186,9 @@ struct lowerer {
    temporary, or an address in memory. */
 struct place {
     bool in_temp;
+    /* A read copies the temporary, since a handler may assign it before
+       the value read is used. */
+    bool copied;
     uint32_t temp;
     struct ir_operand address;      /* of a bitfield: of its aggregate */
     enum ir_type type;

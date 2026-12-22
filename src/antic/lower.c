@@ -1373,6 +1373,7 @@ void lower_module(struct module *module, const char *module_name,
     }
     free(l.anonymous);
     free(l.temps);
+    ptr_set_free(&l.handler_writes);
     lower_patterns_start(&l);
     free(l.regex_literals);
     /* A function or a datum defined here under the path of another
