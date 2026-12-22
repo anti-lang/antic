@@ -1,0 +1,21 @@
+//! Two hidden windows of raylib one after the other, which the suite opens on
+//! the screen of the Mac alone. The second one has the flags its fields name,
+//! whatever the first one had.
+import anti.c;
+import anti.graphics;
+import anti.io;
+import anti.raylib as rl;
+
+fn main() -> int
+{
+	rl.SetTraceLogLevel(rl.TraceLogLevel.LOG_ERROR as c.int);
+	rl.SetConfigFlags(rl.ConfigFlags.FLAG_WINDOW_HIDDEN as c.uint);
+	let first = graphics.open("First") catch fatal;
+	first.close();
+	let second = graphics.Window { highdpi: false, vsync: false };
+	second.start("Second") catch fatal;
+	let highdpi = rl.IsWindowState(rl.ConfigFlags.FLAG_WINDOW_HIGHDPI as c.uint);
+	let vsync = rl.IsWindowState(rl.ConfigFlags.FLAG_VSYNC_HINT as c.uint);
+	io.println(f"highdpi {highdpi}, vsync {vsync}");
+	return 0;
+}

@@ -1297,7 +1297,7 @@ hold what stands in a function.
   a module used by the module itself.
 - `matrix/modules_constant_named_with_its_module_in_contexts` holds a
   constant of another module named with its module, passed to a function
-  of that module, as `graphics.fade(graphics.PINK, 0.5)`, and followed by a
+  of its type, as `pink.lerp(graphics.LIME, 1.0)`, and followed by a
   field and the hook `hash`, in the same eleven places.
   `modules_constant_named_with_its_module_at_module_level` holds the field
   in a constant and in the defaults of a field and of a parameter, where a

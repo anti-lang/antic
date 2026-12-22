@@ -1,10 +1,8 @@
 # anti.graphics
 
-The design of the module. The decision of 2026-10-28 under "Feature freeze
-of 2026-10-14" sent it to Eddie before it is built, and he approved it for
-building on 2026-11-06, under "Answers of 2026-11-06" in `docs/decisions.md`.
-"Standard interfaces" in `docs/anti-language-additions.md` holds its rules.
-`anti.math`, which the module uses, is designed in `docs/notes/math.md`.
+The design of the module, by the rules `LIB-16` to `LIB-26` of
+`docs/v2-spec.md`. `anti.math`, which the module uses, is designed in
+`docs/notes/math.md`.
 
 ## Intent
 
@@ -19,9 +17,9 @@ Eddie's rule for the design: stay close to what raylib offers. Every part
 below names the raylib function or concept it stands on. A program that knows
 raylib reads it at once, and one that needs more imports `anti.raylib`.
 
-"Standard interfaces" decides three things already. The module is Anti
-classes over raylib. No raylib type stands in a `pub` signature. The backend
-can be replaced through `set_display`.
+No raylib type stands in a `pub` signature, which the test
+`graphics_signatures` checks. A window, a texture and a font are structs that
+hold a handle, as `docs/notes/handles.md` states it.
 
 ## The first program
 
@@ -30,9 +28,7 @@ import anti.graphics.{xy};
 
 fn main() -> int
 {
-	let w = graphics.open("Hello") catch e {
-		e.fatal();
-	};
+	let w = graphics.open("Hello") catch fatal;
 	for f in w.frames() {
 		f.clear(graphics.RAYWHITE);
 		f.circle(xy(0.5, 0.5), 0.25, graphics.PINK);
@@ -46,13 +42,15 @@ fn main() -> int
 - `for f in w.frames()` is raylib's loop. Each turn is one `BeginDrawing` and
   `EndDrawing`, and the loop ends when `WindowShouldClose` says so. State that
   lives across frames is an ordinary local of `main`.
-- The end of `w` is `CloseWindow`.
+- The end of the loop is `CloseWindow`. After a `break`, `w.close()` or the end
+  of the program closes the window.
 
 ## The window
 
-`open(title, window: Window = Window {})` takes a `Window`, a class whose
-fields are the config flags of raylib, each with a default, so a literal
-names only what it changes: `Window { vsync: false }`. The defaults:
+`graphics.Window` is a struct of seven config flags of raylib and a size, each
+with a default, so a literal names only what it changes:
+`Window { vsync: false }`. `w.start(title)` opens it, and `graphics.open(title)`
+is `Window { }` and `start`. The defaults:
 
 - two thirds of the monitor, from `GetMonitorWidth` and `GetMonitorHeight`,
   unless `width` and `height` name the size in screen points, the unit of the
@@ -61,12 +59,25 @@ names only what it changes: `Window { vsync: false }`. The defaults:
   takes the size of the monitor;
 - `FLAG_WINDOW_RESIZABLE`, `FLAG_WINDOW_HIGHDPI`, `FLAG_VSYNC_HINT` and
   `FLAG_MSAA_4X_HINT` on;
+- `fullscreen`, `maximized` and `borderless` off;
 - Escape closes, as raylib's default exit key.
 
-The window object carries the rest of raylib's window and timing functions
-under their own names without the prefix: `w.time()` is `GetTime`,
-`w.frame_time()` is `GetFrameTime`, `w.toggle_borderless()` is
-`ToggleBorderlessWindowed`, `w.set_target_fps(n)` is `SetTargetFPS`.
+A copy of an open window names the same one. A program has one window at a
+time, since raylib holds one, and `start` fails while a window is open. Every
+other call on a window that is not open ends the program with
+"stale handle in `Window.time`", but for the sizes below.
+
+The window carries four more functions of raylib under their own names without
+the prefix: `w.time()` is `GetTime`, `w.frame_time()` is `GetFrameTime`,
+`w.set_target_fps(n)` is `SetTargetFPS` and `w.toggle_borderless()` is
+`ToggleBorderlessWindowed`.
+
+raylib keeps the flags that a program gave its `SetConfigFlags` before the
+window opens. A program reaches the flags that `Window` leaves out that way,
+through `anti.raylib`. One that asks for `FLAG_WINDOW_HIDDEN` gets a window that
+stays hidden, which the tests of the suite use. raylib also keeps the flags of a
+window that closed, so a second window cannot turn `highdpi` off again, T921 of
+`docs/audit/tests-findings.md`.
 
 Four functions give sizes in points, as `int`, for a program that chooses
 the size of its window or lays out by the screen:
@@ -79,7 +90,8 @@ the size of its window or lays out by the screen:
   after that query makes `start` fail with a text that names the field, by
   Q2 of "Answers of 2026-11-09, second set" in `docs/decisions.md`.
   `width` and `height` are no flags, and a program sets them after the
-  query, as `half()` below does. The recorder follows the same rule.
+  query, as `half()` below does. The hidden window is the one of the program,
+  so the next `start` opens it, whichever `Window` asked.
 - `w.screen_width()` and `w.screen_height()` are `GetScreenWidth` and
   `GetScreenHeight`, the size of the window now. They give 0 before the
   window opens.
@@ -92,9 +104,7 @@ fn half()
 	let w = graphics.Window { };
 	w.width = w.monitor_width() / 2;
 	w.height = w.monitor_height() / 2;
-	w.start("Half") catch e {
-		e.fatal();
-	};
+	w.start("Half") catch fatal;
 	for f in w.frames() {
 		f.clear(graphics.RAYWHITE);
 	}
@@ -138,11 +148,11 @@ the display takes.
 
 - raylib's named colours are constants of the module: `PINK`, `LIME`,
   `RAYWHITE` and the rest.
-- `graphics.hex(0xFF1493FF)` is `GetColor`, `graphics.hsv(h, s, v)` is
-  `ColorFromHSV`, `graphics.fade(c, 0.3)` is `Fade`,
-  `graphics.lerp(a, b, t)` is `ColorLerp` and `graphics.brightness(c, k)` is
-  `ColorBrightness`. All five are functions of the module, and a call names
-  the colour as its first argument.
+- `graphics.hex(0xFF1493FF)` is `GetColor` and `graphics.hsv(h, s, v)` is
+  `ColorFromHSV`.
+- `c.fade(0.3)` is `Fade`, `a.lerp(b, t)` is `ColorLerp` and `c.brightness(k)`
+  is `ColorBrightness`. Each takes its colour by address, and a constant has
+  none. A program binds a named colour to a local first, as `branch` below does.
 
 ## Shapes
 
@@ -151,7 +161,8 @@ its positions and sizes in units: `clear`, `rect`, `rect_lines`,
 `rect_gradient_v`, `circle`, `circle_gradient`, `circle_lines`, `ellipse`,
 `line` with a thickness as `DrawLineEx`, `triangle`, `poly`, `text` and
 `texture`. raylib's counter-clockwise rule for triangles on the screen
-holds, so a triangle of the program fills whatever order its corners take.
+holds inside the module, so a triangle of the program fills whatever order its
+corners take. A circle has the sides that raylib gives its radius in pixels.
 
 ## Transforms
 
@@ -166,7 +177,8 @@ tree is then:
 ```anti
 fn branch(c: graphics.Canvas, level: int, a: f32)
 {
-	c.square(graphics.lerp(PINK, LIME, level as f32 / LEVELS as f32));
+	let pink = PINK;
+	c.square(pink.lerp(LIME, level as f32 / LEVELS as f32));
 	if level == LEVELS { return; }
 	let r = a * math.DEG2RAD;
 	let left = c.turn(-a).scale(math.cos(r)).move(0.0, -1.0);
@@ -179,65 +191,75 @@ fn branch(c: graphics.Canvas, level: int, a: f32)
 A canvas's square stands on its bottom edge. The left child stands on the
 first part of the top edge of its parent, turned up by `a` degrees. The right
 child stands on the rest, turned a quarter further.
-The test `std_graphics_tree` checks the geometry of this sketch through the
-Recorder below at 30, 45 and 60 degrees, and found it right.
+The test `std_graphics_tree` checks the geometry of this sketch over the
+recorder below at 30, 45 and 60 degrees.
 
 ## Text, fonts and images
 
-- `f.text(at, size, s, color)` is `DrawTextEx` with raylib's default font, and
-  `Font.load(path, size)` is `LoadFontEx` for a TTF the program ships.
-  `f.text_ex(font, at, size, s, color)` writes in that font.
-- A frame of a game shows a score without allocating. raylib's `TextFormat`
-  writes into a static buffer it reuses, and the window owns an
-  `anti.text.Builder` the same way, cleared at each call of `say`:
-  `f.text(at, size, w.say().add("Score ").add_int(score).text(), color)`.
-- `Texture.load(path) may fail` is `LoadTexture`, and `f.texture(t, at,
-  width, tint)` is `DrawTexturePro`.
+- `f.text(at, size, f"Score {score}", color)` is `DrawTextEx` with raylib's
+  default font. `f.text_ex(font, at, size, f"...", color)` writes in a font of
+  the program.
+- The text is a `Format` of `anti.lang`, or a `str`. The canvas writes it into a
+  buffer that the window holds and uses again, as raylib's `TextFormat` does.
+  The buffer is the private class `FrameText`, a `lang.Sink`, and has room for
+  256 bytes when the window opens. A longer text grows it once.
+- `Texture.load(path)` is `LoadTexture`, and `f.texture(t, at, width, tint)` is
+  `DrawTexturePro`. `Font.load(path, size)` is `LoadFontEx` for a TTF the
+  program ships. Either fails while no window is open.
+- `unload()` gives a texture or a font back, and the end of the program does so
+  for the rest. raylib gives back everything of a window that closes. A texture
+  of a closed window is therefore stale to a canvas, and `unload` still takes it.
 
 ## Input
 
 raylib's functions under their names without the prefix, positions in units
 of the square: `w.key_pressed(Key.F)`, `w.key_down`, `w.key_released`,
-`w.mouse()`, `w.mouse_pressed(Mouse.LEFT)`, `w.mouse_wheel()`, `w.touch(i)`
+`w.mouse()`, `w.mouse_pressed(Mouse.LEFT)`, `w.mouse_down`, `w.mouse_wheel()`
 and `w.gamepad_button_down(0, Pad.A)`. `Key`, `Mouse` and `Pad` are enums of
 the module with raylib's values.
 
-## Testing and the backend
+## Testing
 
-`anti.graphics.Display` is the abstract class behind the window and the
-canvas, with `RaylibDisplay` as the one a program draws on. `graphics.Recorder`
-is a second display that opens no window and records every call. It stands
-for a monitor of 1920 by 1080 points, and a window over it opens at the size
-it asks for within that monitor, or at 1280 by 720. The `aspect` of its
-frames follows the size of the window.
-`graphics.set_display(graphics.Recorder.shared())` puts every window, texture
-and font made after it on the recorder, and a canvas of a recorder needs no
-window. `anti test` then runs the drawing code of a program without a display:
+Under `anti test` a window opens over a recorder and not on the screen. The
+runner names each test to the runtime before it calls it, and the module asks
+the runtime through `anti_rt_test_is_running`. The recorder stands for a monitor
+of 1920 by 1080 points, and a window opens at the size it asks for within that
+monitor, or at 1280 by 720. It runs one frame of 1/60 of a second with every key
+up.
+
+`graphics.recorded()` gives the calls of the last frame as a `[]graphics.Call`,
+and `graphics.count(shape)` counts one kind. Both hold after the window closed,
+until the next frame. A call has its `shape`, the point `at`, its `size` and its
+`color`, in units of the square of the frame with the canvas applied. The record
+has room for 65536 calls. A call past it is counted and not kept.
 
 ```anti
 tests
 {
 	fn the_tree_draws_every_square()
 	{
-		let r = graphics.Recorder { aspect: 16.0 / 9.0 };
-		branch(r.canvas(), 0, BASE_ANGLE);
-		let squares = r.count(graphics.Shape.Square);
+		let w = graphics.open("Tree") catch fatal;
+		for f in w.frames() {
+			branch(f, 0, BASE_ANGLE);
+		}
+		let squares = graphics.count(graphics.Shape.Square);
 		assert(squares == SQUARES);
 	}
 }
 ```
 
-A call of a window goes through the table of the display, one indirect
-call per call.
+A program of the suite calls `anti_rt_test_running` itself, as the runner does,
+and so prints what it draws. `std_graphics_window_points` and
+`std_graphics_input` open a hidden window of raylib, read the pixels of a frame
+and play events.
 
 ## Rules the module keeps
 
-- No allocation in a frame. `frames`, `Canvas`, `say` and every shape
+- No allocation in a frame. `frames`, `Canvas`, the text and every shape
   allocate nothing after the window opens.
 - `open` is called from the main thread, which macOS requires, and refuses
-  any other thread.
-- All six targets build every example of this page, and the Recorder tests
-  run on every host.
+  any other thread. So do `Texture.load` and `Font.load`.
+- All six targets build every example of this page, and the tests over the
+  recorder run on every host.
 - 3D, cameras, shaders, render textures and audio are not part of it. A
-  program imports `anti.raylib` for them, and `anti.audio` gets a draft of
-  its own over miniaudio.
+  program imports `anti.raylib` for them.

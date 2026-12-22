@@ -417,10 +417,6 @@ each, until Eddie reviews them.
   `delete` takes a slice or a `str`, until the steps L4 and D13. The `own`
   mark stays on pointers and slices of today. Reason: the value model needs
   none of them.
-- `[provisional]` `anti.graphics`: a window, a texture and a font are structs
-  with `close` and `unload`, and the state of the window stays until the
-  program ends. Reason: a struct has no teardown, and a class value cannot be
-  returned by the function that opens it.
 - `[provisional]` `W-1`, `S-14`: inside an `f"..."` a name keeps the type that a
   test around the literal gave it, as `if p != none { io.println(f"{*p}"); }`
   needs. Reason: the literal reads the variable where its frame stands, and the
@@ -448,3 +444,25 @@ each, until Eddie reviews them.
   the sequence of a `for`, `yield v;` and `fail e;` are none of the four places. A
   bare failing call there has the message of `E-3`, since `E-2` alone would name a
   form that is refused next.
+- `[provisional]` `LIB-26`: a window under `anti test` runs one frame of 1/60 of a
+  second with every key up. `recorded` gives the calls of the last frame, also
+  after the window closed, and keeps the first 65536 of them. `count` counts all.
+  Reason: a loop over `frames` has to end, the recorder of v1 ran one frame, and
+  a frame allocates nothing by `LIB-25`.
+- `[provisional]` `LIB-26`: the `size` of a `graphics.Call` is a `Vec2`: the width
+  and height of a box, the radii of a round shape, the way from the start of a line
+  to its end and the height of a text in `y`. `at` and `size` hold the frame of
+  reference of the canvas. Reason: the rule names the fields and no type, and one
+  number loses the height of a rectangle.
+- `[provisional]` `LIB-17`: a flag that a program gave `SetConfigFlags` of
+  `anti.raylib` before the window opens stays, and a window asked to be hidden stays
+  hidden. Reason: raylib keeps those flags itself, and the suite opens no window on
+  the screen.
+- `[provisional]` `LIB-19`: the hidden window of a query belongs to the program. The
+  next `start` opens it, also that of another `Window`, and fails with the name of
+  the field where the flags differ. Reason: raylib holds one window and keeps the
+  flags of the one before.
+- `[provisional]` `LIB-24`, `LIB-2`: a texture and a font load on the main thread
+  while a window is open, and fail otherwise. After that window closed a canvas takes
+  them for stale, and `unload` still ends them. Reason: raylib gives back the memory of
+  a window that closes, and `defer t.unload();` runs after the loop closed it.

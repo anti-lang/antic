@@ -1,5 +1,5 @@
-//! A constant of another module named with its module, passed to a function of
-//! the module that declares its type, `graphics.fade(graphics.PINK, 0.5)`,
+//! A constant of another module named with its module: bound to a local, as the
+//! argument of a function of its type, `pink.lerp(graphics.LIME, 1.0)`,
 //! followed by a field, `graphics.PINK.r`, and by the hook `hash`, in each of
 //! these places: function, method, loop body, switch arm, if let, defer, catch
 //! handler, closure, worker, generic body, a class at module level. Each place
@@ -30,9 +30,10 @@ fn in_function(e: *Env, k: int) -> int
 	let one = 1;
 	let pi: f32 = 3.14159265358979323846;
 	let acc = k;
-	let c = graphics.fade(graphics.PINK, 0.5);
+	let pink = graphics.PINK;
+	let c = pink.fade(0.5);
 	acc += c.a as int + graphics.PINK.r as int;
-	acc += graphics.lerp(graphics.PINK, graphics.LIME, 1.0).g as int;
+	acc += pink.lerp(graphics.LIME, 1.0).g as int;
 	if args.UNKNOWN_OPTION.hash() == one.hash() {
 		acc += 1000;
 	}
@@ -51,9 +52,10 @@ class Host
 		let one = 1;
 		let pi: f32 = 3.14159265358979323846;
 		let acc = self.base + k;
-		let c = graphics.fade(graphics.PINK, 0.5);
+		let pink = graphics.PINK;
+		let c = pink.fade(0.5);
 		acc += c.a as int + graphics.PINK.r as int;
-		acc += graphics.lerp(graphics.PINK, graphics.LIME, 1.0).g as int;
+		acc += pink.lerp(graphics.LIME, 1.0).g as int;
 		if args.UNKNOWN_OPTION.hash() == one.hash() {
 			acc += 1000;
 		}
@@ -71,9 +73,10 @@ fn in_loop(e: *Env, k: int) -> int
 	let acc = 0;
 	for turn in 0..2 {
 		acc += turn + k;
-		let c = graphics.fade(graphics.PINK, 0.5);
+		let pink = graphics.PINK;
+		let c = pink.fade(0.5);
 		acc += c.a as int + graphics.PINK.r as int;
-		acc += graphics.lerp(graphics.PINK, graphics.LIME, 1.0).g as int;
+		acc += pink.lerp(graphics.LIME, 1.0).g as int;
 		if args.UNKNOWN_OPTION.hash() == one.hash() {
 			acc += 1000;
 		}
@@ -93,9 +96,10 @@ fn in_arm(e: *Env, k: int) -> int
 		100 => acc = -5,
 		else => {
 			acc += k;
-			let c = graphics.fade(graphics.PINK, 0.5);
+			let pink = graphics.PINK;
+			let c = pink.fade(0.5);
 			acc += c.a as int + graphics.PINK.r as int;
-			acc += graphics.lerp(graphics.PINK, graphics.LIME, 1.0).g as int;
+			acc += pink.lerp(graphics.LIME, 1.0).g as int;
 			if args.UNKNOWN_OPTION.hash() == one.hash() {
 				acc += 1000;
 			}
@@ -122,9 +126,10 @@ fn in_if_let(e: *Env, start: int) -> int
 	let acc = 0;
 	if let k = hold(start) {
 		acc += k;
-		let c = graphics.fade(graphics.PINK, 0.5);
+		let pink = graphics.PINK;
+		let c = pink.fade(0.5);
 		acc += c.a as int + graphics.PINK.r as int;
-		acc += graphics.lerp(graphics.PINK, graphics.LIME, 1.0).g as int;
+		acc += pink.lerp(graphics.LIME, 1.0).g as int;
 		if args.UNKNOWN_OPTION.hash() == one.hash() {
 			acc += 1000;
 		}
@@ -145,9 +150,10 @@ fn in_defer(e: *Env, k: int, out: *int)
 	defer *out = acc;
 	defer {
 		acc += k;
-		let c = graphics.fade(graphics.PINK, 0.5);
+		let pink = graphics.PINK;
+		let c = pink.fade(0.5);
 		acc += c.a as int + graphics.PINK.r as int;
-		acc += graphics.lerp(graphics.PINK, graphics.LIME, 1.0).g as int;
+		acc += pink.lerp(graphics.LIME, 1.0).g as int;
 		if args.UNKNOWN_OPTION.hash() == one.hash() {
 			acc += 1000;
 		}
@@ -170,9 +176,10 @@ fn in_catch(e: *Env, k: int) -> int
 	let acc = 0;
 	always() catch {
 		acc += k;
-		let c = graphics.fade(graphics.PINK, 0.5);
+		let pink = graphics.PINK;
+		let c = pink.fade(0.5);
 		acc += c.a as int + graphics.PINK.r as int;
-		acc += graphics.lerp(graphics.PINK, graphics.LIME, 1.0).g as int;
+		acc += pink.lerp(graphics.LIME, 1.0).g as int;
 		if args.UNKNOWN_OPTION.hash() == one.hash() {
 			acc += 1000;
 		}
@@ -195,9 +202,10 @@ fn in_closure(e: *Env, start: int) -> int
 	let acc = 0;
 	apply(start, fn(k) {
 		acc += k;
-		let c = graphics.fade(graphics.PINK, 0.5);
+		let pink = graphics.PINK;
+		let c = pink.fade(0.5);
 		acc += c.a as int + graphics.PINK.r as int;
-		acc += graphics.lerp(graphics.PINK, graphics.LIME, 1.0).g as int;
+		acc += pink.lerp(graphics.LIME, 1.0).g as int;
 		if args.UNKNOWN_OPTION.hash() == one.hash() {
 			acc += 1000;
 		}
@@ -213,9 +221,10 @@ worker fn in_worker(n: int) -> int
 	let one = 1;
 	let pi: f32 = 3.14159265358979323846;
 	let acc = n;
-	let c = graphics.fade(graphics.PINK, 0.5);
+	let pink = graphics.PINK;
+	let c = pink.fade(0.5);
 	acc += c.a as int + graphics.PINK.r as int;
-	acc += graphics.lerp(graphics.PINK, graphics.LIME, 1.0).g as int;
+	acc += pink.lerp(graphics.LIME, 1.0).g as int;
 	if args.UNKNOWN_OPTION.hash() == one.hash() {
 		acc += 1000;
 	}
@@ -238,9 +247,10 @@ fn in_generic<T>(e: *Env, k: int) -> int
 	let one = 1;
 	let pi: f32 = 3.14159265358979323846;
 	let acc = size_of(T) as int * 100000 + k;
-	let c = graphics.fade(graphics.PINK, 0.5);
+	let pink = graphics.PINK;
+	let c = pink.fade(0.5);
 	acc += c.a as int + graphics.PINK.r as int;
-	acc += graphics.lerp(graphics.PINK, graphics.LIME, 1.0).g as int;
+	acc += pink.lerp(graphics.LIME, 1.0).g as int;
 	if args.UNKNOWN_OPTION.hash() == one.hash() {
 		acc += 1000;
 	}
@@ -259,9 +269,10 @@ class Inner
 		let one = 1;
 		let pi: f32 = 3.14159265358979323846;
 		let acc = self.base + k;
-		let c = graphics.fade(graphics.PINK, 0.5);
+		let pink = graphics.PINK;
+		let c = pink.fade(0.5);
 		acc += c.a as int + graphics.PINK.r as int;
-		acc += graphics.lerp(graphics.PINK, graphics.LIME, 1.0).g as int;
+		acc += pink.lerp(graphics.LIME, 1.0).g as int;
 		if args.UNKNOWN_OPTION.hash() == one.hash() {
 			acc += 1000;
 		}

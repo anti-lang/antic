@@ -1,0 +1,62 @@
+//! A call on a window, a canvas, a texture or a font that is closed or was
+//! never opened. The argument names the case, and
+//! `tests/runners/run_graphics_stale.cmake` holds what it writes.
+import anti.graphics.{xy};
+import anti.io;
+
+extern fn anti_rt_test_running(name: ?*byte, length: int);
+
+// `anti test` names a test to the runtime this way, and a window then opens
+// over the recorder.
+fn under_test()
+{
+	let name = "graphics";
+	anti_rt_test_running(name.ptr, name.len);
+}
+
+fn main(args: []str) -> int
+{
+	under_test();
+	let what = args[1];
+	io.println(what);
+	let w = graphics.Window { };
+	if what == "never_opened" {
+		w.time();
+	}
+	w.start("Stale") catch fatal;
+	let copy = w;
+	let sprite = graphics.Texture.load("sprite.png") catch fatal;
+	let font = graphics.Font.load("font.ttf", 32) catch fatal;
+	for f in w.frames() {
+		if what == "canvas" {
+			w.close();
+			f.circle(xy(0.5, 0.5), 0.1, graphics.PINK);
+		} else if what == "unloaded_texture" {
+			sprite.unload();
+			f.texture(sprite, xy(0.5, 0.5), 0.1, graphics.WHITE);
+		} else if what == "empty_font" {
+			f.text_ex(graphics.Font { }, xy(0.5, 0.5), 0.1, "text", graphics.BLACK);
+		}
+	}
+	if what == "closed_by_the_loop" {
+		copy.close();
+	} else if what == "size_after_the_loop" {
+		copy.screen_width();
+	} else if what == "monitor_after_the_loop" {
+		copy.monitor_width();
+	} else if what == "frames_after_the_loop" {
+		copy.frames();
+	} else if what == "unloaded_twice" {
+		font.unload();
+		font.unload();
+	}
+	let next = graphics.open("Next") catch fatal;
+	for f in next.frames() {
+		if what == "texture_of_a_closed_window" {
+			f.texture(sprite, xy(0.5, 0.5), 0.1, graphics.WHITE);
+		} else if what == "font_of_a_closed_window" {
+			f.text_ex(font, xy(0.5, 0.5), 0.1, "text", graphics.BLACK);
+		}
+	}
+	return 0;
+}

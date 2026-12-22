@@ -15,24 +15,27 @@
 //! matrix of rlgl, and the colours, shapes, text and input on the functions of
 //! the same name. No raylib type stands in a public signature.
 //!
-//! `Display` is the abstract class behind the window and the canvas, and a
-//! program draws on the one of raylib, `RaylibDisplay`. `Recorder` opens no
-//! window and records every call, so a test runs drawing code without a display
-//! after `graphics.set_display(graphics.Recorder.shared())`.
+//! A window, a texture and a font are handles. A copy names the same one, and a
+//! call on one that was closed ends the program. All of them close when the
+//! program ends.
 //!
-//! A frame allocates nothing after the window opens: `frames`, `Canvas`, `say`
-//! and every shape. `open` is called from the main thread, which macOS
-//! requires, and fails on any other.
+//! Under `anti test` a window opens over a recorder and not on the screen. It
+//! runs one frame, and `recorded` and `count` give the calls of that frame.
+//!
+//! A frame allocates nothing after the window opens: `frames`, `Canvas`, the
+//! text and every shape. A window opens on the main thread, which macOS
+//! requires, and `start` fails on any other.
 
 import anti.c;
 import anti.lang;
 import anti.math;
 import anti.raylib as rl;
-import anti.text;
 
 extern fn anti_rt_main_thread() -> c.int;
+extern fn anti_rt_test_is_running() -> c.int;
 extern fn anti_rt_out_of_memory(size: int) -> never;
 extern fn anti_rt_out_of_memory_for(count: int, size: int) -> never;
+extern fn memcpy(to: ?*byte, from: ?*byte, count: c.size_t) -> ?*byte;
 
 /// A point or a size in units of the square.
 pub struct Vec2
@@ -63,6 +66,25 @@ pub struct Color
 	g: u8,
 	b: u8,
 	a: u8,
+
+	/// This colour with the alpha `alpha`, from 0.0 to 1.0, as `Fade`.
+	pub fn fade(self, alpha: f32) -> Color
+	{
+		return cooked(rl.Fade(raw(*self), alpha));
+	}
+
+	/// The colour `t` of the way from this one to `to`, as `ColorLerp`.
+	pub fn lerp(self, to: Color, t: f32) -> Color
+	{
+		return cooked(rl.ColorLerp(raw(*self), raw(to), t));
+	}
+
+	/// This colour lighter for a `k` above 0.0 and darker below it, from -1.0
+	/// to 1.0, as `ColorBrightness`.
+	pub fn brightness(self, k: f32) -> Color
+	{
+		return cooked(rl.ColorBrightness(raw(*self), k));
+	}
 }
 
 // The named colours of raylib, whose values the test std_graphics_colors
@@ -131,25 +153,6 @@ pub fn hex(value: u32) -> Color
 pub fn hsv(h: f32, s: f32, v: f32) -> Color
 {
 	return cooked(rl.ColorFromHSV(h, s, v));
-}
-
-/// `c` with the alpha `alpha`, from 0.0 to 1.0, as `Fade`.
-pub fn fade(c: Color, alpha: f32) -> Color
-{
-	return cooked(rl.Fade(raw(c), alpha));
-}
-
-/// The colour `t` of the way from `c` to `to`, as `ColorLerp`.
-pub fn lerp(c: Color, to: Color, t: f32) -> Color
-{
-	return cooked(rl.ColorLerp(raw(c), raw(to), t));
-}
-
-/// `c` lighter for a `k` above 0.0 and darker below it, from -1.0 to 1.0, as
-/// `ColorBrightness`.
-pub fn brightness(c: Color, k: f32) -> Color
-{
-	return cooked(rl.ColorBrightness(raw(c), k));
 }
 
 fn raw(c: Color) -> rl.Color
@@ -330,7 +333,7 @@ pub enum Pad
 	Y = 5,
 }
 
-/// The kind of a call that a `Recorder` records.
+/// The kind of a call that `recorded` gives.
 pub enum Shape
 {
 	Clear,
@@ -354,7 +357,7 @@ const SHAPES: int = 14;
 
 /// The frame of reference of a canvas. The point (u, v) of its square stands at
 /// (a u + c v + x, b u + d v + y) of the square of the frame.
-pub struct Transform
+struct Transform
 {
 	a: f32,
 	b: f32,
@@ -362,22 +365,22 @@ pub struct Transform
 	d: f32,
 	x: f32,
 	y: f32,
+
+	/// The point `p` of this square in the square of the frame.
+	fn apply(self, p: Vec2) -> Vec2
+	{
+		return xy(self.a * p.x + self.c * p.y + self.x, self.b * p.x + self.d * p.y + self.y);
+	}
+
+	/// The length in the frame of one unit of this square.
+	fn stretch(self) -> f32
+	{
+		return math.sqrt(math.abs(self.a * self.d - self.b * self.c));
+	}
 }
 
 /// The frame of reference of the frame itself.
 const IDENTITY: Transform = Transform { a: 1.0, b: 0.0, c: 0.0, d: 1.0, x: 0.0, y: 0.0 };
-
-/// The point `p` of the square of `m` in the square of the frame.
-pub fn apply(m: *Transform, p: Vec2) -> Vec2
-{
-	return Vec2 { x: m.a * p.x + m.c * p.y + m.x, y: m.b * p.x + m.d * p.y + m.y };
-}
-
-/// The length in the frame of one unit of `m`.
-pub fn stretch(m: *Transform) -> f32
-{
-	return math.sqrt(math.abs(m.a * m.d - m.b * m.c));
-}
 
 /// The window failed to open, on a machine without a display or where the
 /// system refused it.
@@ -385,193 +388,405 @@ pub class NoDisplay inherits lang.Error
 {
 }
 
-/// `open` was called from a thread other than the main thread.
+/// A window, a texture or a font was opened on a thread other than the main
+/// thread.
 pub class NotMainThread inherits lang.Error
 {
 }
 
-/// The backend behind the window and the canvas.
+/// One call that a canvas made under `anti test`, in units of the square of the
+/// frame, with the frame of reference of the canvas applied.
 ///
-/// `RaylibDisplay` is the one a program draws on until `set_display` names
-/// another. `Recorder` opens no window and records every call. A position and a
-/// size reach a shape in the units of the canvas that draws it, with the frame
-/// of reference of that canvas.
-pub abstract class Display
+/// `at` is the centre of a circle, an ellipse and a polygon, the first point of
+/// a line and a triangle, and the top left corner of the rest. `size` is the
+/// width and the height of a square, a rectangle and a texture along its own
+/// edges. It is the radius on each axis of a circle, an ellipse and a polygon,
+/// the way from the start of a line to its end, and the height of a text in
+/// `y`. A triangle and `clear` have the size 0. `color` is the first colour of
+/// a gradient.
+pub struct Call
 {
-	/// Open the window with the config flags of raylib, `width` by `height`
-	/// screen points, as `side` gives them. It fails where the system gives no
-	/// window.
-	pub abstract fn open(self, title: str, flags: u32, width: int, height: int) may fail;
+	shape: Shape,
+	at: Vec2,
+	size: Vec2,
+	color: Color,
+}
 
-	/// Open the window hidden with the config flags of raylib, so that the
-	/// monitors answer before `open`. It gives whether the window stands.
-	pub abstract fn prepare(self, flags: u32) -> bool;
+/// The number of calls the record of a frame has room for.
+const RECORD_CALLS: int = 65536;
 
-	/// Whether a window of the display stands, as `IsWindowReady`.
-	pub abstract fn ready(self) -> bool;
+/// The calls of the frame that a window under `anti test` drew last.
+class Record
+{
+	room: ?*Call = none,
+	used: int = 0,
+	counts: [SHAPES]int = [0; SHAPES],
 
-	/// Close the window.
-	pub abstract fn close(self);
+	/// Start the record afresh.
+	fn reset(self)
+	{
+		self.used = 0;
+		for i in 0..SHAPES {
+			self.counts[i] = 0;
+		}
+	}
 
-	/// Whether the window asks to close, as `WindowShouldClose`.
-	pub abstract fn should_close(self) -> bool;
+	/// Add a call. One past the room is counted and not kept, so that a frame
+	/// allocates nothing here as well.
+	fn add(self, shape: Shape, at: Vec2, size: Vec2, color: Color)
+	{
+		self.counts[shape as int] += 1;
+		if self.used == RECORD_CALLS {
+			return;
+		}
+		if let room = self.room {
+			room[self.used] = Call { shape: shape, at: at, size: size, color: color };
+			self.used += 1;
+		}
+	}
+}
+
+// DESIGN: a window, a texture and a font open on the main thread alone, and
+// none of them is sent to another thread, so that thread alone draws and the
+// variables below need no lock.
+
+/// The record of the program, once a window under `anti test` made it. It stays
+/// until the program ends, so a test reads it after the window closed.
+let record: ?*Record = none;
+
+/// The window of raylib or of the recorder while it stands, open or hidden.
+/// raylib holds one.
+let standing: ?*WindowState = none;
+
+/// The windows, whose handles `Window`, `Frames` and `Canvas` hold.
+let windows: lang.HandleKind = lang.HandleKind { };
+
+/// The images, whose handles `Texture` holds.
+let textures: lang.HandleKind = lang.HandleKind { };
+
+/// The fonts, whose handles `Font` holds.
+let fonts: lang.HandleKind = lang.HandleKind { };
+
+/// The calls of the last frame that a window drew under `anti test`, in their
+/// order, up to 65536 of them. The next frame writes over them. Outside `anti
+/// test` there are none.
+pub fn recorded() -> []Call
+{
+	if let r = record {
+		return []Call { ptr: r.room, len: r.used };
+	}
+	return []Call { ptr: none, len: 0 };
+}
+
+/// The number of calls of `shape` in the last frame that a window drew under
+/// `anti test`.
+pub fn count(shape: Shape) -> int
+{
+	if let r = record {
+		return r.counts[shape as int];
+	}
+	return 0;
+}
+
+/// The record of the program, made at the first window under `anti test`.
+fn record_made() -> *Record
+{
+	if let r = record {
+		return r;
+	}
+	let room = alloc(Call, RECORD_CALLS) else {
+		anti_rt_out_of_memory_for(RECORD_CALLS, size_of(Call));
+	};
+	let made = alloc Record { room: room };
+	record = made;
+	return made;
+}
+
+/// Whether `a` and `b` name the same window.
+fn same(a: lang.Handle, b: lang.Handle) -> bool
+{
+	return a.index == b.index && a.generation == b.generation;
+}
+
+/// Whether `h` is the empty handle.
+fn is_empty(h: lang.Handle) -> bool
+{
+	return same(h, lang.Handle { });
+}
+
+/// The bytes that the text of a frame has room for when the window opens.
+const TEXT_ROOM: int = 256;
+
+/// The text that a frame draws next, in a buffer that the window holds and uses
+/// again, as raylib's `TextFormat` does. raylib reads it up to its NUL.
+class FrameText implements lang.Sink
+{
+	room: ?*byte = none,
+	capacity: int = 0,
+	used: int = 0,
+
+	/// Forget the text and keep the room.
+	fn clear(self)
+	{
+		self.used = 0;
+	}
+
+	// PERF DECISION: `reserve(TEXT_ROOM)` runs when the window opens, so a
+	// frame that writes a score and a few words allocates nothing. A longer
+	// text grows the buffer once, which keeps its room from then on.
+	/// Make room for `needed` bytes.
+	fn reserve(self, needed: int)
+	{
+		if needed <= self.capacity {
+			return;
+		}
+		let capacity = 2 * self.capacity;
+		if capacity < needed {
+			capacity = needed;
+		}
+		let room = alloc(byte, capacity) else {
+			anti_rt_out_of_memory(capacity);
+		};
+		if let old = self.room {
+			memcpy(room, old, self.used as c.size_t);
+			free(old);
+		}
+		self.room = room;
+		self.capacity = capacity;
+	}
+
+	/// Add the bytes of `b` to the end.
+	pub fn write(self, b: []byte)
+	{
+		if b.len == 0 {
+			return;
+		}
+		self.reserve(self.used + b.len + 1);
+		if let room = self.room {
+			memcpy(&room[self.used], b.ptr, b.len as c.size_t);
+			self.used += b.len;
+		}
+	}
+
+	/// The text so far, ended by a NUL.
+	fn text(self) -> ?*byte
+	{
+		self.reserve(self.used + 1);
+		if let room = self.room {
+			room[self.used] = 0;
+		}
+		return self.room;
+	}
+}
+
+/// What a window holds behind its handle.
+class WindowState
+{
+	handle: lang.Handle = lang.Handle { },
+	/// The record it draws into, or `none` for a window of raylib.
+	record: ?*Record = none,
+	/// Whether `start` opened it. Until then a query of the monitor holds it
+	/// hidden.
+	opened: bool = false,
+	/// The flags of raylib it was made with.
+	flags: u32 = 0,
+	/// Whether the program asked raylib itself for a hidden window.
+	stays_hidden: bool = false,
+	/// Whether a frame began and has not ended.
+	drawing: bool = false,
+	/// The frames begun since the window opened.
+	drawn: int = 0,
+	/// The size of the window of a recorder in screen points.
+	width: int = 0,
+	height: int = 0,
+	camera: rl.Camera2D = rl.Camera2D {
+		offset: rl.Vector2 { x: 0.0, y: 0.0 },
+		target: rl.Vector2 { x: 0.0, y: 0.0 },
+		rotation: 0.0,
+		zoom: 1.0,
+	},
+	words: ?*FrameText = none,
+
+	/// Give the window its title, its size and its place, and show it.
+	fn open(self, title: str, width: int, height: int)
+	{
+		let sized = (self.flags & SIZED) != 0;
+		self.opened = true;
+		if let r = self.record {
+			r.reset();
+			self.width = MONITOR_WIDTH;
+			self.height = MONITOR_HEIGHT;
+			if !sized {
+				self.width = side(width, MONITOR_WIDTH);
+				self.height = side(height, MONITOR_HEIGHT);
+			}
+			return;
+		}
+		rl.SetWindowTitle(title.ptr);
+		if !sized {
+			let monitor = rl.GetCurrentMonitor();
+			let mw = rl.GetMonitorWidth(monitor);
+			let mh = rl.GetMonitorHeight(monitor);
+			let w = side(width, mw as int) as c.int;
+			let h = side(height, mh as int) as c.int;
+			let at = rl.GetMonitorPosition(monitor);
+			rl.SetWindowSize(w, h);
+			if (self.flags & rl.ConfigFlags.FLAG_WINDOW_HIGHDPI as u32) == 0 {
+				settle(w, h);
+			}
+			rl.SetWindowPosition(at.x as c.int + (mw - w) / 2, at.y as c.int + (mh - h) / 2);
+		}
+		if !self.stays_hidden {
+			rl.ClearWindowState(HIDDEN as c.uint);
+		}
+	}
+
+	/// Whether the window asks to close, as `WindowShouldClose`. The window of
+	/// a recorder does after its one frame.
+	fn should_close(self) -> bool
+	{
+		if self.record != none {
+			return self.drawn > 0;
+		}
+		return rl.WindowShouldClose();
+	}
 
 	/// Start a frame and give its canvas, as `BeginDrawing` and `BeginMode2D`.
-	pub abstract fn begin(self) -> Canvas;
+	fn begin(self) -> Canvas
+	{
+		self.drawing = true;
+		self.drawn += 1;
+		let w = self.width as f32;
+		let h = self.height as f32;
+		if let r = self.record {
+			r.reset();
+		} else {
+			rl.BeginDrawing();
+			// DESIGN: BeginMode2D of raylib 6.0 sets the camera in the pixels
+			// of the framebuffer, the render size, and leaves the scale of a
+			// HiDPI screen out. The zoom is therefore the shorter side of the
+			// render size, and one unit over the zoom is one physical pixel.
+			w = math.max(rl.GetRenderWidth() as f32, 1.0);
+			h = math.max(rl.GetRenderHeight() as f32, 1.0);
+		}
+		let side = math.min(w, h);
+		self.camera.offset = rl.Vector2 { x: (w - side) / 2.0, y: (h - side) / 2.0 };
+		self.camera.zoom = side;
+		if self.record == none {
+			rl.BeginMode2D(self.camera);
+		}
+		let bounds = Rect {
+			x: (side - w) / 2.0 / side,
+			y: (side - h) / 2.0 / side,
+			width: w / side,
+			height: h / side,
+		};
+		return Canvas { window: self.handle, frame: IDENTITY, bounds: bounds, pixel: 1.0 / side };
+	}
 
-	/// End the frame, as `EndMode2D` and `EndDrawing`.
-	pub abstract fn end(self);
+	/// End the frame when one is drawn, as `EndMode2D` and `EndDrawing`.
+	fn end(self)
+	{
+		if self.drawing && self.record == none {
+			rl.EndMode2D();
+			rl.EndDrawing();
+		}
+		self.drawing = false;
+	}
 
-	/// Fill the whole window with `color`, as `ClearBackground`.
-	pub abstract fn clear(self, color: Color);
+	/// The segments of a circle of `radius` units of `m`, by the rule of
+	/// raylib's `DrawCircleSector` for a radius in pixels. raylib takes the
+	/// radius it is given as pixels, and a radius of units would give the least
+	/// count.
+	fn segments(self, m: *Transform, radius: f32) -> c.int
+	{
+		let r = radius * m.stretch() * self.camera.zoom;
+		if r <= SMOOTH_CIRCLE_ERROR_RATE {
+			return 4;
+		}
+		let k = 1.0 - SMOOTH_CIRCLE_ERROR_RATE / r;
+		let th = math.acos(2.0 * k * k - 1.0);
+		let n = math.ceil(2.0 * math.PI / math.max(th, 0.001));
+		return math.clamp(n, 4.0, 1024.0) as c.int;
+	}
 
-	/// Fill the unit square of `m` with `color`.
-	pub abstract fn square(self, m: *Transform, color: Color);
-
-	/// Fill `r` with `color`, as `DrawRectangleRec`.
-	pub abstract fn rect(self, m: *Transform, r: Rect, color: Color);
-
-	/// Draw the edges of `r` `thickness` wide, as `DrawRectangleLinesEx`.
-	pub abstract fn rect_lines(self, m: *Transform, r: Rect, thickness: f32, color: Color);
-
-	/// Fill `r` from `top` to `bottom`, as `DrawRectangleGradientEx`.
-	pub abstract fn rect_gradient_v(self, m: *Transform, r: Rect, top: Color, bottom: Color);
-
-	/// Fill a circle, as `DrawCircleV`, with the segments raylib gives the
-	/// circle in pixels.
-	pub abstract fn circle(self, m: *Transform, at: Vec2, radius: f32, color: Color);
-
-	/// Fill a circle from `inner` to `outer`, as `DrawCircleGradient`.
-	pub abstract fn circle_gradient(self, m: *Transform, at: Vec2, radius: f32, inner: Color,
-		outer: Color);
-
-	/// Draw the edge of a circle, as `DrawCircleLinesV`, with the segments
-	/// raylib gives the circle in pixels.
-	pub abstract fn circle_lines(self, m: *Transform, at: Vec2, radius: f32, color: Color);
-
-	/// Fill an ellipse, as `DrawEllipseV`.
-	pub abstract fn ellipse(self, m: *Transform, at: Vec2, rx: f32, ry: f32, color: Color);
-
-	/// Draw a line `thickness` wide, as `DrawLineEx`.
-	pub abstract fn line(self, m: *Transform, from: Vec2, to: Vec2, thickness: f32,
-		color: Color);
-
-	/// Fill a triangle, its corners in either order, as `DrawTriangle`.
-	pub abstract fn triangle(self, m: *Transform, p: Vec2, q: Vec2, r: Vec2, color: Color);
-
-	/// Fill a regular polygon, as `DrawPoly`.
-	pub abstract fn poly(self, m: *Transform, at: Vec2, sides: int, radius: f32, rotation: f32,
-		color: Color);
-
-	/// Write `s` in `font`, or the default font where it is `none`, as
-	/// `DrawTextEx`.
-	pub abstract fn text(self, m: *Transform, font: ?*Font, at: Vec2, size: f32, s: str,
-		color: Color);
-
-	/// Draw `t` `width` wide from `at`, as `DrawTexturePro`.
-	pub abstract fn texture(self, m: *Transform, t: *Texture, at: Vec2, width: f32, tint: Color);
-
-	/// Load the image at `path` into `t`, as `LoadTexture`. It fails where the
-	/// image does not load.
-	pub abstract fn load_texture(self, path: str, t: *Texture) may fail;
-
-	/// Give back what `load_texture` took for `t`, as `UnloadTexture`.
-	pub abstract fn unload_texture(self, t: *Texture);
-
-	/// Load the TTF at `path` at `size` pixels into `f`, as `LoadFontEx`. It
-	/// fails where the font does not load.
-	pub abstract fn load_font(self, path: str, size: int, f: *Font) may fail;
-
-	/// Give back what `load_font` took for `f`, as `UnloadFont`.
-	pub abstract fn unload_font(self, f: *Font);
-
-	/// Whether `k` went down since the frame before, as `IsKeyPressed`.
-	pub abstract fn key_pressed(self, k: Key) -> bool;
-
-	/// Whether `k` is down, as `IsKeyDown`.
-	pub abstract fn key_down(self, k: Key) -> bool;
-
-	/// Whether `k` came up since the frame before, as `IsKeyReleased`.
-	pub abstract fn key_released(self, k: Key) -> bool;
-
-	/// Where the mouse stands in units of the square, as `GetMousePosition`.
-	pub abstract fn mouse(self) -> Vec2;
-
-	/// Whether `b` went down since the frame before, as `IsMouseButtonPressed`.
-	pub abstract fn mouse_pressed(self, b: Mouse) -> bool;
-
-	/// Whether `b` is down, as `IsMouseButtonDown`.
-	pub abstract fn mouse_down(self, b: Mouse) -> bool;
-
-	/// Whether `b` came up since the frame before, as `IsMouseButtonReleased`.
-	pub abstract fn mouse_released(self, b: Mouse) -> bool;
-
-	/// The turn of the wheel since the frame before, as `GetMouseWheelMove`.
-	pub abstract fn mouse_wheel(self) -> f32;
-
-	/// Where touch `i` stands in units of the square, as `GetTouchPosition`.
-	pub abstract fn touch(self, i: int) -> Vec2;
-
-	/// Whether `b` of gamepad `pad` is down, as `IsGamepadButtonDown`.
-	pub abstract fn gamepad_button_down(self, pad: int, b: Pad) -> bool;
-
-	/// The seconds since the window opened, as `GetTime`.
-	pub abstract fn time(self) -> f64;
-
-	/// The seconds of the frame before, as `GetFrameTime`.
-	pub abstract fn frame_time(self) -> f32;
-
-	/// The frames per second, as `GetFPS`.
-	pub abstract fn fps(self) -> int;
-
-	/// Aim at `n` frames per second, as `SetTargetFPS`.
-	pub abstract fn set_target_fps(self, n: int);
-
-	/// Switch to a borderless window the size of the monitor and back, as
-	/// `ToggleBorderlessWindowed`.
-	pub abstract fn toggle_borderless(self);
-
-	/// Switch to the full screen and back, as `ToggleFullscreen`.
-	pub abstract fn toggle_fullscreen(self);
-
-	/// The width of the current monitor in screen points, as `GetMonitorWidth`.
-	pub abstract fn monitor_width(self) -> int;
-
-	/// The height of the current monitor in screen points, as
-	/// `GetMonitorHeight`.
-	pub abstract fn monitor_height(self) -> int;
-
-	/// The width of the window in screen points, as `GetScreenWidth`.
-	pub abstract fn screen_width(self) -> int;
-
-	/// The height of the window in screen points, as `GetScreenHeight`.
-	pub abstract fn screen_height(self) -> int;
+	/// The text of `f`, which the next text of the window writes over.
+	fn text_of(self, f: lang.Format) -> ?*byte
+	{
+		let words = self.words else {
+			return none;
+		};
+		words.clear();
+		f.write(words);
+		return words.text();
+	}
 }
 
-// DESIGN: `open` refuses every thread but the main one, so that thread alone
-// draws, and the three variables below need no lock.
-
-/// The display that `set_display` named, or `none`.
-let named: ?*Display = none;
-
-/// The display of `RaylibDisplay.shared`, once a call made it.
-let raylib_display: ?*RaylibDisplay = none;
-
-/// The recorder of `Recorder.shared`, once a call made it.
-let recorder: ?*Recorder = none;
-
-/// Make `display` the one that every window, texture and font made from here on
-/// draws on. A test names a `Recorder`, and `display` outlives what draws on
-/// it.
-pub fn set_display(display: *Display)
+/// End the window at `value` and what it holds, when a program closes it or
+/// ends. raylib closes a window on the main thread alone, so an exit on another
+/// thread leaves it to the system.
+fn end_window(value: ?*byte)
 {
-	named = display;
+	let state = value as ?*WindowState else {
+		return;
+	};
+	standing = none;
+	if state.record == none && anti_rt_main_thread() != 0 {
+		state.end();
+		rl.CloseWindow();
+	}
+	if let words = state.words {
+		free(words.room);
+		delete(words);
+	}
+	delete(state);
 }
 
-/// The display that a window, a texture or a font made now draws on.
-fn shown() -> *Display
+/// The window of `handle`, for the function `operation` of the module.
+fn window_of(handle: lang.Handle, operation: str) -> *WindowState
 {
-	return named ?? RaylibDisplay.shared();
+	// PERF DECISION: every shape of a frame comes here. The window that stands
+	// is known without the lock and the table of the handles, and a handle
+	// that names no other window goes through them and ends the program.
+	if let state = standing {
+		if same(state.handle, handle) {
+			return state;
+		}
+	}
+	return windows.get(handle, operation) as *WindowState;
+}
+
+/// Make the window with the config flags `flags`, hidden, so that the monitors
+/// answer before `start`. It gives `none` where the system gives no window.
+fn prepare(flags: u32) -> ?*WindowState
+{
+	let into: ?*Record = none;
+	let stays_hidden = false;
+	if anti_rt_test_is_running() != 0 {
+		into = record_made();
+	} else {
+		// DESIGN: raylib keeps the flags that a program gave its
+		// `SetConfigFlags` before the window opens. A program reaches the
+		// flags that `Window` leaves out that way, and one that asked for a
+		// hidden window gets it.
+		stays_hidden = rl.IsWindowState(HIDDEN as c.uint);
+		rl.SetConfigFlags((flags | HIDDEN) as c.uint);
+		rl.InitWindow(640, 360, "".ptr);
+		if !rl.IsWindowReady() {
+			return none;
+		}
+	}
+	let words = alloc FrameText { };
+	words.reserve(TEXT_ROOM);
+	let state = alloc WindowState {
+		record: into,
+		flags: flags,
+		stays_hidden: stays_hidden,
+		words: words,
+	};
+	state.handle = windows.open(state as *byte, end_window);
+	standing = state;
+	return state;
 }
 
 /// What a frame draws on: the unit square of the frame, or one moved, turned or
@@ -579,37 +794,27 @@ fn shown() -> *Display
 ///
 /// A canvas is a small value. `move`, `turn` and `scale` give a new one and
 /// leave this one as it is, so a recursion gives each call its own frame of
-/// reference, and nothing is pushed by hand or allocated.
+/// reference, and nothing is pushed by hand or allocated. A call on a canvas
+/// after its window closed ends the program.
 pub struct Canvas
 {
-	display: *Display,
-	at: Transform,
+	window: lang.Handle,
+	frame: Transform,
 	/// The part of the square of the frame that the window shows, wider than
 	/// the square on a landscape window and higher on a portrait one.
 	bounds: Rect,
 	/// The length of one physical pixel in units of this canvas.
 	pixel: f32,
 
-	/// The canvas of the unit square of a frame on `display`.
-	pub fn new(display: *Display, bounds: Rect, pixel: f32) -> Canvas
-	{
-		return Canvas { display: display, at: IDENTITY, bounds: bounds, pixel: pixel };
-	}
-
-	/// The frame of reference of this canvas.
-	pub fn transform(self) -> Transform
-	{
-		return self.at;
-	}
-
 	/// The canvas whose square is this one moved by `x`, `y`, as
 	/// `rlTranslatef`.
 	pub fn move(self, x: f32, y: f32) -> Canvas
 	{
-		let m = self.at;
-		m.x = self.at.a * x + self.at.c * y + self.at.x;
-		m.y = self.at.b * x + self.at.d * y + self.at.y;
-		return Canvas { display: self.display, at: m, bounds: self.bounds, pixel: self.pixel };
+		let made = *self;
+		let origin = self.frame.apply(xy(x, y));
+		made.frame.x = origin.x;
+		made.frame.y = origin.y;
+		return made;
 	}
 
 	/// The canvas whose square is this one turned clockwise by `degrees` about
@@ -619,422 +824,486 @@ pub struct Canvas
 		let r = degrees * math.DEG2RAD;
 		let cs = math.cos(r);
 		let sn = math.sin(r);
-		let m = self.at;
-		m.a = self.at.a * cs + self.at.c * sn;
-		m.b = self.at.b * cs + self.at.d * sn;
-		m.c = self.at.c * cs - self.at.a * sn;
-		m.d = self.at.d * cs - self.at.b * sn;
-		return Canvas { display: self.display, at: m, bounds: self.bounds, pixel: self.pixel };
+		let made = *self;
+		made.frame.a = self.frame.a * cs + self.frame.c * sn;
+		made.frame.b = self.frame.b * cs + self.frame.d * sn;
+		made.frame.c = self.frame.c * cs - self.frame.a * sn;
+		made.frame.d = self.frame.d * cs - self.frame.b * sn;
+		return made;
 	}
 
 	/// The canvas whose square is this one scaled by `k` from its top left
 	/// corner, as `rlScalef`.
 	pub fn scale(self, k: f32) -> Canvas
 	{
-		let m = self.at;
-		m.a = self.at.a * k;
-		m.b = self.at.b * k;
-		m.c = self.at.c * k;
-		m.d = self.at.d * k;
-		return Canvas { display: self.display, at: m, bounds: self.bounds, pixel: self.pixel / k };
+		let made = *self;
+		made.frame.a = self.frame.a * k;
+		made.frame.b = self.frame.b * k;
+		made.frame.c = self.frame.c * k;
+		made.frame.d = self.frame.d * k;
+		made.pixel = self.pixel / k;
+		return made;
+	}
+
+	/// Record a call and give `none`, or lay the frame of reference of this
+	/// canvas over the matrix of rlgl and give the window of raylib to draw on.
+	/// `rlPopMatrix` takes the frame of reference off again.
+	fn on(self, operation: str, shape: Shape, at: Vec2, size: Vec2, color: Color)
+		-> ?*WindowState
+	{
+		let state = window_of(self.window, operation);
+		let r = state.record else {
+			push(&self.frame);
+			return state;
+		};
+		let k = self.frame.stretch();
+		r.add(shape, self.frame.apply(at), xy(size.x * k, size.y * k), color);
+		return none;
 	}
 
 	/// Fill the whole window with `color`, as `ClearBackground`.
 	pub fn clear(self, color: Color)
 	{
-		self.display.clear(color);
+		let state = window_of(self.window, "Canvas.clear");
+		if let r = state.record {
+			r.add(Shape.Clear, xy(0.0, 0.0), xy(0.0, 0.0), color);
+			return;
+		}
+		rl.ClearBackground(raw(color));
 	}
 
 	/// Fill the unit square of this canvas with `color`.
 	pub fn square(self, color: Color)
 	{
-		self.display.square(&self.at, color);
+		if self.on("Canvas.square", Shape.Square, xy(0.0, 0.0), xy(1.0, 1.0), color) != none {
+			rl.DrawRectangleRec(rl.Rectangle { x: 0.0, y: 0.0, width: 1.0, height: 1.0 },
+				raw(color));
+			rl.rlPopMatrix();
+		}
 	}
 
 	/// Fill `r` with `color`, as `DrawRectangleRec`.
 	pub fn rect(self, r: Rect, color: Color)
 	{
-		self.display.rect(&self.at, r, color);
+		if self.on("Canvas.rect", Shape.Rect, xy(r.x, r.y), xy(r.width, r.height),
+			color) != none {
+			rl.DrawRectangleRec(rectangle(r), raw(color));
+			rl.rlPopMatrix();
+		}
 	}
 
-	/// Draw the edges of `r` `thickness` wide, as `DrawRectangleLinesEx`.
-	pub fn rect_lines(self, r: Rect, thickness: f32, color: Color)
+	/// Draw the edges of `r` `thick` wide, as `DrawRectangleLinesEx`.
+	pub fn rect_lines(self, r: Rect, thick: f32, color: Color)
 	{
-		self.display.rect_lines(&self.at, r, thickness, color);
+		if self.on("Canvas.rect_lines", Shape.RectLines, xy(r.x, r.y), xy(r.width, r.height),
+			color) != none {
+			rl.DrawRectangleLinesEx(rectangle(r), thick, raw(color));
+			rl.rlPopMatrix();
+		}
 	}
 
 	/// Fill `r` from `top` at its top edge to `bottom` at its bottom edge, as
 	/// `DrawRectangleGradientV`.
 	pub fn rect_gradient_v(self, r: Rect, top: Color, bottom: Color)
 	{
-		self.display.rect_gradient_v(&self.at, r, top, bottom);
+		if self.on("Canvas.rect_gradient_v", Shape.RectGradient, xy(r.x, r.y),
+			xy(r.width, r.height), top) != none {
+			rl.DrawRectangleGradientEx(rectangle(r), raw(top), raw(bottom), raw(bottom),
+				raw(top));
+			rl.rlPopMatrix();
+		}
 	}
 
-	/// Fill the circle of `radius` about `at`, as `DrawCircleV`.
+	/// Fill the circle of `radius` about `at`, as `DrawCircleV`, with the
+	/// segments raylib gives the circle in pixels.
 	pub fn circle(self, at: Vec2, radius: f32, color: Color)
 	{
-		self.display.circle(&self.at, at, radius, color);
+		if let w = self.on("Canvas.circle", Shape.Circle, at, xy(radius, radius), color) {
+			rl.DrawCircleSector(vector(at), radius, 0.0, 360.0,
+				w.segments(&self.frame, radius), raw(color));
+			rl.rlPopMatrix();
+		}
 	}
 
 	/// Fill the circle of `radius` about `at` from `inner` at its centre to
 	/// `outer` at its edge, as `DrawCircleGradient`.
 	pub fn circle_gradient(self, at: Vec2, radius: f32, inner: Color, outer: Color)
 	{
-		self.display.circle_gradient(&self.at, at, radius, inner, outer);
+		if self.on("Canvas.circle_gradient", Shape.CircleGradient, at, xy(radius, radius),
+			inner) != none {
+			rl.DrawCircleGradient(vector(at), radius, raw(inner), raw(outer));
+			rl.rlPopMatrix();
+		}
 	}
 
 	/// Draw the edge of the circle of `radius` about `at`, as
-	/// `DrawCircleLinesV`.
+	/// `DrawCircleLinesV`, with the segments raylib gives the circle in pixels.
 	pub fn circle_lines(self, at: Vec2, radius: f32, color: Color)
 	{
-		self.display.circle_lines(&self.at, at, radius, color);
+		if let w = self.on("Canvas.circle_lines", Shape.CircleLines, at, xy(radius, radius),
+			color) {
+			// DESIGN: `DrawCircleSectorLines` of raylib 6.0 draws a line from
+			// the centre to the edge as well, T920 of
+			// docs/audit/tests-findings.md, and `DrawCircleLinesV` has 36
+			// sides at every size.
+			rl.DrawPolyLines(vector(at), w.segments(&self.frame, radius), radius, 0.0,
+				raw(color));
+			rl.rlPopMatrix();
+		}
 	}
 
 	/// Fill the ellipse of radii `rx` and `ry` about `at`, as `DrawEllipseV`.
 	pub fn ellipse(self, at: Vec2, rx: f32, ry: f32, color: Color)
 	{
-		self.display.ellipse(&self.at, at, rx, ry, color);
+		if self.on("Canvas.ellipse", Shape.Ellipse, at, xy(rx, ry), color) != none {
+			rl.DrawEllipseV(vector(at), rx, ry, raw(color));
+			rl.rlPopMatrix();
+		}
 	}
 
-	/// Draw the line from `from` to `to` `thickness` wide, as `DrawLineEx`.
-	pub fn line(self, from: Vec2, to: Vec2, thickness: f32, color: Color)
+	/// Draw the line from `a` to `b` `thick` wide, as `DrawLineEx`.
+	pub fn line(self, a: Vec2, b: Vec2, thick: f32, color: Color)
 	{
-		self.display.line(&self.at, from, to, thickness, color);
+		let state = window_of(self.window, "Canvas.line");
+		if let r = state.record {
+			let from = self.frame.apply(a);
+			let to = self.frame.apply(b);
+			r.add(Shape.Line, from, xy(to.x - from.x, to.y - from.y), color);
+			return;
+		}
+		push(&self.frame);
+		rl.DrawLineEx(vector(a), vector(b), thick, raw(color));
+		rl.rlPopMatrix();
 	}
 
-	/// Fill the triangle of `p`, `q` and `r`, whatever order its corners take,
+	/// Fill the triangle of `a`, `b` and `c`, whatever order its corners take,
 	/// as `DrawTriangle`.
-	pub fn triangle(self, p: Vec2, q: Vec2, r: Vec2, color: Color)
+	pub fn triangle(self, a: Vec2, b: Vec2, c: Vec2, color: Color)
 	{
-		self.display.triangle(&self.at, p, q, r, color);
+		if self.on("Canvas.triangle", Shape.Triangle, a, xy(0.0, 0.0), color) != none {
+			if turns_clockwise(a, b, c) {
+				rl.DrawTriangle(vector(a), vector(c), vector(b), raw(color));
+			} else {
+				rl.DrawTriangle(vector(a), vector(b), vector(c), raw(color));
+			}
+			rl.rlPopMatrix();
+		}
 	}
 
 	/// Fill the regular polygon of `sides` corners on the circle of `radius`
-	/// about `at`, turned by `rotation` degrees, as `DrawPoly`.
-	pub fn poly(self, at: Vec2, sides: int, radius: f32, rotation: f32, color: Color)
+	/// about `at`, turned by `degrees`, as `DrawPoly`.
+	pub fn poly(self, at: Vec2, sides: int, radius: f32, degrees: f32, color: Color)
 	{
-		self.display.poly(&self.at, at, sides, radius, rotation, color);
+		if self.on("Canvas.poly", Shape.Poly, at, xy(radius, radius), color) != none {
+			rl.DrawPoly(vector(at), sides as c.int, radius, degrees, raw(color));
+			rl.rlPopMatrix();
+		}
 	}
 
-	/// Write `s` from `at`, `size` high, in raylib's default font, as
+	/// Write `f` from `at`, `size` high, in raylib's default font, as
 	/// `DrawTextEx`.
-	pub fn text(self, at: Vec2, size: f32, s: str, color: Color)
+	pub fn text(self, at: Vec2, size: f32, f: lang.Format, color: Color)
 	{
-		self.display.text(&self.at, none, at, size, s, color);
+		let words = window_of(self.window, "Canvas.text").text_of(f);
+		if self.on("Canvas.text", Shape.Text, at, xy(0.0, size), color) != none {
+			write_text(rl.GetFontDefault(), words, at, size, color);
+		}
 	}
 
-	/// Write `s` from `at`, `size` high, in `font`, as `DrawTextEx`.
-	pub fn text_ex(self, font: *Font, at: Vec2, size: f32, s: str, color: Color)
+	/// Write `f` from `at`, `size` high, in `font`, as `DrawTextEx`.
+	pub fn text_ex(self, font: Font, at: Vec2, size: f32, f: lang.Format, color: Color)
 	{
-		self.display.text(&self.at, font, at, size, s, color);
+		let face = font_on(font, self.window);
+		let words = window_of(self.window, "Canvas.text_ex").text_of(f);
+		if self.on("Canvas.text_ex", Shape.Text, at, xy(0.0, size), color) != none {
+			write_text(face.face, words, at, size, color);
+		}
 	}
 
 	/// Draw `t` from `at`, `width` wide and as high as its shape gives, as
 	/// `DrawTexturePro`.
-	pub fn texture(self, t: *Texture, at: Vec2, width: f32, tint: Color)
+	pub fn texture(self, t: Texture, at: Vec2, width: f32, tint: Color)
 	{
-		self.display.texture(&self.at, t, at, width, tint);
-	}
-}
-
-/// The text a frame writes, in a buffer the window owns and reuses, as raylib's
-/// `TextFormat` does.
-pub class Say
-{
-	b: text.Builder = text.Builder { },
-
-	fn construct(self)
-	{
-		// PERF DECISION: the room for 256 bytes is taken here, before the
-		// window opens, so that a frame that writes a score and a few words
-		// allocates nothing. A longer text grows the buffer once, and the
-		// buffer keeps its room from then on.
-		for 0..256 {
-			self.b.append_byte(32);
+		let image = texture_on(t, self.window).image;
+		let w = math.max(image.width as f32, 1.0);
+		let h = image.height as f32;
+		let height = width * h / w;
+		if self.on("Canvas.texture", Shape.Texture, at, xy(width, height), tint) != none {
+			let from = rl.Rectangle { x: 0.0, y: 0.0, width: w, height: h };
+			let to = rl.Rectangle { x: at.x, y: at.y, width: width, height: height };
+			rl.DrawTexturePro(image, from, to, rl.Vector2 { x: 0.0, y: 0.0 }, 0.0, raw(tint));
+			rl.rlPopMatrix();
 		}
-		self.b.clear();
-	}
-
-	/// Forget the text and keep the room.
-	pub fn clear(self) -> *Say
-	{
-		self.b.clear();
-		return self;
-	}
-
-	/// Add `s` to the end.
-	pub fn add(self, s: str) -> *Say
-	{
-		self.b.append(s);
-		return self;
-	}
-
-	/// Add `n` in decimal to the end.
-	pub fn add_int(self, n: int) -> *Say
-	{
-		self.b.append_int(n);
-		return self;
-	}
-
-	/// Add `v` with `precision` digits after the point to the end.
-	pub fn add_float(self, v: f32, precision: int = 2) -> *Say
-	{
-		self.b.append_f32(v, precision);
-		return self;
-	}
-
-	/// The text so far, which the buffer still holds.
-	pub fn text(self) -> str
-	{
-		return self.b.text();
 	}
 }
 
-/// An image on the display, as raylib's `Texture2D`. A copy names the same
-/// image, which `unload` ends.
+/// Write `words` in `face` under the frame of reference that `Canvas.on` laid,
+/// and take it off.
+fn write_text(face: rl.Font, words: ?*byte, at: Vec2, size: f32, color: Color)
+{
+	let spacing = size / math.max(face.baseSize as f32, 1.0);
+	rl.DrawTextEx(face, words, vector(at), size, spacing, raw(color));
+	rl.rlPopMatrix();
+}
+
+/// What a texture holds behind its handle.
+struct TextureState
+{
+	/// The window whose graphics memory holds the image.
+	window: lang.Handle,
+	image: rl.Texture,
+}
+
+/// What a font holds behind its handle.
+struct FontState
+{
+	/// The window whose graphics memory holds the glyphs.
+	window: lang.Handle,
+	face: rl.Font,
+}
+
+/// Whether raylib holds what was loaded for `window`: the window stands and is
+/// no recorder. raylib gives back everything of a window that closes.
+fn held_by_raylib(window: lang.Handle) -> bool
+{
+	if anti_rt_main_thread() == 0 {
+		return false;
+	}
+	if let state = standing {
+		return state.record == none && same(state.handle, window);
+	}
+	return false;
+}
+
+/// End the image at `value`, when a program unloads it or ends.
+fn end_texture(value: ?*byte)
+{
+	if let state = value as ?*TextureState {
+		if held_by_raylib(state.window) {
+			rl.UnloadTexture(state.image);
+		}
+		free(state);
+	}
+}
+
+/// End the font at `value`, when a program unloads it or ends.
+fn end_font(value: ?*byte)
+{
+	if let state = value as ?*FontState {
+		if held_by_raylib(state.window) {
+			rl.UnloadFont(state.face);
+		}
+		free(state);
+	}
+}
+
+/// The image of `t`, to draw on `window`. One of a window that closed is stale.
+fn texture_on(t: Texture, window: lang.Handle) -> *TextureState
+{
+	let state = textures.get(t.handle, "Canvas.texture") as *TextureState;
+	if !same(state.window, window) {
+		textures.get(lang.Handle { }, "Canvas.texture");
+	}
+	return state;
+}
+
+/// The font of `f`, to write with on `window`. One of a window that closed is
+/// stale.
+fn font_on(f: Font, window: lang.Handle) -> *FontState
+{
+	let state = fonts.get(f.handle, "Canvas.text_ex") as *FontState;
+	if !same(state.window, window) {
+		fonts.get(lang.Handle { }, "Canvas.text_ex");
+	}
+	return state;
+}
+
+/// The window that an image or a font loads for.
+fn loading() -> *WindowState may fail
+{
+	if anti_rt_main_thread() == 0 {
+		fail alloc NotMainThread { message: "a texture and a font load on the main thread alone" };
+	}
+	let state = standing else {
+		fail "no window is open";
+	};
+	return state;
+}
+
+/// An image on the display, as raylib's `Texture2D`.
+///
+/// A copy names the same image, which `unload` or the end of the program ends.
+/// An image can be drawn until its window closes.
 pub struct Texture
 {
-	display: ?*Display = none,
-	/// The name the display gives the texture, 0 for none.
-	id: u32 = 0,
-	/// The width of the image in pixels.
-	width: int = 0,
-	/// The height of the image in pixels.
-	height: int = 0,
-	/// The mipmap levels of the texture.
-	mipmaps: int = 0,
-	/// The pixel format of the display, as raylib numbers it.
-	format: int = 0,
-
-	/// The display of the object.
-	fn on(self) -> *Display
-	{
-		return self.display ?? shown();
-	}
+	handle: lang.Handle = lang.Handle { },
 
 	/// The image at `path`, as `LoadTexture`. The window must be open. It fails
 	/// where the image does not load.
 	pub fn load(path: str) -> Texture may fail
 	{
-		let t = Texture { display: shown() };
-		try t.on().load_texture(path, &t);
-		return t;
+		let window = try loading();
+		let image = rl.Texture { id: 0, width: 1, height: 1, mipmaps: 1, format: 0 };
+		let loaded = path.len > 0;
+		if window.record == none {
+			image = rl.LoadTexture(path.ptr);
+			loaded = rl.IsTextureValid(image);
+		}
+		if !loaded {
+			fail "the image does not load";
+		}
+		let state = alloc TextureState { window: window.handle, image: image };
+		return Texture { handle: textures.open(state as *byte, end_texture) };
 	}
 
-	/// Give the image back to the display, as `UnloadTexture`. An unloaded one
-	/// is empty, and unloading that does nothing.
+	/// Give the image back to the display, as `UnloadTexture`. Every copy is
+	/// stale from then on.
 	pub fn unload(self)
 	{
-		if self.id != 0 {
-			self.on().unload_texture(self);
-			self.id = 0;
-		}
+		end_texture(textures.take(self.handle, "Texture.unload"));
 	}
 }
 
-/// A font of a TTF file the program ships, as raylib's `Font`. A copy names the
-/// same font, which `unload` ends.
+/// A font of a TTF file the program ships, as raylib's `Font`.
+///
+/// A copy names the same font, which `unload` or the end of the program ends. A
+/// font can be written with until its window closes.
 pub struct Font
 {
-	display: ?*Display = none,
-	/// The size in pixels the glyphs were made at.
-	size: int = 0,
-	/// What the display keeps of the font. A program leaves it alone.
-	handle: ?*byte = none,
-
-	/// The display of the object.
-	fn on(self) -> *Display
-	{
-		return self.display ?? shown();
-	}
+	handle: lang.Handle = lang.Handle { },
 
 	/// The font of the TTF at `path` with glyphs of `size` pixels, as
 	/// `LoadFontEx`. The window must be open. It fails where the font does not
 	/// load.
 	pub fn load(path: str, size: int) -> Font may fail
 	{
-		let f = Font { display: shown() };
-		try f.on().load_font(path, size, &f);
-		return f;
+		let window = try loading();
+		let face = rl.Font {
+			baseSize: size as c.int,
+			glyphCount: 0,
+			glyphPadding: 0,
+			texture: rl.Texture { id: 0, width: 0, height: 0, mipmaps: 0, format: 0 },
+			recs: none,
+			glyphs: none,
+		};
+		let loaded = path.len > 0;
+		if window.record == none {
+			face = rl.LoadFontEx(path.ptr, size as c.int, none, 0);
+			// raylib gives its default font for a file it cannot read.
+			loaded = rl.IsFontValid(face) && face.texture.id != rl.GetFontDefault().texture.id;
+		}
+		if !loaded {
+			fail "the font does not load";
+		}
+		let state = alloc FontState { window: window.handle, face: face };
+		return Font { handle: fonts.open(state as *byte, end_font) };
 	}
 
-	/// Give the font back to the display, as `UnloadFont`. An unloaded one is
-	/// empty, and unloading that does nothing.
+	/// Give the font back to the display, as `UnloadFont`. Every copy is stale
+	/// from then on.
 	pub fn unload(self)
 	{
-		if self.handle != none {
-			self.on().unload_font(self);
-			self.handle = none;
-		}
+		end_font(fonts.take(self.handle, "Font.unload"));
 	}
-}
-
-/// The windows that are open or were, whose handles `Window` holds.
-let windows: lang.HandleKind = lang.HandleKind { };
-
-/// What a window holds behind its handle, one for every copy of it.
-class WindowState
-{
-	display: *Display,
-	opened: bool = false,
-	prepared: bool = false,
-	/// The flags of the hidden window that a query of the monitor opened.
-	prepared_flags: u32 = 0,
-	drawing: bool = false,
-	words: Say = Say { },
-
-	/// End the frame when one is drawn, and close the window.
-	fn finish(self)
-	{
-		if self.drawing {
-			self.display.end();
-			self.drawing = false;
-		}
-		if self.opened || self.prepared {
-			self.display.close();
-			self.opened = false;
-			self.prepared = false;
-		}
-	}
-}
-
-/// End the window at `value` when the program ends.
-fn end_window(value: ?*byte)
-{
-	let state = value as ?*WindowState else {
-		return;
-	};
-	state.finish();
-	delete(state);
 }
 
 /// The frames of a window, which `Window.frames` gives to a `for` loop.
 pub struct Frames
 {
-	window: *WindowState,
+	window: lang.Handle,
 
-	/// End the frame before and start the next one, or close the window and
-	/// give `none` when it asks to close.
+	/// End the frame before and start the next one, whose canvas it gives. It
+	/// gives `none` when the window asks to close or is closed. The window
+	/// closes at the end of the frames.
 	operator fn next(self) -> ?Canvas
 	{
-		let w = self.window;
-		if w.drawing {
-			w.display.end();
-			w.drawing = false;
-		}
-		if !w.opened || w.display.should_close() {
-			w.finish();
+		let state = standing else {
+			return none;
+		};
+		if !same(state.handle, self.window) {
 			return none;
 		}
-		w.drawing = true;
-		return w.display.begin();
+		state.end();
+		if !state.should_close() {
+			return state.begin();
+		}
+		end_window(windows.take(self.window, "Window.frames"));
+		return none;
 	}
 }
 
-/// A window and its config flags, as raylib's `SetConfigFlags` takes them.
+/// A window with its flags and its size.
 ///
-/// Each field is a flag with its default, so a literal names what it changes:
-/// `Window { vsync: false }`. The window opens in the centre of the monitor,
-/// `width` by `height` screen points or two thirds of the monitor in size.
-/// Escape closes it, as raylib's default exit key.
+/// Each field has a default, so a literal names what it changes: `Window {
+/// vsync: false }`. The window opens in the centre of the monitor, `width` by
+/// `height` screen points or two thirds of the monitor in size. Escape closes
+/// it, as raylib's default exit key.
 ///
-/// A copy names the same window. The end of the loop over `frames` closes it.
-/// After a `break`, `close` or the end of the program does.
+/// A copy of an open window names the same one. The end of the loop over
+/// `frames` closes it. After a `break`, `close` or the end of the program does.
+/// A call on a window that is not open ends the program, but for `start` and
+/// the sizes of the monitor and the window before `start`.
 pub struct Window
 {
-	/// `FLAG_VSYNC_HINT`.
-	vsync: bool = true,
-	/// `FLAG_FULLSCREEN_MODE`.
-	fullscreen: bool = false,
-	/// `FLAG_WINDOW_RESIZABLE`.
+	/// The user can change the size, `FLAG_WINDOW_RESIZABLE`.
 	resizable: bool = true,
-	/// `FLAG_WINDOW_UNDECORATED`.
-	undecorated: bool = false,
-	/// `FLAG_WINDOW_HIDDEN`.
-	hidden: bool = false,
-	/// `FLAG_WINDOW_MINIMIZED`.
-	minimized: bool = false,
-	/// `FLAG_WINDOW_MAXIMIZED`.
-	maximized: bool = false,
-	/// `FLAG_WINDOW_UNFOCUSED`.
-	unfocused: bool = false,
-	/// `FLAG_WINDOW_TOPMOST`.
-	topmost: bool = false,
-	/// `FLAG_WINDOW_ALWAYS_RUN`.
-	always_run: bool = false,
-	/// `FLAG_WINDOW_TRANSPARENT`.
-	transparent: bool = false,
-	/// `FLAG_WINDOW_HIGHDPI`.
+	/// The window has every pixel of a HiDPI screen, `FLAG_WINDOW_HIGHDPI`.
 	highdpi: bool = true,
-	/// `FLAG_WINDOW_MOUSE_PASSTHROUGH`.
-	mouse_passthrough: bool = false,
+	/// A frame waits for the monitor, `FLAG_VSYNC_HINT`.
+	vsync: bool = true,
+	/// Edges are smoothed over four samples, `FLAG_MSAA_4X_HINT`.
+	msaa: bool = true,
+	/// The window takes the monitor for itself, `FLAG_FULLSCREEN_MODE`.
+	fullscreen: bool = false,
+	/// The window opens maximized, `FLAG_WINDOW_MAXIMIZED`.
+	maximized: bool = false,
+	/// The window has no border and the size of the monitor,
 	/// `FLAG_BORDERLESS_WINDOWED_MODE`.
 	borderless: bool = false,
-	/// `FLAG_MSAA_4X_HINT`.
-	msaa: bool = true,
-	/// `FLAG_INTERLACED_HINT`.
-	interlaced: bool = false,
-	/// The width of the window in screen points when it opens. 0 takes two
-	/// thirds of the monitor, and a width above the monitor's takes the
+	/// The width of the window in screen points when it opens. 0 or less takes
+	/// two thirds of the monitor, and a width above the monitor's takes the
 	/// monitor's. `fullscreen`, `maximized` and `borderless` leave it aside.
 	width: int = 0,
 	/// The height of the window in screen points when it opens, as `width`.
 	height: int = 0,
 	handle: lang.Handle = lang.Handle { },
 
-	/// What the window holds, made at its first use.
-	fn open_state(self) -> *WindowState
-	{
-		if self.handle.index == 0 && self.handle.generation == 0 {
-			let made = alloc WindowState { display: shown() };
-			self.handle = windows.open(made as *byte, end_window);
-		}
-		return windows.get(self.handle, "graphics.Window") as *WindowState;
-	}
-
-	/// The display of the window.
-	fn on(self) -> *Display
-	{
-		return self.open_state().display;
-	}
-
-	/// Close the window, as `CloseWindow`. A window that is not open stays as
-	/// it is.
-	pub fn close(self)
-	{
-		self.open_state().finish();
-	}
-
-	/// Open the window with the title `title`, which `graphics.open` calls.
+	/// Open the window with the title `title`, as `SetConfigFlags` and
+	/// `InitWindow`.
 	///
-	/// It fails with `NotMainThread` on any thread but the main one and with
-	/// `NoDisplay` where the system gives no window. After a query of the
-	/// monitor opened the window hidden, a flag field changed since makes it
-	/// fail with a text that names the field. `width` and `height` may change.
+	/// It fails with `NotMainThread` on any thread but the main one, with
+	/// `NoDisplay` where the system gives no window, and while a window is
+	/// open. After a query of the monitor opened the window hidden, a flag
+	/// field changed since makes it fail with a text that names the field.
+	/// `width` and `height` may change.
 	pub fn start(self, title: str) may fail
 	{
 		if anti_rt_main_thread() == 0 {
 			fail alloc NotMainThread { message: "a window opens on the main thread alone" };
 		}
-		let state = self.open_state();
+		let flags = self.flags();
+		let state = standing ?? prepare(flags) else {
+			fail alloc NoDisplay { message: "no display to open a window on" };
+		};
 		if state.opened {
-			fail "the window is open already";
-		}
-		// A window that a query of this one opened hidden is its own.
-		if !state.prepared && state.display.ready() {
 			fail "a window is open already";
 		}
 		// DESIGN: raylib takes the flags before InitWindow alone, so the
 		// hidden window of a query keeps the flags of that moment. A flag
 		// changed since is refused, by Q2 of "Answers of 2026-11-09, second
 		// set" in docs/decisions.md, rather than lost.
-		let flags = self.flags();
-		if state.prepared && flags != state.prepared_flags {
-			let name = changed_field(flags ^ state.prepared_flags);
+		if flags != state.flags {
+			let name = changed_field(flags ^ state.flags);
 			fail f"the field {name} of the window changed after a query of the monitor opened it";
 		}
-		try state.display.open(title, flags, self.width, self.height);
-		state.opened = true;
+		state.open(title, self.width, self.height);
+		self.handle = state.handle;
+	}
+
+	/// Close the window, as `CloseWindow`. Every copy is stale from then on.
+	pub fn close(self)
+	{
+		end_window(windows.take(self.handle, "Window.close"));
 	}
 
 	/// The config flags of raylib that the fields name.
@@ -1044,21 +1313,10 @@ pub struct Window
 		if self.vsync { f = f | rl.ConfigFlags.FLAG_VSYNC_HINT as u32; }
 		if self.fullscreen { f = f | rl.ConfigFlags.FLAG_FULLSCREEN_MODE as u32; }
 		if self.resizable { f = f | rl.ConfigFlags.FLAG_WINDOW_RESIZABLE as u32; }
-		if self.undecorated { f = f | rl.ConfigFlags.FLAG_WINDOW_UNDECORATED as u32; }
-		if self.hidden { f = f | rl.ConfigFlags.FLAG_WINDOW_HIDDEN as u32; }
-		if self.minimized { f = f | rl.ConfigFlags.FLAG_WINDOW_MINIMIZED as u32; }
 		if self.maximized { f = f | rl.ConfigFlags.FLAG_WINDOW_MAXIMIZED as u32; }
-		if self.unfocused { f = f | rl.ConfigFlags.FLAG_WINDOW_UNFOCUSED as u32; }
-		if self.topmost { f = f | rl.ConfigFlags.FLAG_WINDOW_TOPMOST as u32; }
-		if self.always_run { f = f | rl.ConfigFlags.FLAG_WINDOW_ALWAYS_RUN as u32; }
-		if self.transparent { f = f | rl.ConfigFlags.FLAG_WINDOW_TRANSPARENT as u32; }
 		if self.highdpi { f = f | rl.ConfigFlags.FLAG_WINDOW_HIGHDPI as u32; }
-		if self.mouse_passthrough {
-			f = f | rl.ConfigFlags.FLAG_WINDOW_MOUSE_PASSTHROUGH as u32;
-		}
 		if self.borderless { f = f | rl.ConfigFlags.FLAG_BORDERLESS_WINDOWED_MODE as u32; }
 		if self.msaa { f = f | rl.ConfigFlags.FLAG_MSAA_4X_HINT as u32; }
-		if self.interlaced { f = f | rl.ConfigFlags.FLAG_INTERLACED_HINT as u32; }
 		return f;
 	}
 
@@ -1066,180 +1324,192 @@ pub struct Window
 	/// the window asks to close.
 	pub fn frames(self) -> Frames
 	{
-		return Frames { window: self.open_state() };
+		window_of(self.handle, "Window.frames");
+		return Frames { window: self.handle };
 	}
 
-	/// The text of the window, empty, to write a line into without allocating:
-	/// `w.say().add("Score ").add_int(score).text()`.
-	pub fn say(self) -> *Say
+	/// Whether raylib answers for the window, and not a recorder, where every
+	/// key and button is up.
+	fn live(self, operation: str) -> bool
 	{
-		return self.open_state().words.clear();
+		return window_of(self.handle, operation).record == none;
 	}
 
 	/// Whether `k` went down since the frame before, as `IsKeyPressed`.
 	pub fn key_pressed(self, k: Key) -> bool
 	{
-		return self.on().key_pressed(k);
+		return self.live("Window.key_pressed") && rl.IsKeyPressed(k as c.int);
 	}
 
 	/// Whether `k` is down, as `IsKeyDown`.
 	pub fn key_down(self, k: Key) -> bool
 	{
-		return self.on().key_down(k);
+		return self.live("Window.key_down") && rl.IsKeyDown(k as c.int);
 	}
 
 	/// Whether `k` came up since the frame before, as `IsKeyReleased`.
 	pub fn key_released(self, k: Key) -> bool
 	{
-		return self.on().key_released(k);
+		return self.live("Window.key_released") && rl.IsKeyReleased(k as c.int);
 	}
 
 	/// Where the mouse stands in units of the square, as `GetMousePosition`.
+	/// Under `anti test` it stands at the top left corner.
 	pub fn mouse(self) -> Vec2
 	{
-		return self.on().mouse();
+		let state = window_of(self.handle, "Window.mouse");
+		if state.record != none {
+			return xy(0.0, 0.0);
+		}
+		// raylib gives the position in the logical pixels of the screen, and
+		// the camera stands in those of the framebuffer.
+		let p = rl.GetMousePosition();
+		let sw = math.max(rl.GetScreenWidth() as f32, 1.0);
+		let sh = math.max(rl.GetScreenHeight() as f32, 1.0);
+		let rendered = rl.Vector2 {
+			x: p.x * rl.GetRenderWidth() as f32 / sw,
+			y: p.y * rl.GetRenderHeight() as f32 / sh,
+		};
+		let at = rl.GetScreenToWorld2D(rendered, state.camera);
+		return xy(at.x, at.y);
 	}
 
 	/// Whether `b` went down since the frame before, as `IsMouseButtonPressed`.
 	pub fn mouse_pressed(self, b: Mouse) -> bool
 	{
-		return self.on().mouse_pressed(b);
+		return self.live("Window.mouse_pressed") && rl.IsMouseButtonPressed(b as c.int);
 	}
 
 	/// Whether `b` is down, as `IsMouseButtonDown`.
 	pub fn mouse_down(self, b: Mouse) -> bool
 	{
-		return self.on().mouse_down(b);
-	}
-
-	/// Whether `b` came up since the frame before, as `IsMouseButtonReleased`.
-	pub fn mouse_released(self, b: Mouse) -> bool
-	{
-		return self.on().mouse_released(b);
+		return self.live("Window.mouse_down") && rl.IsMouseButtonDown(b as c.int);
 	}
 
 	/// The turn of the wheel since the frame before, as `GetMouseWheelMove`.
 	pub fn mouse_wheel(self) -> f32
 	{
-		return self.on().mouse_wheel();
-	}
-
-	/// Where touch `i` stands in units of the square, as `GetTouchPosition`.
-	pub fn touch(self, i: int) -> Vec2
-	{
-		return self.on().touch(i);
+		if !self.live("Window.mouse_wheel") {
+			return 0.0;
+		}
+		return rl.GetMouseWheelMove();
 	}
 
 	/// Whether `b` of gamepad `pad` is down, as `IsGamepadButtonDown`.
 	pub fn gamepad_button_down(self, pad: int, b: Pad) -> bool
 	{
-		return self.on().gamepad_button_down(pad, b);
+		return self.live("Window.gamepad_button_down")
+			&& rl.IsGamepadButtonDown(pad as c.int, b as c.int);
 	}
 
-	/// The seconds since the window opened, as `GetTime`.
+	/// The seconds since the window opened, as `GetTime`. A frame under `anti
+	/// test` lasts 1/60 of a second.
 	pub fn time(self) -> f64
 	{
-		return self.on().time();
+		let state = window_of(self.handle, "Window.time");
+		if state.record != none {
+			return state.drawn as f64 / 60.0;
+		}
+		return rl.GetTime();
 	}
 
 	/// The seconds of the frame before, as `GetFrameTime`.
 	pub fn frame_time(self) -> f32
 	{
-		return self.on().frame_time();
-	}
-
-	/// The frames per second, as `GetFPS`.
-	pub fn fps(self) -> int
-	{
-		return self.on().fps();
+		if !self.live("Window.frame_time") {
+			return 1.0 / 60.0;
+		}
+		return rl.GetFrameTime();
 	}
 
 	/// Aim at `n` frames per second, as `SetTargetFPS`.
 	pub fn set_target_fps(self, n: int)
 	{
-		self.on().set_target_fps(n);
+		if self.live("Window.set_target_fps") {
+			rl.SetTargetFPS(n as c.int);
+		}
 	}
 
 	/// Switch to a borderless window the size of the monitor and back, as
 	/// `ToggleBorderlessWindowed`.
 	pub fn toggle_borderless(self)
 	{
-		self.on().toggle_borderless();
-	}
-
-	/// Switch to the full screen and back, as `ToggleFullscreen`.
-	pub fn toggle_fullscreen(self)
-	{
-		self.on().toggle_fullscreen();
+		if self.live("Window.toggle_borderless") {
+			rl.ToggleBorderlessWindowed();
+		}
 	}
 
 	/// The width of the current monitor in screen points, as `GetMonitorWidth`.
-	/// Before `start` the first query opens the window hidden with the flags
-	/// the fields hold then, since raylib reads the monitors after `InitWindow`
-	/// alone. It gives 0 on a thread other than the main one and where the
-	/// system gives no window.
+	///
+	/// raylib reads the monitors after `InitWindow` alone. The first query
+	/// before `start` therefore opens the window hidden, with the flags the
+	/// fields hold then. It gives 0 on a thread other than the main one and
+	/// where the system gives no window.
 	pub fn monitor_width(self) -> int
 	{
-		if !self.answers() {
+		let state = self.monitor("Window.monitor_width") else {
 			return 0;
+		};
+		if state.record != none {
+			return MONITOR_WIDTH;
 		}
-		return self.on().monitor_width();
+		return rl.GetMonitorWidth(rl.GetCurrentMonitor()) as int;
 	}
 
 	/// The height of the current monitor in screen points, as
 	/// `GetMonitorHeight`, as `monitor_width` gives the width.
 	pub fn monitor_height(self) -> int
 	{
-		if !self.answers() {
+		let state = self.monitor("Window.monitor_height") else {
 			return 0;
+		};
+		if state.record != none {
+			return MONITOR_HEIGHT;
 		}
-		return self.on().monitor_height();
+		return rl.GetMonitorHeight(rl.GetCurrentMonitor()) as int;
 	}
 
 	/// The width of the window in screen points, as `GetScreenWidth`. It gives
 	/// 0 before the window opens and on a thread other than the main one.
 	pub fn screen_width(self) -> int
 	{
-		if anti_rt_main_thread() == 0 {
+		if anti_rt_main_thread() == 0 || is_empty(self.handle) {
 			return 0;
 		}
-		let state = self.open_state();
-		if !state.opened {
-			return 0;
+		let state = window_of(self.handle, "Window.screen_width");
+		if state.record != none {
+			return state.width;
 		}
-		return state.display.screen_width();
+		return rl.GetScreenWidth() as int;
 	}
 
 	/// The height of the window in screen points, as `GetScreenHeight`, as
 	/// `screen_width` gives the width.
 	pub fn screen_height(self) -> int
 	{
-		if anti_rt_main_thread() == 0 {
+		if anti_rt_main_thread() == 0 || is_empty(self.handle) {
 			return 0;
 		}
-		let state = self.open_state();
-		if !state.opened {
-			return 0;
+		let state = window_of(self.handle, "Window.screen_height");
+		if state.record != none {
+			return state.height;
 		}
-		return state.display.screen_height();
+		return rl.GetScreenHeight() as int;
 	}
 
-	/// Whether the display answers for the monitor. Before `start` the window
-	/// opens hidden. A window of the display that another `Window` opened
-	/// answers as well, and this one does not close it.
-	fn answers(self) -> bool
+	/// The window that answers for the monitor, hidden when none stands yet.
+	fn monitor(self, operation: str) -> ?*WindowState
 	{
 		if anti_rt_main_thread() == 0 {
-			return false;
+			return none;
 		}
-		let state = self.open_state();
-		if state.opened || state.prepared || state.display.ready() {
-			return true;
+		if !is_empty(self.handle) {
+			return window_of(self.handle, operation);
 		}
-		let flags = self.flags();
-		state.prepared = state.display.prepare(flags);
-		state.prepared_flags = flags;
-		return state.prepared;
+		if let state = standing {
+			return state;
+		}
+		return prepare(self.flags());
 	}
 }
 
@@ -1247,36 +1517,21 @@ pub struct Window
 /// flag `changed` holds.
 fn changed_field(changed: u32) -> str
 {
-	if (changed & rl.ConfigFlags.FLAG_VSYNC_HINT as u32) != 0 { return "vsync"; }
-	if (changed & rl.ConfigFlags.FLAG_FULLSCREEN_MODE as u32) != 0 { return "fullscreen"; }
 	if (changed & rl.ConfigFlags.FLAG_WINDOW_RESIZABLE as u32) != 0 { return "resizable"; }
-	if (changed & rl.ConfigFlags.FLAG_WINDOW_UNDECORATED as u32) != 0 { return "undecorated"; }
-	if (changed & rl.ConfigFlags.FLAG_WINDOW_HIDDEN as u32) != 0 { return "hidden"; }
-	if (changed & rl.ConfigFlags.FLAG_WINDOW_MINIMIZED as u32) != 0 { return "minimized"; }
-	if (changed & rl.ConfigFlags.FLAG_WINDOW_MAXIMIZED as u32) != 0 { return "maximized"; }
-	if (changed & rl.ConfigFlags.FLAG_WINDOW_UNFOCUSED as u32) != 0 { return "unfocused"; }
-	if (changed & rl.ConfigFlags.FLAG_WINDOW_TOPMOST as u32) != 0 { return "topmost"; }
-	if (changed & rl.ConfigFlags.FLAG_WINDOW_ALWAYS_RUN as u32) != 0 { return "always_run"; }
-	if (changed & rl.ConfigFlags.FLAG_WINDOW_TRANSPARENT as u32) != 0 { return "transparent"; }
 	if (changed & rl.ConfigFlags.FLAG_WINDOW_HIGHDPI as u32) != 0 { return "highdpi"; }
-	if (changed & rl.ConfigFlags.FLAG_WINDOW_MOUSE_PASSTHROUGH as u32) != 0 {
-		return "mouse_passthrough";
-	}
-	if (changed & rl.ConfigFlags.FLAG_BORDERLESS_WINDOWED_MODE as u32) != 0 {
-		return "borderless";
-	}
+	if (changed & rl.ConfigFlags.FLAG_VSYNC_HINT as u32) != 0 { return "vsync"; }
 	if (changed & rl.ConfigFlags.FLAG_MSAA_4X_HINT as u32) != 0 { return "msaa"; }
-	return "interlaced";
+	if (changed & rl.ConfigFlags.FLAG_FULLSCREEN_MODE as u32) != 0 { return "fullscreen"; }
+	if (changed & rl.ConfigFlags.FLAG_WINDOW_MAXIMIZED as u32) != 0 { return "maximized"; }
+	return "borderless";
 }
 
-/// Open a window with the title `title` and the flags of `window`, as
-/// `SetConfigFlags` and `InitWindow`.
+/// Open a window with the title `title` and the defaults of `Window`.
 ///
-/// It fails with `NoDisplay` on a machine without a display and with
-/// `NotMainThread` on any thread but the main one.
-pub fn open(title: str, window: Window = Window { }) -> Window may fail
+/// It fails as `Window.start` does.
+pub fn open(title: str) -> Window may fail
 {
-	let w = window;
+	let w = Window { };
 	try w.start(title);
 	return w;
 }
@@ -1298,430 +1553,19 @@ fn side(asked: int, monitor: int) -> int
 	return asked;
 }
 
+/// The width of the monitor under `anti test` in screen points.
+const MONITOR_WIDTH: int = 1920;
+
+/// The height of the monitor under `anti test` in screen points.
+const MONITOR_HEIGHT: int = 1080;
+
+/// The config flag of raylib for a window that does not show.
+const HIDDEN: u32 = rl.ConfigFlags.FLAG_WINDOW_HIDDEN as u32;
+
 /// The config flags of raylib that give a window its size themselves.
 const SIZED: u32 = rl.ConfigFlags.FLAG_FULLSCREEN_MODE as u32
 	| rl.ConfigFlags.FLAG_WINDOW_MAXIMIZED as u32
 	| rl.ConfigFlags.FLAG_BORDERLESS_WINDOWED_MODE as u32;
-
-/// The display of raylib, which a program draws on unless `set_display` named
-/// another.
-///
-/// raylib holds one window, so a program has one display, which `shared` gives.
-/// A canvas reaches rlgl through the matrix of its frame of reference, which
-/// `rlPushMatrix`, `rlMultMatrixf` and `rlPopMatrix` lay around each shape.
-/// raylib applies it to every vertex as it batches, so a canvas costs no draw
-/// call of its own.
-pub class RaylibDisplay inherits Display
-{
-	camera: rl.Camera2D = rl.Camera2D {
-		offset: rl.Vector2 { x: 0.0, y: 0.0 },
-		target: rl.Vector2 { x: 0.0, y: 0.0 },
-		rotation: 0.0,
-		zoom: 1.0,
-	},
-
-	/// The display of the program, made at the first call and kept until the
-	/// end of the program.
-	pub fn shared() -> *RaylibDisplay
-	{
-		if let kept = raylib_display {
-			return kept;
-		}
-		let made = alloc RaylibDisplay { };
-		raylib_display = made;
-		return made;
-	}
-
-	concrete fn prepare(self, flags: u32) -> bool
-	{
-		if rl.IsWindowReady() {
-			return true;
-		}
-		let hidden = rl.ConfigFlags.FLAG_WINDOW_HIDDEN as u32;
-		rl.SetConfigFlags((flags | hidden) as c.uint);
-		rl.InitWindow(640, 360, "".ptr);
-		return rl.IsWindowReady();
-	}
-
-	concrete fn ready(self) -> bool
-	{
-		return rl.IsWindowReady();
-	}
-
-	concrete fn open(self, title: str, flags: u32, width: int, height: int) may fail
-	{
-		if !self.prepare(flags) {
-			fail alloc NoDisplay { message: "no display to open a window on" };
-		}
-		rl.SetWindowTitle(title.ptr);
-		let hidden = rl.ConfigFlags.FLAG_WINDOW_HIDDEN as u32;
-		if (flags & SIZED) == 0 {
-			let monitor = rl.GetCurrentMonitor();
-			let mw = rl.GetMonitorWidth(monitor);
-			let mh = rl.GetMonitorHeight(monitor);
-			let w = side(width, mw as int) as c.int;
-			let h = side(height, mh as int) as c.int;
-			let at = rl.GetMonitorPosition(monitor);
-			rl.SetWindowSize(w, h);
-			if (flags & rl.ConfigFlags.FLAG_WINDOW_HIGHDPI as u32) == 0 {
-				settle(w, h);
-			}
-			rl.SetWindowPosition(at.x as c.int + (mw - w) / 2, at.y as c.int + (mh - h) / 2);
-		}
-		if (flags & hidden) == 0 {
-			rl.ClearWindowState(hidden as c.uint);
-		}
-	}
-
-	concrete fn close(self)
-	{
-		rl.CloseWindow();
-	}
-
-	concrete fn should_close(self) -> bool
-	{
-		return rl.WindowShouldClose();
-	}
-
-	concrete fn begin(self) -> Canvas
-	{
-		rl.BeginDrawing();
-		// DESIGN: BeginMode2D of raylib 6.0 sets the camera in the pixels of
-		// the framebuffer, the render size, and leaves the scale of a HiDPI
-		// screen out. The zoom is therefore the shorter side of the render
-		// size, and one unit over the zoom is one physical pixel.
-		let w = math.max(rl.GetRenderWidth() as f32, 1.0);
-		let h = math.max(rl.GetRenderHeight() as f32, 1.0);
-		let side = math.min(w, h);
-		self.camera = rl.Camera2D {
-			offset: rl.Vector2 { x: (w - side) / 2.0, y: (h - side) / 2.0 },
-			target: rl.Vector2 { x: 0.0, y: 0.0 },
-			rotation: 0.0,
-			zoom: side,
-		};
-		rl.BeginMode2D(self.camera);
-		let bounds = Rect {
-			x: -(w - side) / 2.0 / side,
-			y: -(h - side) / 2.0 / side,
-			width: w / side,
-			height: h / side,
-		};
-		return Canvas.new(self, bounds, 1.0 / side);
-	}
-
-	concrete fn end(self)
-	{
-		rl.EndMode2D();
-		rl.EndDrawing();
-	}
-
-	concrete fn clear(self, color: Color)
-	{
-		rl.ClearBackground(raw(color));
-	}
-
-	concrete fn square(self, m: *Transform, color: Color)
-	{
-		push(m);
-		rl.DrawRectangleRec(rl.Rectangle { x: 0.0, y: 0.0, width: 1.0, height: 1.0 },
-			raw(color));
-		rl.rlPopMatrix();
-	}
-
-	concrete fn rect(self, m: *Transform, r: Rect, color: Color)
-	{
-		push(m);
-		rl.DrawRectangleRec(rectangle(r), raw(color));
-		rl.rlPopMatrix();
-	}
-
-	concrete fn rect_lines(self, m: *Transform, r: Rect, thickness: f32, color: Color)
-	{
-		push(m);
-		rl.DrawRectangleLinesEx(rectangle(r), thickness, raw(color));
-		rl.rlPopMatrix();
-	}
-
-	concrete fn rect_gradient_v(self, m: *Transform, r: Rect, top: Color, bottom: Color)
-	{
-		push(m);
-		rl.DrawRectangleGradientEx(rectangle(r), raw(top), raw(bottom), raw(bottom),
-			raw(top));
-		rl.rlPopMatrix();
-	}
-
-	concrete fn circle(self, m: *Transform, at: Vec2, radius: f32, color: Color)
-	{
-		push(m);
-		rl.DrawCircleSector(vector(at), radius, 0.0, 360.0, self.segments(m, radius),
-			raw(color));
-		rl.rlPopMatrix();
-	}
-
-	/// The segments of a circle of `radius` units of `m`, by the rule of
-	/// raylib's `DrawCircleSector` for a radius in pixels. raylib takes the
-	/// radius it is given as pixels, and a radius of units would give the least
-	/// count.
-	fn segments(self, m: *Transform, radius: f32) -> c.int
-	{
-		let r = radius * stretch(m) * self.camera.zoom;
-		if r <= SMOOTH_CIRCLE_ERROR_RATE {
-			return 4;
-		}
-		let k = 1.0 - SMOOTH_CIRCLE_ERROR_RATE / r;
-		let th = math.acos(2.0 * k * k - 1.0);
-		let n = math.ceil(2.0 * math.PI / math.max(th, 0.001));
-		return math.clamp(n, 4.0, 1024.0) as c.int;
-	}
-
-	concrete fn circle_gradient(self, m: *Transform, at: Vec2, radius: f32, inner: Color,
-		outer: Color)
-	{
-		push(m);
-		rl.DrawCircleGradient(vector(at), radius, raw(inner), raw(outer));
-		rl.rlPopMatrix();
-	}
-
-	concrete fn circle_lines(self, m: *Transform, at: Vec2, radius: f32, color: Color)
-	{
-		push(m);
-		rl.DrawCircleSectorLines(vector(at), radius, 0.0, 360.0, self.segments(m, radius),
-			raw(color));
-		rl.rlPopMatrix();
-	}
-
-	concrete fn ellipse(self, m: *Transform, at: Vec2, rx: f32, ry: f32, color: Color)
-	{
-		push(m);
-		rl.DrawEllipseV(vector(at), rx, ry, raw(color));
-		rl.rlPopMatrix();
-	}
-
-	concrete fn line(self, m: *Transform, from: Vec2, to: Vec2, thickness: f32,
-		color: Color)
-	{
-		push(m);
-		rl.DrawLineEx(vector(from), vector(to), thickness, raw(color));
-		rl.rlPopMatrix();
-	}
-
-	concrete fn triangle(self, m: *Transform, p: Vec2, q: Vec2, r: Vec2, color: Color)
-	{
-		push(m);
-		if turns_clockwise(p, q, r) {
-			rl.DrawTriangle(vector(p), vector(r), vector(q), raw(color));
-		} else {
-			rl.DrawTriangle(vector(p), vector(q), vector(r), raw(color));
-		}
-		rl.rlPopMatrix();
-	}
-
-	concrete fn poly(self, m: *Transform, at: Vec2, sides: int, radius: f32, rotation: f32,
-		color: Color)
-	{
-		push(m);
-		rl.DrawPoly(vector(at), sides as c.int, radius, rotation, raw(color));
-		rl.rlPopMatrix();
-	}
-
-	concrete fn text(self, m: *Transform, font: ?*Font, at: Vec2, size: f32, s: str,
-		color: Color)
-	{
-		push(m);
-		let face = rl.GetFontDefault();
-		if let f = font {
-			if let h = f.handle {
-				face = *(h as *rl.Font);
-			}
-		}
-		let spacing = size / math.max(face.baseSize as f32, 1.0);
-		rl.DrawTextEx(face, s.ptr, vector(at), size, spacing, raw(color));
-		rl.rlPopMatrix();
-	}
-
-	concrete fn texture(self, m: *Transform, t: *Texture, at: Vec2, width: f32, tint: Color)
-	{
-		push(m);
-		let w = math.max(t.width as f32, 1.0);
-		let h = t.height as f32;
-		let image = rl.Texture {
-			id: t.id as c.uint,
-			width: t.width as c.int,
-			height: t.height as c.int,
-			mipmaps: t.mipmaps as c.int,
-			format: t.format as c.int,
-		};
-		let from = rl.Rectangle { x: 0.0, y: 0.0, width: w, height: h };
-		let to = rl.Rectangle { x: at.x, y: at.y, width: width, height: width * h / w };
-		rl.DrawTexturePro(image, from, to, rl.Vector2 { x: 0.0, y: 0.0 }, 0.0, raw(tint));
-		rl.rlPopMatrix();
-	}
-
-	concrete fn load_texture(self, path: str, t: *Texture) may fail
-	{
-		let image = rl.LoadTexture(path.ptr);
-		if !rl.IsTextureValid(image) {
-			fail "the image does not load";
-		}
-		t.id = image.id as u32;
-		t.width = image.width as int;
-		t.height = image.height as int;
-		t.mipmaps = image.mipmaps as int;
-		t.format = image.format as int;
-	}
-
-	concrete fn unload_texture(self, t: *Texture)
-	{
-		rl.UnloadTexture(rl.Texture {
-			id: t.id as c.uint,
-				width: t.width as c.int,
-				height: t.height as c.int,
-				mipmaps: t.mipmaps as c.int,
-				format: t.format as c.int,
-		});
-		t.id = 0;
-	}
-
-	concrete fn load_font(self, path: str, size: int, f: *Font) may fail
-	{
-		let face = rl.LoadFontEx(path.ptr, size as c.int, none, 0);
-		if !rl.IsFontValid(face) || face.texture.id == rl.GetFontDefault().texture.id {
-			fail "the font does not load";
-		}
-		let kept = alloc(rl.Font, 1) else {
-			anti_rt_out_of_memory(size_of(rl.Font));
-		};
-		*kept = face;
-		f.size = size;
-		f.handle = kept as *byte;
-	}
-
-	concrete fn unload_font(self, f: *Font)
-	{
-		if let h = f.handle {
-			let face = h as *rl.Font;
-			rl.UnloadFont(*face);
-			free(h);
-		}
-		f.handle = none;
-	}
-
-	concrete fn key_pressed(self, k: Key) -> bool
-	{
-		return rl.IsKeyPressed(k as c.int);
-	}
-
-	concrete fn key_down(self, k: Key) -> bool
-	{
-		return rl.IsKeyDown(k as c.int);
-	}
-
-	concrete fn key_released(self, k: Key) -> bool
-	{
-		return rl.IsKeyReleased(k as c.int);
-	}
-
-	concrete fn mouse(self) -> Vec2
-	{
-		return self.unit(rl.GetMousePosition());
-	}
-
-	/// The point `p` of the screen, in the logical pixels raylib gives a
-	/// position of the mouse or a touch in, in units of the square.
-	fn unit(self, p: rl.Vector2) -> Vec2
-	{
-		let sw = math.max(rl.GetScreenWidth() as f32, 1.0);
-		let sh = math.max(rl.GetScreenHeight() as f32, 1.0);
-		let rendered = rl.Vector2 {
-			x: p.x * rl.GetRenderWidth() as f32 / sw,
-			y: p.y * rl.GetRenderHeight() as f32 / sh,
-		};
-		let at = rl.GetScreenToWorld2D(rendered, self.camera);
-		return Vec2 { x: at.x, y: at.y };
-	}
-
-	concrete fn mouse_pressed(self, b: Mouse) -> bool
-	{
-		return rl.IsMouseButtonPressed(b as c.int);
-	}
-
-	concrete fn mouse_down(self, b: Mouse) -> bool
-	{
-		return rl.IsMouseButtonDown(b as c.int);
-	}
-
-	concrete fn mouse_released(self, b: Mouse) -> bool
-	{
-		return rl.IsMouseButtonReleased(b as c.int);
-	}
-
-	concrete fn mouse_wheel(self) -> f32
-	{
-		return rl.GetMouseWheelMove();
-	}
-
-	concrete fn touch(self, i: int) -> Vec2
-	{
-		return self.unit(rl.GetTouchPosition(i as c.int));
-	}
-
-	concrete fn gamepad_button_down(self, pad: int, b: Pad) -> bool
-	{
-		return rl.IsGamepadButtonDown(pad as c.int, b as c.int);
-	}
-
-	concrete fn time(self) -> f64
-	{
-		return rl.GetTime();
-	}
-
-	concrete fn frame_time(self) -> f32
-	{
-		return rl.GetFrameTime();
-	}
-
-	concrete fn fps(self) -> int
-	{
-		return rl.GetFPS() as int;
-	}
-
-	concrete fn set_target_fps(self, n: int)
-	{
-		rl.SetTargetFPS(n as c.int);
-	}
-
-	concrete fn toggle_borderless(self)
-	{
-		rl.ToggleBorderlessWindowed();
-	}
-
-	concrete fn toggle_fullscreen(self)
-	{
-		rl.ToggleFullscreen();
-	}
-
-	concrete fn monitor_width(self) -> int
-	{
-		let monitor = rl.GetCurrentMonitor();
-		return rl.GetMonitorWidth(monitor) as int;
-	}
-
-	concrete fn monitor_height(self) -> int
-	{
-		let monitor = rl.GetCurrentMonitor();
-		return rl.GetMonitorHeight(monitor) as int;
-	}
-
-	concrete fn screen_width(self) -> int
-	{
-		return rl.GetScreenWidth() as int;
-	}
-
-	concrete fn screen_height(self) -> int
-	{
-		return rl.GetScreenHeight() as int;
-	}
-}
 
 /// The frames a window without HiDPI draws at most until its size settles.
 const SETTLE_FRAMES: int = 30;
@@ -1767,429 +1611,3 @@ fn turns_clockwise(p: Vec2, q: Vec2, r: Vec2) -> bool
 {
 	return (q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x) > 0.0;
 }
-
-/// One call that a `Recorder` recorded, in units of the square of the frame.
-///
-/// `points` holds the corners of a square, a rectangle and a triangle, the ends
-/// of a line, the centre of a circle, an ellipse and a polygon and the start of
-/// a text and a texture, with the frame of reference of the canvas applied.
-/// `size` holds a radius, a thickness, the height of a text or the width of a
-/// texture in the same units, and the radius across of an ellipse stands in
-/// `points[1].x`. `color` is the colour of the call and `other` the second
-/// colour of a gradient.
-pub struct Call
-{
-	shape: Shape,
-	points: [4]Vec2,
-	count: int,
-	size: f32,
-	color: Color,
-	other: Color,
-}
-
-/// A display that opens no window and records every call, for the tests of
-/// drawing code.
-///
-/// `Recorder { aspect: 1.5 }` is one whose `canvas` draws a frame of a window
-/// one and a half times as wide as it is high. `Recorder.shared()` is the
-/// recorder of the program: a window over it runs `frames` frames, each of
-/// which starts the record afresh, so the record holds the last one. A call
-/// past the room of the record is counted and not kept. Every key and button is
-/// up, and the mouse stands at the top left corner of the square. A frame lasts
-/// 1/60 of a second. The monitor holds 1920 by 1080 screen points. A window
-/// opens at the size it asks for within the monitor, or at 1280 by 720, and
-/// `aspect` takes the width of the window over its height.
-pub class Recorder inherits Display
-{
-	/// The width of the window over its height.
-	pub aspect: f32 = 1.7777778,
-	/// The frames a window over the recorder runs before it closes.
-	pub frames: int = 1,
-	/// The frames begun since the window opened.
-	pub drawn: int = 0,
-	/// Whether a window over the recorder is open.
-	pub opened: bool = false,
-	/// The width of the window over the recorder in screen points, 0 until a
-	/// window opens.
-	pub width: int = 0,
-	/// The height of the window over the recorder in screen points, 0 until a
-	/// window opens.
-	pub height: int = 0,
-	prepared: bool = false,
-	/// The number of calls the record has room for.
-	pub capacity: int = 65536,
-	own room: ?*Call = none,
-	used: int = 0,
-	counts: [SHAPES]int = [0; SHAPES],
-
-	fn construct(self)
-	{
-		if self.capacity <= 0 {
-			return;
-		}
-		let room = alloc(Call, self.capacity) else {
-			anti_rt_out_of_memory_for(self.capacity, size_of(Call));
-		};
-		self.room = room;
-	}
-
-	/// The recorder of the program, for `set_display`, made at the first call
-	/// and kept until the end of the program.
-	pub fn shared() -> *Recorder
-	{
-		if let kept = recorder {
-			return kept;
-		}
-		let made = alloc Recorder { };
-		recorder = made;
-		return made;
-	}
-
-	/// The canvas of a frame of the window.
-	pub fn canvas(self) -> Canvas
-	{
-		let a = math.max(self.aspect, 0.001);
-		let bounds = Rect { x: (1.0 - a) / 2.0, y: 0.0, width: a, height: 1.0 };
-		if a < 1.0 {
-			bounds = Rect { x: 0.0, y: (1.0 - 1.0 / a) / 2.0, width: 1.0, height: 1.0 / a };
-		}
-		return Canvas.new(self, bounds, 1.0 / PIXELS);
-	}
-
-	/// The number of calls of `shape` since the record started.
-	pub fn count(self, shape: Shape) -> int
-	{
-		return self.counts[shape as int];
-	}
-
-	/// The number of calls the record keeps.
-	pub fn len(self) -> int
-	{
-		return self.used;
-	}
-
-	/// The call `i` of the record, from 0.
-	pub fn call(self, i: int) -> Call
-	{
-		let room = self.room else {
-			anti_rt_out_of_memory(0);
-		};
-		assert(i >= 0 && i < self.used, "the record holds no such call");
-		return room[i];
-	}
-
-	/// Start the record afresh.
-	pub fn reset(self)
-	{
-		self.used = 0;
-		for i in 0..SHAPES {
-			self.counts[i] = 0;
-		}
-	}
-
-	fn record(self, shape: Shape, m: *Transform, points: [4]Vec2, count: int, size: f32,
-		color: Color, other: Color)
-	{
-		self.counts[shape as int] += 1;
-		if self.used >= self.capacity {
-			return;
-		}
-		if let room = self.room {
-			let c = Call {
-				shape: shape,
-				points: points,
-				count: count,
-				size: size * stretch(m),
-				color: color,
-				other: other,
-			};
-			for i in 0..count {
-				c.points[i] = apply(m, points[i]);
-			}
-			room[self.used] = c;
-			self.used += 1;
-		}
-	}
-
-	fn corners(self, shape: Shape, m: *Transform, r: Rect, size: f32, color: Color,
-		other: Color)
-	{
-		let points: [4]Vec2 = [
-			xy(r.x, r.y),
-			xy(r.x + r.width, r.y),
-			xy(r.x + r.width, r.y + r.height),
-			xy(r.x, r.y + r.height),
-			];
-		self.record(shape, m, points, 4, size, color, other);
-	}
-
-	fn point(self, shape: Shape, m: *Transform, at: Vec2, size: f32, color: Color,
-		other: Color)
-	{
-		let points: [4]Vec2 = [at, at, at, at];
-		self.record(shape, m, points, 1, size, color, other);
-	}
-
-	concrete fn open(self, title: str, flags: u32, width: int, height: int) may fail
-	{
-		if self.opened {
-			fail "a window is open already";
-		}
-		self.opened = true;
-		self.drawn = 0;
-		self.width = MONITOR_WIDTH;
-		self.height = MONITOR_HEIGHT;
-		if (flags & SIZED) == 0 {
-			self.width = side(width, MONITOR_WIDTH);
-			self.height = side(height, MONITOR_HEIGHT);
-		}
-		self.aspect = self.width as f32 / self.height as f32;
-	}
-
-	concrete fn prepare(self, flags: u32) -> bool
-	{
-		self.prepared = true;
-		return true;
-	}
-
-	concrete fn ready(self) -> bool
-	{
-		return self.opened || self.prepared;
-	}
-
-	concrete fn close(self)
-	{
-		self.opened = false;
-		self.prepared = false;
-	}
-
-	concrete fn should_close(self) -> bool
-	{
-		return self.drawn >= self.frames;
-	}
-
-	concrete fn begin(self) -> Canvas
-	{
-		self.reset();
-		self.drawn += 1;
-		return self.canvas();
-	}
-
-	concrete fn end(self)
-	{
-	}
-
-	concrete fn clear(self, color: Color)
-	{
-		let m = IDENTITY;
-		self.point(Shape.Clear, &m, xy(0.0, 0.0), 0.0, color, color);
-	}
-
-	concrete fn square(self, m: *Transform, color: Color)
-	{
-		self.corners(Shape.Square, m, Rect { x: 0.0, y: 0.0, width: 1.0, height: 1.0 }, 0.0,
-			color, color);
-	}
-
-	concrete fn rect(self, m: *Transform, r: Rect, color: Color)
-	{
-		self.corners(Shape.Rect, m, r, 0.0, color, color);
-	}
-
-	concrete fn rect_lines(self, m: *Transform, r: Rect, thickness: f32, color: Color)
-	{
-		self.corners(Shape.RectLines, m, r, thickness, color, color);
-	}
-
-	concrete fn rect_gradient_v(self, m: *Transform, r: Rect, top: Color, bottom: Color)
-	{
-		self.corners(Shape.RectGradient, m, r, 0.0, top, bottom);
-	}
-
-	concrete fn circle(self, m: *Transform, at: Vec2, radius: f32, color: Color)
-	{
-		self.point(Shape.Circle, m, at, radius, color, color);
-	}
-
-	concrete fn circle_gradient(self, m: *Transform, at: Vec2, radius: f32, inner: Color,
-		outer: Color)
-	{
-		self.point(Shape.CircleGradient, m, at, radius, inner, outer);
-	}
-
-	concrete fn circle_lines(self, m: *Transform, at: Vec2, radius: f32, color: Color)
-	{
-		self.point(Shape.CircleLines, m, at, radius, color, color);
-	}
-
-	concrete fn ellipse(self, m: *Transform, at: Vec2, rx: f32, ry: f32, color: Color)
-	{
-		let points: [4]Vec2 = [at, xy(ry * stretch(m), 0.0), at, at];
-		self.record(Shape.Ellipse, m, points, 1, rx, color, color);
-	}
-
-	concrete fn line(self, m: *Transform, from: Vec2, to: Vec2, thickness: f32,
-		color: Color)
-	{
-		let points: [4]Vec2 = [from, to, to, to];
-		self.record(Shape.Line, m, points, 2, thickness, color, color);
-	}
-
-	concrete fn triangle(self, m: *Transform, p: Vec2, q: Vec2, r: Vec2, color: Color)
-	{
-		let points: [4]Vec2 = [p, q, r, r];
-		self.record(Shape.Triangle, m, points, 3, 0.0, color, color);
-	}
-
-	concrete fn poly(self, m: *Transform, at: Vec2, sides: int, radius: f32, rotation: f32,
-		color: Color)
-	{
-		self.point(Shape.Poly, m, at, radius, color, color);
-	}
-
-	concrete fn text(self, m: *Transform, font: ?*Font, at: Vec2, size: f32, s: str,
-		color: Color)
-	{
-		self.point(Shape.Text, m, at, size, color, color);
-	}
-
-	concrete fn texture(self, m: *Transform, t: *Texture, at: Vec2, width: f32, tint: Color)
-	{
-		self.point(Shape.Texture, m, at, width, tint, tint);
-	}
-
-	concrete fn load_texture(self, path: str, t: *Texture) may fail
-	{
-		if path.len == 0 {
-			fail "the image does not load";
-		}
-		t.id = 0;
-		t.width = 1;
-		t.height = 1;
-	}
-
-	concrete fn unload_texture(self, t: *Texture)
-	{
-		t.id = 0;
-	}
-
-	concrete fn load_font(self, path: str, size: int, f: *Font) may fail
-	{
-		if path.len == 0 {
-			fail "the font does not load";
-		}
-		f.size = size;
-	}
-
-	concrete fn unload_font(self, f: *Font)
-	{
-		f.handle = none;
-	}
-
-	concrete fn key_pressed(self, k: Key) -> bool
-	{
-		return false;
-	}
-
-	concrete fn key_down(self, k: Key) -> bool
-	{
-		return false;
-	}
-
-	concrete fn key_released(self, k: Key) -> bool
-	{
-		return false;
-	}
-
-	concrete fn mouse(self) -> Vec2
-	{
-		return xy(0.0, 0.0);
-	}
-
-	concrete fn mouse_pressed(self, b: Mouse) -> bool
-	{
-		return false;
-	}
-
-	concrete fn mouse_down(self, b: Mouse) -> bool
-	{
-		return false;
-	}
-
-	concrete fn mouse_released(self, b: Mouse) -> bool
-	{
-		return false;
-	}
-
-	concrete fn mouse_wheel(self) -> f32
-	{
-		return 0.0;
-	}
-
-	concrete fn touch(self, i: int) -> Vec2
-	{
-		return xy(0.0, 0.0);
-	}
-
-	concrete fn gamepad_button_down(self, pad: int, b: Pad) -> bool
-	{
-		return false;
-	}
-
-	concrete fn time(self) -> f64
-	{
-		return self.drawn as f64 / 60.0;
-	}
-
-	concrete fn frame_time(self) -> f32
-	{
-		return 1.0 / 60.0;
-	}
-
-	concrete fn fps(self) -> int
-	{
-		return 60;
-	}
-
-	concrete fn set_target_fps(self, n: int)
-	{
-	}
-
-	concrete fn toggle_borderless(self)
-	{
-	}
-
-	concrete fn toggle_fullscreen(self)
-	{
-	}
-
-	concrete fn monitor_width(self) -> int
-	{
-		return MONITOR_WIDTH;
-	}
-
-	concrete fn monitor_height(self) -> int
-	{
-		return MONITOR_HEIGHT;
-	}
-
-	concrete fn screen_width(self) -> int
-	{
-		return self.width;
-	}
-
-	concrete fn screen_height(self) -> int
-	{
-		return self.height;
-	}
-}
-
-/// The pixels on the shorter side of the window of a `Recorder`, as on a
-/// monitor of 1080 lines.
-const PIXELS: f32 = 1080.0;
-
-/// The width of the monitor of a `Recorder` in screen points.
-const MONITOR_WIDTH: int = 1920;
-
-/// The height of the monitor of a `Recorder` in screen points.
-const MONITOR_HEIGHT: int = 1080;

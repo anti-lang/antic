@@ -1,6 +1,6 @@
-//! A window under `anti test`. The test names the Recorder as the display, so
-//! it runs without one, and the window closes after the frames the Recorder
-//! allows.
+//! A window under `anti test`, which opens over a recorder without a display.
+//! It runs one frame, whose calls the test reads after the loop.
+// [LIB-26]
 import anti.graphics.{xy};
 
 fn draw(f: graphics.Canvas, t: f64)
@@ -14,15 +14,16 @@ tests
 {
 	fn a_window_draws_without_a_display()
 	{
-		let r = graphics.Recorder.shared();
-		graphics.set_display(r);
-		r.frames = 3;
 		let w = graphics.open("Window") catch fatal;
+		assert(w.monitor_width() == 1920 && w.monitor_height() == 1080);
+		let frames = 0;
 		for f in w.frames() {
+			frames += 1;
 			draw(f, w.time());
 		}
-		let circles = r.count(graphics.Shape.Circle);
-		let squares = r.count(graphics.Shape.Square);
-		assert(r.drawn == 3 && circles == 1 && squares == 1);
+		let calls = graphics.recorded();
+		assert(frames == 1 && calls.len == 3);
+		assert(calls[1].shape == graphics.Shape.Circle && calls[1].size.x == 0.25);
+		assert(graphics.count(graphics.Shape.Square) == 1);
 	}
 }

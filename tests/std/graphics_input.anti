@@ -1,0 +1,253 @@
+//! The input of a window of raylib. The values of `Key`, `Mouse` and `Pad` are
+//! those of raylib. A hidden window, which the suite opens on the screen of the
+//! Mac alone, takes the events that the program plays through raylib, and each
+//! function gives the answer of its frame. No event comes from the user.
+import anti.c;
+import anti.graphics;
+import anti.io;
+import anti.lang;
+import anti.math;
+import anti.raylib as rl;
+
+// Print an f"...".
+fn line(s: lang.Format)
+{
+	io.println(s);
+}
+
+// 1 where the two values differ, else 0.
+fn apart(a: int, b: int) -> int
+{
+	if a != b {
+		return 1;
+	}
+	return 0;
+}
+
+// The values of Key in place of raylib's.
+fn key_values() -> int
+{
+	let wrong = 0;
+	wrong += apart(graphics.Key.NULL as int, rl.KeyboardKey.KEY_NULL as int);
+	wrong += apart(graphics.Key.APOSTROPHE as int, rl.KeyboardKey.KEY_APOSTROPHE as int);
+	wrong += apart(graphics.Key.COMMA as int, rl.KeyboardKey.KEY_COMMA as int);
+	wrong += apart(graphics.Key.MINUS as int, rl.KeyboardKey.KEY_MINUS as int);
+	wrong += apart(graphics.Key.PERIOD as int, rl.KeyboardKey.KEY_PERIOD as int);
+	wrong += apart(graphics.Key.SLASH as int, rl.KeyboardKey.KEY_SLASH as int);
+	wrong += apart(graphics.Key.ZERO as int, rl.KeyboardKey.KEY_ZERO as int);
+	wrong += apart(graphics.Key.ONE as int, rl.KeyboardKey.KEY_ONE as int);
+	wrong += apart(graphics.Key.TWO as int, rl.KeyboardKey.KEY_TWO as int);
+	wrong += apart(graphics.Key.THREE as int, rl.KeyboardKey.KEY_THREE as int);
+	wrong += apart(graphics.Key.FOUR as int, rl.KeyboardKey.KEY_FOUR as int);
+	wrong += apart(graphics.Key.FIVE as int, rl.KeyboardKey.KEY_FIVE as int);
+	wrong += apart(graphics.Key.SIX as int, rl.KeyboardKey.KEY_SIX as int);
+	wrong += apart(graphics.Key.SEVEN as int, rl.KeyboardKey.KEY_SEVEN as int);
+	wrong += apart(graphics.Key.EIGHT as int, rl.KeyboardKey.KEY_EIGHT as int);
+	wrong += apart(graphics.Key.NINE as int, rl.KeyboardKey.KEY_NINE as int);
+	wrong += apart(graphics.Key.SEMICOLON as int, rl.KeyboardKey.KEY_SEMICOLON as int);
+	wrong += apart(graphics.Key.EQUAL as int, rl.KeyboardKey.KEY_EQUAL as int);
+	wrong += apart(graphics.Key.A as int, rl.KeyboardKey.KEY_A as int);
+	wrong += apart(graphics.Key.B as int, rl.KeyboardKey.KEY_B as int);
+	wrong += apart(graphics.Key.C as int, rl.KeyboardKey.KEY_C as int);
+	wrong += apart(graphics.Key.D as int, rl.KeyboardKey.KEY_D as int);
+	wrong += apart(graphics.Key.E as int, rl.KeyboardKey.KEY_E as int);
+	wrong += apart(graphics.Key.F as int, rl.KeyboardKey.KEY_F as int);
+	wrong += apart(graphics.Key.G as int, rl.KeyboardKey.KEY_G as int);
+	wrong += apart(graphics.Key.H as int, rl.KeyboardKey.KEY_H as int);
+	wrong += apart(graphics.Key.I as int, rl.KeyboardKey.KEY_I as int);
+	wrong += apart(graphics.Key.J as int, rl.KeyboardKey.KEY_J as int);
+	wrong += apart(graphics.Key.K as int, rl.KeyboardKey.KEY_K as int);
+	wrong += apart(graphics.Key.L as int, rl.KeyboardKey.KEY_L as int);
+	wrong += apart(graphics.Key.M as int, rl.KeyboardKey.KEY_M as int);
+	wrong += apart(graphics.Key.N as int, rl.KeyboardKey.KEY_N as int);
+	wrong += apart(graphics.Key.O as int, rl.KeyboardKey.KEY_O as int);
+	wrong += apart(graphics.Key.P as int, rl.KeyboardKey.KEY_P as int);
+	wrong += apart(graphics.Key.Q as int, rl.KeyboardKey.KEY_Q as int);
+	wrong += apart(graphics.Key.R as int, rl.KeyboardKey.KEY_R as int);
+	wrong += apart(graphics.Key.S as int, rl.KeyboardKey.KEY_S as int);
+	wrong += apart(graphics.Key.T as int, rl.KeyboardKey.KEY_T as int);
+	wrong += apart(graphics.Key.U as int, rl.KeyboardKey.KEY_U as int);
+	wrong += apart(graphics.Key.V as int, rl.KeyboardKey.KEY_V as int);
+	wrong += apart(graphics.Key.W as int, rl.KeyboardKey.KEY_W as int);
+	wrong += apart(graphics.Key.X as int, rl.KeyboardKey.KEY_X as int);
+	wrong += apart(graphics.Key.Y as int, rl.KeyboardKey.KEY_Y as int);
+	wrong += apart(graphics.Key.Z as int, rl.KeyboardKey.KEY_Z as int);
+	wrong += apart(graphics.Key.LEFT_BRACKET as int, rl.KeyboardKey.KEY_LEFT_BRACKET as int);
+	wrong += apart(graphics.Key.BACKSLASH as int, rl.KeyboardKey.KEY_BACKSLASH as int);
+	wrong += apart(graphics.Key.RIGHT_BRACKET as int, rl.KeyboardKey.KEY_RIGHT_BRACKET as int);
+	wrong += apart(graphics.Key.GRAVE as int, rl.KeyboardKey.KEY_GRAVE as int);
+	wrong += apart(graphics.Key.SPACE as int, rl.KeyboardKey.KEY_SPACE as int);
+	wrong += apart(graphics.Key.ESCAPE as int, rl.KeyboardKey.KEY_ESCAPE as int);
+	wrong += apart(graphics.Key.ENTER as int, rl.KeyboardKey.KEY_ENTER as int);
+	wrong += apart(graphics.Key.TAB as int, rl.KeyboardKey.KEY_TAB as int);
+	wrong += apart(graphics.Key.BACKSPACE as int, rl.KeyboardKey.KEY_BACKSPACE as int);
+	wrong += apart(graphics.Key.INSERT as int, rl.KeyboardKey.KEY_INSERT as int);
+	wrong += apart(graphics.Key.DELETE as int, rl.KeyboardKey.KEY_DELETE as int);
+	wrong += apart(graphics.Key.RIGHT as int, rl.KeyboardKey.KEY_RIGHT as int);
+	wrong += apart(graphics.Key.LEFT as int, rl.KeyboardKey.KEY_LEFT as int);
+	wrong += apart(graphics.Key.DOWN as int, rl.KeyboardKey.KEY_DOWN as int);
+	wrong += apart(graphics.Key.UP as int, rl.KeyboardKey.KEY_UP as int);
+	wrong += apart(graphics.Key.PAGE_UP as int, rl.KeyboardKey.KEY_PAGE_UP as int);
+	wrong += apart(graphics.Key.PAGE_DOWN as int, rl.KeyboardKey.KEY_PAGE_DOWN as int);
+	wrong += apart(graphics.Key.HOME as int, rl.KeyboardKey.KEY_HOME as int);
+	wrong += apart(graphics.Key.END as int, rl.KeyboardKey.KEY_END as int);
+	wrong += apart(graphics.Key.CAPS_LOCK as int, rl.KeyboardKey.KEY_CAPS_LOCK as int);
+	wrong += apart(graphics.Key.SCROLL_LOCK as int, rl.KeyboardKey.KEY_SCROLL_LOCK as int);
+	wrong += apart(graphics.Key.NUM_LOCK as int, rl.KeyboardKey.KEY_NUM_LOCK as int);
+	wrong += apart(graphics.Key.PRINT_SCREEN as int, rl.KeyboardKey.KEY_PRINT_SCREEN as int);
+	wrong += apart(graphics.Key.PAUSE as int, rl.KeyboardKey.KEY_PAUSE as int);
+	wrong += apart(graphics.Key.F1 as int, rl.KeyboardKey.KEY_F1 as int);
+	wrong += apart(graphics.Key.F2 as int, rl.KeyboardKey.KEY_F2 as int);
+	wrong += apart(graphics.Key.F3 as int, rl.KeyboardKey.KEY_F3 as int);
+	wrong += apart(graphics.Key.F4 as int, rl.KeyboardKey.KEY_F4 as int);
+	wrong += apart(graphics.Key.F5 as int, rl.KeyboardKey.KEY_F5 as int);
+	wrong += apart(graphics.Key.F6 as int, rl.KeyboardKey.KEY_F6 as int);
+	wrong += apart(graphics.Key.F7 as int, rl.KeyboardKey.KEY_F7 as int);
+	wrong += apart(graphics.Key.F8 as int, rl.KeyboardKey.KEY_F8 as int);
+	wrong += apart(graphics.Key.F9 as int, rl.KeyboardKey.KEY_F9 as int);
+	wrong += apart(graphics.Key.F10 as int, rl.KeyboardKey.KEY_F10 as int);
+	wrong += apart(graphics.Key.F11 as int, rl.KeyboardKey.KEY_F11 as int);
+	wrong += apart(graphics.Key.F12 as int, rl.KeyboardKey.KEY_F12 as int);
+	wrong += apart(graphics.Key.LEFT_SHIFT as int, rl.KeyboardKey.KEY_LEFT_SHIFT as int);
+	wrong += apart(graphics.Key.LEFT_CONTROL as int, rl.KeyboardKey.KEY_LEFT_CONTROL as int);
+	wrong += apart(graphics.Key.LEFT_ALT as int, rl.KeyboardKey.KEY_LEFT_ALT as int);
+	wrong += apart(graphics.Key.LEFT_SUPER as int, rl.KeyboardKey.KEY_LEFT_SUPER as int);
+	wrong += apart(graphics.Key.RIGHT_SHIFT as int, rl.KeyboardKey.KEY_RIGHT_SHIFT as int);
+	wrong += apart(graphics.Key.RIGHT_CONTROL as int, rl.KeyboardKey.KEY_RIGHT_CONTROL as int);
+	wrong += apart(graphics.Key.RIGHT_ALT as int, rl.KeyboardKey.KEY_RIGHT_ALT as int);
+	wrong += apart(graphics.Key.RIGHT_SUPER as int, rl.KeyboardKey.KEY_RIGHT_SUPER as int);
+	wrong += apart(graphics.Key.KB_MENU as int, rl.KeyboardKey.KEY_KB_MENU as int);
+	wrong += apart(graphics.Key.KP_0 as int, rl.KeyboardKey.KEY_KP_0 as int);
+	wrong += apart(graphics.Key.KP_1 as int, rl.KeyboardKey.KEY_KP_1 as int);
+	wrong += apart(graphics.Key.KP_2 as int, rl.KeyboardKey.KEY_KP_2 as int);
+	wrong += apart(graphics.Key.KP_3 as int, rl.KeyboardKey.KEY_KP_3 as int);
+	wrong += apart(graphics.Key.KP_4 as int, rl.KeyboardKey.KEY_KP_4 as int);
+	wrong += apart(graphics.Key.KP_5 as int, rl.KeyboardKey.KEY_KP_5 as int);
+	wrong += apart(graphics.Key.KP_6 as int, rl.KeyboardKey.KEY_KP_6 as int);
+	wrong += apart(graphics.Key.KP_7 as int, rl.KeyboardKey.KEY_KP_7 as int);
+	wrong += apart(graphics.Key.KP_8 as int, rl.KeyboardKey.KEY_KP_8 as int);
+	wrong += apart(graphics.Key.KP_9 as int, rl.KeyboardKey.KEY_KP_9 as int);
+	wrong += apart(graphics.Key.KP_DECIMAL as int, rl.KeyboardKey.KEY_KP_DECIMAL as int);
+	wrong += apart(graphics.Key.KP_DIVIDE as int, rl.KeyboardKey.KEY_KP_DIVIDE as int);
+	wrong += apart(graphics.Key.KP_MULTIPLY as int, rl.KeyboardKey.KEY_KP_MULTIPLY as int);
+	wrong += apart(graphics.Key.KP_SUBTRACT as int, rl.KeyboardKey.KEY_KP_SUBTRACT as int);
+	wrong += apart(graphics.Key.KP_ADD as int, rl.KeyboardKey.KEY_KP_ADD as int);
+	wrong += apart(graphics.Key.KP_ENTER as int, rl.KeyboardKey.KEY_KP_ENTER as int);
+	wrong += apart(graphics.Key.KP_EQUAL as int, rl.KeyboardKey.KEY_KP_EQUAL as int);
+	wrong += apart(graphics.Key.BACK as int, rl.KeyboardKey.KEY_BACK as int);
+	wrong += apart(graphics.Key.MENU as int, rl.KeyboardKey.KEY_MENU as int);
+	wrong += apart(graphics.Key.VOLUME_UP as int, rl.KeyboardKey.KEY_VOLUME_UP as int);
+	wrong += apart(graphics.Key.VOLUME_DOWN as int, rl.KeyboardKey.KEY_VOLUME_DOWN as int);
+	return wrong;
+}
+
+// The values of Mouse in place of raylib's.
+fn mouse_values() -> int
+{
+	let wrong = 0;
+	wrong += apart(graphics.Mouse.LEFT as int, rl.MouseButton.MOUSE_BUTTON_LEFT as int);
+	wrong += apart(graphics.Mouse.RIGHT as int, rl.MouseButton.MOUSE_BUTTON_RIGHT as int);
+	wrong += apart(graphics.Mouse.MIDDLE as int, rl.MouseButton.MOUSE_BUTTON_MIDDLE as int);
+	wrong += apart(graphics.Mouse.SIDE as int, rl.MouseButton.MOUSE_BUTTON_SIDE as int);
+	wrong += apart(graphics.Mouse.EXTRA as int, rl.MouseButton.MOUSE_BUTTON_EXTRA as int);
+	wrong += apart(graphics.Mouse.FORWARD as int, rl.MouseButton.MOUSE_BUTTON_FORWARD as int);
+	wrong += apart(graphics.Mouse.BACK as int, rl.MouseButton.MOUSE_BUTTON_BACK as int);
+	return wrong;
+}
+
+// The values of Pad in place of raylib's.
+fn pad_values() -> int
+{
+	let wrong = 0;
+	wrong += apart(graphics.Pad.UNKNOWN as int, rl.GamepadButton.GAMEPAD_BUTTON_UNKNOWN as int);
+	wrong += apart(graphics.Pad.LEFT_FACE_UP as int, rl.GamepadButton.GAMEPAD_BUTTON_LEFT_FACE_UP as int);
+	wrong += apart(graphics.Pad.LEFT_FACE_RIGHT as int, rl.GamepadButton.GAMEPAD_BUTTON_LEFT_FACE_RIGHT as int);
+	wrong += apart(graphics.Pad.LEFT_FACE_DOWN as int, rl.GamepadButton.GAMEPAD_BUTTON_LEFT_FACE_DOWN as int);
+	wrong += apart(graphics.Pad.LEFT_FACE_LEFT as int, rl.GamepadButton.GAMEPAD_BUTTON_LEFT_FACE_LEFT as int);
+	wrong += apart(graphics.Pad.RIGHT_FACE_UP as int, rl.GamepadButton.GAMEPAD_BUTTON_RIGHT_FACE_UP as int);
+	wrong += apart(graphics.Pad.RIGHT_FACE_RIGHT as int, rl.GamepadButton.GAMEPAD_BUTTON_RIGHT_FACE_RIGHT as int);
+	wrong += apart(graphics.Pad.RIGHT_FACE_DOWN as int, rl.GamepadButton.GAMEPAD_BUTTON_RIGHT_FACE_DOWN as int);
+	wrong += apart(graphics.Pad.RIGHT_FACE_LEFT as int, rl.GamepadButton.GAMEPAD_BUTTON_RIGHT_FACE_LEFT as int);
+	wrong += apart(graphics.Pad.LEFT_TRIGGER_1 as int, rl.GamepadButton.GAMEPAD_BUTTON_LEFT_TRIGGER_1 as int);
+	wrong += apart(graphics.Pad.LEFT_TRIGGER_2 as int, rl.GamepadButton.GAMEPAD_BUTTON_LEFT_TRIGGER_2 as int);
+	wrong += apart(graphics.Pad.RIGHT_TRIGGER_1 as int, rl.GamepadButton.GAMEPAD_BUTTON_RIGHT_TRIGGER_1 as int);
+	wrong += apart(graphics.Pad.RIGHT_TRIGGER_2 as int, rl.GamepadButton.GAMEPAD_BUTTON_RIGHT_TRIGGER_2 as int);
+	wrong += apart(graphics.Pad.MIDDLE_LEFT as int, rl.GamepadButton.GAMEPAD_BUTTON_MIDDLE_LEFT as int);
+	wrong += apart(graphics.Pad.MIDDLE as int, rl.GamepadButton.GAMEPAD_BUTTON_MIDDLE as int);
+	wrong += apart(graphics.Pad.MIDDLE_RIGHT as int, rl.GamepadButton.GAMEPAD_BUTTON_MIDDLE_RIGHT as int);
+	wrong += apart(graphics.Pad.LEFT_THUMB as int, rl.GamepadButton.GAMEPAD_BUTTON_LEFT_THUMB as int);
+	wrong += apart(graphics.Pad.RIGHT_THUMB as int, rl.GamepadButton.GAMEPAD_BUTTON_RIGHT_THUMB as int);
+	return wrong;
+}
+
+// Play the event `kind` of raylib with its parameters.
+fn play(kind: int, a: int, b: int)
+{
+	rl.PlayAutomationEvent(rl.AutomationEvent {
+		frame: 0,
+			type: kind as c.uint,
+			params: [a as c.int, b as c.int, 0, 0],
+	});
+}
+
+// The events of raylib by the numbers of `AutomationEventType` in its rcore.c.
+const KEY_UP: int = 1;
+const KEY_DOWN: int = 2;
+const BUTTON_UP: int = 5;
+const BUTTON_DOWN: int = 6;
+const POSITION: int = 7;
+const WHEEL: int = 8;
+const PAD_CONNECT: int = 9;
+const PAD_DOWN: int = 12;
+
+fn near(p: graphics.Vec2, x: f32, y: f32) -> bool
+{
+	return math.abs(p.x - x) < 0.01 && math.abs(p.y - y) < 0.01;
+}
+
+fn state(when: str, w: *graphics.Window)
+{
+	line(f"{when}: key pressed {w.key_pressed(graphics.Key.F)}, down {w.key_down(graphics.Key.F)}, released {w.key_released(graphics.Key.F)}");
+	line(f"  button pressed {w.mouse_pressed(graphics.Mouse.RIGHT)}, down {w.mouse_down(graphics.Mouse.RIGHT)}, wheel {w.mouse_wheel()}");
+}
+
+fn main() -> int
+{
+	line(f"values apart from raylib's: {key_values()} keys, {mouse_values()} buttons of the mouse, {pad_values()} of a gamepad");
+	rl.SetTraceLogLevel(rl.TraceLogLevel.LOG_ERROR as c.int);
+	rl.SetConfigFlags(rl.ConfigFlags.FLAG_WINDOW_HIDDEN as c.uint);
+	let w = graphics.Window { width: 800, height: 400 };
+	w.start("Input") catch fatal;
+	let n = 0;
+	let before = w.time();
+	for f in w.frames() {
+		n += 1;
+		f.clear(graphics.BLACK);
+		if n == 1 {
+			state("before", &w);
+			play(KEY_DOWN, graphics.Key.F as int, 0);
+			play(BUTTON_DOWN, graphics.Mouse.RIGHT as int, 0);
+			play(WHEEL, 0, 2);
+			state("down", &w);
+			play(POSITION, 400, 200);
+			line(f"  the middle of the window: {near(w.mouse(), 0.5, 0.5)}");
+			play(POSITION, 200, 0);
+			line(f"  the corner of the square: {near(w.mouse(), 0.0, 0.0)}");
+			play(POSITION, 800, 400);
+			line(f"  the corner of the window: {near(w.mouse(), 1.5, 1.0)}");
+			line(f"  gamepad: {w.gamepad_button_down(0, graphics.Pad.A)}");
+			play(PAD_CONNECT, 0, 0);
+			play(PAD_DOWN, 0, graphics.Pad.A as int);
+			line(f"  gamepad with A down: {w.gamepad_button_down(0, graphics.Pad.A)}, B: {w.gamepad_button_down(0, graphics.Pad.B)}");
+		} else if n == 2 {
+			state("the frame after", &w);
+			play(KEY_UP, graphics.Key.F as int, 0);
+			play(BUTTON_UP, graphics.Mouse.RIGHT as int, 0);
+			state("up", &w);
+		} else {
+			line(f"the clock moves: {w.time() > before && w.frame_time() > 0.0}");
+			break;
+		}
+	}
+	return 0;
+}

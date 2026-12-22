@@ -1,8 +1,9 @@
-//! The frames of the swaying Pythagoras tree over the Recorder of
+//! The frames of the swaying Pythagoras tree over the recorder of
 //! anti.graphics, for the measurement of one NaN on every target in
 //! docs/notes/math.md. It is main.anti of pythagoras-tree at 204489d, the copy
-//! in build/pythagoras-tree, with 6000 frames and a printed sum. It needs the
-//! library files of tree.geometry and tree.tuning of that copy under -I.
+//! in build/pythagoras-tree, with 6000 rounds in one frame and a printed sum.
+//! It needs the library files of tree.geometry and tree.tuning of that copy
+//! under -I.
 
 import anti.c;
 import anti.graphics.{xy};
@@ -10,6 +11,7 @@ import tree.geometry;
 import tree.tuning;
 
 extern fn printf(format: ?*byte, ...) -> c.int;
+extern fn anti_rt_test_running(name: ?*byte, length: int);
 
 // PERF DECISION: the frame allocates nothing. The buffer of squares and the
 // colours of every level are made once before the loop, and a frame rewrites
@@ -65,47 +67,47 @@ fn main() -> int
 	let glow = color(tuning.GREEN, tuning.GLOW_ALPHA);
 	let clear = color(tuning.GREEN, 0);
 
-	let r = graphics.Recorder.shared();
-	graphics.set_display(r);
-	r.frames = 6000;
+	// A window opens over the recorder while a test is named.
+	let name = "pythagoras_frames";
+	anti_rt_test_running(name.ptr, name.len);
 	let total: f64 = 0.0;
-	let w = graphics.open("Pythagoras tree") catch e {
-		e.fatal();
-	};
+	let w = graphics.open("Pythagoras tree") catch fatal;
 	w.set_target_fps(60);
 
 	let shown = graphics.Rect { x: 0.0, y: 0.0, width: 0.0, height: 0.0 };
 	let layout = geometry.fit(1.0, 1.0);
 	for f in w.frames() {
-		if w.key_pressed(graphics.Key.F) {
-			w.toggle_borderless();
-		}
-		if f.bounds.width != shown.width || f.bounds.height != shown.height {
-			shown = f.bounds;
-			layout = geometry.fit(shown.width, shown.height);
-		}
-
-		let t = w.time() as f32;
-		for k in 0..tuning.LEVELS {
-			angles[k] = geometry.sway(k, t);
-		}
-		let n = geometry.grow(squares[0..tuning.SQUARES], angles[0..tuning.LEVELS],
-			layout.base, layout.trunk);
-
-		f.rect_gradient_v(f.bounds, sky_top, sky_bottom);
-		let c = f.move(f.bounds.x, f.bounds.y);
-		c.circle_gradient(v(layout.glow), layout.glow_radius, glow, clear);
-		let outline = tuning.OUTLINE_WIDTH * f.pixel;
-		for i in 0..n {
-			let depth = squares[i].depth;
-			let edge: f32 = 0.0;
-			if depth < tuning.OUTLINED {
-				edge = outline;
+		for round in 0..6000 {
+			if w.key_pressed(graphics.Key.F) {
+				w.toggle_borderless();
 			}
-			draw(c, &squares[i], fills[depth], edges[depth], edge);
-			total = total + squares[i].c.x as f64 + squares[i].c.y as f64;
+			if f.bounds.width != shown.width || f.bounds.height != shown.height {
+				shown = f.bounds;
+				layout = geometry.fit(shown.width, shown.height);
+			}
+
+			let t = (round + 1) as f32 / 60.0;
+			for k in 0..tuning.LEVELS {
+				angles[k] = geometry.sway(k, t);
+			}
+			let n = geometry.grow(squares[0..tuning.SQUARES], angles[0..tuning.LEVELS],
+				layout.base, layout.trunk);
+
+			f.rect_gradient_v(f.bounds, sky_top, sky_bottom);
+			let c = f.move(f.bounds.x, f.bounds.y);
+			c.circle_gradient(v(layout.glow), layout.glow_radius, glow, clear);
+			let outline = tuning.OUTLINE_WIDTH * f.pixel;
+			for i in 0..n {
+				let depth = squares[i].depth;
+				let edge: f32 = 0.0;
+				if depth < tuning.OUTLINED {
+					edge = outline;
+				}
+				draw(c, &squares[i], fills[depth], edges[depth], edge);
+				total = total + squares[i].c.x as f64 + squares[i].c.y as f64;
+			}
 		}
 	}
-	printf("%lld %.3f\n".ptr, r.count(graphics.Shape.Triangle), total);
+	printf("%lld %.3f\n".ptr, graphics.count(graphics.Shape.Triangle), total);
 	return 0;
 }

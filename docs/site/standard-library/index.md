@@ -25,7 +25,7 @@ The names of size and presence follow decision 11 of "Decisions of 2026-10-11" i
 
 The path `anti.rt` is the C runtime, which no compilation may define, and holds no module of Anti.
 
-Two modules hold an abstract class that a program can implement: `anti.mem.Allocator` with `LibcAllocator`, and `anti.graphics.Display` with `RaylibDisplay`. The runtime takes its options from the command line alone.
+The module `anti.mem` holds an abstract class that a program can implement, `Allocator`, with `LibcAllocator`. The runtime takes its options from the command line alone.
 
 The module `anti.regex` holds the failures of a pattern, `Error` with `BadPattern`, `TooExpensive` and `MissingGroup` below it, and `compile`, which `Regex.compile(text)` calls. A module that writes a pattern literal or `Regex.compile` imports it. The compiler declares `Regex` in `anti.lang`, and a program that holds `anti.regex` links PCRE2 and the glue `anti_rt_regex` from `lib/<target>/` of the runtime archive. It holds the functions that the methods of `str` with a pattern call, `matches`, `find_all`, `replace` and `split`, and `group` and `took_part` of a match. `find_all` gives a `Matches` and `split` a `Pieces`, the iterators a `for` walks. The methods of `[]byte` call the functions whose names start with `bytes_`, which take a `ByteRegex` and give a `ByteMatch`, a `ByteMatches` or a `BytePieces`. `compile_bytes` is what `ByteRegex.compile(text)` calls. `patch` of `[]byte` calls `patch`, `patch_literal`, `patch_fixed`, `patch_bytes` or `patch_bytes_fixed`, which fail with `LengthMismatch` where a failure is possible. `s.to_bytes()` and `data.to_text()` call `to_bytes` and `to_text` of `anti.text`, which copy.
 

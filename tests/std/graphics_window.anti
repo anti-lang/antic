@@ -1,11 +1,22 @@
-//! The size of a window over the Recorder, which `graphics.set_display` names.
-//! The monitor of the recorder holds 1920 by 1080 screen points. A window opens
-//! at the size its fields ask for within the monitor, or at two thirds of it on
-//! an axis that asks for none, and the frames take its shape. The monitor
-//! answers before the window opens, and the window has no size until then.
+//! The size of a window under `anti test`, whose monitor holds 1920 by 1080
+//! screen points. A window opens at the size its fields ask for within the
+//! monitor, or at two thirds of it on an axis that asks for none, and the
+//! frames take its shape. The monitor answers before the window opens, and the
+//! window has no size until then. The program has one window at a time.
+// [LIB-19]
 import anti.graphics;
 import anti.io;
 import anti.lang;
+
+extern fn anti_rt_test_running(name: ?*byte, length: int);
+
+// `anti test` names a test to the runtime this way, and a window then opens
+// over the recorder.
+fn under_test()
+{
+	let name = "graphics";
+	anti_rt_test_running(name.ptr, name.len);
+}
 
 // Print an f"...".
 fn line(s: lang.Format)
@@ -13,12 +24,11 @@ fn line(s: lang.Format)
 	io.println(s);
 }
 
-// Open `w`, draw one frame and print the sizes it reports.
-fn show(label: str, w: *graphics.Window)
+// Open `window`, draw one frame and print the sizes it reports.
+fn show(label: str, window: graphics.Window)
 {
-	w.start(label) catch e {
-		e.fatal();
-	};
+	let w = window;
+	w.start(label) catch fatal;
 	for f in w.frames() {
 		let b = f.bounds;
 		line(f"{label}: window {w.screen_width()} by {w.screen_height()}, bounds {b.x} {b.y} {b.width} {b.height}");
@@ -30,9 +40,7 @@ fn half()
 	let w = graphics.Window { };
 	w.width = w.monitor_width() / 2;
 	w.height = w.monitor_height() / 2;
-	w.start("Half") catch e {
-		e.fatal();
-	};
+	w.start("Half") catch fatal;
 	for f in w.frames() {
 		f.clear(graphics.RAYWHITE);
 	}
@@ -45,48 +53,61 @@ fn before()
 	w.close();
 }
 
-fn square()
+// A copy names the same window, and the program has one.
+fn one_window()
 {
-	let w = graphics.Window { width: 800, height: 800 };
-	show("square", &w);
+	let w = graphics.open("One") catch fatal;
+	let copy = w;
+	line(f"a copy: window {copy.screen_width()} by {copy.screen_height()}, monitor {copy.monitor_width()} by {copy.monitor_height()}");
+	graphics.open("Two") catch e {
+		line(f"a second window: {e.message}");
+		yield graphics.Window { };
+	};
+	w.start("Again") catch e {
+		line(f"the same window again: {e.message}");
+	};
+	copy.close();
+	w.start("Later") catch fatal;
+	line(f"started after it closed: window {w.screen_width()} by {w.screen_height()}");
+	w.close();
 }
 
-fn two_thirds()
+// A loop left by `break` keeps the window. The recorder has run its one frame
+// then, so the next loop closes the window. One that closes in a frame ends the
+// loop.
+fn loops()
 {
-	let w = graphics.Window { };
-	show("default", &w);
-}
-
-fn wide()
-{
-	let w = graphics.Window { width: 800 };
-	show("width alone", &w);
-}
-
-fn large()
-{
-	let w = graphics.Window { width: 4000, height: 3000 };
-	show("larger than the monitor", &w);
-}
-
-fn maximized()
-{
-	let w = graphics.Window { maximized: true, width: 800, height: 800 };
-	show("maximized", &w);
+	let w = graphics.open("Loops") catch fatal;
+	for f in w.frames() {
+		f.clear(graphics.RED);
+		break;
+	}
+	line(f"after a break: window {w.screen_width()} by {w.screen_height()}, {graphics.count(graphics.Shape.Clear)} clear");
+	for f in w.frames() {
+		io.println("a second frame");
+	}
+	let other = graphics.open("Close") catch fatal;
+	for f in other.frames() {
+		other.close();
+	}
+	io.println("closed in a frame");
 }
 
 fn main() -> int
 {
-	let r = graphics.Recorder.shared();
-	graphics.set_display(r);
+	under_test();
 	before();
 	half();
-	line(f"half: the recorder keeps {r.width} by {r.height} and {r.count(graphics.Shape.Clear)} clear");
-	square();
-	two_thirds();
-	wide();
-	large();
-	maximized();
-	line(f"the recorder keeps {r.width} by {r.height} and the aspect {r.aspect}");
+	line(f"half: {graphics.count(graphics.Shape.Clear)} clear");
+	show("square", graphics.Window { width: 800, height: 800 });
+	show("portrait", graphics.Window { width: 400, height: 800 });
+	show("default", graphics.Window { });
+	show("width alone", graphics.Window { width: 800, height: -1 });
+	show("larger than the monitor", graphics.Window { width: 4000, height: 3000 });
+	show("maximized", graphics.Window { maximized: true, width: 800, height: 800 });
+	show("fullscreen", graphics.Window { fullscreen: true });
+	show("borderless", graphics.Window { borderless: true });
+	one_window();
+	loops();
 	return 0;
 }

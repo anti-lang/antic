@@ -9,7 +9,8 @@ const BASE_ANGLE: f32 = 45.0;
 
 fn branch(c: graphics.Canvas, level: int, a: f32)
 {
-	c.square(graphics.lerp(PINK, LIME, level as f32 / LEVELS as f32));
+	let pink = PINK;
+	c.square(pink.lerp(LIME, level as f32 / LEVELS as f32));
 	if level == LEVELS { return; }
 	let r = a * math.DEG2RAD;
 	let left = c.turn(-a).scale(math.cos(r)).move(0.0, -1.0);
@@ -22,9 +23,11 @@ tests
 {
 	fn the_tree_draws_every_square()
 	{
-		let r = graphics.Recorder { aspect: 16.0 / 9.0 };
-		branch(r.canvas(), 0, BASE_ANGLE);
-		let squares = r.count(graphics.Shape.Square);
+		let w = graphics.open("Tree") catch fatal;
+		for f in w.frames() {
+			branch(f, 0, BASE_ANGLE);
+		}
+		let squares = graphics.count(graphics.Shape.Square);
 		assert(squares == SQUARES);
 	}
 }

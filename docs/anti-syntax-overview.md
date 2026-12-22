@@ -1644,25 +1644,22 @@ The 17 modules, with their public items and the functions among them that may fa
 | `anti.mem` | `Allocator`, `LibcAllocator`, `ArenaAllocator` | |
 | `anti.raylib` | every function, struct, enum and constant of `raylib.h`, `rlgl.h`, `raymath.h` and `rcamera.h` of raylib 6.0, one module in which raymath and rcamera take the types of raylib, which `anti bind --clang` writes during the build. A program that imports it links raylib, miniaudio and the system libraries of raylib with no option | |
 | `anti.math` | `sin`, `cos`, `tan`, `asin`, `acos`, `atan`, `atan2`, `sinh`, `cosh`, `tanh`, `sqrt`, `cbrt`, `pow`, `exp`, `exp2`, `log`, `log2`, `log10`, `hypot`, `floor`, `ceil`, `round`, `trunc`, `fmod`, `abs`, `min`, `max`, `copysign`, `is_nan`, `is_inf`, `clamp`, `lerp`, `normalize`, `remap`, `wrap`, `PI`, `TAU`, `E`, `DEG2RAD`, `RAD2DEG`, `PI_F64`, `TAU_F64`, `E_F64`, `DEG2RAD_F64`, `RAD2DEG_F64` | |
-| `anti.graphics` | `open`, `Window`, `Frames`, `Canvas`, `Say`, `Texture`, `Font`, `Display`, `RaylibDisplay`, `Recorder`, `Call`, `Shape`, `Vec2`, `xy`, `Rect`, `Transform`, `apply`, `stretch`, `Color`, `hex`, `hsv`, `fade`, `lerp`, `brightness`, the named colours of raylib, `Key`, `Mouse`, `Pad`, `NoDisplay`, `NotMainThread` | `open`, `Window.start`, `Texture.load`, `Font.load` |
+| `anti.graphics` | `open`, `Window`, `Frames`, `Canvas`, `Texture`, `Font`, `recorded`, `count`, `Call`, `Shape`, `Vec2`, `xy`, `Rect`, `Color`, `hex`, `hsv`, the named colours of raylib, `Key`, `Mouse`, `Pad`, `NoDisplay`, `NotMainThread` | `open`, `Window.start`, `Texture.load`, `Font.load` |
 | `anti.regex` | `Error`, `BadPattern`, `TooExpensive`, `MissingGroup`, `LengthMismatch`, `compile`, `compile_bytes`, `Cursor`, `Matches`, `Pieces`, `ByteMatches`, `BytePieces`, and the functions behind the methods of `str` and `[]byte` | `compile`, `compile_bytes`, and a method with a compiled pattern |
 
 `anti.math` gives the functions of the C library, the scalar helpers of raymath and the constants `PI`, `TAU`, `E`, `DEG2RAD` and `RAD2DEG` in `f32`, with `PI_F64` and the four others of its kind in `f64`. Each function has one generic name over the constraint `Float` of `anti.lang`, which `f32` and `f64` meet, so `math.sin(a)` takes the type of `a`. A domain error gives NaN, and no function fails. Every function gives the result of the libm of musl, which the runtime carries for all six targets, so every target gives the same bits. A program that links it names musl in its notice. Every target gives one NaN, with the same bits on all six. Every place where a program can see the bits of a float, memory, a union, C, `hash` and `copysign`, gets the canonical NaN `0x7fc00000` or `0x7ff8000000000000`. A call through a function value of two words takes it where the context is `none`, since a closure, whose context is not, never reaches C.
 
-`anti.graphics` draws in units of the largest square that fits the window, over raylib, with no raylib type in a `pub` signature. `graphics.open` opens the window, `for f in w.frames()` draws one frame per turn and closes the window at its end, `w.close()` closes it after a `break`, and `f.move`, `f.turn` and `f.scale` give a canvas of its own. `Display` is the abstract class behind it, with `RaylibDisplay` as the one a program draws on and `Recorder` for tests without a display, which `graphics.set_display(graphics.Recorder.shared())` selects. A frame allocates nothing, and `open` refuses any thread but the main one. `graphics.Window { width, height }` asks for the size of the window in screen points, and `w.monitor_width()`, `w.monitor_height()`, `w.screen_width()` and `w.screen_height()` give the sizes of the monitor and of the window in points, the monitor before the window opens as well. A flag of the window changed after such a query makes `w.start(title)` fail with a text that names the field.
+`anti.graphics` draws in units of the largest square that fits the window, over raylib, with no raylib type in a `pub` signature. `graphics.open` opens the window, `for f in w.frames()` draws one frame per turn and closes the window at its end, `w.close()` closes it after a `break`, and `f.move`, `f.turn` and `f.scale` give a canvas of its own. `f.text` takes an `f"..."` or a `str`. A window, a texture and a font are handles. Under `anti test` a window opens over a recorder and not on the screen, `graphics.recorded()` gives the calls of its one frame, and `graphics.count(shape)` counts one kind. A frame allocates nothing, and `open` refuses any thread but the main one. `graphics.Window { width, height }` asks for the size of the window in screen points, and `w.monitor_width()`, `w.monitor_height()`, `w.screen_width()` and `w.screen_height()` give the sizes of the monitor and of the window in points, the monitor before the window opens as well. A flag of the window changed after such a query makes `w.start(title)` fail with a text that names the field.
 
 ```anti
 import anti.graphics.{LIME, PINK, xy};
 
-let w = graphics.open("Hello") catch e {
-	e.fatal();
-};
+let w = graphics.open("Hello") catch fatal;
 for f in w.frames() {
 	f.clear(graphics.RAYWHITE);
 	f.circle(xy(0.5, 0.5), 0.25, PINK);
 	f.move(0.5, 0.5).turn(45.0).scale(0.1).square(LIME);
-	f.text(xy(0.0, 0.0), 0.05, w.say().add("t = ").add_float(w.time() as f32).text(),
-		graphics.DARKGRAY);
+	f.text(xy(0.0, 0.0), 0.05, f"t = {w.time():.2f}", graphics.DARKGRAY);
 }
 ```
 

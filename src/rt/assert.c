@@ -106,6 +106,16 @@ void anti_rt_test_running(const unsigned char *name, int64_t length)
     anti_rt_lock_release(ANTI_RT_LOCK_TEST);
 }
 
+int anti_rt_test_is_running(void)
+{
+    int running;
+
+    anti_rt_lock_hold(ANTI_RT_LOCK_TEST);
+    running = running_name != NULL;
+    anti_rt_lock_release(ANTI_RT_LOCK_TEST);
+    return running;
+}
+
 /* DESIGN: the compiler builds the text of a failed assertion, and it
    lives in the read-only data of the module. This routine prints that
    one string and ends the program. A release build removes every call

@@ -275,8 +275,8 @@ Rosetta.
 | `pythagoras_geometry` | 1.10 | 1.22 | 1.10 | 1.22 |
 | `pythagoras_frames` | 1.04 | none | 1.04 | none |
 
-`pythagoras_frames` names the Recorder with `graphics.set_display`, so it
-opens no window.
+`pythagoras_frames` names a test to the runtime, as `anti test` does, so its
+window opens over the recorder and not on the screen.
 
 ## How it is built
 

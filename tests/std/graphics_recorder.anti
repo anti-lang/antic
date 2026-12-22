@@ -1,57 +1,47 @@
-//! A window over the Recorder, which `graphics.set_display` names. The window
-//! runs the frames the recorder allows, each frame starts the record afresh,
+//! A window under `anti test`, which opens over a recorder. It runs one frame,
 //! and every shape lands in the record in units of the square of the frame,
 //! with the frame of reference of its canvas applied. A texture and a font load
-//! over the recorder, the text of the window is reused, and the clock of the
-//! recorder moves one sixtieth of a second per frame.
+//! without a display, no key is down, and a frame lasts one sixtieth of a
+//! second. The record outlives the window.
+// [LIB-21] [LIB-22]
 import anti.graphics.{xy};
 import anti.io;
+import anti.lang;
 import anti.math;
-import anti.text;
 
-// A number rounded to three places, with no negative zero.
+extern fn anti_rt_test_running(name: ?*byte, length: int);
 
-// Print the text of an f"..." and free it.
-fn line(s: str)
+// `anti test` names a test to the runtime this way, and a window then opens
+// over the recorder.
+fn under_test()
+{
+	let name = "graphics";
+	anti_rt_test_running(name.ptr, name.len);
+}
+
+// Print an f"...".
+fn line(s: lang.Format)
 {
 	io.println(s);
-	free(s.ptr);
 }
 
-// Add the text of an f"..." to b and free it.
-fn put(b: *text.Builder, s: str)
-{
-	b.append(s);
-	free(s.ptr);
-}
-
+// A number rounded to three places, with no negative zero.
 fn round(v: f32) -> f32
 {
 	return math.round(v * 1000.0) / 1000.0 + 0.0;
 }
 
-fn name(s: graphics.Shape) -> str
+// Print the calls of the record.
+fn show()
 {
-	switch s {
-		graphics.Shape.Clear => { return "clear"; },
-		graphics.Shape.Square => { return "square"; },
-		graphics.Shape.Rect => { return "rect"; },
-		graphics.Shape.RectLines => { return "rect_lines"; },
-		graphics.Shape.RectGradient => { return "rect_gradient_v"; },
-		graphics.Shape.Circle => { return "circle"; },
-		graphics.Shape.CircleGradient => { return "circle_gradient"; },
-		graphics.Shape.CircleLines => { return "circle_lines"; },
-		graphics.Shape.Ellipse => { return "ellipse"; },
-		graphics.Shape.Line => { return "line"; },
-		graphics.Shape.Triangle => { return "triangle"; },
-		graphics.Shape.Poly => { return "poly"; },
-		graphics.Shape.Text => { return "text"; },
-		graphics.Shape.Texture => { return "texture"; },
+	for c in graphics.recorded() {
+		line(f"  {c.shape} at ({round(c.at.x)}, {round(c.at.y)}) size ({round(c.size.x)}, {round(c.size.y)}) colour {c.color.r} {c.color.g} {c.color.b} {c.color.a}");
 	}
 }
 
-fn draw(w: *graphics.Window, f: graphics.Canvas, t: *graphics.Texture, font: *graphics.Font)
+fn draw(f: graphics.Canvas, t: graphics.Texture, font: graphics.Font)
 {
+	let score = 42;
 	f.clear(graphics.RAYWHITE);
 	f.rect(graphics.Rect { x: 0.1, y: 0.2, width: 0.3, height: 0.4 }, graphics.RED);
 	let c = f.move(0.5, 0.5).turn(90.0).scale(0.5);
@@ -64,55 +54,52 @@ fn draw(w: *graphics.Window, f: graphics.Canvas, t: *graphics.Texture, font: *gr
 	c.circle_gradient(xy(0.0, 1.0), 0.4, graphics.WHITE, graphics.BLANK);
 	c.circle_lines(xy(1.0, 1.0), 0.2, graphics.MAROON);
 	c.ellipse(xy(0.5, 0.5), 0.4, 0.2, graphics.VIOLET);
-	f.line(xy(0.0, 0.0), xy(1.0, 1.0), f.pixel, graphics.BLACK);
-	f.triangle(xy(0.0, 0.0), xy(1.0, 0.0), xy(0.0, 1.0), graphics.ORANGE);
+	c.line(xy(0.0, 0.0), xy(1.0, 0.0), c.pixel, graphics.BLACK);
+	f.triangle(xy(0.0, 0.1), xy(1.0, 0.0), xy(0.0, 1.0), graphics.ORANGE);
 	f.poly(xy(0.5, 0.5), 6, 0.1, 30.0, graphics.PURPLE);
-	f.text(xy(0.05, 0.05), 0.05, w.say().add("Score ").add_int(42).text(),
-		graphics.DARKGRAY);
+	f.text(xy(0.05, 0.05), 0.05, f"Score {score}", graphics.DARKGRAY);
 	f.text_ex(font, xy(0.05, 0.9), 0.04, "font", graphics.BROWN);
 	f.texture(t, xy(0.8, 0.8), 0.1, graphics.WHITE);
+	line(f"pixel of the frame {round(f.pixel * 720.0)} / 720, of a canvas half as large {round(c.pixel * 720.0)} / 720");
 }
 
 fn main() -> int
 {
-	let r = graphics.Recorder.shared();
-	graphics.set_display(r);
-	r.frames = 3;
-	let w = graphics.open("Recorder") catch e {
-		e.fatal();
+	line(f"before a window: {graphics.recorded().len} calls, {graphics.count(graphics.Shape.Clear)} clear");
+	under_test();
+	let w = graphics.open("Recorder") catch fatal;
+	let t = graphics.Texture.load("sprite.png") catch fatal;
+	let font = graphics.Font.load("font.ttf", 32) catch fatal;
+	graphics.Texture.load("") catch e {
+		line(f"texture: {e.message}");
+		yield graphics.Texture { };
 	};
-	let t = graphics.Texture.load("sprite.png") catch e {
-		e.fatal();
+	graphics.Font.load("", 32) catch e {
+		line(f"font: {e.message}");
+		yield graphics.Font { };
 	};
-	let font = graphics.Font.load("font.ttf", 32) catch e {
-		e.fatal();
-	};
-	line(text.format(f"texture {t.width} by {t.height}, font of {font.size} pixels"));
 	let n = 0;
 	for f in w.frames() {
 		n += 1;
-		line(text.format(f"frame {n} at {w.time():.4f}, the record holds {r.len()} calls"));
-		line(text.format(f"  bounds {round(f.bounds.x)} {round(f.bounds.y)} {round(f.bounds.width)} {round(f.bounds.height)}, pixel {round(f.pixel * 1080.0)} / 1080"));
-		draw(&w, f, &t, &font);
+		line(f"frame {n} at {w.time():.4f}, the record holds {graphics.recorded().len} calls");
+		line(f"  bounds {round(f.bounds.x)} {round(f.bounds.y)} {round(f.bounds.width)} {round(f.bounds.height)}");
+		draw(f, t, font);
+		w.set_target_fps(30);
+		w.toggle_borderless();
+		line(f"a frame lasts {round(w.frame_time() * 60.0)} / 60 s");
+		line(f"mouse ({w.mouse().x}, {w.mouse().y}), wheel {w.mouse_wheel()}");
+		line(f"keys {w.key_pressed(graphics.Key.F)} {w.key_down(graphics.Key.ESCAPE)} {w.key_released(graphics.Key.SPACE)}");
+		line(f"buttons {w.mouse_pressed(graphics.Mouse.LEFT)} {w.mouse_down(graphics.Mouse.RIGHT)} {w.gamepad_button_down(0, graphics.Pad.A)}");
 	}
-	line(text.format(f"{n} frames of {round(w.frame_time() * 60.0)} / 60 s, {w.fps()} per second"));
-	line(text.format(f"mouse ({w.mouse().x}, {w.mouse().y}), wheel {w.mouse_wheel()}, touch ({w.touch(0).x}, {w.touch(0).y})"));
-	line(text.format(f"keys {w.key_pressed(graphics.Key.F)} {w.key_down(graphics.Key.ESCAPE)} {w.key_released(graphics.Key.SPACE)}"));
-	line(text.format(f"buttons {w.mouse_pressed(graphics.Mouse.LEFT)} {w.mouse_down(graphics.Mouse.RIGHT)} {w.mouse_released(graphics.Mouse.MIDDLE)} {w.gamepad_button_down(0, graphics.Pad.A)}"));
-	line(text.format(f"the last frame holds {r.len()} calls"));
-	for i in 0..r.len() {
-		let c = r.call(i);
-		let b = text.Builder { };
-		put(&b, text.format(f"  {name(c.shape)} size {round(c.size)} colour {c.color.r} {c.color.g} {c.color.b} {c.color.a}"));
-		for k in 0..c.count {
-			put(&b, text.format(f" ({round(c.points[k].x)}, {round(c.points[k].y)})"));
-		}
-		io.println(b.text());
-	}
-	line(text.format(f"squares {r.count(graphics.Shape.Square)}, texts {r.count(graphics.Shape.Text)}, textures {r.count(graphics.Shape.Texture)}"));
-	let again = w.say().add("x").add_float(1.5).add(" ").add_int(-3).text();
-	line(text.format(f"say: {again}"));
-	r.reset();
-	line(text.format(f"after reset: {r.len()} calls, {r.count(graphics.Shape.Square)} squares"));
+	t.unload();
+	line(f"{n} frame, and the record holds {graphics.recorded().len} calls after the window closed");
+	show();
+	line(f"squares {graphics.count(graphics.Shape.Square)}, texts {graphics.count(graphics.Shape.Text)}, polygons {graphics.count(graphics.Shape.Poly)}");
+	graphics.Texture.load("sprite.png") catch e {
+		line(f"texture: {e.message}");
+		yield graphics.Texture { };
+	};
+	let next = graphics.open("Next") catch fatal;
+	line(f"the next window starts the record with {graphics.recorded().len} calls, {graphics.count(graphics.Shape.Square)} squares");
 	return 0;
 }

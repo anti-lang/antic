@@ -1,3 +1,3 @@
 exit 0
-hooks installed: true
-1000 frames, 141000 calls, 0 allocations
+hooks installed: true, and they count: true
+127000 squares, 2000 texts, 0 allocations

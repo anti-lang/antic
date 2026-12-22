@@ -1,9 +1,10 @@
-//! The sizes of a hidden window of raylib in screen points, which the suite
-//! opens on the screen of the Mac alone. The monitor answers before `start`,
-//! which opens the window of raylib hidden, the window has no size until it
-//! opens, and then it has the size its fields ask for.
+//! A hidden window of raylib, which the suite opens on the screen of the Mac
+//! alone. The program asks raylib itself for a hidden one, which the module
+//! keeps hidden. The monitor answers before `start`, the window has no size
+//! until it opens, and then it has the size its fields ask for. raylib gives
+//! back the pixels of a frame, so each shape shows its colour where it stands.
 import anti.c;
-import anti.graphics;
+import anti.graphics.{xy};
 import anti.io;
 import anti.lang;
 import anti.raylib as rl;
@@ -14,11 +15,98 @@ fn line(s: lang.Format)
 	io.println(s);
 }
 
-fn main() -> int
+const BACK: graphics.Color = graphics.RAYWHITE;
+
+// Print whether the pixel at `at` of the square holds `want`.
+fn pixel(image: rl.Image, f: graphics.Canvas, what: str, at: graphics.Vec2, want: graphics.Color)
+{
+	let x = (at.x - f.bounds.x) / f.pixel;
+	let y = (at.y - f.bounds.y) / f.pixel;
+	let got = rl.GetImageColor(image, x as c.int, y as c.int);
+	if got.r as u8 != want.r || got.g as u8 != want.g || got.b as u8 != want.b {
+		line(f"{what}: {got.r} {got.g} {got.b} in place of {want.r} {want.g} {want.b}");
+		return;
+	}
+	line(f"{what}: as drawn");
+}
+
+fn bar(x: f32, y: f32, width: f32, height: f32) -> graphics.Rect
+{
+	return graphics.Rect { x: x, y: y, width: width, height: height };
+}
+
+fn draw(f: graphics.Canvas, sprite: graphics.Texture)
+{
+	f.clear(BACK);
+	f.rect(bar(0.0, 0.0, 0.1, 0.1), graphics.RED);
+	f.rect_lines(bar(0.2, 0.0, 0.1, 0.1), 0.02, graphics.BLUE);
+	f.rect_gradient_v(bar(0.4, 0.0, 0.1, 0.1), graphics.GOLD, graphics.GOLD);
+	f.circle(xy(0.65, 0.05), 0.05, graphics.PINK);
+	f.circle_gradient(xy(0.85, 0.05), 0.05, graphics.LIME, graphics.LIME);
+	f.ellipse(xy(0.05, 0.25), 0.05, 0.02, graphics.VIOLET);
+	f.line(xy(0.2, 0.25), xy(0.3, 0.25), 0.02, graphics.BLACK);
+	f.triangle(xy(0.4, 0.2), xy(0.4, 0.3), xy(0.5, 0.3), graphics.ORANGE);
+	f.triangle(xy(0.6, 0.2), xy(0.7, 0.3), xy(0.6, 0.3), graphics.BROWN);
+	f.poly(xy(0.85, 0.25), 6, 0.05, 0.0, graphics.PURPLE);
+	f.move(0.1, 0.4).turn(90.0).scale(0.1).square(graphics.DARKGREEN);
+	f.texture(sprite, xy(0.2, 0.4), 0.1, graphics.WHITE);
+	f.circle_lines(xy(0.85, 0.45), 0.05, graphics.MAROON);
+	let dots = "....";
+	f.text(xy(0.0, 0.6), 0.2, f"{dots}{42}", graphics.DARKBLUE);
+}
+
+// Whether a pixel between `a` and `b` of the square holds `want`.
+fn holds(image: rl.Image, f: graphics.Canvas, a: graphics.Vec2, b: graphics.Vec2,
+	want: graphics.Color) -> bool
+{
+	let y = a.y;
+	while y < b.y do {
+		let x = a.x;
+		while x < b.x do {
+			let got = rl.GetImageColor(image, ((x - f.bounds.x) / f.pixel) as c.int,
+				((y - f.bounds.y) / f.pixel) as c.int);
+			if got.r as u8 == want.r && got.g as u8 == want.g && got.b as u8 == want.b {
+				return true;
+			}
+			x += f.pixel;
+		}
+		y += f.pixel;
+	}
+	return false;
+}
+
+fn check(f: graphics.Canvas)
+{
+	rl.rlDrawRenderBatchActive();
+	let image = rl.LoadImageFromScreen();
+	pixel(image, f, "clear", xy(0.15, 0.15), BACK);
+	pixel(image, f, "rect", xy(0.05, 0.05), graphics.RED);
+	pixel(image, f, "rect_lines", xy(0.21, 0.05), graphics.BLUE);
+	pixel(image, f, "inside rect_lines", xy(0.25, 0.05), BACK);
+	pixel(image, f, "rect_gradient_v", xy(0.45, 0.05), graphics.GOLD);
+	pixel(image, f, "circle", xy(0.65, 0.05), graphics.PINK);
+	pixel(image, f, "the corner beside circle", xy(0.605, 0.005), BACK);
+	pixel(image, f, "circle_gradient", xy(0.87, 0.05), graphics.LIME);
+	pixel(image, f, "ellipse", xy(0.05, 0.25), graphics.VIOLET);
+	pixel(image, f, "line", xy(0.25, 0.25), graphics.BLACK);
+	pixel(image, f, "triangle one way", xy(0.42, 0.28), graphics.ORANGE);
+	pixel(image, f, "triangle the other way", xy(0.62, 0.28), graphics.BROWN);
+	pixel(image, f, "poly", xy(0.85, 0.25), graphics.PURPLE);
+	pixel(image, f, "square moved and turned", xy(0.05, 0.45), graphics.DARKGREEN);
+	pixel(image, f, "texture", xy(0.25, 0.42), graphics.SKYBLUE);
+	pixel(image, f, "inside circle_lines", xy(0.85, 0.45), BACK);
+	line(f"circle_lines: {holds(image, f, xy(0.89, 0.43), xy(0.91, 0.47), graphics.MAROON)}");
+	line(f"text: {holds(image, f, xy(0.0, 0.6), xy(0.8, 0.8), graphics.DARKBLUE)}");
+	line(f"beside the text: {holds(image, f, xy(0.0, 0.85), xy(0.8, 1.0), graphics.DARKBLUE)}");
+	rl.UnloadImage(image);
+}
+
+fn main(args: []str) -> int
 {
 	// raylib writes its log to the standard output.
-	rl.SetTraceLogLevel(rl.TraceLogLevel.LOG_WARNING as c.int);
-	let w = graphics.Window { hidden: true };
+	rl.SetTraceLogLevel(rl.TraceLogLevel.LOG_ERROR as c.int);
+	rl.SetConfigFlags(rl.ConfigFlags.FLAG_WINDOW_HIDDEN as c.uint);
+	let w = graphics.Window { };
 	let mw = w.monitor_width();
 	let mh = w.monitor_height();
 	let monitor = rl.GetCurrentMonitor();
@@ -27,13 +115,29 @@ fn main() -> int
 	line(f"window before start: {w.screen_width()} by {w.screen_height()}");
 	w.width = mw / 2;
 	w.height = mh / 2;
-	w.start("Points") catch e {
-		e.fatal();
+	w.start("Points") catch fatal;
+	// The program writes the image that it loads.
+	let made = rl.GenImageColor(16, 8, rl.SKYBLUE);
+	rl.ExportImage(made, "graphics_window_points.png".ptr);
+	rl.UnloadImage(made);
+	let sprite = graphics.Texture.load("graphics_window_points.png") catch fatal;
+	graphics.Texture.load("missing.png") catch e {
+		line(f"a missing image: {e.message}");
+		yield graphics.Texture { };
+	};
+	graphics.Font.load("missing.ttf", 32) catch e {
+		line(f"a missing font: {e.message}");
+		yield graphics.Font { };
 	};
 	for f in w.frames() {
 		let half = w.screen_width() == mw / 2 && w.screen_height() == mh / 2;
-		line(f"window half the monitor: {half}");
+		line(f"window half the monitor: {half}, hidden: {rl.IsWindowHidden()}");
+		draw(f, sprite);
+		check(f);
 		break;
 	}
+	w.close();
+	line(f"closed: {!rl.IsWindowReady()}");
+	sprite.unload();
 	return 0;
 }

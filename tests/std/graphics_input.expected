@@ -1,0 +1,16 @@
+exit 0
+values apart from raylib's: 0 keys, 0 buttons of the mouse, 0 of a gamepad
+before: key pressed false, down false, released false
+  button pressed false, down false, wheel 0
+down: key pressed true, down true, released false
+  button pressed true, down true, wheel 2
+  the middle of the window: true
+  the corner of the square: true
+  the corner of the window: true
+  gamepad: false
+  gamepad with A down: true, B: false
+the frame after: key pressed false, down true, released false
+  button pressed false, down true, wheel 0
+up: key pressed false, down false, released true
+  button pressed false, down false, wheel 0
+the clock moves: true

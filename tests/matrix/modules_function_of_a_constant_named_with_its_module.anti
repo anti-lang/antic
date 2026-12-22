@@ -1,15 +1,15 @@
-//! A function of a module called with a struct constant of that module, the
-//! constant named with the name of the module, as `graphics.fade(graphics.PINK,
-//! 0.5)`, as it is for the same constant bound to a local or imported by its
-//! name.
+//! A struct constant of another module, named with the name of the module, as
+//! the value of a local and as the argument of a function of its type. The
+//! function takes its receiver by address, and a constant is no place.
 
 import anti.graphics;
 import anti.io;
 
 fn main() -> int
 {
-	let c = graphics.fade(graphics.PINK, 0.5);
-	let d = graphics.lerp(graphics.PINK, graphics.LIME, 1.0);
+	let pink = graphics.PINK;
+	let c = pink.fade(0.5);
+	let d = pink.lerp(graphics.LIME, 1.0);
 	io.println(f"PINK at half: {c.r} {c.g} {c.b} {c.a}, PINK to LIME: {d.r} {d.g} {d.b}");
 	return 0;
 }

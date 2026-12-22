@@ -1,12 +1,23 @@
-//! A flag of a window that changes after a query of the monitor, over the
-//! Recorder, which `graphics.set_display` names. The query opens the window
-//! hidden with the flags it holds then, so `start` refuses a flag that changed
-//! since and names its field, by Q2 of "Answers of 2026-11-09, second set".
-//! `width` and `height` are no flags, and a flag that comes back to its value
-//! or changes before the query opens.
+//! A flag of a window that changes after a query of the monitor, under `anti
+//! test`. The query opens the window hidden with the flags it holds then, so
+//! `start` refuses a flag that changed since and names its field, by Q2 of
+//! "Answers of 2026-11-09, second set". `width` and `height` are no flags, and
+//! a flag may come back to its value. The program has one hidden window, which
+//! the next `start` opens.
+// [LIB-19]
 import anti.graphics;
 import anti.io;
 import anti.lang;
+
+extern fn anti_rt_test_running(name: ?*byte, length: int);
+
+// `anti test` names a test to the runtime this way, and a window then opens
+// over the recorder.
+fn under_test()
+{
+	let name = "graphics";
+	anti_rt_test_running(name.ptr, name.len);
+}
 
 // Print an f"...".
 fn line(s: lang.Format)
@@ -22,79 +33,43 @@ fn try_start(label: str, w: *graphics.Window)
 		return;
 	};
 	line(f"{label}: open, window {w.screen_width()} by {w.screen_height()}");
-}
-
-// Ask for the monitor, which opens the window hidden.
-fn query(w: *graphics.Window)
-{
-	if w.monitor_width() == 0 {
-		io.println("no monitor");
-	}
-}
-
-fn vsync_after()
-{
-	let w = graphics.Window { };
-	query(&w);
-	w.vsync = false;
-	try_start("vsync after the query", &w);
-	w.close();
-}
-
-fn hidden_after()
-{
-	let w = graphics.Window { };
-	query(&w);
-	w.hidden = true;
-	try_start("hidden after the query", &w);
-	w.close();
-}
-
-fn interlaced_after()
-{
-	let w = graphics.Window { highdpi: false };
-	query(&w);
-	w.interlaced = true;
-	try_start("interlaced after the query", &w);
-	w.close();
-}
-
-fn size_after()
-{
-	let w = graphics.Window { };
-	w.width = w.monitor_width() / 2;
-	w.height = w.monitor_height() / 2;
-	try_start("the size after the query", &w);
-	w.close();
-}
-
-fn back_after()
-{
-	let w = graphics.Window { };
-	query(&w);
-	w.msaa = false;
-	w.msaa = true;
-	try_start("a flag back to its value", &w);
-	w.close();
-}
-
-fn before()
-{
-	let w = graphics.Window { };
-	w.resizable = false;
-	query(&w);
-	try_start("a flag before the query", &w);
 	w.close();
 }
 
 fn main() -> int
 {
-	graphics.set_display(graphics.Recorder.shared());
-	vsync_after();
-	hidden_after();
-	interlaced_after();
-	size_after();
-	back_after();
-	before();
+	under_test();
+	let w = graphics.Window { msaa: false };
+	line(f"monitor {w.monitor_width()}");
+	w.vsync = false;
+	try_start("vsync", &w);
+	w.vsync = true;
+	w.resizable = false;
+	try_start("resizable", &w);
+	w.resizable = true;
+	w.highdpi = false;
+	try_start("highdpi", &w);
+	w.highdpi = true;
+	w.msaa = true;
+	try_start("msaa", &w);
+	w.msaa = false;
+	w.fullscreen = true;
+	try_start("fullscreen", &w);
+	w.fullscreen = false;
+	w.maximized = true;
+	try_start("maximized", &w);
+	w.maximized = false;
+	w.borderless = true;
+	try_start("borderless", &w);
+	w.borderless = false;
+	let other = graphics.Window { };
+	try_start("another window with other flags", &other);
+	w.width = w.monitor_width() / 2;
+	w.height = w.monitor_height() / 2;
+	try_start("the size", &w);
+	let next = graphics.Window { };
+	next.vsync = false;
+	next.monitor_height();
+	try_start("a flag before the query", &next);
 	return 0;
 }

@@ -1,4 +1,26 @@
 exit 0
 monitor before start as raylib gives it: true
 window before start: 0 by 0
-window half the monitor: true
+a missing image: the image does not load
+a missing font: the font does not load
+window half the monitor: true, hidden: true
+clear: as drawn
+rect: as drawn
+rect_lines: as drawn
+inside rect_lines: as drawn
+rect_gradient_v: as drawn
+circle: as drawn
+the corner beside circle: as drawn
+circle_gradient: as drawn
+ellipse: as drawn
+line: as drawn
+triangle one way: as drawn
+triangle the other way: as drawn
+poly: as drawn
+square moved and turned: as drawn
+texture: as drawn
+inside circle_lines: as drawn
+circle_lines: true
+text: true
+beside the text: false
+closed: true

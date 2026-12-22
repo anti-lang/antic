@@ -1,7 +1,7 @@
 //! A field of a constant of another module named with its module, as
 //! `graphics.PINK.r`, at module level: in a constant, in the default of a field
-//! and in the default of a parameter. A call is no constant expression, so
-//! `graphics.PINK.fade(0.5)` has no place there.
+//! and in the default of a parameter. A call is no constant expression and has
+//! no place there.
 
 import anti.graphics;
 import anti.io;

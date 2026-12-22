@@ -19,7 +19,7 @@ endif()
 string(REGEX MATCHALL
        "\n[ \t]*(pub|abstract|concrete|operator) [^{=${SEMI}]*" items "${text}")
 list(LENGTH items count)
-if(count LESS 100)
+if(count LESS 90)
     message(FATAL_ERROR "${SOURCE} holds ${count} public items, too few")
 endif()
 set(wrong "")

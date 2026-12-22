@@ -1148,14 +1148,12 @@ foreach(name math math_constant)
         WORK "${CMAKE_CURRENT_BINARY_DIR}/std-dev")
 endforeach()
 
-# anti.graphics through the Recorder, in release mode and in dev mode, with
+# anti.graphics over its recorder, in release mode and in dev mode, with
 # --memory-checks below. graphics_hello opens a window, so the suite links it
 # alone, as graphics_link_<target> of src/native/raylib.cmake does for every
-# target. graphics_tree and graphics_colors draw without a window. The
-# others open one over the Recorder, which they name with
-# `graphics.set_display`.
-set(antic_graphics_programs tree colors recorder thread window window_flags
-    display)
+# target. graphics_colors opens none. The others name a test to the runtime, as
+# the runner of `anti test` does, so their windows open over the recorder.
+set(antic_graphics_programs tree colors recorder thread window window_flags)
 foreach(name IN LISTS antic_graphics_programs)
     set(source "${CMAKE_CURRENT_SOURCE_DIR}/std/graphics_${name}.anti")
     antic_dev_imports(modules "${source}")
@@ -1170,9 +1168,17 @@ foreach(name IN LISTS antic_graphics_programs)
         WORK "${CMAKE_CURRENT_BINARY_DIR}/std-graphics-dev")
 endforeach()
 
+# The stale handles of anti.graphics.
+add_test(NAME std_graphics_stale
+    COMMAND "${CMAKE_COMMAND}"
+        ${ANTIC_AND_RUNTIME}
+        "-DSOURCE=${CMAKE_CURRENT_SOURCE_DIR}/std/graphics_stale.anti"
+        "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/std-graphics-stale"
+        -P "${ANTIC_RUNNERS}/run_graphics_stale.cmake")
+
 # A hidden window of raylib with FLAG_WINDOW_HIGHDPI off, on the screen of
 # the Mac alone, T217 of docs/audit/tests-findings.md. The Linux and Windows
-# hosts of the suite may have no display. Both tests of a hidden window stay
+# hosts of the suite may have no display. The tests of a hidden window stay
 # in the suite, by Q1 of "Answers of 2026-11-09, second set" in
 # docs/decisions.md.
 if(ANTIC_HOST_OS STREQUAL "macos")
@@ -1180,9 +1186,18 @@ if(ANTIC_HOST_OS STREQUAL "macos")
         "${CMAKE_CURRENT_SOURCE_DIR}/std/graphics_hidpi_off.anti"
         WORK "${CMAKE_CURRENT_BINARY_DIR}/std-graphics")
     # The sizes in screen points that raylib gives a hidden window, with the
-    # query of the monitor before the window opens.
+    # query of the monitor before the window opens, and the pixels of a frame.
     antic_program_test(std_graphics_window_points
         "${CMAKE_CURRENT_SOURCE_DIR}/std/graphics_window_points.anti"
+        WORK "${CMAKE_CURRENT_BINARY_DIR}/std-graphics")
+    # The input of a hidden window, from events the program plays.
+    antic_program_test(std_graphics_input
+        "${CMAKE_CURRENT_SOURCE_DIR}/std/graphics_input.anti"
+        WORK "${CMAKE_CURRENT_BINARY_DIR}/std-graphics")
+    # The flags of a hidden window after another one, T921 of
+    # docs/audit/tests-findings.md.
+    antic_program_test(std_graphics_second_window
+        "${CMAKE_CURRENT_SOURCE_DIR}/std/graphics_second_window.anti"
         WORK "${CMAKE_CURRENT_BINARY_DIR}/std-graphics")
 endif()
 
@@ -2325,9 +2340,8 @@ add_test(NAME conf_hash_seed_random
 
 antic_test_area(rules)
 # anti.graphics under `anti test`. The test of tree.anti draws the Pythagoras
-# tree of docs/notes/graphics.md on a Recorder of its own. The test of
-# window.anti names the Recorder of the program as the display and draws in a
-# window over it, so neither needs a display.
+# tree of docs/notes/graphics.md, and the test of window.anti reads the calls
+# of a frame. Their windows open over the recorder, so neither needs a display.
 foreach(mode dev release)
     set(extra "")
     if(mode STREQUAL "release")

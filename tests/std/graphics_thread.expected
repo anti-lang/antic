@@ -1,4 +1,7 @@
 exit 0
-a worker: a window opens on the main thread alone, NotMainThread true
+a worker: a window opens on the main thread alone, open NotMainThread true
+a worker: a texture and a font load on the main thread alone, Texture.load NotMainThread true
+a worker: a texture and a font load on the main thread alone, Font.load NotMainThread true
+a worker: monitor 0 by 0, window 0 by 0
 the worker ran 1 time
 the main thread: open, 1 frame

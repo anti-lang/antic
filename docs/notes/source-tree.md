@@ -365,7 +365,7 @@ The modules of the standard library, in Anti. The header of a module is its
 | `src/std/anti/collection.anti` | `List<T>`, `Map<K, V>` and `Set<T>`, whose set stands on the table of the map, their walks, and the stable `sort` and `sort_by` over a slice. |
 | `src/std/anti/error.anti` | `SystemError`, `on_fatal` and `check`, beside the `Error` of `anti.lang`. |
 | `src/std/anti/fs.anti` | Files by handle and by whole file. |
-| `src/std/anti/graphics.anti` | Drawing in a window over raylib in units of a square: the window, the canvas, the interface `Display`, raylib and the Recorder. |
+| `src/std/anti/graphics.anti` | Drawing in a window over raylib in units of a square: the window, the canvas, the textures, the fonts and the record of a frame under `anti test`. |
 | `src/std/anti/io.anti` | Console output, the standard streams as sinks, the reading of the standard input and the exit of a program. |
 | `src/std/anti/json.anti` | Writing and reading the members of the JSON that `serialize` writes. |
 | `src/std/anti/lang.anti` | The root that imports nothing: the types the compiler knows by name, `Sink` and `Format` with what writes each value, `Error` with its text, the trace of a stack and the hash seed. |
@@ -660,6 +660,7 @@ Each runner runs as `cmake -P`, and its header names the values it takes.
 | `tests/runners/run_glibc_sysroot.cmake` | Checks the glibc pins and runs the sysroot script on stand-in packages. |
 | `tests/runners/run_graphics_link.cmake` | Links the examples of `docs/notes/graphics.md` for one target. |
 | `tests/runners/run_graphics_signatures.cmake` | Refuses a public item of `anti.graphics` that names a raylib type. |
+| `tests/runners/run_graphics_stale.cmake` | Runs the cases of `tests/std/graphics_stale.anti`: a call on a window, a canvas, a texture or a font that is not open. |
 | `tests/runners/run_handles.cmake` | Runs the cases of `tests/traps/handles.anti` in three builds: a stale handle, and the handles open at exit. |
 | `tests/runners/run_hash_seed.cmake` | Runs a program twice and expects two seeds. |
 | `tests/runners/run_header_names.cmake` | Refuses one of our headers included with angle brackets. |

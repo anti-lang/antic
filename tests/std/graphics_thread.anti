@@ -1,13 +1,22 @@
-//! `graphics.open` refuses any thread but the main one, which macOS requires of
-//! a window, and opens on the main thread. The program draws on the Recorder,
-//! so no window opens: the refusal stands in `open` before the display. A
-//! `join` runs a job that no thread has taken, so `main` waits for a value from
-//! the worker before it joins.
+//! A window, a texture and a font open on the main thread alone, which macOS
+//! requires of a window. Every size is 0 on another thread. The program runs as
+//! under `anti test`, so no window opens on the screen. A `join` runs a job
+//! that no thread has taken, so `main` waits for a value from the worker before
+//! it joins.
 import anti.graphics;
 import anti.io;
 import anti.lang;
-import anti.text;
 import anti.thread;
+
+extern fn anti_rt_test_running(name: ?*byte, length: int);
+
+// `anti test` names a test to the runtime this way, and a window then opens
+// over the recorder.
+fn under_test()
+{
+	let name = "graphics";
+	anti_rt_test_running(name.ptr, name.len);
+}
 
 // Print an f"...".
 fn line(s: lang.Format)
@@ -15,29 +24,42 @@ fn line(s: lang.Format)
 	io.println(s);
 }
 
+fn refused(what: str, e: *lang.Error)
+{
+	let main_alone = e as? *graphics.NotMainThread != none;
+	line(f"a worker: {e.message}, {what} NotMainThread {main_alone}");
+}
+
 worker fn elsewhere(started: *thread.Channel<int>) -> int
 {
 	started.send(0);
-	let w = graphics.open("Elsewhere") catch e {
-		let refused = e as? *graphics.NotMainThread != none;
-		line(f"a worker: {e.message}, NotMainThread {refused}");
+	graphics.open("Elsewhere") catch e {
+		refused("open", e);
 		yield graphics.Window { };
 	};
+	graphics.Texture.load("sprite.png") catch e {
+		refused("Texture.load", e);
+		yield graphics.Texture { };
+	};
+	graphics.Font.load("font.ttf", 32) catch e {
+		refused("Font.load", e);
+		yield graphics.Font { };
+	};
+	let w = graphics.Window { };
+	line(f"a worker: monitor {w.monitor_width()} by {w.monitor_height()}, window {w.screen_width()} by {w.screen_height()}");
 	return 1;
 }
 
 fn main() -> int
 {
-	graphics.set_display(graphics.Recorder.shared());
+	under_test();
 	let started = alloc thread.Channel<int>(1);
 	defer delete(started);
+	let w = graphics.open("Here") catch fatal;
 	let job = thread.start(elsewhere, started);
 	started.recv();
 	let tries = job.join();
 	line(f"the worker ran {tries} time");
-	let w = graphics.open("Here") catch e {
-		e.fatal();
-	};
 	let frames = 0;
 	for f in w.frames() {
 		frames += 1;

@@ -1,27 +1,31 @@
-//! A frame allocates nothing after the window opens. The program draws on the
-//! Recorder and takes `--memory-checks`, whose runtime calls a hook of the
+//! A frame allocates nothing after the window opens. The program draws as under
+//! `anti test` and takes `--memory-checks`, whose runtime calls a hook of the
 //! program at every allocation of the process, the runtime and the C library
-//! among them. The hook counts them across a thousand frames that draw every
-//! shape, move, turn and scale canvases down a recursion, write a score with
-//! `say` and read the input and the clock.
+//! among them. The hook counts them from the open window to the end of its
+//! loop. The one frame of the recorder draws a thousand times: every shape,
+//! canvases moved, turned and scaled down a recursion, a score as an `f"..."`,
+//! the input and the clock.
+// [LIB-25]
 import anti.c;
 import anti.graphics.{LIME, PINK, xy};
 import anti.io;
+import anti.lang;
 import anti.math;
-import anti.text;
 
-// Print the text of an f"..." and free it.
-fn line(s: str)
+extern fn anti_rt_test_running(name: ?*byte, length: int);
+
+// `anti test` names a test to the runtime this way, and a window then opens
+// over the recorder.
+fn under_test()
 {
-	io.println(s);
-	free(s.ptr);
+	let name = "graphics";
+	anti_rt_test_running(name.ptr, name.len);
 }
 
-// Add the text of an f"..." to b and free it.
-fn put(b: *text.Builder, s: str)
+// Print an f"...".
+fn line(s: lang.Format)
 {
-	b.append(s);
-	free(s.ptr);
+	io.println(s);
 }
 
 extern fn __sanitizer_install_malloc_and_free_hooks(on_alloc: ?fn(?*byte, c.size_t),
@@ -42,7 +46,8 @@ const LEVELS: int = 6;
 
 fn branch(c: graphics.Canvas, level: int, a: f32)
 {
-	c.square(graphics.lerp(PINK, LIME, level as f32 / LEVELS as f32));
+	let pink = PINK;
+	c.square(pink.lerp(LIME, level as f32 / LEVELS as f32));
 	if level == LEVELS { return; }
 	let r = a * math.DEG2RAD;
 	let left = c.turn(-a).scale(math.cos(r)).move(0.0, -1.0);
@@ -51,9 +56,10 @@ fn branch(c: graphics.Canvas, level: int, a: f32)
 		level + 1, a);
 }
 
-fn draw(w: *graphics.Window, f: graphics.Canvas, t: *graphics.Texture,
-	font: *graphics.Font, score: int)
+fn draw(w: *graphics.Window, f: graphics.Canvas, t: graphics.Texture,
+	font: graphics.Font, score: int)
 {
+	let lime = LIME;
 	f.clear(graphics.RAYWHITE);
 	f.rect_gradient_v(f.bounds, graphics.SKYBLUE, graphics.DARKBLUE);
 	branch(f.move(0.45, 0.8).scale(0.1), 0, 45.0 + 10.0 * math.sin(w.time() as f32));
@@ -61,14 +67,14 @@ fn draw(w: *graphics.Window, f: graphics.Canvas, t: *graphics.Texture,
 	f.rect_lines(graphics.Rect { x: 0.1, y: 0.1, width: 0.2, height: 0.1 }, f.pixel,
 		graphics.BLACK);
 	f.circle(xy(0.5, 0.5), 0.1, graphics.LIME);
-	f.circle_gradient(xy(0.5, 0.4), 0.3, graphics.fade(LIME, 0.1), graphics.BLANK);
+	f.circle_gradient(xy(0.5, 0.4), 0.3, lime.fade(0.1), graphics.BLANK);
 	f.circle_lines(xy(0.5, 0.5), 0.12, graphics.MAROON);
 	f.ellipse(xy(0.2, 0.8), 0.1, 0.05, graphics.VIOLET);
 	f.line(xy(0.0, 0.0), xy(1.0, 1.0), 2.0 * f.pixel, graphics.BLACK);
 	f.triangle(xy(0.9, 0.1), xy(0.8, 0.2), xy(1.0, 0.2), graphics.ORANGE);
 	f.poly(xy(0.8, 0.8), 6, 0.05, 30.0, graphics.PURPLE);
-	f.text(xy(0.02, 0.02), 0.04, w.say().add("Score ").add_int(score).add(" at ")
-		.add_float(w.time() as f32).text(), graphics.DARKGRAY);
+	f.text(xy(0.02, 0.02), 0.04, f"Score {score} at {w.time():.2f}",
+		graphics.DARKGRAY);
 	f.text_ex(font, xy(0.02, 0.92), 0.04, "Pythagoras", graphics.BROWN);
 	f.texture(t, xy(0.85, 0.85), 0.1, graphics.WHITE);
 	let input = w.key_pressed(graphics.Key.F) || w.key_down(graphics.Key.SPACE)
@@ -77,35 +83,26 @@ fn draw(w: *graphics.Window, f: graphics.Canvas, t: *graphics.Texture,
 		w.toggle_borderless();
 	}
 	let m = w.mouse();
-	if m.x > 2.0 || w.mouse_wheel() > 0.0 || w.touch(0).y > 2.0 {
+	if m.x > 2.0 || w.mouse_wheel() > 0.0 {
 		w.set_target_fps(30);
 	}
 }
 
 fn main() -> int
 {
-	let r = graphics.Recorder.shared();
-	graphics.set_display(r);
-	r.frames = 1000;
-	let w = graphics.open("Allocations", graphics.Window { vsync: false }) catch e {
-		e.fatal();
-	};
-	let t = graphics.Texture.load("sprite.png") catch e {
-		e.fatal();
-	};
-	let font = graphics.Font.load("font.ttf", 32) catch e {
-		e.fatal();
-	};
+	under_test();
 	let installed = __sanitizer_install_malloc_and_free_hooks(counted, freed);
-	let score = 0;
-	let calls = 0;
+	let w = graphics.open("Allocations") catch fatal;
+	let t = graphics.Texture.load("sprite.png") catch fatal;
+	let font = graphics.Font.load("font.ttf", 32) catch fatal;
+	let opened = count_allocations;
 	for f in w.frames() {
-		draw(&w, f, &t, &font, score);
-		score += 7;
-		calls += r.len();
+		for score in 0..1000 {
+			draw(&w, f, t, font, score);
+		}
 	}
-	let allocations = count_allocations;
-	line(text.format(f"hooks installed: {installed != 0}"));
-	line(text.format(f"{r.drawn} frames, {calls} calls, {allocations} allocations"));
+	let allocations = count_allocations - opened;
+	line(f"hooks installed: {installed != 0}, and they count: {opened > 0}");
+	line(f"{graphics.count(graphics.Shape.Square)} squares, {graphics.count(graphics.Shape.Text)} texts, {allocations} allocations");
 	return 0;
 }
