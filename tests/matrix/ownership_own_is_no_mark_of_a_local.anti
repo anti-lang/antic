@@ -1,4 +1,4 @@
-//! `own` marks a field of a class alone [M-8], so `let own x` declares no
+//! `own` marks a field of a class alone, by `M-8`, so `let own x` declares no
 //! owning local and is refused at the word. `own` before `=` names a local.
 
 fn main() -> int
