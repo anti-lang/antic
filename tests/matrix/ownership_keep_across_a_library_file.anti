@@ -22,8 +22,9 @@ class Tail implements lib.Sink
 
 fn main() -> int
 {
-	let n = alloc(int, 1) else { return 1; };
-	defer free(n);
+	let cell = alloc [1]int;
+	defer delete(cell);
+	let n = &cell[0];
 	*n = 7;
 	let x = 5;
 	let held = lib.Held { };

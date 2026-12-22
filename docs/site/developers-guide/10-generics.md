@@ -539,7 +539,7 @@ fn area_of<S: Shape>(s: S) -> int
 }
 
 /// `n` default values of `T`, with `first` in front.
-fn started<T: Default>(n: int, first: T) -> []T
+fn started<T: Default>(n: int, keep first: T) -> []T
 {
 	let all = alloc [n]T;
 	all[0] = first;
@@ -801,9 +801,9 @@ fn small(bytes: []u8) -> u8
 fn main() -> int
 {
 	let p = alloc Person { age: 30 };
-	defer free(p);
+	defer delete(p);
 	let o = alloc Order { total: 12 };
-	defer free(o);
+	defer delete(o);
 	let people = [p];
 	let orders = [o];
 	let numbers = [5];

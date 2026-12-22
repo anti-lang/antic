@@ -1,0 +1,19 @@
+//! M-13, [M-14]: the parameter of `to_text` carries no `keep`, so a class
+//! stores no sink that it writes to.
+
+import anti.lang;
+
+class Page
+{
+	pub to: ?*lang.Sink = none,
+
+	concrete fn to_text(self, out: *lang.Sink)
+	{
+		self.to = out;
+	}
+}
+
+fn main() -> int
+{
+	return 0;
+}

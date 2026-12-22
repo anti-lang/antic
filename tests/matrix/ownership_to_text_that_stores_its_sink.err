@@ -1,0 +1,1 @@
+ownership_to_text_that_stores_its_sink.anti:12:13: error: `out` is not marked `keep` and cannot be stored [escaping-local]

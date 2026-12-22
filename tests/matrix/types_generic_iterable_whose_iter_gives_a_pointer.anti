@@ -43,7 +43,7 @@ fn turns<C: iter>(c: C) -> int
 fn main() -> int
 {
 	let count = alloc Count { at: 0, end: 3 };
-	defer free(count);
+	defer delete(count);
 	let t = Three { count: count };
 	let sum = 0;
 	for x in t {

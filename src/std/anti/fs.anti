@@ -141,7 +141,7 @@ pub fn list(path: str) -> []str may fail
 	   one, by M-11 of docs/v2-spec.md, and the names leave the function. The
 	   runtime therefore writes their count into a record of the heap. */
 	let found = alloc Found { count: 0 };
-	defer free(found);
+	defer delete(found);
 	let names = anti_rt_fs_list(path.ptr, path.len, &found.count);
 	if names == none {
 		fail error.SystemError.from_errno();

@@ -9,7 +9,7 @@ extern fn printf(format: ?*byte, ...) -> c.int;
 fn main() -> int
 {
 	let b = alloc parts.Node<int> { value: 2, next: none };
-	defer free(b);
+	defer delete(b);
 	let a = parts.Node<int> { value: 1, next: b };
 	let long = size_of(c.long);
 	printf("constants %d %d\n".ptr, (parts.LOW + long) as c.int, (parts.MASK + long) as c.int);

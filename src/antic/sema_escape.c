@@ -782,8 +782,8 @@ static bool yield_stmt(void *data, const struct stmt *s)
    make it, so `return text.copy(out.text());` of a local
    builder passes. The marks say what a function stores and not what it
    allocates, so the names stand here, beside the rule that has them.
-   `take`, `take_in` and the function of the runtime that both and
-   `Error.of_format` call are the forms of the builder of today. */
+   `take` and the function of the runtime that it and `Error.of_format`
+   call are the forms of the builder of today. */
 static bool gives_heap_text(const struct escape_walk *w,
                             const struct symbol *sym)
 {
@@ -793,9 +793,8 @@ static bool gives_heap_text(const struct escape_walk *w,
     } names[] = {{TEXT_MODULE, "format"}, {TEXT_MODULE, "copy"},
                  {TEXT_MODULE, "join"},   {TEXT_MODULE, "lower"},
                  {TEXT_MODULE, "upper"},  {TEXT_MODULE, "to_c"},
-                 {TEXT_MODULE, "take"},   {TEXT_MODULE, "take_in"},
-                 {LANG_MODULE, "anti_rt_builder_take"},
-                 {FS_MODULE, "list"}};
+                 {TEXT_MODULE, "take"},   {FS_MODULE, "list"},
+                 {LANG_MODULE, "anti_rt_builder_take"}};
     const struct item *it = sym->item;
     const struct name *name = it != NULL ? &it->name : &sym->name;
     size_t i;
@@ -1621,8 +1620,8 @@ static bool visit_expr(void *data, const struct expr *e)
         check_made(w, e, e->as.call.builds);
         walk_handler(w, &e->as.call.handler);
         return false;
-    case EXPR_OBJECT:
-        check_delete(w, e->as.object.operand);
+    case EXPR_DELETE:
+        check_delete(w, e->as.delete_operand);
         return true;
     case EXPR_ALLOC:
         w->allocated = e->as.alloc.value;

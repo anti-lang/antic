@@ -99,7 +99,7 @@ fn span(end: int, calls: *Calls) -> Span
 fn main() -> int
 {
 	let calls = alloc Calls { iter: 0, next: 0 };
-	defer free(calls);
+	defer delete(calls);
 	let sum = 0;
 	for x in span(4, calls) {
 		sum += x;

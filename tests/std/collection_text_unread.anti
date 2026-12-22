@@ -25,6 +25,11 @@ struct Unread
 	c: Regex,
 }
 
+struct Row
+{
+	bits: [1]Bits,
+}
+
 fn main() -> int
 {
 	let b = alloc Bits { i: 4 };
@@ -32,11 +37,10 @@ fn main() -> int
 	let pointers = List<?*Bits> { };
 	pointers.push(b);
 	io.println(f"{pointers}");
-	let row = alloc [1]Bits;
+	let row = alloc Row { bits: [Bits { i: 1 }] };
 	defer delete(row);
-	row[0] = Bits { i: 1 };
 	let slices = List<[]Bits> { };
-	slices.push(row);
+	slices.push(row.bits[0..1]);
 	io.println(f"{slices}");
 	let arrays = List<[2]Bits> { };
 	arrays.push([Bits { i: 1 }, Bits { i: 2 }]);

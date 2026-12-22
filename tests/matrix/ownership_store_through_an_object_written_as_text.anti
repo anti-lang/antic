@@ -2,6 +2,7 @@
 //! object holds may lead anywhere after it.
 
 import anti.io;
+import anti.lang;
 
 struct H
 {
@@ -14,10 +15,9 @@ class Shown
 {
 	pub h: ?*H = none,
 
-	concrete fn to_text(self) -> str
+	concrete fn to_text(self, out: *lang.Sink)
 	{
 		self.h = kept;
-		return "";
 	}
 }
 

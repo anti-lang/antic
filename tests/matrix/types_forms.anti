@@ -150,7 +150,7 @@ fn calls()
 {
 	let p = Point { x: 1, y: 2 };
 	let q = alloc Point { x: 3, y: 4 };
-	defer free(q);
+	defer delete(q);
 	let points: [2]?*Point = [none, q];
 	let m = nth<?*Point>(points[0..2], 1);
 	printf("call nullable pointer %lld\n".ptr, (m ?? &p).x);

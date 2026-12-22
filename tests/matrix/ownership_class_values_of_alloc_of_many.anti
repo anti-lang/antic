@@ -25,22 +25,30 @@ class Part
 	}
 }
 
+/// The bits of the address of `e`. An object keeps no pointer to itself, since
+/// its `construct` runs in place.
+fn address(e: *Enemy) -> u64
+{
+	let p = e;
+	return *(&p as *u64);
+}
+
 class Enemy
 {
 	pub state: str = "asleep",
 	pub part: Part,
 	pub own spare: ?*Part = none,
-	me: ?*Enemy = none,
+	me: u64 = 0,
 
 	fn construct(self)
 	{
-		self.me = self;
+		self.me = address(self);
 	}
 
 	/// Whether the enemy stands where its `construct` ran.
 	pub fn in_place(self) -> bool
 	{
-		return self.me == self;
+		return self.me == address(self);
 	}
 
 	fn destruct(self)

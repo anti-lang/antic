@@ -142,7 +142,7 @@ struct Got
 pub fn read_line() -> ?str may fail
 {
 	let got = alloc Got { length: 0 };
-	defer free(got);
+	defer delete(got);
 	let bytes = anti_rt_read_line(&got.length);
 	if got.length < 0 {
 		fail error.SystemError.from_errno();
@@ -159,7 +159,7 @@ pub fn read_line() -> ?str may fail
 pub fn read_all() -> []byte may fail
 {
 	let got = alloc Got { length: 0 };
-	defer free(got);
+	defer delete(got);
 	let bytes = anti_rt_read_all(&got.length);
 	if got.length < 0 {
 		fail error.SystemError.from_errno();

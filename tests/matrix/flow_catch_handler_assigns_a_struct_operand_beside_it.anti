@@ -325,9 +325,9 @@ let numbers: [2]int = [3, 4];
 fn beside_two_words()
 {
 	let a = alloc One { n: 0 };
-	defer free(a);
+	defer delete(a);
 	let b = alloc Two { n: 0 };
-	defer free(b);
+	defer delete(b);
 	let i: *Named = a;
 	say("interface", name_of(i, turn(&i, b)));
 	i = a;

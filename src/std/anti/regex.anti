@@ -137,7 +137,7 @@ struct Stop
 pub fn compile(text: str) -> Regex may fail
 {
 	let stop = alloc Stop { code: 0, offset: 0 };
-	defer free(stop);
+	defer delete(stop);
 	let made = anti_rt_regex_compile(text.ptr, text.len, &stop.code,
 		&stop.offset);
 	let handle = made else {
@@ -156,7 +156,7 @@ pub fn compile(text: str) -> Regex may fail
 pub fn compile_bytes(text: str) -> ByteRegex may fail
 {
 	let stop = alloc Stop { code: 0, offset: 0 };
-	defer free(stop);
+	defer delete(stop);
 	let made = anti_rt_regex_compile_bytes(text.ptr, text.len, &stop.code,
 		&stop.offset);
 	let handle = made else {
@@ -453,7 +453,7 @@ pub fn replace_fn(s: str, r: Regex, with: fn(Match) -> str, limit: int = 0,
 		fail too_expensive();
 	}
 	let out = alloc Growing { bytes: none, length: 0, capacity: 0 };
-	defer free(out);
+	defer delete(out);
 	replaced(&it, s, with, out);
 	return anti_rt_regex_take(out);
 }
@@ -469,7 +469,7 @@ pub fn replace_fn_literal(s: str, r: Regex, pattern: str,
 		stop_expensive(pattern, at);
 	}
 	let out = alloc Growing { bytes: none, length: 0, capacity: 0 };
-	defer free(out);
+	defer delete(out);
 	replaced(&it, s, with, out);
 	return anti_rt_regex_take(out);
 }
@@ -777,7 +777,7 @@ pub fn bytes_replace_fn(data: []byte, r: ByteRegex,
 		fail too_expensive();
 	}
 	let out = alloc Growing { bytes: none, length: 0, capacity: 0 };
-	defer free(out);
+	defer delete(out);
 	bytes_replaced(&it, data, with, out);
 	return anti_rt_regex_take_bytes(out);
 }
@@ -793,7 +793,7 @@ pub fn bytes_replace_fn_literal(data: []byte, r: ByteRegex, pattern: str,
 		stop_expensive(pattern, at);
 	}
 	let out = alloc Growing { bytes: none, length: 0, capacity: 0 };
-	defer free(out);
+	defer delete(out);
 	bytes_replaced(&it, data, with, out);
 	return anti_rt_regex_take_bytes(out);
 }

@@ -58,7 +58,7 @@ fn variable(name: str) -> str
 	let named = text.Builder { };
 	named.append(name);
 	let copy = named.take();
-	defer free(copy.ptr);
+	defer delete(copy);
 	let value = getenv(copy.ptr);
 	if value == none {
 		return "";

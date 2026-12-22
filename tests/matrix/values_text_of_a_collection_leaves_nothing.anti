@@ -36,9 +36,10 @@ fn main() -> int
 	let spots = List<Spot> { };
 	spots.push(Spot { x: 1, y: 2 });
 	io.println(f"{spots}");
-	let shape = Shape { side: 5 };
+	let shape = alloc Shape { side: 5 };
+	defer delete(shape);
 	let shapes = List<*Shape> { };
-	shapes.push(&shape);
+	shapes.push(shape);
 	io.println(f"{shapes}");
 	let names = Map<str, int> { };
 	names.set("ann", 30);

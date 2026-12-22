@@ -53,9 +53,10 @@ fn main() -> int
 	delete(nameless);
 	nameless = none;
 	delete(nameless);
-	let kept = Tag { label: "kept" };
+	let kept = alloc Tag { label: "kept" };
+	defer delete(kept);
 	let tags = alloc [2]?*Tag;
-	tags[1] = &kept;
+	tags[1] = kept;
 	delete(tags);
 	let empty = []int { ptr: none, len: 0 };
 	delete(empty);
