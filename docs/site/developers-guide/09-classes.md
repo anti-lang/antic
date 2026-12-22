@@ -40,7 +40,7 @@ A pointer to a class says what the object is at run time.
 - `p as *Circle` is checked and ends the program on a mismatch, in dev mode and in release mode.
 - `p as? *Box` gives a `?*Box`, `none` on a mismatch.
 - `==` on two class pointers compares the identity of the objects.
-- `p.type_name()` gives the name of the class. Every class has the seven functions of `Object`: `type_name`, `to_text`, `equals`, `hash`, `serialize`, `copy` and `destruct`.
+- `p.type_name()` gives the name of the class. Every class has the five functions of `Object`: `type_name`, `to_text`, `serialize`, `copy` and `destruct`.
 
 ```anti
 //! name: objects
@@ -259,14 +259,14 @@ define hidden noundef i64 @objects.main() noinline #0 {
 ...
   store ptr @anti_Circle_vtable, ptr
 ...
-<{ ptr @anti_Circle_descriptor, ptr @anti_lang_Object_type_name, ptr @anti_lang_Object_to_text, ptr @objects.Circle.equals, ptr @objects.Circle.hash, ptr @anti_lang_Object_serialize, ptr @objects.Circle.destroy, ptr @objects.Circle.copy,
+<{ ptr @anti_Circle_descriptor, ptr @anti_lang_Object_type_name, ptr @anti_lang_Object_to_text, ptr @anti_lang_Object_serialize, ptr @objects.Circle.destroy, ptr @objects.Circle.copy,
 ```
 
-The last line is cut from the global `@anti_Circle_vtable`, which holds 10 pointers.
+The last line is cut from the global `@anti_Circle_vtable`, which holds 8 pointers.
 
 - Entry 0 points at the descriptor of the class, which the section on descriptors describes.
-- Entries 1 to 7 are the seven functions of `Object`. `equals`, `hash`, `destroy` and `copy` are functions the compiler writes for each class. `type_name`, `to_text` and `serialize` are the root's, in the runtime.
-- Entries 8 and 9, at the end of the line, are `Circle_area` and `Shape_move`, the `pub` functions of the chain in the order of their declaration.
+- Entries 1 to 5 are the five functions of `Object`. `destroy` and `copy` are functions the compiler writes for each class. `type_name`, `to_text` and `serialize` are the root's, in the runtime.
+- Entries 6 and 7, at the end of the line, are `Circle_area` and `Shape_move`, the `pub` functions of the chain in the order of their declaration.
 
 `%s0` is the local `c`, 40 bytes in the frame of `main`. A class value is its bytes, with no header before them and no allocation, and the literal stores the same table pointer into it. A class that is not exported names its table `objects.Dot.table:written`. An exported one has the name its C header declares.
 
@@ -662,7 +662,7 @@ b0:
 
 `construct` is an ordinary function with `self` as its first parameter. It is called directly: the class of a new object is known where it is made. The default 0 of `total` is stored before the call, although this `construct` overwrites it.
 
-`delete(m)` is one call, `anti_rt_delete` with the object and the descriptor of its static class. The runtime reads the table of the object, which may belong to a derived class, and calls entry 6. That entry holds a function the compiler writes for every class, here `Named.destroy` of the same program.
+`delete(m)` is one call, `anti_rt_delete` with the object and the descriptor of its static class. The runtime reads the table of the object, which may belong to a derived class, and calls entry 4. That entry holds a function the compiler writes for every class, here `Named.destroy` of the same program.
 
 ```ir excerpt=build target=linux-x86_64 mode=release
 fn build.Named.destroy(%0: ptr, %1: ptr) {
@@ -1016,10 +1016,10 @@ b1:
     call void @anti_rt_table_unset(%3, 5)
     unreachable
 b2:
-    %4 = mul i64 8, size_of ptr
+    %4 = mul i64 6, size_of ptr
     %5 = ptradd %1, %4
     %6 = load ptr %5 !entry
-    %7 = call f32 %6 via @calls.fn.0(%0) table @calls.anti_Shape_descriptor 8
+    %7 = call f32 %6 via @calls.fn.0(%0) table @calls.anti_Shape_descriptor 6
     ret f32 %7
 }
 export fn calls.twice(%0: ptr nonnull deref(size_of calls.Shape)) -> f32 {
@@ -1031,7 +1031,7 @@ b0:
 
 - `load ptr %0 !table` reads the table pointer from the object.
 - The compare with 0 and the block `b1` are the dev check of the last section.
-- `8 * size_of ptr` is the offset of the entry. `area` is the first `pub` function of the chain. The descriptor and the seven functions of the root come before it.
+- `6 * size_of ptr` is the offset of the entry. `area` is the first `pub` function of the chain. The descriptor and the five functions of the root come before it.
 - `load ptr %5 !entry` reads the function, and the call passes the object as `self`. The words after the arguments record the class and the slot for the whole-program pass.
 
 `twice` calls the private function `doubled`. It is one direct call in dev mode too, with no load.
@@ -1042,7 +1042,7 @@ A release build runs the whole-program pass over the IR of every module. A call 
 <any_area>:
 ...
 movq (%rdi), %rax
-callq *0x40(%rax)
+callq *0x30(%rax)
 ...
 <twice>:
 vmovss 0x8(%rdi), %xmm0
@@ -1061,7 +1061,7 @@ movq %rax, 0x8(%rdi)
 retq
 ```
 
-- `any_area` keeps its dispatch, since `Circle` and `Box` both fill `area`. It loads the table and calls through the entry at `0x40`, which is 8 times 8. The function is exported, so its float result takes the canonical NaN after the call, `vcmpunordss` and `vblendvps`, and the call is no jump.
+- `any_area` keeps its dispatch, since `Circle` and `Box` both fill `area`. It loads the table and calls through the entry at `0x30`, which is 6 times 8. The function is exported, so its float result takes the canonical NaN after the call, `vcmpunordss` and `vblendvps`, and the call is no jump.
 - `twice` has the body of `doubled` in place.
 - `circle_area` calls `area` on a `*Circle`. No class below `Circle` replaces it, so the call is direct, and `opt` inlines `area` and the private `square` into three instructions before the select of the canonical NaN.
 - `advance` calls `step` on a `*Counter`, an abstract class. `Up` is the only class of the program that fills `step`, so the pass binds the call to `Up.step`, and the increment stands in place.
@@ -1316,10 +1316,10 @@ type faces.Circle = struct { super: anti.lang.Object, dr: faces.Drawable, nm: fa
 export fn faces.render(%0: ptr nonnull deref(size_of faces.Drawable)) -> i64 {
 b0:
     %1 = load ptr %0 !table
-    %2 = mul i64 8, size_of ptr
+    %2 = mul i64 6, size_of ptr
     %3 = ptradd %1, %2
     %4 = load ptr %3 !entry
-    %5 = call i64 %4 via @faces.fn.0(%0) table @faces.anti_Drawable_descriptor 8
+    %5 = call i64 %4 via @faces.fn.0(%0) table @faces.anti_Drawable_descriptor 6
 ...
 export fn faces.as_named(%0: ptr nonnull deref(size_of faces.Circle)) -> ptr {
 b0:
@@ -1335,8 +1335,8 @@ b0:
 
 - `Circle` holds `dr` at offset 8 and `nm` at offset 24, each a complete `Drawable` or `Named` with a table pointer of its own.
 - `as_named` is the conversion of `*Circle` to `*Named`: the address of the object plus the offset of `nm`. The pointer points into the middle of the object.
-- `render` dispatches through a `*Drawable` exactly as the last section dispatches through a class pointer. The caller knows nothing of `Circle`. It loads the table that the sub-object points at and calls entry 8.
-- That table belongs to `Circle`, and its entry 8 is the thunk. The thunk subtracts the offset of `dr` from the pointer, which gives the address of the `Circle`, and calls `Circle.draw` with it. `draw` is compiled once and serves the direct call and the interface call.
+- `render` dispatches through a `*Drawable` exactly as the last section dispatches through a class pointer. The caller knows nothing of `Circle`. It loads the table that the sub-object points at and calls entry 6.
+- That table belongs to `Circle`, and its entry 6 is the thunk. The thunk subtracts the offset of `dr` from the pointer, which gives the address of the `Circle`, and calls `Circle.draw` with it. `draw` is compiled once and serves the direct call and the interface call.
 
 Each class has one table per interface it implements, beside its own.
 
@@ -1352,12 +1352,12 @@ define hidden noundef i64 @faces.Circle.dr$3adraw.thunk(ptr noundef nonnull %p0)
 @Circle_nm_table = dso_local constant
 ```
 
-`Circle_dr_table` has the 8 entries every table starts with and the two `pub` functions of `Drawable`. Its first 7 function entries point at thunks as well, so that `d.type_name()` or the teardown of an object through a `*Drawable` reaches the whole `Circle`. Its last entry is `Drawable_above`, the body the interface itself supplies, which takes the sub-object and needs no thunk. Entry 0 points at a descriptor of the sub-object that records the offset 8, which `is`, `as` and `==` use to find the enclosing object.
+`Circle_dr_table` has the 6 entries every table starts with and the two `pub` functions of `Drawable`. Its first 5 function entries point at thunks as well, so that `d.type_name()` or the teardown of an object through a `*Drawable` reaches the whole `Circle`. Its last entry is `Drawable_above`, the body the interface itself supplies, which takes the sub-object and needs no thunk. Entry 0 points at a descriptor of the sub-object that records the offset 8, which `is`, `as` and `==` use to find the enclosing object.
 
 ```asm excerpt=faces target=linux-x86_64 mode=release
 <render>:
 movq (%rdi), %rax
-jmpq *0x40(%rax)
+jmpq *0x30(%rax)
 ...
 <rank_of>:
 movq 0x8(%rdi), %rax
@@ -1379,7 +1379,7 @@ retq
 - `Circle` is the only class that implements `Named`, so the whole-program pass binds `n.rank()` in `rank_of` to its thunk. `opt` then inlines it into one load at offset 8 of the sub-object and one add.
 - `as_named` is one `leaq`.
 
-On arm64 `render` is `ldr x8, [x0]`, `ldr x1, [x8, #0x40]` and `br x1`.
+On arm64 `render` is `ldr x8, [x0]`, `ldr x1, [x8, #0x30]` and `br x1`.
 
 Where it lives: `lower_interface_thunk` of `src/antic/lower_class.c` writes a thunk, and `lower_class_record` of `src/antic/lower_desc.c` the table of each interface. `devirtualise` of `src/antic/whole.c`. `checked_object` of `src/rt/object.c` goes from a sub-object to its object.
 
@@ -1456,11 +1456,11 @@ export fn by_class(q: *Square) -> int
 <by_copy>:
 movq 0x8(%rdi), %rax
 addq $0x8, %rdi
-jmpq *0x40(%rax)
+jmpq *0x30(%rax)
 ...
 <by_face>:
 movq (%rdi), %rax
-jmpq *0x40(%rax)
+jmpq *0x30(%rax)
 ...
 <by_class>:
 movq 0x10(%rdi), %rax
@@ -1468,7 +1468,7 @@ imulq %rax, %rax
 retq
 ```
 
-- `by_face` is the interface call: the load of the table and the jump through entry 8.
+- `by_face` is the interface call: the load of the table and the jump through entry 6.
 - `by_copy` calls the copy `area_of<Square>`, which `opt` inlined. The copy reaches `area` through the interface of its constraint. It converts the `*Square` to its `shape` part, the `addq $0x8`, and dispatches through the table of that part, as `by_face` does.
 - `by_class` calls `area` on a `*Square`. No class below `Square` replaces it, so the call is direct and the body stands in place.
 
@@ -1724,37 +1724,34 @@ C++ overloads nearly every operator, as a member or as a free function, and find
 
 ### The feature
 
-`operator fn` maps an operator to a function with a fixed name. It is `pub`.
+`operator fn` in the body of a struct or a class maps an operator to a function with a fixed name, a hook. It is `pub`.
 
-| Operator | Function | Note |
+| Operator | Hook in a struct `T` | Note |
 |---|---|---|
-| `a + b`, `a - b`, `a * b`, `a / b`, `a % b` | `add`, `sub`, `mul`, `div`, `rem` | |
-| `-a`, `~a` | `neg`, `not` | one operand |
-| `a & b`, `a \| b`, `a ^ b`, `a << b`, `a >> b` | `and`, `or`, `xor`, `shl`, `shr` | |
-| `a == b` | `eq` | `!=` is its negation |
-| `a < b` | `lt` | `>` swaps the operands, `<=` and `>=` negate |
+| `a + b`, `a - b`, `a * b`, `a / b` | `add`, `sub`, `mul`, `div`, each `(self, o: T) -> T` | |
+| `-a` | `neg(self) -> T` | one operand |
+| `a == b` | `eq(self, o: T) -> bool` | `!=` is its negation |
+| `a < b` | `lt(self, o: T) -> bool` | `>` swaps the operands, `<=` and `>=` negate |
 
-Only the type of the left operand is looked up. `a + b` is `a.add(b)`, and the function is also an ordinary method under that name. `=`, `&&`, `||`, `.`, a call and `as` have no function.
+Only the type of the left operand is looked up. `a + b` is `a.add(b)`, and the hook is also an ordinary function under that name. No other operator has a hook: `%`, the operators on bits, `!`, `=`, `&&`, `||`, `.`, a call and `as` keep the one meaning they have.
 
-For a class the function stands in the class body, with `self` as the left operand. For a struct it is a free function of the module that declares the struct, with the struct as its first parameter. Two such functions may share a name when their first parameters differ in type.
+A class takes `eq` and `lt` with `o: *T`, since an object is passed by its address. It takes none of `add sub mul div neg`, since a class value is never returned.
 
-The same word declares the language hooks `iter`, `next`, `value`, `index`, `set_index` and `hash`. `index` and `set_index` give a type the brackets, as the end of this part shows. "Walking a collection" and "Hashing and its seed" of [chapter 16]({{% relref "16-collections#walking-a-collection" %}}) cover the other four.
+The same word declares the language hooks `hash`, `index`, `set_index`, `iter` and `next`, which makes twelve names in all. `index` and `set_index` give a type the brackets, as the end of this part shows. "Walking a collection" and "Hashing and its seed" of [chapter 16]({{% relref "16-collections#walking-a-collection" %}}) cover the other three.
 
-A class or a struct without `operator fn eq` has a default `==` that compares the fields in order. On class values that default is the `equals` of the class, and a class that replaces `equals` gets its own body for `==`. A class without `concrete fn hash` has a default hash over the same fields. Neither has a default `<`, so a type that a constraint asks to be ordered declares `lt`. `==` on two class pointers stays the identity of the objects and calls nothing.
+A struct without `eq` has a default `==` that compares the fields in order, and one without `hash` a default hash over the same fields. Both need every field to have the same. A class has neither: `==` on two objects without an `eq` is their identity, and an object without a `hash` has none. No type has a default `<`, so a type that a constraint asks to be ordered declares `lt`. `==` on two class pointers is always the identity of the objects and calls nothing.
 
-Equal values hash alike, and the checker keeps the pair together. A class that replaces `equals` without `hash` is refused. So is one that replaces `hash` without `equals` or an `operator fn eq`, of the class or of its module.
-
-`operator fn eq` gives a `bool`. A slice has no `==`, and `operator fn eq` on a slice is refused. A union takes one, as [chapter 8]({{% relref "08-structs-enums" %}}) shows.
+Equal values hash alike. A struct that gives `eq` alone has no default hash, so the two never disagree, and it gives `hash` beside it when it needs one.
 
 ```anti
 //! name: ops
 import anti.io;
 import anti.text;
 
-export class Vec2
+export struct Vec2
 {
-	pub x: int = 0,
-	pub y: int = 0,
+	x: int,
+	y: int,
 
 	operator fn add(self, o: Vec2) -> Vec2
 	{
@@ -1777,27 +1774,35 @@ class Name
 	pub text: str = "",
 	pub uses: int = 0,
 
-	operator fn eq(self, o: Name) -> bool
+	operator fn eq(self, o: *Name) -> bool
 	{
 		return self.text == o.text;
 	}
 
-	concrete fn hash(self) -> u64
+	operator fn hash(self) -> u64
 	{
 		return self.text.hash();
 	}
 }
 
-export struct Money { cents: i64 }
-
-operator fn add(a: Money, b: Money) -> Money
+class Token
 {
-	return Money { cents: a.cents + b.cents };
+	pub id: int = 0,
 }
 
-operator fn lt(a: Money, b: Money) -> bool
+export struct Money
 {
-	return a.cents < b.cents;
+	cents: i64,
+
+	operator fn add(self, o: Money) -> Money
+	{
+		return Money { cents: self.cents + o.cents };
+	}
+
+	operator fn lt(self, o: Money) -> bool
+	{
+		return self.cents < o.cents;
+	}
 }
 
 fn largest<T: lt>(own a: T, own b: T) -> T
@@ -1833,27 +1838,29 @@ fn main() -> int
 	c = c + a;
 	let n = Name { text: "id", uses: 1 };
 	let m = Name { text: "id", uses: 2 };
+	let t = Token { id: 1 };
+	let u = Token { id: 1 };
 	let total = pay(Money { cents: 150 }, Money { cents: 275 });
 	let top = largest(Money { cents: 5 }, Money { cents: 9 });
-	let line = f"c {c.x} {c.y}, d {d.x} {d.y}, sum {sum(&a, &b)}, same {same(&a, &b)} {a == a}, order {a < b} {a >= b} {a.lt(b)}, names {n == m} {n != m} {n.hash() == m.hash()}, pointers {&n == &m}, money {total.cents} {top.cents}";
+	let line = f"c {c.x} {c.y}, d {d.x} {d.y}, sum {sum(&a, &b)}, same {same(&a, &b)} {a == a}, order {a < b} {a >= b} {a.lt(b)}, names {n == m} {n != m} {n.hash() == m.hash()}, pointers {&n == &m}, tokens {t == t} {t == u}, money {total.cents} {top.cents}";
 	io.println(line);
 	free(line.ptr);
 	return 0;
 }
 ```
 ```text output
-c 5 8, d -1 -2, sum 10, same false true, order true false true, names true false true, pointers false, money 425 9
+c 5 8, d -1 -2, sum 10, same false true, order true false true, names true false true, pointers false, tokens true false, money 425 9
 ```
 
-`n == m` calls the `eq` of `Name`, which compares the texts and ignores `uses`. `&n == &m` compares two addresses.
+`n == m` calls the `eq` of `Name`, which compares the texts and ignores `uses`. `&n == &m` compares two addresses. `Token` gives no `eq`, so `t == u` is false for two objects with the same `id`.
 
 The checker refuses each of the following.
 
 ```anti refused
-//! error: `operator fn` takes one of `add sub mul div rem neg eq lt and or xor shl shr not iter next value index set_index hash`
-class Vec2
+//! error: `operator fn` takes one of `eq lt hash add sub mul div neg index set_index iter next`
+struct Vec2
 {
-	pub x: int = 0,
+	x: int,
 
 	operator fn plus(self, o: Vec2) -> Vec2 { return Vec2 { x: self.x + o.x }; }
 }
@@ -1861,7 +1868,7 @@ class Vec2
 
 ```anti refused
 //! error: `<` is not defined on `Vec2`. A struct or a class has no default order and declares `operator fn lt`
-class Vec2 { pub x: int = 0, }
+struct Vec2 { x: int }
 
 fn before(a: Vec2, b: Vec2) -> bool
 {
@@ -1871,9 +1878,9 @@ fn before(a: Vec2, b: Vec2) -> bool
 
 ```anti refused
 //! error: expected `Vec2`, found an integer literal
-class Vec2
+struct Vec2
 {
-	pub x: int = 0,
+	x: int,
 
 	operator fn add(self, o: Vec2) -> Vec2 { return Vec2 { x: self.x + o.x }; }
 }
@@ -1886,9 +1893,9 @@ fn shifted(a: Vec2) -> Vec2
 
 ```anti refused
 //! error: `+=` does not apply to `Vec2`
-class Vec2
+struct Vec2
 {
-	pub x: int = 0,
+	x: int,
 
 	operator fn add(self, o: Vec2) -> Vec2 { return Vec2 { x: self.x + o.x }; }
 }
@@ -1900,68 +1907,39 @@ fn grow(a: *Vec2, by: Vec2)
 ```
 
 ```anti refused
-//! error: `Name` replaces `hash` without `equals`
-class Name
+//! error: a class takes no `operator fn add`, since a class value is never returned
+class Purse
 {
-	pub text: str = "",
+	pub cents: int = 0,
 
-	concrete fn hash(self) -> u64
-	{
-		return self.text.hash();
-	}
+	operator fn add(self, o: Purse) -> Purse { return Purse { cents: self.cents + o.cents }; }
 }
 ```
 
 ```anti refused
-//! error: `Name` replaces `equals` without `hash`
-class Name
+//! error: `operator fn eq` is written `operator fn eq(self, o: Vec2) -> bool`
+struct Vec2
 {
-	pub text: str = "",
-
-	concrete fn equals(self, o: *Object) -> bool
-	{
-		return true;
-	}
-}
-```
-
-```anti refused
-//! error: `operator fn eq` gives `int`, where `==` needs a `bool`
-class Vec2
-{
-	pub x: int = 0,
+	x: int,
 
 	operator fn eq(self, o: Vec2) -> int { return 1; }
-
-	concrete fn hash(self) -> u64 { return 1; }
 }
 ```
 
 ```anti refused
-//! error: `==` is not defined on the slice `[]int`, which takes no `operator fn eq`
-operator fn eq(a: []int, b: []int) -> bool
-{
-	return true;
-}
-```
-
-```anti refused
-//! error: `eq` is already declared
+//! error: an `operator fn` stands in the body of a struct or a class
 struct Money { cents: i64 }
-
-fn eq(a: Money, b: Money) -> bool { return true; }
 
 operator fn eq(a: Money, b: Money) -> bool { return a.cents == b.cents; }
 ```
 
-`e[i]` on a type with `operator fn index` is the call `e.index(i)`, and `e[x, y]` passes both indices. `e[i] = v` on a type with `operator fn set_index` is the call `e.set_index(i, v)`. The checker holds the two hooks to these rules.
+`e[i]` on a type with `operator fn index` is the call `e.index(i)`. The brackets take one index, and a grid takes a tuple, `e[(x, y)]`. `e[i] = v` on a type with `operator fn set_index` is the call `e.set_index(i, v)`. The checker holds the two hooks to these rules.
 
-- `operator fn index(self, i: I) -> T` takes one index or more, of any types, and gives a value. It cannot fail, since the brackets have no place for a handler.
-- `operator fn set_index(self, i: I, v: T)` takes the indices of `index` in the same order and then the element that `index` gives, and returns nothing. So `e[i] = e[i]` holds for every type that has both.
+- `operator fn index(self, i: I) -> V` takes one index of any type and gives a value. It cannot fail, since the brackets have no place for a handler.
+- `operator fn set_index(self, i: I, v: V)` takes the index of `index` and then the element that `index` gives, and returns nothing. So `e[i] = e[i]` holds for every type that has both.
 - A type with `index` alone is read-only through the brackets.
 - A compound assignment, `e[i] += v`, is refused, since it would compute `e` and `i` once for the read and once for the write. `e[i] = e[i] + v` is the form that says what runs.
-- A struct declares the two at module level, with the struct as the first parameter, as it declares its other operators.
-- The brackets reach the hook of a class through a pointer to it as well, as `b[2, 2]` on a `*Board` below.
+- The brackets reach the hook of a class through a pointer to it as well, as `b[(2, 2)]` on a `*Board` below.
 
 ```anti
 //! name: cells
@@ -1972,45 +1950,49 @@ export class Board
 {
 	cells: [9]int = [0; 9],
 
-	operator fn index(self, x: int, y: int) -> int
+	operator fn index(self, at: (int, int)) -> int
 	{
-		return self.cells[y * 3 + x];
+		return self.cells[at.1 * 3 + at.0];
 	}
 
-	operator fn set_index(self, x: int, y: int, v: int)
+	operator fn set_index(self, at: (int, int), v: int)
 	{
-		self.cells[y * 3 + x] = v;
+		self.cells[at.1 * 3 + at.0] = v;
 	}
 }
 
-struct Pair { a: int, b: int }
-
-operator fn index(p: Pair, i: int) -> int
+struct Pair
 {
-	if i == 0 {
-		return p.a;
+	a: int,
+	b: int,
+
+	operator fn index(self, i: int) -> int
+	{
+		if i == 0 {
+			return self.a;
+		}
+		return self.b;
 	}
-	return p.b;
 }
 
 export fn corner(b: *Board) -> int
 {
-	return b[2, 2];
+	return b[(2, 2)];
 }
 
 export fn put(b: *Board, v: int)
 {
-	b[0, 2] = v;
+	b[(0, 2)] = v;
 }
 
 fn main() -> int
 {
 	let b = Board { };
-	b[1, 1] = 5;
-	b[2, 2] = b[1, 1] + 1;
+	b[(1, 1)] = 5;
+	b[(2, 2)] = b[(1, 1)] + 1;
 	put(&b, 9);
 	let p = Pair { a: 7, b: 8 };
-	let line = f"centre {b[1, 1]}, corner {corner(&b)}, low left {b[0, 2]}, pair {p[0]} {p[1]}";
+	let line = f"centre {b[(1, 1)]}, corner {corner(&b)}, low left {b[(0, 2)]}, pair {p[0]} {p[1]}";
 	io.println(line);
 	free(line.ptr);
 	return 0;
@@ -2029,22 +2011,26 @@ class Board
 {
 	cells: [9]int = [0; 9],
 
-	operator fn index(self, x: int, y: int) -> int { return self.cells[y * 3 + x]; }
+	operator fn index(self, at: (int, int)) -> int { return self.cells[at.1 * 3 + at.0]; }
 
-	operator fn set_index(self, x: int, y: int, v: int) { self.cells[y * 3 + x] = v; }
+	operator fn set_index(self, at: (int, int), v: int) { self.cells[at.1 * 3 + at.0] = v; }
 }
 
 fn bump(b: *Board)
 {
-	b[0, 0] += 1;
+	b[(0, 0)] += 1;
 }
 ```
 
 ```anti refused
 //! error: `Pair` has no `operator fn set_index`, which `e[i] = v` calls
-struct Pair { a: int, b: int }
+struct Pair
+{
+	a: int,
+	b: int,
 
-operator fn index(p: Pair, i: int) -> int { return p.a; }
+	operator fn index(self, i: int) -> int { return self.a; }
+}
 
 fn clear()
 {
@@ -2054,7 +2040,7 @@ fn clear()
 ```
 
 ```anti refused
-//! error: `operator fn index` is written `operator fn index(self, i: I) -> T`
+//! error: `operator fn index` is written `operator fn index(self, i: I) -> V`
 class Board
 {
 	n: int = 0,
@@ -2077,7 +2063,7 @@ class Board
 
 ### How antic builds it
 
-An operator on a struct or a class value runs as a call of its function, the same call that `a.add(b)` makes. Nothing is looked up at run time: the type of the left operand chose the function at compile time, and the call is direct.
+An operator on a type with the hook runs as a call of its function, the same call that `a.add(b)` makes. Nothing is looked up at run time: the type of the left operand chose the function at compile time, and the call is direct.
 
 ```ir excerpt=ops target=linux-x86_64 mode=release
 export fn ops.sum(%0: ptr nonnull deref(size_of ops.Vec2), %1: ptr nonnull deref(size_of ops.Vec2)) -> i64 {
@@ -2090,47 +2076,28 @@ b0:
 export fn ops.same(%0: ptr nonnull deref(size_of ops.Vec2), %1: ptr nonnull deref(size_of ops.Vec2)) -> i8 zeroext range 0, 2 {
 b0:
     %2 = copy i8 1
-    %3 = call i8 @ops.Vec2.equals(%0, %1)
+    %3 = load i64 %0
+    %4 = load i64 %1
+    %5 = eq i8 %3, %4
+    branch %5, b3, b2
 ...
 export fn ops.pay(%0: agg ops.Money, %1: agg ops.Money) -> agg ops.Money {
 b0:
-    %2 = call agg @ops.add(%0, %1)
+    %2 = call agg @ops.Money.add(%0, %1)
 ```
 
-- `*a + *b` in `sum` is a direct call of `Vec2.add` with the two addresses. The result is a `Vec2`, an object, which the call returns through memory and `memcopy` puts into the local `c`.
-- `*a == *b` in `same` calls `Vec2.equals`, the default the compiler writes for the class and stores in entry 3 of its table.
-- `a + b` on two `Money` in `pay` is a call of the free function `ops.add`.
+- `*a + *b` in `sum` is a direct call of `Vec2.add` with the two addresses. `memcopy` puts the result into the local `c`.
+- `*a == *b` in `same` calls nothing. `Vec2` gives no `eq`, so the default stands in place: it compares `x`, leaves when the two differ, and then compares `y`.
+- `a + b` on two `Money` in `pay` is a call of `Money.add`.
 
-The default `equals` of a class tests more than the fields.
-
-```ir excerpt=ops target=linux-x86_64 mode=release
-fn ops.Vec2.equals(%0: ptr, %1: ptr) -> i8 {
-b0:
-    %2 = copy i8 1
-    %3 = eq i8 %0, %1
-    branch %3, b2, b3
-...
-b4:
-    %5 = call ptr @anti_rt_descriptor(%0)
-    %6 = call ptr @anti_rt_descriptor(%1)
-    %7 = eq i8 %5, %6
-    branch %7, b5, b1
-b5:
-    %8 = ptradd %0, offset_of ops.Vec2.x
-    %9 = ptradd %1, offset_of ops.Vec2.x
-    %10 = load i64 %8
-    %11 = load i64 %9
-    %12 = eq i8 %10, %11
-```
-
-An object equals itself, which the first compare answers. Two objects of different classes are not equal: `anti_rt_descriptor` reads the class of each, and the two must be one. Then the fields are compared in order, each by its kind, as for a struct. The default `hash` mixes the same fields in the same order.
+`==` on two objects of a class without `eq`, as `t == u` in `main`, is one compare of the two addresses. The default `hash` mixes the fields of a struct in the order in which `==` compares them.
 
 ```asm excerpt=ops target=linux-x86_64 mode=release
 <sum>:
-movq 0x10(%rsi), %rax
-addq 0x8(%rsi), %rax
+movq 0x8(%rsi), %rax
+addq (%rsi), %rax
+addq (%rdi), %rax
 addq 0x8(%rdi), %rax
-addq 0x10(%rdi), %rax
 retq
 ...
 <pay>:
@@ -2138,61 +2105,62 @@ leaq (%rdi,%rsi), %rax
 retq
 ```
 
-`pay` is one instruction: the call of `add` on the struct is inlined and the two values travel in registers. `sum` has `Vec2.add` inlined too. It reads the four fields and adds them, and `opt` drops the object that holds the result with the store of its table pointer, since nothing takes its address.
+`pay` is one instruction: the call of `add` on the struct is inlined and the two values travel in registers. `sum` has `Vec2.add` inlined too. It reads the four fields and adds them, and no `Vec2` is left.
 
-The brackets of a type with the hooks are calls in the same way. An `operator fn` of a class body is `pub`, so `b[2, 2]` on a `*Board` is a call through the table of the class, entry 8, the first `pub` function of `Board`.
+The brackets of a type with the hooks are calls in the same way. An `operator fn` of a class body is `pub`, so `b[(2, 2)]` on a `*Board` is a call through the table of the class, entry 6, the first `pub` function of `Board`.
 
 ```ir excerpt=cells target=linux-x86_64 mode=release
 export fn cells.corner(%0: ptr nonnull deref(size_of cells.Board)) -> i64 {
 b0:
-    %1 = load ptr %0 !table
-    %2 = mul i64 8, size_of ptr
-    %3 = ptradd %1, %2
-    %4 = load ptr %3 !entry
-    %5 = call i64 %4 via @cells.fn.0(%0, 2, 2) table @cells.anti_Board_descriptor 8
+    %1 = slot (int, int)
+    store i64 2, %1
+    %2 = ptradd %1, offset_of (int, int)._1
+    store i64 2, %2
+    %3 = load ptr %0 !table
+    %4 = mul i64 6, size_of ptr
+    %5 = ptradd %3, %4
+    %6 = load ptr %5 !entry
+    %7 = call i64 %6 via @cells.fn.0(%0, %1) table @cells.anti_Board_descriptor 6
 ```
 
-The call passes the object and the two indices. `b[0, 2] = v` in `put` is the call of entry 9, `set_index`, with the indices and the value after them. `Board` is the one class of the program that fills both entries, so a release build binds the two calls and inlines them.
+The call passes the object and the tuple. `b[(0, 2)] = v` in `put` is the call of entry 7, `set_index`, with the tuple and the value after it. `Board` is the one class of the program that fills both entries, so a release build binds the two calls and inlines them.
 
 ```llvm excerpt=cells target=linux-x86_64 mode=release
 define internal noundef i64 @corner(
 b0:
-  %v12.i = getelementptr inbounds nuw i8, ptr %p0, i64 72
-  %v14.i = load i64, ptr %v12.i, align 8
-  ret i64 %v14.i
+  %v19.i = getelementptr inbounds nuw i8, ptr %p0, i64 72
+  %v21.i = load i64, ptr %v19.i, align 8
+  ret i64 %v21.i
 ...
 define internal void @put(
 b0:
-  %v12.i = getelementptr inbounds nuw i8, ptr %p0, i64 56
-  store i64 %p1, ptr %v12.i, align 8
+  %v19.i = getelementptr inbounds nuw i8, ptr %p0, i64 56
+  store i64 %p1, ptr %v19.i, align 8
 ```
 
 - `corner` is one load. Cell `(2, 2)` is element 8 of the array, at 8 bytes after the table pointer and 64 into the cells, offset 72.
 - `put` is one store at offset 56, element 6, cell `(0, 2)`.
-- A dev build keeps the dispatch with its test of the table and the bounds check of `self.cells[y * 3 + x]` inside the hook.
+- A dev build keeps the dispatch with its test of the table and the bounds check of `self.cells[at.1 * 3 + at.0]` inside the hook.
 
-`p[0]` on a `Pair` is a direct call of the free function `index` of the module, as `a + b` on a `Money` is.
+`p[0]` on a `Pair` is a direct call of `Pair.index`, as `a + b` on a `Money` is one of `Money.add`.
 
-Where it lives: `src/antic/sema_operator.c` finds the function of an operator. `lower_equals` of `src/antic/lower_eq.c` and `lower_hash` of `src/antic/lower_hash.c` write the defaults, and `default_eq` of `src/antic/sema_hash.c` decides which types have one. `anti_rt_descriptor` of `src/rt/object.c`.
+Where it lives: `src/antic/sema_operator.c` finds the function of an operator. `lower_equals` of `src/antic/lower_eq.c` and `lower_hash` of `src/antic/lower_hash.c` write the defaults, and `sema_has_default` of `src/antic/sema_hash.c` decides which types have one.
 
 ### What it costs
 
 | Cost | Dev | Release |
 |---|---|---|
 | An operator on a struct | one direct call | inlined where `opt` chooses, one instruction in `pay` |
-| An operator on a class value | one direct call | inlined where `opt` chooses |
-| A class value as the result | one store of the table pointer | the same |
+| `eq` or `lt` on an object | one direct call | inlined where `opt` chooses |
 | Default `==` of a struct | one compare per field, in place | the same |
-| Default `==` of a class value | one call of the class's `equals`, two calls of `anti_rt_descriptor`, one compare per field | the same |
-| `==` on two class pointers | a compare of two addresses | the same |
+| `==` on two class pointers, and on two objects without `eq` | a compare of two addresses | the same |
 | `e[i]` and `e[i] = v` through the hooks | one call of `index` or `set_index`, through the table for a hook of a class behind a pointer | the same, or one load or store where the call is bound and inlined, as in `corner` |
 | Heap allocations | 0 | 0 |
 | Checks inserted | those of the arithmetic inside the function | none |
 
 The choice among the forms of an operator:
 
-- A small numeric type that is added in a loop costs least as a struct with free operators. A struct result has no table pointer, and `pay` is one instruction.
-- An operator on a class value returns an object. A result that goes to memory pays the store of its table pointer, as `sum` shows. A class suits an operator whose operands also need identity or dispatch.
+- A type that is added is a struct, since a class takes no `add`. A struct result has no table pointer, and `pay` is one instruction.
 - A named function, `a.plus(b)`, costs the same call as the operator. It suits an operation that no operator symbol names, or a second form beside the operator.
 - Brackets on a type of the program cost the call of its hook, the same call that a function of another name costs. They suit a type whose reader expects them, as a grid of cells, and a function with a name suits every other access.
 - The default `==` and hash cost nothing to write and compare every field. A type whose equality leaves a field out, as `Name` leaves `uses`, declares both `eq` and `hash`.
@@ -2201,9 +2169,8 @@ The choice among the forms of an operator:
 
 For a Java programmer:
 
-- `==` on two class values compares their fields, through `eq` or the default. `==` on two pointers is the identity that Java's `==` is.
-- A class that replaces `hash` and keeps the default `==`, or `equals` and keeps the default hash, is refused, since equal values must hash alike.
-- An `operator fn eq` in a class body serves `==` on values of the class. `equals`, which code that holds a `*Object` calls, keeps the default unless the class replaces it with `concrete fn equals`. For `Name` above, `n == m` is true and `n.equals(&m)` is false.
+- `==` on two objects is their identity, as in Java, until the class gives `eq`. `==` on two pointers is always the identity.
+- `Object` has no `equals` and no `hashCode`. A class that needs them gives the hooks `eq` and `hash`, and a class without `hash` is no key of a map.
 
 For a C programmer:
 
@@ -2257,7 +2224,8 @@ fn main() -> int
 	io.println(b.text());
 	let arena = mem.ArenaAllocator.new(mem.LibcAllocator.shared(), 4096);
 	let back = Object.deserialize(b.text(), &arena);
-	let line = f"read back a {back.type_name()}, equal {obj.equals(back)}";
+	let circle = back as *Circle;
+	let line = f"read back a {back.type_name()}, r {circle.r}, same object {obj == back}";
 	io.println(line);
 	free(line.ptr);
 	delete(back, &arena);
@@ -2267,7 +2235,7 @@ fn main() -> int
 ```
 ```text output
 {"type":"mirror.Circle","r":2.5,"label":"circle","size":{"w":2,"h":3},"hits":null}
-read back a Circle, equal true
+read back a Circle, r 2.5, same object false
 ```
 
 ### How antic builds it

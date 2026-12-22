@@ -6,12 +6,11 @@ and iteration" in `docs/decisions.md`.
 
 ## Checker
 
-- `sema_operator_named` holds the nineteen names. `check_hook` of `sema_class.c`
-  checks the signature of each hook, for a function of a class body and for a
-  free `operator fn` of a module alike.
-- `sema_hook` finds a hook on a type or on the type a `*T` points to. A
-  member of the class comes first. A free function of the module counts when
-  its first parameter is the type or a pointer to it.
+- `check_operator_item` of `sema_class.c` refuses a hook whose signature
+  `sema_hook_well_formed` of `sema_operator.c` does not take, and gives the
+  right one. The body of a struct and of a class is the one place of a hook.
+- `sema_hook` finds a hook on a type or on the type a `*T` points to, a
+  member of the type or of a base of a class.
 - `sema_iterate` writes a `struct iteration` for `for` and for `to_slice`: the
   hidden local `<iterator>`, the expression that gives the iterator, and the
   calls `next()` and `value()` on the local. Both calls go through the method

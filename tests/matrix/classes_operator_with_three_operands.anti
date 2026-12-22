@@ -1,14 +1,14 @@
-//! A binary operator calls a function of two operands, and one of three is
-//! refused where it is declared, by item 7 of "Answers of 2026-11-29".
+//! [C-20] An `operator fn add` with a second operand is refused where it is
+//! declared.
 
 struct V
 {
 	x: int,
-}
 
-operator fn add(a: V, b: V, c: V) -> V
-{
-	return V { x: a.x + b.x + c.x };
+	operator fn add(self, b: V, c: V) -> V
+	{
+		return V { x: self.x + b.x + c.x };
+	}
 }
 
 fn main() -> int

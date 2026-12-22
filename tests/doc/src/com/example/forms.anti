@@ -49,6 +49,12 @@ pub packed struct Tight
 {
 	a: u8,
 	b: u32,
+
+	/// Two levels are equal.
+	pub operator fn eq(self, b: Tight) -> bool
+	{
+		return self.a == b.a;
+	}
 }
 
 /// A struct on a boundary of sixteen bytes.
@@ -144,10 +150,4 @@ pub fn same<A: eq + limits.Sized, B>(a: A, b: B) -> bool
 /// Keeps the second function for a later call.
 pub fn hold(f: fn(int) -> int, keep g: fn(int) -> int)
 {
-}
-
-/// Two levels are equal.
-pub operator fn eq(a: Tight, b: Tight) -> bool
-{
-	return a.a == b.a;
 }

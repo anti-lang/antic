@@ -44,7 +44,6 @@ Every collection has the operations of its base `Collection<T>`.
 | `c.clear()` | removes every element |
 | `c.to_text()` | the elements as text, `[1, 2, 3]`, in memory the program frees with `free(s.ptr)` |
 | `c.serialize(out)` | the elements as JSON into a `text.Builder` |
-| `a == b`, `c.hash()` | equality and the hash, when the elements have them |
 | `for x in c` | a walk of the elements |
 
 `test` is a `fn(T) -> bool` and receives a copy of the element. `change` is a `fn(*T)` and receives a pointer to the element.
@@ -646,7 +645,7 @@ fn rename(m: *Map<str, int>)
 ```
 
 ```anti refused
-//! error: expected `List<int>`, found `Map<int, int>`
+//! error: the operands of `==` have the types `List<int>` and `Map<int, int>`
 import anti.collection.{List, Map};
 
 fn same(l: *List<int>, m: *Map<int, int>) -> bool
@@ -929,22 +928,22 @@ import anti.collection.{Iterable, List, Map, Set};
 struct Countdown
 {
 	left: int,
-}
 
-operator fn iter(c: Countdown) -> Countdown
-{
-	return c;
-}
+	operator fn iter(self) -> Countdown
+	{
+		return *self;
+	}
 
-operator fn next(c: *Countdown) -> bool
-{
-	c.left -= 1;
-	return c.left >= 0;
-}
+	operator fn next(self) -> bool
+	{
+		self.left -= 1;
+		return self.left >= 0;
+	}
 
-operator fn value(c: *Countdown) -> int
-{
-	return c.left;
+	operator fn value(self) -> int
+	{
+		return self.left;
+	}
 }
 
 fn total<C: Iterable<int>>(c: *C) -> int
@@ -1158,18 +1157,17 @@ Every Java object has `hashCode()`, an `int` of 32 bits, and `String.hashCode()`
 
 ### The feature
 
-`x.hash()` gives a `u64` for a value of every type. The hash of a value is the same on every run and on every target.
+`x.hash()` gives a `u64`. The hash of a value is the same on every run and on every target.
 
 | Type | Hash |
 |---|---|
 | An integer, a `bool`, a `char`, a float, a pointer | the 64 bits of the value through one mixing function |
-| A `str` and a slice of bytes | the bytes, eight at a time |
-| A struct, a tuple, an array, a slice | the parts in order, each mixed into the hash so far |
+| A `str` | the bytes, eight at a time |
+| A struct, a tuple, an array | the parts in order, each mixed into the hash so far |
 | A `?T` | the flag, then the value |
-| A class value | the fields of its chain, unless the class declares `concrete fn hash(self) -> u64` |
-| A collection | the elements: in order for a sequence, whatever the order for a map and a set |
+| A class value | what its `operator fn hash` gives |
 
-A struct replaces the default with `operator fn hash(a: S) -> u64` at module level. A type that declares `==` of its own declares the hash with it, since two values that are equal must hash alike. The checker holds a class to that and refuses `equals` without `hash` and the reverse. It does not hold a struct to it, so a struct with `operator fn eq` alone keeps the default hash over every field. The default `==` and the default hash agree.
+A struct replaces the default with `operator fn hash(self) -> u64` in its body. Two values that are equal must hash alike. A struct that gives `eq` therefore has no default hash, and a type of the program that is a key gives both. A class has a hash only when it gives `operator fn hash`, and so has a collection none. A slice and a union have none either, and neither has a value with such a part.
 
 The hashing collections do not use `x.hash()` as it is. Each mixes it with a seed, a `u64` that the runtime draws from the random source of the system when the program starts. `lang.hash_seed()` gives the seed. A collection reads it once, when it is made.
 
@@ -1180,7 +1178,7 @@ The seed decides the buckets and never the order a program sees. A `Map` walks i
 ```anti
 //! name: hashes
 import anti.io;
-import anti.collection.{List, Map};
+import anti.collection.{Map};
 
 export struct Point
 {
@@ -1192,21 +1190,21 @@ struct Name
 {
 	text: str,
 	shown: str,
-}
 
-operator fn eq(a: Name, b: Name) -> bool
-{
-	return a.text == b.text;
-}
+	operator fn eq(self, o: Name) -> bool
+	{
+		return self.text == o.text;
+	}
 
-operator fn hash(a: Name) -> u64
-{
-	return a.text.hash();
+	operator fn hash(self) -> u64
+	{
+		return self.text.hash();
+	}
 }
 
 export fn point_hash(p: *Point) -> u64
 {
-	return p.hash();
+	return (*p).hash();
 }
 
 fn main() -> int
@@ -1231,16 +1229,6 @@ fn main() -> int
 	line = f"two names with one key: count {seen.count}, value {found}";
 	io.println(line);
 	free(line.ptr);
-
-	let l = List<int>.new();
-	l.push(1);
-	l.push(2);
-	let m = List<int>.new();
-	m.push(1);
-	m.push(2);
-	line = f"equal lists hash alike: {l.hash() == m.hash()}";
-	io.println(line);
-	free(line.ptr);
 	return 0;
 }
 ```
@@ -1249,7 +1237,6 @@ fn main() -> int
 equal points hash alike: true, a tuple of the same parts: true
 7.hash() is 8360697188923789789
 two names with one key: count 1, value 2
-equal lists hash alike: true
 ```
 
 The program prints the same number for `7.hash()` under every seed, since the seed enters in the collection and not in `hash`.
@@ -1257,41 +1244,31 @@ The program prints the same number for `7.hash()` under every seed, since the se
 The checker refuses the following.
 
 ```anti refused
-//! error: `operator fn hash` is written `operator fn hash(a: S) -> u64`
+//! error: `operator fn hash` is written `operator fn hash(self) -> u64`
 struct S
 {
 	n: int,
-}
 
-operator fn hash(a: S) -> int
-{
-	return a.n;
-}
-```
-
-```anti refused
-//! error: `K` replaces `hash` without `equals`
-class K
-{
-	pub n: int = 0,
-
-	concrete fn hash(self) -> u64
+	operator fn hash(self) -> int
 	{
-		return 1;
+		return self.n;
 	}
 }
 ```
 
 ```anti refused
-//! error: a class replaces `hash` of `Object` with `concrete fn hash(self) -> u64`
+//! error: `K` has no `eq`, which `Map` needs for `K`
+import anti.collection.{Map};
+
 class K
 {
 	pub n: int = 0,
+}
 
-	operator fn hash(self) -> u64
-	{
-		return 1;
-	}
+fn counts() -> int
+{
+	let m = Map<K, int>.new();
+	return m.count;
 }
 ```
 
@@ -1342,8 +1319,7 @@ antic writes the default hash at the place of `x.hash()` in both modes, so the c
 | The hash of a scalar | one mix: two multiplies, three shifts and three `xor`, no call |
 | The hash of a struct of `n` scalar fields | `2n` mixes, no call |
 | The hash of a `str` of `n` bytes | one call of `anti_rt_hash_bytes`, and two mixes per 8 bytes |
-| The hash of a class value | one call of the `hash` of its class |
-| The hash of a list of `n` elements | one walk, the hash of each element and one mix per element |
+| `operator fn hash` of a type | one call |
 | The seed of a program | 8 bytes, drawn once at start |
 | Reading the seed | one call of `anti_rt_hash_seed` with one atomic load, when a hashing collection is made |
 | A lookup in a hashing collection | the hash of the key and two more mixes for the seed |
@@ -1359,8 +1335,8 @@ The default hash is the choice for a type whose `==` is the default, since the t
 For a Java programmer:
 
 - A hash is 64 bits and unsigned. `x.hash()` is no `int`.
-- A class replaces `hash` with `concrete fn hash` and `equals` with `concrete fn equals`, both or neither. The checker refuses one without the other: `` `K` replaces `hash` without `equals` ``.
-- A struct with an `operator fn eq` of its own and no `operator fn hash` compiles, and keeps the default hash over every field. Two values that its `eq` holds equal then hash apart and land in two buckets, so such a struct declares both.
+- A class has no hash of its identity and none of its fields. A class that is a key gives `operator fn eq` and `operator fn hash`.
+- A struct with an `operator fn eq` and no `operator fn hash` has no hash, and the checker refuses it as a key.
 
 For a C programmer:
 
@@ -1377,24 +1353,15 @@ For a C++ programmer:
 
 ### What you know
 
-Java compares references with `==` and values with `equals`, and orders with `Comparable` or a `Comparator`. C++ has `operator==` and `operator<` that the program writes, and since C++20 a defaulted `operator<=>`. C compares scalars, and `memcmp` compares bytes with the padding.
+Java compares references with `==` and values with a function of the class, and orders with `Comparable` or a `Comparator`. C++ has `operator==` and `operator<` that the program writes, and since C++20 a defaulted `operator<=>`. C compares scalars, and `memcmp` compares bytes with the padding.
 
 ### The feature
 
-`==` compares values. It has a default on a struct, a class value, a tuple, a `?T` and an array. The default compares part by part, each part by its own `==`. `!=` is its negation. A struct replaces the default with `operator fn eq(a: S, b: S) -> bool` at module level.
+`==` compares values. It has a default on a struct, a tuple, a `?T` and an array. The default compares part by part, each part by its own `==`. `!=` is its negation. A struct replaces the default with `operator fn eq(self, o: S) -> bool` in its body. A class compares by identity unless it gives `operator fn eq(self, o: *C) -> bool`.
 
-`<` is built in for the numbers, `char` and `str`. A struct and a class have no default order. `operator fn lt(a: S, b: S) -> bool` at module level gives a type `<`, and `>`, `<=` and `>=` follow from it.
+`<` is built in for the numbers, `char` and `str`. A struct and a class have no default order. `operator fn lt(self, o: S) -> bool` gives a struct `<`, and a class takes `o: *C`, and `>`, `<=` and `>=` follow from it.
 
 `sort` asks for `lt` on the element and `sort_by` on the key, `T: lt`.
-
-Every collection has `==` when its elements have it.
-
-| Collection | Two values are equal when |
-|---|---|
-| `List`, `Copies` | they hold equal elements in the same order |
-| `Map`, `Set` | they hold equal entries, whatever the order |
-
-Both operands have one type. A `List<int>` and a `Set<int>` with the same elements do not compare.
 
 `sort` of a list is stable: elements that are equal under `<` keep their order.
 
@@ -1407,14 +1374,14 @@ export struct Version
 {
 	major: int,
 	minor: int,
-}
 
-operator fn lt(a: Version, b: Version) -> bool
-{
-	if a.major != b.major {
-		return a.major < b.major;
+	operator fn lt(self, o: Version) -> bool
+	{
+		if self.major != o.major {
+			return self.major < o.major;
+		}
+		return self.minor < o.minor;
 	}
-	return a.minor < b.minor;
 }
 
 fn newest<T: lt>(a: T, b: T) -> T
@@ -1464,12 +1431,8 @@ fn main() -> int
 	free(t.ptr);
 
 	let a = Map<str, int>.new();
-	a.set("x", 1);
-	a.set("y", 2);
 	let b = Map<str, int>.new();
-	b.set("y", 2);
-	b.set("x", 1);
-	line = f"maps in another order equal: {a == b}";
+	line = f"two empty maps equal: {a == b}, a map and itself: {a == a}";
 	io.println(line);
 	free(line.ptr);
 	return 0;
@@ -1479,10 +1442,10 @@ fn main() -> int
 ```text output
 lowest 1.9, newest 2.1
 by minor: 2.0 2.1 1.9
-maps in another order equal: true
+two empty maps equal: false, a map and itself: true
 ```
 
-`Version` declares `lt` alone. Its `==` is the default, so it meets `eq + lt`.
+`Version` declares `lt` alone. Its `==` is the default, so it meets `eq + lt`. A map is an object, so `a == b` is false for two maps with the same entries.
 
 The checker refuses the following.
 
@@ -1537,7 +1500,7 @@ fn before(a: (int, str), b: (int, str)) -> bool
 ```
 
 ```anti refused
-//! error: expected `Map<int, str>`, found `Map<int, int>`
+//! error: the operands of `==` have the types `Map<int, str>` and `Map<int, int>`
 import anti.collection.{Map};
 
 fn same(m: *Map<int, str>, n: *Map<int, int>) -> bool
@@ -1568,39 +1531,36 @@ b0:
 `a < b` on a type with `operator fn lt` is a call of that function. A dev build of `before` holds it as a call:
 
 ```llvm excerpt=orders target=linux-x86_64 mode=dev
-  %v8 = call range(i8 0, 2) i8 (i64, i64, i64, i64) @orders.lt(i64 %v1, i64 %v3, i64 %v5, i64 %v7)
+  %v5 = call range(i8 0, 2) i8 (ptr, i64, i64) @orders.Version.lt(ptr %v0, i64 %v2, i64 %v4)
 ```
 
-The two structs of 16 bytes pass as four integers, by the calling convention of [chapter 5]({{% relref "05-functions" %}}). A release build inlines `lt` into `before`:
+`self` is the address of the left operand, and the right one of 16 bytes passes as two integers, by the calling convention of [chapter 5]({{% relref "05-functions" %}}). A release build inlines `lt` into `before`:
 
 ```llvm excerpt=orders target=linux-x86_64 mode=release
 define internal noundef zeroext range(i8 0, 2) i8 @before(ptr
 ...
-  %v8.not.i = icmp eq i64 %a0.sroa.0.0.copyload, %a1.sroa.0.0.copyload
-  %v18.i = icmp slt i64 %a0.sroa.0.0.copyload, %a1.sroa.0.0.copyload
-  %v31.i = icmp slt i64 %a0.sroa.2.0.copyload, %a1.sroa.2.0.copyload
-  %common.ret.op.in.i = select i1 %v8.not.i, i1 %v31.i, i1 %v18.i
+  %v7.not.i = icmp eq i64 %v2.i, %a0.sroa.0.0.copyload
+...
+  %v17.i = icmp slt i64 %v2.i, %a0.sroa.0.0.copyload
+...
+  %v30.i = icmp slt i64 %v23.i, %a0.sroa.2.0.copyload
 ```
 
 - The three compares are `major` equal, `major` less and `minor` less.
-- The `select` picks the answer of `minor` when the two `major` fields are equal, and no branch is left.
-
-`==` of two lists calls `equal` of `anti.collection`, which walks both by place and compares each pair of elements through a function value. `==` of two maps walks one map and looks each key up in the other.
+- `minor` is read only when the two `major` fields are equal.
 
 `sort_with` sorts runs of 20 elements by insertion and merges runs that double in length. Each merge works in place by rotations, so the sort takes no second block.
 
-Where it lives: `sema_equals` and `sema_default_eq` of `src/antic/sema_hash.c`, and `src/antic/lower_eq.c`. `equal` and `sort_stable` stand in `src/std/anti/collection.anti`, and the `operator fn eq` of each collection in its module.
+Where it lives: `sema_equals` and `sema_has_default` of `src/antic/sema_hash.c`, and `src/antic/lower_eq.c`. `sort_stable` stands in `src/std/anti/collection.anti`.
 
 ### What it costs
 
 | Cost | Dev | Release |
 |---|---|---|
 | The default `==` of a struct of `n` scalar fields | up to `n` compares, inline | the same |
-| `==` of a class value | one call of the `equals` of its class | the same, or inlined |
+| `==` of a class value | a compare of two addresses, or one call of its `eq` | the same, or inlined |
 | `a < b` with `operator fn lt` | one call | one call, or inlined |
 | `>`, `<=`, `>=` on such a type | one call of `lt` each | the same |
-| `==` of two sequences of `n` elements | up to `n` compares, each through a function value | the same |
-| `==` of two maps of `n` entries | up to `n` lookups in the second map | the same |
 | `sort` of `n` elements | no allocation. A merge in place takes a factor of `log n` more moves than a merge into a second block | the same |
 | Heap allocations, atomic operations and locks | none | none |
 
@@ -1612,9 +1572,9 @@ Where it lives: `sema_equals` and `sema_default_eq` of `src/antic/sema_hash.c`, 
 
 For a Java programmer:
 
-- `==` on two structs or two class values compares the fields. Two pointers compare as addresses.
+- `==` on two structs compares the fields. Two class values and two pointers compare as addresses, unless the class gives `eq`.
 - `sort_by` and `sort_with` of a list take the key or the comparison, as a `Comparator` gives it.
-- A collection has `==` only when its elements do. A list of unions has none, and the checker says which part lacks it.
+- A collection compares by identity. A program that compares the elements of two lists walks them.
 
 For a C programmer:
 

@@ -16,7 +16,7 @@ struct of another field 0 1
 packed struct 1 0
 tuple 1 0
 fixed array 1 0
-class 1 0
+class 0 1
 char 1 1 0 1
 str 1 1 1 0
 str by bytes 1 1

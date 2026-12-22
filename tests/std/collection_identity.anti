@@ -1,0 +1,46 @@
+//! [C-21] A collection is a class that gives no `eq`, so `==` compares two
+//! lists, two maps and two sets by identity, whatever they hold. A program that
+//! needs the contents compares the elements.
+import anti.c;
+import anti.collection.{List, Map, Set};
+
+extern fn printf(format: ?*byte, ...) -> c.int;
+
+fn show(label: str, same: bool, other: bool)
+{
+	printf("%.*s %d %d\n".ptr, label.len as c.int, label.ptr, same as c.int, other as c.int);
+}
+
+fn equal_elements<T: eq>(a: *List<T>, b: *List<T>) -> bool
+{
+	if a.count != b.count {
+		return false;
+	}
+	for i in 0..a.count {
+		if (*a)[i] != (*b)[i] {
+			return false;
+		}
+	}
+	return true;
+}
+
+fn main() -> int
+{
+	let la = List<int>.new();
+	let lb = List<int>.new();
+	la.push(1);
+	lb.push(1);
+	show("list", la == la, la == lb);
+	show("elements", equal_elements(&la, &lb), la != lb);
+	let ma = Map<str, int>.new();
+	let mb = Map<str, int>.new();
+	ma.set("a", 1);
+	mb.set("a", 1);
+	show("map", ma == ma, ma == mb);
+	let sa = Set<int>.new();
+	let sb = Set<int>.new();
+	sa.add(4);
+	sb.add(4);
+	show("set", sa == sa, sa == sb);
+	return 0;
+}

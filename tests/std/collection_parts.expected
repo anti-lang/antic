@@ -26,7 +26,6 @@ clear: 0 true
 [{"x": 1, "y": 2}, {"x": 3, "y": 4}]
 [{"x":1,"y":2},{"x":3,"y":4}]["Ann","say \"hi\""][1.5]
 []
-eq: true false false true false
 [one, other, one]
 copies 2, torn 3
 removed 1, torn 4

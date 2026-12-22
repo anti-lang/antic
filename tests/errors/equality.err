@@ -1,12 +1,18 @@
-equality.anti:70:9: error: `<` is not defined on `Point`. A struct or a class has no default order and declares `operator fn lt`
-equality.anti:75:9: error: `>=` is not defined on `Circle`. A struct or a class has no default order and declares `operator fn lt`
-equality.anti:80:9: error: `==` is not defined on `Buffer`, whose field `data` has no `eq`
-equality.anti:85:9: error: `!=` is not defined on `Word`
-equality.anti:90:9: error: `==` is not defined on `Holder`, whose field `word` has no `eq`
-equality.anti:95:9: error: `==` is not defined on `Found`, whose field `hit` has no `eq`
-equality.anti:100:9: error: `==` is not defined on `Hit`, whose field `found` has no `eq`
-equality.anti:110:9: error: `==` is not defined on `([2]Word, int)`
-equality.anti:115:9: error: `==` is not defined on `[2]Word`
-equality.anti:120:9: error: `==` is not defined on `?[]int`
-equality.anti:126:10: error: `Point` has no `lt`, which `larger` needs for `T`. A struct or a class has no default order and declares `operator fn lt`
-equality.anti:128:10: error: `Circle` has no `lt`, which `larger` needs for `T`. A struct or a class has no default order and declares `operator fn lt`
+equality.anti:66:9: error: `<` is not defined on `Point`. A struct or a class has no default order and declares `operator fn lt`
+equality.anti:71:9: error: `>=` is not defined on `Circle`. A struct or a class has no default order and declares `operator fn lt`
+equality.anti:76:9: error: `==` is not defined on `Buffer`, whose field `data` has no `eq`
+equality.anti:81:9: error: `!=` is not defined on `Word`
+equality.anti:86:9: error: `==` is not defined on `Hit`, whose field `found` has no `eq`
+equality.anti:91:9: error: `==` is not defined on `([2]Word, int)`
+equality.anti:96:9: error: `==` is not defined on `[2]Word`
+equality.anti:101:9: error: `==` is not defined on `?[]int`
+equality.anti:106:12: error: `hash` is not defined on `Gives`, which gives `operator fn eq` and no `operator fn hash`
+equality.anti:107:12: error: `hash` is not defined on `Slices`, whose field `view` has no `hash`
+equality.anti:108:14: error: `hash` is not defined on `Circles`, whose field `one` has no `hash`
+equality.anti:109:13: error: `hash` is not defined on the class `Circle`, which gives no `operator fn hash`
+equality.anti:110:13: error: `hash` is not defined on `Word`
+equality.anti:111:9: error: `hash` is not defined on `[]int`
+equality.anti:116:9: error: `==` is not defined on `Slices`, whose field `view` has no `eq`
+equality.anti:116:19: error: `==` is not defined on `Circles`, whose field `one` has no `eq`
+equality.anti:122:10: error: `Point` has no `lt`, which `larger` needs for `T`. A struct or a class has no default order and declares `operator fn lt`
+equality.anti:124:10: error: `Circle` has no `eq`, which `larger` needs for `T`

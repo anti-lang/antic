@@ -1,0 +1,221 @@
+//! [C-20] The hooks have twelve names and one signature each, and a wrong one
+//! is refused where it is declared with the message that gives the right one. A
+//! class takes `eq` and `lt` with a pointer and no hook that returns its value.
+import anti.lang;
+
+struct A
+{
+	n: int,
+
+	operator fn eq(self, o: *A) -> bool
+	{
+		return true;
+	}
+
+	operator fn lt(self, o: int) -> bool
+	{
+		return true;
+	}
+
+	operator fn hash(self, seed: int) -> u64
+	{
+		return 1;
+	}
+
+	operator fn add(self, o: A) -> int
+	{
+		return 1;
+	}
+
+	operator fn sub(self) -> A
+	{
+		return *self;
+	}
+
+	operator fn mul(self, k: int) -> A
+	{
+		return *self;
+	}
+
+	operator fn div(self, o: A, p: A) -> A
+	{
+		return *self;
+	}
+
+	operator fn neg(self, o: A) -> A
+	{
+		return *self;
+	}
+}
+
+struct B
+{
+	n: int,
+
+	operator fn eq(self, o: B) -> int
+	{
+		return 1;
+	}
+
+	operator fn lt(o: B) -> bool
+	{
+		return true;
+	}
+
+	operator fn hash() -> u64
+	{
+		return 1;
+	}
+
+	operator fn add(self, o: B) -> B may fail
+	{
+		if self.n < 0 {
+			fail "negative";
+		}
+		return o;
+	}
+
+	operator fn sub(self, o: *B) -> B
+	{
+		return *self;
+	}
+
+	operator fn neg(self) -> *B
+	{
+		return self;
+	}
+
+	operator fn index(self) -> int
+	{
+		return 1;
+	}
+
+	operator fn set_index(self, i: int)
+	{
+	}
+}
+
+struct C
+{
+	n: int,
+
+	operator fn rem(self, o: C) -> C
+	{
+		return *self;
+	}
+
+	operator fn and(self, o: C) -> C
+	{
+		return *self;
+	}
+
+	operator fn or(self, o: C) -> C
+	{
+		return *self;
+	}
+
+	operator fn xor(self, o: C) -> C
+	{
+		return *self;
+	}
+
+	operator fn shl(self, o: C) -> C
+	{
+		return *self;
+	}
+
+	operator fn shr(self, o: C) -> C
+	{
+		return *self;
+	}
+
+	operator fn not(self) -> C
+	{
+		return *self;
+	}
+
+	operator fn equals(self, o: C) -> bool
+	{
+		return true;
+	}
+}
+
+class D
+{
+	pub n: int = 0,
+
+	operator fn eq(self, o: D) -> bool
+	{
+		return true;
+	}
+
+	operator fn lt(self, o: D) -> bool
+	{
+		return true;
+	}
+
+	operator fn hash(self) -> int
+	{
+		return 1;
+	}
+
+	operator fn add(self, o: *D) -> int
+	{
+		return 1;
+	}
+
+	operator fn sub(self, o: *D) -> int
+	{
+		return 1;
+	}
+
+	operator fn mul(self, o: *D) -> int
+	{
+		return 1;
+	}
+
+	operator fn div(self, o: *D) -> int
+	{
+		return 1;
+	}
+
+	operator fn neg(self) -> int
+	{
+		return 1;
+	}
+}
+
+class E
+{
+	pub n: int = 0,
+
+	operator fn add(self, o: E) -> E
+	{
+		return *self;
+	}
+
+	operator fn rem(self, o: *E) -> int
+	{
+		return 1;
+	}
+}
+
+struct F<T: eq>
+{
+	v: T,
+
+	operator fn eq(self, o: F<int>) -> bool
+	{
+		return true;
+	}
+
+	operator fn lt<U>(self, o: F<T>) -> bool
+	{
+		return true;
+	}
+}
+
+fn main() -> int
+{
+	return 0;
+}

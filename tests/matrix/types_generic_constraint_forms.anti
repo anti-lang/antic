@@ -1,5 +1,5 @@
 //! Constraints and copies of generics in one place each: the hooks of the
-//! integer operators on a built-in type, an interface as a constraint, two
+//! arithmetic operators on a built-in type, an interface as a constraint, two
 //! interfaces, a `?T` parameter whose `T` the call infers, a field of function
 //! type that may hold `none` and a length that holds `size_of(T)`. The program
 //! prints one line per form.
@@ -41,9 +41,9 @@ struct Step<T>
 	room: [size_of(T)]byte,
 }
 
-fn bits<T: rem + and + or + xor + shl + shr + not>(a: T, b: T) -> T
+fn mixed<T: add + sub + mul + div + neg>(a: T, b: T) -> T
 {
-	return ((a % b) & (a | b)) ^ ((a << b) >> b) ^ ~a;
+	return (-(a + b) * a - b) / b;
 }
 
 fn area_of<T: Shape>(s: *T) -> int
@@ -79,7 +79,7 @@ fn main() -> int
 	if let f = step.next {
 		n = f(21);
 	}
-	printf("hooks %d\n".ptr, bits(13, 3) as c.int);
+	printf("hooks %d\n".ptr, mixed(13, 3) as c.int);
 	printf("interface %d\n".ptr, area_of(&square) as c.int);
 	printf("interfaces %d\n".ptr, both(&square) as c.int);
 	printf("optional %d %d\n".ptr, or_else(some, 9) as c.int, or_else(nothing, 9) as c.int);

@@ -183,9 +183,10 @@ struct checker {
     const struct symbolic *copy_value_refused;
     const struct type *copy_root;   /* the generic the chain began with */
     const struct type *copy_cut;    /* a copy in the chain has a cut name */
-    /* The answers of the question of a default `==` being asked, which
-       sema_default_eq keeps while its parts ask again. */
-    struct eq_answers *eq_answers;
+    /* The answers of the question of a default being asked, which
+       sema_has_default keeps while its parts ask again: of `==`, then of
+       `hash`. */
+    struct default_answers *default_answers[2];
     /* The functions and the functions of class bodies have their types,
        so a call in a constant finds its callee. */
     bool fns_typed;
@@ -392,11 +393,6 @@ void sema_check_signatures(struct checker *c);
 void sema_check_link_names(struct checker *c, const struct link_name *names,
                            size_t count, const char *kind, const char *what);
 void sema_check_nesting(struct checker *c, struct type *t, struct pos pos);
-/* The shared name `op:Type` of a module-level `operator fn` whose name
-   another one of its module has, in arena, which owns it. */
-struct name sema_shared_name(struct arena *arena, const struct name *op,
-                             const struct name *type);
-
 /* sema_expr.c */
 bool sema_is_place(const struct expr *e);
 /* Refuse the module variable name at pos in the body of a worker. Returns
@@ -429,32 +425,20 @@ void sema_error_may_be_none(struct checker *c, const struct expr *e,
 /* sema_operator.c */
 
 const char *sema_op_text(enum token_kind op, char buffer[OP_TEXT]);
-/* The operator function `name` that the type t declares, or that the
-   module of t declares for a struct. */
-struct symbol *sema_operator_symbol(struct checker *c, struct type *t,
-                                    const char *text);
-/* Whether the module of t, or t itself, gives it `operator fn text`, a
-   free function of the module that takes t or a pointer to it first. */
-bool sema_module_operator(struct checker *c, struct type *t,
-                          const char *text);
-struct symbol *sema_hook(struct checker *c, struct type *t, const char *text);
-bool sema_is_iterator(struct checker *c, struct type *t);
-bool sema_hook_well_formed(struct checker *c, const struct symbol *hook,
-                           const char *name);
+/* The hook `text` in the body of the type t or, for a class, of a base of
+   it, or NULL. */
+const struct item *sema_operator_item(const struct type *t, const char *text);
+/* The same for a `*T`, through the pointer. */
+const struct item *sema_hook(const struct type *t, const char *text);
+bool sema_is_iterator(const struct type *t);
+/* Whether the hook of the body of a type has the signature of `C-20` of
+   docs/v2-spec.md. */
+bool sema_hook_well_formed(const struct item *hook);
 /* The value of type t that a hidden operand or a value the caller holds
    stands for, `*p`, in the arena of the checker. It is checked already
    and never lowered. */
 struct expr *sema_stand_in(struct checker *c, struct pos pos,
                            struct type *t);
-/* The checked call of the `operator fn hash` that the module of the class
-   t declares for it, on a value that stands for the object, or NULL when
-   the module declares none or t does not meet its constraints. The call
-   lies in the arena of the checker, which owns it. */
-struct expr *sema_class_hash_operator(struct checker *c, struct type *t,
-                                      struct pos pos);
-/* The same for `operator fn eq`, on two values. */
-struct expr *sema_class_eq_operator(struct checker *c, struct type *t,
-                                    struct pos pos);
 struct type *sema_check_binary(struct checker *c, struct expr *e,
                                struct type *expected);
 
@@ -476,11 +460,6 @@ const struct type *sema_checking_class(const struct checker *c);
 struct symbol *sema_method_symbol(const struct checker *c,
                                   const struct type *s,
                                   const struct name *name);
-/* The free function name of the module of the type s, a shared `operator
-   fn` among them, without the functions of the body of s. */
-struct symbol *sema_module_function(const struct checker *c,
-                                    const struct type *s,
-                                    const struct name *name);
 bool sema_implemented_in(const struct type *t, const struct type *iface);
 struct symbol *sema_error_maker(struct checker *c, struct pos pos);
 struct symbol *sema_error_text_maker(struct checker *c, struct pos pos,
@@ -525,10 +504,10 @@ struct root_fn {
     size_t params;
     enum type_kind result;
 };
-/* The seven functions of anti.lang.Object in the order of every table.
+/* The five functions of anti.lang.Object in the order of every table.
    sema_declare_root of sema_declare.c builds their items from it, and the
    tables of sema_class.c take their first entries from it. */
-#define SEMA_ROOT_COUNT 7
+#define SEMA_ROOT_COUNT 5
 extern const struct root_fn sema_root_fns[SEMA_ROOT_COUNT];
 
 /* Check the class model of every type with fields of the module. */
@@ -715,7 +694,6 @@ void sema_declare_generics(struct checker *c);
 void sema_resolve_generics(struct checker *c);
 void sema_run_pending(struct checker *c);
 bool sema_has_params(const struct type *t);
-bool sema_names_param(const struct type *t, const struct type *param);
 /* t with the arguments of map in place of its parameters. */
 struct type *sema_subst(struct checker *c, struct type *t,
                         const struct generic_map *map);
@@ -761,17 +739,6 @@ struct type *sema_generic_named(struct checker *c, struct expr *e,
 struct type *sema_generic_call(struct checker *c, struct expr *e,
                                struct type *fn, const struct symbol *sym,
                                size_t fixed, const struct generic_call *g);
-/* The signature of the `operator fn` sym that call makes of an operator
-   with operands of the types left and right. It is that of its copy when
-   sym is generic or a function of a copy. NULL after an error. */
-struct type *sema_operator_copy(struct checker *c, struct expr *call,
-                                struct type *fn, const struct symbol *sym,
-                                struct type *left, struct type *right);
-/* The type of the second parameter of the operator sym, with what the
-   left operand left gives the type parameters, for a literal in its
-   place. A parameter that the left operand leaves open stays in it. */
-struct type *sema_operator_right(struct checker *c, const struct symbol *sym,
-                                 struct type *left);
 bool sema_param_operator(struct checker *c, struct expr *e,
                          enum token_kind op, const char *hook,
                          struct type *operand);
@@ -783,6 +750,10 @@ struct type *sema_param_iface(const struct type *p, const struct name *name);
 /* Whether the constraints of the parameter p give the hook named hook. */
 bool sema_param_has(const struct type *p, const char *hook);
 bool sema_param_hash(struct checker *c, struct expr *e, const struct type *p);
+/* Report that the generic that declares the parameter p uses the form
+   form on it, which the hook hook would give. */
+void sema_param_lacks(struct checker *c, struct pos pos, const char *form,
+                      const struct type *p, const char *hook);
 /* Whether the type t meets the hook named hook, as a constraint asks. */
 bool sema_meets_hook(struct checker *c, struct type *t, const char *hook);
 void sema_check_generic_item(struct checker *c, const struct item *it);
@@ -805,24 +776,21 @@ bool sema_hash_call(struct checker *c, struct expr *e, struct type *t,
    reach no function of the program and no function of the runtime that
    has effects, so that the call has none. */
 bool sema_hash_without_effects(const struct expr *e);
-/* Whether a value of type t has the default `==`. A class value has it,
-   and so has a struct, a tuple or a `?T` whose every part has
-   `==`, its own or the default. */
-bool sema_default_eq(struct checker *c, struct type *t);
-/* The first field of the struct or tuple t without `==`, or NULL. */
-const struct struct_field *sema_eq_gap(struct checker *c, struct type *t);
+/* Whether a value of type t has the default of hook, `eq` or `hash`. A
+   struct, a tuple, an array and a `?T` have it when every part has the
+   hook, its own or the default. */
+bool sema_has_default(struct checker *c, struct type *t, const char *hook);
+/* The first field of the struct or tuple t without hook, or NULL. */
+const struct struct_field *sema_default_gap(struct checker *c,
+                                            const struct type *t,
+                                            const char *hook);
+/* Report at pos that t has no default of hook, which form asks for, and
+   what is missing. */
+void sema_refuse_default(struct checker *c, struct pos pos, const char *form,
+                         const struct type *t, const char *hook);
 /* Make e, `a == b` or `a != b` on two values of type t, the default
    equality. Returns false when t has none. */
 bool sema_equals(struct checker *c, struct expr *e, struct type *t);
-/* The first field of the chain of the class t that holds a union in
-   place, which the `equals` of `Object` cannot compare, or NULL. A class
-   that replaces `equals` has none. */
-const struct struct_field *sema_class_gap(struct type *t);
-/* Give the class it the checked `==` and `x.hash()` of the default
-   `equals` and `hash` the compiler writes for it, where its chain declares
-   neither. */
-void sema_class_defaults(struct checker *c, struct item *it);
-
 /* sema_pattern.c */
 
 /* Whether the call e names a method of `str` with a pattern or a function

@@ -60,7 +60,7 @@ class Owned
 		return p[0];
 	}
 
-	operator fn eq(self, other: Owned) -> bool
+	operator fn eq(self, other: *Owned) -> bool
 	{
 		return self.value() == other.value();
 	}
@@ -153,7 +153,7 @@ fn twin<T>(x: T) -> T
 	return dup(x);
 }
 
-/// A copy through `twin` and `==` over two maps with tuple keys.
+/// A copy through `twin` of a map with tuple keys.
 fn copies()
 {
 	{
@@ -161,12 +161,10 @@ fn copies()
 		m.set((0, 1), Owned.of(1));
 		m.set((1, 0), Owned.of(10));
 		let c = twin(m);
-		let same = m == c;
 		c.set((0, 1), Owned.of(2));
-		let changed = m == c;
 		entries_of("original:", &m);
 		entries_of("copy:", &c);
-		show(f"eq: {same} {changed}, {Owned.live.load()} blocks");
+		show(f"copies: {Owned.live.load()} blocks");
 	}
 	show(f"after copies: {Owned.live.load()} blocks");
 }

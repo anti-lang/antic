@@ -21,12 +21,13 @@
    every copy at the end of `sema_check`, and refuses a copy it cannot
    make yet with the reason. */
 
-/* The hook table, in the order of the bits of a TYPE_PARAM. The first
-   fourteen are the operators, then the five language hooks and `hash`. */
+/* The hook table, in the order of the bits of a TYPE_PARAM: the twelve
+   names of `C-20` of docs/v2-spec.md, and `value`, which goes in step B4c
+   as the DESIGN of sema_hook_well_formed says. */
 static const char *const hook_names[] = {
-    "add", "sub", "mul", "div", "rem", "neg", "eq", "lt", "and", "or",
-    "xor", "shl", "shr", "not", LANG_HOOK_ITER, LANG_HOOK_NEXT,
-    LANG_HOOK_VALUE, LANG_HOOK_INDEX, LANG_HOOK_SET_INDEX, LANG_HOOK_HASH
+    LANG_HOOK_EQ, LANG_HOOK_LT, LANG_HOOK_HASH, "add", "sub", "mul", "div",
+    "neg", LANG_HOOK_INDEX, LANG_HOOK_SET_INDEX, LANG_HOOK_ITER,
+    LANG_HOOK_NEXT, LANG_HOOK_VALUE
 };
 
 #define HOOK_COUNT (sizeof hook_names / sizeof hook_names[0])
@@ -337,17 +338,13 @@ void sema_resolve_generics(struct checker *c)
 /* Constraints */
 
 /* Whether a type the language builds in has the hook of index hook, as
-   its operators give it. `hash` belongs to every type: the built-in types
-   have it, and a struct or a class gets a default. */
+   its operators give it, by `G-4` of docs/v2-spec.md. An aggregate has
+   `eq` and `hash` through sema_has_default, and a slice has neither. */
 static bool builtin_meets(const struct type *t, const char *hook)
 {
-    bool integer = types_is_integer(t);
     bool numeric = types_is_numeric(t);
 
-    if (strcmp(hook, LANG_HOOK_HASH) == 0) {
-        return true;
-    }
-    if (strcmp(hook, "eq") == 0) {
+    if (strcmp(hook, LANG_HOOK_EQ) == 0 || strcmp(hook, LANG_HOOK_HASH) == 0) {
         return !types_has_fields(t) && t->kind != TYPE_ARRAY &&
                t->kind != TYPE_SLICE && t->kind != TYPE_VOID;
     }
@@ -360,12 +357,6 @@ static bool builtin_meets(const struct type *t, const char *hook)
     }
     if (strcmp(hook, "neg") == 0) {
         return types_is_signed(t) || types_is_float(t);
-    }
-    if (strcmp(hook, "rem") == 0 || strcmp(hook, "and") == 0 ||
-        strcmp(hook, "or") == 0 || strcmp(hook, "xor") == 0 ||
-        strcmp(hook, "shl") == 0 || strcmp(hook, "shr") == 0 ||
-        strcmp(hook, "not") == 0) {
-        return integer;
     }
     return false;
 }
@@ -382,14 +373,13 @@ static bool meets_hook(struct checker *c, struct type *t, const char *hook)
         strcmp(hook, LANG_HOOK_VALUE) == 0 ||
         strcmp(hook, LANG_HOOK_INDEX) == 0 ||
         strcmp(hook, LANG_HOOK_SET_INDEX) == 0) {
-        return sema_hook(c, t, hook) != NULL;
+        return sema_hook(t, hook) != NULL;
     }
-    if (t->kind == TYPE_ARRAY && strcmp(hook, LANG_HOOK_EQ) == 0) {
-        return sema_default_eq(c, t);
-    }
-    if (types_has_fields(t) && strcmp(hook, LANG_HOOK_HASH) != 0) {
-        return sema_operator_symbol(c, t, hook) != NULL ||
-               (strcmp(hook, LANG_HOOK_EQ) == 0 && sema_default_eq(c, t));
+    if (types_has_fields(t) || t->kind == TYPE_ARRAY) {
+        return sema_operator_item(t, hook) != NULL ||
+               ((strcmp(hook, LANG_HOOK_EQ) == 0 ||
+                 strcmp(hook, LANG_HOOK_HASH) == 0) &&
+                sema_has_default(c, t, hook));
     }
     return builtin_meets(t, hook);
 }
@@ -404,7 +394,8 @@ bool sema_meets_hook(struct checker *c, struct type *t, const char *hook)
 static struct type *hook_result(struct checker *c, struct type *t,
                                 const char *hook)
 {
-    struct symbol *sym = sema_hook(c, t, hook);
+    const struct item *m = sema_hook(t, hook);
+    const struct symbol *sym = m != NULL ? m->symbol : NULL;
     struct type *fn;
 
     if (sym == NULL || sym->type == NULL || sym->type->kind != TYPE_FN) {
@@ -430,7 +421,7 @@ static bool walks_as(struct checker *c, struct type *t,
             return false;
         }
     }
-    return sema_hook(c, t, LANG_HOOK_NEXT) != NULL &&
+    return sema_hook(t, LANG_HOOK_NEXT) != NULL &&
            hook_result(c, t, LANG_HOOK_VALUE) == iface->args[0];
 }
 
@@ -560,19 +551,6 @@ static bool refused_before(struct checker *c, const struct type *t,
     return before;
 }
 
-/* The length of the name of generic that a message shows. An operator
-   of a module that gives it to several types has the name of the type
-   after a `:`, which the program never wrote. */
-static int shown_length(const struct name *generic)
-{
-    size_t n = 0;
-
-    while (n < generic->length && generic->text[n] != ':') {
-        n++;
-    }
-    return (int)n;
-}
-
 /* Check the argument t of the parameter p of the generic named by
    generic at pos, and report the first hook or interface it lacks. map
    holds the arguments of the use, as constraint_iface reads it. */
@@ -591,7 +569,7 @@ static void check_meets(struct checker *c, struct type *t,
         }
         sema_error_at(c, pos, "`%s` is no `%s`, which `%.*s` needs for "
                       "`%.*s`: `%s` takes `f32` and `f64` alone", sema_tn(t),
-                      LANG_FLOAT, shown_length(generic), generic->text,
+                      LANG_FLOAT, (int)generic->length, generic->text,
                       (int)p->name.length, p->name.text, LANG_FLOAT);
         return;
     }
@@ -602,7 +580,7 @@ static void check_meets(struct checker *c, struct type *t,
             }
             sema_error_at(c, pos, "`%s` has no `%s`, which `%.*s` needs for "
                           "`%.*s`%s", sema_tn(t), hook_names[i],
-                          shown_length(generic), generic->text,
+                          (int)generic->length, generic->text,
                           (int)p->name.length, p->name.text,
                           sema_no_order(t, hook_names[i]));
             return;
@@ -616,7 +594,7 @@ static void check_meets(struct checker *c, struct type *t,
             }
             sema_error_at(c, pos, "`%s` has no `%s`, which `%.*s` needs for "
                           "`%.*s`", sema_tn(t), sema_tn(iface),
-                          shown_length(generic), generic->text,
+                          (int)generic->length, generic->text,
                           (int)p->name.length, p->name.text);
             return;
         }
@@ -1643,8 +1621,8 @@ static void unify(struct type *param, struct type *arg,
         /* DESIGN: in the body of a generic class, `self` has the generic
            itself as its type, which stands for the copy of its own
            parameters. A parameter of the generic itself takes the
-           arguments of the copy that stands there, so `v * 2.0` against
-           `operator fn mul(self, k: T)` of a `Vec<f64>` gives the literal
+           arguments of the copy that stands there, so `v.scale(2.0)` against
+           `fn scale(self, k: T)` of a `Vec<f64>` gives the literal
            the type `f64`, T234 of docs/audit/tests-findings.md. */
         if (param->generic == NULL && param->type_param_count > 0) {
             struct type *copy = param->kind == TYPE_CLASS
@@ -1767,7 +1745,7 @@ static bool names_param(const struct type *t, const struct type *param,
     }
 }
 
-bool sema_names_param(const struct type *t, const struct type *param)
+static bool names_param_in(const struct type *t, const struct type *param)
 {
     struct ptr_set answered;
     bool found;
@@ -1776,26 +1754,6 @@ bool sema_names_param(const struct type *t, const struct type *param)
     found = names_param(t, param, &answered);
     ptr_set_free(&answered);
     return found;
-}
-
-/* Whether it is an operator none of whose operands names its type
-   parameter p. The declaration of the operator has the message for that,
-   by R067 of "Rules of 2026-10-13", so a use adds none. fn is the type of
-   it. */
-static bool operator_leaves_open(const struct item *it, const struct type *fn,
-                                 const struct type *p)
-{
-    size_t k;
-
-    if (it == NULL || !it->is_operator || p->param->constant) {
-        return false;
-    }
-    for (k = 0; k < fn->param_count; k++) {
-        if (sema_names_param(fn->params[k], p)) {
-            return false;
-        }
-    }
-    return true;
 }
 
 /* DESIGN: inference binds a type parameter from an argument that stands
@@ -1823,7 +1781,7 @@ static bool refuse_shape(struct checker *c, struct expr *e,
         const struct param *named;
         if (given == NULL || sema_is_error(given) ||
             given->kind == TYPE_NONE || j < skipped ||
-            !sema_names_param(fn->params[j], map->params[open])) {
+            !names_param_in(fn->params[j], map->params[open])) {
             continue;
         }
         named = &it->params[j - skipped];
@@ -2110,10 +2068,8 @@ struct type *sema_generic_call(struct checker *c, struct expr *e,
             if (refuse_shape(c, e, fn, it, fixed, &map, i, g)) {
                 return sema_builtin(c, TYPE_ERROR);
             }
-            if (!operator_leaves_open(it, fn, p)) {
-                refuse_unbound(c, e->pos, p,
-                               i < outer_count ? &outer->name : name);
-            }
+            refuse_unbound(c, e->pos, p,
+                           i < outer_count ? &outer->name : name);
             return sema_builtin(c, TYPE_ERROR);
         }
     }
@@ -2128,183 +2084,10 @@ struct type *sema_generic_call(struct checker *c, struct expr *e,
     return record_copy(c, e, fn, &map);
 }
 
-/* Check the arguments that map gives the generic function it against its
-   constraints and record them on call for its copy. Gives the signature
-   fn of the copy, or NULL when a parameter has no argument. */
-static struct type *finish_copy(struct checker *c, struct expr *call,
-                                struct type *fn, const struct item *it,
-                                struct generic_map *map)
-{
-    const struct expr *was;
-    size_t i;
-
-    for (i = 0; i < map->count; i++) {
-        const struct type *p = map->params[i];
-        if (map->args[i] == NULL && map->values[i] == NULL) {
-            if (!operator_leaves_open(it, fn, p)) {
-                refuse_unbound(c, call->pos, p, &it->name);
-            }
-            return NULL;
-        }
-    }
-    was = c->meets_call;
-    c->meets_call = call;
-    meets_all(c, map, 0, NULL, &it->name, call->pos);
-    c->meets_call = was;
-    return record_copy(c, call, fn, map);
-}
-
-/* DESIGN: an operator on a copy of a generic struct calls the generic
-   `operator fn` of its module. Its arguments come from the types of the
-   operands, as those of a call come from its arguments. A function of
-   a copy of a generic class takes the arguments of the copy. */
-/* The operand of an operator in the place of its parameter param: a
-   pointer to the operand where the parameter is one and the operand is
-   not. */
-static struct type *operand_as(struct checker *c, const struct type *param,
-                               struct type *operand)
-{
-    return param->kind == TYPE_POINTER && operand->kind != TYPE_POINTER
-               ? types_pointer(c->types, operand)
-               : operand;
-}
-
-/* DESIGN: an `operator fn` of a class body with type parameters of its
-   own takes them from its operands, by R067 of "Rules of 2026-10-13", as
-   a function of a module does. A generic class gives its own parameters
-   from the left operand, the copy that `self` is, and the copy of the
-   operator is recorded on the call with both, as a call of a function of
-   the class with parameters of its own is. T172 of
-   docs/audit/tests-findings.md. */
-static struct type *member_operator_copy(struct checker *c,
-                                         struct expr *call, struct type *fn,
-                                         const struct item *it,
-                                         struct type *left,
-                                         struct type *right)
-{
-    const struct item *owner = it->owner;
-    struct type *outer = owner->type_param_count > 0 && owner->symbol != NULL
-                             ? owner->symbol->type
-                             : NULL;
-    size_t outer_count = outer != NULL ? outer->type_param_count : 0;
-    struct type *copy = NULL;
-    struct generic_map map;
-    size_t i;
-
-    open_map(c, &map, outer, outer_count, it, it->type_param_count);
-    if (outer != NULL) {
-        copy = sema_copy_in_chain(left, outer);
-    }
-    if (copy != NULL && copy != outer) {
-        for (i = 0; i < outer_count; i++) {
-            map.args[i] = copy->args[i];
-            map.values[i] = copy->values[i];
-        }
-        map.from = outer;
-        map.to = copy;
-    } else if (copy == outer && outer != NULL) {
-        for (i = 0; i < outer_count; i++) {
-            struct type *p = outer->type_params[i];
-            map.args[i] = p->param->constant ? NULL : p;
-            map.values[i] = p->param->constant ? param_value(p) : NULL;
-        }
-    }
-    if (fn->param_count > 0) {
-        unify(fn->params[0], operand_as(c, fn->params[0], left), &map);
-    }
-    if (fn->param_count > 1 && right != NULL) {
-        unify(fn->params[1], operand_as(c, fn->params[1], right), &map);
-    }
-    for (i = 0; i < map.count; i++) {
-        if (map.args[i] == NULL && map.values[i] == NULL) {
-            if (!operator_leaves_open(it, fn, map.params[i])) {
-                refuse_unbound(c, call->pos, map.params[i], &it->name);
-            }
-            return NULL;
-        }
-    }
-    meets_all(c, &map, outer_count, outer != NULL ? &outer->name : NULL,
-              &it->name, call->pos);
-    return record_copy(c, call, fn, &map);
-}
-
-struct type *sema_operator_copy(struct checker *c, struct expr *call,
-                                struct type *fn, const struct symbol *sym,
-                                struct type *left, struct type *right)
-{
-    const struct item *it = sym->item;
-    const struct item *owner = it != NULL ? it->owner : NULL;
-    size_t count = it != NULL ? it->type_param_count : 0;
-    struct type **params;
-    struct generic_map map;
-    size_t i;
-
-    if (owner != NULL && owner->type_param_count > 0 && count == 0) {
-        struct type *copy = sema_copy_in_chain(left, owner->symbol->type);
-        return copy != NULL ? sema_member_type(c, fn, copy) : fn;
-    }
-    if (count == 0) {
-        return fn;
-    }
-    if (owner != NULL) {
-        return member_operator_copy(c, call, fn, it, left, right);
-    }
-    params = types_alloc_array(c->arena, count + 1, sizeof *params);
-    memset(&map, 0, sizeof map);
-    map.types = c->types;
-    map.count = count;
-    map.params = params;
-    map.args = types_alloc_array(c->arena, count + 1, sizeof *map.args);
-    map.values = types_alloc_array(c->arena, count + 1, sizeof *map.values);
-    for (i = 0; i < count; i++) {
-        params[i] = it->type_params[i].type;
-    }
-    if (fn->param_count > 0) {
-        struct type *first = fn->params[0];
-        unify(first, first->kind == TYPE_POINTER && left->kind != TYPE_POINTER
-                         ? types_pointer(c->types, left)
-                         : left,
-              &map);
-    }
-    if (fn->param_count > 1 && right != NULL) {
-        struct type *second = fn->params[1];
-        unify(second,
-              second->kind == TYPE_POINTER && right->kind != TYPE_POINTER
-                  ? types_pointer(c->types, right)
-                  : right,
-              &map);
-    }
-    return finish_copy(c, call, fn, it, &map);
-}
-
-struct type *sema_operator_right(struct checker *c, const struct symbol *sym,
-                                 struct type *left)
-{
-    const struct item *it = sym->item;
-    const struct item *owner = it != NULL ? it->owner : NULL;
-    struct type *fn = sym->type;
-    struct type *outer = owner != NULL && owner->type_param_count > 0 &&
-                                 owner->symbol != NULL
-                             ? owner->symbol->type
-                             : NULL;
-    size_t outer_count = outer != NULL ? outer->type_param_count : 0;
-    size_t own = it != NULL ? it->type_param_count : 0;
-    struct generic_map map;
-
-    if (outer_count + own == 0) {
-        return fn->params[1];
-    }
-    open_map(c, &map, outer, outer_count, it, own);
-    unify(fn->params[0], operand_as(c, fn->params[0], left), &map);
-    return subst(c, fn->params[1], &map);
-}
-
 /* Operators on a type parameter */
 
-/* Report that the generic that declares the parameter p uses the form
-   form on it, which the hook hook would give. */
-static void param_lacks(struct checker *c, struct pos pos, const char *form,
-                        const struct type *p, const char *hook)
+void sema_param_lacks(struct checker *c, struct pos pos, const char *form,
+                      const struct type *p, const char *hook)
 {
     const struct item *by = p->declared_by;
 
@@ -2339,7 +2122,7 @@ bool sema_param_operator(struct checker *c, struct expr *e,
     if (has_hook(operand, hook)) {
         return true;
     }
-    param_lacks(c, e->pos, sema_op_text(op, spelling), operand, hook);
+    sema_param_lacks(c, e->pos, sema_op_text(op, spelling), operand, hook);
     return false;
 }
 
@@ -2386,7 +2169,7 @@ bool sema_param_iterate(struct checker *c, struct expr *e, struct type *p,
             missing = LANG_HOOK_VALUE;
         }
         if (missing != NULL) {
-            param_lacks(c, e->pos, "for", p, missing);
+            sema_param_lacks(c, e->pos, "for", p, missing);
             *element = sema_builtin(c, TYPE_ERROR);
             return true;
         }
@@ -2414,7 +2197,7 @@ struct type *sema_param_index(struct checker *c, struct expr *e,
     struct type *index = sema_check_expr(c, e->as.index.index, NULL);
 
     if (!has_hook(p, hook)) {
-        param_lacks(c, e->pos, write ? "e[i] = v" : "e[i]", p, hook);
+        sema_param_lacks(c, e->pos, write ? "e[i] = v" : "e[i]", p, hook);
         return sema_builtin(c, TYPE_ERROR);
     }
     if (sema_is_error(index)) {
@@ -2438,7 +2221,7 @@ bool sema_param_hash(struct checker *c, struct expr *e, const struct type *p)
     if (has_hook(p, LANG_HOOK_HASH)) {
         return true;
     }
-    param_lacks(c, e->pos, "hash", p, LANG_HOOK_HASH);
+    sema_param_lacks(c, e->pos, "hash", p, LANG_HOOK_HASH);
     return false;
 }
 

@@ -1,11 +1,11 @@
-//! A struct or a class gets a default `==` and no default `<`. The default of a
-//! struct compares its fields in order, each with its own `==`, and stops at
-//! the first that differs. A field with `operator fn eq` goes through that
-//! function, a class value through the `equals` of its class, a `str` by its
-//! bytes and a float by its value, so zero of either sign is one value and NaN
-//! equals nothing. Two values equal by the default have the same default hash.
-//! A generic takes the default where its constraints give `eq`, and a generic
-//! struct compares the fields of its argument.
+//! [T-17] [T-18] A struct gets a default `==` and no default `<`. The default
+//! compares its fields in order, each with its own `==`, and stops at the first
+//! that differs. A field with `operator fn eq` goes through that function, a
+//! class value through the one of its class, a `str` by its bytes and a float
+//! by its value, so zero of either sign is one value and NaN equals nothing.
+//! Two values equal by the default have the same default hash. A generic takes
+//! the default where its constraints give `eq`, and a generic struct compares
+//! the fields of its argument.
 
 import anti.c;
 import anti.text;
@@ -29,23 +29,33 @@ struct Name
 {
 	text: str,
 	seen: *Tally,
-}
 
-operator fn eq(a: Name, b: Name) -> bool
-{
-	a.seen.n += 1;
-	return a.text.len == b.text.len;
-}
+	operator fn eq(self, b: Name) -> bool
+	{
+		self.seen.n += 1;
+		return self.text.len == b.text.len;
+	}
 
-operator fn hash(n: Name) -> u64
-{
-	return n.text.len as u64;
+	operator fn hash(self) -> u64
+	{
+		return self.text.len as u64;
+	}
 }
 
 class Counter
 {
 	pub count: int = 0,
 	pub label: int = 0,
+
+	operator fn eq(self, o: *Counter) -> bool
+	{
+		return self.count == o.count && self.label == o.label;
+	}
+
+	operator fn hash(self) -> u64
+	{
+		return (self.count, self.label).hash();
+	}
 }
 
 class Badge
@@ -53,16 +63,12 @@ class Badge
 	pub number: int = 0,
 	pub note: int = 0,
 
-	concrete fn equals(self, other: *Object) -> bool
+	operator fn eq(self, o: *Badge) -> bool
 	{
-		if !(other is *Badge) {
-			return false;
-		}
-		let o = other as *Badge;
 		return self.number == o.number;
 	}
 
-	concrete fn hash(self) -> u64
+	operator fn hash(self) -> u64
 	{
 		return self.number as u64;
 	}
@@ -135,7 +141,7 @@ fn main() -> int
 	printf("class %d %d %d\n".ptr, b(c == d), b(c == e), b(same(c, e)));
 	let s = Badge { number: 7, note: 1 };
 	let t = Badge { number: 7, note: 2 };
-	printf("equals %d\n".ptr, b(s == t));
+	printf("badge %d\n".ptr, b(s == t));
 
 	let seen = alloc Tally { };
 	let zero = 0.0;

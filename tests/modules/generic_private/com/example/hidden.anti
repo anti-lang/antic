@@ -21,6 +21,11 @@ struct Pair
 {
 	a: int,
 	b: int,
+
+	operator fn add(self, b: Pair) -> Pair
+	{
+		return Pair { a: self.a + b.a, b: self.b + b.b };
+	}
 }
 
 enum Mode
@@ -46,11 +51,6 @@ fn inner<T>(own v: T, n: int) -> (T, int)
 }
 
 extern fn llabs(n: c.longlong) -> c.longlong;
-
-operator fn add(a: Pair, b: Pair) -> Pair
-{
-	return Pair { a: a.a + b.a, b: a.b + b.b };
-}
 
 fn mode_of(n: int) -> Mode
 {

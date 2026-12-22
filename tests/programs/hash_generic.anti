@@ -1,7 +1,7 @@
 //! `hash` as a constraint. A generic with `T: hash` hashes a value of `T`, and
 //! each copy hashes as code written for its type does: the hash of an `int`,
 //! the text of a `str`, the function of a struct that has one, the default of a
-//! struct, and the class of an object reached through a pointer. A tuple that
+//! struct, the hook of a class, and the address of a pointer. A tuple that
 //! holds a `T` takes its default hash in the copy. A struct with a generic
 //! `operator fn hash` is hashed through its copy inside the default hash of
 //! another struct.
@@ -16,14 +16,14 @@ struct Point
 	y: int,
 }
 
-struct Box<T>
+struct Box<T: hash>
 {
 	item: T,
-}
 
-operator fn hash<T: hash>(b: Box<T>) -> u64
-{
-	return b.item.hash() + 1000;
+	operator fn hash(self) -> u64
+	{
+		return self.item.hash() + 1000;
+	}
 }
 
 struct Holder
@@ -36,17 +36,9 @@ class Counter
 {
 	pub count: int = 0,
 
-	concrete fn hash(self) -> u64
+	operator fn hash(self) -> u64
 	{
 		return self.count as u64 * 3;
-	}
-
-	concrete fn equals(self, other: *Object) -> bool
-	{
-		let c = other as? *Counter else {
-			return false;
-		};
-		return c.count == self.count;
 	}
 }
 
@@ -90,7 +82,8 @@ fn main() -> int
 	printf("str %d\n".ptr, same(key("word"), "word".hash()));
 	printf("struct %d\n".ptr, same(key(p), p.hash()));
 	printf("box %llu\n".ptr, key(Box<int> { item: 3 }) - (3).hash());
-	printf("class %llu\n".ptr, key(&c));
+	printf("class %llu\n".ptr, key(c));
+	printf("pointer %d %d\n".ptr, same(key(&c), key(&c)), same(key(&c), key(c)));
 	printf("tuple %d %d\n".ptr, same(with_one(p), (p, 1).hash()),
 		same(with_one(Box<int> { item: 3 }), (Box<int> { item: 3 },
 		1).hash()));

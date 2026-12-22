@@ -47,7 +47,11 @@ else()
         src/antic/sema_expr.c:require_owned
         src/antic/sema_expr.c:take_owned_part
         # The singletons, which step B2 of v2 deleted.
-        src/antic/lower_class.c:singleton_instance)
+        src/antic/lower_class.c:singleton_instance
+        # The operators at module level and the default `==` of a class,
+        # which step B4b of v2 deleted.
+        src/antic/sema_operator.c:symbol_is_operator
+        src/antic/types.c:types_holds_union)
 endif()
 
 set(documents "")

@@ -828,7 +828,7 @@ antic_program_test(program_walk_forms_dev
     WORK "${CMAKE_CURRENT_BINARY_DIR}/programs-dev")
 # The default hash in dev mode, which writes it in each module apart, and
 # the patterns of `for`.
-foreach(name IN ITEMS hash_builtin hash_default for_patterns lent_tuples
+foreach(name IN ITEMS hash_default for_patterns lent_tuples
         owning_values temporaries owning_destruct
         statement_temps literal_moves generic_moves caller_params
         owning_locals owned_buffers)
@@ -837,6 +837,11 @@ foreach(name IN ITEMS hash_builtin hash_default for_patterns lent_tuples
         OPTIONS "--dev"
         WORK "${CMAKE_CURRENT_BINARY_DIR}/programs-dev")
 endforeach()
+antic_program_test(program_hash_builtin_dev
+    "${CMAKE_CURRENT_SOURCE_DIR}/programs/hash_builtin.anti"
+    OPTIONS "--dev"
+    DEV lang mem text
+    WORK "${CMAKE_CURRENT_BINARY_DIR}/programs-dev")
 # The copies of generics in dev mode, which compiles each module apart and
 # prints what the release build of the same program prints.
 foreach(name IN ITEMS generic_copies generic_constants generic_methods
@@ -1351,8 +1356,8 @@ foreach(name IN ITEMS map map_key_kinds map_tuple set map_growth)
         DEV ${collection_dev}
         WORK "${CMAKE_CURRENT_BINARY_DIR}/std-dev")
 endforeach()
-# The copy, the hash and `==` of every collection in dev mode.
-foreach(name IN ITEMS dup hash equals)
+# The copy and the identity of every collection in dev mode.
+foreach(name IN ITEMS dup identity)
     antic_program_test(std_collection_${name}_dev
         "${CMAKE_CURRENT_SOURCE_DIR}/std/collection_${name}.anti"
         OPTIONS "--dev"
@@ -3778,7 +3783,7 @@ foreach(case
     list(GET parts 2 function)
     add_expect_test(error_${name} STATUS 1
         DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/errors"
-        PATTERN "${user}\\.antl calls `${function}` at slot 8 of its table, and the library holds it at slot 9"
+        PATTERN "${user}\\.antl calls `${function}` at slot 6 of its table, and the library holds it at slot 7"
         COMMAND "$<TARGET_FILE:antic>" -S -I "${LIBS}/stale"
                 --runtime "${ANTIC_RUNTIME_DIR}"
                 -o "${CMAKE_CURRENT_BINARY_DIR}/${name}.s" ${name}.anti)
@@ -3799,7 +3804,7 @@ foreach(case
     list(GET parts 3 function)
     add_expect_test(error_${name} STATUS 1
         DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/errors"
-        PATTERN "${user}\\.antl fills the table of `com\\.example\\.${user}\\.${class}` with `${function}` at slot 8, and the library holds it at slot 9"
+        PATTERN "${user}\\.antl fills the table of `com\\.example\\.${user}\\.${class}` with `${function}` at slot 6, and the library holds it at slot 7"
         COMMAND "$<TARGET_FILE:antic>" -S -I "${LIBS}/stale"
                 --runtime "${ANTIC_RUNTIME_DIR}"
                 -o "${CMAKE_CURRENT_BINARY_DIR}/${name}.s" ${name}.anti)
@@ -3808,7 +3813,7 @@ foreach(case
 endforeach()
 add_expect_test(error_modules_later_file_with_a_new_function_of_a_base STATUS 1
     DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/errors"
-    PATTERN "grower_user\\.antl fills the table of `com\\.example\\.grower_user\\.Bigger` without `com\\.example\\.counter\\.Grower\\.more`, and the library holds it at slot 9"
+    PATTERN "grower_user\\.antl fills the table of `com\\.example\\.grower_user\\.Bigger` without `com\\.example\\.counter\\.Grower\\.more`, and the library holds it at slot 7"
     COMMAND "$<TARGET_FILE:antic>" -S -I "${LIBS}/stale"
             --runtime "${ANTIC_RUNTIME_DIR}"
             -o "${CMAKE_CURRENT_BINARY_DIR}/modules_later_file_with_a_new_function_of_a_base.s"
@@ -3835,7 +3840,7 @@ foreach(case
     list(GET parts 1 user)
     add_expect_test(error_${name} STATUS 1
         DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/errors"
-        PATTERN "${user}\\.antl fills the table of `com\\.example\\.counter\\.Bag<int>` with `com\\.example\\.counter\\.Bag\\.get` at slot 8, and the library holds it at slot 9"
+        PATTERN "${user}\\.antl fills the table of `com\\.example\\.counter\\.Bag<int>` with `com\\.example\\.counter\\.Bag\\.get` at slot 6, and the library holds it at slot 7"
         COMMAND "$<TARGET_FILE:antic>" -S -I "${LIBS}/stale"
                 --runtime "${ANTIC_RUNTIME_DIR}"
                 -o "${CMAKE_CURRENT_BINARY_DIR}/${name}.s" ${name}.anti)
@@ -4697,7 +4702,6 @@ foreach(case "layout|-S,--target,linux-x86_64,-o,${LISTINGS}/layout.s,layout.ant
         "deref_new|-S,-o,${LISTINGS}/deref_new.s,deref_new.anti"
         "collection_copy|-S,--runtime,${ANTIC_RUNTIME_DIR},-o,${LISTINGS}/collection_copy.s,collection_copy.anti"
         "collection_objects|-S,--runtime,${ANTIC_RUNTIME_DIR},-o,${LISTINGS}/collection_objects.s,collection_objects.anti"
-        "index_several|-S,-o,${LISTINGS}/index_several.s,index_several.anti"
         "for_patterns|-S,-o,${LISTINGS}/for_patterns.s,for_patterns.anti"
         "owning_values|-S,-o,${LISTINGS}/owning_values.s,owning_values.anti"
         "lent_tuples|-S,-o,${LISTINGS}/lent_tuples.s,lent_tuples.anti"
@@ -4761,6 +4765,7 @@ foreach(case "layout|-S,--target,linux-x86_64,-o,${LISTINGS}/layout.s,layout.ant
         "enum_values|--front-end,enum_values.anti"
         "switch_arm_values|--front-end,switch_arm_values.anti"
         "overloads|--front-end,overloads.anti"
+        "hook_signatures|-S,--runtime,${ANTIC_RUNTIME_DIR},-o,${LISTINGS}/hook_signatures.s,hook_signatures.anti"
         "direct_imports|--front-end,--runtime,${ANTIC_RUNTIME_DIR},direct_imports.anti"
         "walk_interfaces|--front-end,--runtime,${ANTIC_RUNTIME_DIR},walk_interfaces.anti"
         "generic_copies|-S,-o,${LISTINGS}/generic_copies.s,generic_copies.anti"

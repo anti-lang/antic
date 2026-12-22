@@ -22,11 +22,12 @@ class_decl Square          Square
             ident self     *Square
           field side       f32
             ident self     *Square
-  pub function eq          fn(*Square, Square) -> bool
+  pub function eq          fn(*Square, *Square) -> bool
     operator
     self
-    param o                Square
-      type Square
+    param o                *Square
+      type *
+        type Square
     result
       type bool
     block
@@ -35,12 +36,13 @@ class_decl Square          Square
           field side       f32
             ident self     *Square
           field side       f32
-            ident o        Square
-  pub function lt          fn(*Square, Square) -> bool
+            ident o        *Square
+  pub function lt          fn(*Square, *Square) -> bool
     operator
     self
-    param o                Square
-      type Square
+    param o                *Square
+      type *
+        type Square
     result
       type bool
     block
@@ -49,101 +51,10 @@ class_decl Square          Square
           field side       f32
             ident self     *Square
           field side       f32
-            ident o        Square
+            ident o        *Square
 struct_decl Money
   field cents              int
     type int
-function add               fn(Money, Money) -> Money
-  param a                  Money
-    type Money
-  param b                  Money
-    type Money
-  result
-    type Money
-  block
-    return_stmt
-      struct_lit Money     Money
-        field_init cents
-          additive +       int
-            field cents    int
-              ident a      Money
-            field cents    int
-              ident b      Money
-function sub               fn(Money, Money) -> Money
-  param a                  Money
-    type Money
-  param b                  Money
-    type Money
-  result
-    type Money
-  block
-    return_stmt
-      struct_lit Money     Money
-        field_init cents
-          additive -       int
-            field cents    int
-              ident a      Money
-            field cents    int
-              ident b      Money
-function mul               fn(Money, Money) -> Money
-  param a                  Money
-    type Money
-  param b                  Money
-    type Money
-  result
-    type Money
-  block
-    return_stmt
-      struct_lit Money     Money
-        field_init cents
-          multiplicative * int
-            field cents    int
-              ident a      Money
-            field cents    int
-              ident b      Money
-function div               fn(Money, Money) -> Money
-  param a                  Money
-    type Money
-  param b                  Money
-    type Money
-  result
-    type Money
-  block
-    return_stmt
-      struct_lit Money     Money
-        field_init cents
-          multiplicative / int
-            field cents    int
-              ident a      Money
-            field cents    int
-              ident b      Money
-function neg               fn(Money) -> Money
-  param a                  Money
-    type Money
-  result
-    type Money
-  block
-    return_stmt
-      struct_lit Money     Money
-        field_init cents
-          additive -       int
-            int_lit 0      int
-            field cents    int
-              ident a      Money
-function lt                fn(Money, Money) -> bool
-  param a                  Money
-    type Money
-  param b                  Money
-    type Money
-  result
-    type bool
-  block
-    return_stmt
-      relation <           bool
-        field cents        int
-          ident a          Money
-        field cents        int
-          ident b          Money
 class_decl Numbers         Numbers
   field items
     type [N]

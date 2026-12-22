@@ -260,3 +260,22 @@ each, until Eddie reviews them.
   and leaves out a function or a define named `c`. A record, an enum and a
   constant of an enum without a name take `c_`, at each place. Reason: one form of the
   file is simpler, and an import needs no use.
+- `[provisional]` `G-11`, `C-21`: `List<T>`, `Map<K, V>`, `Set<T>` and the walks
+  give no `eq` and no `hash`, so two collections compare by identity and none is
+  a key. Reason: `G-11` gives every copy the hooks of its generic, and a body is
+  checked against the constraints of its own type, by `G-2`. A `List<T>` with
+  `eq` would therefore ask `eq` of every element type.
+- `[provisional]` `T-17`: an enum and a function value have `==` and `hash`, by
+  their value and by their code, and a slice has neither. A part of
+  such a type counts the same way. Reason: `T-17` names numbers, `bool`, `char`,
+  `str`, pointers and aggregates, and a slice is a view whose elements it does
+  not own.
+- `[provisional]` `T-17`: a struct that gives `operator fn eq` and no `operator
+  fn hash` has no hash, and is no key of a map. Reason: "Two values equal by
+  `==` hash alike", which a hash of every field would break.
+- `[provisional]` `T-17`, `C-20`: `p.hash()` on a pointer calls the hook `hash` of
+  the type it points to when that type gives one, as `p.f()` calls any function,
+  and hashes the address otherwise. `(*p).hash()` takes the default hash of the
+  struct. Reason: `T-17` hashes a pointer by its address, and `C-20` calls a hook
+  by name. The parameter of a generic whose argument is a pointer hashes the
+  address.

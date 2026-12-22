@@ -1,0 +1,121 @@
+//! [C-21] Two values of a class compare by identity, `==` and `!=`, unless the
+//! class or a base of it gives `operator fn eq`. The fields do not count. Each
+//! row stands in a function, a method, a loop body, a closure, a generic body
+//! and a `defer`.
+
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
+
+class Plain
+{
+	pub n: int = 0,
+}
+
+class Below inherits Plain
+{
+	pub m: int = 0,
+}
+
+class Keyed
+{
+	pub id: int = 0,
+	pub note: int = 0,
+
+	operator fn eq(self, o: *Keyed) -> bool
+	{
+		return self.id == o.id;
+	}
+}
+
+class Under inherits Keyed
+{
+	pub extra: int = 0,
+}
+
+class Box<T>
+{
+	pub v: T,
+}
+
+fn answers(what: str, a: bool, b: bool, c: bool, d: bool)
+{
+	printf("%.*s %d %d %d %d\n".ptr, what.len as c.int, what.ptr, a as c.int, b as c.int, c as c.int, d as c.int);
+}
+
+fn in_function(p: *Plain, q: *Plain)
+{
+	answers("function", *p == *p, *p == *q, *p != *p, *p != *q);
+}
+
+class Host
+{
+	pub mine: Plain,
+	pub other: Plain,
+
+	pub fn in_method(self)
+	{
+		answers("method", self.mine == self.mine, self.mine == self.other, self.mine != self.mine, self.mine != self.other);
+	}
+
+	pub fn is_it(self, o: *Host) -> bool
+	{
+		return *self == *o;
+	}
+}
+
+fn in_generic<T>(p: *Box<T>, q: *Box<T>)
+{
+	answers("generic", *p == *p, *p == *q, *p != *p, *p != *q);
+}
+
+fn same<T: eq>(a: *T, b: *T) -> bool
+{
+	return *a == *b;
+}
+
+fn apply(f: fn())
+{
+	f();
+}
+
+fn main() -> int
+{
+	let a = Plain { n: 1 };
+	let b = Plain { n: 1 };
+	in_function(&a, &b);
+	defer answers("defer", a == a, a == b, a != a, a != b);
+	let host = Host { mine: Plain { n: 1 }, other: Plain { n: 1 } };
+	host.in_method();
+	let guest = Host { mine: Plain { n: 1 }, other: Plain { n: 1 } };
+	printf("*self %d %d\n".ptr, host.is_it(&host) as c.int, host.is_it(&guest) as c.int);
+	let row = [Plain { n: 1 }, Plain { n: 1 }];
+	for i in 0..2 {
+		answers("loop", row[i] == row[i], row[i] == row[1 - i], row[i] != row[i], row[i] != row[1 - i]);
+	}
+	apply(fn() {
+		answers("closure", a == a, a == b, a != a, a != b);
+	});
+	let x = Box<int> { v: 1 };
+	let y = Box<int> { v: 1 };
+	in_generic(&x, &y);
+
+	let held = alloc Plain { n: 1 };
+	answers("heap", *held == *held, *held == a, *held != *held, *held != a);
+	delete(held);
+
+	let c = Below { n: 1 };
+	let up: *Plain = &c;
+	let d = Below { n: 1 };
+	answers("a class below", c == d, *up == c, c == *up, *up == a);
+
+	let k = Keyed { id: 1, note: 1 };
+	let l = Keyed { id: 1, note: 2 };
+	let m = Keyed { id: 2, note: 1 };
+	answers("the hook of a class", k == l, k == m, k != l, k != m);
+	let u = Under { id: 1, extra: 1 };
+	let v = Under { id: 1, extra: 2 };
+	answers("the hook of a base", u == v, k == u, u == k, m == u);
+	answers("a constraint", same(&k, &l), same(&k, &m), same(&u, &v), same(&k, &k));
+	return 0;
+}

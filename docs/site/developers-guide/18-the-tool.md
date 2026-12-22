@@ -219,7 +219,7 @@ Anti has two levels, by `C-4` of the specification. An item of a module and a me
 | `pub` | every module | everywhere, through the table | everywhere |
 | none | the module | the module | the module |
 
-A private member is visible in the whole module: in its class, in a class below it, in a function of the module and in an `operator fn` at module level. A module that imports another reaches its `pub` items and members alone. `protected` and `internal`, the other levels of version 1, are no levels, and each is refused with one message.
+A private member is visible in the whole module: in its class, in a class below it, and in every function of the module. A module that imports another reaches its `pub` items and members alone. `protected` and `internal`, the other levels of version 1, are no levels, and each is refused with one message.
 
 Three more rules complete the table.
 
@@ -325,7 +325,7 @@ ptr @visible.Counter.copy, ptr @visible.Counter.add, ptr @visible.Counter.probed
 
 - `add` calls `bump` by its symbol, with `self` and the step as the two arguments. No load of the table precedes the call.
 - `bump` is `hidden`, as every function of the module is.
-- The table of `Counter` ends with `add` and `probed` after the seven functions of `Object`. It has 10 entries, and none is `bump`.
+- The table of `Counter` ends with `add` and `probed` after the five functions of `Object`. It has 8 entries, and none is `bump`.
 
 The interface in the library file of a module carries its `pub` items and the `pub` functions of each class. It carries the name alone of each private function of a class, so a message names it as private. A generic carries every function of its body, private ones included, since a module that makes a copy compiles them. The IR of the file holds the body of every function, for the release build that compiles the whole program. The C header of `--lib` declares every field of an exported class, with `/* private */` on the private ones, and no private function.
 

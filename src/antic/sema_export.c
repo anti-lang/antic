@@ -433,8 +433,8 @@ static void check_member_signatures(struct checker *c, const struct item *it)
         const struct type *ft = m->symbol != NULL ? m->symbol->type : NULL;
         bool made = it->kind == ITEM_CLASS && m->has_self &&
                     m->param_count > 0 && sema_name_is(&m->name, "construct");
-        if (m->kind != ITEM_FN || (!m->pub && !made) || ft == NULL ||
-            ft->kind != TYPE_FN) {
+        if (m->kind != ITEM_FN || m->is_operator || (!m->pub && !made) ||
+            ft == NULL || ft->kind != TYPE_FN) {
             continue;
         }
         /* The out pointer of the `may fail` form carries the result,
@@ -535,7 +535,7 @@ static const char *library_body_name(const struct checker *c,
             owner = t->name;
             for (k = 0; k < t->member_count; k++) {
                 const struct item *m = t->members[k];
-                if (m->kind == ITEM_FN && m->pub &&
+                if (m->kind == ITEM_FN && m->pub && !m->is_operator &&
                     joined_name(text, length, &owner, &m->name)) {
                     return lib->module;
                 }
@@ -927,7 +927,6 @@ void sema_interface(const struct module *module, const char *module_name,
         sym->item = it->kind == ITEM_FN && it->type_param_count > 0
                         ? it
                         : NULL;
-        sym->is_operator = it->kind == ITEM_FN && it->is_operator;
         sym->home = out;
         out->items[out->item_count++] = sym;
     }

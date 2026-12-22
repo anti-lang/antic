@@ -1,8 +1,9 @@
 //! A generic class with each thing a class has: a generic base, a generic
 //! interface, a static function, a function with a type parameter of its own,
-//! an `operator fn` under a constraint, the default `==` and `hash`,
-//! `construct` and `destruct`, and `is` and `as` between its copies. The copies
-//! take `int`, `str`, a struct and a pointer to a class.
+//! `construct` and `destruct`, and `is` and `as` between its copies. Beside
+//! them stand two generic structs, one with an `operator fn` under a constraint
+//! and one with the default `==` and `hash`. The copies take `int`, `str`, a
+//! struct and a pointer to a class.
 
 import anti.c;
 import anti.text;
@@ -64,9 +65,9 @@ class Holder<T>
 	}
 }
 
-class Sum<T: add>
+struct Sum<T: add>
 {
-	pub total: T,
+	total: T,
 
 	operator fn add(self, other: Sum<T>) -> Sum<T>
 	{
@@ -74,10 +75,10 @@ class Sum<T: add>
 	}
 }
 
-class Pair<A, B>
+struct Pair<A: eq + hash, B: eq + hash>
 {
-	pub first: A,
-	pub second: B,
+	first: A,
+	second: B,
 }
 
 class Counted<T>

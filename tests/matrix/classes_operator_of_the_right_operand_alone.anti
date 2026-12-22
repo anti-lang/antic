@@ -1,13 +1,14 @@
-//! Only the type of the left operand is looked up for an operator.
+//! [C-20] The type of the left operand alone decides, so `3 * v` finds no
+//! `operator fn mul` of `V`.
 
 struct V
 {
 	x: int,
-}
 
-operator fn mul(a: V, k: int) -> V
-{
-	return V { x: a.x * k };
+	operator fn mul(self, k: V) -> V
+	{
+		return V { x: self.x * k.x };
+	}
 }
 
 fn main() -> int

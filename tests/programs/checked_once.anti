@@ -7,10 +7,10 @@ import anti.c;
 
 extern fn printf(format: ?*byte, ...) -> c.int;
 
-class Vec2
+struct Vec2
 {
-	pub x: int = 0,
-	pub y: int = 0,
+	x: int,
+	y: int,
 
 	operator fn neg(self) -> Vec2
 	{
@@ -28,21 +28,21 @@ struct Ref
 	{
 		return self.n * 10;
 	}
-}
 
-operator fn neg(r: Ref) -> Ref
-{
-	return Ref { n: 0 - r.n, p: r.p };
+	operator fn neg(self) -> Ref
+	{
+		return Ref { n: 0 - self.n, p: self.p };
+	}
+
+	operator fn index(self, i: int) -> int
+	{
+		return self.n + i;
+	}
 }
 
 fn taken(own r: Ref) -> Ref
 {
 	return r;
-}
-
-operator fn index(r: Ref, i: int) -> int
-{
-	return r.n + i;
 }
 
 class Hitbox

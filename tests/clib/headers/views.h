@@ -68,12 +68,10 @@ typedef struct Header {
 typedef struct Box Box;
 typedef struct Box_vtable {
     const void *descriptor;
-    /* The seven functions of anti.lang.Object. They take and give Anti
+    /* The five functions of anti.lang.Object. They take and give Anti
        values, so C reads their slots and does not call them. */
     void *type_name;
     void *to_text;
-    void *equals;
-    void *hash;
     void *serialize;
     void *destruct;
     void *copy;
@@ -107,12 +105,10 @@ static inline uint32_t anti_Box_size(Box *self)
 typedef struct Named Named;
 typedef struct Named_vtable {
     const void *descriptor;
-    /* The seven functions of anti.lang.Object. They take and give Anti
+    /* The five functions of anti.lang.Object. They take and give Anti
        values, so C reads their slots and does not call them. */
     void *type_name;
     void *to_text;
-    void *equals;
-    void *hash;
     void *serialize;
     void *destruct;
     void *copy;
@@ -141,12 +137,10 @@ static inline int32_t anti_Named_length(Named *self)
 typedef struct Tag Tag;
 typedef struct Tag_vtable {
     const void *descriptor;
-    /* The seven functions of anti.lang.Object. They take and give Anti
+    /* The five functions of anti.lang.Object. They take and give Anti
        values, so C reads their slots and does not call them. */
     void *type_name;
     void *to_text;
-    void *equals;
-    void *hash;
     void *serialize;
     void *destruct;
     void *copy;
@@ -183,12 +177,10 @@ static inline int32_t anti_Tag_length(Tag *self)
 typedef struct LongTag LongTag;
 typedef struct LongTag_vtable {
     const void *descriptor;
-    /* The seven functions of anti.lang.Object. They take and give Anti
+    /* The five functions of anti.lang.Object. They take and give Anti
        values, so C reads their slots and does not call them. */
     void *type_name;
     void *to_text;
-    void *equals;
-    void *hash;
     void *serialize;
     void *destruct;
     void *copy;
@@ -230,12 +222,10 @@ static inline int32_t anti_LongTag_code_of(LongTag *self, struct anti_Error *e)
 typedef struct Tally Tally;
 typedef struct Tally_vtable {
     const void *descriptor;
-    /* The seven functions of anti.lang.Object. They take and give Anti
+    /* The five functions of anti.lang.Object. They take and give Anti
        values, so C reads their slots and does not call them. */
     void *type_name;
     void *to_text;
-    void *equals;
-    void *hash;
     void *serialize;
     void (*destruct)(Tally *self);
     void *copy;

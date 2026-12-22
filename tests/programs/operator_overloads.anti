@@ -1,8 +1,8 @@
-//! Operator functions at module level share a name when their first parameters
-//! differ, and each operator picks one by the type of its left operand. `Point`
-//! and `Rect` each have their own `==` and `hash`, and the generic `Pair<T>`
-//! has its own `==`. Each is reached by the operator, as a method, through a
-//! generic and inside the default `==` of a struct that holds one.
+//! [C-20] Two structs of one module and a generic struct each have their own
+//! `==`, and an operator picks one by the type of its left operand. `Point` and
+//! `Rect` each have their own `hash` as well. Each is reached by the operator,
+//! as a method, through a generic and inside the default `==` of a struct that
+//! holds one.
 
 import anti.c;
 
@@ -12,47 +12,47 @@ struct Point
 {
 	x: int,
 	y: int,
+
+	/// Points are equal on `x` alone.
+	operator fn eq(self, b: Point) -> bool
+	{
+		return self.x == b.x;
+	}
+
+	operator fn hash(self) -> u64
+	{
+		return self.x as u64;
+	}
 }
 
 struct Rect
 {
 	w: int,
 	h: int,
+
+	/// Rects are equal by their area.
+	operator fn eq(self, b: Rect) -> bool
+	{
+		return self.w * self.h == b.w * b.h;
+	}
+
+	operator fn hash(self) -> u64
+	{
+		return (self.w * self.h) as u64;
+	}
 }
 
-struct Pair<T>
+struct Pair<T: eq>
 {
 	first: T,
 	second: T,
-}
 
-/// Points are equal on `x` alone.
-operator fn eq(a: Point, b: Point) -> bool
-{
-	return a.x == b.x;
-}
-
-/// Rects are equal by their area.
-operator fn eq(a: Rect, b: Rect) -> bool
-{
-	return a.w * a.h == b.w * b.h;
-}
-
-/// Pairs are equal in either order.
-operator fn eq<T: eq>(a: Pair<T>, b: Pair<T>) -> bool
-{
-	return (a.first == b.first && a.second == b.second) ||
-		(a.first == b.second && a.second == b.first);
-}
-
-operator fn hash(p: Point) -> u64
-{
-	return p.x as u64;
-}
-
-operator fn hash(r: Rect) -> u64
-{
-	return (r.w * r.h) as u64;
+	/// Pairs are equal in either order.
+	operator fn eq(self, b: Pair<T>) -> bool
+	{
+		return (self.first == b.first && self.second == b.second) ||
+			(self.first == b.second && self.second == b.first);
+	}
 }
 
 struct Both
@@ -88,7 +88,5 @@ fn main() -> int
 	let x = Both { at: p, size: r };
 	let y = Both { at: q, size: s };
 	printf("both %d\n".ptr, b(x == y));
-	printf("bare %d %d %d %d\n".ptr, b(eq(p, q)), b(eq(r, t)), b(eq(one, two)),
-		hash(r) as c.int);
 	return 0;
 }

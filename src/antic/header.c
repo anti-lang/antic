@@ -179,8 +179,8 @@ static bool type_names_error(const struct type *t)
     if (t->kind == TYPE_CLASS) {
         for (i = 0; i < t->member_count; i++) {
             const struct item *m = t->members[i];
-            if (m->kind == ITEM_FN && m->pub && m->symbol != NULL &&
-                type_names_error(m->symbol->type)) {
+            if (m->kind == ITEM_FN && m->pub && !m->is_operator &&
+                m->symbol != NULL && type_names_error(m->symbol->type)) {
                 return true;
             }
         }
@@ -1047,7 +1047,7 @@ static void class_table(struct text *out, const struct class_parts *p)
 
     text_appendf(out, "typedef struct %s_vtable {\n"
                       "    const void *descriptor;\n"
-                      "    /* The seven functions of anti.lang.Object. "
+                      "    /* The five functions of anti.lang.Object. "
                       "They take and give Anti\n       values, so C reads "
                       "their slots and does not call them. */\n",
                  text_cstr(&p->name));

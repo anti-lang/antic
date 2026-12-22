@@ -485,7 +485,7 @@ b0:
 In release mode `opt` turns the three `alloca` into values in registers and folds the function to its result.
 
 ```llvm excerpt=consts target=linux-x86_64 mode=release
-define internal noundef i64 @limit() #5 {
+define internal noundef i64 @limit() #4 {
 b0:
   ret i64 96
 }
@@ -720,7 +720,7 @@ b2:
 `%3` holds the result. It takes the left comparison, and `b1` replaces it with the right one when the left one is true. The IR is not in SSA form, so `%3` is assigned on both paths. The LLVM text of a dev build keeps the branch. In release mode `opt` sees that the right operand cannot trap and has no effect, and computes both comparisons with no branch.
 
 ```llvm excerpt=order target=linux-x86_64 mode=release
-define internal noundef zeroext range(i8 0, 2) i8 @both(i64 noundef %p0, i64 noundef %p1) #5 {
+define internal noundef zeroext range(i8 0, 2) i8 @both(i64 noundef %p0, i64 noundef %p1) #4 {
 b0:
   %v1 = icmp sgt i64 %p0, 0
   %v7 = icmp sgt i64 %p1, 0
@@ -935,13 +935,13 @@ The intrinsic gives the sum and the overflow bit. `add nsw` is the sum as a valu
 In release mode the check is gone before the LLVM text is written. `checked` and `wrapping` are then the same function. The add carries no `nsw`, so LLVM may not assume that it stays in range.
 
 ```llvm excerpt=ints target=linux-x86_64 mode=release
-define internal noundef i64 @checked(i64 noundef %p0, i64 noundef %p1) #5 {
+define internal noundef i64 @checked(i64 noundef %p0, i64 noundef %p1) #4 {
 b0:
   %v2 = add i64 %p1, %p0
   ret i64 %v2
 }
 ...
-define internal noundef i64 @wrapping(i64 noundef %p0, i64 noundef %p1) #5 {
+define internal noundef i64 @wrapping(i64 noundef %p0, i64 noundef %p1) #4 {
 b0:
   %v2 = add i64 %p1, %p0
   ret i64 %v2
@@ -951,7 +951,7 @@ b0:
 A release build keeps the defined results of a division in the code. The dev check is dropped, and the selects stay.
 
 ```llvm excerpt=ints target=linux-x86_64 mode=release
-define internal noundef i64 @divide(i64 noundef %p0, i64 noundef %p1) #5 {
+define internal noundef i64 @divide(i64 noundef %p0, i64 noundef %p1) #4 {
 b0:
   %v2 = icmp eq i64 %p1, 0
   %v3 = icmp eq i64 %p1, -1
@@ -1127,7 +1127,7 @@ A float lives in a floating-point register of the processor: an `xmm` register o
 A float operation is one LLVM instruction: `fadd`, `fsub`, `fmul`, `fdiv` or `fcmp`. The text carries no fast-math flag, so LLVM reorders nothing and fuses no multiply with an add.
 
 ```llvm excerpt=floats target=linux-x86_64 mode=release
-define internal noundef double @scale(double noundef %p0, double noundef %p1) #5 {
+define internal noundef double @scale(double noundef %p0, double noundef %p1) #4 {
 b0:
   %v2 = fmul double %p0, %p1
   %v4 = fadd double %v2, 5.000000e-01
@@ -1964,7 +1964,7 @@ Two tuple types with the same element types are one type. A header that antic wr
 The calling convention treats a tuple as that struct. On the System V targets a tuple of up to 16 bytes travels in two registers.
 
 ```llvm excerpt=pairs target=linux-x86_64 mode=release
-define internal { i64, i64 } @min_max(i64 noundef %p0, i64 noundef %p1) #5 {
+define internal { i64, i64 } @min_max(i64 noundef %p0, i64 noundef %p1) #4 {
 b0:
   %p0.p1 = tail call i64 @llvm.smin.i64(i64 %p0, i64 %p1)
   %p1.p0 = tail call i64 @llvm.smax.i64(i64 %p0, i64 %p1)

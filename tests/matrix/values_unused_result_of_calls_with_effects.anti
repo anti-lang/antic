@@ -1,9 +1,9 @@
 //! A dropped result of a call that antic does not know to be without effects
 //! gets no warning `unused-result`: a function of the program, one whose body
-//! has no effects among them, a class's `hash`, which a class below may
-//! replace, a struct's `operator fn hash`, the default hash of a struct that
-//! reaches one, and `x.hash()` on a value of a type parameter, in the generic
-//! and in its copies. The program prints one line per form.
+//! has no effects among them, a class's `operator fn hash`, which a class below
+//! may replace, a struct's `operator fn hash`, the default hash of a struct
+//! that reaches one, and `x.hash()` on a value of a type parameter, in the
+//! generic and in its copies. The program prints one line per form.
 
 import anti.c;
 
@@ -12,12 +12,12 @@ extern fn printf(format: ?*byte, ...) -> c.int;
 struct Key
 {
 	id: int,
-}
 
-operator fn hash(k: Key) -> u64
-{
-	printf("operator hash %d\n".ptr, k.id as c.int);
-	return k.id as u64;
+	operator fn hash(self) -> u64
+	{
+		printf("operator hash %d\n".ptr, self.id as c.int);
+		return self.id as u64;
+	}
 }
 
 struct Entry
@@ -30,24 +30,11 @@ class Named
 {
 	pub name: str = "",
 
-	concrete fn hash(self) -> u64
+	operator fn hash(self) -> u64
 	{
 		printf("class hash\n".ptr);
 		return self.name.len as u64;
 	}
-
-	concrete fn equals(self, other: *Object) -> bool
-	{
-		let n = other as? *Named else {
-			return false;
-		};
-		return n.name.len == self.name.len;
-	}
-}
-
-class Plain
-{
-	pub n: int = 0,
 }
 
 fn bump(count: *int) -> int
@@ -76,8 +63,6 @@ fn main() -> int
 	printf("function without effects\n".ptr);
 	let named = alloc Named { name: "four" };
 	named.hash();
-	let plain = alloc Plain { n: 2 };
-	plain.hash();
 	printf("class value\n".ptr);
 	let k = Key { id: 7 };
 	k.hash();
@@ -87,6 +72,5 @@ fn main() -> int
 	touch(3);
 	printf("type parameter\n".ptr);
 	delete(named);
-	delete(plain);
 	return 0;
 }

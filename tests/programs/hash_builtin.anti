@@ -2,11 +2,12 @@
 //! alike: an integer of each width, `bool`, `char`, an enum, a float of each
 //! width with zero of either sign, a pointer and a `?*T` to the same place, a
 //! function value, and a `str` whose bytes stand at two addresses. A value made
-//! of parts takes them in order: a `?T`, an array, a slice and a tuple. The
-//! hash of a scalar and of a text is the same on every target, so the first
-//! lines pin the values themselves.
+//! of parts takes them in order: a `?T`, an array and a tuple. The hash of a
+//! scalar and of a text is the same on every target, so the first lines pin the
+//! values themselves.
 
 import anti.c;
+import anti.text;
 
 extern fn printf(format: ?*byte, ...) -> c.int;
 
@@ -61,7 +62,7 @@ fn main() -> int
 
 	/* The same bytes at two addresses. */
 	let sentence = "say hello";
-	let word = sentence[4..9];
+	let word = text.slice(sentence, 4, 9);
 	printf("text %d %d %d\n".ptr, (word.ptr != "hello".ptr) as c.int,
 		same("hello".hash(), word.hash()), same("hello".hash(),
 		"hellO".hash()));
@@ -79,8 +80,6 @@ fn main() -> int
 	let c: [3]int = [3, 2, 1];
 	printf("array %d %d\n".ptr, same(a.hash(), b.hash()), same(a.hash(),
 		c.hash()));
-	printf("slice %d %d\n".ptr, same(a[0..2].hash(), b[0..2].hash()),
-		same(a[0..2].hash(), a[1..3].hash()));
 	let bytes: [2]byte = [1, 2];
 	let more: [2]byte = [1, 2];
 	printf("bytes %d\n".ptr, same(bytes.hash(), more.hash()));

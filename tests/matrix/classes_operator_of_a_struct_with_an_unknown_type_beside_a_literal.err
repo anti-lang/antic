@@ -1,0 +1,1 @@
+classes_operator_of_a_struct_with_an_unknown_type_beside_a_literal.anti:9:27: error: unknown type `Missing`

@@ -1,10 +1,11 @@
-//! The refusals of the default `==` and of order. A struct or a class gets a
-//! default `==` and no default `<`, so a type used where `lt` is needed
-//! declares `operator fn lt`, and the refusal says so. A struct with a field
-//! that has no `==` gets no default and the refusal names the field. A union
-//! gets none, and neither does a Match. A class that holds either gets none
-//! unless it replaces `equals`, and the refusal names the field. A tuple, a
-//! `?T` or an array with a part that has no `==` gets none either.
+//! [T-17] [T-18] The refusals of the defaults and of order. A struct gets a
+//! default `==` and `hash` and no default `<`, so a type used where `lt` is
+//! needed declares `operator fn lt`, and the refusal says so. A struct with a
+//! field that has no `==` or no `hash` gets no default and the refusal names
+//! the field. A union gets none, and neither do a slice and a Match. A class
+//! has no `eq` and no `hash` it does not give, so a struct that holds a value
+//! of it gets none. A struct with an `operator fn eq` gives its `hash` too. A
+//! tuple, a `?T` or an array with a part that has no `==` gets none either.
 
 struct Point
 {
@@ -27,34 +28,29 @@ class Circle
 	pub r: int = 0,
 }
 
-class Holder
+struct Gives
 {
-	pub word: Word,
+	n: int,
+
+	operator fn eq(self, o: Gives) -> bool
+	{
+		return self.n == o.n;
+	}
 }
 
-class Found
+struct Slices
 {
-	pub hit: ?Match = none,
+	view: []int,
+}
+
+struct Circles
+{
+	one: Circle,
 }
 
 struct Hit
 {
 	found: Match,
-}
-
-class Replaced
-{
-	pub word: Word,
-
-	concrete fn equals(self, other: *Object) -> bool
-	{
-		return other is *Replaced;
-	}
-
-	concrete fn hash(self) -> u64
-	{
-		return 1;
-	}
 }
 
 fn larger<T: eq + lt>(own a: T, own b: T) -> T
@@ -85,22 +81,7 @@ fn words(a: Word, b: Word) -> bool
 	return a != b;
 }
 
-fn holders(a: Holder, b: Holder) -> bool
-{
-	return a == b;
-}
-
-fn founds(a: Found, b: Found) -> bool
-{
-	return a == b;
-}
-
 fn hits(a: Hit, b: Hit) -> bool
-{
-	return a == b;
-}
-
-fn replaced(a: Replaced, b: Replaced) -> bool
 {
 	return a == b;
 }
@@ -118,6 +99,21 @@ fn word_pairs(a: [2]Word, b: [2]Word) -> bool
 fn views(a: ?[]int, b: ?[]int) -> bool
 {
 	return a == b;
+}
+
+fn unhashed(a: Gives, b: Slices, c: Circles, d: Circle, e: Word, f: []int) -> bool
+{
+	let one = a.hash();
+	let two = b.hash();
+	let three = c.hash();
+	let four = d.hash();
+	let five = e.hash();
+	return f.hash() == one;
+}
+
+fn compared(b: Slices, c: Circles) -> bool
+{
+	return b == b || c == c;
 }
 
 fn main() -> int

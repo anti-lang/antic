@@ -6,17 +6,17 @@
 struct Count
 {
 	at: int,
-}
 
-operator fn next(c: *Count) -> bool
-{
-	c.at = c.at + 1;
-	return c.at <= 3;
-}
+	operator fn next(self) -> bool
+	{
+		self.at = self.at + 1;
+		return self.at <= 3;
+	}
 
-operator fn value(c: *Count) -> int
-{
-	return c.at;
+	operator fn value(self) -> int
+	{
+		return self.at;
+	}
 }
 
 fn texts(a: str, b: str) -> u64

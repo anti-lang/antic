@@ -27,18 +27,18 @@ class Tally
 	{
 		return self.changes;
 	}
-}
 
-/// Whether `a` and `b` hold the same total, whatever their changes.
-pub operator fn eq(a: *Tally, b: *Tally) -> bool
-{
-	return a.sum() == b.sum();
-}
+	/// Whether the two hold the same total, whatever their changes.
+	pub operator fn eq(self, b: *Tally) -> bool
+	{
+		return self.sum() == b.sum();
+	}
 
-/// The hash of the total alone, which equal tallies share.
-pub operator fn hash(a: *Tally) -> u64
-{
-	return a.sum().hash();
+	/// The hash of the total alone, which equal tallies share.
+	pub operator fn hash(self) -> u64
+	{
+		return self.sum().hash();
+	}
 }
 
 fn main() -> int

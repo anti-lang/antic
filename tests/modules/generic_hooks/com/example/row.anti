@@ -4,12 +4,12 @@
 
 import anti.lang;
 
-/// Three values, compared and added element by element.
-pub class Row<T: eq + lt + add>
+/// Three values, compared element by element.
+pub class Row<T: eq + lt>
 {
 	pub items: [3]T,
 
-	operator fn eq(self, other: Row<T>) -> bool
+	operator fn eq(self, other: *Row<T>) -> bool
 	{
 		for i in 0..3 {
 			if self.items[i] != other.items[i] {
@@ -19,7 +19,7 @@ pub class Row<T: eq + lt + add>
 		return true;
 	}
 
-	operator fn lt(self, other: Row<T>) -> bool
+	operator fn lt(self, other: *Row<T>) -> bool
 	{
 		for i in 0..3 {
 			if self.items[i] != other.items[i] {
@@ -27,15 +27,6 @@ pub class Row<T: eq + lt + add>
 			}
 		}
 		return false;
-	}
-
-	operator fn add(self, other: Row<T>) -> Row<T>
-	{
-		let sum = Row<T> { items: self.items };
-		for i in 0..3 {
-			sum.items[i] = self.items[i] + other.items[i];
-		}
-		return sum;
 	}
 
 	operator fn index(self, i: int) -> T
@@ -50,7 +41,7 @@ pub class Row<T: eq + lt + add>
 }
 
 /// The walk over a `Row`.
-pub class RowIter<T: eq + lt + add>
+pub class RowIter<T: eq + lt>
 {
 	pub row: *Row<T>,
 	pub at: int,
@@ -67,43 +58,38 @@ pub class RowIter<T: eq + lt + add>
 	}
 }
 
-/// A generic class that takes its operators from functions of its module, the
-/// form a collection module gives its class `==` in.
-pub class List<T>
+/// A second generic class with the same hooks, whose iterator lends each
+/// element.
+pub class List<T: eq + lt>
 {
 	pub items: [2]T,
-}
 
-pub operator fn eq<T: eq>(a: List<T>, b: List<T>) -> bool
-{
-	return a.items[0] == b.items[0] && a.items[1] == b.items[1];
-}
-
-pub operator fn lt<T: lt>(a: List<T>, b: List<T>) -> bool
-{
-	if a.items[0] < b.items[0] {
-		return true;
+	pub operator fn eq(self, b: *List<T>) -> bool
+	{
+		return self.items[0] == b.items[0] && self.items[1] == b.items[1];
 	}
-	return !(b.items[0] < a.items[0]) && a.items[1] < b.items[1];
-}
 
-pub operator fn add<T: add>(a: List<T>, b: List<T>) -> List<T>
-{
-	return List<T> { items: [a.items[0] + b.items[0], a.items[1] + b.items[1]] };
-}
+	pub operator fn lt(self, b: *List<T>) -> bool
+	{
+		if self.items[0] < b.items[0] {
+			return true;
+		}
+		return !(b.items[0] < self.items[0]) && self.items[1] < b.items[1];
+	}
 
-pub operator fn index<T>(a: List<T>, i: int) -> T
-{
-	return a.items[i];
-}
+	pub operator fn index(self, i: int) -> T
+	{
+		return self.items[i];
+	}
 
-pub operator fn iter<T>(a: *List<T>) -> ListIter<T>
-{
-	return ListIter<T> { list: a, at: -1 };
+	pub operator fn iter(self) -> ListIter<T>
+	{
+		return ListIter<T> { list: self, at: -1 };
+	}
 }
 
 /// The walk over a `List`, which lends each element.
-pub class ListIter<T>
+pub class ListIter<T: eq + lt>
 {
 	pub list: *List<T>,
 	pub at: int,
@@ -118,4 +104,57 @@ pub class ListIter<T>
 	{
 		return &self.list.items[self.at];
 	}
+}
+
+/// Two amounts of a type that adds. The body of each hook is checked against
+/// the constraints of `T`, and every copy has the hooks.
+pub struct Sum<T: eq + lt + add + sub + neg + hash>
+{
+	a: T,
+	b: T,
+
+	pub operator fn add(self, o: Sum<T>) -> Sum<T>
+	{
+		return Sum<T> { a: self.a + o.a, b: self.b + o.b };
+	}
+
+	pub operator fn sub(self, o: Sum<T>) -> Sum<T>
+	{
+		return Sum<T> { a: self.a - o.a, b: self.b - o.b };
+	}
+
+	pub operator fn neg(self) -> Sum<T>
+	{
+		return Sum<T> { a: -self.a, b: -self.b };
+	}
+
+	pub operator fn lt(self, o: Sum<T>) -> bool
+	{
+		return self.a + self.b < o.a + o.b;
+	}
+
+	/// Two sums are equal when their totals are.
+	pub operator fn eq(self, o: Sum<T>) -> bool
+	{
+		return self.a + self.b == o.a + o.b;
+	}
+
+	pub operator fn hash(self) -> u64
+	{
+		return (self.a + self.b).hash();
+	}
+}
+
+/// A generic struct without a hook, which has the default `==` and `hash` of
+/// its fields.
+pub struct Pair<T>
+{
+	first: T,
+	second: str,
+}
+
+/// A generic class without a hook, which compares by identity.
+pub class Slot<T>
+{
+	pub v: T,
 }

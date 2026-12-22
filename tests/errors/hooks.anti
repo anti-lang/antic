@@ -95,11 +95,11 @@ class Steps
 struct Plain
 {
 	n: int,
-}
 
-operator fn nxt(p: *Plain) -> bool
-{
-	return false;
+	operator fn nxt(self) -> bool
+	{
+		return false;
+	}
 }
 
 fn steps() -> Steps

@@ -1,12 +1,12 @@
 //! Tests a class of module `com.example.points` from another module. The
-//! program and the library name one descriptor and one table, so `is`, `==`,
-//! `equals` and `Object.deserialize` agree whichever module made the object. A
-//! pointer to an interface leads back to the object of its class, whose own
-//! function the program calls. A class of each module holds the struct
-//! `Extent`, whose one descriptor the library writes, and `serialize` walks it
-//! from both. A class of the library with qualified bodies keeps its tables
-//! here, and a class of the program inherits them. The one qualified body of
-//! `Crate` is reached through its table from here, by a call, a second call and
+//! program and the library name one descriptor and one table, so `is`, `==` and
+//! `Object.deserialize` agree whichever module made the object. A pointer to an
+//! interface leads back to the object of its class, whose own function the
+//! program calls. A class of each module holds the struct `Extent`, whose one
+//! descriptor the library writes, and `serialize` walks it from both. A class
+//! of the library with qualified bodies keeps its tables here, and a class of
+//! the program inherits them. The one qualified body of `Crate` is reached
+//! through its table from here, by a call, a second call and
 //! `points.Crate.size`, and a class here replaces it.
 
 import anti.c;
@@ -50,7 +50,7 @@ fn main() -> int
 	printf("%d %d\n".ptr, (o is *points.Point) as c.int,
 		points.is_point(local) as c.int);
 	printf("%d %d %d\n".ptr, (o == same) as c.int, (o == local) as c.int,
-		made.equals(local) as c.int);
+		(*made == *local) as c.int);
 	let built = Object.deserialize("{\"type\":\"com.example.points.Point\"}",
 		mem.LibcAllocator.shared());
 	if built == none {

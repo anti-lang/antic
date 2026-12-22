@@ -1,20 +1,21 @@
-//! An `operator fn sub` of a class body that takes `self` alone is refused
-//! where it is declared, by item 7 of "Answers of 2026-11-29", and `a - a`
-//! gives no second message.
+//! [C-20] An `operator fn lt` of a class that takes `self` alone is refused
+//! where it is declared, and `a < a` gives no second message.
 
 class Count
 {
 	pub n: int = 0,
 
-	operator fn sub(self) -> Count
+	operator fn lt(self) -> bool
 	{
-		return Count { n: self.n };
+		return true;
 	}
 }
 
 fn main() -> int
 {
 	let a = Count { n: 1 };
-	let b = a - a;
-	return b.n;
+	if a < a {
+		return 1;
+	}
+	return 0;
 }

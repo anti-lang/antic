@@ -4,15 +4,42 @@
 struct Fixed
 {
 	raw: int,
-}
 
-operator fn add(a: Fixed, b: Fixed) -> Fixed { return Fixed { raw: a.raw + b.raw }; }
-operator fn sub(a: Fixed, b: Fixed) -> Fixed { return Fixed { raw: a.raw - b.raw }; }
-operator fn mul(a: Fixed, b: Fixed) -> Fixed { return Fixed { raw: a.raw * b.raw }; }
-operator fn div(a: Fixed, b: Fixed) -> Fixed { return Fixed { raw: a.raw / b.raw }; }
-operator fn neg(a: Fixed) -> Fixed { return Fixed { raw: -a.raw }; }
-operator fn lt(a: Fixed, b: Fixed) -> bool { return a.raw < b.raw; }
-operator fn eq(a: Fixed, b: Fixed) -> bool { return a.raw == b.raw; }
+	operator fn add(self, b: Fixed) -> Fixed
+	{
+		return Fixed { raw: self.raw + b.raw };
+	}
+
+	operator fn sub(self, b: Fixed) -> Fixed
+	{
+		return Fixed { raw: self.raw - b.raw };
+	}
+
+	operator fn mul(self, b: Fixed) -> Fixed
+	{
+		return Fixed { raw: self.raw * b.raw };
+	}
+
+	operator fn div(self, b: Fixed) -> Fixed
+	{
+		return Fixed { raw: self.raw / b.raw };
+	}
+
+	operator fn neg(self) -> Fixed
+	{
+		return Fixed { raw: -self.raw };
+	}
+
+	operator fn lt(self, b: Fixed) -> bool
+	{
+		return self.raw < b.raw;
+	}
+
+	operator fn eq(self, b: Fixed) -> bool
+	{
+		return self.raw == b.raw;
+	}
+}
 
 fn twice<T: Float>(x: T) -> T
 {

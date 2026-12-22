@@ -1,10 +1,10 @@
-//! An `operator fn` of a struct at module level and of a class in its body, the
-//! comparisons that `eq` and `lt` give, the default `==` of a struct and of a
-//! class value, and `hash`, in each of these places: function, method, loop
-//! body, switch arm, if let, defer, catch handler, closure, worker, generic
-//! body, a class at module level. Each place is a function of its own, and the
-//! program prints one line per place and input. `!=` is the opposite of `eq`,
-//! `>` swaps the operands of `lt`, and `<=` and `>=` derive from it.
+//! [C-20] An `operator fn` of a struct and of a class, the comparisons that
+//! `eq` and `lt` give, and the default `hash` of a struct, in each of these
+//! places: function, method, loop body, switch arm, if let, defer, catch
+//! handler, closure, worker, generic body, a class at module level. Each place
+//! is a function of its own, and the program prints one line per place and
+//! input. `!=` is the opposite of `eq`, `>` swaps the operands of `lt`, and
+//! `<=` and `>=` derive from it.
 
 import anti.c;
 import anti.lang;
@@ -26,35 +26,35 @@ struct Vec
 {
 	x: int,
 	y: int,
+
+	operator fn add(self, b: Vec) -> Vec
+	{
+		return Vec { x: self.x + b.x, y: self.y + b.y };
+	}
+
+	operator fn neg(self) -> Vec
+	{
+		return Vec { x: 0 - self.x, y: 0 - self.y };
+	}
+
+	operator fn lt(self, b: Vec) -> bool
+	{
+		return self.x + self.y < b.x + b.y;
+	}
 }
 
-operator fn add(a: Vec, b: Vec) -> Vec
+struct Money
 {
-	return Vec { x: a.x + b.x, y: a.y + b.y };
-}
-
-operator fn neg(a: Vec) -> Vec
-{
-	return Vec { x: 0 - a.x, y: 0 - a.y };
-}
-
-operator fn lt(a: Vec, b: Vec) -> bool
-{
-	return a.x + a.y < b.x + b.y;
-}
-
-class Money
-{
-	pub cents: int = 0,
+	cents: int,
 
 	operator fn add(self, other: Money) -> Money
 	{
 		return Money { cents: self.cents + other.cents };
 	}
 
-	operator fn mul(self, times: int) -> Money
+	operator fn mul(self, times: Money) -> Money
 	{
-		return Money { cents: self.cents * times };
+		return Money { cents: self.cents * times.cents };
 	}
 
 	operator fn eq(self, other: Money) -> bool
@@ -72,6 +72,11 @@ class Plain
 {
 	pub a: int = 0,
 	pub b: int = 0,
+
+	operator fn eq(self, o: *Plain) -> bool
+	{
+		return self.a == o.a && self.b == o.b;
+	}
 }
 
 fn in_function(e: *Env, k: int) -> int
@@ -79,7 +84,7 @@ fn in_function(e: *Env, k: int) -> int
 	let acc = 0;
 	let vec = Vec { x: k, y: 1 } + Vec { x: 1, y: k };
 	let back = -vec;
-	let twice = 2;
+	let twice = Money { cents: 2 };
 	let m = Money { cents: k } + Money { cents: 5 } * twice;
 	acc += vec.x + m.cents - back.y;
 	let above = vec > back;
@@ -108,7 +113,7 @@ class Host
 		let acc = self.base;
 		let vec = Vec { x: k, y: 1 } + Vec { x: 1, y: k };
 		let back = -vec;
-		let twice = 2;
+		let twice = Money { cents: 2 };
 		let m = Money { cents: k } + Money { cents: 5 } * twice;
 		acc += vec.x + m.cents - back.y;
 		let above = vec > back;
@@ -136,7 +141,7 @@ fn in_loop(e: *Env, k: int) -> int
 		acc += turn;
 		let vec = Vec { x: k, y: 1 } + Vec { x: 1, y: k };
 		let back = -vec;
-		let twice = 2;
+		let twice = Money { cents: 2 };
 		let m = Money { cents: k } + Money { cents: 5 } * twice;
 		acc += vec.x + m.cents - back.y;
 		let above = vec > back;
@@ -165,7 +170,7 @@ fn in_arm(e: *Env, k: int) -> int
 		else => {
 			let vec = Vec { x: k, y: 1 } + Vec { x: 1, y: k };
 			let back = -vec;
-			let twice = 2;
+			let twice = Money { cents: 2 };
 			let m = Money { cents: k } + Money { cents: 5 } * twice;
 			acc += vec.x + m.cents - back.y;
 			let above = vec > back;
@@ -201,7 +206,7 @@ fn in_if_let(e: *Env, start: int) -> int
 	if let k = hold(start) {
 		let vec = Vec { x: k, y: 1 } + Vec { x: 1, y: k };
 		let back = -vec;
-		let twice = 2;
+		let twice = Money { cents: 2 };
 		let m = Money { cents: k } + Money { cents: 5 } * twice;
 		acc += vec.x + m.cents - back.y;
 		let above = vec > back;
@@ -231,7 +236,7 @@ fn in_defer(e: *Env, k: int, out: *int)
 	defer {
 		let vec = Vec { x: k, y: 1 } + Vec { x: 1, y: k };
 		let back = -vec;
-		let twice = 2;
+		let twice = Money { cents: 2 };
 		let m = Money { cents: k } + Money { cents: 5 } * twice;
 		acc += vec.x + m.cents - back.y;
 		let above = vec > back;
@@ -263,7 +268,7 @@ fn in_catch(e: *Env, k: int) -> int
 	always() catch {
 		let vec = Vec { x: k, y: 1 } + Vec { x: 1, y: k };
 		let back = -vec;
-		let twice = 2;
+		let twice = Money { cents: 2 };
 		let m = Money { cents: k } + Money { cents: 5 } * twice;
 		acc += vec.x + m.cents - back.y;
 		let above = vec > back;
@@ -295,7 +300,7 @@ fn in_closure(e: *Env, start: int) -> int
 	apply(start, fn(k) {
 		let vec = Vec { x: k, y: 1 } + Vec { x: 1, y: k };
 		let back = -vec;
-		let twice = 2;
+		let twice = Money { cents: 2 };
 		let m = Money { cents: k } + Money { cents: 5 } * twice;
 		acc += vec.x + m.cents - back.y;
 		let above = vec > back;
@@ -325,7 +330,7 @@ worker fn in_worker(t: *Task) -> int
 	let acc = 0;
 	let vec = Vec { x: k, y: 1 } + Vec { x: 1, y: k };
 	let back = -vec;
-	let twice = 2;
+	let twice = Money { cents: 2 };
 	let m = Money { cents: k } + Money { cents: 5 } * twice;
 	acc += vec.x + m.cents - back.y;
 	let above = vec > back;
@@ -358,7 +363,7 @@ fn in_generic<T>(e: *Env, k: int) -> int
 	let acc = size_of(T) as int * 10000;
 	let vec = Vec { x: k, y: 1 } + Vec { x: 1, y: k };
 	let back = -vec;
-	let twice = 2;
+	let twice = Money { cents: 2 };
 	let m = Money { cents: k } + Money { cents: 5 } * twice;
 	acc += vec.x + m.cents - back.y;
 	let above = vec > back;
@@ -387,7 +392,7 @@ class Inner
 		let acc = self.base;
 		let vec = Vec { x: k, y: 1 } + Vec { x: 1, y: k };
 		let back = -vec;
-		let twice = 2;
+		let twice = Money { cents: 2 };
 		let m = Money { cents: k } + Money { cents: 5 } * twice;
 		acc += vec.x + m.cents - back.y;
 		let above = vec > back;

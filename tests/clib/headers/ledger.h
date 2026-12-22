@@ -27,12 +27,10 @@ void anti_rt_delete(void *object, const anti_descriptor *type);
 typedef struct Ledger Ledger;
 typedef struct Ledger_vtable {
     const void *descriptor;
-    /* The seven functions of anti.lang.Object. They take and give Anti
+    /* The five functions of anti.lang.Object. They take and give Anti
        values, so C reads their slots and does not call them. */
     void *type_name;
     void *to_text;
-    void *equals;
-    void *hash;
     void *serialize;
     void *destruct;
     void *copy;

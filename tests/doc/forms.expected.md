@@ -88,6 +88,8 @@ A struct without padding.
 - `a: u8`
 - `b: u32`
 
+- `pub operator fn eq(self, b: Tight) -> bool`
+
 ## Wide
 
 ```anti
@@ -212,12 +214,4 @@ pub fn hold(f: fn(int) -> int, keep g: fn(int) -> int)
 ```
 
 Keeps the second function for a later call.
-
-## eq
-
-```anti
-pub fn eq(a: Tight, b: Tight) -> bool
-```
-
-Two levels are equal.
 

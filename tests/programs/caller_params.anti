@@ -38,7 +38,7 @@ class Key
 		return l.n;
 	}
 
-	operator fn lt(self, o: Key) -> bool
+	operator fn lt(self, o: *Key) -> bool
 	{
 		return self.number() < o.number();
 	}

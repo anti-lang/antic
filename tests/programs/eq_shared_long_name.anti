@@ -11,6 +11,11 @@ struct Short
 {
 	x: int,
 	y: int,
+
+	operator fn eq(self, b: Short) -> bool
+	{
+		return self.x == b.x;
+	}
 }
 
 /// The same, under a name of 284 bytes.
@@ -18,16 +23,11 @@ struct LongNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameN
 {
 	x: int,
 	y: int,
-}
 
-operator fn eq(a: Short, b: Short) -> bool
-{
-	return a.x == b.x;
-}
-
-operator fn eq(a: LongNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameName, b: LongNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameName) -> bool
-{
-	return a.x == b.x;
+	operator fn eq(self, b: LongNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameNameName) -> bool
+	{
+		return self.x == b.x;
+	}
 }
 
 fn b(v: bool) -> c.int

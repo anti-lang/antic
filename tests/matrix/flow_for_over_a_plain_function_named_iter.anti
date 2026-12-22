@@ -9,16 +9,16 @@ struct Bag
 struct Walk
 {
 	i: int,
-}
 
-operator fn next(w: *Walk) -> bool
-{
-	return false;
-}
+	operator fn next(self) -> bool
+	{
+		return false;
+	}
 
-operator fn value(w: *Walk) -> int
-{
-	return w.i;
+	operator fn value(self) -> int
+	{
+		return self.i;
+	}
 }
 
 fn iter(b: *Bag) -> Walk

@@ -746,8 +746,8 @@ uint32_t ir_sym_op(struct ir_module *m, enum ir_op op, enum ir_type type,
 struct ir_operand ir_sym_operand(const struct ir_module *m, uint32_t sym);
 
 /* DESIGN: the mark of a name the compiler writes beside the names of a
-   program. A name a program writes holds a `:` only in `<operator>:<Type>`
-   of an operator at module level, so no program spells `:written`. */
+   program. A name a program writes holds no `:`, so no program spells
+   `:written`. */
 #define IR_WRITTEN ":written"
 
 /* DESIGN: the function of a module that compiles its pattern literals

@@ -1,0 +1,12 @@
+//! A `bool` has no `add`, so it meets no constraint that names the hook.
+
+fn sum<T: add>(own a: T, own b: T) -> T
+{
+	return a + b;
+}
+
+fn main() -> int
+{
+	let x = sum(true, false);
+	return 0;
+}

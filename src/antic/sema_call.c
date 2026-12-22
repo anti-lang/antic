@@ -594,64 +594,18 @@ static bool field_visible(const struct checker *c, const struct type *s,
     return level_allows(c, f->vis, f->home != NULL ? f->home : s);
 }
 
-/* The module-level `operator fn` of the module of s that shares the name
-   name with another and takes s first, declared as `name:S`, or NULL. */
-static struct symbol *shared_operator(const struct checker *c,
-                                      const struct type *s,
-                                      const struct name *name)
-{
-    const struct type *g = s->generic != NULL ? s->generic : s;
-    const struct interface *lib;
-    struct name shared;
-
-    if (s->kind != TYPE_STRUCT && s->kind != TYPE_CLASS) {
-        return NULL;
-    }
-    shared = sema_shared_name(c->arena, name, &g->name);
-    if (types_same_name(&s->module, &c->module_name)) {
-        return sema_scope_find_local(&c->module_scope, &shared);
-    }
-    lib = sema_find_library(c, &s->module);
-    return lib != NULL ? sema_library_item(lib, &shared) : NULL;
-}
-
-/* DESIGN: a name on a value resolves in the body of its type first, and
-   then among the operators of the module that declares the type, which
-   the operators and the hooks call. A function of the body wins over a
-   free function of the same name. A call `v.f()` reaches no free
-   function other than an operator, by the DESIGN at method_call. */
+/* DESIGN: a name on a value resolves in the body of its type alone, by
+   `F-12` of docs/v2-spec.md. A free function of the module is called as
+   `f(&v)`. */
 struct symbol *sema_method_symbol(const struct checker *c,
                                   const struct type *s,
                                   const struct name *name)
 {
     struct item *m = reached_member(s, name);
 
-    if (m != NULL && m->kind == ITEM_FN && m->symbol != NULL &&
-        member_visible(c, s, m)) {
-        return m->symbol;
-    }
-    return sema_module_function(c, s, name);
-}
-
-struct symbol *sema_module_function(const struct checker *c,
-                                    const struct type *s,
-                                    const struct name *name)
-{
-    const struct interface *lib;
-    struct symbol *shared;
-
-    shared = shared_operator(c, s, name);
-    if (shared != NULL) {
-        return shared;
-    }
-    /* An item of another library that a direct import names is no
-       function of the module that declares the type. */
-    if (types_same_name(&s->module, &c->module_name)) {
-        struct symbol *sym = sema_scope_find_local(&c->module_scope, name);
-        return sema_direct_item(sym) ? NULL : sym;
-    }
-    lib = sema_find_library(c, &s->module);
-    return lib != NULL ? sema_library_item(lib, name) : NULL;
+    return m != NULL && m->kind == ITEM_FN && member_visible(c, s, m)
+               ? m->symbol
+               : NULL;
 }
 
 /* The import that the base of module.name refers to, or NULL when the
@@ -1057,14 +1011,7 @@ static bool method_call(struct checker *c, struct expr *call)
     f = sema_method_symbol(c, s, &field->as.field.name);
     /* DESIGN: `v.f()` calls a function of the body of the type of v, by
        `T-7` and `F-12` of docs/v2-spec.md. A free function of the module
-       is called as `f(&v)`, by row 31 of docs/v2-feature-ledger.md. An
-       `operator fn` of the module stays reachable by name until the body
-       of a struct takes the hooks of `C-20`. */
-    if (f != NULL && (member == NULL || member->kind != ITEM_FN ||
-                      member->symbol != f) &&
-        !f->is_operator && (f->item == NULL || !f->item->is_operator)) {
-        f = NULL;
-    }
+       is called as `f(&v)`, by row 31 of docs/v2-feature-ledger.md. */
     if (f == NULL || (f->kind != SYMBOL_FN && f->kind != SYMBOL_EXTERN_FN) ||
         sema_is_error(f->type) || f->type->param_count == 0 ||
         !descends_or_copies(s, body_of(f->type->params[0]))) {
@@ -1645,9 +1592,7 @@ struct type *sema_interface_named(struct checker *c,
 static struct type *check_call(struct checker *c, struct expr *e,
                               struct type *expected, struct generic_call *g);
 
-/* Refuse the field name of a value of type t that e reads. The callee of
-   a bare call of a shared `operator fn` names the type none of them
-   takes. */
+/* Refuse the field name of a value of type t that e reads. */
 static void refuse_field(struct checker *c, const struct expr *e,
                          const struct type *t, const struct name *name)
 {
@@ -1656,66 +1601,18 @@ static void refuse_field(struct checker *c, const struct expr *e,
     if (t->generic != NULL && t->unfilled && c->copy_refused) {
         return;
     }
-    if (e->as.field.bare) {
-        sema_error_at(c, e->pos, "no `operator fn %.*s` of the module takes "
-                      "`%s` first", (int)name->length, name->text,
-                      sema_tn(t));
-        return;
-    }
     sema_error_at(c, e->pos, "`%s` has no field `%.*s`", sema_tn(t),
                   (int)name->length, name->text);
-}
-
-/* Whether the module declares a shared `operator fn` of the name name,
-   one it holds as `name:Type`. */
-static bool shared_in_module(const struct checker *c, const struct name *name)
-{
-    size_t i;
-
-    for (i = 0; i < c->module_scope.count; i++) {
-        const struct name *n = &c->module_scope.entries[i].name;
-        if (n->length > name->length && n->text[name->length] == ':' &&
-            memcmp(n->text, name->text, name->length) == 0) {
-            return true;
-        }
-    }
-    return false;
-}
-
-/* DESIGN: a bare call `eq(a, b)` of a shared `operator fn` picks the
-   function by the type of its first argument, as `a == b` does. The call
-   becomes `a.eq(b)`, whose receiver the lookup of a function of a type
-   reads, and each argument is still checked once. */
-static void call_on_first(struct checker *c, struct expr *e)
-{
-    struct expr *callee = e->as.call.callee;
-    struct expr *field;
-
-    if (callee->kind != EXPR_NAME || e->as.call.arg_count == 0 ||
-        callee->type_arg_count > 0 ||
-        sema_lookup(c, &callee->as.name) != NULL ||
-        !shared_in_module(c, &callee->as.name)) {
-        return;
-    }
-    field = sema_new_node(c, EXPR_FIELD, callee->pos);
-    field->as.field.base = e->as.call.args[0];
-    field->as.field.name = callee->as.name;
-    field->as.field.bare = true;
-    e->as.call.callee = field;
-    e->as.call.args++;
-    e->as.call.arg_count--;
 }
 
 struct type *sema_check_call(struct checker *c, struct expr *e,
                              struct type *expected)
 {
-    struct expr *callee;
+    struct expr *callee = e->as.call.callee;
     const struct expr *saved = c->callee;
     struct generic_call g;
     struct type *t;
 
-    call_on_first(c, e);
-    callee = e->as.call.callee;
     memset(&g, 0, sizeof g);
     g.written = callee->type_args;
     g.count = callee->type_arg_count;

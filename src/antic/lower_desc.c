@@ -434,7 +434,8 @@ static uint64_t type_id_of(const struct type *t)
    walk knows the size of every element. An array adds two more. The id
    of its element through every level of it stands in the third byte. The
    count of those elements stands from the fourth byte up, and is 0 where
-   a length is symbolic. equals and hash of the runtime walk the array by the two. */
+   a length is symbolic. `serialize` of the runtime walks the
+   array by the two. */
 static uint64_t type_id(const struct type *t)
 {
     const struct type *on = t->kind == TYPE_ENUM ? t->base
@@ -1228,18 +1229,14 @@ struct ir_function *lower_class_function(struct lowerer *l,
     text_appendf(&name, ".%s", part);
     f = lower_find_function(l->m, module, text_cstr(&name));
     if (f == NULL) {
-        /* The default `equals` gives a bool and `hash` a u64. */
-        enum ir_type result = strcmp(part, "equals") == 0 ? IR_I8
-                              : strcmp(part, "hash") == 0 ? IR_I64
-                                                          : IR_VOID;
         f = lower_defines(l, t, module)
-                ? ir_function_add(l->m, module, text_cstr(&name), result,
+                ? ir_function_add(l->m, module, text_cstr(&name), IR_VOID,
                                   IR_NO_AGG)
-                : ir_declare_add(l->m, module, text_cstr(&name), result,
+                : ir_declare_add(l->m, module, text_cstr(&name), IR_VOID,
                                  IR_NO_AGG);
         ir_param_add(f, IR_PTR, IR_NO_AGG);
         if (strcmp(part, "copy") == 0 || strcmp(part, COPY_WRITTEN) == 0 ||
-            strcmp(part, "destroy") == 0 || strcmp(part, "equals") == 0) {
+            strcmp(part, "destroy") == 0) {
             ir_param_add(f, IR_PTR, IR_NO_AGG);
         }
     }
@@ -1314,21 +1311,12 @@ struct ir_global *lower_class_table(struct lowerer *l, const struct type *t)
     value->items[0].global = lower_class_descriptor(l, t)->index;
     for (i = 0; i < table.count; i++) {
         static const struct name destruct_name = {"destruct", 8};
-        static const struct name equals_name = {"equals", 6};
-        static const struct name hash_name = {"hash", 4};
         const struct item *fn = table.entries[i].fn;
-        /* The root's `equals` and `hash`, which the runtime holds, stand
-           for the defaults the compiler writes for each class. */
-        bool root = fn == NULL || fn->runtime != NULL;
         const struct ir_function *written =
             lower_same_name(&table.entries[i].name, &destruct_name)
                 ? lower_class_function(l, t, "destroy")
             : lower_same_name(&table.entries[i].name, &copy_name)
                 ? lower_written_copy(l, t)
-            : root && lower_same_name(&table.entries[i].name, &equals_name)
-                ? lower_class_function(l, t, "equals")
-            : root && lower_same_name(&table.entries[i].name, &hash_name)
-                ? lower_class_function(l, t, "hash")
                 : NULL;
         value->items[i + 1].scalar = IR_PTR;
         if (written != NULL) {

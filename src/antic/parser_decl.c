@@ -664,7 +664,7 @@ void parser_refuse_type(struct parser *p, const struct item *body)
     }
 }
 
-static bool class_word(const struct parser *p);
+static bool class_word(const struct parser *p, const struct item *it);
 static void skip_pub_of_class_word(struct parser *p);
 static void refuse_class_word(struct parser *p, const struct item *it);
 
@@ -691,7 +691,7 @@ bool parser_members_of(struct parser *p, struct item *it)
            class body has the one message a struct body gives it, and the
            parser leaves the body there. */
         skip_pub_of_class_word(p);
-        if (class_word(p) && !parser_check(p, TOKEN_PUB)) {
+        if (class_word(p, it) && !parser_check(p, TOKEN_PUB)) {
             refuse_class_word(p, it);
             free(list.data);
             return false;
@@ -707,9 +707,13 @@ bool parser_members_of(struct parser *p, struct item *it)
     return true;
 }
 
-/* Whether the next token starts a word of a class body that a struct body
-   refuses. */
-static bool class_word(const struct parser *p)
+/* Whether the next token starts a word of a class body that the body of
+   the struct, the union or the enum it refuses.
+
+   DESIGN: `operator fn` stands in the body of a struct and of a class, by
+   `C-20` of docs/v2-spec.md, so it is a word of a class for an enum and a
+   union alone. */
+static bool class_word(const struct parser *p, const struct item *it)
 {
     const struct token *t = parser_peek(p);
     const struct token *after = parser_peek_at(p, 1);
@@ -726,7 +730,8 @@ static bool class_word(const struct parser *p)
         return after->kind == TOKEN_IDENT &&
                parser_peek_at(p, 2)->kind == TOKEN_COLON;
     default:
-        return parser_is_word(p, t, "operator") && after->kind == TOKEN_FN;
+        return it->kind != ITEM_STRUCT && parser_is_word(p, t, "operator") &&
+               after->kind == TOKEN_FN;
     }
 }
 
@@ -802,14 +807,9 @@ static void refuse_class_word(struct parser *p, const struct item *it)
     default:
         break;
     }
-    /* DESIGN: the operators of a struct stay free functions of its module
-       until its body takes the hooks of `C-20`, which an enum takes none
-       of. */
-    if (is_enum) {
-        parser_error_here(p, "an enum takes no `operator fn`");
-        return;
-    }
-    parser_error_here(p, "an `operator fn` of a struct stands at module level");
+    /* An `operator fn`, which class_word finds in an enum alone here,
+       since a union body has the one message of its fields. */
+    parser_error_here(p, "an enum takes no `operator fn`");
 }
 
 /* DESIGN: a struct body declares its fields, then its functions and its
@@ -827,11 +827,11 @@ bool parser_struct_field_only(struct parser *p, const struct item *it)
     parser_refuse_word(p);
     skip_pub_of_class_word(p);
     if (it->kind == ITEM_UNION &&
-        (class_word(p) || parser_starts_member(p))) {
+        (class_word(p, it) || parser_starts_member(p))) {
         parser_error_here(p, "a union holds fields alone");
         return false;
     }
-    if (class_word(p)) {
+    if (class_word(p, it)) {
         refuse_class_word(p, it);
         return false;
     }
@@ -862,7 +862,7 @@ bool parser_struct_members(struct parser *p, struct item *it)
             continue;
         }
         skip_pub_of_class_word(p);
-        if (class_word(p)) {
+        if (class_word(p, it)) {
             refuse_class_word(p, it);
             free(list.data);
             return false;

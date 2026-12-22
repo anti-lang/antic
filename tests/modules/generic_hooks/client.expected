@@ -1,10 +1,13 @@
 eq 1 0
 lt 1 0
-add 2 4 7
-for 13
+for 7
 f64 1 1
 list eq 1 0
 list lt 1 0
 list index 5
 list for 8
-list add 6 9
+sum 4 5
+sum hooks 1 1 0 1
+sum f64 1 0
+default 1 0 1
+identity 1 0

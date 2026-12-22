@@ -4,17 +4,17 @@
 struct Countdown
 {
 	left: int,
-}
 
-operator fn next(c: *Countdown) -> bool
-{
-	c.left = c.left - 1;
-	return c.left >= 0;
-}
+	operator fn next(self) -> bool
+	{
+		self.left = self.left - 1;
+		return self.left >= 0;
+	}
 
-operator fn value(c: *Countdown) -> int
-{
-	return c.left;
+	operator fn value(self) -> int
+	{
+		return self.left;
+	}
 }
 
 fn maybe() -> ?*Countdown

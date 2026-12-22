@@ -61,16 +61,16 @@ class ListIter<T>
 struct Money<T: add + lt>
 {
 	amount: T,
-}
 
-operator fn add<T: add + lt>(a: Money<T>, b: Money<T>) -> Money<T>
-{
-	return Money<T> { amount: a.amount + b.amount };
-}
+	operator fn add(self, b: Money<T>) -> Money<T>
+	{
+		return Money<T> { amount: self.amount + b.amount };
+	}
 
-operator fn lt<T: add + lt>(a: Money<T>, b: Money<T>) -> bool
-{
-	return a.amount < b.amount;
+	operator fn lt(self, b: Money<T>) -> bool
+	{
+		return self.amount < b.amount;
+	}
 }
 
 fn total<T: add>(list: *List<T>, zero: T) -> T
@@ -95,33 +95,33 @@ struct Span<T>
 {
 	values: [4]T,
 	used: int,
+
+	operator fn iter(self) -> SpanWalk<T>
+	{
+		return SpanWalk<T> { span: self, at: -1 };
+	}
+
+	operator fn index(self, i: int) -> T
+	{
+		return self.values[i];
+	}
 }
 
 struct SpanWalk<T>
 {
 	span: *Span<T>,
 	at: int,
-}
 
-operator fn iter<T>(s: *Span<T>) -> SpanWalk<T>
-{
-	return SpanWalk<T> { span: s, at: -1 };
-}
+	operator fn next(self) -> bool
+	{
+		self.at += 1;
+		return self.at < self.span.used;
+	}
 
-operator fn next<T>(w: *SpanWalk<T>) -> bool
-{
-	w.at += 1;
-	return w.at < w.span.used;
-}
-
-operator fn value<T>(w: *SpanWalk<T>) -> T
-{
-	return w.span.values[w.at];
-}
-
-operator fn index<T>(s: *Span<T>, i: int) -> T
-{
-	return s.values[i];
+	operator fn value(self) -> T
+	{
+		return self.span.values[self.at];
+	}
 }
 
 fn largest<T: lt>(own a: T, own b: T) -> T

@@ -7,11 +7,11 @@ import com.example.ledger;
 struct Wrapper
 {
 	account: *ledger.Account,
-}
 
-operator fn eq(a: Wrapper, b: Wrapper) -> bool
-{
-	return a.account.cents == b.account.balance();
+	operator fn eq(self, b: Wrapper) -> bool
+	{
+		return self.account.cents == b.account.balance();
+	}
 }
 
 fn peek(a: *ledger.Account) -> int

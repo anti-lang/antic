@@ -349,7 +349,7 @@ also matrix_.*(semicolon|without_(its|an?)_|comma|parenthes|brace|bracket|_cut_|
 also matrix_generics_type_argument parse
 also matrix_flow_allow checks
 also matrix_.*c_wchar text values
-also matrix_classes_(equals|unequal) classes
+also matrix_classes_(equals|unequal|identity|hooks) classes operators
 also matrix_(modules_constant|modules_variable_holds_a_function|classes_constant|classes_static|.*_(static|field)_default_) constants
 also matrix_(classes_inherited_own|types_generic_operator) conversions operators
 also matrix_types_generic_length constants
@@ -395,7 +395,7 @@ also matrix_classes_statics_memory_checks$ core
 also matrix_classes_super_calls_through_three_levels_memory_checks$ core
 also matrix_classes_visibility_memory_checks$ core
 also matrix_classes_checked_downcast_in_a_loop_over_base_pointers_memory_checks$ core
-also matrix_classes_field_kinds_memory_checks$ core
+also matrix_values_default_eq_and_hash_of_field_kinds_memory_checks$ core
 also matrix_modules_variable_kinds_memory_checks$ core
 also matrix_modules_extern_calls_memory_checks$ core
 also matrix_modules_export_calls_memory_checks$ core
@@ -488,7 +488,7 @@ test error_(call|caller|construct|class|concrete|abstract|inherits|member|privat
 test error_(closures|function_not|anonymous) closures
 test error_(copies|copy|delete|deref|lent|literal_moves|own|walk_lent|walk_copy|if_let_moves) ownership
 test error_(generic|constraints|collection|export_type) generics
-test error_(compare|equality|hashing|operator|compound) operators
+test error_(compare|equality|hashing|operator|hook_signatures|compound) operators
 test error_(deserialize) rt-object classes
 test error_(layout|array|sizeof) layout
 test error_frame emit

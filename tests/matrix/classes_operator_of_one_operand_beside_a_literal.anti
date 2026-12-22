@@ -1,14 +1,14 @@
-//! An `operator fn add` of one parameter is refused where it is declared, by
-//! item 7 of "Answers of 2026-11-29", and `p + 1` gives no second message.
+//! [C-20] An `operator fn add` of a struct that takes `self` alone is refused
+//! where it is declared, and `p + 1` gives no second message.
 
 struct Pair
 {
 	v: int,
-}
 
-operator fn add(a: Pair) -> Pair
-{
-	return a;
+	operator fn add(self) -> Pair
+	{
+		return *self;
+	}
 }
 
 fn main() -> int

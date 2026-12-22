@@ -1,4 +1,2 @@
-generic_arguments_unbound.anti:51:10: error: nothing in the arguments gives `T` of `add`, so the call writes it out after the name
-generic_arguments_unbound.anti:53:10: error: nothing in the arguments gives `U` of `add`, so the call writes it out after the name
-generic_arguments_unbound.anti:55:26: error: `cells` of `pick` takes `[2]T`, found `int`
-generic_arguments_unbound.anti:57:20: error: `cells` of `choose` takes `[2]T`, found `int`
+generic_arguments_unbound.anti:29:26: error: `cells` of `pick` takes `[2]T`, found `int`
+generic_arguments_unbound.anti:31:20: error: `cells` of `choose` takes `[2]T`, found `int`

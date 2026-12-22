@@ -5,11 +5,11 @@
 struct Part
 {
 	n: int,
-}
 
-pub operator fn hash(p: Part) -> int
-{
-	return p.n;
+	pub operator fn hash(self) -> int
+	{
+		return self.n;
+	}
 }
 
 struct Whole

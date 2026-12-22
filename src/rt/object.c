@@ -18,8 +18,8 @@
 
 /* DESIGN: of the default bodies of anti.lang.Object, serialize walks the
    field list of the descriptor. It is slow by design: a class that needs
-   speed replaces it with a concrete function. The compiler writes equals
-   and hash as code, and to_text and type_name give the class name. */
+   speed replaces it with a concrete function. to_text and type_name give
+   the class name. */
 
 /* DESIGN: the descriptor of the root belongs to the runtime. Every
    module of a program refers to this one, so `p is *Object` compares the
@@ -284,40 +284,6 @@ int64_t anti_rt_array_shape(int64_t type, const struct anti_descriptor *d,
     }
     out->levels = d->field_count;
     return out->levels;
-}
-
-/* DESIGN: the compiler writes the default `equals` and `hash` of every
-   class as code, and a class that replaces one fills its entry. The root
-   functions stay for C code, which calls them by name, and each calls
-   the entry of the object's own table. The runtime keeps no walk of the
-   fields for either, and its walk serves serialize and deserialize
-   alone. */
-int8_t anti_lang_Object_equals(struct anti_object *self,
-                               struct anti_object *other)
-{
-    int8_t (*equals)(struct anti_object *, struct anti_object *);
-
-    if (self == other) {
-        return 1;
-    }
-    if (self == NULL || other == NULL) {
-        return 0;
-    }
-    equals = (int8_t(*)(struct anti_object *, struct anti_object *))
-        anti_rt_entry_body(self, ANTI_ENTRY_EQUALS);
-    return equals != NULL && equals(self, other) != 0;
-}
-
-uint64_t anti_lang_Object_hash(struct anti_object *self)
-{
-    uint64_t (*hash)(struct anti_object *);
-
-    if (self == NULL) {
-        return 0;
-    }
-    hash = (uint64_t(*)(struct anti_object *))anti_rt_entry_body(
-        self, ANTI_ENTRY_HASH);
-    return hash != NULL ? hash(self) : 0;
 }
 
 /* Append the bytes of a C string. */

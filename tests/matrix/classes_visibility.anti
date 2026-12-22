@@ -58,11 +58,11 @@ class Account
 	{
 		return Account { cents: cents };
 	}
-}
 
-operator fn eq(a: Account, b: Account) -> bool
-{
-	return a.cents == b.cents;
+	operator fn eq(self, b: *Account) -> bool
+	{
+		return self.cents == b.cents;
+	}
 }
 
 fn outside(s: *Shape) -> int

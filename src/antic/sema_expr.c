@@ -624,37 +624,38 @@ static struct type *check_unary(struct checker *c, struct expr *e,
     bool ending;
     bool checked = false;
 
-    /* Unary `-` and `~` call `neg` and `not` on a type that declares
-       them, as the binary operators call their own. The operand is
+    /* Unary `-` calls `neg` on a type that declares it, as the binary
+       operators call their own. `~` takes an integer alone, since `C-20`
+       of docs/v2-spec.md has no hook for it. The operand is
        checked once, with the type the context expects, so a mistake in
        it has one message, T232 of docs/audit/tests-findings.md. */
     if (e->as.unary.op == TOKEN_MINUS || e->as.unary.op == TOKEN_TILDE) {
-        const char *called = e->as.unary.op == TOKEN_MINUS ? "neg" : "not";
-        struct symbol *fn;
+        bool negates = e->as.unary.op == TOKEN_MINUS;
+        const struct item *hook;
         if (operand->kind != EXPR_INT && operand->kind != EXPR_FLOAT) {
             t = sema_check_expr(c, operand, expected);
             operand->type = t;
             checked = true;
             /* A parameter has the operator its constraints give. */
-            if (!sema_is_error(t) && t->kind == TYPE_PARAM) {
-                return sema_param_operator(c, e, e->as.unary.op, called, t)
+            if (negates && !sema_is_error(t) && t->kind == TYPE_PARAM) {
+                return sema_param_operator(c, e, e->as.unary.op, "neg", t)
                            ? t
                            : sema_builtin(c, TYPE_ERROR);
             }
-            if (!sema_is_error(t) &&
-                (fn = sema_operator_symbol(c, t, called)) != NULL) {
+            if (negates && !sema_is_error(t) &&
+                (hook = sema_operator_item(t, "neg")) != NULL) {
                 struct expr *call;
                 struct expr *callee;
                 /* An operator whose signature the checker refused has
                    the one message of its declaration, T434 of
                    docs/audit/tests-findings.md. */
-                if (sema_is_error(fn->type)) {
+                if (!sema_hook_well_formed(hook)) {
                     return sema_builtin(c, TYPE_ERROR);
                 }
                 call = sema_new_node(c, EXPR_CALL, e->pos);
                 callee = sema_new_node(c, EXPR_FIELD, e->pos);
                 callee->as.field.base = operand;
-                callee->as.field.name = fn->item->name;
+                callee->as.field.name = hook->name;
                 callee->as.field.promoted = true;
                 callee->as.field.checked = true;
                 call->as.call.callee = callee;
@@ -883,7 +884,7 @@ bool sema_iterate(struct checker *c, struct expr *e, struct type *t,
                   struct iteration *it, struct type **element)
 {
     struct expr *start = e;
-    struct symbol *iter;
+    const struct item *iter;
 
     /* A value of a type parameter walks as its constraints allow, and so
        does one a pointer reaches, as a collection is walked through one. */
@@ -894,11 +895,11 @@ bool sema_iterate(struct checker *c, struct expr *e, struct type *t,
         t->element->kind == TYPE_PARAM) {
         return sema_param_iterate(c, e, t->element, element);
     }
-    iter = sema_hook(c, t, LANG_HOOK_ITER);
+    iter = sema_hook(t, LANG_HOOK_ITER);
     if (iter != NULL) {
         /* A hook refused at its declaration has that one message, by
            T096 of docs/audit/tests-findings.md. */
-        if (!sema_hook_well_formed(c, iter, LANG_HOOK_ITER)) {
+        if (!sema_hook_well_formed(iter)) {
             *element = sema_builtin(c, TYPE_ERROR);
             return true;
         }
@@ -908,14 +909,14 @@ bool sema_iterate(struct checker *c, struct expr *e, struct type *t,
             *element = t;
             return true;
         }
-        if (!sema_is_iterator(c, t)) {
+        if (!sema_is_iterator(t)) {
             sema_error_at(c, e->pos, "`operator fn iter` gives `%s`, which "
                           "has no `operator fn next` and `operator fn value`",
                           sema_tn(t));
             *element = sema_builtin(c, TYPE_ERROR);
             return true;
         }
-    } else if (!sema_is_iterator(c, t)) {
+    } else if (!sema_is_iterator(t)) {
         return false;
     } else if (t->kind != TYPE_POINTER && sema_is_place(e)) {
         start = sema_new_node(c, EXPR_UNARY, e->pos);
@@ -925,10 +926,8 @@ bool sema_iterate(struct checker *c, struct expr *e, struct type *t,
         start->type = t;
         sema_mark_address_taken(e);
     }
-    if (!sema_hook_well_formed(c, sema_hook(c, t, LANG_HOOK_NEXT),
-                               LANG_HOOK_NEXT) ||
-        !sema_hook_well_formed(c, sema_hook(c, t, LANG_HOOK_VALUE),
-                               LANG_HOOK_VALUE)) {
+    if (!sema_hook_well_formed(sema_hook(t, LANG_HOOK_NEXT)) ||
+        !sema_hook_well_formed(sema_hook(t, LANG_HOOK_VALUE))) {
         *element = sema_builtin(c, TYPE_ERROR);
         return true;
     }
@@ -1004,14 +1003,14 @@ static bool check_collect(struct checker *c, struct expr *e)
     if (!sema_is_error(t) && t->kind == TYPE_POINTER && t->nullable &&
         types_has_fields(t->element) &&
         sema_method_symbol(c, t->element, &callee->as.field.name) == NULL &&
-        sema_is_iterator(c, types_without_none(c->types, t))) {
+        sema_is_iterator(types_without_none(c->types, t))) {
         sema_error_may_be_none(c, base, t);
         e->type = NULL;
         return true;
     }
     if (sema_is_error(t) || !types_has_fields(owner) ||
         sema_method_symbol(c, owner, &callee->as.field.name) != NULL ||
-        !sema_is_iterator(c, t)) {
+        !sema_is_iterator(t)) {
         return false;
     }
     memset(&it, 0, sizeof it);
@@ -1647,28 +1646,16 @@ static struct type *check_index(struct checker *c, struct expr *e,
 
     t = sema_check_expr(c, e->as.index.base, NULL);
     /* DESIGN: `e[i]` on a type with the `index` hook is the call
-       `e.index(i)`, and the index takes the type the hook names.
-       `e[x, y]` is `e.index(x, y)`. The checker writes the call, so
+       `e.index(i)`, and the index takes the type the hook names. The checker writes the call, so
        lowering and the later passes see an ordinary call and no
        second form of an index. */
-    if (!sema_is_error(t) && sema_hook(c, t, LANG_HOOK_INDEX) != NULL) {
+    if (!sema_is_error(t) && sema_hook(t, LANG_HOOK_INDEX) != NULL) {
         struct expr *index = e->as.index.index;
-        *e = e->as.index.several
-                 ? *sema_hook_call(c, e->as.index.base, LANG_HOOK_INDEX,
-                                   index->as.tuple.elements,
-                                   index->as.tuple.count)
-                 : *sema_hook_call(c, e->as.index.base, LANG_HOOK_INDEX,
-                                   &index, 1);
+        *e = *sema_hook_call(c, e->as.index.base, LANG_HOOK_INDEX, &index, 1);
         return sema_check_expr(c, e, expected);
     }
     if (!sema_is_error(t) && t->kind == TYPE_PARAM) {
         return sema_param_index(c, e, t, false);
-    }
-    if (!sema_is_error(t) && e->as.index.several) {
-        sema_error_at(c, e->pos, "`%s` has no `operator fn index`, which "
-                      "`e[x, y]` calls", sema_tn(t));
-        sema_check_expr(c, e->as.index.index, NULL);
-        return sema_builtin(c, TYPE_ERROR);
     }
     if (!sema_require(c, e->as.index.index,
                       sema_check_expr(c, e->as.index.index,

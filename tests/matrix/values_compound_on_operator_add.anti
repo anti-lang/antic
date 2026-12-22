@@ -1,9 +1,9 @@
-//! `+=` is not derived from an `operator fn add`, by decision 27 of "Decisions
-//! of 2026-10-11".
+//! [S-5] A compound assignment takes numbers alone, so `+=` is not derived from
+//! an `operator fn add`.
 
-class Money
+struct Money
 {
-	pub cents: int = 0,
+	cents: int,
 
 	operator fn add(self, other: Money) -> Money
 	{

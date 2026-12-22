@@ -68,9 +68,9 @@ field 10, function 501
 
 `==` and `!=` compare two structs field by field, each field by its kind. A number compares by its value, a `str` by its bytes, a pointer by its address and an inline struct by these rules again. `x.hash()` gives a `u64` over the same fields in the same order, so two structs that are equal hash alike. A union has no `==`, so a struct that holds one has no default `==`. "Order and equality" of [chapter 16]({{% relref "16-collections" %}}) gives the rule for every kind of part.
 
-A struct has no default `<`. An `operator fn` at module level replaces a default or adds an operator, as the section on operators of [chapter 9]({{% relref "09-classes" %}}) shows. With `operator fn lt` declared, `>`, `<=` and `>=` follow from it.
+A struct has no default `<`. An `operator fn` in its body replaces a default or adds an operator, as the section on operators of [chapter 9]({{% relref "09-classes" %}}) shows. With `operator fn lt` declared, `>`, `<=` and `>=` follow from it. A struct that gives `eq` and no `hash` has no hash, since a hash of every field could tell two equal values apart. `p.hash()` through a pointer hashes the address, and `(*p).hash()` the struct.
 
-The default `x.hash()` computes a value and changes nothing. A call of it whose result nothing takes does nothing, and the warning `unused-result` names it. A dev build prints the warning and a release build refuses it. A hash that reaches an `operator fn hash` of the program or the `hash` of a class gets none, since antic does not read the effects of a function body.
+The default `x.hash()` computes a value and changes nothing. A call of it whose result nothing takes does nothing, and the warning `unused-result` names it. A dev build prints the warning and a release build refuses it. A hash that reaches an `operator fn hash` of the program gets none, since antic does not read the effects of a function body.
 
 ```anti refused
 //! error: `hash` has no effects and its result is dropped, so the call does nothing [unused-result]
@@ -129,7 +129,7 @@ export fn same(a: *Point, b: *Point) -> bool
 
 export fn key(a: *Point) -> u64
 {
-	return a.hash();
+	return (*a).hash();
 }
 
 export fn put(to: *Mixed, from: *Mixed)
@@ -588,7 +588,7 @@ A `union` of C and C++ overlays its members at offset 0, and nothing records whi
 
 `union` declares fields that share their bytes. Its size is the size of its largest field, rounded up to its alignment. A literal names exactly one field. Reading any field reads the bytes as that type, whatever was written.
 
-A union has no default `==`, since no field says which bytes hold the value. A struct with a union field has none either. A module may declare `operator fn eq` for its union. `==` on two such unions then calls it, and the default `==` of a struct that holds the union compares that field through it. `u.hash()` hashes the bytes of the union.
+A union has no `==` and no `hash`, since no field says which bytes hold the value. It takes no `operator fn` either, so a program compares the field it means. A struct with a union field has no default `==` and no default `hash`, and gives its own.
 
 A union holds fields alone, so `w.low()` names no function of it and is refused with `` `Word` has no field `low` ``. `low(w)` is the call.
 
@@ -599,12 +599,16 @@ import anti.text;
 
 union Word { whole: u64, halves: [2]u32 }
 
-operator fn eq(a: Word, b: Word) -> bool
+struct Cell
 {
-	return a.whole == b.whole;
-}
+	w: Word,
+	n: int,
 
-struct Cell { w: Word, n: int }
+	operator fn eq(self, o: Cell) -> bool
+	{
+		return self.w.whole == o.w.whole && self.n == o.n;
+	}
+}
 
 fn main() -> int
 {
@@ -612,7 +616,7 @@ fn main() -> int
 	let b = Word { halves: [5, 0] };
 	let c = Cell { w: a, n: 1 };
 	let d = Cell { w: b, n: 1 };
-	let line = f"words {a == b}, cells {c == d}";
+	let line = f"words {a.whole == b.whole}, cells {c == d}";
 	io.println(line);
 	free(line.ptr);
 	return 0;

@@ -3,11 +3,11 @@
 struct Key
 {
 	id: int,
-}
 
-operator fn hash(k: Key, seed: int) -> u64
-{
-	return k.id as u64;
+	operator fn hash(self, seed: int) -> u64
+	{
+		return self.id as u64;
+	}
 }
 
 struct Pair

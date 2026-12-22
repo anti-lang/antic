@@ -89,12 +89,12 @@ class Id
 		return p[0];
 	}
 
-	operator fn eq(self, other: Id) -> bool
+	operator fn eq(self, other: *Id) -> bool
 	{
 		return self.value() == other.value();
 	}
 
-	concrete fn hash(self) -> u64
+	operator fn hash(self) -> u64
 	{
 		return self.value().hash();
 	}
@@ -204,14 +204,6 @@ fn operations()
 	items("union:", &both);
 	let turned = b.union(a);
 	items("union the other way:", &turned);
-	let copy = a.union(Set<int>.new());
-	let same = a == copy;
-	let order = both == turned;
-	copy.remove(3);
-	let fewer = a == copy;
-	copy.add(3);
-	let moved = a == copy;
-	show(f"eq: {same} {order} {fewer} {moved} {a != copy}");
 	let small = Set<int>.new();
 	small.add(2);
 	small.add(5);

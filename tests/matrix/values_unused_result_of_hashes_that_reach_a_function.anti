@@ -1,8 +1,8 @@
 //! A dropped result of the default hash of a value gets no warning
 //! `unused-result` when a part of the value hashes through a function: a class
-//! value as a field of a struct and as an element of a tuple, whose `hash` a
-//! class below may replace, and a `Regex` as a field, whose hash is a function
-//! of the runtime. The program prints one line per form.
+//! value as a field of a struct and as an element of a tuple, whose `operator
+//! fn hash` a class below may replace, and a `Regex` as a field, whose hash is
+//! a function of the runtime. The program prints one line per form.
 
 import anti.c;
 import anti.regex;
@@ -12,6 +12,11 @@ extern fn printf(format: ?*byte, ...) -> c.int;
 class Plain
 {
 	pub n: int = 0,
+
+	operator fn hash(self) -> u64
+	{
+		return self.n as u64;
+	}
 }
 
 struct Holder

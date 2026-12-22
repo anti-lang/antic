@@ -1,6 +1,5 @@
-//! An operator calls the function of its name on the left operand's type. `!=`,
-//! `>`, `<=` and `>=` derive from `eq` and `lt`, and a struct takes its
-//! operators from free functions of its module.
+//! [C-20] An operator calls the function of its name in the body of the type of
+//! its left operand. `!=`, `>`, `<=` and `>=` derive from `eq` and `lt`.
 
 import anti.c;
 
@@ -11,24 +10,14 @@ class Vec2
 	pub x: int = 0,
 	pub y: int = 0,
 
-	operator fn add(self, o: Vec2) -> Vec2
-	{
-		return Vec2 { x: self.x + o.x, y: self.y + o.y };
-	}
-
-	operator fn eq(self, o: Vec2) -> bool
+	operator fn eq(self, o: *Vec2) -> bool
 	{
 		return self.x == o.x && self.y == o.y;
 	}
 
-	operator fn lt(self, o: Vec2) -> bool
+	operator fn lt(self, o: *Vec2) -> bool
 	{
 		return self.x < o.x;
-	}
-
-	operator fn neg(self) -> Vec2
-	{
-		return Vec2 { x: 0 - self.x, y: 0 - self.y };
 	}
 }
 
@@ -36,11 +25,16 @@ struct Pair
 {
 	a: int,
 	b: int,
-}
 
-operator fn add(x: Pair, y: Pair) -> Pair
-{
-	return Pair { a: x.a + y.a, b: x.b + y.b };
+	operator fn add(self, y: Pair) -> Pair
+	{
+		return Pair { a: self.a + y.a, b: self.b + y.b };
+	}
+
+	operator fn neg(self) -> Pair
+	{
+		return Pair { a: -self.a, b: -self.b };
+	}
 }
 
 fn main() -> int
@@ -49,11 +43,9 @@ fn main() -> int
 	printf("%d %d\n".ptr, p.a as c.int, p.b as c.int);
 	let a = Vec2 { x: 1, y: 2 };
 	let b = Vec2 { x: 3, y: 4 };
-	let c = a + b;
-	printf("%d %d\n".ptr, c.x as c.int, c.y as c.int);
 	printf("%d %d %d %d\n".ptr, (a == b) as c.int, (a != b) as c.int,
 		(a < b) as c.int, (a > b) as c.int);
-	let n = -a;
-	printf("%d %d\n".ptr, n.x as c.int, n.y as c.int);
+	let n = -p;
+	printf("%d %d\n".ptr, n.a as c.int, n.b as c.int);
 	return 0;
 }

@@ -446,7 +446,6 @@ bool sema_set_index(struct checker *c, struct stmt *s)
     struct expr *base = target->as.index.base;
     struct expr *index = target->as.index.index;
     struct expr **args;
-    size_t count = target->as.index.several ? index->as.tuple.count : 1;
     struct type *t = sema_check_expr(c, base, NULL);
 
     if (!sema_is_error(t) && t->kind == TYPE_PARAM) {
@@ -457,11 +456,11 @@ bool sema_set_index(struct checker *c, struct stmt *s)
         sema_check_expr(c, s->as.assign.value, NULL);
         return true;
     }
-    if (sema_is_error(t) || (sema_hook(c, t, LANG_HOOK_INDEX) == NULL &&
-                             sema_hook(c, t, LANG_HOOK_SET_INDEX) == NULL)) {
+    if (sema_is_error(t) || (sema_hook(t, LANG_HOOK_INDEX) == NULL &&
+                             sema_hook(t, LANG_HOOK_SET_INDEX) == NULL)) {
         return false;
     }
-    if (sema_hook(c, t, LANG_HOOK_SET_INDEX) == NULL) {
+    if (sema_hook(t, LANG_HOOK_SET_INDEX) == NULL) {
         sema_error_at(c, target->pos, "`%s` has no `operator fn set_index`, "
                       "which `e[i] = v` calls", sema_tn(t));
         sema_check_expr(c, s->as.assign.value, NULL);
@@ -472,17 +471,11 @@ bool sema_set_index(struct checker *c, struct stmt *s)
         sema_check_expr(c, s->as.assign.value, NULL);
         return true;
     }
-    /* `e[x, y] = v` is `e.set_index(x, y, v)`. */
-    args = types_alloc_array(c->arena, count + 1, sizeof *args);
-    if (target->as.index.several) {
-        memcpy(args, index->as.tuple.elements, count * sizeof *args);
-    } else {
-        args[0] = index;
-    }
-    args[count] = s->as.assign.value;
+    args = types_alloc_array(c->arena, 2, sizeof *args);
+    args[0] = index;
+    args[1] = s->as.assign.value;
     s->kind = STMT_EXPR;
-    s->as.expr = sema_hook_call(c, base, LANG_HOOK_SET_INDEX, args,
-                                count + 1);
+    s->as.expr = sema_hook_call(c, base, LANG_HOOK_SET_INDEX, args, 2);
     sema_check_expr(c, s->as.expr, NULL);
     return true;
 }
@@ -651,6 +644,26 @@ static void refuse_read_only(struct checker *c, struct pos pos,
                   (int)sym->name.length, sym->name.text);
 }
 
+/* Whether the compound assignment op, by `S-5` of docs/v2-spec.md, does
+   not apply to a target of type t. The bitwise forms, `%=` among them,
+   take an integer, and the four others a number. */
+static bool refuse_compound(struct checker *c, struct pos pos,
+                            enum token_kind op, const struct type *t)
+{
+    char spelling[OP_TEXT];
+
+    if (op == TOKEN_ASSIGN ||
+        ((op == TOKEN_PLUS_ASSIGN || op == TOKEN_MINUS_ASSIGN ||
+          op == TOKEN_STAR_ASSIGN || op == TOKEN_SLASH_ASSIGN)
+             ? types_is_numeric(t)
+             : types_is_integer(t))) {
+        return false;
+    }
+    sema_error_at(c, pos, "`%s` does not apply to `%s`",
+                  sema_op_text(op, spelling), sema_tn(t));
+    return true;
+}
+
 static void check_assign(struct checker *c, struct stmt *s)
 {
     struct expr *target = s->as.assign.target;
@@ -700,6 +713,12 @@ static void check_assign(struct checker *c, struct stmt *s)
         sema_error_at(c, target->pos, "cannot assign to this expression");
         return;
     }
+    /* A value beside a compound that does not apply is checked on its
+       own, so `m += 2.0` on a struct `m` has the one message. */
+    if (refuse_compound(c, s->pos, op, t)) {
+        sema_check_expr(c, s->as.assign.value, NULL);
+        return;
+    }
     v = sema_check_expr(c, s->as.assign.value, t);
     /* The value is checked first, so that `p = p.next` still reads the
        `p` the check proved. Then the narrowing ends: what it proved is
@@ -718,15 +737,6 @@ static void check_assign(struct checker *c, struct stmt *s)
         }
         sema_bind_value(c, s->as.assign.value, sema_place_name(target), t);
         sema_check_closure_lifetime(c, target, s->as.assign.value);
-        return;
-    }
-    if ((op == TOKEN_PLUS_ASSIGN || op == TOKEN_MINUS_ASSIGN ||
-         op == TOKEN_STAR_ASSIGN || op == TOKEN_SLASH_ASSIGN)
-            ? !types_is_numeric(t)
-            : !types_is_integer(t)) {
-        char spelling[OP_TEXT];
-        sema_error_at(c, s->pos, "`%s` does not apply to `%s`",
-                      sema_op_text(op, spelling), sema_tn(t));
     }
 }
 

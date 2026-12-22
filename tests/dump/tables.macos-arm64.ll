@@ -34,7 +34,7 @@ b0:
   %v1 = load ptr, ptr %v0, align 8, !invariant.group !5
   store ptr %v1, ptr %t1, align 8
   %v2 = load ptr, ptr %t1, align 8
-  %v3 = getelementptr i8, ptr %v2, i64 64
+  %v3 = getelementptr i8, ptr %v2, i64 48
   store ptr %v3, ptr %t2, align 8
   %v4 = load ptr, ptr %t2, align 8
   %v5 = load ptr, ptr %v4, align 8, !invariant.load !5
@@ -88,7 +88,7 @@ b2:
   %v12 = load ptr, ptr %v11, align 8, !invariant.group !5
   store ptr %v12, ptr %t4, align 8
   %v13 = load ptr, ptr %t4, align 8
-  %v14 = getelementptr i8, ptr %v13, i64 64
+  %v14 = getelementptr i8, ptr %v13, i64 48
   store ptr %v14, ptr %t5, align 8
   %v15 = load ptr, ptr %t5, align 8
   %v16 = load ptr, ptr %v15, align 8, !invariant.load !5
@@ -110,185 +110,6 @@ b2:
   call void (ptr, ptr) @anti_rt_delete(ptr %v25, ptr %v26)
   %v27 = load i64, ptr %t9, align 8
   ret i64 %v27
-}
-
-define internal noundef i8 @tables.Circle.equals(ptr noundef %p0, ptr noundef %p1) #0 {
-b0:
-  %t0 = alloca ptr, align 8
-  %t1 = alloca ptr, align 8
-  %t2 = alloca i8, align 1
-  %t3 = alloca i8, align 1
-  %t4 = alloca i8, align 1
-  %t5 = alloca ptr, align 8
-  %t6 = alloca ptr, align 8
-  %t7 = alloca i8, align 1
-  %t8 = alloca ptr, align 8
-  %t9 = alloca ptr, align 8
-  %t10 = alloca i64, align 8
-  %t11 = alloca i64, align 8
-  %t12 = alloca i8, align 1
-  store ptr %p0, ptr %t0, align 8
-  store ptr %p1, ptr %t1, align 8
-  store i8 1, ptr %t2, align 1
-  %v0 = load ptr, ptr %t0, align 8
-  %v1 = load ptr, ptr %t1, align 8
-  %v2 = icmp eq ptr %v0, %v1
-  %v3 = zext i1 %v2 to i8
-  store i8 %v3, ptr %t3, align 1
-  %v4 = load i8, ptr %t3, align 1
-  %v5 = trunc i8 %v4 to i1
-  br i1 %v5, label %b2, label %b3
-
-b1:
-  store i8 0, ptr %t2, align 1
-  br label %b2
-
-b2:
-  %v6 = load i8, ptr %t2, align 1
-  ret i8 %v6
-
-b3:
-  %v7 = load ptr, ptr %t1, align 8
-  %v8 = icmp ne ptr %v7, null
-  %v9 = zext i1 %v8 to i8
-  store i8 %v9, ptr %t4, align 1
-  %v10 = load i8, ptr %t4, align 1
-  %v11 = trunc i8 %v10 to i1
-  br i1 %v11, label %b4, label %b1
-
-b4:
-  %v12 = load ptr, ptr %t0, align 8
-  %v13 = call ptr (ptr) @anti_rt_descriptor(ptr %v12)
-  store ptr %v13, ptr %t5, align 8
-  %v14 = load ptr, ptr %t1, align 8
-  %v15 = call ptr (ptr) @anti_rt_descriptor(ptr %v14)
-  store ptr %v15, ptr %t6, align 8
-  %v16 = load ptr, ptr %t5, align 8
-  %v17 = load ptr, ptr %t6, align 8
-  %v18 = icmp eq ptr %v16, %v17
-  %v19 = zext i1 %v18 to i8
-  store i8 %v19, ptr %t7, align 1
-  %v20 = load i8, ptr %t7, align 1
-  %v21 = trunc i8 %v20 to i1
-  br i1 %v21, label %b5, label %b1
-
-b5:
-  %v22 = load ptr, ptr %t0, align 8
-  %v23 = getelementptr i8, ptr %v22, i64 8
-  store ptr %v23, ptr %t8, align 8
-  %v24 = load ptr, ptr %t1, align 8
-  %v25 = getelementptr i8, ptr %v24, i64 8
-  store ptr %v25, ptr %t9, align 8
-  %v26 = load ptr, ptr %t8, align 8
-  %v27 = load i64, ptr %v26, align 8
-  store i64 %v27, ptr %t10, align 8
-  %v28 = load ptr, ptr %t9, align 8
-  %v29 = load i64, ptr %v28, align 8
-  store i64 %v29, ptr %t11, align 8
-  %v30 = load i64, ptr %t10, align 8
-  %v31 = load i64, ptr %t11, align 8
-  %v32 = icmp eq i64 %v30, %v31
-  %v33 = zext i1 %v32 to i8
-  store i8 %v33, ptr %t12, align 1
-  %v34 = load i8, ptr %t12, align 1
-  %v35 = trunc i8 %v34 to i1
-  br i1 %v35, label %b2, label %b1
-}
-
-define internal noundef i64 @tables.Circle.hash(ptr noundef %p0) #0 {
-b0:
-  %t0 = alloca ptr, align 8
-  %t1 = alloca ptr, align 8
-  %t2 = alloca i64, align 8
-  %t3 = alloca i64, align 8
-  %t4 = alloca i64, align 8
-  %t5 = alloca i64, align 8
-  %t6 = alloca i64, align 8
-  %t7 = alloca i64, align 8
-  %t8 = alloca i64, align 8
-  %t9 = alloca i64, align 8
-  %t10 = alloca i64, align 8
-  %t11 = alloca i64, align 8
-  %t12 = alloca i64, align 8
-  %t13 = alloca i64, align 8
-  %t14 = alloca i64, align 8
-  %t15 = alloca i64, align 8
-  %t16 = alloca i64, align 8
-  %t17 = alloca i64, align 8
-  %t18 = alloca i64, align 8
-  %t19 = alloca i64, align 8
-  store ptr %p0, ptr %t0, align 8
-  %v0 = load ptr, ptr %t0, align 8
-  %v1 = getelementptr i8, ptr %v0, i64 8
-  store ptr %v1, ptr %t1, align 8
-  %v2 = load ptr, ptr %t1, align 8
-  %v3 = load i64, ptr %v2, align 8
-  store i64 %v3, ptr %t2, align 8
-  %v4 = load i64, ptr %t2, align 8
-  %v5 = and i64 33, 63
-  %v6 = lshr i64 %v4, %v5
-  store i64 %v6, ptr %t3, align 8
-  %v7 = load i64, ptr %t2, align 8
-  %v8 = load i64, ptr %t3, align 8
-  %v9 = xor i64 %v7, %v8
-  store i64 %v9, ptr %t4, align 8
-  %v10 = load i64, ptr %t4, align 8
-  %v11 = mul i64 %v10, -49064778989728563
-  store i64 %v11, ptr %t5, align 8
-  %v12 = load i64, ptr %t5, align 8
-  %v13 = and i64 33, 63
-  %v14 = lshr i64 %v12, %v13
-  store i64 %v14, ptr %t6, align 8
-  %v15 = load i64, ptr %t5, align 8
-  %v16 = load i64, ptr %t6, align 8
-  %v17 = xor i64 %v15, %v16
-  store i64 %v17, ptr %t7, align 8
-  %v18 = load i64, ptr %t7, align 8
-  %v19 = mul i64 %v18, -4265267296055464877
-  store i64 %v19, ptr %t8, align 8
-  %v20 = load i64, ptr %t8, align 8
-  %v21 = and i64 33, 63
-  %v22 = lshr i64 %v20, %v21
-  store i64 %v22, ptr %t9, align 8
-  %v23 = load i64, ptr %t8, align 8
-  %v24 = load i64, ptr %t9, align 8
-  %v25 = xor i64 %v23, %v24
-  store i64 %v25, ptr %t10, align 8
-  %v26 = load i64, ptr %t10, align 8
-  %v27 = xor i64 %v26, -3750763034362895579
-  store i64 %v27, ptr %t11, align 8
-  %v28 = load i64, ptr %t11, align 8
-  %v29 = and i64 33, 63
-  %v30 = lshr i64 %v28, %v29
-  store i64 %v30, ptr %t12, align 8
-  %v31 = load i64, ptr %t11, align 8
-  %v32 = load i64, ptr %t12, align 8
-  %v33 = xor i64 %v31, %v32
-  store i64 %v33, ptr %t13, align 8
-  %v34 = load i64, ptr %t13, align 8
-  %v35 = mul i64 %v34, -49064778989728563
-  store i64 %v35, ptr %t14, align 8
-  %v36 = load i64, ptr %t14, align 8
-  %v37 = and i64 33, 63
-  %v38 = lshr i64 %v36, %v37
-  store i64 %v38, ptr %t15, align 8
-  %v39 = load i64, ptr %t14, align 8
-  %v40 = load i64, ptr %t15, align 8
-  %v41 = xor i64 %v39, %v40
-  store i64 %v41, ptr %t16, align 8
-  %v42 = load i64, ptr %t16, align 8
-  %v43 = mul i64 %v42, -4265267296055464877
-  store i64 %v43, ptr %t17, align 8
-  %v44 = load i64, ptr %t17, align 8
-  %v45 = and i64 33, 63
-  %v46 = lshr i64 %v44, %v45
-  store i64 %v46, ptr %t18, align 8
-  %v47 = load i64, ptr %t17, align 8
-  %v48 = load i64, ptr %t18, align 8
-  %v49 = xor i64 %v47, %v48
-  store i64 %v49, ptr %t19, align 8
-  %v50 = load i64, ptr %t19, align 8
-  ret i64 %v50
 }
 
 define internal void @tables.Circle.destroy(ptr noundef %p0, ptr noundef %p1) #0 {
@@ -322,7 +143,7 @@ b0:
 @tables.Shape.fields$3awritten = internal constant <{ ptr, [40 x i8] }> <{ ptr @tables.4, [40 x i8] c"\01\00\00\00\00\00\00\00\08\00\00\00\00\00\00\00\06\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00" }>, align 8
 @tables.$3cmodule$3e$3apath$3awritten = internal constant <{ [7 x i8] }> <{ [7 x i8] c"tables\00" }>, align 1
 @tables.$3cmodule$3e$3awritten = internal constant <{ ptr, [8 x i8] }> <{ ptr @tables.$3cmodule$3e$3apath$3awritten, [8 x i8] c"\06\00\00\00\00\00\00\00" }>, align 8
-@tables.Circle.table$3awritten = internal constant <{ ptr, ptr, ptr, ptr, ptr, ptr, ptr, ptr, ptr }> <{ ptr @tables.Circle.descriptor$3awritten, ptr @anti_lang_Object_type_name, ptr @anti_lang_Object_to_text, ptr @tables.Circle.equals, ptr @tables.Circle.hash, ptr @anti_lang_Object_serialize, ptr @tables.Circle.destroy, ptr @tables.Circle.copy, ptr @tables.Circle.area }>, align 8
+@tables.Circle.table$3awritten = internal constant <{ ptr, ptr, ptr, ptr, ptr, ptr, ptr }> <{ ptr @tables.Circle.descriptor$3awritten, ptr @anti_lang_Object_type_name, ptr @anti_lang_Object_to_text, ptr @anti_lang_Object_serialize, ptr @tables.Circle.destroy, ptr @tables.Circle.copy, ptr @tables.Circle.area }>, align 8
 @tables.Circle.descriptor$3awritten = internal constant <{ ptr, [8 x i8], ptr, [16 x i8], ptr, [40 x i8], ptr }> <{ ptr @tables.10, [8 x i8] c"\06\00\00\00\00\00\00\00", ptr @tables.Shape.descriptor$3awritten, [16 x i8] c"\10\00\00\00\00\00\00\00\02\00\00\00\00\00\00\00", ptr @tables.Circle.ancestors$3awritten, [40 x i8] zeroinitializer, ptr @tables.$3cmodule$3e$3awritten }>, align 8
 @tables.10 = internal constant <{ [7 x i8] }> <{ [7 x i8] c"Circle\00" }>, align 1
 @tables.Circle.ancestors$3awritten = internal constant <{ ptr, ptr, ptr }> <{ ptr @anti_lang_Object_descriptor, ptr @tables.Shape.descriptor$3awritten, ptr @tables.Circle.descriptor$3awritten }>, align 8
@@ -331,7 +152,6 @@ b0:
 declare [2 x i64] @anti_lang_Object_type_name(ptr noundef nonnull dereferenceable(8)) #1
 declare [2 x i64] @anti_lang_Object_to_text(ptr noundef nonnull dereferenceable(8)) #1
 declare void @anti_lang_Object_serialize(ptr noundef nonnull dereferenceable(8), ptr noundef nonnull dereferenceable(8)) #1
-declare noundef ptr @anti_rt_descriptor(ptr noundef) #1
 declare noundef i64 @tables.fn.0(ptr noundef nonnull dereferenceable(16)) #1
 declare noundef ptr @malloc(i64 noundef) #1
 declare void @anti_rt_out_of_memory(i64 noundef) noreturn cold #1

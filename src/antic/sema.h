@@ -101,9 +101,6 @@ struct symbol {
        module, which the library file carries as well. */
     const struct type_spelling *quals;
     size_t qual_count;
-    /* SYMBOL_FN of a library file written `operator fn`, whose item the
-       reader does not make. A symbol with an item reads the item. */
-    bool is_operator;
     bool may_fail;                  /* SYMBOL_FN written `may fail` */
     bool caught;                    /* the error a `catch` binds */
     /* A local that a `let` or a `=` gave an address that a view by `as`

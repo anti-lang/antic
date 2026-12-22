@@ -1,1 +1,0 @@
-values_equal_of_a_struct_whose_part_has_a_mixed_operator.anti:24:5: error: expected `int`, found `Key`

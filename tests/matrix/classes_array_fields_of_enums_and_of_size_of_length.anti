@@ -1,7 +1,7 @@
 //! A class with an array of an enum, an array of arrays of one, and a struct
 //! whose arrays have a length computed from `size_of`. The descriptor of the
 //! class names the base type of the enum for the first two and no count for the
-//! last. The default `==` compares each part.
+//! last. The `eq` of the class takes the default `==` of each part.
 
 import anti.c;
 import anti.lang;
@@ -31,6 +31,11 @@ class Kinds
 	pub levels: [2]Level = [Level.Low, Level.High],
 	pub grid: [2][2]Level = [[Level.Low, Level.High], [Level.High, Level.Low]],
 	pub room: Room,
+
+	operator fn eq(self, o: *Kinds) -> bool
+	{
+		return self.levels == o.levels && self.grid == o.grid && self.room == o.room;
+	}
 }
 
 fn main() -> int

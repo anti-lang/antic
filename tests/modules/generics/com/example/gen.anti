@@ -195,12 +195,13 @@ pub fn swap<C: index + set_index>(c: C)
 	c[1] = first;
 }
 
-/// Swaps the corners at (0, 0) and (1, 1) of a collection with two indices.
+/// Swaps the corners at (0, 0) and (1, 1) of a collection whose index is a
+/// tuple.
 pub fn swap_corners<G: index + set_index>(g: G)
 {
-	let first = g[0, 0];
-	g[0, 0] = g[1, 1];
-	g[1, 1] = first;
+	let first = g[(0, 0)];
+	g[(0, 0)] = g[(1, 1)];
+	g[(1, 1)] = first;
 }
 
 /// Two keys and their counts in two arrays, which lends each count.

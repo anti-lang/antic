@@ -297,12 +297,6 @@ union Outer
 	w: u32,
 }
 
-union Full
-{
-	a: u64,
-	b: [8]u8,
-}
-
 struct Holds
 {
 	u: Outer,
@@ -328,11 +322,6 @@ fn unions_in_other_types()
 	copy.u.i.a = 9;
 	printf("union in a union %d %x %x\n".ptr, s.u.i.b as c.int, s.u.w,
 		copy.u.w);
-	let a = Full { a: 5 };
-	let b = Full { b: [5, 0, 0, 0, 0, 0, 0, 0] };
-	let c = Full { a: 6 };
-	printf("hash of the bytes %d %d\n".ptr, (a.hash() == b.hash()) as c.int,
-		(a.hash() == c.hash()) as c.int);
 }
 
 fn main() -> int

@@ -186,7 +186,7 @@ struct anti_descriptor {
     const struct anti_module *module;
 };
 
-/* DESIGN: the seven functions of the root take the entries after the
+/* DESIGN: the five functions of the root take the entries after the
    descriptor, in this order, in the table of every class. The order is
    sema_root_fns of src/antic/sema_class.c, and the unit test
    records_root_entries pins the two together. The destruct entry of a
@@ -196,8 +196,6 @@ enum anti_entry {
     ANTI_ENTRY_DESCRIPTOR,
     ANTI_ENTRY_TYPE_NAME,
     ANTI_ENTRY_TO_TEXT,
-    ANTI_ENTRY_EQUALS,
-    ANTI_ENTRY_HASH,
     ANTI_ENTRY_SERIALIZE,
     ANTI_ENTRY_DESTRUCT,
     ANTI_ENTRY_COPY,
@@ -205,7 +203,7 @@ enum anti_entry {
 };
 
 /* DESIGN: anti.mem.Allocator declares alloc and free as its first two
-   functions. They take the two entries after the seven of the root. That
+   functions. They take the two entries after the five of the root. That
    holds for the table of every allocator and of the
    sub-object of an interface. The runtime calls them there, as a call through a
    `*Allocator` does. src/std/anti/mem.anti keeps the order. */
@@ -320,13 +318,10 @@ extern const struct anti_module anti_rt_lang_module;
    interface sub-object moves back by the offset its descriptor holds. */
 void *anti_rt_object_of(void *object);
 
-/* The seven functions of anti.lang.Object. A class replaces any of them
+/* The five functions of anti.lang.Object. A class replaces any of them
    with a concrete function of the same name. */
 struct anti_text anti_lang_Object_type_name(struct anti_object *self);
 struct anti_text anti_lang_Object_to_text(struct anti_object *self);
-int8_t anti_lang_Object_equals(struct anti_object *self,
-                               struct anti_object *other);
-uint64_t anti_lang_Object_hash(struct anti_object *self);
 void anti_lang_Object_serialize(struct anti_object *self, void *out);
 void anti_lang_Object_destruct(struct anti_object *self);
 void anti_lang_Object_copy(struct anti_object *self, struct anti_object *to);

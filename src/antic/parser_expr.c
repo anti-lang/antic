@@ -596,25 +596,6 @@ static struct expr *index_link(struct parser *p, struct expr *e,
         outer = parser_new_expr(p, EXPR_INDEX, t);
         outer->as.index.base = e;
         outer->as.index.index = first;
-        /* `g[x, y]` gives the hooks every index. */
-        if (first != NULL && parser_check(p, TOKEN_COMMA)) {
-            struct list indices = {NULL, 0, 0, sizeof(struct expr *)};
-            struct expr *all = parser_new_expr(p, EXPR_TUPLE, t);
-            all->pos = first->pos;
-            parser_list_push(&indices, &first);
-            while (parser_accept(p, TOKEN_COMMA)) {
-                struct expr *index = parser_expression(p);
-                if (index == NULL) {
-                    free(indices.data);
-                    return NULL;
-                }
-                parser_list_push(&indices, &index);
-            }
-            all->as.tuple.elements =
-                parser_list_finish(p, &indices, &all->as.tuple.count);
-            outer->as.index.index = all;
-            outer->as.index.several = true;
-        }
     }
     p->no_struct_literal = saved;
     outer->pos = e->pos;

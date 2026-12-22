@@ -8,15 +8,15 @@
 pub struct Name
 {
 	text: str,
-}
 
-/// The hash of `n`, its first letter, so two names that start alike collide.
-pub operator fn hash(n: Name) -> u64
-{
-	if n.text.len == 0 {
-		return 0;
+	/// The first letter, so two names that start alike collide.
+	pub operator fn hash(self) -> u64
+	{
+		if self.text.len == 0 {
+			return 0;
+		}
+		return self.text[0] as u64;
 	}
-	return n.text[0] as u64;
 }
 
 /// A value of any type that hashes, with the mark it carries.
@@ -52,38 +52,38 @@ pub fn larger<T: eq + lt>(own a: T, own b: T) -> T
 pub struct Code
 {
 	n: int,
-}
 
-/// Whether `a` and `b` end in the same digit.
-pub operator fn eq(a: Code, b: Code) -> bool
-{
-	return a.n % 10 == b.n % 10;
+	/// Whether the two codes end in the same digit.
+	pub operator fn eq(self, b: Code) -> bool
+	{
+		return self.n % 10 == b.n % 10;
+	}
 }
 
 /// A label equal to another with the same first letter.
 pub struct Label
 {
 	text: str,
-}
 
-/// Whether `a` and `b` start with the same letter, a second `operator fn eq` of
-/// the module.
-pub operator fn eq(a: Label, b: Label) -> bool
-{
-	return a.text.len > 0 && b.text.len > 0 && a.text[0] == b.text[0];
+	/// Whether the two labels start with the same letter, a second hook `eq` of
+	/// the module.
+	pub operator fn eq(self, b: Label) -> bool
+	{
+		return self.text.len > 0 && b.text.len > 0 && self.text[0] == b.text[0];
+	}
 }
 
 /// A value in a box.
-pub struct Boxed<T>
+pub struct Boxed<T: eq>
 {
 	item: T,
-}
 
-/// Whether the items of two boxes are equal, a generic `operator fn eq` beside
-/// the other two.
-pub operator fn eq<T: eq>(a: Boxed<T>, b: Boxed<T>) -> bool
-{
-	return a.item == b.item;
+	/// Whether the items of the two boxes are equal, a generic hook `eq` beside
+	/// the other two.
+	pub operator fn eq(self, b: Boxed<T>) -> bool
+	{
+		return self.item == b.item;
+	}
 }
 
 /// A code with a mark, whose `==` is the default.

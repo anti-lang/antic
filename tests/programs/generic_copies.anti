@@ -21,11 +21,11 @@ fn max<T: lt>(own a: T, own b: T) -> T
 struct Money
 {
 	cents: int,
-}
 
-operator fn lt(a: Money, b: Money) -> bool
-{
-	return a.cents < b.cents;
+	operator fn lt(self, b: Money) -> bool
+	{
+		return self.cents < b.cents;
+	}
 }
 
 class Person

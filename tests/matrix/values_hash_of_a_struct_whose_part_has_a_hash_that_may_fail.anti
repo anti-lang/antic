@@ -7,14 +7,14 @@ import anti.lang;
 struct Part
 {
 	n: int,
-}
 
-pub operator fn hash(p: Part) -> u64 may fail
-{
-	if p.n < 0 {
-		fail "negative";
+	pub operator fn hash(self) -> u64 may fail
+	{
+		if self.n < 0 {
+			fail "negative";
+		}
+		return 1;
 	}
-	return 1;
 }
 
 struct Whole

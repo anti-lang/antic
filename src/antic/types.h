@@ -414,9 +414,9 @@ struct type *types_object(struct types *types);
    function named `Float` in the module wins over it. */
 #define LANG_FLOAT "Float"
 /* The bit of the hooks of a TYPE_PARAM that `Float` sets. The hook table
-   of sema_generic.c holds 20 entries, bits 0 to 19, so the bit stands
+   of sema_generic.c holds 13 entries, bits 0 to 12, so the bit stands
    after them, and a library file carries it with the hooks. */
-#define TYPE_PARAM_FLOAT_BIT 20
+#define TYPE_PARAM_FLOAT_BIT 13
 #define TYPE_PARAM_FLOAT (1u << TYPE_PARAM_FLOAT_BIT)
 /* DESIGN: `ByteRegex` is the built-in struct of a pattern of bytes, in
    the form of `Regex`, which searches a `[]byte`. A pattern literal takes
@@ -506,21 +506,18 @@ struct type *types_object(struct types *types);
 #define TEXT_EQUAL "equal"
 #define ROOT_TO_TEXT "to_text"
 #define ROOT_DESERIALIZE "deserialize"
-/* The seven functions of `anti.lang.Object` whose bodies live in the
+/* The five functions of `anti.lang.Object` whose bodies live in the
    runtime, in the order of its table. ROOT_TO_TEXT is the second. */
 #define ROOT_TYPE_NAME "type_name"
-#define ROOT_EQUALS "equals"
-#define ROOT_HASH "hash"
 #define ROOT_SERIALIZE "serialize"
 #define ROOT_DESTRUCT "destruct"
 #define ROOT_COPY "copy"
 
 /* DESIGN: `Error` and `StackTrace` of `anti.lang` keep the bytes their
    text and their names were made from in the fields `text_cache`, `kept`
-   and `named`. The default `equals`, `hash` and field lists of a class
-   pass over these fields, so two errors are equal whether or not one of
-   them formed its text, as they were before step D11 of v2 deleted the
-   mark `transient`. The language has no mark for such state, and the two
+   and `named`. The field list of a class passes over these fields, so
+   `serialize` writes an error the same whether or not it formed its text,
+   as it did before step D11 of v2 deleted the mark `transient`. The language has no mark for such state, and the two
    classes are known by their module and name, as `Error` is for `fail`.
    Whether field f of the level owner of a class is one of them. */
 bool types_is_lang_cache(const struct type *owner,
@@ -609,11 +606,6 @@ bool types_is_match(const struct type *t);
 bool types_is_maybe_match(const struct type *t);
 /* Whether t is a `ByteMatch` of any literal. */
 bool types_is_byte_match(const struct type *t);
-/* Whether a value of type t holds a union or a Match in place, directly or
-   in a struct, an array or a `?T`. No default `==`
-   reads either, and the default of a class passes over a field that holds
-   one. */
-bool types_holds_union(const struct type *t);
 /* The match t without its literal, a `?Match` for a `?Match`. */
 struct type *types_match_plain(struct types *types, struct type *t);
 /* A new type parameter named name. Each call returns a distinct type. */
@@ -815,9 +807,11 @@ bool types_has_fields(const struct type *t);
    Each type with fields is walked once. */
 bool types_holds_class(const struct type *t);
 
-/* The type whose `operator fn hash` the checked call names, one of the
-   calls of a default hash: the first parameter of the function, through
-   a pointer. NULL when the call names no function. */
-const struct type *types_hash_call_type(const struct expr *call);
+/* The one of the count checked calls that names the hook of a value of
+   type t, whose first parameter is t or a class above it, through a
+   pointer. The default `==` and the default hash hold one call per type
+   with the hook. NULL when no call does. */
+const struct expr *types_hook_call(struct expr *const *calls, size_t count,
+                                   const struct type *t);
 
 #endif

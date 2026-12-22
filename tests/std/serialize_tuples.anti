@@ -1,9 +1,9 @@
 //! A tuple has a runtime description of its own, so a tuple field of a class
-//! compares, hashes, serializes and reads back as a tuple part of a struct
-//! does. `serialize` writes a tuple as a JSON array of its parts, and an array
-//! field as nested JSON arrays, one per level, `[[1, 2], [3, 4]]` for a
-//! `[2][2]int`. `Object.deserialize` reads both back, and fails when the count
-//! of a tuple or of any level of an array differs from the one its type has.
+//! serializes and reads back as a tuple part of a struct does. `serialize`
+//! writes a tuple as a JSON array of its parts, and an array field as nested
+//! JSON arrays, one per level, `[[1, 2], [3, 4]]` for a `[2][2]int`.
+//! `Object.deserialize` reads both back, and fails when the count of a tuple or
+//! of any level of an array differs from the one its type has.
 import anti.c;
 import anti.io;
 import anti.mem;
@@ -32,6 +32,13 @@ fn b(v: bool) -> c.int
 	return v as c.int;
 }
 
+/// Whether two records hold the same in every field.
+fn same(p: *Record, q: *Record) -> bool
+{
+	return p.pair == q.pair && p.nested == q.nested && p.counts == q.counts && p.grid == q.grid && p.path == q.path &&
+		p.rows == q.rows;
+}
+
 /// Read text back, or `none` where it fails.
 fn read(text: str, arena: *mem.ArenaAllocator) -> ?*Record
 {
@@ -57,7 +64,7 @@ fn main() -> int
 	let back = read(out.text(), &arena) else {
 		return 1;
 	};
-	printf("back %d %d\n".ptr, b(*r == *back), b(r.hash() == back.hash()));
+	printf("back %d %d\n".ptr, b(same(r, back)), b(r.pair.hash() == back.pair.hash()));
 
 	let other = alloc Record {
 		pair: (7, "sevens"), nested: (Point { x: 1, y: 2 }, 3),
@@ -71,7 +78,7 @@ fn main() -> int
 		path: [Point { x: 5, y: 6 }, Point { x: 7, y: 8 }],
 		rows: [[Point { x: 1, y: 1 }], [Point { x: 2, y: 2 }]]
 	};
-	printf("differ %d %d\n".ptr, b(*r == *other), b(*r == *apart));
+	printf("differ %d %d\n".ptr, b(same(r, other)), b(same(r, apart)));
 
 	let short = "{\"type\":\"Record\",\"counts\":[1,2]}";
 	let long = "{\"type\":\"Record\",\"pair\":[1,\"a\",2]}";

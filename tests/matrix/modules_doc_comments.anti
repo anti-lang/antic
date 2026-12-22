@@ -23,6 +23,12 @@ struct Point
 	x: int,
 	//# A note on a field of a struct.
 	y: int,
+
+	/// An operator of a struct.
+	operator fn add(self, b: Point) -> Point
+	{
+		return Point { x: self.x + b.x, y: self.y + b.y };
+	}
 }
 
 /// A union.
@@ -103,12 +109,6 @@ class Counter
 /// An `extern fn`.
 //# A note on an `extern fn`.
 extern fn abs(n: c.int) -> c.int;
-
-/// An operator at module level.
-operator fn add(a: Point, b: Point) -> Point
-{
-	return Point { x: a.x + b.x, y: a.y + b.y };
-}
 
 /// A generic function.
 //# A note on a generic function.

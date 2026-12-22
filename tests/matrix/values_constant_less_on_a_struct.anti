@@ -4,11 +4,11 @@
 struct Key
 {
 	id: int,
-}
 
-operator fn lt(a: Key, b: Key) -> bool
-{
-	return a.id < b.id;
+	operator fn lt(self, b: Key) -> bool
+	{
+		return self.id < b.id;
+	}
 }
 
 const low: Key = Key { id: 1 };

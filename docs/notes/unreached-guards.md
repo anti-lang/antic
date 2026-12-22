@@ -150,7 +150,7 @@ which refuses the form first or never builds it.
 | `xf` | A field that no level of the chain of its type declares, which it keeps. | The checker took the field from that chain. |
 | `redirect`, `xassign` and `xfor` | An open index, `set_index` and `for` over a slice or an array. | No slice or array meets `index`, so the copy turns every open index into a call. |
 | `recheck`, `receiver`, `xparams`, `xi` and `xfor` | A recheck that fails, a receiver without its types, a clone that is not fresh, an item that has its clone already and a walk of a collection that fails. | The checked tree passed the same checks, the argument met the constraint of the walk, and each item is asked for once. |
-| `ty`, `map_add`, `xf`, `xsym`, `symbol_open`, `generic_home`, `copy_function`, `direct_callee`, `walked_param`, `xcall`, `xi`, `defaults_of_copies` and `generic_type_item` | An operand that is NULL and a map of the type arguments that is empty. | Every caller passes the operand, and a copy has at least one type argument. |
+| `ty`, `map_add`, `xf`, `xsym`, `symbol_open`, `generic_home`, `copy_function`, `direct_callee`, `walked_param`, `xcall`, `xi` and `generic_type_item` | An operand that is NULL and a map of the type arguments that is empty. | Every caller passes the operand, and a copy has at least one type argument. |
 | `refuse` and `xs` | A value outside the cases of the `switch`. | The `switch` of `refuse` names every refusal, and that of `xs` every kind of statement. |
 
 ## `src/antic/driver_link.c`
@@ -363,7 +363,7 @@ third phase.
 |---|---|---|
 | `class_type_args`, `class_ancestors`, `class_functions` | A part of a descriptor that the module holds already. | `lower_class_descriptor` builds each part once, after it found no descriptor. A class of another module stops there with a reference. |
 | `class_ancestors` | The ancestors of the root. | `lower_class_descriptor` returns the descriptor of the runtime for the root before it asks for any part. |
-| `class_functions` | A class whose table holds no entry. | Every table holds the seven functions of the root. |
+| `class_functions` | A class whose table holds no entry. | Every table holds the five functions of the root. |
 | `interface_descriptor` | A descriptor of a sub-object that the module holds already. | `lower_interface_table` asks for it once, after it found no table of its own. |
 | `lower_interface_table` | An entry of the interface that neither the class nor the interface fills. | The checker refuses a class that leaves an abstract function of its interface without a body. |
 
@@ -405,7 +405,6 @@ The types of a compilation, sorted by batch 3g of the third phase.
 | `types_signature` | An operand that is no function type. | Every caller passes the type of a function. |
 | `types_item_spelled` | An item that is NULL. | Every caller and the walk over the members pass an item. |
 | `holds_walk` | A type that is NULL. | Every type that the walk reaches is the type of a value or of a field. |
-| `types_hash_call_type` | A hash call whose callee is no name of a function with a parameter. | `sema_hash.c` builds each call as `x.hash()` and the checker binds its callee to the function. |
 | `operator_spelling` | An operator outside its table, which gives `?`. | A symbolic value holds the operators of an integer alone, and the table names each. |
 
 ## `src/rt/patterns.c`
@@ -518,9 +517,8 @@ phase.
 
 | Function | What it guards against | Why no input reaches it |
 |---|---|---|
-| `nested_call` | A call of `hash` on a part that the checker refuses. | `add_call` asks for it on a part whose hook has the one form, `operator fn hash(x: T) -> u64`, or on a part with the default. |
+| `nested_call` | A call of `hash` on a part that the checker refuses. | `walk` asks for it on a part whose hook `sema_hook_well_formed` takes. |
 | `sema_hash_without_effects` | A receiver without a type. | The checker gave the receiver of the call its type before the statement asks. |
-| `sema_default_eq` | A type that the same question answered without `==`. | Each walk returns at the first part without `==`, so no question asks a type again after it answered no. |
 
 ## `src/antic/pattern.c`
 
@@ -566,7 +564,6 @@ The default hash, sorted by batch 3j of the third phase.
 
 | Function | What it guards against | Why no input reaches it |
 |---|---|---|
-| `hash_member` | A member that holds no data or a bitfield, after the `switch`. | Both return before the `switch`. |
 
 ## `src/anti/check.c`
 
@@ -658,7 +655,6 @@ third phase.
 | Function | What it guards against | Why no input reaches it |
 |---|---|---|
 | `lower_part_of` | A kind of type the switch does not name. | The checker gives the default `==` and the default hash to the kinds the switch names alone. |
-| `lower_root_fn` | A root class without the function of the name. | The callers ask for `equals` and `hash`, which `anti.lang.Object` declares with a function of the runtime. |
 | `compare_at` | A part that `lower_part_of` gives no rule. | It gives one to every kind the checker compares. |
 
 ## `src/antic/lower_class.c`
@@ -787,7 +783,7 @@ third phase.
 
 | Function | What it guards against | Why no input reaches it |
 |---|---|---|
-| `sema_hook_well_formed` | A hook without a function type, and a hook other than `next`, `value` and `iter`. | `check_hook` of `sema_class.c` returns before for a hook without a function type, and a loop asks once `sema_declare_all_members` gave every member its type. Every caller names one of the three hooks. |
+| `sema_hook_well_formed` | A hook without a function type, and a hook other than `next`, `value` and `iter`. | `check_operator_item` of `sema_class.c` returns before for a hook without a function type, and a loop asks once `sema_declare_all_members` gave every member its type. Every caller names one of the three hooks. |
 
 ## `src/antic/lower.c`
 
@@ -911,7 +907,7 @@ of their rows above.
 
 | Function | What it guards against | Why no input reaches it |
 |---|---|---|
-| `same_signature`, `check_hook`, `eq_signature_allowed`, `check_free_operators`, `member_params`, `sema_entry_signature` | A function without a symbol, or one whose type is no function type. | The declaration gives every function of a body and of the module its symbol and a function type before the checks of the classes and of the operators run. |
+| `same_signature`, `check_operator_item`, `member_params`, `sema_entry_signature` | A function without a symbol, or one whose type is no function type. | The declaration gives every function of a body and of the module its symbol and a function type before the checks of the classes run. |
 | `sets_stmt` | A `let` without a value. | The parser gives every `let` its value, which "Core language" in `docs/decisions.md` makes mandatory. |
 
 ## `src/antic/sema_call.c`, `src/antic/sema_generic.c`, `src/antic/sema_const.c`, `src/antic/sema_copies.c`, `src/antic/sema_expr.c` and `src/antic/lower_expr.c`
@@ -1407,8 +1403,6 @@ fixes of T394 and T395 add the sides of the last four rows.
 | `bitfield_width`, `alignment` and `check_enum_value` of `src/antic/sema_declare.c` | A width, an N of `align(N)` or the value of an enum that the check takes and the evaluation refuses. | The check of an integer expression folds every operator and refuses what does not fold, and the walk refuses a call and, since T394, a function. |
 | `declare_enum_values` of `src/antic/sema_declare.c` | A folded value of an enum that is neither an integer nor a value computed from `size_of`. | The check holds the value to the integer base of the enum. |
 | `check_defaults` of `src/antic/sema_declare.c` | A function whose type is missing, is the error type or has fewer parameters than the item. | `function_type_of` of `src/antic/sema.c` gives every function a type of its parameters, and the error type when one parameter has it, as the row of `check_owned` says. |
-| `module_operator` of `src/antic/sema_declare.c` | An `operator fn` among the items of a module that has an owner. | An `operator fn` of a class body is a member of the class and no item of the module. |
-| `first_type_name` of `src/antic/sema_declare.c` | A parameter without a type. | The parser gives every parameter of an `operator fn` its type. |
 | `resolve_base` of `src/antic/sema_declare.c` | A base whose symbol is a struct of the error type. | The checker gives the symbol of a type a type of its kind. |
 | `check_field_defaults` and `check_function_defaults` of `src/antic/sema_declare.c` | A declared field past the fields of its type. | `declare_fields` gives the type every declared field, after the base. |
 | `declare_members` of `src/antic/sema_declare.c` | A qualifier that names a struct symbol without a type. | The checker gives every struct symbol its type. A function of a struct body with the name of a field reaches the check beside it, `matrix/types_struct_field_and_function_of_one_name`. |
@@ -1559,7 +1553,6 @@ batch.
 | `xassign` of `src/antic/sema_copies.c`, line 1353 | A `set_index` that leaves the statement an assignment. | `sema_set_index` writes the statement as the call of `set_index` whenever it takes it. |
 | `xfor` of `src/antic/sema_copies.c`, line 1387 | A walk of a type parameter outside a copy. | `walk_plain` walks code that is not generic, where no value has the type of a parameter. |
 | `xi` of `src/antic/sema_copies.c`, lines 1595 and 1603 | An anonymous function without its symbol or without the function around it, and one whose enclosing function the clone has not mapped. | The checker gives every anonymous function both, and the clone maps the enclosing function before it walks the body that holds the anonymous one. |
-| `defaults_of_copies` of `src/antic/sema_copies.c`, line 1704 | A failure while the defaults of the copies are made. | The loop of `sema_compile_copies` stops before it asks once a copy failed, and no default of a class whose generic passed the checker fails. |
 | `digit_run` of `src/antic/lexer.c`, line 706 | No buffer for the digits. | Each of its three callers passes the buffer of the literal. |
 | `interpolated` of `src/antic/lexer.c`, line 1413 | A doubled brace whose second brace is the closing quote. | The character after the first brace is a brace, and the closing quote is no brace, so the test before decides. |
 | `check_type_member` of `src/antic/sema_call.c`, lines 2758, 2759 and 2762 | A member that is no function after the test of a constant, and a function without its type. | The members a type reaches are its functions and its constants, and the checker gives every function its type where it declares it. |
@@ -1582,12 +1575,10 @@ The line numbers are those of the coverage run after the batch.
 | `antl_put_symbolic` and `antl_put_value` of `src/antic/antl_write.c`, lines 395 and 714 | A kind that no case names. | The cases name every kind of the enum. |
 | `put_header` of `src/antic/antl_write.c`, lines 1130, 1131 and 1157 | A package without its name or its version, and a module without its doc text. | `sema_interface` of `src/antic/sema_export.c` gives the package the module path and the default version, and the doc an empty text. |
 | `antl_write` of `src/antic/antl_write.c`, line 1218 | A function of the interface without its item. | `sema_interface` takes the functions of the interface from the items of the module, and no library file that a reader read is written again. |
-| `add_call` of `src/antic/sema_hash.c`, lines 98, 101 and 110 | No hook, a hook that is no function, and a call that the checker refuses. | `walk` calls it where `sema_hook` found the hook, a hook is a function with its type, and the row of `nested_call` gives why the call is never refused. |
 | `sema_is_hash_call` of `src/antic/sema_hash.c`, lines 236, 240 and 241 | A node that is no call, a receiver without a type, and a callee `x.hash` without arguments that neither hashes nor stands on a value of a type parameter. | `open_node` of `src/antic/sema_copies.c` and `callee_read` of `src/antic/antl_verify.c` pass a call. The checker types every receiver, and `method_call` of `src/antic/sema_call.c` writes `x.hash()` of a class or of a type with the hook as a call by name, with the receiver as its first argument. |
 | `sema_hash_without_effects` of `src/antic/sema_hash.c`, line 306 | A node that is no call. | `warn_unused_result` of `src/antic/sema_stmt.c` asks about a call alone. |
-| `nested_eq` of `src/antic/sema_hash.c`, line 343 | A checked `==` of the stand-ins that stays a binary node. | `walk_eq` asks for it where `sema_operator_symbol` found an `operator fn eq` of the type, and the checker writes `==` as the call of that operator or refuses it. |
+| `nested_eq` of `src/antic/sema_hash.c`, line 343 | A checked `==` of the stand-ins that stays a binary node. | `walk_eq` asks for it where `sema_operator_item` found an `operator fn eq` of the type, and the checker writes `==` as the call of that operator or refuses it. |
 | `declares` of `src/antic/sema_hash.c`, line 462 | A chain that ends before the root. | Every chain ends at `Object`, whose base is none, and the test of the base leaves the loop there. |
-| `sema_class_defaults` of `src/antic/sema_hash.c`, lines 688 and 689 | A class without its symbol or its type, and an item of kind class whose type is no class. | The pass runs once the checker passed, over items that each have their symbol and their type, and a class item has a class type. |
 
 ## The sides of the answers of 2026-11-24
 
@@ -1670,17 +1661,11 @@ numbers are those of the sources after the batch.
 
 | Function | What it guards against | Why no input reaches it |
 |---|---|---|
-| `right_literal_type` of `src/antic/sema_operator.c`, line 42 | An operator without a type, or with a type that is no function type. | `sema_operator_symbol` gives a function of a class body or of the module, whose type is a function type or the type of a refused signature, and the check above it returns for the second. |
+| `right_literal_type` of `src/antic/sema_operator.c`, line 42 | An operator without a type, or with a type that is no function type. | `sema_operator_item` gives a function of the body of the type, whose type is a function type or the type of a refused signature, and the check above it returns for the second. |
 | `binary_operands` of `src/antic/sema_operator.c`, line 100 | A comparison with `none` whose sides fail after both were checked. | The value side returns before when it fails or holds no `none`, and the `none` side is checked against a type that may be `none`, which it takes. |
 | `binary_operands` of `src/antic/sema_operator.c`, line 111 | `none == none` whose right side fails where the left side took the type of the context. | Both sides are checked against the one type of the context. |
-| `takes_first` of `src/antic/sema_operator.c`, line 204 | A symbol without a type. | Every function symbol has a type once its signature is checked, the type of a refusal among them. |
-| `refused_takes_first` of `src/antic/sema_operator.c`, lines 231 to 233 | A symbol without a type, a refused signature without its item, without parameters or with a first parameter of no type. | A refused signature is one of the source, which has its item, and the parser gives every parameter a type. A refused operator without parameters reaches it beside a loop over a struct that the operator does not take, a second mistake with a message of its own. |
-| `sema_operator_symbol` and `sema_hook` of `src/antic/sema_operator.c`, lines 262, 309 and 312 | No type. | Each caller passes the type of a checked operand. |
-| `sema_operator_symbol` of `src/antic/sema_operator.c`, line 273 | A member of the name that is no `operator fn` beside an operator of the module. | `sema_method_symbol` gives the member of the class first, which is no operator, so the condition ends before it. |
+| `sema_operator_item` and `sema_hook` of `src/antic/sema_operator.c` | No type. | Each caller passes the type of a checked operand. |
 | `sema_hook_well_formed` of `src/antic/sema_operator.c`, lines 345, 350, 353 and 365 | No hook, and a hook other than `next`, `value` and `iter`. | Each caller asks for a hook it found, by one of the three names. |
-| `operator_receiver` of `src/antic/sema_operator.c`, line 378 | An operand that is a pointer of the type of the parameter already. | An operator is looked up on the type of a struct or a class, never on a pointer, so its operand is a value. |
-| `class_operator` of `src/antic/sema_operator.c`, lines 505 and 506 | A refused signature, a signature without a result and one whose result has another kind. | `takes_first` turns away a refused signature before, and `check_hook` refuses an `operator fn hash` and an `operator fn eq` with another result at their declaration, after which the checker writes no default `==` or hash. |
-| `class_operator` of `src/antic/sema_operator.c`, lines 509 and 510 | An operator of a library file, without its item, and a copy whose arguments are fewer than the parameters of its generic. | The module that declares a class writes its `equals` and its hash, and its operators are of its source. Every copy names an argument per parameter. |
 | `same_signature` of `src/antic/sema_operator.c`, line 590 | Two forms of one signature where the form counts. | Both callers pass `false`, by C of "Answers of 2026-11-19". |
 | `unrelated_pointers` of `src/antic/sema_operator.c`, lines 626 and 627 | A pointer beside no pointer, and a class pointer beside a pointer to no class. | It runs after `comparable_pointers` or for two types that are one, which pairs a pointer with a pointer of one element or two class pointers alone. |
 | `check_comparison` of `src/antic/sema_operator.c`, line 811 | A `?T` on the right alone beside `none`. | The `none` side takes the type of the value side, so the two sides are one `?T`. |
@@ -1830,12 +1815,8 @@ it. The line numbers are those of the sources after the batch.
 
 | Function | What it guards against | Why no input reaches it |
 |---|---|---|
-| `class_equals` of `src/antic/lower_eq.c`, line 65 | A base of a class that is no class. | The checker refuses an `inherits` that names anything but a class, so every level of the chain is a class. |
 | `lower_part_of` of `src/antic/lower_eq.c`, line 141 | A part of a kind the switch does not name. | The checker gives the default `==` and the default hash to no part of another kind. |
-| `lower_member_of` of `src/antic/lower_eq.c`, line 178 | An `own` field that is no pointer, slice or function. | `check_own_field` of `src/antic/sema_declare.c` refuses `own` on any other type. |
-| `lower_root_fn` of `src/antic/lower_eq.c`, lines 192 to 196 | A name that the root class lacks, a member of the root that is no function of the runtime, and a function before the one asked for whose name has its length. | The callers ask for `equals` and `hash`, which `sema_declare_root` of `src/antic/sema_declare.c` declares among the seven functions of `sema_root_fns`, each with its C symbol, and no function before either has a name of its length. |
 | `compare_at` of `src/antic/lower_eq.c`, lines 377 and 379 | A part of no kind, and a part that `lower_part_of` gives no comparison. | `lower_part_of` gives one of the kinds of the switch. A part of no other kind reaches the switch. |
-| `compare_member` of `src/antic/lower_eq.c`, line 570 | A field of no kind. | `lower_member_of` gives one of the kinds of the switch. |
 | `fail` of `src/anti/jsontree.c`, line 37 | A buffer that the check of the fortified `snprintf` of the SDK finds too small. | Each caller passes the size of its own buffer. |
 | `fail` of `src/anti/jsontree.c`, line 41 | A message that `snprintf` cannot write. | The format holds one `%s` and two `%lld`, which write for every value. |
 | `fail` of `src/anti/jsontree.c`, line 42 | A buffer of fewer than four bytes. | `src/anti/bindapi.c` and `src/anti/bindclang.c` pass 160 bytes and `src/anti/sdk.c` 256. |
@@ -1953,9 +1934,7 @@ section of batch 3n.
 
 | Function | What it guards against | Why no input reaches it |
 |---|---|---|
-| `class_hash` of `src/antic/lower_hash.c`, line 204 | A level of the chain of a class that is no class. | The base of a class is a class, and the chain ends at `NULL` after `Object`. |
 | `hash_at` of `src/antic/lower_hash.c`, line 393 | A kind of part that the switch does not name. | `enum lower_part` has the kinds the switch names. |
-| `hash_member` of `src/antic/lower_hash.c`, line 496 | A kind of member that the switch does not name. | `enum lower_member` has the kinds the switch names. |
 | `write_formatted` of `src/anti/bind.c`, line 102 | A binding of no bytes. | `bind_write_module` writes a comment first. |
 
 ## The sides of batch 3br

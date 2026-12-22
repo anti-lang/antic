@@ -7,6 +7,11 @@ import com.example.items;
 class Plain
 {
 	pub n: int = 0,
+
+	operator fn eq(self, o: *Plain) -> bool
+	{
+		return self.n == o.n;
+	}
 }
 
 fn label<T: items.Named + eq>(t: *T) -> int

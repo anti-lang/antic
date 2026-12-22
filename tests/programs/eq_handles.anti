@@ -1,7 +1,6 @@
 //! The fields that hold a handle compare by what the handle means. A function
 //! compares by its code. A Regex compares by its pattern text and its mode, so
-//! a literal and the same text compiled at run time are equal, in a class and
-//! in a struct alike.
+//! a literal and the same text compiled at run time are equal.
 
 import anti.c;
 import anti.lang;
@@ -19,19 +18,9 @@ fn thrice(n: int) -> int
 	return n * 3;
 }
 
-class Slot
+struct Slot
 {
 	f: fn(int) -> int,
-
-	fn construct(self, keep f: fn(int) -> int)
-	{
-		self.f = f;
-	}
-}
-
-class Searched
-{
-	pub pattern: Regex,
 }
 
 struct Rule
@@ -47,18 +36,13 @@ fn b(v: bool) -> c.int
 
 fn main() -> int
 {
-	let plain = alloc Slot(twice);
-	let also = alloc Slot(twice);
-	let other = alloc Slot(thrice);
-	printf("fn %d %d %d\n".ptr, b(*plain == *also), b(*plain == *other),
+	let plain = Slot { f: twice };
+	let also = Slot { f: twice };
+	let other = Slot { f: thrice };
+	printf("fn %d %d %d\n".ptr, b(plain == also), b(plain == other),
 		b(plain.hash() == also.hash()));
 
 	let made = Regex.compile("a+b") catch fatal;
-	let s = alloc Searched { pattern: re"a+b" };
-	let t = alloc Searched { pattern: made };
-	let u = alloc Searched { pattern: re"a+c" };
-	printf("regex %d %d %d\n".ptr, b(*s == *t), b(*s == *u),
-		b(s.hash() == t.hash()));
 	let x = Rule { pattern: re"a+b", weight: 1 };
 	let y = Rule { pattern: made, weight: 1 };
 	let z = Rule { pattern: re"a+c", weight: 1 };

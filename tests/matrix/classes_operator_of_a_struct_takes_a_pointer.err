@@ -1,0 +1,1 @@
+classes_operator_of_a_struct_takes_a_pointer.anti:8:14: error: `operator fn add` is written `operator fn add(self, o: Pair) -> Pair`

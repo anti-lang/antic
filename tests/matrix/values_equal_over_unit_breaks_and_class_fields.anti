@@ -1,8 +1,9 @@
-//! The default `==` passes over the unit break of a struct of bitfields, as a
-//! struct and as a field of a class beside a field of a class value. A dropped
-//! result of the default hash of a generic struct whose field is a type
-//! parameter gets no warning `unused-result`, since the hash of each copy is
-//! the hook of its argument. The program prints one line per form.
+//! [T-17] The default `==` passes over the unit break of a struct of bitfields,
+//! as a struct and as a field of a struct beside a class value, which compares
+//! through the `operator fn eq` of its class. A dropped result of the default
+//! hash of a generic struct whose field is a type parameter gets no warning
+//! `unused-result`, since the hash of each copy is the hook of its argument.
+//! The program prints one line per form.
 
 import anti.c;
 
@@ -18,12 +19,17 @@ struct Flags
 class Part
 {
 	pub n: int = 0,
+
+	operator fn eq(self, o: *Part) -> bool
+	{
+		return self.n == o.n;
+	}
 }
 
-class Holder
+struct Holder
 {
-	pub extra: Part,
-	pub flags: Flags,
+	extra: Part,
+	flags: Flags,
 }
 
 struct Box<T: hash>
@@ -47,12 +53,12 @@ fn main() -> int
 	let y = alloc Holder { extra: Part { n: 1 }, flags: b };
 	let z = alloc Holder { extra: Part { n: 2 }, flags: b };
 	let w = alloc Holder { extra: Part { n: 1 }, flags: c };
-	printf("class %d %d %d\n".ptr, (*x == *y) as c.int, (*x == *z) as c.int,
+	printf("class value %d %d %d\n".ptr, (*x == *y) as c.int, (*x == *z) as c.int,
 		(*x == *w) as c.int);
-	delete(x);
-	delete(y);
-	delete(z);
-	delete(w);
+	free(x);
+	free(y);
+	free(z);
+	free(w);
 	printf("generic %lld\n".ptr, dropped(Box<int> { v: 1 }));
 	return 0;
 }

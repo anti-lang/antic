@@ -379,12 +379,15 @@ static struct item *item_level(struct parser *p)
         parser_next(p);
         it->is_abstract = true;
     }
-    /* `operator fn` at module level gives a struct its operators, since
-       a struct holds no functions of its own. */
+    /* DESIGN: an `operator fn` stands in the body of the type it belongs
+       to, by `C-20` of docs/v2-spec.md. The item after the refused word is
+       read as a plain function, so its own mistakes are reported too. */
     if (parser_is_word(p, parser_peek(p), "operator") &&
         parser_peek_at(p, 1)->kind == TOKEN_FN) {
+        parser_error_here(p, "an `operator fn` stands in the body of a "
+                             "struct or a class");
+        p->panic = false;
         parser_next(p);
-        it->is_operator = true;
     }
     /* DESIGN: worker marks a function that may run on another thread. It
        stands before fn, after pub, and no other item takes it, since the

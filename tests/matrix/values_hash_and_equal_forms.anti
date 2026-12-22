@@ -11,16 +11,16 @@ struct Key
 {
 	id: int,
 	note: int,
-}
 
-operator fn hash(k: Key) -> u64
-{
-	return k.id as u64;
-}
+	operator fn hash(self) -> u64
+	{
+		return self.id as u64;
+	}
 
-operator fn eq(a: Key, b: Key) -> bool
-{
-	return a.id == b.id;
+	operator fn eq(self, b: Key) -> bool
+	{
+		return self.id == b.id;
+	}
 }
 
 struct Pair

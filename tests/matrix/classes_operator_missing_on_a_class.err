@@ -1,1 +1,1 @@
-classes_operator_missing_on_a_class.anti:17:10: error: `-` needs numeric operands, found `N`
+classes_operator_missing_on_a_class.anti:12:10: error: `-` needs numeric operands, found `N`

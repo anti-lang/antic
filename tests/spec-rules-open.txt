@@ -22,15 +22,12 @@ T-12
 T-13
 T-14
 T-16
-T-17
-T-18
 
 # Expressions and statements
 S-1
 S-2
 S-3
 S-4
-S-5
 S-8
 S-11
 S-13
@@ -92,8 +89,6 @@ C-15
 C-16
 C-17
 C-18
-C-20
-C-21
 
 # Errors
 E-1

@@ -61,12 +61,12 @@ class Item
 		return p[0];
 	}
 
-	operator fn eq(self, other: Item) -> bool
+	operator fn eq(self, other: *Item) -> bool
 	{
 		return self.value() == other.value();
 	}
 
-	concrete fn hash(self) -> u64
+	operator fn hash(self) -> u64
 	{
 		return self.value().hash();
 	}

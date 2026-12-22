@@ -1,5 +1,5 @@
 /* The default hash of a value, which `x.hash()` gives on a type without
-   a hash function of its own. */
+   `operator fn hash`. */
 
 #include "../rt/hash.h"
 #include "lower_lowerer.h"
@@ -16,12 +16,8 @@
    seed in itself.
 
    DESIGN: a part hashes by the rule lower_part_of gives, the rule the
-   default `==` of lower_eq.c compares it by. A slice inside a value
-   hashes as the view `==` compares, and a function with its context by
-   its code. The elements of a slice count where the slice is the value
-   hashed, `x.hash()` on it or an `own` slice of a class. */
-
-static const struct name hash_name = {"hash", 4};
+   default `==` of lower_eq.c compares it by. A pointer hashes by its
+   address and a function with its context by its code. */
 
 static struct ir_operand i64(uint64_t v)
 {
@@ -189,39 +185,6 @@ static struct ir_operand call_hash(struct lowerer *l, struct ir_function *fn,
     return lower_temp(l, ir_call(l->f, l->b, IR_I64, ir_func_op(fn), &at, 1));
 }
 
-/* The `hash` a class value of type t calls: the one of the lowest class
-   of its chain that declares one, or the default the compiler writes for
-   t. The value has
-   its class, so the call is direct. */
-static struct ir_operand class_hash(struct lowerer *l, struct ir_operand at,
-                                    const struct type *t)
-{
-    const struct item *m = NULL;
-
-    const struct type *up;
-
-    for (up = t; up != NULL && up->kind == TYPE_CLASS && m == NULL;
-         up = up->base) {
-        m = lower_level_fn(up, &hash_name);
-    }
-    if (m != NULL) {
-        return call_hash(l, lower_callee_function(l, m->symbol), at);
-    }
-    return call_hash(l, lower_class_function(l, t, "hash"), at);
-}
-
-/* The hash of a slice part of type t at at. It takes the address and the
-   length, the view the slice is, and not the elements it sees. */
-static struct ir_operand hash_view(struct lowerer *l, struct ir_operand at,
-                                   const struct type *t)
-{
-    struct ir_operand p = lower_temp(l, ir_load(l->f, l->b, IR_PTR, at));
-    struct ir_operand h =
-        combine(l, i64(ANTI_HASH_START), hash_address(l, p));
-
-    return combine(l, h, mix(l, lower_slice_length(l, at, t)));
-}
-
 /* The fields of the struct or tuple t at at, taken into h in order, but
    the unit breaks. */
 static struct ir_operand hash_fields(struct lowerer *l, const struct expr *call,
@@ -280,18 +243,6 @@ static struct ir_operand hash_optional(struct lowerer *l,
     return lower_temp(l, h);
 }
 
-/* The hash of the elements of the slice of type t at at, in order. */
-static struct ir_operand hash_elements(struct lowerer *l,
-                                       const struct expr *call,
-                                       struct ir_operand at,
-                                       const struct type *t)
-{
-    struct ir_operand p = lower_temp(l, ir_load(l->f, l->b, IR_PTR, at));
-    struct ir_operand count = lower_slice_length(l, at, t);
-
-    return hash_run(l, call, p, count, t->element);
-}
-
 /* The hash of the value of type t in memory at at. */
 static struct ir_operand hash_at(struct lowerer *l, const struct expr *call,
                                  struct ir_operand at, const struct type *t)
@@ -312,8 +263,6 @@ static struct ir_operand hash_at(struct lowerer *l, const struct expr *call,
         struct ir_operand count = lower_slice_length(l, at, t);
         return hash_bytes(l, p, count);
     }
-    case LOWER_PART_VIEW:
-        return hash_view(l, at, t);
     case LOWER_PART_CODE:
         /* The code alone, as `==` compares a function with its context,
            so it hashes as the same function without one. */
@@ -322,18 +271,12 @@ static struct ir_operand hash_at(struct lowerer *l, const struct expr *call,
         return call_hash(l, lower_callee_function(
                                 l, own->as.call.callee->symbol),
                          at);
-    case LOWER_PART_CLASS:
-        return class_hash(l, at, t);
     case LOWER_PART_PATTERN: {
         /* A Regex hashes its text and its mode, as its `==` compares. */
         struct ir_operand handle =
             lower_temp(l, ir_load(l->f, l->b, IR_PTR, at));
         return mix(l, lower_rt_call(l, RT_FN_PATTERN_HASH, &handle));
     }
-    case LOWER_PART_UNION:
-        /* A union holds one of its fields and says not which, so it
-           hashes its bytes. */
-        return hash_bytes(l, at, lower_size_operand(l, t));
     case LOWER_PART_FIELDS:
         return hash_fields(l, call, at, t, i64(ANTI_HASH_START));
     case LOWER_PART_ARRAY: {
@@ -354,120 +297,9 @@ struct ir_operand lower_hash(struct lowerer *l, const struct expr *e)
     const struct expr *receiver = e->as.call.callee->as.field.base;
     const struct type *t = receiver->type;
 
-    /* A pointer that cannot be `none` reaches the struct it points at,
-       as the call of a method does. */
-    if (t->kind == TYPE_POINTER && !t->nullable &&
-        types_has_fields(t->element)) {
-        struct ir_operand at = lower_expr(l, receiver);
-        return hash_at(l, e, at, t->element);
-    }
-    if (t->kind == TYPE_SLICE) {
-        struct ir_operand at = lower_address(l, receiver);
-        return hash_elements(l, e, at, t);
-    }
     if (lower_is_aggregate(t)) {
         struct ir_operand at = lower_address(l, receiver);
         return hash_at(l, e, at, t);
     }
     return hash_value(l, lower_expr(l, receiver), t);
-}
-
-/* The hash of what the `own` pointer of type t at at points at, as the
-   default `equals` compares it: `none` as the address 0, a class through
-   the `hash` of the table of the object and any other type as a part. */
-static struct ir_operand hash_target(struct lowerer *l, const struct expr *e,
-                                     struct ir_operand at,
-                                     const struct type *t)
-{
-    const struct type *target = t->element;
-    struct ir_operand p = lower_temp(l, ir_load(l->f, l->b, IR_PTR, at));
-    uint32_t result = ir_unary(l->f, l->b, IR_COPY, IR_I64,
-                               hash_address(l, ir_int_op(IR_PTR, 0)));
-    struct ir_block *held = lower_new_block(l);
-    struct ir_block *join = lower_new_block(l);
-    struct ir_operand h;
-
-    ir_branch(l->f, l->b,
-              lower_temp(l, ir_binary(l->f, l->b, IR_NE, IR_I8, p,
-                                      ir_int_op(IR_PTR, 0))),
-              held, join);
-    l->b = held;
-    if (target->kind == TYPE_CLASS) {
-        const struct symbol *root = lower_root_fn(target, &hash_name);
-        h = call_hash(l, lower_callee_function(l, root), p);
-    } else {
-        h = hash_at(l, e, p, target);
-    }
-    ir_assign(l->f, l->b, result, h);
-    ir_jump(l->f, l->b, join);
-    l->b = join;
-    return lower_temp(l, result);
-}
-
-/* The hash so far, h, with field index of level up of a class at self,
-   taken as lower_member_of says, as the default `equals` compares it. */
-static struct ir_operand hash_member(struct lowerer *l, const struct expr *e,
-                                     const struct type *up, size_t index,
-                                     struct ir_operand self,
-                                     struct ir_operand h)
-{
-    const struct struct_field *f = &up->fields[index];
-    enum lower_member member = lower_member_of(up, f);
-    struct ir_operand at;
-
-    if (member == LOWER_MEMBER_NONE) {
-        return h;
-    }
-    if (member == LOWER_MEMBER_BITS) {
-        struct ir_operand v = lower_temp(
-            l, ir_bitload(l->f, l->b, lower_ir_type_of(f->type), self,
-                          lower_agg_of(l, up), (uint32_t)index));
-        return combine(l, h, hash_value(l, v, f->type));
-    }
-    at = lower_offset_address(l, self, lower_field_offset(l, up, &f->name));
-    switch (member) {
-    case LOWER_MEMBER_ELEMENTS:
-        return combine(l, h, hash_elements(l, e, at, f->type));
-    case LOWER_MEMBER_TARGET:
-        return combine(l, h, hash_target(l, e, at, f->type));
-    case LOWER_MEMBER_PART:
-        return combine(l, h, hash_at(l, e, at, f->type));
-    case LOWER_MEMBER_NONE:
-    case LOWER_MEMBER_BITS:
-        return h;
-    }
-    return h;
-}
-
-/* DESIGN: the default `hash` of a class is code the compiler writes,
-   `C.hash`. It takes the same fields its default `equals` compares, so
-   two equal objects hash alike. Each field goes into the hash as a part of a
-   struct does, an `own` slice element by element and an `own` pointer by
-   what it points at. */
-void lower_class_hash(struct lowerer *l, const struct item *it)
-{
-    const struct type *t = it->symbol->type;
-    struct ir_function *f = lower_class_function(l, t, "hash");
-    const struct expr *e = it->default_hash;
-    const struct type *up;
-    struct ir_operand self;
-    struct ir_operand h = i64(ANTI_HASH_START);
-    size_t i;
-
-    l->f = f;
-    l->b = ir_block_add(f);
-    self = lower_temp(l, f->params[0].temp);
-    /* A class whose module gives it `operator fn hash` hashes by it. */
-    if (it->operator_hash != NULL) {
-        const struct symbol *op = it->operator_hash->as.call.callee->symbol;
-        ir_ret(l->f, l->b, IR_I64,
-               call_hash(l, lower_callee_function(l, op), self));
-        return;
-    }
-    for (up = t; up != NULL; up = up->base) {
-        for (i = 0; i < up->field_count; i++) {
-            h = hash_member(l, e, up, i, self, h);
-        }
-    }
-    ir_ret(l->f, l->b, IR_I64, h);
 }

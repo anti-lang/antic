@@ -1,5 +1,5 @@
 exit 0
-hooks -2
+hooks -70
 interface 9
 interfaces 16
 optional 4 9

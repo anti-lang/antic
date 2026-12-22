@@ -1,0 +1,1 @@
+values_equal_of_a_struct_whose_part_has_an_eq_of_an_int.anti:9:14: error: `operator fn eq` is written `operator fn eq(self, o: Key) -> bool`

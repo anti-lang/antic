@@ -1,0 +1,66 @@
+//! [C-20] `operator fn index` makes `g[i]` read and `set_index` with the same
+//! index makes `g[i] = v` write. The index has a type of its own, here a tuple
+//! of two and a `str`, and a generic reaches the two through the constraints
+//! `index` and `set_index`.
+
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
+
+class Grid
+{
+	pub cells: [6]int = [0; 6],
+	pub width: int = 3,
+
+	operator fn index(self, at: (int, int)) -> int
+	{
+		return self.cells[at.1 * self.width + at.0];
+	}
+
+	operator fn set_index(self, at: (int, int), v: int)
+	{
+		self.cells[at.1 * self.width + at.0] = v;
+	}
+}
+
+/// Rows named by text.
+class Table
+{
+	pub ages: [2]int = [31, 40],
+
+	operator fn index(self, row: str) -> int
+	{
+		if row == "ann" {
+			return self.ages[0];
+		}
+		return self.ages[1];
+	}
+}
+
+fn flip<G: index + set_index>(g: G)
+{
+	let first = g[(0, 0)];
+	g[(0, 0)] = g[(1, 0)];
+	g[(1, 0)] = first;
+}
+
+fn main() -> int
+{
+	let g = Grid { };
+	g[(1, 0)] = 5;
+	g[(2, 1)] = 7;
+	g[(2, 1)] = g[(2, 1)] + g[(1, 0)];
+	g[(0, 1)] = 9;
+	printf("grid %d %d %d\n".ptr, g[(1, 0)] as c.int, g[(2, 1)] as c.int,
+		g.index((0, 1)) as c.int);
+	let held = alloc Grid { };
+	held[(1, 1)] = 4;
+	printf("held %d\n".ptr, held[(1, 1)] as c.int);
+	flip(&g);
+	printf("flip %d %d\n".ptr, g[(0, 0)] as c.int, g[(1, 0)] as c.int);
+	delete(held);
+
+	let t = Table { };
+	printf("table %d %d\n".ptr, t["ann"] as c.int, t["bob"] as c.int);
+	return 0;
+}

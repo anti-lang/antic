@@ -52,7 +52,7 @@ class Spot
 {
 	pub x: int = 0,
 
-	operator fn eq(self, other: Spot) -> bool
+	operator fn eq(self, other: *Spot) -> bool
 	{
 		return self.x == other.x;
 	}
@@ -281,26 +281,6 @@ fn texts()
 	show(empty.to_text());
 }
 
-fn equality()
-{
-	let a = List<int>.new();
-	let b = List<int>.new(4);
-	a.push(1);
-	a.push(2);
-	b.push(1);
-	b.push(2);
-	let same = a == b;
-	b.push(3);
-	let longer = a == b;
-	a.push(4);
-	let other = a == b;
-	let p = List<Spot>.new();
-	let q = List<Spot>.new();
-	p.push(Spot { x: 1 });
-	q.push(Spot { x: 1 });
-	show(f"eq: {same} {longer} {other} {p == q} {p != q}");
-}
-
 fn owned()
 {
 	{
@@ -373,7 +353,6 @@ fn main() -> int
 	failures();
 	updates();
 	texts();
-	equality();
 	owned();
 	owning_elements();
 	walks();

@@ -1,5 +1,4 @@
-//! `p += 1` on a `?*int`. The assignment takes the declared type of `p`, which
-//! an integer is not.
+//! `p += 1` on a `?*int` is refused. A compound assignment takes numbers alone.
 
 fn main() -> int
 {

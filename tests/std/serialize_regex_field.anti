@@ -1,7 +1,5 @@
 //! `serialize` passes over a `Regex` field and writes it as `null`, so the
-//! object `Object.deserialize` makes from the text holds no pattern there. The
-//! default `equals` then tells it from the object that holds one, and the hash
-//! of two such objects is the same.
+//! object `Object.deserialize` makes from the text holds no pattern there.
 import anti.c;
 import anti.mem;
 import anti.regex;
@@ -25,9 +23,9 @@ fn main() -> int
 	printf("%.*s\n".ptr, written.len as c.int, written.ptr);
 	let one = Object.deserialize(written, mem.LibcAllocator.shared()) as *Holder;
 	let two = Object.deserialize(written, mem.LibcAllocator.shared()) as *Holder;
-	printf("equals the original: %d\n".ptr, one.equals(k) as c.int);
-	printf("equals the other: %d\n".ptr, one.equals(two) as c.int);
-	printf("one hash: %d\n".ptr, (one.hash() == two.hash()) as c.int);
+	printf("the pattern: %d\n".ptr, (one.r == k.r) as c.int);
+	printf("no pattern twice: %d\n".ptr, (one.r == two.r) as c.int);
+	printf("one hash: %d\n".ptr, (one.r.hash() == two.r.hash()) as c.int);
 	delete(one);
 	delete(two);
 	delete(k);

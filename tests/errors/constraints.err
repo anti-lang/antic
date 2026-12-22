@@ -16,6 +16,6 @@ constraints.anti:151:15: error: `Circle` has no `lt`, which `max` needs for `T`.
 constraints.anti:152:14: error: `u8` has no `neg`, which `middle` needs for `T`
 constraints.anti:153:13: error: `str` has no `add`, which `middle` needs for `T`
 constraints.anti:155:14: error: `Plain` has no `Shape`, which `largest` needs for `T`
-constraints.anti:156:15: error: `bool` has no `add`, which `both` needs for `T`
+constraints.anti:156:15: error: `bool` has no `lt`, which `both` needs for `T`
 constraints.anti:157:16: error: `int` has no `iter`, which `count` needs for `C`
 constraints.anti:158:16: error: `Circle` has no `lt`, which `Sorted` needs for `T`. A struct or a class has no default order and declares `operator fn lt`

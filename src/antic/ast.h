@@ -277,8 +277,8 @@ struct expr {
             enum token_kind op;
             struct expr *left;
             struct expr *right;
-            /* DESIGN: `a == b` on a struct or a class value without
-               `operator fn eq` is the default equality, which lowering
+            /* DESIGN: `a == b` on a struct, a tuple, an array or a `?T`
+               without `operator fn eq` is the default equality, which lowering
                writes from the type. A struct or a class value inside
                the operands that has an `operator fn eq` is compared by
                it. Each such type has one checked call in eq_calls, as a
@@ -328,8 +328,8 @@ struct expr {
             struct type **copy_args;
             const struct symbolic **copy_values;
             size_t copy_count;
-            /* DESIGN: `x.hash()` on a type without a hash function of
-               its own is the default hash of x, which lowering writes
+            /* DESIGN: `x.hash()` on a type without `operator fn hash` is
+               the default hash of x, which lowering writes
                from the type. A struct or a class value inside
                x that has a function of its own is hashed by it. Each such
                type has one checked call in hash_calls, whose callee names
@@ -341,12 +341,7 @@ struct expr {
         } call;
         struct {
             struct expr *base;
-            /* DESIGN: `g[x, y]` holds its indices as the tuple `(x, y)`
-               and sets `several`, so every walk of the tree reaches each
-               index. The checker spreads them into the arguments of
-               `index` or `set_index`. `g[(x, y)]` passes one tuple. */
             struct expr *index;
-            bool several;
         } index;
         struct {
             struct expr *base;
@@ -359,9 +354,6 @@ struct expr {
             /* The sub-object whose table `T.f` reaches, for a body
                qualified by an interface. NULL for every other field. */
             const struct struct_field *through;
-            /* The callee that a bare call of a shared `operator fn`
-               becomes, on its first argument. */
-            bool bare;
             /* The checker checked the base already, and every later
                reading takes its type as it stands. A second check would
                repeat what the first did, the move of an `own` argument
@@ -734,27 +726,6 @@ struct item {
     bool is_static;                 /* a static atomic field of a class. */
     bool atomic;                    /* ITEM_CONST with is_static */
     bool is_operator;               /* ITEM_FN that an operator calls */
-    /* DESIGN: `operator fn` items of a module may share a name. Their
-       first parameters then name different types. Each of them
-       declares its symbol as `eq:Point`, the operator and that type.
-       The module scope, the IR and a library file keep those apart. The
-       item keeps its name, which the operator table checks. A lookup
-       for a type tries its shared name first. */
-    bool overloaded;
-    /* ITEM_CLASS: the default `==` and hash that the compiler writes for
-       the class. Each is a checked `==` or `x.hash()`, which carries the
-       calls of the operators of its fields. Set by the checker, and NULL
-       where the chain declares its own. */
-    struct expr *default_eq;
-    struct expr *default_hash;
-    /* The call of the `operator fn hash` of the module that the default
-       hash of the class calls instead of walking its fields, or NULL. Set
-       by the checker. */
-    struct expr *operator_hash;
-    /* The call of the `operator fn eq` of the module that the default
-       `equals` of the class calls after the test of the descriptors, or
-       NULL. Set by the checker. */
-    struct expr *operator_eq;
     enum visibility vis;
     struct name qualifier;          /* `concrete fn X::f`, the X */
     struct pos qualifier_pos;

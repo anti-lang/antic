@@ -27,7 +27,8 @@ Contents:
 - [Pointers](#pointers)
 - [Optional values](#optional-values)
 - [Descriptors and JSON](#descriptors-and-json)
-- [Operators on classes](#operators-on-classes)
+- [Operator hooks](#operator-hooks)
+- [Default equality and hash](#default-equality-and-hash)
 - [Static fields](#static-fields)
 - [Threads](#threads)
 - [Shared state](#shared-state)
@@ -258,7 +259,7 @@ Not built yet: `undefined`.
 
 ## Operators
 
-C precedence, with the differences below. Arithmetic `+ - * / %`, comparison `== != < <= > >=`, logic `&& || !`, bits `& | ^ ~ << >>`, unary `- ! ~`, address `&p` and dereference `*p`. Conversion `x as T`, which does nothing where `x` has the type `T` already, checked downcast `p as *T`, nullable downcast `p as? *T`, whose `?` stands at `as`, type test `p is *T`. Wrapping `+% -% *%`, which bind as the operator they extend. Coalescing `??` over `none`. Ranges `lo..hi`, half-open. Compound assignment `+=` and the rest, `+%=` among them, on numbers. A compound assignment calls no `operator fn`, as [Operators on classes](#operators-on-classes) gives. No `++`, no `?:`.
+C precedence, with the differences below. Arithmetic `+ - * / %`, comparison `== != < <= > >=`, logic `&& || !`, bits `& | ^ ~ << >>`, unary `- ! ~`, address `&p` and dereference `*p`. Conversion `x as T`, which does nothing where `x` has the type `T` already, checked downcast `p as *T`, nullable downcast `p as? *T`, whose `?` stands at `as`, type test `p is *T`. Wrapping `+% -% *%`, which bind as the operator they extend. Coalescing `??` over `none`. Ranges `lo..hi`, half-open. Compound assignment `+=` and the rest, `+%=` among them, on numbers. A compound assignment calls no `operator fn`, as [Operators on classes](#operator-hooks) gives. No `++`, no `?:`.
 
 | Binds | Operators |
 |---|---|
@@ -985,7 +986,7 @@ Not built yet: the cache of copies in a dev build. A library file carries no fun
 
 ## Ownership
 
-`own` on a pointer or slice field says the object owns the memory. `destruct`, the copy, `equals` and `serialize` follow it. Inline class and struct fields are owned by definition. The compiler writes a teardown and a copy for every class, which `delete`, `destroy` and `dup` call. An `own` slice of class values destroys its elements last to first, as a local array does. `alloc(T, n)` of a class gives zeroed memory, so an element not filled yet has a zero table. So does the storage the compiler supplies for the out pointer of a `catch` binding. `delete`, the teardown of a class value held inline and the copy that `dup` makes trap on a zero table with the class name in every mode, and `is`, `as` and a dispatch do in dev mode. `=` into such an element destroys nothing.
+`own` on a pointer or slice field says the object owns the memory. `destruct`, the copy and `serialize` follow it. Inline class and struct fields are owned by definition. The compiler writes a teardown and a copy for every class, which `delete`, `destroy` and `dup` call. An `own` slice of class values destroys its elements last to first, as a local array does. `alloc(T, n)` of a class gives zeroed memory, so an element not filled yet has a zero table. So does the storage the compiler supplies for the out pointer of a `catch` binding. `delete`, the teardown of a class value held inline and the copy that `dup` makes trap on a zero table with the class name in every mode, and `is`, `as` and a dispatch do in dev mode. `=` into such an element destroys nothing.
 
 <!-- overview: context, docs-style:ignore
 ```anti
@@ -1115,7 +1116,7 @@ let first = queue.first() else { return 1; };
 
 Every class has a descriptor: name, module, parent, size and the fields with name, offset, type and ownership. `is`, `as`, `serialize` and `Object.deserialize` read it. `serialize` writes `module.Class` in `type`, from the descriptor of the module that the class descriptor points at.
 
-`anti.lang.Object` gives every class `type_name`, `to_text`, `equals`, `hash` and `serialize` with defaults over the descriptor, and `copy` and `destruct`, whose defaults the compiler writes per class. `copy(self, to: *Object)` fills an object that the copy of an `own` field has already allocated at its concrete size, and a replacement fills the fields and never allocates. `Object.deserialize(text, from)` reads the text of `serialize` back into an object, which comes with its strings and the objects it owns from the `anti.mem.Allocator` `from`. The caller gives them back through `from` at once. A tuple and a `?T` of a value have descriptors of their own, so a field of each compares, hashes, serializes and reads back, and an array field is written as a JSON array of its elements, nested once per level.
+`anti.lang.Object` gives every class `type_name`, `to_text` and `serialize` with defaults over the descriptor, and `copy` and `destruct`, whose defaults the compiler writes per class. `copy(self, to: *Object)` fills an object that the copy of an `own` field has already allocated at its concrete size, and a replacement fills the fields and never allocates. `Object.deserialize(text, from)` reads the text of `serialize` back into an object, which comes with its strings and the objects it owns from the `anti.mem.Allocator` `from`. The caller gives them back through `from` at once. A tuple and a `?T` of a value have descriptors of their own, so a field of each serializes and reads back, and an array field is written as a JSON array of its elements, nested once per level.
 
 <!-- overview: context, docs-style:ignore
 ```anti
@@ -1134,33 +1135,48 @@ arena.free_all();
 
 Not built yet: `type_of(T)`, the descriptor of any type.
 
-## Operators on classes
+## Operator hooks
 
-`operator fn` with a fixed name maps an operator to a function. Only the left operand's type is looked up.
+`operator fn` with a fixed name, in the body of a struct or a class, maps an operator to a function. Only the left operand's type is looked up.
 
 ```anti
-class Vec2
+struct Vec2
 {
-	pub x: f32,
-	pub y: f32,
+	x: f32,
+	y: f32,
 
 	operator fn add(self, o: Vec2) -> Vec2 { return Vec2 { x: self.x + o.x, y: self.y + o.y }; }
-	operator fn eq(self, o: Vec2) -> bool { return self.x == o.x && self.y == o.y; }
+	operator fn lt(self, o: Vec2) -> bool { return self.x < o.x; }
 }
 
 let a = Vec2 { x: 1.0, y: 2.0 };
 let b = Vec2 { x: 3.0, y: 4.0 };
 let v = a + b;
-if a == b { }
+if a == b || a < b { }
 ```
 
-The names: `add sub mul div rem neg eq lt and or xor shl shr not`. `!=`, `>`, `<=` and `>=` derive. A compound assignment does not, so `a += b` on a type with `operator fn add` is refused and `a = a + b` is the form. For a struct the operator is a free function in the declaring module. Two such functions may share a name when their first parameters name different types, and the operator picks one by the type of its left operand, so one module gives `Point` and `Rect` each its own `==`. A bare call `eq(a, b)` picks by its first argument in the same way. Ordinary functions keep one function per name.
+The twelve names, in a struct `T`:
+
+| Hook | Signature | Operator |
+|---|---|---|
+| `eq` | `(self, o: T) -> bool` | `==` and `!=` |
+| `lt` | `(self, o: T) -> bool` | `<`, `>`, `<=` and `>=` |
+| `hash` | `(self) -> u64` | `x.hash()` |
+| `add sub mul div` | `(self, o: T) -> T` | `+ - * /` |
+| `neg` | `(self) -> T` | unary `-` |
+| `index` | `(self, i: I) -> V` | `e[i]` |
+| `set_index` | `(self, i: I, v: V)` | `e[i] = v` |
+| `iter`, `next` | see [Loops](#loops) | `for x in e` |
+
+In a class, `eq` and `lt` take `o: *T`, and `add sub mul div neg` are refused, since a class value is never returned. Another name is an error that lists the twelve, and a hook with a wrong signature is an error that gives the right one. A hook is `pub` and also an ordinary function, so `a.add(b)` is `a + b`. `f"..."` writes a class through `to_text`.
+
+A compound assignment takes numbers alone, so `a += b` on a type with the hook `add` is refused and `a = a + b` is the form.
 
 ```anti refused
 //! error: `+=` does not apply to `Money`
-class Money
+struct Money
 {
-	pub cents: int = 0,
+	cents: int,
 
 	operator fn add(self, o: Money) -> Money { return Money { cents: self.cents + o.cents }; }
 }
@@ -1170,26 +1186,32 @@ let more = Money { cents: 50 };
 total += more;
 ```
 
-The same table holds the language hooks: `iter`, `next` and `value` for `for x in e`, `index` and `set_index` for `e[i]` and `e[i] = v`, and `hash` for a key of a hashing collection. `index` and `set_index` take any number of indices, each with its own type, so `g[x, y]` reads and `g[x, y] = v` writes. A name outside the table is an error that lists the valid names, and a hook with the wrong signature is an error that states the right one. An `operator fn` is also an ordinary method, so `a.add(b)` is `a + b`. `f"..."` writes a class through `to_text`. `operator fn hash(self) -> u64` is the hook of a key of a hashing collection, and the built-in types have it. `x.hash()` gives a `u64` on every type: a scalar through the finalizer of MurmurHash3 with zero of either sign as one value, a `str` by its bytes, a pointer by its address, and a struct, a tuple, a `?T`, an array and a slice through the default over their parts in order. A struct or class gets a default that hashes its fields in order, and two values equal by `eq` have the same `hash`. A struct or class also gets a default `==` that compares its fields in order, and a class value compares through `equals`. Both defaults take each field by its kind: a `str` by its bytes, an `own` slice element by element, a plain slice or a pointer by address, and an inline struct, class or array field by these rules again, so a class and a struct with the same fields compare alike. A class with a union or a `Match` field has no default `==`. A lock is left out of `==` and `hash`, and a `Regex` compares by its pattern text. The compiler writes the default `==` and `hash` of each class as code, so both work under `--no-reflect`, which refuses a call of the default `serialize`, of `deserialize` and of `anti.reflect`. A tuple and a `?T` get the default `==` when every part has one, so a tuple can be the key of a map. Two arrays of one type compare element by element. Neither gets a default `<`, since what order means is the type's own choice, so a type used where `lt` is needed declares `operator fn lt`. A class replaces the default with `concrete fn hash(self) -> u64`, as it replaces every function of `Object`, and replaces `equals` beside it, since a class that replaces one of the two alone is refused.
+## Default equality and hash
+
+A struct, a tuple, an array and a `?T` have a default `==` and a default `hash` when every part has them. Both take the parts in order: a `str` by its bytes, a pointer by its address, a nested struct by its own hook or its default. `x.hash()` gives a `u64`. A number hashes through the finalizer of MurmurHash3 with zero of either sign as one value. Two values equal by `==` hash alike, so a struct that gives `eq` and no `hash` has no hash. A union and a slice have no default `==`, and no type gets a default `<`.
+
+A class compares by identity unless it gives `operator fn eq`, and has a hash only when it gives `operator fn hash`. `==` on two class pointers compares the addresses, and `*p == *q` compares the objects.
 
 ```anti
 class Name
 {
 	pub text: str = "",
 
-	concrete fn hash(self) -> u64
+	operator fn eq(self, o: *Name) -> bool
+	{
+		return self.text == o.text;
+	}
+
+	operator fn hash(self) -> u64
 	{
 		return self.text.hash();
 	}
-
-	concrete fn equals(self, other: *Object) -> bool
-	{
-		let n = other as? *Name else {
-			return false;
-		};
-		return n.text == self.text;
-	}
 }
+
+let n = Name { text: "id" };
+let m = Name { text: "id" };
+let same = n == m && n.hash() == m.hash();
+let other = &n == &m;
 ```
 
 ## Static fields
@@ -1623,7 +1645,7 @@ seen.add("Ann");
 let both = seen.union(Set<str>.new());
 ```
 
-A collection has `==` when its elements have `eq`, and a hash of its elements, so equal collections hash alike: a sequence in order, and a map or a set whatever the order of its entries. Its `equals` through `*Object` is its `==`.
+A collection is a class without `eq` and without `hash`, so `==` on two of them is their identity.
 
 Not built yet: named arguments, which the not-built example above writes, and `deserialize` of a collection.
 
@@ -1661,7 +1683,7 @@ The 17 modules, with their public items and the functions among them that may fa
 | `anti.os` | `INTERRUPT`, `BREAK`, `TERMINATE`, `on_signal`, `signal_pending`, `user_config_dir`, `user_data_dir`, `user_cache_dir` | the three directories |
 | `anti.fs` | `Mode` with `Read`, `Write` and `Append`, `File`, `open` with `Mode.Read` as its default, `read`, `write`, `flush`, `size`, `close`, `list`, `remove`, `rename`, `read_file`, `write_file` | every function |
 | `anti.random` | `Random` | |
-| `anti.collection` | `List<T>`, `sort`, `sort_by`, `map`, `Map<K, V>`, `Set<T>`, each with its `operator fn eq` and `operator fn hash`, the walks `IndexedWalk<T>`, `MapWalk`, `MapKeys`, `MapValues` and `SetWalk<T>`, `Iterable<T>`, `Iterator<T>`, the bases `Collection<T>`, `Indexed<T>` and `EntryTable<E>`, `Copies<T>` and `NotOne`. A program inherits no base, whose members that hold the room or count the changes are private | `find_one`, `update_one` and `remove_one` of every collection |
+| `anti.collection` | `List<T>`, `sort`, `sort_by`, `map`, `Map<K, V>`, `Set<T>`, the walks `IndexedWalk<T>`, `MapWalk`, `MapKeys`, `MapValues` and `SetWalk<T>`, `Iterable<T>`, `Iterator<T>`, the bases `Collection<T>`, `Indexed<T>` and `EntryTable<E>`, `Copies<T>` and `NotOne`. A program inherits no base, whose members that hold the room or count the changes are private | `find_one`, `update_one` and `remove_one` of every collection |
 | `anti.args` | `Parser`, `UNKNOWN_OPTION`, `MISSING_VALUE`, `FLAG_WITH_VALUE` | `Parser.parse` |
 | `anti.json` | `write`, `write_text`, `write_int`, `write_bool`, `member`, `unquote` | `unquote` |
 | `anti.mem` | `Allocator`, `LibcAllocator`, `ArenaAllocator` | |

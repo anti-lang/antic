@@ -321,7 +321,7 @@ static const char scale_source[] = "pub const SCALE: u64 = 6;\n"
 
 /* The library file of scale_source, byte by byte. */
 static const uint8_t scale_antl[] = {
-    'A', 'N', 'T', 'L', 141, 0, 0, 0,               /* magic, version */
+    'A', 'N', 'T', 'L', 142, 0, 0, 0,               /* magic, version */
     5, 0, 0, 0, 's', 'c', 'a', 'l', 'e',            /* package name */
     5, 0, 0, 0, '0', '.', '0', '.', '0',            /* package version */
     0, 0, 0, 0,                                     /* dependencies */
@@ -1428,7 +1428,7 @@ static void keeps_generic_marks(void)
     struct ir_module program;
     char error[160] = "";
     const struct interface *lib;
-    const struct item *eq;
+    const struct item *box;
     const struct item *peek;
     const struct item *mixed;
     const struct expr *call = NULL;
@@ -1436,16 +1436,18 @@ static void keeps_generic_marks(void)
 
     compilation_open(&a);
     build_library(&a, "marks",
-                  "pub struct Box<T> { v: T }\n"
-                  "pub operator fn eq<T: eq>(a: Box<T>, b: Box<T>) -> bool {\n"
-                  "    return a.v == b.v;\n"
+                  "pub struct Box<T: eq> { v: T,\n"
+                  "    operator fn eq(self, o: Box<T>) -> bool {\n"
+                  "        return self.v == o.v;\n"
+                  "    }\n"
                   "}\n"
                   "pub fn peek<T>(keep f: fn(*T) -> T, p: *T) -> T {\n"
                   "    return f(p);\n"
                   "}\n"
-                  "pub struct Name { n: int }\n"
-                  "pub operator fn hash(a: Name) -> u64 {\n"
-                  "    return a.n as u64;\n"
+                  "pub struct Name { n: int,\n"
+                  "    operator fn hash(self) -> u64 {\n"
+                  "        return self.n as u64;\n"
+                  "    }\n"
                   "}\n"
                   "pub fn mixed<T: hash>(own v: T) -> u64 {\n"
                   "    return (v, Name { n: 1 }).hash();\n"
@@ -1457,8 +1459,9 @@ static void keeps_generic_marks(void)
                            &program, error, sizeof error);
     CHECK(lib != NULL);
     CHECK_STR(error, "");
-    eq = generic_of(lib, "eq");
-    CHECK(eq != NULL && eq->is_operator && eq->symbol->is_operator);
+    box = generic_of(lib, "Box");
+    CHECK(box != NULL && box->member_count == 1 &&
+          box->members[0]->is_operator);
     peek = generic_of(lib, "peek");
     CHECK(peek != NULL && peek->param_count == 2 && peek->params[0].keep);
     mixed = generic_of(lib, "mixed");
@@ -1466,12 +1469,15 @@ static void keeps_generic_marks(void)
         mixed->body->stmts[0]->kind == STMT_RETURN) {
         call = mixed->body->stmts[0]->as.return_value;
     }
-    /* The hash of the `Name` in the tuple is `hash(*hole)`. */
+    /* The hash of the `Name` in the tuple is a call that takes `&*hole`,
+       the address of the value. */
     if (call != NULL && call->kind == EXPR_CALL &&
         call->as.call.hash_count == 1 &&
         call->as.call.hash_calls[0]->as.call.arg_count == 1) {
         at = call->as.call.hash_calls[0]->as.call.args[0];
     }
+    CHECK(at != NULL && at->kind == EXPR_UNARY);
+    at = at != NULL ? at->as.unary.operand : NULL;
     CHECK(at != NULL && at->kind == EXPR_UNARY &&
           at->as.unary.operand->kind == EXPR_NONE);
     CHECK(at != NULL && at->prechecked && at->as.unary.operand->prechecked);
@@ -1628,9 +1634,9 @@ static void damaged_files(void)
     size_t n;
 
     memcpy(copy, scale_antl, sizeof copy);
-    copy[4] = 142;
+    copy[4] = 143;
     refuses_file(copy, sizeof copy,
-                 "has format version 142, and antic reads version 141");
+                 "has format version 143, and antic reads version 142");
     memcpy(copy, scale_antl, sizeof copy);
     copy[3] = 'X';
     refuses_file(copy, sizeof copy, "is not a library file");
@@ -2779,7 +2785,7 @@ static void keeps_classes(void)
     CHECK(strstr(text_cstr(&before), "class shapes.Square") != NULL);
     CHECK(strstr(text_cstr(&before), "worker fn shapes.tally") != NULL);
     CHECK(strstr(text_cstr(&before),
-                 " table @shapes.Shape.descriptor:written 8") != NULL);
+                 " table @shapes.Shape.descriptor:written 6") != NULL);
     compilation_open(&b);
     ir_module_init(&program, &b.arena, "");
     CHECK(compilation_read(&b, (const uint8_t *)bytes.data, bytes.length,
@@ -4448,14 +4454,16 @@ static void local_without_type(struct damaged *s)
    iterator, which lend each element and copy it. */
 static const char forms_source[] =
     "pub class FB { pub own p: ?*int = none }\n"
-    "pub struct FE { a: int }\n"
-    "operator fn eq(x: FE, y: FE) -> bool {\n"
-    "    return x.a == y.a;\n"
+    "pub struct FE { a: int,\n"
+    "    operator fn eq(self, o: FE) -> bool {\n"
+    "        return self.a == o.a;\n"
+    "    }\n"
     "}\n"
     "pub struct FW { q: FE }\n"
-    "pub struct FH { a: int }\n"
-    "operator fn hash(x: FH) -> u64 {\n"
-    "    return 1;\n"
+    "pub struct FH { a: int,\n"
+    "    operator fn hash(self) -> u64 {\n"
+    "        return 1;\n"
+    "    }\n"
     "}\n"
     "pub class FBag {\n"
     "    pub items: [3]int = [1, 2, 3],\n"
@@ -5186,16 +5194,16 @@ static bool body_function_reads(uint8_t kind, uint8_t marks,
     return ok;
 }
 
-/* A function of a struct body is plain: it carries no contract, no
-   operator mark and no qualifier, which a class may, and it is
-   `pub` or private, never a level above them. */
+/* A function of a struct body carries no contract and no qualifier, which a
+   class may. It may be an operator hook, whose mark is 16, and it is `pub`
+   or private, never a level above them. */
 static void damaged_struct_functions(void)
 {
     CHECK(body_function_reads(TYPE_STRUCT, 0, "", VIS_PUB));
     CHECK(body_function_reads(TYPE_STRUCT, 32, "", VIS_PUB));
     CHECK(!body_function_reads(TYPE_STRUCT, FN_ABSTRACT, "", VIS_PUB));
     CHECK(!body_function_reads(TYPE_STRUCT, FN_CONCRETE, "", VIS_PUB));
-    CHECK(!body_function_reads(TYPE_STRUCT, 16, "", VIS_PUB));
+    CHECK(body_function_reads(TYPE_STRUCT, 16, "", VIS_PUB));
     CHECK(!body_function_reads(TYPE_STRUCT, 64, "", VIS_PUB));
     CHECK(!body_function_reads(TYPE_STRUCT, 0, "s0", VIS_PUB));
     CHECK(!body_function_reads(TYPE_STRUCT, 0, "", VIS_PUB + 1));

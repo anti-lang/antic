@@ -518,7 +518,7 @@ static void body_entries(struct doc_entry *item, const struct type *t)
             text_append(&one->signature, "concrete ");
         }
         shown.lead = "";
-        shown.keyword = "fn";
+        shown.keyword = m->is_operator ? "operator fn" : "fn";
         shown.name = &m->name;
         shown.type = m->symbol->type;
         shown.params = m->symbol->params;
@@ -534,8 +534,6 @@ static void interface_item(struct doc_page *p, const struct symbol *sym)
 {
     struct fn_shown fn = {0};
     struct doc_entry *one;
-    struct name shown;
-    const char *colon;
 
     if (sym->type == NULL) {
         return;
@@ -546,19 +544,11 @@ static void interface_item(struct doc_page *p, const struct symbol *sym)
     one = entry_add(&p->items, &p->item_count, &p->item_capacity);
     text_append_bytes(&one->name, sym->name.text, sym->name.length);
     doc_copy(&one->doc, &sym->doc);
-    /* An `operator fn` that shares its name stands as `eq:Point`, which
-       keeps its heading apart from the others, and its signature names
-       the operator alone. */
-    shown = sym->name;
-    colon = memchr(shown.text, ':', shown.length);
-    if (colon != NULL) {
-        shown.length = (size_t)(colon - shown.text);
-    }
     switch (sym->kind) {
     case SYMBOL_FN:
         fn.lead = "pub ";
         fn.keyword = sym->worker ? "worker fn" : "fn";
-        fn.name = &shown;
+        fn.name = &sym->name;
         fn.generic = sym->item;
         fn.type = sym->type;
         fn.params = sym->params;

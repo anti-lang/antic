@@ -4,21 +4,12 @@
 #include "../binary_stdio.h"
 #include <stdio.h>
 #include <stdlib.h>
-#include <string.h>
 
 #include "canvas.h"
 
 /* The functions of the root are the runtime's, under the prefix
    anti_lang_Object_. The header gives the root's layout and no prototype
    of them, so the program declares the one it calls. */
-#ifdef __cplusplus
-extern "C"
-#endif
-uint64_t anti_lang_Object_hash(anti_Object *self);
-#ifdef __cplusplus
-extern "C"
-#endif
-int8_t anti_lang_Object_equals(anti_Object *self, anti_Object *other);
 #ifdef __cplusplus
 extern "C"
 #endif
@@ -32,8 +23,6 @@ int main(void)
     Circle c;
     Tile t;
     Square a;
-    Square b;
-    Square z;
     struct anti_Error *e;
 
     anti_Square_init(s);
@@ -67,29 +56,9 @@ int main(void)
        The call links against the symbol of Shape. */
     Shape_move(&t.base, 2, 4);
     printf("%d %d\n", t.base.x, t.base.y);
-    /* The hash of the root reads the fields of the chain. Two squares of
-       one side hash alike, and a square of another side does not. */
+    /* The destruct of the root frees nothing. */
     anti_Square_init(&a);
-    anti_Square_init(&b);
     a.side = 3;
-    b.side = 3;
-    printf("%d", anti_lang_Object_hash(&a.base.base) ==
-                     anti_lang_Object_hash(&b.base.base));
-    b.side = 5;
-    printf(" %d\n", anti_lang_Object_hash(&a.base.base) !=
-                        anti_lang_Object_hash(&b.base.base));
-    /* An object equals itself without a call of its table, no object
-       equals NULL, and NULL hashes as 0. The destruct of the root frees
-       nothing. */
-    printf("%d %d %d %d\n", anti_lang_Object_equals(&a.base.base, &a.base.base),
-           anti_lang_Object_equals(&a.base.base, NULL),
-           anti_lang_Object_equals(NULL, &a.base.base),
-           anti_lang_Object_hash(NULL) == 0);
-    /* An object that no init has set up has no table. It hashes as 0
-       and equals no other object. */
-    memset(&z, 0, sizeof z);
-    printf("%d %d\n", anti_lang_Object_hash(&z.base.base) == 0,
-           anti_lang_Object_equals(&z.base.base, &a.base.base));
     anti_lang_Object_destruct(&a.base.base);
     printf("%d\n", a.side);
     return 0;

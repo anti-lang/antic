@@ -16,12 +16,12 @@ class Square inherits Shape
 		return self.side * self.side;
 	}
 
-	operator fn eq(self, o: Square) -> bool
+	operator fn eq(self, o: *Square) -> bool
 	{
 		return self.side == o.side;
 	}
 
-	operator fn lt(self, o: Square) -> bool
+	operator fn lt(self, o: *Square) -> bool
 	{
 		return self.side < o.side;
 	}
@@ -32,36 +32,36 @@ class Square inherits Shape
 struct Money
 {
 	cents: int,
-}
 
-operator fn add(a: Money, b: Money) -> Money
-{
-	return Money { cents: a.cents + b.cents };
-}
+	operator fn add(self, b: Money) -> Money
+	{
+		return Money { cents: self.cents + b.cents };
+	}
 
-operator fn sub(a: Money, b: Money) -> Money
-{
-	return Money { cents: a.cents - b.cents };
-}
+	operator fn sub(self, b: Money) -> Money
+	{
+		return Money { cents: self.cents - b.cents };
+	}
 
-operator fn mul(a: Money, b: Money) -> Money
-{
-	return Money { cents: a.cents * b.cents };
-}
+	operator fn mul(self, b: Money) -> Money
+	{
+		return Money { cents: self.cents * b.cents };
+	}
 
-operator fn div(a: Money, b: Money) -> Money
-{
-	return Money { cents: a.cents / b.cents };
-}
+	operator fn div(self, b: Money) -> Money
+	{
+		return Money { cents: self.cents / b.cents };
+	}
 
-operator fn neg(a: Money) -> Money
-{
-	return Money { cents: 0 - a.cents };
-}
+	operator fn neg(self) -> Money
+	{
+		return Money { cents: 0 - self.cents };
+	}
 
-operator fn lt(a: Money, b: Money) -> bool
-{
-	return a.cents < b.cents;
+	operator fn lt(self, b: Money) -> bool
+	{
+		return self.cents < b.cents;
+	}
 }
 
 class Numbers

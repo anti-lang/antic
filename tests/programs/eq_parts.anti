@@ -18,16 +18,16 @@ struct Point
 struct Name
 {
 	text: str,
-}
 
-operator fn eq(a: Name, b: Name) -> bool
-{
-	return a.text.len == b.text.len;
-}
+	operator fn eq(self, b: Name) -> bool
+	{
+		return self.text.len == b.text.len;
+	}
 
-operator fn hash(n: Name) -> u64
-{
-	return n.text.len as u64;
+	operator fn hash(self) -> u64
+	{
+		return self.text.len as u64;
+	}
 }
 
 fn same<T: eq>(a: T, b: T) -> bool

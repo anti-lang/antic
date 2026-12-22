@@ -1,4 +1,3 @@
 exit 0
-flat takes the operator: 0
-nested takes the operator: 1
-flat keeps the default: 1
+flat takes the hook: 1
+nested takes the hook: 1

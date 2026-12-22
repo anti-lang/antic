@@ -4,11 +4,11 @@
 struct Walk
 {
 	i: int,
-}
 
-operator fn next(w: *Walk) -> bool
-{
-	return false;
+	operator fn next(self) -> bool
+	{
+		return false;
+	}
 }
 
 fn main() -> int

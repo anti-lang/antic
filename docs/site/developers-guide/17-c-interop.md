@@ -487,21 +487,6 @@ export fn code(c: char) -> int
 ```
 
 ```anti refused
-//! error: `operator fn eq` is not exported, since C has no operators
-import anti.c;
-
-export struct V
-{
-	x: c.int,
-}
-
-export operator fn eq(a: V, b: V) -> bool
-{
-	return a.x == b.x;
-}
-```
-
-```anti refused
 //! error: the parameter `p` of export fn `px` has type `P`, and `P` is not exported
 struct P
 {

@@ -4,9 +4,9 @@ class N
 {
 	pub v: int = 0,
 
-	operator fn add(self, other: N) -> N
+	operator fn lt(self, other: *N) -> bool
 	{
-		return N { v: self.v + other.v };
+		return self.v < other.v;
 	}
 }
 
@@ -15,6 +15,8 @@ fn main() -> int
 	let a = N { v: 1 };
 	let b = N { v: 2 };
 	let pa = &a;
-	let c = pa + b;
-	return c.v;
+	if pa < b {
+		return 1;
+	}
+	return 0;
 }

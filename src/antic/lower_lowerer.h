@@ -438,10 +438,9 @@ uint32_t lower_class_depth(const struct type *t);
    descriptor and the rest of its data carry it, apart from the data an
    export class exports under a C name. A function and a static
    of the class are `<Class>.<name>`, and a name a program writes holds a
-   `:` only as `<operator>:<Type>` of an operator at module level, with no
-   `.` before it. No member of a class then takes the name of a part, as
-   `pub fn init(self)` took that of the init before (T209). The teardown,
-   the copy, `equals` and `hash` keep `<Class>.<entry>`: each fills the
+   `:` nowhere. No member of a class then takes the name of a part, as
+   `pub fn init(self)` took that of the init before (T209). The teardown
+   and the copy keep `<Class>.<entry>`: each fills the
    entry of the root's table of its name, which a class declares only as
    that entry, and a chain that declares `copy` gets `copy:written`. */
 #define LOWER_WRITTEN IR_WRITTEN
@@ -605,12 +604,9 @@ enum lower_part {
     LOWER_PART_NONE,     /* a kind the checker gives no default */
     LOWER_PART_VALUE,    /* a scalar, read as lower_part_scalar gives it */
     LOWER_PART_TEXT,     /* a `str`: its bytes */
-    LOWER_PART_VIEW,     /* a slice: its address and its length */
     LOWER_PART_CODE,     /* a function with its context: its code */
     LOWER_PART_OWN,      /* a type with an operator the checker listed */
-    LOWER_PART_CLASS,    /* a class value: the function of its chain */
     LOWER_PART_PATTERN,  /* a Regex: its text and its mode */
-    LOWER_PART_UNION,    /* a union without an operator: its bytes */
     LOWER_PART_FIELDS,   /* a struct or a tuple: its fields in order */
     LOWER_PART_ARRAY,    /* an array: its elements through every level */
     LOWER_PART_OPTIONAL  /* a `?T`: its flag, then the value it holds */
@@ -622,40 +618,14 @@ enum lower_part {
 enum lower_part lower_part_of(const struct type *t, struct expr *const *calls,
                               size_t count, const struct expr **own);
 
-/* How the default `equals` and `hash` of a class take the field f. */
-enum lower_member {
-    LOWER_MEMBER_NONE,     /* no part of the value, or a union */
-    LOWER_MEMBER_BITS,     /* a bitfield: its value */
-    LOWER_MEMBER_ELEMENTS, /* an `own` slice: its elements */
-    LOWER_MEMBER_TARGET,   /* an `own` pointer: what it points at */
-    LOWER_MEMBER_PART      /* every other field: as a part of a struct */
-};
-
-/* The function of the root that a value of the class t reaches through
-   its own table, `anti_lang_Object_equals` or `anti_lang_Object_hash`
-   for the name `equals` or `hash`. */
-const struct symbol *lower_root_fn(const struct type *t,
-                                   const struct name *name);
-
-enum lower_member lower_member_of(const struct type *up,
-                                  const struct struct_field *f);
-
 /* The default `==` or `!=` e, which the checker marked `equals`. */
 struct ir_operand lower_equals(struct lowerer *l, const struct expr *e);
-
-/* Write the default `equals` of the class it, from the checked `==` the
-   checker gave it. */
-void lower_class_equals(struct lowerer *l, const struct item *it);
 
 /* lower_hash.c */
 
 /* The default hash of the receiver of e, a call that the checker marked
    `hashes`. */
 struct ir_operand lower_hash(struct lowerer *l, const struct expr *e);
-
-/* Write the default `hash` of the class it, from the checked `x.hash()`
-   the checker gave it. */
-void lower_class_hash(struct lowerer *l, const struct item *it);
 
 /* lower_owning.c */
 

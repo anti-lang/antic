@@ -981,7 +981,6 @@ static void io_expr_body(struct io *io, struct expr *e)
     case EXPR_INDEX:
         io_expr(io, &e->as.index.base);
         io_expr(io, &e->as.index.index);
-        io_bool(io, &e->as.index.several);
         break;
     case EXPR_SLICE:
         io_expr(io, &e->as.slice.base);
@@ -1514,7 +1513,7 @@ static struct symbol *read_extern(struct reader *r)
 
 /* DESIGN: the declaration of a generic follows the type table. A
    function carries its name, its position, its level, its type and its
-   marks: `may fail`, `worker` and `operator`. The checker reads them
+   marks: `may fail` and `worker`. The checker reads them
    from the declaration when it looks for the hook of a type. The names
    and defaults of its parameters and its type parameters follow. A
    struct or a class carries its type and the marks of its
@@ -1523,13 +1522,10 @@ static struct symbol *read_extern(struct reader *r)
    the reader gives that symbol the declaration. */
 static void put_declaration(struct writer *w, const struct item *it)
 {
-    /* A shared `operator fn` stands under its shared name, which the
-       items section gives its symbol. */
-    const struct name *name = it->overloaded ? &it->symbol->name : &it->name;
     size_t i;
 
     antl_put_u8(w, (uint8_t)it->kind);
-    antl_put_bytes(w, name->text, name->length);
+    antl_put_bytes(w, it->name.text, it->name.length);
     antl_put_u32(w, (uint32_t)it->pos.line);
     antl_put_u32(w, (uint32_t)it->pos.column);
     antl_put_u8(w, (uint8_t)it->vis);
@@ -1537,8 +1533,7 @@ static void put_declaration(struct writer *w, const struct item *it)
     if (it->kind == ITEM_FN) {
         antl_put_u8(w, (uint8_t)((unsigned)it->may_fail |
                                  (unsigned)it->worker << 1 |
-                                 (unsigned)it->is_operator << 2 |
-                                 (unsigned)it->never << 3));
+                                 (unsigned)it->never << 2));
         antl_put_count(w, it->param_count);
         for (i = 0; i < it->param_count; i++) {
             antl_put_bytes(w, it->params[i].name.text,
@@ -1641,18 +1636,16 @@ static bool read_fn_declaration(struct reader *r, struct item *it,
 
     it->may_fail = (marks & 1) != 0;
     it->worker = (marks >> 1 & 1) != 0;
-    it->is_operator = (marks >> 2 & 1) != 0;
-    it->never = (marks >> 3 & 1) != 0;
+    it->never = (marks >> 2 & 1) != 0;
     sym->may_fail = it->may_fail;
     sym->worker = it->worker;
-    sym->is_operator = it->is_operator;
     n = antl_get_count(r, 4);
     it->params = antl_allocate(r, n, sizeof *it->params);
     for (i = 0; i < n && !r->failed; i++) {
         it->params[i].name = antl_get_name(r);
     }
     it->param_count = n;
-    if (type->kind != TYPE_FN || marks > 15) {
+    if (type->kind != TYPE_FN || marks > 7) {
         antl_damaged(r);
         return false;
     }

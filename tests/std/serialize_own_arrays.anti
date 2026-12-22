@@ -33,7 +33,9 @@ fn main() -> int
 		return 2;
 	}
 	let e = back as *Rows;
-	io.println(f"equal {e.equals(k)}");
+	let again = text.Builder.new();
+	e.serialize(&again);
+	io.println(f"equal {again.text() == b.text()}");
 	arena.free_all();
 	delete(k);
 	return 0;

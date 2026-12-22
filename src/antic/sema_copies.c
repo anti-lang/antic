@@ -629,12 +629,8 @@ static struct item *fn_copy(struct copies *k, const struct item *generic,
     map.args = args;
     map.values = values;
     map.count = count;
-    /* A shared `operator fn` names its copies by its shared name. */
     return copy_function(k, generic, &map,
-                         copy_name(k,
-                                   generic->overloaded ? &generic->symbol->name
-                                                       : &generic->name,
-                                   args, values, count),
+                         copy_name(k, &generic->name, args, values, count),
                          NULL);
 }
 
@@ -1077,7 +1073,7 @@ static bool open_node(const struct expr *e)
                sema_has_params(e->as.call.callee->as.field.base->type);
     case EXPR_UNARY:
         return is_param(e->as.unary.operand->type) &&
-               (e->as.unary.op == TOKEN_MINUS || e->as.unary.op == TOKEN_TILDE);
+               e->as.unary.op == TOKEN_MINUS;
     case EXPR_BINARY:
         return is_param(e->as.binary.left->type) ||
                is_param(e->as.binary.right->type) ||
@@ -1125,6 +1121,15 @@ static void xcall(struct clone *cl, struct expr *n, const struct expr *e)
         n->as.call.hashes = false;
         n->as.call.hash_calls = NULL;
         n->as.call.hash_count = 0;
+        /* DESIGN: a pointer in the place of `T` hashes by its address, by
+           `T-17` of docs/v2-spec.md, as `==` on it compares. The call
+           read again would reach the `hash` of what it points at. */
+        if (is_param(e->as.call.callee->as.field.base->type) &&
+            n->as.call.callee->as.field.base->type->kind == TYPE_POINTER) {
+            n->as.call.hashes = true;
+            n->type = sema_builtin(cl->k->c, TYPE_U64);
+            return;
+        }
         reread(cl, n, n->as.call.callee->as.field.base, NULL);
     } else {
         n->as.call.hash_calls =
@@ -1622,51 +1627,6 @@ static void walk_plain(struct copies *k, struct item *it)
     sema_leave(k->c, &saved);
 }
 
-/* The calls of generics that the default `==` and hash of the class it
-   holds, and the `operator fn hash` its hash calls, name their copies. A
-   field is the only place that reaches a copy of a collection when no
-   statement of the program compares or hashes one. */
-static void walk_defaults(struct copies *k, struct item *it)
-{
-    struct clone cl;
-
-    memset(&cl, 0, sizeof cl);
-    cl.k = k;
-    cl.fresh = false;
-    if (it->default_eq != NULL) {
-        xlist(&cl, it->default_eq->as.binary.eq_calls,
-              it->default_eq->as.binary.eq_count);
-    }
-    if (it->default_hash != NULL) {
-        xlist(&cl, it->default_hash->as.call.hash_calls,
-              it->default_hash->as.call.hash_count);
-    }
-    if (it->operator_hash != NULL) {
-        xe(&cl, it->operator_hash);
-    }
-    if (it->operator_eq != NULL) {
-        xe(&cl, it->operator_eq);
-    }
-}
-
-/* Give each class copy added since *from its defaults, and walk them.
-   Returns whether it reached one. */
-static bool defaults_of_copies(struct copies *k, size_t *from)
-{
-    bool reached = false;
-
-    while (*from < k->added_count && !k->failed) {
-        struct item *it = k->added[(*from)++];
-        if (it->kind != ITEM_CLASS) {
-            continue;
-        }
-        sema_class_defaults(k->c, it);
-        walk_defaults(k, it);
-        reached = true;
-    }
-    return reached;
-}
-
 static bool generic_type_item(const struct item *it)
 {
     return it->type_param_count > 0 && it->symbol != NULL &&
@@ -1723,7 +1683,6 @@ void sema_compile_copies(struct checker *c)
     struct copies k;
     struct item **items;
     size_t done = 0;
-    size_t defaulted = 0;
     size_t count = module->item_count;
     size_t i;
     size_t j;
@@ -1758,15 +1717,13 @@ void sema_compile_copies(struct checker *c)
                 walk_plain(&k, it->members[j]);
             }
         }
-        walk_defaults(&k, it);
     }
     do {
         while (done < k.work_count && !k.failed) {
             struct work w = k.work[done++];
             make_body(&k, &w);
         }
-    } while (!k.failed && (copies_without_items(&k) ||
-                           defaults_of_copies(&k, &defaulted)));
+    } while (!k.failed && copies_without_items(&k));
     if (!k.failed && k.added_count > 0) {
         items = types_alloc_array(c->arena, count + k.added_count + 1,
                                   sizeof *items);

@@ -1,0 +1,36 @@
+hook_signatures.anti:10:14: error: `operator fn eq` is written `operator fn eq(self, o: A) -> bool`
+hook_signatures.anti:15:14: error: `operator fn lt` is written `operator fn lt(self, o: A) -> bool`
+hook_signatures.anti:20:14: error: `operator fn hash` is written `operator fn hash(self) -> u64`
+hook_signatures.anti:25:14: error: `operator fn add` is written `operator fn add(self, o: A) -> A`
+hook_signatures.anti:30:14: error: `operator fn sub` is written `operator fn sub(self, o: A) -> A`
+hook_signatures.anti:35:14: error: `operator fn mul` is written `operator fn mul(self, o: A) -> A`
+hook_signatures.anti:40:14: error: `operator fn div` is written `operator fn div(self, o: A) -> A`
+hook_signatures.anti:45:14: error: `operator fn neg` is written `operator fn neg(self) -> A`
+hook_signatures.anti:55:14: error: `operator fn eq` is written `operator fn eq(self, o: B) -> bool`
+hook_signatures.anti:60:14: error: `operator fn lt` is written `operator fn lt(self, o: B) -> bool`
+hook_signatures.anti:65:14: error: `operator fn hash` is written `operator fn hash(self) -> u64`
+hook_signatures.anti:70:14: error: `operator fn add` is written `operator fn add(self, o: B) -> B`
+hook_signatures.anti:78:14: error: `operator fn sub` is written `operator fn sub(self, o: B) -> B`
+hook_signatures.anti:83:14: error: `operator fn neg` is written `operator fn neg(self) -> B`
+hook_signatures.anti:88:14: error: `operator fn index` is written `operator fn index(self, i: I) -> V`
+hook_signatures.anti:93:14: error: `operator fn set_index` is written `operator fn set_index(self, i: I, v: V)`
+hook_signatures.anti:102:14: error: `operator fn` takes one of `eq lt hash add sub mul div neg index set_index iter next`
+hook_signatures.anti:107:14: error: `operator fn` takes one of `eq lt hash add sub mul div neg index set_index iter next`
+hook_signatures.anti:112:14: error: `operator fn` takes one of `eq lt hash add sub mul div neg index set_index iter next`
+hook_signatures.anti:117:14: error: `operator fn` takes one of `eq lt hash add sub mul div neg index set_index iter next`
+hook_signatures.anti:122:14: error: `operator fn` takes one of `eq lt hash add sub mul div neg index set_index iter next`
+hook_signatures.anti:127:14: error: `operator fn` takes one of `eq lt hash add sub mul div neg index set_index iter next`
+hook_signatures.anti:132:14: error: `operator fn` takes one of `eq lt hash add sub mul div neg index set_index iter next`
+hook_signatures.anti:137:14: error: `operator fn` takes one of `eq lt hash add sub mul div neg index set_index iter next`
+hook_signatures.anti:147:14: error: `operator fn eq` is written `operator fn eq(self, o: *D) -> bool`
+hook_signatures.anti:152:14: error: `operator fn lt` is written `operator fn lt(self, o: *D) -> bool`
+hook_signatures.anti:157:14: error: `operator fn hash` is written `operator fn hash(self) -> u64`
+hook_signatures.anti:162:14: error: a class takes no `operator fn add`, since a class value is never returned
+hook_signatures.anti:167:14: error: a class takes no `operator fn sub`, since a class value is never returned
+hook_signatures.anti:172:14: error: a class takes no `operator fn mul`, since a class value is never returned
+hook_signatures.anti:177:14: error: a class takes no `operator fn div`, since a class value is never returned
+hook_signatures.anti:182:14: error: a class takes no `operator fn neg`, since a class value is never returned
+hook_signatures.anti:192:14: error: a class takes no `operator fn add`, since a class value is never returned
+hook_signatures.anti:197:14: error: `operator fn` takes one of `eq lt hash add sub mul div neg index set_index iter next`
+hook_signatures.anti:207:14: error: `operator fn eq` is written `operator fn eq(self, o: F<T>) -> bool`
+hook_signatures.anti:212:14: error: `operator fn lt` is written `operator fn lt(self, o: F<T>) -> bool`

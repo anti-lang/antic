@@ -465,7 +465,7 @@ A constraint after `:` states what the generic needs from a type argument. The b
 |---|---|---|
 | none | store, copy with `dup`, move, pass on, `size_of(T)` | every type |
 | `lt`, `eq` | `a < b` and its derived comparisons, `a == b` | a type with that operator, built in or by `operator fn` |
-| `add`, `sub`, `mul`, `div`, `neg` and the other operator names | the operator | the same |
+| `add`, `sub`, `mul`, `div`, `neg` | the operator | the same |
 | `hash` | `x.hash()` | every type with a hash |
 | `iter`, `index` | `for x in c`, `c[i]` | a type with that hook |
 | an abstract class, `S: Shape` | the `pub` functions of the interface on a `*S` | a class that implements or inherits it |
@@ -481,16 +481,19 @@ The checker checks twice. The body is checked against the constraints where the 
 import anti.io;
 import anti.text;
 
-struct Money { cents: int }
-
-operator fn lt(a: Money, b: Money) -> bool
+struct Money
 {
-	return a.cents < b.cents;
-}
+	cents: int,
 
-operator fn add(a: Money, b: Money) -> Money
-{
-	return Money { cents: a.cents + b.cents };
+	operator fn lt(self, o: Money) -> bool
+	{
+		return self.cents < o.cents;
+	}
+
+	operator fn add(self, o: Money) -> Money
+	{
+		return Money { cents: self.cents + o.cents };
+	}
 }
 
 abstract class Shape
@@ -654,12 +657,16 @@ fn first<K: eq + missing>(a: K, b: K) -> bool
 ```
 
 ```anti refused
-//! error: no operand of `operator fn add` names `T`, which no use of the operator can give
-struct Money { cents: int }
-
-operator fn add<T>(a: Money, b: Money) -> Money
+//! error: `Pair` uses `+` on `T`, which its constraints do not give. Add `add` to them
+struct Pair<T>
 {
-	return a;
+	a: T,
+	b: T,
+
+	operator fn add(self, o: Pair<T>) -> Pair<T>
+	{
+		return Pair<T> { a: self.a + o.a, b: self.b + o.b };
+	}
 }
 ```
 
@@ -713,7 +720,7 @@ A constraint is a rule of the checker and leaves no code. In a copy, an operator
 ```ir excerpt=cons target=linux-x86_64 mode=release
 fn cons.largest<cons.Money>(%0: agg cons.Money, %1: agg cons.Money) -> agg cons.Money {
 b0:
-    %2 = call i8 @cons.lt(%0, %1)
+    %2 = call i8 @cons.Money.lt(%0, %1)
     branch %2, b1, b2
 ...
 fn cons.largest<int>(%0: i64, %1: i64) -> i64 {
@@ -725,13 +732,13 @@ fn cons.area_of<cons.Square>(%0: ptr nonnull deref(size_of cons.Square)) -> i64 
 b0:
     %1 = ptradd %0, offset_of cons.Square.shape
     %2 = load ptr %1 !table
-    %3 = mul i64 8, size_of ptr
+    %3 = mul i64 6, size_of ptr
     %4 = ptradd %2, %3
     %5 = load ptr %4 !entry
-    %6 = call i64 %5 via @cons.fn.1(%1) table @cons.Shape.descriptor:written 8
+    %6 = call i64 %5 via @cons.fn.1(%1) table @cons.Shape.descriptor:written 6
 ```
 
-- In `largest<cons.Money>` the `<` of the body is a direct call of `cons.lt`, the `operator fn` of the struct. No table of operators is passed, and nothing is looked up at run time.
+- In `largest<cons.Money>` the `<` of the body is a direct call of `cons.Money.lt`, the `operator fn` of the struct. No table of operators is passed, and nothing is looked up at run time.
 - In `largest<int>` the same `<` is the instruction `slt`.
 - In `area_of<cons.Square>` the constraint is an interface. The copy takes the address of the `shape` part of the `Square` and calls `area` through the table of that part. [Chapter 9]({{% relref "09-classes" %}}) shows that code for any interface call. A release build binds the call when one class fills the entry.
 
@@ -771,7 +778,7 @@ For a C++ programmer:
 
 - A body may use only what its constraints give. A use that happens to work for today's arguments, without a constraint, is refused.
 - A constraint is checked at each use by name. No substitution failure silently removes a candidate.
-- A struct has no `<` unless its module declares `operator fn lt`, so a struct does not meet `eq + lt` by default.
+- A struct has no `<` unless its body declares `operator fn lt`, so a struct does not meet `eq + lt` by default.
 
 ## Constant parameters
 
@@ -1124,10 +1131,6 @@ retq
 <copies.Slot$3cint$3e.get>:
 movq 0x8(%rdi), %rax
 retq
-...
-<copies.Slot$3c$2acopies.Person$3e.equals>:
-...
-<copies.Slot$3cint$3e.equals>:
 ```
 
 The release object holds 9 functions with a type argument in their name, against 22 in the dev object. No copy of `pick` is among them: after the merge, `opt` inlined the three that were left into their callers. The functions of `Slot` stay, because the tables hold their addresses.
@@ -1141,7 +1144,7 @@ Where it lives: `llvm_emit_linkage` of `src/antic/llvm_emit_call.c` writes `weak
 | Cost | Dev | Release |
 |---|---|---|
 | Copies of a generic function | one per distinct set of arguments, in every object that uses it | one per set in the program, less the merged ones |
-| Functions per copy of a class | its own, and `equals`, `hash`, `destroy`, `copy` and `init` | the same, less what is merged or never reached |
+| Functions per copy of a class | its own, and `destroy`, `copy` and `init` | the same, less what is merged or never reached |
 | Read-only data per copy of a class | one table, one descriptor, its field list | the same |
 | Copies in this program | 22 functions | 9 functions |
 | Copies over two pointer types | two | one |

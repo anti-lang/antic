@@ -11,12 +11,12 @@ class Plain
 {
 	pub size: int,
 
-	operator fn eq(self, o: Plain) -> bool
+	operator fn eq(self, o: *Plain) -> bool
 	{
 		return self.size == o.size;
 	}
 
-	operator fn lt(self, o: Plain) -> bool
+	operator fn lt(self, o: *Plain) -> bool
 	{
 		return self.size < o.size;
 	}

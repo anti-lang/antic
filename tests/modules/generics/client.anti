@@ -11,22 +11,22 @@ extern fn printf(format: ?*byte, ...) -> c.int;
 struct Money
 {
 	cents: int,
-}
 
-operator fn lt(a: Money, b: Money) -> bool
-{
-	return a.cents < b.cents;
+	operator fn lt(self, b: Money) -> bool
+	{
+		return self.cents < b.cents;
+	}
 }
 
 struct Counts
 {
 	a: i32,
 	b: i32,
-}
 
-operator fn add(a: Counts, b: Counts) -> Counts
-{
-	return Counts { a: a.a + b.a, b: a.b + b.b };
+	operator fn add(self, b: Counts) -> Counts
+	{
+		return Counts { a: self.a + b.a, b: self.b + b.b };
+	}
 }
 
 class Person
@@ -77,19 +77,19 @@ class Numbers
 	}
 }
 
-/// Two rows of two values, read and written with two indices.
+/// Two rows of two values, read and written with a tuple of two.
 class Plane
 {
 	pub values: [4]int,
 
-	operator fn index(self, x: int, y: int) -> int
+	operator fn index(self, at: (int, int)) -> int
 	{
-		return self.values[y * 2 + x];
+		return self.values[at.1 * 2 + at.0];
 	}
 
-	operator fn set_index(self, x: int, y: int, v: int)
+	operator fn set_index(self, at: (int, int), v: int)
 	{
-		self.values[y * 2 + x] = v;
+		self.values[at.1 * 2 + at.0] = v;
 	}
 }
 
@@ -167,7 +167,7 @@ fn main() -> int
 	printf("%d %d %d\n".ptr, n[0] as c.int, n[1] as c.int, gen.count(&n) as c.int);
 	let plane = Plane { values: [1, 2, 3, 4] };
 	gen.swap_corners(&plane);
-	printf("%d %d\n".ptr, plane[0, 0] as c.int, plane[1, 1] as c.int);
+	printf("%d %d\n".ptr, plane[(0, 0)] as c.int, plane[(1, 1)] as c.int);
 	let tally: [2](str, int) = [("a", 3), ("b", 4)];
 	gen.bump(tally[0..2]);
 	printf("%d\n".ptr, gen.counted(tally[0..2]) as c.int);

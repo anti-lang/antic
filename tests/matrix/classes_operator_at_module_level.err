@@ -1,0 +1,1 @@
+classes_operator_at_module_level.anti:9:1: error: an `operator fn` stands in the body of a struct or a class

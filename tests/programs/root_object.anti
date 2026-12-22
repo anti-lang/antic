@@ -1,7 +1,8 @@
-//! Every class inherits the seven public functions of `anti.lang.Object`. Their
-//! bodies live in the runtime and read the descriptor, so `type_name` gives the
-//! class name and `equals` and `hash` walk the fields of the chain. A class
-//! replaces one with a `concrete fn`.
+//! [C-21] Every class inherits the five public functions of `anti.lang.Object`.
+//! Their bodies live in the runtime and read the descriptor, so `type_name`
+//! gives the class name, and a class replaces one with a `concrete fn`.
+//! `equals` and `hash` are none of them: two values of a class compare by
+//! identity.
 
 import anti.c;
 
@@ -25,7 +26,6 @@ fn main() -> int
 {
 	let p = Point { };
 	let q = Point { };
-	let r = Point { x: 9 };
 	let n = Named { };
 	let a: *Point = &p;
 	let b: *Point = &n;
@@ -33,7 +33,7 @@ fn main() -> int
 	printf("%.*s %.*s\n".ptr, a.type_name().len as c.int,
 		a.type_name().ptr, b.type_name().len as c.int,
 		b.type_name().ptr);
-	printf("%d %d\n".ptr, a.equals(&q) as c.int, a.equals(&r) as c.int);
-	printf("%d\n".ptr, (a.hash() == (&q as *Point).hash()) as c.int);
+	printf("%d %d\n".ptr, (p == p) as c.int, (p == q) as c.int);
+	printf("%d\n".ptr, (*a == *a && *a != *b) as c.int);
 	return 0;
 }

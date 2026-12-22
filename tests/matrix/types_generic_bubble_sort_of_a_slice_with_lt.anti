@@ -9,11 +9,11 @@ struct Card
 {
 	rank: int,
 	name: str,
-}
 
-operator fn lt(a: Card, b: Card) -> bool
-{
-	return a.rank < b.rank;
+	operator fn lt(self, b: Card) -> bool
+	{
+		return self.rank < b.rank;
+	}
 }
 
 fn say(s: str)

@@ -2,7 +2,7 @@ source_filename = "effects"
 target datalayout = "e-m:e-p270:32:32-p271:32:32-p272:64:64-i64:64-i128:128-f80:128-n8:16:32:64-S128"
 target triple = "x86_64-unknown-linux-gnu"
 
-define hidden noundef zeroext range(i8 0, 2) i8 @effects.next(ptr noundef nonnull dereferenceable(8) %p0) #0 {
+define hidden noundef zeroext range(i8 0, 2) i8 @effects.Count.next(ptr noundef nonnull dereferenceable(8) %p0) #0 {
 b0:
   %t0 = alloca ptr, align 8
   %t1 = alloca i64, align 8
@@ -39,7 +39,7 @@ b2:
   ret i8 %v13
 }
 
-define hidden noundef i64 @effects.value(ptr noundef nonnull dereferenceable(8) %p0) #0 {
+define hidden noundef i64 @effects.Count.value(ptr noundef nonnull dereferenceable(8) %p0) #0 {
 b0:
   %t0 = alloca ptr, align 8
   %t1 = alloca i64, align 8
@@ -200,7 +200,7 @@ b0:
 
 b1:
   %v1 = load ptr, ptr %t1, align 8
-  %v2 = call range(i8 0, 2) i8 (ptr) @effects.next(ptr %v1)
+  %v2 = call range(i8 0, 2) i8 (ptr) @effects.Count.next(ptr %v1)
   store i8 %v2, ptr %t5, align 1
   %v3 = load i8, ptr %t5, align 1
   %v4 = trunc i8 %v3 to i1
@@ -244,7 +244,7 @@ b4:
   %v27 = getelementptr i8, ptr %v25, i64 %v26
   store ptr %v27, ptr %t10, align 8
   %v28 = load ptr, ptr %t1, align 8
-  %v29 = call i64 (ptr) @effects.value(ptr %v28)
+  %v29 = call i64 (ptr) @effects.Count.value(ptr %v28)
   store i64 %v29, ptr %t11, align 8
   %v30 = load i64, ptr %t11, align 8
   %v31 = load ptr, ptr %t10, align 8
@@ -278,7 +278,7 @@ b5:
 @effects.1 = hidden constant <{ [6 x i8] }> <{ [6 x i8] c"Count\00" }>, align 1
 @effects.2 = hidden constant <{ [3 x i8] }> <{ [3 x i8] c"at\00" }>, align 1
 @effects.Count.fields = hidden constant <{ ptr, [40 x i8] }> <{ ptr @effects.2, [40 x i8] c"\02\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\06\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00" }>, align 8
-@effects.4 = hidden constant <{ [31 x i8] }> <{ [31 x i8] c"effects.anti:13: overflow in +\00" }>, align 1
+@effects.4 = hidden constant <{ [31 x i8] }> <{ [31 x i8] c"effects.anti:12: overflow in +\00" }>, align 1
 
 declare void @anti_rt_check_failed(ptr noundef, i64 noundef, i32 noundef, i64 noundef, i64 noundef) noreturn cold #1
 declare noundef i32 @anti_rt_same_bytes(ptr noundef, i64 noundef, ptr noundef, i64 noundef) memory(argmem: read) willreturn nosync nofree #1

@@ -1,26 +1,25 @@
-//! Two operators that share the name `eq`, so each stands under its name and
-//! the type of its first parameter.
+//! Two structs that each give the hook `eq`, which stands under its struct.
 
 /// A level.
 pub struct Level
 {
 	n: int,
+
+	/// Two levels are equal.
+	pub operator fn eq(self, b: Level) -> bool
+	{
+		return self.n == b.n;
+	}
 }
 
 /// A width.
 pub struct Width
 {
 	n: int,
-}
 
-/// Two levels are equal.
-pub operator fn eq(a: Level, b: Level) -> bool
-{
-	return a.n == b.n;
-}
-
-/// Two widths are equal.
-pub operator fn eq(a: Width, b: Width) -> bool
-{
-	return a.n == b.n;
+	/// Two widths are equal.
+	pub operator fn eq(self, b: Width) -> bool
+	{
+		return self.n == b.n;
+	}
 }

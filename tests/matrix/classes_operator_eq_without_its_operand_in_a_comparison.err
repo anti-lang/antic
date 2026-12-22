@@ -1,0 +1,1 @@
+classes_operator_eq_without_its_operand_in_a_comparison.anti:8:14: error: `operator fn eq` is written `operator fn eq(self, o: *Point) -> bool`

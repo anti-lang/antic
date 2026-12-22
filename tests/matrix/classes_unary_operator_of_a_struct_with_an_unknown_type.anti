@@ -1,0 +1,20 @@
+//! `-p` on a struct whose `operator fn neg` names a type that is not there. The
+//! declaration is the mistake and gets the one message, and the negation gives
+//! none.
+
+struct Pair
+{
+	v: int,
+
+	operator fn neg(self, b: Missing) -> Pair
+	{
+		return *self;
+	}
+}
+
+fn main() -> int
+{
+	let p = Pair { v: 1 };
+	let q = -p;
+	return q.v;
+}

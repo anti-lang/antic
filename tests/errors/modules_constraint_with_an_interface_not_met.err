@@ -1,1 +1,1 @@
-modules_constraint_with_an_interface_not_met.anti:20:9: error: `Plain` has no `Named`, which `label` needs for `T`
+modules_constraint_with_an_interface_not_met.anti:25:9: error: `Plain` has no `Named`, which `label` needs for `T`

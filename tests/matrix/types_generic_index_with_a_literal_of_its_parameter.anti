@@ -1,0 +1,24 @@
+//! A literal as the index of an `operator fn index` of a generic struct whose
+//! parameter is `T`. The struct gives `T`, so the literal takes it.
+
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
+
+struct Key<T: add>
+{
+	k: T,
+
+	operator fn index(self, b: T) -> T
+	{
+		return self.k + b;
+	}
+}
+
+fn main() -> int
+{
+	let a = Key<int> { k: 1 };
+	let n = a[5];
+	printf("%lld\n".ptr, n);
+	return 0;
+}

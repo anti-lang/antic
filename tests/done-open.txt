@@ -61,9 +61,6 @@ T-12 header
 T-12 json
 
 # Default == and hash
-T-17 libfile
-T-17 generic
-T-17 dev_release
 
 # switch, loops, defer, block exit order
 S-15 libfile
@@ -122,9 +119,6 @@ C-19 generic
 C-19 dev_release
 
 # Operator hooks
-C-20 libfile
-C-20 generic
-C-20 dev_release
 
 # Errors
 E-1 libfile

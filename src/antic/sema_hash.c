@@ -1,10 +1,9 @@
-/* The checker's part of hashing: `x.hash()` on every type. A class and a
-   struct with `operator fn hash` have a function of their
-   own, which the call of a method reaches. Every other type has the
-   default hash, which lowering writes from the type. A value of a type
-   parameter has the hook when its constraints name `hash`. The default
-   `==` of a struct and of a class value lives here as well, since it
-   keeps the rule that two values equal by `eq` hash alike. */
+/* The checker's part of the default `==` and of hashing. `x.hash()` on a
+   type with `operator fn hash` is the call of that function, which the
+   call of a method reaches. A type whose every part has `==` or `hash`
+   has the default of it, by `T-17` of docs/v2-spec.md, which lowering
+   writes from the type. A value of a type parameter has the hook its
+   constraints name. */
 
 #include <stdlib.h>
 #include <string.h>
@@ -13,24 +12,6 @@
 
 static const struct name hash_name = {LANG_HOOK_HASH,
                                       sizeof LANG_HOOK_HASH - 1};
-
-/* Whether `x.hash()` on a value of type t calls a function of t. A class
-   has `hash` from the root. A pointer that cannot be `none` reaches the
-   function of what it points at, as the call of a method does. A `?*T`
-   is a pointer that may be `none`, whose hash is its address. */
-static bool has_own_hash(struct checker *c, struct type *t)
-{
-    if (t->kind == TYPE_POINTER) {
-        if (t->nullable) {
-            return false;
-        }
-        t = t->element;
-    }
-    if (t->kind == TYPE_CLASS) {
-        return true;
-    }
-    return sema_hook(c, t, LANG_HOOK_HASH) != NULL;
-}
 
 /* The checked call of the function of type t that hashes a value of it
    inside the value x.hash() hashes. The receiver stands for that value
@@ -61,19 +42,6 @@ static struct expr *nested_call(struct checker *c, struct pos pos,
     return call;
 }
 
-/* Whether the list calls of count checked calls holds one for type t. */
-static bool listed(struct expr **calls, size_t count, const struct type *t)
-{
-    size_t i;
-
-    for (i = 0; i < count; i++) {
-        if (types_hash_call_type(calls[i]) == t) {
-            return true;
-        }
-    }
-    return false;
-}
-
 /* Append call to the list *calls of *count. */
 static void append(struct checker *c, struct expr ***calls, size_t *count,
                    struct expr *call)
@@ -88,64 +56,37 @@ static void append(struct checker *c, struct expr ***calls, size_t *count,
     *calls = grown;
 }
 
-/* Add the call of the function of t to e, once per type. An `operator
-   fn hash` of another form than `operator fn hash(x: T) -> u64` has its
-   message on the declaration, and the call the default hash would make
-   gets none of its own, by T109 of docs/audit/tests-findings.md. */
-static void add_call(struct checker *c, struct expr *e, struct type *t)
-{
-    const struct symbol *hook = sema_hook(c, t, LANG_HOOK_HASH);
-    const struct type *sig = hook != NULL ? hook->type : NULL;
-    struct expr *call;
-
-    if (sig != NULL && sig->kind == TYPE_FN &&
-        (sig->may_fail || sig->param_count != 1 ||
-         sig->result->kind != TYPE_U64)) {
-        return;
-    }
-    if (listed(e->as.call.hash_calls, e->as.call.hash_count, t)) {
-        return;
-    }
-    call = nested_call(c, e->pos, t);
-    if (call != NULL) {
-        append(c, &e->as.call.hash_calls, &e->as.call.hash_count, call);
-    }
-}
-
 /* Walk the value of type t that the default hash of the call e reaches.
-   Give e the call of every function of a struct inside it.
-   A class value calls the `hash` of its chain, which lowering finds in
-   its members. A pointer is hashed by its address and reaches
-   nothing. A slice part hashes as its view, its address and its length,
-   and reaches nothing either, by T423 of docs/audit/tests-findings.md:
-   the slice that is the value hashed, and an `own` slice of a class, are
-   walked through their elements by the callers. A value of a type
-   parameter needs the hook. walked holds the structs and the tuples
-   walked for e, whose calls e holds already. */
+   Give e the call of the `operator fn hash` of every type inside it, once
+   per type. One of another signature has its message on the declaration,
+   and the call the default hash would make gets none of its own, by T109
+   of docs/audit/tests-findings.md. A pointer hashes by its address and
+   reaches nothing. walked holds the structs and the tuples walked for e,
+   whose calls e holds already. */
 static void walk(struct checker *c, struct expr *e, struct type *t,
                  struct ptr_set *walked)
 {
+    const struct item *hook = sema_operator_item(t, LANG_HOOK_HASH);
+    struct expr *call;
     size_t i;
 
+    if (hook != NULL) {
+        if (sema_hook_well_formed(hook) &&
+            types_hook_call(e->as.call.hash_calls, e->as.call.hash_count,
+                            t) == NULL &&
+            (call = nested_call(c, e->pos, t)) != NULL) {
+            append(c, &e->as.call.hash_calls, &e->as.call.hash_count, call);
+        }
+        return;
+    }
     switch (t->kind) {
-    case TYPE_PARAM:
-        sema_param_hash(c, e, t);
-        return;
     case TYPE_ARRAY:
-        walk(c, e, t->element, walked);
-        return;
     case TYPE_OPTIONAL:
         walk(c, e, t->element, walked);
         return;
     case TYPE_STRUCT:
     case TYPE_TUPLE:
-        if (t->kind == TYPE_STRUCT && sema_hook(c, t, LANG_HOOK_HASH) != NULL) {
-            add_call(c, e, t);
-            return;
-        }
-        /* A union has no field that holds its value, so its default
-           hash reads its bytes. */
-        if (t->is_union || !ptr_set_add(walked, t)) {
+        if (!ptr_set_add(walked, t)) {
             return;
         }
         for (i = 0; i < t->field_count; i++) {
@@ -162,7 +103,7 @@ static void walk(struct checker *c, struct expr *e, struct type *t,
 bool sema_hash_call(struct checker *c, struct expr *e, struct type *t,
                     struct type **result)
 {
-    struct type *hashed = t;
+    struct ptr_set walked;
 
     if (t->kind == TYPE_PARAM) {
         /* Without the hook, an interface of the constraints that
@@ -179,25 +120,28 @@ bool sema_hash_call(struct checker *c, struct expr *e, struct type *t,
         *result = e->type;
         return true;
     }
-    if (has_own_hash(c, t)) {
+    /* DESIGN: `p.hash()` on a pointer calls the `hash` of what it points
+       at, as the call of any function does. A pointer to a type without
+       one hashes by its address, by `T-17` of docs/v2-spec.md. */
+    if (sema_hook(t, LANG_HOOK_HASH) != NULL) {
         return false;
     }
-    if (t->kind == TYPE_POINTER && !t->nullable &&
-        types_has_fields(t->element)) {
-        hashed = t->element;
+    if (!sema_meets_hook(c, t, LANG_HOOK_HASH)) {
+        /* A class or an enum may declare a function of that name. */
+        if (types_has_fields(t) &&
+            sema_find_member(t, &hash_name) != NULL) {
+            return false;
+        }
+        sema_refuse_default(c, e->pos, LANG_HOOK_HASH, t, LANG_HOOK_HASH);
+        *result = sema_builtin(c, TYPE_ERROR);
+        return true;
     }
     e->as.call.hashes = true;
     e->as.call.hash_calls = NULL;
     e->as.call.hash_count = 0;
-    if (hashed->kind != TYPE_POINTER) {
-        /* A slice that is the value hashed takes its elements. */
-        struct type *parts =
-            hashed->kind == TYPE_SLICE ? hashed->element : hashed;
-        struct ptr_set walked;
-        memset(&walked, 0, sizeof walked);
-        walk(c, e, parts, &walked);
-        ptr_set_free(&walked);
-    }
+    memset(&walked, 0, sizeof walked);
+    walk(c, e, t, &walked);
+    ptr_set_free(&walked);
     e->type = sema_builtin(c, TYPE_U64);
     *result = e->type;
     return true;
@@ -219,10 +163,10 @@ bool sema_is_hash_call(const struct expr *e)
    arithmetic, loads and anti_rt_hash_bytes, whose row of the runtime
    functions reads its arguments alone. It has effects, as far as antic
    knows, where a part calls a function: a hook of the program, which
-   the list of the call holds, the `hash` of a class, which a class below
-   may replace, and the hash of a Regex, a function of the runtime of the
-   class any. A part of a type parameter is the hook of each copy, so a
-   generic counts as having effects. The parts follow lower_part_of. */
+   the list of the call holds, and the hash of a Regex, a function of the
+   runtime of the class any. A part of a type parameter is the hook of
+   each copy, so a generic counts as having effects. The parts follow
+   lower_part_of. */
 static bool part_without_effects(const struct type *t);
 
 /* Whether every field of the struct or the tuple t that the hash takes
@@ -243,23 +187,18 @@ static bool fields_without_effects(const struct type *t)
 static bool part_without_effects(const struct type *t)
 {
     switch (t->kind) {
-    case TYPE_CLASS:
     case TYPE_PARAM:
         return false;
     case TYPE_ARRAY:
     case TYPE_OPTIONAL:
         return part_without_effects(t->element);
     case TYPE_STRUCT:
-        if (types_is_regex(t)) {
-            return false;
-        }
-        /* A union hashes its bytes. */
-        return t->is_union || fields_without_effects(t);
+        return !types_is_regex(t) && fields_without_effects(t);
     case TYPE_TUPLE:
         return fields_without_effects(t);
     default:
-        /* A number, a `str`, a pointer, a slice inside a value, which
-           hashes as the view, and a function, which hashes by its code. */
+        /* A number, a `str`, a pointer and a function, which hashes by
+           its code. */
         return true;
     }
 }
@@ -273,22 +212,7 @@ bool sema_hash_without_effects(const struct expr *e)
         return false;
     }
     t = e->as.call.callee->as.field.base->type;
-    if (t == NULL) {
-        return false;
-    }
-    /* A pointer hashes as its address, and a `*T` of a type with fields
-       as what it points at, as lower_hash reads it. */
-    if (t->kind == TYPE_POINTER) {
-        if (t->nullable || !types_has_fields(t->element)) {
-            return true;
-        }
-        t = t->element;
-    }
-    /* A slice that is the value hashed takes its elements. */
-    if (t->kind == TYPE_SLICE) {
-        t = t->element;
-    }
-    return part_without_effects(t);
+    return t != NULL && part_without_effects(t);
 }
 
 /* The default `==` */
@@ -311,42 +235,36 @@ static struct expr *nested_eq(struct checker *c, struct pos pos,
     return e;
 }
 
+/* Walk the parts of type t that the default `==` e compares. Give e the
+   call of the `operator fn eq` of every type inside it, once per type. A
+   part without one is walked inside, and a part of a type parameter is
+   read again in each copy. walked holds the structs and the tuples walked
+   for e. */
 static void walk_eq(struct checker *c, struct expr *e, struct type *t,
-                    struct ptr_set *walked);
-
-/* Walk each part of the struct or tuple t with walk_eq, once for e.
-   walked holds the types walked for e. */
-static void walk_parts(struct checker *c, struct expr *e, struct type *t,
-                       struct ptr_set *walked)
+                    struct ptr_set *walked)
 {
+    struct expr *call;
     size_t i;
 
-    if (!ptr_set_add(walked, t)) {
+    if (sema_operator_item(t, LANG_HOOK_EQ) != NULL) {
+        if (types_hook_call(e->as.binary.eq_calls, e->as.binary.eq_count,
+                            t) == NULL &&
+            (call = nested_eq(c, e->pos, t)) != NULL) {
+            append(c, &e->as.binary.eq_calls, &e->as.binary.eq_count, call);
+        }
         return;
     }
-    for (i = 0; i < t->field_count; i++) {
-        if (!types_field_is_unit_break(&t->fields[i])) {
-            walk_eq(c, e, t->fields[i].type, walked);
-        }
-    }
-}
-
-/* Walk what the default `==` of a value of type t compares. That is the
-   parts of a struct or a tuple.
-   It is also the value a `?T` holds and the elements of an array. A class
-   value calls the `equals` of its chain, which lowering finds in its
-   members. */
-static void walk_inside(struct checker *c, struct expr *e, struct type *t,
-                        struct ptr_set *walked)
-{
     switch (t->kind) {
     case TYPE_STRUCT:
-        if (!t->is_union) {
-            walk_parts(c, e, t, walked);
-        }
-        return;
     case TYPE_TUPLE:
-        walk_parts(c, e, t, walked);
+        if (!ptr_set_add(walked, t)) {
+            return;
+        }
+        for (i = 0; i < t->field_count; i++) {
+            if (!types_field_is_unit_break(&t->fields[i])) {
+                walk_eq(c, e, t->fields[i].type, walked);
+            }
+        }
         return;
     case TYPE_OPTIONAL:
     case TYPE_ARRAY:
@@ -357,246 +275,152 @@ static void walk_inside(struct checker *c, struct expr *e, struct type *t,
     }
 }
 
-/* Give the default `==` e the call of the `operator fn eq` of a part of
-   type t, once per type. A part without one is walked inside. A part of
-   a type parameter is read again in each copy. */
-static void walk_eq(struct checker *c, struct expr *e, struct type *t,
-                    struct ptr_set *walked)
-{
-    struct expr *call;
-
-    if ((t->kind == TYPE_STRUCT || t->kind == TYPE_CLASS) &&
-        sema_operator_symbol(c, t, LANG_HOOK_EQ) != NULL) {
-        if (listed(e->as.binary.eq_calls, e->as.binary.eq_count, t)) {
-            return;
-        }
-        call = nested_eq(c, e->pos, t);
-        if (call != NULL) {
-            append(c, &e->as.binary.eq_calls, &e->as.binary.eq_count, call);
-        }
-        return;
-    }
-    walk_inside(c, e, t, walked);
-}
-
-/* Whether a part of type t of a struct or a tuple has `==`. A
-   slice part has it and compares as the view it is, by its address and
-   its length. An array part has it when its elements have it, and
-   compares element by element. */
-static bool part_has_eq(struct checker *c, struct type *t)
-{
-    if (t->kind == TYPE_ARRAY) {
-        return part_has_eq(c, t->element);
-    }
-    return t->kind == TYPE_SLICE || sema_meets_hook(c, t, LANG_HOOK_EQ);
-}
-
-const struct struct_field *sema_eq_gap(struct checker *c, struct type *t)
+const struct struct_field *sema_default_gap(struct checker *c,
+                                            const struct type *t,
+                                            const char *hook)
 {
     size_t i;
 
     for (i = 0; i < t->field_count; i++) {
         const struct struct_field *f = &t->fields[i];
-        if (types_field_is_unit_break(f)) {
-            continue;
-        }
-        if (!part_has_eq(c, f->type)) {
+        if (!types_field_is_unit_break(f) &&
+            !sema_meets_hook(c, f->type, hook)) {
             return f;
         }
     }
     return NULL;
 }
 
-/* Whether a class of the chain of t below the root declares the function
-   name. */
-static bool declares(const struct type *t, const char *name)
-{
-    size_t i;
-
-    for (; t != NULL && t->base != NULL; t = t->base) {
-        for (i = 0; i < t->member_count; i++) {
-            if (t->members[i]->kind == ITEM_FN &&
-                sema_name_is(&t->members[i]->name, name)) {
-                return true;
-            }
-        }
-    }
-    return false;
-}
-
-const struct struct_field *sema_class_gap(struct type *t)
-{
-    size_t i;
-
-    if (declares(t, "equals")) {
-        return NULL;
-    }
-    for (; t != NULL; t = t->base) {
-        for (i = 0; i < t->field_count; i++) {
-            const struct struct_field *f = &t->fields[i];
-            /* An `own` pointer compares what it points at, and an `own`
-               slice its elements one by one, by T425 of
-               docs/audit/tests-findings.md. A class there compares
-               through its own `equals`. */
-            struct type *part = f->owned &&
-                                        (f->type->kind == TYPE_POINTER ||
-                                         f->type->kind == TYPE_SLICE) &&
-                                        f->type->element->kind != TYPE_CLASS
-                                    ? f->type->element
-                                    : f->type;
-            if (f->form == FIELD_PLAIN &&
-                types_holds_union(part)) {
-                return f;
-            }
-        }
-    }
-    return NULL;
-}
-
-/* DESIGN: a struct and a class get a default `==` and no default `<`,
-   since what order means is the type's own choice. The default of a
-   class value is the `equals` of its class, which the class replaces
-   with `concrete fn equals`. That of a struct compares its fields in
-   order, each with its own `==`, so it keeps the rule that values equal
-   by `eq` hash alike wherever each field keeps it. A union holds one
-   field and says not which, and a Match holds slices of a searched text,
-   so neither has the default. A class that holds a union or a Match in
-   place has none either, since the `equals` of `Object` walks every
-   other field as this default does. A tuple and a `?T` have it when
-   every part has `==`: a tuple part by part, a `?T` by its flag and then
-   the value it holds. An array compares element by element through every
-   level of it, alone as well as as a part. */
-static bool default_eq(struct checker *c, struct type *t)
+/* DESIGN: a struct, a tuple, an array and a `?T` get the default of hook,
+   `eq` or `hash`, when every part has it, by `T-17` of docs/v2-spec.md. A
+   union holds one field and says not which, and a Match holds slices of a
+   searched text, so neither has a default. A class has none either, by
+   `C-21`. A struct that gives `eq` and no `hash` gets no default hash,
+   since its `==` may find two values equal whose parts hash apart. */
+static bool has_default(struct checker *c, struct type *t, const char *hook)
 {
     switch (t->kind) {
-    case TYPE_CLASS:
-        return sema_class_gap(t) == NULL;
     case TYPE_STRUCT:
         return !t->is_union && !types_is_match(t) &&
-               sema_eq_gap(c, t) == NULL;
+               (strcmp(hook, LANG_HOOK_HASH) != 0 ||
+                sema_operator_item(t, LANG_HOOK_EQ) == NULL) &&
+               sema_default_gap(c, t, hook) == NULL;
     case TYPE_TUPLE:
-        return sema_eq_gap(c, t) == NULL;
+        return sema_default_gap(c, t, hook) == NULL;
     case TYPE_OPTIONAL:
-        return sema_meets_hook(c, t->element, LANG_HOOK_EQ);
     case TYPE_ARRAY:
-        return part_has_eq(c, t->element);
+        return sema_meets_hook(c, t->element, hook);
     default:
         return false;
     }
 }
 
-/* The types whose default `==` one question answered, yes or no. A
-   part of a type asks again through sema_meets_hook, and a type that
-   holds another twice is answered once. */
-struct eq_answers {
+/* The types whose default one question answered, yes or no. A part of a
+   type asks again through sema_meets_hook, and a type that holds another
+   twice is answered once. */
+struct default_answers {
     struct ptr_set yes;
     struct ptr_set no;
 };
 
-bool sema_default_eq(struct checker *c, struct type *t)
+bool sema_has_default(struct checker *c, struct type *t, const char *hook)
 {
-    struct eq_answers answers;
-    bool eq;
+    struct default_answers **asked =
+        &c->default_answers[strcmp(hook, LANG_HOOK_HASH) == 0];
+    struct default_answers answers;
+    bool has;
 
-    if (c->eq_answers != NULL) {
-        if (ptr_set_has(&c->eq_answers->yes, t)) {
+    if (*asked != NULL) {
+        if (ptr_set_has(&(*asked)->yes, t)) {
             return true;
         }
-        if (ptr_set_has(&c->eq_answers->no, t)) {
+        if (ptr_set_has(&(*asked)->no, t)) {
             return false;
         }
-        eq = default_eq(c, t);
-        ptr_set_add(eq ? &c->eq_answers->yes : &c->eq_answers->no, t);
-        return eq;
+        has = has_default(c, t, hook);
+        ptr_set_add(has ? &(*asked)->yes : &(*asked)->no, t);
+        return has;
     }
     memset(&answers, 0, sizeof answers);
-    c->eq_answers = &answers;
-    eq = default_eq(c, t);
-    c->eq_answers = NULL;
+    *asked = &answers;
+    has = has_default(c, t, hook);
+    *asked = NULL;
     ptr_set_free(&answers.yes);
     ptr_set_free(&answers.no);
-    return eq;
+    return has;
+}
+
+/* The type parameter inside t whose constraints leave t without the
+   default of hook, or NULL where another part does. */
+static const struct type *open_part(struct checker *c, const struct type *t,
+                                    const char *hook)
+{
+    const struct struct_field *gap;
+
+    for (;;) {
+        switch (t->kind) {
+        case TYPE_PARAM:
+            return t;
+        case TYPE_ARRAY:
+        case TYPE_OPTIONAL:
+            t = t->element;
+            break;
+        case TYPE_STRUCT:
+        case TYPE_TUPLE:
+            gap = t->is_union || types_is_match(t)
+                      ? NULL
+                      : sema_default_gap(c, t, hook);
+            if (gap == NULL) {
+                return NULL;
+            }
+            t = gap->type;
+            break;
+        default:
+            return NULL;
+        }
+    }
+}
+
+void sema_refuse_default(struct checker *c, struct pos pos, const char *form,
+                         const struct type *t, const char *hook)
+{
+    const struct struct_field *gap =
+        t->kind == TYPE_STRUCT && !t->is_union ? sema_default_gap(c, t, hook)
+                                               : NULL;
+    const struct type *open = open_part(c, t, hook);
+
+    if (open != NULL) {
+        sema_param_lacks(c, pos, form, open, hook);
+    } else if (t->kind == TYPE_STRUCT && strcmp(hook, LANG_HOOK_HASH) == 0 &&
+        sema_operator_item(t, LANG_HOOK_EQ) != NULL) {
+        sema_error_at(c, pos, "`%s` is not defined on `%s`, which gives "
+                      "`operator fn eq` and no `operator fn hash`", form,
+                      sema_tn(t));
+    } else if (t->kind == TYPE_CLASS) {
+        sema_error_at(c, pos, "`%s` is not defined on the class `%s`, which "
+                      "gives no `operator fn %s`", form, sema_tn(t), hook);
+    } else if (gap != NULL) {
+        sema_error_at(c, pos, "`%s` is not defined on `%s`, whose field "
+                      "`%.*s` has no `%s`", form, sema_tn(t),
+                      (int)gap->name.length, gap->name.text, hook);
+    } else {
+        sema_error_at(c, pos, "`%s` is not defined on `%s`", form,
+                      sema_tn(t));
+    }
 }
 
 bool sema_equals(struct checker *c, struct expr *e, struct type *t)
 {
     struct ptr_set walked;
 
-    if (!sema_default_eq(c, t)) {
+    if (!sema_has_default(c, t, LANG_HOOK_EQ)) {
         return false;
     }
     e->as.binary.equals = true;
     e->as.binary.eq_calls = NULL;
     e->as.binary.eq_count = 0;
     memset(&walked, 0, sizeof walked);
-    walk_inside(c, e, t, &walked);
+    walk_eq(c, e, t, &walked);
     ptr_set_free(&walked);
     return true;
-}
-
-/* DESIGN: the compiler writes the default `equals` and `hash` of each
-   class as code, as it writes the default `==` of a struct. The checker
-   gives the class a checked `==` and a checked `x.hash()`. Their lists
-   hold the call of each operator the fields reach, and lowering writes
-   both functions from the type with them. An
-   `own` slice reaches the calls of its elements, which it compares one by
-   one, and an `own` pointer those of what it points at. */
-void sema_class_defaults(struct checker *c, struct item *it)
-{
-    struct type *t;
-    struct type *up;
-    size_t i;
-
-    if (it->kind != ITEM_CLASS || it->is_abstract ||
-        it->type_param_count > 0 || it->symbol == NULL ||
-        it->symbol->type == NULL || it->symbol->type->kind != TYPE_CLASS) {
-        return;
-    }
-    t = it->symbol->type;
-    if (!declares(t, "equals")) {
-        struct expr *e = sema_new_node(c, EXPR_BINARY, it->pos);
-        struct ptr_set walked;
-        memset(&walked, 0, sizeof walked);
-        e->as.binary.op = TOKEN_EQ;
-        e->as.binary.equals = true;
-        for (up = t; up != NULL; up = up->base) {
-            for (i = 0; i < up->field_count; i++) {
-                const struct struct_field *f = &up->fields[i];
-                if (f->form != FIELD_PLAIN) {
-                    continue;
-                }
-                walk_eq(c, e,
-                        f->owned && (f->type->kind == TYPE_SLICE ||
-                                     f->type->kind == TYPE_POINTER)
-                            ? f->type->element
-                            : f->type,
-                        &walked);
-            }
-        }
-        ptr_set_free(&walked);
-        it->default_eq = e;
-        it->operator_eq = sema_class_eq_operator(c, t, it->pos);
-    }
-    if (!declares(t, "hash")) {
-        struct expr *e = sema_new_node(c, EXPR_CALL, it->pos);
-        struct ptr_set walked;
-        memset(&walked, 0, sizeof walked);
-        e->as.call.hashes = true;
-        for (up = t; up != NULL; up = up->base) {
-            for (i = 0; i < up->field_count; i++) {
-                const struct struct_field *f = &up->fields[i];
-                if (f->form == FIELD_PLAIN) {
-                    walk(c, e,
-                         f->owned && (f->type->kind == TYPE_SLICE ||
-                                      f->type->kind == TYPE_POINTER)
-                             ? f->type->element
-                             : f->type,
-                         &walked);
-                }
-            }
-        }
-        ptr_set_free(&walked);
-        it->default_hash = e;
-        it->operator_hash = sema_class_hash_operator(c, t, it->pos);
-    }
 }

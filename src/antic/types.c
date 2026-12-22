@@ -1031,48 +1031,6 @@ bool types_is_byte_match(const struct type *t)
     return lang_item(t, TYPE_STRUCT, LANG_BYTE_MATCH);
 }
 
-/* types_holds_union. answered holds the structs and the tuples met in
-   this walk, none of which holds a union. */
-static bool union_in(const struct type *t, struct ptr_set *answered)
-{
-    size_t i;
-
-    while (t->kind == TYPE_ARRAY || t->kind == TYPE_OPTIONAL) {
-        t = t->element;
-    }
-    /* A tuple holds its parts in place as a struct does, by T105 of
-       docs/audit/tests-findings.md. */
-    if ((t->kind == TYPE_STRUCT ||
-         t->kind == TYPE_TUPLE) &&
-        !ptr_set_add(answered, t)) {
-        return false;
-    }
-    if (t->kind != TYPE_STRUCT && t->kind != TYPE_TUPLE) {
-        return false;
-    }
-    if (t->is_union || types_is_match(t)) {
-        return true;
-    }
-    for (i = 0; i < t->field_count; i++) {
-        if (!types_field_is_unit_break(&t->fields[i]) &&
-            union_in(t->fields[i].type, answered)) {
-            return true;
-        }
-    }
-    return false;
-}
-
-bool types_holds_union(const struct type *t)
-{
-    struct ptr_set answered;
-    bool holds;
-
-    memset(&answered, 0, sizeof answered);
-    holds = union_in(t, &answered);
-    ptr_set_free(&answered);
-    return holds;
-}
-
 struct type *types_match_plain(struct types *types, struct type *t)
 {
     if (types_is_maybe_match(t)) {
@@ -1889,7 +1847,8 @@ bool types_holds_class(const struct type *t)
     return holds;
 }
 
-const struct type *types_hash_call_type(const struct expr *call)
+/* The type of the value whose hook the checked call names, or NULL. */
+static const struct type *hook_call_type(const struct expr *call)
 {
     const struct expr *callee = call->as.call.callee;
     const struct type *first;
@@ -1900,6 +1859,22 @@ const struct type *types_hash_call_type(const struct expr *call)
     }
     first = callee->type->params[0];
     return first->kind == TYPE_POINTER ? first->element : first;
+}
+
+const struct expr *types_hook_call(struct expr *const *calls, size_t count,
+                                   const struct type *t)
+{
+    size_t i;
+
+    /* The hook of a class may stand in a base of it. */
+    for (; t != NULL; t = level_above(t)) {
+        for (i = 0; i < count; i++) {
+            if (hook_call_type(calls[i]) == t) {
+                return calls[i];
+            }
+        }
+    }
+    return NULL;
 }
 
 bool types_field_is_unit_break(const struct struct_field *f)

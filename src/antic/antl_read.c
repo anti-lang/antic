@@ -276,9 +276,6 @@ static void check_nesting(struct reader *r, uint32_t count)
     }
 }
 
-/* The number of hooks a type parameter can meet, one bit each. */
-enum { HOOK_BITS = 20 };
-
 /* The constraints as written of a parameter. */
 static struct constraint_ref *read_constraint_refs(struct reader *r,
                                                    size_t *count)
@@ -351,7 +348,9 @@ static struct type *read_param_type(struct reader *r, uint32_t at,
         return NULL;
     }
     t->hooks = antl_get_u32(r);
-    if ((t->hooks & ~TYPE_PARAM_FLOAT) >> HOOK_BITS != 0) {
+    /* One bit stands for each hook a type parameter can meet, below the bit
+       of TYPE_PARAM_FLOAT. */
+    if ((t->hooks & ~TYPE_PARAM_FLOAT) >> TYPE_PARAM_FLOAT_BIT != 0) {
         antl_damaged(r);
     }
     n = antl_get_count(r, 4);
@@ -706,11 +705,13 @@ static void read_members(struct reader *r, struct field_refs *s)
             antl_damaged(r);
         }
         /* DESIGN: a function of a struct or an enum body is plain. It
-           fills no table, so it has no contract and no qualifier, and
-           the operators of a struct stay free functions of its module.
-           It is `pub` or private, by `C-4`. */
+           fills no table, so it has no contract and no qualifier. A
+           struct has the hooks of `C-20` of docs/v2-spec.md, and an enum
+           has none. It is `pub` or private, by `C-4`. */
         if (s->s->kind != TYPE_CLASS &&
-            (marks != (marks & 32) || m->qualifier.length > 0 ||
+            ((marks & 15) != 0 ||
+             (m->is_operator && s->s->kind != TYPE_STRUCT) ||
+             m->qualifier.length > 0 ||
              (m->vis != VIS_PUB && m->vis != VIS_PRIVATE))) {
             antl_damaged(r);
         }
@@ -1321,9 +1322,7 @@ void antl_read_items(struct reader *r)
             /* A generic function is linked to its declaration once the
                section of the generics is read. */
             generic = (marks >> 3 & 1) != 0;
-            sym->is_operator = (marks >> 4 & 1) != 0;
-            if (marks > 31 ||
-                ((generic || sym->is_operator) && kind != SYMBOL_FN)) {
+            if (marks > 15 || (generic && kind != SYMBOL_FN)) {
                 antl_damaged(r);
             }
         }

@@ -1,0 +1,20 @@
+//! `p * 3` on a struct whose `operator fn mul` names a type that is not there.
+//! The declaration is the mistake and gets the one message, and the operator
+//! gives none.
+
+struct Pair
+{
+	v: int,
+
+	operator fn mul(self, k: Missing) -> Pair
+	{
+		return *self;
+	}
+}
+
+fn main() -> int
+{
+	let p = Pair { v: 2 };
+	let q = p * 3;
+	return q.v;
+}

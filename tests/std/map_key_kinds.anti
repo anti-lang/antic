@@ -17,16 +17,11 @@ fn show(s: str)
 	free(s.ptr);
 }
 
-/// A point, which has `==` and no `lt`, as a key.
+/// A point, which has the default `==` and hash and no `lt`, as a key.
 struct Point
 {
 	x: int,
 	y: int,
-}
-
-operator fn eq(a: Point, b: Point) -> bool
-{
-	return a.x == b.x && a.y == b.y;
 }
 
 fn main() -> int

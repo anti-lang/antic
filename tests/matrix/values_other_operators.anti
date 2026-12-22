@@ -8,8 +8,8 @@ extern fn printf(format: ?*byte, ...) -> c.int;
 
 // `==` and `!=` on the kinds of value that are no numbers, and `<` to `>=` on
 // the ones that have an order. A struct, a packed struct, a tuple, a fixed
-// array and a class compare part by part. A pointer and a function
-// value compare by identity. A `char` orders by its code point and a `str` by
+// array compare part by part. A pointer, a function value and a class compare
+// by identity. A `char` orders by its code point and a `str` by
 // its bytes. A struct with `operator fn lt` takes `>`, `<=` and `>=` from it.
 
 struct Pt
@@ -40,11 +40,11 @@ struct Version
 {
 	major: int,
 	minor: int,
-}
 
-operator fn lt(a: Version, b: Version) -> bool
-{
-	return a.major < b.major || (a.major == b.major && a.minor < b.minor);
+	operator fn lt(self, b: Version) -> bool
+	{
+		return self.major < b.major || (self.major == b.major && self.minor < b.minor);
+	}
 }
 
 fn up(n: int) -> int

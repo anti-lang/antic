@@ -1,14 +1,14 @@
-//! R129 of "Rules of 2026-10-13": `export` before an `operator fn` is refused,
-//! since C has no operators.
+//! R129 of "Rules of 2026-10-13": `export` before an `operator fn` of an
+//! exported class is refused, since C has no operators.
 
-export struct Rect
+export class Rect
 {
-	w: int,
-}
+	pub w: int = 0,
 
-export operator fn eq(a: Rect, b: Rect) -> bool
-{
-	return a.w == b.w;
+	export operator fn eq(self, b: *Rect) -> bool
+	{
+		return self.w == b.w;
+	}
 }
 
 fn main() -> int

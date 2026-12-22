@@ -1,27 +1,6 @@
 //! Calls of generics whose arguments leave a type parameter unbound, one per
-//! line. An operator of a module and an operator of a class take an `int` where
-//! `[2]T` stands. A call walks a tuple that names one copy twice, and a generic
-//! struct of a type parameter, before the argument that misses its shape.
-
-struct Box
-{
-	n: int,
-}
-
-operator fn add<T>(a: Box, b: [2]T) -> Box
-{
-	return a;
-}
-
-class Vec<T: add>
-{
-	pub x: T,
-
-	operator fn add<U>(self, other: [2]U) -> Vec<T>
-	{
-		return Vec<T> { x: self.x };
-	}
-}
+//! line. A call walks a tuple that names one copy twice, and a generic struct
+//! of a type parameter, before the argument that misses its shape.
 
 struct Pair<A, B>
 {
@@ -46,11 +25,6 @@ fn choose<T, U>(c: Holder<U>, cells: [2]T) -> int
 
 fn main() -> int
 {
-	let k = 5;
-	let b = Box { n: 1 };
-	let c = b + k;
-	let v = Vec<int> { x: 3 };
-	let w = v + k;
 	let p = Pair<int, int> { a: 1, b: 2 };
 	let x = pick((p, p, 1), 5);
 	let s = Holder<int> { r: 1 };

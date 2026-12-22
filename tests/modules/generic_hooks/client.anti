@@ -1,6 +1,10 @@
-//! A program that uses the operator hooks of a generic class of another module
-//! through `==`, `<`, `+`, `[ ]` and `for`, written in the class and as
-//! functions of its module.
+//! [C-20] [T-17] A program that uses the operator hooks of the generic classes
+//! and structs of another module through `==`, `<`, `+`, `-`, `[ ]` and `for`,
+//! the default `==` and `hash` of a generic struct and the identity of a
+//! generic class.
+
+// done: C-20 libfile generic dev_release
+// done: T-17 libfile generic dev_release
 
 import anti.c;
 import com.example.row;
@@ -14,16 +18,13 @@ fn main() -> int
 	let c = row.Row<int> { items: [1, 2, 3] };
 	printf("eq %d %d\n".ptr, (a == c) as c.int, (a == b) as c.int);
 	printf("lt %d %d\n".ptr, (a < b) as c.int, (b < a) as c.int);
-	let s = a + b;
-	printf("add %d %d %d\n".ptr, s[0] as c.int, s[1] as c.int,
-		s[2] as c.int);
 	let total = 0;
-	for x in s {
+	for x in b {
 		total += x;
 	}
 	printf("for %d\n".ptr, total as c.int);
 	let f = row.Row<f64> { items: [0.5, 1.5, 2.5] };
-	let g = f + f;
+	let g = row.Row<f64> { items: [1.0, 3.0, 5.0] };
 	printf("f64 %d %d\n".ptr, (g == g) as c.int, (f < g) as c.int);
 	let l = row.List<int> { items: [3, 4] };
 	let m = row.List<int> { items: [3, 5] };
@@ -35,7 +36,21 @@ fn main() -> int
 		sum += *x;
 	}
 	printf("list for %d\n".ptr, sum as c.int);
-	let n = l + m;
-	printf("list add %d %d\n".ptr, n.items[0] as c.int, n.items[1] as c.int);
+	let v = row.Sum<int> { a: 1, b: 2 };
+	let w = row.Sum<int> { a: 2, b: 1 };
+	let vw = v + w - -v;
+	printf("sum %d %d\n".ptr, vw.a as c.int, vw.b as c.int);
+	printf("sum hooks %d %d %d %d\n".ptr, (v == w) as c.int, (v < vw) as c.int, (v >= vw) as c.int,
+		(v.hash() == w.hash()) as c.int);
+	let r = row.Sum<f64> { a: 0.5, b: 0.25 };
+	printf("sum f64 %d %d\n".ptr, ((r + r).a == 1.0) as c.int, (r == r + r) as c.int);
+	let held = row.Pair<row.Sum<int>> { first: v, second: "x" };
+	let other = row.Pair<row.Sum<int>> { first: w, second: "x" };
+	let third = row.Pair<row.Sum<int>> { first: w, second: "y" };
+	printf("default %d %d %d\n".ptr, (held == other) as c.int, (held == third) as c.int,
+		(held.hash() == other.hash()) as c.int);
+	let y = row.Slot<int> { v: 1 };
+	let z = row.Slot<int> { v: 1 };
+	printf("identity %d %d\n".ptr, (y == y) as c.int, (y == z) as c.int);
 	return 0;
 }

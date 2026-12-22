@@ -115,35 +115,35 @@ pub struct Vec
 {
 	x: int,
 	y: int,
+
+	pub operator fn add(self, b: Vec) -> Vec
+	{
+		return Vec { x: self.x + b.x, y: self.y + b.y };
+	}
+
+	pub operator fn neg(self) -> Vec
+	{
+		return Vec { x: 0 - self.x, y: 0 - self.y };
+	}
+
+	pub operator fn lt(self, b: Vec) -> bool
+	{
+		return self.x + self.y < b.x + b.y;
+	}
 }
 
-pub operator fn add(a: Vec, b: Vec) -> Vec
+pub struct Money
 {
-	return Vec { x: a.x + b.x, y: a.y + b.y };
-}
-
-pub operator fn neg(a: Vec) -> Vec
-{
-	return Vec { x: 0 - a.x, y: 0 - a.y };
-}
-
-pub operator fn lt(a: Vec, b: Vec) -> bool
-{
-	return a.x + a.y < b.x + b.y;
-}
-
-pub class Money
-{
-	pub cents: int = 0,
+	cents: int,
 
 	operator fn add(self, other: Money) -> Money
 	{
 		return Money { cents: self.cents + other.cents };
 	}
 
-	operator fn mul(self, times: int) -> Money
+	operator fn mul(self, times: Money) -> Money
 	{
-		return Money { cents: self.cents * times };
+		return Money { cents: self.cents * times.cents };
 	}
 
 	operator fn eq(self, other: Money) -> bool
@@ -161,6 +161,11 @@ pub class Plain
 {
 	pub a: int = 0,
 	pub b: int = 0,
+
+	operator fn eq(self, o: *Plain) -> bool
+	{
+		return self.a == o.a && self.b == o.b;
+	}
 }
 
 pub fn larger<T: lt>(own a: T, own b: T) -> T
@@ -500,15 +505,14 @@ pub fn generic_statics<T>(k: int, extra: T) -> int
 	return acc;
 }
 
-/// Holds an `operator fn` of a struct at module level and of a class in its
-/// body, the comparisons that `eq` and `lt` give, the default `==` of a struct
-/// and of a class value, and `hash`.
+/// Holds an `operator fn` of a struct and of a class, the comparisons that `eq`
+/// and `lt` give, and the default `hash` of a struct.
 pub fn lib_operators(k: int) -> int
 {
 	let acc = 0;
 	let vec = Vec { x: k, y: 1 } + Vec { x: 1, y: k };
 	let back = -vec;
-	let twice = 2;
+	let twice = Money { cents: 2 };
 	let m = Money { cents: k } + Money { cents: 5 } * twice;
 	acc += vec.x + m.cents - back.y;
 	let above = vec > back;
@@ -534,7 +538,7 @@ pub fn generic_operators<T>(k: int, extra: T) -> int
 	let acc = size_of(T) as int * 10000000;
 	let vec = Vec { x: k, y: 1 } + Vec { x: 1, y: k };
 	let back = -vec;
-	let twice = 2;
+	let twice = Money { cents: 2 };
 	let m = Money { cents: k } + Money { cents: 5 } * twice;
 	acc += vec.x + m.cents - back.y;
 	let above = vec > back;
@@ -612,7 +616,7 @@ fn is_watched(said: str, n: int) -> bool
 	return text.equal(said, wanted.text());
 }
 
-/// Holds `type_name`, `equals` and `hash` of `Object` through a `*Object`,
+/// Holds `type_name` of `Object` and `==` by identity through a `*Object`,
 /// `dup` of a class value, and the field list that the default `serialize`
 /// reads.
 pub fn lib_root(k: int) -> int
@@ -622,9 +626,9 @@ pub fn lib_root(k: int) -> int
 	let second = Watched { n: k };
 	let one: *Object = &first;
 	let two: *Object = &second;
-	let same = one.equals(two) && one.hash() == two.hash();
+	let same = *one == *one && *one != *two;
 	second.n += 1;
-	let differs = !one.equals(two);
+	let differs = first.n != second.n;
 	let named = text.equal(one.type_name(), "Watched");
 	let out = text.Builder.new();
 	one.serialize(&out);
@@ -645,9 +649,9 @@ pub fn generic_root<T>(k: int, extra: T) -> int
 	let second = Watched { n: k };
 	let one: *Object = &first;
 	let two: *Object = &second;
-	let same = one.equals(two) && one.hash() == two.hash();
+	let same = *one == *one && *one != *two;
 	second.n += 1;
-	let differs = !one.equals(two);
+	let differs = first.n != second.n;
 	let named = text.equal(one.type_name(), "Watched");
 	let out = text.Builder.new();
 	one.serialize(&out);

@@ -66,14 +66,14 @@ class Gives
 struct Hashed
 {
 	n: int,
-}
 
-operator fn hash(h: Hashed) -> u64 may fail
-{
-	if h.n < 0 {
-		fail "negative";
+	operator fn hash(self) -> u64 may fail
+	{
+		if self.n < 0 {
+			fail "negative";
+		}
+		return 1;
 	}
-	return 1;
 }
 
 abstract class Shape

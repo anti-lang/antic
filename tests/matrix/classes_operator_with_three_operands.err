@@ -1,1 +1,1 @@
-classes_operator_with_three_operands.anti:9:13: error: `operator fn add` takes one operand beside its own
+classes_operator_with_three_operands.anti:8:14: error: `operator fn add` is written `operator fn add(self, o: V) -> V`

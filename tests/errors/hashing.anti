@@ -1,27 +1,16 @@
-//! The refusals of hashing and of `eq + lt`. `operator fn hash` takes the value
-//! and gives a `u64`, and a class replaces the `hash` of `Object` instead. A
-//! generic hashes a value of `T` only when its constraints give `hash`, and a
-//! tuple that holds one needs it as well. `eq + lt` gives `==` and `<` and
-//! nothing else, and a use needs both.
-
-class Circle
-{
-	pub r: int = 0,
-
-	operator fn hash(self) -> u64
-	{
-		return 1;
-	}
-}
+//! [T-17] [T-18] The refusals of hashing and of `eq + lt`. `operator fn hash`
+//! takes the value and gives a `u64`. A generic hashes a value of `T` only when
+//! its constraints give `hash`, and a tuple that holds one needs it as well.
+//! `eq + lt` gives `==` and `<` and nothing else, and a use needs both.
 
 struct Point
 {
 	x: int,
-}
 
-operator fn hash(p: Point) -> int
-{
-	return p.x;
+	operator fn hash(self) -> int
+	{
+		return self.x;
+	}
 }
 
 fn plain<T>(v: T) -> u64

@@ -1,8 +1,8 @@
-//! Every operator of the table, on a struct through `operator fn` at module
-//! level and on a class through `operator fn` in its body. `!=` is the opposite
-//! of `eq`, `>` swaps the operands of `lt`, and `<=` and `>=` derive from it.
-//! Two structs of one module share the names of their operators, and an
-//! operator is a function that a call names as well.
+//! [C-20] Every operator of the table, on a struct and on a class through an
+//! `operator fn` of its body. `!=` is the opposite of `eq`, `>` swaps the
+//! operands of `lt`, and `<=` and `>=` derive from it. A class takes `eq`, `lt`
+//! and `hash` alone of them. Two structs of one module have the same operators,
+//! and an operator is a function that a call names as well.
 
 import anti.c;
 
@@ -11,165 +11,75 @@ extern fn printf(format: ?*byte, ...) -> c.int;
 struct Bits
 {
 	v: int,
+
+	operator fn add(self, b: Bits) -> Bits
+	{
+		return Bits { v: self.v + b.v };
+	}
+
+	operator fn sub(self, b: Bits) -> Bits
+	{
+		return Bits { v: self.v - b.v };
+	}
+
+	operator fn mul(self, b: Bits) -> Bits
+	{
+		return Bits { v: self.v * b.v };
+	}
+
+	operator fn div(self, b: Bits) -> Bits
+	{
+		return Bits { v: self.v / b.v };
+	}
+
+	operator fn neg(self) -> Bits
+	{
+		return Bits { v: 0 - self.v };
+	}
+
+	operator fn eq(self, b: Bits) -> bool
+	{
+		return self.v == b.v;
+	}
+
+	operator fn lt(self, b: Bits) -> bool
+	{
+		return self.v < b.v;
+	}
 }
 
 struct Other
 {
 	w: int,
-}
 
-operator fn add(a: Bits, b: Bits) -> Bits
-{
-	return Bits { v: a.v + b.v };
-}
+	operator fn add(self, b: Other) -> Other
+	{
+		return Other { w: self.w + b.w + 1000 };
+	}
 
-operator fn sub(a: Bits, b: Bits) -> Bits
-{
-	return Bits { v: a.v - b.v };
-}
-
-operator fn mul(a: Bits, b: Bits) -> Bits
-{
-	return Bits { v: a.v * b.v };
-}
-
-operator fn div(a: Bits, b: Bits) -> Bits
-{
-	return Bits { v: a.v / b.v };
-}
-
-operator fn rem(a: Bits, b: Bits) -> Bits
-{
-	return Bits { v: a.v % b.v };
-}
-
-operator fn neg(a: Bits) -> Bits
-{
-	return Bits { v: 0 - a.v };
-}
-
-operator fn eq(a: Bits, b: Bits) -> bool
-{
-	return a.v == b.v;
-}
-
-operator fn lt(a: Bits, b: Bits) -> bool
-{
-	return a.v < b.v;
-}
-
-operator fn and(a: Bits, b: Bits) -> Bits
-{
-	return Bits { v: a.v & b.v };
-}
-
-operator fn or(a: Bits, b: Bits) -> Bits
-{
-	return Bits { v: a.v | b.v };
-}
-
-operator fn xor(a: Bits, b: Bits) -> Bits
-{
-	return Bits { v: a.v ^ b.v };
-}
-
-operator fn shl(a: Bits, b: Bits) -> Bits
-{
-	return Bits { v: a.v << b.v };
-}
-
-operator fn shr(a: Bits, b: Bits) -> Bits
-{
-	return Bits { v: a.v >> b.v };
-}
-
-operator fn not(a: Bits) -> Bits
-{
-	return Bits { v: ~a.v };
-}
-
-operator fn add(a: Other, b: Other) -> Other
-{
-	return Other { w: a.w + b.w + 1000 };
-}
-
-operator fn eq(a: Other, b: Other) -> bool
-{
-	return a.w % 10 == b.w % 10;
+	operator fn eq(self, b: Other) -> bool
+	{
+		return self.w % 10 == b.w % 10;
+	}
 }
 
 class Num
 {
 	pub v: int = 0,
 
-	operator fn add(self, other: Num) -> Num
+	operator fn hash(self) -> u64
 	{
-		return Num { v: self.v + other.v };
+		return self.v as u64;
 	}
 
-	operator fn sub(self, other: Num) -> Num
-	{
-		return Num { v: self.v - other.v };
-	}
-
-	operator fn mul(self, other: Num) -> Num
-	{
-		return Num { v: self.v * other.v };
-	}
-
-	operator fn div(self, other: Num) -> Num
-	{
-		return Num { v: self.v / other.v };
-	}
-
-	operator fn rem(self, other: Num) -> Num
-	{
-		return Num { v: self.v % other.v };
-	}
-
-	operator fn neg(self) -> Num
-	{
-		return Num { v: 0 - self.v };
-	}
-
-	operator fn eq(self, other: Num) -> bool
+	operator fn eq(self, other: *Num) -> bool
 	{
 		return self.v == other.v;
 	}
 
-	operator fn lt(self, other: Num) -> bool
+	operator fn lt(self, other: *Num) -> bool
 	{
 		return self.v < other.v;
-	}
-
-	operator fn and(self, other: Num) -> Num
-	{
-		return Num { v: self.v & other.v };
-	}
-
-	operator fn or(self, other: Num) -> Num
-	{
-		return Num { v: self.v | other.v };
-	}
-
-	operator fn xor(self, other: Num) -> Num
-	{
-		return Num { v: self.v ^ other.v };
-	}
-
-	operator fn shl(self, other: Num) -> Num
-	{
-		return Num { v: self.v << other.v };
-	}
-
-	operator fn shr(self, other: Num) -> Num
-	{
-		return Num { v: self.v >> other.v };
-	}
-
-	operator fn not(self) -> Num
-	{
-		return Num { v: ~self.v };
 	}
 }
 
@@ -177,22 +87,18 @@ fn main() -> int
 {
 	let a = Bits { v: 12 };
 	let b = Bits { v: 5 };
-	printf("struct + - * / %%: %d %d %d %d %d\n".ptr, (a + b).v as c.int, (a - b).v as c.int, (a * b).v as c.int, (a / b).v as c.int, (a % b).v as c.int);
-	printf("struct & | ^ << >>: %d %d %d %d %d\n".ptr, (a & b).v as c.int, (a | b).v as c.int, (a ^ b).v as c.int, (a << b).v as c.int, (a >> Bits { v: 2 }).v as c.int);
-	printf("struct - ~: %d %d\n".ptr, (-a).v as c.int, (~a).v as c.int);
+	printf("struct + - * /: %d %d %d %d\n".ptr, (a + b).v as c.int, (a - b).v as c.int, (a * b).v as c.int, (a / b).v as c.int);
+	printf("struct -: %d\n".ptr, (-a).v as c.int);
 	printf("struct == != < > <= >=: %d %d %d %d %d %d\n".ptr, (a == b) as c.int, (a != b) as c.int, (a < b) as c.int, (a > b) as c.int, (a <= a) as c.int, (b >= a) as c.int);
 	let o = Other { w: 3 } + Other { w: 4 };
 	printf("another struct of the module: %d %d\n".ptr, o.w as c.int, (o == Other { w: 17 }) as c.int);
-	printf("an operator by its name: %d\n".ptr, add(a, b).v as c.int);
+	printf("an operator as a function of the struct: %d\n".ptr, a.add(b).v as c.int);
 
 	let x = Num { v: 12 };
 	let y = Num { v: 5 };
-	printf("class + - * / %%: %d %d %d %d %d\n".ptr, (x + y).v as c.int, (x - y).v as c.int, (x * y).v as c.int, (x / y).v as c.int, (x % y).v as c.int);
-	printf("class & | ^ << >>: %d %d %d %d %d\n".ptr, (x & y).v as c.int, (x | y).v as c.int, (x ^ y).v as c.int, (x << y).v as c.int, (x >> Num { v: 2 }).v as c.int);
-	printf("class - ~: %d %d\n".ptr, (-x).v as c.int, (~x).v as c.int);
 	printf("class == != < > <= >=: %d %d %d %d %d %d\n".ptr, (x == y) as c.int, (x != y) as c.int, (x < y) as c.int, (x > y) as c.int, (x <= x) as c.int, (y >= x) as c.int);
-	printf("an operator as a function of the class: %d %d\n".ptr, x.add(y).v as c.int, x.lt(y) as c.int);
-	let chained = x + y * y - -y;
+	printf("an operator as a function of the class: %d %d\n".ptr, (x.hash() == 12) as c.int, x.lt(&y) as c.int);
+	let chained = a + b * b - -b;
 	printf("precedence: %d\n".ptr, chained.v as c.int);
 	return 0;
 }

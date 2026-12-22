@@ -1,0 +1,1 @@
+types_constraint_of_an_arithmetic_hook_with_a_bool.anti:10:10: error: `bool` has no `add`, which `sum` needs for `T`

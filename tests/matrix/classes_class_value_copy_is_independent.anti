@@ -31,6 +31,6 @@ fn main() -> int
 	p.move(100);
 	say(f"{a.x} {b.x} {a == b}");
 	b.x = a.x;
-	say(f"{a == b}");
+	say(f"{a.x == b.x}");
 	return 0;
 }

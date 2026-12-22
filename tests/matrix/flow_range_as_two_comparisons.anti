@@ -14,7 +14,7 @@ class Version
 {
 	pub major: int = 0,
 
-	operator fn lt(self, o: Version) -> bool
+	operator fn lt(self, o: *Version) -> bool
 	{
 		return self.major < o.major;
 	}

@@ -1,14 +1,15 @@
-//! `p + p` with `p` a `Box<i8>` and an `operator fn add` of `Box<int>`. The
-//! operator of one copy is no operator of another.
+//! [C-20] An `operator fn add` of `Box<T>` that takes a `Box<int>` is refused,
+//! since `o` has the type of `self`. The sum of two `Box<i8>` gives no second
+//! message.
 
-struct Box<T>
+struct Box<T: add>
 {
 	v: T,
-}
 
-operator fn add(a: Box<int>, b: Box<int>) -> Box<int>
-{
-	return Box<int> { v: a.v + b.v };
+	operator fn add(self, b: Box<int>) -> Box<int>
+	{
+		return b;
+	}
 }
 
 fn main() -> int

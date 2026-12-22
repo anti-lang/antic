@@ -1,0 +1,14 @@
+exit 0
+function 1 0 0 1
+method 1 0 0 1
+*self 1 0
+loop 1 0 0 1
+loop 1 0 0 1
+closure 1 0 0 1
+generic 1 0 0 1
+heap 1 0 0 1
+a class below 0 1 1 0
+the hook of a class 1 0 0 1
+the hook of a base 1 1 1 0
+a constraint 1 0 1 1
+defer 1 0 0 1

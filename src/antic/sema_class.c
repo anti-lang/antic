@@ -684,12 +684,6 @@ static void refuse_redeclared(struct checker *c, const struct item *it,
                 sema_name_is(&m->name, "destruct")) {
                 continue;
             }
-            /* `operator fn hash` has a refusal of its own, which names
-               the form that replaces `hash`. */
-            if (m->is_operator && sema_name_is(&m->name, LANG_HOOK_HASH) &&
-                t->kind == TYPE_CLASS) {
-                continue;
-            }
             /* DESIGN: a static function is namespaced by its class and
                reached as `Class.f`, never through a value and never
                through a table. Two statics of one name in a chain name
@@ -750,66 +744,6 @@ static void require_filled_chain(struct checker *c, const struct item *it,
     }
 }
 
-/* Whether a class of the chain of t below the root declares the
-   function name, or the class t alone when chain is false. An `operator
-   fn hash` of a class body is refused where it stands, so it replaces
-   nothing here. Neither does an abstract function, nor a body that fills
-   the table of an interface alone. */
-static bool replaces_root(const struct type *t, const char *name, bool chain)
-{
-    size_t i;
-
-    for (; t != NULL && t->kind == TYPE_CLASS && t->base != NULL;
-         t = chain ? t->base : NULL) {
-        for (i = 0; i < t->member_count; i++) {
-            const struct item *m = t->members[i];
-            if (m->kind == ITEM_FN && sema_name_is(&m->name, name) &&
-                m->contract != FN_ABSTRACT &&
-                types_body_table(t, m) != BODY_INTERFACE &&
-                (!m->is_operator || strcmp(name, LANG_HOOK_EQ) == 0)) {
-                return true;
-            }
-        }
-    }
-    return false;
-}
-
-/* DESIGN: two objects that `equals` finds equal hash alike, so a class
-   that replaces one of `equals` and `hash` replaces the other in its
-   chain as well. Decision 27 of "Decisions of 2026-10-11" refuses
-   `equals` without `hash`, and "The root class" in
-   docs/anti-object-model.md names the reverse beside it. Beside a
-   replaced `hash`, an `operator fn eq` of the class or of its module
-   stands for `equals`, and beside a replaced `equals` an `operator fn
-   hash` of its module stands for `hash`. */
-static void require_equals_and_hash(struct checker *c, const struct item *it,
-                                    struct type *t)
-{
-    bool own_eq;
-    bool own_hash;
-    bool eq;
-    bool hash;
-
-    if (it->kind != ITEM_CLASS) {
-        return;
-    }
-    own_eq = replaces_root(t, "equals", false);
-    own_hash = replaces_root(t, "hash", false);
-    eq = replaces_root(t, "equals", true) ||
-         replaces_root(t, LANG_HOOK_EQ, true) ||
-         sema_module_operator(c, t, LANG_HOOK_EQ);
-    hash = replaces_root(t, "hash", true) ||
-           sema_module_operator(c, t, LANG_HOOK_HASH);
-    if (own_eq && !hash) {
-        sema_error_at(c, it->name_pos, "`%.*s` replaces `equals` without "
-                      "`hash`", (int)it->name.length, it->name.text);
-    }
-    if (own_hash && !eq) {
-        sema_error_at(c, it->name_pos, "`%.*s` replaces `hash` without "
-                      "`equals`", (int)it->name.length, it->name.text);
-    }
-}
-
 /* DESIGN: a class that declares an `abstract fn` has an open function,
    and is `abstract`, by "Class declaration" in docs/anti-object-model.md
    and decision 27 of "Decisions of 2026-10-11". The message names every
@@ -853,227 +787,124 @@ static void require_abstract_mark(struct checker *c, const struct item *it)
     text_free(&names);
 }
 
-/* DESIGN: a language hook has the signature its construct calls, and
-   the message states that signature. No hook may fail, since the
-   construct that calls it has no place for a handler. `set_index` takes
-   the index and the element that `index` of the same type reads, so
-   `e[i] = e[i]` holds for every type that has both. A class writes the
-   receiver `self`, and a free function of a struct its first parameter
-   as declared.
-
-   DESIGN: every class has `hash` from `anti.lang.Object`, and replaces
-   it with `concrete fn hash(self) -> u64`, as it replaces every function
-   of the root. `operator fn hash` in a class body would declare a second
-   function of that name, so it is refused with the form that replaces
-   it. A free `operator fn hash` of the module of a class, beside its
-   free `operator fn eq`, is the class's hash, as a collection declares
-   it. */
-static void check_hook(struct checker *c, const struct item *m,
-                       struct type *owner)
+/* Refuse the hook m of the type owner, whose signature is not that of
+   `C-20` of docs/v2-spec.md, with the right one. */
+static void refuse_signature(struct checker *c, const struct item *m,
+                             const struct type *owner)
 {
-    const struct type *sig = m->symbol != NULL ? m->symbol->type : NULL;
-    char self[128];
-    bool ok;
-
-    if (sig == NULL || sig->kind != TYPE_FN) {
-        return;
-    }
-    if (m->has_self || m->param_count == 0) {
-        text_format(self, sizeof self, "self");
-    } else {
-        text_format(self, sizeof self, "%.*s: %s",
-                    (int)m->params[0].name.length, m->params[0].name.text,
-                    sema_tn(sig->params[0]));
-    }
-    if (sema_name_is(&m->name, LANG_HOOK_NEXT)) {
-        ok = sema_hook_well_formed(c, m->symbol, LANG_HOOK_NEXT);
-        if (!ok) {
-            sema_error_at(c, m->name_pos, "`operator fn next` is written "
-                          "`operator fn next(%s) -> bool`", self);
-        }
-    } else if (sema_name_is(&m->name, LANG_HOOK_VALUE)) {
-        ok = sema_hook_well_formed(c, m->symbol, LANG_HOOK_VALUE);
-        if (!ok) {
-            sema_error_at(c, m->name_pos, "`operator fn value` is written "
-                          "`operator fn value(%s) -> T`", self);
-        }
-    } else if (sema_name_is(&m->name, LANG_HOOK_ITER)) {
-        ok = sema_hook_well_formed(c, m->symbol, LANG_HOOK_ITER);
-        if (!ok) {
-            sema_error_at(c, m->name_pos, "`operator fn iter` is written "
-                          "`operator fn iter(%s) -> I`, where `I` has "
-                          "`operator fn next` and `operator fn value`", self);
-        }
-    } else if (sema_name_is(&m->name, LANG_HOOK_INDEX)) {
-        ok = !sig->may_fail && sig->param_count >= 2 &&
-             sig->result->kind != TYPE_VOID;
-        if (!ok) {
-            sema_error_at(c, m->name_pos, "`operator fn index` is written "
-                          "`operator fn index(%s, i: I) -> T`", self);
-        }
-    } else if (sema_name_is(&m->name, LANG_HOOK_HASH)) {
-        if (owner != NULL && owner->kind == TYPE_CLASS && m->has_self) {
-            sema_error_at(c, m->name_pos, "a class replaces `hash` of "
-                          "`Object` with `concrete fn hash(self) -> u64`");
-            return;
-        }
-        ok = !sig->may_fail && sig->param_count == 1 &&
-             sig->result->kind == TYPE_U64;
-        if (!ok) {
-            sema_error_at(c, m->name_pos, "`operator fn hash` is written "
-                          "`operator fn hash(%s) -> u64`", self);
-        }
-    } else if (sema_name_is(&m->name, LANG_HOOK_SET_INDEX)) {
-        struct symbol *index = sema_hook(c, owner, LANG_HOOK_INDEX);
-        const struct type *read = index != NULL ? index->type : NULL;
-        bool paired = read != NULL && read->kind == TYPE_FN &&
-                      !read->may_fail && read->param_count >= 2 &&
-                      read->result->kind != TYPE_VOID;
-        size_t i;
-        ok = !sig->may_fail && sig->param_count >= 3 &&
-             sig->result->kind == TYPE_VOID;
-        if (ok && paired) {
-            ok = sig->param_count == read->param_count + 1 &&
-                 sig->params[read->param_count] == read->result;
-            for (i = 1; ok && i < read->param_count; i++) {
-                ok = sig->params[i] == read->params[i];
-            }
-        }
-        if (!ok && paired) {
-            /* The indices of `index` in order, then the element. */
-            struct text indices = {0};
-            for (i = 1; i < read->param_count; i++) {
-                if (read->param_count == 2) {
-                    text_appendf(&indices, "i: %s, ", sema_tn(read->params[i]));
-                } else {
-                    text_appendf(&indices, "i%zu: %s, ", i,
-                                 sema_tn(read->params[i]));
-                }
-            }
-            sema_error_at(c, m->name_pos, "`operator fn set_index` is "
-                          "written `operator fn set_index(%s, %sv: %s)`, as "
-                          "`index` reads", self, text_cstr(&indices),
-                          sema_tn(read->result));
-            text_free(&indices);
-        } else if (!ok) {
-            sema_error_at(c, m->name_pos, "`operator fn set_index` is "
-                          "written `operator fn set_index(%s, i: I, v: T)`",
-                          self);
-        }
-    }
-}
-
-/* DESIGN: R105 of "Rules of 2026-10-13". `operator fn eq` gives the
-   `bool` of `==`, and one that gives another type is refused where it
-   is declared. `equals` of the class then meets no operator it has to
-   pass over. */
-static bool eq_signature_allowed(struct checker *c, const struct item *m)
-{
-    const struct type *fn = m->symbol != NULL ? m->symbol->type : NULL;
-
-    if (fn == NULL || fn->kind != TYPE_FN) {
-        return true;
-    }
-    if (fn->result != NULL && !sema_is_error(fn->result) &&
-        fn->result->kind != TYPE_BOOL) {
-        sema_error_at(c, m->name_pos, "`operator fn eq` gives `%s`, where "
-                      "`==` needs a `bool`", sema_tn(fn->result));
-        return false;
-    }
-    return true;
-}
-
-/* Whether name is an operator of the table that `a op b` calls, which
-   takes two operands. */
-static bool takes_two_operands(const struct name *name)
-{
-    static const char *const names[] = {"add", "sub", "mul", "div", "rem",
-                                        "eq",  "lt",  "and", "or",  "xor",
-                                        "shl", "shr"};
+    struct text own = {0};
+    struct text right = {0};
+    const char *t;
     size_t i;
 
-    for (i = 0; i < sizeof names / sizeof names[0]; i++) {
-        if (sema_name_is(name, names[i])) {
-            return true;
-        }
+    /* The type as its body names it, `Box<T>` for a generic. */
+    text_append(&own, sema_tn(owner));
+    for (i = 0; i < owner->type_param_count; i++) {
+        text_appendf(&own, "%s%.*s", i == 0 ? "<" : ", ",
+                     (int)owner->type_params[i]->name.length,
+                     owner->type_params[i]->name.text);
     }
-    return false;
+    if (owner->type_param_count > 0) {
+        text_append(&own, ">");
+    }
+    t = text_cstr(&own);
+
+    if (sema_name_is(&m->name, LANG_HOOK_EQ) ||
+        sema_name_is(&m->name, LANG_HOOK_LT)) {
+        text_appendf(&right, "(self, o: %s%s) -> bool",
+                     owner->kind == TYPE_CLASS ? "*" : "", t);
+    } else if (sema_name_is(&m->name, LANG_HOOK_HASH)) {
+        text_append(&right, "(self) -> u64");
+    } else if (sema_name_is(&m->name, "neg")) {
+        text_appendf(&right, "(self) -> %s", t);
+    } else if (sema_name_is(&m->name, LANG_HOOK_INDEX)) {
+        text_append(&right, "(self, i: I) -> V");
+    } else if (sema_name_is(&m->name, LANG_HOOK_SET_INDEX)) {
+        text_append(&right, "(self, i: I, v: V)");
+    } else if (sema_name_is(&m->name, LANG_HOOK_NEXT)) {
+        text_append(&right, "(self) -> bool");
+    } else if (sema_name_is(&m->name, LANG_HOOK_VALUE)) {
+        text_append(&right, "(self) -> T");
+    } else if (sema_name_is(&m->name, LANG_HOOK_ITER)) {
+        text_append(&right, "(self) -> I");
+    } else {
+        text_appendf(&right, "(self, o: %s) -> %s", t, t);
+    }
+    sema_error_at(c, m->name_pos, "`operator fn %.*s` is written `operator "
+                  "fn %.*s%s`%s", (int)m->name.length, m->name.text,
+                  (int)m->name.length, m->name.text, text_cstr(&right),
+                  sema_name_is(&m->name, LANG_HOOK_ITER)
+                      ? ", where `I` has `operator fn next` and `operator fn "
+                        "value`"
+                      : "");
+    text_free(&right);
+    text_free(&own);
 }
 
-/* An `operator fn` carries one of the twenty names the table holds,
-   and nothing else, and a hook the signature its construct calls. owner
-   is the type the functions belong to. */
-static void check_operator_item(struct checker *c, const struct item *m,
-                                struct type *owner)
+/* DESIGN: `set_index` takes the index and the element that `index` of the
+   same type reads, so `e[i] = e[i]` holds for every type that has both.
+   A type whose `index` is refused says nothing about its `set_index`. */
+static void check_index_pair(struct checker *c, const struct item *m,
+                             const struct type *owner)
 {
+    const struct item *index = sema_operator_item(owner, LANG_HOOK_INDEX);
+    const struct type *read;
+    const struct type *sig = m->symbol->type;
+
+    if (index == NULL || !sema_hook_well_formed(index)) {
+        return;
+    }
+    read = index->symbol->type;
+    if (sig->params[1] != read->params[1] || sig->params[2] != read->result) {
+        sema_error_at(c, m->name_pos, "`operator fn set_index` is written "
+                      "`operator fn set_index(self, i: %s, v: %s)`, as "
+                      "`index` reads", sema_tn(read->params[1]),
+                      sema_tn(read->result));
+    }
+}
+
+/* An `operator fn` carries one of the twelve names of `C-20` of
+   docs/v2-spec.md and the signature its operator or its construct calls.
+   owner is the type whose body holds it. */
+static void check_operator_item(struct checker *c, const struct item *m,
+                                const struct type *owner)
+{
+    static const char *const values[] = {"add", "sub", "mul", "div", "neg"};
+    const struct type *sig = m->symbol != NULL ? m->symbol->type : NULL;
+    size_t i;
+
     if (m->kind != ITEM_FN || !m->is_operator) {
         return;
     }
     if (!sema_operator_named(&m->name)) {
-        sema_error_at(c, m->name_pos, "`operator fn` takes one of `add sub "
-                      "mul div rem neg eq lt and or xor shl shr not iter "
-                      "next value index set_index hash`");
+        sema_error_at(c, m->name_pos, "`operator fn` takes one of `eq lt hash "
+                      "add sub mul div neg index set_index iter next`");
         return;
     }
-    /* DESIGN: `a op b` passes two operands, its own and the one beside
-       it, so an operator of that form declared with another count is
-       refused where it is declared, by item 7 of "Answers of 2026-11-29".
-       Every use of it then stays silent. `neg` and `not` take one
-       operand and keep their rule. */
-    if (takes_two_operands(&m->name) && m->symbol != NULL &&
-        m->symbol->type != NULL && m->symbol->type->kind == TYPE_FN &&
-        m->symbol->type->param_count != 2) {
-        sema_error_at(c, m->name_pos, "`operator fn %.*s` takes one operand "
-                      "beside its own", (int)m->name.length, m->name.text);
-        return;
-    }
-    /* DESIGN: `==` on a slice is refused, and a slice inside a value
-       compares as a view, so an `operator fn eq` on one would never be
-       called, by R034 of "Rules of 2026-10-13". A union keeps its
-       operator: `==` on it and the default `==` of a struct that holds
-       it call the function. */
-    if (sema_name_is(&m->name, "eq") && owner != NULL) {
-        const struct type *first =
-            owner->kind == TYPE_POINTER ? owner->element : owner;
-        if (first->kind == TYPE_SLICE) {
-            sema_error_at(c, m->name_pos, "`==` is not defined on the "
-                          "slice `%s`, which takes no `operator fn eq`",
-                          sema_tn(first));
+    for (i = 0; owner->kind == TYPE_CLASS &&
+                i < sizeof values / sizeof values[0]; i++) {
+        if (sema_name_is(&m->name, values[i])) {
+            sema_error_at(c, m->name_pos, "a class takes no `operator fn "
+                          "%.*s`, since a class value is never returned",
+                          (int)m->name.length, m->name.text);
             return;
         }
     }
-    if (sema_name_is(&m->name, "eq") && !eq_signature_allowed(c, m)) {
+    /* A type of the signature that has its message leaves nothing to
+       compare. */
+    if (sig == NULL || sig->kind != TYPE_FN || sema_is_error(sig->result)) {
         return;
     }
-    /* DESIGN: an operator is used as `a == b` and `xs[i]`, which give it
-       no type arguments, so every type parameter comes from an operand.
-       One that no operand names stays open in every use, and R067 of
-       "Rules of 2026-10-13" refuses it here. A constant parameter is
-       named by a length, which the walk below does not read. */
-    if (m->symbol != NULL && m->symbol->type != NULL &&
-        m->symbol->type->kind == TYPE_FN) {
-        const struct type *fn = m->symbol->type;
-        size_t i;
-        size_t j;
-        for (i = 0; i < m->type_param_count; i++) {
-            bool named = m->type_params[i].constant ||
-                         m->type_params[i].type == NULL;
-            for (j = 0; !named && j < fn->param_count; j++) {
-                named = sema_names_param(fn->params[j],
-                                         m->type_params[i].type);
-            }
-            if (!named) {
-                sema_error_at(c, m->type_params[i].pos,
-                              "no operand of `operator fn %.*s` names "
-                              "`%.*s`, which no use of the operator can "
-                              "give", (int)m->name.length, m->name.text,
-                              (int)m->type_params[i].name.length,
-                              m->type_params[i].name.text);
-                return;
-            }
+    for (i = 0; i < sig->param_count; i++) {
+        if (sema_is_error(sig->params[i])) {
+            return;
         }
     }
-    check_hook(c, m, owner);
+    if (!sema_hook_well_formed(m)) {
+        refuse_signature(c, m, owner);
+    } else if (sema_name_is(&m->name, LANG_HOOK_SET_INDEX)) {
+        check_index_pair(c, m, owner);
+    }
 }
 
 static void check_operator_names(struct checker *c, const struct item *it,
@@ -1083,27 +914,6 @@ static void check_operator_names(struct checker *c, const struct item *it,
 
     for (j = 0; j < it->member_count; j++) {
         check_operator_item(c, it->members[j], t);
-    }
-}
-
-/* The operators of a struct are free functions of its module, and the
-   type they belong to is the one their first parameter names. */
-static void check_free_operators(struct checker *c)
-{
-    const struct module *module = c->module;
-    size_t i;
-
-    for (i = 0; i < module->item_count; i++) {
-        const struct item *it = module->items[i];
-        struct type *owner = NULL;
-        if (it->kind != ITEM_FN || !it->is_operator || it->symbol == NULL ||
-            it->symbol->type == NULL || it->symbol->type->kind != TYPE_FN) {
-            continue;
-        }
-        if (it->symbol->type->param_count > 0) {
-            owner = it->symbol->type->params[0];
-        }
-        check_operator_item(c, it, owner);
     }
 }
 
@@ -1356,7 +1166,6 @@ void sema_check_classes(struct checker *c)
             refuse_abstract_fields(c, t);
         }
     }
-    check_free_operators(c);
     refuse_abstract_values(c);
     for (i = 0; i < module->item_count; i++) {
         struct item *it = module->items[i];
@@ -1374,7 +1183,6 @@ void sema_check_classes(struct checker *c)
         check_contracts(c, it, t);
         refuse_redeclared(c, it, t);
         require_abstract_mark(c, it);
-        require_equals_and_hash(c, it, t);
         require_filled_chain(c, it, t);
         check_operator_names(c, it, t);
         check_one_construct(c, it);
@@ -1383,16 +1191,14 @@ void sema_check_classes(struct checker *c)
     }
 }
 
-/* DESIGN: anti.lang.Object declares seven public functions whose bodies
-   live in the runtime. Every class inherits all seven, so they take the
+/* DESIGN: anti.lang.Object declares five public functions whose bodies
+   live in the runtime. Every class inherits all five, so they take the
    first entries of every table. A class replaces one with a concrete
    function of the same name. The order is `enum anti_entry` of
    src/rt/object.h. */
 const struct root_fn sema_root_fns[SEMA_ROOT_COUNT] = {
     {ROOT_TYPE_NAME, 0, TYPE_STR},
     {ROOT_TO_TEXT, 0, TYPE_STR},
-    {ROOT_EQUALS, 1, TYPE_BOOL},
-    {ROOT_HASH, 0, TYPE_U64},
     {ROOT_SERIALIZE, 1, TYPE_VOID},
     {ROOT_DESTRUCT, 0, TYPE_VOID},
     {ROOT_COPY, 1, TYPE_VOID}

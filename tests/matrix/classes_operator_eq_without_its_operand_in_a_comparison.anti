@@ -1,0 +1,21 @@
+//! [C-20] An `operator fn eq` that takes `self` alone is refused where it is
+//! declared, and `c == c` gives no second message.
+
+class Point
+{
+	pub x: int = 0,
+
+	operator fn eq(self) -> bool
+	{
+		return true;
+	}
+}
+
+fn main() -> int
+{
+	let c = Point { x: 1 };
+	if c == c {
+		return 1;
+	}
+	return 0;
+}

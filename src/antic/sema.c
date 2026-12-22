@@ -573,7 +573,7 @@ static struct type *resolve_named(struct checker *c, struct type_expr *t)
     sym = sema_module_find(c, &t->name);
     /* DESIGN: `Object` is the root of every class chain, which the
        compiler declares. A program writes the name where the object model
-       uses it, as in `equals(self, other: *Object)`, and a class of that
+       uses it, as in `let o: *Object = s;`, and a class of that
        name in the module wins over it. The other types the compiler
        declares in `anti.lang` resolve the same way. */
     if (sym == NULL &&
@@ -1304,13 +1304,6 @@ bool sema_check(struct module *module, const struct sema_inputs *in,
     check_member_functions(&c);
     report_program(&c);
     check_boundary(&c);
-    /* The defaults come before the copies, whose pass makes the copies
-       their calls name and gives each class copy it makes its own. */
-    if (c.ok) {
-        for (i = 0; i < module->item_count; i++) {
-            sema_class_defaults(&c, module->items[i]);
-        }
-    }
     if (c.ok && module->compile_copies) {
         sema_compile_copies(&c);
     }

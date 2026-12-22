@@ -369,7 +369,7 @@ fn shared() may fail
 	let a = numbers(3);
 	let b = numbers(3);
 	let c = numbers(4);
-	show(f"eq: {a == b} {a == c} {a != c}");
+	show(f"eq: {a == a} {a == b} {a != c}");
 	let words = List<str>.new();
 	words.push("Ann");
 	words.push("Bob");

@@ -142,7 +142,7 @@ static uint64_t alignment(struct checker *c, struct expr *e)
    is the static counterpart of `serialize`, with its body in the
    runtime. It is visible everywhere but is not `pub` to the tables, which
    hold functions with `self` alone. Every table therefore still starts
-   with the seven functions of the root. It gives `none` when the text is
+   with the five functions of the root. It gives `none` when the text is
    not an object of a class of the program. The checker builds the root
    before any module and cannot name `anti.mem`, so the item holds `*Object`
    in the place of the allocator. deserialize_type gives a use the real
@@ -513,79 +513,7 @@ void sema_check_link_names(struct checker *c, const struct link_name *names,
     }
 }
 
-struct name sema_shared_name(struct arena *arena, const struct name *op,
-                             const struct name *type)
-{
-    char *text = arena_alloc(arena, op->length + type->length + 2);
-    struct name out;
-
-    memcpy(text, op->text, op->length);
-    text[op->length] = ':';
-    memcpy(text + op->length + 1, type->text, type->length);
-    text[op->length + 1 + type->length] = '\0';
-    out.text = text;
-    out.length = op->length + 1 + type->length;
-    return out;
-}
-
-static bool module_operator(const struct item *it)
-{
-    return it->kind == ITEM_FN && it->is_operator && it->owner == NULL;
-}
-
-/* The name of the type the first parameter of it names, through a `*`,
-   or an empty name. A generic type gives its own name without the
-   arguments. */
-static struct name first_type_name(const struct item *it)
-{
-    struct name none = {NULL, 0};
-    const struct type_expr *t;
-
-    if (it->param_count == 0) {
-        return none;
-    }
-    t = it->params[0].type;
-    while (t != NULL && t->kind == TYPEX_POINTER) {
-        t = t->element;
-    }
-    return t != NULL && t->kind == TYPEX_NAMED ? t->name : none;
-}
-
-/* Whether another module-level `operator fn` of the module has the name
-   of it. */
-static bool shares_name(const struct module *module, const struct item *it)
-{
-    size_t i;
-
-    for (i = 0; i < module->item_count; i++) {
-        const struct item *other = module->items[i];
-        if (other != it && module_operator(other) &&
-            types_same_name(&other->name, &it->name)) {
-            return true;
-        }
-    }
-    return false;
-}
-
-/* The name the item it declares its symbol under: its own, or the shared
-   name of an `operator fn` whose name another one of the module has. */
-static struct name declared_name(struct checker *c, struct item *it)
-{
-    struct name type;
-
-    if (!module_operator(it) || !shares_name(c->module, it)) {
-        return it->name;
-    }
-    type = first_type_name(it);
-    if (type.length == 0) {
-        return it->name;
-    }
-    it->overloaded = true;
-    return sema_shared_name(c->arena, &it->name, &type);
-}
-
-/* DESIGN: `export` before an `operator fn` is refused, at module level
-   and in a class body, by R129 of "Rules of 2026-10-13". C calls no
+/* DESIGN: `export` before an `operator fn` is refused, by R129 of "Rules of 2026-10-13". C calls no
    operator, and the header writes none. A public function of an export
    class still has its C symbol. */
 static void refuse_exported_operator(struct checker *c, const struct item *it)
@@ -604,19 +532,7 @@ void sema_declare_items(struct checker *c)
 
     for (i = 0; i < module->item_count; i++) {
         struct item *it = module->items[i];
-        struct name name = declared_name(c, it);
-        if (it->overloaded &&
-            sema_scope_find_local(c->ctx.scope, &name) != NULL) {
-            struct name type = first_type_name(it);
-            sema_error_at(c, it->name_pos, "`operator fn %.*s` is already "
-                          "declared for `%.*s`", (int)it->name.length,
-                          it->name.text, (int)type.length, type.text);
-            continue;
-        }
-        if (it->is_operator && it->exported) {
-            refuse_exported_operator(c, it);
-        }
-        it->symbol = sema_declare(c, item_symbol_kind(it->kind), &name,
+        it->symbol = sema_declare(c, item_symbol_kind(it->kind), &it->name,
                                   it->name_pos, "`%.*s` is already declared");
         if (it->symbol == NULL) {
             continue;
@@ -1364,10 +1280,12 @@ static void declare_members(struct checker *c, struct item *it)
            constant of a body is folded where it is named. */
         /* DESIGN: every public function of an export class has the
            C symbol `Class_fn`, because the generated header declares
-           a prototype for each one. */
+           a prototype for each one. A hook has none, since C has no
+           operators, by `P-10` of docs/v2-spec.md. */
         if (m->is_operator && m->exported) {
             refuse_exported_operator(c, m);
-        } else if (it->exported && m->kind == ITEM_FN && m->pub) {
+        } else if (it->exported && m->kind == ITEM_FN && m->pub &&
+                   !m->is_operator) {
             m->exported = true;
         }
         sym->kind = m->kind != ITEM_CONST  ? SYMBOL_FN

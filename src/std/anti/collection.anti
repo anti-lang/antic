@@ -354,29 +354,6 @@ pub abstract class Collection<T>
 		out.append("]");
 	}
 
-	/// Whether `other` holds as many elements as this one and `same` accepts
-	/// each pair of them in order. A collection module gives its class `==`
-	/// with `equal`, which passes `==` of the elements.
-	pub fn equal_by(self, other: *Collection<T>,
-		same: fn(*T, *T) -> bool) -> bool
-	{
-		if self.count != other.count {
-			return false;
-		}
-		let mine = self.first_place();
-		let theirs = other.first_place();
-		while mine >= 0 && theirs >= 0 do {
-			let a = self.copy_place(mine);
-			let b = other.copy_place(theirs);
-			if !same(&a, &b) {
-				return false;
-			}
-			mine = self.next_place(mine);
-			theirs = other.next_place(theirs);
-		}
-		return mine < 0 && theirs < 0;
-	}
-
 	/// Count a change of the size by `by` elements, made at `at`, which a `for`
 	/// over the collection sees.
 	fn resized(self, by: int, at: lang.SourceLocation)
@@ -531,52 +508,6 @@ pub abstract class Collection<T>
 		}
 		return found;
 	}
-}
-
-/// Whether `a` and `b` hold equal elements in the same order.
-///
-/// A collection module gives its class `==` through it, as `operator fn eq<T:
-/// eq>(a: List<T>, b: List<T>) -> bool`, so a collection has `==` exactly when
-/// its elements do.
-fn equal<T: eq>(a: *Collection<T>, b: *Collection<T>) -> bool
-{
-	return a.equal_by(b, fn(x, y) {
-		return *x == *y;
-	});
-}
-
-/// The hash of the elements of `c` in the order of its places, so two
-/// collections that hold equal elements in the same order hash alike.
-///
-/// A sequence gives its class a hash through it, as `operator fn hash<T:
-/// hash>(a: List<T>) -> u64` beside its `==`.
-fn hash_in_order<T: hash>(c: *Collection<T>) -> u64
-{
-	let h = c.count.hash();
-	let at = c.first_place();
-	while at >= 0 do {
-		c.lend_place(at, fn(p) {
-			h = (h, (*p).hash()).hash();
-		});
-		at = c.next_place(at);
-	}
-	return h;
-}
-
-/// The hash of the elements of `c` whatever their order, the sum of the hash of
-/// each with their count, so two maps or two sets that hold equal entries hash
-/// alike.
-fn hash_in_any_order<T: hash>(c: *Collection<T>) -> u64
-{
-	let sum: u64 = 0;
-	let at = c.first_place();
-	while at >= 0 do {
-		c.lend_place(at, fn(p) {
-			sum +%= (*p).hash();
-		});
-		at = c.next_place(at);
-	}
-	return (c.count, sum).hash();
 }
 
 /// Whether the record `arg` of a type argument names `str`. A map whose key is
@@ -1309,18 +1240,6 @@ pub class List<T> inherits Indexed<T>
 	}
 }
 
-/// Whether `a` and `b` hold equal elements in the same order.
-pub operator fn eq<T: eq>(a: List<T>, b: List<T>) -> bool
-{
-	return equal<T>(&a, &b);
-}
-
-/// The hash of the elements in order, which equal lists share.
-pub operator fn hash<T: hash>(a: List<T>) -> u64
-{
-	return hash_in_order<T>(&a);
-}
-
 /// Sort the elements of `l` in place, smallest first. The sort is stable, so
 /// equal elements keep their order, and it allocates nothing. A call names the
 /// list first, `collection.sort(&l)`.
@@ -1897,30 +1816,6 @@ pub class Map<K: eq + hash, V> inherits EntryTable<(K, V)>
 	}
 }
 
-/// Whether `a` and `b` hold equal entries, whatever their order.
-pub operator fn eq<K: eq + hash, V: eq>(a: Map<K, V>, b: Map<K, V>) -> bool
-{
-	if a.count != b.count {
-		return false;
-	}
-	for (k, v) in a {
-		let same = false;
-		b.read(k, fn(w) {
-			same = *w == v;
-		});
-		if !same {
-			return false;
-		}
-	}
-	return true;
-}
-
-/// The hash of the entries whatever their order, which equal maps share.
-pub operator fn hash<K: eq + hash, V: hash>(a: Map<K, V>) -> u64
-{
-	return hash_in_any_order<(K, V)>(&a);
-}
-
 /// The iterator of `Map<K, V>`, which gives each key as a copy and lends its
 /// value.
 pub class MapWalk<K, V>
@@ -2185,21 +2080,6 @@ pub class Set<T: eq + hash> inherits EntryTable<T>
 			return *e == x;
 		});
 	}
-}
-
-/// Whether `a` and `b` hold equal elements, whatever their order.
-pub operator fn eq<T: eq + hash>(a: Set<T>, b: Set<T>) -> bool
-{
-	if a.count != b.count {
-		return false;
-	}
-	return a.is_subset(b);
-}
-
-/// The hash of the elements whatever their order, which equal sets share.
-pub operator fn hash<T: eq + hash>(a: Set<T>) -> u64
-{
-	return hash_in_any_order<T>(&a);
 }
 
 /// The iterator of `Set<T>`, which gives a copy of each element.

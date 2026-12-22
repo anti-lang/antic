@@ -1,5 +1,5 @@
 /* The checks of the binary operators, `??` among them, of the
-   operator table, and of the `operator fn` functions of a type that the
+   operator table, and of the hooks in the body of a type that the
    operators and the language hooks call. */
 
 #include <string.h>
@@ -7,48 +7,23 @@
 #include "sema_checker.h"
 
 static const char *operator_name(enum token_kind op);
+static void refuse_operands(struct checker *c, const struct expr *e,
+                            const char *o, const struct type *left,
+                            const struct type *right);
 
 /* The type a literal on the right of op takes beside a left operand of
-   type left. An `operator fn` of left gives the type of its second
-   parameter, which is no type of the left operand where the function
-   says so: `m * 2` with `operator fn mul(self, times: int)` takes an
-   `int`, by T074 of docs/audit/tests-findings.md. Any other left operand
-   gives its own type. */
-static struct type *right_literal_type(struct checker *c, enum token_kind op,
-                                       struct type *left)
+   type left: the type itself, which the hook takes as its operand `o`, by
+   `C-20` of docs/v2-spec.md. */
+static struct type *right_literal_type(enum token_kind op, struct type *left)
 {
     const char *called = operator_name(op);
-    struct symbol *fn;
-    struct type *param;
+    const struct item *hook =
+        called != NULL ? sema_operator_item(left, called) : NULL;
 
-    if (called == NULL || !types_has_fields(left)) {
-        return left;
-    }
-    fn = sema_operator_symbol(c, left, called);
     /* An operator whose signature the checker refused gives the literal
        no type, so the refusal of its declaration is the one message,
        T434 of docs/audit/tests-findings.md. */
-    if (fn != NULL && sema_is_error(fn->type)) {
-        return NULL;
-    }
-    if (fn == NULL || fn->type == NULL || fn->type->kind != TYPE_FN) {
-        return left;
-    }
-    /* An operator without a second parameter gives the literal no type,
-       so the use names the operand that the operator lacks, T436 of
-       docs/audit/tests-findings.md. */
-    if (fn->type->param_count < 2) {
-        return NULL;
-    }
-    /* DESIGN: a parameter that names a type parameter takes what the
-       left operand gives it, so `a + 5` against `b: T` with a Key<int> on
-       the left gives the literal the type int, by T074, before the copy
-       of the operator is made. T176 of docs/audit/tests-findings.md. */
-    /* A parameter that the left operand leaves open gives the literal no
-       type, so the literal takes its own, as the call `add(a, 5)` gives
-       it, T435 of docs/audit/tests-findings.md. */
-    param = sema_operator_right(c, fn, left);
-    return sema_has_params(param) ? NULL : param;
+    return hook != NULL && !sema_hook_well_formed(hook) ? NULL : left;
 }
 
 /* Check both operands of a binary operator so that a literal takes the
@@ -112,7 +87,7 @@ static bool binary_operands(struct checker *c, struct expr *e,
             c, r,
             sema_is_error(*left) ? outer
             : sema_is_untyped(r)
-                ? right_literal_type(c, e->as.binary.op, *left)
+                ? right_literal_type(e->as.binary.op, *left)
                 : *left);
     }
     /* A `?T` takes part in an operator after a test alone, and compares
@@ -143,9 +118,9 @@ const char *sema_op_text(enum token_kind op, char buffer[OP_TEXT])
     return buffer;
 }
 
-/* DESIGN: the operator table is closed. An operator calls the function
-   of that name on the left operand's type, and nothing else is
-   overloadable. The table is the one the object model document holds. */
+/* DESIGN: the operator table is closed. An operator calls the hook of
+   that name on the left operand's type, and nothing else is overloadable.
+   `C-20` of docs/v2-spec.md holds the table. */
 static const char *operator_name(enum token_kind op)
 {
     switch (op) {
@@ -153,93 +128,25 @@ static const char *operator_name(enum token_kind op)
     case TOKEN_MINUS: return "sub";
     case TOKEN_STAR: return "mul";
     case TOKEN_SLASH: return "div";
-    case TOKEN_PERCENT: return "rem";
     case TOKEN_EQ:
     case TOKEN_NE: return "eq";
     case TOKEN_LT:
     case TOKEN_LE:
     case TOKEN_GT:
     case TOKEN_GE: return "lt";
-    case TOKEN_AMP: return "and";
-    case TOKEN_PIPE: return "or";
-    case TOKEN_CARET: return "xor";
-    case TOKEN_SHL: return "shl";
-    case TOKEN_SHR: return "shr";
     default: return NULL;
     }
 }
 
-/* Whether sym is a function written `operator fn`, of the module being
-   checked or of a library file. */
-static bool symbol_is_operator(const struct symbol *sym)
-{
-    return sym->item != NULL ? sym->item->is_operator : sym->is_operator;
-}
-
-/* Whether the free function sym of the module of t takes t, or a
-   pointer to it, first. A generic function of a generic struct takes
-   each copy of it. */
-static bool takes_first(const struct symbol *sym, const struct type *t)
-{
-    const struct type *first;
-
-    if (sym->type == NULL || sym->type->kind != TYPE_FN ||
-        sym->type->param_count == 0) {
-        return false;
-    }
-    first = sym->type->params[0];
-    if (first->kind == TYPE_POINTER) {
-        first = first->element;
-    }
-    return first == t || (first->generic != NULL &&
-                          first->generic == t->generic &&
-                          sema_has_params(first));
-}
-
-/* Whether sym, a free function whose signature the checker refused, takes
-   t, or a pointer to it, first. Its type holds no parameters, so the type
-   of its first parameter is read again, quietly, in the context of its
-   declaration. A hook so refused has the one message of its declaration,
-   and a construct that would call it gives none, T233 of
-   docs/audit/tests-findings.md, as T161 holds for a hook of a class. */
-static bool refused_takes_first(struct checker *c, const struct symbol *sym,
-                                const struct type *t)
-{
-    struct context at;
-    struct context saved;
-    struct context quiet;
-    const struct type *first;
-
-    if (sym->type == NULL || sym->type->kind != TYPE_ERROR ||
-        sym->item == NULL || sym->item->param_count == 0 ||
-        sym->item->params[0].type == NULL) {
-        return false;
-    }
-    at = sema_declaration_context(c, sema_within(sym->item));
-    sema_enter(c, &at, &saved);
-    sema_enter_quiet(c, &quiet);
-    first = sema_resolve_type(c, sym->item->params[0].type);
-    sema_leave(c, &quiet);
-    sema_leave(c, &saved);
-    if (first->kind == TYPE_POINTER) {
-        first = first->element;
-    }
-    return first == t;
-}
-
-/* DESIGN: an operator of a struct is a free function of its module, and
-   one module declares one function of a name. The `operator fn eq` of
-   one struct is therefore no operator of another struct of the module,
-   which keeps its default `==`. */
-/* An operator whose signature the checker refused is found as well, as
-   sema_hook finds such a hook. Its uses then give no second message,
-   T434 of docs/audit/tests-findings.md. */
-struct symbol *sema_operator_symbol(struct checker *c, struct type *t,
-                                    const char *text)
+/* DESIGN: a hook stands in the body of its type, by `C-20` of
+   docs/v2-spec.md, so the body of t and of the bases of a class is the one
+   place that gives it. A plain function of the same name is no hook. A
+   hook whose signature the checker refused is found as well. Its uses then
+   give no second message, T434 of docs/audit/tests-findings.md. */
+const struct item *sema_operator_item(const struct type *t, const char *text)
 {
     struct name name;
-    struct item *m;
-    struct symbol *sym;
+    const struct item *m;
 
     if (t == NULL || !types_has_fields(t)) {
         return NULL;
@@ -247,173 +154,182 @@ struct symbol *sema_operator_symbol(struct checker *c, struct type *t,
     name.text = text;
     name.length = strlen(text);
     m = sema_find_member(t, &name);
-    if (m != NULL && m->kind == ITEM_FN && m->is_operator) {
-        return m->symbol;
-    }
-    sym = sema_method_symbol(c, t, &name);
-    if (sym != NULL && symbol_is_operator(sym) &&
-        (m != NULL || takes_first(sym, t) ||
-         refused_takes_first(c, sym, t))) {
-        return sym;
-    }
-    return NULL;
-}
-
-bool sema_module_operator(struct checker *c, struct type *t,
-                          const char *text)
-{
-    struct name name;
-    struct symbol *fn;
-
-    if (sema_operator_symbol(c, t, text) != NULL) {
-        return true;
-    }
-    name.text = text;
-    name.length = strlen(text);
-    fn = sema_module_function(c, t, &name);
-    return fn != NULL && fn->kind == SYMBOL_FN && symbol_is_operator(fn) &&
-           (takes_first(fn, t) || refused_takes_first(c, fn, t));
+    return m != NULL && m->kind == ITEM_FN && m->is_operator ? m : NULL;
 }
 
 /* DESIGN: a language hook belongs to the type t, or to the type that a
    `*T` points to. A collection is mostly reached through a pointer, and
-   a pointer walks nothing of its own. A function of a class body is the
-   class's own, inherited ones among them. A free function of the module
-   of a struct is its hook when its first parameter is the struct or a
-   pointer to it. A hook of another struct of the module is not taken
-   for it. */
-struct symbol *sema_hook(struct checker *c, struct type *t, const char *text)
+   a pointer walks nothing of its own. */
+const struct item *sema_hook(const struct type *t, const char *text)
 {
-    struct name name;
-    struct item *m;
-    struct symbol *sym;
-
     if (t != NULL && t->kind == TYPE_POINTER && !t->nullable) {
         t = t->element;
     }
-    if (t == NULL || !types_has_fields(t)) {
-        return NULL;
-    }
-    name.text = text;
-    name.length = strlen(text);
-    m = sema_find_member(t, &name);
-    if (m != NULL) {
-        return m->kind == ITEM_FN && m->is_operator ? m->symbol : NULL;
-    }
-    sym = sema_method_symbol(c, t, &name);
-    if (sym == NULL || !symbol_is_operator(sym) ||
-        (!takes_first(sym, t) && !refused_takes_first(c, sym, t))) {
-        return NULL;
-    }
-    return sym;
+    return sema_operator_item(t, text);
 }
 
-/* Whether the type t, or the type a `*T` points to, has the hooks of an
-   iterator. */
-bool sema_is_iterator(struct checker *c, struct type *t)
+/* Whether t is the type self of a hook. Inside the body of a generic,
+   `Vec<T>` names the copy of `Vec` by its own parameters, which is that
+   type too. */
+static bool is_self(const struct type *t, const struct type *self)
 {
-    return sema_hook(c, t, LANG_HOOK_NEXT) != NULL &&
-           sema_hook(c, t, LANG_HOOK_VALUE) != NULL;
-}
+    size_t i;
 
-/* Whether hook, the `operator fn` of the language hook name, has the
-   signature its construct calls. check_hook of sema_class.c refuses one
-   that has not at its declaration, and a construct that would call it
-   gives no second message. A hook without a function type yet is taken
-   as it stands. */
-bool sema_hook_well_formed(struct checker *c, const struct symbol *hook,
-                           const char *name)
-{
-    const struct type *sig = hook != NULL ? hook->type : NULL;
-
-    /* A hook whose signature the checker refused, as one that names an
-       unknown type, has that one message, T161 of
-       docs/audit/tests-findings.md. */
-    if (sig != NULL && sig->kind == TYPE_ERROR) {
-        return false;
-    }
-    if (sig == NULL || sig->kind != TYPE_FN) {
+    if (t == self) {
         return true;
     }
-    if (sig->may_fail || sig->param_count != 1) {
+    if (t->generic != self || self->type_param_count == 0) {
         return false;
     }
-    if (strcmp(name, LANG_HOOK_NEXT) == 0) {
-        return sig->result->kind == TYPE_BOOL;
-    }
-    if (strcmp(name, LANG_HOOK_VALUE) == 0) {
-        return sig->result->kind != TYPE_VOID;
-    }
-    if (strcmp(name, LANG_HOOK_ITER) == 0) {
-        return sema_is_iterator(c, sig->result);
+    for (i = 0; i < self->type_param_count; i++) {
+        if (t->args[i] != self->type_params[i]) {
+            return false;
+        }
     }
     return true;
 }
 
-/* The receiver of an operator call: the operand itself, or its address
-   when the function takes `self`. */
-static struct expr *operator_receiver(struct checker *c, struct expr *a,
-                                      struct type *first)
+/* The two hooks of a comparison, which a class takes as well. */
+static bool compares(const struct item *hook)
+{
+    return sema_name_is(&hook->name, LANG_HOOK_EQ) ||
+           sema_name_is(&hook->name, LANG_HOOK_LT);
+}
+
+/* Whether sig, the signature of a hook that takes `self` first, is that
+   of an operator between two values of the type self. */
+static bool operand_signature(const struct item *hook, const struct type *sig,
+                              const struct type *self)
+{
+    const struct type *o;
+
+    if (sig->param_count != 2) {
+        return false;
+    }
+    o = sig->params[1];
+    if (self->kind == TYPE_CLASS) {
+        return o->kind == TYPE_POINTER && !o->nullable &&
+               is_self(o->element, self) && sig->result->kind == TYPE_BOOL;
+    }
+    return is_self(o, self) && (compares(hook)
+                                    ? sig->result->kind == TYPE_BOOL
+                                    : is_self(sig->result, self));
+}
+
+/* DESIGN: one predicate says whether a hook has the signature of `C-20`
+   of docs/v2-spec.md. check_hook of sema_class.c refuses one that has not
+   at its declaration, and every construct that would call it asks the
+   same question and gives no second message. A class value is never
+   returned, so a class takes no hook that gives one. */
+bool sema_hook_well_formed(const struct item *hook)
+{
+    const struct type *sig = hook->symbol != NULL ? hook->symbol->type : NULL;
+    const struct type *self;
+    const struct name *name = &hook->name;
+
+    if (sig == NULL || sig->kind != TYPE_FN || sig->may_fail ||
+        !hook->has_self || hook->type_param_count > 0) {
+        return false;
+    }
+    self = sig->params[0]->element;
+    if (sema_name_is(name, LANG_HOOK_HASH)) {
+        return sig->param_count == 1 && sig->result->kind == TYPE_U64;
+    }
+    if (sema_name_is(name, LANG_HOOK_INDEX)) {
+        return sig->param_count == 2 && sig->result->kind != TYPE_VOID;
+    }
+    if (sema_name_is(name, LANG_HOOK_SET_INDEX)) {
+        return sig->param_count == 3 && sig->result->kind == TYPE_VOID;
+    }
+    /* DESIGN: `iter`, `next` and `value` keep the form of v1 until step
+       B4c builds the two iteration hooks of `S-20`, together with step
+       D12b, which rewrites the iterators of the library. `value` goes
+       there. */
+    if (sema_name_is(name, LANG_HOOK_NEXT)) {
+        return sig->param_count == 1 && sig->result->kind == TYPE_BOOL;
+    }
+    if (sema_name_is(name, LANG_HOOK_VALUE)) {
+        return sig->param_count == 1 && sig->result->kind != TYPE_VOID;
+    }
+    if (sema_name_is(name, LANG_HOOK_ITER)) {
+        return sig->param_count == 1 && sema_is_iterator(sig->result);
+    }
+    if (self->kind == TYPE_CLASS && !compares(hook)) {
+        return false;
+    }
+    if (sema_name_is(name, "neg")) {
+        return sig->param_count == 1 && is_self(sig->result, self);
+    }
+    return operand_signature(hook, sig, self);
+}
+
+/* Whether the type t, or the type a `*T` points to, has the hooks of an
+   iterator. */
+bool sema_is_iterator(const struct type *t)
+{
+    return sema_hook(t, LANG_HOOK_NEXT) != NULL &&
+           sema_hook(t, LANG_HOOK_VALUE) != NULL;
+}
+
+/* The address of the operand a, typed as the pointer to a parameter
+   takes. */
+static struct expr *operand_address(struct checker *c, struct expr *a,
+                                    struct type *to)
 {
     struct expr *address;
 
-    if (first->kind != TYPE_POINTER || a->type == first) {
-        return a;
-    }
     if (sema_is_place(a)) {
         sema_mark_address_taken(a);
     }
     address = sema_new_node(c, EXPR_UNARY, a->pos);
     address->as.unary.op = TOKEN_AMP;
     address->as.unary.operand = a;
-    address->type = first;
+    address->type = to;
     return address;
 }
 
 /* Rewrite `a op b` into the call the operator names. `!=`, `>`, `<=` and
    `>=` derive from `eq` and `lt`, so a type declares two functions and
-   gets six operators. */
+   gets six operators. hook stands in the body of the type of the left
+   operand, and both operands are values of that type, or for a class of
+   one below it, since the operator hands either one over as `self`. */
 static struct type *check_operator(struct checker *c, struct expr *e,
-                                   struct type *right, struct symbol *fn)
+                                   struct type *left, struct type *right,
+                                   const struct item *hook)
 {
     enum token_kind op = e->as.binary.op;
     bool negate = op == TOKEN_NE || op == TOKEN_LE || op == TOKEN_GE;
     bool swap = op == TOKEN_GT || op == TOKEN_LE;
     struct expr *a = swap ? e->as.binary.right : e->as.binary.left;
     struct expr *b = swap ? e->as.binary.left : e->as.binary.right;
-    struct type *sig = fn->type;
-    struct expr *call = sema_new_node(c, EXPR_CALL, e->pos);
-    struct expr *callee = sema_new_node(c, EXPR_NAME, e->pos);
-    struct expr **args = arena_alloc(c->arena, 2 * sizeof *args);
+    struct type *sig;
+    struct type *self;
+    struct expr *call;
+    struct expr *callee;
+    struct expr **args;
 
     /* The refusal of the signature is the one message, T434. */
-    if (sema_is_error(sig)) {
+    if (!sema_hook_well_formed(hook)) {
         return sema_builtin(c, TYPE_ERROR);
     }
-    sig = sema_operator_copy(c, call, sig, fn, a->type, b->type);
-    if (sig == NULL) {
+    sig = sema_member_type_in(c, hook->symbol->type, hook->owner, left);
+    self = sig->params[0]->element;
+    if (right != left && (right->kind != TYPE_CLASS ||
+                          !sema_descends_from(right, self))) {
+        char spelling[OP_TEXT];
+        refuse_operands(c, e, sema_op_text(op, spelling), left, right);
         return sema_builtin(c, TYPE_ERROR);
     }
-    /* The declaration of an operator of another count has its refusal,
-       by item 7 of "Answers of 2026-11-29". */
-    if (sig->param_count != 2) {
-        return sema_builtin(c, TYPE_ERROR);
-    }
-    /* DESIGN: an operator that takes a pointer takes the address of
-       either operand, as a function with `self` takes its receiver. */
-    if (sig->params[1]->kind == TYPE_POINTER &&
-        right == sig->params[1]->element) {
-        b = operator_receiver(c, b, sig->params[1]);
-        right = sig->params[1];
-    }
-    if (!sema_require(c, b, right, sig->params[1])) {
-        return sema_builtin(c, TYPE_ERROR);
-    }
-    callee->symbol = fn;
+    call = sema_new_node(c, EXPR_CALL, e->pos);
+    callee = sema_new_node(c, EXPR_NAME, e->pos);
+    args = arena_alloc(c->arena, 2 * sizeof *args);
+    callee->symbol = hook->symbol;
     callee->type = sig;
-    callee->as.name = fn->name;
-    args[0] = operator_receiver(c, a, sig->params[0]);
-    args[1] = b;
+    callee->as.name = hook->symbol->name;
+    args[0] = operand_address(c, a, sig->params[0]);
+    args[1] = sig->params[1]->kind == TYPE_POINTER
+                  ? operand_address(c, b, sig->params[1])
+                  : b;
     call->as.call.callee = callee;
     call->as.call.args = args;
     call->as.call.arg_count = 2;
@@ -442,106 +358,6 @@ struct expr *sema_stand_in(struct checker *c, struct pos pos,
     at->type = t;
     at->prechecked = true;
     return at;
-}
-
-/* The checked call of the `operator fn text` that the module of the class
-   t gives it, on count stand-ins, when its result has the kind result and
-   the arguments of t meet the constraints of the operator. NULL
-   otherwise. The call is checked with the errors held back, and the
-   constraints are read after it. */
-static struct expr *class_operator(struct checker *c, struct type *t,
-                                   struct pos pos, const char *text,
-                                   size_t count, enum type_kind result)
-{
-    struct name name;
-    struct symbol *fn;
-    const struct item *it;
-    struct expr *call;
-    struct expr *callee;
-    struct expr **args;
-    struct type *sig;
-    struct context quiet;
-    size_t i;
-    bool ok;
-
-    name.text = text;
-    name.length = strlen(text);
-    fn = sema_module_function(c, t, &name);
-    if (fn == NULL || fn->kind != SYMBOL_FN || !symbol_is_operator(fn) ||
-        !takes_first(fn, t)) {
-        return NULL;
-    }
-    it = fn->item;
-    call = sema_new_node(c, EXPR_CALL, pos);
-    callee = sema_new_node(c, EXPR_NAME, pos);
-    args = types_alloc_array(c->arena, count, sizeof *args);
-    sema_enter_quiet(c, &quiet);
-    sig = sema_operator_copy(c, call, fn->type, fn, t, count > 1 ? t : NULL);
-    sema_leave(c, &quiet);
-    if (sig == NULL || sema_is_error(sig) || sig->param_count != count ||
-        sig->result == NULL || sig->result->kind != result) {
-        return NULL;
-    }
-    ok = it != NULL && call->as.call.copy_count == it->type_param_count;
-    if (ok) {
-        struct type **params = types_alloc_array(
-            c->arena, it->type_param_count + 1, sizeof *params);
-        struct generic_map map;
-        for (i = 0; i < it->type_param_count; i++) {
-            params[i] = it->type_params[i].type;
-        }
-        memset(&map, 0, sizeof map);
-        map.types = c->types;
-        map.params = params;
-        map.args = call->as.call.copy_args;
-        map.values = call->as.call.copy_values;
-        map.count = it->type_param_count;
-        for (i = 0; ok && i < call->as.call.copy_count; i++) {
-            ok = call->as.call.copy_args[i] == NULL ||
-                 sema_meets_param(c, call->as.call.copy_args[i],
-                                  it->type_params[i].type, &map);
-        }
-    }
-    if (!ok) {
-        return NULL;
-    }
-    callee->symbol = fn;
-    callee->type = sig;
-    callee->as.name = fn->name;
-    for (i = 0; i < count; i++) {
-        args[i] = operator_receiver(c, sema_stand_in(c, pos, t),
-                                    sig->params[i]);
-    }
-    call->as.call.callee = callee;
-    call->as.call.args = args;
-    call->as.call.arg_count = count;
-    call->type = sig->result;
-    return call;
-}
-
-/* DESIGN: a module that gives a class `==` with a free `operator fn eq`
-   gives it its hash with an `operator fn hash` beside it, which a
-   collection declares as `operator fn hash<T: hash>(a: List<T>) -> u64`.
-   It is then the hash of every value of the class: the compiler writes
-   the class's `hash` as a call of it, so the table, the default hash of a
-   holder and `x.hash()` agree. A copy of a generic class whose arguments
-   miss a constraint of the operator keeps the default hash, as it has no
-   `==` either. */
-struct expr *sema_class_hash_operator(struct checker *c, struct type *t,
-                                      struct pos pos)
-{
-    return class_operator(c, t, pos, LANG_HOOK_HASH, 1, TYPE_U64);
-}
-
-/* DESIGN: the `equals` of a class whose module gives it `operator fn eq`
-   calls that operator, as its `hash` calls `operator fn hash`. `equals`
-   through `*Object` and `==` then agree, and a collection compares its
-   elements alone in both, never its count of changes, its room or its
-   versions. */
-struct expr *sema_class_eq_operator(struct checker *c, struct type *t,
-                                    struct pos pos)
-{
-    return class_operator(c, t, pos, LANG_HOOK_EQ, 2, TYPE_BOOL);
 }
 
 /* DESIGN: `==` on two class pointers compares the identity of the
@@ -660,9 +476,9 @@ static bool shared_binary(struct checker *c, struct expr *e,
         return true;
     }
     if (called != NULL) {
-        struct symbol *fn = sema_operator_symbol(c, left, called);
-        if (fn != NULL) {
-            *out = check_operator(c, e, right, fn);
+        const struct item *hook = sema_operator_item(left, called);
+        if (hook != NULL) {
+            *out = check_operator(c, e, left, right, hook);
             return true;
         }
     }
@@ -708,22 +524,10 @@ static struct type *check_logical(struct checker *c, struct expr *e)
 static struct type *default_equality(struct checker *c, struct expr *e,
                                      struct type *left, const char *o)
 {
-    const struct struct_field *gap;
-
     if (sema_equals(c, e, left)) {
         return sema_builtin(c, TYPE_BOOL);
     }
-    gap = left->kind == TYPE_STRUCT && !left->is_union ? sema_eq_gap(c, left)
-          : left->kind == TYPE_CLASS                   ? sema_class_gap(left)
-                                                       : NULL;
-    if (gap != NULL) {
-        sema_error_at(c, e->pos, "`%s` is not defined on `%s`, "
-                      "whose field `%.*s` has no `eq`", o, sema_tn(left),
-                      (int)gap->name.length, gap->name.text);
-    } else {
-        sema_error_at(c, e->pos, "`%s` is not defined on `%s`", o,
-                      sema_tn(left));
-    }
+    sema_refuse_default(c, e->pos, o, left, LANG_HOOK_EQ);
     return sema_builtin(c, TYPE_ERROR);
 }
 
@@ -776,6 +580,18 @@ static struct type *check_comparison(struct checker *c, struct expr *e)
     }
     if (shared_binary(c, e, operator_name(op), left, right, &shared)) {
         return shared;
+    }
+    /* DESIGN: a class without `operator fn eq` compares by identity, by
+       `C-21` of docs/v2-spec.md. `a == b` on two values of one chain is
+       then the comparison of their addresses, which the checker writes,
+       so lowering sees two pointers. */
+    if (equality && left->kind == TYPE_CLASS && right->kind == TYPE_CLASS &&
+        (sema_descends_from(left, right) || sema_descends_from(right, left))) {
+        e->as.binary.left = operand_address(c, e->as.binary.left,
+                                            types_pointer(c->types, left));
+        e->as.binary.right = operand_address(c, e->as.binary.right,
+                                             types_pointer(c->types, right));
+        return sema_builtin(c, TYPE_BOOL);
     }
     if (left != right && !(equality && comparable_pointers(left, right))) {
         refuse_operands(c, e, o, left, right);

@@ -517,7 +517,7 @@ static void records_classes(void)
         CHECK(call->c.kind == IR_GLOBAL);
         CHECK_STR(global_name(&l.ir, call->c.as.index),
                   "Shape.descriptor:written");
-        CHECK(call->field == 8);
+        CHECK(call->field == 6);
     }
     lowered_release(&l);
 }
@@ -572,20 +572,17 @@ static void check_field_records(const struct ir_module *m,
     }
 }
 
-/* DESIGN: the seven functions of anti.lang.Object take the entries after
+/* DESIGN: the five functions of anti.lang.Object take the entries after
    the descriptor in the table of every class, in the order of enum
    anti_entry in src/rt/object.h. The runtime reads an entry there, so this
    test pins the order and the place of each against the table the
-   compiler writes. The compiler writes `equals`, `hash`, the teardown and
-   the copy of a class that replaces none, and the runtime holds the rest.
+   compiler writes. The compiler writes the teardown and the copy of a class that replaces none, and the runtime holds the rest.
    The functions of the class follow. */
 static void records_root_entries(void)
 {
     static const char *const names[ANTI_ENTRY_COUNT + 1] = {
         [ANTI_ENTRY_TYPE_NAME] = "anti_lang_Object_type_name",
         [ANTI_ENTRY_TO_TEXT] = "anti_lang_Object_to_text",
-        [ANTI_ENTRY_EQUALS] = "Cell.equals",
-        [ANTI_ENTRY_HASH] = "Cell.hash",
         [ANTI_ENTRY_SERIALIZE] = "anti_lang_Object_serialize",
         [ANTI_ENTRY_DESTRUCT] = "Cell.destroy",
         [ANTI_ENTRY_COPY] = "Cell.copy",

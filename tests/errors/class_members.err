@@ -1,9 +1,9 @@
 class_members.anti:125:19: error: `Own` declares `draw` twice
-class_members.anti:71:13: error: `operator fn hash` is written `operator fn hash(h: Hashed) -> u64`
-class_members.anti:14:14: error: `operator fn index` is written `operator fn index(self, i: I) -> T`
-class_members.anti:29:14: error: `operator fn index` is written `operator fn index(self, i: I) -> T`
-class_members.anti:45:14: error: `operator fn set_index` is written `operator fn set_index(self, i: int, v: int)`, as `index` reads
-class_members.anti:60:14: error: `operator fn set_index` is written `operator fn set_index(self, i: int, v: int)`, as `index` reads
+class_members.anti:14:14: error: `operator fn index` is written `operator fn index(self, i: I) -> V`
+class_members.anti:29:14: error: `operator fn index` is written `operator fn index(self, i: I) -> V`
+class_members.anti:45:14: error: `operator fn set_index` is written `operator fn set_index(self, i: I, v: V)`
+class_members.anti:60:14: error: `operator fn set_index` is written `operator fn set_index(self, i: I, v: V)`
+class_members.anti:70:14: error: `operator fn hash` is written `operator fn hash(self) -> u64`
 class_members.anti:140:5: error: `Base` already has `n`
 class_members.anti:145:5: error: `Base` already has `m`
 class_members.anti:150:5: error: `Base` already has `LIMIT`
