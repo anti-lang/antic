@@ -612,7 +612,7 @@ Where it lives: `src/antic/sema_export.c` and `src/antic/sema_declare.c` hold th
 
 A struct of up to 16 bytes crosses in registers, and a larger one is copied to the stack by the caller. A C interface that passes large structs passes them by pointer, `*Box`, which costs one register. A `str` or a slice crosses as a pointer and a length, which the function puts back together. A `may fail` function adds one out pointer and a test of the result in C. It costs an object on the heap only on the path that fails.
 
-A check of dev mode that fails inside an exported function ends the process of the C program. `--no-checks` drops the checks from a dev build.
+A check of dev mode that fails inside an exported function ends the process of the C program. A release build holds no such check.
 
 ### Pitfalls
 

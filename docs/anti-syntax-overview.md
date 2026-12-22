@@ -1413,7 +1413,7 @@ The value is constant data. `here` in an ordinary expression gives the position 
 
 ## Checks and debugging
 
-In dev mode every array, slice and `str` index is bounds-checked, signed arithmetic traps on overflow, the least value divided by minus one and unary `-` of it among it, a narrowing `as` checks its range, a value stored into a bitfield is checked against its width, a conversion to `char` or to an enum checks the value, division and shifts are checked, `assert` and `show` are active, `-g` writes line information. In release none of it is emitted, and every target gives the result of ARM64: a division or a remainder by zero gives 0, the least value divided by minus one gives itself, a shift takes its count modulo the width, and a float out of the range of its integer type saturates, with 0 for NaN. Where the operands are constants, the checker refuses what a dev build would stop, in every mode: a signed `+`, `-`, `*` or unary `-` out of range, a division by zero or of the least value by minus one, a shift count below zero or at or above the width, an `as` to an integer type that cannot hold the value, an `as` to `char` of a value that is no Unicode scalar value, a constant index below zero on a fixed array, and a constant that does not fit the width of the bitfield it is stored into. `--checks` and `--no-checks`, `--asserts` and `--no-asserts` and `-g` override the mode.
+In dev mode every array, slice and `str` index is bounds-checked, signed arithmetic traps on overflow, the least value divided by minus one and unary `-` of it among it, a narrowing `as` checks its range, a value stored into a bitfield is checked against its width, a conversion to `char` or to an enum checks the value, division and shifts are checked, `assert` and `show` are active, `-g` writes line information. In release none of it is emitted, and every target gives the result of ARM64: a division or a remainder by zero gives 0, the least value divided by minus one gives itself, a shift takes its count modulo the width, and a float out of the range of its integer type saturates, with 0 for NaN. Where the operands are constants, the checker refuses what a dev build would stop, in every mode: a signed `+`, `-`, `*` or unary `-` out of range, a division by zero or of the least value by minus one, a shift count below zero or at or above the width, an `as` to an integer type that cannot hold the value, an `as` to `char` of a value that is no Unicode scalar value, a constant index below zero on a fixed array, and a constant that does not fit the width of the bitfield it is stored into. No option of antic changes which checks a mode has.
 
 ```anti refused
 //! error: `100 + 100` does not fit `i8`
@@ -1446,7 +1446,7 @@ x86-64-v3 writes the VEX forms of the scalar float instructions, and an atomic o
 
 ## Warnings and safety checks
 
-The compiler reports four kinds of problem. An error stops every build and nothing silences it. A warning prints and carries on in a dev build and stops a release build, and `allow(name, "reason")` silences it. A safety check stops every build and has a name, and nothing silences it. A run-time check traps with file and line in a dev build and is not compiled in release unless `--checks` asks.
+The compiler reports four kinds of problem. An error stops every build and nothing silences it. A warning prints and carries on in a dev build and stops a release build, and `allow(name, "reason")` silences it. A safety check stops every build and has a name, and nothing silences it. A run-time check traps with file and line in a dev build and is not compiled in release.
 
 ```anti
 import anti.text;
@@ -1726,7 +1726,6 @@ The options of `antic` that this page names, and the ones that decide how a prog
 | `-I <dir>`, `--runtime <dir>` | A search root of the imports, and the directory that holds `lib/<target>/` and the standard library. |
 | `--dev` | Dev mode: the module alone into its object, linked when it defines `main`. Without it a build is a release build. |
 | `--front-end`, `--tests` | The lexer, the parser and the checker alone, and the `tests` block kept. |
-| `--checks`, `--no-checks`, `--asserts`, `--no-asserts` | The run-time checks and the assertions, against the mode. |
 | `--memory-checks` | The checks of AddressSanitizer at every load and store. |
 | `--target <name>`, `--cpu <level>` | The target and the processor level, see [Processor levels](#processor-levels). |
 | `--lto full\|thin\|none` | The link of the program and the runtime as bitcode, full by default in a release build, or as objects. |

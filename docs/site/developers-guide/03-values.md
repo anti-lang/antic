@@ -942,7 +942,7 @@ Where it lives: `lower_binary_checks` of `src/antic/lower_check.c` writes the ch
 
 An integer value takes the bytes of its type, 1 to 8. No operation of this section allocates memory or takes a lock. The one call into the runtime is `anti_rt_check_failed` on the failure arm, which a program that passes its checks never runs.
 
-`--no-checks` drops the checks of a dev build, and `--checks` keeps them in a release build. Without the checks a signed overflow wraps without a message, a division by zero gives 0 and a wrong shift count is masked. A program that relied on a check to stop then continues with the defined result.
+A release build holds none of the checks. Without them a signed overflow wraps without a message, a division by zero gives 0 and a wrong shift count is masked. A program that relied on a check to stop then continues with the defined result.
 
 The operator states the intent, and the counts above follow from it.
 
@@ -1509,7 +1509,7 @@ A text of `text.format` that fits in 32 bytes with its NUL takes one allocation.
 
 The form of a text follows from the counts. A literal and a slice cost no allocation and no copy, so a text that exists already is passed as a `str` or cut with `s[lo..hi]` and `text.trim`. An `f"..."` that is printed or written to a sink costs one call per piece and no allocation. `text.format` pays for a text the program keeps. A loop that builds one long text calls `add` on one `Builder` and takes the text once at the end. It then grows one block by doubling, where a `text.format` per turn would allocate and free a block each turn. Comparing two texts with `==` costs one call and no allocation.
 
-No operation on a `str` takes a lock or an atomic operation. The bounds check of `s[i]` follows `--checks` and `--no-checks` as every check of dev mode does. Without it an index past the end reads memory outside the text.
+No operation on a `str` takes a lock or an atomic operation. The bounds check of `s[i]` stands in dev mode, as every such check does. In a release build an index past the end reads memory outside the text.
 
 ### Pitfalls
 

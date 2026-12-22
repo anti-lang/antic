@@ -480,15 +480,15 @@ The mode is release for `antic` unless `--dev` is given, and dev for `anti build
 | | Dev | Release |
 |---|---|---|
 | Unit of compilation | one module per object, linked as objects | the whole program in one LLVM module |
-| Checks of dev mode | kept | dropped, and `--checks` keeps them |
-| `assert` | kept | dropped, and `--asserts` keeps them |
+| Checks of dev mode | kept | dropped |
+| `assert` | kept | dropped |
 | Linkage of a function | `hidden`, and global on Windows, whose COFF has no hidden symbols | `internal` |
 | `opt` | not run | `default<O3>` or `lto-pre-link<O3>`, inline threshold 225 |
 | `llc` | `-O1` | `-O2`, or none under LTO |
 | LTO with the runtime | none | full, and `--lto thin` or `--lto none` choose another |
 | Warnings | printed | refused as errors |
 
-The checks of dev mode start with the overflow check of `+`, `-` and `*` and the bounds check of an index. A division, a shift and a narrowing conversion have one each, and later chapters name the rest. `--no-checks` drops them from a dev build and `--no-asserts` the assertions. The build that compiles the program decides. A library file carries every check, and a release build of the program drops the ones in its libraries too.
+The checks of dev mode start with the overflow check of `+`, `-` and `*` and the bounds check of an index. A division, a shift and a narrowing conversion have one each, and later chapters name the rest. The build that compiles the program decides. A library file carries every check, and a release build of the program drops the ones in its libraries too.
 
 A release build defines what a dropped check guarded. A signed `+`, `-` or `*` wraps, a division by zero gives 0, and a shift takes its count modulo the width. [Chapter 3]({{% relref "03-values" %}}) shows each.
 

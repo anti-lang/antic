@@ -612,7 +612,7 @@ Each runner runs as `cmake -P`, and its header names the values it takes.
 | `tests/runners/run_build_tool_page.cmake` | Compares the commands and options that the site page of the build tool names with the usage of anti and of antic. |
 | `tests/runners/run_check.cmake` | Builds a check program in both modes and expects the dev build to stop. |
 | `tests/runners/run_check_cpu.cmake` | Tests that `tools/check-cpu.cmake` refuses a package that lacks a level of `tools/cpu-levels`. |
-| `tests/runners/run_checks.cmake` | Checks `--checks`, `--no-checks` and a library whose checks follow the build. |
+| `tests/runners/run_checks.cmake` | Checks a library whose checks follow the build that links it. |
 | `tests/runners/run_classlib.cmake` | Compiles a library with a class and a client of it. |
 | `tests/runners/run_clib.cmake` | Runs one case of the libraries for C: a library built with `antic --lib` and the C programs that link it. |
 | `tests/runners/run_codeview_empty.cmake` | Checks that a module without a function writes no empty CodeView subsection of symbols. |

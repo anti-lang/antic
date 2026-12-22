@@ -1,12 +1,13 @@
-# The five behaviours of `assert`. Run with cmake -P and these values:
+# `assert` in a release build and in a dev build, `[B-1]` and `[B-2]` of
+# docs/v2-spec.md. Run with cmake -P and these values:
 #   ANTIC     the antic executable
 #   RUNTIME   the runtime archive
 #   SOURCE    a program whose assertion fails
+#   OBJECT    the suffix of an object file, .o or .obj
 #   WORK      a directory for the files
 #
 # A release build runs the program to its end and carries no text of the
-# assertion. A dev build, and any build with --asserts, prints the text
-# and aborts. --no-asserts drops them in dev mode too.
+# assertion. A dev build prints the text and aborts.
 
 cmake_minimum_required(VERSION 3.21)
 
@@ -22,30 +23,16 @@ if(text MATCHES "assertion failed")
     message(FATAL_ERROR "the release build carries the text of an assertion")
 endif()
 
-# --asserts overrides the mode, and the failure names file, line and the
-# source of the condition.
-antic_program("${WORK}/forced" "${SOURCE}" --asserts)
-program_expect("forced" COMMAND "${WORK}/forced" ABORTS
+# Dev mode keeps it, and the failure names file, line and the source of
+# the condition.
+antic_program("${WORK}/dev" "${SOURCE}" --dev)
+program_expect("dev" COMMAND "${WORK}/dev" ABORTS
                ERR_MATCH "^asserts\\.anti:[0-9]+: assertion failed: n > 0\n$")
-
-# Dev mode keeps them without a flag, and --no-asserts drops them.
-antic_build(--dev --runtime "${RUNTIME}" -S -o "${WORK}/dev.s" "${SOURCE}")
-file(READ "${WORK}/dev.s" dev)
-if(NOT dev MATCHES "assert_failed")
-    message(FATAL_ERROR "dev mode dropped the assertion")
-endif()
-antic_build(--dev --no-asserts --runtime "${RUNTIME}" -S -o "${WORK}/off.s"
-            "${SOURCE}")
-file(READ "${WORK}/off.s" off)
-if(off MATCHES "assert_failed")
-    message(FATAL_ERROR "--no-asserts kept the assertion")
-endif()
 
 # The back end decides on an assertion, as the entry on assert in
 # docs/decisions.md says, so the build that compiles the program decides.
 # A library file carries the assertion, and the same library gives a
-# release program without it and a program built with --asserts one that
-# traps.
+# release program without it and a dev program that traps.
 get_filename_component(here "${SOURCE}" DIRECTORY)
 file(MAKE_DIRECTORY "${WORK}/root/com/example" "${WORK}/lib/com/example")
 file(WRITE "${WORK}/root/com/example/checked.anti"
@@ -54,24 +41,15 @@ antic_build(-c -I "${WORK}/root" -o "${WORK}/lib/com/example/checked.antl"
             "${WORK}/root/com/example/checked.anti")
 file(WRITE "${WORK}/consumer.anti"
      "import com.example.checked;\n\nfn main() -> int\n{\n\treturn checked.halve(0);\n}\n")
-foreach(case "quiet;" "trap;--asserts")
-    list(GET case 0 name)
-    list(LENGTH case parts)
-    set(flag "")
-    if(parts GREATER 1)
-        list(GET case 1 flag)
-    endif()
-    antic_program("${WORK}/${name}" "${WORK}/consumer.anti" ${flag}
-                  -I "${WORK}/lib")
-    if(name STREQUAL "quiet")
-        program_expect("${name}" COMMAND "${WORK}/${name}")
-        file(STRINGS "${WORK}/${name}" text)
-        if(text MATCHES "assertion failed")
-            message(FATAL_ERROR "the library assertion reached a release "
-                                "program")
-        endif()
-    else()
-        program_expect("${name}" COMMAND "${WORK}/${name}" ABORTS
-                       ERR_MATCH "^com/example/checked\\.anti:3: assertion failed: n > 0\n$")
-    endif()
-endforeach()
+antic_program("${WORK}/quiet" "${WORK}/consumer.anti" -I "${WORK}/lib")
+program_expect("quiet" COMMAND "${WORK}/quiet")
+file(STRINGS "${WORK}/quiet" text)
+if(text MATCHES "assertion failed")
+    message(FATAL_ERROR "the library assertion reached a release program")
+endif()
+antic_build(--dev --runtime "${RUNTIME}" -o "${WORK}/checked"
+            "${WORK}/lib/com/example/checked.antl")
+antic_program("${WORK}/trap" "${WORK}/consumer.anti" --dev -I "${WORK}/lib"
+              "${WORK}/checked${OBJECT}")
+program_expect("trap" COMMAND "${WORK}/trap" ABORTS
+               ERR_MATCH "^com/example/checked\\.anti:3: assertion failed: n > 0\n$")

@@ -520,7 +520,7 @@ test dump_(ir|opt) ir
 test dump_llvm emit
 test (asm|atomic|atomics|unwind|address|direct|function|dead|print|native_back)_ emit
 test (float_digits|windows_addresses|emit_identity) emit ir
-test (classlib|checks_override) checks
+test (classlib|checks_of_a_library) checks
 test ir_ ir
 test (llvm|profile|codeview|pdb|debug|distinct|shared|asserts|lto)(_|$) emit
 test cpu_ emit rt-start

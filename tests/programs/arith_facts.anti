@@ -8,9 +8,8 @@
 //! a byte. `alloc` writes nothing into the memory of a struct, so `memset`
 //! zeroes it. A local whose address a call takes lives in each turn of a loop,
 //! beside one of the next block, and a local struct returns from its block. The
-//! test runs in release mode and, with `--checks`, with the checks of a dev
-//! build in an optimised program, where the checked `+` at the end of its range
-//! passes.
+//! test runs in release mode and in dev mode, where the checked `+` at the end
+//! of its range passes.
 
 import anti.c;
 

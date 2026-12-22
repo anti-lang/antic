@@ -22,7 +22,7 @@ A row gives the counts of a release build unless it names dev mode. "0" in a col
 | [Types and literals]({{% relref "03-values#types-and-literals" %}}) | `bool` 1, `i16` 2, `i32` 4, `int` 8, `char` 4, a pointer 8 | 0 | 0 | 0 | dev: the range of a narrowing `as` | none |
 | [Variables and constants]({{% relref "03-values#variables-and-constants" %}}) | a local: one stack slot in dev, a register in release. A scalar constant: 0 | 0 | 0 | 0 | none | none |
 | [Operators]({{% relref "03-values#operators" %}}) | 0 | 0 | 0, apart from `==` and `<` on a `str` | 0 | none | none |
-| [Integers]({{% relref "03-values#integers" %}}) | 1 to 8 | 0 | `anti_rt_check_failed`, on a failed check alone | 0 | dev: overflow of signed `+ - *`, of the least value divided by -1 and of unary `-` of it, a zero divisor, a shift count, a narrowing `as` and `as` to `char`. Release: none, and `--checks` keeps them | none |
+| [Integers]({{% relref "03-values#integers" %}}) | 1 to 8 | 0 | `anti_rt_check_failed`, on a failed check alone | 0 | dev: overflow of signed `+ - *`, of the least value divided by -1 and of unary `-` of it, a zero divisor, a shift count, a narrowing `as` and `as` to `char`. Release: none | none |
 | [Floats]({{% relref "03-values#floats" %}}) | `f32` 4, `f64` 8 | 0 | 0 | 0 | none | none |
 | [Text and bytes]({{% relref "03-values#text-and-bytes" %}}) | a `str` 16, a `char` 4 | `text.format` of an `f"..."`: one block of at least 32 bytes | `anti_rt_same_bytes` per `==`, one call per part of an `f"..."` | 0 | dev: the bounds of `s[i]` | none |
 | [Pattern literals]({{% relref "03-values#pattern-literals" %}}) | `Regex` 8, `Match` 96, `?Match` 104. A program with a pattern links PCRE2 | per literal three blocks at start, kept to the end. Per search two blocks that the search frees. `patch` with a byte sequence: none | one per search, test, step of `find_all` and `split`, and per `patch` | 0 | none in either mode | none |
@@ -44,7 +44,7 @@ A row gives the counts of a release build unless it names dev mode. "0" in a col
 | [Failing functions]({{% relref "06-errors#failing-functions" %}}) | an error: 128 on the heap | 0 for a call that does not fail, one `malloc` per new error | per new error `anti_rt_backtrace_on`, and `anti_rt_delete` when it is handled | 0 | none | none |
 | [try and handlers]({{% relref "06-errors#try-and-handlers" %}}) | 0 | 0 | `anti_rt_delete` when a handler runs | 0 | none | the `defer` statements of the blocks left, once per `try` |
 | [Error origins and stack traces]({{% relref "06-errors#error-origins-and-stack-traces" %}}) | in the error 64 for the origin and 8 for the trace. 64 of read-only data per `fail` | a capture: 2, of 40 bytes and of 48 per frame. Dev, and release with `--anti.backtrace` | `anti_rt_trace_walk`, and `anti_rt_trace_frame` per frame | 0 | none | none |
-| [assert and the dev checks]({{% relref "06-errors#assert-and-the-dev-checks" %}}) | one text in the read-only data per assertion and per check site, in a build that keeps them | 0 | one call that does not return, on a failure alone | 0 | dev: all. Release: none, and `--checks` and `--asserts` keep them | none |
+| [assert and the dev checks]({{% relref "06-errors#assert-and-the-dev-checks" %}}) | one text in the read-only data per assertion and per check site, in a build that keeps them | 0 | one call that does not return, on a failure alone | 0 | dev: all. Release: none | none |
 | [Warnings and allow]({{% relref "06-errors#warnings-and-allow" %}}) | 0. A clause adds no code and no data | 0 | 0 | 0 | none at run time. A warning refuses a release build, and a safety check every build | none |
 | [Nullable pointers]({{% relref "07-optionals#nullable-pointers" %}}) | `*T` 8, `?*T` 8 | 0 | 0 | 0 | none. The tests are the ones the program writes | none |
 | [Optional values]({{% relref "07-optionals#optional-values" %}}) | the size of `T` and one byte, rounded up to the alignment of `T`. A `?T` of a pointer: 8 | 0 | 0 | 0 | none | none |
@@ -71,7 +71,7 @@ A row gives the counts of a release build unless it names dev mode. "0" in a col
 | [References to locals and uses after the end]({{% relref "11-ownership#references-to-locals-and-uses-after-the-end" %}}) | 0 | 0 | 0 | 0 | none at run time: `escaping-local` refuses at compile time, in every mode | none |
 | [Pointers]({{% relref "12-memory#pointers" %}}) | 8 | one `malloc` or `calloc` per `alloc`, one `free` per `delete` | `anti_rt_alloc_aligned` per `alloc [n]T`, and per `alloc T { }` of a type that `align(N)` raises above 16. The allocator is that of the C library, mimalloc on Linux with musl | 0 | dev: the count of `alloc [n]T`. `p[i]` has no check in either mode | none |
 | [Slices and views]({{% relref "12-memory#slices-and-views" %}}) | a `[]T` 16, a `[N]T` `N` times the size of `T` | 0 | 0 | 0 | dev: two compares per part `a[lo..hi]`, as the next row counts | none |
-| [Bounds checks]({{% relref "12-memory#bounds-checks" %}}) | the text of each check a build keeps, 34 bytes in the example | 0 | on a failure alone | 0 | dev: one compare and one branch per `s[i]` and `a[i]`, two per `s[lo..hi]`. Release: none, and `--checks` keeps them | none |
+| [Bounds checks]({{% relref "12-memory#bounds-checks" %}}) | the text of each check a build keeps, 34 bytes in the example | 0 | on a failure alone | 0 | dev: one compare and one branch per `s[i]` and `a[i]`, two per `s[lo..hi]`. Release: none | none |
 | [--memory-checks]({{% relref "12-memory#--memory-checks" %}}) | 0 in the values | `alloc` and `delete` of the AddressSanitizer runtime | `__asan_loadN` or `__asan_storeN` before every load and store through a pointer | 0 | in `anti run` and `anti test` in dev mode, and in a build with the option. A build of antic without `--dev` that has it links without LTO unless `--lto` is given | none |
 | [Workers]({{% relref "13-threads#workers" %}}) | a `Job<R>`: 8 | `parallel`: one for the results. `start` and `join`: two | one per `parallel`, `start` and `join` | a lock per chunk and per job | dev: the size of a chunk | one per type of element and result |
 | [Atomics]({{% relref "13-threads#atomics" %}}) | an `Atomic<T>`: 16 | 0 | 0 | one instruction per operation. A loop on arm64 at `armv8.0`. No lock | none | one copy per integer type |
@@ -138,21 +138,19 @@ The release compile is the whole build of a program: the passes of antic, `opt`,
 
 `run_bench.cmake` passes what `OPTIONS` holds to antic, for the release and the dev compile of a program. The variable `RELEASE_OPTIONS` holds options for the release build alone. Each column below is one run of the runner with one set of options. The table therefore shows what an option costs or saves on the five programs.
 
-| Program | Plain | `--lto none` | `--checks --asserts` | `--profile-use` |
-|---|---:|---:|---:|---:|
-| `scalar_loop` | 295.7 ms | 295.1 ms | 288.9 ms | 291.0 ms |
-| `objects` | 108.0 ms | 106.7 ms | 120.6 ms | 79.7 ms |
-| `builder` | 58.2 ms | 58.5 ms | 56.0 ms | 56.3 ms |
-| `map_work` | 149.8 ms | 144.8 ms | 175.6 ms | 150.7 ms |
+| Program | Plain | `--lto none` |
+|---|---:|---:|
+| `scalar_loop` | 295.7 ms | 295.1 ms |
+| `objects` | 108.0 ms | 106.7 ms |
+| `builder` | 58.2 ms | 58.5 ms |
+| `map_work` | 149.8 ms | 144.8 ms |
 
 | Condition | Value |
 |---|---|
 | Machine, target, commit, runs, load | those of the table above |
 | Command of the first column | `cmake --build build/host --target bench` |
-| Command of columns two and three | `cmake -DOPTIONS=<options> -P tests/runners/run_bench.cmake`, with the other values of the `bench` target and the options joined by commas |
-| Command of the last column | `cmake -DRELEASE_OPTIONS=--profile-use,<file> -P tests/runners/run_bench.cmake`, with the other values of the `bench` target |
+| Command of the second column | `cmake -DOPTIONS=<options> -P tests/runners/run_bench.cmake`, with the other values of the `bench` target and the options joined by commas |
 | C twins | the six runs measured the twins between 290.4 and 293.3 ms, 105.0 and 106.3 ms, 43.6 and 46.5 ms, and 133.3 and 140.2 ms |
-| A second run | `--checks --asserts` gave `objects` 121.9 ms and `map_work` 179.0 ms |
 
 The range of the C twins is the noise of the six runs: up to 7 percent for `builder`, 5 for `map_work` and about 1 for the other two. A difference inside that range shows nothing. The sections below read the columns that lie outside it.
 
@@ -203,26 +201,26 @@ Where it lives: `profile_options` of `src/antic/llvm_run.c` passes the options t
 
 ## Checks of a release build
 
-Outside dev mode a program holds no check of that mode and no assertion. The options `--checks` and `--asserts` keep them in a release build, and `--no-checks` and `--no-asserts` drop them from a dev build. The build that compiles the program decides for every module in it. The standard library and the copies of its generics are among them.
+Outside dev mode a program holds no check of that mode and no assertion. No option keeps them there. The build that compiles the program decides for every module in it. The standard library and the copies of its generics are among them.
 
 | Check of dev mode | Section | In a release build | Without it |
 |---|---|---|---|
-| Overflow of signed `+ - *` | [Integers]({{% relref "03-values#integers" %}}) | dropped, kept by `--checks` | the result wraps |
-| The least value divided by -1, its remainder by -1 and unary `-` of it | [Integers]({{% relref "03-values#integers" %}}) | dropped, kept by `--checks` | the least value, and 0 for the remainder |
-| A zero divisor of `/` and `%` | [Integers]({{% relref "03-values#integers" %}}) | dropped, kept by `--checks` | the division gives 0 |
-| The count of `<<` and `>>` below zero or at the width | [Integers]({{% relref "03-values#integers" %}}) | dropped, kept by `--checks` | the count is taken modulo the width |
-| The range of a narrowing `as` | [Integers]({{% relref "03-values#integers" %}}) | dropped, kept by `--checks` | the value is truncated |
-| `as` to `char` of a value outside the Unicode scalar values | [Integers]({{% relref "03-values#integers" %}}) | dropped, kept by `--checks` | the `char` holds the value unchecked |
-| A number converted to an enum | [Enums]({{% relref "08-structs-enums#enums" %}}) | dropped, kept by `--checks` | a value outside the declared ones is undefined behaviour |
-| A value written to a bitfield that does not fit its width | [Unions and bitfields]({{% relref "08-structs-enums#unions-and-bitfields" %}}) | dropped, kept by `--checks` | the value is truncated to the width |
-| The bounds of `s[i]` and `a[i]` | [Bounds checks]({{% relref "12-memory#bounds-checks" %}}) | dropped, kept by `--checks` | an index out of range reads or writes other memory |
-| The bounds of `s[lo..hi]` | [Bounds checks]({{% relref "12-memory#bounds-checks" %}}) | dropped, kept by `--checks` | the slice reaches memory outside its value |
-| The index of `l[i]` and `remove(i)` | [List]({{% relref "16-collections#list" %}}) | dropped, kept by `--checks` | the same |
-| A collection changed during a loop over it | [Walking a collection]({{% relref "16-collections#walking-a-collection" %}}) | dropped, kept by `--checks` | the loop reads a block that a growth freed |
-| The zero table before `as?` and a dispatch | [Classes and the object in memory]({{% relref "09-classes#classes-and-the-object-in-memory" %}}) | dropped, and `--checks` does not bring it back. `--no-checks` leaves it in a dev build | a zero table pointer is not reported before the dispatch reads through it |
-| `assert` | [assert and the dev checks]({{% relref "06-errors#assert-and-the-dev-checks" %}}) | dropped with its condition, kept by `--asserts` | the condition is not evaluated |
+| Overflow of signed `+ - *` | [Integers]({{% relref "03-values#integers" %}}) | dropped | the result wraps |
+| The least value divided by -1, its remainder by -1 and unary `-` of it | [Integers]({{% relref "03-values#integers" %}}) | dropped | the least value, and 0 for the remainder |
+| A zero divisor of `/` and `%` | [Integers]({{% relref "03-values#integers" %}}) | dropped | the division gives 0 |
+| The count of `<<` and `>>` below zero or at the width | [Integers]({{% relref "03-values#integers" %}}) | dropped | the count is taken modulo the width |
+| The range of a narrowing `as` | [Integers]({{% relref "03-values#integers" %}}) | dropped | the value is truncated |
+| `as` to `char` of a value outside the Unicode scalar values | [Integers]({{% relref "03-values#integers" %}}) | dropped | the `char` holds the value unchecked |
+| A number converted to an enum | [Enums]({{% relref "08-structs-enums#enums" %}}) | dropped | a value outside the declared ones is undefined behaviour |
+| A value written to a bitfield that does not fit its width | [Unions and bitfields]({{% relref "08-structs-enums#unions-and-bitfields" %}}) | dropped | the value is truncated to the width |
+| The bounds of `s[i]` and `a[i]` | [Bounds checks]({{% relref "12-memory#bounds-checks" %}}) | dropped | an index out of range reads or writes other memory |
+| The bounds of `s[lo..hi]` | [Bounds checks]({{% relref "12-memory#bounds-checks" %}}) | dropped | the slice reaches memory outside its value |
+| The index of `l[i]` and `remove(i)` | [List]({{% relref "16-collections#list" %}}) | dropped | the same |
+| A collection changed during a loop over it | [Walking a collection]({{% relref "16-collections#walking-a-collection" %}}) | dropped | the loop reads a block that a growth freed |
+| The zero table before `as?` and a dispatch | [Classes and the object in memory]({{% relref "09-classes#classes-and-the-object-in-memory" %}}) | dropped | a zero table pointer is not reported before the dispatch reads through it |
+| `assert` | [assert and the dev checks]({{% relref "06-errors#assert-and-the-dev-checks" %}}) | dropped with its condition | the condition is not evaluated |
 
-The programs of `tests/traps/` show every row apart from the zero table and `assert`. Each was built on macos-arm64 in release mode with and without `--checks`.
+The programs of `tests/traps/` show every row apart from the zero table and `assert`. Each was built on macos-arm64 in both modes.
 
 These checks stand in every build, and no option of antic removes them.
 
@@ -296,31 +294,3 @@ jne
 - `pick` loads `p[i]` and returns. No instruction reads `n`.
 - One turn of the loop of `total` adds 16 elements, four in each of four registers of 256 bits. A signed `+` without its check wraps, so the optimizer may add the elements in any order.
 
-The release build with `--checks` keeps the bounds check of `pick` and the overflow check of `total`.
-
-```asm excerpt=kept target=linux-x86_64 mode=release option=checks
-<pick>:
-movq %rdx, %rcx
-cmpq %rsi, %rdx
-jae
-movq (%rdi,%rcx,8), %rax
-retq
-...
-<total>:
-...
-movq (%rdi,%rcx,8), %r8
-incq %rcx
-movq %rax, %rdx
-addq %r8, %rdx
-jno
-```
-
-- `cmpq` and `jae` of `pick` compare `i` with `n` as unsigned numbers, so one branch covers an index below zero and one past the end. The passing path is three instructions longer than the plain one.
-- The loop of `total` has no compare of the index with the length. The optimizer proved that `i` stays below `items.len` and removed the bounds check.
-- The overflow check stays: `addq` and `jno` once per element. The check names the first sum that overflows, so the elements are added one by one and the loop is not vectorized.
-
-The build for linux-arm64 shows the same two forms: `cmp` and `b.hs` for the bounds, and `adds` and `b.vc` for the overflow.
-
-The column `--checks --asserts` of the table of options is a release build that keeps the checks of dev mode. `objects` ran in 120.6 ms against 108.0 ms, and `map_work` in 175.6 ms against 149.8 ms. The second run gave 121.9 and 179.0 ms. `scalar_loop`, `builder` and `hooks` stayed within the noise. The five programs hold no assertion, and the library code they reach holds assertions in `tests` blocks alone, so the column measures the checks.
-
-A release build with `--checks --asserts` runs the optimized code and still stops at the first violation. It is the build for a test run of the program that ships, and the table gives what it costs on these five programs.

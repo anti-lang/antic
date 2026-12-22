@@ -13,8 +13,7 @@ block with a jump to the other arm, and the passes that follow remove the
 block, the call and the text.
 
 `back_end` in `src/antic/driver.c` runs it twice, once per kind. Release mode drops
-both and dev mode keeps both. `--checks`, `--no-checks`, `--asserts` and
-`--no-asserts` override the mode. The build that compiles the program decides,
+both and dev mode keeps both, and no option changes that. The build that compiles the program decides,
 so a library file carries every check and every assertion.
 
 A branch reaches the drop in either direction. A check that tests for success

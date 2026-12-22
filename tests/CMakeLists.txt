@@ -785,19 +785,12 @@ endforeach()
 # leaves out, since it calls the runtime from its assertions there. A
 # program named llvm_* checks a result of release mode that "Defined
 # results in release mode" of docs/work-order-llvm-back-end.md defines,
-# such as a division by zero. It and scalar_ops build in dev mode with
-# --no-checks, so the defined result stands behind each check.
+# such as a division by zero, so it runs in release mode alone.
 foreach(name IN ITEMS return42 return_pieces deep_nesting long_float)
     antic_program_test(program_${name}_dev
         "${CMAKE_CURRENT_SOURCE_DIR}/programs/${name}.anti"
         OPTIONS "--dev"
         WORK "${CMAKE_CURRENT_BINARY_DIR}/programs-dev")
-endforeach()
-foreach(name IN ITEMS scalar_ops llvm_division llvm_wrap)
-    antic_program_test(program_${name}_dev_no_checks
-        "${CMAKE_CURRENT_SOURCE_DIR}/programs/${name}.anti"
-        OPTIONS "--dev" "--no-checks"
-        WORK "${CMAKE_CURRENT_BINARY_DIR}/programs-dev-no-checks")
 endforeach()
 # The program whose calls release mode makes direct, in dev mode, which
 # keeps every call through a table.
@@ -805,12 +798,11 @@ antic_program_test(program_devirtualise_dev
     "${CMAKE_CURRENT_SOURCE_DIR}/programs/devirtualise.anti"
     OPTIONS "--dev"
     WORK "${CMAKE_CURRENT_BINARY_DIR}/programs-dev")
-# The facts of arithmetic with the checks of a dev build in a release
-# build, where the checked operations carry nsw.
-antic_program_test(program_arith_facts_checks
+# The facts of arithmetic with the checks of a dev build.
+antic_program_test(program_arith_facts_dev
     "${CMAKE_CURRENT_SOURCE_DIR}/programs/arith_facts.anti"
-    OPTIONS "--checks"
-    WORK "${CMAKE_CURRENT_BINARY_DIR}/programs-checks")
+    OPTIONS "--dev"
+    WORK "${CMAKE_CURRENT_BINARY_DIR}/programs-dev")
 # The wrapping operators in dev mode, whose checks trap on the plain
 # operators and on none of these.
 foreach(name IN ITEMS wrapping compound_wrapping)
@@ -1025,13 +1017,6 @@ if(ANTIC_EMULATED_TARGET)
             OPTIONS "${ANTIC_X86_64_OPTIONS},--dev"
             ${emulator}
             WORK "${CMAKE_CURRENT_BINARY_DIR}/programs-x86_64-dev")
-    endforeach()
-    foreach(name IN ITEMS scalar_ops llvm_division llvm_wrap)
-        antic_program_test(program_${name}_dev_no_checks_${emulated}
-            "${CMAKE_CURRENT_SOURCE_DIR}/programs/${name}.anti"
-            OPTIONS "${ANTIC_X86_64_OPTIONS},--dev,--no-checks"
-            ${emulator}
-            WORK "${CMAKE_CURRENT_BINARY_DIR}/programs-x86_64-dev-no-checks")
     endforeach()
     set_tests_properties(program_args_${emulated} PROPERTIES
         ENVIRONMENT "ANTI_TEST_GREETING=héllo")
@@ -1590,12 +1575,13 @@ add_expect_test(clib_raylib_link_line STATUS 0
             -o "${CMAKE_CURRENT_BINARY_DIR}/libwindow.a"
             "${CMAKE_CURRENT_SOURCE_DIR}/clib/com/example/window.anti")
 
-# The five behaviours of `assert`: a release build without it, a forced
-# build with it, dev mode keeping it and --no-asserts dropping it.
+# `assert`: a release build without it, dev mode keeping it, and a library
+# whose assertion follows the build that links it.
 add_test(NAME asserts
     COMMAND "${CMAKE_COMMAND}"
         ${ANTIC_AND_RUNTIME}
         "-DSOURCE=${CMAKE_CURRENT_SOURCE_DIR}/programs/asserts.anti"
+        "-DOBJECT=${anti_object}"
         "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/asserts"
         -P "${ANTIC_RUNNERS}/run_asserts.cmake")
 
@@ -1604,8 +1590,7 @@ add_test(NAME asserts
 # a build that keeps the check and a build that drops it. A program whose
 # operation traps by itself without the check is built in release mode and
 # not run, which runs gives as OFF. DEV names the modules whose dev objects
-# the dev build links. checks_override runs the options that decide
-# instead of the mode.
+# the dev build links. checks_of_a_library runs one library in both modes.
 function(antic_check_test name phrase pattern runs)
     cmake_parse_arguments(PARSE_ARGV 4 arg "" "" "DEV")
     antic_dev_inputs(objects fixtures ${arg_DEV})
@@ -1807,11 +1792,11 @@ antic_check_test(map_changed "was changed while"
 antic_check_test(set_changed "was changed while"
     "set_changed\\.anti:12: `seen` was changed while `for` walked it: changed at set_changed\\.anti:13"
     ON DEV lang text collection)
-add_test(NAME checks_override
+add_test(NAME checks_of_a_library
     COMMAND "${CMAKE_COMMAND}"
         ${ANTIC_AND_RUNTIME}
-        "-DSOURCES=${CMAKE_CURRENT_SOURCE_DIR}/traps"
-        "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/checks-override"
+        "-DOBJECT=${anti_object}"
+        "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/checks-of-a-library"
         -P "${ANTIC_RUNNERS}/run_checks.cmake")
 
 # The debug information of -g, read by the debugger of the host: lldb on
@@ -4241,12 +4226,12 @@ add_usage_test(antic options_without_an_input ARGS -S --dev)
 # --llvm-mc is gone, so antic refuses it as an option it does not know.
 add_usage_test(antic llvm_mc_gone FIRST "antic: unknown option --llvm-mc"
     ARGS --llvm-mc llvm-mc "${usage_source}")
-# R141 of "Rules of 2026-10-13" in docs/decisions.md: the usage of antic
-# lists the options of the modes and the checks.
-add_test(NAME antic_usage_lists_options
-    COMMAND "${CMAKE_COMMAND}" "-DCOMMAND=$<TARGET_FILE:antic>,--help"
-            "-DLISTS=--help|--asserts|--no-asserts|--checks|--no-checks"
-            -DNAME=antic -P "${ANTIC_RUNNERS}/run_usage.cmake")
+# [TOOL-12] An option v2 dropped is one that antic does not know.
+foreach(gone checks no-checks asserts no-asserts)
+    string(REPLACE "-" "_" word "${gone}")
+    add_usage_test(antic ${word}_gone FIRST "antic: unknown option --${gone}"
+        ARGS --${gone} "${usage_source}")
+endforeach()
 # R142 of "Rules of 2026-10-13" in docs/decisions.md: `--help` of antic
 # among other arguments prints the usage and ends with 0, and antic
 # compiles nothing.
@@ -4298,9 +4283,7 @@ endforeach()
 
 # Options of antic that the driver reads together, one test per case of
 # tests/runners/run_antic_options.cmake, whose header names what each shows.
-set(antic_option_cases checks_by_mode checks_last_decides asserts_by_mode
-    asserts_text_dropped
-    strict_library strict_front_end strict_dev bundle_static bundle_shared
+set(antic_option_cases strict_library strict_front_end strict_dev bundle_static bundle_shared
     output_assembly output_library output_program keep_llvm
     output_static output_shared output_dev_library
     output_native_library linker_lld framework_static

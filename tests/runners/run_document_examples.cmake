@@ -82,11 +82,10 @@
 #   ```llvm excerpt=<id> target=<target> mode=<mode> option=<option>
 #   ```asm excerpt=<id> target=<target> mode=<mode> option=<option>
 #       builds the named block with one more option of antic, so that a
-#       document shows what the option changes in the code: `checks` is
-#       --checks, `no-checks` is --no-checks and `memory-checks` is
-#       --memory-checks. `tests` is --tests, which keeps the `tests` block,
-#       `debug` is -g, and `cpu-<level>` is --cpu <level>, as in `cpu-v1`. A
-#       dump takes no option.
+#       document shows what the option changes in the code:
+#       `memory-checks` is --memory-checks, `tests` is --tests, which keeps
+#       the `tests` block, `debug` is -g, and `cpu-<level>` is
+#       --cpu <level>, as in `cpu-v1`. A dump takes no option.
 #   ```llvm excerpt=<id> target=<target> mode=release keep=functions
 #   ```asm excerpt=<id> target=<target> mode=release keep=functions
 #       shows the functions of the module level of the block, which opt
@@ -926,7 +925,7 @@ foreach(document IN LISTS documents)
             endif()
             set(state block)
             math(EXPR block_line "${number} + 1")
-        elseif(line MATCHES "^```(llvm|asm|${dump_kinds}) excerpt=([a-z][a-z0-9_]*) target=([a-z0-9_-]+) mode=(dev|release)( keep=functions)?( option=(checks|no-checks|memory-checks|tests|debug|cpu-[a-z0-9.]+))?$")
+        elseif(line MATCHES "^```(llvm|asm|${dump_kinds}) excerpt=([a-z][a-z0-9_]*) target=([a-z0-9_-]+) mode=(dev|release)( keep=functions)?( option=(memory-checks|tests|debug|cpu-[a-z0-9.]+))?$")
             set(excerpt_kind "${CMAKE_MATCH_1}")
             set(excerpt_id "${CMAKE_MATCH_2}")
             set(excerpt_target "${CMAKE_MATCH_3}")
@@ -949,7 +948,7 @@ foreach(document IN LISTS documents)
             math(EXPR block_line "${number} + 1")
         elseif(line MATCHES "^```(llvm|asm|${dump_kinds}) ")
             message(FATAL_ERROR
-                "the excerpt at line ${number} of ${document} is not written as `${CMAKE_MATCH_1} excerpt=<id> target=<target> mode=<dev|release>`, with `keep=functions` after a release mode and `option=<checks|no-checks|memory-checks|tests|debug|cpu-<level>>` after it for llvm and asm alone")
+                "the excerpt at line ${number} of ${document} is not written as `${CMAKE_MATCH_1} excerpt=<id> target=<target> mode=<dev|release>`, with `keep=functions` after a release mode and `option=<memory-checks|tests|debug|cpu-<level>>` after it for llvm and asm alone")
         elseif(line MATCHES "^```" AND NOT context_line EQUAL 0)
             message(FATAL_ERROR
                 "the context at line ${context_line} of ${document} stands before a block that is not `anti`")

@@ -1130,13 +1130,12 @@ static int back_end(const struct options *o, struct module *tree,
         !build_notice(o, extras, program->arena, &extras->notice)) {
         return 1;
     }
-    /* The build that compiles the program decides, so an assertion of a
+    /* DESIGN: dev mode keeps the assertions and the checks, and release
+       mode drops both. The mode alone chooses, by `TOOL-12` of
+       docs/v2-spec.md. The build that compiles the program decides, so a
        library file follows this build and not the one that wrote it. */
-    if (o->asserts == ASSERTS_OFF ||
-        (o->asserts == ASSERTS_MODE && !o->dev)) {
+    if (!o->dev) {
         optimize_drop_failures(program, IR_FAIL_ASSERT);
-    }
-    if (o->checks == CHECKS_OFF || (o->checks == CHECKS_MODE && !o->dev)) {
         optimize_drop_failures(program, IR_FAIL_CHECK);
     }
     if (o->dev) {

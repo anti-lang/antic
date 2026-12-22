@@ -166,7 +166,7 @@ fn half(n: int) -> int
 
 ## Dev-mode checks
 
-The switch is the one `assert` uses: emitted in dev mode, absent in release, decided in the back end, so a `.antl` gets the checks whenever the program that links it is a dev build. `--checks` and `--no-checks` override either mode.
+The switch is the one `assert` uses: emitted in dev mode, absent in release, and decided in the back end. So a `.antl` gets the checks whenever the program that links it is a dev build.
 
 - Bounds. Every index into an array, a slice or a `str` is compared against its length before the access. A raw pointer index `p[i]` has no length and is not checked.
 - Conversions. `char` and an enum are checked with the integers. A value converted to `char` must be a Unicode scalar value, and one converted to an enum must be a value the enum declares. Both are narrowing in the sense above, and the same routine reports them.
@@ -939,7 +939,7 @@ The compiler reports four kinds of problem, and each is handled in its own way. 
 | Error | a type mismatch, an unhandled failing call | stops | stops | nothing |
 | Warning | a shadowed name | prints and carries on | stops | `allow(name, "reason")` |
 | Safety check | an unguarded field in a concurrent class | stops | stops | `unchecked(name, "reason")` |
-| Run-time check | an index out of bounds, an overflow | traps with file and line | not compiled | `--checks` puts them in a release build |
+| Run-time check | an index out of bounds, an overflow | traps with file and line | not compiled | nothing |
 
 - An error is a program the compiler cannot accept. Nothing silences it.
 - A warning is code that looks suspicious and is often fine. A dev build prints it and carries on, so work in progress is not blocked. A release build accepts none, so every warning there is fixed or allowed.

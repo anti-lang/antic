@@ -288,8 +288,8 @@ The counts are the same in dev and in release, apart from the checks of the last
 | `clear` | two stores. The room stays |
 | Calls into the runtime | none but `to_text` and `serialize`, which call `anti_rt_element_text` and `anti_rt_element_serialize` per element. A growth calls `anti_rt_alloc_aligned` |
 | Atomic operations and locks | none |
-| Index check of `l[i]` and `remove(i)` | dev mode. `--no-checks` drops it and `--checks` keeps it in a release build |
-| Overflow checks of the arithmetic inside | dev mode, under the same two options |
+| Index check of `l[i]` and `remove(i)` | dev mode |
+| Overflow checks of the arithmetic inside | dev mode |
 | Copies of code | one copy of `List<T>` per element type |
 
 The checks follow the build that compiles the program, since a copy of a generic is compiled with the module that uses it.
@@ -597,7 +597,7 @@ Where it lives: `Set<T>` of `src/std/anti/collection.anti`, on the table of the 
 | `add`, `remove`, `has` | one hash, one mix with the seed, one probe |
 | Heap allocations | three blocks per growth |
 | Atomic operations and locks | one atomic load at the first room, for the seed |
-| Checks | none of its own. The checks of dev mode stand in the arithmetic, under `--checks` and `--no-checks` |
+| Checks | none of its own. The checks of dev mode stand in the arithmetic |
 | Copies of code | one copy per element type |
 
 ### Pitfalls
@@ -839,7 +839,7 @@ Where it lives: `sema_iterate` and `watch_changes` of `src/antic/sema_expr.c`, `
 | Every `push`, `pop`, `add` and `remove` | one add, and a copy of 64 bytes for the place of the change | the same |
 | Atomic operations and locks | none | none |
 
-`--no-checks` drops the walk check from a dev build, and `--checks` keeps it in a release build. Without it, a loop over a collection that the body grows reads the block the list had when the loop began. That block is freed by the growth.
+A release build does not hold the walk check. Without it, a loop over a collection that the body grows reads the block the list had when the loop began. That block is freed by the growth.
 
 The record of the changes is paid in every build, since the fields and the stores stand in the library code. A release build writes the place of each change and never reads it.
 

@@ -507,13 +507,10 @@ static bool run_unit(const struct test_request *r,
     }
     o.input = text_cstr(&path);
     o.output = text_cstr(&program);
-    if (r->release) {
-        /* DESIGN: release mode runs the tests with the checks and the
-           assertions off, which is the specification's second run. The
-           whole program comes from the library file of the module. */
-        o.asserts = ASSERTS_OFF;
-        o.checks = CHECKS_OFF;
-    } else {
+    /* DESIGN: release mode runs the tests with the checks and the
+       assertions off, which is the specification's second run. The whole
+       program comes from the library file of the module. */
+    if (!r->release) {
         o.dev = true;
         if (!compile_imports(r, units, unit_count, u, base,
                              text_cstr(&flat), &imports)) {

@@ -40,12 +40,6 @@ static int usage(FILE *out)
           "  --lib static|shared  write a library for C and its header\n"
           "  --bundle-runtime     put the runtime into the static library\n"
           "  --soname             give the shared library the major version\n"
-          "  --checks             keep the run-time checks, which release\n"
-          "                       mode drops\n"
-          "  --no-checks          drop the run-time checks of dev mode\n"
-          "  --asserts            keep `assert` and `show`, which release\n"
-          "                       mode drops\n"
-          "  --no-asserts         drop `assert` and `show` of dev mode\n"
           "  --llvm-ar <path>     the llvm-ar executable\n"
           "  --linker lld|platform  link with lld of the runtime archive, the\n"
           "                       default, or with the platform linker\n"
@@ -309,18 +303,6 @@ static int run(int argc, char **argv, const struct lists *l)
             continue;
         } else if (strcmp(arg, "--tests") == 0) {
             options.tests = true;
-            continue;
-        } else if (strcmp(arg, "--asserts") == 0) {
-            options.asserts = ASSERTS_ON;
-            continue;
-        } else if (strcmp(arg, "--no-asserts") == 0) {
-            options.asserts = ASSERTS_OFF;
-            continue;
-        } else if (strcmp(arg, "--checks") == 0) {
-            options.checks = CHECKS_ON;
-            continue;
-        } else if (strcmp(arg, "--no-checks") == 0) {
-            options.checks = CHECKS_OFF;
             continue;
         } else if (strcmp(arg, "--strip-docs") == 0) {
             options.strip_docs = true;

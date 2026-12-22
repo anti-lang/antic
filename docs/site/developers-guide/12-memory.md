@@ -695,7 +695,7 @@ A dev build checks the bounds of a part `a[lo..hi]` as well. `hi` lies between z
 
 A release build drops the check, with every other check of dev mode. An index out of range then reads or writes whatever stands at that address.
 
-Two options of antic override the mode. `--checks` keeps the checks in a release build, and `--no-checks` drops them from a dev build. The build that compiles the program decides.
+The build that compiles the program decides, and no option of antic changes it.
 
 `p[i]` of a pointer is not checked in any mode, since a pointer has no length.
 
@@ -728,7 +728,7 @@ fn main() -> int
 first above 4: 1
 ```
 
-With a limit of 10 no element is above it, and the loop reaches `xs[4]`. A dev build, or a release build with `--checks`, stops there with `proved.anti:8: index out of bounds: index 4, length 4`. A release build without `--checks` reads the 8 bytes after the array.
+With a limit of 10 no element is above it, and the loop reaches `xs[4]`. A dev build stops there with `proved.anti:8: index out of bounds: index 4, length 4`. A release build reads the 8 bytes after the array.
 
 `for x in s` walks from the first element to the last by the length of the slice and makes no check per element.
 
@@ -838,18 +838,7 @@ retq
 
 The dev code compares the index in `%rdx` with the length in `%rsi` and jumps to the failure at `jae`, above or equal. The release code is the load alone and never reads `%rsi`. On arm64 the release code is `ldr x0, [x0, x2, lsl #3]`.
 
-A release build with `--checks` keeps the comparison in optimized code.
-
-```llvm excerpt=bounds target=linux-x86_64 mode=release option=checks
-define internal noundef i64 @pick(
-b0:
-  %v2 = icmp ult i64 %p2, %p1
-  br i1 %v2, label %b2, label %b1
-```
-
-In that build of the example, the loop of `total` holds no index check. `i` runs from 0 to below `xs.len`, and the optimizer proves the comparison true. The one call of `anti_rt_check_failed` left in `total` is the overflow check of `sum +=`.
-
-The index of `first_above` of `proved` keeps its check.
+In a dev build the index of `first_above` of `proved` keeps its check.
 
 ```ir excerpt=proved target=linux-x86_64 mode=dev
 b1:
@@ -870,35 +859,35 @@ b8:
 - `b8` is the failure that the run with a limit of 10 reaches at `i` equal to 4.
 - The range `0..xs.len + 1` itself carries a check as well, the overflow of the `+ 1`, which [Integers]({{% relref "03-values#integers" %}}) holds.
 
-Where it lives: `lower_bounds_check` of `src/antic/lower_check.c` writes the check of an index, and `lower_slice_bounds_check` of the same file that of a part. `optimize_drop_failures` of `src/antic/optimize.c` removes it, and `back_end` of `src/antic/driver.c` decides by the mode and the four options. `anti_rt_check_failed` of `src/rt/check.c` prints the message.
+Where it lives: `lower_bounds_check` of `src/antic/lower_check.c` writes the check of an index, and `lower_slice_bounds_check` of the same file that of a part. `optimize_drop_failures` of `src/antic/optimize.c` removes it, and `back_end` of `src/antic/driver.c` decides by the mode. `anti_rt_check_failed` of `src/rt/check.c` prints the message.
 
 ### What it costs
 
-| Access | Dev | Release | Release with `--checks` |
-|---|---|---|---|
-| `s[i]` of a slice or a `str` | one load of the length, one compare, one branch | nothing | one compare, one branch |
-| `a[i]` of an array | one compare with a constant, one branch | nothing | the same compare and branch |
-| `s[i]` in `for i in 0..s.len` | the same as `s[i]` | nothing | nothing, where the optimizer proves the range |
-| `p[i]` of a pointer | nothing | nothing | nothing |
-| `s[lo..hi]` of a slice, a `str` or an array | two compares, two branches | nothing | two compares, two branches |
-| `for x in s` | nothing per element | nothing | nothing |
+| Access | Dev | Release |
+|---|---|---|
+| `s[i]` of a slice or a `str` | one load of the length, one compare, one branch | nothing |
+| `a[i]` of an array | one compare with a constant, one branch | nothing |
+| `s[i]` in `for i in 0..s.len` | the same as `s[i]` | nothing |
+| `p[i]` of a pointer | nothing | nothing |
+| `s[lo..hi]` of a slice, a `str` or an array | two compares, two branches | nothing |
+| `for x in s` | nothing per element | nothing |
 
 Each check adds the text of its message to the read-only data of a build that keeps it, 34 bytes for the check of `pick`. The check calls the runtime only when it fails. It allocates nothing and takes no lock.
 
-`--no-checks` gives a dev build the accesses of a release build and gives up the message. An index out of range is then a silent read or write of other memory. `--checks` gives a release build the message at the cost of the compare and the branch.
+A release build gives up the message. An index out of range is then a silent read or write of other memory.
 
 The counts choose the form of an access.
 
 - `for x in s` and `for x in &s` make no check in any mode, and are the form for a walk over every element.
 - `s[i]` costs a compare and a branch in dev mode and nothing in release. It is the form for an index that the program computes.
-- `--checks` keeps that compare in release, where the optimizer removes it from a loop whose range it proves. It is the form for a program whose input decides its indices and whose release build must stop rather than read other memory.
+- An index that comes from input takes an `if` of its own, since a release build does not check it.
 - `p[i]` of a pointer is never checked. It suits an index into memory of C whose length the program holds elsewhere. A slice `[]T { ptr: p, len: n }` brings the check back for the cost of one more word.
 
 ### Pitfalls
 
 For a Java programmer:
 
-- A release build does not check. A program that relies on the check to stop a bad index is tested in dev mode or built with `--checks`.
+- A release build does not check. A program that relies on the check to stop a bad index is tested in dev mode, or tests the index itself.
 - A failed check writes its line and calls `abort`. No `catch` receives it.
 
 For a C programmer:

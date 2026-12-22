@@ -578,7 +578,7 @@ Where it lives: `check_for`, `check_step` and the read-only rule of `src/antic/s
 
 The iterator lives in the frame of the function that holds the loop. For a `List<int>` it is the `ListWalk<int>` of 40 bytes that the last line of the program prints.
 
-`--no-checks` drops the change check from a dev build, and `--checks` keeps it in a release build. Without it, a loop over a list that grows in the body reads through a pointer into memory the list has freed.
+A release build does not hold the change check. Without it, a loop over a list that grows in the body reads through a pointer into memory the list has freed.
 
 The copy of `for x in e` has the size of the element. For an `int` it is one load. For a struct of 200 bytes it is 200 bytes per turn, and `for x in &e` avoids it.
 
@@ -1681,7 +1681,7 @@ Where it lives: `stmt_returns`, `stmt_leaves`, `switch_ends` and `loops_forever`
 | Calls into the runtime | 0 | 0 |
 | Checks inserted | none of their own. `n as Dir` checks the value | none |
 
-The check of `as` on an enum is the one that keeps the fact true. `--no-checks` drops it from a dev build, and a release build has it only with `--checks`.
+The check of `as` on an enum is the one that keeps the fact true. A dev build has it and a release build has not.
 
 The forms that end a path without a `return`:
 

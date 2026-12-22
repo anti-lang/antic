@@ -16,14 +16,6 @@
 #                         architecture gives its attributes, the target
 #                         alone gives its default level, and a level of the
 #                         other architecture is refused
-#   checks_by_mode        --checks and --no-checks beside --dev and
-#                         without it
-#   checks_last_decides   --checks and --no-checks in one command: the
-#                         last of the two decides, in both modes
-#   asserts_by_mode       --asserts and --no-asserts beside --dev and
-#                         without it
-#   asserts_text_dropped  --no-asserts beside --dev: the text of the
-#                         assertion goes with the call
 #   strict_library        --warnings-as-errors beside -c
 #   strict_front_end      --warnings-as-errors beside --front-end
 #   strict_dev            --warnings-as-errors beside --dev
@@ -208,83 +200,6 @@ if(CASE STREQUAL "target_cpu")
         message(FATAL_ERROR "${TARGET} took ${taken} levels and refused "
                             "${refused}, and the test expects three of each")
     endif()
-    return()
-endif()
-
-# A mark of the LLVM text beside --dev and without it. NEEDLE is the mark,
-# ON the option that asks for it and OFF the one that drops it. Release
-# mode writes none and dev mode writes it, and each option overrides both.
-function(by_mode source needle on off)
-    foreach(cell "release||OFF" "release|${on}|ON" "release|${off}|OFF"
-            "dev||ON" "dev|${on}|ON" "dev|${off}|OFF")
-        string(REPLACE "|" ";" parts "${cell}")
-        list(GET parts 0 mode)
-        list(GET parts 1 option)
-        list(GET parts 2 expected)
-        set(arguments "")
-        if(mode STREQUAL "dev")
-            list(APPEND arguments --dev)
-        endif()
-        if(NOT option STREQUAL "")
-            list(APPEND arguments ${option})
-        endif()
-        antic_output(text --runtime "${RUNTIME}" ${arguments} --dump-llvm
-                     "${source}")
-        string(REPLACE ";" " " line "${mode} ${option}")
-        if(expected)
-            holds("${text}" "${needle}" "the LLVM text of ${line}")
-        else()
-            lacks("${text}" "${needle}" "the LLVM text of ${line}")
-        endif()
-    endforeach()
-endfunction()
-
-if(CASE STREQUAL "checks_by_mode")
-    by_mode("${SOURCES}/traps/bounds_array.anti"
-            "call void (ptr, i64, i32, i64, i64) @anti_rt_check_failed("
-            --checks --no-checks)
-    return()
-endif()
-
-# R144 of "Rules of 2026-10-13" in docs/decisions.md: of --checks and
-# --no-checks the last one decides, whatever the mode says.
-if(CASE STREQUAL "checks_last_decides")
-    set(source "${SOURCES}/traps/bounds_array.anti")
-    set(needle "call void (ptr, i64, i32, i64, i64) @anti_rt_check_failed(")
-    foreach(mode release dev)
-        set(arguments "")
-        if(mode STREQUAL "dev")
-            set(arguments --dev)
-        endif()
-        antic_output(text --runtime "${RUNTIME}" ${arguments} --checks
-                     --no-checks --dump-llvm "${source}")
-        lacks("${text}" "${needle}"
-              "the LLVM text of ${mode} --checks --no-checks")
-        antic_output(text --runtime "${RUNTIME}" ${arguments} --no-checks
-                     --checks --dump-llvm "${source}")
-        holds("${text}" "${needle}"
-              "the LLVM text of ${mode} --no-checks --checks")
-    endforeach()
-    return()
-endif()
-
-if(CASE STREQUAL "asserts_by_mode")
-    by_mode("${SOURCES}/programs/asserts.anti"
-            "call void (ptr, i64) @anti_rt_assert_failed("
-            --asserts --no-asserts)
-    return()
-endif()
-
-# R145 of "Rules of 2026-10-13" in docs/decisions.md: --dev --no-asserts
-# drops the text of an assertion with its call.
-if(CASE STREQUAL "asserts_text_dropped")
-    set(source "${SOURCES}/programs/asserts.anti")
-    set(needle "assertion failed: n > 0")
-    antic_output(text --runtime "${RUNTIME}" --dev --dump-llvm "${source}")
-    holds("${text}" "${needle}" "the LLVM text of --dev")
-    antic_output(text --runtime "${RUNTIME}" --dev --no-asserts --dump-llvm
-                 "${source}")
-    lacks("${text}" "${needle}" "the LLVM text of --dev --no-asserts")
     return()
 endif()
 

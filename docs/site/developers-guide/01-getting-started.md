@@ -123,7 +123,7 @@ antic [options] <file.anti> [<library.antl>...] [<object.o> <archive.a>...]
 | `-I <dir>` | a search root. An `import a.b;` reads the library file `a/b.antl` under it, and an input `a/b.anti` under it has the module path `a.b` |
 | `-g` | write the source positions and keep the debug sections |
 
-`antic --help` prints the options. Later chapters name four of them again: `--checks`, `--no-checks`, `--asserts` and `--no-asserts`. An `import` resolves in one of three places: a library file on the command line, a library file under a search root, or `std/` of the package. A search root finds no source file, so a module of your own is compiled with `-c` first.
+`antic --help` prints the options. An `import` resolves in one of three places: a library file on the command line, a library file under a search root, or `std/` of the package. A search root finds no source file, so a module of your own is compiled with `-c` first.
 
 | Exit status of antic | Meaning |
 |---|---|
@@ -291,7 +291,7 @@ A dev build of the same file stops at the multiplication. Saved as `grow.anti` w
 overflow in *\00"
 ```
 
-The release module holds no such text and no call of `anti_rt_check_failed`. `--checks` keeps the checks in a release build, and `--no-checks` drops them from a dev build. [Chapter 2]({{% relref "02-how-antic-works" %}}) shows the code of both modes for one function, and [chapter 3]({{% relref "03-values" %}}) lists every check.
+The release module holds no such text and no call of `anti_rt_check_failed`. [Chapter 2]({{% relref "02-how-antic-works" %}}) shows the code of both modes for one function, and [chapter 3]({{% relref "03-values" %}}) lists every check.
 
 ## File locations
 

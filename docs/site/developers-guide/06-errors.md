@@ -940,7 +940,7 @@ slice end out of bounds: index 5, length 3
 
 Later chapters add checks of their own, such as the zero table pointer before a dispatch. "Checks of a release build" of [chapter 21]({{% relref "21-performance" %}}) lists the checks with what a release build does with each.
 
-Four options of antic override the mode. `--checks` keeps the checks in a release build, and `--no-checks` drops them from a dev build. `--asserts` and `--no-asserts` do the same for assertions. The build of the program decides for every module in it, the standard library included.
+No option of antic keeps a check or an assertion in a release build. The build of the program decides for every module in it, the standard library included.
 
 ```anti
 //! name: asr
@@ -964,7 +964,7 @@ fn main() -> int
 checked -4
 ```
 
-The page builds the program in release mode, where the first assertion is gone and `checked(-5)` returns -4. A dev build of it prints `asr.anti:7: assertion failed: n is not negative` and aborts, and so does a release build with `--asserts`.
+The page builds the program in release mode, where the first assertion is gone and `checked(-5)` returns -4. A dev build of it prints `asr.anti:7: assertion failed: n is not negative` and aborts.
 
 The checker refuses each of the following.
 
@@ -1046,21 +1046,18 @@ Where it lives: `assert_branch` and the `STMT_ASSERT` case of `src/antic/lower_s
 | A check | one compare or one overflow flag, one branch | nothing |
 | A failed one | one call that does not return | none exists |
 | Read-only data | one text per assertion and per check site | none |
-| With `--asserts` or `--checks` in release | none | the dev cost, in optimized code |
 | Heap allocations | 0 | 0 |
 | Locks and atomic operations | 0 | 0 |
 
 Each failure block is `cold`, so the compare and a branch that is not taken are all that the passing path runs.
 
-Turning the checks off gives up the stop. Without the bounds check an index past the end reads or writes other memory. Without the overflow check a signed overflow wraps. [Chapter 3]({{% relref "03-values" %}}) states what each arithmetic operation does without its check, and [chapter 12]({{% relref "12-memory" %}}) what an index does.
-
-A release build is tested with its checks on by passing `--checks --asserts`. That build runs the optimized code and still stops at the first violation.
+A release build gives up the stop. Without the bounds check an index past the end reads or writes other memory. Without the overflow check a signed overflow wraps. [Chapter 3]({{% relref "03-values" %}}) states what each arithmetic operation does without its check, and [chapter 12]({{% relref "12-memory" %}}) what an index does.
 
 The forms that state a condition:
 
 - `assert(c)` states a fact of the program's own logic. It costs a compare and a branch in a dev build and nothing in a release build.
 - `if !c { fail "..."; }` tests a condition that a run can break, such as its input. It stays in every build, costs the same compare and branch, and hands the caller an error to handle.
-- The checks of dev mode cover the operations themselves. A program that needs the bounds check in production keeps it with `--checks`. It pays a compare and a branch per index that `opt` does not prove.
+- The checks of dev mode cover the operations themselves. A program that needs a bound in production tests it with an `if`.
 
 ### Pitfalls
 
