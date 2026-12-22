@@ -1,10 +1,10 @@
 exit 0
 derived
-base
 part of derived
+base
 part of base
 --
 derived
-base
 part of derived
+base
 part of base

@@ -4,8 +4,8 @@
 //! class makes, a class that implements an interface, a class one level below
 //! the base and a class two levels below the base. Each fails after its base
 //! was built and after it set a field of its own. The line of each prints the
-//! teardown: the field of the failing class, the `destruct` of the base, then
-//! the field of the base.
+//! teardown: the field of the failing class, then the `destruct` and the field
+//! of each base.
 
 import anti.c;
 import anti.lang;

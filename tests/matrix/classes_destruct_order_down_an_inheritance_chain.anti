@@ -1,6 +1,6 @@
 //! The teardown of an object of a derived class runs the `destruct` of the
-//! derived class first and the base's after it. The fields go after every
-//! `destruct`, last to first, so those of the concrete level go first.
+//! derived class first, then tears its fields down last to first, and then runs
+//! the teardown of the base in the same order.
 
 import anti.io;
 import anti.lang;

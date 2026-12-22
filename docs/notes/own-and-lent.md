@@ -25,8 +25,11 @@ and the word `lent` of v1 are gone, and git history holds how they worked.
 
 - `=` into an `own` field stores the pointer and tears nothing down [M-9].
 - `lower_class_teardown` of `lower_owning.c` writes the function that runs at
-  `delete` and at the end of a block: `destruct`, then the fields last to
-  first, then the part of the base.
+  `delete` and at the end of a block. Each class of the chain runs `destruct`,
+  deletes its `own` fields and tears down its inline class fields, both last
+  to first, and its base follows [M-7]. A `construct` that fails tears the
+  fields of its own class down last to first, the `own` and the inline ones
+  mixed [C-11].
 - An `own` slice deletes each element that `delete` takes, last to first, and
   then its memory. The delete of an element is a plain one, so a slice of
   slices of pointers leaves the innermost objects.

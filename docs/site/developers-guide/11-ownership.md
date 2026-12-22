@@ -289,7 +289,7 @@ b0:
 ```
 
 - `%p0` is the object.
-- The first three lines are the body of `destruct`, which the release build inlined. The `destruct` of every class of the chain runs before any field goes, so a body still reads what the object owns.
+- The first three lines are the body of `destruct`, which the release build inlined. The `destruct` of a class runs before its fields go, so the body still reads what the object owns.
 - The fields go last to first. `shadow` stands at offset 24. `anti_rt_delete` tears down the object behind it through that object's own table and frees it. A pointer that holds `none` does nothing there.
 - `pixels` stands at offset 8, and the load reads the address of its buffer. `free` of the C library releases the buffer, since a byte has no teardown.
 - Each `own` field holds `none` after its teardown, so a second teardown of the same object frees nothing.
@@ -556,7 +556,7 @@ C++ runs the destructors of the locals at the end of their scope, last to first.
 
 A class value in a `let` is torn down at the end of its block. That holds on every exit: the closing brace, `return`, `break`, `continue`, `fail` and a `try` that forwards an error. The effect is that of a `defer` written after the `let` that tears the local down. The locals and the `defer` statements of a block run in one order, the last one first.
 
-- The teardown runs the `destruct` of every class of the chain, the concrete class first. Then the fields go, last to first: what an `own` field points at, and each inline class value.
+- The teardown takes the classes of the chain one after the other, the concrete class first. Each runs its `destruct`, deletes what its `own` fields hold and tears down its inline class values, both last to first.
 - A local array of class values tears its elements down last to first.
 - Every other value has no teardown.
 

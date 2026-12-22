@@ -392,11 +392,13 @@ A constructor of C++ runs the constructors of the bases and members first. A des
 
 `delete(p)` tears a heap object down in this order:
 
-1. `destruct` of the class, then of each base up the chain,
-2. the `own` fields of [chapter 11]({{% relref "11-ownership" %}}) and the inline class fields, each with its own teardown,
-3. the memory of the object.
+1. `destruct` of the class,
+2. the `own` fields of [chapter 11]({{% relref "11-ownership" %}}), each with its own teardown,
+3. the inline class fields, in reverse order of declaration,
+4. the same three steps for each base, up the chain,
+5. the memory of the object.
 
-A local of a class whose chain declares `destruct` or owns something is torn down at the end of its block, on every exit, which does the first two. `destruct` is never called by name: `delete` is the call that runs it. The `destruct` of a class does not run on an object whose `construct` failed. What was built before the failure is torn down: every field already set, and each base whose `construct` finished, with its `destruct`.
+A local of a class whose chain declares `destruct` or owns something is torn down at the end of its block, on every exit, which does the first four. The `destruct` of a base runs after the fields of the class below it are gone, so it calls no function that the class overrides and that reads them. `destruct` is never called by name: `delete` is the call that runs it. The `destruct` of a class does not run on an object whose `construct` failed. What was built before the failure is torn down: every field already set, and each base whose `construct` finished, with its `destruct`.
 
 ```anti
 //! name: build
@@ -717,7 +719,7 @@ For a C programmer:
 For a C++ programmer:
 
 - A failed `construct` runs the destructor of each base whose `construct` completed and tears down the fields already set, as in C++. The destructor of the failing class itself does not run. A `defer` with a flag releases what the failing path holds in a local.
-- The teardown runs `destruct` of the class and its bases first and the fields after them. C++ destroys the members of a class before its bases.
+- The teardown runs `destruct` of the class, then its fields, then its base, as C++ does. The `own` fields go before the inline ones, where C++ takes the members in reverse order alone.
 - No copy constructor and no move constructor exist. A class value is never copied. A thing that is copied is a struct.
 
 ## Fields and methods

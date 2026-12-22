@@ -4,24 +4,24 @@ a literal of a derived class, torn down at the end of its block
   construct Vehicle 2
   construct Car 2 with wheel 20
   destruct Car 2
-  destruct Vehicle 2
   destruct Wheel 20
+  destruct Vehicle 2
 an inline field that takes its default
   construct Wheel 0
   construct Vehicle 3
   construct Car 3 with wheel 0
   destruct Car 3
-  destruct Vehicle 3
   destruct Wheel 0
+  destruct Vehicle 3
 alloc, an owned object and delete
   construct Wheel 40
   construct Wheel 41
   construct Vehicle 4
   construct Car 4 with wheel 40
   destruct Car 4
-  destruct Vehicle 4
   destruct Wheel 41
   destruct Wheel 40
+  destruct Vehicle 4
 an array, last to first
   construct Wheel 60
   construct Wheel 61
@@ -36,14 +36,14 @@ a construct with arguments
   construct Taxi 8
   destruct Taxi 8
   destruct Car 1
-  destruct Vehicle 1
   destruct Wheel 0
+  destruct Vehicle 1
 a construct that fails
   construct Wheel 0
   construct Vehicle 1
   construct Car 1 with wheel 0
   construct Taxi -9
   destruct Car 1
-  destruct Vehicle 1
   destruct Wheel 0
+  destruct Vehicle 1
   no taxi

@@ -952,6 +952,9 @@ places a value goes. `tests/matrix/` holds its sources under the names
   `matrix/ownership_array_of_class_values_in_a_struct`.
 - `matrix/ownership_own_fields_and_parameters` holds fields of `own`
   pointers and `own` slices with their teardown order.
+- `matrix/ownership_teardown_order` holds the order of the teardown over three
+  classes [M-7], and `matrix/ownership_construct_fails_with_own_fields_set` that
+  of a `construct` that fails after it set `own` and inline fields.
 - `matrix/ownership_own_deletes_its_elements` holds `own` on a `str`, a slice,
   a `List`, a `Map` and a `Set`, with each kind of element and in a generic
   class. `matrix/ownership_own_in_the_base_of_a_library_file` holds it across a

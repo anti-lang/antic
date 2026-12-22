@@ -1,19 +1,19 @@
 exit 0
 destruct Outer
-destruct Holder 3
 destruct Holder 2
 destruct Scratch 1
+destruct Holder 3
 late: none 1
 after late: taken 1, given 1, opened 2, closed 2
 destruct Holder 0
 destruct Outer
-destruct Holder 0
 destruct Scratch 4
+destruct Holder 0
 inside: none 1
 after inside: taken 2, given 2, opened 4, closed 4
 destruct Outer
-destruct Holder 0
 destruct Scratch 5
+destruct Holder 0
 repeated: none 1
 after repeated: taken 3, given 3, opened 5, closed 5
 destruct Outer

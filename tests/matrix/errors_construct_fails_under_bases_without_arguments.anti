@@ -1,7 +1,7 @@
 //! The bases of a class whose `construct` fails, by R025 of the rules of
 //! 2026-10-13. The fields of the failing class go first, and the part of the
-//! base goes after them as an object of the base does: every `destruct`, then
-//! the fields. A base whose `construct` takes no arguments ran before the
+//! base goes after them as an object of the base does: the `destruct` of each
+//! class, then its fields. A base whose `construct` takes no arguments ran before the
 //! failing one, so its `destruct` runs. A base whose `construct` takes
 //! arguments and was never called did not finish, so its `destruct` does not
 //! run, and the fields it holds by default are torn down all the same. A class

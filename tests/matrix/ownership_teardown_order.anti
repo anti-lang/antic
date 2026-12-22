@@ -1,0 +1,91 @@
+//! The teardown of a class of three levels. Each level runs its `destruct`,
+//! deletes its `own` fields, tears down its inline class fields in reverse
+//! order of declaration, and then runs the teardown of its base. So the
+//! `destruct` of a base runs after the fields of the class below it. The order
+//! is the same for a block's end, for `delete` through a pointer to the base,
+//! and for an inline field and an element of a slice. [M-7]
+
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
+
+class Dot
+{
+	pub n: int = 0,
+
+	fn destruct(self)
+	{
+		printf(" d%d".ptr, self.n as c.int);
+	}
+}
+
+class Root
+{
+	pub first: Dot = Dot { n: 1 },
+	pub own held: ?*Dot = none,
+
+	fn destruct(self)
+	{
+		printf(" root".ptr);
+	}
+}
+
+class Base inherits Root
+{
+	pub own kept: ?*Dot = none,
+	pub third: Dot = Dot { n: 3 },
+}
+
+class Ord inherits Base
+{
+	pub fourth: Dot = Dot { n: 4 },
+	pub own ninth: ?*Dot = none,
+	pub fifth: Dot = Dot { n: 5 },
+
+	fn destruct(self)
+	{
+		printf(" ord".ptr);
+	}
+}
+
+class Holder
+{
+	pub ord: Ord = Ord { },
+
+	fn destruct(self)
+	{
+		printf(" holder".ptr);
+	}
+}
+
+fn fill(o: *Ord)
+{
+	o.held = alloc Dot { n: 7 };
+	o.kept = alloc Dot { n: 8 };
+	o.ninth = alloc Dot { n: 9 };
+}
+
+fn block()
+{
+	let o = Ord { };
+	fill(&o);
+	printf("block".ptr);
+}
+
+fn main() -> int
+{
+	block();
+	printf("\ndelete".ptr);
+	let made = alloc Ord { };
+	fill(made);
+	let root = made as *Root;
+	delete(root);
+	printf("\ninline".ptr);
+	let holder = alloc Holder { };
+	delete(holder);
+	printf("\nslice".ptr);
+	let many = alloc [2]Ord;
+	delete(many);
+	printf("\n".ptr);
+	return 0;
+}

@@ -632,6 +632,9 @@ each, until Eddie reviews them.
 - `[provisional]` `M-8`: a class that inherits `List`, `Map` or `Set`, an
   array of them and a `?str` take no `own`. Reason: the rule names the types,
   and these are none of them.
+- `[provisional]` `M-7`: the `own` fields of a class go in reverse order of
+  declaration. Reason: the rule gives an order for the inline class fields
+  alone, and this is the order the compiler had.
 - `[provisional]` `M-8`: an `own` map deletes the value of an entry and then
   its key, the last entry first. Reason: the rule gives no order, and a slice
   goes last to first.

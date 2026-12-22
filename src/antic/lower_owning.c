@@ -329,13 +329,32 @@ bool lower_chain_unbuilds(const struct type *t)
     return false;
 }
 
+/* The fields of the level up, in the order of `M-7` of docs/v2-spec.md: each
+   `own` field, then each class value held inline, both last to first. */
+static void teardown_level(struct lowerer *l, const struct type *up,
+                           struct ir_operand self, bool made_only)
+{
+    size_t i;
+
+    for (i = up->field_count; i > 0; i--) {
+        if (up->fields[i - 1].owned) {
+            teardown_field(l, up, &up->fields[i - 1], self, made_only);
+        }
+    }
+    for (i = up->field_count; i > 0; i--) {
+        if (!up->fields[i - 1].owned) {
+            teardown_field(l, up, &up->fields[i - 1], self, made_only);
+        }
+    }
+}
+
 /* The part of the base of the class t in the object at self, torn down
-   as the teardown of an object of the base does: the `destruct` of every
-   level, concrete first, then the fields of every level. A level whose
-   `construct` takes arguments is built once the level below called it
+   as the teardown of an object of the base does, level by level. A level
+   whose `construct` takes arguments is built once the level below called it
    and went on, so only then does its `destruct` run. called says so for
    the base of t itself. Its fields go either way, since the defaults
-   filled them. */
+   filled them, and those of a level that is not built go last to first, by
+   `C-11`. */
 static void unbuild_base(struct lowerer *l, const struct type *t,
                          struct ir_operand self, bool called)
 {
@@ -357,10 +376,12 @@ static void unbuild_base(struct lowerer *l, const struct type *t,
                     ir_func_op(lower_callee_function(l, m->symbol)), &arg, 1);
         }
         called = made != NULL && lower_base_construct_call(made) != NULL;
-    }
-    for (up = t->base; up != NULL && up->base != NULL; up = up->base) {
-        for (i = up->field_count; i > 0; i--) {
-            teardown_field(l, up, &up->fields[i - 1], self, true);
+        if (built) {
+            teardown_level(l, up, self, true);
+        } else {
+            for (i = up->field_count; i > 0; i--) {
+                teardown_field(l, up, &up->fields[i - 1], self, true);
+            }
         }
     }
 }
@@ -405,22 +426,21 @@ void lower_unbuild(struct lowerer *l)
     join(l, after);
 }
 
-/* DESIGN: the teardown runs the destruct body of every level, concrete
-   first. It then destroys what each level owns, so a body still reads
-   what it owns. The fields go last to first, the concrete level first,
-   which is the reverse of the order of the object in memory and the
-   order the parts of a struct go in. Every field takes the one teardown
-   of its type, and an `own` pointer or slice its buffer as well. A class
-   value held inline runs its own teardown. Its table is never zero in an
-   object a literal or `construct` made, so a zero one traps, as every
-   zero table does. */
+/* DESIGN: `M-7` of docs/v2-spec.md. The teardown takes the levels of the
+   chain one after the other, the concrete class first. Each runs its
+   `destruct`, deletes its `own` fields and tears down its inline class values,
+   and the level of its base follows. So a `destruct` reads what its own class
+   and its bases hold, and a base goes after every part of the class below it.
+   The `own` fields go last to first as well. Every field takes the one
+   teardown of its type. A class value held inline runs its own teardown. Its
+   table is never zero in an object a literal or `construct` made, so a zero
+   one traps, as every zero table does. */
 void lower_class_teardown(struct lowerer *l, const struct type *t)
 {
     static const struct name destruct_name = {"destruct", 8};
     struct ir_function *f = lower_class_function(l, t, "destroy");
     const struct type *up;
     struct ir_operand self;
-    size_t i;
 
     l->f = f;
     l->b = ir_block_add(f);
@@ -432,11 +452,7 @@ void lower_class_teardown(struct lowerer *l, const struct type *t)
             ir_call(l->f, l->b, IR_VOID,
                     ir_func_op(lower_callee_function(l, m->symbol)), &arg, 1);
         }
-    }
-    for (up = t; up->base != NULL; up = up->base) {
-        for (i = up->field_count; i > 0; i--) {
-            teardown_field(l, up, &up->fields[i - 1], self, false);
-        }
+        teardown_level(l, up, self, false);
     }
     ir_ret(l->f, l->b, IR_VOID, lower_none());
 }
