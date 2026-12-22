@@ -1,0 +1,26 @@
+//! `copy` is no function of a class, since `anti.lang.Object` gives every class
+//! four members and `copy` is none of them [C-19]. Its call with a smaller
+//! object writes past the end of that object.
+
+class Large
+{
+	a: int = 1,
+	b: int = 2,
+	c: int = 3,
+	d: int = 4,
+}
+
+class Small
+{
+	a: int = 5,
+}
+
+fn main() -> int
+{
+	let l = alloc Large { };
+	let s = alloc Small { };
+	l.copy(s);
+	delete(l);
+	delete(s);
+	return 0;
+}

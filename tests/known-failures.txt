@@ -30,3 +30,4 @@ error_modules_member_private_struct_constant T640 antic names a private constant
 matrix_errors_fatal_replaced_by_a_class_below_dev T660 `e.fatal()` runs the replacement of a class below `lang.Error`, which writes no text.
 matrix_errors_fatal_replaced_by_a_class_below_release T660 `e.fatal()` runs the replacement of a class below `lang.Error`, which writes no text.
 matrix_errors_fatal_replaced_by_a_class_below_memory_checks T660 `e.fatal()` runs the replacement of a class below `lang.Error`, which writes no text.
+matrix_classes_copy_of_the_root_is_no_member_refused T661 antic compiles a call of the public `copy` of the root, which writes past a smaller object.
