@@ -137,7 +137,7 @@ A slice and a `str` have `.len`, an `int`, and `.ptr`, a `?*T` or a `?*byte`, bo
 
 The compiler declares `Object` and the constraints `Float`, `Text` and `Default` in `anti.lang`, and the source of `anti.lang` declares the rest of the root. `Regex` and `Match` are names of `anti.lang` as well, whose declarations stand in `anti.regex`. The C types for bindings are the names of the module `anti.c`, which `import anti.c;` brings in as `c`: `c.char c.uchar c.short c.ushort c.int c.uint c.long c.ulong c.longlong c.ulonglong c.size_t c.float c.double c.wchar`. `c.long`, `c.ulong` and `c.wchar` take the width of the target. A `void *` and a `char *` of C are a `?*byte`.
 
-A value that nothing names takes the **default** of its type. It fills a field that a literal leaves out and each element of `alloc [n]T`. The constraint `Default` asks for one.
+A value that nothing names takes the **default** of its type. It fills each element of `alloc [n]T` and an inline class field without a default of its own. A field that a literal leaves out takes the default written in its declaration, and a field without one must be named. The constraint `Default` asks for one.
 
 | Type | Default |
 |---|---|
