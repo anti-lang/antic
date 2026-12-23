@@ -1,6 +1,6 @@
 ---
 title: "Generics"
-description: "Generic functions and classes, constraints, one copy per use, what can be generic, generics of library files and the size of the code."
+description: "Generic functions and classes, constraints, one copy per use, what can be generic, classes as type arguments, generics of library files and the size of the code."
 summary: "Generic functions and classes with their type parameters, constraints checked where the generic is written and at each use, one compiled copy per use, what can be generic, generics of library files, and the size of the code, each with how antic builds it and what it costs."
 date: 2026-10-11T08:10:24+02:00
 lastmod: 2026-10-26T12:00:00+01:00
@@ -42,7 +42,7 @@ Two uses with the same arguments are one type, in every module. A generic that n
 
 A union takes no type parameters. A struct holds the generic field where a union would.
 
-A value of a type parameter copies as its bytes, on `let`, `=`, `return` and at a call, as any value does. A generic that copies its `T` takes no class, so one over objects takes a pointer: `Pair<*Node, int>`. A generic that keeps its `T` in place takes the class itself, as shown below. [Chapter 11]({{% relref "11-ownership" %}}) gives the rule and its reason.
+A value of a type parameter copies as its bytes, on `let`, `=`, `return` and at a call, as any value does. A class value never copies, by [chapter 11]({{% relref "11-ownership" %}}), so a generic over objects takes a pointer: `Pair<*Node, int>`. The section on classes as type arguments shows the generics that take the class itself.
 
 ```anti
 //! name: gen
@@ -345,56 +345,6 @@ fn make() -> int
 struct Ring<T, N: int> { items: [4]T, head: int }
 ```
 
-```anti refused
-//! error: `keep<T>` copies `T`, so `Meter` is no type argument of it
-class Meter { pub n: int = 0, }
-
-fn keep<T>(a: T) -> T
-{
-	return a;
-}
-
-fn main() -> int
-{
-	let m = Meter { };
-	return keep(m).n;
-}
-```
-
-A generic that keeps its `T` in place takes a class as its argument. It may hold a `T` as a field of a class, reach one behind `*T`, make one with `alloc T { }` or `alloc T()` and `delete` it. It may also hand its `T` to another generic that keeps it in place. Each other use copies the value, and the message names the function that does.
-
-```anti
-import anti.io;
-
-class Meter
-{
-	pub n: int = 3,
-}
-
-class Slot<T>
-{
-	pub value: T,
-
-	pub fn at(self) -> *T
-	{
-		return &self.value;
-	}
-}
-
-fn main() -> int
-{
-	let s = Slot<Meter> { };
-	s.at().n += 1;
-	io.println(f"{s.value.n}");
-	return 0;
-}
-```
-```text output
-4
-```
-
-`alloc T { }` makes a struct or a class without a `construct`, and `alloc T()` a class whose `construct` takes nothing. Both need `T: Default`.
-
 ### How antic builds it
 
 At run time a generic does not exist. Each use with concrete arguments is a function or a type of its own, as if the program had written it out for those types. A call reaches it directly. No value carries a type at run time, nothing is boxed, and no table of types is passed. The checker makes each copy from the checked syntax tree of the generic, with the arguments in every type, and checks it as written code. The IR of antic and the LLVM module hold the copies alone, with no type parameter left.
@@ -500,7 +450,7 @@ A constraint after `:` states what the generic needs from a type argument. The b
 | an interface, `S: Shape` | the functions of the interface on an `S` | a pointer to a class or a struct that implements it |
 | `Float` | the arithmetic operators, `a < b`, `a == b` and `as` to the other width | `f32` and `f64` alone |
 | `Text` | `f"{x}"` | numbers, `bool`, `char`, `str`, enums, every `*C` of a class, and a struct that implements `Text` of `anti.lang` or a pointer to one |
-| `Default` | `alloc [n]T` | every type with a default value, which chapter 12 names |
+| `Default` | `alloc [n]T`, `alloc T { }` and `alloc T()` | every type with a default value, which chapter 12 names |
 | `A + B` | what both give | a type that meets both |
 
 A set of constraints has no name. The parameter writes the sum, `T: add + lt`.
@@ -771,6 +721,178 @@ For a C++ programmer:
 - A body may use only what its constraints give. A use that happens to work for today's arguments, without a constraint, is refused.
 - A constraint is checked at each use by name. No substitution failure silently removes a candidate.
 - A struct has no `<` unless its body declares `operator fn lt`, so a struct does not meet `eq + lt` by default.
+
+## Classes as type arguments
+
+### What you know
+
+Java stores a reference in every container, so an object is never inside one. A container of C++ holds objects by value. Its body copies or moves them, and a type without a copy or a move fails inside the template.
+
+### The feature
+
+A generic takes a class as its argument when no value of `T` is copied in its body. Such a body uses `T` in four ways alone:
+
+| Way | Example |
+|---|---|
+| An inline field of a class | `value: T` in `class Slot<T>` |
+| A value behind a pointer | `*T`, `?*T`, `return &self.value;` |
+| An object on the heap | `alloc T { }`, `alloc T()`, `delete(p)` |
+| The argument of another generic that uses its own `T` in these ways | `spare: Slot<T>` |
+
+Every other use copies: a parameter, a result, a local, an `=`, a `[]T`, and a `T` inside a struct, a tuple, an array or a `?T`. The two forms on the heap ask for the constraint `Default`. `alloc T { }` makes a struct or a class without a `construct`, and `alloc T()` a class whose `construct` takes nothing.
+
+```anti
+//! name: place
+import anti.io;
+
+class Meter
+{
+	pub n: int = 3,
+
+	fn destruct(self)
+	{
+		io.println(f"meter {self.n} gone");
+	}
+}
+
+class Slot<T>
+{
+	pub value: T,
+
+	pub fn at(self) -> *T
+	{
+		return &self.value;
+	}
+}
+
+class Station<T: Default>
+{
+	pub front: Slot<T>,
+	pub spare: ?*T = none,
+
+	pub fn stock(self) -> *T
+	{
+		let made = alloc T { };
+		delete(self.spare);
+		self.spare = made;
+		return made;
+	}
+
+	fn destruct(self)
+	{
+		delete(self.spare);
+	}
+}
+
+fn main() -> int
+{
+	let s = Station<Meter> { };
+	s.front.at().n += 1;
+	s.stock().n = 9;
+	let plain = Slot<int> { value: 5 };
+	io.println(f"front {s.front.value.n}, plain {plain.value}, bytes {size_of(Slot<Meter>)}");
+	return 0;
+}
+```
+```text output
+front 4, plain 5, bytes 24
+meter 9 gone
+meter 4 gone
+```
+
+The generic stays open to every other type, as `Slot<int>` shows. The objects end with the object that holds them: the `destruct` of `Station` deletes the spare meter, and the meter inside `front` ends after it.
+
+`thread.Locked<T>` of [chapter 13]({{% relref "13-threads" %}}) is such a generic, so a `Locked<List<int>>` holds the list itself. A `List<T>` copies what `push` takes, and refuses a class.
+
+```anti refused
+//! error: `List<T>` copies `T` in `push`, so `Meter` is no type argument of it
+import anti.collection.{List};
+
+class Meter { pub n: int = 0, }
+
+fn meters() -> int
+{
+	let all = List<Meter> { };
+	return all.len();
+}
+```
+
+```anti refused
+//! error: `keep<T>` copies `T`, so `Meter` is no type argument of it
+class Meter { pub n: int = 0, }
+
+fn keep<T>(a: T) -> T
+{
+	return a;
+}
+
+fn read() -> int
+{
+	let m = Meter { };
+	return keep(m).n;
+}
+```
+
+```anti refused
+//! error: `made<T>` makes `T` with `T { }`, so `Ship` is no type argument of it
+class Ship
+{
+	pub fuel: int,
+
+	pub fn construct(self)
+	{
+		self.fuel = 9;
+	}
+}
+
+fn made<T: Default>() -> *T
+{
+	return alloc T { };
+}
+
+fn ship() -> *Ship
+{
+	return made<Ship>();
+}
+```
+
+### How antic builds it
+
+The checker reads the body of each generic once and marks every type parameter whose value some use copies. A mark spreads: a generic that hands its `T` to one that copies it gets the mark as well. A use with a class argument is checked against the marks.
+
+```ir excerpt=place target=linux-x86_64 mode=release
+type place.Slot<place.Meter> = struct { super: anti.lang.Object, value: place.Meter }
+```
+
+The object stands inside the copy of the class, as an inline field of a class written by hand does. A library file carries the marks, and they are part of the digest of the generic. A change that makes a generic copy its `T` therefore compiles the modules that import it again, and each use with a class is refused there.
+
+Where it lives: `sema_find_uses` of `src/antic/sema_place.c` finds the uses and spreads the marks.
+
+### What it costs
+
+| Cost | Dev | Release |
+|---|---|---|
+| The check | nothing at run time | nothing |
+| A `Slot<Meter>` | the table pointer and the 16 bytes of the `Meter` inside | the same |
+| Heap allocations | one per `alloc T { }` or `alloc T()` | the same |
+| The end of an inline object | the call of its `destruct` that a field written by hand has | the same |
+
+A class in place saves the allocation and the pointer that a `Slot<*Meter>` needs. A `*Meter` stays the form for an object of a class below `Meter`, since an inline field holds a `Meter` alone.
+
+### Pitfalls
+
+For a Java programmer:
+
+- `Slot<Meter>` holds the object and not a reference. `slot.value = other` is refused, and `slot.at().n = 4` changes the object inside.
+
+For a C programmer:
+
+- The refusal names the function that copies. A container of a library that refuses a class takes a pointer to it.
+
+For a C++ programmer:
+
+- No copy and no move of an object runs, so a container that would need one refuses the class. No type argument supplies it.
+- One new use of `T` in a public generic, such as a parameter `v: T`, takes classes away from every caller.
 
 ## Copies per use
 
