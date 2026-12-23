@@ -1,5 +1,9 @@
 # Anti tooling addendum
 
+This document is of Anti v1. `docs/v2-spec.md` states the language of today and goes
+first, with `docs/v2-decisions.md`. Where both are silent, this document holds for what
+v2 keeps, which `docs/v2-feature-ledger.md` lists.
+
 Details of two build modes, `anti check`, the formatter rules, the doc comment forms
 and markup, and full C interop. Settled on 2026-09-14 and aligned with
 `docs/decisions.md` on 2026-09-15. `docs/decisions.md` is the authority, and the details

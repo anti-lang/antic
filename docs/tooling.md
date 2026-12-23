@@ -1,5 +1,9 @@
 # Anti tooling
 
+This document is of Anti v1. `docs/v2-spec.md` states the language of today and goes
+first, with `docs/v2-decisions.md`. Where both are silent, this document holds for what
+v2 keeps, which `docs/v2-feature-ledger.md` lists.
+
 Design of the `anti` command. It covers the build tool, the dependency resolver and the
 package repositories. It also covers the `.antl` header, the documentation markers and the
 documentation generator. The formatter, the highlighters and the editor and shell support

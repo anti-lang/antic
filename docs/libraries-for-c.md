@@ -1,5 +1,9 @@
 # Anti libraries for C
 
+This document is of Anti v1. `docs/v2-spec.md` states the language of today and goes
+first, with `docs/v2-decisions.md`. Where both are silent, this document holds for what
+v2 keeps, which `docs/v2-feature-ledger.md` lists.
+
 Design of `anti build --lib`: static and shared libraries built from Anti code and used
 from C, C++ or any language with C bindings. Settled on 2026-09-15 and aligned with
 `docs/decisions.md` the same day. `docs/decisions.md` is the authority, and the details

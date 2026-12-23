@@ -1,5 +1,9 @@
 # Anti distribution
 
+This document is of Anti v1. `docs/v2-spec.md` states the language of today and goes
+first, with `docs/v2-decisions.md`. Where both are silent, this document holds for what
+v2 keeps, which `docs/v2-feature-ledger.md` lists.
+
 Design of how Anti libraries are published and how licence obligations travel with
 programs. Settled on 2026-09-14 and aligned with `docs/decisions.md` on 2026-09-15. The
 binaries moved to the GitHub release and the site to text alone on 2026-09-20.

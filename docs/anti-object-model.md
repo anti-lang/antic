@@ -1,5 +1,9 @@
 # The Anti object model
 
+This document is of Anti v1. `docs/v2-spec.md` states the language of today and goes
+first, with `docs/v2-decisions.md`. Where both are silent, this document holds for what
+v2 keeps, which `docs/v2-feature-ledger.md` lists.
+
 The complete description of structs, enums, classes and errors in Anti. `docs/decisions.md` refers to the object model document and repeats none of it. A work order refers to it for what to build. The book's chapters must agree with it, and a difference is a bug in the chapter.
 
 Settled on 2026-09-19. Replaces every earlier description.

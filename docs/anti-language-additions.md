@@ -1,5 +1,9 @@
 # Anti language additions
 
+This document is of Anti v1. `docs/v2-spec.md` states the language of today and goes
+first, with `docs/v2-decisions.md`. Where both are silent, this document holds for what
+v2 keeps, which `docs/v2-feature-ledger.md` lists.
+
 Rules for the features decided after `docs/anti-object-model.md` and outside it. `docs/decisions.md` refers to the additions document and repeats none of it. The book covers what the compiler does for each. The rest is the language's and lives on anti-lang.com.
 
 Settled on 2026-09-20. The small things, wire formats, binary I/O and the SDK were settled on 2026-09-23. Failing functions, tuples, error origins, source locations, the symbols tooling, the CPU levels, the simd structs and the round-three small items were settled on 2026-09-21. The base in the class header was settled on 2026-09-22. Round four was settled on 2026-09-23: regular expressions, bytes, the language hooks, iteration, anonymous functions and closures, concurrent classes, nested types, and errors, warnings and checks. Round five was settled on 2026-09-24: generics, and the collections they make possible with the language features they rest on, `Shared<T>` and `--memory-checks`.
