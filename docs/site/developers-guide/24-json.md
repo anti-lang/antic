@@ -263,7 +263,7 @@ not saved, and level 4 is still there
 level 2: bob has 0 gold and 3 lives
 ```
 
-The second text was written before `Player` had `gold` and `lives`. It still loads, and the two fields get their defaults. `mkdir` makes the directory of the example, as [chapter 14]({{% relref "14-files-time-system#files" %}}) describes. A write into a file may fail at any byte, and `flush` tells you.
+The second text was written before `Player` had `gold` and `lives`. It still loads, and the two fields get their defaults. `mkdir` makes the directory of the example, as [chapter 14]({{% relref "14-files-time-system#the-lines-of-a-file" %}}) describes. A write into a file may fail at any byte, and `flush` tells you.
 
 `fs.Mode.Write` empties a file that is there before the first byte goes in. So `save` writes a second file and gives it the name of the first once it is whole. A full disk or a crash then leaves the player the old game. The promise does not cover a loss of power. A `save` that fails may leave the second file behind, and the next `save` overwrites it. The program shows it with a directory in the place of the second file, which makes the write fail. On Windows `rename` refuses a target that exists, so remove the old file first there.
 
@@ -597,12 +597,12 @@ fn main() -> int
 	io.println(f"bill {back.number} went out on day {back.sent.day}");
 
 	let wrong = r#"{"$type": "days.Bill", "number": 13, "sent": "2026-99-99"}"#;
-	let none_such = json.read<Bill>(wrong, &texts) catch e {
+	let second = json.read<Bill>(wrong, &texts) catch e {
 		io.println(e.message);
 		if let cause = e.cause { io.println(cause.message); }
 		return 0;
 	};
-	delete(none_such);
+	delete(second);
 	return 0;
 }
 ```
@@ -615,6 +615,8 @@ sent: `read_json` failed
 ```
 
 `Bill` has no code for JSON. The writer finds the form of `Day` at the field `sent`.
+
+`r#"..."#` is a text in which a quote needs no backslash. The read of `wrong` fails and leaves through the `catch`. A bill that loads would be `second`, and the program deletes it.
 
 `read_json` runs on a `Day` that holds its defaults already. It takes exactly the one value that `write_json` wrote. A text of another form fails the whole read, and so does month 99. The `\z` of the pattern is the end of the text, where a `$` would take a newline as well. The message names the place, and the `cause` holds the reason that `read_json` gave.
 

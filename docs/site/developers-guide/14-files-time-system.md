@@ -23,7 +23,7 @@ Each section opens with "In short": what the feature is for, a small program and
 | read the options of a command line | [The command line](#the-command-line) |
 | see all of it in one program | [A whole tool](#a-whole-tool) |
 
-Three rules hold in the whole chapter. A call that the system may refuse is marked `may fail`, and you handle it with `try` or `catch`, as [chapter 6]({{% relref "06-errors" %}}) describes. The exceptions are `write` and `close` of an open file. `flush` reports a write that failed, so call it before `close`. A thing that may be absent, such as an environment variable, is a `?str`. Memory that a function makes for you is on the heap, and the text says so: you give it back with `delete`.
+Three rules hold in the whole chapter. A call that the system may refuse is marked `may fail`, and you handle it with `try` or `catch`, as [chapter 6]({{% relref "06-errors" %}}) describes. Only the writes into an open file work in another way, which [a file in parts](#a-file-in-parts) shows. A thing that may be absent, such as an environment variable, is a `?str`. Memory that a function makes for you is on the heap, and the text says so: you give it back with `delete`.
 
 [Chapter 1]({{% relref "01-getting-started" %}}) reads the standard input and the arguments with `anti.io`. [The standard library]({{% relref "/standard-library" %}}) lists every function in tables.
 
@@ -35,6 +35,67 @@ Three rules hold in the whole chapter. A call that the system may refuse is mark
 
 ```anti
 //! name: notes
+import anti.fs;
+import anti.io;
+import anti.text;
+
+fn main() -> int
+{
+	fs.write_file("shopping.txt", text.to_bytes("tea\nmilk\nbread\n")) catch fatal;
+
+	let data = fs.read_file("shopping.txt") catch fatal;
+	defer delete(data);
+	let all = text.from_bytes(data) catch fatal;
+	io.print(all);
+
+	fs.remove("shopping.txt") catch fatal;
+	return 0;
+}
+```
+
+```text output
+tea
+milk
+bread
+```
+
+The file stands in the directory you start the program from. `read_file` gives heap memory, so `defer delete(data);` stands right after it. `all` is a view of `data` and needs no `delete`. `catch fatal` ends the program with the message when a call fails.
+
+Use `read_file` and `write_file` for a file that fits in memory, which is nearly every file. Open the file and work in parts for one that may be larger, or one that grows while you write.
+
+Cost: `read_file` gives one block of the heap. It has 4096 bytes for a small file, and up to twice the size of a larger one. `write_file` keeps nothing.
+
+### What you know
+
+Java reads a whole file with `Files.readString` and closes a stream with try-with-resources. C opens a `FILE *` with `fopen`, tests it against `NULL` and reads `errno`. C++ has `std::ifstream`, whose destructor closes the file and whose failures are silent until the program asks.
+
+### The feature
+
+| Function | Does |
+|---|---|
+| `fs.read_file(path)` | gives the bytes of the whole file, on the heap. An empty file gives an empty slice |
+| `fs.write_file(path, data)` | writes the whole file. It makes the file, or empties the one that is there |
+| `fs.open(path, mode)` | opens a file to read or write it in parts, and gives an `fs.File` |
+| `fs.list(dir)` | gives the names in a directory. The slice and each name are on the heap |
+| `fs.remove(path)` | removes a file. Use it for files alone: an empty directory goes too on macOS and Linux, and Windows refuses it |
+| `fs.rename(from, to)` | moves a file, or gives it another name |
+
+All of them may fail with an `os.SystemError`. Its `message` names the path and gives the text of the system. Its `code` is the number of the system. Three numbers are the same on every target and worth a test:
+
+| `e.code` | Reason |
+|---:|---|
+| 2 | there is no such file or directory |
+| 13 | you have no permission |
+| 17 | it exists already, as `mkdir` says |
+
+### The lines of a file
+
+`text.split` cuts a text at each newline. It makes a slice of parts on the heap, which you delete. The parts are views of the text, so you do not delete them. Give the slice a name first. A `split` that stands directly in a `for` leaves nothing to delete, and its memory is lost.
+
+The program keeps its file in a directory of its own.
+
+```anti
+//! name: lines
 import anti.c;
 import anti.fs;
 import anti.io;
@@ -76,36 +137,9 @@ fn main() -> int
 notes-dir/shopping.txt: No such file or directory
 ```
 
-`read_file` gives heap memory, so `defer delete(data);` stands right after it. The second `count_lines` runs after the file is gone. It fails, and the message names the path and the reason.
+The second `count_lines` runs after the file is gone. It fails, and the message names the path and the reason.
 
-`anti.fs` has no function that makes a directory. The programs of this section call `mkdir` and `rmdir` of the C library for that, as [chapter 17]({{% relref "17-c-interop" %}}) describes. `448` means that only you may open the directory, and Windows takes the path alone. The programs pass over the result, since the write that follows fails when there is no directory. Each program writes into a directory of its own and removes it at the end.
-
-Use `read_file` and `write_file` for a file that fits in memory, which is nearly every file. Open the file and work in parts for one that may be larger, or one that grows while you write.
-
-Cost: `read_file` gives one block of the heap. It has 4096 bytes for a small file, and up to twice the size of a larger one. `write_file` keeps nothing.
-
-### What you know
-
-Java reads a whole file with `Files.readString` and closes a stream with try-with-resources. C opens a `FILE *` with `fopen`, tests it against `NULL` and reads `errno`. C++ has `std::ifstream`, whose destructor closes the file and whose failures are silent until the program asks.
-
-### The feature
-
-| Function | Does |
-|---|---|
-| `fs.read_file(path)` | gives the bytes of the whole file, on the heap. An empty file gives an empty slice |
-| `fs.write_file(path, data)` | writes the whole file. It makes the file, or empties the one that is there |
-| `fs.open(path, mode)` | opens a file to read or write it in parts, and gives an `fs.File` |
-| `fs.list(dir)` | gives the names in a directory. The slice and each name are on the heap |
-| `fs.remove(path)` | removes a file. Use it for files alone: an empty directory goes too on macOS and Linux, and Windows refuses it |
-| `fs.rename(from, to)` | moves a file, or gives it another name |
-
-All of them may fail with an `os.SystemError`. Its `message` names the path and gives the text of the system. Its `code` is the number of the system. Three numbers are the same on every target and worth a test:
-
-| `e.code` | Reason |
-|---:|---|
-| 2 | there is no such file or directory |
-| 13 | you have no permission |
-| 17 | it exists already, as `mkdir` says |
+`anti.fs` has no function that makes a directory. This program and the next ones call `mkdir` and `rmdir` of the C library for that. The two `extern fn` lines declare them, as [chapter 17]({{% relref "17-c-interop" %}}) describes, and `.ptr` is the address of the text that C asks for. `448` means that only you may open the directory, and Windows takes the path alone. The programs pass over the result, since the write that follows fails when there is no directory. Each program writes into a directory of its own and removes it at the end.
 
 ### Counting the words of a file
 
@@ -249,7 +283,7 @@ fn main() -> int
 ```
 
 - `read` fills up to the length of the slice and gives the count. It gives 0 at the end of the file.
-- A write gives no error. The file records the first one, and `flush` reports it. So a program that writes calls `try f.flush();` before `close`. Each later `flush` reports the same failure again, since those bytes are lost.
+- `write` is not marked `may fail`, although the system may refuse it. The file records the first failure, and `flush` reports it. So a program that writes calls `try f.flush();` before `close`. Each later `flush` reports the same failure again, since those bytes are lost.
 - `close` cannot fail, and `defer f.close();` closes the file at every exit of the function.
 - An `fs.File` is a `lang.Sink`, a place that takes bytes. `put` takes an `f"..."` as a `lang.Format`, which writes its parts into any sink. So the text never stands in memory as a whole.
 

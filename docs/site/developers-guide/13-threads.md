@@ -131,6 +131,8 @@ fn main() -> int
 5133 below 50000, 4459 above, 9592 in all
 ```
 
+The worker of a job takes one parameter. Put two values into a tuple, as `(0, 50000)` here.
+
 `main` counts one half itself while the job counts the other. `count_primes` is an ordinary function there, called directly.
 
 Use `parallel` for many elements that get the same treatment. Use a job for one task that differs from what `main` does. Use neither for a few instructions of work. Each hand-over takes locks and may wake a sleeping thread.
@@ -433,7 +435,7 @@ fn main() -> int
 
 Row 199 has far more dots than row 1. A job that gets short rows comes back for the next one sooner, so the four stay busy until the end.
 
-`alloc` puts both atomics on the heap, since a job may run on after the block that started it. Delete what jobs share after the last `join`, as the two `defer` lines do at the end of `main`.
+What jobs share comes from `alloc`. The compiler refuses the address of a local there, also when a `join` stands in the same block, since it does not compare when the two end. Delete what jobs share after the last `join`, as the two `defer` lines do at the end of `main`.
 
 `next += 1` on a plain `int` reads, adds and writes. Two threads could read the same number and both write one more than it. An atomic closes that gap.
 
@@ -807,7 +809,7 @@ order 3: 6048 cents
 
 Use a lock for a value that stays in one place and that many threads look at. Use a channel for values that move on, such as jobs, events and results. Use `parallel` in place of both when the work is known before it starts.
 
-Cost: a `with` that nobody waits for is two atomic operations. A channel is three blocks of the heap, and each `send` and `recv` takes a lock and copies one value.
+Cost: a `with` that nobody waits for is two atomic operations. It takes no memory and puts no thread to sleep. A channel is three blocks of the heap, and each `send` and `recv` takes a lock and copies one value.
 
 ### What you know
 
