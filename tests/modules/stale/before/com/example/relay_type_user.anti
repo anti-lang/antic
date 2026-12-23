@@ -1,0 +1,10 @@
+//! A generic that names a generic class of `counter`. The module makes no copy
+//! of either, so the library file holds the tree alone.
+
+import com.example.counter;
+
+/// What `get` of a jar gives.
+pub fn read<T>(jar: *counter.Jar<T>) -> int
+{
+	return jar.get();
+}

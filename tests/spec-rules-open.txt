@@ -26,7 +26,6 @@ M-10
 # Errors
 
 # Generics and constraints
-G-10
 
 # Modules, library files and C
 P-7

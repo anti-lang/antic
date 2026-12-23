@@ -1,0 +1,10 @@
+//! A generic that calls a generic of `counter`. The module makes no copy of
+//! either, so the library file holds the tree alone.
+
+import com.example.counter;
+
+/// What `counter.tally` gives.
+pub fn relay<T>(n: int) -> int
+{
+	return counter.tally<T>(n);
+}

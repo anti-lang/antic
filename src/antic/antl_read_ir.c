@@ -1758,8 +1758,10 @@ static void read_table_writes(struct reader *r)
 
 /* DESIGN: by the third answer of "Answers of 2026-11-12" in
    docs/decisions.md, the file names each generic of another module it
-   copied with the digest of the tree it made the copies from, the DESIGN
-   of struct ir_generic_copy. The file of that module was read before, as
+   copied, or that a generic of its own names, with the digest of the tree
+   it was built against, the DESIGN of struct ir_generic_copy and of
+   put_generic_copies in antl_write.c. By `G-10` of docs/v2-spec.md two
+   digests of one generic are two versions of it. The file of that module was read before, as
    every import is, and its reader gave each generic the digest of its
    tree. A later tree with another digest is refused, a change of a body
    alone among them, since the program keeps the copy the file holds. The
@@ -1789,9 +1791,9 @@ static void check_generic_copy(struct reader *r, const char *module,
         const struct item *it = lib->generics[i];
         if ((it->kind == ITEM_FN) == fn && antl_name_equals(&it->name, name)) {
             if (it->digest != digest) {
-                antl_fail(r, "holds a copy of `%s.%s` made from another tree "
-                             "than the library holds",
-                          module, name);
+                antl_fail(r, "was built against another `%s.%s`, so two "
+                             "versions of `%s` reach this program",
+                          module, name, name);
             }
             return;
         }

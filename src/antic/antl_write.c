@@ -916,6 +916,93 @@ static void put_inst(struct writer *w, const struct ir_inst *inst)
     }
 }
 
+/* Whether the module names the generic it of another module and neither
+   ir nor the count generics of named hold it. */
+static bool names_generic(const struct writer *w, const struct ir_module *ir,
+                          const struct item *const *named, size_t count,
+                          const struct item *it)
+{
+    const char *home;
+    size_t i;
+
+    if (it == NULL || it->symbol == NULL || it->symbol->home == NULL) {
+        return false;
+    }
+    home = it->symbol->home->module;
+    if (strcmp(home, w->iface->module) == 0) {
+        return false;
+    }
+    for (i = 0; i < ir->generic_copy_count; i++) {
+        const struct ir_generic_copy *c = &ir->generic_copies[i];
+        if (c->fn == (it->kind == ITEM_FN) && strcmp(c->module, home) == 0 &&
+            antl_name_equals(&it->name, c->name)) {
+            return false;
+        }
+    }
+    for (i = 0; i < count; i++) {
+        if ((named[i]->kind == ITEM_FN) == (it->kind == ITEM_FN) &&
+            strcmp(named[i]->symbol->home->module, home) == 0 &&
+            types_same_name(&named[i]->name, &it->name)) {
+            return false;
+        }
+    }
+    return true;
+}
+
+/* The generic that the type t is or copies, or NULL. */
+static const struct item *generic_of_type(const struct type *t)
+{
+    const struct type *g = t->generic != NULL ? t->generic : t;
+
+    return g->type_param_count > 0 ? g->type_params[0]->declared_by : NULL;
+}
+
+/* The generics of other modules the module copied or names, with the
+   digest of each tree, by the DESIGN of struct ir_generic_copy.
+
+   DESIGN: the tree of a generic of this module was checked against the
+   declarations of the generics it calls and of the generic types it
+   names, and no copy of those stands in the IR. A program that makes the
+   copy takes the callee from the later file, which the tree was never
+   checked against. So the file names these as well. */
+static void put_generic_copies(struct writer *w, const struct ir_module *ir)
+{
+    const struct item **named =
+        alloc_zeroed(w->type_count + w->extern_count + 1, sizeof *named);
+    size_t count = 0;
+    size_t i;
+
+    for (i = 0; i < w->type_count; i++) {
+        const struct item *it = generic_of_type(w->types[i]);
+        if (names_generic(w, ir, named, count, it)) {
+            named[count++] = it;
+        }
+    }
+    for (i = 0; i < w->extern_count; i++) {
+        const struct item *it = w->externs[i]->item;
+        if (it != NULL && it->kind == ITEM_FN && it->owner == NULL &&
+            it->type_param_count > 0 &&
+            names_generic(w, ir, named, count, it)) {
+            named[count++] = it;
+        }
+    }
+    antl_put_count(w, ir->generic_copy_count + count);
+    for (i = 0; i < ir->generic_copy_count; i++) {
+        const struct ir_generic_copy *c = &ir->generic_copies[i];
+        put_str(w, c->module);
+        put_str(w, c->name);
+        antl_put_u8(w, (uint8_t)(c->fn ? 1 : 0));
+        antl_put_u64(w, c->digest);
+    }
+    for (i = 0; i < count; i++) {
+        put_str(w, named[i]->symbol->home->module);
+        antl_put_bytes(w, named[i]->name.text, named[i]->name.length);
+        antl_put_u8(w, (uint8_t)(named[i]->kind == ITEM_FN ? 1 : 0));
+        antl_put_u64(w, named[i]->digest);
+    }
+    free((void *)named);
+}
+
 static void put_ir(struct writer *w, const struct ir_module *ir)
 {
     size_t i;
@@ -1084,16 +1171,7 @@ static void put_ir(struct writer *w, const struct ir_module *ir)
             put_str(w, t->slots[j].signature);
         }
     }
-    /* The generics of other modules the module copied, with the digest
-       of each tree, by the DESIGN of struct ir_generic_copy. */
-    antl_put_count(w, ir->generic_copy_count);
-    for (i = 0; i < ir->generic_copy_count; i++) {
-        const struct ir_generic_copy *c = &ir->generic_copies[i];
-        put_str(w, c->module);
-        put_str(w, c->name);
-        antl_put_u8(w, (uint8_t)(c->fn ? 1 : 0));
-        antl_put_u64(w, c->digest);
-    }
+    put_generic_copies(w, ir);
 }
 
 /* The magic, the version, the package header, the module path, the

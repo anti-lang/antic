@@ -1,0 +1,10 @@
+//! A generic of a library file calls a generic of `counter`, and a later file
+//! of `counter` holds another one. The program would make both copies from
+//! trees that were never checked together, so antic refuses it [G-10].
+
+import com.example.relay_user;
+
+fn main() -> int
+{
+	return relay_user.relay<int>(3);
+}

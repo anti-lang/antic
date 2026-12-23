@@ -3904,7 +3904,7 @@ set_tests_properties(antl_stale_counter_before PROPERTIES
 set(stale_users "")
 foreach(user item static table moved reach gone pusher filler
         keeper grower copy copy_read tin pick tally jar changer turner half
-        halver doubler thrice can lower leaf sprig)
+        halver doubler thrice can lower leaf sprig relay relay_type)
     add_test(NAME antl_stale_${user}_user
         COMMAND antic -c -I "${STALE}/before" -I "${LIBS}/stale_before"
                 --runtime "${ANTIC_RUNTIME_DIR}"
@@ -4057,14 +4057,16 @@ set_tests_properties(error_modules_later_file_without_a_generic_function
 foreach(case
         "modules_later_file_with_another_tree_of_a_generic_function|tally_user|tally"
         "modules_later_file_with_another_tree_of_a_generic_class|jar_user|Jar"
-        "modules_later_file_with_another_default_of_a_generic_class|can_user|Can")
+        "modules_later_file_with_another_default_of_a_generic_class|can_user|Can"
+        "modules_later_file_with_another_generic_that_a_tree_calls|relay_user|tally"
+        "modules_later_file_with_another_generic_type_that_a_tree_names|relay_type_user|Jar")
     string(REPLACE "|" ";" parts "${case}")
     list(GET parts 0 name)
     list(GET parts 1 user)
     list(GET parts 2 generic)
     add_expect_test(error_${name} STATUS 1
         DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/errors"
-        PATTERN "${user}\\.antl` holds a copy of `com\\.example\\.counter\\.${generic}` made from another tree than the library holds"
+        PATTERN "${user}\\.antl` was built against another `com\\.example\\.counter\\.${generic}`, so two versions of `${generic}` reach this program"
         COMMAND "$<TARGET_FILE:antic>" -S -I "${LIBS}/stale"
                 --runtime "${ANTIC_RUNTIME_DIR}"
                 -o "${CMAKE_CURRENT_BINARY_DIR}/${name}.s" ${name}.anti)
@@ -6640,7 +6642,8 @@ set(anti_build_cases path_target path_target_cpu lock_dropped
     cache_attribution cache_dependency cache_import_checked
     cache_import_in_place cache_import_layout lock_path_moved path_chain_mixed
     lock_package_without_a_version lock_package_without_a_name
-    lock_module_without_a_digest)
+    lock_module_without_a_digest two_versions_of_a_generic
+    symbol_of_a_copy_of_two_trees)
 if(NOT ANTIC_HOST_OS STREQUAL "windows")
     list(APPEND anti_build_cases redirect_to_http redirect_followed
          redirect_to_loopback redirect_loop index_unchanged index_absent

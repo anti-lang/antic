@@ -1,0 +1,11 @@
+//! A generic of a library file names a generic class of `counter`, and a later
+//! file of `counter` holds another one [G-10].
+
+import com.example.counter;
+import com.example.relay_type_user;
+
+fn main() -> int
+{
+	let jar = counter.Jar<int> { v: 1 };
+	return relay_type_user.read<int>(&jar);
+}

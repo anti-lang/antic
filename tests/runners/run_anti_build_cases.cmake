@@ -45,6 +45,10 @@
 #                           decision 15 of "Decisions of 2026-10-11")
 #   cache_import_layout     and its object follows the new layout of a
 #                           struct of that module (defect 10)
+#   two_versions_of_a_generic  two library files that name two digests of
+#                           one generic are refused
+#   symbol_of_a_copy_of_two_trees  the copies of two versions of one
+#                           generic have two symbols
 #   lock_path_moved         the lock file names the new path of a
 #                           dependency whose library holds the same
 #                           digest (T298)
@@ -506,6 +510,73 @@ function(lacks text needle what)
         message(FATAL_ERROR "${what} holds `${needle}`:\n${text}")
     endif()
 endfunction()
+
+if(CASE STREQUAL "symbol_of_a_copy_of_two_trees")
+    # T1220 [G-10] The symbol of a copy carries the digest of its tree, so
+    # the copies of two versions of one generic have two symbols.
+    foreach(version 1 2)
+        write_project("${WORK}/list${version}" "com.example.list" ""
+                      "com.example.list"
+                      "//! A list.\n\n/// The count of a list.\npub fn count<T>(n: int) -> int\n{\n\treturn n * ${version};\n}\n")
+        write_project("${WORK}/user${version}" "com.example.user"
+                      "\n[dependencies]\n\"com.example.list\" = { path = \"../list${version}\" }\n"
+                      "com.example.user"
+                      "//! A copy of the count.\n\nimport com.example.list;\n\n/// Three.\npub fn three() -> int\n{\n\treturn list.count<int>(3);\n}\n")
+        anti_passes("the build over list ${version}" "${WORK}/user${version}"
+                    build ${tools})
+        file(STRINGS
+             "${WORK}/user${version}/dist/${HOST}/dev/com/example/user.antl"
+             symbols${version} REGEX "^count<")
+        if(symbols${version} STREQUAL "")
+            message(FATAL_ERROR "the user of list ${version} holds no copy")
+        endif()
+    endforeach()
+    if(symbols1 STREQUAL symbols2)
+        message(FATAL_ERROR "the copies of two trees have one symbol: "
+                            "${symbols1}")
+    endif()
+    return()
+endif()
+
+if(CASE STREQUAL "two_versions_of_a_generic")
+    # [G-10] The package shelf was built against the first list, whose
+    # library file a later one replaces.
+    foreach(version 1 2)
+        write_project("${WORK}/list${version}" "com.example.list" ""
+                      "com.example.list"
+                      "//! A list.\n\n/// The count of a list.\npub fn count<T>(n: int) -> int\n{\n\treturn n * ${version};\n}\n")
+        anti_passes("the build of list ${version}" "${WORK}/list${version}"
+                    build ${tools})
+    endforeach()
+    write_project("${WORK}/shelf" "com.example.shelf"
+                  "\n[dependencies]\n\"com.example.list\" = { path = \"../list1\" }\n"
+                  "com.example.shelf"
+                  "//! A shelf.\n\nimport com.example.list;\n\n/// The count of a shelf.\npub fn held<T>(n: int) -> int\n{\n\treturn list.count<T>(n);\n}\n")
+    anti_passes("the build of the shelf" "${WORK}/shelf" build ${tools})
+    foreach(version 1 2)
+        file(MAKE_DIRECTORY "${WORK}/files${version}")
+        file(COPY_FILE
+             "${WORK}/list${version}/dist/${HOST}/dev/com/example/list.antl"
+             "${WORK}/files${version}/list.antl")
+        file(MAKE_DIRECTORY "${WORK}/shelves")
+        file(COPY_FILE
+             "${WORK}/shelf/dist/${HOST}/dev/com/example/shelf.antl"
+             "${WORK}/shelves/shelf.antl")
+        write_project("${WORK}/app${version}" "com.example.app"
+                      "\n[dependencies]\n\"com.example.list\" = { path = \"../files${version}\" }\n\"com.example.shelf\" = { path = \"../shelves\" }\n"
+                      "com.example.app"
+                      "//! A program over both.\n\nimport com.example.shelf;\n\nfn main() -> int\n{\n\treturn shelf.held<int>(3) - 3;\n}\n")
+    endforeach()
+    anti_passes("the build over the list of the shelf" "${WORK}/app1" build
+                ${tools})
+    anti("${WORK}/app2" status text build ${tools})
+    if(status EQUAL 0)
+        message(FATAL_ERROR "anti build took two versions of `count`")
+    endif()
+    holds("${text}" "so two versions of `count` reach this program"
+          "the refusal")
+    return()
+endif()
 
 if(CASE STREQUAL "lock_path_moved")
     # T298: the same library at another path holds the same digest, and

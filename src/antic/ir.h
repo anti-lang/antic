@@ -534,7 +534,8 @@ struct ir_table_write {
    tree would run a body the later file no longer holds. The reader of
    a library file computes the digest of each generic it reads, see
    struct antl_digest of antl_io.h, and the record holds the one the
-   module was built against. */
+   module was built against. The file holds a record as well for each
+   generic it names without a copy, put_generic_copies of antl_write.c. */
 struct ir_generic_copy {
     const char *module;             /* the module of the generic */
     const char *name;               /* the name of the generic */
