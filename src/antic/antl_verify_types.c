@@ -933,21 +933,94 @@ bool antl_verify_expr_types(const struct expr *e)
     return form_types(&own);
 }
 
-/* The value that a `switch` compares and every value of its arms have one
-   type, a number or a `str`. */
+static bool is_constant(const struct expr *e);
+
+static bool all_constant(struct expr *const *list, size_t count)
+{
+    size_t i;
+
+    for (i = 0; i < count; i++) {
+        if (!is_constant(list[i])) {
+            return false;
+        }
+    }
+    return true;
+}
+
+/* Whether e has the form of a constant, as sema_eval_const takes it. The
+   base of an enum value names the enum. */
+static bool is_constant(const struct expr *e)
+{
+    size_t i;
+
+    switch (e->kind) {
+    case EXPR_INT:
+    case EXPR_FLOAT:
+    case EXPR_CHAR:
+    case EXPR_BOOL:
+    case EXPR_NONE:
+    case EXPR_STRING:
+    case EXPR_BYTES:
+    case EXPR_SIZE_OF:
+        return true;
+    case EXPR_NAME:
+        return e->symbol != NULL && e->symbol->kind == SYMBOL_CONST;
+    case EXPR_FIELD:
+        return e->as.field.enum_value != 0 ||
+               (e->symbol != NULL ? e->symbol->kind == SYMBOL_CONST
+                                  : is_constant(e->as.field.base));
+    case EXPR_CAST:
+        return is_constant(e->as.cast.operand);
+    case EXPR_UNARY:
+        return e->as.unary.op != TOKEN_STAR && e->as.unary.op != TOKEN_AMP &&
+               is_constant(e->as.unary.operand);
+    case EXPR_BINARY:
+        return is_constant(e->as.binary.left) &&
+               is_constant(e->as.binary.right);
+    case EXPR_INDEX:
+        return is_constant(e->as.index.base) &&
+               is_constant(e->as.index.index);
+    case EXPR_ARRAY_LIT:
+        return all_constant(e->as.array_lit.elements, e->as.array_lit.count);
+    case EXPR_ARRAY_REPEAT:
+        return is_constant(e->as.array_repeat.value);
+    case EXPR_TUPLE:
+        return all_constant(e->as.tuple.elements, e->as.tuple.count);
+    case EXPR_STRUCT_LIT:
+        for (i = 0; i < e->as.struct_lit.field_count; i++) {
+            if (!is_constant(e->as.struct_lit.fields[i].value)) {
+                return false;
+            }
+        }
+        return true;
+    default:
+        return false;
+    }
+}
+
+/* What a `switch` compares as a number: an integer, a `char` or an enum. */
+static bool is_switched(const struct type *t)
+{
+    return t != NULL && (types_is_integer(t) || is_kind(t, TYPE_CHAR) ||
+                         is_kind(t, TYPE_ENUM));
+}
+
+/* The value that a `switch` compares and each constant of its arms have one
+   type, by check_switch of the checker. */
 static bool switch_types(const struct stmt *s)
 {
     const struct type *over = s->as.switch_stmt.value->type;
     size_t i;
     size_t j;
 
-    if (!is_number(over) && !is_kind(over, TYPE_STR)) {
+    if (!is_switched(over) && !is_kind(over, TYPE_STR)) {
         return false;
     }
     for (i = 0; i < s->as.switch_stmt.count; i++) {
         const struct switch_arm *a = &s->as.switch_stmt.arms[i];
         for (j = 0; j < a->value_count; j++) {
-            if (!alike(a->values[j]->type, over)) {
+            if (!alike(a->values[j]->type, over) ||
+                !is_constant(a->values[j])) {
                 return false;
             }
         }

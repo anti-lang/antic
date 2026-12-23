@@ -4972,6 +4972,7 @@ static const char kinds_source[] =
     "    let list = bag.items[0..2];\n"
     "    let (l, r) = pair;\n"
     "    let total = 0;\n"
+    "    let half = 0.5;\n"
     "    for v in bag {\n"
     "        total += v;\n"
     "    }\n"
@@ -5182,6 +5183,41 @@ static void arm_value_of_another_type(struct damaged *s)
 {
     stmt_of(s, "kinds", STMT_SWITCH, 0)->as.switch_stmt.arms[0].values[1] =
         kinds_let(s, "less");
+}
+
+/* `switch` on value with the value arm in place of `1`, of one type. */
+static void switch_on(struct damaged *s, struct expr *value,
+                      struct expr *arm)
+{
+    struct stmt *over = stmt_of(s, "kinds", STMT_SWITCH, 0);
+
+    over->as.switch_stmt.value = value;
+    over->as.switch_stmt.arms[0].values[0] = arm;
+}
+
+static void switch_on_a_bool(struct damaged *s)
+{
+    struct expr *less = kinds_let(s, "less");
+    struct expr *yes = fresh(s, less);
+
+    yes->kind = EXPR_BOOL;
+    yes->as.boolean = true;
+    switch_on(s, less, yes);
+}
+
+static void switch_on_a_float(struct damaged *s)
+{
+    struct expr *half = kinds_let(s, "half");
+
+    switch_on(s, half, fresh(s, half));
+}
+
+static void arm_value_that_is_a_variable(struct damaged *s)
+{
+    struct stmt *over = stmt_of(s, "kinds", STMT_SWITCH, 0);
+
+    over->as.switch_stmt.arms[0].values[0] =
+        fresh(s, over->as.switch_stmt.value);
 }
 
 /* A `defer` that leaves the function, as its `return` or its `yield`. */
@@ -7640,6 +7676,9 @@ static const struct rule_case rule_cases[] = {
     BREAKS("antl_verify_expr_types", rules_source, name_with_another_text),
     BREAKS("switch_types", kinds_source, switch_on_a_struct),
     BREAKS("switch_types", kinds_source, arm_value_of_another_type),
+    BREAKS("switch_types", kinds_source, switch_on_a_bool),
+    BREAKS("switch_types", kinds_source, switch_on_a_float),
+    BREAKS("is_constant", kinds_source, arm_value_that_is_a_variable),
     BREAKS("part_types", kinds_source, part_of_another_type),
     BREAKS("part_types", kinds_source, names_of_a_slice),
     BREAKS("hooks_types", kinds_source, walk_of_another_value),
