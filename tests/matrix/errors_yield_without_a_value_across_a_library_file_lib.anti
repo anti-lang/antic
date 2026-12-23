@@ -1,0 +1,32 @@
+//! Generics whose handlers end with `yield;`, where the call stands as a
+//! statement and gives a value.
+
+pub fn risky<T>(keep x: T, n: int) -> T may fail
+{
+	if n == 2 {
+		fail "refused";
+	}
+	return x;
+}
+
+pub fn by_yield<T>(keep x: T, n: int) -> int
+{
+	let handled = 0;
+	risky<T>(x, n) catch {
+		handled = 1;
+		if n == 2 {
+			yield;
+		}
+		handled = 2;
+	};
+	return handled;
+}
+
+pub fn by_end<T>(keep x: T, n: int) -> int
+{
+	let handled = 0;
+	risky<T>(x, n) catch {
+		handled = 1;
+	};
+	return handled;
+}

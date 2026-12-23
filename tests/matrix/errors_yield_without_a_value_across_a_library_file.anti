@@ -1,0 +1,22 @@
+//! A generic of a library file drops the value of a call, whose handler ends
+//! with `yield;` or reaches its end.
+
+// [E-5]
+
+import anti.io;
+import matrix.errors_yield_without_a_value_across_a_library_file_lib as lib;
+
+struct Pair
+{
+	a: int,
+	b: int,
+}
+
+fn main() -> int
+{
+	let pair = Pair { a: 1, b: 2 };
+	io.println(f"int {lib.by_yield<int>(7, 1)} {lib.by_yield<int>(7, 2)}");
+	io.println(f"pair {lib.by_yield<Pair>(pair, 1)} {lib.by_yield<Pair>(pair, 2)}");
+	io.println(f"end {lib.by_end<Pair>(pair, 1)} {lib.by_end<Pair>(pair, 2)}");
+	return 0;
+}

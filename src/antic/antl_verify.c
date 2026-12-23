@@ -124,6 +124,8 @@ struct mark {
        `try` leave. */
     const struct expr *handled;
     bool deferred;
+    /* It stands as a statement, which drops its value. */
+    bool dropped;
 };
 
 /* What the walk of one record gives back to the record that holds it. */
@@ -149,6 +151,11 @@ struct verify {
     size_t binding_count;
     const struct item *in;          /* the function the walk is in */
     const struct expr *handled;     /* the call whose handler holds it */
+    /* The expression of the statement the walk is in, whose value nothing
+       takes, and whether handled is that. Its handler may end with
+       `yield;`, by `E-5` of docs/v2-spec.md. */
+    const struct expr *statement;
+    bool drops;
     /* The pointer to an interface that the value of that call becomes, or
        NULL, and the cast that the walk is in. */
     const struct type *place;
@@ -807,6 +814,7 @@ static struct seen walk_handler(struct verify *v, const struct expr *e,
 {
     const struct expr *around = v->handled;
     const struct type *place = v->place;
+    bool drops = v->drops;
     struct seen s;
 
     need(v, e->as.call.handler.kind != HANDLE_TRY ||
@@ -814,9 +822,11 @@ static struct seen walk_handler(struct verify *v, const struct expr *e,
     bind(v, e->as.call.handler.symbol);
     v->handled = e;
     v->place = place_of(v, e);
+    v->drops = v->statement == e;
     s = walk_block(v, e->as.call.handler.body, depth);
     v->handled = around;
     v->place = place;
+    v->drops = drops;
     return s;
 }
 
@@ -877,13 +887,15 @@ static struct seen walk_at(struct verify *v, const struct expr *e,
         need(v, v->failed ||
                     (m->in == v->in && (role == AS_TYPE || !m->names) &&
                      m->handled == v->handled &&
-                     m->deferred == v->deferred));
+                     m->deferred == v->deferred &&
+                     (!m->dropped || v->statement == e)));
         return s;
     }
     m->in = v->in;
     m->names = role == AS_TYPE;
     m->handled = v->handled;
     m->deferred = v->deferred;
+    m->dropped = v->statement == e;
     check_expr(v, e);
     need(v, v->failed || m->names || antl_verify_expr_types(e));
     switch (e->kind) {
@@ -1039,9 +1051,13 @@ static struct seen walk_stmt(struct verify *v, const struct stmt *s,
         join(&r, walk_expr(v, s->as.let.value, d));
         join(&r, walk_block(v, s->as.let.otherwise, d));
         break;
-    case STMT_EXPR:
+    case STMT_EXPR: {
+        const struct expr *outer = v->statement;
+        v->statement = s->as.expr;
         join(&r, walk_expr(v, s->as.expr, d));
+        v->statement = outer;
         break;
+    }
     case STMT_ASSIGN:
         join(&r, walk_at(v, s->as.assign.target, d, AS_TARGET));
         join(&r, walk_expr(v, s->as.assign.value, d));
@@ -1093,8 +1109,9 @@ static struct seen walk_stmt(struct verify *v, const struct stmt *s,
         break;
     case STMT_YIELD:
         need(v, v->handled != NULL &&
-                    antl_verify_yield_types(s->as.yielded, v->handled,
-                                            v->place));
+                    ((s->as.yielded == NULL && v->drops) ||
+                     antl_verify_yield_types(s->as.yielded, v->handled,
+                                             v->place)));
         join(&r, walk_expr(v, s->as.yielded, d));
         break;
     case STMT_BLOCK:
@@ -1301,6 +1318,8 @@ bool antl_verify_tree(struct reader *r, const struct antl_tree *t)
     v.level = 1;
     v.in = NULL;
     v.handled = NULL;
+    v.statement = NULL;
+    v.drops = false;
     v.place = NULL;
     v.cast = NULL;
     v.deferred = false;

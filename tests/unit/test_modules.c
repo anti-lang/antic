@@ -6846,6 +6846,9 @@ static const char rules_source[] =
     "    }\n"
     "    delete(many);\n"
     "    delete(high);\n"
+    "    rfail(n) catch {\n"
+    "        yield;\n"
+    "    };\n"
     "    return total;\n"
     "}\n";
 
@@ -7251,6 +7254,24 @@ static void yield_of_a_float(struct damaged *s)
     rules_handler(s)->stmts[1]->as.yielded = a_float(s);
 }
 
+/* `yield;` where the `let` takes the value of the call. */
+static void yield_of_nothing(struct damaged *s)
+{
+    rules_handler(s)->stmts[1]->as.yielded = NULL;
+}
+
+/* The last call of `rules`, whose handler ends with `yield;`, as the value
+   of the `return` after it: one record in both places. */
+static void dropped_call_as_a_value(struct damaged *s)
+{
+    struct block *body = generic_of(s->written, "rules")->body;
+    struct stmt *ret = body->stmts[body->count - 1];
+    struct stmt *call = body->stmts[body->count - 2];
+
+    CHECK(ret->kind == STMT_RETURN && call->kind == STMT_EXPR);
+    ret->as.return_value = call->as.expr;
+}
+
 /* Two words where the result of `alloc RBox(n)` takes one. */
 static void yield_of_an_interface(struct damaged *s)
 {
@@ -7581,6 +7602,7 @@ static const struct rule_case rule_cases[] = {
     BREAKS("let_types", rules_source, local_as_a_constant),
     BREAKS("antl_verify_yield_types", rules_source, yield_of_a_float),
     BREAKS("antl_verify_yield_types", rules_source, yield_of_an_interface),
+    BREAKS("antl_verify_yield_types", rules_source, yield_of_nothing),
     BREAKS("antl_verify_stmt_types", kinds_source, assignment_to_a_constant),
     BREAKS("antl_verify_stmt_types", rules_source, constant_as_a_local),
     BREAKS("antl_verify_stmt_types", rules_source, assignment_to_a_number),
@@ -7591,6 +7613,7 @@ static const struct rule_case rule_cases[] = {
     BREAKS("antl_verify_stmt_types", rules_source, fail_where_none_may),
     BREAKS("walk_stmt", kinds_source, defer_returns),
     BREAKS("walk_stmt", kinds_source, yield_without_a_handler),
+    BREAKS("walk_at", rules_source, dropped_call_as_a_value),
     BREAKS("walk_stmt", rules_source, fail_in_a_defer),
     BREAKS("walk_handler", rules_source, try_in_a_defer),
     BREAKS("walk_deferred", rules_source, break_out_of_a_defer),

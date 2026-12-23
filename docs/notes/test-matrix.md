@@ -1039,6 +1039,8 @@ The step `errors` filled the two tables above on 2026-10-12.
   class of one with `as?`.
 - `matrix/errors_yield_without_a_value_where_the_call_is_a_statement` holds
   `yield;` and the end of the handler of a call whose value nothing takes.
+  `matrix/errors_yield_without_a_value_across_a_library_file` holds the same in
+  generics of a library file.
 - `matrix/errors_yield_kinds` takes each kind through a function that may
   fail and through the `yield` of its handler. `matrix/errors_optional_kinds`
   takes each kind as the `T` of a `?T` that a failing function gives, with
