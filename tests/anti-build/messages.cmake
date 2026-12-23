@@ -1161,7 +1161,7 @@ anti_message(fault_source_changed
     ERR "anti: `./${app_source}` changed while the build read it, build again")
 # DESIGN: the link writes the objects of a dev build under the whole path of
 # the project, and the build opens each directory of that path once when it
-# removes them. So a case that fails a call after the link counts from the
+# removes them, after two calls of stat. So a case that fails a call after the link counts from the
 # depth of the project, and holds in a checkout at any path.
 file(REAL_PATH "${PROJECT}" project_path)
 string(REGEX MATCHALL "/[^/]+" project_depth "${project_path}")
@@ -1173,7 +1173,7 @@ math(EXPR open_imports "59 + ${project_depth}")
 math(EXPR open_sources "61 + ${project_depth}")
 math(EXPR open_notice "63 + ${project_depth}")
 math(EXPR open_license "66 + ${project_depth}")
-math(EXPR stat_copy "66 + ${project_depth}")
+math(EXPR stat_copy "49 + 2 * ${project_depth}")
 # files_copy_program of files.c: the open of the copy, and the rename that
 # puts it in place.
 anti_message(fault_program_not_copied
