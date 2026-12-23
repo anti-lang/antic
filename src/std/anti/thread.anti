@@ -40,7 +40,7 @@ import anti.lang;
 extern fn anti_rt_parallel(base: ?*byte, count: int, element_size: int,
 	size: int, results: ?*byte, result_size: int,
 	run: fn(?*byte, ?*byte, int, ?*byte), context: ?*byte);
-extern fn anti_rt_job_start(run: fn(?*byte), context: ?*byte) -> ?*byte;
+extern fn anti_rt_job_start(run: fn(?*byte), keep context: ?*byte) -> ?*byte;
 extern fn anti_rt_job_wait(job: ?*byte);
 extern fn anti_rt_job_drop(job: ?*byte) -> bool;
 extern fn anti_rt_atomic_load(address: ?*byte, width: int) -> int;
@@ -177,8 +177,9 @@ pub struct Job<R>
 	}
 }
 
-/// Give `work` to the pool as a job that runs on `arg`.
-pub fn start<A, R>(work: worker fn(A) -> R, arg: A) -> Job<R>
+/// Give `work` to the pool as a job that runs on `arg`, which the job keeps
+/// until it ends.
+pub fn start<A, R>(work: worker fn(A) -> R, keep arg: A) -> Job<R>
 {
 	let call = alloc JobCall<A, R> { work: work, arg: arg };
 	let run: fn(?*byte) = JobCall<A, R>.run;

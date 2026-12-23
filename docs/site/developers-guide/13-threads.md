@@ -31,7 +31,7 @@ Each parameter and the result are of a type that may be sent:
 
 A slice, a `str`, a pointer to anything else, a class, a function and a handle may not. The one exception is the chunk of `thread.parallel`, a worker with one parameter `[]T`.
 
-`thread.parallel(items, size, work)` cuts a slice into chunks of `size` elements and runs the worker over each. It returns when every chunk is done, with the results in the order of the chunks. `thread.start(work, arg)` runs a worker of one parameter as a job and gives a `Job<R>`, whose `join()` waits and gives the result.
+`thread.parallel(items, size, work)` cuts a slice into chunks of `size` elements and runs the worker over each. It returns when every chunk is done, with the results in the order of the chunks. `thread.start(work, arg)` runs a worker of one parameter as a job and gives a `Job<R>`, whose `join()` waits and gives the result. The job keeps `arg`, so `start(work, &x)` for a local `x` is refused, by [chapter 11]({{% relref "11-ownership" %}}).
 
 ```anti
 //! name: workers

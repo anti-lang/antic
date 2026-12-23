@@ -1,0 +1,1 @@
+ownership_handle_that_holds_a_local.anti:14:20: error: `&level` refers to the local `level`, which ends at line 15 [escaping-local]

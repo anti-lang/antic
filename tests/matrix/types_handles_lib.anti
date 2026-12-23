@@ -70,7 +70,7 @@ pub struct Lamp
 }
 
 /// A lamp that never turned.
-pub fn lamp(name: str) -> Lamp
+pub fn lamp(keep name: str) -> Lamp
 {
 	let state = alloc LampState { name: name, turns: 0 };
 	let close: fn(?*byte) = close_lamp;
@@ -132,7 +132,7 @@ pub struct Task<R>
 }
 
 /// A task of `value`.
-pub fn start<R>(value: R) -> Task<R>
+pub fn start<R>(keep value: R) -> Task<R>
 {
 	let held = alloc Held<R> { value: value };
 	let close: fn(?*byte) = close_plain;

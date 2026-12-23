@@ -1237,7 +1237,7 @@ let other = &n == &m;
 
 `worker fn` at module level marks a function that runs on another thread. Its parameters and its result are of types that may be sent: a number, a `bool`, a `char`, an enum, a struct, tuple, array or `?T` of such types, and a pointer to an `Atomic`, a `Locked` or a `Channel` of `anti.thread`. A `Locked` may hold a `List`, a `Map` or a `Set` as well. It takes no type parameters, cannot fail and names no module variable.
 
-`thread.parallel` cuts a slice into chunks of a size and runs a worker over each. Its worker takes one chunk, the one slice a worker takes. `thread.start` runs a worker as a job, whose `join` gives the result.
+`thread.parallel` cuts a slice into chunks of a size and runs a worker over each. Its worker takes one chunk, the one slice a worker takes. `thread.start` runs a worker as a job, whose `join` gives the result. The job keeps its argument, so a pointer to a local is refused there.
 
 ```anti
 import anti.thread;

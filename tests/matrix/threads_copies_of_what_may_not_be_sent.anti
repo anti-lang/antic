@@ -3,15 +3,16 @@
 
 import anti.thread;
 
+let data: [3]int = [1, 2, 3];
+
 worker fn sum(chunk: []int) -> int { return chunk.len; }
 
-fn begin<A>(work: worker fn(A) -> int, arg: A) -> int
+fn begin<A>(work: worker fn(A) -> int, keep arg: A) -> int
 {
 	return thread.start(work, arg).join();
 }
 
 fn main() -> int
 {
-	let data = [1, 2, 3];
 	return begin(sum, data[0..3]);
 }

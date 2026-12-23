@@ -485,7 +485,7 @@ worker fn last_21(chunk: []Job) -> Job
 }
 
 /// A struct with a pointer.
-fn kind_21(hits: *thread.Atomic<int>)
+fn kind_21(keep hits: *thread.Atomic<int>)
 {
 	let a = thread.start(one_21, Job { hits: hits, n: 1 }).join();
 	let items: [2]Job = [Job { hits: hits, n: 1 }, Job { hits: hits, n: 2 }];
@@ -505,7 +505,7 @@ worker fn last_22(chunk: []*thread.Atomic<int>) -> *thread.Atomic<int>
 }
 
 /// An atomic.
-fn kind_22(hits: *thread.Atomic<int>)
+fn kind_22(keep hits: *thread.Atomic<int>)
 {
 	let a = thread.start(one_22, hits).join();
 	let items: [2]*thread.Atomic<int> = [hits, hits];
@@ -525,7 +525,7 @@ worker fn last_23(chunk: []*thread.Locked<Point>) -> *thread.Locked<Point>
 }
 
 /// A lock.
-fn kind_23(lock: *thread.Locked<Point>)
+fn kind_23(keep lock: *thread.Locked<Point>)
 {
 	let a = thread.start(one_23, lock).join();
 	let items: [2]*thread.Locked<Point> = [lock, lock];
@@ -545,7 +545,7 @@ worker fn last_24(chunk: []*thread.Channel<Point>) -> *thread.Channel<Point>
 }
 
 /// A channel.
-fn kind_24(queue: *thread.Channel<Point>)
+fn kind_24(keep queue: *thread.Channel<Point>)
 {
 	let a = thread.start(one_24, queue).join();
 	let items: [2]*thread.Channel<Point> = [queue, queue];

@@ -1,0 +1,17 @@
+//! [K-5] [M-11] `thread.start` keeps its argument, so a pointer to a local that
+//! ends before the worker does is refused.
+
+import anti.thread;
+
+worker fn add(hits: *thread.Atomic<int>) -> int { return hits.add(1); }
+
+fn begin() -> thread.Job<int>
+{
+	let hits = thread.Atomic<int> { };
+	return thread.start(add, &hits);
+}
+
+fn main() -> int
+{
+	return begin().join();
+}

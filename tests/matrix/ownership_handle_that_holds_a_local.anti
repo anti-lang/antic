@@ -1,0 +1,20 @@
+//! [M-11] `HandleKind.open` keeps the value of the entry, so a pointer to a
+//! local of the function that opens it is refused.
+
+import anti.lang;
+
+let lamps: lang.HandleKind = lang.HandleKind { };
+
+fn put_out(value: ?*byte) { }
+
+fn light() -> lang.Handle
+{
+	let level = 41;
+	let close: fn(?*byte) = put_out;
+	return lamps.open(&level as *byte, &close);
+}
+
+fn main() -> int
+{
+	return light().index;
+}

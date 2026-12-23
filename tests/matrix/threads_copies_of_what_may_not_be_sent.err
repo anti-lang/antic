@@ -1,1 +1,1 @@
-threads_copies_of_what_may_not_be_sent.anti:10:9: error: `[]int` cannot be sent to a worker
+threads_copies_of_what_may_not_be_sent.anti:12:9: error: `[]int` cannot be sent to a worker

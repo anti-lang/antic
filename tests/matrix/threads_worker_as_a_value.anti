@@ -27,7 +27,7 @@ fn begin(f: worker fn(int) -> int, n: int) -> int
 	return thread.start(f, n).join();
 }
 
-fn begin_any<A, R>(f: worker fn(A) -> R, n: A) -> R
+fn begin_any<A, R>(f: worker fn(A) -> R, keep n: A) -> R
 {
 	return thread.start(f, n).join();
 }
