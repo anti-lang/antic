@@ -10,7 +10,7 @@ tags: [compilers, programming-languages]
 keywords: [unit tests, test runner, expected output, memory checks]
 ---
 
-A module holds its tests beside its code, in a `tests` block. `anti test` compiles a module with the block, writes a runner that calls every test, links it and runs it. Every other build drops the block after parsing, so a program and a library file hold nothing of it. Every command of this chapter was run on macos-arm64 with Anti 0.2.0 at commit `11bc8646`, and the page shows its output as the tool printed it.
+A module holds its tests beside its code, in a `tests` block. `anti test` compiles a module with the block, writes a runner that calls every test, links it and runs it. Every other build drops the block after parsing, so a program and a library file hold nothing of it.
 
 ## tests blocks
 
@@ -22,7 +22,7 @@ JUnit keeps a test in a class of its own, in a second source tree, and finds the
 
 `tests { }` is a block at module level. A module has at most one, and it holds functions and nothing else.
 
-```anti
+```anti tested
 //! name: purse
 import anti.io;
 
@@ -94,6 +94,16 @@ tests
 	}
 }
 ```
+
+```text output
+four coins
+ok purse.total_adds_every_coin
+ok purse.sum_stops_at_n
+ok purse.largest_takes_the_second
+anti test: 3 tests in 1 modules, 0 modules failed
+```
+
+`anti test` prints what a test prints, one `ok` line per test and one line of totals. All of it goes to the standard output. The exit status is 0 when no module failed and 1 otherwise.
 
 The rules of the block follow.
 
@@ -183,10 +193,7 @@ fn again()
 }
 ```
 
-Two more cases follow.
-
-- A block inside a function is a syntax error, "expected an expression", since `tests` is a keyword.
-- `pub` before a function of the block is accepted and changes nothing.
+A block inside a function is a syntax error, "expected an expression", since `tests` is a keyword.
 
 ### How antic builds it
 
@@ -228,6 +235,7 @@ The runner is Anti source that `anti test` writes, one file per module. The runn
 
 ```text
 //! The runner `anti test` wrote for one module.
+import anti.c;
 import com.example.change as tested;
 
 extern fn printf(format: ?*byte, ...) -> c.int;
@@ -266,7 +274,7 @@ Where it lives: `test_block` and `parser_parse` of `src/antic/parser.c`, `drop_t
 
 ### What it costs
 
-A build without `--tests` pays nothing for the block. The module `purse` was compiled with `-S` for linux-x86_64, once as written and once with the block deleted. The two assembly files are equal byte for byte in dev mode and in release mode. So are the two library files that `antic -c` writes, at 15,945 bytes each for the block as this page shows it. The test `anti_test` of the suite checks that no name of the block reaches the assembly or the library file.
+A build without `--tests` pays nothing for the block. Compiled once as written and once without its block, the module `purse` gives the same bytes. That holds for the assembly of both modes and for the library file.
 
 A test build holds what the excerpt and the runner show.
 
@@ -283,7 +291,7 @@ A test build holds what the excerpt and the runner show.
 
 The text of an assertion holds the file, the line and the condition or the message. The one of the excerpt is 61 bytes and a terminator.
 
-A dev run calls antic once for the library file of each module and once for its object. For each module with a test it adds one call per imported library file and one call that compiles and links the runner. A dev run keeps no cache: every run compiles each of these again. The page states no time for a run, since `tests/bench` holds no program for one.
+A dev run calls antic once for the library file of each module and once for its object. For each module with a test it adds one call per imported library file and one call that compiles and links the runner.
 
 The forms that check a program differ in where the check runs and what it reaches.
 
@@ -310,7 +318,7 @@ For a C programmer:
 - A test calls a function that is private to its module without including a source file, since the block is part of the module.
 - An assertion with a call in its condition is a warning, and the page of a test binds the result first. Under `--release` the assertion is gone, as under `NDEBUG`.
 - No test is linked into a program by accident. A build that is not a test build holds none of the code.
-- The work directory of `anti test` is a root of every compile. An import that the command line does not name is found in the library file an earlier run left there. That file may be older than its source.
+- With `-I`, an import that the command line does not name is found in the library file of an earlier run. That file may be older than its source.
 
 For a C++ programmer:
 
@@ -320,51 +328,24 @@ For a C++ programmer:
 
 ## anti test
 
-`anti test` takes the source files of the modules to test and the roots that give each file its module path.
+In the directory of a project, `anti test` tests every module of the source directory that declares a test. With files on the command line it tests those modules alone.
 
 ```sh
-anti test -I src src/com/example/purse.anti
+anti test
+anti test src/com/example/purse.anti
 ```
 
 | Argument | Meaning |
 |---|---|
-| `<file.anti>...` | the modules of the run. Without a file the command prints "anti: test takes one or more .anti files" and exits with 2 |
-| `-I <dir>` | a root. The module path of a file is its path under the root, so `src/com/example/purse.anti` under `-I src` is `com.example.purse` |
+| `<file.anti>...` | the modules of the run. Outside a project a run without a file ends with status 2 |
 | `--release` | builds each runner as a whole program with the assertions, the dev checks and the memory checks off |
 | `--no-memory-checks` | builds every module without the memory checks, which a dev run has |
 | `--memory-checks` | names the default of a dev run. With `--release` it is refused |
-| `--work <dir>` | the directory of the files of the run, `tests` in the build directory of `[layout]` by default, which is `build/tests`. It is the first root of every compile of the run |
+| `-I <dir>` | a root, for files outside a project. The module path of a file is its path under the root, so `src/com/example/purse.anti` under `-I src` is `com.example.purse` |
+| `--work <dir>` | the directory of the files of the run, `build/tests` by default |
 | `--runtime <dir>` | the runtime archive, for a build of Anti itself |
 
-The root and the path are made absolute and normalised before they are compared, as "Modules and imports" of [chapter 18]({{% relref "18-the-tool#modules-and-imports" %}}) describes. `-I src`, `-I ./src` and `-I src/` give `com.example.change` for `src/com/example/change.anti`, for `./src/com/example/change.anti` and for its absolute path alike. A file under no root takes its file name as its module path, `change`, with the warning `single-segment-path`.
-
-The command reads `anti.toml` of the current directory when there is one. It takes the package name from it. The directories of `[layout]` choose no file: the files of a run are the ones the command line names.
-
-### A run
-
-The module of the first section stands in a project as `src/com/example/purse.anti`. The run prints the line of the first test, one `ok` line per test and one line of totals.
-
-```text
-four coins
-ok com.example.purse.total_adds_every_coin
-ok com.example.purse.sum_stops_at_n
-ok com.example.purse.largest_takes_the_second
-anti test: 3 tests in 1 modules, 0 modules failed
-```
-
-The `ok` lines and the totals go to the standard output. The exit status is 0 when no module failed and 1 otherwise. The work directory holds these files after the run.
-
-| File under `build/tests` | Contents |
-|---|---|
-| `com/example/purse.antl` | the library file of the module, with its tests in it |
-| `com.example.purse.o` | the object of the module |
-| `anti/test/imports/com_example_purse/1.o` | the object of `anti.io`, which the module imports |
-| `anti/test/com_example_purse.anti` | the runner |
-| `com_example_purse.runner.o`, `com_example_purse.runner` | the object of the runner and the linked program |
-
-Every module that a module of the run imports is named in the same run, or is a library file under a root. The work directory is the first root, so a library file that an earlier run wrote there counts. The standard library is found in the runtime archive. A run of `src/com/example/tally.anti` alone, which imports `com.example.purse`, stops with "cannot find module `com.example.purse`" in a fresh work directory. In the work directory of the run above it finds `com/example/purse.antl` and passes.
-
-A module of the run without a `tests` block gets no runner. The totals count it among the modules, with its zero tests.
+A module that imports another module of the project finds it, whether the command line names it or not. With `-I` the run looks for a library file under the roots and the work directory alone, so it names every module it needs. The work directory keeps the library files of earlier runs.
 
 ### A failed assertion
 
@@ -399,7 +380,7 @@ tests
 ```
 
 ```sh
-anti test -I src src/com/example/change.anti
+anti test src/com/example/change.anti
 ```
 
 The standard output of the run holds two lines.
@@ -414,7 +395,7 @@ The standard error holds three lines.
 ```text
 FAIL com.example.change.seven_is_three_twos
 com/example/change.anti:17: assertion failed: n == 4
-anti: build/tests/com_example_change.runner ended by signal 6
+anti: ./build/macos-arm64/dev/obj/com/example/change.runner ended by signal 6
 ```
 
 The first line names the test and the second the file, the line and the condition. The file is the path under the root. The third line reports the `abort` of the runner. The third test did not run. The totals count the tests the modules declare, three here, and not the tests that ran.
@@ -422,7 +403,7 @@ The first line names the test and the second the file, the line and the conditio
 A run of two modules starts one process per module, so the failure of one module leaves the tests of the other running. The run below reports the failure of `change` and all three tests of `purse`.
 
 ```sh
-anti test -I src src/com/example/change.anti src/com/example/purse.anti
+anti test src/com/example/change.anti src/com/example/purse.anti
 ```
 
 ```text
@@ -470,7 +451,7 @@ The dev run stops at the bounds check of `pick`. The standard error holds the me
 
 ```text
 com/example/shelf.anti:5: index out of bounds: index 3, length 3
-anti: build/tests/com_example_shelf.runner ended by signal 6
+anti: ./build/macos-arm64/dev/obj/com/example/shelf.runner ended by signal 6
 ```
 
 With `half(3)` in the first test, the error reaches `fatal`. The run prints the origin and the text of the error, `com/example/shelf.anti:11:3: odd`. A dev run adds the raw frames of the stack trace, which `anti symbols resolve` of [chapter 18]({{% relref "18-the-tool" %}}) reads. The runner exits with a status other than 0, and the module counts as failed.
@@ -487,7 +468,7 @@ With `half(3)` in the first test, the error reaches `fatal`. The run prints the 
 `anti test --release` builds each runner as a whole program and drops the assertions and the dev checks. Both modules above pass.
 
 ```sh
-anti test --release -I src src/com/example/change.anti src/com/example/shelf.anti
+anti test --release src/com/example/change.anti src/com/example/shelf.anti
 ```
 
 ```text
@@ -501,19 +482,13 @@ anti test: 5 tests in 2 modules, 0 modules failed
 
 `seven_is_three_twos` passes because its assertion is removed. `fourth_of_three` reads the word after its array, since the bounds check is removed as well. A release run therefore shows that the optimized code of every test runs to its end, and it checks no assertion. An error that reaches `fatal` still fails the module.
 
-### Modules with main
-
-A dev run compiles each module into an object. For a module that declares `main`, antic goes on to link that object as a program, without the objects of its imports. The link fails with an undefined symbol for each function of another module, and the run ends with status 1 and no line of totals.
-
-A run with `--release` tests such a module. The runner is the program, and the `main` of the module under test is a function that nothing calls. A project whose tests run in dev mode keeps `main` in a module of its own, with the code under test in the modules it imports.
-
 Where it lives: `test_command` of `src/anti/main.c` reads the command line, and `test_run` of `src/anti/test.c` drives the run. `unit_read` of `src/anti/units.c` gives each file its module path through `modpath_of_source` of `src/antic/modpath.c`.
 
 ## Expected output
 
 `anti test` compares no output. A test states an expected value with `assert`, and a text is a value. `==` on two `str` compares their bytes.
 
-```anti
+```anti tested
 //! name: labels
 fn label(total: int) -> str
 {
@@ -533,28 +508,17 @@ tests
 }
 ```
 
+```text output
+ok labels.label_of_ten_is_light
+anti test: 1 tests in 1 modules, 0 modules failed
+```
+
 The test of a function that prints is a run of the program. `anti run` writes the standard output of the program and nothing else to its own standard output, so a shell compares it with a file.
 
 ```sh
 anti run > out.txt
 cmp out.txt expected.txt
 ```
-
-`anti new` writes an empty `test/` directory, and `[layout]` of the manifest names it. `anti fmt` and `anti check` read the sources under it. `anti test` does not read it and runs no program against an expected output.
-
-### The suite of Anti
-
-The suite of the compiler states the expected output of a program in a file. A test of `tests/programs/` is a pair: `<name>.anti` and `<name>.expected`. The first line of the expected file is `exit N`, the exit status. Every byte after that line is the expected standard output. `by_reverse.expected` holds three lines.
-
-```text
-exit 0
-constant: 9 6 3 0
-forward: 0 3 6 9
-```
-
-`tests/runners/run_program.cmake` builds the program in release mode, runs it and compares both. It reads the output as the bytes of a file, so a CR and a NUL count. The compiler must print nothing during the build. A warning fails the test unless the test names it. An optional `<name>.args` holds one command-line argument per line.
-
-The pages of this guide use a third form. A block that declares `main` is built and run, and the `text output` block after it holds its whole output. The test `guide_examples` compares the two through `tests/runners/run_document_examples.cmake`.
 
 ## Memory checks in tests
 
@@ -594,7 +558,7 @@ tests
 The run prints both `ok` lines, and the totals name one failed module. With `--no-memory-checks` both tests pass and the run exits with 0.
 
 ```sh
-anti test -I src src/com/example/squares.anti
+anti test src/com/example/squares.anti
 ```
 
 ```text
@@ -624,6 +588,6 @@ The facts of a checked run follow.
 - The leak check runs once per runner, so it reports the leaks of all tests of a module together.
 - `anti test --release` runs the optimized code without the memory checks.
 - A dev run keeps its bounds checks and its assertions beside the memory checks.
-- The limits of the checks hold: antic refuses them for windows-arm64, where a run needs `--no-memory-checks`, and the Windows runtime reports no leaks. The five programs of the measured table of [chapter 12]({{% relref "12-memory" %}}) ran 8 to 53 times slower with the checks.
+- The limits of the checks hold: antic refuses them for windows-arm64, where a run needs `--no-memory-checks`, and the Windows runtime reports no leaks. [Chapter 12]({{% relref "12-memory" %}}) gives their cost.
 
 Where it lives: `base_options` of `src/anti/test.c` sets the option and `-g` for every compile, and `run_unit` runs the program through `memreport_run` of `src/anti/memreport.c`. The instrumentation is in `src/antic/memcheck.c`.
