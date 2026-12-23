@@ -1208,6 +1208,7 @@ static bool build_c_library(struct build *b, enum target t, enum cpu_level cpu,
     header_options(b, &o);
     o.input = b->units[root_module(b)].source;
     o.output = text_cstr(&b->name);
+    o.line_library = text_cstr(&b->name);
     o.libraries = libraries->items;
     o.library_count = libraries->count;
     o.lib = b->r->lib == BUILD_LIB_STATIC ? LIB_STATIC : LIB_SHARED;

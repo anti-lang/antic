@@ -1851,6 +1851,12 @@ anti_message(lib_static_release STATUS 0
     FILES anti.toml "${manifest_package}" ${app_source} "${exporting_text}"
     ANY_OUT
     ARGS build --lib static --release ${tools})
+# The printed line names the library where the build leaves it, and not in
+# the directory of the process that the link writes into. [P-11]
+anti_message(lib_static_line_names_the_library STATUS 0
+    FILES anti.toml "${manifest_package}" ${app_source} "${exporting_text}"
+    ARGS build --lib static --target linux-x86_64 ${tools}
+    OUT "cc main.c ./build/linux-x86_64/dev/libapp.a ${RUNTIME}/lib/linux-x86_64/v3/anti_rt_license_stub.o ${RUNTIME}/lib/linux-x86_64/v3/libanti_rt.a -lpthread -lm")
 anti_message(lib_static_memory_checks STATUS 0
     FILES anti.toml "${manifest_package}" ${app_source} "${exporting_text}"
     ANY_OUT

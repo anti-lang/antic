@@ -358,7 +358,7 @@ A static library holds no runtime. The tool prints the command line that links a
 A dev build of the library project `com.example.geo` for macos-arm64 prints this line, with the path of the package in place of `<package>`.
 
 ```text
-cc main.c ./build/macos-arm64/dev/libgeo.a <package>/lib/macos-arm64/armv8.5/libanti_rt.a
+cc main.c ./build/macos-arm64/dev/libgeo.a <package>/lib/macos-arm64/armv8.5/anti_rt_license_stub.o <package>/lib/macos-arm64/armv8.5/libanti_rt.a
 ```
 
 For a Windows target the line names the libraries alone, with no compiler and no `main.c`. A C compiler of Windows takes them in its own syntax.

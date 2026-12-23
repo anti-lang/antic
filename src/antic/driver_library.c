@@ -130,7 +130,9 @@ static bool build_static(const struct options *o, const char *object,
         struct text line = {0};
         struct text frameworks = {0};
         line_frameworks(o, extras, &frameworks);
-        link_line(&line, o->target, path, o->runtime, o->cpu,
+        link_line(&line, o->target,
+                  o->line_library != NULL ? o->line_library : path,
+                  o->runtime, o->cpu,
                   extras->regex, o->memory_checks);
         /* raylib calls no function of the runtime, so its libraries
            follow the line, by "Static library" of

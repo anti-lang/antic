@@ -14,6 +14,10 @@
 struct options {
     const char *input;          /* The .anti source file. */
     const char *output;         /* NULL: input without .anti. */
+    /* The path of a static library in the line that links a C program with
+       it, or NULL for the path antic writes. anti alone sets it, since it
+       moves the library after the run. */
+    const char *line_library;
     /* --opt and --llc. NULL: the tool of bin/ of the runtime archive,
        and antic refuses the build when the archive lacks it, as
        driver_archive_tool says. No tool comes from the search path. */
