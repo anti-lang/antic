@@ -2,7 +2,165 @@
 
 One entry per released version, the newest first. The release script reads
 the entry of `tools/version` and refuses a release without one. The body of
-the entry becomes the text of the GitHub release.
+the entry becomes the text of the GitHub release. The entry under "Next
+version" is a draft and has no number yet.
+
+## Next version
+
+A smaller language. Most programs written for 0.2.0 need changes before
+they compile. The compiler names the place of each change but the first
+below, which the memory checks find. Library files of 0.2.0 are refused,
+so compile every library again.
+
+A program now frees what it allocates. Nothing is freed on its own but a
+class value at the end of its block and the `own` fields of an object. `=`
+into an `own` field used to delete the old value. Delete it first now. A
+`List` no longer owns what its pointers lead to, and `delete_all` empties
+one that does.
+
+What is gone, and what to write in its place:
+
+| 0.2.0 | Now |
+|---|---|
+| `own` on a parameter or local, `lent`, moves, `dup`, `take`, `destroy` | Pass `*T`. The program calls `delete` once for each `alloc` |
+| `Shared<T>`, `Allocator` and its classes | `mem.Arena` for memory that goes together |
+| `alloc(T, n)`, `free(p)` | `alloc [n]T`, `delete(p)` |
+| `snapshot fn`, `own fn`, a function literal in a local or field | A named function, or an object of a class that implements an interface |
+| `variant` and a `switch` on one | An `enum` beside the fields, or classes and `as?` |
+| `protected`, `internal`, `final` | `pub`, or nothing. A private member is visible in its whole module |
+| `singleton class`, `static` fields | `let` at module level |
+| Nested types, `use name: T` | A private type of the module, a field |
+| `p is *T`, `p as *T` down a chain | `p as? *T`, which gives `none` for another class |
+| `catch none`, `try { }` around a block | `catch e { yield none; }`, a function that may fail |
+| `undo` | `defer` with a flag |
+| `p?.x`, `x in lo..hi`, `do { } while c;`, `fallthrough` | `if let`, two comparisons, `while c do { }`, an arm that calls a function |
+| Saturating operators, `<<%`, `mul_high`, the flags form | Plain operators and a check |
+| `uint`, `float`, `f16`, simd structs | `u64`, `f64`, `f32`, plain structs |
+| `Mutex`, `sync`, `chan`, `select`, `synchronized class`, `concurrent class` | `Locked`, `Channel` and `Atomic` of `anti.thread` |
+| Hooks, injection, plugins, `anti.reflect`, `--anti.conf` | Pass a pointer to what the code calls |
+
+These modules are gone: `anti.config`, `anti.debug`, `anti.log`,
+`anti.plugin`, `anti.runtime`, `anti.simd`, `anti.toml` and `anti.trace`.
+Of the collections, `List`, `Map` and `Set` stay, and `anti.collection`
+holds all three. The options `--profile-generate`, `--bundle-runtime` and
+`--soname`, `--lto thin` and `anti doc --dev` are gone as well.
+
+What is written differently:
+
+- A class value stays where it is made. It is no argument, no result and no
+  element of a `List`. Pass `&x`, and write `List<*Enemy>`.
+- A parameter that a function stores is marked `keep`. The compiler refuses to
+  store any other.
+- A class with a `construct` is made by `T(args)` alone, and a class without
+  one by `T { }`. `List<int>.new()` becomes `List<int> { }`.
+- A call that can fail stands alone, in a `let`, after `=` or after `return`. Bind
+  its result before you use it in a larger expression.
+- An interface is declared with `interface` and holds functions alone. A class
+  names it in its header, and fills it with `pub fn`.
+- `f"..."` allocates nothing and stands as an argument alone. `text.format`
+  gives a `str` that the program deletes.
+- A function called as `r.area()` stands in the body of the struct.
+- `anti run` and `anti test` look for memory errors and leaks. A report ends
+  the program with status 1, and the program runs slower.
+  `--no-memory-checks` turns them off.
+- The C types stand in `anti.c`, so `c_int` is `c.int`.
+- A file is closed and read by its own functions, as `f.close()`.
+- `anti symbols` takes the directory of the project in place of `--conf`.
+
+A 0.2.0 program with a shape class, an interface and a list looks like this now:
+
+```anti
+import anti.collection.{List, delete_all};
+import anti.io;
+import anti.text;
+
+interface Shape
+{
+	fn area(self) -> f64;
+}
+
+class Circle implements Shape
+{
+	r: f64,
+
+	fn construct(self, r: f64) may fail
+	{
+		if r <= 0.0 { fail "a circle needs a radius"; }
+		self.r = r;
+	}
+
+	pub fn area(self) -> f64 { return 3.14 * self.r * self.r; }
+}
+
+fn main() -> int
+{
+	let shapes = List<*Shape> { };
+	let circle = alloc Circle(2.0) catch fatal;
+	shapes.push(circle);
+	for s in shapes {
+		io.println(f"area {s.area():.2f}");
+	}
+	delete_all(&shapes);
+
+	let label = text.format(f"{shapes.len()} left");
+	io.println(label);
+	delete(label);
+	return 0;
+}
+```
+
+What is new:
+
+- `anti.graphics` draws in a window and `anti.audio` plays sounds and music.
+  Both stay silent and off the screen under `anti test`.
+- `anti.json` writes and reads a class or a struct with one call.
+- `anti.thread` holds `parallel`, `start`, `Atomic`, `Locked` and `Channel`,
+  and the compiler refuses to send a worker what two threads may not share.
+- `anti.math` gives the same bits on every target.
+- A variable at module level, with `let`.
+- A struct has functions, constants and defaults for its fields, and
+  implements interfaces.
+
+This program shares a count between two threads, and saves and loads an enemy:
+
+```anti
+import anti.io;
+import anti.json;
+import anti.mem;
+import anti.text;
+import anti.thread;
+
+struct Enemy
+{
+	hp: int = 10,
+	name: str = "",
+}
+
+worker fn count(hits: *thread.Atomic<int>) -> int
+{
+	for 0..500 { hits.add(1); }
+	return 500;
+}
+
+fn main() -> int
+{
+	let hits = alloc thread.Atomic<int> { };
+	let job = thread.start(count, hits);
+	hits.add(1);
+	job.join();
+	io.println(f"{hits.load()} hits");
+	delete(hits);
+
+	let out = text.Builder { };
+	let enemy = Enemy { name: "Bob" };
+	json.write(&out, &enemy);
+	let texts = mem.Arena { };
+	let bob = json.read<Enemy>(out.text(), &texts) catch fatal;
+	io.println(f"{bob.name} has {bob.hp}");
+	delete(bob);
+	return 0;
+}
+```
 
 ## 0.2.0 - 2026-10-10
 
