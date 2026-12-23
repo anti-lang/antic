@@ -594,7 +594,7 @@ endif()
 # succeeds. A library that opens and does not read stops the build.
 if(CMAKE_HOST_APPLE)
     set(runtime_library
-        "${RUNTIME}/lib/${HOST}/${ANTIC_CPU_LEVEL_${HOST}}/libanti_rt.a")
+        "${RUNTIME}/lib/${HOST}/${ANTIC_CPU_LEVEL_${HOST}}/bitcode/full/libanti_rt.a")
     anti_message(fault_runtime_unopened_for_id STATUS 0
         FILES main.anti "${program}"
         FAULT open:7:EACCES

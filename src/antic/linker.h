@@ -127,7 +127,7 @@ void link_line(struct text *out, enum target t, const char *library,
                bool memory_checks);
 
 /* Append the path of the runtime as bitcode of mode for target t at level
-   cpu below runtime. */
+   cpu below runtime. LTO_NONE gives the runtime library of objects. */
 void link_runtime_bitcode(struct text *out, const char *runtime, enum target t,
                           enum cpu_level cpu, enum lto mode);
 

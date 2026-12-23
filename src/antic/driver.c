@@ -684,7 +684,9 @@ static bool build_id(const struct options *o, const struct text *llvm_text,
         }
     }
     if (ok && o->runtime != NULL) {
-        link_runtime_library(&library, o->runtime, o->target, o->cpu);
+        /* The runtime of the link: bitcode under --lto full and objects
+           otherwise. The LLVM text is the same in both. */
+        link_runtime_bitcode(&library, o->runtime, o->target, o->cpu, o->lto);
         if (!digest_file(&s, text_cstr(&library))) {
             text_format(error, size, "cannot read %s",
                         text_cstr(&library));

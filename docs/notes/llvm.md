@@ -29,6 +29,8 @@ design the back end was built from.
   holds the id. `llvm_debug_mark` records every span of the text that the
   debug information added. The digest leaves the spans out, so a `-g` build
   and a plain build of one program carry one id.
+  It reads the runtime library that the link takes, which is the bitcode
+  under `--lto full`, so the two modes of `--lto` give two ids.
 
 ## The text
 

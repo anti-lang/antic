@@ -5817,6 +5817,20 @@ if(NOT ANTIC_HOST_OS STREQUAL "windows")
     endforeach()
 endif()
 
+# A build id names the code of one build: --lto, --dev, --memory-checks
+# and --cpu each give another one.
+foreach(target ${ANTIC_HOST_TARGET} windows-x86_64)
+    if(NOT TEST build_id_modes_${target})
+        add_test(NAME build_id_modes_${target}
+            COMMAND "${CMAKE_COMMAND}"
+                ${ANTIC_AND_RUNTIME}
+                "-DSOURCE=${CMAKE_CURRENT_SOURCE_DIR}/programs/args.anti"
+                "-DTARGET=${target}"
+                "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/build-id-modes/${target}"
+                -P "${ANTIC_RUNNERS}/run_build_id_modes.cmake")
+    endif()
+endforeach()
+
 # A function that may fail and returns a tuple takes one out pointer, the
 # last parameter, and not one per element.
 add_test(NAME ir_tuple_out
