@@ -27,7 +27,7 @@ This page lists each module with its functions in one line each. The [developer'
 | [`anti.thread`](#antithread) | workers, atomics, locks and channels | [chapter 13]({{% relref "/developers-guide/13-threads" %}}) |
 | [`anti.mem`](#antimem) | memory that goes back all at once | [chapter 12]({{% relref "/developers-guide/12-memory#memarena" %}}) |
 | `anti.json` | objects as JSON | [chapter 9]({{% relref "/developers-guide/09-classes" %}}) |
-| `anti.regex` | the failures of a pattern | [chapter 3]({{% relref "/developers-guide/03-values#pattern-literals" %}}) |
+| [`anti.regex`](#antiregex) | patterns that a program makes at run time | [chapter 3]({{% relref "/developers-guide/03-values#pattern-literals" %}}) |
 | [`anti.lang`](#antilang) | the types that the language itself uses | [chapter 6]({{% relref "/developers-guide/06-errors" %}}) |
 | `anti.c` | the types of C, such as `c.int` | [chapter 17]({{% relref "/developers-guide/17-c-interop" %}}) |
 | `anti.raylib` | every function of raylib, for what `anti.graphics` leaves out | chapter 17 |
@@ -122,6 +122,8 @@ A collection keeps its elements in the order they came in. It is walked with `fo
 | `has(v)`, `remove(v) -> bool` | whether it is there, and takes it out |
 | `len()`, `clear()` | the count, and empties the set |
 
+`remove` and `clear` give back the room of an element and nothing that it points at. A program that keeps pointers or heap text in a collection deletes them itself.
+
 `sort(xs)` sorts a slice from the smallest up, and `sort_by(xs, less)` by a function of two elements. Both keep the order of equal elements.
 
 ## anti.fs
@@ -186,7 +188,7 @@ The `code` of a failure is `UNKNOWN_OPTION`, `MISSING_VALUE` or `FLAG_WITH_VALUE
 
 ## anti.graphics
 
-`open(title) -> Window may fail` opens a window, and `xy(x, y)` makes a point.
+`open(title) -> Window may fail` opens a window, and `xy(x, y)` makes a point. `Window.start`, `Texture.load` and `Font.load` may fail as well. `hex(rgba)` and `hsv(hue, saturation, value)` make a colour.
 
 | Part | Functions |
 |---|---|
@@ -194,7 +196,7 @@ The `code` of a failure is `UNKNOWN_OPTION`, `MISSING_VALUE` or `FLAG_WITH_VALUE
 | Input of a `Window` | `key_down`, `key_pressed`, `key_released`, `mouse`, `mouse_down`, `mouse_pressed`, `mouse_wheel`, `gamepad_button_down` |
 | `Canvas` | `clear`, `square`, `rect`, `rect_lines`, `rect_gradient_v`, `circle`, `circle_lines`, `circle_gradient`, `ellipse`, `line`, `triangle`, `poly`, `text`, `text_ex`, `texture` |
 | A `Canvas` placed anew | `move`, `turn`, `scale` |
-| `Color` | `hex`, `hsv`, `fade`, `lerp`, `brightness` and the names of raylib, such as `RED` |
+| `Color` | `fade`, `lerp`, `brightness` and the names of raylib, such as `RED` |
 | `Texture`, `Font` | `load`, `unload` |
 | Under `anti test` | `recorded()`, `count(shape)` |
 
@@ -224,6 +226,10 @@ A `Sound` has `play`, `stop`, `playing`, `set_volume`, `set_pitch`, `set_pan` an
 
 `Arena` holds copies that all end with it. `a.copy(s)` copies a text into it and `mem.slice(&a, xs)` a slice.
 
+## anti.regex
+
+`compile(text) -> Regex may fail` compiles a pattern at run time, such as one that a user types. It fails with `BadPattern`. A pattern that stands in the program is a literal, `re"..."`, which antic checks.
+
 ## anti.lang
 
 A program imports `anti.lang` to name one of its types.
@@ -234,5 +240,10 @@ A program imports `anti.lang` to name one of its types.
 | `Object` | the base of every class |
 | `Format` | the type of an `f"..."` as a parameter |
 | `Sink` | the interface of a place that takes bytes |
+| `Default`, `Float` | constraints of a type parameter, beside `Text`: a type with a default value, and `f32` or `f64` |
+| `Regex`, `Match` | a compiled pattern, and what it found |
+| `Handle` | the number behind a file, a window or a sound |
 | `Text` | the interface of a type that writes itself in an `f"..."` |
 | `SourceLocation`, `StackTrace` | a place in the source, and the calls that lead to one |
+
+`lang.hash_seed()` gives the seed of the hashes of this run. `--anti.hash_seed` of [chapter 15]({{% relref "/developers-guide/15-runtime-options" %}}) fixes it.
