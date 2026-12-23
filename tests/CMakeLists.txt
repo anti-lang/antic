@@ -1131,12 +1131,15 @@ add_expect_test(std_graphics_calls_of_raylib STATUS 0
             "${CMAKE_CURRENT_SOURCE_DIR}/std/graphics_allocations.anti")
 
 # [LIB-1]: anti.lang is the root of the standard library and imports nothing,
-# so the front end takes it where no other module stands.
+# so the front end takes a copy of it where no other module stands.
+configure_file("${PROJECT_SOURCE_DIR}/src/std/anti/lang.anti"
+    "${CMAKE_CURRENT_BINARY_DIR}/lang-alone/anti/lang.anti" COPYONLY)
 add_expect_test(std_lang_imports_nothing STATUS 0
     PATTERN "^$"
     COMMAND "$<TARGET_FILE:antic>" --front-end --anti-internal
             --runtime "${CMAKE_CURRENT_BINARY_DIR}/no-runtime"
-            "${PROJECT_SOURCE_DIR}/src/std/anti/lang.anti")
+            -I "${CMAKE_CURRENT_BINARY_DIR}/lang-alone"
+            "${CMAKE_CURRENT_BINARY_DIR}/lang-alone/anti/lang.anti")
 
 # The stale handles of anti.graphics.
 add_test(NAME std_graphics_stale
