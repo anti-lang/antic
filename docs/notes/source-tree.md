@@ -736,6 +736,7 @@ Each runner runs as `cmake -P`, and its header names the values it takes.
 | `tests/runners/run_no_workflows.cmake` | Refuses a file under `.github/workflows/`. |
 | `tests/runners/run_note_examples.cmake` | Checks that every `anti` block of a note stands word for word in a file the suite builds. |
 | `tests/runners/run_one_allocator.cmake` | Refuses an allocation outside `src/antic/alloc.c`. |
+| `tests/runners/run_open_at_exit.cmake` | Runs the cases of `tests/traps/open_at_exit.anti` in three builds: the handles of the library that are open at exit, and a leak beside them. |
 | `tests/runners/run_options_covered.cmake` | Refuses an option of antic or a command or option of `anti` that no test passes and `tests/options-open.txt` does not list. |
 | `tests/runners/run_options_covered_self.cmake` | Tests `run_options_covered.cmake` on made-up trees. |
 | `tests/runners/run_own_tools.cmake` | Shows that antic takes no tool or sysroot from the machine. |
@@ -788,7 +789,6 @@ Each runner runs as `cmake -P`, and its header names the values it takes.
 | `tests/runners/run_rt_channels.cmake` | Runs each case of `test_channels.c`, some with a fault, and compares the whole report. |
 | `tests/runners/run_rt_extensions.cmake` | Refuses a compiler extension in the runtime outside the files that exist to hold one. |
 | `tests/runners/run_rt_format.cmake` | Compiles every file of the runtime with the warning of a missing format attribute and refuses a warning. |
-| `tests/runners/run_open_at_exit.cmake` | Runs the cases of `tests/traps/open_at_exit.anti` in three builds: the handles of the library that are open at exit, and a leak beside them. |
 | `tests/runners/run_rt_handles.cmake` | Runs each case of `test_handle.c`, some with a fault, and compares the whole report. |
 | `tests/runners/run_rt_headers.cmake` | Checks that each header of the runtime with one interface opens with its purpose and alone declares what its file defines. |
 | `tests/runners/run_rt_lock.cmake` | Runs each case of `test_lock.c` and compares the whole report. |

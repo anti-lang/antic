@@ -1,0 +1,13 @@
+//! A read of the empty `File`, which names no open file, ends the program.
+//! [LIB-2]
+import anti.fs;
+import anti.io;
+
+fn main() -> int
+{
+	let f = fs.File { };
+	let room: [4]byte = [0; 4];
+	let n = f.read(room[0..4]) catch fatal;
+	io.println(f"read {n}");
+	return 0;
+}

@@ -632,6 +632,13 @@ if(CASE MATCHES "^harmless_(.*)$")
         string(APPEND after "\n// Below.\n")
     elseif(kind STREQUAL "declarations")
         set(after "${other}\n${size}")
+    elseif(kind STREQUAL "length_order")
+        # The fields of the class are declared before those of the type its
+        # length needs, and after them.
+        string(REPLACE "n: int = 1," "n: int = 1,\n\tpub parts: [PARTS[0].m]int = [1; 1]," size "${size}")
+        set(parts "const PARTS: [1]Other = [Other { }];\n")
+        set(before "${size}\n${other}\n${parts}")
+        set(after "${parts}\n${other}\n${size}")
     elseif(kind STREQUAL "constant")
         string(APPEND before "\n/// Another.\npub const OTHER: int = 2;\n")
         string(REPLACE "OTHER: int = 2" "OTHER: int = 1" after "${before}")

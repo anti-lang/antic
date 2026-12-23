@@ -1,0 +1,44 @@
+//! An array field of a class takes one default for each element, where its
+//! length and the class of its elements stand further down the file. [T-5]
+//! [T-15]
+
+import anti.io;
+
+class Outer
+{
+	inner: [COUNTS.len]Late,
+	easy: [COUNTS[0].many]Easy,
+}
+
+class Late
+{
+	parts: [2]Easy,
+}
+
+class Easy
+{
+	pub n: int,
+
+	fn construct(self)
+	{
+		self.n = COUNTS[1].size;
+	}
+}
+
+struct Count
+{
+	many: int = 2,
+	size: int = SIZES.len,
+}
+
+const COUNTS: [3]Count = [Count { }; 3];
+const SIZES: [4]int = [1; 4];
+
+fn main() -> int
+{
+	let o = Outer { };
+
+	io.println(f"{o.inner.len} {o.inner[2].parts[1].n}");
+	io.println(f"{o.easy.len} {o.easy[1].n}");
+	return 0;
+}

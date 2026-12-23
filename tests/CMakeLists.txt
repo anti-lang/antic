@@ -1971,11 +1971,12 @@ add_test(NAME trap_table
 # of "Decisions of 2026-10-11".
 # room_error_kept: the copy of a text of the largest `int` stops the
 # program as memory that runs out, finding S316.
-# file_closed: a read of a closed file, whose handle is stale.
+# file_closed and file_empty: a read of a closed file, whose handle is stale,
+# and of the empty one.
 foreach(name IN ITEMS alloc_literal alloc_construct
         alloc_past_the_address_space
         error_text_refused
-        trace_names_refused room_error_kept file_closed)
+        trace_names_refused room_error_kept file_closed file_empty)
     add_test(NAME trap_${name}
         COMMAND "${CMAKE_COMMAND}"
             ${ANTIC_AND_RUNTIME}
@@ -3517,7 +3518,7 @@ foreach(case two_trees private_function variable one_tree one_definition
         plain_array_default
         argument_object argument_hook
         harmless_function harmless_parameter harmless_body harmless_comment
-        harmless_declarations harmless_unnamed
+        harmless_declarations harmless_length_order harmless_unnamed
         harmless_constant harmless_body_constant harmless_argument
         harmless_earlier_argument
         folded_constant folded_body_constant folded_generic_constant
