@@ -655,7 +655,8 @@ each, until Eddie reviews them.
   the same field another value takes the value out: what a read before it gave is no
   reference from there to the end of its block. A store passes as well where such an `=`
   follows it in its block and nothing between them leaves the block. The check follows a
-  local and the fields after its name alone. Reason: the teardown deletes what the field
+  local and the fields after its name alone, so a move goes by the name of the local and
+  not through a pointer to it. Reason: the teardown deletes what the field
   holds, and `M-19` offers the field read for a pointer that the object does not own.
   `all.push(g.hero);` of a local `g` that owns `hero` is refused with it, by the letter
   of `M-19` on `keep`. A struct, an array or an object that holds such a part goes to no

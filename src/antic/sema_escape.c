@@ -1688,51 +1688,34 @@ static struct origin owned_read(const struct escape_walk *w,
 {
     const struct expr *base = e->as.field.base;
     struct reach at = {.made = e, .boxes = BOX_ITSELF, .own = true};
+    struct origin out = no_origin;
     struct origin o;
+    size_t i;
 
     if (!is_view(under_none(e->type)) ||
         !is_own_field(sema_struct_of(base->type), &e->as.field.name)) {
         return no_origin;
     }
-    if (is_view(base->type)) {
-        struct origin out = no_origin;
-        size_t i;
-        o = value_of(w, base);
-        for (i = 0; i < o.count; i++) {
-            const struct reach *to = &o.reach[i];
-            const struct symbol *of =
-                to->value == NULL ? w->locals[to->local - 1].symbol : NULL;
-            if (of == NULL || to->own || (to->boxes & BOX_ITSELF) == 0 ||
-                of->kind == SYMBOL_PARAM ||
-                !points_into(sema_struct_of(base->type), of->type)) {
-                continue;
-            }
-            at.local = to->local;
-            out = join(w, out, reach_one(w, at));
+    /* The object lies in the place that the base names or points at. */
+    o = is_view(base->type) ? value_of(w, base) : place_of(w, base);
+    for (i = 0; i < o.count; i++) {
+        const struct reach *to = &o.reach[i];
+        const struct symbol *of =
+            to->value == NULL ? w->locals[to->local - 1].symbol : NULL;
+        if (of == NULL || to->own || (to->boxes & BOX_ITSELF) == 0 ||
+            of->kind == SYMBOL_PARAM ||
+            !points_into(sema_struct_of(base->type), of->type)) {
+            continue;
         }
-        if (!of_caught(w, o)) {
-            out.elsewhere = out.count > 0;
-            return out;
-        }
-        at.local = o.lent;
-    } else {
-        const struct escape_local *r;
-        while ((base->kind == EXPR_FIELD &&
-                !is_view(base->as.field.base->type)) ||
-               (base->kind == EXPR_INDEX &&
-                !is_view(base->as.index.base->type))) {
-            base = base->kind == EXPR_FIELD ? base->as.field.base
-                                            : base->as.index.base;
-        }
-        r = base->kind == EXPR_NAME ? find(w, base->symbol) : NULL;
-        if (r == NULL || r->symbol->kind == SYMBOL_PARAM) {
-            return no_origin;
-        }
-        at.local = index_of(w, r);
+        at.local = to->local;
+        out = join(w, out, reach_one(w, at));
     }
-    o = reach_one(w, at);
-    o.elsewhere = true;
-    return o;
+    if (of_caught(w, o)) {
+        at.local = o.lent;
+        out = join(w, out, reach_one(w, at));
+    }
+    out.elsewhere = out.count > 0;
+    return out;
 }
 
 /* The origin of what the place of the field or the index e holds, without the
@@ -1866,6 +1849,10 @@ static void write_expr(struct text *out, const struct expr *e)
         return;
     case EXPR_FIELD:
         write_expr(out, e->as.field.base);
+        /* The checker writes `b.super.s` for the `b.s` of the program. */
+        if (e->as.field.promoted && sema_name_is(&e->as.field.name, "super")) {
+            return;
+        }
         text_append(out, ".");
         if (e->as.field.element && e->as.field.name.length > 1) {
             text_append_bytes(out, e->as.field.name.text + 1,
@@ -2010,6 +1997,10 @@ static void write_way_out(struct text *out, const struct escape_walk *w,
                      (int)owner->name.length, owner->name.text);
     } else if (to->own && can_take(w, to->made, to->local - 1)) {
         text_append(out, ", give the field another value after the read");
+    } else if (to->own && copy[0] == '\0' && !owner->caught) {
+        /* A read through a pointer or an index, which no `=` takes out. */
+        text_appendf(out, ", make `%.*s` with `alloc`",
+                     (int)owner->name.length, owner->name.text);
     } else {
         text_append(out, copy);
         return;

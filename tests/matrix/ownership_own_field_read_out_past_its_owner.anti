@@ -138,6 +138,15 @@ fn by_a_pointer() -> str
 	return p.s;
 }
 
+fn moved_by_a_pointer() -> ?*Named
+{
+	let h = Named { };
+	let p = &h;
+	let t = p.next;
+	p.next = none;
+	return t;
+}
+
 fn by_a_loop() -> ?*Named
 {
 	let a = [Named { }, Named { }];
@@ -145,6 +154,36 @@ fn by_a_loop() -> ?*Named
 		return h.next;
 	}
 	return none;
+}
+
+fn inherited_by_a_pointer() -> str
+{
+	let b = Below { };
+	let p = &b;
+	return p.s;
+}
+
+fn of_a_part_by_a_pointer() -> str
+{
+	let o = Outer { };
+	let p = &o;
+	return p.part.s;
+}
+
+fn inherited_by_a_loop() -> ?*Named
+{
+	let a = [Below { }, Below { }];
+	for b in &a {
+		return b.next;
+	}
+	return none;
+}
+
+fn by_a_slice() -> str
+{
+	let a = [Named { }, Named { }];
+	let s = a[0..2];
+	return s[1].s;
 }
 
 fn by_a_base() -> str
@@ -159,6 +198,12 @@ fn shared_by_a_pointer(all: *List<str>)
 	let h = Named { };
 	let p = &h;
 	all.push(p.s);
+}
+
+fn inherited() -> str
+{
+	let b = Below { };
+	return b.s;
 }
 
 fn main() -> int

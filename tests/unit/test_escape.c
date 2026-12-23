@@ -558,7 +558,8 @@ static void read_from_an_own_field(void)
     /* A pointer that a local holds, and one to a local. */
     passes("fn f(o: *Owner) -> ?*int { let a = [o, o]; return a[0].p; }");
     refuses("fn f() -> ?*int { let o = Owner { }; let q = &o; return q.p; }",
-            1, 57, "`q.p` refers to the local `o`, which ends at line 21");
+            1, 57, "`q.p` refers to the local `o`, which ends at line 21, make "
+            "`o` with `alloc`");
     /* A part that stays with its object. */
     refuses("fn f(keep p: *int) { let o = Owner { }; keeps(o.p ?? p); }",
             1, 47,
