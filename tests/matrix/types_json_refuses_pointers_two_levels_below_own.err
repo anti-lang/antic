@@ -1,0 +1,1 @@
+types_json_refuses_pointers_two_levels_below_own.anti:16:34: error: `Level.waves` holds a `*Enemy` without `own`, write `?*Enemy` or implement `json.Custom`

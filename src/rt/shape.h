@@ -50,6 +50,18 @@ enum anti_shape_field_flag {
     ANTI_FIELD_BITS = 4         /* a bitfield, which `bits` of its type reads */
 };
 
+/* Whether a value at a place is `own`, by `M-8`: not at all, the memory of the
+   value alone, or its elements as well. A field that says `own` has the last.
+   An element that such a field deletes has the second, so an inner slice frees
+   its bytes and leaves what they name. */
+enum anti_own { ANTI_OWN_NONE, ANTI_OWN_MEMORY, ANTI_OWN_ELEMENTS };
+
+/* How an element is `own` in a value that is own. */
+static inline enum anti_own anti_own_inside(enum anti_own own)
+{
+    return own == ANTI_OWN_ELEMENTS ? ANTI_OWN_MEMORY : ANTI_OWN_NONE;
+}
+
 /* The member of an object that names its type. */
 #define ANTI_JSON_TYPE "$type"
 

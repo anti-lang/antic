@@ -220,7 +220,7 @@ static uint64_t load(const void *at, int64_t size, bool sign)
 #define ZERO_CHAR "\\u0000"
 
 static void put_value(struct anti_json_writer *w, const void *at,
-                      const struct anti_shape *s, bool owned);
+                      const struct anti_shape *s, enum anti_own own);
 
 static void put_integer(struct anti_json_writer *w, uint64_t value, bool sign)
 {
@@ -252,13 +252,13 @@ static void put_enum(struct anti_json_writer *w, const void *at,
 
 static void put_row(struct anti_json_writer *w, const unsigned char *at,
                     int64_t count, const struct anti_shape *element,
-                    bool owned)
+                    enum anti_own own)
 {
     int64_t i;
 
     anti_rt_writer_open(w, false);
     for (i = 0; i < count; i++) {
-        put_value(w, at + i * element->size, element, owned);
+        put_value(w, at + i * element->size, element, own);
     }
     anti_rt_writer_close(w, false);
 }
@@ -302,7 +302,8 @@ static void put_fields(struct anti_json_writer *w, const unsigned char *at,
                         f->shape->kind == ANTI_SHAPE_SIGNED);
         } else {
             put_value(w, at + f->offset, f->shape,
-                      (f->flags & ANTI_FIELD_OWN) != 0);
+                      (f->flags & ANTI_FIELD_OWN) != 0 ? ANTI_OWN_ELEMENTS
+                                                       : ANTI_OWN_NONE);
         }
     }
 }
@@ -367,15 +368,13 @@ static void put_pointer(struct anti_json_writer *w, const void *at,
     } else if (s->element->kind == ANTI_SHAPE_CLASS) {
         put_object(w, p, of_descriptor(anti_rt_descriptor(p)), true);
     } else {
-        put_value(w, p, s->element, false);
+        put_value(w, p, s->element, ANTI_OWN_NONE);
     }
 }
 
-/* owned says that the field of the value is `own`. An `own` slice owns the
-   pointers and the texts among its elements, by `M-8`, and nothing below
-   them. */
+/* own says how the place of the value is `own`, by `M-8`. */
 static void put_value(struct anti_json_writer *w, const void *at,
-                      const struct anti_shape *s, bool owned)
+                      const struct anti_shape *s, enum anti_own own)
 {
     const unsigned char *bytes = at;
     int64_t i;
@@ -425,29 +424,29 @@ static void put_value(struct anti_json_writer *w, const void *at,
     }
     case ANTI_SHAPE_POINTER:
     case ANTI_SHAPE_INTERFACE:
-        put_pointer(w, at, s, owned);
+        put_pointer(w, at, s, own != ANTI_OWN_NONE);
         return;
     case ANTI_SHAPE_SLICE: {
         struct anti_text slice;
         memcpy(&slice, at, sizeof slice);
-        put_row(w, slice.ptr, slice.len, s->element, owned);
+        put_row(w, slice.ptr, slice.len, s->element, anti_own_inside(own));
         return;
     }
     case ANTI_SHAPE_ARRAY:
-        put_row(w, at, s->count, s->element, false);
+        put_row(w, at, s->count, s->element, ANTI_OWN_NONE);
         return;
     case ANTI_SHAPE_TUPLE:
         anti_rt_writer_open(w, false);
         for (i = 0; i < s->field_count; i++) {
             put_value(w, bytes + s->fields[i].offset, s->fields[i].shape,
-                      false);
+                      ANTI_OWN_NONE);
         }
         anti_rt_writer_close(w, false);
         return;
     case ANTI_SHAPE_OPTIONAL:
         if (bytes[s->fields[1].offset] != 0) {
             put_value(w, bytes + s->fields[0].offset, s->fields[0].shape,
-                      false);
+                      ANTI_OWN_NONE);
             return;
         }
         break;
@@ -474,7 +473,7 @@ void anti_rt_writer_value(struct anti_json_writer *w, const void *at,
     } else if (shape->kind == ANTI_SHAPE_STRUCT) {
         put_object(w, at, shape, true);
     } else {
-        put_value(w, at, shape, false);
+        put_value(w, at, shape, ANTI_OWN_NONE);
     }
 }
 
@@ -495,7 +494,7 @@ void anti_rt_writer_element(struct anti_json_writer *w, const void *at,
 {
     /* Whoever owns the elements, a pointer among them is written. J-4 refuses
        the others. */
-    put_value(w, at, shape, true);
+    put_value(w, at, shape, ANTI_OWN_MEMORY);
 }
 
 bool anti_rt_shape_is_text(const struct anti_shape *shape)

@@ -6,6 +6,7 @@
 #include <stdarg.h>
 #include <string.h>
 
+#include "../rt/shape.h"
 #include "sema_checker.h"
 
 /* The last words of the messages about a pointer. */
@@ -53,29 +54,23 @@ static bool refuse(struct text *out, const char *format, ...)
     return true;
 }
 
-/* Whether an `own` slice or collection deletes an element of the type t. */
-static bool deletable(const struct type *t)
-{
-    return t->kind == TYPE_POINTER || t->kind == TYPE_SLICE ||
-           t->kind == TYPE_STR;
-}
-
 /* Why a value of the type t at place has no text, up to the structs and the
-   classes in it, which have reasons of their own. owned says that the value is
+   classes in it, which have reasons of their own. own says how the place is
    `own`. verb is `is`, or `holds` for a part of the value at place. */
-static bool value_refusal(const struct type *t, bool owned, const char *place,
-                          const char *verb, struct text *out)
+static bool value_refusal(const struct type *t, enum anti_own own,
+                          const char *place, const char *verb,
+                          struct text *out)
 {
     size_t i;
 
     switch (t->kind) {
     case TYPE_POINTER:
-        if (!owned && !t->nullable) {
+        if (own == ANTI_OWN_NONE && !t->nullable) {
             return refuse(out, "%s %s a `%s` without `own`, write `?%s` "
                          OR_CUSTOM, place, verb, sema_tn(t), sema_tn(t));
         }
-        return owned && !is_interface(t) &&
-               value_refusal(t->element, false, place, "holds", out);
+        return own != ANTI_OWN_NONE && !is_interface(t) &&
+               value_refusal(t->element, ANTI_OWN_NONE, place, "holds", out);
     case TYPE_FN:
         if (!t->nullable) {
             return refuse(out, "%s %s a function, which has no text", place,
@@ -83,14 +78,15 @@ static bool value_refusal(const struct type *t, bool owned, const char *place,
         }
         return false;
     case TYPE_SLICE:
-        return value_refusal(t->element, owned && deletable(t->element), place,
-                             "holds", out);
+        return value_refusal(t->element, anti_own_inside(own), place, "holds",
+                             out);
     case TYPE_ARRAY:
     case TYPE_OPTIONAL:
-        return value_refusal(t->element, false, place, "holds", out);
+        return value_refusal(t->element, ANTI_OWN_NONE, place, "holds", out);
     case TYPE_TUPLE:
         for (i = 0; i < t->param_count; i++) {
-            if (value_refusal(t->params[i], false, place, "holds", out)) {
+            if (value_refusal(t->params[i], ANTI_OWN_NONE, place, "holds",
+                              out)) {
                 return true;
             }
         }
@@ -101,13 +97,12 @@ static bool value_refusal(const struct type *t, bool owned, const char *place,
         }
         for (i = 0; i < t->generic->type_param_count; i++) {
             const struct type *arg = t->args[i];
-            if (!owned && sema_is_collection(t) &&
+            if (own != ANTI_OWN_ELEMENTS && sema_is_collection(t) &&
                 arg->kind == TYPE_POINTER) {
                 return refuse(out, "%s %s a `%s` without `own`, write `own` "
                              "before it " OR_CUSTOM, place, verb, sema_tn(t));
             }
-            if (value_refusal(arg, owned && deletable(arg), place, "holds",
-                              out)) {
+            if (value_refusal(arg, anti_own_inside(own), place, "holds", out)) {
                 return true;
             }
         }
@@ -291,6 +286,11 @@ static void name_field(struct text *out, const struct type *t,
                  f->name.text);
 }
 
+static enum anti_own own_of(const struct struct_field *f)
+{
+    return f->owned ? ANTI_OWN_ELEMENTS : ANTI_OWN_NONE;
+}
+
 bool sema_json_refusal(const struct type *t, struct text *out)
 {
     size_t i;
@@ -312,7 +312,7 @@ bool sema_json_refusal(const struct type *t, struct text *out)
             continue;
         }
         name_field(&place, t, f);
-        refused = value_refusal(f->type, f->owned, text_cstr(&place), "is",
+        refused = value_refusal(f->type, own_of(f), text_cstr(&place), "is",
                                 out);
         text_free(&place);
         if (refused) {
@@ -340,7 +340,8 @@ static void cut(struct text *path, size_t length)
 }
 
 /* The types of the value t, whose place path names. */
-static bool walk_value(struct json_walk *w, const struct type *t, bool owned)
+static bool walk_value(struct json_walk *w, const struct type *t,
+                       enum anti_own own)
 {
     size_t length = w->path.length;
     bool refused = false;
@@ -348,21 +349,21 @@ static bool walk_value(struct json_walk *w, const struct type *t, bool owned)
 
     switch (t->kind) {
     case TYPE_POINTER:
-        return owned && !is_interface(t) &&
-               walk_value(w, t->element, false);
+        return own != ANTI_OWN_NONE && !is_interface(t) &&
+               walk_value(w, t->element, ANTI_OWN_NONE);
     case TYPE_SLICE:
     case TYPE_ARRAY:
         text_append(&w->path, "[]");
-        refused = walk_value(w, t->element,
-                             owned && t->kind == TYPE_SLICE &&
-                                 deletable(t->element));
+        refused = walk_value(w, t->element, t->kind == TYPE_SLICE
+                                                ? anti_own_inside(own)
+                                                : ANTI_OWN_NONE);
         break;
     case TYPE_OPTIONAL:
-        return walk_value(w, t->element, false);
+        return walk_value(w, t->element, ANTI_OWN_NONE);
     case TYPE_TUPLE:
         for (i = 0; i < t->param_count && !refused; i++) {
             text_appendf(&w->path, ".%zu", i);
-            refused = walk_value(w, t->params[i], false);
+            refused = walk_value(w, t->params[i], ANTI_OWN_NONE);
             if (!refused) {
                 cut(&w->path, length);
             }
@@ -377,8 +378,7 @@ static bool walk_value(struct json_walk *w, const struct type *t, bool owned)
             text_append(&w->path, "[]");
         }
         for (i = 0; i < t->generic->type_param_count && !refused; i++) {
-            refused = walk_value(w, t->args[i],
-                                 owned && deletable(t->args[i]));
+            refused = walk_value(w, t->args[i], anti_own_inside(own));
         }
         break;
     default:
@@ -418,9 +418,9 @@ static bool walk_type(struct json_walk *w, const struct type *t)
             }
             text_appendf(&w->path, ".%.*s", (int)f->name.length, f->name.text);
             name_field(&place, up, f);
-            refused = value_refusal(f->type, f->owned, text_cstr(&place),
+            refused = value_refusal(f->type, own_of(f), text_cstr(&place),
                                     "is", &w->refusal) ||
-                      walk_value(w, f->type, f->owned);
+                      walk_value(w, f->type, own_of(f));
             text_free(&place);
             if (refused) {
                 return true;
@@ -434,8 +434,8 @@ static bool walk_type(struct json_walk *w, const struct type *t)
 /* The message about t itself, which stands in no field. */
 static bool refuse_top(struct json_walk *w, const struct type *t)
 {
-    return value_refusal(t, false, "the value", "is", &w->refusal) ||
-           walk_value(w, t, false);
+    return value_refusal(t, ANTI_OWN_NONE, "the value", "is", &w->refusal) ||
+           walk_value(w, t, ANTI_OWN_NONE);
 }
 
 bool sema_refuse_json_copy(struct checker *c, struct pos pos,

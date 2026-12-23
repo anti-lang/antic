@@ -1,0 +1,38 @@
+//! `own` deletes the elements of a slice or a collection and nothing below
+//! them. So an inner slice is memory of its own, and its texts stand in the
+//! arena. A pointer there belongs to another and is written as `null`.
+
+// [J-3] [J-5] [M-8]
+
+import anti.collection.{List, Map};
+import anti.io;
+import anti.json;
+import anti.mem;
+import anti.text;
+
+class Enemy { pub own name: str = "", }
+
+class Page
+{
+	pub own rows: [][]str,
+	pub own list: List<[]str> = List<[]str> { },
+	pub own named: Map<str, []str> = Map<str, []str> { },
+	pub own waves: [][]Enemy,
+	pub own seen: [][]?*Enemy,
+}
+
+fn main() -> int
+{
+	let texts = mem.Arena { };
+	let page = json.read<Page>(r#"{"$type": "types_json_texts_two_levels_below_own.Page",
+		"rows": [["a", "b"], ["c"], []], "list": [["d", "e"], ["f"]],
+		"named": {"k": ["g"], "l": []},
+		"waves": [[{"name": "h"}], [{"name": "i"}, {"name": "j"}]],
+		"seen": [[null], [null, null]]}"#, &texts) catch fatal;
+	defer delete(page);
+	page.seen[0][0] = &page.waves[0][0];
+	let out = text.Builder { };
+	json.write(&out, page);
+	io.println(out.text());
+	return 0;
+}

@@ -1,0 +1,2 @@
+exit 0
+{"$type": "types_json_texts_two_levels_below_own.Page", "rows": [["a", "b"], ["c"], []], "list": [["d", "e"], ["f"]], "named": {"k": ["g"], "l": []}, "waves": [[{"$type": "types_json_texts_two_levels_below_own.Enemy", "name": "h"}], [{"$type": "types_json_texts_two_levels_below_own.Enemy", "name": "i"}, {"$type": "types_json_texts_two_levels_below_own.Enemy", "name": "j"}]], "seen": [[null], [null, null]]}

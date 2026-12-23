@@ -31,6 +31,10 @@ program with a `List` grew by 56 KB at `--lto none`.
   each, and `delete` frees them.
 - The bytes of any other `str` or slice stand in the `mem.Arena` of the read. So do the
   names and the texts that a `read_json` gets.
+- `own` deletes the elements of a slice or a collection, by `M-8`, and nothing below
+  them. An inner slice of an `own [][]str` is memory of its own, and its texts stand in
+  the `mem.Arena`. `enum anti_own` of `src/rt/shape.h` holds the three cases for antic, the
+  writer and the reader.
 - A `read_json` that keeps a text in an `own` field copies it.
 
 ## What a text cannot do

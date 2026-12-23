@@ -1,0 +1,19 @@
+//! `own` on a slice of slices deletes the inner slices and not what their
+//! pointers name.
+
+// [J-4] [M-8]
+
+import anti.json;
+import anti.mem;
+
+class Enemy { pub hp: int = 10, }
+
+class Level { pub own waves: [][]*Enemy, }
+
+fn main() -> int
+{
+	let texts = mem.Arena { };
+	let v = json.read<Level>("{}", &texts) catch fatal;
+	delete(v);
+	return 0;
+}

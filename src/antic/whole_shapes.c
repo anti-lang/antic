@@ -17,9 +17,8 @@
 #define WRITER_PREFIX "anti_rt_writer_"
 #define READER_PREFIX "anti_rt_reader_"
 
-/* Whether a value at a place is `own`: not, the memory alone, as an element
-   that an `own` slice deletes, or its elements as well, as an `own` field. */
-enum own { OWN_NONE, OWN_MEMORY, OWN_ELEMENTS, OWN_COUNT };
+/* The ways a place may be `own`. */
+#define OWN_COUNT (ANTI_OWN_ELEMENTS + 1)
 
 /* A class or a struct that the program reads or writes. */
 struct found {
@@ -127,7 +126,7 @@ static void list(struct shapes *s, uint32_t shape, uint32_t field,
     f->below = below;
 }
 
-static void walk_value(struct shapes *s, uint32_t shape, enum own own,
+static void walk_value(struct shapes *s, uint32_t shape, enum anti_own own,
                        const struct found *from);
 
 /* The types behind the interface that the pointer shape names. */
@@ -180,7 +179,7 @@ static void walk_class(struct shapes *s, uint32_t shape,
 }
 
 /* What a value of the shape reaches. from is the type that holds it. */
-static void walk_value(struct shapes *s, uint32_t shape, enum own own,
+static void walk_value(struct shapes *s, uint32_t shape, enum anti_own own,
                        const struct found *from)
 {
     const struct ir_const *c = value_of(s, shape);
@@ -194,26 +193,25 @@ static void walk_value(struct shapes *s, uint32_t shape, enum own own,
     element = named(s, c, RT_SHAPE_ELEMENT);
     switch (kind_of(c)) {
     case ANTI_SHAPE_POINTER:
-        if (own == OWN_NONE || value_of(s, element) == NULL) {
+        if (own == ANTI_OWN_NONE || value_of(s, element) == NULL) {
             return;
         }
         if (kind_of(value_of(s, element)) == ANTI_SHAPE_CLASS) {
             walk_class(s, element, from);
         } else {
-            walk_value(s, element, OWN_NONE, from);
+            walk_value(s, element, ANTI_OWN_NONE, from);
         }
         return;
     case ANTI_SHAPE_INTERFACE:
-        if (own != OWN_NONE) {
+        if (own != ANTI_OWN_NONE) {
             walk_interface(s, shape);
         }
         return;
     case ANTI_SHAPE_SLICE:
-        walk_value(s, element, own == OWN_ELEMENTS ? OWN_MEMORY : OWN_NONE,
-                   from);
+        walk_value(s, element, anti_own_inside(own), from);
         return;
     case ANTI_SHAPE_ARRAY:
-        walk_value(s, element, OWN_NONE, from);
+        walk_value(s, element, ANTI_OWN_NONE, from);
         return;
     case ANTI_SHAPE_TUPLE:
     case ANTI_SHAPE_OPTIONAL: {
@@ -221,7 +219,7 @@ static void walk_value(struct shapes *s, uint32_t shape, enum own own,
             value_of(s, named(s, c, RT_SHAPE_FIELDS));
         for (i = 0; fields != NULL && i < fields->item_count; i++) {
             walk_value(s, named(s, &fields->items[i], RT_SHAPE_FIELD_SHAPE),
-                       OWN_NONE, from);
+                       ANTI_OWN_NONE, from);
         }
         return;
     }
@@ -230,7 +228,7 @@ static void walk_value(struct shapes *s, uint32_t shape, enum own own,
         const struct ir_const *args = value_of(s, named(s, c, RT_SHAPE_ARGS));
         for (i = 0; args != NULL && i < args->item_count; i++) {
             walk_value(s, named(s, args, i),
-                       own == OWN_ELEMENTS ? OWN_MEMORY : OWN_NONE, from);
+                       anti_own_inside(own), from);
         }
         list(s, shape, from->field, from->below);
         return;
@@ -260,7 +258,7 @@ static void walk_fields(struct shapes *s, struct found f)
         bool own = (field->items[RT_SHAPE_FIELD_FLAGS].integer &
                     ANTI_FIELD_OWN) != 0;
         walk_value(s, named(s, field, RT_SHAPE_FIELD_SHAPE),
-                   own ? OWN_ELEMENTS : OWN_NONE, &f);
+                   own ? ANTI_OWN_ELEMENTS : ANTI_OWN_NONE, &f);
     }
 }
 
@@ -307,7 +305,7 @@ static void find_roots(struct shapes *s, const struct ir_reach *r)
         if (kind_of(value_of(s, shape)) == ANTI_SHAPE_CLASS) {
             walk_class(s, shape, &root);
         } else {
-            walk_value(s, shape, OWN_NONE, &root);
+            walk_value(s, shape, ANTI_OWN_NONE, &root);
         }
     }
 }

@@ -547,7 +547,8 @@ static void put_default(unsigned char *at, const struct anti_shape *s)
 }
 
 static bool read_value(struct anti_json_reader *r, unsigned char *at,
-                       const struct anti_shape *s, bool owned, bool fresh);
+                       const struct anti_shape *s, enum anti_own own,
+                       bool fresh);
 
 /* An integer of bits bits, refused where they cannot hold it. */
 static bool read_integer(struct anti_json_reader *r, uint64_t *out, bool sign,
@@ -679,8 +680,8 @@ static bool read_array(struct anti_json_reader *r, unsigned char *at,
         if (i == s->count) {
             return refuse(r, "the text holds more elements than the array");
         }
-        if (!read_value(r, at + i * s->element->size, s->element, false,
-                        fresh)) {
+        if (!read_value(r, at + i * s->element->size, s->element,
+                        ANTI_OWN_NONE, fresh)) {
             return within_index(r, i);
         }
         i++;
@@ -716,7 +717,7 @@ static bool read_tuple(struct anti_json_reader *r, unsigned char *at,
             return refuse(r, parts);
         }
         if (!read_value(r, at + s->fields[i].offset, s->fields[i].shape,
-                        false, fresh)) {
+                        ANTI_OWN_NONE, fresh)) {
             return within_index(r, i);
         }
     }
@@ -763,9 +764,10 @@ static const unsigned char *in_arena(struct anti_json_reader *r,
 }
 
 static bool read_slice(struct anti_json_reader *r, void *at,
-                       const struct anti_shape *s, bool owned)
+                       const struct anti_shape *s, enum anti_own own)
 {
     const struct anti_shape *e = s->element;
+    bool owned = own != ANTI_OWN_NONE;
     struct anti_text made = {NULL, 0};
     unsigned char *items = NULL;
     int64_t count = count_elements(r);
@@ -788,14 +790,14 @@ static bool read_slice(struct anti_json_reader *r, void *at,
         if (!anti_rt_reader_more(r, &more)) {
             break;
         }
-        if (!read_value(r, items + i * e->size, e, owned && deletable(e),
+        if (!read_value(r, items + i * e->size, e, anti_own_inside(own),
                         true)) {
             within_index(r, i);
             break;
         }
     }
     if (i < count || !anti_rt_reader_more(r, &more)) {
-        delete_value(&made, s, owned);
+        delete_value(&made, s, own == ANTI_OWN_ELEMENTS);
         return false;
     }
     if (owned) {
@@ -929,7 +931,8 @@ static bool read_field(struct anti_json_reader *r, unsigned char *object,
         return true;
     }
     return read_value(r, object + f->offset, f->shape,
-                      (f->flags & ANTI_FIELD_OWN) != 0,
+                      (f->flags & ANTI_FIELD_OWN) != 0 ? ANTI_OWN_ELEMENTS
+                                                       : ANTI_OWN_NONE,
                       fresh && (f->flags & ANTI_FIELD_REQUIRED) != 0);
 }
 
@@ -1185,7 +1188,7 @@ static bool read_pointer(struct anti_json_reader *r, unsigned char *at,
         }
     } else {
         value = room_for(e, 1);
-        if (!read_value(r, value, e, false, true)) {
+        if (!read_value(r, value, e, ANTI_OWN_NONE, true)) {
             tear_down(value, e);
             free(value);
             return false;
@@ -1224,12 +1227,14 @@ static bool read_in_place(struct anti_json_reader *r, unsigned char *at,
     return false;
 }
 
-/* Read the value that comes next into `at`. owned says that the field is
-   `own`, and fresh that nothing set the place, whose bytes are zero. A failed
+/* Read the value that comes next into `at`. own says how the place
+   is `own`, and fresh that nothing set it, whose bytes are zero. A failed
    read leaves a value there that a teardown takes. */
 static bool read_value(struct anti_json_reader *r, unsigned char *at,
-                       const struct anti_shape *s, bool owned, bool fresh)
+                       const struct anti_shape *s, enum anti_own own,
+                       bool fresh)
 {
+    bool owned = own != ANTI_OWN_NONE;
     uint64_t value;
 
     switch (s->kind) {
@@ -1277,7 +1282,7 @@ static bool read_value(struct anti_json_reader *r, unsigned char *at,
         memset(at, 0, (size_t)s->size);
         return true;
     case ANTI_SHAPE_SLICE:
-        return read_slice(r, at, s, owned);
+        return read_slice(r, at, s, own);
     case ANTI_SHAPE_ARRAY:
         return read_array(r, at, s, fresh);
     case ANTI_SHAPE_TUPLE:
@@ -1290,7 +1295,7 @@ static bool read_value(struct anti_json_reader *r, unsigned char *at,
         /* The value of before is none of the new one. */
         memset(at, 0, (size_t)s->size);
         if (!read_value(r, at + s->fields[0].offset, s->fields[0].shape,
-                        false, true)) {
+                        ANTI_OWN_NONE, true)) {
             return false;
         }
         at[s->fields[1].offset] = 1;
@@ -1299,7 +1304,7 @@ static bool read_value(struct anti_json_reader *r, unsigned char *at,
         return read_union(r, at, s);
     case ANTI_SHAPE_STRUCT:
     case ANTI_SHAPE_CLASS:
-        r->owned = owned;
+        r->owned = own == ANTI_OWN_ELEMENTS;
         return read_in_place(r, at, s, fresh);
     default:
         return refuse(r, "no text holds a value of this type");
@@ -1323,7 +1328,7 @@ static void *read_top(struct anti_json_reader *r,
                    ? make(r, shape, true) : NULL;
     }
     made = room_for(shape, 1);
-    if (read_value(r, made, shape, false, true)) {
+    if (read_value(r, made, shape, ANTI_OWN_NONE, true)) {
         return made;
     }
     tear_down(made, shape);
@@ -1391,7 +1396,8 @@ static bool take_value(struct anti_json_reader *r, void *at,
     bool drop = owned && deletable(shape);
 
     memset(at, 0, (size_t)shape->size);
-    if (read_value(r, at, shape, drop, true)) {
+    if (read_value(r, at, shape, drop ? ANTI_OWN_MEMORY : ANTI_OWN_NONE,
+                   true)) {
         return true;
     }
     drop_value(at, shape, drop);
@@ -1462,7 +1468,7 @@ bool anti_rt_reader_entry(struct anti_json_reader *r, void *key,
 bool anti_rt_reader_inside(struct anti_json_reader *r, void *at,
                            const struct anti_shape *shape)
 {
-    return read_value(r, at, shape, r->owned && deletable(shape), false);
+    return read_value(r, at, shape, ANTI_OWN_NONE, false);
 }
 
 bool anti_rt_reader_twice(struct anti_json_reader *r)
