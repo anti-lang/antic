@@ -1,0 +1,27 @@
+//! [G-7] `alloc T { }` and `alloc T()` need `T: Default`, and neither takes a
+//! field or an argument.
+
+fn literal<T>() -> *T
+{
+	return alloc T { };
+}
+
+fn called<T>() -> *T
+{
+	return alloc T();
+}
+
+fn with_field<T: Default>() -> *T
+{
+	return alloc T { hp: 1 };
+}
+
+fn with_argument<T: Default>() -> *T
+{
+	return alloc T(1);
+}
+
+fn main() -> int
+{
+	return 0;
+}

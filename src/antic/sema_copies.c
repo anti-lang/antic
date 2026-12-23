@@ -995,6 +995,48 @@ static void constraint_call(struct clone *cl, struct expr *n,
     }
 }
 
+/* DESIGN: `alloc T()` of a type parameter is the literal e marked `called`
+   in the generic. The copy n is the call of the `construct` that the class
+   of the argument declares. sema_run_placing refused every argument whose
+   `construct` takes a parameter, and one without any. */
+static void call_construct(struct clone *cl, struct expr *n,
+                           const struct expr *e)
+{
+    static const struct name construct_name = {"construct", 9};
+    struct checker *c = cl->k->c;
+    struct type *t = n->type;
+    struct expr *callee;
+    struct symbol *made = NULL;
+    size_t i;
+
+    if (t == NULL || t->kind == TYPE_PARAM) {
+        return;
+    }
+    if (t->generic != NULL) {
+        type_item(cl->k, t);
+    }
+    for (i = 0; i < t->member_count; i++) {
+        if (t->members[i]->kind == ITEM_FN &&
+            types_same_name(&t->members[i]->name, &construct_name)) {
+            made = t->members[i]->symbol;
+        }
+    }
+    if (made == NULL) {
+        copy_failed(cl, e->pos, &construct_name, "since its class has none");
+        return;
+    }
+    callee = sema_new_node(c, EXPR_NAME, e->pos);
+    callee->as.name = construct_name;
+    callee->symbol = made;
+    callee->type = sema_member_type(c, made->type, t);
+    n->kind = EXPR_CALL;
+    memset(&n->as.call, 0, sizeof n->as.call);
+    n->as.call.callee = callee;
+    n->as.call.builds = t;
+    n->as.call.on_heap = true;
+    n->type = types_pointer(c->types, t);
+}
+
 /* Whether e means what the argument of a type parameter makes of it. An
    operator and `e[i]` on a value of one do, and so does `x.hash()` on a
    value of a type that names one. */
@@ -1178,7 +1220,11 @@ static struct expr *xe(struct clone *cl, struct expr *e)
     case EXPR_STRUCT_LIT:
         n->as.struct_lit.fields = xinits(cl, e->as.struct_lit.fields,
                                          e->as.struct_lit.field_count);
-        refuse_missing(cl, e, ty(cl, e->type, e->pos));
+        if (e->as.struct_lit.called) {
+            call_construct(cl, n, e);
+        } else {
+            refuse_missing(cl, e, ty(cl, e->type, e->pos));
+        }
         break;
     case EXPR_TUPLE:
         n->as.tuple.elements =

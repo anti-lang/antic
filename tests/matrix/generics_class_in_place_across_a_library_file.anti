@@ -1,0 +1,60 @@
+//! [G-7] A class of this program is the argument of generics of a library file
+//! that keep their `T` in place: an inline field, one within another, a value
+//! of `alloc T { }` and one of `alloc T()`. [G-5] The interface of the
+//! constraint is called on the value in place.
+// done: G-7 libfile generic dev_release
+
+import anti.io;
+
+import matrix.generics_class_in_place_across_a_library_file_lib as lib;
+
+class Enemy implements lib.Text
+{
+	pub hp: int = 7,
+
+	pub fn text(self) -> str
+	{
+		return "enemy";
+	}
+
+	fn destruct(self)
+	{
+		io.println(f"enemy {self.hp} gone");
+	}
+}
+
+class Ship implements lib.Text
+{
+	pub fuel: int = 0,
+
+	pub fn construct(self)
+	{
+		self.fuel = 9;
+	}
+
+	pub fn text(self) -> str
+	{
+		return "ship";
+	}
+
+	fn destruct(self)
+	{
+		io.println(f"ship {self.fuel} gone");
+	}
+}
+
+fn main() -> int
+{
+	let cell = lib.Cell<Enemy> { };
+	cell.at().hp = 5;
+	io.println(f"{cell.show()} {cell.value.hp} {cell.type_name()}");
+	let outer = lib.Outer<Ship> { };
+	io.println(f"{outer.inner.show()} {outer.inner.value.fuel}");
+	let pool = lib.Pool<Enemy> { };
+	pool.fill().hp = 30;
+	pool.fill().hp = 31;
+	let ship = lib.made<Ship>();
+	io.println(f"made {ship.fuel}");
+	delete(ship);
+	return 0;
+}

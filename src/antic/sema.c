@@ -1246,6 +1246,8 @@ bool sema_check(struct module *module, const struct sema_inputs *in)
     check_free_functions(&c);
     sema_check_classes(&c);
     check_member_functions(&c);
+    sema_find_uses(&c);
+    sema_run_placing(&c);
     check_boundary(&c);
     if (c.ok && module->compile_copies) {
         sema_compile_copies(&c);

@@ -1878,10 +1878,10 @@ static struct type *check_struct_lit(struct checker *c, struct expr *e,
                       LANG_FORMAT "`, and no literal does");
         return sema_builtin(c, TYPE_ERROR);
     }
-    /* A type parameter is stored, copied, passed on and measured
-       alone, and its fields are those of each argument, so no body
-       writes a literal of it, by T080 of
-       docs/audit/tests-findings.md. */
+    /* The fields of a type parameter are those of each argument, so a
+       body writes no literal of it, by T080 of
+       docs/audit/tests-findings.md. `alloc T { }` of `G-7` goes through
+       alloc_param. */
     if (t->kind == TYPE_PARAM) {
         sema_error_at(c, e->pos, "`%s` is a type parameter, and a "
                       "literal names a type the body knows", sema_tn(t));
@@ -1919,6 +1919,14 @@ static struct type *check_struct_lit(struct checker *c, struct expr *e,
                : sema_builtin(c, TYPE_ERROR);
 }
 
+/* Refuse `alloc` of the type parameter t, which nothing gives a default. */
+static void refuse_no_default(struct checker *c, struct pos pos,
+                              struct type *t)
+{
+    sema_error_at(c, pos, "`%s` has no default, constrain it with `"
+                  LANG_DEFAULT "`", sema_tn(t));
+}
+
 /* DESIGN: `alloc [n]T` gives a `[]T` of n defaults of `T-15` of
    docs/v2-spec.md, so no element is read before a write, and a type
    without a default is refused by `M-5`. The refusal names the form that
@@ -1938,8 +1946,7 @@ static struct type *check_alloc_many(struct checker *c, struct expr *e)
     }
     if (!sema_type_has_default(t)) {
         if (t->kind == TYPE_PARAM) {
-            sema_error_at(c, e->pos, "`%s` has no default, constrain it with "
-                          "`" LANG_DEFAULT "`", sema_tn(t));
+            refuse_no_default(c, e->pos, t);
         } else {
             sema_error_at(c, e->pos, "`%s` has no default, write `alloc "
                           "[n]?%s%s`", sema_tn(t),
@@ -1949,6 +1956,56 @@ static struct type *check_alloc_many(struct checker *c, struct expr *e)
         return sema_builtin(c, TYPE_ERROR);
     }
     return types_slice(c->types, t);
+}
+
+/* DESIGN: `alloc T { }` and `alloc T()` of a type parameter make one
+   default value of `T-15` of docs/v2-spec.md, by `G-7`, so `T` needs
+   `Default`. The body knows no field and no `construct` of its `T`, so
+   neither form takes anything between its brackets. sema_place.c records
+   the form, which each argument must allow by `C-9`. `T()` becomes the
+   literal marked `called`, which the copy makes a call. NULL when value
+   makes no value of a type parameter. */
+static struct type *alloc_param(struct checker *c, struct expr *value)
+{
+    bool called = value->kind == EXPR_CALL &&
+                  value->as.call.callee->kind == EXPR_NAME;
+    const struct expr *named = called ? value->as.call.callee : value;
+    struct name name;
+    const struct symbol *sym;
+
+    if (!called && (value->kind != EXPR_STRUCT_LIT ||
+                    value->as.struct_lit.module.length > 0)) {
+        return NULL;
+    }
+    name = called ? named->as.name : value->as.struct_lit.name;
+    sym = called ? sema_lookup(c, &name) : sema_module_find(c, &name);
+    if (sym == NULL || sym->kind != SYMBOL_STRUCT || sym->type == NULL ||
+        sym->type->kind != TYPE_PARAM || named->type_arg_count > 0) {
+        return NULL;
+    }
+    if (called ? value->as.call.arg_count > 0
+               : value->as.struct_lit.field_count > 0) {
+        sema_error_at(c, value->pos, "`%s` is a type parameter, and `alloc` "
+                      "of one takes `%s { }` or `%s()` alone",
+                      sema_tn(sym->type), sema_tn(sym->type),
+                      sema_tn(sym->type));
+        return sema_builtin(c, TYPE_ERROR);
+    }
+    if (called && value->as.call.handler.kind != HANDLE_NONE) {
+        return NULL;
+    }
+    if (!sema_type_has_default(sym->type)) {
+        refuse_no_default(c, value->pos, sym->type);
+        return sema_builtin(c, TYPE_ERROR);
+    }
+    if (called) {
+        value->kind = EXPR_STRUCT_LIT;
+        memset(&value->as.struct_lit, 0, sizeof value->as.struct_lit);
+        value->as.struct_lit.name = name;
+        value->as.struct_lit.called = true;
+    }
+    value->type = sym->type;
+    return types_pointer(c->types, value->type);
 }
 
 /* Whether e is a text, bytes or a pattern of the source, which `alloc`
@@ -2262,6 +2319,10 @@ static struct type *check_expr_inner(struct checker *c, struct expr *e,
         /* DESIGN: `alloc T { ... }` allocates one object and writes the
            literal into it, so its type is the type of the literal. */
         if (e->as.alloc.value != NULL) {
+            t = alloc_param(c, e->as.alloc.value);
+            if (t != NULL) {
+                return t;
+            }
             sema_place_class(c, e->as.alloc.value);
             /* `alloc T(args)` puts the object on the heap and runs its
                `construct` with the arguments. */

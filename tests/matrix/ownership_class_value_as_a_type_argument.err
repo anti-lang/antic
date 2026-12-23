@@ -1,1 +1,1 @@
-ownership_class_value_as_a_type_argument.anti:16:11: error: `Slot` copies `T`, so `Leaf` is no type argument of it
+ownership_class_value_as_a_type_argument.anti:16:11: error: `Slot<T>` copies `T` in `value`, so `Leaf` is no type argument of it

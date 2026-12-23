@@ -1,5 +1,5 @@
-//! A copy of a generic class that holds its type argument in place takes no
-//! class value, an abstract one neither.
+//! A generic class that holds its type argument in place takes no abstract
+//! class, since an inline field needs a complete value.
 
 abstract class Shape
 {

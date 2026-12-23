@@ -76,9 +76,6 @@ E-1 header
 G-1 json
 
 # A class as a type argument
-G-7 libfile
-G-7 generic
-G-7 dev_release
 G-7 json
 
 # Module variables

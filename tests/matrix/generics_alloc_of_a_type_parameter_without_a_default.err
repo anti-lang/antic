@@ -1,0 +1,4 @@
+generics_alloc_of_a_type_parameter_without_a_default.anti:6:15: error: `T` has no default, constrain it with `Default`
+generics_alloc_of_a_type_parameter_without_a_default.anti:11:15: error: `T` has no default, constrain it with `Default`
+generics_alloc_of_a_type_parameter_without_a_default.anti:16:15: error: `T` is a type parameter, and `alloc` of one takes `T { }` or `T()` alone
+generics_alloc_of_a_type_parameter_without_a_default.anti:21:15: error: `T` is a type parameter, and `alloc` of one takes `T { }` or `T()` alone

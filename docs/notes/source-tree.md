@@ -76,6 +76,7 @@ The lexer, the parser, the syntax tree, the checked types and the checker.
 | `src/antic/sema_escape.c` | The safety check `escaping-local`: a walk of a checked body that follows each reference to a local and each parameter without `keep`, and refuses one that is stored where it would outlive the call. |
 | `src/antic/sema_export.c` | The checks of what crosses to C, export items and the pointers of an `extern fn`, and the interface of a checked module. |
 | `src/antic/sema_expr.c` | Checks expressions and the conversions a value makes where it stands, and dispatches over the kinds of expression. |
+| `src/antic/sema_place.c` | How each generic uses its type parameters, in place or by copy, by `G-7`. |
 | `src/antic/sema_generic.c` | The generics of the checker: type parameters, constraints, the copies of generic types, substitution and inference, and the strip of generics before the later passes. |
 | `src/antic/sema_hash.c` | The checker's part of hashing and of the default `==`. |
 | `src/antic/sema_operator.c` | Checks the binary operators and `??` through the operator table, and finds the `operator fn` functions and language hooks of a type. |

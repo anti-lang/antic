@@ -1,0 +1,10 @@
+generics_class_at_a_copying_parameter.anti:89:14: error: `Slot<T>` copies `T` in `value`, so `Enemy` is no type argument of it
+generics_class_at_a_copying_parameter.anti:90:16: error: `Taking<T>` copies `T` in `take`, so `Enemy` is no type argument of it
+generics_class_at_a_copying_parameter.anti:91:16: error: `Giving<T>` copies `T` in `give`, so `Enemy` is no type argument of it
+generics_class_at_a_copying_parameter.anti:92:17: error: `Keeping<T>` copies `T` in `keep`, so `Enemy` is no type argument of it
+generics_class_at_a_copying_parameter.anti:93:17: error: `Setting<T>` copies `T` in `set`, so `Enemy` is no type argument of it
+generics_class_at_a_copying_parameter.anti:94:17: error: `Slicing<K, V>` copies `V` in `slice`, so `Enemy` is no type argument of it
+generics_class_at_a_copying_parameter.anti:95:16: error: `Tuples<T>` copies `T` in `pair`, so `Enemy` is no type argument of it
+generics_class_at_a_copying_parameter.anti:96:13: error: `Row<T>` copies `T` in `row`, so `Enemy` is no type argument of it
+generics_class_at_a_copying_parameter.anti:97:15: error: `Maybe<T>` copies `T` in `maybe`, so `Enemy` is no type argument of it
+generics_class_at_a_copying_parameter.anti:98:17: error: `Handing<T>` copies `T` in `hand`, so `Enemy` is no type argument of it

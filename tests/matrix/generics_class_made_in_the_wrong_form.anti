@@ -1,0 +1,68 @@
+//! [G-7] `alloc T { }` makes a class without a `construct` and `alloc T()` one
+//! whose `construct` takes nothing. A generic refuses any other class, a type
+//! that has neither form and an abstract class.
+
+class Enemy
+{
+	pub hp: int = 7,
+}
+
+class Ship
+{
+	pub fn construct(self)
+	{
+	}
+}
+
+class Tank
+{
+	pub fn construct(self, n: int)
+	{
+	}
+}
+
+abstract class Shape
+{
+	abstract fn area(self) -> int;
+}
+
+class Square inherits Shape
+{
+	concrete fn area(self) -> int
+	{
+		return 1;
+	}
+}
+
+class Pool<T: Default>
+{
+	pub fn fill(self) -> *T
+	{
+		return alloc T { };
+	}
+}
+
+fn build<T: Default>() -> *T
+{
+	return alloc T();
+}
+
+fn hand<T: Default>() -> *T
+{
+	return build<T>();
+}
+
+class Box<T>
+{
+	pub value: T,
+}
+
+fn main() -> int
+{
+	let a: ?*Pool<Ship> = none;
+	let b: ?*Pool<int> = none;
+	let c = hand<Enemy>();
+	let d: ?*Box<Shape> = none;
+	let e = hand<Tank>();
+	return 0;
+}

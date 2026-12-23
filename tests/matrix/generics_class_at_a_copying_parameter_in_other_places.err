@@ -1,0 +1,6 @@
+generics_class_at_a_copying_parameter_in_other_places.anti:37:20: error: `Other<T>` copies `T` in `value`, so `Enemy` is no type argument of it
+generics_class_at_a_copying_parameter_in_other_places.anti:29:8: error: `Slot<T>` copies `T` in `value`, so `Enemy` is no type argument of it
+generics_class_at_a_copying_parameter_in_other_places.anti:43:11: error: `Third<T>` copies `T` in `value`, so `Enemy` is no type argument of it
+generics_class_at_a_copying_parameter_in_other_places.anti:54:2: error: `keep<T>` copies `T`, so `Enemy` is no type argument of it
+generics_class_at_a_copying_parameter_in_other_places.anti:55:14: error: `List<T>` copies `T` in `push`, so `Enemy` is no type argument of it
+generics_class_at_a_copying_parameter_in_other_places.anti:56:13: error: `Map<K, V>` copies `V` in `entries`, so `Enemy` is no type argument of it

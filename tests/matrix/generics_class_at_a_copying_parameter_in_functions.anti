@@ -1,0 +1,77 @@
+//! [G-7] A signature copies `T` with no body to read: a parameter, a result,
+//! the result of a function that may fail and a tuple behind a pointer. So do
+//! an anonymous function in a body, the base of a class and a constraint that
+//! names `T`. A class that a generic copies gets that message alone, though it
+//! misses a hook as well.
+
+class Enemy
+{
+	pub hp: int = 7,
+}
+
+interface Taker<T>
+{
+	fn take(self, v: T);
+}
+
+interface Giver<T>
+{
+	fn give(self) -> T;
+}
+
+interface Trier<T>
+{
+	fn give(self) -> T may fail;
+}
+
+interface Pairs<T>
+{
+	fn pair(self, p: *(int, T));
+}
+
+class Above<T>
+{
+	pub one: ?T = none,
+}
+
+class Below<T> inherits Above<T>
+{
+}
+
+class Hub<T: Taker<T>>
+{
+}
+
+class Within<T>
+{
+	pub value: T,
+
+	pub fn with(self, f: fn(*T))
+	{
+		f(&self.value);
+	}
+
+	pub fn keep(self)
+	{
+		self.with(fn(p) { let x = *p; });
+	}
+}
+
+fn larger<T: lt>(p: *T)
+{
+	let x = *p;
+}
+
+fn main() -> int
+{
+	let taker: ?*Taker<Enemy> = none;
+	let giver: ?*Giver<Enemy> = none;
+	let trier: ?*Trier<Enemy> = none;
+	let pairs: ?*Pairs<Enemy> = none;
+	let below: ?*Below<Enemy> = none;
+	let hub: ?*Hub<Enemy> = none;
+	let within: ?*Within<Enemy> = none;
+	let e = Enemy { };
+	larger(&e);
+	return 0;
+}

@@ -139,6 +139,7 @@ src/antic/sema_generic.c generics fields core
 src/antic/sema_hash.c operators generics core
 src/antic/sema_operator.c operators values core
 src/antic/sema_pattern.c patterns flow core
+src/antic/sema_place.c generics ownership core
 src/antic/sema_stmt.c flow core
 src/antic/sema_thread.c threads core
 src/antic/sema_value.c ownership core

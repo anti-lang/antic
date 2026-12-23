@@ -22,8 +22,9 @@ and the word `lent` of v1 are gone, and git history holds how they worked.
   `return` would copy, and `sema_refuse_class_value` one that a parameter or a
   result would hold.
 - `sema_refuse_class_part` refuses a class value as a field of a struct or a
-  union, as a part of a tuple and as the T of a `?T`. A generic refuses a
-  class as its type argument until step B9.
+  union, as a part of a tuple and as the T of a `?T`. A generic takes a
+  class where its parameter is in place, by "Parameters in place" in
+  `docs/notes/generics.md`.
 
 ## Lowering
 

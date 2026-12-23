@@ -364,6 +364,15 @@ bool sema_field_is_open(const struct struct_field *f)
            f->home->kind == TYPE_CLASS;
 }
 
+/* Whether f holds an abstract type argument. A literal that leaves f out
+   says nothing of it, since the refusal of the argument is the one message
+   of that use. */
+static bool holds_abstract_argument(const struct struct_field *f)
+{
+    return f->type != NULL && f->type->kind == TYPE_CLASS &&
+           f->type->has_abstract && holds_argument(f);
+}
+
 const struct struct_field *sema_missing_field(const struct type *t,
                                               const struct field_init *inits,
                                               size_t count)
@@ -382,7 +391,8 @@ const struct struct_field *sema_missing_field(const struct type *t,
             }
             if (j == count && f->form == FIELD_PLAIN && f->value == NULL &&
                 f->constant == NULL && f->type != NULL &&
-                !sema_is_error(f->type) && !sema_field_takes_literal(f)) {
+                !sema_is_error(f->type) && !sema_field_takes_literal(f) &&
+                !holds_abstract_argument(f)) {
                 return f;
             }
         }
@@ -2391,7 +2401,8 @@ bool sema_check_field_inits(struct checker *c, struct expr *e,
         if (i == count && fields[j].value == NULL &&
             fields[j].constant == NULL &&
             !sema_field_takes_literal(&fields[j]) &&
-            !sema_field_is_open(&fields[j])) {
+            !sema_field_is_open(&fields[j]) &&
+            !holds_abstract_argument(&fields[j])) {
             sema_error_at(c, e->pos,
                           "the literal of `%s` misses the field `%.*s`",
                           type_name, (int)fields[j].name.length,

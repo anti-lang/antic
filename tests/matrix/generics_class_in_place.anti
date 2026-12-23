@@ -1,0 +1,229 @@
+//! [G-7] A class is the argument of a generic of this module that keeps its `T`
+//! in place: an inline field with its `construct` and `destruct`, one within
+//! another, `*T`, `alloc T { }`, `alloc T()` and `delete`. [G-5] An interface
+//! is called through it and a `for` walks it. A struct stands there too. The
+//! fields of `Forward` and `Back` hold each other, so the flag of each follows
+//! from the other.
+// done: G-7 generic dev_release
+
+import anti.io;
+import anti.thread;
+import anti.collection.{List};
+
+interface Named
+{
+	fn text(self) -> str;
+}
+
+class Enemy implements Named
+{
+	pub hp: int = 7,
+
+	pub fn text(self) -> str
+	{
+		return "enemy";
+	}
+
+	fn destruct(self)
+	{
+		io.println(f"enemy {self.hp} gone");
+	}
+}
+
+class Ship implements Named
+{
+	pub fuel: int = 0,
+
+	pub fn construct(self)
+	{
+		self.fuel = 9;
+	}
+
+	pub fn text(self) -> str
+	{
+		return "ship";
+	}
+
+	fn destruct(self)
+	{
+		io.println(f"ship {self.fuel} gone");
+	}
+}
+
+struct Dot
+{
+	x: int = 3,
+}
+
+struct Steps
+{
+	left: int,
+
+	operator fn next(self) -> ?int
+	{
+		if self.left == 0 {
+			return none;
+		}
+		self.left -= 1;
+		return self.left;
+	}
+}
+
+class Flight
+{
+	pub steps: int = 3,
+
+	operator fn iter(self) -> Steps
+	{
+		return Steps { left: self.steps };
+	}
+}
+
+class Cell<T: Named>
+{
+	pub value: T,
+
+	pub fn at(self) -> *T
+	{
+		return &self.value;
+	}
+
+	pub fn show(self) -> str
+	{
+		return self.value.text();
+	}
+
+	pub fn with(self, f: fn(*T))
+	{
+		f(&self.value);
+	}
+}
+
+class Outer<T: Named>
+{
+	pub inner: Cell<T>,
+	pub last: T,
+}
+
+class Pool<T: Default>
+{
+	pub one: ?*T = none,
+
+	pub fn fill(self) -> *T
+	{
+		let p = alloc T { };
+		self.one = p;
+		return p;
+	}
+
+	fn destruct(self)
+	{
+		delete(self.one);
+	}
+}
+
+class Forward<T>
+{
+	pub back: ?*Back<T> = none,
+	pub value: T,
+}
+
+class Back<T>
+{
+	pub forward: ?*Forward<T> = none,
+}
+
+fn made<T: Default>() -> *T
+{
+	return alloc T();
+}
+
+fn handed<T: Default>() -> *T
+{
+	return made<T>();
+}
+
+fn first<T>(p: *T, q: *T) -> *T
+{
+	return p;
+}
+
+fn walked<T: iter>(p: *T) -> int
+{
+	let n = 0;
+	for x in *p {
+		n += 1;
+	}
+	return n;
+}
+
+fn show(n: *Named)
+{
+	io.println(n.text());
+}
+
+fn grow(q: *thread.Locked<List<int>>)
+{
+	q.with(fn(l) { l.push(1); });
+}
+
+fn in_a_field()
+{
+	let c = Cell<Enemy> { };
+	c.value.hp = 5;
+	c.with(fn(e) { e.hp += 1; });
+	show(c.at());
+	let d = Cell<Enemy> { value: Enemy { hp: 20 } };
+	io.println(f"field {c.show()} {c.at().hp} {first(d.at(), c.at()).hp}");
+}
+
+fn within_another()
+{
+	let o = Outer<Ship> { };
+	o.last.fuel = 1;
+	io.println(f"within {o.inner.show()} {o.inner.value.fuel}");
+}
+
+fn on_the_heap()
+{
+	let enemies = Pool<Enemy> { };
+	enemies.fill().hp = 30;
+	let dots = Pool<Dot> { };
+	io.println(f"dot {dots.fill().x}");
+	let ship = handed<Ship>();
+	io.println(f"ship {ship.fuel}");
+	delete(ship);
+}
+
+fn each_other()
+{
+	let f = Forward<Enemy> { };
+	let b = Back<Enemy> { forward: &f };
+	f.value.hp = 40;
+	io.println(b.type_name());
+}
+
+fn locked()
+{
+	let q = thread.Locked<List<int>> { };
+	grow(&q);
+	grow(&q);
+	q.with(fn(l) { io.println(f"locked {l.len()}"); });
+}
+
+fn over()
+{
+	let f = Flight { };
+	io.println(f"walked {walked(&f)}");
+}
+
+fn main() -> int
+{
+	over();
+	in_a_field();
+	within_another();
+	on_the_heap();
+	each_other();
+	locked();
+	return 0;
+}

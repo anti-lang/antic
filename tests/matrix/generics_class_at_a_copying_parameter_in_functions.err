@@ -1,0 +1,8 @@
+generics_class_at_a_copying_parameter_in_functions.anti:67:15: error: `Taker<T>` copies `T` in `take`, so `Enemy` is no type argument of it
+generics_class_at_a_copying_parameter_in_functions.anti:68:15: error: `Giver<T>` copies `T` in `give`, so `Enemy` is no type argument of it
+generics_class_at_a_copying_parameter_in_functions.anti:69:15: error: `Trier<T>` copies `T` in `give`, so `Enemy` is no type argument of it
+generics_class_at_a_copying_parameter_in_functions.anti:70:15: error: `Pairs<T>` copies `T` in `pair`, so `Enemy` is no type argument of it
+generics_class_at_a_copying_parameter_in_functions.anti:71:15: error: `Below<T>` copies `T`, so `Enemy` is no type argument of it
+generics_class_at_a_copying_parameter_in_functions.anti:72:13: error: `Hub<T>` copies `T`, so `Enemy` is no type argument of it
+generics_class_at_a_copying_parameter_in_functions.anti:73:16: error: `Within<T>` copies `T` in `keep`, so `Enemy` is no type argument of it
+generics_class_at_a_copying_parameter_in_functions.anti:75:2: error: `larger<T>` copies `T`, so `Enemy` is no type argument of it

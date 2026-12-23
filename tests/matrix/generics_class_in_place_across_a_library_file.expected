@@ -1,0 +1,9 @@
+exit 0
+enemy 5 matrix.generics_class_in_place_across_a_library_file_lib.Cell<generics_class_in_place_across_a_library_file.Enemy>
+ship 9
+enemy 30 gone
+made 9
+ship 9 gone
+enemy 31 gone
+ship 9 gone
+enemy 5 gone

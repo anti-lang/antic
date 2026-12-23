@@ -400,11 +400,8 @@ each, until Eddie reviews them.
   conversion there, and `*T` never holds `none`.
 - `[provisional]` `M-2`: the refusal of a type that would hold a class value
   reads "a struct holds no class value, and `Key` is one", with "a union", "a
-  tuple" or "a `?T`" in the first place. A generic given a class reads "`List`
-  copies `T`, so `Key` is no type argument of it", since no pass finds the
-  function that copies. Step B9 builds `G-7` and brings the text of that rule.
-  `thread.Locked` takes a class by its name until then, by `K-7`. Reason: the
-  rules refuse the other forms and give no message for them.
+  tuple" or "a `?T`" in the first place. Reason: the rules refuse the other forms
+  and give no message for them.
 - `[provisional]` `M-3`: `[v; n]` of a class evaluates `v` once per element,
   so a call in a field of the literal runs `n` times. Reason: each element is
   made in place, and one value cannot be copied into the others.
@@ -838,3 +835,20 @@ each, until Eddie reviews them.
 - `[provisional]` `S-15`: the message on missing values names each with its enum, apart by
   commas: "the `switch` misses `Dir.Up`, `Dir.Down`". Reason: the rule shows one value
   alone, and one message per `switch` was the form before.
+- `[provisional]` `G-7`: `&x`, `x.f()`, an operator, `x.hash()` and a walk on a value
+  of `T` that stands in a place copy nothing, and `size_of(T)` is no use of a value.
+  Reason: `G-5` passes `&x` for the first two, and the others read the value there.
+- `[provisional]` `G-7`: a field `[N]T` of a class copies, as the rule says of a `T`
+  inside an array, though a class may hold `[N]Enemy`. Reason: the rule lists it.
+- `[provisional]` `G-7`: the message names the generic with its parameters, and after
+  "in" the function that copies, or the field where a field does. A generic function
+  that copies in its own body has no "in". Reason: the rule gives the text for a
+  function of a class alone.
+- `[provisional]` `G-7`, `C-9`: a generic that writes `alloc T { }` takes no class with
+  a `construct`, and one that writes `alloc T()` takes no other type. The message is
+  "`Pool<T>` makes `T` with `T { }` in `fill`, so `Ship` is no type argument of it".
+  Both forms need `T: Default`. Reason: each form makes one kind of class, and
+  a copy has no check of its own.
+- `[provisional]` `G-7`: an abstract class is no argument where the generic holds an
+  inline field of it. Reason: an abstract
+  class has no complete value.

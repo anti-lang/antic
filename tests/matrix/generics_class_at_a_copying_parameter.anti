@@ -1,0 +1,100 @@
+//! [G-7] Each way of a generic to copy its `T`, given a class: a parameter, a
+//! result, a local, `=`, a `[]T`, and a `T` inside a struct, a tuple, an array
+//! and a `?T`. The message names the function that copies. A generic that hands
+//! its `T` to one that copies copies it as well.
+
+class Enemy
+{
+	pub hp: int = 7,
+}
+
+struct Slot<T>
+{
+	value: T,
+}
+
+class Taking<T>
+{
+	pub fn take(self, v: T)
+	{
+	}
+}
+
+class Giving<T>
+{
+	pub value: T,
+	pub fn give(self) -> T
+	{
+		return self.value;
+	}
+}
+
+class Keeping<T>
+{
+	pub fn keep(self, p: *T)
+	{
+		let x = *p;
+	}
+}
+
+class Setting<T>
+{
+	pub value: T,
+	pub fn set(self, p: *T)
+	{
+		self.value = *p;
+	}
+}
+
+class Slicing<K, V>
+{
+	pub fn slice(self, s: []V)
+	{
+	}
+}
+
+class Tuples<T>
+{
+	pub fn pair(self, p: *T) -> (int, T)
+	{
+		return (1, *p);
+	}
+}
+
+class Row<T>
+{
+	pub row: [2]T,
+}
+
+class Maybe<T>
+{
+	pub maybe: ?T = none,
+}
+
+class Handing<T>
+{
+	pub fn hand(self, p: *T)
+	{
+		keep(p);
+	}
+}
+
+fn keep<T>(p: *T)
+{
+	let x = *p;
+}
+
+fn main() -> int
+{
+	let slot: ?*Slot<Enemy> = none;
+	let taking: ?*Taking<Enemy> = none;
+	let giving: ?*Giving<Enemy> = none;
+	let keeping: ?*Keeping<Enemy> = none;
+	let setting: ?*Setting<Enemy> = none;
+	let slicing: ?*Slicing<int, Enemy> = none;
+	let tuples: ?*Tuples<Enemy> = none;
+	let row: ?*Row<Enemy> = none;
+	let maybe: ?*Maybe<Enemy> = none;
+	let handing: ?*Handing<Enemy> = none;
+	return 0;
+}

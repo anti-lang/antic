@@ -1,4 +1,4 @@
-ownership_class_value_through_a_generic_function.anti:34:2: error: `same` copies `T`, so `First` is no type argument of it
-ownership_class_value_through_a_generic_function.anti:35:10: error: `same` copies `T`, so `Second` is no type argument of it
-ownership_class_value_through_a_generic_function.anti:36:2: error: `same` copies `T`, so `Third` is no type argument of it
-ownership_class_value_through_a_generic_function.anti:37:2: error: `take` copies `T`, so `First` is no type argument of it
+ownership_class_value_through_a_generic_function.anti:34:2: error: `same<T>` copies `T`, so `First` is no type argument of it
+ownership_class_value_through_a_generic_function.anti:35:10: error: `same<T>` copies `T`, so `Second` is no type argument of it
+ownership_class_value_through_a_generic_function.anti:36:2: error: `same<T>` copies `T`, so `Third` is no type argument of it
+ownership_class_value_through_a_generic_function.anti:37:2: error: `take<T>` copies `T`, so `First` is no type argument of it

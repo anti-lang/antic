@@ -18,8 +18,8 @@
    what a teardown reaches, and where a class value is made and refused.
    sema_escape.c refuses a reference to a local that would outlive the
    local.
-   sema_generic.c checks generics, and sema_copies.c compiles their
-   copies. sema_hash.c checks hashing and the default `==`, and
+   sema_generic.c checks generics, sema_place.c finds how each uses its
+   type parameters, and sema_copies.c compiles their copies. sema_hash.c checks hashing and the default `==`, and
    sema_pattern.c the pattern literals and their calls. sema_export.c
    checks what crosses to C and writes the interface of a module.
 
@@ -163,6 +163,12 @@ struct checker {
     size_t pending_count;
     size_t pending_capacity;
     bool pending_done;
+    /* The arguments that wait until the bodies say how each generic uses
+       its type parameters, by `G-7`, and whether they do. */
+    struct pending_check *placing;
+    size_t placing_count;
+    size_t placing_capacity;
+    bool placing_done;
     /* The type arguments refused so far. A later use of the same copy,
        and a call that takes a value of it, gives no second message, by
        item 4 of "Answers of 2026-11-24" in docs/decisions.md. */
@@ -209,6 +215,7 @@ struct pending_check {
     struct name generic;
     struct pos pos;
     struct generic_map map;         /* the arguments of the use */
+    const struct expr *call;        /* the call of a generic function */
 };
 
 /* A type argument that lacked a part of a constraint of the generic
@@ -557,9 +564,6 @@ bool sema_thread_call(struct checker *c, struct expr *e,
 bool sema_thread_copy(struct checker *c, const struct symbol *sym,
                       struct type *const *args, struct pos work,
                       struct pos value);
-/* Whether generic is `Locked` of `anti.thread`, the one generic that keeps
-   its value as an inline field and so takes a class. */
-bool sema_holds_in_place(const struct type *generic);
 /* Whether generic takes the type argument t as far as `anti.thread` says:
    `Atomic` an integer type and `Channel` a sendable one. Every other
    generic takes any. */
@@ -726,6 +730,12 @@ bool sema_refuse_class_value(struct checker *c, struct pos pos,
 bool sema_refuse_class_part(struct checker *c, struct pos pos,
                             const char *what, const struct type *t);
 
+/* sema_place.c */
+
+/* Find how each generic of the module uses its type parameters, by `G-7`
+   of docs/v2-spec.md. */
+void sema_find_uses(struct checker *c);
+
 /* sema_escape.c */
 
 /* The safety check `escaping-local` over the body of it, which the
@@ -754,6 +764,8 @@ struct symbol *sema_type_param_find(const struct checker *c,
 void sema_declare_generics(struct checker *c);
 void sema_resolve_generics(struct checker *c);
 void sema_run_pending(struct checker *c);
+/* Check the arguments that waited for sema_find_uses. */
+void sema_run_placing(struct checker *c);
 /* t with the arguments of map in place of its parameters. */
 struct type *sema_subst(struct checker *c, struct type *t,
                         const struct generic_map *map);

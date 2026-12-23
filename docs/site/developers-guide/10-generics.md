@@ -346,7 +346,7 @@ struct Ring<T, N: int> { items: [4]T, head: int }
 ```
 
 ```anti refused
-//! error: `keep` copies `T`, so `Meter` is no type argument of it
+//! error: `keep<T>` copies `T`, so `Meter` is no type argument of it
 class Meter { pub n: int = 0, }
 
 fn keep<T>(a: T) -> T
@@ -360,6 +360,40 @@ fn main() -> int
 	return keep(m).n;
 }
 ```
+
+A generic that keeps its `T` in place takes a class as its argument. It may hold a `T` as a field of a class, reach one behind `*T`, make one with `alloc T { }` or `alloc T()` and `delete` it. Each other use copies the value, and the message names the function that does.
+
+```anti
+import anti.io;
+
+class Meter
+{
+	pub n: int = 3,
+}
+
+class Slot<T>
+{
+	pub value: T,
+
+	pub fn at(self) -> *T
+	{
+		return &self.value;
+	}
+}
+
+fn main() -> int
+{
+	let s = Slot<Meter> { };
+	s.at().n += 1;
+	io.println(f"{s.value.n}");
+	return 0;
+}
+```
+```text output
+4
+```
+
+`alloc T { }` makes a struct or a class without a `construct`, and `alloc T()` a class whose `construct` takes nothing. Both need `T: Default`.
 
 ### How antic builds it
 

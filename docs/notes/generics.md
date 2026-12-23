@@ -24,6 +24,17 @@ collections".
 - `anti fmt` marks the angle brackets of a list by the rules of the parser and writes them without spaces. It marks a list after the name of a declaration and a list in a type. In an expression it follows the rule of C#. A list is a bracket to the formatter, so a `:` or a `,` inside one ends nothing.
 - The tests: `dump_ast_generics_syntax` pins the tree of each form of the parser, `dump_types_generics` the types the checker gives, with the inferred arguments. `error_generics`, `error_generic_syntax` and `error_generic_copies` pin the refusals. `dump_types_constraints` and `error_constraints` pin what the constraints give and refuse, and `program_generic_unused` runs a program whose generics nothing uses.
 
+## Parameters in place
+
+- The checker reads the body of a generic once, with `T` opaque, and never knows there whether `T` is a class. `sema_find_uses` of `sema_place.c` reads the checked trees after it. It marks in `uses` of each parameter how the generic uses it, and in `used_in` the first function or field that does.
+- The four marks are `PARAM_COPIED`, `PARAM_LITERAL` for `alloc T { }`, `PARAM_CALL` for `alloc T()` and `PARAM_HELD` for an inline field of a class. `G-7` lists the uses that copy nothing, and every other use copies. A form the pass does not know is therefore refused for a class and never compiled wrong.
+- `&x`, `x.f()`, an operator, `x.hash()` and a walk read a value where it stands and copy nothing. `size_of(T)` reads no value.
+- A generic that hands its `T` to another one takes over the marks of that parameter. The marks only grow, so the passes over the module end when one adds none. A generic of another module brings its marks in its library file.
+- A use whose argument is a class, or whose parameter has `Default`, waits in `placing` of the checker. `sema_run_placing` judges it after the pass, so its message follows those of the bodies. An argument that is itself a type parameter is not judged, since the generic around it took over the marks.
+- `T { }` and `T()` differ, by `C-9`, so the marks keep them apart. A class whose `construct` takes an argument has neither form in a generic.
+- `alloc T()` is a literal with `called` set. The copy turns it into the literal and the call of `construct`.
+- The library file carries the marks and the names, and `own_params` of `antl_tree.c` adds the marks to the digest of the generic. The key that `anti build` gives a module holds the digest of each library file it imports, so a changed mark compiles the importers again. `anti_build_cache_import_in_place` holds it.
+
 ## The copies
 
 - The driver sets `compile_copies` of the module on a build past the front end that is no `--dump-types`. `sema_check` then runs `sema_compile_copies` of `sema_copies.c` last, while the scopes of the module still stand.

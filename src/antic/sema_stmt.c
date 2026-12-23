@@ -1067,6 +1067,13 @@ static void mark_let_symbol(struct stmt *s, struct symbol *sym,
         s->as.let.value->as.alloc.value->as.call.builds != NULL) {
         sym->address_taken = true;
     }
+    /* `alloc T()` of a type parameter becomes that call in the copy. */
+    if (s->as.let.value->kind == EXPR_ALLOC &&
+        s->as.let.value->as.alloc.value != NULL &&
+        s->as.let.value->as.alloc.value->kind == EXPR_STRUCT_LIT &&
+        s->as.let.value->as.alloc.value->as.struct_lit.called) {
+        sym->address_taken = true;
+    }
     /* The value `let ... else` takes out of a `?T` needs a place of its
        own, which the path where it is there writes. */
     if (s->as.let.otherwise != NULL && s->as.let.value->type != NULL &&

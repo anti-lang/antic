@@ -22,11 +22,6 @@ bool sema_is_shared(const struct type *t)
            is_copy_of(t, THREAD_MODULE, THREAD_LOCKED);
 }
 
-bool sema_holds_in_place(const struct type *generic)
-{
-    return is_copy_of(generic, THREAD_MODULE, THREAD_LOCKED);
-}
-
 static bool sendable(const struct type *t, struct ptr_set *answered);
 
 /* Whether every type argument of the copy t is sendable. The generic

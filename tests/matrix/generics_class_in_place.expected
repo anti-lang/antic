@@ -1,0 +1,16 @@
+exit 0
+walked 3
+enemy
+field enemy 6 20
+enemy 20 gone
+enemy 6 gone
+within ship 9
+ship 1 gone
+ship 9 gone
+dot 3
+ship 9
+ship 9 gone
+enemy 30 gone
+generics_class_in_place.Back<generics_class_in_place.Enemy>
+enemy 40 gone
+locked 2

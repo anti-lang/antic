@@ -797,4 +797,38 @@ if(CASE STREQUAL "cache_import_layout")
     return()
 endif()
 
+if(CASE STREQUAL "cache_import_in_place")
+    string(CONCAT a_source
+           "//! The module that imports b.\n\n"
+           "import com.example.b;\n\n"
+           "class Enemy\n{\n\tpub hp: int = 7,\n}\n\n"
+           "/// The number of a value in place.\n"
+           "pub fn value() -> int\n{\n"
+           "\tlet box = b.Box<Enemy> { };\n\treturn box.value.hp;\n}\n")
+    string(CONCAT b_source
+           "//! The module that a imports.\n\n"
+           "/// A value in place.\n"
+           "pub class Box<T>\n{\n\t/// The value.\n\tpub value: T,\n\n"
+           "\t/// Read it.\n\tpub fn read(self)\n\t{\n"
+           "\t\tlet p = &self.value;\n\t}\n}\n")
+    import_project("${b_source}" "${a_source}")
+    anti_passes("the first build" "${WORK}/app" build ${tools})
+    program_expect("the first program"
+                   COMMAND "${WORK}/app/dist/${HOST}/dev/app${exe}"
+                   STATUS 7 OUT "")
+    # The body of read copies its `T` now, and nothing else of b changes. The
+    # flag of the parameter alone refuses the class of a.
+    string(REPLACE "let p = &self.value;" "let p = self.value;"
+           b_source "${b_source}")
+    file(WRITE "${WORK}/app/src/com/example/b.anti" "${b_source}")
+    anti("${WORK}/app" status text build ${tools})
+    if(status STREQUAL "0" OR
+       NOT text MATCHES "a\\.anti:13:17: error: `Box<T>` copies `T` in `read`")
+        message(FATAL_ERROR "the build after b copied its T ended with "
+                            "${status} and printed\n${text}\nThe case expects "
+                            "a.anti to be compiled again and refused")
+    endif()
+    return()
+endif()
+
 message(FATAL_ERROR "no case ${CASE}")

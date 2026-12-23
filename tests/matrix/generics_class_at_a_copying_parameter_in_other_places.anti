@@ -1,0 +1,58 @@
+//! [G-7] A class at a parameter that copies is refused at its use inside
+//! another generic, in the type of a field, in a constraint and in a call, and
+//! so is one of the standard library, by the flag of its library file.
+
+import anti.collection.{List, Map};
+
+class Enemy
+{
+	pub hp: int = 7,
+}
+
+struct Slot<T>
+{
+	value: T,
+}
+
+struct Other<T>
+{
+	value: T,
+}
+
+struct Third<T>
+{
+	value: T,
+}
+
+struct Holder
+{
+	at: ?*Slot<Enemy>,
+}
+
+interface Taker<T>
+{
+	fn take(self, v: *T);
+}
+
+class Hub<T: Taker<Other<Enemy>>>
+{
+}
+
+fn inside<T>(p: *T)
+{
+	let s: ?*Third<Enemy> = none;
+}
+
+fn keep<T>(p: *T)
+{
+	let x = *p;
+}
+
+fn main() -> int
+{
+	let e = Enemy { };
+	keep(&e);
+	let l = List<Enemy> { };
+	let m = Map<int, Enemy> { };
+	return 0;
+}

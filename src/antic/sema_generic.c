@@ -422,9 +422,6 @@ static const char default_part = 0;
 /* What `anti.thread` asks of the argument of its types, for the same. */
 static const char thread_part = 0;
 
-/* The refusal of a class value as a type argument, for refused_before. */
-static const char class_part = 0;
-
 /* Whether the argument t of the generic named generic lacked part
    before and had its message there. */
 static bool refused_for(const struct checker *c, const struct type *t,
@@ -494,6 +491,136 @@ static bool refused_before(struct checker *c, const struct type *t,
     return before;
 }
 
+/* The first entry is the part of a class value that is copied,
+   for refused_before, the next one of a value in the wrong form and the
+   last one of an abstract class. */
+static const char use_parts[3] = {0};
+
+/* Write the generic that declares p as a message names it, `Map<K, V>`. */
+static void name_generic(struct text *out, const struct type *p,
+                         const struct name *generic)
+{
+    const struct item *it = p->declared_by;
+    size_t i;
+
+    text_appendf(out, "%.*s", (int)generic->length, generic->text);
+    for (i = 0; it != NULL && i < it->type_param_count; i++) {
+        text_appendf(out, "%s%.*s", i == 0 ? "<" : ", ",
+                     (int)it->type_params[i].name.length,
+                     it->type_params[i].name.text);
+    }
+    if (it != NULL && it->type_param_count > 0) {
+        text_append(out, ">");
+    }
+}
+
+/* Whether `T { }`, or `T()` when called is set, makes a value of t, by
+   `C-9` of docs/v2-spec.md. A class with a `construct` is made by the
+   call, any other class and a struct by the literal, and no other type by
+   either. */
+static bool made_by(const struct type *t, bool called)
+{
+    size_t i;
+
+    if (sema_is_error(t) || (t->kind == TYPE_STRUCT && !t->is_union)) {
+        return !called;
+    }
+    if (t->kind != TYPE_CLASS) {
+        return false;
+    }
+    for (i = 0; i < t->member_count; i++) {
+        const struct item *m = t->members[i];
+        if (m->kind == ITEM_FN && sema_name_is(&m->name, "construct") &&
+            m->symbol != NULL && m->symbol->type != NULL) {
+            return called && m->symbol->type->kind == TYPE_FN &&
+                   m->symbol->type->param_count == 1;
+        }
+    }
+    return !called;
+}
+
+/* Refuse the argument t of the parameter p of the generic named generic at
+   pos where the generic uses p as t does not allow, by `G-7` of
+   docs/v2-spec.md. Returns whether it did. */
+static bool refuse_use(struct checker *c, struct type *t, const struct type *p,
+                       const struct name *generic, struct pos pos)
+{
+    struct text label = {0};
+    struct text form = {0};
+    const struct name *in;
+    enum param_use use;
+
+    /* The arguments that the body of another generic hands on are judged
+       where that generic is used, since its flag follows from this one. */
+    if (t->kind == TYPE_PARAM) {
+        return false;
+    }
+    if ((p->uses & 1u << PARAM_COPIED) != 0 && sema_class_of_value(t) != NULL) {
+        use = PARAM_COPIED;
+    } else if ((p->uses & 1u << PARAM_LITERAL) != 0 && !made_by(t, false)) {
+        use = PARAM_LITERAL;
+    } else if ((p->uses & 1u << PARAM_CALL) != 0 && !made_by(t, true)) {
+        use = PARAM_CALL;
+    } else if ((p->uses & 1u << PARAM_HELD) != 0 &&
+               sema_class_of_value(t) != NULL &&
+               sema_class_of_value(t)->has_abstract) {
+        if (!refused_before(c, t, &use_parts[2], generic)) {
+            sema_refuse_abstract_value(c, pos, "an inline field",
+                                       sema_class_of_value(t));
+        }
+        return true;
+    } else {
+        return false;
+    }
+    if (refused_before(c, t, &use_parts[use == PARAM_COPIED ? 0 : 1],
+                       generic)) {
+        return true;
+    }
+    name_generic(&label, p, generic);
+    text_appendf(&form, "%s `%.*s`", use == PARAM_COPIED ? "copies" : "makes",
+                 (int)p->name.length, p->name.text);
+    if (use != PARAM_COPIED) {
+        text_appendf(&form, " with `%.*s%s`", (int)p->name.length,
+                     p->name.text, use == PARAM_CALL ? "()" : " { }");
+    }
+    in = &p->used_in[use];
+    if (in->length > 0) {
+        text_appendf(&form, " in `%.*s`", (int)in->length, in->text);
+    }
+    sema_error_at(c, pos, "`%s` %s, so `%s` is no type argument of it",
+                  text_cstr(&label), text_cstr(&form), sema_tn(t));
+    text_free(&label);
+    text_free(&form);
+    return true;
+}
+
+/* Add the check of the argument t of the parameter p to a list of checks
+   that wait, and give its entry. */
+static struct pending_check *queue_check(struct pending_check **list,
+                                         size_t *count, size_t *capacity,
+                                         struct type *t, const struct type *p,
+                                         const struct type *of,
+                                         const struct name *generic,
+                                         struct pos pos,
+                                         const struct generic_map *map)
+{
+    struct pending_check *pc;
+
+    *list = alloc_grow(*list, capacity, *count, sizeof **list);
+    pc = &(*list)[(*count)++];
+    pc->type = t;
+    pc->param = p;
+    pc->of = of;
+    pc->generic = *generic;
+    pc->pos = pos;
+    memset(&pc->map, 0, sizeof pc->map);
+    if (map != NULL) {
+        pc->map = *map;
+    }
+    pc->call = NULL;
+    return pc;
+}
+
 /* Check the argument t of the parameter p of the generic named by
    generic at pos, and report the first hook or interface it lacks. of is
    the generic when it is a type, and NULL for a function. map holds the
@@ -514,18 +641,19 @@ static void check_meets(struct checker *c, struct type *t,
         }
         return;
     }
-    /* DESIGN: a generic copies its values, and a class value is never
-       copied, by `M-2` of docs/v2-spec.md. `Locked<T>` holds its value in
-       place by `K-7`, so it takes a class by its name. Step B9 of sprint 2
-       of v2 finds every such generic by its body, by `G-7`. */
-    if (sema_class_of_value(t) != NULL &&
-        (of == NULL || !sema_holds_in_place(of))) {
-        if (!refused_before(c, t, &class_part, generic)) {
-            sema_error_at(c, pos, "`%.*s` copies `%.*s`, so `%s` is no type "
-                          "argument of it", (int)generic->length,
-                          generic->text, (int)p->name.length, p->name.text,
-                          sema_tn(t));
-        }
+    /* DESIGN: a class value is an argument of a parameter that is in place
+       alone, by `G-7` of docs/v2-spec.md. The bodies of the module decide
+       that, and a use may stand in any of them, in a field type or in a
+       constraint. A class, and a value that `alloc T { }` may make, waits
+       until sema_find_uses has read every body. */
+    if (!c->placing_done && (sema_class_of_value(t) != NULL ||
+                             (p->hooks & TYPE_PARAM_DEFAULT) != 0)) {
+        queue_check(&c->placing, &c->placing_count, &c->placing_capacity, t, p,
+                    of, generic, pos, map)
+            ->call = c->meets_call;
+        return;
+    }
+    if (refuse_use(c, t, p, generic, pos)) {
         return;
     }
     if (!meets_float(t, p)) {
@@ -582,21 +710,12 @@ static void meets(struct checker *c, struct type *t, const struct type *p,
                   const struct type *of, const struct name *generic,
                   struct pos pos, const struct generic_map *map)
 {
-    struct pending_check *pc;
-
     if (c->pending_done) {
         check_meets(c, t, p, of, generic, pos, map);
         return;
     }
-    c->pending = alloc_grow(c->pending, &c->pending_capacity,
-                            c->pending_count, sizeof *c->pending);
-    pc = &c->pending[c->pending_count++];
-    pc->type = t;
-    pc->param = p;
-    pc->of = of;
-    pc->generic = *generic;
-    pc->pos = pos;
-    pc->map = *map;
+    queue_check(&c->pending, &c->pending_count, &c->pending_capacity, t, p, of,
+                generic, pos, map);
 }
 
 bool sema_meets_param(struct checker *c, struct type *t, const struct type *p,
@@ -634,6 +753,25 @@ void sema_run_pending(struct checker *c)
     c->pending = NULL;
     c->pending_count = 0;
     c->pending_capacity = 0;
+}
+
+void sema_run_placing(struct checker *c)
+{
+    const struct expr *was = c->meets_call;
+    size_t i;
+
+    c->placing_done = true;
+    for (i = 0; i < c->placing_count; i++) {
+        const struct pending_check *pc = &c->placing[i];
+        c->meets_call = pc->call;
+        check_meets(c, pc->type, pc->param, pc->of, &pc->generic, pc->pos,
+                    &pc->map);
+    }
+    c->meets_call = was;
+    free(c->placing);
+    c->placing = NULL;
+    c->placing_count = 0;
+    c->placing_capacity = 0;
 }
 
 /* Substitution */

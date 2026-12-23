@@ -1,0 +1,59 @@
+//! Generics that keep their `T` in place, and the function of one that hands it
+//! on, for the program beside this module.
+
+/// One value in place and one behind a pointer.
+pub class Cell<T: Text>
+{
+	pub value: T,
+	pub next: ?*T = none,
+
+	/// The value where it stands.
+	pub fn at(self) -> *T
+	{
+		return &self.value;
+	}
+
+	/// The text of the value.
+	pub fn show(self) -> str
+	{
+		return self.value.text();
+	}
+}
+
+/// A cell in place, whose parameter is in place in turn.
+pub class Outer<T: Text>
+{
+	pub inner: Cell<T>,
+}
+
+/// What a value shows as text.
+pub interface Text
+{
+	fn text(self) -> str;
+}
+
+/// One value on the heap, made by the literal.
+pub class Pool<T: Default>
+{
+	pub one: ?*T = none,
+
+	/// Make the value.
+	pub fn fill(self) -> *T
+	{
+		delete(self.one);
+		let p = alloc T { };
+		self.one = p;
+		return p;
+	}
+
+	fn destruct(self)
+	{
+		delete(self.one);
+	}
+}
+
+/// One value on the heap, made by the call.
+pub fn made<T: Default>() -> *T
+{
+	return alloc T();
+}
