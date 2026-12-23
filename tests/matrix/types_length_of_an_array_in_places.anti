@@ -1,0 +1,56 @@
+//! The `.len` of a fixed array is a constant wherever the array stands: a
+//! field, an element, an array behind a pointer, a variable of the module and
+//! the array of a generic. It fits every place that takes a constant. [T-5]
+
+import anti.io;
+
+struct Row
+{
+	cells: [3]int,
+	grid: [2][5]u8,
+}
+
+let table: [6]int = [0; 6];
+
+class Board
+{
+	pub row: Row = Row { cells: [0; 3], grid: [[0; 5]; 2] },
+
+	pub fn size(self) -> int
+	{
+		const CELLS: int = self.row.cells.len;
+		return CELLS;
+	}
+}
+
+fn doubled<T>(items: [4]T) -> int
+{
+	const N: int = items.len * 2;
+	return N;
+}
+
+fn behind(r: *Row) -> int
+{
+	let copy: [r.grid.len * r.grid[1].len]u8 = [1; r.grid.len * r.grid[1].len];
+	return copy.len;
+}
+
+fn kind(n: int) -> str
+{
+	let row = [1, 2, 3];
+	switch n {
+		row.len => { return "the length"; },
+		else => { return "another"; },
+	}
+}
+
+fn main() -> int
+{
+	let b = Board { };
+	const ALL: int = table.len;
+	let narrow: u8 = table.len as u8;
+	let f = fn() -> int { const HELD: int = b.row.cells.len; return HELD; };
+	io.println(f"{b.size()} {doubled([1.5; 4])} {behind(&b.row)} {ALL} {narrow}");
+	io.println(f"{kind(3)} {kind(4)} {f()}");
+	return 0;
+}

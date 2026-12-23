@@ -1,0 +1,5 @@
+types_length_that_is_no_constant.anti:20:17: error: this field is not a constant expression
+types_length_that_is_no_constant.anti:21:17: error: a variable is not a constant expression
+types_length_that_is_no_constant.anti:22:17: error: a call is not a constant expression
+types_length_that_is_no_constant.anti:23:17: error: a variable is not a constant expression
+types_length_that_is_no_constant.anti:24:17: error: a variable is not a constant expression

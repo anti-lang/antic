@@ -1142,6 +1142,37 @@ static bool const_struct(struct checker *c, struct expr *e,
     return true;
 }
 
+/* DESIGN: `a.len` of a fixed array is a constant by `T-5` of
+   docs/v2-spec.md, whatever holds the array, though `S-10` leaves it out
+   of its list. The fold reads the type alone, so it takes an array that
+   stands in memory: a variable, a field of one, what a pointer leads to
+   and an element at a constant index. The array a call gives is no
+   constant, as the call would never run. Whether the checked e stands so. */
+static bool stands_in_memory(struct checker *c, struct expr *e)
+{
+    struct const_value at;
+    struct context saved;
+    bool constant;
+
+    switch (e->kind) {
+    case EXPR_NAME:
+        return sema_is_place(e);
+    case EXPR_FIELD:
+        return e->symbol == NULL &&
+               stands_in_memory(c, e->as.field.base);
+    case EXPR_INDEX:
+        sema_enter_quiet(c, &saved);
+        constant = sema_eval_const(c, e->as.index.index, &at);
+        sema_leave(c, &saved);
+        return constant && stands_in_memory(c, e->as.index.base);
+    case EXPR_UNARY:
+        return e->as.unary.op == TOKEN_STAR &&
+               stands_in_memory(c, e->as.unary.operand);
+    default:
+        return false;
+    }
+}
+
 /* A field of a constant: a value of an enum, a field of a constant
    struct, or the length of a constant array, a string literal or a
    constant `str`. */
@@ -1182,6 +1213,12 @@ static bool const_field(struct checker *c, struct expr *e,
         return fail_const(c, e, "this field");
     }
     base = e->as.field.base->type;
+    if (sema_name_is(&e->as.field.name, "len") && base->kind == TYPE_ARRAY &&
+        base->length_of == NULL && stands_in_memory(c, e->as.field.base)) {
+        out->kind = CONST_INT;
+        out->as.integer = base->length;
+        return true;
+    }
     /* The value of a class literal leaves its tables and the fields
        it does not name to lowering, as CONST_DEFAULT. A field of it
        is therefore read only at run time. */

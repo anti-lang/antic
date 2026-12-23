@@ -12,7 +12,6 @@
 
 # Types and values
 T-4
-T-5
 T-8
 
 # Expressions and statements

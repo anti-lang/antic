@@ -351,7 +351,7 @@ A Java array is an object with its length, checked at every index. A C array dec
 
 ### The feature
 
-`[N]T` is an array: `N` values of `T` in place, where `N` is a constant of at least 1. An array is a value. `=` copies all of it, a parameter of type `[N]T` receives a copy, and a struct holds it inline. `a.len` is `N`.
+`[N]T` is an array: `N` values of `T` in place, where `N` is a constant of at least 1. An array is a value. `=` copies all of it, a parameter of type `[N]T` receives a copy, and a struct holds it inline. `a.len` is `N`, a constant.
 
 `[]T` is a slice: the address of the first element and a length. A slice owns nothing. It refers to elements that live elsewhere, in an array, in memory of `alloc` or in a collection.
 

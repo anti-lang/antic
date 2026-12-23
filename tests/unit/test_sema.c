@@ -531,8 +531,10 @@ void test_sema(void)
             "a constant has no address");
     accepts("const GRID: [3]int = [1, 2, 3];\n"
             "const CELLS: int = GRID.len;");
-    rejects("fn f() -> int { let a = [1, 2, 3]; const N: int = a.len; "
-            "return N; }", 1, 51, "a variable is not a constant expression");
+    accepts("fn f() -> int { let a = [1, 2, 3]; const N: int = a.len; "
+            "return N; }");
+    rejects("fn f(a: []int) -> int { const N: int = a.len; return N; }", 1, 40,
+            "this field is not a constant expression");
 
     /* main */
     accepts("fn main(args: []str, env: []str) -> int { return args.len; }");
