@@ -27,6 +27,11 @@ fn twice(n: int) -> int
 	return n * 2;
 }
 
+fn applied(n: int, change: fn(int) -> int) -> int
+{
+	return change(n);
+}
+
 /** A `switch` on a call, a field, a cast and an element, each with a list. */
 pub fn kinds<T>(x: T, s: Step, words: []str) -> (T, int)
 {
@@ -70,8 +75,7 @@ pub fn blocks<T>(x: T, n: int, out: *int) -> T
 		switch count {
 			0, 1 => *out += 10,
 			else => {
-				let more = fn(k: int) -> int { return k * 100; };
-				*out += more(count);
+				*out += applied(count, fn(k: int) -> int { return k * 100; });
 			},
 		}
 	}
