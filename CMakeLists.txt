@@ -467,40 +467,57 @@ function(antic_cross_runtime_at target triple level root)
     # DESIGN: src/rt/object.c and src/rt/json_write.c follow the pointers a
     # program hands them, to the table of an object and into its fields, and
     # the runtime carries no check of AddressSanitizer. A program of
-    # --memory-checks therefore links a second object of the two files, which
-    # clang instruments as one, before the library. No static name stands in
-    # both files, since they are one source there. The library then gives none of its symbols, and a read of a
-    # freed object is reported, T475 of docs/audit/tests-findings.md. No other
-    # program links the object, so the check costs it nothing. The checks are
-    # calls, as those of src/antic/memcheck.h. The object checks neither its
-    # own globals nor its own frames, and needs no constructor. The frame
-    # pointer stays for the walk of a report. The targets are those that carry
-    # the runtime of AddressSanitizer, below.
+    # --memory-checks therefore links a second object of each file, which
+    # clang instruments, before the library. The library then gives none of
+    # their symbols, and a read of a freed object is reported, T475 of
+    # docs/audit/tests-findings.md. No other program links the objects, so the
+    # check costs it nothing. The checks are calls, as those of
+    # src/antic/memcheck.h. The objects check neither their own globals nor
+    # their own frames, and need no constructor. The frame pointer stays for
+    # the walk of a report. The targets are those that carry the runtime of
+    # AddressSanitizer, below.
+    # DESIGN: the object of json_write.c is the one member of a library, which
+    # the linker opens where the program writes JSON. It reads
+    # `anti_rt_shapes`, and antic writes that symbol for a program of JSON
+    # alone, so as an object it left every other program without a link.
     set(checked "")
     if(target MATCHES "^(macos-.*|linux-.*-glibc|windows-x86_64)$")
+        set(json_checked "${work}/json_checks.o")
         set(checked "${out}/anti_rt_object_checks.o")
+        set(json_library "${out}/libanti_rt_json_checks.a")
         if(target MATCHES "^windows")
             set(checked "${out}/anti_rt_object_checks.obj")
+            set(json_library "${out}/anti_rt_json_checks.lib")
         endif()
-        set(command "${CMAKE_C_COMPILER}" --target=${triple} -std=c11 -O2
-            ${ANTIC_C_WARNINGS} ${sections} ${align}
-            "${march}" "-DANTI_CPU_LEVEL_ID=${ANTIC_CPU_ID_${level}}"
-            "-ffile-prefix-map=${CMAKE_SOURCE_DIR}=." ${ARGN}
-            -fsanitize=address -fno-omit-frame-pointer
-            -mllvm -asan-globals=0 -mllvm -asan-stack=0
-            -mllvm -asan-constructor-kind=none
-            -mllvm -asan-instrumentation-with-call-threshold=0
-            ${coverage_flags} -MMD -MF "${work}/object_checks.d"
-            -include "${PROJECT_SOURCE_DIR}/src/rt/object.c"
-            -c "${PROJECT_SOURCE_DIR}/src/rt/json_write.c" -o "${checked}")
-        antic_runtime_compiled(anti_rt "${target}" "${level}" ${command})
-        add_custom_command(OUTPUT "${checked}"
-            COMMAND "${CMAKE_COMMAND}" -E make_directory "${out}"
-            COMMAND ${command}
-            DEPENDS "${PROJECT_SOURCE_DIR}/src/rt/object.c"
-                "${PROJECT_SOURCE_DIR}/src/rt/json_write.c"
-            DEPFILE "${work}/object_checks.d"
+        foreach(pair "object|${checked}" "json_write|${json_checked}")
+            string(REPLACE "|" ";" pair "${pair}")
+            list(GET pair 0 source)
+            list(GET pair 1 object)
+            set(command "${CMAKE_C_COMPILER}" --target=${triple} -std=c11 -O2
+                ${ANTIC_C_WARNINGS} ${sections} ${align}
+                "${march}" "-DANTI_CPU_LEVEL_ID=${ANTIC_CPU_ID_${level}}"
+                "-ffile-prefix-map=${CMAKE_SOURCE_DIR}=." ${ARGN}
+                -fsanitize=address -fno-omit-frame-pointer
+                -mllvm -asan-globals=0 -mllvm -asan-stack=0
+                -mllvm -asan-constructor-kind=none
+                -mllvm -asan-instrumentation-with-call-threshold=0
+                ${coverage_flags} -MMD -MF "${work}/${source}_checks.d"
+                -c "${PROJECT_SOURCE_DIR}/src/rt/${source}.c" -o "${object}")
+            antic_runtime_compiled(anti_rt "${target}" "${level}" ${command})
+            add_custom_command(OUTPUT "${object}"
+                COMMAND "${CMAKE_COMMAND}" -E make_directory "${out}"
+                    "${work}"
+                COMMAND ${command}
+                DEPENDS "${PROJECT_SOURCE_DIR}/src/rt/${source}.c"
+                DEPFILE "${work}/${source}_checks.d"
+                VERBATIM)
+        endforeach()
+        add_custom_command(OUTPUT "${json_library}"
+            COMMAND "${CMAKE_COMMAND}" -E rm -f "${json_library}"
+            COMMAND "${ANTIC_LLVM_AR}" rcs "${json_library}" "${json_checked}"
+            DEPENDS "${json_checked}"
             VERBATIM)
+        list(APPEND checked "${json_library}")
     endif()
     # The same sources as bitcode, once per mode of --lto, with the flags
     # of the objects above. The stub stays an object. DESIGN: clang runs

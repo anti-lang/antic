@@ -71,7 +71,7 @@ struct link_inputs {
 #define LINK_COFF_OBJECT_SUFFIX ".obj"
 #define LINK_COFF_ARCHIVE_SUFFIX ".lib"
 
-enum { LINK_MAX_STRINGS = 16 };
+enum { LINK_MAX_STRINGS = 17 };
 
 /* A linker command line. The arguments that it builds live in strings,
    and argv holds the fixed arguments and every extra input. */

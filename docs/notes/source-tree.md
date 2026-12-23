@@ -711,6 +711,7 @@ Each runner runs as `cmake -P`, and its header names the values it takes.
 | `tests/runners/run_may_fail_only.cmake` | Refuses a function written by hand with an error result. |
 | `tests/runners/run_memory_checks.cmake` | Checks what `--memory-checks` adds and reports per target. |
 | `tests/runners/run_memory_checks_bitfield.cmake` | Checks that `--memory-checks` finds a read of a bitfield after free. |
+| `tests/runners/run_memory_checks_links.cmake` | Links a program of the memory checks with JSON and without it, for each target that has them. |
 | `tests/runners/run_memory_checks_list.cmake` | Checks the report of a pointer kept across a push. |
 | `tests/runners/run_memory_checks_status.cmake` | Reads the status, the output and the report of one end of a program of `--memory-checks`. |
 | `tests/runners/run_memory_checks_use_after_delete.cmake` | Checks that `--memory-checks` finds a second `delete` of an object and each read of a deleted object or slice by the runtime, with the function that reads. |

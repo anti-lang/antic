@@ -544,6 +544,7 @@ static void libraries(void)
               "cc main.c libgeo.a "
               "/rt/lib/macos-arm64/armv8.5/anti_rt_license_stub.o "
               "/rt/lib/macos-arm64/armv8.5/anti_rt_object_checks.o "
+              "/rt/lib/macos-arm64/armv8.5/libanti_rt_json_checks.a "
               "/rt/lib/macos-arm64/armv8.5/libanti_rt.a "
               "/rt/lib/macos-arm64/libclang_rt.asan_osx_dynamic.dylib "
               "-Wl,-rpath,/rt/lib/macos-arm64");
@@ -554,6 +555,7 @@ static void libraries(void)
               "cc main.c libgeo.a "
               "/rt/lib/linux-x86_64-glibc/v3/anti_rt_license_stub.o "
               "/rt/lib/linux-x86_64-glibc/v3/anti_rt_object_checks.o "
+              "/rt/lib/linux-x86_64-glibc/v3/libanti_rt_json_checks.a "
               "/rt/lib/linux-x86_64-glibc/v3/libanti_rt.a "
               "-Wl,--whole-archive "
               "/rt/lib/linux-x86_64-glibc/libclang_rt.asan_static.a "
@@ -569,6 +571,7 @@ static void libraries(void)
     CHECK_STR(text_cstr(&line),
               "geo.lib C:/rt/lib/windows-x86_64/v3/anti_rt_license_stub.obj "
               "C:/rt/lib/windows-x86_64/v3/anti_rt_object_checks.obj "
+              "C:/rt/lib/windows-x86_64/v3/anti_rt_json_checks.lib "
               "C:/rt/lib/windows-x86_64/v3/anti_rt.lib "
               "C:/rt/lib/windows-x86_64/clang_rt.asan_dynamic.lib "
               "C:/rt/lib/windows-x86_64/"
@@ -737,6 +740,7 @@ static void memory_checks_links(void)
           "/rt/bin/ld64.lld -S -arch arm64 -platform_version macos 11.0 26.5 "
           "-syslibroot /rt/sysroot/t -o prog -dead_strip --icf=safe prog.o "
           "shapes.o /rt/lib/macos-arm64/armv8.5/anti_rt_object_checks.o "
+          "/rt/lib/macos-arm64/armv8.5/libanti_rt_json_checks.a "
           "/rt/lib/macos-arm64/armv8.5/libanti_rt.a "
           "/rt/lib/macos-arm64/libclang_rt.asan_osx_dynamic.dylib -rpath "
           "/abs/rt/lib/macos-arm64 -lSystem");
@@ -753,6 +757,7 @@ static void memory_checks_links(void)
           "--dynamic-list=/rt/lib/linux-x86_64-glibc/libclang_rt.asan.a.syms "
           "prog.o shapes.o "
           "/rt/lib/linux-x86_64-glibc/v3/anti_rt_object_checks.o "
+          "/rt/lib/linux-x86_64-glibc/v3/libanti_rt_json_checks.a "
           "/rt/lib/linux-x86_64-glibc/v3/libanti_rt.a "
           "-L/rt/sysroot/t/usr/lib/x86_64-linux-gnu "
           "-L/rt/sysroot/t/lib/x86_64-linux-gnu "
@@ -769,6 +774,7 @@ static void memory_checks_links(void)
           "/INCLUDE:__asan_seh_interceptor "
           "/WHOLEARCHIVE:/rt/lib/windows-x86_64/clang_rt.asan_dynamic_runtime_thunk.lib "
           "prog.obj /rt/lib/windows-x86_64/v3/anti_rt_object_checks.obj "
+          "/rt/lib/windows-x86_64/v3/anti_rt_json_checks.lib "
           "/rt/lib/windows-x86_64/v3/anti_rt.lib clang_rt.builtins.lib "
           "ucrtbase.lib ntdll.lib kernel32.lib");
 }
@@ -959,6 +965,7 @@ static void shared_modes(void)
            "11.0 26.5 -syslibroot /rt/sysroot/t -o libgeo.dylib -dead_strip "
            "--icf=safe -install_name @rpath/libgeo.dylib geo.o "
            "/rt/lib/macos-arm64/armv8.5/anti_rt_object_checks.o "
+           "/rt/lib/macos-arm64/armv8.5/libanti_rt_json_checks.a "
            "/rt/lib/macos-arm64/armv8.5/libanti_rt.a "
            "/rt/lib/macos-arm64/libclang_rt.asan_osx_dynamic.dylib -rpath "
            "/abs/rt/lib/macos-arm64 -lSystem");
@@ -975,6 +982,7 @@ static void shared_modes(void)
            "/INCLUDE:__asan_seh_interceptor "
            "/WHOLEARCHIVE:/rt/lib/windows-x86_64/clang_rt.asan_dynamic_runtime_thunk.lib "
            "geo.obj /rt/lib/windows-x86_64/v3/anti_rt_object_checks.obj "
+           "/rt/lib/windows-x86_64/v3/anti_rt_json_checks.lib "
            "/rt/lib/windows-x86_64/v3/anti_rt.lib clang_rt.builtins.lib "
           "ucrtbase.lib ntdll.lib kernel32.lib");
 }

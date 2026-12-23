@@ -124,14 +124,18 @@ foreach(target IN LISTS ANTIC_TARGETS)
     foreach(level IN LISTS ANTIC_CPU_LEVELS_${arch})
         list(APPEND binaries "${target}/${level}/${before}anti_rt${after}")
         # Every target with the runtime of AddressSanitizer has the checked
-        # object of the runtime, Linux in its glibc mode. [B-7]
+        # object of the runtime and the checked library of the writer of
+        # JSON, Linux in its glibc mode. [B-7]
         if(target MATCHES "^linux-")
             list(APPEND binaries
-                 "${target}-glibc/${level}/anti_rt_object_checks.o")
+                 "${target}-glibc/${level}/anti_rt_object_checks.o"
+                 "${target}-glibc/${level}/libanti_rt_json_checks.a")
         elseif(target MATCHES "^macos-")
-            list(APPEND binaries "${target}/${level}/anti_rt_object_checks.o")
+            list(APPEND binaries "${target}/${level}/anti_rt_object_checks.o"
+                 "${target}/${level}/libanti_rt_json_checks.a")
         elseif(NOT target STREQUAL "windows-arm64")
-            list(APPEND binaries "${target}/${level}/anti_rt_object_checks.obj")
+            list(APPEND binaries "${target}/${level}/anti_rt_object_checks.obj"
+                 "${target}/${level}/anti_rt_json_checks.lib")
         endif()
     endforeach()
     foreach(library pcre2-8 sqlite3 mbedtls miniaudio raylib)

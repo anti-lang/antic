@@ -79,10 +79,12 @@
    static library, instead of the licence text of src/rt/license.c. */
 #define RUNTIME_LICENSE_STUB "anti_rt_license_stub"
 /* The object beside the runtime library that a program of --memory-checks
-   links before it: src/rt/object.c and src/rt/json_write.c with the checks
-   of AddressSanitizer.
-   CMakeLists.txt writes the same name. */
+   links before it: src/rt/object.c with the checks of AddressSanitizer.
+   The library after it holds src/rt/json_write.c with the same checks, which
+   the linker takes for a program that writes JSON alone. CMakeLists.txt
+   writes the same names. */
 #define RUNTIME_OBJECT_CHECKS "anti_rt_object_checks"
+#define RUNTIME_JSON_CHECKS "anti_rt_json_checks"
 /* The member of a static library for C that holds the copy of the
    package header is <name>LIBRARY_PACKAGE_SUFFIX and the object suffix of
    the target. `anti license --from-archive` finds the copy by it. */

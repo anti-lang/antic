@@ -2108,6 +2108,22 @@ add_test(NAME memory_checks_bitfield
         -P "${ANTIC_RUNNERS}/run_memory_checks_bitfield.cmake")
 set_tests_properties(memory_checks_bitfield PROPERTIES TIMEOUT 120
     SKIP_REGULAR_EXPRESSION "SKIP: ")
+# [B-7]: a program of --memory-checks links with JSON and without it, for each
+# target that carries the runtime of AddressSanitizer.
+foreach(target IN LISTS ANTIC_TARGETS)
+    if(NOT target STREQUAL "windows-arm64")
+        add_test(NAME memory_checks_links_${target}
+            COMMAND "${CMAKE_COMMAND}"
+                ${ANTIC_AND_RUNTIME}
+                "-DPLAIN=${CMAKE_CURRENT_SOURCE_DIR}/traps/memory_checks_freed_type_name.anti"
+                "-DJSON=${CMAKE_CURRENT_SOURCE_DIR}/traps/memory_checks_freed_slice.anti"
+                "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/traps/links-${target}"
+                "-DTARGET=${target}"
+                -P "${ANTIC_RUNNERS}/run_memory_checks_links.cmake")
+        set_tests_properties(memory_checks_links_${target} PROPERTIES
+            TIMEOUT 120)
+    endif()
+endforeach()
 # [B-7]: --memory-checks finds a second `delete` of an object, a node that two
 # `own` fields hold, an object that `delete_all` deletes twice and a deleted
 # object or slice that the runtime reads.
