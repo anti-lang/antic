@@ -44,3 +44,5 @@ matrix_modules_export_function_takes_a_tuple_refused T1085 antic takes a tuple i
 matrix_classes_base_across_a_library_file_that_sets_a_field_dev T1087 antic asks a `construct` for a field that the `construct` of its base in a library file sets.
 matrix_classes_base_across_a_library_file_that_sets_a_field_release T1087 antic asks a `construct` for a field that the `construct` of its base in a library file sets.
 matrix_classes_base_across_a_library_file_that_sets_a_field_memory_checks T1087 antic asks a `construct` for a field that the `construct` of its base in a library file sets.
+anti_path_dependency_check_file_sibling T1342 `anti check` of one file writes no library file of the modules it imports.
+anti_path_dependency_doc_file_sibling T1342 `anti doc` of one file writes no library file of the modules it imports.

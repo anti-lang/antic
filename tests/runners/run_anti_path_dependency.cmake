@@ -19,6 +19,11 @@
 #   check_cycle           two projects that name each other are refused with
 #                         the message of the build
 #   doc                   a page of every module of `src/`
+#   doc_file              one file of the project on the command line, whose
+#                         page takes the module path below `src/` (T1341)
+#   check_file_sibling, doc_file_sibling
+#                         one file that imports a module of the project
+#                         which the command line does not name (T1342)
 #   doc_library           the page of the library file of the dependency,
 #                         which the graph of the project holds as well
 #   test                  the tests of a module that imports the dependency
@@ -126,6 +131,18 @@ elseif(CASE STREQUAL "doc")
     expect_run(0 "doc: 2 modules into build/doc\n" doc ${tools})
     expect_file("${here}/build/doc/com.example.app.labels.html"
                 "n kilometres in metres.")
+elseif(CASE STREQUAL "doc_file")
+    expect_run(0 "doc: 1 module into build/doc\n"
+               doc src/com/example/app/labels.anti ${tools})
+    expect_file("${here}/build/doc/com.example.app.labels.html"
+                "n kilometres in metres.")
+elseif(CASE STREQUAL "check_file_sibling")
+    expect_run(0 "anti check: front end: 1 file, 1 target, 0 warnings
+anti check: formatting: 1 file
+" check src/com/example/app.anti ${tools})
+elseif(CASE STREQUAL "doc_file_sibling")
+    expect_run(0 "doc: 1 module into build/doc\n"
+               doc src/com/example/app.anti ${tools})
 elseif(CASE STREQUAL "doc_library")
     # The first run writes the library file. The second names it by a path
     # that is not the one the graph holds.

@@ -644,9 +644,11 @@ static int doc_command(int argc, char **argv)
         }
         listed = sources_of(&found);
         count = found.count;
-        if (root_count == 0) {
-            roots[root_count++] = text_cstr(&src);
-        }
+    }
+    /* A file of the project takes its module path from the source
+       directory, with a list of files as without one. */
+    if (root_count == 0 && (listed != NULL || files_exists(MANIFEST_FILE))) {
+        roots[root_count++] = text_cstr(&src);
     }
     if (!build_dependencies(".", runtime, &graph)) {
         status = 1;
