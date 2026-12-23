@@ -1,8 +1,8 @@
 # Anti syntax overview
 
-Every feature of the language in one place, each with what it does and an example where one helps. The rules are in `docs/decisions.md`, `docs/anti-object-model.md` and `docs/anti-language-additions.md`. This overview follows them and adds nothing. Where a feature is not built yet, its section says so.
+Every feature of the language in one place, each with what it does and an example where one helps. `docs/v2-spec.md` states the rules, and this overview adds none. The [developer's guide](site/developers-guide/index.md) teaches the same features one after the other.
 
-The test `overview_examples` runs every `anti` block of this page through the front end of antic, so an example that stops compiling fails the suite. A block that declares `main` is built and run as well, and the `text` block after it holds what the program prints. A block that opens with `anti refused` shows a program that antic refuses, and its line `//! error:` holds the text of the message the test expects. A block that opens with `anti not-built` shows a feature that is not built yet, and the test passes over it. The last sentence of its section names that feature. A hidden block before an example declares the names the example uses without showing them. The names of `anti.lang` need no import, and a file imports `anti.c` before it names a C type.
+The test `overview_examples` runs every `anti` block of this page through the front end of antic, so an example that stops compiling fails the suite. A block that declares `main` is built and run as well, and the `text` block after it holds what the program prints. A block that opens with `anti refused` shows a program that antic refuses, and its line `//! error:` holds the text of the message the test expects. A hidden block before an example declares the names the example uses without showing them. The names of `anti.lang` need no import, and a file imports `anti.c` before it names a C type.
 
 Contents:
 
@@ -34,13 +34,10 @@ Contents:
 - [Runtime options](#runtime-options)
 - [Tests](#tests)
 - [C interop](#c-interop)
-- [Compile-time targets](#compile-time-targets)
 - [Source locations](#source-locations)
 - [Checks and debugging](#checks-and-debugging)
 - [Processor levels](#processor-levels)
 - [Warnings and safety checks](#warnings-and-safety-checks)
-- [Wire formats](#wire-formats)
-- [Script mode](#script-mode)
 - [Regular expressions](#regular-expressions)
 - [Bytes](#bytes)
 - [Collections](#collections)
@@ -249,12 +246,6 @@ let (lo, hi) = (1, 2);
 let m = Limits.MAX;
 ```
 
-```anti not-built
-let buf: [4096]byte = undefined;
-```
-
-Not built yet: `undefined`.
-
 ## Operators
 
 C precedence, with the differences below. Arithmetic `+ - * / %`, comparison `== != < <= > >=`, logic `&& || !`, bits `& | ^ ~ << >>`, unary `- ! ~`, address `&p` and dereference `*p`. Conversion `x as T`, which does nothing where `x` has the type `T` already, downcast `p as? *T`, which gives a `?*T` and whose `?` stands at `as`. Wrapping `+% -% *%`, which bind as the operator they extend. Coalescing `??` over `none`. Ranges `lo..hi`, half-open. Compound assignment `+=` and the rest, `+%=` among them, on numbers. A compound assignment calls no `operator fn`, as [Operator hooks](#operator-hooks) gives. No `++`, no `?:`.
@@ -383,16 +374,11 @@ f.flush() catch { yield; };
 let (quotient, rest) = (x / n, x % n);
 ```
 
-```anti not-built
-let v = show(compute(x));
-if x < 0 { unreachable; }
-```
-
-`switch` takes an enum, an integer, a `char` or a `str`, and a `bool` or a value of a type parameter is refused. A `switch` on a `char` takes `char` literals as its arms and compares them as integers. `switch` on an enum without `else` must cover every value. `switch` on a `str` is a comparison chain. A `switch` whose every arm and `else` end the path ends the path of its function. An arm ends it with `return`, `fail`, a call that never returns, or a `break` or `continue` of an outer loop. Without an `else` the `switch` is on an enum, where it names every value. A `while true` without a `break` of its own ends the path as well. The `else` of a `let` may end with any of them. `defer` runs at every exit of the block. `return`, `break`, `continue`, `fail` and `try` inside a `defer` are refused, apart from a `break` or a `continue` of a loop inside the same statement. A `yield` inside a `defer` of its handler is refused. `assert` and `show` vanish in release, and a call in the condition of an `assert` is the warning `assert-call`. `unreachable` traps in dev and is undefined in release. Not built yet: `show`, `unreachable` and labels on blocks.
+`switch` takes an enum, an integer, a `char` or a `str`, and a `bool` or a value of a type parameter is refused. A `switch` on a `char` takes `char` literals as its arms and compares them as integers. `switch` on an enum without `else` must cover every value. `switch` on a `str` is a comparison chain. A `switch` whose every arm and `else` end the path ends the path of its function. An arm ends it with `return`, `fail`, a call that never returns, or a `break` or `continue` of an outer loop. Without an `else` the `switch` is on an enum, where it names every value. A `while true` without a `break` of its own ends the path as well. The `else` of a `let` may end with any of them. `defer` runs at every exit of the block. `return`, `break`, `continue`, `fail` and `try` inside a `defer` are refused, apart from a `break` or a `continue` of a loop inside the same statement. A `yield` inside a `defer` of its handler is refused. `assert` vanishes in release, and a call in the condition of an `assert` is the warning `assert-call`.
 
 ## Loops
 
-`while cond do { }` is the one conditional loop. `for` over ranges and slices with an optional binding and a constant step, and over collections and iterators. Labels for `break` and `continue`. Everything else is a `while`.
+`while cond do { }` is the one conditional loop. `for` over ranges and slices with an optional binding and a constant step, and over collections and iterators. Everything else is a `while`.
 
 <!-- overview: context, docs-style:ignore
 ```anti
@@ -411,14 +397,6 @@ for i in 0..10 by -1 { }
 for x in items { }
 for i, x in items { }
 for p in &items { }
-```
-
-```anti not-built
-outer: for a in xs {
-	for b in ys {
-		if a == b { break outer; }
-	}
-}
 ```
 
 `by` takes a constant expression. `by -k` visits the same values as `by k` in reverse order. `by 0` is a compile error, the Heederik guardrail.
@@ -479,11 +457,9 @@ for p in people.refs() {
 }
 ```
 
-Not built yet: labels.
-
 ## Functions
 
-`fn name(params) -> R { }`. `return;` in a function without a result. `-> never` for a function that ends the program on every path. Default parameter values and named arguments. Function values. `c.area` without a call is refused, since a function of a value is no function value. `extern fn` declares a C function, takes `...` for a variadic one, and refuses `may fail` and `export`, see [C interop](#c-interop).
+`fn name(params) -> R { }`. `return;` in a function without a result. `-> never` for a function that ends the program on every path. Default parameter values. Function values. `c.area` without a call is refused, since a function of a value is no function value. `extern fn` declares a C function, takes `...` for a variadic one, and refuses `may fail` and `export`, see [C interop](#c-interop).
 
 <!-- overview: context, docs-style:ignore
 ```anti
@@ -505,10 +481,6 @@ let h = fs.open("x", fs.Mode.Write) catch fatal;
 let k = scaled(4);
 let f = add;
 let a = c.area();
-```
-
-```anti not-built
-let h = fs.open("x", mode: fs.Mode.Write) catch fatal;
 ```
 
 Positional arguments first, named ones after in any order. No overloading by signature.
@@ -536,8 +508,6 @@ fn scaled(n: int, by: int = 2) -> int { return n * by; }
 let f = scaled;
 let k = f(4);
 ```
-
-Not built yet: named arguments.
 
 ## Anonymous functions and closures
 
@@ -976,8 +946,6 @@ fn total<T: add>(chunk: []T, zero: T) -> T
 }
 ```
 
-Not built yet: the cache of copies in a dev build.
-
 ## Ownership
 
 `own` on a pointer or slice field of a class says that the object owns the memory. The teardown, `destruct` and `serialize` follow it. `own` anywhere else is refused: "`own` stands on a field of a class". Inline class fields belong to the object by definition. The compiler writes one teardown for every class, which `delete` and the end of the block of a `let` run. It runs `destruct`, deletes each `own` field, tears down each inline class field, in reverse order of declaration, and ends with the base. An `own` slice of class values tears its elements down last to first, as a local array does. Every element of `alloc [n]T` of a class is built, with `construct` when the class has one without parameters. `delete` and the teardown trap on a zero table with the class name in every mode, and `as?` and a dispatch do in dev mode.
@@ -1161,8 +1129,6 @@ let b = text.Builder { };
 let back = Object.deserialize(b.text());
 delete(back);
 ```
-
-Not built yet: `type_of(T)`, the descriptor of any type.
 
 ## Operator hooks
 
@@ -1377,26 +1343,7 @@ link linux "X11";
 
 `extern fn` declares a C function. Every pointer of one is `?*T`, `...` declares a variadic one, whose arguments are integers of 32 or 64 bits, `c.long` and `c.ulong` among them, `f64` or pointers, and `may fail` and `export` are refused on it. Its signature takes C types alone: a `str`, a slice, a tuple, an optional value and an `own` parameter are refused, and a `char` passes as a 32-bit integer. One C function has one signature in a program, and a second `extern fn` of its name with another one is refused. `export` on `fn`, `struct`, `union`, `enum` and `const` implies `pub` and puts the item into the C header, a function under its unmangled name and an enum as a C enum. The signature of an `export fn` and the fields of an `export struct` or `export union` use sized integers, `int`, `f32`, `f64`, `bool`, the C types, pointers to such types, exported structs and unions, and function pointers of such signatures. `char`, `str`, slices, arrays by value and non-exported structs are refused, and a field may be a fixed array of an allowed type. An `export const` has a numeric type, `bool` or `str`. An exported name that `<stdbool.h>`, `<stddef.h>` or `<stdint.h>` defines, as `SIZE_MAX`, is refused. Every `pub` function of an exported struct or enum is in the header as `<Type>_<fn>`. `export` before a class, an interface, a generic, a function of a class body and an `operator fn` is refused. `link framework "Name";` links a macOS program against a framework of Apple's SDK, and `link linux "Name";` a Linux program against a library of the glibc sysroot. A Linux program that reaches a `link linux` line links dynamically against glibc 2.35, and every other one statically against musl.
 
-`anti bind raylib_api.json` and `anti bind --clang header.h` generate bindings. `anti build --lib static|shared` builds a library with a header. A name of the header that C or C++ reserves gets a trailing `_`, and an `export fn` with such a name is refused. A tuple of the header writes the length before each user type name, `anti_tuple_int_7my_type`. `embed("file")` puts a file's bytes in the binary. Not built yet: `embed`.
-
-## Compile-time targets
-
-`target.os`, `target.cpu` and `target.mode` are constants. A `switch` on them is allowed at module level and must cover every value or carry `else`. The back end keeps one arm.
-
-```anti not-built
-import anti.c;
-
-switch target.os {
-	Os.Windows => {
-		extern fn GetTickCount64() -> u64;
-	},
-	else => {
-		extern fn clock_gettime(id: c.int, ts: *Timespec) -> c.int;
-	},
-}
-```
-
-`anti check --targets all` runs the front end of every source once per target. Not built yet: `target.os`, `target.cpu` and `target.mode`, and the `switch` on one of them.
+`anti bind raylib_api.json` and `anti bind --clang header.h` generate bindings. `anti build --lib static|shared` builds a library with a header. A name of the header that C or C++ reserves gets a trailing `_`, and an `export fn` with such a name is refused. A tuple of the header writes the length before each user type name, `anti_tuple_int_7my_type`.
 
 ## Source locations
 
@@ -1413,7 +1360,7 @@ The value is constant data. `here` in an ordinary expression gives the position 
 
 ## Checks and debugging
 
-In dev mode every array, slice and `str` index is bounds-checked, signed arithmetic traps on overflow, the least value divided by minus one and unary `-` of it among it, a narrowing `as` checks its range, a float converted to an integer is checked against the range of the type, a value stored into a bitfield is checked against its width, a conversion to `char` or to an enum checks the value, division and shifts are checked, `assert` and `show` are active, `-g` writes line information. In release none of it is emitted, and every target gives the result of ARM64: a division or a remainder by zero gives 0, the least value divided by minus one gives itself, a shift takes its count modulo the width, and a float out of the range of its integer type saturates, with 0 for NaN. Where the operands are constants, the checker refuses what a dev build would stop, in every mode: a signed `+`, `-`, `*` or unary `-` out of range, a division by zero or of the least value by minus one, a shift count below zero or at or above the width, an `as` to an integer type that cannot hold the value, an `as` to `char` of a value that is no Unicode scalar value, a constant index below zero on a fixed array, and a constant that does not fit the width of the bitfield it is stored into. No option of antic changes which checks a mode has.
+In dev mode every array, slice and `str` index is bounds-checked, signed arithmetic traps on overflow, the least value divided by minus one and unary `-` of it among it, a narrowing `as` checks its range, a float converted to an integer is checked against the range of the type, a value stored into a bitfield is checked against its width, a conversion to `char` or to an enum checks the value, division and shifts are checked, `assert` is active, and `-g` writes line information. In release none of it is emitted, and every target gives the result of ARM64: a division or a remainder by zero gives 0, the least value divided by minus one gives itself, a shift takes its count modulo the width, and a float out of the range of its integer type saturates, with 0 for NaN. Where the operands are constants, the checker refuses what a dev build would stop, in every mode: a signed `+`, `-`, `*` or unary `-` out of range, a division by zero or of the least value by minus one, a shift count below zero or at or above the width, an `as` to an integer type that cannot hold the value, an `as` to `char` of a value that is no Unicode scalar value, a constant index below zero on a fixed array, and a constant that does not fit the width of the bitfield it is stored into. No option of antic changes which checks a mode has.
 
 ```anti refused
 //! error: `100 + 100` does not fit `i8`
@@ -1424,7 +1371,7 @@ let x: i8 = 100 + 100;
 
 The memory checks, which `anti run` and `anti test` build with in dev mode and which `antic` and `anti build` add with `--memory-checks`, make a build find a use after free, a double free and a read or write outside a heap block while the program runs, and report the leaks at exit with where each block was allocated. The back end emits the checks of AddressSanitizer around every load and store, and the build links the runtime of AddressSanitizer from the runtime archive. `--no-memory-checks` turns them off in `anti run` and `anti test`, since the program runs slower with them. A release build of `anti` has none, and `--release` with `--memory-checks` is refused. windows-arm64 has no such runtime, and antic refuses the option there. `anti run` and `anti test` put the report through Anti's own symbolizer, so every frame reads as a name, a file and a line, and the leak report leaves out what the runtime keeps from start to exit on purpose. A pointer into a collection kept across a change of its size is a use after free, and the checks find it.
 
-Not built yet: the variables of `-g`, the symbols archive of a shared library, the names of a Windows frame in `resolve` and the leak report on windows-x86_64. `anti build` writes the archive for a program alone, `resolve` reads no PDB and leaves a Windows frame raw, and the runtime of AddressSanitizer for windows-x86_64 has no leak check.
+`anti build` writes the archive for a program alone. `resolve` leaves the frames of a Windows program raw. The memory checks of windows-x86_64 report no leaks.
 
 ## Processor levels
 
@@ -1479,51 +1426,6 @@ Every warning and every safety check has a stable name at the end of its message
 | Safety check | Meaning |
 |---|---|
 | `escaping-local` | A reference to a local or a parameter would outlive it, or a function would store a parameter it does not mark `keep`. |
-
-## Wire formats
-
-A description of bytes in a `.fmt` file, from which `anti format` generates a parser, a writer and the classes. Not part of the language.
-
-```text
-format Packet endian big
-{
-	magic: str : 4 = "ANTI",
-	length: u16,
-	flags: u8
-	{
-		compressed: bit 0,
-		_: bits 1..8,
-	},
-	body: length bytes Body
-	{
-		name: str until 0x00,
-	},
-}
-```
-
-```anti not-built
-let p = alloc Packet(data) catch fatal;
-let name = p.body.name;
-```
-
-Not built yet.
-
-## Script mode
-
-A file with `#!/usr/bin/env anti` runs directly. `anti file.anti` compiles into a cache keyed by digest and runs.
-
-```anti not-built
-#!/usr/bin/env anti
-import anti.io;
-
-fn main(args: []str) -> int
-{
-	for a in args { io.println(a); }
-	return 0;
-}
-```
-
-Not built yet.
 
 ## Regular expressions
 
@@ -1584,11 +1486,7 @@ v.patch(re"version: \d+\.\d+\.(\d+)", b"2");
 let s = text.from_bytes(v) catch fatal;
 ```
 
-```anti not-built
-data.patch(x"80 10 20 30", x"FF", at: 2);
-```
-
-`text.to_bytes(s)` views the bytes of a `str`, so the bytes to patch come from `text.copy`. `text.from_bytes(data)` views bytes as a `str` and fails when they are no UTF-8. A match of bytes is a `ByteMatch`, and its fields are slices of the searched bytes. `replace` returns new bytes, and `patch` never changes the length, so a `with` that does not fit its span is a compile error or a `LengthMismatch` failure by the origin of its operands. `patch` takes a byte sequence or a pattern, then `into`, `at` and `limit` by position, `data.patch(x"80 10 20 30", x"FF", 0, 2)`, until named arguments are built. `str` has no `patch`. Not built yet: `at: 2` and the other named arguments of `patch`.
+`text.to_bytes(s)` views the bytes of a `str`, so the bytes to patch come from `text.copy`. `text.from_bytes(data)` views bytes as a `str` and fails when they are no UTF-8. A match of bytes is a `ByteMatch`, and its fields are slices of the searched bytes. `replace` returns new bytes, and `patch` never changes the length, so a `with` that does not fit its span is a compile error or a `LengthMismatch` failure by the origin of its operands. `patch` takes a byte sequence or a pattern, then `into`, `at` and `limit` by position, `data.patch(x"80 10 20 30", x"FF", 0, 2)`. `str` has no `patch`.
 
 ## Collections
 
@@ -1637,8 +1535,6 @@ let known = seen.has("Ann");
 
 A collection is a class without `eq` and without `hash`, so `==` on two of them is their identity.
 
-Not built yet: `delete_all` and `deserialize` of a collection.
-
 ## Standard library
 
 The modules under `anti.` ship with the compiler, and a program imports them without `-I`. `anti.lang` is the root and imports nothing.
@@ -1660,32 +1556,9 @@ f.flush() catch fatal;
 f.close();
 ```
 
-The 18 modules, with their public items and the functions among them that may fail:
+[The standard library](site/standard-library/index.md) lists every module with its functions. Every function of `anti.math` gives the same bits on every target.
 
-| Module | Public items | May fail |
-|---|---|---|
-| `anti.lang` | `Sink`, `Text` with `to_text`, `Format` with `write`, `Error`, `SourceLocation`, `StackTrace`, `RawFrame`, `Frame`, `Changes`, `Watch`, `Handle`, `HandleKind`, `hash_seed`, `seeded`, and the names the compiler declares, see [Types](#types) | |
-| `anti.io` | `print`, `println`, `eprint`, `eprintln`, `out`, `err`, `read_line`, `read_all`, `exit` | `read_line`, `read_all` |
-| `anti.text` | `Builder` with `add`, `write`, `text`, `len` and `clear`, `format`, `copy`, `to_c`, `from_c`, `from_bytes`, `to_bytes`, `equal`, `find`, `split`, `trim`, `starts_with`, `ends_with`, `join`, `lower`, `upper`, `chars`, `parse_int`, `parse_float` | `from_bytes`, `parse_int`, `parse_float` |
-| `anti.license` | `text` | |
-| `anti.error` | `on_fatal`, `check` | |
-| `anti.time` | `Duration` with `nanoseconds`, `milliseconds`, `seconds`, `between`, `as_milliseconds`, `as_seconds` and `add`, `now`, `wall`, `sleep` | |
-| `anti.os` | `args`, `env`, `program_dir`, `user_config_dir`, `user_data_dir`, `user_cache_dir`, `SystemError` with `from_errno` | the three directories |
-| `anti.fs` | `Mode` with `Read`, `Write` and `Append`, `File` with `read`, `write`, `flush`, `size` and `close`, `open` with `Mode.Read` as its default, `list`, `remove`, `rename`, `read_file`, `write_file` | every function but `File.write` and `File.close` |
-| `anti.random` | `Random` | |
-| `anti.collection` | `List<T>`, `sort`, `sort_by`, `Map<K, V>`, `Set<T>`, and the walks `ListWalk<T>`, `ListRefs<T>`, `MapWalk<K, V>`, `MapKeys<K, V>`, `MapValues<K, V>` and `SetWalk<T>` | |
-| `anti.args` | `Parser`, `UNKNOWN_OPTION`, `MISSING_VALUE`, `FLAG_WITH_VALUE` | `Parser.parse` |
-| `anti.json` | `write`, `write_text`, `write_int`, `write_bool`, `member`, `unquote` | `unquote` |
-| `anti.raylib` | every function, struct, enum and constant of `raylib.h`, `rlgl.h`, `raymath.h` and `rcamera.h` of raylib 6.0, one module in which raymath and rcamera take the types of raylib, which `anti bind --clang` writes during the build. A program that imports it links raylib, miniaudio and the system libraries of raylib with no option | |
-| `anti.math` | `sin`, `cos`, `tan`, `asin`, `acos`, `atan`, `atan2`, `sinh`, `cosh`, `tanh`, `sqrt`, `cbrt`, `pow`, `exp`, `exp2`, `log`, `log2`, `log10`, `hypot`, `floor`, `ceil`, `round`, `trunc`, `fmod`, `abs`, `min`, `max`, `copysign`, `is_nan`, `is_inf`, `clamp`, `lerp`, `normalize`, `remap`, `wrap`, `PI`, `TAU`, `E`, `DEG2RAD`, `RAD2DEG`, `PI_F64`, `TAU_F64`, `E_F64`, `DEG2RAD_F64`, `RAD2DEG_F64` | |
-| `anti.mem` | `Arena` with `copy`, `slice` | |
-| `anti.graphics` | `open`, `Window`, `Frames`, `Canvas`, `Texture`, `Font`, `recorded`, `count`, `Call`, `Shape`, `Vec2`, `xy`, `Rect`, `Color`, `hex`, `hsv`, the named colours of raylib, `Key`, `Mouse`, `Pad`, `NoDisplay`, `NotMainThread` | `open`, `Window.start`, `Texture.load`, `Font.load` |
-| `anti.audio` | `load`, `tone`, `Sound`, `music`, `Music`, `update`, `recorded`, `Play` | `load`, `music` |
-| `anti.regex` | `Error`, `BadPattern`, `TooExpensive`, `MissingGroup`, `LengthMismatch`, `compile`, `compile_bytes`, `Cursor`, `Matches`, `Pieces`, `ByteMatches`, `BytePieces`, and the functions behind the methods of `str` and `[]byte` | `compile`, `compile_bytes`, and a method with a compiled pattern |
-
-`anti.math` gives the functions of the C library, the scalar helpers of raymath and the constants `PI`, `TAU`, `E`, `DEG2RAD` and `RAD2DEG` in `f32`, with `PI_F64` and the four others of its kind in `f64`. Each function has one generic name over the constraint `Float` of `anti.lang`, which `f32` and `f64` meet, so `math.sin(a)` takes the type of `a`. A domain error gives NaN, and no function fails. Every function gives the result of the libm of musl, which the runtime carries for all six targets, so every target gives the same bits. A program that links it names musl in its notice. Every target gives one NaN, with the same bits on all six. Every place where a program can see the bits of a float, memory, a union, C, `hash` and `copysign`, gets the canonical NaN `0x7fc00000` or `0x7ff8000000000000`. A call through a function value of two words takes it where the context is `none`, since a closure, whose context is not, never reaches C.
-
-`anti.graphics` draws in units of the largest square that fits the window, over raylib, with no raylib type in a `pub` signature. `graphics.open` opens the window, `for f in w.frames()` draws one frame per turn and closes the window at its end, `w.close()` closes it after a `break`, and `f.move`, `f.turn` and `f.scale` give a canvas of its own. `f.text` takes an `f"..."` or a `str`. A window, a texture and a font are handles. Under `anti test` a window opens over a recorder and not on the screen, `graphics.recorded()` gives the calls of its one frame, and `graphics.count(shape)` counts one kind. A frame allocates nothing, and `open` refuses any thread but the main one. `graphics.Window { width, height }` asks for the size of the window in screen points, and `w.monitor_width()`, `w.monitor_height()`, `w.screen_width()` and `w.screen_height()` give the sizes of the monitor and of the window in points, the monitor before the window opens as well. A flag of the window changed after such a query makes `w.start(title)` fail with a text that names the field.
+`anti.graphics` draws in units of the largest square that fits the window. `for f in w.frames()` draws one frame per turn, and `f.move`, `f.turn` and `f.scale` give a canvas of its own. Under `anti test` a window opens over a recorder and not on the screen, and `graphics.recorded()` gives the calls of its one frame.
 
 ```anti
 import anti.graphics.{LIME, PINK, xy};
@@ -1699,7 +1572,7 @@ for f in w.frames() {
 }
 ```
 
-`anti.audio` plays sound over raylib. `audio.load` reads a sound, `audio.tone` makes one from a sine wave, and `audio.music` streams a file. The loop of `w.frames()` fills the music, and a program without a window calls `audio.update()`. The device opens at the first sound, and without one every sound is silent. A sound and music are handles. Under `anti test` nothing is heard, and `audio.recorded()` gives the plays of the test.
+`anti.audio` plays sounds, tones and music. The loop of `w.frames()` fills the music, and a program without a window calls `audio.update()`. Under `anti test` nothing is heard, and `audio.recorded()` gives the plays of the test.
 
 ```anti
 import anti.audio;
@@ -1714,26 +1587,9 @@ while song.playing() do {
 }
 ```
 
-Not built yet: the modules over the other native libraries of the runtime archive, `anti.net` and `anti.miniaudio`, the interfaces for services with `anti.db` over SQLite, and `anti.binary`, which the code of a wire format uses.
-
 ## Tools
 
-The `anti` tool has twelve commands.
-
-| Command | What it does |
-|---|---|
-| `anti new <name>` | Writes a starter project: `anti.toml`, `src/` with one module and `test/`. |
-| `anti build` | Reads `anti.toml`, resolves the dependencies into `anti.lock`, fetches every library file and compiles the project. Dev mode writes one object per module, cached by digest, with `-g` on. A build whose inputs did not change links nothing. `--release` compiles the whole program in one call and writes the symbols archive beside it. `--target`, `--cpu`, `--offline`, `--strip-docs`, `--lto`, `--memory-checks` and `--lib static\|shared`. It writes `NOTICE.txt` beside a program. An empty `anti.toml` is a manifest, and the program takes its name from `program` of `[package]`, from the last segment of `name` or from the project directory. |
-| `anti run` | Builds for the host and runs what it wrote, with the options of `build` that apply to the host. A dev build has the memory checks, and `--no-memory-checks` leaves them out. |
-| `anti sdk export` | Packs the stubs and the version of Apple's SDK into `apple-sdk-<version>.tar.xz`, on a Mac. |
-| `anti sdk import <bundle>` | Unpacks that bundle into the sysroot of Anti on any host, for a program that names a framework. |
-| `anti test` | Compiles each module with `--tests`, writes the runner, links it and runs it, in dev mode with the memory checks. `--release` and `--no-memory-checks`. In a project without `-I` it writes or reuses the library files of the modules of the project first, of the release build with `--release`, and without a file it tests every module of `src/` that declares a test. A dev run links the objects of `anti build`, and a second run whose inputs did not change compiles nothing. |
-| `anti check` | The front end on every source, with every warning as an error, and then the formatting. The first step that fails ends the run. `--targets all` runs the front end once per target. |
-| `anti doc` | One page per module and an index from the library files, as HTML or with `--markdown`. |
-| `anti fmt` | Writes the canonical form of each file, and `--check` reports a file that differs. |
-| `anti bind` | `anti bind <api.json>` and `anti bind --clang <header>...` write a binding module. |
-| `anti symbols` | `inventory`, `check` and `resolve` over the symbols archives of a deployment, see [Checks and debugging](#checks-and-debugging). |
-| `anti license` | Prints the licence texts of the package. `--project` and `--project --notice` print those of a project, `--from <binary>` reads a binary and `--from-archive <library>` a library. |
+`anti` builds, runs, tests, checks, formats and documents a project. [The build tool](site/build-tool/index.md) lists its commands and the keys of `anti.toml`.
 
 The options of `antic` that this page names, and the ones that decide how a program is built:
 
@@ -1764,7 +1620,7 @@ The options of `antic` that this page names, and the ones that decide how a prog
 
 ## Reserved words
 
-Keywords, 41 words: `abstract alloc as assert break catch class concrete const continue defer delete do else enum export extern fail false fn for if implements import in inherits interface let none pub return self size_of struct switch tests true try union while yield`. Two more words stay reserved until the forms that take them leave the language: `here is`. `null` is refused with a message that names `none`, and `++`, `--` and `?:` with the form to write.
+Keywords, 41 words: `abstract alloc as assert break catch class concrete const continue defer delete do else enum export extern fail false fn for if implements import in inherits interface let none pub return self size_of struct switch tests true try union while yield`. `here` and `is` are reserved as well. `null` is refused with a message that names `none`, and `++`, `--` and `?:` with the form to write.
 
 Contextual words, each a word only where it stands: `align` after a struct or union name, `allow` before a statement or item, `by` in a `for` range, `fatal` after `catch`, `framework` after `link`, `keep` before a parameter, `link` at module level, `may` before `fail` after a signature, `never` after `->`, `operator` before `fn` in a body, `own` before a field, `packed` before `struct` or `union`, `super` after `self.`, and `worker` before `fn`. Elsewhere each is an identifier. A class holds its base as `super`, so no member of a class takes that name. `union` names a function of a class after `fn` and a member after `.`.
 
@@ -1774,4 +1630,3 @@ Tokens beside the operators of C: `=> -> .. ... ?* ??`, `as?`, the wrapping form
 
 String prefixes: `r b br f rf x re`. `fr"` is refused with a message that names `rf"`.
 
-Not built yet: `show`, `unreachable`, `undefined` and `embed`, which the lexer reads as names.
