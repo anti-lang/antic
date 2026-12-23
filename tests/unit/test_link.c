@@ -536,15 +536,30 @@ static void libraries(void)
               "/rt/lib/macos-arm64/armv8.5/anti_rt_license_stub.o "
               "/rt/lib/macos-arm64/armv8.5/libanti_rt.a");
     text_free(&line);
+    /* The checked files of --memory-checks stand before the glue, since
+       patterns.c is one of them. [B-7] */
+    link_line(&line, TARGET_MACOS_ARM64, "libgeo.a", "/rt", CPU_ARMV8_5, true,
+              true);
+    CHECK_STR(text_cstr(&line),
+              "cc main.c libgeo.a "
+              "/rt/lib/macos-arm64/armv8.5/anti_rt_object_checks.o "
+              "/rt/lib/macos-arm64/armv8.5/libanti_rt_checks.a "
+              "/rt/lib/macos-arm64/libanti_rt_regex.a "
+              "/rt/lib/macos-arm64/libpcre2-8.a "
+              "/rt/lib/macos-arm64/armv8.5/anti_rt_license_stub.o "
+              "/rt/lib/macos-arm64/armv8.5/libanti_rt.a "
+              "/rt/lib/macos-arm64/libclang_rt.asan_osx_dynamic.dylib "
+              "-Wl,-rpath,/rt/lib/macos-arm64");
+    text_free(&line);
     /* A library of --memory-checks names the checked object before the
        runtime library and AddressSanitizer after it. */
     link_line(&line, TARGET_MACOS_ARM64, "libgeo.a", "/rt", CPU_ARMV8_5, false,
               true);
     CHECK_STR(text_cstr(&line),
               "cc main.c libgeo.a "
-              "/rt/lib/macos-arm64/armv8.5/anti_rt_license_stub.o "
               "/rt/lib/macos-arm64/armv8.5/anti_rt_object_checks.o "
               "/rt/lib/macos-arm64/armv8.5/libanti_rt_checks.a "
+              "/rt/lib/macos-arm64/armv8.5/anti_rt_license_stub.o "
               "/rt/lib/macos-arm64/armv8.5/libanti_rt.a "
               "/rt/lib/macos-arm64/libclang_rt.asan_osx_dynamic.dylib "
               "-Wl,-rpath,/rt/lib/macos-arm64");
@@ -553,9 +568,9 @@ static void libraries(void)
               true);
     CHECK_STR(text_cstr(&line),
               "cc main.c libgeo.a "
-              "/rt/lib/linux-x86_64-glibc/v3/anti_rt_license_stub.o "
               "/rt/lib/linux-x86_64-glibc/v3/anti_rt_object_checks.o "
               "/rt/lib/linux-x86_64-glibc/v3/libanti_rt_checks.a "
+              "/rt/lib/linux-x86_64-glibc/v3/anti_rt_license_stub.o "
               "/rt/lib/linux-x86_64-glibc/v3/libanti_rt.a "
               "-Wl,--whole-archive "
               "/rt/lib/linux-x86_64-glibc/libclang_rt.asan_static.a "
@@ -569,9 +584,9 @@ static void libraries(void)
     link_line(&line, TARGET_WINDOWS_X86_64, "geo.lib", "C:/rt", CPU_V3, false,
               true);
     CHECK_STR(text_cstr(&line),
-              "geo.lib C:/rt/lib/windows-x86_64/v3/anti_rt_license_stub.obj "
-              "C:/rt/lib/windows-x86_64/v3/anti_rt_object_checks.obj "
+              "geo.lib C:/rt/lib/windows-x86_64/v3/anti_rt_object_checks.obj "
               "C:/rt/lib/windows-x86_64/v3/anti_rt_checks.lib "
+              "C:/rt/lib/windows-x86_64/v3/anti_rt_license_stub.obj "
               "C:/rt/lib/windows-x86_64/v3/anti_rt.lib "
               "C:/rt/lib/windows-x86_64/clang_rt.asan_dynamic.lib "
               "C:/rt/lib/windows-x86_64/"
@@ -739,8 +754,8 @@ static void memory_checks_links(void)
     links(TARGET_MACOS_ARM64, &in,
           "/rt/bin/ld64.lld -S -arch arm64 -platform_version macos 11.0 26.5 "
           "-syslibroot /rt/sysroot/t -o prog -dead_strip --icf=safe prog.o "
-          "shapes.o /rt/lib/macos-arm64/armv8.5/anti_rt_object_checks.o "
-          "/rt/lib/macos-arm64/armv8.5/libanti_rt_checks.a "
+          "/rt/lib/macos-arm64/armv8.5/anti_rt_object_checks.o "
+          "/rt/lib/macos-arm64/armv8.5/libanti_rt_checks.a shapes.o "
           "/rt/lib/macos-arm64/armv8.5/libanti_rt.a "
           "/rt/lib/macos-arm64/libclang_rt.asan_osx_dynamic.dylib -rpath "
           "/abs/rt/lib/macos-arm64 -lSystem");
@@ -755,9 +770,8 @@ static void memory_checks_links(void)
           "--no-whole-archive --whole-archive "
           "/rt/lib/linux-x86_64-glibc/libclang_rt.asan.a --no-whole-archive "
           "--dynamic-list=/rt/lib/linux-x86_64-glibc/libclang_rt.asan.a.syms "
-          "prog.o shapes.o "
-          "/rt/lib/linux-x86_64-glibc/v3/anti_rt_object_checks.o "
-          "/rt/lib/linux-x86_64-glibc/v3/libanti_rt_checks.a "
+          "prog.o /rt/lib/linux-x86_64-glibc/v3/anti_rt_object_checks.o "
+          "/rt/lib/linux-x86_64-glibc/v3/libanti_rt_checks.a shapes.o "
           "/rt/lib/linux-x86_64-glibc/v3/libanti_rt.a "
           "-L/rt/sysroot/t/usr/lib/x86_64-linux-gnu "
           "-L/rt/sysroot/t/lib/x86_64-linux-gnu "

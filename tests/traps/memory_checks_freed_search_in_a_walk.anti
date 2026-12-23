@@ -1,0 +1,15 @@
+//! `--memory-checks` finds a `str` that is deleted in a walk of its matches,
+//! where the next search reads it. [B-7] [R-4]
+
+import anti.io;
+import anti.text;
+
+fn main() -> int
+{
+	let s = text.copy("7 and 8 and 9");
+	for m in re"\d".find_all(s) {
+		io.println(m.text);
+		delete(s);
+	}
+	return 0;
+}

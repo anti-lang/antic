@@ -1,0 +1,15 @@
+//! `--memory-checks` finds a deleted `str` that `regex.compile` reads. [B-7]
+//! [R-7]
+
+import anti.io;
+import anti.regex;
+import anti.text;
+
+fn main() -> int
+{
+	let s = text.copy("(");
+	delete(s);
+	let r = regex.compile(s) catch { return 2; };
+	delete(r);
+	return 0;
+}

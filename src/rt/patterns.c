@@ -19,6 +19,36 @@
 #define PCRE2_STATIC
 #include <pcre2.h>
 
+/* DESIGN: PCRE2 is built once for every program, without a check of
+   AddressSanitizer. A program of --memory-checks links this file a second
+   time, compiled with the checks, from anti_rt_checks beside the runtime.
+   There reads reports length bytes at at that a program deleted, before PCRE2
+   reads them, by B-7 of docs/v2-spec.md. The call is the one antic writes
+   before a load, see src/antic/memcheck.h. In every other build reads is
+   empty and leaves no instruction. */
+#if defined(__has_feature)
+#if __has_feature(address_sanitizer)
+#define CHECKED 1
+#endif
+#endif
+#ifdef CHECKED
+void __asan_loadN(uintptr_t address, uintptr_t size);
+
+static inline __attribute__((always_inline)) void reads(const void *at,
+                                                        int64_t length)
+{
+    if (length > 0) {
+        __asan_loadN((uintptr_t)at, (uintptr_t)length);
+    }
+}
+#else
+static inline void reads(const void *at, int64_t length)
+{
+    (void)at;
+    (void)length;
+}
+#endif
+
 /* DESIGN: a pattern compiles for valid text, and a second time for text with
    bad UTF-8 when the first such text comes, by R-2 of docs/v2-spec.md. The
    second form has PCRE2_MATCH_INVALID_UTF, with which a bad byte matches
@@ -46,9 +76,12 @@ struct pattern {
 
 static pcre2_code *lenient_of(struct pattern *p)
 {
-    int64_t found = anti_rt_atomic_load(&p->lenient, sizeof p->lenient);
+    int64_t found;
     pcre2_code *made;
 
+    /* The atomic load carries no check of its own. */
+    reads(p, (int64_t)sizeof *p);
+    found = anti_rt_atomic_load(&p->lenient, sizeof p->lenient);
     if (found != 0) {
         return (pcre2_code *)(uintptr_t)found;
     }
@@ -87,9 +120,11 @@ static const pcre2_code *code_of(const void *pattern)
 void *anti_rt_regex_make(const unsigned char *bytes, int64_t length,
                          int32_t *code, int64_t *offset)
 {
-    pcre2_code *compiled = anti_rt_regex_compile(bytes, length, code, offset);
+    pcre2_code *compiled;
     struct pattern *p;
 
+    reads(bytes, length);
+    compiled = anti_rt_regex_compile(bytes, length, code, offset);
     if (compiled == NULL) {
         return NULL;
     }
@@ -281,6 +316,23 @@ static struct anti_text slice(const struct anti_text *s, int64_t from,
     return t;
 }
 
+/* Report a deleted text before a search with options reads it. The first
+   search of a walk checks the text as UTF-8 and so reads all of it. A later
+   one starts at the match before and may read to the end, and back to the start
+   for a lookbehind. DESIGN: a text stands in one block, which goes back as a
+   whole, so its two ends tell whether it was deleted since the first search. A
+   check of every byte at each search would cost a walk the square of the
+   length. */
+static void reads_subject(const struct anti_text *s, int64_t options)
+{
+    if ((options & PCRE2_NO_UTF_CHECK) == 0) {
+        reads(s->ptr, s->len);
+    } else if (s->len > 0) {
+        reads(s->ptr, 1);
+        reads(s->ptr + s->len - 1, 1);
+    }
+}
+
 /* DESIGN: a walk runs from the start of the text to its end, as PCRE2's
    demonstration program does. After an empty match the next search asks
    for a match at the same place that is not empty. Without one it steps a
@@ -303,6 +355,7 @@ static int32_t advance(struct anti_matches *it, struct anti_match *out,
         if (it->at > length) {
             return NONE;
         }
+        reads_subject(&it->subject, it->options);
         rc = pcre2_match(form_of(it->pattern, it->options), s,
                          (PCRE2_SIZE)length,
                          (PCRE2_SIZE)it->at, (uint32_t)it->options, md, NULL);
@@ -413,10 +466,12 @@ static int64_t named_group(const void *pattern, const PCRE2_SIZE *ov,
 static pcre2_match_data *search_again(const struct anti_match *m)
 {
     pcre2_match_data *md = match_data(m->pattern, 1);
-    int rc = pcre2_match(form_of(m->pattern, m->options), m->subject.ptr,
-                         (PCRE2_SIZE)m->subject.len, (PCRE2_SIZE)m->from,
-                         (uint32_t)m->options, md, NULL);
+    int rc;
 
+    reads_subject(&m->subject, m->options);
+    rc = pcre2_match(form_of(m->pattern, m->options), m->subject.ptr,
+                     (PCRE2_SIZE)m->subject.len, (PCRE2_SIZE)m->from,
+                     (uint32_t)m->options, md, NULL);
     if (rc < 0) {
         search_failed(rc);
         anti_rt_fail_abort("anti: a search of a pattern found its match "
@@ -498,6 +553,7 @@ static void expand(const struct anti_sink *out, const struct anti_match *m,
     int64_t offset = 0;
     int64_t number;
 
+    reads(template->ptr, template->len);
     while (anti_rt_regex_piece(template->ptr, template->len, &offset,
                                &piece)) {
         const unsigned char *bytes = template->ptr + piece.start;

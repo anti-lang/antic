@@ -1,0 +1,12 @@
+//! `--memory-checks` finds a deleted `str` that `replace` reads. [B-7] [R-4]
+
+import anti.io;
+import anti.text;
+
+fn main() -> int
+{
+	let s = text.copy("7 and 8");
+	delete(s);
+	re"\d".replace(io.out(), s, "n");
+	return 0;
+}

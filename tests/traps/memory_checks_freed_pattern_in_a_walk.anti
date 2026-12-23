@@ -1,0 +1,19 @@
+//! `--memory-checks` finds a pattern that is deleted in a walk of its matches.
+//! The text holds a byte that is no UTF-8, so the walk takes the second form
+//! of the pattern. [B-7] [R-4]
+
+import anti.io;
+import anti.regex;
+import anti.text;
+
+fn main() -> int
+{
+	let bytes = [97 as byte, 255 as byte, 97 as byte, 0 as byte];
+	let s = text.from_c(&bytes[0]);
+	let r = regex.compile("a") catch fatal;
+	for m in r.find_all(s) {
+		io.println(m.text);
+		delete(r);
+	}
+	return 0;
+}

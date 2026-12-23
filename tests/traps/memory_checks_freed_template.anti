@@ -1,0 +1,12 @@
+//! `--memory-checks` finds a deleted template of `replace`. [B-7] [R-4]
+
+import anti.io;
+import anti.text;
+
+fn main() -> int
+{
+	let template = text.copy("$0$0");
+	delete(template);
+	re"\d".replace(io.out(), "7 and 8", template);
+	return 0;
+}

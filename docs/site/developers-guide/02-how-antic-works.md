@@ -519,7 +519,7 @@ antic reads one directory beside its own executable. That directory is the runti
 |---|---|
 | `bin/` | `opt`, `llc`, `lld`, `ld.lld`, `ld64.lld`, `lld-link`, `llvm-ar`, `llvm-objcopy`, `llvm-objdump`, `llvm-profdata`, `llvm-readobj`, `llvm-strip`, `dsymutil` and `llvm-version` |
 | `std/` | the standard library, one `.antl` per module |
-| `lib/<target>/<level>/` | `libanti_rt.a`, the runtime as objects, and `bitcode/full/` with the runtime as bitcode. `anti_rt_object_checks.o` is the part of it that reads objects, with the checks of `--memory-checks`, and `libanti_rt_checks.a` the files that read text and JSON with the same checks |
+| `lib/<target>/<level>/` | `libanti_rt.a`, the runtime as objects, and `bitcode/full/` with the runtime as bitcode. `anti_rt_object_checks.o` is the part of it that reads objects, with the checks of `--memory-checks`, and `libanti_rt_checks.a` the files that read text, JSON and the text of a search with the same checks |
 | `lib/<target>/` | the native libraries PCRE2, SQLite, Mbed TLS, miniaudio and raylib, and the glue of `anti.regex`. On macOS and windows-x86_64 also the runtime of AddressSanitizer that `--memory-checks` links |
 | `lib/<target>-glibc/` | the runtime of the two Linux targets built against glibc, with the runtime of AddressSanitizer and `libunwind.a` |
 | `sysroot/<target>/` | the C library and the system libraries each link needs |

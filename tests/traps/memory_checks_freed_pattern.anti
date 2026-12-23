@@ -1,0 +1,14 @@
+//! `--memory-checks` finds a match whose pattern is deleted, where `group`
+//! runs its search again. [B-7] [R-5] [R-7]
+
+import anti.io;
+import anti.regex;
+
+fn main() -> int
+{
+	let r = regex.compile("a(b)") catch fatal;
+	let m = r.find("cab") else { return 2; };
+	delete(r);
+	io.println(m.group(1) ?? "none");
+	return 0;
+}

@@ -1,0 +1,16 @@
+//! `--memory-checks` finds a part of a longer text that a search reads after
+//! the text is deleted. [B-7] [R-4]
+
+import anti.io;
+import anti.text;
+
+fn main() -> int
+{
+	let s = text.copy("one two three four five six seven");
+	let part = s[13..18];
+	delete(s);
+	if let m = re"[fg](.)".find(part) {
+		io.println(f"{m.start}");
+	}
+	return 0;
+}

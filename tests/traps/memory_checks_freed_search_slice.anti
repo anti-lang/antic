@@ -1,0 +1,17 @@
+//! `--memory-checks` finds a deleted slice whose text a search reads. [B-7]
+//! [R-4]
+
+import anti.io;
+import anti.text;
+
+fn main() -> int
+{
+	let bytes = alloc [16]byte;
+	for p in &bytes { *p = 97; }
+	let s = text.from_bytes(bytes) catch fatal;
+	delete(bytes);
+	if let m = re"[bc]".find(s) {
+		io.println(f"{m.start}");
+	}
+	return 0;
+}

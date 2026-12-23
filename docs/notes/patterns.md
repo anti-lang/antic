@@ -58,6 +58,11 @@ Choices made for the pattern literal, `Regex` and `anti.regex` in each pass, for
   the result of a call that took the address of a local counts as a reference to it.
 - `Regex.literal` marks its object as kept, and the runtime the pattern of PCRE2, so
   `--memory-checks` reports neither.
+- `src/rt/patterns.c` is one of the files a program of `--memory-checks` links with the
+  checks of AddressSanitizer. Its `reads` checks the text of a pattern, a searched text and
+  a template before PCRE2 reads them, and is empty in every other build. The first search of
+  a walk checks the whole text and a later one its two ends. The tests are
+  `memory_checks_freed_*`.
 - The tests are `matrix/values_regex_*`, `matrix/values_pattern_*`,
   `programs/pattern_literals` in both modes, `std/faults_regex`,
   `errors/pattern_malformed`, `errors/pattern_level`, `unit_regex` and `unit_contract`.

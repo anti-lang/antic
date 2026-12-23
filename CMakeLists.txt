@@ -502,7 +502,8 @@ function(antic_cross_runtime_at target triple level root)
     # DESIGN: these files of src/rt/ read memory of the program byte by byte or
     # follow the pointers it hands them, and the runtime carries no check of
     # AddressSanitizer: object.c, json_write.c, json.c, json_read.c, hash.c,
-    # text.c and utf.c. A program of
+    # text.c and utf.c. patterns.c hands memory to PCRE2, which carries none
+    # either, and checks it first. A program of
     # --memory-checks therefore links a second object of each file, which
     # clang instruments, before the library. The library then gives none of
     # their symbols, and a read of a freed object is reported, T475 of
@@ -519,6 +520,8 @@ function(antic_cross_runtime_at target triple level root)
     # file that reads memory of the program in a loop of its own goes into
     # the list, T1068 of docs/audit/tests-findings.md. The other files hand it
     # to functions of C, which the runtime of AddressSanitizer checks.
+    # patterns.c stands in the glue of anti.regex for every other program, so
+    # the linker takes the library before the glue and PCRE2.
     set(checked "")
     if(target MATCHES "^(macos-.*|linux-.*-glibc|windows-x86_64)$")
         set(checked "${out}/anti_rt_object_checks.o")
@@ -528,7 +531,8 @@ function(antic_cross_runtime_at target triple level root)
             set(checked_library "${out}/anti_rt_checks.lib")
         endif()
         set(members "")
-        foreach(source object json_write json json_read hash text utf)
+        foreach(source object json_write json json_read hash text utf
+                patterns)
             set(object "${work}/${source}_checks.o")
             if(source STREQUAL "object")
                 set(object "${checked}")
@@ -543,6 +547,7 @@ function(antic_cross_runtime_at target triple level root)
                 -mllvm -asan-globals=0 -mllvm -asan-stack=0
                 -mllvm -asan-constructor-kind=none
                 -mllvm -asan-instrumentation-with-call-threshold=0
+                -isystem "${ANTIC_PCRE2_INCLUDE}"
                 ${coverage_flags} -MMD -MF "${work}/${source}_checks.d"
                 -c "${PROJECT_SOURCE_DIR}/src/rt/${source}.c" -o "${object}")
             antic_runtime_compiled(anti_rt "${target}" "${level}"

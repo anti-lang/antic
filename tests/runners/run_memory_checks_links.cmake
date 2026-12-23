@@ -1,12 +1,14 @@
-# A program of --memory-checks links with JSON and without it, for each
-# target that has the runtime of AddressSanitizer. The writer of JSON reads
-# a symbol that antic writes for a program of JSON alone, so its checked
-# object must stay out of every other program. Run with cmake -P and these
-# values:
+# A program of --memory-checks links with JSON, with a pattern and with
+# neither, for each target that has the runtime of AddressSanitizer. The
+# writer of JSON reads a symbol that antic writes for a program of JSON
+# alone, so its checked object must stay out of every other program. The
+# checked file of the patterns calls PCRE2, which a program with a pattern
+# alone links. Run with cmake -P and these values:
 #   ANTIC     the antic executable
 #   RUNTIME   the runtime archive
 #   PLAIN     a program that names no JSON
 #   JSON      a program that writes JSON
+#   PATTERN   a program with a pattern
 #   WORK      a directory for the files
 #   TARGET    the target
 #
@@ -18,7 +20,7 @@ include("${CMAKE_CURRENT_LIST_DIR}/../program_output.cmake")
 
 file(REMOVE_RECURSE "${WORK}")
 file(MAKE_DIRECTORY "${WORK}")
-foreach(source IN ITEMS "${PLAIN}" "${JSON}")
+foreach(source IN ITEMS "${PLAIN}" "${JSON}" "${PATTERN}")
     get_filename_component(name "${source}" NAME_WE)
     antic_build(--target "${TARGET}" --memory-checks --runtime "${RUNTIME}"
                 -o "${WORK}/${name}.exe" "${source}")

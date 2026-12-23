@@ -886,9 +886,10 @@ static void windows(struct link_command *c, enum target t,
 }
 
 /* The objects and the libraries of the program, which stand before the
-   runtime library. The checked object of the runtime and the library of its
-   other checked files come last under --memory-checks, so the library gives
-   none of their symbols. Linux takes them from the glibc mode, which holds
+   runtime library. Under --memory-checks the checked object of the runtime
+   and the library of its other checked files follow the object of the program.
+   So neither the runtime library nor the glue of anti.regex, which stands
+   among the extra files, gives one of their symbols. Linux takes them from the glibc mode, which holds
    AddressSanitizer. */
 static void add_inputs(struct link_command *c, enum target t,
                        const struct link_inputs *in)
@@ -896,9 +897,6 @@ static void add_inputs(struct link_command *c, enum target t,
     size_t i;
 
     add(c, in->object);
-    for (i = 0; i < in->extra_count; i++) {
-        add(c, in->extra[i]);
-    }
     if (in->memory_checks) {
         struct text *checked = next(c);
         runtime_object(checked, in->runtime, t, in->cpu,
@@ -909,6 +907,9 @@ static void add_inputs(struct link_command *c, enum target t,
         runtime_checks(checked, in->runtime, t, in->cpu,
                             target_info(t)->os == OS_LINUX);
         add(c, text_cstr(checked));
+    }
+    for (i = 0; i < in->extra_count; i++) {
+        add(c, in->extra[i]);
     }
 }
 
@@ -1217,6 +1218,14 @@ void link_line(struct text *out, enum target t, const char *library,
     } else {
         text_appendf(out, "cc main.c %s", library);
     }
+    /* The checked files of the runtime stand before the glue, as in
+       add_inputs. */
+    if (memory_checks) {
+        text_append(out, " ");
+        runtime_object(out, runtime, t, cpu, glibc, RUNTIME_OBJECT_CHECKS);
+        text_append(out, " ");
+        runtime_checks(out, runtime, t, cpu, glibc);
+    }
     /* The glue calls the runtime and PCRE2, so a linker that reads its
        inputs once takes it before both, T146 of
        docs/audit/tests-findings.md. */
@@ -1234,12 +1243,6 @@ void link_line(struct text *out, enum target t, const char *library,
     text_append(out, " ");
     runtime_object(out, runtime, t, cpu, glibc, RUNTIME_LICENSE_STUB);
     text_append(out, " ");
-    if (memory_checks) {
-        runtime_object(out, runtime, t, cpu, glibc, RUNTIME_OBJECT_CHECKS);
-        text_append(out, " ");
-        runtime_checks(out, runtime, t, cpu, glibc);
-        text_append(out, " ");
-    }
     runtime_library(out, runtime, t, cpu, glibc, LTO_NONE);
     if (memory_checks) {
         line_memcheck(out, t, runtime);

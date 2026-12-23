@@ -2094,6 +2094,7 @@ foreach(target IN LISTS ANTIC_TARGETS)
                 ${ANTIC_AND_RUNTIME}
                 "-DPLAIN=${CMAKE_CURRENT_SOURCE_DIR}/traps/memory_checks_freed_type_name.anti"
                 "-DJSON=${CMAKE_CURRENT_SOURCE_DIR}/traps/memory_checks_freed_slice.anti"
+                "-DPATTERN=${CMAKE_CURRENT_SOURCE_DIR}/traps/memory_checks_freed_pattern.anti"
                 "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/traps/links-${target}"
                 "-DTARGET=${target}"
                 -P "${ANTIC_RUNNERS}/run_memory_checks_links.cmake")
@@ -2120,7 +2121,19 @@ foreach(row "second_delete anti_rt_delete 0"
         "freed_float anti_rt_read_float [0-9]+"
         "freed_bytes anti_rt_utf8_decode 0"
         "freed_atomic memory_checks_freed_atomic[.]main 0"
-        "freed_json anti_rt_json_number 0")
+        "freed_json anti_rt_json_number 0"
+        "freed_pattern anti_rt_regex_group [0-9]+"
+        "freed_pattern_in_a_walk anti_rt_regex_next [0-9]+"
+        "freed_pattern_text anti_rt_regex_make [0-9]+"
+        "freed_search anti_rt_regex_next [0-9]+"
+        "freed_search_slice anti_rt_regex_next [0-9]+"
+        "freed_search_part anti_rt_regex_next [0-9]+"
+        "freed_search_in_a_walk anti_rt_regex_next [0-9]+"
+        "freed_split anti_rt_regex_next [0-9]+"
+        "freed_replace anti_rt_regex_replace [0-9]+"
+        "freed_template anti_rt_regex_replace [0-9]+"
+        "freed_match_text anti_rt_regex_group [0-9]+"
+        "freed_match_text_by_name anti_rt_regex_group_named [0-9]+")
     separate_arguments(row)
     list(GET row 0 case)
     list(GET row 1 reader)

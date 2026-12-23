@@ -1,0 +1,15 @@
+//! `--memory-checks` finds a deleted `str` that `split` of a pattern reads.
+//! [B-7] [R-4]
+
+import anti.io;
+import anti.text;
+
+fn main() -> int
+{
+	let s = text.copy("a, b, c");
+	delete(s);
+	let parts = re"[,;]\s*".split(s);
+	io.println(f"{parts.len}");
+	delete(parts);
+	return 0;
+}
