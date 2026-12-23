@@ -1,3 +1,6 @@
+//! A function that may fail and holds no `fail` and no `try` is a warning,
+//! which a release build refuses. [E-12]
+
 import anti.lang;
 
 fn close_it(n: int) may fail

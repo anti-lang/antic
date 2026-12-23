@@ -2,7 +2,7 @@
 //! closure, a class at module level. Each place is a function of its own that
 //! forwards the error of `risky`, and the program prints one line per place and
 //! input. `try` stands after a `let`, after `=`, after `return` and as a
-//! statement.
+//! statement. [E-2]
 
 // [E-3] [E-4]
 

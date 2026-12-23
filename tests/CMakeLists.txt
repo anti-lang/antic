@@ -4364,7 +4364,7 @@ add_expect_test(error_patch_group_wide STATUS 1
 # implementation and not in another. A dev build prints it and carries on.
 # [B-5]
 add_expect_test(warning_never_fails STATUS 0
-    PATTERN "never_fails.anti:3:21: warning: `close_it` may fail and never does \\[never-fails\\]"
+    PATTERN "never_fails.anti:6:21: warning: `close_it` may fail and never does \\[never-fails\\]"
     COMMAND "$<TARGET_FILE:antic>" --runtime "${ANTIC_RUNTIME_DIR}" --dev -S
             -o "${CMAKE_CURRENT_BINARY_DIR}/never_fails.s"
             "${CMAKE_CURRENT_SOURCE_DIR}/errors/never_fails.anti")

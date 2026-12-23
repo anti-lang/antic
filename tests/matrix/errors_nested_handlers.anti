@@ -1,6 +1,6 @@
 //! A handler inside a handler. A `yield` gives the value of the handler it
 //! stands in. Every error is deleted once, whichever handler ends it, which the
-//! count of the errors alive shows after each function.
+//! count of the errors alive shows after each function. [E-7]
 
 import anti.c;
 import anti.lang;

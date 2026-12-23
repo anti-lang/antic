@@ -1,0 +1,34 @@
+//! A call that gives a value stands as a statement, which drops the value. Its
+//! handler reaches its end, or ends with `yield;`.
+
+import anti.io;
+
+fn risky(n: int) -> int may fail
+{
+	if n == 2 {
+		fail "refused";
+	}
+	io.println(f"made {n}");
+	return n;
+}
+
+fn dropped(n: int)
+{
+	risky(n) catch {
+		io.println("handled by its end");
+	};
+	risky(n) catch {
+		if n == 2 {
+			io.println("handled by yield");
+			yield;
+		}
+		io.println("not reached");
+	};
+}
+
+fn main() -> int
+{
+	dropped(1);
+	dropped(2);
+	return 0;
+}

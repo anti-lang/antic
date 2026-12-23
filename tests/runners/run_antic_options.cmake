@@ -170,7 +170,7 @@ endif()
 # it warns and goes on, and the option makes the same line an error.
 function(strict)
     file(COPY "${SOURCES}/errors/never_fails.anti" DESTINATION "${WORK}")
-    set(line "never_fails.anti:3:21: KIND: `close_it` may fail and never does [never-fails]\n")
+    set(line "never_fails.anti:6:21: KIND: `close_it` may fail and never does [never-fails]\n")
     string(REPLACE "KIND" "warning" as_warning "${line}")
     string(REPLACE "KIND" "error" as_error "${line}")
     antic(status out err --runtime "${RUNTIME}" ${ARGN} never_fails.anti)

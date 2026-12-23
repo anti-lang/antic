@@ -1,5 +1,5 @@
 //! The error a `catch` binds is deleted when the handler exits, so a bare `e`
-//! assigned to a local of the function is refused.
+//! assigned to a local of the function is refused. [E-7]
 
 import anti.c;
 import anti.lang;

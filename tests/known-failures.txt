@@ -37,3 +37,6 @@ matrix_flow_defer_in_the_block_of_a_defer_refused T1081 antic takes a `defer` in
 matrix_classes_concrete_over_a_private_function_of_its_module_dev T1082 antic refuses a `concrete fn` over a private function of the same module.
 matrix_classes_concrete_over_a_private_function_of_its_module_release T1082 antic refuses a `concrete fn` over a private function of the same module.
 matrix_classes_concrete_over_a_private_function_of_its_module_memory_checks T1082 antic refuses a `concrete fn` over a private function of the same module.
+matrix_errors_yield_without_a_value_where_the_call_is_a_statement_dev T1083 antic asks the `yield` of a dropped call for a value.
+matrix_errors_yield_without_a_value_where_the_call_is_a_statement_release T1083 antic asks the `yield` of a dropped call for a value.
+matrix_errors_yield_without_a_value_where_the_call_is_a_statement_memory_checks T1083 antic asks the `yield` of a dropped call for a value.

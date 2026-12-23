@@ -1,6 +1,6 @@
 //! `catch fatal` on a call that fails ends the program with the code of the
 //! error, and nothing after the call runs: neither the statements nor the
-//! `defer` of the function.
+//! `defer` of the function. [E-6]
 
 import anti.c;
 import anti.lang;

@@ -3,7 +3,7 @@
 //! another value. `return e` and `fail e` hand it on, and the handler leaves it
 //! alone. Each exit runs under a leak check, the count of the errors alive,
 //! which `Counted` keeps. The handler of a call and a handler without a name
-//! each take the exits that can leave them.
+//! each take the exits that can leave them. [E-7]
 
 import anti.c;
 import anti.lang;

@@ -1,5 +1,5 @@
 //! The error a `catch` binds is deleted when the handler exits, so a bare `e`
-//! assigned to a field is refused.
+//! assigned to a field is refused. [E-7]
 
 import anti.lang;
 

@@ -2,7 +2,8 @@
    fail and the one of its struct. One of them takes a C function
    in the ABI form, and one that never fails takes such a function as
    well. It takes the path that succeeds and the path that reports an
-   error. The error is a pointer C passes on and never reads. */
+   error. The error is a pointer C passes on and never reads. The
+   form of each is that of [E-10]. */
 #include "../binary_stdio.h"
 #include <stdio.h>
 

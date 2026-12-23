@@ -1,6 +1,6 @@
 //! `catch fatal` on an error whose code is 0, as `fail "text"` gives, ends the
 //! program with status 1. The handler stands in a loop and in an anonymous
-//! function.
+//! function. [E-6]
 
 import anti.c;
 import anti.lang;
