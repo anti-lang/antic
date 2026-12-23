@@ -746,3 +746,7 @@ each, until Eddie reviews them.
   time, compiled with the checks, before the runtime library. Every other program links
   the bytes it linked before. Reason: the runtime reads the table and the fields of the
   objects it is handed. A check in the library would cost every program a call.
+- `[provisional]` `T-7`: the line on a receiver that is no place holds in the body of a
+  generic too. `hash`, an index and a function of an interface on a `T` refuse such a
+  receiver there: "calling `T.hash` needs a place". Reason: the copy for a struct is
+  refused, and its message would name an expression that the caller never wrote.

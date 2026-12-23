@@ -1,0 +1,4 @@
+generics_receiver_that_is_no_place.anti:20:10: error: calling `T.hash` needs a place
+generics_receiver_that_is_no_place.anti:27:11: error: calling `T.index` needs a place
+generics_receiver_that_is_no_place.anti:32:3: error: calling `T.set_index` needs a place
+generics_receiver_that_is_no_place.anti:38:10: error: calling `T.size` needs a place

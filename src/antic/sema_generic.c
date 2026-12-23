@@ -2044,6 +2044,7 @@ struct type *sema_param_index(struct checker *c, struct expr *e,
                               struct type *p, bool write)
 {
     const char *hook = write ? LANG_HOOK_SET_INDEX : LANG_HOOK_INDEX;
+    const struct name name = {hook, strlen(hook)};
     struct type *index = sema_check_expr(c, e->as.index.index, NULL);
 
     if (!has_hook(p, hook)) {
@@ -2052,6 +2053,9 @@ struct type *sema_param_index(struct checker *c, struct expr *e,
     }
     if (sema_is_error(index)) {
         return index;
+    }
+    if (!sema_param_receiver(c, e->as.index.base, p, &name)) {
+        return sema_builtin(c, TYPE_ERROR);
     }
     if (p->indexed == NULL) {
         p->indexed = hook_value(c, p, LANG_HOOK_INDEX);

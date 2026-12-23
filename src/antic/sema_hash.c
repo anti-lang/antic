@@ -131,7 +131,9 @@ bool sema_hash_call(struct checker *c, struct expr *e, struct type *t,
             sema_param_iface(t, &hash_name) != NULL) {
             return false;
         }
-        if (!sema_param_hash(c, e, t)) {
+        if (!sema_param_hash(c, e, t) ||
+            !sema_param_receiver(c, e->as.call.callee->as.field.base, t,
+                                 &hash_name)) {
             *result = sema_builtin(c, TYPE_ERROR);
             return true;
         }

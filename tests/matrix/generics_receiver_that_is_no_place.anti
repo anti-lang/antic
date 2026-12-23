@@ -1,0 +1,44 @@
+//! The value of `??` is no place, so a function with `self`, `hash` and an
+//! index of a `T` refuse it in the body of the generic. No copy is refused
+//! later. A parameter, a literal and the result of a call are receivers. [T-7]
+//! T1361 of docs/audit/tests-findings.md.
+
+interface Sized
+{
+	fn size(self) -> int;
+}
+
+fn same<T>(x: T) -> T
+{
+	return x;
+}
+
+fn hashed<T: hash>(o: ?T, x: T) -> u64
+{
+	let a = x.hash();
+	let b = same(x).hash();
+	return (o ?? x).hash();
+}
+
+fn read<T: index>(o: ?T, x: T)
+{
+	let a = x[0];
+	let b = same(x)[0];
+	let c = (o ?? x)[0];
+}
+
+fn write<T: set_index + index>(o: ?T, x: T)
+{
+	(o ?? x)[0] = x[0];
+}
+
+fn sized<T: Sized>(o: ?T, x: T) -> int
+{
+	let a = x.size() + same(x).size();
+	return (o ?? x).size();
+}
+
+fn main() -> int
+{
+	return 0;
+}

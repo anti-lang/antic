@@ -657,7 +657,7 @@ static struct expr *method_receiver(struct checker *c, struct expr *receiver,
         bool fresh = receiver->kind == EXPR_CALL ||
                      receiver->kind == EXPR_STRUCT_LIT ||
                      receiver->kind == EXPR_TUPLE;
-        if (!sema_is_place(receiver) && !fresh) {
+        if (!sema_is_receiver(receiver)) {
             sema_error_at(c, receiver->pos, "calling `%.*s` needs a place",
                           (int)f->name.length, f->name.text);
             return NULL;
@@ -1633,6 +1633,12 @@ static bool value_callee(struct checker *c, struct expr *e,
                           "declares one", sema_tn(p),
                           (int)callee->as.field.name.length,
                           callee->as.field.name.text);
+            form->result = sema_builtin(c, TYPE_ERROR);
+            return true;
+        }
+        if (base->kind == TYPE_PARAM &&
+            !sema_param_receiver(c, callee->as.field.base, p,
+                                 &callee->as.field.name)) {
             form->result = sema_builtin(c, TYPE_ERROR);
             return true;
         }

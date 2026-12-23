@@ -46,6 +46,26 @@ bool sema_is_place(const struct expr *e)
     }
 }
 
+bool sema_is_receiver(const struct expr *e)
+{
+    return e->kind == EXPR_CALL || e->kind == EXPR_STRUCT_LIT ||
+           e->kind == EXPR_TUPLE || sema_is_place(e);
+}
+
+/* DESIGN: a receiver whose type is a parameter follows the rule of a
+   struct, by `T-7` of docs/v2-spec.md. A copy for a struct would be refused
+   for an expression that the caller never sees, so the body is. */
+bool sema_param_receiver(struct checker *c, const struct expr *e,
+                         const struct type *p, const struct name *name)
+{
+    if (sema_is_receiver(e)) {
+        return true;
+    }
+    sema_error_at(c, e->pos, "calling `%s.%.*s` needs a place", sema_tn(p),
+                  (int)name->length, name->text);
+    return false;
+}
+
 /* Refuse a value of no type as an operand or as an argument that gives a
    type parameter its type. Returns whether it reported. */
 bool sema_refuse_void(struct checker *c, const struct expr *e,
