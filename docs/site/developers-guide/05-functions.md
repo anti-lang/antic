@@ -89,7 +89,7 @@ A C function has one name and one signature, and its arguments are copied into i
 
 An argument is copied into its parameter. A parameter is a variable of the function, and the body may assign it. A struct, a tuple and an array are copied whole, so a change in the callee does not reach the caller. A function changes a value of its caller through a pointer, `*T`. A slice and a `str` are two words that are copied, and the elements they point to are shared.
 
-A name has one function. Anti has no overloading by signature. The functions of a file may stand in any order and may call themselves. A named function stands at module level or in a class body, never inside another function. The form inside a body is the anonymous function of a later section.
+A name has one function. Anti has no overloading by signature. The functions of a file may stand in any order and may call themselves. A named function stands at module level or in the body of a type, never inside another function. The form inside a body is the anonymous function of a later section.
 
 A call gives every parameter without a default one argument, by position. An argument carries no name, so `area(w: 3, h: 4)` is refused. The result of a call may be dropped, unless the function may fail, which [chapter 6]({{% relref "06-errors" %}}) describes.
 
@@ -460,7 +460,7 @@ C++ gives a parameter a default argument, which is an expression evaluated at ea
 
 ### The feature
 
-`name: T = value` gives a parameter a default. A call may leave out the arguments of the last parameters that have one. The default is a constant expression: a literal, a `const`, or an operation on those. It cannot name another parameter and cannot call a function. Every parameter after one with a default has a default too.
+`name: T = value` gives a parameter a default. A call may leave out the arguments of the last parameters that have one. The default is a constant expression: a literal, a `const`, an enum value, `none`, or an operation on those. It cannot name another parameter and cannot call a function. A parameter of type `Format`, which takes an `f"..."`, has no default. One of a function type may have the default `none` alone, as `f: ?fn(int) = none`. Every parameter after one with a default has a default too.
 
 A default travels with the function. A call from another module fills it as a call inside the module does.
 
@@ -1097,14 +1097,14 @@ Anti has no `inline` word and no attribute for it. The build mode decides.
 
 A dev build inlines nothing. Every call in the source is a call in the object, so a debugger steps into each function and a stack trace names each frame.
 
-A release build compiles the whole program as one LLVM module and runs `opt` over it with the pipeline `default<O3>` and an inline threshold of 225. `opt` weighs each call by the size of the callee and inlines below the threshold. A function that is `internal` and inlined into every caller is removed. The modules of the standard library are part of that module, so a small library function is inlined as one of the program is.
+A release build compiles the whole program as one LLVM module and runs `opt` over it. The pipeline is `lto-pre-link<O3>`, or `default<O3>` under `--lto none`, and the inline threshold is 225. `opt` weighs each call by the size of the callee and inlines below the threshold. A function that is `internal` and inlined into every caller is removed. The modules of the standard library are part of that module, so a small library function is inlined as one of the program is.
 
 The link of a release program is a full LTO link by default. The linker lld applies the same threshold to the program and the bitcode of the runtime. A small function of the runtime is therefore inlined too. `--lto none` links objects and leaves every call into the runtime a call.
 
 Three kinds of function are never inlined.
 
 - `main`, which the runtime calls by name.
-- A function that captures a stack trace and skips frames by count, such as `StackTrace.capture`. Inlined, it would skip a frame of its caller.
+- `StackTrace.capture`, which records the calls that led to it, and a function that calls it with a `skip` other than 0. The `skip` leaves out that many frames, so each needs a frame of its own to count.
 - A function reached only through a pointer or a table at a call that `opt` cannot resolve.
 
 ```anti
@@ -1189,7 +1189,7 @@ The function is four instructions and has no frame.
 
 Under `-g` a release build records an inlined call in the debug information, so a debugger still names `square` in a frame marked `[inlined]`. The lldb session of [chapter 20]({{% relref "20-targets" %}}) shows such a frame.
 
-Where it lives: `llvm_opt_options` and `run_opt` of `src/antic/llvm_run.c` hold the pipeline and the threshold, which `LLVM_INLINE_THRESHOLD` of `src/antic/llvm_run.h` names. `src/antic/linker.c` passes the same threshold to the LTO link. `llvm_emit_frames_kept` of `src/antic/llvm_emit_facts.c` and `main_kept` of `src/antic/llvm_emit.c` mark the functions that stay.
+Where it lives: `run_lto` and `run_opt` of `src/antic/llvm_run.c` hold the two pipelines, and `LLVM_INLINE_THRESHOLD` of `src/antic/llvm_run.h` the threshold. `src/antic/linker.c` passes the same threshold to the LTO link. `llvm_emit_frames_kept` of `src/antic/llvm_emit_facts.c` and `main_kept` of `src/antic/llvm_emit.c` mark the functions that stay.
 
 ### What it costs
 
@@ -1293,7 +1293,7 @@ A closure never outlives what it captures. Its place as an argument ends with th
 
 The result of `??` is an argument where the whole is one, so `each(s, handler ?? fn(n) { })` passes the stored function or the literal.
 
-A parameter of function type may hold a closure. The function calls it, passes it on as an argument, or names it in an anonymous function that is itself an argument. Storing it, returning it, binding it to a local and taking `&` of it are refused.
+A parameter of function type may hold a closure. The function calls it, passes it on as an argument, or names it in an anonymous function that is itself an argument. It may compare it with `==`, and test a `?fn` with `f != none`. `if let g = f` would bind it to a new name and is refused. Storing it, returning it, binding it to a local and taking `&` of it are refused.
 
 Storing goes through a pointer to a variable that holds the function, `f: *fn(int)`. The callee copies the function out of it. A variable holds a named function alone, so no closure comes in that way. The caller puts the function into a local first and passes `&g`. The name of a function is no place in memory, so `&shown` is refused.
 
@@ -1763,7 +1763,7 @@ A C function pointer is one address, called through `(*f)(x)` or `f(x)`. `std::f
 
 `fn(A, B) -> R` is a type. The name of a function is a value of it. A value of function type is called as a function is, `f(x)`. Two function values compare with `==`. A function type is no type argument, so a list of functions holds a struct whose field is the function: `List<Step>` with `struct Step { run: fn(int) -> int }`.
 
-`fn(A) -> R may fail` is the type of a function that may fail. A call through it is handled as a direct call is. A function that may fail does not fit a type without the marking.
+`fn(A) -> R may fail` is the type of a function that may fail. A call through it is handled as a direct call is. A function that may fail does not fit a type without the marking. One that cannot fail does not fit a type with it.
 
 A `may fail` after a function type in a result belongs to that type. A function that may fail and gives a function that cannot fail therefore gives it in a struct.
 
@@ -1799,7 +1799,7 @@ The form of a function value depends on where it stands.
 | A parameter of type `worker fn` | the address of a named worker, by [chapter 13]({{% relref "13-threads" %}}) | 1 |
 | A parameter of an `extern fn` or an `export fn` | a C function pointer | 1 |
 
-A named function fits every place but that of a worker, which takes a `worker fn`. An anonymous function fits the second alone.
+A named function fits every place but that of a worker, which takes a `worker fn`. A named `worker fn` fits the places of an Anti function as well, a parameter, a local or a field. An anonymous function fits the second row of the table alone.
 
 ```anti
 //! name: fnval

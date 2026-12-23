@@ -169,7 +169,7 @@ sizes: Error 112, Odd 120, *Error 8
 
 `quarter(6)` fails in its second call of `half`, with 3. The `Odd` travels through `quarter` to the handler in `report`, which reads its fields and gives -1 in place of the result.
 
-An error owns its message, which always lies on the heap. `lang.Error(code, message)` copies the text, and so does `fail` of a `str`, a literal among them. `fail f"..."` copies nothing, since the `f"..."` writes its text straight into the memory that the error takes over. The error frees its message and its `cause` when it is deleted.
+An error owns its message, which lies on the heap. The empty message of `fail "";` takes no block. `lang.Error(code, message)` copies the text, and so does `fail` of a `str`, a literal among them. `fail f"..."` copies nothing, since the `f"..."` writes its text straight into the memory that the error takes over. The error frees its message and its `cause` when it is deleted.
 
 `os.SystemError` of `anti.os` is the error of a call that the system refuses, and it inherits `lang.Error`. Its `code` is the number of the system.
 
@@ -414,7 +414,7 @@ Where it lives: `lower_fail` and `write_origin` of `src/antic/lower_error.c` wri
 
 The executable holds no unwind tables for errors and no table of handlers. A function that may fail and a function that may not are compiled alike, except for the out pointer and the test.
 
-An error that does occur costs one heap allocation, where a call that succeeds costs one compare. A function that fails as a matter of routine is better written with a `?T` result of [chapter 7]({{% relref "07-optionals" %}}), which allocates nothing. A parser that tries one form after another is such a function.
+An error that does occur costs two heap blocks, one for the error and one for its message. A call that succeeds costs one compare. A function that fails as a matter of routine is better written with a `?T` result of [chapter 7]({{% relref "07-optionals" %}}), which allocates nothing. A parser that tries one form after another is such a function.
 
 ### Pitfalls
 
@@ -508,7 +508,7 @@ A handler that ends with `yield none;` counts a failure as `none`, where the res
 
 The error a handler binds is deleted at every exit of the handler. `fail e;` takes it away first by handing it to the caller. The error is lent to the handler, so `delete(e)`, `return e` and storing `e` are refused, also as the `cause` of another error. The same holds for `e as *Error` and for the `x` of `if let x = e as? *T`, which are the same object. `fail x;` is refused too. `fail e;` is the form to write, inside that `if let` as well. The name of the error ends with the handler.
 
-`e.message` ends with the error as well. Nothing refuses keeping it: after `m = e.message;` or `return e.message;` the text is memory that was given back. `text.format(f"{e.message}")` of `anti.text` makes a copy that the program owns and deletes.
+`e.message` ends with the error as well. antic refuses to keep it past the handler, as in `m = e.message;` or `return e.message;`, by the safety check `escaping-local`. `text.copy(e.message)` of `anti.text` makes a copy that you keep and delete.
 
 `yield v` gives the value as `let` gives a variable its value. No call gives a class value, so `v` is a plain value or a pointer.
 
@@ -812,12 +812,12 @@ For a Java programmer:
 
 - `try` is not a block that guards a region. It marks one call and forwards its error.
 - A handler has no type list. One handler takes every error, and tests the class inside.
-- A handler whose value a `let` or an assignment takes ends every path in `yield`, `fail`, `return` or a call that returns `never`. The checker refuses one that can reach its end, since the name would hold no defined value. The handler of a call that stands as a statement may reach its end.
+- A handler whose value a `let` or an assignment takes ends every path in `yield`, `fail`, `return`, `break`, `continue` or a call that never returns. The checker refuses one that can reach its end, since the name would hold no defined value. The handler of a call that stands as a statement may reach its end.
 
 For a C programmer:
 
 - `catch { }` with an empty block drops the error on purpose, and deletes it. Nothing leaks.
-- The error is freed at the end of the handler. The checker refuses a bare `e` stored by `let`, `=` or `yield`, or into a literal, which would dangle. It does not refuse `e.message` there, which dangles too. Copy the text.
+- The error is freed at the end of the handler. The checker refuses to keep `e` or `e.message` past the handler, where the pointer would lead to freed memory. Keep `text.copy(e.message)`.
 - `catch fatal` is `perror` and `exit` in one: it prints the error and ends the program with its code, or with 1 when the code is 0.
 
 For a C++ programmer:
@@ -1114,12 +1114,12 @@ Where it lives: `lower_fail` of `src/antic/lower_error.c` writes the origin and 
 | The capture | one per new error | none | one per new error |
 | Stack used by a capture | 512 bytes | 0 | 512 bytes |
 | Runtime calls of a capture | one `anti_rt_trace_walk`, one `anti_rt_trace_frame` per frame | 0 | the same as dev |
-| Heap allocations of a capture | 2: 40 bytes, and 48 bytes per frame | 0 | 2 |
+| Heap allocations of a capture | 2: 40 bytes, and 48 bytes per frame. The first capture that meets a module makes a few more | 0 | the same as dev |
 | Frames kept | at most 64, the innermost | 0 | at most 64 |
 | Bytes in the error | 64 for the origin, 8 for the pointer to the trace | the same | the same |
 | Read-only data | 64 bytes per `fail` statement | the same | the same |
 
-An error with a trace of 10 frames takes four heap blocks. The error has 112 bytes and its message a block of its own, the trace has 40 and the frames 480. Without a trace it takes two.
+An error with a trace of 10 frames takes four heap blocks. The error has 112 bytes and its message a block of its own, the trace has 40 and the frames 480. Without a trace it takes two. A module is the executable or a library it loads. The first trace that meets one also keeps its path and build id on the heap until the program ends. Later traces use them again.
 
 The walk reads two words per frame, and `anti_rt_trace_frame` asks the loader for the module of each address. A program that fails in a loop pays the capture at every new error in a dev build. A release build without `--anti.backtrace` drops the capture and leaves the origin.
 
@@ -1214,7 +1214,7 @@ A dev build also inserts checks around operations that can go wrong. Each prints
 | Enum | a number converted to an enum names none of its values | 8 |
 | Changed collection | a collection changed its size while a `for` walks it | 4 |
 
-A trap has one form, `trap: <check> at <file>:<line>:<column>`, and the values stand in the check. The frames of the stack follow it, as raw addresses that `anti symbols resolve` of [chapter 18]({{% relref "18-the-tool" %}}) reads. Four of the checks read:
+A trap of these checks has one form, `trap: <check> at <file>:<line>:<column>`, and the values stand in the check. The frames of the stack follow it, as raw addresses that `anti symbols resolve` of [chapter 18]({{% relref "18-the-tool" %}}) reads. Four of the checks read:
 
 ```text
 overflow in /: left -9223372036854775808, right -1
@@ -1223,9 +1223,9 @@ value out of range for the 3 bits of a: value 9
 slice end out of bounds: index 5, length 3
 ```
 
-Later chapters add checks of their own, such as the zero table pointer before a dispatch. "Checks of a release build" of [chapter 21]({{% relref "21-performance" %}}) lists the checks with what a release build does with each.
+Later chapters add checks of their own. They cover the count of `alloc [n]T`, a stale handle such as a closed file, and a zero table pointer before a dispatch. A lock that the thread holds already and a `send` on a closed channel are checked too. A release build keeps the checks of a stale handle and of that `send`. Their messages name no place. The frames show it, and a release program prints them only with `--anti.backtrace`. "Checks of a release build" of [chapter 21]({{% relref "21-performance" %}}) lists the checks with what a release build does with each.
 
-No option of antic keeps a check or an assertion in a release build. The build of the program decides for every module in it, the standard library included.
+No option of antic keeps an assertion in a release build, or a check that a dev build alone has. The build of the program decides for every module in it, the standard library included.
 
 ```anti
 //! name: asr
@@ -1305,7 +1305,7 @@ b4:
 }
 ```
 
-`b0` is the first condition. `b1` is its failure block: the address of the text, which the compiler built with the place in it, and the length 48. `anti_rt_assert_failed` writes the trap to the standard error and calls `abort`. A check has the same form with `anti_rt_check_failed`, which takes the text, a kind and the two values it prints.
+`b0` is the first condition. `b1` is its failure block: the address of the text, which the compiler built with the place in it, and the length 48. `anti_rt_assert_failed` writes the trap to the standard error and calls `abort`. A check has the same form with `anti_rt_check_failed`, which takes the text, a kind and the two values it prints. A float that an integer type cannot hold goes to `anti_rt_float_check_failed`, which takes the text and the float.
 
 The driver then decides per build. Where assertions are off it replaces each branch into an assertion block with a jump to the other side. The ordinary passes then remove the block, the call, the text and the condition. It does the same for the check blocks where checks are off.
 
@@ -1596,7 +1596,7 @@ For a Java programmer:
 
 For a C programmer:
 
-- No flag selects the warnings. Every warning is on in every build.
+- No flag selects the warnings. Each is on in every build, apart from `nothing-exported` and `single-segment-path`, which run when you build a library.
 - A clause names one finding and covers one statement, one declaration or the whole file. No pragma turns a warning off for the rest of the file from where it stands.
 
 For a C++ programmer:

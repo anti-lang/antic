@@ -399,7 +399,7 @@ A range is `lo..hi`. It starts at `lo` and stops before `hi`. Both bounds have o
 
 `for x in e` walks a slice, an array, a collection or an iterator. Over a slice or an array `x` is a copy of each element, and `for x in &e` gives `x` as a pointer to each element in its place, for one turn. `for i, x in e` gives the index and the element of a slice or an array. `for (k, v) in m` takes apart the tuple that each element of a map is, such as the key and the value of a map.
 
-The variable of a `for` is read-only and ends with the loop. `&` does not take its address, nor does the `&` of a `for` over an array in it, and `let own = x;` gives a copy that the body may change.
+The variable of a `for` is read-only and ends with the loop. You cannot take its address with `&`. Where it is an array itself, you cannot walk it with `for y in &x`. `let own = x;` gives a copy that the body may change.
 
 ```anti
 //! name: loops
@@ -1652,7 +1652,7 @@ Each kind of function and of handler requires something at the end of every path
 | an anonymous function with a result | the same | `` the anonymous function can reach its end without `return` `` |
 | a function that returns `never` | a call that never returns, or a `while true` without a `break` | `` `f` returns `never` and can reach its end `` |
 | the handler of a value, `let v = f() catch { }` | `yield`, `return`, `fail`, `break`, `continue` or a call that never returns | `` the handler of a value can reach its end without `yield` `` |
-| the `else` of a `let` | the same | `` the `else` of a `let` leaves the block it stands in `` |
+| the `else` of a `let` | `return`, `fail`, `break`, `continue` or a call that never returns | `` the `else` of a `let` leaves the block it stands in `` |
 
 A `may fail` function without a result may reach its end, which returns no error. The handler of a call statement, whose result nothing takes, may reach its end as well: `save(n) catch { };` goes on after the call. [Chapter 6]({{% relref "06-errors" %}}) describes handlers, and [chapter 7]({{% relref "07-optionals" %}}) the `else` of a `let`.
 
@@ -1918,7 +1918,7 @@ The first three arms became `p0 + 1`. The last compare is no longer a branch: `l
 
 A call of a function that returns `never` ends its block with `unreachable` in the same way, and the function carries the LLVM attributes `noreturn` and `cold`. "never" of [chapter 5]({{% relref "05-functions#never" %}}) shows both.
 
-The fact holds as long as no value outside the enum reaches the `switch`. A value of an enum comes from a literal or from `n as Dir`. A dev build checks the `as` and stops the program with `value not declared by Dir: value 7`. A release build drops that check, and a `switch` that receives such a value then runs code that assumes another, with no defined result.
+The fact holds as long as no value outside the enum reaches the `switch`. A value of an enum comes from its name, as `Dir.West`, from `n as Dir`, from a field of a union or from C. A dev build checks the `as` alone and stops the program with `value not declared by Dir: value 7`. A release build drops that check. A `switch` that receives such a value then runs code that assumes another. Every other use of the value has no defined result either, such as printing it.
 
 Where it lives: `stmt_returns`, `stmt_leaves`, `switch_ends` and `loops_forever` of `src/antic/sema_stmt.c` read the forms. `sema_check_function` of the same file gives the messages of a function, the `else` of a `let` is checked in `check_let`, and `refuse_handler_end` of `src/antic/sema_call.c` checks the handler of a value. `end_path` of `src/antic/lower_stmt.c` writes `unreachable`, and `src/antic/llvm_emit_function.c` writes `noreturn cold` on a function that returns `never`.
 
@@ -1932,7 +1932,7 @@ Where it lives: `stmt_returns`, `stmt_leaves`, `switch_ends` and `loops_forever`
 | Calls into the runtime | 0 | 0 |
 | Checks inserted | none of their own. `n as Dir` checks the value | none |
 
-The check of `as` on an enum is the one that keeps the fact true. A dev build has it and a release build has not.
+The check of `as` on an enum is the one that guards the fact. A dev build has it and a release build has not. No build checks a value that comes from a union or from C.
 
 The forms that end a path without a `return`:
 
@@ -1956,4 +1956,4 @@ For a C programmer:
 For a C++ programmer:
 
 - `-> never` is part of the type, not an attribute. The checker refuses a body of such a function that can reach its end.
-- A value of an enum outside its values exists only through `as`, which a dev build checks. A release build assumes the values of a complete `switch`, as `std::unreachable()` after it would.
+- A value of an enum outside its values comes from `as`, from a union or from C. A dev build checks the `as` alone. A release build assumes the values of a complete `switch`, as `std::unreachable()` after it would.
