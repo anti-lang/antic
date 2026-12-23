@@ -1,0 +1,29 @@
+//! Copies of the generic class, in a function, in a field and as a base.
+
+import com.example.boxes;
+
+/// A box of the copy of this module.
+pub fn make() -> *boxes.Box<int>
+{
+	return alloc boxes.Box<int> { value: 2 };
+}
+
+/// A class that holds one in place.
+pub class Keep
+{
+	pub b: boxes.Box<int> = boxes.Box<int> { value: 1 },
+}
+
+/// A class below one.
+pub class Under inherits boxes.Box<int>
+{
+	pub more: int = 0,
+}
+
+/// The sum of a box for any `T`.
+pub fn go<T>(v: T) -> int
+{
+	let b = boxes.Box<T> { value: v };
+	b.fill();
+	return b.sum();
+}

@@ -1465,14 +1465,16 @@ static bool has_table(const struct type *t)
 }
 
 /* The class or the interface class_name of lib, or NULL. A record of a
-   copy of a generic
-   class names the generic, which the section of the generics of lib
-   declares when it is private, as foreign_struct of antl_read.c finds
-   it. A private class may be the base of a public one, and the types the
-   file declares hold it. */
+   copy of a generic class names the generic, which the section of the
+   generics of lib declares when it is private, as foreign_struct of
+   antl_read.c finds it. A private class may be the base of a public one,
+   and a record of one that is no generic may come from the body of a
+   generic. antl_declared_type finds both. */
 static const struct type *library_class(const struct interface *lib,
                                         const char *class_name)
 {
+    struct name named;
+    const struct type *t;
     size_t i;
 
     for (i = 0; i < lib->item_count; i++) {
@@ -1490,13 +1492,10 @@ static const struct type *library_class(const struct interface *lib,
             return it->symbol->type;
         }
     }
-    for (i = 0; i < lib->declared_count; i++) {
-        if (has_table(lib->declared[i]) &&
-            antl_name_equals(&lib->declared[i]->name, class_name)) {
-            return lib->declared[i];
-        }
-    }
-    return NULL;
+    named.text = class_name;
+    named.length = strlen(class_name);
+    t = antl_declared_type(lib, &named);
+    return has_table(t) ? t : NULL;
 }
 
 static bool holds_entry(const struct table_entry *entry, const char *function,

@@ -1,0 +1,15 @@
+//! A second module between the generics and the program.
+
+import com.example.holds;
+
+/// The numbers, of copies that this module makes.
+pub fn second() -> int
+{
+	return holds.through<str>();
+}
+
+/// The numbers, for any `T`.
+pub fn far<T>() -> int
+{
+	return holds.through<T>();
+}

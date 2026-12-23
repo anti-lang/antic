@@ -65,6 +65,30 @@ struct type *antl_type_or_none(struct reader *r)
     return read_type_index(r, r->table_count, true);
 }
 
+/* DESIGN: the body of a generic names private types of its module, and by
+   `G-10` of docs/v2-spec.md another module compiles that body. The library
+   file of the copy then names them, in the table of a class that the copy
+   reads or writes and in a field of a copied class. A public item names a
+   private type as well, as the base of a class or the type of a parameter.
+   The file of the module declares each, so a name that no public item has
+   is looked for there. A program still reaches none, since the checker
+   looks at the items alone. An enum of another module stands among the
+   declared types too, so the module is compared. */
+struct type *antl_declared_type(const struct interface *lib,
+                                const struct name *name)
+{
+    size_t i;
+
+    for (i = 0; i < lib->declared_count; i++) {
+        struct type *t = lib->declared[i];
+        if (types_same_name(&t->name, name) &&
+            antl_name_equals(&t->module, lib->module)) {
+            return t;
+        }
+    }
+    return NULL;
+}
+
 /* A struct of another module is the struct that module's library file
    declared. */
 static struct type *foreign_struct(struct reader *r, const struct name *module,
@@ -91,12 +115,9 @@ static struct type *foreign_struct(struct reader *r, const struct name *module,
             return it->symbol->type;
         }
     }
-    /* A public item of that module may name a private type, as the base
-       of a class or the type of a parameter. */
-    for (i = 0; i < lib->declared_count; i++) {
-        if (types_same_name(&lib->declared[i]->name, name)) {
-            return lib->declared[i];
-        }
+    found = antl_declared_type(lib, name);
+    if (found != NULL) {
+        return found;
     }
     antl_fail(r, "needs struct `%.*s.%.*s`", (int)module->length, module->text,
               (int)name->length, name->text);

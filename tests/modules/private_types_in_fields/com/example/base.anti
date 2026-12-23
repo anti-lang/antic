@@ -1,0 +1,14 @@
+//! A base for a private class of another module.
+
+/// A shape.
+pub abstract class Shape
+{
+	pub side: int = 2,
+
+	pub abstract fn area(self) -> int;
+
+	pub fn double(self) -> int
+	{
+		return self.area() * 2;
+	}
+}

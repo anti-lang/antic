@@ -1,0 +1,106 @@
+//! Generics whose bodies use private classes: a class below another, a view as
+//! an interface, `as?` and an `own` field. [G-10] [C-15] [C-17]
+
+import anti.io;
+
+/// What has a number.
+pub interface Named
+{
+	fn number(self) -> int;
+}
+
+interface Loud
+{
+	fn volume(self) -> int;
+}
+
+class Hidden implements Named
+{
+	n: int = 7,
+
+	pub fn number(self) -> int
+	{
+		return self.n;
+	}
+
+	pub fn twice(self) -> int
+	{
+		return self.n * 2;
+	}
+}
+
+class Lower inherits Hidden implements Loud
+{
+	extra: int = 30,
+
+	pub concrete fn number(self) -> int
+	{
+		return self.n + self.extra;
+	}
+
+	pub fn volume(self) -> int
+	{
+		return self.extra;
+	}
+
+	fn destruct(self)
+	{
+		io.println(f"a Lower of {self.extra} ends");
+	}
+}
+
+/// The number of a private object, through the interface.
+pub fn seen<T>() -> int
+{
+	let h = Hidden { };
+	let n: *Named = &h;
+	return n.number();
+}
+
+/// The number of an object of a class below, through the interface, through a
+/// private interface and through its base.
+pub fn below<T>() -> int
+{
+	let l = Lower { };
+	let n: *Named = &l;
+	let v: *Loud = &l;
+	let h: *Hidden = &l;
+	return n.number() * 10000 + v.volume() * 100 + h.twice();
+}
+
+/// 1 where an object of the class below is one, and 0 where it is not.
+pub fn told<T>(low: bool) -> int
+{
+	let a = Hidden { };
+	let b = Lower { };
+	let h: *Hidden = &a;
+	if low {
+		h = &b;
+	}
+	if let l = h as? *Lower {
+		return l.extra;
+	}
+	return 0;
+}
+
+/// A class with a private object of its own.
+pub class Room<T>
+{
+	own held: ?*Hidden = none,
+	pub value: T,
+
+	/// Give the room its object.
+	pub fn fill(self)
+	{
+		self.held = alloc Lower { extra: 5 };
+	}
+
+	/// The number of the object, or 0 without one.
+	pub fn number(self) -> int
+	{
+		if let h = self.held {
+			return h.number();
+		}
+		return 0;
+	}
+}

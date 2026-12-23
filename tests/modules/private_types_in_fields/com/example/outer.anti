@@ -1,0 +1,15 @@
+//! A second module between the generic class and the program.
+
+import com.example.holds;
+
+/// A class below one that lies below a copy.
+pub class Deep inherits holds.Under
+{
+	pub z: int = 0,
+}
+
+/// The sum, of a copy that this module makes.
+pub fn far() -> int
+{
+	return holds.go<str>("a");
+}

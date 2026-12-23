@@ -1,0 +1,26 @@
+import anti.io;
+import com.example.outer;
+import com.example.holds;
+import com.example.boxes;
+
+fn main() -> int
+{
+	let b = holds.make();
+	b.fill();
+	io.println(f"{b.sum()}");
+	delete(b);
+	let k = holds.Keep { };
+	k.b.fill();
+	io.println(f"{k.b.sum()}");
+	let u = holds.Under { value: 3 };
+	u.fill();
+	io.println(f"{u.sum()}");
+	let d = outer.Deep { value: 3 };
+	d.fill();
+	io.println(f"{d.sum()}");
+	let c = boxes.Box<int> { value: 3 };
+	c.fill();
+	io.println(f"{c.sum()}");
+	io.println(f"{outer.far()} {holds.go<bool>(true)}");
+	return 0;
+}

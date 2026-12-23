@@ -3536,6 +3536,25 @@ antic_modules_test(private_class_view
     STD lang io
     WORK "${CMAKE_CURRENT_BINARY_DIR}/private_class_view")
 
+# The same with a class below a private one, `as?` to it, a private interface
+# and an `own` field, from copies of the program, of a module between and of
+# a second one behind it.
+antic_modules_test(private_class_through_modules
+    ROOT "${CMAKE_CURRENT_SOURCE_DIR}/modules/private_class_through_modules"
+    LIBRARIES views holds outer
+    PROGRAM client
+    STD lang io
+    WORK "${CMAKE_CURRENT_BINARY_DIR}/private_class_through_modules")
+
+# A copied class whose fields are of private types, as a value, a field, a
+# base and the base of a base in other modules.
+antic_modules_test(private_types_in_fields
+    ROOT "${CMAKE_CURRENT_SOURCE_DIR}/modules/private_types_in_fields"
+    LIBRARIES base boxes holds outer
+    PROGRAM client
+    STD lang io
+    WORK "${CMAKE_CURRENT_BINARY_DIR}/private_types_in_fields")
+
 # An enum of one module in the items of another, from a program that imports
 # both. T1225 of docs/audit/tests-findings.md.
 antic_modules_test(third_module_enum

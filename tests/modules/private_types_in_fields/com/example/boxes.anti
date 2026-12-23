@@ -1,0 +1,99 @@
+//! A generic class whose fields are of private types: a struct, a union, an
+//! enum, an interface and classes. One class lies below a class of another
+//! module. [G-10]
+
+import com.example.base;
+
+enum Mood: u8
+{
+	Calm = 1,
+	Wild = 9,
+}
+
+struct Pin
+{
+	at: int = 4,
+	mood: Mood = Mood.Wild,
+}
+
+union Bits
+{
+	f: f64,
+	u: u64,
+}
+
+interface Loud
+{
+	fn volume(self) -> int;
+}
+
+class Square inherits base.Shape implements Loud
+{
+	pub concrete fn area(self) -> int
+	{
+		return self.side * self.side;
+	}
+
+	pub fn volume(self) -> int
+	{
+		return 3;
+	}
+}
+
+class Nest
+{
+	own deep: ?*Square = none,
+	pin: Pin = Pin { },
+}
+
+/// A box.
+pub class Box<T>
+{
+	own shape: ?*base.Shape = none,
+	own loud: ?*Loud = none,
+	own nest: ?*Nest = none,
+	pins: [2]Pin = [Pin { }, Pin { at: 5 }],
+	mood: Mood = Mood.Calm,
+	maybe: ?Pin = none,
+	inner: Square = Square { },
+	hook: ?*fn(*Square) -> int = none,
+	bits: ?*Bits = none,
+	pair: (Mood, int) = (Mood.Wild, 1),
+	pub value: T,
+
+	pub fn fill(self)
+	{
+		self.shape = alloc Square { side: 3 };
+		self.loud = alloc Square { side: 4 };
+		self.nest = alloc Nest { deep: alloc Square { side: 5 } };
+		self.mood = Mood.Wild;
+		self.maybe = Pin { at: 8 };
+	}
+
+	pub fn sum(self) -> int
+	{
+		let s = 0;
+		if let a = self.shape {
+			s += a.double();
+			if let q = a as? *Square {
+				s += q.side;
+			}
+		}
+		if let l = self.loud {
+			s += l.volume() * 100;
+		}
+		if let n = self.nest {
+			if let d = n.deep {
+				s += d.area() * 1000;
+			}
+			s += n.pin.at;
+		}
+		if let m = self.maybe {
+			s += m.at;
+		}
+		if self.mood == Mood.Wild {
+			s += 100000;
+		}
+		return s + self.pins[1].at + self.inner.area() + self.pair.1;
+	}
+}

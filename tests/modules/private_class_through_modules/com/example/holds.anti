@@ -1,0 +1,29 @@
+//! Copies of the generics, and generics of its own that call them.
+
+import com.example.views;
+
+/// The numbers, of the copies of this module.
+pub fn first() -> int
+{
+	let r = views.Room<int> { value: 1 };
+	r.fill();
+	return views.seen<int>() + views.below<int>() + views.told<int>(true) + r.number();
+}
+
+/// A room of the copy of this module.
+pub fn room() -> *views.Room<int>
+{
+	return alloc views.Room<int> { value: 2 };
+}
+
+/// The number of a room.
+pub fn number_of(r: *views.Room<int>) -> int
+{
+	return r.number();
+}
+
+/// The numbers, of the copies for `T`.
+pub fn through<T>() -> int
+{
+	return views.seen<T>() + views.below<T>() + views.told<T>(false);
+}

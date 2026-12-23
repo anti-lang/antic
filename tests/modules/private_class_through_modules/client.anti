@@ -1,0 +1,19 @@
+import anti.io;
+import com.example.holds;
+import com.example.outer;
+import com.example.views;
+
+fn main() -> int
+{
+	io.println(f"{views.seen<bool>()} {views.below<bool>()} {views.told<bool>(true)}");
+	io.println(f"{holds.first()}");
+	io.println(f"{outer.second()} {outer.far<f64>()}");
+	let r = holds.room();
+	r.fill();
+	io.println(f"{r.number()} {holds.number_of(r)}");
+	delete(r);
+	let own_one = views.Room<int> { value: 3 };
+	own_one.fill();
+	io.println(f"{own_one.number()}");
+	return 0;
+}

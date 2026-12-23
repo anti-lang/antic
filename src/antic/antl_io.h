@@ -258,6 +258,10 @@ void antl_put_keeps(struct writer *w, const struct symbol *sym);
 
 /* antl_read.c */
 
+/* The type name that the library file of lib declares as one of its
+   module, a private one among them, or NULL. */
+struct type *antl_declared_type(const struct interface *lib,
+                                const struct name *name);
 /* The type of the index the file holds next, which lies below limit. */
 struct type *antl_type_ref(struct reader *r, uint32_t limit);
 /* The same below the count of the type table, or NULL for ANTL_NO_TYPE. */
