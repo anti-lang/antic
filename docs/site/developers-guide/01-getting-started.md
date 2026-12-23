@@ -1,16 +1,16 @@
 ---
 title: "Getting started"
-description: "Installing the package of Anti, the first program, anti build and anti run, dev and release builds and where the files go."
-summary: "The package per platform and its one-command install, antic and anti, a first program, `anti build` and `anti run`, the dev and the release mode and the directories an install and a build write."
+description: "Installing the package of Anti, the first programs, reading input and arguments, a project, dev and release builds and where the files go."
+summary: "The package per platform and its one-command install, antic and anti, a first program, programs that read their input and their arguments, a project with a test, the dev and the release mode and the directories an install and a build write."
 date: 2026-10-11T08:10:24+02:00
 lastmod: 2026-10-26T12:00:00+01:00
 draft: true
 weight: 10
 tags: [compilers, programming-languages]
-keywords: [install, package, antic, anti, hello world, dev build, release build]
+keywords: [install, package, antic, anti, hello world, standard input, arguments, dev build, release build]
 ---
 
-Anti installs as one package per platform, with one command and no other download. The package holds the compiler `antic`, the tool `anti` and everything a build needs for all six targets. The chapter covers the install and a first program. It names every file an install and a build write.
+Anti installs as one package per platform, with one command and no other download. The package holds the compiler `antic`, the tool `anti` and everything a build needs for all six targets. The chapter covers the install, three first programs and a first project.
 
 ## The package
 
@@ -104,53 +104,9 @@ curl -fsSL https://anti-lang.com/uninstall.sh | sh
 irm https://anti-lang.com/uninstall.ps1 | iex
 ```
 
-## antic and anti
-
-`antic` is the compiler. It takes one source file and writes one executable, and it reads no project file.
-
-```sh
-antic [options] <file.anti> [<library.antl>...] [<object.o> <archive.a>...]
-```
-
-| Option | Effect |
-|---|---|
-| `-o <file>` | the output. Without it the output is the input without `.anti` |
-| `--dev` | dev mode. Release mode is the default of `antic` |
-| `--target <name>` | compile and link for that target. The host is the default |
-| `--cpu <level>` | the processor level. [Chapter 20]({{% relref "20-targets" %}}) lists the levels |
-| `-S` | stop after writing the assembly text |
-| `-c` | write the library file `<file>.antl` of the module and stop |
-| `-I <dir>` | a search root. An `import a.b;` reads the library file `a/b.antl` under it, and an input `a/b.anti` under it has the module path `a.b` |
-| `-g` | write the source positions and keep the debug sections |
-
-`antic --help` prints the options. An `import` resolves in one of three places: a library file on the command line, a library file under a search root, or `std/` of the package. A search root finds no source file, so a module of your own is compiled with `-c` first.
-
-| Exit status of antic | Meaning |
-|---|---|
-| 0 | the output is written |
-| 1 | antic refused the program, or a step of the build failed |
-| 2 | antic refused the command line |
-| 70 | memory ran out |
-
-`anti` is the tool for a project. It reads the manifest `anti.toml` and resolves the dependencies. It compiles through the driver of antic, which is linked into `anti`, and starts no `antic` process.
-
-| Command | Effect |
-|---|---|
-| `anti new <name>` | write a starter project |
-| `anti build` | resolve, fetch and compile the project |
-| `anti run` | build for the host, then run the program with the arguments after `--` |
-| `anti test` | compile and run the `tests` blocks of the given files |
-| `anti check` | run the front end and the formatting check |
-| `anti fmt` | write every source in the canonical form |
-| `anti doc` | write the documentation pages of the modules |
-| `anti bind` | write a binding module from a C header |
-| `anti license` | print the licence notice of the package, a project or a binary |
-| `anti symbols` | collect and read the symbols archives of a deployed program |
-| `anti sdk export`, `anti sdk import` | pack and unpack the stubs of Apple's SDK |
-
-[Chapter 18]({{% relref "18-the-tool" %}}) describes each command. `anti --help` prints the options of all of them.
-
 ## Hello
+
+`antic` is the compiler, which takes one source file and writes one executable. `anti` is the tool that builds a project of more files.
 
 The first program is one file, `hello.anti`.
 
@@ -171,33 +127,106 @@ hello
 
 `import anti.io;` makes the module `anti.io` reachable under its last segment, `io`. `main` returns an `int`, which becomes the exit status of the program. A `//` comment runs to the end of its line.
 
-One source file is one module. An item of a module is private to its module unless it is marked `pub`, which makes it visible to every module. An `import` has two more forms.
+One source file is one module. An item of a module is private to its module unless it is marked `pub`. [Chapter 18]({{% relref "18-the-tool" %}}) holds the rules of modules, imports and visibility.
 
-```anti
-import anti.io.{println};
-import anti.text as t;
-
-if t.equal("a", "a") {
-	println("equal");
-}
-```
-
-`import anti.io.{println};` makes the listed public items of a module visible without its name. `import anti.text as t;` gives the module another name in the file. [Chapter 18]({{% relref "18-the-tool" %}}) holds the rules of modules, imports and visibility.
-
-The `if` of the block stands outside a function, which no Anti file allows. An example of this guide without a `main` is a part of a program. Its statements stand in the body of a function that the test of the guide writes around them. "Reading the excerpts" of [chapter 2]({{% relref "02-how-antic-works#reading-the-excerpts" %}}) describes that test.
-
-### Hello with antic alone
+Save the file and build it.
 
 ```sh
 antic hello.anti
 ./hello
 ```
 
-The first command writes two files beside the source: the executable `hello` and the object `hello.o`. The build is a release build, so the program and the runtime are linked with link-time optimization, LTO for short. [Chapter 2]({{% relref "02-how-antic-works" %}}) describes that link. The second command prints `hello`.
+The first command writes the executable `hello` and the object `hello.o` beside the source, and the second prints `hello`. The package holds the runtime of every target, so `antic --target linux-x86_64 -o hello-linux hello.anti` writes the same program for Linux on any host.
 
-`antic --target linux-x86_64 -o hello-linux hello.anti` writes the same program for Linux on any host. The package holds the runtime and the sysroot of every target, so a cross-build needs no other install.
+## Reading input
 
-### Hello as a project
+The next program adds the numbers it reads, one per line.
+
+```anti
+//! name: total
+import anti.io;
+import anti.text;
+
+fn main() -> int
+{
+	let total = 0;
+	while true do {
+		let got = io.read_line() catch fatal;
+		let line = got else {
+			break;
+		};
+		let n = text.parse_int(line) catch e {
+			io.eprintln(f"skipped: {e.message}");
+			yield 0;
+		};
+		total += n;
+		delete(line);
+	}
+	io.println(f"the sum is {total}");
+	return 0;
+}
+```
+
+```text input
+3
+4
+10
+```
+
+```text output
+the sum is 17
+```
+
+The first block below the program is its input, and the second is what it prints.
+
+`let` declares a variable and takes its type from the value. Four lines of the loop show how Anti treats what may go wrong.
+
+- `io.read_line()` may fail, so the call carries `catch`. `catch fatal` ends the program with the text of the error.
+- It gives the next line, or `none` at the end of the input. Its type is `?str`, and `let line = got else { break; };` takes the `str` out of it or leaves the loop.
+- `text.parse_int` fails on a text that is no number. The block after `catch e` prints the message of the error `e` to the standard error and yields 0 in place of the number.
+- The line is heap memory that the program now owns. `delete(line)` frees it.
+
+The part `{total}` of the text `f"..."` prints the value of the variable. Run the program with `./total < numbers.txt`, or type the numbers and end them with Control-D.
+
+[Chapter 6]({{% relref "06-errors" %}}) describes `catch`, [chapter 7]({{% relref "07-optionals" %}}) `none` and [chapter 12]({{% relref "12-memory" %}}) `delete`.
+
+## Reading arguments
+
+A `main` with a parameter of type `[]str` gets the command line. The first element is the name of the program.
+
+```anti
+//! name: greet
+import anti.io;
+
+fn main(args: []str) -> int
+{
+	if args.len < 2 {
+		io.println("usage: greet <name>...");
+		return 0;
+	}
+	for name in args[1..args.len] {
+		io.println(f"hello, {name}");
+	}
+	return 0;
+}
+```
+
+```text output
+usage: greet <name>...
+```
+
+`args[1..args.len]` is the part of the slice without its first element, and `for` walks it. `./greet Ada Grace` prints two lines.
+
+```text
+hello, Ada
+hello, Grace
+```
+
+[Chapter 14]({{% relref "14-files-time-system" %}}) shows `anti.args`, which reads options such as `--jobs 4`.
+
+The examples of the chapters that follow often leave `main` out. Statements outside a function stand in the body of a function that the test of the guide writes around them.
+
+## A project
 
 `anti new` takes a package name, which is a module path of at least two segments of lowercase letters, digits and `_`. The directory takes the last segment.
 
@@ -207,7 +236,7 @@ cd hello
 anti run
 ```
 
-`anti new` writes the manifest `anti.toml`, the source `src/com/example/hello.anti` and the empty directory `test/`. The source is the program above with a doc comment of the module on top. The manifest names the package and its version.
+`anti new` writes the manifest `anti.toml` and the source `src/com/example/hello.anti`, which is the program above with a doc comment of the module on top. The manifest names the package and its version.
 
 ```toml
 [package]
@@ -215,7 +244,38 @@ name = "com.example.hello"
 version = "0.1.0"
 ```
 
-A name of one segment is refused. The message is `` anti: `hello` is one segment, and a package name is a module path of at least two, as com.example.hello ``.
+A second module of the project goes into a file of its own. A `tests` block at its end holds functions that `anti test` runs.
+
+```anti
+//! name: sums
+/// The sum of the numbers from 1 to `n`.
+pub fn sum_to(n: int) -> int
+{
+	let total = 0;
+	for i in 1..n + 1 {
+		total += i;
+	}
+	return total;
+}
+
+tests
+{
+	fn counts_the_last_number()
+	{
+		let sum = sum_to(3);
+		assert(sum == 6);
+	}
+}
+```
+
+Saved as `src/com/example/sums.anti`, it is the module `com.example.sums`, which `hello.anti` reaches with `import com.example.sums;` as `sums.sum_to(3)`. `anti test` runs the tests of every module of the project.
+
+```text
+ok com.example.sums.counts_the_last_number
+anti test: 1 tests in 1 modules, 0 modules failed
+```
+
+A range `1..n` stops before `n`. With it in place of `1..n + 1` the test fails and names the line of the assertion. [Chapter 19]({{% relref "19-tests" %}}) describes tests.
 
 ## anti build and anti run
 
@@ -233,15 +293,9 @@ A dev build of `com.example.hello` on macos-arm64 writes these files.
 | `dist/macos-arm64/dev/hello` | the program, copied for delivery |
 | `dist/macos-arm64/dev/NOTICE.txt` | the licence notice of what the program links |
 
-The library file and each object under `obj/` have a file with the suffix `.key` beside them. The first line of a key holds the SHA-256 of the input, the version of antic, the target, the processor level and `g` or `no-g`, whether the output carries debug lines. The word `strict` follows in a build that refuses warnings, and `memory-checks` in a build with the memory checks. The next lines hold the options the manifest gives the compile: the package and its version, the licence, the dependencies and `--strip-docs`. Last come the lines `import <path> <digest>`, one per library file the module reads, so a change of an imported module compiles the importer again. This is the key of the library file of `com.example.hello`, with `<runtime>` in place of the directory of the package. A build compiles a module again only when its key changes.
+The library file and each object under `obj/` have a file with the suffix `.key` beside them, which names everything the compile read. A build compiles a module again only when its key changes. [Chapter 18]({{% relref "18-the-tool" %}}) describes the keys, the manifest and the lock file.
 
-```text
-4e202596e117f4eeaa3c351e089cc05c1a659eacc73ad5dee3f05392e117b74b 0.2.0 macos-arm64 armv8.5 no-g
-package com.example.hello 0.1.0
-import <runtime>/std/anti/io.antl e45c155563951d5911aec062ddb2cceff94697cba37d1a1cfad9611372d9fb91
-```
-
-`build/` is disposable, and `dist/` holds what a user runs. [Chapter 18]({{% relref "18-the-tool" %}}) describes the manifest, the lock file and the cache.
+`build/` is disposable, and `dist/` holds what a user runs.
 
 `anti build --release` writes `build/macos-arm64/release/` and `dist/macos-arm64/release/` in the same way. Its `dist/` also holds `hello-symbols.zip`, the symbols archive of the program. A release program carries no symbol data, and the archive holds what turns the addresses of a stack trace into names and lines. The option `--target <name>` builds for another target and `--target all` for all six.
 
@@ -285,13 +339,53 @@ the product wrapped
 
 The output above is the release build. `args.len` is 1 without arguments, and 2 times 2 to the power 62 is one past the largest `int`. The release build wraps to the least `int`, which is negative.
 
-A dev build of the same file stops at the multiplication. Saved as `grow.anti` without the `//!` line, which marks the block for the test of the guide, and built with `antic --dev grow.anti io.o`, it prints `grow.anti:5: overflow in *: left 2, right 4611686018427387904` to the standard error and aborts with status 134. A dev program links the dev object of every module it imports, and `antic --dev -o io <package>/std/anti/io.antl` writes `io.o`, the one of `anti.io`. `anti build` writes these objects itself. The text stands in the dev module as a constant.
+A dev build of the same program stops at the multiplication. It writes the file, the line and the two factors to the standard error and aborts. [Chapter 3]({{% relref "03-values" %}}) lists every check, and [chapter 2]({{% relref "02-how-antic-works" %}}) shows the code of both modes for one function.
 
-```llvm excerpt=grow target=linux-x86_64 mode=dev
-overflow in *\00"
+## antic and anti
+
+`antic` is the compiler. It takes one source file and writes one executable, and it reads no project file.
+
+```sh
+antic [options] <file.anti> [<library.antl>...] [<object.o> <archive.a>...]
 ```
 
-The release module holds no such text and no call of `anti_rt_check_failed`. [Chapter 2]({{% relref "02-how-antic-works" %}}) shows the code of both modes for one function, and [chapter 3]({{% relref "03-values" %}}) lists every check.
+| Option | Effect |
+|---|---|
+| `-o <file>` | the output. Without it the output is the input without `.anti` |
+| `--dev` | dev mode. Release mode is the default of `antic` |
+| `--target <name>` | compile and link for that target. The host is the default |
+| `--cpu <level>` | the processor level. [Chapter 20]({{% relref "20-targets" %}}) lists the levels |
+| `-S` | stop after writing the assembly text |
+| `-c` | write the library file `<file>.antl` of the module and stop |
+| `-I <dir>` | a search root. An `import a.b;` reads the library file `a/b.antl` under it, and an input `a/b.anti` under it has the module path `a.b` |
+| `-g` | write the source positions and keep the debug sections |
+
+`antic --help` prints the options. An `import` resolves in one of three places: a library file on the command line, a library file under a search root, or `std/` of the package. A search root finds no source file, so a module of your own is compiled with `-c` first.
+
+| Exit status of antic | Meaning |
+|---|---|
+| 0 | the output is written |
+| 1 | antic refused the program, or a step of the build failed |
+| 2 | antic refused the command line |
+| 70 | memory ran out |
+
+`anti` is the tool for a project. It reads the manifest `anti.toml` and resolves the dependencies. It compiles through the driver of antic, which is linked into `anti`, and starts no `antic` process.
+
+| Command | Effect |
+|---|---|
+| `anti new <name>` | write a starter project |
+| `anti build` | resolve, fetch and compile the project |
+| `anti run` | build for the host, then run the program with the arguments after `--` |
+| `anti test` | compile and run the `tests` blocks of the project or of the given files |
+| `anti check` | run the front end and the formatting check |
+| `anti fmt` | write every source in the canonical form |
+| `anti doc` | write the documentation pages of the modules |
+| `anti bind` | write a binding module from a C header |
+| `anti license` | print the licence notice of the package, a project or a binary |
+| `anti symbols` | collect and read the symbols archives of a deployed program |
+| `anti sdk export`, `anti sdk import` | pack and unpack the stubs of Apple's SDK |
+
+[Chapter 18]({{% relref "18-the-tool" %}}) describes each command. `anti --help` prints the options of all of them.
 
 ## File locations
 
