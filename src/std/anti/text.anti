@@ -308,6 +308,10 @@ pub class Builder implements lang.Sink
 	capacity: int = 0,
 
 	/// Write the text of `f` to the end of the buffer.
+	///
+	/// `text` of this builder is no part of `f`, as in `f"x{b.text()}"`, since
+	/// the part before it ends that view. The same holds for a function that
+	/// writes its text in parts, such as `json.write_text(b.text(), &b)`.
 	pub fn add(self, f: lang.Format)
 	{
 		f.write(self);
@@ -364,10 +368,10 @@ pub class Builder implements lang.Sink
 
 	/* DESIGN: LIB-7 gives a builder `add`, `write`, `text`, `len` and `clear`.
 	   `append` and `take` below, and `slice` of the module, stay public for
-	   `anti.args`, `anti.collection`, `anti.json` and `anti.os`, which other
-	   steps of v2 rewrite. The step that moves the last of them to the
-	   functions of LIB-7 deletes these. `slice` stays until `s[lo..hi]` of a
-	   `str` gives a `str`, by T-4. */
+	   `anti.collection` and `anti.json`, which other steps of v2 rewrite. The
+	   step that moves the last of them to the functions of LIB-7 deletes
+	   these. `slice` stays until `s[lo..hi]` of a `str` gives a `str`, by
+	   T-4. */
 
 	/// Copy the bytes of `s` to the end of the buffer.
 	pub fn append(self, s: str)

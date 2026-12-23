@@ -31,6 +31,24 @@ struct Option
 	takes: bool,
 	given: bool,
 	value: str,
+
+	/// The bytes that the name takes in the help text, with its value.
+	fn room(self) -> int
+	{
+		if self.takes {
+			return self.name.len + VALUE.len;
+		}
+		return self.name.len;
+	}
+}
+
+/// What the help text writes after the name of an option that takes a value.
+const VALUE: str = " <value>";
+
+/// Write `f` into `out`.
+fn put(out: *lang.Sink, f: lang.Format)
+{
+	f.write(out);
 }
 
 /// The options of one program.
@@ -151,47 +169,37 @@ pub class Parser
 	}
 
 	/// Write the help text of every declared option into `out`.
-	pub fn help(self, out: *text.Builder)
+	pub fn help(self, out: *lang.Sink)
 	{
-		out.append("usage: ");
-		out.append(self.program);
-		out.append(" [options]\n");
+		put(out, f"usage: {self.program} [options]\n");
 		if self.about.len != 0 {
-			out.append(self.about);
-			out.append("\n");
+			put(out, f"{self.about}\n");
 		}
-		out.append("\n");
+		put(out, "\n");
 		let width = 0;
 		for i in 0..self.count {
-			let room = self.options[i].name.len;
-			if self.options[i].takes {
-				room = room + 8;
-			}
+			let room = self.options[i].room();
 			if room > width {
 				width = room;
 			}
 		}
 		for i in 0..self.count {
-			out.append("  ");
-			if self.options[i].letter != 0 {
-				out.append("-");
+			let o = self.options[i];
+			if o.letter != 0 {
+				put(out, "  -");
 				out.write([]byte { ptr: &self.options[i].letter, len: 1 });
-				out.append(", ");
+				put(out, ", --");
 			} else {
-				out.append("    ");
+				put(out, "      --");
 			}
-			out.append("--");
-			out.append(self.options[i].name);
-			let room = self.options[i].name.len;
-			if self.options[i].takes {
-				out.append(" <value>");
-				room = room + 8;
+			put(out, o.name);
+			if o.takes {
+				put(out, VALUE);
 			}
-			for 0..width - room + 2 {
-				out.append(" ");
+			for 0..width - o.room() + 2 {
+				put(out, " ");
 			}
-			out.append(self.options[i].help);
-			out.append("\n");
+			put(out, f"{o.help}\n");
 		}
 	}
 
@@ -202,8 +210,7 @@ pub class Parser
 	fn say(self, head: str, tail: str) -> str
 	{
 		self.said.clear();
-		self.said.append(head);
-		self.said.append(tail);
+		self.said.add(f"{head}{tail}");
 		return self.said.text();
 	}
 

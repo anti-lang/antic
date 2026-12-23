@@ -110,11 +110,9 @@ LIB-5
 
 # Core modules
 LIB-8
-LIB-9
 LIB-10
 LIB-13
 LIB-14
-LIB-15
 
 # Tooling
 TOOL-1

@@ -2,6 +2,7 @@ exit 0
 build/anti
 one
 -two
+244 bytes
 usage: pin [options]
 pin a version of a package
 
@@ -11,3 +12,4 @@ pin a version of a package
   -j, --jobs <value>    how many jobs run at once
 unknown option: --missing
 the option has no value: -o
+the option takes no value: --verbose=yes
