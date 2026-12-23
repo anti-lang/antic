@@ -1,8 +1,9 @@
-values_alloc_of_many_without_a_default.anti:43:10: error: `*Square` has no default, write `alloc [n]?*Square`
-values_alloc_of_many_without_a_default.anti:44:10: error: `fn() -> int` has no default, write `alloc [n]?fn() -> int`
-values_alloc_of_many_without_a_default.anti:45:10: error: `Point` has no default, write `alloc [n]?Point`
-values_alloc_of_many_without_a_default.anti:46:10: error: `Empty` has no default, write `alloc [n]?Empty`
-values_alloc_of_many_without_a_default.anti:47:10: error: `Bits` has no default, write `alloc [n]?Bits`
-values_alloc_of_many_without_a_default.anti:48:10: error: `Body` has no default, write `alloc [n]?*Body`
-values_alloc_of_many_without_a_default.anti:49:10: error: `Shape` is abstract and has no complete value, and `alloc` needs one
-values_alloc_of_many_without_a_default.anti:50:10: error: `[3]*Square` has no default, write `alloc [n]?[3]*Square`
+values_alloc_of_many_without_a_default.anti:51:10: error: `*Square` has no default, write `alloc [n]?*Square`
+values_alloc_of_many_without_a_default.anti:52:10: error: `fn() -> int` has no default, write `alloc [n]?fn() -> int`
+values_alloc_of_many_without_a_default.anti:53:10: error: `Point` has no default, write `alloc [n]?Point`
+values_alloc_of_many_without_a_default.anti:54:10: error: `Empty` has no default, write `alloc [n]?Empty`
+values_alloc_of_many_without_a_default.anti:55:10: error: `Bits` has no default, write `alloc [n]?Bits`
+values_alloc_of_many_without_a_default.anti:56:10: error: `Body` has no default, write `alloc [n]?*Body`
+values_alloc_of_many_without_a_default.anti:57:10: error: `Shape` is abstract and has no complete value, and `alloc` needs one
+values_alloc_of_many_without_a_default.anti:58:10: error: `[3]*Square` has no default, write `alloc [n]?[3]*Square`
+values_alloc_of_many_without_a_default.anti:59:10: error: `Sometimes` has no default, write `alloc [n]?*Sometimes`

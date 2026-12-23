@@ -78,19 +78,20 @@ fn draw() -> int
 
 class Wing
 {
-	pub parts: [2]Part = [Part { }; 2],
+	pub parts: [2]Part = [Part(); 2],
 }
 
 fn main() -> int
 {
 	{
-		let wave = [Enemy { state: "ready" }; 2];
+		let wave = [Enemy(); 2];
+		wave[0].state = "ready";
 		wave[1].state = "last";
 		printf("%d %d\n".ptr, wave[0].in_place() as c.int,
 			wave[1].in_place() as c.int);
 	}
 	{
-		let grid = [[Part { }; 2]; 2];
+		let grid = [[Part(); 2]; 2];
 		printf("grid %d %d\n".ptr, grid[0][0].n as c.int, grid[1][1].n as c.int);
 	}
 	{

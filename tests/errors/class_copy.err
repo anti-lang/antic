@@ -11,6 +11,6 @@ class_copy.anti:61:6: error: a class value is made in a `let`, a field, an eleme
 class_copy.anti:62:7: error: a class value is made in a `let`, a field, an element or by `alloc`
 class_copy.anti:63:14: error: a class value cannot be copied, pass `&x`
 class_copy.anti:63:22: error: a class value cannot be copied, pass `&x`
-class_copy.anti:64:13: error: `Item` has a teardown, and the repeat form copies one value into every element
+class_copy.anti:64:13: error: a class value cannot be copied, pass `&x`
 class_copy.anti:65:26: error: a class value cannot be copied, pass `&x`
 class_copy.anti:68:13: error: a class value cannot be copied, pass `&x`

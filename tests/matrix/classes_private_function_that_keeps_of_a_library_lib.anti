@@ -1,0 +1,30 @@
+//! A class whose private function keeps a pointer, and one whose private
+//! function keeps none.
+
+pub class Keeper
+{
+	pub seen: ?*int = none,
+
+	fn hold(self, keep p: *int)
+	{
+		self.seen = p;
+	}
+
+	pub fn put(self, keep p: *int)
+	{
+		self.hold(p);
+	}
+}
+
+pub class Reader
+{
+	fn take(self, p: *int) -> int
+	{
+		return *p;
+	}
+
+	pub fn read(self, p: *int) -> int
+	{
+		return self.take(p);
+	}
+}

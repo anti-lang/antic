@@ -4,5 +4,5 @@ classes_literal_of_a_class_with_a_construct.anti:52:16: error: `Counter` has a `
 classes_literal_of_a_class_with_a_construct.anti:53:27: error: `Circle` has a `construct`, write `Circle(...)`
 classes_literal_of_a_class_with_a_construct.anti:54:11: error: `Counter` has a `construct`, write `Counter(...)`
 classes_literal_of_a_class_with_a_construct.anti:55:10: error: `Box<int>` has a `construct`, write `Box<int>(...)`
-classes_literal_of_a_class_with_a_construct.anti:56:10: error: `ArenaAllocator` has a `construct`, write `ArenaAllocator(...)`
+classes_literal_of_a_class_with_a_construct.anti:56:10: error: `Random` has a `construct`, write `Random(...)`
 classes_literal_of_a_class_with_a_construct.anti:19:16: error: `Circle` has a `construct`, write `Circle(...)`

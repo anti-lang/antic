@@ -61,7 +61,7 @@ fn main() -> int
 {
 	let wave = alloc [3]Enemy;
 	wave[0].state = "awake";
-	wave[2].spare = alloc Part { };
+	wave[2].spare = alloc Part();
 	for enemy in &wave {
 		printf("%s %d %d\n".ptr, enemy.state.ptr, enemy.part.n as c.int,
 			enemy.in_place() as c.int);

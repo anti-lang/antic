@@ -1,0 +1,42 @@
+//! The marks `keep` of a private function of a library bind no class of another
+//! module. A function of the same name there states its own [C-5], [M-16].
+
+import anti.io;
+import matrix.classes_private_function_that_keeps_of_a_library_lib as lib;
+
+class Loose inherits lib.Keeper
+{
+	pub fn hold(self, p: *int) -> int
+	{
+		return *p + 1;
+	}
+}
+
+class Tight inherits lib.Reader
+{
+	pub last: ?*int = none,
+
+	pub fn take(self, keep p: *int)
+	{
+		self.last = p;
+	}
+}
+
+let n: int = 5;
+let m: int = 7;
+
+fn main() -> int
+{
+	let loose = Loose { };
+	loose.put(&n);
+	let seen = loose.seen else {
+		return 1;
+	};
+	let tight = Tight { };
+	tight.take(&m);
+	let last = tight.last else {
+		return 2;
+	};
+	io.println(f"{loose.hold(&m)} {*seen} {tight.read(&n)} {*last}");
+	return 0;
+}

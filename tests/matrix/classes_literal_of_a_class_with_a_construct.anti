@@ -3,7 +3,7 @@
 //! element, of a generic class, of a class of another module, in a function of
 //! the class itself and where the `construct` takes no argument. [C-9]
 
-import anti.mem;
+import anti.random;
 
 class Circle
 {
@@ -34,7 +34,7 @@ class Box<T>
 {
 	pub v: T,
 
-	fn construct(self, v: T)
+	fn construct(self, keep v: T)
 	{
 		self.v = v;
 	}
@@ -53,6 +53,6 @@ fn main() -> int
 	let c = Holder { circle: Circle { r: 3 } };
 	let d = [Counter { }, Counter()];
 	let e = Box<int> { v: 4 };
-	let f = mem.ArenaAllocator { };
+	let f = random.Random { };
 	return 0;
 }
