@@ -1,0 +1,19 @@
+//! `a.len` of a fixed array is a constant, of a local one and of a parameter as
+//! of a `const`, so it stands in the length of another array and in a `const`.
+
+import anti.io;
+
+fn of_parameter(a: [4]int) -> int
+{
+	let b: [a.len]u8 = [1; a.len];
+	return b.len;
+}
+
+fn main() -> int
+{
+	let row = [7, 8, 9];
+	let copy: [row.len]int = [0; row.len];
+	const TWICE: int = row.len * 2;
+	io.println(f"{copy.len} {TWICE} {of_parameter([1, 2, 3, 4])}");
+	return 0;
+}

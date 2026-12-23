@@ -670,3 +670,6 @@ each, until Eddie reviews them.
   repeat may name fields, `[Enemy { hp: 3 }; 8]`, and must name a field without
   a default. Reason: `S-8` and `C-9` write a class literal so, and an element is
   one of its four places.
+- `[provisional]` `S-10`: a constant expression holds the `.len` of a fixed
+  array as well, of a local, a parameter or a field as of a `const`. Reason:
+  `T-5` says that `a.len` is a constant, and the list of `S-10` leaves it out.

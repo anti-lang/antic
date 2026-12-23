@@ -1,5 +1,4 @@
 //! A part of an array, of a slice and of a `str` names both of its bounds.
-//! [T-5]
 
 fn without_the_high_bound(xs: []int) -> int
 {

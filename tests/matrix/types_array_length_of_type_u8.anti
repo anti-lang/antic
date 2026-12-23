@@ -1,4 +1,4 @@
-//! The length of an array has the type `int`. [T-5]
+//! The length of an array has the type `int`.
 
 const COUNT: u8 = 3;
 

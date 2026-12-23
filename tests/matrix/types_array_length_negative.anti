@@ -1,4 +1,4 @@
-//! The length of an array is at least 1. [T-5]
+//! The length of an array is at least 1.
 
 struct Row
 {

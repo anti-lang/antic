@@ -30,3 +30,6 @@ std_deserialize_without_a_required_field T822 The reader takes a text without th
 matrix_ownership_object_read_after_its_teardown_dev T841 A destruct and a defer read a class local after its teardown.
 matrix_ownership_object_read_after_its_teardown_release T841 A destruct and a defer read a class local after its teardown.
 matrix_ownership_object_read_after_its_teardown_memory_checks T841 No report names the read of a class local after its teardown.
+matrix_types_length_of_a_local_array_as_a_constant_dev T1080 antic refuses the `.len` of a local array and of a parameter as no constant expression.
+matrix_types_length_of_a_local_array_as_a_constant_release T1080 antic refuses the `.len` of a local array and of a parameter as no constant expression.
+matrix_types_length_of_a_local_array_as_a_constant_memory_checks T1080 antic refuses the `.len` of a local array and of a parameter as no constant expression.
