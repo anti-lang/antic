@@ -1,9 +1,8 @@
 //! Direct imports of the standard library. The listed names stand without the
 //! name of their module: a class, functions and a function that may fail, which
-//! `try` forwards. Each module stays
-//! reachable by its name, and `f"..."` finds `anti.text` through it. A generic
-//! class takes its type arguments by its listed name and by the name of its
-//! module, `collection.Map<str, bool> { }`.
+//! `try` forwards. Each module stays reachable by its name, and `f"..."` finds
+//! `anti.text` through it. A generic class takes its type arguments by its
+//! listed name and by the name of its module, `collection.Map<str, bool> { }`.
 import anti.collection.{Map};
 import anti.io.{println};
 import anti.lang;

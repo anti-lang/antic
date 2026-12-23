@@ -6,8 +6,8 @@ import anti.io;
 import anti.lang;
 import anti.text;
 
-/// Print `made`, whether it has memory of its own and whether a NUL follows
-/// it, and give it back.
+/// Print `made`, whether it has memory of its own and whether a NUL follows it,
+/// and give it back.
 fn heap(label: str, from: str, made: str)
 {
 	let nul = false;

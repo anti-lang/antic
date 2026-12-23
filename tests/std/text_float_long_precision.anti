@@ -1,6 +1,6 @@
-//! A float writes every digit of a precision past 100000000, which the
-//! runtime capped without a message, by item 9 of "Answers of 2026-11-19". The
-//! program prints the length of each text and its first digits.
+//! A float writes every digit of a precision past 100000000, which the runtime
+//! capped without a message, by item 9 of "Answers of 2026-11-19". The program
+//! prints the length of each text and its first digits.
 
 import anti.c;
 import anti.text;

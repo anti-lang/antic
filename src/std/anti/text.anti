@@ -2,11 +2,11 @@
 //!
 //! `Builder` collects text and is a `lang.Sink`, so `add` writes an `f"..."`
 //! into it. `format`, `copy`, `join`, `lower`, `upper` and `to_c` give heap
-//! text, which ends with a NUL and which the program deletes.
-//! `from_c`, `from_bytes`, `to_bytes` and `trim` give views, which share the
-//! memory they are made of and must not outlive it. `split` gives a heap slice
-//! of views, and `chars` the characters one by one. `from_bytes`, `parse_int`
-//! and `parse_float` may fail, and no other function of the module can.
+//! text, which ends with a NUL and which the program deletes. `from_c`,
+//! `from_bytes`, `to_bytes` and `trim` give views, which share the memory they
+//! are made of and must not outlive it. `split` gives a heap slice of views,
+//! and `chars` the characters one by one. `from_bytes`, `parse_int` and
+//! `parse_float` may fail, and no other function of the module can.
 
 import anti.c;
 import anti.lang;
@@ -294,9 +294,9 @@ pub struct Chars
 
 /// A growing buffer of bytes that gives a `str`.
 ///
-/// `text.Builder { }` is an empty one. `add` writes the text of an `f"..."` into
-/// the buffer, and `text` gives the whole of it. The buffer always keeps one
-/// byte past its length for a NUL.
+/// `text.Builder { }` is an empty one. `add` writes the text of an `f"..."`
+/// into the buffer, and `text` gives the whole of it. The buffer always keeps
+/// one byte past its length for a NUL.
 ///
 /// The runtime holds the buffer, because the default `serialize` of the root
 /// class writes an object into one. The three fields below are the `struct

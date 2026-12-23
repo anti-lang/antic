@@ -1,8 +1,8 @@
-//! `mem.Arena`: a copy of a text with a NUL after it and a copy of a slice
-//! live in its blocks, past the memory they were made from. They
-//! hold across many blocks, a request larger than a block among them, and each
-//! element stands at its alignment. The teardown frees every block, which the
-//! run with the memory checks sees.
+//! `mem.Arena`: a copy of a text with a NUL after it and a copy of a slice live
+//! in its blocks, past the memory they were made from. They hold across many
+//! blocks, a request larger than a block among them, and each element stands at
+//! its alignment. The teardown frees every block, which the run with the memory
+//! checks sees.
 import anti.io;
 import anti.mem;
 import anti.text;

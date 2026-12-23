@@ -11,7 +11,7 @@ import anti.lang.{Error};
 import anti.lang;
 import anti.math.{Block, Missing, sqrt};
 import anti.regex.{Error, Regex};
-import anti.text.{Builder, Builder, lower, equal, split};
+import anti.text.{Builder, Builder, equal, lower, split};
 
 fn split() -> int
 {
