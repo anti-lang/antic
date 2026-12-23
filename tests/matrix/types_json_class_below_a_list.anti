@@ -1,0 +1,44 @@
+//! A class below `List` with a form of its own is written and read by that
+//! form, and a class below it takes it as well. [J-4], [J-6]
+
+import anti.collection.{List};
+import anti.io;
+import anti.json;
+import anti.mem;
+import anti.text;
+
+class Scores inherits List<int> implements json.Custom
+{
+	pub best: int = 0,
+
+	pub fn write_json(self, w: *json.Writer)
+	{
+		w.natural(self.best as u64);
+	}
+
+	pub fn read_json(self, r: *json.Reader) may fail
+	{
+		let n = try r.natural();
+		self.best = n as int;
+	}
+}
+
+class Season inherits Scores
+{
+	pub year: int = 0,
+}
+
+fn main() -> int
+{
+	let texts = mem.Arena { };
+	let s = Scores { best: 7 };
+	let t = Season { best: 9 };
+	let b = text.Builder { };
+	json.write(&b, &s);
+	json.write(&b, &t);
+	io.println(b.text());
+	let back = json.read<Scores>("12", &texts) catch fatal;
+	io.println(f"{back.best}");
+	delete(back);
+	return 0;
+}

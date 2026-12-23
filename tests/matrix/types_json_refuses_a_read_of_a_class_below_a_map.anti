@@ -1,0 +1,19 @@
+//! A read of a class below `Map` is refused as a write is. It has no form in
+//! JSON: that of `Map` is written for the type arguments of a `Map` alone.
+//! [J-4], [J-6]
+
+import anti.collection.{Map};
+import anti.json;
+import anti.mem;
+
+class Scores inherits Map<str, int>
+{
+	pub best: int = 0,
+}
+
+fn main() -> int
+{
+	let texts = mem.Arena { };
+	let s = json.read<Scores>("{}", &texts) catch fatal;
+	return s.best;
+}

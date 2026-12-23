@@ -1141,6 +1141,7 @@ The constructs of the area that have no row of their own:
   `matrix/types_json_reads_over_a_construct` holds the order of `J-5`.
   `matrix/types_json_text_without_a_needed_field` holds a field without a
   default, T822, and `matrix/types_json_form_of_its_own` holds `json.Custom`.
+  `matrix/types_json_class_below_a_list` holds one below a type of the library.
 - `matrix/types_json_refused_texts` holds damaged and hostile texts, and
   `unit_json_read` every cut and every changed byte of its texts.
 - `std/json_float` holds the digits of a float in JSON, `std/json_c_types` the

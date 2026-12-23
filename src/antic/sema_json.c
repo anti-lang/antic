@@ -16,7 +16,10 @@
 #define ANY_CLASS "which may hold any class of the library, write a base " \
                   "class of the program instead"
 
-const struct type *sema_json_custom(const struct type *t)
+/* The level of t that implements `json.Custom`, from t up, or NULL. *form
+   receives the interface. */
+static const struct type *custom_level(const struct type *t,
+                                       const struct type **form)
 {
     const struct type *up;
     size_t i;
@@ -27,11 +30,20 @@ const struct type *sema_json_custom(const struct type *t)
     for (up = t; up != NULL; up = up->kind == TYPE_CLASS ? up->base : NULL) {
         for (i = 0; i < up->implement_count; i++) {
             if (sema_is_copy_of(up->implements[i], JSON_MODULE, JSON_CUSTOM)) {
-                return up->implements[i];
+                *form = up->implements[i];
+                return up;
             }
         }
     }
     return NULL;
+}
+
+const struct type *sema_json_custom(const struct type *t)
+{
+    const struct type *form = NULL;
+
+    custom_level(t, &form);
+    return form;
 }
 
 bool sema_json_holds_args(const struct type *t)
@@ -225,8 +237,19 @@ static bool construct_refusal(const struct type *t, struct text *out)
    of the levels above it. */
 static bool custom_refusal(const struct type *t, struct text *out)
 {
+    const struct type *form;
+    const struct type *level = custom_level(t, &form);
     size_t i;
 
+    /* DESIGN: the form of a collection, an `Atomic` or a `Locked` reads the
+       shapes of the type arguments from the shape of its object, and the shape
+       of a class below it carries none. That form would leave the fields of
+       the class out as well. T1067 of docs/audit/tests-findings.md. */
+    if (level != t && sema_json_holds_args(level)) {
+        return refuse(out, "`%s` stands below `%s`, whose form in JSON is for "
+                      "no class below it, keep the `%s` in a field " OR_CUSTOM,
+                      sema_tn(t), sema_tn(level), sema_tn(level));
+    }
     if (t->has_abstract) {
         return refuse(out, "`%s` is abstract, and its form of `json.Custom` "
                       "names no class to make", sema_tn(t));

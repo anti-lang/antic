@@ -1,0 +1,1 @@
+antic: `json` cannot hold `types_json_refuses_a_class_below_the_list_of_a_field.Scores`, which may stand where a field holds `anti.collection.List<int>`: `Scores` stands below `List<int>`, whose form in JSON is for no class below it, keep the `List<int>` in a field or implement `json.Custom`

@@ -1,0 +1,24 @@
+//! A field that points to a `List` may hold an object of a class below it,
+//! which has no form in JSON. [J-4], [J-6]
+
+import anti.collection.{List};
+import anti.json;
+import anti.text;
+
+class Scores inherits List<int>
+{
+	pub best: int = 0,
+}
+
+class Page
+{
+	pub own scores: ?*List<int> = none,
+}
+
+fn main() -> int
+{
+	let p = Page { scores: alloc Scores { } };
+	let b = text.Builder { };
+	json.write(&b, &p);
+	return 0;
+}

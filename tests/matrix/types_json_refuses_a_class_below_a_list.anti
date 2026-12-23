@@ -1,0 +1,19 @@
+//! A class below `List` has no form in JSON: that of `List` is written for the
+//! type arguments of a `List` alone. [J-4], [J-6]
+
+import anti.collection.{List};
+import anti.json;
+import anti.text;
+
+class Scores inherits List<int>
+{
+	pub best: int = 0,
+}
+
+fn main() -> int
+{
+	let s = Scores { };
+	let b = text.Builder { };
+	json.write(&b, &s);
+	return 0;
+}
