@@ -1,0 +1,13 @@
+//! The arms of a `switch` on an enum in each form, across a library file.
+//! [S-15]
+
+import anti.io;
+import matrix.flow_enum_arms_of_each_form_across_a_library_file_lib as arms;
+
+fn main() -> int
+{
+	io.println(f"{arms.step(1, arms.Way.Up)} {arms.step(1, arms.Way.Down)}");
+	io.println(f"{arms.step(1, arms.Way.Left)} {arms.step(1, arms.Way.Right)}");
+	io.println(f"{arms.far(1, arms.Far.Low)} {arms.far(1, arms.Far.High)}");
+	return 0;
+}

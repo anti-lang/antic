@@ -906,6 +906,35 @@ static void add_arm_constant(struct checker *c, struct arm_constants *named,
     named->count++;
 }
 
+/* The value of an arm on an enum, whose constant is v: a value of the enum
+   and the name of a constant as they stand, and a name of v in the place of
+   any other. The reader of a library file asks whether the arms hold every
+   value of the enum, and it folds nothing. */
+static struct expr *plain_arm(struct checker *c, struct expr *value,
+                              const struct const_value *v)
+{
+    struct const_value *kept;
+    struct symbol *sym;
+    struct expr *name;
+
+    if ((value->kind == EXPR_FIELD && value->as.field.enum_value != 0) ||
+        (value->symbol != NULL && value->symbol->kind == SYMBOL_CONST)) {
+        return value;
+    }
+    name = sema_new_node(c, EXPR_NAME, value->pos);
+    sym = arena_alloc(c->arena, sizeof *sym);
+    kept = arena_alloc(c->arena, sizeof *kept);
+    *kept = *v;
+    memset(sym, 0, sizeof *sym);
+    sym->kind = SYMBOL_CONST;
+    sym->type = value->type;
+    sym->value = kept;
+    sym->state = EVAL_DONE;
+    name->type = value->type;
+    name->symbol = sym;
+    return name;
+}
+
 /* Check the values of the arm at index `at` of a `switch` on a value of
    type over. Each is evaluated once. One that is no constant of the type
    is reported and compared with no other. */
@@ -921,6 +950,9 @@ static void check_arm_values(struct checker *c, const struct stmt *s,
         struct const_value v;
         if (sema_require(c, value, sema_check_expr(c, value, over), over) &&
             sema_eval_const(c, value, &v)) {
+            if (over->kind == TYPE_ENUM) {
+                arm->values[i] = plain_arm(c, value, &v);
+            }
             add_arm_constant(c, named, &v, at,
                              i == 0 ? arm->pos : value->pos);
         }

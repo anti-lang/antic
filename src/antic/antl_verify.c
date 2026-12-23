@@ -47,7 +47,10 @@
    - No path goes on where a value is missing: the handler of a call whose
      value is taken, the `else` of a `let` and the body of a function with
      a result or of type `never` do not reach their end, by the rule of
-     sema_ends_path and T1066 of docs/audit/tests-findings.md.
+     sema_ends_path and T1066 of docs/audit/tests-findings.md. What that
+     rule reads of the file is held first: the arms of a `switch` on an enum
+     hold each of its values, a function type is `never` where the function
+     it names is, and a call that may fail has its handler.
    - A name of a local or a parameter of the tree stands after a binding
      of it in the walk: a parameter, `self`, a `let` and its names, a
      loop and its names, the error of a handler, or a hidden local that
@@ -1143,6 +1146,7 @@ static struct seen walk_stmt(struct verify *v, const struct stmt *s,
         join(&r, walk_arms(v, s->as.switch_stmt.arms, s->as.switch_stmt.count,
                            d));
         join(&r, walk_stmt(v, s->as.switch_stmt.otherwise, d));
+        need(v, v->failed || antl_verify_covers(s));
         break;
     case STMT_ASSERT:
         join(&r, walk_expr(v, s->as.assertion.cond, d));

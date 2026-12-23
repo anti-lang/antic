@@ -7444,6 +7444,113 @@ static void end_of_a_function_that_never_returns(struct damaged *s)
     generic_of(s->written, "rstop")->body->count = 0;
 }
 
+/* A `switch` on an enum without `else` that leaves values out, so its
+   handler goes on for them. */
+static struct stmt *enum_switch(struct damaged *s)
+{
+    struct stmt *arms = paths_handler(s, "arms")->stmts[0];
+
+    CHECK(arms->kind == STMT_SWITCH && arms->as.switch_stmt.count == 2);
+    return arms;
+}
+
+static void switch_with_an_arm_less(struct damaged *s)
+{
+    enum_switch(s)->as.switch_stmt.count = 1;
+}
+
+static void switch_without_an_arm(struct damaged *s)
+{
+    enum_switch(s)->as.switch_stmt.count = 0;
+}
+
+static void switch_with_an_arm_twice(struct damaged *s)
+{
+    struct switch_arm *arms = enum_switch(s)->as.switch_stmt.arms;
+
+    arms[1].values[0] = arms[0].values[0];
+}
+
+/* A `switch` whose value has the type of an enum with one value less than
+   the enum of the parameter it names. */
+static void switch_on_a_smaller_enum(struct damaged *s)
+{
+    struct stmt *arms = enum_switch(s);
+    struct type *less = arena_alloc(s->arena, sizeof *less);
+
+    *less = *arms->as.switch_stmt.value->type;
+    CHECK(less->kind == TYPE_ENUM && less->field_count == 2);
+    less->field_count = 1;
+    arms->as.switch_stmt.value->type = less;
+    arms->as.switch_stmt.arms[0].values[0]->type = less;
+    arms->as.switch_stmt.count = 1;
+}
+
+/* The call of `let got` with an argument in the place of its value, which
+   the call then does not name. */
+static void value_that_the_call_does_not_take(struct damaged *s)
+{
+    struct expr *call = rules_let(s, "got");
+    struct expr **args = arena_alloc(s->arena, 2 * sizeof *args);
+
+    args[0] = call->as.call.args[0];
+    args[1] = fresh(s, rules_let(s, "near"));
+    call->as.call.args = args;
+    call->as.call.arg_count = 2;
+    call->as.call.out = NULL;
+    rules_handler(s)->count = 1;
+}
+
+/* A `T(args)` whose `construct` may fail and whose error nothing takes. */
+static void build_without_its_handler(struct damaged *s)
+{
+    struct expr *made = rules_let(s, "made")->as.alloc.value;
+
+    CHECK(made->kind == EXPR_CALL && made->as.call.builds != NULL);
+    made->as.call.handler.kind = HANDLE_NONE;
+    made->as.call.handler.body = NULL;
+    made->as.call.handler.symbol = NULL;
+}
+
+/* The function type t as one that never returns. */
+static struct type *endless(struct damaged *s, const struct type *t)
+{
+    struct type *never = arena_alloc(s->arena, sizeof *never);
+
+    CHECK(t->kind == TYPE_FN && !t->never);
+    *never = *t;
+    never->never = true;
+    return never;
+}
+
+/* A call of `rplain`, which returns, as the end of a handler. */
+static void callee_marked_as_never(struct damaged *s)
+{
+    struct expr *call = fresh(s, rules_let(s, "plain"));
+    struct stmt *stop = paths_handler(s, "last")->stmts[0];
+
+    call->as.call.args = stop->as.expr->as.call.args + 1;
+    call->as.call.callee = fresh(s, call->as.call.callee);
+    call->as.call.callee->type = endless(s, call->as.call.callee->type);
+    stop->as.expr = call;
+}
+
+/* A variable of a type that never returns with a function that does. */
+static void variable_marked_as_never(struct damaged *s)
+{
+    struct symbol *f = let_stmt(s, "kinds", "f")->as.let.symbol;
+
+    f->type = endless(s, f->type);
+}
+
+/* A call through an interface whose function returns. */
+static void entry_marked_as_never(struct damaged *s)
+{
+    struct expr *callee = kinds_let(s, "size")->as.call.callee;
+
+    callee->type = endless(s, callee->type);
+}
+
 /* `switch n` marked as the `if let` that the checker writes as a `let` and
    an `if`. */
 static void switch_as_an_if_let(struct damaged *s)
@@ -7663,12 +7770,17 @@ static const char calls_source[] =
     "fn first<V>(vs: []V, f: fn(V) -> int) -> int {\n"
     "    return f(vs[0]);\n"
     "}\n"
+    "fn rone(n: int) -> int { return n; }\n"
+    "fn keeps<V>(v: V, vs: []V) -> ([]V, fn(int) -> int) {\n"
+    "    return (vs, rone);\n"
+    "}\n"
     "pub fn calls<T: CWord, U: CWord>(xs: []T, p: *T, u: *U, i: *CWord)"
     " -> int {\n"
     "    let n = xs[0].cword();\n"
     "    let k = i;\n"
     "    let s = same(xs[0], n);\n"
     "    let w = first(xs, fn(v: T) -> int { return 1; });\n"
+    "    let g = keeps(xs[0], xs);\n"
     "    return n + u.cword();\n"
     "}\n";
 
@@ -7720,6 +7832,28 @@ static void call_of_another_copy_inside(struct damaged *s)
 
     CHECK(call->as.call.copy_count == 1);
     call->as.call.copy_args[0] = calls_param(s, 0);
+}
+
+/* `keeps(...)`, which gives a function that returns in a tuple, as one that
+   gives a function that never does. */
+static void result_marked_as_never(struct damaged *s)
+{
+    struct stmt *let = stmt_of(s, "calls", STMT_LET, 4);
+    struct expr *call = let->as.let.value;
+    struct type *callee = arena_alloc(s->arena, sizeof *callee);
+    struct type *pair = arena_alloc(s->arena, sizeof *pair);
+    struct type **parts = arena_alloc(s->arena, 2 * sizeof *parts);
+
+    *callee = *call->as.call.callee->type;
+    *pair = *callee->result;
+    CHECK(pair->kind == TYPE_TUPLE && pair->param_count == 2);
+    parts[0] = pair->params[0];
+    parts[1] = endless(s, pair->params[1]);
+    pair->params = parts;
+    callee->result = pair;
+    call->as.call.callee->type = callee;
+    call->type = pair;
+    let->as.let.symbol->type = pair;
 }
 
 /* A direct call of `xs[0].cword()`, whose object no table is read from. */
@@ -7856,6 +7990,16 @@ static const struct rule_case rule_cases[] = {
     BREAKS("walk_body", rules_source, literal_without_its_return),
     BREAKS("walk_body", rules_source, end_of_a_function_that_never_returns),
     BREAKS("check_stmt", kinds_source, switch_as_an_if_let),
+    BREAKS("antl_verify_covers", rules_source, switch_with_an_arm_less),
+    BREAKS("antl_verify_covers", rules_source, switch_without_an_arm),
+    BREAKS("antl_verify_covers", rules_source, switch_with_an_arm_twice),
+    BREAKS("alike", rules_source, switch_on_a_smaller_enum),
+    BREAKS("argued", calls_source, result_marked_as_never),
+    BREAKS("handler_types", rules_source, value_that_the_call_does_not_take),
+    BREAKS("handler_types", rules_source, build_without_its_handler),
+    BREAKS("symbol_types", rules_source, callee_marked_as_never),
+    BREAKS("alike", kinds_source, variable_marked_as_never),
+    BREAKS("field_types", kinds_source, entry_marked_as_never),
     BREAKS("walk_deferred", rules_source, break_out_of_a_defer),
     BREAKS("walk_deferred", rules_source, yield_out_of_a_defer),
     BREAKS("walk_block", rules_source, statement_that_is_not_there),

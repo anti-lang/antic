@@ -359,6 +359,10 @@ bool antl_verify_const(const struct ir_const *c);
 bool antl_verify_expr_types(const struct expr *e);
 /* The same for the values of the statement s in a function of type fn. */
 bool antl_verify_stmt_types(const struct stmt *s, const struct type *fn);
+/* Whether the arms of the `switch` s, whose values the walk has taken, hold
+   every value of an enum where it has no `else`. Control does not go on after
+   such a `switch` whose every arm ends its path. */
+bool antl_verify_covers(const struct stmt *s);
 /* Whether result, as written or NULL for none, names what a function of
    type fn gives. */
 bool antl_verify_result(const struct type_expr *result,

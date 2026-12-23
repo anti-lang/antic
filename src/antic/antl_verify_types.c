@@ -37,11 +37,24 @@ static enum ir_type shape(const struct type *t)
     return lower_is_aggregate(t) ? IR_AGG : lower_ir_type_of(t);
 }
 
-/* Whether a value of a lowers as one of b. */
+/* Whether a call through the function type a does what one through b does
+   to the path and to the place of the value: one that never returns ends the
+   path, and one that may fail leaves the value out. */
+static bool same_form(const struct type *a, const struct type *b)
+{
+    return a->param_count == b->param_count && a->never == b->never &&
+           a->may_fail == b->may_fail && a->has_out == b->has_out;
+}
+
+/* Whether a value of a lowers as one of b. Two functions are one shape, so
+   their forms count as well. An enum is itself alone, since a `switch` that
+   has an arm for each of its values ends the path. */
 static bool alike(const struct type *a, const struct type *b)
 {
     return a != NULL && b != NULL && param_of(a) == param_of(b) &&
-           shape(a) == shape(b);
+           shape(a) == shape(b) &&
+           ((a->kind != TYPE_ENUM && b->kind != TYPE_ENUM) || a == b) &&
+           (a->kind != TYPE_FN || b->kind != TYPE_FN || same_form(a, b));
 }
 
 /* The type of the value e gives to the place it stands in. */
@@ -353,8 +366,7 @@ static bool construct_called(const struct type *made, const struct type *callee)
     size_t i;
 
     if (!is_kind(made, TYPE_FN) || !is_kind(callee, TYPE_FN) ||
-        made->param_count != callee->param_count ||
-        made->may_fail != callee->may_fail) {
+        !same_form(made, callee)) {
         return false;
     }
     for (i = 1; i < made->param_count; i++) {
@@ -395,10 +407,15 @@ static bool handler_types(const struct expr *e, const struct type *fn)
     if ((h->kind == HANDLE_BLOCK) != (h->body != NULL)) {
         return false;
     }
+    /* An error that no handler takes would leave a value or an object that
+       nothing wrote. */
     if (h->kind == HANDLE_NONE) {
-        return e->as.call.out == NULL;
+        return e->as.call.out == NULL &&
+               !(is_kind(fn, TYPE_FN) && fn->may_fail);
     }
     return is_kind(fn, TYPE_FN) && fn->may_fail && is_error(fn->result) &&
+           (e->as.call.out != NULL) ==
+               (fn->has_out && e->as.call.builds == NULL) &&
            is_kind(callee, TYPE_FN) && callee->may_fail &&
            is_error(callee->result) &&
            (h->symbol == NULL || is_error(h->symbol->type));
@@ -498,7 +515,8 @@ static bool argued(const struct expr *e, const struct type *was,
         return argued(e, was->element, now->element, seen);
     case TYPE_FN:
     case TYPE_TUPLE:
-        if (was->param_count != now->param_count) {
+        if (was->kind == TYPE_FN ? !same_form(was, now)
+                                 : was->param_count != now->param_count) {
             return false;
         }
         for (i = 0; i < was->param_count; i++) {
@@ -578,6 +596,48 @@ static bool call_types(const struct expr *e)
                                  : is_kind(e->type, TYPE_VOID));
 }
 
+/* Whether t is the type of the function of type of where the type arguments
+   of a call may stand in it. A result that names a type parameter says
+   nothing here. */
+static bool is_form_of(const struct type *t, const struct type *of)
+{
+    return is_kind(t, TYPE_FN) && same_form(t, of) &&
+           (!t->worker || of->worker) &&
+           (value_of(of) == NULL || sema_has_params(value_of(of)) ||
+            alike(value_of(t), value_of(of)));
+}
+
+/* Whether the interface t has the function name in the form of type fn. */
+static bool has_entry(const struct type *t, const struct name *name,
+                      const struct type *fn)
+{
+    size_t i;
+
+    for (i = 0; i < t->member_count; i++) {
+        const struct item *m = t->members[i];
+        if (types_same_name(&m->name, name)) {
+            return m->symbol != NULL && is_kind(m->symbol->type, TYPE_FN) &&
+                   is_form_of(fn, m->symbol->type);
+        }
+    }
+    return false;
+}
+
+/* Whether a constraint of the type parameter t has the function name in the
+   form of type fn. A hook has no entry, always returns and never fails. */
+static bool has_constraint(const struct type *t, const struct name *name,
+                           const struct type *fn)
+{
+    size_t i;
+
+    for (i = 0; i < t->iface_count; i++) {
+        if (has_entry(t->ifaces[i], name, fn)) {
+            return true;
+        }
+    }
+    return !fn->never && !fn->may_fail;
+}
+
 /* Whether e has the type of the symbol it names. A name that a check
    narrowed reads the T of a variable of type `?T`. stands_as of
    antl_verify.c says where a name of a type or a module stands, which
@@ -590,9 +650,7 @@ static bool symbol_types(const struct expr *e)
     if (is_function(e->symbol)) {
         /* A callee may lack its type, by stands_as of antl_verify.c. */
         return is_kind(of, TYPE_FN) &&
-               (t == NULL || (is_kind(t, TYPE_FN) &&
-                              t->param_count == of->param_count &&
-                              t->may_fail == of->may_fail));
+               (t == NULL || is_form_of(t, of));
     }
     if (!is_variable(e->symbol) && e->symbol->kind != SYMBOL_CONST) {
         return true;
@@ -640,7 +698,9 @@ static bool field_types(const struct expr *e)
     }
     /* A function of an interface or of a constraint. */
     return is_kind(e->type, TYPE_FN) &&
-           (is_kind(t, TYPE_INTERFACE) || is_kind(t, TYPE_PARAM));
+           (is_kind(t, TYPE_INTERFACE)
+                ? has_entry(t, name, e->type)
+                : is_kind(t, TYPE_PARAM) && has_constraint(t, name, e->type));
 }
 
 static bool inits_types(const struct expr *e)
@@ -1063,6 +1123,56 @@ static bool switch_types(const struct stmt *s)
                 !is_constant(a->values[j])) {
                 return false;
             }
+        }
+    }
+    return true;
+}
+
+/* The number of the value v of an arm on an enum: a value of the enum, or a
+   constant, as which the checker writes any other. Returns false for the
+   rest. */
+static bool arm_number(const struct expr *v, uint64_t *number)
+{
+    if (v->kind == EXPR_FIELD && v->as.field.enum_value != 0) {
+        *number = v->type->fields[v->as.field.enum_value - 1].number;
+        return true;
+    }
+    if (v->symbol != NULL && v->symbol->kind == SYMBOL_CONST &&
+        v->symbol->value != NULL && v->symbol->value->kind == CONST_INT) {
+        *number = v->symbol->value->as.integer;
+        return true;
+    }
+    return false;
+}
+
+static bool arms_hold(const struct stmt *s, uint64_t number)
+{
+    size_t i;
+    size_t j;
+
+    for (i = 0; i < s->as.switch_stmt.count; i++) {
+        const struct switch_arm *a = &s->as.switch_stmt.arms[i];
+        for (j = 0; j < a->value_count; j++) {
+            uint64_t held;
+            if (arm_number(a->values[j], &held) && held == number) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+bool antl_verify_covers(const struct stmt *s)
+{
+    const struct type *over = s->as.switch_stmt.value->type;
+    size_t i;
+
+    if (s->as.switch_stmt.otherwise != NULL || over->kind != TYPE_ENUM) {
+        return true;
+    }
+    for (i = 0; i < over->field_count; i++) {
+        if (!arms_hold(s, over->fields[i].number)) {
+            return false;
         }
     }
     return true;

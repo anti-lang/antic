@@ -1,0 +1,46 @@
+//! Generics with a `switch` on an enum and no `else`, whose arms name a value,
+//! a constant, a field of one and an element of one. The reader of the library
+//! file finds every value of the enum among them. [S-15]
+
+pub enum Way
+{
+	Up,
+	Down,
+	Left,
+	Right,
+}
+
+pub enum Far
+{
+	Low = -5,
+	High = 7,
+}
+
+pub const DOWN: Way = Way.Down;
+
+struct Pair
+{
+	way: Way,
+	far: Far,
+}
+
+const LAST: Pair = Pair { way: Way.Right, far: Far.Low };
+
+const WAYS: [2]Way = [Way.Left, Way.Up];
+
+pub fn step<T>(x: T, w: Way) -> int
+{
+	switch w {
+		Way.Up => { return 1; },
+		DOWN => { return 2; },
+		WAYS[0], LAST.way => { return 3; },
+	}
+}
+
+pub fn far<T>(x: T, f: Far) -> int
+{
+	switch f {
+		LAST.far => { return 10; },
+		Far.High => { return 20; },
+	}
+}

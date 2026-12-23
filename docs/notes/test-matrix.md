@@ -503,6 +503,7 @@ of lowering meet:
 | `flow_for_iterator_exits` | the exits of a `for` over an iterator of the program, with a `defer` | |
 | `flow_switch_value_once` | the value of a `switch` is computed once | |
 | `flow_switch_arm_of_several_values`, `flow_switch_arms_in_a_library` | `S-15`: an arm of two or more values on each of the four types, and the same in a generic of a library file, copied for three types | |
+| `flow_enum_arms_of_each_form_across_a_library_file` | `S-15`: a `switch` on an enum without `else` in a generic of a library file, whose arms name a value, a constant, a field of one and an element of one | |
 | `flow_switch_on_a_str_without_an_import` | `S-15`: a `switch` on a `str` in a module without an import, compared by its bytes in the order of the arms | |
 | `flow_switch_on_a_str_with_a_zero_byte` | `S-15`: a text made at run time that holds a zero byte, against the text before it | |
 | `flow_switch_arm_of_a_statement` | `S-15`: each statement as an arm, ended by the comma or the `}` | |
