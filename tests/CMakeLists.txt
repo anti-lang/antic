@@ -3484,6 +3484,22 @@ antic_modules_test(copy_symbols
     PROGRAM client
     WORK "${CMAKE_CURRENT_BINARY_DIR}/copy_symbols")
 
+# [G-10] The symbol of a copy carries the digest of its tree. The header
+# of the runner says what each case shows.
+foreach(case two_trees private_function variable one_tree static readers)
+    add_test(NAME copy_digest_${case}
+        COMMAND "${CMAKE_COMMAND}"
+            "-DANTIC=$<TARGET_FILE:antic>"
+            "-DRUNTIME=${ANTIC_RUNTIME_DIR}"
+            "-DREADOBJ=${ANTIC_RUNTIME_READOBJ}"
+            "-DCC=${ANTIC_TEST_CC}"
+            "-DHOST_LINK=${ANTIC_HOST_LINK_OPTIONS}"
+            "-DTARGET=${ANTIC_HOST_TARGET}"
+            "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/copy_digest/${case}"
+            "-DCASE=${case}"
+            -P "${ANTIC_RUNNERS}/run_copy_digest.cmake")
+endforeach()
+
 # A class of a library module built with arguments under the name of its
 # module, `built.Built(4)` and `alloc built.Built(5)`. T030 of
 # docs/audit/tests-findings.md.
@@ -5944,7 +5960,7 @@ foreach(target_triple "linux-x86_64,x86_64-unknown-linux-gnu"
         "${CMAKE_CURRENT_SOURCE_DIR}/dump/copies_merge.anti"
         "${CMAKE_CURRENT_BINARY_DIR}/asm-debug-copies"
         OPTIONS "--dev|-g"
-        HOLDS ".asciz\t\"copies_merge.pick<int>\"|pick$3cint$3e:")
+        HOLDS ".asciz\t\"copies_merge.pick<int>\"|pick$3cint$3e$$")
     # A shared library for C, with the constructor section of the target.
     antic_asm_test(clib
         "${CMAKE_CURRENT_SOURCE_DIR}/clib/com/example/geo.anti"
@@ -6643,7 +6659,7 @@ set(anti_build_cases path_target path_target_cpu lock_dropped
     cache_import_in_place cache_import_layout lock_path_moved path_chain_mixed
     lock_package_without_a_version lock_package_without_a_name
     lock_module_without_a_digest two_versions_of_a_generic
-    symbol_of_a_copy_of_two_trees)
+    two_versions_of_a_private_function)
 if(NOT ANTIC_HOST_OS STREQUAL "windows")
     list(APPEND anti_build_cases redirect_to_http redirect_followed
          redirect_to_loopback redirect_loop index_unchanged index_absent

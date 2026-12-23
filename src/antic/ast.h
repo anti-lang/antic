@@ -718,11 +718,17 @@ struct item {
     /* DESIGN: by the third answer of "Answers of 2026-11-12" in
        docs/decisions.md, a generic read from a library file carries the
        digest of its declaration and its trees, which the reader computes,
-       see struct antl_digest of antl_io.h. 0 for every other item. A copy
+       see struct antl_digest of antl_io.h. antl_digest_generics gives a
+       generic of the module that is compiled the same before the module
+       is lowered to an object. 0 for every other item. A copy
        of a generic function or type names its generic in copied_from, so
        the library file of the module names the tree it was made from.
        NULL for every other item. */
     uint64_t digest;
+    /* Of a generic read from a library file, the digest of the private
+       functions its trees reach, which the file carries and those functions
+       do not stand in, see reached_digests of antl_tree.c. */
+    uint64_t reached;
     const struct item *copied_from;
 };
 

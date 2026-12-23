@@ -37,36 +37,36 @@ static struct type *read_type_index(struct reader *r, uint32_t limit,
 {
     uint32_t index;
 
-    antl_digest_hold(r);
+    antl_digest_hold(r->digest);
     index = antl_get_u32(r);
-    antl_digest_release(r);
+    antl_digest_release(r->digest);
     if (r->failed) {
         return NULL;
     }
     if (none && index == ANTL_NO_TYPE) {
-        antl_digest_bytes(r, "-", 1);
+        antl_digest_bytes(r->digest, "-", 1);
         return NULL;
     }
     if (index >= limit) {
         antl_damaged(r);
         return NULL;
     }
-    antl_digest_type(r, r->table[index]);
+    antl_digest_type(r->digest, r->table[index]);
     return r->table[index];
 }
 
-void antl_digest_type(struct reader *r, const struct type *t)
+void antl_digest_type(struct antl_digest *d, const struct type *t)
 {
     struct text name = {0};
 
-    if (r->digest == NULL || r->digest->hold > 0) {
+    if (d == NULL || d->hold > 0) {
         return;
     }
     types_name_qualified(&name, t);
     /* The name ends at a byte no name holds, so two names in a row
        stand apart. */
     text_append_bytes(&name, "", 1);
-    antl_digest_bytes(r, text_cstr(&name), name.length);
+    antl_digest_bytes(d, text_cstr(&name), name.length);
     text_free(&name);
 }
 

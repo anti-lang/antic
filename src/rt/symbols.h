@@ -28,6 +28,12 @@ struct anti_found {
 size_t anti_rt_coff_demangle(const char *name, size_t length, char *out,
                              size_t room);
 
+/* The start of the digest in the symbol of a copy of a generic, and the
+   count of its hex digits. antic writes the two and the reverse below
+   takes them out. */
+#define ANTI_SYMBOL_MARK "$$"
+#define ANTI_SYMBOL_DIGITS 8
+
 /* DESIGN: antic writes a byte of a function name that an assembler
    cannot read as `$` and two lowercase hex digits, so the symbol of
    `List<int>.push` is `List$3cint$3e.push`. It escapes every byte outside
@@ -40,6 +46,11 @@ size_t anti_rt_coff_demangle(const char *name, size_t length, char *out,
    escape at least, and it holds a `.`, which parts the module from the
    name in every Anti symbol and which no C identifier holds. Any other
    name, a `$` of a C symbol among them, stays as it is.
+
+   The symbol of a copy of a generic also carries the digest of the tree
+   the copy was made from, ANTI_SYMBOL_MARK and ANTI_SYMBOL_DIGITS
+   lowercase hex digits after the name. It tells two versions of one
+   generic apart for the linker alone, so the reverse takes it out.
 
    Write to out the name that the symbol name of length bytes spells.
    Returns its length, or 0 when name is no escaped Anti name or the

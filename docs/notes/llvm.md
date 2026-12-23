@@ -158,7 +158,10 @@ rules, and the tests named there pin each fact.
   parameter. The compile unit is `FullDebug`, since under `LineTablesOnly` llc
   writes the subprogram of a function only when it inlines another.
 - A subprogram names the function as a person reads it, `app.List<int>.push`,
-  where the symbol holds `app.List$3cint$3e.push`.
+  where the symbol holds `app.List$3cint$3e.push` and the digest of the copy.
+- `ir_digest_copies` gives each function and each global of a copy the digest of its
+  generic right before the text is written, and `function_symbol` and `global_name`
+  append it. The IR, its dumps and its lookups keep the name without it.
 - A COFF text writes the compile unit and a subprogram per function in every
   build. CodeView then writes the record that names a static function in the
   PDB. Without `-g` the subprogram names line 0, and the runtime of Windows

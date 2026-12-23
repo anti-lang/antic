@@ -6,6 +6,8 @@
 
 #include "antl.h"
 #include "antl_io.h"
+#include "ast.h"
+#include "ir.h"
 #include "../rt/hash.h"
 
 #include <string.h>
@@ -257,6 +259,11 @@ struct interface *antl_read(const uint8_t *data, size_t size,
     }
     if (!r.failed) {
         antl_read_ir(&r, in->program);
+    }
+    for (i = 0; !r.failed && i < r.iface->generic_count; i++) {
+        const struct item *it = r.iface->generics[i];
+        ir_generic_add(in->program, r.iface->module, it->name.text,
+                       it->name.length, it->digest);
     }
     if (!r.failed && r.pos != r.size) {
         antl_damaged(&r);

@@ -32,6 +32,12 @@
 bool antl_write(struct text *out, const struct interface *iface,
                 const struct ir_module *ir, bool strip_docs);
 
+/* Give each generic of iface, the module that is compiled, the digest of
+   its tree, which the reader of its library file computes for it as
+   well, and add it to program. Returns false as antl_write does. */
+bool antl_digest_generics(const struct interface *iface,
+                          struct ir_module *program);
+
 /* Append the start of the library file of iface up to its imports and doc
    text, which antl_header reads. A static library for C holds it as the
    copy of its package header. Returns false as antl_write does. */

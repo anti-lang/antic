@@ -37,6 +37,11 @@ struct writer {
     /* The trees of the bodies of the generics, collected before the type
        table is written, which antl_tree.c owns. */
     void *trees;
+    /* The digest the bytes the writer puts go into, or NULL. */
+    struct antl_digest *digest;
+    /* One digest per generic of iface, which antl_put_generics fills, or
+       NULL for a file nobody asks the digests of. */
+    struct antl_digest *digests;
 };
 
 /* DESIGN: the digest of a generic, by the third answer of "Answers of
@@ -48,7 +53,11 @@ struct writer {
    symbol of another item as the digest of its record. The doc text
    stays out. Two files then give the same digest for a generic whose
    declaration and trees are the same, whatever else either holds. hold
-   counts the reads that stand in the hash by another text. */
+   counts the reads that stand in the hash by another text. The writer
+   gives the generics of the module that is compiled the same digest,
+   from the bytes it would write, since `G-10` of docs/v2-spec.md puts it
+   in the symbol of each copy, and an object made from the source and one
+   made from the library file name one copy by one symbol. */
 struct antl_digest {
     uint64_t hash;
     unsigned hold;
@@ -123,15 +132,17 @@ void antl_put_count(struct writer *w, size_t n);
 /* Write length bytes of s after their count. */
 void antl_put_bytes(struct writer *w, const char *s, size_t length);
 
-/* Add length bytes to the digest of r when one is open and holds no
-   read. The primitives below add every byte they take. */
-void antl_digest_bytes(struct reader *r, const void *bytes, size_t length);
-/* Add v to the digest of r as eight bytes, little-endian, so every host
-   gives the same digest. */
-void antl_digest_u64(struct reader *r, uint64_t v);
-/* Open and close a read that stands in the digest by another text. */
-void antl_digest_hold(struct reader *r);
-void antl_digest_release(struct reader *r);
+/* Add length bytes to the digest d unless it holds them off. Each of
+   these takes NULL where no digest is open. The primitives above and
+   below add every byte they put and take. */
+void antl_digest_bytes(struct antl_digest *d, const void *bytes,
+                       size_t length);
+/* Add v to d as eight bytes, little-endian, so every host gives the same
+   digest. */
+void antl_digest_u64(struct antl_digest *d, uint64_t v);
+/* Open and close bytes that stand in the digest by another text. */
+void antl_digest_hold(struct antl_digest *d);
+void antl_digest_release(struct antl_digest *d);
 
 /* Refuse the file with the message format gives, unless it is refused
    already. The first message stands. */
@@ -201,6 +212,9 @@ void antl_put_type_or_none(struct writer *w, const struct type *t);
 void antl_put_value(struct writer *w, const struct const_value *v);
 void antl_put_symbolic(struct writer *w, const struct symbolic *s);
 void antl_put_param_defaults(struct writer *w, const struct symbol *sym);
+/* Whether the file carries m, a constant of the body of t, by its name,
+   its type and its value. */
+bool antl_carried_value(const struct type *t, const struct item *m);
 /* The `keep` marks of the function sym. */
 void antl_put_keeps(struct writer *w, const struct symbol *sym);
 
@@ -210,9 +224,9 @@ void antl_put_keeps(struct writer *w, const struct symbol *sym);
 struct type *antl_type_ref(struct reader *r, uint32_t limit);
 /* The same below the count of the type table, or NULL for ANTL_NO_TYPE. */
 struct type *antl_type_or_none(struct reader *r);
-/* Add the qualified name of t to the digest of r, in place of the index
-   of t. */
-void antl_digest_type(struct reader *r, const struct type *t);
+/* Add the qualified name of t to the digest d, in place of the index of
+   t. */
+void antl_digest_type(struct antl_digest *d, const struct type *t);
 /* Read a constant of type t into v. depth counts the values around it,
    0 for one that stands alone. Its parts are memory of the pool. */
 bool antl_read_value(struct reader *r, struct type *t, struct const_value *v,

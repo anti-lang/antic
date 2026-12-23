@@ -621,6 +621,7 @@ Each runner runs as `cmake -P`, and its header names the values it takes.
 | `tests/runners/run_clib.cmake` | Runs one case of the libraries for C: a library built with `antic --lib` and the C programs that link it. |
 | `tests/runners/run_codeview_empty.cmake` | Checks that a module without a function writes no empty CodeView subsection of symbols. |
 | `tests/runners/run_compare_self.cmake` | Tests that `expect_same_bytes` of `tests/program_output.cmake` names the first line where two texts differ. |
+| `tests/runners/run_copy_digest.cmake` | Reads the digest in the symbols of the copies of a generic, and checks that no text for a person holds it. |
 | `tests/runners/run_coverage_report.cmake` | Tests the coverage report on a program of three files that two runs reach. |
 | `tests/runners/run_cpu_archive.cmake` | Checks that each target of the archive has a runtime per level. |
 | `tests/runners/run_cpu_check.cmake` | Runs a program above the level of the machine and expects the refusal. |

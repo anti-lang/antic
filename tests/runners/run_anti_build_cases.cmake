@@ -511,40 +511,19 @@ function(lacks text needle what)
     endif()
 endfunction()
 
-if(CASE STREQUAL "symbol_of_a_copy_of_two_trees")
-    # T1220 [G-10] The symbol of a copy carries the digest of its tree, so
-    # the copies of two versions of one generic have two symbols.
-    foreach(version 1 2)
-        write_project("${WORK}/list${version}" "com.example.list" ""
-                      "com.example.list"
-                      "//! A list.\n\n/// The count of a list.\npub fn count<T>(n: int) -> int\n{\n\treturn n * ${version};\n}\n")
-        write_project("${WORK}/user${version}" "com.example.user"
-                      "\n[dependencies]\n\"com.example.list\" = { path = \"../list${version}\" }\n"
-                      "com.example.user"
-                      "//! A copy of the count.\n\nimport com.example.list;\n\n/// Three.\npub fn three() -> int\n{\n\treturn list.count<int>(3);\n}\n")
-        anti_passes("the build over list ${version}" "${WORK}/user${version}"
-                    build ${tools})
-        file(STRINGS
-             "${WORK}/user${version}/dist/${HOST}/dev/com/example/user.antl"
-             symbols${version} REGEX "^count<")
-        if(symbols${version} STREQUAL "")
-            message(FATAL_ERROR "the user of list ${version} holds no copy")
-        endif()
-    endforeach()
-    if(symbols1 STREQUAL symbols2)
-        message(FATAL_ERROR "the copies of two trees have one symbol: "
-                            "${symbols1}")
-    endif()
-    return()
-endif()
-
-if(CASE STREQUAL "two_versions_of_a_generic")
+if(CASE STREQUAL "two_versions_of_a_generic" OR
+   CASE STREQUAL "two_versions_of_a_private_function")
     # [G-10] The package shelf was built against the first list, whose
-    # library file a later one replaces.
+    # library file a later one replaces. The body of the generic differs,
+    # or that of a private function that its body reaches in turn.
     foreach(version 1 2)
+        set(bodies "/// The count of a list.\npub fn count<T>(n: int) -> int\n{\n\treturn n * ${version};\n}\n")
+        if(CASE STREQUAL "two_versions_of_a_private_function")
+            set(bodies "fn low(n: int) -> int\n{\n\treturn n * ${version};\n}\n\nfn middle(n: int) -> int\n{\n\treturn low(n);\n}\n\n/// The count of a list.\npub fn count<T>(n: int) -> int\n{\n\treturn middle(n);\n}\n")
+        endif()
         write_project("${WORK}/list${version}" "com.example.list" ""
                       "com.example.list"
-                      "//! A list.\n\n/// The count of a list.\npub fn count<T>(n: int) -> int\n{\n\treturn n * ${version};\n}\n")
+                      "//! A list.\n\n${bodies}")
         anti_passes("the build of list ${version}" "${WORK}/list${version}"
                     build ${tools})
     endforeach()

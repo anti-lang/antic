@@ -344,6 +344,9 @@ struct ir_function {
        then writes one symbol, and the link keeps one. The object of the
        module that made it holds it. NULL for every other function. */
     const char *unit;
+    /* The digest of the generic it is a copy of, from ir_digest_copies,
+       or 0 for a function that is no copy. */
+    uint64_t digest;
     struct ir_param *params;
     size_t param_count;
     size_t param_capacity;
@@ -424,6 +427,7 @@ struct ir_global {
     const char *module;
     const char *name;
     const char *unit;               /* as for a function */
+    uint64_t digest;                /* as for a function */
     uint8_t *bytes;
     uint64_t size;
     uint64_t align;
@@ -543,6 +547,20 @@ struct ir_generic_copy {
     uint64_t digest;
 };
 
+/* DESIGN: by `G-10` of docs/v2-spec.md the symbol of each copy of a
+   generic carries the digest of the tree it was made from. The names of
+   the IR stay as a reader writes them, and a dump, a message and a trace
+   print those. The program therefore holds the digest of every generic of
+   every module it read and of the module it compiles, and the back end
+   asks it for the digest of a name. Every object of one program then
+   gives a copy one symbol, the object that makes it, the one that calls
+   it and the one compiled from the library file. */
+struct ir_generic {
+    const char *module;
+    const char *name;               /* the name of the generic */
+    uint64_t digest;
+};
+
 struct ir_module {
     struct arena *arena;
     const char *name;
@@ -596,6 +614,10 @@ struct ir_module {
        its library file carries. */
     struct ir_generic_copy *generic_copies;
     size_t generic_copy_count;
+    /* The generics of every module of the program with their digests. */
+    struct ir_generic *generics;
+    size_t generic_count;
+    size_t generic_capacity;
 };
 
 /* Make m an empty module named name, whose names, globals and constants
@@ -623,6 +645,14 @@ void ir_table_write_add(struct ir_module *m, const char *class_name,
 void ir_generic_copy_add(struct ir_module *m, const char *module,
                          const char *name, bool fn, uint64_t digest);
 
+/* Add to m the generic name of module, whose tree has that digest. */
+void ir_generic_add(struct ir_module *m, const char *module,
+                    const char *name, size_t length, uint64_t digest);
+
+/* Give each function and each global of m that belongs to a copy of a
+   generic the digest of that generic, which its symbol carries. */
+void ir_digest_copies(struct ir_module *m);
+
 /* Release the heap memory of m, its functions and class records among it,
    and leave m zeroed. arena keeps the rest. */
 void ir_module_free(struct ir_module *m);
@@ -639,6 +669,7 @@ struct ir_mark {
     size_t table_reads;
     size_t table_writes;
     size_t generic_copies;
+    size_t generics;
 };
 
 /* The counts of m now. */

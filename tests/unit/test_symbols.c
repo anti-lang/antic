@@ -68,6 +68,14 @@ static void symbol_escapes(void)
               "app.List<*geo.Point>.push");
     unescapes("app.Pair$3cint$2c$20str$3e.swap", 128,
               "app.Pair<int, str>.swap");
+    /* [G-10] The digest in the symbol of a copy is for the linker, and no
+       reader sees it. What the optimizer puts after a symbol stays. */
+    unescapes("app.List$3cint$3e.push$$0a1b2c3d", 128, "app.List<int>.push");
+    unescapes("app.List$3cint$3e.push$$0a1b2c3d.llvm.7", 128,
+              "app.List<int>.push.llvm.7");
+    unescapes("app.List$3cint$3e.push$$0a1b2c3", 128, "");
+    unescapes("app.List$3cint$3e.push$$0A1B2C3D", 128, "");
+    unescapes("app.List$3cint$3e.push$$", 128, "");
     /* `$` itself is an escape, so a name that holds one reads back. */
     unescapes("app.a$24b", 128, "app.a$b");
     /* A name without an escape, or with a `$` that is none of the form,

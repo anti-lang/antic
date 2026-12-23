@@ -516,6 +516,7 @@ also error_.*syntax parse
 
 # The programs of more than one module, tests/modules/, and library files.
 test modules_(library_exports|exports|never_extern) library clib
+test copy_digest_ library generics emit
 test modules_(generic|copy|constraint|symbolic) library generics
 test modules_(optional|later|own|field|class|bitfield|default) library fields
 test modules_ library modules

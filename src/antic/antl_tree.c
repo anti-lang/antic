@@ -85,6 +85,11 @@ struct tree {
     uint32_t owner;                 /* the index of the generic */
     uint32_t member;                /* the index among the functions */
     struct table tables[T_COUNT];
+    /* The externs the tree names, by index and once per use, which the
+       writer notes while it digests the private functions. */
+    uint32_t *named;
+    size_t named_count;
+    size_t named_capacity;
 };
 
 struct trees {
@@ -102,10 +107,12 @@ struct io {
     struct reader *r;
     struct tree *t;
     struct trees *all;
-    /* The reader's extern table, and the digest of each record. */
+    /* The reader's extern table, and the digest of each record, which
+       the writer has as well while it takes the digests. */
     struct symbol **externs;
     uint64_t *extern_digests;
     uint32_t extern_count;
+    bool notes;                     /* the writer fills named of the tree */
 };
 
 static bool reading(const struct io *io)
@@ -467,6 +474,26 @@ static bool local_symbol(const struct symbol *sym)
 
 static void add_extern(struct io *io, const struct symbol *sym);
 
+static void note_named(struct tree *t, uint32_t index)
+{
+    t->named = alloc_grow(t->named, &t->named_capacity, t->named_count,
+                          sizeof *t->named);
+    t->named[t->named_count++] = index;
+}
+
+/* Add the reference index of a symbol to the digest d. A symbol of the
+   tree stands as its place in the tree, and one of another item as the
+   digest of its record, by the DESIGN of struct antl_digest. */
+static void digest_symbol(const struct io *io, struct antl_digest *d,
+                          uint32_t index)
+{
+    if (d != NULL) {
+        antl_digest_u64(d, (index & SYM_EXTERN) != 0
+                               ? io->extern_digests[index & ~SYM_EXTERN]
+                               : index);
+    }
+}
+
 static void io_sym(struct io *io, struct symbol **s)
 {
     struct table *t = &io->t->tables[T_SYM];
@@ -493,24 +520,26 @@ static void io_sym(struct io *io, struct symbol **s)
                 }
                 index++;
             } else if (ptr_index_get(&io->all->externs, *s, &index)) {
+                if (io->notes) {
+                    note_named(io->t, index);
+                }
                 index |= SYM_EXTERN;
             } else {
                 bad(io);
             }
         }
+        antl_digest_hold(io->w->digest);
         antl_put_u32(io->w, index);
+        antl_digest_release(io->w->digest);
+        digest_symbol(io, io->w->digest, index);
         break;
     case IO_READ:
-        /* The digest of a generic takes a symbol of another item as the
-           digest of its record, by the DESIGN of struct antl_digest. */
-        antl_digest_hold(io->r);
+        antl_digest_hold(io->r->digest);
         index = antl_get_u32(io->r);
-        antl_digest_release(io->r);
-        if (index == 0 || (index & SYM_EXTERN) == 0) {
-            antl_digest_u64(io->r, index);
-        }
+        antl_digest_release(io->r->digest);
         if (index == 0) {
             *s = NULL;
+            digest_symbol(io, io->r->digest, index);
         } else if ((index & SYM_EXTERN) != 0) {
             index &= ~SYM_EXTERN;
             if (index >= io->extern_count) {
@@ -518,13 +547,14 @@ static void io_sym(struct io *io, struct symbol **s)
                 *s = NULL;
             } else {
                 *s = io->externs[index];
-                antl_digest_u64(io->r, io->extern_digests[index]);
+                digest_symbol(io, io->r->digest, index | SYM_EXTERN);
             }
         } else if (index > t->count) {
             bad(io);
             *s = NULL;
         } else {
             *s = t->items[index - 1];
+            digest_symbol(io, io->r->digest, index);
         }
         break;
     }
@@ -1113,7 +1143,9 @@ static void put_extern(struct writer *w, struct io *io,
     }
     antl_put_u8(w, (uint8_t)sym->kind);
     antl_put_bytes(w, sym->name.text, sym->name.length);
+    antl_digest_hold(w->digest);
     antl_put_type_ref(w, sym->type);
+    antl_digest_release(w->digest);
     antl_put_bytes(w, home, strlen(home));
     antl_put_u8(w, (uint8_t)((unsigned)sym->exported |
                              (unsigned)sym->variadic << 1 |
@@ -1127,6 +1159,8 @@ static void put_extern(struct writer *w, struct io *io,
     antl_put_bytes(w, it != NULL && it->runtime != NULL ? it->runtime : "",
                    it != NULL && it->runtime != NULL ? strlen(it->runtime)
                                                      : 0);
+    /* The reader knows the type after these. */
+    antl_digest_type(w->digest, sym->type);
     antl_put_u8(w, it != NULL);
     if (it != NULL) {
         antl_put_bytes(w, it->name.text, it->name.length);
@@ -1331,9 +1365,9 @@ static struct symbol *read_extern(struct reader *r)
     struct type *owner = NULL;
 
     sym->name = antl_get_name(r);
-    antl_digest_hold(r);
+    antl_digest_hold(r->digest);
     type_index = antl_get_u32(r);
-    antl_digest_release(r);
+    antl_digest_release(r->digest);
     home = antl_get_name(r);
     marks = antl_get_u8(r);
     lookup = antl_get_u8(r);
@@ -1350,7 +1384,7 @@ static struct symbol *read_extern(struct reader *r)
     runtime = antl_get_cstr(r);
     sym->kind = (enum symbol_kind)kind;
     sym->type = r->table[type_index];
-    antl_digest_type(r, sym->type);
+    antl_digest_type(r->digest, sym->type);
     sym->exported = (marks & 1) != 0;
     sym->variadic = (marks >> 1 & 1) != 0;
     sym->may_fail = (marks >> 2 & 1) != 0;
@@ -1391,10 +1425,12 @@ static struct symbol *read_extern(struct reader *r)
    from the declaration when it looks for the hook of a type. The names
    and defaults of its parameters and its type parameters follow. A
    struct or a class carries its type and the marks of its
-   declaration. The entry of the type holds its fields, its functions and
+   declaration. Both then carry the digest of the private functions their
+   bodies reach, see reached_digests. The entry of the type holds its fields, its functions and
    its parameters. A `pub` generic stands among the items as well, and
    the reader gives that symbol the declaration. */
-static void put_declaration(struct writer *w, const struct item *it)
+static void put_declaration(struct writer *w, const struct item *it,
+                            uint64_t reached)
 {
     size_t i;
 
@@ -1422,7 +1458,12 @@ static void put_declaration(struct writer *w, const struct item *it)
         antl_put_u8(w, (uint8_t)((unsigned)it->is_abstract |
                                  (unsigned)it->packed << 1));
     }
+    antl_put_u64(w, reached);
+    /* The doc text stays out of the digest, which --strip-docs would
+       change. */
+    antl_digest_hold(w->digest);
     antl_put_bytes(w, it->doc.text, w->strip_docs ? 0 : it->doc.length);
+    antl_digest_release(w->digest);
 }
 
 /* Give the parameter types of it their declaration, and the item its own
@@ -1618,13 +1659,14 @@ static struct item *read_declaration(struct reader *r)
     if (!read) {
         return NULL;
     }
+    it->reached = antl_get_u64(r);
     {
         /* The doc text stays out of the digest, which --strip-docs
            would change. */
         struct name doc;
-        antl_digest_hold(r);
+        antl_digest_hold(r->digest);
         doc = antl_get_name(r);
-        antl_digest_release(r);
+        antl_digest_release(r->digest);
         it->doc.text = doc.text;
         it->doc.length = doc.length;
         sym->doc = it->doc;
@@ -1659,6 +1701,9 @@ static void io_root(struct io *io, struct item *fn)
     io_block(io, &fn->body);
     io_pos(io, &fn->may_fail_pos);
 }
+
+/* The owner of the tree of a function that belongs to no generic. */
+#define NO_OWNER UINT32_MAX
 
 static void collect_tree(struct writer *w, struct trees *all,
                          struct item *fn, uint8_t owner_kind, uint32_t owner,
@@ -1727,7 +1772,62 @@ void antl_visit_generics(struct writer *w)
     }
 }
 
-static void write_tree(struct writer *w, struct trees *all, struct tree *t)
+/* Add the declaration of m, a function or a constant of the body of a
+   generic type, to the digest d. Its name ends at a byte no name holds. */
+static void digest_member(struct antl_digest *d, const struct item *m)
+{
+    antl_digest_bytes(d, m->name.text, m->name.length);
+    antl_digest_bytes(d, "", 1);
+    antl_digest_u64(d, (uint64_t)m->kind | (uint64_t)m->vis << 8 |
+                           (uint64_t)m->has_self << 11 |
+                           (uint64_t)m->contract << 12);
+    antl_digest_type(d, m->symbol->type);
+}
+
+/* The digest of what the type table holds of the generic type t, which
+   the section of the generics does not: its base, its fields and the
+   declarations of its functions and of the constants the file carries.
+   The functions come first, as they do in the file, so the writer and
+   the reader take one order. Each name ends at a byte no name holds. */
+static void digest_type_entry(struct antl_digest *d, const struct type *t)
+{
+    size_t i;
+
+    if (t->kind == TYPE_CLASS && t->base != NULL) {
+        antl_digest_type(d, t->base);
+    }
+    antl_digest_u64(d, t->field_count);
+    for (i = 0; i < t->field_count; i++) {
+        const struct struct_field *f = &t->fields[i];
+        antl_digest_bytes(d, f->name.text, f->name.length);
+        antl_digest_bytes(d, "", 1);
+        antl_digest_type(d, f->type);
+        antl_digest_u64(d, (uint64_t)f->bits | (uint64_t)f->form << 8 |
+                               (uint64_t)f->owned << 16);
+    }
+    antl_digest_u64(d, t->implement_count);
+    for (i = 0; i < t->implement_count; i++) {
+        antl_digest_type(d, t->implements[i]);
+    }
+    for (i = 0; i < t->member_count; i++) {
+        const struct item *m = t->members[i];
+        if (m->kind == ITEM_FN && m->symbol != NULL) {
+            digest_member(d, m);
+        }
+    }
+    /* The constants start after a byte that starts no name. */
+    antl_digest_bytes(d, "", 1);
+    for (i = 0; i < t->member_count; i++) {
+        const struct item *m = t->members[i];
+        if (antl_carried_value(t, m)) {
+            digest_member(d, m);
+        }
+    }
+}
+
+static void write_tree(struct writer *w, struct trees *all, struct tree *t,
+                       uint64_t *extern_digests, bool notes,
+                       struct antl_digest *digest)
 {
     struct io io;
     size_t k;
@@ -1738,9 +1838,13 @@ static void write_tree(struct writer *w, struct trees *all, struct tree *t)
     io.w = w;
     io.t = t;
     io.all = all;
+    io.extern_digests = extern_digests;
+    io.notes = notes;
     antl_put_u8(w, t->owner_kind);
     antl_put_u32(w, t->owner);
     antl_put_u32(w, t->member);
+    w->digest = digest;
+    antl_digest_u64(w->digest, t->member);
     for (k = 0; k < T_COUNT; k++) {
         /* Item 0 is the function, which the reader has. */
         antl_put_count(w, t->tables[k].count - (k == T_ITEM ? 1 : 0));
@@ -1764,40 +1868,229 @@ static void write_tree(struct writer *w, struct trees *all, struct tree *t)
     for (i = 0; i < t->tables[T_TYPEX].count; i++) {
         io_typex_body(&io, t->tables[T_TYPEX].items[i]);
     }
+    w->digest = NULL;
+}
+
+static void trees_free(struct trees *all)
+{
+    size_t i;
+    size_t k;
+
+    for (i = 0; i < all->count; i++) {
+        for (k = 0; k < T_COUNT; k++) {
+            table_free(&all->items[i].tables[k]);
+        }
+        free(all->items[i].named);
+    }
+    free(all->items);
+    ptr_index_free(&all->externs);
+    free(all);
+}
+
+/* Write the record of each extern of w, and its digest into digests
+   where the caller asks for them. */
+static void put_externs(struct writer *w, struct io *io, uint64_t *digests)
+{
+    size_t i;
+
+    for (i = 0; i < w->extern_count; i++) {
+        struct antl_digest each = {IR_HASH_START, 0};
+        w->digest = &each;
+        put_extern(w, io, w->externs[i]);
+        w->digest = NULL;
+        digests[i] = each.hash;
+    }
+}
+
+/* Whether it, or the generic it is a copy of, is private to its module. */
+static bool is_private_item(const struct item *it)
+{
+    return (it->copied_from != NULL ? it->copied_from : it)->vis ==
+           VIS_PRIVATE;
+}
+
+/* The item of sym when sym is a function of the module of iface that no
+   other module can name, by its own level or by that of its type, and
+   NULL for every other symbol. */
+static const struct item *private_function(const struct interface *iface,
+                                           const struct symbol *sym)
+{
+    const struct item *it = sym->kind == SYMBOL_FN ? sym->item : NULL;
+    const struct item *owner = it != NULL ? it->owner : NULL;
+
+    if (it == NULL || it->body == NULL || it->home_module != NULL ||
+        (owner != NULL && owner->home_module != NULL) ||
+        (sym->home != NULL && strcmp(sym->home->module, iface->module) != 0)) {
+        return NULL;
+    }
+    return is_private_item(it) || (owner != NULL && is_private_item(owner))
+               ? it
+               : NULL;
+}
+
+/* The digest of the private functions that the trees of the generic
+   number owner reach, in turn, in the order the trees name them. trees
+   finds the tree of a function and digests holds the one of each. 0 when
+   they reach none. */
+static uint64_t reached_from(const struct writer *w, const struct trees *all,
+                             const struct ptr_index *trees, uint32_t owner,
+                             const struct antl_digest *digests)
+{
+    struct antl_digest d = {IR_HASH_START, 0};
+    size_t *queue = alloc_zeroed(all->count, sizeof *queue);
+    bool *seen = alloc_zeroed(all->count, sizeof *seen);
+    size_t own;
+    size_t count = 0;
+    size_t i;
+    size_t j;
+
+    for (i = 0; i < all->count; i++) {
+        if (all->items[i].owner == owner) {
+            queue[count++] = i;
+            seen[i] = true;
+        }
+    }
+    own = count;
+    for (i = 0; i < count; i++) {
+        const struct tree *t = &all->items[queue[i]];
+        for (j = 0; j < t->named_count; j++) {
+            const struct item *it =
+                private_function(w->iface, w->externs[t->named[j]]);
+            uint32_t at;
+            if (it != NULL && ptr_index_get(trees, it, &at) && !seen[at]) {
+                seen[at] = true;
+                queue[count++] = at;
+                antl_digest_u64(&d, digests[at].hash);
+            }
+        }
+    }
+    free(queue);
+    free(seen);
+    return count > own ? d.hash : 0;
+}
+
+/* DESIGN: a copy of a generic behaves by the private functions its body
+   reaches as well, so two versions of one of them are two versions of
+   the generic, by `G-10` of docs/v2-spec.md. The library file therefore
+   carries, for each generic, the digest of the trees of the private
+   functions that its trees reach, those that these reach among them. A
+   private function is one that no other module can name, and the walk
+   ends at a function another module can, which is an item of its own.
+   The digest stands in the declaration, so the reader takes it into the
+   digest of the generic with no tree of a private function in the file.
+   Such a function has one body in the object of its module, which every
+   copy calls.
+
+   The trees go through the walker of the generics into bytes that are
+   thrown away. Returns one digest per generic of iface, which the caller
+   frees, 0 for a generic that reaches no private function. */
+static uint64_t *reached_digests(const struct interface *iface)
+{
+    uint64_t *out = alloc_zeroed(iface->generic_count + 1, sizeof *out);
+    struct writer w;
+    struct text bytes = {0};
+    struct trees *all;
+    struct ptr_index trees = {0};
+    struct antl_digest *digests;
+    uint64_t *extern_digests;
+    struct io io;
+    bool any = false;
+    size_t i;
+
+    memset(&w, 0, sizeof w);
+    w.out = &bytes;
+    w.iface = iface;
+    antl_visit_generics(&w);
+    all = w.trees;
+    for (i = 0; i < all->count; i++) {
+        ptr_index_put(&trees, all->items[i].fn, (uint32_t)i);
+    }
+    /* A tree adds the functions it names to the externs, so the loop
+       reaches those in turn. */
+    for (i = 0; i < w.extern_count; i++) {
+        const struct item *it = private_function(iface, w.externs[i]);
+        uint32_t at;
+        if (it == NULL) {
+            continue;
+        }
+        any = true;
+        if (!ptr_index_get(&trees, it, &at)) {
+            ptr_index_put(&trees, it, (uint32_t)all->count);
+            /* The walker writes nothing here, as for io_cexpr. */
+            collect_tree(&w, all, (struct item *)it, 0, NO_OWNER, 0);
+        }
+    }
+    if (any) {
+        digests = alloc_zeroed(all->count, sizeof *digests);
+        extern_digests = alloc_zeroed(w.extern_count, sizeof *extern_digests);
+        memset(&io, 0, sizeof io);
+        io.mode = IO_WRITE;
+        io.w = &w;
+        io.all = all;
+        put_externs(&w, &io, extern_digests);
+        for (i = 0; i < all->count; i++) {
+            digests[i].hash = IR_HASH_START;
+            write_tree(&w, all, &all->items[i], extern_digests, true,
+                       &digests[i]);
+        }
+        for (i = 0; i < iface->generic_count; i++) {
+            out[i] = reached_from(&w, all, &trees, (uint32_t)i, digests);
+        }
+        free(digests);
+        free(extern_digests);
+    }
+    /* A generic that was read keeps the one of its file. */
+    for (i = 0; i < iface->generic_count; i++) {
+        if (iface->generics[i]->reached != 0) {
+            out[i] = iface->generics[i]->reached;
+        }
+    }
+    trees_free(all);
+    ptr_index_free(&trees);
+    free((void *)w.types);
+    free((void *)w.externs);
+    text_free(&bytes);
+    return out;
 }
 
 void antl_put_generics(struct writer *w)
 {
     const struct interface *iface = w->iface;
     struct trees *all = w->trees;
+    uint64_t *extern_digests =
+        alloc_zeroed(w->extern_count + 1, sizeof *extern_digests);
+    uint64_t *reached = reached_digests(iface);
     struct io io;
     size_t i;
-    size_t k;
 
     antl_put_count(w, iface->generic_count);
     for (i = 0; i < iface->generic_count; i++) {
-        put_declaration(w, iface->generics[i]);
+        const struct item *it = iface->generics[i];
+        if (w->digests != NULL) {
+            w->digest = &w->digests[i];
+            w->digest->hash = IR_HASH_START;
+        }
+        put_declaration(w, it, reached[i]);
+        if (it->kind != ITEM_FN && w->digest != NULL) {
+            digest_type_entry(w->digest, it->symbol->type);
+        }
+        w->digest = NULL;
     }
     memset(&io, 0, sizeof io);
     io.mode = IO_WRITE;
     io.w = w;
     io.all = all;
     antl_put_count(w, w->extern_count);
-    for (i = 0; i < w->extern_count; i++) {
-        put_extern(w, &io, w->externs[i]);
-    }
+    put_externs(w, &io, extern_digests);
     antl_put_count(w, all->count);
     for (i = 0; i < all->count; i++) {
-        write_tree(w, all, &all->items[i]);
+        write_tree(w, all, &all->items[i], extern_digests, false,
+                   w->digests != NULL ? &w->digests[all->items[i].owner]
+                                      : NULL);
     }
-    for (i = 0; i < all->count; i++) {
-        for (k = 0; k < T_COUNT; k++) {
-            table_free(&all->items[i].tables[k]);
-        }
-    }
-    free(all->items);
-    ptr_index_free(&all->externs);
-    free(all);
+    free(extern_digests);
+    free(reached);
+    trees_free(all);
     w->trees = NULL;
 }
 
@@ -1870,7 +2163,7 @@ static void read_tree(struct reader *r, struct symbol **externs,
         return;
     }
     r->digest = &digests[owner];
-    antl_digest_u64(r, member);
+    antl_digest_u64(r->digest, member);
     memset(&t, 0, sizeof t);
     memset(counts, 0, sizeof counts);
     memset(records, 0, sizeof records);
@@ -1944,44 +2237,6 @@ static void read_tree(struct reader *r, struct symbol **externs,
     }
 }
 
-/* The digest of what the type table holds of the generic type t, which
-   the section of the generics does not: its base, its fields and the
-   declarations of its functions. Each name ends at a byte no name holds. */
-static void digest_type_entry(struct reader *r, const struct type *t)
-{
-    size_t i;
-
-    if (t->kind == TYPE_CLASS && t->base != NULL) {
-        antl_digest_type(r, t->base);
-    }
-    antl_digest_u64(r, t->field_count);
-    for (i = 0; i < t->field_count; i++) {
-        const struct struct_field *f = &t->fields[i];
-        antl_digest_bytes(r, f->name.text, f->name.length);
-        antl_digest_bytes(r, "", 1);
-        antl_digest_type(r, f->type);
-        antl_digest_u64(r, (uint64_t)f->bits | (uint64_t)f->form << 8 |
-                               (uint64_t)f->owned << 16);
-    }
-    antl_digest_u64(r, t->implement_count);
-    for (i = 0; i < t->implement_count; i++) {
-        antl_digest_type(r, t->implements[i]);
-    }
-    antl_digest_u64(r, t->member_count);
-    for (i = 0; i < t->member_count; i++) {
-        const struct item *m = t->members[i];
-        antl_digest_bytes(r, m->name.text, m->name.length);
-        antl_digest_bytes(r, "", 1);
-        antl_digest_u64(r, (uint64_t)m->kind | (uint64_t)m->pub << 8 |
-                               (uint64_t)m->is_abstract << 10 |
-                               (uint64_t)m->has_self << 11 |
-                               (uint64_t)m->contract << 12);
-        if (m->symbol != NULL && m->symbol->type != NULL) {
-            antl_digest_type(r, m->symbol->type);
-        }
-    }
-}
-
 /* DESIGN: the uses follow from the generics of other modules as well. A file
    whose trees copy a parameter that it keeps in place is damaged, or a later
    file of another module copies what an earlier one did not. The message says
@@ -2027,7 +2282,7 @@ void antl_read_generics(struct reader *r)
         if (it != NULL) {
             if (it->kind != ITEM_FN && it->symbol != NULL &&
                 it->symbol->type != NULL) {
-                digest_type_entry(r, it->symbol->type);
+                digest_type_entry(r->digest, it->symbol->type);
             }
             iface->generics[iface->generic_count++] = it;
         }

@@ -59,6 +59,24 @@ static int hex_digit(char c)
     return c >= 'a' && c <= 'f' ? c - 'a' + 10 : -1;
 }
 
+/* The length of the mark of a copy that the length bytes at name start
+   with, or 0. */
+static size_t copy_mark(const char *name, size_t length)
+{
+    size_t at = sizeof ANTI_SYMBOL_MARK - 1;
+    size_t end = at + ANTI_SYMBOL_DIGITS;
+
+    if (length < end || memcmp(name, ANTI_SYMBOL_MARK, at) != 0) {
+        return 0;
+    }
+    for (; at < end; at++) {
+        if (hex_digit(name[at]) < 0) {
+            return 0;
+        }
+    }
+    return end;
+}
+
 size_t anti_rt_symbol_unescape(const char *name, size_t length, char *out,
                                size_t room)
 {
@@ -69,6 +87,12 @@ size_t anti_rt_symbol_unescape(const char *name, size_t length, char *out,
 
     for (i = 0; i < length; i++) {
         unsigned char c = (unsigned char)name[i];
+        size_t mark = copy_mark(name + i, length - i);
+        if (mark > 0) {
+            i += mark - 1;
+            escapes++;
+            continue;
+        }
         if (c == '$') {
             int high = i + 2 < length ? hex_digit(name[i + 1]) : -1;
             int low = i + 2 < length ? hex_digit(name[i + 2]) : -1;

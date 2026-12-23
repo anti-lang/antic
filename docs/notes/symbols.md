@@ -63,6 +63,12 @@ bare in a symbol. The escape then maps one name to one symbol, and the rules
 above take back exactly those symbols. A C symbol holds no `.`, and one
 with a bare `$` breaks the second rule, so either stays as it is.
 
+The symbol of a copy of a generic ends in `$$` and eight hex digits, by `G-10`, as in
+`app.List$3cint$3e.push$$1f2e3d4c`. They are the digest of the tree the copy was made
+from and serve the linker alone. No escape gives `$$`, so the reader finds the mark
+anywhere in a symbol and leaves it out. `ANTI_SYMBOL_MARK` and `ANTI_SYMBOL_DIGITS` of
+`src/rt/symbols.h` hold its form for antic and for the reader.
+
 The map writes the name a person reads, which may hold a blank, as
 `Pair<int, str>.swap` does. A location ends a line and holds no blank, in
 the form `<file>:<line>`. The reader of a map therefore takes the rest of

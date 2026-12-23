@@ -564,6 +564,37 @@ static void linkage(void)
     end(&x);
 }
 
+/* [G-10] The symbol of a copy carries the digest of its generic, that of
+   a function and that of a datum alike. A module variable, another name
+   and data that names a copy inside its own name carry none. */
+static void copies_carry_digests(void)
+{
+    static const uint8_t eight[8] = {0};
+    struct fixture x;
+
+    begin(&x);
+    returns(&x, "f", IR_VOID, ir_int_op(IR_VOID, 0));
+    returns(&x, "List<int>.push", IR_VOID, ir_int_op(IR_VOID, 0));
+    returns(&x, "Lists<int>", IR_VOID, ir_int_op(IR_VOID, 0));
+    returns(&x, "Low.main.List<int>.at", IR_VOID, ir_int_op(IR_VOID, 0));
+    ir_global_add(&x.m, "main", "List<int>.descriptor", eight, 8, 8);
+    ir_global_add(&x.m, "main", "count", eight, 8, 8);
+    ir_generic_add(&x.m, "other", "List", 4, 1);
+    ir_generic_add(&x.m, "main", "List", 4, 0x0000000112345678u);
+    ir_digest_copies(&x.m);
+
+    CHECK(run_with(&x, TARGET_LINUX_X86_64, true));
+    CHECK(holds(&x, "@main.f() "));
+    CHECK(holds(&x, "@main.List$3cint$3e.push$$12345679() "));
+    CHECK(holds(&x, "@main.Lists$3cint$3e() "));
+    CHECK(holds(&x, "@main.Low.main.List$3cint$3e.at() "));
+    CHECK(holds(&x, "@main.List$3cint$3e.descriptor$$12345679 = "));
+    CHECK(holds(&x, "@main.count = "));
+    CHECK(run_with(&x, TARGET_WINDOWS_X86_64, true));
+    CHECK(holds(&x, "$_A4main_List$3cint$3e.push$$12345679 = comdat any\n"));
+    end(&x);
+}
+
 /* A function without a body is a declaration: a C function by its C
    name, variadic where it is, and a function of another module. */
 static void declarations(void)
@@ -2155,6 +2186,7 @@ void test_llvm_emit(void)
     attributes();
     tune_cpu();
     linkage();
+    copies_carry_digests();
     declarations();
     quoted_names();
     arithmetic();

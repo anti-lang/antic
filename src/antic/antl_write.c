@@ -126,7 +126,7 @@ static const struct symbol *default_fn(const struct struct_field *f)
    with its argument, as a copy of its own module does, by T202 of
    docs/audit/tests-findings.md. A copy carries none: it has those of its
    generic. */
-static bool carried_value(const struct type *t, const struct item *m)
+bool antl_carried_value(const struct type *t, const struct item *m)
 {
     return m->kind == ITEM_CONST && m->vis != VIS_PRIVATE &&
            m->symbol != NULL && m->symbol->type != NULL &&
@@ -139,7 +139,7 @@ static size_t carried_values(const struct type *t)
     size_t i;
 
     for (i = 0; i < t->member_count; i++) {
-        if (carried_value(t, t->members[i])) {
+        if (antl_carried_value(t, t->members[i])) {
             count++;
         }
     }
@@ -286,7 +286,7 @@ static void visit_members(struct writer *w, const struct type *t)
             antl_visit_type(w, m->symbol->type);
             antl_visit_defaults(w, m->symbol);
         }
-        if (carried_value(t, m)) {
+        if (antl_carried_value(t, m)) {
             antl_visit_type(w, m->symbol->type);
             antl_visit_value(w, m->symbol->value);
         }
@@ -414,13 +414,19 @@ void antl_put_type_ref(struct writer *w, const struct type *t)
         w->failed = true;
         index = 0;
     }
+    antl_digest_hold(w->digest);
     antl_put_count(w, index);
+    antl_digest_release(w->digest);
+    antl_digest_type(w->digest, t);
 }
 
 void antl_put_type_or_none(struct writer *w, const struct type *t)
 {
     if (t == NULL) {
+        antl_digest_hold(w->digest);
         antl_put_u32(w, ANTL_NO_TYPE);
+        antl_digest_release(w->digest);
+        antl_digest_bytes(w->digest, "-", 1);
     } else {
         antl_put_type_ref(w, t);
     }
@@ -526,7 +532,7 @@ static void put_body(struct writer *w, const struct type *t)
     antl_put_count(w, carried_values(t));
     for (i = 0; i < t->member_count; i++) {
         const struct item *m = t->members[i];
-        if (carried_value(t, m)) {
+        if (antl_carried_value(t, m)) {
             antl_put_bytes(w, m->name.text, m->name.length);
             antl_put_u8(w, (uint8_t)m->vis);
             antl_put_type_ref(w, m->symbol->type);
@@ -820,7 +826,7 @@ static void put_defaults(struct writer *w, const struct type *t)
        records. */
     for (i = 0; i < t->member_count; i++) {
         const struct item *m = t->members[i];
-        if (carried_value(t, m)) {
+        if (antl_carried_value(t, m)) {
             antl_put_value(w, m->symbol->value);
         }
     }
@@ -1225,6 +1231,39 @@ bool antl_write_header(struct text *out, const struct interface *iface)
     w.iface = iface;
     put_header(&w, iface);
     antl_seal((uint8_t *)out->data + w.start, out->length - w.start);
+    return !w.failed;
+}
+
+/* DESIGN: the digests of the generics of a module come from the bytes
+   its library file would hold, written and thrown away. One writer then
+   gives the section and the digest, and no second walk of a tree can
+   leave out what the file carries. */
+bool antl_digest_generics(const struct interface *iface,
+                          struct ir_module *program)
+{
+    struct writer w;
+    struct text bytes = {0};
+    size_t i;
+
+    if (iface->generic_count == 0) {
+        return true;
+    }
+    memset(&w, 0, sizeof w);
+    w.out = &bytes;
+    w.iface = iface;
+    w.digests = alloc_zeroed(iface->generic_count, sizeof *w.digests);
+    antl_visit_generics(&w);
+    antl_put_generics(&w);
+    for (i = 0; i < iface->generic_count; i++) {
+        struct item *it = iface->generics[i];
+        it->digest = w.digests[i].hash;
+        ir_generic_add(program, iface->module, it->name.text,
+                       it->name.length, it->digest);
+    }
+    free(w.digests);
+    free((void *)w.types);
+    free((void *)w.externs);
+    text_free(&bytes);
     return !w.failed;
 }
 

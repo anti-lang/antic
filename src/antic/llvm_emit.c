@@ -89,6 +89,9 @@ static void function_symbol(struct text *out, enum target t,
         target_c_symbol(&symbol, t, f->name);
     } else {
         target_mangle(&symbol, t, f->module, f->name);
+        if (f->digest != 0) {
+            target_mark_copy(&symbol, f->digest);
+        }
     }
     text_symbol(out, t, &symbol);
 }
@@ -113,6 +116,9 @@ static void global_name(struct text *out, enum target t,
         target_c_symbol(&symbol, t, g->name);
     } else {
         target_mangle(&symbol, t, g->module, g->name);
+        if (g->digest != 0) {
+            target_mark_copy(&symbol, g->digest);
+        }
     }
     text_symbol(out, t, &symbol);
 }

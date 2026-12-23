@@ -24,7 +24,6 @@ std_graphics_second_window T921 raylib keeps highdpi and msaa of the window befo
 matrix_ownership_object_read_after_its_teardown_dev T841 A destruct and a defer read a class local after its teardown.
 matrix_ownership_object_read_after_its_teardown_release T841 A destruct and a defer read a class local after its teardown.
 matrix_ownership_object_read_after_its_teardown_memory_checks T841 No report names the read of a class local after its teardown.
-anti_build_symbol_of_a_copy_of_two_trees T1220 The symbol of a copy carries no digest, and the library file holds it.
 matrix_modules_export_function_takes_a_tuple_refused T1085 antic takes a tuple in an exported item.
 anti_path_dependency_object_under_another_key T1347 anti keeps an older object that two builds at once leave under a newer key.
 matrix_ownership_field_that_holds_a_lent_pointer_refused T1101 antic takes an argument that holds a parameter without `keep`, and the callee stores it.

@@ -4095,9 +4095,11 @@ static void arg_dropped(struct damaged *s)
 
 /* The first byte after the length and the checksum where the file of
    tree_source written with damage differs from the one written without, or
-   SIZE_MAX. */
-static size_t tree_difference(const struct text *plain,
-                              void (*damage)(struct damaged *))
+   SIZE_MAX. A byte of the digest of the private functions differs as well
+   and comes first, so the damage of one names the bytes from and to that
+   the search takes. */
+static size_t tree_change(const struct text *plain,
+                          void (*damage)(struct damaged *), int from, int to)
 {
     struct compilation s;
     struct text other = {0};
@@ -4108,7 +4110,9 @@ static size_t tree_difference(const struct text *plain,
     if (build_damaged(&s, "tt", tree_source, damage, &other)) {
         for (i = ANTL_PREFIX_SIZE; i < plain->length && i < other.length;
              i++) {
-            if (plain->data[i] != other.data[i]) {
+            if (plain->data[i] != other.data[i] &&
+                (from < 0 || ((uint8_t)plain->data[i] == from &&
+                              (uint8_t)other.data[i] == to))) {
                 at = i;
                 break;
             }
@@ -4117,6 +4121,12 @@ static size_t tree_difference(const struct text *plain,
     text_free(&other);
     compilation_close(&s);
     return at;
+}
+
+static size_t tree_difference(const struct text *plain,
+                              void (*damage)(struct damaged *))
+{
+    return tree_change(plain, damage, -1, -1);
 }
 
 /* plain with the u32 value at byte at is refused at the byte after it,
@@ -5258,7 +5268,8 @@ static void extern_kind_bytes(void)
 
     compilation_open(&s);
     if (build_library(&s, "tt", tree_source, &plain)) {
-        at = tree_difference(&plain, extern_past_kinds);
+        at = tree_change(&plain, extern_past_kinds, SYMBOL_FN,
+                         SYMBOL_GLOBAL + 1);
         CHECK(at != SIZE_MAX && (uint8_t)plain.data[at] == SYMBOL_FN);
         if (at != SIZE_MAX) {
             refuses_poke(&plain, at, &param, 1);

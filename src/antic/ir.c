@@ -89,6 +89,7 @@ void ir_module_free(struct ir_module *m)
     free(m->table_reads);
     free(m->table_writes);
     free(m->generic_copies);
+    free(m->generics);
     memset(m, 0, sizeof *m);
 }
 
@@ -106,6 +107,7 @@ struct ir_mark ir_module_mark(const struct ir_module *m)
     mark.table_reads = m->table_read_count;
     mark.table_writes = m->table_write_count;
     mark.generic_copies = m->generic_copy_count;
+    mark.generics = m->generic_count;
     return mark;
 }
 
@@ -126,6 +128,7 @@ void ir_module_cut(struct ir_module *m, const struct ir_mark *mark)
     m->table_read_count = mark->table_reads;
     m->table_write_count = mark->table_writes;
     m->generic_copy_count = mark->generic_copies;
+    m->generic_count = mark->generics;
 }
 
 struct ir_vtype ir_scalar(enum ir_type type)
@@ -647,6 +650,59 @@ void ir_generic_copy_add(struct ir_module *m, const char *module,
     c->name = keep(m->arena, name);
     c->fn = fn;
     c->digest = digest;
+}
+
+void ir_generic_add(struct ir_module *m, const char *module,
+                    const char *name, size_t length, uint64_t digest)
+{
+    struct ir_generic *g;
+    char *copy = arena_alloc(m->arena, length + 1);
+
+    memcpy(copy, name, length);
+    copy[length] = '\0';
+    m->generics = alloc_grow(m->generics, &m->generic_capacity,
+                             m->generic_count, sizeof *m->generics);
+    g = &m->generics[m->generic_count++];
+    g->module = keep(m->arena, module);
+    g->name = copy;
+    g->digest = digest;
+}
+
+/* The digest of the generic that name of module is a copy of, or 0. The
+   name of a copy is that of its generic and its arguments in `<>`. What
+   stands before the first `<` of any other name is no generic, as in
+   `Low.Sized<int>.table`, a table of the class `Low`. */
+static uint64_t digest_of(const struct ir_module *m, const char *module,
+                          const char *name)
+{
+    size_t i;
+
+    if (module == NULL || !ir_is_copy_name(name)) {
+        return 0;
+    }
+    for (i = 0; i < m->generic_count; i++) {
+        const struct ir_generic *g = &m->generics[i];
+        size_t n = strlen(g->name);
+        if (strncmp(name, g->name, n) == 0 && name[n] == '<' &&
+            strcmp(module, g->module) == 0) {
+            return g->digest;
+        }
+    }
+    return 0;
+}
+
+void ir_digest_copies(struct ir_module *m)
+{
+    size_t i;
+
+    for (i = 0; i < m->function_count; i++) {
+        struct ir_function *f = m->functions[i];
+        f->digest = digest_of(m, f->module, f->name);
+    }
+    for (i = 0; i < m->global_count; i++) {
+        struct ir_global *g = m->globals[i];
+        g->digest = digest_of(m, g->module, g->name);
+    }
 }
 
 struct ir_const *ir_const_agg(struct ir_module *m, struct ir_vtype type,

@@ -1015,3 +1015,9 @@ each, until Eddie reviews them.
   neither lists nor refuses one. An array by value is refused, since C has none, and the
   fields of a struct behind a pointer are not checked. Reason: refusing an enum breaks
   programs that no sentence of the rule names.
+- `[provisional]` `G-10`: the digest of a generic covers the trees of the private
+  functions its body reaches, in turn. It ends at a function another module can name.
+  A private function that is no generic has one body in the object of its module, and
+  every copy calls it. The library file therefore carries the digest of its tree and not
+  the tree. Reason: a copy behaves by such a function, and two copies of one symbol
+  must behave alike.

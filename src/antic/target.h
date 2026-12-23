@@ -5,6 +5,7 @@
    calling conventions, and the symbols of functions and of C names. */
 
 #include <stdbool.h>
+#include <stdint.h>
 #include <stddef.h>
 
 #include "text.h"
@@ -72,6 +73,10 @@ bool target_from_name(const char *name, enum target *t);
    six targets. */
 void target_mangle(struct text *out, enum target t, const char *module,
                    const char *name);
+
+/* Append to out, the symbol of a copy of a generic, the digest of the
+   tree the copy was made from. */
+void target_mark_copy(struct text *out, uint64_t digest);
 
 /* Append the C name of the function name, with each . written as _, as
    every target spells it before the prefix of its format. */

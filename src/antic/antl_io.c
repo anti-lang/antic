@@ -15,11 +15,52 @@
    here once, so the section of the generics keeps every check the tables
    have. */
 
+/* The digest of a generic */
+
+void antl_digest_bytes(struct antl_digest *d, const void *bytes,
+                       size_t length)
+{
+    if (d != NULL && d->hold == 0) {
+        d->hash = ir_hash_bytes(d->hash, bytes, length);
+    }
+}
+
+void antl_digest_u64(struct antl_digest *d, uint64_t v)
+{
+    uint8_t b[8];
+    int i;
+
+    for (i = 0; i < 8; i++) {
+        b[i] = (uint8_t)(v >> (8 * i));
+    }
+    antl_digest_bytes(d, b, sizeof b);
+}
+
+void antl_digest_hold(struct antl_digest *d)
+{
+    if (d != NULL) {
+        d->hold++;
+    }
+}
+
+void antl_digest_release(struct antl_digest *d)
+{
+    if (d != NULL) {
+        d->hold--;
+    }
+}
+
 /* Writing */
+
+static void put(struct writer *w, const void *bytes, size_t length)
+{
+    text_append_bytes(w->out, bytes, length);
+    antl_digest_bytes(w->digest, bytes, length);
+}
 
 void antl_put_u8(struct writer *w, uint8_t v)
 {
-    text_append_bytes(w->out, &v, 1);
+    put(w, &v, 1);
 }
 
 void antl_put_u32(struct writer *w, uint32_t v)
@@ -30,7 +71,7 @@ void antl_put_u32(struct writer *w, uint32_t v)
     for (i = 0; i < 4; i++) {
         b[i] = (uint8_t)(v >> (8 * i));
     }
-    text_append_bytes(w->out, b, sizeof b);
+    put(w, b, sizeof b);
 }
 
 void antl_put_count(struct writer *w, size_t n)
@@ -50,48 +91,16 @@ void antl_put_u64(struct writer *w, uint64_t v)
     for (i = 0; i < 8; i++) {
         b[i] = (uint8_t)(v >> (8 * i));
     }
-    text_append_bytes(w->out, b, sizeof b);
+    put(w, b, sizeof b);
 }
 
 void antl_put_bytes(struct writer *w, const char *s, size_t length)
 {
     antl_put_count(w, length);
-    text_append_bytes(w->out, s, length);
+    put(w, s, length);
 }
 
 /* Reading */
-
-void antl_digest_bytes(struct reader *r, const void *bytes, size_t length)
-{
-    if (r->digest != NULL && r->digest->hold == 0) {
-        r->digest->hash = ir_hash_bytes(r->digest->hash, bytes, length);
-    }
-}
-
-void antl_digest_u64(struct reader *r, uint64_t v)
-{
-    uint8_t b[8];
-    int i;
-
-    for (i = 0; i < 8; i++) {
-        b[i] = (uint8_t)(v >> (8 * i));
-    }
-    antl_digest_bytes(r, b, sizeof b);
-}
-
-void antl_digest_hold(struct reader *r)
-{
-    if (r->digest != NULL) {
-        r->digest->hold++;
-    }
-}
-
-void antl_digest_release(struct reader *r)
-{
-    if (r->digest != NULL) {
-        r->digest->hold--;
-    }
-}
 
 void antl_fail(struct reader *r, const char *format, ...)
 {
@@ -134,7 +143,7 @@ static uint64_t get_uint(struct reader *r, int bytes)
     for (i = 0; i < bytes; i++) {
         v |= (uint64_t)r->data[r->pos + (size_t)i] << (8 * i);
     }
-    antl_digest_bytes(r, r->data + r->pos, (size_t)bytes);
+    antl_digest_bytes(r->digest, r->data + r->pos, (size_t)bytes);
     r->pos += (size_t)bytes;
     return v;
 }
@@ -229,7 +238,7 @@ struct name antl_get_name(struct reader *r)
     }
     text = antl_allocate(r, length, 1);
     memcpy(text, r->data + r->pos, length);
-    antl_digest_bytes(r, r->data + r->pos, length);
+    antl_digest_bytes(r->digest, r->data + r->pos, length);
     r->pos += length;
     n.text = text;
     n.length = length;

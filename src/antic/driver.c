@@ -740,6 +740,7 @@ static int llvm_back_end(const struct options *o, struct ir_module *program,
             memcheck_function(program, f, &layouts);
         }
     }
+    ir_digest_copies(program);
     memset(&emit, 0, sizeof emit);
     emit.target = o->target;
     emit.cpu = o->cpu;
@@ -1415,6 +1416,12 @@ static int compile(const struct options *o, struct text *source,
             }
         }
         free((void *)all);
+    } else {
+        sema_interface(tree, text_cstr(module), &arena, &own);
+    }
+    if (!antl_digest_generics(&own, &program)) {
+        say_antic("%s is too large for a library file\n", o->input);
+        goto done;
     }
     status = back_end(o, tree, text_cstr(module), &program, llvm_text, extras);
     /* Both lie in this frame and in the list freed below. */

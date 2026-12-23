@@ -3,7 +3,10 @@
 
 #include "target.h"
 
+#include <inttypes.h>
 #include <string.h>
+
+#include "../rt/symbols.h"
 
 /* These names are also the directory names of the runtime archive,
    lib/<name>/, so a name here must match the one in src/native/CMakeLists.txt. */
@@ -133,6 +136,21 @@ void target_mangle(struct text *out, enum target t, const char *module,
         break;
     }
     symbol_name(out, name);
+}
+
+/* DESIGN: by `G-10` of docs/v2-spec.md the symbol of a copy carries the
+   digest of its tree, as `List$3cint$3e.push$$1f2e3d4c`. ANTI_SYMBOL_MARK
+   is a text that no escape of symbol_name gives, so the readers of
+   src/rt/symbols.c take the mark out and name the function without it.
+   The mark holds 8 hex digits, the two halves of the digest folded into
+   one by xor. The name stands before it, so the digits tell apart only
+   the versions of one generic that meet in one link, two as a rule. Two
+   trees then share a mark once in 2^32 pairs. 16 digits would make every
+   symbol of a copy 8 bytes longer for nothing a link can show. */
+void target_mark_copy(struct text *out, uint64_t digest)
+{
+    text_appendf(out, ANTI_SYMBOL_MARK "%0*" PRIx32, ANTI_SYMBOL_DIGITS,
+                 (uint32_t)(digest >> 32 ^ digest));
 }
 
 /* DESIGN: a C symbol is the name of the item, with the `_` that Mach-O
