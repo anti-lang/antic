@@ -1,11 +1,13 @@
 //! A program that uses none of the places of [M-18] calls what its source
 //! writes and nothing else: objects of two classes, a table, an interface, a
-//! generic, a closure, slices, a `switch`, a `defer`, a `?int` and a `catch` of
-//! an error that another module made. The object is never deleted, since
-//! `delete` is one of the places. `alloc` calls `malloc`, and the runtime where
-//! the memory runs out.
+//! generic, a closure, slices, a `switch`, a `defer`, a `?int`, a tuple, `as?`,
+//! the copy of a large struct, a float conversion and a `catch` of an error
+//! that another module made. The object is never deleted, since `delete` is one
+//! of the places. `alloc` calls `malloc`, and the runtime where the memory runs
+//! out.
 // calls apply: pointer
 // calls main: Square.area anti.lang.Error.fatal anti_rt_out_of_memory apply
+// calls main: halves is_square painted
 // calls main: largest<int> malloc maybe number of pointer turn turn
 // calls number: anti.text.parse_int
 // calls of: Spot.size
@@ -47,6 +49,29 @@ struct Spot implements Sized
 }
 
 enum Way { Up, Down, Left }
+
+struct Room
+{
+	cells: [64]u8,
+}
+
+/// `room` with another first cell, in a copy.
+fn painted(room: Room) -> Room
+{
+	let copy = room;
+	copy.cells[0] = 1;
+	return copy;
+}
+
+fn halves(x: f64) -> (int, f64)
+{
+	return (x as int, x / 2.0);
+}
+
+fn is_square(s: *Shape) -> bool
+{
+	return s as? *Square != none;
+}
 
 fn largest<T: lt>(xs: []T) -> T
 {
@@ -107,6 +132,11 @@ fn main(args: []str) -> int
 	defer turn(Way.Down);
 	while more > 100 do {
 		more /= 2;
+	}
+	let (whole, half) = halves(more as f64);
+	let room = painted(Room { cells: [2; 64] });
+	if is_square(s) && half > 1.0 {
+		more += whole + room.cells[1] as int;
 	}
 	return s.area() + r.area() + turn(Way.Left) + of(&spot) + more;
 }

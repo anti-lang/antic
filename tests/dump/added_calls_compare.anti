@@ -1,0 +1,66 @@
+//! An operator on two texts, a `switch` on a text and `hash` stand in the
+//! source, and the loop over the bytes stands in the runtime or in `anti.text`.
+//! A struct compares and hashes its text field so, and a `Regex` its pattern.
+// calls equal: anti_rt_same_bytes
+// calls hashes: anti_rt_hash_bytes anti_rt_hash_bytes anti_rt_pattern_hash
+// calls less: anti_rt_compare_bytes
+// calls main: equal hashes less named patterns same
+// calls named: anti.text.equal anti.text.equal
+// calls patterns: anti_rt_pattern_same
+// calls patterns.start: anti_rt_regex_literal
+// calls same: anti_rt_same_bytes
+// calls start: patterns.start
+
+import anti.regex;
+import anti.text;
+
+struct Spot
+{
+	x: int,
+	name: str,
+}
+
+fn equal(a: str, b: str) -> bool
+{
+	return a == b;
+}
+
+fn less(a: str, b: str) -> bool
+{
+	return a < b;
+}
+
+fn named(s: str) -> int
+{
+	switch s {
+		"one" => { return 1; },
+		"two" => { return 2; },
+		else => { return 0; },
+	}
+}
+
+fn same(a: Spot, b: Spot) -> bool
+{
+	return a == b;
+}
+
+fn patterns(a: *Regex, b: *Regex) -> bool
+{
+	return *a == *b;
+}
+
+fn hashes(s: str, p: Spot, r: *Regex) -> u64
+{
+	return s.hash() ^ p.hash() ^ (*r).hash();
+}
+
+fn main(args: []str) -> int
+{
+	let s = args[0];
+	let p = Spot { x: 1, name: s };
+	let r = re"a+";
+	if equal(s, "a") || less(s, "b") || same(p, p) || patterns(r, r) {
+		return named(s);
+	}
+	return (hashes(s, p, r) & 7) as int;
+}

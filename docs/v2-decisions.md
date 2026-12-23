@@ -723,15 +723,22 @@ each, until Eddie reviews them.
   and a pipe or a device has no size.
 - `[provisional]` `LIB-10`: `env` gives `none` for an empty name and for one with a `=` or
   a NUL. Reason: the C library ends the name there and answers for another variable.
-- `[provisional]` `M-18`: these calls belong to a place the rule or the source names.
-  `anti_rt_backtrace_on` and `StackTrace.capture` at each `fail` belong to place 7, the
-  `Error` with its frames of `E-9`. The functions of `Format` that write the text and
-  the numbers of an `f"..."` belong to place 6, since those types meet `Text` built in.
-  The function that sets the defaults of a class belongs to the `T { }` or `T()` that
-  makes it. `anti_rt_lock_place` is part of the check of `K-11` in dev mode.
-  `anti_rt_init` is the start of a shared library, as the start of a program before
-  `main` is. `anti_rt_table_unset` is a check beside those of `B-1`. It stands before
-  a dispatch and an `as?` in dev mode, and before the teardown of a class value in
-  release mode as well, as v1 decided. It is called only to end the program. Reason:
-  each stands for something the program writes, for the start or for a check, and none
-  hides work at a place of its own.
+- `[provisional]` `M-18`: every other call the compiler writes stands for something the
+  source shows, for a check or for the start. The report of step N7 of 2026-12-23 holds
+  the table of the runtime functions, row by row.
+  An operator on two texts and `hash` call the runtime for the loop over the bytes. A
+  struct with a text field and a `Regex` do so as well. A `switch` on a text calls
+  `anti.text.equal` once per arm. `alloc` calls `malloc` or `anti_rt_alloc_aligned`, and
+  `anti_rt_out_of_memory` ends the program where the memory runs out, by `M-5`. `delete`
+  calls `free`, and so does the failure of a `construct` for the memory of its `alloc`.
+  The `T { }` or `T()` that makes a class calls the function that sets its defaults.
+  The functions of `Format` that write a text, a number, a `bool` or a `char` belong to
+  place 6, since those types meet `Text` built in. `anti_rt_backtrace_on` and
+  `StackTrace.capture` at each `fail` belong to place 7, the `Error` with its frames of
+  `E-9`.
+  `anti_rt_lock_place` is part of the check of `K-11` in dev mode. `anti_rt_table_unset`
+  is a check beside those of `B-1`. It stands before a dispatch and an `as?` in dev mode,
+  and before the teardown of a class value in release mode as well, as v1 decided. It is
+  called only to end the program. `anti_rt_init` is the start of a shared library, as
+  the start of a program before `main` is. Reason: the reader sees the operator, the
+  `alloc` or the `fail` that does the work.

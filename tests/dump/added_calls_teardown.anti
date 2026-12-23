@@ -1,0 +1,61 @@
+//! The end of a block tears a class value down, in a local, in a field and in
+//! each element of an array. The test of the table before it stays in a release
+//! build. The literal of a class calls the function that sets the defaults of a
+//! class field, `alloc` of an object calls `malloc`, and `alloc [n]T` with its
+//! `delete` the allocator of the runtime and `free`.
+// calls Part.destroy: Part.destruct
+// calls Whole.destroy: Part.destroy anti_rt_table_unset
+// calls buffer: anti_rt_alloc_aligned free
+// calls element: Part.destroy anti_rt_table_unset
+// calls field: Part.init Whole.destroy anti_rt_table_unset
+// calls local: Part.destroy anti_rt_table_unset
+// calls main: Part.init anti_rt_delete anti_rt_out_of_memory malloc
+// calls main: buffer element field local
+
+let ended: int = 0;
+
+class Part
+{
+	pub n: int = 1,
+
+	fn destruct(self)
+	{
+		ended += self.n;
+	}
+}
+
+class Whole
+{
+	pub part: Part,
+}
+
+fn local() -> int
+{
+	let p = Part { };
+	return p.n;
+}
+
+fn field() -> int
+{
+	let w = Whole { };
+	return w.part.n;
+}
+
+fn element() -> int
+{
+	let parts = [Part { }; 2];
+	return parts[1].n;
+}
+
+fn buffer(n: int) -> int
+{
+	let xs = alloc [n]int;
+	delete(xs);
+	return n;
+}
+
+fn main() -> int
+{
+	delete(alloc Whole { });
+	return local() + field() + element() + buffer(ended);
+}

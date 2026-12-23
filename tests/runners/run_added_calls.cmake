@@ -11,8 +11,11 @@
 # M-18 of docs/v2-spec.md names every place where the compiler adds a call
 # that the source does not show. The runner reads the LLVM text that antic
 # writes, which holds no check of a dev build, and lists the calls of each
-# function outside the modules of the standard library. A callee stands as
-# often as it is called. A name leaves out the module of the program, a call
+# function of the program. The copies it makes of a generic of the standard
+# library are among them, and the functions that stand in the objects of the
+# library itself are not. A dev build writes the object of the program alone,
+# so its definitions tell the two apart. A callee stands as often as it is
+# called. A name leaves out the module of the program, a call
 # through a pointer is `pointer`, and the function `start` stands for the
 # constructors that run before main. A function without a line may hold no
 # call, so a call that the compiler adds fails the test.
@@ -28,9 +31,12 @@ cmake_minimum_required(VERSION 3.21)
 include("${CMAKE_CURRENT_LIST_DIR}/../program_output.cmake")
 
 # Calls in the LLVM text that are an instruction and no call of a program:
-# the copy of a value and the life of a local.
-set(instructions llvm.memcpy.p0.p0.i64 llvm.lifetime.start.p0
-                 llvm.lifetime.end.p0)
+# the copy or the clear of a value, the life of a local and the conversion
+# of a float to an integer. LLVM may end a large copy or clear as a call of
+# memcpy, memmove or memset of C. The three pass alike, since each moves the
+# bytes of a value that the source copies or sets. Any other name fails.
+set(instructions
+    "^llvm\\.(mem(cpy|move|set)|lifetime\\.(start|end)|fpto[su]i\\.sat)\\.")
 
 file(REMOVE_RECURSE "${WORK}")
 file(MAKE_DIRECTORY "${WORK}")
@@ -41,6 +47,8 @@ if(DEFINED LIBRARY)
                 -o "${WORK}/${LIBRARY}.antl" "${ROOT}/${LIBRARY}.anti")
 endif()
 antic_build(OUTPUT text COMMAND --dump-llvm -I "${WORK}"
+            --runtime "${RUNTIME}" "${SOURCE}")
+antic_build(OUTPUT object COMMAND --dev --dump-llvm -I "${WORK}"
             --runtime "${RUNTIME}" "${SOURCE}")
 get_filename_component(program "${SOURCE}" NAME_WE)
 
@@ -58,6 +66,15 @@ endfunction()
 # The text holds `[`, `]` and `;`, which a list of CMake reads as its own.
 string(REGEX REPLACE "[][;]" " " text "${text}")
 string(REPLACE "\n" ";" lines "${text}")
+string(REGEX REPLACE "[][;]" " " object "${object}")
+string(REPLACE "\n" ";" object "${object}")
+set(own "")
+foreach(line IN LISTS object)
+    if(line MATCHES "^define [^@]*@([^( ]+)\\(")
+        plain_name(name "${CMAKE_MATCH_1}")
+        list(APPEND own "${name}")
+    endif()
+endforeach()
 set(got "")
 set(function "")
 foreach(line IN LISTS lines)
@@ -71,13 +88,13 @@ foreach(line IN LISTS lines)
             list(APPEND got "start: ${name}")
         endforeach()
     elseif(line MATCHES "^ .*(call|invoke) " AND
-           NOT function MATCHES "^anti\\.")
+           (NOT function MATCHES "^anti\\." OR function IN_LIST own))
         if(line MATCHES " @([^( ]+)\\(")
             plain_name(name "${CMAKE_MATCH_1}")
         else()
             set(name pointer)
         endif()
-        if(NOT name IN_LIST instructions)
+        if(NOT name MATCHES "${instructions}")
             list(APPEND got "${function}: ${name}")
         endif()
     endif()

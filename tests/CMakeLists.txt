@@ -5711,9 +5711,10 @@ set_tests_properties(dump_llvm_main_dev_linux-x86_64 PROPERTIES
 
 # The calls of a program in a release build against the ones its source
 # writes, by M-18: a program that uses none of its places, and one each for
-# a pattern literal, a format value and `fail`. The runner says how a step
+# a pattern literal, a format value, `fail`, the comparison of texts, a
+# teardown and the copy of a generic of the library. The runner says how a step
 # adds a call.
-foreach(subject none literal text fail)
+foreach(subject none literal text fail compare teardown generic)
     set(library "")
     if(subject STREQUAL "literal")
         set(library "-DLIBRARY=added_calls/words")

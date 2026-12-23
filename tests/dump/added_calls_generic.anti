@@ -1,0 +1,32 @@
+//! The copy of a generic of the standard library that the program makes holds
+//! the calls its source in `anti.collection` writes and nothing else.
+// calls anti.collection.insertion<int>: anti.collection.swap<int> pointer
+// calls anti.collection.merge<int>: anti.collection.merge<int>
+// calls anti.collection.merge<int>: anti.collection.merge<int>
+// calls anti.collection.merge<int>: anti.collection.rotate<int>
+// calls anti.collection.merge<int>: anti.collection.swap<int>
+// calls anti.collection.merge<int>: anti.collection.swap<int>
+// calls anti.collection.merge<int>: pointer pointer pointer
+// calls anti.collection.rotate<int>: anti.collection.swap_run<int>
+// calls anti.collection.rotate<int>: anti.collection.swap_run<int>
+// calls anti.collection.rotate<int>: anti.collection.swap_run<int>
+// calls anti.collection.sort_by<int>: anti.collection.insertion<int>
+// calls anti.collection.sort_by<int>: anti.collection.insertion<int>
+// calls anti.collection.sort_by<int>: anti.collection.merge<int>
+// calls anti.collection.sort_by<int>: anti.collection.merge<int>
+// calls anti.collection.swap_run<int>: anti.collection.swap<int>
+// calls main: anti.collection.sort_by<int>
+
+import anti.collection;
+
+fn less(a: int, b: int) -> bool
+{
+	return a < b;
+}
+
+fn main(args: []str) -> int
+{
+	let xs = [args.len, 2, 1];
+	collection.sort_by(xs[0..3], less);
+	return xs[0];
+}
