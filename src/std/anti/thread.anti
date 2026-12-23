@@ -35,6 +35,7 @@
 //! for each processor. The program ends when `main` does, also while a job
 //! runs.
 
+import anti.json;
 import anti.lang;
 
 extern fn anti_rt_parallel(base: ?*byte, count: int, element_size: int,
@@ -60,6 +61,14 @@ extern fn anti_rt_chan_recv_begin(queue: ?*byte) -> ?*byte;
 extern fn anti_rt_chan_recv_end(queue: ?*byte);
 extern fn anti_rt_chan_close(queue: ?*byte);
 extern fn anti_rt_chan_delete(queue: ?*byte);
+extern fn anti_rt_writer_arg(w: ?*byte, object: ?*byte, index: int) -> ?*byte;
+extern fn anti_rt_writer_element(w: ?*byte, at: ?*byte, shape: ?*byte);
+extern fn anti_rt_reader_arg(r: ?*byte, object: ?*byte, index: int) -> ?*byte;
+extern fn anti_rt_reader_inside(r: ?*byte, at: ?*byte, shape: ?*byte) -> bool;
+
+/// The error of a `read_json` here. The reader holds the reason and the place
+/// itself, and takes them in its place.
+const NO_VALUE: str = "the text holds no such value";
 
 /// Run `work` over `items` on the threads of the pool, and give the results in
 /// the order of the chunks.
@@ -224,7 +233,7 @@ pub fn start<A, R>(work: worker fn(A) -> R, keep arg: A) -> Job<R>
 /// DESIGN: the operations name the functions of src/rt/atomic.c, whose calls
 /// antic emits as the atomic instructions of the target. They take the width
 /// and carry the value in an `int`, whose first bytes hold the `T`.
-pub class Atomic<T>
+pub class Atomic<T> implements json.Custom
 {
 	value: T,
 
@@ -281,6 +290,26 @@ pub class Atomic<T>
 		return anti_rt_atomic_compare_swap(&self.value as *byte, size_of(T),
 			from, to);
 	}
+
+	/// Write the value, for `json.write`.
+	fn write_json(self, w: *json.Writer)
+	{
+		let to = w as ?*byte;
+		let value = self.load();
+		let shape = anti_rt_writer_arg(to, self as ?*byte, 0);
+		anti_rt_writer_element(to, &value as ?*byte, shape);
+	}
+
+	/// Take the value of the text, for `json.read`.
+	fn read_json(self, r: *json.Reader) may fail
+	{
+		let from = r as ?*byte;
+		let shape = anti_rt_reader_arg(from, self as ?*byte, 0);
+		if shape == none || !anti_rt_reader_inside(from, &self.value as ?*byte,
+			shape) {
+			fail NO_VALUE;
+		}
+	}
 }
 
 /// A value behind a lock, which one thread reaches at a time.
@@ -288,7 +317,7 @@ pub class Atomic<T>
 /// The value starts at the default of its type. A `T` that may be sent, and a
 /// `List`, a `Map` or a `Set` of such elements, makes the lock one that a
 /// worker takes.
-pub class Locked<T>
+pub class Locked<T> implements json.Custom
 {
 	/// The lock. Every system holds it in these eight bytes, and an unlocked
 	/// one is zero.
@@ -305,6 +334,28 @@ pub class Locked<T>
 		anti_rt_mutex_lock(&self.word as *byte);
 		f(&self.value);
 		anti_rt_mutex_unlock(&self.word as *byte);
+	}
+
+	/// Write the value under the lock, for `json.write`.
+	fn write_json(self, w: *json.Writer)
+	{
+		let to = w as ?*byte;
+		let shape = anti_rt_writer_arg(to, self as ?*byte, 0);
+		anti_rt_mutex_lock(&self.word as *byte);
+		anti_rt_writer_element(to, &self.value as ?*byte, shape);
+		anti_rt_mutex_unlock(&self.word as *byte);
+	}
+
+	/// Take the value of the text, for `json.read`. No other thread has the
+	/// object yet, so the read takes no lock.
+	fn read_json(self, r: *json.Reader) may fail
+	{
+		let from = r as ?*byte;
+		let shape = anti_rt_reader_arg(from, self as ?*byte, 0);
+		if shape == none || !anti_rt_reader_inside(from, &self.value as ?*byte,
+			shape) {
+			fail NO_VALUE;
+		}
 	}
 
 	fn destruct(self)
