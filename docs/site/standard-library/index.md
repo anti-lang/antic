@@ -267,7 +267,7 @@ A type that has a form of its own implements `Custom` with `write_json(self, w: 
 | `r.replace(out, s, template)` | `s` with each match replaced, written into the sink `out` |
 | `m.group(n)`, `m.group(name)` | a group of a match, as a `?str` |
 
-A `Match` has the fields `text`, `start` and `end`.
+A `Match` has the fields `text`, `start` and `end`, the last two as byte offsets into `s`. It points into the text and at the pattern, so both have to outlive it. In a template `$1`, `${1}` and `${name}` write a group and `$$` a `$`. [Chapter 3]({{% relref "/developers-guide/03-values#pattern-literals" %}}) describes patterns.
 
 ## anti.lang
 
