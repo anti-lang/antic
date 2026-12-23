@@ -1450,7 +1450,7 @@ fn label(n: int) -> str
 
 The text lies in the builder, which ends with the function. The message goes on with the way out, "`text.copy` gives a text of its own". `return text.copy(b.text());` gives a text of its own, which the caller deletes. The check knows the functions of the library that give heap text. They are `text.copy`, `text.format`, `text.join`, `text.lower`, `text.upper`, `text.to_c` and `fs.list`.
 
-A pointer that a function gives is judged by the call and not by the body. A pointer read from a field is not.
+A pointer that a function gives is judged by the call and not by the body. A pointer read from a field without `own` is no reference to the object.
 
 ```anti refused
 //! error: `t` may hold `&room`, which a call was given, and the local `room` ends at line
@@ -1478,6 +1478,175 @@ fn boss(e: *Enemy) -> ?*Enemy
 ```
 
 `return room.boss;` compiles. The room does not own the enemy, so the pointer outlives the room.
+
+**What an `own` field holds.** The teardown of a local object deletes what its `own` fields hold. So a text, a slice or an object read from such a field is a reference to the local.
+
+```anti refused
+//! error: `h.name` refers to the local `h`, which ends at line
+import anti.text;
+
+class Hero
+{
+	pub own name: str = "",
+}
+
+fn name_of(n: int) -> str
+{
+	let h = Hero { name: text.format(f"hero {n}") };
+	return h.name;
+}
+```
+
+The message goes on with the two ways out: "give the field another value after the read, or `text.copy` gives a text of its own". With another value in the field, the teardown finds nothing to delete, and the caller owns what the function read.
+
+The error of a `catch` is such an object, since the handler deletes it at its end. A program that keeps `e.message` past the handler meets the same refusal.
+
+```anti refused
+//! error: `e.message` refers to the local `e`, which ends at line
+fn load(n: int) -> int may fail
+{
+	fail f"no file {n}";
+}
+
+fn main() -> int
+{
+	let last = "";
+	let n = load(1) catch e {
+		last = e.message;
+		yield 0;
+	};
+	return n + last.len;
+}
+```
+
+Each function below takes the value out or copies it.
+
+```anti
+//! name: taken
+import anti.io;
+import anti.text;
+
+class Hero
+{
+	pub own name: str = "",
+	pub own next: ?*Hero = none,
+}
+
+fn load(n: int) -> int may fail
+{
+	fail f"no file {n}";
+}
+
+fn name_of(n: int) -> str
+{
+	let h = Hero { name: text.format(f"hero {n}") };
+	let t = h.name;
+	h.name = "";
+	return t;
+}
+
+fn follower() -> ?*Hero
+{
+	let h = Hero { next: alloc Hero { name: text.copy("squire") } };
+	if let n = h.next {
+		h.next = none;
+		return n;
+	}
+	return none;
+}
+
+fn main() -> int
+{
+	let name = name_of(1);
+	defer delete(name);
+	let f = follower() else { return 1; };
+	defer delete(f);
+	let last = "";
+	let n = load(7) catch e {
+		last = text.copy(e.message);
+		yield 0;
+	};
+	defer delete(last);
+	io.println(f"{name}, {f.name}, {last}, {n}");
+	return 0;
+}
+```
+
+```text output
+hero 1, squire, no file 7, 0
+```
+
+The `=` stands after the read and counts to the end of its own block. One in each branch of an `if` does not count after the `if`. A store passes too where the `=` follows it in the same block, as `all.push(h.next); h.next = none;` does. A field of an object from `alloc` or of a parameter gives no such reference, since the function does not end that object by itself.
+
+**An object whose parts others keep** comes from `alloc`. A game owns its hero, and the list of actors, the camera and the enemies point at the hero as well. In a local `let g = Game { };` the hero is a reference to `g`. It may be passed alone, as in `show(g.hero)`, and walked, as in `for p in [g.hero, g.foe]`. The check refuses `g.actors.push(g.hero);`, since `push` keeps it, and `c.update();` of a camera that holds it. With the game on the heap, or behind a parameter `g: *Game`, all of that compiles.
+
+```anti
+//! name: game
+import anti.collection.{List};
+import anti.io;
+
+class Player
+{
+	pub name: str,
+	pub hp: int = 10,
+}
+
+class Camera
+{
+	pub target: ?*Player = none,
+
+	pub fn update(self)
+	{
+		if let t = self.target {
+			io.println(f"camera on {t.name}");
+		}
+	}
+}
+
+struct Pair { a: *Player, b: *Player }
+
+class Game
+{
+	pub own hero: *Player,
+	pub own foe: *Player,
+	pub actors: List<*Player>,
+	pub camera: Camera,
+}
+
+fn fight(p: Pair)
+{
+	p.a.hp -= 1;
+	p.b.hp -= 3;
+}
+
+fn start(g: *Game)
+{
+	g.actors.push(g.hero);
+	g.actors.push(g.foe);
+	g.camera.target = g.hero;
+}
+
+fn main() -> int
+{
+	let g = alloc Game { hero: alloc Player { name: "Ann" }, foe: alloc Player { name: "orc" } };
+	defer delete(g);
+	start(g);
+	fight(Pair { a: g.hero, b: g.foe });
+	g.camera.update();
+	for p in g.actors {
+		io.println(f"{p.name} {p.hp}");
+	}
+	return 0;
+}
+```
+
+```text output
+camera on Ann
+Ann 9
+orc 7
+```
+
+`hero` and `foe` are the `own` fields, so each player has one owner. `actors` and `camera` hold plain pointers, which the teardown leaves alone. This is the normal form for the state of a program: one `alloc` in `main`, one `defer`, and functions that take the pointer.
 
 **Loops over a collection.** `m.get(k)` of a map and `l[i]` of a list are calls. A pointer, a slice or a text that one gives does not leave the block of a local collection. A loop gives the elements themselves, so it is the way to hand on what a local collection holds.
 
@@ -1636,6 +1805,8 @@ The check sees one function, and what a type does not show it does not see. Each
 - A generic that casts the address of a part of its own value to its `T`, `*(&p as *T)`, and is called by another generic.
 - A parameter that comes back from a call, `let g = same(p);`, and is then stored without `keep`.
 - An object of a class below the one that a call names as its result. After `made(&x)` of type `*Base`, `if let low = made(&x) as? *Low { return low.p; }` hands out the `&x` that `Low` holds.
+- An `own` field behind another one, `return h.hero.name;` of a local `h` that owns `hero`. The teardown of `h` deletes the hero and its name.
+- A value that is given to an `own` field of a local and used on, `h.name = t; return t;`.
 - A cast that hides what a pointer leads to, such as `p as *u32` of a `p: *int` in a struct that a function returns.
 - A store through the address of an `own` field, `let at = &b.one; *at = &n;`. The teardown of `b` then deletes a local, which is a bad free.
 - A parameter without `keep` inside a struct, `use(Pair { a: p, b: p })` or `store(&h)` of a local `h` that holds it, whose part the function stores.
