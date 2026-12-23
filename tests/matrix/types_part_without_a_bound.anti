@@ -1,0 +1,21 @@
+//! A part of an array, a slice or a `str` takes both bounds. [T-5]
+
+fn first(a: [3]int) -> int
+{
+	return a[..1].len;
+}
+
+fn rest(s: []int) -> int
+{
+	return s[1..].len;
+}
+
+fn whole(s: str) -> int
+{
+	return s[..].len;
+}
+
+fn main() -> int
+{
+	return 0;
+}

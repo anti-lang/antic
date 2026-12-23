@@ -1,0 +1,3 @@
+types_part_without_a_bound.anti:5:11: error: expected an expression
+types_part_without_a_bound.anti:10:14: error: expected an expression
+types_part_without_a_bound.anti:15:11: error: expected an expression

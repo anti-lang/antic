@@ -1,0 +1,12 @@
+exit 0
+a literal: 3 true
+a line: 10 true
+a line: 0 true
+a line: 6 true
+copy: 3 true
+to_c: 3 true
+lower: 3 true
+upper: 3 true
+join: 4 true
+format: 4 true
+list: true

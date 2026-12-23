@@ -1,0 +1,51 @@
+//! A text that the library reads or makes has a NUL after its length, as a
+//! literal has. The C function `strlen` finds it there. [T-4]
+
+import anti.fs;
+import anti.io;
+import anti.text;
+
+extern fn strlen(s: ?*byte) -> int;
+
+/// Print whether a NUL stands right after `s`.
+fn show(label: str, s: str)
+{
+	io.println(f"{label}: {s.len} {strlen(s.ptr) == s.len}");
+}
+
+/// Print the same for heap text, and return the text.
+fn heap(label: str, s: str)
+{
+	show(label, s);
+	delete(s);
+}
+
+fn main() -> int
+{
+	show("a literal", "tea");
+	for i in 0..3 {
+		let line = io.read_line() catch fatal;
+		heap("a line", line ?? "");
+	}
+	let word = "a Tea house"[2..5];
+	heap("copy", text.copy(word));
+	heap("to_c", text.to_c(word));
+	heap("lower", text.lower(word));
+	heap("upper", text.upper(word));
+	let parts = ["a", "bc"];
+	heap("join", text.join(parts[0..2], "-"));
+	heap("format", text.format(f"{word}!"));
+
+	fs.write_file("text-nul-after.txt", b"x") catch fatal;
+	let names = fs.list(".") catch fatal;
+	let ended = 0;
+	for name in names {
+		if strlen(name.ptr) == name.len {
+			ended += 1;
+		}
+	}
+	io.println(f"list: {ended == names.len}");
+	delete(names);
+	fs.remove("text-nul-after.txt") catch fatal;
+	return 0;
+}

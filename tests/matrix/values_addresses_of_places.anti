@@ -1,6 +1,6 @@
 //! `&` gives the address of a local, a parameter, a field, an element and a
 //! module variable, and `*p` reads and writes the place. Memory behind a
-//! pointer is indexed through a slice of it. [S-6]
+//! pointer is indexed through a slice of it. [S-6] [T-5]
 
 import anti.c;
 
