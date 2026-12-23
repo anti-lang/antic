@@ -42,7 +42,7 @@ Two uses with the same arguments are one type, in every module. A generic that n
 
 A union takes no type parameters. A struct holds the generic field where a union would.
 
-A value of a type parameter copies as its bytes, on `let`, `=`, `return` and at a call, as any value does. No type argument is a class value, since that copy is refused, so a generic over objects takes a pointer: `Pair<*Node, int>`. [Chapter 11]({{% relref "11-ownership" %}}) gives the rule and its reason.
+A value of a type parameter copies as its bytes, on `let`, `=`, `return` and at a call, as any value does. A generic that copies its `T` takes no class, so one over objects takes a pointer: `Pair<*Node, int>`. A generic that keeps its `T` in place takes the class itself, as shown below. [Chapter 11]({{% relref "11-ownership" %}}) gives the rule and its reason.
 
 ```anti
 //! name: gen
@@ -361,7 +361,7 @@ fn main() -> int
 }
 ```
 
-A generic that keeps its `T` in place takes a class as its argument. It may hold a `T` as a field of a class, reach one behind `*T`, make one with `alloc T { }` or `alloc T()` and `delete` it. Each other use copies the value, and the message names the function that does.
+A generic that keeps its `T` in place takes a class as its argument. It may hold a `T` as a field of a class, reach one behind `*T`, make one with `alloc T { }` or `alloc T()` and `delete` it. It may also hand its `T` to another generic that keeps it in place. Each other use copies the value, and the message names the function that does.
 
 ```anti
 import anti.io;

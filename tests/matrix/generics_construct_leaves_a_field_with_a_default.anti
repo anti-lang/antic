@@ -1,0 +1,40 @@
+//! [G-7] A `construct` need not set a field of a type parameter that has
+//! `Default`. The field holds the default of the argument before the body runs:
+//! a class, a class with a `construct` and a number.
+
+import anti.io;
+
+class Enemy
+{
+	pub hp: int = 7,
+}
+
+class Ship
+{
+	pub fuel: int = 0,
+
+	pub fn construct(self)
+	{
+		self.fuel = 9;
+	}
+}
+
+class Cell<T: Default>
+{
+	pub value: T,
+	pub n: int,
+
+	pub fn construct(self, n: int)
+	{
+		self.n = n;
+	}
+}
+
+fn main() -> int
+{
+	let e = Cell<Enemy>(1);
+	let s = Cell<Ship>(2);
+	let i = Cell<int>(3);
+	io.println(f"{e.value.hp} {e.n}, {s.value.fuel} {s.n}, {i.value} {i.n}");
+	return 0;
+}

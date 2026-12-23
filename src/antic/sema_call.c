@@ -345,14 +345,17 @@ static bool holds_argument(const struct struct_field *f)
     return false;
 }
 
+/* The type of f is asked once: a class that has no default stands in
+   answered from then on, and a second question would find it there and
+   say yes. */
 static bool takes_literal(const struct struct_field *f,
                           struct ptr_set *answered)
 {
     return f->value == NULL && f->constant == NULL && f->type != NULL &&
            (f->home == NULL || f->home->kind == TYPE_CLASS) &&
            f->form == FIELD_PLAIN &&
-           (literal_complete(f->type, answered) ||
-            (holds_argument(f) && has_default(f->type, answered)));
+           (holds_argument(f) ? has_default(f->type, answered)
+                              : literal_complete(f->type, answered));
 }
 
 /* Whether f is the field of a type parameter in a class, whose default

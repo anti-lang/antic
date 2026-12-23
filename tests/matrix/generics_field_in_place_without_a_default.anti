@@ -1,0 +1,30 @@
+//! [G-7] A field of a type parameter takes the default of its argument, and a
+//! class with a field that nothing sets has none. A literal that leaves the
+//! field out is refused, alone and in an array, and so is the class where the
+//! parameter needs `Default`.
+
+import anti.thread;
+
+class NoDef
+{
+	pub p: *int,
+}
+
+class Cell<T>
+{
+	pub value: T,
+}
+
+fn needs<T: Default>(p: ?*T)
+{
+}
+
+fn main() -> int
+{
+	let c = Cell<NoDef> { };
+	let l = thread.Locked<NoDef> { };
+	let a = alloc [2]Cell<NoDef>;
+	let n: ?*Cell<NoDef> = none;
+	needs(n);
+	return 0;
+}

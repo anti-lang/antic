@@ -852,3 +852,6 @@ each, until Eddie reviews them.
 - `[provisional]` `G-7`: an abstract class is no argument where the generic holds an
   inline field of it. Reason: an abstract
   class has no complete value.
+- `[provisional]` `G-7`, `T-15`: a `construct` need not set a field of a `T` that has
+  `Default`, and the field holds that default before the body runs. Reason: no body can
+  set a field in place to a class value, and `T-15` gives every argument there a default.

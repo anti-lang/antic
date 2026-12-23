@@ -1,0 +1,4 @@
+generics_field_in_place_without_a_default.anti:24:10: error: the literal of `Cell<NoDef>` misses the field `value`
+generics_field_in_place_without_a_default.anti:25:10: error: the literal of `Locked<NoDef>` misses the field `value`
+generics_field_in_place_without_a_default.anti:26:10: error: `Cell<NoDef>` has no default, write `alloc [n]?*Cell<NoDef>`
+generics_field_in_place_without_a_default.anti:28:2: error: `Cell<NoDef>` has no default, which `needs` needs for `T`

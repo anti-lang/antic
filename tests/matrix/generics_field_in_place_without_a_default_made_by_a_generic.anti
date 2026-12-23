@@ -1,0 +1,24 @@
+//! [G-7] The body of a generic that leaves out a field of its `T` is compiled
+//! for each argument, and a class with a field that nothing sets has no
+//! default.
+
+class NoDef
+{
+	pub p: *int,
+}
+
+class Cell<T>
+{
+	pub value: T,
+}
+
+fn made<T>() -> *Cell<T>
+{
+	return alloc Cell<T> { };
+}
+
+fn main() -> int
+{
+	delete(made<NoDef>());
+	return 0;
+}

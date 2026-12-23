@@ -1358,7 +1358,8 @@ void sema_check_construct_sets(struct checker *c, const struct item *it)
             const struct struct_field *f = &up->fields[i];
             if (f->form != FIELD_PLAIN ||
                 types_field_is_unit_break(f) || f->value != NULL ||
-                f->constant != NULL || sema_field_takes_literal(f)) {
+                f->constant != NULL || sema_field_takes_literal(f) ||
+                (sema_field_is_open(f) && sema_type_has_default(f->type))) {
                 continue;
             }
             r.fields[r.count] = f;

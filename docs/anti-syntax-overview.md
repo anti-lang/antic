@@ -897,7 +897,7 @@ let m = max(3, 7);                     // max<int>
 let people = List<Person> { };
 ```
 
-A generic interface is a constraint with its type arguments. A pointer to a class meets it when the class or a base of it implements the interface. A class is a type argument where the generic keeps its `T` in place: as a field of a class, behind `*T` or `?*T`, and through `alloc T { }`, `alloc T()` and `delete`. A generic that copies its `T` refuses one, so `List<Shape>` of a class `Shape` is an error that names `push`, and `List<*Shape>` holds pointers.
+A generic interface is a constraint with its type arguments. A pointer to a class meets it when the class or a base of it implements the interface. A class is a type argument where the generic keeps its `T` in place: as a field of a class, behind `*T` or `?*T`, through `alloc T { }`, `alloc T()` and `delete`, and as the argument of another generic that keeps it in place. A generic that copies its `T` refuses one, so `List<Shape>` of a class `Shape` is an error that names `push`, and `List<*Shape>` holds pointers.
 
 <!-- overview: context, docs-style:ignore
 ```anti

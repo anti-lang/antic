@@ -73,8 +73,10 @@ enum { MARK_NEW, MARK_BUSY, MARK_DONE };
    none, since the copy pass builds the call of `set_index` anew. The base
    of a field that is a value of an enum, a function or a constant names a
    type, a name or a field of a module, and needs neither, since lowering
-   reads the number or the symbol of the field and never the base. */
-enum role { AS_VALUE, AS_CALLEE, AS_TARGET, AS_TYPE };
+   reads the number or the symbol of the field and never the base. A
+   literal of a type parameter is the value that `alloc` makes and stands
+   nowhere else, since the copy of `alloc T()` is a call. */
+enum role { AS_VALUE, AS_CALLEE, AS_TARGET, AS_TYPE, AS_MADE };
 
 /* Whether sym has a value or an address, which a type and a module lack. */
 static bool names_value(const struct symbol *sym)
@@ -91,6 +93,11 @@ static bool stands_as(const struct expr *e, enum role role)
         return e->kind == EXPR_NAME || e->kind == EXPR_FIELD;
     }
     if (e->symbol != NULL ? !names_value(e->symbol) : e->kind == EXPR_NAME) {
+        return false;
+    }
+    if (role != AS_MADE && e->kind == EXPR_STRUCT_LIT &&
+        (e->as.struct_lit.called ||
+         (e->type != NULL && e->type->kind == TYPE_PARAM))) {
         return false;
     }
     return e->type != NULL || role == AS_CALLEE ||
@@ -919,7 +926,7 @@ static struct seen walk_at(struct verify *v, const struct expr *e,
     case EXPR_ALLOC:
         join(&s, walk_typex(v, e->as.alloc.type, d));
         join(&s, walk_expr(v, e->as.alloc.count, d));
-        join(&s, walk_expr(v, e->as.alloc.value, d));
+        join(&s, walk_at(v, e->as.alloc.value, d, AS_MADE));
         break;
     case EXPR_DELETE:
         join(&s, walk_expr(v, e->as.delete_operand, d));

@@ -363,7 +363,7 @@ A class value is the exception, since its teardown would run once per copy. It i
 - As an element of an array that a `let` or a class field holds.
 - On the heap, by `alloc`.
 
-`&x` hands it on. A `let`, an `=`, an argument, a `return` and `*p` that would copy it are refused. No struct, tuple, union or `?T` holds a class value, since each of those copies. No type argument is one either. Such a type holds a pointer to the object.
+`&x` hands it on. A `let`, an `=`, an argument, a `return` and `*p` that would copy it are refused. No struct, tuple, union or `?T` holds a class value, since each of those copies. Such a type holds a pointer to the object. A generic takes a class as its argument where it keeps the value in place, by [chapter 10]({{% relref "10-generics" %}}).
 
 `*alloc T { }` is refused. The dereference would drop the only pointer to a new object, and nothing could free it.
 

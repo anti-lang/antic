@@ -4722,6 +4722,37 @@ static void destructuring_name_without_symbol(struct damaged *s)
     let->as.let.names[0].symbol = NULL;
 }
 
+/* `G-7`: a literal of a type parameter, as `T { }` and `T()` leave one. */
+static const char made_source[] =
+    "pub fn made<T: Default>() -> *T {\n"
+    "    let p = alloc T { };\n"
+    "    return p;\n"
+    "}\n"
+    "pub fn called<T: Default>() -> *T {\n"
+    "    let p = alloc T();\n"
+    "    return p;\n"
+    "}\n";
+
+/* The literal itself as the value of the `let`, without its `alloc`. The
+   copy of `T()` is a call that allocates, wherever the literal stands. */
+static void bare_literal(struct damaged *s, const char *name)
+{
+    struct stmt *let = stmt_of(s, name, STMT_LET, 0);
+
+    CHECK(let->as.let.value->kind == EXPR_ALLOC);
+    let->as.let.value = let->as.let.value->as.alloc.value;
+}
+
+static void literal_without_alloc(struct damaged *s)
+{
+    bare_literal(s, "made");
+}
+
+static void called_without_alloc(struct damaged *s)
+{
+    bare_literal(s, "called");
+}
+
 /* T292: `let (l, r) = pair;` without the symbol of the value the names
    take apart. Lowering reads the symbol of every `let`. */
 static void destructuring_without_value(struct damaged *s)
@@ -5170,6 +5201,9 @@ static void damaged_forms(void)
     for (i = 0; i < sizeof forms / sizeof forms[0]; i++) {
         source_file(forms_source, forms[i], false);
     }
+    source_file(made_source, NULL, true);
+    source_file(made_source, literal_without_alloc, false);
+    source_file(made_source, called_without_alloc, false);
     extern_kind_bytes();
 }
 

@@ -797,34 +797,37 @@ if(CASE STREQUAL "cache_import_layout")
     return()
 endif()
 
+# The program uses a, which uses b, and b hands its `T` to c. Only c changes,
+# so the tree of b stays the same and its flag alone moves.
 if(CASE STREQUAL "cache_import_in_place")
     string(CONCAT a_source
-           "//! The module that imports b.\n\n"
+           "//! The module that gives b a class.\n\n"
            "import com.example.b;\n\n"
            "class Enemy\n{\n\tpub hp: int = 7,\n}\n\n"
            "/// The number of a value in place.\n"
            "pub fn value() -> int\n{\n"
-           "\tlet box = b.Box<Enemy> { };\n\treturn box.value.hp;\n}\n")
+           "\tlet e = Enemy { };\n\tb.hand(&e);\n\treturn e.hp;\n}\n")
     string(CONCAT b_source
-           "//! The module that a imports.\n\n"
-           "/// A value in place.\n"
-           "pub class Box<T>\n{\n\t/// The value.\n\tpub value: T,\n\n"
-           "\t/// Read it.\n\tpub fn read(self)\n\t{\n"
-           "\t\tlet p = &self.value;\n\t}\n}\n")
+           "//! The module between.\n\n"
+           "import com.example.c;\n\n"
+           "/// Hand `p` on.\n"
+           "pub fn hand<T>(p: *T)\n{\n\tc.read(p);\n}\n")
+    string(CONCAT c_source
+           "//! The module that b hands its `T` to.\n\n"
+           "/// Read what `p` points to.\n"
+           "pub fn read<T>(p: *T)\n{\n\tlet x = p;\n}\n")
     import_project("${b_source}" "${a_source}")
+    file(WRITE "${WORK}/app/src/com/example/c.anti" "${c_source}")
     anti_passes("the first build" "${WORK}/app" build ${tools})
     program_expect("the first program"
                    COMMAND "${WORK}/app/dist/${HOST}/dev/app${exe}"
                    STATUS 7 OUT "")
-    # The body of read copies its `T` now, and nothing else of b changes. The
-    # flag of the parameter alone refuses the class of a.
-    string(REPLACE "let p = &self.value;" "let p = self.value;"
-           b_source "${b_source}")
-    file(WRITE "${WORK}/app/src/com/example/b.anti" "${b_source}")
+    string(REPLACE "let x = p;" "let x = *p;" c_source "${c_source}")
+    file(WRITE "${WORK}/app/src/com/example/c.anti" "${c_source}")
     anti("${WORK}/app" status text build ${tools})
     if(status STREQUAL "0" OR
-       NOT text MATCHES "a\\.anti:13:17: error: `Box<T>` copies `T` in `read`")
-        message(FATAL_ERROR "the build after b copied its T ended with "
+       NOT text MATCHES "a\\.anti:14:2: error: `hand<T>` copies `T`, so `Enemy`")
+        message(FATAL_ERROR "the build after c copied its T ended with "
                             "${status} and printed\n${text}\nThe case expects "
                             "a.anti to be compiled again and refused")
     endif()
