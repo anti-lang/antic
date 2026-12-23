@@ -661,14 +661,16 @@ static bool symbol_types(const struct expr *e)
     return alike(t, of);
 }
 
-/* A field that names a symbol or the value of an enum reads no base. */
+/* A field that names a symbol or the value of an enum reads no base. It
+   names one of the two, since lowering reads the constant of a symbol before
+   the value. */
 static bool field_types(const struct expr *e)
 {
     const struct type *t = e->as.field.base->type;
     const struct name *name = &e->as.field.name;
 
     if (e->symbol != NULL) {
-        return symbol_types(e);
+        return e->as.field.enum_value == 0 && symbol_types(e);
     }
     if (e->as.field.enum_value != 0) {
         return is_kind(e->type, TYPE_ENUM);
@@ -1137,7 +1139,8 @@ static bool arm_number(const struct expr *v, uint64_t *number)
         *number = v->type->fields[v->as.field.enum_value - 1].number;
         return true;
     }
-    if (v->symbol != NULL && v->symbol->kind == SYMBOL_CONST &&
+    if ((v->kind == EXPR_NAME || v->kind == EXPR_FIELD) &&
+        v->symbol != NULL && v->symbol->kind == SYMBOL_CONST &&
         v->symbol->value != NULL && v->symbol->value->kind == CONST_INT) {
         *number = v->symbol->value->as.integer;
         return true;

@@ -918,7 +918,8 @@ static struct expr *plain_arm(struct checker *c, struct expr *value,
     struct expr *name;
 
     if ((value->kind == EXPR_FIELD && value->as.field.enum_value != 0) ||
-        (value->symbol != NULL && value->symbol->kind == SYMBOL_CONST)) {
+        ((value->kind == EXPR_NAME || value->kind == EXPR_FIELD) &&
+         value->symbol != NULL && value->symbol->kind == SYMBOL_CONST)) {
         return value;
     }
     name = sema_new_node(c, EXPR_NAME, value->pos);

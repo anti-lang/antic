@@ -7486,6 +7486,28 @@ static void switch_on_a_smaller_enum(struct damaged *s)
     arms->as.switch_stmt.count = 1;
 }
 
+/* The arm `RE3.A` with a constant of the value `B` as well, which lowering
+   reads first. */
+static void arm_of_a_value_and_a_constant(struct damaged *s)
+{
+    struct expr *arm = enum_switch(s)->as.switch_stmt.arms[0].values[0];
+    struct symbol *sym = arena_alloc(s->arena, sizeof *sym);
+    struct const_value *value = arena_alloc(s->arena, sizeof *value);
+
+    CHECK(arm->kind == EXPR_FIELD && arm->as.field.enum_value == 1);
+    memset(value, 0, sizeof *value);
+    value->kind = CONST_INT;
+    value->type = arm->type;
+    value->as.integer = arm->type->fields[1].number;
+    memset(sym, 0, sizeof *sym);
+    sym->kind = SYMBOL_CONST;
+    sym->name = arm->as.field.name;
+    sym->type = arm->type;
+    sym->value = value;
+    sym->state = EVAL_DONE;
+    arm->symbol = sym;
+}
+
 /* The call of `let got` with an argument in the place of its value, which
    the call then does not name. */
 static void value_that_the_call_does_not_take(struct damaged *s)
@@ -7993,6 +8015,7 @@ static const struct rule_case rule_cases[] = {
     BREAKS("antl_verify_covers", rules_source, switch_with_an_arm_less),
     BREAKS("antl_verify_covers", rules_source, switch_without_an_arm),
     BREAKS("antl_verify_covers", rules_source, switch_with_an_arm_twice),
+    BREAKS("field_types", rules_source, arm_of_a_value_and_a_constant),
     BREAKS("alike", rules_source, switch_on_a_smaller_enum),
     BREAKS("argued", calls_source, result_marked_as_never),
     BREAKS("handler_types", rules_source, value_that_the_call_does_not_take),
