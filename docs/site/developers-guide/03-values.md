@@ -12,7 +12,7 @@ keywords: [types, literals, integer overflow, wrapping arithmetic, strings, regu
 
 Every program works with values: numbers, texts, answers of yes or no. This chapter describes the ones that are built into Anti, how to name them and how to compute with them.
 
-Each section opens with "In short": what the feature is for, a small program and its cost. Read those nine parts first if you are learning the language. The parts after them hold every rule, what the compiler makes of the feature and its exact cost. Come back to them when a program needs them.
+Each section opens with "In short": what the feature is for, a small program and its cost. Read those nine parts and the last section first if you are learning the language. The parts after them hold every rule, what the compiler makes of the feature and its exact cost. Come back to them when a program needs them.
 
 | You want to | Section |
 |---|---|
@@ -25,6 +25,7 @@ Each section opens with "In short": what the feature is for, a small program and
 | find a shape in a text | [Pattern literals](#pattern-literals) |
 | give two results from a function | [Tuples](#tuples) |
 | know when to write a type | [Type inference](#type-inference) |
+| read `*T`, `&x`, `[3]int` and `[]int` | [Pointers, arrays and slices in short](#pointers-arrays-and-slices-in-short) |
 
 Three rules hold in the whole chapter. A type has the same size on every machine. No number converts to another type without `as`. A dev build stops where a signed result does not fit its type, and a release build wraps.
 
@@ -56,7 +57,7 @@ fn main() -> int
 5 apples of grade A cost 6.25, fresh: true
 ```
 
-`apples` is an `int` and `price` an `f64`, so the multiplication needs `apples as f64`. Without it the compiler refuses the line and names both types.
+`apples` is an `int` and `price` an `f64`, so the multiplication needs `apples as f64`. Without it the compiler refuses the line and names both types. A number that you write follows the same rule: `1` is a whole number, so write `1.0` for an `f64`.
 
 Cost: a value takes the bytes of its type, 8 for an `int` and 1 for a `bool`. A conversion takes one instruction or a few and allocates nothing.
 
@@ -367,7 +368,7 @@ fn main() -> int
 
 Use a `const` for a number that has a meaning, such as a limit or a size, and a `let` for everything that a program works out.
 
-Cost: a variable lives in a register or in a few bytes of the stack. A number in a `const` takes no memory, since the compiler writes it into each line that uses it.
+Cost: a variable takes a register, a place inside the processor, or a few bytes of the stack. The stack is the memory of the functions that are running. A number in a `const` takes no memory, since the compiler writes it into each line that uses it.
 
 ### What you know
 
@@ -611,7 +612,7 @@ on a holiday: false
 
 `&&` stops at the first part that is false. At 20 o'clock the test of `holiday` never runs.
 
-Cost: one instruction for most operators. A test with `&&` or `||` may add a branch.
+Cost: one instruction for most operators. A test with `&&` or `||` may add a branch, an instruction that jumps when a condition holds.
 
 ### What you know
 
@@ -1121,6 +1122,7 @@ A float holds a number with a fraction, such as a price per litre or a position 
 ```anti
 //! name: fuel
 import anti.io;
+import anti.math;
 
 fn main() -> int
 {
@@ -1129,7 +1131,7 @@ fn main() -> int
 	io.println(f"to pay {litres * price:.2}");
 	let sum = 0.1 + 0.2;
 	io.println(f"0.1 + 0.2 is {sum}");
-	let near = sum - 0.3 < 0.000001;
+	let near = math.abs(sum - 0.3) < 0.000001;
 	io.println(f"close enough to 0.3: {near}");
 	return 0;
 }
@@ -1141,9 +1143,9 @@ to pay 78.58
 close enough to 0.3: true
 ```
 
-`{x:.2}` writes two digits after the point. Compare two computed floats by their distance and not with `==`. Keep an amount of money as an `int` of cents.
+`{x:.2}` writes two digits after the point. Without it a float shows the digits it needs, so `8.0` prints as `8`. Compare two computed floats by their distance, as `math.abs` gives it, and not with `==`. Keep an amount of money as an `int` of cents.
 
-Cost: 8 bytes for an `f64` and 4 for an `f32`. Each operator is one instruction, and no build checks it. A result that you store through a pointer takes a short test more. It gives a result that is no number the same bits on every machine.
+Cost: 8 bytes for an `f64` and 4 for an `f32`. Each operator is one instruction, and no build checks it. `0.0 / 0.0` gives a NaN, which means "not a number". A result that you store through a pointer takes one short test, so that a NaN has the same form on every machine.
 
 ### What you know
 
@@ -1309,7 +1311,7 @@ For a C programmer:
 
 ### In short
 
-A `str` is a text. It does not hold the characters itself: it says where they are and how many bytes they take. So passing a text or taking a part of one copies no characters. `f"..."` builds a text from values, and the module `anti.text` searches, cuts and joins.
+A `str` is a text. It does not hold the characters itself: it says where they are and how many bytes they take. So passing a text or taking a part of one copies no characters. `f"..."` builds a text from values, and the module `anti.text` searches, cuts and joins. There is no `+` for texts. Write `text.format(f"{a}{b}")` to join two.
 
 ```anti
 //! name: contact
@@ -1339,9 +1341,11 @@ Dear ann,
 
 `mail`, `name` and `host` all point into the bytes of `line`. `text.format` makes a new text that the program keeps, so the program deletes it.
 
+Both kinds have the type `str`, so look at the function that gave you the text. In `anti.text` these make a new one, which you delete: `format`, `copy`, `join`, `lower`, `upper` and `to_c`. The others that give a text give a view of one that you already have. `split` gives a new slice of views, and you delete the slice.
+
 A `str` counts bytes. A letter such as `é` takes two, and `text.chars` walks the characters.
 
-Cost: a `str` is 16 bytes, whatever its length. An `f"..."` that is printed allocates nothing. `text.format` allocates one block.
+Cost: a `str` is 16 bytes, whatever its length. An `f"..."` that is printed allocates nothing. `text.format` allocates one block of the heap, the memory that a program asks for while it runs and gives back.
 
 ### What you know
 
@@ -1414,7 +1418,7 @@ A `List`, a `Map` and a `Set` are objects that write their elements, as `[1, 2]`
 | width | one to nine digits, counted in characters | numbers and `str` |
 | precision | the digits after the point | floats |
 | kind | `x`, `X`, `b`, `o`: hex, upper-case hex, binary, octal | integers |
-| kind | `e`, `f`: with and without an exponent, with 6 digits unless a precision is given | floats |
+| kind | `e`, `f`: with and without an exponent, with 6 digits unless a precision is given. `{x:.2f}` and `{x:.2}` write the same | floats |
 
 An `f"..."` is an argument of a parameter of type `Format` of `anti.lang`, as that of `io.println`. Nothing is written when it is made. The function that takes it writes it to a `Sink`, a place that takes bytes, with `f.write(out)`. It may do so more than once, and each time the values are read again. No text is built, so nothing is allocated and nothing is freed. A `str` stands in the same place as an `f"..."`. `Format` is the type of a parameter alone, so no field and no variable keeps one.
 
@@ -2440,3 +2444,54 @@ For a C++ programmer:
 - `let` never infers a reference. It declares a new variable.
 - A named function has no inferred result type. Its signature is written in full.
 - The type arguments of a generic call come from the arguments that have a type, from the left. A literal follows them wherever it stands.
+
+## Pointers, arrays and slices in short
+
+The chapters that follow use pointers, arrays and slices. This section says enough about them to read those chapters.
+
+- A pointer says where a value is. `&x` gives the address of `x`. If `x` is an `int`, the address has the type `*int`. `*p` reads or changes the value at the address `p`.
+- An array holds a fixed number of values in a row. After `let a = [250, 120, 340];` the type of `a` is `[3]int`, so the number is part of the type. The first value is `a[0]` and the last one `a[2]`.
+- A slice says where a row of values starts and how many there are. Its type is `[]int`, without a number. `a[0..2]` is a slice of the first two values of `a`.
+
+```anti
+//! name: prices
+import anti.io;
+
+fn total(prices: []int) -> int
+{
+	let sum = 0;
+	for p in prices {
+		sum += p;
+	}
+	return sum;
+}
+
+fn add_tax(price: *int)
+{
+	*price += *price / 10;
+}
+
+fn main() -> int
+{
+	let prices = [250, 120, 340];
+	add_tax(&prices[0]);
+	io.println(f"first {prices[0]}");
+	io.println(f"all {total(prices[0..prices.len])}, first two {total(prices[0..2])}");
+	return 0;
+}
+```
+
+```text output
+first 275
+all 735, first two 395
+```
+
+`add_tax` gets the address of the first price, so it changes the price in the array itself. With a parameter `price: int` it would change a copy.
+
+`total` takes a slice, so it works for any number of prices. An array is not a slice, and `total(prices)` is refused. `prices[0..prices.len]` makes a slice of the whole array, and there is no shorter form. The end is not part of the slice, so `0..2` gives the values at 0 and 1.
+
+A pointer and a slice hold no values of their own. They lead to values that belong to somebody else, and must not be used after those are gone. A struct behind a pointer needs no `*` for its fields: `p.name` reads the field through `p`.
+
+Cost: a pointer is 8 bytes and a slice 16. Making one copies no value. `let b = a;` of an array copies every value.
+
+[Chapter 12]({{% relref "12-memory" %}}) has every rule of pointers, arrays and slices. [Chapter 11]({{% relref "11-ownership" %}}) says who ends the value that a pointer leads to.

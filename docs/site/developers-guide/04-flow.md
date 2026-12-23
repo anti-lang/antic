@@ -25,15 +25,11 @@ Each section opens with "In short": what the feature is for, a small program and
 
 Three rules hold in the whole chapter. A condition is a `bool`, and no number or pointer counts as true. The braces of a body are always there, and a name declared between them ends with them. No statement here allocates or takes a lock.
 
-A statement of this chapter becomes basic blocks and branches in the IR of antic. A basic block is a run of instructions with one entry and one exit. Two statements call something as well. A `for` over a collection calls its iterator, and a `switch` on a `str` calls the runtime to compare the bytes. A dev build also calls the runtime when a check fails.
-
-An excerpt marked `ir` shows the IR of antic after lowering, which `antic --dump-ir` prints and [chapter 2]({{% relref "02-how-antic-works" %}}) explains. A block is `b0`, `b1` and on, `branch %c, b1, b2` goes to `b1` when `%c` is true, and `jump` goes unconditionally. Lowering writes the checks of dev mode into the IR in both modes, and a release build drops their blocks afterwards.
-
 ## if and while
 
 ### In short
 
-`if` runs a block when its condition is true, and `else` gives the block for the other case. `while` tests a condition and runs its block again and again until the condition is false. Neither needs parentheses, and the condition of a `while` ends with the word `do`.
+`if` runs a block when its condition is true, and `else` gives the block for the other case. `while` tests a condition and runs its block again and again until the condition is false. Neither needs parentheses, and the condition of a `while` ends with the word `do`. `&&` means and, `||` means or, and `else if` is two words.
 
 ```anti
 //! name: savings
@@ -71,7 +67,7 @@ fn main() -> int
 
 Use a `while` when you cannot say beforehand how many turns there are. Use a `for` to count or to visit elements. An `if` gives no value, so assign to a variable in each branch or return from a function.
 
-Cost: one compare and one branch for each condition. A turn of a `while` costs its condition and a jump back.
+Cost: one compare and one branch for each condition. A branch is an instruction that jumps to another place when a condition holds. A turn of a `while` costs its condition and a jump back.
 
 ### What you know
 
@@ -204,6 +200,10 @@ fn forever() -> int
 ```
 
 ### How antic builds it
+
+A statement of this chapter becomes basic blocks and branches in the IR of antic. A basic block is a run of instructions with one entry and one exit. Two statements call something as well. A `for` over a collection calls its iterator, and a `switch` on a `str` calls the runtime to compare the bytes. A dev build also calls the runtime when a check fails.
+
+An excerpt marked `ir` shows the IR of antic after lowering, which `antic --dump-ir` prints and [chapter 2]({{% relref "02-how-antic-works" %}}) explains. A block is `b0`, `b1` and on, `branch %c, b1, b2` goes to `b1` when `%c` is true, and `jump` goes unconditionally. Lowering writes the checks of dev mode into the IR in both modes, and a release build drops their blocks afterwards.
 
 Lowering turns an `if` into one conditional branch per condition and one block per body. A loop is a block for the test, a block for the body and a jump back. `&&` and `||` are branches too: the right operand stands in a block that the left operand jumps over.
 
@@ -345,7 +345,7 @@ For a C++ programmer:
 
 ### In short
 
-`for` runs its block once for each number of a range or for each element of a sequence. `for i in 0..5` counts 0, 1, 2, 3 and 4. `for x in items` gives each element in turn, and `for i, x in items` gives its index as well.
+`for` runs its block once for each number of a range or for each element of a sequence. `for i in 0..5` counts 0, 1, 2, 3 and 4. `for x in items` gives each element in turn, and `for i, x in items` gives the index of an element of an array as well.
 
 ```anti
 //! name: week
@@ -379,11 +379,11 @@ day 2: 69 F
 day 4: 60 F
 ```
 
-The end of a range is not part of it, so `0..degrees.len` stays inside the array. `for d in degrees` gives a copy that you cannot change. `for d in &degrees` gives a pointer to the element, and `*d` changes the element itself.
+The end of a range is not part of it, so `0..degrees.len` stays inside the array. `for d in degrees` gives a copy that you cannot change. `for d in &degrees` gives a pointer to the element, and `*d` changes the element itself. "[Pointers, arrays and slices in short]({{% relref "03-values#pointers-arrays-and-slices-in-short" %}})" of chapter 3 explains both forms.
 
-A `for` works the same over a `List`, a `Map` and your own collections. Use a `while` when the body decides how far to go on.
+`for x in items` also walks a `List`, a `Map` and your own collections. The form with an index takes an array or a slice alone. For a list write `for i, x in list.items()`, which gives its elements as a slice. Use a `while` when the body decides how far to go on.
 
-Cost: a counter and one compare for each turn of a range. Over an array each turn also copies one element, and a collection gets one call of `next`. Nothing is allocated.
+Cost: a counter and one compare for each turn of a range. Over an array each turn also copies one element, and a collection gets one call of the function that gives its next element. Nothing is allocated.
 
 ### What you know
 
@@ -1322,7 +1322,7 @@ fn report(name: str, counts: []int)
 fn main() -> int
 {
 	let apples = [12, 30];
-	report("apples", apples[0..2]);
+	report("apples", apples[0..apples.len]);
 	report("pears", apples[0..0]);
 	return 0;
 }
@@ -1338,6 +1338,8 @@ end of report
 ```
 
 `text.format` makes a text that the program must delete. The `defer` on the next line does that at the early `return` and at the closing brace. The last `defer` runs first, so `end of report` is printed before `title` is deleted.
+
+`report` takes a slice, `[]int`, so it works for any number of counts. An array has its number of values in its type, and `apples[0..apples.len]` makes a slice of all of them. There is no shorter form.
 
 Use `defer` for what a block opens or allocates and has to give back. A `List` and any other object of a class in a `let` cleans up by itself.
 

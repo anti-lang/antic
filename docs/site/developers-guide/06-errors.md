@@ -442,6 +442,8 @@ For a C++ programmer:
 
 You answer a call that may fail in one of two ways. `try` passes the error on to your own caller, so your function may fail as well. `catch` handles it on the spot, and `yield` gives the value to use in place of the result.
 
+A call that may fail stands alone, after `=` or after `return`, and never inside a larger expression. So give its result a name first, and compute with the name.
+
 ```anti
 //! name: volume
 import anti.io;
@@ -480,8 +482,6 @@ volume 50
 `percent` does not know what a wrong setting should lead to, so it passes the error of `parse_int` on. `main` does know, and handles both errors in one place. A handler may also leave with `return`, `break`, `continue` or a `fail` of its own.
 
 `catch fatal` prints the error and ends the program. It fits a small tool, or a file without which nothing can start.
-
-A call that may fail stands alone, after `=` or after `return`, and never inside a larger expression. Give its result a name first.
 
 Cost: one compare and one branch for each call, whichever form you choose. A handler that runs also deletes the error.
 
@@ -876,7 +876,9 @@ from level.load
 width 80
 ```
 
-`load` knows the name of the level and `width_of` does not. So `load` fails with a new error that holds both, and that error has an origin of its own. `f"{e}"` writes the whole error, with the trace when it has one.
+`load` knows the name of the level and `width_of` does not. So `load` fails with a new error that holds both, and that error has an origin of its own. `lang.Error` needs no import, and the 4 is a code of your choice. The error copies the text, so the `defer` can delete `why`. When you need no code, `fail f"level {name}: {e.message}";` does the same in one line.
+
+`f"{e}"` writes the whole error, with the trace when it has one.
 
 Show `e.message` to the user of a program, and write `f"{e}"` and `e.at` to its log. A release program keeps no trace until you start it with `--anti.backtrace`.
 
@@ -950,7 +952,7 @@ Use `{e.message}` to wrap an error and `{e}` to show or log one. `{e}` is the wh
 
 An error may also carry a stack trace, the return addresses of the calls that led to the `fail`. The trace is captured at the first `fail`, together with the origin, when backtraces are on. They are on in a dev build and off in a release build. A release program turns them on with the option `--anti.backtrace` on its command line, without being built again. [Chapter 15]({{% relref "15-runtime-options" %}}) describes the options of the runtime.
 
-A trace holds raw frames: an address, and the module it lies in with its build id and its base address. The text of the error holds them after the causes in that raw form. `anti symbols resolve` of [chapter 18]({{% relref "18-the-tool" %}}) turns it into names and lines from the symbols archive of a release.
+A trace holds raw frames: an address, and the module it lies in with its build id and its base address. The text of the error holds them after the causes in that raw form. `anti symbols resolve` of [chapter 18]({{% relref "18-the-tool" %}}) turns the trace of a release build into names and lines, from the symbols archive of that build. A dev build writes no such archive, so the command cannot read its traces. In a dev build of `anti`, `symbolize()` gives the names and the lines.
 
 `lang.StackTrace.capture()` takes a trace anywhere, in any build, and the program deletes it. `capture(skip)` leaves out the `skip` innermost frames. Its `frames` are the raw frames, and `text()` gives the raw form. `symbolize()` reads the name of the function of each frame from the symbol table of the program. In a build with `-g` it reads the file and the line as well.
 
@@ -1137,7 +1139,7 @@ The choice is a setting of the run, not a form of the source:
 For a Java programmer:
 
 - A release build captures no stack trace by default. The origin, one position, is always there.
-- A trace is raw addresses. The names come from `symbolize()` in the program, or from `anti symbols resolve` and the symbols archive afterwards.
+- A trace is raw addresses. The names come from `symbolize()` in the program. For a release build they also come afterwards, from `anti symbols resolve` and the symbols archive.
 - The origin is where the error was first failed, not where it was constructed. `alloc lang.Error(1, "text")` on one line and `fail` on another gives the line of the `fail`.
 
 For a C programmer:
@@ -1175,7 +1177,7 @@ fn average(marks: []int) -> int
 fn main() -> int
 {
 	let marks = [7, 9, 5];
-	io.println(f"average {average(marks[0..3])}");
+	io.println(f"average {average(marks[0..marks.len])}");
 	return 0;
 }
 ```
@@ -1214,7 +1216,7 @@ A dev build also inserts checks around operations that can go wrong. Each prints
 | Enum | a number converted to an enum names none of its values | 8 |
 | Changed collection | a collection changed its size while a `for` walks it | 4 |
 
-A trap of these checks has one form, `trap: <check> at <file>:<line>:<column>`, and the values stand in the check. The frames of the stack follow it, as raw addresses that `anti symbols resolve` of [chapter 18]({{% relref "18-the-tool" %}}) reads. Four of the checks read:
+A trap of these checks has one form, `trap: <check> at <file>:<line>:<column>`, and the values stand in the check. That first line names your file and line. The frames of the stack follow it as raw addresses, one for each call. You need them when the place lies in a file of the library. The section on [List]({{% relref "16-collections#list" %}}) in chapter 16 shows how to get from there to your own line. `anti symbols resolve` cannot read the frames, since a dev build writes no symbols archive. Four of the checks read:
 
 ```text
 overflow in /: left -9223372036854775808, right -1
@@ -1427,7 +1429,7 @@ lost `stopped`: the log is full
 
 `Silent.write` says `may fail` and never does, which is the warning `never-fails`. Here the interface asks for it, so the code is right and the `allow` says why. Without that line a release build refuses the program.
 
-The name stands in brackets at the end of each warning. An `allow` that silences nothing is a warning too, so none stays behind after the code changed. An error and a safety check cannot be silenced.
+An `allow` stands between the header of a function and its brace, on the line before a statement, or at the top of the file. The name stands in brackets at the end of each warning. An `allow` that silences nothing is a warning too, so none stays behind after the code changed. An error and a safety check cannot be silenced.
 
 Cost: none in the program. A warning and its `allow` add no code.
 

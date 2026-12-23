@@ -12,7 +12,7 @@ keywords: [functions, parameters, calling convention, inlining, closures, functi
 
 A function gives a name to a piece of work, so you write it once and use it in many places. This chapter describes how to declare and call functions, how to hand one function to another, and what a call costs.
 
-Each section opens with "In short": what the feature is for, a small program and its cost. Read those seven parts first if you are learning the language. The parts after them hold every rule, what the compiler makes of the feature and its exact cost. Come back to them when a program needs them.
+Each section opens with "In short": what the feature is for, a small program and its cost. If you are learning the language, read the parts of these four sections first: [Declaration and parameters](#declaration-and-parameters), [Defaults](#defaults), [Anonymous functions and closures](#anonymous-functions-and-closures) and [Function values](#function-values). The other three can wait until you need them. The parts after "In short" hold every rule, what the compiler makes of the feature and its exact cost. Come back to them when a program needs them.
 
 | You want to | Section |
 |---|---|
@@ -24,9 +24,9 @@ Each section opens with "In short": what the feature is for, a small program and
 | write a function at the place that uses it | [Anonymous functions and closures](#anonymous-functions-and-closures) |
 | keep a function in a variable or a table | [Function values](#function-values) |
 
-Three rules hold in the whole chapter. A name has one function, so no two functions differ in their parameters alone. An argument is a copy, and a function changes a value of its caller through a pointer. A call allocates nothing, and no function value owns heap memory.
+Three rules hold in the whole chapter. Two functions of a module cannot have the same name, also when their parameters differ. An argument is a copy, and a function changes a value of its caller through a pointer. A call allocates nothing, and no function value owns heap memory.
 
-A function of Anti is a C function. It follows the C calling convention of its target, the rules that say which register or stack slot holds each argument. A debugger, a profiler and a C caller therefore read it as they read C.
+A function of Anti is a C function. A debugger, a profiler and a C program therefore read it as they read C. [The calling convention](#the-calling-convention) says what that means.
 
 ## Declaration and parameters
 
@@ -448,7 +448,7 @@ total       3.55
 ----
 ```
 
-`rule()` uses both defaults, and `rule(4)` the last one. Arguments go by position, so you cannot give `mark` and leave out `width`. Put the parameter that changes most often first.
+`for 0..width` counts without a name, since the body needs no counter. `rule()` uses both defaults, and `rule(4)` the last one. Arguments go by position, so you cannot give `mark` and leave out `width`. Put the parameter that changes most often first.
 
 A default is a constant. A value that has to be worked out goes into the function itself.
 
@@ -634,7 +634,7 @@ fn main() -> int
 listening on 8080
 ```
 
-`port_of` ends in the call of `stop` and compiles without a `return` there. With the setting `80x` the program prints `the port is not a number` and ends with status 2.
+`catch` stands here without a name, since the handler does not read the error. `port_of` ends in the call of `stop` and compiles without a `return` there. With the setting `80x` the program prints `the port is not a number` and ends with status 2.
 
 Use `never` for a mistake that the program cannot go on with, such as a wrong setting at the start. A function that a caller could recover from says `may fail`, as [chapter 6]({{% relref "06-errors" %}}) describes. `io.exit` runs no `defer`.
 
@@ -789,7 +789,7 @@ For a C++ programmer:
 
 ### In short
 
-A calling convention says where each argument and the result of a call are, in which registers or on the stack. Anti uses the one of C on every machine. So a C library is one call away, and C code can call your functions.
+A calling convention says where the arguments and the result of a call are. That is in registers, the places inside the processor, or on the stack in memory. Anti uses the one of C on every machine. So a C library is one call away, and C code can call your functions.
 
 You need this section to call C, or to choose the shape of the parameters of a function that runs often.
 
@@ -1275,9 +1275,9 @@ sorting compared at least twice: true
 
 `sort_by` calls the closure to ask which of two stops comes first. The closure reads `home` and counts in `asked`. The types of `a` and `b` come from `sort_by`, so you leave them out.
 
-A closure stands as an argument of a call and nowhere else. You cannot store it or return it, since the variables it uses end with their function. Use a named function or an object for a callback that is kept.
+An anonymous function stands as an argument of a call and nowhere else, so `let f = fn(x: int) { };` is refused. You cannot store or return a closure, since the variables it uses end with their function. The rule is the same for an anonymous function that uses none. Use a named function or an object for a callback that is kept.
 
-Cost: 16 bytes in the stack frame, and 8 more for each variable it uses. No heap block. Each call goes through a pointer, unless a release build inlines the function that takes the closure.
+Cost: 16 bytes of the stack, and 8 more for each variable it uses. No heap block. Each call goes through a pointer, unless a release build inlines the function that takes the closure.
 
 ### What you know
 
