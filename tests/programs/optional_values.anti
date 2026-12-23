@@ -5,7 +5,6 @@
 //! and the `else` of a `let`. `?*T` stays one pointer.
 
 import anti.io;
-import anti.text;
 
 struct Point
 {
@@ -103,7 +102,7 @@ fn main() -> int
 	/* Each `?T` of a value is the value and a flag byte, padded to the
 	   alignment of the value. `?*T` stays one pointer. */
 	io.println(f"sizes {size_of(?int)} {size_of(?u8)} {size_of(?i32)} {size_of(?Point)} {size_of(?*int)}");
-	if size_of(?Match) != size_of(Match) + 8 {
+	if size_of(?str) != size_of(str) + 8 {
 		return 1;
 	}
 
