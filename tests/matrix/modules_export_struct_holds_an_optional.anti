@@ -1,0 +1,12 @@
+//! T1085: an exported field takes the types that C can hold, and a `?i32` is
+//! none.
+
+export struct Reading
+{
+	value: ?i32,
+}
+
+fn main() -> int
+{
+	return 0;
+}

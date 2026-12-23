@@ -722,7 +722,7 @@ anti_message(source_name_no_identifier
     ERR "anti: `bad-name` in ./src/com/example/bad-name.anti is not a lowercase identifier")
 # Two modules of a project that import each other have no order, and
 # the message names the cycle, by R125 of "Rules of 2026-10-13" in
-# docs/decisions.md.
+# docs/decisions.md. [P-3]
 anti_message(modules_import_each_other
     FILES anti.toml "${manifest_package}" ${app_source} "${app_text}"
           src/com/example/a.anti "//! The first.\n\nimport com.example.b;\n\n/// One.\npub fn one() -> int\n{\n\treturn 1;\n}\n"
@@ -1815,3 +1815,9 @@ anti_message(fault_reuse_imports_unread STATUS 0
     SETUP built_once
     FAULT open:9:EACCES
     ARGS build ${tools})
+# [P-12]: a `link framework` line stands for macOS alone. The build of a
+# program for another target leaves the line aside and links.
+anti_message(link_framework_for_another_target STATUS 0
+    FILES anti.toml "${manifest_package}" ${app_source} "import com.example.cf;\n\nlink framework \"Cocoa\";\n\nfn main() -> int\n{\n\treturn cf.one();\n}\n"
+          src/com/example/cf.anti "//! A library.\n\nlink framework \"CoreFoundation\";\n\npub fn one() -> int\n{\n\treturn 1;\n}\n"
+    ARGS build --target linux-x86_64 ${tools})

@@ -1,6 +1,6 @@
 //! R130 of "Rules of 2026-10-13": an exported name that a header of the C
 //! standard library defines is refused. The header of the library includes
-//! `<stdbool.h>`, which defines `__bool_true_false_are_defined`.
+//! `<stdbool.h>`, which defines `__bool_true_false_are_defined`. [P-11]
 
 export const __bool_true_false_are_defined: i32 = 3;
 

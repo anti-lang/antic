@@ -215,7 +215,7 @@ if(status EQUAL 0 OR NOT text MATCHES "satisfies every constraint")
 endif()
 
 # A library for C: the archive or the shared library, and the header
-# beside it.
+# beside it. [P-11]
 build("the static library" "${WORK}/units" build --lib static)
 if(NOT EXISTS "${WORK}/units/dist/${HOST}/dev/libunits.a" AND
    NOT EXISTS "${WORK}/units/dist/${HOST}/dev/units.lib")

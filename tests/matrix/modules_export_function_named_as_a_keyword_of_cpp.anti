@@ -1,6 +1,6 @@
 // An export fn is named after a keyword of C++. Its name is its C symbol,
 // so the header cannot rename it, and it is refused as R130 refuses a name
-// of an included header, by item 6 of "Answers of 2026-11-19".
+// of an included header, by item 6 of "Answers of 2026-11-19". [P-11]
 
 import anti.c;
 

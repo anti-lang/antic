@@ -1,0 +1,1 @@
+modules_export_struct_holds_an_optional.anti:6:2: error: the field `value` of export struct `Reading` has type `?i32`, which C cannot represent

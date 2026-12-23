@@ -681,7 +681,7 @@ static void path_of(const char *source, const char *const *roots,
 
 /* The module path of a source file is its path under the search root that
    holds it, with dots for slashes. Outside every root it is the file name
-   alone. */
+   alone. [P-1] */
 static void module_paths(void)
 {
     static const char *const roots[] = {"lib", "src/"};

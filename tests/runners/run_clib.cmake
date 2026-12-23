@@ -386,6 +386,8 @@ elseif(CASE STREQUAL "doc_close" OR CASE STREQUAL "constant_names" OR
     # other, and each error_in_* one place that names the error class.
     # The C++ check reads a file of its own suffix, since clang deprecates
     # a `.c` file read as C++ and the warning is an error here.
+    # The header of keyword_names writes each such name with a `_` after
+    # it. [P-11]
     library(${CASE} static "${dir}")
     set(include_text
         "#include \"${CASE}.h\"\n\nint main(void)\n{\n    return 0;\n}\n")
@@ -395,6 +397,17 @@ elseif(CASE STREQUAL "doc_close" OR CASE STREQUAL "constant_names" OR
                 "${dir}/${CASE}_include.c")
     tool_run("" ${CXX} -std=c++17 -fsyntax-only -I "${dir}"
                 "${dir}/${CASE}_include.cpp")
+    if(CASE STREQUAL "keyword_names")
+        file(READ "${dir}/keyword_names.h" header)
+        foreach(line "typedef struct new_ {" "typedef union template_ {"
+                "enum namespace_ {" "#define volatile_ ")
+            string(FIND "${header}" "${line}" at)
+            if(at EQUAL -1)
+                message(FATAL_ERROR
+                    "keyword_names.h holds no `${line}`:\n${header}")
+            endif()
+        endforeach()
+    endif()
 elseif(CASE STREQUAL "forged_notice")
     # A trace reads the build id of a module from its notice
     # anti_licenses, here the one a C program carries. A notice in the
@@ -505,6 +518,9 @@ elseif(CASE STREQUAL "loader")
     program("${dir}/loader${EXE}" SOURCES "${SOURCES}/loader.c")
     expect_printed("1\n" "${dir}/loader${EXE}" "${library_file}")
 elseif(CASE STREQUAL "header")
+    # The whole header, with the three includes, a function under its own
+    # name and a struct as C declares it. The case callbacks holds the
+    # enum. [P-11]
     library(geo static "${dir}")
     expect_header("${dir}/geo.h" geo.h)
     library(shapes static "${dir}")

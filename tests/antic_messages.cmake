@@ -147,6 +147,31 @@ anti_message(module_path_beside_a_root_that_does_not_exist
     ARGS ${tools} -c -I /no-such-root-of-anti -I . com/example/lib.anti
          com/example/lib.antl
     ERR "antic: com/example/lib.antl holds module `com.example.lib`, which this command compiles")
+# [P-1]: a module path is looked up under the roots in the order of the
+# `-I` options, and the standard library is the last root. The first root
+# here holds a `geo.x` without the function that the second one has, and a
+# root of the command holds an `anti.io` without `print`.
+function(compile_under_two_roots)
+    antic_runs(-c -I first first/geo/x.anti)
+    antic_runs(-c -I second second/geo/x.anti)
+endfunction()
+anti_message(import_reads_the_first_root
+    FILES first/geo/x.anti "//! The first.\n\npub fn one() -> int\n{\n\treturn 1;\n}\n"
+          second/geo/x.anti "//! The second.\n\npub fn two() -> int\n{\n\treturn 2;\n}\n"
+          main.anti "import geo.x;\n\nfn main() -> int\n{\n\treturn x.two();\n}\n"
+    SETUP compile_under_two_roots
+    ARGS ${tools} --front-end -I first -I second main.anti
+    ERR "main.anti:5:9: error: `x` has no public item `two`")
+function(compile_an_anti_io)
+    antic_runs(-c --anti-internal -I own own/anti/io.anti)
+endfunction()
+anti_message(standard_library_is_the_last_root
+    FILES own/anti/io.anti "//! No `print`.\n\npub fn one() -> int\n{\n\treturn 1;\n}\n"
+          main.anti "import anti.io;\n\nfn main() -> int\n{\n\tio.print(\"x\");\n\treturn 0;\n}\n"
+    SETUP compile_an_anti_io
+    ARGS ${tools} --front-end -I own main.anti
+    ERR "main.anti:5:2: error: `io` has no public item `print`")
+
 # DESIGN: antic refuses the library file of the module it compiles, so no
 # two builds in one tree write a cycle. Each of the two trees below holds
 # one module that imports nothing and one that imports it, and `both`

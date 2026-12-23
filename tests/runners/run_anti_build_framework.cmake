@@ -1,8 +1,8 @@
 # Build tests/anti-build/clock with `anti build` in both modes. Its module
 # com.example.cf carries `link framework "CoreFoundation";`, and the
 # program names no framework. The build passes the framework to antic,
-# so the program names CoreFoundation among the libraries it loads. Run
-# with cmake -P and these values:
+# so the program names CoreFoundation among the libraries it loads.
+# [P-12] Run with cmake -P and these values:
 #   ANTI     the anti executable
 #   OBJDUMP  llvm-objdump of the pinned release
 #   RUNTIME  the runtime archive
