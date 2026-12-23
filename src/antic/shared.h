@@ -79,7 +79,8 @@
    static library, instead of the licence text of src/rt/license.c. */
 #define RUNTIME_LICENSE_STUB "anti_rt_license_stub"
 /* The object beside the runtime library that a program of --memory-checks
-   links before it: src/rt/object.c with the checks of AddressSanitizer.
+   links before it: src/rt/object.c and src/rt/json_write.c with the checks
+   of AddressSanitizer.
    CMakeLists.txt writes the same name. */
 #define RUNTIME_OBJECT_CHECKS "anti_rt_object_checks"
 /* The member of a static library for C that holds the copy of the

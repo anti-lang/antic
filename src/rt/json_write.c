@@ -33,7 +33,7 @@ static void put_bytes(struct anti_json_writer *w, const void *bytes,
     }
 }
 
-static void put(struct anti_json_writer *w, const char *text)
+static void put_chars(struct anti_json_writer *w, const char *text)
 {
     put_bytes(w, text, (int64_t)strlen(text));
 }
@@ -42,7 +42,7 @@ static void put(struct anti_json_writer *w, const char *text)
 static void separate(struct anti_json_writer *w)
 {
     if (w->started) {
-        put(w, ", ");
+        put_chars(w, ", ");
     }
     w->started = true;
 }
@@ -56,14 +56,14 @@ static void separate(struct anti_json_writer *w)
    a text reads back with U+FFFD in it. Two keys of a map that differ in such
    bytes alone become one, and the read then fails for the key that stands
    twice. */
-static void put_quoted(struct anti_json_writer *w, const unsigned char *bytes,
-                       int64_t length)
+static void put_text(struct anti_json_writer *w, const unsigned char *bytes,
+                     int64_t length)
 {
     static const char hex[] = "0123456789abcdef";
     int64_t from = 0;
     int64_t i;
 
-    put(w, "\"");
+    put_chars(w, "\"");
     for (i = 0; i < length; i++) {
         unsigned char c = bytes[i];
         char escape[7] = {'\\', 0, 0, 0, 0, 0, 0};
@@ -93,38 +93,38 @@ static void put_quoted(struct anti_json_writer *w, const unsigned char *bytes,
             escape[5] = hex[c & 15];
         }
         put_bytes(w, bytes + from, i - from);
-        put(w, escape);
+        put_chars(w, escape);
         from = i + 1;
     }
     put_bytes(w, bytes + from, length - from);
-    put(w, "\"");
+    put_chars(w, "\"");
 }
 
 void anti_rt_writer_open(struct anti_json_writer *w, bool object)
 {
     separate(w);
-    put(w, object ? "{" : "[");
+    put_chars(w, object ? "{" : "[");
     w->started = false;
 }
 
 void anti_rt_writer_close(struct anti_json_writer *w, bool object)
 {
-    put(w, object ? "}" : "]");
+    put_chars(w, object ? "}" : "]");
     w->started = true;
 }
 
 void anti_rt_writer_name(struct anti_json_writer *w, struct anti_text name)
 {
     separate(w);
-    put_quoted(w, name.ptr, name.len);
-    put(w, ": ");
+    put_text(w, name.ptr, name.len);
+    put_chars(w, ": ");
     w->started = false;
 }
 
 void anti_rt_writer_text(struct anti_json_writer *w, struct anti_text text)
 {
     separate(w);
-    put_quoted(w, text.ptr, text.len);
+    put_text(w, text.ptr, text.len);
 }
 
 static void put_digits(struct anti_json_writer *w, uint64_t magnitude,
@@ -165,7 +165,7 @@ static void put_float(struct anti_json_writer *w, double value, bool single)
     if (isfinite(value)) {
         put_bytes(w, room, length);
     } else {
-        put_quoted(w, room, length);
+        put_text(w, room, length);
     }
 }
 
@@ -177,13 +177,13 @@ void anti_rt_writer_real(struct anti_json_writer *w, double value)
 void anti_rt_writer_truth(struct anti_json_writer *w, bool value)
 {
     separate(w);
-    put(w, value ? "true" : "false");
+    put_chars(w, value ? "true" : "false");
 }
 
 void anti_rt_writer_nothing(struct anti_json_writer *w)
 {
     separate(w);
-    put(w, "null");
+    put_chars(w, "null");
 }
 
 /* An integer of size bytes at `at`, extended to 64 bits. */
@@ -224,7 +224,7 @@ static uint64_t load(const void *at, int64_t size, bool sign)
 static void put_value(struct anti_json_writer *w, const void *at,
                       const struct anti_shape *s, enum anti_own own);
 
-static void put_integer(struct anti_json_writer *w, uint64_t value, bool sign)
+static void put_number(struct anti_json_writer *w, uint64_t value, bool sign)
 {
     if (sign && value > INT64_MAX) {
         put_digits(w, 0 - value, true);
@@ -245,11 +245,11 @@ static void put_enum(struct anti_json_writer *w, const void *at,
     for (i = 0; i < s->field_count; i++) {
         if ((uint64_t)s->fields[i].number == value) {
             separate(w);
-            put_quoted(w, s->fields[i].name, s->fields[i].name_length);
+            put_text(w, s->fields[i].name, s->fields[i].name_length);
             return;
         }
     }
-    put_integer(w, value, sign);
+    put_number(w, value, sign);
 }
 
 static void put_row(struct anti_json_writer *w, const unsigned char *at,
@@ -272,14 +272,14 @@ static void put_hex(struct anti_json_writer *w, const unsigned char *at,
     int64_t i;
 
     separate(w);
-    put(w, "\"");
+    put_chars(w, "\"");
     for (i = 0; i < size; i++) {
         char pair[2];
         pair[0] = hex[at[i] >> 4];
         pair[1] = hex[at[i] & 15];
         put_bytes(w, pair, 2);
     }
-    put(w, "\"");
+    put_chars(w, "\"");
 }
 
 /* The fields of the chain of s, those of the base first. */
@@ -300,8 +300,8 @@ static void put_fields(struct anti_json_writer *w, const unsigned char *at,
         if ((f->flags & ANTI_FIELD_BITS) != 0) {
             int64_t value = 0;
             s->bits((void *)at, f->number, &value, 0);
-            put_integer(w, (uint64_t)value,
-                        f->shape->kind == ANTI_SHAPE_SIGNED);
+            put_number(w, (uint64_t)value,
+                       f->shape->kind == ANTI_SHAPE_SIGNED);
         } else {
             put_value(w, at + f->offset, f->shape,
                       (f->flags & ANTI_FIELD_OWN) != 0 ? ANTI_OWN_ELEMENTS
@@ -392,16 +392,16 @@ static void put_value(struct anti_json_writer *w, const void *at,
         separate(w);
         /* A `char` may be U+0000, its default, and a `str` holds none. */
         if (c == 0) {
-            put(w, "\"" ZERO_CHAR "\"");
+            put_chars(w, "\"" ZERO_CHAR "\"");
             return;
         }
-        put_quoted(w, utf8, (int64_t)anti_rt_utf8_encode(c, utf8));
+        put_text(w, utf8, (int64_t)anti_rt_utf8_encode(c, utf8));
         return;
     }
     case ANTI_SHAPE_SIGNED:
     case ANTI_SHAPE_UNSIGNED: {
         bool sign = s->kind == ANTI_SHAPE_SIGNED;
-        put_integer(w, load(at, s->size, sign), sign);
+        put_number(w, load(at, s->size, sign), sign);
         return;
     }
     case ANTI_SHAPE_FLOAT:

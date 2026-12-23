@@ -2119,8 +2119,8 @@ foreach(row "second_delete anti_rt_delete 0"
         "freed_text anti_lang_Object_to_text 0"
         "freed_list anti_rt_type_arg 0"
         "freed_element anti_rt_element_text [0-9]+"
-        "freed_field anti_lang_Object_serialize [0-9]+"
-        "freed_slice anti_lang_Object_serialize [0-9]+")
+        "freed_field put_object [0-9]+"
+        "freed_slice put_object [0-9]+")
     separate_arguments(row)
     list(GET row 0 case)
     list(GET row 1 reader)
