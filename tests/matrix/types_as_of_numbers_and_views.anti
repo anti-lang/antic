@@ -1,0 +1,49 @@
+//! `as` converts between number types and gives 1 or 0 for a `bool`. It views
+//! plain data as other plain data: numbers, a struct, and a struct with a
+//! pointer to an object, which holds no object. [T-13]
+
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
+
+class Dog
+{
+	pub legs: int = 4,
+}
+
+struct Pair
+{
+	a: u32,
+	b: u32,
+}
+
+struct Kept
+{
+	dog: ?*Dog = none,
+	n: int = 0,
+}
+
+fn main() -> int
+{
+	let n = 65;
+	printf("numbers %d %d %g %lld %d\n".ptr, n as u8 as c.int, n as i16 as c.int,
+		n as f64, 2.75 as int, 200 as u8 as c.int);
+	let yes = n > 3;
+	let no = n > 99;
+	printf("bool %lld %lld\n".ptr, yes as int, no as int);
+	let one = 1.0 as f32;
+	printf("float as bits %x\n".ptr, *(&one as *u32));
+	let word: u64 = 0x0000000200000001;
+	let pair = &word as *Pair;
+	printf("number as a struct %u %u\n".ptr, pair.a, pair.b);
+	let dog = Dog { };
+	let kept = Kept { dog: &dog };
+	let raw = &kept as *byte;
+	let back = raw as *Kept;
+	if let d = back.dog {
+		printf("struct with a pointer to an object %lld\n".ptr, d.legs);
+	}
+	let nothing: ?*byte = none;
+	printf("none %d\n".ptr, (nothing as ?*Pair == none) as c.int);
+	return 0;
+}

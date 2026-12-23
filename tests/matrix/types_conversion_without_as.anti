@@ -1,0 +1,22 @@
+//! No number converts to another type without `as`, and none converts to `bool`
+//! with it. [T-13]
+
+fn take(n: u8)
+{
+}
+
+fn all(n: int, small: u8, f: f64)
+{
+	take(n);
+	let wide: int = small;
+	let whole: int = f;
+	let real: f64 = n;
+	let a = n as bool;
+	let b = small as bool;
+	let c = f as bool;
+}
+
+fn main() -> int
+{
+	return 0;
+}

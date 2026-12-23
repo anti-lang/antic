@@ -9,7 +9,6 @@
 #include "text.h"
 #include "types.h"
 #include "lower_lowerer.h"
-#include "modpath.h"
 
 /* Whether e is a T that the checker made the `?T` holding it. In a copy
    of a generic that `?T` may be a `?*U`, which holds the `*U` as it is. */
@@ -898,34 +897,6 @@ static bool converts_as_integer(const struct type *t)
 
 /* The conversions of `as`. Two types with one IR type, such as u32 and
    char, convert without an instruction. */
-/* What the pointer or the slice t reaches, or NULL for another type. */
-static const struct type *viewed(const struct type *t)
-{
-    return t->kind == TYPE_POINTER || t->kind == TYPE_SLICE ? t->element
-                                                             : NULL;
-}
-
-/* DESIGN: a view by `as` of memory as class values, or of class values as
-   other memory, may write a table pointer that no literal wrote, or reuse
-   memory that held an object of another class. The function is marked,
-   and a program that holds it writes no table facts. A conversion
-   between two classes keeps the object it points at. The standard
-   library writes through such a view only memory that holds one type for
-   its whole life: the room of a collection and two elements of one slice. */
-static bool cast_writes_tables(const struct lowerer *l, const struct type *from,
-                               const struct type *to)
-{
-    const struct type *a = viewed(from);
-    const struct type *b = viewed(to);
-
-    if (a == NULL || b == NULL || a == b ||
-        (a->kind == TYPE_CLASS && b->kind == TYPE_CLASS)) {
-        return false;
-    }
-    return (types_holds_class(a) || types_holds_class(b)) &&
-           !(l->f->module != NULL && modpath_reserved(l->f->module));
-}
-
 static struct ir_operand lower_cast(struct lowerer *l, const struct expr *e)
 {
     const struct type *from = e->as.cast.operand->type;
@@ -935,9 +906,6 @@ static struct ir_operand lower_cast(struct lowerer *l, const struct expr *e)
     struct ir_operand v = lower_expr(l, e->as.cast.operand);
     enum ir_op op;
 
-    if (cast_writes_tables(l, from, to)) {
-        l->f->writes_tables = true;
-    }
     /* `as` to the type the value has already gives the value, by R059 of
        "Rules of 2026-10-13": a number as it is, and an aggregate at its
        address. */

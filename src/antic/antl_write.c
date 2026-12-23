@@ -994,7 +994,6 @@ static void put_ir(struct writer *w, const struct ir_module *ir)
                                  (f->variadic ? 2 : 0) |
                                  (f->exported ? 4 : 0) | (f->worker ? 8 : 0) |
                                  (f->never_returns ? 16 : 0) |
-                                 (f->writes_tables ? 32 : 0) |
                                  (f->allocates ? 64 : 0) |
                                  (f->result_range ? 128 : 0)));
         antl_put_u8(w, (uint8_t)((unsigned)f->effects |

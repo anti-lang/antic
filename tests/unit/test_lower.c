@@ -151,10 +151,7 @@ static void allocates_many(void)
 /* The table facts of "Tables and dispatch" in
    docs/work-order-llvm-optimization.md. The store of a table pointer when
    an object is made and each load of it for dispatch or `as?` are marked
-   !table, and each load of an entry of a table !entry. A function that may
-   give an object another table than the one it holds writes tables: a view
-   by `as` of memory as class values or of class values as other memory. A
-   conversion between two classes keeps the object. */
+   !table, and each load of an entry of a table !entry. */
 static void marks_table_accesses(void)
 {
     static const char source[] =
@@ -164,23 +161,13 @@ static void marks_table_accesses(void)
         " concrete fn area(self) -> int { return 2; } }\n"
         "fn make() -> *Shape { return alloc Circle { }; }\n"
         "fn call(s: *Shape) -> int { return s.area(); }\n"
-        "fn test(s: *Shape) -> bool { return s as? *Circle != none; }\n"
-        "fn view(b: *byte) -> *Shape { return b as *Shape; }\n"
-        "fn bytes(s: *Shape) -> *byte { return s as *byte; }\n"
-        "fn up(c: *Circle) -> *Shape { return c as *Shape; }\n"
-        "fn down(s: *Shape) -> ?*Circle { return s as? *Circle; }\n";
+        "fn test(s: *Shape) -> bool { return s as? *Circle != none; }\n";
 
     CHECK(body_holds(source, "main.make", ", %0 !table\n"));
     CHECK(body_holds(source, "main.call", " !table\n"));
     CHECK(body_holds(source, "main.call", " !entry\n"));
     CHECK(body_holds(source, "main.test", " !table\n"));
     CHECK(body_holds(source, "main.test", " !entry\n"));
-    CHECK(!body_holds(source, "main.make", "writes tables"));
-    CHECK(!body_holds(source, "main.call", "writes tables"));
-    CHECK(body_holds(source, "main.view", " writes tables {"));
-    CHECK(body_holds(source, "main.bytes", " writes tables {"));
-    CHECK(!body_holds(source, "main.up", "writes tables"));
-    CHECK(!body_holds(source, "main.down", "writes tables"));
 }
 
 /* The facts of "Parameters and results" in

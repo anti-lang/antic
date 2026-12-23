@@ -1,0 +1,7 @@
+exit 0
+numbers 65 65 65 2 200
+bool 1 0
+float as bits 3f800000
+number as a struct 1 2
+struct with a pointer to an object 4
+none 1

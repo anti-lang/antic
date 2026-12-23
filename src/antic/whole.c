@@ -558,28 +558,6 @@ static void merge_copies(struct ir_module *m)
     free(rep);
 }
 
-/* DESIGN: the table facts of "Tables and dispatch" in
-   docs/work-order-llvm-optimization.md say that every load and store of a
-   table pointer through one pointer reads or writes one table. That holds
-   where the table pointer of an object is written once, when the object
-   is made, and no pointer that reached an object reaches an object of
-   another class later. A whole program in release mode holds every class
-   and every write, and it holds unless a function writes tables, see
-   writes_tables of struct ir_function.
-   A dev object and a library for C share their objects with code the pass
-   does not see. */
-static bool tables_written_once(const struct whole *w)
-{
-    const struct ir_module *m = w->m;
-    bool once = true;
-    size_t i;
-
-    for (i = 0; i < m->function_count && once; i++) {
-        once = !m->functions[i]->writes_tables;
-    }
-    return once;
-}
-
 void whole_program(struct ir_module *program,
                    const struct whole_options *options)
 {
@@ -620,7 +598,15 @@ void whole_program(struct ir_module *program,
     }
     if (options->release) {
         devirtualise(w, program);
-        program->table_facts = !options->library && tables_written_once(w);
+        /* DESIGN: the table facts of "Tables and dispatch" in
+           docs/work-order-llvm-optimization.md say that every load and store
+           of a table pointer through one pointer reads or writes one table.
+           That holds in a whole program in release mode, which holds every
+           class and every write. By `T-13` of docs/v2-spec.md no view by
+           `as` writes a table or gives the memory of an object to another
+           class. A dev object and a library for C share their objects with
+           code the pass does not see. */
+        program->table_facts = !options->library;
         merge_copies(program);
     }
     whole_free(w);

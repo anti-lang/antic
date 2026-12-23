@@ -805,6 +805,9 @@ bool types_has_fields(const struct type *t);
    a field, at any depth, of a type with fields. A pointer holds nothing.
    Each type with fields is walked once. */
 bool types_holds_class(const struct type *t);
+/* Whether t is plain data, by `T-13` of docs/v2-spec.md: a value of it holds
+   no class value and no pointer to an interface. */
+bool types_is_plain_data(const struct type *t);
 
 /* The one of the count checked calls that names the hook of a value of
    type t, whose first parameter is t or a class above it, through a

@@ -1088,6 +1088,22 @@ static struct type *check_cast(struct checker *c, struct expr *e)
                       sema_tn(to));
         return sema_builtin(c, TYPE_ERROR);
     }
+    /* DESIGN: `as` views memory as another type where both are plain data,
+       by `T-13` of docs/v2-spec.md. The table of a class value and the two
+       words of an interface pointer are the compiler's, so no view writes
+       them or makes an object of bytes. */
+    if (from->kind == TYPE_POINTER && to->kind == TYPE_POINTER) {
+        const struct type *odd =
+            !types_is_plain_data(from->element) ? from->element
+            : !types_is_plain_data(to->element) ? to->element
+                                                : NULL;
+        if (odd != NULL) {
+            sema_error_at(c, e->pos, "cannot convert `%s` to `%s`, since "
+                          "`%s` is no plain data", sema_tn(from), sema_tn(to),
+                          sema_tn(odd));
+            return sema_builtin(c, TYPE_ERROR);
+        }
+    }
     if ((types_is_integer(to) || to->kind == TYPE_CHAR) &&
         sema_undefined_on_constants(c, e, to)) {
         return sema_builtin(c, TYPE_ERROR);

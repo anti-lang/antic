@@ -1,0 +1,34 @@
+//! `p as *U` views no object and no pointer to an interface as bytes, and no
+//! bytes as one, whether the pointer may be `none` or not. [T-13]
+
+interface Noise
+{
+	fn noise(self) -> int;
+}
+
+class Dog
+{
+	pub legs: int = 4,
+}
+
+struct Said
+{
+	by: ?*Noise,
+	n: int,
+}
+
+fn all(dog: *Dog, bytes: *byte, may: ?*byte, said: *Said)
+{
+	let a = dog as *byte;
+	let b = bytes as *Dog;
+	let c = may as ?*Dog;
+	let d = bytes as *[2]Dog;
+	let e = said as *byte;
+	let f = bytes as *Said;
+	let g = bytes as **Noise;
+}
+
+fn main() -> int
+{
+	return 0;
+}

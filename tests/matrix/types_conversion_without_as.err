@@ -1,0 +1,7 @@
+types_conversion_without_as.anti:10:7: error: expected `u8`, found `int`
+types_conversion_without_as.anti:11:18: error: expected `int`, found `u8`
+types_conversion_without_as.anti:12:19: error: expected `int`, found `f64`
+types_conversion_without_as.anti:13:18: error: expected `f64`, found `int`
+types_conversion_without_as.anti:14:10: error: cannot convert `int` to `bool`
+types_conversion_without_as.anti:15:10: error: cannot convert `u8` to `bool`
+types_conversion_without_as.anti:16:10: error: cannot convert `f64` to `bool`

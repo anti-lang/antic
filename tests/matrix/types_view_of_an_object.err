@@ -1,0 +1,7 @@
+types_view_of_an_object.anti:22:10: error: cannot convert `*Dog` to `*byte`, since `Dog` is no plain data
+types_view_of_an_object.anti:23:10: error: cannot convert `*byte` to `*Dog`, since `Dog` is no plain data
+types_view_of_an_object.anti:24:10: error: cannot convert `?*byte` to `?*Dog`, since `Dog` is no plain data
+types_view_of_an_object.anti:25:10: error: cannot convert `*byte` to `*[2]Dog`, since `[2]Dog` is no plain data
+types_view_of_an_object.anti:26:10: error: cannot convert `*Said` to `*byte`, since `Said` is no plain data
+types_view_of_an_object.anti:27:10: error: cannot convert `*byte` to `*Said`, since `Said` is no plain data
+types_view_of_an_object.anti:28:10: error: cannot convert `*byte` to `**Noise`, since `*Noise` is no plain data

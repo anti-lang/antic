@@ -375,12 +375,6 @@ struct ir_function {
        set of IR_WILLRETURN, IR_NOSYNC and IR_NOFREE. */
     enum ir_effects effects;
     uint8_t guarantees;
-    /* The function may give an object another table than the one it
-       holds: `=` through a pointer to a class, which may
-       point at an object of a class below it, or a view by `as` outside
-       the standard library of memory as class values or of class values
-       as other memory. */
-    bool writes_tables;
     struct ir_block **blocks;
     size_t block_count;
     size_t block_capacity;

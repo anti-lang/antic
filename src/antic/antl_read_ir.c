@@ -781,7 +781,7 @@ static bool read_signature_head(struct reader *r, struct ir_module *program,
     }
     if (!valid_type(s->result) ||
         (s->effects & 3) > IR_EFFECTS_WRITES_ARGS ||
-        s->effects >> 2 > IR_GUARANTEES ||
+        s->effects >> 2 > IR_GUARANTEES || (s->flags & 32) != 0 ||
         ((s->flags & 128) != 0 &&
          (s->result < IR_I8 || s->result > IR_I64 ||
           ir_int_op((enum ir_type)s->result, s->low).as.integer != s->low ||
@@ -842,7 +842,6 @@ static void merge_declaration(struct ir_function *f, const struct signature *s)
         f->result_range = false;
     }
     merge_effects(f, s->effects);
-    f->writes_tables = f->writes_tables || (s->flags & 32) != 0;
 }
 
 /* The function of signature s, which the program does not have yet:
@@ -873,7 +872,6 @@ static struct ir_function *new_function(struct reader *r,
                            (enum ir_type)s->result, s->result_agg);
     }
     f->never_returns = (s->flags & 16) != 0;
-    f->writes_tables = (s->flags & 32) != 0;
     f->allocates = (s->flags & 64) != 0;
     f->result_ext = (enum ir_ext)s->result_ext;
     f->result_range = (s->flags & 128) != 0;

@@ -42,7 +42,10 @@ extern fn memcpy(to: ?*byte, from: ?*byte, count: c.size_t) -> ?*byte;
 pub enum Mode: u8 { Read, Write, Append }
 
 /// What the entry of a `File` holds while it is open.
-class Open
+///
+/// DESIGN: a struct and no class, since the entry of a handle keeps its value
+/// as a `*byte`, and `T-13` gives that view of plain data alone.
+struct Open
 {
 	/// The C stream of the file.
 	stream: ?*byte = none,
@@ -52,13 +55,6 @@ class Open
 	/// The number of the first write that failed, or `none`.
 	failed: ?int = none,
 
-	fn construct(self, keep stream: ?*byte, path: str, mode: Mode)
-	{
-		self.stream = stream;
-		self.path = text.copy(path);
-		self.mode = mode;
-	}
-
 	/// Record the failure of a write, whose number `errno` holds, unless one
 	/// failed before it.
 	fn fail_write(self)
@@ -67,15 +63,6 @@ class Open
 			self.failed = anti_rt_errno() as int;
 		}
 	}
-
-	/* DESIGN: the bytes that a program never flushed are stored here or lost
-	   without a word, since LIB-8 gives `close` no failure. A program that
-	   writes calls `flush` first. */
-	fn destruct(self)
-	{
-		fclose(self.stream);
-		delete(self.path);
-	}
 }
 
 /// The kind of the handle of a `File`.
@@ -83,10 +70,19 @@ let files: lang.HandleKind = lang.HandleKind {
 	report: "a `File` was never closed",
 };
 
-/// Ends the file at `value`, which the exit of the program found open.
+/// Ends the file at `value`, for `File.close` and for the exit of the program,
+/// which found it open.
+///
+/// DESIGN: the bytes that a program never flushed are stored here or lost
+/// without a word, since LIB-8 gives `close` no failure. A program that writes
+/// calls `flush` first.
 fn close_file(value: ?*byte)
 {
-	delete(value as ?*Open);
+	if let f = value as ?*Open {
+		fclose(f.stream);
+		delete(f.path);
+		delete(f);
+	}
 }
 
 /// An open file, which `open` gives and `close` ends.
@@ -170,7 +166,7 @@ pub struct File implements lang.Sink
 	/// Close the file. Every copy of the handle is stale from then on.
 	pub fn close(self)
 	{
-		delete(files.take(self.handle, "File.close") as *Open);
+		close_file(files.take(self.handle, "File.close"));
 	}
 }
 
@@ -184,7 +180,11 @@ pub fn open(path: str, mode: Mode = Mode.Read) -> File may fail
 	if stream == none {
 		fail os.SystemError.from_errno(path);
 	}
-	let made = alloc Open(stream, path, mode);
+	let made = alloc Open {
+		stream: stream,
+		path: text.copy(path),
+		mode: mode,
+	};
 	let close: fn(?*byte) = close_file;
 	return File { handle: files.open(made as *byte, &close) };
 }

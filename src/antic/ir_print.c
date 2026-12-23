@@ -271,7 +271,6 @@ static void signature(struct text *out, const struct ir_module *m,
     }
     text_append(out, f->allocates ? " allocates" : "");
     effects(out, f);
-    text_append(out, f->writes_tables ? " writes tables" : "");
 }
 
 static void instruction(struct text *out, const struct ir_module *m,

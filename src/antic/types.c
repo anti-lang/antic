@@ -1693,27 +1693,30 @@ bool types_has_fields(const struct type *t)
                          t->kind == TYPE_TUPLE || t->kind == TYPE_OPTIONAL);
 }
 
-/* The walk of types_holds_class. answered holds the types with fields met
-   in it, none of which holds a class, since the walk ends at the first
-   that does. */
-static bool holds_walk(const struct type *t, struct ptr_set *answered)
+/* The walk of types_holds_class and types_is_plain_data. answered holds the
+   types with fields met in it, none of which holds a class, since the walk
+   ends at the first that does. interfaces says that a pointer to an
+   interface ends it as well. */
+static bool holds_walk(const struct type *t, struct ptr_set *answered,
+                       bool interfaces)
 {
     size_t i;
 
     if (t == NULL) {
         return false;
     }
-    if (t->kind == TYPE_CLASS) {
+    if (t->kind == TYPE_CLASS ||
+        (interfaces && types_is_interface_pointer(t))) {
         return true;
     }
     if (t->kind == TYPE_ARRAY) {
-        return holds_walk(t->element, answered);
+        return holds_walk(t->element, answered, interfaces);
     }
     if (!types_has_fields(t) || !ptr_set_add(answered, t)) {
         return false;
     }
     for (i = 0; i < t->field_count; i++) {
-        if (holds_walk(t->fields[i].type, answered)) {
+        if (holds_walk(t->fields[i].type, answered, interfaces)) {
             return true;
         }
     }
@@ -1726,9 +1729,20 @@ bool types_holds_class(const struct type *t)
     bool holds;
 
     memset(&answered, 0, sizeof answered);
-    holds = holds_walk(t, &answered);
+    holds = holds_walk(t, &answered, false);
     ptr_set_free(&answered);
     return holds;
+}
+
+bool types_is_plain_data(const struct type *t)
+{
+    struct ptr_set answered;
+    bool holds;
+
+    memset(&answered, 0, sizeof answered);
+    holds = holds_walk(t, &answered, true);
+    ptr_set_free(&answered);
+    return !holds;
 }
 
 /* The type of the value whose hook the checked call names, or NULL. */

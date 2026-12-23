@@ -90,9 +90,8 @@ tools can observe.
 
 ## The table facts
 
-- `tables_written_once` decides `table_facts` of the module in release mode. It runs for
-  a program that is no library. The facts hold when no function writes tables. The
-  DESIGN above the function gives the reasons, and "Tables and dispatch" in
+- `whole_program` sets `table_facts` of the module in release mode, for a program that is
+  no library. The DESIGN beside it gives the reasons, and "Tables and dispatch" in
   `docs/work-order-llvm-optimization.md` what the LLVM text then says.
 
 ## The default of the backtraces

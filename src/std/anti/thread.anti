@@ -114,7 +114,7 @@ class JobState
 	link: JobLink = JobLink { },
 
 	/// The address that the runtime keeps for this job.
-	fn address(self) -> *byte
+	fn address(keep self) -> *byte
 	{
 		self.link.state = self;
 		return &self.link as *byte;
