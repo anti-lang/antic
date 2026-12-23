@@ -48,12 +48,11 @@ static void extras_free(struct extras *e)
     text_free(&e->notice);
     text_free(&e->exports);
     text_free(&e->frameworks);
-    text_free(&e->linux_libraries);
 }
 
 /* DESIGN: a program that loads the library file of anti.raylib links
-   raylib, miniaudio and the system libraries that the `link` lines of
-   that file name, with no option of the user, as a program of
+   raylib, miniaudio, the frameworks of its `link framework` lines and the
+   system libraries of raylib, with no option of the user, as a program of
    anti.regex links PCRE2. Eddie decided this on 2026-10-28 under
    "Feature freeze of 2026-10-14" in docs/decisions.md. The file stands in
    the import closure of the program, so a module that imports anti.raylib
@@ -74,10 +73,6 @@ static void note_raylib(struct extras *extras,
         for (j = 0; j < library->framework_count; j++) {
             text_appendf(&extras->frameworks, "%s\n",
                          library->frameworks[j]);
-        }
-        for (j = 0; j < library->linux_library_count; j++) {
-            text_appendf(&extras->linux_libraries, "%s\n",
-                         library->linux_libraries[j]);
         }
     }
 }

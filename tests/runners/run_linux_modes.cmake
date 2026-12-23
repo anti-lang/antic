@@ -1,10 +1,9 @@
 # Build a program in each Linux link mode with `anti build`, for both
 # Linux targets. tests/anti-build/app imports nothing that names a
-# library, so it links statically against musl. The module
-# com.example.xlib of tests/anti-build/window carries `link linux "X11";`
-# and `link linux "GL";`, and the program names neither. The build passes
-# both to antic, which links it dynamically against glibc 2.35 with the
-# two libraries of the sysroot. A Linux host runs the program of its own
+# library, so it links statically against musl.
+# tests/anti-build/window imports anti.raylib and names no library. antic
+# links it dynamically against glibc 2.35 with raylib and the system
+# libraries raylib needs, which the sysroot holds. A Linux host runs the program of its own
 # target. Run with cmake -P and these values:
 #   ANTI     the anti executable
 #   READOBJ  llvm-readobj of the pinned release
@@ -57,7 +56,7 @@ foreach(target linux-arm64 linux-x86_64)
         endif()
 
         # The dynamic one names the dynamic linker of glibc and loads the
-        # two libraries of the binding with libm and libc.
+        # two libraries of raylib with libm and libc.
         set(window "${WORK}/window/dist/${target}/${mode}/window")
         read_elf("${window}" text)
         foreach(needed PT_INTERP libX11\\.so\\.6 libGL\\.so\\.1 libm\\.so\\.6
@@ -72,6 +71,6 @@ foreach(target linux-arm64 linux-x86_64)
         endif()
         program_expect("app ${mode}" COMMAND "${app}" STATUS 7 OUT "one\n")
         program_expect("window ${mode}" COMMAND "${window}"
-                       OUT "no display\nno context\n")
+                       OUT "no click\n")
     endforeach()
 endforeach()

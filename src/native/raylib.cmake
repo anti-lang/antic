@@ -169,7 +169,7 @@ set(ANTIC_RAYLIB_OPTIONS -fno-strict-aliasing -fwrapv-pointer)
 
 # The system libraries a program of <target> links for raylib, beyond the
 # C library that antic links for every program. On Linux they are the
-# link linux lines of the binding, so a program needs libGL.so.1 at
+# libraries of link_raylib_linux of src/antic/linker.c, so a program needs libGL.so.1 at
 # start, by Q1 of "Answers of 2026-11-01" in docs/decisions.md. GLFW loads
 # the extensions of X11 at run time. On macOS Cocoa and IOKit resolve
 # every symbol, and GLFW loads OpenGL at run time. The frameworks below

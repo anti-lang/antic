@@ -1141,7 +1141,7 @@ static void check_member_functions(struct checker *c)
 }
 
 /* The checks of what crosses to C: every exported item, every
-   `extern fn`, `link framework` and `link linux`. */
+   `extern fn` and `link framework`. */
 static void check_boundary(struct checker *c)
 {
     struct module *module = c->module;
@@ -1162,10 +1162,7 @@ static void check_boundary(struct checker *c)
             sema_check_extern_fn(c, module->items[i]);
         }
     }
-    sema_check_link_names(c, module->frameworks, module->framework_count,
-                          "framework", "framework");
-    sema_check_link_names(c, module->linux_libraries,
-                          module->linux_library_count, "linux", "library");
+    sema_check_frameworks(c, module->frameworks, module->framework_count);
 }
 
 /* The symbol of `anti.lang`, which no import declares. It stays NULL in the

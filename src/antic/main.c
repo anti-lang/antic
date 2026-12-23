@@ -46,8 +46,6 @@ static int usage(FILE *out)
           "                       default in release mode, or as objects\n"
           "  --framework <name>   link a macOS program against a framework\n"
           "                       of Apple's SDK\n"
-          "  --linux-lib <name>   link a Linux program against a library\n"
-          "                       of the glibc sysroot, dynamically\n"
           "  -I <dir>             a search root: module a.b is a/b.anti\n"
           "                       or a/b.antl under it\n"
           "  --anti-internal      allow -c for a module under anti.\n"
@@ -183,7 +181,6 @@ struct lists {
     const char **dependencies;
     const char **attribution;
     const char **frameworks;
-    const char **linux_libraries;
 };
 
 static int run(int argc, char **argv, const struct lists *l)
@@ -195,7 +192,6 @@ static int run(int argc, char **argv, const struct lists *l)
         .dependencies = l->dependencies,
         .attribution = l->attribution,
         .frameworks = l->frameworks,
-        .linux_libraries = l->linux_libraries,
     };
     bool have_host = target_host(&options.target);
     const char *target = NULL;
@@ -328,13 +324,6 @@ static int run(int argc, char **argv, const struct lists *l)
                 return 2;
             }
             l->frameworks[options.framework_count++] = value;
-            continue;
-        } else if (strcmp(arg, "--linux-lib") == 0) {
-            const char *value = value_of(argc, argv, &i);
-            if (value == NULL) {
-                return 2;
-            }
-            l->linux_libraries[options.linux_library_count++] = value;
             continue;
         } else if (strcmp(arg, "--dependency") == 0 ||
                    strcmp(arg, "--attribution") == 0) {
@@ -472,8 +461,6 @@ int main(int argc, char **argv)
     lists.dependencies = alloc_zeroed((size_t)argc, sizeof *lists.dependencies);
     lists.attribution = alloc_zeroed((size_t)argc, sizeof *lists.attribution);
     lists.frameworks = alloc_zeroed((size_t)argc, sizeof *lists.frameworks);
-    lists.linux_libraries =
-        alloc_zeroed((size_t)argc, sizeof *lists.linux_libraries);
     work.argc = argc;
     work.argv = argv;
     work.lists = &lists;
@@ -485,6 +472,5 @@ int main(int argc, char **argv)
     free(lists.dependencies);
     free(lists.attribution);
     free(lists.frameworks);
-    free(lists.linux_libraries);
     return status;
 }

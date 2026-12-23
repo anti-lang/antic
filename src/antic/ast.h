@@ -744,9 +744,7 @@ struct import {
 };
 
 /* `link framework "CoreAudio";` at module level names a framework of
-   Apple's SDK that a program linking the module needs on macOS.
-   `link linux "X11";` names a library of the glibc sysroot that it needs
-   on Linux. */
+   Apple's SDK that a program linking the module needs on macOS. */
 struct link_name {
     struct pos pos;
     struct name name;               /* the decoded text of the literal */
@@ -785,8 +783,6 @@ struct module {
     size_t item_count;
     struct link_name *frameworks;
     size_t framework_count;
-    struct link_name *linux_libraries;
-    size_t linux_library_count;
     struct clause *clauses;         /* `allow` */
     size_t clause_count;
     /* Set by the driver on a build past the front end: the checker

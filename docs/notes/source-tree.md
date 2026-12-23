@@ -798,7 +798,7 @@ Each runner runs as `cmake -P`, and its header names the values it takes.
 | `tests/runners/run_runtime_hosts.cmake` | Refuses outline atomics in the linux-arm64 runtime. |
 | `tests/runners/run_script_policies.cmake` | Requires `cmake_minimum_required` in the scripts two list files name. |
 | `tests/runners/run_script_policies_self.cmake` | Tests `run_script_policies.cmake` on scripts with and without `cmake_minimum_required`. |
-| `tests/runners/run_shared_inputs.cmake` | Builds shared libraries with `--framework`, `--linux-lib` and `--memory-checks` and reads what each links. |
+| `tests/runners/run_shared_inputs.cmake` | Builds shared libraries with `--framework`, `anti.raylib` and `--memory-checks` and reads what each links. |
 | `tests/runners/run_skips_registered.cmake` | Refuses a test whose runner can print `SKIP:` without `SKIP_REGULAR_EXPRESSION`. |
 | `tests/runners/run_skips_registered_self.cmake` | Tests `run_skips_registered.cmake` on made-up lists of tests. |
 | `tests/runners/run_source_cap.cmake` | Checks the size limit of a source. |

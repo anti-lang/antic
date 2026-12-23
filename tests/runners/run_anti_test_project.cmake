@@ -186,8 +186,8 @@ elseif(CASE STREQUAL "dependency_dev" OR CASE STREQUAL "dependency_release")
            "the test through the dependency")
 elseif(CASE STREQUAL "links")
     file(WRITE "${here}/src/shapes/linked.anti"
-         "//! Linked libraries of two systems.\n\n"
-         "link framework \"CoreFoundation\";\nlink linux \"m\";\n\n"
+         "//! A linked framework.\n\n"
+         "link framework \"CoreFoundation\";\n\n"
          "/// Three.\npub fn three() -> int\n{\n\treturn 3;\n}\n\n"
          "tests\n{\n\tfn gives_three()\n\t{\n"
          "\t\tlet n = three();\n\t\tassert(n == 3);\n\t}\n}\n")

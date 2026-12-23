@@ -177,8 +177,6 @@ struct interface {
     size_t declared_count;
     const char **frameworks;        /* of its `link framework` lines */
     size_t framework_count;
-    const char **linux_libraries;   /* of its `link linux` lines */
-    size_t linux_library_count;
 };
 
 /* The inputs of one compilation. A name resolves against the module, the

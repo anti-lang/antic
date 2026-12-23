@@ -1,7 +1,6 @@
 /* The library files of a compilation: the files of the command line, the
-   files of the imports under the search roots, the `link framework` and
-   `link linux` lines they carry, and the load of each after the libraries
-   it imports. */
+   files of the imports under the search roots, the `link framework` lines
+   they carry, and the load of each after the libraries it imports. */
 
 #include "driver_parts.h"
 
@@ -215,11 +214,9 @@ bool driver_libraries_quietly(const struct options *options,
     return libraries(options, arena, paths, count, false);
 }
 
-/* The names of the `link framework` lines, or with linux of the `link
-   linux` lines, of the library files, each once. */
-static bool link_names(const char *const *paths, size_t count,
+bool driver_frameworks(const char *const *paths, size_t count,
                        struct arena *arena, const char *const **names,
-                       size_t *name_count, bool linux)
+                       size_t *name_count)
 {
     const char **list = NULL;
     const char **copy;
@@ -245,11 +242,8 @@ static bool link_names(const char *const *paths, size_t count,
             return false;
         }
         text_free(&bytes);
-        for (j = 0; j < (linux ? header.linux_library_count
-                               : header.framework_count);
-             j++) {
-            const char *name = linux ? header.linux_libraries[j]
-                                     : header.frameworks[j];
+        for (j = 0; j < header.framework_count; j++) {
+            const char *name = header.frameworks[j];
             for (k = 0; k < n; k++) {
                 if (strcmp(list[k], name) == 0) {
                     break;
@@ -270,20 +264,6 @@ static bool link_names(const char *const *paths, size_t count,
     *name_count = n;
     free((void *)list);
     return true;
-}
-
-bool driver_frameworks(const char *const *paths, size_t count,
-                       struct arena *arena, const char *const **names,
-                       size_t *name_count)
-{
-    return link_names(paths, count, arena, names, name_count, false);
-}
-
-bool driver_linux_libraries(const char *const *paths, size_t count,
-                            struct arena *arena, const char *const **names,
-                            size_t *name_count)
-{
-    return link_names(paths, count, arena, names, name_count, true);
 }
 
 /* DESIGN: the library file at path holds the module lib, which imports

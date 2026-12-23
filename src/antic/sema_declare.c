@@ -446,11 +446,9 @@ void sema_declare_direct_names(struct checker *c, const struct import *imp)
 }
 
 /* A framework is named once, and its name is one name of Apple's SDK:
-   no path and no empty text, since it becomes -framework <name>. A
-   library of `link linux` follows the same rules, since it becomes
-   -l<name>. */
-void sema_check_link_names(struct checker *c, const struct link_name *names,
-                           size_t count, const char *kind, const char *what)
+   no path and no empty text, since it becomes -framework <name>. */
+void sema_check_frameworks(struct checker *c, const struct link_name *names,
+                           size_t count)
 {
     size_t i;
     size_t j;
@@ -458,22 +456,18 @@ void sema_check_link_names(struct checker *c, const struct link_name *names,
     for (i = 0; i < count; i++) {
         const struct link_name *f = &names[i];
         if (f->name.length == 0) {
-            sema_error_at(c, f->pos, "`link %s` names no %s", kind, what);
+            sema_error_at(c, f->pos, "`link framework` names no framework");
         } else if (memchr(f->name.text, '/', f->name.length) ||
-            memchr(f->name.text, '\\', f->name.length) ||
-            memchr(f->name.text, ' ', f->name.length)) {
-            sema_error_at(c, f->pos, "`link %s` names a %s of %s, and `%.*s` "
-                          "is none", kind, what,
-                          strcmp(kind, "linux") == 0 ? "the glibc sysroot"
-                                                     : "Apple's SDK",
+                   memchr(f->name.text, '\\', f->name.length) ||
+                   memchr(f->name.text, ' ', f->name.length)) {
+            sema_error_at(c, f->pos, "`link framework` names a framework of "
+                          "Apple's SDK, and `%.*s` is none",
                           (int)f->name.length, f->name.text);
         }
         for (j = 0; j < i; j++) {
-            if (names[j].name.length == f->name.length &&
-                memcmp(names[j].name.text, f->name.text,
-                       f->name.length) == 0) {
-                sema_error_at(c, f->pos, "the %s `%.*s` is linked twice",
-                              what, (int)f->name.length, f->name.text);
+            if (types_same_name(&names[j].name, &f->name)) {
+                sema_error_at(c, f->pos, "the framework `%.*s` is linked "
+                              "twice", (int)f->name.length, f->name.text);
             }
         }
     }

@@ -407,9 +407,8 @@ static void write_runner(const struct test_unit *u, struct text *out)
     text_append(out, "\treturn 0;\n}\n");
 }
 
-/* The frameworks and the Linux libraries that the library files below
-   the module name. The link of the runner passes them as --framework
-   and --linux-lib, as `anti build` does. */
+/* The frameworks that the library files below the module name. The link
+   of the runner passes them as --framework, as `anti build` does. */
 static bool runner_frameworks(const struct test_unit *u,
                               const struct options *base,
                               struct arena *arena, struct options *o)
@@ -458,9 +457,6 @@ static bool runner_key(const struct test_unit *u, const struct options *base,
     }
     for (i = 0; i < o->framework_count; i++) {
         text_appendf(key, "framework %s\n", o->frameworks[i]);
-    }
-    for (i = 0; i < o->linux_library_count; i++) {
-        text_appendf(key, "linux %s\n", o->linux_libraries[i]);
     }
     return true;
 }

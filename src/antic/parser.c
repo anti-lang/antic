@@ -771,12 +771,11 @@ static bool test_block(struct parser *p, struct list *items)
 }
 
 /* DESIGN: `link framework "Name";` names a framework of Apple's SDK at
-   module level, and `link linux "Name";` a library of the glibc sysroot.
-   `link`, `framework` and `linux` are contextual words there alone, so
-   each stays a name everywhere else. A binding carries the line and the
-   library file records it, and `anti` passes the names to antic as
-   --framework and --linux-lib. */
-static bool link_line(struct parser *p, struct list *out, const char *kind)
+   module level. `link` and `framework` are contextual words there alone,
+   so each stays a name everywhere else. A binding carries the line and
+   the library file records it, and `anti` passes the names to antic as
+   --framework. */
+static bool link_line(struct parser *p, struct list *out)
 {
     struct link_name line;
     const struct token *t;
@@ -787,12 +786,8 @@ static bool link_line(struct parser *p, struct list *out, const char *kind)
     parser_next(p);
     t = parser_peek(p);
     if (t->kind != TOKEN_STRING) {
-        parser_error_here(p, "%s",
-                          strcmp(kind, "linux") == 0
-                       ? "`link linux` takes the name of a library as a "
-                         "string"
-                       : "`link framework` takes the name of a framework "
-                         "as a string");
+        parser_error_here(p, "`link framework` takes the name of a "
+                          "framework as a string");
         return false;
     }
     parser_next(p);
@@ -837,7 +832,6 @@ bool parser_parse(const char *source, const struct token_list *tokens,
     struct list imports = {NULL, 0, 0, sizeof(struct import)};
     struct list items = {NULL, 0, 0, sizeof(struct item *)};
     struct list frameworks = {NULL, 0, 0, sizeof(struct link_name)};
-    struct list linux_libraries = {NULL, 0, 0, sizeof(struct link_name)};
     struct token *kept = alloc_zeroed(tokens->count, sizeof *kept);
     size_t *origin = alloc_zeroed(tokens->count, sizeof *origin);
     size_t count;
@@ -898,14 +892,7 @@ bool parser_parse(const char *source, const struct token_list *tokens,
         }
         if (parser_is_word(&p, parser_peek(&p), "link") &&
             parser_is_word(&p, parser_peek_at(&p, 1), "framework")) {
-            if (!link_line(&p, &frameworks, "framework")) {
-                recover_item(&p, before);
-            }
-            continue;
-        }
-        if (parser_is_word(&p, parser_peek(&p), "link") &&
-            parser_is_word(&p, parser_peek_at(&p, 1), "linux")) {
-            if (!link_line(&p, &linux_libraries, "linux")) {
+            if (!link_line(&p, &frameworks)) {
                 recover_item(&p, before);
             }
             continue;
@@ -933,8 +920,6 @@ bool parser_parse(const char *source, const struct token_list *tokens,
     m->imports = parser_list_finish(&p, &imports, &m->import_count);
     m->items = parser_list_finish(&p, &items, &m->item_count);
     m->frameworks = parser_list_finish(&p, &frameworks, &m->framework_count);
-    m->linux_libraries = parser_list_finish(&p, &linux_libraries,
-                                            &m->linux_library_count);
     m->clauses = parser_list_finish(&p, &clauses, &m->clause_count);
     free(kept);
     free(origin);

@@ -115,7 +115,7 @@ asks for it with `parser_is_word`:
 | `//!` at the top of the file | the doc of the module | `parser.c` |
 | `allow(...)` at the top of the file | a clause | `parser.c` |
 | `import a.b;`, `import a.b as c;`, `import a.b.{x, y};` | an import | `parser.c` |
-| `link framework "Name";`, `link linux "Name";` | a link line | `parser.c` |
+| `link framework "Name";` | a link line | `parser.c` |
 | `tests { }` | `in_tests` of each function | `parser.c` |
 | `fn f<T>(a: A) -> R may fail { }` | `ITEM_FN` | `parser_item.c`, `parser_decl.c` |
 | `worker fn`, `operator fn` | `ITEM_FN` with a mark | `parser_item.c`, `parser_decl.c` |
@@ -1310,7 +1310,6 @@ Where two rules meet, and where three do:
 | doc comment `///` | `programs/alias_access` | none |
 | `import a.b as c` | `doc/src/com/example/foreign` | none |
 | `link framework` | `anti-build/clock/src/com/example/cf` | none |
-| `link linux` | `anti-build/window/src/com/example/xlib` | none |
 | `tests` block | `programs/test_blocks` | none |
 | clause at the top of the file | `matrix/modules_file_clauses` | none |
 

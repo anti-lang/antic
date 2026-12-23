@@ -1,4 +1,4 @@
-//! A `link` line names a framework of Apple or a library of Linux.
+//! A `link` line names a framework of Apple and nothing else.
 
 link windows "user32";
 

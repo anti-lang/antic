@@ -337,7 +337,6 @@ static const uint8_t scale_antl[] = {
     5, 0, 0, 0, 's', 'c', 'a', 'l', 'e',            /* module */
     0, 0, 0, 0,                                     /* imports */
     0, 0, 0, 0,                                     /* frameworks */
-    0, 0, 0, 0,                                     /* linux libraries */
     0, 0, 0, 0,                                     /* module doc */
     2, 0, 0, 0,                                     /* types */
     11,                                             /* 0: uint */
@@ -1761,7 +1760,7 @@ static void damaged_files(void)
         FN_EFFECTS = RESULT_AGG + 1 + 2 * 9 + 18 + 1,
         /* The flags, the last byte of type 1, which starts at byte 88
            after the header and the one byte of type 0. */
-        FN_FLAGS = 101
+        FN_FLAGS = 97
     };
     uint8_t copy[sizeof scale_antl];
     struct text good = {0};
@@ -1829,24 +1828,24 @@ static void damaged_files(void)
        `may fail`. */
     memcpy(copy, scale_antl, sizeof copy);
     copy[FN_FLAGS] = 32 | 4;
-    refuses_file(copy, sizeof copy, "is damaged at byte 102");
+    refuses_file(copy, sizeof copy, "is damaged at byte 98");
     /* Bit 1, which marked a bound function before `F-12` dropped it,
        alone and with the form of two words. */
     copy[FN_FLAGS] = 2;
-    refuses_file(copy, sizeof copy, "is damaged at byte 102");
+    refuses_file(copy, sizeof copy, "is damaged at byte 98");
     copy[FN_FLAGS] = 18;
-    refuses_file(copy, sizeof copy, "is damaged at byte 102");
+    refuses_file(copy, sizeof copy, "is damaged at byte 98");
     /* Bit 6 marks a `worker fn`, which cannot fail and has the form of one
        word. */
     copy[FN_FLAGS] = 64 | 4;
-    refuses_file(copy, sizeof copy, "is damaged at byte 102");
+    refuses_file(copy, sizeof copy, "is damaged at byte 98");
     copy[FN_FLAGS] = 64 | 16;
-    refuses_file(copy, sizeof copy, "is damaged at byte 102");
+    refuses_file(copy, sizeof copy, "is damaged at byte 98");
     /* A bit past the last flag. */
     copy[FN_FLAGS] = 128;
-    refuses_file(copy, sizeof copy, "is damaged at byte 102");
+    refuses_file(copy, sizeof copy, "is damaged at byte 98");
     copy[FN_FLAGS] = 8;
-    refuses_file(copy, sizeof copy, "is damaged at byte 102");
+    refuses_file(copy, sizeof copy, "is damaged at byte 98");
     /* S16 of the first audit: a body without a block. The count of blocks
        follows the temporaries, and the classes follow the blocks. */
     n = sizeof scale_antl - TAIL + 6;
@@ -3062,7 +3061,7 @@ static void put_str(struct text *b, const char *s)
    the end of the record. */
 static void spelling_records(void)
 {
-    enum { COUNT = 125 };
+    enum { COUNT = 121 };
     static const char *const records[][3] = {
         {"m", "T", "q"}, {"", "T", "q"}, {"m", "", "q"}, {"m", "T", ""}};
     size_t k;
@@ -3081,7 +3080,7 @@ static void spelling_records(void)
             CHECK(reads_file(&bytes));
         } else {
             refuses_file((const uint8_t *)bytes.data, bytes.length,
-                         "is damaged at byte 143");
+                         "is damaged at byte 139");
         }
         text_free(&bytes);
     }
@@ -3090,7 +3089,7 @@ static void spelling_records(void)
 /* Where the tables sit in scale_antl. The count of the type table comes
    first and the items follow the table. Then come the counts of the
    symbolic values and of the aggregates of the IR. */
-enum { SCALE_TYPES = 83, SCALE_ITEMS = 102, SCALE_SYMS = 207, SCALE_AGGS = 211 };
+enum { SCALE_TYPES = 79, SCALE_ITEMS = 98, SCALE_SYMS = 203, SCALE_AGGS = 207 };
 
 /* The index of link k of a chain of n: each link names the next one
    forward, or the one before it backward. The end of the chain is the

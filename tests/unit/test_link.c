@@ -22,38 +22,38 @@ static const char *const extra_windows[] = {"shapes.obj"};
 static const struct link_inputs unix_inputs = {
     "prog.o", "prog", "/rt", "/sdk", "15.4", "/usr/lib/x86_64-linux-gnu",
     NULL, 0, LINKER_PLATFORM, CPU_V3, NULL, NULL, NULL, 0, false,
-    NULL, 0, false, false, NULL, LTO_NONE, NULL
+    false, false, false, NULL, LTO_NONE, NULL
 };
 
 static const struct link_inputs windows_inputs = {
     "prog.obj", "prog.exe", "C:/rt", NULL, NULL, NULL, NULL, 0,
     LINKER_PLATFORM, CPU_V3, NULL, NULL, NULL, 0, false,
-    NULL, 0, false, false, NULL, LTO_NONE, NULL
+    false, false, false, NULL, LTO_NONE, NULL
 };
 
 static const struct link_inputs extra_inputs = {
     "prog.o", "prog", "/rt", "/sdk", "15.4", "/usr/lib/aarch64-linux-gnu",
     extra_unix, 2, LINKER_PLATFORM, CPU_ARMV8_5, NULL, NULL, NULL, 0, false,
-    NULL, 0, false, false, NULL, LTO_NONE, NULL
+    false, false, false, NULL, LTO_NONE, NULL
 };
 
 static const struct link_inputs extra_windows_inputs = {
     "prog.obj", "prog.exe", "C:/rt", NULL, NULL, NULL, extra_windows, 1,
     LINKER_PLATFORM, CPU_V3, NULL, NULL, NULL, 0, false,
-    NULL, 0, false, false, NULL, LTO_NONE, NULL
+    false, false, false, NULL, LTO_NONE, NULL
 };
 
 /* lld of the runtime archive with the sysroot of the target. */
 static const struct link_inputs lld_inputs = {
     "prog.o", "prog", "/rt", NULL, "26.5", NULL, extra_unix, 1, LINKER_LLD,
     CPU_V3, "/rt/sysroot/t", "/rt/bin", NULL, 0, false,
-    NULL, 0, false, false, NULL, LTO_NONE, NULL
+    false, false, false, NULL, LTO_NONE, NULL
 };
 
 static const struct link_inputs lld_windows_inputs = {
     "prog.obj", "prog.exe", "/rt", NULL, NULL, NULL, NULL, 0, LINKER_LLD,
     CPU_V3, "/rt/sysroot/t", "/rt/bin", NULL, 0, false,
-    NULL, 0, false, false, NULL, LTO_NONE, NULL
+    false, false, false, NULL, LTO_NONE, NULL
 };
 
 /* Build the command line of target t and compare it, joined by spaces.
@@ -579,22 +579,22 @@ static void libraries(void)
     text_free(&line);
     /* A library that holds anti.raylib names raylib, miniaudio and the
        system libraries of raylib after the line, as the link of a program
-       takes them: the `link` lines of the binding on macOS and Linux and
-       the import libraries of raylib on Windows. */
-    link_line_raylib(&line, TARGET_LINUX_X86_64, "/rt", "GL\nX11\n",
-                     "Cocoa\n");
+       takes them: the `link framework` lines of the binding on macOS and
+       the libraries of the linker's own tables on Linux and Windows. */
+    link_line_raylib(&line, TARGET_LINUX_X86_64, "/rt", "Cocoa\n");
     CHECK_STR(text_cstr(&line),
               " /rt/lib/linux-x86_64/libraylib.a "
-              "/rt/lib/linux-x86_64/libminiaudio.a -lGL -lX11");
+              "/rt/lib/linux-x86_64/libminiaudio.a -lGL -lm -lpthread "
+              "-ldl -lrt -lX11");
     text_free(&line);
-    link_line_raylib(&line, TARGET_MACOS_ARM64, "/rt", "GL\n",
+    link_line_raylib(&line, TARGET_MACOS_ARM64, "/rt",
                      "Cocoa\nIOKit\n");
     CHECK_STR(text_cstr(&line),
               " /rt/lib/macos-arm64/libraylib.a "
               "/rt/lib/macos-arm64/libminiaudio.a -framework Cocoa "
               "-framework IOKit");
     text_free(&line);
-    link_line_raylib(&line, TARGET_WINDOWS_X86_64, "C:/rt", "GL\n",
+    link_line_raylib(&line, TARGET_WINDOWS_X86_64, "C:/rt",
                      "Cocoa\n");
     CHECK_STR(text_cstr(&line),
               " C:/rt/lib/windows-x86_64/raylib.lib "
@@ -675,16 +675,17 @@ static void musl_allocator(void)
     link_command_free(&c);
 }
 
-/* A Linux program that names a library with `link linux` links
-   dynamically against the glibc sysroot and the glibc runtime. The
-   platform linker takes the libraries too. */
+/* The -l arguments of link_raylib_linux. */
+#define RAYLIB_LINUX "-l GL -l m -l pthread -l dl -l rt -l X11"
+
+/* A Linux program that loads anti.raylib links dynamically against the
+   glibc sysroot and the glibc runtime, with the system libraries of
+   raylib. The platform linker takes the libraries too. */
 static void dynamic_modes(void)
 {
-    static const char *const names[] = {"X11", "GL"};
     struct link_inputs in = lld_inputs;
 
-    in.linux_libraries = names;
-    in.linux_library_count = 2;
+    in.raylib = true;
     in.glibc = true;
     links(TARGET_LINUX_ARM64, &in,
           "/rt/bin/ld.lld --sysroot=/rt/sysroot/t -pie "
@@ -694,10 +695,10 @@ static void dynamic_modes(void)
           "/rt/sysroot/t/usr/lib/aarch64-linux-gnu/crti.o prog.o shapes.o "
           "/rt/lib/linux-arm64-glibc/armv8.0/libanti_rt.a "
           "-L/rt/sysroot/t/usr/lib/aarch64-linux-gnu "
-          "-L/rt/sysroot/t/lib/aarch64-linux-gnu -l X11 -l GL -lm -lc "
+          "-L/rt/sysroot/t/lib/aarch64-linux-gnu " RAYLIB_LINUX " -lm -lc "
           "/rt/sysroot/t/usr/lib/libclang_rt.builtins.a "
           "/rt/sysroot/t/usr/lib/aarch64-linux-gnu/crtn.o");
-    in.linux_library_count = 0;
+    in.raylib = false;
     in.debug = true;
     links(TARGET_LINUX_X86_64, &in,
           "/rt/bin/ld.lld --sysroot=/rt/sysroot/t -pie "
@@ -711,15 +712,14 @@ static void dynamic_modes(void)
           "/rt/sysroot/t/usr/lib/libclang_rt.builtins.a "
           "/rt/sysroot/t/usr/lib/x86_64-linux-gnu/crtn.o");
     in = extra_inputs;
-    in.linux_libraries = names;
-    in.linux_library_count = 1;
+    in.raylib = true;
     links(TARGET_LINUX_ARM64, &in,
           "ld -pie --strip-debug --gc-sections "
           "--dynamic-linker=/lib/ld-linux-aarch64.so.1 -o prog "
           "/usr/lib/aarch64-linux-gnu/Scrt1.o "
           "/usr/lib/aarch64-linux-gnu/crti.o prog.o shapes.o libm.a "
           "/rt/lib/linux-arm64/armv8.0/libanti_rt.a "
-          "-L/usr/lib/aarch64-linux-gnu -l X11 -lc "
+          "-L/usr/lib/aarch64-linux-gnu " RAYLIB_LINUX " -lc "
           "/usr/lib/aarch64-linux-gnu/crtn.o");
 }
 
@@ -903,13 +903,12 @@ static void platform_links(void)
 }
 
 /* A shared library takes the facts of a program of its module: the
-   libraries of `link linux` in the glibc mode, and the runtime of
+   system libraries of raylib in the glibc mode, and the runtime of
    AddressSanitizer under --memory-checks. A Linux library of the glibc
    mode links against the glibc sysroot and the glibc runtime, and leaves
    the archives of AddressSanitizer to the program that loads it. */
 static void shared_modes(void)
 {
-    static const char *const names[] = {"X11", "GL"};
     struct shared_options none = {NULL, NULL};
     struct shared_options def = {"geo.def", NULL};
     struct link_inputs in = lld_inputs;
@@ -917,26 +916,24 @@ static void shared_modes(void)
 
     in.object = "geo.o";
     in.executable = "libgeo.so";
-    in.linux_libraries = names;
-    in.linux_library_count = 2;
+    in.raylib = true;
     in.glibc = true;
     shared(TARGET_LINUX_ARM64, &in, &none,
            "/rt/bin/ld.lld --sysroot=/rt/sysroot/t -shared --exclude-libs ALL "
            "--strip-debug --gc-sections --icf=safe -o libgeo.so geo.o "
            "shapes.o /rt/lib/linux-arm64-glibc/armv8.0/libanti_rt.a "
            "-L/rt/sysroot/t/usr/lib/aarch64-linux-gnu "
-           "-L/rt/sysroot/t/lib/aarch64-linux-gnu -l X11 -l GL -lm -lc "
+           "-L/rt/sysroot/t/lib/aarch64-linux-gnu " RAYLIB_LINUX " -lm -lc "
            "/rt/sysroot/t/usr/lib/libclang_rt.builtins.a");
     in.extra_count = 0;
-    in.linux_library_count = 1;
     shared(TARGET_LINUX_X86_64, &in, &none,
            "/rt/bin/ld.lld --sysroot=/rt/sysroot/t -shared --exclude-libs ALL "
            "--strip-debug --gc-sections --icf=safe -o libgeo.so geo.o "
            "/rt/lib/linux-x86_64-glibc/v3/libanti_rt.a "
            "-L/rt/sysroot/t/usr/lib/x86_64-linux-gnu "
-           "-L/rt/sysroot/t/lib/x86_64-linux-gnu -l X11 -lm -lc "
+           "-L/rt/sysroot/t/lib/x86_64-linux-gnu " RAYLIB_LINUX " -lm -lc "
            "/rt/sysroot/t/usr/lib/libclang_rt.builtins.a");
-    in.linux_library_count = 0;
+    in.raylib = false;
     in.memory_checks = true;
     in.cpu = CPU_V3;
     link_shared_command(&c, TARGET_LINUX_X86_64, &in, &none);
@@ -947,12 +944,11 @@ static void shared_modes(void)
     in.object = "geo.o";
     in.executable = "libgeo.so";
     in.extra_count = 0;
-    in.linux_libraries = names;
-    in.linux_library_count = 1;
+    in.raylib = true;
     shared(TARGET_LINUX_ARM64, &in, &none,
            "ld -shared --exclude-libs ALL --strip-debug --gc-sections -o "
            "libgeo.so geo.o /rt/lib/linux-arm64/armv8.0/libanti_rt.a "
-           "-L/usr/lib/aarch64-linux-gnu -l X11 -lc");
+           "-L/usr/lib/aarch64-linux-gnu " RAYLIB_LINUX " -lc");
 
     in = lld_inputs;
     in.object = "geo.o";

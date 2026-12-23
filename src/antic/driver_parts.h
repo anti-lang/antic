@@ -39,12 +39,10 @@ struct extras {
     bool math;
     /* The program loads the library file of `anti.raylib`, so the link
        adds raylib, miniaudio and the system libraries of raylib. The
-       names of the `link framework` and the `link linux` lines of that
-       file follow, one per line, since the file is freed before the
+       names of the `link framework` lines of that file follow, one per line, since the file is freed before the
        link. */
     bool raylib;
     struct text frameworks;
-    struct text linux_libraries;
     /* The packages of the licence notice: the interface of the compiled
        module and the library files it loaded. own is NULL where nothing
        links. The back end writes the notice once the program's link mode
@@ -82,13 +80,10 @@ struct link_facts {
     /* The object of a link of --lto none with a debug_map_root, in the
        same absolute form. */
     struct text object;
-    /* The frameworks and the `link linux` libraries of the link: those of
-       the command line, then those of the bundled modules, each once.
-       The names of the modules stand in the two texts. */
+    /* The frameworks of the link: those of the command line, then those of
+       anti.raylib, each once. The names of the module stand in the text. */
     struct text framework_names;
-    struct text linux_names;
     const char **frameworks;
-    const char **linux_libraries;
 };
 
 /* The libraries a link takes after its objects for the bundled modules

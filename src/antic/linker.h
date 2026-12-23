@@ -34,10 +34,10 @@ struct link_inputs {
        them, because the only source of them would be the C library of the
        target. No line of Anti would be in them. */
     bool debug;
-    const char *const *linux_libraries; /* Linux: -l of the glibc mode */
-    size_t linux_library_count;
-    /* DESIGN: a Linux program links dynamically against glibc when a
-       module it imports names a library with `link linux` or under
+    /* The program loads anti.raylib. Linux: -l of link_raylib_linux. */
+    bool raylib;
+    /* DESIGN: a Linux program links dynamically against glibc when it
+       loads anti.raylib, whose libraries are built against it, or under
        --memory-checks. Every other Linux program
        links statically against musl. A shared library of such a module
        links against the glibc sysroot and the glibc runtime. */
@@ -142,6 +142,10 @@ void link_runtime_bitcode(struct text *out, const char *runtime, enum target t,
    their suffix .lib. */
 extern const char *const link_raylib_windows[];
 #define LINK_RAYLIB_WINDOWS_COUNT 4
+/* The libraries of the glibc sysroot that raylib and miniaudio need on
+   Linux, without their prefix lib. */
+extern const char *const link_raylib_linux[];
+#define LINK_RAYLIB_LINUX_COUNT 6
 
 /* Append the frameworks, a list of names one per line, to the line of
    link_line for a macOS target, each as -framework <name> after a space.
@@ -151,11 +155,11 @@ void link_line_frameworks(struct text *out, enum target t,
 
 /* Append what the line of link_line names after it for a library that
    holds anti.raylib: raylib and miniaudio of the runtime archive, then
-   the frameworks on macOS and the linux libraries on Linux, each a list
-   of names one per line, and the import libraries of
+   the frameworks on macOS, a list of names one per line, the libraries of
+   link_raylib_linux on Linux and the import libraries of
    link_raylib_windows on Windows. Each item starts with a space. */
 void link_line_raylib(struct text *out, enum target t, const char *runtime,
-                      const char *linux_libraries, const char *frameworks);
+                      const char *frameworks);
 
 /* DESIGN: the runtime archive carries the runtime of AddressSanitizer
    of the pinned clang in lib/<target>/, under the names compiler-rt

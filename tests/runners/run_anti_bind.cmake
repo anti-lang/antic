@@ -431,7 +431,7 @@ elseif(CASE STREQUAL "raymath")
 elseif(CASE STREQUAL "raylib")
     # anti.raylib comes from the headers of the pinned raylib that raylib
     # compiles, bound as the build binds them. It compiles, names its
-    # frameworks and its Linux libraries, turns the colour macros into
+    # frameworks, turns the colour macros into
     # constants of Color, holds the functions of raymath, rcamera and rlgl
     # and no shim, and its two probes agree.
     tool_run("" "${ANTI}" bind --clang ${raylib_bind}
@@ -441,7 +441,7 @@ elseif(CASE STREQUAL "raylib")
                             "the runtime archive holds")
     endif()
     file(READ "${WORK}/out/raylib.anti" module)
-    foreach(line "link framework \"Cocoa\";" "link linux \"X11\";"
+    foreach(line "link framework \"Cocoa\";"
             "pub const RAYWHITE: Color = Color { r: 245, g: 245, b: 245, a: 255 };"
             "pub extern fn SetConfigFlags(flags: c.uint);"
             "pub extern fn Vector3Add(v1: Vector3, v2: Vector3) -> Vector3;"
@@ -510,8 +510,8 @@ elseif(CASE MATCHES "^api_(parts|callbacks|literals|types|words|aliases|docs|spe
     compile_binding(${CASE} bindtest.${CASE})
 elseif(CASE STREQUAL "miniaudio")
     # A module whose last segment is miniaudio, a bundled library, names
-    # the frameworks of macOS and the libraries of Linux that the library
-    # links, bind_frameworks and bind_linux_libraries of bindmodel.c.
+    # the frameworks of macOS that the library links, bind_frameworks of
+    # bindmodel.c.
     tool_run("" "${ANTI}" bind "${BIND}/miniaudio.json" --module bindtest.miniaudio
                 -o "${WORK}/out")
     expect_file("${WORK}/out/miniaudio.anti" "${BIND}/miniaudio.anti.expected")

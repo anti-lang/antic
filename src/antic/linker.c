@@ -494,15 +494,15 @@ static const char *glibc_interpreter(enum target t)
                                               : "/lib64/ld-linux-x86-64.so.2";
 }
 
-/* The -l arguments of the `link linux` libraries. */
-static void linux_libraries(struct link_command *c,
+/* The -l arguments of the system libraries of raylib. */
+static void raylib_libraries(struct link_command *c,
                             const struct link_inputs *in)
 {
     size_t i;
 
-    for (i = 0; i < in->linux_library_count; i++) {
+    for (i = 0; in->raylib && i < LINK_RAYLIB_LINUX_COUNT; i++) {
         add(c, "-l");
-        add(c, in->linux_libraries[i]);
+        add(c, link_raylib_linux[i]);
     }
 }
 
@@ -514,7 +514,7 @@ static const char *glibc_triple(enum target t)
 }
 
 /* The libraries of the glibc mode after the runtime: the directories of
-   the sysroot, the libraries of `link linux`, those of AddressSanitizer
+   the sysroot, the system libraries of raylib, those of AddressSanitizer
    for an executable, libm, libc and the builtins. A shared library
    leaves the runtime of AddressSanitizer to the program that loads it. */
 static void glibc_libraries(struct link_command *c, enum target t,
@@ -531,7 +531,7 @@ static void glibc_libraries(struct link_command *c, enum target t,
                  SYSROOT_BUILTINS);
     add(c, text_cstr(search));
     add(c, text_cstr(shared));
-    linux_libraries(c, in);
+    raylib_libraries(c, in);
     if (executable) {
         linux_memcheck_libraries(c, t, in);
     }
@@ -543,7 +543,7 @@ static void glibc_libraries(struct link_command *c, enum target t,
 /* DESIGN: the glibc mode links a position-independent executable against
    glibc 2.35 of the sysroot, with its dynamic linker. --sysroot makes
    the absolute paths of the linker script libc.so name files of the
-   sysroot. The libraries of `link linux` come before libm and libc. Every
+   sysroot. The system libraries of raylib come before libm and libc. Every
    program of the mode takes libm, because musl carries it in libc.a and
    a program of the static mode reaches it there. */
 static void linux_glibc(struct link_command *c, enum target t,
@@ -829,7 +829,7 @@ static void linux_ld(struct link_command *c, enum target t,
     add_inputs(c, t, in);
     add(c, text_cstr(library));
     add(c, text_cstr(search));
-    linux_libraries(c, in);
+    raylib_libraries(c, in);
     linux_memcheck_libraries(c, t, in);
     add(c, "-lc");
     add(c, text_cstr(crtn));
@@ -1015,7 +1015,7 @@ static void linux_shared(struct link_command *c, enum target t,
         struct text *search = next(c);
         text_appendf(search, "-L%s", in->crt_dir);
         add(c, text_cstr(search));
-        linux_libraries(c, in);
+        raylib_libraries(c, in);
         add(c, "-lc");
     }
 }
@@ -1067,7 +1067,7 @@ void link_shared_command(struct link_command *c, enum target t,
                          const struct shared_options *s)
 {
     /* DESIGN: a Linux library of the glibc mode links against the glibc
-       sysroot, the glibc runtime and the libraries of `link linux`, as a
+       sysroot, the glibc runtime and the system libraries of raylib, as a
        program of the mode does. */
     bool glibc = target_info(t)->os == OS_LINUX &&
                  in->linker == LINKER_LLD && in->glibc;
@@ -1106,11 +1106,19 @@ void link_archive_command(struct link_command *c, enum target t,
 
 /* DESIGN: the import libraries of the DLLs that raylib calls on Windows,
    as "The system libraries of raylib and miniaudio" in docs/decisions.md
-   names them. The language has no `link` line for Windows, so the binding
-   names none, and a link takes them from lib/ of the sysroot of the
-   target. */
+   names them. The language has a `link` line for a framework alone, by
+   `P-4` of docs/v2-spec.md, so a link takes them from lib/ of the sysroot
+   of the target. */
 const char *const link_raylib_windows[LINK_RAYLIB_WINDOWS_COUNT] = {
     "gdi32", "user32", "shell32", "winmm"
+};
+
+/* DESIGN: the libraries of the glibc sysroot that raylib and miniaudio
+   need on Linux, in the order of the link lines that the two projects
+   give. The build links them itself, by the row "`link` of a system
+   library of the glibc sysroot" of docs/v2-feature-ledger.md. */
+const char *const link_raylib_linux[LINK_RAYLIB_LINUX_COUNT] = {
+    "GL", "m", "pthread", "dl", "rt", "X11"
 };
 
 /* Append " <prefix><name>" for each line of names. */
@@ -1135,7 +1143,7 @@ void link_line_frameworks(struct text *out, enum target t,
 }
 
 void link_line_raylib(struct text *out, enum target t, const char *runtime,
-                      const char *linux_libraries, const char *frameworks)
+                      const char *frameworks)
 {
     size_t i;
 
@@ -1144,7 +1152,11 @@ void link_line_raylib(struct text *out, enum target t, const char *runtime,
     text_append(out, " ");
     link_native_library(out, runtime, t, NATIVE_MINIAUDIO);
     switch (target_info(t)->os) {
-    case OS_LINUX: name_lines(out, "-l", linux_libraries); break;
+    case OS_LINUX:
+        for (i = 0; i < LINK_RAYLIB_LINUX_COUNT; i++) {
+            text_appendf(out, " -l%s", link_raylib_linux[i]);
+        }
+        break;
     case OS_MACOS: link_line_frameworks(out, t, frameworks); break;
     case OS_WINDOWS:
         for (i = 0; i < LINK_RAYLIB_WINDOWS_COUNT; i++) {

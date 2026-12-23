@@ -95,20 +95,17 @@ bool unit_library_header(const char *file, struct arena *arena,
                          struct package *package, const char **module);
 
 /* DESIGN: a binding names the frameworks of Apple's SDK it needs with
-   `link framework`, and the libraries of the glibc sysroot with `link
-   linux`. Its library file records both. A link reads them from every
-   library file the program reaches and passes them to antic as
-   --framework and --linux-lib, so a program never names one itself. */
+   `link framework`. Its library file records them. A link reads them from
+   every library file the program reaches and passes them to antic as
+   --framework, so a program never names one itself. */
 struct unit_links {
     const char *const *frameworks;
     size_t framework_count;
-    const char *const *linux_libraries;
-    size_t linux_library_count;
 };
 
-/* The names of the `link framework` and `link linux` lines of the library
-   files of search and of every library file they import, each once. The
-   lists go into arena. Returns false when a library file cannot be read,
+/* The names of the `link framework` lines of the library files of search
+   and of every library file they import, each once. The list goes into
+   arena. Returns false when a library file cannot be read,
    and out then holds no names. */
 bool unit_links_read(const struct options *search, struct arena *arena,
                      struct unit_links *out);

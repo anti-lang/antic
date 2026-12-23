@@ -137,7 +137,6 @@ static bool build_static(const struct options *o, const char *object,
            docs/libraries-for-c.md. */
         if (extras->raylib) {
             link_line_raylib(&line, o->target, o->runtime,
-                             text_cstr(&extras->linux_libraries),
                              text_cstr(&frameworks));
         } else {
             link_line_frameworks(&line, o->target, text_cstr(&frameworks));

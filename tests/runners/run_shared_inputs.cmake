@@ -1,7 +1,7 @@
 # A shared library takes the link facts of a program of its module. A
 # macOS library of `--framework CoreFoundation` names the framework, a
-# Linux library of `--linux-lib X11` links in the glibc mode and loads
-# libX11 and libc, and a library of `--memory-checks` names the runtime of
+# Linux library of anti.raylib links in the glibc mode and loads libX11
+# and libc, and a library of `--memory-checks` names the runtime of
 # AddressSanitizer on macOS and on windows-x86_64. Each link fails, or
 # names nothing, when the library takes the inputs of a plain program.
 # Run with cmake -P and these values:
@@ -37,10 +37,9 @@ file(WRITE "${WORK}/cf.anti"
      "extern fn CFAbsoluteTimeGetCurrent() -> f64;\n\n"
      "export fn now() -> f64\n{\n\treturn CFAbsoluteTimeGetCurrent();\n}\n")
 file(WRITE "${WORK}/xl.anti"
-     "extern fn XOpenDisplay(name: ?*byte) -> ?*byte;\n\n"
-     "export fn displays() -> int\n{\n"
-     "\tif XOpenDisplay(none) == none {\n\t\treturn 0;\n\t}\n"
-     "\treturn 1;\n}\n")
+     "import anti.raylib;\n\n"
+     "export fn pressed() -> bool\n{\n"
+     "\treturn raylib.IsMouseButtonPressed(0);\n}\n")
 file(WRITE "${WORK}/mc.anti"
      "export fn read(p: *int) -> int\n{\n\treturn *p;\n}\n")
 
@@ -58,7 +57,7 @@ endif()
 
 foreach(target linux-arm64 linux-x86_64)
     set(library "${WORK}/libxl-${target}.so")
-    shared_library(${target} "${WORK}/xl.anti" "${library}" --linux-lib X11)
+    shared_library(${target} "${WORK}/xl.anti" "${library}")
     execute_process(COMMAND "${READOBJ}" --needed-libs "${library}"
                     OUTPUT_VARIABLE text ERROR_VARIABLE err ENCODING NONE)
     names("${library}" "${text}${err}" "libX11\\.so\\.6" "libm\\.so\\.6"

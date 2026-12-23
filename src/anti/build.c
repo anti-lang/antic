@@ -96,8 +96,8 @@ struct build {
     /* The file name of the program without the suffix of its target, and
        empty in a library project. */
     struct text program;
-    /* The frameworks and the Linux libraries of every library file the
-       program reaches, in framework_arena. */
+    /* The frameworks of every library file the program
+       reaches, in framework_arena. */
     struct arena framework_arena;
     struct unit_links links;
     /* Whether the link of the program of this target took the C library
@@ -124,8 +124,8 @@ struct build {
    --strip-docs took the cached library file with its doc text, and a new
    version in anti.toml left the library files as they were, whose header
    holds that version. Every option a compile takes from the manifest is
-   in the key, and the frameworks and the Linux libraries, which the link
-   alone reads, are not. */
+   in the key, and the frameworks, which the link alone reads, are
+   not. */
 static bool options_key(const struct options *o, struct text *out)
 {
     size_t i;
@@ -780,9 +780,6 @@ static bool program_reuse(struct build *b, enum target t, enum cpu_level cpu,
     }
     for (i = 0; i < o->framework_count; i++) {
         text_appendf(&b->program_key, "framework %s\n", o->frameworks[i]);
-    }
-    for (i = 0; i < o->linux_library_count; i++) {
-        text_appendf(&b->program_key, "linux %s\n", o->linux_libraries[i]);
     }
     if (o->lto_given) {
         text_appendf(&b->program_key, "lto %s\n", link_lto_name(o->lto));

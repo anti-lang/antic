@@ -4,8 +4,7 @@
    module path of each source, the modules it imports and the interface
    file the run writes for it. The list has one definition. The file
    also reads the package header of a library file, and the `link
-   framework` and `link linux` lines of the library files a compile
-   imports, whose names it passes to the compile. */
+   framework` lines of the library files a compile imports, whose names it passes to the compile. */
 
 #include "units.h"
 
@@ -93,9 +92,7 @@ bool unit_links_read(const struct options *search, struct arena *arena,
     memset(out, 0, sizeof *out);
     if (driver_libraries(search, arena, &closure, &count) &&
         driver_frameworks(closure, count, arena, &out->frameworks,
-                          &out->framework_count) &&
-        driver_linux_libraries(closure, count, arena, &out->linux_libraries,
-                               &out->linux_library_count)) {
+                          &out->framework_count)) {
         return true;
     }
     memset(out, 0, sizeof *out);
@@ -106,8 +103,6 @@ void unit_links_apply(const struct unit_links *links, struct options *o)
 {
     o->frameworks = links->frameworks;
     o->framework_count = links->framework_count;
-    o->linux_libraries = links->linux_libraries;
-    o->linux_library_count = links->linux_library_count;
 }
 
 void unit_flat_path(const char *module, struct text *out)

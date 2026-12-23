@@ -867,28 +867,24 @@ A C or C++ build names its libraries on the link line, `-lX11` or `-framework Co
 
 ### The feature
 
-A `link` line at module level names a library of the system that the program links against. It stands in the module that declares the functions of that library, most often a binding.
+A `link framework` line at module level names a framework of Apple's SDK that the program links against. It stands in the module that declares the functions of that library, most often a binding.
 
 ```anti
 link framework "CoreAudio";
-link linux "X11";
 ```
 
 | Form | Effect |
 |---|---|
 | `link framework "Name";` | a macOS program links the framework `Name` of Apple's SDK. Other targets ignore the line |
-| `link linux "Name";` | a Linux program links `libName.so` of the glibc sysroot. Other targets ignore the line |
 
-A Windows program names no library this way. It links the import libraries of the package.
+A program of another system names no library this way. A Windows program links the import libraries of the package. A Linux program that imports `anti.raylib` links the system libraries that raylib needs, which `antic` adds itself.
 
-`anti build` and `anti test` read the lines of every module the program reaches, library files included, and pass the names to the link. A program that imports a binding links what the binding needs without naming it. `antic` alone reads no `link` line. It takes the names as `--framework <name>` and `--linux-lib <name>`.
+`anti build` and `anti test` read the lines of every module the program reaches, library files included, and pass the names to the link. A program that imports a binding links what the binding needs without naming it. `antic` alone reads no `link` line. It takes the names as `--framework <name>`.
 
-A `link linux` line changes how a Linux program is linked. A Linux program without one is static: it holds musl, the allocator and the runtime, and it needs no file of the system. A program that reaches a `link linux` line links dynamically against glibc 2.35, since a shared library of the system needs the C library of the system.
+The import of `anti.raylib` changes how a Linux program is linked. A Linux program without it is static: it holds musl, the allocator and the runtime, and it needs no file of the system. A program that reaches `anti.raylib` links dynamically against glibc 2.35, since libX11 and libGL need the C library of the system.
 
 ```anti
 //! name: display
-link linux "X11";
-
 extern fn XOpenDisplay(name: ?*byte) -> ?*byte;
 
 export fn has_display() -> bool
@@ -900,8 +896,8 @@ export fn has_display() -> bool
 The checker refuses the following.
 
 ```anti refused
-//! error: `link linux` takes the name of a library as a string
-link linux X11;
+//! error: `link framework` takes the name of a framework as a string
+link framework CoreAudio;
 ```
 
 ```anti refused
@@ -912,7 +908,7 @@ link framework "CoreAudio";
 
 ```anti refused
 //! error: expected an item
-link windows "user32";
+link linux "X11";
 ```
 
 A name with a path separator or a space is refused as well, and so is an empty name.
@@ -932,14 +928,14 @@ declare noundef ptr @XOpenDisplay(ptr noundef)
 - The call passes `none` as a null pointer and receives a pointer.
 - The module holds a `declare` of the function and no name of its library. The library file of the module records the names of its `link` lines beside its imports.
 
-The names reach the linker. On Linux, lld links the program as a position independent executable against the glibc sysroot of the package. It names the dynamic linker, the libraries of the `link linux` lines, libm and libc. It takes the runtime that was built against the headers of glibc 2.35. On macOS, lld receives `-framework Name` and reads the framework from the SDK.
+The names reach the linker. On Linux, lld links the program as a position independent executable against the glibc sysroot of the package. It names the dynamic linker, the system libraries of raylib, libm and libc. It takes the runtime that was built against the headers of glibc 2.35. On macOS, lld receives `-framework Name` and reads the framework from the SDK.
 
-The table holds the two link modes of Linux, built on macOS for linux-x86_64 by antic of `b165ca8c`. The first program has a `main` that calls `XOpenDisplay(none)` and prints `a display` with `io.println` when the result is not `none`. The second prints `a line` and calls nothing else.
+The table holds the two link modes of Linux, built on macOS for linux-x86_64 with antic at format 161 of the library file. The first program imports `anti.raylib` and prints `no click` with `io.println` when `raylib.IsMouseButtonPressed(0)` is false. The second prints `a line` and calls nothing else.
 
 | Program | Bytes | Needed libraries | Interpreter |
 |---|---:|---|---|
-| with `--linux-lib X11` | 29,104 | `libX11.so.6`, `libc.so.6`, `libm.so.6` | `/lib64/ld-linux-x86-64.so.2` |
-| without | 228,800 | none | none |
+| with `anti.raylib` | 1,204,608 | `libGL.so.1`, `libX11.so.6`, `libc.so.6`, `libm.so.6` | `/lib64/ld-linux-x86-64.so.2` |
+| without | 203,352 | none | none |
 
 The third column is the output of `llvm-readobj --needed-libs` of the pinned tools, and the fourth the `PT_INTERP` header of each program.
 
@@ -951,8 +947,8 @@ Where it lives: `parser_decl.c` and `sema_declare.c` of `src/antic/` read and ch
 |---|---|
 | A `link` line | no code and no data in the program |
 | A call into the library | one `call`, which the dynamic linker binds to the library |
-| A Linux program that reaches `link linux` | dynamic against glibc 2.35 or newer. It starts through the dynamic linker of the system |
-| A Linux program without one | static, with musl and the allocator inside. About 200,000 bytes more in the example |
+| A Linux program that reaches `anti.raylib` | dynamic against glibc 2.35 or newer. It starts through the dynamic linker of the system |
+| A Linux program without one | static, with musl and the allocator inside, about 200,000 bytes in the example |
 | Heap allocations, calls into the runtime, atomic operations, locks, checks | none added by the line |
 
 A dynamic Linux program runs on a system whose glibc is 2.35 or newer and that has the named libraries installed. A static one runs on any Linux kernel of its processor.
@@ -966,14 +962,14 @@ For a Java programmer:
 
 For a C programmer:
 
-- `antic main.anti` ignores a `link` line of `main.anti`. `anti build` passes the names, and so does `--linux-lib` by hand.
-- One `link linux` line anywhere in the program changes the C library of the whole program from musl to glibc.
-- The sysroot of the package holds the X11 and OpenGL libraries. A `link linux` of another library needs that library in the sysroot at link time.
+- `antic main.anti` ignores a `link` line of `main.anti`. `anti build` passes the names, and so does `--framework` by hand.
+- One import of `anti.raylib` anywhere in the program changes the C library of the whole program from musl to glibc.
+- The sysroot of the package holds the X11 and OpenGL libraries. No line of a module links another shared library of a Linux system.
 
 For a C++ programmer:
 
 - The line names a library and no version. The sysroot decides the version the link reads.
-- `link framework` on Linux and `link linux` on macOS are ignored without a message, so one binding serves every target.
+- `link framework` is ignored without a message on the other systems, so one binding serves every target.
 
 ## Libraries for C
 

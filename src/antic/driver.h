@@ -82,9 +82,6 @@ struct options {
     const char *const *frameworks;    /* --framework, macOS frameworks of Apple's
                                    SDK. */
     size_t framework_count;
-    const char *const *linux_libraries; /* --linux-lib, libraries of the glibc
-                                     sysroot. */
-    size_t linux_library_count;
     enum linker linker;         /* --linker lld|platform, lld by default. */
     /* --lto full|none. driver_run gives a release build that links
        a program full when the option is not given, and lto_given tells
@@ -92,8 +89,8 @@ struct options {
     enum lto lto;
     bool lto_given;
     /* DESIGN: whether a program links the C library of musl, and mimalloc
-       with it, is a fact of the whole program: a library file that names
-       a library with `link linux` makes it link against glibc. The call
+       with it, is a fact of the whole program: the library file of
+       anti.raylib makes it link against glibc. The call
        that links the program writes the answer here, so `anti` names in
        NOTICE.txt what the link took and decides nothing a second time.
        NULL: nobody asks. */
@@ -204,13 +201,6 @@ bool driver_libraries_quietly(const struct options *options,
 bool driver_frameworks(const char *const *paths, size_t count,
                        struct arena *arena, const char *const **names,
                        size_t *name_count);
-
-/* The libraries that the `link linux` lines of the library files name,
-   as driver_frameworks gives the frameworks. `anti` passes them to antic
-   as --linux-lib. */
-bool driver_linux_libraries(const char *const *paths, size_t count,
-                            struct arena *arena, const char *const **names,
-                            size_t *name_count);
 
 struct interface;
 

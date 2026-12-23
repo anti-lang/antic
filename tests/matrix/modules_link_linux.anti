@@ -1,0 +1,9 @@
+//! A module declares `link framework` lines alone [P-4]: `link linux` is
+//! no item, since the build links the system libraries of raylib itself.
+
+link linux "X11";
+
+fn main() -> int
+{
+	return 0;
+}

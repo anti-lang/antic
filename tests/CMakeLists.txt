@@ -4435,7 +4435,7 @@ add_antic_refusal(lto_memory_checks_macos
     --runtime "${ANTIC_RUNTIME_DIR}" --target macos-arm64 --lto full
     --memory-checks -o "${CMAKE_CURRENT_BINARY_DIR}/lto_memory_checks"
     return42.anti)
-foreach(option --lib --linker --lto --framework --linux-lib
+foreach(option --lib --linker --lto --framework
         --dependency --attribution -I --llvm-ar
         --license --license-text -o
         --target --cpu --opt --llc --runtime)
@@ -4844,8 +4844,6 @@ foreach(case "layout|-S,--target,linux-x86_64,-o,${LISTINGS}/layout.s,layout.ant
         "quiet_constant|-S,-o,${LISTINGS}/quiet_constant.s,quiet_constant.anti"
         "link_framework|-S,-o,${LISTINGS}/link_framework.s,link_framework.anti"
         "link_framework_syntax|-S,-o,${LISTINGS}/link_framework_syntax.s,link_framework_syntax.anti"
-        "link_linux|-S,-o,${LISTINGS}/link_linux.s,link_linux.anti"
-        "link_linux_syntax|-S,-o,${LISTINGS}/link_linux_syntax.s,link_linux_syntax.anti"
         "inherits_body|-S,--runtime,${ANTIC_RUNTIME_DIR},-o,${LISTINGS}/inherits_body.s,inherits_body.anti"
         "fail_forms|-S,--runtime,${ANTIC_RUNTIME_DIR},-o,${LISTINGS}/fail_forms.s,fail_forms.anti"
         "fail_without_lang|-S,-o,${LISTINGS}/fail_without_lang.s,fail_without_lang.anti"
@@ -5521,7 +5519,7 @@ foreach(target macos-arm64 macos-x86_64)
         SKIP_REGULAR_EXPRESSION "SKIP: ")
 endforeach()
 
-# A shared library takes the frameworks, the `link linux` libraries, the
+# A shared library takes the frameworks, the system libraries of raylib, the
 # glibc mode and the memory checks of a program of its module.
 add_test(NAME shared_inputs
     COMMAND "${CMAKE_COMMAND}"
@@ -6522,9 +6520,8 @@ if(ANTIC_HOST_OS STREQUAL "macos")
             -P "${ANTIC_RUNNERS}/run_anti_build_framework.cmake")
 endif()
 
-# A binding names its Linux libraries with `link linux`, and `anti build`
-# passes them to antic. The program that reaches them links dynamically
-# against glibc, and one that does not links statically against musl.
+# A Linux program that loads anti.raylib links dynamically against glibc,
+# and one that does not links statically against musl.
 add_test(NAME linux_modes
     COMMAND "${CMAKE_COMMAND}"
         "-DANTI=$<TARGET_FILE:anti>"

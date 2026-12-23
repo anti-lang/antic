@@ -95,11 +95,9 @@ void driver_link_facts_free(struct link_facts *f)
     text_free(&f->lld_dir);
     text_free(&f->rpath);
     text_free(&f->framework_names);
-    text_free(&f->linux_names);
     text_free(&f->debug_map_root);
     text_free(&f->object);
     free((void *)f->frameworks);
-    free((void *)f->linux_libraries);
 }
 
 /* Append name to the n names of list unless it stands there. */
@@ -308,8 +306,7 @@ static bool link_facts(const struct options *o, struct link_inputs *in,
 static bool links_glibc(const struct options *o, const struct extras *extras)
 {
     return target_info(o->target)->os == OS_LINUX &&
-           (o->linux_library_count > 0 || extras->raylib ||
-            o->memory_checks);
+           (extras->raylib || o->memory_checks);
 }
 
 bool driver_links_musl(const struct options *o, const struct extras *extras)
@@ -319,8 +316,9 @@ bool driver_links_musl(const struct options *o, const struct extras *extras)
 }
 
 /* DESIGN: every link of a module takes its inputs from
-   driver_link_inputs_of: a program and a library for C alike. The frameworks, the libraries of
-   `link linux`, the glibc mode and the memory checks of the module then
+   driver_link_inputs_of: a program and a library for C alike. The
+   frameworks, the system libraries of raylib, the glibc mode and the
+   memory checks of the module then
    reach each of them. A shared library once filled its own and lost all
    four. */
 /* The inputs of a link of object into executable, with the extra inputs
@@ -344,10 +342,7 @@ bool driver_link_inputs_of(const struct options *o, const struct extras *extras,
                                       &extras->frameworks,
                                       &f->framework_names, &f->frameworks);
     in->frameworks = f->frameworks;
-    in->linux_library_count = merge_names(
-        o->linux_libraries, o->linux_library_count, &extras->linux_libraries,
-        &f->linux_names, &f->linux_libraries);
-    in->linux_libraries = f->linux_libraries;
+    in->raylib = extras->raylib;
     in->glibc = links_glibc(o, extras);
     in->memory_checks = o->memory_checks;
     in->lto = o->lto;

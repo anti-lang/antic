@@ -428,10 +428,10 @@ bool sema_field_default(struct checker *c, struct item *it, size_t j);
 void sema_declare_function_types(struct checker *c);
 void sema_declare_all_members(struct checker *c);
 void sema_check_signatures(struct checker *c);
-/* The check of the names of one kind of `link` line of a module, which
+/* The check of the names of the `link framework` lines of a module, which
    check_boundary of sema.c runs. */
-void sema_check_link_names(struct checker *c, const struct link_name *names,
-                           size_t count, const char *kind, const char *what);
+void sema_check_frameworks(struct checker *c, const struct link_name *names,
+                           size_t count);
 void sema_check_nesting(struct checker *c, struct type *t, struct pos pos);
 /* sema_expr.c */
 bool sema_is_place(const struct expr *e);

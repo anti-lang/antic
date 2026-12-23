@@ -6,8 +6,5 @@ import anti.c;
 link framework "AudioToolbox";
 link framework "CoreAudio";
 link framework "CoreFoundation";
-link linux "dl";
-link linux "pthread";
-link linux "m";
 
 pub extern fn ma_version() -> c.int;

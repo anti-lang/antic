@@ -202,12 +202,6 @@ static void read_header(struct reader *r, struct interface *out)
     for (i = 0; i < out->framework_count && !r->failed; i++) {
         out->frameworks[i] = antl_get_cstr(r);
     }
-    out->linux_library_count = antl_get_count(r, 4);
-    out->linux_libraries = antl_allocate(r, out->linux_library_count,
-                                         sizeof *out->linux_libraries);
-    for (i = 0; i < out->linux_library_count && !r->failed; i++) {
-        out->linux_libraries[i] = antl_get_cstr(r);
-    }
     out->doc = antl_get_cstr(r);
 }
 

@@ -119,7 +119,12 @@ function(check_notice project target carries)
                                 "it does not link\n${notice}")
         endif()
     endforeach()
-    if(NOT carries AND notice MATCHES "(^|\n)source ")
+    # raylib of window has a source line of its own.
+    set(sources "")
+    if(project STREQUAL "window")
+        set(sources "(musl|mimalloc) ")
+    endif()
+    if(NOT carries AND notice MATCHES "(^|\n)source ${sources}")
         message(FATAL_ERROR "the notice of ${what} holds a source line, and "
                             "no component of it has one\n${notice}")
     endif()

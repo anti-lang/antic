@@ -1133,10 +1133,6 @@ static void put_header(struct writer *w, const struct interface *iface)
     for (i = 0; i < iface->framework_count; i++) {
         put_str(w, iface->frameworks[i]);
     }
-    antl_put_count(w, iface->linux_library_count);
-    for (i = 0; i < iface->linux_library_count; i++) {
-        put_str(w, iface->linux_libraries[i]);
-    }
     put_doc(w, iface->doc, iface->doc != NULL ? strlen(iface->doc) : 0);
 }
 
