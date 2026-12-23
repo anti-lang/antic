@@ -2813,7 +2813,7 @@ add_test(NAME float_digits
 foreach(case static shared exports two loader header
         failing names
         optional forms views never never_cpp ctypes
-        ctypes_shared tight tight_aligned wide callbacks
+        ctypes_shared members_shared tight tight_aligned wide callbacks
         forged_notice doc_close constant_names keyword_names
         type_order error_in_field error_in_pointer
         error_in_optional

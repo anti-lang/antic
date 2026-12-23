@@ -1,0 +1,34 @@
+//! A library for C whose exported types have functions in their bodies. Each is
+//! `<Type>_<name>` in C, which the shared library exports. [P-10] [P-11]
+
+import anti.c;
+
+/// A pair of counts.
+export struct Pair
+{
+	x: c.int,
+	y: c.int,
+
+	/// The sum of both.
+	pub fn sum(self) -> c.int { return self.x + self.y; }
+
+	/// Set x, or fail when it is below zero.
+	pub fn set(self, x: c.int) may fail
+	{
+		if x < 0 { fail "x is below zero"; }
+		self.x = x;
+	}
+}
+
+/// How a file opens.
+export enum Mode: u8
+{
+	READ,
+	WRITE,
+
+	/// Ten times the place of the value.
+	pub fn rank(self) -> c.int { return (*self as c.int + 1) * 10; }
+}
+
+/// A pair with y zero.
+export fn members_pair(x: c.int) -> Pair { return Pair { x: x, y: 0 }; }

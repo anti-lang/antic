@@ -9,7 +9,7 @@
 #   WORK      a directory for the output
 #   CASE      static, shared, exports, two, loader, header,
 #             failing, names,
-#             optional, forms, views,
+#             optional, forms, views, members_shared,
 #             never, never_cpp, ctypes, ctypes_shared,
 #             tight, tight_aligned, wide, callbacks, forged_notice,
 #             doc_close, constant_names, keyword_names,
@@ -437,6 +437,13 @@ elseif(CASE MATCHES "^ctypes")
     program("${dir}/ctypes${EXE}" OPTIONS -std=c11 -I "${dir}"
             SOURCES "${SOURCES}/ctypes.c" INPUTS ${inputs})
     expect_output("${dir}/ctypes${EXE}" "${SOURCES}/ctypes.expected")
+elseif(CASE STREQUAL "members_shared")
+    # A C program calls the functions in the bodies of an exported struct
+    # and enum through the shared library, under the names of the header. [P-11]
+    library(members shared "${dir}")
+    program("${dir}/members${EXE}" OPTIONS -std=c11 -I "${dir}"
+            SOURCES "${SOURCES}/members.c" INPUTS "${library_link}")
+    expect_output("${dir}/members${EXE}" "${SOURCES}/members.expected")
 elseif(CASE STREQUAL "shared")
     library(geo shared "${dir}")
     program("${dir}/roundtrip${EXE}" OPTIONS -I "${dir}"

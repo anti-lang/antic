@@ -803,7 +803,10 @@ static int llvm_back_end(const struct options *o, struct ir_module *program,
         for (i = 0; ok && i < program->function_count; i++) {
             const struct ir_function *f = program->functions[i];
             if (f->exported && !f->is_extern) {
-                text_appendf(&extras->exports, "%s\n", f->name);
+                /* A function in the body of an exported type is `T.f`
+                   here and `T_f` in the object. */
+                target_c_name(&extras->exports, f->name);
+                text_append(&extras->exports, "\n");
             }
         }
         if (ok) {
