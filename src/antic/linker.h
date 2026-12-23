@@ -117,9 +117,12 @@ void link_archive_command(struct link_command *c, enum target t,
    alone.
    A library that holds anti.regex names the glue of the runtime and
    PCRE2 after it, which the archive never holds, as the link of an
-   executable takes them. */
+   executable takes them. A library of --memory-checks names the checked
+   object of the runtime before the runtime library and AddressSanitizer
+   after it. */
 void link_line(struct text *out, enum target t, const char *library,
-               const char *runtime, enum cpu_level cpu, bool regex);
+               const char *runtime, enum cpu_level cpu, bool regex,
+               bool memory_checks);
 
 /* Append the path of the runtime as bitcode of mode for target t at level
    cpu below runtime. */

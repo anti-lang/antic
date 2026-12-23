@@ -2634,10 +2634,12 @@ foreach(case static shared exports two loader header
         type_order error_in_field error_in_pointer error_in_tuple
         error_in_optional
         levels notice_static
-        options_static)
+        options_static memory_checks_static)
     # A trace on Windows reads the notice of a module that exports it, and
     # the program of forged_notice exports none.
-    if(case STREQUAL "forged_notice" AND ANTIC_HOST_OS STREQUAL "windows")
+    # The line of the memory checks is one for a C compiler that links.
+    if((case STREQUAL "forged_notice" OR case STREQUAL "memory_checks_static")
+       AND ANTIC_HOST_OS STREQUAL "windows")
         continue()
     endif()
     add_test(NAME clib_${case}

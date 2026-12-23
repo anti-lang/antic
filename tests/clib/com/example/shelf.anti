@@ -1,0 +1,16 @@
+//! A library for C that deletes one object twice, for the report of a C program
+//! that links it with the memory checks.
+
+class Node
+{
+	pub n: int = 0,
+}
+
+/// Deletes one node twice.
+export fn delete_twice()
+{
+	let p = alloc Node { };
+	let q = p;
+	delete(p);
+	delete(q);
+}

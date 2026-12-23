@@ -156,6 +156,10 @@ A static library is no program, so it carries no licence notice. The line names 
 licence stub beside the runtime library. The runtime defines no notice, so a program
 that lost its own still fails to link.
 
+A library built with `--memory-checks` needs two things more. The line names
+`anti_rt_object_checks.o` before the runtime library and the runtime of AddressSanitizer
+after it.
+
 For a Windows target the line names the libraries alone, `geometry.lib`, the stub and
 the `anti_rt.lib` of the target, by Q8 of "Answers of 2026-10-24" in
 `docs/decisions.md`.

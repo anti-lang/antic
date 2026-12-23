@@ -1137,9 +1137,48 @@ void link_line_raylib(struct text *out, enum target t, const char *runtime,
     }
 }
 
-void link_line(struct text *out, enum target t, const char *library,
-               const char *runtime, enum cpu_level cpu, bool regex)
+/* Append " <before><path>" for the file name of AddressSanitizer. */
+static void name_memcheck(struct text *out, const char *before,
+                          const char *runtime, enum target t, const char *name)
 {
+    text_appendf(out, " %s", before);
+    link_memcheck_file(out, runtime, t, target_info(t)->os == OS_LINUX, name);
+}
+
+/* Append AddressSanitizer as the link of a program of --memory-checks
+   takes it, in the form a C compiler hands to its linker. */
+static void line_memcheck(struct text *out, enum target t, const char *runtime)
+{
+    switch (target_info(t)->os) {
+    case OS_MACOS:
+        name_memcheck(out, "", runtime, t, MEMCHECK_MACOS_DYLIB);
+        text_appendf(out, " -Wl,-rpath,%s/%s/", runtime, RUNTIME_LIB_DIR);
+        link_target_dir(out, t, false);
+        break;
+    case OS_LINUX:
+        text_append(out, " -Wl,--whole-archive");
+        name_memcheck(out, "", runtime, t, MEMCHECK_LINUX_STATIC);
+        name_memcheck(out, "", runtime, t, MEMCHECK_LINUX_ARCHIVE);
+        text_append(out, " -Wl,--no-whole-archive");
+        name_memcheck(out, "-Wl,--dynamic-list=", runtime, t,
+                      MEMCHECK_LINUX_SYMS);
+        name_memcheck(out, "", runtime, t, MEMCHECK_LINUX_UNWIND);
+        break;
+    case OS_WINDOWS:
+        name_memcheck(out, "", runtime, t, MEMCHECK_WINDOWS_LIB);
+        name_memcheck(out, "", runtime, t, MEMCHECK_WINDOWS_THUNK);
+        break;
+    }
+}
+
+void link_line(struct text *out, enum target t, const char *library,
+               const char *runtime, enum cpu_level cpu, bool regex,
+               bool memory_checks)
+{
+    /* AddressSanitizer is built against glibc, and so is the runtime
+       beside it. */
+    bool glibc = memory_checks && target_info(t)->os == OS_LINUX;
+
     /* DESIGN: a line of Windows names the libraries alone, by Q8 of
        "Answers of 2026-10-24" in docs/decisions.md. cl is no tool of the
        pinned toolchain, and a C compiler of Windows takes the libraries
@@ -1164,10 +1203,18 @@ void link_line(struct text *out, enum target t, const char *library,
        runtime library, which a C program of the library links with, by
        item 14 of "Answers of 2026-11-29". */
     text_append(out, " ");
-    runtime_object(out, runtime, t, cpu, false, RUNTIME_LICENSE_STUB);
+    runtime_object(out, runtime, t, cpu, glibc, RUNTIME_LICENSE_STUB);
     text_append(out, " ");
-    link_runtime_library(out, runtime, t, cpu);
+    if (memory_checks) {
+        runtime_object(out, runtime, t, cpu, glibc, RUNTIME_OBJECT_CHECKS);
+        text_append(out, " ");
+    }
+    runtime_library(out, runtime, t, cpu, glibc, LTO_NONE);
+    if (memory_checks) {
+        line_memcheck(out, t, runtime);
+    }
     if (target_info(t)->os == OS_LINUX) {
-        text_append(out, " -lpthread -lm");
+        text_append(out, memory_checks ? " -lpthread -lm -lrt -ldl -lresolv"
+                                       : " -lpthread -lm");
     }
 }

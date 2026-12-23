@@ -495,7 +495,8 @@ static void libraries(void)
            "/IMPLIB:geo.lib /LIBPATH:/rt/sysroot/t/lib geo.obj "
            "/rt/lib/windows-arm64/armv8.2/anti_rt.lib clang_rt.builtins.lib "
           "ucrtbase.lib ntdll.lib kernel32.lib");
-    link_line(&line, TARGET_LINUX_X86_64, "libgeo.a", "/rt", CPU_V3, false);
+    link_line(&line, TARGET_LINUX_X86_64, "libgeo.a", "/rt", CPU_V3, false,
+              false);
     /* The licence stub stands before the runtime library. */
     CHECK_STR(text_cstr(&line),
               "cc main.c libgeo.a "
@@ -503,13 +504,15 @@ static void libraries(void)
               "/rt/lib/linux-x86_64/v3/libanti_rt.a -lpthread -lm");
     text_free(&line);
     /* A program of a lower level links the runtime of that level. */
-    link_line(&line, TARGET_LINUX_X86_64, "libgeo.a", "/rt", CPU_V1, false);
+    link_line(&line, TARGET_LINUX_X86_64, "libgeo.a", "/rt", CPU_V1, false,
+              false);
     CHECK_STR(text_cstr(&line),
               "cc main.c libgeo.a "
               "/rt/lib/linux-x86_64/v1/anti_rt_license_stub.o "
               "/rt/lib/linux-x86_64/v1/libanti_rt.a -lpthread -lm");
     text_free(&line);
-    link_line(&line, TARGET_MACOS_ARM64, "libgeo.a", "/rt", CPU_ARMV8_5, false);
+    link_line(&line, TARGET_MACOS_ARM64, "libgeo.a", "/rt", CPU_ARMV8_5, false,
+              false);
     CHECK_STR(text_cstr(&line),
               "cc main.c libgeo.a "
               "/rt/lib/macos-arm64/armv8.5/anti_rt_license_stub.o "
@@ -517,19 +520,59 @@ static void libraries(void)
     text_free(&line);
     /* A line of Windows names the libraries alone, by Q8 of "Answers of
        2026-10-24": no compiler of the host is the one to name. */
-    link_line(&line, TARGET_WINDOWS_ARM64, "geo.lib", "C:/rt", CPU_ARMV8_2, false);
+    link_line(&line, TARGET_WINDOWS_ARM64, "geo.lib", "C:/rt", CPU_ARMV8_2, false,
+              false);
     CHECK_STR(text_cstr(&line),
               "geo.lib C:/rt/lib/windows-arm64/armv8.2/anti_rt_license_stub.obj "
               "C:/rt/lib/windows-arm64/armv8.2/anti_rt.lib");
     text_free(&line);
     /* A library that holds anti.regex names the glue and PCRE2, which
        the archive never holds, by T146. */
-    link_line(&line, TARGET_MACOS_ARM64, "libgeo.a", "/rt", CPU_ARMV8_5, true);
+    link_line(&line, TARGET_MACOS_ARM64, "libgeo.a", "/rt", CPU_ARMV8_5, true,
+              false);
     CHECK_STR(text_cstr(&line),
               "cc main.c libgeo.a /rt/lib/macos-arm64/libanti_rt_regex.a "
               "/rt/lib/macos-arm64/libpcre2-8.a "
               "/rt/lib/macos-arm64/armv8.5/anti_rt_license_stub.o "
               "/rt/lib/macos-arm64/armv8.5/libanti_rt.a");
+    text_free(&line);
+    /* A library of --memory-checks names the checked object before the
+       runtime library and AddressSanitizer after it. */
+    link_line(&line, TARGET_MACOS_ARM64, "libgeo.a", "/rt", CPU_ARMV8_5, false,
+              true);
+    CHECK_STR(text_cstr(&line),
+              "cc main.c libgeo.a "
+              "/rt/lib/macos-arm64/armv8.5/anti_rt_license_stub.o "
+              "/rt/lib/macos-arm64/armv8.5/anti_rt_object_checks.o "
+              "/rt/lib/macos-arm64/armv8.5/libanti_rt.a "
+              "/rt/lib/macos-arm64/libclang_rt.asan_osx_dynamic.dylib "
+              "-Wl,-rpath,/rt/lib/macos-arm64");
+    text_free(&line);
+    link_line(&line, TARGET_LINUX_X86_64, "libgeo.a", "/rt", CPU_V3, false,
+              true);
+    CHECK_STR(text_cstr(&line),
+              "cc main.c libgeo.a "
+              "/rt/lib/linux-x86_64-glibc/v3/anti_rt_license_stub.o "
+              "/rt/lib/linux-x86_64-glibc/v3/anti_rt_object_checks.o "
+              "/rt/lib/linux-x86_64-glibc/v3/libanti_rt.a "
+              "-Wl,--whole-archive "
+              "/rt/lib/linux-x86_64-glibc/libclang_rt.asan_static.a "
+              "/rt/lib/linux-x86_64-glibc/libclang_rt.asan.a "
+              "-Wl,--no-whole-archive "
+              "-Wl,--dynamic-list="
+              "/rt/lib/linux-x86_64-glibc/libclang_rt.asan.a.syms "
+              "/rt/lib/linux-x86_64-glibc/libunwind.a "
+              "-lpthread -lm -lrt -ldl -lresolv");
+    text_free(&line);
+    link_line(&line, TARGET_WINDOWS_X86_64, "geo.lib", "C:/rt", CPU_V3, false,
+              true);
+    CHECK_STR(text_cstr(&line),
+              "geo.lib C:/rt/lib/windows-x86_64/v3/anti_rt_license_stub.obj "
+              "C:/rt/lib/windows-x86_64/v3/anti_rt_object_checks.obj "
+              "C:/rt/lib/windows-x86_64/v3/anti_rt.lib "
+              "C:/rt/lib/windows-x86_64/clang_rt.asan_dynamic.lib "
+              "C:/rt/lib/windows-x86_64/"
+              "clang_rt.asan_dynamic_runtime_thunk.lib");
     text_free(&line);
     /* A library that holds anti.raylib names raylib, miniaudio and the
        system libraries of raylib after the line, as the link of a program

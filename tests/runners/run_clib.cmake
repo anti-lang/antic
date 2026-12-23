@@ -15,7 +15,8 @@
 #             doc_close, constant_names, tuple_names, keyword_names,
 #             type_order, error_in_field, error_in_pointer,
 #             error_in_tuple, error_in_optional,
-#             levels, notice_static or chunks_static
+#             levels, notice_static, options_static or
+#             memory_checks_static
 #   CC        the C compiler of the build, with its options
 #   HOST_LINK the options of a link of a program of this host
 #   CXX       the same compiler for C++, which checks the headers
@@ -554,6 +555,21 @@ elseif(CASE STREQUAL "options_static")
     program("${dir}/options${EXE}" OPTIONS -I "${dir}"
             SOURCES "${SOURCES}/options.c" INPUTS ${inputs})
     expect_printed("0\n" "${dir}/options${EXE}")
+elseif(CASE STREQUAL "memory_checks_static")
+    # The line antic prints for a static library of --memory-checks names
+    # the checked object of the runtime and AddressSanitizer. A C program
+    # linked with it alone reports the read that the runtime makes.
+    library(shelf static "${dir}" --memory-checks)
+    string(STRIP "${tool_stdout}" line)
+    string(REPLACE "${LEAD}" "" inputs "${line}")
+    separate_arguments(inputs UNIX_COMMAND "${inputs}")
+    tool_run("" ${CC} -I "${dir}" "${SOURCES}/shelf.c" ${inputs} ${LINK}
+             -o "${dir}/shelf")
+    program_expect("the C program of the memory checks"
+        COMMAND "${CMAKE_COMMAND}" -E env
+                "ASAN_OPTIONS=abort_on_error=0:exitcode=1" "${dir}/shelf"
+        STATUS 1
+        ERR_MATCH "heap-use-after-free[^\n]*\nREAD of size [^\n]*\n +#0 [^\n]* in anti_rt_delete")
 else()
     message(FATAL_ERROR "unknown CASE ${CASE}")
 endif()

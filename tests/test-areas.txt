@@ -528,7 +528,7 @@ test ir_ ir
 test (llvm|codeview|pdb|debug|distinct|shared|asserts|lto)(_|$) emit
 test cpu_ emit rt-start
 test (cross|link|framework|macos|musl|mimalloc|linux)_ driver emit
-test clib_(notice|options|static|forged|loader) clib driver
+test clib_(notice|options|static|forged|loader|memory) clib driver
 test (abi|clib)_ clib
 test runtime_ driver
 test native_ driver rt-trace
