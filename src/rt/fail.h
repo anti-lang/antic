@@ -134,8 +134,13 @@ _Noreturn void anti_rt_table_check_failed(const unsigned char *name,
 _Noreturn void anti_rt_table_unset(const unsigned char *name,
                                    int64_t length);
 
-/* The end of a program whose `destruct` of an abstract class calls the
+/* The trap of a dev build whose `destruct` of an abstract class calls the
    abstract function that name names, `Class.function`. */
+_Noreturn void anti_rt_abstract_check_failed(const unsigned char *name,
+                                             int64_t length);
+
+/* The same end in a release build, in src/rt/table.c: `anti: `, the text
+   and an abort. */
 _Noreturn void anti_rt_abstract_called(const unsigned char *name,
                                        int64_t length);
 

@@ -2026,13 +2026,16 @@ endforeach()
 # abstract_call_through_an_interface: the `destruct` of an abstract class
 # reaches an abstract function of the class, on `self`, in a function that
 # takes it and in one that takes an interface of it. The program stops with the name of the
-# function in every build.
+# function in every build, and a dev build writes the frames.
 foreach(name IN ITEMS abstract_call_in_destruct abstract_call_through_a_helper
         abstract_call_through_an_interface)
     foreach(build IN ITEMS release dev memory_checks)
         set(option "")
         if(NOT build STREQUAL "release")
             string(REPLACE "_" "-" option "-DOPTIONS=--${build}")
+        endif()
+        if(build STREQUAL "dev")
+            list(APPEND option "-DTRAP=ON")
         endif()
         add_test(NAME trap_${name}_${build}
             COMMAND "${CMAKE_COMMAND}"

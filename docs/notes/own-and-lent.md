@@ -41,7 +41,8 @@ and the word `lent` of v1 are gone, and git history holds how they worked.
   pointer made before the teardown keeps the table of the class below [C-15],
   so a call through it reads fields that are gone, T982. An
   abstract class with a `destruct` has tables for it. Their abstract entries
-  hold a function that calls `anti_rt_abstract_called`.
+  hold a function that calls `anti_rt_abstract_called`, and in a dev build
+  `anti_rt_abstract_check_failed`, which writes the frames.
 - An `own` slice deletes each element that `delete` takes, last to first, and
   then its memory. The delete of an element is a plain one, so a slice of
   slices of pointers leaves the innermost objects.

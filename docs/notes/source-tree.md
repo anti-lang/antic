@@ -299,7 +299,7 @@ reads as well says so in its row.
 | `src/rt/atomic.c` | The atomic operations at a width that comes with the address, by the builtins of the compiler. |
 | `src/rt/atomic.h` | The calls of `atomic.c`. |
 | `src/rt/backtrace.c` | Whether `fail` captures frames, alone so a program that never fails links no default. |
-| `src/rt/check.c` | The traps of the checks that antic writes: a value out of range, an assertion, an object without a table and a collection changed during a walk. |
+| `src/rt/check.c` | The traps of the checks that antic writes: a value out of range, an assertion, an object without a table, an abstract function without a body and a collection changed during a walk. |
 | `src/rt/conf.c` | The three options under `--anti.` that the runtime takes from the command line. |
 | `src/rt/conf.h` | The call that takes an option, and the count of `--anti.threads`. |
 | `src/rt/cpu.c` | The table of processor levels, and the check of the machine against the level of the runtime. |

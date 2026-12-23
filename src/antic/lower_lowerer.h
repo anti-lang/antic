@@ -481,7 +481,8 @@ void lower_class_name(struct text *out, const struct type *t);
 struct ir_global *lower_runtime_global(struct lowerer *l, const char *name);
 /* The function that stands for the abstract function fn in the tables of the
    class t. It has the signature of fn and stops the program, see
-   anti_rt_abstract_called. */
+   anti_rt_abstract_called and, for a dev build,
+   anti_rt_abstract_check_failed. */
 struct ir_function *lower_abstract_entry(struct lowerer *l,
                                          const struct type *t,
                                          const struct item *fn);

@@ -1213,6 +1213,11 @@ each, until Eddie reviews them.
   Reason: `src/rt/object.c`, which every program with a class links, makes that
   check, and the frames would bring the walk of the stack into every release
   build. The check of a dispatch and of `as?` in a dev build is a trap.
+- `[provisional]` `B-2`, `M-7`: an abstract function without a body that a `destruct`
+  reaches is a trap of a dev build without a place. A release build writes the text with
+  `anti:` and no frames. Reason: one entry of the table serves every call, and the frames
+  name the call. The two stops of the writer of JSON have `anti:` in every build, since
+  they show a defect of antic and no check of a program.
 - `[provisional]` `TOOL-6`, `B-2`: the line `FAIL <module>.<test>` comes before
   every trap of a test and not before an assertion alone. Reason: a trap ends the
   runner, and the name says which test it ended.

@@ -348,7 +348,7 @@ static const struct anti_shape *of_descriptor(const struct anti_descriptor *d)
     const struct anti_shape *s = anti_rt_shape_of(d);
 
     if (s == NULL) {
-        anti_rt_fail_abort("json: `%.*s` has no shape in this program",
+        anti_rt_fail_abort("anti: json: `%.*s` has no shape in this program",
                            anti_rt_print_width(d->name_length),
                            (const char *)d->name);
     }
@@ -487,8 +487,8 @@ const struct anti_shape *anti_rt_writer_arg(struct anti_json_writer *w,
 {
     if (w->object != object || w->shape == NULL ||
         index >= w->shape->arg_count) {
-        anti_rt_fail_abort("json: `write_json` of a library type is called by "
-                           "`json.write` alone");
+        anti_rt_fail_abort("anti: json: `write_json` of a library type is "
+                           "called by `json.write` alone");
     }
     return w->shape->args[index];
 }

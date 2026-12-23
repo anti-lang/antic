@@ -25,10 +25,13 @@ _Noreturn void anti_rt_table_unset(const unsigned char *name,
 /* DESIGN: the `destruct` of a base sees the tables of the base, by `M-7` of
    docs/v2-spec.md, and an abstract function of the base has no body there.
    Its entry holds a function that antic writes, which comes here with the name
-   of the class and of the function. */
+   of the class and of the function. A release build writes no frames, for the
+   reason above. The entry of a dev build ends in
+   anti_rt_abstract_check_failed of check.c. */
 _Noreturn void anti_rt_abstract_called(const unsigned char *name,
                                        int64_t length)
 {
-    anti_rt_fail_abort("abstract function called: `%.*s` has no body",
+    anti_rt_fail_name_test();
+    anti_rt_fail_abort("anti: abstract function called: `%.*s` has no body",
                        anti_rt_print_width(length), (const char *)name);
 }

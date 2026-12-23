@@ -1,6 +1,7 @@
 /* The traps of the checks that the compiler writes into a dev build: a
-   value out of its range, a failed assertion, an object without a table and
-   a collection changed while a loop walks it. */
+   value out of its range, a failed assertion, an object without a table, an
+   abstract function without a body and a collection changed while a loop
+   walks it. */
 
 #include <stddef.h>
 
@@ -130,4 +131,13 @@ _Noreturn void anti_rt_table_check_failed(const unsigned char *name,
 
     anti_rt_trap("table not set: the object is no %.*s%s%.*s", CHECK_OF(t),
                  PLACE_OF(t));
+}
+
+/* The entry of a table is one function for every call that reaches it, so
+   the frames alone name the place. */
+_Noreturn void anti_rt_abstract_check_failed(const unsigned char *name,
+                                             int64_t length)
+{
+    anti_rt_trap("abstract function called: `%.*s` has no body",
+                 anti_rt_print_width(length), (const char *)name);
 }

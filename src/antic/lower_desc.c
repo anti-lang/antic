@@ -1114,7 +1114,8 @@ struct ir_function *lower_abstract_entry(struct lowerer *l,
         l->b = ir_block_add(f);
         args[0] = lower_literal_address(l, &text);
         args[1] = ir_int_op(IR_I64, text.length);
-        lower_rt_call(l, RT_FN_ABSTRACT_CALLED, args);
+        lower_rt_call(l, l->dev ? RT_FN_ABSTRACT_CHECK_FAILED
+                                : RT_FN_ABSTRACT_CALLED, args);
         l->f = caller;
         l->b = block;
     }

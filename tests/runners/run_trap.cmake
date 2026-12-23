@@ -7,6 +7,9 @@
 #   SOURCE    the program, tests/traps/<name>.anti
 #   OPTIONS   optional options of antic, separated by commas
 #   STATUS    optional exit status of a program that ends without aborting
+#   TRAP      optional: the program is a dev build that stops at a check, so
+#             the line starts with `trap: ` in the place of the `anti: ` of
+#             the file, and the frames follow it
 #   WORK      a directory for the files
 
 cmake_minimum_required(VERSION 3.21)
@@ -22,5 +25,13 @@ set(ends ABORTS)
 if(DEFINED STATUS)
     set(ends STATUS "${STATUS}")
 endif()
-program_expect("${name}" COMMAND "${WORK}/${name}" ${ends}
-               ERR_FILE "${dir}/${name}.err")
+if(TRAP)
+    file(READ "${dir}/${name}.err" line)
+    string(REGEX REPLACE "^anti: " "trap: " line "${line}")
+    string(REGEX REPLACE "([][+*.?()|^$])" "\\\\\\1" line "${line}")
+    program_expect("${name}" COMMAND "${WORK}/${name}" ${ends} ERR_MATCH
+        "^${line}module 0 [^\n]*\n(module [^\n]*\n)*(0x[0-9a-f]+ [^\n]*\n)+$")
+else()
+    program_expect("${name}" COMMAND "${WORK}/${name}" ${ends}
+                   ERR_FILE "${dir}/${name}.err")
+endif()
