@@ -1,0 +1,54 @@
+//! The generic types and functions of
+//! generics_value_of_a_type_parameter_given_back.
+
+pub struct Pair<T>
+{
+	v: T,
+	n: int = 0,
+
+	pub fn get(self) -> T
+	{
+		return self.v;
+	}
+
+	pub fn count(self) -> *int
+	{
+		return &self.n;
+	}
+}
+
+pub struct Spot
+{
+	x: int = 0,
+}
+
+pub struct Kept<T>
+{
+	v: T,
+
+	pub fn get(self) -> T
+	{
+		return self.v;
+	}
+}
+
+pub fn pair<T>(x: T) -> Pair<T>
+{
+	return Pair<T> { v: x };
+}
+
+pub fn kept<T>(x: T) -> Kept<T>
+{
+	return Kept<T> { v: x };
+}
+
+pub fn made<T>(p: *Spot, by: fn(*Spot) -> T) -> T
+{
+	return by(p);
+}
+
+pub fn twice<T>(x: T) -> T
+{
+	let y = pair(x).get();
+	return kept(y).get();
+}

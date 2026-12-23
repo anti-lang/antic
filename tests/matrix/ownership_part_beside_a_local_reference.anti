@@ -1,0 +1,64 @@
+//! [M-11] A part without a pointer holds nothing of the reference beside it, so
+//! its address and a slice of it are passed on.
+
+import anti.io;
+
+struct World
+{
+	n: int = 7,
+}
+
+struct Part
+{
+	w: *World,
+	items: [3]int,
+
+	fn world(self) -> *World
+	{
+		return self.w;
+	}
+}
+
+struct Whole
+{
+	p: Part,
+}
+
+fn part(w: *World) -> Part
+{
+	return Part { w: w, items: [1, 2, 3] };
+}
+
+fn whole(w: *World) -> Whole
+{
+	return Whole { p: part(w) };
+}
+
+fn sum(xs: []int) -> int
+{
+	let n = 0;
+	for x in xs {
+		n += x;
+	}
+	return n;
+}
+
+fn read(p: *int) -> int
+{
+	return *p;
+}
+
+fn show(w: *World)
+{
+	io.println(f"world {w.n}");
+}
+
+fn main() -> int
+{
+	let w = World { };
+	io.println(f"{sum(part(&w).items[0..2])} {read(&part(&w).items[2])}");
+	let local = part(&w);
+	io.println(f"{sum(local.items[1..3])} {read(&local.items[0])}");
+	show(whole(&w).p.world());
+	return 0;
+}

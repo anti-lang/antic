@@ -415,6 +415,23 @@ static const struct reach *deepest(const struct escape_walk *w,
     return found;
 }
 
+/* The reach of o to a local whose block ends first, or NULL. */
+static const struct reach *deepest_local(const struct escape_walk *w,
+                                         struct origin o)
+{
+    const struct reach *found = NULL;
+    size_t i;
+
+    for (i = 0; i < o.count; i++) {
+        if (o.reach[i].value == NULL &&
+            (found == NULL ||
+             reach_depth(w, &o.reach[i]) > reach_depth(w, found))) {
+            found = &o.reach[i];
+        }
+    }
+    return found;
+}
+
 /* The reach among the first count of list that differs from r in its boxes
    alone, or NULL. */
 static struct reach *same_reach(struct reach *list, size_t count,
@@ -691,8 +708,8 @@ static struct origin part_of_whole(const struct escape_walk *w,
 }
 
 /* The local of r behind the numbers of pointers in boxes. place is the type of
-   the place that a call was given, or NULL, and itself the leave of a value that
-   is the reference or holds it behind no pointer. */
+   the place that a call was given, or NULL. itself is the leave of a value
+   that is the reference or holds it behind no pointer. */
 static struct origin at_boxes(const struct escape_walk *w, struct reach r,
                               unsigned boxes, const struct type *place,
                               enum leave itself)
@@ -789,6 +806,36 @@ static struct origin made_by(const struct escape_walk *w, struct origin o,
     return o;
 }
 
+/* o with the reaches alone that lie behind a pointer, or with the others. */
+static struct origin reaches_of(const struct escape_walk *w, struct origin o,
+                                bool far)
+{
+    struct reach *list = arena_alloc(w->pass, (o.count + 1) * sizeof *list);
+    size_t count = 0;
+    size_t i;
+
+    for (i = 0; i < o.count; i++) {
+        struct reach r = o.reach[i];
+        r.boxes = far ? behind(r.boxes) : r.boxes & BOX_ITSELF;
+        if (r.boxes != 0) {
+            list[count++] = r;
+        }
+    }
+    o.reach = list;
+    o.count = count;
+    return o;
+}
+
+/* o, the address of a place, for a part of type t in it. DESIGN: what the
+   place holds stands behind a pointer in o. A part whose type has no pointer
+   holds none of it, so `sum(part(&w).items[0..2])` of an array of `int`
+   passes beside a field that holds `&w`. */
+static struct origin holding(const struct escape_walk *w, struct origin o,
+                             const struct type *t)
+{
+    return o.many || sema_holds_pointer(t) ? o : reaches_of(w, o, false);
+}
+
 /* The origin of the address of e, a value of the statement that the walk is
    at. */
 static struct origin of_statement(const struct escape_walk *w,
@@ -827,7 +874,7 @@ static struct origin place_of(const struct escape_walk *w,
         if (is_view(base->type)) {
             return value_of(w, base);
         }
-        return made_by(w, place_of(w, base), e, false);
+        return made_by(w, holding(w, place_of(w, base), e->type), e, false);
     case EXPR_UNARY:
         return e->as.unary.op == TOKEN_STAR ? value_of(w, e->as.unary.operand)
                                             : other_place();
@@ -1000,6 +1047,30 @@ static unsigned boxes_in(struct box_walk *b, const struct type *t, int boxed)
     }
 }
 
+/* Whether a value of type t is a `*byte` or a `[]byte`, or has one as a tuple
+   part. DESIGN: `as` gives any place without pointers as bytes, so such a view
+   may point into every place, whatever its type. A `str` is made of text, and
+   `mk(x).title()` would be refused with it. */
+static bool is_raw(const struct type *t)
+{
+    size_t i;
+
+    t = under_none(t);
+    if (t == NULL) {
+        return false;
+    }
+    if (t->kind == TYPE_TUPLE) {
+        for (i = 0; i < t->param_count; i++) {
+            if (is_raw(t->params[i])) {
+                return true;
+            }
+        }
+        return false;
+    }
+    return (t->kind == TYPE_POINTER || t->kind == TYPE_SLICE) &&
+           t->element != NULL && t->element->kind == TYPE_U8;
+}
+
 /* The bits of boxes_in for a value of type t, the type parameter param or
    NULL, and the place. opaque says that a value of another type parameter has
    no pointer into it. */
@@ -1015,7 +1086,7 @@ static unsigned boxes_to(const struct escape_walk *w, const struct type *t,
     b.param = param;
     b.place = place;
     b.opaque = opaque;
-    found = boxes_in(&b, t, 0);
+    found = boxes_in(&b, t, 0) | (is_raw(t) ? BOX_ITSELF : 0);
     for (i = 0; i <= BOXED_MAX; i++) {
         ptr_set_free(&b.met[i]);
     }
@@ -1166,31 +1237,37 @@ static bool takes_maker(const struct type *fn)
    that takes one that makes a `T` is judged by the types of the call.
 
    DESIGN: a value of the statement has no name, so `M-19` has no form for its
-   getters and the types decide for every result, a pointer among them. So
-   `mk(x).title()` passes where no part of the value is a byte. Both the types
-   of the call and the written signature must allow it: `cell(p).get()` of a
-   `Cell<T>` gives a `T`, and a body knows no `T` that points into its `self`.
-   That holds as long as a generic cannot make a `*T` or a `T` of a place by
-   `as`, which the line on `C-18` in docs/v2-decisions.md refuses. */
+   getters and the types of the call decide for every result, a pointer among
+   them. So `mk(x).title()` passes where no part of the value is a byte. The
+   written signature does not decide here: a body makes a `T` of a place of its
+   own by `*(&p as *T)`, and a `*Spot` out of a `Kept<*Spot>` with a `Spot`
+   inside may be that. Inside a generic a `T` of its own counts as no such
+   pointer, unless the function takes a maker, or no `T` could leave through
+   `cell(x).get()`. That leaves the cast open there, T1110. */
 static unsigned boxes_of(const struct escape_walk *w, const struct expr *e,
                          const struct symbol *sym, size_t i, bool value)
 {
     const struct type *arg = under_none(e->as.call.args[i]->type);
     const struct type *result = under_none(e->type);
     const struct type *fn = sym != NULL ? sym->type : NULL;
+    bool written;
     unsigned found;
 
     if (result == NULL || arg == NULL || !is_view(arg)) {
         return 1;
     }
-    found = boxes_between(w, result, arg, false);
-    if (fn != NULL && fn->kind == TYPE_FN && i < fn->param_count &&
-        !(sema_has_params(written_result(fn)) && takes_maker(fn))) {
-        unsigned written = boxes_between(w, written_result(fn), fn->params[i],
-                                         value);
-        found = (found & (value ? written : 1u) & 1u) | (written & ~1u);
+    if (fn != NULL && (fn->kind != TYPE_FN || i >= fn->param_count)) {
+        fn = NULL;
     }
-    return is_view(result) && !value ? found | 1u : found;
+    written = fn != NULL &&
+              !(sema_has_params(written_result(fn)) && takes_maker(fn));
+    found = boxes_between(w, result, arg, value && written);
+    if (written) {
+        found = (found & BOX_ITSELF) |
+                behind(boxes_between(w, written_result(fn), fn->params[i],
+                                     false));
+    }
+    return is_view(result) && !value ? found | BOX_ITSELF : found;
 }
 
 /* o without its references to values of a statement, or those alone where
@@ -1392,33 +1469,13 @@ static struct origin taken_out(const struct escape_walk *w, struct origin o,
                                     : w->locals[r.local - 1].symbol->type;
         }
         if (place != NULL && t != NULL) {
-            out = join(w, out, at_boxes(w, r, boxes_to(w, t, NULL, place, false), place,
-                                         r.leave));
+            unsigned boxes = boxes_to(w, t, NULL, place, false);
+            out = join(w, out, at_boxes(w, r, boxes, place, r.leave));
         }
     }
     out.elsewhere = true;
     out.many = out.many || o.many;
     return out;
-}
-
-/* o with the reaches alone that lie behind a pointer, or with the others. */
-static struct origin reaches_of(const struct escape_walk *w, struct origin o,
-                                bool far)
-{
-    struct reach *list = arena_alloc(w->pass, (o.count + 1) * sizeof *list);
-    size_t count = 0;
-    size_t i;
-
-    for (i = 0; i < o.count; i++) {
-        struct reach r = o.reach[i];
-        r.boxes = far ? behind(r.boxes) : r.boxes & BOX_ITSELF;
-        if (r.boxes != 0) {
-            list[count++] = r;
-        }
-    }
-    o.reach = list;
-    o.count = count;
-    return o;
 }
 
 /* The origin of what the call e gives. DESIGN: the result may be any
@@ -1757,8 +1814,22 @@ static void write_reference(struct text *out, const struct reach *r)
     write_expr(out, r->made);
 }
 
-/* What a message adds where a copy of the text is the way out. */
-static const char a_copy[] = ", `text.copy` gives a text of its own";
+/* Whether it is a `concrete fn` that replaces `copy` of `Arena`. */
+static bool copies_for_arena(const struct item *it)
+{
+    return it->contract == FN_CONCRETE && it->self != NULL &&
+           sema_name_is(&it->name, "copy") && is_arena(it->self->type);
+}
+
+/* What a message adds where a copy of the text is the way out. DESIGN: a
+   `copy` of a class below `Arena` promises a text that its blocks hold. One of
+   `text.copy` would never be deleted, so nothing is added there. */
+static const char *copy_advice(const struct escape_walk *w)
+{
+    return w->frame != NULL && copies_for_arena(w->frame)
+               ? ""
+               : ", `text.copy` gives a text of its own";
+}
 
 /* Refuse e, whose value is or holds the reference of to, which would outlive
    its local. */
@@ -1769,7 +1840,7 @@ static void refuse_local(struct escape_walk *w, const struct expr *e,
     const struct name *n;
     const char *kind;
     const struct type *t = under_none(e->type);
-    const char *copy = t != NULL && t->kind == TYPE_STR ? a_copy : "";
+    const char *copy = t != NULL && t->kind == TYPE_STR ? copy_advice(w) : "";
     struct text made = {0};
 
     if (w->quiet) {
@@ -2342,7 +2413,7 @@ static void check_arguments(struct escape_walk *w, const struct expr *e)
                               "`%s` may hold `%s`, which a call was given, "
                               "so it is no argument but a receiver%s",
                               text_cstr(&named), text_cstr(&made),
-                              held->bytes ? a_copy : "");
+                              held->bytes ? copy_advice(w) : "");
             } else {
                 sema_check_at(w->c, NAME_ESCAPING_LOCAL, arg->pos,
                               "`%s` holds the local reference `%s`, pass it "
@@ -2352,13 +2423,6 @@ static void check_arguments(struct escape_walk *w, const struct expr *e)
             text_free(&made);
         }
     }
-}
-
-/* Whether it is a `concrete fn` that replaces `copy` of `Arena`. */
-static bool copies_for_arena(const struct item *it)
-{
-    return it->contract == FN_CONCRETE && it->self != NULL &&
-           sema_name_is(&it->name, "copy") && is_arena(it->self->type);
 }
 
 /* The parameter at index at counts as a reference to itself. DESIGN: a call
@@ -2734,12 +2798,23 @@ static void walk_for(struct escape_walk *w, const struct stmt *s)
 static void walk_leaving(struct escape_walk *w, const struct expr *e,
                          bool fails)
 {
+    size_t given = w->c->diags->count;
+    const struct reach *held;
     struct origin o;
 
     walk_expr(w, e);
     o = value_of(w, e);
-    if (o.count > 0) {
-        refuse_local(w, e, deepest(w, o));
+    /* A `let` helps a value of the statement alone, so a message names a local
+       where there is one. The walk may have refused the value already, as in
+       `return W { p: mk(1).at() }.get();`. */
+    held = deepest_local(w, o);
+    if (held == NULL && w->c->diags->count == given) {
+        held = deepest(w, o);
+    }
+    if (held != NULL) {
+        refuse_local(w, e, held);
+    } else if (o.count > 0) {
+        return;
     } else if (of_caught(w, o) && !(fails && e->kind == EXPR_NAME &&
                                     e->symbol != NULL && e->symbol->caught)) {
         refuse_lent(w, e->pos, o, NULL);

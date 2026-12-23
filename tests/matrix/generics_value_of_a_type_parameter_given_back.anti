@@ -1,0 +1,23 @@
+//! [M-11] A generic of a library file gives back a `T` that it was given. The
+//! result outlives the value of the statement it came through, in the program
+//! and in another generic.
+
+import anti.io;
+import matrix.generics_value_of_a_type_parameter_given_back_lib as lib;
+
+fn back(s: *lib.Spot) -> *lib.Spot
+{
+	return lib.kept(s).get();
+}
+
+fn main() -> int
+{
+	let s = alloc lib.Spot { x: 3 };
+	let bound = lib.kept(s).get();
+	let again = back(lib.twice(bound));
+	let n = lib.pair(4).get();
+	let word = lib.twice("text");
+	io.println(f"{bound.x} {again.x} {n} {word}");
+	delete(s);
+	return 0;
+}

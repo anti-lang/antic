@@ -1,0 +1,49 @@
+//! [M-11] A `return` that may refer to a local and to a value of the statement
+//! names the local, since a `let` for the value would not help. A value that
+//! the statement refused already gets one message.
+
+struct Vec
+{
+	x: int = 0,
+
+	fn me(self) -> *Vec
+	{
+		return self;
+	}
+}
+
+struct Holder
+{
+	v: *Vec,
+
+	fn get(self) -> *Vec
+	{
+		return self.v;
+	}
+}
+
+fn one(n: int) -> Vec
+{
+	return Vec { x: n };
+}
+
+fn either(a: *Vec, b: *Vec) -> *Vec
+{
+	return a;
+}
+
+fn of_both() -> *Vec
+{
+	let v = Vec { };
+	return either(one(1).me(), &v);
+}
+
+fn once() -> *Vec
+{
+	return Holder { v: one(1).me() }.get();
+}
+
+fn main() -> int
+{
+	return 0;
+}

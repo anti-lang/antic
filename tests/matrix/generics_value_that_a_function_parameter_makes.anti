@@ -1,0 +1,60 @@
+//! [M-11] A generic that takes a function may give a `T` that points into a
+//! value of the statement, and so may one that gives a pointer to a part and
+//! one that makes the `T` by a cast.
+
+struct Spot
+{
+	x: int = 0,
+}
+
+struct Kept<T>
+{
+	v: T,
+	spot: Spot = Spot { },
+
+	fn at(self) -> *T
+	{
+		return &self.v;
+	}
+
+	fn cast(self) -> T
+	{
+		let p = &self.spot;
+		return *(&p as *T);
+	}
+}
+
+fn kept<T>(x: T) -> Kept<T>
+{
+	return Kept<T> { v: x };
+}
+
+fn made<T>(p: *Spot, by: fn(*Spot) -> T) -> T
+{
+	return by(p);
+}
+
+fn itself(p: *Spot) -> *Spot
+{
+	return p;
+}
+
+fn by_a_function() -> *Spot
+{
+	return made(&kept(1).spot, itself);
+}
+
+fn a_part() -> *int
+{
+	return kept(1).at();
+}
+
+fn by_a_cast(s: *Spot) -> *Spot
+{
+	return kept(s).cast();
+}
+
+fn main() -> int
+{
+	return 0;
+}

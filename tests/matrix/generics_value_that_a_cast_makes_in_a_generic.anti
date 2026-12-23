@@ -1,0 +1,36 @@
+//! [M-11] A generic that makes a `T` of its own place by a cast, called by
+//! another generic. The body of the caller sees a `T` alone, so the `return`
+//! hands out a value of the statement that has ended.
+
+struct Spot
+{
+	x: int = 0,
+}
+
+struct Kept<T>
+{
+	v: T,
+	spot: Spot = Spot { },
+
+	fn cast(self) -> T
+	{
+		let p = &self.spot;
+		return *(&p as *T);
+	}
+}
+
+fn kept<T>(x: T) -> Kept<T>
+{
+	return Kept<T> { v: x };
+}
+
+fn handed<T>(x: T) -> T
+{
+	return kept(x).cast();
+}
+
+fn main() -> int
+{
+	let s = Spot { };
+	return handed(&s).x;
+}

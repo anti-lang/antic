@@ -1,0 +1,100 @@
+//! [M-11] [S-8] Inside its statement a value stands behind getters, an
+//! operator, a loop and an `if let`, and what they give of it is passed on
+//! alone, as what a call gives for a local is.
+
+import anti.io;
+
+struct Vec
+{
+	x: int = 0,
+	from: ?*Vec = none,
+
+	fn source(self) -> ?*Vec
+	{
+		return self.from;
+	}
+
+	fn me(self) -> *Vec
+	{
+		return self;
+	}
+
+	fn maybe(self) -> ?*Vec
+	{
+		return self;
+	}
+
+	fn held(self) -> Holder
+	{
+		return Holder { v: self };
+	}
+
+	fn pair(self) -> (*Vec, int)
+	{
+		return (self, 1);
+	}
+
+	fn each(self) -> Each
+	{
+		return Each { v: self };
+	}
+
+	operator fn add(self, o: Vec) -> Vec
+	{
+		return Vec { x: self.x + o.x, from: self };
+	}
+}
+
+struct Holder
+{
+	v: *Vec,
+
+	fn get(self) -> *Vec
+	{
+		return self.v;
+	}
+}
+
+struct Each
+{
+	v: *Vec,
+	left: int = 1,
+
+	operator fn next(self) -> ?*Vec
+	{
+		if self.left == 0 {
+			return none;
+		}
+		self.left = 0;
+		return self.v;
+	}
+}
+
+fn one(x: int) -> Vec
+{
+	return Vec { x: x };
+}
+
+fn show(label: str, v: *Vec)
+{
+	io.println(f"{label} {v.x}");
+}
+
+fn main() -> int
+{
+	show("getters", one(1).held().get());
+	if let v = (one(2) + one(9)).source() {
+		show("operator", v);
+	}
+	show("tuple", one(3).pair().0);
+	for v in one(4).each() {
+		let k = v;
+		show("loop", k);
+		k.me();
+	}
+	if let v = one(5).maybe() {
+		show("if let", v);
+		show("chain", v.held().get());
+	}
+	return 0;
+}

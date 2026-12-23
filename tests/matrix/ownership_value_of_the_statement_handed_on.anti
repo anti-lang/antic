@@ -1,0 +1,141 @@
+//! [M-11] [S-8] What a getter, an operator and a loop hand on of a value of the
+//! statement refers to the value still. It is refused where it outlives the
+//! statement: in a `return`, a store, a `let` and a `keep` argument.
+
+struct Vec
+{
+	x: int = 0,
+	from: ?*Vec = none,
+
+	fn source(self) -> ?*Vec
+	{
+		return self.from;
+	}
+
+	fn me(self) -> *Vec
+	{
+		return self;
+	}
+
+	fn held(self) -> Holder
+	{
+		return Holder { v: self };
+	}
+
+	fn pair(self) -> (*Vec, int)
+	{
+		return (self, 1);
+	}
+
+	fn each(self) -> Each
+	{
+		return Each { v: self };
+	}
+
+	operator fn add(self, o: Vec) -> Vec
+	{
+		return Vec { x: self.x + o.x, from: self };
+	}
+}
+
+struct Holder
+{
+	v: *Vec,
+
+	fn get(self) -> *Vec
+	{
+		return self.v;
+	}
+
+	fn boxed(self) -> *Holder
+	{
+		return alloc Holder { v: self.v };
+	}
+}
+
+struct Two
+{
+	h: *Holder,
+}
+
+struct Each
+{
+	v: *Vec,
+	left: int = 1,
+
+	operator fn next(self) -> ?*Vec
+	{
+		if self.left == 0 {
+			return none;
+		}
+		self.left = 0;
+		return self.v;
+	}
+}
+
+let seen: ?*Vec = none;
+
+fn one(x: Vec) -> Vec
+{
+	return x;
+}
+
+fn two(v: *Vec) -> Two
+{
+	return Two { h: alloc Holder { v: v } };
+}
+
+fn hold(keep v: *Vec)
+{
+	seen = v;
+}
+
+fn by_two_getters(x: Vec) -> *Vec
+{
+	return one(x).held().get();
+}
+
+fn out_of_an_object(x: Vec) -> *Vec
+{
+	return one(x).held().boxed().v;
+}
+
+fn out_of_two_objects(x: Vec) -> *Vec
+{
+	return two(one(x).me()).h.v;
+}
+
+fn by_an_operator(x: Vec) -> ?*Vec
+{
+	return (one(x) + x).source();
+}
+
+fn by_a_loop(x: Vec) -> ?*Vec
+{
+	for v in one(x).each() {
+		return v;
+	}
+	return none;
+}
+
+fn stored_by_a_loop(x: Vec) -> ?*Vec
+{
+	let last: ?*Vec = none;
+	for v in one(x).each() {
+		last = v;
+	}
+	return last;
+}
+
+fn bound(x: Vec)
+{
+	let object = alloc Holder { v: one(x).me() };
+	let (v, n) = one(x).pair();
+	let given = one(x) + x;
+	hold(one(x).held().get());
+}
+
+fn main() -> int
+{
+	return 0;
+}

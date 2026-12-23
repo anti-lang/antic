@@ -1,0 +1,2 @@
+ownership_return_of_a_local_and_a_value.anti:38:9: error: `either(...)` may hold `&v`, which a call was given, and the local `v` ends at line 39 [escaping-local]
+ownership_return_of_a_local_and_a_value.anti:43:9: error: `&Holder { ... }` holds the local reference `&one(...)`, pass it alone [escaping-local]

@@ -1,0 +1,89 @@
+//! [M-11] A `*byte` or a `[]byte` that a call gives may lie in any place, also
+//! one whose type has no byte: in a value of the statement and in a local that
+//! stands behind two pointers.
+
+struct Num
+{
+	n: int = 0,
+
+	fn raw(self) -> []byte
+	{
+		return []byte { ptr: &self.n as *byte, len: 8 };
+	}
+
+	fn at(self) -> *byte
+	{
+		return &self.n as *byte;
+	}
+
+	fn maybe(self) -> ?[]byte
+	{
+		return self.raw();
+	}
+
+	fn counted(self) -> ([]byte, int)
+	{
+		return (self.raw(), 8);
+	}
+}
+
+struct Inner
+{
+	p: *int,
+}
+
+struct Outer
+{
+	h: *Inner,
+}
+
+fn number(n: int) -> Num
+{
+	return Num { n: n };
+}
+
+fn outer(p: *int) -> Outer
+{
+	return Outer { h: alloc Inner { p: p } };
+}
+
+fn raw_of(o: Outer) -> []byte
+{
+	return []byte { ptr: o.h.p as *byte, len: 8 };
+}
+
+fn slice_of_a_value() -> []byte
+{
+	return number(1).raw();
+}
+
+fn pointer_of_a_value() -> *byte
+{
+	return number(1).at();
+}
+
+fn maybe_of_a_value() -> ?[]byte
+{
+	return number(1).maybe();
+}
+
+fn tuple_of_a_value() -> ([]byte, int)
+{
+	return number(1).counted();
+}
+
+fn bound()
+{
+	let b = number(1).raw();
+}
+
+fn behind_two_pointers() -> []byte
+{
+	let x = 1;
+	return raw_of(outer(&x));
+}
+
+fn main() -> int
+{
+	return 0;
+}

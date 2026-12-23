@@ -1,0 +1,1 @@
+generics_value_that_a_cast_makes_in_a_generic.anti:29:9: error: `kept(...)` ends with this statement, bind it with `let` first [escaping-local]

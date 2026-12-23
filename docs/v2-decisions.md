@@ -498,62 +498,75 @@ each, until Eddie reviews them.
 - `[provisional]` `M-13`: `keep` before a parameter of type `Format` is refused:
   "no function stores a `Format`, so `keep` does not stand on one". Reason: `W-2`
   lets no function store one, and the mark would promise it.
-- `[provisional]` `M-11`: the result of a call that is a struct, a class or a
-  tuple passes on the reference of an argument where a pointer in it can
-  point into the place of that argument, by the types. A pointer, a slice and
-  a `str` always pass it on. Reason: `here` in a function of a local object
-  gives a position whose texts cannot lie in the object, and refusing it as an
-  argument would be a false refusal.
-  The letter would refuse 20 lines in 6 tests, 5 of `anti.graphics` and one of
-  `here`. An address gets out by it behind a cast to a pointer of another type.
-  The checked `as?` is one, so no unsafe cast is needed. `fn g(b: *Base) -> R { if
-  let d = b as? *D { return R { p: &d.n }; } return R { p: none }; }` with a
-  field `n` that `D` alone declares lets `return g(b);` hand out a local `D`.
-- `[provisional]` `M-11`: a pointer, a slice or an object that a call gives may
-  hold the reference of an argument, where a pointer in it has the type of one
-  into the place of that argument. What is read out of it is a local reference
-  then. The signature as it is written decides, so `m.get(k)` of a `Map<K, V>` gives a value that does not hold `m`.
-  An interface pointer may hold any argument. A generic that takes a function
-  whose result names its `T` is judged by the types of the call, since that
-  function may put the argument in the `T`. So is one that takes a class with an
-  `abstract fn` of such a result, or with a function of one that takes a pointer, a
-  slice or a `str`, since a class below may give the body. Reason: `return mk(&x).p;` handed
-  out a frame that had ended, T1104. An address gets out where no type shows it: an object that
-  holds `p as *u32` of a `p: *int`, and an object of a class below the class of
-  the result, T1106.
+- `[provisional]` `M-11`: what a call gives for the address of a local holds that
+  reference where a pointer in it can point into the local, by the types. A
+  pointer, a slice and a `str` always hold it. A `*byte` and a `[]byte`, under `?T`
+  and as a tuple part too, may point into any place. An interface pointer may
+  hold any argument. What is read out of the object behind the result is a
+  local reference where its type can hold one. Reason: `return mk(&x).p;`
+  handed out a frame that had ended, T1104. The letter for a struct would refuse
+  the position that `here` gives in a function of a local object.
+- `[provisional]` `M-11`: what the result points at is judged by the signature as it
+  is written, so `m.get(k)` of a `Map<K, V>` gives a value that does not hold
+  `m`. A generic that takes a function whose result names its `T` is judged by the
+  types of the call, since that function may put the argument in the `T`. So is
+  one that takes a class with an `abstract fn` of such a result. A function of a
+  class counts as well where it takes a pointer, a slice or a `str`, since a class
+  below may give the body.
+- `[provisional]` `M-11`: an address gets out where no type shows it. A struct that
+  holds `p as *u32` or `p as *byte` of a `p: *int` is one, and a result of the
+  type `*u32` over a value of the statement another. So is an object of a class
+  below the class of the result, T1106. The checked `as?` is a cast too, so no
+  unsafe cast is needed: `fn g(b: *Base) -> R { if let d = b as? *D { return R { p:
+  &d.n }; } return R { p: none }; }` with a field `n` that `D` alone declares.
 - `[provisional]` `M-11`: what a call gives is a local reference itself where an
-  argument is one, whichever argument that is, so it may be passed on alone, as an
-  argument without `keep` or as a receiver: `w.player().move()`,
-  `let n = parse(b.text()); show(n);`. An element of a slice, the value of a `?T` and
-  a part of a tuple that the call gives count as the result, so
-  `for p in w.all() { hit(p); }` passes. The result is refused in a `return`, a store,
-  a `keep` argument and inside a value that the program writes. A pointer, a slice, a
-  text or a function read back from such a value is the result again. A struct, a
-  tuple or an array read from it is one that the program wrote, since the check cannot
-  tell the two apart. A pointer read out of
-  the object behind it, at any depth, may be a receiver: `w.player().stats.bump()`.
-  Where its own type may hold the reference it is no other argument, no result and no
-  value of a store. Reason: `M-11` lets a local reference stand as an argument alone,
-  and these are the commonest forms of a program with objects. An address gets out
-  where the function that takes the result stores a part of it, `stash(mk(&x))`,
-  T1105.
+  argument is one, so it may be passed on alone, as an argument without `keep` or
+  as a receiver: `w.player().move()`, `let n = parse(b.text()); show(n);`. An
+  element of a slice, the value of a `?T` and a part of a tuple that the call
+  gives count as the result, so `for p in w.all() { hit(p); }` passes. The result
+  is refused in a `return`, a store, a `keep` argument and inside a value that the
+  program writes. A pointer, a slice, a text or a function read back from such a
+  value is the result again. A struct, a tuple or an array read from it is one that
+  the program wrote, since the check cannot tell the two apart. A pointer read out
+  of the object behind the result, at any depth, may be a receiver:
+  `w.player().stats.bump()`. Where its own type may hold the reference it is no
+  other argument. Reason: `M-11` lets a local reference stand as an argument
+  alone, and these are the commonest forms of a program with objects. An address
+  gets out where the function that takes the result stores a part of it,
+  `stash(mk(&x))`, T1105.
 - `[provisional]` `M-11`: the address of a value that `S-8` gives until the end of its
   statement, and of a part of one, is a local reference whose scope is the statement.
   Where it outlives the statement it is refused with "`mk(...)` ends with this
   statement, bind it with `let` first". That is a `let`, a `=`, a `return`, a `yield` and
   a `keep` argument. The blocks of a `for`, a `switch`, a `while` and an `if let` belong
-  to their statement, so a name in one may hold it. Reason: the pointer outlives the
-  value, and no check at run time covers a frame.
-- `[provisional]` `M-11`: the result of a call on such a value holds a reference to it
-  where a pointer in the result can point into it, by the types, a result that is a
-  pointer, a slice or a `str` among them. A value of a type parameter cannot, unless an
-  argument is or holds a function or an interface that makes one. Reason: `M-19` gives
-  the field read for a local that has a name, and this value has none.
-  `mk(x).title()` of a `str` field passes.
-- `[provisional]` `S-6`: `&` takes a field and an element of such a value, and a slice
-  takes an array in it. `&` before the whole literal or call stays refused with "unary
-  `&` needs a place". Reason: `S-6` lists a field and an element and no call, and
-  `&l[0]` of a list would give a change of the element to a copy.
+  to their statement, so a name in one may hold it. Inside the statement it is
+  passed on as a reference to a local is: `show(mk(x).me())`. Reason: the pointer
+  outlives the value, and no check at run time covers a frame.
+- `[provisional]` `M-11`: a call on such a value gives a reference to it where a
+  pointer in the result can point into it, by the types of the call. A result that
+  is a pointer, a slice or a `str` is judged so too, and `mk(x).title()` of a `str`
+  field passes. Inside a generic a value of its `T` is no such pointer, unless the
+  function takes one that makes a `T`. Reason: `M-19` gives the field read for a
+  local that has a name, and this value has none. An operator is such a call, so
+  `let c = a * b + d;` is refused for a struct that holds a pointer to a type of its
+  own parts. `let t = a * b;` before it is the way out. An address gets out where a
+  generic makes a `T` of a place by a cast, `*(&p as *T)`, and is called by another
+  generic, T1110.
+- `[provisional]` `M-11`: a part whose type has no pointer holds nothing of the
+  references beside it, so `sum(part(&w).items[0..2])` passes. Reason: an array of
+  `int` leads nowhere.
+- `[provisional]` `M-11`: a value that may refer to more than 16 locals and values of
+  the statement is no argument: "`pick(...)` may hold references to more than 16
+  locals, so it is no argument". Reason: a chain of `=` costs no list that grows
+  with the function, and the message says that `pass it alone` would not help.
+- `[provisional]` `M-11`: a `return` that may refer to a local and to a value of the
+  statement names the local. The refusal of a text names `text.copy`, but for the
+  `copy` of a class below `Arena`. Reason: a `let` for the value would not help
+  there, and heap text that such a `copy` gives would never be deleted.
+- `[provisional]` `S-6`: `&` takes a field and an element of a value of the statement,
+  and a slice takes an array in it. `&` before the whole literal or call stays refused
+  with "unary `&` needs a place". Reason: `S-6` lists a field and an element and no
+  call. `&l[0]` of a list would give a change of the element to a copy.
 - `[provisional]` `M-11`: heap text of the functions that `M-10` lists,
   `fs.list` among them, and that of `take` until step L2, is no local
   reference. The check knows them by name. Reason: `return text.copy(b.text());` of a local
