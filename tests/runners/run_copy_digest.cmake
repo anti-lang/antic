@@ -1,4 +1,5 @@
-# The digest in the symbol of a copy, by `G-10` of docs/v2-spec.md. Each
+# The digest in the symbol of a copy, [G-10], and the records of what a
+# library file was built against, [P-7]. Each
 # case writes a generic, compiles modules that copy it, and reads the
 # symbols of their objects. Run with cmake -P and these values:
 #   ANTIC      the antic executable
