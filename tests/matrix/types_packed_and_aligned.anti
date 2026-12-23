@@ -267,7 +267,6 @@ fn kinds_at_odd_offsets()
 union Address
 {
 	p: ?*byte,
-	s: ?*Spread,
 	n: u64,
 }
 

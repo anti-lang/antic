@@ -23,8 +23,8 @@ Choices made for `anti.thread`, for workers and for the pool of the runtime.
 - `Atomic<T>`, `Locked<T>` and `Channel<T>` are classes. A program holds one in a
   field or a local, or behind a pointer, and threads share it through its address.
   `let b = a` of one is refused, as of every class value.
-- `Atomic<T>` and `Locked<T>` keep their alignment in a packed type, by the mark
-  `shared` of the aggregate that `sema_is_shared` sets, T022. `sema_refuse_thread_copy`
+- No packed type holds an `Atomic<T>` or a `Locked<T>`: `packed` stands on a struct
+  or a union, and neither holds a class value. `sema_refuse_thread_copy`
   checks their argument at each use and in each copy of a generic: an integer
   type for `Atomic`, and a type that may be sent for `Channel`.
 - `Locked<T>` starts at the default of `T`, by T-15. A field of a type parameter

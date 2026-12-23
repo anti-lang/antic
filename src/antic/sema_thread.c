@@ -16,12 +16,6 @@ static bool is_copy_of(const struct type *t, const char *module,
                         name);
 }
 
-bool sema_is_shared(const struct type *t)
-{
-    return is_copy_of(t, THREAD_MODULE, THREAD_ATOMIC) ||
-           is_copy_of(t, THREAD_MODULE, THREAD_LOCKED);
-}
-
 static bool sendable(const struct type *t, struct ptr_set *answered);
 
 /* Whether every type argument of the copy t is sendable. The generic

@@ -236,7 +236,6 @@ uint32_t lower_agg_of(struct lowerer *l, const struct type *t)
         key.fields = fields;
         key.field_count = count;
         key.packed = t->packed;
-        key.shared = sema_is_shared(t);
         key.align = t->align;
         agg = ir_agg_add(l->m, &key);
         for (i = 0; i < count; i++) {

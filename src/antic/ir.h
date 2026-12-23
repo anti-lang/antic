@@ -82,7 +82,6 @@ struct ir_aggtype {
     struct ir_field *fields;
     size_t field_count;
     bool packed;
-    bool shared;                    /* `thread.Atomic` and `thread.Locked` */
     uint64_t align;                 /* the N of align(N), or 0 */
     uint32_t length;                /* IR_AGG_ARRAY: a symbolic value */
     const char *length_text;        /* IR_AGG_ARRAY: the length as written */

@@ -99,7 +99,6 @@ static uint32_t map_agg_at(struct reader *r, struct ir_module *program,
         key.fields = t->fields;
         key.field_count = t->field_count;
         key.packed = t->packed;
-        key.shared = t->shared;
         key.align = t->align;
         maps->agg_map[agg] = ir_agg_add(program, &key);
     }
@@ -327,10 +326,8 @@ static void read_tables(struct reader *r, struct ir_module *program,
         }
         flags = antl_get_u8(r);
         t->packed = (flags & 1) != 0;
-        t->shared = (flags & 2) != 0;
         t->align = antl_get_u64(r);
-        if (flags > 3 || (t->shared && form != IR_FORM_CLASS) ||
-            !antl_align_fits(t->align)) {
+        if (flags > 1 || !antl_align_fits(t->align)) {
             antl_damaged(r);
         }
         t->length = antl_get_u32(r);

@@ -203,10 +203,6 @@ void sema_strip_generics(struct module *module, struct arena *arena);
    and a `while true` without a `break` of its own. */
 bool sema_ends_path(const struct stmt *s);
 
-/* Whether t is a `thread.Atomic` or a `thread.Locked`, whose bytes the
-   threads of a program reach at once. */
-bool sema_is_shared(const struct type *t);
-
 /* Write the default of `T-15` of docs/v2-spec.md for the type t into out,
    and give whether t has one of a single value: a number, a `bool`, a
    `char`, an enum with values, a `str` and `none`. */

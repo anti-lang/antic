@@ -948,8 +948,7 @@ static void put_ir(struct writer *w, const struct ir_module *ir)
         put_str(w, t->name);
         put_str(w, t->module);
         antl_put_u8(w, (uint8_t)t->form);
-        antl_put_u8(w, (uint8_t)((unsigned)t->packed |
-                                 (unsigned)t->shared << 1));
+        antl_put_u8(w, t->packed ? 1 : 0);
         antl_put_u64(w, t->align);
         antl_put_u32(w, t->length);
         put_str(w, t->length_text);
