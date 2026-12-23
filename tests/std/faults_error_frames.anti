@@ -1,0 +1,50 @@
+//! The text of an error with frames takes no memory of the heap, so an error
+//! prints when the heap is full. The case of `faults_error_frames.faults`
+//! builds in dev mode, where the `fail` captures the frames, and refuses the
+//! first allocation after it. A release build captures none, so its text holds
+//! no line of a trace. [E-8]
+import anti.io;
+import anti.lang;
+
+/// Counts the lines of a text and those that start with `0x`.
+class Lines implements lang.Sink
+{
+	pub whole: int = 1,
+	pub frames: int = 0,
+	last: byte = 0,
+	begin: bool = false,
+
+	pub fn write(self, b: []byte)
+	{
+		for i in 0..b.len {
+			if self.begin && self.last == 0x30 && b[i] == 0x78 {
+				self.frames += 1;
+			}
+			self.begin = self.last == 0x0A;
+			self.last = b[i];
+			if b[i] == 0x0A {
+				self.whole += 1;
+			}
+		}
+	}
+}
+
+fn deep(n: int) -> int may fail
+{
+	if n < 0 {
+		fail "below zero";
+	}
+	return n;
+}
+
+fn main() -> int
+{
+	let n = deep(-1) catch e {
+		let lines = Lines { };
+		e.to_text(&lines);
+		io.println(f"{e.message}, frames {lines.frames > 1}");
+		io.println(f"modules {lines.whole > lines.frames + 1}");
+		yield 0;
+	};
+	return n;
+}

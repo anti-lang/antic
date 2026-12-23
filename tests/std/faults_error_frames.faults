@@ -1,0 +1,5 @@
+# The case of faults_error_frames.anti: a name and the value of ANTI_FAULT, see
+# tests/CMakeLists.txt. alloc counts the memory of the runtime after the
+# start. The `fail` and its capture take up to the twelfth, and the
+# thirteenth would be the first of the text of the error, which takes none.
+text_memory alloc:13:ENOMEM dev

@@ -470,7 +470,7 @@ test std_math std-math
 test std_random std-random
 test std_(time|faults_time) std-time rt-platform
 test std_(error|fatal) std-error std-lang
-test std_(backtrace|trace|faults_trace) rt-trace std-lang
+test std_(backtrace|trace|faults_trace|faults_error_frames) rt-trace std-lang
 test std_(lang|direct|delete) std-lang
 test dev_object_(lang|object|error) std-lang
 test dev_object_(args|raylib|graphics) std-graphics

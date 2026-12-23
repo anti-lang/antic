@@ -47,6 +47,11 @@ extern const struct anti_backtrace_default anti_rt_backtrace_default;
    an address outside every module. */
 void anti_rt_trace_frame(uint64_t address, struct anti_raw_frame *out);
 
+/* The number of the module of frame i in the text of a trace: the count
+   of distinct modules that frames before it reach first, or -1 outside
+   every module. */
+int64_t anti_rt_trace_module(const struct anti_raw_frame *frames, int64_t i);
+
 /* The text of count frames: one line per module, then one per frame,
    ended by a NUL and without a last newline. The caller frees it, and
    NULL means a line did not fit its room. Memory that runs out stops the

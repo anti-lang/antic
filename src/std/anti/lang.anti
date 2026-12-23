@@ -26,6 +26,7 @@ extern fn anti_rt_text_from_c(bytes: ?*byte) -> str;
 extern fn anti_rt_text_slice(bytes: ?*byte, len: int) -> str;
 extern fn anti_rt_trace_walk(into: ?*u64, room: int, skip: int) -> int;
 extern fn anti_rt_trace_frame(address: u64, out: ?*RawFrame);
+extern fn anti_rt_trace_module(frames: ?*RawFrame, i: int) -> int;
 extern fn anti_rt_trace_text(frames: ?*RawFrame, count: int) -> ?*byte;
 extern fn anti_rt_trace_symbolize(frame: ?*RawFrame, out: ?*Frame);
 extern fn anti_rt_handle_open(keep kind: ?*byte, keep value: ?*byte,
@@ -287,11 +288,7 @@ pub class Error
 		}
 		let frames = self.frames;
 		if frames != none {
-			let trace = frames.text();
-			if trace.len > 0 {
-				put(out, "\n");
-				put(out, trace);
-			}
+			put_frames(out, frames.frames);
 		}
 	}
 
@@ -868,6 +865,43 @@ fn with_nul(length: int) -> int
 		return length;
 	}
 	return length + 1;
+}
+
+/// Write what an `f"..."` holds into `out`.
+fn put_format(out: *Sink, line: Format)
+{
+	line.write(out);
+}
+
+/// Write a newline and the raw form of each module and each frame of `frames`,
+/// as `StackTrace.text` gives them.
+///
+/// DESIGN: the lines go out one by one and take no memory of the heap, so an
+/// error with frames prints when the heap is full. `anti_rt_trace_text` of the
+/// runtime holds the same form, which a trap writes as one text.
+fn put_frames(out: *Sink, frames: []RawFrame)
+{
+	let modules = 0;
+	for i in 0..frames.len {
+		let f = &frames[i];
+		if anti_rt_trace_module(frames.ptr, i) == modules {
+			let id = "-";
+			if f.build_id.len > 0 {
+				id = f.build_id;
+			}
+			put_format(out, f"\nmodule {modules} {id} 0x{f.base:016x} {f.module}");
+			modules += 1;
+		}
+	}
+	for i in 0..frames.len {
+		let f = &frames[i];
+		let module = anti_rt_trace_module(frames.ptr, i);
+		if module < 0 {
+			put_format(out, f"\n0x{f.address:016x} -");
+		} else {
+			put_format(out, f"\n0x{f.address:016x} {module}+0x{f.address - f.base:x}");
+		}
+	}
 }
 
 /// Write one error of a chain: `error N: message`, or the message alone when

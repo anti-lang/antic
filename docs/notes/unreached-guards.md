@@ -37,7 +37,7 @@ and stand under "Not in this note".
 | `add_line` | A line that `snprintf` failed to write or cut short, which frees the text. | Every line of `anti_rt_trace_text` is at most 60 bytes of formatted numbers, below the room of 128. |
 | `add` | A text that `add_line` freed. | `add_line` never frees it. |
 | `anti_rt_trace_text` | The three returns of NULL after `add_line` gave 0. | `add_line` never gives 0. |
-| `module_number` | The last `return -1`, after the loop over the frames. | The loop returns for every frame with a base, and a frame without one returns before the loop. |
+| `anti_rt_trace_module` | The last `return -1`, after the loop over the frames. | The loop returns for every frame with a base, and a frame without one returns before the loop. |
 
 ## `src/rt/object.c`
 

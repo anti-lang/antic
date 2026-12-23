@@ -492,9 +492,7 @@ static int add_line(struct growing *g, const char *line, int n)
     return 1;
 }
 
-/* The number of the module of frame i: the count of distinct modules
-   that frames before it reach first, or -1 outside every module. */
-static int64_t module_number(const struct anti_raw_frame *frames, int64_t i)
+int64_t anti_rt_trace_module(const struct anti_raw_frame *frames, int64_t i)
 {
     int64_t seen = 0;
     int64_t j;
@@ -524,7 +522,8 @@ static int64_t module_number(const struct anti_raw_frame *frames, int64_t i)
    frames reach them, as `module <n> <build id> <base> <path>`. Each frame
    follows as its address and `<n>+<offset>` into its module, or `-`
    outside every module. That is the raw form a resolver matches to the
-   symbols of a build by the id. */
+   symbols of a build by the id. put_frames of src/std/anti/lang.anti
+   writes the same lines for an error, without the heap. */
 unsigned char *anti_rt_trace_text(const struct anti_raw_frame *frames,
                                   int64_t count)
 {
@@ -543,7 +542,7 @@ unsigned char *anti_rt_trace_text(const struct anti_raw_frame *frames,
     g.bytes[0] = 0;
     for (i = 0; i < count; i++) {
         const struct anti_raw_frame *f = &frames[i];
-        if (module_number(frames, i) != modules) {
+        if (anti_rt_trace_module(frames, i) != modules) {
             continue;
         }
         n = snprintf(line, sizeof line, "%smodule %" PRId64 " ",
@@ -564,7 +563,7 @@ unsigned char *anti_rt_trace_text(const struct anti_raw_frame *frames,
     }
     for (i = 0; i < count; i++) {
         const struct anti_raw_frame *f = &frames[i];
-        int64_t number = module_number(frames, i);
+        int64_t number = anti_rt_trace_module(frames, i);
         if (number < 0) {
             n = snprintf(line, sizeof line, "%s0x%016" PRIx64 " -",
                          g.used > 0 ? "\n" : "", f->address);
