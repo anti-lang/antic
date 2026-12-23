@@ -434,7 +434,7 @@ The LLVM text writes the brackets of a name as escapes, since a symbol of an obj
 define weak_odr hidden noundef i64 @gen.largest$3cint$3e(i64 noundef %p0, i64 noundef %p1) #0 {
 ```
 
-`$3c` is `<` and `$3e` is `>`, each byte outside letters, digits, `_` and `.` as `$` and two hex digits. A debugger and a stack trace show the name as the program writes it, `gen.largest<int>`. The call is direct, to the one copy the arguments chose. `weak_odr` is the linkage of a copy in a dev object, which the section on copies explains.
+`$3c` is `<` and `$3e` is `>`, each byte outside letters, digits, `_` and `.` as `$` and two hex digits. The symbol ends in a mark that the excerpts of this guide leave out, `$$` and 8 hex digits, as in `gen.largest$3cint$3e$$1f2e3d4c`. The digits come from the generic, so copies of two versions of it are two symbols. A debugger and a stack trace show the name as the program writes it, `gen.largest<int>`. The call is direct, to the one copy the arguments chose. `weak_odr` is the linkage of a copy in a dev object, which the section on copies explains.
 
 A library file stores a `pub` generic as its checked syntax tree with the parameters open. A module that uses it makes its copies from that tree, under the path of the module that declares the generic. The section on library files at the end of this chapter shows it.
 

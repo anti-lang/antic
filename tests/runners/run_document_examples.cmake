@@ -92,8 +92,9 @@
 #       Before the comparison, runs of blanks collapse to one space, blank
 #       lines to one, and the numbered names of LLVM such as %12, the
 #       labels of the assembler such as .LBB0_3 and a number that labels a
-#       line are made equal. The named block stands before its first
-#       excerpt.
+#       line are made equal. The mark `$$` with 8 hex digits at the end of
+#       the symbol of a copy goes, since every change of its generic moves
+#       the digits. The named block stands before its first excerpt.
 #   ```llvm excerpt=<id> target=<target> mode=<mode> option=<option>
 #   ```asm excerpt=<id> target=<target> mode=<mode> option=<option>
 #       builds the named block with one more option of antic, so that a
@@ -560,6 +561,8 @@ function(normalize_lines out text)
     string(REGEX REPLACE " (\n|$)" "\\1" text "${text}")
     string(REGEX REPLACE "\n\n+" "\n\n" text "${text}")
     string(REGEX REPLACE "%[0-9]+" "%N" text "${text}")
+    set(hex "[0-9a-f][0-9a-f]")
+    string(REGEX REPLACE "[$][$]${hex}${hex}${hex}${hex}" "" text "${text}")
     string(REGEX REPLACE "\\.LBB[0-9]+_[0-9]+" ".LBBN_N" text "${text}")
     string(REGEX REPLACE "(^|\n)[0-9]+:" "\\1N:" text "${text}")
     string(REPLACE "\n" ";L" text "L${text}")
