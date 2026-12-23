@@ -1,0 +1,125 @@
+//! A field, an element and a tuple part of a literal or of what a call gives
+//! have an address until the end of their statement, as the whole value has. So
+//! each takes a function with `self`, `hash` and an index of its struct, and
+//! the value is made once. [S-8] [T-7] T1363 of docs/audit/tests-findings.md.
+
+import anti.collection.{List};
+import anti.io;
+
+struct Vec
+{
+	x: int = 0,
+	y: int = 0,
+
+	fn sum(self) -> int
+	{
+		return self.x + self.y;
+	}
+
+	fn grown(self) -> int
+	{
+		self.x += 10;
+		return self.sum();
+	}
+
+	/// The object itself, which a chain of the statement reads.
+	fn me(self) -> *Vec
+	{
+		return self;
+	}
+
+	operator fn index(self, i: int) -> int
+	{
+		return self.x * 10 + i;
+	}
+
+	operator fn hash(self) -> u64
+	{
+		return self.x.hash();
+	}
+}
+
+/// A struct without a hook, whose `hash` is that of its fields.
+struct Plain
+{
+	n: int = 0,
+	name: str = "",
+}
+
+enum Speed
+{
+	Slow,
+	Fast,
+
+	fn rank(self) -> int
+	{
+		return *self as int + 1;
+	}
+}
+
+struct Box
+{
+	v: Vec,
+	row: [2]Vec,
+	pair: (Vec, int),
+	plain: Plain = Plain { },
+	speed: Speed = Speed.Fast,
+}
+
+fn made(x: int) -> Box
+{
+	io.println(f"made {x}");
+	let v = Vec { x: x, y: 1 };
+	return Box { v: v, row: [v, Vec { x: x + 1 }], pair: (v, x), plain: Plain { n: x, name: "a" } };
+}
+
+fn row(x: int) -> [2]Vec
+{
+	return [Vec { x: x }, Vec { x: x + 1 }];
+}
+
+fn pair(x: int) -> (Vec, int)
+{
+	return (Vec { x: x }, x);
+}
+
+fn of_a_call(i: int)
+{
+	io.println(f"field {made(1).v.sum()} {made(2).v.grown()} {made(3).v[4]}");
+	io.println(f"inner {made(4).row[i].sum()} {made(5).pair.0.sum()}");
+	io.println(f"element {row(6)[i].sum()} {row(7)[1][2]} part {pair(8).0.sum()} {pair(9).0[1]}");
+	io.println(f"enum {made(10).speed.rank()} chain {made(11).v.me().me().sum()}");
+}
+
+fn of_a_literal(x: Vec, i: int)
+{
+	io.println(f"field {Box { v: x, row: [x, x], pair: (x, 1) }.v.sum()}");
+	io.println(f"element {[x, Vec { y: 9 }][i].sum()} {[x; 3][i][5]}");
+	io.println(f"part {(x, 1).0.sum()} {((1, x), 2).0.1.grown()} enum {[Speed.Slow, Speed.Fast][i].rank()}");
+	io.println(f"kept {x.sum()}");
+}
+
+fn hashed(x: Vec, p: Plain, i: int)
+{
+	io.println(f"hook {pair(x.x).0.hash() == x.hash()} {[x, x][i].hash() == x.hash()} {(x, 1).0.hash() == x.hash()}");
+	io.println(f"plain {(p, 1).0.hash() == p.hash()} {[p, p][i].hash() == p.hash()}");
+}
+
+/// Each element of a list is what a call gives, and a part of it as well.
+fn of_a_list(x: Vec)
+{
+	let l = List<Box> { };
+	l.push(Box { v: x, row: [x, x], pair: (x, 1) });
+	io.println(f"list {l[0].v.sum()} {l[0].v.grown()} {l[0].v.sum()} {l[0].row[1][3]}");
+	io.println(f"list hash {l[0].v.hash() == x.hash()} {l[0].pair.0.hash() == x.hash()}");
+}
+
+fn main() -> int
+{
+	let x = Vec { x: 3, y: 4 };
+	of_a_call(1);
+	of_a_literal(x, 1);
+	hashed(x, Plain { n: 7, name: "b" }, 0);
+	of_a_list(x);
+	return 0;
+}

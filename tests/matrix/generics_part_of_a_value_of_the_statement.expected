@@ -1,0 +1,10 @@
+exit 0
+call 5 5 list 5
+literal 5 5 5
+call true true list true
+literal true true true
+index 0 of 5
+index 1 of 5
+index 2 of 5
+call true true list true
+literal true true true

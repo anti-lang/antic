@@ -1,0 +1,38 @@
+//! A part of a literal or of what a call gives is a receiver in the body of a
+//! generic, for a function of an interface, `hash` and an index of a `T`. The
+//! generics stand in a library file, and each copy reads the part of the value.
+//! [S-8] [T-7] T1363 of docs/audit/tests-findings.md.
+
+import anti.collection.{List};
+import anti.io;
+import matrix.generics_part_of_a_value_of_the_statement_lib as lib;
+
+struct Vec implements lib.Sized
+{
+	x: int = 0,
+
+	pub fn size(self) -> int
+	{
+		return self.x;
+	}
+
+	operator fn index(self, i: int) -> int
+	{
+		io.println(f"index {i} of {self.x}");
+		return self.x + i;
+	}
+}
+
+fn main() -> int
+{
+	let x = Vec { x: 5 };
+	let l = List<lib.Box<Vec>> { };
+	l.push(lib.made(x));
+	lib.sized(x, &l);
+	lib.hashed(x, &l);
+	lib.indexed(x);
+	let n = List<lib.Box<int>> { };
+	n.push(lib.made(8));
+	lib.hashed(8, &n);
+	return 0;
+}

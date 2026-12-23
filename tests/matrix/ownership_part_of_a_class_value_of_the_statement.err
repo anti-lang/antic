@@ -1,0 +1,2 @@
+ownership_part_of_a_class_value_of_the_statement.anti:14:11: error: a class value is made in a `let`, a field, an element or by `alloc`
+ownership_part_of_a_class_value_of_the_statement.anti:15:11: error: a class value is made in a `let`, a field, an element or by `alloc`

@@ -196,12 +196,13 @@ each, until Eddie reviews them.
   rule of `P-10`. A function of the body takes no `export` of its own. Reason: the
   definition of done asks the header for the body functions of a struct and of an
   enum, and v1 named the functions of an export class the same way.
-- `[provisional]` `T-7`: a call of a function with `self` on a value that is no place
-  and neither a literal nor the result of a call is refused with "calling `S.f`
-  needs a place". That covers a module constant such as `geo.ORIGIN`, a value of an
+- `[provisional]` `T-7`: a call of a function with `self` on a value that is no place,
+  no literal, no result of a call and no field, element or tuple part of one of these
+  is refused with "calling `S.f` needs a place". That covers a module constant such as `geo.ORIGIN`, a value of an
   enum named through its type such as `Speed.Fast`, and the result of `as`, such as
   `(1 as Speed)`. Reason: `S-8` gives an address to a literal and to a call result
-  alone, and an enum that a call gives takes a slot of its own as a struct does.
+  alone, and their parts lie in the same memory. An enum that a call gives takes a slot
+  of its own as a struct does.
 - `[provisional]` `P-11`: a public function of an exported struct or enum whose C name
   `<Type>_<fn>` another C name of the program has is refused: "`V.sum` is `V_sum` in
   the C header, a name another item of the header has". The other name is an export

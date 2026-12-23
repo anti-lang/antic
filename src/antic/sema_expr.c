@@ -47,10 +47,34 @@ bool sema_is_place(const struct expr *e)
     }
 }
 
+/* DESIGN: a literal and the result of a call have an address until the end
+   of their statement, by `S-8` of docs/v2-spec.md. Such a value lies in a
+   slot of the frame, so a field, an element or a tuple part of it does as
+   well. A constant, a `??` and an `as` stay values without a place. */
 bool sema_is_receiver(const struct expr *e)
 {
-    return e->kind == EXPR_CALL || e->kind == EXPR_STRUCT_LIT ||
-           e->kind == EXPR_TUPLE || sema_is_place(e);
+    const struct expr *base;
+
+    switch (e->kind) {
+    case EXPR_CALL:
+    case EXPR_STRUCT_LIT:
+    case EXPR_TUPLE:
+    case EXPR_ARRAY_LIT:
+    case EXPR_ARRAY_REPEAT:
+        return true;
+    case EXPR_INDEX:
+        base = e->as.index.base;
+        return sema_is_place(e) ||
+               (base->type->kind == TYPE_ARRAY && sema_is_receiver(base));
+    case EXPR_FIELD:
+        /* A function, a static or a constant is no part of its base. */
+        base = e->as.field.base;
+        return sema_is_place(e) ||
+               (e->symbol == NULL && types_has_fields(base->type) &&
+                sema_is_receiver(base));
+    default:
+        return sema_is_place(e);
+    }
 }
 
 /* DESIGN: a receiver whose type is a parameter follows the rule of a

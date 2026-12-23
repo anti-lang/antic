@@ -504,7 +504,7 @@ struct type *sema_check_expr(struct checker *c, struct expr *e,
                              struct type *expected);
 bool sema_is_untyped(const struct expr *e);
 /* Whether e may be the receiver of a function with `self`: a place, a
-   literal or the result of a call. */
+   literal, the result of a call, or a part of one of these. */
 bool sema_is_receiver(const struct expr *e);
 /* Refuse e, a value of the type parameter p, as the receiver of the function
    name where it is neither what sema_is_receiver takes nor an operator.

@@ -1,0 +1,20 @@
+exit 0
+made 1
+made 2
+made 3
+field 2 13 34
+made 4
+made 5
+inner 5 6
+element 7 82 part 8 91
+made 10
+made 11
+enum 2 chain 12
+field 7
+element 9 35
+part 7 17 enum 2
+kept 7
+hook true true true
+plain true true
+list 7 17 7 33
+list hash true true

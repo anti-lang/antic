@@ -1061,17 +1061,13 @@ static struct expr *method_receiver(struct checker *c, struct expr *receiver,
        pointer the function gives out into it stays good there. */
     if (first->kind == TYPE_POINTER && takes_address(t)) {
         struct expr *address = sema_new_node(c, EXPR_UNARY, receiver->pos);
-        bool fresh = receiver->kind == EXPR_CALL ||
-                     receiver->kind == EXPR_STRUCT_LIT ||
-                     receiver->kind == EXPR_TUPLE;
         if (!sema_is_receiver(receiver)) {
             sema_error_at(c, receiver->pos, "calling `%.*s` needs a place",
                           (int)f->name.length, f->name.text);
             return NULL;
         }
-        if (!fresh) {
-            sema_mark_address_taken(receiver);
-        }
+        /* A value of the statement has no variable to mark. */
+        sema_mark_address_taken(receiver);
         address->as.unary.op = TOKEN_AMP;
         address->as.unary.operand = receiver;
         address->type = first;

@@ -1,0 +1,17 @@
+//! A class value stands where a `let`, a field, an element or `alloc` puts it.
+//! So an array and a tuple of the statement hold none, and no part of one is a
+//! receiver. [S-8]
+
+class Level
+{
+	pub n: int = 0,
+
+	pub fn get(self) -> int { return self.n; }
+}
+
+fn main() -> int
+{
+	let a = [Level { n: 1 }][0].get();
+	let b = (Level { n: 1 }, 2).0.get();
+	return a + b;
+}

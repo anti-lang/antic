@@ -1,0 +1,46 @@
+//! The library module of `generics_part_of_a_value_of_the_statement`: generics
+//! that take a part of a value of the statement as a receiver.
+
+import anti.collection.{List};
+import anti.io;
+
+pub interface Sized
+{
+	fn size(self) -> int;
+}
+
+pub struct Box<T>
+{
+	v: T,
+	n: int = 0,
+}
+
+pub fn made<T>(x: T) -> Box<T>
+{
+	return Box<T> { v: x };
+}
+
+fn pair<T>(x: T) -> (T, int)
+{
+	return (x, 1);
+}
+
+pub fn sized<T: Sized>(x: T, l: *List<Box<T>>)
+{
+	io.println(f"call {made(x).v.size()} {pair(x).0.size()} list {l[0].v.size()}");
+	io.println(f"literal {Box<T> { v: x }.v.size()} {[x, x][1].size()} {(1, x).1.size()}");
+}
+
+pub fn hashed<T: hash>(x: T, l: *List<Box<T>>)
+{
+	let h = x.hash();
+	io.println(f"call {made(x).v.hash() == h} {pair(x).0.hash() == h} list {l[0].v.hash() == h}");
+	io.println(f"literal {Box<T> { v: x }.v.hash() == h} {[x, x][1].hash() == h} {(1, x).1.hash() == h}");
+}
+
+pub fn indexed<T: index>(x: T)
+{
+	let a = made(x).v[0];
+	let b = [x, x][1][1];
+	let c = (x, 1).0[2];
+}
