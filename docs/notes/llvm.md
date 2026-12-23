@@ -29,8 +29,10 @@ design the back end was built from.
   holds the id. `llvm_debug_mark` records every span of the text that the
   debug information added. The digest leaves the spans out, so a `-g` build
   and a plain build of one program carry one id.
-  It reads the runtime library that the link takes, which is the bitcode
-  under `--lto full`, so the two modes of `--lto` give two ids.
+  It reads the files of the runtime that the link takes, by
+  `link_runtime_files` of `src/antic/linker.c`. That is the bitcode under
+  `--lto full`, so the two modes of `--lto` give two ids. It is the runtime
+  of glibc and the checked files for `--memory-checks` on Linux.
 
 ## The text
 

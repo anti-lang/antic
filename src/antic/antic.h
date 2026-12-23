@@ -44,11 +44,6 @@ bool link_lto_from_name(const char *name, enum lto *mode);
    The link and the symbols archive of anti build both name it so. */
 void link_pdb_path(struct text *out, const char *executable);
 
-/* Append the path of the runtime library of target t at level cpu below
-   runtime. */
-void link_runtime_library(struct text *out, const char *runtime, enum target t,
-                          enum cpu_level cpu);
-
 /* Whether path names an object file or an archive for the linker. */
 bool link_is_input(const char *path);
 

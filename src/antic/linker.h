@@ -126,8 +126,18 @@ void link_line(struct text *out, enum target t, const char *library,
                const char *runtime, enum cpu_level cpu, bool regex,
                bool memory_checks);
 
+/* The most files that link_runtime_files gives. */
+enum { LINK_RUNTIME_FILES = 3 };
+
+/* Append to files the path of each file of the runtime that the link of
+   in for target t takes, the runtime library first and then the checked
+   files of --memory-checks, and return their number. in gives the fields
+   that driver_link_runtime sets. The caller frees every text. */
+size_t link_runtime_files(struct text files[LINK_RUNTIME_FILES],
+                          enum target t, const struct link_inputs *in);
+
 /* Append the path of the runtime as bitcode of mode for target t at level
-   cpu below runtime. LTO_NONE gives the runtime library of objects. */
+   cpu below runtime. */
 void link_runtime_bitcode(struct text *out, const char *runtime, enum target t,
                           enum cpu_level cpu, enum lto mode);
 

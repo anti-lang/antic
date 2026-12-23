@@ -649,18 +649,22 @@ static bool digest_file(struct anti_sha256 *s, const char *path)
 
 /* DESIGN: the build id is the SHA-256 of the code that a link takes from
    antic. That is the LLVM text of the module that links, every object the
-   command line adds and the runtime library. The notice is left out,
+   command line adds and the files of the runtime, which
+   link_runtime_files names for the link as well. The notice is left out,
    because it holds the id. The paths are left out as well, so two links
    of one program in two places carry one id. What `-g` added is left out
    too, so a `-g` link and a plain link of one program carry one id.
    `anti symbols` then matches a trace of the one to the archive of the
    other. */
-static bool build_id(const struct options *o, const struct text *llvm_text,
+static bool build_id(const struct options *o, const struct extras *extras,
+                     const struct text *llvm_text,
                      const struct debug_spans *spans, char hex[65],
                      char *error, size_t size)
 {
-    struct text library = {0};
+    struct text files[LINK_RUNTIME_FILES] = {{0}};
+    struct link_inputs in;
     struct anti_sha256 s;
+    size_t count = 0;
     size_t at = 0;
     size_t i;
     bool ok = true;
@@ -683,18 +687,21 @@ static bool build_id(const struct options *o, const struct text *llvm_text,
             ok = false;
         }
     }
-    if (ok && o->runtime != NULL) {
-        /* The runtime of the link: bitcode under --lto full and objects
-           otherwise. The LLVM text is the same in both. */
-        link_runtime_bitcode(&library, o->runtime, o->target, o->cpu, o->lto);
-        if (!digest_file(&s, text_cstr(&library))) {
-            text_format(error, size, "cannot read %s",
-                        text_cstr(&library));
+    if (o->runtime != NULL) {
+        memset(&in, 0, sizeof in);
+        driver_link_runtime(o, extras, &in);
+        count = link_runtime_files(files, o->target, &in);
+    }
+    for (i = 0; ok && i < count; i++) {
+        if (!digest_file(&s, text_cstr(&files[i]))) {
+            text_format(error, size, "cannot read %s", text_cstr(&files[i]));
             ok = false;
         }
     }
     anti_rt_sha256_hex(&s, hex);
-    text_free(&library);
+    for (i = 0; i < count; i++) {
+        text_free(&files[i]);
+    }
     return ok;
 }
 
@@ -794,7 +801,7 @@ static int llvm_back_end(const struct options *o, struct ir_module *program,
         if (with_notice) {
             struct text notice = {0};
             char id[65];
-            ok = build_id(o, &out, &spans, id, error, sizeof error);
+            ok = build_id(o, extras, &out, &spans, id, error, sizeof error);
             if (ok) {
                 identified_notice(&notice, &extras->notice, id);
                 llvm_emit_licenses(&out, o->target, notice.data,

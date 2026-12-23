@@ -724,10 +724,10 @@ anti_message(fault_windows_path_kept STATUS 0
     ARGS ${tools} ${windows_program} -o main.exe main.anti)
 # A Windows program of --memory-checks in the directory of the run, beside
 # which the link copies the DLL of AddressSanitizer: its open, the
-# eleventh, and its write, the second.
+# fifteenth after the two checked files of the build id, and its write, the second.
 anti_message(fault_memory_dll_unread
     FILES main.anti "${program}"
-    FAULT open:13:EACCES
+    FAULT open:15:EACCES
     ARGS ${tools} ${windows_program} --memory-checks -o main.exe main.anti
     ERR "antic: cannot open ${RUNTIME}/lib/windows-x86_64/clang_rt.asan_dynamic.dll")
 anti_message(fault_memory_dll_not_written

@@ -5820,6 +5820,18 @@ if(NOT ANTIC_HOST_OS STREQUAL "windows")
     endforeach()
 endif()
 
+# The build id reads the files of the runtime that the link takes. The test
+# makes archives of links, which Windows takes from no plain user.
+if(NOT ANTIC_HOST_OS STREQUAL "windows")
+    add_test(NAME build_id_runtime
+        COMMAND "${CMAKE_COMMAND}"
+            ${ANTIC_AND_RUNTIME}
+            "-DLLVM_AR=${ANTIC_LLVM_AR}"
+            "-DSOURCE=${CMAKE_CURRENT_SOURCE_DIR}/programs/return42.anti"
+            "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/build-id-runtime"
+            -P "${ANTIC_RUNNERS}/run_build_id_runtime.cmake")
+endif()
+
 # A build id names the code of one build: --lto, --dev, --memory-checks
 # and --cpu each give another one.
 foreach(target ${ANTIC_HOST_TARGET} windows-x86_64)

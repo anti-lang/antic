@@ -625,6 +625,7 @@ Each runner runs as `cmake -P`, and its header names the values it takes.
 | `tests/runners/run_check_cpu.cmake` | Tests that `tools/check-cpu.cmake` refuses a package that lacks a level of `tools/cpu-levels`. |
 | `tests/runners/run_checks.cmake` | Checks a library whose checks follow the build that links it. |
 | `tests/runners/run_classlib.cmake` | Compiles a library with a class and a client of it. |
+| `tests/runners/run_build_id_runtime.cmake` | Checks that the build id of a program follows each file of the runtime that its link takes. |
 | `tests/runners/run_clib.cmake` | Runs one case of the libraries for C: a library built with `antic --lib` and the C programs that link it. |
 | `tests/runners/run_codeview_empty.cmake` | Checks that a module without a function writes no empty CodeView subsection of symbols. |
 | `tests/runners/run_compare_self.cmake` | Tests that `expect_same_bytes` of `tests/program_output.cmake` names the first line where two texts differ. |

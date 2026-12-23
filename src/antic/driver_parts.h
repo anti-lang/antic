@@ -138,6 +138,8 @@ void driver_link_facts_free(struct link_facts *f);
 /* Whether the program links the C library of musl, and with it mimalloc:
    a program for Linux that lld links outside the glibc mode. */
 bool driver_links_musl(const struct options *o, const struct extras *extras);
+void driver_link_runtime(const struct options *o, const struct extras *extras,
+                         struct link_inputs *in);
 bool driver_link_inputs_of(const struct options *o, const struct extras *extras,
                            const char *object, const char *executable,
                            struct link_inputs *in, struct link_facts *f);

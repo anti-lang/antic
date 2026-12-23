@@ -143,16 +143,46 @@ static void runtime_checks(struct text *out, const char *runtime,
                  cpu_name(cpu), RUNTIME_CHECKS);
 }
 
-void link_runtime_library(struct text *out, const char *runtime, enum target t,
-                          enum cpu_level cpu)
-{
-    runtime_library(out, runtime, t, cpu, false, LTO_NONE);
-}
-
 void link_runtime_bitcode(struct text *out, const char *runtime, enum target t,
                           enum cpu_level cpu, enum lto mode)
 {
     runtime_library(out, runtime, t, cpu, false, mode);
+}
+
+/* The runtime library that the link of in takes. The glibc mode is one of
+   lld alone, and the platform linker takes the runtime of musl. */
+static void linked_library(struct text *out, enum target t,
+                           const struct link_inputs *in)
+{
+    runtime_library(out, in->runtime, t, in->cpu,
+                    in->linker == LINKER_LLD && in->glibc, in->lto);
+}
+
+/* The two files of the runtime with the checks of --memory-checks. Linux
+   takes them from the glibc mode, which holds AddressSanitizer. */
+static void linked_checks(struct text *object, struct text *library,
+                          enum target t, const struct link_inputs *in)
+{
+    bool glibc = target_info(t)->os == OS_LINUX;
+
+    runtime_object(object, in->runtime, t, in->cpu, glibc,
+                   RUNTIME_OBJECT_CHECKS);
+    runtime_checks(library, in->runtime, t, in->cpu, glibc);
+}
+
+/* DESIGN: every link names the runtime through linked_library and
+   linked_checks, and so does the build id through this function. The id
+   once made the path a second time and read the runtime of musl for a
+   program of glibc, T1434 of docs/audit/tests-findings.md. */
+size_t link_runtime_files(struct text files[LINK_RUNTIME_FILES],
+                          enum target t, const struct link_inputs *in)
+{
+    linked_library(&files[0], t, in);
+    if (!in->memory_checks) {
+        return 1;
+    }
+    linked_checks(&files[1], &files[2], t, in);
+    return 3;
 }
 
 const char *const *link_crt_dirs(enum target t)
@@ -394,7 +424,7 @@ static void macos(struct link_command *c, enum target t,
 {
     struct text *library = next(c);
 
-    runtime_library(library, in->runtime, t, in->cpu, false, in->lto);
+    linked_library(library, t, in);
     macos_start(c, t, in, false);
     add(c, "-o");
     add(c, in->executable);
@@ -564,7 +594,7 @@ static void linux_glibc(struct link_command *c, enum target t,
     struct text *crtn = next(c);
     size_t i;
 
-    runtime_library(library, in->runtime, t, in->cpu, true, in->lto);
+    linked_library(library, t, in);
     text_appendf(sysroot, "--sysroot=%s", in->sysroot);
     text_appendf(interpreter, "--dynamic-linker=%s", glibc_interpreter(t));
     text_appendf(crtn, "%s/%s/%s/crtn.o", in->sysroot, SYSROOT_LIB, triple);
@@ -609,7 +639,7 @@ static void linux_lld(struct link_command *c, enum target t,
     struct text *allocator = next(c);
     size_t i;
 
-    runtime_library(library, in->runtime, t, in->cpu, false, in->lto);
+    linked_library(library, t, in);
     add(c, linker);
     add(c, "-static");
     add(c, "-pie");
@@ -817,7 +847,7 @@ static void linux_ld(struct link_command *c, enum target t,
     text_appendf(interpreter, "--dynamic-linker=%s", glibc_interpreter(t));
     text_appendf(start, "%s/Scrt1.o", in->crt_dir);
     text_appendf(crti, "%s/crti.o", in->crt_dir);
-    link_runtime_library(library, in->runtime, t, in->cpu);
+    linked_library(library, t, in);
     text_appendf(search, "-L%s", in->crt_dir);
     text_appendf(crtn, "%s/crtn.o", in->crt_dir);
     add(c, program(c, in, t));
@@ -875,7 +905,7 @@ static void windows(struct link_command *c, enum target t,
     const char *linker = program(c, in, t);
     struct text *library = next(c);
 
-    runtime_library(library, in->runtime, t, in->cpu, false, in->lto);
+    linked_library(library, t, in);
     lld_link_start(c, linker, in);
     windows_debug(c, in);
     drop_unused(c, t, in);
@@ -904,15 +934,11 @@ static void add_inputs(struct link_command *c, enum target t,
 
     add(c, in->object);
     if (in->memory_checks) {
-        struct text *checked = next(c);
-        runtime_object(checked, in->runtime, t, in->cpu,
-                       target_info(t)->os == OS_LINUX,
-                       RUNTIME_OBJECT_CHECKS);
-        add(c, text_cstr(checked));
-        checked = next(c);
-        runtime_checks(checked, in->runtime, t, in->cpu,
-                            target_info(t)->os == OS_LINUX);
-        add(c, text_cstr(checked));
+        struct text *object = next(c);
+        struct text *library = next(c);
+        linked_checks(object, library, t, in);
+        add(c, text_cstr(object));
+        add(c, text_cstr(library));
     }
     for (i = 0; i < in->extra_count; i++) {
         add(c, in->extra[i]);
@@ -1082,7 +1108,7 @@ void link_shared_command(struct link_command *c, enum target t,
 
     start(c);
     library = next(c);
-    runtime_library(library, in->runtime, t, in->cpu, glibc, LTO_NONE);
+    linked_library(library, t, in);
     switch (target_info(t)->os) {
     case OS_MACOS: macos_shared(c, t, in, s, library); break;
     case OS_LINUX: linux_shared(c, t, in, library, glibc); break;

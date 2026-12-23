@@ -209,8 +209,6 @@ static bool link_facts(const struct options *o, struct link_inputs *in,
     struct text marker = {0};
     bool present;
 
-    in->linker = o->linker;
-    in->cpu = o->cpu;
     in->debug = o->debug;
     in->objects_root = o->objects_root;
     if (o->debug_map_root != NULL) {
@@ -316,6 +314,18 @@ bool driver_links_musl(const struct options *o, const struct extras *extras)
            target_info(o->target)->os == OS_LINUX && !links_glibc(o, extras);
 }
 
+/* Set the fields of in that say which files of the runtime a link takes. */
+void driver_link_runtime(const struct options *o, const struct extras *extras,
+                         struct link_inputs *in)
+{
+    in->runtime = o->runtime;
+    in->linker = o->linker;
+    in->cpu = o->cpu;
+    in->glibc = links_glibc(o, extras);
+    in->memory_checks = o->memory_checks;
+    in->lto = o->lto;
+}
+
 /* DESIGN: every link of a module takes its inputs from
    driver_link_inputs_of: a program and a library for C alike. The
    frameworks, the system libraries of raylib, the glibc mode and the
@@ -336,7 +346,7 @@ bool driver_link_inputs_of(const struct options *o, const struct extras *extras,
     memset(f, 0, sizeof *f);
     in->object = object;
     in->executable = executable;
-    in->runtime = o->runtime;
+    driver_link_runtime(o, extras, in);
     in->extra = o->objects;
     in->extra_count = o->object_count;
     in->framework_count = merge_names(o->frameworks, o->framework_count,
@@ -344,9 +354,6 @@ bool driver_link_inputs_of(const struct options *o, const struct extras *extras,
                                       &f->framework_names, &f->frameworks);
     in->frameworks = f->frameworks;
     in->raylib = extras->raylib;
-    in->glibc = links_glibc(o, extras);
-    in->memory_checks = o->memory_checks;
-    in->lto = o->lto;
     if (o->memory_checks && os == OS_MACOS) {
         struct text dir = {0};
         text_appendf(&dir, "%s/%s/", o->runtime, RUNTIME_LIB_DIR);
