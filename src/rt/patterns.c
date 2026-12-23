@@ -204,7 +204,7 @@ static int32_t advance(struct anti_matches *it, struct anti_match *out,
     out->from = it->at;
     out->options = it->options;
     /* A match starts at or after the place its search starts, since
-       `\K` in a lookaround is refused. The next search starts at its
+       the search gives no match for a `\K` that a lookaround reaches. The next search starts at its
        end. */
     it->at = out->end;
     it->options =

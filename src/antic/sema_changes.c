@@ -118,7 +118,7 @@ static bool visit_expr(void *data, const struct expr *e)
     return true;
 }
 
-/* `if let m = e { } else { }` as sema_if_let_none rewrites it, a block of a
+/* `if let m = e { } else { }` as if_let_none rewrites it, a block of a
    `let` and an `if`. The source gives the `else` no m, so a name in it
    means what it meant before the block. The test stands at the position of
    m, which no `if` of a source does. */
