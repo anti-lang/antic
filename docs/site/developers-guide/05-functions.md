@@ -1005,7 +1005,7 @@ The result of `??` is an argument where the whole is one, so `each(s, handler ??
 
 A parameter of function type may hold a closure. The function calls it, passes it on as an argument, or names it in an anonymous function that is itself an argument. Storing it, returning it, binding it to a local and taking `&` of it are refused.
 
-To store a function, take a pointer to a variable that holds it, `f: *fn(int)`, and copy the function out of it. The pointer never leads to a closure. `error.on_fatal` and `os.on_signal` have that form.
+To store a function, take a pointer to a variable that holds it, `f: *fn(int)`, and copy the function out of it. The pointer never leads to a closure. `error.on_fatal` and `lang.HandleKind.open` have that form.
 
 ```anti
 //! name: stored

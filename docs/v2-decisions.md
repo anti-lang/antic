@@ -441,8 +441,8 @@ each, until Eddie reviews them.
   holds a function is a type argument. Reason: the rule speaks of a function
   type, and each of the three is one with a mark.
 - `[provisional]` `F-7`: a function that stores a function takes a pointer to a
-  variable that holds it, `f: *fn()`, and copies it out. `error.on_fatal`,
-  `os.on_signal` and `lang.HandleKind.open` do. Reason: a parameter of
+  variable that holds it, `f: *fn()`, and copies it out. `error.on_fatal`
+  and `lang.HandleKind.open` do. Reason: a parameter of
   function type is never stored, and `F-8` lets a variable hold a named
   function alone.
   Another form is open: a struct by value, `on(Hook { run: named })`.
@@ -579,8 +579,9 @@ each, until Eddie reviews them.
   itself". Reason: the rule names `fail e;`, and the handler deletes the object
   at every other exit.
 - `[provisional]` `LIB-14`: the collections have no `delete_all` until step
-  L4, and the `own` mark stays on pointers and slices of today. Reason: the
-  value model needs neither.
+  L4. An `own` field of a `List`, `Map` or `Set` deletes its elements by `M-8`.
+  The elements of any other collection are deleted by the program, one by one.
+  Reason: the value model needs no `delete_all`.
 - `[provisional]` `W-1`, `S-14`: inside an `f"..."` a name keeps the type that a
   test around the literal gave it, as `if p != none { io.println(f"{*p}"); }`
   needs. Reason: the literal reads the variable where its frame stands, and the
@@ -820,9 +821,11 @@ each, until Eddie reviews them.
   the table of the runtime functions, row by row.
   An operator on two texts and `hash` call the runtime for the loop over the bytes. A
   struct with a text field and a `Regex` do so as well. A `switch` on a text calls
-  `anti.text.equal` once per arm. `alloc` calls `malloc` or `anti_rt_alloc_aligned`, and
+  `anti_rt_same_bytes` once for each text it compares. `alloc` calls `malloc` or
+  `anti_rt_alloc_aligned`, and
   `anti_rt_out_of_memory` ends the program where the memory runs out, by `M-5`. `delete`
   calls `free`, and so does the failure of a `construct` for the memory of its `alloc`.
+  `delete` of a `str` calls `anti_rt_delete_text`, which frees every text but `""`.
   The `T { }` or `T()` that makes a class calls the function that sets its defaults.
   The functions of `Format` that write a text, a number, a `bool` or a `char` belong to
   place 6, since those types meet `Text` built in. `anti_rt_backtrace_on` and
