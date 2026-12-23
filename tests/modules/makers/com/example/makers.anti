@@ -69,3 +69,64 @@ pub class Drawer<T>
 	pub root: thread.Locked<Root>,
 	pub other: thread.Locked<T>,
 }
+
+/// A class with a number that every module may make and inherit.
+pub class Sized
+{
+	pub n: int = 0,
+
+	pub fn construct(self, n: int)
+	{
+		self.n = n;
+	}
+}
+
+/// A `Sized` of 5, which this module alone makes.
+pub class Five inherits Sized
+{
+	fn construct(self)
+	{
+		self.super.construct(5);
+	}
+}
+
+/// A class below `Five` in its module, whose call reaches the private one.
+pub class Six inherits Five
+{
+	pub fn construct(self)
+	{
+		self.super.construct();
+		self.n += 1;
+	}
+}
+
+/// A class that every module may make and inherit.
+pub class Open
+{
+	pub n: int = 0,
+
+	pub fn construct(self)
+	{
+		self.n += 1;
+	}
+}
+
+/// A class below `Open` without a `construct` of its own.
+pub class Between inherits Open
+{
+}
+
+/// A class below `Open` that this module alone makes.
+pub class Shut inherits Open
+{
+	fn construct(self)
+	{
+		self.super.construct();
+		self.n += 5;
+	}
+}
+
+/// A class below `Shut` without a `construct` of its own.
+pub class Under inherits Shut
+{
+}

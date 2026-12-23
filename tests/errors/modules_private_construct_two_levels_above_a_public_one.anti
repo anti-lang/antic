@@ -1,0 +1,18 @@
+//! A class calls the `construct` of a base that has none, so the call is of the
+//! one above it, which is private to its module. The `pub` one of the class
+//! above both is not reached [C-4].
+
+import com.example.makers;
+
+class Leaf inherits makers.Under
+{
+	fn construct(self)
+	{
+		self.super.construct();
+	}
+}
+
+fn main() -> int
+{
+	return 0;
+}

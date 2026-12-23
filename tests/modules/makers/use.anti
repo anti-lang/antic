@@ -3,7 +3,9 @@
 //! of `Below` and of `Holder` run the private `construct` that their own module
 //! reaches [C-4]. So do the fields of `Vault` and `Drawer`, whose arguments
 //! that module wrote, wherever this module holds one. A class below `Root` with
-//! a `construct` of its own leaves the call out.
+//! a `construct` of its own leaves the call out. A call reaches a `pub` one
+//! through a class between that has none, and a `pub` one that calls a private
+//! one of its module.
 
 import anti.io;
 import anti.thread;
@@ -13,6 +15,24 @@ class Leaf inherits makers.Root
 {
 	pub fn construct(self)
 	{
+		self.n += 1;
+	}
+}
+
+class Low inherits makers.Between
+{
+	fn construct(self)
+	{
+		self.super.construct();
+		self.n += 10;
+	}
+}
+
+class Seven inherits makers.Six
+{
+	fn construct(self)
+	{
+		self.super.construct();
 		self.n += 1;
 	}
 }
@@ -52,6 +72,9 @@ fn main() -> int
 	io.println(f"cellar {value(&cellar.vault.root)} {cellar.below.n}");
 	io.println(f"many {many[1].n}");
 	delete(many);
+	let low = Low();
+	let seven = Seven();
+	io.println(f"between {low.n} seven {seven.n}");
 	delete(shape);
 	return 0;
 }

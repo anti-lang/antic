@@ -975,14 +975,20 @@ static void refuse_static_on_value(struct checker *c, struct pos pos,
 
 /* v.f(args) where the module declares no function f that takes the
    struct s of v first. A field of s that promotes f takes the call,
-   and otherwise it is refused. Returns false after reporting an error. */
+   and otherwise it is refused. Returns false after reporting an error.
+   DESIGN: a `construct` replaces none above it, so a class may keep one
+   private below a `pub` one. The call is of the private one, by `C-4` and
+   `C-10` of docs/v2-spec.md, and never goes past it to the one above. */
 static bool no_method_call(struct checker *c, struct expr *call,
                            struct type *s)
 {
     struct expr *field = call->as.call.callee;
     const struct item *hidden = sema_find_member(s, &field->as.field.name);
+    bool refused = hidden != NULL && !member_visible(c, s, hidden);
     const struct struct_field *through =
-        promoting_field(s, &field->as.field.name);
+        refused && sema_name_is(&hidden->name, "construct")
+            ? NULL
+            : promoting_field(s, &field->as.field.name);
 
     if (through != NULL) {
         promote_base(c, field, through);
@@ -990,7 +996,7 @@ static bool no_method_call(struct checker *c, struct expr *call,
         return !sema_is_error(field->as.field.base->type) &&
                method_call(c, call);
     }
-    if (hidden != NULL && !member_visible(c, s, hidden)) {
+    if (refused) {
         const struct type *owner = sema_declaring_class(hidden);
         sema_refuse_hidden(c, field->pos, &field->as.field.name,
                            owner != NULL ? owner : s);
