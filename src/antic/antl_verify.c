@@ -473,6 +473,13 @@ static bool format_shaped(const struct expr *e)
         if (p->value != NULL && (p->bound == NULL || p->value_call == NULL)) {
             return false;
         }
+        /* The name of the sink stands for the call that each copy makes,
+           for a value of a type parameter under `Text` alone. */
+        if (p->value != NULL && p->value_call->kind != EXPR_CALL &&
+            (!sema_format_open(p) || p->value_call->symbol == NULL ||
+             (p->bound->type->hooks & TYPE_PARAM_TEXT) == 0)) {
+            return false;
+        }
     }
     return e->as.format.text == NULL && writer == NULL;
 }

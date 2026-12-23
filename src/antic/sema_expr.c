@@ -1147,6 +1147,26 @@ const char *sema_format_name(const struct expr *e)
     return e->as.format.raw ? "`rf\"...\"`" : "`f\"...\"`";
 }
 
+/* The locals of one `{expr}` that the call which writes it names. */
+struct format_names {
+    struct symbol *out;
+    struct symbol *value;
+};
+
+/* The name of sym as a value that carries its type, so the checker looks
+   nothing up. */
+static struct expr *format_local(struct checker *c, struct pos pos,
+                                 struct symbol *sym)
+{
+    struct expr *e = sema_new_node(c, EXPR_NAME, pos);
+
+    e->as.name = sym->name;
+    e->symbol = sym;
+    e->type = sym->type;
+    e->prechecked = true;
+    return e;
+}
+
 static struct expr *format_word(struct checker *c, struct pos pos,
                                 const struct name *name)
 {
@@ -1234,6 +1254,16 @@ static bool format_object(struct checker *c, const struct type *t)
     return sym != NULL && types_implements(t, sym->type) != NULL;
 }
 
+bool sema_meets_text(struct checker *c, const struct type *t)
+{
+    if (t->kind == TYPE_PARAM) {
+        return (t->hooks & TYPE_PARAM_TEXT) != 0;
+    }
+    return types_is_numeric(t) || t->kind == TYPE_BOOL ||
+           t->kind == TYPE_CHAR || t->kind == TYPE_STR ||
+           t->kind == TYPE_ENUM || format_object(c, t);
+}
+
 /* The function name of `anti.lang.Format` that takes count arguments, the
    sink first, or NULL after an error at pos. */
 static struct symbol *format_function(struct checker *c, struct pos pos,
@@ -1276,8 +1306,8 @@ static struct expr *format_callee(struct checker *c, struct pos pos,
    private function, so the callee is a node of its own and no name to look
    up. */
 static struct expr *format_put(struct checker *c, struct pos pos,
-                               const char *name, struct expr **args,
-                               size_t count)
+                               struct symbol *out, const char *name,
+                               struct expr **args, size_t count)
 {
     struct symbol *fn = format_function(c, pos, name, count + 1);
     struct expr **all;
@@ -1288,7 +1318,7 @@ static struct expr *format_put(struct checker *c, struct pos pos,
         return NULL;
     }
     all = types_alloc_array(c->arena, count + 1, sizeof *all);
-    all[0] = format_word(c, pos, &hidden_out);
+    all[0] = format_local(c, pos, out);
     memcpy(all + 1, args, count * sizeof *args);
     call = format_call(c, format_callee(c, pos, fn), all, count + 1);
     for (i = 0; i <= count; i++) {
@@ -1338,16 +1368,29 @@ static struct expr *enum_names(struct checker *c, struct pos pos,
     return e;
 }
 
+/* DESIGN: `f"{x}"` with `x: T` needs `T: Text`, by `G-12` of
+   docs/v2-spec.md, and the type argument decides which call writes `x`. The
+   generic is checked once, so its tree holds the name `<out>` in the place
+   of that call, and each copy makes the call for its argument. No other
+   part has a name there. */
+bool sema_format_open(const struct format_part *part)
+{
+    return part->bound != NULL && part->bound->type != NULL &&
+           part->bound->type->kind == TYPE_PARAM && part->value_call != NULL &&
+           part->value_call->kind == EXPR_NAME;
+}
+
 /* The call that writes `<value>`, of type t, with the format specification
    of part, or NULL after an error. An integer goes out as an `int` or a
    `u64`, by its sign, and a float as an `f64` with the mark of an `f32`. */
 static struct expr *format_value_call(struct checker *c,
                                       const struct format_part *part,
-                                      struct type *t)
+                                      const struct format_names *names)
 {
+    struct type *t = names->value->type;
     const struct format_spec *spec = &part->spec;
     struct pos pos = part->value->pos;
-    struct expr *value = format_word(c, pos, &sema_hidden_value);
+    struct expr *value = format_local(c, pos, names->value);
     bool integer = types_is_integer(t);
     int64_t width = spec->width < 0 ? 0 : spec->width;
     struct expr *args[7];
@@ -1382,7 +1425,7 @@ static struct expr *format_value_call(struct checker *c,
         args[3] = format_number(c, pos, width);
         args[4] = format_side(c, pos, spec->align, SIDE_RIGHT);
         args[5] = format_truth(c, pos, spec->zero);
-        return format_put(c, pos, is_signed ? FORMAT_WHOLE : FORMAT_NATURAL,
+        return format_put(c, pos, names->out, is_signed ? FORMAT_WHOLE : FORMAT_NATURAL,
                           args, 6);
     }
     if (types_is_float(t)) {
@@ -1397,7 +1440,7 @@ static struct expr *format_value_call(struct checker *c,
         args[4] = format_number(c, pos, width);
         args[5] = format_side(c, pos, spec->align, SIDE_RIGHT);
         args[6] = format_truth(c, pos, spec->zero);
-        return format_put(c, pos, FORMAT_REAL, args, 7);
+        return format_put(c, pos, names->out, FORMAT_REAL, args, 7);
     }
     if (t->kind != TYPE_STR &&
         (spec->align != 0 || spec->zero || spec->width >= 0 ||
@@ -1409,25 +1452,28 @@ static struct expr *format_value_call(struct checker *c,
     args[0] = value;
     if (t->kind == TYPE_STR) {
         if (width == 0) {
-            return format_put(c, pos, FORMAT_TEXT, args, 1);
+            return format_put(c, pos, names->out, FORMAT_TEXT, args, 1);
         }
         args[1] = format_number(c, pos, width);
         args[2] = format_side(c, pos, spec->align, SIDE_LEFT);
-        return format_put(c, pos, FORMAT_FIELD, args, 3);
+        return format_put(c, pos, names->out, FORMAT_FIELD, args, 3);
     }
     if (t->kind == TYPE_BOOL || t->kind == TYPE_CHAR) {
-        return format_put(c, pos, t->kind == TYPE_BOOL ? FORMAT_TRUTH
+        return format_put(c, pos, names->out, t->kind == TYPE_BOOL ? FORMAT_TRUTH
                                                        : FORMAT_LETTER,
                           args, 1);
     }
     if (t->kind == TYPE_ENUM) {
         args[0] = format_cast(c, value, TYPE_NAME_INT);
         args[1] = enum_names(c, pos, t);
-        return format_put(c, pos, FORMAT_NAME, args, 2);
+        return format_put(c, pos, names->out, FORMAT_NAME, args, 2);
+    }
+    if (t->kind == TYPE_PARAM && sema_meets_text(c, t)) {
+        return format_local(c, pos, names->out);
     }
     if (format_object(c, t)) {
         struct expr *call;
-        args[0] = format_word(c, pos, &hidden_out);
+        args[0] = format_local(c, pos, names->out);
         call = format_call(c, format_field(c, value, ROOT_TO_TEXT), args, 1);
         return sema_is_error(sema_check_expr(c, call, NULL)) ? NULL : call;
     }
@@ -1435,10 +1481,22 @@ static struct expr *format_value_call(struct checker *c,
     return NULL;
 }
 
-/* Check the value of one `{expr}`, bind it to `<value>` in a scope of
-   its own, and check the call that writes it. */
-static bool check_format_value(struct checker *c, struct format_part *part)
+bool sema_format_close(struct checker *c, struct format_part *part)
 {
+    struct format_names names;
+
+    names.out = part->value_call->symbol;
+    names.value = part->bound;
+    part->value_call = format_value_call(c, part, &names);
+    return part->value_call != NULL;
+}
+
+/* Check the value of one `{expr}`, bind it to `<value>` in a scope of
+   its own, and check the call that writes it to out. */
+static bool check_format_value(struct checker *c, struct format_part *part,
+                               struct symbol *out)
+{
+    struct format_names names;
     struct type *t = sema_check_expr(c, part->value, NULL);
     struct scope scope;
 
@@ -1455,7 +1513,9 @@ static bool check_format_value(struct checker *c, struct format_part *part)
     if (t->kind == TYPE_CLASS) {
         sema_mark_address_given(part->value);
     }
-    part->value_call = format_value_call(c, part, t);
+    names.out = out;
+    names.value = part->bound;
+    part->value_call = format_value_call(c, part, &names);
     sema_leave_scope(c, &scope);
     return part->value_call != NULL;
 }
@@ -1463,6 +1523,7 @@ static bool check_format_value(struct checker *c, struct format_part *part)
 /* The parts of an `f"..."`, the body of its anonymous function. */
 static struct type *check_format_body(struct checker *c, struct expr *e)
 {
+    struct symbol *out = sema_lookup(c, &hidden_out);
     bool ok = true;
     size_t i;
 
@@ -1472,11 +1533,12 @@ static struct type *check_format_body(struct checker *c, struct expr *e)
             struct expr *text = sema_new_node(c, EXPR_STRING, part->pos);
             text->as.text = part->text;
             text->spelling = part->text;
-            part->text_call = format_put(c, part->pos, FORMAT_TEXT, &text, 1);
+            part->text_call = format_put(c, part->pos, out,
+                                         FORMAT_TEXT, &text, 1);
             ok = part->text_call != NULL && ok;
         }
         if (part->value != NULL) {
-            ok = check_format_value(c, part) && ok;
+            ok = check_format_value(c, part, out) && ok;
         }
     }
     return ok ? sema_builtin(c, TYPE_VOID) : sema_builtin(c, TYPE_ERROR);

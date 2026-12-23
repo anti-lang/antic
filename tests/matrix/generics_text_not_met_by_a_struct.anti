@@ -1,0 +1,24 @@
+//! A struct that does not implement `Text` does not meet the constraint `Text`,
+//! and the refusal stands at the use.
+
+// [G-2]
+// [G-4]
+
+import anti.io;
+
+struct Spot
+{
+	x: int,
+}
+
+fn show<T: Text>(x: T)
+{
+	io.println(f"{x}");
+}
+
+fn main() -> int
+{
+	show(3);
+	show(Spot { x: 1 });
+	return 0;
+}

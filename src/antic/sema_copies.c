@@ -1131,6 +1131,13 @@ static void xformat(struct clone *cl, struct expr *n, const struct expr *e)
         n->as.format.parts[i].bound = xsym(cl, p->bound);
         n->as.format.parts[i].text_call = xe(cl, p->text_call);
         n->as.format.parts[i].value_call = xe(cl, p->value_call);
+        if (cl->fresh && sema_format_open(p)) {
+            if (sema_format_close(cl->k->c, &n->as.format.parts[i])) {
+                redirect(cl, n->as.format.parts[i].value_call);
+            } else {
+                cl->k->failed = true;
+            }
+        }
     }
     n->as.format.closure = xe(cl, e->as.format.closure);
     n->as.format.text = xe(cl, e->as.format.text);

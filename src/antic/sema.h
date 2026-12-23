@@ -343,4 +343,8 @@ const struct item *sema_implementation(const struct type *t,
 void sema_interface(const struct module *module, const char *module_name,
                     struct arena *arena, struct interface *out);
 
+/* Whether part writes a value of a type parameter, so that each copy
+   makes the call that writes it. */
+bool sema_format_open(const struct format_part *part);
+
 #endif

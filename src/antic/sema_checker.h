@@ -465,6 +465,12 @@ bool sema_iterate(struct checker *c, struct expr *e, struct type *t,
                   struct iteration *it, struct type **element);
 extern const struct name sema_hidden_value;
 const char *sema_format_name(const struct expr *e);
+/* Whether a value of type t stands in the `{}` of an `f"..."`, by `W-5`
+   and `G-4` of docs/v2-spec.md. */
+bool sema_meets_text(struct checker *c, const struct type *t);
+/* Give the open part of a copy, whose value and names the copy has made,
+   the call that writes a value of its type. Returns false after an error. */
+bool sema_format_close(struct checker *c, struct format_part *part);
 struct type *sema_check_expr(struct checker *c, struct expr *e,
                              struct type *expected);
 bool sema_is_untyped(const struct expr *e);
@@ -850,11 +856,6 @@ struct type *sema_member_type(struct checker *c, struct type *fn,
                               const struct type *copy);
 struct type *sema_member_type_in(struct checker *c, struct type *fn,
                                  const struct item *owner, struct type *s);
-/* Whether t meets the constraints of the type parameter p, reporting
-   nothing. map holds the arguments of the use, or is NULL. */
-bool sema_meets_param(struct checker *c, struct type *t, const struct type *p,
-                      const struct generic_map *map);
-
 /* Whether t is a type parameter that `Float` constrains, an `f32` or an
    `f64` in every copy. */
 bool sema_float_param(const struct type *t);

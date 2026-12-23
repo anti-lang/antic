@@ -499,6 +499,7 @@ A constraint after `:` states what the generic needs from a type argument. The b
 | `iter`, `index` | `for x in c`, `c[i]` | a type with that hook |
 | an interface, `S: Shape` | the functions of the interface on an `S` | a pointer to a class or a struct that implements it |
 | `Float` | the arithmetic operators, `a < b`, `a == b` and `as` to the other width | `f32` and `f64` alone |
+| `Text` | `f"{x}"` | numbers, `bool`, `char`, `str`, enums, every `*C` of a class, and a struct that implements `Text` of `anti.lang` or a pointer to one |
 | `Default` | `alloc [n]T` | every type with a default value, which chapter 12 names |
 | `A + B` | what both give | a type that meets both |
 
@@ -735,7 +736,7 @@ b0:
 
 The three constraint forms therefore cost a direct call, an instruction, or a dispatch, and the form of the type argument decides which.
 
-Where it lives: `sema_meets_hook` and `sema_meets_param` of `src/antic/sema_generic.c` test a type against a constraint. The copy checks an operator again through `sema_check_expr`, as `docs/notes/generics.md` describes.
+Where it lives: `check_meets` of `src/antic/sema_generic.c` tests a type against each constraint. The copy checks an operator again through `sema_check_expr`, as `docs/notes/generics.md` describes.
 
 ### What it costs
 

@@ -1,0 +1,17 @@
+//! `Text` takes numbers, which have no function `to_text`, so a value of a type
+//! under it is written in an `f"..."` and gives no call. The interface named
+//! with its module is the same constraint.
+
+// [G-4]
+
+import anti.lang;
+
+fn write<T: lang.Text>(x: T, out: *lang.Sink)
+{
+	x.to_text(out);
+}
+
+fn main() -> int
+{
+	return 0;
+}

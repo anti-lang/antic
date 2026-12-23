@@ -1,0 +1,88 @@
+//! `f"{x}"` with an `x: T` under `Text`, in a generic function, struct and
+//! class of a library file. Each copy writes the value as its type does: every
+//! type of the table of `G-4`, and a struct and a class of this module.
+
+// [G-4]
+// [G-12]
+// done: W-1 generic
+
+import anti.io;
+import anti.lang;
+import matrix.generics_text_across_a_library_file_lib as far;
+
+enum Side
+{
+	Left,
+	Right,
+}
+
+struct Spot implements lang.Text
+{
+	n: int,
+
+	pub fn to_text(self, out: *lang.Sink)
+	{
+		far.put(out, f"spot {self.n}");
+	}
+}
+
+class Node
+{
+	n: int,
+
+	concrete fn to_text(self, out: *lang.Sink)
+	{
+		far.put(out, f"node {self.n}");
+	}
+}
+
+class Leaf inherits Node
+{
+	concrete fn to_text(self, out: *lang.Sink)
+	{
+		far.put(out, f"leaf {self.n}");
+	}
+}
+
+class Plain
+{
+}
+
+fn numbers()
+{
+	let byte_size: u8 = 200;
+	let half: f32 = 0.1;
+	let most: u64 = 18446744073709551615;
+	far.show("int", -3);
+	far.show("u8", byte_size);
+	far.show("u64", most);
+	far.show("f32", half);
+	far.show("f64", 1.0e300);
+}
+
+fn main() -> int
+{
+	numbers();
+	far.show("bool", true);
+	far.show("char", 'é');
+	far.show("str", "text");
+	far.show("enum", Side.Right);
+	let spot = alloc Spot { n: 4 };
+	far.show("struct", *spot);
+	far.show("*struct", spot);
+	let up: *Node = alloc Leaf { n: 5 };
+	far.show("*class", up);
+	let plain = alloc Plain { };
+	far.show("plain", plain);
+	far.both(1, "one");
+	far.show("pair", far.Pair { a: 1, b: 2 });
+	far.show("nested", far.Pair { a: far.Pair { a: 'a', b: 'b' }, b: far.Pair { a: 'c', b: 'd' } });
+	let cell = alloc far.Cell<str> { value: "held" };
+	cell.show();
+	far.show("cell", cell);
+	delete(cell);
+	delete(plain);
+	delete(up);
+	delete(spot);
+	return 0;
+}

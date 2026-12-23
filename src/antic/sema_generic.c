@@ -220,6 +220,10 @@ static void add_constraint(struct checker *c, struct type *p,
             p->hooks |= TYPE_PARAM_DEFAULT;
             return;
         }
+        if (sym == NULL && sema_name_is(&r->name, LANG_TEXT)) {
+            p->hooks |= TYPE_PARAM_TEXT;
+            return;
+        }
         if (sym == NULL || sym->kind != SYMBOL_STRUCT) {
             sema_error_at(c, r->pos, "`%.*s` is no hook of the operator "
                           "table, no interface and no constraint",
@@ -237,6 +241,10 @@ static void add_constraint(struct checker *c, struct type *p,
         sema_error_at(c, r->pos, "`%.*s` is no hook of the operator table, no "
                       "interface and no constraint",
                       (int)r->name.length, r->name.text);
+        return;
+    }
+    if (types_is_lang_text(t)) {
+        p->hooks |= TYPE_PARAM_TEXT;
         return;
     }
     /* A generic interface is named with its type arguments, and the
@@ -414,6 +422,9 @@ static const char float_part = 0;
 
 /* The part of a constraint that `Default` is, for the same. */
 static const char default_part = 0;
+
+/* The part of a constraint that `Text` is, for the same. */
+static const char text_part = 0;
 
 /* What `anti.thread` asks of the argument of its types, for the same. */
 static const char thread_part = 0;
@@ -714,6 +725,14 @@ static void check_meets(struct checker *c, struct type *t,
         }
         return;
     }
+    if ((p->hooks & TYPE_PARAM_TEXT) != 0 && !sema_meets_text(c, t)) {
+        if (!refused_before(c, t, &text_part, generic)) {
+            sema_error_at(c, pos, "`%s` has no `" LANG_TEXT "`, which `%.*s` "
+                          "needs for `%.*s`", sema_tn(t), (int)generic->length,
+                          generic->text, (int)p->name.length, p->name.text);
+        }
+        return;
+    }
     for (i = 0; i < HOOK_COUNT; i++) {
         if ((p->hooks & (1u << i)) != 0 && !meets_hook(c, t, hook_names[i])) {
             if (refused_before(c, t, hook_names[i], generic)) {
@@ -756,27 +775,6 @@ static void meets(struct checker *c, struct type *t, const struct type *p,
     }
     queue_check(&c->pending, &c->pending_count, &c->pending_capacity, t, p, of,
                 generic, pos, map);
-}
-
-bool sema_meets_param(struct checker *c, struct type *t, const struct type *p,
-                      const struct generic_map *map)
-{
-    size_t i;
-
-    if (!meets_float(t, p)) {
-        return false;
-    }
-    for (i = 0; i < HOOK_COUNT; i++) {
-        if ((p->hooks & (1u << i)) != 0 && !meets_hook(c, t, hook_names[i])) {
-            return false;
-        }
-    }
-    for (i = 0; i < p->iface_count; i++) {
-        if (!meets_iface(t, constraint_iface(c, p, i, map))) {
-            return false;
-        }
-    }
-    return true;
 }
 
 void sema_run_pending(struct checker *c)

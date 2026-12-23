@@ -27,10 +27,7 @@ C-19
 # Errors
 
 # Generics and constraints
-G-2
-G-4
 G-10
-G-12
 
 # Modules, library files and C
 P-2

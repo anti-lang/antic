@@ -1,0 +1,1 @@
+generics_text_with_a_format_specification.anti:10:15: error: a format specification stands on a number or a `str`, and this is a `T`

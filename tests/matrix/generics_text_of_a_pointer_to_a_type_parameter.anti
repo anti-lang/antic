@@ -1,0 +1,16 @@
+//! `T: Text` says nothing of a `*T`, since the pointer of an `int` does not
+//! meet `Text`.
+
+// [G-12]
+
+import anti.io;
+
+fn show<T: Text>(x: *T)
+{
+	io.println(f"{x}");
+}
+
+fn main() -> int
+{
+	return 0;
+}

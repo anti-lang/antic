@@ -442,8 +442,16 @@ struct type *types_object(struct types *types);
 #define LANG_DEFAULT "Default"
 #define TYPE_PARAM_DEFAULT_BIT 13
 #define TYPE_PARAM_DEFAULT (1u << TYPE_PARAM_DEFAULT_BIT)
+/* DESIGN: `Text` as a constraint takes every type that stands in the `{}`
+   of an `f"..."`, by `G-4` of docs/v2-spec.md, a number and a `str` among
+   them, which implement no interface. So it is a bit of the parameter as
+   `Default` is, whether a constraint names it bare or as the interface
+   `anti.lang.Text`, and it gives `f"{x}"` and no call of `to_text`. */
+#define TYPE_PARAM_TEXT_BIT 14
+#define TYPE_PARAM_TEXT (1u << TYPE_PARAM_TEXT_BIT)
 /* The bits of the hooks of a TYPE_PARAM that stand for no hook. */
-#define TYPE_PARAM_CLOSED (TYPE_PARAM_FLOAT | TYPE_PARAM_DEFAULT)
+#define TYPE_PARAM_CLOSED                                                      \
+    (TYPE_PARAM_FLOAT | TYPE_PARAM_DEFAULT | TYPE_PARAM_TEXT)
 /* DESIGN: `ByteRegex` is the built-in struct of a pattern of bytes, in
    the form of `Regex`, which searches a `[]byte`. A pattern literal takes
    its mode from where it stands, so it is a `ByteRegex` where one is
@@ -537,6 +545,9 @@ bool types_is_lang_cache(const struct type *owner,
                          const struct struct_field *f);
 /* Whether t is the struct `anti.lang.Format`, the type of an `f"..."`. */
 bool types_is_format(const struct type *t);
+
+/* Whether t is the interface `Text` of anti.lang. */
+bool types_is_lang_text(const struct type *t);
 /* Whether t is the class `anti.lang.Error` itself. */
 bool types_is_lang_error(const struct type *t);
 

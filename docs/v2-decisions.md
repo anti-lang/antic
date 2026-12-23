@@ -370,6 +370,16 @@ each, until Eddie reviews them.
   alone.
 - `[provisional]` `C-13`: `*i` and `i[n]` are refused on an interface
   pointer. No value has an interface as its type.
+- `[provisional]` `G-2`, `G-4`: `T: lang.Text` is the constraint `Text` and no
+  interface, so `x.to_text(out)` on `x: T` is refused under both spellings. Reason: the
+  row `Text` of `G-4` takes numbers, which have no such function. One name with two
+  meanings would turn on an import.
+- `[provisional]` `G-12`: `f"{x:5}"` with `x: T` is refused, under `Float + Text` as
+  well. Reason: a specification fits a number or a `str`, and the argument of `T: Text` may be a
+  `bool`, which takes none.
+- `[provisional]` `G-9`: a function literal that leaves the type of a parameter out is
+  read after every other argument, since it takes that type from them. Reason: the rule
+  names no order, and such a literal before the argument was refused.
 - `[provisional]` `G-5`: a call of a constraint function on a `T` that is a class
   pointer goes through the table of the class, and every other one calls the function
   itself. The rule asks for no table, and that of the interface is gone. A direct call

@@ -76,7 +76,6 @@ P-8 header
 K-1 json
 
 # Format values, Sink, Text
-W-1 generic
 
 # JSON save and load
 J-1 libfile

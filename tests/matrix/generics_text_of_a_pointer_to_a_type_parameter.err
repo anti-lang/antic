@@ -1,0 +1,1 @@
+generics_text_of_a_pointer_to_a_type_parameter.anti:10:16: error: `*T` does not meet `Text`

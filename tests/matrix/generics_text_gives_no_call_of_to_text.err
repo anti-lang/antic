@@ -1,0 +1,1 @@
+generics_text_gives_no_call_of_to_text.anti:11:2: error: `T` has no function `to_text`, since no interface of its constraints declares one

@@ -1,0 +1,17 @@
+//! A type under `Text` may be a `bool`, so its value takes no format
+//! specification.
+
+// [G-12]
+
+import anti.io;
+
+fn show<T: Text>(x: T)
+{
+	io.println(f"{x:5}");
+}
+
+fn main() -> int
+{
+	show(3);
+	return 0;
+}

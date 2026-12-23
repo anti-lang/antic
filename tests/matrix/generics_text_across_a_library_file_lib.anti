@@ -1,0 +1,51 @@
+//! The library of `generics_text_across_a_library_file.anti`: a generic
+//! function, a generic struct and a generic class that write a `T: Text`.
+
+import anti.io;
+import anti.lang;
+
+/// Write `x` between marks.
+pub fn show<T: Text>(name: str, x: T)
+{
+	io.println(f"{name}: <{x}>");
+}
+
+/// Write two values, the first twice, through another generic.
+pub fn both<T: Text, U: lang.Text + eq>(x: T, y: U)
+{
+	show("both", x);
+	io.println(f"{x} {y}{x} {y == y}");
+}
+
+pub struct Pair<T: Text> implements lang.Text
+{
+	a: T,
+	b: T,
+
+	pub fn to_text(self, out: *lang.Sink)
+	{
+		put(out, f"({self.a}, {self.b})");
+	}
+}
+
+pub class Cell<T: Text>
+{
+	pub value: T,
+
+	pub fn show(self)
+	{
+		let write = fn() { io.println(f"cell of {self.value}"); };
+		write();
+	}
+
+	concrete fn to_text(self, out: *lang.Sink)
+	{
+		put(out, f"[{self.value}]");
+	}
+}
+
+/// Write `f` into `out`.
+pub fn put(out: *lang.Sink, f: lang.Format)
+{
+	f.write(out);
+}

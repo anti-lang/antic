@@ -1,0 +1,1 @@
+generics_text_not_met_by_a_struct.anti:22:2: error: `Spot` has no `Text`, which `show` needs for `T`

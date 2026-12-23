@@ -7830,12 +7830,29 @@ static void format_without_bound(struct damaged *s)
     format_parts(s)->as.format.parts[0].bound = NULL;
 }
 
+/* The name `<out>` in the place of the call, which stands there for a value
+   of a type parameter under `Text` alone. */
+static void format_open_on_a_number(struct damaged *s)
+{
+    struct format_part *part = &format_parts(s)->as.format.parts[0];
+
+    part->value_call = part->value_call->as.call.args[0];
+}
+
+static void format_open_without_text(struct damaged *s)
+{
+    format_open_on_a_number(s);
+    format_parts(s)->as.format.parts[0].bound->type =
+        tree_of(s)->type_params[0].type;
+}
+
 static void damaged_enums(void)
 {
     void (*const damages[])(struct damaged *) = {
         expr_past_kinds, stmt_past_kinds, handler_past_kinds,
         format_without_closure, format_with_text, format_without_call,
-        format_without_bound};
+        format_without_bound,   format_open_on_a_number,
+        format_open_without_text};
     size_t i;
 
     tree_file(token_past_kinds, false);

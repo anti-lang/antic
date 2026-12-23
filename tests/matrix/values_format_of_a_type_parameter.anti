@@ -1,4 +1,4 @@
-//! A value of a type parameter without `Text` in an `f"..."`.
+//! A value of a type parameter without `Text` in an `f"..."`. [G-12]
 
 import anti.lang;
 
