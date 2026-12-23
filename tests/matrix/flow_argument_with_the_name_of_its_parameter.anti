@@ -1,0 +1,21 @@
+//! A call gives its arguments in order and names none of them. [F-2]
+
+fn area(width: int = 1, height: int = 2) -> int
+{
+	return width * height;
+}
+
+fn by_colon() -> int
+{
+	return area(height: 3);
+}
+
+fn by_equals() -> int
+{
+	return area(height = 3);
+}
+
+fn main() -> int
+{
+	return by_colon() + by_equals();
+}

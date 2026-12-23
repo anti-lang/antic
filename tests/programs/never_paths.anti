@@ -2,6 +2,7 @@
 //! `half` returns a value on one path and calls `stop` on the other. `read`
 //! narrows its pointer after a block that calls `stop`. The last call of `half`
 //! ends the program with the status 3, and what `stop` printed comes first.
+//! [F-3]
 
 import anti.c;
 

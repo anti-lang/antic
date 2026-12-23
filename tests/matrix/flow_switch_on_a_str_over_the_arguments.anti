@@ -1,6 +1,6 @@
 //! A command line parsed as a programmer from C does: a `while` over the
 //! arguments after the name of the program, a `switch` on each `str`, and an
-//! arm that reads the next argument.
+//! arm that reads the next argument. [F-4]
 
 import anti.io;
 import anti.lang;

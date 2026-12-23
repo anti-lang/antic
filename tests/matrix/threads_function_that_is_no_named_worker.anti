@@ -1,0 +1,26 @@
+//! A `worker fn` value is a function declared with `worker fn`. A function
+//! literal is none, as an argument and in a field, and neither is an ordinary
+//! function. [F-9]
+
+struct Step
+{
+	run: worker fn(int) -> int,
+}
+
+fn plain(n: int) -> int
+{
+	return n;
+}
+
+fn call(run: worker fn(int) -> int) -> int
+{
+	return run(1);
+}
+
+fn main() -> int
+{
+	let of_literal = Step { run: fn(n: int) -> int { return n; } };
+	let of_plain = Step { run: plain };
+	return call(fn(n: int) -> int { return n; }) + of_literal.run(1) +
+		of_plain.run(1);
+}

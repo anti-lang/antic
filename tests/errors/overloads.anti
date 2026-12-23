@@ -1,7 +1,7 @@
 //! C-20: The refusals of functions that share a name. A struct gives each hook
 //! once, ordinary functions keep one function per name, and an `operator fn` is
 //! reached through its operator or as a method, so a bare call of its name
-//! finds nothing.
+//! finds nothing. [F-1]
 
 struct Point
 {

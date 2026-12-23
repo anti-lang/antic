@@ -1,0 +1,1 @@
+flow_default_left_out_through_a_function_value.anti:12:19: error: the call takes 2 arguments, found 1

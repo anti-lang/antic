@@ -1021,7 +1021,7 @@ if(ANTIC_EMULATED_TARGET)
     endif()
 endif()
 
-# The environment variable that tests/programs/args.anti looks for.
+# The environment variable that tests/programs/args.anti looks for. [F-4]
 set_tests_properties(program_args PROPERTIES
     ENVIRONMENT "ANTI_TEST_GREETING=héllo")
 

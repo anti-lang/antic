@@ -1,5 +1,5 @@
 //! A `worker fn` is a function value: in a local, in a field, as an argument of
-//! an ordinary function and as a plain `fn`, which it converts to.
+//! an ordinary function and as a plain `fn`, which it converts to. [F-9]
 
 import anti.c;
 import anti.thread;

@@ -1,0 +1,2 @@
+flow_return_against_the_result_of_its_function.anti:9:9: error: `nothing` returns no value
+flow_return_against_the_result_of_its_function.anti:15:3: error: `return` needs a value of type `int`

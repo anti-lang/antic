@@ -1,3 +1,6 @@
+//! The refusals of default values and of the calls that leave arguments out.
+//! [F-2]
+
 import anti.c;
 
 extern fn printf(format: ?*byte, ...) -> c.int;

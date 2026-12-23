@@ -1,5 +1,5 @@
 //! The result `never`. A function that returns it reaches no end and holds no
-//! `return`, cannot fail, and no variable has the type.
+//! `return`, cannot fail, and no variable has the type. [F-3]
 
 import anti.c;
 
