@@ -1,4 +1,4 @@
-//! A class names its one base after one `inherits`.
+//! A class names its one base after one `inherits`. [C-1]
 
 class B
 {

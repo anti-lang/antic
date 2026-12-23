@@ -1,6 +1,6 @@
 //! `self.super.describe()` in a chain of three classes: each level adds its
 //! part to the text of the level above, and a call through a pointer to the
-//! base reaches the deepest body.
+//! base reaches the deepest body. [C-8]
 
 import anti.io;
 import anti.lang;

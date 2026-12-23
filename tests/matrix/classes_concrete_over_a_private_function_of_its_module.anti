@@ -1,0 +1,35 @@
+//! Every function with `self` stands in the table of its class, a private one
+//! as well. A class of the same module replaces it with `concrete fn`, which
+//! stays private, and a call of the base reaches the replacement.
+
+import anti.io;
+
+class Report
+{
+	fn footer(self) -> str
+	{
+		return "end";
+	}
+
+	pub fn render(self) -> str
+	{
+		return self.footer();
+	}
+}
+
+class Weekly inherits Report
+{
+	concrete fn footer(self) -> str
+	{
+		return "signed";
+	}
+}
+
+fn main() -> int
+{
+	let plain = Report { };
+	let weekly = Weekly { };
+	let base: *Report = &weekly;
+	io.println(f"{plain.render()} {weekly.render()} {base.render()}");
+	return 0;
+}

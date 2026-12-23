@@ -1,7 +1,7 @@
 //! Which function each table of a class holds. One function of a class fills
 //! the entry of its name in the table of every interface and of its base, the
 //! nearest function of a chain wins, and a class that names no interface keeps
-//! those of its base.
+//! those of its base. [C-1]
 
 import anti.c;
 
