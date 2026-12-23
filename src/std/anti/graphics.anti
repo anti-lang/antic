@@ -1193,11 +1193,18 @@ pub struct Canvas
 
 	/// Fill the circle of `radius` about `at`, as `DrawCircleV`, with the
 	/// segments raylib gives the circle in pixels.
+	///
+	/// A `radius` of 0.0 or less draws nothing, here and in the round shapes
+	/// below.
 	pub fn circle(self, at: Vec2, radius: f32, color: Color)
 	{
 		if let w = self.on("Canvas.circle", Shape.Circle, at, xy(radius, radius), color) {
-			rl.DrawCircleSector(vector(at), radius, 0.0, 360.0,
-				w.segments(&self.frame, radius), raw(color));
+			// DESIGN: raylib draws a circle without a radius with the radius
+			// 0.1, which is a tenth of a pixel to it and a tenth of the square here.
+			if radius > 0.0 {
+				rl.DrawCircleSector(vector(at), radius, 0.0, 360.0,
+					w.segments(&self.frame, radius), raw(color));
+			}
 			rl.rlPopMatrix();
 		}
 	}
@@ -1208,7 +1215,11 @@ pub struct Canvas
 	{
 		if self.on("Canvas.circle_gradient", Shape.CircleGradient, at, xy(radius, radius),
 			inner) != none {
-			rl.DrawCircleGradient(vector(at), radius, raw(inner), raw(outer));
+			// raylib draws one of a negative radius as if it were positive, and
+			// the lines, the ellipse and the polygon below as well.
+			if radius > 0.0 {
+				rl.DrawCircleGradient(vector(at), radius, raw(inner), raw(outer));
+			}
 			rl.rlPopMatrix();
 		}
 	}
@@ -1223,8 +1234,10 @@ pub struct Canvas
 			// the centre to the edge as well, T920 of
 			// docs/audit/tests-findings.md, and `DrawCircleLinesV` has 36
 			// sides at every size.
-			rl.DrawPolyLines(vector(at), w.segments(&self.frame, radius), radius, 0.0,
-				raw(color));
+			if radius > 0.0 {
+				rl.DrawPolyLines(vector(at), w.segments(&self.frame, radius), radius, 0.0,
+					raw(color));
+			}
 			rl.rlPopMatrix();
 		}
 	}
@@ -1233,7 +1246,9 @@ pub struct Canvas
 	pub fn ellipse(self, at: Vec2, rx: f32, ry: f32, color: Color)
 	{
 		if self.on("Canvas.ellipse", Shape.Ellipse, at, xy(rx, ry), color) != none {
-			rl.DrawEllipseV(vector(at), rx, ry, raw(color));
+			if rx > 0.0 && ry > 0.0 {
+				rl.DrawEllipseV(vector(at), rx, ry, raw(color));
+			}
 			rl.rlPopMatrix();
 		}
 	}
@@ -1272,7 +1287,9 @@ pub struct Canvas
 	pub fn poly(self, at: Vec2, sides: int, radius: f32, degrees: f32, color: Color)
 	{
 		if self.on("Canvas.poly", Shape.Poly, at, xy(radius, radius), color) != none {
-			rl.DrawPoly(vector(at), sides as c.int, radius, degrees, raw(color));
+			if radius > 0.0 {
+				rl.DrawPoly(vector(at), sides as c.int, radius, degrees, raw(color));
+			}
 			rl.rlPopMatrix();
 		}
 	}

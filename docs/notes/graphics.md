@@ -177,8 +177,11 @@ corners take. A circle has the sides that raylib gives its radius in pixels.
 raylib keeps the vertices of the shapes in a buffer until the frame ends or the
 buffer is full, and `ClearBackground` clears at once. `clear` therefore calls
 `rlDrawRenderBatchActive` first, so that the colour covers what the program drew
-before it. That shows on a window alone, so the test
-`std_graphics_clear_covers_the_shapes` reads the calls from the LLVM IR.
+before it. `DrawCircleSector` gives a radius of 0.0 or less the radius 0.1, and
+the other round shapes draw a negative radius as a positive one. The module draws
+none of them for such a radius. Both show on a window alone, so the tests
+`std_graphics_clear_covers_the_shapes` and `std_graphics_no_radius_draws_no_<shape>`
+read the calls from the LLVM IR.
 
 ## Transforms
 

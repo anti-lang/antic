@@ -1267,3 +1267,8 @@ each, until Eddie reviews them.
   each character is half as wide as the text is high, in every font. Reason: a
   recorder reads no font, as it reads no image and takes each for a square. A fixed
   width gives a test one number that it can compute.
+- `[provisional]` `LIB-22`: the radius of 0.0 or less draws nothing for `circle`,
+  `circle_gradient`, `circle_lines`, `ellipse` and `poly`, and the recorder holds the
+  call. Reason: raylib gives the circle alone the radius 0.1 there, and draws the
+  others of a negative radius as if it were positive. One rule covers the five, and
+  the record holds the calls, as it does for a rectangle without a width.

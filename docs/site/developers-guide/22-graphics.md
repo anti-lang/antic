@@ -439,10 +439,9 @@ The choice: a rectangle is the cheapest shape and an image costs as much. A draw
 ### Pitfalls
 
 - The order of the calls is the order of the layers. Draw the background first and the score last.
-- A `circle` of the radius 0.0 or less is drawn with the radius 0.1, so leave the call out when a circle has shrunk to nothing.
 - `circle_lines` has no thickness. A ring of a given width is a large circle with a smaller one of the background in it.
 - `f.rect(Rect { x: 0.0, y: 0.0, width: 1.0, height: 1.0 }, color)` leaves the sides of a wide window as they were. `clear(color)` or `rect(f.bounds, color)` fills all of it.
-- A `line` of the thickness 0.0 draws nothing. The thinnest one is `f.pixel` thick.
+- A `line` of the thickness 0.0 draws nothing, and neither does a round shape of the radius 0.0 or less. The thinnest one is `f.pixel` thick.
 
 ## Movement with a fixed step
 

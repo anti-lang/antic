@@ -1116,12 +1116,25 @@ add_expect_test(std_graphics_calls_of_raylib STATUS 0
     PATTERN "Window\\.set_target_fps[^}]*call void [^@]*@SetTargetFPS.*Window\\.toggle_borderless[^}]*call void [^@]*@ToggleBorderlessWindowed"
     COMMAND "$<TARGET_FILE:antic>" --runtime "${ANTIC_RUNTIME_DIR}" --dump-llvm
             "${CMAKE_CURRENT_SOURCE_DIR}/std/graphics_allocations.anti")
-# [LIB-22]: what `clear` covers shows on a window alone, so this reads the LLVM
-# IR as well. `clear` draws the shapes that wait before it fills the window.
+# [LIB-22]: what `clear` and the round shapes hand to raylib shows on a window
+# alone, so these read the LLVM IR as well. `clear` draws the shapes that wait
+# before it fills the window, and each round shape draws behind a compare of its
+# radius with zero.
 add_expect_test(std_graphics_clear_covers_the_shapes STATUS 0
     PATTERN "Canvas\\.clear\\([^}]*call void [^@]*@rlDrawRenderBatchActive\\([^}]*call void [^@]*@ClearBackground\\("
     COMMAND "$<TARGET_FILE:antic>" --runtime "${ANTIC_RUNTIME_DIR}" --dump-llvm
             "${CMAKE_CURRENT_SOURCE_DIR}/std/graphics_allocations.anti")
+foreach(shape circle|DrawCircleSector circle_gradient|DrawCircleGradient
+        circle_lines|DrawPolyLines ellipse|DrawEllipseV poly|DrawPoly)
+    string(REPLACE "|" ";" shape "${shape}")
+    list(GET shape 0 name)
+    list(GET shape 1 call)
+    add_expect_test(std_graphics_no_radius_draws_no_${name} STATUS 0
+        PATTERN "Canvas\\.${name}\\([^}]*fcmp ogt float %v[0-9]+, 0[^}]*br i1 [^}]*call void [^@]*@${call}\\("
+        COMMAND "$<TARGET_FILE:antic>" --runtime "${ANTIC_RUNTIME_DIR}"
+                --dump-llvm
+                "${CMAKE_CURRENT_SOURCE_DIR}/std/graphics_allocations.anti")
+endforeach()
 
 # [LIB-1]: anti.lang is the root of the standard library and imports nothing,
 # so the front end takes a copy of it where no other module stands.
