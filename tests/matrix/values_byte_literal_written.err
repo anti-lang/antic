@@ -1,0 +1,6 @@
+values_byte_literal_written.anti:8:2: error: the bytes of a literal are read-only, take memory with `alloc`
+values_byte_literal_written.anti:9:2: error: the bytes of a literal are read-only, take memory with `alloc`
+values_byte_literal_written.anti:16:2: error: the bytes of a literal are read-only, take memory with `alloc`
+values_byte_literal_written.anti:21:2: error: the bytes of a literal are read-only, take memory with `alloc`
+values_byte_literal_written.anti:27:2: error: the bytes of a literal are read-only, take memory with `alloc`
+values_byte_literal_written.anti:29:3: error: the bytes of a literal are read-only, take memory with `alloc`

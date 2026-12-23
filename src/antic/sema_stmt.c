@@ -569,6 +569,23 @@ static bool refuse_compound(struct checker *c, struct pos pos,
     return true;
 }
 
+/* Refuse the write to target where it is a byte of a `b"..."`, a `br"..."` or
+   an `x"..."`, which stand in constant memory by `L-9` of docs/v2-spec.md. An
+   element of a `str` is no place at all. */
+static bool refuse_literal_byte(struct checker *c, const struct expr *target)
+{
+    const struct expr *literal =
+        target->kind == EXPR_INDEX ? sema_literal_of(target->as.index.base)
+                                   : NULL;
+
+    if (literal == NULL || literal->kind != EXPR_BYTES) {
+        return false;
+    }
+    sema_error_at(c, target->pos, "the bytes of a literal are read-only, take "
+                  "memory with `alloc`");
+    return true;
+}
+
 static void check_assign(struct checker *c, struct stmt *s)
 {
     struct expr *target = s->as.assign.target;
@@ -606,6 +623,10 @@ static void check_assign(struct checker *c, struct stmt *s)
         (target->kind == EXPR_INDEX &&
          target->as.index.base->type->kind == TYPE_STR)) {
         sema_error_at(c, target->pos, "cannot assign to this expression");
+        return;
+    }
+    if (refuse_literal_byte(c, target)) {
+        sema_check_expr(c, s->as.assign.value, t);
         return;
     }
     /* A value beside a compound that does not apply is checked on its

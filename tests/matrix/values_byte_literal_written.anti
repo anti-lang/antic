@@ -1,0 +1,32 @@
+//! A write to a byte of a `b"..."`, a `br"..."` or an `x"..."`, which stand in
+//! constant memory. The literal is written in the place, or a local holds it
+//! and never changes. [L-9]
+
+fn compound()
+{
+	let b = br"abc";
+	b[0] += 1;
+	b[1] ^= 32;
+}
+
+fn through_another_name()
+{
+	let first = x"00 AB";
+	let second = first;
+	second[1] = 0;
+}
+
+fn in_place()
+{
+	b"abc"[0] = 88;
+}
+
+fn main() -> int
+{
+	let b = b"abc";
+	b[0] = 88;
+	for i in 0..b.len {
+		b[i] = 0;
+	}
+	return b.len;
+}

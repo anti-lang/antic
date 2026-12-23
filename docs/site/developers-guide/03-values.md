@@ -1397,7 +1397,7 @@ io.println(fr"{n}");
 
 The escapes are `\n \r \t \\ \" \' \0`, `\xHH` and `\u{H}` with one to six hex digits. In a `str` and a `char`, `\xHH` stops at `\x7F` and `\0` is refused, so a `str` literal is always valid UTF-8 without a NUL inside. A byte string takes both.
 
-The bytes of `b"..."`, `br"..."` and `x"..."` stand in constant memory, as those of a text do. A `[]byte` can be written through, and the compiler does not see where one came from. A write into the bytes of a literal ends a dev build with a bad access. In a release build its effect is not defined. A program that changes the bytes copies them first.
+The bytes of `b"..."`, `br"..."` and `x"..."` stand in constant memory, as those of a text do. The compiler refuses a write to them, `b[0] = 88`, where it sees the literal. It does not follow a literal through a parameter. A write there ends a dev build with a bad access, and in a release build its effect is not defined. A program that changes the bytes copies them first.
 
 An `f"..."` writes the value of each `{expr}` into the text, and `{{` and `}}` write a brace. A value is one of these:
 

@@ -809,7 +809,7 @@ For a Java programmer:
 
 For a C programmer:
 
-- A `[]byte` from a literal is no buffer. `let b = b"abc"; b[0] = 88;` compiles, and the bytes stand in constant memory. A dev build stops there with a bad access. A release build promises nothing, and the write may be lost without a message. Take memory with `alloc` for bytes that change.
+- A `[]byte` from a literal is no buffer. Its bytes stand in constant memory, so the compiler refuses `let b = b"abc"; b[0] = 88;`. Take memory with `alloc` for bytes that change. The compiler does not follow a literal into another function. A write there stops a dev build with a bad access, and a release build may lose it without a message.
 - An array does not decay. A function that takes `[4]int` receives 32 bytes by value.
 - A view as `*byte` may read anything, as `char *` may. A view as `*u32` of memory that holds an `f32` is safe where it stands and wrong once passed on.
 - The length of a slice is trusted. `[]T { ptr: p, len: n }` with a wrong `n` passes every check that reads `len`.

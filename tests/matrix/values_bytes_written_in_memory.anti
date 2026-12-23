@@ -1,0 +1,44 @@
+//! The writes beside the refusal of one to a byte literal. Memory of `alloc`
+//! and an array take the bytes, a local that also holds such memory is no
+//! literal, and a literal is read as any other `[]byte`. [L-9]
+
+import anti.io;
+
+fn copied()
+{
+	let from = b"abc";
+	let b = alloc [from.len]byte;
+	defer delete(b);
+	for i in 0..from.len {
+		b[i] = from[i];
+	}
+	b[0] = 88;
+	b[1] += 1;
+	io.println(f"copied {b[0]} {b[1]} {b[2]}");
+}
+
+fn in_an_array()
+{
+	let room = [0 as byte; 4];
+	let b = room[0..room.len];
+	b[0] = b"abc"[1];
+	io.println(f"array {room[0]}");
+}
+
+fn changed()
+{
+	let room = alloc [2]byte;
+	defer delete(room);
+	let b = b"abc";
+	b = room;
+	b[0] = 7;
+	io.println(f"changed {room[0]}");
+}
+
+fn main() -> int
+{
+	copied();
+	in_an_array();
+	changed();
+	return 0;
+}

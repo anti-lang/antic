@@ -78,7 +78,10 @@ escapes of a string.
 `rf` raw format, `x` hex bytes and `re` pattern. `#"..."#` delimiters stand
 on every form but `x"..."`. `fr"` is refused: "`fr\"` is not a prefix,
 write `rf\"`". `b"..."`, `br"..."` and `x"00 AB"` have the type `[]byte` and
-point at constant memory.
+point at constant memory. An assignment to an element of one, a compound one
+included, is refused where the literal stands in the place or in a local that
+holds it and never changes: "the bytes of a literal are read-only, take
+memory with `alloc`".
 
 `L-10`. The 41 reserved words:
 

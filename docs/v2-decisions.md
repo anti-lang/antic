@@ -221,6 +221,10 @@ When it is empty v == 5 will be false. 6. yes
 Decisions a step of v2 took where `docs/v2-spec.md` is silent, one line
 each, until Eddie reviews them.
 
+- `[provisional]` `L-9`: antic sees a byte literal in an assignment as `delete`
+  sees a literal. A write through a slice of the literal, `b[1..2][0] = 88`,
+  through a parameter or through `&b[0]` is not seen. Reason: the measure of
+  `M-6` and `M-10`, and no value is followed further.
 - `[provisional]` `M-10`: antic sees a literal in an `own` place as `delete` sees
   one: written there, or in a local that its `let` gave a literal and that never
   changes. A constant of a module is not seen, as `delete` does not see it. The
