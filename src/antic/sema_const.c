@@ -323,6 +323,7 @@ static bool reports_undefined(struct checker *c, const struct expr *e,
 {
     struct text x = {0};
     struct text y = {0};
+    struct const_value wide;
     char spelling[OP_TEXT];
     bool found = false;
 
@@ -332,7 +333,14 @@ static bool reports_undefined(struct checker *c, const struct expr *e,
         if (types_is_integer(result) &&
             (a->kind == CONST_FLOAT ? !float_fits(a->as.floating, result)
              : a->kind == CONST_INT && !integer_fits(a, result))) {
-            operand_text(&x, e->as.cast.operand, a);
+            /* DESIGN: a float stands as an f64, as in the message of the
+               check at run time. The shortest digits of an f32 can name a
+               value that fits: 2^31 gives 2147483600. */
+            wide = *a;
+            if (wide.kind == CONST_FLOAT) {
+                wide.type = sema_builtin(c, TYPE_F64);
+            }
+            operand_text(&x, e->as.cast.operand, &wide);
             sema_error_at(c, e->pos, "`%s as %s` does not fit `%s`",
                           text_cstr(&x), sema_tn(result), sema_tn(result));
             found = true;
