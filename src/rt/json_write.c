@@ -467,9 +467,11 @@ static void put_value(struct anti_json_writer *w, const void *at,
     anti_rt_writer_nothing(w);
 }
 
-void anti_rt_writer_value(struct anti_json_writer *w, const void *at,
-                        const struct anti_shape *shape)
+void anti_rt_writer_value(struct anti_json_writer *w, const void *const *from,
+                          const struct anti_shape *shape)
 {
+    const void *at = *from;
+
     if (shape->kind == ANTI_SHAPE_CLASS) {
         put_object(w, at, of_descriptor(anti_rt_descriptor(at)), true);
     } else if (shape->kind == ANTI_SHAPE_STRUCT) {
@@ -497,6 +499,12 @@ void anti_rt_writer_element(struct anti_json_writer *w, const void *at,
     /* Whoever owns the elements, a pointer among them is written. J-4 refuses
        the others. */
     put_value(w, at, shape, ANTI_OWN_MEMORY);
+}
+
+void anti_rt_writer_inside(struct anti_json_writer *w, const void *const *from,
+                           const struct anti_shape *shape)
+{
+    anti_rt_writer_element(w, *from, shape);
 }
 
 bool anti_rt_shape_is_text(const struct anti_shape *shape)

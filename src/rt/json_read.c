@@ -1341,25 +1341,25 @@ static void *read_top(struct anti_json_reader *r,
 }
 
 bool anti_rt_reader_value(struct anti_json_reader *r, struct anti_text text,
-                          const struct anti_shape *shape)
+                          const struct anti_shape *shape, void **made)
 {
     static const unsigned char nothing[1] = "";
-    void *made;
+    void *value;
 
     r->scan.at = text.ptr != NULL ? text.ptr : nothing;
     r->scan.end = r->scan.at + text.len;
     r->owned = false;
-    made = read_top(r, shape);
-    if (made == NULL) {
+    value = read_top(r, shape);
+    if (value == NULL) {
         return false;
     }
     anti_rt_json_space(&r->scan);
     if (r->scan.at == r->scan.end) {
-        r->made = made;
+        *made = value;
         return true;
     }
-    tear_down(made, shape);
-    free(made);
+    tear_down(value, shape);
+    free(value);
     return refuse(r, "more text follows the value");
 }
 
@@ -1469,10 +1469,10 @@ bool anti_rt_reader_entry(struct anti_json_reader *r, void *key,
     return within_index(r, index);
 }
 
-bool anti_rt_reader_inside(struct anti_json_reader *r, void *at,
+bool anti_rt_reader_inside(struct anti_json_reader *r, void *const *into,
                            const struct anti_shape *shape)
 {
-    return read_value(r, at, shape, ANTI_OWN_NONE, false);
+    return read_value(r, *into, shape, ANTI_OWN_NONE, false);
 }
 
 bool anti_rt_reader_twice(struct anti_json_reader *r)

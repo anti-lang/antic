@@ -180,12 +180,15 @@ struct anti_json_reader {
     uint64_t closers[ANTI_JSON_WORDS];
     bool started;
     bool owned;                 /* `own` stands on the field of the value */
-    /* The whole value, in memory that `delete` takes. */
-    void *made;
 };
 
-/* Write the value at `at`. A struct or a class carries `$type`. */
-void anti_rt_writer_value(struct anti_json_writer *w, const void *at,
+/* DESIGN: `json.write`, `json.read` and `Locked` give the address of a variable
+   that holds the pointer to the value. `T-13` allows no view of a pointer to a
+   `T` that may be a class, and a pointer itself is plain data. */
+
+/* Write the value that the pointer in `*from` leads to. A struct or a class
+   carries `$type`. */
+void anti_rt_writer_value(struct anti_json_writer *w, const void *const *from,
                           const struct anti_shape *shape);
 
 /* The parts of a text that a `write_json` writes. Each puts the comma before
@@ -219,11 +222,15 @@ const struct anti_shape *anti_rt_writer_arg(struct anti_json_writer *w,
 /* Write one element of it. */
 void anti_rt_writer_element(struct anti_json_writer *w, const void *at,
                             const struct anti_shape *shape);
+/* Write the value that a library type holds, where the pointer in `*from`
+   leads. */
+void anti_rt_writer_inside(struct anti_json_writer *w, const void *const *from,
+                           const struct anti_shape *shape);
 
-/* Make a new value of the shape from the whole text and put it into made of r.
-   False leaves the reason in r. */
+/* Make a new value of the shape from the whole text, in memory that `delete`
+   takes, and put its address into `*made`. False leaves the reason in r. */
 bool anti_rt_reader_value(struct anti_json_reader *r, struct anti_text text,
-                          const struct anti_shape *shape);
+                          const struct anti_shape *shape, void **made);
 
 /* The parts of a text that a `read_json` reads. Each that gives false leaves
    the reason in r. */
@@ -268,8 +275,9 @@ bool anti_rt_reader_entry(struct anti_json_reader *r, void *key,
                           const struct anti_shape *key_shape, void *value,
                           const struct anti_shape *value_shape, bool owned,
                           int64_t index);
-/* Read the value that a library type holds at `at`, over the one of before. */
-bool anti_rt_reader_inside(struct anti_json_reader *r, void *at,
+/* Read the value that a library type holds, where the pointer in `*into`
+   leads, over the one of before. */
+bool anti_rt_reader_inside(struct anti_json_reader *r, void *const *into,
                            const struct anti_shape *shape);
 /* Whether the shape is that of a `str`, whose maps are objects. */
 bool anti_rt_shape_is_text(const struct anti_shape *shape);

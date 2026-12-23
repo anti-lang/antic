@@ -12,8 +12,8 @@
 #             static function that it calls reads
 #
 # A second `delete` reads the table of the object to find its teardown.
-# `type_name`, `to_text` and `serialize` read the table as well, and
-# `serialize` reads the elements of a slice. The report names a use after
+# `type_name` and `to_text` read the table as well, and `json.write` reads the
+# table of an object and the elements of a slice. The report names a use after
 # free with that read and the place of the first `delete`, and ends the
 # program with status 1. windows-arm64 has no runtime of AddressSanitizer,
 # so the test reports itself skipped there.

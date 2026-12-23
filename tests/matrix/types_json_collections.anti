@@ -52,7 +52,7 @@ fn show(level: *Level)
 fn main() -> int
 {
 	let texts = mem.Arena { };
-	let first = alloc Level { };
+	let first = alloc Level();
 	show(first);
 	delete(first);
 	let s = r#"{"$type": "types_json_collections.Level",

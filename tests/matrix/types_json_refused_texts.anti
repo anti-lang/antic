@@ -16,9 +16,19 @@ enum Kind: u8 { Small, Big }
 
 union Raw { n: u32, b: [4]u8 }
 
-abstract class Shape { pub id: int = 0, }
+abstract class Shape
+{
+	pub id: int = 0,
 
-class Circle inherits Shape { pub r: int = 1, }
+	abstract fn area(self) -> int;
+}
+
+class Circle inherits Shape
+{
+	pub r: int = 1,
+
+	concrete fn area(self) -> int { return self.r; }
+}
 
 class Other { pub n: int = 0, }
 

@@ -343,8 +343,7 @@ static void json_contract(void)
         C_MEMBER(anti_json_reader, depth),
         C_MEMBER(anti_json_reader, closers),
         C_MEMBER(anti_json_reader, started),
-        C_MEMBER(anti_json_reader, owned),
-        C_MEMBER(anti_json_reader, made)
+        C_MEMBER(anti_json_reader, owned)
     };
     static const struct c_member arg[] = {
         C_MEMBER(anti_field, name),

@@ -1,3 +1,3 @@
 exit 0
-{"type":"types_part_of_a_text_in_json.Tag","name":"red","rest":"green","parts":["re"]}
+{"$type": "types_part_of_a_text_in_json.Tag", "name": "red", "rest": "green", "parts": ["re"]}
 red green 5 re

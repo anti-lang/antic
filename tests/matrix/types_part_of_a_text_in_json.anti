@@ -1,8 +1,10 @@
-//! `serialize` writes the bytes of a part of a text and no byte after them, and
-//! `deserialize` reads the same text back. [T-4]
+//! `json.write` writes the bytes of a part of a text and no byte after them,
+//! and `json.read` reads the same text back. [T-4]
 // done: T-4 json
 
 import anti.io;
+import anti.json;
+import anti.mem;
 import anti.text;
 
 class Tag
@@ -19,15 +21,11 @@ fn main() -> int
 	parts[0] = text.copy(line[0..2]);
 	let tag = Tag { name: text.copy(line[0..3]), rest: line[5..10], parts: parts };
 	let out = text.Builder { };
-	tag.serialize(&out);
+	json.write(&out, &tag);
 	io.println(out.text());
-	let read = Object.deserialize(out.text());
-	if read == none {
-		return 1;
-	}
-	let back = read as? *Tag else { return 1; };
+	let texts = mem.Arena { };
+	let back = json.read<Tag>(out.text(), &texts) catch fatal;
 	io.println(f"{back.name} {back.rest} {back.rest.len} {back.parts[0]}");
-	delete(back.rest);
 	delete(back);
 	return 0;
 }

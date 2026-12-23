@@ -279,9 +279,8 @@ class Watched
 	pub n: int = 0,
 	pub tag: str = "w",
 
-	pub fn construct(self, n: int)
+	pub fn construct(self)
 	{
-		self.n = n;
 		made += 1;
 	}
 
@@ -420,8 +419,10 @@ fn helper_generics(k: int) -> int
 fn helper_root(k: int) -> int
 {
 	let acc = 0;
-	let first = Watched(k);
-	let second = Watched(k);
+	let first = Watched();
+	first.n = k;
+	let second = Watched();
+	second.n = k;
 	let one: *Object = &first;
 	let two: *Object = &second;
 	let same = *one == *one && *one != *two;
@@ -632,8 +633,10 @@ tests
 	{
 		let k = 3;
 		let acc = 0;
-		let first = Watched(k);
-		let second = Watched(k);
+		let first = Watched();
+		first.n = k;
+		let second = Watched();
+		second.n = k;
 		let one: *Object = &first;
 		let two: *Object = &second;
 		let same = *one == *one && *one != *two;

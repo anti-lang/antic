@@ -268,9 +268,8 @@ pub class Watched
 	pub n: int = 0,
 	pub tag: str = "w",
 
-	pub fn construct(self, n: int)
+	pub fn construct(self)
 	{
-		self.n = n;
 		made += 1;
 	}
 
@@ -631,8 +630,10 @@ fn is_watched(said: str, n: int) -> bool
 pub fn lib_root(k: int) -> int
 {
 	let acc = 0;
-	let first = Watched(k);
-	let second = Watched(k);
+	let first = Watched();
+	first.n = k;
+	let second = Watched();
+	second.n = k;
 	let one: *Object = &first;
 	let two: *Object = &second;
 	let same = *one == *one && *one != *two;
@@ -654,8 +655,10 @@ pub fn lib_root(k: int) -> int
 pub fn generic_root<T>(k: int, extra: T) -> int
 {
 	let acc = size_of(T) as int * 10000000;
-	let first = Watched(k);
-	let second = Watched(k);
+	let first = Watched();
+	first.n = k;
+	let second = Watched();
+	second.n = k;
 	let one: *Object = &first;
 	let two: *Object = &second;
 	let same = *one == *one && *one != *two;

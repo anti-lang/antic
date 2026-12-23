@@ -12,8 +12,8 @@ import anti.lang;
 import anti.mem;
 import anti.text;
 
-extern fn anti_rt_type_arg(object: ?*byte, depth: int, index: int) -> ?*Arg;
-extern fn anti_rt_writer_value(w: ?*Writer, at: ?*byte, shape: ?*byte);
+extern fn anti_rt_type_arg(object: ?*Object, depth: int, index: int) -> ?*Arg;
+extern fn anti_rt_writer_value(w: ?*Writer, from: ?*byte, shape: ?*byte);
 extern fn anti_rt_writer_open(w: ?*Writer, object: bool);
 extern fn anti_rt_writer_close(w: ?*Writer, object: bool);
 extern fn anti_rt_writer_name(w: ?*Writer, name: str);
@@ -23,7 +23,8 @@ extern fn anti_rt_writer_natural(w: ?*Writer, value: u64);
 extern fn anti_rt_writer_real(w: ?*Writer, value: f64);
 extern fn anti_rt_writer_truth(w: ?*Writer, value: bool);
 extern fn anti_rt_writer_nothing(w: ?*Writer);
-extern fn anti_rt_reader_value(r: ?*Reader, s: str, shape: ?*byte) -> bool;
+extern fn anti_rt_reader_value(r: ?*Reader, s: str, shape: ?*byte,
+	made: ?*byte) -> bool;
 extern fn anti_rt_reader_open(r: ?*Reader, object: bool) -> bool;
 extern fn anti_rt_reader_more(r: ?*Reader, more: ?*bool) -> bool;
 extern fn anti_rt_reader_name(r: ?*Reader, out: ?*str) -> bool;
@@ -68,7 +69,7 @@ class Place<T>
 	/// The shape of `T`.
 	fn shape(self) -> ?*byte
 	{
-		let arg = anti_rt_type_arg(self as ?*byte, TYPE_DEPTH, 0) else {
+		let arg = anti_rt_type_arg(self, TYPE_DEPTH, 0) else {
 			lang.missing();
 		};
 		return arg.shape;
@@ -85,9 +86,10 @@ class Place<T>
 /// it refuses the text of a value that nests deeper.
 pub fn write<T>(out: *lang.Sink, value: *T)
 {
+	let from: ?*T = value;
 	let at = Place<T> { value: value };
 	let w = Writer { out: out };
-	anti_rt_writer_value(&w, at.value as ?*byte, at.shape());
+	anti_rt_writer_value(&w, &from as ?*byte, at.shape());
 }
 
 /// A new value of type `T` from the JSON of `s`, which the caller deletes.
@@ -104,13 +106,15 @@ pub fn read<T>(s: str, texts: *mem.Arena) -> *T may fail
 {
 	let at = Place<T> { };
 	let r = Reader { arena: texts, place: place };
-	if !anti_rt_reader_value(&r, s, at.shape()) {
-		let e = alloc ReadError { };
-		r.explain(e);
+	let made: ?*T = none;
+	if !anti_rt_reader_value(&r, s, at.shape(), &made as ?*byte) {
+		let e = alloc ReadError(r.place_of(), r.why());
+		e.cause = r.error;
+		r.error = none;
 		fail e;
 	}
-	let made = r.made else { lang.missing(); };
-	return made as *T;
+	let value = made else { lang.missing(); };
+	return value;
 }
 
 /// A type that writes and reads a form of its own.
@@ -132,8 +136,20 @@ pub class ReadError inherits lang.Error
 	/// The way from the top to the value that failed, `level.enemies[3].hp`. It
 	/// is empty for the top itself.
 	pub own path: str = "",
-	/// The bytes of `message`.
-	own line: str = "",
+
+	/// The failure `reason` at the place `path`.
+	fn construct(self, path: str, reason: str)
+	{
+		self.super.construct(0, "");
+		let line = "";
+		if path.len > 0 {
+			self.path = text.copy(path);
+			line = text.format(f"{path}: {reason}");
+		} else {
+			line = text.copy(reason);
+		}
+		self.message = line;
+	}
 }
 
 /// What a `write_json` writes with. Each call puts the comma that JSON asks for
@@ -233,7 +249,6 @@ pub class Reader
 	closers: [CLOSER_WORDS]u64 = [0; CLOSER_WORDS],
 	started: bool = false,
 	owned: bool = false,
-	made: ?*byte = none,
 
 	/// Read the start of an object. `more` then says whether a member follows. It
 	/// fails where something else stands, as every function here does.
@@ -329,26 +344,21 @@ pub class Reader
 		}
 	}
 
-	/// Give `e` the reason and the place of the failure. The error of a
-	/// `read_json` becomes its cause.
-	fn explain(self, e: *ReadError)
+	/// The way from the top to the value that failed.
+	fn place_of(self) -> str
 	{
-		let reason = "";
-		if let cause = self.error {
-			self.error = none;
-			e.cause = cause;
-			reason = cause.message;
-		} else {
-			reason = anti_rt_text_from_c(self.reason);
+		let path = self.path else { return ""; };
+		return anti_rt_text_slice(path, self.path_len);
+	}
+
+	/// The reason of the failure. The error of a `read_json` is the cause of
+	/// the one of the read, and its text says why.
+	fn why(self) -> str
+	{
+		if self.error != none {
+			return "`read_json` failed";
 		}
-		if let path = self.path {
-			e.path = text.copy(anti_rt_text_slice(path, self.path_len));
-			e.line = text.format(f"{e.path}: {reason}");
-			e.message = e.line;
-		} else {
-			e.line = text.copy(reason);
-			e.message = e.line;
-		}
+		return anti_rt_text_from_c(self.reason);
 	}
 
 	fn destruct(self)

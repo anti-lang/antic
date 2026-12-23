@@ -6,7 +6,8 @@
 // done: F-5 libfile generic dev_release header json
 
 import anti.c;
-import anti.lang;
+import anti.json;
+import anti.mem;
 import anti.text;
 import matrix.closures_function_values_across_a_library_file_lib as lib;
 
@@ -32,15 +33,13 @@ fn main() -> int
 	h.on_press(&f);
 	printf("stored %lld\n".ptr, h.press(3, fn(n) { return n * k; }));
 	let out = text.Builder { };
-	h.serialize(&out);
-	let json = out.take();
-	defer delete(json);
-	printf("%.*s\n".ptr, json.len as c.int, json.ptr);
-	let back = Object.deserialize(json);
-	defer delete(back);
-	if let again = back as? *lib.Handlers {
-		printf("read back %d %lld\n".ptr, (again.pressed == none) as c.int, again.count);
-	}
+	json.write(&out, &h);
+	let line = out.text();
+	printf("%.*s\n".ptr, line.len as c.int, line.ptr);
+	let texts = mem.Arena { };
+	let again = json.read<lib.Handlers>(line, &texts) catch fatal;
+	defer delete(again);
+	printf("read back %d %lld\n".ptr, (again.pressed == none) as c.int, again.count);
 	let numbers = [1, 2, 3];
 	let seen = 0;
 	let whole = lib.sum(numbers[0..3], fn(n) {

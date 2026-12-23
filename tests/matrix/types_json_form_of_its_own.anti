@@ -99,6 +99,7 @@ fn read(s: str)
 	let texts = mem.Arena { };
 	let shelf = json.read<Shelf>(s, &texts) catch e {
 		io.println(e.message);
+		if let cause = e.cause { io.println(f"  {cause.message}"); }
 		return;
 	};
 	let out = text.Builder { };

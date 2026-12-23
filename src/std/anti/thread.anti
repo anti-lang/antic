@@ -61,10 +61,13 @@ extern fn anti_rt_chan_recv_begin(queue: ?*byte) -> ?*byte;
 extern fn anti_rt_chan_recv_end(queue: ?*byte);
 extern fn anti_rt_chan_close(queue: ?*byte);
 extern fn anti_rt_chan_delete(queue: ?*byte);
-extern fn anti_rt_writer_arg(w: ?*byte, object: ?*byte, index: int) -> ?*byte;
-extern fn anti_rt_writer_element(w: ?*byte, at: ?*byte, shape: ?*byte);
-extern fn anti_rt_reader_arg(r: ?*byte, object: ?*byte, index: int) -> ?*byte;
-extern fn anti_rt_reader_inside(r: ?*byte, at: ?*byte, shape: ?*byte) -> bool;
+extern fn anti_rt_writer_arg(w: ?*json.Writer, object: ?*Object,
+	index: int) -> ?*byte;
+extern fn anti_rt_writer_inside(w: ?*json.Writer, from: ?*byte, shape: ?*byte);
+extern fn anti_rt_reader_arg(r: ?*json.Reader, object: ?*Object,
+	index: int) -> ?*byte;
+extern fn anti_rt_reader_inside(r: ?*json.Reader, into: ?*byte,
+	shape: ?*byte) -> bool;
 
 /// The error of a `read_json` here. The reader holds the reason and the place
 /// itself, and takes them in its place.
@@ -294,19 +297,18 @@ pub class Atomic<T> implements json.Custom
 	/// Write the value, for `json.write`.
 	fn write_json(self, w: *json.Writer)
 	{
-		let to = w as ?*byte;
 		let value = self.load();
-		let shape = anti_rt_writer_arg(to, self as ?*byte, 0);
-		anti_rt_writer_element(to, &value as ?*byte, shape);
+		let at = &value;
+		let shape = anti_rt_writer_arg(w, self, 0);
+		anti_rt_writer_inside(w, &at as ?*byte, shape);
 	}
 
 	/// Take the value of the text, for `json.read`.
 	fn read_json(self, r: *json.Reader) may fail
 	{
-		let from = r as ?*byte;
-		let shape = anti_rt_reader_arg(from, self as ?*byte, 0);
-		if shape == none || !anti_rt_reader_inside(from, &self.value as ?*byte,
-			shape) {
+		let at = &self.value;
+		let shape = anti_rt_reader_arg(r, self, 0);
+		if shape == none || !anti_rt_reader_inside(r, &at as ?*byte, shape) {
 			fail NO_VALUE;
 		}
 	}
@@ -339,10 +341,10 @@ pub class Locked<T> implements json.Custom
 	/// Write the value under the lock, for `json.write`.
 	fn write_json(self, w: *json.Writer)
 	{
-		let to = w as ?*byte;
-		let shape = anti_rt_writer_arg(to, self as ?*byte, 0);
+		let shape = anti_rt_writer_arg(w, self, 0);
+		let at = &self.value;
 		anti_rt_mutex_lock(&self.word as *byte);
-		anti_rt_writer_element(to, &self.value as ?*byte, shape);
+		anti_rt_writer_inside(w, &at as ?*byte, shape);
 		anti_rt_mutex_unlock(&self.word as *byte);
 	}
 
@@ -350,10 +352,9 @@ pub class Locked<T> implements json.Custom
 	/// object yet, so the read takes no lock.
 	fn read_json(self, r: *json.Reader) may fail
 	{
-		let from = r as ?*byte;
-		let shape = anti_rt_reader_arg(from, self as ?*byte, 0);
-		if shape == none || !anti_rt_reader_inside(from, &self.value as ?*byte,
-			shape) {
+		let at = &self.value;
+		let shape = anti_rt_reader_arg(r, self, 0);
+		if shape == none || !anti_rt_reader_inside(r, &at as ?*byte, shape) {
 			fail NO_VALUE;
 		}
 	}

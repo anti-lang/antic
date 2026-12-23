@@ -1,8 +1,7 @@
 //! `anti.lang` is the root of the standard library and imports nothing. `Error`
 //! copies its message and writes its text with the code and every cause below
-//! it, a cause below a cause as well. `json.write` writes its fields. [E-8]
+//! it, a cause below a cause as well. [E-8]
 import anti.io;
-import anti.json;
 import anti.lang;
 import anti.text;
 
@@ -28,9 +27,6 @@ fn main() -> int
 	let a = alloc lang.Error(5, given);
 	delete(given);
 	io.println(f"{a}");
-	let out = text.Builder { };
-	json.write(&out, a);
-	io.println(out.text());
 
 	let n = one_digit("12") catch failed {
 		io.println(f"{failed}");

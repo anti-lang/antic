@@ -624,7 +624,8 @@ static bool read_bytes(const char *text, size_t len,
     struct anti_json_writer w = {0};
     int64_t made = prepared;
     int64_t gone = torn_down;
-    void *object;
+    void *object = NULL;
+    const void *value;
 
     if (copy == NULL) {
         abort();
@@ -636,7 +637,9 @@ static bool read_bytes(const char *text, size_t len,
     r.place = place;
     got_length = 0;
     got[0] = 0;
-    object = anti_rt_reader_value(&r, input, s) ? r.made : NULL;
+    if (!anti_rt_reader_value(&r, input, s, &object)) {
+        object = NULL;
+    }
     free(copy);
     if (object == NULL) {
         CHECK(r.reason != NULL);
@@ -649,7 +652,8 @@ static bool read_bytes(const char *text, size_t len,
               r.depth == 0);
         sink.write = take;
         w.out.table = &sink;
-        anti_rt_writer_value(&w, object, s);
+        value = object;
+        anti_rt_writer_value(&w, &value, s);
         if (s->kind == ANTI_SHAPE_CLASS) {
             anti_rt_delete(object, NULL);
         } else {

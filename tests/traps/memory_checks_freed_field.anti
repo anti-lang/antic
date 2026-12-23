@@ -1,7 +1,8 @@
 //! `--memory-checks` finds a deleted object behind an `own` field, which
-//! `serialize` of the root follows. [B-7]
+//! `json.write` follows. [B-7]
 
 import anti.io;
+import anti.json;
 import anti.text;
 
 class Node
@@ -19,7 +20,7 @@ fn main() -> int
 	let c = alloc Chain { head: alloc Node { n: 1 } };
 	let b = text.Builder { };
 	delete(c.head);
-	c.serialize(&b);
+	json.write(&b, c);
 	io.println(b.text());
 	return 0;
 }
