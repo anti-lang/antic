@@ -1,4 +1,4 @@
-//! One module declares an `extern fn` once.
+//! One module declares an `extern fn` once [P-8].
 
 import anti.c;
 

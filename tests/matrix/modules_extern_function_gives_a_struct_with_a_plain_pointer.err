@@ -1,0 +1,1 @@
+modules_extern_function_gives_a_struct_with_a_plain_pointer.anti:9:22: error: every pointer of the result of `extern fn first` is `?*T`

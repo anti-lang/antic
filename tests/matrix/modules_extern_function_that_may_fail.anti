@@ -1,5 +1,5 @@
 //! `may fail` belongs to a function of Anti. An `extern fn` writes its error
-//! result by hand.
+//! result by hand [P-8].
 
 import anti.c;
 

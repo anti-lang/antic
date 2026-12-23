@@ -1,0 +1,1 @@
+modules_extern_function_takes_a_struct_of_itself.anti:10:16: error: the parameter `n` of `extern fn show` holds a `str`, and C takes `?*c.char`

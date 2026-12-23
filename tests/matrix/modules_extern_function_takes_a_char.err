@@ -1,0 +1,1 @@
+modules_extern_function_takes_a_char.anti:3:19: error: the parameter `c` of `extern fn putchar` is a `char`, which C cannot represent

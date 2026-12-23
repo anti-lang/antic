@@ -1,0 +1,8 @@
+//! A C callback in the signature of an `extern fn` takes no `char` [P-8].
+
+extern fn each(f: fn(char) -> i32);
+
+fn main() -> int
+{
+	return 0;
+}

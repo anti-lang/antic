@@ -54,8 +54,5 @@
 # Imports and visibility
 
 # extern fn, export, the header
-P-8 libfile
-P-8 dev_release
-P-8 header
 
 # Format values, Sink, Text

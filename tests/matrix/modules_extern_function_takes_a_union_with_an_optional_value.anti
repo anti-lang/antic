@@ -1,0 +1,14 @@
+//! A union crosses to C by value when C has a type for each field [P-8].
+
+union Cell
+{
+	n: int,
+	maybe: ?int,
+}
+
+extern fn show(c: Cell);
+
+fn main() -> int
+{
+	return 0;
+}

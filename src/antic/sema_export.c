@@ -114,6 +114,24 @@ static void check_c_type(struct checker *c, struct pos pos, const char *what,
     }
 }
 
+/* The structs around the type that a walk of a signature is at. A struct
+   holds itself by value in the signature of a callback among its fields,
+   as `struct Node { visit: fn(Node) }`, and the walk ends there. */
+struct within {
+    const struct type *t;
+    const struct within *outer;
+};
+
+static bool is_within(const struct type *t, const struct within *w)
+{
+    for (; w != NULL; w = w->outer) {
+        if (t->kind == TYPE_STRUCT && w->t == t) {
+            return true;
+        }
+    }
+    return false;
+}
+
 /* DESIGN: C has no type that says a pointer is never `none`, so a
    pointer that comes from C may be `none` whatever the declaration says.
    Every pointer of an `extern fn` and of the C callbacks in its
@@ -121,26 +139,38 @@ static void check_c_type(struct checker *c, struct pos pos, const char *what,
    it. An export item goes the other way: its pointers are the ones this
    program holds, so a `*T` there is honest, and the header marks it as
    non-null in a comment. */
-static bool has_plain_pointer(const struct type *t)
+static bool has_plain_pointer(const struct type *t,
+                              const struct within *w)
 {
+    const struct within here = {t, w};
     size_t i;
 
-    if (t == NULL) {
+    if (t == NULL || is_within(t, w)) {
         return false;
     }
     switch (t->kind) {
     case TYPE_POINTER:
-        return !t->nullable || has_plain_pointer(t->element);
+        return !t->nullable || (t->element->kind != TYPE_STRUCT &&
+                                has_plain_pointer(t->element, w));
     case TYPE_ARRAY:
     case TYPE_SLICE:
-        return has_plain_pointer(t->element);
+        return has_plain_pointer(t->element, w);
     case TYPE_FN:
         for (i = 0; i < t->param_count; i++) {
-            if (has_plain_pointer(t->params[i])) {
+            if (has_plain_pointer(t->params[i], w)) {
                 return true;
             }
         }
-        return has_plain_pointer(t->result);
+        return has_plain_pointer(t->result, w);
+    case TYPE_STRUCT:
+        /* A struct or a union by value takes its fields along. A pointer
+           to one names it alone, so the case above it never comes here. */
+        for (i = 0; i < t->field_count; i++) {
+            if (has_plain_pointer(t->fields[i].type, &here)) {
+                return true;
+            }
+        }
+        return false;
     default:
         return false;
     }
@@ -150,22 +180,27 @@ static bool has_plain_pointer(const struct type *t)
 static void check_c_nullable(struct checker *c, struct pos pos,
                              const char *what, const struct type *t)
 {
-    if (!sema_is_error(t) && has_plain_pointer(t)) {
+    if (!sema_is_error(t) && has_plain_pointer(t, NULL)) {
         sema_error_at(c, pos, "every pointer %s is `?*T`", what);
     }
 }
 
 /* The first part of t that C has no type for, t itself or a type its
-   pointers, arrays and callbacks reach, or NULL. */
-static const struct type *no_c_type(const struct type *t)
+   pointers, arrays, callbacks and fields reach, or NULL. A pointer to a
+   struct names the struct alone, whose fields C never reads. held says
+   that t is a field or stands behind a pointer, where C has an array. */
+static const struct type *no_c_type(const struct type *t, bool held,
+                                    const struct within *w)
 {
+    const struct within here = {t, w};
     const struct type *found = NULL;
     size_t i;
 
-    if (t == NULL) {
+    if (t == NULL || is_within(t, w)) {
         return NULL;
     }
     switch (t->kind) {
+    case TYPE_CHAR:
     case TYPE_STR:
     case TYPE_SLICE:
     case TYPE_TUPLE:
@@ -175,33 +210,41 @@ static const struct type *no_c_type(const struct type *t)
         if (types_is_interface_pointer(t)) {
             return t;
         }
-        return no_c_type(t->element);
+        return t->element->kind == TYPE_STRUCT
+                   ? NULL
+                   : no_c_type(t->element, true, w);
+    case TYPE_STRUCT:
+        for (i = 0; found == NULL && i < t->field_count; i++) {
+            found = no_c_type(t->fields[i].type, true, &here);
+        }
+        return found;
     case TYPE_ARRAY:
-        return no_c_type(t->element);
+        return held ? no_c_type(t->element, true, w) : t;
     case TYPE_FN:
         for (i = 0; found == NULL && i < t->param_count; i++) {
-            found = no_c_type(t->params[i]);
+            found = no_c_type(t->params[i], false, w);
         }
-        return found != NULL ? found : no_c_type(t->result);
+        return found != NULL ? found : no_c_type(t->result, false, w);
     default:
         return NULL;
     }
 }
 
-/* DESIGN: an `extern fn` takes C types alone, by decision 26 and R126
-   of "Rules of 2026-10-13". A `str`, a slice, a tuple, a `?T` and
-   a pointer to an interface, two words of which C knows neither, are
-   refused in its signature and in the callbacks and pointers there. A
-   `str` names `?*c.char`, what C takes for a text. `char` stays a 32-bit
-   integer. A function of the runtime is the one exception, since its C
-   side takes the layout antic gives each of those types. Reports the
-   type at pos and gives true, or gives false when t is a C type. what
-   names the place, gives is set for a result. */
+/* DESIGN: an `extern fn` takes C types alone, by `P-8` of
+   docs/v2-spec.md. A `char`, a `str`, a slice, a tuple, a `?T`, an array
+   by value and a pointer to an interface, two words of which C knows
+   neither, are refused in its signature, in the callbacks and pointers
+   there and in the fields of a struct or union by value. A `str` names
+   `?*c.char`, what C takes for a text. A function of the runtime is the
+   one exception, since its C side takes the layout antic gives each of
+   those types. Reports the type at pos and gives true, or gives false
+   when t is a C type. what names the place, gives is set for a
+   result. */
 static bool check_extern_type(struct checker *c, struct pos pos,
                               const char *what, const struct type *t,
                               bool gives)
 {
-    const struct type *part = no_c_type(t);
+    const struct type *part = no_c_type(t, false, NULL);
     const char *verb = part == t ? "is" : "holds";
 
     if (part == NULL) {

@@ -1,0 +1,15 @@
+//! Every pointer that C hands over may be `none`, one in a struct by value too
+//! [P-8].
+
+struct Node
+{
+	n: int,
+	next: *int,
+}
+
+extern fn show(n: Node);
+
+fn main() -> int
+{
+	return 0;
+}

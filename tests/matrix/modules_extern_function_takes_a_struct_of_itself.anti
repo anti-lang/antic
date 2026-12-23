@@ -1,0 +1,15 @@
+//! A struct by value may hold a callback that takes the struct [P-8]. The check
+//! of its fields ends there and still finds the `str` after it.
+
+struct Node
+{
+	visit: fn(Node),
+	text: str,
+}
+
+extern fn show(n: Node);
+
+fn main() -> int
+{
+	return 0;
+}

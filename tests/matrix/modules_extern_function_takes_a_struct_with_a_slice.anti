@@ -1,0 +1,14 @@
+//! A slice in a struct by value has no type in C [P-8].
+
+struct Row
+{
+	n: int,
+	cells: []int,
+}
+
+extern fn show(r: Row);
+
+fn main() -> int
+{
+	return 0;
+}

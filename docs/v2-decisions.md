@@ -1011,3 +1011,7 @@ each, until Eddie reviews them.
 - `[provisional]` `LIB-14`: the text of an element that is a tuple is `[1, a]`, that of an
   absent `?T` is `none`, and an infinity reads `inf`. Reason: `W-6` gives these forms, and
   the writer of JSON that the collections borrowed is gone.
+- `[provisional]` `P-8`: an `extern fn` still takes an enum by value, as v1 does. The rule
+  neither lists nor refuses one. An array by value is refused, since C has none, and the
+  fields of a struct behind a pointer are not checked. Reason: refusing an enum breaks
+  programs that no sentence of the rule names.

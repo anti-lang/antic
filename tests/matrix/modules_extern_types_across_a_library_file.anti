@@ -1,0 +1,24 @@
+//! An `extern fn` takes and gives C types [P-8]: the types of `anti.c`, sized
+//! numbers, a struct by value, a pointer that may be `none` and a function. The
+//! declarations stand in a library file, whose exported functions call them
+//! too.
+// done: P-8 libfile dev_release header
+
+import anti.c;
+import matrix.modules_extern_types_across_a_library_file_lib as lib;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
+
+fn main() -> int
+{
+	let d = lib.div(17, 5);
+	let e = lib.divided(-17, 5);
+	printf("div %d %d %d %d\n".ptr, d.quot, d.rem, e.quot, e.rem);
+	printf("abs %d %lld\n".ptr, lib.abs(-3), lib.llabs(-4));
+	printf("fabs %g %g\n".ptr, lib.fabs(-1.5), lib.fabsf(-2.5) as f64);
+	let v: [4]c.int = [4, 1, 3, 2];
+	lib.sort_numbers(&v[0], 4);
+	printf("sorted %d %d %d %d\n".ptr, v[0], v[1], v[2], v[3]);
+	lib.free(none);
+	return 0;
+}

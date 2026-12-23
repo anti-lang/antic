@@ -1,0 +1,14 @@
+//! A struct that an `extern fn` gives holds no `*T` [P-8].
+
+struct Node
+{
+	n: int,
+	next: *int,
+}
+
+extern fn first() -> Node;
+
+fn main() -> int
+{
+	return 0;
+}

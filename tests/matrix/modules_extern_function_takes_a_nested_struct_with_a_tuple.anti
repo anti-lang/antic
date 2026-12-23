@@ -1,0 +1,20 @@
+//! A struct in a struct by value holds C types alone [P-8].
+
+struct Inner
+{
+	n: int,
+	pair: (int, int),
+}
+
+struct Outer
+{
+	n: int,
+	inner: Inner,
+}
+
+extern fn show(o: Outer);
+
+fn main() -> int
+{
+	return 0;
+}

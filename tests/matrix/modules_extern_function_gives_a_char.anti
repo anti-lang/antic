@@ -1,0 +1,8 @@
+//! An `extern fn` gives no `char` [P-8].
+
+extern fn getchar() -> char;
+
+fn main() -> int
+{
+	return 0;
+}

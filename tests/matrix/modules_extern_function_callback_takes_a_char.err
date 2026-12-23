@@ -1,0 +1,1 @@
+modules_extern_function_callback_takes_a_char.anti:3:16: error: the parameter `f` of `extern fn each` holds a `char`, which C cannot represent

@@ -8,6 +8,7 @@
 #include "../binary_stdio.h"
 #include <limits.h>
 #include <stdarg.h>
+#include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
 #include <wchar.h>
@@ -17,6 +18,11 @@
 signed char ct_char(signed char v)
 {
     return (signed char)(v + 1);
+}
+
+bool ct_not(bool v)
+{
+    return !v;
 }
 
 signed char ct_char_max(void)

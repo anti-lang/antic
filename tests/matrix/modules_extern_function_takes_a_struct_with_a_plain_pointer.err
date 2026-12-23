@@ -1,0 +1,1 @@
+modules_extern_function_takes_a_struct_with_a_plain_pointer.anti:10:16: error: every pointer of the parameter `n` of `extern fn show` is `?*T`

@@ -1,4 +1,4 @@
-//! An `extern fn` is a function of C already and is not exported.
+//! An `extern fn` is a function of C already and is not exported [P-8].
 
 import anti.c;
 

@@ -1,0 +1,8 @@
+//! A pointer to a `char` names a type C lacks [P-8].
+
+extern fn read(p: ?*char) -> i32;
+
+fn main() -> int
+{
+	return 0;
+}

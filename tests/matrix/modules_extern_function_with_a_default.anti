@@ -1,4 +1,4 @@
-//! A parameter of an `extern fn` has no default value, since C has none.
+//! A parameter of an `extern fn` has no default value, since C has none [P-8].
 
 import anti.c;
 

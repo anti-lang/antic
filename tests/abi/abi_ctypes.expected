@@ -23,3 +23,4 @@ struct size 1 fields 2 3 4 5 6 7 8 9 10 11 12 13 14.50 15.25
 pointers 1 2 3 4 5 6 7 8 9 10 11 12 13.00 14.00
 variadic 28.50
 exports 3fff
+bool 0 1

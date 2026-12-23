@@ -1,0 +1,1 @@
+modules_extern_function_gives_a_char.anti:3:24: error: the result of `extern fn getchar` is a `char`, which C cannot represent

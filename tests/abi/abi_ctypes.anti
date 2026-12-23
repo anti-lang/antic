@@ -8,11 +8,12 @@
 
 import anti.c;
 
-// [P-9]
+// [P-8] [P-9]
 
 extern fn printf(format: ?*byte, ...) -> c.int;
 
 extern fn ct_char(v: c.char) -> c.char;
+extern fn ct_not(v: bool) -> bool;
 extern fn ct_char_max() -> c.char;
 extern fn ct_call_char(f: fn(c.char) -> c.char, v: c.char) -> c.char;
 extern fn ct_uchar(v: c.uchar) -> c.uchar;
@@ -297,5 +298,6 @@ fn main() -> int
 	printf("variadic %.2f\n".ptr, ct_variadic("ildpil".ptr, 1 as c.int, 2, 3.5, &seven,
 		(ct_int(9)) as c.int, wide as int));
 	printf("exports %x\n".ptr, ct_check_exports());
+	printf("bool %d %d\n".ptr, ct_not(true) as c.int, ct_not(false) as c.int);
 	return 0;
 }

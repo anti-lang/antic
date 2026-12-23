@@ -1,0 +1,50 @@
+//! The library module of `modules_extern_types_across_a_library_file.anti`. It
+//! declares functions of the C library, one per kind of type that an `extern
+//! fn` takes, and exports functions that call them.
+
+import anti.c;
+
+/// The quotient and the remainder of a division, as C writes them.
+export struct Divided
+{
+	quot: c.int,
+	rem: c.int,
+}
+
+/// A struct whose fields C never reads, behind a pointer alone.
+pub struct Named
+{
+	name: str,
+}
+
+pub extern fn div(a: c.int, b: c.int) -> Divided;
+pub extern fn abs(n: c.int) -> c.int;
+pub extern fn fabs(x: f64) -> f64;
+pub extern fn fabsf(x: f32) -> f32;
+pub extern fn llabs(n: i64) -> i64;
+pub extern fn free(p: ?*Named);
+pub extern fn qsort(base: ?*c.int, count: c.size_t, size: c.size_t,
+	order: fn(?*c.int, ?*c.int) -> c.int);
+
+fn rising(a: ?*c.int, b: ?*c.int) -> c.int
+{
+	let x = a else {
+		return 0;
+	};
+	let y = b else {
+		return 0;
+	};
+	return *x - *y;
+}
+
+/// Divide `a` by `b`.
+export fn divided(a: c.int, b: c.int) -> Divided
+{
+	return div(a, b);
+}
+
+/// Sort `count` numbers at `first`.
+export fn sort_numbers(first: ?*c.int, count: c.size_t)
+{
+	qsort(first, count, size_of(c.int) as c.size_t, rising);
+}
