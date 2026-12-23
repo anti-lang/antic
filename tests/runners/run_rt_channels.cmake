@@ -41,9 +41,9 @@ endfunction()
 
 stops(close_ends_a_waiting_sender "trap: `send` on a closed channel")
 stops(send_after_close "trap: `send` on a closed channel")
-stops(no_room "anti: a channel holds one value or more, and this one was made for 0")
+stops(no_room "trap: a channel holds one value or more, and this one was made for 0")
 stops(room_below_zero
-      "anti: a channel holds one value or more, and this one was made for -3")
+      "trap: a channel holds one value or more, and this one was made for -3")
 stops(too_large
       "anti: out of memory for a channel of 1152921504606846975 values")
 stops(send_without_a_queue "anti: `send` on a channel that holds no queue")

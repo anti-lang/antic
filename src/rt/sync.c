@@ -52,9 +52,8 @@ void *anti_rt_chan_new(int64_t size, int64_t capacity)
     struct channel *ch = NULL;
 
     if (capacity < 1) {
-        anti_rt_fail_abort("anti: a channel holds one value or more, and "
-                           "this one was made for %lld",
-                           (long long)capacity);
+        anti_rt_trap("a channel holds one value or more, and this one was "
+                     "made for %lld", (long long)capacity);
     }
     /* The bound keeps the offset of every value inside an int64_t. */
     if (size == 0 || capacity <= (INT64_MAX / 2) / size) {
