@@ -3,16 +3,83 @@ title: "Structs and enums"
 description: "Structs and their layout, packed and align, unions and bitfields, and enums."
 summary: "Structs with C layout, `packed` and `align`, unions and bitfields and enums, each with how antic builds it and what it costs."
 date: 2026-10-11T08:10:24+02:00
-lastmod: 2026-10-26T12:00:00+01:00
+lastmod: 2026-12-23T23:00:00+01:00
 draft: true
 weight: 80
 tags: [compilers, programming-languages]
 keywords: [structs, memory layout, packed, alignment, unions, bitfields, enums]
 ---
 
-A struct is the bytes C declares, in the order written, on every target. `packed`, `align(N)`, unions and bitfields change the layout as they do in C. An enum is one integer. None of them has a header, a table pointer or a hidden field.
+Most programs need types of their own: an order, a point on a map, the state of a machine. This chapter describes how to group values under one name with a struct, and how to name a fixed set of choices with an enum. It also shows how to control the bytes of a struct for a file format or a C library.
+
+Each section opens with "In short": what the feature is for, a small program and its cost. If you are learning the language, read the parts of [Structs](#structs) and [Enums](#enums) first. The two sections between them are for programs that care about every byte. The other parts hold every rule, what the compiler makes of the feature and its exact cost.
+
+| You want to | Section |
+|---|---|
+| group values that belong together | [Structs](#structs) |
+| match a file format byte for byte, or place data on a fixed alignment | [packed and align](#packed-and-align) |
+| read the same bytes in two ways, or store fields of a few bits | [Unions and bitfields](#unions-and-bitfields) |
+| name a fixed set of choices | [Enums](#enums) |
+
+Three rules hold in the whole chapter.
+
+- A struct is the bytes that C declares, in the order you write the fields, on every target. `packed`, `align(N)`, unions and bitfields change the layout as they do in C.
+- An enum is one integer.
+- None of these types has a header, a table pointer or a hidden field. An assignment copies their bytes.
+
+[Chapter 9]({{% relref "09-classes" %}}) describes classes, for things that must not be copied or that need code at their start and their end.
 
 ## Structs
+
+### In short
+
+A struct groups values under one name and gives each a name of its own. It is a plain value, as a number is: an assignment copies it, and so does passing it to a function. A struct may have functions, which you call with a dot.
+
+```anti
+//! name: receipt
+import anti.io;
+
+struct Item
+{
+	name: str,
+	cents: int,
+	count: int = 1,
+
+	fn total(self) -> int
+	{
+		return self.cents * self.count;
+	}
+}
+
+fn main() -> int
+{
+	let items = [
+		Item { name: "bread", cents: 280 },
+		Item { name: "apple", cents: 45, count: 6 },
+	];
+	let sum = 0;
+	for item in items {
+		io.println(f"{item.count} {item.name}: {item.total()}");
+		sum += item.total();
+	}
+	let more = items[1];
+	more.count = 10;
+	io.println(f"together {sum}, still {items[1].count} apples");
+	return 0;
+}
+```
+
+```text output
+1 bread: 280
+6 apple: 270
+together 550, still 6 apples
+```
+
+`count` has a default, so the first literal leaves it out. `more` is a copy, so a change of `more` leaves the array alone. A function that should change your struct takes a pointer, `*Item`.
+
+Take a struct for data. Take a class for a thing with a life of its own, such as an open file or an object with a base class. Take a tuple for two results that need no names.
+
+Cost: the bytes of the fields, plus the padding that C puts between them. An `Item` is 32 bytes. A copy moves those bytes, and nothing uses the heap.
 
 ### What you know
 
@@ -349,6 +416,45 @@ For a C++ programmer:
 
 ## packed and align
 
+### In short
+
+A processor reads a number best at an address that is a multiple of its size. The compiler therefore leaves unused bytes between some fields, which are called padding. `packed` removes them, for a file or a network message whose bytes are fixed by a format. `align(N)` does the opposite and places the whole value at a multiple of `N`.
+
+The program prints the bytes of a message header as they would go over a wire.
+
+```anti
+//! name: message
+import anti.io;
+
+struct Padded { kind: u8, length: u32, check: u16 }
+
+packed struct Header { kind: u8, length: u32, check: u16 }
+
+fn main() -> int
+{
+	let h = Header { kind: 7, length: 1000, check: 0xBEEF };
+	let bytes = []byte { ptr: &h as *byte, len: size_of(Header) };
+	io.print("bytes");
+	for b in bytes {
+		io.print(f" {b:02x}");
+	}
+	io.println("");
+	io.println(f"packed {size_of(Header)} bytes, padded {size_of(Padded)}");
+	return 0;
+}
+```
+
+```text output
+bytes 07 e8 03 00 00 ef be
+packed 7 bytes, padded 12
+```
+
+`length` starts right after `kind`, at byte 1. The lowest byte of a number comes first on all six targets, so 1000 shows as `e8 03 00 00`.
+
+Use `packed` for a layout that something outside the program fixes. Leave it out otherwise. To save bytes in your own struct, write the large fields first. `Padded` with `length` in front takes 8 bytes.
+
+Cost: a packed struct is the sum of its fields. A read of a packed field is one load, as any other. `align(64)` rounds the size up to a multiple of 64.
+
 ### What you know
 
 C and C++ change a layout with `#pragma pack` or `__attribute__((packed))`, and raise an alignment with `_Alignas` or `alignas`. Both are used for wire formats, for file headers and to keep two hot values out of one cache line. Java gives the programmer no control over the layout of an object.
@@ -519,6 +625,44 @@ For a C++ programmer:
 - `packed` and `align(N)` stand on a struct or a union, not on a class. A class that needs an alignment holds a struct that has it.
 
 ## Unions and bitfields
+
+### In short
+
+The fields of a union share the same bytes, so you can write a value as one type and read it as another. A bitfield is a field of a few bits, and more of them share one number. Both serve C libraries and file formats.
+
+A FAT disk stores a date in 16 bits: five for the day, four for the month and seven for the years since 1980.
+
+```anti
+//! name: disk_date
+import anti.io;
+
+struct Date { day: u16 : 5, month: u16 : 4, year: u16 : 7 }
+
+union Stamp { number: u16, date: Date }
+
+fn main() -> int
+{
+	let read = Stamp { number: 0x5D97 };
+	let d = read.date;
+	io.println(f"{d.year as int + 1980}-{d.month:02}-{d.day:02}");
+
+	d.day = 24;
+	let write = Stamp { date: d };
+	io.println(f"next day 0x{write.number:04x}, {size_of(Stamp)} bytes");
+	return 0;
+}
+```
+
+```text output
+2026-12-23
+next day 0x5d98, 2 bytes
+```
+
+The union turns the number into a `Date` and back, and the bitfields do the shifts and the masks for you.
+
+A union does not know which field you wrote last. Where the program has to know, put an enum beside the union in a struct. Use ordinary fields wherever a few bytes more do no harm.
+
+Cost: a union is as large as its largest field, and reading one is one load. Reading a bitfield takes about three instructions and writing one about five. A dev build also tests that a written value fits.
 
 ### What you know
 
@@ -809,6 +953,53 @@ For a C++ programmer:
 
 ## Enums
 
+### In short
+
+An enum names a fixed set of choices, such as the states of an order. A variable of that type holds one of them. The compiler knows the whole set, so a `switch` that forgets a value does not compile.
+
+```anti
+//! name: orders
+import anti.io;
+
+enum State
+{
+	Placed,
+	Paid,
+	Sent,
+
+	fn next(self) -> ?State
+	{
+		switch *self {
+			State.Placed => return State.Paid,
+			State.Paid => return State.Sent,
+			State.Sent => return none,
+		}
+	}
+}
+
+fn main() -> int
+{
+	let state: ?State = State.Placed;
+	while state != none do {
+		io.println(f"order is {state}");
+		state = state.next();
+	}
+	return 0;
+}
+```
+
+```text output
+order is Placed
+order is Paid
+order is Sent
+```
+
+You write a value with its type, `State.Paid`. In a text it shows as its name. If you add `Returned` to the enum, the compiler points at the `switch` until you say what comes next.
+
+Use an enum in place of numbers or texts that stand for a choice. A set that grows while the program runs is no enum but a list or a map.
+
+Cost: an enum is one integer, 4 bytes unless you name a smaller type as in `enum State: u8`. A comparison is one compare. A `switch` compares the value with each arm in turn, and a release build may use a table.
+
 ### What you know
 
 An `enum` of C is an `int` with names, and any integer converts to it without a test. C++ adds `enum class`, whose values are scoped and convert only by a cast. An enum of Java is a class with one object per value, with fields and methods of its own.
@@ -825,6 +1016,7 @@ An `enum` of C is an `int` with names, and any integer converts to it without a 
 - `as` converts an enum to a number and an integer to an enum. A float and a value of another enum are refused, and the program converts them through an integer, `x as int as Mode`. A dev build tests a conversion to an enum against the declared values. Any other number ends the program with `value not declared by Mode`. A release build does not test.
 - `switch` takes an enum. Its arms name the values with their type, and a `switch` without `else` covers every value.
 - `k.hash()` hashes the value as its integer.
+- `f"{k}"` writes the name of the value, `Circle`. Of two values that share a number it writes the first name, and it writes the number for a value that no name stands for.
 - An enum without values compiles and has the size of `c.int`.
 - Two values may share a number, `Ok = 0, Success = 0`. They are then equal, and a `switch` refuses two arms that name them both.
 - The value after `=` is a constant of the underlying type. A value computed from `size_of` is refused, and so is a conversion `n as E`, which is no constant expression, in a value and in a `const`.
@@ -1087,6 +1279,8 @@ b0:
 - `deref(size_of i32)` is the size of `c.int`, the underlying type of `Speed`. The load carries the range of the two values.
 - `s.rank()` is a direct call with `&s`, which `opt` may inline, and the constant `LIMIT` is a number in place.
 
+The names of the values are no part of the type. An `f"{k}"` carries them as one constant text, such as `0=Circle;1=Square;2=Empty;`. It calls `Format.name` of `anti.lang`, which searches the text for the number and writes the name after it. An enum that no text writes leaves no names in the program.
+
 Where it lives: `sema_declare_enums` of `src/antic/sema_declare.c` gives each value its number. `enum_check` of `src/antic/lower_check.c` writes the dev check, and `lower_switch` of `src/antic/lower_stmt.c` the chain of compares.
 
 ### What it costs
@@ -1099,6 +1293,7 @@ Where it lives: `sema_declare_enums` of `src/antic/sema_declare.c` gives each va
 | Enum to number with `as` | a widening or nothing | the same |
 | Number to enum with `as` | one compare per declared value and a branch | nothing |
 | A `switch` over an enum | one compare per arm, in the order written | a table or a compare tree, as `opt` chooses |
+| `f"{k}"` | one direct call that searches the names in order, and one constant text of `<number>=<name>;` per value | the same |
 | Heap allocations | 0 | 0 |
 | Calls into the runtime | 0 on the passing path | 0 |
 | Checks inserted | the test of `as` to an enum | none |
@@ -1114,7 +1309,7 @@ The choice among the forms that name a set of values:
 
 For a Java programmer:
 
-- An enum is an integer. It has no fields, no functions and no `values()`.
+- An enum is an integer. It has no fields and no `values()`. Its functions and constants stand in its body and add no bytes to a value.
 - `switch` over an enum writes `Kind.Circle` in its arms, with the type.
 
 For a C programmer:

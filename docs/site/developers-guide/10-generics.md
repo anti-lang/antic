@@ -3,16 +3,87 @@ title: "Generics"
 description: "Generic functions and classes, constraints, one copy per use, what can be generic, classes as type arguments, generics of library files and the size of the code."
 summary: "Generic functions and classes with their type parameters, constraints checked where the generic is written and at each use, one compiled copy per use, what can be generic, generics of library files, and the size of the code, each with how antic builds it and what it costs."
 date: 2026-10-11T08:10:24+02:00
-lastmod: 2026-10-26T12:00:00+01:00
+lastmod: 2026-12-23T23:00:00+01:00
 draft: true
 weight: 100
 tags: [compilers, programming-languages]
 keywords: [generics, type parameters, constraints, monomorphization, templates, library files, code size]
 ---
 
-A generic is checked once, where it is written, against the constraints of its type parameters. Each use with concrete type arguments then compiles a copy of its own, with the arguments in place. A copy is the code a programmer would have written by hand for those types. It has no boxing, no table of types and no test at run time. A release build merges copies whose code is identical.
+The code that finds the largest of two numbers is the same as the code that finds the later of two dates. Only the type differs. A generic lets you write such code once and use it for many types. This chapter describes generic functions and types, and how to say what they need from a type.
+
+Each section opens with "In short": what the feature is for, a small program and its cost. If you are learning the language, read the parts of [Generic functions and classes](#generic-functions-and-classes) and [Constraints](#constraints) first. The other four matter once you write generics of your own. The parts after them hold every rule, what the compiler makes of the feature and its exact cost.
+
+| You want to | Section |
+|---|---|
+| write a function or a type once for many types | [Generic functions and classes](#generic-functions-and-classes) |
+| compare, add or print a value of a type that you do not know | [Constraints](#constraints) |
+| hold an object of a class inside a generic | [Classes as type arguments](#classes-as-type-arguments) |
+| know how much code a generic adds | [Copies per use](#copies-per-use) |
+| combine a generic with functions as values, errors or operators | [Generic declaration forms](#generic-declaration-forms) |
+| offer a generic to other modules | [Generics of library files](#generics-of-library-files) |
+
+Three rules hold in the whole chapter.
+
+- A generic is checked once, where it is written, against the constraints of its type parameters.
+- Each use with other types compiles a copy of its own, the code that you would have written by hand for those types. A copy has no boxing, no table of types and no test at run time.
+- A release build merges copies whose code is identical.
 
 ## Generic functions and classes
+
+### In short
+
+A generic leaves a type open and gives it a name, usually `T`. `Undo<T>` below remembers the value before the last change, and it does not care what the value is. `Undo<int>` is that class for numbers and `Undo<str>` the one for texts.
+
+```anti
+//! name: undo
+import anti.io;
+
+class Undo<T>
+{
+	pub now: T,
+	before: T,
+
+	pub fn set(self, keep value: T)
+	{
+		self.before = self.now;
+		self.now = value;
+	}
+
+	pub fn undo(self)
+	{
+		self.now = self.before;
+	}
+}
+
+fn undo_from<T>(keep start: T) -> *Undo<T>
+{
+	return alloc Undo<T> { now: start, before: start };
+}
+
+fn main() -> int
+{
+	let volume = undo_from(5);
+	defer delete(volume);
+	volume.set(9);
+	volume.undo();
+	let title = undo_from("draft");
+	defer delete(title);
+	title.set("final");
+	io.println(f"volume {volume.now}, title {title.now}");
+	return 0;
+}
+```
+
+```text output
+volume 5, title final
+```
+
+`undo_from(5)` does not name the type, since the compiler reads it from the 5. After that, `volume.set("loud")` is refused, because `volume` is an `Undo<int>`.
+
+Write a generic when the code is the same for each type. Write two functions when it is not. A list or a map of your own type needs no new code, since [`List` and `Map`]({{% relref "16-collections" %}}) are generics already.
+
+Cost: one copy of the code for each set of types. A call is a direct call of that copy, and a value lies in a generic as it lies in a type written by hand.
 
 ### What you know
 
@@ -433,6 +504,46 @@ For a C++ programmer:
 
 ## Constraints
 
+### In short
+
+Inside a generic nothing is known about `T`, so `a < b` on two values of type `T` is refused at first. A constraint after the name says what the type must offer. `T: lt` asks for `<`, and `T: add` asks for `+`.
+
+```anti
+//! name: over
+import anti.io;
+
+fn count_over<T: lt>(items: []T, limit: T) -> int
+{
+	let count = 0;
+	for item in items {
+		if limit < item {
+			count += 1;
+		}
+	}
+	return count;
+}
+
+fn main() -> int
+{
+	let scores = [120, 95, 150, 80];
+	let degrees = [36.8, 38.4, 37.1];
+	io.println(f"{count_over(scores[0..4], 100)} scores above 100");
+	io.println(f"{count_over(degrees[0..3], 38.0)} with a fever");
+	return 0;
+}
+```
+
+```text output
+2 scores above 100
+1 with a fever
+```
+
+A type of your own meets `lt` when it declares `operator fn lt`. The compiler refuses a type without one at the call, and the message names the type and the constraint.
+
+An interface is a constraint as well. `S: Shape` takes every type that implements `Shape`. Ask for no more than the body uses, so that more types fit.
+
+Cost: nothing at run time. The `<` above is one compare for an `int` and one for an `f64`. For a type of your own it is a direct call of its `lt`.
+
 ### What you know
 
 Java bounds a type parameter with `T extends Comparable<T>`, and the body may call what the bound declares. C++ checked nothing about a template parameter before concepts: the body compiled or failed at each instantiation, with the error inside the template. C++20 concepts state the requirement in the signature. A C macro checks nothing.
@@ -726,6 +837,48 @@ For a C++ programmer:
 
 ## Classes as type arguments
 
+### In short
+
+An object of a class is never copied. A generic that copies its values, such as a `List`, therefore takes a pointer to the object and not the object itself. A generic that leaves the value where it is can hold the object inside.
+
+```anti
+//! name: counted
+import anti.collection.{List};
+import anti.io;
+
+class Counted<T>
+{
+	value: T,
+	pub uses: int = 0,
+
+	pub fn open(self) -> *T
+	{
+		self.uses += 1;
+		return &self.value;
+	}
+}
+
+fn main() -> int
+{
+	let guests = Counted<List<str>> { };
+	guests.open().push("ann");
+	guests.open().push("bob");
+	let count = guests.open().len();
+	io.println(f"{count} guests, list used {guests.uses} times");
+	return 0;
+}
+```
+
+```text output
+2 guests, list used 3 times
+```
+
+The list lies inside `guests` and ends with it. `open` gives its address, `*T`, and never the list itself. A result of type `T` would be a copy, and then `Counted<List<str>>` would be refused.
+
+Hold the object inside when it lives as long as the thing around it. Use a pointer, `List<*Page>`, when objects come and go or when their classes differ.
+
+Cost: the bytes of the object, inside the one around it. That saves a heap block and a pointer for each object.
+
 ### What you know
 
 Java stores a reference in every container, so an object is never inside one. A container of C++ holds objects by value. Its body copies or moves them, and a type without a copy or a move fails inside the template.
@@ -960,6 +1113,43 @@ For a C++ programmer:
 
 ## Copies per use
 
+### In short
+
+The compiler makes one copy of a generic for each set of types that a program uses. Two uses with the same types share a copy. Each new type makes the program larger, and each copy runs as code written by hand for that type.
+
+```anti
+//! name: two_copies
+import anti.io;
+
+fn sum<T: add>(items: []T, zero: T) -> T
+{
+	let total = zero;
+	for item in items {
+		total = total + item;
+	}
+	return total;
+}
+
+fn main() -> int
+{
+	let steps = [4200, 8100, 6700];
+	let floors = [3, 12, 5];
+	let km = [3.1, 6.0, 4.9];
+	io.println(f"{sum(steps[0..3], 0)} steps, {sum(floors[0..3], 0)} floors, {sum(km[0..3], 0.0)} km");
+	return 0;
+}
+```
+
+```text output
+19000 steps, 20 floors, 14 km
+```
+
+The program holds two copies, `sum<int>` and `sum<f64>`. The second use with an `int` adds nothing.
+
+You need not think about this for a small function. For a large one that serves many types, keep the part that does not depend on `T` in an ordinary function and call it.
+
+Cost: the code of one function per set of types. A class adds its table and its descriptor to each copy. A release build merges copies with the same code, such as those for two pointer types.
+
 ### What you know
 
 A Java generic has one compiled body for every use, and its cost is the boxing and the casts. A C++ template is instantiated per set of arguments in every translation unit that uses it. The linker keeps one of the duplicates, and may fold functions whose machine code is identical. The size of the program grows with the number of distinct uses.
@@ -1188,6 +1378,57 @@ For a C++ programmer:
 
 ## Generic declaration forms
 
+### In short
+
+Generics combine with the rest of the language. A generic function takes a function as an argument, it may fail, and a generic class has a `construct`, operators and an `iter` as any class has.
+
+`first_where` finds the first value that passes a test of the caller.
+
+```anti
+//! name: first_where
+import anti.io;
+
+struct Order
+{
+	id: int,
+	cents: int,
+}
+
+fn first_where<T>(items: []T, test: fn(T) -> bool) -> T may fail
+{
+	for item in items {
+		if test(item) {
+			return item;
+		}
+	}
+	fail "nothing matches";
+}
+
+fn main() -> int
+{
+	let orders = [Order { id: 1, cents: 900 }, Order { id: 2, cents: 2500 }];
+	for limit in [1000, 5000] {
+		let found = first_where(orders[0..2], fn(o) { return o.cents > limit; }) catch e {
+			io.println(f"above {limit}: {e.message}");
+			continue;
+		};
+		io.println(f"above {limit}: order {found.id}");
+	}
+	return 0;
+}
+```
+
+```text output
+above 1000: order 2
+above 5000: nothing matches
+```
+
+`T` is `Order`, which the compiler reads from `orders[0..2]`. So the parameter `o` of the short function is an `Order` too.
+
+A function inside a class takes no type parameters of its own. Write a function of the module that takes the object first.
+
+Cost: the same as for the forms without a type parameter. The call of `test` goes through the address of the function, and a failure allocates its error.
+
 ### What you know
 
 Java and C++ allow a generic method inside a generic class. A C++ member template cannot be virtual. Java erases the parameters of a method as it erases those of a class.
@@ -1387,6 +1628,45 @@ For a C++ programmer:
 - No member template exists. A generic function of the module takes the object first.
 
 ## Generics of library files
+
+### In short
+
+A `pub` generic of a library works for the types of every program that imports the library. The library does not have to know them. `List`, `Map` and `math.clamp` of the standard library are such generics.
+
+```anti
+//! name: sliders
+import anti.collection.{List};
+import anti.io;
+import anti.math;
+
+struct Slider
+{
+	name: str,
+	level: f32,
+}
+
+fn main() -> int
+{
+	let sliders = List<Slider> { };
+	sliders.push(Slider { name: "bass", level: 1.75 });
+	sliders.push(Slider { name: "treble", level: 0.5 });
+	for s in sliders {
+		io.println(f"{s.name} {math.clamp(s.level, 0.0, 1.0)}");
+	}
+	return 0;
+}
+```
+
+```text output
+bass 1
+treble 0.5
+```
+
+`List` was compiled long before `Slider` existed. The compiler makes `List<Slider>` while it builds this program, from the checked form of `List` in the library file.
+
+To offer a generic of your own, write `pub` before it. The compiler checks its body when you build the library, so a wrong operator shows there and not at the user.
+
+Cost: the copies count in the program that uses them, and building them takes part of its build. At run time a generic of a library costs the same as one of your own.
 
 ### What you know
 

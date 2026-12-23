@@ -3,16 +3,85 @@ title: "Classes"
 description: "Classes and the object in memory, construct and destruct, fields and methods, dispatch through interfaces, operators and descriptors."
 summary: "Classes and the object in memory, `construct` and `destruct`, fields and methods, interfaces as pointers of two words and the dispatch through them, operators, and the descriptors, each with how antic builds it and what it costs."
 date: 2026-10-11T08:10:24+02:00
-lastmod: 2026-12-23T12:00:00+01:00
+lastmod: 2026-12-23T23:00:00+01:00
 draft: true
 weight: 90
 tags: [compilers, programming-languages]
 keywords: [classes, objects, constructors, destructors, virtual dispatch, interfaces, vtable, operators, descriptors]
 ---
 
-A class is a struct whose first field is a pointer to a table of functions. The fields follow that pointer in C layout, the base class first. A call through a pointer loads the table and one entry. A release build turns that call into a direct one wherever the whole program has a single function for the entry.
+Some things in a program are more than data. An account has a balance that only its own functions should change. A connection has to be closed, and a shape is drawn in a way of its own. This chapter describes classes, which hold such things together with their behaviour, and interfaces, which let code work with many types at once.
+
+Each section opens with "In short": what the feature is for, a small program and its cost. Read those six parts first if you are learning the language. The parts after them hold every rule, what the compiler makes of the feature and its exact cost.
+
+| You want to | Section |
+|---|---|
+| make an object with fields and functions | [Classes and the object in memory](#classes-and-the-object-in-memory) |
+| run code when an object starts and when it ends | [construct and destruct](#construct-and-destruct) |
+| write the functions of a class, or replace one of its base | [Fields and methods](#fields-and-methods) |
+| let one function work with many types | [Interfaces and dispatch](#interfaces-and-dispatch) |
+| use `+`, `==`, `<` or `[ ]` on a type of your own | [Operators](#operators) |
+| ask an object for its class | [Descriptors](#descriptors) |
+
+Four rules hold in the whole chapter.
+
+- An object is never copied. It stays where it was made, and other code reaches it through a pointer.
+- An object is a struct with one hidden field in front, a pointer to a table of functions. The fields of the base class come next and those of the class after them, in C layout.
+- A call through a pointer loads the table and one entry. A release build calls the function directly wherever the whole program has a single one for the entry.
+- A class has at most one base class and any number of interfaces.
+
+A type that is only data is a struct of [chapter 8]({{% relref "08-structs-enums" %}}). [Chapter 11]({{% relref "11-ownership" %}}) tells which object ends another.
 
 ## Classes and the object in memory
+
+### In short
+
+A class describes a kind of object: its fields and the functions that work on them. You make an object with `Account { ... }`. In a `let` it lives until the end of the block. `alloc Account { ... }` makes one on the heap, which lives until you `delete` it.
+
+```anti
+//! name: account
+import anti.io;
+
+class Account
+{
+	pub owner: str,
+	cents: int = 0,
+
+	pub fn deposit(self, cents: int)
+	{
+		self.cents += cents;
+	}
+
+	pub fn balance(self) -> int
+	{
+		return self.cents;
+	}
+}
+
+fn pay_interest(account: *Account, percent: int)
+{
+	account.deposit(account.balance() * percent / 100);
+}
+
+fn main() -> int
+{
+	let savings = Account { owner: "ann" };
+	savings.deposit(20000);
+	pay_interest(&savings, 3);
+	io.println(f"{savings.owner} has {savings.balance()} cents");
+	return 0;
+}
+```
+
+```text output
+ann has 20600 cents
+```
+
+`cents` has no `pub`, so only the file that declares `Account` can touch it. Other modules go through `deposit` and `balance`. `&savings` hands over the address, so `pay_interest` changes the one account that exists.
+
+Use a class for a thing that has an identity, such as an account, a window or a player. Use a struct for values that you copy freely, such as a date or a point.
+
+Cost: the fields and 8 bytes for the table pointer. An object in a `let` takes no heap block. `alloc` is one `malloc` and `delete` one `free`.
 
 ### What you know
 
@@ -372,6 +441,66 @@ For a C++ programmer:
 - `==` on two class pointers compares the objects by identity, and no class changes that.
 
 ## construct and destruct
+
+### In short
+
+`construct` runs when an object is made, and `destruct` when it ends. Together they pair two actions that belong together, such as open and close or take and give back. The compiler calls `destruct` for you on every way out of the block.
+
+A booking takes a seat in a hall and gives it back at its end.
+
+```anti
+//! name: booking
+import anti.io;
+
+struct Hall { free: int }
+
+class Booking
+{
+	hall: *Hall,
+
+	fn construct(self, keep hall: *Hall) may fail
+	{
+		if hall.free == 0 {
+			fail "the hall is full";
+		}
+		hall.free -= 1;
+		self.hall = hall;
+	}
+
+	fn destruct(self) { self.hall.free += 1; }
+}
+
+fn visit(keep hall: *Hall) may fail
+{
+	let mine = try Booking(hall);
+	io.println(f"seated, {hall.free} left");
+	let friend = try Booking(hall);
+	io.println(f"friend seated, {hall.free} left");
+}
+
+fn main() -> int
+{
+	let hall = alloc Hall { free: 1 };
+	defer delete(hall);
+	visit(hall) catch e {
+		io.println(f"sorry, {e.message}");
+	};
+	io.println(f"afterwards {hall.free} free");
+	return 0;
+}
+```
+
+```text output
+seated, 0 left
+sorry, the hall is full
+afterwards 1 free
+```
+
+A class with a `construct` is made with parentheses, `Booking(hall)`. This one may fail, so each call has a `try`. When the second booking fails, `visit` ends early, and the first booking still gives its seat back. `keep` marks a pointer that a function stores for later, as `construct` does here.
+
+Leave `construct` out when defaults and a literal do the job. Use `defer` of [chapter 4]({{% relref "04-flow" %}}) for a cleanup that belongs to one place and not to a type.
+
+Cost: one direct call for each `construct` and each `destruct` of the class and its bases. A class without a `destruct` that owns nothing costs nothing at the end of a block.
 
 ### What you know
 
@@ -763,6 +892,61 @@ For a C++ programmer:
 
 ## Fields and methods
 
+### In short
+
+A function in the body of a class takes `self`, the object it works on, and reaches the fields as `self.name`. A class can build on another one with `inherits`. It then has the fields and functions of its base, and it replaces a function by writing `concrete fn`.
+
+```anti
+//! name: payroll
+import anti.io;
+
+class Employee
+{
+	pub name: str,
+	pub salary: int,
+
+	pub fn pay(self) -> int
+	{
+		return self.salary / 12;
+	}
+}
+
+class Manager inherits Employee
+{
+	pub bonus: int = 0,
+
+	concrete fn pay(self) -> int
+	{
+		return self.super.pay() + self.bonus;
+	}
+}
+
+fn print_pay(who: *Employee)
+{
+	io.println(f"{who.name} gets {who.pay()}");
+}
+
+fn main() -> int
+{
+	let ann = Employee { name: "ann", salary: 36000 };
+	let bob = Manager { name: "bob", salary: 48000, bonus: 500 };
+	print_pay(&ann);
+	print_pay(&bob);
+	return 0;
+}
+```
+
+```text output
+ann gets 3000
+bob gets 4500
+```
+
+`print_pay` knows only `Employee`, and still the call reaches the `pay` of `Manager` for `bob`. `self.super.pay()` calls the function of the base.
+
+Use a base class when the new class is a special case of the old one and shares its fields. For types that share only what they can do, use an interface.
+
+Cost: reading a field is one load. A call through a pointer such as `who` loads the table and the entry and then jumps. A call on the variable itself, `bob.pay()`, is direct.
+
 ### What you know
 
 A method of Java is virtual unless it is `private`, `static` or `final`, and the virtual machine removes the dispatch where it sees one target. A member function of C++ is direct unless it is declared `virtual`. In both, `this` is implicit, and a field is named without it. C passes the struct as an explicit first argument.
@@ -1103,6 +1287,64 @@ For a C++ programmer:
 - A release build may bind a call through an abstract class to its one implementation. Adding a second implementation brings the dispatch back.
 
 ## Interfaces and dispatch
+
+### In short
+
+An interface lists functions that a type must have, and nothing else. A class or a struct says `implements` and gives each of them. A function that takes a pointer to the interface then works with every such type, also with one that is written later.
+
+```anti
+//! name: checkout
+import anti.io;
+
+interface Discount
+{
+	fn apply(self, cents: int) -> int;
+}
+
+struct Percent implements Discount
+{
+	off: int,
+
+	pub fn apply(self, cents: int) -> int { return cents - cents * self.off / 100; }
+}
+
+class Voucher implements Discount
+{
+	cents: int,
+
+	pub fn apply(self, cents: int) -> int
+	{
+		let off = self.cents;
+		self.cents = 0;
+		return cents - off;
+	}
+}
+
+fn to_pay(cents: int, first: *Discount, second: *Discount) -> int
+{
+	return second.apply(first.apply(cents));
+}
+
+fn main() -> int
+{
+	let sale = Percent { off: 10 };
+	let voucher = Voucher { cents: 500 };
+	io.println(f"first order {to_pay(4000, &sale, &voucher)}");
+	io.println(f"second order {to_pay(4000, &sale, &voucher)}");
+	return 0;
+}
+```
+
+```text output
+first order 3100
+second order 3600
+```
+
+`to_pay` names neither `Percent` nor `Voucher`. `&sale` becomes a `*Discount` by itself, because `Percent` implements it. The voucher counts once, since `apply` empties it.
+
+Use an interface when the types are mixed at run time. When each call works with one known type, a generic with a constraint of [chapter 10]({{% relref "10-generics" %}}) calls the function directly.
+
+Cost: an interface adds nothing to an object. A pointer to one is 16 bytes, the object and a table. A call loads one address from the table and jumps to it. With a single implementing type in the program, a release build calls it directly.
 
 ### What you know
 
@@ -1451,6 +1693,55 @@ For a C++ programmer:
 - A release build of a whole program devirtualises across modules.
 
 ## Operators
+
+### In short
+
+`operator fn` lets your own type work with `+`, `==`, `<` and a few more. The function has a fixed name for each: `add` for `+`, `eq` for `==`, `lt` for `<`. `index` gives a type the brackets, as in `board[i]`.
+
+```anti
+//! name: films
+import anti.io;
+
+struct Duration
+{
+	minutes: int,
+
+	operator fn add(self, o: Duration) -> Duration
+	{
+		return Duration { minutes: self.minutes + o.minutes };
+	}
+
+	operator fn lt(self, o: Duration) -> bool
+	{
+		return self.minutes < o.minutes;
+	}
+}
+
+fn main() -> int
+{
+	let films = [Duration { minutes: 95 }, Duration { minutes: 128 }, Duration { minutes: 110 }];
+	let total = Duration { minutes: 0 };
+	let longest = films[0];
+	for film in films {
+		total = total + film;
+		if film > longest {
+			longest = film;
+		}
+	}
+	io.println(f"{total.minutes / 60} h {total.minutes % 60} min in all, longest {longest.minutes} min");
+	return 0;
+}
+```
+
+```text output
+5 h 33 min in all, longest 128 min
+```
+
+`film > longest` works because `lt` gives all four comparisons of order. A `Duration` and an `int` do not add up by mistake, since `add` takes a `Duration`.
+
+A struct has `==` without any of this, which compares its fields. Give an operator to a type only where a reader expects it, as for an amount or a vector. A named function is clearer for the rest.
+
+Cost: one direct call, the same as for a function with a name. A release build often puts the body in place of the call.
 
 ### What you know
 
@@ -1912,6 +2203,55 @@ For a C++ programmer:
 - `<=`, `>`, `>=` and `!=` are derived from `lt` and `eq`, and no `operator fn` declares them.
 
 ## Descriptors
+
+### In short
+
+A pointer to a base class may point at an object of any class below it. Every object knows what it is, so the program can ask. `v as? *Truck` gives the object as a `*Truck` when it is one, and `none` when it is not. `type_name()` gives the name of the class for a message.
+
+```anti
+//! name: toll
+import anti.io;
+
+class Vehicle
+{
+	pub plate: str,
+}
+
+class Truck inherits Vehicle
+{
+	pub tonnes: int,
+}
+
+fn toll(v: *Vehicle) -> int
+{
+	if let truck = v as? *Truck {
+		return 500 + truck.tonnes * 100;
+	}
+	return 250;
+}
+
+fn main() -> int
+{
+	let car = Vehicle { plate: "AB-12" };
+	let truck = Truck { plate: "XY-99", tonnes: 12 };
+	let passing: [2]*Vehicle = [&car, &truck];
+	for v in passing {
+		io.println(f"{v.plate} pays {toll(v)} as {v.type_name()}");
+	}
+	return 0;
+}
+```
+
+```text output
+AB-12 pays 250 as toll.Vehicle
+XY-99 pays 1700 as toll.Truck
+```
+
+Inside the `if let`, `truck` is a `*Truck`, so its field `tonnes` is in reach.
+
+Ask for the class when one case is special. When every class has an answer of its own, give the base a function that each class replaces, and no caller has to ask.
+
+Cost: an object carries nothing extra for this. Each class has one constant of 80 bytes, its name and 8 bytes for each class of its chain. `as?` takes five loads and two compares, whatever the depth of the classes.
 
 ### What you know
 

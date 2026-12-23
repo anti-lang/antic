@@ -3,16 +3,83 @@ title: "Optionals"
 description: "Nullable pointers, ?T of any type and its layout, narrowing, if let, let ... else, ?? and the refusals of the checker."
 summary: "`*T` and `?*T`, narrowing, `?T` of any type with its layout, and the forms that read an optional, `if let`, `let ... else` and `??`, each with how antic builds it and what it costs."
 date: 2026-10-11T08:10:24+02:00
-lastmod: 2026-10-26T12:00:00+01:00
+lastmod: 2026-12-23T23:00:00+01:00
 draft: true
 weight: 70
 tags: [compilers, programming-languages]
 keywords: [optional values, nullable pointers, none, narrowing, if let, null coalescing]
 ---
 
-The type of a value says whether it can be absent. `*T` always points at a `T`, and `?*T` and `?T` may hold `none`. The checker refuses every read of one that may be `none`, so a release build tests only where the source tests. A `?*T` is one pointer, and a `?T` of a value is the value and one flag byte.
+Some things may be missing: a search finds nothing, a list has no next element, a user leaves a field empty. This chapter describes how a program says so in its types, and how it reads such a value.
+
+Each section opens with "In short": what the feature is for, a small program and its cost. Read those three parts first if you are learning the language. The parts after them hold every rule, what the compiler makes of the feature and its exact cost.
+
+| You want to | Section |
+|---|---|
+| point at an object that may be absent, or end a chain of objects | [Nullable pointers](#nullable-pointers) |
+| give a number, a text or a struct that may be absent | [Optional values](#optional-values) |
+| take a default, leave early or bind the value to a name | [Reading an optional](#reading-an-optional) |
+
+Three rules hold in the whole chapter.
+
+- The type says whether a value can be absent. `*T` always points at a `T`, and `?*T` and `?T` may hold `none`.
+- The compiler refuses every read of a value that may be `none`, until the program has tested it.
+- A test stands in the program only where you write one. No build adds another.
+
+A `?*T` is one pointer. A `?T` of a value is the value and one flag byte.
 
 ## Nullable pointers
+
+### In short
+
+A pointer says where an object is. A `*Person` always points at a person, so you read it without a test. A `?*Person` points at a person or holds `none`, which means that no person is there. You test it once, and after the test the compiler treats it as a plain pointer.
+
+The program walks from an employee to the head of the company. The head has no boss, so `boss` may be `none`.
+
+```anti
+//! name: bosses
+import anti.io;
+
+struct Person
+{
+	name: str,
+	boss: ?*Person,
+}
+
+fn print_line(who: *Person)
+{
+	io.print(who.name);
+	let at = who.boss;
+	while at != none do {
+		io.print(f" reports to {at.name}");
+		at = at.boss;
+	}
+	io.println("");
+}
+
+fn main() -> int
+{
+	let ann = alloc Person { name: "ann", boss: none };
+	defer delete(ann);
+	let bob = alloc Person { name: "bob", boss: ann };
+	defer delete(bob);
+	let cas = Person { name: "cas", boss: bob };
+	print_line(&cas);
+	print_line(ann);
+	return 0;
+}
+```
+
+```text output
+cas reports to bob reports to ann
+ann
+```
+
+`at.name` compiles because the condition of the loop has tested `at`. The test counts for a variable or a parameter. The field `who.boss` is therefore copied into `at` first.
+
+Take a `*T` as a parameter when the function needs the object. Take a `?*T` when "no object" is an ordinary input, as at the end of a chain.
+
+Cost: both pointers are 8 bytes. A test is one compare and one branch. Reading through a `*T` is one load, with no hidden test.
 
 ### What you know
 
@@ -254,6 +321,55 @@ For a C++ programmer:
 
 ## Optional values
 
+### In short
+
+A `?T` holds a value of type `T` or `none`. It works for every type that you can copy: `?int`, `?str`, or a struct such as `?Point`. Use one where a missing value is an ordinary answer, as for a search that may find nothing.
+
+```anti
+//! name: seats
+import anti.io;
+
+fn first_free(taken: []bool) -> ?int
+{
+	for i, is_taken in taken {
+		if !is_taken {
+			return i + 1;
+		}
+	}
+	return none;
+}
+
+fn report(row: str, taken: []bool)
+{
+	let seat = first_free(taken);
+	if seat == none {
+		io.println(f"row {row} is full");
+		return;
+	}
+	io.println(f"row {row}: take seat {seat}");
+}
+
+fn main() -> int
+{
+	let front = [true, true, false, true];
+	let back = [true, true];
+	report("A", front[0..4]);
+	report("B", back[0..2]);
+	return 0;
+}
+```
+
+```text output
+row A: take seat 3
+row B is full
+```
+
+`return i + 1;` gives a plain `int`, which becomes a `?int` by itself. After the `if` that returns, `seat` is an `int` for the rest of the function.
+
+Use an optional when the caller needs to know only that nothing is there. Use an error of [chapter 6]({{% relref "06-errors" %}}) when the caller should hear why.
+
+Cost: the value and one byte, rounded up to the alignment of the value. A `?int` is 16 bytes and a `?bool` is 2. Making one and testing one never uses the heap.
+
 ### What you know
 
 Java has `Optional<T>`, an object on the heap that itself may be null, and boxed types such as `Integer` that use null for absent. C++ has `std::optional<T>`, the value and a flag in place. C picks a sentinel, -1 or `NULL`, or adds a `bool` result beside an out parameter.
@@ -479,6 +595,54 @@ For a C++ programmer:
 - An optional of a pointer has the size of the pointer, with no flag beside it.
 
 ## Reading an optional
+
+### In short
+
+Three short forms read an optional without a separate test. `??` gives another value when nothing is there. `if let` runs a block with the value under a name of its own. `let ... else` leaves the function, or the block around it, when nothing is there.
+
+```anti
+//! name: settings
+import anti.collection.{Map};
+import anti.io;
+
+fn show(settings: *Map<str, str>)
+{
+	let title = settings.get("title") else {
+		io.println("a page needs a title");
+		return;
+	};
+	let colour = settings.get("colour") ?? "black";
+	io.println(f"{title} in {colour}");
+	if let author = settings.get("author") {
+		io.println(f"written by {author}");
+	}
+}
+
+fn main() -> int
+{
+	let settings = Map<str, str> { };
+	show(&settings);
+	settings.set("title", "Birds");
+	show(&settings);
+	settings.set("colour", "green");
+	settings.set("author", "ann");
+	show(&settings);
+	return 0;
+}
+```
+
+```text output
+a page needs a title
+Birds in black
+Birds in green
+written by ann
+```
+
+`get` of a map gives a `?str`. After `let title = ... else`, `title` is a `str` for the rest of the function. `author` exists only inside the block of `if let`.
+
+Take `??` when a default is good enough and `let ... else` when the rest makes no sense without the value. Take `if let` when you do something extra with a value that is there. A variable that you have tested with `!= none` needs none of the three.
+
+Cost: one test and one branch for each form. `if let` and `let ... else` copy the value into the new name. The right side of `??` runs only when it is needed.
 
 ### What you know
 
