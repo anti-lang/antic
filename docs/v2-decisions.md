@@ -435,6 +435,19 @@ each, until Eddie reviews them.
   `fs.list` among them, and that of `take` until step L2, is no local
   reference. The check knows them by name. Reason: `return text.copy(b.text());` of a local
   builder gives memory of its own.
+- `[provisional]` `M-11`: the result of `Arena.copy` is a local reference where the
+  `Arena` is one, whatever the text is. So is that of `mem.slice` where the element type
+  holds no pointer. Any other element still points where it did, and the result follows
+  the source as well. The check knows the two by name. Reason: they copy the source, so
+  `return a.copy(b.text());` with an `Arena` of the caller and a local builder is their
+  main use.
+- `[provisional]` `M-12`: `mem.slice` into a local `Arena` takes a slice whose elements
+  refer to that same `Arena`, such as names that `Arena.copy` gave. Reason: the copy ends
+  with what its elements refer to, and the result follows both.
+- `[provisional]` `M-14`: in a `concrete fn` that replaces `Arena.copy`, the text
+  parameter counts as a reference to a local of the body, so the function returns it
+  neither as it came nor through a call. Reason: a caller with a `*mem.Arena` cannot see
+  which body runs. Refusing every `concrete fn copy` would take more from `C-7`.
 - `[provisional]` `M-11`: `alloc T { p: &x }` gives a pointer that holds the
   reference, and `T(args)` and `alloc T(args)` give none, since `construct`
   cannot store what it does not keep. Reason: the literal shows the store.

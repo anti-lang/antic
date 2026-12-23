@@ -1,0 +1,1 @@
+ownership_arena_copy_in_an_outer_local.anti:10:10: error: `&a` refers to the local `a`, which ends at line 11 [escaping-local]

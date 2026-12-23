@@ -1,0 +1,14 @@
+//! A copy in a local arena ends with the arena, so no function returns it.
+
+import anti.mem;
+
+fn name() -> str
+{
+	let a = mem.Arena { };
+	return a.copy("x");
+}
+
+fn main() -> int
+{
+	return name().len;
+}

@@ -1,0 +1,1 @@
+ownership_arena_copy_in_a_module_variable.anti:10:9: error: `&a` refers to the local `a`, which ends at line 12 [escaping-local]

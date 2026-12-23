@@ -1,0 +1,1 @@
+ownership_arena_slice_returned.anti:8:9: error: `&a` refers to the local `a`, which ends at line 9 [escaping-local]

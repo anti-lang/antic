@@ -1,0 +1,2 @@
+ownership_arena_slice_of_local_references.anti:10:22: error: `all[0..1]` holds the local reference `&x`, pass it alone [escaping-local]
+ownership_arena_slice_of_local_references.anti:10:9: error: `all[0..1]` refers to the local `all`, which ends at line 11 [escaping-local]

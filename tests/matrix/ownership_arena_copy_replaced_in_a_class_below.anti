@@ -1,0 +1,34 @@
+//! A class below `Arena` replaces `copy` with one that counts and calls the
+//! body of the base. A copy through a `*Arena` runs it, and its result leaves
+//! the function that built the text.
+
+import anti.io;
+import anti.mem;
+import anti.text;
+
+class Counted inherits mem.Arena
+{
+	pub count: int = 0,
+
+	concrete fn copy(self, s: str) -> str
+	{
+		self.count += 1;
+		return self.super.copy(s);
+	}
+}
+
+fn name(a: *mem.Arena, n: int) -> str
+{
+	let b = text.Builder { };
+	b.add(f"name {n}");
+	return a.copy(b.text());
+}
+
+fn main() -> int
+{
+	let a = Counted { };
+	let one = name(&a, 1);
+	let two = name(&a, 2);
+	io.println(f"{one} {two} {a.count}");
+	return 0;
+}

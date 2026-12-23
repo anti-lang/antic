@@ -1,0 +1,13 @@
+//! A copy in the arena of a block does not go to a local around the block.
+
+import anti.mem;
+
+fn main() -> int
+{
+	let name = "";
+	if true {
+		let a = mem.Arena { };
+		name = a.copy("x");
+	}
+	return name.len;
+}

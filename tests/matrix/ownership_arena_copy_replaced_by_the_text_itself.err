@@ -1,0 +1,2 @@
+ownership_arena_copy_replaced_by_the_text_itself.anti:11:10: error: `s` refers to the parameter `s`, which ends at line 12 [escaping-local]
+ownership_arena_copy_replaced_by_the_text_itself.anti:24:10: error: `s` refers to the parameter `s`, which ends at line 25 [escaping-local]

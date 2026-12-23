@@ -1,0 +1,31 @@
+//! A class that replaces `copy` of `Arena` gives a text of its own, since a
+//! caller with a `*Arena` takes the result for one that lies in the blocks. It
+//! returns its parameter neither as it came nor through a call.
+
+import anti.mem;
+
+class Lax inherits mem.Arena
+{
+	concrete fn copy(self, s: str) -> str
+	{
+		return s;
+	}
+}
+
+fn same(s: str) -> str
+{
+	return s;
+}
+
+class Through inherits Lax
+{
+	concrete fn copy(self, s: str) -> str
+	{
+		return same(s);
+	}
+}
+
+fn main() -> int
+{
+	return 0;
+}

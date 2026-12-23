@@ -969,9 +969,9 @@ The end of a block that a copy did not fit stays unused. Many small copies cost 
 
 ### Pitfalls
 
-- A copy ends with its `Arena`. A text that outlives it needs `text.copy`.
+- A copy ends with its `Arena`. A text that outlives it needs `text.copy`. antic refuses the `return` of a copy in a local `Arena`, and takes one in the `Arena` of the caller, also of a text the function built itself.
 - An `Arena` that lives as long as the program and takes copies in a loop grows without end.
-- `mem.slice` takes no slice whose elements point into a local, the copies of a local `Arena` among them. antic refuses the argument.
+- antic refuses a slice as the argument of `mem.slice` when an element points into a local. The one exception is a slice of copies that lie in the same `Arena`.
 - `delete` of a copy is an error, which `--memory-checks` reports.
 
 ## --memory-checks

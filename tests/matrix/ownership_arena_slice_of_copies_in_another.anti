@@ -1,0 +1,15 @@
+//! A slice whose texts lie in an arena of a block inside goes into no arena
+//! around the block, which would outlive them.
+
+import anti.mem;
+
+fn main() -> int
+{
+	let a = mem.Arena { };
+	if true {
+		let b = mem.Arena { };
+		let names: [2]str = [a.copy("x"), b.copy("y")];
+		return mem.slice(&a, names[0..2]).len;
+	}
+	return 0;
+}

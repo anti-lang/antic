@@ -1,0 +1,33 @@
+//! `mem.slice` copies a pointer as it is, so a slice of pointers holds what its
+//! source does, also where a helper put the reference into an object.
+
+import anti.mem;
+
+class Holder
+{
+	pub places: [1]*int,
+
+	pub fn all(self) -> []*int
+	{
+		return self.places[0..1];
+	}
+}
+
+fn wrap(p: *int) -> *Holder
+{
+	return alloc Holder { places: [p] };
+}
+
+fn one(a: *mem.Arena) -> []*int
+{
+	let x = 7;
+	let h = wrap(&x);
+	defer delete(h);
+	return mem.slice(a, h.all());
+}
+
+fn main() -> int
+{
+	let a = mem.Arena { };
+	return one(&a).len;
+}

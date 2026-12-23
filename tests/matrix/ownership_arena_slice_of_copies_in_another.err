@@ -1,0 +1,1 @@
+ownership_arena_slice_of_copies_in_another.anti:12:24: error: `names[0..2]` holds the local reference `&b`, pass it alone [escaping-local]

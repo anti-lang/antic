@@ -777,6 +777,31 @@ static bool yield_stmt(void *data, const struct stmt *s)
     return true;
 }
 
+/* A function of the standard library that the check knows by name. */
+struct known {
+    const char *module;
+    const char *name;
+};
+
+/* Whether the function sym is one of the count functions of names. */
+static bool is_known(const struct escape_walk *w, const struct symbol *sym,
+                     const struct known *names, size_t count)
+{
+    const struct item *it = sym->item;
+    const struct name *name = it != NULL ? &it->name : &sym->name;
+    size_t i;
+
+    for (i = 0; i < count; i++) {
+        if (sema_name_is(name, names[i].name) &&
+            (sym->home != NULL
+                 ? strcmp(sym->home->module, names[i].module) == 0
+                 : sema_name_is(&w->c->module_name, names[i].module))) {
+            return true;
+        }
+    }
+    return false;
+}
+
 /* Whether the function sym gives heap text, which `M-10` of docs/v2-spec.md
    lists by name. `io.read_line` takes no argument, so it stands in no list.
    DESIGN: heap text is no local reference, whatever the function read to
@@ -788,27 +813,42 @@ static bool yield_stmt(void *data, const struct stmt *s)
 static bool gives_heap_text(const struct escape_walk *w,
                             const struct symbol *sym)
 {
-    static const struct {
-        const char *module;
-        const char *name;
-    } names[] = {{TEXT_MODULE, "format"}, {TEXT_MODULE, "copy"},
-                 {TEXT_MODULE, "join"},   {TEXT_MODULE, "lower"},
-                 {TEXT_MODULE, "upper"},  {TEXT_MODULE, "to_c"},
-                 {TEXT_MODULE, "take"},   {FS_MODULE, "list"},
-                 {LANG_MODULE, "anti_rt_builder_take"}};
-    const struct item *it = sym->item;
-    const struct name *name = it != NULL ? &it->name : &sym->name;
-    size_t i;
+    static const struct known names[] = {
+        {TEXT_MODULE, "format"}, {TEXT_MODULE, "copy"},
+        {TEXT_MODULE, "join"},   {TEXT_MODULE, "lower"},
+        {TEXT_MODULE, "upper"},  {TEXT_MODULE, "to_c"},
+        {TEXT_MODULE, "take"},   {FS_MODULE, "list"},
+        {LANG_MODULE, "anti_rt_builder_take"}};
 
-    for (i = 0; i < sizeof names / sizeof names[0]; i++) {
-        if (sema_name_is(name, names[i].name) &&
-            (sym->home != NULL
-                 ? strcmp(sym->home->module, names[i].module) == 0
-                 : sema_name_is(&w->c->module_name, names[i].module))) {
-            return true;
-        }
+    return is_known(w, sym, names, sizeof names / sizeof names[0]);
+}
+
+static const struct known arena_slice[] = {{MEM_MODULE, "slice"}};
+
+/* The number of arguments of the call e of sym whose references its result
+   may hold, by `M-11`. DESIGN: `Arena.copy` and `mem.slice` copy the source
+   into the arena that is their first argument, so the result ends with the
+   arena and not with the source. No mark says so, and the names stand here
+   as those of `gives_heap_text` do. A class that replaces `copy` is held to
+   the same promise by copies_for_arena. An element that holds a pointer
+   still points where it did, and then the result holds what the source
+   does. */
+static size_t passing_arguments(const struct escape_walk *w,
+                                const struct expr *e,
+                                const struct symbol *sym)
+{
+    static const struct known copy[] = {{MEM_MODULE, "copy"}};
+    size_t count = e->as.call.arg_count;
+
+    if (sym == NULL || count == 0) {
+        return count;
     }
-    return false;
+    if (is_known(w, sym, copy, 1) ||
+        (is_known(w, sym, arena_slice, 1) && e->type->kind == TYPE_SLICE &&
+         !sema_holds_pointer(e->type->element))) {
+        return 1;
+    }
+    return count;
 }
 
 /* The origin of what the call e gives. DESIGN: the result may be any
@@ -824,9 +864,10 @@ static struct origin call_value(const struct escape_walk *w,
     struct ast_visitor v = {yield_expr, yield_stmt, NULL};
     bool passes = e->as.call.builds == NULL &&
                   (sym == NULL || !gives_heap_text(w, sym));
+    size_t count = passing_arguments(w, e, sym);
     size_t i;
 
-    for (i = 0; passes && i < e->as.call.arg_count; i++) {
+    for (i = 0; passes && i < count; i++) {
         if (!sema_keeps(sym, i) &&
             may_pass_on(w, e->type, e->as.call.args[i])) {
             struct origin o = value_of(w, e->as.call.args[i]);
@@ -1486,6 +1527,32 @@ static void check_made(struct escape_walk *w, const struct expr *e,
     }
 }
 
+/* Whether the call e of sym is `mem.slice` into one local arena, and held,
+   what the elements refer to, is that arena alone. DESIGN: the copy then
+   ends with what its elements refer to, and its result holds what the source
+   does, so nothing in it outlives the arena. */
+static bool stays_in_arena(const struct escape_walk *w, const struct expr *e,
+                           const struct symbol *sym, struct origin held)
+{
+    struct origin to;
+    size_t i;
+
+    if (sym == NULL || e->as.call.arg_count != 2 ||
+        !is_known(w, sym, arena_slice, 1)) {
+        return false;
+    }
+    to = value_of(w, e->as.call.args[0]);
+    if (to.count != 1 || to.elsewhere || to.many || held.many) {
+        return false;
+    }
+    for (i = 0; i < held.count; i++) {
+        if (held.reach[i].boxed || held.reach[i].local != to.reach[0].local) {
+            return false;
+        }
+    }
+    return true;
+}
+
 /* The arguments of the call e, by `M-11`, `M-12` and `M-14`. DESIGN: an
    operator hook that the compiler calls is exempt from the refusal of an
    argument that holds a local reference. The program wrote an operator and
@@ -1514,7 +1581,7 @@ static void check_arguments(struct escape_walk *w, const struct expr *e)
         }
         o = hook ? no_origin : held_by(w, arg, &shown);
         held = deepest(w, o);
-        if (held != NULL && !w->quiet) {
+        if (held != NULL && !w->quiet && !stays_in_arena(w, e, sym, o)) {
             struct text named = {0};
             struct text made = {0};
             write_expr(&named, shown);
@@ -1526,6 +1593,40 @@ static void check_arguments(struct escape_walk *w, const struct expr *e)
             text_free(&made);
         }
     }
+}
+
+/* Whether it is a `concrete fn` that replaces `copy` of `Arena`. */
+static bool copies_for_arena(const struct item *it)
+{
+    const struct type *t =
+        it->self != NULL ? under_none(it->self->type) : NULL;
+
+    if (it->contract != FN_CONCRETE || t == NULL ||
+        t->kind != TYPE_POINTER || !sema_name_is(&it->name, "copy")) {
+        return false;
+    }
+    for (t = t->element->base; t != NULL; t = t->base) {
+        if (sema_name_is(&t->name, "Arena") &&
+            sema_name_is(&t->module, MEM_MODULE)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/* The parameter at index at counts as a reference to itself. DESIGN: a call
+   of `copy` through a `*Arena` may run the body of a class below, and its
+   caller takes the result for one that lies in the arena. So the text that
+   such a body gets ends with the body, and every rule of a local reference
+   holds for it, through a call as well. */
+static void ends_with_body(struct escape_walk *w, size_t at)
+{
+    struct expr *made = arena_alloc(w->pass, sizeof *made);
+    struct reach r = {at + 1, made, false, false};
+
+    made->kind = EXPR_NAME;
+    made->as.name = w->locals[at].symbol->name;
+    w->locals[at].value = reach_one(w, r);
 }
 
 /* An anonymous function is a frame of its own: its `return` leaves it,
@@ -1546,8 +1647,12 @@ static void walk_function(struct escape_walk *w, const struct item *it)
     }
     for (i = 0; i < it->param_count; i++) {
         if (it->params[i].symbol != NULL) {
-            settle(w, declare_given(w, it->params[i].symbol, w->depth, ends,
-                                    !it->params[i].keep));
+            size_t at = declare_given(w, it->params[i].symbol, w->depth, ends,
+                                      !it->params[i].keep);
+            if (copies_for_arena(it)) {
+                ends_with_body(w, at);
+            }
+            settle(w, at);
         }
     }
     walk_block(w, it->body, false);

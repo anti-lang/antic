@@ -1,0 +1,12 @@
+//! A list keeps what it takes, so it takes no copy of a local arena.
+
+import anti.collection.{List};
+import anti.mem;
+
+fn main() -> int
+{
+	let all = List<str> { };
+	let a = mem.Arena { };
+	all.push(a.copy("x"));
+	return all.len();
+}

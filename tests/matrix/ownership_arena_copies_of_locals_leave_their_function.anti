@@ -1,0 +1,47 @@
+//! `Arena.copy` and `mem.slice` copy what they read, so the result lives as
+//! long as the arena. A function returns the copy of a text that a local
+//! builder holds and of a slice of a local array, stores one in the object of
+//! its caller and adds one to the list of its caller.
+
+import anti.collection.{List};
+import anti.io;
+import anti.mem;
+import anti.text;
+
+class Record
+{
+	pub name: str = "",
+}
+
+fn name(a: *mem.Arena, n: int) -> str
+{
+	let b = text.Builder { };
+	b.add(f"name {n}");
+	return a.copy(b.text());
+}
+
+fn numbers(a: *mem.Arena) -> []int
+{
+	let xs = [3, 4, 5];
+	return mem.slice(a, xs[0..2]);
+}
+
+fn fill(a: *mem.Arena, r: *Record, all: *List<str>)
+{
+	let b = text.Builder { };
+	b.add("filled");
+	r.name = a.copy(b.text());
+	all.push(a.copy(b.text()));
+}
+
+fn main() -> int
+{
+	let a = mem.Arena { };
+	let r = Record { };
+	let all = List<str> { };
+	let first = name(&a, 1);
+	let two = numbers(&a);
+	fill(&a, &r, &all);
+	io.println(f"{first} {two[0]} {two[1]} {two.len} {r.name} {all[0]}");
+	return 0;
+}

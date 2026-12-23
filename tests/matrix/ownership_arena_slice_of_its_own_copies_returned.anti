@@ -1,0 +1,17 @@
+//! A slice in a local arena of copies in that arena ends with it, and so does a
+//! text read from the slice.
+
+import anti.mem;
+
+fn last() -> str
+{
+	let a = mem.Arena { };
+	let names: [2]str = [a.copy("x"), a.copy("y")];
+	let both = mem.slice(&a, names[0..2]);
+	return both[1];
+}
+
+fn main() -> int
+{
+	return last().len;
+}

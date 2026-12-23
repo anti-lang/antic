@@ -1,0 +1,17 @@
+//! `mem.slice` copies the elements as values, so a slice whose elements refer
+//! to a local is no argument of it, though the arena outlives the function.
+
+import anti.mem;
+
+fn places(a: *mem.Arena) -> []*int
+{
+	let x = 1;
+	let all: [1]*int = [&x];
+	return mem.slice(a, all[0..1]);
+}
+
+fn main() -> int
+{
+	let a = mem.Arena { };
+	return places(&a).len;
+}

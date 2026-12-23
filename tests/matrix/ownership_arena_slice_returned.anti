@@ -1,0 +1,15 @@
+//! A slice that `mem.slice` copies into a local arena ends with the arena.
+
+import anti.mem;
+
+fn numbers(xs: []int) -> []int
+{
+	let a = mem.Arena { };
+	return mem.slice(&a, xs);
+}
+
+fn main() -> int
+{
+	let xs = [1, 2];
+	return numbers(xs[0..2]).len;
+}

@@ -501,6 +501,9 @@ struct type *types_object(struct types *types);
    docs/v2-spec.md. */
 #define FS_MODULE "anti.fs"
 
+/* The module of `Arena` and `slice`, whose copies live in the arena. */
+#define MEM_MODULE "anti.mem"
+
 #define TEXT_MODULE "anti.text"
 /* A `switch` on a `str` compares the value with each arm by this
    function of the same module. */

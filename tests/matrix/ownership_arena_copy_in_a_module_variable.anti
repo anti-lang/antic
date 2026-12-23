@@ -1,0 +1,12 @@
+//! A copy in a local arena does not go to a variable of the module.
+
+import anti.mem;
+
+let name: str = "";
+
+fn main() -> int
+{
+	let a = mem.Arena { };
+	name = a.copy("x");
+	return name.len;
+}
