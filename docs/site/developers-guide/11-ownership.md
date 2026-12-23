@@ -1008,7 +1008,7 @@ These fields take `own`.
 | `own pixels: []byte` | the memory of the slice, and what its elements lead to when they are pointers or texts |
 | `own name: str` | the text, which has to come from the heap |
 
-An `own` text therefore comes from `text.copy`, `text.format` or another function that makes a new text. A literal compiles there, as in `Player { name: "zed" }`, and the program stops when it frees the text. Write `Player { name: text.copy("zed") }`.
+An `own` text therefore comes from `text.copy`, `text.format` or another function that makes a new text. The object frees the text at its end, and a literal cannot be freed. So the compiler refuses `Player { name: "zed" }`, and you write `Player { name: text.copy("zed") }`. The empty text `""` is allowed.
 
 Two mistakes are left to you. Two `own` fields that hold one object delete it twice. An `=` into an `own` field deletes nothing, so the old object is lost unless you `delete` it first. `anti run` reports both.
 
@@ -1162,7 +1162,7 @@ gone
 gone
 ```
 
-The end of `main` deletes both members and the text of `title`. `names` has no `own`, so its literal stays. An `own` text and an `own` list of `str` hold heap text alone, such as `text.format` and `text.copy` give. The delete of a literal is a bad `free`, and `--memory-checks` stops the program there. `""` is the one text that takes no `free`, so a field may start with it.
+The end of `main` deletes both members and the text of `title`. `names` has no `own`, so its literal stays. An `own` text and an `own` list of `str` hold heap text alone, such as `text.format` and `text.copy` give. A literal there is refused, in a class literal, by `=` and by `push`. The compiler does not follow a literal through a parameter. The delete of such a text is a bad `free`, and `--memory-checks` stops the program there. `""` is the one text that takes no `free`, so a field may start with it.
 
 `own` stands on a field of a class and nowhere else. A number and an inline object take no `own`, and neither does a field of a struct, a parameter or a local.
 
@@ -2513,7 +2513,7 @@ fn late() -> int
 | A second `delete` of an object | reported as a use after free in `anti_rt_delete` |
 | A second `delete` of a slice or of a struct | reported as a double free |
 | A value that `=` into an `own` field loses, and a `delete` that is missing | reported as a leak at exit. The runtime of AddressSanitizer of Windows has no leak check |
-| A literal or a local that an `own` field deletes | stopped at the `free` |
+| A literal that came through a call, or a local, that an `own` field deletes | stopped at the `free` |
 | A reference to a local read after its block ends | nothing. The memory checks cover the heap alone |
 
 The last row is why `escaping-local` stops a build: no later check finds what it refuses.

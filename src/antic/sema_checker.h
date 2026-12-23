@@ -463,7 +463,13 @@ void sema_check_frameworks(struct checker *c, const struct link_name *names,
 void sema_check_nesting(struct checker *c, struct type *t, struct pos pos);
 /* sema_expr.c */
 bool sema_is_place(const struct expr *e);
-bool sema_is_literal_memory(const struct expr *e);
+const struct expr *sema_literal_of(const struct expr *e);
+/* Refuse value, which goes to an `own` place, where it is a literal text. True
+   when it reported. */
+bool sema_refuse_owned_literal(struct checker *c, const struct expr *value);
+/* The same for value, the default of an `own` field, which folded to v. */
+bool sema_refuse_owned_default(struct checker *c, const struct expr *value,
+                               const struct const_value *v);
 /* Report that `&` of operand, or a `for` by pointer over it, finds no memory
    of the program: a constant, or a value that is no place. True when it
    reported. operand is checked. */
@@ -822,6 +828,8 @@ void sema_find_uses(struct checker *c);
    on is an error. */
 void sema_check_escapes(struct checker *c, const struct item *it,
                         size_t first);
+/* Whether the place target is an `own` field. */
+bool sema_is_own_place(const struct expr *target);
 
 /* sema_generic.c */
 /* Whether an argument of the copy t was refused with a message. */

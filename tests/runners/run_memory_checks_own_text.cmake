@@ -15,7 +15,7 @@
 # program stands right under the one that the report starts with. With KIND
 # `heap`, `heap_empty` and `empty` each run ends with 0 and reports nothing, and
 # KIND `empty` runs the place `of_anti_text` too. The place `by_json`, where the
-# reader of JSON replaces a default, runs with KIND `empty` and alone with
+# reader of JSON replaces the first text, runs with KIND `empty` and alone with
 # KIND `default`, whose frame is one of the reader. windows-arm64 has no runtime of
 # AddressSanitizer, so the test reports itself skipped there.
 

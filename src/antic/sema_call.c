@@ -2253,6 +2253,33 @@ static struct type *unfailing_result(struct checker *c, struct expr *e,
    name, and the class or the receiver the callee is reached through. The
    callee is the name checked now, so a generic function named there is
    a call and not a value. */
+/* Refuse a literal text that the call e of sym puts into a collection under
+   `own`. DESIGN: the receiver names the field, and the mark `keep` says which
+   arguments the collection stores, so nothing follows a collection that a local
+   or a parameter points at. */
+static void refuse_owned_elements(struct checker *c, const struct expr *e,
+                                  const struct symbol *sym)
+{
+    const struct expr *into;
+    size_t i;
+
+    if (e->as.call.arg_count == 0) {
+        return;
+    }
+    into = e->as.call.args[0];
+    if (into->kind == EXPR_UNARY && into->as.unary.op == TOKEN_AMP) {
+        into = into->as.unary.operand;
+    }
+    if (!sema_is_own_place(into) || !sema_is_collection(into->type)) {
+        return;
+    }
+    for (i = 1; i < e->as.call.arg_count; i++) {
+        if (sema_keeps(sym, i)) {
+            sema_refuse_owned_literal(c, e->as.call.args[i]);
+        }
+    }
+}
+
 static struct type *check_call(struct checker *c, struct expr *e,
                                struct type *expected, struct generic_call *g)
 {
@@ -2340,6 +2367,7 @@ static struct type *check_call(struct checker *c, struct expr *e,
     if (!sema_thread_call(c, e, sym)) {
         return sema_builtin(c, TYPE_ERROR);
     }
+    refuse_owned_elements(c, e, sym);
     if (filled > 0) {
         append_defaults(c, e, sym, fn, given, filled);
     }
@@ -2768,6 +2796,9 @@ bool sema_check_field_inits(struct checker *c, struct expr *e,
         } else {
             sema_refuse_escaping_error(c, inits[i].value);
             sema_refuse_class_copy(c, inits[i].value, f->type);
+            if (f->owned) {
+                sema_refuse_owned_literal(c, inits[i].value);
+            }
         }
     }
     if (!ok || skip_missing) {

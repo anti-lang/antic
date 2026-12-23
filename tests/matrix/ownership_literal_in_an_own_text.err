@@ -1,0 +1,14 @@
+ownership_literal_in_an_own_text.anti:13:23: error: the default of an `own` text is `""`, write `text.copy("a default")` where the object is made
+ownership_literal_in_an_own_text.anti:14:22: error: the default of an `own` text is `""`, write `text.copy(ANONYMOUS)` where the object is made
+ownership_literal_in_an_own_text.anti:33:15: error: an `own` place holds heap text, write `text.copy("a word")`
+ownership_literal_in_an_own_text.anti:34:20: error: an `own` place holds heap text, write `text.copy("first")`
+ownership_literal_in_an_own_text.anti:35:15: error: an `own` place holds heap text, write `text.copy("in place")`
+ownership_literal_in_an_own_text.anti:36:16: error: an `own` place holds heap text, write `text.copy("a key")`
+ownership_literal_in_an_own_text.anti:36:25: error: an `own` place holds heap text, write `text.copy("a value")`
+ownership_literal_in_an_own_text.anti:37:36: error: an `own` place holds heap text, write `text.copy(...)`
+ownership_literal_in_an_own_text.anti:38:13: error: an `own` place holds heap text, write `text.copy("seen")`
+ownership_literal_in_an_own_text.anti:44:30: error: an `own` place holds heap text, write `text.copy(name)`
+ownership_literal_in_an_own_text.anti:49:25: error: an `own` place holds heap text, write `text.copy("zed")`
+ownership_literal_in_an_own_text.anti:50:11: error: an `own` place holds heap text, write `text.copy("raw")`
+ownership_literal_in_an_own_text.anti:26:15: error: an `own` place holds heap text, write `text.copy("zed")`
+ownership_literal_in_an_own_text.anti:27:19: error: an `own` place holds heap text, write `text.copy("zed")`

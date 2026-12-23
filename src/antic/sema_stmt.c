@@ -631,6 +631,12 @@ static void check_assign(struct checker *c, struct stmt *s)
             sema_bitfield_constant(c, s->as.assign.value, bits);
         }
         sema_refuse_class_copy(c, s->as.assign.value, t);
+        /* The teardown deletes the elements of an `own` slice as well. */
+        if (sema_is_own_place(target) ||
+            (target->kind == EXPR_INDEX &&
+             sema_is_own_place(target->as.index.base))) {
+            sema_refuse_owned_literal(c, s->as.assign.value);
+        }
     }
 }
 
@@ -1597,8 +1603,7 @@ static void check_stmt(struct checker *c, struct stmt *s)
         check_let(c, s);
         mark_view(s->as.let.symbol, s->as.let.value);
         if (s->as.let.symbol != NULL) {
-            s->as.let.symbol->holds_literal =
-                sema_is_literal_memory(s->as.let.value);
+            s->as.let.symbol->literal = sema_literal_of(s->as.let.value);
         }
         for (i = 0; i < s->as.let.name_count; i++) {
             mark_view(s->as.let.names[i].symbol, s->as.let.value);

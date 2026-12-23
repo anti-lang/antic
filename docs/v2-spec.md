@@ -475,8 +475,12 @@ value first, and the memory checks report a value it loses.
 `text.lower`, `text.upper`, `text.to_c`, `io.read_line`, `fs.list` and the
 reader of `anti.json` under `own` give. `text.copy` of a literal gives heap
 text. An `own` place and a collection under `own` hold heap text alone. A
-literal, a part of a text or a text of a `mem.Arena` deleted through one is
-a bad free, which the memory checks report.
+literal text there is refused: "an `own` place holds heap text, write
+`text.copy("zed")`". That covers a literal, `=`, a call that stores an
+element, and a local that holds a literal and never changes. The default of
+an `own` field of type `str` is `""`, which a free leaves alone. A part of
+a text, a text of a `mem.Arena` or any other literal deleted through one is a
+bad free, which the memory checks report.
 
 `M-11`. A local reference is any of these:
 

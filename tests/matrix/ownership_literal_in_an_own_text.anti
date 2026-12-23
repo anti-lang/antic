@@ -1,0 +1,52 @@
+//! A literal text in an `own` place, which its teardown would free. A literal
+//! class, `=`, the default of a field and the elements of a slice and of a
+//! collection under `own` refuse it. [M-8] [M-10]
+
+import anti.collection.{List, Map, Set};
+import anti.text;
+
+const ANONYMOUS: str = "nobody";
+
+class Player
+{
+	pub own name: str,
+	pub own title: str = "a default",
+	pub own nick: str = ANONYMOUS,
+}
+
+class Champion inherits Player
+{
+	pub own words: []str,
+	pub own names: List<str>,
+	pub own by_name: Map<str, str>,
+	pub own seen: Set<str>,
+
+	pub fn note(self)
+	{
+		self.name = "zed";
+		self.names.push("zed");
+	}
+}
+
+fn fill(c: *Champion)
+{
+	c.words[0] = "a word";
+	c.names.insert(0, "first");
+	c.names[0] = "in place";
+	c.by_name.set("a key", "a value");
+	c.by_name.set(text.copy("a key"), "say \"hi\"");
+	c.seen.add("seen");
+}
+
+fn made() -> *Player
+{
+	let name = "zed";
+	return alloc Player { name: name };
+}
+
+fn main() -> int
+{
+	let p = Player { name: "zed" };
+	p.name = r"raw";
+	return p.name.len;
+}

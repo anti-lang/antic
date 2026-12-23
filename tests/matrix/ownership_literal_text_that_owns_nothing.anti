@@ -1,0 +1,65 @@
+//! The texts beside the refusal of a literal in an `own` place. The empty text
+//! frees nothing, a copy is heap text, and a place that owns nothing takes any
+//! literal. A collection under `own` reads a literal it does not store. [M-8]
+//! [M-10]
+
+import anti.collection.{List, Map, Set};
+import anti.io;
+import anti.text;
+
+class Player
+{
+	pub own name: str = "",
+	pub label: str = "a label",
+	pub own names: List<str>,
+	pub own by_name: Map<str, int>,
+	pub own seen: Set<str>,
+	pub labels: List<str>,
+}
+
+fn empty_text()
+{
+	let nothing = "";
+	let p = Player { name: "" };
+	p.name = r"";
+	p.name = nothing;
+	p.names.push("");
+	io.println(f"empty {p.name.len} {p.names.len()}");
+}
+
+fn copied()
+{
+	let p = Player { name: text.copy("zed") };
+	p.names.push(text.copy("first"));
+	p.by_name.set(text.copy("key"), 1);
+	p.seen.add(text.copy("seen"));
+	io.println(f"copied {p.name} {p.names.len()}");
+}
+
+fn read_with_a_literal()
+{
+	let p = Player { };
+	p.by_name.set(text.copy("key"), 7);
+	p.seen.add(text.copy("seen"));
+	let has = p.by_name.has("key");
+	let seen = p.seen.has("seen");
+	let n = p.by_name.get("key") ?? 0;
+	io.println(f"read {has} {seen} {n}");
+}
+
+fn without_own()
+{
+	let p = Player { label: "zed" };
+	p.label = "another";
+	p.labels.push("one");
+	io.println(f"no own {p.label} {p.labels.len()}");
+}
+
+fn main() -> int
+{
+	empty_text();
+	copied();
+	read_with_a_literal();
+	without_own();
+	return 0;
+}

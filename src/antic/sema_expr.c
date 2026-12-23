@@ -2029,20 +2029,98 @@ static struct type *alloc_param(struct checker *c, struct expr *value)
     return types_pointer(c->types, value->type);
 }
 
-/* Whether e is a text, bytes or a pattern of the source, which `alloc`
-   never gives. A local holds one where its `let` gave it and nothing in
-   the function changes the local. */
-bool sema_is_literal_memory(const struct expr *e)
+/* The text, the bytes or the pattern of the source that e is, whose memory
+   `alloc` never gave, or NULL. A local holds one where its `let` gave it and
+   nothing in the function changes the local. DESIGN: every refusal of a
+   literal asks here, so `M-6`, `M-10` and `L-9` of docs/v2-spec.md see the
+   same ones. */
+const struct expr *sema_literal_of(const struct expr *e)
 {
     if (e == NULL) {
-        return false;
+        return NULL;
     }
     if (e->kind == EXPR_NAME) {
-        return e->symbol != NULL && e->symbol->holds_literal &&
-               !sema_ever_changes(e->symbol);
+        return e->symbol != NULL && e->symbol->literal != NULL &&
+                       !sema_ever_changes(e->symbol)
+                   ? e->symbol->literal
+                   : NULL;
     }
     return e->kind == EXPR_STRING || e->kind == EXPR_BYTES ||
-           e->kind == EXPR_PATTERN;
+                   e->kind == EXPR_PATTERN
+               ? e
+               : NULL;
+}
+
+/* Append what a program writes for value, a literal text or a name of one. A
+   text that would need an escape or takes much room is `...`, as any other
+   expression is. */
+static void write_literal(struct text *out, const struct expr *value)
+{
+    enum { SHOWN_MAX = 40 };
+    const struct token_text *t = &value->as.text;
+    bool plain;
+    size_t i;
+
+    if (value->kind == EXPR_NAME) {
+        text_append_bytes(out, value->as.name.text, value->as.name.length);
+        return;
+    }
+    if (value->kind != EXPR_STRING) {
+        text_append(out, "...");
+        return;
+    }
+    plain = t->length <= SHOWN_MAX;
+    for (i = 0; plain && i < t->length; i++) {
+        unsigned char byte = (unsigned char)t->bytes[i];
+        plain = byte >= 0x20 && byte != 0x7F && byte != '"' && byte != '\\';
+    }
+    if (!plain) {
+        text_append(out, "...");
+        return;
+    }
+    text_append(out, "\"");
+    text_append_bytes(out, t->bytes, t->length);
+    text_append(out, "\"");
+}
+
+/* DESIGN: an `own` place holds heap text alone, by `M-10` of docs/v2-spec.md,
+   since the teardown frees it. The empty text passes: the runtime gives every
+   `""` one address, which a free leaves alone, so it is the default of an
+   `own` field of type `str`. */
+bool sema_refuse_owned_literal(struct checker *c, const struct expr *value)
+{
+    const struct expr *literal = sema_literal_of(value);
+    struct text shown = {0};
+
+    if (literal == NULL || literal->kind != EXPR_STRING ||
+        literal->as.text.length == 0) {
+        return false;
+    }
+    write_literal(&shown, value);
+    sema_error_at(c, value->pos, "an `own` place holds heap text, write "
+                  "`text.copy(%s)`", text_cstr(&shown));
+    text_free(&shown);
+    return true;
+}
+
+/* DESIGN: a default is a constant expression, so it is always text of the
+   source and `text.copy` is none. The one default is the empty text, and the
+   place that makes the object gives the copy. */
+bool sema_refuse_owned_default(struct checker *c, const struct expr *value,
+                               const struct const_value *v)
+{
+    struct text shown = {0};
+
+    if (v->kind != CONST_TEXT || v->type->kind != TYPE_STR ||
+        v->as.text.length == 0) {
+        return false;
+    }
+    write_literal(&shown, value);
+    sema_error_at(c, value->pos, "the default of an `own` text is `\"\"`, "
+                  "write `text.copy(%s)` where the object is made",
+                  text_cstr(&shown));
+    text_free(&shown);
+    return true;
 }
 
 /* DESIGN: `delete` of an address of a place is refused where the `&` stands
@@ -2050,7 +2128,7 @@ bool sema_is_literal_memory(const struct expr *e)
    gave, which is the pointer to free. */
 static bool never_allocated(const struct expr *e)
 {
-    return sema_is_literal_memory(e) ||
+    return sema_literal_of(e) != NULL ||
            (e->kind == EXPR_UNARY && e->as.unary.op == TOKEN_AMP);
 }
 

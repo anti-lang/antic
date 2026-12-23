@@ -2377,7 +2377,7 @@ static void store_into_part(struct escape_walk *w, size_t at,
 /* DESIGN: an `own` field takes a value as a `keep` parameter does, by `=`
    and in a literal. The teardown of the object deletes the value, so a
    local reference is refused there whatever outlives what. */
-static bool stores_into_own(const struct expr *target)
+bool sema_is_own_place(const struct expr *target)
 {
     return target->kind == EXPR_FIELD &&
            is_own_field(sema_struct_of(target->as.field.base->type),
@@ -2516,7 +2516,7 @@ static bool runs_on(const struct stmt *s, bool between)
 static bool gives_another(const struct escape_walk *w, const struct stmt *s)
 {
     return s->kind == STMT_ASSIGN && s->as.assign.op == TOKEN_ASSIGN &&
-           stores_into_own(s->as.assign.target) &&
+           sema_is_own_place(s->as.assign.target) &&
            without_field(w, value_of(w, s->as.assign.value),
                          s->as.assign.target, true).count == 0;
 }
@@ -2582,7 +2582,7 @@ static void check_store(struct escape_walk *w, const struct expr *target,
     int depth = holder_depth(w, to);
     size_t i;
 
-    if (stores_into_own(target) && refuse_kept(w, value, NULL, target)) {
+    if (sema_is_own_place(target) && refuse_kept(w, value, NULL, target)) {
         return;
     }
     if (first != NULL && depth < reach_depth(w, first)) {

@@ -327,7 +327,7 @@ What is new:
 - `own` says who that is. A `Board` owns its players, and a `Player` owns its name.
 - `destruct` runs when an object ends. `board` ends with `main`, and its players end with it, the last one first.
 - `text.copy` gives the player a text of its own. The text of the caller may end earlier than the player. Without the copy the compiler refuses the line and speaks of `keep`, a promise that the text lives long enough. Copy the text in place of adding that word.
-- An `own` text must come from the heap, as `text.copy` and `text.format` give it. `Player { name: "zed" }` compiles, and the program stops when it tries to free the literal. [Chapter 11]({{% relref "11-ownership#own" %}}) lists what each `own` field takes.
+- An `own` text must come from the heap, as `text.copy` and `text.format` give it. The compiler refuses `Player { name: "zed" }`, since nobody can free a literal. [Chapter 11]({{% relref "11-ownership#own" %}}) lists what each `own` field takes.
 
 This step holds the one idea that is new to a reader who comes from a language with a garbage collector. Ask of each object: who ends it? The answer is a block, an `own` field or a `delete` that you write.
 

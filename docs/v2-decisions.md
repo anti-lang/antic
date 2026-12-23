@@ -221,15 +221,23 @@ When it is empty v == 5 will be false. 6. yes
 Decisions a step of v2 took where `docs/v2-spec.md` is silent, one line
 each, until Eddie reviews them.
 
+- `[provisional]` `M-10`: antic sees a literal in an `own` place as `delete` sees
+  one: written there, or in a local that its `let` gave a literal and that never
+  changes. A constant of a module is not seen, as `delete` does not see it. The
+  empty text passes, since the runtime frees nothing for it. A default is always
+  text of the source, so every default of an `own` text but `""` is refused.
+  An element counts where the call names the `own` field itself, at a parameter
+  with `keep`. Reason: one measure for the refusals of a literal, and no value is
+  followed further.
+- `[provisional]` `B-12`: `--anti.backtrace` takes no value, since the rule writes
+  it without one and dev mode has backtraces on already. An option given twice
+  takes its last value, the message of an unknown option names it up to its `=`,
+  and every refusal ends the program with status 70, as in v1.
 - `[provisional]` `T-14`, `T-17`: `==` and `!=` of a `?T` and another type take
   every conversion that a `?T` takes from that type, so a `??T` compares with a
   `?T` and with a `T`. Answer 5 of 2026-12-24 names a `?T` and a `T` alone.
   Reason: a generic that compares a `?T` with a `T` gets a `??int` and a `?int`
   where `T` is `?int`, and one rule serves both.
-- `[provisional]` `B-12`: `--anti.backtrace` takes no value, since the rule writes
-  it without one and dev mode has backtraces on already. An option given twice
-  takes its last value, the message of an unknown option names it up to its `=`,
-  and every refusal ends the program with status 70, as in v1.
 - `[provisional]` `TOOL-15`: `anti symbols inventory` and `check` take the directory
   of the deployment as an argument where `--conf` named the configuration file,
   `anti symbols inventory <dir>`. The file served to find that directory alone.

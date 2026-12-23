@@ -1080,7 +1080,9 @@ bool sema_field_default(struct checker *c, struct item *it, size_t j)
                      f->type)) {
         v = arena_alloc(c->arena, sizeof *v);
         if (sema_eval_const(c, it->params[j].value, v) &&
-            !sema_bitfield_constant(c, it->params[j].value, f)) {
+            !sema_bitfield_constant(c, it->params[j].value, f) &&
+            !(f->owned &&
+              sema_refuse_owned_default(c, it->params[j].value, v))) {
             f->constant = v;
         }
     }

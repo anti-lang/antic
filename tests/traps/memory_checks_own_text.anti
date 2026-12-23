@@ -4,9 +4,11 @@
 //! writes. The second one names the text. The kinds `heap`, `heap_empty` and
 //! `empty` are right ones, whose runs report nothing. So is the place
 //! `of_anti_text`, which deletes the empty heap text that each function of
-//! anti.text gives. The place `by_json` replaces a default, which the reader of
-//! JSON deletes. It is a literal for the kind `default`, and `""` for the kind
-//! `empty`.
+//! anti.text gives. The place `by_json` replaces the text that the object
+//! starts with, which the reader of JSON deletes. It is a literal that a
+//! `construct` set for the kind `default`, and `""` for the kind `empty`. antic
+//! refuses a literal that it sees in an `own` place, so each one here comes
+//! through a local that changes.
 
 import anti.collection;
 import anti.json;
@@ -62,7 +64,14 @@ fn of_anti_text() -> int
 
 class Label
 {
-	pub own name: str = "a default",
+	pub own name: str = "",
+
+	pub fn construct(self)
+	{
+		let s = "";
+		s = "a default";
+		self.name = s;
+	}
 }
 
 class Empty
