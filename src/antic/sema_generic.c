@@ -1932,6 +1932,29 @@ enum infer_turn {
     INFER_TURNS
 };
 
+/* Whether e is built from number literals and operators alone whose result
+   has the type of the operands. It takes a type as one literal does. */
+static bool literals_alone(const struct expr *e)
+{
+    if (e->kind == EXPR_UNARY && e->as.unary.op == TOKEN_MINUS) {
+        return literals_alone(e->as.unary.operand);
+    }
+    if (e->kind == EXPR_BINARY) {
+        switch (e->as.binary.op) {
+        case TOKEN_PLUS:
+        case TOKEN_MINUS:
+        case TOKEN_STAR:
+        case TOKEN_SLASH:
+        case TOKEN_PERCENT:
+            return literals_alone(e->as.binary.left) &&
+                   literals_alone(e->as.binary.right);
+        default:
+            return false;
+        }
+    }
+    return e->kind == EXPR_INT || e->kind == EXPR_FLOAT;
+}
+
 static enum infer_turn infer_turn(const struct expr *e)
 {
     size_t i;
@@ -1952,7 +1975,8 @@ static enum infer_turn infer_turn(const struct expr *e)
         }
         return INFER_LITERAL;
     }
-    return sema_is_untyped(e) ? INFER_LITERAL : INFER_TYPED;
+    return literals_alone(e) || e->kind == EXPR_NONE ? INFER_LITERAL
+                                                     : INFER_TYPED;
 }
 
 /* Whether the type p of a parameter or a field still names a parameter

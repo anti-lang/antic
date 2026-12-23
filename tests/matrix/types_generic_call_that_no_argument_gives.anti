@@ -1,6 +1,8 @@
 //! No parameter of `make` names `T`, so no argument has another shape, and the
 //! message stays the one that asks for `T` after the name.
 
+// [G-9]
+
 fn make<T>(count: int) -> int
 {
 	return count * size_of(T);

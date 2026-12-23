@@ -5,6 +5,8 @@
 //! parameter, a base of a tuple, a parameter `?*Source<T>` and `self` in the
 //! body of a generic class, one line per form.
 
+// [G-9]
+
 import anti.io;
 import anti.lang;
 
