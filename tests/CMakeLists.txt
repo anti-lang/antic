@@ -3495,7 +3495,8 @@ foreach(case two_trees private_function variable one_tree one_definition
         definition_field_bits definition_packed definition_align
         definition_union definition_base definition_inner definition_cycle
         definition_own definition_argument
-        keeps_unnamed keeps_text keeps_level)
+        keeps_unnamed keeps_text keeps_level
+        plain_default plain_enum plain_order argument_object)
     add_test(NAME copy_digest_${case}
         COMMAND "${CMAKE_COMMAND}"
             "-DANTIC=$<TARGET_FILE:antic>"

@@ -27,6 +27,11 @@
 #                               program over both is refused
 #              keeps_<kind>     a change of the type that no copy holds
 #                               refuses nothing
+#              plain_<kind>     the same change under a function that is no
+#                               generic is refused, or the program behaves
+#                               as one built from the sources
+#              argument_object  so does a change of a type that a module
+#                               passes as an argument, over its object
 
 cmake_minimum_required(VERSION 3.21)
 
@@ -252,6 +257,101 @@ if(CASE MATCHES "^(definition|keeps)_")
         message(FATAL_ERROR "the program ended with ${status} and is not "
                             "refused for `${generic}`:\n${out}${err}")
     endif()
+    return()
+endif()
+
+# Compile the module `lib.<name>` of WORK to its library file.
+function(library name)
+    antic_build(-c -I "${WORK}" --runtime "${RUNTIME}"
+                -o "${WORK}/lib/${name}.antl" "${WORK}/lib/${name}.anti")
+endfunction()
+
+# Build main.anti with <arguments>, and hold the program to the exit status
+# 11, which both modules on one definition give, or antic to a refusal.
+function(one_definition)
+    antic_run(status out err COMMAND ${ARGN} -I "${WORK}"
+              --runtime "${RUNTIME}" -o "${WORK}/main${exe}")
+    if(status STREQUAL "1" AND err MATCHES "another `lib[.]shelf")
+        return()
+    elseif(NOT status STREQUAL "0")
+        message(FATAL_ERROR "antic ended with ${status}:\n${out}${err}")
+    endif()
+    execute_process(COMMAND "${WORK}/main${exe}" RESULT_VARIABLE status)
+    if(NOT status STREQUAL "11")
+        message(FATAL_ERROR "the program runs over two definitions of one "
+                            "type and gives ${status}")
+    endif()
+endfunction()
+
+if(CASE MATCHES "^plain_(.*)$")
+    set(kind "${CMAKE_MATCH_1}")
+    if(kind STREQUAL "default")
+        set(before "pub struct Size { n: int = 2, }")
+        set(after "pub struct Size { n: int = 1, }")
+        set(body "let s = shelf.Size { }; return s.n;")
+    elseif(kind STREQUAL "enum")
+        set(before "pub enum Size { Low = 2, }")
+        set(after "pub enum Size { Low = 1, }")
+        set(body "return shelf.Size.Low as int;")
+    elseif(kind STREQUAL "order")
+        set(before "pub struct Size { a: int = 1, b: int = 2, }")
+        set(after "pub struct Size { b: int = 2, a: int = 1, }")
+        set(body "return s.a;")
+    else()
+        message(FATAL_ERROR "no kind ${kind}")
+    endif()
+    set(parameter "")
+    set(argument "")
+    set(now "${body}")
+    if(kind STREQUAL "order")
+        set(parameter "s: *shelf.Size")
+        set(argument "&s")
+        set(now "return 1;")
+    endif()
+    file(WRITE "${WORK}/lib/shelf.anti" "//! A type.\n\n${before}\n")
+    library(shelf)
+    file(WRITE "${WORK}/lib/user.anti"
+         "//! A plain function.\n\nimport lib.shelf;\n\n/// The value.\npub fn old(${parameter}) -> int { ${body} }\n")
+    library(user)
+    file(WRITE "${WORK}/lib/shelf.anti" "//! A type.\n\n${after}\n")
+    library(shelf)
+    set(local "")
+    if(kind STREQUAL "order")
+        set(local "let s = shelf.Size { };")
+    endif()
+    file(WRITE "${WORK}/main.anti"
+         "import lib.shelf;\nimport lib.user;\n\nfn now() -> int { ${now} }\n\nfn main() -> int { ${local} return user.old(${argument}) * 10 + now(); }\n")
+    one_definition("${WORK}/main.anti")
+    return()
+endif()
+
+if(CASE STREQUAL "argument_object")
+    set(suffix ".o")
+    if("${TARGET}" MATCHES "^windows-")
+        set(suffix ".obj")
+    endif()
+    file(WRITE "${WORK}/lib/size.anti"
+         "//! A generic.\n\n/// The size.\npub fn words<T>() -> int { return size_of(T) / 8; }\n")
+    library(size)
+    file(WRITE "${WORK}/lib/shelf.anti"
+         "//! A type.\n\npub struct Size { n: int = 1, m: int = 1, }\n")
+    library(shelf)
+    file(WRITE "${WORK}/lib/user.anti"
+         "//! A copy.\n\nimport lib.shelf;\nimport lib.size;\n\n/// The size.\npub fn old() -> int { return size.words<shelf.Size>(); }\n")
+    library(user)
+    antic_build(--dev -I "${WORK}" --runtime "${RUNTIME}"
+                -o "${WORK}/user" "${WORK}/lib/user.anti")
+    file(WRITE "${WORK}/lib/shelf.anti"
+         "//! A type.\n\npub struct Size { n: int = 1, }\n")
+    library(shelf)
+    foreach(module size shelf)
+        antic_build(--dev -I "${WORK}" --runtime "${RUNTIME}"
+                    -o "${WORK}/${module}" "${WORK}/lib/${module}.antl")
+    endforeach()
+    file(WRITE "${WORK}/main.anti"
+         "import lib.shelf;\nimport lib.size;\nimport lib.user;\n\nfn main() -> int { return user.old() * 10 + size.words<shelf.Size>(); }\n")
+    one_definition(--dev "${WORK}/main.anti" "${WORK}/user${suffix}"
+                   "${WORK}/size${suffix}" "${WORK}/shelf${suffix}")
     return()
 endif()
 
