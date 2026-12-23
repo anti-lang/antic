@@ -354,7 +354,8 @@ Three tests hold the steps of v2 to `docs/v2-spec.md`, each with a list of what 
   comment `// [S-15]`, and a CMake file with `# [S-15]`. `tests/spec-rules-open.txt`
   lists the ids that no test names yet.
 - `library_items` compares the public items of `src/std/anti` with the table of
-  `LIB-5`, through `tests/runners/run_library_items.cmake`.
+  `LIB-5`, through `tests/runners/run_library_items.cmake`. It compares the public
+  functions that may fail with the third column as well, as `LIB-4` asks.
   `tests/library-items-open.txt` lists each item in which the two differ, under the step
   that ends the difference or the reason that it stays. A step that takes a public item
   away, or adds one of the table, removes the line in the same commit.

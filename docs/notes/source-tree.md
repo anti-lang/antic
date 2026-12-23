@@ -682,7 +682,7 @@ Each runner runs as `cmake -P`, and its header names the values it takes.
 | `tests/runners/run_known_failures.cmake` | Compares `tests/known-failures.txt` with the table of `docs/audit/tests-findings.md` and with the build tree. |
 | `tests/runners/run_known_failures_self.cmake` | Tests `run_known_failures.cmake` on made-up lists. |
 | `tests/runners/run_license_forms.cmake` | Checks one form of `anti license`. |
-| `tests/runners/run_library_items.cmake` | Refuses a public item of the library that the table of `LIB-5` lacks, or a name of the table without its item, that `tests/library-items-open.txt` does not list. |
+| `tests/runners/run_library_items.cmake` | Refuses a public item of the library that the table of `LIB-5` lacks, a name of the table without its item, or a function whose failure the two disagree on, that `tests/library-items-open.txt` does not list. |
 | `tests/runners/run_library_items_self.cmake` | Tests `run_library_items.cmake` on made-up libraries. |
 | `tests/runners/run_libm_symbols.cmake` | Checks that every symbol of the libm of musl in the runtime carries the prefix `anti_rt_libm_`. |
 | `tests/runners/run_license_native.cmake` | Checks that a notice names the native libraries of the runtime archive that a program links. |

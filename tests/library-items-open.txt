@@ -3,8 +3,10 @@
 # tests/runners/run_library_items.cmake states how.
 #
 # One line per item, `<module>.<item>`: a public item that the table does not
-# name, or a name of the table that the module lacks. A line leaves the list
-# in the commit that ends the difference. The lines below a comment that
+# name, or a name of the table that the module lacks. A line
+# `<module>.<function> may fail` names a function whose failure the table does
+# not say, or one of the table that cannot fail or is not there. A line leaves
+# the list in the commit that ends the difference. The lines below a comment that
 # starts with `Stays:` have no step that ends it, for the reason given.
 
 # Stays: a function or a field of the table gives a value of this type.
@@ -39,6 +41,9 @@ error.on_fatal
 lang.fatal_hook
 
 # Step L3, part two.
+fs.File.flush may fail
+fs.File.read may fail
+fs.File.size may fail
 error.SystemError
 fs.close
 fs.flush

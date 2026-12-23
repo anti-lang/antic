@@ -8339,7 +8339,8 @@ add_test(NAME spec_rules_named
         -P "${ANTIC_RUNNERS}/run_spec_rules.cmake")
 
 # [LIB-5] The public items of the library are those of the table of LIB-5,
-# but for the ones that library-items-open.txt names. A line leaves that
+# but for the ones that library-items-open.txt names. [LIB-4] The public
+# functions that may fail are those of its third column. A line leaves that
 # list in the commit that ends the difference.
 add_test(NAME library_items
     COMMAND "${CMAKE_COMMAND}"
