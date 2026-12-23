@@ -326,7 +326,7 @@ static const char scale_source[] = "pub const SCALE: u64 = 6;\n"
 
 /* The library file of scale_source, byte by byte but for its checksum. */
 static const uint8_t scale_antl[] = {
-    'A', 'N', 'T', 'L', 168, 0, 0, 0,               /* magic, version */
+    'A', 'N', 'T', 'L', 169, 0, 0, 0,               /* magic, version */
     175, 1, 0, 0, 0, 0, 0, 0,                        /* the length */
     0, 0, 0, 0, 0, 0, 0, 0,                         /* the checksum */
     5, 0, 0, 0, 's', 'c', 'a', 'l', 'e',            /* package name */
@@ -1725,7 +1725,7 @@ static void checksum_guards_every_byte(void)
     refuses_unsealed(copy, sizeof copy, broken);
     /* A file of an older version is named as one, whatever follows. */
     memcpy(copy, good, sizeof good);
-    copy[4] = ANTL_VERSION - 1;
+    copy[4] = (ANTL_VERSION - 1) & 0xff;
     snprintf(other, sizeof other,
              "has format version %u, and antic reads version %u",
              (unsigned)ANTL_VERSION - 1, (unsigned)ANTL_VERSION);
@@ -1769,9 +1769,9 @@ static void damaged_files(void)
     size_t n;
 
     memcpy(copy, scale_antl, sizeof copy);
-    copy[4] = 169;
+    copy[4] = 170;
     refuses_file(copy, sizeof copy,
-                 "has format version 169, and antic reads version 168");
+                 "has format version 170, and antic reads version 169");
     memcpy(copy, scale_antl, sizeof copy);
     copy[3] = 'X';
     refuses_file(copy, sizeof copy, "is not a library file");

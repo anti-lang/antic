@@ -243,6 +243,7 @@ A type that has a form of its own implements `Custom` with `write_json(self, w: 
 | `begin_array()`, `end_array()` | `begin_array()`, `more() -> bool` | an array |
 | `text(s)`, `whole(n)`, `natural(n)`, `real(x)`, `truth(b)` | the same names, which give the value | one value |
 | `nothing()` | `nothing() -> bool`, whether it stood there | `null` |
+| | `skip()` | passes over one value |
 
 ## anti.regex
 
