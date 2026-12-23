@@ -503,18 +503,24 @@ static bool refused_before(struct checker *c, const struct type *t,
    last one of an abstract class. */
 static const char use_parts[3] = {0};
 
-/* Write the generic that declares p as a message names it, `Map<K, V>`. */
+/* Write the generic that declares p as a message names it, `Map<K, V>`, with
+   the type given in the place of p, or p itself where given is NULL. */
 static void name_generic(struct text *out, const struct type *p,
-                         const struct name *generic)
+                         const struct name *generic, const struct type *given)
 {
     const struct item *it = p->declared_by;
     size_t i;
 
     text_appendf(out, "%.*s", (int)generic->length, generic->text);
     for (i = 0; it != NULL && i < it->type_param_count; i++) {
-        text_appendf(out, "%s%.*s", i == 0 ? "<" : ", ",
-                     (int)it->type_params[i].name.length,
-                     it->type_params[i].name.text);
+        const struct name *name = &it->type_params[i].name;
+
+        text_append(out, i == 0 ? "<" : ", ");
+        if (given != NULL && types_same_name(name, &p->name)) {
+            text_append(out, sema_tn(given));
+        } else {
+            text_appendf(out, "%.*s", (int)name->length, name->text);
+        }
     }
     if (it != NULL && it->type_param_count > 0) {
         text_append(out, ">");
@@ -547,14 +553,35 @@ static bool made_by(const struct type *t, bool called)
     return !called;
 }
 
+/* Name the copy of a generic type that holds pointers to the class t, as
+   `, write `List<*Enemy>``, where a pointer meets the constraints of p. */
+static void name_pointer_form(struct checker *c, struct text *out,
+                              struct type *t, const struct type *p,
+                              const struct name *generic,
+                              const struct generic_map *map)
+{
+    const struct item *it = p->declared_by;
+    struct type *pointer = types_pointer(c->types, t);
+
+    if (it == NULL || it->kind == ITEM_FN || t->kind != TYPE_CLASS ||
+        !sema_meets_param(c, pointer, p, map)) {
+        return;
+    }
+    text_append(out, ", write `");
+    name_generic(out, p, generic, pointer);
+    text_append(out, "`");
+}
+
 /* Refuse the argument t of the parameter p of the generic named generic at
    pos where the generic uses p as t does not allow, by `G-7` of
    docs/v2-spec.md. Returns whether it did. */
 static bool refuse_use(struct checker *c, struct type *t, const struct type *p,
-                       const struct name *generic, struct pos pos)
+                       const struct name *generic, struct pos pos,
+                       const struct generic_map *map)
 {
     struct text label = {0};
     struct text form = {0};
+    struct text hint = {0};
     const struct name *in;
     enum param_use use;
 
@@ -584,7 +611,10 @@ static bool refuse_use(struct checker *c, struct type *t, const struct type *p,
                        generic)) {
         return true;
     }
-    name_generic(&label, p, generic);
+    name_generic(&label, p, generic, NULL);
+    if (use == PARAM_COPIED) {
+        name_pointer_form(c, &hint, t, p, generic, map);
+    }
     text_appendf(&form, "%s `%.*s`", use == PARAM_COPIED ? "copies" : "makes",
                  (int)p->name.length, p->name.text);
     if (use != PARAM_COPIED) {
@@ -595,8 +625,10 @@ static bool refuse_use(struct checker *c, struct type *t, const struct type *p,
     if (in->length > 0) {
         text_appendf(&form, " in `%.*s`", (int)in->length, in->text);
     }
-    sema_error_at(c, pos, "`%s` %s, so `%s` is no type argument of it",
-                  text_cstr(&label), text_cstr(&form), sema_tn(t));
+    sema_error_at(c, pos, "`%s` %s, so `%s` is no type argument of it%s",
+                  text_cstr(&label), text_cstr(&form), sema_tn(t),
+                  text_cstr(&hint));
+    text_free(&hint);
     text_free(&label);
     text_free(&form);
     return true;
@@ -704,7 +736,7 @@ static void check_meets(struct checker *c, struct type *t,
                                                               pos)) {
         return;
     }
-    if (refuse_use(c, t, p, generic, pos)) {
+    if (refuse_use(c, t, p, generic, pos, map)) {
         return;
     }
     if (!meets_float(t, p)) {

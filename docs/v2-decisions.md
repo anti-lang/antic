@@ -939,3 +939,6 @@ each, until Eddie reviews them.
   of the table. A function of its name in a class here takes one of its own. Reason:
   `C-4` hides the private one. A new private function of a library would otherwise refuse
   or change a class below it.
+- `[provisional]` `G-7`: the message for a generic type ends with the form that holds
+  pointers, "write `List<*Enemy>`", where `*Enemy` meets the constraints. Reason:
+  `List<Enemy>` is the first form a reader tries.

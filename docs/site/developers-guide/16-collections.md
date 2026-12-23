@@ -151,7 +151,7 @@ fn order(l: *List<P>)
 ```
 
 ```anti refused
-//! error: `List<T>` copies `T` in `push`, so `Key` is no type argument of it
+//! error: `List<T>` copies `T` in `push`, so `Key` is no type argument of it, write `List<*Key>`
 import anti.collection.{List};
 
 class Key
