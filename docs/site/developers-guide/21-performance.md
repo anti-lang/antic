@@ -14,7 +14,7 @@ This page answers two questions: what a feature costs, and what a release build 
 
 Three rules cover most programs.
 
-- A heap allocation stands in the source as `alloc`, or in a library function whose documentation says so. An assignment and a call allocate nothing by themselves.
+- A heap allocation stands in the source as `alloc`, or in a library function whose documentation says so. A `fail` with a text allocates its error. An assignment and a call allocate nothing by themselves.
 - A check of a dev build is gone from a release build, so measure the release build.
 - A generic function has one copy per set of types, which costs bytes and saves time.
 
@@ -55,16 +55,17 @@ A row gives the counts of a release build unless it names dev mode. "0" in a col
 | [Nullable pointers]({{% relref "07-optionals#nullable-pointers" %}}) | `*T` 8, `?*T` 8 | 0 | 0 | 0 | none. The tests are the ones the program writes | none |
 | [Optional values]({{% relref "07-optionals#optional-values" %}}) | the size of `T` and one byte, rounded up to the alignment of `T`. A `?T` of a pointer: 8 | 0 | 0 | 0 | none | none |
 | [Reading an optional]({{% relref "07-optionals#reading-an-optional" %}}) | one copy of the whole `?T` for `if let`, and of the `?T` and its value for `let ... else` | 0 when the value is there. One error of at least 128 bytes on the `none` path of a `catch` | `anti_rt_delete` of that error | 0 | none | none |
-| [Structs]({{% relref "08-structs-enums#structs" %}}) | the fields and the padding of C, and 0 beside them. Read-only: a descriptor of 88 and 48 per field | 0 | 0 | 0 | none of its own | none |
+| [Structs]({{% relref "08-structs-enums#structs" %}}) | the fields and the padding of C, and 0 beside them. Read-only: a descriptor of 80 and 48 per field | 0 | 0 | 0 | none of its own | none |
 | [packed and align]({{% relref "08-structs-enums#packed-and-align" %}}) | `Tight` 14 where `Loose` is 24. 64 for 8 bytes of fields at `align(64)` | 0 | 0 | 0 | none | none |
 | [Unions and bitfields]({{% relref "08-structs-enums#unions-and-bitfields" %}}) | a union: its largest field. Bitfields: the bits, in units of the field types | 0 | 0 | 0. A write of a bitfield is not atomic | dev: one compare per write of a value that is no constant. Release: none, and a write truncates | none |
-| [Enums]({{% relref "08-structs-enums#enums" %}}) | its underlying type: 1, 2 or 4 | 0 | 0 on the passing path | 0 | dev: the test of `as` to an enum | none |
+| [Enums]({{% relref "08-structs-enums#enums" %}}) | its underlying type: 1, 2, 4 or 8 | 0 | 0 on the passing path | 0 | dev: the test of `as` to an enum | none |
 | [Classes and the object in memory]({{% relref "09-classes#classes-and-the-object-in-memory" %}}) | 8 for the table pointer, then the fields. Per class a table of 8 per entry and a descriptor | 0 for a class value, one `malloc` per `alloc T { }` | `anti_rt_delete` per `delete` | 0 | dev: the zero table before `as?` and a dispatch | none |
 | [construct and destruct]({{% relref "09-classes#construct-and-destruct" %}}) | 0 | one `malloc` per `alloc T(args)`, one `free` per `delete` | `anti_rt_delete`, and one more per `own` pointer field | 0 | both modes: `anti_rt_delete` ends the program on a zero table | none |
 | [Fields and methods]({{% relref "09-classes#fields-and-methods" %}}) | 8 per `pub` function in the table of every class of the chain below | 0 | 0 | 0 | dev: the zero table before a dispatch | none |
 | [Interfaces and dispatch]({{% relref "09-classes#interfaces-and-dispatch" %}}) | per type one table per interface. A pointer to an interface is 16 | 0 | 0 | 0 | dev: the zero table at the conversion of a class pointer | none |
 | [Operators]({{% relref "09-classes#operators" %}}) | 0 | 0 | 0 | none | those of the arithmetic inside the function | none |
-| [Descriptors]({{% relref "09-classes#descriptors" %}}) | read-only per class: a descriptor of 80. A shape of 168 and 48 per field for a class that JSON reaches. 0 per object | one block per object, `own` text and slice that `json.read` makes | one per value of `json.write` and of `json.read` | none | none | none |
+| [Descriptors]({{% relref "09-classes#descriptors" %}}) | read-only per class: a descriptor of 80 and the name. 0 per object | 0 | 0 | 0 | none | none |
+| JSON, `json.write` and `json.read` | read-only per type they reach: a shape of 168, 48 per field, and the names. 0 per object | `json.write`: none but what the sink makes. `json.read`: one block per object, per `own` text and per `own` slice, and the blocks of the `mem.Arena` | one per `json.write` and per `json.read`, and one per call of a function of `Writer` or `Reader` | 0 | in both modes: those of `json.read` on the text | one copy per type argument |
 | [Generic functions and classes]({{% relref "10-generics#generic-functions-and-classes" %}}) | the layout of its arguments: `Pair<u8, bool>` 2, `Pair<int, str>` 24 | 0 beyond the body | 0 beyond the body | 0 | none | one function per distinct set of arguments the program uses |
 | [Constraints]({{% relref "10-generics#constraints" %}}) | 0 | 0 | 0 | 0 | none | none |
 | [Copies per use]({{% relref "10-generics#copies-per-use" %}}) | per copy of a class one table, one descriptor and its lists | 0 | 0 | 0 | none | one per set of arguments. A release build merges identical copies: 13 functions in dev, 3 in release, in the example |
@@ -93,10 +94,10 @@ A row gives the counts of a release build unless it names dev mode. "0" in a col
 | [Order and equality]({{% relref "16-collections#order-and-equality" %}}) | 0 | 0, also for `sort` | 0. `==` and `<` through a hook are calls of `eq` and `lt` | 0 | none | none |
 | [The cost of each operation]({{% relref "16-collections#the-cost-of-each-operation" %}}) | one row per collection with its layout and its growth | per collection | per collection | 0 for the plain collections | per collection | per collection |
 | [extern fn and C types]({{% relref "17-c-interop#extern-fn-and-c-types" %}}) | a C type: 1, 2, 4 or 8 | 0 | 0. `text.from_c` is one call of `anti_rt_text_from_c` | 0 | none | none. One `declare` per function and module |
-| [The ABI of a call]({{% relref "17-c-interop#the-abi-of-a-call" %}}) | the sizes C computes | 0. One error object when a `may fail` function fails | 0 for the call | 0 | dev: the checks inside the function | one function per `export fn` |
+| [The ABI of a call]({{% relref "17-c-interop#the-abi-of-a-call" %}}) | the sizes C computes | 0. One error object when a `may fail` function fails | 0 for the call | 0 | none in a library for C, which is built in release mode | one function per `export fn` |
 | [anti bind]({{% relref "17-c-interop#anti-bind" %}}) | the C layout of a bound struct | 0 | 0 | 0 | none | none. A bound inline function is one more call, into the shim |
 | [link]({{% relref "17-c-interop#link" %}}) | a `link` line adds no code and no data. A static Linux program holds musl and the allocator | 0 | 0 | 0 | none | none |
-| [Libraries for C]({{% relref "17-c-interop#libraries-for-c" %}}) | for linux-x86_64 in the example: the static archive 51,904, the shared library 86,816 | 0 for a call | the runtime starts once per process, before `main`, or once per shared library. | 0 for a call | by the mode of the build | none |
+| [Libraries for C]({{% relref "17-c-interop#libraries-for-c" %}}) | for linux-x86_64 in the example: the static archive 51,904, the shared library 86,816 | 0 for a call | the runtime starts once per process, before `main`, or once per shared library | 0 for a call | none, since every library is built in release mode | none |
 | [Modules and imports]({{% relref "18-the-tool#modules-and-imports" %}}) | 0. An import adds no code and no data | 0 | 0 | 0 | none | a call across modules is a direct call. Dev never inlines it, and release may |
 | [Visibility across modules]({{% relref "18-the-tool#visibility-across-modules" %}}) | 0. A function with `self` of a class takes one table entry of 8 bytes at either level | 0 | 0 | 0 | none, at compile time alone | none |
 | [Library files]({{% relref "18-the-tool#library-files" %}}) | 0 in the program. The file of the example: 896 bytes, 744 with `--strip-docs`, one file for all six targets | 0 | 0 | 0 | none | a generic of the file is compiled again in each module that makes a copy |
@@ -164,6 +165,9 @@ Outside dev mode a program holds no check of that mode and no assertion. No opti
 | The index of `l[i]` and `remove(i)` | [List]({{% relref "16-collections#list" %}}) | dropped | the same |
 | A collection changed during a loop over it | [Walking a collection]({{% relref "16-collections#walking-a-collection" %}}) | dropped | the loop reads a block that a growth freed |
 | The zero table before `as?` and a dispatch | [Classes and the object in memory]({{% relref "09-classes#classes-and-the-object-in-memory" %}}) | dropped | a zero table pointer is not reported before the dispatch reads through it |
+| The count of `alloc [n]T` below zero | [Pointers]({{% relref "12-memory#pointers" %}}) | dropped | the program ends as when memory runs out |
+| The size of a chunk of `parallel` below 1 | [Workers]({{% relref "13-threads#workers" %}}) | dropped | a chunk holds one element |
+| A `with` on a lock that the thread holds, and the order of two locks | [Locks and channels]({{% relref "13-threads#locks-and-channels" %}}) | dropped | the thread waits for ever, and no order is reported |
 | `assert` | [assert and the dev checks]({{% relref "06-errors#assert-and-the-dev-checks" %}}) | dropped with its condition | the condition is not evaluated |
 
 These checks stand in every build, and no option of antic removes them.
@@ -171,6 +175,8 @@ These checks stand in every build, and no option of antic removes them.
 | Check of every build | Section |
 |---|---|
 | The zero table in `delete` and in the teardown of an `own` pointer | [own]({{% relref "11-ownership#own" %}}) |
+| A call on a closed file, window, texture or sound, and a second `join` | [Files]({{% relref "14-files-time-system#files" %}}) |
+| A `send` on a closed channel | [Locks and channels]({{% relref "13-threads#locks-and-channels" %}}) |
 | The level of the processor at start | [The processor levels]({{% relref "20-targets#the-processor-levels" %}}) |
 
 ### Safety checks
@@ -179,7 +185,7 @@ A safety check is a proof of the compiler, and it costs nothing at run time. It 
 
 | Safety check | Section | Refuses |
 |---|---|---|
-| `escaping-local` | [References to locals and uses after the end]({{% relref "11-ownership#references-to-locals-and-uses-after-the-end" %}}) | a reference to a local that would outlive it |
+| `escaping-local` | [References to locals and uses after the end]({{% relref "11-ownership#references-to-locals-and-uses-after-the-end" %}}) | a reference to a local that would outlive it, and a store of a parameter without `keep` |
 
 ### A check in the code
 
