@@ -19,7 +19,7 @@ antic_program("${WORK}/stale" "${SOURCE}")
 function(stale case operation)
     program_expect("${case}" COMMAND "${WORK}/stale" "${MUSIC}" ${case} ABORTS
                    OUT "${case}\n"
-                   ERR "anti: stale handle in `${operation}`\n")
+                   ERR "FAIL audio\nanti: stale handle in `${operation}`\n")
 endfunction()
 
 foreach(function play stop set_volume set_pitch set_pan playing unload)

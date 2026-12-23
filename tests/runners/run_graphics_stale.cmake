@@ -18,7 +18,7 @@ antic_program("${WORK}/stale" "${SOURCE}")
 function(stale case operation)
     program_expect("${case}" COMMAND "${WORK}/stale" ${case} ABORTS
                    OUT "${case}\n"
-                   ERR "anti: stale handle in `${operation}`\n")
+                   ERR "FAIL graphics\nanti: stale handle in `${operation}`\n")
 endfunction()
 
 stale(never_opened "Window.time")
