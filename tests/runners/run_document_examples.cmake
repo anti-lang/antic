@@ -32,13 +32,17 @@
 # The marks of a block:
 #   ```anti built
 #       opens a program the run builds in release mode and does not start,
-#       since it opens a window or the audio device. No other program has
-#       this mark, and no output block follows it
+#       since it opens a window or the audio device. It imports
+#       `anti.graphics`, `anti.audio` or `anti.raylib`, and no output block
+#       follows it
 #   ```anti tested
 #       opens a module with a `tests` block, which the run hands to `anti
 #       test`. The `text output` block after it holds what that prints
 #   ```anti not-built
 #       opens a block that shows a feature not built yet. The run skips it
+#   Any other fence that starts with `anti` stops the run, such as a
+#   misspelled mark or an indented one, since its block would pass unread.
+#   A `text output` or a `text input` that follows no program stops it too.
 #   <!-- overview: context, docs-style:ignore
 #   ```anti
 #   ...
@@ -961,6 +965,10 @@ foreach(document IN LISTS documents)
                 elseif(build_only AND NOT is_program)
                     message(FATAL_ERROR
                         "the block at line ${block_line} of ${document} is marked `built` and declares no `main`")
+                elseif(build_only AND NOT "${source}" MATCHES
+                       "(^|;)import anti\\.(graphics|audio|raylib)[^a-z0-9_]")
+                    message(FATAL_ERROR
+                        "the block at line ${block_line} of ${document} is marked `built` and imports none of `anti.graphics`, `anti.audio` and `anti.raylib`")
                 elseif(build_only)
                     antic_build(--runtime "${RUNTIME}" -o "${exe}" "${module}")
                     math(EXPR built "${built} + 1")
@@ -997,6 +1005,12 @@ foreach(document IN LISTS documents)
             endif()
             set(state block)
             math(EXPR block_line "${number} + 1")
+        elseif(line MATCHES "^[ \t]*(```|~~~)[`~]*[ \t]*anti([^a-z0-9]|$)")
+            message(FATAL_ERROR
+                "the fence `${line}` at line ${number} of ${document} opens no block of an example: write ```anti, alone or with `built`, `tested`, `refused` or `not-built`")
+        elseif(NOT SPECIFICATION AND line MATCHES "^```text (output|input)")
+            message(FATAL_ERROR
+                "the block `${line}` at line ${number} of ${document} belongs to no program that runs")
         elseif(line MATCHES "^```(llvm|asm|${dump_kinds}) excerpt=([a-z][a-z0-9_]*) target=([a-z0-9_-]+) mode=(dev|release)( keep=functions)?( option=(memory-checks|tests|debug|cpu-[a-z0-9.]+))?$")
             set(excerpt_kind "${CMAKE_MATCH_1}")
             set(excerpt_id "${CMAKE_MATCH_2}")

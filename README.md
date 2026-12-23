@@ -1,9 +1,10 @@
 # Anti
 
 Anti is a compiled, statically typed language. It has C layout, classes and
-interfaces, errors as return values and structured parallelism. A program opens a window or plays a sound with one `import`:
+interfaces, errors as return values and structured parallelism. A program opens
+a window or plays a sound with one `import`:
 
-```anti
+```anti built
 import anti.graphics.{xy};
 
 fn main() -> int

@@ -8012,11 +8012,11 @@ add_test(NAME warning_names
         -P "${ANTIC_RUNNERS}/run_warning_names.cmake")
 
 # Every example of the syntax overview passes the front end, apart from a
-# block marked as not built.
+# block marked as not built, and so does the program of the README.
 add_test(NAME overview_examples
     COMMAND "${CMAKE_COMMAND}"
         ${ANTIC_AND_RUNTIME}
-        "-DDOCUMENTS=${PROJECT_SOURCE_DIR}/docs/anti-syntax-overview.md"
+        "-DDOCUMENTS=${PROJECT_SOURCE_DIR}/docs/anti-syntax-overview.md;${PROJECT_SOURCE_DIR}/README.md"
         "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/overview"
         -P "${ANTIC_RUNNERS}/run_document_examples.cmake")
 # Every example of docs/v2-spec.md compiles, and a program that a `text`
