@@ -51,7 +51,7 @@ Open a new terminal and ask for the version. An answer shows that the install wo
 antic --version
 ```
 
-You now have two programs. `antic` is the compiler, which takes one source file and writes one executable. `anti` is the tool that builds a project of more files. `antic` makes a release program unless you say otherwise, and such a program has no checks. While you learn, use a [project](#a-project) and `anti run`, which stops at a mistake and names the line.
+You now have two programs. `antic` is the compiler, which takes one source file and writes one executable. `anti` is the tool that builds a project of more files. `antic` makes a release program unless you say otherwise, and such a program leaves out the checks that find your mistakes. While you learn, use a [project](#a-project) and `anti run`, which stops at a mistake and names the line.
 
 The first program is one file, `hello.anti`.
 
@@ -338,7 +338,7 @@ antic [options] <file.anti> [<library.antl>...] [<object.o> <archive.a>...]
 | Option | Effect |
 |---|---|
 | `-o <file>` | the output. Without it the output is the input without `.anti` |
-| `--dev` | dev mode. Release mode is the default of `antic`. It compiles one module, and the link needs the dev objects of every module that one imports, `anti.io` included. A project under `anti` makes them for you |
+| `--dev` | dev mode. Release mode is the default of `antic`. It compiles one module, and the link needs the dev objects of every library module that the program uses. A program that prints an `f"..."` uses `anti.lang` as well, although no line imports it. A project under `anti` makes them for you |
 | `--target <name>` | compile and link for that target. The host is the default |
 | `--cpu <level>` | the processor level. [Chapter 20]({{% relref "20-targets" %}}) lists the levels |
 | `-S` | stop after writing the assembly text |

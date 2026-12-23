@@ -87,7 +87,7 @@ A plain pointer always points at something. A value that may be absent has a typ
 
 ### Two builds, one for finding mistakes and one for speed
 
-A dev build stops at a mistake, such as an index past the end. It names the file and the line. A release build drops those checks and compiles the whole program at once. `anti run` and `anti test` also report memory that the program loses or uses after its end.
+A dev build stops at a mistake, such as an index past the end. It names the place in the source. A release build drops those checks and compiles the whole program at once. `anti run` and `anti test` also report memory that the program loses or uses after its end.
 
 ### C is a call away
 

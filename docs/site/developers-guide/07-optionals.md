@@ -77,7 +77,7 @@ ann
 
 `at.name` compiles because the condition of the loop has tested `at`. The test counts for a local variable or a parameter. The field `who.boss` is therefore copied into `at` first.
 
-`ann` and `bob` come from `alloc`, because another person holds their address. A struct that holds the address of a local cannot be handed to a function, so `print_line(&cas)` would be refused. [Chapter 11]({{% relref "11-ownership" %}}) explains this rule.
+`ann` and `bob` come from `alloc`, because another person holds their address. The compiler follows the address of a local that you hand over by itself. It does not follow one inside a struct, so with a local `bob` it would refuse `print_line(&cas)`. [Chapter 11]({{% relref "11-ownership#references-to-locals-and-uses-after-the-end" %}}) has the rule.
 
 Take a `*T` as a parameter when the function needs the object. Take a `?*T` when "no object" is an ordinary input, as at the end of a chain.
 
@@ -359,7 +359,7 @@ fn main() -> int
 {
 	let front = [true, true, false, true];
 	let back = [true, true];
-	report("A", front[0..4]);
+	report("A", front[0..front.len]);
 	report("B", back[0..2]);
 	return 0;
 }

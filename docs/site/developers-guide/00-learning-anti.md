@@ -113,7 +113,7 @@ What is new:
 
 Try: print the average. `total / 4` drops the fraction, as a division of two `int` does. For the fraction write `total as f64 / 4.0`. A whole number written for an `f64` needs its point.
 
-Then divide `total` by zero on purpose. Read the line that starts with `trap:`, which names your file and the line. The numbers below it are for a tool.
+Then divide `total` by zero on purpose. Read the line that starts with `trap:`, which names your file and the line. You do not need the numbers below it.
 
 Read next: [Flow]({{% relref "04-flow" %}}).
 
@@ -331,7 +331,7 @@ What is new:
 
 This step holds the one idea that is new to a reader who comes from a language with a garbage collector. Ask of each object: who ends it? The answer is a block, an `own` field or a `delete` that you write.
 
-Try: remove the word `own` before `players` and start the program with `anti run`. The report names the memory that nobody ended. It is long, and it starts like this, with the paths left out.
+Try: remove the word `own` before `players` and start the program with `anti run`. The report names the memory that nobody ended. It is long, and these lines stand near its start, with the paths left out.
 
 ```text
 Direct leak of 32 byte(s) in 1 object(s) allocated from:
@@ -463,7 +463,17 @@ Try: keep the board in a file. These functions of `anti.fs` and `anti.text` do i
 | `let data = fs.read_file("scores.json") catch fatal;` | reads the bytes, which you end with `defer delete(data);` |
 | `let again = text.from_bytes(data) catch fatal;` | sees the bytes as a text for `json.read` |
 
-Then load the board at the start of the program. Put the reading into a function `load(texts: *mem.Arena) -> *Board may fail`, with `try` in place of `catch fatal`. The first start finds no file, so call it with `catch { yield alloc Board { }; }`.
+Then load the board at the start of the program. Put the reading into a function `load(texts: *mem.Arena) -> *Board may fail`, with `try` in place of `catch fatal`. The first start finds no file, so call it like this:
+
+```text
+let board = load(&texts) catch e {
+	io.println(e.message);
+	yield alloc Board { };
+};
+defer delete(board);
+```
+
+`board` is a pointer now, so write `json.write(&saved, board)` without the `&`. A damaged file gives a message and an empty board too, and the next write replaces it. Each start adds `ann` once more, so the second one shows her twice.
 
 Read next: [JSON]({{% relref "24-json" %}}) and [Files]({{% relref "14-files-time-system" %}}).
 

@@ -1145,7 +1145,7 @@ close enough to 0.3: true
 
 `{x:.2}` writes two digits after the point. Without it a float shows the digits it needs, so `8.0` prints as `8`. Compare two computed floats by their distance, as `math.abs` gives it, and not with `==`. Keep an amount of money as an `int` of cents.
 
-Cost: 8 bytes for an `f64` and 4 for an `f32`. Each operator is one instruction, and no build checks it. `0.0 / 0.0` gives a NaN, which means "not a number". A result that you store through a pointer takes one short test, so that a NaN has the same form on every machine.
+Cost: 8 bytes for an `f64` and 4 for an `f32`. Each operator is one instruction, and no build checks it. `0.0 / 0.0` gives a NaN, which means "not a number". A result that you store through a pointer or give to C takes two instructions more. They give a NaN the same form on every machine.
 
 ### What you know
 

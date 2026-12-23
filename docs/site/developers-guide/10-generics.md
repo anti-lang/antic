@@ -532,7 +532,7 @@ fn main() -> int
 {
 	let scores = [120, 95, 150, 80];
 	let degrees = [36.8, 38.4, 37.1];
-	io.println(f"{count_over(scores[0..4], 100)} scores above 100");
+	io.println(f"{count_over(scores[0..scores.len], 100)} scores above 100");
 	io.println(f"{count_over(degrees[0..3], 38.0)} with a fever");
 	return 0;
 }

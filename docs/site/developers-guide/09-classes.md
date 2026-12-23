@@ -503,7 +503,7 @@ afterwards 1 free
 
 A class with a `construct` is made with parentheses, `Booking(hall)`. This one may fail, so each call has a `try`. When the second booking fails, `visit` ends early, and the first booking still gives its seat back.
 
-`keep` marks a pointer that a function stores for later, as `construct` does here. A pointer that you hand to a `keep` parameter comes from `alloc`, as `hall` does. The address of a local is refused there, also when both would end together.
+`keep` marks a pointer that a function stores for later, as `construct` does here. A pointer that you hand to a `keep` parameter leads to something that lives on. That is most often an object from `alloc`, as `hall` is. The address of a local is refused there, also when both would end together.
 
 Leave `construct` out when defaults and a literal do the job. Use `defer` of [chapter 4]({{% relref "04-flow" %}}) for a cleanup that belongs to one place and not to a type.
 

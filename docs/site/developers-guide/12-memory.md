@@ -441,7 +441,7 @@ fn main() -> int
 {
 	let week = [12.0, 14.0, 13.0, 11.0, 15.0, 19.0, 21.0];
 	let weekend = week[5..7];
-	io.println(f"week {average(week[0..7]):.1}, weekend {average(weekend):.1}");
+	io.println(f"week {average(week[0..week.len]):.1}, weekend {average(weekend):.1}");
 	correct(weekend, -2.0);
 	io.println(f"sunday was {week[6]}");
 	return 0;
@@ -842,7 +842,7 @@ fn main() -> int
 {
 	let dishes = ["soup", "fish", "cake"];
 	for number in [2, 3, 4] {
-		io.println(f"{number}: {dish(dishes[0..3], number)}");
+		io.println(f"{number}: {dish(dishes[0..dishes.len], number)}");
 	}
 	return 0;
 }

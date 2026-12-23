@@ -998,12 +998,14 @@ ann goes home
 
 Who ends the engine? The car does, at its own end, because `engine` is an `own` field. Who ends the driver? Not the car, whose field is a plain pointer. `main` made the driver and deletes it.
 
-A field takes `own` in three forms.
+These fields take `own`.
 
 | Field | What ends with the object |
 |---|---|
-| `own engine: *Engine` | the engine |
-| `own players: List<*Player>` | every player in the list, and the list |
+| `own engine: *Engine` | the engine. A pointer to an interface works the same |
+| `own trailer: ?*Trailer` | the trailer, when there is one |
+| `own players: List<*Player>` | every player in the list, and the list. A `Map` and a `Set` work the same |
+| `own pixels: []byte` | the memory of the slice, and what its elements lead to when they are pointers or texts |
 | `own name: str` | the text, which has to come from the heap |
 
 An `own` text therefore comes from `text.copy`, `text.format` or another function that makes a new text. A literal compiles there, as in `Player { name: "zed" }`, and the program stops when it frees the text. Write `Player { name: text.copy("zed") }`.
@@ -1460,7 +1462,7 @@ Emma lies open at 30
 
 Who ends the book? `main` does. `read` was lent it for one call. `put` stored its address in the desk, and its signature says so with `keep`. Without that word the compiler refuses the `=` in `put`.
 
-What you hand to a `keep` parameter comes from `alloc`, as the book does here. The address of a local is refused there. At a call the compiler does not know where the address goes, so it does not compare the ends of two things. It refuses also when both end together. The `push` of a list keeps what it gets, so it refuses the same.
+A pointer that you hand to a `keep` parameter leads to something that lives on, such as an object from `alloc`, as the book is here. A number or a literal text needs no `alloc`. The address of a local is refused there, also when both end together. The compiler does not know where the address goes, so it cannot compare the two ends. The `push` of a list keeps what it gets, so it refuses the same.
 
 ```anti refused
 //! error: `&book` refers to the local `book`, which ends at line
@@ -1477,7 +1479,9 @@ fn main() -> int
 }
 ```
 
-With `let book = alloc Book { title: "Emma" };`, `defer delete(book);` and `shelf.push(book);` it compiles. So objects that share others, such as members and the books they borrow, all come from `alloc`.
+With `let book = alloc Book { title: "Emma" };`, `defer delete(book);` and `shelf.push(book);` it compiles.
+
+A pointer that a function of a local object gives you is refused as well. Take a local `library` and `let ann = library.join("ann");`. The compiler assumes that `ann` may lead into `library`, so no `keep` parameter takes it. Make `library` with `alloc` too. So objects that share others all come from `alloc`, and so does the object that makes them.
 
 A message that a parameter "is not marked `keep`" has two answers. Mark it, when the caller's thing lives on. For a text, store `text.copy(name)` in an `own` field.
 
@@ -1772,7 +1776,7 @@ For a C++ programmer:
 
 ### In short
 
-A local ends with its block, so a pointer to it must not live longer than the block. The compiler refuses one that would, and names the check `escaping-local`. You may lend the address of a local to a function, and that function may hand it back. You may not return it from the function that declares the local, or store it in something that lives on.
+A local ends with its block, so a pointer to it must not live longer than the block. The compiler refuses one that would, and names the check `escaping-local`. You may lend the address of a local to a function, and that function may hand it back. You may not return it from the function that declares the local. A `keep` parameter refuses it too, as [the section before](#the-rules-at-a-call) shows.
 
 ```anti
 //! name: budget
@@ -1792,7 +1796,7 @@ fn largest(costs: []int) -> *int
 fn main() -> int
 {
 	let costs = [120, 640, 75];
-	let most = largest(costs[0..3]);
+	let most = largest(costs[0..costs.len]);
 	io.println(f"the largest is {*most}");
 	*most = 500;
 	io.println(f"now {costs[0]}, {costs[1]}, {costs[2]}");
@@ -1805,7 +1809,7 @@ the largest is 640
 now 120, 500, 75
 ```
 
-`largest` gives the address of a number in the array of `main`. That is allowed, since the array belongs to the caller and lives on after the call. `costs[0..3]` is a slice, the whole array handed over by its address.
+`largest` gives the address of a number in the array of `main`. That is allowed, since the array belongs to the caller and lives on after the call. `costs[0..costs.len]` is a slice, the whole array handed over by its address.
 
 The next function declares the array itself. The array ends with the function, so its caller would get the address of memory that is gone.
 

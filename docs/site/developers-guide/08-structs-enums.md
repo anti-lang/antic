@@ -450,7 +450,7 @@ bytes 07 e8 03 00 00 ef be
 packed 7 bytes, padded 12
 ```
 
-The line with `[]byte { ... }` makes a slice of the bytes of `h`: the address of the first one and their number. [Chapter 12]({{% relref "12-memory" %}}) describes it.
+The line with `[]byte { ... }` makes a slice of the bytes of `h`: the address of the first one and their number. `&h as *byte` reads the address of `h` as that of bytes. [Chapter 12]({{% relref "12-memory" %}}) describes it.
 
 `length` starts right after `kind`, at byte 1. The lowest byte of a number comes first on all six targets, so 1000 shows as `e8 03 00 00`.
 
