@@ -1832,6 +1832,11 @@ static struct type *check_struct_lit(struct checker *c, struct expr *e,
             t = sym->type;
         }
     }
+    /* The inference reads the fields of the generic, and a copy takes its
+       own from them. */
+    if (!sema_fields_ready(c, t, e->pos)) {
+        return sema_builtin(c, TYPE_ERROR);
+    }
     if (t->kind == TYPE_STRUCT && sema_generic_open(c, e, t, expected)) {
         struct type *inferred = sema_infer_literal(c, e, t, &given);
         if (inferred != NULL) {
@@ -1866,9 +1871,6 @@ static struct type *check_struct_lit(struct checker *c, struct expr *e,
        fields, and the refusal is the one message, by T096 of
        docs/audit/tests-findings.md. */
     if (t->generic != NULL && t->unfilled && c->copy_refused) {
-        return sema_builtin(c, TYPE_ERROR);
-    }
-    if (sema_refuse_undeclared(c, e->pos, t)) {
         return sema_builtin(c, TYPE_ERROR);
     }
     if (t->is_union && e->as.struct_lit.field_count != 1) {

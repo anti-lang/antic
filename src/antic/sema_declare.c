@@ -1155,48 +1155,120 @@ void sema_check_nesting(struct checker *c, struct type *t, struct pos pos)
     }
 }
 
+/* Whether it declares a struct, a union or a class. */
+static bool declares_fields(const struct item *it)
+{
+    return it->symbol != NULL &&
+           (it->kind == ITEM_STRUCT || it->kind == ITEM_UNION ||
+            it->kind == ITEM_CLASS);
+}
+
+/* A field `Cell<N>` of N fills the copy before N has its fields, and the
+   check of the copy would keep a height that lacks them. */
+void sema_open_fields(struct checker *c)
+{
+    const struct module *module = c->module;
+    size_t i;
+
+    for (i = 0; i < module->item_count; i++) {
+        if (declares_fields(module->items[i])) {
+            module->items[i]->symbol->type->unfilled = true;
+        }
+    }
+}
+
+/* How many types whose fields need each other stand in one chain. Each
+   takes a frame of the checker's own stack. */
+#define FIELDS_DEPTH_MAX 64
+
+/* Declare the fields of it in the context of its declaration, wherever
+   they are first asked for. */
+static void start_fields(struct checker *c, struct item *it)
+{
+    struct context at = sema_declaration_context(c, it);
+    struct context outer;
+    const struct item *item = c->enum_item;
+
+    ptr_set_add(&c->fields_started, it->symbol->type);
+    /* The value of an enum may ask, and its own names are not in scope
+       here. */
+    c->enum_item = NULL;
+    c->fields_depth++;
+    sema_enter(c, &at, &outer);
+    declare_fields(c, it);
+    sema_leave(c, &outer);
+    c->fields_depth--;
+    c->enum_item = item;
+    ptr_set_add(&c->fields_declared, it->symbol->type);
+}
+
+/* DESIGN: a length, a width or an alignment may read a constant whose
+   type the file declares later, so the fields of that type are declared
+   where its value or its field is read, by T1188 of
+   docs/audit/tests-findings.md. The values of an enum are declared the
+   same way. A type whose fields are being declared depends on itself,
+   which is reported at use. A copy has the place of its generic, and a
+   class needs the fields of its bases as well. A type of another module
+   has its fields already. */
+bool sema_fields_ready(struct checker *c, const struct type *t,
+                       struct pos use)
+{
+    const struct module *module = c->module;
+    size_t i;
+
+    for (; t != NULL && !c->fields_ready;
+         t = t->kind == TYPE_CLASS ? t->base : NULL) {
+        const struct type *own = t->generic != NULL ? t->generic : t;
+        if (ptr_set_has(&c->fields_declared, own)) {
+            continue;
+        }
+        if (ptr_set_has(&c->fields_started, own)) {
+            sema_error_at(c, use, "`%s` depends on itself", sema_tn(t));
+            return false;
+        }
+        for (i = 0; i < module->item_count; i++) {
+            struct item *it = module->items[i];
+            if (!declares_fields(it) || it->symbol->type != own) {
+                continue;
+            }
+            if (c->fields_depth >= FIELDS_DEPTH_MAX) {
+                sema_error_at(c, use, "`%s` needs a chain of more than %d "
+                              "types", sema_tn(t), FIELDS_DEPTH_MAX);
+                return false;
+            }
+            start_fields(c, it);
+            break;
+        }
+    }
+    return true;
+}
+
 /* DESIGN: the fields of every struct, union and class of the file are
-   declared first, in the order of the file, and every field default is
-   checked and evaluated after them. A default may then name a type the
-   file declares later, with the fields its literal names, T265 of
-   docs/audit/tests-findings.md. A class literal in a default holds one
-   item per field of its class, so the library file carries a whole
-   value, T149. The order of the types in a file never matters for a
-   default, by "Answers of 2026-11-17" in docs/decisions.md. The refusal
-   of a type that contains itself or nests too deep follows. */
+   declared first, in the order of the file or where a length asks for
+   them, and every field default is checked and evaluated after them. A
+   default may then name a type the file declares later, with the fields
+   its literal names, T265 of docs/audit/tests-findings.md. A class
+   literal in a default holds one item per field of its class, so the
+   library file carries a whole value, T149. The order of the types in a
+   file never matters for a default, by "Answers of 2026-11-17" in
+   docs/decisions.md. The refusal of a type that contains itself or nests
+   too deep follows. */
 void sema_declare_all_fields(struct checker *c)
 {
     const struct module *module = c->module;
     size_t i;
 
-    /* A field `Cell<N>` of N fills the copy before N has its fields, and
-       the check of the copy would keep a height that lacks them. */
     for (i = 0; i < module->item_count; i++) {
         struct item *it = module->items[i];
-        if (it->symbol != NULL &&
-            (it->kind == ITEM_STRUCT || it->kind == ITEM_UNION ||
-             it->kind == ITEM_CLASS)) {
-            it->symbol->type->unfilled = true;
+        if (declares_fields(it) &&
+            !ptr_set_has(&c->fields_started, it->symbol->type)) {
+            start_fields(c, it);
         }
     }
+    c->fields_ready = true;
     for (i = 0; i < module->item_count; i++) {
         struct item *it = module->items[i];
-        if (it->symbol != NULL &&
-            (it->kind == ITEM_STRUCT || it->kind == ITEM_UNION ||
-             it->kind == ITEM_CLASS)) {
-            struct context outer;
-            sema_enter_within(c, it, &outer);
-            c->declaring = it->symbol->type;
-            declare_fields(c, it);
-            sema_leave(c, &outer);
-        }
-    }
-    c->declaring = NULL;
-    for (i = 0; i < module->item_count; i++) {
-        struct item *it = module->items[i];
-        if (it->symbol != NULL &&
-            (it->kind == ITEM_STRUCT || it->kind == ITEM_UNION ||
-             it->kind == ITEM_CLASS)) {
+        if (declares_fields(it)) {
             struct context outer;
             sema_enter_within(c, it, &outer);
             check_field_defaults(c, it);
@@ -1205,9 +1277,7 @@ void sema_declare_all_fields(struct checker *c)
     }
     for (i = 0; i < module->item_count; i++) {
         struct item *it = module->items[i];
-        if (it->symbol != NULL &&
-            (it->kind == ITEM_STRUCT || it->kind == ITEM_UNION ||
-             it->kind == ITEM_CLASS)) {
+        if (declares_fields(it)) {
             sema_check_nesting(c, it->symbol->type, it->name_pos);
         }
     }

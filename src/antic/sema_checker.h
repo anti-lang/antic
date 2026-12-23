@@ -162,9 +162,12 @@ struct checker {
     int deferred_loops;         /* loop_depth where the innermost began */
     int const_depth;            /* constants evaluated inside each other */
     int variable_depth;         /* types of module variables, the same */
-    /* The type whose fields are being declared, or NULL. The types after
-       it in the file have none yet. */
-    const struct type *declaring;
+    /* The structs, unions and classes of the module whose fields are
+       declared or being declared, and those whose fields are declared. */
+    struct ptr_set fields_started;
+    struct ptr_set fields_declared;
+    bool fields_ready;          /* every type of the module has its fields */
+    int fields_depth;           /* types declared inside each other */
     /* The constant whose value is being folded, innermost first, which a
        field default that reaches its own fold names as the cycle. */
     const struct symbol *folding;
@@ -438,7 +441,14 @@ void sema_declare_enums(struct checker *c);
 bool sema_enum_values_ready(struct checker *c, const struct type *t,
                             struct pos use);
 void sema_declare_body_constants(struct checker *c);
+/* Mark every struct, union and class of the module as one without its
+   fields, before anything can ask for them. */
+void sema_open_fields(struct checker *c);
 void sema_declare_all_fields(struct checker *c);
+/* Whether the fields of t can be read at use, which declares them where
+   they are not yet. */
+bool sema_fields_ready(struct checker *c, const struct type *t,
+                       struct pos use);
 /* Check and fold the default of field j of the struct, union or class it,
    once, and whether it has a constant. */
 bool sema_field_default(struct checker *c, struct item *it, size_t j);
@@ -591,9 +601,6 @@ struct type *sema_check_call(struct checker *c, struct expr *e,
 struct item *sema_find_member(const struct type *t, const struct name *name);
 struct type *sema_check_field(struct checker *c, struct expr *e);
 size_t sema_chain_fields(const struct type *t, struct struct_field *out);
-/* Refuse at pos a use of the fields of t while they are not declared. */
-bool sema_refuse_undeclared(struct checker *c, struct pos pos,
-                            const struct type *t);
 bool sema_check_field_inits(struct checker *c, struct expr *e,
                             const struct struct_field *fields,
                             size_t field_count, const char *literal_name,

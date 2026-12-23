@@ -745,6 +745,18 @@ void test_sema_constants(void)
     rejects(text_cstr(&source), 64, 11,
             "`v64` needs a chain of more than 64 module variables");
     text_free(&source);
+    /* The length in each struct reads a field of the next one, whose fields
+       are declared for it. */
+    for (i = 0; i < 3000; i++) {
+        text_appendf(&source, "struct S%d { c: [w%d.c.len]i64, }\n", i, i + 1);
+    }
+    text_append(&source, "struct S3000 { c: [1]i64, }\n");
+    for (i = 0; i <= 3000; i++) {
+        text_appendf(&source, "let w%d: S%d = S%d { c: [1] };\n", i, i, i);
+    }
+    rejects(text_cstr(&source), 64, 18,
+            "`S64` needs a chain of more than 64 types");
+    text_free(&source);
 
     /* A class holds its table and its base, which no constant carries,
        and it read the defaults as 0. */

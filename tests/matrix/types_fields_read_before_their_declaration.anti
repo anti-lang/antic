@@ -1,0 +1,73 @@
+//! A value of an enum, a length, a width and a default read constants whose
+//! types the file declares later: a struct, a copy of a generic struct and a
+//! struct whose own length asks for the next one. A class takes the lengths of
+//! its bases the same way. [T-5] [T-6]
+
+import anti.io;
+
+enum Level: int
+{
+	LOW = PAIRS.len,
+	HIGH,
+}
+
+struct Row
+{
+	cells: [PAIRS.len]int,
+	first: int = PAIRS[1].left,
+	deep: [BOXES[0].value]int,
+	bits: u32 : TAILS.len,
+}
+
+class Low inherits Mid
+{
+	low: [TAILS.len]int = [1; 4],
+
+	fn count(self) -> int
+	{
+		return self.low.len + self.mid.len + self.top.len;
+	}
+}
+
+class Mid inherits Top
+{
+	mid: [PAIRS[0].right.len]int = [2; 3],
+}
+
+class Top
+{
+	top: [BOXES[0].value]int = [3; 5],
+}
+
+struct Pair
+{
+	left: int = 7,
+	right: [Tail.ALL.len]int = [0; 3],
+}
+
+struct Box<T>
+{
+	value: T,
+}
+
+struct Tail
+{
+	x: i8,
+
+	const ALL: [3]Tail = [Tail { x: 1 }; 3];
+}
+
+const PAIRS: [2]Pair = [Pair { left: 1 }, Pair { }];
+const BOXES: [1]Box<int> = [Box { value: 5 }];
+const TAILS: [4]Tail = [Tail { x: 1 }; 4];
+
+fn main() -> int
+{
+	let row = Row { cells: [1, 2], deep: [1; 5], bits: 15 };
+	let low = Low { };
+
+	io.println(f"{Level.LOW as int} {Level.HIGH as int}");
+	io.println(f"{row.cells.len} {row.first} {row.deep.len} {row.bits}");
+	io.println(f"{low.count()} {PAIRS[1].right.len}");
+	return 0;
+}

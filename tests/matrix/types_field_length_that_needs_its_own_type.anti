@@ -1,0 +1,34 @@
+//! A length that needs the value or the fields of its own struct depends on
+//! itself, directly, through a struct declared later or through a module
+//! variable. [T-5]
+
+struct Row
+{
+	cells: [ROWS.len]int,
+}
+
+struct Left
+{
+	cells: [RIGHTS.len]int,
+}
+
+struct Right
+{
+	cells: [LEFTS.len]int,
+}
+
+struct Last
+{
+	cells: [last.cells.len]int,
+}
+
+const ROWS: [1]Row = [Row { cells: [1] }];
+const LEFTS: [1]Left = [Left { cells: [1] }];
+const RIGHTS: [1]Right = [Right { cells: [1] }];
+let last: Last = Last { cells: [1] };
+let more: [last.cells.len]int = [2];
+
+fn main() -> int
+{
+	return more[0];
+}

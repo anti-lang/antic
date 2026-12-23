@@ -1228,6 +1228,7 @@ bool sema_check(struct module *module, const struct sema_inputs *in)
        The symbols of those constants come first, so the value folds,
        by T204 and T205 of docs/audit/tests-findings.md. */
     sema_declare_body_constants(&c);
+    sema_open_fields(&c);
     sema_declare_enums(&c);
     sema_declare_all_fields(&c);
     sema_declare_function_types(&c);
@@ -1265,5 +1266,7 @@ bool sema_check(struct module *module, const struct sema_inputs *in)
     ptr_set_free(&c.used);
     ptr_set_free(&c.enums_started);
     ptr_set_free(&c.enums_declared);
+    ptr_set_free(&c.fields_started);
+    ptr_set_free(&c.fields_declared);
     return c.ok;
 }
