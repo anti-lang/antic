@@ -24,9 +24,6 @@ std_graphics_second_window T921 raylib keeps highdpi and msaa of the window befo
 matrix_ownership_object_read_after_its_teardown_dev T841 A destruct and a defer read a class local after its teardown.
 matrix_ownership_object_read_after_its_teardown_release T841 A destruct and a defer read a class local after its teardown.
 matrix_ownership_object_read_after_its_teardown_memory_checks T841 No report names the read of a class local after its teardown.
-copy_digest_folded_constant T1227 A plain function of a library file keeps the old value of a constant of another module.
-copy_digest_folded_body_constant T1227 A plain function of a library file keeps the old value of a constant of a type.
-copy_digest_folded_argument T1227 A plain function of a library file keeps the old default of an argument.
 matrix_generics_base_construct_with_the_parameter_dev T1226 A `construct` of a generic class that calls that of its generic base is refused.
 matrix_generics_base_construct_with_the_parameter_release T1226 A `construct` of a generic class that calls that of its generic base is refused.
 matrix_generics_base_construct_with_the_parameter_memory_checks T1226 A `construct` of a generic class that calls that of its generic base is refused.

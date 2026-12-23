@@ -102,14 +102,13 @@ struct reader {
     struct antl_digest *digest;
     /* Whether the error is the one of antl_damaged. */
     bool damaged;
-    /* The first generic of another module that the file was built against
-       and that its later file gives otherwise, or name NULL. */
+    /* The first record of the file whose item its later file gives
+       otherwise, or name NULL. */
     struct antl_later {
         const char *module;
         const char *name;
         bool fn;
-        bool type;                  /* no generic, and it has another
-                                       definition */
+        bool generic;
         bool lacks;                 /* the later file has none */
     } later;
 };
@@ -214,12 +213,14 @@ void antl_digest_drop(struct antl_digest *d);
 /* The digest of the definition of t, a struct, a class or an enum that a
    library file declares, with those of the types it names. */
 uint64_t antl_type_digest(struct type *t);
+/* The digest of the record of that kind for the item name of lib, or 0
+   where lib has no such item. */
+uint64_t antl_record_digest(const struct interface *lib,
+                            enum ir_record_kind kind, const char *name,
+                            uint32_t param);
 
 /* antl.c */
 
-/* The public type name of lib, or NULL. */
-struct type *antl_public_type(const struct interface *lib,
-                              const struct name *name);
 
 /* The four bytes a library file starts with. */
 extern const uint8_t antl_magic[4];

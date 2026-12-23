@@ -923,6 +923,12 @@ static void put_inst(struct writer *w, const struct ir_inst *inst)
     }
 }
 
+/* The kind of the record of the generic it. */
+static enum ir_record_kind record_kind(const struct item *it)
+{
+    return it->kind == ITEM_FN ? IR_RECORD_FN : IR_RECORD_TYPE;
+}
+
 /* Whether the module names the generic it of another module and neither
    ir nor the count generics of named hold it. */
 static bool names_generic(const struct writer *w, const struct ir_module *ir,
@@ -941,7 +947,7 @@ static bool names_generic(const struct writer *w, const struct ir_module *ir,
     }
     for (i = 0; i < ir->generic_copy_count; i++) {
         const struct ir_generic_copy *c = &ir->generic_copies[i];
-        if (c->fn == (it->kind == ITEM_FN) && strcmp(c->module, home) == 0 &&
+        if (c->kind == record_kind(it) && strcmp(c->module, home) == 0 &&
             antl_name_equals(&it->name, c->name)) {
             return false;
         }
@@ -998,13 +1004,15 @@ static void put_generic_copies(struct writer *w, const struct ir_module *ir)
         const struct ir_generic_copy *c = &ir->generic_copies[i];
         put_str(w, c->module);
         put_str(w, c->name);
-        antl_put_u8(w, (uint8_t)(c->fn ? 1 : 0));
+        antl_put_u8(w, (uint8_t)c->kind);
+        antl_put_u32(w, c->param);
         antl_put_u64(w, c->digest);
     }
     for (i = 0; i < count; i++) {
         put_str(w, named[i]->symbol->home->module);
         antl_put_bytes(w, named[i]->name.text, named[i]->name.length);
-        antl_put_u8(w, (uint8_t)(named[i]->kind == ITEM_FN ? 1 : 0));
+        antl_put_u8(w, (uint8_t)record_kind(named[i]));
+        antl_put_u32(w, 0);
         antl_put_u64(w, named[i]->digest);
     }
     free((void *)named);

@@ -2510,6 +2510,9 @@ struct type *sema_check_expr(struct checker *c, struct expr *e,
         t = sema_builtin(c, TYPE_ERROR);
     }
     sema_note_type(c, t);
+    if (e->symbol != NULL && e->symbol->kind == SYMBOL_CONST) {
+        sema_note_value(c, e->symbol, 0);
+    }
     e->type = t;
     return t;
 }

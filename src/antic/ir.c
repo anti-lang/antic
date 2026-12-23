@@ -629,7 +629,8 @@ void ir_table_write_add(struct ir_module *m, const char *class_name,
 }
 
 void ir_generic_copy_add(struct ir_module *m, const char *module,
-                         const char *name, bool fn, uint64_t digest)
+                         const char *name, enum ir_record_kind kind,
+                         uint32_t param, uint64_t digest)
 {
     struct ir_generic_copy *grown;
     struct ir_generic_copy *c;
@@ -637,7 +638,7 @@ void ir_generic_copy_add(struct ir_module *m, const char *module,
 
     for (i = 0; i < m->generic_copy_count; i++) {
         c = &m->generic_copies[i];
-        if (c->fn == fn && strcmp(c->module, module) == 0 &&
+        if (c->kind == kind && c->param == param && strcmp(c->module, module) == 0 &&
             strcmp(c->name, name) == 0) {
             return;
         }
@@ -648,7 +649,8 @@ void ir_generic_copy_add(struct ir_module *m, const char *module,
     c = &m->generic_copies[m->generic_copy_count++];
     c->module = keep(m->arena, module);
     c->name = keep(m->arena, name);
-    c->fn = fn;
+    c->kind = kind;
+    c->param = param;
     c->digest = digest;
 }
 

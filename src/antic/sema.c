@@ -836,6 +836,24 @@ void sema_note_type(struct checker *c, struct type *t)
     c->used_types[c->used_type_count++] = t;
 }
 
+void sema_note_value(struct checker *c, const struct symbol *sym,
+                     size_t param)
+{
+    const void *key = sym->kind == SYMBOL_CONST
+                          ? (const void *)sym
+                          : (const void *)&sym->defaults[param];
+    struct used_value *v;
+
+    if (sym->home == NULL || !ptr_set_add(&c->used, key)) {
+        return;
+    }
+    c->used_values = alloc_grow(c->used_values, &c->used_value_capacity,
+                                c->used_value_count, sizeof *c->used_values);
+    v = &c->used_values[c->used_value_count++];
+    v->symbol = sym;
+    v->param = param;
+}
+
 struct type *sema_resolve_pointee(struct checker *c, struct type_expr *t)
 {
     t->type = resolve_type_inner(c, t);
@@ -1264,6 +1282,13 @@ bool sema_check(struct module *module, const struct sema_inputs *in)
     for (i = 0; i < c.used_type_count; i++) {
         module->used_types[i] = c.used_types[i];
     }
+    module->used_value_count = c.used_value_count;
+    module->used_values = arena_alloc(
+        c.arena, (c.used_value_count + 1) * sizeof *module->used_values);
+    for (i = 0; i < c.used_value_count; i++) {
+        module->used_values[i] = c.used_values[i];
+    }
+    free(c.used_values);
     free(c.used_types);
     ptr_set_free(&c.used);
     ptr_set_free(&c.enums_started);

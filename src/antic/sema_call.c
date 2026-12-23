@@ -1645,6 +1645,7 @@ static struct expr *default_argument(struct checker *c, const struct expr *call,
                                      call->pos);
     struct symbol *value;
 
+    sema_note_type(c, t);
     arg->type = t;
     if (d->here) {
         return arg;
@@ -1673,6 +1674,7 @@ static void append_defaults(struct checker *c, struct expr *e,
         memcpy(args, e->as.call.args, have * sizeof *args);
     }
     for (i = 0; i < filled; i++) {
+        sema_note_value(c, sym, given + i);
         args[have + i] = default_argument(c, e, &sym->defaults[given + i],
                                           fn->params[given + i]);
     }

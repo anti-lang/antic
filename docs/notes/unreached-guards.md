@@ -403,9 +403,9 @@ added after batch 3b.
 
 | Function | What it guards against | Why no input reaches it |
 |---|---|---|
-| `check_table_read`, `check_table_write` and `check_generic_copy` | A record of the module of the file itself. | A file records what it takes from other modules alone. |
-| `copy_of_missing_generic`, `check_table_read`, `check_table_write` and `check_generic_copy` | A module that no file of the program holds. | Every import of a file is read before it. |
-| `check_table_write` and `check_generic_copy` | A class or a generic that the later file lacks. | The read of the declarations names it first, as `needs struct` and `needs generic`. |
+| `check_table_read`, `check_table_write` and `check_record` | A record of the module of the file itself. | A file records what it takes from other modules alone. |
+| `copy_of_missing_generic`, `check_table_read`, `check_table_write` and `check_record` | A module that no file of the program holds. | Every import of a file is read before it. |
+| `check_table_write` and `check_record` | A class or a generic that the later file lacks. | The read of the declarations names it first, as `needs struct` and `needs generic`. |
 
 ## `src/antic/sema_hash.c`
 

@@ -3528,7 +3528,16 @@ foreach(case two_trees private_function variable one_tree one_definition
         argument_object argument_hook
         harmless_function harmless_parameter harmless_body harmless_comment
         harmless_declarations harmless_unnamed
-        folded_constant folded_body_constant folded_argument)
+        harmless_constant harmless_body_constant harmless_argument
+        harmless_earlier_argument
+        folded_constant folded_body_constant folded_generic_constant
+        folded_third_constant folded_own_constant folded_length folded_enum
+        folded_case folded_text folded_field folded_argument
+        folded_second_argument folded_argument_constant
+        folded_method_argument folded_construct_argument
+        folded_super_construct_argument folded_alloc_construct_argument
+        folded_omitted_order folded_omitted_added folded_omitted_removed
+        folded_omitted_enum)
     add_test(NAME copy_digest_${case}
         COMMAND "${CMAKE_COMMAND}"
             "-DANTIC=$<TARGET_FILE:antic>"

@@ -1165,7 +1165,7 @@ static int write_library(const struct options *o, struct module *tree,
     if (lower_checked(o->input, recorded_file(o, arena), tree, module, &ir,
                       o->dev) &&
         own_interface(o, tree, module, arena, &iface)) {
-        antl_note_types(&ir, tree, libraries, library_count);
+        antl_note_uses(&ir, tree, libraries, library_count);
         if (!antl_write(&bytes, &iface, &ir, o->strip_docs)) {
             say_antic("%s is too large for a library file\n",
                       o->input);

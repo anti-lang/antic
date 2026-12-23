@@ -70,9 +70,9 @@ struct type *antl_type_or_none(struct reader *r)
    file of the copy then names them, in the table of a class that the copy
    reads or writes and in a field of a copied class. A public item names a
    private type as well, as the base of a class or the type of a parameter.
-   The file of the module declares each, so a name that no public item has
-   is looked for there. A program still reaches none, since the checker
-   looks at the items alone. An enum of another module stands among the
+   The file of the module declares each and every public type. A program
+   still reaches no private one, since the checker looks at the items
+   alone. An enum of another module stands among the
    declared types too, so the module is compared. */
 struct type *antl_declared_type(const struct interface *lib,
                                 const struct name *name)
@@ -103,7 +103,7 @@ static struct type *foreign_struct(struct reader *r, const struct name *module,
         antl_fail(r, "needs module `%.*s`", (int)module->length, module->text);
         return NULL;
     }
-    found = antl_public_type(lib, name);
+    found = antl_declared_type(lib, name);
     if (found != NULL) {
         return found;
     }
@@ -114,10 +114,6 @@ static struct type *foreign_struct(struct reader *r, const struct name *module,
         if (it->kind != ITEM_FN && types_same_name(&it->name, name)) {
             return it->symbol->type;
         }
-    }
-    found = antl_declared_type(lib, name);
-    if (found != NULL) {
-        return found;
     }
     antl_fail(r, "needs struct `%.*s.%.*s`", (int)module->length, module->text,
               (int)name->length, name->text);
@@ -871,16 +867,12 @@ static struct type *read_struct(struct reader *r, uint32_t at, uint8_t kind,
     return t;
 }
 
-/* An enum carries its values, each with a name and a number, then the
-   body that its module gives it. Its slot of structs takes the functions
-   and the constants, which the reader binds once the table is whole. */
 /* DESIGN: types compare by their address, so an enum of another module is
    the one that the library file of that module declares, as a struct is.
-   The record carries its values all the same. The reader keeps the type of
-   the record for a private enum, which no other library file declares, as
-   foreign_struct finds none. An enum with other values or another
-   underlying integer is another version, by the record of
-   antl_note_types. */
+   The record carries its values all the same, and the reader keeps the
+   type of the record where that module declares no such enum any more. An
+   enum with other values or another underlying integer is another version,
+   by the record of antl_note_uses. */
 static struct type *declared_enum(struct reader *r, struct type *t)
 {
     const struct interface *lib;
@@ -890,10 +882,13 @@ static struct type *declared_enum(struct reader *r, struct type *t)
         return t;
     }
     lib = antl_library(r, &t->module);
-    found = lib != NULL ? antl_public_type(lib, &t->name) : NULL;
+    found = lib != NULL ? antl_declared_type(lib, &t->name) : NULL;
     return found != NULL && found->kind == TYPE_ENUM ? found : t;
 }
 
+/* An enum carries its values, each with a name and a number, then the
+   body that its module gives it. Its slot of structs takes the functions
+   and the constants, which the reader binds once the table is whole. */
 static struct type *read_enum(struct reader *r, uint32_t at,
                               struct field_refs *structs,
                               uint32_t *struct_count)

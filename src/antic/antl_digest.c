@@ -295,21 +295,124 @@ uint64_t antl_type_digest(struct type *t)
     return t->definition;
 }
 
+/* The constant or the function of lib that path names, `f` or `Type.f`, or
+   NULL. A path holds one `.` at most. */
+static const struct symbol *value_named(const struct interface *lib,
+                                        const char *path)
+{
+    const char *dot = strchr(path, '.');
+    struct name owner;
+    const struct type *t;
+    size_t i;
+
+    if (dot == NULL) {
+        for (i = 0; i < lib->item_count; i++) {
+            const struct symbol *sym = lib->items[i];
+            if (sym->kind != SYMBOL_STRUCT &&
+                antl_name_equals(&sym->name, path)) {
+                return sym;
+            }
+        }
+        return NULL;
+    }
+    owner.text = path;
+    owner.length = (size_t)(dot - path);
+    t = antl_declared_type(lib, &owner);
+    for (i = 0; t != NULL && i < t->member_count; i++) {
+        if (antl_name_equals(&t->members[i]->name, dot + 1)) {
+            return t->members[i]->symbol;
+        }
+    }
+    return NULL;
+}
+
+/* Append the path by which value_named finds sym in lib to out. */
+static bool value_path(const struct interface *lib, const struct symbol *sym,
+                       struct text *out)
+{
+    size_t i;
+    size_t j;
+
+    for (i = 0; i < lib->item_count; i++) {
+        if (lib->items[i] == sym) {
+            text_append_bytes(out, sym->name.text, sym->name.length);
+            return true;
+        }
+    }
+    for (i = 0; i < lib->declared_count; i++) {
+        const struct type *t = lib->declared[i];
+        for (j = 0; j < t->member_count; j++) {
+            const struct item *m = t->members[j];
+            if (m->symbol == sym) {
+                text_appendf(out, "%.*s.%.*s", (int)t->name.length,
+                             t->name.text, (int)m->name.length, m->name.text);
+                return value_named(lib, text_cstr(out)) == sym;
+            }
+        }
+    }
+    return false;
+}
+
+/* The digest of the constant sym, or of the default of its parameter
+   param. */
+static uint64_t value_digest(const struct symbol *sym, size_t param)
+{
+    const struct const_value *value = sym->value;
+    struct antl_digest d;
+
+    antl_digest_start(&d);
+    antl_digest_u64(&d, (uint64_t)sym->kind);
+    if (sym->kind != SYMBOL_CONST) {
+        bool given = sym->defaults != NULL && param < sym->default_count;
+        value = given ? sym->defaults[param].value : NULL;
+        antl_digest_u64(&d, given && sym->defaults[param].here);
+    }
+    if (value != NULL) {
+        antl_digest_type(&d, value->type);
+        digest_value(&d, value);
+    }
+    return antl_digest_finish(&d);
+}
+
+uint64_t antl_record_digest(const struct interface *lib,
+                            enum ir_record_kind kind, const char *name,
+                            uint32_t param)
+{
+    const struct symbol *sym;
+
+    if (kind == IR_RECORD_TYPE) {
+        struct name n;
+        struct type *t;
+        n.text = name;
+        n.length = strlen(name);
+        t = antl_declared_type(lib, &n);
+        return t != NULL ? antl_type_digest(t) : 0;
+    }
+    sym = value_named(lib, name);
+    return sym != NULL && (sym->kind == SYMBOL_CONST) ==
+                              (kind == IR_RECORD_CONST)
+               ? value_digest(sym, param)
+               : 0;
+}
+
 /* DESIGN: a function that is no generic is compiled with the definitions
    of the types it uses as a copy is, and so is a copy with those of its
    arguments. The IR of a library file holds the outcome: a default, the
    number of an enum value, the index of a field, a call of `destruct` or
-   of an operator. A program over a later definition would hold two of one
-   type, against `P-7` of docs/v2-spec.md. The file therefore records each
-   public type of another module that the module names or has a value of,
-   with the digest of its definition, beside the generics. The checker
-   notes the types, since the IR keeps no trace of an enum whose value was
-   folded. A private type of another module is in the definition of a
-   public one or in the tree of a generic. */
-void antl_note_types(struct ir_module *ir, const struct module *module,
-                     const struct interface *const *libraries, size_t count)
+   of an operator. It holds the value of a folded constant and that of a
+   parameter that a call leaves out as well. A program over a later
+   definition or value would hold two of one item, against `P-7` of
+   docs/v2-spec.md. The file therefore records each type of another module
+   that the module names or has a value of, each constant it names and each
+   default a call of it filled in, with a digest, beside the generics. The
+   checker notes them, since the IR keeps no trace of a folded value. A
+   constant that names one of a third module has its own value, and the
+   file of its module records the third. */
+void antl_note_uses(struct ir_module *ir, const struct module *module,
+                    const struct interface *const *libraries, size_t count)
 {
     struct antl_named named;
+    struct text name = {0};
     size_t i;
     size_t j;
 
@@ -319,21 +422,35 @@ void antl_note_types(struct ir_module *ir, const struct module *module,
     }
     for (i = 0; i < named.count; i++) {
         const struct type *t = named.types[i];
+        const struct item *generic =
+            t->type_param_count > 0 ? t->type_params[0]->declared_by : NULL;
         for (j = 0; j < count; j++) {
             struct type *found =
                 antl_name_equals(&t->module, libraries[j]->module)
-                    ? antl_public_type(libraries[j], &t->name)
+                    ? antl_declared_type(libraries[j], &t->name)
                     : NULL;
-            if (found == t && t->type_param_count == 0) {
-                struct text name = {0};
-                text_append_bytes(&name, t->name.text, t->name.length);
-                ir_generic_copy_add(ir, libraries[j]->module,
-                                    text_cstr(&name), false,
-                                    antl_type_digest(found));
+            if (found == t && (t->type_param_count == 0 || generic != NULL)) {
                 text_free(&name);
+                text_append_bytes(&name, t->name.text, t->name.length);
+                ir_generic_copy_add(ir, libraries[j]->module, text_cstr(&name),
+                                    IR_RECORD_TYPE, 0,
+                                    generic != NULL ? generic->digest
+                                                    : antl_type_digest(found));
             }
         }
     }
+    for (i = 0; i < module->used_value_count; i++) {
+        const struct symbol *sym = module->used_values[i].symbol;
+        size_t param = module->used_values[i].param;
+        text_free(&name);
+        if (value_path(sym->home, sym, &name)) {
+            ir_generic_copy_add(
+                ir, sym->home->module, text_cstr(&name),
+                sym->kind == SYMBOL_CONST ? IR_RECORD_CONST : IR_RECORD_DEFAULT,
+                (uint32_t)param, value_digest(sym, param));
+        }
+    }
+    text_free(&name);
     ptr_index_free(&named.index);
     free((void *)named.types);
 }

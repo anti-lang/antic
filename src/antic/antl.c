@@ -55,20 +55,6 @@ const struct interface *antl_library(const struct reader *r,
     return NULL;
 }
 
-struct type *antl_public_type(const struct interface *lib,
-                              const struct name *name)
-{
-    size_t i;
-
-    for (i = 0; i < lib->item_count; i++) {
-        const struct symbol *sym = lib->items[i];
-        if (sym->kind == SYMBOL_STRUCT && types_same_name(&sym->name, name)) {
-            return sym->type;
-        }
-    }
-    return NULL;
-}
-
 bool antl_starts(const uint8_t *data, size_t size)
 {
     return size >= sizeof antl_magic &&

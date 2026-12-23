@@ -1161,7 +1161,8 @@ static void note_generic_copy(struct lowerer *l, const struct item *it)
     }
     name = lower_cstr(&g->name);
     ir_generic_copy_add(l->m, g->symbol->home->module, name,
-                        g->kind == ITEM_FN, g->digest);
+                        g->kind == ITEM_FN ? IR_RECORD_FN : IR_RECORD_TYPE, 0,
+                        g->digest);
     free(name);
 }
 

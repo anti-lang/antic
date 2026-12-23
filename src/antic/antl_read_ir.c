@@ -1775,16 +1775,18 @@ static void read_table_writes(struct reader *r)
    function gets the message of that check, which names what differs. One
    whose types changed under it reads as damaged without being so, as a
    call that passes an enum of another width, and gets this one. The
-   records of antl_note_types hold public types that are no generics, whose
-   definition is compared the same way. A module that no file of the
+   records of antl_note_uses hold types that are no generics, constants and
+   defaults of parameters, which are compared the same way. A module that no file of the
    program holds is not judged here, as check_table_read does not judge
    it. */
-static void check_generic_copy(struct reader *r, const char *module,
-                               const char *name, bool fn, uint64_t digest)
+static void check_record(struct reader *r, const char *module,
+                         const char *name, enum ir_record_kind kind,
+                         uint32_t param, uint64_t digest)
 {
     struct name path;
     const struct interface *lib;
-    struct type *type = NULL;
+    const struct item *generic = NULL;
+    uint64_t now;
     size_t i;
 
     if (strcmp(module, r->iface->module) == 0) {
@@ -1796,29 +1798,23 @@ static void check_generic_copy(struct reader *r, const char *module,
     if (lib == NULL) {
         return;
     }
-    for (i = 0; i < lib->generic_count; i++) {
+    for (i = 0; kind <= IR_RECORD_FN && i < lib->generic_count; i++) {
         const struct item *it = lib->generics[i];
-        if ((it->kind == ITEM_FN) == fn && antl_name_equals(&it->name, name)) {
-            if (it->digest == digest) {
-                return;
-            }
+        if ((it->kind == ITEM_FN) == (kind == IR_RECORD_FN) &&
+            antl_name_equals(&it->name, name)) {
+            generic = it;
             break;
         }
     }
-    if (i == lib->generic_count && !fn) {
-        path.text = name;
-        path.length = strlen(name);
-        type = antl_public_type(lib, &path);
-        if (type != NULL && antl_type_digest(type) == digest) {
-            return;
-        }
-    }
-    if (r->later.name == NULL) {
+    now = generic != NULL       ? generic->digest
+          : kind != IR_RECORD_FN ? antl_record_digest(lib, kind, name, param)
+                                 : 0;
+    if (now != digest && r->later.name == NULL) {
         r->later.module = module;
         r->later.name = name;
-        r->later.fn = fn;
-        r->later.type = type != NULL;
-        r->later.lacks = i == lib->generic_count && type == NULL;
+        r->later.fn = kind == IR_RECORD_FN;
+        r->later.generic = generic != NULL;
+        r->later.lacks = kind <= IR_RECORD_FN && now == 0;
     }
 }
 
@@ -1835,7 +1831,7 @@ void antl_later_version(struct reader *r)
                   g->module, g->name);
         return;
     }
-    if (g->type) {
+    if (!g->generic) {
         antl_fail(r, "was built against another `%s.%s`, so two versions of "
                      "`%s` reach this program. Compile `%s` again",
                   g->module, g->name, g->name, r->iface->module);
@@ -1849,23 +1845,26 @@ void antl_later_version(struct reader *r)
               g->module, g->name, g->name, r->iface->module);
 }
 
-/* The generics of other modules the file copied, each a module, a name,
-   whether it is a function and the digest of its tree. */
+/* The records of what the file was built against, each the module, the
+   name, the kind, the parameter and the digest of an item. */
 void antl_read_generic_copies(struct reader *r)
 {
-    uint32_t count = antl_get_count(r, 17);
+    uint32_t count = antl_get_count(r, 21);
     uint32_t i;
 
     for (i = 0; i < count && !r->failed; i++) {
         const char *module = antl_get_cstr(r);
         const char *name = antl_get_cstr(r);
-        uint8_t fn = antl_get_u8(r);
+        uint8_t kind = antl_get_u8(r);
+        uint32_t param = antl_get_u32(r);
         uint64_t digest = antl_get_u64(r);
-        if (!r->failed && fn > 1) {
+        if (!r->failed && (kind >= IR_RECORD_KINDS ||
+                           (param > 0 && kind != IR_RECORD_DEFAULT))) {
             antl_damaged(r);
         }
         if (!r->failed) {
-            check_generic_copy(r, module, name, fn == 1, digest);
+            check_record(r, module, name, (enum ir_record_kind)kind, param,
+                         digest);
         }
     }
 }

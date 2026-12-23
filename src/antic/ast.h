@@ -800,9 +800,17 @@ struct module {
     size_t stripped_count;
     /* The types that the module names or whose values it uses, each once
        and in the order the checker met them. The library file records the
-       definitions they came from, see antl_note_types of antl.h. */
+       definitions they came from, see antl_note_uses of antl.h. */
     struct type **used_types;
     size_t used_type_count;
+    /* The constants of other modules that the module names, and the
+       defaults of the parameters that its calls of their functions leave
+       out, each once. */
+    struct used_value {
+        const struct symbol *symbol; /* the constant or the function */
+        size_t param;               /* the function: the parameter */
+    } *used_values;
+    size_t used_value_count;
 };
 
 /* Append the tree of module to out, one node per line, indented by two

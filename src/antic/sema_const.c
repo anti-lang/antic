@@ -1727,6 +1727,7 @@ bool sema_const_symbol(struct checker *c, struct symbol *sym,
     struct type *t;
     bool ok;
 
+    sema_note_value(c, sym, 0);
     if (sym->state == EVAL_DONE) {
         return sym->value != NULL;
     }

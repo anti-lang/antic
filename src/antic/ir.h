@@ -540,11 +540,23 @@ struct ir_table_write {
    struct antl_digest of antl_io.h, and the record holds the one the
    module was built against. The file holds a record as well for each
    generic it names without a copy, put_generic_copies of antl_write.c,
-   and for each public type it uses, antl_note_types of antl_digest.c. */
+   and for each type, constant and default it uses, antl_note_uses of
+   antl_digest.c. */
+enum ir_record_kind {
+    IR_RECORD_TYPE,                 /* a type, a generic one among them */
+    IR_RECORD_FN,                   /* a generic function */
+    IR_RECORD_CONST,                /* a constant, `N` or `Type.N` */
+    IR_RECORD_DEFAULT,              /* the default of a parameter of the
+                                       function, `f` or `Type.f` */
+    IR_RECORD_KINDS
+};
+
 struct ir_generic_copy {
-    const char *module;             /* the module of the generic */
-    const char *name;               /* the name of the generic */
-    bool fn;                        /* a generic function, not a type */
+    const char *module;             /* the module of the item */
+    const char *name;               /* the name of the item */
+    enum ir_record_kind kind;
+    uint32_t param;                 /* IR_RECORD_DEFAULT: the parameter,
+                                       `self` included */
     uint64_t digest;
 };
 
@@ -641,10 +653,12 @@ void ir_table_write_add(struct ir_module *m, const char *class_name,
                         const char *module, const char *base,
                         const char *chain, const struct ir_table_slot *slots, size_t count);
 
-/* Add to m the copy of the generic name of module, a function when fn
-   is set, made from the tree of that digest, unless m holds it already. */
+/* Add to m the record of that kind of the item name of module, with the
+   digest of what the module was built against, unless m holds it already.
+   param is 0 but for a default. */
 void ir_generic_copy_add(struct ir_module *m, const char *module,
-                         const char *name, bool fn, uint64_t digest);
+                         const char *name, enum ir_record_kind kind,
+                         uint32_t param, uint64_t digest);
 
 /* Add to m the generic name of module, whose tree has that digest. */
 void ir_generic_add(struct ir_module *m, const char *module,

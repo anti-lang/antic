@@ -129,6 +129,9 @@ struct checker {
     struct type **used_types;
     size_t used_type_count;
     size_t used_type_capacity;
+    struct used_value *used_values; /* by sema_note_value */
+    size_t used_value_count;
+    size_t used_value_capacity;
     int loop_depth;
     /* The enum whose value checked now is enum_value, so a name of a
        later value of it gets a message of its own. */
@@ -295,6 +298,10 @@ struct proved {
 
 /* Note that the module names the type t or uses a value of it. */
 void sema_note_type(struct checker *c, struct type *t);
+/* Note that the module reads the constant sym, or leaves the parameter
+   param out of a call of the function sym. One of its own needs no note. */
+void sema_note_value(struct checker *c, const struct symbol *sym,
+                     size_t param);
 
 int64_t sema_signed_bits(uint64_t v);
 void sema_error_at(struct checker *c, struct pos pos, const char *format,
