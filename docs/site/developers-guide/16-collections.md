@@ -3,14 +3,16 @@ title: "Collections"
 description: "The layout, the growth and the cost of each operation of List, Map and Set."
 summary: "The collections of `anti.collection` with their layout and their growth, walking, hashing and its seed, order and equality, and one table with the cost of each operation, each with how antic builds it and what it costs."
 date: 2026-10-11T08:10:24+02:00
-lastmod: 2026-10-26T12:00:00+01:00
+lastmod: 2026-12-23T12:00:00+01:00
 draft: true
 weight: 160
 tags: [compilers, programming-languages]
 keywords: [collections, List, Map, Set, iteration, hashing]
 ---
 
-A collection is a generic class of the standard library that owns its elements. It is written in Anti and takes its memory from the C library. Every collection is 96 bytes of shared header and the fields of its own layout. It holds its elements by value in blocks on the heap. The last section holds one table with the cost of each operation.
+`anti.collection` holds three generic classes: a `List`, a `Map` and a `Set`. Each holds its elements by value, in the order they came in, in blocks on the heap that it frees itself. The module sorts slices as well. The last section holds one table with the cost of each operation.
+
+A program names the classes it uses in the import, `import anti.collection.{List, Map};`. That import makes the name `collection` visible too, so `collection.sort` needs no second one.
 
 ## List
 
@@ -22,9 +24,9 @@ A collection is a generic class of the standard library that owns its elements. 
 
 `List<T>` of `anti.collection` is a sequence in one block that holds its elements by value.
 
-`let l = List<int> { };` makes an empty list and allocates nothing. Every growing collection of this chapter is made this way, and takes its memory from the C library.
+`let l = List<int> { };` makes an empty list and allocates nothing. A `Map` and a `Set` are made the same way.
 
-A collection is a class value. It lives in a `let` or a field of a class and stays there, and its teardown runs at the end of its block. The teardown gives back the memory of the collection. The elements are values, so nothing runs for them, and what a pointer among them points at stays with the program. A function takes a collection by pointer, `l: *List<int>`.
+A collection is a class value. It lives in a `let` or a field of a class and stays there, and the end of its block frees its memory. A function takes a collection by pointer, `l: *List<int>`. A list that outlives the block is made by `alloc List<int> { }`.
 
 | Operation | Result |
 |---|---|
@@ -39,8 +41,8 @@ A collection is a class value. It lives in a `let` or a field of a class and sta
 | `l.items()` | the elements in place, a `[]T` that is valid until the next change |
 | `l.refs()` | an iterator of the addresses of the elements |
 | `l.clear()` | removes every element and keeps the room |
-| `f"{l}"`, `l.to_text(out)` | the elements as text, `[1, 2, 3]`, written into a sink |
-| `json.write(out, l)` | the elements as a JSON array into a sink |
+| `f"{l}"`, `l.to_text(out)` | the elements as text, `[1, 2, 3]`. A `str` and a `char` stand in quotes, an enum as its number and an object as its own `to_text` |
+| `json.write(out, &l)` | the elements as a JSON array into a sink, by [chapter 24]({{% relref "24-json" %}}) |
 | `for x in l` | a walk of the elements |
 
 `collection.sort(s)` and `collection.sort_by(s, less)` sort a slice in place. The slice of a list is `l.items()`.
@@ -166,11 +168,15 @@ fn keys() -> int
 }
 ```
 
-A list of objects holds pointers, `List<*Key>`.
+A list of objects holds pointers, `List<*Key>`. So does a map of lists, `Map<str, *List<int>>`.
 
-An index outside the list stops a dev build with `index out of bounds: index 5, length 2`. A release build checks nothing there, as for an array. `get` tests the index in every build and gives `none`.
+An index outside the list stops a dev build with `index out of bounds: index 5, length 2`. The line that the message names is one of `anti/collection.anti`. A release build checks nothing there, as for an array. `get` tests the index in every build and gives `none`.
 
-A collection of pointers, such as `List<*Key>`, holds the pointers and owns none of the objects. Its teardown frees its block and deletes no object. A field `own all: List<*Key>` of a class owns them, and the teardown of the object then deletes each key, by [chapter 11]({{% relref "11-ownership" %}}).
+A collection of pointers, such as `List<*Key>`, holds the pointers and owns none of the objects. The end of its block frees the block of the list and deletes no object. Three things delete them:
+
+- An `own` field of a class, `own all: List<*Key>`. The teardown of the object that has the field deletes each key.
+- `delete_all(&l)`, which deletes the objects and leaves an empty list that stays in use.
+- A `delete` of each object by the program, where something else holds the object as well.
 
 ```anti
 //! name: pointers
@@ -211,7 +217,51 @@ destruct Key 2
 destruct Key 1
 ```
 
-A function of a collection that stores its argument marks it `keep`, as `push(self, keep value: T)` does. The safety check `escaping-local` of [chapter 11]({{% relref "11-ownership" %}}) therefore refuses a reference to a local there.
+An `own` field is the common one. The next program holds a list for each word, and nothing in it calls `delete`.
+
+```anti
+//! name: groups
+import anti.collection.{List, Map};
+import anti.io;
+import anti.text;
+
+class Index
+{
+	own pages: Map<str, *List<int>>,
+
+	pub fn add(self, word: str, page: int)
+	{
+		if let list = self.pages.get(word) {
+			list.push(page);
+			return;
+		}
+		let list = alloc List<int> { };
+		list.push(page);
+		self.pages.set(text.copy(word), list);
+	}
+}
+
+fn main() -> int
+{
+	let index = Index { };
+	index.add("cat", 1);
+	index.add("dog", 2);
+	index.add("cat", 4);
+	for (word, list) in index.pages {
+		io.println(f"{word}: {list}");
+	}
+	return 0;
+}
+```
+
+```text output
+cat: [1, 4]
+dog: [2]
+```
+
+An `own` map deletes its keys too, so the keys are heap text. `text.copy` makes such a text from any other.
+
+A function of a collection that stores its argument marks it `keep`, as `push(self, keep v: T)` does. The safety check `escaping-local` of [chapter 11]({{% relref "11-ownership" %}}) therefore refuses a reference to a local there.
 
 ```anti refused
 //! error: `&n` refers to the local `n`, which ends at line
@@ -224,7 +274,7 @@ fn fill(all: *List<*int>)
 }
 ```
 
-`delete_all(&l)` deletes the objects and empties the list, which stays in use. It takes a map and a set as well, and of a map it deletes each value and each key. An element is deleted when its type is a pointer, a pointer to an interface, a slice or a `str`, and any other element leaves. The elements go last to first, and each one leaves the collection before its teardown runs.
+`delete_all` takes a list, a map and a set. The teardown of an `own` field and `delete_all` delete alike. An element is deleted when its type is a pointer, a pointer to an interface, a slice or a `str`, and any other element leaves. Of a map each value and each key goes. The elements go last to first, and each one leaves the collection before its teardown runs.
 
 ```anti
 import anti.collection.{List, delete_all};
@@ -240,9 +290,9 @@ fn drop_all(l: *List<*Key>)
 }
 ```
 
-An `own` field deletes its elements at its teardown and needs no call. `delete_all` is for a collection that is no `own` field, and for emptying one before its end. `clear()` empties a collection and deletes nothing, so on an `own` list it loses the objects.
+`clear()`, `remove` and a value that `set` replaces delete nothing. On an `own` list `clear()` therefore loses the objects, and `delete_all` empties it.
 
-`delete_all` frees each `str` too, the keys of a map among them. Give such a collection heap text alone, made with `text.copy` for a literal. A program that frees the text of a literal stops or crashes. A map with literals as keys needs no copy when a loop deletes the values alone.
+Both ways free each `str` as well, the keys of a map among them. Such a collection holds heap text alone, made with `text.copy` for a literal. A program that frees the text of a literal stops or crashes. A map with literals as keys needs no copy when a loop deletes the values alone.
 
 ```anti
 import anti.collection.{Map, delete_all};
@@ -269,9 +319,7 @@ fn main() -> int
 }
 ```
 
-Two elements that point at one object are deleted twice. The memory checks of `anti run` stop the program there, though their message does not name a double free yet. A build without them may crash or go on with a damaged heap.
-
-`json.write` writes the elements as a JSON array, `[1, 2]`, and `json.read` reads them back, by [chapter 9]({{% relref "09-classes#descriptors" %}}).
+Two elements that point at one object are deleted twice. The memory checks of `anti run` stop the program there and report a use after free in `anti_rt_delete`. A build without them may crash or go on with a damaged heap.
 
 ### How antic builds it
 
@@ -333,13 +381,13 @@ The counts are the same in dev and in release, apart from the checks of the last
 | `items()` and `refs()` | no copy of an element |
 | `sort` and `sort_by` | no allocation. The sort is stable and merges in place |
 | `clear` | two stores. The room stays |
-| Calls into the runtime | none but `to_text`, which calls `anti_rt_element_text` per element. A growth calls `anti_rt_alloc_aligned` |
+| Calls into the runtime | `anti_rt_alloc_aligned` per growth. `to_text` and `json.write` make one call per element |
 | Atomic operations and locks | none |
 | Index check of `l[i]` and `remove(i)` | dev mode |
 | Overflow checks of the arithmetic inside | dev mode |
 | Copies of code | one copy of `List<T>` per element type |
 
-The checks follow the build that compiles the program, since a copy of a generic is compiled with the module that uses it.
+A dev build checks inside a list as well, since a copy of a generic is compiled with the module that uses it.
 
 A list reads by position and adds at the end. A removal at the front moves every element behind it. An array `[N]T` or a slice from `alloc [n]T` has no header of 104 bytes, no record of changes and no walk check. A buffer whose size never changes needs none of them.
 
@@ -355,7 +403,7 @@ For a C programmer:
 
 - The slice of `items()` and the pointers of `refs()` point into the block. A `push` that grows the list frees that block.
 - A release build does not check `l[i]`. `get(i)` checks in every build.
-- `f"{l}"` builds no text that the program frees. The list frees its own block.
+- `f"{l}"` leaves no text that the program frees.
 
 For a C++ programmer:
 
@@ -371,7 +419,7 @@ For a C++ programmer:
 
 ### The feature
 
-`Map<K, V>` of `anti.collection` walks its entries in the order their keys were first added, on every run and every machine. It finds a key by its hash. The key type needs `==` and `hash`, which every type of [chapter 3]({{% relref "03-values" %}}) and every struct of them has by default.
+`Map<K, V>` of `anti.collection` walks its entries in the order their keys were first added, on every run and every machine. It finds a key by its hash. The key type needs `==` and `hash`. Numbers, `bool`, `char`, `str`, enums, pointers, and the tuples and structs of them have both by default. "Hashing and its seed" below gives the rule for every type.
 
 | Operation | Result |
 |---|---|
@@ -383,10 +431,11 @@ For a C++ programmer:
 | `m.len()` | the number of entries |
 | `m.clear()` | removes every entry and keeps the room |
 | `m.keys()`, `m.values()` | iterators over copies of the keys and of the values |
-| `m.to_text(out)`, `json.write(out, m)` | as for a list, with an object for keys of `str` and an array of pairs for any other |
+| `f"{m}"`, `m.to_text(out)` | the entries as text, `{"Ann": 41, "Bob": 29}` |
+| `json.write(out, &m)` | an object for keys of `str`, and an array of pairs for any other |
 | `for (k, v) in m` | a walk of the entries, as copies |
 
-A map has no `[]`. A value changes by `set`.
+A map has no `[]`. A value changes by `set`, and `m.set(k, (m.get(k) ?? 0) + 1)` counts. A `set` of a key that is there may stand in a `for` over the map, since the size stays.
 
 A key that is removed and added again goes to the end of the order. A replaced value keeps its place.
 
@@ -434,6 +483,54 @@ Bob is 30
 keys add up to 4950, 9 squared is 81, 100 entries
 size of a map: 144
 ```
+
+A map has no order but the one of its keys. A program that wants the largest value first copies the entries into a list and sorts that.
+
+```anti
+//! name: words
+import anti.collection.{List, Map};
+import anti.io;
+import anti.text;
+
+struct Count
+{
+	word: str,
+	n: int,
+}
+
+fn main() -> int
+{
+	let line = "the cat saw the dog and the dog saw the cat";
+	let counts = Map<str, int> { };
+	let words = text.split(line, " ");
+	for word in words {
+		counts.set(word, (counts.get(word) ?? 0) + 1);
+	}
+	delete(words);
+
+	let ranked = List<Count> { };
+	for (word, n) in counts {
+		ranked.push(Count { word: word, n: n });
+	}
+	collection.sort_by(ranked.items(), fn(a, b) {
+		return a.n > b.n;
+	});
+	for c in ranked {
+		io.println(f"{c.word:<4}{c.n:>3}");
+	}
+	return 0;
+}
+```
+
+```text output
+the   4
+cat   2
+saw   2
+dog   2
+and   1
+```
+
+The three words that stand twice keep the order of the map, since the sort is stable. The parts of `text.split` are views of `line`, so the keys stay valid after `delete(words)`.
 
 The checker refuses the following.
 
@@ -566,9 +663,9 @@ For a C++ programmer:
 | `s.add(x)` | adds `x` and gives `true`. Gives `false` when the set holds it already |
 | `s.remove(x)` | removes `x`, and gives `false` when the set does not hold it |
 | `s.has(x)` | whether the set holds `x` |
-| `s.len()`, `s.clear()`, `s.to_text(out)`, `json.write(out, s)` | as for a list |
+| `s.len()`, `s.clear()`, `f"{s}"`, `json.write(out, &s)` | as for a list |
 
-The element type needs `==` and `hash`. A walk gives copies, and an element of a set never changes in place.
+The element type needs `==` and `hash`, as the key of a map does. A walk gives copies, and an element of a set never changes in place.
 
 ```anti
 //! name: sets
@@ -897,7 +994,7 @@ The record of the changes is paid in every build, since the fields and the store
 For a Java programmer:
 
 - A release build has no `ConcurrentModificationException`. The check is a tool of dev mode.
-- The check sees every operation that adds or removes. `l[i] = x` inside a `for` over `l` passes.
+- The check sees every operation that adds or removes. `l[i] = x` inside a `for` over `l` passes, and so does `m.set` of a key that the map holds.
 - `for x in c` copies each element. For a struct of 200 bytes that is 200 bytes per turn, and `refs()` copies nothing.
 
 For a C programmer:
@@ -922,7 +1019,7 @@ Every Java object has `hashCode()`, an `int` of 32 bits, and `String.hashCode()`
 
 | Type | Hash |
 |---|---|
-| An integer, a `bool`, a `char`, a float, a pointer | the 64 bits of the value through one mixing function |
+| An integer, a `bool`, a `char`, a float, an enum, a pointer | the 64 bits of the value through one mixing function |
 | A `str` | the bytes, eight at a time |
 | A struct, a tuple, an array | the parts in order, each mixed into the hash so far |
 | A `?T` | the flag, then the value |
@@ -1329,7 +1426,7 @@ Where it lives: `sema_equals` and `sema_has_default` of `src/antic/sema_hash.c`,
 
 For a Java programmer:
 
-- `==` on two structs compares the fields. Two class values and two pointers compare as addresses, unless the class gives `eq`.
+- `==` on two structs compares the fields. Two class values compare by identity unless the class gives `eq`, and two pointers always do.
 - `sort_by` takes the comparison as a function that says whether its first argument comes first.
 - A collection compares by identity. A program that compares the elements of two lists walks them.
 
