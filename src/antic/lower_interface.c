@@ -105,8 +105,13 @@ void lower_implemented_tables(struct lowerer *l, const struct type *t)
     for (up = t; up != NULL; up = up->kind == TYPE_CLASS ? up->base : NULL) {
         for (i = 0; i < up->implement_count; i++) {
             const struct type *iface = up->implements[i];
-            struct ir_global *mark = lower_interface_mark(l, iface);
-            struct ir_global *table = lower_implemented_table(l, t, iface);
+            struct ir_global *mark;
+            struct ir_global *table;
+            if (types_hides_interface(up, iface)) {
+                continue;
+            }
+            mark = lower_interface_mark(l, iface);
+            table = lower_implemented_table(l, t, iface);
             ir_interface_table_add(l->m, mark->index, table->index);
         }
     }

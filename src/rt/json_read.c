@@ -23,6 +23,7 @@
 #define PLAIN_ALIGN 16
 
 /* Why a read fails. */
+static const char no_pair[] = "the entry of a map is no pair";
 static const char no_json[] = "this is no JSON";
 static const char too_deep[] = "the text nests too deep";
 static const char wrong_kind[] = "the text holds a value of another kind";
@@ -1352,11 +1353,34 @@ const struct anti_shape *anti_rt_reader_arg(struct anti_json_reader *r,
     return r->shape->args[index];
 }
 
+bool anti_rt_reader_owns(const struct anti_json_reader *r)
+{
+    return r->owned;
+}
+
+/* Give back what a read put into the bytes at `at`. */
+static void drop_value(void *at, const struct anti_shape *shape, bool owned)
+{
+    if (owned && deletable(shape)) {
+        delete_value(at, shape, false);
+    } else {
+        tear_down(at, shape);
+    }
+}
+
+/* Read a value into bytes that need hold nothing. A read that fails leaves
+   nothing there. */
 static bool take_value(struct anti_json_reader *r, void *at,
                        const struct anti_shape *shape, bool owned)
 {
+    bool drop = owned && deletable(shape);
+
     memset(at, 0, (size_t)shape->size);
-    return read_value(r, at, shape, owned && deletable(shape), true);
+    if (read_value(r, at, shape, drop, true)) {
+        return true;
+    }
+    drop_value(at, shape, drop);
+    return false;
 }
 
 bool anti_rt_reader_element(struct anti_json_reader *r, void *at,
@@ -1366,28 +1390,64 @@ bool anti_rt_reader_element(struct anti_json_reader *r, void *at,
     return take_value(r, at, shape, owned) || within_index(r, index);
 }
 
-bool anti_rt_reader_key(struct anti_json_reader *r, void *at, bool owned)
+/* The next element of a pair, which an array of two holds. */
+static bool pair_part(struct anti_json_reader *r, void *at,
+                      const struct anti_shape *shape, bool owned,
+                      int64_t index)
 {
-    struct anti_text text;
+    bool more;
 
-    if (!read_text(r, &text, owned)) {
+    if (!anti_rt_reader_more(r, &more)) {
         return false;
     }
-    if (!anti_rt_json_take(&r->scan, ':')) {
-        if (owned) {
-            free((void *)text.ptr);
-        }
-        return refuse(r, no_json);
+    if (!more) {
+        return refuse(r, no_pair);
     }
-    memcpy(at, &text, sizeof text);
-    return true;
+    return anti_rt_reader_element(r, at, shape, owned, index);
 }
 
-bool anti_rt_reader_entry(struct anti_json_reader *r, void *at,
-                             const struct anti_shape *shape, bool owned,
-                             const struct anti_text *key)
+bool anti_rt_reader_entry(struct anti_json_reader *r, void *key,
+                          const struct anti_shape *key_shape, void *value,
+                          const struct anti_shape *value_shape, bool owned,
+                          int64_t index)
 {
-    return take_value(r, at, shape, owned) || within(r, key->ptr, key->len);
+    bool more;
+    bool ok;
+
+    if (key_shape->kind == ANTI_SHAPE_STR) {
+        struct anti_text name;
+        if (!read_text(r, &name, owned)) {
+            return false;
+        }
+        memcpy(key, &name, sizeof name);
+        ok = anti_rt_json_take(&r->scan, ':') || refuse(r, no_json);
+        ok = ok && (take_value(r, value, value_shape, owned) ||
+                    within(r, name.ptr, name.len));
+        if (!ok) {
+            drop_value(key, key_shape, owned);
+        }
+        return ok;
+    }
+    if (!anti_rt_reader_open(r, false) ||
+        !pair_part(r, key, key_shape, owned, 0)) {
+        return within_index(r, index);
+    }
+    if (!pair_part(r, value, value_shape, owned, 1)) {
+        drop_value(key, key_shape, owned);
+        return within_index(r, index);
+    }
+    if (anti_rt_reader_more(r, &more) && (!more || refuse(r, no_pair))) {
+        return true;
+    }
+    drop_value(value, value_shape, owned);
+    drop_value(key, key_shape, owned);
+    return within_index(r, index);
+}
+
+bool anti_rt_reader_inside(struct anti_json_reader *r, void *at,
+                           const struct anti_shape *shape)
+{
+    return read_value(r, at, shape, r->owned && deletable(shape), false);
 }
 
 bool anti_rt_reader_twice(struct anti_json_reader *r)

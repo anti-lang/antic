@@ -1012,7 +1012,8 @@ static void check_implements(struct reader *r, const struct type *t)
             const struct type *got = m != NULL ? m->symbol->type : NULL;
             struct text class_name = {0};
             struct text iface_name = {0};
-            if (got != NULL && m->vis == VIS_PUB && m->has_self &&
+            if (got != NULL && m->has_self &&
+                (m->vis == VIS_PUB || types_hides_interface(t, iface)) &&
                 got->kind == TYPE_FN &&
                 got->param_count == want->param_count &&
                 (t->generic != NULL || iface->generic != NULL ||

@@ -474,3 +474,8 @@ void anti_rt_writer_element(struct anti_json_writer *w, const void *at,
        the others. */
     put_value(w, at, shape, true);
 }
+
+bool anti_rt_shape_is_text(const struct anti_shape *shape)
+{
+    return shape->kind == ANTI_SHAPE_STR;
+}

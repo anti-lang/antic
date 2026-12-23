@@ -524,6 +524,20 @@ bool types_is_interface_pointer(const struct type *t)
            t->element->kind == TYPE_INTERFACE;
 }
 
+bool types_hides_interface(const struct type *t, const struct type *iface)
+{
+    static const char library[] = "anti.";
+    static const char module[] = JSON_MODULE;
+    static const char custom[] = JSON_CUSTOM;
+
+    return t->module.length > sizeof library - 1 &&
+           memcmp(t->module.text, library, sizeof library - 1) == 0 &&
+           iface->module.length == sizeof module - 1 &&
+           memcmp(iface->module.text, module, sizeof module - 1) == 0 &&
+           iface->name.length == sizeof custom - 1 &&
+           memcmp(iface->name.text, custom, sizeof custom - 1) == 0;
+}
+
 const struct type *types_implements(const struct type *t,
                                     const struct type *iface)
 {
@@ -531,7 +545,7 @@ const struct type *types_implements(const struct type *t,
 
     for (; t != NULL; t = level_above(t)) {
         for (i = 0; i < t->implement_count; i++) {
-            if (t->implements[i] == iface) {
+            if (t->implements[i] == iface && !types_hides_interface(t, iface)) {
                 return t;
             }
         }

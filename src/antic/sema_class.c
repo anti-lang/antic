@@ -1060,7 +1060,8 @@ static void check_implementation(struct checker *c, const struct item *it,
         return;
     }
     types_signature(&wanted, want, true);
-    if (m == NULL || m->vis != VIS_PUB || !m->has_self ||
+    if (m == NULL || !m->has_self ||
+        (m->vis != VIS_PUB && !types_hides_interface(t, iface)) ||
         m->type_param_count > 0) {
         sema_error_at(c, m != NULL && m->owner == it ? m->name_pos : pos,
                       "`%s` implements `%s` and gives no `pub fn %.*s` of the "
@@ -1244,6 +1245,9 @@ size_t sema_table_of(const struct type *t, struct table_entry *out)
         }
     }
     for (i = 0; t->kind == TYPE_CLASS && i < t->implement_count; i++) {
+        if (types_hides_interface(t, t->implements[i])) {
+            continue;
+        }
         out[count].name = t->implements[i]->name;
         out[count].params = TABLE_INTERFACE_PARAMS;
         out[count].fn = NULL;

@@ -242,16 +242,25 @@ bool anti_rt_reader_skip(struct anti_json_reader *r);
    fills now, or NULL with the reason for any other object. */
 const struct anti_shape *anti_rt_reader_arg(struct anti_json_reader *r,
                                             const void *object, int64_t index);
-/* Read the element at index into the bytes at `at`, which need hold nothing. */
+/* Whether `own` stands on the field of the collection that r fills now. Any
+   element that r reads changes it. */
+bool anti_rt_reader_owns(const struct anti_json_reader *r);
+/* Read the element at index into the bytes at `at`, which need hold nothing. A
+   read that fails leaves nothing there. */
 bool anti_rt_reader_element(struct anti_json_reader *r, void *at,
                             const struct anti_shape *shape, bool owned,
                             int64_t index);
-/* Read a key of a map, a member of an object, the same way. */
-bool anti_rt_reader_key(struct anti_json_reader *r, void *at, bool owned);
-/* Read the value of the key at key. */
-bool anti_rt_reader_entry(struct anti_json_reader *r, void *at,
-                          const struct anti_shape *shape, bool owned,
-                          const struct anti_text *key);
+/* Read the entry at index of a map, a member of an object for a `str` key and
+   an array of the two otherwise. A read that fails leaves nothing there. */
+bool anti_rt_reader_entry(struct anti_json_reader *r, void *key,
+                          const struct anti_shape *key_shape, void *value,
+                          const struct anti_shape *value_shape, bool owned,
+                          int64_t index);
+/* Read the value that a library type holds at `at`, over the one of before. */
+bool anti_rt_reader_inside(struct anti_json_reader *r, void *at,
+                           const struct anti_shape *shape);
+/* Whether the shape is that of a `str`, whose maps are objects. */
+bool anti_rt_shape_is_text(const struct anti_shape *shape);
 /* The collection holds the element already. Gives false with the reason. */
 bool anti_rt_reader_twice(struct anti_json_reader *r);
 

@@ -580,6 +580,12 @@ bool types_holds_entry(const struct type *t, const struct item *m);
 /* Whether t is `*I` or `?*I` of an interface, a value of two words. The
    checker, the lowering and the reader of library files ask it alone. */
 bool types_is_interface_pointer(const struct type *t);
+/* DESIGN: a type of the library gives `json.Custom` without `pub`. The
+   functions of `anti.json` alone call them, through the shape of the type. So
+   the table of a class has no entry for them, no pointer converts to the
+   interface, and a program without JSON links neither the reader nor the
+   writer with its first `List`. Whether t is such a type for iface. */
+bool types_hides_interface(const struct type *t, const struct type *iface);
 /* The level of the chain of the struct or class t whose header names the
    interface iface, or NULL when t does not implement it. */
 const struct type *types_implements(const struct type *t,
