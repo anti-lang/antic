@@ -1,0 +1,1 @@
+types_json_refuses_a_construct_that_may_fail.anti:24:35: error: `Circle` has a `construct` that may fail, which the reader cannot call

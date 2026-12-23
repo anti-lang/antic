@@ -1,0 +1,19 @@
+//! A class whose `construct` no other module may call.
+
+pub class Boss
+{
+	pub hp: int,
+	pub phase: int = 0,
+
+	fn construct(self)
+	{
+		self.hp = 100;
+		self.phase = 1;
+	}
+
+	/// A boss of this module.
+	pub fn new() -> *Boss
+	{
+		return alloc Boss();
+	}
+}

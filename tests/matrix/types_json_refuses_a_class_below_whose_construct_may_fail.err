@@ -1,0 +1,1 @@
+antic: `json` cannot hold `types_json_refuses_a_class_below_whose_construct_may_fail.Boss`, which may stand where a field holds `types_json_refuses_a_class_below_whose_construct_may_fail.Enemy`: `Boss` has a `construct` that may fail, which the reader cannot call

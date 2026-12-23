@@ -1,0 +1,37 @@
+//! `Game` alone knows of no class below `Enemy`. The pass over the whole
+//! program finds one that the reader cannot make, and the link refuses the
+//! call.
+
+// [J-4]
+
+import anti.json;
+import anti.mem;
+
+class Enemy { pub hp: int = 10, }
+
+class Boss inherits Enemy
+{
+	fn construct(self) may fail
+	{
+		if self.hp > 10 {
+			fail "no";
+		}
+	}
+}
+
+class Game { pub own enemies: []*Enemy, }
+
+fn boss() -> *Boss may fail
+{
+	return try alloc Boss();
+}
+
+fn main() -> int
+{
+	let made = boss() catch fatal;
+	delete(made);
+	let texts = mem.Arena { };
+	let v = json.read<Game>("{}", &texts) catch fatal;
+	delete(v);
+	return 0;
+}

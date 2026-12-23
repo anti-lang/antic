@@ -190,44 +190,31 @@ static bool holds_library_memory(const struct type *t)
     return false;
 }
 
-/* The `construct` that the class t itself declares, or NULL. */
-static const struct item *construct_at(const struct type *t)
-{
-    static const struct name name = {"construct", 9};
-    size_t i;
-
-    for (i = 0; t->kind == TYPE_CLASS && i < t->member_count; i++) {
-        const struct item *m = t->members[i];
-        if (m->kind == ITEM_FN && m->runtime == NULL &&
-            types_same_name(&m->name, &name) && m->symbol != NULL) {
-            return m;
-        }
-    }
-    return NULL;
-}
-
 /* The `construct` that runs for a new object of the class t, or NULL. A level
-   that has one calls that of its base where the base needs arguments. */
+   that has one calls that of its base, by `C-10` of docs/v2-spec.md. */
 static const struct item *construct_of(const struct type *t)
 {
     const struct item *made = NULL;
 
     for (; made == NULL && t != NULL && t->kind == TYPE_CLASS; t = t->base) {
-        made = construct_at(t);
+        made = sema_construct_of(t);
     }
     return made;
 }
 
-/* Whether a new object of the class t takes arguments, with the message. */
+/* Whether the reader cannot make an object of the class t, with the message.
+   The init of a class runs a `construct` without parameters that cannot fail,
+   and leaves any other to the caller. */
 static bool construct_refusal(const struct type *t, struct text *out)
 {
     const struct item *made = t->has_abstract ? NULL : construct_of(t);
 
-    if (made == NULL || made->symbol->type->param_count <= 1) {
+    if (made == NULL || (made->param_count == 0 && !made->may_fail)) {
         return false;
     }
-    return refuse(out, "`%s` has a `construct` with parameters, which the "
-                 "reader cannot call", sema_tn(t));
+    return refuse(out, "`%s` has a `construct` %s, which the reader cannot call",
+                  sema_tn(t),
+                  made->param_count > 0 ? "with parameters" : "that may fail");
 }
 
 /* DESIGN: `read_json` may fail half way and may leave a field alone, and
@@ -247,7 +234,7 @@ static bool custom_refusal(const struct type *t, struct text *out)
     if (construct_refusal(t, out)) {
         return true;
     }
-    for (; t != NULL && construct_at(t) == NULL;
+    for (; t != NULL && sema_construct_of(t) == NULL;
          t = t->kind == TYPE_CLASS ? t->base : NULL) {
         for (i = 0; !t->is_union && i < t->field_count; i++) {
             const struct struct_field *f = &t->fields[i];

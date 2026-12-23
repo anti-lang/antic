@@ -1,0 +1,28 @@
+//! `json.read` makes an object as its own module does, so it runs a `construct`
+//! that is private to that module. The text gives its fields afterwards.
+
+// [J-5]
+
+import anti.io;
+import anti.json;
+import anti.mem;
+import matrix.types_json_runs_a_private_construct_lib as bosses;
+
+fn show(s: str)
+{
+	let texts = mem.Arena { };
+	let boss = json.read<bosses.Boss>(s, &texts) catch fatal;
+	io.println(f"hp {boss.hp} phase {boss.phase}");
+	delete(boss);
+}
+
+fn main() -> int
+{
+	show(r#"{"$type": "matrix.types_json_runs_a_private_construct_lib.Boss"}"#);
+	show(r#"{"$type": "matrix.types_json_runs_a_private_construct_lib.Boss",
+		"hp": 7}"#);
+	let made = bosses.Boss.new();
+	io.println(f"hp {made.hp} phase {made.phase}");
+	delete(made);
+	return 0;
+}
