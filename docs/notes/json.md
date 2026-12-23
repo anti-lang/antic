@@ -40,7 +40,11 @@ program with a `List` grew by 56 KB at `--lto none`.
 ## What a text cannot do
 
 - The depth is `ANTI_JSON_DEPTH`, 200 levels, and one more fails with a text of its own.
-  The limit does not depend on the stack of the caller.
+  The limit does not depend on the stack of the caller. The writer has none, since
+  `json.write` has no way to fail, so a deeper value is written and not read.
+- A `read_json` that leaves an object or an array open fails the read.
+- A byte that is no text becomes U+FFFD. Two keys of a map that differ in such bytes
+  alone become one, and the read fails for a key that stands twice.
 - The reader takes memory for the elements of a slice as it counts them in the text. No
   number in a text names a size.
 - An object is made with zero bytes, then its defaults, then its `construct`. A value is

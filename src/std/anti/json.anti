@@ -80,6 +80,9 @@ class Place<T>
 /// The members of an object stand in order of declaration, those of its base
 /// first. A class that holds what JSON has no text for is refused at the call,
 /// such as a `*T` without `own`.
+///
+/// A write does not fail and has no limit of depth. `read` takes 200 levels, so
+/// it refuses the text of a value that nests deeper.
 pub fn write<T>(out: *lang.Sink, value: *T)
 {
 	let at = Place<T> { value: value };

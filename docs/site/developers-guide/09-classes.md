@@ -1964,7 +1964,7 @@ fn main() -> int
 read back a mirror.Circle, r 2.5, same object false
 ```
 
-A text from outside may be damaged or hostile. The read fails for a number out of range, a name that fits no place, more than 200 levels and a text cut short. Nothing of the half-made object stays. `$type` may name a type that the program reads and no other.
+A text from outside may be damaged or hostile. The read fails for a number out of range, a name that fits no place, more than 200 levels and a text cut short. Nothing of the half-made object stays. `json.write` has no limit and never fails, so the text of a chain of more than 200 objects is written and cannot be read. `$type` may name a type that the program reads and no other.
 
 A class with a form of its own implements `json.Custom`. A class that owns bytes through `own p: ?*byte` and a count needs one, or it holds an `own []byte`. JSON would write one byte for the pointer, since nothing ties the count to it.
 

@@ -52,8 +52,10 @@ static void separate(struct anti_json_writer *w)
 
    DESIGN: a `str` may hold a part of a character, where a slice cut one. JSON
    is UTF-8, so U+FFFD stands for each byte that starts no character. It stands
-   for a NUL as well, since the reader takes no text that holds one. What the
-   writer gives therefore reads back, whatever bytes the program had. */
+   for a NUL as well, since the reader takes no text that holds one. Such
+   a text reads back with U+FFFD in it. Two keys of a map that differ in such
+   bytes alone become one, and the read then fails for the key that stands
+   twice. */
 static void put_quoted(struct anti_json_writer *w, const unsigned char *bytes,
                        int64_t length)
 {
