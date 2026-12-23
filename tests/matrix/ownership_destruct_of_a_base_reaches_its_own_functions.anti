@@ -28,14 +28,6 @@ class Label
 	}
 }
 
-fn heap(letter: byte) -> str
-{
-	let bytes = alloc [3]byte;
-	bytes[0] = letter;
-	bytes[1] = letter;
-	return text.from_bytes(bytes[0..2]);
-}
-
 fn through_pointer(b: *Base)
 {
 	printf(" helper=%s".ptr, b.name().ptr);
@@ -93,7 +85,7 @@ class Fails inherits Base
 
 	fn construct(self, n: int) may fail
 	{
-		self.held = heap(0x64);
+		self.held = text.copy("dd");
 		if n > 0 { fail alloc Error { message: "no" }; }
 	}
 }
@@ -167,12 +159,12 @@ fn main() -> int
 {
 	{
 		let o = Ord { };
-		o.held = heap(0x61);
+		o.held = text.copy("aa");
 		o.numbers.push(5);
-		o.label.text = heap(0x62);
+		o.label.text = text.copy("bb");
 	}
 	printf("\n".ptr);
-	let p: *Base = alloc Ord { held: heap(0x63) };
+	let p: *Base = alloc Ord { held: text.copy("cc") };
 	delete(p);
 	printf("\n".ptr);
 	make(1) catch { printf(" failed".ptr); };

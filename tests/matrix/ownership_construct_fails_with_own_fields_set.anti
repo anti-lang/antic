@@ -29,9 +29,7 @@ class Door
 
 	fn construct(self, fails: bool) may fail
 	{
-		let bytes = alloc [2]byte;
-		bytes[0] = 0x61;
-		self.name = text.from_bytes(bytes[0..1]);
+		self.name = text.copy("a");
 		self.keys.push(alloc Key { n: 3 });
 		self.keys.push(alloc Key { n: 4 });
 		self.row = alloc [2]?*Key;

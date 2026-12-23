@@ -13,19 +13,11 @@ class Named inherits lib.Holder
 	pub own extra: Set<str>,
 }
 
-/// A text of the heap that reads `letter` once.
-fn heap(letter: byte) -> str
-{
-	let bytes = alloc [2]byte;
-	bytes[0] = letter;
-	return text.from_bytes(bytes[0..1]);
-}
-
 fn fill(h: *lib.Holder)
 {
-	h.name = heap(0x61);
+	h.name = text.copy("a");
 	h.parts.push(alloc lib.Part { });
-	h.by_name.set(heap(0x62), alloc lib.Part { });
+	h.by_name.set(text.copy("b"), alloc lib.Part { });
 	io.println(h.name);
 }
 
@@ -37,6 +29,6 @@ fn main() -> int
 	io.println("base");
 	let n = Named { };
 	fill(&n);
-	n.extra.add(heap(0x63));
+	n.extra.add(text.copy("c"));
 	return 0;
 }

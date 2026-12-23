@@ -38,15 +38,6 @@ fn key(n: int) -> *Key
 	return alloc Key { n: n };
 }
 
-/// A text of the heap that reads `letter` twice.
-fn heap(letter: byte) -> str
-{
-	let bytes = alloc [3]byte;
-	bytes[0] = letter;
-	bytes[1] = letter;
-	return text.from_bytes(bytes[0..2]);
-}
-
 class Texts
 {
 	pub own empty: str = "",
@@ -100,7 +91,7 @@ class Pool<T>
 fn texts()
 {
 	let t = Texts { };
-	t.set = heap(0x61);
+	t.set = text.copy("aa");
 	printf("texts [%s] [%s] %s\n".ptr, t.empty.ptr, t.set.ptr, t.plain.ptr);
 }
 
@@ -117,7 +108,7 @@ fn slices()
 	s.keys[0] = key(11);
 	s.keys[2] = key(12);
 	s.named[0] = key(13);
-	s.texts[0] = heap(0x62);
+	s.texts[0] = text.copy("bb");
 	s.rows[0] = alloc [3]int;
 }
 
@@ -127,7 +118,7 @@ fn lists()
 	l.keys.push(key(21));
 	l.keys.push(key(22));
 	l.named.push(key(23));
-	l.texts.push(heap(0x63));
+	l.texts.push(text.copy("cc"));
 	l.texts.push("");
 	l.rows.push(alloc [2]int);
 	l.numbers.push(4);
@@ -136,19 +127,19 @@ fn lists()
 fn tables()
 {
 	let t = Tables { };
-	t.by_name.set(heap(0x64), key(31));
-	t.by_name.set(heap(0x65), key(32));
-	t.by_name.set(heap(0x66), key(33));
+	t.by_name.set(text.copy("dd"), key(31));
+	t.by_name.set(text.copy("ee"), key(32));
+	t.by_name.set(text.copy("ff"), key(33));
 	t.by_number.set(1, key(34));
 	t.by_number.set(2, key(35));
 	t.by_number.set(3, key(36));
 	if let gone = t.by_number.remove(2) {
 		delete(gone);
 	}
-	t.names.add(heap(0x67));
-	t.names.add(heap(0x68));
+	t.names.add(text.copy("gg"));
+	t.names.add(text.copy("hh"));
 	t.numbers.add(1);
-	t.texts.set(1, heap(0x69));
+	t.texts.set(1, text.copy("ii"));
 	t.texts.set(2, "");
 	t.named.set(1, key(37));
 	t.by_key.set(key(38), key(39));
