@@ -62,6 +62,17 @@ typedef bool (*dep_path_fn)(void *context, const char *directory,
 bool deps_resolve(const struct manifest *m, const char *root, bool offline,
                   dep_path_fn path_of, void *context, struct dep_graph *out);
 
+/* The library files of every package of g, for the option list of a
+   compile, without the one of the module `without` when it is not NULL.
+   count takes their number. The names belong to g, and the caller frees
+   the array with free.
+
+   DESIGN: a library file of the graph stands under no root its module
+   path names, so a compile finds it only where it is named. Every command
+   that compiles the sources of a project takes the names from here. */
+const char **deps_library_files(const struct dep_graph *g, const char *without,
+                                size_t *count);
+
 /* Free every package of g and its array, and leave g zeroed. It takes a
    graph of deps_resolve and a zeroed one alike. A failed deps_resolve
    leaves out zeroed, so freeing it again does nothing. */

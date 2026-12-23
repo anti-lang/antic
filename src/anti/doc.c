@@ -16,7 +16,9 @@
 #include <string.h>
 
 #include "antic.h"
+#include "arena.h"
 #include "cpu.h"
+#include "deps.h"
 #include "driver.h"
 #include "files.h"
 #include "manifest.h"
@@ -766,6 +768,33 @@ static bool write_interfaces(const char *const *sources, size_t count,
     return ok;
 }
 
+/* Read the page of the library file at library, with the library files of
+   the graph r beside it. The graph may hold the file itself, which a user
+   may name by another path, so it gives none of the module. */
+static bool read_page(const struct doc_request *r, const struct options *base,
+                      const char *library, struct doc_page *page)
+{
+    struct options o = *base;
+    struct arena arena = {0};
+    struct package package;
+    const char *module = NULL;
+    const char **libraries = NULL;
+    bool ok = true;
+
+    o.input = library;
+    if (r->graph->count > 0) {
+        ok = unit_library_header(library, &arena, &package, &module);
+        if (ok) {
+            libraries = deps_library_files(r->graph, module, &o.library_count);
+            o.libraries = libraries;
+        }
+    }
+    ok = ok && antic_doc_page(&o, page);
+    free((void *)libraries);
+    arena_free(&arena);
+    return ok;
+}
+
 int doc_run(const struct doc_request *r)
 {
     struct options base;
@@ -774,6 +803,7 @@ int doc_run(const struct doc_request *r)
     struct doc_page *pages = NULL;
     struct unit *units = NULL;
     const char **search = NULL;
+    const char **libraries = NULL;
     size_t *order = NULL;
     struct text body = {0};
     struct text path = {0};
@@ -815,6 +845,8 @@ int doc_run(const struct doc_request *r)
     unit_options(&base, r->package, r->runtime, search, search_count, target,
                  cpu);
     base.front_end = true;
+    libraries = deps_library_files(r->graph, NULL, &base.library_count);
+    base.libraries = libraries;
     if (!files_make_dirs_or_say(r->out) || !files_make_dirs_or_say(r->work) ||
         !write_interfaces(r->sources, r->source_count, &base, r->work, units,
                           order)) {
@@ -822,10 +854,10 @@ int doc_run(const struct doc_request *r)
         goto done;
     }
     for (i = 0; i < r->source_count; i++) {
-        struct options o = base;
-        o.input = is_library(r->sources[i]) ? r->sources[i]
-                                            : text_cstr(&units[i].library);
-        if (!antic_doc_page(&o, &pages[i])) {
+        const char *library = is_library(r->sources[i])
+                                  ? r->sources[i]
+                                  : text_cstr(&units[i].library);
+        if (!read_page(r, &base, library, &pages[i])) {
             status = 1;
             goto done;
         }
@@ -898,6 +930,7 @@ done:
     free(units);
     free(order);
     free((void *)search);
+    free((void *)libraries);
     text_free(&body);
     text_free(&path);
     return status;

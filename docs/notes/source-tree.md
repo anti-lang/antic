@@ -586,6 +586,7 @@ Each runner runs as `cmake -P`, and its header names the values it takes.
 | `tests/runners/run_anti_memory_dll.cmake` | Cross builds for windows-x86_64 with memory checks and looks for the DLL. |
 | `tests/runners/run_anti_messages.cmake` | Runs one case of a table of messages of `anti` or of the driver of antic, and compares the whole standard error. |
 | `tests/runners/run_anti_options.cmake` | Runs `anti` with one option beside the run without it, and names what differs. |
+| `tests/runners/run_anti_path_dependency.cmake` | Runs the commands of anti in a project whose path dependency has one of its own. |
 | `tests/runners/run_anti_reuse.cmake` | Runs `anti build` or `anti test` twice in a copy of `tests/anti-test/project/` and reads which cached files the second run wrote. |
 | `tests/runners/run_anti_sdk.cmake` | Checks `anti sdk export` and `anti sdk import`. |
 | `tests/runners/run_anti_symbols.cmake` | Drives `anti symbols inventory`, `check` and `resolve`. |

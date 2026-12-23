@@ -7,6 +7,7 @@
 #include <stddef.h>
 
 #include "cpu.h"
+#include "deps.h"
 #include "target.h"
 #include "text.h"
 
@@ -89,5 +90,16 @@ struct build_request {
 
 /* Build the project and return the exit status of anti. */
 int build_run(const struct build_request *r);
+
+/* The dependency graph of the project in the directory root, for a
+   command that compiles its sources and builds nothing of it. runtime
+   names the runtime archive, or is NULL for the default. The graph is the
+   one of a dev build: a path dependency that is a project is built first,
+   and the lock file is written as that build writes it. A directory
+   without a manifest and a project without a dependency have the empty
+   graph, and nothing is written for them. Returns false after a message,
+   with nothing to free. The caller frees out with deps_free. */
+bool build_dependencies(const char *root, const char *runtime,
+                        struct dep_graph *out);
 
 #endif

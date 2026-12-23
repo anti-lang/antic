@@ -1,0 +1,152 @@
+# Run the commands of anti in a project whose dependencies stand on disk.
+# Run with cmake -P and these values:
+#   ANTI      the anti executable
+#   RUNTIME   the runtime archive
+#   HOST      the target name of the host
+#   WORK      a directory for the projects
+#   CASE      what the run shows, one of the names below
+#
+# T1340 of docs/audit/tests-findings.md. The project `app` holds
+# `com.example.app`, `com.example.app.labels`, which imports a module of the
+# path dependency `units`, and a module of `test/` that does the same. The
+# project `units` has the path dependency `base`. No case builds a project
+# first, so each command finds the library files on its own.
+#   check                 the front end takes every module
+#   check_all_targets     the same with --targets all
+#   check_file            one file of the project on the command line
+#   check_error           a call the dependency does not declare is refused,
+#                         so the check reads the library file
+#   check_cycle           two projects that name each other are refused with
+#                         the message of the build
+#   doc                   a page of every module of `src/`
+#   doc_library           the page of the library file of the dependency,
+#                         which the graph of the project holds as well
+#   test                  the tests of a module that imports the dependency
+#   fmt                   the form of the files, which imports nothing
+#   no_dependency         `anti check` of a project without a dependency
+#                         writes no lock file
+
+cmake_minimum_required(VERSION 3.21)
+
+set(here "${WORK}/app")
+file(REMOVE_RECURSE "${WORK}")
+
+file(WRITE "${WORK}/base/anti.toml"
+     "[package]\nname = \"com.example.base\"\nversion = \"0.1.0\"\n")
+file(WRITE "${WORK}/base/src/com/example/base.anti"
+     "//! The base.\n\n/// A length.\npub struct Length\n{\n\tmetres: int,\n}\n")
+file(WRITE "${WORK}/units/anti.toml"
+     "[package]\nname = \"com.example.units\"\nversion = \"0.1.0\"\n\n"
+     "[dependencies]\n\"com.example.base\" = { path = \"../base\" }\n")
+file(WRITE "${WORK}/units/src/com/example/units.anti"
+     "//! Units.\n\nimport com.example.base;\n\n/// n kilometres.\n"
+     "pub fn kilometres(n: int) -> base.Length\n{\n"
+     "\treturn base.Length { metres: n * 1000 };\n}\n")
+file(WRITE "${here}/anti.toml"
+     "[package]\nname = \"com.example.app\"\nversion = \"0.1.0\"\n\n"
+     "[dependencies]\n\"com.example.units\" = { path = \"../units\" }\n")
+file(WRITE "${here}/src/com/example/app.anti"
+     "//! The program.\n\nimport anti.io;\nimport com.example.app.labels;\n\n"
+     "fn main() -> int\n{\n\tio.println(f\"{labels.metres(2)}\");\n"
+     "\treturn 0;\n}\n")
+file(WRITE "${here}/src/com/example/app/labels.anti"
+     "//! Labels.\n\nimport com.example.units;\n\n/// n kilometres in metres.\n"
+     "pub fn metres(n: int) -> int\n{\n"
+     "\tlet l = units.kilometres(n);\n\treturn l.metres;\n}\n\n"
+     "tests\n{\n\tfn two_kilometres()\n\t{\n"
+     "\t\tlet n = metres(2);\n\t\tassert(n == 2000);\n\t}\n}\n")
+file(WRITE "${here}/test/com/example/extra.anti"
+     "//! A module of the test directory.\n\nimport com.example.units;\n\n"
+     "/// One kilometre in metres.\npub fn one() -> int\n{\n"
+     "\tlet l = units.kilometres(1);\n\treturn l.metres;\n}\n")
+
+# Run anti in the project, and give the status and both streams.
+function(run_anti out_status out_text)
+    execute_process(
+        COMMAND "${ANTI}" ${ARGN}
+        WORKING_DIRECTORY "${here}"
+        RESULT_VARIABLE status
+        OUTPUT_VARIABLE out
+        ERROR_VARIABLE err
+        ENCODING NONE)
+    set(${out_status} "${status}" PARENT_SCOPE)
+    set(${out_text} "${out}${err}" PARENT_SCOPE)
+endfunction()
+
+# The run ends with want and prints text and nothing else.
+function(expect_run want text)
+    run_anti(status got ${ARGN})
+    if(NOT status EQUAL want OR NOT got STREQUAL text)
+        message(FATAL_ERROR "anti ${ARGN}: status ${status}, expected ${want}, "
+                            "and the output\n${got}\nexpected\n${text}")
+    endif()
+endfunction()
+
+function(expect_file path needle)
+    if(NOT EXISTS "${path}")
+        message(FATAL_ERROR "there is no ${path}")
+    endif()
+    file(READ "${path}" text)
+    string(FIND "${text}" "${needle}" at)
+    if(at LESS 0)
+        message(FATAL_ERROR "no `${needle}` in ${path}:\n${text}")
+    endif()
+endfunction()
+
+set(tools --runtime "${RUNTIME}")
+
+if(CASE STREQUAL "check")
+    expect_run(0 "anti check: front end: 3 files, 1 target, 0 warnings
+anti check: formatting: 3 files
+" check ${tools})
+elseif(CASE STREQUAL "check_all_targets")
+    expect_run(0 "anti check: front end: 3 files, 6 targets, 0 warnings
+anti check: formatting: 3 files
+" check --targets all ${tools})
+elseif(CASE STREQUAL "check_file")
+    expect_run(0 "anti check: front end: 1 file, 1 target, 0 warnings
+anti check: formatting: 1 file
+" check src/com/example/app/labels.anti ${tools})
+elseif(CASE STREQUAL "check_error")
+    file(WRITE "${here}/test/com/example/extra.anti"
+         "//! A module of the test directory.\n\nimport com.example.units;\n\n"
+         "/// One mile in metres.\npub fn one() -> int\n{\n"
+         "\tlet l = units.miles(1);\n\treturn l.metres;\n}\n")
+    run_anti(status got check ${tools})
+    string(FIND "${got}" "`units` has no public item `miles`" at)
+    if(NOT status EQUAL 1 OR at LESS 0)
+        message(FATAL_ERROR "status ${status} and the output\n${got}")
+    endif()
+elseif(CASE STREQUAL "check_cycle")
+    file(APPEND "${WORK}/base/anti.toml"
+         "\n[dependencies]\n\"com.example.app\" = { path = \"../app\" }\n")
+    expect_run(1 "anti: the path dependencies form a cycle: com.example.app -> com.example.units -> com.example.base -> com.example.app
+" check ${tools})
+elseif(CASE STREQUAL "doc")
+    expect_run(0 "doc: 2 modules into build/doc\n" doc ${tools})
+    expect_file("${here}/build/doc/com.example.app.labels.html"
+                "n kilometres in metres.")
+elseif(CASE STREQUAL "doc_library")
+    # The first run writes the library file. The second names it by a path
+    # that is not the one the graph holds.
+    expect_run(0 "doc: 2 modules into build/doc\n" doc ${tools})
+    set(library "${WORK}/units/dist/${HOST}/dev/com/example/units.antl")
+    expect_run(0 "doc: 1 module into build/doc\n" doc "${library}" ${tools})
+    expect_file("${here}/build/doc/com.example.units.html" "n kilometres.")
+elseif(CASE STREQUAL "test")
+    expect_run(0 "ok com.example.app.labels.two_kilometres
+anti test: 1 tests in 1 modules, 0 modules failed
+" test --no-memory-checks ${tools})
+elseif(CASE STREQUAL "fmt")
+    expect_run(0 "" fmt --check)
+elseif(CASE STREQUAL "no_dependency")
+    set(here "${WORK}/base")
+    expect_run(0 "anti check: front end: 1 file, 1 target, 0 warnings
+anti check: formatting: 1 file
+" check ${tools})
+    if(EXISTS "${here}/anti.lock")
+        message(FATAL_ERROR "anti check wrote ${here}/anti.lock")
+    endif()
+else()
+    message(FATAL_ERROR "no case ${CASE}")
+endif()

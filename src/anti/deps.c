@@ -173,6 +173,31 @@ static void package_free(struct dep_package *p)
     memset(p, 0, sizeof *p);
 }
 
+const char **deps_library_files(const struct dep_graph *g, const char *without,
+                                size_t *count)
+{
+    const char **files;
+    size_t room = 1;
+    size_t i;
+    size_t j;
+
+    for (i = 0; i < g->count; i++) {
+        room += g->packages[i].module_count;
+    }
+    files = files_array(room, sizeof *files);
+    *count = 0;
+    for (i = 0; i < g->count; i++) {
+        for (j = 0; j < g->packages[i].module_count; j++) {
+            const struct dep_module *m = &g->packages[i].modules[j];
+            if (without == NULL ||
+                strcmp(text_cstr(&m->path), without) != 0) {
+                files[(*count)++] = text_cstr(&m->file);
+            }
+        }
+    }
+    return files;
+}
+
 void deps_free(struct dep_graph *g)
 {
     size_t i;

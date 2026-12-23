@@ -11,6 +11,7 @@
 #include "bind.h"
 #include "build.h"
 #include "check.h"
+#include "deps.h"
 #include "doc.h"
 #include "files.h"
 #include "fmt.h"
@@ -574,6 +575,7 @@ done:
 static int doc_command(int argc, char **argv)
 {
     struct doc_request request = {0};
+    struct dep_graph graph = {0};
     const char **sources = files_array((size_t)argc, sizeof *sources);
     const char **roots = files_array((size_t)argc, sizeof *roots);
     const char **listed = NULL;
@@ -646,6 +648,10 @@ static int doc_command(int argc, char **argv)
             roots[root_count++] = text_cstr(&src);
         }
     }
+    if (!build_dependencies(".", runtime, &graph)) {
+        status = 1;
+        goto done;
+    }
     request.sources = listed != NULL ? listed : sources;
     request.source_count = count;
     request.roots = roots;
@@ -654,10 +660,12 @@ static int doc_command(int argc, char **argv)
     request.work = work;
     request.package = package.length > 0 ? text_cstr(&package) : NULL;
     request.runtime = runtime;
+    request.graph = &graph;
     request.form = form;
     status = doc_run(&request);
 
 done:
+    deps_free(&graph);
     free((void *)sources);
     free((void *)roots);
     free((void *)listed);

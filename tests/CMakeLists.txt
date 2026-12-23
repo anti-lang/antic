@@ -6975,6 +6975,20 @@ add_test(NAME fmt_canonical_runner
 set_tests_properties(fmt_canonical_runner PROPERTIES
     SKIP_REGULAR_EXPRESSION "SKIP: ")
 
+# The commands of anti in a project with a path dependency, which has one of
+# its own. The header of the runner states each case.
+foreach(case check check_all_targets check_file check_error check_cycle doc
+        doc_library test fmt no_dependency)
+    add_test(NAME anti_path_dependency_${case}
+        COMMAND "${CMAKE_COMMAND}"
+            "-DANTI=$<TARGET_FILE:anti>"
+            "-DRUNTIME=${ANTIC_RUNTIME_DIR}"
+            "-DHOST=${ANTIC_HOST_TARGET}"
+            "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/anti-path-dependency-${case}"
+            "-DCASE=${case}"
+            -P "${ANTIC_RUNNERS}/run_anti_path_dependency.cmake")
+endforeach()
+
 # Both classes of `anti check`: the front end on every source of a project
 # and the form of `anti fmt`.
 add_test(NAME anti_check

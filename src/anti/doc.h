@@ -6,6 +6,8 @@
 #include <stdbool.h>
 #include <stddef.h>
 
+#include "deps.h"
+
 /* What a run writes. HTML is the form of the reference on anti-lang.com
    and Markdown the form a Hugo site mounts. */
 enum doc_form { DOC_HTML, DOC_MARKDOWN };
@@ -14,7 +16,8 @@ enum doc_form { DOC_HTML, DOC_MARKDOWN };
    file. roots are the search roots of the module paths, out takes the
    pages, work takes the library file of every source, package is the
    package name of the manifest or NULL outside a project, and runtime
-   holds the library files of the runtime archive. */
+   holds the library files of the runtime archive. graph holds the
+   dependencies of the project, which every compile takes. */
 struct doc_request {
     const char *const *sources;
     size_t source_count;
@@ -24,6 +27,7 @@ struct doc_request {
     const char *work;
     const char *package;
     const char *runtime;
+    const struct dep_graph *graph;
     enum doc_form form;
 };
 

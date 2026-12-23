@@ -12,7 +12,9 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "build.h"
 #include "cpu.h"
+#include "deps.h"
 #include "driver.h"
 #include "files.h"
 #include "fmt.h"
@@ -152,6 +154,8 @@ int check_run(const struct check_request *r)
 {
     struct files_list found = {0};
     struct options base;
+    struct dep_graph graph = {0};
+    const char **libraries = NULL;
     const char **search = NULL;
     struct text package = {0};
     struct text src = {0};
@@ -192,7 +196,8 @@ int check_run(const struct check_request *r)
         status = found.count == 0 ? 2 : 1;
         goto done;
     }
-    if (!files_make_dirs_or_say(work)) {
+    if (!build_dependencies(".", r->runtime, &graph) ||
+        !files_make_dirs_or_say(work)) {
         status = 1;
         goto done;
     }
@@ -219,6 +224,8 @@ int check_run(const struct check_request *r)
         status = 2;
         goto done;
     }
+    libraries = deps_library_files(&graph, NULL, &base.library_count);
+    base.libraries = libraries;
     for (i = 0; i < count; i++) {
         const char *source =
             r->source_count > 0 ? r->sources[i] : text_cstr(&found.items[i]);
@@ -262,6 +269,8 @@ done:
     free(order);
     free((void *)search);
     free((void *)path_roots);
+    free((void *)libraries);
+    deps_free(&graph);
     text_free(&package);
     text_free(&src);
     text_free(&test);

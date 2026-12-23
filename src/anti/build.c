@@ -200,14 +200,14 @@ static void header_options(const struct build *b, struct options *o)
    build passes beside the ones of the project. */
 static void graph_libraries(const struct build *b, struct strings *out)
 {
+    size_t count;
     size_t i;
-    size_t j;
+    const char **files = deps_library_files(&b->graph, NULL, &count);
 
-    for (i = 0; i < b->graph.count; i++) {
-        for (j = 0; j < b->graph.packages[i].module_count; j++) {
-            strings_add(out, text_cstr(&b->graph.packages[i].modules[j].file));
-        }
+    for (i = 0; i < count; i++) {
+        strings_add(out, files[i]);
     }
+    free((void *)files);
 }
 
 /* Append to out the digest of every library file that the library file
@@ -829,7 +829,6 @@ static bool build_dev(struct build *b, enum target t, enum cpu_level cpu,
     size_t count = 0;
     size_t at = 0;
     size_t i;
-    size_t j;
     bool ok = false;
 
     /* DESIGN: a dev build compiles one module into its own object, so
@@ -840,11 +839,7 @@ static bool build_dev(struct build *b, enum target t, enum cpu_level cpu,
     for (i = 0; i < b->unit_count; i++) {
         strings_add(&seed, text_cstr(&files[i]));
     }
-    for (i = 0; i < b->graph.count; i++) {
-        for (j = 0; j < b->graph.packages[i].module_count; j++) {
-            strings_add(&seed, text_cstr(&b->graph.packages[i].modules[j].file));
-        }
-    }
+    graph_libraries(b, &seed);
     base_options(b, &search, t, cpu);
     search.input = NULL;
     search.libraries = seed.items;
@@ -1747,11 +1742,57 @@ static int run_built(const struct build *b, enum target t)
     return status;
 }
 
+/* Resolve the dependencies of the manifest m of the project of r, which
+   the chain outer reached. Every command takes its graph from here. */
+static bool resolve_graph(const struct build_request *r,
+                          const struct path_context *outer,
+                          const struct manifest *m, struct dep_graph *out)
+{
+    struct path_context context;
+    bool ok;
+
+    memset(&context, 0, sizeof context);
+    context.r = r;
+    context.outer = outer;
+    context.name = text_cstr(&m->name);
+    context.depth = outer != NULL ? outer->depth + 1 : 0;
+    if (!platform_absolute_path(r->root, &context.directory)) {
+        text_append(&context.directory, r->root);
+    }
+    ok = deps_resolve(m, r->root, r->offline, path_dependency, &context, out);
+    text_free(&context.directory);
+    return ok;
+}
+
+bool build_dependencies(const char *root, const char *runtime,
+                        struct dep_graph *out)
+{
+    struct build_request request;
+    struct manifest m;
+    struct text path = {0};
+    bool ok = true;
+
+    memset(out, 0, sizeof *out);
+    text_appendf(&path, "%s/%s", root, MANIFEST_FILE);
+    if (files_exists(text_cstr(&path))) {
+        ok = manifest_read(text_cstr(&path), &m);
+        if (ok && m.dependency_count > 0) {
+            memset(&request, 0, sizeof request);
+            request.root = root;
+            request.runtime = runtime;
+            ok = resolve_graph(&request, NULL, &m, out);
+        }
+        /* A failed manifest_read leaves m empty. */
+        manifest_free(&m);
+    }
+    text_free(&path);
+    return ok;
+}
+
 static int build_project(const struct build_request *r,
                          const struct path_context *outer)
 {
     struct build b;
-    struct path_context context;
     struct text manifest_path = {0};
     enum target targets[TARGET_COUNT];
     enum cpu_level cpus[TARGET_COUNT];
@@ -1761,7 +1802,6 @@ static int build_project(const struct build_request *r,
     int status = 1;
 
     memset(&b, 0, sizeof b);
-    memset(&context, 0, sizeof context);
     b.r = r;
     b.depth = outer != NULL ? outer->depth + 1 : 0;
     text_appendf(&manifest_path, "%s/%s", r->root, MANIFEST_FILE);
@@ -1810,15 +1850,7 @@ static int build_project(const struct build_request *r,
             goto done;
         }
     }
-    context.r = r;
-    context.outer = outer;
-    context.name = text_cstr(&b.m.name);
-    context.depth = b.depth;
-    if (!platform_absolute_path(r->root, &context.directory)) {
-        text_append(&context.directory, r->root);
-    }
-    if (!deps_resolve(&b.m, r->root, r->offline, path_dependency, &context,
-                      &b.graph)) {
+    if (!resolve_graph(r, outer, &b.m, &b.graph)) {
         goto done;
     }
     b.specs = files_array(b.graph.count + 1, sizeof *b.specs);
@@ -1867,7 +1899,6 @@ static int build_project(const struct build_request *r,
     }
     status = r->run ? run_built(&b, targets[0]) : 0;
 done:
-    text_free(&context.directory);
     build_free(&b);
     text_free(&manifest_path);
     return status;
