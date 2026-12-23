@@ -598,14 +598,6 @@ The text buffer of antic, sorted by batch 3m of the third phase.
 |---|---|---|
 | `text_format_name` | A generated name that does not fit its buffer, which aborts. | Each buffer holds the longest name it takes, which `test_name_size` of `tests/unit/test_text.c` checks with the largest count. |
 
-## `src/rt/json.c`
-
-The JSON scanner of the runtime, sorted by batch 3m of the third phase.
-
-| Function | What it guards against | Why no input reaches it |
-|---|---|---|
-| `anti_rt_json_member` | An object whose `{`, key, `:` or value fails on the second walk. | The first walk reads the whole input as one JSON object and refuses any other, so the second walk meets what the first read. |
-
 ## `src/antic/sema_export.c`
 
 The C side of the checker, sorted by batch 3m of the third phase.
@@ -702,7 +694,6 @@ that the suite misses.
 | `after_group` | A group that no `)` closes. | The type of the function parsed before, and a spelling that parses closes every group. |
 | `read_macros` | A value that `bind_eval_const` does not write. | `bind_eval` gives one of the three kinds the writer names. |
 | `take` of `bindexpr.c` | An operator of one byte, `<` or `>`. | The levels of `binary` name `<<` and `>>`, and no operator of one byte of them. |
-| `member_end` | A POSIX class whose scan stops at its closing pair, but not at the end of the class. | The scan goes on past every pair that is not the closing one. |
 | `is_item`, `resolve_name` | No page. | Every page and the index pass the page they write. |
 | `resolve_name` | A name that ends in `(` and a byte other than `)`. | `is_name` refuses a `(` that is not the `()` at its end. |
 | `doc_html` | A list without an item. | A list starts with its first item. |
