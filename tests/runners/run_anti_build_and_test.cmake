@@ -9,6 +9,9 @@
 #             at_once   two builds beside a test and beside a run end with 0
 #                       and name no changed file, from nothing and over a
 #                       build that stands
+#             any_name  a program with the name `memory-checks` builds and
+#                       runs in turns
+#             lib_name  a program with the name `lib` builds
 #             stopped   a build removes the object of `main` that a stopped
 #                       build left beside its place
 
@@ -19,16 +22,16 @@ set(tools --runtime "${RUNTIME}")
 file(REMOVE_RECURSE "${WORK}")
 file(WRITE "${here}/anti.toml" "[package]\nname = \"com.example.app\"\n")
 file(WRITE "${here}/src/com/example/app.anti"
-     "//! The program.\n\nimport anti.io;\nimport com.example.app.half;\n\n"
-     "fn main() -> int\n{\n\tio.println(\"ran\");\n"
-     "\treturn half.half(0);\n}\n")
+     "//! The program.\n\nimport com.example.app.half;\n\n"
+     "fn main() -> int\n{\n\treturn half.half(0);\n}\n")
 file(WRITE "${here}/src/com/example/app/half.anti"
      "//! Halving.\n\n/// Half n.\npub fn half(n: int) -> int\n{\n"
      "\treturn n / 2;\n}\n\n"
      "tests\n{\n\tfn halves()\n\t{\n\t\tlet n = half(4);\n\t\tassert(n == 2);\n\t}\n}\n")
 
+# Run the commands in ARGN, one after the other.
 function(turn)
-    foreach(command build run test)
+    foreach(command IN LISTS ARGN)
         execute_process(COMMAND "${ANTI}" ${command} ${tools}
                         WORKING_DIRECTORY "${here}" RESULT_VARIABLE status
                         OUTPUT_VARIABLE text ERROR_VARIABLE text ENCODING NONE)
@@ -51,11 +54,11 @@ function(snapshot out)
 endfunction()
 
 if(CASE STREQUAL "turns")
-    turn()
+    turn(build run test)
     snapshot(before)
     # CMake reads the time in seconds.
     execute_process(COMMAND "${CMAKE_COMMAND}" -E sleep 1.1)
-    turn()
+    turn(build run test)
     snapshot(after)
     list(REMOVE_ITEM after ${before})
     if(after)
@@ -77,8 +80,15 @@ elseif(CASE STREQUAL "at_once")
                                 "and the messages\n${err}")
         endif()
     endforeach()
+elseif(CASE MATCHES "^(any|lib)_name$")
+    set(name memory-checks)
+    if(CASE STREQUAL "lib_name")
+        set(name lib)
+    endif()
+    file(APPEND "${here}/anti.toml" "program = \"${name}\"\n")
+    turn(build run build)
 elseif(CASE STREQUAL "stopped")
-    turn()
+    turn(build)
     file(GLOB_RECURSE objects "${here}/build/*/app.o" "${here}/build/*/app.obj")
     if(NOT objects)
         message(FATAL_ERROR "no object of `main` under build/")
@@ -88,7 +98,7 @@ elseif(CASE STREQUAL "stopped")
         file(WRITE "${object}.2000000000.new" "left")
     endforeach()
     file(APPEND "${here}/src/com/example/app.anti" "\nfn more()\n{\n}\n")
-    turn()
+    turn(build)
     file(GLOB_RECURSE left "${here}/build/*.new")
     if(left)
         message(FATAL_ERROR "the builds left ${left}")

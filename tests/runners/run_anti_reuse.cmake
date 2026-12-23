@@ -156,7 +156,7 @@ function(snapshot out)
     if(NOT count EQUAL 1)
         message(FATAL_ERROR "build/<target>/${MODE} stands ${count} times")
     endif()
-    file(GLOB_RECURSE files RELATIVE "${modes}" "${modes}/*")
+    file(GLOB_RECURSE files RELATIVE "${modes}" "${modes}/../*")
     list(SORT files)
     set(list "")
     foreach(file IN LISTS files)
@@ -195,11 +195,11 @@ endfunction()
 # the run writes them, its object and the files of `anti test`. A dev run
 # of `anti test` takes the object of `anti build` for shapes.tuning, which
 # declares no test, and its own objects for the two modules it tests.
-# The files of a dev run of `anti test` stand below the directory of the
-# memory checks, which it has by default.
+# The files of a dev run of `anti test` stand in the directory of the
+# memory checks beside that of the mode, which it has by default.
 set(checks "")
 if(TOOL STREQUAL "test" AND MODE STREQUAL "dev")
-    set(checks "memory-checks/")
+    set(checks "../dev-memory-checks/")
 endif()
 function(module_files m out)
     set(result "lib/shapes/${m}.antl")

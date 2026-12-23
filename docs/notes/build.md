@@ -108,7 +108,7 @@ key of `anti build`, from what the
 build of the run records in `struct build_tested`. A module under test has an
 object of its own with `--tests`, at `obj/<module>.tests.o`, and the run caches
 its library file and its runner beside it. A run with memory checks, the
-default, has its `obj/` below `memory-checks/` of the mode. So does a build with
+default, has its `obj/` in `<mode>-memory-checks/` beside the mode. So does a build with
 them, and the two kinds never write one file.
 
 ## Resolution

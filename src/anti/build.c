@@ -44,13 +44,14 @@
 #define BUILD_LINKS_SUFFIX ".links"
 
 /* DESIGN: a build with memory checks writes its objects, its program and
-   the keys of both below this directory of the mode. `anti test` and
-   `anti run` have the checks by default and `anti build` has not. At one
-   path each would compile again what the other left, and two at once would
-   change the objects under each other. The library files are the same in
-   both and stay where they are. No program has the name, since a module
-   path holds no `-`. */
-#define BUILD_CHECKS_DIR "memory-checks"
+   the keys of both into a directory beside that of the mode, whose name
+   ends with this suffix. `anti test` and `anti run` have the checks by
+   default and `anti build` has not. At one path each would compile again
+   what the other left, and two at once would change the objects under each
+   other. The library files are the same in both and stay in the directory
+   of the mode. The directory stands beside it and not below it, since a
+   program there may have any name. */
+#define BUILD_CHECKS_SUFFIX "-memory-checks"
 
 struct path_context;
 static int build_project(const struct build_request *r,
@@ -1438,7 +1439,7 @@ static bool build_target(struct build *b, enum target t, enum cpu_level cpu)
     target_dir(b->r->root, &b->m.dist, t, b->r->release, &b->dist_dir);
     text_appendf(&b->lib_dir, "%s/lib", text_cstr(&b->build_dir));
     if (b->r->memory_checks) {
-        text_append(&b->build_dir, "/" BUILD_CHECKS_DIR);
+        text_append(&b->build_dir, BUILD_CHECKS_SUFFIX);
     }
     text_appendf(&b->obj_dir, "%s/obj", text_cstr(&b->build_dir));
     /* A test run delivers nothing, so it makes no directory in dist/. */

@@ -729,7 +729,7 @@ dist/macos-arm64/dev/hello
 dist/macos-arm64/dev/NOTICE.txt
 ```
 
-The build writes a library file per module of the project, and an object per module the program reaches. That covers the modules of the project, of the dependencies and of the standard library below them. The list leaves out the objects of the modules that `anti.io` imports. `anti run` and `anti test` have the memory checks, so their objects and programs stand below `build/macos-arm64/dev/memory-checks/`. The module with `main` is compiled from its source and linked in the same call.
+The build writes a library file per module of the project, and an object per module the program reaches. That covers the modules of the project, of the dependencies and of the standard library below them. The list leaves out the objects of the modules that `anti.io` imports. `anti run` and `anti test` have the memory checks, so their objects and programs stand in `build/macos-arm64/dev-memory-checks/`. The module with `main` is compiled from its source and linked in the same call.
 
 Every cached output has a key file beside it. Its first line names the input and the flags.
 

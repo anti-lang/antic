@@ -167,23 +167,23 @@ anti_message(project_library_directory_not_replaced
     ERR "anti: cannot replace build/tests/lib")
 anti_message(project_library_directory_not_made
     SETUP write_project
-    FAULT mkdir:32:EACCES
+    FAULT mkdir:31:EACCES
     ARGS test --runtime "${RUNTIME}"
     ERR "anti: cannot make build/tests/lib")
 # The library file of the module with its tests, compile_library of
-# test.c: the directory of its cache in memory-checks/obj/, its compile, the library
+# test.c: the directory of its cache in obj/, its compile, the library
 # files it imports, read for the key, the key beside it and the copy
 # into the library directory of the run.
 anti_message(project_library_cache_not_made
     SETUP write_project
-    FAULT mkdir:52:EACCES
+    FAULT mkdir:50:EACCES
     ARGS test --runtime "${RUNTIME}"
-    ERR "anti: cannot make ${built}/memory-checks/obj/com/example")
+    ERR "anti: cannot make ${built}-memory-checks/obj/com/example")
 anti_message(project_library_not_compiled
     SETUP write_project
     FAULT write:8:EACCES
     ARGS test --runtime "${RUNTIME}"
-    ERR "anti: cannot write ${built}/memory-checks/obj/com/example/twice.tests.antl")
+    ERR "anti: cannot write ${built}-memory-checks/obj/com/example/twice.tests.antl")
 anti_message(project_library_imports_unread
     SETUP write_project
     FAULT open:85:EACCES
@@ -193,7 +193,7 @@ anti_message(project_library_key_not_written
     SETUP write_project
     FAULT write:9:EACCES
     ARGS test --runtime "${RUNTIME}"
-    ERR "anti: cannot write ${built}/memory-checks/obj/com/example/twice.tests.antl.key")
+    ERR "anti: cannot write ${built}-memory-checks/obj/com/example/twice.tests.antl.key")
 anti_message(project_library_not_copied
     SETUP write_project
     FAULT write:10:EACCES
@@ -263,9 +263,9 @@ anti_message(project_library_file_not_removed
 # cache, the library files it imports and the key beside it.
 anti_message(project_object_cache_not_made
     SETUP write_project
-    FAULT mkdir:62:EACCES
+    FAULT mkdir:59:EACCES
     ARGS test --runtime "${RUNTIME}"
-    ERR "anti: cannot make ${built}/memory-checks/obj/com/example")
+    ERR "anti: cannot make ${built}-memory-checks/obj/com/example")
 anti_message(project_object_imports_unread
     SETUP write_project
     FAULT open:97:EACCES
@@ -275,7 +275,7 @@ anti_message(project_object_key_not_written
     SETUP write_project
     FAULT write:14:EACCES
     ARGS test --runtime "${RUNTIME}"
-    ERR "anti: cannot write ${built}/memory-checks/obj/com/example/twice.tests.o.key")
+    ERR "anti: cannot write ${built}-memory-checks/obj/com/example/twice.tests.o.key")
 # The object of the import that the dev link of the runner takes from the
 # build, compile_imports of test.c.
 anti_message(project_import_not_compiled
@@ -289,10 +289,10 @@ anti_message(project_import_not_compiled
 # it imports and the key of an object it links, its link and its key.
 anti_message(project_runner_cache_not_made
     SETUP write_project
-    FAULT mkdir:74:EACCES
+    FAULT mkdir:70:EACCES
     OUT "${failed_module}"
     ARGS test --runtime "${RUNTIME}"
-    ERR "anti: cannot make ${built}/memory-checks/obj/com/example")
+    ERR "anti: cannot make ${built}-memory-checks/obj/com/example")
 anti_message(project_runner_library_unread
     SETUP write_project
     FAULT open:159:EACCES
@@ -310,16 +310,16 @@ anti_message(project_runner_object_unread
     FAULT open:167:EACCES
     OUT "${failed_module}"
     ARGS test --runtime "${RUNTIME}"
-    ERR "anti: cannot read ${built}/memory-checks/obj/com/example/twice.tests.o")
+    ERR "anti: cannot read ${built}-memory-checks/obj/com/example/twice.tests.o")
 anti_message(project_runner_not_linked
     SETUP write_project
     FAULT write:19:EACCES
     OUT "${failed_module}"
     ARGS test --runtime "${RUNTIME}"
-    ERR "antic: cannot write ${built}/memory-checks/obj/com/example/twice.runner.PID.new/twice.runner.ll")
+    ERR "antic: cannot write ${built}-memory-checks/obj/com/example/twice.runner.PID.new/twice.runner.ll")
 anti_message(project_runner_key_not_written
     SETUP write_project
     FAULT write:20:EACCES
     OUT "${failed_module}"
     ARGS test --runtime "${RUNTIME}"
-    ERR "anti: cannot write ${built}/memory-checks/obj/com/example/twice.runner.key")
+    ERR "anti: cannot write ${built}-memory-checks/obj/com/example/twice.runner.key")
