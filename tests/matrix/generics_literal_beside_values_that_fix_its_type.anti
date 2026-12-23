@@ -1,0 +1,42 @@
+//! Literals beside a type parameter in each place that infers it: the fields of
+//! a struct literal, an array of literals and a function literal. A call of
+//! literals alone takes `int` or `f64`.
+
+// [G-9]
+
+import anti.io;
+
+struct Pair<T>
+{
+	a: T,
+	b: T,
+}
+
+fn width<T>(a: T, b: T) -> int
+{
+	return size_of(T);
+}
+
+fn of_array<T>(all: [2]T, one: T) -> int
+{
+	return size_of(T);
+}
+
+fn turned<T>(f: fn(T) -> T, x: T) -> T
+{
+	return f(x);
+}
+
+fn main() -> int
+{
+	let small: u8 = 7;
+	let half: f32 = 0.5;
+	let p = Pair { a: 1, b: small };
+	let q = Pair { a: -1.5, b: half };
+	let whole: Pair<u8> = p;
+	io.println(f"{size_of(Pair<u8>)} {whole.a} {q.a as f32 == -1.5}");
+	io.println(f"{of_array([1, 2], small)} {of_array([1, 2], 3)}");
+	io.println(f"{turned(fn(v: u8) -> u8 { return v + 1; }, 4)}");
+	io.println(f"{width(1, 2)} {width(1.5, 2.5)} {width(-1, half as int)}");
+	return 0;
+}

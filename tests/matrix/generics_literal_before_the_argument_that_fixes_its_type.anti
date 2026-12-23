@@ -1,6 +1,8 @@
 //! A literal takes the type that the other arguments of a generic call fix,
 //! where it stands before them as where it stands after them.
 
+// [G-9]
+
 import anti.io;
 import anti.math;
 

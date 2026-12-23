@@ -1930,10 +1930,59 @@ static struct type *class_args(struct generic_map *map, struct type *outer,
     return copy;
 }
 
-/* DESIGN: inference reads the arguments of the call, in order, and never
-   the body or a later use of the result. An argument whose parameter
-   names an unbound parameter is checked without a type expected, and its
-   type binds what stands in the same place. The receiver of a generic
+/* The turn in which inference reads the value e. */
+enum infer_turn {
+    INFER_TYPED,        /* the value has a type of its own */
+    INFER_LITERAL,      /* number literals, which take a type */
+    INFER_CLOSURE,      /* a function literal that leaves a type out */
+    INFER_TURNS
+};
+
+static enum infer_turn infer_turn(const struct expr *e)
+{
+    size_t i;
+
+    if (e->kind == EXPR_FN) {
+        for (i = 0; i < e->as.fn->param_count; i++) {
+            if (e->as.fn->params[i].type == NULL) {
+                return INFER_CLOSURE;
+            }
+        }
+        return INFER_TYPED;
+    }
+    if (e->kind == EXPR_ARRAY_LIT && e->as.array_lit.count > 0) {
+        for (i = 0; i < e->as.array_lit.count; i++) {
+            if (infer_turn(e->as.array_lit.elements[i]) != INFER_LITERAL) {
+                return INFER_TYPED;
+            }
+        }
+        return INFER_LITERAL;
+    }
+    return sema_is_untyped(e) ? INFER_LITERAL : INFER_TYPED;
+}
+
+/* Whether the type p of a parameter or a field still names a parameter
+   that map leaves open. */
+static bool names_open(const struct type *p, const struct generic_map *map)
+{
+    size_t k;
+
+    for (k = 0; k < map->count; k++) {
+        if (map->args[k] == NULL) {
+            return p != NULL && sema_has_params(p);
+        }
+    }
+    return false;
+}
+
+/* DESIGN: inference reads the arguments of the call, and never the body or
+   a later use of the result. The values with a type of their own come
+   first, in order. A literal then binds a parameter that none of them
+   gives, so it takes the type the other arguments fix whatever its place,
+   by `G-9` of docs/v2-spec.md. A function literal that leaves the type of a
+   parameter out takes it from the ones before, so it comes last. An
+   argument whose parameter names an unbound parameter is checked without a
+   type expected, and its type binds what stands in the same place. The receiver of a generic
    function called as `v.f(args)` is its first argument. by_receiver is
    false for a function of a generic class, whose class gives its own
    parameters. Gives the type of an argument that failed its check, or
@@ -1944,43 +1993,41 @@ static struct type *infer(struct checker *c, struct expr *e,
                           const struct generic_map *map,
                           const struct generic_call *g)
 {
+    size_t last = e->as.call.arg_count < fn->param_count
+                      ? e->as.call.arg_count
+                      : fn->param_count;
+    int turn;
     size_t i;
 
     for (i = 0; by_receiver && i < fixed && i < fn->param_count; i++) {
         unify(fn->params[i], e->as.call.args[i]->type, map);
     }
-    for (i = fixed; i < e->as.call.arg_count && i < fn->param_count; i++) {
-        struct type *p = subst(c, fn->params[i], map);
-        struct type *t;
-        size_t k;
-        bool open = false;
-        for (k = 0; k < map->count; k++) {
-            if (map->args[k] == NULL &&
-                p != NULL && sema_has_params(p)) {
-                open = true;
+    for (turn = 0; turn < INFER_TURNS; turn++) {
+        for (i = fixed; i < last; i++) {
+            struct expr *arg = e->as.call.args[i];
+            struct type *p = subst(c, fn->params[i], map);
+            struct type *t;
+            /* `none` takes its type from its parameter and gives nothing,
+               as in the field of a literal, by T283 of
+               docs/audit/tests-findings.md. */
+            if (arg->kind == EXPR_NONE || (int)infer_turn(arg) != turn ||
+                !names_open(p, map)) {
+                continue;
             }
+            /* A function literal takes its types from a parameter of
+               function type, and is refused at any other. */
+            t = sema_check_fn_place(
+                c, arg,
+                arg->kind == EXPR_FN && p->kind != TYPE_FN ? p : NULL);
+            g->prechecked[i] = t;
+            if (sema_is_error(t)) {
+                return t;
+            }
+            if (sema_refuse_void(c, arg, t)) {
+                return sema_builtin(c, TYPE_ERROR);
+            }
+            unify(p, t, map);
         }
-        /* `none` takes its type from its parameter and gives nothing,
-           as in the field of a literal, by T283 of
-           docs/audit/tests-findings.md. */
-        if (!open || e->as.call.args[i]->kind == EXPR_NONE) {
-            continue;
-        }
-        /* A function literal takes its types from a parameter of function
-           type, and is refused at any other. */
-        t = sema_check_fn_place(c, e->as.call.args[i],
-                                e->as.call.args[i]->kind == EXPR_FN &&
-                                        p->kind != TYPE_FN
-                                    ? p
-                                    : NULL);
-        g->prechecked[i] = t;
-        if (sema_is_error(t)) {
-            return t;
-        }
-        if (sema_refuse_void(c, e->as.call.args[i], t)) {
-            return sema_builtin(c, TYPE_ERROR);
-        }
-        unify(p, t, map);
     }
     return NULL;
 }
@@ -2005,11 +2052,26 @@ static bool refuse_inferred(struct checker *c, const struct generic_map *map,
     return false;
 }
 
+/* The type of the field of t named name, or NULL. */
+static struct type *field_of(const struct type *t, const struct name *name)
+{
+    size_t i;
+
+    for (i = 0; i < t->field_count; i++) {
+        if (types_same_name(&t->fields[i].name, name)) {
+            return t->fields[i].type;
+        }
+    }
+    return NULL;
+}
+
 /* DESIGN: R066 of "Answers of 2026-10-18". A literal of a generic
    struct that writes no type arguments, where the context gives none,
    takes them from its field values, as a call takes them from its
    arguments. Each value of a field whose type names a parameter is
-   checked with no type expected and binds what stands in the same place.
+   checked with no type expected and binds what stands in the same place. A
+   number literal comes after the others, as in a call, and one whose field
+   they fix is left to the check of the fields.
    Gives the copy, the type of a value that failed its check, or NULL
    where the fields leave a parameter open. *given receives the type of
    each value checked, for the check of the fields that follows. */
@@ -2020,32 +2082,32 @@ struct type *sema_infer_literal(struct checker *c, struct expr *e,
     struct type **checked =
         types_alloc_array(c->arena, count + 1, sizeof *checked);
     struct generic_map map;
+    int turn;
     size_t i;
-    size_t j;
 
     open_map(c, &map, t, NULL);
-    for (i = 0; i < count; i++) {
-        struct field_init *init = &e->as.struct_lit.fields[i];
-        for (j = 0; j < t->field_count; j++) {
-            if (!types_same_name(&t->fields[j].name, &init->name) ||
-                !sema_has_params(t->fields[j].type)) {
-                continue;
-            }
+    for (turn = 0; turn < INFER_TURNS; turn++) {
+        for (i = 0; i < count; i++) {
+            struct expr *value = e->as.struct_lit.fields[i].value;
+            struct type *field = field_of(t, &e->as.struct_lit.fields[i].name);
+            struct type *open = field != NULL ? subst(c, field, &map) : NULL;
             /* `none` takes its type from the field, so it gives nothing
                here. */
-            if (init->value->kind == EXPR_NONE) {
-                break;
+            if (value->kind == EXPR_NONE ||
+                (int)infer_turn(value) != turn || field == NULL ||
+                !sema_has_params(field) ||
+                (turn == INFER_LITERAL && !names_open(open, &map))) {
+                continue;
             }
-            sema_place_class(c, init->value);
-            checked[i] = sema_check_expr(c, init->value, NULL);
+            sema_place_class(c, value);
+            checked[i] = sema_check_expr(c, value, NULL);
             if (sema_is_error(checked[i])) {
                 return checked[i];
             }
-            if (sema_refuse_void(c, init->value, checked[i])) {
+            if (sema_refuse_void(c, value, checked[i])) {
                 return sema_builtin(c, TYPE_ERROR);
             }
-            unify(t->fields[j].type, checked[i], &map);
-            break;
+            unify(field, checked[i], &map);
         }
     }
     if (refuse_inferred(c, &map, e->pos)) {

@@ -25,12 +25,10 @@ M-10
 C-19
 
 # Errors
-E-5
 
 # Generics and constraints
 G-2
 G-4
-G-9
 G-10
 G-12
 

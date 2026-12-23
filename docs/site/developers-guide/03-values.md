@@ -2073,17 +2073,17 @@ let c = half(3.0);
 let d: [3]i16 = [1, 2, 3];
 ```
 
-A call of a generic function takes its type arguments from its arguments, from left to right. [Chapter 10]({{% relref "10-generics" %}}) covers generics.
+A call of a generic function takes its type arguments from its arguments. A number literal comes after the others, so it takes the type they fix. [Chapter 10]({{% relref "10-generics" %}}) covers generics.
 
 ```anti
 fn is_less<T: lt>(a: T, b: T) -> bool { return a < b; }
 let small: u8 = 3;
 let x = is_less(3, 4);
-let y = is_less(small, 4);
+let y = is_less(small, 4) || is_less(4, small);
 let z = is_less<u8>(3, 4);
 ```
 
-The first call compares two `int`. The second fixes `T` as `u8` at its first argument, and the literal `4` then becomes a `u8`. The third names the type argument.
+The first call compares two `int`. The next two fix `T` as `u8` by `small`, and the literal `4` then becomes a `u8` before it as after it. The last names the type argument.
 
 A literal of a generic struct takes its type arguments from its field values, where neither the literal nor its context writes them. Each value whose field names a parameter is checked alone, with no type expected, and binds the parameter. `Pair { a: 1.5, b: 2.5 }` is a `Pair<f64>`. Two values that bind one parameter to two types are refused, and so is a literal whose fields settle nothing, as `none` does not. [Chapter 10]({{% relref "10-generics" %}}) covers generic structs.
 
@@ -2094,11 +2094,11 @@ struct Pair<T>
 	b: T,
 }
 let p = Pair { a: 1.5, b: 2.5 };
-let q = Pair { a: 3 as u8, b: 4 as u8 };
+let q = Pair { a: 3, b: 4 as u8 };
 let r: Pair<u8> = Pair { a: 3, b: 4 };
 ```
 
-The value of a field is checked before it binds, so in `q` the literal `4` is an `int` unless it is written `4 as u8`. The context of `r` gives the type, and the literals then take it.
+A number literal takes the type the other fields fix, so in `q` the literal `3` is a `u8` as well. The context of `r` gives the type, and the literals then take it.
 
 Nothing else is inferred. A parameter and a result of a function always name their types. An inferred type never depends on a later use of the variable, and it never changes.
 
@@ -2118,7 +2118,8 @@ let a = [1, 2.0];
 //! error: expected `int`, found `u8`
 fn is_less<T: lt>(a: T, b: T) -> bool { return a < b; }
 let small: u8 = 3;
-let n = is_less(4, small);
+let wide = 4;
+let n = is_less(wide, small);
 ```
 
 ```anti refused
@@ -2128,7 +2129,7 @@ let n: i16 = xs.len;
 ```
 
 ```anti refused
-//! error: expected `int`, found `f64`
+//! error: expected `int`, found a float literal
 struct Pair<T>
 {
 	a: T,
