@@ -1,0 +1,136 @@
+//! A reference to a value of the statement stands anywhere inside it: in a
+//! chain, as an argument without `keep`, in the walk of a `for`, in a `switch`
+//! and in the block of an `if let`, where another name may hold it. A result
+//! that the value cannot hold, by the types, outlives it. [M-11] [S-8] [M-19]
+//! T1364 of docs/audit/tests-findings.md.
+
+import anti.collection.{List};
+import anti.io;
+
+struct Other { z: f64 = 0.0 }
+
+struct Vec
+{
+	x: int = 0,
+	name: str = "vec",
+	other: ?*Other = none,
+
+	fn me(self) -> *Vec { return self; }
+	fn count(self) -> int { return self.x; }
+	fn title(self) -> str { return self.name; }
+	fn beside(self) -> ?*Other { return self.other; }
+	fn maybe(self) -> ?*Vec
+	{
+		if self.x == 0 {
+			return none;
+		}
+		return self;
+	}
+	fn all(self) -> []int { return []int { ptr: &self.x, len: 1 }; }
+}
+
+struct Cell<T>
+{
+	v: T,
+
+	fn get(self) -> T { return self.v; }
+}
+
+fn cell<T>(x: T) -> Cell<T> { return Cell<T> { v: x }; }
+
+/// A function knows no `T` that points into its `self`.
+fn passed<T>(x: T) -> T
+{
+	let y = cell(x).get();
+	return cell(y).get();
+}
+
+struct Box { v: Vec, items: [3]int }
+
+fn one(x: Vec) -> Vec { return x; }
+fn made(x: Vec) -> Box { return Box { v: x, items: [x.x, 2, 3] }; }
+fn sum(xs: []int) -> int
+{
+	let n = 0;
+	for x in xs {
+		n += x;
+	}
+	return n;
+}
+fn read(v: *Vec) -> int { return v.x; }
+
+fn chained(x: Vec)
+{
+	let a = one(x).me().x;
+	let b = made(x).v.me().me().count();
+	let c = read(one(x).me()) + read(&made(x).v);
+	let d = sum(made(x).items[0..2]) + sum([1, 2, 3][0..3]) + *&made(x).items[1];
+	io.println(f"chain {a} {b} {c} {d} {one(x).me().title()}");
+}
+
+/// The results lie outside the value, so a name may hold them.
+fn beside(x: Vec)
+{
+	let title = made(x).v.title();
+	let count = one(x).count();
+	let other = one(x).beside() else {
+		io.println("none");
+		return;
+	};
+	io.println(f"beside {title} {count} {other.z} {passed(count)}");
+}
+
+fn walked(x: Vec)
+{
+	let n = 0;
+	for y in &made(x).items {
+		let z = y;
+		*z += 1;
+		n += *y;
+	}
+	for y in one(x).all() {
+		n += y;
+	}
+	io.println(f"walk {n}");
+}
+
+/// Calls between the test and the last read give the frame other values.
+fn tested(x: Vec)
+{
+	if let m = one(x).maybe() {
+		let k = m;
+		let after = one(Vec { x: 90 });
+		k.x += 1;
+		io.println(f"if let {m.x} {k.x} {after.x}");
+	} else {
+		io.println("if let none");
+	}
+	switch one(x).me().x {
+		0 => io.println("zero"),
+		else => io.println("more"),
+	}
+}
+
+/// The value of each turn is one of its own.
+fn turned()
+{
+	for i in 0..3 {
+		if let m = one(Vec { x: i }).maybe() {
+			io.println(f"turn {m.x}");
+		}
+	}
+}
+
+fn main() -> int
+{
+	let o = alloc Other { z: 2.5 };
+	defer delete(o);
+	let x = Vec { x: 5, other: o };
+	chained(x);
+	beside(x);
+	walked(x);
+	tested(x);
+	tested(Vec { });
+	turned();
+	return 0;
+}

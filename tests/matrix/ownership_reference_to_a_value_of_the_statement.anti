@@ -1,0 +1,97 @@
+//! A literal and what a call gives have an address until the end of their
+//! statement. A reference to one, or to a part of one, is refused where it
+//! outlives the statement: at a `let`, a `=`, a `return`, a `yield` and a
+//! `keep` argument, through a call, inside a tuple, and as `&` and a slice of a
+//! part. [M-11] [M-12] [S-8] T1364 of docs/audit/tests-findings.md.
+
+import anti.collection.{List};
+import anti.text;
+
+struct Vec
+{
+	x: int = 0,
+
+	fn me(self) -> *Vec { return self; }
+	fn at(self) -> *int { return &self.x; }
+	fn all(self) -> []int { return []int { ptr: &self.x, len: 1 }; }
+	fn maybe(self) -> ?*Vec { return self; }
+	fn held(self) -> Holder { return Holder { v: self }; }
+	operator fn add(self, o: Vec) -> Vec { return Vec { x: self.x + o.x }; }
+}
+
+struct Holder { v: *Vec }
+struct Bytes
+{
+	b: [2]byte = [104, 105],
+
+	fn text(self) -> str { return text.from_bytes(self.b[0..2]) catch { yield ""; }; }
+}
+struct Box { v: Vec, items: [3]int }
+
+class Keeper { pub p: ?*Vec = none, }
+
+fn one(x: Vec) -> Vec { return x; }
+fn made(x: Vec) -> Box { return Box { v: x, items: [1, 2, 3] }; }
+fn risky(n: int) -> *Vec may fail
+{
+	if n > 0 {
+		fail "no";
+	}
+	return alloc Vec { };
+}
+
+fn returned(x: Vec) -> *Vec
+{
+	return one(x).me();
+}
+
+fn returned_part(x: Vec) -> []int
+{
+	return made(x).items[0..2];
+}
+
+fn bound(x: Vec, l: *List<Vec>)
+{
+	let whole = one(x).me();
+	let part = made(x).v.me();
+	let literal = Vec { x: 1 }.at();
+	let slice = one(x).all();
+	let word = Bytes { }.text();
+	let holder = one(x).held();
+	let through = one(x).held().v;
+	let element = l[0].me();
+	let sum = (x + x).me();
+	let address = &made(x).v;
+	let items = made(x).items[0..2];
+	let array = [1, 2, 3][0..2];
+	let (first, count) = (one(x).me(), 1);
+	let yielded = risky(1) catch { yield one(x).me(); };
+}
+
+fn stored(x: Vec, k: *Keeper, l: *List<*Vec>)
+{
+	let p: ?*Vec = none;
+	p = one(x).me();
+	k.p = one(x).me();
+	l.push(one(x).me());
+	if let m = one(x).maybe() {
+		p = m;
+	}
+	for y in &made(x).items {
+		l.push(alloc Vec { x: *y });
+	}
+}
+
+fn walked(x: Vec) -> int
+{
+	let last: ?*int = none;
+	for y in &made(x).items {
+		last = y;
+	}
+	return 0;
+}
+
+fn main() -> int
+{
+	return 0;
+}

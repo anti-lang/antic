@@ -1088,6 +1088,8 @@ fn count(all: *List<*int>)
 
 A local reference is passed alone. A struct that holds one, or a pointer to such a struct, goes to no function: "`h` holds the local reference `&x`, pass it alone".
 
+A struct literal, a struct that a call gives and each part of one have an address until the end of the statement: `mk(x).v.size()`, `[a, b][i].hash()`. A pointer into one stays inside the statement, the block of a `for` or an `if let` included. `let p = mk(x).me();` is refused: "`mk(...)` ends with this statement, bind it with `let` first".
+
 ## Pointers
 
 `none` is the pointer that points to no value. It is a concept of the language, and zero is today's encoding of it. `null` is refused with a message that names `none`. `*T` is never `none`. `?*T` may be `none` and must be checked before use. The check narrows the type in the block it guards and through `&&`. After `if n == none { return 1; }`, whose block leaves, `n` is a `*T` for the rest of the block around it.

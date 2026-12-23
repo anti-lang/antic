@@ -1100,6 +1100,32 @@ fn main() -> int
 }
 ```
 
+A struct literal and a struct that a call gives have an address until the end of their statement. So `made(1).me().x` reads through a pointer into the value, and a name that would keep the pointer is refused. `let v = made(1);` before it gives the value a name.
+
+```anti refused
+//! error: `made(...)` ends with this statement, bind it with `let` first
+struct Vec
+{
+	x: int = 0,
+
+	fn me(self) -> *Vec
+	{
+		return self;
+	}
+}
+
+fn made(x: int) -> Vec
+{
+	return Vec { x: x };
+}
+
+fn main() -> int
+{
+	let p = made(1).me();
+	return p.x;
+}
+```
+
 `read(Holder { p: at })` passes where `at` comes from `alloc`, and so does a function that takes the `*int` itself.
 
 **A parameter that a function stores.** Each function is checked against its own signature. It may read a parameter without `keep`, write through it, return it and pass it to a parameter without `keep`. It stores the parameter in no field, element or module variable, and passes it to no parameter marked `keep`. It gives it to no `own` field of a literal. The same holds for the error that a `catch` binds, since the handler deletes it.

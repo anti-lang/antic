@@ -1184,6 +1184,7 @@ static void if_let_none(struct checker *c, struct stmt *s, struct type *t)
     both->stmts[0] = let;
     both->stmts[1] = test;
     both->count = 2;
+    both->if_let = true;
     s->kind = STMT_BLOCK;
     memset(&s->as, 0, sizeof s->as);
     s->as.block = both;

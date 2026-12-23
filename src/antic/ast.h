@@ -407,6 +407,9 @@ struct block {
     struct pos end;             /* the closing brace */
     struct stmt **stmts;
     size_t count;
+    /* The checker wrote the block for an `if let`: a `let` and an `if`,
+       which are one statement of the program. */
+    bool if_let;
 };
 
 /* An arm of a `switch`. `if let x = v` is a `switch` whose one arm holds

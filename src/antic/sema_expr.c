@@ -118,7 +118,13 @@ bool sema_refuse_no_place(struct checker *c, const struct expr *operand)
         sema_error_at(c, operand->pos, "a constant has no address");
         return true;
     }
-    if (!sema_is_place(operand)) {
+    /* DESIGN: `S-6` takes the address of a field and of an element, those of
+       a value of the statement among them. A literal and a call are neither,
+       so `&l[0]` of a list is refused: its copy would take a change that the
+       program meant for the list. */
+    if (!sema_is_place(operand) &&
+        ((operand->kind != EXPR_FIELD && operand->kind != EXPR_INDEX) ||
+         !sema_is_receiver(operand))) {
         sema_error_at(c, operand->pos, "unary `&` needs a place");
         return true;
     }
@@ -2198,7 +2204,7 @@ static struct type *check_expr_inner(struct checker *c, struct expr *e,
                                      "slice", "[a..b]");
         }
         if (t->kind == TYPE_ARRAY) {
-            if (!sema_is_place(e->as.slice.base)) {
+            if (!sema_is_receiver(e->as.slice.base)) {
                 sema_error_at(c, e->pos, "slicing an array needs a place");
                 return sema_builtin(c, TYPE_ERROR);
             }

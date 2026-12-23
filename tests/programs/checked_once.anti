@@ -84,8 +84,7 @@ fn main() -> int
 	let b = -(-a);
 	printf("%d %d\n".ptr, b.x as c.int, b.y as c.int);
 	let k = Ref { n: 3, p: none };
-	let m = -taken(k);
-	printf("%d\n".ptr, m.n as c.int);
+	printf("%d\n".ptr, (-taken(k)).n as c.int);
 	let j = Ref { n: 4, p: none };
 	printf("%d\n".ptr, taken(j).to_slice() as c.int);
 	let i = Ref { n: 7, p: none };

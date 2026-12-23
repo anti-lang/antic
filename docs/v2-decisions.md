@@ -537,6 +537,23 @@ each, until Eddie reviews them.
   and these are the commonest forms of a program with objects. An address gets out
   where the function that takes the result stores a part of it, `stash(mk(&x))`,
   T1105.
+- `[provisional]` `M-11`: the address of a value that `S-8` gives until the end of its
+  statement, and of a part of one, is a local reference whose scope is the statement.
+  Where it outlives the statement it is refused with "`mk(...)` ends with this
+  statement, bind it with `let` first". That is a `let`, a `=`, a `return`, a `yield` and
+  a `keep` argument. The blocks of a `for`, a `switch`, a `while` and an `if let` belong
+  to their statement, so a name in one may hold it. Reason: the pointer outlives the
+  value, and no check at run time covers a frame.
+- `[provisional]` `M-11`: the result of a call on such a value holds a reference to it
+  where a pointer in the result can point into it, by the types, a result that is a
+  pointer, a slice or a `str` among them. A value of a type parameter cannot, unless an
+  argument is or holds a function or an interface that makes one. Reason: `M-19` gives
+  the field read for a local that has a name, and this value has none.
+  `mk(x).title()` of a `str` field passes.
+- `[provisional]` `S-6`: `&` takes a field and an element of such a value, and a slice
+  takes an array in it. `&` before the whole literal or call stays refused with "unary
+  `&` needs a place". Reason: `S-6` lists a field and an element and no call, and
+  `&l[0]` of a list would give a change of the element to a copy.
 - `[provisional]` `M-11`: heap text of the functions that `M-10` lists,
   `fs.list` among them, and that of `take` until step L2, is no local
   reference. The check knows them by name. Reason: `return text.copy(b.text());` of a local

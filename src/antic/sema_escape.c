@@ -27,9 +27,16 @@ enum leave {
     LEAVE_RESULT
 };
 
-/* One local that a value reaches. */
+/* One local that a value reaches, or one value of a statement. */
 struct reach {
-    size_t local;                   /* the index of the local plus 1 */
+    size_t local;                   /* the index of the local plus 1, or 0 */
+    /* DESIGN: a literal and what a call gives have an address until the end
+       of their statement, by `S-8`, so such a value counts as a local of the
+       statement, T1364. value is the expression that makes it, NULL for a
+       local, and depth that of the blocks of the statement, where a name may
+       hold it. */
+    const struct expr *value;
+    int depth;
     /* The expression that made the reference, which a message writes, with
        `&` before it when address is set. It lies in the tree or in kept. */
     const struct expr *made;
@@ -169,6 +176,9 @@ struct escape_walk {
     struct ptr_set deferred;        /* the symbols a `defer` names */
     /* The class value that an `alloc` holds. */
     const struct expr *allocated;
+    /* The statement is the `let` of an `if let`, whose block is the
+       statement. */
+    bool if_let;
     struct arena *pass;             /* the origins of this pass */
     struct arena *kept;             /* those of the late stores */
 };
@@ -182,7 +192,8 @@ static struct origin value_of(const struct escape_walk *w,
 static bool may_hold(const struct escape_walk *w, const struct type *t,
                      const struct reach *r);
 static unsigned boxes_to(const struct escape_walk *w, const struct type *t,
-                         const struct type *param, const struct type *place);
+                         const struct type *param, const struct type *place,
+                         bool opaque);
 
 static const struct origin no_origin = {NULL, 0, 0, false, false};
 
@@ -370,6 +381,12 @@ static int depth_of(const struct escape_walk *w, size_t at)
     return at > 0 ? w->locals[at - 1].depth : -1;
 }
 
+/* The depth of the block that ends the local or the value of r. */
+static int reach_depth(const struct escape_walk *w, const struct reach *r)
+{
+    return r->value != NULL ? r->depth : depth_of(w, r->local);
+}
+
 /* The reach of o whose block ends first, or NULL for a value that reaches no
    local. */
 static const struct reach *deepest(const struct escape_walk *w,
@@ -380,7 +397,7 @@ static const struct reach *deepest(const struct escape_walk *w,
 
     for (i = 0; i < o.count; i++) {
         if (found == NULL ||
-            depth_of(w, o.reach[i].local) > depth_of(w, found->local)) {
+            reach_depth(w, &o.reach[i]) > reach_depth(w, found)) {
             found = &o.reach[i];
         }
     }
@@ -394,8 +411,9 @@ static bool holds_reach(const struct reach *list, size_t count,
     size_t i;
 
     for (i = 0; i < count; i++) {
-        if (list[i].local == r->local && list[i].boxed == r->boxed &&
-            list[i].place == r->place && list[i].leave == r->leave) {
+        if (list[i].local == r->local && list[i].value == r->value &&
+            list[i].boxed == r->boxed && list[i].place == r->place &&
+            list[i].leave == r->leave) {
             return true;
         }
     }
@@ -632,7 +650,7 @@ static struct origin at_each_box(const struct escape_walk *w, struct reach r,
 {
     struct origin out = no_origin;
     enum leave leave = r.leave;
-    unsigned boxes = boxes_to(w, t, NULL, place);
+    unsigned boxes = boxes_to(w, t, NULL, place, false);
 
     for (r.boxed = 0; boxes != 0; boxes >>= 1, r.boxed++) {
         if ((boxes & 1) != 0) {
@@ -694,6 +712,10 @@ static struct origin read_through(const struct escape_walk *w,
                 out = join(w, out, reach_one(w, r));
             }
             out.elsewhere = true;
+        } else if (r.value != NULL) {
+            /* What the value holds stands beside it, behind a pointer, by
+               place_of. */
+            out.elsewhere = true;
         } else {
             out = join(w, out, part_of_whole(w, &w->locals[r.local - 1]));
         }
@@ -724,6 +746,19 @@ static struct origin made_by(const struct escape_walk *w, struct origin o,
     return o;
 }
 
+/* The origin of the address of e, a value of the statement that the walk is
+   at. */
+static struct origin of_statement(const struct escape_walk *w,
+                                  const struct expr *e)
+{
+    struct reach at = {.value = e,
+                       .depth = w->depth + (w->if_let ? 0 : 1),
+                       .made = e,
+                       .address = true};
+
+    return reach_one(w, at);
+}
+
 /* The origin of the address of the place e. A place reached through a
    pointer or a slice has the origin of that pointer. */
 static struct origin place_of(const struct escape_walk *w,
@@ -736,8 +771,8 @@ static struct origin place_of(const struct escape_walk *w,
     case EXPR_NAME:
         r = find(w, e->symbol);
         if (r != NULL) {
-            struct reach at = {index_of(w, r), e, true, 0, NULL,
-                               LEAVE_NONE, false};
+            struct reach at = {
+                .local = index_of(w, r), .made = e, .address = true};
             return reach_one(w, at);
         }
         return other_place();
@@ -757,7 +792,8 @@ static struct origin place_of(const struct escape_walk *w,
            what a call gave and hand its address to no other. */
         static const enum leave to[] = {LEAVE_NONE, LEAVE_RECEIVER,
                                         LEAVE_NONE, LEAVE_RECEIVER};
-        return with_box(w, value_of(w, e), to, NULL);
+        return join(w, with_box(w, value_of(w, e), to, NULL),
+                    of_statement(w, e));
     }
     }
 }
@@ -865,6 +901,7 @@ struct box_walk {
     const struct type *param;
     const struct type *bytes;       /* the type `byte`, which a `str` points
                                        at */
+    bool opaque;                    /* no other type parameter counts */
     struct ptr_set met[BOXED_MAX + 1];
 };
 
@@ -881,7 +918,7 @@ static unsigned boxes_in(struct box_walk *b, const struct type *t, int boxed)
     /* A function knows no `T` that holds a reference but the values of type
        `T` it is given. */
     case TYPE_PARAM:
-        return t == b->param || boxed == 0 ? 1u << boxed : 0;
+        return t == b->param || (boxed == 0 && !b->opaque) ? 1u << boxed : 0;
     case TYPE_INTERFACE:
         return 1u << boxed;
     /* `W { h: alloc H { q: p } }` holds p behind a pointer of its own. */
@@ -919,9 +956,11 @@ static unsigned boxes_in(struct box_walk *b, const struct type *t, int boxed)
 }
 
 /* The bits of boxes_in for a value of type t, the type parameter param or
-   NULL, and the place. */
+   NULL, and the place. opaque says that a value of another type parameter has
+   no pointer into it. */
 static unsigned boxes_to(const struct escape_walk *w, const struct type *t,
-                         const struct type *param, const struct type *place)
+                         const struct type *param, const struct type *place,
+                         bool opaque)
 {
     struct box_walk b = {0};
     unsigned found;
@@ -930,6 +969,7 @@ static unsigned boxes_to(const struct escape_walk *w, const struct type *t,
     b.bytes = sema_builtin(w->c, TYPE_U8);
     b.param = param;
     b.place = place;
+    b.opaque = opaque;
     found = boxes_in(&b, t, 0);
     for (i = 0; i <= BOXED_MAX; i++) {
         ptr_set_free(&b.met[i]);
@@ -951,7 +991,7 @@ static const struct type *place_type(const struct escape_walk *w,
    argument that is no pointer gives none. */
 static unsigned boxes_between(const struct escape_walk *w,
                               const struct type *result,
-                              const struct type *arg)
+                              const struct type *arg, bool opaque)
 {
     result = under_none(result);
     arg = under_none(arg);
@@ -959,7 +999,7 @@ static unsigned boxes_between(const struct escape_walk *w,
         (!is_view(arg) && arg->kind != TYPE_PARAM)) {
         return 0;
     }
-    return boxes_to(w, result, arg, place_type(w, arg));
+    return boxes_to(w, result, arg, place_type(w, arg), opaque);
 }
 
 /* Whether a value of type t may hold the local of r behind the pointers that
@@ -973,7 +1013,7 @@ static bool may_hold(const struct escape_walk *w, const struct type *t,
     if (t == NULL || sema_has_params(t)) {
         return true;
     }
-    return (boxes_to(w, t, NULL, r->place) & at) != 0;
+    return (boxes_to(w, t, NULL, r->place, false) & at) != 0;
 }
 
 /* The result that the type fn of a function writes. */
@@ -1082,8 +1122,9 @@ static bool takes_maker(const struct type *fn)
 }
 
 /* The numbers of pointers behind which the value of the call e may hold the
-   reference that its argument at index i is, as one bit each. DESIGN: a
-   pointer, a slice and a `str` may always be the reference, by `M-11` of
+   reference that its argument at index i is, as one bit each. value is true
+   where the reference is to a value of the statement. DESIGN: a pointer, a
+   slice and a `str` may always be the reference to a local, by `M-11` of
    docs/v2-spec.md, whatever they point at, since `M-19` names the getter that
    gives another object. An aggregate, and what the result points at, may hold
    it where a pointer in it has the type of a part of the place that the
@@ -1091,9 +1132,17 @@ static bool takes_maker(const struct type *fn)
    the reference on, and `r.canvas()`, which holds `r`, does not. What the
    result points at is judged by the signature as it is written, so
    `m.get(k)` of a `Map<K, V>` gives a `V` that does not hold `m`. A function
-   that takes one that makes a `T` is judged by the types of the call. */
+   that takes one that makes a `T` is judged by the types of the call.
+
+   DESIGN: a value of the statement has no name, so `M-19` has no form for its
+   getters and the types decide for every result, a pointer among them. So
+   `mk(x).title()` passes where no part of the value is a byte. Both the types
+   of the call and the written signature must allow it: `cell(p).get()` of a
+   `Cell<T>` gives a `T`, and a body knows no `T` that points into its `self`.
+   That holds as long as a generic cannot make a `*T` or a `T` of a place by
+   `as`, which the line on `C-18` in docs/v2-decisions.md refuses. */
 static unsigned boxes_of(const struct escape_walk *w, const struct expr *e,
-                         const struct symbol *sym, size_t i)
+                         const struct symbol *sym, size_t i, bool value)
 {
     const struct type *arg = under_none(e->as.call.args[i]->type);
     const struct type *result = under_none(e->type);
@@ -1103,13 +1152,41 @@ static unsigned boxes_of(const struct escape_walk *w, const struct expr *e,
     if (result == NULL || arg == NULL || !is_view(arg)) {
         return 1;
     }
-    found = boxes_between(w, result, arg);
+    found = boxes_between(w, result, arg, false);
     if (fn != NULL && fn->kind == TYPE_FN && i < fn->param_count &&
         !(sema_has_params(written_result(fn)) && takes_maker(fn))) {
-        found = (found & 1u) |
-                (boxes_between(w, written_result(fn), fn->params[i]) & ~1u);
+        unsigned written = boxes_between(w, written_result(fn), fn->params[i],
+                                         value);
+        found = (found & (value ? written : 1u) & 1u) | (written & ~1u);
     }
-    return is_view(result) ? found | 1u : found;
+    return is_view(result) && !value ? found | 1u : found;
+}
+
+/* o without its references to values of a statement, or those alone where
+   values is true. One behind a pointer is none of them. An origin of many
+   locals has one reach that stands for the others, so it keeps it. */
+static struct origin apart(const struct escape_walk *w, struct origin o,
+                           bool values)
+{
+    struct reach *list;
+    size_t count = 0;
+    size_t i;
+
+    if (o.many) {
+        return values ? no_origin : o;
+    }
+    if (o.count == 0) {
+        return o;
+    }
+    list = arena_alloc(w->pass, o.count * sizeof *list);
+    for (i = 0; i < o.count; i++) {
+        if ((o.reach[i].value != NULL && o.reach[i].boxed == 0) == values) {
+            list[count++] = o.reach[i];
+        }
+    }
+    o.reach = list;
+    o.count = count;
+    return o;
 }
 
 /* The values a handler gives its call. */
@@ -1130,7 +1207,9 @@ static bool yield_stmt(void *data, const struct stmt *s)
     struct yields *y = data;
 
     if (s->kind == STMT_YIELD && s->as.yielded != NULL) {
-        y->value = join(y->w, y->value, value_of(y->w, s->as.yielded));
+        /* walk_yield refuses the values of the `yield` itself. */
+        y->value = join(y->w, y->value,
+                        apart(y->w, value_of(y->w, s->as.yielded), false));
     }
     return true;
 }
@@ -1275,7 +1354,8 @@ static struct origin taken_out(const struct escape_walk *w, struct origin o,
         if (place == NULL || t == NULL || sema_has_params(t)) {
             r.place = NULL;
             out = join(w, out, reach_one(w, r));
-            place = w->locals[r.local - 1].symbol->type;
+            place = r.value != NULL ? r.value->type
+                                    : w->locals[r.local - 1].symbol->type;
         }
         if (place != NULL && t != NULL) {
             out = join(w, out, at_each_box(w, r, t, place, r.leave));
@@ -1333,7 +1413,7 @@ static struct origin call_value(const struct escape_walk *w,
         const struct type *arg = under_none(e->as.call.args[i]->type);
         const struct type *place = arg != NULL ? place_type(w, arg) : NULL;
         struct origin o = no_origin;
-        unsigned boxes;
+        int kind;
         if (!sema_keeps(sym, i)) {
             o = given_for(w, passed_on(w, e, sym, i));
             o.lent = 0;
@@ -1345,12 +1425,16 @@ static struct origin call_value(const struct escape_walk *w,
         y.value = join(w, y.value,
                        taken_out(w, reaches_of(w, o, true), e->type));
         o = reaches_of(w, o, false);
-        boxes = o.count > 0 ? boxes_of(w, e, sym, i) : 1;
-        for (; boxes != 0; boxes >>= 1) {
-            if ((boxes & 1) != 0) {
-                y.value = join(w, y.value, o);
+        for (kind = 0; kind < 2; kind++) {
+            struct origin part = apart(w, o, kind == 1);
+            unsigned boxes =
+                part.count > 0 ? boxes_of(w, e, sym, i, kind == 1) : 0;
+            for (; boxes != 0; boxes >>= 1) {
+                if ((boxes & 1) != 0) {
+                    y.value = join(w, y.value, part);
+                }
+                part = with_box(w, part, all_given, place);
             }
-            o = with_box(w, o, all_given, place);
         }
     }
     y.value.elsewhere = true;
@@ -1596,6 +1680,39 @@ static void write_expr(struct text *out, const struct expr *e)
     text_append(out, "...");
 }
 
+/* Append e, a value of a statement, as a program writes it. The checker gives
+   the call of a function with `self` its receiver as the first argument, and
+   an operator is such a call. */
+static void write_value(struct text *out, const struct expr *e)
+{
+    const struct symbol *sym = e->kind == EXPR_CALL ? called(e) : NULL;
+    const struct item *it = sym != NULL ? sym->item : NULL;
+    const struct expr *self;
+
+    if (it == NULL || !it->has_self || e->as.call.arg_count == 0) {
+        write_expr(out, e);
+        return;
+    }
+    self = e->as.call.args[0];
+    if (self->kind == EXPR_UNARY && self->as.unary.op == TOKEN_AMP) {
+        self = self->as.unary.operand;
+    }
+    if (it->is_operator && !sema_name_is(&it->name, LANG_HOOK_INDEX)) {
+        text_append(out, "(...)");
+        return;
+    }
+    write_value(out, self);
+    if (it->is_operator && e->as.call.arg_count > 1) {
+        text_append(out, "[");
+        write_expr(out, e->as.call.args[1]);
+        text_append(out, "]");
+        return;
+    }
+    text_append(out, ".");
+    text_append_bytes(out, it->name.text, it->name.length);
+    text_append(out, "(...)");
+}
+
 /* The text of the expression that made the reference r. */
 static void write_reference(struct text *out, const struct reach *r)
 {
@@ -1611,10 +1728,9 @@ static const char a_copy[] = ", `text.copy` gives a text of its own";
 static void refuse_local(struct escape_walk *w, const struct expr *e,
                          const struct reach *to)
 {
-    const struct escape_local *r = &w->locals[to->local - 1];
-    const struct name *n = &r->symbol->name;
-    const char *kind =
-        r->symbol->kind == SYMBOL_PARAM ? "parameter" : "local";
+    const struct escape_local *r;
+    const struct name *n;
+    const char *kind;
     const struct type *t = under_none(e->type);
     const char *copy = t != NULL && t->kind == TYPE_STR ? a_copy : "";
     struct text made = {0};
@@ -1622,6 +1738,17 @@ static void refuse_local(struct escape_walk *w, const struct expr *e,
     if (w->quiet) {
         return;
     }
+    if (to->value != NULL) {
+        write_value(&made, to->value);
+        sema_check_at(w->c, NAME_ESCAPING_LOCAL, e->pos,
+                      "`%s` ends with this statement, bind it with `let` first",
+                      text_cstr(&made));
+        text_free(&made);
+        return;
+    }
+    r = &w->locals[to->local - 1];
+    n = &r->symbol->name;
+    kind = r->symbol->kind == SYMBOL_PARAM ? "parameter" : "local";
     write_reference(&made, to);
     if (to->leave == LEAVE_NONE) {
         sema_check_at(w->c, NAME_ESCAPING_LOCAL, e->pos,
@@ -1770,7 +1897,7 @@ static int holder_depth(const struct escape_walk *w, struct origin to)
         return -1;
     }
     for (i = 0; i < to.count; i++) {
-        int d = depth_of(w, to.reach[i].local);
+        int d = reach_depth(w, &to.reach[i]);
         if (to.reach[i].boxed > 0) {
             return -1;
         }
@@ -1865,7 +1992,8 @@ static void add_late(struct escape_walk *w, struct store_list *list, size_t at,
     all = join(w, s->value, o);
     if (all.count == s->value.count && all.lent == s->value.lent &&
         all.elsewhere == s->value.elsewhere && all.many == s->value.many &&
-        (!all.many || all.reach[0].local == s->value.reach[0].local)) {
+        (!all.many || (all.reach[0].local == s->value.reach[0].local &&
+                       all.reach[0].value == s->value.reach[0].value))) {
         return;
     }
     kept = arena_alloc(w->kept, all.count * sizeof *kept);
@@ -1999,7 +2127,7 @@ static void check_store(struct escape_walk *w, const struct expr *target,
     if (stores_into_own(target) && refuse_kept(w, value, NULL)) {
         return;
     }
-    if (first != NULL && depth < depth_of(w, first->local)) {
+    if (first != NULL && depth < reach_depth(w, first)) {
         refuse_local(w, value, first);
         return;
     }
@@ -2009,7 +2137,8 @@ static void check_store(struct escape_walk *w, const struct expr *target,
     }
     for (i = 0; i < to.count; i++) {
         size_t at = to.reach[i].local - 1;
-        if (to.reach[i].boxed > 0) {
+        /* No statement after this one reads a value of the statement. */
+        if (to.reach[i].boxed > 0 || to.reach[i].value != NULL) {
             continue;
         }
         if (target->kind != EXPR_NAME) {
@@ -2119,7 +2248,8 @@ static bool stays_in_arena(const struct escape_walk *w, const struct expr *e,
         return false;
     }
     to = value_of(w, e->as.call.args[0]);
-    if (to.count != 1 || to.elsewhere || to.many || held.many) {
+    if (to.count != 1 || to.elsewhere || to.many || held.many ||
+        to.reach[0].value != NULL) {
         return false;
     }
     for (i = 0; i < held.count; i++) {
@@ -2375,6 +2505,22 @@ static struct origin taken_part(const struct escape_walk *w,
     return held_in(r, part != NULL ? part->value : no_origin);
 }
 
+/* Refuse value where the local at index at takes it and outlives a value of
+   the statement that it refers to. The local then holds nothing, so one
+   mistake gives one message. */
+static void check_bound(struct escape_walk *w, size_t at,
+                        const struct expr *value)
+{
+    struct escape_local *r = &w->locals[at];
+    const struct reach *held = deepest(w, r->value);
+
+    if (held != NULL && held->value != NULL && held->depth > r->depth) {
+        refuse_local(w, value, held);
+        forget_parts(r);
+        r->value = no_origin;
+    }
+}
+
 /* Declare the names a `let` binds, each with the origin of its part of the
    value. */
 static void walk_let(struct escape_walk *w, const struct stmt *s)
@@ -2391,6 +2537,7 @@ static void walk_let(struct escape_walk *w, const struct stmt *s)
         if (s->as.let.symbol != NULL) {
             at = declare(w, s->as.let.symbol, w->depth, w->ends);
             take_value(w, at, value);
+            check_bound(w, at, value);
             settle(w, at);
         }
         return;
@@ -2417,6 +2564,7 @@ static void walk_let(struct escape_walk *w, const struct stmt *s)
             w->locals[at].value = part_from(w, taken_part(w, value, i),
                                             s->as.let.names[i].symbol->type);
         }
+        check_bound(w, at, part);
         settle(w, at);
     }
 }
@@ -2564,7 +2712,7 @@ static void walk_yield(struct escape_walk *w, const struct stmt *s)
     if (w->handler < 0) {
         return;
     }
-    if (held != NULL && depth_of(w, held->local) >= w->handler) {
+    if (held != NULL && reach_depth(w, held) >= w->handler) {
         refuse_local(w, s->as.yielded, held);
     } else if (of_caught(w, o) && depth_of(w, o.lent) >= w->handler) {
         refuse_lent(w, s->as.yielded->pos, o, NULL);
@@ -2656,6 +2804,7 @@ static void walk_block(struct escape_walk *w, const struct block *b,
                        bool deep)
 {
     int ends = w->ends;
+    bool if_let = w->if_let;
     size_t i;
 
     if (b == NULL) {
@@ -2666,8 +2815,10 @@ static void walk_block(struct escape_walk *w, const struct block *b,
     }
     w->ends = b->end.line;
     for (i = 0; i < b->count; i++) {
+        w->if_let = b->if_let && i == 0;
         walk_stmt(w, b->stmts[i]);
     }
+    w->if_let = if_let;
     w->ends = ends;
     if (deep) {
         w->depth--;

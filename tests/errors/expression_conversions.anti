@@ -91,7 +91,7 @@ fn main() -> int
 		let fi: int = found;
 	}
 	let q = !nothing;
-	let r = &pair()[0];
+	let r = &pair();
 	let s = true as f64;
 	let u: u32 = 3;
 	let v = u as bool;

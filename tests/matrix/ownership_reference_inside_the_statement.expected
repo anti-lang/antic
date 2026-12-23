@@ -1,0 +1,10 @@
+exit 0
+chain 5 5 10 15 vec
+beside vec 5 2.5 5
+walk 18
+if let 6 6 90
+more
+if let none
+zero
+turn 1
+turn 2
