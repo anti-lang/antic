@@ -654,6 +654,10 @@ struct item {
        R *out)`, with `out` absent without a result. */
     bool may_fail;
     struct pos may_fail_pos;
+    /* A `construct` whose first statement is `self.super.construct(...)`,
+       which the checker sets. A library file carries it, since the
+       teardown of a class below asks which bases ran. */
+    bool calls_base;
     /* `-> never`: the function ends the program on every path. result
        is then NULL. */
     bool never;

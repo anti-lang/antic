@@ -826,13 +826,27 @@ static void report_uncalled(struct checker *c, struct pos pos,
                   sema_tn(t), sema_tn(base));
 }
 
+/* Whether the `construct` of base or of a class above it takes
+   parameters. Base calls the one above it, so a class below that leaves
+   out the call of base would leave that one half made. */
+static bool chain_takes_parameters(const struct type *base)
+{
+    for (; base != NULL; base = constructed_base(base)) {
+        if (sema_construct_of(base)->param_count > 0) {
+            return true;
+        }
+    }
+    return false;
+}
+
 /* DESIGN: a base whose `construct` takes parameters is never left half
    made, by `C-10` of docs/v2-spec.md, so the class below has a
-   `construct` that calls it first. A `construct` without parameters that
-   may fail has an error to handle, so it is called the same way. Any
-   other `construct` of a base runs by itself, after the defaults. A call
-   that passes the nearest `construct` would run the one above it twice,
-   so it is refused as a missing one. */
+   `construct` that calls it first. A class without a `construct` runs
+   the one of its base, so that one takes no parameters and cannot fail,
+   since no handler would take its error. A call that passes the nearest
+   `construct` leaves that one out and runs the one above it, so it is
+   refused as a missing one. sema_check_construct_sets judges a
+   `construct` that makes no call. */
 static void require_base_construct(struct checker *c, const struct item *it,
                                    const struct type *t)
 {
@@ -1254,8 +1268,9 @@ bool sema_descends_from(const struct type *a, const struct type *b)
 /* DESIGN: `T(args)` makes the object without a literal, so it sets
    every field that has no default. A path that succeeds ends at a
    `return;` or at the closing brace. Each such path assigns each such
-   field of the class and of each base up to the first with a
-   `construct`, which sets the fields from there up. The checker refuses
+   field of the class and of each base. A call of the `construct` of a
+   base sets the fields from there up, by `C-10` of docs/v2-spec.md, and a
+   body that leaves the call out sets them itself. The checker refuses
    the construct and names the field otherwise. A path that fails leaves
    no object behind and needs nothing. It is definite assignment, as a
    local has it, applied to the fields of self. A loop body may not run,
@@ -1265,6 +1280,10 @@ struct required {
     const struct type *owner;
     const struct struct_field **fields;
     size_t count;
+    /* The fields from own_count on are set by the `construct` of the base
+       uncalled, which the body leaves out. */
+    size_t own_count;
+    const struct type *uncalled;
     /* The walk is in the handler of the call of the base's `construct`,
        where the base has failed. */
     bool base_failed;
@@ -1279,7 +1298,8 @@ static bool sets_stmt(struct checker *c, const struct required *r,
                       const struct stmt *s, bool *set);
 
 /* Report a path which succeeds at pos after the base failed, or else the
-   first field that it leaves unset. */
+   first field that it leaves unset. A field of the part whose `construct`
+   is not called asks for that call, which sets it. */
 static void require_set(struct checker *c, const struct required *r,
                         const bool *set, struct pos pos)
 {
@@ -1292,7 +1312,9 @@ static void require_set(struct checker *c, const struct required *r,
     }
     for (i = 0; i < r->count && set[i]; i++) {
     }
-    if (i < r->count) {
+    if (i >= r->own_count && i < r->count) {
+        report_uncalled(c, r->fn->name_pos, r->owner, r->uncalled);
+    } else if (i < r->count) {
         sema_error_at(c, pos,
                       "`construct` of `%s` returns `none` before it sets "
                       "`%.*s`", sema_tn(r->owner),
@@ -1490,9 +1512,10 @@ static bool sets_block(struct checker *c, const struct required *r,
     return true;
 }
 
-void sema_check_construct_sets(struct checker *c, const struct item *it)
+void sema_check_construct_sets(struct checker *c, struct item *it)
 {
     const struct type *owner = sema_declaring_class(it);
+    const struct type *base;
     const struct type *up;
     struct required r;
     bool *set;
@@ -1504,21 +1527,29 @@ void sema_check_construct_sets(struct checker *c, const struct item *it)
         it->body == NULL) {
         return;
     }
+    r.fn = it;
+    it->calls_base = it->body->count > 0 &&
+                     is_base_construct_call(&r, it->body->stmts[0]);
     /* A call in another place has the refusal of refuse_lifecycle_call. */
-    up = constructed_base(owner);
-    if (up != NULL && sema_construct_needs_call(up) && !c->saw_construct) {
-        report_uncalled(c, it->name_pos, owner, up);
+    base = constructed_base(owner);
+    r.uncalled = c->saw_construct ? NULL : base;
+    if (r.uncalled != NULL && chain_takes_parameters(base)) {
+        report_uncalled(c, it->name_pos, owner, base);
+        r.uncalled = NULL;
     }
     for (up = owner; up != NULL && up->kind == TYPE_CLASS; up = up->base) {
         n += up->field_count;
     }
-    r.fn = it;
     r.owner = owner;
     r.fields = types_alloc_array(c->arena, n + 1, sizeof *r.fields);
     r.count = 0;
+    r.own_count = 0;
     for (up = owner; up != NULL && up->kind == TYPE_CLASS &&
-                     (up == owner || sema_construct_of(up) == NULL);
+                     (up != base || r.uncalled != NULL);
          up = up->base) {
+        if (up == base) {
+            r.own_count = r.count;
+        }
         for (i = 0; i < up->field_count; i++) {
             const struct struct_field *f = &up->fields[i];
             if (f->form != FIELD_PLAIN ||
@@ -1530,10 +1561,12 @@ void sema_check_construct_sets(struct checker *c, const struct item *it)
             r.fields[r.count++] = f;
         }
     }
+    if (r.uncalled == NULL) {
+        r.own_count = r.count;
+    }
     r.base_failed = false;
     r.yield_goes_on = false;
-    if (r.count == 0 && (it->body->count == 0 ||
-                         !is_base_construct_call(&r, it->body->stmts[0]))) {
+    if (r.count == 0 && !it->calls_base) {
         return;
     }
     set = arena_alloc(c->arena, r.count + 1);

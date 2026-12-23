@@ -1,0 +1,85 @@
+//! A `construct` that fails tears down each base whose `construct` finished
+//! [C-11]. One that left the call out ran none of them, so no `destruct` of a
+//! base with a `construct` runs, and one of a base without a `construct` does.
+//! A base that left out the call of its own base ran alone. The fields go
+//! either way.
+
+import anti.io;
+
+class Held
+{
+	pub tag: str = "held",
+
+	fn destruct(self)
+	{
+		io.println(f"  un{self.tag}");
+	}
+}
+
+class Root
+{
+	pub part: Held,
+
+	fn construct(self)
+	{
+		io.println("  root");
+	}
+
+	fn destruct(self)
+	{
+		io.println("  unroot");
+	}
+}
+
+class Middle inherits Root
+{
+	fn construct(self)
+	{
+		io.println("  middle");
+	}
+
+	fn destruct(self)
+	{
+		io.println("  unmiddle");
+	}
+}
+
+class Plain inherits Middle
+{
+	fn destruct(self)
+	{
+		io.println("  unplain");
+	}
+}
+
+class LeavesOut inherits Plain
+{
+	fn construct(self) may fail
+	{
+		fail "left out";
+	}
+}
+
+class Calls inherits Plain
+{
+	fn construct(self) may fail
+	{
+		self.super.construct();
+		fail "called";
+	}
+}
+
+fn main() -> int
+{
+	let a = alloc LeavesOut() catch e {
+		io.println(e.message);
+		let b = alloc Calls() catch f {
+			io.println(f.message);
+			return 0;
+		};
+		delete(b);
+		return 1;
+	};
+	delete(a);
+	return 1;
+}

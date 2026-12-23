@@ -1,0 +1,51 @@
+//! The call of the `construct` of a base that is a copy of a generic class sets
+//! the fields of that base, one level up and two. T1060, [C-10]
+
+import anti.io;
+
+class Base<T>
+{
+	pub n: int,
+	pub v: T,
+
+	pub fn construct(self, n: int, v: T)
+	{
+		self.n = n;
+		self.v = v;
+	}
+}
+
+class Below inherits Base<int>
+{
+	pub fn construct(self, n: int)
+	{
+		self.super.construct(n, 2);
+	}
+}
+
+class Plain<T> inherits Base<T>
+{
+	pub fn construct(self, n: int, v: T)
+	{
+		self.super.construct(n, v);
+	}
+}
+
+class TwoUp inherits Plain<u8>
+{
+	pub extra: int,
+
+	pub fn construct(self, n: int)
+	{
+		self.super.construct(n, 7);
+		self.extra = 5;
+	}
+}
+
+fn main() -> int
+{
+	let a = Below(1);
+	let b = TwoUp(3);
+	io.println(f"{a.n} {a.v} {b.n} {b.v} {b.extra}");
+	return 0;
+}

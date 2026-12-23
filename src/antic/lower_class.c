@@ -286,40 +286,32 @@ const struct item *lower_find_member_fn(const struct type *t,
     return NULL;
 }
 
-/* Run every `construct` without arguments of the chain of t on the
-   object at dest. One that may fail is not among them: the class below
-   calls it and handles its error, by `C-10` of docs/v2-spec.md.
-   DESIGN: `construct` runs after every field has its first value, whether
-   `T()`, a default or the literal of a class below t made the object, and
-   base first down the chain. A base therefore sees its own fields
-   before the class below it adds to them. A class without one adds
-   nothing. */
+/* Run the `construct` that makes an object of the class t at dest: its
+   own, or the nearest one above it where t has none. One that takes
+   parameters or may fail is called by the program, never here.
+   DESIGN: one `construct` runs per object, by `C-10` of docs/v2-spec.md.
+   It runs the one above it where its body calls it, and leaves the fields
+   of that base at their defaults where it does not. It runs after every
+   field has its first value, whether `T()`, a default or the literal of a
+   class below made the object. */
 void lower_run_construct(struct lowerer *l, const struct type *t,
                          struct ir_operand dest)
 {
     static const struct name construct_name = {"construct", 9};
-    size_t i;
+    const struct item *m = NULL;
 
-    if (t == NULL || t->kind != TYPE_CLASS) {
-        return;
+    for (; t != NULL && t->kind == TYPE_CLASS && m == NULL; t = t->base) {
+        m = lower_level_fn(t, &construct_name);
     }
-    lower_run_construct(l, t->base, dest);
-    for (i = 0; i < t->member_count; i++) {
-        const struct item *m = t->members[i];
-        if (m->kind != ITEM_FN || !lower_same_name(&m->name, &construct_name) ||
-            m->symbol == NULL || !lower_has_body(m) ||
-            m->symbol->type->param_count != 1 || m->may_fail) {
-            continue;
-        }
+    if (m != NULL && m->param_count == 0 && !m->may_fail) {
         ir_call(l->f, l->b, IR_VOID,
                 ir_func_op(lower_callee_function(l, m->symbol)), &dest, 1);
     }
 }
 
 /* DESIGN: `T(args)` writes the table pointers and the defaults of the
-   whole chain. Then it runs every `construct` without arguments, base
-   first, and last the one the class declares with the arguments. The
-   object is complete before its own body sees it. */
+   whole chain. Then it runs the `construct` the class declares with the
+   arguments. The object is complete before its own body sees it. */
 struct ir_operand lower_construct(struct lowerer *l,
                                   const struct expr *e,
                                   struct ir_operand dest)
@@ -334,9 +326,6 @@ struct ir_operand lower_construct(struct lowerer *l,
     size_t i;
 
     lower_prepare_object(l, t, NULL, dest);
-    if (t->base != NULL) {
-        lower_run_construct(l, t->base, dest);
-    }
     for (i = 0; i < t->member_count; i++) {
         if (t->members[i]->kind == ITEM_FN &&
             lower_same_name(&t->members[i]->name, &construct_name)) {

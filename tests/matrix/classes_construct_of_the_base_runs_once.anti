@@ -1,8 +1,6 @@
-//! A `construct` without parameters runs once for each object of a class below,
-//! before the `construct` of that class, whether the class calls it first, has
-//! a `construct` that leaves the call out or has none. A base that sets its
-//! fields sets them for the class below as well. The program prints one line
-//! per run. [C-10]
+//! The `construct` of a base runs once for an object of a class below, where
+//! that class calls it or has no `construct` of its own. The program prints one
+//! line per run. [C-10]
 
 import anti.io;
 
@@ -26,11 +24,12 @@ class Calls inherits Base
 	}
 }
 
-class LeavesOut inherits Base
+class WithNumber inherits Base
 {
 	fn construct(self, n: int)
 	{
-		io.println(f"leaves out {self.n} {n}");
+		self.super.construct();
+		io.println(f"with number {self.n} {n}");
 	}
 }
 
@@ -39,7 +38,7 @@ class HasNone inherits Calls
 	pub m: int = 1,
 }
 
-class Over inherits LeavesOut
+class Over inherits WithNumber
 {
 	fn construct(self)
 	{
@@ -51,7 +50,7 @@ class Over inherits LeavesOut
 fn main() -> int
 {
 	let a = Calls();
-	let b = LeavesOut(2);
+	let b = WithNumber(2);
 	let c = HasNone { n: 1 };
 	io.println(f"has none {c.n}");
 	let d = alloc Over();

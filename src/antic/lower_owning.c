@@ -372,25 +372,39 @@ static struct ir_operand level_tables(struct lowerer *l, const struct type *up,
 }
 
 /* The part of the base of the class t in the object at self, torn down
-   as the teardown of an object of the base does, level by level. Each level
-   is built, since a `construct` that no run of its own reaches is called by
-   the class below it, by `C-10` of docs/v2-spec.md. */
+   as the teardown of an object of the base does, level by level. The
+   `destruct` of a level whose `construct` did not run is left out, by
+   `C-11` of docs/v2-spec.md. called says whether the `construct` of t
+   called the one above it, and each one that ran says so for the next. The
+   fields go either way, since the defaults filled them, and those of a
+   level that is not built go last to first, by `C-11`. */
 static void unbuild_base(struct lowerer *l, const struct type *t,
-                         struct ir_operand self)
+                         struct ir_operand self, bool called)
 {
+    static const struct name construct_name = {"construct", 9};
     static const struct name destruct_name = {"destruct", 8};
     const struct type *up;
+    size_t i;
 
     for (up = t->base; up != NULL && up->base != NULL; up = up->base) {
+        const struct item *made = lower_level_fn(up, &construct_name);
         const struct item *m = lower_level_fn(up, &destruct_name);
-        if (m != NULL) {
+        bool built = made == NULL || called;
+        if (built && m != NULL) {
             struct ir_operand arg;
             self = level_tables(l, up, self);
             arg = self;
             ir_call(l->f, l->b, IR_VOID,
                     ir_func_op(lower_callee_function(l, m->symbol)), &arg, 1);
         }
-        teardown_level(l, up, self, true);
+        called = called && (made == NULL || made->calls_base);
+        if (built) {
+            teardown_level(l, up, self, true);
+        } else {
+            for (i = up->field_count; i > 0; i--) {
+                teardown_field(l, up, &up->fields[i - 1], self, true);
+            }
+        }
     }
 }
 
@@ -419,7 +433,7 @@ void lower_unbuild(struct lowerer *l)
         return;
     }
     if (l->base_call == NULL) {
-        unbuild_base(l, t, self);
+        unbuild_base(l, t, self, false);
         return;
     }
     built = lower_new_block(l);
@@ -430,7 +444,7 @@ void lower_unbuild(struct lowerer *l)
                                       ir_int_op(IR_I8, 0))),
               built, after);
     l->b = built;
-    unbuild_base(l, t, self);
+    unbuild_base(l, t, self, true);
     join(l, after);
 }
 

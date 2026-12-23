@@ -1,4 +1,4 @@
-//! `T()` runs `construct` base first down the chain, and a local of a class
+//! `T()` runs `construct`, which calls the one of its base first, and a local of a class
 //! that owns memory or declares `destruct` is torn down at the end of its
 //! block.
 
@@ -28,6 +28,7 @@ class Derived inherits Base
 
 	fn construct(self)
 	{
+		self.super.construct();
 		self.m = self.m + self.n;
 		printf("derived %d\n".ptr, self.m as c.int);
 	}

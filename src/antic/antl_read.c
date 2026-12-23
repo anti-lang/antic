@@ -693,8 +693,11 @@ static void read_members(struct reader *r, struct field_refs *s)
         m->contract = (enum fn_contract)(marks & 15);
         m->is_operator = (marks >> 4 & 1) != 0;
         m->may_fail = (marks >> 5 & 1) != 0;
+        m->calls_base = (marks >> 6 & 1) != 0;
         m->vis = (enum visibility)antl_get_u8(r);
-        if ((marks & 15) > FN_CONCRETE || marks > 63 || m->vis > VIS_PUB) {
+        if ((marks & 15) > FN_CONCRETE || marks > 127 || m->vis > VIS_PUB ||
+            (m->calls_base && (s->s->kind != TYPE_CLASS ||
+                               !antl_name_equals(&m->name, "construct")))) {
             antl_damaged(r);
         }
         /* DESIGN: a function of a struct or an enum body is plain. It

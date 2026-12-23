@@ -1,0 +1,80 @@
+//! A `construct` that leaves out the call of a base whose `construct` takes no
+//! parameters keeps the defaults of the fields of the base, whether that one
+//! may fail or not. It sets a field without a default itself, on every path.
+//! The `construct` two levels up is left out as well, and `delete` still runs
+//! the `destruct` of each base. [C-10]
+
+import anti.io;
+
+class Root
+{
+	pub r: int = 1,
+
+	fn construct(self)
+	{
+		self.r = 100;
+		io.println("root");
+	}
+
+	fn destruct(self)
+	{
+		io.println("unroot");
+	}
+}
+
+class Base inherits Root
+{
+	pub n: int,
+	pub m: int = 2,
+
+	fn construct(self) may fail
+	{
+		self.super.construct();
+		if self.r < 0 {
+			fail "no root";
+		}
+		self.n = 200;
+		self.m = 300;
+		io.println("base");
+	}
+}
+
+class Sets inherits Base
+{
+	fn construct(self, small: bool)
+	{
+		if small {
+			self.n = 3;
+			return;
+		}
+		self.n = 4;
+	}
+}
+
+class Calls inherits Base
+{
+	fn construct(self) may fail
+	{
+		try self.super.construct();
+	}
+}
+
+class Below inherits Sets
+{
+	fn construct(self)
+	{
+		self.super.construct(false);
+	}
+}
+
+fn main() -> int
+{
+	let sets = Sets(true);
+	io.println(f"sets {sets.r} {sets.n} {sets.m}");
+	let calls = alloc Calls() catch fatal;
+	io.println(f"calls {calls.r} {calls.n} {calls.m}");
+	delete(calls);
+	let below = Below();
+	io.println(f"below {below.r} {below.n} {below.m}");
+	return 0;
+}

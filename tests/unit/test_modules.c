@@ -7722,7 +7722,8 @@ static size_t bytes_at(const struct text *bytes, const uint8_t *pattern,
     return SIZE_MAX;
 }
 
-/* The marks of a function of a class body take six bits, and those of
+/* The marks of a function of a class body take seven bits, the last for a
+   `construct` that calls its base alone, and those of
    the function record of an extern symbol seven. Bit 4 and bit 2 marked
    `final`, which left with step B3 of v2, and the reader refuses a byte
    with a bit above the marks. The member `get` of `Box` stands with its
@@ -7755,6 +7756,8 @@ static void damaged_function_marks(void)
         if (at != SIZE_MAX) {
             at += sizeof get + 4;
             marks = (uint8_t)(bytes.data[at] | 64);
+            refuses_poke(&bytes, at, &marks, 1);
+            marks = (uint8_t)(bytes.data[at] | 128);
             refuses_poke(&bytes, at, &marks, 1);
         }
     }

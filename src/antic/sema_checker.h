@@ -620,7 +620,7 @@ extern const struct root_fn sema_root_fns[SEMA_ROOT_COUNT];
 void sema_check_classes(struct checker *c);
 /* Refuse a `construct` that can end without setting a field that has no
    default. */
-void sema_check_construct_sets(struct checker *c, const struct item *it);
+void sema_check_construct_sets(struct checker *c, struct item *it);
 
 /* sema_chain.c */
 

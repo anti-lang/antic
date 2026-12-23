@@ -13,6 +13,7 @@ pub class Dog inherits animal.Animal
 
 	fn construct(self, tail: int)
 	{
+		self.super.construct();
 		self.tail = tail;
 		printf("dog %d %d\n".ptr, self.legs as c.int, self.tail as c.int);
 	}

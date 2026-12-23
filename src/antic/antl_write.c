@@ -484,7 +484,8 @@ static void put_body(struct writer *w, const struct type *t)
         antl_put_type_ref(w, m->symbol->type);
         antl_put_u8(w, (uint8_t)((unsigned)m->contract |
                                  (unsigned)m->is_operator << 4 |
-                                 (unsigned)m->may_fail << 5));
+                                 (unsigned)m->may_fail << 5 |
+                                 (unsigned)m->calls_base << 6));
         antl_put_u8(w, (uint8_t)m->vis);
         /* A private function of a generic and every function of
            a private type are private items, whose `///` text is

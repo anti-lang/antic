@@ -1499,7 +1499,6 @@ line numbers are those of the sources after the batch.
 | Function | What it guards against | Why no input reaches it |
 |---|---|---|
 | `lower_find_member_fn` of `src/antic/lower_class.c`, line 386 | A name that no public function of the chain declares, and a chain that holds no class. | `call_fatal` asks for `fatal` of `anti.lang.Error`. The base of a class is a class. |
-| `lower_run_construct` of `src/antic/lower_class.c`, line 565 | A `construct` of the chain without a symbol or without a body. | The checker gives every function of a class body a symbol, a library file carries the body of a `construct` its class needs, and item 3 of "Answers of 2026-11-24" refuses `abstract fn construct`. |
 | `lower_construct` of `src/antic/lower_class.c`, line 634 | A class without a base. | Every class but `anti.lang.Object` has a base, `Object` when it names none, and no program can name `Object` to build it. |
 | `lower_construct` of `src/antic/lower_class.c`, line 643 | `T(args)` of a class without a `construct`. | The checker refuses it with `` `T` has no `construct`, write `T { ... }` ``. |
 | `lower_construct` of `src/antic/lower_class.c`, line 659 | An argument past the parameters of `construct`. | The checker refuses a call with more arguments than parameters. |

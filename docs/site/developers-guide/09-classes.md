@@ -381,11 +381,12 @@ A constructor of C++ runs the constructors of the bases and members first. A des
 
 A class with a `construct` is made by `Circle(...)` alone, and one without a `construct` by the literal `Circle { ... }` alone. `alloc` stands before either form. The defaults fill the fields first, then `construct` runs.
 
-- A `construct` without parameters runs for `Circle()`. One of a base that cannot fail runs before the one of a derived class, without a call in the source.
+- A `construct` without parameters runs for `Circle()`, and for the literal of a class below that has no `construct` of its own.
 - `fn construct(self, args)` takes arguments, and the class is then made with `Circle(args)` as a value or `alloc Circle(args)` on the heap.
 - A `construct` that can fail is written `may fail`. It leaves with `fail` and succeeds at its end. The call takes a handler like any failing call. A failure tears down what was built before it, and a failed `alloc` frees the object.
 - A class has one `construct`. Another way to make an object is a static function with a name.
-- A class whose base has a `construct` with parameters, or one that may fail, has a `construct` that calls `self.super.construct(args)` as its first statement. `try` forwards a failure of the base, and no handler goes on after it.
+- A `construct` runs the one of its base where its first statement is `self.super.construct(args)`. `try` forwards a failure of the base, and no handler goes on after it.
+- A class whose base has a `construct` with parameters has one that makes this call. A `construct` over any other base may leave the call out. The fields of the base then keep their defaults, and it sets each field without one itself.
 - Every path that succeeds assigns each field that has no default.
 
 `fn destruct(self)` is the destructor. It cannot fail, and it never calls the one of its base, since the compiler chains them.
@@ -438,6 +439,7 @@ class Named inherits Base
 
 	fn construct(self, keep name: str) may fail
 	{
+		self.super.construct();
 		if name.len == 0 {
 			fail "a name is not empty";
 		}
@@ -735,7 +737,7 @@ A class whose chain declares no `destruct` and owns nothing has no teardown at t
 The choice among the forms that make and end an object:
 
 - A literal with defaults runs no function of the class. It costs the stores of the fields.
-- A `construct` without parameters runs for every `Circle()` and for every literal of a class below, one direct call per class of the chain that declares one. It suits an invariant that every object needs.
+- A `construct` without parameters runs for every `Circle()` and for every literal of a class below without one, as one direct call. It suits an invariant that every object needs.
 - `Circle(args)` with a `construct` that takes them is the one constructor of the class. A second way to make an object is a static function with a name, which returns the pointer of an `alloc`.
 - `destruct` runs for every value of the class, at `delete` or at the end of a block. A cleanup that belongs to one place in one function, and not to every value, is a `defer` of [chapter 4]({{% relref "04-flow" %}}).
 

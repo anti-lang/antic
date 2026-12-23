@@ -1,0 +1,46 @@
+//! The library file says whether the `construct` of a class calls the one of
+//! its base. A class of another module that fails then runs the `destruct` of
+//! each base whose `construct` finished and of no other [C-11]. A class without
+//! a `construct` runs the nearest one alone [C-10].
+
+import anti.io;
+import matrix.classes_construct_leaves_out_a_base_of_a_library_lib as lib;
+
+class OverCalls inherits lib.Calls
+{
+	pub fn construct(self) may fail
+	{
+		self.super.construct();
+		fail "over calls";
+	}
+}
+
+class OverOmits inherits lib.Omits
+{
+	pub fn construct(self) may fail
+	{
+		self.super.construct();
+		fail "over omits";
+	}
+}
+
+class Bare inherits lib.Omits
+{
+}
+
+fn main() -> int
+{
+	let a = alloc OverCalls() catch e {
+		io.println(e.message);
+		let b = alloc OverOmits() catch f {
+			io.println(f.message);
+			let bare = Bare { };
+			io.println(f"bare {bare.n}");
+			return 0;
+		};
+		delete(b);
+		return 1;
+	};
+	delete(a);
+	return 1;
+}

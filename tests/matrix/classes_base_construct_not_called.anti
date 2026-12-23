@@ -1,9 +1,10 @@
 //! A class whose base has a `construct` with parameters has a `construct` that
 //! calls it first, so the part of the base is never left half made. A class
 //! without a `construct`, a `construct` without the call, a call of the base
-//! above the needed one and a class two levels below are refused. So is a class
-//! over a `construct` without parameters that may fail, and one that passes the
-//! `construct` of its base. [C-10]
+//! above the needed one and a class two levels below are refused. A `construct`
+//! without parameters needs the call where a class above it takes parameters,
+//! and where the class below leaves a field without a default unset on a path.
+//! A class without a `construct` over one that may fail has no handler. [C-10]
 
 import anti.lang;
 
@@ -91,6 +92,41 @@ class Twice inherits Named
 	fn construct(self)
 	{
 		self.super.super.construct();
+	}
+}
+
+class Deep inherits Past
+{
+	fn construct(self)
+	{
+	}
+}
+
+class Sized
+{
+	pub size: int,
+
+	fn construct(self)
+	{
+		self.size = 1;
+	}
+}
+
+class Unset inherits Sized
+{
+	fn construct(self)
+	{
+	}
+}
+
+class UnsetOnAPath inherits Sized
+{
+	fn construct(self, n: int)
+	{
+		if n > 0 {
+			return;
+		}
+		self.size = n;
 	}
 }
 

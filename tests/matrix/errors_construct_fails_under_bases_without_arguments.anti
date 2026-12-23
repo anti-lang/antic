@@ -1,10 +1,9 @@
 //! The bases of a class whose `construct` fails, by R025 of the rules of
 //! 2026-10-13. The fields of the failing class go first, and the part of the
 //! base goes after them as an object of the base does: every `destruct`, then
-//! the fields. A base whose `construct` takes no arguments ran before the
-//! failing one, and one that takes arguments was called first, by C-10, so the
-//! `destruct` of each runs. A class value held as a field was built with the
-//! object and goes with it.
+//! the fields. Each `construct` called the one of its base first, with
+//! arguments and without, so the `destruct` of each runs [C-11]. A class value
+//! held as a field was built with the object and goes with it.
 
 import anti.c;
 import anti.lang;
@@ -45,6 +44,7 @@ class Middle inherits Root
 
 	fn construct(self, n: int) may fail
 	{
+		self.super.construct();
 		if n < 0 {
 			fail lang.Error.new(n, "the middle fails");
 		}
