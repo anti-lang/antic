@@ -375,8 +375,8 @@ each, until Eddie reviews them.
   row `Text` of `G-4` takes numbers, which have no such function. One name with two
   meanings would turn on an import.
 - `[provisional]` `G-12`: `f"{x:5}"` with `x: T` is refused, under `Float + Text` as
-  well. Reason: a specification fits a number or a `str`, and the argument of `T: Text` may be a
-  `bool`, which takes none.
+  well. `f"{x as f64:.2f}"` is the form for a `Float`. Reason: a generic is checked once, and
+  a specification is read against the type of its value, which `T` leaves open.
 - `[provisional]` `G-9`: a function literal that leaves the type of a parameter out is
   read after every other argument, since it takes that type from them. Reason: the rule
   names no order, and such a literal before the argument was refused.

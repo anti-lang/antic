@@ -2060,6 +2060,14 @@ static bool value_callee(struct checker *c, struct expr *e,
         const struct type *p =
             base->kind == TYPE_PARAM ? base : base->element;
         struct type *iface = sema_param_iface(p, &callee->as.field.name);
+        if (iface == NULL && (p->hooks & TYPE_PARAM_TEXT) != 0 &&
+            sema_name_is(&callee->as.field.name, ROOT_TO_TEXT)) {
+            sema_error_at(c, callee->pos, "`Text` gives no call of `to_text` "
+                          "on a `%s`, and `f\"{x}\"` writes such a value",
+                          sema_tn(p));
+            form->result = sema_builtin(c, TYPE_ERROR);
+            return true;
+        }
         if (iface == NULL) {
             sema_error_at(c, callee->pos, "`%s` has no function `%.*s`, "
                           "since no interface of its constraints "

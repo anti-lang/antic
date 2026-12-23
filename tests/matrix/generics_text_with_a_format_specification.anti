@@ -1,5 +1,5 @@
-//! A type under `Text` may be a `bool`, so its value takes no format
-//! specification.
+//! A value of a type parameter takes no format specification, under `Text`
+//! alone and under `Float + Text`. A conversion to `f64` takes one.
 
 // [G-12]
 
@@ -8,6 +8,12 @@ import anti.io;
 fn show<T: Text>(x: T)
 {
 	io.println(f"{x:5}");
+}
+
+fn real<T: Float + Text>(x: T)
+{
+	io.println(f"{x as f64:.2f}");
+	io.println(f"{x:.2f}");
 }
 
 fn main() -> int
