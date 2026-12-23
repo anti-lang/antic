@@ -9,7 +9,7 @@ import anti.collection.{List, Map, Set};
 import anti.error.{check};
 import anti.fs.{File};
 import anti.io.{println};
-import anti.json.{write_int};
+import anti.json.{write};
 import anti.lang.{Error};
 import anti.license;
 import anti.math.{sqrt};
