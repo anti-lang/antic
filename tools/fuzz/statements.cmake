@@ -844,7 +844,7 @@ function(fuzz_statement_owner out decl_out)
     set(${decl_out} "" PARENT_SCOPE)
 endfunction()
 
-# A chain of nodes that a call makes of a text and a local, by M-11. What
+# A chain of nodes that a call makes of a local text and a local, by M-11. What
 # is read out of a node, at any depth, is passed on, and a write through a node
 # changes the local.
 function(fuzz_statement_node out decl_out)
@@ -858,22 +858,15 @@ function(fuzz_statement_node out decl_out)
     fuzz_expr(e int 1)
     fuzz_expr(c bool 1)
     fuzz_leave(leave)
-    fuzz_pick(form walk deep getter alone)
-    set(text "${t}{\n")
-    set(name "\"twig\"")
-    if(form STREQUAL "deep" OR form STREQUAL "alone")
-        # DESIGN: the walk and the getter hold one local alone, as the check
-        # of escaping locals counts a second one too often there, E12.
-        set(name "${b}.text()")
-        string(APPEND text "${t}\tlet ${b} = text.Builder { };\n${t}\t${b}.add(f\"{${a}:x}\");\n")
-    endif()
-    string(APPEND text "${t}\tlet ${x} = ${e};\n${t}\tlet ${n} = grown(${name}, &${x});\n${t}\tdefer delete(${n});\n")
+    set(text "${t}{\n${t}\tlet ${b} = text.Builder { };\n${t}\t${b}.add(f\"{${a}:x}\");\n")
+    string(APPEND text "${t}\tlet ${x} = ${e};\n${t}\tlet ${n} = grown(${b}.text(), &${x});\n${t}\tdefer delete(${n});\n")
     fuzz_add_line(text "${t}\t" "${place}" "digest(${n}.name) +% pointed(${n}.p)")
     fuzz_chance(left 25)
     if(left)
         string(APPEND text "${t}\tif ${c} {\n${t}\t\t${leave}\n${t}\t}\n")
     endif()
     fuzz_expr(e int 1)
+    fuzz_pick(form walk deep getter alone)
     if(form STREQUAL "walk")
         string(APPEND text "${t}\tlet ${m}: ?*Twig = ${n};\n${t}\twhile ${m} != none do {\n")
         string(APPEND text "${t}\t\t${place} = ${place} *% 5 +% digest(${m}.name) +% ${m}.worth();\n")
