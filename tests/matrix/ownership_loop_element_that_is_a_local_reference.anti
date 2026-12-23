@@ -1,0 +1,159 @@
+//! [M-11] An element that a loop hook gives is refused outside the block of the
+//! local that it may refer to. That is the text of an iterator over a builder,
+//! what a local array holds behind a slice, a `T` that the iterator holds
+//! itself, and one that an `abstract fn` makes.
+
+import anti.text;
+
+struct Spot
+{
+	x: int = 0,
+}
+
+struct Words
+{
+	s: str,
+	done: bool = false,
+
+	operator fn next(self) -> ?str
+	{
+		if self.done {
+			return none;
+		}
+		self.done = true;
+		return self.s;
+	}
+}
+
+struct Over<T>
+{
+	of: []T,
+	at: int = 0,
+
+	operator fn next(self) -> ?T
+	{
+		if self.at == self.of.len {
+			return none;
+		}
+		self.at += 1;
+		return self.of[self.at - 1];
+	}
+}
+
+struct Once<T>
+{
+	v: T,
+	done: bool = false,
+
+	operator fn next(self) -> ?T
+	{
+		if self.done {
+			return none;
+		}
+		self.done = true;
+		return self.v;
+	}
+}
+
+struct Single<T>
+{
+	v: T,
+
+	operator fn iter(self) -> Once<T>
+	{
+		return Once<T> { v: self.v };
+	}
+}
+
+abstract class Maker<T>
+{
+	abstract fn make(self, p: *Spot) -> T;
+}
+
+struct By<T>
+{
+	from: *Spot,
+	make: *Maker<T>,
+	done: bool = false,
+
+	operator fn next(self) -> ?T
+	{
+		if self.done {
+			return none;
+		}
+		self.done = true;
+		return self.make.make(self.from);
+	}
+}
+
+fn words(s: str) -> Words
+{
+	return Words { s: s };
+}
+
+fn once<T>(v: T) -> Once<T>
+{
+	return Once<T> { v: v };
+}
+
+fn single<T>(v: T) -> Single<T>
+{
+	return Single<T> { v: v };
+}
+
+fn by<T>(p: *Spot, m: *Maker<T>) -> By<T>
+{
+	return By<T> { from: p, make: m };
+}
+
+fn a_word() -> str
+{
+	let b = text.Builder { };
+	for w in words(b.text()) {
+		return w;
+	}
+	return "";
+}
+
+fn of_an_array() -> ?*Spot
+{
+	let x = Spot { };
+	let all = [&x, &x];
+	let walk = Over<*Spot> { of: all[0..2] };
+	for p in walk {
+		return p;
+	}
+	return none;
+}
+
+fn of_itself() -> ?*Spot
+{
+	let x = Spot { };
+	for p in once(&x) {
+		return p;
+	}
+	return none;
+}
+
+fn of_a_collection() -> ?*Spot
+{
+	let x = Spot { };
+	for p in single(&x) {
+		return p;
+	}
+	return none;
+}
+
+fn made(m: *Maker<*Spot>) -> ?*Spot
+{
+	let x = Spot { };
+	for p in by(&x, m) {
+		return p;
+	}
+	return none;
+}
+
+fn main() -> int
+{
+	return 0;
+}

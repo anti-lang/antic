@@ -1,0 +1,89 @@
+//! [M-11] [M-19] A generic iterator gives the `T` that its collection holds.
+//! The element of `m.values()` of a local map is no reference to the map, so it
+//! is pushed, stored and returned.
+
+import anti.io;
+import anti.collection.{List, Map};
+
+class Enemy
+{
+	pub n: int = 0,
+}
+
+class Game
+{
+	pub all: List<*Enemy> = List<*Enemy> { },
+	pub names: List<str> = List<str> { },
+}
+
+struct Walk<T>
+{
+	of: *List<T>,
+	at: int = 0,
+
+	operator fn next(self) -> ?T
+	{
+		if self.at == self.of.len() {
+			return none;
+		}
+		self.at += 1;
+		return self.of[self.at - 1];
+	}
+}
+
+fn walk<T>(l: *List<T>) -> Walk<T>
+{
+	return Walk<T> { of: l };
+}
+
+fn gather(g: *Game)
+{
+	let m = Map<str, *Enemy> { };
+	m.set("one", alloc Enemy { n: 1 });
+	m.set("two", alloc Enemy { n: 2 });
+	for x in m.values() {
+		g.all.push(x);
+	}
+	for k in m.keys() {
+		g.names.push(k);
+	}
+	let named = m.values();
+	for x in named {
+		g.all.push(x);
+	}
+	let l = List<*Enemy> { };
+	l.push(alloc Enemy { n: 3 });
+	for x in walk(&l) {
+		g.all.push(x);
+	}
+}
+
+fn first(a: *Enemy) -> ?*Enemy
+{
+	let m = Map<int, *Enemy> { };
+	m.set(1, alloc Enemy { n: a.n + 1 });
+	for x in m.values() {
+		return x;
+	}
+	return none;
+}
+
+fn main() -> int
+{
+	let g = Game { };
+	gather(&g);
+	for x in g.all {
+		io.println(f"{x.n}");
+	}
+	for s in g.names {
+		io.println(s);
+	}
+	if let x = first(g.all[4]) {
+		io.println(f"{x.n}");
+		delete(x);
+	}
+	delete(g.all[0]);
+	delete(g.all[1]);
+	delete(g.all[4]);
+	return 0;
+}

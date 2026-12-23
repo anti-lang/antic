@@ -2727,6 +2727,83 @@ static void leave_loop(struct escape_walk *w)
     w->looped--;
 }
 
+/* Whether the written result t of a `next` is a type parameter or a tuple of
+   them. */
+static bool gives_params(const struct type *t)
+{
+    size_t i;
+
+    t = under_none(t);
+    if (t == NULL || t->kind != TYPE_TUPLE) {
+        return t != NULL && t->kind == TYPE_PARAM;
+    }
+    for (i = 0; i < t->param_count; i++) {
+        if (t->params[i]->kind != TYPE_PARAM) {
+            return false;
+        }
+    }
+    return true;
+}
+
+/* Whether a turn of the walk it gives an element that is no reference which
+   the value looped over holds itself, and only what lies behind one. DESIGN:
+   `next` of a generic iterator that writes its `T` as its result knows no `T`
+   but the ones it reads. So an element of `m.values()` is no `*Map`, and
+   `g.all.push(x)` passes. A `T` that lies in the iterator behind no pointer may
+   be the reference, `Once<T> { v: &x }`, and so may one that a function
+   makes. The types of the copy would say too little: a `str` out of
+   `words(b.text())` has the type of no part of a builder. */
+static bool gives_what_it_reads(const struct escape_walk *w,
+                                const struct iteration *it,
+                                const struct expr *over)
+{
+    const struct expr *start = it->start;
+    const struct symbol *next =
+        it->step != NULL && it->step->kind == EXPR_CALL ? called(it->step)
+                                                        : NULL;
+    const struct symbol *of = next;
+    const struct type *self;
+
+    if (next == NULL || next->type->param_count == 0 ||
+        !gives_params(written_result(next->type)) ||
+        takes_maker(next->type)) {
+        return false;
+    }
+    /* The value looped over is the collection where `iter` makes the
+       iterator. */
+    if (start != over && start->kind == EXPR_CALL) {
+        of = called(start);
+    }
+    if (of == NULL || of->type->param_count == 0 || takes_maker(of->type)) {
+        return false;
+    }
+    self = under_none(of->type->params[0]);
+    if (is_view(self)) {
+        self = self->element;
+    }
+    return self != NULL &&
+           (boxes_to(w, self, NULL, NULL, false) & BOX_ITSELF) == 0;
+}
+
+/* What the places hold that the references of o itself lead to. A value of
+   the statement holds nothing that o does not hold beside it. */
+static struct origin behind_the_reference(const struct escape_walk *w,
+                                          struct origin o)
+{
+    struct origin out = reaches_of(w, o, true);
+    size_t i;
+
+    for (i = 0; i < o.count; i++) {
+        if ((o.reach[i].boxes & BOX_ITSELF) != 0 && o.reach[i].value == NULL) {
+            struct origin held =
+                part_of_whole(w, &w->locals[o.reach[i].local - 1]);
+            held.lent = 0;
+            out = join(w, out, held);
+        }
+    }
+    return out;
+}
+
 /* The origin of the element of type t that a turn of the loop s gives.
    DESIGN: an element of an array holds what the array holds, one that a hook
    gives by value what the collection holds, by taken_out, and `&e` gives a
@@ -2749,7 +2826,11 @@ static struct origin element_of(const struct escape_walk *w,
         if (is_view(over->type)) {
             o = read_through(w, o, over->type->element, false);
         }
-        return taken_out(w, part_from(w, o, t), t);
+        o = part_from(w, o, t);
+        if (!o.many && gives_what_it_reads(w, &s->as.for_loop.hooks, over)) {
+            o = behind_the_reference(w, o);
+        }
+        return taken_out(w, o, t);
     }
     if (s->as.for_loop.by_pointer) {
         return is_view(over->type) ? value_of(w, over) : place_of(w, over);
