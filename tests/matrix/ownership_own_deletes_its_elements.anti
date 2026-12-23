@@ -1,8 +1,9 @@
 //! `own` on a `str`, a slice, a `List`, a `Map` and a `Set` deletes what the
 //! field holds: each element that is a pointer, a pointer to an interface, a
 //! slice or a `str`, last to first, then the storage. Of a map it deletes the
-//! value and the key. A number stays a number. A field without `own` deletes no
-//! element, and the text that a `str` starts with takes no `delete`. [M-8]
+//! value and then the key. A number stays a number. A field without `own`
+//! deletes no element, and the text that a `str` starts with takes no `delete`.
+//! [M-8]
 // done: M-8 dev_release
 // done: M-8 generic
 
@@ -80,6 +81,9 @@ class Tables
 	pub own names: Set<str>,
 	pub own numbers: Set<int>,
 	pub own nothing: Map<str, *Key>,
+	pub own texts: Map<int, str>,
+	pub own named: Map<int, *Named>,
+	pub own by_key: Map<*Key, *Key>,
 }
 
 class Borrowed
@@ -144,6 +148,10 @@ fn tables()
 	t.names.add(heap(0x67));
 	t.names.add(heap(0x68));
 	t.numbers.add(1);
+	t.texts.set(1, heap(0x69));
+	t.texts.set(2, "");
+	t.named.set(1, key(37));
+	t.by_key.set(key(38), key(39));
 }
 
 fn borrowed()

@@ -1,9 +1,9 @@
 //! The teardown of a class of three levels. Each level runs its `destruct`,
-//! deletes its `own` fields, tears down its inline class fields in reverse
-//! order of declaration, and then runs the teardown of its base. So the
-//! `destruct` of a base runs after the fields of the class below it. The order
-//! is the same for a block's end, for `delete` through a pointer to the base,
-//! and for an inline field and an element of a slice. [M-7]
+//! deletes its `own` fields, the last one first, tears down its inline class
+//! fields in reverse order of declaration, and then runs the teardown of its
+//! base. So the `destruct` of a base runs after the fields of the class below
+//! it. The order is the same for a block's end, for `delete` through a pointer
+//! to the base, and for an inline field and an element of a slice. [M-7]
 
 import anti.c;
 
@@ -40,6 +40,7 @@ class Ord inherits Base
 {
 	pub fourth: Dot = Dot { n: 4 },
 	pub own ninth: ?*Dot = none,
+	pub own tenth: ?*Dot = none,
 	pub fifth: Dot = Dot { n: 5 },
 
 	fn destruct(self)
@@ -63,6 +64,7 @@ fn fill(o: *Ord)
 	o.held = alloc Dot { n: 7 };
 	o.kept = alloc Dot { n: 8 };
 	o.ninth = alloc Dot { n: 9 };
+	o.tenth = alloc Dot { n: 10 };
 }
 
 fn block()
