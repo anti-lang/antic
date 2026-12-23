@@ -149,7 +149,8 @@
 # file that the run does not write, as `E-12` does, and the specification
 # gives no output to compare. Every other program prints its result, by
 # answer 1 of the fifth set of 2026-12-02 in docs/v2-decisions.md.
-# A program of the overview and the guide runs in every case, as above.
+# A program of the overview and the guide runs in every case but the mark
+# `anti built`, as above.
 #
 # DESIGN: what --keep-llvm keeps, read from driver_compile_llvm of
 # src/antic/driver.c and llvm_run of src/antic/llvm_run.c. It keeps
