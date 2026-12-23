@@ -20,7 +20,7 @@ Java starts a `Thread` with any `Runnable`, and C++ and C start one with any fun
 
 ### The feature
 
-`worker` stands directly before `fn` at module level, after `pub` or `export`. A worker takes no type parameters and cannot fail. The body of a worker names no module variable. A function that the worker calls may, and the checker makes no claim about that race, by `K-9`.
+`worker` stands directly before `fn` at module level, after `pub` or `export`. A worker takes no type parameters and cannot fail. The body of a worker names no module variable. A function that the worker calls may, and the checker makes no claim about that race.
 
 Each parameter and the result are of a type that may be sent:
 
