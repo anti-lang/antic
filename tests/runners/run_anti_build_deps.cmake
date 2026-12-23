@@ -10,7 +10,7 @@
 #
 # It covers the two shapes of `[dependencies]` in docs/tooling.md, the
 # library files a library project writes, the repository layout and the
-# lock file that names a version and its digest. [TOOL-2]
+# lock file that names a version and its digest. [TOOL-2] [TOOL-3]
 
 # The file:// URL of a directory: file:///tmp/repo, and file:///C:/repo
 # for a Windows path, whose drive follows the third slash.

@@ -97,8 +97,15 @@ if(NOT status EQUAL 9 OR NOT text MATCHES "one")
     message(FATAL_ERROR "anti run ended with ${status} and wrote ${text}")
 endif()
 
-# Release mode compiles the whole program in one call.
+# Release mode compiles the whole program in one call, which gives one
+# object and none per module. [TOOL-3]
 build("the release build" build --release)
+set(program_object "${project}/build/${HOST}/release/app${exe}${OBJECT}")
+if(NOT EXISTS "${program_object}" OR
+   EXISTS "${project}/build/${HOST}/release/obj")
+    message(FATAL_ERROR "the release build wrote no ${program_object}, or an "
+                        "object per module")
+endif()
 set(release "${project}/dist/${HOST}/release/app${exe}")
 program_expect("the release program" COMMAND "${release}" STATUS 9
                OUT "one\n")
@@ -337,15 +344,11 @@ endif()
 # A release build links through full LTO, so its object is bitcode, and
 # --lto none links the program and the runtime as objects. Bitcode starts
 # with `BC` 0xC0DE, or on Darwin with the magic of its wrapper.
-set(release_object "${project}/build/${HOST}/release/app${exe}.o")
-if(HOST MATCHES "^windows-")
-    set(release_object "${project}/build/${HOST}/release/app${exe}.obj")
-endif()
 foreach(mode full none)
     build("the release build of --lto ${mode}" build --release --lto ${mode})
     program_expect("the program of --lto ${mode}" COMMAND "${release}"
                    STATUS 9 OUT "one\n")
-    file(READ "${release_object}" magic LIMIT 4 HEX)
+    file(READ "${program_object}" magic LIMIT 4 HEX)
     if(mode STREQUAL "full" AND NOT magic MATCHES "^(4243c0de|dec0170b)$")
         message(FATAL_ERROR "the object of --lto full starts with ${magic}")
     elseif(mode STREQUAL "none" AND magic MATCHES "^(4243c0de|dec0170b)$")

@@ -501,7 +501,7 @@ anti_message(library_digest
           ../repo/com.example.units/1.2.0/com.example.units.antl "A library file that changed after its index was written.\n"
     ARGS build ${tools}
     ERR "anti: com.example.units of com.example.units 1.2.0 has the digest ${changed_digest} and the index names ${units_digest}")
-# `anti run` takes --offline as well. [TOOL-4]
+# `anti build` takes --offline, and `anti run` as well. [TOOL-3] [TOOL-4]
 anti_message(run_offline_no_index
     FILES anti.toml "${consumer_manifest}" ${app_source} "${app_text}"
     ARGS run --offline ${tools}

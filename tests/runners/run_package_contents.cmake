@@ -1,8 +1,8 @@
 # The package of this host holds what a package holds: antic and anti
 # with the LLVM tools of the host in bin/, the sysroots of every target,
 # every licence and every header of the runtime tree, and a runtime with
-# its bitcode of full LTO for every target and level. It holds no tools/,
-# no stubs of Apple's SDK. [TOOL-14]
+# its bitcode of full LTO for every target and level. It holds no tools/
+# and no stubs of Apple's SDK. [TOOL-14]
 #
 #   cmake -DROOT=<repository> -DHOST=<host> -DRUNTIME=<dir>
 #         -DPACKAGE=<dir of package_pack> -DWORK=<dir>
@@ -108,12 +108,11 @@ foreach(library IN LISTS libraries)
         message(FATAL_ERROR "${package_archive} lacks anti/std/${library}")
     endif()
 endforeach()
-# Every file of lib/ of the runtime tree goes in but the bitcode of
-# ThinLTO: the runtime of every target and level and the native libraries.
+# Every file of lib/ of the runtime tree goes in: the runtime of every
+# target and level and the native libraries.
 include("${ROOT}/tools/cpu-levels.cmake")
 antic_read_cpu_levels("${ROOT}/tools/cpu-levels")
 file(GLOB_RECURSE binaries RELATIVE "${RUNTIME}/lib" "${RUNTIME}/lib/*")
-list(FILTER binaries EXCLUDE REGEX "/bitcode/thin/")
 foreach(target IN LISTS ANTIC_TARGETS)
     string(REGEX REPLACE "^.*-" "" arch "${target}")
     set(form "lib;.a")

@@ -27,7 +27,7 @@
 # names the same packages in its own notice.
 #
 # notice: `anti license --project --notice` writes the same content as
-# dist/<target>/<mode>/NOTICE.txt, which is the file `anti build` writes.
+# dist/<target>/<mode>/NOTICE.txt, which is the file `anti build` writes. [TOOL-3]
 # The file names every package of the lock, also one that no module
 # imports, and it comes from the project and not from a binary: a static
 # library, which carries no notice, gets one.
