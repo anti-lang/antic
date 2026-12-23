@@ -1,0 +1,17 @@
+//! A program over two library files, the second of which names the private base
+//! of the classes of the first.
+
+import anti.c;
+import com.example.box;
+import com.example.tools;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
+
+fn main() -> int
+{
+	let b = box.Box { };
+	let h = box.Heavy { };
+	printf("total %d\n".ptr, box.total(&b, 1 as i16) as c.int);
+	printf("heavy %d\n".ptr, (tools.power_of(&h) + h.weight) as c.int);
+	return 0;
+}

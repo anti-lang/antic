@@ -108,6 +108,13 @@ static struct type *foreign_struct(struct reader *r, const struct name *module,
             return it->symbol->type;
         }
     }
+    /* A public item of that module may name a private type, as the base
+       of a class or the type of a parameter. */
+    for (i = 0; i < lib->declared_count; i++) {
+        if (types_same_name(&lib->declared[i]->name, name)) {
+            return lib->declared[i];
+        }
+    }
     antl_fail(r, "needs struct `%.*s.%.*s`", (int)module->length, module->text,
               (int)name->length, name->text);
     return NULL;
@@ -1172,6 +1179,22 @@ static void read_struct_defaults(struct reader *r, const struct field_refs *s)
     }
 }
 
+/* Keep the types the file declares, apart from the copies of generics, for
+   the files that name one. */
+static void keep_declared(struct reader *r, const struct field_refs *structs,
+                          uint32_t count)
+{
+    struct interface *iface = r->iface;
+    uint32_t i;
+
+    iface->declared = antl_allocate(r, count, sizeof *iface->declared);
+    for (i = 0; i < count; i++) {
+        if (structs[i].s->generic == NULL) {
+            iface->declared[iface->declared_count++] = structs[i].s;
+        }
+    }
+}
+
 void antl_read_types(struct reader *r)
 {
     uint32_t count = antl_get_count(r, 1);
@@ -1218,6 +1241,7 @@ void antl_read_types(struct reader *r)
         read_struct_defaults(r, &structs[i]);
     }
     if (!r->failed) {
+        keep_declared(r, structs, struct_count);
         check_nesting(r, count);
     }
     free(structs);

@@ -1,0 +1,21 @@
+//! Holds the classes of `com.example.tools`, so its library file names their
+//! private base and lays its tables out against it.
+
+import com.example.tools;
+
+pub class Box
+{
+	pub hammer: tools.Hammer = tools.Hammer { },
+	pub glue: tools.Fixed<i32> = tools.Fixed<i32> { part: 1 },
+}
+
+pub class Heavy inherits tools.Hammer
+{
+	pub weight: int = 9,
+}
+
+pub fn total<T>(b: *Box, extra: T) -> int
+{
+	return tools.power_of(&b.hammer) + tools.power_of(&b.glue) + size_of(T)
+		+tools.number(tools.labelled(100));
+}

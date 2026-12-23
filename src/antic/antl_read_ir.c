@@ -1468,7 +1468,8 @@ static bool has_table(const struct type *t)
    copy of a generic
    class names the generic, which the section of the generics of lib
    declares when it is private, as foreign_struct of antl_read.c finds
-   it. */
+   it. A private class may be the base of a public one, and the types the
+   file declares hold it. */
 static const struct type *library_class(const struct interface *lib,
                                         const char *class_name)
 {
@@ -1487,6 +1488,12 @@ static const struct type *library_class(const struct interface *lib,
             has_table(it->symbol->type) &&
             antl_name_equals(&it->name, class_name)) {
             return it->symbol->type;
+        }
+    }
+    for (i = 0; i < lib->declared_count; i++) {
+        if (has_table(lib->declared[i]) &&
+            antl_name_equals(&lib->declared[i]->name, class_name)) {
+            return lib->declared[i];
         }
     }
     return NULL;

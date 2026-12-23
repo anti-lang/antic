@@ -169,6 +169,12 @@ struct interface {
        module that uses one makes its copies from these. */
     struct item **generics;
     size_t generic_count;
+    /* Every struct, class, interface and enum of the module that its
+       library file declares, private ones among them. An importer reaches
+       a private one through a public item, as the base of a class or the
+       type of a parameter. */
+    struct type **declared;
+    size_t declared_count;
     const char **frameworks;        /* of its `link framework` lines */
     size_t framework_count;
     const char **linux_libraries;   /* of its `link linux` lines */

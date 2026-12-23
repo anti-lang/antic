@@ -1,0 +1,48 @@
+//! Public items that name private ones: a class and a generic class below a
+//! private abstract class, and a function that takes a pointer to it.
+
+/// What `power_of` takes.
+abstract class Tool
+{
+	abstract fn power(self) -> int;
+}
+
+/// What `Crate` holds behind its public functions.
+struct Label
+{
+	n: int,
+}
+
+pub class Hammer inherits Tool
+{
+	concrete fn power(self) -> int
+	{
+		return 5;
+	}
+}
+
+pub class Fixed<T> inherits Tool
+{
+	pub part: T,
+
+	concrete fn power(self) -> int
+	{
+		return size_of(T);
+	}
+}
+
+pub fn power_of(t: *Tool) -> int
+{
+	return t.power();
+}
+
+/// A label, whose type an importer reads and never names.
+pub fn labelled(n: int) -> Label
+{
+	return Label { n: n };
+}
+
+pub fn number(l: Label) -> int
+{
+	return l.n;
+}

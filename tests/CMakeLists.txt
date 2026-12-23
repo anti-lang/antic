@@ -3568,6 +3568,15 @@ antic_modules_test(generic_chain
 # that the library declares after it.
 antic_modules_test(later_class_default
     ROOT "${CMAKE_CURRENT_SOURCE_DIR}/modules/later_class_default"
+# T1300: a private class below which a library file has a public class and a
+# public generic one. The second library file holds both, and its reader finds
+# the private base among the types the first file declares.
+antic_modules_test(private_base
+    ROOT "${CMAKE_CURRENT_SOURCE_DIR}/modules/private_base"
+    LIBRARIES tools box
+    PROGRAM client
+    WORK "${CMAKE_CURRENT_BINARY_DIR}/private-base-modules")
+
     LIBRARIES later
     PROGRAM client
     WORK "${CMAKE_CURRENT_BINARY_DIR}/later-class-default-modules")
