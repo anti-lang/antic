@@ -1662,6 +1662,9 @@ antic_check_test(narrow_char "out of range"
 antic_check_test(narrow_surrogate "out of range"
     "narrow_surrogate\\.anti:[0-9]+: value out of range for char: value 55296"
     ON)
+antic_check_test(narrow_float "out of range"
+    "narrow_float\\.anti:[0-9]+: value out of range for i32"
+    ON)
 antic_check_test(narrow_enum "not declared by"
     "narrow_enum\\.anti:[0-9]+: value not declared by Kind: value 7"
     ON)
@@ -2283,7 +2286,8 @@ set_tests_properties(thread_checks PROPERTIES
 # the dev object of anti.lang. Release mode inlines small functions, as
 # the entry on inlined frames in docs/decisions.md says, so a release case
 # takes NAME.release.pattern where its trace names other frames than the
-# one of dev mode.
+# one of dev mode. The cases of origin hold the backtraces of the two modes
+# and `--anti.backtrace`. [B-8]
 set(TRACE "${CMAKE_CURRENT_SOURCE_DIR}/trace")
 foreach(case
         "stack|stack_trace|||stack_trace.release.pattern||0"
@@ -4261,7 +4265,7 @@ foreach(case IN LISTS antic_option_cases)
             -P "${ANTIC_RUNNERS}/run_antic_options.cmake")
 endforeach()
 # --cpu beside --target, for each target: its three levels, its default
-# and the three levels of the other architecture, which it refuses.
+# and the three levels of the other architecture, which it refuses. [B-11]
 foreach(target IN LISTS ANTIC_TARGETS)
     add_test(NAME antic_option_target_cpu_${target}
         COMMAND "${CMAKE_COMMAND}"
@@ -4838,7 +4842,7 @@ add_test(NAME llvm_inline_lines
 # The test of the step tables of docs/work-order-llvm-optimization.md: a
 # release build calls the function of an object of a known class
 # directly after opt, across a call of a function of C that takes the
-# object. Every host builds for every target, so each spelling of the name
+# object. [B-10] Every host builds for every target, so each spelling of the name
 # is read on every host. The Windows VM found the COFF one missing.
 foreach(target IN LISTS ANTIC_TARGETS)
     add_test(NAME direct_calls_${target}
@@ -4983,7 +4987,7 @@ endforeach()
 # runs a macos-x86_64 program on a macos-arm64 host and has no AVX2, so a
 # program of the default level x86-64-v3 refuses there with the message of
 # the section. Every other host runs the check in the unit tests, where
-# ANTI_DEV_CPU stands a level in for the processor.
+# ANTI_DEV_CPU stands a level in for the processor. [B-11]
 if(ANTIC_HOST_TARGET STREQUAL "macos-arm64")
     add_test(NAME cpu_check_refuses
         COMMAND "${CMAKE_COMMAND}"
@@ -5145,7 +5149,7 @@ set_tests_properties(windows_addresses PROPERTIES
     SKIP_REGULAR_EXPRESSION "SKIP: ")
 
 # A release build links the runtime as bitcode through full LTO unless it
-# is told otherwise or cannot.
+# is told otherwise or cannot. [B-10]
 add_test(NAME lto_default
     COMMAND "${CMAKE_COMMAND}"
         ${ANTIC_AND_RUNTIME}
@@ -5172,6 +5176,11 @@ foreach(case "dev|--dev" "assembly|-S" "library|-c" "lib|--lib|static"
                 -o "${CMAKE_CURRENT_BINARY_DIR}/lto_refused_${what}"
                 "${CMAKE_CURRENT_SOURCE_DIR}/programs/return42.anti")
 endforeach()
+add_expect_test(lto_default_no_bitcode STATUS 2
+    PATTERN "^antic: a release build links the runtime as bitcode, .*/lib/${ANTIC_HOST_TARGET}/[^/]+/bitcode/full/[^/]+, which is missing"
+    COMMAND $<TARGET_FILE:antic> --runtime "${CMAKE_CURRENT_BINARY_DIR}"
+            -o "${CMAKE_CURRENT_BINARY_DIR}/lto_default_no_bitcode"
+            "${CMAKE_CURRENT_SOURCE_DIR}/programs/return42.anti")
 add_expect_test(lto_no_bitcode STATUS 2
     PATTERN "^antic: --lto full needs .*/lib/${ANTIC_HOST_TARGET}/[^/]+/bitcode/full/[^/]+, the runtime as bitcode"
     COMMAND $<TARGET_FILE:antic> --runtime "${CMAKE_CURRENT_BINARY_DIR}"

@@ -103,7 +103,7 @@ static bool holds(const struct link_command *c, const char *argument)
    it is no debug information. /PDBALTPATH:%_PDB% keeps the path of the machine
    that linked it out of that record, and /pdbsourcepath:. keeps the
    directory of the link out of the file names of the PDB. link.exe knows
-   no /pdbsourcepath and never gets it. */
+   no /pdbsourcepath and never gets it. [B-6] */
 static void strips_debug(void)
 {
     static const enum target targets[] = {

@@ -1821,3 +1821,8 @@ anti_message(link_framework_for_another_target STATUS 0
     FILES anti.toml "${manifest_package}" ${app_source} "import com.example.cf;\n\nlink framework \"Cocoa\";\n\nfn main() -> int\n{\n\treturn cf.one();\n}\n"
           src/com/example/cf.anti "//! A library.\n\nlink framework \"CoreFoundation\";\n\npub fn one() -> int\n{\n\treturn 1;\n}\n"
     ARGS build --target linux-x86_64 ${tools})
+# [B-3]: `anti build --release` and `anti run --release` hold no check, so
+# the sum wraps and the program ends with 0.
+anti_message(run_release_holds_no_check STATUS 0
+    FILES anti.toml "${manifest_package}" ${app_source} "fn main(args: []str) -> int\n{\n\tlet top: int = 9223372036854775806 + args.len;\n\tif top + 1 < top {\n\t\treturn 0;\n\t}\n\treturn 1;\n}\n"
+    ARGS run --release ${tools})

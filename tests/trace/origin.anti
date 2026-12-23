@@ -2,7 +2,7 @@
 //! the error has none yet, and captures the frames there when backtraces are
 //! on. The first `fail` wins, so an error that `try` forwards or a handler
 //! fails again keeps its origin. `e.text()` names the position, then the cause
-//! chain, then the trace.
+//! chain, then the trace. [B-8]
 
 import anti.c;
 import anti.lang;

@@ -4,7 +4,7 @@
 //! out of the range of the integer type saturates, with 0 for NaN. Each operand
 //! comes from the counter of a loop that runs once, so antic's optimizer folds
 //! none of them. It returns the number of results that differ from the defined
-//! ones, and exits with 0.
+//! ones, and exits with 0. [B-3]
 
 fn main() -> int
 {

@@ -105,7 +105,7 @@ program_expect("the release program" COMMAND "${release}" STATUS 9
 
 # A release binary carries no symbol data, so the build writes the
 # archive that names it: the same link with the debug sections kept and
-# the map of the program, which carries the build id of the binary.
+# the map of the program, which carries the build id of the binary. [B-6]
 set(archive "${project}/dist/${HOST}/release/app-symbols.zip")
 if(NOT EXISTS "${archive}")
     message(FATAL_ERROR "the release build wrote no ${archive}")

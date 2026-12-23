@@ -1,0 +1,11 @@
+//! T1086: a dev build stops the conversion of a float that no `i32` holds. A
+//! release build gives the largest one.
+
+fn main(args: []str) -> int
+{
+	let far: f64 = 3.0e9 * args.len as f64;
+	if far as i32 == 2147483647 {
+		return 7;
+	}
+	return 1;
+}

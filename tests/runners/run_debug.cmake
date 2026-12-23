@@ -12,7 +12,7 @@
 # test names the line of every breakpoint. Both build in dev mode, which
 # inlines nothing, so every function is a frame of its own. Release mode
 # of the LLVM back end inlines step and folds the program to its result,
-# as the entry on inlined frames in docs/decisions.md says.
+# as the entry on inlined frames in docs/decisions.md says. [B-6]
 
 cmake_minimum_required(VERSION 3.21)
 
