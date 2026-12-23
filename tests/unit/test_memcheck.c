@@ -59,6 +59,29 @@ static void lacks(const struct text *text, const char *line)
     }
 }
 
+/* An atomic operation is a call of the runtime, whose C carries no check,
+   and one of a variable in the frame needs none. */
+static void atomics(void)
+{
+    static const char source[] =
+        "extern fn anti_rt_atomic_load(address: ?*byte, width: int) -> int;\n"
+        "extern fn anti_rt_atomic_add(address: ?*byte, width: int, v: int)"
+        " -> int;\n"
+        "fn f(p: *byte) -> int { return anti_rt_atomic_load(p, 4); }\n"
+        "fn g(p: *byte) -> int { return anti_rt_atomic_add(p, 8, 1); }\n"
+        "fn h() -> int {\n"
+        "    let n = 1;\n"
+        "    return anti_rt_atomic_load(&n as *byte, 8);\n"
+        "}\n";
+    struct text out = {0};
+
+    checked_ir(source, TARGET_MACOS_ARM64, false, &out);
+    holds(&out, "call void @__asan_loadN(%0, 4)");
+    holds(&out, "call void @__asan_storeN(%0, 8)");
+    lacks(&out, "@__asan_loadN(%0, 8)");
+    text_free(&out);
+}
+
 void test_memcheck(void)
 {
     static const char source[] = "fn f(p: *int) -> int {\n"
@@ -116,4 +139,5 @@ void test_memcheck(void)
     lacks(&out, MEMCHECK_KEPT);
     lacks(&out, MEMCHECK_FOUND);
     text_free(&out);
+    atomics();
 }

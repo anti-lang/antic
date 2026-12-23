@@ -131,16 +131,16 @@ static void runtime_object(struct text *out, const char *runtime,
                  target_info(t)->object_suffix);
 }
 
-/* The library of the writer of JSON with the checks of --memory-checks, which
-   stands beside the runtime library. */
-static void runtime_json_checks(struct text *out, const char *runtime,
+/* The library of the files of the runtime with the checks of
+   --memory-checks, which stands beside the runtime library. */
+static void runtime_checks(struct text *out, const char *runtime,
                                 enum target t, enum cpu_level cpu, bool glibc)
 {
     text_appendf(out, "%s/%s/", runtime, RUNTIME_LIB_DIR);
     link_target_dir(out, t, glibc);
     text_appendf(out, target_info(t)->format == FORMAT_COFF ? "/%s/%s.lib"
                                                             : "/%s/lib%s.a",
-                 cpu_name(cpu), RUNTIME_JSON_CHECKS);
+                 cpu_name(cpu), RUNTIME_CHECKS);
 }
 
 void link_runtime_library(struct text *out, const char *runtime, enum target t,
@@ -886,8 +886,8 @@ static void windows(struct link_command *c, enum target t,
 }
 
 /* The objects and the libraries of the program, which stand before the
-   runtime library. The checked object of the runtime and the checked library
-   of the writer of JSON come last under --memory-checks, so the library gives
+   runtime library. The checked object of the runtime and the library of its
+   other checked files come last under --memory-checks, so the library gives
    none of their symbols. Linux takes them from the glibc mode, which holds
    AddressSanitizer. */
 static void add_inputs(struct link_command *c, enum target t,
@@ -906,7 +906,7 @@ static void add_inputs(struct link_command *c, enum target t,
                        RUNTIME_OBJECT_CHECKS);
         add(c, text_cstr(checked));
         checked = next(c);
-        runtime_json_checks(checked, in->runtime, t, in->cpu,
+        runtime_checks(checked, in->runtime, t, in->cpu,
                             target_info(t)->os == OS_LINUX);
         add(c, text_cstr(checked));
     }
@@ -1237,7 +1237,7 @@ void link_line(struct text *out, enum target t, const char *library,
     if (memory_checks) {
         runtime_object(out, runtime, t, cpu, glibc, RUNTIME_OBJECT_CHECKS);
         text_append(out, " ");
-        runtime_json_checks(out, runtime, t, cpu, glibc);
+        runtime_checks(out, runtime, t, cpu, glibc);
         text_append(out, " ");
     }
     runtime_library(out, runtime, t, cpu, glibc, LTO_NONE);

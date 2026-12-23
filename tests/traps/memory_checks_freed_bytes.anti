@@ -1,0 +1,14 @@
+//! `--memory-checks` finds a deleted slice that `text.from_bytes` reads as
+//! UTF-8. [B-7]
+
+import anti.io;
+import anti.text;
+
+fn main() -> int
+{
+	let b = alloc [8]byte;
+	delete(b);
+	let s = text.from_bytes(b) catch e { yield ""; };
+	io.println(f"{s.len}");
+	return 0;
+}

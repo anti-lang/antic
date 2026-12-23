@@ -1,0 +1,13 @@
+//! `--memory-checks` finds a deleted `str` whose 8 bytes `hash` reads as one
+//! word. [B-7]
+
+import anti.io;
+import anti.text;
+
+fn main() -> int
+{
+	let s = text.copy("1.5 text");
+	delete(s);
+	io.println(f"{s.hash()}");
+	return 0;
+}

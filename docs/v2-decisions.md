@@ -832,12 +832,13 @@ each, until Eddie reviews them.
   called only to end the program. `anti_rt_init` is the start of a shared library, as
   the start of a program before `main` is. Reason: the reader sees the operator, the
   `alloc` or the `fail` that does the work.
-- `[provisional]` `B-7`: a program of the memory checks links `src/rt/object.c` and
-  `src/rt/json_write.c` a second time, compiled with the checks, before the runtime
-  library. The second stands in a library of its own, which the linker opens for a
-  program that writes JSON. Every other program links the bytes it linked before.
-  Reason: the runtime reads the table and the fields of the objects it is handed. A
-  check in the library would cost every program a call.
+- `[provisional]` `B-7`: a program of the memory checks links seven files of `src/rt/` a
+  second time, compiled with the checks, before the runtime library. These are
+  `object.c`, `json_write.c`, `json.c`, `json_read.c`, `hash.c`, `text.c` and
+  `utf.c`. All but the first stand in a library of their own, which the linker opens
+  for a program that needs them. Every other program links the bytes it linked before.
+  Reason: these files read the objects and the text they are handed in loops of their
+  own. A check in the runtime library would cost every program a call.
 - `[provisional]` `B-7`, `M-10`: under the memory checks each `free` of the program first
   asks AddressSanitizer whose address it gets. An address outside the heap, as that of a
   literal or a module variable, is reported as a bad free with the frames of the

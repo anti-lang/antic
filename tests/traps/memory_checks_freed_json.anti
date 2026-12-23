@@ -1,0 +1,16 @@
+//! `--memory-checks` finds a deleted `str` that `json.read` reads. [B-7]
+
+import anti.io;
+import anti.json;
+import anti.mem;
+import anti.text;
+
+fn main() -> int
+{
+	let a = mem.Arena { };
+	let s = text.copy("15");
+	delete(s);
+	let v = json.read<int>(s, &a) catch e { return 3; };
+	io.println(f"{*v}");
+	return 0;
+}

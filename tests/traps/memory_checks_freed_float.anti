@@ -1,0 +1,13 @@
+//! `--memory-checks` finds a deleted `str` that `text.parse_float` reads. [B-7]
+
+import anti.io;
+import anti.text;
+
+fn main() -> int
+{
+	let s = text.copy("1.5");
+	delete(s);
+	let x = text.parse_float(s) catch e { yield 0.0; };
+	io.println(f"{x}");
+	return 0;
+}

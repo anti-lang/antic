@@ -1,0 +1,12 @@
+//! `--memory-checks` finds a deleted `Atomic` that `load` reads. [B-7]
+
+import anti.io;
+import anti.thread;
+
+fn main() -> int
+{
+	let a = alloc thread.Atomic<int> { };
+	delete(a);
+	io.println(f"{a.load()}");
+	return 0;
+}

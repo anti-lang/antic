@@ -171,21 +171,56 @@ static struct ir_inst *check_call(struct checker *c, uint32_t function,
     return inst;
 }
 
-/* Append the check of size bytes at address before an access on line. An
-   address in the frame or of a global needs none. */
-static void check(struct checker *c, bool store, struct ir_operand address,
-                  uint64_t size, uint32_t line)
+/* Append the check of size bytes, an i64, at address before an access on
+   line. An address in the frame or of a global needs none. */
+static void check_bytes(struct checker *c, bool store,
+                        struct ir_operand address, struct ir_operand size,
+                        uint32_t line)
 {
     struct ir_inst *inst;
 
-    if (size == 0 || address.kind == IR_GLOBAL ||
+    if (address.kind == IR_GLOBAL ||
         (address.kind == IR_TEMP && c->frame[address.as.temp])) {
         return;
     }
     inst = check_call(c, store ? c->m->memcheck_store : c->m->memcheck_load, 2,
                       line);
     inst->args[0] = address;
-    inst->args[1] = ir_int_op(IR_I64, size);
+    inst->args[1] = size;
+}
+
+static void check(struct checker *c, bool store, struct ir_operand address,
+                  uint64_t size, uint32_t line)
+{
+    if (size > 0) {
+        check_bytes(c, store, address, ir_int_op(IR_I64, size), line);
+    }
+}
+
+/* DESIGN: an atomic operation is a call of the runtime with the address and
+   the width first, which the back end writes as an instruction, see
+   atomic_call of llvm_emit_call.c. Neither that nor the C of the runtime
+   carries a check, so it stands before the call. T1068 of
+   docs/audit/tests-findings.md. */
+static void check_atomic(struct checker *c, const struct ir_inst *inst)
+{
+    static const enum rt_function operations[] = {
+        RT_FN_ATOMIC_LOAD, RT_FN_ATOMIC_STORE, RT_FN_ATOMIC_SWAP,
+        RT_FN_ATOMIC_ADD, RT_FN_ATOMIC_SUB, RT_FN_ATOMIC_COMPARE_SWAP};
+    const struct ir_function *callee =
+        inst->a.kind == IR_FUNC ? c->m->functions[inst->a.as.index] : NULL;
+    size_t i;
+
+    if (callee == NULL || !callee->is_extern || callee->module != NULL ||
+        inst->arg_count < 2) {
+        return;
+    }
+    for (i = 0; i < sizeof operations / sizeof operations[0]; i++) {
+        if (strcmp(callee->name, rt_name(operations[i])) == 0) {
+            check_bytes(c, operations[i] != RT_FN_ATOMIC_LOAD, inst->args[0],
+                        inst->args[1], inst->line);
+        }
+    }
 }
 
 /* Whether inst frees memory by its address: a call of the `free` of C or of
@@ -220,8 +255,8 @@ static uint64_t bit_unit_end(struct checker *c, const struct ir_inst *inst)
            layout_size(c->layouts, ir_scalar(where->unit_type));
 }
 
-/* The checks of inst, a load or a store, of a bitfield as well, a copy or a
-   call of `free`. */
+/* The checks of inst, a load or a store, of a bitfield as well, a copy, an
+   atomic operation or a call of `free`. */
 static void check_inst(struct checker *c, const struct ir_inst *inst)
 {
     uint32_t line = inst->line;
@@ -252,6 +287,7 @@ static void check_inst(struct checker *c, const struct ir_inst *inst)
             asks->type = IR_PTR;
             asks->args[0] = inst->args[0];
         }
+        check_atomic(c, inst);
         break;
     default:
         break;

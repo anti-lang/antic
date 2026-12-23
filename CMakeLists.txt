@@ -499,9 +499,10 @@ function(antic_cross_runtime_at target triple level root)
             ${libm_objects} ${coverage_members}
         DEPENDS ${objects} ${libm_objects} ${coverage_members}
         VERBATIM)
-    # DESIGN: src/rt/object.c and src/rt/json_write.c follow the pointers a
-    # program hands them, to the table of an object and into its fields, and
-    # the runtime carries no check of AddressSanitizer. A program of
+    # DESIGN: these files of src/rt/ read memory of the program byte by byte or
+    # follow the pointers it hands them, and the runtime carries no check of
+    # AddressSanitizer: object.c, json_write.c, json.c, json_read.c, hash.c,
+    # text.c and utf.c. A program of
     # --memory-checks therefore links a second object of each file, which
     # clang instruments, before the library. The library then gives none of
     # their symbols, and a read of a freed object is reported, T475 of
@@ -511,23 +512,29 @@ function(antic_cross_runtime_at target triple level root)
     # their own frames, and need no constructor. The frame pointer stays for
     # the walk of a report. The targets are those that carry the runtime of
     # AddressSanitizer, below.
-    # DESIGN: the object of json_write.c is the one member of a library, which
-    # the linker opens where the program writes JSON. It reads
+    # DESIGN: every file but object.c is a member of a library, which the
+    # linker opens for a program that needs it. json_write.c reads
     # `anti_rt_shapes`, and antic writes that symbol for a program of JSON
-    # alone, so as an object it left every other program without a link.
+    # alone, so as an object it left every other program without a link. A new
+    # file that reads memory of the program in a loop of its own goes into
+    # the list, T1068 of docs/audit/tests-findings.md. The other files hand it
+    # to functions of C, which the runtime of AddressSanitizer checks.
     set(checked "")
     if(target MATCHES "^(macos-.*|linux-.*-glibc|windows-x86_64)$")
-        set(json_checked "${work}/json_checks.o")
         set(checked "${out}/anti_rt_object_checks.o")
-        set(json_library "${out}/libanti_rt_json_checks.a")
+        set(checked_library "${out}/libanti_rt_checks.a")
         if(target MATCHES "^windows")
             set(checked "${out}/anti_rt_object_checks.obj")
-            set(json_library "${out}/anti_rt_json_checks.lib")
+            set(checked_library "${out}/anti_rt_checks.lib")
         endif()
-        foreach(pair "object|${checked}" "json_write|${json_checked}")
-            string(REPLACE "|" ";" pair "${pair}")
-            list(GET pair 0 source)
-            list(GET pair 1 object)
+        set(members "")
+        foreach(source object json_write json json_read hash text utf)
+            set(object "${work}/${source}_checks.o")
+            if(source STREQUAL "object")
+                set(object "${checked}")
+            else()
+                list(APPEND members "${object}")
+            endif()
             set(command "${CMAKE_C_COMPILER}" --target=${triple} -std=c11 -O2
                 ${ANTIC_C_WARNINGS} ${sections} ${align}
                 "${march}" "-DANTI_CPU_LEVEL_ID=${ANTIC_CPU_ID_${level}}"
@@ -548,12 +555,12 @@ function(antic_cross_runtime_at target triple level root)
                 DEPFILE "${work}/${source}_checks.d"
                 VERBATIM)
         endforeach()
-        add_custom_command(OUTPUT "${json_library}"
-            COMMAND "${CMAKE_COMMAND}" -E rm -f "${json_library}"
-            COMMAND "${ANTIC_LLVM_AR}" rcs "${json_library}" "${json_checked}"
-            DEPENDS "${json_checked}"
+        add_custom_command(OUTPUT "${checked_library}"
+            COMMAND "${CMAKE_COMMAND}" -E rm -f "${checked_library}"
+            COMMAND "${ANTIC_LLVM_AR}" rcs "${checked_library}" ${members}
+            DEPENDS ${members}
             VERBATIM)
-        list(APPEND checked "${json_library}")
+        list(APPEND checked "${checked_library}")
     endif()
     # The same sources as bitcode, once per mode of --lto, with the flags
     # of the objects above. The stub stays an object. DESIGN: clang runs

@@ -157,7 +157,7 @@ licence stub beside the runtime library. The runtime defines no notice, so a pro
 that lost its own still fails to link.
 
 A library built with `--memory-checks` needs three things more. The line names
-`anti_rt_object_checks.o` and `libanti_rt_json_checks.a` before the runtime library and
+`anti_rt_object_checks.o` and `libanti_rt_checks.a` before the runtime library and
 the runtime of AddressSanitizer after it.
 
 For a Windows target the line names the libraries alone, `geometry.lib`, the stub and

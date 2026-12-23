@@ -2104,7 +2104,9 @@ endforeach()
 # [B-7]: --memory-checks finds a second `delete` of an object, a node that two
 # `own` fields hold, an object that `delete_all` deletes twice and a deleted
 # object or slice that the runtime reads.
-# Each case names the function of the runtime that reads and its frame.
+# Each case names the function of the runtime that reads and its frame, or
+# the function of the program that holds the `f"..."` for an atomic read, which
+# antic writes into it.
 foreach(row "second_delete anti_rt_delete 0"
         "two_owners anti_rt_delete 0"
         "shared_element anti_rt_delete 0"
@@ -2113,7 +2115,12 @@ foreach(row "second_delete anti_rt_delete 0"
         "freed_list anti_rt_type_arg 0"
         "freed_element anti_rt_element_text [0-9]+"
         "freed_field put_object [0-9]+"
-        "freed_slice put_object [0-9]+")
+        "freed_slice put_object [0-9]+"
+        "freed_hash anti_rt_hash_bytes 0"
+        "freed_float anti_rt_read_float [0-9]+"
+        "freed_bytes anti_rt_utf8_decode 0"
+        "freed_atomic memory_checks_freed_atomic[.]main 0"
+        "freed_json anti_rt_json_number 0")
     separate_arguments(row)
     list(GET row 0 case)
     list(GET row 1 reader)
