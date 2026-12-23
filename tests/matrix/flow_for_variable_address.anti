@@ -16,6 +16,11 @@ fn take(p: *int)
 	*p = 1;
 }
 
+fn run(work: fn())
+{
+	work();
+}
+
 fn all(xs: []int, rows: []Row, grid: [][2]int, parts: [][]int, list: *List<int>, map: *Map<int, int>, pairs: [](int, int))
 {
 	for i in 0..3 {
@@ -63,10 +68,9 @@ fn all(xs: []int, rows: []Row, grid: [][2]int, parts: [][]int, list: *List<int>,
 		take(&a);
 	}
 	for x in xs {
-		let later = fn() {
+		run(fn() {
 			take(&x);
-		};
-		later();
+		});
 	}
 }
 

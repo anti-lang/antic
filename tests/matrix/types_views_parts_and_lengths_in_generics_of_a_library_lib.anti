@@ -1,0 +1,69 @@
+//! Generics of a library that part a text, take the length of an array as a
+//! constant, index through slices and view plain data.
+
+pub struct Grid<T>
+{
+	cells: [3]T,
+	rows: [2][4]T,
+}
+
+pub struct Named<T>
+{
+	name: str,
+	value: T,
+}
+
+/// The three forms of a part of a text, of a parameter and of a field.
+pub fn parts<T>(name: str, n: int, value: T) -> Named<T>
+{
+	let all = Named<T> { name: name[0..name.len], value: value };
+	let front = name[0..n];
+	let back = all.name[n..name.len];
+	if front.len > back.len {
+		return Named<T> { name: all.name[0..n], value: value };
+	}
+	return Named<T> { name: name[n..name.len][0..1], value: value };
+}
+
+/// The length of an array in types, constants, a `switch` arm and bounds.
+pub fn lengths<T>(g: *Grid<T>, items: [4]T, n: int) -> int
+{
+	const CELLS: int = g.cells.len + items.len * 2;
+	let copy: [items.len]T = items;
+	let wide: [g.rows.len * g.rows[1].len]int = [1; g.rows.len * g.rows[1].len];
+	let narrow: u8 = g.cells.len as u8;
+	let part = copy[1..items.len];
+
+	switch n {
+		items.len => { return CELLS + part.len; },
+		g.cells.len => { return wide.len + narrow as int; },
+		else => { return copy.len; },
+	}
+}
+
+/// An element behind a pointer, a slice, an array of a field and a row.
+pub fn reach<T>(g: *Grid<T>, all: []T, first: *T) -> T
+{
+	let one = []T { ptr: first, len: all.len };
+
+	one[1] = all[0];
+	g.rows[1][2] = one[1];
+	g.cells[0..2][1] = g.rows[1][2..4][0];
+	for p in &g.cells {
+		*p = *p;
+	}
+	return g.cells[1];
+}
+
+/// The bytes of a value of plain data, one of them written, and a view back.
+pub fn viewed<T>(value: *T, tag: T) -> Named<T>
+{
+	let bytes = []byte { ptr: value as *byte, len: 2 };
+	let same = bytes as []byte;
+
+	same[0] = 65;
+	*(value as *u8) = same[0] + 1;
+	let back = &same[0] as *T;
+	*back = *value;
+	return Named<T> { name: "view"[0..bytes.len], value: tag };
+}

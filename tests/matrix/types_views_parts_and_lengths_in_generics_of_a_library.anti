@@ -1,0 +1,22 @@
+//! A generic of a library parts a text, takes the length of an array as a
+//! constant, indexes through slices and views plain data. antic reads the file
+//! it wrote and copies each generic. [T-4] [T-5] [S-6] [T-13]
+
+import anti.io;
+import matrix.types_views_parts_and_lengths_in_generics_of_a_library_lib as lib;
+
+fn main() -> int
+{
+	let a = lib.parts("anti", 3, 1);
+	let b = lib.parts("anti", 1, 2.5);
+	let g = lib.Grid<int> { cells: [1, 2, 3], rows: [[0; 4]; 2] };
+	let row = [7, 8, 9];
+	let word: u16 = 0;
+	let v = lib.viewed(&word, 3);
+
+	io.println(f"{a.name} {a.name.len} {b.name} {b.value}");
+	io.println(f"{lib.lengths(&g, [1, 2, 3, 4], 4)} {lib.lengths(&g, [1, 2, 3, 4], 3)} {lib.lengths(&g, [1, 2, 3, 4], 0)}");
+	io.println(f"{lib.reach(&g, row[0..3], &row[0])} {g.cells[1]} {row[1]}");
+	io.println(f"{v.name} {v.value} {word as u8}");
+	return 0;
+}
