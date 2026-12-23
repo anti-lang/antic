@@ -364,7 +364,9 @@ suite() {
         cmake --build "$export_tree/build/$preset" -j 8 \
             > "$logs/$preset-build.log" 2>&1 ||
             die "step 2: the $preset build failed, see $logs/$preset-build.log"
-        ctest --test-dir "$export_tree/build/$preset" -j 8 \
+        # The test preset sets ASAN_OPTIONS=detect_leaks=1, which a ctest of
+        # the build directory leaves out.
+        (cd "$export_tree" && ctest --preset "$preset" -j 8) \
             > "$logs/$preset.log" 2>&1 ||
             die "step 2: the $preset suite failed, see $logs/$preset.log"
         say "$preset: $(grep 'tests passed' "$logs/$preset.log")"

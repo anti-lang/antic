@@ -88,6 +88,32 @@ if(EXISTS "${WORK}/deps/llvm-tools/${machine}")
                         "which the runtime archive holds")
 endif()
 
+# Step 2 runs each sanitizer suite through its test preset, in the export
+# of the commit. The preset turns the search for leaks on, with
+# detect_leaks=1, and a ctest of the build directory reads no preset.
+file(READ "${WORK}/ctest.log" ctest_calls)
+file(READ "${ROOT}/CMakePresets.json" presets)
+string(JSON last LENGTH "${presets}" testPresets)
+math(EXPR last "${last} - 1")
+foreach(preset asan ubsan)
+    if(NOT ctest_calls MATCHES "/export ctest --preset ${preset}( |\n)")
+        message(FATAL_ERROR "step 2 runs no `ctest --preset ${preset}` in the "
+                            "export:\n${ctest_calls}")
+    endif()
+    set(options "")
+    foreach(i RANGE ${last})
+        string(JSON name GET "${presets}" testPresets ${i} name)
+        if(name STREQUAL preset)
+            string(JSON options GET "${presets}" testPresets ${i} environment
+                   ASAN_OPTIONS)
+        endif()
+    endforeach()
+    if(NOT options MATCHES "detect_leaks=1")
+        message(FATAL_ERROR "the test preset ${preset} looks for no leak: "
+                            "'${options}'")
+    endif()
+endforeach()
+
 foreach(name state/02-suite state/03-packages state/04-symbols state/05-vms
         logs/mac.log logs/asan.log logs/ubsan.log logs/linux.log
         logs/windows.log packages/SHA256SUMS)

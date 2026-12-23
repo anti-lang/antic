@@ -255,8 +255,10 @@ fi
 exit 0
 ")
 
-# The stand-in for ctest prints the line the script reads the count from.
+# The stand-in for ctest prints the line the script reads the count from,
+# and notes its directory and its arguments in ctest.log.
 file(WRITE "${WORK}/bin/ctest" "#!/bin/sh
+echo \"\$PWD ctest \$*\" >> '${WORK}/ctest.log'
 echo '100% tests passed, 0 tests failed out of 478'
 exit 0
 ")
