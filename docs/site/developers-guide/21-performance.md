@@ -41,7 +41,7 @@ A row gives the counts of a release build unless it names dev mode. "0" in a col
 | [defer]({{% relref "04-flow#defer" %}}) | 0 in the frame | 0 | 0 | 0 | none | a `defer` once per exit of its block |
 | [Paths that end a function]({{% relref "04-flow#paths-that-end-a-function" %}}) | 0 | 0 | 0 | 0 | none of their own. `n as Dir` keeps its dev check | none. A path the checker proves dead has no code |
 | [Declaration and parameters]({{% relref "05-functions#declaration-and-parameters" %}}) | a struct of up to 16 bytes in two registers, a larger one as a copy | 0 | 0 | 0 | none | none |
-| [Defaults and source locations]({{% relref "05-functions#defaults-and-source-locations" %}}) | 64 of read-only data per `here` | 0 | 0 | 0 | none | none |
+| [Defaults]({{% relref "05-functions#defaults" %}}) | 0 | 0 | 0 | 0 | none | none |
 | [never]({{% relref "05-functions#never" %}}) | 0 | 0 | 0 | 0 | none | none |
 | [The calling convention]({{% relref "05-functions#the-calling-convention" %}}) | one more pointer argument for a function that may fail | 0 | 0 | 0 | none | none |
 | [Inlining]({{% relref "05-functions#inlining" %}}) | 0 | 0 | a runtime call is inlined where lld chooses, under full LTO | 0 | none | one body per call site of an inlined function |
@@ -54,14 +54,14 @@ A row gives the counts of a release build unless it names dev mode. "0" in a col
 | [Warnings and allow]({{% relref "06-errors#warnings-and-allow" %}}) | 0. A clause adds no code and no data | 0 | 0 | 0 | none at run time. A warning refuses a release build, and a safety check every build | none |
 | [Nullable pointers]({{% relref "07-optionals#nullable-pointers" %}}) | `*T` 8, `?*T` 8 | 0 | 0 | 0 | none. The tests are the ones the program writes | none |
 | [Optional values]({{% relref "07-optionals#optional-values" %}}) | the size of `T` and one byte, rounded up to the alignment of `T`. A `?T` of a pointer: 8 | 0 | 0 | 0 | none | none |
-| [Reading an optional]({{% relref "07-optionals#reading-an-optional" %}}) | one copy of the whole `?T` for `if let`, and of the `?T` and its value for `let ... else` | 0 when the value is there. One error of at least 128 bytes on the `none` path of a `catch` | `anti_rt_delete` of that error | 0 | none | none |
+| [Reading an optional]({{% relref "07-optionals#reading-an-optional" %}}) | one copy of the whole `?T` for `if let`, and of the `?T` and its value for `let ... else` | 0 | 0 | 0 | none | none |
 | [Structs]({{% relref "08-structs-enums#structs" %}}) | the fields and the padding of C, and 0 beside them. Read-only: a descriptor of 80 and 48 per field | 0 | 0 | 0 | none of its own | none |
 | [packed and align]({{% relref "08-structs-enums#packed-and-align" %}}) | `Tight` 14 where `Loose` is 24. 64 for 8 bytes of fields at `align(64)` | 0 | 0 | 0 | none | none |
 | [Unions and bitfields]({{% relref "08-structs-enums#unions-and-bitfields" %}}) | a union: its largest field. Bitfields: the bits, in units of the field types | 0 | 0 | 0. A write of a bitfield is not atomic | dev: one compare per write of a value that is no constant. Release: none, and a write truncates | none |
 | [Enums]({{% relref "08-structs-enums#enums" %}}) | its underlying type: 1, 2, 4 or 8 | 0 | 0 on the passing path | 0 | dev: the test of `as` to an enum | none |
 | [Classes and the object in memory]({{% relref "09-classes#classes-and-the-object-in-memory" %}}) | 8 for the table pointer, then the fields. Per class a table of 8 per entry and a descriptor | 0 for a class value, one `malloc` per `alloc T { }` | `anti_rt_delete` per `delete` | 0 | dev: the zero table before `as?` and a dispatch | none |
 | [construct and destruct]({{% relref "09-classes#construct-and-destruct" %}}) | 0 | one `malloc` per `alloc T(args)`, one `free` per `delete` | `anti_rt_delete`, and one more per `own` pointer field | 0 | both modes: `anti_rt_delete` ends the program on a zero table | none |
-| [Fields and methods]({{% relref "09-classes#fields-and-methods" %}}) | 8 per `pub` function in the table of every class of the chain below | 0 | 0 | 0 | dev: the zero table before a dispatch | none |
+| [Fields and methods]({{% relref "09-classes#fields-and-methods" %}}) | 8 per function with `self` in the table of every class of the chain below | 0 | 0 | 0 | dev: the zero table before a dispatch | none |
 | [Interfaces and dispatch]({{% relref "09-classes#interfaces-and-dispatch" %}}) | per type one table per interface. A pointer to an interface is 16 | 0 | 0 | 0 | dev: the zero table at the conversion of a class pointer | none |
 | [Operators]({{% relref "09-classes#operators" %}}) | 0 | 0 | 0 | none | those of the arithmetic inside the function | none |
 | [Descriptors]({{% relref "09-classes#descriptors" %}}) | read-only per class: a descriptor of 80 and the name. 0 per object | 0 | 0 | 0 | none | none |
@@ -69,7 +69,7 @@ A row gives the counts of a release build unless it names dev mode. "0" in a col
 | [Generic functions and classes]({{% relref "10-generics#generic-functions-and-classes" %}}) | the layout of its arguments: `Pair<u8, bool>` 2, `Pair<int, str>` 24 | 0 beyond the body | 0 beyond the body | 0 | none | one function per distinct set of arguments the program uses |
 | [Constraints]({{% relref "10-generics#constraints" %}}) | 0 | 0 | 0 | 0 | none | none |
 | [Copies per use]({{% relref "10-generics#copies-per-use" %}}) | per copy of a class one table, one descriptor and its lists | 0 | 0 | 0 | none | one per set of arguments. A release build merges identical copies: 13 functions in dev, 3 in release, in the example |
-| [Generic declaration forms]({{% relref "10-generics#generic-declaration-forms" %}}) | one table entry per `pub` function in each copy of a class | 0 | 0 | 0 | none | one copy per set of arguments used |
+| [Generic declaration forms]({{% relref "10-generics#generic-declaration-forms" %}}) | one table entry per function with `self` in each copy of a class | 0 | 0 | 0 | none | one copy per set of arguments used |
 | [Generics of library files]({{% relref "10-generics#generics-of-library-files" %}}) | the library file holds the trees of its generics: `shelf.antl` 2629 bytes | 0 | 0 | 0 | none | dev: one copy per module that uses it, kept once by the link. Release: one per program |
 | [own]({{% relref "11-ownership#own" %}}) | `own` adds 0. An `own` pointer field 8, an `own` slice field 16 | 0 | per teardown `anti_rt_delete` or none, with one `free` | 0 | both modes: the zero table in `anti_rt_delete` | none |
 | [Values and class values]({{% relref "11-ownership#values-and-class-values" %}}) | a copy of a value is its bytes. A class value is never copied | 0 | 0 | 0 | none | none |

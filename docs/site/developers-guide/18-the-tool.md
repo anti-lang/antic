@@ -27,7 +27,7 @@ One source file is one module. Its module path is the path of the file below the
 The segments of a module path follow four rules.
 
 - Each segment is a lowercase identifier. `anti build` refuses another file name with `` `bad-name` in ./src/com/example/bad-name.anti is not a lowercase identifier ``.
-- No segment is a keyword. antic refuses the file `src/app/here.anti` with `` antic: `here` in src/app/here.anti is a keyword ``, and `import app.here;` does not parse.
+- No segment is a keyword. antic refuses the file `src/app/defer.anti` with `` antic: `defer` in src/app/defer.anti is a keyword ``, and `import app.defer;` does not parse.
 - A path under `anti.` belongs to the standard library. A library with such a path is refused with `the module path ... is reserved for the language's own libraries`.
 - A library whose path has one segment gets the warning `single-segment-path`, since such a path is for the files of a program. A third party starts its paths with a root it owns, as `com.example`.
 

@@ -34,7 +34,6 @@ Contents:
 - [Runtime options](#runtime-options)
 - [Tests](#tests)
 - [C interop](#c-interop)
-- [Source locations](#source-locations)
 - [Checks and debugging](#checks-and-debugging)
 - [Processor levels](#processor-levels)
 - [Warnings and safety checks](#warnings-and-safety-checks)
@@ -138,6 +137,20 @@ A slice and a `str` have `.len`, an `int`, and `.ptr`, a `?*T` or a `?*byte`, bo
 
 The compiler declares `Object` and the constraints `Float`, `Text` and `Default` in `anti.lang`, and the source of `anti.lang` declares the rest of the root. `Regex` and `Match` are names of `anti.lang` as well, whose declarations stand in `anti.regex`. The C types for bindings are the names of the module `anti.c`, which `import anti.c;` brings in as `c`: `c.char c.uchar c.short c.ushort c.int c.uint c.long c.ulong c.longlong c.ulonglong c.size_t c.float c.double c.wchar`. `c.long`, `c.ulong` and `c.wchar` take the width of the target. A `void *` and a `char *` of C are a `?*byte`.
 
+A value that nothing names takes the **default** of its type. It fills a field that a literal leaves out and each element of `alloc [n]T`. The constraint `Default` asks for one.
+
+| Type | Default |
+|---|---|
+| numbers, `bool`, `char` | 0, `false`, U+0000 |
+| `str`, `[]T` | the empty text, the empty slice |
+| `?T`, `?*T`, `?fn` | `none` |
+| `[N]T`, a tuple | the default of each element |
+| an enum | its first value |
+| a struct | the default of each field |
+| a class | `T { }` without a `construct`, or `T()` where the `construct` takes no parameters and cannot fail |
+
+`*T`, a pointer to an interface and `fn` have none. Neither has an enum without values, a struct with a field that has none, or any other class.
+
 <!-- overview: context, docs-style:ignore
 ```anti
 struct Rect { w: f32, h: f32 }
@@ -220,7 +233,7 @@ let path = fr"C:\tools";
 
 ## Variables and constants
 
-`let` declares a mutable local with mandatory initialisation. `const` declares a constant expression at module level, in a block and in a class body, where `Name.NAME` reaches it. `let name: T = value;` at module level declares a module variable, private unless `pub`, whose value is a constant expression or a named function, set before `main` runs. Importers read and write a `pub let` as `m.name`. A module variable holds no class value, a pointer type is `?*T` and starts as `none`, `export` takes none, and the body of a worker names none. A constant whose `+`, `-`, `*` or unary `-` leaves the range of its type is refused, and `+%` names a result outside it. Shadowing in an inner block is allowed. `let (a, b) = e;` takes a tuple apart, see [Tuples](#tuples), and `let m = p else { }` binds a checked pointer, see [Pointers](#pointers).
+`let` declares a mutable local with mandatory initialisation. `const` declares a constant expression at module level, in a block and in a class body, where `Name.NAME` reaches it. `let name: T = value;` at module level declares a module variable, private unless `pub`, whose value is a constant expression or a named function, set before `main` runs. Importers read and write a `pub let` as `m.name`. A module variable holds no class value, a pointer type is `?*T` and starts as `none`, `export` takes none, and the body of a worker names none. A constant whose `+`, `-`, `*` or unary `-` leaves the range of its type is refused, and `+%` names a result outside it. A name declared again in the same block is refused, "`a` is already declared in this block", and an inner block may shadow it. `let (a, b) = e;` takes a tuple apart, see [Tuples](#tuples), and `let m = p else { }` binds a checked pointer, see [Pointers](#pointers).
 
 ```anti
 class Limits
@@ -375,7 +388,7 @@ f.flush() catch { yield; };
 let (quotient, rest) = (x / n, x % n);
 ```
 
-`switch` takes an enum, an integer, a `char` or a `str`, and a `bool` or a value of a type parameter is refused. A `switch` on a `char` takes `char` literals as its arms and compares them as integers. `switch` on an enum without `else` must cover every value, and the message names a missing one, "the `switch` misses `Kind.Rect`". `switch` on a `str` compares the bytes, arm by arm in order, and needs no import. A `switch` whose every arm and `else` end the path ends the path of its function. An arm ends it with `return`, `fail`, a call that never returns, or a `break` or `continue` of an outer loop. Without an `else` the `switch` is on an enum, where it names every value. A `while true` without a `break` of its own ends the path as well. The `else` of a `let` may end with any of them. `defer` runs at every exit of the block. `return`, `break`, `continue`, `fail` and `try` inside a `defer` are refused, apart from a `break` or a `continue` of a loop inside the same statement. A `yield` inside a `defer` of its handler is refused. `assert` vanishes in release, and a call in the condition of an `assert` is the warning `assert-call`.
+`switch` takes an enum, an integer, a `char` or a `str`, and a `bool` or a value of a type parameter is refused. A `switch` on a `char` takes `char` literals as its arms and compares them as integers. `switch` on an enum without `else` must cover every value, and the message names a missing one, "the `switch` misses `Kind.Rect`". `switch` on a `str` compares the bytes, arm by arm in order, and needs no import. A `switch` whose every arm and `else` end the path ends the path of its function. An arm ends it with `return`, `fail`, a call that never returns, or a `break` or `continue` of an outer loop. Without an `else` the `switch` is on an enum, where it names every value. A `while true` without a `break` of its own ends the path as well. The `else` of a `let` may end with any of them. `defer` runs at every exit of the block, the last `defer` first. The class values of the block stand on the same stack, so each is torn down in its turn between the defers, the last one made first. `return`, `break`, `continue`, `fail` and `try` inside a `defer` are refused, apart from a `break` or a `continue` of a loop inside the same statement. A `yield` inside a `defer` of its handler is refused. `assert` vanishes in release, and a call in the condition of an `assert` is the warning `assert-call`.
 
 ## Loops
 
@@ -400,7 +413,7 @@ for i, x in items { }
 for p in &items { }
 ```
 
-`by` takes a constant expression. `by -k` visits the same values as `by k` in reverse order. `by 0` is refused, since it never advances.
+A literal bound takes the type of the other bound. `by` takes a constant expression. `by -k` visits the same values as `by k` in reverse order. `by 0` is refused, since it never advances. `by -1` works over an unsigned range too.
 
 `for x in e` also walks a collection. The collection has `operator fn iter(self)`, which gives a new iterator on every call, and the iterator has `operator fn next(self) -> ?T`, whose `none` ends the walk. Nothing allocates, and nested loops each keep their own position. `for x in it` walks an iterator in its place. A program calls `next` by name when it needs the iterator after the loop.
 
@@ -500,7 +513,7 @@ fn half(n: int) -> int
 }
 ```
 
-Default values are a constant expression or `here`, over a module boundary as well. A parameter with a default stands after every parameter without one, and an `extern fn` takes no default, since C has none. A default belongs to the function and not to its type, so a call through a function value gives every argument:
+Default values are a constant expression, over a module boundary as well. A parameter with a default stands after every parameter without one, and an `extern fn` takes no default, since C has none. A default belongs to the function and not to its type, so a call through a function value gives every argument:
 
 ```anti refused
 //! error: the call takes 2 arguments, found 1
@@ -872,7 +885,7 @@ The type gives each function of the interface as a `pub fn` of the same name and
 
 ## Generics
 
-Functions, structs, classes and interfaces take type parameters between `<` and `>`. A constraint after `:` states what the generic needs from a type: a hook of the operator table such as `lt`, `add`, `iter` or `hash`, or an interface, combined with `+`. A set of constraints has no name of its own, and the parameter writes the sum, as `T: eq + lt`. The compiler checks the body against the constraints where the generic is written and every use where it is used, so an error lands in the code that made it. A parameter without constraints can be stored, copied, passed on and measured with `size_of`, which is what a container needs. A type parameter takes a type alone, never a constant. The compiler declares the constraint `Float`, which `f32` and `f64` meet and no other type. It gives the hooks `add`, `sub`, `mul`, `div`, `neg`, `lt` and `eq`, and a value of its parameter converts with `as` as an `f32` or an `f64` does. It declares `Default` too, which every type with a default value meets, and `alloc [n]T` over a type parameter needs it. `T: Text` takes every type that stands in the `{}` of an `f"..."`, and `f"{x}"` with an `x: T` needs it. Such a value takes no format specification and gives no call of `to_text`, since a number has none. `T: lang.Text` is the same constraint. `hash` is the constraint that `x.hash()` on a value of `T` needs.
+Functions, structs, classes and interfaces take type parameters between `<` and `>`. A constraint after `:` states what the generic needs from a type: a hook of the operator table such as `lt`, `add`, `iter` or `hash`, or an interface, combined with `+`. A set of constraints has no name of its own, and the parameter writes the sum, as `T: eq + lt`. The compiler checks the body against the constraints where the generic is written and every use where it is used, so an error lands in the code that made it. A parameter without constraints can be stored, copied, passed on and measured with `size_of`, which is what a container needs. A type parameter takes a type alone, never a constant. The compiler declares the constraint `Float`, which `f32` and `f64` meet and no other type. It gives the hooks `add`, `sub`, `mul`, `div`, `neg`, `lt` and `eq`, and a value of its parameter converts with `as` as an `f32` or an `f64` does. It declares `Default` too, which every type with a default value meets, see [Types](#types), and `alloc [n]T` over a type parameter needs it. `T: Text` takes every type that stands in the `{}` of an `f"..."`, and `f"{x}"` with an `x: T` needs it. Such a value takes no format specification and gives no call of `to_text`, since a number has none. `T: lang.Text` is the same constraint. `hash` is the constraint that `x.hash()` on a value of `T` needs.
 
 <!-- overview: context, docs-style:ignore
 ```anti
@@ -1077,7 +1090,7 @@ A local reference is passed alone. A struct that holds one, or a pointer to such
 
 ## Pointers
 
-`none` is the pointer that points to no value. It is a concept of the language, and zero is today's encoding of it. `null` is refused with a message that names `none`. `*T` is never `none`. `?*T` may be `none` and must be checked before use. The check narrows the type for the block.
+`none` is the pointer that points to no value. It is a concept of the language, and zero is today's encoding of it. `null` is refused with a message that names `none`. `*T` is never `none`. `?*T` may be `none` and must be checked before use. The check narrows the type in the block it guards and through `&&`. After `if n == none { return 1; }`, whose block leaves, `n` is a `*T` for the rest of the block around it.
 
 <!-- overview: context, docs-style:ignore
 ```anti
@@ -1094,6 +1107,9 @@ if n != none {
 }
 let m = n else { return 1; };
 let k = n ?? &default_node;
+if n != none && n.value > 0 { }
+if n == none { return 1; }
+n.value = 2;              // n is *Node from here on
 ```
 
 The check narrows a name alone, and an assignment to the name ends the narrowing. A loop ends it before its first turn for a name that its body assigns, and a `defer` reads a name that a later statement assigns as declared. A check does not narrow a name that a closure of the function assigns or whose address the function takes, so the code reads it through `if let`. A field such as `n.next` stays a `?*T` after its test, so the code binds it to a name first, with `let m = n.next else { }` or `if let`:
@@ -1109,9 +1125,9 @@ if n.next != none {
 }
 ```
 
-`alloc T { }` returns `*T`, and `alloc [n]T` returns a `[]T` of `n` defaults at the alignment of `T`. A `T` without a default is refused, and `alloc [n]?T` holds `none` in each element. Both end the program when memory runs out, and a negative `n` traps in dev mode. Every pointer in an `extern fn` is `?*T`. No pointer arithmetic beyond indexing. A function value follows the same rule: `fn(...)` never holds `none` and `?fn(...)` may.
+`alloc T { }` returns `*T`, and `alloc [n]T` returns a `[]T` of `n` defaults at the alignment of `T`. A `T` without a default, see [Types](#types), is refused, and `alloc [n]?T` holds `none` in each element. Both end the program when memory runs out, and a negative `n` traps in dev mode. Every pointer in an `extern fn` is `?*T`. No pointer arithmetic beyond indexing. A function value follows the same rule: `fn(...)` never holds `none` and `?fn(...)` may.
 
-`p as *U` between two pointer types is a view, the same address read as another type. Both types are plain data, so a view from or to an object or a pointer to an interface is refused. Bytes reach any memory, every pointer is one type and an integer meets its other sign. A struct holds its parts and an array its elements. Two structs of which neither holds the other keep apart. A view used where it stands reaches any memory, and a view passed on is a pointer of its own type. A release build orders loads and stores by these rules. "Aliasing of views" in `docs/anti-language-additions.md` holds them.
+`p as *U` between two pointer types is a view, the same address read as another type. Both types are plain data, so a view from or to an object or a pointer to an interface is refused. Bytes reach any memory, every pointer is one type and an integer meets its other sign. A struct holds its parts and an array its elements. Two structs of which neither holds the other keep apart. A view used where it stands reaches any memory, and a view passed on is a pointer of its own type. A release build orders loads and stores by these rules. [Slices and views](site/developers-guide/12-memory.md#slices-and-views) of the guide holds them.
 
 ## Optional values
 
@@ -1136,7 +1152,7 @@ let first = queue.get(0) else { return 1; };
 
 ## Descriptors and JSON
 
-Every class has a descriptor: name with the module path, parent and size. `as?` and `type_name` read it. `anti.lang.Object` gives every class `type_name`, `to_text` and a `destruct` that does nothing. `type_name()` gives the name of the class with its module path, such as `app.Circle`, and `to_text(out)` writes that name into a `*Sink`. No class has a `copy`.
+Every class has a descriptor: name with the module path, parent and size. `as?` and `type_name` read it. `anti.lang.Object` gives every class `type_name`, `to_text` and a `destruct` that does nothing. `type_name()` gives the name of the class with its module path, such as `app.Circle`, and `to_text(out)` writes that name into a `*Sink`.
 
 `anti.json` saves and loads a value of any class or struct. `json.write(out, value)` takes a `*Sink` and a `*T` and writes one line, with the class of each object in `$type`. `json.read<T>(text, texts)` gives a new `*T` that the caller deletes, or fails with a `json.ReadError`, whose `path` names the place, such as `enemies[3].hp`.
 
@@ -1280,7 +1296,7 @@ let other = &n == &m;
 
 ## Threads
 
-`worker fn` at module level marks a function that runs on another thread. Its parameters and its result are of types that may be sent: a number, a `bool`, a `char`, an enum, a struct, tuple, array or `?T` of such types, and a pointer to an `Atomic`, a `Locked` or a `Channel` of `anti.thread`. A `Locked` may hold a `List`, a `Map` or a `Set` as well. It takes no type parameters, cannot fail and names no module variable.
+`worker fn` at module level marks a function that runs on another thread. Its parameters and its result are of types that may be sent: a number, a `bool`, a `char`, an enum, a struct, tuple, array or `?T` of such types, and a pointer to an `Atomic`, a `Locked` or a `Channel` of `anti.thread`. A `Locked` may hold a `List`, a `Map` or a `Set` as well. A handle, such as a `fs.File`, cannot be sent, and neither can a type that holds one. It takes no type parameters, cannot fail and names no module variable.
 
 `thread.parallel` cuts a slice into chunks of a size and runs a worker over each. Its worker takes one chunk, the one slice a worker takes. `thread.start` runs a worker as a job, whose `join` gives the result. The job keeps its argument, so a pointer to a local is refused there.
 
@@ -1413,22 +1429,9 @@ link framework "CoreAudio";
 
 `anti bind raylib_api.json` and `anti bind --clang header.h` generate bindings. `anti build --lib static|shared` builds a library with a header. A name of the header that C or C++ reserves gets a trailing `_`, and an `export fn` with such a name is refused. The struct of a `?T` in the header writes the length before a user type name, `anti_opt_7my_type`.
 
-## Source locations
-
-`here` is the position it is written at, as a `SourceLocation` with `file`, `line`, `column`, `function` and `module`. As a default parameter value it is evaluated at the call site, which is how a logger reads its caller's line without a macro.
-
-```anti
-fn warn(msg: str, at: lang.SourceLocation = here) { }
-
-warn("disk is full");       // at is the caller's position
-let p = here;               // the position of this expression
-```
-
-The value is constant data. `here` in an ordinary expression gives the position of that expression, which is rarely what a message wants.
-
 ## Checks and debugging
 
-In dev mode every array, slice and `str` index is bounds-checked, signed arithmetic traps on overflow, the least value divided by minus one and unary `-` of it among it, a narrowing `as` checks its range, a float converted to an integer is checked against the range of the type, a value stored into a bitfield is checked against its width, a conversion to `char` or to an enum checks the value, division and shifts are checked, `assert` is active, and `-g` writes line information. In release none of it is emitted, and every target gives the result of ARM64: a division or a remainder by zero gives 0, the least value divided by minus one gives itself, a shift takes its count modulo the width, and a float out of the range of its integer type saturates, with 0 for NaN. Where the operands are constants, the checker refuses what a dev build would stop, in every mode: a signed `+`, `-`, `*` or unary `-` out of range, a division by zero or of the least value by minus one, a shift count below zero or at or above the width, an `as` to an integer type that cannot hold the value, an `as` to `char` of a value that is no Unicode scalar value, an `as` to an enum without that value, a constant index or bound below zero, one past the end of a fixed array or of a constant `str`, a constant count below zero of `alloc [n]T`, and a constant that does not fit the width of the bitfield it is stored into. No option of antic changes which checks a mode has.
+In dev mode every array, slice and `str` index is bounds-checked, signed arithmetic traps on overflow, the least value divided by minus one and unary `-` of it among it, a narrowing `as` checks its range, a float converted to an integer is checked against the range of the type, a value stored into a bitfield is checked against its width, a conversion to `char` or to an enum checks the value, division and shifts are checked, the count of `alloc [n]T` is checked, and `assert` is active. A collection that a loop changes while it walks it stops the program, and so does a `with` on a lock that the thread holds. `-g` writes line information. In release none of it is emitted, and every target gives the result of ARM64: a division or a remainder by zero gives 0, the least value divided by minus one gives itself, a shift takes its count modulo the width, and a float out of the range of its integer type saturates, with 0 for NaN. Where the operands are constants, the checker refuses what a dev build would stop, in every mode: a signed `+`, `-`, `*` or unary `-` out of range, a division by zero or of the least value by minus one, a shift count below zero or at or above the width, an `as` to an integer type that cannot hold the value, an `as` to `char` of a value that is no Unicode scalar value, an `as` to an enum without that value, a constant index or bound below zero, one past the end of a fixed array or of a constant `str`, a constant count below zero of `alloc [n]T`, and a constant that does not fit the width of the bitfield it is stored into. No option of antic changes which checks a mode has.
 
 ```anti refused
 //! error: `100 + 100` does not fit `i8`
@@ -1622,6 +1625,8 @@ f.flush() catch fatal;
 f.close();
 ```
 
+A file, a job of `anti.thread`, a window, a texture, a font, a sound and a piece of music are **handles**. A handle is a struct that names an entry of a table of the runtime, so a copy names the same entry. An operation on a handle whose entry is closed, or on the empty one, ends the program in every mode, as with "stale handle in `Job.join`". At exit the runtime closes every open handle, and a dev build reports a file that is still open and a job that nothing joined.
+
 [The standard library](site/standard-library/index.md) lists every module with its functions. Every function of `anti.math` gives the same bits on every target.
 
 `anti.graphics` draws in units of the largest square that fits the window. `for f in w.frames()` draws one frame per turn, and `f.move`, `f.turn` and `f.scale` give a canvas of its own. Under `anti test` a window opens over a recorder and not on the screen, and `graphics.recorded()` gives the calls of its one frame.
@@ -1659,7 +1664,7 @@ while song.playing() do {
 
 ## Reserved words
 
-Keywords, 41 words: `abstract alloc as assert break catch class concrete const continue defer delete do else enum export extern fail false fn for if implements import in inherits interface let none pub return self size_of struct switch tests true try union while yield`. `here` is reserved as well. `null` is refused with a message that names `none`, and `++`, `--` and `?:` with the form to write.
+Keywords, 41 words: `abstract alloc as assert break catch class concrete const continue defer delete do else enum export extern fail false fn for if implements import in inherits interface let none pub return self size_of struct switch tests true try union while yield`. `null` is refused with a message that names `none`, and `++`, `--` and `?:` with the form to write.
 
 Contextual words, each a word only where it stands: `align` after a struct or union name, `allow` before a statement or item, `by` in a `for` range, `fatal` after `catch`, `framework` after `link`, `keep` before a parameter, `link` at module level, `may` before `fail` after a signature, `never` after `->`, `operator` before `fn` in a body, `own` before a field, `packed` before `struct` or `union`, `super` after `self.`, and `worker` before `fn`. Elsewhere each is an identifier. A class holds its base as `super`, so no member of a class takes that name. `union` names a function of a class after `fn` and a member after `.`.
 

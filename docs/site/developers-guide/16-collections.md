@@ -359,7 +359,7 @@ b0:
 - The two loads read the number of elements at offset 16 and the room at offset 24, and the compare decides whether the block grows. The growth stands behind the compare, so a `push` with room makes no call for it.
 - The `store` writes the element into its slot.
 - The address at offset 32 is the count of the changes, which the function raises by one. A walk compares that count, as "Walking a collection" describes.
-- The `memcpy` of 64 bytes writes the place of the call into the changes. The third parameter `%p2` is the hidden argument `at: SourceLocation = here` of `push`, passed by address.
+- The `memcpy` of 64 bytes writes the place of the call into the changes. The third parameter `%p2` is a hidden argument of `push`, the `SourceLocation` of the call, passed by address.
 
 Between the growth and the store, the function takes the block as a slice of the room, `let slots = self.all();`. Dev mode checks the index against that length. A release build has no test there, as the code above shows.
 
