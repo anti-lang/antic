@@ -1,0 +1,38 @@
+exit 0
+struct 6 5
+struct a defer clears 5 6
+int a defer clears 5 0
+catch fatal 6 5
+closure 6 9
+wide by value 54 21
+let 5 6
+handler reads 6 5
+handler reads a local without its address 6 5
+handler defers a write 7 0
+handler defers a write of a field 6 7
+handler reads in a closure 6 5
+handler in a handler 6 5
+try 6 5
+try with a defer 5 0
+try into a pointee 6 5
+try into a module variable 5 6
+try that leaves 5 6
+field of a class 5 6
+int field of a class 5 0
+method 6 5
+method that fails 4 0
+element 5 6
+element of a slice 6 7
+module variable 6 5
+optional 6 5
+value into an optional 6 5
+index the call moves 7 2
+index the handler moves 7 8
+pointer the call moves 7 2
+compound 6 0
+generic 5 6
+generic int 5 0
+walk 43 21
+walk with a defer 55 55
+walk over a field 43 21
+walk whose handler reads 43 21

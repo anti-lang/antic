@@ -1,0 +1,24 @@
+//! `x = f() catch e { }` where `x` is a variable of another module, which `f`
+//! reads. The variable gets the value after the call and its handler have run.
+//! [E-3] [E-5] An argument keeps the value it had when a call to its right
+//! writes the variable. [S-2]
+
+import anti.c;
+import matrix.errors_assigned_call_that_reaches_a_variable_of_a_module_lib as lib;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
+
+fn first(p: lib.Pair, n: int) -> int
+{
+	return p.a * 10 + n;
+}
+
+fn main() -> int
+{
+	lib.common = lib.swap(false) catch fatal;
+	printf("call %lld %lld\n".ptr, lib.common.a, lib.common.b);
+	lib.common = lib.swap(true) catch { yield lib.Pair { a: lib.common.b, b: lib.common.a }; };
+	printf("handler %lld %lld\n".ptr, lib.common.a, lib.common.b);
+	printf("argument %lld\n".ptr, first(lib.common, lib.bump()));
+	return 0;
+}

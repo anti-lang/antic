@@ -1,0 +1,356 @@
+//! `x = f(&x) catch e { }` assigns the value of the call, or the one its
+//! handler yields, after both have run. [E-3] [E-5] So the function, its
+//! `defer` and the handler see the old value of `x`, and what they write into
+//! it is lost. The target is a local, a field of a class, an element, a
+//! pointee, a module variable and a `?T`. The place is computed before the
+//! value. [S-2]
+
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
+
+struct Pair
+{
+	a: int,
+	b: int,
+}
+
+/// More words than a register pair, so it passes by address.
+struct Wide
+{
+	a: int,
+	b: int,
+	c: int,
+	d: int,
+	e: int,
+}
+
+class Holder
+{
+	pub pair: Pair = Pair { a: 5, b: 6 },
+	pub count: int = 5,
+
+	/// The two of `pair` the other way round, and `pair` cleared at the end.
+	fn turned(self, bad: bool) -> Pair may fail
+	{
+		defer self.pair = Pair { a: 0, b: 0 };
+		try check(bad);
+		return try swap(&self.pair, false);
+	}
+}
+
+let common: Pair = Pair { a: 5, b: 6 };
+
+fn say(what: str, a: int, b: int)
+{
+	printf("%.*s %lld %lld\n".ptr, what.len as c.int, what.ptr, a, b);
+}
+
+fn check(bad: bool) may fail
+{
+	if bad {
+		fail "bad";
+	}
+}
+
+fn swap(p: *Pair, bad: bool) -> Pair may fail
+{
+	try check(bad);
+	return Pair { a: p.b, b: p.a };
+}
+
+/// The value of `p`, which the `defer` clears after the `return` read it.
+fn take(p: *Pair, bad: bool) -> Pair may fail
+{
+	defer *p = Pair { a: 0, b: 0 };
+	try check(bad);
+	return *p;
+}
+
+fn count(p: *int, bad: bool) -> int may fail
+{
+	defer *p = 0;
+	try check(bad);
+	return *p;
+}
+
+fn reversed(w: Wide, bad: bool) -> Wide may fail
+{
+	try check(bad);
+	return Wide { a: w.e, b: w.d, c: w.c, d: w.b, e: w.a };
+}
+
+fn run(f: fn() -> Pair, bad: bool) -> Pair may fail
+{
+	try check(bad);
+	return f();
+}
+
+fn swap_module(bad: bool) -> Pair may fail
+{
+	try check(bad);
+	return Pair { a: common.b, b: common.a };
+}
+
+fn swap_maybe(p: *?Pair, bad: bool) -> ?Pair may fail
+{
+	try check(bad);
+	let held = *p ?? Pair { a: 1, b: 1 };
+	*p = none;
+	return Pair { a: held.b, b: held.a };
+}
+
+let one: int = 1;
+let two: int = 2;
+
+/// Move the index on, and return 7.
+fn next(i: *int, bad: bool) -> int may fail
+{
+	*i += 1;
+	try check(bad);
+	return 7;
+}
+
+/// Point `at` at `two`, and return 7.
+fn turn(at: **int, bad: bool) -> int may fail
+{
+	*at = &two;
+	try check(bad);
+	return 7;
+}
+
+fn a_local()
+{
+	let q = Pair { a: 5, b: 6 };
+	q = swap(&q, false) catch { yield Pair { a: 1, b: 1 }; };
+	say("struct", q.a, q.b);
+	let t = Pair { a: 5, b: 6 };
+	t = take(&t, false) catch { yield Pair { a: 1, b: 1 }; };
+	say("struct a defer clears", t.a, t.b);
+	let n = 5;
+	n = count(&n, false) catch { yield 1; };
+	say("int a defer clears", n, 0);
+	let f = Pair { a: 5, b: 6 };
+	f = swap(&f, false) catch fatal;
+	say("catch fatal", f.a, f.b);
+	let g = Pair { a: 5, b: 6 };
+	g = run(fn() { g.a = 9; return Pair { a: g.b, b: g.a }; }, false) catch fatal;
+	say("closure", g.a, g.b);
+	let w = Wide { a: 1, b: 2, c: 3, d: 4, e: 5 };
+	w = reversed(w, false) catch fatal;
+	say("wide by value", w.a * 10 + w.b, w.d * 10 + w.e);
+	let v = Pair { a: 5, b: 6 };
+	let into = take(&v, false) catch { yield Pair { a: 1, b: 1 }; };
+	say("let", into.a, into.b);
+}
+
+fn a_handler()
+{
+	let s = Pair { a: 5, b: 6 };
+	s = swap(&s, true) catch { yield Pair { a: s.b, b: s.a }; };
+	say("handler reads", s.a, s.b);
+	let plain = Pair { a: 5, b: 6 };
+	plain = swap_module(true) catch { yield Pair { a: plain.b, b: plain.a }; };
+	say("handler reads a local without its address", plain.a, plain.b);
+	let m = 5;
+	m = count(&m, true) catch { defer m = 9; yield 7; };
+	say("handler defers a write", m, 0);
+	let d = Pair { a: 5, b: 6 };
+	d = swap_module(true) catch { defer d.a = 9; yield Pair { a: d.b, b: 7 }; };
+	say("handler defers a write of a field", d.a, d.b);
+	let c = Pair { a: 5, b: 6 };
+	c = swap_module(true) catch {
+		let read = run(fn() { return Pair { a: c.b, b: c.a }; }, false) catch fatal;
+		yield read;
+	};
+	say("handler reads in a closure", c.a, c.b);
+	let i = Pair { a: 5, b: 6 };
+	i = swap_module(true) catch {
+		let inner = swap_module(true) catch { yield Pair { a: i.b, b: i.a }; };
+		yield Pair { a: inner.a, b: i.a };
+	};
+	say("handler in a handler", i.a, i.b);
+}
+
+fn a_try() -> int may fail
+{
+	let q = Pair { a: 5, b: 6 };
+	q = try swap(&q, false);
+	say("try", q.a, q.b);
+	let n = 5;
+	n = try count(&n, false);
+	say("try with a defer", n, 0);
+	let p = &common;
+	*p = try swap(p, false);
+	say("try into a pointee", common.a, common.b);
+	common = try swap_module(false);
+	say("try into a module variable", common.a, common.b);
+	return 0;
+}
+
+/// A `try` that leaves keeps the old value of its target.
+fn a_try_that_leaves(p: *Pair) may fail
+{
+	*p = try swap(p, true);
+}
+
+fn a_place()
+{
+	let h = Holder { };
+	h.pair = take(&h.pair, false) catch { yield Pair { a: 1, b: 1 }; };
+	say("field of a class", h.pair.a, h.pair.b);
+	h.count = count(&h.count, false) catch { yield 1; };
+	say("int field of a class", h.count, 0);
+	h.pair = h.turned(false) catch { yield Pair { a: 1, b: 1 }; };
+	say("method", h.pair.a, h.pair.b);
+	h.pair = h.turned(true) catch { yield Pair { a: 4, b: h.pair.a }; };
+	say("method that fails", h.pair.a, h.pair.b);
+	let row: [2]Pair = [Pair { a: 1, b: 2 }, Pair { a: 5, b: 6 }];
+	row[1] = take(&row[1], false) catch { yield Pair { a: 1, b: 1 }; };
+	say("element", row[1].a, row[1].b);
+	let part = row[0..2];
+	part[1] = swap(&row[1], true) catch { yield Pair { a: row[1].b, b: 7 }; };
+	say("element of a slice", row[1].a, row[1].b);
+	common = swap_module(true) catch { yield Pair { a: common.b, b: common.a }; };
+	say("module variable", common.a, common.b);
+	common = Pair { a: 5, b: 6 };
+}
+
+fn an_optional()
+{
+	let o: ?Pair = Pair { a: 5, b: 6 };
+	o = swap_maybe(&o, false) catch { yield none; };
+	let got = o ?? Pair { a: 0, b: 0 };
+	say("optional", got.a, got.b);
+	let w: ?Pair = Pair { a: 5, b: 6 };
+	w = swap_module(true) catch {
+		let old = w ?? Pair { a: 0, b: 0 };
+		yield Pair { a: old.b, b: old.a };
+	};
+	got = w ?? Pair { a: 0, b: 0 };
+	say("value into an optional", got.a, got.b);
+}
+
+/// The target is the place its index or its pointer named before the call.
+fn a_moved_place()
+{
+	let row: [3]int = [1, 2, 3];
+	let i = 0;
+	row[i] = next(&i, false) catch { yield 8; };
+	say("index the call moves", row[0], row[1]);
+	row[i] = next(&i, true) catch { i = 0; yield 8; };
+	say("index the handler moves", row[0], row[1]);
+	let at = &one;
+	*at = turn(&at, false) catch { yield 8; };
+	say("pointer the call moves", one, two);
+}
+
+/// A compound assignment reads its target before the call.
+fn a_compound()
+{
+	let x = 5;
+	x += grow(&x);
+	say("compound", x, 0);
+}
+
+fn grow(p: *int) -> int
+{
+	*p = 100;
+	return 1;
+}
+
+struct Row
+{
+	cells: [4]int = [1, 2, 3, 4],
+}
+
+/// The four numbers from `p` on, the last first.
+fn backwards(p: *int, bad: bool) -> [4]int may fail
+{
+	try check(bad);
+	let s = []int { ptr: p, len: 4 };
+	return [s[3], s[2], s[1], s[0]];
+}
+
+/// The number at `p` four times, which the `defer` clears.
+fn filled(p: *int) -> [4]int may fail
+{
+	defer *p = 0;
+	try check(false);
+	return [*p, *p, *p, *p];
+}
+
+fn say_row(what: str, x: [4]int)
+{
+	say(what, x[0] * 10 + x[1], x[2] * 10 + x[3]);
+}
+
+/// The pointer of a walk by pointer reaches the array it walks. [S-19]
+fn a_walk()
+{
+	let h = [1, 2, 3, 4];
+	for e in &h {
+		h = backwards(e, false) catch fatal;
+		break;
+	}
+	say_row("walk", h);
+	let d = [5, 0, 0, 0];
+	for e in &d {
+		d = filled(e) catch fatal;
+		break;
+	}
+	say_row("walk with a defer", d);
+	let r = Row { };
+	for e in &r.cells {
+		r.cells = backwards(e, false) catch fatal;
+		break;
+	}
+	say_row("walk over a field", r.cells);
+	let k = [1, 2, 3, 4];
+	for e in &k {
+		k = backwards(e, true) catch {
+			let s = []int { ptr: e, len: 4 };
+			yield [s[3], s[2], s[1], s[0]];
+		};
+		break;
+	}
+	say_row("walk whose handler reads", k);
+}
+
+fn given<T>(x: T, bad: bool) -> T may fail
+{
+	try check(bad);
+	return x;
+}
+
+/// `x`, though the handler writes `y` into the target at its end.
+fn first_of<T>(x: T, y: T) -> T
+{
+	let v = y;
+	v = given(y, true) catch { defer v = y; yield x; };
+	return v;
+}
+
+fn a_generic()
+{
+	let p = first_of(Pair { a: 5, b: 6 }, Pair { a: 1, b: 2 });
+	say("generic", p.a, p.b);
+	say("generic int", first_of(5, 1), 0);
+}
+
+fn main() -> int
+{
+	a_local();
+	a_handler();
+	a_try() catch fatal;
+	let kept = Pair { a: 5, b: 6 };
+	a_try_that_leaves(&kept) catch { };
+	say("try that leaves", kept.a, kept.b);
+	a_place();
+	an_optional();
+	a_moved_place();
+	a_compound();
+	a_generic();
+	a_walk();
+	return 0;
+}

@@ -1,0 +1,14 @@
+//! A generic of a library file assigns a failing call to the array it walks by
+//! pointer. The copy in the program that uses it reads the old array during the
+//! call. [E-3] [S-19]
+
+import anti.c;
+import matrix.errors_assigned_call_in_a_generic_of_a_library_lib as lib;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
+
+fn main() -> int
+{
+	printf("generic %lld\n".ptr, lib.digits(1));
+	return 0;
+}

@@ -335,6 +335,12 @@ const struct const_value *lower_location_value(struct lowerer *l,
                                                const struct type *t);
 struct ir_operand lower_read_place(struct lowerer *l, const struct place *p);
 
+/* Whether the call later may read or write the place e by another way than
+   e itself. A local that no pointer and no closure reaches is named by its
+   own function alone, and only the handler of a call stands inside an
+   expression. */
+bool lower_reached_beside(const struct expr *e, const struct expr *later);
+
 /* The value of the operand e, or a copy of it where one of the count
    operands of later, which stand to its right, runs code that may write
    the place of e. */

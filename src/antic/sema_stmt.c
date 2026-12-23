@@ -1382,7 +1382,10 @@ static struct type *for_over_element(struct checker *c, struct stmt *s)
     } else if (!sema_is_error(over)) {
         element = over->element;
         if (s->as.for_loop.by_pointer) {
-            sema_mark_address_given(s->as.for_loop.over);
+            /* The pointers reach the array while the body assigns to it, so
+               the lowering must see them as it sees an `&`, by T1405 of
+               docs/audit/tests-findings.md. */
+            sema_mark_address_taken(s->as.for_loop.over);
             /* `&` of an array that is a constant, that is no place or that
                stands in a read-only variable leads to a copy, so it is
                refused as `&` in an expression is. A slice leads to elements

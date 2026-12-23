@@ -1,0 +1,22 @@
+//! The module of `errors_assigned_call_in_a_generic_of_a_library.anti`, with a
+//! generic that assigns a failing call in a walk by pointer over its target.
+
+fn backwards(p: *int) -> [4]int may fail
+{
+	if *p < 0 {
+		fail "negative";
+	}
+	let s = []int { ptr: p, len: 4 };
+	return [s[3], s[2], s[1], s[0]];
+}
+
+/// The digits 4321, whatever `x` is.
+pub fn digits<T>(x: T) -> int
+{
+	let h = [1, 2, 3, 4];
+	for e in &h {
+		h = backwards(e) catch fatal;
+		break;
+	}
+	return h[0] * 1000 + h[1] * 100 + h[2] * 10 + h[3];
+}

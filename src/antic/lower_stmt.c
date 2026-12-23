@@ -625,29 +625,6 @@ static enum token_kind compound_op(enum token_kind op)
     }
 }
 
-/* DESIGN: `*p = try f();` gives the call the address of the place it
-   assigns to. The place is read once, before the call, so a target that
-   computes an address runs its parts exactly once.
-
-   Three targets have no address to hand over. A place the back end keeps
-   in a temporary has none, and a bitfield has none. A compound
-   assignment wants the operand in the place, not the result. Each of
-   them takes a slot of the frame instead, and the value moves from there
-   into the place. A local of an aggregate type has a place of its own. */
-static struct ir_operand call_into_slot(struct lowerer *l,
-                                        const struct expr *call,
-                                        const struct place *p)
-{
-    struct ir_operand out =
-        lower_temp(l, ir_slot(l->f, l->b, lower_vtype_of(l, call->type)));
-    struct ir_operand err;
-
-    l->out_address = out;
-    err = lower_call(l, call);
-    lower_handle_error(l, call, err, out, true, lower_none());
-    return lower_temp(l, ir_load(l->f, l->b, p->type, out));
-}
-
 /* An assignment evaluates the place first and the value second. A
    compound assignment reads the old value before it evaluates the new
    operand, as x = x + e reads x first. */
@@ -663,9 +640,15 @@ static void lower_assign(struct lowerer *l, const struct stmt *s)
     if (!lower_place(l, target, &p)) {
         return;
     }
-    /* The place itself is the out parameter of the call that fills it. */
+    /* DESIGN: `x = try f();` gives the call the address of the place it
+       assigns to, so a large result is not copied. It does so for a local
+       that nothing beside the assignment reaches alone. The function, its
+       `defer` and the handler read and write any other place while the
+       call runs, by T1405 of docs/audit/tests-findings.md. A place in a
+       temporary and a bitfield have no address. The value of each of them
+       goes into a slot of the frame and from there into the place. */
     if (handled && !p.in_temp && !p.bitfield &&
-        s->as.assign.op == TOKEN_ASSIGN) {
+        !lower_reached_beside(target, value)) {
         struct ir_operand err;
         l->out_address = p.address;
         err = lower_call(l, value);
@@ -680,7 +663,7 @@ static void lower_assign(struct lowerer *l, const struct stmt *s)
     if (s->as.assign.op != TOKEN_ASSIGN) {
         old = lower_read_place(l, &p);
     }
-    v = handled ? call_into_slot(l, value, &p) : lower_expr(l, value);
+    v = lower_expr(l, value);
     if (s->as.assign.op != TOKEN_ASSIGN) {
         enum token_kind op = compound_op(s->as.assign.op);
         struct ir_operand checked =

@@ -712,10 +712,34 @@ static bool runs_code(const struct expr *e)
     return runs;
 }
 
-/* Whether other code may write the place e while it is read. A local that
-   no pointer and no closure reaches changes by a statement of its function
-   alone, and only the handler of a call holds one inside an expression. */
-static bool written_beside(const struct expr *e, const struct expr *later)
+struct name_search {
+    const struct symbol *sym;
+    bool found;
+};
+
+static bool visit_naming(void *data, const struct expr *e)
+{
+    struct name_search *search = data;
+
+    search->found = search->found || e->symbol == search->sym;
+    return !search->found;
+}
+
+/* Whether e is a call whose handler names the variable sym. */
+static bool handler_names(const struct expr *e, const struct symbol *sym)
+{
+    struct name_search search = {sym, false};
+    struct ast_visitor v = {visit_naming, NULL, NULL, NULL};
+
+    if (e->kind != EXPR_CALL || e->as.call.handler.body == NULL) {
+        return false;
+    }
+    v.data = &search;
+    ast_walk_block(&v, e->as.call.handler.body);
+    return search.found;
+}
+
+bool lower_reached_beside(const struct expr *e, const struct expr *later)
 {
     for (;;) {
         switch (e->kind) {
@@ -745,15 +769,14 @@ static bool written_beside(const struct expr *e, const struct expr *later)
         case EXPR_BINARY:
             return e->as.binary.op == TOKEN_QUESTION_QUESTION &&
                    e->as.binary.left->type->kind != TYPE_OPTIONAL &&
-                   (written_beside(e->as.binary.left, later) ||
-                    written_beside(e->as.binary.right, later));
+                   (lower_reached_beside(e->as.binary.left, later) ||
+                    lower_reached_beside(e->as.binary.right, later));
         case EXPR_NAME:
             return e->symbol != NULL && e->symbol->kind != SYMBOL_CONST &&
                    ((e->symbol->kind != SYMBOL_LOCAL &&
                      e->symbol->kind != SYMBOL_PARAM) ||
                     e->symbol->address_taken ||
-                    (later->kind == EXPR_CALL &&
-                     later->as.call.handler.body != NULL));
+                    handler_names(later, e->symbol));
         default:
             return false;
         }
@@ -787,7 +810,7 @@ struct ir_operand lower_held_operand(struct lowerer *l, const struct expr *e,
     }
     for (i = 0; i < count; i++) {
         written = written ||
-                  (runs_code(later[i]) && written_beside(e, later[i]));
+                  (runs_code(later[i]) && lower_reached_beside(e, later[i]));
     }
     if (!written) {
         return value;

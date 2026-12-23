@@ -1,0 +1,27 @@
+//! The module of
+//! `errors_assigned_call_that_reaches_a_variable_of_a_module.anti`, with a
+//! variable and the functions that read and write it.
+
+pub struct Pair
+{
+	a: int,
+	b: int,
+}
+
+pub let common: Pair = Pair { a: 5, b: 6 };
+
+/// The two of `common` the other way round.
+pub fn swap(bad: bool) -> Pair may fail
+{
+	if bad {
+		fail "bad";
+	}
+	return Pair { a: common.b, b: common.a };
+}
+
+/// Write 9 into `common`, and return 1.
+pub fn bump() -> int
+{
+	common.a = 9;
+	return 1;
+}
