@@ -60,7 +60,7 @@ anti_message(library_no_library_file
     FILES main.anti "${program}"
           junk.antl "A text where the library file belongs.\n"
     ARGS ${tools} main.anti junk.antl
-    ERR "antic: junk.antl is not a library file")
+    ERR "antic: `junk.antl` is not a library file")
 # Q8 of "Answers of 2026-11-10": a file whose name is its suffix alone has
 # no name, wherever antic takes the kind of a file from its suffix.
 anti_message(source_named_by_its_suffix STATUS 2
@@ -85,7 +85,14 @@ anti_message(library_of_a_root_no_library_file
     FILES main.anti "import com.example.bad;\n\n${program}"
           com/example/bad.antl "A text where the library file belongs.\n"
     ARGS ${tools} -I "${PROJECT}" main.anti
-    ERR_MATCH "antic: [^\n]*bad\\.antl is not a library file\n")
+    ERR_MATCH "antic: `[^\n]*bad\\.antl` is not a library file\n")
+# [P-6] A library file of another format version, which antic names before
+# it reads on. The four letters after the magic stand for the version.
+anti_message(library_of_another_version
+    FILES main.anti "import app.util;\n\n${program}"
+          lib/app/util.antl "ANTLnext and no byte that antic reads\n"
+    ARGS ${tools} -I lib main.anti
+    ERR "antic: `lib/app/util.antl` was written by another version of antic")
 function(compile_the_library)
     antic_runs(-c -I "${PROJECT}" "${PROJECT}/com/example/lib.anti")
 endfunction()
@@ -326,7 +333,7 @@ anti_message(dev_library_missing
 anti_message(dev_library_no_library_file
     FILES junk.antl "A text where the library file belongs.\n"
     ARGS ${tools} --dev junk.antl
-    ERR "antic: junk.antl is not a library file")
+    ERR "antic: `junk.antl` is not a library file")
 
 # A tool that does not start. The system words the reason, so the cases
 # hold a pattern of that line.

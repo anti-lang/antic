@@ -1682,6 +1682,8 @@ static void refuses_unsealed(const uint8_t *data, size_t size,
     compilation_close(&s);
 }
 
+#define ANOTHER_VERSION "was written by another version of antic"
+
 /* Answer 1 of "Answers of 2026-12-23" in docs/v2-decisions.md: antic
    refuses a library file that is not byte for byte the one it wrote. The
    magic and the version are read before the checksum. */
@@ -1691,7 +1693,6 @@ static void checksum_guards_every_byte(void)
         "is damaged, its checksum does not match its bytes";
     uint8_t good[sizeof scale_antl];
     uint8_t copy[sizeof scale_antl + 1];
-    char other[80];
     size_t i;
     int bit;
 
@@ -1701,16 +1702,9 @@ static void checksum_guards_every_byte(void)
         for (bit = 0; bit < 8; bit++) {
             memcpy(copy, good, sizeof good);
             copy[i] ^= (uint8_t)(1u << bit);
-            if (i >= 4 && i < ANTL_LENGTH_AT) {
-                snprintf(other, sizeof other,
-                         "has format version %u, and antic reads version %u",
-                         (unsigned)copy[4] | (unsigned)copy[5] << 8 |
-                             (unsigned)copy[6] << 16 | (unsigned)copy[7] << 24,
-                         (unsigned)ANTL_VERSION);
-            }
             refuses_unsealed(copy, sizeof good,
                              i < 4                ? "is not a library file"
-                             : i < ANTL_LENGTH_AT ? other
+                             : i < ANTL_LENGTH_AT ? ANOTHER_VERSION
                                                   : broken);
         }
     }
@@ -1721,14 +1715,11 @@ static void checksum_guards_every_byte(void)
     memcpy(copy, good, sizeof good);
     copy[sizeof good] = 0;
     refuses_unsealed(copy, sizeof copy, broken);
-    /* A file of an older version is named as one, whatever follows. */
+    /* A file of another version is named as one, whatever follows, by [P-6]. */
     memcpy(copy, good, sizeof good);
     copy[4] = (ANTL_VERSION - 1) & 0xff;
-    snprintf(other, sizeof other,
-             "has format version %u, and antic reads version %u",
-             (unsigned)ANTL_VERSION - 1, (unsigned)ANTL_VERSION);
-    refuses_unsealed(copy, sizeof good, other);
-    refuses_unsealed(copy, ANTL_LENGTH_AT, other);
+    refuses_unsealed(copy, sizeof good, ANOTHER_VERSION);
+    refuses_unsealed(copy, ANTL_LENGTH_AT, ANOTHER_VERSION);
     /* A copy of a package header in an object ends where it says. */
     copy[4] = good[4];
     CHECK(antl_length(copy, sizeof copy) == sizeof good);
@@ -1767,9 +1758,8 @@ static void damaged_files(void)
     size_t n;
 
     memcpy(copy, scale_antl, sizeof copy);
-    copy[4] = 170;
-    refuses_file(copy, sizeof copy,
-                 "has format version 170, and antic reads version 169");
+    copy[4] ^= 1;
+    refuses_file(copy, sizeof copy, ANOTHER_VERSION);
     memcpy(copy, scale_antl, sizeof copy);
     copy[3] = 'X';
     refuses_file(copy, sizeof copy, "is not a library file");

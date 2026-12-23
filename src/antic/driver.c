@@ -1474,7 +1474,7 @@ static const struct interface *library_interface(const struct options *o,
     }
     if (!antl_header((const uint8_t *)source.data, source.length, arena,
                      &header, error, sizeof error)) {
-        say_antic("%s %s\n", o->input, error);
+        say_antic("`%s` %s\n", o->input, error);
         goto done;
     }
     if (!driver_find_libraries(&with_input, &empty, NULL, arena, &paths)) {
@@ -1559,7 +1559,7 @@ static int compile_library_file(const struct options *o,
     }
     if (!antl_header((const uint8_t *)bytes.data, bytes.length, &arena,
                      &header, error, sizeof error)) {
-        say_antic("%s %s\n", o->input, error);
+        say_antic("`%s` %s\n", o->input, error);
         goto done;
     }
     if (!driver_find_libraries(&with_input, &empty, NULL, &arena, &paths)) {

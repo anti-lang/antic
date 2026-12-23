@@ -126,7 +126,7 @@ static bool find_libraries(const struct options *o, const struct module *tree,
             if (ok && !antl_header((const uint8_t *)bytes.data, bytes.length,
                                    arena, &header, error, sizeof error)) {
                 if (say) {
-                    say_antic("%s %s\n", out->items[read], error);
+                    say_antic("`%s` %s\n", out->items[read], error);
                 }
                 ok = false;
             }
@@ -233,7 +233,7 @@ bool driver_frameworks(const char *const *paths, size_t count,
         bool loaded = driver_read_bytes(paths[i], &bytes);
         if (loaded && !antl_header((const uint8_t *)bytes.data, bytes.length,
                                  arena, &header, error, sizeof error)) {
-            say_antic("%s %s\n", paths[i], error);
+            say_antic("`%s` %s\n", paths[i], error);
             loaded = false;
         }
         if (!loaded) {
@@ -360,7 +360,7 @@ bool driver_load_libraries(const struct paths *paths, const char *module,
         if (ok && !antl_header((const uint8_t *)files[i].data,
                                files[i].length, arena, &headers[i], error,
                                sizeof error)) {
-            say_antic("%s %s\n", paths->items[i], error);
+            say_antic("`%s` %s\n", paths->items[i], error);
             ok = false;
         }
     }
@@ -401,7 +401,7 @@ bool driver_load_libraries(const struct paths *paths, const char *module,
                                    files[i].length, &into, error,
                                    sizeof error);
             if (out[count] == NULL) {
-                say_antic("%s %s\n", paths->items[i], error);
+                say_antic("`%s` %s\n", paths->items[i], error);
                 ok = false;
             } else {
                 loaded[i] = true;

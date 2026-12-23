@@ -43,7 +43,7 @@ anti_message(source_of_another_suffix
 anti_message(library_damaged
     FILES one.antl "A text where the library file belongs.\n"
     ARGS doc -o "${WORK}/pages" --runtime "${RUNTIME}" one.antl
-    ERR "antic: one.antl is not a library file")
+    ERR "antic: `one.antl` is not a library file")
 # A source goes through the front end, and its first mistake ends the
 # command. The second case shows T123 of docs/audit/tests-findings.md.
 anti_message(source_name_no_identifier

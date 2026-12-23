@@ -361,7 +361,11 @@ The interface in the file carries what another module may name, and what the che
 - the checked tree of each generic function and type, with every function of its body;
 - the imports, the `link` lines and the doc text of the module.
 
-A file of another format version is refused when a module imports it, with a message that names both versions.
+A file of another format version is refused when a module imports it.
+
+```text
+antic: `src/com/example/shapes.antl` was written by another version of antic
+```
 
 ### How antic builds it
 

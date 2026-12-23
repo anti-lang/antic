@@ -42,8 +42,7 @@ should alter may move.
 - `ANTL_VERSION` of `src/antic/antl.h` goes up by one when the library file
   changes: a byte of a type form, or a field that `antl_tree.c` writes. The
   same commit changes:
-  - the version byte of `scale_antl` in `tests/unit/test_modules.c`, and the
-    refused version after it, `copy[4]` and its message. A change of the size
+  - the version byte of `scale_antl` in `tests/unit/test_modules.c`. A change of the size
     changes the length of `scale_antl` as well, the 8 bytes after the version.
     Its checksum stays 0, since the test seals its copy before it compares;
   - `tests/modules/scale.antl.hex` and `tests/modules/generics/pick.antl.hex`.

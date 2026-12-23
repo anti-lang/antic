@@ -3864,7 +3864,7 @@ endforeach()
 # file and the module that compiles.
 add_expect_test(error_modules_extern_function_with_two_signatures STATUS 1
     DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/errors"
-    PATTERN "second\\.antl declares `extern fn labs` with another signature than a library before it"
+    PATTERN "second\\.antl` declares `extern fn labs` with another signature than a library before it"
     COMMAND "$<TARGET_FILE:antic>" -S -I "${LIBS}/externs"
             --runtime "${ANTIC_RUNTIME_DIR}"
             -o "${CMAKE_CURRENT_BINARY_DIR}/modules_extern_function_with_two_signatures.s"
@@ -3933,7 +3933,7 @@ foreach(case
     list(GET parts 2 function)
     add_expect_test(error_${name} STATUS 1
         DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/errors"
-        PATTERN "${user}\\.antl needs function `${function}`"
+        PATTERN "${user}\\.antl` needs function `${function}`"
         COMMAND "$<TARGET_FILE:antic>" -S -I "${LIBS}/stale"
                 --runtime "${ANTIC_RUNTIME_DIR}"
                 -o "${CMAKE_CURRENT_BINARY_DIR}/${name}.s" ${name}.anti)
@@ -3954,7 +3954,7 @@ foreach(case
     list(GET parts 4 later)
     add_expect_test(error_${name} STATUS 1
         DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/errors"
-        PATTERN "${user}\\.antl calls `${function}` at slot ${slot} of its table, and the library holds it at slot ${later}"
+        PATTERN "${user}\\.antl` calls `${function}` at slot ${slot} of its table, and the library holds it at slot ${later}"
         COMMAND "$<TARGET_FILE:antic>" -S -I "${LIBS}/stale"
                 --runtime "${ANTIC_RUNTIME_DIR}"
                 -o "${CMAKE_CURRENT_BINARY_DIR}/${name}.s" ${name}.anti)
@@ -3975,7 +3975,7 @@ foreach(case
     list(GET parts 3 what)
     add_expect_test(error_${name} STATUS 1
         DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/errors"
-        PATTERN "${user}\\.antl fills the table of `com\\.example\\.${user}\\.${class}` ${what}"
+        PATTERN "${user}\\.antl` fills the table of `com\\.example\\.${user}\\.${class}` ${what}"
         COMMAND "$<TARGET_FILE:antic>" -S -I "${LIBS}/stale"
                 --runtime "${ANTIC_RUNTIME_DIR}"
                 -o "${CMAKE_CURRENT_BINARY_DIR}/${name}.s" ${name}.anti)
@@ -3996,7 +3996,7 @@ foreach(case
     set(counter "com\\.example\\.counter\\.")
     add_expect_test(error_${name} STATUS 1
         DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/errors"
-        PATTERN "${user}\\.antl holds `com\\.example\\.${user}\\.${class}` with `${counter}${base}` below `${counter}Upper`, and the library holds it below `${counter}${above}, ${counter}Upper`"
+        PATTERN "${user}\\.antl` holds `com\\.example\\.${user}\\.${class}` with `${counter}${base}` below `${counter}Upper`, and the library holds it below `${counter}${above}, ${counter}Upper`"
         COMMAND "$<TARGET_FILE:antic>" -S -I "${LIBS}/stale"
                 --runtime "${ANTIC_RUNTIME_DIR}"
                 -o "${CMAKE_CURRENT_BINARY_DIR}/${name}.s" ${name}.anti)
@@ -4005,7 +4005,7 @@ foreach(case
 endforeach()
 add_expect_test(error_modules_later_file_with_a_new_function_of_a_base STATUS 1
     DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/errors"
-    PATTERN "grower_user\\.antl fills the table of `com\\.example\\.grower_user\\.Bigger` without `com\\.example\\.counter\\.Grower\\.more`, and the library holds it at slot 5"
+    PATTERN "grower_user\\.antl` fills the table of `com\\.example\\.grower_user\\.Bigger` without `com\\.example\\.counter\\.Grower\\.more`, and the library holds it at slot 5"
     COMMAND "$<TARGET_FILE:antic>" -S -I "${LIBS}/stale"
             --runtime "${ANTIC_RUNTIME_DIR}"
             -o "${CMAKE_CURRENT_BINARY_DIR}/modules_later_file_with_a_new_function_of_a_base.s"
@@ -4032,7 +4032,7 @@ foreach(case
     list(GET parts 1 user)
     add_expect_test(error_${name} STATUS 1
         DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/errors"
-        PATTERN "${user}\\.antl fills the table of `com\\.example\\.counter\\.Bag<int>` with `com\\.example\\.counter\\.Bag\\.get` at slot 4, and the library holds it at slot 5"
+        PATTERN "${user}\\.antl` fills the table of `com\\.example\\.counter\\.Bag<int>` with `com\\.example\\.counter\\.Bag\\.get` at slot 4, and the library holds it at slot 5"
         COMMAND "$<TARGET_FILE:antic>" -S -I "${LIBS}/stale"
                 --runtime "${ANTIC_RUNTIME_DIR}"
                 -o "${CMAKE_CURRENT_BINARY_DIR}/${name}.s" ${name}.anti)
@@ -4041,7 +4041,7 @@ foreach(case
 endforeach()
 add_expect_test(error_modules_later_file_without_a_generic_function STATUS 1
     DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/errors"
-    PATTERN "pick_user\\.antl needs generic `com\\.example\\.counter\\.pick`"
+    PATTERN "pick_user\\.antl` needs generic `com\\.example\\.counter\\.pick`"
     COMMAND "$<TARGET_FILE:antic>" -S -I "${LIBS}/stale"
             --runtime "${ANTIC_RUNTIME_DIR}"
             -o "${CMAKE_CURRENT_BINARY_DIR}/modules_later_file_without_a_generic_function.s"
@@ -4064,7 +4064,7 @@ foreach(case
     list(GET parts 2 generic)
     add_expect_test(error_${name} STATUS 1
         DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/errors"
-        PATTERN "${user}\\.antl holds a copy of `com\\.example\\.counter\\.${generic}` made from another tree than the library holds"
+        PATTERN "${user}\\.antl` holds a copy of `com\\.example\\.counter\\.${generic}` made from another tree than the library holds"
         COMMAND "$<TARGET_FILE:antic>" -S -I "${LIBS}/stale"
                 --runtime "${ANTIC_RUNTIME_DIR}"
                 -o "${CMAKE_CURRENT_BINARY_DIR}/${name}.s" ${name}.anti)
@@ -4073,14 +4073,14 @@ foreach(case
 endforeach()
 add_expect_test(error_modules_later_file_with_another_signature_of_a_function_of_the_table STATUS 1
     DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/errors"
-    PATTERN "changer_user\\.antl calls `com\\.example\\.counter\\.Changer\\.get` as `fn\\(\\) -> int`, and the library holds it as `fn\\(\\) -> f64`"
+    PATTERN "changer_user\\.antl` calls `com\\.example\\.counter\\.Changer\\.get` as `fn\\(\\) -> int`, and the library holds it as `fn\\(\\) -> f64`"
     COMMAND "$<TARGET_FILE:antic>" -S -I "${LIBS}/stale"
             --runtime "${ANTIC_RUNTIME_DIR}"
             -o "${CMAKE_CURRENT_BINARY_DIR}/modules_later_file_with_another_signature_of_a_function_of_the_table.s"
             modules_later_file_with_another_signature_of_a_function_of_the_table.anti)
 add_expect_test(error_modules_later_file_with_another_signature_of_a_function_of_a_base STATUS 1
     DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/errors"
-    PATTERN "turner_user\\.antl fills the table of `com\\.example\\.turner_user\\.Turner` with `com\\.example\\.counter\\.Changer\\.get` as `fn\\(\\) -> int`, and the library holds it as `fn\\(\\) -> f64`"
+    PATTERN "turner_user\\.antl` fills the table of `com\\.example\\.turner_user\\.Turner` with `com\\.example\\.counter\\.Changer\\.get` as `fn\\(\\) -> int`, and the library holds it as `fn\\(\\) -> f64`"
     COMMAND "$<TARGET_FILE:antic>" -S -I "${LIBS}/stale"
             --runtime "${ANTIC_RUNTIME_DIR}"
             -o "${CMAKE_CURRENT_BINARY_DIR}/modules_later_file_with_another_signature_of_a_function_of_a_base.s"
@@ -4093,7 +4093,7 @@ foreach(case
     list(GET parts 1 user)
     add_expect_test(error_${name} STATUS 1
         DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/errors"
-        PATTERN "${user}\\.antl needs function `com\\.example\\.counter\\.half` as `fn\\(int\\) -> int`, and the library holds it as `fn\\(int\\) -> f64`"
+        PATTERN "${user}\\.antl` needs function `com\\.example\\.counter\\.half` as `fn\\(int\\) -> int`, and the library holds it as `fn\\(int\\) -> f64`"
         COMMAND "$<TARGET_FILE:antic>" -S -I "${LIBS}/stale"
                 --runtime "${ANTIC_RUNTIME_DIR}"
                 -o "${CMAKE_CURRENT_BINARY_DIR}/${name}.s" ${name}.anti)
@@ -4118,7 +4118,7 @@ foreach(case
     list(GET parts 3 params)
     add_expect_test(error_${name} STATUS 1
         DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/errors"
-        PATTERN "${user}\\.antl needs function `com\\.example\\.${function}` as `${params} -> int`, and the library holds it as `${params} -> f64`"
+        PATTERN "${user}\\.antl` needs function `com\\.example\\.${function}` as `${params} -> int`, and the library holds it as `${params} -> f64`"
         COMMAND "$<TARGET_FILE:antic>" -S -I "${LIBS}/stale"
                 --runtime "${ANTIC_RUNTIME_DIR}"
                 -o "${CMAKE_CURRENT_BINARY_DIR}/${name}.s" ${name}.anti)
@@ -4129,7 +4129,7 @@ endforeach()
 # the read of the table finds that the later file lacks it.
 add_expect_test(error_modules_later_file_without_a_class_of_the_table STATUS 1
     DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/errors"
-    PATTERN "gone_user\\.antl needs struct `com\\.example\\.counter\\.Gone`"
+    PATTERN "gone_user\\.antl` needs struct `com\\.example\\.counter\\.Gone`"
     COMMAND "$<TARGET_FILE:antic>" -S -I "${LIBS}/stale"
             --runtime "${ANTIC_RUNTIME_DIR}"
             -o "${CMAKE_CURRENT_BINARY_DIR}/modules_later_file_without_a_class_of_the_table.s"

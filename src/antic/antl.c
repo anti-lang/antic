@@ -152,8 +152,7 @@ static bool read_prefix(struct reader *r)
     r->pos = sizeof antl_magic;
     version = antl_get_u32(r);
     if (!r->failed && version != ANTL_VERSION) {
-        antl_fail(r, "has format version %u, and antic reads version %u",
-                  (unsigned)version, (unsigned)ANTL_VERSION);
+        antl_fail(r, "was written by another version of antic");
     } else if (!r->failed && !is_whole(r)) {
         antl_fail(r, "is damaged, its checksum does not match its bytes");
     }
