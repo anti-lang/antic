@@ -51,6 +51,9 @@ pub abstract class Counting inherits m.Builder
 
 A builder of its own.
 
+- `pub abstract fn parts(self) -> int`
+  The count of its parts.
+
 ## Still
 
 ```anti

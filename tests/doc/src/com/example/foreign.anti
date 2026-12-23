@@ -42,6 +42,8 @@ pub class Quiet inherits random.Random
 /// A builder of its own.
 pub abstract class Counting inherits m.Builder
 {
+	/// The count of its parts.
+	pub abstract fn parts(self) -> int;
 }
 
 /// A failure of its own.
