@@ -3,18 +3,83 @@ title: "Collections"
 description: "The layout, the growth and the cost of each operation of List, Map and Set."
 summary: "The collections of `anti.collection` with their layout and their growth, walking, hashing and its seed, order and equality, and one table with the cost of each operation, each with how antic builds it and what it costs."
 date: 2026-10-11T08:10:24+02:00
-lastmod: 2026-12-23T12:00:00+01:00
+lastmod: 2026-12-23T23:00:00+01:00
 draft: true
 weight: 160
 tags: [compilers, programming-languages]
 keywords: [collections, List, Map, Set, iteration, hashing]
 ---
 
-`anti.collection` holds three generic classes: a `List`, a `Map` and a `Set`. Each holds its elements by value, in the order they came in, in blocks on the heap that it frees itself. The module sorts slices as well. The last section holds one table with the cost of each operation.
+A program seldom knows at the start how many values it will hold. It reads lines, collects scores or counts words, and the number shows while it runs. A collection is an object that holds such values and grows with them. The module `anti.collection` has three: a `List` for a row, a `Map` for finding a value by a name, and a `Set` for telling whether a value was there before.
 
-A program names the classes it uses in the import, `import anti.collection.{List, Map};`. That import makes the name `collection` visible too, so `collection.sort` needs no second one.
+Each section opens with "In short": what the feature is for, a small program and its cost. Read those six parts first if you are learning the language. The parts after them hold every rule, how the collection is built and its exact cost. The last section holds one table with the cost of each operation.
+
+| You want to | Section |
+|---|---|
+| keep values in a row, add to it, sort it | [List](#list) |
+| find a value by a name or a number | [Map](#map) |
+| hold each value once | [Set](#set) |
+| visit every element, or let `for` walk a type of your own | [Walking a collection](#walking-a-collection) |
+| use a type of your own as a key | [Hashing and its seed](#hashing-and-its-seed) |
+| compare two values, or put them in order | [Order and equality](#order-and-equality) |
+| compare the costs | [The cost of each operation](#the-cost-of-each-operation) |
+
+Four rules hold in the whole chapter.
+
+- A collection is an object of a class, so nothing copies it. A function takes it as a pointer, `l: *List<int>`.
+- It holds its elements by value, and reading one gives a copy. A walk follows the row of a list, and the order in which the elements were added to a map or a set.
+- It takes its blocks from the heap and gives them back at its own end. An empty one has no block.
+- It does not delete what its elements point at, unless an `own` field holds the collection. [Chapter 11]({{% relref "11-ownership" %}}) explains `own`.
+
+A program names the classes it uses in the import, `import anti.collection.{List, Map};`. That import makes the name `collection` visible too, so `collection.sort` needs no second one. The module sorts slices as well.
 
 ## List
+
+### In short
+
+A `List<T>` is a row of values that grows as you `push`. The type between the brackets says what it holds. `l[i]` reads the element at `i`, counted from 0. `l.get(i)` gives a `?T`, which is `none` where the list has no such element.
+
+```anti
+//! name: middle
+import anti.collection.{List};
+import anti.io;
+
+fn median(times: *List<int>) -> ?int
+{
+	if times.len() == 0 {
+		return none;
+	}
+	collection.sort(times.items());
+	return times[times.len() / 2];
+}
+
+fn main() -> int
+{
+	let times = List<int> { };
+	for t in [62, 48, 55, 71, 50] {
+		times.push(t);
+	}
+	let slowest = times.remove(3);
+	io.println(f"without {slowest}: {times}");
+	if let m = median(&times) {
+		io.println(f"sorted {times}, median {m}");
+	}
+	return 0;
+}
+```
+
+```text output
+without 71: [62, 48, 55, 50]
+sorted [48, 50, 55, 62], median 55
+```
+
+`median` gets the address of the list, so the sort changes the list of `main`. `times.items()` is the row as a slice, which `sort` puts in order in place.
+
+Who ends the list? The block of `main` does, and the memory of the numbers goes with it. A list of objects, `List<*Enemy>`, frees its row and leaves the objects alone, unless an `own` field holds the list.
+
+Use a list when the order matters or when you add and read by position. Use an array for a few values whose number never changes, and a `Map` when you search by a name.
+
+Cost: a list is 104 bytes and one block of the heap. The block doubles when it is full, so a thousand pushes take eight blocks in turn. `push` and `l[i]` move no other element, and `remove(0)` moves them all.
 
 ### What you know
 
@@ -383,7 +448,7 @@ The counts are the same in dev and in release, apart from the checks of the last
 | `clear` | the length, and the record of the change with its place of 64 bytes. The room stays |
 | Calls into the runtime | `anti_rt_alloc_aligned` per growth. `to_text` and `json.write` make one call per element |
 | Atomic operations and locks | none |
-| Index check of `l[i]` and `remove(i)` | dev mode |
+| Index check of `l[i]`, `set`, `insert` and `remove` | dev mode |
 | Overflow checks of the arithmetic inside | dev mode |
 | Copies of code | one copy of `List<T>` per element type |
 
@@ -412,6 +477,51 @@ For a C++ programmer:
 - Growth moves every element, and no element address is stable.
 
 ## Map
+
+### In short
+
+A `Map<K, V>` holds pairs of a key and a value and finds the value by the key. `m.set(key, value)` writes one, and `m.get(key)` gives a `?V`, which is `none` for a key that the map does not hold. Java calls it a `HashMap` and Python a `dict`.
+
+```anti
+//! name: prices
+import anti.collection.{Map};
+import anti.io;
+
+fn main() -> int
+{
+	let prices = Map<str, int> { };
+	prices.set("tea", 180);
+	prices.set("cake", 350);
+	prices.set("soup", 420);
+	prices.set("tea", 200);
+
+	let total = 0;
+	for order in ["cake", "tea", "juice", "tea"] {
+		let price = prices.get(order) else {
+			io.println(f"we have no {order}");
+			continue;
+		};
+		total += price;
+	}
+	io.println(f"to pay {total}, from {prices}");
+	return 0;
+}
+```
+
+```text output
+we have no juice
+to pay 750, from {"tea": 200, "cake": 350, "soup": 420}
+```
+
+The `else` of the `let` runs when the map does not hold the order, and `continue` goes on with the next one. The second `set` of `tea` replaced its value and kept its place. A map walks in the order in which the keys were added, on every run.
+
+`prices.get(order) ?? 0` gives a value for a missing key in one line. A map has no `prices["tea"]`, so a program always says what a missing key means.
+
+A key of type `str` is a view, and the map does not copy its text. A literal lives for the whole run. A key that the program builds or reads is copied with `text.copy` when its text ends before the map.
+
+Use a map to find something by a key. For pairs that a program only walks and never looks up, a `List` of structs takes one block in place of three.
+
+Cost: a map is 144 bytes and three blocks of the heap. A lookup hashes the key once and compares a few numbers, whatever the size of the map.
 
 ### What you know
 
@@ -616,7 +726,7 @@ The counts are the same in dev and in release, apart from the checks of dev mode
 | Bytes per entry of room | `size_of((K, V))` and 8, and at least 32 for its two buckets. 56 for `Map<int, int>` |
 | Heap allocations | none for an empty map. Three blocks per growth, and the old ones are freed. No allocation per entry |
 | Growth | by doubling, from a room of 8. Every entry moves into the new block, in its order |
-| `get`, `has`, `set`, `remove` | one hash of the key, one mix with the seed, one probe |
+| `get`, `has`, `set`, `remove` | one hash of the key, one mix with the seed, one probe. `get`, `has` and `remove` of an empty map hash nothing |
 | The probe | one compare of 8 bytes per bucket passed, and one compare of the keys per bucket with an equal hash |
 | `set` of a new key | a second probe for a free bucket, a copy of the key and the value, and a copy of 64 bytes for the place of the call |
 | `remove` | marks the entry and its bucket. No entry moves |
@@ -648,6 +758,42 @@ For a C++ programmer:
 - `==` of two maps compares the two objects by identity.
 
 ## Set
+
+### In short
+
+A `Set<T>` holds each value once. `s.add(x)` gives `true` when `x` is new and `false` when the set holds it already. `s.has(x)` asks without adding.
+
+```anti
+//! name: visitors
+import anti.collection.{Set};
+import anti.io;
+
+fn main() -> int
+{
+	let seen = Set<str> { };
+	let again = 0;
+	for name in ["ann", "bob", "ann", "cas", "bob", "ann"] {
+		if !seen.add(name) {
+			again += 1;
+		}
+	}
+	io.println(f"{seen.len()} visitors {seen}, {again} came again");
+	let dee = seen.has("dee");
+	io.println(f"was dee there: {dee}");
+	return 0;
+}
+```
+
+```text output
+3 visitors ["ann", "bob", "cas"], 3 came again
+was dee there: false
+```
+
+One call of `add` both asks and adds. The set prints its elements in the order in which they came.
+
+Use a set to drop duplicates or to remember what a program has handled. Use a `Map` when something belongs to each value, such as a count.
+
+Cost: as a map without the values. An `add`, a `has` and a `remove` hash the element once each.
 
 ### What you know
 
@@ -760,6 +906,56 @@ For a C++ programmer:
 - `==` of two `Set<T>` values compares the two objects by identity.
 
 ## Walking a collection
+
+### In short
+
+`for x in c` visits every element of a collection and gives you a copy of each. To change the elements of a list, walk `l.refs()`, which gives the address of each one. Over a map, `for (k, v) in m` gives the key and the value.
+
+```anti
+//! name: raise
+import anti.collection.{List, Map};
+import anti.io;
+
+struct Worker
+{
+	name: str,
+	team: str,
+	pay: int,
+}
+
+fn main() -> int
+{
+	let workers = List<Worker> { };
+	workers.push(Worker { name: "ann", team: "build", pay: 3000 });
+	workers.push(Worker { name: "bob", team: "sales", pay: 2800 });
+	workers.push(Worker { name: "cas", team: "build", pay: 2500 });
+
+	for w in workers.refs() {
+		w.pay += 100;
+	}
+	let teams = Map<str, int> { };
+	for w in workers {
+		teams.set(w.team, (teams.get(w.team) ?? 0) + w.pay);
+	}
+	for (team, pay) in teams {
+		io.println(f"{team} costs {pay}");
+	}
+	return 0;
+}
+```
+
+```text output
+build costs 5700
+sales costs 2900
+```
+
+The first loop changes the workers in the list. The same loop over `workers` would change copies, and the compiler refuses an assignment to `w` there.
+
+Do not `push` to a collection or `remove` from it inside a loop over it. A dev build stops with the line of the change, and a release build goes on with old memory. Collect what must go in a second list, and change the first one after the loop.
+
+A type of your own can stand in a `for` as well. It declares `operator fn iter` or `operator fn next`, as this section shows below.
+
+Cost: a walk allocates nothing. `for x in c` copies each element, and `refs()` copies none.
 
 ### What you know
 
@@ -1009,6 +1205,49 @@ For a C++ programmer:
 
 ## Hashing and its seed
 
+### In short
+
+A hash is a number that is worked out from a value. Equal values give equal hashes, so a map uses it to find the place of a key without a search. You need to know about it when a type of your own is a key. A struct of numbers and texts works as a key without a line of code.
+
+```anti
+//! name: robot
+import anti.collection.{Set};
+import anti.io;
+
+struct Place { x: int, y: int }
+
+fn main() -> int
+{
+	let visited = Set<Place> { };
+	let at = Place { x: 0, y: 0 };
+	visited.add(at);
+	for step in ['r', 'u', 'l', 'd', 'l'] {
+		switch step {
+			'r' => at.x += 1,
+			'l' => at.x -= 1,
+			'u' => at.y += 1,
+			else => at.y -= 1,
+		}
+		if !visited.add(at) {
+			io.println(f"back at {at.x} {at.y}");
+		}
+	}
+	io.println(f"{visited.len()} places");
+	return 0;
+}
+```
+
+```text output
+back at 0 0
+5 places
+```
+
+Two places are the same key when their `x` and their `y` are equal. A struct that declares its own `operator fn eq` must declare `operator fn hash` as well, over the same fields.
+
+The collections mix a number into each hash that differs from run to run, the seed. It keeps a stranger from choosing keys that make a map slow. The order of a walk never depends on it.
+
+Cost: a hash of a number takes two multiplies. The hash of a struct takes four for each number in it, and that of a text reads all its bytes.
+
 ### What you know
 
 Every Java object has `hashCode()`, an `int` of 32 bits, and `String.hashCode()` is the same on every run. C++ has `std::hash<T>` for the built-in types and none for a struct until the program writes one. C has no hash. An attacker who knows the hash of a server's table can pick keys that all land in one bucket.
@@ -1175,7 +1414,7 @@ antic writes the default hash at the place of `x.hash()` in both modes, so the c
 |---|---|
 | The hash of a scalar | one mix: two multiplies, three shifts and three `xor`, no call |
 | The hash of a struct of `n` scalar fields | `2n` mixes, no call |
-| The hash of a `str` of `n` bytes | one call of `anti_rt_hash_bytes`, and two mixes per 8 bytes |
+| The hash of a `str` of `n` bytes | one call of `anti_rt_hash_bytes`, two mixes per 8 bytes or part of 8, and one for the length |
 | `operator fn hash` of a type | one call |
 | The seed of a program | 8 bytes, drawn once at start |
 | Reading the seed | one call of `anti_rt_hash_seed` with one atomic load, when a hashing collection takes its first room |
@@ -1207,6 +1446,58 @@ For a C++ programmer:
 - A fixed seed in production gives every user of the program the same buckets.
 
 ## Order and equality
+
+### In short
+
+`==` of two structs compares their fields. `<` works on numbers, on `char` and on `str`. To sort anything else, say which of two elements comes first, in a function that you give to `collection.sort_by`.
+
+```anti
+//! name: podium
+import anti.collection.{List};
+import anti.io;
+
+struct Runner
+{
+	name: str,
+	minutes: int,
+	age: int,
+}
+
+fn main() -> int
+{
+	let runners = List<Runner> { };
+	runners.push(Runner { name: "ann", minutes: 52, age: 41 });
+	runners.push(Runner { name: "bob", minutes: 47, age: 29 });
+	runners.push(Runner { name: "cas", minutes: 52, age: 23 });
+	collection.sort_by(runners.items(), fn(a, b) {
+		if a.minutes != b.minutes {
+			return a.minutes < b.minutes;
+		}
+		return a.age < b.age;
+	});
+	for r in runners {
+		io.println(f"{r.name} {r.minutes}");
+	}
+	let again = Runner { name: "bob", minutes: 47, age: 29 };
+	io.println(f"bob won: {runners[0] == again}");
+	return 0;
+}
+```
+
+```text output
+bob 47
+cas 52
+ann 52
+bob won: true
+```
+
+The function compares the minutes first and the age when the minutes are equal. `again` is a second value with the same fields, so `==` holds. In Java `==` would compare two references there.
+
+Two objects of a class are equal only when they are one object, unless the class declares `operator fn eq`. That holds for a list and a map too.
+
+Use `sort_by` for an order that one place needs. Declare `operator fn lt` in the struct when the type has one order everywhere, and `collection.sort` then takes it.
+
+Cost: `==` of a struct compares field after field and stops at the first difference. A sort takes no memory, and it calls your function once per comparison.
 
 ### What you know
 

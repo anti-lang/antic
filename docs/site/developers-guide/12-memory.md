@@ -3,16 +3,82 @@ title: "Memory"
 description: "Pointers, slices and views, the aliasing of views, the bounds checks, alloc and delete, and --memory-checks."
 summary: "Pointers, slices and views with their aliasing, the bounds checks of dev mode, `alloc` and `delete`, and `--memory-checks`, each with how antic builds it and what it costs."
 date: 2026-10-11T08:10:24+02:00
-lastmod: 2026-10-26T12:00:00+01:00
+lastmod: 2026-12-23T23:00:00+01:00
 draft: true
 weight: 120
 tags: [compilers, programming-languages]
 keywords: [pointers, slices, views, aliasing, bounds checks, AddressSanitizer, memory checks]
 ---
 
-A pointer is one machine address, and a slice is an address and a length. `alloc` is a call of `malloc` and `delete` a call of `free`. A dev build checks every index of an array, a slice and a `str` against its length, and a release build drops that check. The checker refuses, in every mode, a constant index outside a fixed array. `--memory-checks` puts a call of AddressSanitizer before every load and store through a pointer.
+A program keeps its values somewhere, and it often has to say where. This chapter describes the forms for that. A pointer is the address of one value, and a slice is the address of a row of values with their number. The chapter also covers memory for many copies that end together, and the two ways to find a wrong address.
+
+Each section opens with "In short": what the feature is for, a small program and its cost. Read those five parts first if you are learning the language. The parts after them hold every rule, what the compiler makes of the feature and its exact cost.
+
+| You want to | Section |
+|---|---|
+| change a value of the caller, or share one value | [Pointers](#pointers) |
+| hand on a row of values, or a part of it | [Slices and views](#slices-and-views) |
+| know what an index out of range does | [Bounds checks](#bounds-checks) |
+| make many copies that end together | [`mem.Arena`](#memarena) |
+| find a leak, or a read of memory that has ended | [--memory-checks](#--memory-checks) |
+
+Memory comes in three kinds. A variable of a function lives in the **frame** of that function and ends with its block. What `alloc` makes lives on the **heap** until a `delete`. A literal such as `"ann"` and a variable of a module stand outside both and stay for the whole run. [Chapter 11]({{% relref "11-ownership" %}}) says who ends each thing, and this chapter says how you reach it.
+
+Four rules hold in the whole chapter. `alloc` is a call of `malloc` and `delete` a call of `free`. A pointer or a slice never ends what it leads to. A dev build checks every index of an array, a slice and a `str` against its length, and a release build drops that check. The checker refuses, in every mode, a constant index outside a fixed array.
 
 ## Pointers
+
+### In short
+
+A pointer says where a value is. `&x` gives the address of `x`, and the type of that address is `*T`. `*p` reads or writes the value at the address. A function takes a pointer when it has to change something of its caller, or when a copy would cost too much. A `*T` always leads to a value, and `?*T` is the type for one that may be `none`.
+
+```anti
+//! name: transfer
+import anti.io;
+
+struct Account
+{
+	name: str,
+	cents: int,
+}
+
+fn move(from: *Account, to: *Account, cents: int) -> bool
+{
+	if from.cents < cents {
+		return false;
+	}
+	from.cents -= cents;
+	to.cents += cents;
+	return true;
+}
+
+fn add_one(n: *int)
+{
+	*n += 1;
+}
+
+fn main() -> int
+{
+	let ann = Account { name: "ann", cents: 5000 };
+	let bob = Account { name: "bob", cents: 100 };
+	let done = 0;
+	if move(&ann, &bob, 1500) {
+		add_one(&done);
+	}
+	io.println(f"{ann.name} {ann.cents}, {bob.name} {bob.cents}, moves {done}");
+	return 0;
+}
+```
+
+```text output
+ann 3500, bob 1600, moves 1
+```
+
+`move` changes the two accounts of `main`, since it receives their addresses. With `from: Account` it would change a copy, and `main` would see nothing of it. A field behind a pointer is written `from.cents`, without a `*`.
+
+A pointer is an address and nothing more. It keeps nothing alive, it has no arithmetic, and `p[1]` does not compile. Use a slice for a row of values.
+
+Cost: a pointer is 8 bytes and passes in one register. Reading through it is one load. `alloc` adds one call of `malloc` and `delete` one of `free`.
 
 ### What you know
 
@@ -55,7 +121,7 @@ fn main() -> int
 
 A pointer has no arithmetic. `p + 1` and `q - p` are refused, a pointer does not convert to an integer or back, and `<` does not compare two pointers. A pointer has no index either. Memory that holds `n` values from `p` on is indexed through the slice `[]T { ptr: p, len: n }`.
 
-`delete` takes memory that `alloc` gave: a `*T`, a `[]T`, a `str` or a pointer to an interface. `delete` of `none` and of an empty slice does nothing. It runs the teardown of an object, which [chapter 11]({{% relref "11-ownership" %}}) holds. A slice of `alloc [n]T` of a class tears its elements down from the last to the first.
+`delete` takes memory that `alloc` gave: a `*T`, a `[]T`, a `str` or a pointer to an interface. `delete` of `none` and of `[]T { ptr: none, len: 0 }`, the default of a slice, does nothing. `alloc [0]T` takes a block of its own, which a `delete` gives back. A `delete` of an object runs its teardown first, which [chapter 11]({{% relref "11-ownership" %}}) holds. A slice of `alloc [n]T` of a class tears its elements down from the last to the first.
 
 The safety check `escaping-local` of [References to locals and uses after the end]({{% relref "11-ownership#references-to-locals-and-uses-after-the-end" %}}) refuses a pointer to a local that is returned. It refuses one that is stored where it outlives the local. A read through a pointer after `delete` compiles and is an error of the program. `--memory-checks` reports it at run time.
 
@@ -345,6 +411,56 @@ For a C++ programmer:
 
 ## Slices and views
 
+### In short
+
+An array `[4]int` holds its four values itself, and its length is part of its type. A slice `[]int` says where a row of values starts and how many there are. A function that takes a slice works for a row of any length. `a[1..3]` is the part of `a` from index 1 up to and not including 3, and it is the same memory as `a`.
+
+```anti
+//! name: weather
+import anti.io;
+
+fn average(values: []f64) -> f64
+{
+	let sum = 0.0;
+	for v in values {
+		sum += v;
+	}
+	return sum / values.len as f64;
+}
+
+fn correct(values: []f64, by: f64)
+{
+	for v in &values {
+		*v += by;
+	}
+}
+
+fn main() -> int
+{
+	let week = [12.0, 14.0, 13.0, 11.0, 15.0, 19.0, 21.0];
+	let weekend = week[5..7];
+	io.println(f"week {average(week[0..7]):.1}, weekend {average(weekend):.1}");
+	correct(weekend, -2.0);
+	io.println(f"sunday was {week[6]}");
+	return 0;
+}
+```
+
+```text output
+week 15.0, weekend 20.0
+sunday was 19
+```
+
+`weekend` holds no temperature of its own. `correct` writes through it, and the change shows in `week`. `for v in &values` gives the address of each element, and `for v in values` gives a copy.
+
+`let b = a;` of an array copies every element, where Java and Python give a second name of one array. Of a slice it copies the address and the length alone.
+
+Use an array for a few values whose number never changes. Use a slice for a parameter. Use a `List` of [chapter 16]({{% relref "16-collections" %}}) for a row that grows.
+
+A view, `p as *U`, reads the bytes of a value as another type. A program that reads a file format or talks to a device needs one, and most programs never do.
+
+Cost: a slice is 16 bytes, whatever its length. Taking a part copies no element. An array passed to a function by value is copied whole.
+
 ### What you know
 
 A Java array is an object with its length, checked at every index. A C array decays to a pointer and loses its length, and the length travels beside it by convention. C++ has `std::span<T>` for a pointer with a length and `std::array<T, N>` for a fixed run of values. C and C++ forbid, by the strict aliasing rule, most reads of one object through a pointer of another type.
@@ -379,7 +495,8 @@ No type says who holds the memory of a text or a slice. The place that made it d
 |---|---|---|
 | a literal, `"..."` or `b"..."` | constant memory, which no program writes | never |
 | `s[lo..hi]`, `text.trim`, `text.to_bytes` | that of the value it was cut from | with that value |
-| `alloc [n]T`, `text.format`, `text.copy`, `text.join`, `text.lower`, `text.upper`, `text.to_c`, `io.read_line`, `fs.read_file` | the heap | with `delete` |
+| `alloc [n]T`, `text.format`, `text.copy`, `text.join`, `text.lower`, `text.upper`, `text.to_c`, `io.read_line`, `io.read_all`, `fs.read_file` | the heap | with `delete` |
+| `fs.list` | the heap for the slice and for each name | each name with `delete`, then the slice |
 | `text.split`, `split` of a pattern | the heap for the slice, the searched text for each part | the slice with `delete`, the text on its own |
 | `copy` of a `mem.Arena`, `mem.slice` | a block of the `Arena` | with the `Arena` |
 
@@ -700,6 +817,44 @@ For a C++ programmer:
 
 ## Bounds checks
 
+### In short
+
+An index that is below zero or past the last element is a mistake of the program. A dev build stops there and names the index, the length and the line. A release build has no such check and reads or writes whatever memory stands at that place. So you find these mistakes with `anti run` and `anti test`, before you ship.
+
+```anti
+//! name: menu
+import anti.io;
+
+fn dish(dishes: []str, number: int) -> str
+{
+	if number < 1 || number > dishes.len {
+		return "not on the menu";
+	}
+	return dishes[number - 1];
+}
+
+fn main() -> int
+{
+	let dishes = ["soup", "fish", "cake"];
+	for number in [2, 3, 4] {
+		io.println(f"{number}: {dish(dishes[0..3], number)}");
+	}
+	return 0;
+}
+```
+
+```text output
+2: fish
+3: cake
+4: not on the menu
+```
+
+A number that a person types or a file holds may be anything, so `dish` tests it with an `if`. That test is in every build. Without it a dev build would stop at the number 4 with `index out of bounds: index 3, length 3`.
+
+Write a test for a number that comes from outside. Rely on the check for an index that your own code computes. A `for` over the elements needs neither.
+
+Cost: one compare and one branch per index in a dev build, and nothing in a release build. `for x in s` has no check in either.
+
 ### What you know
 
 Java checks every array index and throws `ArrayIndexOutOfBoundsException`. C checks nothing, and an index past the end is undefined behaviour. C++ checks in `at()` and not in `operator[]`, so the check is a choice at every use.
@@ -835,7 +990,7 @@ Where it lives: `lower_bounds_check` of `src/antic/lower_check.c` writes the che
 | `s[lo..hi]` of a slice, a `str` or an array | two compares, two branches | nothing |
 | `for x in s` | nothing per element | nothing |
 
-Each check adds the text of its message to the read-only data of a build that keeps it, 34 bytes for the check of `pick`. The check calls the runtime only when it fails. It allocates nothing and takes no lock.
+Each check adds the text of its message to the read-only data of a build that keeps it, 36 bytes for the check of `pick`. The check calls the runtime only when it fails. It allocates nothing and takes no lock.
 
 A release build gives up the message. An index out of range is then a silent read or write of other memory.
 
@@ -864,6 +1019,43 @@ For a C++ programmer:
 - No iterator is checked, since a walk makes no check. A collection that changes under a walk is found by the change check of [chapter 4]({{% relref "04-flow" %}}).
 
 ## `mem.Arena`
+
+### In short
+
+A `mem.Arena` holds copies that end together. A program that reads a file makes hundreds of small texts, such as names, and needs them all until it is done with the file. Copy them into one `Arena`, and no text needs a `delete`.
+
+```anti
+//! name: players
+import anti.io;
+import anti.mem;
+import anti.text;
+
+fn initials(texts: *mem.Arena, first: str, last: str) -> str
+{
+	let b = text.Builder { };
+	b.add(f"{first[0..1]}. {last[0..1]}.");
+	return texts.copy(b.text());
+}
+
+fn main() -> int
+{
+	let texts = mem.Arena { };
+	let a = initials(&texts, "Ada", "Lovelace");
+	let g = initials(&texts, "Grace", "Hopper");
+	io.println(f"{a} and {g}");
+	return 0;
+}
+```
+
+```text output
+A. L. and G. H.
+```
+
+Who ends the texts? `texts` does, at the end of `main`. A `text.Builder` collects the parts of a text. The builder `b` ends with each call of `initials`, so its text is copied first. The caller hands in the `Arena`, and thereby decides how long the texts live.
+
+Use an `Arena` for many small copies with one end. Use `text.copy` for a text that ends on its own, and an `own` field for a text that belongs to one object.
+
+Cost: a copy that fits takes no call of `malloc`. The `Arena` takes one block of 4096 bytes at a time and gives all of them back at its end.
 
 ### What you know
 
@@ -938,6 +1130,55 @@ The end of a block that a copy did not fit stays unused. Many small copies cost 
 - `delete` of a copy is an error, which `--memory-checks` reports.
 
 ## --memory-checks
+
+### In short
+
+A program that forgets a `delete`, deletes twice or reads memory after its end still compiles. `--memory-checks` builds the program so that it watches for these mistakes while it runs, stops and names the lines. `anti run` and `anti test` do that without being asked.
+
+```anti
+//! name: joined
+import anti.io;
+
+class Player
+{
+	pub name: str,
+	pub points: int = 0,
+}
+
+fn join(name: str) -> *Player
+{
+	return alloc Player { name: name };
+}
+
+fn main() -> int
+{
+	let ann = join("ann");
+	defer delete(ann);
+	ann.points += 10;
+	io.println(f"{ann.name} has {ann.points}");
+	return 0;
+}
+```
+
+```text output
+ann has 10
+```
+
+The program is right, and `anti run` prints the line alone. Take out the line with `defer`, and `anti run` adds a report and ends with status 1. This is a part of it, from a project named `com.example.notes`:
+
+```text
+==49992==ERROR: LeakSanitizer: detected memory leaks
+
+Direct leak of 32 byte(s) in 1 object(s) allocated from:
+    #1 0x00010431c91c in com.example.notes.join notes.anti:11
+    #2 0x00010431ca0c in com.example.notes.main notes.anti:16
+```
+
+Read a report from the top: what happened, and then the first line that names a file of yours. Here that is line 11, the `alloc` in `join`. The question to ask is who should have ended that player.
+
+The checks see what a run does. A line that no run reaches is not checked, so tests make them more useful. They watch the heap, and an index past the end of a local array is found by the bounds check of a dev build.
+
+Cost: one call before every load and store through a pointer. Four programs of `tests/bench` ran 8 to 54 times slower. The checks are for development, and a release build of `anti` has none.
 
 ### What you know
 
@@ -1086,6 +1327,8 @@ retq
 
 Without the option `read` is two instructions, the load and `retq`. With it, the function saves two registers to keep `p` and `i` across the call, computes the address, calls and then loads.
 
+A call of `anti_rt_check_free` stands before each `free`. It reports an address that `alloc` did not give, such as that of a literal or of a part of a slice.
+
 The rest of the option is in the link and in the module that holds `main`.
 
 - The program links the runtime of AddressSanitizer from the runtime archive, and `malloc` and `free` become those of that runtime.
@@ -1106,7 +1349,7 @@ Where it lives: `memcheck_declare` and the pass over each function in `src/antic
 |---|---|---|
 | A load or a store through a pointer | one instruction | one call of `__asan_loadN` or `__asan_storeN` before it |
 | A load or a store of a local or a global | one instruction | the same |
-| `alloc` and `delete` | the C library | those of the AddressSanitizer runtime |
+| `alloc` and `delete` | the C library | those of the AddressSanitizer runtime, and one call of `anti_rt_check_free` per `delete` |
 | The link of a release build | full LTO of the program and the runtime | no LTO, unless `--lto` asks for it. A macOS target refuses `--lto` with the option |
 | Checks of dev mode | by the mode | by the mode, unchanged |
 

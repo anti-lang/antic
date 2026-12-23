@@ -3,14 +3,16 @@ title: "Ownership"
 description: "Who deletes what: class values, alloc and delete, teardown, own fields, keep, and references to locals."
 summary: "Who deletes what: class values, `alloc` and `delete`, the teardown, `own` fields, `keep` at a call, references to locals, and what the compiler and the memory checks find."
 date: 2026-10-11T08:10:24+02:00
-lastmod: 2026-12-23T12:00:00+01:00
+lastmod: 2026-12-23T23:00:00+01:00
 draft: true
 weight: 110
 tags: [compilers, programming-languages]
 keywords: [ownership, borrowing, teardown]
 ---
 
-Anti has no garbage collector, and it counts no references. The program says where each thing ends, and three forms say it.
+Everything a program makes takes memory, and at some moment that memory has to go back. In Java and in Python a garbage collector finds the moment while the program runs. Anti has no garbage collector, and it counts no references. The text of the program says where each thing ends, and the rules for that are called ownership.
+
+Ask one question of each thing you make: who ends it, and when? The whole chapter answers it, and every answer is a line of this table.
 
 | What | Who ends it | When |
 |---|---|---|
@@ -21,9 +23,90 @@ Anti has no garbage collector, and it counts no references. The program says whe
 | memory of `alloc`, and text such as `text.copy` gives | the program, with `delete` | where the `delete` stands |
 | a copy in a `mem.Arena` | the `Arena` | at the teardown of the `Arena` |
 
-The compiler refuses a reference to a local that would outlive it, where one function shows that. It does not follow a pointer to the heap past its `delete`. `--memory-checks` finds those mistakes while the program runs.
+One row needs a second look. A variable of type `str` says where a text lies, and its end frees no text. Where the text came from `text.copy` or `text.format`, the program made it, so the program ends it.
+
+Four words return on every page. The **heap** is memory that stays in use until the program gives it back, and `alloc` takes from it. A **local** is a variable of a function, and it ends with the block that declares it. A **pointer**, written `*T`, says where a thing is and does not hold the thing. The **teardown** of an object is what happens at its end.
+
+Each section opens with "In short": what the feature is for, a small program and its cost. Read those six parts first if you are learning the language, in the order they stand. The parts after them hold every rule, what the compiler makes of the feature and its exact cost.
+
+| You want to | Section |
+|---|---|
+| know what `=` copies, and give an object a second name | [Values and class values](#values-and-class-values) |
+| make something that outlives the function that makes it | [alloc and delete](#alloc-and-delete) |
+| do something at the end of an object | [Teardown](#teardown) |
+| let one object end another | [own](#own) |
+| hand an object to a function, or store what you are given | [The rules at a call](#the-rules-at-a-call) |
+| understand a refusal that names `escaping-local` | [References to locals and uses after the end](#references-to-locals-and-uses-after-the-end) |
+
+Three rules hold in the whole chapter. A copy of a pointer is a second name of one thing and never a second thing. An object of a class is never copied. What `alloc` gives is ended once, by one `delete` or by one `own` field.
+
+Take the first line of this list that fits the thing you make.
+
+1. It is needed in one block. Put it in a `let`, and write nothing for its end.
+2. It is a part of one object. Put it in a field of that object, and it ends with the object.
+3. It belongs to one object, and it may be absent, may be replaced or comes in a list. Make it with `alloc` and let an `own` field hold it.
+4. It outlives the function that makes it, and no object holds it. Make it with `alloc` and write `defer delete(p);` where you receive it.
+5. It is one of many texts that end together. Copy them into a `mem.Arena`.
+
+The compiler refuses a reference to a local that would outlive it, where one function shows that. It does not follow a pointer to the heap past its `delete`. `--memory-checks` finds those mistakes while the program runs, and `anti run` has it on.
 
 ## Values and class values
+
+### In short
+
+A struct and a number are values. `=` copies a value, so each name has its own. An object of a class is a thing with one place in memory, and nothing copies it. A second name for an object is its address, `&x`, and a function takes that address as a `*T`.
+
+```anti
+//! name: lamps
+import anti.io;
+
+struct Color { red: int, green: int }
+
+class Lamp
+{
+	pub on: bool = false,
+	pub presses: int = 0,
+
+	pub fn press(self)
+	{
+		self.on = !self.on;
+		self.presses += 1;
+	}
+}
+
+fn press_twice(lamp: *Lamp)
+{
+	lamp.press();
+	lamp.press();
+}
+
+fn main() -> int
+{
+	let warm = Color { red: 200, green: 120 };
+	let cold = warm;
+	cold.red = 20;
+	io.println(f"warm {warm.red}, cold {cold.red}");
+
+	let desk = Lamp { };
+	desk.press();
+	press_twice(&desk);
+	io.println(f"on: {desk.on}, pressed {desk.presses} times");
+	return 0;
+}
+```
+
+```text output
+warm 200, cold 20
+on: true, pressed 3 times
+```
+
+`cold` is a value of its own, so `warm` keeps its red. In Java and in Python both names would lead to one object. `press_twice` receives the address of `desk`, so it presses the lamp of `main` and no copy of it.
+
+Who ends them? Nobody ends `warm` and `cold`, since a value owns nothing. The compiler ends `desk` at the closing brace of `main`. No line of the program says so.
+
+Use a struct for data that you compare and copy, such as a point or a color. Use a class for a thing that changes and that other parts of the program point at, such as a player.
+
+Cost: copying a value copies its bytes. A `Lamp` in a `let` lives in the frame, the memory that a function has while it runs, and `&desk` is one address. Neither takes memory of the heap.
 
 ### What you know
 
@@ -233,6 +316,58 @@ For a C++ programmer:
 
 ## alloc and delete
 
+### In short
+
+`alloc` makes a thing on the heap and gives you a pointer to it. The thing does not end with a block. It lives until the program calls `delete`, so a function can make it and hand it to its caller. `alloc [n]T` makes `n` of them side by side, where `n` is a number that the program computes.
+
+```anti
+//! name: theatre
+import anti.io;
+
+class Ticket
+{
+	pub seat: int,
+
+	fn destruct(self) { io.println(f"ticket {self.seat} is torn up"); }
+}
+
+fn sell(taken: []bool, seat: int) -> *Ticket
+{
+	taken[seat] = true;
+	return alloc Ticket { seat: seat };
+}
+
+fn main() -> int
+{
+	let rows = 3;
+	let taken = alloc [rows * 4]bool;
+	defer delete(taken);
+	let ticket = sell(taken, 7);
+	defer delete(ticket);
+	let free = 0;
+	for t in taken {
+		if !t {
+			free += 1;
+		}
+	}
+	io.println(f"seat {ticket.seat} sold, {free} of {taken.len} free");
+	return 0;
+}
+```
+
+```text output
+seat 7 sold, 11 of 12 free
+ticket 7 is torn up
+```
+
+The ticket outlives `sell`, which a `let` of `sell` could not do. Who ends it? The program does, in `main`, since `sell` hands it over with its result. `defer` writes the `delete` right below the line that receives the ticket and runs it when `main` ends. A `return` that you add later cannot skip it.
+
+A pointer that nobody deletes is a leak: the memory stays in use until the program ends. A pointer that is deleted twice, or read after its `delete`, is an error that the compiler does not see. `anti run` finds both and names the line of the `alloc`.
+
+Use `alloc` when a thing outlives its function or when its size is known only at run time. Use a `let` for a thing of one block. For a row that grows, take a `List` of [chapter 16]({{% relref "16-collections" %}}), which holds its own memory.
+
+Cost: one call of `malloc` per `alloc` and one of `free` per `delete`. A pointer is 8 bytes. `alloc [n]T` gives a slice, an address and a length, which is 16.
+
 ### What you know
 
 Java and Python take memory with each object, and a collector gives it back. C pairs `malloc` with `free`. C++ pairs `new` with `delete` and `new[]` with `delete[]`, and a mistake between the two is undefined.
@@ -247,7 +382,7 @@ Java and Python take memory with each object, and a collector gives it back. C p
 | `delete(p)` | runs the teardown of the object, or of each element of a slice last to first, and frees the memory |
 | `collection.delete_all(&c)` | deletes each element of a `List`, a `Map` or a `Set` and leaves it empty |
 
-Every `alloc` needs one `delete`, by the program or by an `own` field. `delete` takes a pointer, a slice, a `str` or a pointer to an interface, and does nothing for `none`. A `defer` puts the `delete` beside the `alloc`, as [chapter 4]({{% relref "04-flow" %}}) describes. When memory runs out, the program ends with a message, so `alloc` never gives `none`.
+Every `alloc` needs one `delete`, by the program or by an `own` field. `alloc T(args)` of a `construct` that may fail is a failing call, which takes a `try` or a `catch`, and its failure frees the memory. `delete` takes a pointer, a slice, a `str` or a pointer to an interface, and does nothing for `none`. A `defer` puts the `delete` beside the `alloc`, as [chapter 4]({{% relref "04-flow" %}}) describes. When memory runs out, the program ends with a message, so `alloc` never gives `none`.
 
 ```anti
 //! name: heap
@@ -349,6 +484,178 @@ fn main() -> int
 
 [Chapter 12]({{% relref "12-memory" %}}) holds the code and the cost of both, and the alignment of the memory.
 
+### How antic builds it
+
+The program below ends four kinds of memory, each in a function of its own.
+
+```anti
+//! name: ends
+import anti.io;
+import anti.text;
+
+class Enemy
+{
+	pub hp: int = 10,
+
+	fn destruct(self)
+	{
+		io.println(f"  destruct {self.hp}");
+	}
+}
+
+struct Point { x: int, y: int }
+
+fn boss(hp: int) -> *Enemy
+{
+	return alloc Enemy { hp: hp };
+}
+
+fn wave(n: int) -> []Enemy
+{
+	return alloc [n]Enemy;
+}
+
+fn end_enemy(e: *Enemy)
+{
+	delete(e);
+}
+
+fn end_point(p: *Point)
+{
+	delete(p);
+}
+
+fn end_name(name: str)
+{
+	delete(name);
+}
+
+fn end_wave(w: []Enemy)
+{
+	delete(w);
+}
+
+fn main() -> int
+{
+	end_enemy(boss(100));
+	end_point(alloc Point { x: 1, y: 2 });
+	end_name(text.copy("dragon"));
+	end_wave(wave(2));
+	io.println(f"an Enemy takes {size_of(Enemy)} bytes, a Point {size_of(Point)}");
+	return 0;
+}
+```
+
+```text output
+  destruct 100
+  destruct 10
+  destruct 10
+an Enemy takes 16 bytes, a Point 16
+```
+
+`alloc T { }` is a call of `malloc`, a test of its result and the literal, which goes straight into the new memory.
+
+```ir excerpt=ends target=linux-x86_64 mode=dev
+fn ends.boss(%0: i64) -> ptr {
+b0:
+    %1 = call ptr @malloc(size_of ends.Enemy)
+    %2 = eq i8 %1, 0
+    branch %2, b1, b2
+b1:
+    call void @anti_rt_out_of_memory(size_of ends.Enemy)
+    unreachable
+b2:
+    %3 = addr @ends.Enemy.table:written
+    store ptr %3, %1 !table
+    %4 = ptradd %1, offset_of ends.Enemy.hp
+    store i64 %0, %4
+    ret ptr %1
+}
+```
+
+- `b1` ends the program with a message when no memory is left. So `alloc` never gives `none`, and the code after it tests nothing.
+- `b2` writes the pointer to the table of the class and the field `hp`. No object is built elsewhere and copied.
+
+`alloc [n]T` calls `anti_rt_alloc_aligned`, and a loop then gives each element its default.
+
+```ir excerpt=ends target=linux-x86_64 mode=dev
+fn ends.wave(%0: i64) -> agg []ends.Enemy {
+...
+    %4 = call ptr @anti_rt_alloc_aligned(%0, size_of ends.Enemy, 16, 0)
+...
+    call void @ends.Enemy.init:written(%8)
+```
+
+An element whose default is all zero bytes, such as an `int` or a `?*T`, needs no loop. The runtime then takes zeroed memory of `calloc`.
+
+What `delete` becomes depends on the type it is given. The compiler chooses, and nothing is looked up at run time but the table of an object.
+
+```ir excerpt=ends target=linux-x86_64 mode=dev
+fn ends.end_enemy(%0: ptr nonnull deref(size_of ends.Enemy)) {
+b0:
+    %1 = addr @ends.Enemy.descriptor:written
+    call void @anti_rt_delete(%0, %1)
+    ret
+}
+fn ends.end_point(%0: ptr nonnull deref(size_of ends.Point)) {
+b0:
+    call void @free(%0)
+    ret
+}
+fn ends.end_name(%0: agg str) {
+b0:
+    %1 = load ptr %0
+    call void @anti_rt_delete_text(%1)
+    ret
+}
+```
+
+- An object goes to `anti_rt_delete`, which calls the teardown through the table of the object and then calls `free`. The object may be of a class derived from the one that the pointer names, and the table leads to the right teardown.
+- A struct has no teardown, so its `delete` is `free` alone.
+- A `str` and a `[]byte` go to `anti_rt_delete_text`. It calls `free` unless the address is that of `""`, which owns no memory.
+
+`delete` of a slice of objects is a loop from the last element to the first, and one `free` after it.
+
+```ir excerpt=ends target=linux-x86_64 mode=dev
+fn ends.end_wave(%0: agg []ends.Enemy) {
+...
+    %7 = sub i64 %5, 1
+...
+    %11 = eq i8 %10, 0
+    branch %11, b6, b7
+...
+    call void @ends.Enemy.destroy(%9)
+```
+
+- `%5` counts down, and `%9` is the address of the element.
+- The compare tests the table pointer of the element for zero, as [Teardown](#teardown) describes.
+- The call names the teardown of `Enemy`, since every element of the slice is an `Enemy`.
+- The `free` stands in the block after the loop. A slice whose elements need no teardown has the `free` alone. The elements of `[]?*Enemy` are such, so its `delete` leaves the objects alone.
+
+A release build writes the same calls and drops the check of the count in `wave`.
+
+Where it lives: `lower_new_memory` of `src/antic/lower.c` takes the memory. `lower_delete` and `delete_memory` of `src/antic/lower_owning.c` choose the form of a `delete`. `anti_rt_alloc_aligned` and `anti_rt_delete_text` stand in `src/rt/mem.c` and `anti_rt_delete` in `src/rt/object.c`.
+
+### What it costs
+
+The counts are the same in dev and in release, apart from the check of the last row.
+
+| Operation | Calls | Beside them |
+|---|---|---|
+| `alloc T { }` | one `malloc` | one compare, one branch, the stores of the literal |
+| `alloc [n]T`, a default of zero bytes | one `anti_rt_alloc_aligned`, one `calloc` | one multiplication and its test |
+| `alloc [n]T`, any other default | one `anti_rt_alloc_aligned`, one `malloc` | the same, and the stores of the default per element |
+| `delete` of an object | one `anti_rt_delete`, one indirect call of the teardown, one `free` | the test for a zero table |
+| `delete` of a pointer to a struct | one `free` | none |
+| `delete` of a `str` or a `[]byte` | one `anti_rt_delete_text`, one `free` | one compare |
+| `delete` of a slice of objects | one teardown per element, one `free` | one load, one compare and one branch per element |
+| `delete` of any other slice | one `free` | none |
+| Bytes in the block beside the value | 0 of Anti. The allocator of the C library keeps what it needs | |
+| Locks and atomic operations of Anti | 0 | |
+| Check of a count below zero in `alloc [n]T` | dev alone | one compare, one branch |
+
+A slice of 1000 objects is one block and takes one `malloc`. A list of 1000 pointers to objects takes 1000 of them, beside the block of the list. Choose the slice when the objects live and end together, and the pointers when each has its own end.
+
 ### Pitfalls
 
 For a Java or a Python programmer:
@@ -361,6 +668,55 @@ For a C or a C++ programmer:
 - `delete` of a pointer to a struct frees the memory and runs nothing, since a struct has no teardown.
 
 ## Teardown
+
+### In short
+
+The teardown is what happens when an object ends. The compiler writes the call, at the end of the block that holds the object. A class may declare a function `destruct`, which runs at that moment. There an object gives back what it took, such as a file or a lock. It runs on every way out of the block, also on a `return` in the middle.
+
+```anti
+//! name: doors
+import anti.io;
+
+class Door
+{
+	pub name: str,
+
+	fn destruct(self) { io.println(f"  {self.name} door closes"); }
+}
+
+fn visit(has_key: bool)
+{
+	let front = Door { name: "front" };
+	io.println("in the hall");
+	if !has_key {
+		return;
+	}
+	let vault = Door { name: "vault" };
+	io.println("in the vault");
+}
+
+fn main() -> int
+{
+	visit(false);
+	visit(true);
+	return 0;
+}
+```
+
+```text output
+in the hall
+  front door closes
+in the hall
+in the vault
+  vault door closes
+  front door closes
+```
+
+Who ends the doors? The compiler does, when `visit` ends. The visit without a key made one door, so one door closes. The visit with a key made two, and the last one made closes first. That order lets a later object use an earlier one until its own end.
+
+You write a `destruct` only for something that the compiler cannot see, such as a file of the system. Fields that hold objects, and `own` fields, need no line in it. Use `defer` of [chapter 4]({{% relref "04-flow" %}}) for one action at the end of one block, and a `destruct` for an action that belongs to every object of a class.
+
+Cost: one direct call per object at each way out of the block. No list of cleanups is kept while the program runs, and a class that needs no teardown gets no code for one.
 
 ### What you know
 
@@ -568,6 +924,61 @@ For a C++ programmer:
 - A constructor that fails runs the `destruct` of each base that was built and no `destruct` of its own class, as [chapter 9]({{% relref "09-classes" %}}) shows.
 
 ## own
+
+### In short
+
+`own` before a field says that the object ends what the field points at. The teardown of the object deletes it, so no line of the program has to. A pointer field without `own` is an address of something that another part of the program ends.
+
+```anti
+//! name: cars
+import anti.io;
+
+class Driver
+{
+	pub name: str,
+
+	fn destruct(self) { io.println(f"{self.name} goes home"); }
+}
+
+class Engine
+{
+	pub power: int = 90,
+
+	fn destruct(self) { io.println(f"engine of {self.power} is scrapped"); }
+}
+
+class Car
+{
+	pub own engine: *Engine,
+	pub driver: *Driver,
+}
+
+fn main() -> int
+{
+	let ann = alloc Driver { name: "ann" };
+	defer delete(ann);
+	let car = alloc Car { engine: alloc Engine { }, driver: ann };
+	io.println(f"{car.driver.name} drives with {car.engine.power}");
+	delete(car);
+	io.println(f"the car is gone, {ann.name} is not");
+	return 0;
+}
+```
+
+```text output
+ann drives with 90
+engine of 90 is scrapped
+the car is gone, ann is not
+ann goes home
+```
+
+Who ends the engine? The car does, at its own end, because `engine` is an `own` field. Who ends the driver? Not the car, whose field is a plain pointer. `main` made the driver and deletes it.
+
+Two mistakes are left to you. Two `own` fields that hold one object delete it twice. An `=` into an `own` field deletes nothing, so the old object is lost unless you `delete` it first. `anti run` reports both.
+
+Hold a part inline, as `engine: Engine`, when every object has one and it never changes. Take `own` with a pointer for a part that may be absent, that is replaced, or of which a list holds many. Leave `own` out for a thing that others use as well.
+
+Cost: the word adds no byte and no check. The end of an object makes one call of `anti_rt_delete` and one of `free` per `own` pointer.
 
 ### What you know
 
@@ -964,6 +1375,63 @@ For a C++ programmer:
 
 ## The rules at a call
 
+### In short
+
+A call lends. A function that takes `b: *Book` may read and change the book while it runs, and the caller still has it afterwards. A function that takes a value, such as an `int` or a struct, gets a copy. The word `keep` before a parameter says that the function may store the pointer, so the thing has to live on after the call.
+
+```anti
+//! name: reading
+import anti.io;
+
+class Book
+{
+	pub title: str,
+	pub page: int = 0,
+}
+
+class Desk
+{
+	open: ?*Book = none,
+
+	pub fn put(self, keep book: *Book) { self.open = book; }
+
+	pub fn show(self)
+	{
+		if let book = self.open {
+			io.println(f"{book.title} lies open at {book.page}");
+		}
+	}
+}
+
+fn read(book: *Book, pages: int)
+{
+	book.page += pages;
+}
+
+fn main() -> int
+{
+	let book = alloc Book { title: "Emma" };
+	defer delete(book);
+	let desk = Desk { };
+	desk.put(book);
+	read(book, 30);
+	desk.show();
+	return 0;
+}
+```
+
+```text output
+Emma lies open at 30
+```
+
+Who ends the book? `main` does. `read` was lent it for one call. `put` stored its address in the desk, and its signature says so with `keep`. Without that word the compiler refuses the `=` in `put`.
+
+So a signature tells the caller what to look after. After a call without `keep` the caller may end the thing at once. After a call with `keep` it must live for as long as the function's object uses it. When the function puts it into an `own` field, that object ends it, and the documentation of the function says so.
+
+Take a pointer for an object and for a large struct that you want to change. Take a value for a number, a text and a small struct.
+
+Cost: one register for a pointer, and the bytes of the value for a copy. `keep` is a word for the compiler and leaves nothing in the program.
+
 ### What you know
 
 Java and Python pass every object as a reference, and nothing says whether the callee stores it. C passes bytes, and a comment says whether the callee frees a pointer it receives. C++ chooses per parameter: by value with a copy, by reference, or by value of a `unique_ptr` with a move at the call.
@@ -1246,6 +1714,66 @@ For a C++ programmer:
 - No `unique_ptr` parameter marks a function that takes an object over. `keep` says that it may be stored, and an `own` field inside the function takes a `keep` parameter alone.
 
 ## References to locals and uses after the end
+
+### In short
+
+A local ends with its block, so a pointer to it must not live longer than the block. The compiler refuses one that would, and names the check `escaping-local`. You may lend the address of a local to a function, and that function may hand it back. You may not return it from the function that declares the local, or store it in something that lives on.
+
+```anti
+//! name: budget
+import anti.io;
+
+fn largest(costs: []int) -> *int
+{
+	let at = 0;
+	for i, cost in costs {
+		if cost > costs[at] {
+			at = i;
+		}
+	}
+	return &costs[at];
+}
+
+fn main() -> int
+{
+	let costs = [120, 640, 75];
+	let most = largest(costs[0..3]);
+	io.println(f"the largest is {*most}");
+	*most = 500;
+	io.println(f"now {costs[0]}, {costs[1]}, {costs[2]}");
+	return 0;
+}
+```
+
+```text output
+the largest is 640
+now 120, 500, 75
+```
+
+`largest` gives the address of a number in the array of `main`. That is allowed, since the array belongs to the caller and lives on after the call. `costs[0..3]` is a slice, the whole array handed over by its address.
+
+The next function declares the array itself. The array ends with the function, so its caller would get the address of memory that is gone.
+
+```anti refused
+//! error: `&costs[1]` refers to the local `costs`, which ends at line
+fn largest_of_today() -> *int
+{
+	let costs = [120, 640, 75];
+	return &costs[1];
+}
+```
+
+The message names the local and the line where it ends.
+
+Three ways lead out of a refusal.
+
+- Return the value in place of its address, `return x;`.
+- Make the thing with `alloc`, and let the caller end it.
+- Give a text of its own with `text.copy`, when the text lies in something local.
+
+The compiler does not see everything. It follows no pointer past a `delete`, so a read after the end of a heap object compiles. `anti run` stops such a program and names the lines. Run your tests with it.
+
+Cost: nothing at run time. The check happens while the program is compiled, in a dev build and in a release build.
 
 ### What you know
 
@@ -1836,7 +2364,7 @@ No text has a `delete` of its own. All of them go with `texts` at the end of `ma
 - A pointer read from a local whose address went to a function may lead anywhere, so no reference is stored through it. `for e in &t { (*e).q = &x; }` is refused for that reason, and `for e in t { e.q = &x; }` passes.
 - A local that a `defer` or a function literal names holds what any `=` of the function gives it.
 - A function literal returns no reference to a local of the function around it.
-- A value that may refer to more than 16 locals goes to no function.
+- A result of a call that may refer to more than 16 locals is no argument of a further call.
 
 ### What the compiler does not find
 

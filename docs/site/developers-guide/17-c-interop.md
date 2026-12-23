@@ -3,16 +3,69 @@ title: "C interop"
 description: "extern fn, the C types, the ABI of a call, anti bind, link, and libraries for C with --lib."
 summary: "`extern fn` and the C types, the ABI of a call, `anti bind`, `link`, and libraries for C with `--lib`, each with how antic builds it and what it costs."
 date: 2026-10-11T08:10:24+02:00
-lastmod: 2026-10-26T12:00:00+01:00
+lastmod: 2026-12-23T23:00:00+01:00
 draft: true
 weight: 170
 tags: [compilers, programming-languages]
 keywords: [foreign function interface, extern, C ABI, bindings, link, static library, shared library]
 ---
 
-Anti calls a C function with one call instruction and is called from C the same way. Every Anti function uses the C convention of its target and every struct has C layout, so no value is converted at the boundary. `extern fn` declares a C function, `export` gives an Anti item its plain C name, and `antic --lib` writes a library with its header.
+Much of what a program needs exists as a library in C: the functions of the operating system, a database, a reader of image files. This chapter shows how a program in Anti calls such a library, and how a program in C calls code that you wrote in Anti.
+
+Each section opens with "In short": what the feature is for, a small example and its cost. Read those five parts first if you are learning the language. The parts after them hold every rule, what the compiler makes of the feature and its exact cost.
+
+| You want to | Section |
+|---|---|
+| call a function of a C library | [extern fn and C types](#extern-fn-and-c-types) |
+| let C call a function of yours | [The ABI of a call](#the-abi-of-a-call) |
+| use a library with many functions | [anti bind](#anti-bind) |
+| use a framework of macOS | [link](#link) |
+| deliver a library to users of C | [Libraries for C](#libraries-for-c) |
+
+Three words return in the whole chapter. A **symbol** is the name by which the linker finds a function in a library. A **header** is the C file that declares what a library holds. The **ABI** is the agreement on which register or which place in memory holds each argument of a call.
+
+Three rules hold in the whole chapter. Every Anti function uses the C convention of its target, and every struct has C layout, so no value is converted at the boundary. A call in either direction is one call instruction. Nothing checks C code: a pointer that C gives may be null, and it may lead to memory that C has freed.
 
 ## extern fn and C types
+
+### In short
+
+`extern fn` declares a function that exists in C. You write its name, its parameters and its result, and then call it as any other function. The module `anti.c` names the types of C, such as `c.int`, since the `int` of C has 32 bits and that of Anti 64. Every pointer is a `?*T`, so the program tests a pointer from C before it reads it.
+
+```anti
+//! name: borrowed
+import anti.c;
+import anti.io;
+import anti.text;
+
+extern fn hypot(x: c.double, y: c.double) -> c.double;
+extern fn strrchr(s: ?*byte, letter: c.int) -> ?*byte;
+
+fn main() -> int
+{
+	io.println(f"the diagonal is {hypot(3.0, 4.0)}");
+	let dot = strrchr("holiday.photo.jpg".ptr, '.' as u32 as c.int);
+	if let p = dot {
+		io.println(f"the last part is {text.from_c(p)}");
+	} else {
+		io.println("no dot");
+	}
+	return 0;
+}
+```
+
+```text output
+the diagonal is 5
+the last part is .jpg
+```
+
+`hypot` and `strrchr` stand in the C library, which every program links. A C string is the address of bytes that end in a zero byte. A text literal has that zero byte, so its `.ptr` is a C string. `text.from_c` makes a `str` from one. A text that the program computes goes to C through `text.to_c`, which makes a copy that the program deletes.
+
+Nothing compares your line with the header of C. A wrong type compiles, links and passes a wrong value, so read the documentation of the function while you write it.
+
+Write `extern fn` by hand for a few functions. For a whole library, let `anti bind` write them.
+
+Cost: one call instruction, as from C to C. Nothing is converted, and nothing is allocated.
 
 ### What you know
 
@@ -374,6 +427,59 @@ For a C++ programmer:
 
 ## The ABI of a call
 
+### In short
+
+`export` before a function lets C call it by its plain name. `export` before a struct puts it into the header that C includes. The word stands before what C is to see, and everything else stays private to the library.
+
+```anti
+//! name: postage
+import anti.c;
+
+export struct Parcel
+{
+	grams: c.int,
+	abroad: bool,
+}
+
+/// The postage in cents.
+export fn postage(p: Parcel) -> c.int
+{
+	let cents: c.int = 420;
+	if p.grams > 2000 {
+		cents = 750;
+	}
+	if p.abroad {
+		cents *= 2;
+	}
+	return cents;
+}
+```
+
+A program in C includes the header that antic writes and calls the function.
+
+```c
+#include <stdio.h>
+#include "postage.h"
+
+int main(void)
+{
+    Parcel gift = {2500, true};
+
+    printf("%d cents\n", postage(gift));
+    return 0;
+}
+```
+
+```text
+1500 cents
+```
+
+`Parcel` has the same fields at the same places in both languages, so C passes one and Anti reads it. A `str`, a slice, a tuple and an object of a class have no form in C, and the compiler refuses them in an exported signature. Pass a text as a pointer and a length, or as a C string.
+
+You may export a function that is `may fail`. C then receives a pointer to the error, which is null when all went well.
+
+Cost: one call instruction. A struct of up to 16 bytes passes in registers. For a larger one, pass its address.
+
 ### What you know
 
 A C compiler passes the first arguments in registers and the rest on the stack, by the convention of the platform. A C++ compiler mangles the name of a function with its parameter types, and `extern "C"` turns that off. Java has no native calling convention a program can see.
@@ -387,16 +493,16 @@ A C compiler passes the first arguments in registers and the rest on the stack, 
 | `export fn dot(a: Vec2, b: Vec2) -> c.int` | the symbol `dot`, with no module in its name, and a prototype in the header |
 | `export struct Vec2 { x: c.int, y: c.int }` | a `typedef struct Vec2` with the same fields |
 | `export union Bits { whole: u32, parts: [4]u8 }` | a `typedef union Bits` |
-| `export enum Color { Red, Green }` | an `enum Color` with the values `Color_Red` and `Color_Green` |
+| `export enum Color { Red, Green }` | an `enum Color` with the values `Color_Red` and `Color_Green`. A field or a parameter of it is an `int32_t` |
 | `export const LIMIT: c.int = 8;` | a `#define`, or a `static const` for a `str` |
 
-A function without `export` has the symbol `module.name`, with the dot, which no C program can write. Two modules of one program may not export the same name, and an exported name is none that `<stdbool.h>`, `<stddef.h>` or `<stdint.h>` defines, as `SIZE_MAX`, since the header includes the three.
+A function without `export` has the symbol `module.name`, with the dot, which no C program can write. Two modules of one program may not export the same name, and an exported name is none that `<stdbool.h>`, `<stddef.h>` or `<stdint.h>` defines, as `SIZE_MAX`, since the header includes the three. A word of C or C++, such as `double`, is refused as the name of an `export fn`. As the name of a field or a parameter it takes a trailing `_` in the header.
 
 The signature of an `export fn` and the fields of an `export struct` hold types that C can write.
 
 | Allowed | Refused |
 |---|---|
-| the sized integers, `int`, `f32`, `f64`, `bool` | `char` |
+| the sized integers, `int`, `f32`, `f64`, `bool`, an `export enum` | `char` |
 | the C types | `str` and every slice |
 | a pointer to an allowed type, and `?*byte` for `void *` | an array by value as a parameter |
 | an `export struct` or `export union`, by value or by pointer | a struct that is not exported |
@@ -407,6 +513,39 @@ The signature of an `export fn` and the fields of an `export struct` hold types 
 A callback of an `export fn` gets no context of its own, since its type is one C function pointer. The function takes the state as a parameter beside it, `context: ?*byte`, and hands it to each call of the callback.
 
 A `str` or a slice crosses as two parameters, the pointer and the length, which the function puts together with `[]T { ptr: p, len: n }`. `text.from_c` views a C string that ends in a zero byte.
+
+The next function takes a row of numbers from C. Its first line builds the slice, and the rest is ordinary Anti.
+
+```anti
+//! name: lengths
+import anti.c;
+import anti.io;
+
+export fn longest(numbers: ?*c.int, count: int) -> c.int
+{
+	let row = []c.int { ptr: numbers, len: count };
+	let best: c.int = 0;
+	for n in row {
+		if n > best {
+			best = n;
+		}
+	}
+	return best;
+}
+
+fn main() -> int
+{
+	let track: [4]c.int = [212, 187, 305, 240];
+	io.println(f"{longest(&track[0], 4)} seconds, and {longest(none, 0)} for no track");
+	return 0;
+}
+```
+
+```text output
+305 seconds, and 0 for no track
+```
+
+`main` stands in the place of a C caller here. C calls it as `longest(track, 4)`. The compiler cannot know whether the count is right, so a wrong one reads past the end, as it would in C.
 
 An `export fn` may be `may fail`. C then sees the form every failing function has. The result is a pointer to the error, null on success. The value goes through a pointer that is the last parameter. The header writes it as `struct anti_Error *checked(int32_t n, int32_t * /* non-null */ out)`.
 
@@ -684,6 +823,74 @@ For a C++ programmer:
 
 ## anti bind
 
+### In short
+
+`anti bind` reads a C header and writes the `extern fn` lines, the structs and the constants for you. You run it once for a library and keep the file that it writes with your source. The example binds a library with one function, whose header is `tide.h`:
+
+```c
+#define TIDE_HOURS 12
+
+typedef struct Tide {
+    int hour;
+    double metres;
+} Tide;
+
+/* The higher one of two tides. */
+Tide tide_higher(Tide a, Tide b);
+```
+
+```sh
+anti bind --clang tide.h --module com.example.tide -o src/com/example
+```
+
+The command writes the module `src/com/example/tide.anti` with these lines:
+
+```anti
+import anti.c;
+
+pub const TIDE_HOURS: c.int = 12;
+
+pub struct Tide
+{
+	hour: c.int,
+	metres: c.double,
+}
+
+pub extern fn tide_higher(a: Tide, b: Tide) -> Tide;
+```
+
+The program `src/com/example/tides.anti` imports it as any other module.
+
+```text
+import anti.io;
+import com.example.tide;
+
+fn main() -> int
+{
+	let early = tide.Tide { hour: 3, metres: 1.8 };
+	let late = tide.Tide { hour: 3 + tide.TIDE_HOURS, metres: 2.1 };
+	let high = tide.tide_higher(early, late);
+	io.println(f"{high.metres} m at {high.hour}");
+	return 0;
+}
+```
+
+A binding declares the library and does not hold it. The object of the library, here `tide.o` from a C compiler, stands on the command line of antic. The first command compiles the binding, and the second the program.
+
+```sh
+antic -I src -c src/com/example/tide.anti
+antic -I src src/com/example/tides.anti tide.o -o tides
+./tides
+```
+
+```text
+2.1 m at 15
+```
+
+`anti bind --clang` needs a clang on your machine, which no package of Anti brings. A few functions are written faster by hand, with `extern fn`.
+
+Cost: none. A binding is declarations, and a call through it is the call of an `extern fn`.
+
 ### What you know
 
 A Java binding to C is generated by `jextract` or written by hand as JNI. C++ includes the C header as it is. Other languages parse the header with a library of clang and write declarations in their own syntax.
@@ -714,6 +921,7 @@ A header maps as follows.
 | a variadic function | `pub extern fn` with `...` |
 | a `static inline` function | `pub extern fn`, and a C function of that name in the shim |
 | a struct, a union | `pub struct`, `pub union` with the same fields |
+| a bitfield of a struct | a bitfield of the same width, `a: c.uint : 3` |
 | an enum | `pub enum` with the same values |
 | a `#define` of a constant expression | `pub const`, typed as C types the expression |
 | a `typedef` | the type it names |
@@ -721,9 +929,9 @@ A header maps as follows.
 | `const`, `volatile`, `restrict` | dropped |
 | `int64_t`, `uint8_t` and the other names of `<stdint.h>` | `i64`, `u8` and the like, on every host |
 
-A macro with parameters and a macro whose text is no constant expression are not bound. A macro without a value is passed over with a warning.
+A macro with parameters and a macro whose text is no constant expression are not bound. A macro with parameters and one without a value are passed over with a warning.
 
-A name that is a word of Anti takes a trailing `_` in the binding, so `struct type` becomes `pub struct type_`. A function of such a name is left out with a warning, since its name is its symbol, and so is a macro. A header that declares a name that is no C identifier, as `a$b`, is refused.
+A name that is a word of Anti takes a trailing `_` in the binding, so `struct class` becomes `pub struct class_`. A function of such a name is left out with a warning, since its name is its symbol, and so is a macro. A header that declares a name that is no C identifier, as `a$b`, is refused.
 
 The header below is the input of the example.
 
@@ -908,6 +1116,29 @@ For a C++ programmer:
 
 ## link
 
+### In short
+
+macOS offers its services in frameworks, such as `CoreFoundation` for dates and `CoreAudio` for sound. A `link framework` line in a module says that the module needs one. The project that imports the module then links it, and no build file has to name it.
+
+```anti
+//! name: clock
+link framework "CoreFoundation";
+
+extern fn CFAbsoluteTimeGetCurrent() -> f64;
+
+/// The seconds since the start of the year 2001.
+pub fn seconds() -> f64
+{
+	return CFAbsoluteTimeGetCurrent();
+}
+```
+
+The line stands in the module with the `extern fn` lines of that framework. Any program of the project may then call `clock.seconds()`. `anti build`, `anti run` and `anti test` read the line. `antic` by itself does not, and takes `--framework CoreFoundation` in its place.
+
+The line has an effect on macOS alone. The C library needs no line on any system. A Linux or a Windows program names no other library this way.
+
+Cost: the line adds no code. The framework is a part of macOS and not of your program.
+
 ### What you know
 
 A C or C++ build names its libraries on the link line, `-lX11` or `-framework CoreAudio`. A Java program names a native library at run time with `System.loadLibrary`. The source of a C program does not say what it links, apart from `#pragma comment(lib)` of one compiler.
@@ -983,8 +1214,8 @@ The table holds the two link modes of Linux, built for linux-x86_64 in release m
 
 | Program | Bytes | Needed libraries | Interpreter |
 |---|---:|---|---|
-| with `anti.raylib` | 1,207,416 | `libGL.so.1`, `libX11.so.6`, `libc.so.6`, `libm.so.6` | `/lib64/ld-linux-x86-64.so.2` |
-| without | 203,288 | none | none |
+| with `anti.raylib` | 1,207,776 | `libGL.so.1`, `libX11.so.6`, `libc.so.6`, `libm.so.6` | `/lib64/ld-linux-x86-64.so.2` |
+| without | 204,592 | none | none |
 
 The third column is the output of `llvm-readobj --needed-libs` of the pinned tools, and the fourth the `PT_INTERP` header of each program.
 
@@ -1021,6 +1252,36 @@ For a C++ programmer:
 - `link framework` is ignored without a message on the other systems, so one binding serves every target.
 
 ## Libraries for C
+
+### In short
+
+`antic --lib` turns a module with `export` lines into a library that a C program links, together with its header. The session builds the module `postage` of "The ABI of a call" on macos-arm64.
+
+```sh
+antic --lib static postage.anti
+```
+
+```text
+cc main.c libpostage.a <package>/lib/macos-arm64/armv8.5/anti_rt_license_stub.o <package>/lib/macos-arm64/armv8.5/libanti_rt.a
+```
+
+antic writes `libpostage.a` and `postage.h`, and prints the command that builds a C program with them. The header holds the struct, the prototype and the comment of the function:
+
+```c
+typedef struct Parcel {
+    int32_t grams;
+    bool abroad;
+} Parcel;
+
+/** The postage in cents. */
+int32_t postage(Parcel p);
+```
+
+`--lib shared` writes a library that is loaded when the program starts. It is one file with everything inside, so it suits a program that you do not build yourself, and other languages than C. A static library becomes a part of the C program, and its user links the runtime of the package too, as the printed line shows.
+
+C calls no function to start Anti. The library starts by itself, before `main` of the C program or when it is loaded. Say in the comment of each function who frees what it returns, since C cannot see it.
+
+Cost: `libpostage.a` takes 1,560 bytes, and the C program takes in the parts of the runtime that it uses. `libpostage.dylib` takes 50,544 bytes with the runtime inside. A call costs what a call between two C functions costs.
 
 ### What you know
 
@@ -1070,7 +1331,7 @@ For a Windows target the line names the libraries alone, as `geometry.lib` and t
 | File | Bytes | Contents |
 |---|---:|---|
 | `libgeometry.a`, static | 22,744 | `geometry.o` and `geometry.package.o` |
-| `libgeometry.so` | 46,712 | the module and the runtime in one image |
+| `libgeometry.so` | 48,128 | the module and the runtime in one image |
 
 The header of both is the same:
 
@@ -1098,7 +1359,7 @@ void end_error(struct anti_Error *e);
 void sort4(int32_t *numbers);
 ```
 
-The lines above stand between an include guard, the includes of `<stdbool.h>`, `<stddef.h>` and `<stdint.h>`, and an `extern "C"` block for C++.
+The header also declares `struct anti_Error;` before them, without its fields. The lines above stand between an include guard, the includes of `<stdbool.h>`, `<stddef.h>` and `<stdint.h>`, and an `extern "C"` block for C++.
 
 antic refuses a library form it cannot write, with one message each.
 
@@ -1134,7 +1395,7 @@ b0:
 
 A static library is an archive that `llvm-ar` of the package writes. Its second member, `geometry.package.o`, holds the package header of the library, which `anti license --from-archive` reads.
 
-A shared library is linked by lld with the runtime inside. Only the exported names are visible. The dynamic symbol table of `libgeometry.so` defines nine names: `dot`, `width`, `parse`, `checked`, `error_message`, `end_error`, `sort4`, `anti_rt_backtrace_default` and `anti_licenses`. The first seven are the exported functions of the module. The other 41 dynamic symbols are functions of the C library that the image imports, such as `malloc`, `qsort` and `pthread_mutex_lock`. The image holds an `.init_array` section, whose entry starts the runtime when the library loads.
+A shared library is linked by lld with the runtime inside. Only the exported names are visible. The dynamic symbol table of `libgeometry.so` defines nine names: `dot`, `width`, `parse`, `checked`, `error_message`, `end_error`, `sort4`, `anti_rt_backtrace_default` and `anti_licenses`. The first seven are the exported functions of the module. The other 45 dynamic symbols are functions of the C library that the image imports, such as `malloc`, `qsort` and `pthread_mutex_lock`. The image holds an `.init_array` section, whose entry starts the runtime when the library loads.
 
 The header writes a C type for each Anti type.
 
@@ -1157,7 +1418,7 @@ Where it lives: `src/antic/header.c` writes the header, `src/antic/driver_librar
 |---|---|
 | A call from C | one `call`, as "The ABI of a call" shows |
 | The static archive of the example | 22,744 bytes, and the C program links `libanti_rt.a` once |
-| The shared library | 46,712 bytes, with the runtime inside |
+| The shared library | 48,128 bytes, with the runtime inside |
 | Start of the runtime | once per process for a static library, before `main`. Once per shared library for a shared one, when it loads |
 | Checks | none. A library is built in release mode in every case, also by `anti build` without `--release` |
 
