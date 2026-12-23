@@ -1589,7 +1589,8 @@ endif()
 # The line a static library for C prints names what a C program links
 # beside the archive. A module that imports `anti.regex` needs its glue
 # and PCRE2 after it, as the link of a program of Anti takes them, by
-# "Static library" of docs/libraries-for-c.md (T146).
+# "Static library" of docs/libraries-for-c.md (T146). The library holds a
+# pattern literal. [P-13]
 add_expect_test(clib_regex_link_line STATUS 0
     PATTERN "^(cc main\\.c )?.*libmatcher\\.a .*anti_rt_regex\\.(a|lib) .*pcre2-8\\.(a|lib)"
     COMMAND "$<TARGET_FILE:antic>" --lib static
@@ -1612,6 +1613,13 @@ add_expect_test(clib_raylib_link_line STATUS 0
             --runtime "${ANTIC_RUNTIME_DIR}"
             -o "${CMAKE_CURRENT_BINARY_DIR}/libwindow.a"
             "${CMAKE_CURRENT_SOURCE_DIR}/clib/com/example/window.anti")
+# anti.audio needs the same libraries. [P-13]
+add_expect_test(clib_audio_link_line STATUS 0
+    PATTERN "^(cc main\\.c )?.*libchime\\.a .*raylib\\.(a|lib) .*miniaudio\\.(a|lib) .*${clib_raylib_system}"
+    COMMAND "$<TARGET_FILE:antic>" --lib static
+            --runtime "${ANTIC_RUNTIME_DIR}"
+            -o "${CMAKE_CURRENT_BINARY_DIR}/libchime.a"
+            "${CMAKE_CURRENT_SOURCE_DIR}/clib/com/example/chime.anti")
 
 # `assert`: a release build without it, dev mode keeping it, and a library
 # whose assertion follows the build that links it.

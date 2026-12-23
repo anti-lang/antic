@@ -77,7 +77,6 @@ P-6
 P-7
 P-8
 P-10
-P-13
 
 # Regular expression literals
 R-3
@@ -102,7 +101,6 @@ J-7
 B-1
 B-2
 B-4
-B-9
 
 # Standard library
 LIB-2

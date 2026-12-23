@@ -2,7 +2,7 @@
 # archive that the program links, by Q2 of "Answers of 2026-11-01" in
 # docs/decisions.md. A program of anti.regex names PCRE2, one of
 # anti.raylib names raylib and miniaudio, and tests/anti-build/app, which
-# imports neither, names none of the three. Each line is
+# imports neither, names none of the three. [P-13] Each line is
 # `package <name> <version> <identifier>`, with the version of the line
 # of licenses/sources.txt of the runtime archive, and the text of
 # licenses/ follows `text for <name>` with the line of the record after it

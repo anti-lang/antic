@@ -109,7 +109,7 @@ foreach(library IN LISTS libraries)
     endif()
 endforeach()
 # Every file of lib/ of the runtime tree goes in: the runtime of every
-# target and level and the native libraries.
+# target and level and the native libraries. [P-13]
 include("${ROOT}/tools/cpu-levels.cmake")
 antic_read_cpu_levels("${ROOT}/tools/cpu-levels")
 file(GLOB_RECURSE binaries RELATIVE "${RUNTIME}/lib" "${RUNTIME}/lib/*")

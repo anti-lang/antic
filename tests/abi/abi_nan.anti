@@ -16,7 +16,7 @@
 //! the processor, its negation and a negative NaN with a payload. Every target
 //! gives the canonical NaN for all three.
 
-// [T-2]
+// [T-2] [B-9]
 import anti.c;
 
 extern fn printf(format: ?*byte, ...) -> c.int;

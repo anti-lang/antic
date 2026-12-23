@@ -3,7 +3,7 @@
 //! arguments and its result, in the fewest digits that read back as the same
 //! value. The run on macos-x86_64 at v1 under Rosetta compares with the same
 //! file, so both processors give the same bits. A NaN prints as `nan`, whose
-//! sign follows the processor.
+//! sign follows the processor. [B-9]
 import anti.io;
 import anti.math;
 import anti.text;

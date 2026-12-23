@@ -5,7 +5,7 @@
 # docs/decisions.md, so a C name such as sinf or floorf names the libm of
 # Apple, of the UCRT or of musl's libc.a. A Mach-O executable lists its
 # imports among its symbols, a COFF one in its table of imports, and a
-# static ELF one holds every function it links. Run with cmake -P and
+# static ELF one holds every function it links. [B-9] Run with cmake -P and
 # these values:
 #   ANTIC     the antic executable
 #   RUNTIME   the runtime directory

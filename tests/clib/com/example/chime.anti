@@ -1,0 +1,9 @@
+//! A library that plays through anti.audio alone.
+
+import anti.audio;
+
+/// Play a tone.
+export fn chime()
+{
+	audio.tone(880.0, 0.08).play();
+}
