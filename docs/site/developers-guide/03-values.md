@@ -1014,25 +1014,20 @@ export fn to_int(x: f64) -> int
 	return x as int;
 }
 
-fn say(line: lang.Format)
-{
-	io.println(line);
-}
-
 fn main(args: []str) -> int
 {
 	let one = args.len as f64;
 	let zero = one - 1.0;
 	let third: f32 = (one as f32) / 3.0;
-	say(f"f32 1/3 = {third}");
-	say(f"f64 1/3 = {one / 3.0}");
-	say(f"0.1 + 0.2 = {0.1 * one + 0.2}");
-	say(f"1 / 0 = {one / zero}");
+	io.println(f"f32 1/3 = {third}");
+	io.println(f"f64 1/3 = {one / 3.0}");
+	io.println(f"0.1 + 0.2 = {0.1 * one + 0.2}");
+	io.println(f"1 / 0 = {one / zero}");
 	let nan = zero / zero;
-	say(f"nan == nan is {nan == nan}, nan != nan is {nan != nan}");
-	say(f"2.9 as int = {to_int(2.9)}, -2.9 as int = {to_int(-2.9)}");
-	say(f"1.0e30 as int = {to_int(1.0e30)}, nan as int = {to_int(nan)}");
-	say(f"scale(3, 4) = {scale(3.0, 4.0)}, below = {below(one, 2.0)}");
+	io.println(f"nan == nan is {nan == nan}, nan != nan is {nan != nan}");
+	io.println(f"2.9 as int = {to_int(2.9)}, -2.9 as int = {to_int(-2.9)}");
+	io.println(f"1.0e30 as int = {to_int(1.0e30)}, nan as int = {to_int(nan)}");
+	io.println(f"scale(3, 4) = {scale(3.0, 4.0)}, below = {below(one, 2.0)}");
 	return 0;
 }
 ```
@@ -1136,7 +1131,7 @@ For a C programmer:
 
 - `f64` is the `double` of C. A struct for a C library uses `f32` or `c.float`.
 - No float converts to a wider float or to an integer by itself, and no integer to a float.
-- `%` takes no float. The remainder of two floats is `fmod` of the C library through a binding.
+- `%` takes no float. The remainder of two floats is `math.fmod` of `anti.math`.
 - A float out of range converted to an integer is defined. In C it is undefined behaviour.
 - `a * b + c` is never contracted, whatever the processor level.
 
@@ -1155,11 +1150,10 @@ A `String` of Java is an immutable object of UTF-16 code units that the collecto
 | `s.len` | `int` | the number of bytes |
 | `s.ptr` | `?*byte` | the address of the first byte |
 | `s[i]` | `byte` | one byte, with a bounds check in dev mode |
-| `s[lo..hi]` | `[]byte` | the bytes from `lo` up to `hi`, sharing the memory |
 | `a == b`, `a != b` | `bool` | whether the bytes are equal |
 | `a < b` and the other three | `bool` | the order of the bytes, which is the order of the code points |
 
-`+` takes no `str`. A text is built with `text.format(f"...")` or with `anti.text.Builder`.
+`s[lo..hi]` is the part from the byte `lo` up to `hi`. It shares the memory of `s`. `+` takes no `str`. A text is built with `text.format(f"...")` or with `anti.text.Builder`.
 
 A `char` is one Unicode scalar value in 32 bits. A character literal is a `char`, and `s[i]` is a `byte`, so neither converts to the other without `as`.
 
@@ -1275,30 +1269,13 @@ fn show(s: Spot)
 
 A program that needs the text itself calls `text.format(f"...")`. The `str` it gives is new memory from the C library. It belongs to the program, and `delete(s)` gives it back.
 
-`anti.text` holds the functions on a `str`.
-
-| Function | Result |
-|---|---|
-| `text.equal(a, b)` | what `a == b` gives |
-| `text.find(s, part)` | the place of the first `part` in bytes, a `?int` |
-| `text.starts_with(s, part)`, `text.ends_with(s, part)` | whether `part` stands at that end |
-| `text.trim(s)` | `s` without the white space of ASCII at both ends, sharing its memory |
-| `text.split(s, sep)` | the parts between each `sep`, a heap slice of texts that share the memory of `s` |
-| `text.chars(s)` | the characters one by one, for a `for`. A byte that is no UTF-8 gives U+FFFD |
-| `text.copy(s)`, `text.to_c(s)` | heap text with the same bytes and a NUL |
-| `text.join(parts, sep)` | heap text of the parts with `sep` between them |
-| `text.lower(s)`, `text.upper(s)` | heap text with the letters of ASCII in that case |
-| `text.parse_int(s)`, `text.parse_float(s)` | the `int` or the `f64` the text writes. Both may fail |
-| `text.from_c(p)` | a `str` over a C string, sharing its memory, and `""` for `none` |
-| `text.from_bytes(b)` | a `str` over bytes, sharing their memory. It fails when they are no UTF-8 |
-| `text.to_bytes(s)` | the bytes of `s`, sharing its memory |
+`anti.text` holds the functions on a `str`. They find, trim and split without a copy, make a copy in upper or lower case, and read a number. [The standard library]({{% relref "/standard-library#antitext" %}}) lists them.
 
 The program gives heap text back with `delete(s)`. A program that writes into the bytes of a text takes a copy first, `text.to_bytes(text.copy(s))`.
 
 ```anti
 //! name: texts
 import anti.io;
-import anti.lang;
 import anti.text;
 
 fn same(a: str, b: str) -> bool
@@ -1316,11 +1293,6 @@ fn label(n: int) -> str
 	return text.format(f"n = {n}");
 }
 
-fn say(line: lang.Format)
-{
-	io.println(line);
-}
-
 fn main(args: []str) -> int
 {
 	let s = "héllo";
@@ -1328,26 +1300,26 @@ fn main(args: []str) -> int
 	for c in text.chars(s) {
 		chars += 1;
 	}
-	say(f"len {s.len}, chars {chars}");
-	say(f"s[1] = {s[1]}, third = {third(s)}");
+	io.println(f"len {s.len}, chars {chars}");
+	io.println(f"s[1] = {s[1]}, third = {third(s)}");
 	let part = s[0..3];
 	let head = text.trim("  hé ");
-	say(f"part.len = {part.len}, head = {head}");
+	io.println(f"part.len = {part.len}, head = {head}");
 	let equal = same(s, "héllo");
 	let less = "abc" < "abd";
 	let upper = "Z" < "a";
-	say(f"equal {equal}, less {less}, upper first {upper}");
+	io.println(f"equal {equal}, less {less}, upper first {upper}");
 	let c = 'é';
-	say(f"char {c} is {c as u32}");
+	io.println(f"char {c} is {c as u32}");
 	let raw = b"\xFF\x00a";
 	let hex = x"00 AB CC";
-	say(f"raw.len {raw.len}, raw[0] {raw[0]}, hex[1] {hex[1]}");
+	io.println(f"raw.len {raw.len}, raw[0] {raw[0]}, hex[1] {hex[1]}");
 	let name = "tea";
 	let price = 2.5;
-	say(f"{name:>6}|{name:<6}|{price:8.2f}|{args.len:04}|{255:x}");
+	io.println(f"{name:>6}|{name:<6}|{price:8.2f}|{args.len:04}|{255:x}");
 	let n = text.parse_int("42") catch fatal;
 	let made = label(n);
-	say(f"{made}, size_of(str) = {size_of(str)}, size_of(char) = {size_of(char)}");
+	io.println(f"{made}, size_of(str) = {size_of(str)}, size_of(char) = {size_of(char)}");
 	delete(made);
 	return 0;
 }
@@ -1917,7 +1889,6 @@ Two tuples of one type compare with `==` when every element has `==`. A tuple ha
 ```anti
 //! name: pairs
 import anti.io;
-import anti.lang;
 
 export fn min_max(a: int, b: int) -> (int, int)
 {
@@ -1927,32 +1898,27 @@ export fn min_max(a: int, b: int) -> (int, int)
 	return (b, a);
 }
 
-fn say(line: lang.Format)
-{
-	io.println(line);
-}
-
 fn main() -> int
 {
 	let t = (1, "one");
-	say(f"t.0 = {t.0}, t.1 = {t.1}");
+	io.println(f"t.0 = {t.0}, t.1 = {t.1}");
 	t.0 = 2;
 	let (lo, hi) = min_max(9, 4);
-	say(f"lo {lo}, hi {hi}, t.0 {t.0}");
+	io.println(f"lo {lo}, hi {hi}, t.0 {t.0}");
 	let nested: (int, (bool, str)) = (1, (true, "x"));
-	say(f"nested.1.1 = {nested.1.1}");
+	io.println(f"nested.1.1 = {nested.1.1}");
 	let same = (lo, hi) == (4, 9);
-	say(f"equal {same}");
+	io.println(f"equal {same}");
 	let items = [10, 20, 30];
 	for i, v in items {
-		say(f"{i}: {v}");
+		io.println(f"{i}: {v}");
 	}
 	let named = [(1, "one"), (2, "two")];
 	for (k, v) in named {
-		say(f"{k}={v}");
+		io.println(f"{k}={v}");
 	}
-	say(f"(i8, i8) {size_of((i8, i8))}, (i8, int) {size_of((i8, int))}, (int, str) {size_of((int, str))}");
-	say(f"(i8, int, i8) {size_of((i8, int, i8))}, (int, i8, i8) {size_of((int, i8, i8))}");
+	io.println(f"(i8, i8) {size_of((i8, i8))}, (i8, int) {size_of((i8, int))}, (int, str) {size_of((int, str))}");
+	io.println(f"(i8, int, i8) {size_of((i8, int, i8))}, (int, i8, i8) {size_of((int, i8, i8))}");
 	return 0;
 }
 ```
