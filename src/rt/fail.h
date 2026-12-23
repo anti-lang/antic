@@ -28,8 +28,8 @@ ANTI_RT_PRINTF(1, 2) _Noreturn void anti_rt_fail_abort(const char *format,
 void anti_rt_fail_name_test(void);
 
 /* Write the start of a trap: the line of the running test, then head and
-   the text that format gives. From here on, memory that runs out on this thread aborts
-   without a line, by "The failure of a check" below. */
+   the text that format gives. From here on, memory that runs out on this
+   thread aborts without a line. */
 ANTI_RT_PRINTF(2, 0) void anti_rt_fail_trap(const char *head,
                                             const char *format,
                                             va_list rest);
