@@ -1792,45 +1792,73 @@ bool sema_const_symbol(struct checker *c, struct symbol *sym,
     return ok;
 }
 
+/* DESIGN: the type of a module variable, which stands in its declaration
+   and needs no look at the value. A type or a constant that names the
+   length of the variable reads it before the functions and the fields
+   have their types, where no value could be checked. */
+bool sema_variable_type(struct checker *c, struct symbol *sym, struct pos use)
+{
+    struct context saved;
+    struct type *t;
+
+    if (sym->state == EVAL_BUSY) {
+        sema_error_at(c, use, "`%.*s` depends on itself",
+                      (int)sym->name.length, sym->name.text);
+        return false;
+    }
+    if (sym->state == EVAL_NONE) {
+        enter_const(c, sym, &saved);
+        /* A count of its own leaves a constant below it at depth 0,
+           where sema_const_symbol takes a long chain apart. */
+        if (c->variable_depth >= CONST_DEPTH_MAX) {
+            sema_error_at(c, use, "`%.*s` needs a chain of more than %d "
+                          "module variables", (int)sym->name.length,
+                          sym->name.text, CONST_DEPTH_MAX);
+            t = sema_builtin(c, TYPE_ERROR);
+        } else {
+            c->variable_depth++;
+            sym->state = EVAL_BUSY;
+            t = sema_resolve_type(c, sym->item->type);
+            c->variable_depth--;
+        }
+        sym->type = t;
+        sym->state = EVAL_DONE;
+        sema_leave(c, &saved);
+    }
+    return !sema_is_error(sym->type);
+}
+
 /* DESIGN: a module variable, by `P-5` of docs/v2-spec.md. Its value is a
    constant expression, which the object of the module holds before
    `main` runs, or by `F-8` the name of a function where its type is a
    function type. It holds no class value, whose base, tables and
    defaults no constant carries. A pointer type is `?*T`, since no
-   constant gives a `*T` that is not `none`. The type is set before the
-   value is checked, so a body or a default that names the variable
-   before its turn finds it. */
-bool sema_module_variable(struct checker *c, struct symbol *sym,
-                          struct pos use)
+   constant gives a `*T` that is not `none`. The value is checked once
+   every field and function has its type. */
+void sema_module_variable(struct checker *c, struct symbol *sym)
 {
     struct item *it = (struct item *)sym->item;
     struct context saved;
     struct type *t;
-    bool ok;
+    bool ok = sema_variable_type(c, sym, sym->pos);
 
-    if (sym->state != EVAL_NONE) {
-        /* Its type is in the making and names it, as `t: [t.len]int`. */
-        if (sym->type == NULL) {
-            sema_error_at(c, use, "`%.*s` depends on itself",
-                          (int)sym->name.length, sym->name.text);
-            return false;
-        }
-        return !sema_is_error(sym->type);
+    if (!ok) {
+        return;
     }
-    sym->state = EVAL_BUSY;
+    t = sym->type;
     enter_const(c, sym, &saved);
-    t = sema_resolve_type(c, it->type);
-    ok = !sema_is_error(t);
-    if (ok && types_holds_class(t)) {
+    if (types_holds_class(t)) {
         sema_error_at(c, it->type->pos,
                       "a module variable holds no class value");
         ok = false;
-    } else if (ok && t->kind == TYPE_POINTER && !t->nullable) {
+    } else if (t->kind == TYPE_POINTER && !t->nullable) {
         sema_error_at(c, it->type->pos,
                       "a module variable of a pointer type is `?*T`");
         ok = false;
     }
-    sym->type = ok ? t : sema_builtin(c, TYPE_ERROR);
+    if (!ok) {
+        sym->type = sema_builtin(c, TYPE_ERROR);
+    }
     ok = ok &&
          sema_require(c, it->value, sema_check_expr(c, it->value, t), t);
     /* A name of a function is no constant, so lowering writes the
@@ -1841,10 +1869,7 @@ bool sema_module_variable(struct checker *c, struct symbol *sym,
                 (it->value->symbol->kind == SYMBOL_FN ||
                  it->value->symbol->kind == SYMBOL_EXTERN_FN))) {
         struct const_value *made = arena_alloc(c->arena, sizeof *made);
-        ok = sema_eval_const(c, it->value, made);
-        sym->value = ok ? made : NULL;
+        sym->value = sema_eval_const(c, it->value, made) ? made : NULL;
     }
-    sym->state = EVAL_DONE;
     sema_leave(c, &saved);
-    return ok;
 }

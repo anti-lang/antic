@@ -1,0 +1,1 @@
+types_length_of_a_variable_with_a_call_in_its_value.anti:25:23: error: a call is not a constant expression

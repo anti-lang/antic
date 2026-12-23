@@ -1,0 +1,44 @@
+//! A struct, a default and an enum take the length of a module variable that
+//! the file declares later, and whose elements hold the struct itself. [T-5]
+
+import anti.io;
+
+struct Row
+{
+	cells: [rows.len]int,
+	next: ?*[rows.len]int,
+	count: int = rows.len,
+}
+
+enum Size: int
+{
+	FULL = rows.len,
+	MORE,
+}
+
+struct Other
+{
+	value: int,
+}
+
+struct Before
+{
+	cells: [others.len]int,
+}
+
+let rows: [2]Row = [
+	Row { cells: [1, 2], next: none },
+	Row { cells: [3, 4], next: none },
+	];
+let others: [3]Other = [Other { value: 5 }; 3];
+let codes: [Size.MORE as int]int = [6, 7, 8];
+
+fn main() -> int
+{
+	let before = Before { cells: [9, 10, 11] };
+
+	io.println(f"{rows[1].cells[1]} {rows[1].count} {rows[0].cells.len}");
+	io.println(f"{before.cells.len} {others[2].value}");
+	io.println(f"{codes[2]} {Size.MORE as int}");
+	return 0;
+}

@@ -148,6 +148,10 @@ struct checker {
     int deferring;              /* above 0, a `defer` is checked */
     int deferred_loops;         /* loop_depth where the innermost began */
     int const_depth;            /* constants evaluated inside each other */
+    int variable_depth;         /* types of module variables, the same */
+    /* The type whose fields are being declared, or NULL. The types after
+       it in the file have none yet. */
+    const struct type *declaring;
     /* The constant whose value is being folded, innermost first, which a
        field default that reaches its own fold names as the cycle. */
     const struct symbol *folding;
@@ -537,6 +541,9 @@ struct type *sema_check_call(struct checker *c, struct expr *e,
 struct item *sema_find_member(const struct type *t, const struct name *name);
 struct type *sema_check_field(struct checker *c, struct expr *e);
 size_t sema_chain_fields(const struct type *t, struct struct_field *out);
+/* Refuse at pos a use of the fields of t while they are not declared. */
+bool sema_refuse_undeclared(struct checker *c, struct pos pos,
+                            const struct type *t);
 bool sema_check_field_inits(struct checker *c, struct expr *e,
                             const struct struct_field *fields,
                             size_t field_count, const char *literal_name,
@@ -670,11 +677,13 @@ bool sema_refuse_uncarried_function(struct checker *c, const struct expr *e);
 bool sema_const_symbol(struct checker *c, struct symbol *sym,
                        struct pos use);
 
-/* Give the module variable sym its type and its value, once. Returns
-   whether both stand. use is the place that names it, where a type that
-   names its own variable is refused. */
-bool sema_module_variable(struct checker *c, struct symbol *sym,
-                          struct pos use);
+/* Give the module variable sym its type, once. Returns whether it
+   stands. use is the place that names sym, where a type that names its
+   own variable is refused. */
+bool sema_variable_type(struct checker *c, struct symbol *sym,
+                        struct pos use);
+/* Check the module variable sym and give it its value, once. */
+void sema_module_variable(struct checker *c, struct symbol *sym);
 
 /* sema_stmt.c */
 bool sema_refuse_in_deferred(struct checker *c, struct pos pos,

@@ -1,0 +1,24 @@
+//! A struct takes the length of a constant whose element type the file declares
+//! later. [T-5]
+
+import anti.io;
+
+struct Row
+{
+	cells: [PAIRS.len]int,
+}
+
+struct Pair
+{
+	left: int,
+}
+
+const PAIRS: [2]Pair = [Pair { left: 1 }, Pair { left: 2 }];
+
+fn main() -> int
+{
+	let row = Row { cells: [3, 4] };
+
+	io.println(f"{row.cells.len} {row.cells[1]} {PAIRS[1].left}");
+	return 0;
+}

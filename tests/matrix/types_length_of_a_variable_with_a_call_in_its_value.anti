@@ -1,0 +1,30 @@
+//! A type states the length of a module variable, so a struct, an enum and a
+//! parameter that name it need no look at its value. The call in the value is
+//! refused once. [T-5]
+
+struct Row
+{
+	cells: [counts.len]int,
+}
+
+enum Size: int
+{
+	FULL = counts.len,
+}
+
+fn first(cells: [counts.len]int) -> int
+{
+	return cells[0];
+}
+
+fn one() -> int
+{
+	return 1;
+}
+
+let counts: [2]int = [one(), 1];
+
+fn main() -> int
+{
+	return first([0, Size.FULL as int]);
+}

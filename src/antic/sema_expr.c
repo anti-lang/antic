@@ -1674,7 +1674,7 @@ static struct type *check_name(struct checker *c, struct expr *e)
     }
     if (sema_is_module_variable(sym) &&
         ((sym->type == NULL && sym->item != NULL &&
-          !sema_module_variable(c, sym, e->pos)) ||
+          !sema_variable_type(c, sym, e->pos)) ||
          sema_refuse_worker_variable(c, e->pos, &e->as.name))) {
         return sema_builtin(c, TYPE_ERROR);
     }
@@ -1870,6 +1870,9 @@ static struct type *check_struct_lit(struct checker *c, struct expr *e,
        fields, and the refusal is the one message, by T096 of
        docs/audit/tests-findings.md. */
     if (t->generic != NULL && t->unfilled && c->copy_refused) {
+        return sema_builtin(c, TYPE_ERROR);
+    }
+    if (sema_refuse_undeclared(c, e->pos, t)) {
         return sema_builtin(c, TYPE_ERROR);
     }
     if (t->is_union && e->as.struct_lit.field_count != 1) {

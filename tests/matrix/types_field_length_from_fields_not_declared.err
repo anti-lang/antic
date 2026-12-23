@@ -1,0 +1,3 @@
+types_field_length_from_fields_not_declared.anti:25:23: error: `Row` depends on itself
+types_field_length_from_fields_not_declared.anti:26:25: error: the fields of `Pair` are not known yet, declare it above `Table`
+types_field_length_from_fields_not_declared.anti:22:10: error: `Last` depends on itself

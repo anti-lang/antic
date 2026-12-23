@@ -1420,10 +1420,51 @@ struct type *sema_interface_named(struct checker *c,
 static struct type *check_call(struct checker *c, struct expr *e,
                               struct type *expected, struct generic_call *g);
 
+/* Refuse at pos a use of the fields of t while they are not declared,
+   which happens in the order of the file. Returns whether it did. A copy
+   of a generic type has the place of its generic, and a class needs the
+   fields of its bases as well. */
+bool sema_refuse_undeclared(struct checker *c, struct pos pos,
+                            const struct type *t)
+{
+    const struct module *module = c->module;
+    char name[160];
+    size_t i;
+
+    for (; t != NULL && c->declaring != NULL;
+         t = t->kind == TYPE_CLASS ? t->base : NULL) {
+        const struct type *own = t->generic != NULL ? t->generic : t;
+        if (own == c->declaring) {
+            sema_error_at(c, pos, "`%s` depends on itself", sema_tn(t));
+            return true;
+        }
+        for (i = module->item_count; i > 0; i--) {
+            const struct symbol *sym = module->items[i - 1]->symbol;
+            if (sym == NULL || sym->type == NULL) {
+                continue;
+            }
+            if (sym->type == c->declaring) {
+                break;
+            }
+            if (sym->type == own) {
+                text_format(name, sizeof name, "%s", sema_tn(t));
+                sema_error_at(c, pos, "the fields of `%s` are not known "
+                              "yet, declare it above `%s`", name,
+                              sema_tn(c->declaring));
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
 /* Refuse the field name of a value of type t that e reads. */
 static void refuse_field(struct checker *c, const struct expr *e,
                          const struct type *t, const struct name *name)
 {
+    if (sema_refuse_undeclared(c, e->pos, t)) {
+        return;
+    }
     /* A copy that a refused chain of copies left unfilled has no
        fields, and the refusal is the one message. */
     if (t->generic != NULL && t->unfilled && c->copy_refused) {

@@ -1194,10 +1194,12 @@ void sema_declare_all_fields(struct checker *c)
              it->kind == ITEM_CLASS)) {
             struct context outer;
             sema_enter_within(c, it, &outer);
+            c->declaring = it->symbol->type;
             declare_fields(c, it);
             sema_leave(c, &outer);
         }
     }
+    c->declaring = NULL;
     for (i = 0; i < module->item_count; i++) {
         struct item *it = module->items[i];
         if (it->symbol != NULL &&
@@ -1373,7 +1375,7 @@ void sema_declare_all_members(struct checker *c)
         if (it->symbol != NULL && it->kind == ITEM_CONST) {
             sema_const_symbol(c, it->symbol, it->name_pos);
         } else if (it->symbol != NULL && it->kind == ITEM_VAR) {
-            sema_module_variable(c, it->symbol, it->name_pos);
+            sema_module_variable(c, it->symbol);
         }
     }
     for (i = 0; i < module->item_count; i++) {

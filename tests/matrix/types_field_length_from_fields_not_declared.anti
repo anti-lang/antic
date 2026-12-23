@@ -1,0 +1,33 @@
+//! The fields of a struct are declared in the order of the file. A length that
+//! needs the value of a constant whose type comes later is refused with the
+//! order to write, and one that needs its own struct depends on itself. [T-5]
+
+struct Row
+{
+	cells: [ROWS.len]int,
+}
+
+struct Table
+{
+	cells: [PAIRS.len]int,
+}
+
+struct Pair
+{
+	left: int,
+}
+
+struct Last
+{
+	cells: [last.cells.len]int,
+}
+
+const ROWS: [1]Row = [Row { cells: [1] }];
+const PAIRS: [1]Pair = [Pair { left: 1 }];
+let last: Last = Last { cells: [1] };
+let more: [last.cells.len]int = [2];
+
+fn main() -> int
+{
+	return more[0];
+}

@@ -739,6 +739,14 @@ void test_sema_constants(void)
     rejects(text_cstr(&source), 62, 18,
             "`C62` needs a chain of more than 64 constants");
     text_free(&source);
+    /* The type of each module variable takes its length from the next. */
+    for (i = 0; i < 3000; i++) {
+        text_appendf(&source, "let v%d: [v%d.len]i64 = [1];\n", i, i + 1);
+    }
+    text_append(&source, "let v3000: [1]i64 = [1];\n");
+    rejects(text_cstr(&source), 64, 11,
+            "`v64` needs a chain of more than 64 module variables");
+    text_free(&source);
 
     /* A class holds its table and its base, which no constant carries,
        and it read the defaults as 0. */
