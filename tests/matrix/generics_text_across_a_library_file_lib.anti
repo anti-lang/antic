@@ -34,14 +34,18 @@ pub class Cell<T: Text>
 
 	pub fn show(self)
 	{
-		let write = fn() { io.println(f"cell of {self.value}"); };
-		write();
+		run(fn() { io.println(f"cell of {self.value}"); });
 	}
 
 	concrete fn to_text(self, out: *lang.Sink)
 	{
 		put(out, f"[{self.value}]");
 	}
+}
+
+fn run(write: fn())
+{
+	write();
 }
 
 /// Write `f` into `out`.
