@@ -40,8 +40,9 @@ functions and closures" in `docs/decisions.md`.
   form of two words, `to_context` of its expression.
 - `refuse_fn_arg` of `sema_generic.c` holds `F-10` for a written type argument
   and for an inferred one.
-- `sema_refuse_c_function` lets a named function alone pass at a C function
-  pointer, by `F-11`.
+- `sema_refuse_c_function` refuses an anonymous function and a function
+  parameter at a C function pointer, by `F-11`. A named function passes, and
+  so does the function value of a field, a local or a pointer.
 - `sema_check_anonymous` builds the type from the written types and the
   target. It then checks the body as a function whose scope sits inside the
   scope where the expression stands. The checker's state of the body around

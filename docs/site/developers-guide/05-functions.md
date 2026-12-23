@@ -1699,7 +1699,7 @@ For a Java programmer:
 For a C programmer:
 
 - The `void *` beside a callback is built in between functions of Anti: a function parameter is the code and the context together.
-- A function type of an `extern fn` or an `export fn` is one C pointer. A named function alone passes there.
+- A function type of an `extern fn` or an `export fn` is one C pointer. A named function passes there, and so does a function value that a field, a local or a pointer holds. An anonymous function does not.
 
 For a C++ programmer:
 

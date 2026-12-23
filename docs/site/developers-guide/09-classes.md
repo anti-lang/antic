@@ -1628,7 +1628,7 @@ Where it lives: `src/antic/lower_interface.c` writes the tables, the conversion 
 |---|---|---|
 | Bytes per implemented interface, per object | 0 | 0 |
 | Bytes per implemented interface, per type | 16 and 8 per function, and 8 in the table of a class | the same, less what nothing reaches |
-| A pointer to an interface | 16 bytes, passed in two registers | the same |
+| A pointer to an interface | 16 bytes, passed in two registers. On windows-x86_64 it passes as a pointer to a copy | the same |
 | `&c` to a pointer to an interface | two loads for a class, an address for a struct | the same, or folded |
 | A call through a pointer to an interface | one load, one indirect call | the same, in registers |
 | The same call with one implementing type in the program | the same as above | a direct call, or inlined |
