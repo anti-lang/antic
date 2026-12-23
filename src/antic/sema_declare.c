@@ -278,12 +278,30 @@ static enum symbol_kind item_symbol_kind(enum item_kind kind)
     }
 }
 
+/* The import of the module of imp that stands before it in the file, or
+   NULL. */
+static const struct import *earlier_import(const struct checker *c,
+                                           const struct import *imp)
+{
+    const struct import *it;
+
+    for (it = c->module->imports; it != imp; it++) {
+        if (types_same_name(&it->module, &imp->module)) {
+            return it;
+        }
+    }
+    return NULL;
+}
+
 /* An import declares the last segment of the module path, or its alias,
-   at module level. */
+   at module level. A file imports a module once, by `P-2` of
+   docs/v2-spec.md. The names of a second import are declared all the
+   same where they are free, so a use of one gets no message as well. */
 void sema_declare_import(struct checker *c, const struct import *imp)
 {
     const struct name *module = &imp->module;
     const struct interface *lib;
+    const struct import *earlier;
     struct symbol *sym;
     struct name local = *module;
     size_t i;
@@ -317,9 +335,20 @@ void sema_declare_import(struct checker *c, const struct import *imp)
                       (int)c->module_name.length, c->module_name.text);
         return;
     }
-    sym = sema_declare(c, SYMBOL_MODULE,
-                       imp->alias.length > 0 ? &imp->alias : &local,
-                       imp->module_pos, "`%.*s` is already declared");
+    if (imp->alias.length > 0) {
+        local = imp->alias;
+    }
+    earlier = earlier_import(c, imp);
+    if (earlier != NULL) {
+        sema_error_at(c, imp->module_pos, "`%.*s` is imported on line %d "
+                      "already", (int)module->length, module->text,
+                      earlier->module_pos.line);
+        if (sema_scope_find_local(&c->module_scope, &local) != NULL) {
+            return;
+        }
+    }
+    sym = sema_declare(c, SYMBOL_MODULE, &local, imp->module_pos,
+                       "`%.*s` is already declared");
     if (sym != NULL) {
         sym->home = lib;
     }
@@ -385,6 +414,9 @@ void sema_declare_direct_names(struct checker *c, const struct import *imp)
             continue;
         }
         held = sema_scope_find_local(&c->module_scope, &n->name);
+        if (held != NULL && earlier_import(c, imp) != NULL) {
+            continue;
+        }
         if (held == NULL) {
             sema_scope_put(&c->module_scope, &n->name, item);
         } else if (held == item) {

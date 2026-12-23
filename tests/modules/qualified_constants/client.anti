@@ -1,13 +1,12 @@
-//! The client of `tone` and `mix`. A constant of `tone` named with its module,
-//! or with an alias of it, is passed to a function of `tone`, followed by a
-//! field, by a field passed on, by the hook `hash` and by a method of a `str`.
+//! The client of `tone` and `mix`. A constant of `tone` named with its module
+//! is passed to a function of `tone`, followed by a field, by a field passed
+//! on, by the hook `hash` and by a method of a `str`.
 
 import anti.c;
 import anti.regex;
 import anti.text;
 import com.example.mix;
 import com.example.tone;
-import com.example.tone as tn;
 
 extern fn printf(format: ?*byte, ...) -> c.int;
 
@@ -21,8 +20,8 @@ fn main() -> int
 		tone.BOX.corner.level as c.int);
 	printf("field and call %d\n".ptr,
 		tone.raise(tone.BOX.corner, 1).level as c.int);
-	printf("alias %d %d\n".ptr, tn.raise(tn.LOW, 5).level as c.int,
-		tn.raise(tn.BOX.corner, 5).level as c.int);
+	printf("again %d %d\n".ptr, tone.raise(tone.LOW, 5).level as c.int,
+		tone.raise(tone.BOX.corner, 5).level as c.int);
 	printf("hash %d %d\n".ptr, (tone.COUNT.hash() == three.hash()) as c.int,
 		(tone.NAME.hash() == name.hash()) as c.int);
 	let found = 0;

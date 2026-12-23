@@ -1,1 +1,1 @@
-modules_import_plain_and_direct.anti:5:8: error: `text` is already declared
+modules_import_plain_and_direct.anti:5:8: error: `anti.text` is imported on line 4 already

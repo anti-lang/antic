@@ -42,28 +42,27 @@ An `import` line makes a module visible in the file. It has three forms.
 The rules of the checker:
 
 - The `import` lines stand first in a file, before every item. An `allow` of the whole file may stand among them.
-- A module is imported once in a file. A plain import and a direct import of one module are refused. An alias and a direct import of one module compile together.
+- A module is imported once in a file. A second import of it is refused, with an alias or a list as well.
 - A name of a direct import is a `pub` item of the module. A name that clashes with a name of the file is refused, naming both. `anti fmt` sorts the list.
 - An expression reaches a module by its last segment or its alias. A dotted path such as `com.example.shapes.Square` stands in no type and no expression.
 - A module the file does not import is unknown, and so are its types.
 - Two modules that import each other are refused, and `anti build` names the cycle: `anti: the imports form a cycle: com.example.a -> com.example.b -> com.example.a`.
 
-The program below uses the three forms on modules of the standard library.
+The program below uses an alias and a direct import on modules of the standard library.
 
 ```anti
 //! name: imports
 import anti.io as out;
-import anti.text as t;
 import anti.text.{Builder, equal};
 
 pub fn same(a: str, b: str) -> bool
 {
-	return t.equal(a, b);
+	return equal(a, b);
 }
 
 export fn same_c(a: ?*byte, b: ?*byte) -> bool
 {
-	return same(t.from_c(a), t.from_c(b));
+	return same(text.from_c(a), text.from_c(b));
 }
 
 fn main() -> int
@@ -88,7 +87,7 @@ one two: same true, equal false
 The checker refuses the following.
 
 ```anti refused
-//! error: `text` is already declared
+//! error: `anti.text` is imported on line
 import anti.text;
 import anti.text.{equal};
 ```

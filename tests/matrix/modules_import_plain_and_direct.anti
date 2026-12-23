@@ -1,5 +1,5 @@
-//! A direct import declares the name of its module as a plain import does, so
-//! the two forms of one module in one file declare the name twice.
+//! A direct import imports the module as a plain import does, so the two forms
+//! of one module in one file import it twice. [P-2]
 
 import anti.text;
 import anti.text.{equal};

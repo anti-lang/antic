@@ -1,4 +1,4 @@
-//! A direct import lists a name once.
+//! A direct import lists a name once. [P-2]
 
 import anti.text.{equal, equal};
 

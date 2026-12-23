@@ -1,4 +1,4 @@
-//! One module is imported twice under one name.
+//! One module is imported twice under one name. [P-2]
 
 import anti.text;
 import anti.text;

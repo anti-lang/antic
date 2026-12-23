@@ -1,0 +1,55 @@
+//! One item of every kind, which the program names through an alias of this
+//! module.
+
+import anti.c;
+
+pub const LIMIT: int = 7;
+pub let last: int = 1;
+
+pub extern fn abs(n: c.int) -> c.int;
+
+pub struct Point
+{
+	x: int,
+	y: int,
+}
+
+pub struct Pair<A, B>
+{
+	first: A,
+	second: B,
+}
+
+pub enum Level
+{
+	Low,
+	High,
+}
+
+pub interface Named
+{
+	fn name(self) -> str;
+}
+
+pub class Tag implements Named
+{
+	pub n: int = 0,
+
+	pub fn name(self) -> str
+	{
+		return "tag";
+	}
+}
+
+pub fn twice(n: int) -> int
+{
+	return n * 2;
+}
+
+pub fn pick<T>(a: T, b: T, first: bool) -> T
+{
+	if first {
+		return a;
+	}
+	return b;
+}

@@ -8,7 +8,6 @@
 
 import anti.c;
 import matrix.classes_downcasts_lib.{Box, Label, Named, Shape, Square, Tile};
-import matrix.classes_downcasts_lib as shapes;
 
 extern fn printf(format: ?*byte, ...) -> c.int;
 
@@ -42,7 +41,7 @@ fn from_class(what: str, p: ?*Shape)
 	let tile = side(p as? *Tile);
 	let circle = side(p as? *Circle);
 	let above = side(p as? *Shape);
-	let there = side(shapes.square_of(p));
+	let there = side(classes_downcasts_lib.square_of(p));
 	printf("%s: %d %d %d %d %d\n".ptr, what.ptr, square as c.int, tile as c.int, circle as c.int, above as c.int, there as c.int);
 }
 
@@ -60,9 +59,9 @@ fn boxes(what: str, p: *Named)
 {
 	let here_int = side(p as? *Box<int>);
 	let here_byte = side(p as? *Box<byte>);
-	let there_int = side(shapes.int_box_of(p));
-	let copy_int = side(shapes.box_of<int>(p));
-	let copy_byte = side(shapes.box_of<byte>(p));
+	let there_int = side(classes_downcasts_lib.int_box_of(p));
+	let copy_int = side(classes_downcasts_lib.box_of<int>(p));
+	let copy_byte = side(classes_downcasts_lib.box_of<byte>(p));
 	printf("%s: %d %d %d %d %d\n".ptr, what.ptr, here_int as c.int, here_byte as c.int, there_int as c.int, copy_int as c.int, copy_byte as c.int);
 }
 
@@ -94,7 +93,7 @@ fn main() -> int
 
 	let mine = Box<int> { side: 6 };
 	let bytes = Box<byte> { side: 7 };
-	let theirs = shapes.boxed();
+	let theirs = classes_downcasts_lib.boxed();
 	boxes("mine", &mine);
 	boxes("bytes", &bytes);
 	boxes("theirs", theirs);

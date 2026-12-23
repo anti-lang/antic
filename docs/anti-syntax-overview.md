@@ -105,10 +105,10 @@ out.println("renamed");
 
 An item and a member are `pub`, visible to every module, or private to their module. `protected` and `internal` are no levels and are refused. `import x as y` renames the local name. The `import` lines come first in a file, and an `allow` clause for the whole file stands before them or among them. Paths under `anti.` are the language's. Third parties use a root they own. A segment of a path is an identifier and never a keyword, so a module `app.here` cannot be imported.
 
-An import reads the library file that `antic -c` wrote for the module. `-I <dir>` names a search root, under which module `a.b` is `a/b.anti` and its library file `a/b.antl`, and the standard library is the last root. Two modules that import each other are refused, and the message names the cycle. A module is imported once in a file, so a plain import and a direct import of the same module are refused:
+An import reads the library file that `antic -c` wrote for the module. `-I <dir>` names a search root, under which module `a.b` is `a/b.anti` and its library file `a/b.antl`, and the standard library is the last root. Two modules that import each other are refused, and the message names the cycle. A module is imported once in a file, so a second import of one module is refused, with an alias or with a list as well:
 
 ```anti refused
-//! error: `text` is already declared
+//! error: `anti.text` is imported on line 3 already
 import anti.text;
 import anti.text.{equal};
 ```

@@ -3508,7 +3508,8 @@ antic_modules_test(sync
 # note names the test of each cell.
 
 # Every kind of item a module makes public, reached by the name of the
-# module, by an alias of the module and by a direct import.
+# module and by a direct import. modules_alias_reaches_every_kind_of_item
+# of the matrix reaches them by an alias.
 antic_modules_test(items
     ROOT "${CMAKE_CURRENT_SOURCE_DIR}/modules/items"
     LIBRARIES items

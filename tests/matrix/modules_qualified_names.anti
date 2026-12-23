@@ -1,13 +1,12 @@
-//! The names an import gives: a function by the name of its module, by an alias
-//! of the module and by the bare name of a direct import, a class of a direct
-//! import and a type by the name of its module, in each of these places:
-//! function, method, loop body, switch arm, if let, defer, catch handler,
-//! closure, worker, generic body, a class at module level. Each place is a
-//! function of its own, and the program prints one line per place and input.
+//! The names an import gives: a function by the name of its module and by the
+//! bare name of a direct import, a class of a direct import and a type by the
+//! name of its module, in each of these places: function, method, loop body,
+//! switch arm, if let, defer, catch handler, closure, worker, generic body, a
+//! class at module level. Each place is a function of its own, and the program
+//! prints one line per place and input.
 
 import anti.c;
 import anti.lang;
-import anti.text as tx;
 import anti.text.{Builder, trim};
 
 extern fn printf(format: ?*byte, ...) -> c.int;
@@ -29,7 +28,7 @@ fn in_function(e: *Env, k: int) -> int
 	if text.equal("ab", "ab") {
 		acc += k;
 	}
-	acc += tx.trim("abc").len * 10;
+	acc += text.trim("abc").len * 10;
 	acc += trim("abcd").len * 100;
 	let b = Builder { };
 	b.add(f"{k}");
@@ -49,7 +48,7 @@ class Host
 		if text.equal("ab", "ab") {
 			acc += k;
 		}
-		acc += tx.trim("abc").len * 10;
+		acc += text.trim("abc").len * 10;
 		acc += trim("abcd").len * 100;
 		let b = Builder { };
 		b.add(f"{k}");
@@ -68,7 +67,7 @@ fn in_loop(e: *Env, k: int) -> int
 		if text.equal("ab", "ab") {
 			acc += k;
 		}
-		acc += tx.trim("abc").len * 10;
+		acc += text.trim("abc").len * 10;
 		acc += trim("abcd").len * 100;
 		let b = Builder { };
 		b.add(f"{k}");
@@ -88,7 +87,7 @@ fn in_arm(e: *Env, k: int) -> int
 			if text.equal("ab", "ab") {
 				acc += k;
 			}
-			acc += tx.trim("abc").len * 10;
+			acc += text.trim("abc").len * 10;
 			acc += trim("abcd").len * 100;
 			let b = Builder { };
 			b.add(f"{k}");
@@ -115,7 +114,7 @@ fn in_if_let(e: *Env, start: int) -> int
 		if text.equal("ab", "ab") {
 			acc += k;
 		}
-		acc += tx.trim("abc").len * 10;
+		acc += text.trim("abc").len * 10;
 		acc += trim("abcd").len * 100;
 		let b = Builder { };
 		b.add(f"{k}");
@@ -136,7 +135,7 @@ fn in_defer(e: *Env, k: int, out: *int)
 		if text.equal("ab", "ab") {
 			acc += k;
 		}
-		acc += tx.trim("abc").len * 10;
+		acc += text.trim("abc").len * 10;
 		acc += trim("abcd").len * 100;
 		let b = Builder { };
 		b.add(f"{k}");
@@ -159,7 +158,7 @@ fn in_catch(e: *Env, k: int) -> int
 		if text.equal("ab", "ab") {
 			acc += k;
 		}
-		acc += tx.trim("abc").len * 10;
+		acc += text.trim("abc").len * 10;
 		acc += trim("abcd").len * 100;
 		let b = Builder { };
 		b.add(f"{k}");
@@ -182,7 +181,7 @@ fn in_closure(e: *Env, start: int) -> int
 		if text.equal("ab", "ab") {
 			acc += k;
 		}
-		acc += tx.trim("abc").len * 10;
+		acc += text.trim("abc").len * 10;
 		acc += trim("abcd").len * 100;
 		let b = Builder { };
 		b.add(f"{k}");
@@ -199,7 +198,7 @@ worker fn in_worker(k: int) -> int
 	if text.equal("ab", "ab") {
 		acc += k;
 	}
-	acc += tx.trim("abc").len * 10;
+	acc += text.trim("abc").len * 10;
 	acc += trim("abcd").len * 100;
 	return acc;
 }
@@ -218,7 +217,7 @@ fn in_generic<T>(e: *Env, k: int) -> int
 	if text.equal("ab", "ab") {
 		acc += k;
 	}
-	acc += tx.trim("abc").len * 10;
+	acc += text.trim("abc").len * 10;
 	acc += trim("abcd").len * 100;
 	let b = Builder { };
 	b.add(f"{k}");
@@ -238,7 +237,7 @@ class Inner
 		if text.equal("ab", "ab") {
 			acc += k;
 		}
-		acc += tx.trim("abc").len * 10;
+		acc += text.trim("abc").len * 10;
 		acc += trim("abcd").len * 100;
 		let b = Builder { };
 		b.add(f"{k}");

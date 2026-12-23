@@ -90,15 +90,14 @@ static void geometry_rejects(const char *source, int line, int column,
 
 static void imports(void)
 {
-    geometry_accepts("import geometry;\n"
-                     "import geometry as g;\n"
-                     "const TWICE: int = geometry.SIDES * 2;\n"
+    geometry_accepts("import geometry as g;\n"
+                     "const TWICE: int = g.SIDES * 2;\n"
                      "fn main() -> int {\n"
                      "    let r = g.make() else { return 1; };\n"
                      "    let v = g.Rect { w: 1, h: TWICE };\n"
                      "    g.release(r);\n"
                      "    g.putchar(65);\n"
-                     "    return geometry.area(v.w, v.h);\n"
+                     "    return g.area(v.w, v.h);\n"
                      "}\n");
     geometry_rejects("import geometry;\nfn f() -> int {\n    return geometry.hidden();\n}\n",
                      3, 12, "`geometry` has no public item `hidden`");

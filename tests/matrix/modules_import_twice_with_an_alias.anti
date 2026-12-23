@@ -1,0 +1,13 @@
+//! A file imports a module once, so a second import under an alias is refused.
+//! [P-2]
+
+import anti.text;
+import anti.text as t;
+
+fn main() -> int
+{
+	if t.equal("a", "b") {
+		return 1;
+	}
+	return 0;
+}

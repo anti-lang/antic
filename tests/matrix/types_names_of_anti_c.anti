@@ -1,8 +1,7 @@
 //! The 14 types of `anti.c`, each with the width of the target, through the
-//! module, through another name of it and by a direct import.
+//! module and by a direct import.
 
 import anti.c.{long, size_t, wchar};
-import anti.c as native;
 
 // [P-9]
 
@@ -12,7 +11,7 @@ extern fn strlen(s: ?*byte) -> size_t;
 
 struct Pair
 {
-	a: native.short,
+	a: c.short,
 	b: long,
 }
 
@@ -29,7 +28,7 @@ fn main() -> int
 		size_of(c.float) as c.int, size_of(c.double) as c.int,
 		size_of(c.wchar) as c.int);
 	let p = Pair { a: 3, b: -4 };
-	let same: *native.long = &p.b;
+	let same: *c.long = &p.b;
 	let w: wchar = 65;
 	printf("%d %ld %zu %d\n".ptr, p.a as c.int, labs(*same),
 		strlen("four".ptr), w as c.int);
