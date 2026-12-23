@@ -1,7 +1,7 @@
 ---
 title: "Optionals"
-description: "Nullable pointers, ?T of any type and its layout, narrowing, if let, let ... else, ?? and the refusals of the checker."
-summary: "`*T` and `?*T`, narrowing, `?T` of any type with its layout, and the forms that read an optional, `if let`, `let ... else` and `??`, each with how antic builds it and what it costs."
+description: "Nullable pointers, ?T of a value and its layout, narrowing, if let, let ... else, ?? and the refusals of the checker."
+summary: "`*T` and `?*T`, narrowing, `?T` of a value with its layout, and the forms that read an optional, `if let`, `let ... else` and `??`, each with how antic builds it and what it costs."
 date: 2026-10-11T08:10:24+02:00
 lastmod: 2026-12-23T23:00:00+01:00
 draft: true

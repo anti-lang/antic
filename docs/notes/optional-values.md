@@ -1,6 +1,6 @@
 # Optional values
 
-The choices of the passes for `?T` of any type. "Optional values" in
+The choices of the passes for `?T` of any type but a class. "Optional values" in
 `docs/anti-language-additions.md` holds the rules, and the entries under
 "Generics and collections" in `docs/decisions.md` hold the decisions.
 
