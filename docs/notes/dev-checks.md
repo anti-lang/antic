@@ -35,9 +35,10 @@ anti_check`. `src/antic/lower_lowerer.h` mirrors it as `enum check_kind`, and th
 `records_check_kinds` pins the numbers of the two together by reading the call
 that lowering writes.
 
-A failed float check calls `anti_rt_float_check_failed(text, length, value,
-single)` of the same file, since no word of the other holds a float. It prints
-the digits that an `f"..."` gives the value, as an `f32` when `single` is 1.
+A failed float check calls `anti_rt_float_check_failed(text, length, value)` of
+the same file, since no word of the other holds a float. It prints the digits
+that an `f"..."` gives the value as an `f64`. An `f32` is widened first, since
+its own shortest digits can name a value that fits: 2^31 gives 2147483600.
 
 ## The checks
 

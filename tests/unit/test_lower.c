@@ -1791,7 +1791,7 @@ void test_lower(void)
     lowers("fn conv(a: u16, f: f64) -> f32 {\n"
            "    return (a as f64 * f) as f32 + (f as i32) as f32;\n"
            "}\n",
-           "extern fn anti_rt_float_check_failed(ptr, i64, f64, i32) -> never\n"
+           "extern fn anti_rt_float_check_failed(ptr, i64, f64) -> never\n"
            "fn main.conv(%0: i16 zeroext, %1: f64) -> f32 {\n"
            "b0:\n"
            "    %2 = uitof f64 %0\n"
@@ -1803,7 +1803,7 @@ void test_lower(void)
            "    branch %7, b2, b1\n"
            "b1:\n"
            "    %8 = addr @main.0\n"
-           "    call void @anti_rt_float_check_failed(%8, 34, %1, 0)\n"
+           "    call void @anti_rt_float_check_failed(%8, 34, %1)\n"
            "    unreachable\n"
            "b2:\n"
            "    %9 = ftosi i32 %1\n"

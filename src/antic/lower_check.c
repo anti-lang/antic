@@ -536,18 +536,17 @@ void lower_float_check(struct lowerer *l, const struct expr *e,
                        struct ir_operand v)
 {
     bool is_signed = types_is_signed(to);
-    bool single = from->kind == TYPE_F32;
     struct ir_operand wide = v;
     struct ir_operand low;
     struct ir_operand high;
     struct ir_operand ok;
-    struct ir_operand args[4];
+    struct ir_operand args[3];
     struct ir_block *fail;
     struct ir_block *rest;
     const struct ir_global *text;
     struct text operation = {0};
 
-    if (single) {
+    if (from->kind == TYPE_F32) {
         wide = lower_temp(l, ir_unary(l->f, l->b, IR_FEXT, IR_F64, v));
     }
     if (types_is_target_sized(to)) {
@@ -588,7 +587,6 @@ void lower_float_check(struct lowerer *l, const struct expr *e,
     args[0] = lower_temp(l, ir_addr(l->f, l->b, ir_global_op(text)));
     args[1] = ir_int_op(IR_I64, text->size - 1);
     args[2] = wide;
-    args[3] = ir_int_op(IR_I32, single ? 1 : 0);
     lower_rt_call(l, RT_FN_FLOAT_CHECK_FAILED, args);
     l->b = rest;
 }

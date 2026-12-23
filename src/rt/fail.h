@@ -94,10 +94,9 @@ _Noreturn void anti_rt_check_failed(const unsigned char *text,
                                     int64_t b);
 
 /* Print the text of a failed check of the float value and its shortest
-   digits, and abort. single reads the digits back as an f32. */
+   digits, and abort. An f32 comes widened to a double. */
 _Noreturn void anti_rt_float_check_failed(const unsigned char *text,
-                                          int64_t length, double value,
-                                          int32_t single);
+                                          int64_t length, double value);
 
 /* Print the text of a walk whose collection changed, which names the
    loop and the collection. Then print the file and the line of the last

@@ -40,14 +40,15 @@ _Noreturn void anti_rt_check_failed(const unsigned char *text,
 
 /* DESIGN: the value of a float check is a float, which no word of
    anti_rt_check_failed holds, so the check has a routine of its own. It
-   prints the digits an `f"..."` gives the value. The shortest digits take
-   at most 32 bytes, by anti_rt_float_text of std.h. */
+   prints the digits an `f"..."` gives the value as an f64. An f32 comes
+   widened, since its own shortest digits can name a value the type holds:
+   2^31 gives 2147483600. They take at most 32 bytes, by
+   anti_rt_float_text of std.h. */
 _Noreturn void anti_rt_float_check_failed(const unsigned char *text,
-                                          int64_t length, double value,
-                                          int32_t single)
+                                          int64_t length, double value)
 {
     unsigned char digits[32];
-    int64_t count = anti_rt_float_text(digits, value, -1, 0, single);
+    int64_t count = anti_rt_float_text(digits, value, -1, 0, 0);
 
     anti_rt_fail_abort("%.*s: value %.*s", anti_rt_print_width(length),
                        (const char *)text, anti_rt_print_width(count),

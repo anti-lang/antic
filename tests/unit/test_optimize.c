@@ -556,7 +556,7 @@ void test_optimize(void)
               "fn u3() -> i8 { let m: i8 = -128; return m / -1; }\n"
               "fn u4() -> i32 { let x = 30000000000.0; return x as i32; }\n",
               "extern fn anti_rt_check_failed(ptr, i64, i32, i64, i64) -> never\n"
-              "extern fn anti_rt_float_check_failed(ptr, i64, f64, i32) -> never\n"
+              "extern fn anti_rt_float_check_failed(ptr, i64, f64) -> never\n"
               "fn main.u1() -> i64 {\n"
               "b0:\n"
               "    %0 = addr @main.0\n"
@@ -585,7 +585,7 @@ void test_optimize(void)
               "fn main.u4() -> i32 {\n"
               "b0:\n"
               "    %0 = addr @main.5\n"
-              "    call void @anti_rt_float_check_failed(%0, 34, 30000000000, 0)\n"
+              "    call void @anti_rt_float_check_failed(%0, 34, 30000000000)\n"
               "    unreachable\n"
               "}\n");
 
