@@ -12,6 +12,11 @@
 #             any_name  a program with the name `memory-checks` builds and
 #                       runs in turns
 #             lib_name  a program with the name `lib` builds
+#             held_copy `anti run` with and without the memory checks starts
+#                       the program it built, where a build of the other
+#                       kind puts its own into dist/ before the start. FAULTS
+#                       is anti_faults, whose seam runs a command before a
+#                       call
 #             stopped   a build removes the object of `main` that a stopped
 #                       build left beside its place
 
@@ -87,6 +92,44 @@ elseif(CASE MATCHES "^(any|lib)_name$")
     endif()
     file(APPEND "${here}/anti.toml" "program = \"${name}\"\n")
     turn(build run build)
+elseif(CASE STREQUAL "held_copy")
+    set(checked "build;--memory-checks")
+    set(plain build)
+    set(run_checked run)
+    set(run_plain "run;--no-memory-checks")
+    foreach(kind checked plain)
+        execute_process(COMMAND "${ANTI}" ${${kind}} ${tools}
+                        WORKING_DIRECTORY "${here}" COMMAND_ERROR_IS_FATAL ANY)
+        file(GLOB program "${here}/dist/*/dev/app" "${here}/dist/*/dev/app.exe")
+        file(COPY_FILE "${program}" "${WORK}/${kind}")
+    endforeach()
+    foreach(kind checked plain)
+        set(other plain)
+        if(kind STREQUAL "plain")
+            set(other checked)
+        endif()
+        file(REMOVE_RECURSE "${here}/dist")
+        file(REMOVE "${WORK}/ran")
+        # The build is up to date, so the renames are those of the program
+        # and of the notice into dist/. The seam refuses the start, and
+        # dist/ holds the program it would have started.
+        set(ENV{ANTI_FAULT_RUN}
+            "\"${CMAKE_COMMAND}\" -E copy \"${WORK}/${other}\" \"${program}\" && \"${CMAKE_COMMAND}\" -E touch \"${WORK}/ran\"")
+        execute_process(COMMAND "${CMAKE_COMMAND}" -E env
+                                ANTI_FAULT=rename:2:RUN,run:1:EACCES
+                                "${FAULTS}" ${run_${kind}} ${tools}
+                        WORKING_DIRECTORY "${here}" RESULT_VARIABLE status
+                        OUTPUT_VARIABLE text ERROR_VARIABLE text ENCODING NONE)
+        if(NOT EXISTS "${WORK}/ran")
+            message(FATAL_ERROR "the run made no second rename\n${text}")
+        endif()
+        file(SHA256 "${WORK}/${kind}" built)
+        file(SHA256 "${program}" started)
+        if(NOT started STREQUAL built OR NOT text MATCHES "Permission denied")
+            message(FATAL_ERROR "`${run_${kind}}` starts the other program: "
+                                "status ${status}\n${text}")
+        endif()
+    endforeach()
 elseif(CASE STREQUAL "stopped")
     turn(build)
     file(GLOB_RECURSE objects "${here}/build/*/app.o" "${here}/build/*/app.obj")

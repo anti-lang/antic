@@ -1767,6 +1767,34 @@ static void build_free(struct build *b)
     text_free(&b->program_key);
 }
 
+/* Give program, the copy in dist/, the bytes of the program of b again
+   when they differ.
+
+   DESIGN: T1427 of docs/audit/tests-findings.md. dist/ holds one program
+   for a build with memory checks and one without them, so a build beside
+   `anti run` may put its own there after the copy of the run. The run
+   starts the copy all the same, since `os.program_dir` names the directory
+   of the program, in which it finds the files it ships with. So the run
+   compares the copy right before the start and copies once more. After a
+   second difference it ends. The copy goes by a rename, and a program that
+   runs already keeps its file. A build that replaces the copy between the
+   comparison and the start still goes unseen. */
+static bool copy_again(const struct build *b, const char *program)
+{
+    if (files_same(text_cstr(&b->name), program)) {
+        return true;
+    }
+    if (!copy_into(text_cstr(&b->name), text_cstr(&b->dist_dir),
+                   files_base_name(program))) {
+        return false;
+    }
+    if (!files_same(text_cstr(&b->name), program)) {
+        inputs_say_changed(program);
+        return false;
+    }
+    return true;
+}
+
 /* `anti run`: run the program the build of b wrote for t, which is the
    host, with the arguments after `--`, and give its status. */
 static int run_built(const struct build *b, enum target t)
@@ -1789,7 +1817,11 @@ static int run_built(const struct build *b, enum target t)
     for (i = 0; i < count; i++) {
         argv[i + 1] = r->arguments[i];
     }
-    status = r->memory_checks ? memreport_run(argv) : platform_run(argv);
+    if (!copy_again(b, text_cstr(&program))) {
+        status = 1;
+    } else {
+        status = r->memory_checks ? memreport_run(argv) : platform_run(argv);
+    }
     free(argv);
     text_free(&program);
     return status;

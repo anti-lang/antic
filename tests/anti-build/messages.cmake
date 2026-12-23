@@ -1731,6 +1731,22 @@ function(built_once)
         message(FATAL_ERROR "the first build gave ${status}")
     endif()
 endfunction()
+# The copy in dist/ is another program before the start, and again after the
+# run copied it once more, copy_again of build.c. The word RUN writes the
+# file before the call, which is the rename of the notice and then the open
+# of the copy for the second comparison. T1427 of
+# docs/audit/tests-findings.md.
+function(built_without_dist)
+    built_once()
+    file(REMOVE_RECURSE "${PROJECT}/dist")
+endfunction()
+anti_message(fault_run_program_changed
+    FILES anti.toml "${manifest_package}" ${app_source} "${app_text}"
+    SETUP built_without_dist
+    ENV "ANTI_FAULT_RUN=echo other > dist/${HOST}/dev/app${EXE}"
+    FAULT rename:2:RUN,open:36:RUN
+    ARGS run --no-memory-checks ${tools}
+    ERR "anti: `./dist/${HOST}/dev/app${EXE}` changed while the build read it, build again")
 # library_readable of build.c: a library file of another format is no
 # cache.
 function(library_file_damaged)

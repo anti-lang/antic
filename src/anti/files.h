@@ -70,6 +70,9 @@ enum files_copied files_copy_which(const char *from, const char *to);
    PLATFORM_OLD_SUFFIX. */
 bool files_copy_program(const char *from, const char *to);
 
+/* Whether both files can be read and hold the same bytes. */
+bool files_same(const char *a, const char *b);
+
 /* Append the bytes of the file at path to out. Returns false when the
    file cannot be opened or a read fails part of the way, and out is then
    as it was. No caller takes the part of a file for the whole. Prints

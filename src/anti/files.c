@@ -588,6 +588,18 @@ bool files_copy_program(const char *from, const char *to)
     return ok;
 }
 
+bool files_same(const char *a, const char *b)
+{
+    struct text first = {0};
+    struct text second = {0};
+    bool same = files_read(a, &first) && files_read(b, &second) &&
+                same_bytes(&first, &second);
+
+    text_free(&first);
+    text_free(&second);
+    return same;
+}
+
 bool files_ends_with(const char *s, const char *suffix)
 {
     size_t n = strlen(s);
