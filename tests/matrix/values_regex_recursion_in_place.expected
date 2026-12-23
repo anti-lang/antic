@@ -1,0 +1,4 @@
+exit 0
+literal: false 0 1 ab
+start in a literal: false 0 1 xy
+compiled: false 0 1 ab

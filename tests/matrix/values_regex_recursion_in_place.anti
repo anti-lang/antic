@@ -1,0 +1,34 @@
+//! A search in which a group calls itself without moving on gives no match, and
+//! so does one that a group moves its start past its end. PCRE2 finds both
+//! while it searches. A valid pattern never stops the program [R-2] [R-6].
+
+import anti.io;
+import anti.regex;
+import anti.text;
+
+fn shown(what: str, r: *Regex, s: str)
+{
+	let found = r.find(s) != none;
+	let count = 0;
+	for m in r.find_all(s) {
+		count += 1;
+	}
+	let parts = r.split(s);
+	defer delete(parts);
+	let b = text.Builder { };
+	r.replace(&b, s, "-");
+	io.println(f"{what}: {found} {count} {parts.len} {b.text()}");
+}
+
+fn main() -> int
+{
+	shown("literal", re"^(?<a>a|(?&a)b)c", "ab");
+	shown("start in a literal", re"(?=(?&k))x(?<k>xy\K)?", "xy");
+	let r = regex.compile(r"^(?<a>a|(?&a)b)c") catch e {
+		io.println(e.message);
+		return 1;
+	};
+	defer delete(r);
+	shown("compiled", r, "ab");
+	return 0;
+}

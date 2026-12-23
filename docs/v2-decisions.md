@@ -1046,3 +1046,7 @@ each, until Eddie reviews them.
   it. Reason: the call stands in the module of the literal, which reaches `pub` items alone.
 - `[provisional]` `R-1`: antic and `compile` refuse `\C`, which matches one byte. Reason:
   its match would end inside a character, and a `str` holds whole ones.
+- `[provisional]` `R-2`, `R-6`: a search gives no match as well where a group calls itself
+  without moving on, and where a `\K` that a call reaches in a lookaround moves the start of
+  the match out of its text. Reason: PCRE2 finds the two in the search alone, and `R-2`
+  lets no literal fail at run time.

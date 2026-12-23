@@ -77,7 +77,11 @@ static _Noreturn void out_of_memory(void)
 /* DESIGN: a search that reaches a limit of PCRE2, of matching, of depth
    or of the heap, gives no match and no message, by R-6 of
    docs/v2-spec.md. The limits are PCRE2's own, fixed when the pattern is
-   compiled, where `(*LIMIT_MATCH=n)` may lower them. Memory that runs out
+   compiled, where `(*LIMIT_MATCH=n)` may lower them. Two mistakes of a
+   valid pattern that PCRE2 finds in the search alone end it the same way,
+   since R-2 lets no literal fail at run time. A group calls itself without
+   moving on, or a `\K` that a call reaches in a lookaround moves the start
+   of the match out of its text. Memory that runs out
    stops the program as everywhere. Any other failure means the text is no
    valid UTF-8, as a part of a `str` cut inside a character is. It stops
    the program with PCRE2's message. */
@@ -86,7 +90,8 @@ static void search_failed(int rc)
     unsigned char message[ANTI_RT_REGEX_MESSAGE_ROOM];
 
     if (rc == PCRE2_ERROR_MATCHLIMIT || rc == PCRE2_ERROR_DEPTHLIMIT ||
-        rc == PCRE2_ERROR_HEAPLIMIT) {
+        rc == PCRE2_ERROR_HEAPLIMIT || rc == PCRE2_ERROR_RECURSELOOP ||
+        rc == PCRE2_ERROR_BAD_BACKSLASH_K) {
         return;
     }
     if (rc == PCRE2_ERROR_NOMEMORY) {
