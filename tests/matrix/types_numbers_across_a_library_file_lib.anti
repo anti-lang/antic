@@ -57,7 +57,7 @@ pub fn next(c: char) -> char
 	return (c as u32 + 1) as char;
 }
 
-/// `a` plus twice `b`, wrapping in the type of the two.
+/// `a` plus `b` times `two`, for operands whose result fits `T`.
 pub fn mix<T: add + mul>(a: T, b: T, two: T) -> T
 {
 	return a + b * two;
