@@ -1,0 +1,13 @@
+//! A comma of an arm of a `switch` stands between two values, so a value
+//! follows it.
+
+// [S-15]
+
+fn main() -> int
+{
+	let n = 1;
+	switch n {
+		1, 2, => n = 3,
+	}
+	return n;
+}

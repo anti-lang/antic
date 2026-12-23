@@ -4602,10 +4602,16 @@ static void walk_over_without_type(struct damaged *s)
     tree_stmt(s, STMT_FOR, 1)->as.for_loop.over->type = NULL;
 }
 
-/* The arm `TColor.Red =>` with no value and no test. */
+/* The arm `TColor.Red =>` with a value that is none. */
 static void arm_without_value(struct damaged *s)
 {
-    tree_stmt(s, STMT_SWITCH, 0)->as.switch_stmt.arms[0].value = NULL;
+    tree_stmt(s, STMT_SWITCH, 0)->as.switch_stmt.arms[0].values[0] = NULL;
+}
+
+/* The arm `TColor.Red =>` with a list of no value. */
+static void arm_of_no_values(struct damaged *s)
+{
+    tree_stmt(s, STMT_SWITCH, 0)->as.switch_stmt.arms[0].value_count = 0;
 }
 
 /* The local `sum` without a type. */
@@ -4877,7 +4883,7 @@ static const char kinds_source[] =
     "        total += v;\n"
     "    }\n"
     "    switch n {\n"
-    "        1 => total += 1,\n"
+    "        1, 2 => total += 1,\n"
     "        else => total += 2,\n"
     "    }\n"
     "    defer total += 1;\n"
@@ -5073,7 +5079,13 @@ static void switch_on_a_struct(struct damaged *s)
     struct stmt *over = stmt_of(s, "kinds", STMT_SWITCH, 0);
 
     over->as.switch_stmt.value = kinds_struct(s);
-    over->as.switch_stmt.arms[0].test = kinds_let(s, "less");
+}
+
+/* The arm `1, 2 =>` whose second value is a `bool`. */
+static void arm_value_of_another_type(struct damaged *s)
+{
+    stmt_of(s, "kinds", STMT_SWITCH, 0)->as.switch_stmt.arms[0].values[1] =
+        kinds_let(s, "less");
 }
 
 /* A `defer` that leaves the function, as its `return` or its `yield`. */
@@ -5133,6 +5145,7 @@ static void damaged_forms(void)
         callee_field_without_base, range_with_two_names,
         walk_with_three_names,     range_with_element,
         walk_over_without_type,    arm_without_value,
+        arm_of_no_values,
         local_without_type};
     void (*const forms[])(struct damaged *) = {
         repeat_without_value,
@@ -7357,6 +7370,7 @@ static const struct rule_case rule_cases[] = {
     BREAKS("antl_verify_expr_types", rules_source, repeat_of_a_float),
     BREAKS("antl_verify_expr_types", rules_source, name_with_another_text),
     BREAKS("switch_types", kinds_source, switch_on_a_struct),
+    BREAKS("switch_types", kinds_source, arm_value_of_another_type),
     BREAKS("part_types", kinds_source, part_of_another_type),
     BREAKS("part_types", kinds_source, names_of_a_slice),
     BREAKS("hooks_types", kinds_source, walk_of_another_value),

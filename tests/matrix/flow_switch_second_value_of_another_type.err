@@ -1,0 +1,2 @@
+flow_switch_second_value_of_another_type.anti:11:6: error: expected `int`, found `str`
+flow_switch_second_value_of_another_type.anti:12:6: error: a variable is not a constant expression

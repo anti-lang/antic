@@ -111,45 +111,47 @@ static struct stmt *let_or_const(struct parser *p)
 }
 
 /* Whether e is one of the calls that stand as a statement: a call, with
-   the handler it may carry, and `delete`. A statement and an arm
-   both take these, so the two readings cannot drift apart. */
+   the handler it may carry, and `delete`. */
 static bool is_call_statement(const struct expr *e)
 {
     return e->kind == EXPR_CALL || e->kind == EXPR_DELETE;
 }
 
-/* DESIGN: the arms of a switch are separated by commas, so the body of an
-   arm carries no `;` of its own. It is a block, or one assignment or call
-   that the comma or the closing brace ends. Anything longer takes a
-   block. A call is every call a statement takes, the handler of a call
-   that can fail included, by a [provisional] entry of docs/decisions.md. */
+/* The end of a statement that a `;` ends. In an arm of a `switch` the
+   comma or the closing brace that ends the arm ends it, and the arms read
+   those. */
+static bool statement_end(struct parser *p, bool in_arm)
+{
+    return in_arm || parser_expect(p, TOKEN_SEMICOLON);
+}
+
+/* Whether the statement of `return` or `yield` ends here, without a
+   value. */
+static bool ends_without_value(const struct parser *p, bool in_arm)
+{
+    return in_arm ? parser_check(p, TOKEN_COMMA) ||
+                        parser_check(p, TOKEN_RBRACE)
+                  : parser_check(p, TOKEN_SEMICOLON);
+}
+
+static struct stmt *statement(struct parser *p, bool in_arm);
+
+/* DESIGN: an arm of a `switch` is a statement or a block, by `S-15` of
+   docs/v2-spec.md. The arms are separated by commas, so the statement
+   carries no `;` of its own. `let`, `const` and `defer` act on the
+   statements after them in their block, and an arm of one of them would
+   do nothing. They stand in a block. */
 static struct stmt *arm_body(struct parser *p)
 {
     const struct token *t = parser_peek(p);
-    struct stmt *s;
-    struct expr *e;
 
-    if (parser_check(p, TOKEN_LBRACE)) {
-        s = new_stmt(p, STMT_BLOCK, t);
-        return (s->as.block = parser_block(p)) == NULL ? NULL : s;
-    }
-    if ((e = parser_expression(p)) == NULL) {
+    if (t->kind == TOKEN_LET || t->kind == TOKEN_CONST ||
+        t->kind == TOKEN_DEFER) {
+        parser_error_here(p, "an arm of a `switch` takes %s in a block "
+                             "alone", lexer_token_kind_name(t->kind));
         return NULL;
     }
-    if (parser_is_assign_op(parser_peek(p)->kind)) {
-        s = new_stmt(p, STMT_ASSIGN, t);
-        s->as.assign.op = parser_next(p)->kind;
-        s->as.assign.target = e;
-        return (s->as.assign.value = parser_expression(p)) == NULL ? NULL : s;
-    }
-    if (!is_call_statement(e)) {
-        parser_error_here(p, "an arm of a `switch` is a call, an assignment "
-                             "or a block");
-        return NULL;
-    }
-    s = new_stmt(p, STMT_EXPR, t);
-    s->as.expr = e;
-    return s;
+    return statement(p, true);
 }
 
 static struct stmt *if_statement(struct parser *p);
@@ -180,8 +182,10 @@ static struct stmt *if_let(struct parser *p, const struct token *t)
     parser_next(p);
     s->as.switch_stmt.if_let = true;
     arm->pos = parser_pos_of(parser_peek(p));
-    arm->value = parser_new_expr(p, EXPR_NAME, parser_peek(p));
-    if (!parser_expect_declared(p, &arm->value->as.name)) {
+    arm->values = parser_node(p, sizeof *arm->values);
+    arm->values[0] = parser_new_expr(p, EXPR_NAME, parser_peek(p));
+    arm->value_count = 1;
+    if (!parser_expect_declared(p, &arm->values[0]->as.name)) {
         return NULL;
     }
     if (!parser_expect(p, TOKEN_ASSIGN)) {
@@ -321,8 +325,6 @@ static bool tuple_pattern(const struct parser *p)
            parser_peek_at(p, at + 2)->kind == TOKEN_IN;
 }
 
-static struct stmt *statement(struct parser *p);
-
 /* DESIGN: `for i in lo..hi` and `for x in slice` read one variable,
    a range or a sequence, and a block. The checker and lowering give
    them the loop that the core would have written. `for i, x in items`
@@ -405,11 +407,27 @@ static struct stmt *for_statement(struct parser *p, const struct token *t)
     return s;
 }
 
-/* DESIGN: `switch e { A => stmt, else => stmt }` names one value per
-   arm and runs one statement. No arm goes on into the next, so none
-   needs a break, and `else` takes the rest. The switch keeps the place
-   the text gives `else`, since the checker reads the arms in the order
-   of the text. */
+/* The values of an arm of a `switch`, one or more apart by commas. */
+static struct expr **arm_values(struct parser *p, size_t *count)
+{
+    struct list values = {NULL, 0, 0, sizeof(struct expr *)};
+
+    do {
+        struct expr *e = parser_expression(p);
+        if (e == NULL) {
+            free(values.data);
+            return NULL;
+        }
+        parser_list_push(&values, &e);
+    } while (parser_accept(p, TOKEN_COMMA));
+    return parser_list_finish(p, &values, count);
+}
+
+/* DESIGN: `switch e { A, B => stmt, else => stmt }` names one value or
+   more per arm and runs one statement. No arm goes on into the next, so
+   none needs a break, and `else` takes the rest. The switch keeps the
+   place the text gives `else`, since the checker reads the arms in the
+   order of the text. */
 static struct stmt *switch_statement(struct parser *p, const struct token *t)
 {
     struct stmt *s;
@@ -441,7 +459,7 @@ static struct stmt *switch_statement(struct parser *p, const struct token *t)
                 return NULL;
             }
         } else {
-            if ((arm.value = parser_expression(p)) == NULL ||
+            if ((arm.values = arm_values(p, &arm.value_count)) == NULL ||
                 !parser_expect(p, TOKEN_FAT_ARROW) ||
                 (arm.body = arm_body(p)) == NULL) {
                 free(arms.data);
@@ -460,7 +478,7 @@ static struct stmt *switch_statement(struct parser *p, const struct token *t)
 
 /* A call or an assignment, the statement that no keyword opens. */
 static struct stmt *expression_statement(struct parser *p,
-                                         const struct token *t)
+                                         const struct token *t, bool in_arm)
 {
     struct stmt *s;
     struct expr *e = parser_expression(p);
@@ -479,21 +497,23 @@ static struct stmt *expression_statement(struct parser *p,
            call that fills the place, as the `let` of the same call
            does, and the call reads that `catch` itself. */
     } else {
-        if (!parser_check(p, TOKEN_SEMICOLON)) {
+        if (!in_arm && !parser_check(p, TOKEN_SEMICOLON)) {
             parser_expect(p, TOKEN_SEMICOLON);
             return NULL;
         }
         if (!is_call_statement(e)) {
-            parser_error_here(p, "expected a call or an assignment");
+            parser_error_here(p, in_arm ? "an arm of a `switch` is a statement "
+                                          "or a block"
+                                        : "expected a call or an assignment");
             return NULL;
         }
         s = new_stmt(p, STMT_EXPR, t);
         s->as.expr = e;
     }
-    return parser_expect(p, TOKEN_SEMICOLON) ? s : NULL;
+    return statement_end(p, in_arm) ? s : NULL;
 }
 
-static struct stmt *statement_level(struct parser *p)
+static struct stmt *statement_level(struct parser *p, bool in_arm)
 {
     const struct token *t = parser_peek(p);
     struct stmt *s;
@@ -543,8 +563,7 @@ static struct stmt *statement_level(struct parser *p)
             s->as.assertion.message = parser_peek(p)->value.text;
             parser_next(p);
         }
-        return parser_expect(p, TOKEN_RPAREN) &&
-                       parser_expect(p, TOKEN_SEMICOLON)
+        return parser_expect(p, TOKEN_RPAREN) && statement_end(p, in_arm)
                    ? s
                    : NULL;
     }
@@ -563,7 +582,7 @@ static struct stmt *statement_level(struct parser *p)
                                  "`defer`");
             return NULL;
         }
-        if ((s->as.deferred = statement(p)) == NULL) {
+        if ((s->as.deferred = statement(p, false)) == NULL) {
             return NULL;
         }
         return s;
@@ -575,20 +594,20 @@ static struct stmt *statement_level(struct parser *p)
         if ((s->as.fail.value = parser_expression(p)) == NULL) {
             return NULL;
         }
-        return parser_expect(p, TOKEN_SEMICOLON) ? s : NULL;
+        return statement_end(p, in_arm) ? s : NULL;
     case TOKEN_BREAK:
     case TOKEN_CONTINUE:
         parser_next(p);
         s = new_stmt(p, t->kind == TOKEN_BREAK ? STMT_BREAK : STMT_CONTINUE, t);
-        return parser_expect(p, TOKEN_SEMICOLON) ? s : NULL;
+        return statement_end(p, in_arm) ? s : NULL;
     case TOKEN_RETURN:
         parser_next(p);
         s = new_stmt(p, STMT_RETURN, t);
-        if (!parser_check(p, TOKEN_SEMICOLON) &&
+        if (!ends_without_value(p, in_arm) &&
             (s->as.return_value = parser_expression(p)) == NULL) {
             return NULL;
         }
-        return parser_expect(p, TOKEN_SEMICOLON) ? s : NULL;
+        return statement_end(p, in_arm) ? s : NULL;
     case TOKEN_LBRACE:
         s = new_stmt(p, STMT_BLOCK, t);
         return (s->as.block = parser_block(p)) != NULL ? s : NULL;
@@ -597,21 +616,22 @@ static struct stmt *statement_level(struct parser *p)
     case TOKEN_YIELD:
         parser_next(p);
         s = new_stmt(p, STMT_YIELD, t);
-        if (!parser_check(p, TOKEN_SEMICOLON) &&
+        if (!ends_without_value(p, in_arm) &&
             (s->as.yielded = parser_expression(p)) == NULL) {
             return NULL;
         }
-        return parser_expect(p, TOKEN_SEMICOLON) ? s : NULL;
+        return statement_end(p, in_arm) ? s : NULL;
     default:
         break;
     }
 
-    return expression_statement(p, t);
+    return expression_statement(p, t, in_arm);
 }
 
-/* A nested block and a `defer` each hold a statement, so each statement
-   is one level. */
-static struct stmt *statement(struct parser *p)
+/* A nested block, a `defer` and an arm of a `switch` each hold a
+   statement, so each statement is one level. in_arm says that the
+   statement is the whole body of an arm. */
+static struct stmt *statement(struct parser *p, bool in_arm)
 {
     size_t mark = p->clauses->count;
     struct pos from = parser_pos_of(parser_peek(p));
@@ -631,7 +651,7 @@ static struct stmt *statement(struct parser *p)
         parser_error_here(p, "a clause of a statement stands before the "
                              "statement");
     } else {
-        s = statement_level(p);
+        s = statement_level(p, in_arm);
     }
     parser_ascend(p);
     parser_close_clauses(p, mark, from);
@@ -670,7 +690,7 @@ struct block *parser_block(struct parser *p)
     }
     while (!parser_check(p, TOKEN_RBRACE) && !parser_check(p, TOKEN_EOF)) {
         size_t from = p->pos;
-        struct stmt *s = statement(p);
+        struct stmt *s = statement(p, false);
         if (s != NULL) {
             parser_list_push(&stmts, &s);
         } else if (p->depth >= PARSE_DEPTH_MAX) {

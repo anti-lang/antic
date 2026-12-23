@@ -1,0 +1,15 @@
+//! Every value of an arm of a `switch` has the type of the `switch` and is a
+//! constant, the second as the first.
+
+// [S-15]
+
+fn main() -> int
+{
+	let n = 1;
+	let m = 2;
+	switch n {
+		1, "one" => n = 3,
+		2, m => n = 4,
+	}
+	return n;
+}

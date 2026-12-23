@@ -19,7 +19,6 @@ T-13
 # Expressions and statements
 S-6
 S-10
-S-15
 S-19
 S-21
 

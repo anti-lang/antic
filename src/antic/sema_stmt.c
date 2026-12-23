@@ -607,39 +607,6 @@ static void check_assign(struct checker *c, struct stmt *s)
     }
 }
 
-/* Every value of an enum needs an arm when a switch has no else. The
-   message names the ones that have none. values holds the value of each
-   arm where folded is set. */
-static void check_switch_covers(struct checker *c, const struct stmt *s,
-                                const struct type *over,
-                                const struct const_value *values,
-                                const bool *folded)
-{
-    struct text missing = {0};
-    size_t found = 0;
-    size_t i;
-    size_t j;
-
-    for (i = 0; i < over->field_count; i++) {
-        bool covered = false;
-        for (j = 0; j < s->as.switch_stmt.count && !covered; j++) {
-            covered = folded[j] &&
-                      values[j].as.integer == over->fields[i].number;
-        }
-        if (covered) {
-            continue;
-        }
-        text_appendf(&missing, "%s`%.*s`", found++ > 0 ? ", " : "",
-                     (int)over->fields[i].name.length,
-                     over->fields[i].name.text);
-    }
-    if (found > 0) {
-        sema_error_at(c, s->pos, "this `switch` on `%s` has no arm for %s",
-                      sema_tn(over), text_cstr(&missing));
-    }
-    text_free(&missing);
-}
-
 /* DESIGN: R010 of "Rules of 2026-10-13" refuses two arms of equal
    constants, also where one is written as `size_of(i64)` and the other
    as `8`. The checker knows no layout, so it reads a size that no target
@@ -714,56 +681,6 @@ static bool same_arm_value(const struct const_value *a,
         return true;
     }
     return arm_integer(a, &x) && arm_integer(b, &y) && x == y;
-}
-
-/* The function `anti.text.equal`, which a `switch` on a `str` calls for
-   each arm, or NULL after the message. */
-static struct symbol *text_equal(struct checker *c, struct pos pos)
-{
-    static const struct name module = {TEXT_MODULE, sizeof TEXT_MODULE - 1};
-    struct symbol *fn = sema_std_function(
-        c, pos, "a `switch` on a `str` compares with", &module, TEXT_EQUAL, 2);
-    struct type *str = sema_builtin(c, TYPE_STR);
-
-    if (fn == NULL) {
-        return NULL;
-    }
-    if (fn->type->param_count != 2 || fn->type->params[0] != str ||
-        fn->type->params[1] != str ||
-        fn->type->result != sema_builtin(c, TYPE_BOOL)) {
-        sema_error_at(c, pos, "a `switch` on a `str` compares with `"
-                      TEXT_MODULE "." TEXT_EQUAL "`, which this `" TEXT_MODULE
-                      "` lacks");
-        return NULL;
-    }
-    return fn;
-}
-
-/* DESIGN: a `switch` on a `str` is a chain of calls of `text.equal`, one
-   per arm in the order of the text, and not a table. The value is
-   computed once into a local that no scope holds, and each arm's test
-   reads it. */
-static struct expr *equal_test(struct checker *c, struct symbol *equal,
-                               struct symbol *bound, struct expr *value)
-{
-    struct expr *call = sema_new_node(c, EXPR_CALL, value->pos);
-    struct expr *callee = sema_new_node(c, EXPR_NAME, value->pos);
-    struct expr *over = sema_new_node(c, EXPR_NAME, value->pos);
-    struct expr **args = arena_alloc(c->arena, 2 * sizeof *args);
-
-    callee->symbol = equal;
-    callee->type = equal->type;
-    callee->as.name = equal->name;
-    over->symbol = bound;
-    over->type = bound->type;
-    over->as.name = bound->name;
-    args[0] = over;
-    args[1] = value;
-    call->as.call.callee = callee;
-    call->as.call.args = args;
-    call->as.call.arg_count = 2;
-    call->type = equal->type->result;
-    return call;
 }
 
 /* A visit that marks a call anywhere inside an expression. */
@@ -937,19 +854,146 @@ static void check_destructuring_let(struct checker *c, struct stmt *s)
 
 static void check_stmt(struct checker *c, struct stmt *s);
 
-/* Refuse the arm of the value values[i] when an arm before it has the
-   same value. */
-static void refuse_same_value(struct checker *c, const struct switch_arm *arm,
-                              const struct const_value *values,
-                              const bool *folded, size_t i)
-{
-    size_t j;
+/* The constant of one value of an arm. */
+struct arm_constant {
+    struct const_value value;
+    size_t arm;                 /* the index of its arm */
+};
 
-    for (j = 0; j < i; j++) {
-        if (folded[j] && same_arm_value(&values[j], &values[i])) {
-            sema_error_at(c, arm->pos, "this value already has an arm");
+/* The constants the arms before this place name, in the order of the
+   text. */
+struct arm_constants {
+    struct arm_constant *items;
+    size_t count;
+};
+
+/* Refuse the constant v at pos, a value of the arm at index arm, when an
+   earlier value of the `switch` equals it, and add it to the list. */
+static void add_arm_constant(struct checker *c, struct arm_constants *named,
+                             const struct const_value *v, size_t arm,
+                             struct pos pos)
+{
+    size_t i;
+
+    for (i = 0; i < named->count; i++) {
+        if (same_arm_value(&named->items[i].value, v)) {
+            sema_error_at(c, pos, named->items[i].arm == arm
+                                      ? "this arm names the value twice"
+                                      : "this value already has an arm");
+            return;
         }
     }
+    named->items[named->count].value = *v;
+    named->items[named->count].arm = arm;
+    named->count++;
+}
+
+/* Check the values of the arm at index `at` of a `switch` on a value of
+   type over. Each is evaluated once. One that is no constant of the type
+   is reported and compared with no other. */
+static void check_arm_values(struct checker *c, const struct stmt *s,
+                             size_t at, struct type *over,
+                             struct arm_constants *named)
+{
+    const struct switch_arm *arm = &s->as.switch_stmt.arms[at];
+    size_t i;
+
+    for (i = 0; i < arm->value_count; i++) {
+        struct expr *value = arm->values[i];
+        struct const_value v;
+        if (sema_require(c, value, sema_check_expr(c, value, over), over) &&
+            sema_eval_const(c, value, &v)) {
+            add_arm_constant(c, named, &v, at,
+                             i == 0 ? arm->pos : value->pos);
+        }
+    }
+}
+
+/* DESIGN: a value that the switch refused, or that has an error of its
+   own, has no type an arm compares with. The arm is checked for its body
+   alone, and the name an `if let` binds is a local of the error type, so
+   one mistake gets one message, by T024 of docs/audit/tests-findings.md.
+   The bare name of an `if let` is the name it binds, by T391. */
+static void check_arm_of_error(struct checker *c, const struct stmt *s,
+                               const struct switch_arm *arm,
+                               struct type *error)
+{
+    struct scope scope;
+    struct symbol *bound;
+
+    if (!s->as.switch_stmt.if_let) {
+        check_stmt(c, arm->body);
+        return;
+    }
+    sema_enter_scope(c, &scope);
+    bound = sema_declare(c, SYMBOL_LOCAL, &arm->values[0]->as.name, arm->pos,
+                         "`%.*s` is already declared in this block");
+    if (bound != NULL) {
+        bound->type = error;
+    }
+    check_stmt(c, arm->body);
+    sema_leave_scope(c, &scope);
+}
+
+/* The type of the value of the `switch` s, or the error type after the
+   message where a `switch` does not take it. */
+static struct type *switched_type(struct checker *c, const struct stmt *s)
+{
+    struct expr *value = s->as.switch_stmt.value;
+    struct type *over = sema_check_expr(c, value, NULL);
+
+    if (sema_is_error(over)) {
+        return over;
+    }
+    if (s->as.switch_stmt.if_let) {
+        if (types_is_nullable(over)) {
+            return over;
+        }
+        sema_error_at(c, value->pos, "`if let` takes a value that may be "
+                      "`none`, found `%s`", sema_tn(over));
+        return sema_builtin(c, TYPE_ERROR);
+    }
+    /* R009 of "Answers of 2026-10-18": a `char` is switched as the
+       integer of its scalar value. A `bool` and a value of a type
+       parameter stay refused. */
+    if (!types_is_integer(over) && over->kind != TYPE_CHAR &&
+        over->kind != TYPE_ENUM && over->kind != TYPE_STR) {
+        sema_error_at(c, value->pos,
+                      "`switch` takes an enum, an integer, a `char` or a "
+                      "`str`, found `%s`", sema_tn(over));
+        return sema_builtin(c, TYPE_ERROR);
+    }
+    return over;
+}
+
+/* Every value of an enum needs an arm when a switch has no else. The
+   message names the ones that have none. */
+static void check_switch_covers(struct checker *c, const struct stmt *s,
+                                const struct type *over,
+                                const struct arm_constants *named)
+{
+    struct text missing = {0};
+    size_t i;
+    size_t j;
+
+    for (i = 0; i < over->field_count; i++) {
+        bool covered = false;
+        for (j = 0; j < named->count && !covered; j++) {
+            covered = named->items[j].value.as.integer ==
+                      over->fields[i].number;
+        }
+        if (!covered) {
+            text_appendf(&missing, "%s`%s.%.*s`",
+                         missing.length > 0 ? ", " : "", sema_tn(over),
+                         (int)over->fields[i].name.length,
+                         over->fields[i].name.text);
+        }
+    }
+    if (missing.length > 0) {
+        sema_error_at(c, s->pos, "the `switch` misses %s",
+                      text_cstr(&missing));
+    }
+    text_free(&missing);
 }
 
 /* DESIGN: `switch` runs one arm. The arms are checked in the order of
@@ -960,117 +1004,43 @@ static void refuse_same_value(struct checker *c, const struct switch_arm *arm,
 static void check_switch(struct checker *c, struct stmt *s)
 {
     struct type *over;
-    struct symbol *equal = NULL;
-    size_t arms = s->as.switch_stmt.count +
-                  (s->as.switch_stmt.otherwise != NULL ? 1 : 0);
-    /* The value of each arm, evaluated once. A value that is no
-       constant is reported once and compared with no other. */
-    struct const_value *values =
-        types_alloc_array(c->arena, s->as.switch_stmt.count + 1,
-                          sizeof *values);
-    bool *folded = types_alloc_array(c->arena,
-                                     s->as.switch_stmt.count + 1,
-                                     sizeof *folded);
+    struct stmt *otherwise = s->as.switch_stmt.otherwise;
+    struct arm_constants named = {NULL, 0};
+    size_t values = 0;
     size_t i;
-    size_t k;
 
     /* `if let v = e { }` is a `let` and an `if`, as sema_if_let_none
        writes it, so e is the value of a `let` by E-3. */
     if (s->as.switch_stmt.if_let) {
         sema_place_failing(s->as.switch_stmt.value);
     }
-    over = sema_check_expr(c, s->as.switch_stmt.value, NULL);
-    if (s->as.switch_stmt.if_let && !sema_is_error(over) &&
-        types_is_nullable(over)) {
+    over = switched_type(c, s);
+    if (s->as.switch_stmt.if_let && !sema_is_error(over)) {
         sema_if_let_none(c, s, over);
         return;
     }
-    if (s->as.switch_stmt.if_let && !sema_is_error(over)) {
-        sema_error_at(c, s->as.switch_stmt.value->pos, "`if let` takes a "
-                      "value that may be `none`, found `%s`", sema_tn(over));
-        over = sema_builtin(c, TYPE_ERROR);
+    for (i = 0; i < s->as.switch_stmt.count; i++) {
+        values += s->as.switch_stmt.arms[i].value_count;
     }
-    if (!sema_is_error(over) && over->kind == TYPE_STR) {
-        struct symbol *bound;
-        equal = text_equal(c, s->as.switch_stmt.value->pos);
-        if (equal == NULL) {
-            over = sema_builtin(c, TYPE_ERROR);
+    named.items = types_alloc_array(c->arena, values + 1,
+                                    sizeof *named.items);
+    for (i = 0; i <= s->as.switch_stmt.count; i++) {
+        if (otherwise != NULL && i == s->as.switch_stmt.otherwise_at) {
+            check_stmt(c, otherwise);
+        }
+        if (i == s->as.switch_stmt.count) {
+            break;
+        }
+        if (sema_is_error(over)) {
+            check_arm_of_error(c, s, &s->as.switch_stmt.arms[i], over);
         } else {
-            bound = arena_alloc(c->arena, sizeof *bound);
-            bound->kind = SYMBOL_LOCAL;
-            bound->name = sema_hidden_value;
-            bound->pos = s->as.switch_stmt.value->pos;
-            bound->type = over;
-            s->as.switch_stmt.bound = bound;
-        }
-    } else if (!sema_is_error(over) && !types_is_integer(over) &&
-               over->kind != TYPE_CHAR && over->kind != TYPE_ENUM) {
-        /* R009 of "Answers of 2026-10-18": a `char` is switched as the
-           integer of its scalar value. A `bool` and a value of a type
-           parameter stay refused. */
-        sema_error_at(c, s->as.switch_stmt.value->pos,
-                      "`switch` takes an enum, an integer, a `char` or a "
-                      "`str`, found `%s`", sema_tn(over));
-        over = sema_builtin(c, TYPE_ERROR);
-    }
-    for (k = 0, i = 0; k < arms; k++) {
-        struct stmt *body;
-        struct scope arm_scope;
-        bool scoped = false;
-        if (s->as.switch_stmt.otherwise != NULL &&
-            k == s->as.switch_stmt.otherwise_at) {
-            body = s->as.switch_stmt.otherwise;
-        } else if (sema_is_error(over)) {
-            /* DESIGN: a value that the switch refused, or that has an
-               error of its own, has no type an arm compares with. The
-               arm is checked for its body alone, and the name an `if let`
-               binds is a local of the error type, so one mistake gets one
-               message, by T024 of docs/audit/tests-findings.md. */
-            struct switch_arm *arm = &s->as.switch_stmt.arms[i];
-            /* The bare name of an `if let` is the name it binds, by
-               T391 of docs/audit/tests-findings.md. */
-            bool bare = s->as.switch_stmt.if_let &&
-                        arm->value->kind == EXPR_NAME;
-            body = arm->body;
-            if (bare) {
-                struct symbol *bound;
-                sema_enter_scope(c, &arm_scope);
-                scoped = true;
-                bound = sema_declare(c, SYMBOL_LOCAL, &arm->value->as.name,
-                                     arm->pos,
-                                     "`%.*s` is already declared in this "
-                                     "block");
-                if (bound != NULL) {
-                    bound->type = over;
-                }
-            }
-            i++;
-        } else {
-            struct switch_arm *arm = &s->as.switch_stmt.arms[i];
-            body = arm->body;
-            folded[i] = sema_require(c, arm->value,
-                                     sema_check_expr(c, arm->value, over),
-                                     over) &&
-                        !sema_is_error(over) &&
-                        sema_eval_const(c, arm->value, &values[i]);
-            if (folded[i]) {
-                refuse_same_value(c, arm, values, folded, i);
-                if (equal != NULL) {
-                    arm->test = equal_test(c, equal,
-                                           s->as.switch_stmt.bound,
-                                           arm->value);
-                }
-            }
-            i++;
-        }
-        check_stmt(c, body);
-        if (scoped) {
-            sema_leave_scope(c, &arm_scope);
+            check_arm_values(c, s, i, over, &named);
+            check_stmt(c, s->as.switch_stmt.arms[i].body);
         }
     }
-    if (s->as.switch_stmt.otherwise == NULL && !sema_is_error(over) &&
+    if (otherwise == NULL && !sema_is_error(over) &&
         over->kind == TYPE_ENUM) {
-        check_switch_covers(c, s, over, values, folded);
+        check_switch_covers(c, s, over, &named);
     }
 }
 

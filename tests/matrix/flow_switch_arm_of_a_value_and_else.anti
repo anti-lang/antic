@@ -1,0 +1,12 @@
+//! `else` takes the rest and stands in no list of values.
+
+// [S-15]
+
+fn main() -> int
+{
+	let n = 1;
+	switch n {
+		1, else => n = 3,
+	}
+	return n;
+}

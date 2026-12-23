@@ -1,0 +1,27 @@
+//! The arms of a `switch` in a generic of a library file, copied for two types
+//! in a module that imports the library alone. Each arm keeps every value it
+//! names, and the arms of a `str` need no import here.
+
+// [S-15]
+// done: S-15 libfile generic
+
+import matrix.flow_switch_arms_in_a_library_lib as ways;
+
+fn side(d: ways.Dir) -> int
+{
+	switch d {
+		ways.Dir.Left, ways.Dir.Right => return 1,
+		ways.Dir.Up, ways.Dir.Down => return 2,
+	}
+}
+
+fn main() -> int
+{
+	let (a, first) = ways.turn(7, ways.Dir.Right, 3, 'y', "run");
+	let (b, second) = ways.turn("k", ways.Dir.Up, 4, 'z', "stop");
+	let (c, third) = ways.turn(true, ways.Dir.Left, 1, 'x', "");
+	if a != 7 || first != 1111 { return 1; }
+	if b != "k" || second != 2222 { return 2; }
+	if !c || third != -111 { return 3; }
+	return side(ways.Dir.Right) * 10 + side(ways.Dir.Down);
+}

@@ -1,0 +1,15 @@
+//! A value that one arm of a `switch` names twice is refused at the second, a
+//! text by its bytes.
+
+// [S-15]
+
+const GO: str = "go";
+
+fn main() -> int
+{
+	let s = "stop";
+	switch s {
+		"go", "stop", GO => return 1,
+		else => return 2,
+	}
+}

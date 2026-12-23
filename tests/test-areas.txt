@@ -485,7 +485,7 @@ test error_modules_(later|missing_dep|generic|module_of|private_generic) library
 test error_modules_ modules
 test error_(allow|checks|escap|quiet|warning|own_copy_never) checks
 test error_(assert|tests) checks parse
-test error_(regex|pattern|patch|text_equal|text_older) patterns std-regex library
+test error_(regex|pattern|patch) patterns std-regex library
 test error_(lang|source|stale) library std-lang
 test error_(format|hex) text
 test error_here errors

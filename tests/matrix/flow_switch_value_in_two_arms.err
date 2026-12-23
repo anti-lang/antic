@@ -1,0 +1,2 @@
+flow_switch_value_in_two_arms.anti:14:11: error: this value already has an arm
+flow_switch_value_in_two_arms.anti:15:3: error: this value already has an arm

@@ -1005,47 +1005,51 @@ static void lower_stmt(struct lowerer *l, const struct stmt *s)
     }
 }
 
-/* The test of the arm at of a switch on the value over: the call of
-   `text.equal` of a `str`, or the value against the arm's. */
+/* The test of a switch on over, a value of type t, against one value of
+   an arm: the comparison of `==` on two texts, or of two integers. */
 static struct ir_operand arm_test(struct lowerer *l,
-                                  const struct switch_arm *at,
-                                  struct ir_operand over)
+                                  const struct type *t,
+                                  struct ir_operand over,
+                                  const struct expr *of)
 {
-    struct ir_operand value;
+    struct ir_operand value = lower_expr(l, of);
 
-    if (at->test != NULL) {
-        return lower_expr(l, at->test);
+    if (t->kind == TYPE_STR) {
+        return lower_compare_text(l, TOKEN_EQ, t, over, value);
     }
-    value = lower_expr(l, at->value);
     return lower_temp(l, ir_binary(l->f, l->b, IR_EQ, IR_I8, over, value));
 }
 
-/* DESIGN: a switch lowers to a chain of comparisons, one block per
-   arm and one join. The back end turns a dense chain into a jump
-   table where it pays. */
+/* DESIGN: a switch lowers to a chain of comparisons, one per value in
+   the order of the text, with one block per arm and one join. The back
+   end turns a dense chain of integers into a jump table where it pays.
+   The bytes of a `str` are compared arm by arm, by `S-15`. */
 static void lower_switch(struct lowerer *l, const struct stmt *s)
 {
     struct ir_block *join = NULL;
+    const struct type *t = s->as.switch_stmt.value->type;
     struct ir_operand over;
-    enum ir_type type;
     size_t i;
+    size_t j;
     struct defers arm_scope;
 
+    /* The value of a `str` is the address of its pointer and length. */
     over = lower_expr(l, s->as.switch_stmt.value);
-    if (s->as.switch_stmt.bound != NULL) {
-        /* A `str` is bound by its address, which each arm's call of
-           `text.equal` reads. */
-        lower_bind_value(l, s->as.switch_stmt.bound, over);
-    } else {
-        type = lower_ir_type_of(s->as.switch_stmt.value->type);
-        over = lower_temp(l, ir_unary(l->f, l->b, IR_COPY, type, over));
+    if (t->kind != TYPE_STR) {
+        over = lower_temp(l, ir_unary(l->f, l->b, IR_COPY,
+                                      lower_ir_type_of(t), over));
     }
     for (i = 0; i < s->as.switch_stmt.count && l->b != NULL; i++) {
         struct ir_block *arm = lower_new_block(l);
         struct ir_block *next_test = lower_new_block(l);
         const struct switch_arm *at = &s->as.switch_stmt.arms[i];
-        struct ir_operand test = arm_test(l, at, over);
-        ir_branch(l->f, l->b, test, arm, next_test);
+        for (j = 0; j < at->value_count; j++) {
+            struct ir_block *other =
+                j + 1 < at->value_count ? lower_new_block(l) : next_test;
+            struct ir_operand test = arm_test(l, t, over, at->values[j]);
+            ir_branch(l->f, l->b, test, arm, other);
+            l->b = other;
+        }
         l->b = arm;
         memset(&arm_scope, 0, sizeof arm_scope);
         arm_scope.outer = l->defers;

@@ -1,6 +1,6 @@
 //! `switch` on a `str` compares the value with each arm in the order of the
-//! text, through `text.equal`, and runs the first arm that matches. The value
-//! is computed once, and an arm may be a constant.
+//! text by its bytes, and runs the first arm that matches. The value is
+//! computed once, and an arm may be a constant.
 
 import anti.c;
 import anti.text;

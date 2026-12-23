@@ -862,7 +862,7 @@ void sema_if_let_none(struct checker *c, struct stmt *s, struct type *t)
     struct symbol *sym;
 
     sema_check_block(c, otherwise);
-    let->as.let.name = arm->value->as.name;
+    let->as.let.name = arm->values[0]->as.name;
     let->as.let.name_pos = arm->pos;
     let->as.let.value = value;
     sema_enter_scope(c, &scope);

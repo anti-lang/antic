@@ -1,0 +1,38 @@
+//! A `switch` on a `str` in a module without an import. The comparison comes
+//! from the runtime, as that of `==` does. The value is computed once, and the
+//! arms are compared in the order of the text by their bytes.
+
+// [S-15]
+
+let turns: int = 0;
+
+fn word() -> str
+{
+	turns = turns + 1;
+	return "add";
+}
+
+fn code(s: str) -> int
+{
+	switch s {
+		"ad" => { return 1; },
+		"add" => { return 2; },
+		"addi" => { return 3; },
+		"" => { return 4; },
+		else => { return 5; },
+	}
+}
+
+fn main() -> int
+{
+	let sum = 0;
+	switch word() {
+		"sub" => sum = 1,
+		"mul" => sum = 2,
+		"add" => sum = 3,
+	}
+	if sum != 3 || turns != 1 { return 1; }
+	if code("ad") != 1 || code(word()) != 2 { return 2; }
+	if code("addi") != 3 || code("") != 4 || code("Add") != 5 { return 3; }
+	return 0;
+}

@@ -606,6 +606,7 @@ static void check_stmt(struct verify *v, const struct stmt *s)
 {
     size_t count;
     size_t i;
+    size_t j;
 
     switch (s->kind) {
     case STMT_LET:
@@ -646,7 +647,10 @@ static void check_stmt(struct verify *v, const struct stmt *s)
         need(v, s->as.switch_stmt.value != NULL);
         for (i = 0; !v->failed && i < count; i++) {
             const struct switch_arm *a = &s->as.switch_stmt.arms[i];
-            need(v, a->body != NULL && (a->test != NULL || a->value != NULL));
+            need(v, a->body != NULL && a->value_count > 0);
+            for (j = 0; !v->failed && j < a->value_count; j++) {
+                need(v, a->values[j] != NULL);
+            }
         }
         break;
     case STMT_ASSERT:
@@ -750,8 +754,7 @@ static struct seen walk_arms(struct verify *v, const struct switch_arm *arms,
     size_t i;
 
     for (i = 0; i < count; i++) {
-        join(&s, walk_expr(v, arms[i].value, depth));
-        join(&s, walk_expr(v, arms[i].test, depth));
+        join(&s, walk_list(v, arms[i].values, arms[i].value_count, depth));
         join(&s, walk_stmt(v, arms[i].body, depth));
     }
     return s;
@@ -1026,7 +1029,6 @@ static struct seen walk_stmt(struct verify *v, const struct stmt *s,
         join(&r, walk_expr(v, s->as.fail.value, d));
         break;
     case STMT_SWITCH:
-        bind(v, s->as.switch_stmt.bound);
         join(&r, walk_expr(v, s->as.switch_stmt.value, d));
         join(&r, walk_arms(v, s->as.switch_stmt.arms, s->as.switch_stmt.count,
                            d));

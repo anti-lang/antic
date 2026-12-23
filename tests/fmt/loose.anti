@@ -99,3 +99,20 @@ fn marked() -> int
   delete (points);
   return a+b;
 }
+
+/// The arms of a `switch`, whose values stand apart by commas.
+fn arm(n: int,m: Mode) -> int
+{
+  switch m { Mode.Read   ,Mode.Write=>show_nothing(), }
+  switch n {
+  1,2 , 3=>return   1,
+      -1,-2 => if n<0{ return 2; }else{ return 3; },
+     4, // four
+     5 => { return 4; } , // and five
+   else=>return 5
+  }
+}
+
+fn show_nothing()
+{
+}

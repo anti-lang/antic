@@ -1,5 +1,5 @@
-//! An arm of a `switch` that is neither a call, an assignment nor a block is
-//! refused.
+//! An arm of a `switch` that is a value alone is no statement and no block, and
+//! is refused.
 
 fn main() -> int
 {

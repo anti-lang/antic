@@ -5,7 +5,7 @@
 // calls hashes: anti_rt_hash_bytes anti_rt_hash_bytes anti_rt_pattern_hash
 // calls less: anti_rt_compare_bytes
 // calls main: equal hashes less named patterns same
-// calls named: anti.text.equal anti.text.equal
+// calls named: anti_rt_same_bytes anti_rt_same_bytes
 // calls patterns: anti_rt_pattern_same
 // calls patterns.start: anti_rt_regex_literal
 // calls same: anti_rt_same_bytes

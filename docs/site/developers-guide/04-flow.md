@@ -10,7 +10,7 @@ tags: [compilers, programming-languages]
 keywords: [control flow, if, while, for loop, switch, break, continue, defer, missing return, noreturn]
 ---
 
-A statement of this chapter becomes basic blocks and branches in the IR of antic, and nothing else. No statement here allocates or takes a lock. A `for` over a collection calls its iterator, and a `switch` on a `str` calls `anti.text.equal`. A dev build calls the runtime when a check fails.
+A statement of this chapter becomes basic blocks and branches in the IR of antic, and nothing else. No statement here allocates or takes a lock. A `for` over a collection calls its iterator, and a `switch` on a `str` calls the runtime to compare the bytes. A dev build calls the runtime when a check fails.
 
 An excerpt marked `ir` shows the IR of antic after lowering, which `antic --dump-ir` prints and [chapter 2]({{% relref "02-how-antic-works" %}}) explains. A block is `b0`, `b1` and on, `branch %c, b1, b2` goes to `b1` when `%c` is true, and `jump` goes unconditionally. Lowering writes the checks of dev mode into the IR in both modes, and a release build drops their blocks afterwards.
 
@@ -575,11 +575,11 @@ For a C++ programmer:
 
 ### The feature
 
-`switch` takes a value of an integer type, an enum, a `char` or a `str`. Each arm names a value, then `=>`, then a body. A comma separates the arms. One arm runs, and none falls into the next.
+`switch` takes a value of an integer type, an enum, a `char` or a `str`. Each arm names one or more values apart by commas, then `=>`, then a body. A comma separates the arms. One arm runs, and none falls into the next.
 
-The body of an arm is a call, an assignment or a block. A call is any call that stands as a statement: `1 => delete(p)`, and a call that may fail with its handler, `1 => save(n) catch { }`. Anything else, such as a `return`, stands in a block.
+The body of an arm is a statement or a block. The comma that ends the arm takes the place of the `;`: `1 => delete(p),`, `1, 2 => return n,`, and a call that may fail with its handler, `1 => save(n) catch { },`. A `let`, a `const` and a `defer` act on the statements after them, so an arm takes them in a block alone.
 
-The value of an arm is a constant expression of the type of the `switch`, and an enum value is written with its type, `Kind.Circle`. Each value has one arm. The checker compares the values, not their spelling, so an arm `size_of(i64)` and an arm `8` name one value. Two values of an enum may share a number, and a `switch` names at most one of them. That arm covers both. `else` takes every value that no arm names, and a `switch` has at most one.
+Each value of an arm is a constant expression of the type of the `switch`, and an enum value is written with its type, `Kind.Circle`. A `switch` names each value once, in one arm. The checker compares the values, not their spelling, so an arm `size_of(i64)` and an arm `8` name one value. Two values of an enum may share a number, and a `switch` names at most one of them. That arm covers both. `else` takes every value that no arm names, and a `switch` has at most one.
 
 A `switch` on an enum without `else` names every value of the enum. A `switch` on an integer, a `char` or a `str` without `else` does nothing when no arm matches. A `switch` on a `char` takes `char` literals as its arms, `'a' =>` or `'\n' =>`, and compares the scalar values as integers. A `bool` and a value of a type parameter are refused.
 
@@ -594,10 +594,7 @@ export fn days(month: int) -> int
 	let n = 31;
 	switch month {
 		2 => n = 28,
-		4 => n = 30,
-		6 => n = 30,
-		9 => n = 30,
-		11 => n = 30,
+		4, 6, 9, 11 => n = 30,
 	}
 	return n;
 }
@@ -610,9 +607,9 @@ export fn in_month(n: int) -> bool
 fn level(name: str) -> int
 {
 	switch name {
-		"debug" => { return 0; },
-		"info" => { return 1; },
-		"warn" => { return 2; },
+		"debug" => return 0,
+		"info", "note" => return 1,
+		"warn" => return 2,
 	}
 	return -1;
 }
@@ -622,8 +619,7 @@ fn corners(k: Kind) -> int
 	let n = 0;
 	switch k {
 		Kind.Circle => { },
-		Kind.Square => n = 4,
-		Kind.Rect => n = 4,
+		Kind.Square, Kind.Rect => n = 4,
 	}
 	return n;
 }
@@ -687,6 +683,14 @@ switch x {
 ```
 
 ```anti refused
+//! error: this arm names the value twice
+let x = 1;
+switch x {
+	1, 2, 1 => x = 0,
+}
+```
+
+```anti refused
 //! error: this value already has an arm
 let n = 8;
 let r = 0;
@@ -713,7 +717,7 @@ fn rank(c: Code) -> int
 ```
 
 ```anti refused
-//! error: this `switch` on `Kind` has no arm for `Rect`
+//! error: the `switch` misses `Kind.Rect`
 enum Kind { Circle, Square, Rect }
 
 fn corners(k: Kind) -> int
@@ -728,7 +732,7 @@ fn corners(k: Kind) -> int
 ```
 
 ```anti refused
-//! error: an arm of a `switch` is a call, an assignment or a block
+//! error: an arm of a `switch` is a statement or a block
 let x = 1;
 switch x {
 	1 => x + 1,
@@ -744,9 +748,17 @@ switch x {
 }
 ```
 
+```anti refused
+//! error: an arm of a `switch` takes `defer` in a block alone
+let x = 1;
+switch x {
+	1 => defer x = 2,
+}
+```
+
 ### How antic builds it
 
-Lowering writes a `switch` as a chain of compares in the order of the arms. The LLVM text that antic writes holds no `switch` instruction and no jump table, in either mode.
+Lowering writes a `switch` as a chain of compares, one per value in the order of the text. The LLVM text that antic writes holds no `switch` instruction and no jump table, in either mode.
 
 ```ir excerpt=arms target=linux-x86_64 mode=dev
 export fn arms.days(%0: i64) -> i64 {
@@ -760,7 +772,7 @@ b1:
     jump b3
 b2:
     %4 = eq i8 %2, 4
-    branch %4, b4, b5
+    branch %4, b4, b6
 b3:
     ret i64 %1
 b4:
@@ -768,7 +780,7 @@ b4:
     jump b3
 ```
 
-`%2` is a copy of the value, taken once. `b0` compares it with 2, the value of the first arm, and `b1` is that arm's body, which jumps to the join block `b3`. `b2` is the test of the second arm. A value that matches the last arm passes through every compare before it. A dev build runs this chain as written.
+`%2` is a copy of the value, taken once. `b0` compares it with 2, the value of the first arm, and `b1` is that arm's body, which jumps to the join block `b3`. `b2` is the first test of the second arm. Each value of that arm has a test of its own, and all four branch to the one body `b4`. A value that matches the last arm passes through every compare before it. A dev build runs this chain as written.
 
 In a release build `opt` reads the chain and chooses another form. For `days` it is a table.
 
@@ -786,7 +798,7 @@ switch.lookup:                                    ; preds = %b0
   %switch.ext = zext i8 %switch.load to i64
 ```
 
-The table holds one byte per month from 2 to 11: `\1C` is 28, `\1E` is 30 and `\1F` is 31. `b0` subtracts 2 and makes one unsigned compare, which tests both ends of the table. `switch.lookup` loads the byte. The five arms became one compare, one branch and one load, whatever the value.
+The table holds one byte per month from 2 to 11: `\1C` is 28, `\1E` is 30 and `\1F` is 31. `b0` subtracts 2 and makes one unsigned compare, which tests both ends of the table. `switch.lookup` loads the byte. The five compares became one compare, one branch and one load, whatever the value.
 
 ```asm excerpt=arms target=linux-x86_64 mode=release
 <days>:
@@ -801,26 +813,32 @@ retq
 
 `movl $0x1f` loads 31, the value when no arm matches. `ja` skips the lookup for a month outside 2 to 11.
 
-A `switch` on a `str` binds the text once and calls `anti.text.equal` for each arm in turn.
+A `switch` on a `str` computes the text once and compares it with each value in turn, as `==` does. It needs no import.
 
 ```ir excerpt=arms target=linux-x86_64 mode=dev
 fn arms.level(%0: agg str) -> i64 {
 b0:
-    %2 = slot str
+    %1 = slot str
 ...
-    %1 = copy ptr %0
-    %3 = addr @arms.0
-    store ptr %3, %2
-    %4 = ptradd %2, offset_of str.len
-    store i64 5, %4
-    %5 = call i8 @anti.text.equal(%1, %2)
-    branch %5, b1, b2
+    %2 = addr @arms.0
+    store ptr %2, %1
+    %3 = ptradd %1, offset_of str.len
+    store i64 5, %3
+    %4 = load ptr %0
+    %5 = ptradd %0, offset_of str.len
+    %6 = load i64 %5
+    %7 = load ptr %1
+    %8 = ptradd %1, offset_of str.len
+    %9 = load i64 %8
+    %10 = call i32 @anti_rt_same_bytes(%4, %6, %7, %9)
+    %11 = ne i8 %10, 0
+    branch %11, b1, b2
 b1:
     ret i64 0
 b2:
 ```
 
-`%2` is a `str` in the frame for the literal `"debug"`: the address of its bytes and the length 5. The call compares it with the text of the `switch`. `equal` compares the lengths first and calls `memcmp` of the C library only when the lengths agree. The arms are not hashed and not sorted, so a text that matches no arm costs one call per arm.
+`%1` is a `str` in the frame for the literal `"debug"`: the address of its bytes and the length 5. The call takes the address and the length of the text of the `switch` and of the literal. `anti_rt_same_bytes` compares the lengths first and calls `memcmp` of the C library only when the lengths agree. The values are not hashed and not sorted, so a text that matches no arm costs one call per value.
 
 The test of `in_month`, `n >= 1 && n < 13`, is two compares with a branch between them in a dev build. With constant bounds a release build folds them into one.
 
@@ -833,16 +851,16 @@ b0:
 
 `add` moves the range 1 to 12 down to 0 to 11, and the one unsigned compare `ult` with 12 tests both ends: a value below 1 becomes a large unsigned number. The object holds `decq`, `cmpq $12` and `setb`, with no branch.
 
-Where it lives: the `TOKEN_SWITCH` case of `statement` and `arm_body` of `src/antic/parser_stmt.c`. `check_switch`, `check_switch_covers` and `refuse_same_value` of `src/antic/sema_stmt.c`. `lower_switch` and `arm_test` of `src/antic/lower_stmt.c`. `equal` is in `src/std/anti/text.anti`.
+Where it lives: the `TOKEN_SWITCH` case of `statement` and `arm_body` of `src/antic/parser_stmt.c`. `check_switch`, `check_switch_covers` and `add_arm_constant` of `src/antic/sema_stmt.c`. `lower_switch` and `arm_test` of `src/antic/lower_stmt.c`, and `lower_compare_text` of `src/antic/lower_expr.c`.
 
 ### What it costs
 
 | Cost | Dev | Release |
 |---|---|---|
-| An integer, `char` or enum `switch` of n arms | up to n compares and n branches, in the order of the arms | what `opt` chooses: a lookup table, a jump table or a shorter chain |
-| A `str` `switch` of n arms | up to n calls of `anti.text.equal`, and two stores per call | the same calls, inlined where `opt` chooses |
+| An integer, `char` or enum `switch` of n values | up to n compares and n branches, in the order of the arms | what `opt` chooses: a lookup table, a jump table or a shorter chain |
+| A `str` `switch` of n values | up to n calls of `anti_rt_same_bytes` | the same calls |
 | Heap allocations | 0 | 0 |
-| Calls into the runtime | 0 | 0 |
+| Calls into the runtime | 0, and those of a `str` | 0, and those of a `str` |
 | Checks inserted | none | none |
 
 The completeness of a `switch` on an enum is a rule of the checker. No arm for an impossible value and no trap is added at run time.
@@ -858,8 +876,8 @@ The choice among the forms that pick one path:
 
 - A `switch` on an integer, a `char` or an enum of many arms is the cheaper form in a release build, where `opt` may make it a table. A chain of `if` tests the same values in the order written.
 - A `switch` on an enum without `else` lets a release build drop the test of the last arm, as the last section shows. The checker also refuses it when a new value has no arm.
-- A `switch` on a `str` of n arms costs up to n calls of `equal`. A text matched against many values is a lookup in a `Map<str, V>` of [chapter 16]({{% relref "16-collections" %}}), which hashes the text once.
-- A test of a range of values is a condition in an `if` chain, since an arm names no range.
+- A `switch` on a `str` of n values costs up to n comparisons of bytes. A text matched against many values is a lookup in a `Map<str, V>` of [chapter 16]({{% relref "16-collections" %}}), which hashes the text once.
+- A test of a range of values is a condition in an `if` chain, since an arm lists values and names no range.
 
 ### Pitfalls
 
@@ -921,8 +939,8 @@ fn main() -> int
 	let count = 0;
 	for x in items {
 		switch x {
-			0 => { continue; },
-			7 => { break; },
+			0 => continue,
+			7 => break,
 			else => count += 1,
 		}
 	}
@@ -1101,7 +1119,7 @@ A release that follows a failure alone is a `defer` that reads a flag. The block
 
 A `defer` takes effect where it stands. An exit above a `defer` does not run it. A deferred statement reads its variables when it runs, not when it is declared.
 
-The statement is a call, an assignment or a block. A call that may fail carries its handler, `defer f.flush() catch fatal;`.
+The statement is a statement or a block. A call that may fail carries its handler, `defer f.flush() catch fatal;`.
 
 A local of a class type with a `destruct` is torn down at the end of its block. It behaves as a `defer` written after its declaration. [Chapter 11]({{% relref "11-ownership" %}}) describes that order.
 

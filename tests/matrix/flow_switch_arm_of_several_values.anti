@@ -1,0 +1,68 @@
+//! An arm of a `switch` that names more than one value, on an integer, an enum,
+//! a `char` and a `str`. The arm runs for each of its values and for no other,
+//! and a `const` or an enum value of another arm stays with its own.
+
+// [S-15]
+// done: S-15 dev_release
+
+import anti.io;
+
+enum Dir { Left, Right, Up, Down }
+
+const TEN: int = 10;
+const HELP: str = "help";
+
+fn way(d: Dir) -> str
+{
+	switch d {
+		Dir.Left, Dir.Right => { return "across"; },
+		Dir.Up => { return "up"; },
+		Dir.Down => { return "down"; },
+	}
+}
+
+fn size(n: int) -> str
+{
+	let said = "many";
+	switch n {
+		-1, 0 => said = "none",
+		1, 2, TEN / 2 => said = "few",
+		TEN,
+		TEN + 1 => said = "ten",
+	}
+	return said;
+}
+
+fn kind(c: char) -> str
+{
+	switch c {
+		'a', 'e', 'i', 'o', 'u' => { return "vowel"; },
+		'0', '9' => { return "digit"; },
+		else => { return "other"; },
+	}
+}
+
+fn command(s: str) -> int
+{
+	let code = 0;
+	switch s {
+		"", "-h", HELP => code = 1,
+		"add", "new" => code = 2,
+		else => code = 3,
+	}
+	return code;
+}
+
+fn main() -> int
+{
+	io.println(f"{way(Dir.Left)} {way(Dir.Right)} {way(Dir.Up)} {way(Dir.Down)}");
+	io.println(f"{size(-1)} {size(0)} {size(1)} {size(2)} {size(3)} {size(5)}");
+	io.println(f"{size(10)} {size(11)} {size(12)}");
+	io.println(f"{kind('a')} {kind('u')} {kind('9')} {kind('z')}");
+	let words = ["", "-h", "help", "add", "new", "ad"];
+	for w in words {
+		let code = command(w);
+		io.println(f"{w} {code}");
+	}
+	return 0;
+}

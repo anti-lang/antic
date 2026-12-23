@@ -505,9 +505,6 @@ struct type *types_object(struct types *types);
 #define MEM_MODULE "anti.mem"
 
 #define TEXT_MODULE "anti.text"
-/* A `switch` on a `str` compares the value with each arm by this
-   function of the same module. */
-#define TEXT_EQUAL "equal"
 #define ROOT_TO_TEXT "to_text"
 #define ROOT_DESERIALIZE "deserialize"
 /* The four functions of `anti.lang.Object` whose bodies live in the

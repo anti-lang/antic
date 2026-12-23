@@ -309,7 +309,7 @@ The statements of the parser, sorted by batch 3g of the third phase.
 |---|---|---|
 | `parser_read_handler` | No `catch` where the handler is not required, which reads no handler. | Every caller that passes `false` checks for `catch` first. |
 | `parser_read_handler` | A name after `catch` that is no name. | It reads a name only where the next token is one. |
-| `arm_body` and `expression_statement` | A `catch` after a call whose handler does not parse, and a `catch` after the call that fills a place. | The expression parser reads the `catch` after a call as part of the call, so the statement sees a call without one. |
+| `expression_statement` | A `catch` after a call whose handler does not parse, and a `catch` after the call that fills a place. | The expression parser reads the `catch` after a call as part of the call, so the statement sees a call without one. |
 | `for_statement` | A name of the loop that is no name. | The lookahead that chose the bound form and the tuple pattern found names at each place. |
 
 ## `src/antic/types.c`
@@ -1184,7 +1184,6 @@ headings above stand as they were.
 | `same_arm_value` of `src/antic/sema_stmt.c` | Two arms of which one alone is a text. | The checker takes the value of every arm as the type of the `switch`, so the arms of a `switch` on a `str` are texts alone. |
 | `name_function` of `src/antic/sema_stmt.c` | A function of a module or a class body without a name. | The parser gives each of them its name. |
 | `check_destructuring_let` of `src/antic/sema_stmt.c` | A name of a `let` without its symbol. | The checker declares every name of a `let` it checks. |
-| `check_switch` of `src/antic/sema_stmt.c` | An arm of a `switch` on a value whose type is an error, at the test of its value. | Such an arm takes the branch before, which checks its body alone, by the DESIGN of T024 there. |
 | `mark_let_symbol` and `sema_value_view` of `src/antic/sema_stmt.c` | A value of a `let` or a conversion without a type. | The checker gives every expression it checked its type. |
 | `check_let` of `src/antic/sema_stmt.c` | A written type of a function in the form of two words. | A type the program writes is the plain form, and `check_let` gives a local the form of two words itself. |
 | `check_for` of `src/antic/sema_stmt.c` | A `for` of three names or more, a `for i, x` that is not of two names, and a loop variable without its symbol. | The parser reads one name or two before `in`, and the checker declares the name of each loop in a scope opened for it. |

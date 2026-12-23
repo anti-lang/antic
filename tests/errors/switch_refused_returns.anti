@@ -1,15 +1,15 @@
-//! A `switch` on a `str` in a module that does not import `anti.text`, whose
-//! arms all return. The `switch` is the mistake and gets the one message.
+//! A `switch` on an `f64`, which a `switch` does not take, whose arms all
+//! return. The `switch` is the mistake and gets the one message.
 
-fn pick(s: str) -> int
+fn pick(x: f64) -> int
 {
-	switch s {
-		"a" => { return 1; },
+	switch x {
+		1.0 => { return 1; },
 		else => { return 0; },
 	}
 }
 
 fn main() -> int
 {
-	return pick("a");
+	return pick(1.0);
 }

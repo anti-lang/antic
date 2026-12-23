@@ -36,7 +36,7 @@ A row gives the counts of a release build unless it names dev mode. "0" in a col
 | [Type inference]({{% relref "03-values#type-inference" %}}) | as with the type written | 0 | 0 | 0 | none | none |
 | [if and while]({{% relref "04-flow#if-and-while" %}}) | 0 | 0 | 0 | 0 | none | none |
 | [for over ranges and collections]({{% relref "04-flow#for-over-ranges-and-collections" %}}) | the iterator in the frame, 40 for a `List<int>` | 0 | 0 | 0 | dev: the change check of a collection loop | none |
-| [switch]({{% relref "04-flow#switch" %}}) | 0 | 0 | 0. A `str` `switch` of n arms makes up to n calls of `anti.text.equal` | 0 | none | none |
+| [switch]({{% relref "04-flow#switch" %}}) | 0 | 0 | 0. A `str` `switch` of n values makes up to n calls of `anti_rt_same_bytes` | 0 | none | none |
 | [break and continue]({{% relref "04-flow#break-and-continue" %}}) | 0 | 0 | 0 | 0 | none | one copy of each deferred statement per exit |
 | [defer]({{% relref "04-flow#defer" %}}) | 0 in the frame | 0 | 0 | 0 | none | a `defer` once per exit of its block |
 | [Paths that end a function]({{% relref "04-flow#paths-that-end-a-function" %}}) | 0 | 0 | 0 | 0 | none of their own. `n as Dir` keeps its dev check | none. A path the checker proves dead has no code |

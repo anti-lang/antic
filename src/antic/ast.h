@@ -411,13 +411,13 @@ struct block {
     size_t count;
 };
 
+/* An arm of a `switch`. `if let x = v` is a `switch` whose one arm holds
+   the name x as its one value. */
 struct switch_arm {
-    struct expr *value;
+    struct expr **values;       /* in the order of the text, one or more */
+    size_t value_count;
     struct pos pos;
     struct stmt *body;
-    /* Set by the checker on a `switch` over a `str`: the call of
-       `anti.text.equal` on the value and this arm's. */
-    struct expr *test;
 };
 
 struct if_branch {
@@ -536,20 +536,17 @@ struct stmt {
             struct token_text message;
             struct token_text text;
         } assertion;
-        /* `switch e { A => stmt, else => stmt }`. An arm holds one value
-           and one statement, and the else arm has no value. otherwise_at
-           is the number of arms the text writes before `else`. The
-           checker reads it for the order of its messages and of its
-           narrowing, and the library file does not store it. */
+        /* `switch e { A, B => stmt, else => stmt }`. An arm holds one
+           value or more and one statement, and the else arm has no value.
+           otherwise_at is the number of arms the text writes before
+           `else`. The checker reads it for the order of its messages and
+           of its narrowing, and the library file does not store it. */
         struct {
             struct expr *value;
             struct switch_arm *arms;
             size_t count;
             struct stmt *otherwise;
             size_t otherwise_at;
-            /* The local that holds the value of a `switch` on a `str`,
-               which each arm's test reads. Set by the checker. */
-            struct symbol *bound;
             /* DESIGN: `if let x = v { } else { }` is a switch on v with
                one arm and an `else`, which is empty when the text writes
                none. The flag names the form for the messages and

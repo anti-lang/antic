@@ -619,14 +619,13 @@ static void io_arms(struct io *io, struct switch_arm **list, size_t *count)
     size_t i;
 
     io_count(io, &array, count, sizeof **list,
-             3 * W_REF + W_POS);
+             W_U32 + W_POS + W_REF);
     *list = array;
     for (i = 0; i < *count && !failed(io); i++) {
         struct switch_arm *a = &(*list)[i];
-        io_expr(io, &a->value);
+        io_exprs(io, &a->values, &a->value_count);
         io_pos(io, &a->pos);
         io_stmt(io, &a->body);
-        io_expr(io, &a->test);
     }
 }
 
@@ -1008,7 +1007,6 @@ static void io_stmt_body(struct io *io, struct stmt *s)
         io_expr(io, &s->as.switch_stmt.value);
         io_arms(io, &s->as.switch_stmt.arms, &s->as.switch_stmt.count);
         io_stmt(io, &s->as.switch_stmt.otherwise);
-        io_sym(io, &s->as.switch_stmt.bound);
         io_bool(io, &s->as.switch_stmt.if_let);
         break;
     case STMT_ASSERT:

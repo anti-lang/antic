@@ -113,7 +113,7 @@ import anti.text;
 import anti.text.{equal};
 ```
 
-Some forms of the language need a module of the standard library, and the message of each names the import. `may fail` and `here` need `anti.lang`. A `switch` on a `str` needs `anti.text`, and a pattern literal needs `anti.regex`.
+Some forms of the language need a module of the standard library, and the message of each names the import. `may fail` and `here` need `anti.lang`, and a pattern literal needs `anti.regex`.
 
 `import anti.collection.{List, Map};` makes the listed names of a module visible in the file without the module's name, so code writes `Map<str, int>` rather than `collection.Map<str, int>`. Each listed name is a public item of that module, and one that clashes with a name already visible in the file is refused, naming both. The module stays reachable by its name, as with a plain `import`. `anti fmt` keeps the list sorted. `import anti.regex.{Regex};` is refused, since `Regex` is declared in `anti.lang` and is no item of `anti.regex`.
 
@@ -323,7 +323,7 @@ value
 
 ## Statements
 
-`if`, `else if`, `else`. `if let x = e { }` binds the value of a `?T`, and `else if let` continues a chain. `switch` names one value per arm, and an enum value with its type, `Kind.Circle`. Two arms of one value are refused, also where one is written as `size_of(i64)` and the other as `8`. An arm is a call, an assignment or a block, and one `else` takes the rest. No arm goes on into the next one. Assignment is a statement, and `*p = f() catch e { }` handles the error of the call that fills a place. `(r, f) = e;` assigns both parts of the flags form of [Operators](#operators) to two variables, where `e` is a `+`, `-`, `*`, `<<`, `>>` or unary `-`. Blocks `{ }` are statements. `defer` holds one statement. A `defer` whose statement is another `defer` is refused. `assert(cond)` and `assert(cond, "message")`, whose message is a string literal. `yield v;` and `yield;` end the handler of a `catch`, see [Errors](#errors).
+`if`, `else if`, `else`. `if let x = e { }` binds the value of a `?T`, and `else if let` continues a chain. An arm of a `switch` names one or more constant values, apart by commas, and an enum value with its type, `Kind.Circle`. A value named twice is refused, in one arm or in two, also where one is written as `size_of(i64)` and the other as `8`. An arm is a statement without its `;` or a block, and `let`, `const` and `defer` stand in a block alone. One `else` takes the rest. No arm goes on into the next one. Assignment is a statement, and `*p = f() catch e { }` handles the error of the call that fills a place. `(r, f) = e;` assigns both parts of the flags form of [Operators](#operators) to two variables, where `e` is a `+`, `-`, `*`, `<<`, `>>` or unary `-`. Blocks `{ }` are statements. `defer` holds one statement. A `defer` whose statement is another `defer` is refused. `assert(cond)` and `assert(cond, "message")`, whose message is a string literal. `yield v;` and `yield;` end the handler of a `catch`, see [Errors](#errors).
 
 <!-- overview: context, docs-style:ignore
 ```anti
@@ -360,10 +360,14 @@ if let v = maybe {
 
 switch kind {
 	Kind.Circle => draw_circle(),
-	Kind.Square => {
+	Kind.Square, Kind.Rect => {
 		draw_box();
 	},
-	else => { },
+}
+
+switch path {
+	"", "-" => y = 1,
+	else => y = 2,
 }
 
 defer f.close();
@@ -374,7 +378,7 @@ f.flush() catch { yield; };
 let (quotient, rest) = (x / n, x % n);
 ```
 
-`switch` takes an enum, an integer, a `char` or a `str`, and a `bool` or a value of a type parameter is refused. A `switch` on a `char` takes `char` literals as its arms and compares them as integers. `switch` on an enum without `else` must cover every value. `switch` on a `str` is a comparison chain. A `switch` whose every arm and `else` end the path ends the path of its function. An arm ends it with `return`, `fail`, a call that never returns, or a `break` or `continue` of an outer loop. Without an `else` the `switch` is on an enum, where it names every value. A `while true` without a `break` of its own ends the path as well. The `else` of a `let` may end with any of them. `defer` runs at every exit of the block. `return`, `break`, `continue`, `fail` and `try` inside a `defer` are refused, apart from a `break` or a `continue` of a loop inside the same statement. A `yield` inside a `defer` of its handler is refused. `assert` vanishes in release, and a call in the condition of an `assert` is the warning `assert-call`.
+`switch` takes an enum, an integer, a `char` or a `str`, and a `bool` or a value of a type parameter is refused. A `switch` on a `char` takes `char` literals as its arms and compares them as integers. `switch` on an enum without `else` must cover every value, and the message names a missing one, "the `switch` misses `Kind.Rect`". `switch` on a `str` compares the bytes, arm by arm in order, and needs no import. A `switch` whose every arm and `else` end the path ends the path of its function. An arm ends it with `return`, `fail`, a call that never returns, or a `break` or `continue` of an outer loop. Without an `else` the `switch` is on an enum, where it names every value. A `while true` without a `break` of its own ends the path as well. The `else` of a `let` may end with any of them. `defer` runs at every exit of the block. `return`, `break`, `continue`, `fail` and `try` inside a `defer` are refused, apart from a `break` or a `continue` of a loop inside the same statement. A `yield` inside a `defer` of its handler is refused. `assert` vanishes in release, and a call in the condition of an `assert` is the warning `assert-call`.
 
 ## Loops
 

@@ -829,3 +829,12 @@ each, until Eddie reviews them.
 - `[provisional]` `T-7`: an operator on values of a `T`, one of `+ - * /` and the unary
   `-`, is a receiver in the body of a generic, as the result of a call is. Reason: it
   is a call of its hook by `C-20` in the copy for a struct, which takes it.
+- `[provisional]` `S-15`: an arm takes every statement but `let`, `const` and `defer`. The
+  comma or the `}` that ends the arm takes the place of the `;`. Reason: those three act
+  on the statements after them, and an arm has none. A block holds them.
+- `[provisional]` `S-15`: a value that one arm names twice is refused at the second with
+  "this arm names the value twice". A value of two arms keeps "this value already has an
+  arm". Reason: the second message would send the reader to another arm.
+- `[provisional]` `S-15`: the message on missing values names each with its enum, apart by
+  commas: "the `switch` misses `Dir.Up`, `Dir.Down`". Reason: the rule shows one value
+  alone, and one message per `switch` was the form before.

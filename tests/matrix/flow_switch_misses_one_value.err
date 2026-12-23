@@ -1,0 +1,1 @@
+flow_switch_misses_one_value.anti:11:2: error: the `switch` misses `Dir.Down`

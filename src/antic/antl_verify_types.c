@@ -808,25 +808,23 @@ bool antl_verify_expr_types(const struct expr *e)
     return false;
 }
 
+/* The value that a `switch` compares and every value of its arms have one
+   type, a number or a `str`. */
 static bool switch_types(const struct stmt *s)
 {
-    const struct type *over = s->as.switch_stmt.bound != NULL
-                                  ? s->as.switch_stmt.bound->type
-                                  : s->as.switch_stmt.value->type;
+    const struct type *over = s->as.switch_stmt.value->type;
     size_t i;
+    size_t j;
 
-    /* Without a local that holds the value, lowering copies a number. */
-    if (s->as.switch_stmt.bound != NULL
-            ? !fits(s->as.switch_stmt.value, over)
-            : !is_number(over)) {
+    if (!is_number(over) && !is_kind(over, TYPE_STR)) {
         return false;
     }
     for (i = 0; i < s->as.switch_stmt.count; i++) {
         const struct switch_arm *a = &s->as.switch_stmt.arms[i];
-        if (a->test != NULL ? !is_bool(a->test)
-                            : !is_number(over) ||
-                                  !alike(a->value->type, over)) {
-            return false;
+        for (j = 0; j < a->value_count; j++) {
+            if (!alike(a->values[j]->type, over)) {
+                return false;
+            }
         }
     }
     return true;

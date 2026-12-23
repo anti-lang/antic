@@ -161,14 +161,17 @@ static void in_switch(struct change_walk *w, const struct stmt *s)
 {
     bool visible = w->visible;
     size_t i;
+    size_t j;
 
     in_expr(w, s->as.switch_stmt.value);
     for (i = 0; i < s->as.switch_stmt.count; i++) {
         const struct switch_arm *arm = &s->as.switch_stmt.arms[i];
-        if (s->as.switch_stmt.if_let && arm->value->kind == EXPR_NAME) {
-            bind(w, &arm->value->as.name, arm->pos);
+        if (s->as.switch_stmt.if_let) {
+            bind(w, &arm->values[0]->as.name, arm->pos);
         } else {
-            in_expr(w, arm->value);
+            for (j = 0; j < arm->value_count; j++) {
+                in_expr(w, arm->values[j]);
+            }
         }
         in_stmt(w, arm->body);
         w->visible = visible;

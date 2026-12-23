@@ -498,6 +498,7 @@ static void dump_stmt(struct dumper *d, int depth, const struct stmt *s)
     struct name element;
     size_t start;
     size_t i;
+    size_t j;
 
     switch (s->kind) {
     case STMT_YIELD:
@@ -557,7 +558,9 @@ static void dump_stmt(struct dumper *d, int depth, const struct stmt *s)
         for (i = 0; i < s->as.switch_stmt.count; i++) {
             const struct switch_arm *arm = &s->as.switch_stmt.arms[i];
             simple(d, depth + 1, "arm", NULL);
-            dump_expr(d, depth + 2, arm->value);
+            for (j = 0; j < arm->value_count; j++) {
+                dump_expr(d, depth + 2, arm->values[j]);
+            }
             dump_stmt(d, depth + 2, arm->body);
         }
         if (s->as.switch_stmt.otherwise != NULL) {

@@ -52,7 +52,7 @@ A function body draws its statements from the constructs of
   assignment of the wrapping and the bitwise operators
 - `if`, `else if`, `for` over a range with and without `by`, `for` over an
   array with and without an index, `while`, `switch` with
-  `break`, `continue` and `return`
+  an arm of two values, `break`, `continue` and `return`
 - calls of the functions written before, struct literals, copies and
   struct values passed and returned
 - a pointer to a struct and a pointer to a local, arrays and module

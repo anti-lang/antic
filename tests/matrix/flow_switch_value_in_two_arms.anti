@@ -1,0 +1,17 @@
+//! A value that two arms of a `switch` name is refused at the second, wherever
+//! it stands in the list of its arm. A value that a third arm names again gets
+//! one message as well.
+
+// [S-15]
+
+enum Dir { Left, Right, Up }
+
+fn main() -> int
+{
+	let d = Dir.Up;
+	switch d {
+		Dir.Left, Dir.Right => return 1,
+		Dir.Up, Dir.Right => return 2,
+		Dir.Right => return 3,
+	}
+}

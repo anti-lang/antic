@@ -513,6 +513,10 @@ of lowering meet:
 | `flow_fallthrough_as_a_statement`, `flow_do_before_its_condition`, `flow_in_with_a_range_as_a_condition`, `flow_question_dot_after_a_pointer`, `errors_catch_with_none`, `errors_catch_on_a_pointer`, `errors_catch_on_a_call_that_gives_a_pointer`, `errors_try_before_a_block`, `errors_undo_as_a_statement` | the one message that a form of v1 gets where v2 has none | |
 | `flow_for_iterator_exits` | the exits of a `for` over an iterator of the program, with a `defer` | |
 | `flow_switch_value_once` | the value of a `switch` is computed once | |
+| `flow_switch_arm_of_several_values`, `flow_switch_arms_in_a_library` | `S-15`: an arm of two or more values on each of the four types, and the same in a generic of a library file, copied for three types | |
+| `flow_switch_on_a_str_without_an_import` | `S-15`: a `switch` on a `str` in a module without an import, compared by its bytes in the order of the arms | |
+| `flow_switch_arm_of_a_statement` | `S-15`: each statement as an arm, ended by the comma or the `}` | |
+| `flow_switch_value_in_two_arms`, `flow_switch_value_twice_in_one_arm`, `flow_switch_misses_one_value`, `flow_switch_second_value_of_another_type`, `flow_switch_arm_with_a_comma_before_its_arrow`, `flow_switch_arm_of_a_value_and_else`, `flow_switch_arm_of_a_let`, `flow_switch_arm_of_a_const`, `flow_switch_arm_of_a_defer` | `S-15`: the refusals of the list of an arm, of a missing value and of the three statements an arm takes in a block alone | |
 | `flow_range_as_two_comparisons` | a range test of two comparisons, whose high bound is computed only when the value reaches the low one | |
 | `flow_switch_arm_of_a_size_beside_its_number`, `flow_switch_arm_of_a_number_beside_its_size`, `flow_switch_arms_of_two_sizes_that_are_equal`, `flow_switch_arm_of_a_size_the_target_decides` | R010 of "Rules of 2026-10-13": two arms of one value are refused where one or both are a size that no target decides, and a size the target decides keeps its arm | |
 | `flow_for_range_no_binding` | a range without a binding, an empty one and one that runs backwards | |

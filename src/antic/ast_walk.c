@@ -8,10 +8,9 @@
 /* DESIGN: the walk reaches each expression and each statement of a body
    once, in the order of the text. Where the checker wrote a node that holds
    a node of the text, the walk takes the written node and not the part
-   again: the test of an arm of a `switch` on a `str` holds the arm's value,
-   the start of an iteration holds the collection, and the current value of a
-   walk in place holds the call of `value`. Those parts are walked alone
-   while the checker has not written the node. An anonymous function is an
+   again: the start of an iteration holds the collection, and the current
+   value of a walk in place holds the call of `value`. Those parts are
+   walked alone while the checker has not written the node. An anonymous function is an
    item of its own, and the walk does not enter its body. The callee of a
    call is walked as any other expression, so a visitor finds the function a
    call reaches there. */
@@ -55,7 +54,7 @@ static void walk_arms(const struct ast_visitor *v,
     size_t i;
 
     for (i = 0; arms != NULL && i < count; i++) {
-        ast_walk_expr(v, arms[i].test != NULL ? arms[i].test : arms[i].value);
+        walk_list(v, arms[i].values, arms[i].value_count);
         walk_stmt(v, arms[i].body);
     }
 }

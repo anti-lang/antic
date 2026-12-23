@@ -1,0 +1,1 @@
+flow_switch_arm_of_a_let.anti:14:8: error: an arm of a `switch` takes `let` in a block alone

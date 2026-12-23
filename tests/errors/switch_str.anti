@@ -1,8 +1,6 @@
 //! The arms of a `switch` on a `str` are constants of type `str`, each value at
 //! most once.
 
-import anti.text;
-
 fn twice(word: str) -> int
 {
 	switch word {

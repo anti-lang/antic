@@ -1931,7 +1931,7 @@ static void walk_arms(struct escape_walk *w, const struct switch_arm *arms,
     size_t i;
 
     for (i = 0; arms != NULL && i < count; i++) {
-        walk_expr(w, arms[i].test != NULL ? arms[i].test : arms[i].value);
+        walk_list(w, arms[i].values, arms[i].value_count);
         w->depth++;
         walk_stmt(w, arms[i].body);
         w->depth--;

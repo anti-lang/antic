@@ -1,0 +1,28 @@
+//! A library whose generic holds a `switch` on each of the four types, so the
+//! library file carries the arms with their values.
+
+pub enum Dir { Left, Right, Up, Down }
+
+/** The number of the way `d`, plus the number of the word `s`. */
+pub fn turn<T>(x: T, d: Dir, n: int, c: char, s: str) -> (T, int)
+{
+	let sum = 0;
+	switch d {
+		Dir.Left, Dir.Right => sum = 1,
+		Dir.Up, Dir.Down => sum = 2,
+	}
+	switch n {
+		1, 2, 3 => sum += 10,
+		else => sum += 20,
+	}
+	switch c {
+		'x', 'y' => sum += 100,
+		else => sum += 200,
+	}
+	switch s {
+		"go", "run" => sum += 1000,
+		"stop" => sum += 2000,
+		else => return (x, -sum),
+	}
+	return (x, sum);
+}

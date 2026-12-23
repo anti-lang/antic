@@ -1,1 +1,1 @@
-switch_refused_returns.anti:6:9: error: a `switch` on a `str` compares with `anti.text.equal`, so the module imports `anti.text`
+switch_refused_returns.anti:6:9: error: `switch` takes an enum, an integer, a `char` or a `str`, found `f64`

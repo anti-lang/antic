@@ -12,9 +12,6 @@
 # test fails for a listed example that passes, for an example that does
 # not pass and stands in no line, and for a line that names no example.
 
-# A `switch` arm that lists two values, `Dir.Left, Dir.Right =>`.
-S-15.1
-
 # `List` of `anti.collection` through a direct import, and `keep` on a
 # pointer parameter.
 

@@ -1314,8 +1314,7 @@ static struct switch_arm *xarms(struct clone *cl, struct switch_arm *list,
     }
     for (i = 0; i < count; i++) {
         const struct switch_arm *a = &list[i];
-        n[i].value = xe(cl, a->value);
-        n[i].test = xe(cl, a->test);
+        n[i].values = xlist(cl, a->values, a->value_count);
         n[i].body = xs(cl, a->body);
     }
     return n;
@@ -1382,7 +1381,6 @@ static struct stmt *xs(struct clone *cl, struct stmt *s)
         n->as.switch_stmt.arms =
             xarms(cl, s->as.switch_stmt.arms, s->as.switch_stmt.count);
         n->as.switch_stmt.otherwise = xs(cl, s->as.switch_stmt.otherwise);
-        n->as.switch_stmt.bound = xsym(cl, s->as.switch_stmt.bound);
         break;
     case STMT_ASSERT:
         n->as.assertion.cond = xe(cl, s->as.assertion.cond);

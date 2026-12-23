@@ -39,11 +39,6 @@ T-12 json
 
 # Default == and hash
 
-# switch, loops, defer, block exit order
-S-15 libfile
-S-15 generic
-S-15 dev_release
-
 # Iteration hooks and change count
 
 # alloc, delete, teardown

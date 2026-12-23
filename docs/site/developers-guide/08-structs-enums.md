@@ -961,7 +961,7 @@ fn mixed(k: Kind) -> bool
 ```
 
 ```anti refused
-//! error: this `switch` on `Kind` has no arm for `Square`
+//! error: the `switch` misses `Kind.Square`
 enum Kind { Circle, Square }
 
 fn sides(k: Kind) -> int

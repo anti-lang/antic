@@ -1,0 +1,18 @@
+//! An arm of a `switch` is one statement, and `let` acts on the statements
+//! after it in its block, so an arm takes it inside a block alone.
+
+// [S-15]
+
+fn done()
+{
+}
+
+fn main() -> int
+{
+	let n = 1;
+	switch n {
+		1 => let m = 1,
+		else => done(),
+	}
+	return n;
+}

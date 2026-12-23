@@ -1,0 +1,78 @@
+//! An arm of a `switch` is a statement. The comma ends one that a `;` ends
+//! elsewhere, and a statement that ends with a block ends with it.
+
+// [S-15]
+
+import anti.io;
+
+fn pick(n: int) -> int
+{
+	switch n {
+		1 => return 10,
+		2 => if n > 5 { return 20; } else { return 21; },
+		3 => for i in 0..n { io.println(f"turn {i}"); },
+		4 => while n < 0 do { },
+		5, 6 => switch n {
+			5 => return 50,
+			else => return 60,
+		},
+		7 => assert(n == 7, "seven"),
+		else => return -1,
+	}
+	return 0;
+}
+
+fn quiet(n: int)
+{
+	switch n {
+		1 => return,
+		2 => io.println("two"),
+		else => return
+	}
+	io.println("after two");
+}
+
+fn walk() -> int
+{
+	let sum = 0;
+	for i in 0..10 {
+		switch i {
+			1, 3 => continue,
+			6 => break,
+			else => sum += i,
+		}
+	}
+	return sum;
+}
+
+fn checked(n: int) -> int may fail
+{
+	switch n {
+		0 => fail "zero",
+		1 => return try checked(0),
+		else => return n,
+	}
+}
+
+fn handled(n: int) -> int
+{
+	return checked(n) catch e {
+		switch n {
+			0 => yield 100,
+			else => yield 200,
+		}
+	};
+}
+
+fn main() -> int
+{
+	for i in 1..9 {
+		let got = pick(i);
+		io.println(f"{i} {got}");
+	}
+	quiet(1);
+	quiet(2);
+	quiet(3);
+	io.println(f"{walk()} {handled(0)} {handled(1)} {handled(2)}");
+	return 0;
+}

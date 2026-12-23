@@ -4444,11 +4444,7 @@ foreach(case
         "regex_older||"
         "regex_patch_bytes_older||"
         "regex_patch_older||"
-        "regex_split_damaged||"
-        "text_equal_older|text_older|text"
-        "text_equal_three|text_equal_three|text"
-        "text_equal_int_first|text_equal_int_first|text"
-        "text_equal_int_second|text_equal_int_second|text")
+        "regex_split_damaged||")
     string(REPLACE "|" ";" parts "${case}")
     list(GET parts 0 name)
     list(GET parts 1 tree)
@@ -4769,7 +4765,6 @@ foreach(case "layout|-S,--target,linux-x86_64,-o,${LISTINGS}/layout.s,layout.ant
         "defaults|-S,--runtime,${ANTIC_RUNTIME_DIR},-o,${LISTINGS}/defaults.s,defaults.anti"
         "tuples|-S,-o,${LISTINGS}/tuples.s,tuples.anti"
         "switch_str|-S,--runtime,${ANTIC_RUNTIME_DIR},-o,${LISTINGS}/switch_str.s,switch_str.anti"
-        "switch_str_no_import|-S,--runtime,${ANTIC_RUNTIME_DIR},-o,${LISTINGS}/switch_str_no_import.s,switch_str_no_import.anti"
         "hex_bytes|-S,-o,${LISTINGS}/hex_bytes.s,hex_bytes.anti"
         "format_literal|-S,-o,${LISTINGS}/format_literal.s,format_literal.anti"
         "format_spec|-S,--runtime,${ANTIC_RUNTIME_DIR},-o,${LISTINGS}/format_spec.s,format_spec.anti"

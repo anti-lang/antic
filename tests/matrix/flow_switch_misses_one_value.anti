@@ -1,0 +1,16 @@
+//! A `switch` on an enum without `else` that names every value but one. The
+//! message names it with its enum. A second value of an arm counts as named.
+
+// [S-15]
+
+enum Dir { Left, Right, Up, Down }
+
+fn main() -> int
+{
+	let d = Dir.Up;
+	switch d {
+		Dir.Left, Dir.Right => return 1,
+		Dir.Up => return 2,
+	}
+	return 0;
+}
