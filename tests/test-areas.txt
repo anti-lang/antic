@@ -472,6 +472,7 @@ test audio_signatures std-audio
 test std_(graphics|raylib) std-graphics
 test std_(io|faults_io) std-io
 test std_json std-json
+test json_(used|unused)_ std-json std-collection
 test std_license std-license
 test std_math std-math
 test std_random std-random

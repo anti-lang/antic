@@ -1,0 +1,34 @@
+//! A program with the collections, an `Atomic` and a `Locked` and without JSON.
+//! The tests `json_unused_...` read the symbols of its builds: neither the reader
+//! nor the writer of `anti.json` stands in one, nor the shape of a type.
+
+import anti.collection.{List, Map, Set};
+import anti.io;
+import anti.thread.{Atomic, Locked};
+
+class Enemy
+{
+	pub hp: int = 10,
+}
+
+class Level
+{
+	pub own enemies: List<*Enemy> = List<*Enemy> { },
+	pub ages: Map<str, int> = Map<str, int> { },
+	pub seen: Set<int> = Set<int> { },
+}
+
+fn main() -> int
+{
+	let level = alloc Level { };
+	let hits = Atomic<int> { };
+	let kept = Locked<List<int>> { };
+	level.enemies.push(alloc Enemy { });
+	level.ages.set("Ann", 41);
+	level.seen.add(3);
+	hits.add(2);
+	kept.with(fn(xs) { xs.push(4); });
+	io.println(f"{level.enemies[0].hp} {level.ages} {level.seen} {hits.load()}");
+	delete(level);
+	return 0;
+}

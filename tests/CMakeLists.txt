@@ -1357,6 +1357,45 @@ if(ANTIC_FAULTS)
     endforeach()
 endif()
 
+# A program that reads and writes no JSON holds nothing of anti.json, in each
+# form of a build, though each collection implements json.Custom. The program
+# of the collections is the one that shows the names stand in a table.
+foreach(case "unused|types_collections_alone|none"
+             "used|types_json_collections|some")
+    string(REPLACE "|" ";" parts "${case}")
+    list(GET parts 0 use)
+    list(GET parts 1 name)
+    list(GET parts 2 expect)
+    set(source "${CMAKE_CURRENT_SOURCE_DIR}/matrix/${name}.anti")
+    antic_dev_imports(modules "${source}")
+    foreach(module IN LISTS modules)
+        antic_dev_object(${module})
+    endforeach()
+    antic_dev_inputs(objects fixtures ${modules})
+    list(JOIN objects "," objects)
+    foreach(build "dev|--dev" "objects|--lto,none" "full|--lto,full")
+        string(REPLACE "|" ";" parts "${build}")
+        list(GET parts 0 mode)
+        list(GET parts 1 options)
+        set(test json_${use}_${mode})
+        add_test(NAME ${test}
+            COMMAND "${CMAKE_COMMAND}"
+                "-DANTIC=$<TARGET_FILE:antic>"
+                "-DRUNTIME=${ANTIC_RUNTIME_DIR}"
+                "-DOBJDUMP=${ANTIC_RUNTIME_OBJDUMP}"
+                "-DSOURCE=${source}"
+                "-DOPTIONS=${options}"
+                "-DOBJECTS=$<$<STREQUAL:${mode},dev>:${objects}>"
+                "-DEXPECT=${expect}"
+                "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/json-symbols/${mode}"
+                -P "${ANTIC_RUNNERS}/run_json_symbols.cmake")
+        if(mode STREQUAL "dev")
+            set_tests_properties(${test} PROPERTIES
+                FIXTURES_REQUIRED "${fixtures}")
+        endif()
+    endforeach()
+endforeach()
+
 # The configure step takes the files of a deleted module out of the
 # runtime archive, which a package copies whole.
 add_test(NAME std_stale_files
