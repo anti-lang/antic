@@ -29,12 +29,14 @@
 #include <windows.h>
 #else
 #include <dlfcn.h>
+#include <sys/stat.h>
 #endif
 
 int check_failures;
 
 #define LIBRARY_UTF8 LIBRARY_DIR "/platform-\xc3\xbc/" LIBRARY_NAME
 #define FILE_UTF8 LIBRARY_DIR "/platform-\xc3\xbc/file-\xc3\xa9.txt"
+#define MADE_DIR LIBRARY_DIR "/platform-made-\xc3\xa9"
 #define MOVED_UTF8 LIBRARY_DIR "/platform-\xc3\xbc/moved-\xc3\xa9.txt"
 
 /* The nanoseconds a wait of total sleeps in its steps, which is at least
@@ -395,6 +397,49 @@ static void names_kept(void)
     CHECK(anti_rt_file_remove(RAW_DIR "/" RAW_NAME) == 0);
 }
 
+/* A directory under a name outside ASCII is made and removed. Each refusal
+   has the one errno value that platform.h gives it on every system. */
+static void directories(void)
+{
+    FILE *f;
+
+    CHECK(anti_rt_directory_make(MADE_DIR) == 0);
+    errno = 0;
+    CHECK(anti_rt_directory_make(MADE_DIR) == -1);
+    CHECK(errno == EEXIST);
+    errno = 0;
+    CHECK(anti_rt_directory_make("/") == -1);
+    CHECK(errno == EEXIST);
+    f = anti_rt_file_open(MADE_DIR "/file", ANTI_FILE_WRITE);
+    CHECK(f != NULL);
+    if (f != NULL) {
+        CHECK(fclose(f) == 0);
+    }
+    errno = 0;
+    CHECK(anti_rt_directory_remove(MADE_DIR) == -1);
+    CHECK(errno == EEXIST);
+    errno = 0;
+    CHECK(anti_rt_directory_remove(MADE_DIR "/file") == -1);
+    CHECK(errno == ENOTDIR);
+    CHECK(anti_rt_file_remove(MADE_DIR "/file") == 0);
+    CHECK(anti_rt_directory_remove(MADE_DIR) == 0);
+    errno = 0;
+    CHECK(anti_rt_directory_remove(MADE_DIR) == -1);
+    CHECK(errno == ENOENT);
+#if !defined(_WIN32)
+    {
+        struct stat info;
+        mode_t old = umask(027);
+
+        CHECK(anti_rt_directory_make(MADE_DIR) == 0);
+        umask(old);
+        CHECK(stat(MADE_DIR, &info) == 0);
+        CHECK((info.st_mode & 0777) == 0750);
+        CHECK(anti_rt_directory_remove(MADE_DIR) == 0);
+    }
+#endif
+}
+
 /* A file under a name outside ASCII is written, measured, listed,
    renamed and removed, and each failure reports through errno. */
 static void files(void)
@@ -749,6 +794,7 @@ int main(int argc, char **argv)
     clocks_and_entropy();
     locks_and_threads();
     files();
+    directories();
     names_kept();
 #if defined(_WIN32)
     drive_relative();

@@ -1,0 +1,20 @@
+exit 0
+make_dir: 2 fs-test-é.dir/inner: No such file or directory, of the system true
+made fs-test-é.dir
+0 entries
+make_dir: 17 fs-test-é.dir: File exists, of the system true
+made fs-test-é.dir/inner
+2 entries
+make_dir: 17 fs-test-é.dir/file.txt: File exists, of the system true
+make_dir: 17 .: File exists, of the system true
+make_dir: 17 /: File exists, of the system true
+remove_dir: 17 fs-test-é.dir: File exists, of the system true
+remove_dir: 20 fs-test-é.dir/file.txt: Not a directory, of the system true
+removed fs-test-é.dir/inner
+remove_dir: 2 fs-test-é.dir/inner: No such file or directory, of the system true
+1 entries
+removed fs-test-é.dir
+make_dir with a NUL: 22
+remove_dir with a NUL: 22
+make_dir: 2 No such file or directory, of the system true
+remove_dir: 2 No such file or directory, of the system true

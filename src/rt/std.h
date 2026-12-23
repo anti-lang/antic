@@ -170,6 +170,12 @@ struct anti_text *anti_rt_fs_list(const unsigned char *path, int64_t len,
 /* Remove the file, and give 0 or -1. */
 int32_t anti_rt_fs_remove(const unsigned char *path, int64_t len);
 
+/* Make the directory, whose parent must be there, and give 0 or -1. */
+int32_t anti_rt_fs_make_dir(const unsigned char *path, int64_t len);
+
+/* Remove the empty directory, and give 0 or -1. */
+int32_t anti_rt_fs_remove_dir(const unsigned char *path, int64_t len);
+
 /* Give the file at from the path to, and give 0 or -1. */
 int32_t anti_rt_fs_rename(const unsigned char *from, int64_t from_len,
                           const unsigned char *to, int64_t to_len);

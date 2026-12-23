@@ -322,6 +322,30 @@ int anti_rt_file_rename(const char *from, const char *to)
     return ANTI_FAULT(RENAME, -1, rename(from, to)) == 0 ? 0 : -1;
 }
 
+int anti_rt_directory_make(const char *path)
+{
+    /* The umask of the process takes its bits off the mode. */
+    if (ANTI_FAULT(MKDIR, -1, mkdir(path, 0777)) == 0) {
+        return 0;
+    }
+    /* macOS gives EISDIR for the root of the file system. */
+    if (errno == EISDIR) {
+        errno = EEXIST;
+    }
+    return -1;
+}
+
+int anti_rt_directory_remove(const char *path)
+{
+    if (ANTI_FAULT(REMOVE, -1, rmdir(path)) == 0) {
+        return 0;
+    }
+    if (errno == ENOTEMPTY) {
+        errno = EEXIST;
+    }
+    return -1;
+}
+
 int anti_rt_directory_list(const char *path,
                            int (*each)(void *context,
                                        const unsigned char *name,

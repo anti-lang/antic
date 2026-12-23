@@ -170,16 +170,12 @@ An open file is a sink, so `json.write` writes straight into it. `load` reads th
 
 ```anti
 //! name: savegame
-import anti.c;
 import anti.collection.{List};
 import anti.fs;
 import anti.io;
 import anti.json;
 import anti.mem;
 import anti.text;
-
-extern fn mkdir(path: ?*byte, mode: c.uint) -> c.int;
-extern fn rmdir(path: ?*byte) -> c.int;
 
 const PATH: str = "savegame-dir/game.json";
 
@@ -223,7 +219,7 @@ fn load(path: str, texts: *mem.Arena) -> *Game may fail
 
 fn main() -> int
 {
-	mkdir("savegame-dir".ptr, 448);
+	fs.make_dir("savegame-dir") catch fatal;
 	let game = Game { level: 4 };
 	game.players.push(alloc Player { name: "ann", gold: 120 });
 	save(PATH, &game) catch fatal;
@@ -236,13 +232,13 @@ fn main() -> int
 	}
 
 	game.level = 5;
-	mkdir("savegame-dir/game.json.new".ptr, 448);
+	fs.make_dir("savegame-dir/game.json.new") catch fatal;
 	save(PATH, &game) catch e {
 		let kept = load(PATH, &texts) catch fatal;
 		defer delete(kept);
 		io.println(f"not saved, and level {kept.level} is still there");
 	};
-	rmdir("savegame-dir/game.json.new".ptr);
+	fs.remove_dir("savegame-dir/game.json.new") catch fatal;
 
 	let old = r#"{"$type": "savegame.Game", "level": 2, "players": [{"$type": "savegame.Player", "name": "bob"}]}"#;
 	fs.write_file(PATH, text.to_bytes(old)) catch fatal;
@@ -252,7 +248,7 @@ fn main() -> int
 		io.println(f"level {older.level}: {p.name} has {p.gold} gold and {p.lives} lives");
 	}
 	fs.remove(PATH) catch fatal;
-	rmdir("savegame-dir".ptr);
+	fs.remove_dir("savegame-dir") catch fatal;
 	return 0;
 }
 ```
@@ -263,7 +259,7 @@ not saved, and level 4 is still there
 level 2: bob has 0 gold and 3 lives
 ```
 
-The second text was written before `Player` had `gold` and `lives`. It still loads, and the two fields get their defaults. `mkdir` makes the directory of the example, as [chapter 14]({{% relref "14-files-time-system#the-lines-of-a-file" %}}) describes. A write into a file may fail at any byte, and `flush` tells you.
+The second text was written before `Player` had `gold` and `lives`. It still loads, and the two fields get their defaults. `fs.make_dir` makes the directory of the example, as [chapter 14]({{% relref "14-files-time-system#the-lines-of-a-file" %}}) describes. A write into a file may fail at any byte, and `flush` tells you.
 
 `fs.Mode.Write` empties a file that is there before the first byte goes in. So `save` writes a second file and gives it the name of the first once it is whole. A full disk or a crash then leaves the player the old game. The promise does not cover a loss of power. A `save` that fails may leave the second file behind, and the next `save` overwrites it. The program shows it with a directory in the place of the second file, which makes the write fail. On Windows `rename` refuses a target that exists, so remove the old file first there.
 

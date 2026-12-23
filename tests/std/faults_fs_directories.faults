@@ -1,0 +1,9 @@
+# The cases of faults_fs_directories.anti: a name and the value of ANTI_FAULT,
+# see tests/CMakeLists.txt. The program removes the directory before it is
+# there, makes it and removes it. alloc counts the memory of the runtime after
+# the start, which takes four blocks. remove_path and make_path are the copies
+# of the first two paths.
+make_refused mkdir:1:EACCES
+remove_refused remove:2:EACCES
+remove_path alloc:5:ENOMEM
+make_path alloc:8:ENOMEM

@@ -79,6 +79,8 @@ Java reads a whole file with `Files.readString` and closes a stream with try-wit
 | `fs.list(dir)` | gives the names in a directory. The slice and each name are on the heap |
 | `fs.remove(path)` | removes a file. Use it for files alone: an empty directory goes too on macOS and Linux, and Windows refuses it |
 | `fs.rename(from, to)` | moves a file, or gives it another name |
+| `fs.make_dir(path)` | makes one directory. The directory above it must be there |
+| `fs.remove_dir(path)` | removes a directory that holds nothing |
 
 All of them may fail with an `os.SystemError`. Its `message` names the path and gives the text of the system. Its `code` is the number of the system. Three numbers are the same on every target and worth a test:
 
@@ -86,7 +88,7 @@ All of them may fail with an `os.SystemError`. Its `message` names the path and 
 |---:|---|
 | 2 | there is no such file or directory |
 | 13 | you have no permission |
-| 17 | it exists already, as `mkdir` says |
+| 17 | it exists already, as `make_dir` says. `remove_dir` gives it for a directory that still holds something |
 
 ### The lines of a file
 
@@ -96,13 +98,9 @@ The program keeps its file in a directory of its own.
 
 ```anti
 //! name: lines
-import anti.c;
 import anti.fs;
 import anti.io;
 import anti.text;
-
-extern fn mkdir(path: ?*byte, mode: c.uint) -> c.int;
-extern fn rmdir(path: ?*byte) -> c.int;
 
 const PATH: str = "notes-dir/shopping.txt";
 
@@ -118,7 +116,7 @@ fn count_lines(path: str) -> int may fail
 
 fn main() -> int
 {
-	mkdir("notes-dir".ptr, 448);
+	fs.make_dir("notes-dir") catch fatal;
 	fs.write_file(PATH, text.to_bytes("tea\nmilk\nbread")) catch fatal;
 	let n = count_lines(PATH) catch fatal;
 	io.println(f"{n} things to buy");
@@ -127,7 +125,7 @@ fn main() -> int
 		io.println(e.message);
 		yield 0;
 	};
-	rmdir("notes-dir".ptr);
+	fs.remove_dir("notes-dir") catch fatal;
 	return 0;
 }
 ```
@@ -139,7 +137,7 @@ notes-dir/shopping.txt: No such file or directory
 
 The second `count_lines` runs after the file is gone. It fails, and the message names the path and the reason.
 
-`anti.fs` has no function that makes a directory. This program and the next ones call `mkdir` and `rmdir` of the C library for that. The two `extern fn` lines declare them, as [chapter 17]({{% relref "17-c-interop" %}}) describes, and `.ptr` is the address of the text that C asks for. `448` means that only you may open the directory, and Windows takes the path alone. The programs pass over the result, since the write that follows fails when there is no directory. Each program writes into a directory of its own and removes it at the end.
+`fs.make_dir` makes the directory, and `fs.remove_dir` removes it once it is empty. The programs below do the same: each writes into a directory of its own and removes it at the end.
 
 ### Counting the words of a file
 
@@ -147,14 +145,10 @@ The program reads a file, counts each word and prints the three most frequent on
 
 ```anti
 //! name: words
-import anti.c;
 import anti.collection.{List, Map};
 import anti.fs;
 import anti.io;
 import anti.text;
-
-extern fn mkdir(path: ?*byte, mode: c.uint) -> c.int;
-extern fn rmdir(path: ?*byte) -> c.int;
 
 const PATH: str = "words-dir/rhyme.txt";
 const RHYME: str = "Rain, rain, go away.\nCome again another day.\nRain, go to Spain!\n";
@@ -189,11 +183,11 @@ fn report(path: str, most: int) may fail
 
 fn main() -> int
 {
-	mkdir("words-dir".ptr, 448);
+	fs.make_dir("words-dir") catch fatal;
 	fs.write_file(PATH, text.to_bytes(RHYME)) catch fatal;
 	report(PATH, 3) catch fatal;
 	fs.remove(PATH) catch fatal;
-	rmdir("words-dir".ptr);
+	fs.remove_dir("words-dir") catch fatal;
 	return 0;
 }
 ```
@@ -219,13 +213,9 @@ The program writes a table row by row and then copies the file through a room of
 
 ```anti
 //! name: table
-import anti.c;
 import anti.fs;
 import anti.io;
 import anti.lang;
-
-extern fn mkdir(path: ?*byte, mode: c.uint) -> c.int;
-extern fn rmdir(path: ?*byte) -> c.int;
 
 const FROM: str = "copy-dir/table.txt";
 const TO: str = "copy-dir/table.bak";
@@ -267,13 +257,13 @@ fn copy_file(from: str, to: str) -> int may fail
 
 fn main() -> int
 {
-	mkdir("copy-dir".ptr, 448);
+	fs.make_dir("copy-dir") catch fatal;
 	write_table(FROM, 1000) catch fatal;
 	let n = copy_file(FROM, TO) catch fatal;
 	io.println(f"{n} bytes copied");
 	fs.remove(FROM) catch fatal;
 	fs.remove(TO) catch fatal;
-	rmdir("copy-dir".ptr);
+	fs.remove_dir("copy-dir") catch fatal;
 	return 0;
 }
 ```
@@ -297,14 +287,10 @@ A log is opened with `Append` for each line, so a crash loses none of the lines 
 
 ```anti
 //! name: journal
-import anti.c;
 import anti.fs;
 import anti.io;
 import anti.lang;
 import anti.text;
-
-extern fn mkdir(path: ?*byte, mode: c.uint) -> c.int;
-extern fn rmdir(path: ?*byte) -> c.int;
 
 const LOG: str = "log-dir/server.log";
 const OLD: str = "log-dir/server.old";
@@ -341,7 +327,7 @@ fn show(path: str) may fail
 
 fn main() -> int
 {
-	mkdir("log-dir".ptr, 448);
+	fs.make_dir("log-dir") catch fatal;
 	for hour in 9..14 {
 		note(hour, "backup finished") catch fatal;
 	}
@@ -349,7 +335,7 @@ fn main() -> int
 	show(LOG) catch fatal;
 	fs.remove(OLD) catch fatal;
 	fs.remove(LOG) catch fatal;
-	rmdir("log-dir".ptr);
+	fs.remove_dir("log-dir") catch fatal;
 	return 0;
 }
 ```
@@ -372,14 +358,10 @@ log-dir/server.log:
 
 ```anti
 //! name: listing
-import anti.c;
 import anti.collection;
 import anti.fs;
 import anti.io;
 import anti.text;
-
-extern fn mkdir(path: ?*byte, mode: c.uint) -> c.int;
-extern fn rmdir(path: ?*byte) -> c.int;
 
 const DIR: str = "listing-dir";
 
@@ -416,7 +398,7 @@ fn show(dir: str) may fail
 
 fn main() -> int
 {
-	mkdir(DIR.ptr, 448);
+	fs.make_dir(DIR) catch fatal;
 	let files = ["notes.txt", "draft.txt", "photo.jpg"];
 	for i, name in files {
 		let path = text.format(f"{DIR}/{name}");
@@ -429,7 +411,7 @@ fn main() -> int
 		defer delete(path);
 		fs.remove(path) catch fatal;
 	}
-	rmdir(DIR.ptr);
+	fs.remove_dir(DIR) catch fatal;
 	return 0;
 }
 ```
@@ -448,13 +430,9 @@ A pattern literal of [chapter 3]({{% relref "03-values#pattern-literals" %}}) se
 
 ```anti
 //! name: dates
-import anti.c;
 import anti.fs;
 import anti.io;
 import anti.text;
-
-extern fn mkdir(path: ?*byte, mode: c.uint) -> c.int;
-extern fn rmdir(path: ?*byte) -> c.int;
 
 const FROM: str = "dates-dir/bought.txt";
 const TO: str = "dates-dir/turned.txt";
@@ -472,7 +450,7 @@ fn turn_dates(from: str, to: str) may fail
 
 fn main() -> int
 {
-	mkdir("dates-dir".ptr, 448);
+	fs.make_dir("dates-dir") catch fatal;
 	fs.write_file(FROM, text.to_bytes("tea 2026-09-23\nmilk 2026-10-01\n")) catch fatal;
 	turn_dates(FROM, TO) catch fatal;
 	let data = fs.read_file(TO) catch fatal;
@@ -481,7 +459,7 @@ fn main() -> int
 	io.print(turned);
 	fs.remove(FROM) catch fatal;
 	fs.remove(TO) catch fatal;
-	rmdir("dates-dir".ptr);
+	fs.remove_dir("dates-dir") catch fatal;
 	return 0;
 }
 ```
@@ -495,7 +473,7 @@ The matches and their groups are views of `data`, so it is deleted after the las
 
 ### What the module leaves out
 
-- No function makes a directory, and none is meant to remove one. `mkdir` and `rmdir` of the C library do both, as the programs above show.
+- `make_dir` makes no parents, and `remove_dir` removes no contents. Call them once per directory, from the top down to make them and from the bottom up to remove them.
 - No function asks whether a file exists. Open it and look at `e.code`, as [the settings](#settings-of-a-user) below do. A file that exists when you ask may be gone when you open it.
 - A `File` has no function to jump to another place. It is read from the start to the end.
 
@@ -947,27 +925,19 @@ The three user directories may fail, when the environment names no home. `app` i
 None of the functions makes the directory. A program does that before it writes there for the first time:
 
 ```anti
-import anti.c;
-import anti.io;
+import anti.fs;
 import anti.os;
-import anti.text;
-
-extern fn mkdir(path: ?*byte, mode: c.uint) -> c.int;
 
 const EXISTS: int = 17;
 
 /// Make the directory `path` unless it is there.
 fn need_dir(path: str) may fail
 {
-	let named = text.to_c(path);
-	defer delete(named);
-	if mkdir(named.ptr, 448) != 0 {
-		let e = os.SystemError.from_errno(path);
+	fs.make_dir(path) catch e {
 		if e.code != EXISTS {
 			fail e;
 		}
-		delete(e);
-	}
+	};
 }
 
 /// The directory for the settings of `app`, which exists when this returns.
@@ -982,7 +952,7 @@ fn settings_dir(app: str) -> str may fail
 }
 ```
 
-`mkdir` gives 0 when it made the directory. The number 17 says that something of that name is there already, which is nearly always the directory. If it is a file, the first write below it reports that. `os.SystemError.from_errno(path)` gives the error of the C call that failed last, so it stands right after that call. A `~/.config` that does not exist makes the call fail with the number 2. Then make the parent first, in the same way.
+The number 17 says that something of that name is there already, which is nearly always the directory. If it is a file, the first write below it reports that. A `~/.config` that does not exist makes the call fail with the number 2. Then make the parent first, in the same way.
 
 ### Settings of a user
 
@@ -990,14 +960,10 @@ The program keeps two settings in a file that a person can read and change. A mi
 
 ```anti
 //! name: settings
-import anti.c;
 import anti.fs;
 import anti.io;
 import anti.os;
 import anti.text;
-
-extern fn mkdir(path: ?*byte, mode: c.uint) -> c.int;
-extern fn rmdir(path: ?*byte) -> c.int;
 
 const NO_FILE: int = 2;
 
@@ -1065,7 +1031,7 @@ fn save(dir: str, s: Settings) may fail
 
 fn main() -> int
 {
-	mkdir("settings-dir".ptr, 448);
+	fs.make_dir("settings-dir") catch fatal;
 	let s = load("settings-dir") catch fatal;
 	io.println(f"first start: volume {s.volume}");
 	s.volume = 35;
@@ -1084,7 +1050,7 @@ fn main() -> int
 		load("settings-dir") catch e { io.println(e.message); };
 	}
 	fs.remove("settings-dir/settings.txt") catch fatal;
-	rmdir("settings-dir".ptr);
+	fs.remove_dir("settings-dir") catch fatal;
 	return 0;
 }
 ```

@@ -316,6 +316,20 @@ int anti_rt_file_remove(const char *path);
 /* Give the file at from the path to. Returns 0, or -1 with errno set. */
 int anti_rt_file_rename(const char *from, const char *to);
 
+/* Make the directory at path, whose parent must be there, with the rights
+   that the system gives by default. Returns 0, or -1 with errno set.
+   errno is EEXIST for a path that names anything that is there. */
+int anti_rt_directory_make(const char *path);
+
+/* Remove the empty directory at path. Returns 0, or -1 with errno set.
+   errno is EEXIST for a directory that holds an entry, and ENOTDIR for a
+   path that names no directory.
+
+   DESIGN: ENOTEMPTY has another number on macOS, on Linux and on Windows,
+   and B-9 of docs/v2-spec.md asks for one. POSIX gives rmdir the choice
+   between ENOTEMPTY and EEXIST here, and EEXIST is 17 on all three. */
+int anti_rt_directory_remove(const char *path);
+
 /* Call each with the name of every entry of the directory at path, as
    the file name above keeps it and in the order the system gives them,
    `.` and `..` included. A name is never repaired. each

@@ -1,0 +1,88 @@
+//! `make_dir` makes one directory and `remove_dir` removes an empty one. Each
+//! refusal has the same number on every target: 17 for a name that is taken and
+//! for a directory that holds something, 20 for a file in the place of a
+//! directory and 2 for a path that is not there. [LIB-8] [B-9]
+//!
+//! The test runs in the build directory of the suite and leaves nothing there
+//! when it passes.
+import anti.fs;
+import anti.io;
+import anti.lang;
+import anti.os;
+import anti.text;
+
+const DIR: str = "fs-test-\u{e9}.dir";
+const INNER: str = "fs-test-\u{e9}.dir/inner";
+const FILE: str = "fs-test-\u{e9}.dir/file.txt";
+
+/// Print `e`, which names the number and the path when the system gave it.
+fn say(what: str, e: *lang.Error)
+{
+	let system = e as? *os.SystemError;
+	io.println(f"{what}: {e.code} {e.message}, of the system {system != none}");
+}
+
+/// Print what `make_dir` gives for `path`.
+fn make(path: str)
+{
+	fs.make_dir(path) catch e {
+		say("make_dir", e);
+		return;
+	};
+	io.println(f"made {path}");
+}
+
+/// Print what `remove_dir` gives for `path`.
+fn remove(path: str)
+{
+	fs.remove_dir(path) catch e {
+		say("remove_dir", e);
+		return;
+	};
+	io.println(f"removed {path}");
+}
+
+/// Print the number of entries of the directory `path`.
+fn count(path: str) may fail
+{
+	let names = try fs.list(path);
+	io.println(f"{names.len} entries");
+	for n in names { delete(n); }
+	delete(names);
+}
+
+fn run() may fail
+{
+	/* The directory above is not made as well. */
+	make(INNER);
+	make(DIR);
+	try count(DIR);
+	make(DIR);
+	make(INNER);
+	try fs.write_file(FILE, b"held");
+	try count(DIR);
+	make(FILE);
+	/* The names that every system holds. */
+	make(".");
+	make("/");
+	remove(DIR);
+	remove(FILE);
+	remove(INNER);
+	remove(INNER);
+	try count(DIR);
+	try fs.remove(FILE);
+	/* The path is the bytes of the slice and not those after it. */
+	let longer = "fs-test-\u{e9}.dir-and-more";
+	remove(longer[0..DIR.len]);
+	let ended = try text.from_bytes(b"fs-test\0.dir");
+	fs.make_dir(ended) catch e { io.println(f"make_dir with a NUL: {e.code}"); };
+	fs.remove_dir(ended) catch e { io.println(f"remove_dir with a NUL: {e.code}"); };
+	make("");
+	remove("");
+}
+
+fn main() -> int
+{
+	run() catch fatal;
+	return 0;
+}

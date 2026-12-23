@@ -310,7 +310,7 @@ reads as well says so in its row.
 | `src/rt/fail.h` | The failure routines: the one form of every failure the runtime reports, and the failed assertions and checks of a program. |
 | `src/rt/fault.c` | The seam of fault injection, which the copies of `tools/faults.cmake` alone compile: the count of each kind of call and the error that `ANTI_FAULT` names. |
 | `src/rt/fault.h` | The seam through which a call of the system goes in the runtime, `anti` and antic, and the macros that compile to the call itself without `ANTI_FAULTS`. |
-| `src/rt/fs.c` | The C side of `anti.fs`: open, size, read whole, list, remove and rename. |
+| `src/rt/fs.c` | The C side of `anti.fs`: open, size, read whole, list, remove, rename, and make and remove a directory. |
 | `src/rt/grow.h` | The one growth rule of a block of the C library. |
 | `src/rt/handle.c` | The table of the handles of the library: open, read, take, the end of the program at a stale handle and the close at exit. |
 | `src/rt/handle.h` | The calls of `handle.c`, behind `Handle` and `HandleKind` of `anti.lang`. |

@@ -1,0 +1,33 @@
+//! `make_dir` and `remove_dir` when the system refuses the call or gives no
+//! memory for the path. Each step prints what it got. A run of the suite
+//! refuses no call, and a case of `faults_fs_directories.faults` refuses one, through the
+//! variable `ANTI_FAULT` of `src/rt/fault.h`. [LIB-8]
+//!
+//! The program runs in a directory of its own in a case, and leaves nothing in
+//! the build directory of the suite when it passes there.
+import anti.fs;
+import anti.io;
+
+const DIR: str = "faults-dir";
+
+/// Remove the directory and print what refused it.
+fn remove(what: str)
+{
+	fs.remove_dir(DIR) catch e {
+		io.println(f"{what}: failed {e.code} {e.message}");
+	};
+}
+
+fn main() -> int
+{
+	/* It is not there yet, so a program that ends here leaves nothing. */
+	remove("too early");
+	fs.make_dir(DIR) catch e {
+		io.println(f"make: failed {e.code} {e.message}");
+	};
+	remove("remove");
+	/* A case that refused the removal leaves the directory to this one. */
+	fs.remove_dir(DIR) catch ignored { };
+	io.println("done");
+	return 0;
+}

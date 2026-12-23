@@ -1,0 +1,5 @@
+exit 0
+too early: failed 2 faults-dir: No such file or directory
+make: failed 13 faults-dir: Permission denied
+remove: failed 2 faults-dir: No such file or directory
+done

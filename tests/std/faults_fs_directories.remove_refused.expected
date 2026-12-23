@@ -1,0 +1,4 @@
+exit 0
+too early: failed 2 faults-dir: No such file or directory
+remove: failed 13 faults-dir: Permission denied
+done

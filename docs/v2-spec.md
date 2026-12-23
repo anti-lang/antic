@@ -1627,7 +1627,7 @@ names its error in the table of `LIB-5`.
 | `anti.c` | the C types of `P-9` | |
 | `anti.io` | `print`, `println`, `eprint`, `eprintln`, `out`, `err`, `exit`, `read_line`, `read_all` | `read_line`, `read_all` |
 | `anti.text` | `Builder`, `format`, `copy`, `to_c`, `from_c`, `from_bytes`, `to_bytes`, `equal`, `find`, `split`, `trim`, `starts_with`, `ends_with`, `join`, `lower`, `upper`, `chars`, `parse_int`, `parse_float` | `from_bytes`, `parse_int`, `parse_float` |
-| `anti.fs` | `Mode`, `File`, `open`, `read_file`, `write_file`, `list`, `remove`, `rename` | `open`, `File.read`, `File.size`, `File.flush`, `read_file`, `write_file`, `list`, `remove`, `rename` |
+| `anti.fs` | `Mode`, `File`, `open`, `read_file`, `write_file`, `list`, `remove`, `rename`, `make_dir`, `remove_dir` | `open`, `File.read`, `File.size`, `File.flush`, `read_file`, `write_file`, `list`, `remove`, `rename`, `make_dir`, `remove_dir` |
 | `anti.os` | `args`, `env`, `program_dir`, `user_config_dir`, `user_data_dir`, `user_cache_dir`, `SystemError` | the three user directories |
 | `anti.time` | `Duration`, `now`, `wall`, `sleep` | |
 | `anti.math` | the functions and constants of `LIB-9` | |
@@ -1684,6 +1684,10 @@ memory.
   before it.
 - `read_file(path) -> []byte`, `write_file(path, data: []byte)`, `list(dir)
   -> []str` of heap names, `remove(path)` and `rename(from, to)`.
+- `make_dir(path)` makes one directory and not its parents, with the rights
+  the system gives by default. It fails with the code 17 where something of
+  that name is there. `remove_dir(path)` removes an empty directory alone.
+  One that holds an entry fails with the code 17, and a file with 20.
 - A failure is an `os.SystemError` whose message names the path.
 
 `LIB-9`. `anti.math` gives `sin`, `cos`, `tan`, `asin`, `acos`, `atan`,

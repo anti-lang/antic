@@ -1,5 +1,5 @@
 /* The C side of anti.fs: opening a file, its size, the listing of a
-   directory, removing and renaming. Reading, writing and closing are the
+   directory, removing, renaming and making a directory. Reading, writing and closing are the
    C streams themselves, which the module calls directly.
 
    DESIGN: every function reports a failure through errno and nothing
@@ -264,6 +264,34 @@ int32_t anti_rt_fs_remove(const unsigned char *path, int64_t len)
         return -1;
     }
     status = anti_rt_file_remove(name);
+    release(name);
+    return status;
+}
+
+/* Make the directory, or give -1 with errno set. */
+int32_t anti_rt_fs_make_dir(const unsigned char *path, int64_t len)
+{
+    char *name = path_of_module(path, len);
+    int status;
+
+    if (name == NULL) {
+        return -1;
+    }
+    status = anti_rt_directory_make(name);
+    release(name);
+    return status;
+}
+
+/* Remove the empty directory, or give -1 with errno set. */
+int32_t anti_rt_fs_remove_dir(const unsigned char *path, int64_t len)
+{
+    char *name = path_of_module(path, len);
+    int status;
+
+    if (name == NULL) {
+        return -1;
+    }
+    status = anti_rt_directory_remove(name);
     release(name);
     return status;
 }

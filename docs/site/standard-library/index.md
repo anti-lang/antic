@@ -145,6 +145,8 @@ Every function fails with an `os.SystemError` that names the path.
 | `open(path, mode) -> File may fail` | opens a file in `Mode.Read`, `Mode.Write` or `Mode.Append` |
 | `list(dir) -> []str may fail` | the names in a directory. The slice and each name are heap |
 | `remove(path) may fail`, `rename(from, to) may fail` | removes or moves a file |
+| `make_dir(path) may fail` | makes one directory, whose parent must be there |
+| `remove_dir(path) may fail` | removes an empty directory |
 
 A `File` has `read(buf) -> int`, `write(bytes)`, `flush()`, `size() -> int` and `close()`. The reads, `flush` and `size` may fail. A write that failed shows at `flush`.
 

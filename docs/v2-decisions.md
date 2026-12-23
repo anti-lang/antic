@@ -1254,3 +1254,7 @@ each, until Eddie reviews them.
 - `[provisional]` `TOOL-6`, `B-2`: the line `FAIL <module>.<test>` comes before
   every trap of a test and not before an assertion alone. Reason: a trap ends the
   runner, and the name says which test it ended.
+- `[provisional]` `LIB-8`: `remove_dir` of a directory that holds an entry fails with
+  the code 17, whose text is "File exists". Reason: the number of `ENOTEMPTY` is 66 on
+  macOS, 39 on Linux and 41 on Windows, and `B-9` asks for one. POSIX lets `rmdir`
+  give `EEXIST` in its place, which is 17 on all three.

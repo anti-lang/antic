@@ -3,7 +3,8 @@
 //! `open` gives a `File`, a handle that is a `lang.Sink` as well, so an
 //! `f"..."` goes into it as it goes into a `text.Builder`. `read_file` and
 //! `write_file` take a whole file in one call. `list` gives the names of a
-//! directory, and `remove` and `rename` change what a directory holds.
+//! directory, and `remove`, `rename`, `make_dir` and `remove_dir` change what
+//! a directory holds.
 //!
 //! A failure is an `os.SystemError` with the number of the system, whose
 //! message names the path. A path goes to the system as the program wrote it,
@@ -19,6 +20,8 @@ extern fn anti_rt_fs_open(path: ?*byte, len: int, mode: c.int) -> ?*byte;
 extern fn anti_rt_fs_size(file: ?*byte) -> int;
 extern fn anti_rt_fs_list(path: ?*byte, len: int, count: ?*int) -> ?*str;
 extern fn anti_rt_fs_remove(path: ?*byte, len: int) -> c.int;
+extern fn anti_rt_fs_make_dir(path: ?*byte, len: int) -> c.int;
+extern fn anti_rt_fs_remove_dir(path: ?*byte, len: int) -> c.int;
 extern fn anti_rt_fs_rename(from: ?*byte, from_len: int, to: ?*byte,
 	to_len: int) -> c.int;
 extern fn fread(into: ?*byte, size: c.size_t, count: c.size_t,
@@ -215,6 +218,29 @@ pub fn list(dir: str) -> []str may fail
 pub fn remove(path: str) may fail
 {
 	if anti_rt_fs_remove(path.ptr, path.len) != 0 {
+		fail os.SystemError.from_errno(path);
+	}
+}
+
+/// Make the directory `path`.
+///
+/// It makes that one directory, so its parent must be there. Its rights are
+/// those that the system gives a new directory by default. It fails with the
+/// code 17 when something of that name is there already, which may be a file.
+pub fn make_dir(path: str) may fail
+{
+	if anti_rt_fs_make_dir(path.ptr, path.len) != 0 {
+		fail os.SystemError.from_errno(path);
+	}
+}
+
+/// Remove the empty directory `path`.
+///
+/// It fails with the code 17 when the directory holds an entry, and with the
+/// code 20 when `path` names a file.
+pub fn remove_dir(path: str) may fail
+{
+	if anti_rt_fs_remove_dir(path.ptr, path.len) != 0 {
 		fail os.SystemError.from_errno(path);
 	}
 }
