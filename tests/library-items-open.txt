@@ -32,10 +32,6 @@ lang.missing
 lang.room_for
 lang.seeded
 
-# Stays: `LIB-13` writes it as a function of `Arena`, and `G-11` refuses a
-# function of a class with a type parameter.
-mem.slice
-
 # Stays: `J-6` declares the function so, and the type of a program gives its
 # body.
 json.Custom.read_json may fail

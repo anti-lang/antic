@@ -180,6 +180,20 @@ yes, read the value first, then run defer.
 2. This replaces the sentence "`return p` of a local struct reads the slot of
    `p` after the exit actions of its block run" in `docs/decisions.md`.
 
+## Answers of 2026-12-23, third set
+
+The question was how a slice is copied into a `mem.Arena`. `LIB-13` wrote it
+as `arena.slice(xs)`, a function of a class with a type parameter of its own,
+which `G-11` refuses. The recommendation was `mem.slice(&arena, xs)`, as the
+library has it. Eddie said:
+
+```text
+okay let's merge and push
+```
+
+1. `slice` is a function of the module `anti.mem`, and `LIB-13` says so.
+   `G-11` stays as it is.
+
 ## Provisional
 
 Decisions a step of v2 took where `docs/v2-spec.md` is silent, one line
@@ -864,9 +878,6 @@ each, until Eddie reviews them.
   stands in memory: a variable, a field, what a pointer leads to and an element at a
   constant index. The array a call gives is no constant there. Reason: the call would never
   run.
-- `[provisional]` `LIB-13`, `G-11`: `slice` is a function of the module, called as
-  `mem.slice(&texts, xs)`. Reason: `LIB-13` writes it as a function of `Arena` with a
-  type parameter, and `G-11` refuses such a function of a class.
 - `[provisional]` `LIB-13`: a text that `Arena.copy` gives carries a NUL after it, and a
   block of an `Arena` holds 4096 bytes or one larger request. Reason: `T-4` gives the
   texts of the readers of the library a NUL, and an `Arena` of a few texts stays small.

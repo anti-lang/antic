@@ -2,7 +2,7 @@
 //! in its blocks, past the memory they were made from. They hold across many
 //! blocks, a request larger than a block among them, and each element stands at
 //! its alignment. The teardown frees every block, which the run with the memory
-//! checks sees.
+//! checks sees. [LIB-13]
 import anti.io;
 import anti.mem;
 import anti.text;

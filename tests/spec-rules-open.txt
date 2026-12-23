@@ -35,6 +35,5 @@
 # Standard library
 
 # Core modules
-LIB-13
 
 # Tooling

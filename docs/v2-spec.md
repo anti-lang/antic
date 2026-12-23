@@ -1636,7 +1636,7 @@ names its error in the table of `LIB-5`.
 | `anti.thread` | `parallel`, `start`, `Job<R>`, `Atomic<T>`, `Locked<T>`, `Channel<T>` | |
 | `anti.json` | `write`, `read`, `Writer`, `Reader`, `Custom`, `ReadError` | `read`, the reads of `Reader` |
 | `anti.regex` | `compile`, `BadPattern` | `compile` |
-| `anti.mem` | `Arena` | |
+| `anti.mem` | `Arena`, `slice` | |
 | `anti.args` | `Parser`, `UNKNOWN_OPTION`, `MISSING_VALUE`, `FLAG_WITH_VALUE` | `Parser.parse` |
 | `anti.graphics` | the items of `LIB-16` to `LIB-26` | `open`, `Window.start`, `Texture.load`, `Font.load` |
 | `anti.audio` | the items of `LIB-27` to `LIB-31` | `load`, `music` |
@@ -1712,9 +1712,10 @@ u64) -> u64` without bias, `between(low: int, high: int) -> int` with both
 bounds included, `boolean()`, `fraction() -> f64` in 0 up to 1, and
 `reseed(seed)`. One seed gives one sequence on every target.
 
-`LIB-13`. `anti.mem`: `Arena` is a class with `copy(s: str) -> str` and
-`slice<T>(xs: []T) -> []T`, which copy into its blocks. Its teardown
-frees every block.
+`LIB-13`. `anti.mem`: `Arena` is a class with `copy(s: str) -> str`, and
+`mem.slice(&arena, xs)` is a function of the module that takes a `[]T` and
+gives one. Both copy into the blocks of the `Arena`. Its teardown frees every
+block.
 
 `LIB-14`. `anti.collection`:
 
