@@ -14,7 +14,7 @@
 #
 # With the check the program prints the file, the line, the operation and
 # the values, then aborts. Release mode drops the check and dev mode keeps
-# it. [B-3]
+# it. [B-1] [B-3]
 
 cmake_minimum_required(VERSION 3.21)
 

@@ -2,6 +2,7 @@
    while a loop walks it. */
 
 #include "fail.h"
+#include "std.h"
 
 /* DESIGN: the compiler builds the text that names the file, the line and
    the operation, and it lives in the read-only data of the module. The
@@ -35,6 +36,22 @@ _Noreturn void anti_rt_check_failed(const unsigned char *text,
         anti_rt_fail_abort("%.*s: count %lld, width %lld", n, at,
                            (long long)a, (long long)b);
     }
+}
+
+/* DESIGN: the value of a float check is a float, which no word of
+   anti_rt_check_failed holds, so the check has a routine of its own. It
+   prints the digits an `f"..."` gives the value. The shortest digits take
+   at most 32 bytes, by anti_rt_float_text of std.h. */
+_Noreturn void anti_rt_float_check_failed(const unsigned char *text,
+                                          int64_t length, double value,
+                                          int32_t single)
+{
+    unsigned char digits[32];
+    int64_t count = anti_rt_float_text(digits, value, -1, 0, single);
+
+    anti_rt_fail_abort("%.*s: value %.*s", anti_rt_print_width(length),
+                       (const char *)text, anti_rt_print_width(count),
+                       (const char *)digits);
 }
 
 /* DESIGN: a collection records the place of each change with `here`, and

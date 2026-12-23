@@ -645,6 +645,7 @@ Each runner runs as `cmake -P`, and its header names the values it takes.
 | `tests/runners/run_files_oom.cmake` | Runs the file helpers out of memory and expects status 70. |
 | `tests/runners/run_find_order.cmake` | Refuses a variable read above the `find_program` that sets it. |
 | `tests/runners/run_first_build.cmake` | Checks that the configure step of a fresh checkout installs the sysroot of every target and the raylib source. |
+| `tests/runners/run_float_to_integer.cmake` | Converts floats at the limits of each integer type in a dev build and in a release build. |
 | `tests/runners/run_float_digits.cmake` | Checks that three runtime members name no printf or scanf function. |
 | `tests/runners/run_fmt_canonical.cmake` | Runs `anti fmt --check` over the sources of the tree. |
 | `tests/runners/run_fmt_canonical_self.cmake` | Tests that `run_fmt_canonical.cmake` fails when `anti fmt --check` ends by a signal. |

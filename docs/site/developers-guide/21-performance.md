@@ -23,7 +23,7 @@ A row gives the counts of a release build unless it names dev mode. "0" in a col
 | [Variables and constants]({{% relref "03-values#variables-and-constants" %}}) | a local: one stack slot in dev, a register in release. A scalar constant: 0 | 0 | 0 | 0 | none | none |
 | [Operators]({{% relref "03-values#operators" %}}) | 0 | 0 | 0, apart from `==` and `<` on a `str` | 0 | none | none |
 | [Integers]({{% relref "03-values#integers" %}}) | 1 to 8 | 0 | `anti_rt_check_failed`, on a failed check alone | 0 | dev: overflow of signed `+ - *`, of the least value divided by -1 and of unary `-` of it, a zero divisor, a shift count, a narrowing `as` and `as` to `char`. Release: none | none |
-| [Floats]({{% relref "03-values#floats" %}}) | `f32` 4, `f64` 8 | 0 | 0 | 0 | none | none |
+| [Floats]({{% relref "03-values#floats" %}}) | `f32` 4, `f64` 8 | 0 | `anti_rt_float_check_failed`, on a failed check alone | 0 | dev: the range of a float converted to an integer. Release: none | none |
 | [Text and bytes]({{% relref "03-values#text-and-bytes" %}}) | a `str` 16, a `char` 4 | `text.format` of an `f"..."`: one block of at least 32 bytes | `anti_rt_same_bytes` per `==`, one call per part of an `f"..."` | 0 | dev: the bounds of `s[i]` | none |
 | [Pattern literals]({{% relref "03-values#pattern-literals" %}}) | `Regex` 8, `Match` 96, `?Match` 104. A program with a pattern links PCRE2 | per literal three blocks at start, kept to the end. Per search two blocks that the search frees. `patch` with a byte sequence: none | one per search, test, step of `find_all` and `split`, and per `patch` | 0 | none in either mode | none |
 | [Tuples]({{% relref "03-values#tuples" %}}) | the C struct of the elements, padding included | 0 | 0 | 0 | none | none |
@@ -173,6 +173,7 @@ Outside dev mode a program holds no check of that mode and no assertion. No opti
 | A zero divisor of `/` and `%` | [Integers]({{% relref "03-values#integers" %}}) | dropped | the division gives 0 |
 | The count of `<<` and `>>` below zero or at the width | [Integers]({{% relref "03-values#integers" %}}) | dropped | the count is taken modulo the width |
 | The range of a narrowing `as` | [Integers]({{% relref "03-values#integers" %}}) | dropped | the value is truncated |
+| The range of a float converted to an integer | [Floats]({{% relref "03-values#floats" %}}) | dropped | the nearest value of the type, and 0 for a NaN |
 | `as` to `char` of a value outside the Unicode scalar values | [Integers]({{% relref "03-values#integers" %}}) | dropped | the `char` holds the value unchecked |
 | A number converted to an enum | [Enums]({{% relref "08-structs-enums#enums" %}}) | dropped | a value outside the declared ones is undefined behaviour |
 | A value written to a bitfield that does not fit its width | [Unions and bitfields]({{% relref "08-structs-enums#unions-and-bitfields" %}}) | dropped | the value is truncated to the width |

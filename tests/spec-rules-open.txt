@@ -95,7 +95,6 @@ J-6
 J-7
 
 # Dev mode, release mode and memory checks
-B-1
 B-2
 B-4
 

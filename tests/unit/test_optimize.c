@@ -537,7 +537,7 @@ void test_optimize(void)
               "    %0 = addov nsw i64 3, 3\n"
               "    branchov %0, b1, b2\n"
               "b1:\n"
-              "    %1 = addr @main.10\n"
+              "    %1 = addr @main.11\n"
               "    call void @anti_rt_check_failed(%1, 21, 1, 3, 3)\n"
               "    unreachable\n"
               "b2:\n"
@@ -549,13 +549,14 @@ void test_optimize(void)
               "}\n");
 
     /* Undefined cases stay for the target to execute. The check of a
-       division by a zero that is known, and of the least value by -1,
-       ends the program before it. */
+       division by a zero that is known, of the least value by -1 and of
+       a float that is known and out of range ends the program before it. */
     optimizes("fn u1() -> int { let z = 0; return 1 / z; }\n"
               "fn u2() -> int { let n = 64; return 1 << n; }\n"
               "fn u3() -> i8 { let m: i8 = -128; return m / -1; }\n"
               "fn u4() -> i32 { let x = 30000000000.0; return x as i32; }\n",
               "extern fn anti_rt_check_failed(ptr, i64, i32, i64, i64) -> never\n"
+              "extern fn anti_rt_float_check_failed(ptr, i64, f64, i32) -> never\n"
               "fn main.u1() -> i64 {\n"
               "b0:\n"
               "    %0 = addr @main.0\n"
@@ -583,8 +584,9 @@ void test_optimize(void)
               "}\n"
               "fn main.u4() -> i32 {\n"
               "b0:\n"
-              "    %0 = ftosi i32 30000000000\n"
-              "    ret i32 %0\n"
+              "    %0 = addr @main.5\n"
+              "    call void @anti_rt_float_check_failed(%0, 34, 30000000000, 0)\n"
+              "    unreachable\n"
               "}\n");
 
     /* Identities, strength reduction and constants on the right. */

@@ -984,14 +984,14 @@ For a C++ programmer:
 
 `f32` and `f64` are the two float types. A float literal without a context is an `f64`.
 
-The operators are `+ - * /`, unary `-` and the six comparisons. `%` takes no float. Arithmetic follows IEEE 754 on every target: a division by zero gives an infinity, `0.0 / 0.0` gives a NaN, and nothing is checked in any build. A comparison with a NaN is false, except `!=`, which is true.
+The operators are `+ - * /`, unary `-` and the six comparisons. `%` takes no float. Arithmetic follows IEEE 754 on every target: a division by zero gives an infinity, `0.0 / 0.0` gives a NaN, and no build checks an operator. A comparison with a NaN is false, except `!=`, which is true.
 
 `as` converts in four directions.
 
 | Conversion | Result |
 |---|---|
 | integer to float | the nearest float, ties to even |
-| float to integer | the value truncated toward zero. Out of range it saturates at the least or the greatest value of the type, and a NaN gives 0 |
+| float to integer | the value truncated toward zero. Where the type cannot hold it, a dev build stops, and a release build gives the least or the greatest value of the type, and 0 for a NaN |
 | `f32` to `f64` | exact |
 | `f64` to `f32` | the nearest `f32` |
 
@@ -1078,7 +1078,7 @@ let f: f32 = 1.0e40;
 
 ### How antic builds it
 
-A float lives in a floating-point register of the processor: an `xmm` register on x86_64, and a `d` or `s` register on arm64. Each operation is one instruction on it. No mode checks a float, so an operation compiles to the same instruction in both modes. A dev build keeps the locals in memory around it.
+A float lives in a floating-point register of the processor: an `xmm` register on x86_64, and a `d` or `s` register on arm64. Each operation is one instruction on it. No mode checks an operator, so it compiles to the same instruction in both modes. A dev build keeps the locals in memory around it, and it checks the range of a float before it becomes an integer.
 
 A float operation is one LLVM instruction: `fadd`, `fsub`, `fmul`, `fdiv` or `fcmp`. The text carries no fast-math flag, so LLVM reorders nothing and fuses no multiply with an add.
 
@@ -1101,6 +1101,8 @@ b0:
 
 `scale` is exported, so C reads the bits of its result. The `fcmp uno` and the `select` give a NaN the canonical bits there, `+qnan` in the text of `opt`, so C sees one NaN on every target. A float that stays in the registers of the program takes no select.
 
+A dev build compares the value with the limits of the type first, widened to an `f64`, and calls `anti_rt_float_check_failed` where it lies outside. The upper limit is a power of two, since no `f64` holds the greatest `i64` or `u64`.
+
 A conversion to an integer is one instruction on arm64, `fcvtzs`, which saturates by itself. On x86_64 `to_int` is seven instructions: `vcvttsd2si` and two compares with conditional moves for the upper bound and the NaN.
 
 Where it lives: `src/antic/llvm_emit_function.c` writes the float instructions. `lower_cast` of `src/antic/lower_expr.c` lowers `as`. `anti_rt_builder_float` of `src/rt/text.c` writes the digits.
@@ -1111,9 +1113,9 @@ Where it lives: `src/antic/llvm_emit_function.c` writes the float instructions. 
 |---|---|---|
 | Bytes per value | `f32` 4, `f64` 8 | the same |
 | `+ - * /` and a comparison | one instruction | one instruction |
-| Checks | none | none |
+| Checks | the range of a float converted to an integer | none |
 | `as` between `f32` and `f64`, integer to float | one instruction, apart from `u64` to float on x86_64: 5 | the same |
-| float to integer | arm64: 1 instruction. x86_64: 7 to a signed type, 15 to `u64` | the same |
+| float to integer | two compares and a branch, then the release code | arm64: 1 instruction. x86_64: 7 to a signed type, 15 to `u64` |
 | Heap allocations | 0 | 0 |
 
 A dev build and a release build compute the same float results, since neither adds a check or a fast-math flag.
@@ -1126,7 +1128,7 @@ For a Java programmer:
 
 - There is no `float`. The type of 64 bits is `f64` and the one of 32 bits `f32`.
 - `1` is no float. `let x: f32 = 1;` is an error, and the literal is `1.0`.
-- A float converted to an integer saturates, as in Java, and a NaN gives 0, as in Java.
+- A float converted to an integer saturates in a release build and a NaN gives 0, as in Java. A dev build stops at both.
 
 For a C programmer:
 

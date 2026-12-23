@@ -372,6 +372,11 @@ void lower_alloc_count_check(struct lowerer *l, const struct expr *e,
                              struct ir_operand count);
 void lower_check_table(struct lowerer *l, struct ir_operand table,
                        const struct type *t);
+/* The check of a dev build that the float v of type from converts to a value
+   of the integer type to, for `v as to`. */
+void lower_float_check(struct lowerer *l, const struct expr *e,
+                       const struct type *from, const struct type *to,
+                       struct ir_operand v);
 /* The check of a dev build that the integer, char or enum v of type from
    is a value of type to, for `v as to`. */
 void lower_narrow_check(struct lowerer *l, const struct expr *e,

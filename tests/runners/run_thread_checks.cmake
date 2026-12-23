@@ -4,8 +4,8 @@
 # chunk of no element, a lock that its thread holds and a `send` on a closed
 # channel, and reports two locks taken in opposite orders and a job that
 # nothing joined. A release build takes a size below 1 as 1 and records no
-# lock. A stale job ends the program in both. Run with cmake -P and these
-# values:
+# lock. A stale job ends the program in both. [B-1] Run with cmake -P and
+# these values:
 #   ANTIC     the antic executable
 #   RUNTIME   the runtime archive
 #   ROOT      the directory tests

@@ -1,0 +1,76 @@
+//! `as` from the float type, to the integer type and of the number that the
+//! three arguments name. The program prints the integer. A dev build stops at a
+//! number the type cannot hold, and a release build gives the nearest limit, or
+//! 0 for a NaN.
+
+import anti.c;
+import anti.io;
+
+extern fn atof(text: ?*byte) -> f64;
+
+fn say(n: int)
+{
+	io.println(f"{n}");
+}
+
+fn say_unsigned(n: u64)
+{
+	io.println(f"{n}");
+}
+
+fn from_f64(to: str, x: f64) -> int
+{
+	if to == "i8" {
+		say(x as i8 as int);
+	} else if to == "i16" {
+		say(x as i16 as int);
+	} else if to == "i32" {
+		say(x as i32 as int);
+	} else if to == "i64" {
+		say(x as i64);
+	} else if to == "c.long" {
+		say(x as c.long as int);
+	} else if to == "c.wchar" {
+		say(x as c.wchar as int);
+	} else if to == "u8" {
+		say_unsigned(x as u8 as u64);
+	} else if to == "u16" {
+		say_unsigned(x as u16 as u64);
+	} else if to == "u32" {
+		say_unsigned(x as u32 as u64);
+	} else if to == "u64" {
+		say_unsigned(x as u64);
+	} else if to == "c.ulong" {
+		say_unsigned(x as c.ulong as u64);
+	} else {
+		return 2;
+	}
+	return 0;
+}
+
+fn from_f32(to: str, x: f32) -> int
+{
+	if to == "i8" {
+		say(x as i8 as int);
+	} else if to == "i32" {
+		say(x as i32 as int);
+	} else if to == "i64" {
+		say(x as i64);
+	} else if to == "u8" {
+		say_unsigned(x as u8 as u64);
+	} else if to == "u64" {
+		say_unsigned(x as u64);
+	} else {
+		return 2;
+	}
+	return 0;
+}
+
+fn main(args: []str) -> int
+{
+	let x = atof(args[3].ptr);
+	if args[1] == "f32" {
+		return from_f32(args[2], x as f32);
+	}
+	return from_f64(args[2], x);
+}

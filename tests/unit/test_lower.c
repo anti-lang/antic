@@ -412,6 +412,36 @@ static void records_check_kinds(void)
                    ANTI_CHECK_SHIFT);
 }
 
+/* A float converted to an integer type is held between two limits, by B-1 of
+   docs/v2-spec.md. The upper limit is the power of two, since no f64 holds
+   the greatest value of 64 bits. */
+static void checks_float_conversions(void)
+{
+    static const char source[] =
+        "import anti.c;\n"
+        "fn bytes(x: f32) -> u8 { return x as u8; }\n"
+        "fn small(x: f64) -> i32 { return x as i32; }\n"
+        "fn wide(x: f64) -> int { return x as int; }\n"
+        "fn sized(x: f64) -> c.long { return x as c.long; }\n"
+        "fn both(x: f32) -> f64 { return x as f64; }\n";
+
+    CHECK(body_holds(source, "main.bytes", "fext f64 %0"));
+    CHECK(body_holds(source, "main.bytes", "fgt i8 %1, -1"));
+    CHECK(body_holds(source, "main.bytes", "flt i8 %1, 256"));
+    CHECK(body_holds(source, "main.small", "fgt i8 %0, -2147483649"));
+    CHECK(body_holds(source, "main.small", "flt i8 %0, 2147483648"));
+    CHECK(body_holds(source, "main.wide",
+                     "fge i8 %0, -9.2233720368547758e+18"));
+    CHECK(body_holds(source, "main.wide",
+                     "flt i8 %0, 9.2233720368547758e+18"));
+    CHECK(body_holds(source, "main.sized", "ftosi clong %0"));
+    CHECK(body_holds(source, "main.sized",
+                     "flt i8 %0, 9.2233720368547758e+18"));
+    CHECK(body_count(source, "main.bytes",
+                     "call void @anti_rt_float_check_failed") == 1);
+    CHECK(body_count(source, "main.both", "branch") == 0);
+}
+
 /* The entries of the table that Square has for Named: its teardown, its
    type id and the function of the interface, by `C-15` of
    docs/v2-spec.md. */
@@ -1761,15 +1791,25 @@ void test_lower(void)
     lowers("fn conv(a: u16, f: f64) -> f32 {\n"
            "    return (a as f64 * f) as f32 + (f as i32) as f32;\n"
            "}\n",
+           "extern fn anti_rt_float_check_failed(ptr, i64, f64, i32) -> never\n"
            "fn main.conv(%0: i16 zeroext, %1: f64) -> f32 {\n"
            "b0:\n"
            "    %2 = uitof f64 %0\n"
            "    %3 = fmul f64 %2, %1\n"
            "    %4 = ftrunc f32 %3\n"
-           "    %5 = ftosi i32 %1\n"
-           "    %6 = sitof f32 %5\n"
-           "    %7 = fadd f32 %4, %6\n"
-           "    ret f32 %7\n"
+           "    %5 = fgt i8 %1, -2147483649\n"
+           "    %6 = flt i8 %1, 2147483648\n"
+           "    %7 = and i8 %5, %6\n"
+           "    branch %7, b2, b1\n"
+           "b1:\n"
+           "    %8 = addr @main.0\n"
+           "    call void @anti_rt_float_check_failed(%8, 34, %1, 0)\n"
+           "    unreachable\n"
+           "b2:\n"
+           "    %9 = ftosi i32 %1\n"
+           "    %10 = sitof f32 %9\n"
+           "    %11 = fadd f32 %4, %10\n"
+           "    ret f32 %11\n"
            "}\n");
 
     /* A string literal is a global with a NUL after its bytes, and a str
@@ -2429,6 +2469,7 @@ void test_lower(void)
     records_type_ids();
     records_root_entries();
     records_check_kinds();
+    checks_float_conversions();
     allocates_many();
     marks_table_accesses();
     fills_param_facts();

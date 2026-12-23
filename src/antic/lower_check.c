@@ -3,6 +3,7 @@
    bounds of a slice against its length, the check of a table, the
    checks of a conversion by `as` and those of `anti.thread`. */
 
+#include <math.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -504,6 +505,92 @@ void lower_narrow_check(struct lowerer *l, const struct expr *e,
     }
 done:
     text_free(&operation);
+}
+
+/* The comparison op of the f64 a with the number b. */
+static struct ir_operand float_test(struct lowerer *l, enum ir_op op,
+                                    struct ir_operand a, double b)
+{
+    return lower_temp(l, ir_binary(l->f, l->b, op, IR_I8, a,
+                                   ir_float_op(IR_F64, b)));
+}
+
+/* DESIGN: a float converted to an integer type is held between two
+   limits, by `B-1` of docs/v2-spec.md. The value is widened to an f64,
+   which is exact for an f32 and holds every limit below. The conversion
+   truncates, so a value is held when it lies below 2^n, or 2^(n-1) of a
+   signed type, and above the least value less one. The greatest value of a
+   type of 64 bits is no f64, which is why the upper limit is the power of
+   two. The least value of i64 less one is no f64 either, and no f64 lies
+   between the two, so that type takes the least value itself. A NaN fails
+   each comparison.
+
+   A target-sized type has no limits in the IR. The value is converted and
+   back, and the two differ by less than one for a value the type holds.
+   The conversion saturates, and gives 0 for NaN, so any other value
+   differs by one or more or is no number. The greatest value of 64 bits
+   rounds up on its way back, so the power of two of 64 bits stands as an
+   upper limit beside it. */
+void lower_float_check(struct lowerer *l, const struct expr *e,
+                       const struct type *from, const struct type *to,
+                       struct ir_operand v)
+{
+    bool is_signed = types_is_signed(to);
+    bool single = from->kind == TYPE_F32;
+    struct ir_operand wide = v;
+    struct ir_operand low;
+    struct ir_operand high;
+    struct ir_operand ok;
+    struct ir_operand args[4];
+    struct ir_block *fail;
+    struct ir_block *rest;
+    const struct ir_global *text;
+    struct text operation = {0};
+
+    if (single) {
+        wide = lower_temp(l, ir_unary(l->f, l->b, IR_FEXT, IR_F64, v));
+    }
+    if (types_is_target_sized(to)) {
+        struct ir_operand back = lower_temp(
+            l, ir_unary(l->f, l->b, is_signed ? IR_FTOSI : IR_FTOUI,
+                        lower_ir_type_of(to), wide));
+        struct ir_operand off;
+
+        back = lower_temp(l, ir_unary(l->f, l->b,
+                                      is_signed ? IR_SITOF : IR_UITOF,
+                                      IR_F64, back));
+        off = lower_temp(l, ir_binary(l->f, l->b, IR_FSUB, IR_F64, wide,
+                                      back));
+        low = float_test(l, IR_FGT, off, -1.0);
+        high = float_test(l, IR_FLT, off, 1.0);
+        low = lower_temp(l, ir_binary(l->f, l->b, IR_AND, IR_I8, low, high));
+        high = float_test(l, IR_FLT, wide, ldexp(1.0, is_signed ? 63 : 64));
+    } else {
+        int bits = types_bits(to);
+        double least = is_signed ? -ldexp(1.0, bits - 1) : 0.0;
+
+        low = bits == 64 && is_signed
+                  ? float_test(l, IR_FGE, wide, least)
+                  : float_test(l, IR_FGT, wide, least - 1.0);
+        high = float_test(l, IR_FLT, wide,
+                          ldexp(1.0, is_signed ? bits - 1 : bits));
+    }
+    ok = lower_temp(l, ir_binary(l->f, l->b, IR_AND, IR_I8, low, high));
+    text_append(&operation, "value out of range for ");
+    types_name(&operation, to);
+    text = check_text(l, e->pos.line, text_cstr(&operation));
+    text_free(&operation);
+    fail = lower_new_block(l);
+    rest = lower_new_block(l);
+    fail->fail = IR_FAIL_CHECK;
+    ir_branch(l->f, l->b, ok, rest, fail);
+    l->b = fail;
+    args[0] = lower_temp(l, ir_addr(l->f, l->b, ir_global_op(text)));
+    args[1] = ir_int_op(IR_I64, text->size - 1);
+    args[2] = wide;
+    args[3] = ir_int_op(IR_I32, single ? 1 : 0);
+    lower_rt_call(l, RT_FN_FLOAT_CHECK_FAILED, args);
+    l->b = rest;
 }
 
 /* The size of the chunks of the call e of `thread.parallel`, which is v. */

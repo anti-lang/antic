@@ -35,6 +35,10 @@ anti_check`. `src/antic/lower_lowerer.h` mirrors it as `enum check_kind`, and th
 `records_check_kinds` pins the numbers of the two together by reading the call
 that lowering writes.
 
+A failed float check calls `anti_rt_float_check_failed(text, length, value,
+single)` of the same file, since no word of the other holds a float. It prints
+the digits that an `f"..."` gives the value, as an `f32` when `single` is 1.
+
 ## The checks
 
 Bounds. One unsigned comparison of the index against the count of elements. A
@@ -67,6 +71,16 @@ comparison against zero. A signed source and an unsigned target need it at
 every width. An unsigned source and a signed target need it only where the
 target is no wider. A target-sized type needs no case of its own, because the
 round trip passes wherever the conversion turns into a copy.
+
+Float to integer. `lower_float_check` in `src/antic/lower_check.c`, by `B-1` of
+`docs/v2-spec.md`. The value is widened to an `f64` and compared with two limits:
+above the least value less one, and below the power of two after the greatest.
+The conversion truncates, so `-0.5 as u8` is 0 and passes. No `f64` lies between
+the least `i64` and that value less one, so that type compares with its least
+value. A NaN fails each comparison. The test holds `c.long`, `c.ulong` and
+`c.wchar` by a conversion there and back, which differs from the value by less
+than one where the type holds it. Their limits differ between the targets. The
+runner `run_float_to_integer.cmake` holds both ends of every type.
 
 Bitfields. `lower_bitfield_check` in `src/antic/lower_check.c`, by R048 of "Rules of
 2026-10-13". The type of a bitfield is an integer of a fixed width, so the two ends

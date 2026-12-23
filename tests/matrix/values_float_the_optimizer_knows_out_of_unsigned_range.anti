@@ -1,6 +1,7 @@
-//! A float that the optimizer knows and the checker does not, converted to an
-//! unsigned type that cannot hold it. The result is the nearest value of the
-//! type, as it is for a float read at run time.
+//! The defined result of release mode for a float that the optimizer knows and
+//! the checker does not, converted to an unsigned type that cannot hold it. The
+//! result is the nearest value of the type, as it is for a float read at run
+//! time. A dev build stops at each. [B-3]
 
 import anti.c;
 

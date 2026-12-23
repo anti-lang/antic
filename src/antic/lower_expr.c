@@ -953,6 +953,9 @@ static struct ir_operand lower_cast(struct lowerer *l, const struct expr *e)
     if (converts_as_integer(from) && converts_as_integer(to)) {
         lower_narrow_check(l, e, from, to, v);
     }
+    if (types_is_float(from) && types_is_integer(to)) {
+        lower_float_check(l, e, from, to, v);
+    }
     if (types_is_float(from) && types_is_float(to)) {
         if (source == target) {
             return v;

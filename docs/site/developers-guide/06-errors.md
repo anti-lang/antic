@@ -918,7 +918,7 @@ A dev build also inserts checks around operations that can go wrong. Each prints
 |---|---|---|
 | Bounds | an index is not below the length of an array, a slice or a `str`, or a part `xs[lo..hi]` reaches past its length | 12 |
 | Overflow | a signed `+`, `-` or `*` leaves the range of its type, the least value is divided by -1 or its remainder by -1 taken, or unary `-` negates it | 3 |
-| Narrowing | a conversion with `as` loses the value | 3 |
+| Narrowing | a conversion with `as` loses the value, or the integer type cannot hold the float | 3 |
 | A `char` | a conversion to `char` gives a surrogate or a value past `0x10FFFF` | 3 |
 | Division | the divisor of `/` or `%` is zero | 3 |
 | Shift | a shift count is below zero or not below the width of the type | 3 |

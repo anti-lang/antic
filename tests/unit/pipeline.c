@@ -270,14 +270,16 @@ struct interface *compilation_read(struct compilation *c,
 }
 
 /* Whether the call in calls the runtime with the text of a failed check,
-   anti_rt_check_failed. */
+   anti_rt_check_failed or anti_rt_float_check_failed. */
 static bool calls_check_failed(const struct ir_module *m,
                                const struct ir_inst *in)
 {
     return in->op == IR_CALL && in->a.kind == IR_FUNC &&
            in->a.as.index < m->function_count &&
-           strcmp(m->functions[in->a.as.index]->name,
-                  rt_name(RT_FN_CHECK_FAILED)) == 0 &&
+           (strcmp(m->functions[in->a.as.index]->name,
+                   rt_name(RT_FN_CHECK_FAILED)) == 0 ||
+            strcmp(m->functions[in->a.as.index]->name,
+                   rt_name(RT_FN_FLOAT_CHECK_FAILED)) == 0) &&
            in->arg_count > 0 && in->args[0].kind == IR_TEMP;
 }
 

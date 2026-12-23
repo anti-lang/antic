@@ -544,6 +544,7 @@ test check_(collection|list|map|set|walk) checks std-collection
 test check_cpu rt-start checks
 test check_(slice|bounds) checks values
 test check_ checks
+test float_to_integer checks conversions
 test memory_ rt-memory checks
 test (silent|warning)_ checks
 

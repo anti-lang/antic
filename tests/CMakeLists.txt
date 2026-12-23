@@ -1720,8 +1720,21 @@ antic_check_test(narrow_surrogate "out of range"
     "narrow_surrogate\\.anti:[0-9]+: value out of range for char: value 55296"
     ON)
 antic_check_test(narrow_float "out of range"
-    "narrow_float\\.anti:[0-9]+: value out of range for i32"
+    "narrow_float\\.anti:[0-9]+: value out of range for i32: value 3000000000\n"
     ON)
+antic_dev_imports(float_modules
+    "${CMAKE_CURRENT_SOURCE_DIR}/traps/float_to_integer.anti")
+antic_dev_inputs(float_objects float_fixtures ${float_modules})
+list(JOIN float_objects "," float_objects)
+add_test(NAME float_to_integer
+    COMMAND "${CMAKE_COMMAND}"
+        ${ANTIC_AND_RUNTIME}
+        "-DSOURCE=${CMAKE_CURRENT_SOURCE_DIR}/traps/float_to_integer.anti"
+        "-DOBJECTS=${float_objects}"
+        "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/float_to_integer"
+        -P "${ANTIC_RUNNERS}/run_float_to_integer.cmake")
+set_property(TEST float_to_integer PROPERTY FIXTURES_REQUIRED
+    ${float_fixtures})
 antic_check_test(narrow_enum "not declared by"
     "narrow_enum\\.anti:[0-9]+: value not declared by Kind: value 7"
     ON)
