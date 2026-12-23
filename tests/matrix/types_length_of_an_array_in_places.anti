@@ -44,13 +44,17 @@ fn kind(n: int) -> str
 	}
 }
 
+fn given(length: fn() -> int) -> int
+{
+	return length();
+}
+
 fn main() -> int
 {
 	let b = Board { };
 	const ALL: int = table.len;
 	let narrow: u8 = table.len as u8;
-	let f = fn() -> int { const HELD: int = b.row.cells.len; return HELD; };
 	io.println(f"{b.size()} {doubled([1.5; 4])} {behind(&b.row)} {ALL} {narrow}");
-	io.println(f"{kind(3)} {kind(4)} {f()}");
+	io.println(f"{kind(3)} {kind(4)} {given(fn() -> int { const HELD: int = b.row.cells.len; return HELD; })}");
 	return 0;
 }
