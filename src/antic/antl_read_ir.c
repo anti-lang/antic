@@ -1765,11 +1765,11 @@ static void read_table_writes(struct reader *r)
    copied, or that a generic of its own names, with the digest of the tree
    it was built against, the DESIGN of struct ir_generic_copy and of
    put_generic_copies in antl_write.c. By `G-10` of docs/v2-spec.md two
-   digests of one generic are two versions of it. The file of that module was read before, as
-   every import is, and its reader gave each generic the digest of its
-   tree. A later tree with another digest is refused, a change of a body
-   alone among them, since the program keeps the copy the file holds. The
-   read never makes a copy of its own in place of the one of the file. A
+   digests of one generic are two versions of it. The file of that module
+   was read before, as every import is, and its reader gave each generic
+   the digest of its tree. A later tree with another digest is refused, a
+   change of a body alone among them, since the program keeps the copy the
+   file holds. The read never makes a copy of its own in place of the one of the file. A
    generic the later file lacks is refused as a struct and a generic are
    refused elsewhere. The checks of the tables and of the functions run
    before, so a file that differs there gets their message, which names
@@ -1795,9 +1795,12 @@ static void check_generic_copy(struct reader *r, const char *module,
         const struct item *it = lib->generics[i];
         if ((it->kind == ITEM_FN) == fn && antl_name_equals(&it->name, name)) {
             if (it->digest != digest) {
+                /* A trap names its line, so a comment that moves the
+                   generic makes another version as well. */
                 antl_fail(r, "was built against another `%s.%s`, so two "
-                             "versions of `%s` reach this program",
-                          module, name, name);
+                             "versions of `%s` reach this program. A moved "
+                             "line is a change too. Compile `%s` again",
+                          module, name, name, r->iface->module);
             }
             return;
         }

@@ -1,0 +1,261 @@
+/* The digest of a generic, which stands in the records of a library file
+   and in the symbol of each copy: the bytes it takes, the names of the
+   types and the definitions of the types that the generic names. */
+
+#include <stdlib.h>
+#include <string.h>
+
+#include "alloc.h"
+#include "antl_io.h"
+#include "ir.h"
+#include "ptrset.h"
+#include "sema.h"
+#include "text.h"
+#include "types.h"
+
+/* The types whose definitions a digest takes, each once and in the order
+   the generic names them. */
+struct antl_named {
+    struct ptr_index index;
+    const struct type **types;
+    size_t count;
+    size_t capacity;
+};
+
+void antl_digest_bytes(struct antl_digest *d, const void *bytes,
+                       size_t length)
+{
+    if (d != NULL && d->hold == 0) {
+        d->hash = ir_hash_bytes(d->hash, bytes, length);
+    }
+}
+
+void antl_digest_u64(struct antl_digest *d, uint64_t v)
+{
+    uint8_t b[8];
+    int i;
+
+    for (i = 0; i < 8; i++) {
+        b[i] = (uint8_t)(v >> (8 * i));
+    }
+    antl_digest_bytes(d, b, sizeof b);
+}
+
+void antl_digest_hold(struct antl_digest *d)
+{
+    if (d != NULL) {
+        d->hold++;
+    }
+}
+
+void antl_digest_release(struct antl_digest *d)
+{
+    if (d != NULL) {
+        d->hold--;
+    }
+}
+
+/* Add the declaration of t to the types of n. The types the compiler
+   declares are those of the compiler that reads the file. */
+static void add_definition(struct antl_named *n, const struct type *t)
+{
+    uint32_t at;
+
+    if (types_is_declared(t) || ptr_index_get(&n->index, t, &at)) {
+        return;
+    }
+    ptr_index_put(&n->index, t, (uint32_t)n->count);
+    n->types = alloc_grow(n->types, &n->capacity, n->count,
+                          sizeof *n->types);
+    n->types[n->count++] = t;
+}
+
+static void add_named(struct antl_named *n, const struct type *t);
+
+static void add_symbolic(struct antl_named *n, const struct symbolic *s)
+{
+    if (s != NULL) {
+        add_named(n, s->of);
+        add_symbolic(n, s->a);
+        add_symbolic(n, s->b);
+    }
+}
+
+/* Add each declaration that the name of t holds. A copy of a generic is
+   its generic and its arguments. */
+static void add_named(struct antl_named *n, const struct type *t)
+{
+    size_t i;
+
+    if (t == NULL) {
+        return;
+    }
+    switch (t->kind) {
+    case TYPE_ARRAY:
+        add_symbolic(n, t->length_of);
+        add_named(n, t->element);
+        break;
+    case TYPE_POINTER:
+    case TYPE_SLICE:
+    case TYPE_OPTIONAL:
+        add_named(n, t->element);
+        break;
+    case TYPE_FN:
+    case TYPE_TUPLE:
+        for (i = 0; i < t->param_count; i++) {
+            add_named(n, t->params[i]);
+        }
+        add_named(n, t->result);
+        break;
+    case TYPE_STRUCT:
+    case TYPE_CLASS:
+        if (t->generic == NULL) {
+            add_definition(n, t);
+            break;
+        }
+        add_definition(n, t->generic);
+        for (i = 0; i < t->generic->type_param_count; i++) {
+            add_named(n, t->args[i]);
+        }
+        break;
+    case TYPE_ENUM:
+        add_definition(n, t);
+        break;
+    default:
+        break;
+    }
+}
+
+void antl_digest_type(struct antl_digest *d, const struct type *t)
+{
+    struct text name = {0};
+
+    if (d == NULL || d->hold > 0) {
+        return;
+    }
+    types_name_qualified(&name, t);
+    /* The name ends at a byte no name holds, so two names in a row
+       stand apart. */
+    text_append_bytes(&name, "", 1);
+    antl_digest_bytes(d, text_cstr(&name), name.length);
+    text_free(&name);
+    if (d->named != NULL) {
+        add_named(d->named, t);
+    }
+}
+
+/* The function that the default of f names, in the file that declares t
+   and in the source alike, or NULL. */
+static const struct symbol *default_function(const struct type *t,
+                                             const struct struct_field *f)
+{
+    const struct expr *v = f->value;
+
+    if (antl_default_fn(f) != NULL) {
+        return antl_default_fn(f);
+    }
+    return f->constant == NULL && v != NULL && v->kind == EXPR_NAME &&
+                   v->symbol != NULL && v->symbol->kind == SYMBOL_FN &&
+                   v->symbol->home != NULL &&
+                   antl_name_equals(&t->module, v->symbol->home->module)
+               ? v->symbol
+               : NULL;
+}
+
+/* Add the value v as the file writes it, with the name of a type in the
+   place of its index. */
+static void digest_value(struct antl_digest *d, const struct const_value *v)
+{
+    struct writer w;
+    struct text bytes = {0};
+
+    memset(&w, 0, sizeof w);
+    w.out = &bytes;
+    w.digest = d;
+    /* No type has an index here, which the writer notes in w alone. */
+    antl_put_value(&w, v);
+    text_free(&bytes);
+}
+
+/* Add the field f of the struct, the union or the class t. */
+static void digest_field(struct antl_digest *d, const struct type *t,
+                         const struct struct_field *f)
+{
+    const struct symbol *fn = default_function(t, f);
+
+    antl_digest_bytes(d, f->name.text, f->name.length);
+    antl_digest_bytes(d, "", 1);
+    antl_digest_type(d, f->type);
+    antl_digest_u64(d, (uint64_t)f->bits | (uint64_t)f->form << 8 |
+                           (uint64_t)f->owned << 16 |
+                           (uint64_t)(fn != NULL) << 17 |
+                           (uint64_t)(f->constant != NULL) << 18);
+    if (fn != NULL) {
+        antl_digest_bytes(d, fn->name.text, fn->name.length);
+        antl_digest_bytes(d, "", 1);
+    } else if (f->constant != NULL) {
+        digest_value(d, f->constant);
+    }
+}
+
+/* DESIGN: a copy is compiled with the definition of each type that the
+   generic names: the layout of a struct, a union and a class, the
+   defaults of the fields a literal leaves out, the fields an object owns
+   and the values of an enum. None of them stands in the trees. Two
+   definitions of one type are therefore two versions of each generic that
+   names it, by `G-10` of docs/v2-spec.md. The digest takes the definition
+   of each such type once, those that the definitions name in turn. A type
+   is noted when its name goes in, so a cycle ends. The functions of a
+   type stay out, since a copy calls them and holds none, and so do the
+   `///` text and the levels. */
+static void digest_definition(struct antl_digest *d, const struct type *t)
+{
+    size_t i;
+
+    antl_digest_u64(d, (uint64_t)t->kind | (uint64_t)t->is_union << 8 |
+                           (uint64_t)t->packed << 9);
+    antl_digest_u64(d, t->align);
+    antl_digest_u64(d, t->field_count);
+    if (t->kind != TYPE_ENUM) {
+        /* The base of a class is the type of its first field. */
+        for (i = 0; i < t->field_count; i++) {
+            digest_field(d, t, &t->fields[i]);
+        }
+        return;
+    }
+    antl_digest_type(d, t->base);
+    for (i = 0; i < t->field_count; i++) {
+        antl_digest_bytes(d, t->fields[i].name.text, t->fields[i].name.length);
+        antl_digest_bytes(d, "", 1);
+        antl_digest_u64(d, t->fields[i].number);
+    }
+}
+
+void antl_digest_start(struct antl_digest *d)
+{
+    d->hash = IR_HASH_START;
+    d->hold = 0;
+    d->named = alloc_zeroed(1, sizeof *d->named);
+}
+
+uint64_t antl_digest_finish(struct antl_digest *d)
+{
+    size_t i;
+
+    /* A definition adds the types it names behind the ones there. */
+    for (i = 0; i < d->named->count; i++) {
+        digest_definition(d, d->named->types[i]);
+    }
+    antl_digest_drop(d);
+    return d->hash;
+}
+
+void antl_digest_drop(struct antl_digest *d)
+{
+    if (d->named != NULL) {
+        ptr_index_free(&d->named->index);
+        free((void *)d->named->types);
+        free(d->named);
+        d->named = NULL;
+    }
+}

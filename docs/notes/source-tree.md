@@ -199,6 +199,7 @@ The library file, and the code that every part of antic and `anti` uses.
 | `src/antic/alloc.h` | The interface of `alloc.c`. |
 | `src/antic/antl.c` | The magic, the checks of the enums the tables store, two shared helpers and the top of the reader, `antl_header` and `antl_read`. |
 | `src/antic/antl.h` | The public face of the library file: its version, the depth limit of a tree and the five entry points. |
+| `src/antic/antl_digest.c` | The digest of a generic: the bytes, the names of the types and the definitions of the types it names. |
 | `src/antic/antl_io.c` | The primitives that write and read an integer, a count, a name and a C string, each with its check. |
 | `src/antic/antl_io.h` | The inside of the library file: the writer, the reader and the functions its files share, each under the file that defines it. |
 | `src/antic/antl_read.c` | The reader of the type table, the constants and the items, with the checks of each record. |

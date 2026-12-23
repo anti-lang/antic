@@ -1,0 +1,69 @@
+//! Types whose definitions hold each kind of field, default and value, which
+//! the digest of a generic takes. [G-10]
+
+import anti.c;
+
+pub const LIMIT: int = 4;
+
+fn one() -> int
+{
+	return 1;
+}
+
+pub enum Level: u8
+{
+	Low = 3,
+	High,
+}
+
+pub struct Deep
+{
+	n: int = 7,
+	x: f64 = -0.5,
+}
+
+pub union Word
+{
+	whole: u32,
+	low: u8,
+}
+
+pub packed struct Bits
+{
+	low: u8 : 3 = 5,
+	flag: u8 : 1 = 1,
+}
+
+pub class Base
+{
+	pub name: str = "base",
+	own next: ?*Base = none,
+	level: Level = Level.High,
+}
+
+pub class Rich<K> inherits Base
+{
+	pub f: fn() -> int = one,
+	pub key: ?K = none,
+	pub size: int = size_of(Deep),
+	pub far: [size_of(Deep)]u8 = [0; size_of(Deep)],
+	pub near: [LIMIT]i16 = [1, 2, 3, 4],
+	pub pair: (int, bool) = (1, true),
+	pub letter: char = 'x',
+	pub deep: Deep = Deep { n: 9 },
+	pub bits: Bits = Bits { },
+	pub bytes: []byte = b"ab",
+	pub count: c.int = 3,
+}
+
+pub fn built<T>() -> int
+{
+	let r = Rich<T> { };
+	let w = Word { whole: 7 };
+	return r.size + r.f() + w.low as int + size_of(Deep);
+}
+
+pub fn mine() -> int
+{
+	return built<int>();
+}

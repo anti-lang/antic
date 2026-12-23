@@ -55,21 +55,6 @@ static struct type *read_type_index(struct reader *r, uint32_t limit,
     return r->table[index];
 }
 
-void antl_digest_type(struct antl_digest *d, const struct type *t)
-{
-    struct text name = {0};
-
-    if (d == NULL || d->hold > 0) {
-        return;
-    }
-    types_name_qualified(&name, t);
-    /* The name ends at a byte no name holds, so two names in a row
-       stand apart. */
-    text_append_bytes(&name, "", 1);
-    antl_digest_bytes(d, text_cstr(&name), name.length);
-    text_free(&name);
-}
-
 struct type *antl_type_ref(struct reader *r, uint32_t limit)
 {
     return read_type_index(r, limit, false);

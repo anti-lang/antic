@@ -103,8 +103,7 @@ static size_t public_members(const struct type *t)
     return count;
 }
 
-/* The function of the module that the default of f names, or NULL. */
-static const struct symbol *default_fn(const struct struct_field *f)
+const struct symbol *antl_default_fn(const struct struct_field *f)
 {
     const struct expr *v = f->value;
 
@@ -352,8 +351,8 @@ void antl_visit_type(struct writer *w, const struct type *t)
                 if (t->fields[i].constant != NULL) {
                     antl_visit_value(w, t->fields[i].constant);
                 }
-                if (default_fn(&t->fields[i]) != NULL) {
-                    antl_visit_type(w, default_fn(&t->fields[i])->type);
+                if (antl_default_fn(&t->fields[i]) != NULL) {
+                    antl_visit_type(w, antl_default_fn(&t->fields[i])->type);
                 }
             }
             for (i = 0; i < t->implement_count; i++) {
@@ -800,7 +799,7 @@ static void put_defaults(struct writer *w, const struct type *t)
         return;
     }
     for (i = 0; types_has_fields(t) && i < t->field_count; i++) {
-        const struct symbol *fn = default_fn(&t->fields[i]);
+        const struct symbol *fn = antl_default_fn(&t->fields[i]);
         /* DESIGN: a default that names a function of the module has no
            constant. It travels as the name and the type of the function,
            which the object of the module defines, by T115. */

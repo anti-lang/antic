@@ -17,9 +17,16 @@
 #              one_tree         the source, the library file and another
 #                               module give one symbol, and a program
 #                               over them holds one body
+#              one_definition   so do types with every kind of default
 #              static           a C program links two libraries that each
 #                               hold a copy of another tree
 #              readers          no text that a person reads holds it
+#              definition_<kind>  a module holds a copy whose generic names
+#                               a type, the definition of the type changes
+#                               as the table of the kinds says, and the
+#                               program over both is refused
+#              keeps_<kind>     a change of the type that no copy holds
+#                               refuses nothing
 
 cmake_minimum_required(VERSION 3.21)
 
@@ -129,6 +136,125 @@ function(marked what list)
     endforeach()
 endfunction()
 
+# The kinds of definition: what the type is before the change, what it is
+# after, and the body of the generic `built` that names it. An empty third
+# value takes the generic type `Pair` of the declaration itself.
+function(kind name before after body)
+    if(CASE MATCHES "^(definition|keeps)_${name}$")
+        set(before "${before}" PARENT_SCOPE)
+        set(after "${after}" PARENT_SCOPE)
+        set(body "${body}" PARENT_SCOPE)
+    endif()
+endfunction()
+
+if(CASE MATCHES "^(definition|keeps)_")
+    set(before "")
+    kind(generic_default "pub struct Pair<T> { v: T, n: int = 7, }"
+         "pub struct Pair<T> { v: T, n: int = 70, }" "")
+    kind(enum_value "pub enum Level { Low = 1, High = 5, }"
+         "pub enum Level { Low = 1, High = 6, }"
+         "return Level.High as int;")
+    kind(enum_name "pub enum Level { Low, High, }"
+         "pub enum Level { Low, Top, }"
+         "let n = 1; let l = n as Level; io.println(f\"{l}\"); return 0;")
+    kind(struct_default "pub struct Size { n: int = 7, }"
+         "pub struct Size { n: int = 70, }"
+         "let s = Size { }; return s.n;")
+    kind(class_default "pub class Size { pub n: int = 7, }"
+         "pub class Size { pub n: int = 70, }"
+         "let s = Size { }; return s.n;")
+    kind(private_default "pub class Size { n: int = 7, }"
+         "pub class Size { n: int = 70, }"
+         "let s = Size { }; return s.n;")
+    kind(function_default
+         "fn one() -> int { return 1; } fn two() -> int { return 2; } pub class Size { pub f: fn() -> int = one, }"
+         "fn one() -> int { return 1; } fn two() -> int { return 2; } pub class Size { pub f: fn() -> int = two, }"
+         "let s = Size { }; return s.f();")
+    kind(struct_order "pub struct Size { a: int = 1, b: u8 = 2, }"
+         "pub struct Size { b: u8 = 2, a: int = 1, }"
+         "let s = Size { }; return s.a;")
+    kind(class_field "pub class Size { pub a: int = 1, }"
+         "pub class Size { pub more: int = 1, pub a: int = 1, }"
+         "let s = Size { }; return s.a;")
+    kind(field_type "pub struct Size { a: i32 = 1, }"
+         "pub struct Size { a: i64 = 1, }"
+         "let s = Size { }; return s.a as int;")
+    kind(field_bits "pub struct Size { a: u32 : 4 = 1, b: u32 : 4 = 2, }"
+         "pub struct Size { a: u32 : 5 = 1, b: u32 : 4 = 2, }"
+         "let s = Size { }; return s.b as int;")
+    kind(packed "pub struct Size { a: u8 = 1, b: int = 2, }"
+         "pub packed struct Size { a: u8 = 1, b: int = 2, }"
+         "let s = Size { }; return s.b;")
+    kind(align "pub struct Size { a: u8 = 1, }"
+         "pub struct Size align(16) { a: u8 = 1, }"
+         "return size_of(Size);")
+    kind(union "pub union Size { a: u8, b: u16, }"
+         "pub union Size { a: u8, b: u32, }"
+         "return size_of(Size);")
+    kind(base "pub class Under { pub a: int = 1, } pub class Size inherits Under { pub b: int = 2, }"
+         "pub class Under { pub a: int = 1, pub c: int = 3, } pub class Size inherits Under { pub b: int = 2, }"
+         "let s = Size { }; return s.b;")
+    kind(inner "pub struct Deep { n: int = 7, } pub struct Inner { d: [2]Deep, } pub struct Size { i: Inner, }"
+         "pub struct Deep { n: int = 70, } pub struct Inner { d: [2]Deep, } pub struct Size { i: Inner, }"
+         "let s = Size { i: Inner { d: [Deep { }, Deep { }] } }; return s.i.d[1].n;")
+    kind(cycle "pub struct Size { next: ?*Other = none, a: int = 1, } pub struct Other { size: ?*Size = none, n: int = 1, }"
+         "pub struct Size { next: ?*Other = none, a: int = 1, } pub struct Other { more: int = 0, size: ?*Size = none, n: int = 1, }"
+         "let s = Size { }; if let o = s.next { return o.n; } return s.a;")
+    kind(own "pub class Under { pub a: int = 1, } pub class Size { pub p: ?*Under = none, }"
+         "pub class Under { pub a: int = 1, } pub class Size { pub own p: ?*Under = none, }"
+         "let s = Size { }; if let p = s.p { return p.a; } return 0;")
+    kind(argument "pub struct Deep { n: int = 7, } pub struct Cell<T> { v: T, }"
+         "pub struct Deep { n: int = 70, } pub struct Cell<T> { v: T, }"
+         "let s = Cell<Deep> { v: Deep { } }; return s.v.n;")
+    # What no copy holds.
+    kind(unnamed "pub struct Size { n: int = 7, }"
+         "pub struct Size { n: int = 70, }" "return 1;")
+    kind(text "pub struct Size { /// The count.\nn: int = 7, }"
+         "pub struct Size { /// How many.\nn: int = 7, }"
+         "let s = Size { }; return s.n;")
+    kind(level "pub struct Size { n: int = 7, pub fn more(self) -> int { return 1; } }"
+         "pub struct Size { n: int = 7, pub fn more(self) -> int { return 2; } }"
+         "let s = Size { }; return s.n;")
+    if(before STREQUAL "")
+        message(FATAL_ERROR "no kind of the case ${CASE}")
+    endif()
+    set(generic built)
+    set(call "shelf.built<int>()")
+    set(function "/// Built.\npub fn built<T>() -> int { ${body} }\n")
+    if(body STREQUAL "")
+        set(generic Pair)
+        set(call "shelf.Pair<int> { v: 1 }.n")
+        set(function "")
+    endif()
+    file(MAKE_DIRECTORY "${WORK}/lib")
+    foreach(state before after)
+        file(WRITE "${WORK}/lib/shelf.anti"
+             "//! A generic over a type.\n\nimport anti.io;\n\nlet used: int = 0;\n\n${${state}}\n\n${function}")
+        antic_build(-c -I "${WORK}" --runtime "${RUNTIME}"
+                    -o "${WORK}/lib/shelf.antl" "${WORK}/lib/shelf.anti")
+        if(state STREQUAL "before")
+            file(WRITE "${WORK}/lib/user.anti"
+                 "//! A copy.\n\nimport lib.shelf;\n\n/// The copy.\npub fn old() -> int { return ${call}; }\n")
+            antic_build(-c -I "${WORK}" --runtime "${RUNTIME}"
+                        -o "${WORK}/lib/user.antl" "${WORK}/lib/user.anti")
+        endif()
+    endforeach()
+    file(WRITE "${WORK}/main.anti"
+         "//! A program over both.\n\nimport lib.shelf;\nimport lib.user;\n\nfn main() -> int { return user.old() - user.old(); }\n")
+    antic_run(status out err COMMAND -I "${WORK}" --runtime "${RUNTIME}"
+              -o "${WORK}/main${exe}" "${WORK}/main.anti")
+    if(CASE MATCHES "^keeps_")
+        if(NOT status STREQUAL "0")
+            message(FATAL_ERROR "the program is refused:\n${out}${err}")
+        endif()
+    elseif(NOT status STREQUAL "1" OR NOT err MATCHES
+           "user[.]antl` was built against another `lib[.]shelf[.]${generic}`, so two versions of `${generic}` reach this program")
+        message(FATAL_ERROR "the program ended with ${status} and is not "
+                            "refused for `${generic}`:\n${out}${err}")
+    endif()
+    return()
+endif()
+
 if(CASE STREQUAL "two_trees")
     write_shelf("${WORK}/one" 1 1 1)
     write_shelf("${WORK}/two" 1 2 1)
@@ -223,6 +349,27 @@ fn main() -> int
         if(NOT count EQUAL 1)
             message(FATAL_ERROR "the program holds `${bodies}`")
         endif()
+    endif()
+elseif(CASE STREQUAL "one_definition")
+    set(suffix ".o")
+    if("${TARGET}" MATCHES "^windows-")
+        set(suffix ".obj")
+    endif()
+    file(COPY "${CMAKE_CURRENT_LIST_DIR}/../modules/copy_definitions/com"
+         DESTINATION "${WORK}")
+    set(module "${WORK}/com/example/rich")
+    antic_build(-c -I "${WORK}" --runtime "${RUNTIME}"
+                -o "${module}.antl" "${module}.anti")
+    antic_build(--dev -I "${WORK}" --runtime "${RUNTIME}"
+                -o "${WORK}/source" "${module}.anti")
+    antic_build(--dev -I "${WORK}" --runtime "${RUNTIME}"
+                -o "${WORK}/library" "${module}.antl")
+    foreach(object source library)
+        symbols_of(${object} "${WORK}/${object}${suffix}" "[$][$]")
+    endforeach()
+    if(source STREQUAL "" OR NOT source STREQUAL library)
+        message(FATAL_ERROR "the source names the copies `${source}` and the "
+                            "library file `${library}`")
     endif()
 elseif(CASE STREQUAL "static")
     set(prefix lib)

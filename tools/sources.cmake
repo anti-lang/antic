@@ -13,6 +13,7 @@ set(ANTIC_CORE_SOURCES
     src/antic/alloc.c
     src/antic/antic.c
     src/antic/antl.c
+    src/antic/antl_digest.c
     src/antic/antl_io.c
     src/antic/antl_read.c
     src/antic/antl_read_ir.c

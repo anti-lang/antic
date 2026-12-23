@@ -1426,9 +1426,9 @@ static struct symbol *read_extern(struct reader *r)
    and defaults of its parameters and its type parameters follow. A
    struct or a class carries its type and the marks of its
    declaration. Both then carry the digest of the private functions their
-   bodies reach, see reached_digests. The entry of the type holds its fields, its functions and
-   its parameters. A `pub` generic stands among the items as well, and
-   the reader gives that symbol the declaration. */
+   bodies reach, see reached_digests. The entry of the type holds its
+   fields, its functions and its parameters. A `pub` generic stands among
+   the items as well, and the reader gives that symbol the declaration. */
 static void put_declaration(struct writer *w, const struct item *it,
                             uint64_t reached)
 {
@@ -1784,27 +1784,15 @@ static void digest_member(struct antl_digest *d, const struct item *m)
     antl_digest_type(d, m->symbol->type);
 }
 
-/* The digest of what the type table holds of the generic type t, which
-   the section of the generics does not: its base, its fields and the
-   declarations of its functions and of the constants the file carries.
-   The functions come first, as they do in the file, so the writer and
-   the reader take one order. Each name ends at a byte no name holds. */
+/* The digest of what the type table holds of the generic type t beside its
+   definition, which digest_definition of antl_digest.c takes: the
+   interfaces it names, and the declarations of its functions and of the
+   constants the file carries. The functions come first, as they do in the
+   file, so the writer and the reader take one order. */
 static void digest_type_entry(struct antl_digest *d, const struct type *t)
 {
     size_t i;
 
-    if (t->kind == TYPE_CLASS && t->base != NULL) {
-        antl_digest_type(d, t->base);
-    }
-    antl_digest_u64(d, t->field_count);
-    for (i = 0; i < t->field_count; i++) {
-        const struct struct_field *f = &t->fields[i];
-        antl_digest_bytes(d, f->name.text, f->name.length);
-        antl_digest_bytes(d, "", 1);
-        antl_digest_type(d, f->type);
-        antl_digest_u64(d, (uint64_t)f->bits | (uint64_t)f->form << 8 |
-                               (uint64_t)f->owned << 16);
-    }
     antl_digest_u64(d, t->implement_count);
     for (i = 0; i < t->implement_count; i++) {
         antl_digest_type(d, t->implements[i]);
@@ -1894,7 +1882,7 @@ static void put_externs(struct writer *w, struct io *io, uint64_t *digests)
     size_t i;
 
     for (i = 0; i < w->extern_count; i++) {
-        struct antl_digest each = {IR_HASH_START, 0};
+        struct antl_digest each = {IR_HASH_START, 0, NULL};
         w->digest = &each;
         put_extern(w, io, w->externs[i]);
         w->digest = NULL;
@@ -1936,7 +1924,7 @@ static uint64_t reached_from(const struct writer *w, const struct trees *all,
                              const struct ptr_index *trees, uint32_t owner,
                              const struct antl_digest *digests)
 {
-    struct antl_digest d = {IR_HASH_START, 0};
+    struct antl_digest d = {IR_HASH_START, 0, NULL};
     size_t *queue = alloc_zeroed(all->count, sizeof *queue);
     bool *seen = alloc_zeroed(all->count, sizeof *seen);
     size_t own;
@@ -2029,9 +2017,10 @@ static uint64_t *reached_digests(const struct interface *iface)
         io.all = all;
         put_externs(&w, &io, extern_digests);
         for (i = 0; i < all->count; i++) {
-            digests[i].hash = IR_HASH_START;
+            antl_digest_start(&digests[i]);
             write_tree(&w, all, &all->items[i], extern_digests, true,
                        &digests[i]);
+            antl_digest_finish(&digests[i]);
         }
         for (i = 0; i < iface->generic_count; i++) {
             out[i] = reached_from(&w, all, &trees, (uint32_t)i, digests);
@@ -2068,7 +2057,7 @@ void antl_put_generics(struct writer *w)
         const struct item *it = iface->generics[i];
         if (w->digests != NULL) {
             w->digest = &w->digests[i];
-            w->digest->hash = IR_HASH_START;
+            antl_digest_start(w->digest);
         }
         put_declaration(w, it, reached[i]);
         if (it->kind != ITEM_FN && w->digest != NULL) {
@@ -2087,6 +2076,9 @@ void antl_put_generics(struct writer *w)
         write_tree(w, all, &all->items[i], extern_digests, false,
                    w->digests != NULL ? &w->digests[all->items[i].owner]
                                       : NULL);
+    }
+    for (i = 0; w->digests != NULL && i < iface->generic_count; i++) {
+        antl_digest_finish(&w->digests[i]);
     }
     free(extern_digests);
     free(reached);
@@ -2276,8 +2268,8 @@ void antl_read_generics(struct reader *r)
     digests = antl_allocate(r, count, sizeof *digests);
     for (i = 0; i < count && !r->failed; i++) {
         struct item *it;
-        r->digest = &digests[iface->generic_count];
-        r->digest->hash = IR_HASH_START;
+        r->digest = &digests[i];
+        antl_digest_start(r->digest);
         it = read_declaration(r);
         if (it != NULL) {
             if (it->kind != ITEM_FN && it->symbol != NULL &&
@@ -2302,6 +2294,7 @@ void antl_read_generics(struct reader *r)
     for (i = 0; i < extern_count && !r->failed; i++) {
         each.hash = IR_HASH_START;
         each.hold = 0;
+        each.named = NULL;
         r->digest = &each;
         externs[i] = read_extern(r);
         r->digest = NULL;
@@ -2312,8 +2305,13 @@ void antl_read_generics(struct reader *r)
         read_tree(r, externs, extern_digests, extern_count, digests);
         r->digest = NULL;
     }
-    for (i = 0; i < iface->generic_count; i++) {
-        iface->generics[i]->digest = digests[i].hash;
+    for (i = 0; i < count; i++) {
+        /* A damaged file leaves types half built, which nothing reads. */
+        if (r->failed) {
+            antl_digest_drop(&digests[i]);
+        } else {
+            iface->generics[i]->digest = antl_digest_finish(&digests[i]);
+        }
     }
     if (!r->failed) {
         check_uses(r);

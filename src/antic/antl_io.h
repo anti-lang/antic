@@ -8,7 +8,8 @@
    items and the IR. antl_read.c reads the type table, the constants and
    the items, and antl_read_ir.c reads the IR. antl_tree.c writes and
    reads the section of the generics: their declarations and the checked
-   tree of each body. antl_verify.c holds what the reader built to the
+   tree of each body. antl_digest.c computes the digest of a generic from
+   what those two put and take. antl_verify.c holds what the reader built to the
    rules a file must meet, and antl_verify_types.c its types. No other
    file includes this one. */
 
@@ -50,9 +51,11 @@ struct writer {
    the FNV-1a hash of the generic. A reference into a table of the file
    would tie the hash to the indices of the file, so each one stands in
    the hash as what it names. A type stands as its qualified name, and a
-   symbol of another item as the digest of its record. The doc text
-   stays out. Two files then give the same digest for a generic whose
-   declaration and trees are the same, whatever else either holds. hold
+   symbol of another item as the digest of its record. The definitions of
+   the types follow the trees, by digest_definition of antl_digest.c. The
+   doc text stays out. Two files then give the same digest for a generic
+   whose declaration, trees and types are the same, whatever else either
+   holds. hold
    counts the reads that stand in the hash by another text. The writer
    gives the generics of the module that is compiled the same digest,
    from the bytes it would write, since `G-10` of docs/v2-spec.md puts it
@@ -61,6 +64,9 @@ struct writer {
 struct antl_digest {
     uint64_t hash;
     unsigned hold;
+    /* The types whose definitions antl_digest_finish adds, or NULL for a
+       digest that takes their names alone. */
+    struct antl_named *named;
 };
 
 /* A field whose default names the function name of the file. */
@@ -132,18 +138,6 @@ void antl_put_count(struct writer *w, size_t n);
 /* Write length bytes of s after their count. */
 void antl_put_bytes(struct writer *w, const char *s, size_t length);
 
-/* Add length bytes to the digest d unless it holds them off. Each of
-   these takes NULL where no digest is open. The primitives above and
-   below add every byte they put and take. */
-void antl_digest_bytes(struct antl_digest *d, const void *bytes,
-                       size_t length);
-/* Add v to d as eight bytes, little-endian, so every host gives the same
-   digest. */
-void antl_digest_u64(struct antl_digest *d, uint64_t v);
-/* Open and close bytes that stand in the digest by another text. */
-void antl_digest_hold(struct antl_digest *d);
-void antl_digest_release(struct antl_digest *d);
-
 /* Refuse the file with the message format gives, unless it is refused
    already. The first message stands. */
 void antl_fail(struct reader *r, const char *format, ...)
@@ -183,6 +177,29 @@ struct name antl_get_name(struct reader *r);
    as for antl_get_name. */
 const char *antl_get_cstr(struct reader *r);
 
+/* antl_digest.c */
+
+/* Add length bytes to the digest d unless it holds them off. Each of
+   these takes NULL where no digest is open. The primitives of
+   antl_io.c add every byte they put and take. */
+void antl_digest_bytes(struct antl_digest *d, const void *bytes,
+                       size_t length);
+/* Add v to d as eight bytes, little-endian, so every host gives the same
+   digest. */
+void antl_digest_u64(struct antl_digest *d, uint64_t v);
+/* Open and close bytes that stand in the digest by another text. */
+void antl_digest_hold(struct antl_digest *d);
+void antl_digest_release(struct antl_digest *d);
+/* Add the qualified name of t to the digest d, in place of the index of
+   t, and note the types it names where d takes their definitions. */
+void antl_digest_type(struct antl_digest *d, const struct type *t);
+/* Start the digest d of a generic, which takes the definitions of the
+   types it names, and add those at its end. Finish or drop frees what d
+   holds, and drop adds nothing. */
+void antl_digest_start(struct antl_digest *d);
+uint64_t antl_digest_finish(struct antl_digest *d);
+void antl_digest_drop(struct antl_digest *d);
+
 /* antl.c */
 
 /* The four bytes a library file starts with. */
@@ -215,6 +232,8 @@ void antl_put_param_defaults(struct writer *w, const struct symbol *sym);
 /* Whether the file carries m, a constant of the body of t, by its name,
    its type and its value. */
 bool antl_carried_value(const struct type *t, const struct item *m);
+/* The function of the module that the default of f names, or NULL. */
+const struct symbol *antl_default_fn(const struct struct_field *f);
 /* The `keep` marks of the function sym. */
 void antl_put_keeps(struct writer *w, const struct symbol *sym);
 
@@ -224,9 +243,6 @@ void antl_put_keeps(struct writer *w, const struct symbol *sym);
 struct type *antl_type_ref(struct reader *r, uint32_t limit);
 /* The same below the count of the type table, or NULL for ANTL_NO_TYPE. */
 struct type *antl_type_or_none(struct reader *r);
-/* Add the qualified name of t to the digest d, in place of the index of
-   t. */
-void antl_digest_type(struct antl_digest *d, const struct type *t);
 /* Read a constant of type t into v. depth counts the values around it,
    0 for one that stands alone. Its parts are memory of the pool. */
 bool antl_read_value(struct reader *r, struct type *t, struct const_value *v,

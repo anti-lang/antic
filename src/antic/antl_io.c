@@ -15,41 +15,6 @@
    here once, so the section of the generics keeps every check the tables
    have. */
 
-/* The digest of a generic */
-
-void antl_digest_bytes(struct antl_digest *d, const void *bytes,
-                       size_t length)
-{
-    if (d != NULL && d->hold == 0) {
-        d->hash = ir_hash_bytes(d->hash, bytes, length);
-    }
-}
-
-void antl_digest_u64(struct antl_digest *d, uint64_t v)
-{
-    uint8_t b[8];
-    int i;
-
-    for (i = 0; i < 8; i++) {
-        b[i] = (uint8_t)(v >> (8 * i));
-    }
-    antl_digest_bytes(d, b, sizeof b);
-}
-
-void antl_digest_hold(struct antl_digest *d)
-{
-    if (d != NULL) {
-        d->hold++;
-    }
-}
-
-void antl_digest_release(struct antl_digest *d)
-{
-    if (d != NULL) {
-        d->hold--;
-    }
-}
-
 /* Writing */
 
 static void put(struct writer *w, const void *bytes, size_t length)

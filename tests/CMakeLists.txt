@@ -3486,7 +3486,16 @@ antic_modules_test(copy_symbols
 
 # [G-10] The symbol of a copy carries the digest of its tree. The header
 # of the runner says what each case shows.
-foreach(case two_trees private_function variable one_tree static readers)
+foreach(case two_trees private_function variable one_tree one_definition
+        static readers
+        definition_generic_default definition_enum_value definition_enum_name
+        definition_struct_default definition_class_default
+        definition_private_default definition_function_default
+        definition_struct_order definition_class_field definition_field_type
+        definition_field_bits definition_packed definition_align
+        definition_union definition_base definition_inner definition_cycle
+        definition_own definition_argument
+        keeps_unnamed keeps_text keeps_level)
     add_test(NAME copy_digest_${case}
         COMMAND "${CMAKE_COMMAND}"
             "-DANTIC=$<TARGET_FILE:antic>"
@@ -4084,7 +4093,7 @@ foreach(case
     list(GET parts 2 generic)
     add_expect_test(error_${name} STATUS 1
         DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/errors"
-        PATTERN "${user}\\.antl` was built against another `com\\.example\\.counter\\.${generic}`, so two versions of `${generic}` reach this program"
+        PATTERN "${user}\\.antl` was built against another `com\\.example\\.counter\\.${generic}`, so two versions of `${generic}` reach this program[.] A moved line is a change too[.] Compile `com[.]example[.]${user}` again"
         COMMAND "$<TARGET_FILE:antic>" -S -I "${LIBS}/stale"
                 --runtime "${ANTIC_RUNTIME_DIR}"
                 -o "${CMAKE_CURRENT_BINARY_DIR}/${name}.s" ${name}.anti)
