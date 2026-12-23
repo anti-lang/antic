@@ -540,7 +540,7 @@ Each holds one case per message of a command, which
 | `tests/unit/test_parser.c` | The tree the parser builds, its errors and its depth limit. |
 | `tests/unit/test_platform.c` | The platform layer of the runtime on the host. |
 | `tests/unit/test_project.c` | `anti new` and the sources of a project, of `src/anti/project.c`. |
-| `tests/unit/test_regex.c` | The compile of every prefix of one pattern, the words of a refusal and the pieces of a template. |
+| `tests/unit/test_regex.c` | The compile of every prefix of one pattern, the words of a refusal, the pieces of a template and the walks to the end of a text. |
 | `tests/unit/test_rt_bounds.c` | The growth of a block, the size of a text builder and each atomic operation of the runtime at each width. |
 | `tests/unit/test_rt_oom.c` | A program that runs the text builder, the copy of an object, the copy of an owned buffer and the message of an allocation of elements out of memory, for `run_rt_oom.cmake`. |
 | `tests/unit/test_sema.c` | What the checker accepts, refuses and warns of. |

@@ -115,4 +115,8 @@ struct anti_matches {
     int64_t options;
 };
 
+/* The next match of the walk it into *out. 1 for a match and 0 after the
+   last. */
+int32_t anti_rt_regex_next(struct anti_matches *it, struct anti_match *out);
+
 #endif

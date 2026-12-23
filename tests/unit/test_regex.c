@@ -1,6 +1,7 @@
 /* The compile of a pattern of src/rt/regex.c on every prefix of one
    pattern, the words of a refusal in a buffer shorter than them, and the
-   pieces of a template. Each prefix is a heap copy without a NUL, so
+   pieces of a template, and the walks of src/rt/patterns.c to the end of a
+   text. Each prefix and each text is a heap copy without a NUL, so
    AddressSanitizer reports a read past its end. */
 
 #include <stdlib.h>
@@ -110,9 +111,52 @@ static void template_names(void)
     CHECK(first_piece("${~}", &after) == ANTI_RT_PIECE_TEXT && after == 1);
 }
 
+/* The matches of `x*` in the length bytes of text, which stand in a block of
+   that size, or at no address for no bytes. */
+static int walked(const char *text, size_t length)
+{
+    static const unsigned char pattern[] = "x*";
+    unsigned char *bytes = length > 0 ? alloc_zeroed(length, 1) : NULL;
+    struct anti_matches walk = {0};
+    struct anti_match m;
+    int32_t code = 0;
+    int64_t offset = 0;
+    int count = 0;
+    void *made = anti_rt_regex_make(pattern, 2, &code, &offset);
+
+    if (length > 0) {
+        memcpy(bytes, text, length);
+    }
+    walk.pattern = made;
+    walk.subject.ptr = bytes;
+    walk.subject.len = (int64_t)length;
+    while (anti_rt_regex_next(&walk, &m)) {
+        CHECK(m.start <= m.end && m.end <= (int64_t)length);
+        count++;
+    }
+    anti_rt_regex_delete(made);
+    free(bytes);
+    return count;
+}
+
+/* An empty match at the end of the text is the last, and the step after it
+   reads no byte behind the text. */
+static void walks_to_the_end(void)
+{
+    CHECK(walked("", 0) == 1);
+    CHECK(walked("a", 1) == 2);
+    CHECK(walked("ax", 2) == 3);
+    CHECK(walked("a\r", 2) == 3);
+    CHECK(walked("\xC3\xA9", 2) == 2);
+    CHECK(walked("a\xC3", 2) == 3);
+    CHECK(walked("a\xF0\x9F", 3) == 3);
+    CHECK(walked("\x80", 1) == 1);
+}
+
 void test_regex(void)
 {
     every_prefix();
     refusals();
     template_names();
+    walks_to_the_end();
 }

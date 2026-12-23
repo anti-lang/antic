@@ -434,7 +434,9 @@ set(MATRIX "${CMAKE_CURRENT_SOURCE_DIR}/matrix")
 antic_test_area(unit)
 
 # The unit tests link anti_core, every file of anti but its main, and the
-# files of the runtime they test.
+# files of the runtime they test. src/rt/patterns.c belongs to the glue of
+# anti.regex, so it stands in no list of the runtime. It reads pcre2.h as a
+# system header, as src/rt/regex.c of antic_core does.
 antic_rt_sources(unit_rt_sources assert atomic cpu fs mem platform_posix
     platform_windows text)
 add_executable(antic_unit_tests
@@ -486,6 +488,7 @@ add_executable(antic_unit_tests
     unit/test_escape.c
     unit/test_interface.c
     unit/test_contract.c
+    ../src/rt/patterns.c
     ${unit_rt_sources})
 target_link_libraries(antic_unit_tests PRIVATE anti_core ${CMAKE_DL_LIBS})
 # glibc keeps the functions of math.h in libm. libSystem and the CRT of
@@ -494,6 +497,8 @@ if(ANTIC_HOST_OS STREQUAL "linux")
     target_link_libraries(antic_unit_tests PRIVATE m)
 endif()
 target_include_directories(antic_unit_tests PRIVATE ../src/rt ../src/anti)
+target_include_directories(antic_unit_tests SYSTEM PRIVATE
+    "${ANTIC_PCRE2_INCLUDE}")
 # ANTI_DEV_CPU lets test_cpu.c stand a level in for the processor, so the
 # refusal of a lower machine is checked on this one. The runtime of the
 # archive is compiled without it. ANTI_CPU_LEVEL_ID is the level of a

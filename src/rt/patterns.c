@@ -245,13 +245,17 @@ static int64_t bytes_of(unsigned char lead)
 
 /* The offset of the character after the one at at. A bad byte counts as one,
    and a character that breaks off ends where its bytes do, so a step never goes
-   past the byte that starts the next. */
+   past the byte that starts the next. At the end of the text, where an empty
+   match may stand, the step reads no byte and leaves the text. */
 static int64_t next_character(const struct anti_matches *it, int64_t at)
 {
     const unsigned char *s = it->subject.ptr;
     int64_t length = it->subject.len;
     int64_t end;
 
+    if (at >= length) {
+        return at + 1;
+    }
     if (at + 1 < length && s[at] == '\r' && s[at + 1] == '\n' &&
         crlf_newline(it->pattern)) {
         return at + 2;
@@ -342,7 +346,6 @@ static int32_t advance(struct anti_matches *it, struct anti_match *out,
     return FOUND;
 }
 
-/* The next match of the walk it into *out, or 0 after the last. */
 int32_t anti_rt_regex_next(struct anti_matches *it, struct anti_match *out)
 {
     pcre2_match_data *md = match_data(it->pattern, 0);

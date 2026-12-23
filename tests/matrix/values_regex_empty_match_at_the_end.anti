@@ -1,0 +1,48 @@
+//! An empty match at the end of a text is the last of a walk, also over a text
+//! of no bytes and of no address [R-2] [R-6]. A walk, `split` and `replace`
+//! give the same matches over a view of the end of a block.
+
+import anti.io;
+import anti.regex;
+import anti.text;
+
+fn walk(what: str, r: *Regex, s: str)
+{
+	io.print(f"{what}:");
+	for m in r.find_all(s) {
+		io.print(f" {m.start}-{m.end}");
+	}
+	let parts = r.split(s);
+	defer delete(parts);
+	let b = text.Builder { };
+	r.replace(&b, s, "#");
+	io.println(f" | {parts.len} | {b.len()}");
+}
+
+/// The bytes `b` as text, bad UTF-8 included, as `io.read_line` gives it.
+extern fn anti_rt_text_slice(bytes: ?*byte, len: int) -> str;
+
+fn main() -> int
+{
+	let block = alloc [4]byte;
+	defer delete(block);
+	block[0] = 120;
+	block[1] = 97;
+	block[2] = 195;
+	block[3] = 169;
+	let whole = anti_rt_text_slice(block.ptr, block.len);
+	walk("a block", re"x*", whole);
+	walk("its end", re"x*", whole[1..4]);
+	walk("no bytes at its end", re"x*", whole[4..4]);
+	walk("a bad lead byte at the end", re"x*", whole[0..3]);
+	walk("a bad lead byte alone", re"x*", whole[2..3]);
+	walk("a bad last byte", re"x*", whole[3..4]);
+	walk("a literal of no bytes", re"x*", "");
+	let empty = text.Builder { };
+	walk("an empty builder", re"x*", empty.text());
+	let texts = alloc [1]str;
+	defer delete(texts);
+	walk("a zero text", re"x*", texts[0]);
+	walk("no address", re"x*", anti_rt_text_slice(none, 0));
+	return 0;
+}
