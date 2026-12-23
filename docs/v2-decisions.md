@@ -422,7 +422,8 @@ each, until Eddie reviews them.
 - `[provisional]` `S-18`: a literal bound takes the type of the other bound, and `by k`
   need not have the type of the range. Its size fits that type, and its sign gives the
   direction alone, so `by -3` walks a range of `u8` in reverse and a named step keeps the
-  type of its constant. Else: "the step `300` does not fit `u8`". Reason: an unsigned type
+  type of its constant. An expression such as `-1 - 2` is an `int`, as where no type is
+  expected, and a literal alone takes the type of the range. Else: "the step `300` does not fit `u8`". Reason: an unsigned type
   holds no negative `k`, and the rule leaves none out.
 - `[provisional]` `S-18`: a step that `size_of` makes differ between the targets is
   refused: "the step of `by` has one value on every target". Reason: the direction and the

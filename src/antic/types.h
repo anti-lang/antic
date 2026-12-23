@@ -756,6 +756,11 @@ bool types_is_numeric(const struct type *t);
 /* The width in bits. A target-sized type has the narrower of its widths,
    the range a value must fit on every target. */
 int types_bits(const struct type *t);
+/* The largest value of the integer type t, on every target. */
+uint64_t types_max_int(const struct type *t);
+/* Whether a loop over a range of the integer type t can count by size, down
+   where down is set. A signed type holds one more below zero than above. */
+bool types_step_fits(const struct type *t, uint64_t size, bool down);
 
 /* A type with no pointer inside it, whose value is copied at an `own`
    parameter. str counts as pointer-free, because its bytes never change. */

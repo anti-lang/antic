@@ -1606,6 +1606,19 @@ int types_bits(const struct type *t)
     }
 }
 
+uint64_t types_max_int(const struct type *t)
+{
+    int bits = types_bits(t);
+    uint64_t all = bits == 64 ? UINT64_MAX : (((uint64_t)1 << bits) - 1);
+    return types_is_signed(t) ? all >> 1 : all;
+}
+
+bool types_step_fits(const struct type *t, uint64_t size, bool down)
+{
+    return size != 0 &&
+           size <= types_max_int(t) + (down && types_is_signed(t) ? 1u : 0u);
+}
+
 /* answered holds the structs, the classes and the tuples met in this
    walk. Each of them is pointer-free, since the walk ends at
    the first that is not, and a type that holds another twice is walked

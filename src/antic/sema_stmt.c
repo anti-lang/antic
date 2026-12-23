@@ -758,25 +758,20 @@ static bool heederik_guardrail(struct checker *c, const struct expr *step,
    DESIGN: the tree keeps the size of the step apart from its direction. A
    negative step over an unsigned range visits the values of the positive
    one in reverse, as S-18 of docs/v2-spec.md has it, and no value of the
-   type of the range holds its sign. So a negative literal over such a range
-   is an `int`, and a named step keeps the type of its constant. The size
-   alone fits the type of the range, where the loop counts with it. A signed
-   type holds one more below zero than above, so `by -128` stands over an
-   `i8`. */
+   type of the range holds its sign. So the step is an expression of its own,
+   an `int` where nothing in it says otherwise, and `by -1 - 2` stands over a
+   `u64`. A literal alone takes the type of the range, since one of a `u64`
+   may pass every `int`. The size alone fits the type of the range, where
+   the loop counts with it, and `by -128` stands over an `i8`. */
 static void check_step(struct checker *c, struct stmt *s, struct type *element)
 {
     struct expr *step = s->as.for_loop.step;
     struct const_value v;
-    struct type *type;
+    struct type *type =
+        sema_check_expr(c, step, step->kind == EXPR_INT ? element : NULL);
     uint64_t size;
     bool down;
 
-    if (!sema_is_error(element) && !types_is_signed(element) &&
-        step->kind == EXPR_UNARY && sema_is_untyped(step)) {
-        type = sema_check_expr(c, step, sema_builtin(c, TYPE_I64));
-    } else {
-        type = sema_check_expr(c, step, element);
-    }
     if (sema_is_error(type)) {
         return;
     }
@@ -798,9 +793,7 @@ static void check_step(struct checker *c, struct stmt *s, struct type *element)
     if (!heederik_guardrail(c, step, size)) {
         return;
     }
-    if (!sema_is_error(element) &&
-        size > sema_max_of(element) +
-                   (down && types_is_signed(element) ? 1u : 0u)) {
+    if (!sema_is_error(element) && !types_step_fits(element, size, down)) {
         sema_error_at(c, step->pos, "the step `%s%llu` does not fit `%s`",
                       down ? "-" : "", (unsigned long long)size,
                       sema_tn(element));

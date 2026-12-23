@@ -503,7 +503,6 @@ bool sema_format_close(struct checker *c, struct format_part *part);
 struct type *sema_check_expr(struct checker *c, struct expr *e,
                              struct type *expected);
 bool sema_is_untyped(const struct expr *e);
-uint64_t sema_max_of(const struct type *t);
 /* Whether e may be the receiver of a function with `self`: a place, a
    literal or the result of a call. */
 bool sema_is_receiver(const struct expr *e);

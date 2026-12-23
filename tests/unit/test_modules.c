@@ -6991,6 +6991,9 @@ static const char rules_source[] =
     "        defer total += 1;\n"
     "        total += i;\n"
     "    }\n"
+    "    for 0..(n as u8) {\n"
+    "        total += 1;\n"
+    "    }\n"
     "    defer total += 1;\n"
     "    try rcheck(n);\n"
     "    if n > 8 {\n"
@@ -7345,6 +7348,13 @@ static void name_with_another_text(struct damaged *s)
 static void range_to_a_float(struct damaged *s)
 {
     rules_stmt(s, STMT_FOR, 0)->as.for_loop.high = a_float(s);
+}
+
+/* The size 256 would be 0 in the `u8` the loop counts in, and the walk would
+   never end. [S-18] */
+static void step_past_the_type_of_the_range(struct damaged *s)
+{
+    rules_stmt(s, STMT_FOR, 1)->as.for_loop.step_value = 256;
 }
 
 static void written_result_of_another_type(struct damaged *s)
@@ -8041,6 +8051,7 @@ static const struct rule_case rule_cases[] = {
     BREAKS("sequence_types", kinds_source, walk_with_a_struct_index),
     BREAKS("sequence_types", kinds_source, walk_without_a_step),
     BREAKS("for_types", rules_source, range_to_a_float),
+    BREAKS("for_types", rules_source, step_past_the_type_of_the_range),
     BREAKS("antl_verify_result", rules_source, written_result_of_another_type),
     BREAKS("return_types", rules_source, return_of_a_float),
     BREAKS("makes_error", rules_source, fail_with_another_maker),

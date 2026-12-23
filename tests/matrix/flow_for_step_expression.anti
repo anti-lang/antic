@@ -1,0 +1,52 @@
+//! The step of a range is any constant expression. Its value is taken as an
+//! `int` first, and its size is held against the type of the range after that.
+//! [S-18]
+
+import anti.io;
+
+const THREE: int = 3;
+
+fn minus(hi: u64) -> int
+{
+	let acc = 0;
+	for i in 0..hi by -1 - 2 {
+		acc = acc * 100 + (i as int) + 1;
+	}
+	return acc;
+}
+
+fn below_zero(hi: u8) -> int
+{
+	let acc = 0;
+	for i in 0..hi by 1 - 4 {
+		acc = acc * 100 + (i as int) + 1;
+	}
+	return acc;
+}
+
+fn times(hi: u16) -> int
+{
+	let acc = 0;
+	for i in 0..hi by THREE * -1 {
+		acc = acc * 100 + (i as int) + 1;
+	}
+	return acc;
+}
+
+fn past_the_type(hi: i8) -> int
+{
+	let acc = 0;
+	for i in 0..hi by 200 - 197 {
+		acc = acc * 100 + (i as int) + 1;
+	}
+	return acc;
+}
+
+fn main() -> int
+{
+	io.println(f"minus {minus(10)}");
+	io.println(f"below zero {below_zero(10)}");
+	io.println(f"times {times(10)}");
+	io.println(f"past the type {past_the_type(10)}");
+	return 0;
+}

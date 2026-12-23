@@ -1301,8 +1301,10 @@ static bool for_types(const struct stmt *s)
         return s->as.for_loop.hooks.cursor != NULL ? hooks_types(s)
                                                    : sequence_types(s);
     }
-    return s->as.for_loop.step_value != 0 && is_integer(low) &&
-           is_integer(high) && alike(low->type, high->type) &&
+    return is_integer(low) && is_integer(high) &&
+           alike(low->type, high->type) &&
+           types_step_fits(low->type, s->as.for_loop.step_value,
+                           s->as.for_loop.step_down) &&
            (s->as.for_loop.name_count == 0 ||
             alike(s->as.for_loop.names[0].symbol->type, low->type));
 }
