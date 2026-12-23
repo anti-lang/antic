@@ -37,7 +37,7 @@ A program names the classes it uses in the import, `import anti.collection.{List
 
 ### In short
 
-A `List<T>` is a row of values that grows as you `push`. The type between the brackets says what it holds. `l[i]` reads the element at `i`, counted from 0. `l.get(i)` gives a `?T`, which is `none` where the list has no such element.
+A `List<T>` is a row of values that grows as you `push`. The type between the brackets says what it holds. `l[i]` reads the element at `i`, counted from 0. `l.get(i)` gives a `?T`, which is `none` where the list has no such element. `l.len()` is the number of elements. A list, a map and a set have the function `len()`. An array, a slice and a `str` have the field `len`, without parentheses.
 
 ```anti
 //! name: middle
@@ -74,6 +74,8 @@ sorted [48, 50, 55, 62], median 55
 ```
 
 `median` gets the address of the list, so the sort changes the list of `main`. `times.items()` is the row as a slice, which `sort` puts in order in place.
+
+An index past the end stops a dev build. The message names both numbers and a line of the library, not one of yours. Write `times.items()[i]` in place of `times[i]`, run again, and it names your line.
 
 Who ends the list? The block of `main` does, and the memory of the numbers goes with it. A list of objects, `List<*Enemy>`, frees its row and leaves the objects alone, unless an `own` field holds the list.
 
@@ -238,6 +240,37 @@ fn keys() -> int
 A list of objects holds pointers, `List<*Key>`. So does a map of lists, `Map<str, *List<int>>`.
 
 An index outside the list stops a dev build with `index out of bounds: index 5, length 2`. The line that the message names is one of `anti/collection.anti`. A release build checks nothing there, as for an array. `get` tests the index in every build and gives `none`.
+
+The function `third` of the project `scores` reads `scores[3]` from a list of one element. `anti run` prints this, with the path shortened:
+
+```text
+trap: index out of bounds: index 3, length 1 at anti/collection.anti:266:23
+module 0 e09c96359668d00e841d6e300f912403928a8c5d95b3c1afeee1358f445d950b 0x0000000104dc0000 scores
+module 1 - 0x00000001864a5000 /usr/lib/dyld
+0x0000000104dccba8 0+0xcba8
+0x0000000104dca09c 0+0xa09c
+0x0000000104dc1d68 0+0x1d68
+0x0000000104dc09a0 0+0x9a0
+0x0000000104dc2974 0+0x2974
+...
+```
+
+Each address is one call, the innermost first. Two ways lead from there to your own line.
+
+- Read the list through its slice, `scores.items()[3]`. The index then stands in your file, and the message names it: `index out of bounds: index 3, length 1 at com/example/scores.anti:6:24`. This works on every system.
+- On a Mac with the Command Line Tools, `atos` names the function of each address. It takes the program, the address in the line `module 0` and the addresses of the calls.
+
+```sh
+atos -o dist/macos-arm64/dev/scores -l 0x0000000104dc0000 0x0000000104dc1d68 0x0000000104dc09a0 0x0000000104dc2974
+```
+
+```text
+anti.collection.List$3cint$3e.index$$2f0aec15 (in scores) + 264
+com.example.scores.third (in scores) + 96
+com.example.scores.main.0 (in scores) + 52
+```
+
+The first name with your own module in it is the function to look at, here `third`. `$3c` and `$3e` stand for `<` and `>`. `anti symbols resolve` does not read this trace, since a dev build writes no symbols archive.
 
 A collection of pointers, such as `List<*Key>`, holds the pointers and owns none of the objects. The end of its block frees the block of the list and deletes no object. Three things delete them:
 
@@ -911,7 +944,7 @@ For a C++ programmer:
 
 ### In short
 
-`for x in c` visits every element of a collection and gives you a copy of each. To change the elements of a list, walk `l.refs()`, which gives the address of each one. Over a map, `for (k, v) in m` gives the key and the value.
+`for x in c` visits every element of a collection and gives you a copy of each. To change the elements of a list, walk `l.refs()`, which gives the address of each one. Over a map, `for (k, v) in m` gives the key and the value. The parentheses stand there because a map gives one pair per turn, a tuple. `for i, x in a` without them gives the index and the element of an array or a slice, and of a list through `l.items()`.
 
 ```anti
 //! name: raise
@@ -1738,7 +1771,9 @@ For a C++ programmer:
 
 ## The cost of each operation
 
-The table holds every collection of `anti.collection`. A count that holds on average over a run of operations is marked "amortized". `n` is the count of elements.
+The table holds every collection of `anti.collection`. In short: a list reads any position at once, and `push` is as quick in a long list as in a short one. To find a value in a list, or to take out its first element, takes longer as the list grows. A map and a set find a key in about the same number of steps, whatever their size.
+
+Some words of the tables need an explanation. A **bucket** is a place that a map looks at for a key, and the hash of the key says which one comes first. A **probe** is that search, from the first bucket on until the key is found or a bucket is empty. A **sink** is what a text is written into. A load is one read of memory. A count that holds on average over a run of operations is marked "amortized". `n` is the count of elements.
 
 | Collection | Layout | Growth | Read | Add | Remove | Walk |
 |---|---|---|---|---|---|---|

@@ -22,7 +22,7 @@ Each section opens with "In short": what the feature is for, a small example and
 | use a framework of macOS | [link](#link) |
 | deliver a library to users of C | [Libraries for C](#libraries-for-c) |
 
-Three words return in the whole chapter. A **symbol** is the name by which the linker finds a function in a library. A **header** is the C file that declares what a library holds. The **ABI** is the agreement on which register or which place in memory holds each argument of a call.
+Three words return in the whole chapter. A **symbol** is the name by which the linker finds a function in a library. A **header** is the C file that declares what a library holds. The **ABI** is the agreement on where each argument of a call stands. That is a register, a place for one number inside the processor, or a place in memory.
 
 Three rules hold in the whole chapter. Every Anti function uses the C convention of its target, and every struct has C layout, so a value crosses in the form it has. The one exception is a float that is a NaN, which gets fixed bits before C reads it. A call in either direction is one call instruction. Nothing checks C code: a pointer that C gives may be null, and it may lead to memory that C has freed.
 
@@ -59,13 +59,13 @@ the diagonal is 5
 the last part is .jpg
 ```
 
-`hypot` and `strrchr` stand in the C library, which every program links. A C string is the address of bytes that end in a zero byte. A text literal has that zero byte, so its `.ptr` is a C string. `text.from_c` makes a `str` from one. A text that the program computes goes to C through `text.to_c`, which makes a copy that the program deletes.
+`hypot` and `strrchr` stand in the C library, which every program links. C takes a letter as a number, a `c.int`. A `char` becomes one in two steps: `as u32` gives its number, and `as c.int` the type that C wants. A C string is the address of bytes that end in a zero byte. A text literal has that zero byte, so its `.ptr` is a C string. `text.from_c` makes a `str` from one. A text that the program computes goes to C through `text.to_c`, which makes a copy that the program deletes.
 
 Nothing compares your line with the header of C. A wrong type compiles, links and passes a wrong value, so read the documentation of the function while you write it.
 
 Write `extern fn` by hand for a few functions. For a whole library, let `anti bind` write them.
 
-Cost: one call instruction, as from C to C, and nothing is allocated. A float that comes from a calculation, a parameter or another call takes a compare and a select more. They give a NaN, the float that is no number, the one bit pattern that Anti uses for it.
+Cost: one call instruction, as from C to C, and nothing is allocated. A float that comes from a calculation, a parameter or another call takes two instructions more. They give a NaN, the float that is no number, the one bit pattern that Anti uses for it.
 
 ### What you know
 
@@ -480,7 +480,7 @@ int main(void)
 
 You may export a function that is `may fail`. C then receives a pointer to the error, which is null when all went well.
 
-Cost: one call instruction. A float that the function has calculated takes a compare and a select when it is returned. A struct of up to 16 bytes passes in registers. On windows-x86_64 one of more than 8 bytes passes as a pointer to a copy. For a larger struct, pass its address.
+Cost: one call instruction. A float that the function has calculated takes two more when it is returned. A struct of up to 16 bytes passes in registers. On windows-x86_64 one of more than 8 bytes passes as a pointer to a copy. For a larger struct, pass its address.
 
 ### What you know
 
@@ -1138,7 +1138,7 @@ pub fn seconds() -> f64
 }
 ```
 
-The line stands in the module with the `extern fn` lines of that framework. Any program of the project may then call `clock.seconds()`. `anti build`, `anti run` and `anti test` read the line. `antic` by itself does not, and takes `--framework CoreFoundation` in its place.
+The line stands in the module with the `extern fn` lines of that framework. Any program of the project may then call `clock.seconds()`. Build such a program with `anti build`, `anti run` or `anti test`, which read the line. The compiler `antic` by itself does not.
 
 The Mac that builds the program needs the Command Line Tools of Apple, since the package of Anti holds no framework.
 

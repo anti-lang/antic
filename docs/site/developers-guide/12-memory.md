@@ -22,6 +22,8 @@ Each section opens with "In short": what the feature is for, a small program and
 | make many copies that end together | [`mem.Arena`](#memarena) |
 | find a leak, or a read of memory that has ended | [--memory-checks](#--memory-checks) |
 
+The short form of pointers, arrays and slices stands in [chapter 3]({{% relref "03-values#pointers-arrays-and-slices-in-short" %}}). This chapter goes further.
+
 Memory comes in three kinds. A variable of a function lives in the **frame** of that function and ends with its block. What `alloc` makes lives on the **heap** until a `delete`. A literal such as `"ann"` and a variable of a module stand outside both and stay for the whole run. [Chapter 11]({{% relref "11-ownership" %}}) says who ends each thing, and this chapter says how you reach it.
 
 Four rules hold in the whole chapter. `alloc` is a call of `malloc` and `delete` a call of `free`. A pointer or a slice never ends what it leads to. A dev build checks every index of an array, a slice and a `str` against its length, and a release build drops that check. The checker refuses, in every mode, a constant index outside a fixed array.
@@ -78,7 +80,7 @@ ann 3500, bob 1600, moves 1
 
 A pointer is an address and nothing more. It keeps nothing alive, it has no arithmetic, and `p[1]` does not compile. Use a slice for a row of values.
 
-Cost: a pointer is 8 bytes and passes in one register. Reading through it is one load. `alloc` adds one call of `malloc` and `delete` one of `free`.
+Cost: a pointer is 8 bytes, and handing it on copies those 8. Using the value behind it is one read or write of memory. `alloc` adds one call of `malloc` and `delete` one of `free`.
 
 ### What you know
 
@@ -856,7 +858,7 @@ A number that a person types or a file holds may be anything, so `dish` tests it
 
 Write a test for a number that comes from outside. Rely on the check for an index that your own code computes. A `for` over the elements needs neither.
 
-Cost: one compare and one branch per index in a dev build, and nothing in a release build. `for x in s` has no check in either.
+Cost: one comparison and one jump per index in a dev build, and nothing in a release build. `for x in s` has no check in either.
 
 ### What you know
 
@@ -869,6 +871,8 @@ A dev build checks the index of an array, a slice and a `str` against the length
 ```text
 trap: index out of bounds: index 4, length 4 at main.anti:5:11
 ```
+
+The `l[i]` of a `List` is a function of the library, so the message names a line of the library there. [Chapter 16]({{% relref "16-collections#list" %}}) shows how to find your own line.
 
 A dev build checks the bounds of a part `a[lo..hi]` as well. `hi` lies between zero and the length, and `lo` between zero and `hi`. A part outside them ends the program with `slice end out of bounds: index 7, length 3`, or with `slice start out of bounds: index 2, length 1`, where the length is `hi`.
 
@@ -1170,18 +1174,19 @@ ann has 10
 The program is right, and `anti run` prints the line alone. Take out the line with `defer`, and `anti run` adds a report and ends with status 1. This is a part of it, from a project named `com.example.notes`:
 
 ```text
-==49992==ERROR: LeakSanitizer: detected memory leaks
+==56613==ERROR: LeakSanitizer: detected memory leaks
 
 Direct leak of 32 byte(s) in 1 object(s) allocated from:
-    #1 0x00010431c91c in com.example.notes.join notes.anti:11
-    #2 0x00010431ca0c in com.example.notes.main notes.anti:16
+    #0 0x000104d4158c in wrap_malloc (libclang_rt.asan_osx_dynamic.dylib:arm64+0x5558c)
+    #1 0x00010493091c in com.example.notes.join notes.anti:11
+    #2 0x000104930a0c in com.example.notes.main notes.anti:16
 ```
 
-Read a report from the top: what happened, and then the first line that names a file of yours. Here that is line 11, the `alloc` in `join`. The question to ask is who should have ended that player.
+Read a report from the top: what happened, and then the first line that names a file of yours. The line `#0` is the function that hands out memory, and you pass over it. Lines of the library, such as `text.anti:151`, may follow, and you pass over those too. Here the first line of yours is line 11, the `alloc` in `join`. The question to ask is who should have ended that player.
 
 The checks see what a run does. A line that no run reaches is not checked, so tests make them more useful. They watch the heap, and an index past the end of a local array is found by the bounds check of a dev build.
 
-Cost: one call before every load and store through a pointer. The checks make a program many times slower, so use them for tests and not for a release. A release build of `anti` has none.
+Cost: one call before every read and write through a pointer. The checks make a program many times slower, so use them for tests and not for a release. A release build of `anti` has none.
 
 ### What you know
 

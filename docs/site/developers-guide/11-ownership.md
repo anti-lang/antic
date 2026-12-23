@@ -23,9 +23,32 @@ Ask one question of each thing you make: who ends it, and when? The whole chapte
 | memory of `alloc`, and text such as `text.copy` gives | the program, with `delete` | where the `delete` stands |
 | a copy in a `mem.Arena` | the `Arena` | at the teardown of the `Arena` |
 
-One row needs a second look. A variable of type `str` says where a text lies, and its end frees no text. Where the text came from `text.copy` or `text.format`, the program made it, so the program ends it.
+A struct holds no object of a class, so it has nothing to end. A type that holds a `List` is therefore a class.
 
-Four words return on every page. The **heap** is memory that stays in use until the program gives it back, and `alloc` takes from it. A **local** is a variable of a function, and it ends with the block that declares it. A **pointer**, written `*T`, says where a thing is and does not hold the thing. The **teardown** of an object is what happens at its end.
+A text needs a second look. A variable of type `str` says where a text lies, and its end frees no text. So the question is where the text came from.
+
+```anti
+//! name: two_texts
+import anti.io;
+import anti.text;
+
+fn main() -> int
+{
+	let name = "ann";
+	let loud = text.upper(name);
+	defer delete(loud);
+	io.println(f"{name} {loud}");
+	return 0;
+}
+```
+
+```text output
+ann ANN
+```
+
+`name` is a literal. It is a part of the program, and nobody ends it. `text.upper` made a new text for `loud`, so the program deletes that one. `text.copy` and `text.format` make a new text too.
+
+Four words return on every page. The **heap** is memory that stays in use until the program gives it back, and `alloc` takes from it. A **local** is a variable of a function, and it ends with the block that declares it. A **pointer**, written `*T`, says where a thing is and does not hold the thing. [Chapter 3]({{% relref "03-values#pointers-arrays-and-slices-in-short" %}}) introduces it. The **teardown** of an object is what happens at its end.
 
 Each section opens with "In short": what the feature is for, a small program and its cost. Read those six parts first if you are learning the language, in the order they stand. The parts after them hold every rule, what the compiler makes of the feature and its exact cost.
 
@@ -42,10 +65,10 @@ Three rules hold in the whole chapter. A copy of a pointer is a second name of o
 
 Take the first line of this list that fits the thing you make.
 
-1. It is needed in one block. Put it in a `let`, and write nothing for its end.
+1. It is needed in one block, and no other object stores its address. Put it in a `let`, and write nothing for its end.
 2. It is a part of one object. Put it in a field of that object, and it ends with the object.
 3. It belongs to one object, and it may be absent, may be replaced or comes in a list. Make it with `alloc` and let an `own` field hold it.
-4. It outlives the function that makes it, and no object holds it. Make it with `alloc` and write `defer delete(p);` where you receive it.
+4. It outlives the function that makes it, or other objects store its address. Make it with `alloc`, and write `defer delete(p);` in the function that ends it.
 5. It is one of many texts that end together. Copy them into a `mem.Arena`.
 
 The compiler refuses a reference to a local that would outlive it, where one function shows that. It does not follow a pointer to the heap past its `delete`. `--memory-checks` finds those mistakes while the program runs, and `anti run` has it on.
@@ -975,11 +998,21 @@ ann goes home
 
 Who ends the engine? The car does, at its own end, because `engine` is an `own` field. Who ends the driver? Not the car, whose field is a plain pointer. `main` made the driver and deletes it.
 
+A field takes `own` in three forms.
+
+| Field | What ends with the object |
+|---|---|
+| `own engine: *Engine` | the engine |
+| `own players: List<*Player>` | every player in the list, and the list |
+| `own name: str` | the text, which has to come from the heap |
+
+An `own` text therefore comes from `text.copy`, `text.format` or another function that makes a new text. A literal compiles there, as in `Player { name: "zed" }`, and the program stops when it frees the text. Write `Player { name: text.copy("zed") }`.
+
 Two mistakes are left to you. Two `own` fields that hold one object delete it twice. An `=` into an `own` field deletes nothing, so the old object is lost unless you `delete` it first. `anti run` reports both.
 
 Hold a part inline, as `engine: Engine`, when every object has one and it never changes. Take `own` with a pointer for a part that may be absent, that is replaced, or of which a list holds many. Leave `own` out for a thing that others use as well.
 
-Cost: the word adds no byte and no check. The end of an object makes one call of `anti_rt_delete` and one of `free` per `own` pointer.
+Cost: the word adds no byte and no check. The end of an object makes a few calls per `own` pointer: one that ends the thing and one of `free` for its memory.
 
 ### What you know
 
@@ -1427,11 +1460,32 @@ Emma lies open at 30
 
 Who ends the book? `main` does. `read` was lent it for one call. `put` stored its address in the desk, and its signature says so with `keep`. Without that word the compiler refuses the `=` in `put`.
 
+What you hand to a `keep` parameter comes from `alloc`, as the book does here. The address of a local is refused there. At a call the compiler does not know where the address goes, so it does not compare the ends of two things. It refuses also when both end together. The `push` of a list keeps what it gets, so it refuses the same.
+
+```anti refused
+//! error: `&book` refers to the local `book`, which ends at line
+import anti.collection.{List};
+
+class Book { pub title: str, }
+
+fn main() -> int
+{
+	let shelf = List<*Book> { };
+	let book = Book { title: "Emma" };
+	shelf.push(&book);
+	return 0;
+}
+```
+
+With `let book = alloc Book { title: "Emma" };`, `defer delete(book);` and `shelf.push(book);` it compiles. So objects that share others, such as members and the books they borrow, all come from `alloc`.
+
+A message that a parameter "is not marked `keep`" has two answers. Mark it, when the caller's thing lives on. For a text, store `text.copy(name)` in an `own` field.
+
 So a signature tells the caller what to look after. After a call without `keep` the caller may end the thing at once. After a call with `keep` it must live for as long as the function's object uses it. When the function puts it into an `own` field, that object ends it, and the documentation of the function says so.
 
 Take a pointer for an object and for a large struct that you want to change. Take a value for a number, a text and a small struct.
 
-Cost: one register for a pointer, and the bytes of the value for a copy. `keep` is a word for the compiler and leaves nothing in the program.
+Cost: 8 bytes for a pointer, and the bytes of the value for a copy. `keep` is a word for the compiler and leaves nothing in the program.
 
 ### What you know
 
