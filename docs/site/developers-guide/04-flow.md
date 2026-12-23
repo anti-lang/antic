@@ -24,7 +24,7 @@ C and C++ take any scalar as a condition: zero and the null pointer are false, e
 
 `if` takes a condition and a block. `else if` continues the chain and `else` ends it. The braces are part of the statement, and parentheses around the condition are optional.
 
-A condition has type `bool`. No integer and no pointer converts to it, so a test of a number is written `n != 0` and a test of a pointer `p != none`. The one other type a condition takes is `?Match`, the match of a pattern, which is true when the pattern matched.
+A condition has type `bool`. No integer and no pointer converts to it, so a test of a number is written `n != 0` and a test of a pointer `p != none`.
 
 `&&` and `||` evaluate the left operand first and the right one only when the left does not decide. `!` negates a `bool`.
 
@@ -37,7 +37,6 @@ A name declared in a block ends with the block. The condition of a `while` there
 ```anti
 //! name: branch
 import anti.io;
-import anti.lang;
 
 export fn sign(x: int) -> int
 {
@@ -79,18 +78,13 @@ export fn length(p: ?*int) -> int
 	return 0;
 }
 
-fn say(line: lang.Format)
-{
-	io.println(line);
-}
-
 fn main() -> int
 {
-	say(f"sign {sign(7)} {sign(-7)} {sign(0)}");
-	say(f"odd_part {odd_part(48)} {odd_part(7)}");
-	say(f"digits {digits(0)} {digits(1234)}");
+	io.println(f"sign {sign(7)} {sign(-7)} {sign(0)}");
+	io.println(f"odd_part {odd_part(48)} {odd_part(7)}");
+	io.println(f"digits {digits(0)} {digits(1234)}");
 	let n = 12;
-	say(f"length {length(&n)} {length(none)}");
+	io.println(f"length {length(&n)} {length(none)}");
 	return 0;
 }
 ```
@@ -102,7 +96,7 @@ digits 1 4
 length 12 0
 ```
 
-A condition that compares a local or a parameter with `none` narrows that name. In `length` the parameter `p` has type `?*int`. Right of `p != none &&` and inside the block it has type `*int`, so `*p` compiles. A test `p == none` whose block leaves narrows `p` for the rest of the enclosing block. `&&` narrows what follows it, and `||` narrows nothing inside the block, since either side may have been the true one. An assignment to the name ends the narrowing. A field is never narrowed, because any call may write it. [Chapter 7]({{% relref "07-optionals" %}}) holds the full rule, with `if let` and `let ... else`, which bind the checked value to a new name.
+A condition that compares a local or a parameter with `none` narrows that name. In `length` the parameter `p` has type `?*int`, and right of `p != none &&` and inside the block it has type `*int`, so `*p` compiles. [Chapter 7]({{% relref "07-optionals" %}}) holds the rule, with `if let` and `let ... else`, which bind the checked value to a new name.
 
 A function with a result ends every path in a `return`, and the checker reads the form of the last statement to decide it. An `if` counts when it has an `else` and every branch leaves. "Paths that end a function" at the end of this chapter lists every form and every kind of function and handler.
 
@@ -139,30 +133,6 @@ if n > 0
 let n = 3;
 while n > 0 {
 	n -= 1;
-}
-```
-
-```anti refused
-//! error: `p` may be `none`, check it or use `?*T`
-fn length(p: ?*int, always: bool) -> int
-{
-	if p != none || always {
-		return *p;
-	}
-	return 0;
-}
-```
-
-```anti refused
-//! error: `n.next` may be `none`, check it or use `?*T`
-struct Node { next: ?*Node, value: int }
-
-fn second(n: *Node) -> int
-{
-	if n.next != none {
-		return n.next.value;
-	}
-	return 0;
 }
 ```
 
@@ -356,12 +326,6 @@ fn total_of(items: *List<int>) -> int
 	return sum;
 }
 
-fn say(line: str)
-{
-	io.println(line);
-	delete(line);
-}
-
 fn main() -> int
 {
 	let b = text.Builder { };
@@ -381,14 +345,14 @@ fn main() -> int
 		*p += 1;
 	}
 	for i, x in squares {
-		say(text.format(f"{i}: {x}"));
+		io.println(f"{i}: {x}");
 	}
 
 	let numbers = List<int> { };
 	numbers.push(3);
 	numbers.push(4);
-	say(text.format(f"sum_to {sum_to(5)}, total_of {total_of(&numbers)}"));
-	say(text.format(f"iterator {size_of(collection.ListWalk<int>)} bytes"));
+	io.println(f"sum_to {sum_to(5)}, total_of {total_of(&numbers)}");
+	io.println(f"iterator {size_of(collection.ListWalk<int>)} bytes");
 	return 0;
 }
 ```
@@ -611,7 +575,7 @@ For a C++ programmer:
 
 ### The feature
 
-`switch` takes a value of an integer type, an enum, a `char` or a `str`. Each arm names one value, then `=>`, then a body. A comma separates the arms. One arm runs, and none falls into the next.
+`switch` takes a value of an integer type, an enum, a `char` or a `str`. Each arm names a value, then `=>`, then a body. A comma separates the arms. One arm runs, and none falls into the next.
 
 The body of an arm is a call, an assignment or a block. A call is any call that stands as a statement: `1 => delete(p)`, and a call that may fail with its handler, `1 => save(n) catch { }`. Anything else, such as a `return`, stands in a block.
 
@@ -622,8 +586,6 @@ A `switch` on an enum without `else` names every value of the enum. A `switch` o
 ```anti
 //! name: arms
 import anti.io;
-import anti.lang;
-import anti.text;
 
 enum Kind { Circle, Square, Rect }
 
@@ -666,19 +628,14 @@ fn corners(k: Kind) -> int
 	return n;
 }
 
-fn say(line: lang.Format)
-{
-	io.println(line);
-}
-
 fn main() -> int
 {
-	say(f"days {days(2)} {days(4)} {days(12)}");
-	say(f"in_month {in_month(12)} {in_month(13)}");
+	io.println(f"days {days(2)} {days(4)} {days(12)}");
+	io.println(f"in_month {in_month(12)} {in_month(13)}");
 	let info = level("info");
 	let trace = level("trace");
-	say(f"level {info} {trace}");
-	say(f"corners {corners(Kind.Circle)} {corners(Kind.Square)} {corners(Kind.Rect)}");
+	io.println(f"level {info} {trace}");
+	io.println(f"corners {corners(Kind.Circle)} {corners(Kind.Square)} {corners(Kind.Rect)}");
 	return 0;
 }
 ```
@@ -876,7 +833,7 @@ b0:
 
 `add` moves the range 1 to 12 down to 0 to 11, and the one unsigned compare `ult` with 12 tests both ends: a value below 1 becomes a large unsigned number. The object holds `decq`, `cmpq $12` and `setb`, with no branch.
 
-Where it lives: the `TOKEN_SWITCH` case of `statement` and `arm_body` of `src/antic/parser_stmt.c`. `check_switch`, `check_switch_covers` and `refuse_same_value` of `src/antic/sema_stmt.c`. `lower_switch`, `arm_test` and `bind_case_fields` of `src/antic/lower_stmt.c`. `equal` is in `src/std/anti/text.anti`.
+Where it lives: the `TOKEN_SWITCH` case of `statement` and `arm_body` of `src/antic/parser_stmt.c`. `check_switch`, `check_switch_covers` and `refuse_same_value` of `src/antic/sema_stmt.c`. `lower_switch` and `arm_test` of `src/antic/lower_stmt.c`. `equal` is in `src/std/anti/text.anti`.
 
 ### What it costs
 
@@ -884,7 +841,6 @@ Where it lives: the `TOKEN_SWITCH` case of `statement` and `arm_body` of `src/an
 |---|---|---|
 | An integer, `char` or enum `switch` of n arms | up to n compares and n branches, in the order of the arms | what `opt` chooses: a lookup table, a jump table or a shorter chain |
 | A `str` `switch` of n arms | up to n calls of `anti.text.equal`, and two stores per call | the same calls, inlined where `opt` chooses |
-| An arm that binds | one copy of the fields of the case | the copy, where `opt` cannot remove it |
 | Heap allocations | 0 | 0 |
 | Calls into the runtime | 0 | 0 |
 | Checks inserted | none | none |
@@ -903,13 +859,12 @@ The choice among the forms that pick one path:
 - A `switch` on an integer, a `char` or an enum of many arms is the cheaper form in a release build, where `opt` may make it a table. A chain of `if` tests the same values in the order written.
 - A `switch` on an enum without `else` lets a release build drop the test of the last arm, as the last section shows. The checker also refuses it when a new value has no arm.
 - A `switch` on a `str` of n arms costs up to n calls of `equal`. A text matched against many values is a lookup in a `Map<str, V>` of [chapter 16]({{% relref "16-collections" %}}), which hashes the text once.
-- A test of a range of values is a condition in an `if` chain, since an arm holds one value.
+- A test of a range of values is a condition in an `if` chain, since an arm names no range.
 
 ### Pitfalls
 
 For a Java programmer:
 
-- An arm holds one value. `case 4, 6, 9, 11 ->` is four arms, or one `if` with `||`.
 - A `switch` gives no value. An arm assigns a variable declared before it.
 - A `switch` on a `str` compares arm by arm. It does not hash the text first.
 
@@ -923,7 +878,6 @@ For a C programmer:
 For a C++ programmer:
 
 - A `return` in every arm ends the function for the checker when the `switch` has an `else`, or names every value of an enum. A `switch` on an integer without `else` goes on for the other values, so a `return` after it is required.
-- `Circle c =>` copies the fields. Writing `c.r` changes the copy.
 - A new value of an enum breaks every `switch` without `else` at compile time.
 
 ## break and continue
@@ -945,8 +899,6 @@ Anti has no labels and no `goto`. An outer loop is left through a flag that its 
 ```anti
 //! name: jumps
 import anti.io;
-import anti.lang;
-import anti.text;
 
 export fn first_negative(p: *int, n: int) -> int
 {
@@ -961,15 +913,10 @@ export fn first_negative(p: *int, n: int) -> int
 	return at;
 }
 
-fn say(line: lang.Format)
-{
-	io.println(line);
-}
-
 fn main() -> int
 {
 	let items = [4, 0, 7, -2, 9];
-	say(f"first negative at {first_negative(&items[0], 5)}");
+	io.println(f"first negative at {first_negative(&items[0], 5)}");
 
 	let count = 0;
 	for x in items {
@@ -979,12 +926,12 @@ fn main() -> int
 			else => count += 1,
 		}
 	}
-	say(f"count {count}");
+	io.println(f"count {count}");
 
 	let i = 0;
 	while true do {
 		i += 1;
-		defer say(f"left turn {i}");
+		defer io.println(f"left turn {i}");
 		if i == 1 {
 			continue;
 		}
@@ -1412,8 +1359,6 @@ A `break` or a `continue` ends the path of a handler and of the `else` of a `let
 ```anti
 //! name: ends
 import anti.io;
-import anti.lang;
-import anti.text;
 
 export enum Dir { North, East, South, West }
 
@@ -1488,17 +1433,12 @@ fn stop(code: int) -> never
 	io.exit(code);
 }
 
-fn say(line: lang.Format)
-{
-	io.println(line);
-}
-
 fn main() -> int
 {
 	let zs = [3, 1, 0, -4];
-	say(f"turn {turn(Dir.West) as int}, first_zero {first_zero(&zs[0])}");
-	say(f"doubled {doubled(4)} {doubled(-4)}, halve {halve(9)} {halve(-9)}");
-	say(f"first_of {first_of(&zs[1])} {first_of(none)}, count_ok {count_ok(zs[0..4])}");
+	io.println(f"turn {turn(Dir.West) as int}, first_zero {first_zero(&zs[0])}");
+	io.println(f"doubled {doubled(4)} {doubled(-4)}, halve {halve(9)} {halve(-9)}");
+	io.println(f"first_of {first_of(&zs[1])} {first_of(none)}, count_ok {count_ok(zs[0..4])}");
 	stop(0);
 }
 ```
