@@ -3,16 +3,88 @@ title: "JSON"
 description: "Saving a value as JSON and loading it back, with what each kind of field becomes and a form of your own."
 summary: "`anti.json`: writing a class or a struct with everything it owns as one line of JSON, and reading it back. What each kind of field becomes, what a changed class does with an old text, which types have no text, and a form of your own, each with how it works and what it costs."
 date: 2026-12-23T12:00:00+01:00
-lastmod: 2026-12-23T12:00:00+01:00
+lastmod: 2026-12-23T23:00:00+01:00
 draft: true
 weight: 240
 tags: [compilers, programming-languages]
 keywords: [JSON, anti.json, save, load, Custom, Writer, Reader]
 ---
 
+A program that saves its data has to turn objects into text and text into objects. JSON is a form of text for that. It has objects in `{ }`, arrays in `[ ]`, texts, numbers, `true`, `false` and `null`. A person can read it, and so can nearly every language.
+
 `anti.json` writes a value with everything it owns as one line of JSON, and builds a new value from such a line. The class says nothing about it. The names of the fields are the names of the members. A type that wants another form gives it with two functions.
 
+Each section opens with "In short": what the feature is for, a small program and its cost. Read those two parts first if you are learning the language. The parts after them hold every rule.
+
+| You want to | Section |
+|---|---|
+| save an object and load it again | [Saving and loading](#saving-and-loading) |
+| keep a saved game or a document in a file | [A saved game in a file](#a-saved-game-in-a-file) |
+| know what a list, an enum or a pointer becomes | [What each field becomes](#what-each-field-becomes) |
+| read an old file after you changed a class | [A text of another version](#a-text-of-another-version) |
+| read what another program or a web service wrote | [JSON of another program](#json-of-another-program) |
+| find out why a text does not load | [A read that fails](#a-read-that-fails) |
+| write a value in another way, such as a date as one text | [A form of its own](#a-form-of-its-own) |
+
+Three rules hold in the whole chapter. An object is written where it is owned, and a pointer that owns nothing is written as `null`. A write cannot fail, and a read can. What a read gives you is yours to delete.
+
+[Chapter 11]({{% relref "11-ownership" %}}) describes `own`, which says who deletes an object. A `mem.Arena` is a store for texts that all end together, as [chapter 12]({{% relref "12-memory" %}}) describes.
+
 ## Saving and loading
+
+### In short
+
+`json.write` writes an object into a text or a file. `json.read<T>` makes a new `T` from such a text. Everything the object owns goes along.
+
+```anti
+//! name: todo
+import anti.collection.{List};
+import anti.io;
+import anti.json;
+import anti.mem;
+import anti.text;
+
+class Task
+{
+	pub title: str = "",
+	pub done: bool = false,
+}
+
+class Todo
+{
+	pub own tasks: List<*Task>,
+}
+
+fn main() -> int
+{
+	let todo = Todo { };
+	todo.tasks.push(alloc Task { title: "buy tea" });
+	todo.tasks.push(alloc Task { title: "call bob", done: true });
+	let saved = text.Builder { };
+	json.write(&saved, &todo);
+	io.println(saved.text());
+
+	let texts = mem.Arena { };
+	let back = json.read<Todo>(saved.text(), &texts) catch fatal;
+	defer delete(back);
+	for task in back.tasks {
+		io.println(f"{task.title}, done: {task.done}");
+	}
+	return 0;
+}
+```
+
+```text output
+{"$type": "todo.Todo", "tasks": [{"$type": "todo.Task", "title": "buy tea", "done": false}, {"$type": "todo.Task", "title": "call bob", "done": true}]}
+buy tea, done: false
+call bob, done: true
+```
+
+`$type` names the class of each object, so the reader knows what to make. `back` is a new object that you delete. Its titles stand in `texts`, so `texts` must live as long as `back`.
+
+Use JSON for data that must survive a change of your program, or that another program reads. A handful of settings that a person edits is better kept as lines of `name = value`, as [chapter 14]({{% relref "14-files-time-system#settings-of-a-user" %}}) shows.
+
+Cost: a write walks the object once and allocates nothing itself. A read makes one block of the heap for each object, each text and each slice. An object carries no extra byte for JSON.
 
 ### What you know
 
@@ -89,8 +161,90 @@ boss 90
 
 - The fields stand in the order of their declaration, those of the base first. Private fields are written and read as the others are.
 - `$type` names the type of an object with its module path. The list holds pointers to `Enemy`, and the second object comes back as a `Boss`.
-- `read` asks for `$type` in the object at the top, of a class or of a struct, and in each object behind a pointer. A text written by hand needs it there: `{"$type": "level.Level", "title": "cave"}`.
+- `read` asks for `$type` in the object at the top, of a class or of a struct, and in each object behind a pointer. A type with [a form of its own](#a-form-of-its-own) needs none. A text written by hand needs it there: `{"$type": "level.Level", "title": "cave"}`.
 - The value may be of any type with a text and need be no class: `json.read<List<int>>("[4, 5]", &texts)` gives a list.
+
+### A saved game in a file
+
+An open file is a sink, so `json.write` writes straight into it. `load` reads the file, makes the game and gives the bytes of the file back. The new game holds none of them.
+
+```anti
+//! name: savegame
+import anti.c;
+import anti.collection.{List};
+import anti.fs;
+import anti.io;
+import anti.json;
+import anti.mem;
+import anti.text;
+
+extern fn mkdir(path: ?*byte, mode: c.uint) -> c.int;
+extern fn rmdir(path: ?*byte) -> c.int;
+
+const PATH: str = "savegame-dir/game.json";
+
+class Player
+{
+	pub name: str = "",
+	pub gold: int = 0,
+	pub lives: int = 3,
+}
+
+class Game
+{
+	pub level: int = 1,
+	pub own players: List<*Player>,
+}
+
+fn save(path: str, game: *Game) may fail
+{
+	let f = try fs.open(path, fs.Mode.Write);
+	defer f.close();
+	json.write(&f, game);
+	try f.flush();
+}
+
+fn load(path: str, texts: *mem.Arena) -> *Game may fail
+{
+	let data = try fs.read_file(path);
+	defer delete(data);
+	let s = try text.from_bytes(data);
+	return try json.read<Game>(s, texts);
+}
+
+fn main() -> int
+{
+	mkdir("savegame-dir".ptr, 448);
+	let game = Game { level: 4 };
+	game.players.push(alloc Player { name: "ann", gold: 120 });
+	save(PATH, &game) catch fatal;
+
+	let texts = mem.Arena { };
+	let back = load(PATH, &texts) catch fatal;
+	defer delete(back);
+	for p in back.players {
+		io.println(f"level {back.level}: {p.name} has {p.gold} gold and {p.lives} lives");
+	}
+
+	let old = r#"{"$type": "savegame.Game", "level": 2, "players": [{"$type": "savegame.Player", "name": "bob"}]}"#;
+	fs.write_file(PATH, text.to_bytes(old)) catch fatal;
+	let older = load(PATH, &texts) catch fatal;
+	defer delete(older);
+	for p in older.players {
+		io.println(f"level {older.level}: {p.name} has {p.gold} gold and {p.lives} lives");
+	}
+	fs.remove(PATH) catch fatal;
+	rmdir("savegame-dir".ptr);
+	return 0;
+}
+```
+
+```text output
+level 4: ann has 120 gold and 3 lives
+level 2: bob has 0 gold and 3 lives
+```
+
+The second text was written before `Player` had `gold` and `lives`. It still loads, and the two fields get their defaults. `mkdir` makes the directory of the example, as [chapter 14]({{% relref "14-files-time-system#files" %}}) describes. A write into a file may fail at any byte, and `flush` tells you.
 
 ### What each field becomes
 
@@ -99,8 +253,8 @@ boss 90
 | an integer, a float | a number. A NaN and the infinities are `"nan"`, `"inf"` and `"-inf"` |
 | `bool` | `true` or `false` |
 | `char`, `str` | a text |
-| an enum | the name of the value |
-| `[N]T`, `[]T` | an array |
+| an enum | the name of the value. A number that no name has is written as a number, and the read refuses it |
+| `[N]T`, `[]T` | an array. One with fewer than `N` elements leaves the rest of a `[N]T` at the default |
 | a tuple | an array of its parts |
 | a struct | an object by the names of its fields, without `$type` |
 | `own *T`, an `own` pointer to an interface | an object with `$type`, which the reader asks for |
@@ -128,6 +282,62 @@ A text carries no version number. A class that has changed since reads an old te
 - A class with a `construct` without parameters gets that call before the fields are set. An object that the `construct` put into an `own` field is deleted when the text names the field.
 
 So a new field with a default, and a field that is gone, leave the old texts readable. A renamed field is one that is gone and one that is new.
+
+`$type` holds the name of the class with its module. A class that you rename, or move to another module, no longer matches. The read then fails with "the text names no type that fits here". Keep the old name for a class that stands in saved files.
+
+### JSON of another program
+
+A text that no Anti program wrote has no `$type`. The reader asks for it at the top and behind a pointer, and nowhere else. So describe such a text with structs in place of classes and pointers, and read a list at the top.
+
+```anti
+//! name: weather
+import anti.collection.{List};
+import anti.io;
+import anti.json;
+import anti.mem;
+
+struct Place
+{
+	name: str = "",
+	country: str = "",
+}
+
+struct Reading
+{
+	place: Place = Place { },
+	degrees: f64 = 0.0,
+	wind: ?int = none,
+	tags: []str,
+}
+
+fn main() -> int
+{
+	let answer = r#"[
+		{"place": {"name": "Delft", "country": "NL"}, "degrees": 11.5, "wind": 4, "tags": ["rain"]},
+		{"id": 77, "place": {"name": "Oslo"}, "degrees": -3, "wind": null, "tags": []}
+	]"#;
+	let texts = mem.Arena { };
+	let readings = json.read<List<Reading>>(answer, &texts) catch fatal;
+	defer delete(readings);
+	for r in readings {
+		let wind = r.wind ?? 0;
+		io.println(f"{r.place.name}: {r.degrees} degrees, wind {wind}, {r.tags.len} tags");
+	}
+	return 0;
+}
+```
+
+```text output
+Delft: 11.5 degrees, wind 4, 1 tags
+Oslo: -3 degrees, wind 0, 0 tags
+```
+
+- The members may stand in any order, with white space and line ends between them.
+- `id` has no field, so the reader passes over it. Name the fields you need and leave out the others.
+- A member that is often absent or `null` is a `?T`.
+- A field has the name of its member. For a member such as `max-speed`, which is no name in Anti, write [a form of its own](#a-form-of-its-own).
+
+An answer that is one object at the top has no list to stand in. Give its type a form of its own, which needs no `$type`. Or put `[` before the text and `]` after it, and read a `List` with one element.
 
 ### A read that fails
 
@@ -187,8 +397,9 @@ The first text lacks `open` and has a `city` that no field takes, and both are f
 
 - a member, a key of a map or an element of a set that stands twice
 - a number such as `1.5` or `1e2` for an integer
-- more elements than an array holds, and more than 200 levels
-- a `$type` that names no class that fits the place
+- more elements than an array holds, another number of parts than a tuple has, and more than 200 levels
+- a name that no value of the enum has
+- a `$type` that is missing where the reader asks for one, or that names no class that fits the place
 
 `$type` may name a class that the program reads and no other, so a text cannot make an object the program did not expect.
 
@@ -303,6 +514,73 @@ For a C++ programmer:
 - The private fields are read and written too, so an invariant that spans fields is not checked by the reader. `read_json` of the next section is the place to check one.
 
 ## A form of its own
+
+### In short
+
+Implement `json.Custom` when the fields are not what you want in the text. `write_json` writes the value, and `read_json` reads it back. Here a day becomes one text in place of an object with three numbers.
+
+```anti
+//! name: days
+import anti.io;
+import anti.json;
+import anti.mem;
+import anti.text;
+
+struct Day implements json.Custom
+{
+	year: int = 1970,
+	month: int = 1,
+	day: int = 1,
+
+	pub fn write_json(self, w: *json.Writer)
+	{
+		let s = text.format(f"{self.year}-{self.month:02}-{self.day:02}");
+		defer delete(s);
+		w.text(s);
+	}
+
+	pub fn read_json(self, r: *json.Reader) may fail
+	{
+		let s = try r.text();
+		let m = re"^(\d{4})-(\d\d)-(\d\d)$".find(s) else { fail f"`{s}` is no day"; };
+		self.year = try text.parse_int(m.group(1) ?? "");
+		self.month = try text.parse_int(m.group(2) ?? "");
+		self.day = try text.parse_int(m.group(3) ?? "");
+	}
+}
+
+struct Bill
+{
+	number: int = 0,
+	sent: Day = Day { },
+}
+
+fn main() -> int
+{
+	let bill = Bill { number: 12, sent: Day { year: 2026, month: 12, day: 23 } };
+	let saved = text.Builder { };
+	json.write(&saved, &bill);
+	io.println(saved.text());
+	let texts = mem.Arena { };
+	let back = json.read<Bill>(saved.text(), &texts) catch fatal;
+	defer delete(back);
+	io.println(f"bill {back.number} went out on day {back.sent.day}");
+	return 0;
+}
+```
+
+```text output
+{"$type": "days.Bill", "number": 12, "sent": "2026-12-23"}
+bill 12 went out on day 23
+```
+
+`Bill` has no code for JSON. The writer finds the form of `Day` at the field `sent`.
+
+`read_json` runs on a `Day` that holds its defaults already. It takes exactly the one value that `write_json` wrote. A text that is no day fails the whole read, with the reason.
+
+Use it for three things: a shorter text, the JSON of another program, and a check on what comes in. Leave it out in every other case, since the fields work by themselves.
+
+Cost: one indirect call per value, and one call into the runtime for each part you write or read.
 
 ### What you know
 
