@@ -1991,6 +1991,25 @@ static void digest_type_entry(struct reader *r, const struct type *t)
     }
 }
 
+/* DESIGN: the uses follow from the generics of other modules as well. A file
+   whose trees copy a parameter that it keeps in place is damaged, or a later
+   file of another module copies what an earlier one did not. The message says
+   what is wrong in both cases. */
+static void check_uses(struct reader *r)
+{
+    const struct interface *iface = r->iface;
+    const struct type *p =
+        sema_use_unnamed(iface->generics, iface->generic_count);
+
+    if (p != NULL) {
+        const struct name *of = &p->declared_by->name;
+        antl_fail(r, "keeps `%.*s` of `%.*s` in place, and its body or a "
+                     "generic it uses does not",
+                  (int)p->name.length, p->name.text, (int)of->length,
+                  of->text);
+    }
+}
+
 void antl_read_generics(struct reader *r)
 {
     struct interface *iface = r->iface;
@@ -2049,5 +2068,8 @@ void antl_read_generics(struct reader *r)
     }
     for (i = 0; i < iface->generic_count; i++) {
         iface->generics[i]->digest = digests[i].hash;
+    }
+    if (!r->failed) {
+        check_uses(r);
     }
 }

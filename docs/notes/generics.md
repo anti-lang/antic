@@ -34,6 +34,7 @@ collections".
 - `T { }` and `T()` differ, by `C-9`, so the marks keep them apart. A class whose `construct` takes an argument has neither form in a generic.
 - `alloc T()` is a literal with `called` set. The copy turns it into the literal and the call of `construct`.
 - The library file carries the marks and the names, and `own_params` of `antl_tree.c` adds the marks to the digest of the generic. The key that `anti build` gives a module holds the digest of each library file it imports, so a changed mark compiles the importers again. `anti_build_cache_import_in_place` holds it.
+- The reader of a library file runs the pass again over the trees it read, with `sema_use_unnamed`. It refuses a file that keeps a parameter in place which its trees copy. The message is "keeps `T` of `same` in place, and its body or a generic it uses does not". The second half is for a library file that is older than the one it uses. More uses than the trees give are taken, since they refuse a class and copy none.
 
 ## The copies
 

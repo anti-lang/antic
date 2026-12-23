@@ -254,6 +254,11 @@ bool sema_holds_pointer(const struct type *t);
 bool sema_keeps(const struct symbol *sym, size_t i);
 /* Whether t names a type parameter, itself or in a type it holds. */
 bool sema_has_params(const struct type *t);
+
+/* A type parameter of the generics among the count items of a library file
+   that their checked trees use in a way the file does not name, or NULL. */
+const struct type *sema_use_unnamed(struct item *const *items, size_t count);
+
 /* Whether sym is a module variable, of this module or of another. */
 bool sema_is_module_variable(const struct symbol *sym);
 /* Whether fn has a body: here, in the runtime, or in the module whose

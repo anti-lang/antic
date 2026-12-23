@@ -4753,6 +4753,50 @@ static void called_without_alloc(struct damaged *s)
     bare_literal(s, "called");
 }
 
+/* `G-7`: a function that copies its `T`, one that hands its `T` to it, a
+   class that copies and one that keeps its `T` in place. */
+static const char uses_source[] =
+    "pub fn same<T>(x: T) -> T { return x; }\n"
+    "pub fn hand<T>(p: *T) -> T { return same<T>(*p); }\n"
+    "pub fn look<T>(p: *T) -> int { return size_of(T); }\n"
+    "pub class Slot<T> {\n"
+    "    v: T,\n"
+    "    pub fn take(self) -> T { return self.v; }\n"
+    "}\n";
+
+/* The mark that the first type parameter of the generic name is copied. */
+static void unmark(struct damaged *s, const char *name)
+{
+    struct type *p = generic_of(s->written, name)->type_params[0].type;
+
+    CHECK((p->uses & 1u << PARAM_COPIED) != 0);
+    p->uses &= ~(1u << PARAM_COPIED);
+}
+
+static void copy_unnamed(struct damaged *s)
+{
+    unmark(s, "same");
+}
+
+static void hand_unnamed(struct damaged *s)
+{
+    unmark(s, "hand");
+}
+
+static void class_copy_unnamed(struct damaged *s)
+{
+    unmark(s, "Slot");
+}
+
+/* More uses than the trees give refuse a class and copy none. */
+static void copy_named_too_much(struct damaged *s)
+{
+    struct type *p = generic_of(s->written, "look")->type_params[0].type;
+
+    CHECK(p->uses == 0);
+    p->uses = 1u << PARAM_COPIED;
+}
+
 /* T292: `let (l, r) = pair;` without the symbol of the value the names
    take apart. Lowering reads the symbol of every `let`. */
 static void destructuring_without_value(struct damaged *s)
@@ -5204,6 +5248,11 @@ static void damaged_forms(void)
     source_file(made_source, NULL, true);
     source_file(made_source, literal_without_alloc, false);
     source_file(made_source, called_without_alloc, false);
+    source_file(uses_source, NULL, true);
+    source_file(uses_source, copy_unnamed, false);
+    source_file(uses_source, hand_unnamed, false);
+    source_file(uses_source, class_copy_unnamed, false);
+    source_file(uses_source, copy_named_too_much, true);
     extern_kind_bytes();
 }
 

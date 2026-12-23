@@ -2,8 +2,10 @@
    docs/v2-spec.md: whether it keeps their values in place, so that a class
    is an argument, and how it makes one. */
 
+#include <stdlib.h>
 #include <string.h>
 
+#include "alloc.h"
 #include "sema_checker.h"
 
 /* DESIGN: the checker reads the body of a generic once, with `T` opaque,
@@ -271,9 +273,6 @@ static bool visit_stmt(void *data, const struct stmt *s)
         read_symbol(w, s->as.let.symbol);
         read_bindings(w, s->as.let.names, s->as.let.name_count);
         return true;
-    case STMT_SWITCH:
-        read_symbol(w, s->as.switch_stmt.bound);
-        return true;
     case STMT_FOR:
         read_symbol(w, s->as.for_loop.element);
         read_bindings(w, s->as.for_loop.names, s->as.for_loop.name_count);
@@ -381,18 +380,66 @@ static void read_generic(struct use_walk *w, const struct item *it)
     }
 }
 
-void sema_find_uses(struct checker *c)
+/* Mark the uses of the generics among the count items until none is new. */
+static void find_uses(struct item *const *items, size_t count)
 {
-    const struct module *module = c->module;
     struct use_walk w;
     size_t i;
 
     do {
         w.changed = false;
-        for (i = 0; i < module->item_count; i++) {
-            if (module->items[i]->type_param_count > 0) {
-                read_generic(&w, module->items[i]);
+        for (i = 0; i < count; i++) {
+            if (items[i]->type_param_count > 0) {
+                read_generic(&w, items[i]);
             }
         }
     } while (w.changed);
+}
+
+void sema_find_uses(struct checker *c)
+{
+    find_uses(c->module->items, c->module->item_count);
+}
+
+/* DESIGN: a library file writes the uses, and its trees give them again. A
+   file that keeps a parameter in place which a body copies would let a class
+   be copied as bytes, and both objects would tear down one memory. The file
+   may name more uses than its trees give, since that refuses a class and
+   copies none. The marks that find_uses adds are taken back, so the uses stay
+   those of the file, which its digests hold. */
+const struct type *sema_use_unnamed(struct item *const *items, size_t count)
+{
+    const struct type *found = NULL;
+    uint32_t *uses;
+    size_t total = 0;
+    size_t at = 0;
+    size_t i;
+    size_t j;
+
+    for (i = 0; i < count; i++) {
+        total += items[i]->type_param_count;
+    }
+    uses = alloc_zeroed(total + 1, sizeof *uses);
+    for (i = 0; i < count; i++) {
+        for (j = 0; j < items[i]->type_param_count; j++) {
+            const struct type *p = items[i]->type_params[j].type;
+            uses[at++] = p != NULL ? p->uses : 0;
+        }
+    }
+    find_uses(items, count);
+    at = 0;
+    for (i = 0; i < count; i++) {
+        for (j = 0; j < items[i]->type_param_count; j++) {
+            struct type *p = items[i]->type_params[j].type;
+            if (p != NULL && p->uses != uses[at] && found == NULL) {
+                found = p;
+            }
+            if (p != NULL) {
+                p->uses = uses[at];
+            }
+            at++;
+        }
+    }
+    free(uses);
+    return found;
 }
