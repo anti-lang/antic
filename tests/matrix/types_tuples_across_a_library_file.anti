@@ -1,0 +1,27 @@
+//! The tuples of a library file: one as a result, a field, an element and what
+//! an iterator gives, taken apart by `let` and `for`. A tuple type of this
+//! module is the one of the library with the same elements. [T-11] [S-11]
+// done: T-11 libfile generic dev_release
+
+import anti.io;
+import matrix.types_tuples_across_a_library_file_lib as lib;
+
+fn main() -> int
+{
+	let (q, r) = lib.divide(17, 5);
+	let same: (int, int) = lib.divide(9, 2);
+	io.println(f"divide {q} {r} {same.0} {same.1}");
+	let e = lib.Entry { at: same, name: "door" };
+	e.at.1 += 5;
+	io.println(f"entry {e.name} {e.at.0} {e.at.1}");
+	let (word, small) = lib.swap((3 as u8, "three"));
+	let back = lib.swap(lib.swap((true, 'c')));
+	io.println(f"swap {word} {small} {back.0} {back.1}");
+	let pairs: [3](int, int) = [(1, 2), (3, 4), same];
+	io.println(f"dot {lib.dot(pairs[0..3])} {pairs[2] == same}");
+	let names: [2]str = ["x", "y"];
+	for (i, name) in (lib.Numbered<str> { xs: names[0..2] }) {
+		io.println(f"numbered {i} {name}");
+	}
+	return 0;
+}

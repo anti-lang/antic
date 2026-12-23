@@ -1861,7 +1861,7 @@ antic_check_test(slice_range_negative "out of bounds"
     "slice_range_negative\\.anti:[0-9]+: .*out of bounds"
     ON)
 antic_check_test(walk_changed "was changed while"
-    "walk_changed\\.anti:66: `bag` was changed while `for` walked it: changed at walk_changed\\.anti:68"
+    "walk_changed\\.anti:67: `bag` was changed while `for` walked it: changed at walk_changed\\.anti:69"
     ON DEV lang)
 # A change whose place was never written names the loop alone.
 antic_check_test(walk_changed_unplaced "was changed while"

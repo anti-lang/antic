@@ -1,0 +1,69 @@
+//! The library module of `classes_kinds_across_a_library_file.anti`: an
+//! abstract class, a class below it with a `construct` that may fail and a
+//! `destruct`, and a generic class.
+
+import anti.io;
+
+/// A thing with a size.
+pub abstract class Shape
+{
+	pub name: str = "shape",
+
+	/// The size of the shape.
+	pub abstract fn area(self) -> int;
+
+	/// The size of `n` such shapes.
+	pub fn area_of(self, n: int) -> int
+	{
+		return self.area() * n;
+	}
+
+	fn destruct(self)
+	{
+		io.println(f"end of {self.name}");
+	}
+}
+
+/// A square with a side above 0.
+pub class Square inherits Shape
+{
+	pub side: int = 0,
+
+	pub fn construct(self, side: int) may fail
+	{
+		if side <= 0 {
+			fail "no side";
+		}
+		self.name = "square";
+		self.side = side;
+	}
+
+	concrete fn area(self) -> int
+	{
+		return self.side * self.side;
+	}
+
+	fn destruct(self)
+	{
+		io.println(f"destruct of {self.side}");
+	}
+}
+
+/// A value with a count of its reads.
+pub class Counted<T>
+{
+	value: T,
+	pub reads: int = 0,
+
+	pub fn construct(self, keep value: T)
+	{
+		self.value = value;
+	}
+
+	/// The value.
+	pub fn read(self) -> T
+	{
+		self.reads += 1;
+		return self.value;
+	}
+}

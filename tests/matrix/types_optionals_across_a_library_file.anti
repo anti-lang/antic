@@ -1,0 +1,40 @@
+//! The optional values of a library file: `?T` and `?*T` as results, parameters
+//! and fields, narrowed by a test, by `if let` and by the `else` of a `let`,
+//! read by `??`, and in the copies of two generics. [T-12]
+// done: T-12 libfile generic dev_release header
+
+import anti.io;
+import matrix.types_optionals_across_a_library_file_lib as lib;
+
+fn halves(n: i32) -> int
+{
+	let h = lib.half(n) else { return 0; };
+	return 1 + halves(h);
+}
+
+fn main() -> int
+{
+	let end = alloc lib.Link { value: 3 };
+	defer delete(end);
+	let start = alloc lib.Link { value: 1, next: end };
+	defer delete(start);
+	let l = lib.last(start);
+	if l != none {
+		io.println(f"last {l.value}");
+	}
+	io.println(f"empty {lib.last(none) == none} {end.next == none}");
+	if let h = lib.half(10) {
+		io.println(f"half {h} {lib.half(7) ?? -1} times {halves(40)}");
+	}
+	let n = lib.Named { size: 4 };
+	let name = n.name ?? "no name";
+	io.println(f"named {name} {n.size ?? 0}");
+	n.name = "box";
+	name = lib.or_else(n.name, "");
+	io.println(f"named {name}");
+	let xs: [2]u8 = [5, 6];
+	let none_left = lib.first(xs[2..2]);
+	io.println(f"first {lib.first(xs[0..2]) ?? 0} {none_left == none}");
+	io.println(f"or_else {lib.or_else<f64>(none, 0.5)}");
+	return 0;
+}

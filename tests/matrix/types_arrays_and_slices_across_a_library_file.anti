@@ -1,0 +1,29 @@
+//! The arrays and the slices of a library file: fixed arrays as fields, as a
+//! parameter and as a result, both copied, and slices that a generic cuts and
+//! fills in the memory of the caller. This is `T-5`.
+// done: T-5 libfile generic dev_release header
+
+import anti.io;
+import matrix.types_arrays_and_slices_across_a_library_file_lib as lib;
+
+fn main() -> int
+{
+	let g = lib.grid(10);
+	io.println(f"grid {g.first[0]} {g.second[3]} {g.marks[1]}");
+	io.println(f"sum {lib.sum(g.first[0..4])} {lib.sum(g.second[1..3])}");
+	let t = lib.turned(g.first);
+	io.println(f"turned {t[0]} {t[3]} from {g.first[0]} {g.first[3]}");
+	let line: [lib.CELLS]i32 = [7; lib.CELLS];
+	let part = lib.inner(line[0..line.len]);
+	lib.fill(part, 9);
+	io.println(f"inner {part.len} {line[0]} {line[1]} {line[2]} {line[3]}");
+	let words = lib.Three<str> { xs: ["a", "b", "c"] };
+	lib.fill(lib.inner(words.all()), "z");
+	for w in words.all() {
+		io.print(f"{w} ");
+	}
+	io.println(f"{words.all().len}");
+	let whole = []i32 { ptr: part.ptr, len: 1 };
+	io.println(f"made {whole.len} {whole[0]} empty {lib.sum(part[1..1])}");
+	return 0;
+}

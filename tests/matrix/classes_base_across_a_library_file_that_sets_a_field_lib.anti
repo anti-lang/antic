@@ -1,0 +1,16 @@
+//! The base of `classes_base_across_a_library_file_that_sets_a_field.anti`,
+//! whose `construct` sets a field without a default.
+
+/// A square with a side above 0.
+pub class Square
+{
+	pub side: int,
+
+	pub fn construct(self, side: int) may fail
+	{
+		if side <= 0 {
+			fail "no side";
+		}
+		self.side = side;
+	}
+}

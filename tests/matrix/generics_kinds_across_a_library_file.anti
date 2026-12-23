@@ -1,0 +1,60 @@
+//! The generics of a library file: copies of a function, a struct, a class and
+//! an interface for types of this module, a struct among them, and a generic of
+//! this module that uses those of the library. [G-1]
+// done: G-1 libfile generic dev_release
+
+import anti.io;
+import matrix.generics_kinds_across_a_library_file_lib as lib;
+
+struct Spot
+{
+	x: int,
+	y: int,
+
+	operator fn lt(self, o: Spot) -> bool
+	{
+		return self.x + self.y < o.x + o.y;
+	}
+}
+
+struct Steps implements lib.Source<int>
+{
+	at: int = 0,
+
+	pub fn take(self) -> int
+	{
+		self.at += 1;
+		return self.at;
+	}
+}
+
+/// The largest of three, by two copies of the library.
+fn largest<T: lt>(a: T, b: T, c: T) -> T
+{
+	return lib.larger(lib.larger(a, b), c);
+}
+
+fn main() -> int
+{
+	let late = lib.larger("ab", "aa");
+	io.println(f"larger {lib.larger(3, 8)} {late}");
+	let far = largest(Spot { x: 1, y: 2 }, Spot { x: 9, y: 0 },
+		Spot { x: 4, y: 4 });
+	io.println(f"largest {far.x} {largest(1.5, 0.5, 2.5)}");
+	let words = lib.Keys<str> { keys: [""; 4] };
+	words.add("one");
+	words.add("two");
+	words.add("one");
+	let place = words.find("two") ?? -1;
+	io.println(f"keys {words.used} {place}");
+	let spots = lib.Keys<(int, int)> { keys: [(0, 0); 4] };
+	spots.add((1, 2));
+	io.println(f"keys {spots.find((1, 2)) ?? -1} {spots.find((2, 1)) ?? -1}");
+	let same = lib.Same<Spot> { value: far };
+	let source: *lib.Source<Spot> = &same;
+	io.println(f"source {source.take().x}");
+	let steps = Steps { };
+	io.println(f"first {lib.first<int, *Steps>(&steps, 0)} {steps.at}");
+	io.println(f"nested {lib.nested<lib.Keys<str>>(words, 3).used}");
+	return 0;
+}

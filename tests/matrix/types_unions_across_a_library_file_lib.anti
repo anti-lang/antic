@@ -1,0 +1,50 @@
+//! The library module of `types_unions_across_a_library_file.anti`: a union of
+//! a float and its bits that C reads, a struct that holds one, and a generic
+//! struct that holds one beside a `T`.
+
+/// The bits of a float.
+export union Word
+{
+	bits: u32,
+	real: f32,
+	bytes: [4]u8,
+}
+
+/// A word and which field of it was written.
+export struct Slot
+{
+	real: bool,
+	word: Word,
+}
+
+/// A slot that holds `x`.
+export fn slot(x: f32) -> Slot
+{
+	return Slot { real: true, word: Word { real: x } };
+}
+
+/// The bits of the word of `s`.
+export fn bits_of(s: Slot) -> u32
+{
+	return s.word.bits;
+}
+
+/// A word with a note on it.
+pub struct Noted<T>
+{
+	word: Word,
+	note: T,
+
+	/// The bits of the word, written through the field `real`.
+	pub fn set(self, x: f32) -> u32
+	{
+		self.word.real = x;
+		return self.word.bits;
+	}
+}
+
+/// The last of `xs`, a union as any other value.
+pub fn last<T>(xs: []T) -> T
+{
+	return xs[xs.len - 1];
+}

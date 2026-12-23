@@ -19,8 +19,6 @@ S-15.1
 # pointer parameter.
 M-14.1
 
-# `alloc [1000]int`.
-
 # `find`, `find_all` and `split` as functions of a pattern literal, and
 # `delete` of a compiled pattern.
 R-7.1

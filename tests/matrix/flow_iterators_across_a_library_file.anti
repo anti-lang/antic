@@ -1,4 +1,6 @@
-//! `for` over the iterators of another module, read from its library file.
+//! `for` over the iterators of another module, read from its library file: a
+//! struct, a generic one, a generic class and a generic function. [S-20]
+// done: S-20 libfile generic
 
 import anti.c;
 import anti.collection.{List, Map, Set};

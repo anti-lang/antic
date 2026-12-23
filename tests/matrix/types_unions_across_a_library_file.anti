@@ -1,0 +1,25 @@
+//! The unions of a library file: a literal of one field, the bytes of one field
+//! read through another, a union as a field, a parameter and a result, inside a
+//! generic struct and as a type argument. [T-9]
+// done: T-9 libfile generic dev_release header
+
+import anti.io;
+import matrix.types_unions_across_a_library_file_lib as lib;
+
+fn main() -> int
+{
+	let w = lib.Word { real: 1.0 };
+	io.println(f"word {size_of(lib.Word)} {w.bits:x} {w.bytes[3]:x}");
+	w.bytes[3] = 0xBF;
+	io.println(f"real {w.real}");
+	let s = lib.slot(0.5);
+	io.println(f"slot {s.real} {lib.bits_of(s):x}");
+	s.word = lib.Word { bits: 0x40000000 };
+	io.println(f"slot {s.word.real} {lib.bits_of(s):x}");
+	let e = lib.Noted<str> { word: w, note: "minus" };
+	let bits = e.set(-2.0);
+	io.println(f"noted {e.note} {bits:x} {w.real}");
+	let words: [2]lib.Word = [w, e.word];
+	io.println(f"last {lib.last(words[0..2]).real} {lib.last(words[0..1]).real}");
+	return 0;
+}

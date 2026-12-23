@@ -1,0 +1,51 @@
+//! The library module of `types_layout_across_a_library_file.anti`: a packed
+//! struct, an aligned one and one of bitfields, each as C reads it, and a
+//! packed generic struct.
+
+/// A record without padding.
+export packed struct Record
+{
+	tag: u8,
+	size: u32,
+	rate: f64,
+}
+
+/// A block that starts at a multiple of 64.
+export struct Block align(64)
+{
+	used: i32,
+}
+
+/// Flags in the bits of two units.
+export struct Flags
+{
+	kind: u32 : 4,
+	level: i32 : 5,
+	_: u32 : 0,
+	late: u32 : 1,
+}
+
+/// A tag before a `T`, without padding between the two.
+pub packed struct Tagged<T>
+{
+	tag: u8,
+	value: T,
+}
+
+/// A record of `size` bytes.
+export fn record(size: u32) -> Record
+{
+	return Record { tag: 7, size: size, rate: 0.5 };
+}
+
+/// Flags of `kind` and `level`, each cut to its bits.
+export fn flags(kind: u32, level: i32) -> Flags
+{
+	return Flags { kind: kind, level: level, late: 1 };
+}
+
+/// The value of `t`, read at its odd offset.
+pub fn value_of<T>(t: *Tagged<T>) -> T
+{
+	return t.value;
+}

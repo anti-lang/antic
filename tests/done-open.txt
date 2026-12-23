@@ -8,10 +8,6 @@
 # so the list holds every cell that the table requires.
 
 # Numbers, bool, char
-T-1 libfile
-T-1 generic
-T-1 dev_release
-T-1 header
 T-1 json
 
 # str
@@ -21,43 +17,24 @@ T-4 dev_release
 T-4 json
 
 # Arrays and slices
-T-5 libfile
-T-5 generic
-T-5 dev_release
-T-5 header
 T-5 json
 
 # Structs, defaults, body functions
 T-6 json
 
 # packed, align, bitfields
-T-8 libfile
-T-8 generic
-T-8 dev_release
-T-8 header
 T-8 json
 
 # Unions
-T-9 libfile
-T-9 generic
-T-9 dev_release
-T-9 header
 T-9 json
 
 # Enums with functions
 T-10 json
 
 # Tuples
-T-11 libfile
-T-11 generic
-T-11 dev_release
 T-11 json
 
 # ?T, ?*T, narrowing, ??, let ... else
-T-12 libfile
-T-12 generic
-T-12 dev_release
-T-12 header
 T-12 json
 
 # Default == and hash
@@ -68,9 +45,6 @@ S-15 generic
 S-15 dev_release
 
 # Iteration hooks and change count
-S-20 libfile
-S-20 generic
-S-20 dev_release
 
 # alloc, delete, teardown
 M-5 json
@@ -91,9 +65,6 @@ F-5 header
 F-5 json
 
 # Classes, inherits, abstract, construct, destruct
-C-1 libfile
-C-1 generic
-C-1 dev_release
 C-1 json
 
 # Interfaces and two-word pointers
@@ -110,9 +81,6 @@ E-1 dev_release
 E-1 header
 
 # Generics and constraints
-G-1 libfile
-G-1 generic
-G-1 dev_release
 G-1 json
 
 # A class as a type argument

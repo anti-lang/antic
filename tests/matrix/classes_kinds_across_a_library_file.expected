@@ -1,0 +1,12 @@
+exit 0
+strip 5 15
+framed 21 63
+destruct of 3
+end of framed
+square 4 12
+end of shape
+failed no side
+word 2 40 2
+destruct of 2
+end of square
+end of strip

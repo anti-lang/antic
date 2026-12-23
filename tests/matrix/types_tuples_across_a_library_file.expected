@@ -1,0 +1,7 @@
+exit 0
+divide 3 2 4 1
+entry door 4 6
+swap three 3 true c
+dot 18 true
+numbered 0 x
+numbered 1 y

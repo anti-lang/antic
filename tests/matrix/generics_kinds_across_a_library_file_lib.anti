@@ -1,0 +1,79 @@
+//! The library module of `generics_kinds_across_a_library_file.anti`: a generic
+//! function, struct, class and interface, a constraint of each kind, and a
+//! private function that every copy of one of them reaches.
+
+/// A source of values.
+pub interface Source<T>
+{
+	fn take(self) -> T;
+}
+
+/// The larger of `a` and `b`.
+pub fn larger<T: lt>(a: T, b: T) -> T
+{
+	if a < b {
+		return b;
+	}
+	return a;
+}
+
+fn same<T: eq>(a: T, b: T) -> bool
+{
+	return a == b;
+}
+
+/// The keys of up to four values.
+pub struct Keys<K: eq + hash>
+{
+	keys: [4]K,
+	used: int = 0,
+
+	/// Put `key` in, once.
+	pub fn add(self, keep key: K)
+	{
+		for i in 0..self.used {
+			if same(self.keys[i], key) {
+				return;
+			}
+		}
+		self.keys[self.used] = key;
+		self.used += 1;
+	}
+
+	/// The place of `key`, `none` when it is missing.
+	pub fn find(self, key: K) -> ?int
+	{
+		for i in 0..self.used {
+			if self.keys[i].hash() == key.hash() && self.keys[i] == key {
+				return i;
+			}
+		}
+		return none;
+	}
+}
+
+/// A class that gives one value again and again.
+pub class Same<T> implements Source<T>
+{
+	pub value: T,
+
+	pub fn take(self) -> T
+	{
+		return self.value;
+	}
+}
+
+/// What `s` gives first, through a table or without one.
+pub fn first<T, S: Source<T>>(s: S, other: T) -> T
+{
+	return s.take();
+}
+
+/// `x` after `turns` calls of itself.
+pub fn nested<T>(x: T, turns: int) -> T
+{
+	if turns == 0 {
+		return x;
+	}
+	return nested<T>(x, turns - 1);
+}

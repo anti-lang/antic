@@ -1,0 +1,24 @@
+//! `packed`, `align` and bitfields of a library file: the sizes, the fields at
+//! odd offsets, the bits that wrap at their width, and a packed generic struct
+//! in two copies. This is `T-8`.
+// done: T-8 libfile generic dev_release header
+
+import anti.io;
+import matrix.types_layout_across_a_library_file_lib as lib;
+
+fn main() -> int
+{
+	let r = lib.record(70000);
+	r.size += 1;
+	io.println(f"record {size_of(lib.Record)} {r.tag} {r.size} {r.rate}");
+	let blocks: [2]lib.Block = [lib.Block { used: 3 }; 2];
+	io.println(f"block {size_of(lib.Block)} {blocks[1].used}");
+	let f = lib.flags(9, -3);
+	f.kind +%= 8;
+	io.println(f"flags {size_of(lib.Flags)} {f.kind} {f.level} {f.late}");
+	let wide = lib.Tagged<i64> { tag: 1, value: -5 };
+	let text = lib.Tagged<str> { tag: 2, value: "odd" };
+	io.println(f"tagged {size_of(lib.Tagged<i64>)} {lib.value_of(&wide)}");
+	io.println(f"tagged {size_of(lib.Tagged<str>)} {lib.value_of(&text)}");
+	return 0;
+}

@@ -1,0 +1,52 @@
+//! The library module of `types_optionals_across_a_library_file.anti`: `?T` as
+//! a result, a parameter and a field, `?*T` in a chain that C reads, and
+//! generics over an optional value.
+
+/// A link of a chain, which C reads.
+export struct Link
+{
+	value: i32,
+	next: ?*Link = none,
+}
+
+/// The last link of the chain, `none` for an empty one.
+export fn last(chain: ?*Link) -> ?*Link
+{
+	let at = chain else { return none; };
+	while true do {
+		let after = at.next else { return at; };
+		at = after;
+	}
+	return at;
+}
+
+/// Half of `n`, `none` for an odd one.
+export fn half(n: i32) -> ?i32
+{
+	if n % 2 != 0 {
+		return none;
+	}
+	return n / 2;
+}
+
+/// A name that may be missing.
+pub struct Named
+{
+	name: ?str = none,
+	size: ?int = none,
+}
+
+/// `x`, or `other` for `none`.
+pub fn or_else<T>(x: ?T, other: T) -> T
+{
+	return x ?? other;
+}
+
+/// The first element of `xs`, `none` for an empty slice.
+pub fn first<T>(xs: []T) -> ?T
+{
+	if xs.len == 0 {
+		return none;
+	}
+	return xs[0];
+}

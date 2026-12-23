@@ -1,0 +1,83 @@
+//! The classes of a library file: a class of this module fills an abstract
+//! function of a base there, replaces a function of a concrete one and calls
+//! the body it replaces, a `construct` fails, each `destruct` runs, and a class
+//! below a generic one stands beside its copies. [C-1]
+// done: C-1 libfile generic dev_release
+
+import anti.io;
+import matrix.classes_kinds_across_a_library_file_lib as lib;
+
+class Strip inherits lib.Shape
+{
+	pub length: int = 5,
+
+	concrete fn area(self) -> int
+	{
+		return self.length;
+	}
+}
+
+class Framed inherits lib.Square
+{
+	fn construct(self, side: int) may fail
+	{
+		try self.super.construct(side);
+		self.name = "framed";
+	}
+
+	concrete fn area(self) -> int
+	{
+		return self.super.area() + 4 * self.side;
+	}
+}
+
+class Tally inherits lib.Counted<int>
+{
+	fn construct(self, value: int)
+	{
+		self.super.construct(value);
+	}
+
+	concrete fn read(self) -> int
+	{
+		return self.super.read() * 10;
+	}
+}
+
+/// The text of a `Counted` through a pointer to it.
+fn twice<T>(c: *lib.Counted<T>) -> T
+{
+	let first = c.read();
+	return c.read();
+}
+
+fn show(s: *lib.Shape)
+{
+	io.println(f"{s.name} {s.area()} {s.area_of(3)}");
+}
+
+fn fail_to_make()
+{
+	let bad = Framed(0) catch e {
+		io.println(f"failed {e.message}");
+		return;
+	};
+	show(&bad);
+}
+
+fn main() -> int
+{
+	let strip = Strip { name: "strip" };
+	show(&strip);
+	if true {
+		let framed = Framed(3) catch { return 1; };
+		show(&framed);
+	}
+	let square = lib.Square(2) catch { return 1; };
+	show(&square);
+	fail_to_make();
+	let words = lib.Counted<str>("word");
+	let tally = Tally(4);
+	io.println(f"{twice(&words)} {words.reads} {twice(&tally)} {tally.reads}");
+	return 0;
+}

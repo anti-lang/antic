@@ -1,0 +1,8 @@
+exit 0
+last 3
+empty true true
+half 5 -1 times 3
+named no name 4
+named box
+first 5 true
+or_else 0.5

@@ -1,0 +1,28 @@
+//! The numbers, `bool` and `char` of a library file: fields of every type at
+//! the ends of their ranges, constants, conversions, and the copies of a
+//! generic for one type of each width. [T-1] [T-3]
+// done: T-1 libfile generic dev_release header
+
+import anti.io;
+import matrix.types_numbers_across_a_library_file_lib as lib;
+
+fn main() -> int
+{
+	let n = lib.ends();
+	io.println(f"signed {n.a} {n.b} {n.c} {n.d} {n.i}");
+	io.println(f"unsigned {n.e} {n.f} {n.g} {n.h} {n.j}");
+	io.println(f"floats {n.k} {n.l} bool {n.m}");
+	io.println(f"constants {lib.LEAST == n.d} {lib.MOST == n.h}");
+	io.println(f"last {lib.LAST as u32:x} next {lib.next('a')}");
+	io.println(f"low {lib.low(-1)} {lib.low(258)}");
+	io.println(f"above {lib.above(0.5, 0.25)} {lib.above(0.5, 0.5)}");
+	let small: i8 = lib.mix<i8>(100, -50, 2);
+	let wide: u64 = lib.mix<u64>(lib.MOST - 7, 3, 2);
+	let real: f32 = lib.mix<f32>(0.5, 0.25, 2.0);
+	io.println(f"mix {small} {wide} {real}");
+	let (c, char_size) = lib.pick(true, 'x', 'y');
+	let (b, bool_size) = lib.pick(false, true, false);
+	let (h, half_size) = lib.pick<u16>(false, 1, 65535);
+	io.println(f"pick {c} {char_size} {b} {bool_size} {h} {half_size}");
+	return 0;
+}

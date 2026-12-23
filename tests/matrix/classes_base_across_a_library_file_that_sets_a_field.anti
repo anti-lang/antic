@@ -1,0 +1,33 @@
+//! A class over a base of a library file calls the `construct` of that base,
+//! which sets the field of the base without a default. The class itself names
+//! that field nowhere. This is `C-10`.
+
+import anti.io;
+import matrix.classes_base_across_a_library_file_that_sets_a_field_lib as lib;
+
+class Framed inherits lib.Square
+{
+	pub edge: int,
+
+	fn construct(self, side: int) may fail
+	{
+		try self.super.construct(side);
+		self.edge = 2;
+	}
+}
+
+fn make(side: int)
+{
+	let f = Framed(side) catch e {
+		io.println(f"failed {e.message}");
+		return;
+	};
+	io.println(f"framed {f.side} {f.edge}");
+}
+
+fn main() -> int
+{
+	make(3);
+	make(0);
+	return 0;
+}

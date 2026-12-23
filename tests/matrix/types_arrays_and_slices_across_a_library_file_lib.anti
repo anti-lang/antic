@@ -1,0 +1,72 @@
+//! The library module of `types_arrays_and_slices_across_a_library_file.anti`:
+//! a struct with fixed arrays that C reads, an array and a slice through
+//! parameters and results, and a generic over the elements of both.
+
+/// The cells of a row.
+pub const CELLS: int = 4;
+
+/// A grid of two rows, which C reads as two arrays.
+export struct Grid
+{
+	first: [4]i32,
+	second: [4]i32,
+	marks: [2]u8,
+}
+
+/// A grid that counts up from `from`.
+export fn grid(from: i32) -> Grid
+{
+	let g = Grid {
+		first: [from; 4], second: [from + 4; 4], marks: [1, 2]
+	};
+	for i in 0..CELLS {
+		g.first[i] += i as i32;
+		g.second[i] += i as i32;
+	}
+	return g;
+}
+
+/// The sum of `xs`.
+pub fn sum(xs: []i32) -> int
+{
+	let total = 0;
+	for x in xs {
+		total += x as int;
+	}
+	return total;
+}
+
+/// `xs` with its ends exchanged.
+pub fn turned(xs: [CELLS]i32) -> [CELLS]i32
+{
+	let first = xs[0];
+	xs[0] = xs[xs.len - 1];
+	xs[xs.len - 1] = first;
+	return xs;
+}
+
+/// The part of `xs` without its first and last element.
+pub fn inner<T>(xs: []T) -> []T
+{
+	return xs[1..xs.len - 1];
+}
+
+/// Three values in place.
+pub struct Three<T>
+{
+	xs: [3]T,
+
+	/// The values as a slice into this struct.
+	pub fn all(self) -> []T
+	{
+		return self.xs[0..3];
+	}
+}
+
+/// Write `value` into every element of `xs`.
+pub fn fill<T>(xs: []T, keep value: T)
+{
+	for i in 0..xs.len {
+		xs[i] = value;
+	}
+}

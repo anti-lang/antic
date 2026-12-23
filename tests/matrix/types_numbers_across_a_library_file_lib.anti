@@ -1,0 +1,73 @@
+//! The library module of `types_numbers_across_a_library_file.anti`: a struct
+//! with a field of every number type, `bool` among them, that C reads, the
+//! constants at the ends of the ranges and a generic over any number.
+
+/// One field of each number type.
+export struct Numbers
+{
+	a: i8,
+	b: i16,
+	c: i32,
+	d: i64,
+	e: u8,
+	f: u16,
+	g: u32,
+	h: u64,
+	i: int,
+	j: byte,
+	k: f32,
+	l: f64,
+	m: bool,
+}
+
+/// The smallest `i64`.
+export const LEAST: i64 = -9223372036854775808;
+
+/// The largest `u64`.
+export const MOST: u64 = 18446744073709551615;
+
+/// The last scalar value.
+pub const LAST: char = '\u{10FFFF}';
+
+/// A number of each type at the end of its range.
+export fn ends() -> Numbers
+{
+	return Numbers {
+		a: -128, b: -32768, c: -2147483648, d: LEAST, e: 255,
+		f: 65535, g: 4294967295, h: MOST, i: 9223372036854775807,
+		j: 255, k: 0.5, l: -0.25, m: true
+	};
+}
+
+/// `n` as a `u8`, its low byte.
+export fn low(n: i32) -> u8
+{
+	return (n & 255) as u8;
+}
+
+/// Whether `x` is above `limit`.
+export fn above(x: f32, limit: f64) -> bool
+{
+	return x as f64 > limit;
+}
+
+/// The scalar value after `c`.
+pub fn next(c: char) -> char
+{
+	return (c as u32 + 1) as char;
+}
+
+/// `a` plus twice `b`, wrapping in the type of the two.
+pub fn mix<T: add + mul>(a: T, b: T, two: T) -> T
+{
+	return a + b * two;
+}
+
+/// The size of a `T`, and `a` when `first` holds.
+pub fn pick<T>(first: bool, a: T, b: T) -> (T, int)
+{
+	if first {
+		return (a, size_of(T));
+	}
+	return (b, size_of(T));
+}

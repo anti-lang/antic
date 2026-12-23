@@ -1,0 +1,49 @@
+//! The library module of `types_tuples_across_a_library_file.anti`: tuples as a
+//! parameter, a result, a field and an element, and generics that make and take
+//! one.
+
+/// A name and its place.
+pub struct Entry
+{
+	at: (int, int),
+	name: str,
+}
+
+/// The quotient and the rest of `a` by `b`.
+pub fn divide(a: int, b: int) -> (int, int)
+{
+	return (a / b, a % b);
+}
+
+/// `p` with its two elements exchanged.
+pub fn swap<A, B>(p: (A, B)) -> (B, A)
+{
+	let (a, b) = p;
+	return (b, a);
+}
+
+/// Each element of `xs` with its place.
+pub struct Numbered<T>
+{
+	xs: []T,
+	at: int = 0,
+
+	operator fn next(self) -> ?(int, T)
+	{
+		if self.at == self.xs.len {
+			return none;
+		}
+		self.at += 1;
+		return (self.at - 1, self.xs[self.at - 1]);
+	}
+}
+
+/// The sum of the products of the pairs of `ps`.
+pub fn dot(ps: [](int, int)) -> int
+{
+	let total = 0;
+	for (a, b) in ps {
+		total += a * b;
+	}
+	return total;
+}

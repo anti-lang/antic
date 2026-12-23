@@ -1,7 +1,8 @@
 //! A collection that grows while a `for` walks it. The collection counts its
 //! changes in an `anti.lang.Changes`, and its iterator watches them with an
 //! `anti.lang.Watch`. The loop of a dev build stops at the next turn and names
-//! the collection, the loop and the change.
+//! the collection, the loop and the change. [S-20]
+// done: S-20 dev_release
 
 import anti.lang;
 

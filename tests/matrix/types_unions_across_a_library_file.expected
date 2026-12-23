@@ -1,0 +1,7 @@
+exit 0
+word 4 3f800000 3f
+real -1
+slot true 3f000000
+slot 2 40000000
+noted minus c0000000 -1
+last -2 -1
