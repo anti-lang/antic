@@ -3,18 +3,35 @@ title: "Getting started"
 description: "Installing the package of Anti, the first programs, reading input and arguments, a project, dev and release builds and where the files go."
 summary: "The package per platform and its one-command install, antic and anti, a first program, programs that read their input and their arguments, a project with a test, the dev and the release mode and the directories an install and a build write."
 date: 2026-10-11T08:10:24+02:00
-lastmod: 2026-10-26T12:00:00+01:00
+lastmod: 2026-12-23T23:00:00+01:00
 draft: true
 weight: 10
 tags: [compilers, programming-languages]
 keywords: [install, package, antic, anti, hello world, standard input, arguments, dev build, release build]
 ---
 
-Anti installs as one package per platform, with one command and no other download. The package holds the compiler `antic`, the tool `anti` and everything a build needs for all six targets. The chapter covers three first programs and a first project, and ends with what the package holds.
+This chapter puts Anti on your machine and shows how a program is built, started and delivered. You write a program in one file, then a project of more files.
+
+You need the first four sections to start. The rest is there to look things up when a question comes.
+
+| You want to | Section |
+|---|---|
+| install Anti and start a first program | [Hello](#hello) |
+| understand a message of the compiler | [A first mistake](#a-first-mistake) |
+| read what a user types, or a file | [Reading input](#reading-input) |
+| read the words after the name of a program | [Reading arguments](#reading-arguments) |
+| write a program of more than one file | [A project](#a-project) |
+| know which files a build writes | [anti build and anti run](#anti-build-and-anti-run) |
+| choose between a dev build and a release build | [Dev and release](#dev-and-release) |
+| look up an option of the compiler or a command of the tool | [antic and anti](#antic-and-anti) |
+| know what you installed, install by hand or remove it | [The package](#the-package) |
+| find a file on your disk | [File locations](#file-locations) |
+
+Anti installs as one package per platform, with one command and no other download. The package holds the compiler `antic`, the tool `anti` and everything a build needs for all six targets. A target is an operating system with a processor, such as `macos-arm64`.
 
 ## Hello
 
-One command installs Anti.
+Install first. One command does it, and it needs no compiler and no administrator.
 
 On macOS and Linux:
 
@@ -28,7 +45,13 @@ On Windows, in PowerShell:
 irm https://anti-lang.com/install.ps1 | iex
 ```
 
-`antic` is the compiler, which takes one source file and writes one executable. `anti` is the tool that builds a project of more files.
+Open a new terminal and ask for the version. An answer shows that the install works.
+
+```sh
+antic --version
+```
+
+You now have two programs. `antic` is the compiler, which takes one source file and writes one executable. `anti` is the tool that builds a project of more files. Take `antic` to try something in one file, and `anti` for everything you keep.
 
 The first program is one file, `hello.anti`.
 
@@ -47,7 +70,7 @@ fn main() -> int
 hello
 ```
 
-`import anti.io;` makes the module `anti.io` reachable under its last segment, `io`. `main` returns an `int`, which becomes the exit status of the program. The shell keeps that number: 0 says that all went well, and any other number that something failed. A `//` comment runs to the end of its line.
+`import anti.io;` makes the module `anti.io` reachable under its last segment, `io`. `main` returns an `int`, which becomes the exit status of the program. The shell keeps that number: 0 says that all went well, and any other number that something failed. macOS and Linux keep the low 8 bits of it, so stay between 0 and 255. A `//` comment runs to the end of its line.
 
 One source file is one module. An item of a module is private to its module unless it is marked `pub`. [Chapter 18]({{% relref "18-the-tool" %}}) holds the rules of modules, imports and visibility.
 
@@ -60,9 +83,28 @@ antic hello.anti
 
 The first command writes the executable `hello` and the object `hello.o` beside the source, and the second prints `hello`. antic builds for every target from any machine, so `antic --target linux-x86_64 -o hello-linux hello.anti` writes the same program for Linux.
 
+The result is a program of the machine. It needs no Anti on the machine that runs it, and no other file.
+
+## A first mistake
+
+Everybody gets messages from a compiler, so meet one now. Give a number a text as its value.
+
+```anti refused
+//! error: expected `int`, found `str`
+let count: int = "three";
+```
+
+In a file `bad.anti` whose fifth line holds that declaration, antic prints one line and writes no program.
+
+```text
+bad.anti:5:19: error: expected `int`, found `str`
+```
+
+Read it from the left: the file, the line, the column, and what is wrong there. This line expected a whole number and found a text. Fix the first error, build again and read the next one, since one mistake may cause more messages.
+
 ## Reading input
 
-The next program adds the numbers it reads, one per line.
+A program often works on text that comes from a user, a file or another program. All three arrive at the standard input, and `io.read_line()` reads it line by line. The next program adds the numbers it reads, one per line.
 
 ```anti
 //! name: total
@@ -114,7 +156,9 @@ The part `{total}` of the text `f"..."` prints the value of the variable. Run th
 
 ## Reading arguments
 
-A `main` with a parameter of type `[]str` gets the command line. The first element is the name of the program.
+The words after the name of a program are its arguments, as `Ada` and `Grace` in `greet Ada Grace`. Use them for what changes from run to run, such as the name of a file.
+
+A `main` with a parameter of type `[]str` gets the command line. A `[]str` is a slice, a row of texts that knows its length. The first element is the name of the program.
 
 ```anti
 //! name: greet
@@ -149,6 +193,8 @@ hello, Grace
 The examples of the chapters that follow often leave `main` out. Statements outside a function stand in the body of a function that the test of the guide writes around them.
 
 ## A project
+
+A project is a directory with a manifest, which names the package, and the sources under `src/`. Make one as soon as a program has a second file, a test or a library to use. The tool then knows which files belong together, and compiles again only what changed.
 
 `anti new` takes a package name, which is a module path of at least two segments of lowercase letters, digits and `_`. The directory takes the last segment.
 
@@ -201,6 +247,8 @@ A range `1..n` stops before `n`. With it in place of `1..n + 1` the test fails a
 
 ## anti build and anti run
 
+While you write a program, use `anti run`. It builds the program, starts it and watches how it uses memory. Use `anti build` when you want the file and no run, and `anti build --release` for the file that you give to others.
+
 `anti build` reads `anti.toml` of the current directory and builds the project for the host in dev mode. `anti run` does the same with the memory checks of [chapter 12]({{% relref "12-memory" %}}) on, and then runs the program. A heap block that the program loses ends the run with a report and the status 1. `anti run --no-memory-checks` builds the program that `anti build` builds.
 
 A dev build of `com.example.hello` on macos-arm64 writes these files.
@@ -215,13 +263,15 @@ A dev build of `com.example.hello` on macos-arm64 writes these files.
 | `dist/macos-arm64/dev/hello` | the program, copied for delivery |
 | `dist/macos-arm64/dev/NOTICE.txt` | the licence notice of what the program links |
 
-The library file and each object under `obj/` have a file with the suffix `.key` beside them, which names everything the compile read. A build compiles a module again only when its key changes. [Chapter 18]({{% relref "18-the-tool" %}}) describes the keys, the manifest and the lock file.
+The library file and each object under `obj/` have a file with the suffix `.key` beside them, which names everything the compile read. The program has `hello.key` and `hello.links` beside it for the same purpose. A build compiles a module again only when its key changes. [Chapter 18]({{% relref "18-the-tool" %}}) describes the keys, the manifest and the lock file.
 
 `build/` is disposable, and `dist/` holds what a user runs.
 
-`anti build --release` writes `build/macos-arm64/release/` and `dist/macos-arm64/release/` in the same way. Its `dist/` also holds `hello-symbols.zip`, the symbols archive of the program. A release program carries no symbol data, and the archive holds what turns the addresses of a stack trace into names and lines. The option `--target <name>` builds for another target and `--target all` for all six.
+`anti build --release` writes `build/macos-arm64/release/` and `dist/macos-arm64/release/` in the same way. Its `dist/` also holds `hello-symbols.zip`, the symbols archive of the program. A release program carries no debug information, and the archive holds what turns the addresses of a stack trace into names and lines. The option `--target <name>` builds for another target and `--target all` for all six.
 
 ## Dev and release
+
+You build a program in one of two ways. A dev build helps you find mistakes. It tests every index, every sum of an `int` and every `assert` while the program runs, and stops at the first that is wrong. A release build is for speed. It leaves those tests out and lets the compiler rework the whole program. Work in dev, and measure and deliver in release.
 
 A build has one of two modes. `anti build` and `anti run` take dev mode unless `--release` is given. `antic` takes release mode unless `--dev` is given.
 
@@ -261,9 +311,19 @@ the product wrapped
 
 The output above is the release build. `args.len` is 1 without arguments, and 2 times 2 to the power 62 is one past the largest `int`. The release build wraps to the least `int`, which is negative.
 
-A dev build of the same program stops at the multiplication. It writes a trap with the two factors, the file, the line and the column to the standard error and aborts. [Chapter 3]({{% relref "03-values" %}}) lists every check, and [chapter 2]({{% relref "02-how-antic-works" %}}) shows the code of both modes for one function.
+A dev build of the same program stops at the multiplication. It writes a trap with the two factors, the file, the line and the column to the standard error and aborts. As the module `com.example.grow` of a project, `anti run` prints this line first. The raw addresses of the calls follow.
+
+```text
+trap: overflow in *: left 2, right 4611686018427387904 at com/example/grow.anti:5:9
+```
+
+Cost: the checks of a dev build are a test and a branch each. On macos-arm64 the project `hello` gives a file of about 75 KB in dev mode and 51 KB in release mode. A release build compiles the whole program again after each change, and a dev build only the modules that changed.
+
+[Chapter 3]({{% relref "03-values" %}}) lists every check, and [chapter 2]({{% relref "02-how-antic-works" %}}) shows the code of both modes for one function.
 
 ## antic and anti
+
+The tables of this section are for looking up. `antic -o` and the four commands `anti new`, `anti run`, `anti test` and `anti build` are enough for a long time.
 
 `antic` is the compiler. It takes one source file and writes one executable, and it reads no project file.
 
@@ -311,6 +371,8 @@ antic [options] <file.anti> [<library.antl>...] [<object.o> <archive.a>...]
 
 ## The package
 
+You need this section to deliver a program for another system, to install on a machine without the script, or to remove Anti.
+
 A release of Anti has six packages, one per platform, named `anti-<version>-<target>.tar.xz`. The targets are `macos-arm64`, `macos-x86_64`, `linux-arm64`, `linux-x86_64`, `windows-arm64` and `windows-x86_64`.
 
 Each package is complete on its own. It builds programs for all six targets with no network and no C compiler on the machine.
@@ -345,9 +407,9 @@ A missing or wrong signature stops the install before anything is unpacked. The 
 
 | Setting | Effect |
 |---|---|
-| `--arm`, `--intel` | take the package of that processor, which a machine with emulation runs |
+| `--arm`, `--intel` | take the package of that processor, which a machine with emulation runs. On a machine of the other processor the installer prints the path of the programs and puts nothing on the `PATH` |
 | `ANTI_VERSION` | install that version. The default is the newest release |
-| `ANTI_HOME` | install everything under one directory, the two programs included |
+| `ANTI_HOME` | install everything under one directory, the two programs included. The installer prints their path and leaves the `PATH` alone |
 | `ANTI_REPLACE`, `ANTI_PATH` | answer the two questions of the installer with `yes` or `no` |
 
 An option follows `bash -s --`, as in `curl -fsSL https://anti-lang.com/install.sh | bash -s -- --intel`.
@@ -379,7 +441,7 @@ The packages and `SHA256SUMS` stand on GitHub, and the signature and the key on 
 
 ### Uninstall
 
-The uninstaller removes the data directory and the two programs that the installer wrote. It refuses a directory that holds no marker of the installer.
+The uninstaller removes the data directory and the two programs that the installer wrote. It refuses a directory that holds no marker of the installer. An install by hand has no marker, so remove its directory and the two programs yourself.
 
 ```sh
 curl -fsSL https://anti-lang.com/uninstall.sh | sh
@@ -390,6 +452,8 @@ irm https://anti-lang.com/uninstall.ps1 | iex
 ```
 
 ## File locations
+
+Three places on your disk belong to Anti: the two programs, the package and a cache of what the tool fetched. Everything else that a build writes stands inside your project.
 
 An install follows the conventions of the platform and writes inside the profile of the user alone.
 

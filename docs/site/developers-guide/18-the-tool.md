@@ -3,18 +3,69 @@ title: "The tool"
 description: "Modules and imports, visibility across modules, library files, anti.toml, dependencies and the lock file, anti build and its cache, anti check, anti fmt, anti doc, anti license and anti symbols."
 summary: "Modules, imports and direct imports, visibility, library files, the manifest `anti.toml`, dependencies and `anti.lock`, `anti build` and its cache, `anti check`, `anti fmt`, `anti doc`, `anti license` and `anti symbols`."
 date: 2026-10-11T08:10:24+02:00
-lastmod: 2026-10-26T12:00:00+01:00
+lastmod: 2026-12-23T23:00:00+01:00
 draft: true
 weight: 180
 tags: [compilers, programming-languages]
 keywords: [modules, imports, visibility, library files, build tool, manifest, lock file, dependency resolution, build cache, formatter, documentation generator, licence notice, symbols]
 ---
 
-A program of Anti is a set of modules, one per source file, and a module reaches another through its library file. The first three sections hold the modules, their visibility and their library files. The rest of the chapter holds `anti`, the tool of a project. It reads the manifest `anti.toml`, resolves and fetches the dependencies, and compiles through the driver of antic, which is linked into it.
+A program that grows gets more than one file and takes code of others. Somebody has to build it, check it and deliver it. This chapter describes how. The first three sections hold the language side: modules, what they show each other, and the file that a compiled module becomes. The rest holds `anti`, the tool of a project.
+
+Each section opens with "In short": what it is for, an example and its cost. Read those first. The parts after them hold every rule, option and message.
+
+| You want to | Section |
+|---|---|
+| use code of another file, or name your own files | [Modules and imports](#modules-and-imports) |
+| hide a function or a field from other files | [Visibility across modules](#visibility-across-modules) |
+| know what a compiled module is | [Library files](#library-files) |
+| name your package, its version and its directories | [anti.toml](#antitoml) |
+| use a package of somebody else | [Dependencies and the lock file](#dependencies-and-the-lock-file) |
+| build and run, and know what is compiled again | [anti build and its cache](#anti-build-and-its-cache) |
+| check a project before you share it | [anti check](#anti-check) |
+| give every source the same form | [anti fmt](#anti-fmt) |
+| write pages from your doc comments | [anti doc](#anti-doc) |
+| list the licences in a program | [anti license](#anti-license) |
+| read a stack trace of a program that a user runs | [anti symbols](#anti-symbols) |
+
+Three facts hold in the whole chapter. One source file is one module, and a module reaches another through its library file. `anti` reads the manifest `anti.toml` of the current directory. It compiles through the driver of antic, which is linked into it, so no `antic` process starts.
 
 [Chapter 1]({{% relref "01-getting-started" %}}) holds `anti new`, a first `anti build` and `anti run`. [Chapter 17]({{% relref "17-c-interop" %}}) holds `anti bind`, and [chapter 19]({{% relref "19-tests" %}}) `anti test`.
 
 ## Modules and imports
+
+### In short
+
+Every source file is a module, and its place on disk is its name. `import` makes a module usable in the file, and you reach its items through its last segment, as in `io.println`. An alias gives the module a shorter name, and `{ }` after the path brings in single names.
+
+```anti
+//! name: guests
+import anti.collection.{List};
+import anti.io;
+import anti.text as t;
+
+fn main() -> int
+{
+	let names = List<str> { };
+	names.push(t.trim("  ann "));
+	names.push(t.trim("bob  "));
+	for name in names {
+		io.println(f"[{name}]");
+	}
+	return 0;
+}
+```
+
+```text output
+[ann]
+[bob]
+```
+
+`List` stands without a prefix, since the import names it. `t.trim` is `trim` of `anti.text`, and `io.println` needs no more than the plain import. Prefer the plain form, because it shows at each use where a name comes from.
+
+Split a file when a part of it has a purpose of its own, such as reading a format. Two modules cannot import each other, so put what both need in a third.
+
+Cost: none when the program runs. A dev build calls a function of another module and never inlines it, and a release build may.
 
 ### What you know
 
@@ -196,6 +247,53 @@ For a C++ programmer:
 
 ## Visibility across modules
 
+### In short
+
+Everything in a module is private until you write `pub`. A private function or field is usable in its own file and nowhere else. You can change it without a look at the rest of the program. `pub` is a promise to the other modules.
+
+```anti
+//! name: shop
+import anti.io;
+
+/// The cash of a shop, in cents.
+pub class Till
+{
+	cents: int = 0,
+
+	/// Put `amount` in. An amount below zero is ignored.
+	pub fn pay(self, amount: int)
+	{
+		if amount > 0 {
+			self.cents += amount;
+		}
+	}
+
+	pub fn total(self) -> int
+	{
+		return self.cents;
+	}
+}
+
+fn main() -> int
+{
+	let till = Till { };
+	till.pay(250);
+	till.pay(-100);
+	io.println(f"{till.total()} cents");
+	return 0;
+}
+```
+
+```text output
+250 cents
+```
+
+Another module can call `pay` and `total`. It cannot write `cents`, so no other file can put a negative amount in. `main` stands in the same file and could write it.
+
+Start private, and add `pub` when another module needs the item. A function that a test calls can stay private, since [tests]({{% relref "19-tests" %}}) stand in the same file.
+
+Cost: none. The compiler checks it, and nothing of it is in the program.
+
 ### What you know
 
 Java has four levels: `public`, `protected`, the package level without a keyword, and `private`, and the virtual machine checks them again when it links. C has two: a name with external linkage that every object sees, and `static`, which keeps a name in its file. C++ adds `public`, `protected` and `private` for the members of a class, and `friend` to reach past them.
@@ -335,6 +433,28 @@ For a C++ programmer:
 
 ## Library files
 
+### In short
+
+A library file is a compiled module, with the suffix `.antl`. It says what the module offers. It also holds the code, in the form between source and machine code. Another program can use the module with that file alone, without its source.
+
+You seldom touch one, since `anti build` writes and finds them. By hand it takes two commands. `units.anti` holds the conversions of the section [anti.toml](#antitoml), and `trip.anti` imports them.
+
+```sh
+antic -I src -c src/com/example/units.anti
+antic -I src src/com/example/trip.anti -o trip
+./trip
+```
+
+```text
+a pool of 25 m is 82.0 ft long
+```
+
+The first command writes `src/com/example/units.antl`. The second finds it below `src` and reads no source of `units`.
+
+Send library files to people who write Anti. For people who write C, build a [library for C]({{% relref "17-c-interop#libraries-for-c" %}}).
+
+Cost: one file per module for all six targets, under 1 KB for `units`. The program holds nothing of the file but the code it reaches.
+
 ### What you know
 
 A C library ships a header, which every user compiles again, and an archive or a shared object of machine code for one target. A Java library ships class files of bytecode, which hold the interface and the code at once and run on every machine. A C++ library adds templates, whose bodies stand in the header, since each user compiles its own instances.
@@ -454,6 +574,25 @@ For a C++ programmer:
 
 ## anti.toml
 
+### In short
+
+The manifest says what a project is: its name, its version, its licence and the packages it uses. `anti` needs one to know that a directory is a project. A small one is enough for a long time, since every directory and target has a default.
+
+```toml
+[package]
+name = "com.example.scores"
+version = "1.0.0"
+license = "MIT"
+```
+
+The name is also the path of the main module, so this project has its program in `src/com/example/scores.anti`. Start the name with something you own, such as your domain backwards.
+
+Change the version when you deliver. Add `[dependencies]` when you use a package, and `[targets]` when you always build for more than one system.
+
+Cost: each command reads the file once at its start. The name, the version, the licence and the attribution line go into the notice that the program carries, and nothing else does.
+
+### The tables
+
 The manifest is the file `anti.toml` in the root of a project. It is TOML: tables, strings, integers, booleans, arrays and inline tables. `anti new com.example.hello` writes the smallest one.
 
 ```toml
@@ -533,6 +672,29 @@ Where it lives: `src/anti/manifest.c` reads the manifest with the TOML parser of
 
 ## Dependencies and the lock file
 
+### In short
+
+A dependency is a package that your project uses. You name it in the manifest with a version, or with the directory where it stands. The tool finds it, checks it and compiles it with your program.
+
+```toml
+[repositories]
+local = "file:///home/ann/repo"
+
+[dependencies]
+"com.example.units" = { version = "1.2.0", repo = "local" }
+"com.example.shapes" = { path = "../shapes" }
+```
+
+A repository is a web address or a directory that serves packages. The first line takes 1.2.0 or a newer version below 2.0.0 from one. The second line takes the project beside yours, with every change you make in it.
+
+The first build writes what it chose into `anti.lock`. Later builds take the same versions with the same bytes. Commit the file for a program, so that a colleague builds what you built. Remove it to choose again.
+
+Use a path while you work on both projects. Use a version for a package that others maintain.
+
+Cost: a fetch per file on the first build, and none after it while the lock file stands. When the tool has to choose again, it reads the index of a repository anew at most once per hour. The program holds the code it reaches, and its notice one line per package with its licence text.
+
+### The forms of a dependency
+
 A dependency is a package of library files, the form that "Library files" above describes. A project that depends on a package never sees its source.
 
 `[dependencies]` maps a package name to an inline table of one of three shapes.
@@ -581,7 +743,7 @@ name = "com.example.units"
 version = "1.2.0"
 path = "../units"
 modules = [
-    { path = "com.example.units", sha256 = "02870f25d74c191993b270b3c8d7683ba0288bc2bef6999b49937f13e85dd4ac" },
+    { path = "com.example.units", sha256 = "64480d0fc1ee628f08e84917bb75af58bdb9863446e96e420d37d801707e04fe" },
 ]
 ```
 
@@ -604,7 +766,7 @@ revision = 1
 
 [[version]]
 version = "1.2.0"
-modules = [{ path = "com.example.units", sha256 = "02870f25d74c191993b270b3c8d7683ba0288bc2bef6999b49937f13e85dd4ac" }]
+modules = [{ path = "com.example.units", sha256 = "64480d0fc1ee628f08e84917bb75af58bdb9863446e96e420d37d801707e04fe" }]
 dependencies = []
 ```
 
@@ -635,7 +797,7 @@ name = "com.example.units"
 version = "1.2.0"
 repo = "file:///home/ann/repo"
 modules = [
-    { path = "com.example.units", sha256 = "02870f25d74c191993b270b3c8d7683ba0288bc2bef6999b49937f13e85dd4ac" },
+    { path = "com.example.units", sha256 = "64480d0fc1ee628f08e84917bb75af58bdb9863446e96e420d37d801707e04fe" },
 ]
 ```
 
@@ -648,7 +810,7 @@ A build resolves in four steps.
 3. It fetches every library file that is not in the cache and compares its digest with the index.
 4. It hands the sources of the project and every library file of the graph to the compiler.
 
-Fetched files go to the cache of the user, which [chapter 1]({{% relref "01-getting-started" %}}) places: `~/.cache/anti` on macOS and Linux unless `XDG_CACHE_HOME` names another, and `%LOCALAPPDATA%\anti\cache` on Windows. After the build above it holds three files.
+Fetched files go to the cache of the user, which [chapter 1]({{% relref "01-getting-started" %}}) places: `~/.cache/anti` on macOS and Linux unless `XDG_CACHE_HOME` names another, and `%LOCALAPPDATA%\anti\cache` on Windows. After the build above it holds three files of the package, and `archive-digests.txt` with the digests of the archives that a link reads.
 
 ```text
 index/<sha256 of the prefix>/com.example.units/index.toml
@@ -662,8 +824,9 @@ The file `index.toml.checked` is the stamp of the last check. The tool reads an 
 
 | Situation | Message |
 |---|---|
-| `--offline`, empty cache | `anti: --offline and no cached com.example.units of com.example.units 1.2.0` |
-| the fetched file differs from the index | `anti: com.example.units of com.example.units 1.2.0 has the digest 6108... and the index names 0287...` |
+| `--offline`, a lock file and an empty cache | `anti: --offline and no cached com.example.units of com.example.units 1.2.0` |
+| `--offline`, no lock file and an empty cache | `anti: --offline and no cached index of com.example.units from file:///home/ann/repo` |
+| the fetched file differs from the index | `anti: com.example.units of com.example.units 1.2.0 has the digest 6108... and the index names 6448...` |
 | `version = "2.0.0"`, and the repository has 1.2.0 | `anti: file:///home/ann/repo has no version of com.example.units that satisfies every constraint on it` |
 | no `repo`, and no repository of the manifest has the package | `anti: no repository of the manifest has a version of com.example.units that satisfies every constraint on it` |
 | `path = "../nowhere"` | `anti: ./../nowhere holds no library file of the package com.example.units` |
@@ -680,6 +843,24 @@ The two digests of the second row are shortened here. The tool prints all 64 dig
 Where it lives: `src/anti/deps.c` resolves the graph and writes the lock file, and `src/anti/repo.c` fetches into the cache.
 
 ## anti build and its cache
+
+### In short
+
+`anti build` turns a project into a program, and `anti run` starts it as well. Both remember what they compiled. The next build compiles only what changed, so building often is cheap.
+
+```sh
+anti run
+anti build --release
+./dist/macos-arm64/release/hello
+```
+
+`anti run` is for writing a program. It adds the memory checks, which report a block that the program loses or uses after its end. `anti build --release` makes the file that you deliver, and the program stands in `dist/`.
+
+Never edit a file in `build/`. You may remove the directory at any time, and the next build writes it again.
+
+Cost: a build with no change compiles and links nothing. A change of one module compiles that module and the modules that reach it through their imports. The module with `main` is compiled as well, and the program is linked once. A release build always compiles the whole program.
+
+### Commands and options
 
 `anti build` reads `anti.toml` of the current directory, resolves, fetches and compiles. It prints nothing when it succeeds. `anti run` does the same for the host, with the memory checks on in dev mode, and runs the program. The arguments after `--` go to the program as they stand, so `anti run -- --release notes.txt` runs a dev build whose `main` gets `--release` and `notes.txt` in `args`.
 
@@ -725,16 +906,19 @@ build/macos-arm64/dev/obj/com/example/units.o.key
 build/macos-arm64/dev/hello.o
 build/macos-arm64/dev/hello
 build/macos-arm64/dev/hello.key
+build/macos-arm64/dev/hello.links
 dist/macos-arm64/dev/hello
 dist/macos-arm64/dev/NOTICE.txt
 ```
 
-The build writes a library file per module of the project, and an object per module the program reaches. That covers the modules of the project, of the dependencies and of the standard library below them. The list leaves out the objects of the modules that `anti.io` imports. `anti run` and `anti test` have the memory checks, so their objects and programs stand in `build/macos-arm64/dev-memory-checks/`. The module with `main` is compiled from its source and linked in the same call.
+The build writes a library file per module of the project, and an object per module the program reaches. That covers the modules of the project, of the dependencies and of the standard library below them. The list leaves out the objects of the modules that `anti.io` imports. `hello.links` records which native libraries the link took, which the notice names. `anti run` and `anti test` have the memory checks, so their objects and programs stand in `build/macos-arm64/dev-memory-checks/`. The module with `main` is compiled from its source and linked in the same call.
+
+Both kinds of dev build copy their program to the same path, `dist/macos-arm64/dev/hello`. After `anti run` that file has the memory checks, and after `anti build` it has none.
 
 Every cached output has a key file beside it. Its first line names the input and the flags.
 
 ```text
-02870f25d74c191993b270b3c8d7683ba0288bc2bef6999b49937f13e85dd4ac 0.2.0 macos-arm64 armv8.5 g
+64480d0fc1ee628f08e84917bb75af58bdb9863446e96e420d37d801707e04fe 0.2.0 macos-arm64 armv8.5 g
 ```
 
 | Part | Contents |
@@ -753,7 +937,7 @@ A build compiles an output again when it is missing or its key differs from the 
 
 Before it writes the key it looks at every input again. An edit while the build runs ends it with 1 and a message such as ``anti: `src/com/example/hello.anti` changed while the build read it, build again``. The next build compiles the module again.
 
-The key of an object is over the library file and not over the source. A comment added to a source writes the library file again with the same bytes, and the object stays.
+The key of an object is over the library file and not over the source. A comment added at the end of a line writes the library file again with the same bytes, and the object stays. A comment on a line of its own moves the lines below it. The library file holds those positions for the checks, so its bytes and the object change.
 
 After a change of `hello.anti` alone the build compiles that module and links again. After no change it compiles and links nothing, and copies the program to `dist/`.
 
@@ -766,6 +950,7 @@ build/macos-arm64/release/lib/com/example/hello.antl
 build/macos-arm64/release/hello.o
 build/macos-arm64/release/hello
 build/macos-arm64/release/hello.key
+build/macos-arm64/release/hello.links
 build/macos-arm64/release/hello.debug
 build/macos-arm64/release/hello.map
 dist/macos-arm64/release/hello
@@ -773,7 +958,7 @@ dist/macos-arm64/release/hello-symbols.zip
 dist/macos-arm64/release/NOTICE.txt
 ```
 
-The program of `dist/` carries no symbol data. `hello-symbols.zip` holds `hello.debug`, the same link with its debug sections kept, and `hello.map`, the map of the functions of the program. "anti symbols" below reads both.
+The program of `dist/` carries no debug information, so it names no file and no line. On macOS and Linux it keeps the table of its function names. `hello-symbols.zip` holds `hello.debug`, the same link with its debug sections kept, and `hello.map`, the map of the functions of the program. "anti symbols" below reads both. On macOS the build also keeps `hello.debug.dSYM` and the object of the LTO link in `hello.lto/`.
 
 The symbol table of a dev program for macOS names each of its objects by the absolute path of the file. The release program holds no such path.
 
@@ -798,9 +983,53 @@ dist/macos-arm64/dev/com/example/units.antl
 
 A library file holds no machine code. One file serves all six targets, and the build of the program that uses it writes the object.
 
+### What it costs
+
+The counts are for the project `com.example.hello` with its path dependency `com.example.units`, on macos-arm64. The program reaches four modules of the standard library: `anti.io`, `anti.lang`, `anti.os` and `anti.text`. Each run of a tool is a process that `anti` starts. The front end and the passes of antic run inside `anti` itself.
+
+| Build | Runs of the LLVM tools |
+|---|---|
+| The first dev build | `llc` once per module, 6 in all, and `lld` once |
+| A dev build with no change | none |
+| After a change of `hello.anti` | `llc` once and `lld` once |
+| After a change of the public interface or the code of `units.anti` | `llc` 6 times and `lld` once, since the key of every object names the library files of the dependencies |
+| The first `anti run` after `anti build` | the same as a first build, since the objects with memory checks stand in a directory of their own |
+| A release build | `opt` once and `lld` once, with the LTO inside `lld`. `dsymutil` and `llvm-strip` once each for the symbols archive |
+| A release build with no change | none |
+
+In a project of more modules, a module is compiled again when a library file that it reaches through its imports changed. An ordinary comment that moves no line leaves that file as it was, so nothing else follows.
+
+| Cost | Count |
+|---|---|
+| Order of work | one module after the other |
+| Directories | one per target and mode, and one more for the memory checks. Each holds its own objects of the standard library |
+| Reading | every build reads each source and library file and computes its SHA-256, also when it compiles nothing. The digest of an archive of the package stays in the cache of the user |
+| The program | nothing of the tool, the manifest or the keys, apart from the notice |
+
+A dev build is the one for the day, since it compiles the least. `--lto none` leaves the runtime out of the optimization of a release build and links objects. `--target all` costs one whole build per target.
+
 Where it lives: `src/anti/build.c` holds `anti build`, `anti run` and `anti new`, with the key in `cache_key`. `src/anti/units.c` collects the modules and the link facts of a program.
 
 ## anti check
+
+### In short
+
+`anti check` answers one question: is this project fit to share? It runs the compiler up to the point where every mistake is known, and treats each warning as an error. Then it looks at the form of the sources. It writes no program.
+
+```sh
+anti check --targets all
+```
+
+```text
+anti check: front end: 1 file, 6 targets, 0 warnings
+anti check: formatting: 1 file
+```
+
+`--targets all` checks for the five other systems as well. It finds a line that is right on your machine and wrong on another. Run it before you commit. Run `anti test` for what the program does, since `anti check` starts nothing.
+
+Cost: one pass of the front end per file and per target, on every run. No LLVM tool starts, so no machine code is made.
+
+### Classes and options
 
 `anti check` runs two classes of checks over the sources of a project and writes no program. It prints one line per class.
 
@@ -841,13 +1070,38 @@ src/com/example/units.anti:41:9: error: the operands of `/` have the types `f64`
 anti check: front end: 1 file, 1 target, 0 warnings, 1 failed
 ```
 
+### What it costs
+
+| Cost | Count |
+|---|---|
+| The front end | once per file, and once more per file for each other target with `--targets all`. No run takes a result from an earlier one |
+| The form | each file is read and formatted in memory once |
+| Files written | one library file per module, below `build/check`. With a dependency also `anti.lock` and the build of a path dependency |
+| Processes | none, apart from the fetch of a dependency |
+
+A dev build runs the same front end and prints a warning without failing, and a release build refuses one. `anti check` finds the errors, the warnings and the form in one run, without a link.
+
 Where it lives: `src/anti/check.c`. The front end is `antic --front-end --warnings-as-errors`, called through the driver.
 
 ## anti fmt
 
+### In short
+
+`anti fmt` gives every source of a project the same form, so nobody has to discuss where a brace goes. That form is called the canonical form. Write as you like and run it before you commit.
+
+```sh
+anti fmt
+```
+
+It prints the path of each file it changed, and nothing when all were in form. It moves blanks, line breaks and the names in an import list, and drops parentheses around a condition. What the program does stays the same.
+
+Cost: one pass over each file. It compiles nothing and rewrites only the files that differ. Those files get a new digest, so the next build reads them again.
+
+### The canonical form
+
 `anti fmt` writes every source in the canonical form. It prints the path of each file it changed. `anti fmt --check` writes nothing, prints the files that differ and exits with 1 when one does.
 
-The canonical form:
+The form has these rules:
 
 - one tab per level of nesting
 - the brace of an item body on a line of its own
@@ -894,9 +1148,41 @@ The formatter sorted the two names of the import list and left the order of the 
 
 A second run changes nothing. `anti fmt` then prints no path, and `anti fmt --check` exits with 0.
 
+### What it costs
+
+| Cost | Count |
+|---|---|
+| Work | the lexer over each file, and one pass that writes the new text in memory |
+| Files written | the ones whose form differs, each in place. `--check` writes none |
+| Processes, library files | none |
+| The program | the same instructions. A line that moves changes the line numbers of a trace and of the debug information |
+
+`anti fmt --check` is for a script that must not change a source. `anti check` holds the same test beside the front end.
+
 Where it lives: `src/anti/fmt.c`.
 
 ## anti doc
+
+### In short
+
+`anti doc` turns your doc comments into pages, so users of a package can read what it offers without its source. You write `///` above an item, and the tool adds the signature.
+
+```anti
+//! name: celsius
+/// The temperature `c` in degrees Fahrenheit.
+///
+/// Water boils at `fahrenheit(100.0)`, which is 212.
+pub fn fahrenheit(c: f64) -> f64
+{
+	return c * 9.0 / 5.0 + 32.0;
+}
+```
+
+The page then has a heading `fahrenheit`, the signature and the two paragraphs. Only `pub` items get a place on it. Say what a caller must know, such as units, limits and what happens on a failure. The types stand in the signature already.
+
+Cost: none in a program. Each run compiles every module of the project up to its library file, and starts no LLVM tool.
+
+### Pages and options
 
 `anti doc` writes one page per module and an index of them, from the doc comments. A `//!` comment at the top of a file documents the module, and a `///` comment documents the item that follows it.
 
@@ -963,9 +1249,33 @@ anti: one.anti: warning: the doc comment of `one` holds a fence that nothing clo
 
 The Markdown page closes the open code block at the end of the comment, so the rest of the page stays text.
 
+### What it costs
+
+| Cost | Count |
+|---|---|
+| Work | the front end and the lowering once per source, on every run. A page of an `.antl` needs none |
+| Files written | one page per module and the index. The library files stand below `build/doc-work` |
+| Processes | none, apart from the fetch of a dependency |
+| The library file | the text of every doc comment, which `--strip-docs` leaves out |
+| The program | nothing |
+
 Where it lives: `src/anti/doc.c`, and `src/antic/docpage.c` for the page of one module.
 
 ## anti license
+
+### In short
+
+A program that you deliver holds code of others, such as the runtime and the C library of a Linux program. Their licences ask you to say so. `anti` collects those texts for you: every build writes them to `NOTICE.txt` beside the program and into the program itself.
+
+```sh
+anti license --from dist/macos-arm64/dev/hello
+```
+
+The notice is that list of packages and licence texts. The command prints it from any program of Anti, also from one whose source you do not have. Give `NOTICE.txt` along with the program. Fill in `license` and `license_text` of your own [manifest](#antitoml), so that the notice of your users names you.
+
+Cost: the bytes of the texts in the program, 788 for a small program on macOS. A Linux program names musl and mimalloc too, which makes it about 8 KB. The build id of a stack trace stands in the notice as well.
+
+### Forms and output
 
 `anti license` prints licence notices. A notice is one line per package, with its version and its licence, and then each licence text once.
 
@@ -1012,11 +1322,35 @@ package geometry 0.0.0
 
 The archive is the library of [chapter 17]({{% relref "17-c-interop" %}}), built by antic without a package version, so its header names `0.0.0` and no licence.
 
+### What it costs
+
+| Cost | Count |
+|---|---|
+| The program | one line per package and each licence text once, in the read-only data |
+| `--project` | a build of the project first, which is none when nothing changed |
+| `--from`, `--from-archive` | one read of the file. Nothing is compiled or started |
+
+No option leaves the notice out of a program.
+
 Where it lives: `src/anti/licensing.c`, and `src/antic/notice.c` for the notice a build writes into a program.
 
 ## anti symbols
 
-A release program carries no symbol data, and a trace it prints is a list of addresses. `anti symbols` keeps the symbols archives of a deployment together and turns such a trace into names and lines. It has three forms.
+### In short
+
+A program that fails at a user's machine can print a stack trace. A release program holds no file names and no lines, so the trace is a list of numbers. `anti build --release` puts what is missing in `hello-symbols.zip`, and `anti symbols` joins the two on your own machine.
+
+```sh
+anti symbols resolve trace.txt --symbols hello-symbols.zip
+```
+
+Keep the archive of every version that you deliver, and never deliver it. A trace of one build cannot be read with the archive of another. Each build has an id, and the tool compares them.
+
+Cost: none in the program, which is why the lines stand in a file of their own. The archive of `hello` takes about 80 KB on macos-arm64.
+
+### Forms and output
+
+A release program carries no debug information, and the raw trace it prints is a list of addresses. `anti symbols` keeps the symbols archives of a deployment together and turns such a trace into names and lines. It has three forms.
 
 | Form | What it does |
 |---|---|
@@ -1083,5 +1417,16 @@ The first frame gains its function and its line from the debug link of the archi
 The trace is resolved by its offsets, so it may come from another machine and another run. The address a module was loaded at does not enter.
 
 A shared library has no symbols archive written by `anti build`. `resolve` leaves a frame of a Windows program raw, since it reads no PDB.
+
+### What it costs
+
+| Cost | Count |
+|---|---|
+| The release build | the debug information of the one link, which `llvm-strip` then takes out of the program. On macOS `dsymutil` collects it first |
+| The program | no byte for the archive. A stack trace prints the build id from the notice |
+| `inventory`, `check` | the files of the directory are read to find the programs and their ids, and then their archives |
+| `resolve` | one read of the trace and of each archive. Nothing is started |
+
+A dev build needs no archive, since it carries its lines and `anti run` prints them in a report of the memory checks.
 
 Where it lives: `src/anti/syms.c`, with `src/anti/symmap.c` for the map and `src/anti/zip.c` for the archives.

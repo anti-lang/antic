@@ -3,16 +3,63 @@ title: "How antic works"
 description: "The passes of antic from source to executable, its IR and the LLVM module, dev and release builds, LTO, the runtime archive and how to read the excerpts."
 summary: "The passes from source to executable, the IR of antic and the LLVM module, dev and release builds, whole-program compilation and the LTO of the runtime, the runtime archive and the allocator, what an executable holds beside the program, and how to read and make the excerpts of this guide."
 date: 2026-10-11T08:10:24+02:00
-lastmod: 2026-10-26T12:00:00+01:00
+lastmod: 2026-12-23T23:00:00+01:00
 draft: true
 weight: 20
 tags: [compilers, programming-languages]
 keywords: [compiler passes, intermediate representation, LLVM, link-time optimization, runtime archive, dump options, keep-llvm]
 ---
 
-antic is a C11 program that turns one Anti source file into an executable in thirteen steps. It writes LLVM IR as text and runs `opt`, `llc` and `lld` of its own package on it. It links no LLVM library and calls no tool of the host. The later chapters show what a feature becomes in three of those steps: the IR of antic, the LLVM module and the machine code.
+A compiler turns the text you write into instructions that a processor runs. This chapter shows how antic does that, what it keeps of your program and what it drops. You can write programs without it. It pays off when you want to know what a line costs, since the later chapters show their features in the forms described here.
+
+Read "The compiler in plain words" first, and then the walk-through program with your eye on the function `area`. The other sections are reference.
+
+| You want to | Section |
+|---|---|
+| know what a compiler does, and the words for it | [The compiler in plain words](#the-compiler-in-plain-words) |
+| find a step in the source of antic | [Passes from source to executable](#passes-from-source-to-executable) |
+| write comments, or know which names are reserved | [Source text](#source-text) |
+| follow one function through every step | [Walk-through program](#walk-through-program) |
+| read the IR of antic | [The IR of antic](#the-ir-of-antic) |
+| read the text that LLVM gets | [The LLVM module](#the-llvm-module) |
+| read the instructions of the processor | [Machine code](#machine-code) |
+| know what a release build does more, and less | [Dev and release builds](#dev-and-release-builds) and [Whole-program compilation and LTO](#whole-program-compilation-and-lto) |
+| know what stands in a program beside your code | [The runtime archive and the allocator](#the-runtime-archive-and-the-allocator) and [Contents of an executable](#contents-of-an-executable) |
+| know where a variable is while the program runs | [Where a value lives](#where-a-value-lives) |
+| read an excerpt of a later chapter, or make one | [Reading the excerpts](#reading-the-excerpts) and [Making your own](#making-your-own) |
+
+## The compiler in plain words
+
+A processor knows no names, no types and no `if`. It knows instructions such as "multiply these two registers" and "go on at that address". A register is one of the few places inside the processor that hold a number. antic goes from your text to those instructions in small steps, and each step makes one thing simpler.
+
+| Stage | What happens | What `return w * h;` is after it |
+|---|---|---|
+| Read | the text is cut into words and signs, and those become a tree | a `return` with a multiplication below it |
+| Check | every name gets its meaning and every expression its type. A mistake in the program is reported here | a multiplication of two `int` that gives an `int` |
+| Translate | the tree becomes a list of small steps, the same list for every machine | multiply, test for overflow, return |
+| Shrink | steps that do nothing and functions that nobody calls go away | the same, if somebody calls the function |
+| Write machine code | the tools of LLVM turn the steps into instructions of one processor | `imulq`, a jump for the overflow, `retq` |
+| Link | the instructions are joined with the runtime into one file that the system can start | a part of the executable |
+
+Two facts follow for a programmer. Every message with a line and a column comes from the first two stages, before any code is made. A comment, a type you write out or a longer name adds no instruction, since the last stages see only the steps.
+
+These words come back in the sections on how a feature is built.
+
+| Word | Meaning |
+|---|---|
+| IR | intermediate representation: the list of small steps between your source and the machine code |
+| Block | a run of steps with one entry at its top. It ends with a jump, a branch or a return |
+| Frame | the memory of one call of a function. It holds the locals and is gone when the function returns |
+| Slot | the place of one local in the frame |
+| Load, store | read a value from memory into a register, and write it back |
+| Inlining | writing the body of a function in the place of a call to it, so the call is gone |
+| Runtime | the C functions that every program of Anti carries: the start, the messages of a failed check, output and threads |
+| Object | a file with the machine code of one part of a program, before the link |
+| LTO | link-time optimization: the program and the runtime are improved together, as one piece |
 
 ## Passes from source to executable
+
+The table of the stages is short on purpose, and this section holds the exact list. antic is a C11 program that turns one Anti source file into an executable in thirteen steps. It writes LLVM IR as text and runs `opt`, `llc` and `lld` of its own package on it. It links no LLVM library and calls no tool of the host. The later chapters show what a feature becomes in three of those steps: the IR of antic, the LLVM module and the machine code.
 
 The function `compile` of `src/antic/driver.c` runs the front end, `back_end` and `llvm_back_end` run the passes over the IR, and `driver_run` runs the tools and the link. The table lists the steps in the order they run.
 
@@ -50,6 +97,38 @@ A library file, `<module>.antl`, holds the public interface of a module and its 
 
 ## Source text
 
+### In short
+
+A source file is text in UTF-8. Names use the letters a to z and A to Z, digits and `_`. A text and a comment may hold any letter. `//` starts a note for the reader of the source. `///` starts a doc comment, which describes the item below it for the people who use that item.
+
+```anti
+//! name: parcel
+//! The price of sending a parcel.
+import anti.io;
+
+/// The cents for a parcel of `grams`. A kilo that has begun counts whole.
+pub fn postage(grams: int) -> int
+{
+	// 999 more grams push any started kilo over the edge.
+	let kilos = (grams + 999) / 1000;
+	return 350 + kilos * 120;
+}
+
+fn main() -> int
+{
+	io.println(f"café parcel: {postage(1200)} cents");
+	return 0;
+}
+```
+
+```text output
+café parcel: 590 cents
+```
+
+`anti doc` puts the `///` text on a page of documentation, below the signature. A user of `postage` then needs no look at its source. The `//` note stays in the source. Write a doc comment for what a caller must know, and a note for why a line is the way it is.
+
+Cost: none in the program. No comment reaches the code. A library file carries its doc comments, unless `--strip-docs` leaves them out.
+
 ### What you know
 
 Java reads its source as Unicode and takes letters of any script in a name. C and C++ take the bytes in the encoding the compiler assumes, and a compiler decides which letters a name may hold. All three have `//` and `/* */` comments, and in none of them does a block comment nest. Java reads documentation from `/** */` comments with Javadoc, and C and C++ leave it to a tool such as Doxygen.
@@ -83,7 +162,7 @@ fn side() -> int { return 2; }
 //// An ordinary comment.
 ```
 
-The keywords are reserved everywhere: `abstract alloc as assert break catch class concrete const continue defer delete do else enum export extern fail false fn for if implements import in inherits interface let none pub return self size_of struct switch tests true try union while yield`. "Reserved words" of `docs/anti-syntax-overview.md` names two more that stay reserved for now.
+The keywords are reserved everywhere: `abstract alloc as assert break catch class concrete const continue defer delete do else enum export extern fail false fn for if implements import in inherits interface let none pub return self size_of struct switch tests true try union while yield`. They are 41 words, and none of them can name anything of yours.
 
 ```anti refused
 //! error: expected identifier
@@ -164,7 +243,7 @@ Where it lives: `lexer_lex`, `skip_trivia`, `doc_marker` and `word_kind` of `src
 | A comment, a doc comment | no byte of the program and no instruction | the same |
 | Bytes at run time | none: the source text makes no value, so no `size_of` applies | none |
 | Heap allocations, calls into the runtime, atomic operations, locks, checks | none | none |
-| The library file | the text of every `///` and `//!` comment. The file of `com.example.units` of [chapter 18]({{% relref "18-the-tool#library-files" %}}) is 896 bytes, and 744 with `--strip-docs` | the same |
+| The library file | the text of every `///` and `//!` comment. The file of `com.example.units` of [chapter 18]({{% relref "18-the-tool#library-files" %}}) is 889 bytes, and 737 with `--strip-docs` | the same |
 | Compile time | one pass of the lexer over the bytes | the same |
 
 The comment forms differ in who reads them, not in what they cost the program.
@@ -193,6 +272,8 @@ For a C++ programmer:
 
 ## Walk-through program
 
+One small program shows the steps better than a description of them. Look for `area` in each excerpt: it is one multiplication, and you see what becomes of it.
+
 The program below goes through every step in the sections that follow. It prints one line when it runs with no argument, since the list of arguments then holds the name of the program alone.
 
 ```anti
@@ -219,7 +300,7 @@ one argument
 
 ### Tokens
 
-`antic --dump-tokens walk.anti` prints one token per line and stops: the line and the column, the kind and the text. These are the first six tokens of line 4, the header of `area`.
+`antic --dump-tokens walk.anti` prints one token per line and stops. A token is one word or one sign of the source. A line of the dump holds the line and the column, the kind and the text. These are the first six tokens of line 4, the header of `area`.
 
 ```tokens excerpt=walk target=linux-x86_64 mode=release
 4:1   keyword  fn
@@ -276,7 +357,9 @@ Every expression now has exactly one type. Inference ends in the checker, and no
 
 ## The IR of antic
 
-The IR is typed three-address code in basic blocks. Its scalar types are `i8`, `i16`, `i32`, `i64`, `f32`, `f64` and `ptr`. A `bool` is an `i8`, a `char` is an `i32`, and signedness stands in the operation, as in `sdiv` and `udiv`. The IR is not in SSA form: a temporary such as `%2` may be assigned more than once.
+The IR is the program as a list of small steps. A line does one thing: it multiplies, loads, stores, compares, calls or jumps. `%0` and `%1` name values, and `b0`, `b1` the blocks. To see what a feature costs, count the lines that load, store and call.
+
+The IR is typed three-address code in basic blocks. Most steps take one or two values and give one, and each value has a type. Its scalar types are `i8`, `i16`, `i32`, `i64`, `f32`, `f64` and `ptr`. A `bool` is an `i8`, a `char` is an `i32`, and signedness stands in the operation, as in `sdiv` and `udiv`. The IR is not in SSA form, in which each value is assigned once: a temporary such as `%2` may be assigned more than once.
 
 `--dump-ir` prints the IR after lowering. This is `area` and the start of `main`.
 
@@ -343,6 +426,8 @@ b0:
 `--dump-opt` shows the checks in both modes: it runs the whole-program pass and the optimizer without the step that drops them. The LLVM text is the first output where the two modes differ.
 
 ## The LLVM module
+
+LLVM is a set of tools that many compilers share. It takes a program in a text form of its own, improves it and writes machine code. antic hands it the program in that form. You need to read it for two questions: which checks a build keeps, and what the optimizer took away.
 
 One run of antic writes one file of LLVM IR text, which `llvm_emit_module` translates from the IR. Each temporary of the IR becomes an `alloca` in the entry block. A definition stores into it and a use loads from it. The `sroa` and `mem2reg` passes of `opt` build the SSA form in release mode. Each block `b<n>` of the IR is the LLVM block of the same name.
 
@@ -414,6 +499,8 @@ The processor and its features stand in the attributes of each function, as `"ta
 
 ## Machine code
 
+The last form is what the processor runs, one instruction per line. A short excerpt answers the question of cost best: each line is work, and a `call` or a jump back is the start of more. The words in front of a value name registers, such as `%rdi` on x86_64 and `x0` on arm64.
+
 `llc` writes the object from the module. An `asm` excerpt of this guide is `llvm-objdump -d` of that object. This is `area` in dev mode for linux-x86_64.
 
 ```asm excerpt=walk target=linux-x86_64 mode=dev
@@ -475,6 +562,8 @@ retq
 
 ## Dev and release builds
 
+antic has two ways to go through the steps. Dev mode keeps every check and compiles each module alone, so a change of one module leaves the objects of the others in place. Release mode drops the checks and compiles all modules together, so the optimizer sees every call.
+
 The mode is release for `antic` unless `--dev` is given, and dev for `anti build` unless `--release` is given.
 
 | | Dev | Release |
@@ -496,6 +585,8 @@ A release build defines what a dropped check guarded. A signed `+`, `-` or `*` w
 
 ## Whole-program compilation and LTO
 
+A compiler that sees one file at a time must assume that any other file may call a function or add a class. antic sees the whole program in a release build. A call may then become the body of the function, and a function that nobody calls disappears. The price is that every release build compiles everything again.
+
 A release build of antic compiles the whole program in one run. The program holds the IR of the module on the command line. It also holds the IR of every library file that module imports, directly or through another import. The whole-program pass and the optimizer of antic therefore see every function and every class.
 
 The whole-program pass uses that view in these steps, which [chapter 9]({{% relref "09-classes" %}}) describes.
@@ -512,6 +603,8 @@ Dev mode, `-S`, `-c`, `--lib` and `--linker platform` link objects or link nothi
 Every link drops the functions and data that nothing reaches, with `--gc-sections`, `-dead_strip` or `/OPT:REF`. For that, `llc` writes each function and each datum into a section of its own on ELF and COFF.
 
 ## The runtime archive and the allocator
+
+A program of Anti contains C functions that you did not write. They start the program, print the message of a failed check and run the threads. Together they are the runtime. The allocator is the part of the C library that hands out heap memory for `alloc`. This section says where both come from.
 
 antic reads one directory beside its own executable. That directory is the runtime archive. A package is one runtime archive with `antic` and `anti` in its `bin/`. In the source tree the build writes the same layout to `build/host/runtime/`.
 
@@ -536,26 +629,28 @@ A macOS program uses the allocator of `libSystem`, and a Windows program the one
 
 ## Contents of an executable
 
+A small program is a file of about 200 KB for Linux, and most of that is no code of yours. A Linux program brings its own C library and needs none of the machine. This section takes such a file apart.
+
 An executable holds the code of the program, the parts of the runtime the program reaches and a licence notice. A Linux executable also holds the C library and the allocator. The table gives the sizes of `walk` for linux-x86_64 at the default level `v3`.
 
 | Build | Command | File size in bytes |
 |---|---|---|
-| Release, full LTO | `antic --target linux-x86_64 -o walk walk.anti` | 203,344 |
-| Release, objects | `antic --target linux-x86_64 --lto none -o walk walk.anti` | 208,144 |
-| Dev | `antic --dev --target linux-x86_64 -o walk walk.anti io.o lang.o` | 213,408 |
+| Release, full LTO | `antic --target linux-x86_64 -o walk walk.anti` | 204,592 |
+| Release, objects | `antic --target linux-x86_64 --lto none -o walk walk.anti` | 209,608 |
+| Dev | `antic --dev --target linux-x86_64 -o walk walk.anti io.o lang.o` | 235,144 |
 
-The sizes are of antic 0.2.0 at commit `5cbfbad81`. The dev build needs `io.o` and `lang.o`, the dev objects of `anti.io` and `anti.lang`. `antic --dev --target linux-x86_64 -o io <archive>/std/anti/io.antl` writes the first.
+The sizes are of antic 0.2.0 at commit `4fc133ccd`. The dev build needs `io.o` and `lang.o`, the dev objects of `anti.io` and `anti.lang`. `antic --dev --target linux-x86_64 -o io <archive>/std/anti/io.antl` writes the first.
 
 `llvm-objdump -h` and `llvm-objdump -t` of the release file give its parts.
 
 | Part | Bytes | Contents |
 |---|---|---|
-| `.text` | 134,894 | all code. `walk.main` is 175 bytes of it |
+| `.text` | 135,774 | all code. `walk.main` is 175 bytes of it |
 | `.rodata` | 18,171 | constants. `anti_licenses`, the notice, is 8,259 bytes of it |
 | `.eh_frame` | 7,648 | unwind tables |
 | `.data.rel.ro` and `.data` | 10,920 | initialised data |
 | `.bss` | 59,344 | zeroed data, which takes no bytes of the file |
-| `.symtab` and `.strtab` | 23,635 | the symbol table and its names |
+| `.symtab` and `.strtab` | 24,050 | the symbol table and its names |
 
 The rest of `.text` is the runtime with musl and mimalloc. The start of a program runs in this order, in `main` of `src/rt/start.c`:
 
@@ -570,6 +665,8 @@ The notice names the licence of the runtime and of each library the program link
 
 ## Where a value lives
 
+A value is in a register, in the frame of a function, in the read-only data of the file or on the heap. A register is the cheapest place, and the heap the dearest, since taking a block of it is a call of the allocator. Knowing the place of a value tells you most of its cost.
+
 Every later section on how antic builds a feature answers the same questions with the parts of this chapter.
 
 - A local is a slot of the frame in the IR and an `alloca` in the LLVM text. Dev mode keeps it in memory, so every use is a load and every assignment a store, as `area` shows above. In a release build `opt` moves a local whose address does not escape into a register.
@@ -579,6 +676,8 @@ Every later section on how antic builds a feature answers the same questions wit
 - A function of the runtime is named `anti_rt_*` and written in C under `src/rt/`. A dev object calls it, and the full LTO of a release build may inline it.
 
 ## Reading the excerpts
+
+An excerpt is a piece of what antic wrote for the example above it. A line with `...` stands for lines that were left out. You need no more than that to read one. The rest of this section is for a reader who wants to know what is checked and how the blocks are marked.
 
 Every example of this guide is checked by the test `guide_examples`, which runs `tests/runners/run_document_examples.cmake` over each page. The marks below tell the test what to check.
 
@@ -667,6 +766,8 @@ retq
 ```
 
 ## Making your own
+
+You can print every form of your own program. That is the way to answer a question about cost that this manual leaves open. Start with `antic --dump-ir file.anti`, which is the shortest form with everything in it.
 
 Each dump option prints to the standard output and stops the compilation after its step. All of them take `--dev` and `--target <name>`.
 

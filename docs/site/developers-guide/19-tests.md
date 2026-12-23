@@ -3,16 +3,67 @@ title: "Tests"
 description: "tests blocks, anti test, expected output and memory checks in tests."
 summary: "The `tests` block of a module with how antic builds them and what they cost, `anti test`, how a test states the expected output, and the memory checks in tests."
 date: 2026-10-11T08:10:24+02:00
-lastmod: 2026-10-26T12:00:00+01:00
+lastmod: 2026-12-23T23:00:00+01:00
 draft: true
 weight: 190
 tags: [compilers, programming-languages]
 keywords: [unit tests, test runner, expected output, memory checks]
 ---
 
-A module holds its tests beside its code, in a `tests` block. `anti test` compiles a module with the block, writes a runner that calls every test, links it and runs it. Every other build drops the block after parsing, so a program and a library file hold nothing of it.
+A test is a small function that calls your code and compares the result with what you expect. You run all tests after each change, and the first one that disagrees tells you what the change broke. Anti has tests in the language, so you need no library and no second project for them.
+
+Each section opens with "In short": what it is for, an example and its cost. Read those four parts first. The parts after them hold every rule, how a test is built and what it costs.
+
+| You want to | Section |
+|---|---|
+| write a test | [tests blocks](#tests-blocks) |
+| run the tests and read the report | [anti test](#anti-test) |
+| test a function that prints or gives a text | [Expected output](#expected-output) |
+| find memory that a test loses or uses after its end | [Memory checks in tests](#memory-checks-in-tests) |
+
+Three facts hold in the whole chapter. A module holds its tests beside its code, in a `tests` block. `anti test` compiles a module with the block, writes a runner that calls every test, links it and runs it. Every other build drops the block after parsing, so a program and a library file hold nothing of it.
 
 ## tests blocks
+
+### In short
+
+Write `tests { }` at the end of a file and put functions in it. Each one is a test. It computes something and states with `assert` what must be true.
+
+```anti tested
+//! name: vat
+/// The tax on `cents`, rounded to the nearest cent.
+pub fn vat(cents: int, percent: int) -> int
+{
+	return (cents * percent + 50) / 100;
+}
+
+tests
+{
+	fn a_round_amount()
+	{
+		let tax = vat(1000, 21);
+		assert(tax == 210);
+	}
+
+	fn half_a_cent_goes_up()
+	{
+		let tax = vat(50, 21);
+		assert(tax == 11);
+	}
+}
+```
+
+```text output
+ok vat.a_round_amount
+ok vat.half_a_cent_goes_up
+anti test: 2 tests in 1 modules, 0 modules failed
+```
+
+The name of a test says what holds, since the report prints it. Call the function first and assert on the result, as `tax` shows. The compiler warns about a call inside `assert`.
+
+Test the edges: nothing, one, the largest value, the case that must round. Test one fact per function, because a failed `assert` ends the run of its module. When you find a bug, write the test that shows it before you repair the code.
+
+Cost: none in the program. No byte of a `tests` block is in any build but that of `anti test`.
 
 ### What you know
 
@@ -270,7 +321,7 @@ The mode decides how the runner is built.
 | The runner | one object, linked with the objects above | one whole program of the runner and every module it reaches |
 | Assertions and dev checks | on | off |
 
-Where it lives: `test_block` and `parser_parse` of `src/antic/parser.c`, `drop_test_blocks` of `src/antic/driver.c`, `sema_check_test_fn` of `src/antic/sema_stmt.c` and `from_test_block` of `src/antic/sema_call.c`. `write_runner`, `compile_imports` and `test_run` of `src/anti/test.c` build a run. `anti_rt_test_running` and `anti_rt_assert_failed` are in `src/rt/assert.c`.
+Where it lives: `test_block` and `parser_parse` of `src/antic/parser.c`, `drop_test_blocks` of `src/antic/driver.c`, and `sema_check_test_fn` of `src/antic/sema_stmt.c`. `write_runner`, `compile_imports` and `test_run` of `src/anti/test.c` build a run. `anti_rt_test_running` and `anti_rt_assert_failed` are in `src/rt/assert.c`.
 
 ### What it costs
 
@@ -291,7 +342,7 @@ A test build holds what the excerpt and the runner show.
 
 The text of an assertion holds the condition or the message and the place. The one of the excerpt is 63 bytes and a terminator.
 
-A dev run calls antic once for the library file of each module and once for its object. For each module with a test it adds one call per imported library file and one call that compiles and links the runner.
+The work of `anti test` itself, and what it takes from an earlier run, stands under "What it costs" of the [next section](#anti-test).
 
 The forms that check a program differ in where the check runs and what it reaches.
 
@@ -327,6 +378,26 @@ For a C++ programmer:
 - Nothing unwinds when an assertion fails. A `defer` and a `destruct` of the test do not run.
 
 ## anti test
+
+### In short
+
+`anti test` runs every test of a project. It prints a line for each test that passed, then the totals. When a test fails it prints the name, the condition and the line.
+
+```text
+ok com.example.shop.greets
+ok com.example.vat.a_round_amount
+FAIL com.example.vat.half_a_cent_goes_up
+trap: assertion failed: tax == 11 at com/example/vat.anti:18:10
+anti test: 3 tests in 2 modules, 1 module failed
+```
+
+The run above is of the function `vat` with `+ 49` in place of `+ 50`. The addresses that stand after the trap are left out here. Go to line 18 of the file, see what the test expects, and correct the code or the test.
+
+Name one file, as in `anti test src/com/example/vat.anti`, while you work on it. Run all of them before you commit. The exit status is 0 when every module passed, so a script can test it.
+
+Cost: one process per module with tests. A run after no change compiles nothing and only runs the tests.
+
+### The command
 
 In the directory of a project, `anti test` tests every module of the source directory that declares a test. With files on the command line it tests those modules alone.
 
@@ -483,9 +554,75 @@ anti test: 5 tests in 2 modules, 0 modules failed
 
 `seven_is_three_twos` passes because its assertion is removed. `fourth_of_three` reads the word after its array, since the bounds check is removed as well. A release run therefore shows that the optimized code of every test runs to its end, and it checks no assertion. An error that reaches `fatal` still fails the module.
 
+### What it costs
+
+The counts are for a project of two modules on macos-arm64, each with tests. Both reach four modules of the standard library.
+
+| Run | Runs of the LLVM tools |
+|---|---|
+| The first run | `llc` once per module, once per module of the standard library and once per runner, 8 in all. `lld` once per runner |
+| A run after no change | none |
+| After a comment was added to a module | `llc` once, for the object of that module |
+| After a change of the code of a module that the other imports | `llc` for both modules and both runners. `lld` twice |
+| The first run with `--release` | `opt` and `lld` once per runner, each over a whole program |
+
+| Cost | Count |
+|---|---|
+| Processes | one runner per module with tests, one after the other. The tests run in every call of `anti test`, changed or not |
+| Files | the library files, objects and runners stand in `obj/` of the build. That is `build/<target>/dev-memory-checks/obj/` for a dev run. The sources of the runners stand in `build/tests` |
+| Shared with `anti run` | the objects of the standard library, and of a module that the run does not test. A module under test has an object of its own, since that one holds its tests |
+| Files outside a project | everything is compiled again on each run, into the work directory |
+
+`anti run` shows that a program works for one input that you type. `anti test` shows it for every case you wrote down, on each change. A run with `--release` checks no assertion, so it adds to a dev run and never replaces it.
+
 Where it lives: `test_command` of `src/anti/main.c` reads the command line, and `test_run` of `src/anti/test.c` drives the run. `unit_read` of `src/anti/units.c` gives each file its module path through `modpath_of_source` of `src/antic/modpath.c`.
 
 ## Expected output
+
+### In short
+
+Compare a text with `==`, as you compare a number. A function that prints gives its text to nobody, so split it. Let one function make the text and another print it, and test the first.
+
+```anti tested
+//! name: receipt
+import anti.io;
+import anti.text;
+
+fn line(name: str, cents: int) -> str
+{
+	return text.format(f"{name:<8}{cents / 100:>4}.{cents % 100:02}");
+}
+
+pub fn print_line(name: str, cents: int)
+{
+	let made = line(name, cents);
+	defer delete(made);
+	io.println(made);
+}
+
+tests
+{
+	fn cents_have_two_digits()
+	{
+		let made = line("tea", 305);
+		defer delete(made);
+		assert(made == "tea        3.05");
+	}
+}
+```
+
+```text output
+ok receipt.cents_have_two_digits
+anti test: 1 tests in 1 modules, 0 modules failed
+```
+
+`:<8` fills the name up to eight places, `:>4` sets the euros to the right, and `:02` writes two digits. The test counts the blanks as well.
+
+Compare the output of the whole program with a file when the order of the lines matters. Do the same to test the build that you deliver.
+
+Cost: a comparison of two texts is a call that compares their bytes. The text that `text.format` makes is one heap block, which the test deletes.
+
+### Texts and programs
 
 `anti test` compares no output. A test states an expected value with `assert`, and a text is a value. `==` on two `str` compares their bytes.
 
@@ -522,6 +659,18 @@ cmp out.txt expected.txt
 ```
 
 ## Memory checks in tests
+
+### In short
+
+A test also finds memory mistakes, without a line of code for it. `anti test` reports a heap block that was lost, used after its end, freed twice or read past its end. A test that gives the right answer and loses memory fails its module.
+
+A report names the function and the line of the `alloc`. Read it from the top, and look for the first line that is yours. The usual repair is a `defer delete(x);` right after the line that made the block, in the test or in the code.
+
+Leave the checks on. Turn them off with `--no-memory-checks` to see whether a slow test is slow because of them.
+
+Cost: a call before every load and store through a pointer, and the allocator of AddressSanitizer behind `alloc` and `delete`, in the test build alone. [Chapter 12]({{% relref "12-memory#--memory-checks" %}}) has the counts. The program that you deliver has none of it.
+
+### A lost block
 
 `anti test` compiles every module of the run with the memory checks of [chapter 12]({{% relref "12-memory" %}}) and with the lines of `-g`. Each runner then reports a use after free, a double free, an access outside a heap block and, at its exit, the blocks it lost. The module `src/com/example/squares.anti` loses one block.
 
@@ -568,20 +717,22 @@ ok com.example.squares.first_square_is_zero
 anti test: 2 tests in 1 modules, 1 module failed
 ```
 
-The standard error holds the report of the leak checker. The addresses differ from run to run, and the page leaves out the frames of the C runtime.
+The standard error holds the report of the leak checker. The addresses differ from run to run, and the page leaves out the frames of the allocator, the runtime and the system.
 
 ```text
-==12093==ERROR: LeakSanitizer: detected memory leaks
+==75990==ERROR: LeakSanitizer: detected memory leaks
 
 Direct leak of 32 byte(s) in 1 object(s) allocated from:
-    #1 0x0001023cc9cc in com.example.squares.squares squares.anti:5
-    #2 0x0001023ccad0 in com.example.squares.last_square_is_nine squares.anti:16
-    #3 0x0001023cc8f0 in anti.test.com_example_squares.main com_example_squares.anti:10
+    #2 0x000102bb0f04 in com.example.squares.squares squares.anti:5
+    #3 0x000102bb1068 in com.example.squares.last_square_is_nine squares.anti:16
+    #4 0x000102bb0930 in com_example_squares.main com_example_squares.anti:11
 
 SUMMARY: AddressSanitizer: 32 byte(s) leaked in 1 allocation(s).
 ```
 
-The report comes at the exit of the runner, after every test of the module. It carries no `FAIL` line. The frames name the test: frame 2 is `last_square_is_nine` at the line of its call of `squares`, and frame 1 is the `alloc`. Frame 3 is the runner.
+The report comes at the exit of the runner, after every test of the module. It carries no `FAIL` line. The frames name the test: frame 3 is `last_square_is_nine` at the line of its call of `squares`, and frame 2 is the `alloc`. Frame 4 is the runner.
+
+### Rules of a checked run
 
 The facts of a checked run follow.
 

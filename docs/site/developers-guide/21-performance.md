@@ -3,14 +3,22 @@ title: "Performance"
 description: "One table of the cost of every feature of the guide, Anti beside C, measuring a program, and the checks a release drops."
 summary: "One table with the cost of every feature of the guide and a link to its section, four programs beside their twins in C, how to measure your own, and which checks of dev mode a release build drops."
 date: 2026-10-11T08:10:24+02:00
-lastmod: 2026-12-23T12:00:00+01:00
+lastmod: 2026-12-23T23:00:00+01:00
 draft: true
 weight: 210
 tags: [compilers, programming-languages]
 keywords: [performance, benchmarks, checks, release build]
 ---
 
-This page answers two questions: what a feature costs, and what a release build leaves out. The cost of a feature is a set of counts. They are the bytes of a value, the heap allocations, the calls into the runtime, the locks and the checks. The first table holds them for every section of the guide, and each row links to the section that shows them.
+This chapter is about cost. It shows how to read it in the source, how to find where a program spends its time, and what every feature adds. The cost of a feature is a set of counts. They are the bytes of a value, the heap allocations, the calls into the runtime, the locks and the checks. A count is the same on every machine of one target, and a time is not.
+
+| You want to | Section |
+|---|---|
+| judge a line while you write it | [Thinking about cost](#thinking-about-cost) |
+| make a slow program faster | [Finding what is slow](#finding-what-is-slow) |
+| look up one feature | [The cost of every feature](#the-cost-of-every-feature) |
+| compare Anti with C, or time your own code | [Anti beside C](#anti-beside-c) |
+| know what a release build no longer tests | [Checks of a release build](#checks-of-a-release-build) |
 
 Three rules cover most programs.
 
@@ -18,7 +26,150 @@ Three rules cover most programs.
 - A check of a dev build is gone from a release build, so measure the release build.
 - A generic function has one copy per set of types, which costs bytes and saves time.
 
+## Thinking about cost
+
+Ask two questions of a line: what does it do once, and how often does it run? A line that runs once may cost what it likes. The same line inside two loops of a thousand turns runs a million times.
+
+What a line does once is one of these, from the cheapest to the dearest.
+
+| Kind | Where you see it | What it costs |
+|---|---|---|
+| Arithmetic and tests | `+`, `<`, `if` | an instruction or a few |
+| Reading and writing memory | `a[i]`, `p.x`, `for x in items` | one load or store. Elements side by side come in cheaper than objects spread over the heap |
+| Copying | an assignment of a struct, `text.copy` | its bytes. A list and an object of a class are never copied by an assignment |
+| A call | a function, or a dispatch through an interface | the call and the return, or nothing when a release build inlines it |
+| A heap block | `alloc`, `text.format`, the growth of a list | a call of the allocator, and a second one that ends the block |
+| A call of the system | reading a file, starting a thread, printing a line on a terminal | a switch to the operating system and back |
+
+The program below builds the same text in two ways. `whole` makes a new text on every turn, and `pieces` adds to one buffer.
+
+```anti
+//! name: digits
+import anti.io;
+import anti.text;
+
+fn whole(n: int) -> str
+{
+	let all = text.copy("");
+	for i in 0..n {
+		let next = text.format(f"{all}{i % 10}");
+		delete(all);
+		all = next;
+	}
+	return all;
+}
+
+fn pieces(n: int) -> str
+{
+	let out = text.Builder { };
+	for i in 0..n {
+		out.add(f"{i % 10}");
+	}
+	return text.copy(out.text());
+}
+
+fn main() -> int
+{
+	let a = whole(1000);
+	defer delete(a);
+	let b = pieces(1000);
+	defer delete(b);
+	io.println(f"{a.len} digits, equal: {a == b}");
+	return 0;
+}
+```
+
+```text output
+1000 digits, equal: true
+```
+
+Both give the same text, and what they ask of the allocator differs. These counts are of a release build on macos-arm64.
+
+| Function | Requests for memory | Bytes asked for |
+|---|---:|---:|
+| `whole(1000)` | 1,006 | 676,801 |
+| `pieces(1000)` | 7 | 3,017 |
+
+`whole` copies everything it has on every turn, so twice as many digits cost about four times as many bytes. The buffer of `pieces` doubles when it is full, so twice as many digits cost about twice as many bytes and one more request. That difference matters more than any detail of one line.
+
+Write the clear form first. Choose the right collection and avoid work that grows faster than the data. Leave the rest until a measurement names a line.
+
+## Finding what is slow
+
+A guess about the slow part of a program is often wrong, so let the program tell you. Work in this order.
+
+1. Build with `anti build --release`. A dev build spends its time on checks that the release build does not have.
+2. Give the program real data, and enough of it that you notice the wait.
+3. Read the clock around each large part, as the program below does. The part with the largest number is the one to read.
+4. Look in that part for the causes of the table that follows, or time its halves in the same way.
+5. Change one thing and measure again. Keep the change when the number says so, and undo it otherwise.
+
+```anti
+//! name: parts
+import anti.collection.{List, Set};
+import anti.io;
+import anti.time;
+
+fn report(timed: bool, what: str, start: int)
+{
+	if !timed {
+		return;
+	}
+	let span = time.Duration.between(start, time.now());
+	io.eprintln(f"{what:<8}{span.as_seconds() * 1000.0:>10.3} ms");
+}
+
+fn main(args: []str) -> int
+{
+	let timed = args.len > 1;
+	let start = time.now();
+	let numbers = List<int> { };
+	for i in 0..20000 {
+		numbers.push(i * 7919 % 10007);
+	}
+	report(timed, "make", start);
+
+	start = time.now();
+	let seen = Set<int> { };
+	for n in numbers {
+		seen.add(n);
+	}
+	report(timed, "count", start);
+
+	start = time.now();
+	collection.sort(numbers.items());
+	report(timed, "sort", start);
+
+	io.println(f"{seen.len()} different, largest {numbers[numbers.len() - 1]}");
+	return 0;
+}
+```
+
+```text output
+10007 different, largest 10006
+```
+
+Start it as `parts times`, or with any other argument, and it also prints the three times. They go to the standard error, so they stay out of the result. `time.now()` gives a count of nanoseconds that never goes back.
+
+The system has tools that look at a running program from outside. `sample` of macOS and `perf` of Linux stop it many times and count which function it was in. A release program for macOS or Linux keeps the names of its functions, so the report shows them. A function that the optimizer inlined has no entry, and its time counts for the function that called it.
+
+These are causes to look for first.
+
+| Found in a loop | What it costs | What to write instead |
+|---|---|---|
+| `text.format` that adds to a text | a copy of the whole text on every turn | a [`text.Builder`]({{% relref "03-values#text-and-bytes" %}}) |
+| `io.println` for thousands of lines | a call of the C library per line, and on a terminal a call of the system as well | collect the lines in a `text.Builder` and print it once |
+| a walk over a `List` to find an element | a compare per element | a [`Map` or a `Set`]({{% relref "16-collections" %}}), whose lookup does not grow with its size |
+| `remove(0)` of a `List` | a move of every element behind it | `pop()` at the end, or an index that walks on |
+| a new `List` or `Builder` on every turn | its blocks again | one before the loop, and `clear()` on each turn, which keeps the room |
+| the same pattern search, or `group(1)` twice | a search of the text each time | a variable that holds the result |
+| `alloc` of a small object that ends on the same turn | one block and its end | a value in a `let`, which lives in the frame |
+
+When one part is slow and nothing in it is wasted, let more processors work on it with [`thread.parallel`]({{% relref "13-threads#workers" %}}).
+
 ## The cost of every feature
+
+Look a feature up here when you know its name, and follow the link for the reason behind a number. You need not read the table from top to bottom.
 
 A row gives the counts of a release build unless it names dev mode. "0" in a column means the feature adds none of its own, and the operations inside a body keep their own costs. The names with `anti_rt_` are functions of the runtime. A check "in both modes" is in every build and has no option.
 
@@ -68,9 +219,9 @@ A row gives the counts of a release build unless it names dev mode. "0" in a col
 | [JSON]({{% relref "24-json" %}}), `json.write` and `json.read` | read-only per type they reach: a shape of 168, 48 per field, and the names. 0 per object | `json.write`: none but what the sink makes. `json.read`: one block per object, per `own` text and per `own` slice, and the blocks of the `mem.Arena` | one per `json.write` and per `json.read`, and one per call of a function of `Writer` or `Reader` | 0 | in both modes: those of `json.read` on the text | one copy per type argument |
 | [Generic functions and classes]({{% relref "10-generics#generic-functions-and-classes" %}}) | the layout of its arguments: `Pair<u8, bool>` 2, `Pair<int, str>` 24 | 0 beyond the body | 0 beyond the body | 0 | none | one function per distinct set of arguments the program uses |
 | [Constraints]({{% relref "10-generics#constraints" %}}) | 0 | 0 | 0 | 0 | none | none |
-| [Copies per use]({{% relref "10-generics#copies-per-use" %}}) | per copy of a class one table, one descriptor and its lists | 0 | 0 | 0 | none | one per set of arguments. A release build merges identical copies: 13 functions in dev, 3 in release, in the example |
+| [Copies per use]({{% relref "10-generics#copies-per-use" %}}) | per copy of a class one table, one descriptor and its lists | 0 | 0 | 0 | none | one per set of arguments. A release build merges identical copies: 15 functions in dev, 3 in release, in the example |
 | [Generic declaration forms]({{% relref "10-generics#generic-declaration-forms" %}}) | one table entry per function with `self` in each copy of a class | 0 | 0 | 0 | none | one copy per set of arguments used |
-| [Generics of library files]({{% relref "10-generics#generics-of-library-files" %}}) | the library file holds the trees of its generics: `shelf.antl` 2629 bytes | 0 | 0 | 0 | none | dev: one copy per module that uses it, kept once by the link. Release: one per program |
+| [Generics of library files]({{% relref "10-generics#generics-of-library-files" %}}) | the library file holds the trees of its generics: `shelf.antl` 2,644 bytes | 0 | 0 | 0 | none | dev: one copy per module that uses it, kept once by the link. Release: one per program |
 | [own]({{% relref "11-ownership#own" %}}) | `own` adds 0. An `own` pointer field 8, an `own` slice field 16 | 0 | per teardown `anti_rt_delete` or none, with one `free` | 0 | both modes: the zero table in `anti_rt_delete` | none |
 | [Values and class values]({{% relref "11-ownership#values-and-class-values" %}}) | a copy of a value is its bytes. A class value is never copied | 0 | 0 | 0 | none | none |
 | [Teardown]({{% relref "11-ownership#teardown" %}}) | no word for the teardown in an object | 0 | `anti_rt_delete` per `delete` | 0 | both modes: the zero table | one teardown sequence per exit of the block, per local that owns something |
@@ -80,13 +231,13 @@ A row gives the counts of a release build unless it names dev mode. "0" in a col
 | [Slices and views]({{% relref "12-memory#slices-and-views" %}}) | a `[]T` 16, a `[N]T` `N` times the size of `T` | 0 | 0 | 0 | dev: two compares per part `a[lo..hi]`, as the next row counts | none |
 | [Bounds checks]({{% relref "12-memory#bounds-checks" %}}) | the text of each check a build keeps, 34 bytes in the example | 0 | on a failure alone | 0 | dev: one compare and one branch per `s[i]` and `a[i]`, two per `s[lo..hi]`. Release: none | none |
 | [--memory-checks]({{% relref "12-memory#--memory-checks" %}}) | 0 in the values | `alloc` and `delete` of the AddressSanitizer runtime | `__asan_loadN` or `__asan_storeN` before every load and store through a pointer | 0 | in `anti run` and `anti test` in dev mode, and in a build with the option. A build of antic without `--dev` that has it links without LTO unless `--lto` is given | none |
-| [Workers]({{% relref "13-threads#workers" %}}) | a `Job<R>`: 8 | `parallel`: one for the results. `start` and `join`: two | one per `parallel`, `start` and `join` | a lock per chunk and per job | dev: the size of a chunk | one per type of element and result |
+| [Workers]({{% relref "13-threads#workers" %}}) | a `Job<R>`: 16 | `parallel`: one for the results. `start` and `join`: two | one per `parallel`, `start` and `join` | a lock per chunk and per job | dev: the size of a chunk | one per type of element and result |
 | [Atomics]({{% relref "13-threads#atomics" %}}) | an `Atomic<T>`: 16 | 0 | 0 | one instruction per operation. A loop on arm64 at `armv8.0`. No lock | none | one copy per integer type |
 | [Locks and channels]({{% relref "13-threads#locks-and-channels" %}}) | a `Locked<T>`: 16 and the value | a `Channel<T>`: three. A `Locked<T>`: 0 | two per `with`, one per `send` and `recv` | one lock per call | in both modes: a `send` after `close`. Dev: a lock held twice, and the order of two locks | one copy per type |
 | [Files]({{% relref "14-files-time-system#files" %}}) | a `File`: 16 | `read_file` and `list`: their result | one per call | 0 | in both modes: a call on a closed file | none |
 | [Time and random numbers]({{% relref "14-files-time-system#time-and-random-numbers" %}}) | a `Duration` 8 | 0 | `now`, `wall` and `sleep`: one | 0 | none | none |
 | [The options of the runtime]({{% relref "15-runtime-options#the-options-of-the-runtime" %}}) | the names and the messages of the three options, in every program | 0 | 0 | 0 | at start: every argument | none |
-| [List]({{% relref "16-collections#list" %}}) | 104, and `size_of(T)` per element of room | 0 when empty, one block per growth, by doubling from 8 | `anti_rt_alloc_aligned` per growth | 0 | dev: the index of `l[i]` and `remove(i)`, and the overflow checks inside | one copy per element type: 60 functions for `List<int>` in dev and 39 in release |
+| [List]({{% relref "16-collections#list" %}}) | 104, and `size_of(T)` per element of room | 0 when empty, one block per growth, by doubling from 8 | `anti_rt_alloc_aligned` per growth | 0 | dev: the index of `l[i]` and `remove(i)`, and the overflow checks inside | one copy per element type: 28 functions for `List<int>` and its iterators in dev. Release keeps the ones that a program reaches and does not inline |
 | [Map]({{% relref "16-collections#map" %}}) | 144. Per entry of room 56 for `Map<int, int>` | 0 when empty, three blocks per growth, none per entry | `anti_rt_hash_seed` at the first room, `anti_rt_hash_bytes` per hash of a `str` key | one atomic load at the first room. No lock | dev: those of the arithmetic inside | one copy per pair of `K` and `V` |
 | [Set]({{% relref "16-collections#set" %}}) | 144, and the bytes of a map per element | three blocks per growth | as a map | one atomic load at the first room. No lock | none of its own | one copy per element type |
 | [Walking a collection]({{% relref "16-collections#walking-a-collection" %}}) | the iterator of a list 40 in the frame. 72 for the record of changes in every collection | 0 | 0 | 0 | dev: the walk check, one compare per turn | none |
@@ -97,10 +248,10 @@ A row gives the counts of a release build unless it names dev mode. "0" in a col
 | [The ABI of a call]({{% relref "17-c-interop#the-abi-of-a-call" %}}) | the sizes C computes | 0. One error object when a `may fail` function fails | 0 for the call | 0 | none in a library for C, which is built in release mode | one function per `export fn` |
 | [anti bind]({{% relref "17-c-interop#anti-bind" %}}) | the C layout of a bound struct | 0 | 0 | 0 | none | none. A bound inline function is one more call, into the shim |
 | [link]({{% relref "17-c-interop#link" %}}) | a `link` line adds no code and no data. A static Linux program holds musl and the allocator | 0 | 0 | 0 | none | none |
-| [Libraries for C]({{% relref "17-c-interop#libraries-for-c" %}}) | for linux-x86_64 in the example: the static archive 22,744, the shared library 46,712 | 0 for a call | the runtime starts once per process, before `main`, or once per shared library | 0 for a call | none, since every library is built in release mode | none |
+| [Libraries for C]({{% relref "17-c-interop#libraries-for-c" %}}) | for linux-x86_64 in the example: the static archive 22,744, the shared library 48,128 | 0 for a call | the runtime starts once per process, before `main`, or once per shared library | 0 for a call | none, since every library is built in release mode | none |
 | [Modules and imports]({{% relref "18-the-tool#modules-and-imports" %}}) | 0. An import adds no code and no data | 0 | 0 | 0 | none | a call across modules is a direct call. Dev never inlines it, and release may |
 | [Visibility across modules]({{% relref "18-the-tool#visibility-across-modules" %}}) | 0. A function with `self` of a class takes one table entry of 8 bytes at either level | 0 | 0 | 0 | none, at compile time alone | none |
-| [Library files]({{% relref "18-the-tool#library-files" %}}) | 0 in the program. The file of the example: 896 bytes, 744 with `--strip-docs`, one file for all six targets | 0 | 0 | 0 | none | a generic of the file is compiled again in each module that makes a copy |
+| [Library files]({{% relref "18-the-tool#library-files" %}}) | 0 in the program. The file of the example: 889 bytes, 737 with `--strip-docs`, one file for all six targets | 0 | 0 | 0 | none | a generic of the file is compiled again in each module that makes a copy |
 | [tests blocks]({{% relref "19-tests#tests-blocks" %}}) | 0 in a build without `--tests`. 16 in the runtime for the name of the running test | 0 by the runner | per test one `anti_rt_test_running` | one lock of the runtime taken and given back per test | the assertions of a dev run. A run with `--release` has none | one function per test, in a test build alone |
 | [The processor levels]({{% relref "20-targets#the-processor-levels" %}}) | a level changes no size and no layout | 0 | one check of the processor at start | an atomic operation is one instruction at `armv8.2` and above | at start, in every build: the level of the machine | one runtime per target and level in the archive |
 | [-g and debugging]({{% relref "20-targets#-g-and-debugging" %}}) | the debug sections of the file. No instruction changes | 0 | 0 | 0 | none | none |
@@ -108,6 +259,8 @@ A row gives the counts of a release build unless it names dev mode. "0" in a col
 | [Audio]({{% relref "23-audio" %}}) | raylib in the executable. A sound: its samples | one set per sound, and 0 per `play` | the calls of raylib | those of its mixer | in both modes: a call on an unloaded sound | none |
 
 ## Anti beside C
+
+C is the measure here, since it adds nothing to what a program says. A ratio of 1.00 means that both took the same time, and 1.40 that Anti took 40 percent longer.
 
 Four programs of `tests/bench` in the repository have a twin in C with the same data structures. The table gives the median time of five runs of each in release mode, for the target `macos-arm64`.
 
@@ -146,6 +299,8 @@ fn measured(words: []str) -> int
 A loop that the optimizer can compute on its own takes no time at all, as a sum of the numbers up to `n`. Measure the work of the program on its real data.
 
 ## Checks of a release build
+
+A dev build stops a program that goes wrong, and a release build goes on. The table says what happens then. Use it to decide which conditions your own code must test. An index that comes from a file or a user needs an `if`, since no release build looks at it.
 
 Outside dev mode a program holds no check of that mode and no assertion. No option keeps them there. The build that compiles the program decides for every module in it. The standard library and the copies of its generics are among them.
 

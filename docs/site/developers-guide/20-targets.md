@@ -3,16 +3,55 @@ title: "Targets"
 description: "The six targets, --target and --cpu, the processor levels, cross-building, -g and debugging, the build id and what a release build does with LLVM."
 summary: "The six targets, `--target` and `--cpu` with the processor levels, cross-building from any host, `-g` and debugging, the build id, and what a release build does with LLVM."
 date: 2026-10-11T08:10:24+02:00
-lastmod: 2026-10-26T12:00:00+01:00
+lastmod: 2026-12-23T23:00:00+01:00
 draft: true
 weight: 200
 tags: [compilers, programming-languages]
 keywords: [targets, cross compilation, processor levels, cpu, debugging, build id, LLVM optimization]
 ---
 
-antic compiles for six targets, and every host builds for all six. A target is an operating system with a processor architecture. A processor level is a setting of the code generation inside one target, chosen with `--cpu`.
+A target is a kind of machine that a program runs on: an operating system with a processor architecture. Anti has six, and every one of them can build for the other five. This chapter shows how to build for another machine and how to choose which processors a program runs on. It also shows how to look inside a program with a debugger.
+
+Each section opens with "In short": what it is for, an example and its cost. A learner needs the first two sections on the day a program goes to another system, and none of them before.
+
+| You want to | Section |
+|---|---|
+| know which systems a program can run on | [The six targets](#the-six-targets) |
+| build for another system | [--target and --cpu](#--target-and---cpu) and [Cross-building](#cross-building) |
+| run on older processors, or use a newer one better | [The processor levels](#the-processor-levels) |
+| stop a program at a line | [-g and debugging](#-g-and-debugging) |
+| know which build a trace came from | [The build id](#the-build-id) |
+| know what the optimizer does with a release build | [LLVM in a release build](#llvm-in-a-release-build) |
+
+A processor level is a setting of the code generation inside one target, chosen with `--cpu`. The source stays the same for every target and level.
 
 ## The six targets
+
+### In short
+
+Anti builds for macOS, Linux and Windows, each on arm64 and x86_64. arm64 is the processor of an Apple Silicon Mac and of many small computers, and x86_64 that of most PCs. A program means the same on all six, since the types of the language have one size everywhere.
+
+```anti
+//! name: where
+import anti.c;
+import anti.io;
+
+fn main() -> int
+{
+	io.println(f"int {size_of(int)}, pointer {size_of(*int)}, c.int {size_of(c.int)}");
+	return 0;
+}
+```
+
+```text output
+int 8, pointer 8, c.int 4
+```
+
+Two types differ, `c.long` and `c.ulong` of the C types, with 4 bytes on Windows and 8 elsewhere. Use them for a call into a C library alone, and `int` for your own numbers.
+
+Cost: the source pays nothing for the choice. The size of the file differs, since a Linux program holds its own C library and the others use that of the system.
+
+### Names, formats and C libraries
 
 `antic --print-targets` prints the targets with the object format, the calling convention and the triple of each.
 
@@ -38,6 +77,8 @@ The name of a target is also the name of its directories in the runtime archive,
 | windows-arm64 | `ucrtbase.dll`, through the import libraries of mingw-w64 | `lld-link` | `armv8.2` |
 
 A Linux program built with `--memory-checks` links against glibc 2.35 instead, as [chapter 12]({{% relref "12-memory" %}}) describes. `int` is 64 bits on all six targets. `c.long` is 32 bits on the two Windows targets and 64 bits on the other four.
+
+### The program of this chapter
 
 The program of this chapter has one function per difference between the levels.
 
@@ -73,9 +114,41 @@ fn main() -> int
 ticks 2 after 1, mid 3
 ```
 
+### What it costs
+
+These are the files that a release build of `levels` gives, with antic 0.2.0 at the default level of each target.
+
+| Target | Bytes of the program | What it brings along |
+|---|---|---|
+| linux-x86_64 | 254,952 | musl and mimalloc, and its symbol table |
+| linux-arm64 | 279,264 | the same |
+| macos-x86_64 | 53,632 | nothing of the C library, which macOS holds |
+| macos-arm64 | 91,408 | the same |
+| windows-x86_64 | 38,912 | nothing of the C library, which `ucrtbase.dll` holds |
+| windows-arm64 | 36,864 | the same |
+
+The sizes of values, the heap blocks and the checks are the same on all six. An atomic operation and the passing of a struct differ, and "The processor levels" below and [chapter 5]({{% relref "05-functions#the-calling-convention" %}}) count them.
+
 Where it lives: the table of the targets is `infos` of `src/antic/target.c`, and the triples and data layouts of the LLVM text are in `src/antic/llvm_target.c`. `link_command` of `src/antic/linker.c` writes the link of each target.
 
 ## --target and --cpu
+
+### In short
+
+Two options say which machine a build is for. `--target` names the system and the architecture. `--cpu` names the oldest processor the program must run on. Leave both out while you work, since the default is the machine you sit at.
+
+```sh
+antic --target linux-x86_64 -o hello-linux hello.anti
+anti build --release --target windows-x86_64
+```
+
+The first writes a Linux program from one file, and the second builds a project for Windows. Neither needs another machine or another installation.
+
+A program for another target does not start on yours. Copy it to a machine of that kind and test it there.
+
+Cost: one build per target. The result is the program that a build on that machine gives.
+
+### The options
 
 `--target <name>` chooses the target and `--cpu <level>` the processor level. `antic`, `anti build` and `anti run` take `--cpu`, and `antic` and `anti build` take `--target`. Without `--target` the build is for the host, and without `--cpu` it takes the default level of the target.
 
@@ -97,9 +170,36 @@ A name that antic does not know is refused before it reads the source.
 
 The next section holds what `--cpu` changes.
 
+### What it costs
+
+| Cost | Count |
+|---|---|
+| A target more in a dev build | every object once, since each target has its own directory and its own objects. The library files are written per target too, with the same bytes |
+| A target more in a release build | one run of `opt` and one link |
+| Another `--cpu` at the same target | every object again. The level stands in the key of an object and not in the path, so a switch back compiles them once more |
+| The program | nothing. No code for a second target or level is in it |
+
 Where it lives: `target_from_name` of `src/antic/target.c` and `cpu_from_name` of `src/antic/cpu.c` read the two names, and `driver_run` of `src/antic/driver.c` gives the refusals.
 
 ## The processor levels
+
+### In short
+
+Newer processors have instructions that older ones lack. A level says which ones a program may use. A higher level can make a program faster, and it leaves out older machines.
+
+```sh
+antic --cpu v1 --target linux-x86_64 -o hello-old hello.anti
+```
+
+This program runs on every x86_64 processor. Without `--cpu v1` it needs one of 2013 or later. A program that starts on an older machine than its level says so and ends.
+
+```text
+anti: this program needs a processor with AVX2 (x86-64-v3, 2013 or later)
+```
+
+Keep the default until a user has a machine that it refuses. Take a lower level then, and measure first whether a higher one helps your program at all.
+
+Cost: one check of the processor at the start of a program. A level changes no size of a value. On arm64 the lowest level turns each atomic operation into a loop.
 
 ### What you know
 
@@ -253,6 +353,22 @@ For a C++ programmer:
 
 ## Cross-building
 
+### In short
+
+Cross-building is building on one system for another, as a Windows program on a Mac. Anti needs no preparation for it. Name the target, or `all` for the six.
+
+```sh
+anti build --release --target all
+```
+
+Afterwards `dist/` has a directory per target with the program, its notice and its symbols archive. Send each user the one for their machine.
+
+Two limits hold. A program of another system does not start on your machine. A program that uses a framework of Apple needs files that only a Mac can supply.
+
+Cost: a whole build per target, and no network.
+
+### What a package holds
+
 A package builds for all six targets with no network and no tool of the host. It holds the runtime of every target and level, the native libraries of every target and the sysroot of every target. One command builds them all.
 
 ```sh
@@ -271,9 +387,35 @@ The frameworks of Apple are the one thing a package lacks. A program with a `lin
 
 `anti run` builds for the host alone, so a cross-built program is copied to its target to run. `anti check --targets all` runs the front end once per target and reports an error that one target alone has.
 
+### What it costs
+
+| Cost | Count |
+|---|---|
+| `anti build --release --target all` | six builds, one after the other: `opt` and `lld` six times each. `llvm-strip` runs for the four targets of Linux and macOS, and `dsymutil` for the two of macOS |
+| A second run with no change | none of the tools |
+| Library files | the project's own are written once per target with the same bytes. A target needs no other source |
+| `anti check --targets all` | the front end six times per file, and no machine code |
+
+`anti check --targets all` is the cheaper form while you write. It finds a type that does not fit on one target. Only a run on the machine itself shows how the program behaves there.
+
 Where it lives: `src/anti/build.c` loops over the targets, and `src/antic/driver_link.c` finds the runtime, the libraries and the sysroot of a target in the runtime archive.
 
 ## -g and debugging
+
+### In short
+
+A debugger stops a program at a line and shows how it got there. It needs to know which instruction belongs to which line, and `-g` puts that into the file. A dev build of `anti build` has it already.
+
+```sh
+anti build
+lldb dist/macos-arm64/dev/levels
+```
+
+In the debugger, `breakpoint set -f levels.anti -l 12` stops at line 12, `run` starts the program and `bt` prints the calls that led there. The debugger cannot show the value of a variable, since the file does not describe them.
+
+To see a value, print it with `io.eprintln`. For a program that stops by itself, read the trace and the message first: a failed check names its file and line. For lost memory, use `anti run`.
+
+Cost: bytes in the file and no instruction. For the program `levels` it is 3,088 bytes on macos-arm64, where most of the information stays in the object. On linux-x86_64 the program is 636,816 bytes with `-g` and 254,952 without.
 
 ### What you know
 
@@ -285,7 +427,7 @@ GCC and Clang write DWARF with `-g`, and MSVC writes a PDB. The debug informatio
 
 The debug information holds lines and function names. It holds no variable, no parameter and no type.
 
-lldb stops at a file and a line of a release build with `-g` and prints the frames by their Anti names. `levels.anti` holds the program of this chapter, whose `tick` returns at line 12.
+lldb stops at a file and a line of a release build with `-g` and prints the frames by their Anti names. `levels.anti` holds the program of this chapter, whose `tick` returns at line 12. The line `//! name: levels` counts as the first.
 
 ```text
 (lldb) breakpoint set -f levels.anti -l 12
@@ -362,6 +504,24 @@ For a C++ programmer:
 
 ## The build id
 
+### In short
+
+Each program carries a number that names its build. When a user sends a stack trace, that number says which of your builds it came from. `anti symbols` prints it for every program in a directory.
+
+```sh
+anti symbols inventory dist/macos-arm64/release
+```
+
+```text
+present dist/macos-arm64/release/hello e4f5c70207f54bce27b1cfe4938354ee9d5c276ecb4a6003cc5ade51623592f4
+```
+
+You do nothing for it. The same source gives the same number again, and a changed program another one. Use the version in `anti.toml` for people, and the build id to match files.
+
+Cost: one line of the notice in the program, and one digest at the link.
+
+### The inputs of the id
+
 The build id of a program or a shared library is a SHA-256, written as 64 lowercase hex digits. The link computes it from these inputs.
 
 - The LLVM text of the module that links.
@@ -380,9 +540,34 @@ A change of the source or of the runtime library gives another id, and so does a
 
 The id ties a trace to the symbols of its build. A raw stack trace prints one `module` line per loaded binary with its id. `anti symbols` matches each id to a symbols archive, as [chapter 18]({{% relref "18-the-tool" %}}) shows. `-g` does not change the id, so a trace of a stripped release program resolves against the archive of the same build.
 
+### What it costs
+
+| Cost | Count |
+|---|---|
+| The program | the line `build <id>`, 71 bytes of read-only data |
+| The link | one SHA-256 over the inputs above |
+| The run | none, until a stack trace is printed, which reads the id of each module it names |
+
 Where it lives: `build_id` and `identified_notice` of `src/antic/driver.c`, with the spans of the debug information from `src/antic/llvm_debug.c`. At run time `anti_rt_module_at` of `src/rt/platform_posix.c` and `src/rt/platform_windows.c` finds the module of an address, and `module_id` of `src/rt/trace.c` reads its id.
 
 ## LLVM in a release build
+
+### In short
+
+In a release build, LLVM reworks your program before it becomes instructions. It puts small functions into their callers, computes what is known and removes what has no effect. In a loop it may add four numbers or more with one instruction. You write the clear form, and the tools find the short one.
+
+The default is the strongest setting, and there is no level to choose. One option remains.
+
+```sh
+antic -o levels levels.anti
+antic --lto none -o levels levels.anti
+```
+
+The first improves the program and the runtime as one piece and gives 91,408 bytes on macos-arm64. The second leaves the runtime as it is and gives 96,672. Take `--lto none` to look at the code of your program alone, as the excerpts of this manual do.
+
+Cost: time of the build and none of the run. Each release build passes the whole program through `opt` and the link.
+
+### The pipeline
 
 The code of such a build passes through `opt` and then through either `llc` or the LTO of `lld`, all three of the pinned tools. [Chapter 2]({{% relref "02-how-antic-works" %}}) describes the passes of antic that come before them.
 
@@ -410,5 +595,15 @@ llc and the linker add these steps in both modes.
 | Dropped code | `--gc-sections`, `-dead_strip`, `/OPT:REF` | no function or datum that the program never reaches is in it |
 | Folding of identical code | `--icf=safe`, `/OPT:SAFEICF`, with the table `-addrsig` writes | two functions with the same code share one copy, unless the program takes the address of either |
 | Alignment of functions on ARM64, in a link of objects | `-align-all-functions=4` | every function starts on a 16-byte boundary |
+
+### What it costs
+
+| Cost | Count |
+|---|---|
+| The build | one run of `opt` over the whole program and one link. `--lto none` adds one run of `llc` and leaves the LTO out of the link |
+| Memory of the build | the program, and under full LTO the runtime with it, as one module in one process |
+| The program | an inlined function stands once per call site, up to the threshold of 225. A function that is inlined everywhere, or never reached, is gone |
+
+A dev build runs no `opt`, so it is the form for a program that changes often. [Chapter 21]({{% relref "21-performance" %}}) shows how to measure a release build.
 
 Where it lives: `llvm_run`, `run_opt` and `run_lto` of `src/antic/llvm_run.c` start `opt` and `llc`, and `lto_mode` of `src/antic/driver.c` chooses the kind of link. `drop_unused` and `lto_level` of `src/antic/linker.c` write the options of the link.
