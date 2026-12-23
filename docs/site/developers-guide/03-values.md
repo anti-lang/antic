@@ -1540,6 +1540,8 @@ Matches never overlap, and after an empty match the search goes on one character
 
 A `Match` has the fields `text`, `start` and `end`, the last two as byte offsets into the searched text. `m.group(n)` gives a group by its number and `m.group(name)` one by its name, each as a `?str`. Group 0 is the whole match. A group that does not exist or took no part gives `none`. The compiler does not check a name or a number against the literal.
 
+A `Match` owns nothing. It points at the searched text and at the pattern, and so does every `str` it gives. Both outlive the match: the program deletes a text or a pattern of `regex.compile` after the last use of its matches. A literal pattern lives until the program exits, so with one only the text matters.
+
 A search never fails. One that reaches the match limit of PCRE2, 10 million steps, gives no match, with no message. `find` then gives `none`, `find_all` and `split` stop there, and `replace` writes the rest of the text as it is.
 
 `regex.compile(text)` of `anti.regex` compiles a pattern at run time. It gives a `*Regex` that the program deletes, or fails with `regex.BadPattern`, whose message names the byte.
@@ -1594,6 +1596,26 @@ the pattern misses a closing parenthesis at byte 3
 
 The parts of `split` are views of `line`, so `delete(parts)` gives back the slice alone.
 
+`io.read_line` gives a line that the program deletes. The function below deletes each one after the walk over its matches, when no match points into it. A match text that lives on is copied first with `text.copy`.
+
+```anti
+import anti.io;
+
+fn digits_of_input() -> int may fail
+{
+	let count = 0;
+	let line = try io.read_line();
+	while line != none do {
+		for m in re"\d+".find_all(line) {
+			count += m.text.len;
+		}
+		delete(line);
+		line = try io.read_line();
+	}
+	return count;
+}
+```
+
 The checker refuses each of the following.
 
 ```anti refused
@@ -1643,7 +1665,7 @@ define internal noundef i64 @tested.main()
 ...
   %v1 = load ptr, ptr @tested.pattern.0.0, align 8
 ...
-  %v4.i.i = load ptr, ptr %v2.i.i, align 8, !tbaa !38
+  %v4.i.i = load ptr, ptr %v2.i.i, align 8, !tbaa !42
   store ptr %v4.i.i, ptr %a1.i, align 8
 ...
   %v29.i.i = call i32 @anti_rt_regex_next(ptr nonnull dereferenceable(40) %a1.i, ptr nonnull %s1.i.i)
@@ -1655,7 +1677,7 @@ b0:
 ...
   %v8.i = tail call dereferenceable_or_null(16) ptr @malloc(i64 16)
 ...
-  store ptr %v2.i, ptr %v1.i.i, align 8, !tbaa !38
+  store ptr %v2.i, ptr %v1.i.i, align 8, !tbaa !42
   tail call void @anti_rt_regex_kept(ptr nonnull %v8.i)
   store ptr %v8.i, ptr @tested.pattern.0.0, align 8
 ```
@@ -1687,11 +1709,11 @@ Where it lives: `src/antic/pattern.c` compiles a literal in the checker with PCR
 | `regex.compile` | one compile by PCRE2 and two blocks, which `delete` frees, and one block that the call frees |
 | a check of dev mode | none. A dev and a release build make the same calls |
 | locks and atomic operations | none in a search |
-| the executable | PCRE2 links when a program uses a pattern: 602,288 bytes against 203,352 for the program above with a comparison in place of the search, release for linux-x86_64 at library format 430 |
+| the executable | PCRE2 links when a program uses a pattern: 602,800 bytes against 203,288 for the program above with a comparison in place of the search, release for linux-x86_64 at library format 430 |
 
 A match takes no lock and reads no global apart from the pattern, so threads search with one `Regex` at once. PCRE2 runs without its JIT and matches by backtracking, with its frames in the second block of a search.
 
-The choice follows from the counts. A fixed text is cheaper as a `str` than as a pattern: `==`, `text.find`, `text.equal` and `switch` on a `str` cost no PCRE2, no heap block and no 398,936 bytes of code. A pattern pays where the text has a shape. Then a literal is the better form wherever the pattern is known when the program is written: it is checked, and its compile happens once at the start. `regex.compile` serves a pattern that the user gives. Each group read is a search of its own, so a group that a loop uses is read into a local once, before the loop.
+The choice follows from the counts. A fixed text is cheaper as a `str` than as a pattern: `==`, `text.find`, `text.equal` and `switch` on a `str` cost no PCRE2, no heap block and no 399,512 bytes of code. A pattern pays where the text has a shape. Then a literal is the better form wherever the pattern is known when the program is written: it is checked, and its compile happens once at the start. `regex.compile` serves a pattern that the user gives. Each group read is a search of its own, so a group that a loop uses is read into a local once, before the loop.
 
 ### Pitfalls
 
