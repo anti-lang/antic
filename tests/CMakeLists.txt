@@ -3558,6 +3558,14 @@ antic_modules_test(third_module_enum
     PROGRAM client
     STD lang io
     WORK "${CMAKE_CURRENT_BINARY_DIR}/third_module_enum")
+# The bodies of generics that meet such an enum, whose types the reader of the
+# library file compares. T1066.
+antic_modules_test(third_module_enum_in_a_generic
+    ROOT "${CMAKE_CURRENT_SOURCE_DIR}/modules/third_module_enum"
+    LIBRARIES ways turns
+    PROGRAM generic
+    STD lang io
+    WORK "${CMAKE_CURRENT_BINARY_DIR}/third_module_enum_in_a_generic")
 
 # A class of a library that holds an `Atomic`, which a worker of the program
 # adds to.

@@ -4966,11 +4966,17 @@ static const char kinds_source[] =
     "        return self.bag.items[self.at];\n"
     "    }\n"
     "}\n"
+    "pub interface KZ { fn zone(self) -> never; fn zsize(self) -> int; }\n"
+    "pub class KC {\n"
+    "    pub n: int = 1,\n"
+    "    pub fn width(self) -> int { return self.n; }\n"
+    "    pub fn stop(self) -> never { while true do { self.n += 1; } }\n"
+    "}\n"
     "pub struct KP { a: int, b: int }\n"
     "pub const KLIMIT: int = 4;\n"
     "pub fn kplain(n: int) -> int { return n; }\n"
     "pub fn kinds<T>(x: T, n: int, ks: *KS, kb: *KB, ko: *KO, bag: *KBag,"
-    " pair: (int, bool), two: KP) -> int {\n"
+    " pair: (int, bool), two: KP, kz: *KZ, kc: *KC) -> int {\n"
     "    let got = kplain(n);\n"
     "    let size = ks.size();\n"
     "    let up = kb as *KS;\n"
@@ -4995,6 +5001,9 @@ static const char kinds_source[] =
     "        else => total += 2,\n"
     "    }\n"
     "    defer total += 1;\n"
+    "    kz.zone();\n"
+    "    let zs = kz.zsize();\n"
+    "    let width = kc.width();\n"
     "    return total;\n"
     "}\n";
 
@@ -7573,6 +7582,58 @@ static void entry_marked_as_never(struct damaged *s)
     callee->type = endless(s, callee->type);
 }
 
+/* `kz.zone()`, which never returns, through the entry of `zsize`. */
+static void entry_of_another_function(struct damaged *s)
+{
+    struct expr *zone = stmt_of(s, "kinds", STMT_EXPR, 0)->as.expr;
+
+    CHECK(zone->kind == EXPR_CALL && zone->as.call.callee->type->never);
+    zone->as.call.entry = kinds_let(s, "zs")->as.call.entry;
+}
+
+/* `kc.width()` through the entry of `stop`. */
+static void entry_of_another_function_of_a_class(struct damaged *s)
+{
+    struct expr *width = kinds_let(s, "width");
+
+    CHECK(width->as.call.dispatch != NULL);
+    width->as.call.entry.text = "stop";
+    width->as.call.entry.length = 4;
+}
+
+/* `kc.width()`, which gives an int, through the entry of the root that
+   gives nothing. */
+static void entry_of_the_root(struct damaged *s)
+{
+    struct expr *width = kinds_let(s, "width");
+
+    width->as.call.entry.text = "destruct";
+    width->as.call.entry.length = 8;
+}
+
+/* The literal of `let add`, which returns, of a type that never does. */
+static void literal_marked_as_never(struct damaged *s)
+{
+    struct stmt *add = let_stmt(s, "rules", "add");
+    struct expr *literal = add->as.let.value->as.call.args[0];
+
+    CHECK(literal->kind == EXPR_FN);
+    literal->type = endless(s, literal->type);
+    add->as.let.value = literal;
+    add->as.let.symbol->type = literal->type;
+}
+
+/* `rcall`, which takes two arguments, where `rcall` calls with one. */
+static void function_of_another_form_in_a_context(struct damaged *s)
+{
+    struct expr *call = rules_let(s, "add");
+    struct expr *value = fresh(s, call->as.call.callee);
+
+    CHECK(value->type->param_count == 2);
+    value->to_context = true;
+    call->as.call.args[0] = value;
+}
+
 /* `switch n` marked as the `if let` that the checker writes as a `let` and
    an `if`. */
 static void switch_as_an_if_let(struct damaged *s)
@@ -8023,6 +8084,12 @@ static const struct rule_case rule_cases[] = {
     BREAKS("symbol_types", rules_source, callee_marked_as_never),
     BREAKS("alike", kinds_source, variable_marked_as_never),
     BREAKS("field_types", kinds_source, entry_marked_as_never),
+    BREAKS("dispatch_types", kinds_source, entry_of_another_function),
+    BREAKS("dispatch_types", kinds_source,
+           entry_of_another_function_of_a_class),
+    BREAKS("dispatch_types", kinds_source, entry_of_the_root),
+    BREAKS("closure_types", rules_source, literal_marked_as_never),
+    BREAKS("fits", rules_source, function_of_another_form_in_a_context),
     BREAKS("walk_deferred", rules_source, break_out_of_a_defer),
     BREAKS("walk_deferred", rules_source, yield_out_of_a_defer),
     BREAKS("walk_block", rules_source, statement_that_is_not_there),

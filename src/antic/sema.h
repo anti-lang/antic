@@ -350,6 +350,20 @@ struct table_entry {
    The functions of the interface follow from TABLE_FIRST. */
 enum { TABLE_TEARDOWN, TABLE_TYPE, TABLE_FIRST };
 
+/* One function of anti.lang.Object: its name, its parameters besides
+   `self` and its result. A parameter is a `*anti.lang.Sink`. */
+struct root_fn {
+    const char *name;
+    size_t params;
+    enum type_kind result;
+};
+/* The three functions of anti.lang.Object in the order of every table.
+   sema_declare_root of sema_declare.c builds their items from it, and the
+   tables of sema_class.c take their first entries from it. The reader of a
+   library file holds a call through such an entry to it. */
+#define SEMA_ROOT_COUNT 3
+extern const struct root_fn sema_root_fns[SEMA_ROOT_COUNT];
+
 /* The most entries the table of t can hold, which bounds the out array
    of sema_table_of. */
 size_t sema_table_bound(const struct type *t);

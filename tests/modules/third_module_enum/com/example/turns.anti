@@ -1,0 +1,40 @@
+//! Generics whose bodies meet the enum of another module.
+
+import com.example.ways;
+
+/// A value of the enum through a function.
+pub fn called<T>(x: T) -> int
+{
+	return ways.turn(ways.Way.Left) as int;
+}
+
+/// The constant.
+pub fn constant<T>(x: T) -> int
+{
+	return ways.LAST as int;
+}
+
+/// The field of a struct, read into a variable and compared.
+pub fn field<T>(x: T, s: ways.Sign) -> bool
+{
+	let way = s.way;
+	return way == ways.Way.Down && s.way != ways.LAST;
+}
+
+/// A `switch` on a call, whose arms end the function.
+pub fn arms<T>(x: T, w: ways.Way) -> int
+{
+	switch ways.turn(w) {
+		ways.Way.Up, ways.Way.Down => { return 1; },
+		ways.Way.Left => { return 2; },
+		ways.LAST => { return 3; },
+	}
+}
+
+/// The enum in an optional, a tuple, a slice and a function type.
+pub fn inside<T>(x: T, all: []ways.Way, f: fn(ways.Way) -> ways.Way) -> int
+{
+	let one: ?ways.Way = all[0];
+	let (a, b) = (one ?? ways.LAST, f(all[1]));
+	return a as int * 10 + b as int;
+}

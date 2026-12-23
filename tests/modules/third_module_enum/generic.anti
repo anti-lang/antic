@@ -1,0 +1,14 @@
+import anti.io;
+import com.example.turns;
+import com.example.ways;
+
+fn main() -> int
+{
+	let sign = ways.Sign { way: ways.Way.Down };
+	io.println(f"{turns.called(1)} {turns.constant(1)} {turns.field(1, sign)}");
+	io.println(f"{turns.arms(1, ways.Way.Up)} {turns.arms(1, ways.Way.Down)}");
+	io.println(f"{turns.arms(1, ways.Way.Left)} {turns.arms(1, ways.LAST)}");
+	let all = [ways.Way.Down, ways.Way.Left];
+	io.println(f"{turns.inside(1, all[0..2], ways.turn)}");
+	return 0;
+}

@@ -1,0 +1,25 @@
+//! An enum with a constant, a struct and a function of it.
+
+/// The four ways.
+pub enum Way
+{
+	Up,
+	Down,
+	Left,
+	Right,
+}
+
+/// The last of them.
+pub const LAST: Way = Way.Right;
+
+/// Holds one.
+pub struct Sign
+{
+	way: Way,
+}
+
+/// The way after `w`.
+pub fn turn(w: Way) -> Way
+{
+	return ((w as int + 1) % 4) as Way;
+}

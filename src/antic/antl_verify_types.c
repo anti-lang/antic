@@ -10,6 +10,8 @@
 #include "sema.h"
 #include "types.h"
 
+#include <string.h>
+
 static const struct name len_name = {"len", 3};
 static const struct name ptr_name = {"ptr", 3};
 
@@ -63,11 +65,14 @@ static const struct type *given(const struct expr *e)
     return e->to_optional != NULL ? e->to_optional : e->type;
 }
 
-/* Whether e is a value a place of type t takes. */
+/* Whether e is a value a place of type t takes. A function that becomes one
+   of two words keeps its form. */
 static bool fits(const struct expr *e, const struct type *t)
 {
     if (e->to_context) {
-        return t != NULL && t->kind == TYPE_FN && t->context;
+        return t != NULL && t->kind == TYPE_FN && t->context &&
+               e->type != NULL && e->type->kind == TYPE_FN &&
+               same_form(e->type, t);
     }
     return alike(given(e), t);
 }
@@ -421,37 +426,6 @@ static bool handler_types(const struct expr *e, const struct type *fn)
            (h->symbol == NULL || is_error(h->symbol->type));
 }
 
-/* Whether the entry that the call e goes through stands in the table of
-   its class or interface. The object is the first argument, and the
-   copy pass reads the type of a value of a type parameter there. */
-static bool dispatch_types(const struct expr *e)
-{
-    const struct type *t = e->as.call.dispatch;
-    const struct expr *object =
-        e->as.call.arg_count > 0 ? e->as.call.args[0] : NULL;
-    size_t i;
-
-    if (t == NULL) {
-        return true;
-    }
-    if (object == NULL || !is_kind(object->type, TYPE_POINTER)) {
-        return false;
-    }
-    if (t->kind == TYPE_CLASS) {
-        return is_kind(object->type->element, TYPE_CLASS);
-    }
-    if (t->kind != TYPE_INTERFACE ||
-        !is_kind(object->type->element, TYPE_INTERFACE)) {
-        return false;
-    }
-    for (i = 0; i < t->member_count; i++) {
-        if (types_same_name(&t->members[i]->name, &e->as.call.entry)) {
-            return true;
-        }
-    }
-    return false;
-}
-
 /* The arguments of the call e against the parameters of fn, from the
    parameter first. Only a function that says so takes more. */
 static bool argument_types(const struct expr *e, const struct type *fn,
@@ -567,12 +541,88 @@ static bool copy_called(const struct expr *e)
     return ok;
 }
 
+/* Whether t is the type of the function of type of where the type arguments
+   of a call may stand in it. A result that names a type parameter says
+   nothing here. */
+static bool is_form_of(const struct type *t, const struct type *of)
+{
+    return is_kind(t, TYPE_FN) && same_form(t, of) &&
+           (!t->worker || of->worker) &&
+           (value_of(of) == NULL || sema_has_params(value_of(of)) ||
+            alike(value_of(t), value_of(of)));
+}
+
+/* Whether the class or interface t has the function name in the form of type fn. */
+static bool has_entry(const struct type *t, const struct name *name,
+                      const struct type *fn)
+{
+    size_t i;
+
+    for (i = 0; i < t->member_count; i++) {
+        const struct item *m = t->members[i];
+        if (types_same_name(&m->name, name)) {
+            return m->symbol != NULL && is_kind(m->symbol->type, TYPE_FN) &&
+                   is_form_of(fn, m->symbol->type);
+        }
+    }
+    return false;
+}
+
+/* Whether the class t, a class above it or the root has the function name in
+   the form of type fn. */
+static bool class_entry(const struct type *t, const struct name *name,
+                        const struct type *fn)
+{
+    size_t i;
+
+    for (; t != NULL; t = t->base) {
+        if (has_entry(t, name, fn)) {
+            return true;
+        }
+    }
+    for (i = 0; i < SEMA_ROOT_COUNT; i++) {
+        const struct root_fn *root = &sema_root_fns[i];
+        if (strlen(root->name) == name->length &&
+            memcmp(root->name, name->text, name->length) == 0) {
+            return fn->param_count == root->params + 1 && !fn->never &&
+                   !fn->may_fail && is_kind(fn->result, root->result);
+        }
+    }
+    return false;
+}
+
+/* Whether the entry that the call e of a function of type fn goes through
+   stands in the table of its class or interface, in the form of fn. The
+   object is the first argument, and the copy pass reads the type of a value
+   of a type parameter there. */
+static bool dispatch_types(const struct expr *e, const struct type *fn)
+{
+    const struct type *t = e->as.call.dispatch;
+    const struct expr *object =
+        e->as.call.arg_count > 0 ? e->as.call.args[0] : NULL;
+
+    if (t == NULL) {
+        return true;
+    }
+    if (object == NULL || !is_kind(object->type, TYPE_POINTER) ||
+        !is_kind(fn, TYPE_FN)) {
+        return false;
+    }
+    if (t->kind == TYPE_CLASS) {
+        return class_entry(t, &e->as.call.entry, fn) &&
+               is_kind(object->type->element, TYPE_CLASS);
+    }
+    return t->kind == TYPE_INTERFACE &&
+           is_kind(object->type->element, TYPE_INTERFACE) &&
+           has_entry(t, &e->as.call.entry, fn);
+}
+
 static bool call_types(const struct expr *e)
 {
     const struct type *fn = called_type(e);
     size_t args = e->as.call.arg_count;
 
-    if (!copy_called(e) || !handler_types(e, fn) || !dispatch_types(e) ||
+    if (!copy_called(e) || !handler_types(e, fn) || !dispatch_types(e, fn) ||
         !hook_calls(e->as.call.hash_calls, e->as.call.hash_count, 1, false)) {
         return false;
     }
@@ -594,33 +644,6 @@ static bool call_types(const struct expr *e)
            argument_types(e, fn, 0, args + (e->as.call.out != NULL ? 1 : 0)) &&
            (value_of(fn) != NULL ? alike(e->type, value_of(fn))
                                  : is_kind(e->type, TYPE_VOID));
-}
-
-/* Whether t is the type of the function of type of where the type arguments
-   of a call may stand in it. A result that names a type parameter says
-   nothing here. */
-static bool is_form_of(const struct type *t, const struct type *of)
-{
-    return is_kind(t, TYPE_FN) && same_form(t, of) &&
-           (!t->worker || of->worker) &&
-           (value_of(of) == NULL || sema_has_params(value_of(of)) ||
-            alike(value_of(t), value_of(of)));
-}
-
-/* Whether the interface t has the function name in the form of type fn. */
-static bool has_entry(const struct type *t, const struct name *name,
-                      const struct type *fn)
-{
-    size_t i;
-
-    for (i = 0; i < t->member_count; i++) {
-        const struct item *m = t->members[i];
-        if (types_same_name(&m->name, name)) {
-            return m->symbol != NULL && is_kind(m->symbol->type, TYPE_FN) &&
-                   is_form_of(fn, m->symbol->type);
-        }
-    }
-    return false;
 }
 
 /* Whether a constraint of the type parameter t has the function name in the
@@ -888,7 +911,7 @@ static bool closure_types(const struct expr *e)
         e->as.fn->symbol != NULL ? e->as.fn->symbol->type : NULL;
 
     return is_kind(t, TYPE_FN) && is_kind(made, TYPE_FN) &&
-           t->param_count == made->param_count &&
+           same_form(t, made) &&
            t->context == (e->as.fn->capture_count > 0);
 }
 
