@@ -1008,6 +1008,10 @@ const char *ir_type_name(enum ir_type type);
 /* The name of op in the text form. */
 const char *ir_op_name(enum ir_op op);
 
+/* Whether inst writes a temporary where its operation gives a result, and
+   none where it gives nothing. */
+bool ir_result_stands(const struct ir_inst *inst);
+
 /* Append `module.name`, or the name alone for a symbol without a module:
    a global of the runtime or a function of a library. Every text that
    names a function or a global writes it through this one. */

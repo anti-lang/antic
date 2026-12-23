@@ -129,6 +129,14 @@ static bool indices_ok(struct verifier *v, const struct ir_inst *inst)
         fail(v, "%s writes %%%" PRIu32 ", which does not exist",
              ir_op_name(inst->op), inst->result);
         ok = false;
+    } else if (!ir_result_stands(inst)) {
+        if (inst->result == IR_NO_RESULT) {
+            fail(v, "%s writes no temporary", ir_op_name(inst->op));
+        } else {
+            fail(v, "%s writes %%%" PRIu32, ir_op_name(inst->op),
+                 inst->result);
+        }
+        ok = false;
     }
     ok = operand_ok(v, inst, &inst->a) && ok;
     ok = operand_ok(v, inst, &inst->b) && ok;

@@ -19,6 +19,74 @@ const char *ir_type_name(enum ir_type type)
     return names[type];
 }
 
+/* What an operation gives. A call gives a result unless its type is
+   IR_VOID. */
+enum gives {
+    GIVES_UNSTATED,
+    GIVES_RESULT,
+    GIVES_NOTHING,
+    GIVES_BY_TYPE
+};
+
+/* DESIGN: a pass reads the temporary of an instruction whose operation
+   gives one with no test, so an instruction without it reads past a table.
+   Each operation says here what it gives. One without a row is
+   GIVES_UNSTATED, and no instruction of it stands. */
+bool ir_result_stands(const struct ir_inst *inst)
+{
+    static const enum gives table[] = {
+        [IR_ADD] = GIVES_RESULT, [IR_SUB] = GIVES_RESULT,
+        [IR_MUL] = GIVES_RESULT, [IR_SDIV] = GIVES_RESULT,
+        [IR_UDIV] = GIVES_RESULT, [IR_SREM] = GIVES_RESULT,
+        [IR_UREM] = GIVES_RESULT, [IR_AND] = GIVES_RESULT,
+        [IR_OR] = GIVES_RESULT, [IR_XOR] = GIVES_RESULT,
+        [IR_SHL] = GIVES_RESULT, [IR_SHR_S] = GIVES_RESULT,
+        [IR_SHR_U] = GIVES_RESULT, [IR_FADD] = GIVES_RESULT,
+        [IR_FSUB] = GIVES_RESULT, [IR_FMUL] = GIVES_RESULT,
+        [IR_FDIV] = GIVES_RESULT, [IR_NEG] = GIVES_RESULT,
+        [IR_NOT] = GIVES_RESULT, [IR_FNEG] = GIVES_RESULT,
+        [IR_COPY] = GIVES_RESULT, [IR_EQ] = GIVES_RESULT,
+        [IR_NE] = GIVES_RESULT, [IR_SLT] = GIVES_RESULT,
+        [IR_SLE] = GIVES_RESULT, [IR_SGT] = GIVES_RESULT,
+        [IR_SGE] = GIVES_RESULT, [IR_ULT] = GIVES_RESULT,
+        [IR_ULE] = GIVES_RESULT, [IR_UGT] = GIVES_RESULT,
+        [IR_UGE] = GIVES_RESULT, [IR_FEQ] = GIVES_RESULT,
+        [IR_FNE] = GIVES_RESULT, [IR_FLT] = GIVES_RESULT,
+        [IR_FLE] = GIVES_RESULT, [IR_FGT] = GIVES_RESULT,
+        [IR_FGE] = GIVES_RESULT, [IR_ADD_OV] = GIVES_RESULT,
+        [IR_SUB_OV] = GIVES_RESULT, [IR_MUL_OV] = GIVES_RESULT,
+        [IR_TRUNC] = GIVES_RESULT, [IR_SEXT] = GIVES_RESULT,
+        [IR_ZEXT] = GIVES_RESULT, [IR_SITOF] = GIVES_RESULT,
+        [IR_UITOF] = GIVES_RESULT, [IR_FTOSI] = GIVES_RESULT,
+        [IR_FTOUI] = GIVES_RESULT, [IR_FEXT] = GIVES_RESULT,
+        [IR_FTRUNC] = GIVES_RESULT, [IR_SLOT] = GIVES_RESULT,
+        [IR_LOAD] = GIVES_RESULT, [IR_STORE] = GIVES_NOTHING,
+        [IR_PTRADD] = GIVES_RESULT, [IR_MEMCOPY] = GIVES_NOTHING,
+        [IR_ADDR] = GIVES_RESULT, [IR_BITLOAD] = GIVES_RESULT,
+        [IR_BITSTORE] = GIVES_NOTHING, [IR_LIFE_START] = GIVES_NOTHING,
+        [IR_LIFE_END] = GIVES_NOTHING, [IR_CALL] = GIVES_BY_TYPE,
+        [IR_JUMP] = GIVES_NOTHING, [IR_BRANCH] = GIVES_NOTHING,
+        [IR_BRANCH_OV] = GIVES_NOTHING, [IR_RET] = GIVES_NOTHING,
+        [IR_UNREACHABLE] = GIVES_NOTHING
+    };
+    bool writes = inst->result != IR_NO_RESULT;
+
+    if ((size_t)inst->op >= sizeof table / sizeof table[0]) {
+        return false;
+    }
+    switch (table[inst->op]) {
+    case GIVES_RESULT:
+        return writes;
+    case GIVES_NOTHING:
+        return !writes;
+    case GIVES_BY_TYPE:
+        return writes == (inst->type != IR_VOID);
+    case GIVES_UNSTATED:
+        return false;
+    }
+    return false;
+}
+
 const char *ir_op_name(enum ir_op op)
 {
     static const char *const names[] = {

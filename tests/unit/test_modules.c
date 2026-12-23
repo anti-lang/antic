@@ -6521,6 +6521,12 @@ static const char constants_source[] =
     "}\n"
     "pub fn through(f: fn(*Pair) -> *Pair, p: *Pair) -> *Pair {\n"
     "    return f(p);\n"
+    "}\n"
+    "pub fn put(p: *Pair) {\n"
+    "    p.b = 1;\n"
+    "}\n"
+    "pub fn drop(p: *Pair) {\n"
+    "    put(p);\n"
     "}\n";
 
 /* The value of the global name. */
@@ -6652,6 +6658,38 @@ static void call_of_an_aggregate_through_a_pointer(struct ir_module *ir)
     call->type = IR_AGG;
 }
 
+/* The operation op of the first instruction was of a function, with the
+   result as it stood. */
+static void other_operation(struct ir_module *ir, const char *name,
+                            enum ir_op was, enum ir_op op)
+{
+    inst_of(ir, name, was)->op = op;
+}
+
+static void add_without_a_result(struct ir_module *ir)
+{
+    other_operation(ir, "put", IR_STORE, IR_ADD);
+}
+
+static void load_without_a_result(struct ir_module *ir)
+{
+    other_operation(ir, "drop", IR_CALL, IR_LOAD);
+}
+
+static void store_with_a_result(struct ir_module *ir)
+{
+    other_operation(ir, "load", IR_LOAD, IR_STORE);
+}
+
+/* A call that gives a word, without the temporary it writes. */
+static void call_without_its_result(struct ir_module *ir)
+{
+    struct ir_inst *call = inst_of(ir, "drop", IR_CALL);
+
+    CHECK(call->type == IR_VOID && call->result == IR_NO_RESULT);
+    call->type = IR_I64;
+}
+
 static void damaged_ir_values(void)
 {
     void (*const damages[])(struct ir_module *) = {
@@ -6665,7 +6703,11 @@ static void damaged_ir_values(void)
         load_of_another_number,
         load_of_no_kind,
         call_of_an_aggregate,
-        call_of_an_aggregate_through_a_pointer};
+        call_of_an_aggregate_through_a_pointer,
+        add_without_a_result,
+        load_without_a_result,
+        store_with_a_result,
+        call_without_its_result};
     size_t i;
 
     for (i = 0; i < sizeof damages / sizeof damages[0]; i++) {

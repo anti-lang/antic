@@ -503,13 +503,17 @@ static void remap_const(struct reader *r, struct ir_const *c,
     }
 }
 
-/* Whether inst writes a temporary of its own type. A call that gives an
-   aggregate writes a pointer to it, and no other result is one. */
+/* Whether inst writes a temporary of its own type, or none where its
+   operation gives nothing. A call that gives an aggregate writes a pointer
+   to it, and no other result is one. */
 static bool result_fits(const struct ir_inst *inst,
                         const struct ir_function *f)
 {
     enum ir_type type = inst->type;
 
+    if (!ir_result_stands(inst)) {
+        return false;
+    }
     if (inst->result == IR_NO_RESULT) {
         return true;
     }

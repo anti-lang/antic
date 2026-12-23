@@ -760,8 +760,18 @@ static void out_of_range(void)
                  "main.f b0: call names function 99, which does not exist\n"
                  "main.f b0: call uses %50, which does not exist\n");
 
-    /* A parameter whose temporary the function does not have. */
+    /* A copy that writes nothing, and a return that writes a
+       temporary. */
     b0->insts[0].a = ir_temp_op(f, x);
+    b0->insts[1].result = IR_NO_RESULT;
+    b0->insts[2].a = ir_func_op(g);
+    b0->insts[2].args[0] = ir_temp_op(f, loaded);
+    b0->insts[3].result = copied;
+    verified(&m, "main.f b0: copy writes no temporary\n"
+                 "main.f b0: ret writes %2\n");
+    b0->insts[3].result = IR_NO_RESULT;
+
+    /* A parameter whose temporary the function does not have. */
     b0->insts[1].result = copied;
     b0->insts[2].a = ir_func_op(g);
     b0->insts[2].args[0] = ir_temp_op(f, copied);
