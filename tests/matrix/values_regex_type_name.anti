@@ -1,0 +1,11 @@
+//! `Regex` stands in `anti.lang` and is declared by `anti.regex`, so the class
+//! of a pattern names that module at run time [R-3].
+
+import anti.io;
+
+fn main() -> int
+{
+	let r = re"a+";
+	io.println(r.type_name());
+	return 0;
+}

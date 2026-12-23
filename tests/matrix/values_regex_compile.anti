@@ -1,10 +1,12 @@
-//! `regex.compile` gives a `*Regex` that the program deletes, or fails with
-//! `BadPattern`, whose message names the byte and whose code is that of PCRE2.
-//! A `BadPattern` is made with a code and a message as well [R-7]. An error
-//! that a handler drops leaves no memory behind.
+//! `regex.compile` gives a `*Regex` that the program deletes, whose functions
+//! are those of a literal, or fails with `BadPattern`, whose message names the
+//! byte and whose code is that of PCRE2. A `BadPattern` is made with a code and
+//! a message as well [R-7]. An error that a handler drops leaves no memory
+//! behind.
 
 import anti.io;
 import anti.regex;
+import anti.text;
 
 fn try_it(pattern: str, s: str)
 {
@@ -15,6 +17,30 @@ fn try_it(pattern: str, s: str)
 	};
 	defer delete(r);
 	io.println(f"{pattern}: {r.find(s) != none}");
+}
+
+/// Each function of a compiled pattern, with a group by its number and one by
+/// its name.
+fn each_function() may fail
+{
+	let r = try regex.compile(r"(?<key>\w)=(\d+)");
+	defer delete(r);
+	let line = "a=1, b=22";
+	let m = r.find(line) else {
+		return;
+	};
+	let key = m.group("key") ?? "none";
+	let value = m.group(2) ?? "none";
+	io.println(f"find: {key} {value}");
+	for m in r.find_all(line) {
+		io.println(f"find_all: {m.text} {m.start}");
+	}
+	let parts = r.split(line);
+	defer delete(parts);
+	io.println(f"split: {parts.len} [{parts[1]}]");
+	let b = text.Builder { };
+	r.replace(&b, line, "$2:${key}");
+	io.println(f"replace: {b.text()}");
 }
 
 fn checked(n: int) -> int may fail
@@ -35,6 +61,7 @@ fn main() -> int
 	try_it("[z", "");
 	try_it("x{2,1}", "");
 	try_it(r"\C", "");
+	each_function() catch fatal;
 	let n = checked(2) catch e {
 		io.println(f"{e.message}, code {e.code}");
 		yield 0;

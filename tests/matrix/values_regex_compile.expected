@@ -6,4 +6,9 @@ the pattern misses a closing parenthesis at byte 4, code 114, true
 malformed pattern: missing terminating ] for character class at byte 2, code 106, true
 malformed pattern: numbers out of order in {} quantifier at byte 5, code 104, true
 malformed pattern: using \C is disabled by the application at byte 2, code 183, true
+find: a 1
+find_all: a=1 0
+find_all: b=22 5
+split: 3 [, ]
+replace: 1:a, 22:b
 too many, code 7

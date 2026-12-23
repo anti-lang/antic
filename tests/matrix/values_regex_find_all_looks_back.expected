@@ -1,0 +1,6 @@
+exit 0
+behind: 1 b b 4 b b
+behind a character: 2 a a 5 b b
+start of the word: 0 a a 3 c c
+in a row: 0 1 1 1 2 2 2 3 3
+empty in a row: 0 1 1 1 2 2 2   3  

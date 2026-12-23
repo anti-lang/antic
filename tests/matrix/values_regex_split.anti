@@ -1,6 +1,6 @@
 //! `split` gives a heap slice of the parts between the matches, each a view of
-//! the text. A text without a match is one part, and a match at an end leaves
-//! an empty one [R-4].
+//! the text, whose bytes stand where the text has them. A text without a match
+//! is one part, and a match at an end leaves an empty one [R-4].
 
 import anti.io;
 
@@ -23,5 +23,13 @@ fn main() -> int
 	show(re",", "");
 	show(re"x*", "ab");
 	show(re"(,)(;)?", "a,;b");
+	let line = "ab, cd,ef";
+	let parts = re",\s*".split(line);
+	defer delete(parts);
+	let own = [line[0..2], line[4..6], line[7..9]];
+	for i in 0..3 {
+		io.print(f"{parts[i].ptr == own[i].ptr} ");
+	}
+	io.println("");
 	return 0;
 }

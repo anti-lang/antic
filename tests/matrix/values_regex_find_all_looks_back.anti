@@ -1,0 +1,25 @@
+//! The walk of `find_all` searches the whole text from a place in it. A
+//! lookbehind sees the text before that place, and `\G` stands for the place
+//! itself, the end of the match before [R-4]. `group` finds the same match.
+
+import anti.io;
+
+fn walk(what: str, r: *Regex, s: str)
+{
+	io.print(f"{what}:");
+	for m in r.find_all(s) {
+		let group = m.group(1) ?? "none";
+		io.print(f" {m.start} {m.text} {group}");
+	}
+	io.println("");
+}
+
+fn main() -> int
+{
+	walk("behind", re"(?<=a)(b)", "abbab");
+	walk("behind a character", re"(?<=\x{e9})(\w)", "\u{e9}a\u{e9}b");
+	walk("start of the word", re"\b(\w)", "ab cd");
+	walk("in a row", re"\G(\d)", "123a456");
+	walk("empty in a row", re"\G(\d?)", "12a");
+	return 0;
+}
