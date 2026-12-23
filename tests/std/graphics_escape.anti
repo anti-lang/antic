@@ -1,0 +1,47 @@
+//! Escape closes a window of raylib. A hidden window, which the suite opens on
+//! the screen of the Mac alone, gets the keys from the program: it calls the
+//! function that raylib gives GLFW for the keys, as GLFW does for a key of the
+//! user. The window stays open after F, and `frames` ends after Escape. No
+//! event comes from the user. [LIB-17]
+import anti.c;
+import anti.graphics;
+import anti.io;
+import anti.raylib as rl;
+
+// GLFW inside raylib. The second function gives the callback it replaces.
+extern fn glfwGetCurrentContext() -> ?*byte;
+extern fn glfwSetKeyCallback(window: ?*byte, callback: ?fn(?*byte, c.int, c.int, c.int, c.int)) -> ?fn(?*byte, c.int, c.int, c.int, c.int);
+
+// Press `key` through the function of raylib, which stays in place.
+fn press(key: graphics.Key)
+{
+	let window = glfwGetCurrentContext();
+	let raylib = glfwSetKeyCallback(window, none) else {
+		io.println("raylib takes no keys");
+		return;
+	};
+	glfwSetKeyCallback(window, raylib);
+	raylib(window, key as c.int, 0, 1, 0);
+}
+
+fn main() -> int
+{
+	rl.SetTraceLogLevel(rl.TraceLogLevel.LOG_ERROR as c.int);
+	rl.SetConfigFlags(rl.ConfigFlags.FLAG_WINDOW_HIDDEN as c.uint);
+	let w = graphics.Window { width: 400, height: 200 };
+	w.start("Escape") catch fatal;
+	let n = 0;
+	for f in w.frames() {
+		n += 1;
+		f.clear(graphics.BLACK);
+		if n == 1 {
+			press(graphics.Key.F);
+		} else if n == 2 {
+			press(graphics.Key.ESCAPE);
+		} else {
+			break;
+		}
+	}
+	io.println(f"the window closed after frame {n}");
+	return 0;
+}

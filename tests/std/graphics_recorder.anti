@@ -2,7 +2,7 @@
 //! and every shape lands in the record in units of the square of the frame,
 //! with the frame of reference of its canvas applied. A texture and a font load
 //! without a display, no key is down, and a frame lasts one sixtieth of a
-//! second. The record outlives the window.
+//! second. The record outlives the window. [LIB-26]
 // [LIB-21] [LIB-22]
 import anti.graphics.{xy};
 import anti.io;

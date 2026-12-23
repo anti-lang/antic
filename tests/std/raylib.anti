@@ -3,7 +3,7 @@
 //! open no window, so the program runs where no display is. A colour packs as
 //! raylib packs it and fades, two rectangles overlap, an image of one colour
 //! reads back that colour and normalises, and no mouse button, window or audio
-//! device is ready.
+//! device is ready. [LIB-33]
 
 import anti.c;
 import anti.raylib;

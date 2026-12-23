@@ -10,8 +10,6 @@
 # The test fails for a listed id that a test names, for a listed id that
 # no rule has, and for a rule id that is neither named nor listed.
 
-# Lexical structure and keywords
-
 # Types and values
 T-4
 T-5
@@ -107,7 +105,6 @@ B-4
 B-9
 
 # Standard library
-LIB-1
 LIB-2
 LIB-3
 LIB-4
@@ -122,14 +119,6 @@ LIB-12
 LIB-13
 LIB-14
 LIB-15
-
-# Graphics
-LIB-17
-LIB-23
-LIB-26
-
-# Audio
-LIB-33
 
 # Tooling
 TOOL-1

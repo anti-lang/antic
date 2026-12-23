@@ -3,7 +3,7 @@
 //! `start` refuses a flag that changed since and names its field, by Q2 of
 //! "Answers of 2026-11-09, second set". `width` and `height` are no flags, and
 //! a flag may come back to its value. The program has one hidden window, which
-//! the next `start` opens.
+//! the next `start` opens. [LIB-26]
 // [LIB-19]
 import anti.graphics;
 import anti.io;

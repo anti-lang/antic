@@ -1,6 +1,7 @@
 # The package alone builds and runs a hello program with bin/ of the
 # package as the whole PATH, and links a program for every target that
-# names no framework with an empty PATH and no LIB.
+# names no framework with an empty PATH and no LIB. The hello program imports
+# anti.io of the package without -I. [LIB-1]
 #
 #   cmake -DROOT=<repository> -DHOST=<host> -DPACKAGE=<dir of package_pack>
 #         -DWORK=<dir> -P tests/runners/run_package_targets.cmake

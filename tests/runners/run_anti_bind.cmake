@@ -1,4 +1,5 @@
-# The tests of anti bind. Run with cmake -P and these values:
+# The tests of anti bind. The cases raylib and raylib_shipped hold the binding
+# of raylib, [LIB-33]. Run with cmake -P and these values:
 #   ANTI      the anti executable
 #   ANTIC     the antic executable
 #   RUNTIME   the runtime directory

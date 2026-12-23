@@ -6,7 +6,7 @@
 //! `-ffp-contract=off` as that test compiles raymath, and neither fuses a
 //! multiply and an add, by Q7 of "Answers of 2026-11-01". A camera that looks
 //! down the negative z axis faces it, and rlgl gives the version of OpenGL
-//! raylib is built for.
+//! raylib is built for. [LIB-33]
 
 import anti.c;
 import anti.raylib;

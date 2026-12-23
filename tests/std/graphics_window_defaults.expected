@@ -1,0 +1,11 @@
+exit 0
+on: resizable true, highdpi true, vsync true, msaa true
+off: fullscreen false, maximized false, borderless false
+size 0 by 0
+0 by 0: 1280 by 720
+800 by 0: 800 by 720
+0 by 600: 1280 by 600
+-1 by -5: 1280 by 720
+1920 by 1080: 1920 by 1080
+1921 by 700: 1920 by 700
+700 by 1081: 700 by 1080

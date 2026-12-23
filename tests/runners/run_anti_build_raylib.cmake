@@ -5,7 +5,8 @@
 # runtime archive and its libraries are found without them. The program
 # is named after its module com.example.game. The program of each mode is
 # tests/std/raylib.anti, which runs where no display is, and prints what
-# tests/std/raylib.expected holds. Run with cmake -P and these values:
+# tests/std/raylib.expected holds. [LIB-1] [LIB-33]
+# Run with cmake -P and these values:
 #   ANTI     the anti executable
 #   RUNTIME  the runtime archive
 #   SOURCE   tests/std/raylib.anti

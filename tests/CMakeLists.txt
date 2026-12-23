@@ -1106,7 +1106,8 @@ endforeach()
 # alone, as graphics_link_<target> of src/native/raylib.cmake does for every
 # target. graphics_colors opens none. The others name a test to the runtime, as
 # the runner of `anti test` does, so their windows open over the recorder.
-set(antic_graphics_programs tree colors recorder thread window window_flags)
+set(antic_graphics_programs tree colors recorder thread window window_flags
+    window_defaults)
 foreach(name IN LISTS antic_graphics_programs)
     set(source "${CMAKE_CURRENT_SOURCE_DIR}/std/graphics_${name}.anti")
     antic_dev_imports(modules "${source}")
@@ -1120,6 +1121,22 @@ foreach(name IN LISTS antic_graphics_programs)
         DEV ${modules}
         WORK "${CMAKE_CURRENT_BINARY_DIR}/std-graphics-dev")
 endforeach()
+
+# [LIB-23]: `set_target_fps` and `toggle_borderless` call the functions of
+# raylib. Neither gives an answer that a program of a hidden window can print,
+# so the test reads the calls from the LLVM IR.
+add_expect_test(std_graphics_calls_of_raylib STATUS 0
+    PATTERN "Window\\.set_target_fps[^}]*call void [^@]*@SetTargetFPS.*Window\\.toggle_borderless[^}]*call void [^@]*@ToggleBorderlessWindowed"
+    COMMAND "$<TARGET_FILE:antic>" --runtime "${ANTIC_RUNTIME_DIR}" --dump-llvm
+            "${CMAKE_CURRENT_SOURCE_DIR}/std/graphics_allocations.anti")
+
+# [LIB-1]: anti.lang is the root of the standard library and imports nothing,
+# so the front end takes it where no other module stands.
+add_expect_test(std_lang_imports_nothing STATUS 0
+    PATTERN "^$"
+    COMMAND "$<TARGET_FILE:antic>" --front-end --anti-internal
+            --runtime "${CMAKE_CURRENT_BINARY_DIR}/no-runtime"
+            "${PROJECT_SOURCE_DIR}/src/std/anti/lang.anti")
 
 # The stale handles of anti.graphics.
 add_test(NAME std_graphics_stale
@@ -1200,6 +1217,10 @@ if(ANTIC_HOST_OS STREQUAL "macos")
     # The input of a hidden window, from events the program plays.
     antic_program_test(std_graphics_input
         "${CMAKE_CURRENT_SOURCE_DIR}/std/graphics_input.anti"
+        WORK "${CMAKE_CURRENT_BINARY_DIR}/std-graphics")
+    # Escape in a hidden window, from the program as well.
+    antic_program_test(std_graphics_escape
+        "${CMAKE_CURRENT_SOURCE_DIR}/std/graphics_escape.anti"
         WORK "${CMAKE_CURRENT_BINARY_DIR}/std-graphics")
     # The flags of a hidden window after another one, T921 of
     # docs/audit/tests-findings.md.

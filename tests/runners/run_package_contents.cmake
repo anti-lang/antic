@@ -96,6 +96,18 @@ foreach(licence IN LISTS licences)
         message(FATAL_ERROR "${package_archive} lacks anti/licenses/${licence}")
     endif()
 endforeach()
+# [LIB-1]: every library file of the standard library goes in, and one file
+# serves every target.
+file(GLOB_RECURSE libraries RELATIVE "${RUNTIME}/std" "${RUNTIME}/std/*.antl")
+if(libraries STREQUAL "")
+    message(FATAL_ERROR "${RUNTIME}/std holds no library file")
+endif()
+foreach(library IN LISTS libraries)
+    string(REPLACE "." "\\." pattern "${library}")
+    if(NOT package_entries MATCHES "(^|\n)anti/std/${pattern}\n")
+        message(FATAL_ERROR "${package_archive} lacks anti/std/${library}")
+    endif()
+endforeach()
 # Every header of the runtime tree goes in.
 file(GLOB_RECURSE headers RELATIVE "${RUNTIME}/include" "${RUNTIME}/include/*")
 if(headers STREQUAL "")

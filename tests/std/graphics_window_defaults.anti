@@ -1,0 +1,39 @@
+//! The defaults of the flags and the sizes of a window, under `anti test`,
+//! whose monitor has 1920 by 1080 points. 0 or less keeps two thirds of the
+//! monitor on that axis, and a size above the monitor takes the size of the
+//! monitor. [LIB-17]
+import anti.graphics;
+import anti.io;
+
+extern fn anti_rt_test_running(name: ?*byte, length: int);
+
+// Open a window of `width` by `height` and print the size it got, through a copy
+// of the handle.
+fn show(width: int, height: int)
+{
+	let w = graphics.Window { width: width, height: height };
+	w.start("Sizes") catch fatal;
+	let copy = w;
+	io.println(f"{width} by {height}: {copy.screen_width()} by {copy.screen_height()}");
+	copy.close();
+}
+
+fn main() -> int
+{
+	// `anti test` names a test to the runtime this way, and a window then opens
+	// over the recorder.
+	let name = "graphics";
+	anti_rt_test_running(name.ptr, name.len);
+	const w: graphics.Window = graphics.Window { };
+	io.println(f"on: resizable {w.resizable}, highdpi {w.highdpi}, vsync {w.vsync}, msaa {w.msaa}");
+	io.println(f"off: fullscreen {w.fullscreen}, maximized {w.maximized}, borderless {w.borderless}");
+	io.println(f"size {w.width} by {w.height}");
+	show(0, 0);
+	show(800, 0);
+	show(0, 600);
+	show(-1, -5);
+	show(1920, 1080);
+	show(1921, 700);
+	show(700, 1081);
+	return 0;
+}
