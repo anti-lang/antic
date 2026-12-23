@@ -3,7 +3,7 @@ title: "Classes"
 description: "Classes and the object in memory, construct and destruct, fields and methods, dispatch through interfaces, operators and descriptors."
 summary: "Classes and the object in memory, `construct` and `destruct`, fields and methods, interfaces as pointers of two words and the dispatch through them, operators, and the descriptors, each with how antic builds it and what it costs."
 date: 2026-10-11T08:10:24+02:00
-lastmod: 2026-10-26T12:00:00+01:00
+lastmod: 2026-12-23T12:00:00+01:00
 draft: true
 weight: 90
 tags: [compilers, programming-languages]
@@ -296,14 +296,14 @@ movq 0x28(%rax), %rax
 
 A dev build adds one test before a dispatch and an `as?`. A table pointer of zero ends the program in `anti_rt_table_unset` with the class name. Memory that the program took from C and viewed as an object has such a pointer.
 
-Where it lives: `lower_class_record` and `table_of` of `src/antic/lower_desc.c` write the tables and the descriptors. `lower_init_function` of `src/antic/lower_class.c` writes the stores of a new object. `anti_rt_delete`, `anti_rt_destroy_from` and `checked_object` of `src/rt/object.c`.
+Where it lives: `lower_class_record` and `table_of` of `src/antic/lower_desc.c` write the tables and the descriptors. `lower_init_function` of `src/antic/lower_class.c` writes the stores of a new object. `anti_rt_delete` and `checked_object` of `src/rt/object.c`.
 
 ### What it costs
 
 | Cost | Dev | Release |
 |---|---|---|
 | Bytes of an object | 8 for the table pointer, then the fields of the chain in C layout: `Dot` 8, `Circle` 40 | the same |
-| Bytes per class in read-only data | a table of 8 bytes per entry, 5 entries before the first `pub` function, and a descriptor | the same |
+| Bytes per class in read-only data | a table of 8 bytes per entry, 4 entries before the first function of the program, and a descriptor of 80 | the same |
 | A class value as a local or a field | no allocation, one store of the table pointer, one store per field | the same |
 | `alloc T { }` | one `malloc`, one test, the same stores | the same |
 | `delete(p)` | one call of `anti_rt_delete` | the same |
@@ -368,7 +368,7 @@ For a C programmer:
 For a C++ programmer:
 
 - A class value is never passed or copied, so nothing slices.
-- Every class has a table, also one with no `pub` function. A type without behaviour is a struct.
+- Every class has a table, also one with no function. A type without behaviour is a struct.
 - `==` on two class pointers compares the objects by identity, and no class changes that.
 
 ## construct and destruct
@@ -689,7 +689,7 @@ b0:
 
 `construct` is an ordinary function with `self` as its first parameter. It is called directly: the class of a new object is known where it is made. The default 0 of `total` is stored before the call, although this `construct` overwrites it.
 
-`delete(m)` is one call, `anti_rt_delete` with the object and the descriptor of its static class. The runtime reads the table of the object, which may belong to a derived class, and calls entry 4. That entry holds a function the compiler writes for every class, here `Named.destroy` of the same program.
+`delete(m)` is one call, `anti_rt_delete` with the object and the descriptor of its static class. The runtime reads the table of the object, which may belong to a derived class, and calls entry 3. That entry holds a function the compiler writes for every class, here `Named.destroy` of the same program.
 
 ```ir excerpt=build target=linux-x86_64 mode=release
 fn build.Named.destroy(%0: ptr) {
@@ -1056,7 +1056,7 @@ movq %rax, 0x8(%rdi)
 retq
 ```
 
-- `any_area` keeps its dispatch, since `Circle` and `Box` both fill `area`. It loads the table and calls through the entry at `0x28`, which is 5 times 8. The call is the last thing the function does, so it is a jump.
+- `any_area` keeps its dispatch, since `Circle` and `Box` both fill `area`. It loads the table and calls through the entry at `0x20`, which is 4 times 8. The call is the last thing the function does, so it is a jump.
 - `twice` has the body of `doubled` in place, since no class replaces it.
 - `circle_area` calls `area` on a `*Circle`. No class below `Circle` replaces it, so the call is direct, and `opt` inlines `area` and the private `square` into three instructions.
 - `advance` calls `step` on a `*Counter`, an abstract class. `Up` is the only class of the program that fills `step`, so the pass binds the call to `Up.step`, and the increment stands in place.
@@ -1099,7 +1099,7 @@ For a C programmer:
 
 For a C++ programmer:
 
-- Every `pub` function is virtual in dev mode, and a release build finds the direct calls itself.
+- Every function with `self` is virtual, also a private one, though only a `pub` one can be replaced outside its module. No word marks it. A release build finds the direct calls itself.
 - A release build may bind a call through an abstract class to its one implementation. Adding a second implementation brings the dispatch back.
 
 ## Interfaces and dispatch
@@ -1836,7 +1836,7 @@ retq
 
 `pay` is one instruction: the call of `add` on the struct is inlined and the two values travel in registers. `sum` has `Vec2.add` inlined too. It reads the four fields and adds them, and no `Vec2` is left.
 
-The brackets of a type with the hooks are calls in the same way. An `operator fn` of a class body is `pub`, so `b[(2, 2)]` on a `*Board` is a call through the table of the class, entry 5, the first `pub` function of `Board`.
+The brackets of a type with the hooks are calls in the same way. An `operator fn` of a class body has `self`, so `b[(2, 2)]` on a `*Board` is a call through the table of the class. It is entry 4, the first function of `Board`.
 
 ```ir excerpt=cells target=linux-x86_64 mode=release
 fn cells.corner(%0: ptr nonnull deref(size_of cells.Board)) -> i64 {
@@ -1852,7 +1852,7 @@ b0:
     %7 = call i64 %6 via @cells.fn.0(%0, %1) table @cells.Board.descriptor:written 4
 ```
 
-The call passes the object and the tuple. `b[(0, 2)] = v` in `put` is the call of entry 6, `set_index`, with the tuple and the value after it. `Board` is the one class of the program that fills both entries, so a release build binds the two calls and inlines them.
+The call passes the object and the tuple. `b[(0, 2)] = v` in `put` is the call of entry 5, `set_index`, with the tuple and the value after it. `Board` is the one class of the program that fills both entries, so a release build binds the two calls and inlines them.
 
 ```llvm excerpt=cells target=linux-x86_64 mode=release keep=functions
 define hidden noundef i64 @cells.corner(
@@ -1919,183 +1919,79 @@ Java keeps the name, the fields and the methods of every class at run time. C++ 
 
 ### The feature
 
-Every class has a descriptor: its name with the module path, its base and its size. The runtime reads it for `as?`, for `type_name` and for `to_text`. Its fields stand in a second record, the shape, which `anti.json` alone reads. A program that saves nothing as JSON carries no shape.
-
-`json.write(out, value)` writes a value as one line of JSON, with the class of each object in the member `$type`. `json.read<T>(text, texts)` builds a new value from such a text, or fails with a `json.ReadError` that names the place. Both reach every field, the private ones included. The text of an `own` field is memory of the object, which `delete` frees. Any other text stands in the `mem.Arena` of the read. A type with a field that has no text, such as a `*T` without `own`, is refused at the call. So is an `own ?*Object`, since every class of the library stands below `Object` too. A base class of the program takes its place.
+Every class has a descriptor, a read-only record with its name, its size and its chain of bases. Two things of the language read it. `as?` asks whether an object is of a class, and `type_name` of `Object` gives the name with the module path. The default `to_text` writes that name.
 
 ```anti
-//! name: mirror
+//! name: kinds
+import anti.collection.{List};
 import anti.io;
-import anti.json;
-import anti.mem;
-import anti.text;
 
-struct Size { w: int, h: int }
+class Shape { pub x: int = 0, }
 
-class Circle
+class Circle inherits Shape { pub r: int = 1, }
+
+class Ring inherits Circle { pub inner: int = 0, }
+
+fn describe(s: *Shape)
 {
-	pub r: f64 = 1.0,
-	pub label: str = "circle",
-	size: Size = Size { w: 2, h: 3 },
-	hits: int = 0,
-
-	pub fn area(self) -> f64
-	{
-		return 3.0 * self.r * self.r;
+	io.print(s.type_name());
+	if let c = s as? *Circle {
+		io.print(f" with radius {c.r}");
 	}
+	io.println("");
 }
 
 fn main() -> int
 {
-	let obj = alloc Circle { r: 2.5 };
-	defer delete(obj);
-	let b = text.Builder { };
-	json.write(&b, obj);
-	io.println(b.text());
-	let texts = mem.Arena { };
-	let back = json.read<Circle>(b.text(), &texts) catch fatal;
-	defer delete(back);
-	io.println(f"read back a {back.type_name()}, r {back.r}, same object {obj == back}");
-	return 0;
-}
-```
-```text output
-{"$type": "mirror.Circle", "r": 2.5, "label": "circle", "size": {"w": 2, "h": 3}, "hits": 0}
-read back a mirror.Circle, r 2.5, same object false
-```
-
-A text from outside may be damaged or hostile. The read fails for a number out of range, a name that fits no place, more than 200 levels and a text cut short. Nothing of the half-made object stays. `json.write` has no limit and never fails, so the text of a chain of more than 200 objects is written and cannot be read. `$type` may name a type that the program reads and no other.
-
-The next program reads two texts and one that fails. `note` is `own`, so its bytes belong to the object and go with it. The bytes of `name` stand in `texts`, which must live as long as the object. The path of the error names the place, and the message holds the path and the reason.
-
-```anti
-//! name: texts
-import anti.io;
-import anti.json;
-import anti.mem;
-
-class Item
-{
-	pub name: str = "",
-	pub own note: str = "",
-	pub count: u8 = 0,
-}
-
-fn read(s: str, texts: *mem.Arena)
-{
-	let item = json.read<Item>(s, texts) catch e {
-		if let failed = e as? *json.ReadError { io.println(f"at {failed.path}"); }
-		io.println(e.message);
-		return;
-	};
-	io.println(f"{item.name}: {item.note}, {item.count}");
-	delete(item);
-}
-
-fn main() -> int
-{
-	let texts = mem.Arena { };
-	read(r#"{"$type": "texts.Item", "name": "rope", "note": "ten metres", "count": 2}"#, &texts);
-	read(r#"{"$type": "texts.Item", "name": "rope", "count": 256}"#, &texts);
-	return 0;
-}
-```
-```text output
-rope: ten metres, 2
-at count
-count: the number is out of range
-```
-
-A class with a form of its own implements `json.Custom`. Each field of such a type needs a default, and `read_json` takes the one value that `write_json` wrote. That value names no class. So the type may stand in place or behind a pointer to itself, and one behind an interface or a base is refused.
-
-```anti
-//! name: custom
-import anti.io;
-import anti.json;
-import anti.mem;
-import anti.text;
-
-struct Colour implements json.Custom
-{
-	red: u8 = 0,
-	green: u8 = 0,
-
-	pub fn write_json(self, w: *json.Writer)
-	{
-		w.begin_array();
-		w.natural(self.red as u64);
-		w.natural(self.green as u64);
-		w.end_array();
+	let shapes = List<*Shape> { };
+	shapes.push(alloc Shape { });
+	shapes.push(alloc Circle { r: 2 });
+	shapes.push(alloc Ring { r: 5, inner: 4 });
+	for s in shapes {
+		describe(s);
 	}
-
-	pub fn read_json(self, r: *json.Reader) may fail
-	{
-		try r.begin_array();
-		for p in [&self.red, &self.green] {
-			let more = try r.more();
-			if !more { fail "a colour has two parts"; }
-			let n = try r.natural();
-			if n > 255 { fail "a part is at most 255"; }
-			*p = n as u8;
-		}
-		let more = try r.more();
-		if more { fail "a colour has two parts"; }
-	}
-}
-
-class Pen { pub ink: Colour = Colour { }, }
-
-fn main() -> int
-{
-	let pen = Pen { ink: Colour { red: 250, green: 128 } };
-	let b = text.Builder { };
-	json.write(&b, &pen);
-	io.println(b.text());
-	let texts = mem.Arena { };
-	let back = json.read<Pen>(b.text(), &texts) catch fatal;
-	defer delete(back);
-	io.println(f"red {back.ink.red}, green {back.ink.green}");
+	collection.delete_all(&shapes);
 	return 0;
 }
 ```
+
 ```text output
-{"$type": "custom.Pen", "ink": [250, 128]}
-red 250, green 128
+kinds.Shape
+kinds.Circle with radius 2
+kinds.Ring with radius 5
 ```
 
-Bytes behind an `own p: ?*byte` with a count beside it need such a form too, or the class holds an `own []byte`. JSON would write one byte for the pointer, since nothing ties the count to it.
+The name serves a log or a message. A program that acts on the class of an object asks with `as?`, or gives the base a function that each class fills.
+
+The descriptor of a class does not list its fields. `anti.json` saves and loads an object by its fields, through a record of its own that only a program with JSON carries. [Chapter 24]({{% relref "24-json" %}}) describes both.
 
 ### How antic builds it
 
-The descriptor and the shape are constant records that the module of the class writes once per program.
+The descriptor is a constant of the module that declares the class.
 
-```ir excerpt=mirror target=linux-x86_64 mode=release
+```ir excerpt=kinds target=linux-x86_64 mode=release
 type anti.rt.Descriptor = struct { name: ptr, name_length: i64, parent: ptr, size: i64, depth: i64, ancestors: ptr, field_count: i64, fields: ptr, type_arg_count: i64, type_args: ptr }
-...
-type anti.rt.ShapeField = struct { name: ptr, name_length: i64, offset: i64, shape: ptr, flags: i64, number: i64 }
 ```
 
-- A descriptor has 10 words, 80 bytes. `depth` and `ancestors` serve `as?`. `name` is the text of `type_name`. The fields are those of a struct, which `to_text` of a collection reads, and a class has none there.
-- A shape has 21 words, 168 bytes: the kind of the type, its size, its fields, its name, and the functions that prepare and drop an object. A field of it has 6 words, 48 bytes, and names the shape of its type.
-- Each call of `json.write` or `json.read` with a type `T` makes a copy of the private `Place<T>` of `anti.json`, whose type argument names the shape of `T`.
+- It has 10 words, 80 bytes. Entry 0 of the table of the class points at it.
+- `name` and `name_length` are the text that `type_name` gives.
+- `depth` and `ancestors` serve `as?`. The array of ancestors starts at `Object` and ends with the class itself.
+- `field_count` is 0 for a class. A struct has a descriptor too, whose fields `to_text` of a collection reads. [Chapter 8]({{% relref "08-structs-enums" %}}) counts it.
 
-The whole-program pass finds the copies of `Place` that the program reaches. It writes `anti_rt_shapes`, the list of the types that a text may name: `T`, what its fields hold, and every class below one of them.
-
-Where it lives: `src/antic/lower_desc.c` writes the descriptors and `src/antic/lower_shape.c` the shapes. `src/antic/whole_shapes.c` writes the list, and `src/antic/sema_json.c` refuses a type without a text. `src/rt/json_write.c` and `src/rt/json_read.c` hold the writer and the reader.
+Where it lives: `src/antic/lower_desc.c` writes the descriptors, and `struct anti_descriptor` of `src/rt/` declares one for C. `src/rt/object.c` reads the name.
 
 ### What it costs
 
 | Cost | Dev | Release |
 |---|---|---|
-| Read-only bytes per class | a descriptor of 80 and the name | the same for a class that is reached |
-| Bytes per class for JSON | a shape of 168, 48 per field, and the names, for a class that the program saves or loads | the same |
+| Read-only bytes per class | a descriptor of 80, the name, and 8 per class of the chain | the same for a class that is reached |
 | Bytes per object | 0 | 0 |
-| `json.write` | one walk of the shape, and the appends to the sink | the same |
-| `json.read` | one pass over the text, a search of the names of the fields per member, and one `malloc` per object, `own` text and slice | the same |
+| `type_name()` | one call through the table | the same, or direct |
 
 The choice among the forms that act on a class the code does not name:
 
-- An interface call reaches a function that the code names at compile time, with two loads and an indirect call. Code that knows what it calls takes this form.
+- A function of the base or of an interface is two loads and an indirect call. A new class brings its own function, and no caller changes. Code that knows what it calls takes this form.
+- `as?` names each class at the place that asks. It suits one case that a single class has.
 - A generic copy of [chapter 10]({{% relref "10-generics" %}}) knows the type at compile time and reads its fields as any code does, at a constant offset.
 
 ### Pitfalls
@@ -2106,7 +2002,7 @@ For a Java programmer:
 
 For a C programmer:
 
-- The descriptor is ordinary read-only data whose struct `src/rt/` declares. C code that holds an object can read it.
+- The descriptor is ordinary read-only data. C code that holds an object can read it.
 
 For a C++ programmer:
 
