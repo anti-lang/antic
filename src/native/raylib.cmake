@@ -80,13 +80,14 @@ set(antic_raylib_defines "")
 foreach(define IN LISTS ANTIC_RAYLIB_BIND_DEFINES)
     list(APPEND antic_raylib_defines -D "${define}")
 endforeach()
+antic_target_pins(antic_raylib_pins "")
 add_custom_command(OUTPUT "${antic_raylib_module}"
     COMMAND "${CMAKE_COMMAND}" -E rm -rf "${ANTIC_RAYLIB_BINDING}"
     COMMAND "${CMAKE_COMMAND}" -E env "PATH=${ANTIC_CLANG_DIR}/bin"
         "$<TARGET_FILE:anti>" bind --clang ${antic_raylib_headers}
         ${antic_raylib_defines}
         --runtime "${ANTIC_RUNTIME_DIR}" -o "${ANTIC_RAYLIB_BINDING}/anti"
-    DEPENDS anti ${antic_raylib_headers}
+    DEPENDS anti ${antic_raylib_headers} ${antic_raylib_pins}
     VERBATIM)
 add_custom_command(OUTPUT "${antic_raylib_library}"
     COMMAND antic -c --anti-internal -I "${ANTIC_RAYLIB_BINDING}"

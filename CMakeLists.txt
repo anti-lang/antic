@@ -88,6 +88,19 @@ else()
         add_compile_options(-fdebug-compilation-dir=. -gno-codeview-command-line)
     endif()
 endif()
+# DESIGN: a compile that CMake writes for antic, anti or a C test follows its
+# sources, headers and flags, and not the file of the compiler. The digest of
+# the pinned clang stands among the flags, so a new release at the same path
+# compiles them all again. No code reads the macro. The digest is read here, so
+# the old objects go at the next configure step. A plain build of another tree
+# that shares build/deps keeps them until then. The stamp is no
+# CMAKE_CONFIGURE_DEPENDS, since checkouts with different pins would each
+# install their own clang again. The rules of the runtime name the stamp itself,
+# in antic_target_pins below.
+if(EXISTS "${ANTIC_CLANG_DIR}/.installed")
+    file(STRINGS "${ANTIC_CLANG_DIR}/.installed" antic_clang_digest LIMIT_COUNT 1)
+    add_compile_definitions("ANTIC_CLANG_DIGEST=${antic_clang_digest}")
+endif()
 
 # The host target name, in the form of the runtime archive directories
 # lib/<os>-<cpu>, which tools/pinned-compiler.cmake sets as
