@@ -2784,21 +2784,34 @@ static bool gives_what_it_reads(const struct escape_walk *w,
     return (boxes_to(w, self, NULL, NULL, false) & BOX_ITSELF) == 0;
 }
 
+/* Whether a class above t is a copy of a generic one. */
+static bool below_a_generic(const struct type *t)
+{
+    for (t = t->base; t != NULL; t = t->base) {
+        if (t->generic != NULL) {
+            return true;
+        }
+    }
+    return false;
+}
+
 /* Whether a class value in t, a value that lies in a place, has a `concrete
-   fn` whose result holds a pointer. A generic that reads the value calls it by
-   the name of the class above, and it may give a pointer into the value as a
-   `T`. */
-static bool replaces_getter(const struct type *t)
+   fn` that gives a pointer or stands below a generic class. A generic that
+   reads the value calls it by the name of the class above. Its body knows what
+   the `T` is, so it may give a pointer into the value, write one through a
+   parameter or store one in a field of type `T`. Those of `List<T>` fill
+   functions of `Collection`, which knows no `T`, and give no pointer. */
+static bool has_concrete(const struct type *t)
 {
     size_t i;
 
     switch (t->kind) {
     case TYPE_ARRAY:
     case TYPE_OPTIONAL:
-        return replaces_getter(t->element);
+        return has_concrete(t->element);
     case TYPE_TUPLE:
         for (i = 0; i < t->param_count; i++) {
-            if (replaces_getter(t->params[i])) {
+            if (has_concrete(t->params[i])) {
                 return true;
             }
         }
@@ -2808,15 +2821,16 @@ static bool replaces_getter(const struct type *t)
         for (; t != NULL; t = t->base) {
             for (i = 0; t->kind == TYPE_CLASS && i < t->member_count; i++) {
                 const struct symbol *m = t->members[i]->symbol;
-                if (t->members[i]->contract == FN_CONCRETE && m != NULL &&
-                    m->type->kind == TYPE_FN &&
-                    sema_holds_pointer(written_result(m->type))) {
+                if (t->members[i]->contract == FN_CONCRETE &&
+                    (below_a_generic(t) ||
+                     (m != NULL && m->type->kind == TYPE_FN &&
+                      sema_holds_pointer(written_result(m->type))))) {
                     return true;
                 }
             }
             for (i = 0; i < t->field_count; i++) {
                 if (t->fields[i].form != FIELD_TABLE &&
-                    replaces_getter(t->fields[i].type)) {
+                    has_concrete(t->fields[i].type)) {
                     return true;
                 }
             }
@@ -2828,10 +2842,14 @@ static bool replaces_getter(const struct type *t)
 }
 
 /* o, the origin of an iterator that gives what it reads, with what the places
-   hold that its references lead to, in place of those references. A value of
-   the statement holds nothing that o does not hold beside it. */
+   hold that its references lead to, in place of those references. t is the
+   type of the element. A value of the statement holds nothing that o does not
+   hold beside it. DESIGN: a reference stays where an element may point into
+   its place, by the types, since a body makes a `T` of a place by a cast,
+   `*(&p as *T)`. It stays as well where the place has a `concrete fn`. */
 static struct origin behind_the_reference(const struct escape_walk *w,
-                                          struct origin o)
+                                          struct origin o,
+                                          const struct type *t)
 {
     struct origin out = reaches_of(w, o, true);
     size_t i;
@@ -2844,7 +2862,8 @@ static struct origin behind_the_reference(const struct escape_walk *w,
         if ((r->boxes & BOX_ITSELF) == 0) {
             continue;
         }
-        if (place == NULL || replaces_getter(place)) {
+        if (place == NULL || has_concrete(place) ||
+            (boxes_to(w, t, NULL, place, false) & BOX_ITSELF) != 0) {
             struct reach near = *r;
             near.boxes = BOX_ITSELF;
             out = join(w, out, reach_one(w, near));
@@ -2881,7 +2900,7 @@ static struct origin element_of(const struct escape_walk *w,
         }
         o = part_from(w, o, t);
         if (!o.many && gives_what_it_reads(w, &s->as.for_loop.hooks, over)) {
-            o = behind_the_reference(w, o);
+            o = behind_the_reference(w, o, t);
         }
         return taken_out(w, o, t);
     }

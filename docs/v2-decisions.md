@@ -607,9 +607,10 @@ each, until Eddie reviews them.
   behind it holds, so `for x in m.values() { g.all.push(x); }` passes for a local `m`.
   That holds for a struct as the iterator, looped over itself. It stays the reference
   where the iterator holds a `T` behind no pointer and where a function makes the `T`.
-  It does as well where the local has a `concrete fn` that gives a pointer, and where
-  the type of the element may point into the collection, as an `*int` may into a
-  `List<*int>`. `for (k, x) in m` is the way out there. So `for i in *mk(&x) { return i.p; }` is refused, and a local list that
+  It does as well where the local has a `concrete fn` that gives a pointer or stands
+  below a generic class. The same holds where the type of the element may point into the
+  collection, as an `*int` may into a `List<*int>` and a `[]byte` into a `Map`. In both
+  cases `for (k, x) in m` over the local map itself passes. So `for i in *mk(&x) { return i.p; }` is refused, and a local list that
   holds no local reference gives free elements. Reason: `next` reads the value as an
   index does, and refusing more would refuse every loop that hands on the pointers of
   a local list. An address gets out where `next` gives a place of the iterator:

@@ -1,6 +1,7 @@
 //! [M-11] [M-19] A generic iterator gives the `T` that its collection holds.
 //! The element of `m.values()` of a local map is no reference to the map, so it
-//! is pushed, stored and returned.
+//! is pushed, stored and returned. The pairs of a map with a `concrete fn` are
+//! no reference either.
 
 import anti.io;
 import anti.collection.{List, Map};
@@ -68,6 +69,25 @@ fn first(a: *Enemy) -> ?*Enemy
 	return none;
 }
 
+class Named inherits Map<int, *int>
+{
+	pub n: int = 0,
+
+	concrete fn len(self) -> int
+	{
+		return self.n;
+	}
+}
+
+fn pairs(all: *List<*int>, keep n: *int)
+{
+	let m = Named { };
+	m.set(1, n);
+	for (k, x) in m {
+		all.push(x);
+	}
+}
+
 fn main() -> int
 {
 	let g = Game { };
@@ -82,6 +102,11 @@ fn main() -> int
 		io.println(f"{x.n}");
 		delete(x);
 	}
+	let numbers = List<*int> { };
+	let one = alloc Enemy { n: 5 };
+	pairs(&numbers, &one.n);
+	io.println(f"{*numbers[0]}");
+	delete(one);
 	delete(g.all[0]);
 	delete(g.all[1]);
 	delete(g.all[4]);

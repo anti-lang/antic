@@ -3,6 +3,7 @@
 //! what a local array holds behind a slice, a `T` that the iterator holds
 //! itself, and one that an `abstract fn` makes.
 
+import anti.collection.{Map};
 import anti.text;
 
 struct Spot
@@ -94,6 +95,14 @@ class Keeper<T>
 	{
 		return self.v;
 	}
+
+	pub fn prime(keep self)
+	{
+	}
+
+	pub fn fill(keep self, out: *T)
+	{
+	}
 }
 
 class Below inherits Keeper<*Spot>
@@ -103,6 +112,102 @@ class Below inherits Keeper<*Spot>
 	concrete fn get(self) -> *Spot
 	{
 		return &self.spot;
+	}
+}
+
+class Storing inherits Keeper<*Spot>
+{
+	pub spot: Spot = Spot { },
+
+	concrete fn prime(keep self)
+	{
+		self.v = &self.spot;
+	}
+}
+
+class Filling inherits Keeper<*Spot>
+{
+	pub spot: Spot = Spot { },
+
+	concrete fn fill(keep self, out: **Spot)
+	{
+		*out = &self.spot;
+	}
+}
+
+struct Primed<T>
+{
+	of: *Keeper<T>,
+	done: bool = false,
+
+	operator fn next(self) -> ?T
+	{
+		if self.done {
+			return none;
+		}
+		self.done = true;
+		self.of.prime();
+		return self.of.v;
+	}
+}
+
+struct Filled<T>
+{
+	of: *Keeper<T>,
+	done: bool = false,
+
+	operator fn next(self) -> ?T
+	{
+		if self.done {
+			return none;
+		}
+		self.done = true;
+		let given = self.of.v;
+		self.of.fill(&given);
+		return given;
+	}
+}
+
+struct Cast<T>
+{
+	of: *Spot,
+	done: bool = false,
+
+	operator fn next(self) -> ?T
+	{
+		if self.done {
+			return none;
+		}
+		self.done = true;
+		let p = self.of;
+		return *(&p as *T);
+	}
+}
+
+struct Kept<T>
+{
+	v: T,
+	spot: Spot = Spot { },
+
+	fn cast(self) -> T
+	{
+		let p = &self.spot;
+		return *(&p as *T);
+	}
+}
+
+struct Boxed<T>
+{
+	of: *Kept<T>,
+	done: bool = false,
+
+	operator fn next(self) -> ?T
+	{
+		if self.done {
+			return none;
+		}
+		self.done = true;
+		return self.of.cast();
 	}
 }
 
@@ -222,6 +327,56 @@ fn of_what_holds_it() -> ?*Spot
 	let x = Spot { };
 	for p in hand(&x) {
 		return p;
+	}
+	return none;
+}
+
+fn stored(s: *Spot) -> ?*Spot
+{
+	let b = Storing { v: s };
+	let walk = Primed<*Spot> { of: &b };
+	for p in walk {
+		return p;
+	}
+	return none;
+}
+
+fn filled(s: *Spot) -> ?*Spot
+{
+	let b = Filling { v: s };
+	let walk = Filled<*Spot> { of: &b };
+	for p in walk {
+		return p;
+	}
+	return none;
+}
+
+fn cast_in_next(s: *Spot) -> ?*Spot
+{
+	let b = Spot { };
+	let walk = Cast<*Spot> { of: &b };
+	for p in walk {
+		return p;
+	}
+	return none;
+}
+
+fn cast_in_a_struct(s: *Spot) -> ?*Spot
+{
+	let b = Kept<*Spot> { v: s };
+	let walk = Boxed<*Spot> { of: &b };
+	for p in walk {
+		return p;
+	}
+	return none;
+}
+
+fn count_of_a_map(n: *int) -> ?*int
+{
+	let m = Map<int, *int> { };
+	m.set(1, &(alloc Spot { }).x);
+	for x in m.values() {
+		return x;
 	}
 	return none;
 }
