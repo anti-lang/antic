@@ -1,0 +1,4 @@
+closures_literal_for_a_parameter_that_is_no_function.anti:23:9: error: a function literal stands as an argument
+closures_literal_for_a_parameter_that_is_no_function.anti:24:6: error: a function literal stands as an argument
+closures_literal_for_a_parameter_that_is_no_function.anti:25:9: error: a function literal stands as an argument
+closures_literal_for_a_parameter_that_is_no_function.anti:26:21: error: a function literal stands as an argument

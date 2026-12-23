@@ -67,8 +67,7 @@ fn pointer_parts(h: *Holder, p: *Circle) -> int
 
 fn owned(h: *Holder)
 {
-	let n = 1;
-	let (a, b) = (fn(k: int) { ignore(n); }, 1);
+	let (a, b) = (fn(k: int) { ignore(k); }, 1);
 	h.handler = a;
 }
 

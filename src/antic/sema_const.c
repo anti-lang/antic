@@ -1253,8 +1253,10 @@ bool sema_eval_const(struct checker *c, struct expr *e,
     /* The pattern is compiled at start, into memory of the runtime. */
     case EXPR_PATTERN:
         return fail_const(c, e, "a pattern literal");
+    /* The checker types a constant first and refuses a function literal
+       there, which stands as an argument alone. */
     case EXPR_FN:
-        return fail_const(c, e, "an anonymous function");
+        return false;
     }
     return false;
 }

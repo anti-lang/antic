@@ -1,7 +1,7 @@
 //! A field `held: ?T = none` of a generic class, in a copy that a library file
-//! holds, in one this module makes, and in a struct. A `T` that is a pointer, a
-//! pointer to an interface or a function keeps its `none` in its own words, and
-//! the locals of `is_none` stand where `dirty` wrote.
+//! holds, in one this module makes, and in a struct. A `T` that is a pointer or
+//! a pointer to an interface keeps its `none` in its own words, and the locals
+//! of `is_none` stand where `dirty` wrote.
 
 import anti.c;
 import matrix.classes_default_none_of_a_type_parameter_lib as boxes;
@@ -50,7 +50,7 @@ fn main() -> int
 	let second = slots[1].held ?? -1;
 	let word = mine.held ?? "none";
 	printf("%d %d %s %d\n".ptr, (there.held ?? -1) as c.int, there.n as c.int, word.ptr, second as c.int);
-	printf("%d %d %d %d\n".ptr, is_none<int>() as c.int, is_none<*Base>() as c.int, is_none<*Named>() as c.int, is_none<fn(int) -> int>() as c.int);
+	printf("%d %d %d\n".ptr, is_none<int>() as c.int, is_none<*Base>() as c.int, is_none<*Named>() as c.int);
 	delete(there);
 	return 0;
 }

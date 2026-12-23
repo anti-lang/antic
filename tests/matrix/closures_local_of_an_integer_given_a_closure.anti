@@ -1,5 +1,5 @@
-//! `let g: int = fn() -> int { }` with a closure that captures `n`. The
-//! declared type is no function.
+//! [F-6] A `let` takes no function literal, whatever type it declares. The
+//! message names the place of the literal and not its type.
 
 fn main() -> int
 {

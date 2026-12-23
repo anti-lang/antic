@@ -1,0 +1,9 @@
+generics_function_type_as_a_type_argument.anti:27:21: error: `fn(int) -> int` is no type argument
+generics_function_type_as_a_type_argument.anti:33:17: error: `?fn(int) -> int` is no type argument
+generics_function_type_as_a_type_argument.anti:34:17: error: `fn(int) may fail` is no type argument
+generics_function_type_as_a_type_argument.anti:35:17: error: `worker fn(int)` is no type argument
+generics_function_type_as_a_type_argument.anti:36:19: error: `fn(int) -> int` is no type argument
+generics_function_type_as_a_type_argument.anti:37:15: error: `fn(int) -> int` is no type argument
+generics_function_type_as_a_type_argument.anti:38:10: error: `fn(int) -> int` is no type argument
+generics_function_type_as_a_type_argument.anti:39:10: error: `fn(int) -> int` is no type argument
+generics_function_type_as_a_type_argument.anti:41:10: error: `fn(int) -> int` is no type argument

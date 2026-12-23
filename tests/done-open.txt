@@ -49,13 +49,6 @@ M-8 json
 
 # escaping-local and keep
 
-# Function values and literals
-F-5 libfile
-F-5 generic
-F-5 dev_release
-F-5 header
-F-5 json
-
 # Classes, inherits, abstract, construct, destruct
 C-1 json
 

@@ -1,0 +1,14 @@
+closures_literal_outside_an_argument.anti:20:9: error: a function literal stands as an argument
+closures_literal_outside_an_argument.anti:25:9: error: a function literal stands as an argument
+closures_literal_outside_an_argument.anti:31:14: error: a function literal stands as an argument
+closures_literal_outside_an_argument.anti:32:30: error: a function literal stands as an argument
+closures_literal_outside_an_argument.anti:33:11: error: a function literal stands as an argument
+closures_literal_outside_an_argument.anti:34:26: error: a function literal stands as an argument
+closures_literal_outside_an_argument.anti:35:12: error: a function literal stands as an argument
+closures_literal_outside_an_argument.anti:36:12: error: a function literal stands as an argument
+closures_literal_outside_an_argument.anti:37:20: error: a function literal stands as an argument
+closures_literal_outside_an_argument.anti:38:17: error: a function literal stands as an argument
+closures_literal_outside_an_argument.anti:39:24: error: a function literal stands as an argument
+closures_literal_outside_an_argument.anti:40:26: error: a function literal stands as an argument
+closures_literal_outside_an_argument.anti:41:27: error: a function literal stands as an argument
+closures_literal_outside_an_argument.anti:42:9: error: a function literal stands as an argument

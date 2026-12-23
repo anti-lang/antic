@@ -1,0 +1,22 @@
+//! A struct literal names an array whose length a constant names, a slice, a
+//! tuple and a copy of a generic as its type argument, and the parser reads
+//! each as one.
+import anti.io;
+import anti.lang;
+
+const N: int = 2;
+
+struct Holder<T>
+{
+	value: T,
+}
+
+fn main() -> int
+{
+	let c = Holder<[N]int> { value: [4, 5] };
+	let s = Holder<[]int> { value: c.value[0..1] };
+	let t = Holder<(int, str)> { value: (6, "six") };
+	let h = Holder<Holder<int>> { value: Holder<int> { value: 7 } };
+	io.println(f"{c.value[1]} {s.value[0]} {t.value.1} {h.value.value}");
+	return 0;
+}

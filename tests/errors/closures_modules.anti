@@ -1,6 +1,6 @@
 //! The functions of another module, read from its library file. A field of its
-//! class takes no parameter of function type and no closure, and a parameter
-//! that is a pointer to a function takes neither.
+//! class takes no parameter of function type and no function literal, and a
+//! parameter that is a pointer to a function takes neither.
 
 import com.example.walk;
 
@@ -11,13 +11,9 @@ fn same(n: int) -> int
 
 fn pass(items: []int, f: fn(int) -> int)
 {
-	let count = 0;
 	let b = walk.Button { click: same };
 	b.click = f;
-	b.click = fn(n: int) -> int {
-		count += n;
-		return n;
-	};
+	b.click = fn(n: int) -> int { return n; };
 	b.on_click(f);
 	b.on_click(&f);
 	b.on_click(fn(n: int) -> int { return n; });

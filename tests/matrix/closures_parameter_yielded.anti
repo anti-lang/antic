@@ -1,7 +1,12 @@
-//! A handler yields no parameter of a function, since the value of the call
-//! goes into a local.
+//! [F-7] A handler yields no parameter of a function, since the value of the
+//! call goes into a local.
 
-fn get<F>(v: F) -> F may fail
+struct Held
+{
+	f: fn(),
+}
+
+fn get(v: Held) -> Held may fail
 {
 	fail "none";
 }
@@ -12,10 +17,10 @@ fn none_of()
 
 fn give(f: fn())
 {
-	let g = get<fn()>(none_of) catch e {
-		yield f;
+	let g = get(Held { f: none_of }) catch e {
+		yield Held { f: f };
 	};
-	g();
+	g.f();
 }
 
 fn main() -> int

@@ -1,6 +1,5 @@
-//! A type argument is the plain form of a function, so a tuple that holds a
-//! closure by reference is no argument of a type parameter, whatever element
-//! holds it.
+//! [F-6] An element of a tuple is no argument, so a function literal stands in
+//! none, that of an argument included.
 
 fn peek<T>(x: T) -> int
 {

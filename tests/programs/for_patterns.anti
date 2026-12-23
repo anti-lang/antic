@@ -87,6 +87,11 @@ fn total<K>(items: [](K, int)) -> int
 	return sum;
 }
 
+fn call(f: fn() -> int) -> int
+{
+	return f();
+}
+
 fn main() -> int
 {
 	let ages = Ages { };
@@ -122,8 +127,7 @@ fn main() -> int
 	let triples: [2](int, int, int) = [(1, 2, 3), (4, 5, 6)];
 	let seen = 0;
 	for (a, b, c) in triples {
-		let f = fn() -> int { return a * 100 + b * 10 + c; };
-		seen += f();
+		seen += call(fn() { return a * 100 + b * 10 + c; });
 	}
 	printf("triples %d\n".ptr, seen as c.int);
 

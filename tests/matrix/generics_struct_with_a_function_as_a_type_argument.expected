@@ -1,0 +1,4 @@
+exit 0
+step 16 4
+step 4 16
+through a pointer 10

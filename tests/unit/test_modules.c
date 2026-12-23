@@ -3496,6 +3496,9 @@ static const char tree_source[] =
     "pub fn tpair<T, U>(x: T, y: U) -> T {\n"
     "    return x;\n"
     "}\n"
+    "fn tcall(f: fn(int) -> int, k: int) -> int {\n"
+    "    return f(k);\n"
+    "}\n"
     "fn thelper(k: int) -> int {\n"
     "    return k;\n"
     "}\n"
@@ -3532,8 +3535,8 @@ static const char tree_source[] =
     "    let neg = -n;\n"
     "    let sum = total + n;\n"
     "    let helped = thelper(sum) + TLIMIT;\n"
-    "    let f = fn(k: int) -> int { return k + 1; };\n"
-    "    return f(sum);\n"
+    "    let f = tcall(fn(k: int) -> int { return k + 1; }, sum);\n"
+    "    return f;\n"
     "}\n";
 
 /* The tree of the generic `tree` among the generics s writes. */
@@ -3645,7 +3648,7 @@ static void break_outside_loop(struct damaged *s)
 /* Two parameters on a function whose type takes one. */
 static void closure_past_params(struct damaged *s)
 {
-    struct item *fn = tree_let(s, "f")->as.fn;
+    struct item *fn = tree_let(s, "f")->as.call.args[0]->as.fn;
     struct param *params = arena_alloc(s->arena, 2 * sizeof *params);
 
     params[0] = fn->params[0];
@@ -4502,7 +4505,7 @@ static void chain_in_two_places(struct damaged *s)
    function `f`, which reads no `n`. */
 static void operand_in_two_functions(struct damaged *s)
 {
-    struct item *fn = tree_let(s, "f")->as.fn;
+    struct item *fn = tree_let(s, "f")->as.call.args[0]->as.fn;
     struct stmt *ret = fn->body->stmts[0];
 
     ret->as.return_value->as.binary.right =
@@ -5266,10 +5269,13 @@ static const char root_source[] =
 
 /* A generic whose closure captures a local. */
 static const char capture_source[] =
+    "fn ask(f: fn(int) -> int) -> int {\n"
+    "    return f(2);\n"
+    "}\n"
     "pub fn grab<T>(v: T) -> int {\n"
     "    let n = 1;\n"
-    "    let f = fn(k: int) -> int { return k + n; };\n"
-    "    return f(2);\n"
+    "    let f = ask(fn(k: int) -> int { return k + n; });\n"
+    "    return f;\n"
     "}\n";
 
 /* The closure of `grab`, with the room for captures the checker gave
@@ -5286,8 +5292,8 @@ static void find_closure(struct damaged *s)
     for (i = 0; grab != NULL && i < grab->body->count; i++) {
         const struct stmt *st = grab->body->stmts[i];
         if (st->kind == STMT_LET && st->as.let.value != NULL &&
-            st->as.let.value->kind == EXPR_FN) {
-            capturing = st->as.let.value->as.fn;
+            st->as.let.value->kind == EXPR_CALL) {
+            capturing = st->as.let.value->as.call.args[0]->as.fn;
         }
     }
     if (capturing != NULL) {
@@ -6764,6 +6770,7 @@ static const char rules_source[] =
     "pub struct RW { q: RE }\n"
     "fn rshow(f: lang.Format) { }\n"
     "fn rplain(n: int) -> int { return n; }\n"
+    "fn rcall(f: fn(int) -> int, k: int) -> int { return f(k); }\n"
     "fn rfail(k: int) -> int may fail {\n"
     "    if k > 3 { fail \"big\"; }\n"
     "    return k;\n"
@@ -6810,10 +6817,10 @@ static const char rules_source[] =
     "        defer total += 1;\n"
     "        yield 4;\n"
     "    };\n"
-    "    let add = fn(k: int) -> int {\n"
+    "    let add = rcall(fn(k: int) -> int {\n"
     "        rplain(k);\n"
     "        return k + n;\n"
-    "    };\n"
+    "    }, n);\n"
     "    total = n;\n"
     "    if ok {\n"
     "        let inner = total;\n"
@@ -6897,10 +6904,15 @@ static void rename_to(struct expr *e, struct symbol *sym)
     e->as.name = sym->name;
 }
 
-/* The function `fn(k: int) -> int` of `let add`. */
+/* The literal `fn(k: int) -> int` of `let add`, and its function. */
+static struct expr *rules_literal(struct damaged *s)
+{
+    return rules_let(s, "add")->as.call.args[0];
+}
+
 static struct item *rules_closure(struct damaged *s)
 {
-    return rules_let(s, "add")->as.fn;
+    return rules_literal(s)->as.fn;
 }
 
 /* The block of the handler of `rfail(n)`. */
@@ -6939,7 +6951,7 @@ static void optional_of_another_type(struct damaged *s)
 static void context_of_a_number(struct damaged *s)
 {
     rules_let(s, "num")->to_context = true;
-    rules_local(s, "num")->type = rules_let(s, "add")->type;
+    rules_local(s, "num")->type = rules_literal(s)->type;
 }
 
 static void minus_of_a_pointer(struct damaged *s)
@@ -7119,9 +7131,10 @@ static void closure_without_its_context(struct damaged *s)
 {
     struct type *t = arena_alloc(s->arena, sizeof *t);
 
-    *t = *rules_let(s, "add")->type;
+    *t = *rules_literal(s)->type;
     t->context = false;
-    retype(s, "add", t);
+    rules_literal(s)->type = t;
+    rules_literal(s)->to_context = true;
 }
 
 static void integer_of_a_struct_type(struct damaged *s)
@@ -7300,7 +7313,7 @@ static void name_the_closure_does_not_capture(struct damaged *s)
 
 static void closure_in_itself(struct damaged *s)
 {
-    rules_closure(s)->body->stmts[0]->as.expr = fresh(s, rules_let(s, "add"));
+    rules_closure(s)->body->stmts[0]->as.expr = fresh(s, rules_literal(s));
 }
 
 /* Exchange the statement of the last `defer` with the one at at. */

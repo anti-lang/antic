@@ -530,14 +530,6 @@ static void io_sym(struct io *io, struct symbol **s)
     }
 }
 
-static void io_csym(struct io *io, const struct symbol **s)
-{
-    struct symbol *v = (struct symbol *)*s;
-
-    io_sym(io, &v);
-    *s = v;
-}
-
 /* Lists */
 
 /* The bytes each field takes in the file, which give the least size of
@@ -699,7 +691,6 @@ static void io_sym_body(struct io *io, struct symbol *s)
     io_bool(io, &s->captured);
     io_citem(io, &s->frame);
     io_int(io, &s->depth);
-    io_csym(io, &s->holds);
 }
 
 static void io_params(struct io *io, struct param **list, size_t *count)

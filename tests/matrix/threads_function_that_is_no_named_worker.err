@@ -1,3 +1,3 @@
-threads_function_that_is_no_named_worker.anti:22:31: error: expected `worker fn(int) -> int`, found `fn(int) -> int`
+threads_function_that_is_no_named_worker.anti:22:31: error: a function literal stands as an argument
 threads_function_that_is_no_named_worker.anti:23:29: error: expected `worker fn(int) -> int`, found `fn(int) -> int`
 threads_function_that_is_no_named_worker.anti:24:14: error: expected `worker fn(int) -> int`, found `fn(int) -> int`

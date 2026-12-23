@@ -1,1 +1,1 @@
-closures_closure_in_a_tuple_given_to_a_generic.anti:13:18: error: a closure is never stored, and this one captures `n`
+closures_closure_in_a_tuple_given_to_a_generic.anti:12:18: error: a function literal stands as an argument

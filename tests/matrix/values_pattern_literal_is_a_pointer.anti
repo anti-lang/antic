@@ -26,6 +26,11 @@ fn found(s: str, r: *Regex) -> bool
 	return m != none;
 }
 
+fn tried(search: fn(str) -> bool, s: str) -> bool
+{
+	return search(s);
+}
+
 fn same<T: eq>(a: T, b: T) -> bool
 {
 	return a == b;
@@ -50,8 +55,7 @@ fn main() -> int
 	say("field", found("xy", rule.pattern) && !found("yx", rule.pattern));
 	let rules = [typed, re"c$"];
 	say("element", found("abc", rules[1]));
-	let search = fn(s: str) -> bool { return found(s, typed); };
-	say("closure", search("1"));
+	say("closure", tried(fn(s) { return found(s, typed); }, "1"));
 	say("generic", same(typed, re"[0-9]+") && !same(typed, plain));
 	let maybe: ?*Regex = re"z";
 	if let r = maybe {

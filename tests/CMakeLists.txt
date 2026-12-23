@@ -4169,8 +4169,8 @@ add_test(NAME dev_library_verify
 set_tests_properties(dev_library_verify PROPERTIES FIXTURES_REQUIRED scale_antl)
 
 # The forms of the parameters of a library reach its importer.
-# A closure never reaches a `keep` parameter of the library, and neither
-# does a parameter that is not marked `keep`.
+# Neither a function literal nor a function parameter reaches a field or a
+# pointer parameter of the library.
 file(MAKE_DIRECTORY "${LIBS}/closures/com/example")
 add_test(NAME antl_walk
     COMMAND antic -c -I "${MODULES}/closures"
@@ -4810,7 +4810,6 @@ foreach(case "layout|-S,--target,linux-x86_64,-o,${LISTINGS}/layout.s,layout.ant
         "copy_nests_deep|--front-end,copy_nests_deep.anti"
         "copy_nests_deep_field|--front-end,copy_nests_deep_field.anti"
         "enum_value_called|--front-end,enum_value_called.anti"
-        "function_not_kept|--front-end,function_not_kept.anti"
         "iter_gives_no_iterator|--front-end,iter_gives_no_iterator.anti"
         "patch_argument_count|--front-end,patch_argument_count.anti"
         "patch_finds_an_int|--front-end,patch_finds_an_int.anti"

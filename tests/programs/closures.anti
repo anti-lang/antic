@@ -1,8 +1,7 @@
 //! Anonymous functions and closures. An anonymous function takes its types from
-//! the parameter it is passed to, one that captures nothing is an ordinary
-//! function value, a closure reads and changes the variables of its frame by
-//! reference, and a field takes a function through a pointer to the variable
-//! that holds it, by F-8.
+//! the parameter it is passed to, a closure reads and changes the variables of
+//! its frame by reference, and a field takes a function through a pointer to
+//! the variable that holds it, by [F-8].
 
 import anti.c;
 import anti.lang;
@@ -67,9 +66,23 @@ fn pick(first: bool) -> fn(int) -> int
 	if first {
 		return twice;
 	}
-	return fn(n: int) -> int {
-		return n + 100;
-	};
+	return plus_hundred;
+}
+
+fn plus_hundred(n: int) -> int
+{
+	return n + 100;
+}
+
+fn less(n: int) -> int
+{
+	return n - 1;
+}
+
+fn apply_twice(f: fn(int) -> int, n: int, first: *int, second: *int)
+{
+	*first = f(n);
+	*second = f(n);
 }
 
 fn halve(f: fn(int) -> int may fail, n: int) -> int may fail
@@ -104,10 +117,7 @@ fn loops(items: []int) -> int
 		});
 	}
 	for x in items {
-		let add = fn() {
-			sum += x;
-		};
-		call(add);
+		call(fn() { sum += x; });
 	}
 	return sum;
 }
@@ -163,8 +173,7 @@ fn main() -> int
 
 	// An anonymous function that captures nothing.
 	printf("%lld\n".ptr, apply(fn(n) { return n * 3; }, 5));
-	let square = fn(n: int) -> int { return n * n; };
-	printf("%lld\n".ptr, apply(square, 7));
+	printf("%lld\n".ptr, apply(fn(n: int) -> int { return n * n; }, 7));
 	printf("%lld %lld\n".ptr, pick(true)(4), pick(false)(4));
 
 	// A closure reads and changes what it captures.
@@ -176,13 +185,15 @@ fn main() -> int
 	});
 	printf("%lld %lld\n".ptr, hits, total);
 
-	// A closure held in a local, called twice.
+	// A closure that its callee calls twice.
 	let step = 10;
-	let bump = fn(n: int) -> int {
+	let first = 0;
+	let second = 0;
+	apply_twice(fn(n) {
 		step += 1;
 		return n + step;
-	};
-	printf("%lld %lld %lld\n".ptr, apply(bump, 1), apply(bump, 1), step);
+	}, 1, &first, &second);
+	printf("%lld %lld %lld\n".ptr, first, second, step);
 
 	// A named function at a parameter that does not keep it.
 	printf("%lld\n".ptr, apply(twice, 21));
@@ -191,8 +202,8 @@ fn main() -> int
 	// A field stores what a variable of function type holds.
 	let b = Button { };
 	printf("%lld\n".ptr, b.click(3));
-	let less = fn(n: int) -> int { return n - 1; };
-	b.on_click(&less);
+	let down: fn(int) -> int = less;
+	b.on_click(&down);
 	printf("%lld\n".ptr, b.click(3));
 
 	// A closure made inside a closure.
@@ -231,8 +242,7 @@ fn main() -> int
 
 	// A parameter goes on to another function.
 	printf("%lld\n".ptr, map_sum(all, fn(n) { return n * 3; }));
-	let scale = fn(n: int) -> int { return n * 3 + 1; };
-	printf("%lld\n".ptr, map_sum(all, scale));
+	printf("%lld\n".ptr, map_sum(all, fn(n) { return n * 3 + 1; }));
 
 	let t = alloc Tally { n: 7 };
 	printf("%lld\n".ptr, weigh(t, fn(n) { return n * 3; }));

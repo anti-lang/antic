@@ -1,0 +1,43 @@
+//! [F-6] [F-8] A function literal stands as an argument alone. A `let`, a
+//! `return`, an `=`, a field, an element, a tuple, an operand and a call of the
+//! literal itself refuse it, whether it captures or not.
+
+struct Button
+{
+	click: fn(int) -> int,
+	hover: ?fn(int) -> int,
+}
+
+fn twice(n: int) -> int
+{
+	return n * 2;
+}
+
+let stored: fn(int) -> int = twice;
+
+fn result() -> fn(int) -> int
+{
+	return fn(n: int) -> int { return n; };
+}
+
+fn optional() -> ?fn(int) -> int
+{
+	return fn(n: int) -> int { return n; };
+}
+
+fn main() -> int
+{
+	let k = 1;
+	let local = fn(n: int) -> int { return n + k; };
+	let typed: fn(int) -> int = fn(n) { return n; };
+	stored = fn(n) { return n; };
+	let b = Button { click: fn(n) { return n; }, hover: none };
+	b.click = fn(n) { return n; };
+	b.hover = fn(n) { return n + k; };
+	let all = [twice, fn(n: int) -> int { return n; }];
+	let pair = (1, fn(n: int) -> int { return n; });
+	let equal = stored == fn(n: int) -> int { return n; };
+	let either = b.hover ?? fn(n) { return n; };
+	let called = (b.hover ?? fn(n) { return n; })(3);
+	return fn(n: int) -> int { return n; }(4);
+}

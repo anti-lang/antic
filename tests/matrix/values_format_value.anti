@@ -81,10 +81,14 @@ fn first<T>(values: []T, f: lang.Format) -> T
 
 const LABEL: str = "abc";
 
+fn call(f: fn())
+{
+	f();
+}
+
 fn captured(f: lang.Format)
 {
-	let run = fn() { io.println(f); };
-	run();
+	call(fn() { io.println(f); });
 	io.println(f"after, {LABEL.len}");
 }
 

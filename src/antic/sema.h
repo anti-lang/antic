@@ -143,14 +143,9 @@ struct symbol {
     size_t keep_count;
     /* DESIGN: a local or a parameter belongs to the frame of one
        function. An anonymous function that names one of another frame
-       captures it. depth counts the blocks around its declaration. A
-       closure assigned to another local of the frame is checked against
-       it. A local that holds a closure names the captured variable
-       declared deepest, since the closure is held in no block outside
-       that one. */
+       captures it. depth counts the blocks around its declaration. */
     const struct item *frame;
     int depth;
-    const struct symbol *holds;
     /* An export item, whose function has the C symbol of its name. */
     bool exported;
     struct doc_text doc;            /* the /// text of a pub item */

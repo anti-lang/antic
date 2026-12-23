@@ -1,9 +1,13 @@
 //! A function with a result returns a value on every path, an anonymous one as
 //! a named one.
 
+fn call(f: fn(int) -> int) -> int
+{
+	return f(1);
+}
+
 fn main() -> int
 {
-	let f = fn(n: int) -> int {
-	};
-	return 0;
+	return call(fn(n: int) -> int {
+	});
 }

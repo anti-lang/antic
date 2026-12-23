@@ -1435,12 +1435,26 @@ static struct type *make_copy(struct checker *c, struct type *generic,
     return copy_named(c, generic, args);
 }
 
+/* DESIGN: a function type is no type argument, by `F-10` of
+   docs/v2-spec.md. A generic stores and returns the values of its
+   parameter, and a function parameter is called or passed on alone.
+   Returns whether it reported. */
+static bool refuse_fn_arg(struct checker *c, struct pos pos,
+                          const struct type *t)
+{
+    if (t->kind != TYPE_FN) {
+        return false;
+    }
+    sema_error_at(c, pos, "`%s` is no type argument", sema_tn(t));
+    return true;
+}
+
 /* The type argument written at a. */
 static bool resolve_arg(struct checker *c, const struct type_expr *a,
                         struct type **type)
 {
     *type = sema_resolve_type(c, (struct type_expr *)a);
-    return !sema_is_error(*type);
+    return !sema_is_error(*type) && !refuse_fn_arg(c, a->pos, *type);
 }
 
 struct type *sema_copy_of(struct checker *c, struct type *generic,
@@ -1570,15 +1584,7 @@ static void unify(struct type *param, struct type *arg,
         arg->kind == TYPE_NONE) {
         return;
     }
-    /* DESIGN: a type argument of function type is the plain form, one C
-       function pointer. A function type is that wherever a type stands
-       but at a parameter. A closure that gives it is refused, as at a
-       field. */
     if (param->kind == TYPE_PARAM) {
-        if (arg->kind == TYPE_FN && arg->context) {
-            arg = types_fn_form(map->types, arg, false);
-        }
-        arg = types_plain_parts(map->types, arg);
         for (i = 0; i < map->count; i++) {
             if (map->params[i] == param && map->args[i] == NULL) {
                 map->args[i] = arg;
@@ -1916,7 +1922,13 @@ static struct type *infer(struct checker *c, struct expr *e,
         if (!open || e->as.call.args[i]->kind == EXPR_NONE) {
             continue;
         }
-        t = sema_check_fn_place(c, e->as.call.args[i], NULL);
+        /* A function literal takes its types from a parameter of function
+           type, and is refused at any other. */
+        t = sema_check_fn_place(c, e->as.call.args[i],
+                                e->as.call.args[i]->kind == EXPR_FN &&
+                                        p->kind != TYPE_FN
+                                    ? p
+                                    : NULL);
         g->prechecked[i] = t;
         if (sema_is_error(t)) {
             return t;
@@ -1932,8 +1944,9 @@ static struct type *infer(struct checker *c, struct expr *e,
 /* DESIGN: a `*I` of an interface binds the parameter of a `*T` to `I`,
    which no value has, by `C-13` of docs/v2-spec.md. Inference refuses it
    as the argument written out is refused, since the body of a generic may
-   hold and copy a `T`. Returns whether it reported. */
-static bool refuse_interface_args(struct checker *c,
+   hold and copy a `T`. It refuses a function type so as well. Returns
+   whether it reported. */
+static bool refuse_inferred(struct checker *c,
                                   const struct generic_map *map,
                                   struct pos pos)
 {
@@ -1941,7 +1954,8 @@ static bool refuse_interface_args(struct checker *c,
 
     for (i = 0; i < map->count; i++) {
         if (map->args[i] != NULL &&
-            sema_refuse_interface_value(c, pos, map->args[i])) {
+            (sema_refuse_interface_value(c, pos, map->args[i]) ||
+             refuse_fn_arg(c, pos, map->args[i]))) {
             return true;
         }
     }
@@ -1974,10 +1988,9 @@ struct type *sema_infer_literal(struct checker *c, struct expr *e,
                 !sema_has_params(t->fields[j].type)) {
                 continue;
             }
-            /* `none` and an anonymous function take their types from the
-               field, so they give nothing here. */
-            if (init->value->kind == EXPR_NONE ||
-                init->value->kind == EXPR_FN) {
+            /* `none` takes its type from the field, so it gives nothing
+               here. */
+            if (init->value->kind == EXPR_NONE) {
                 break;
             }
             sema_place_class(c, init->value);
@@ -1992,7 +2005,7 @@ struct type *sema_infer_literal(struct checker *c, struct expr *e,
             break;
         }
     }
-    if (refuse_interface_args(c, &map, e->pos)) {
+    if (refuse_inferred(c, &map, e->pos)) {
         return sema_builtin(c, TYPE_ERROR);
     }
     *given = checked;
@@ -2066,7 +2079,7 @@ struct type *sema_generic_call(struct checker *c, struct expr *e,
     if (failed != NULL) {
         return failed;
     }
-    if (refuse_interface_args(c, &map, e->pos)) {
+    if (refuse_inferred(c, &map, e->pos)) {
         return sema_builtin(c, TYPE_ERROR);
     }
     for (i = 0; i < map.count; i++) {

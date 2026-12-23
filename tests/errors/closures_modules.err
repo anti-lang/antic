@@ -1,5 +1,5 @@
-closures_modules.anti:16:12: error: the function parameter `f` is called or passed on
-closures_modules.anti:17:12: error: a closure is never stored, and this one captures `count`
-closures_modules.anti:21:13: error: expected `*fn(int) -> int`, found `fn(int) -> int`
-closures_modules.anti:22:14: error: the function parameter `f` is called or passed on
-closures_modules.anti:23:13: error: expected `*fn(int) -> int`, found `fn(int) -> int`
+closures_modules.anti:15:12: error: the function parameter `f` is called or passed on
+closures_modules.anti:16:12: error: a function literal stands as an argument
+closures_modules.anti:17:13: error: expected `*fn(int) -> int`, found `fn(int) -> int`
+closures_modules.anti:18:14: error: the function parameter `f` is called or passed on
+closures_modules.anti:19:13: error: a function literal stands as an argument

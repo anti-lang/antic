@@ -2,12 +2,16 @@
 //! anything may give the name another value through it. A closure in the block
 //! then reads the name as its type gives it, which may be `none`.
 
+fn call(f: fn() -> int) -> int
+{
+	return f();
+}
+
 fn read(q: ?*int) -> int
 {
 	if let p = q {
 		let pp = &p;
-		let g = fn() -> int { return *p; };
-		return g() + **pp;
+		return call(fn() { return *p; }) + **pp;
 	}
 	return 0;
 }

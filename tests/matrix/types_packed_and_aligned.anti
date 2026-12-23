@@ -23,6 +23,12 @@ packed struct Odd
 	xs: [3]i32,
 }
 
+fn call_twice(f: fn())
+{
+	f();
+	f();
+}
+
 fn read_wide(o: *Odd) -> u64
 {
 	return o.wide;
@@ -127,12 +133,10 @@ fn results_and_copies()
 		n += 1000;
 	}
 	printf("in an optional %lld\n".ptr, n);
-	let bump = fn() {
+	call_twice(fn() {
 		m.wide += 1;
 		m.real += 0.25;
-	};
-	bump();
-	bump();
+	});
 	printf("in a closure %llu %g\n".ptr, m.wide, m.real);
 }
 

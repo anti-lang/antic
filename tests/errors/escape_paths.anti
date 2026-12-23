@@ -43,13 +43,17 @@ fn constant_pointer() -> ?*int
 	return p;
 }
 
+fn read(f: fn() -> *int) -> int
+{
+	return *f();
+}
+
 fn closure_returns_outer() -> int
 {
 	let x = 1;
-	let f = fn() -> *int {
+	return read(fn() {
 		return &x;
-	};
-	return *f();
+	});
 }
 
 fn same(all: *collection.List<*int>) -> *collection.List<*int>

@@ -344,58 +344,14 @@ static bool widens_to_nullable(const struct type *got,
            got->kind == expected->kind;
 }
 
-/* Refuse a function of two words where one word stands: a field, a module
-   variable, a result or a type argument. */
-static void refuse_closure(struct checker *c, const struct expr *e)
-{
-    const struct symbol *sym = e->kind == EXPR_NAME ? e->symbol : NULL;
-
-    if (e->kind == EXPR_FN && e->as.fn->capture_count > 0) {
-        const struct symbol *first = e->as.fn->captures[0];
-        sema_error_at(c, e->pos, "a closure is never stored, and this one "
-                      "captures `%.*s`", (int)first->name.length,
-                      first->name.text);
-    } else if (sym != NULL && sym->kind == SYMBOL_PARAM) {
-        sema_error_at(c, e->pos, "the function parameter `%.*s` is called or "
-                      "passed on", (int)sym->name.length, sym->name.text);
-    } else if (sym != NULL) {
-        sema_error_at(c, e->pos, "`%.*s` holds a closure and cannot be "
-                      "stored", (int)sym->name.length, sym->name.text);
-    } else {
-        sema_error_at(c, e->pos, "a closure cannot be stored");
-    }
-}
-
-
-/* Refuse the value e of a tuple or an array whose parts hold a function
-   of the form of two words where its context holds the plain form, a
-   type argument among them. A literal names its first such element, by
-   T369 of docs/audit/tests-findings.md. */
-static void refuse_closure_parts(struct checker *c, const struct expr *e)
-{
-    size_t count = e->kind == EXPR_TUPLE       ? e->as.tuple.count
-                   : e->kind == EXPR_ARRAY_LIT ? e->as.array_lit.count
-                                               : 0;
-    size_t i;
-
-    for (i = 0; i < count; i++) {
-        const struct expr *part = e->kind == EXPR_TUPLE
-                                      ? e->as.tuple.elements[i]
-                                      : e->as.array_lit.elements[i];
-        if (part->type != NULL &&
-            types_plain_parts(c->types, part->type) != part->type) {
-            refuse_closure_parts(c, part);
-            return;
-        }
-    }
-    refuse_closure(c, e);
-}
-
 /* DESIGN: the forms of one function type convert in one direction. A
    plain function takes the form of two words with the context `none`.
-   Nothing converts to the plain form, so a closure never reaches a place
-   that outlives the call. Returns -1 when got and expected
-   are not forms of one type, and else whether the conversion holds. */
+   Nothing converts to the plain form. A function literal is an argument
+   alone, by `F-6` of docs/v2-spec.md, and a function parameter is passed on
+   alone, by `F-7`, so neither reaches a place of the plain form but a C
+   function pointer, which refuses it itself. Returns -1 when got and
+   expected are not forms of one type, and else whether the conversion
+   holds. */
 static int require_fn_form(struct checker *c, struct expr *e,
                            struct type *got, struct type *expected)
 {
@@ -410,7 +366,7 @@ static int require_fn_form(struct checker *c, struct expr *e,
         }
     }
     if (got->kind != TYPE_FN || expected->kind != TYPE_FN ||
-        (!got->context && !expected->context) ||
+        !expected->context ||
         types_fn_form(c->types, types_without_none(c->types, got), false) !=
             types_fn_form(c->types, types_without_none(c->types, expected),
                           false)) {
@@ -418,10 +374,6 @@ static int require_fn_form(struct checker *c, struct expr *e,
     }
     if (got->nullable && !expected->nullable) {
         sema_error_may_be_none(c, e, got);
-        return 0;
-    }
-    if (!expected->context) {
-        refuse_closure(c, e);
         return 0;
     }
     e->to_context = !got->context;
@@ -511,23 +463,8 @@ bool sema_require(struct checker *c, struct expr *e, struct type *got,
     if (sema_is_error(got) || sema_is_error(expected)) {
         return !sema_is_error(got);
     }
-    if (got != expected &&
-        (got->kind == TYPE_TUPLE || got->kind == TYPE_ARRAY) &&
-        types_plain_parts(c->types, got) == expected) {
-        refuse_closure_parts(c, e);
-        return false;
-    }
     if ((form = require_fn_form(c, e, got, expected)) >= 0) {
         return form == 1;
-    }
-    /* The names of the two pointer types are alike, so the message says what
-       differs. */
-    if (got->kind == TYPE_POINTER && expected->kind == TYPE_POINTER &&
-        got->element->kind == TYPE_FN && got->element->context &&
-        types_fn_form(c->types, got->element, false) == expected->element) {
-        sema_error_at(c, e->pos, "a `%s` points at a named function, and this "
-                      "variable may hold a closure", sema_tn(expected));
-        return false;
     }
     if (got == expected) {
         return true;

@@ -1,10 +1,15 @@
 //! A function that never returns has no error to give, an anonymous one as a
 //! named one.
 
+fn call(f: fn(int) -> int) -> int
+{
+	return f(1);
+}
+
 fn main() -> int
 {
-	let f = fn(n: int) -> never may fail {
+	call(fn(n: int) -> never may fail {
 		fail "no";
-	};
+	});
 	return 0;
 }

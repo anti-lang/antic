@@ -1,9 +1,8 @@
-//! Function types and closures appear as type arguments. A type argument of
-//! function type is one C function pointer, as at a field, so a named function
-//! and an anonymous one that captures nothing fill it, and `?fn` holds `none`
-//! as well. A failing function type is an argument of its own. A generic class
-//! keeps a function in a field of its parameter, and a generic function takes a
-//! function over its parameter.
+//! Functions over the parameters of generics. A generic class keeps a function
+//! over its parameter in a field and an array of them, and takes one through a
+//! pointer to a variable. A `?fn` over the parameter holds `none`, and one that
+//! may fail keeps its error. A generic function takes a literal over its
+//! parameter, which takes its types from the arguments beside it. [F-5] [F-8]
 
 import anti.c;
 import anti.lang;
@@ -12,26 +11,32 @@ extern fn printf(format: ?*byte, ...) -> c.int;
 
 class Holder<T>
 {
-	pub item: T,
+	pub item: fn(T) -> T,
+	pub other: ?fn(T) -> T = none,
+}
+
+class Checker<T>
+{
+	pub check: fn(T) -> T may fail,
 }
 
 class Table<T>
 {
-	items: [4]T,
+	items: [4] fn(T) -> T,
 	pub count: int = 0,
 
-	fn construct(self, keep fill: T)
+	fn construct(self, fill: *fn(T) -> T)
 	{
-		self.items = [fill; 4];
+		self.items = [*fill; 4];
 	}
 
-	pub fn push(self, keep v: T)
+	pub fn push(self, f: *fn(T) -> T)
 	{
-		self.items[self.count] = v;
+		self.items[self.count] = *f;
 		self.count += 1;
 	}
 
-	pub fn get(self, i: int) -> T
+	pub fn get(self, i: int) -> fn(T) -> T
 	{
 		return self.items[i];
 	}
@@ -71,6 +76,21 @@ fn inc(n: int) -> int
 	return n + 1;
 }
 
+fn square(n: int) -> int
+{
+	return n * n;
+}
+
+fn negated(n: int) -> int
+{
+	return -n;
+}
+
+fn plus_ten(n: int) -> int
+{
+	return n + 10;
+}
+
 fn checked(n: int) -> int may fail
 {
 	if n < 0 {
@@ -81,16 +101,17 @@ fn checked(n: int) -> int may fail
 
 fn main() -> int
 {
-	let h = Holder<fn(int) -> int> { item: twice };
-	let anon = Holder<fn(int) -> int> {
-		item: fn(x: int) -> int { return x * x; }
-	};
-	printf("%d %d\n".ptr, h.item(21) as c.int, anon.item(5) as c.int);
+	let h = Holder<int> { item: twice };
+	let sq = Holder<int> { item: square, other: twice };
+	printf("%d %d\n".ptr, h.item(21) as c.int, sq.item(5) as c.int);
 
-	let t = alloc Table<fn(int) -> int>(inc);
-	t.push(twice);
-	t.push(inc);
-	t.push(fn(x: int) -> int { return -x; });
+	let one: fn(int) -> int = inc;
+	let two: fn(int) -> int = twice;
+	let three: fn(int) -> int = negated;
+	let t = alloc Table<int>(&one);
+	t.push(&two);
+	t.push(&one);
+	t.push(&three);
 	let v = 3;
 	for i in 0..t.count {
 		v = t.get(i)(v);
@@ -98,19 +119,17 @@ fn main() -> int
 	printf("%d %d\n".ptr, t.count as c.int, v as c.int);
 	delete(t);
 
-	let maybe = Holder<?fn(int) -> int> { item: none };
-	let set = Holder<?fn(int) -> int> { item: inc };
-	printf("%d %d\n".ptr, (maybe.item == none) as c.int,
-		(set.item ?? twice)(1) as c.int);
+	printf("%d %d\n".ptr, (h.other == none) as c.int,
+		(sq.other ?? inc)(1) as c.int);
 
-	let failing = Holder<fn(int) -> int may fail> { item: checked };
-	let ok = failing.item(4) catch fatal;
-	let bad = failing.item(-4) catch e {
+	let failing = Checker<int> { check: checked };
+	let ok = failing.check(4) catch fatal;
+	let bad = failing.check(-4) catch e {
 		yield -1;
 	};
 	printf("%d %d\n".ptr, ok as c.int, bad as c.int);
 
-	let ten = fn(x: int) -> int { return x + 10; };
+	let ten: fn(int) -> int = plus_ten;
 	let slot = alloc Slot<int>(&ten);
 	printf("%d\n".ptr, slot.run(5) as c.int);
 	delete(slot);

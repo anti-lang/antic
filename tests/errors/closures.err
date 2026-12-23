@@ -1,4 +1,4 @@
-closures.anti:15:19: error: an anonymous function stands in the body of a function
+closures.anti:15:19: error: a function literal stands as an argument
 closures.anti:43:15: error: `keep` stands on a parameter that holds a pointer
 closures.anti:49:8: error: the function parameter `f` is called or passed on
 closures.anti:50:20: error: the function parameter `f` is called or passed on
@@ -6,13 +6,12 @@ closures.anti:51:10: error: the function parameter `f` is called or passed on
 closures.anti:57:9: error: the function parameter `f` is called or passed on
 closures.anti:64:13: error: a C function pointer takes a named function alone
 closures.anti:65:13: error: a C function pointer takes a named function alone
-closures.anti:71:8: error: a closure is never stored, and this one captures `count`
-closures.anti:72:11: error: a closure is never stored, and this one captures `count`
-closures.anti:77:9: error: a closure is never stored, and this one captures `count`
-closures.anti:86:7: error: `g` outlives `inner`, which the closure captures
-closures.anti:93:13: error: `x` needs a type, which an anonymous function takes from a parameter of function type
-closures.anti:94:14: error: the anonymous function takes 2 parameters, and `fn(int)` gives 1
-closures.anti:95:16: error: the anonymous function can reach its end without `return`
-closures.anti:100:16: error: expected `fn(int) -> int`, found `fn(int) -> int may fail`
-closures.anti:108:4: error: `break` outside a loop
-closures.anti:116:23: error: `p` may be `none`, check it or use `?*T`
+closures.anti:71:8: error: a function literal stands as an argument
+closures.anti:72:11: error: a function literal stands as an argument
+closures.anti:74:9: error: a function literal stands as an argument
+closures.anti:83:13: error: `x` needs a type, which an anonymous function takes from a parameter of function type
+closures.anti:84:14: error: the anonymous function takes 2 parameters, and `fn(int)` gives 1
+closures.anti:85:16: error: the anonymous function can reach its end without `return`
+closures.anti:90:16: error: expected `fn(int) -> int`, found `fn(int) -> int may fail`
+closures.anti:98:4: error: `break` outside a loop
+closures.anti:106:23: error: `p` may be `none`, check it or use `?*T`

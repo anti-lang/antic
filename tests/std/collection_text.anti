@@ -94,10 +94,15 @@ fn pointers()
 	show(text.format(f"{ints}"));
 }
 
+struct Run
+{
+	f: fn(int) -> int,
+}
+
 fn functions()
 {
-	let runs = List<fn(int) -> int> { };
-	runs.push(twice);
+	let runs = List<Run> { };
+	runs.push(Run { f: twice });
 	show(text.format(f"{runs}"));
 }
 

@@ -6,20 +6,19 @@ import anti.thread;
 
 extern fn printf(format: ?*byte, ...) -> c.int;
 
-fn run(f: fn() -> int) -> int
+fn run_twice(f: fn() -> int, first: *int, second: *int)
 {
-	return f();
+	*first = f();
+	*second = f();
 }
 
 fn main() -> int
 {
 	let hits = thread.Atomic<int> { };
 	hits.store(3);
-	let bump = fn() -> int {
-		return hits.add(1);
-	};
-	let first = run(bump);
-	let second = run(bump);
+	let first = 0;
+	let second = 0;
+	run_twice(fn() { return hits.add(1); }, &first, &second);
 	printf("closure: %d %d, atomic %d\n".ptr, first as c.int, second as c.int, hits.load() as c.int);
 	return 0;
 }

@@ -527,21 +527,6 @@ fn kind_28(x: int, numbers: []int, point: *Point, named: *Named)
 	printf("interface: %d %d %d %d\n".ptr, got.name() as c.int, through.name() as c.int, inside, next.name() as c.int);
 }
 
-fn kind_29(x: int, numbers: []int, point: *Point, named: *Named)
-{
-	let some: ?int = 13;
-	let box = Box<fn(int) -> int> { v: twice };
-	let got = box.get();
-	let through = same<fn(int) -> int>(twice);
-	let inside = 0 as c.int;
-	let wrapped = Wrap<fn(int) -> int> { value: twice };
-	inside = wrapped.value(21) as c.int;
-	let fixed = Fixed<fn(int) -> int> { v: twice };
-	let source: *Source<fn(int) -> int> = &fixed;
-	let next = source.next();
-	printf("function value: %d %d %d %d\n".ptr, got(21) as c.int, through(21) as c.int, inside, next(21) as c.int);
-}
-
 fn main() -> int
 {
 	let numbers = [1, 2, 3];
@@ -575,6 +560,5 @@ fn main() -> int
 	kind_26(7, numbers[0..3], &point, &twenty);
 	kind_27(7, numbers[0..3], &point, &twenty);
 	kind_28(7, numbers[0..3], &point, &twenty);
-	kind_29(7, numbers[0..3], &point, &twenty);
 	return 0;
 }

@@ -1,0 +1,10 @@
+exit 0
+passed 8 14
+no handler 30
+stored 6
+{"type":"matrix.closures_function_values_across_a_library_file_lib.Handlers","pressed":null,"count":1}
+read back 1 1
+generic 60 -1 seen 4
+given -6 12
+for C 20
+worker 2, one word 1

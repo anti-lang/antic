@@ -26,6 +26,12 @@ struct Bits
 	j: u32 : 7,
 }
 
+fn call_twice(f: fn())
+{
+	f();
+	f();
+}
+
 fn show(name: str, b: *Bits)
 {
 	printf("%s %d %d %d %d %llu %llu %lld %d %d %u %u\n".ptr, name.ptr,
@@ -181,12 +187,10 @@ fn other_rules()
 	printf("elements by address %d %d %d %d\n".ptr, ms[0].b as c.int,
 		ms[1].b as c.int, ms[2].b as c.int, ms[i].d);
 	let k = Mixed { a: 4, b: 40, c: 0, d: 0 };
-	let bump = fn() {
+	call_twice(fn() {
 		k.a += 1;
 		k.b *= 2;
-	};
-	bump();
-	bump();
+	});
 	printf("closure %d %d\n".ptr, k.a as c.int, k.b as c.int);
 	let x = Mixed { a: 1, b: 10, c: 5, d: -6 };
 	let y = Mixed { a: 1, b: 10, c: 5, d: -6 };

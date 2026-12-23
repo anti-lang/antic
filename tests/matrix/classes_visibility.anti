@@ -30,11 +30,13 @@ class Shape
 
 	pub fn through_a_closure(self) -> int
 	{
-		let read = fn() -> int {
-			return self.secret + self.helper();
-		};
-		return read();
+		return call(fn() { return self.secret + self.helper(); });
 	}
+}
+
+fn call(f: fn() -> int) -> int
+{
+	return f();
 }
 
 class Circle inherits Shape

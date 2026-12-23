@@ -1,4 +1,4 @@
-//! A `List<fn(int) -> int>` of named functions, the table of callbacks a
+//! A list of structs that hold a named function each, the table of callbacks a
 //! programmer from C keeps, applied in order to a value.
 
 import anti.collection.{List};
@@ -25,18 +25,23 @@ fn square(n: int) -> int
 	return n * n;
 }
 
+struct Step
+{
+	run: fn(int) -> int,
+}
+
 fn main() -> int
 {
-	let steps = List<fn(int) -> int> { };
-	steps.push(inc);
-	steps.push(double);
-	steps.push(square);
-	steps.push(inc);
+	let steps = List<Step> { };
+	steps.push(Step { run: inc });
+	steps.push(Step { run: double });
+	steps.push(Step { run: square });
+	steps.push(Step { run: inc });
 	let v = 3;
-	for f in steps {
-		v = f(v);
+	for step in steps {
+		v = step.run(v);
 	}
-	let first = steps.get(0) ?? double;
-	say(f"{v} {first(10)} {steps.len()}");
+	let first = steps.get(0) ?? Step { run: double };
+	say(f"{v} {first.run(10)} {steps.len()}");
 	return 0;
 }

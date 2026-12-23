@@ -1,0 +1,24 @@
+//! [F-6] The value of a module variable stands in no function, so an argument
+//! in it takes no function literal. A default of a parameter is no argument.
+
+fn call(f: fn() -> int) -> int
+{
+	return f();
+}
+
+fn one() -> int
+{
+	return 1;
+}
+
+let n: int = call(fn() { return 1; });
+
+fn run(f: fn() -> int = fn() -> int { return 2; }) -> int
+{
+	return f();
+}
+
+fn main() -> int
+{
+	return n + run(one);
+}

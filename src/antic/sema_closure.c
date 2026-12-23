@@ -1,7 +1,7 @@
 /* The anonymous functions and closures: the type of an anonymous
    function from its target, the check of its body as a function of its
-   own, what it captures and how, and a closure that would outlive what it
-   captures. */
+   own, what it captures and how, and the places a literal and a function
+   parameter may stand in. */
 
 #include <string.h>
 
@@ -107,34 +107,35 @@ struct type *sema_check_fn_place(struct checker *c, struct expr *e,
     return sema_check_expr(c, e, expected);
 }
 
+struct type *sema_check_fn_operand(struct checker *c, struct expr *e,
+                                   struct type *expected)
+{
+    return e->kind == EXPR_FN ? sema_check_expr(c, e, expected)
+                              : sema_check_fn_place(c, e, expected);
+}
+
 /* DESIGN: a parameter of function type is called, passed on as an argument
-   or captured by a literal that is itself an argument, by `F-7` of
-   docs/v2-spec.md, so the context behind it never outlives the call. Every
-   other place of its name is refused here, unless the parent of the name
-   marked the place. A comparison reads the value and hands it to nobody. A
+   or captured by a literal, by `F-7` of docs/v2-spec.md, so the context
+   behind it never outlives the call. Every literal is itself an argument,
+   by `F-6`, so the place of the name alone decides. Every other place of it
+   is refused here, unless the parent of the name marked the place. A
+   comparison reads the value and hands it to nobody. A
    `worker fn` is a named function always, by `F-9`, and goes anywhere.
    Whether the name e of sym is refused. */
 bool sema_refuse_fn_param(struct checker *c, const struct expr *e,
                           const struct symbol *sym)
 {
     const struct type *t = sym->type;
-    const struct item *it;
-    bool allowed = c->callee == e || c->fn_place == e;
 
     if (sym->kind != SYMBOL_PARAM || t == NULL || t->kind != TYPE_FN ||
         t->worker ||
-        (!t->context && (sym->frame == NULL || !sym->frame->exported))) {
+        (!t->context && (sym->frame == NULL || !sym->frame->exported)) ||
+        c->callee == e || c->fn_place == e) {
         return false;
     }
-    for (it = c->ctx.function; allowed && it != NULL && it != sym->frame;
-         it = it->enclosing) {
-        allowed = it->is_argument;
-    }
-    if (!allowed) {
-        sema_error_at(c, e->pos, "the function parameter `%.*s` is called or "
-                      "passed on", (int)sym->name.length, sym->name.text);
-    }
-    return !allowed;
+    sema_error_at(c, e->pos, "the function parameter `%.*s` is called or "
+                  "passed on", (int)sym->name.length, sym->name.text);
+    return true;
 }
 
 /* DESIGN: C calls a function pointer without a context, so an `extern fn`
@@ -162,102 +163,6 @@ bool sema_refuse_c_function(struct checker *c, const struct symbol *callee,
     sema_error_at(c, arg->pos,
                   "a C function pointer takes a named function alone");
     return true;
-}
-
-/* The deeper of two captured variables, either of which may be NULL. */
-static const struct symbol *deeper_of(const struct symbol *a,
-                                      const struct symbol *b)
-{
-    return a == NULL || (b != NULL && b->depth > a->depth) ? b : a;
-}
-
-/* The captured variable declared deepest of the closure that the value e
-   gives, or NULL when e gives none or one that captures nothing. A
-   tuple or an array gives the closures of its elements, and so does an
-   element of one, by T369 of docs/audit/tests-findings.md. */
-const struct symbol *sema_held_deepest(const struct expr *e)
-{
-    const struct symbol *deepest = NULL;
-    size_t i;
-
-    if (e->kind == EXPR_NAME && e->symbol != NULL) {
-        return e->symbol->holds;
-    }
-    if (e->kind == EXPR_FIELD || e->kind == EXPR_INDEX) {
-        const struct expr *base = e->kind == EXPR_FIELD ? e->as.field.base
-                                                        : e->as.index.base;
-        return base->type != NULL && base->type->kind != TYPE_POINTER &&
-                       base->type->kind != TYPE_SLICE
-                   ? sema_held_deepest(base)
-                   : NULL;
-    }
-    if (e->kind == EXPR_TUPLE || e->kind == EXPR_ARRAY_LIT) {
-        size_t count = e->kind == EXPR_TUPLE ? e->as.tuple.count
-                                             : e->as.array_lit.count;
-        for (i = 0; i < count; i++) {
-            deepest = deeper_of(
-                deepest, sema_held_deepest(e->kind == EXPR_TUPLE
-                                               ? e->as.tuple.elements[i]
-                                               : e->as.array_lit.elements[i]));
-        }
-        return deepest;
-    }
-    if (e->kind == EXPR_ARRAY_REPEAT) {
-        return sema_held_deepest(e->as.array_repeat.value);
-    }
-    if (e->kind != EXPR_FN) {
-        return NULL;
-    }
-    for (i = 0; i < e->as.fn->capture_count; i++) {
-        deepest = deeper_of(deepest, e->as.fn->captures[i]);
-    }
-    return deepest;
-}
-
-/* The local at the root of the place e, through the fields and the
-   elements a value holds in place, or NULL. */
-static struct symbol *place_root(const struct expr *e)
-{
-    while (e->kind == EXPR_INDEX || e->kind == EXPR_FIELD) {
-        const struct expr *base = e->kind == EXPR_INDEX ? e->as.index.base
-                                                        : e->as.field.base;
-        if (base->type == NULL || base->type->kind == TYPE_POINTER ||
-            base->type->kind == TYPE_SLICE) {
-            return NULL;
-        }
-        e = base;
-    }
-    return e->kind == EXPR_NAME ? e->symbol : NULL;
-}
-
-/* DESIGN: a closure never outlives the variables it captures. A local of
-   its frame may hold one. A local declared in a block outside that of a
-   captured variable would hold it after the variable is gone. The
-   assignment is refused with the name of the variable. */
-void sema_check_closure_lifetime(struct checker *c,
-                                 const struct expr *target,
-                                 const struct expr *value)
-{
-    const struct symbol *deepest = sema_held_deepest(value);
-    struct symbol *sym = place_root(target);
-
-    /* A tuple or an array local, and an element of one, holds a closure
-       as a local of function type does, by T369 of
-       docs/audit/tests-findings.md. */
-    if (sym == NULL || deepest == NULL || sym->type == NULL ||
-        types_plain_parts(c->types, sym->type) == sym->type) {
-        return;
-    }
-    if (deepest->depth > sym->depth) {
-        sema_error_at(c, value->pos, "`%.*s` outlives `%.*s`, which the "
-                      "closure captures", (int)sym->name.length,
-                      sym->name.text, (int)deepest->name.length,
-                      deepest->name.text);
-        return;
-    }
-    if (sym->holds == NULL || deepest->depth > sym->holds->depth) {
-        sym->holds = deepest;
-    }
 }
 
 /* The checker's state of one function body, which an anonymous function
@@ -389,7 +294,7 @@ struct type *sema_check_anonymous(struct checker *c, struct expr *e,
                                   struct type *expected)
 {
     struct item *it = e->as.fn;
-    const struct type *target = NULL;
+    const struct type *target = expected;
     struct body_state state;
     struct context at;
     struct context saved;
@@ -398,16 +303,24 @@ struct type *sema_check_anonymous(struct checker *c, struct expr *e,
     struct type *fn;
     size_t i;
 
+    /* DESIGN: a function literal stands as an argument at a parameter of
+       function type alone, by `F-6` of docs/v2-spec.md, so its context lies
+       in the frame of a call that is still running. No place that stores a
+       function ever holds one, by `F-8`. A call that infers its type
+       arguments expects nothing yet. */
+    if (c->fn_place != e || (expected != NULL && expected->kind != TYPE_FN)) {
+        if (expected == NULL || !sema_is_error(expected)) {
+            sema_error_at(c, e->pos,
+                          "a function literal stands as an argument");
+        }
+        return sema_builtin(c, TYPE_ERROR);
+    }
     if (c->ctx.function == NULL) {
         sema_error_at(c, e->pos, "an anonymous function stands in the body "
                       "of a function");
         return sema_builtin(c, TYPE_ERROR);
     }
-    if (expected != NULL && expected->kind == TYPE_FN) {
-        target = expected;
-    }
     it->enclosing = c->ctx.function;
-    it->is_argument = c->fn_place == e;
     it->capture_count = 0;
     fn = anonymous_type(c, it, target);
     if (fn == NULL) {

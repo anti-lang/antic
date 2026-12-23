@@ -33,16 +33,21 @@ fn in_a_function() -> int
 	return c.n;
 }
 
+fn call(f: fn() -> int) -> int
+{
+	return f();
+}
+
 fn main() -> int
 {
 	let m = Maker { };
-	let made = fn() -> int {
+	let made = call(fn() {
 		let c = Counter(3);
 		return c.n;
-	};
+	});
 	let p = alloc Counter(4);
 	printf("function %d, class %d, closure %d, alloc %d\n".ptr, in_a_function() as c.int, m.make() as c.int,
-		made() as c.int, p.n as c.int);
+		made as c.int, p.n as c.int);
 	delete(p);
 	return 0;
 }

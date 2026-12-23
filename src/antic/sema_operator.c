@@ -47,7 +47,7 @@ static bool binary_operands(struct checker *c, struct expr *e,
         struct type **none_type = l->kind == EXPR_NONE ? left : right;
         if (value->kind != EXPR_NONE) {
             *value_type = sema_whole_optional(
-                sema_check_fn_place(c, value, outer), value);
+                sema_check_fn_operand(c, value, outer), value);
             if (sema_is_error(*value_type)) {
                 return false;
             }
@@ -71,20 +71,20 @@ static bool binary_operands(struct checker *c, struct expr *e,
            quietly, T437 of docs/audit/tests-findings.md. */
         {
             struct context quiet;
-            *left = sema_check_fn_place(c, l, outer);
+            *left = sema_check_fn_operand(c, l, outer);
             sema_enter_quiet(c, &quiet);
-            *right = sema_check_fn_place(c, r, outer);
+            *right = sema_check_fn_operand(c, r, outer);
             sema_leave(c, &quiet);
             return !sema_is_error(*left) && !sema_is_error(*right);
         }
     }
     if (sema_is_untyped(l) && !sema_is_untyped(r)) {
-        *right = sema_check_fn_place(c, r, outer);
-        *left = sema_check_fn_place(c, l,
-                                    sema_is_error(*right) ? outer : *right);
+        *right = sema_check_fn_operand(c, r, outer);
+        *left = sema_check_fn_operand(c, l,
+                                      sema_is_error(*right) ? outer : *right);
     } else {
-        *left = sema_check_fn_place(c, l, outer);
-        *right = sema_check_fn_place(
+        *left = sema_check_fn_operand(c, l, outer);
+        *right = sema_check_fn_operand(
             c, r,
             sema_is_error(*left) ? outer
             : sema_is_untyped(r)
@@ -758,6 +758,17 @@ struct type *sema_check_binary(struct checker *c, struct expr *e,
     }
 }
 
+/* A side of a `??` that stands as an argument, that a call calls, or that
+   does neither. */
+static struct type *check_side(struct checker *c, struct expr *e,
+                               struct type *expected, bool argument,
+                               bool called)
+{
+    return argument ? sema_check_fn_place(c, e, expected)
+           : called ? sema_check_fn_operand(c, e, expected)
+                    : sema_check_expr(c, e, expected);
+}
+
 /* DESIGN: `p ?? q` gives p as `*T` when it is not `none` and q
    otherwise. q converts to the element of p as any pointer does, and
    the result is `?*T` when q may be `none` as well. A function value
@@ -770,20 +781,15 @@ static struct type *check_coalesce(struct checker *c, struct expr *e,
     struct type *left;
     struct type *got;
     /* What stands on both sides is what the whole hands on or calls. */
-    bool passed = c->fn_place == e || c->callee == e;
+    bool argument = c->fn_place == e;
+    bool called = c->callee == e;
     bool nested;
 
     if (expected != NULL && !sema_is_error(expected)) {
         hint = types_is_nullable(expected) ? expected
                                           : types_with_none(c->types, expected);
     }
-    if (passed) {
-        c->fn_place = e->as.binary.left;
-    }
-    left = sema_check_expr(c, e->as.binary.left, hint);
-    if (passed) {
-        c->fn_place = right;
-    }
+    left = check_side(c, e->as.binary.left, hint, argument, called);
     if (!sema_is_error(left) && !types_is_nullable(left)) {
         sema_error_at(c, e->pos,
                       "`??` follows a value of type `?*T` or `?T`, found `%s`",
@@ -791,7 +797,7 @@ static struct type *check_coalesce(struct checker *c, struct expr *e,
         left = sema_builtin(c, TYPE_ERROR);
     }
     if (sema_is_error(left)) {
-        sema_check_expr(c, right, NULL);
+        check_side(c, right, NULL, argument, called);
         return left;
     }
     /* Two matches of two literals give a plain match. */
@@ -801,7 +807,17 @@ static struct type *check_coalesce(struct checker *c, struct expr *e,
     /* A right side that may be `none` gives a result that may be, and
        any other gives the value. The value of a `??U` is a `?U`, which
        a right side that may be `none` reaches. */
-    got = sema_check_expr(c, right, left);
+    got = check_side(c, right, left, argument, called);
+    /* DESIGN: a function parameter or a closure on the right has two
+       words, and a stored function on the left has one. The whole is an
+       argument or a callee then, so it takes the form of two words and the
+       left side converts to it, as it would alone. */
+    if (left->kind == TYPE_FN && !left->context && got->kind == TYPE_FN &&
+        got->context) {
+        left = types_fn_form(c->types, types_fn_worker(c->types, left, false),
+                             true);
+        e->as.binary.left->to_context = true;
+    }
     nested = left->kind == TYPE_OPTIONAL && types_is_nullable(left->element);
     if (!sema_is_error(got) &&
         (nested || (!types_is_nullable(got) && got->kind != TYPE_NONE))) {

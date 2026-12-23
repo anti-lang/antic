@@ -16,6 +16,11 @@ fn triple(n: int) -> int
 	return n * 3;
 }
 
+fn quadruple(n: int) -> int
+{
+	return n * 4;
+}
+
 fn main() -> int
 {
 	let items = [1, 2, 3, 4];
@@ -27,7 +32,7 @@ fn main() -> int
 	printf("total %d\n".ptr, total as c.int);
 	printf("mapped %d\n".ptr, walk.map_sum(all, fn(n) { return n * 5; }) as c.int);
 	let b = walk.Button { click: triple };
-	let four = fn(n: int) -> int { return n * 4; };
+	let four: fn(int) -> int = quadruple;
 	b.on_click(&four);
 	let clicks = 0;
 	b.repeat(3, fn(v) {

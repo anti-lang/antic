@@ -1,0 +1,43 @@
+//! [F-10] A struct that holds a function is a type argument, and so is a
+//! pointer to a variable that holds one.
+
+import anti.c;
+import anti.collection.{List};
+
+extern fn printf(format: ?*byte, ...) -> c.int;
+
+struct Step
+{
+	run: fn(int) -> int,
+	undo: ?fn(int) -> int = none,
+}
+
+fn same<T>(v: T) -> T
+{
+	return v;
+}
+
+fn twice(n: int) -> int
+{
+	return n * 2;
+}
+
+fn half(n: int) -> int
+{
+	return n / 2;
+}
+
+fn main() -> int
+{
+	let steps = List<Step> { };
+	steps.push(Step { run: twice });
+	steps.push(same(Step { run: half, undo: twice }));
+	for s in steps {
+		let back = s.undo ?? half;
+		printf("step %lld %lld\n".ptr, s.run(8), back(8));
+	}
+	let f: fn(int) -> int = twice;
+	let p = same(&f);
+	printf("through a pointer %lld\n".ptr, (*p)(5));
+	return 0;
+}

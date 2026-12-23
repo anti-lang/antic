@@ -1,0 +1,2 @@
+closures_literal_in_a_call_at_module_level.anti:14:19: error: an anonymous function stands in the body of a function
+closures_literal_in_a_call_at_module_level.anti:16:25: error: a function literal stands as an argument

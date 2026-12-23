@@ -78,14 +78,18 @@ fn main() -> int
 	io.println(b.text());
 
 	let s = Small { };
-	let f = fn(t: lang.Format) { t.write(&s); };
-	f(f"{12}{345}{6}");
+	give(f"{12}{345}{6}", fn(t) { t.write(&s); });
 	io.println(f"{s.lost} lost");
 	refused(3) catch why { io.println(why.message); };
 	let blank = text.format("");
 	io.println(f"[{blank}] {blank.len}");
 	delete(blank);
 	return 0;
+}
+
+fn give(t: lang.Format, f: fn(lang.Format))
+{
+	f(t);
 }
 
 fn n_of(s: str) -> int

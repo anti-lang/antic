@@ -1,9 +1,13 @@
 //! The result of an anonymous function is a type of the program.
 
+fn call(f: fn(int) -> int) -> int
+{
+	return f(1);
+}
+
 fn main() -> int
 {
-	let f = fn(n: int) -> Missing {
+	return call(fn(n: int) -> Missing {
 		return n;
-	};
-	return 0;
+	});
 }

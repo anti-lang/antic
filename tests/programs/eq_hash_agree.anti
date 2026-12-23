@@ -32,12 +32,16 @@ fn step(k: int, first: ?fn(int) -> int, f: fn(int) -> int)
 	printf("closures %d\n".ptr, b(first == f));
 }
 
+fn twice(k: int) -> int
+{
+	return k * 2;
+}
+
 fn held()
 {
-	let n = 1;
-	let f = fn(k: int) -> int { return n + k; };
+	let f: fn(int) -> int = twice;
 	let g = f;
-	printf("held closures %d %d %d\n".ptr, b(f == g), same(f.hash(), g.hash()),
+	printf("held functions %d %d %d\n".ptr, b(f == g), same(f.hash(), g.hash()),
 		b((f, 1) == (g, 1)));
 	printf("tuple hash %d\n".ptr, same((f, 1).hash(), (g, 1).hash()));
 }

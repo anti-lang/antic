@@ -26,10 +26,6 @@ M-3
 M-10
 
 # Functions, function types and closures
-F-5
-F-6
-F-8
-F-10
 
 # Classes, interfaces and Object
 C-2

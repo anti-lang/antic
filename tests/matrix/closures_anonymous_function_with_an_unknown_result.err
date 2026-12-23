@@ -1,1 +1,1 @@
-closures_anonymous_function_with_an_unknown_result.anti:5:24: error: unknown type `Missing`
+closures_anonymous_function_with_an_unknown_result.anti:10:28: error: unknown type `Missing`

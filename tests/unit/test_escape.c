@@ -112,8 +112,8 @@ static void leaves(void)
             "  while x > 0 do { b.p = p; p = &x; } }", 2, 26,
             "`&x` refers to the parameter `x`, which ends at line 22");
     /* A closure stores into a local of its function. */
-    refuses("fn f() { let p: ?*int = none;\n"
-            "  let g = fn() { let x = 1; p = &x; }; g(); }", 2, 33,
+    refuses("fn run(g: fn()) { g(); } fn f() { let p: ?*int = none;\n"
+            "  run(fn() { let x = 1; p = &x; }); }", 2, 29,
             X_ENDS("22"));
     /* The memory of `alloc` ends where the check cannot see it. */
     refuses("fn f() { let x = 1; let b = alloc Box { }; b.p = &x; }", 1, 50,
@@ -209,10 +209,12 @@ static void lent_parameters(void)
            "  fn join(keep self, other: *L) { other.up = self; } }");
     /* A closure stores the parameter of its function, or its own, into a
        captured local that outlives the closure. */
-    refuses("fn f(p: *int) { let g = fn() { seen = p; }; g(); }", 1, 39,
+    refuses("fn run(g: fn()) { g(); }\n"
+            "fn f(p: *int) { run(fn() { seen = p; }); }", 2, 35,
             UNMARKED("p"));
-    refuses("fn f(x: *int) { let q = x; let g = fn(p: *int) { q = p; };\n"
-            "  g(x); }", 1, 54, UNMARKED("p"));
+    refuses("fn run(g: fn(*int), at: *int) { g(at); }\n"
+            "fn f(x: *int) { let q = x; run(fn(p) { q = p; }, x); }", 2, 44,
+            UNMARKED("p"));
     /* A pointer read from a field is not derived from the parameter. */
     passes("fn f(b: *Box) { seen = b.p; }");
     passes("fn f(p: Pair) { seen = p.a; }");

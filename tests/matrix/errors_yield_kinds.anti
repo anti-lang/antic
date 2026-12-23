@@ -472,9 +472,15 @@ fn kind_enum(ok: bool, a: Level, b: Level) -> int
 	return (got as c.int) as int;
 }
 
-// A `may fail` after a function type belongs to that type, so a function that
-// may fail names a result that cannot through its type parameter.
-fn give_function<F>(ok: bool, v: F) -> F may fail
+// A `may fail` after a function type belongs to that type, and a function type
+// is no type argument, so a function that may fail gives a function that cannot
+// in a struct.
+struct Held
+{
+	run: fn(int) -> int,
+}
+
+fn give_function(ok: bool, v: Held) -> Held may fail
 {
 	if !ok {
 		fail "no function value";
@@ -484,10 +490,10 @@ fn give_function<F>(ok: bool, v: F) -> F may fail
 
 fn kind_function(ok: bool, a: *fn(int) -> int, b: *fn(int) -> int) -> int
 {
-	let got = give_function<fn(int) -> int>(ok, *a) catch {
-		yield *b;
+	let got = give_function(ok, Held { run: *a }) catch {
+		yield Held { run: *b };
 	};
-	return (got(5) as c.int) as int;
+	return (got.run(5) as c.int) as int;
 }
 
 fn give_failing(ok: bool, v: *fn(int) -> int may fail) -> fn(int) -> int may fail may fail

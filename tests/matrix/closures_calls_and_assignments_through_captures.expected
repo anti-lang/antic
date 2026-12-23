@@ -2,6 +2,6 @@ exit 0
 a captured plain function called
 a captured parameter called
 the field of a captured struct called
-a local takes a local that holds a closure 2
-a closure at a parameter that may fail runs 3
-an element of an array takes a closure 13, a generic a function value 5
+the field of a captured struct called
+a closure at a parameter that may fail runs 1
+an element of a captured array takes a function 9 12

@@ -1,9 +1,9 @@
-//! The refusals of anonymous functions and closures. A closure never reaches a
-//! place that stores a function, and a C function pointer takes a named
-//! function alone, by [F-11]. The parameter of a function is called and passed
-//! on alone, by [F-7]. The types of an anonymous function come from its target.
-//! The place of a worker takes none, by `threads_worker_as_an_argument` of the
-//! matrix.
+//! The refusals of anonymous functions and closures. A function literal stands
+//! as an argument alone, by [F-6] and [F-8], and a C function pointer takes a
+//! named function alone, by [F-11]. The parameter of a function is called and
+//! passed on alone, by [F-7]. The types of an anonymous function come from its
+//! target. The place of a worker takes none, by `threads_worker_as_an_argument`
+//! of the matrix.
 
 import anti.lang;
 
@@ -70,27 +70,17 @@ fn closures(h: *Holder, items: []int) -> fn()
 	let count = 0;
 	h.f = fn() { count += 1; };
 	h.made = fn() { count += 1; };
-	let lost = fn() {
-		count += 1;
-	};
 	each(items, fn(n) { count += n; });
 	return fn() { count += 2; };
 }
 
-fn outlives()
+fn untyped<T>(f: fn(T))
 {
-	let n = 0;
-	let g = fn() { n += 1; };
-	{
-		let inner = 1;
-		g = fn() { n += inner; };
-	}
-	g();
 }
 
 fn inference(items: []int)
 {
-	let f = fn(x) { };
+	untyped(fn(x) { });
 	each(items, fn(a, b) { });
 	let n = twice(fn(m) {
 		if m > 0 {

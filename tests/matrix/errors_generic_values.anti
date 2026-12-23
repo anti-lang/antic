@@ -1,8 +1,8 @@
-//! A generic function that may fail, with each kind of aggregate, pointer and
-//! function as its type argument. `settle` yields its second value where `give`
-//! fails. `chosen` counts the failure of `maybe` as `none` and takes its second
-//! value with `??` where there is none. Each line prints both outcomes of
-//! `settle` and the three of `chosen`.
+//! A generic function that may fail, with each kind of aggregate and pointer as
+//! its type argument, and a struct that holds a function. `settle` yields its
+//! second value where `give` fails. `chosen` counts the failure of `maybe` as
+//! `none` and takes its second value with `??` where there is none. Each line
+//! prints both outcomes of `settle` and the three of `chosen`.
 
 import anti.c;
 import anti.lang;
@@ -125,6 +125,16 @@ fn chosen<T>(k: int, a: T, b: T) -> T
 	return o ?? b;
 }
 
+struct Held
+{
+	run: fn(int) -> int,
+}
+
+struct Risky
+{
+	run: fn(int) -> int may fail,
+}
+
 fn main() -> int
 {
 	let one = 1;
@@ -210,25 +220,25 @@ fn main() -> int
 		r43 as c.int,
 		r44 as c.int,
 		r45 as c.int);
-	let r51 = settle<fn(int) -> int>(true, twice, thrice);
-	let r52 = settle<fn(int) -> int>(false, twice, thrice);
-	let r53 = chosen<fn(int) -> int>(0, twice, thrice);
-	let r54 = chosen<fn(int) -> int>(1, twice, thrice);
-	let r55 = chosen<fn(int) -> int>(2, twice, thrice);
-	printf("function value: %d %d, %d %d %d\n".ptr, r51(5) as c.int,
-		r52(5) as c.int,
-		r53(5) as c.int,
-		r54(5) as c.int,
-		r55(5) as c.int);
-	let r56 = settle<fn(int) -> int may fail>(true, failing, passing);
-	let r57 = settle<fn(int) -> int may fail>(false, failing, passing);
-	let r58 = chosen<fn(int) -> int may fail>(0, failing, passing);
-	let r59 = chosen<fn(int) -> int may fail>(1, failing, passing);
-	let r60 = chosen<fn(int) -> int may fail>(2, failing, passing);
-	printf("may-fail function value: %d %d, %d %d %d\n".ptr, result_of(r56) as c.int,
-		result_of(r57) as c.int,
-		result_of(r58) as c.int,
-		result_of(r59) as c.int,
-		result_of(r60) as c.int);
+	let r51 = settle<Held>(true, Held { run: twice }, Held { run: thrice });
+	let r52 = settle<Held>(false, Held { run: twice }, Held { run: thrice });
+	let r53 = chosen<Held>(0, Held { run: twice }, Held { run: thrice });
+	let r54 = chosen<Held>(1, Held { run: twice }, Held { run: thrice });
+	let r55 = chosen<Held>(2, Held { run: twice }, Held { run: thrice });
+	printf("function value: %d %d, %d %d %d\n".ptr, r51.run(5) as c.int,
+		r52.run(5) as c.int,
+		r53.run(5) as c.int,
+		r54.run(5) as c.int,
+		r55.run(5) as c.int);
+	let r56 = settle<Risky>(true, Risky { run: failing }, Risky { run: passing });
+	let r57 = settle<Risky>(false, Risky { run: failing }, Risky { run: passing });
+	let r58 = chosen<Risky>(0, Risky { run: failing }, Risky { run: passing });
+	let r59 = chosen<Risky>(1, Risky { run: failing }, Risky { run: passing });
+	let r60 = chosen<Risky>(2, Risky { run: failing }, Risky { run: passing });
+	printf("may-fail function value: %d %d, %d %d %d\n".ptr, result_of(r56.run) as c.int,
+		result_of(r57.run) as c.int,
+		result_of(r58.run) as c.int,
+		result_of(r59.run) as c.int,
+		result_of(r60.run) as c.int);
 	return 0;
 }

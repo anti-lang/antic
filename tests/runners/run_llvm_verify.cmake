@@ -28,7 +28,7 @@ cmake_minimum_required(VERSION 3.21)
 include("${CMAKE_CURRENT_LIST_DIR}/../program_output.cmake")
 
 set(NO_PROGRAM dump/added_calls_literal dump/format dump/generics_syntax
-    dump/kinds dump/nodes)
+    dump/kinds dump/nodes dump/sides)
 
 string(REPLACE "," ";" directories "${SOURCES}")
 string(REPLACE "|" ";" targets "${TARGETS}")

@@ -308,13 +308,6 @@ struct type *types_pointer(struct types *types, struct type *element);
 /* `?*T`, the pointer that may hold `none`. */
 struct type *types_pointer_nullable(struct types *types,
                                     struct type *element);
-/* t with every function of the form of two words that a tuple or an
-   array of it holds as its part in the plain form. A type argument is
-   a type that stands
-   where a type is kept, so the parts of a tuple that holds a closure are
-   held to the rules of `keep` as the closure is, by T369 of
-   docs/audit/tests-findings.md. */
-struct type *types_plain_parts(struct types *types, struct type *t);
 /* Either of the two, for a caller that carries the answer in a value. */
 struct type *types_pointer_of(struct types *types, struct type *element,
                               bool nullable);

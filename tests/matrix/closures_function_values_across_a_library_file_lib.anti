@@ -1,0 +1,58 @@
+//! The library module of `closures_function_values_across_a_library_file.anti`.
+//! Its functions take, store and give functions, and its exported ones take a C
+//! function pointer.
+
+/// A handler for each event, `none` where nobody asked.
+pub class Handlers
+{
+	pub pressed: ?fn(int) -> int = none,
+	pub count: int = 0,
+
+	/// Store the function that `f` points at.
+	pub fn on_press(self, f: *fn(int) -> int)
+	{
+		self.pressed = *f;
+		self.count += 1;
+	}
+
+	/// What the handler gives for `n`, or what `otherwise` gives.
+	pub fn press(self, n: int, otherwise: fn(int) -> int) -> int
+	{
+		return pass(self.pressed ?? otherwise, n);
+	}
+}
+
+pub fn pass(f: fn(int) -> int, n: int) -> int
+{
+	return f(n);
+}
+
+/// The sum of what `f` gives for each value, which stops at the first failure.
+pub fn sum<T>(all: []T, f: fn(T) -> int may fail) -> int may fail
+{
+	let total = 0;
+	for x in all {
+		let one = try f(x);
+		total += one;
+	}
+	return total;
+}
+
+pub fn negated(n: int) -> int
+{
+	return -n;
+}
+
+pub fn chosen(yes: bool) -> ?fn(int) -> int
+{
+	if yes {
+		return negated;
+	}
+	return none;
+}
+
+/// Call `f` twice, for C.
+export fn thrown_twice(f: fn(int) -> int, n: int) -> int
+{
+	return f(f(n));
+}

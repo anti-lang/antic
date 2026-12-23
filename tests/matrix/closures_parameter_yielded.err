@@ -1,1 +1,1 @@
-closures_parameter_yielded.anti:16:9: error: the function parameter `f` is called or passed on
+closures_parameter_yielded.anti:21:19: error: the function parameter `f` is called or passed on

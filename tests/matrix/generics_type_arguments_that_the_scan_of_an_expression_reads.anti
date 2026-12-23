@@ -1,9 +1,8 @@
 //! The scan of the rule of C# reads a list of types after `<` in an expression.
 //! A `>>` after a name closes no list, so `a < b >> 1` stays a comparison with
-//! a shift. A function type of no parameters whose result ends at the first `>`
-//! of a `>>` closes the outer list with the second, and a type named `lent`
-//! stands alone before `,` and `)` in a tuple and in the parameters of a
-//! function type.
+//! a shift. A type argument that ends at the first `>` of a `>>` closes the
+//! outer list with the second, and a type named `lent` stands alone before `,`
+//! and `)` in a tuple.
 
 import anti.c;
 import anti.lang;
@@ -25,9 +24,9 @@ fn size<T>() -> int
 	return size_of(T) as int;
 }
 
-fn make() -> Box<int>
+fn make() -> Box<Box<int>>
 {
-	return Box<int> { v: 7 };
+	return Box<Box<int>> { v: Box<int> { v: 7 } };
 }
 
 fn kept<F>(f: F) -> F
@@ -40,11 +39,9 @@ fn main() -> int
 	let a = 1;
 	let b = 6;
 	printf("comparison with a shift %d\n".ptr, (a < b >> 1) as c.int);
-	let g = kept<fn() -> Box<int>>(make);
-	printf("result closed by a shift %d\n".ptr, g().v as c.int);
+	let g = kept<Box<Box<int>>>(make());
+	printf("result closed by a shift %d\n".ptr, g.v.v as c.int);
 	printf("lent before a comma %d\n".ptr, size<(lent, int)>() as c.int);
 	printf("lent before a parenthesis %d\n".ptr, size<(int, lent)>() as c.int);
-	printf("lent as a parameter %d\n".ptr,
-		(size<fn(lent) -> int>() == size_of(*int) as int) as c.int);
 	return 0;
 }

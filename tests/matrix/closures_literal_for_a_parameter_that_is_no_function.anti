@@ -1,0 +1,28 @@
+//! [F-6] A function literal stands at a parameter of function type alone. An
+//! `int`, a type parameter, a pointer to a function and the `...` of C take
+//! none.
+
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
+
+fn number(n: int)
+{
+}
+
+fn any<T>(v: T)
+{
+}
+
+fn stores(f: *fn(int))
+{
+}
+
+fn main() -> int
+{
+	number(fn(n: int) { });
+	any(fn(n: int) { });
+	stores(fn(n) { });
+	printf("%p\n".ptr, fn(n: int) { });
+	return 0;
+}

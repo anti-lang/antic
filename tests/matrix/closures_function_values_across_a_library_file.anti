@@ -1,0 +1,71 @@
+//! [F-5] [F-6] [F-8] A function value is the code and a context. The functions
+//! of a library file take a named function, whose context is empty, and a
+//! literal that captures. A generic of the library takes one that may fail over
+//! its parameter. A field `?fn` is `null` in the JSON of its object, and reads
+//! back as `none`. A `worker fn` value is one word.
+// done: F-5 libfile generic dev_release header json
+
+import anti.c;
+import anti.lang;
+import anti.text;
+import matrix.closures_function_values_across_a_library_file_lib as lib;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
+
+fn twice(n: int) -> int
+{
+	return n * 2;
+}
+
+worker fn job(n: int) -> int
+{
+	return n + 1;
+}
+
+fn main() -> int
+{
+	let k = 10;
+	printf("passed %lld %lld\n".ptr, lib.pass(twice, 4), lib.pass(fn(n) { return n + k; }, 4));
+	let h = lib.Handlers { };
+	printf("no handler %lld\n".ptr, h.press(3, fn(n) { return n * k; }));
+	let f: fn(int) -> int = twice;
+	h.on_press(&f);
+	printf("stored %lld\n".ptr, h.press(3, fn(n) { return n * k; }));
+	let out = text.Builder { };
+	h.serialize(&out);
+	let json = out.take();
+	defer delete(json);
+	printf("%.*s\n".ptr, json.len as c.int, json.ptr);
+	let back = Object.deserialize(json);
+	defer delete(back);
+	if let again = back as? *lib.Handlers {
+		printf("read back %d %lld\n".ptr, (again.pressed == none) as c.int, again.count);
+	}
+	let numbers = [1, 2, 3];
+	let seen = 0;
+	let whole = lib.sum(numbers[0..3], fn(n) {
+		seen += 1;
+		return n * k;
+	}) catch e {
+		yield -1;
+	};
+	let words = ["a", "", "c"];
+	let part = lib.sum(words[0..3], fn(w) {
+		if w.len == 0 {
+			fail "an empty word";
+		}
+		seen += 1;
+		return w.len;
+	}) catch e {
+		yield -1;
+	};
+	printf("generic %lld %lld seen %lld\n".ptr, whole, part, seen);
+	let given = lib.chosen(true) ?? twice;
+	let other = lib.chosen(false) ?? twice;
+	printf("given %lld %lld\n".ptr, given(6), other(6));
+	printf("for C %lld\n".ptr, lib.thrown_twice(twice, 5));
+	let w: worker fn(int) -> int = job;
+	printf("worker %lld, one word %d\n".ptr, w(1),
+		(size_of(worker fn(int) -> int) == size_of(*int)) as c.int);
+	return 0;
+}

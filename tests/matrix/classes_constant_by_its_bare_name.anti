@@ -18,6 +18,11 @@ struct Corner
 	y: int,
 }
 
+fn call(f: fn() -> int) -> int
+{
+	return f();
+}
+
 class Limits
 {
 	pub const MAX: int = 64;
@@ -39,10 +44,7 @@ class Limits
 
 	pub fn through_a_closure(self) -> int
 	{
-		let f = fn() -> int {
-			return MAX - 1;
-		};
-		return f();
+		return call(fn() { return MAX - 1; });
 	}
 
 	pub fn parameter_wins(self, MAX: int) -> int

@@ -109,7 +109,7 @@ static bool call_of(struct checker *c, struct expr *e, struct symbol *f,
 static bool check_arg(struct checker *c, struct expr *arg,
                       struct type *param)
 {
-    return sema_require(c, arg, sema_check_expr(c, arg, param), param);
+    return sema_require(c, arg, sema_check_fn_place(c, arg, param), param);
 }
 
 /* Whether the pattern literal has the group that arg names, when arg is a

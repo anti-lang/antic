@@ -110,6 +110,11 @@ fn values()
 	line(f"enum {Values.inject as int} {Values.provides as int} {v as int}");
 }
 
+fn call(f: fn(int) -> int, n: int) -> int
+{
+	return f(n);
+}
+
 fn locals()
 {
 	let inject = 16;
@@ -118,8 +123,8 @@ fn locals()
 		sum += compatible;
 	}
 	let (first, compatible) = (17, 18);
-	let closure = fn(inject: int) -> int { return inject * 2; };
-	line(f"local {inject} {sum} {first} {compatible} {closure(19)}");
+	let doubled = call(fn(inject) { return inject * 2; }, 19);
+	line(f"local {inject} {sum} {first} {compatible} {doubled}");
 }
 
 fn fails(n: int) -> int may fail

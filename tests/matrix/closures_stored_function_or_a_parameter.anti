@@ -1,6 +1,6 @@
-//! [F-7] A stored function on the left of `??` and a function parameter on the
-//! right, as an argument and called at once. The whole is an argument or a
-//! callee, so the parameter is passed on or called.
+//! [F-6] [F-7] A stored function on the left of `??` and a function parameter
+//! or a literal on the right, where the whole is an argument, a parameter where
+//! it is called at once, and `??` in `??`.
 
 import anti.c;
 
@@ -9,6 +9,7 @@ extern fn printf(format: ?*byte, ...) -> c.int;
 struct Step
 {
 	q: ?fn(int) -> int,
+	r: ?fn(int) -> int,
 }
 
 fn twice(n: int) -> int
@@ -26,12 +27,27 @@ fn both(s: *Step, h: fn(int) -> int) -> int
 	return call(s.q ?? h, 3) * 100 + (s.q ?? h)(4);
 }
 
+fn nested(s: *Step, h: fn(int) -> int) -> int
+{
+	return call(s.q ?? s.r ?? h, 3) * 100 + (s.q ?? s.r ?? h)(4);
+}
+
+fn literal(s: *Step) -> int
+{
+	let k = 5;
+	return call(s.q ?? fn(n) { return n + k; }, 3);
+}
+
 fn main() -> int
 {
 	let k = 10;
-	let empty = Step { q: none };
-	let full = Step { q: twice };
+	let empty = Step { q: none, r: none };
+	let full = Step { q: twice, r: none };
+	let second = Step { q: none, r: twice };
 	printf("parameter %lld\n".ptr, both(&empty, fn(n) { return n + k; }));
 	printf("stored %lld\n".ptr, both(&full, fn(n) { return n + k; }));
+	printf("nested %lld %lld\n".ptr, nested(&empty, fn(n) { return n + k; }),
+		nested(&second, fn(n) { return n + k; }));
+	printf("literal %lld %lld\n".ptr, literal(&empty), literal(&full));
 	return 0;
 }

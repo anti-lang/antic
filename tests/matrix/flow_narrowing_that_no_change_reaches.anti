@@ -83,6 +83,11 @@ fn past_a_closure(first: *Node) -> int
 	return 0;
 }
 
+fn hand(at: *int, f: fn(*int))
+{
+	f(at);
+}
+
 /// Another variable of the same name is no change of this one.
 fn beside_the_same_name(first: *Node) -> int
 {
@@ -94,11 +99,10 @@ fn beside_the_same_name(first: *Node) -> int
 			p = 2;
 			sum += p;
 		});
-		let keep = fn(p: *int) {
+		hand(&sum, fn(p) {
 			let at = &p;
 			sum += **at;
-		};
-		keep(&sum);
+		});
 		for p in 0..3 {
 			let at = &p;
 			sum += *at;

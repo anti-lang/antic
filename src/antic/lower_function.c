@@ -398,8 +398,8 @@ struct ir_operand lower_pair(struct lowerer *l, const struct type *t,
    its code, as a named function is. A closure is the code and a context
    in the frame that makes it: a record of the address of every variable
    it captures. Creating one allocates nothing. The record and the pair
-   sit in slots of the frame, which outlive every local the closure may
-   be held in. */
+   sit in slots of the frame, which outlives the call that the closure is an
+   argument of. */
 struct ir_operand lower_closure(struct lowerer *l,
                                 const struct expr *e)
 {

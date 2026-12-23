@@ -882,9 +882,15 @@ fn seen_enum(k: int, a: Level, b: Level)
 		second as c.int);
 }
 
-// A `may fail` after a function type belongs to that type, so a function that
-// may fail names a result that cannot through its type parameter.
-fn opt_function<F>(k: int, v: F) -> ?F may fail
+// A `may fail` after a function type belongs to that type, and a function type
+// is no type argument, so a function that may fail gives a function that cannot
+// in a struct.
+struct Held
+{
+	run: fn(int) -> int,
+}
+
+fn opt_function(k: int, v: Held) -> ?Held may fail
 {
 	if k == 0 {
 		fail "no function value";
@@ -897,22 +903,22 @@ fn opt_function<F>(k: int, v: F) -> ?F may fail
 
 fn seen_function(k: int, a: *fn(int) -> int, b: *fn(int) -> int)
 {
-	let o = opt_function<fn(int) -> int>(k, *a) catch {
-		yield *b;
+	let o = opt_function(k, Held { run: *a }) catch {
+		yield Held { run: *b };
 	};
 	let first = -99;
 	if let v = o {
-		first = (v(5) as c.int) as int;
+		first = (v.run(5) as c.int) as int;
 	}
 	let second = -99;
-	let p = opt_function<fn(int) -> int>(k, *a) catch {
+	let p = opt_function(k, Held { run: *a }) catch {
 		yield none;
 	};
 	let w = p else {
 		printf("function value %d: %d none\n".ptr, k as c.int, first as c.int);
 		return;
 	};
-	second = (w(5) as c.int) as int;
+	second = (w.run(5) as c.int) as int;
 	printf("function value %d: %d %d\n".ptr, k as c.int, first as c.int,
 		second as c.int);
 }

@@ -1,0 +1,43 @@
+//! [F-10] A function type is no type argument, whether the list writes it, a
+//! value gives it or a field does. A function that may fail, one that may be
+//! `none` and a worker are function types as well.
+
+import anti.collection.{List, Map};
+
+struct Holder<T>
+{
+	value: T,
+}
+
+fn same<T>(v: T) -> T
+{
+	return v;
+}
+
+fn first<T>(all: []T) -> T
+{
+	return all[0];
+}
+
+fn twice(n: int) -> int
+{
+	return n * 2;
+}
+
+fn field(h: *Holder<fn(int) -> int>)
+{
+}
+
+fn main() -> int
+{
+	let a = Holder<?fn(int) -> int> { value: none };
+	let b = Holder<fn(int) may fail> { value: none };
+	let c = List < worker fn(int) > { };
+	let d = Map<str, fn(int) -> int> { };
+	let e = same<fn(int) -> int>(twice);
+	let f = same(twice);
+	let g = Holder { value: twice };
+	let all = [twice, twice];
+	let h = first(all[0..2]);
+	return 0;
+}

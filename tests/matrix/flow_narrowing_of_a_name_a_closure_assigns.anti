@@ -6,15 +6,19 @@ class Node
 	pub n: int = 7,
 }
 
+fn run(f: fn())
+{
+	f();
+}
+
 fn main() -> int
 {
 	let node = Node { };
 	let p: ?*Node = &node;
-	let clear = fn() {
+	run(fn() {
 		p = none;
-	};
+	});
 	if p != none {
-		clear();
 		return p.n;
 	}
 	return 0;

@@ -698,10 +698,6 @@ struct item {
        uses. A parameter written without a type takes it from the
        target. */
     struct item *enclosing;
-    /* Of an anonymous function that is checked: whether it is the argument
-       of a call, which alone captures a function parameter by `F-7` of
-       docs/v2-spec.md. */
-    bool is_argument;
     /* DESIGN: a variable of an enclosing function that an anonymous
        function uses. The closure reaches it by reference through its
        context, which holds one address per capture in this order. */
