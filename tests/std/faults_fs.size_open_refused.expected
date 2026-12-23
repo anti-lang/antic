@@ -1,0 +1,6 @@
+exit 0
+read: 5000
+the same: 5000
+size: failed 13 faults-fs-first.txt: Permission denied
+remove the first: failed 2 faults-fs-first.txt: No such file or directory
+list: found

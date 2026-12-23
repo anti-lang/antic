@@ -1,3 +1,5 @@
 abort
-read: 12
+read: 5000
+the same: 5000
+size: 5000
 remove the first: failed 2 faults-fs-first.txt: No such file or directory

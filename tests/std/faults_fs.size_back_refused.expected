@@ -1,5 +1,6 @@
 exit 0
-read: failed 22 faults-fs-first.txt: Invalid argument
-read: 0
+read: 5000
+the same: 5000
+size: failed 22 faults-fs-first.txt: Invalid argument
 remove the first: failed 2 faults-fs-first.txt: No such file or directory
 list: found

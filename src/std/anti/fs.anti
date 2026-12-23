@@ -237,8 +237,9 @@ pub fn rename(from: str, to: str) may fail
 ///
 /// The caller frees them with `delete(bytes)`. An empty file gives a slice of
 /// no bytes, whose `ptr` is `none`. The read goes on to the end of the file, so
-/// a pipe ends where its writer closes it. It fails when the file will not open
-/// and when the system refuses a read, as it does of a directory.
+/// a pipe ends where its writer closes it. A stream without an end takes memory
+/// until the program stops. It fails when the file will not open and when the
+/// system refuses a read, as it does of a directory.
 pub fn read_file(path: str) -> []byte may fail
 {
 	let f = try open(path);

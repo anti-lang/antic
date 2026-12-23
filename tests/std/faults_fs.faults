@@ -5,8 +5,9 @@
 # and reads the directory.
 # alloc counts the memory of the runtime after the start, the arguments,
 # the list of them and the two slices, and env the copy of the environment.
-# copy_path is the path that an open file keeps, and list_slice and list_name
-# are the slice of a listing and its first name.
+# copy_path is the path that an open file keeps, read_room and read_block are
+# the first and the second block of read_file, and list_slice and list_name are
+# the slice of a listing and its first name.
 start_arguments alloc:1:ENOMEM
 start_argument alloc:2:ENOMEM
 start_slice alloc:3:ENOMEM
@@ -23,15 +24,16 @@ size_back_refused seek:4:EINVAL
 list_unread read:1:EACCES
 rename_refused rename:1:EACCES
 remove_refused remove:1:EACCES
-copy_path alloc:6:ENOMEM
-list_slice alloc:23:ENOMEM
-list_name alloc:24:ENOMEM
-read_room alloc:11:ENOMEM
-write_path alloc:5:ENOMEM
-read_path alloc:9:ENOMEM
-list_path alloc:20:ENOMEM
-list_names alloc:21:ENOMEM
-list_block alloc:22:ENOMEM
-rename_path alloc:13:ENOMEM
-rename_second_path alloc:14:ENOMEM
-remove_path alloc:15:ENOMEM
+copy_path alloc:7:ENOMEM
+list_slice alloc:29:ENOMEM
+list_name alloc:30:ENOMEM
+read_room alloc:12:ENOMEM
+read_block alloc:13:ENOMEM
+write_path alloc:6:ENOMEM
+read_path alloc:10:ENOMEM
+list_path alloc:26:ENOMEM
+list_names alloc:27:ENOMEM
+list_block alloc:28:ENOMEM
+rename_path alloc:19:ENOMEM
+rename_second_path alloc:20:ENOMEM
+remove_path alloc:21:ENOMEM
