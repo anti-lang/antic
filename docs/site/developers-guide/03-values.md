@@ -1285,7 +1285,7 @@ fn show(s: Spot)
 
 A program that needs the text itself calls `text.format(f"...")`. The `str` it gives is new memory of the heap, which the program gives back with `delete(s)`.
 
-`anti.text` holds the functions on a `str`. They find, trim and split without a copy of the bytes, make a copy in upper or lower case, and read a number. [The standard library]({{% relref "/standard-library#antitext" %}}) lists them. A program that writes into the bytes of a text takes a copy first, `text.to_bytes(text.copy(s))`.
+`anti.text` holds the functions on a `str`. They find, trim and split without a copy of the bytes, make a copy in upper or lower case, and read a number. [The standard library]({{% relref "/standard-library#antitext" %}}) lists them. A program that writes into the bytes of a text takes a copy first, `let own_bytes = text.to_bytes(text.copy(s));`, and gives it back with `delete(own_bytes)`.
 
 ```anti
 //! name: texts
@@ -1551,7 +1551,7 @@ A `Match` has the fields `text`, `start` and `end`, the last two as byte offsets
 
 A `Match` owns nothing. It points at the searched text and at the pattern, and every `str` it gives points into the searched text. Both outlive the match: the program deletes a text or a pattern of `regex.compile` after the last use of its matches. A literal lives until the program exits, so with one only the text matters.
 
-A search never fails. PCRE2 tries every way to split a text between two nested repeats such as `(a+)+`, so a text that fails to match costs time exponential in its length. The match limit of PCRE2 ends such a search after 10 million steps, and the search gives no match, with no message. `find` then gives `none`, `find_all` and `split` stop there, and `replace` writes the rest of the text as it is. A possessive quantifier, `a++`, and an atomic group, `(?>...)`, keep PCRE2 from going back into what they matched.
+A search never fails. PCRE2 tries every way to split a text between two nested repeats such as `(a+)+`, so a text that fails to match costs time exponential in its length. The match limit of PCRE2 ends such a search after 10 million steps, and the search gives no match, with no message. `find` then gives `none`, `find_all` and `split` stop there, and `replace` writes the rest of the text as it is. A group that calls itself without moving on, as `(?R)` in place, gives no match either. A possessive quantifier, `a++`, and an atomic group, `(?>...)`, keep PCRE2 from going back into what they matched.
 
 A text may hold bytes that are no UTF-8, as a line of a file in another encoding does. A bad byte matches nothing, not even `.` or `[^a]`. The text before and after it is searched, and no match spans it. `replace` copies it as it stands. A search of a long text with bad bytes may be slow, since each search checks the text again.
 
