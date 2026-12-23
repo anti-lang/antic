@@ -98,8 +98,8 @@ not re-open a settled decision without asking Eddie.
   Mac, by answer 1 of "Answers of 2026-12-03" in `docs/v2-decisions.md`.
   Until then the limit was 9 minutes for each. Every
   time a step measured stands in `docs/notes/suite-times.md`. The last ones
-  are `host` 1081 s, `asan` 2117 s and `ubsan` 1849 s, of the batch that ends
-  with step L6. Both sanitizer suites are past their limit there. A suite past its limit gets faster tests, never fewer: see
+  are `host` 1065 s, `asan` 1888 s and `ubsan` 2629 s, of the batch that ends
+  with step L9, beside other builds. Both sanitizer suites are past their limit there. A suite past its limit gets faster tests, never fewer: see
   "Repository layout" in `docs/decisions.md`.
 - Every comment and every `.md` file follows the docs-style rules of
   `tools/docs-style/rules.md`. The checker reads `.md` files alone. Run `python3 tools/docs-style/check_docs.py <files>`
@@ -509,14 +509,15 @@ The work orders of v1 and what each session built stand in this section of
   section "State" of `CLAUDE.md` on `main` describes that tree, and
   `git show main:CLAUDE.md` prints it. Each step of v2 changes the tree it
   describes, and `docs/v2-feature-ledger.md` says where each feature goes.
-- Sprint 1 defined the core. Sprint 2 has built the steps M1, M2,
-  M3, M4, D1 to D12a, B1, B2, B3, B4a, B4b, L1 and L6, and the test areas.
-- 6526 ctest tests pass on the development Mac, and two of them, the
+- Sprint 1 defined the core. Sprint 2 has built the steps M1 to M4,
+  D1 to D13, B1 to B8, B11 to B13, B16, L1, L2, L6, L8 and L9. The first
+  part of L3 and the test areas stand as well.
+- 6419 ctest tests pass on the development Mac, and two of them, the
   `mimalloc_environment` tests, skip there, since they need a Linux host.
   `tests/known-failures.txt` holds the line of T138, which carries
-  `host=windows`, and the lines of T475, T478, T501, T640,
-  T661 and T682.
-  The ASan and the UBSan builds run 6524 each
+  `host=windows`, and the lines of T475, T478, T501, T640, T682, T822,
+  T841, T921 and T1080 to T1086.
+  The ASan and the UBSan builds run 6417 each
   with the same skips, without
   the `no_paths` test, which needs a build that no sanitizer wrote paths
   into, and without `antic_message_license_text_with_a_nul_byte`, which

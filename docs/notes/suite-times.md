@@ -1516,3 +1516,13 @@ Every test passed, and both sanitizer suites are past their limit of 1800
 s. `guide_examples` took 761 s of the last part of `asan`, so most cores
 stood idle there. The next batch runs each suite as one `ctest -j14`, in
 which a long test runs beside the others.
+The steps B5 to B8, B11, B13, B16, D12b, D13, L2, the first part of L3, L8
+and L9 and the tests that cite the rules ran the suites once for the batch,
+on the commit 47d5aae59, each as one `ctest -j14` while up to twelve other
+sessions built and tested on the same Mac. `host` ran 6401 tests in 1065 s,
+`asan` 6399 in 1888 s and `ubsan` 6399 in 2629 s. Two tests failed.
+`anti_check` expected 16 library files where the library has 18, in all three.
+`std_graphics_worker_exit_memory_checks` failed on `host` through a race of
+the test. Both are corrected on 3a07068d1, where the 1847 tests that the
+correction and the commits beside it touch pass on `host` in 328 s, and 1846
+of them on `asan` in 500 s and on `ubsan` in 693 s.
