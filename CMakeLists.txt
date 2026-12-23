@@ -215,6 +215,10 @@ endfunction()
 # libanti_rt.a, or anti_rt.lib on Windows, and licenses/ with the licence
 # of each component.
 set(ANTIC_RUNTIME_DIR "${CMAKE_BINARY_DIR}/runtime")
+# The files the build writes into lib/ of the archive, one per line, for
+# the test runtime_lib_files.
+set(ANTIC_RUNTIME_LIB_LIST "${CMAKE_BINARY_DIR}/runtime-lib-files.txt")
+include(tools/runtime-lib.cmake)
 # DESIGN: one list of runtime sources. The cross build of every target
 # reads it, so a new source reaches every target at once. license_stub.c
 # is not here, because it sits beside the library. The two of
@@ -563,8 +567,6 @@ function(antic_cross_runtime_at target triple level root)
         set(bitcode_unwind -fno-asynchronous-unwind-tables -fno-unwind-tables)
     endif()
     set(bitcode_libraries "")
-    # A tree of before v2 dropped ThinLTO holds its bitcode.
-    file(REMOVE_RECURSE "${out}/${ANTIC_RUNTIME_BITCODE_DIR}/thin")
     get_filename_component(library_name "${library}" NAME)
     foreach(mode IN LISTS ANTIC_LTO_MODES)
         set(mode_objects "")
@@ -637,6 +639,8 @@ function(antic_cross_runtime_at target triple level root)
     endforeach()
     add_custom_target(anti_rt_${target}_${level} ALL
         DEPENDS "${library}" "${stub}" ${checked} ${bitcode_libraries})
+    antic_runtime_lib_file("${library}" "${stub}" ${checked}
+        ${bitcode_libraries})
     antic_coverage_runtime_objects("${target}" "${level}"
         anti_rt_${target}_${level} ${objects})
 endfunction()
@@ -686,8 +690,6 @@ if(CMAKE_C_COMPILER_ID MATCHES "Clang")
             set(ANTIC_PROFILE_RUNTIME_${target}
                 "${ANTIC_CLANG_RESOURCE_DIR}/lib/${dir}/${profile}")
         endif()
-        # A tree of before v2 dropped the options of a profile holds a copy.
-        file(REMOVE "${ANTIC_RUNTIME_DIR}/lib/${target}/${profile}")
     endforeach()
 endif()
 
@@ -782,6 +784,8 @@ if(CMAKE_C_COMPILER_ID MATCHES "Clang")
             if(EXISTS "${ANTIC_CLANG_RESOURCE_DIR}/lib/${dir}/${file}")
                 file(COPY "${ANTIC_CLANG_RESOURCE_DIR}/lib/${dir}/${file}"
                     DESTINATION "${ANTIC_RUNTIME_DIR}/lib/${target}")
+                antic_runtime_lib_file(
+                    "${ANTIC_RUNTIME_DIR}/lib/${target}/${file}")
             endif()
         endforeach()
     endforeach()
@@ -835,6 +839,8 @@ add_subdirectory(src/native)
 # A tree that was built before a module was deleted holds its library file.
 antic_std_remove_stale("${ANTIC_RUNTIME_DIR}/std"
     ${ANTIC_STD_MODULES} ${ANTIC_STD_NATIVE_MODULES})
+# So does one that was built before a rule of the runtime was deleted.
+antic_runtime_lib_finish("${ANTIC_RUNTIME_DIR}" "${ANTIC_RUNTIME_LIB_LIST}")
 
 # The targets and the test environment of a coverage tree, after the last
 # directory that instruments a program.

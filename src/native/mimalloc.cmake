@@ -81,6 +81,7 @@ foreach(target IN LISTS ANTIC_NATIVE_TARGETS)
         set(work "${ANTIC_MIMALLOC_WORK}/${target}-${level}")
         set(object "${work}/mimalloc.o")
         set(library "${ANTIC_RUNTIME_DIR}/lib/${target}/${level}/libmimalloc.a")
+        antic_runtime_lib_file("${library}")
         set(command "${CMAKE_C_COMPILER}" --target=${triple}
             ${ANTIC_MIMALLOC_FLAGS} ${flags} "${march}" ${sections}
             ${ANTIC_MIMALLOC_WARNINGS} ${ANTIC_MIMALLOC_DEFINES}

@@ -2,6 +2,8 @@
 # and nothing else. The configure step removes the files of a deleted module
 # with the function below, which the test std_stale_files checks.
 
+include("${CMAKE_CURRENT_LIST_DIR}/runtime-lib.cmake")
+
 # Removes every file below std, std/ of the runtime archive, that is not the
 # library file of one of the modules after it, each by its path under
 # std/anti/, and every directory that belongs to none of them.
@@ -17,18 +19,7 @@ function(antic_std_remove_stale std)
         message(FATAL_ERROR "`${std}` is no std/ of a runtime archive, or no "
                             "module is given")
     endif()
-    file(GLOB_RECURSE files LIST_DIRECTORIES true RELATIVE "${std}" "${std}/*")
-    set(kept "")
-    foreach(module IN LISTS ARGN)
-        set(path "anti/${module}.antl")
-        while(path)
-            list(APPEND kept "${path}")
-            get_filename_component(path "${path}" DIRECTORY)
-        endwhile()
-    endforeach()
-    foreach(file IN LISTS files)
-        if(NOT file IN_LIST kept)
-            file(REMOVE_RECURSE "${std}/${file}")
-        endif()
-    endforeach()
+    set(made ${ARGN})
+    list(TRANSFORM made REPLACE "^(.+)$" "anti/\\1.antl")
+    antic_remove_unmade("${std}" ${made})
 endfunction()

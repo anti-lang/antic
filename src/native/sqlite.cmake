@@ -47,6 +47,7 @@ foreach(target IN LISTS ANTIC_NATIVE_TARGETS)
     antic_static_library(name sqlite3 "${target}")
     set(work "${ANTIC_SQLITE_WORK}/${target}")
     set(library "${ANTIC_RUNTIME_DIR}/lib/${target}/${name}")
+    antic_runtime_lib_file("${library}")
     set(compile "${CMAKE_C_COMPILER}" --target=${triple} -std=c99 -O2
         ${flags}
         "-ffile-prefix-map=${ANTIC_SQLITE_SOURCE}=."

@@ -16,6 +16,7 @@ foreach(target IN LISTS ANTIC_NATIVE_TARGETS)
     antic_static_library(name pcre2-8 "${target}")
     set(work "${ANTIC_PCRE2_WORK}/${target}")
     set(library "${ANTIC_RUNTIME_DIR}/lib/${target}/${name}")
+    antic_runtime_lib_file("${library}")
     set(compile "${CMAKE_C_COMPILER}" --target=${triple} -std=c11 -O2
         ${flags}
         "-ffile-prefix-map=${ANTIC_PCRE2_SOURCE}=."
@@ -67,6 +68,7 @@ foreach(target IN LISTS ANTIC_NATIVE_TARGETS)
     # header.
     antic_static_library(glue_name anti_rt_regex "${target}")
     set(glue "${ANTIC_RUNTIME_DIR}/lib/${target}/${glue_name}")
+    antic_runtime_lib_file("${glue}")
     set(glue_objects "")
     antic_runtime_sections(sections "${target}")
     # The glue of a coverage tree is measured as anti_rt is, and the

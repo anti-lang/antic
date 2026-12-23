@@ -800,6 +800,7 @@ Each runner runs as `cmake -P`, and its header names the values it takes.
 | `tests/runners/run_runtime_frames.cmake` | Requires the frame record in `main` of every Linux and macOS runtime. |
 | `tests/runners/run_runtime_from_data_dir.cmake` | Checks that antic finds the archive of the data directory. |
 | `tests/runners/run_runtime_hosts.cmake` | Refuses outline atomics in the linux-arm64 runtime. |
+| `tests/runners/run_runtime_lib_files.cmake` | Checks that a file no rule builds any more leaves `lib/` of the runtime archive, and compares the archive of the tree with the files the build makes. |
 | `tests/runners/run_script_policies.cmake` | Requires `cmake_minimum_required` in the scripts two list files name. |
 | `tests/runners/run_script_policies_self.cmake` | Tests `run_script_policies.cmake` on scripts with and without `cmake_minimum_required`. |
 | `tests/runners/run_shared_inputs.cmake` | Builds shared libraries with `--framework`, `anti.raylib` and `--memory-checks` and reads what each links. |
@@ -888,6 +889,7 @@ the data the scripts read.
 | `tools/pinned-tools.cmake` | Holds the list of the LLVM tools and the checks that refuse a tool of the host. |
 | `tools/pins.cmake` | Reads the pins of `tools/` and builds the URL of a pinned source. |
 | `tools/release.sh` | Makes a release in ten steps, from the preflight to the report. |
+| `tools/runtime-lib.cmake` | Notes the files the build writes into `lib/` of the runtime archive and removes the others. |
 | `tools/sources.cmake` | Lists the C sources of antic and `anti` for the build and the packer. |
 | `tools/std-modules.cmake` | Removes the files of a deleted module of the standard library from the runtime archive. |
 | `tools/target-compile.cmake` | The compile of C for every target: the triple clang compiles it for and the headers of its sysroot. |

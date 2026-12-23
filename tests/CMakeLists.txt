@@ -7688,6 +7688,14 @@ add_test(NAME sysroot_links
     COMMAND "${CMAKE_COMMAND}" "-DROOT=${CMAKE_SOURCE_DIR}"
             "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/sysroot_links"
             -P "${ANTIC_RUNNERS}/run_sysroot_links.cmake")
+# The configure step takes a file that no rule builds any more out of lib/
+# of the runtime archive, which a package copies whole.
+add_test(NAME runtime_lib_files
+    COMMAND "${CMAKE_COMMAND}" "-DROOT=${CMAKE_SOURCE_DIR}"
+            "-DRUNTIME=${ANTIC_RUNTIME_DIR}"
+            "-DFILES=${ANTIC_RUNTIME_LIB_LIST}"
+            "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/runtime-lib-files"
+            -P "${ANTIC_RUNNERS}/run_runtime_lib_files.cmake")
 # The package of this host, packed from the antic of this build. It needs
 # the sysroots of every target, which every package carries.
 # package_pack packs and unpacks it in package/, the tests package_* read

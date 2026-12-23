@@ -33,6 +33,7 @@ foreach(target IN LISTS ANTIC_MEDIA_TARGETS)
     antic_static_library(name miniaudio "${target}")
     set(work "${ANTIC_MINIAUDIO_WORK}/${target}")
     set(library "${ANTIC_RUNTIME_DIR}/lib/${target}/${name}")
+    antic_runtime_lib_file("${library}")
     set(compile "${CMAKE_C_COMPILER}" --target=${triple} -std=c99 -O2
         ${flags}
         "-ffile-prefix-map=${ANTIC_MINIAUDIO_SOURCE}=."
