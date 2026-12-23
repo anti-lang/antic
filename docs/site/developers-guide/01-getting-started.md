@@ -158,7 +158,7 @@ cd hello
 anti run
 ```
 
-`anti new` writes the manifest `anti.toml` and the source `src/com/example/hello.anti`, which is the program above with a doc comment of the module on top. The manifest names the package and its version.
+`anti new` writes the manifest `anti.toml` and the source `src/com/example/hello.anti`. The source has a doc comment of the module on top, a function that gives the text, and a `tests` block that `anti test` runs. The manifest names the package and its version.
 
 ```toml
 [package]

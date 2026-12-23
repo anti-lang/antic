@@ -311,7 +311,9 @@ if(status EQUAL 0 OR NOT text MATCHES "no processor level")
     message(FATAL_ERROR "--cpu nonesuch was taken: ${text}")
 endif()
 
-# `anti new` writes a project of the default layout that builds and runs.
+# [TOOL-1] `anti new` writes anti.toml and src/ with one module, whose
+# `tests` block passes, and nothing else. The project builds and runs, and
+# `anti check` and `anti fmt` take it without a directory test/.
 file(MAKE_DIRECTORY "${WORK}/new")
 execute_process(
     COMMAND "${ANTI}" new com.example.demo
@@ -326,6 +328,24 @@ foreach(file anti.toml src/com/example/demo.anti)
         message(FATAL_ERROR "anti new wrote no ${file}")
     endif()
 endforeach()
+file(GLOB entries RELATIVE "${WORK}/new/demo" "${WORK}/new/demo/*")
+if(NOT entries STREQUAL "anti.toml;src")
+    message(FATAL_ERROR "anti new wrote ${entries}")
+endif()
+foreach(command "fmt --check" "check" "test")
+    separate_arguments(arguments UNIX_COMMAND "${command}")
+    if(NOT command MATCHES "fmt")
+        list(APPEND arguments --runtime "${RUNTIME}")
+    endif()
+    anti_run(status out err "${WORK}/new/demo" ${arguments})
+    if(NOT status EQUAL 0)
+        message(FATAL_ERROR "anti ${command} of the project of anti new "
+                            "ended with ${status}\n${out}${err}")
+    endif()
+endforeach()
+if(NOT out MATCHES "ok com\\.example\\.demo\\.greets\n")
+    message(FATAL_ERROR "the project of anti new has no test\n${out}${err}")
+endif()
 anti_run(status out err "${WORK}/new/demo" run --runtime "${RUNTIME}")
 if(NOT status EQUAL 0 OR NOT out MATCHES "hello")
     message(FATAL_ERROR "the project of anti new wrote ${out}${err}")

@@ -89,7 +89,7 @@ A project is the directory that holds `anti.toml`. Four directories below it hav
 
 The mode `<mode>` is `dev` or `release`. A target directory has one of six names: `linux-x86_64`, `linux-arm64`, `macos-x86_64`, `macos-arm64`, `windows-x86_64` and `windows-arm64`. The runtime archive uses the same names under `lib/`. The directory `build/` is disposable, and `dist/` holds what a user runs or links against. The table `[layout]` in `anti.toml` overrides any of the four names.
 
-The command `anti new com.example.hello` writes `anti.toml` and `src/com/example/hello.anti` with a `main` that prints `hello`, in the directory `hello`.
+The command `anti new com.example.hello` writes `anti.toml` and `src/com/example/hello.anti` with a `main` that prints `hello` and a `tests` block, in the directory `hello`.
 
 ## Manifest
 

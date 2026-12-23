@@ -67,8 +67,8 @@ static int usage(FILE *out)
           "       anti license --from-archive <library>\n",
           out);
     fputs("\n"
-          "new writes a project of the default layout: anti.toml, src/ with\n"
-          "one module whose path is the package name, and test/. The name is\n"
+          "new writes a project of the default layout: anti.toml, and src/\n"
+          "with one module whose path is the package name. The name is\n"
           "a module path of at least two segments, and the directory takes\n"
           "its last segment.\n"
           "\n"

@@ -24,7 +24,7 @@ void test_project(void)
                                     "name = \"com.example.starter\"\n"
                                     "version = \"0.1.0\"\n");
     CHECK(files_exists("starter/src/com/example/starter" SOURCE_SUFFIX));
-    CHECK(files_exists("starter/test"));
+    CHECK(!files_exists("starter/test"));
     text_free(&manifest);
 
     /* A directory that is there, one segment and a name with a capital

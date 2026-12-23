@@ -12,14 +12,18 @@
 #include "text.h"
 #include "units.h"
 
-/* The starter module of `anti new`, which prints and returns. */
+/* The starter module of `anti new`: a `main` that prints and returns, and
+   a `tests` block, by `TOOL-1` of docs/v2-spec.md. */
 static void starter_module(const char *name, struct text *out)
 {
     text_appendf(out, "//! The program of the package `%s`.\n\n", name);
     text_append(out, "import anti.io;\n\n");
+    text_append(out, "fn greeting() -> str\n{\n\treturn \"hello\";\n}\n\n");
     text_append(out, "fn main() -> int\n{\n");
-    text_append(out, "\tio.println(\"hello\");\n");
-    text_append(out, "\treturn 0;\n}\n");
+    text_append(out, "\tio.println(greeting());\n");
+    text_append(out, "\treturn 0;\n}\n\n");
+    text_append(out, "tests\n{\n\tfn greets()\n\t{\n");
+    text_append(out, "\t\tassert(greeting().len == 5);\n\t}\n}\n");
 }
 
 bool project_sources(const char *src, const char *test,
@@ -94,8 +98,8 @@ int project_new(const char *name)
     text_appendf(&manifest, "[package]\nname = \"%s\"\nversion = \"0.1.0\"\n",
                  name);
     starter_module(name, &source);
-    /* The default layout: the manifest, `src/` with the one module whose
-       path is the package name, and `test/`. */
+    /* The manifest and `src/` with the one module whose path is the
+       package name. */
     text_appendf(&path, "%s/src", text_cstr(&directory));
     text_appendf(&file, "%s/%s", text_cstr(&directory), MANIFEST_FILE);
     if (!files_make_dirs_or_say(text_cstr(&directory)) ||
@@ -105,11 +109,6 @@ int project_new(const char *name)
     file.length = 0;
     if (!unit_file(text_cstr(&path), name, SOURCE_SUFFIX, &file) ||
         !files_replace_or_say(text_cstr(&file), &source)) {
-        goto done;
-    }
-    path.length = 0;
-    text_appendf(&path, "%s/test", text_cstr(&directory));
-    if (!files_make_dirs_or_say(text_cstr(&path))) {
         goto done;
     }
     printf("anti: %s holds the project %s\n", text_cstr(&directory), name);
