@@ -3,7 +3,9 @@
 //! the worker, and the main thread may still draw, so nothing of theirs is
 //! freed. Two handles of the program close around them: the newest first, which
 //! starts the count of the blocks freed while the main thread waits, and the
-//! oldest last, which prints it.
+//! oldest last, which prints it. The hook counts the frees of every thread, so
+//! the test runs with `--anti.threads=1`: another thread of the pool could free
+//! the record of its own start at that moment.
 import anti.c;
 import anti.graphics;
 import anti.io;

@@ -2112,7 +2112,7 @@ if(NOT ANTIC_HOST_TARGET STREQUAL "windows-arm64")
     # anti.graphics under --memory-checks. graphics_allocations runs here
     # alone: the runtime of AddressSanitizer calls a hook of the program at
     # every allocation, and the hook counts those of a thousand frames.
-    foreach(name IN LISTS antic_graphics_programs ITEMS allocations worker_exit)
+    foreach(name IN LISTS antic_graphics_programs ITEMS allocations)
         add_test(NAME std_graphics_${name}_memory_checks
             COMMAND "${CMAKE_COMMAND}"
                 ${ANTIC_AND_RUNTIME}
@@ -2124,13 +2124,29 @@ if(NOT ANTIC_HOST_TARGET STREQUAL "windows-arm64")
         set_tests_properties(std_graphics_${name}_memory_checks PROPERTIES
             TIMEOUT 120)
     endforeach()
+    # A worker that ends the program, whose hook counts every free of the
+    # exit. A thread of the pool frees the record of its start as it begins.
+    # With one thread that is before its job, and a second thread could still
+    # begin while the hook counts.
+    antic_program_test(std_graphics_worker_exit_memory_checks
+        "${CMAKE_CURRENT_SOURCE_DIR}/std/graphics_worker_exit.anti"
+        OPTIONS "--memory-checks"
+        ARGUMENTS "--anti.threads=1"
+        WORK "${CMAKE_CURRENT_BINARY_DIR}/std-graphics-memory-checks")
+    set_tests_properties(std_graphics_worker_exit_memory_checks PROPERTIES
+        TIMEOUT 120)
     # anti.audio under --memory-checks, on the null device of miniaudio.
+    # worker_exit takes one thread, as that of anti.graphics above.
     if(ANTIC_HOST_OS STREQUAL "macos")
         foreach(name blocks worker_exit)
+            set(threads "")
+            if(name STREQUAL "worker_exit")
+                set(threads "--anti.threads=1")
+            endif()
             antic_program_test(std_audio_${name}_memory_checks
                 "${CMAKE_CURRENT_SOURCE_DIR}/std/audio_${name}.anti"
                 OPTIONS "--memory-checks"
-                ARGUMENTS "${antic_sound_files}"
+                ARGUMENTS ${threads} "${antic_sound_files}"
                 WORK "${CMAKE_CURRENT_BINARY_DIR}/std-audio-memory-checks")
             set_tests_properties(std_audio_${name}_memory_checks PROPERTIES
                 TIMEOUT 120)

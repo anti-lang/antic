@@ -4,7 +4,8 @@
 //! still use them, so nothing of theirs is freed. Two handles of the program
 //! close around them: the newest first, which starts the count of the blocks
 //! freed, and the oldest last, which prints it. The argument is the directory
-//! of the sound files of raylib.
+//! of the sound files of raylib. It runs with `--anti.threads=1`, as
+//! `graphics_worker_exit.anti` does and for its reason.
 import anti.audio;
 import anti.c;
 import anti.io;
