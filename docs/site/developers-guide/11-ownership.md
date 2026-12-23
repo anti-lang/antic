@@ -1497,7 +1497,15 @@ fn name_of(n: int) -> str
 }
 ```
 
-The message goes on with the two ways out: "give the field another value after the read, or `text.copy` gives a text of its own". With another value in the field, the teardown finds nothing to delete, and the caller owns what the function read.
+The message goes on with the two ways out: "give the field another value after the read, or `text.copy` gives a text of its own". After the `=` the caller owns what the function read, and the teardown deletes the new value of the field. The type of the field says which value fits.
+
+| Field | The value to leave in it |
+|---|---|
+| `str` | `""`, which takes no `free` |
+| `?*T`, a `?*` pointer to an interface | `none`, which takes no `delete` |
+| `[]T` | an empty slice, `alloc [0]T` |
+| `*T` | a new object. A field that is emptied often is declared `?*T` |
+
 
 The error of a `catch` is such an object, since the handler deletes it at its end. A program that keeps `e.message` past the handler meets the same refusal.
 
@@ -1579,6 +1587,7 @@ hero 1, squire, no file 7, 0
 The `=` stands after the read and counts to the end of its own block. One in each branch of an `if` does not count after the `if`. A store passes too where the `=` follows it in the same block, as `all.push(h.next); h.next = none;` does. A field of an object from `alloc` or of a parameter gives no such reference, since the function does not end that object by itself.
 
 **An object whose parts others keep** comes from `alloc`. A game owns its hero, and the list of actors, the camera and the enemies point at the hero as well. In a local `let g = Game { };` the hero is a reference to `g`. It may be passed alone, as in `show(g.hero)`, and walked, as in `for p in [g.hero, g.foe]`. The check refuses `g.actors.push(g.hero);`, since `push` keeps it, and `c.update();` of a camera that holds it.
+
 ```anti refused
 //! error: `c` holds the local reference `g.hero`, make `g` with `alloc` to share it [escaping-local]
 class Player
@@ -1677,6 +1686,8 @@ orc 7
 ```
 
 `hero` and `foe` are the `own` fields, so each player has one owner. `actors` and `camera` hold plain pointers, which the teardown leaves alone. This is the normal form for the state of a program: one `alloc` in `main`, one `defer`, and functions that take the pointer.
+
+What `g` owns still ends with `g`. After `defer delete(g);` a `return g.hero;` compiles, and the caller gets an object that is deleted. The compiler does not say so.
 
 **Loops over a collection.** `m.get(k)` of a map and `l[i]` of a list are calls. A pointer, a slice or a text that one gives does not leave the block of a local collection. A loop gives the elements themselves, so it is the way to hand on what a local collection holds.
 
@@ -1838,6 +1849,7 @@ The check sees one function, and what a type does not show it does not see. Each
 - An `own` field behind another one, `return h.hero.name;` of a local `h` that owns `hero`. The teardown of `h` deletes the hero and its name.
 - A value that is given to an `own` field of a local and used on, `h.name = t; return t;`. A function that stores the value, `h.set(t);`, and a swap give it as the `=` does.
 - An element of an `own` slice or collection of a local, `return h.parts[0];` or `for x in h.items { return x; }`. The teardown of `h` deletes the elements.
+- A part of an object that the function itself deletes, `let g = made(); defer delete(g); return g.hero;`. The check knows the end of a local and not that of an object of `alloc`.
 - A cast that hides what a pointer leads to, such as `p as *u32` of a `p: *int` in a struct that a function returns.
 - A store through the address of an `own` field, `let at = &b.one; *at = &n;`. The teardown of `b` then deletes a local, which is a bad free.
 - A parameter without `keep` inside a struct, `use(Pair { a: p, b: p })` or `store(&h)` of a local `h` that holds it, whose part the function stores.
