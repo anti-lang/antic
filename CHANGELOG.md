@@ -140,6 +140,8 @@ What is new:
 - `anti.thread` holds `parallel`, `start`, `Atomic`, `Locked` and `Channel`,
   and the compiler refuses to send a worker what two threads may not share.
 - `anti.math` gives the same bits on every target.
+- `fs.make_dir` and `fs.remove_dir` of `anti.fs`. `fs.remove` takes a file
+  alone, where it removed an empty directory on macOS and Linux.
 - A variable at module level, with `let`.
 - A struct has functions, constants and defaults for its fields, and
   implements interfaces.

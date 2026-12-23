@@ -1258,3 +1258,7 @@ each, until Eddie reviews them.
   the code 17, whose text is "File exists". Reason: the number of `ENOTEMPTY` is 66 on
   macOS, 39 on Linux and 41 on Windows, and `B-9` asks for one. POSIX lets `rmdir`
   give `EEXIST` in its place, which is 17 on all three.
+- `[provisional]` `LIB-8`: `remove` of a directory fails with the code 21, the number
+  of `EISDIR`, and asks for the kind of the entry before the call. Reason: 21 is the
+  number that `read_file` of a directory gives, and it is one on every target, where
+  `unlink` gives 1 on macOS and 21 on Linux and Windows gives 13.

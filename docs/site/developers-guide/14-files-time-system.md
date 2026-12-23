@@ -77,7 +77,7 @@ Java reads a whole file with `Files.readString` and closes a stream with try-wit
 | `fs.write_file(path, data)` | writes the whole file. It makes the file, or empties the one that is there |
 | `fs.open(path, mode)` | opens a file to read or write it in parts, and gives an `fs.File` |
 | `fs.list(dir)` | gives the names in a directory. The slice and each name are on the heap |
-| `fs.remove(path)` | removes a file. Use it for files alone: an empty directory goes too on macOS and Linux, and Windows refuses it |
+| `fs.remove(path)` | removes a file. For a directory it fails with the code 21 |
 | `fs.rename(from, to)` | moves a file, or gives it another name |
 | `fs.make_dir(path)` | makes one directory. The directory above it must be there |
 | `fs.remove_dir(path)` | removes a directory that holds nothing |

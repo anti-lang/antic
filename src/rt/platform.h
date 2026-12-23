@@ -310,7 +310,14 @@ int anti_rt_file_seek(FILE *file, int64_t offset, int whence);
    open a directory as a stream, and Windows opens none. */
 int anti_rt_file_is_directory(FILE *file);
 
-/* Remove the file at path. Returns 0, or -1 with errno set. */
+/* Remove the file at path. Returns 0, or -1 with errno set.
+
+   DESIGN: a directory is refused before the call, with EISDIR on every
+   system, by B-9 of docs/v2-spec.md. remove of C takes an empty one on
+   macOS and Linux and gives EACCES on Windows. unlink gives EPERM on
+   macOS and EISDIR on Linux, and root may unlink a directory on some
+   file systems. A link to a directory is no directory on macOS and
+   Linux, and the link goes. */
 int anti_rt_file_remove(const char *path);
 
 /* Give the file at from the path to. Returns 0, or -1 with errno set. */

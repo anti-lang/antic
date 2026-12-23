@@ -1683,7 +1683,8 @@ memory.
   reports it. `f.close()` cannot fail, so a writer calls `try f.flush()`
   before it.
 - `read_file(path) -> []byte`, `write_file(path, data: []byte)`, `list(dir)
-  -> []str` of heap names, `remove(path)` and `rename(from, to)`.
+  -> []str` of heap names, `remove(path)` and `rename(from, to)`. `remove`
+  takes a file alone, and a directory fails with the code 21.
 - `make_dir(path)` makes one directory and not its parents, with the rights
   the system gives by default. It fails with the code 17 where something of
   that name is there. `remove_dir(path)` removes an empty directory alone.

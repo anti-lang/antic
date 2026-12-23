@@ -422,6 +422,9 @@ static void directories(void)
     CHECK(anti_rt_directory_remove(MADE_DIR "/file") == -1);
     CHECK(errno == ENOTDIR);
     CHECK(anti_rt_file_remove(MADE_DIR "/file") == 0);
+    errno = 0;
+    CHECK(anti_rt_file_remove(MADE_DIR) == -1);
+    CHECK(errno == EISDIR);
     CHECK(anti_rt_directory_remove(MADE_DIR) == 0);
     errno = 0;
     CHECK(anti_rt_directory_remove(MADE_DIR) == -1);

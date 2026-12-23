@@ -1,0 +1,29 @@
+//! `remove` takes a file alone. A directory stays where it is, and the refusal
+//! has the number 21 on every target, whether the directory is empty or not.
+//! [LIB-8] [B-9]
+import anti.fs;
+import anti.io;
+
+const DIR: str = "fs-test-kept.dir";
+const FILE: str = "fs-test-kept.dir/file.txt";
+
+/// Print what `remove` gives for `path`.
+fn remove(path: str)
+{
+	fs.remove(path) catch e {
+		io.println(f"{e.code} {e.message}");
+		return;
+	};
+	io.println(f"removed {path}");
+}
+
+fn main() -> int
+{
+	fs.make_dir(DIR) catch fatal;
+	remove(DIR);
+	fs.write_file(FILE, b"held") catch fatal;
+	remove(DIR);
+	remove(FILE);
+	fs.remove_dir(DIR) catch fatal;
+	return 0;
+}

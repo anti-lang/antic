@@ -314,7 +314,14 @@ int anti_rt_file_is_directory(FILE *file)
 
 int anti_rt_file_remove(const char *path)
 {
-    return ANTI_FAULT(REMOVE, -1, remove(path)) == 0 ? 0 : -1;
+    struct stat info;
+
+    if (ANTI_FAULT(STAT, -1, lstat(path, &info)) == 0 &&
+        S_ISDIR(info.st_mode)) {
+        errno = EISDIR;
+        return -1;
+    }
+    return ANTI_FAULT(REMOVE, -1, unlink(path)) == 0 ? 0 : -1;
 }
 
 int anti_rt_file_rename(const char *from, const char *to)

@@ -214,7 +214,10 @@ pub fn list(dir: str) -> []str may fail
 	return names;
 }
 
-/// Remove the file at `path`, which fails when the system refuses it.
+/// Remove the file at `path`.
+///
+/// It fails when the system refuses it, and with the code 21 when `path` names
+/// a directory, which `remove_dir` removes.
 pub fn remove(path: str) may fail
 {
 	if anti_rt_fs_remove(path.ptr, path.len) != 0 {

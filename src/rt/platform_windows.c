@@ -335,15 +335,30 @@ int anti_rt_file_is_directory(FILE *file)
                : 0;
 }
 
+/* The attributes of the entry at name, or INVALID_FILE_ATTRIBUTES when
+   there is none. errno stays as it was. */
+static DWORD attributes_of(const wchar_t *name)
+{
+    return name[0] == L'\0' ? INVALID_FILE_ATTRIBUTES
+                            : GetFileAttributesW(name);
+}
+
 int anti_rt_file_remove(const char *path)
 {
     wchar_t *name = wide_of(path, 0);
-    int status;
+    DWORD attributes;
+    int status = -1;
 
     if (name == NULL) {
         return -1;
     }
-    status = ANTI_FAULT(REMOVE, -1, _wremove(name));
+    attributes = attributes_of(name);
+    if (attributes != INVALID_FILE_ATTRIBUTES &&
+        (attributes & FILE_ATTRIBUTE_DIRECTORY)) {
+        errno = EISDIR;
+    } else {
+        status = ANTI_FAULT(REMOVE, -1, _wremove(name));
+    }
     release(name);
     return status == 0 ? 0 : -1;
 }
@@ -360,14 +375,6 @@ int anti_rt_file_rename(const char *from, const char *to)
     release(old_name);
     release(new_name);
     return status == 0 ? 0 : -1;
-}
-
-/* The attributes of the entry at name, or INVALID_FILE_ATTRIBUTES when
-   there is none. errno stays as it was. */
-static DWORD attributes_of(const wchar_t *name)
-{
-    return name[0] == L'\0' ? INVALID_FILE_ATTRIBUTES
-                            : GetFileAttributesW(name);
 }
 
 int anti_rt_directory_make(const char *path)

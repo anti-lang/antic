@@ -1,0 +1,4 @@
+exit 0
+21 fs-test-kept.dir: Is a directory
+21 fs-test-kept.dir: Is a directory
+removed fs-test-kept.dir/file.txt
