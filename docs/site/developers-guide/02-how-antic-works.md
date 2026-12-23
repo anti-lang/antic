@@ -23,11 +23,11 @@ The function `compile` of `src/antic/driver.c` runs the front end, `back_end` an
 | Library loading | the `import` lines | the interface and the IR of each imported module | `driver_find_libraries` and `driver_load_libraries` in `src/antic/driver_search.c` |
 | Checker | the tree and the interfaces | the checked tree, with a type on every expression | `sema_check` in `src/antic/sema.c` and the `sema_*.c` files |
 | Lowering | the checked tree | the IR of antic | `lower_module` in `src/antic/lower.c` and the `lower_*.c` files |
-| Whole-program pass | the IR of every module | direct calls, the class registry and the tables the runtime reads | `whole_program` in `src/antic/whole.c`, with `src/antic/whole_tables.c` |
+| Whole-program pass | the IR of every module | direct calls and the tables the runtime reads | `whole_program` in `src/antic/whole.c`, with `src/antic/whole_tables.c` |
 | Dropped failures | the IR | the IR without the checks and the assertions the mode leaves out | `optimize_drop_failures` in `src/antic/optimize.c` |
 | Optimizer of antic | the IR | a smaller IR, without the functions nothing reaches | `optimize_program` and `optimize_module` in `src/antic/optimize.c` |
 | Layout | the IR and the target | the IR with every size and offset as a number | `layout_init`, `layout_data` and `layout_resolve` in `src/antic/layout.c` |
-| LLVM text | the IR | one LLVM module as text | `llvm_emit_module` in `src/antic/llvm_emit.c`, with `llvm_emit_function.c`, `llvm_emit_call.c` and `llvm_emit_facts.c` beside it, `src/antic/abi.c` and `src/antic/llvm_target.c` |
+| LLVM text | the IR | one LLVM module as text | `llvm_emit_module` in `src/antic/llvm_emit.c`, with `llvm_emit_function.c`, `llvm_emit_call.c`, `llvm_emit_facts.c` and `llvm_emit_nan.c` beside it, `src/antic/abi.c` and `src/antic/llvm_target.c` |
 | `opt` | the LLVM text | bitcode after `default<O3>`, in release mode alone | `run_opt` and `run_lto` in `src/antic/llvm_run.c` |
 | `llc` | the text or the bitcode | the object, or the assembly under `-S` | `llvm_run` in `src/antic/llvm_run.c` |
 | Link | the object and the runtime archive | the executable | `driver_link_program` in `src/antic/driver_link.c` and `src/antic/linker.c` |
@@ -307,7 +307,7 @@ A function is named by its module and its name, `walk.area`, with no mangling. `
 
 `mulov` multiplies and records whether the signed product left the range of `i64`. `branchov` reads that record and goes to `b1` on overflow. Block `b1` is the failure arm of an overflow check. It calls `anti_rt_check_failed` of `src/rt/check.c` with a text, its length of 26 bytes, the kind of the check and the two operands. The text is the global `walk.0`, which names the file, the line and the operation.
 
-Lowering writes that check in every mode, and the same holds for a bounds check, a division check and an assertion. The dev and the release IR of `walk` after lowering are the same text. The step after the whole-program pass removes the failure arms the mode leaves out. Three checks of dev mode stand in the dev IR alone: the test of the table pointer before a call through the table of a class, the lock calls of `sync` that record the line of the lock, and the test of a second `join`. `lower_load_table` of `src/antic/lower_expr.c`, `src/antic/lower_sync.c` and `src/antic/lower_worker.c` write them when the mode is dev.
+Lowering writes that check in every mode, and the same holds for a bounds check, a division check and an assertion. The dev and the release IR of `walk` after lowering are the same text. The step after the whole-program pass removes the failure arms the mode leaves out. Two parts of dev mode stand in the dev IR alone. The first is the test of the table pointer before a call through the table of a class, which `lower_load_table` of `src/antic/lower_expr.c` writes. The second hands the name and the line of a lock to the runtime right before `with` takes it, by `lower_lock_place` of `src/antic/lower_check.c`.
 
 The parameter of `main` is `agg []str`, an aggregate that travels as a pointer in the IR. A `[]str` is the struct `{ ptr: ptr, len: i64 }`. `args.len` is a `ptradd` to the field and a `load`.
 
@@ -498,10 +498,7 @@ A release build defines what a dropped check guarded. A signed `+`, `-` or `*` w
 
 A release build of antic compiles the whole program in one run. The program holds the IR of the module on the command line. It also holds the IR of every library file that module imports, directly or through another import. The whole-program pass and the optimizer of antic therefore see every function and every class.
 
-The whole-program pass uses that view in these steps, which [chapter 9]({{% relref "09-classes" %}}) describes.
-
-- A call through a class table becomes a direct call where one function alone can be its target.
-- The class registry that `Object.deserialize` reads is written.
+The whole-program pass uses that view. A call through a class table becomes a direct call where one function alone can be its target, as [chapter 9]({{% relref "09-classes" %}}) describes.
 
 In dev mode the pass runs for the module that holds `main`, when that module links.
 
@@ -517,7 +514,7 @@ antic reads one directory beside its own executable. That directory is the runti
 
 | Path | Contents |
 |---|---|
-| `bin/` | `opt`, `llc`, `lld`, `ld.lld`, `ld64.lld`, `lld-link`, `llvm-ar`, `llvm-objdump`, `llvm-profdata`, `llvm-readobj` and `llvm-version` |
+| `bin/` | `opt`, `llc`, `lld`, `ld.lld`, `ld64.lld`, `lld-link`, `llvm-ar`, `llvm-objcopy`, `llvm-objdump`, `llvm-profdata`, `llvm-readobj`, `llvm-strip`, `dsymutil` and `llvm-version` |
 | `std/` | the standard library, one `.antl` per module |
 | `lib/<target>/<level>/` | `libanti_rt.a`, the runtime as objects, and `bitcode/full/` with the runtime as bitcode. `anti_rt_object_checks.o` is the part of it that reads objects, with the checks of `--memory-checks` |
 | `lib/<target>/` | the native libraries PCRE2, SQLite, Mbed TLS, miniaudio and raylib, and the glue of `anti.regex`. On macOS and windows-x86_64 also the runtime of AddressSanitizer that `--memory-checks` links |
@@ -528,9 +525,9 @@ antic reads one directory beside its own executable. That directory is the runti
 
 antic looks for the archive in two places, in this order: the directory above its own `bin/`, then the data directory of the user. The option `--runtime <dir>` names another. `user_runtime_archive` of `src/antic/userdirs.c` holds the rule.
 
-`libanti_rt.a` is the runtime, written in C under `src/rt/`. It holds the entry point, the failure routines of the checks, the output functions, the thread pool and the reader and the writer of JSON. A program calls its functions as `anti_rt_*`. One runtime exists per target and processor level, so a program built with `--cpu v1` links a runtime compiled for `v1`.
+`libanti_rt.a` is the runtime, written in C under `src/rt/`. It holds the entry point, the failure routines of the checks, the output functions and the thread pool. A program calls its functions as `anti_rt_*`. One runtime exists per target and processor level, so a program built with `--cpu v1` links a runtime compiled for `v1`.
 
-A Linux program links statically against the C library musl, and its allocator is mimalloc. The archive `lib/<target>/<level>/libmimalloc.a` stands before `libc.a` on the link line. `malloc`, `free`, `calloc`, `realloc` and `aligned_alloc` of the program, the runtime and musl therefore resolve to mimalloc. `link_command` of `src/antic/linker.c` writes that line. A program that names a library with `link linux` links dynamically against glibc 2.35 and keeps the allocator of glibc.
+A Linux program links statically against the C library musl, and its allocator is mimalloc. The archive `lib/<target>/<level>/libmimalloc.a` stands before `libc.a` on the link line. `malloc`, `free`, `calloc`, `realloc` and `aligned_alloc` of the program, the runtime and musl therefore resolve to mimalloc. `link_command` of `src/antic/linker.c` writes that line. A program that imports `anti.graphics`, `anti.audio` or `anti.raylib`, directly or through another module, links dynamically against glibc 2.35 and keeps its allocator. So does a build with `--memory-checks`.
 
 A macOS program uses the allocator of `libSystem`, and a Windows program the one of `ucrtbase.dll`. On every target `alloc T { }` calls `malloc` and `delete` calls `free`. `alloc [n]T` calls `anti_rt_alloc_aligned` of `src/rt/mem.c`, which calls `malloc`, or `calloc` for elements whose default is all zero bytes, or the aligned allocation of the platform for a type that `align(N)` raises above 16. [Chapter 12]({{% relref "12-memory" %}}) describes both forms.
 
@@ -540,32 +537,31 @@ An executable holds the code of the program, the parts of the runtime the progra
 
 | Build | Command | File size in bytes |
 |---|---|---|
-| Release, full LTO | `antic --target linux-x86_64 -o walk walk.anti` | 228,800 |
-| Release, objects | `antic --target linux-x86_64 --lto none -o walk walk.anti` | 261,256 |
-| Dev | `antic --dev --target linux-x86_64 -o walk walk.anti io.o` | 262,440 |
+| Release, full LTO | `antic --target linux-x86_64 -o walk walk.anti` | 203,344 |
+| Release, objects | `antic --target linux-x86_64 --lto none -o walk walk.anti` | 208,144 |
+| Dev | `antic --dev --target linux-x86_64 -o walk walk.anti io.o lang.o` | 213,408 |
 
-The sizes are of antic 0.2.0 at commit `ba2e424e`, read with `stat` on the development Mac. The dev build needs `io.o`, the dev object of `anti.io`, which `antic --dev --target linux-x86_64 -o io <archive>/std/anti/io.antl` writes.
+The sizes are of antic 0.2.0 at commit `5cbfbad81`. The dev build needs `io.o` and `lang.o`, the dev objects of `anti.io` and `anti.lang`. `antic --dev --target linux-x86_64 -o io <archive>/std/anti/io.antl` writes the first.
 
 `llvm-objdump -h` and `llvm-objdump -t` of the release file give its parts.
 
 | Part | Bytes | Contents |
 |---|---|---|
-| `.text` | 154,635 | all code. `walk.main` is 66 bytes of it |
-| `.rodata` | 20,212 | constants. `anti_licenses`, the notice, is 8,259 bytes of it |
-| `.eh_frame` | 7,824 | unwind tables |
+| `.text` | 134,894 | all code. `walk.main` is 175 bytes of it |
+| `.rodata` | 18,171 | constants. `anti_licenses`, the notice, is 8,259 bytes of it |
+| `.eh_frame` | 7,648 | unwind tables |
 | `.data.rel.ro` and `.data` | 10,920 | initialised data |
-| `.bss` | 59,720 | zeroed data, which takes no bytes of the file |
-| `.symtab` and `.strtab` | 27,078 | the symbol table and its names |
+| `.bss` | 59,344 | zeroed data, which takes no bytes of the file |
+| `.symtab` and `.strtab` | 23,635 | the symbol table and its names |
 
 The rest of `.text` is the runtime with musl and mimalloc. The start of a program runs in this order, in `main` of `src/rt/start.c`:
 
 1. `anti_rt_streams_binary` sets the standard streams to bytes, which matters on Windows.
 2. `anti_rt_cpu_check` compares the processor with the level the runtime was built for. It ends the program with a message on a processor below that level.
 3. `anti_rt_init` prepares the runtime.
-4. The arguments become a `[]str`. Every argument that starts with `--anti.` is an option of the runtime and is taken out of the list.
-5. The options of the runtime leave the arguments, as [chapter 15]({{% relref "15-runtime-options" %}}) describes.
-6. The environment becomes a second `[]str`.
-7. `anti.rt.main` runs, and its result is the exit status.
+4. The arguments become a `[]str`. Every argument that starts with `--anti.` is an option of the runtime, which [chapter 15]({{% relref "15-runtime-options" %}}) describes, and is taken out of the list.
+5. The environment becomes a second `[]str`.
+6. `anti.rt.main` runs, and its result is the exit status.
 
 The notice names the licence of the runtime and of each library the program links. A program of musl carries the notices of musl and mimalloc. `anti license --from <binary>` prints it.
 
@@ -707,4 +703,4 @@ A release build inlines a small function into its callers and drops it. An excer
 
 The test removes the `//!` lines of a block and writes `import anti.lang;` in front of a block that does not import it. The import changes nothing in what the block means. The imports of a block move to the front. A line number inside an excerpt counts the lines of that module.
 
-Where it lives: `compile`, `back_end`, `llvm_back_end` and `driver_run` of `src/antic/driver.c` hold the order of the steps. `src/antic/ir_print.c` writes the IR dumps and `src/antic/llvm_emit.c` with the three files `llvm_emit_*.c` the LLVM text. `src/antic/llvm_run.c` runs the tools, and `src/rt/start.c` starts a program.
+Where it lives: `compile`, `back_end`, `llvm_back_end` and `driver_run` of `src/antic/driver.c` hold the order of the steps. `src/antic/ir_print.c` writes the IR dumps and `src/antic/llvm_emit.c` with the four files `llvm_emit_*.c` the LLVM text. `src/antic/llvm_run.c` runs the tools, and `src/rt/start.c` starts a program.
