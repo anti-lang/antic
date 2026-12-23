@@ -1,0 +1,14 @@
+//! A private constant of a generic class of a library is named as private on a
+//! copy, and on a class that inherits one. [C-4]
+
+import com.example.levels;
+
+class Below inherits levels.Crate<int>
+{
+}
+
+fn main() -> int
+{
+	let a = levels.Crate<int>.SHUT;
+	return a + Below.SHUT;
+}

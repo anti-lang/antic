@@ -1,0 +1,2 @@
+modules_member_private_generic_constant.anti:12:10: error: `SHUT` is private to `com.example.levels`
+modules_member_private_generic_constant.anti:13:13: error: `SHUT` is private to `com.example.levels`

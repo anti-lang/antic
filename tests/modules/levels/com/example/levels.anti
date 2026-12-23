@@ -279,3 +279,18 @@ pub enum Grade
 		return 0;
 	}
 }
+
+/// A generic with a private constant.
+pub class Crate<T>
+{
+	/// What it holds.
+	pub value: T,
+
+	const SHUT: int = 1;
+
+	/// Whether it is shut, which reads the constant.
+	pub fn is_shut(self) -> bool
+	{
+		return Crate<T>.SHUT == 1;
+	}
+}

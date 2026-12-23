@@ -926,7 +926,8 @@ static bool calls_field(const struct type *s, const struct name *name)
 }
 
 /* The type of the chain of t whose library file names name among its
-   private functions and constants, NULL for none. */
+   private functions and constants, NULL for none. The file names those of
+   a copy under its generic. */
 static const struct type *private_owner(const struct type *t,
                                         const struct name *name)
 {
@@ -935,8 +936,10 @@ static const struct type *private_owner(const struct type *t,
 
     for (level = t; level != NULL;
          level = level->kind == TYPE_CLASS ? level->base : NULL) {
-        for (i = 0; i < level->private_name_count; i++) {
-            if (types_same_name(&level->private_names[i], name)) {
+        const struct type *held =
+            level->generic != NULL ? level->generic : level;
+        for (i = 0; i < held->private_name_count; i++) {
+            if (types_same_name(&held->private_names[i], name)) {
                 return level;
             }
         }
