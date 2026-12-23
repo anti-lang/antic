@@ -1,8 +1,9 @@
 //! [M-11] What a function of a local object gives is the receiver of another
 //! call and an argument, where the local is the only reference the call gets: a
 //! getter, a find, a child of a node and a chain that gives `self`. The types
-//! alone would let each result hold the local. An object that a function makes
-//! from a local of another class passes as well.
+//! alone would let each result hold the local. So does a pointer read out of
+//! the result, where its class leads to no such local, and an object that a
+//! function makes from a local of another class.
 
 import anti.c;
 import anti.collection.{List, Map};
@@ -28,6 +29,7 @@ class World
 class Player
 {
 	pub x: int = 0,
+	pub own sprite: *Sprite,
 	pub world: ?*World = none,
 
 	pub fn move(self, by: int)
@@ -68,6 +70,11 @@ class Query
 class Sprite
 {
 	pub n: int = 0,
+
+	pub fn turn(self)
+	{
+		self.n += 1;
+	}
 }
 
 class Hero
@@ -86,6 +93,11 @@ fn push(p: *Player)
 	p.x += 1;
 }
 
+fn turn_twice(s: *Sprite)
+{
+	s.n += 2;
+}
+
 fn hero_of(p: *Plan) -> *Hero
 {
 	return alloc Hero { n: p.n };
@@ -100,13 +112,16 @@ fn end(h: *Hero) -> int
 
 fn main() -> int
 {
-	let w = World { hero: alloc Player { } };
-	w.others.set(7, alloc Player { x: 70 });
+	let w = World { hero: alloc Player { sprite: alloc Sprite { } } };
+	w.others.set(7, alloc Player { x: 70, sprite: alloc Sprite { } });
 	w.player().move(3);
 	push(w.player());
 	let p = w.player();
 	p.move(10);
 	printf("player %lld\n".ptr, w.hero.x);
+	w.player().sprite.turn();
+	turn_twice(p.sprite);
+	printf("sprite %lld\n".ptr, w.hero.sprite.n);
 	if let other = w.find(7) {
 		other.move(1);
 		push(other);

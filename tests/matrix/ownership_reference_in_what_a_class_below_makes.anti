@@ -1,0 +1,103 @@
+//! [M-11] A function of a generic class whose result is its `T` may run in a
+//! class below, which knows the `T` and may put the argument in it. An abstract
+//! function, one with a body that takes a pointer, one that reads `self` and
+//! the function of a constraint do.
+
+struct Holder
+{
+	p: *int,
+}
+
+abstract class Maker<T>
+{
+	pub abstract fn make(self, p: *int) -> T;
+}
+
+class Last<T>
+{
+	pub last: ?T = none,
+
+	pub fn make(self, p: *int) -> ?T
+	{
+		return self.last;
+	}
+}
+
+abstract class Source<T>
+{
+	pub n: int = 0,
+
+	pub abstract fn get(self) -> T;
+}
+
+interface Makes<T>
+{
+	fn make(self, p: *int) -> T;
+}
+
+fn apply<T>(p: *int, m: *Maker<T>) -> T
+{
+	return m.make(p);
+}
+
+fn constrained<T, M: Makes<T>>(p: *int, m: M) -> T
+{
+	return m.make(p);
+}
+
+fn direct(m: *Maker<*Holder>) -> *int
+{
+	let x = 1;
+	return m.make(&x).p;
+}
+
+fn through_a_generic(m: *Maker<*Holder>) -> *int
+{
+	let x = 1;
+	return apply(&x, m).p;
+}
+
+fn with_a_body(m: *Last<*Holder>) -> ?*int
+{
+	let x = 1;
+	if let h = m.make(&x) {
+		return h.p;
+	}
+	return none;
+}
+
+class Own inherits Source<*Holder>
+{
+	pub concrete fn get(self) -> *Holder
+	{
+		return alloc Holder { p: &self.n };
+	}
+}
+
+fn of_self() -> *int
+{
+	let o = Own { };
+	let s: *Source<*Holder> = &o;
+	return s.get().p;
+}
+
+struct Direct implements Makes<*Holder>
+{
+	n: int,
+
+	pub fn make(self, p: *int) -> *Holder
+	{
+		return alloc Holder { p: p };
+	}
+}
+
+fn through_a_constraint() -> *int
+{
+	let x = 1;
+	return constrained<*Holder, Direct>(&x, Direct { n: 1 }).p;
+}
+
+fn main() -> int
+{
+	return 0;
+}

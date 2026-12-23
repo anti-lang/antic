@@ -1,0 +1,4 @@
+ownership_pointer_read_out_of_what_a_getter_gives.anti:47:8: error: `Counter.held(...).q` holds the local reference `&c`, pass it alone [escaping-local]
+ownership_pointer_read_out_of_what_a_getter_gives.anti:54:8: error: `h.q` holds the local reference `&c`, pass it alone [escaping-local]
+ownership_pointer_read_out_of_what_a_getter_gives.anti:61:8: error: `t.0.q` holds the local reference `&c`, pass it alone [escaping-local]
+ownership_pointer_read_out_of_what_a_getter_gives.anti:67:8: error: `Counter.all(...)[0]` holds the local reference `&c`, pass it alone [escaping-local]

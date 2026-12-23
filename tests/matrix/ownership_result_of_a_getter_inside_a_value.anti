@@ -1,0 +1,63 @@
+//! [M-11] What a function of a local object gives may be passed on alone.
+//! Inside a struct, a tuple, an array, an object of `alloc` and an object that
+//! another function makes, it is a value that holds the local.
+
+struct Inner
+{
+	p: *int,
+}
+
+struct Pair
+{
+	a: *Inner,
+	n: int,
+}
+
+class Counter
+{
+	pub n: int = 0,
+
+	pub fn inner(self) -> *Inner
+	{
+		return alloc Inner { p: &self.n };
+	}
+}
+
+let seen: ?*int = none;
+
+fn stash_pair(p: Pair)
+{
+	seen = p.a.p;
+}
+
+fn stash_tuple(t: (*Inner, int))
+{
+	seen = t.0.p;
+}
+
+fn stash_slice(s: []*Inner)
+{
+	seen = s[0].p;
+}
+
+fn stash_object(p: *Pair)
+{
+	seen = p.a.p;
+}
+
+fn wrap(i: *Inner) -> *Pair
+{
+	return alloc Pair { a: i, n: 1 };
+}
+
+fn main() -> int
+{
+	let c = Counter { };
+	stash_pair(Pair { a: c.inner(), n: 1 });
+	stash_tuple((c.inner(), 1));
+	let list = [c.inner()];
+	stash_slice(list[0..1]);
+	stash_object(alloc Pair { a: c.inner(), n: 1 });
+	stash_object(wrap(c.inner()));
+	return 0;
+}

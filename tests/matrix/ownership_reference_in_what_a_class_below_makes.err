@@ -1,0 +1,5 @@
+ownership_reference_in_what_a_class_below_makes.anti:51:9: error: `&x` refers to the local `x`, which ends at line 52 [escaping-local]
+ownership_reference_in_what_a_class_below_makes.anti:57:9: error: `&x` refers to the local `x`, which ends at line 58 [escaping-local]
+ownership_reference_in_what_a_class_below_makes.anti:64:10: error: `&x` refers to the local `x`, which ends at line 67 [escaping-local]
+ownership_reference_in_what_a_class_below_makes.anti:81:9: error: `&o` refers to the local `o`, which ends at line 82 [escaping-local]
+ownership_reference_in_what_a_class_below_makes.anti:97:9: error: `&x` refers to the local `x`, which ends at line 98 [escaping-local]

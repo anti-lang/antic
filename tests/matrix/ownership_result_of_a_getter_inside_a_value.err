@@ -1,0 +1,5 @@
+ownership_result_of_a_getter_inside_a_value.anti:56:13: error: `Pair { ... }` holds the local reference `&c`, pass it alone [escaping-local]
+ownership_result_of_a_getter_inside_a_value.anti:57:14: error: `(...)` holds the local reference `&c`, pass it alone [escaping-local]
+ownership_result_of_a_getter_inside_a_value.anti:59:14: error: `list[0..1]` holds the local reference `&c`, pass it alone [escaping-local]
+ownership_result_of_a_getter_inside_a_value.anti:60:15: error: `alloc Pair { ... }` holds the local reference `&c`, pass it alone [escaping-local]
+ownership_result_of_a_getter_inside_a_value.anti:61:15: error: `wrap(...)` holds the local reference `&c`, pass it alone [escaping-local]

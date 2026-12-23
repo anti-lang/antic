@@ -516,16 +516,21 @@ each, until Eddie reviews them.
   decides, so `m.get(k)` of a `Map<K, V>` gives a value that does not hold `m`.
   An interface pointer may hold any argument. A generic that takes a function
   whose result names its `T` is judged by the types of the call, since that
-  function may put the argument in the `T`. Reason: `return mk(&x).p;` handed
+  function may put the argument in the `T`. So is one that takes a class with an
+  `abstract fn` of such a result, or with a function of one that takes a pointer, a
+  slice or a `str`, since a class below may give the body. Reason: `return mk(&x).p;` handed
   out a frame that had ended, T1104, and a function that takes `mk(&x)` may store
   its `p`, by `M-14`. An address gets out where no type shows it: an object that
   holds `p as *u32` of a `p: *int`, and an object of a class below the class of
   the result, T1106.
 - `[provisional]` `M-11`: where the receiver is the only local reference of a call,
   the pointer it gives may be passed on, as an argument or as the next receiver,
-  whatever its type may hold: `w.player().move()`. A pointer read out of it still
-  refers to `w`, and a call with a local reference in another argument gets no such
-  leave. Reason: a getter of a local object is the commonest form of a program with
+  whatever its type may hold: `w.player().move()`. A pointer read out of it is a
+  reference to `w` where its own type leads back to a `World`, and it gets no such
+  leave: `w.player().sprite.draw()` passes and `w.player().stats.draw()` does not for
+  a `Stats` with a `world: ?*World`. Neither does an element of a slice that the call
+  gives, a value that holds the pointer, or a call with a local reference in another
+  argument. Reason: a getter of a local object is the commonest form of a program with
   objects. An address gets out where a function hides a part of its `self` in a new
   object and the caller passes that to a function that stores the part, T1105.
 - `[provisional]` `M-11`: heap text of the functions that `M-10` lists,

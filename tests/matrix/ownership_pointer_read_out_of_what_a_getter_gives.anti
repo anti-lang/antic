@@ -1,0 +1,77 @@
+//! [M-11] A function of a local object gives an object two pointers above a
+//! part of the local. The caller may pass that object on, and no pointer that
+//! it reads out of it, since the function that takes the pointer may store the
+//! part.
+
+struct Inner
+{
+	p: *int,
+}
+
+struct Holder
+{
+	q: *Inner,
+}
+
+struct Row
+{
+	items: [1]*Inner,
+}
+
+class Counter
+{
+	pub n: int = 0,
+
+	pub fn held(self) -> *Holder
+	{
+		return alloc Holder { q: alloc Inner { p: &self.n } };
+	}
+
+	pub fn all(self) -> []*Inner
+	{
+		let made = alloc Row { items: [alloc Inner { p: &self.n }] };
+		return made.items[0..1];
+	}
+}
+
+let seen: ?*int = none;
+
+fn stash(i: *Inner)
+{
+	seen = i.p;
+}
+
+fn direct()
+{
+	let c = Counter { };
+	stash(c.held().q);
+}
+
+fn from_a_local()
+{
+	let c = Counter { };
+	let h = c.held();
+	stash(h.q);
+}
+
+fn from_a_tuple()
+{
+	let c = Counter { };
+	let t = (c.held(), 1);
+	stash(t.0.q);
+}
+
+fn from_a_slice()
+{
+	let c = Counter { };
+	stash(c.all()[0]);
+}
+
+fn main() -> int
+{
+	direct();
+	from_a_local();
+	from_a_tuple();
+	from_a_slice();
+	return 0;
+}
