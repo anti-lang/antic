@@ -12,7 +12,7 @@ keywords: [types, literals, integer overflow, wrapping arithmetic, strings, tupl
 
 A scalar value of Anti has a size that is the same on all six targets, and no number converts to another type without `as`. Signed arithmetic is checked in a dev build and wraps in a release build. The wrapping operators state the intent of a line in both. This chapter covers the scalar types, text and bytes, and tuples. [Chapter 8]({{% relref "08-structs-enums" %}}) covers structs and enums, and [chapter 12]({{% relref "12-memory" %}}) covers arrays and slices.
 
-Some examples mark a function `export fn`. An exported function keeps its plain name and stays in the release module, so a release excerpt can show it. [Chapter 17]({{% relref "17-c-interop" %}}) describes `export fn`.
+The examples declare small functions. `fn add(a: int, b: int) -> int { return a + b; }` has two parameters and gives an `int`. [Chapter 5]({{% relref "05-functions" %}}) describes functions.
 
 ## Types and literals
 
@@ -345,7 +345,7 @@ pub let best: *int = none;
 
 A name may be declared again in an inner block, with any type. The inner name hides the outer one until its block ends. A parameter may be hidden the same way in the body of its function.
 
-The program below uses a module constant, a block constant and a hidden name.
+The program below uses a module constant, a block constant and a hidden name. It marks one function `export fn`, as later examples do. An exported function keeps its plain name and stays in the release module, so a release excerpt can show it. [Chapter 17]({{% relref "17-c-interop" %}}) describes `export fn`.
 
 ```anti
 //! name: consts

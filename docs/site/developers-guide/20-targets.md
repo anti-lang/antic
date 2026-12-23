@@ -173,7 +173,7 @@ retq
 - `subsd`, `mulsd` and `addsd` take two operands, and the second is also the destination.
 - `blend` is exported, so its result takes the canonical NaN. `v1` has no blend instruction, so `cmpunordsd` makes a mask and `andpd`, `andnpd` and `orpd` choose by it.
 
-At `v3`, the default of both x86_64 targets, the same source gives the VEX forms.
+At `v3`, the default of the three x86_64 targets, the same source gives the VEX forms.
 
 ```asm excerpt=levels target=linux-x86_64 mode=release
 <blend>:

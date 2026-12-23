@@ -10,30 +10,11 @@ tags: [compilers, programming-languages]
 keywords: [install, package, antic, anti, hello world, standard input, arguments, dev build, release build]
 ---
 
-Anti installs as one package per platform, with one command and no other download. The package holds the compiler `antic`, the tool `anti` and everything a build needs for all six targets. The chapter covers the install, three first programs and a first project.
+Anti installs as one package per platform, with one command and no other download. The package holds the compiler `antic`, the tool `anti` and everything a build needs for all six targets. The chapter covers three first programs and a first project, and ends with what the package holds.
 
-## The package
+## Hello
 
-A release of Anti has six packages, one per platform, named `anti-<version>-<target>.tar.xz`. The targets are `macos-arm64`, `macos-x86_64`, `linux-arm64`, `linux-x86_64`, `windows-arm64` and `windows-x86_64`.
-
-Each package is complete on its own. It builds programs for all six targets with no network and no C compiler on the machine.
-
-| Path in the package | Contents |
-|---|---|
-| `bin/` | `antic`, `anti` and the pinned LLVM tools, `opt`, `llc`, `lld` and `llvm-ar` among them |
-| `std/` | the standard library, one library file per module |
-| `lib/<target>/<level>/` | the runtime of each target and processor level, as objects and as bitcode |
-| `lib/<target>/` | the native libraries of each target |
-| `include/` | the headers of the native libraries |
-| `sysroot/` | the C library and the system libraries of each target |
-| `licenses/` | the licence text of each component and `sources.txt`, the record of its upstream source |
-| `LICENSE`, `VERSION` | the licence of Anti and its version |
-
-A library file, `<module>.antl`, is the compiled form of one module: its public interface and its code in the IR of antic. A processor level is the instruction set a build assumes, such as `x86-64-v3`. [Chapter 20]({{% relref "20-targets" %}}) lists the levels.
-
-The frameworks of Apple are the one thing a package lacks, since their licence allows no redistribution. A program that names one with `link framework` needs the stubs that `anti sdk export` packs on a Mac and `anti sdk import` unpacks on any host.
-
-### Install with one command
+One command installs Anti.
 
 On macOS and Linux:
 
@@ -46,65 +27,6 @@ On Windows, in PowerShell:
 ```powershell
 irm https://anti-lang.com/install.ps1 | iex
 ```
-
-The installer runs these steps and nothing else.
-
-1. It downloads the package of the host and `SHA256SUMS` from the GitHub release of the version.
-2. It downloads `SHA256SUMS.sig` from anti-lang.com and checks it against the public key the installer carries.
-3. It checks the SHA-256 of the package against the manifest.
-4. It unpacks the package into the data directory of the user.
-5. It runs `antic --version` and `anti --version` of the package as the check of the install.
-6. It copies the two programs into the bin directory of the user and offers to add that directory to the `PATH`.
-
-A missing or wrong signature stops the install before anything is unpacked. The installer runs no CMake, compiles nothing and writes nothing outside the profile of the user.
-
-| Setting | Effect |
-|---|---|
-| `--arm`, `--intel` | take the package of that processor, which a machine with emulation runs |
-| `ANTI_VERSION` | install that version. The default is the newest release |
-| `ANTI_HOME` | install everything under one directory, the two programs included |
-| `ANTI_REPLACE`, `ANTI_PATH` | answer the two questions of the installer with `yes` or `no` |
-
-An option follows `bash -s --`, as in `curl -fsSL https://anti-lang.com/install.sh | bash -s -- --intel`.
-
-### Install by hand
-
-The same steps as commands, for version 0.2.0 on macos-arm64. The two `openssl` lines are the signature check of the installer.
-
-```sh
-package=anti-0.2.0-macos-arm64.tar.xz
-release=https://github.com/anti-lang/antic/releases/download/v0.2.0
-curl -fsSLO $release/$package
-curl -fsSLO $release/SHA256SUMS
-curl -fsSLO https://anti-lang.com/downloads/anti/0.2.0/SHA256SUMS.sig
-curl -fsSLO https://anti-lang.com/keys/release.pem
-openssl dgst -sha256 -binary -out SHA256SUMS.sha256 SHA256SUMS
-openssl pkeyutl -verify -pubin -inkey release.pem -in SHA256SUMS.sha256 -sigfile SHA256SUMS.sig
-shasum -a 256 --ignore-missing -c SHA256SUMS
-mkdir -p ~/.local/share ~/.local/bin
-tar -xJf $package -C ~/.local/share
-cp ~/.local/share/anti/bin/antic ~/.local/share/anti/bin/anti ~/.local/bin/
-antic --version
-anti --version
-```
-
-Linux spells the digest check `sha256sum --ignore-missing -c SHA256SUMS`. The last two commands print `antic 0.2.0` and `anti 0.2.0`.
-
-The packages and `SHA256SUMS` stand on GitHub, and the signature and the key on anti-lang.com. A forged release therefore needs both hosts.
-
-### Uninstall
-
-The uninstaller removes the data directory and the two programs that the installer wrote. It refuses a directory that holds no marker of the installer.
-
-```sh
-curl -fsSL https://anti-lang.com/uninstall.sh | sh
-```
-
-```powershell
-irm https://anti-lang.com/uninstall.ps1 | iex
-```
-
-## Hello
 
 `antic` is the compiler, which takes one source file and writes one executable. `anti` is the tool that builds a project of more files.
 
@@ -125,7 +47,7 @@ fn main() -> int
 hello
 ```
 
-`import anti.io;` makes the module `anti.io` reachable under its last segment, `io`. `main` returns an `int`, which becomes the exit status of the program. A `//` comment runs to the end of its line.
+`import anti.io;` makes the module `anti.io` reachable under its last segment, `io`. `main` returns an `int`, which becomes the exit status of the program. The shell keeps that number: 0 says that all went well, and any other number that something failed. A `//` comment runs to the end of its line.
 
 One source file is one module. An item of a module is private to its module unless it is marked `pub`. [Chapter 18]({{% relref "18-the-tool" %}}) holds the rules of modules, imports and visibility.
 
@@ -136,7 +58,7 @@ antic hello.anti
 ./hello
 ```
 
-The first command writes the executable `hello` and the object `hello.o` beside the source, and the second prints `hello`. The package holds the runtime of every target, so `antic --target linux-x86_64 -o hello-linux hello.anti` writes the same program for Linux on any host.
+The first command writes the executable `hello` and the object `hello.o` beside the source, and the second prints `hello`. antic builds for every target from any machine, so `antic --target linux-x86_64 -o hello-linux hello.anti` writes the same program for Linux.
 
 ## Reading input
 
@@ -386,6 +308,86 @@ antic [options] <file.anti> [<library.antl>...] [<object.o> <archive.a>...]
 | `anti sdk export`, `anti sdk import` | pack and unpack the stubs of Apple's SDK |
 
 [Chapter 18]({{% relref "18-the-tool" %}}) describes each command. `anti --help` prints the options of all of them.
+
+## The package
+
+A release of Anti has six packages, one per platform, named `anti-<version>-<target>.tar.xz`. The targets are `macos-arm64`, `macos-x86_64`, `linux-arm64`, `linux-x86_64`, `windows-arm64` and `windows-x86_64`.
+
+Each package is complete on its own. It builds programs for all six targets with no network and no C compiler on the machine.
+
+| Path in the package | Contents |
+|---|---|
+| `bin/` | `antic`, `anti` and the pinned LLVM tools, `opt`, `llc`, `lld` and `llvm-ar` among them |
+| `std/` | the standard library, one library file per module |
+| `lib/<target>/<level>/` | the runtime of each target and processor level, as objects and as bitcode |
+| `lib/<target>/` | the native libraries of each target |
+| `include/` | the headers of the native libraries |
+| `sysroot/` | the C library and the system libraries of each target |
+| `licenses/` | the licence text of each component and `sources.txt`, the record of its upstream source |
+| `LICENSE`, `VERSION` | the licence of Anti and its version |
+
+A library file, `<module>.antl`, is the compiled form of one module: its public interface and its code in the IR of antic. A processor level is the instruction set a build assumes, such as `x86-64-v3`. [Chapter 20]({{% relref "20-targets" %}}) lists the levels.
+
+The frameworks of Apple are the one thing a package lacks, since their licence allows no redistribution. A program that names one with `link framework` needs the stubs that `anti sdk export` packs on a Mac and `anti sdk import` unpacks on any host.
+
+### What the installer does
+
+The installer runs these steps and nothing else.
+
+1. It downloads the package of the host and `SHA256SUMS` from the GitHub release of the version.
+2. It downloads `SHA256SUMS.sig` from anti-lang.com and checks it against the public key the installer carries.
+3. It checks the SHA-256 of the package against the manifest.
+4. It unpacks the package into the data directory of the user.
+5. It runs `antic --version` and `anti --version` of the package as the check of the install.
+6. It copies the two programs into the bin directory of the user and offers to add that directory to the `PATH`.
+
+A missing or wrong signature stops the install before anything is unpacked. The installer runs no CMake, compiles nothing and writes nothing outside the profile of the user.
+
+| Setting | Effect |
+|---|---|
+| `--arm`, `--intel` | take the package of that processor, which a machine with emulation runs |
+| `ANTI_VERSION` | install that version. The default is the newest release |
+| `ANTI_HOME` | install everything under one directory, the two programs included |
+| `ANTI_REPLACE`, `ANTI_PATH` | answer the two questions of the installer with `yes` or `no` |
+
+An option follows `bash -s --`, as in `curl -fsSL https://anti-lang.com/install.sh | bash -s -- --intel`.
+
+### Install by hand
+
+The same steps as commands, for version 0.2.0 on macos-arm64. The two `openssl` lines are the signature check of the installer.
+
+```sh
+package=anti-0.2.0-macos-arm64.tar.xz
+release=https://github.com/anti-lang/antic/releases/download/v0.2.0
+curl -fsSLO $release/$package
+curl -fsSLO $release/SHA256SUMS
+curl -fsSLO https://anti-lang.com/downloads/anti/0.2.0/SHA256SUMS.sig
+curl -fsSLO https://anti-lang.com/keys/release.pem
+openssl dgst -sha256 -binary -out SHA256SUMS.sha256 SHA256SUMS
+openssl pkeyutl -verify -pubin -inkey release.pem -in SHA256SUMS.sha256 -sigfile SHA256SUMS.sig
+shasum -a 256 --ignore-missing -c SHA256SUMS
+mkdir -p ~/.local/share ~/.local/bin
+tar -xJf $package -C ~/.local/share
+cp ~/.local/share/anti/bin/antic ~/.local/share/anti/bin/anti ~/.local/bin/
+antic --version
+anti --version
+```
+
+Linux spells the digest check `sha256sum --ignore-missing -c SHA256SUMS`. The last two commands print `antic 0.2.0` and `anti 0.2.0`.
+
+The packages and `SHA256SUMS` stand on GitHub, and the signature and the key on anti-lang.com. A forged release therefore needs both hosts.
+
+### Uninstall
+
+The uninstaller removes the data directory and the two programs that the installer wrote. It refuses a directory that holds no marker of the installer.
+
+```sh
+curl -fsSL https://anti-lang.com/uninstall.sh | sh
+```
+
+```powershell
+irm https://anti-lang.com/uninstall.ps1 | iex
+```
 
 ## File locations
 

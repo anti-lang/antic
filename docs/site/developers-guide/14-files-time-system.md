@@ -266,7 +266,7 @@ fn where() may fail
 }
 ```
 
-`args.Parser` reads the options of a command line. The program declares each option with its long name, its letter and a line of help. `flag` declares one that stands for itself and `value` one that takes a value, with a fallback.
+`args.Parser` reads the options of a command line. The program declares each option with its long name, its letter and a line of help. `flag` declares one that stands for itself and `value` one that takes a value, with a fallback. The letter is one byte. `b"v"` is the bytes of a text of one letter, so `b"v"[0]` is the byte of `v`.
 
 ```anti
 //! name: jobs
@@ -339,4 +339,4 @@ run jobs over files
 
 - `parse` reads from the second entry of the slice on, since the first is the name of the program.
 - `text_of` gives a `?str`, which is `none` for a name that no declaration holds. `int_of` gives its second argument where the value is no number.
-- A failure of `parse` is the mistake of a user and no defect of the program. Print `e.message` and end with a status of its own.
+- A failure of `parse` is the mistake of a user and no defect of the program. Print `e.message` and end with a status of its own. `e.code` tells the three mistakes apart: `args.UNKNOWN_OPTION`, `args.MISSING_VALUE` and `args.FLAG_WITH_VALUE`.
