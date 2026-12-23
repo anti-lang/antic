@@ -248,6 +248,10 @@ static void walk_fields(struct shapes *s, struct found f)
     uint32_t parent = named(s, c, RT_SHAPE_PARENT);
     size_t i;
 
+    /* A form of its own reads no field, those of the base neither. */
+    if (named(s, c, RT_SHAPE_CUSTOM) != IR_NO_INDEX) {
+        return;
+    }
     if (parent != IR_NO_INDEX && value_of(s, parent) != NULL) {
         list(s, parent, f.field, f.below);
     }

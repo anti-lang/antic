@@ -337,11 +337,6 @@ static void drop_needy(void *object)
     tear_fields(object, shapes[NEEDY]);
 }
 
-static void teardown_face(void *object)
-{
-    ((void (*)(struct anti_object *))teardown)(object);
-}
-
 /* `write_json` writes `[1, 2]` for 3, and `read_json` sums what it finds. It
    gives an error of its own for a sum of 13. */
 static bool swallow;
@@ -553,7 +548,7 @@ static void make_tables(void)
         tables[i][ANTI_ENTRY_DESTRUCT] = body_entry(
             (anti_rt_body)(i == NEEDY ? teardown_needy : teardown));
     }
-    leaf_face[0] = body_entry((anti_rt_body)teardown_face);
+    leaf_face[0] = body_entry((anti_rt_body)teardown);
     leaf_face[ANTI_INTERFACE_TYPE] = &leaf_d;
     custom_table[ANTI_CUSTOM_WRITE] = body_entry((anti_rt_body)custom_write);
     custom_table[ANTI_CUSTOM_READ] = body_entry((anti_rt_body)custom_read);
@@ -983,6 +978,16 @@ static void delete_part(void *at, const struct anti_shape *s)
     }
 }
 
+/* The reader makes no object of an abstract class with a form of its own,
+   which antic refuses. */
+static void test_custom_shapes(void)
+{
+    struct anti_shape abstract = custom_s;
+
+    abstract.flags = ANTI_SHAPE_ABSTRACT;
+    FAILS(abstract, "[1]", ": an abstract class has no object");
+}
+
 /* Read text as one entry of a map with keys and values of these shapes, which
    it owns, and give whether it read. got takes `path: reason`. */
 static bool read_entry(const char *text, const struct anti_shape *key,
@@ -1158,6 +1163,7 @@ int main(void)
     test_required();
     test_syntax();
     test_custom();
+    test_custom_shapes();
     test_entries();
     test_depth();
     test_damage();

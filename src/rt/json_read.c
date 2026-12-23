@@ -1107,6 +1107,12 @@ static const struct anti_shape *type_named(struct anti_json_reader *r,
     int64_t i;
 
     if (s->custom != NULL) {
+        /* Its form names no class, so no text gives one below it. antic refuses
+           such a type, and the text gets no object of it either way. */
+        if ((s->flags & ANTI_SHAPE_ABSTRACT) != 0) {
+            refuse(r, "an abstract class has no object");
+            return NULL;
+        }
         return s;
     }
     if (!find_type(r, &name)) {

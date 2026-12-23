@@ -223,6 +223,10 @@ static bool custom_refusal(const struct type *t, struct text *out)
 {
     size_t i;
 
+    if (t->has_abstract) {
+        return refuse(out, "`%s` is abstract, and its form of `json.Custom` "
+                      "names no class to make", sema_tn(t));
+    }
     if (construct_refusal(t, out)) {
         return true;
     }

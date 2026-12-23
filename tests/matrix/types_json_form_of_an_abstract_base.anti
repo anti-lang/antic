@@ -1,0 +1,38 @@
+//! A class takes the form of its own from an abstract base. A field that names
+//! the class reads and writes it.
+
+// [J-6] [C-13]
+
+import anti.io;
+import anti.json;
+import anti.mem;
+import anti.text;
+
+abstract class Shape implements json.Custom
+{
+	pub n: int = 0,
+
+	abstract fn area(self) -> int;
+	pub fn write_json(self, w: *json.Writer) { w.whole(self.n); }
+	pub fn read_json(self, r: *json.Reader) may fail { self.n = try r.whole(); }
+}
+
+class Square inherits Shape
+{
+	concrete fn area(self) -> int { return self.n * self.n; }
+}
+
+class Page { pub own square: ?*Square = none, }
+
+fn main() -> int
+{
+	let page = Page { square: alloc Square { n: 4 } };
+	let out = text.Builder { };
+	json.write(&out, &page);
+	io.println(out.text());
+	let texts = mem.Arena { };
+	let back = json.read<Page>(out.text(), &texts) catch fatal;
+	defer delete(back);
+	if let s = back.square { io.println(f"area {s.area()}"); }
+	return 0;
+}
