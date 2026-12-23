@@ -1966,7 +1966,104 @@ read back a mirror.Circle, r 2.5, same object false
 
 A text from outside may be damaged or hostile. The read fails for a number out of range, a name that fits no place, more than 200 levels and a text cut short. Nothing of the half-made object stays. `json.write` has no limit and never fails, so the text of a chain of more than 200 objects is written and cannot be read. `$type` may name a type that the program reads and no other.
 
-A class with a form of its own implements `json.Custom`. A class that owns bytes through `own p: ?*byte` and a count needs one, or it holds an `own []byte`. JSON would write one byte for the pointer, since nothing ties the count to it.
+The next program reads two texts and one that fails. `note` is `own`, so its bytes belong to the object and go with it. The bytes of `name` stand in `texts`, which must live as long as the object. The path of the error names the place, and the message holds the path and the reason.
+
+```anti
+//! name: texts
+import anti.io;
+import anti.json;
+import anti.mem;
+
+class Item
+{
+	pub name: str = "",
+	pub own note: str = "",
+	pub count: u8 = 0,
+}
+
+fn read(s: str, texts: *mem.Arena)
+{
+	let item = json.read<Item>(s, texts) catch e {
+		if let failed = e as? *json.ReadError { io.println(f"at {failed.path}"); }
+		io.println(e.message);
+		return;
+	};
+	io.println(f"{item.name}: {item.note}, {item.count}");
+	delete(item);
+}
+
+fn main() -> int
+{
+	let texts = mem.Arena { };
+	read(r#"{"$type": "texts.Item", "name": "rope", "note": "ten metres", "count": 2}"#, &texts);
+	read(r#"{"$type": "texts.Item", "name": "rope", "count": 256}"#, &texts);
+	return 0;
+}
+```
+```text output
+rope: ten metres, 2
+at count
+count: the number is out of range
+```
+
+A class with a form of its own implements `json.Custom`. Each field of such a type needs a default, and `read_json` takes the one value that `write_json` wrote. That value names no class. So the type may stand in place or behind a pointer to itself, and one behind an interface or a base is refused.
+
+```anti
+//! name: custom
+import anti.io;
+import anti.json;
+import anti.mem;
+import anti.text;
+
+struct Colour implements json.Custom
+{
+	red: u8 = 0,
+	green: u8 = 0,
+
+	pub fn write_json(self, w: *json.Writer)
+	{
+		w.begin_array();
+		w.natural(self.red as u64);
+		w.natural(self.green as u64);
+		w.end_array();
+	}
+
+	pub fn read_json(self, r: *json.Reader) may fail
+	{
+		try r.begin_array();
+		for p in [&self.red, &self.green] {
+			let more = try r.more();
+			if !more { fail "a colour has two parts"; }
+			let n = try r.natural();
+			if n > 255 { fail "a part is at most 255"; }
+			*p = n as u8;
+		}
+		let more = try r.more();
+		if more { fail "a colour has two parts"; }
+	}
+}
+
+class Pen { pub ink: Colour = Colour { }, }
+
+fn main() -> int
+{
+	let pen = Pen { ink: Colour { red: 250, green: 128 } };
+	let b = text.Builder { };
+	json.write(&b, &pen);
+	io.println(b.text());
+	let texts = mem.Arena { };
+	let back = json.read<Pen>(b.text(), &texts) catch fatal;
+	defer delete(back);
+	io.println(f"red {back.ink.red}, green {back.ink.green}");
+	return 0;
+}
+```
+```text output
+{"$type": "custom.Pen", "ink": [250, 128]}
+red 250, green 128
+```
+
+Bytes behind an `own p: ?*byte` with a count beside it need such a form too, or the class holds an `own []byte`. JSON would write one byte for the pointer, since nothing ties the count to it.
 
 ### How antic builds it
 
