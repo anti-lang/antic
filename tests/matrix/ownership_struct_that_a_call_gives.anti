@@ -1,0 +1,88 @@
+//! [M-11] A struct that a call gives by value for a local reference is passed
+//! on alone, as an argument and as the receiver of its functions. An element of
+//! a slice and a part of a tuple that the call gives count as it. A pointer
+//! that a value of the program holds is passed on as well.
+
+import anti.collection.{List};
+import anti.io;
+
+struct Spot
+{
+	at: *int,
+
+	fn show(self)
+	{
+		io.println(f"at {*self.at}");
+	}
+}
+
+struct Row
+{
+	all: [2]Spot,
+}
+
+fn spot(p: *int) -> Spot
+{
+	return Spot { at: p };
+}
+
+fn row(p: *int) -> *Row
+{
+	return alloc Row { all: [spot(p), spot(p)] };
+}
+
+fn part(r: *Row) -> []Spot
+{
+	return r.all[0..2];
+}
+
+fn pair(p: *int) -> (Spot, int)
+{
+	return (spot(p), 1);
+}
+
+fn listed(p: *int) -> *List<Spot>
+{
+	let l = alloc List<Spot> { };
+	l.push(spot(p));
+	return l;
+}
+
+fn read(s: Spot) -> int
+{
+	return *s.at;
+}
+
+fn raise(p: *int)
+{
+	*p += 1;
+}
+
+fn main() -> int
+{
+	let x = 1;
+	spot(&x).show();
+	let s = spot(&x);
+	s.show();
+	raise(s.at);
+	let sum = read(s) + read(spot(&x));
+	io.println(f"sum {sum}");
+	let r = row(&x);
+	for e in part(r) {
+		e.show();
+		sum += read(e);
+	}
+	let (first, n) = pair(&x);
+	first.show();
+	sum += read(first) + n;
+	let l = listed(&x);
+	for e in *l {
+		e.show();
+	}
+	let own = [spot(&x).at];
+	raise(own[0]);
+	io.println(f"sum {sum} x {x}");
+	delete(r);
+	delete(l);
+	return 0;
+}

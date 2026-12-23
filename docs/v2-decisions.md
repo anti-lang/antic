@@ -526,7 +526,10 @@ each, until Eddie reviews them.
   `let n = parse(b.text()); show(n);`. An element of a slice, the value of a `?T` and
   a part of a tuple that the call gives count as the result, so
   `for p in w.all() { hit(p); }` passes. The result is refused in a `return`, a store,
-  a `keep` argument and inside a value that the program writes. A pointer read out of
+  a `keep` argument and inside a value that the program writes. A pointer, a slice, a
+  text or a function read back from such a value is the result again. A struct, a
+  tuple or an array read from it is one that the program wrote, since the check cannot
+  tell the two apart. A pointer read out of
   the object behind it, at any depth, may be a receiver: `w.player().stats.bump()`.
   Where its own type may hold the reference it is no other argument, no result and no
   value of a store. Reason: `M-11` lets a local reference stand as an argument alone,

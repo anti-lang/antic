@@ -1,0 +1,84 @@
+//! [M-11] A struct that the program writes around what a call gave holds the
+//! local. It is passed on neither as it is nor as an element of an array, a
+//! field, a part of a tuple, the value of a `?T` or a name of a `let` or a
+//! `for`.
+
+struct Spot
+{
+	at: *int,
+}
+
+struct Outer
+{
+	inner: Spot,
+	n: int,
+}
+
+let seen: ?*int = none;
+
+fn same(p: *int) -> *int
+{
+	return p;
+}
+
+fn stash(s: Spot)
+{
+	seen = s.at;
+}
+
+fn element(i: int)
+{
+	let x = 1;
+	let all = [Spot { at: same(&x) }];
+	stash(all[0]);
+	stash(all[i]);
+	for s in all {
+		stash(s);
+	}
+	let part = all[0..1];
+	stash(part[i]);
+}
+
+fn nested_array(i: int)
+{
+	let x = 1;
+	let all = [[Spot { at: same(&x) }]];
+	stash(all[i][i]);
+}
+
+fn field()
+{
+	let x = 1;
+	let o = Outer { inner: Spot { at: same(&x) }, n: 1 };
+	stash(o.inner);
+	let t = (Outer { inner: Spot { at: same(&x) }, n: 1 }, 1);
+	stash(t.0.inner);
+}
+
+fn tuple()
+{
+	let x = 1;
+	let t = (Spot { at: same(&x) }, 1);
+	stash(t.0);
+	let (s, n) = t;
+	stash(s);
+}
+
+fn optional()
+{
+	let x = 1;
+	let o: ?Spot = Spot { at: same(&x) };
+	if let s = o {
+		stash(s);
+	}
+}
+
+fn main() -> int
+{
+	element(0);
+	nested_array(0);
+	field();
+	tuple();
+	optional();
+	return 0;
+}
