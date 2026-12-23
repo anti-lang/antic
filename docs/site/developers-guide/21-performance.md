@@ -1,16 +1,22 @@
 ---
 title: "Performance"
-description: "One table of the cost of every feature of the guide, measuring with tests/bench, and the checks a release drops."
-summary: "One table with the cost of every feature of the guide and a link to its section, measuring with `tests/bench`, and which checks of dev mode a release build drops."
+description: "One table of the cost of every feature of the guide, Anti beside C, measuring a program, and the checks a release drops."
+summary: "One table with the cost of every feature of the guide and a link to its section, four programs beside their twins in C, how to measure your own, and which checks of dev mode a release build drops."
 date: 2026-10-11T08:10:24+02:00
-lastmod: 2026-10-26T12:00:00+01:00
+lastmod: 2026-12-23T12:00:00+01:00
 draft: true
 weight: 210
 tags: [compilers, programming-languages]
 keywords: [performance, benchmarks, checks, release build]
 ---
 
-The cost of a feature is a set of counts. They are the bytes of a value, the heap allocations and the calls into the runtime. The atomic operations, the locks and the checks a build inserts complete them. The first table of this page holds those counts for every feature section of the guide. Each row links to the section that shows them. A time stands on this page only where `tests/runners/run_bench.cmake` measured it beside a C twin. Its table names the machine, the commit and the command.
+This page answers two questions: what a feature costs, and what a release build leaves out. The cost of a feature is a set of counts. They are the bytes of a value, the heap allocations, the calls into the runtime, the locks and the checks. The first table holds them for every section of the guide, and each row links to the section that shows them.
+
+Three rules cover most programs.
+
+- A heap allocation stands in the source as `alloc`, or in a library function whose documentation says so. An assignment and a call allocate nothing by themselves.
+- A check of a dev build is gone from a release build, so measure the release build.
+- A generic function has one copy per set of types, which costs bytes and saves time.
 
 ## The cost of every feature
 
@@ -76,6 +82,8 @@ A row gives the counts of a release build unless it names dev mode. "0" in a col
 | [Workers]({{% relref "13-threads#workers" %}}) | a `Job<R>`: 8 | `parallel`: one for the results. `start` and `join`: two | one per `parallel`, `start` and `join` | a lock per chunk and per job | dev: the size of a chunk | one per type of element and result |
 | [Atomics]({{% relref "13-threads#atomics" %}}) | an `Atomic<T>`: 16 | 0 | 0 | one instruction per operation. A loop on arm64 at `armv8.0`. No lock | none | one copy per integer type |
 | [Locks and channels]({{% relref "13-threads#locks-and-channels" %}}) | a `Locked<T>`: 16 and the value | a `Channel<T>`: three. A `Locked<T>`: 0 | two per `with`, one per `send` and `recv` | one lock per call | in both modes: a `send` after `close`. Dev: a lock held twice, and the order of two locks | one copy per type |
+| [Files]({{% relref "14-files-time-system#files" %}}) | a `File`: 16 | `read_file` and `list`: their result | one per call | 0 | in both modes: a call on a closed file | none |
+| [Time and random numbers]({{% relref "14-files-time-system#time-and-random-numbers" %}}) | a `Duration` 8 | 0 | `now`, `wall` and `sleep`: one | 0 | none | none |
 | [The options of the runtime]({{% relref "15-runtime-options#the-options-of-the-runtime" %}}) | the names and the messages of the three options, in every program | 0 | 0 | 0 | at start: every argument | none |
 | [List]({{% relref "16-collections#list" %}}) | 104, and `size_of(T)` per element of room | 0 when empty, one block per growth, by doubling from 8 | `anti_rt_alloc_aligned` per growth | 0 | dev: the index of `l[i]` and `remove(i)`, and the overflow checks inside | one copy per element type: 60 functions for `List<int>` in dev and 39 in release |
 | [Map]({{% relref "16-collections#map" %}}) | 144. Per entry of room 56 for `Map<int, int>` | 0 when empty, three blocks per growth, none per entry | `anti_rt_hash_seed` at the first room, `anti_rt_hash_bytes` per hash of a `str` key | one atomic load at the first room. No lock | dev: those of the arithmetic inside | one copy per pair of `K` and `V` |
@@ -94,73 +102,47 @@ A row gives the counts of a release build unless it names dev mode. "0" in a col
 | [Library files]({{% relref "18-the-tool#library-files" %}}) | 0 in the program. The file of the example: 828 bytes, 676 with `--strip-docs`, one file for all six targets | 0 | 0 | 0 | none | a generic of the file is compiled again in each module that makes a copy |
 | [tests blocks]({{% relref "19-tests#tests-blocks" %}}) | 0 in a build without `--tests`. 16 in the runtime for the name of the running test | 0 by the runner | per test one `anti_rt_test_running` | one lock of the runtime taken and given back per test | the assertions of a dev run. A run with `--release` has none | one function per test, in a test build alone |
 | [The processor levels]({{% relref "20-targets#the-processor-levels" %}}) | a level changes no size and no layout | 0 | one check of the processor at start | an atomic operation is one instruction at `armv8.2` and above | at start, in every build: the level of the machine | one runtime per target and level in the archive |
-| [-g and debugging]({{% relref "20-targets#-g-and-debugging" %}}) | the debug sections of the file: 112,496 bytes against 108,144 in the example. No instruction changes | 0 | 0 | 0 | none | none |
+| [-g and debugging]({{% relref "20-targets#-g-and-debugging" %}}) | the debug sections of the file. No instruction changes | 0 | 0 | 0 | none | none |
+| [Graphics]({{% relref "22-graphics" %}}) | raylib in the executable | 0 in a frame | the calls of raylib that the canvas makes | 0 | in both modes: a call on a closed window | none |
+| [Audio]({{% relref "23-audio" %}}) | raylib in the executable. A sound: its samples | one set per sound, and 0 per `play` | the calls of raylib | those of its mixer | in both modes: a call on an unloaded sound | none |
 
-## Measuring with tests/bench
+## Anti beside C
 
-`tests/bench` holds four programs, each with a C twin that does the same work and prints the same line.
+Four programs of `tests/bench` in the repository have a twin in C with the same data structures. The table gives the median time of five runs of each in release mode, for the target `macos-arm64`.
 
-| Program | Work |
-|---|---|
-| `scalar_loop` | sums one buffer of a million integers 1,000 times, each pass with its own factor |
-| `objects` | 4,096 shapes of two classes take two calls through the table on each of 20,000 passes |
-| `builder` | one `text.Builder` collects 50,000 entries of a word, a number and a comma, 200 times over |
-| `map_work` | 20 rounds of 100,000 insertions, 500,000 lookups and 50,000 removals on a `Map<int, int>` |
+| Program | Work | Anti / C |
+|---|---|---:|
+| `scalar_loop` | sums a million integers 1,000 times | 0.95 |
+| `objects` | 4,096 objects of two classes take two dispatched calls on each of 20,000 passes | 1.02 |
+| `builder` | a `text.Builder` collects 50,000 entries, 200 times over | 1.40 |
+| `map_work` | insertions, lookups and removals on a `Map<int, int>` | 1.38 |
 
-The C twin of a program copies the data structures of the Anti program. `objects.c` has a table of function pointers per class. `builder.c` has a buffer that grows as the runtime's does. `map_work.c` has a hash table laid out as the one of `anti.collection`. The pinned clang compiles each twin at `-O2`.
+A loop over numbers and a call through a table cost what they cost in C. A builder and a map do more than their twins, such as the record of changes that a walk checks. Other work ran beside the measurement, so a difference of a few hundredths shows nothing.
 
-```sh
-cmake --build build/host --target bench
+`cmake --build build/host --target bench` runs the four in a checkout of the repository. `tests/runners/run_bench.cmake` describes how to add one.
+
+### Your own program
+
+Read a clock around the work, in a release build, and print the result of the work. The optimizer removes work whose result nothing reads.
+
+```anti
+import anti.io;
+import anti.time;
+
+fn measured(words: []str) -> int
+{
+	let start = time.now();
+	let letters = 0;
+	for w in words {
+		letters += w.len;
+	}
+	let span = time.Duration.between(start, time.now());
+	io.eprintln(f"{span.as_seconds() * 1000.0:.3} ms");
+	return letters;
+}
 ```
 
-The target builds the twins and runs `tests/runners/run_bench.cmake`. The runner compiles each Anti program three times in release mode and three times in dev mode. It then runs the release program and its twin five times each. It prints the median of each step and writes the table to `build/host/tests/bench.md`. A program whose line differs from the line of its twin stops the run.
-
-| Program | C run | Anti run | Anti / C | Release compile | Dev compile |
-|---|---:|---:|---:|---:|---:|
-| `scalar_loop` | 293.3 ms | 295.7 ms | 1.01 | 112.1 ms | 35.1 ms |
-| `objects` | 105.3 ms | 108.0 ms | 1.03 | 235.7 ms | 44.2 ms |
-| `builder` | 44.6 ms | 58.2 ms | 1.30 | 262.0 ms | 35.8 ms |
-| `map_work` | 140.2 ms | 149.8 ms | 1.07 | 729.0 ms | 196.8 ms |
-
-| Condition | Value |
-|---|---|
-| Machine | Apple M4 Pro, 14 cores, 64 GB, macOS 26.6.2 |
-| Target | macos-arm64, at `armv8.5` |
-| Commit | `11bc8646`, where `map_work` filled the `HashMap` that v2 does not have |
-| Mode | release, linked with full LTO. The C twin is built by the pinned clang at `-O2` |
-| Command | `cmake --build build/host --target bench` |
-| Runs | the median of 5 runs of each program and of 3 builds |
-| Load | other jobs ran on the machine during the runs, at a load average between 4 and 16 on 14 cores |
-
-The release compile is the whole build of a program: the passes of antic, `opt`, and the LTO link with the runtime. The dev compile covers the module of the program and the link. The dev objects of the standard library are built once before the timing starts, as `anti build` keeps them in its cache.
-
-### Options of a build
-
-`run_bench.cmake` passes what `OPTIONS` holds to antic, for the release and the dev compile of a program. The variable `RELEASE_OPTIONS` holds options for the release build alone. Each column below is one run of the runner with one set of options. The table therefore shows what an option costs or saves on the five programs.
-
-| Program | Plain | `--lto none` |
-|---|---:|---:|
-| `scalar_loop` | 295.7 ms | 295.1 ms |
-| `objects` | 108.0 ms | 106.7 ms |
-| `builder` | 58.2 ms | 58.5 ms |
-| `map_work` | 149.8 ms | 144.8 ms |
-
-| Condition | Value |
-|---|---|
-| Machine, target, commit, runs, load | those of the table above |
-| Command of the first column | `cmake --build build/host --target bench` |
-| Command of the second column | `cmake -DOPTIONS=<options> -P tests/runners/run_bench.cmake`, with the other values of the `bench` target and the options joined by commas |
-| C twins | the six runs measured the twins between 290.4 and 293.3 ms, 105.0 and 106.3 ms, 43.6 and 46.5 ms, and 133.3 and 140.2 ms |
-
-The range of the C twins is the noise of the six runs: up to 7 percent for `builder`, 5 for `map_work` and about 1 for the other two. A difference inside that range shows nothing. The sections below read the columns that lie outside it.
-
-Under `--lto none` the release compile of the four programs took 37.9, 48.8, 72.4 and 346.2 ms. The full LTO link took 112.1 to 729.0 ms. The programs ran within the noise of their plain build. The full LTO link may inline a function of the runtime into the program, as [chapter 2]({{% relref "02-how-antic-works" %}}) describes. A link of objects keeps every such call.
-
-### A new program
-
-A measurement of a feature the other programs do not reach needs a program of its own. The program is `tests/bench/<name>.anti`, and its twin `tests/bench/<name>.c` does the same work with the same data layout. Both print one line, which the runner compares. The name goes into the list `programs` of `tests/runners/run_bench.cmake` and into `bench_programs` of `tests/CMakeLists.txt`, which builds the twin.
-
-Where it lives: `tests/runners/run_bench.cmake`, the target `bench` in `tests/CMakeLists.txt`, and the programs in `tests/bench/`. `tests/bench/ablate/run.py` measures one change of the compiler against another with more runs.
+A loop that the optimizer can compute on its own takes no time at all, as a sum of the numbers up to `n`. Measure the work of the program on its real data.
 
 ## Checks of a release build
 
@@ -183,8 +165,6 @@ Outside dev mode a program holds no check of that mode and no assertion. No opti
 | A collection changed during a loop over it | [Walking a collection]({{% relref "16-collections#walking-a-collection" %}}) | dropped | the loop reads a block that a growth freed |
 | The zero table before `as?` and a dispatch | [Classes and the object in memory]({{% relref "09-classes#classes-and-the-object-in-memory" %}}) | dropped | a zero table pointer is not reported before the dispatch reads through it |
 | `assert` | [assert and the dev checks]({{% relref "06-errors#assert-and-the-dev-checks" %}}) | dropped with its condition | the condition is not evaluated |
-
-The programs of `tests/traps/` show every row apart from the zero table and `assert`. Each was built on macos-arm64 in both modes.
 
 These checks stand in every build, and no option of antic removes them.
 
