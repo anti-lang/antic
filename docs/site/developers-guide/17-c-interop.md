@@ -421,7 +421,7 @@ export fn parse(text: ?*byte, out: ?*c.int) -> c.int
 	let to = out else {
 		return -1;
 	};
-	*to = (p[0] - 48) as c.int;
+	*to = (*p - 48) as c.int;
 	return 0;
 }
 

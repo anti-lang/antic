@@ -604,7 +604,9 @@ void whole_program(struct ir_module *program,
            That holds in a whole program in release mode, which holds every
            class and every write. By `T-13` of docs/v2-spec.md no view by
            `as` writes a table or gives the memory of an object to another
-           class. A dev object and a library for C share their objects with
+           class. A union, or a view of a pointer to a pointer, can still
+           write a table. A call after such a write may use the table of
+           before or the one it wrote. A dev object and a library for C share their objects with
            code the pass does not see. */
         program->table_facts = !options->library;
         merge_copies(program);
