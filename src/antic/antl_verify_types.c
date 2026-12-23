@@ -947,6 +947,16 @@ static bool all_constant(struct expr *const *list, size_t count)
     return true;
 }
 
+/* Whether e is the `.len` of a fixed array, which is a constant whatever
+   the array is, by `T-5`: that of a parameter or a local as well. */
+static bool is_array_length(const struct expr *e)
+{
+    const struct type *base = e->as.field.base->type;
+
+    return is_kind(base, TYPE_ARRAY) && base->length_of == NULL &&
+           types_same_name(&e->as.field.name, &len_name);
+}
+
 /* Whether e has the form of a constant, as sema_eval_const takes it. The
    base of an enum value names the enum. */
 static bool is_constant(const struct expr *e)
@@ -966,7 +976,7 @@ static bool is_constant(const struct expr *e)
     case EXPR_NAME:
         return e->symbol != NULL && e->symbol->kind == SYMBOL_CONST;
     case EXPR_FIELD:
-        return e->as.field.enum_value != 0 ||
+        return e->as.field.enum_value != 0 || is_array_length(e) ||
                (e->symbol != NULL ? e->symbol->kind == SYMBOL_CONST
                                   : is_constant(e->as.field.base));
     case EXPR_CAST:
