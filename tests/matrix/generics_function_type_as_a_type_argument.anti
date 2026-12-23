@@ -1,6 +1,6 @@
-//! [F-10] A function type is no type argument, whether the list writes it, a
-//! value gives it or a field does. A function that may fail, one that may be
-//! `none` and a worker are function types as well.
+//! [F-10] [G-6] A function type is no type argument, whether the list writes
+//! it, a value gives it or a field does. A function that may fail, one that may
+//! be `none` and a worker are function types as well.
 
 import anti.collection.{List, Map};
 
