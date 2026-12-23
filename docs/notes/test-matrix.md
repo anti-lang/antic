@@ -499,6 +499,7 @@ of lowering meet:
 | `flow_closure_reads_caught_error` | the error of a handler read by a closure | T005 |
 | `flow_defer_directly_in_defer` | the refusal of a `defer` in a `defer` | T006 |
 | `flow_defer_inside_a_defer`, `flow_defer_of_a_function_inside_a_defer` | `S-21`: a `defer` deeper in the statement of a `defer` is refused, and one of a function written there is taken | |
+| `flow_defer_in_a_library` | `S-21`, `S-15`: a `defer` with a block, a loop, a function and a `switch`, a `switch` on a call, a field and a cast, and handlers that end in the arms of one, in generics of a library file | |
 | `flow_break_out_of_closure`, `flow_continue_out_of_closure` | a `break` and a `continue` do not reach the loop around a closure | |
 | `flow_loop_exits_in_arm`, `flow_loop_exits_in_if_let` | a `break` and a `continue` in an arm leave the loop around the statement | |
 | `flow_defer_closure_two_exits` | a `defer` with a closure, written out at two exits | |

@@ -1,0 +1,107 @@
+//! Generics with a `defer` and a `switch` of each form, so the library file
+//! carries every one, and the reader holds each to its types.
+
+import anti.lang;
+
+pub const FIRST: int = 1;
+const LAST: int = FIRST + 8;
+
+pub enum Way: u8 { Left, Right, Up }
+
+pub struct Step
+{
+	way: Way,
+	size: i32,
+}
+
+class Refused inherits lang.Error { }
+
+fn checked(n: int) -> int may fail
+{
+	if n < 0 { fail alloc Refused { code: 3, message: "below zero" }; }
+	return n;
+}
+
+fn twice(n: int) -> int
+{
+	return n * 2;
+}
+
+/** A `switch` on a call, a field, a cast and an element, each with a list. */
+pub fn kinds<T>(x: T, s: Step, words: []str) -> (T, int)
+{
+	let sum = 0;
+	switch twice(s.size as int) {
+		FIRST, -4, 2 => sum += 1,
+		LAST - 1, 4 => sum += 2,
+		else => sum += 3,
+	}
+	switch s.way {
+		Way.Left => sum += 10,
+		Way.Right, Way.Up => {
+			switch s.size {
+				1, 2 => sum += 20,
+				else => sum += 30,
+			}
+		},
+	}
+	switch (s.size & 0xff) as u8 {
+		0x01, 0xff => sum += 100,
+		else => sum += 200,
+	}
+	switch words[0] {
+		"", "none" => sum += 1000,
+		"some" => sum += 2000,
+		else => sum += 3000,
+	}
+	return (x, sum);
+}
+
+/** A `defer` of a block with a loop over a range, a `switch` and a function. */
+pub fn blocks<T>(x: T, n: int, out: *int) -> T
+{
+	defer {
+		let count = 0;
+		for i in 0..n {
+			if i == 1 { continue; }
+			if i == 4 { break; }
+			count += 1;
+		}
+		switch count {
+			0, 1 => *out += 10,
+			else => {
+				let more = fn(k: int) -> int { return k * 100; };
+				*out += more(count);
+			},
+		}
+	}
+	defer switch n {
+		1, 2 => *out += 1,
+		else => *out += 2,
+	}
+	for i in 0..n by 2 {
+		defer *out *= 2;
+		if i == 2 { return x; }
+	}
+	return x;
+}
+
+/** A handler that ends in the arms of a `switch`, and one inside a `defer`. */
+pub fn handled<T>(x: T, n: int, out: *int) -> (T, int)
+{
+	defer {
+		*out = checked(n) catch {
+			switch n {
+				-1, -2 => yield 5,
+				else => yield 6,
+			}
+		};
+	}
+	let got = checked(n) catch {
+		switch n {
+			-1 => yield 50,
+			else => { yield 60; },
+		}
+	};
+	return (x, got);
+}
