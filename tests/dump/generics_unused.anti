@@ -1,5 +1,5 @@
 // A generic function, struct and class that nothing uses compile to nothing.
-// Of the two that `main` uses, each has the one copy it names. [G-8]
+// `main` calls `used` twice with one type, which gives it one copy. [G-8]
 
 struct Left<T>
 {

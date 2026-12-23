@@ -1,0 +1,6 @@
+//! The result of `main` is the exit status, so a `main` without one is refused.
+//! [F-4]
+
+fn main()
+{
+}

@@ -19,7 +19,7 @@ fn ordered<T: lt>(a: T, b: T) -> T may fail
 	return b;
 }
 
-/// The largest of three, and the first failure forwarded.
+/// The largest of three. A `try` alone gets no warning `never-fails`. [E-12]
 fn chain<T: lt>(a: T, b: T, c: T) -> T may fail
 {
 	let first = try ordered(a, b);
