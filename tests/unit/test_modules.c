@@ -326,7 +326,7 @@ static const char scale_source[] = "pub const SCALE: u64 = 6;\n"
 
 /* The library file of scale_source, byte by byte but for its checksum. */
 static const uint8_t scale_antl[] = {
-    'A', 'N', 'T', 'L', 167, 0, 0, 0,               /* magic, version */
+    'A', 'N', 'T', 'L', 168, 0, 0, 0,               /* magic, version */
     175, 1, 0, 0, 0, 0, 0, 0,                        /* the length */
     0, 0, 0, 0, 0, 0, 0, 0,                         /* the checksum */
     5, 0, 0, 0, 's', 'c', 'a', 'l', 'e',            /* package name */
@@ -1743,9 +1743,9 @@ static void damaged_files(void)
     size_t n;
 
     memcpy(copy, scale_antl, sizeof copy);
-    copy[4] = 168;
+    copy[4] = 169;
     refuses_file(copy, sizeof copy,
-                 "has format version 168, and antic reads version 167");
+                 "has format version 169, and antic reads version 168");
     memcpy(copy, scale_antl, sizeof copy);
     copy[3] = 'X';
     refuses_file(copy, sizeof copy, "is not a library file");
