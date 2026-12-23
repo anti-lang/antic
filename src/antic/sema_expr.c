@@ -86,6 +86,20 @@ bool sema_refuse_void(struct checker *c, const struct expr *e,
     return true;
 }
 
+bool sema_refuse_no_place(struct checker *c, const struct expr *operand)
+{
+    if (operand->kind == EXPR_NAME && operand->symbol != NULL &&
+        operand->symbol->kind == SYMBOL_CONST) {
+        sema_error_at(c, operand->pos, "a constant has no address");
+        return true;
+    }
+    if (!sema_is_place(operand)) {
+        sema_error_at(c, operand->pos, "unary `&` needs a place");
+        return true;
+    }
+    return false;
+}
+
 /* The bitfield that e reads, or NULL. A bitfield has no address. */
 const struct struct_field *sema_bitfield_of(const struct expr *e)
 {
@@ -681,13 +695,7 @@ static struct type *check_unary(struct checker *c, struct expr *e,
         if (sema_is_error(t)) {
             return t;
         }
-        if (operand->kind == EXPR_NAME && operand->symbol != NULL &&
-            operand->symbol->kind == SYMBOL_CONST) {
-            sema_error_at(c, operand->pos, "a constant has no address");
-            return sema_builtin(c, TYPE_ERROR);
-        }
-        if (!sema_is_place(operand)) {
-            sema_error_at(c, operand->pos, "unary `&` needs a place");
+        if (sema_refuse_no_place(c, operand)) {
             return sema_builtin(c, TYPE_ERROR);
         }
         if (sema_bitfield_of(operand) != NULL) {

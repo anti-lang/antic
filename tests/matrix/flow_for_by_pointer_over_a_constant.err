@@ -1,0 +1,3 @@
+flow_for_by_pointer_over_a_constant.anti:20:12: error: a constant has no address
+flow_for_by_pointer_over_a_constant.anti:23:15: error: unary `&` needs a place
+flow_for_by_pointer_over_a_constant.anti:26:12: error: unary `&` needs a place

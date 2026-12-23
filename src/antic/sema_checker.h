@@ -427,6 +427,10 @@ void sema_check_nesting(struct checker *c, struct type *t, struct pos pos);
 /* sema_expr.c */
 bool sema_is_place(const struct expr *e);
 bool sema_is_literal_memory(const struct expr *e);
+/* Report that `&` of operand, or a `for` by pointer over it, finds no memory
+   of the program: a constant, or a value that is no place. True when it
+   reported. operand is checked. */
+bool sema_refuse_no_place(struct checker *c, const struct expr *operand);
 /* Refuse the module variable name at pos in the body of a worker. Returns
    whether it refused. */
 bool sema_refuse_worker_variable(struct checker *c, struct pos pos,

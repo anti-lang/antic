@@ -1,0 +1,34 @@
+//! `for p in &a` takes the address of each element of `a`, so `a` is memory of
+//! the program. A constant has none, nor has a field of one, nor the array a
+//! call gives, and a write through `p` would reach a copy. [S-19]
+
+struct Row
+{
+	cells: [3]int,
+}
+
+const COUNTS: [3]int = [1, 2, 3];
+const ROW: Row = Row { cells: [1, 2, 3] };
+
+fn made() -> [3]int
+{
+	return [1, 2, 3];
+}
+
+fn main() -> int
+{
+	for p in &COUNTS {
+		*p = 1;
+	}
+	for i, p in &ROW.cells {
+		*p = i;
+	}
+	for p in &made() {
+		*p = 1;
+	}
+	let mine = COUNTS;
+	for p in &mine {
+		*p = 1;
+	}
+	return 0;
+}
