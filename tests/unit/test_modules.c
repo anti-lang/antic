@@ -7991,7 +7991,6 @@ static void pattern_of_an_object(struct damaged *s)
     let->as.let.symbol->type = t;
 }
 
-
 static void damaged_enums(void)
 {
     void (*const damages[])(struct damaged *) = {

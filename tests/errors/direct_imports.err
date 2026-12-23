@@ -1,4 +1,4 @@
-direct_imports.anti:10:8: error: `anti.lang` is imported on line 10 already
+direct_imports.anti:10:8: error: `anti.lang` is imported on line 9 already
 direct_imports.anti:11:19: error: `anti.math` has no public item `Block`
 direct_imports.anti:11:26: error: `anti.math` has no public item `Missing`
 direct_imports.anti:13:23: error: `recorded` of `anti.graphics` clashes with `recorded` of `anti.audio`

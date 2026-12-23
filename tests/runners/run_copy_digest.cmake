@@ -210,6 +210,10 @@ if(CASE MATCHES "^(definition|keeps)_")
     kind(inner "pub struct Deep { n: int = 7, } pub struct Inner { d: [2]Deep, } pub struct Size { i: Inner, }"
          "pub struct Deep { n: int = 70, } pub struct Inner { d: [2]Deep, } pub struct Size { i: Inner, }"
          "let s = Size { i: Inner { d: [Deep { }, Deep { }] } }; return s.i.d[1].n;")
+    # The default of the array is that of each element, by T-15.
+    kind(array_default "pub class Deep { pub n: int = 7, } pub class Size { pub d: [2]Deep, }"
+         "pub class Deep { pub n: int = 70, } pub class Size { pub d: [2]Deep, }"
+         "let s = Size { }; return s.d[1].n;")
     kind(cycle "pub struct Size { next: ?*Other = none, a: int = 1, } pub struct Other { size: ?*Size = none, n: int = 1, }"
          "pub struct Size { next: ?*Other = none, a: int = 1, } pub struct Other { more: int = 0, size: ?*Size = none, n: int = 1, }"
          "let s = Size { }; if let o = s.next { return o.n; } return s.a;")
@@ -358,6 +362,10 @@ if(CASE MATCHES "^plain_(.*)$")
         set(before "pub struct Part { n: int = 2, }\npub struct Size { p: Part = Part { }, }")
         set(after "pub struct Part { n: int = 1, }\npub struct Size { p: Part = Part { }, }")
         set(body "let s = shelf.Size { }; return s.p.n;")
+    elseif(kind STREQUAL "array_default")
+        set(before "pub class Part { pub n: int = 2, }\npub class Size { pub p: [2]Part, }")
+        set(after "pub class Part { pub n: int = 1, }\npub class Size { pub p: [2]Part, }")
+        set(body "let s = shelf.Size { }; return s.p[1].n;")
     elseif(kind STREQUAL "unused")
         set(before "pub class Size { pub n: int = 1, }")
         set(after "pub class Size { pub n: int = 1, fn destruct(self) { } }")

@@ -3465,6 +3465,7 @@ foreach(case two_trees private_function variable one_tree one_definition
         definition_struct_order definition_class_field definition_field_type
         definition_field_bits definition_packed definition_align
         definition_union definition_base definition_inner definition_cycle
+        definition_array_default
         definition_own definition_argument
         definition_enum_base definition_destruct definition_destruct_held
         definition_destruct_base definition_destruct_elements
@@ -3472,6 +3473,7 @@ foreach(case two_trees private_function variable one_tree one_definition
         keeps_unnamed keeps_text keeps_level
         plain_default plain_enum plain_enum_base plain_order plain_inferred
         plain_constant plain_destruct plain_inner plain_unused
+        plain_array_default
         argument_object argument_hook
         harmless_function harmless_parameter harmless_body harmless_comment
         harmless_declarations harmless_unnamed
