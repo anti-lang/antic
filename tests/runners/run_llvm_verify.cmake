@@ -15,17 +15,20 @@
 # WORK/accepted.txt records each accepted text, one line per program, mode
 # and target. A file that the front end refuses as well, under --dump-opt,
 # is no program, such as an input of the parser dumps, and
-# WORK/skipped.txt records it. Both runs must end with status 1, the
-# status of a refusal, so a crash fails the test. The files that are no
-# program stand in NO_PROGRAM, as the name of their directory and their
-# name, and the test fails for a skip that the list does not name and for
-# a name of the list that is not skipped.
+# WORK/skipped.txt records it. A program that imports a library file is
+# skipped as well, since this test writes none, and added_calls_literal is
+# the one. Both runs must end with status 1, the status of a refusal, so a
+# crash fails the test. The files that are skipped stand in NO_PROGRAM, as
+# the name of their directory and their name, and the test fails for a skip
+# that the list does not name and for a name of the list that is not
+# skipped.
 
 cmake_minimum_required(VERSION 3.21)
 
 include("${CMAKE_CURRENT_LIST_DIR}/../program_output.cmake")
 
-set(NO_PROGRAM dump/format dump/generics_syntax dump/kinds dump/nodes)
+set(NO_PROGRAM dump/added_calls_literal dump/format dump/generics_syntax
+    dump/kinds dump/nodes)
 
 string(REPLACE "," ";" directories "${SOURCES}")
 string(REPLACE "|" ";" targets "${TARGETS}")
