@@ -1,7 +1,7 @@
 //! An `f"..."` stands as an argument at a parameter of type `Format` alone. It
 //! is no value of a `let`, a field, an element, a result, an operand, the
 //! subject of a `switch`, a `str` argument or a part of another `f"..."`. A
-//! constant takes no text that is built at run time. [W-1]
+//! constant takes no text that is built at run time. [W-1] [S-10]
 
 import anti.io;
 

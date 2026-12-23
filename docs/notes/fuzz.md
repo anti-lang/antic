@@ -211,8 +211,9 @@ of the back end must give the same first line. A find of a program that runs
 must end each mode as the original does. It must give the same line of an
 assertion or a sanitizer as well, without its numbers. Two defects that end
 alike look the same to the reducer, so read the reduced program beside the
-original. A refusal, a crash and a failure of the back end build in the one mode that showed them. A report of `--memory-checks`
-builds in that mode, and a difference builds all three.
+original. A refusal, a crash and a failure of the back end build in the one mode
+that showed them. A report of `--memory-checks` builds in that mode, and a
+difference builds all three.
 
 A program that runs keeps the rules of the generator while it shrinks. A `delete`, a
 `delete_all`, a call that deletes its argument and a `json.write` go with the `let` of

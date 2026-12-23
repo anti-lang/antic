@@ -13,7 +13,6 @@
 # Types and values
 
 # Expressions and statements
-S-10
 
 # Memory
 
