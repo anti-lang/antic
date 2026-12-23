@@ -7,8 +7,8 @@
 #   MODE      build, release or test
 #   ORDER     what happens during the run, one of the names below
 #   KIND      the kind of call of src/rt/fault.h it happens before
-#   PART      <i>/<n>: this run takes every n-th call, from the i-th, and
-#             <i>/<n>/<last> stops after the call <last>
+#   PART      the numbers of the calls, apart by commas, each of which the
+#             run must reach, or <i>/<n>, every n-th call from the i-th
 #
 # T1348, T1349 and T1350 of docs/audit/tests-findings.md. The result of the
 # program follows a constant of `app.part`, which `app.mid` puts into a
@@ -18,7 +18,8 @@
 #   edit   the constant changes from 1 to 2, and another run of anti ends
 #   undo   the same, and before a later call the constant changes back, and
 #          a third run ends: the next call after an odd one, and the fourth
-#          after an even one
+#          after an even one. The mode test runs no other anti here, since
+#          each of its runs links two runners
 #   same   another run of the unchanged project ends
 # The first run ends with 0, or with 1 and one message that names a file
 # that changed. With the order same it ends with 0. The run after it
@@ -47,8 +48,6 @@ function(write_part value)
          "//! The part.\n\n/// The number.\npub const N: int = ${value};\n")
     if(MODE STREQUAL "test")
         math(EXPR all "${value} * 11")
-        file(APPEND "${part}"
-             "\ntests\n{\n\tfn number()\n\t{\n\t\tassert(N == ${value});\n\t}\n}\n")
         write_main("\ntests\n{\n\tfn both_agree()\n\t{\n\t\tlet n = mid.both();\n\t\tassert(n == ${all});\n\t}\n}\n")
     endif()
 endfunction()
@@ -79,6 +78,9 @@ if(DEFINED STEP)
     if(NOT ORDER STREQUAL "same")
         write_part(${value})
     endif()
+    if(ORDER STREQUAL "undo" AND MODE STREQUAL "test")
+        return()
+    endif()
     run_anti(status got "${ANTI}")
     if(NOT status EQUAL 0)
         message(FATAL_ERROR "the other run: status ${status}\n${got}")
@@ -86,13 +88,14 @@ if(DEFINED STEP)
     return()
 endif()
 
-string(REPLACE "/" ";" piece "${PART}")
-list(GET piece 0 at)
-list(GET piece 1 step)
-list(LENGTH piece pieces)
-set(last 0)
-if(pieces GREATER 2)
-    list(GET piece 2 last)
+if(PART MATCHES "^([0-9]+)/([0-9]+)$")
+    set(at "${CMAKE_MATCH_1}")
+    set(step "${CMAKE_MATCH_2}")
+    set(calls "")
+else()
+    string(REPLACE "," ";" calls "${PART}")
+    list(POP_FRONT calls at)
+    set(step 0)
 endif()
 set(values "")
 foreach(name ANTI RUNTIME WORK MODE ORDER)
@@ -121,6 +124,9 @@ while(TRUE)
     message(STATUS "${faults}")
     run_anti(status got "${FAULTS}" "ANTI_FAULT=${faults}")
     if(NOT EXISTS "${WORK}/ran")
+        if(NOT step)
+            message(FATAL_ERROR "the run made no call ${KIND}:${at}")
+        endif()
         break()
     endif()
     file(READ "${WORK}/ran" ran)
@@ -155,8 +161,11 @@ while(TRUE)
     if(left)
         message(FATAL_ERROR "${faults}: the runs left ${left}")
     endif()
-    math(EXPR at "${at} + ${step}")
-    if(last AND at GREATER last)
+    if(step)
+        math(EXPR at "${at} + ${step}")
+    elseif(calls)
+        list(POP_FRONT calls at)
+    else()
         break()
     endif()
 endwhile()

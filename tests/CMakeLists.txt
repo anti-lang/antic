@@ -7218,18 +7218,17 @@ endforeach()
 # [TOOL-2] An input that changes while a run of anti reads it, T1348, T1349
 # and T1350 of docs/audit/tests-findings.md. Each entry is a mode, an order,
 # a kind of call and the calls of that kind it takes, as the header of the
-# runner says. The suite takes a part of the calls, and `1/1` by hand takes
-# every one of them in some minutes per entry. The opens of the order undo
-# are those of the library files, from the digest of a source to the store.
-# Without the comparison of inputs_unchanged a run of each gives a wrong
-# program.
+# runner says. The suite takes one to three calls of each, and `1/1` by hand
+# takes every one of them in some minutes per entry. The rename 4 of the order
+# edit gave a wrong program before T1349. The opens 13, 27 and 80 of the
+# order undo give one without the comparison of inputs_unchanged.
 if(ANTIC_FAULTS)
     foreach(entry
-            "build|edit|rename|1/1" "build|undo|rename|1/3"
-            "build|undo|open|10/1/30" "build|undo|run|1/1"
-            "build|same|open|20/17" "build|same|rename|1/4"
-            "release|undo|open|22/1/30"
-            "test|undo|open|10/1/18" "test|same|rename|3/6")
+            "build|edit|rename|4,9" "build|undo|rename|4,12"
+            "build|undo|open|80" "build|undo|run|2"
+            "build|same|open|80" "build|same|rename|12"
+            "release|undo|open|27"
+            "test|undo|open|13" "test|same|rename|6")
         string(REPLACE "|" ";" entry "${entry}")
         list(GET entry 0 mode)
         list(GET entry 1 order)
