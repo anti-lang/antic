@@ -329,6 +329,11 @@ const struct interface *sema_find_library(const struct checker *c,
                                           const struct name *module);
 struct symbol *sema_library_item(const struct interface *lib,
                                  const struct name *name);
+/* The item name of the module lib as the module of c sees it, `Regex` and
+   `Match` of `anti.lang` included, or NULL. */
+struct symbol *sema_module_item(const struct checker *c,
+                                const struct interface *lib,
+                                const struct name *name);
 bool sema_direct_item(const struct symbol *sym);
 /* Put name with its symbol sym into the scope s. */
 void sema_scope_put(struct scope *s, const struct name *name,

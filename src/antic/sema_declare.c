@@ -405,7 +405,7 @@ void sema_declare_direct_names(struct checker *c, const struct import *imp)
     }
     for (i = 0; i < imp->name_count; i++) {
         const struct import_name *n = &imp->names[i];
-        struct symbol *item = sema_library_item(lib, &n->name);
+        struct symbol *item = sema_module_item(c, lib, &n->name);
         const struct symbol *held;
         if (item == NULL) {
             sema_error_at(c, n->pos, "`%.*s` has no public item `%.*s`",

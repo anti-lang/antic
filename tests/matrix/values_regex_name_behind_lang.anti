@@ -1,0 +1,15 @@
+//! `Regex` and `Match` stand behind `lang`, which names `anti.lang` without an
+//! import. No literal of the module brings them in [R-3].
+
+import anti.io;
+
+fn shown(r: ?*lang.Regex, m: ?lang.Match)
+{
+	io.println(f"{r != none} {m != none}");
+}
+
+fn main() -> int
+{
+	shown(none, none);
+	return 0;
+}

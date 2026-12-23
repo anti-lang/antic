@@ -829,8 +829,13 @@ static bool writes(const char *source, const struct token *t,
                      strlen(text));
 }
 
-/* Whether m declares or imports name for itself, which then hides the one
-   of `anti.lang`. */
+static bool is_lang(const struct import *imp)
+{
+    return same_text(&imp->module, LANG_MODULE, sizeof LANG_MODULE - 1);
+}
+
+/* Whether m declares name or lists it in an import of another module than
+   `anti.lang`, which then hides the one of `anti.lang`. */
 static bool declares(const struct module *m, const char *name)
 {
     size_t i;
@@ -842,6 +847,9 @@ static bool declares(const struct module *m, const char *name)
         }
     }
     for (i = 0; i < m->import_count; i++) {
+        if (is_lang(&m->imports[i])) {
+            continue;
+        }
         for (j = 0; j < m->imports[i].name_count; j++) {
             if (same_text(&m->imports[i].names[j].name, name, strlen(name))) {
                 return true;
@@ -851,12 +859,31 @@ static bool declares(const struct module *m, const char *name)
     return false;
 }
 
+/* Whether the token t names `anti.lang` in m: `lang`, which every module
+   sees, unless an import gives that name to another module, or the name
+   that an import of `anti.lang` has here. */
+static bool names_lang(const struct module *m, const char *source,
+                       const struct token *t)
+{
+    const struct name name = {source + t->offset, t->length};
+    size_t i;
+
+    for (i = 0; t->kind == TOKEN_IDENT && i < m->import_count; i++) {
+        const struct name local = import_local_name(&m->imports[i]);
+        if (types_same_name(&local, &name)) {
+            return is_lang(&m->imports[i]);
+        }
+    }
+    return writes(source, t, "lang");
+}
+
 /* DESIGN: a pattern literal, `Regex` and `Match` need no import, by R-3 of
    docs/v2-spec.md, and what they stand for is `anti.regex`. A module that
    writes one reads that module as if it imported it, so the search for the
    library files, the library file of the module and `anti build` see an
    import as any other. The import stands under a name that no module can
-   write. A name after a `.` is a member, except after `lang.`. */
+   write. A name after a `.` is a member, except after the name of
+   `anti.lang`. An import that lists one of the two writes it. */
 static void imply_regex(const struct parser *p, struct module *m,
                         size_t count)
 {
@@ -876,7 +903,8 @@ static void imply_regex(const struct parser *p, struct module *m,
     }
     for (i = 0; i < count; i++) {
         bool member = i > 0 && t[i - 1].kind == TOKEN_DOT;
-        bool of_lang = member && i > 1 && writes(p->source, &t[i - 2], "lang");
+        bool of_lang =
+            member && i > 1 && names_lang(m, p->source, &t[i - 2]);
         if (t[i].kind == TOKEN_PATTERN) {
             break;
         }

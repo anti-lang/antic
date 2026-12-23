@@ -245,6 +245,21 @@ struct symbol *sema_library_item(const struct interface *lib,
     return NULL;
 }
 
+/* DESIGN: `Regex` and `Match` stand in `anti.lang`, by R-3 of
+   docs/v2-spec.md, and `anti.regex` declares them. Every search for a name
+   of a module goes through here, so an alias of `anti.lang`, a path and a
+   listed name find the two as `Regex` alone does. */
+struct symbol *sema_module_item(const struct checker *c,
+                                const struct interface *lib,
+                                const struct name *name)
+{
+    struct symbol *found = sema_library_item(lib, name);
+
+    return found == NULL && strcmp(lib->module, LANG_MODULE) == 0
+               ? sema_regex_type(c, name)
+               : found;
+}
+
 /* Put a name and its symbol into the scope s. */
 void sema_scope_put(struct scope *s, const struct name *name,
                     struct symbol *sym)
@@ -557,10 +572,7 @@ struct type *sema_imported_struct(struct checker *c,
     if (lib == NULL) {
         return sema_builtin(c, TYPE_ERROR);
     }
-    sym = sema_library_item(lib, name);
-    if (sym == NULL && c->lang != NULL && lib == c->lang->home) {
-        sym = sema_regex_type(c, name);
-    }
+    sym = sema_module_item(c, lib, name);
     if (sym == NULL || sym->kind != SYMBOL_STRUCT) {
         sema_error_at(c, pos, "`%.*s` has no public type `%.*s`",
                       (int)module->length, module->text, (int)name->length,

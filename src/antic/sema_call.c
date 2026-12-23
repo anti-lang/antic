@@ -834,7 +834,7 @@ static struct type *check_qualified(struct checker *c, struct expr *e,
 {
     struct name base = e->as.field.base->as.name;
     struct name name = e->as.field.name;
-    struct symbol *item = sema_library_item(module->home, &name);
+    struct symbol *item = sema_module_item(c, module->home, &name);
     const char *home = module->home->module;
     bool type = strcmp(home, C_MODULE) == 0
                     ? types_find_c_name(name.text, name.length) !=
@@ -1790,7 +1790,7 @@ struct type *sema_interface_named(struct checker *c,
                       qualifier->text);
         return NULL;
     }
-    sym = sema_library_item(lib, name);
+    sym = sema_module_item(c, lib, name);
     if (sym == NULL || sym->kind != SYMBOL_STRUCT) {
         sema_error_at(c, pos, "`%.*s` has no public class `%.*s`",
                       (int)qualifier->length, qualifier->text,
@@ -2146,7 +2146,7 @@ static bool resolve_callee(struct checker *c, struct expr *e,
         /* `m.C(args)` builds a class of another module, as `C(args)`
            does, by T030. */
         struct symbol *item =
-            sema_library_item(module->home, &callee->as.field.name);
+            sema_module_item(c, module->home, &callee->as.field.name);
         if (item != NULL && item->kind == SYMBOL_STRUCT &&
             item->type != NULL && item->type->kind == TYPE_CLASS) {
             struct name name = callee->as.field.name;
@@ -2204,7 +2204,7 @@ static bool resolve_callee(struct checker *c, struct expr *e,
     if (callee->kind == EXPR_FIELD &&
         callee->as.field.base->kind == EXPR_FIELD &&
         (module = module_qualifier(c, callee->as.field.base)) != NULL &&
-        (sym = sema_library_item(module->home,
+        (sym = sema_module_item(c, module->home,
                  &callee->as.field.base->as.field.name)) != NULL &&
         sym->kind == SYMBOL_STRUCT) {
         return type_callee(c, sym->type, g, form);
@@ -2498,8 +2498,8 @@ static bool type_namespace(struct checker *c, struct expr *e,
         const struct symbol *outer = module_qualifier(c, e->as.field.base);
         struct symbol *sym =
             outer != NULL
-                ? sema_library_item(outer->home,
-                                    &e->as.field.base->as.field.name)
+                ? sema_module_item(c, outer->home,
+                                   &e->as.field.base->as.field.name)
                 : NULL;
         /* `m.Pair<int, str>.make` names a member of a copy, as the
            unqualified form does. */
