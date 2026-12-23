@@ -86,6 +86,61 @@ struct By<T>
 	}
 }
 
+class Keeper<T>
+{
+	pub v: T,
+
+	pub fn get(self) -> T
+	{
+		return self.v;
+	}
+}
+
+class Below inherits Keeper<*Spot>
+{
+	pub spot: Spot = Spot { },
+
+	concrete fn get(self) -> *Spot
+	{
+		return &self.spot;
+	}
+}
+
+struct Got<T>
+{
+	of: *Keeper<T>,
+	done: bool = false,
+
+	operator fn next(self) -> ?T
+	{
+		if self.done {
+			return none;
+		}
+		self.done = true;
+		return self.of.get();
+	}
+}
+
+struct Hand
+{
+	of: *Spot,
+
+	operator fn iter(self) -> Once<*Spot>
+	{
+		return Once<*Spot> { v: self.of };
+	}
+}
+
+fn got<T>(k: *Keeper<T>) -> Got<T>
+{
+	return Got<T> { of: k };
+}
+
+fn hand(s: *Spot) -> Hand
+{
+	return Hand { of: s };
+}
+
 fn words(s: str) -> Words
 {
 	return Words { s: s };
@@ -148,6 +203,24 @@ fn made(m: *Maker<*Spot>) -> ?*Spot
 {
 	let x = Spot { };
 	for p in by(&x, m) {
+		return p;
+	}
+	return none;
+}
+
+fn of_a_class_below(s: *Spot) -> ?*Spot
+{
+	let b = Below { v: s };
+	for p in got(&b) {
+		return p;
+	}
+	return none;
+}
+
+fn of_what_holds_it() -> ?*Spot
+{
+	let x = Spot { };
+	for p in hand(&x) {
 		return p;
 	}
 	return none;

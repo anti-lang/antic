@@ -2748,47 +2748,87 @@ static bool gives_params(const struct type *t)
     return true;
 }
 
-/* Whether a turn of the walk it gives an element that is no reference which
-   the value looped over holds itself, and only what lies behind one. DESIGN:
-   `next` of a generic iterator that writes its `T` as its result knows no `T`
-   but the ones it reads. So an element of `m.values()` is no `*Map`, and
-   `g.all.push(x)` passes. A `T` that lies in the iterator behind no pointer may
-   be the reference, `Once<T> { v: &x }`, and so may one that a function
-   makes. The types of the copy would say too little: a `str` out of
-   `words(b.text())` has the type of no part of a builder. */
+/* Whether a turn of the walk it over the iterator over gives an element that
+   is no reference which over holds itself, and only what lies behind one.
+   DESIGN: `next` of a generic iterator that writes its `T` as its result knows
+   no `T` but the ones it reads. So an element of `m.values()` is no `*Map`, and
+   `g.all.push(x)` passes. This holds for a struct alone, whose `next` no class
+   below replaces. A `T` that lies in the iterator behind no pointer may be the
+   reference, `Once<T> { v: &x }`, and so may one that a function makes. A
+   collection with an `iter` is left out, since `iter` may bind the `T` to a
+   pointer into the collection. The types of the copy would say too little: a
+   `str` out of `words(b.text())` has the type of no part of a builder. */
 static bool gives_what_it_reads(const struct escape_walk *w,
                                 const struct iteration *it,
                                 const struct expr *over)
 {
-    const struct expr *start = it->start;
     const struct symbol *next =
         it->step != NULL && it->step->kind == EXPR_CALL ? called(it->step)
                                                         : NULL;
-    const struct symbol *of = next;
+    const struct type *of = it->cursor != NULL ? it->cursor->type : NULL;
     const struct type *self;
 
-    if (next == NULL || next->type->param_count == 0 ||
+    if (of != NULL && of->kind == TYPE_POINTER) {
+        of = of->element;
+    }
+    if (next == NULL || over->type->kind != TYPE_STRUCT || of != over->type ||
+        next->type->param_count == 0 ||
         !gives_params(written_result(next->type)) ||
         takes_maker(next->type)) {
         return false;
     }
-    /* The value looped over is the collection where `iter` makes the
-       iterator. */
-    if (start != over && start->kind == EXPR_CALL) {
-        of = called(start);
-    }
-    if (of == NULL || of->type->param_count == 0 || takes_maker(of->type)) {
-        return false;
-    }
-    self = under_none(of->type->params[0]);
+    self = next->type->params[0];
     if (is_view(self)) {
         self = self->element;
     }
-    return self != NULL &&
-           (boxes_to(w, self, NULL, NULL, false) & BOX_ITSELF) == 0;
+    return (boxes_to(w, self, NULL, NULL, false) & BOX_ITSELF) == 0;
 }
 
-/* What the places hold that the references of o itself lead to. A value of
+/* Whether a class value in t, a value that lies in a place, has a `concrete
+   fn` whose result holds a pointer. A generic that reads the value calls it by
+   the name of the class above, and it may give a pointer into the value as a
+   `T`. */
+static bool replaces_getter(const struct type *t)
+{
+    size_t i;
+
+    switch (t->kind) {
+    case TYPE_ARRAY:
+    case TYPE_OPTIONAL:
+        return replaces_getter(t->element);
+    case TYPE_TUPLE:
+        for (i = 0; i < t->param_count; i++) {
+            if (replaces_getter(t->params[i])) {
+                return true;
+            }
+        }
+        return false;
+    case TYPE_STRUCT:
+    case TYPE_CLASS:
+        for (; t != NULL; t = t->base) {
+            for (i = 0; t->kind == TYPE_CLASS && i < t->member_count; i++) {
+                const struct symbol *m = t->members[i]->symbol;
+                if (t->members[i]->contract == FN_CONCRETE && m != NULL &&
+                    m->type->kind == TYPE_FN &&
+                    sema_holds_pointer(written_result(m->type))) {
+                    return true;
+                }
+            }
+            for (i = 0; i < t->field_count; i++) {
+                if (t->fields[i].form != FIELD_TABLE &&
+                    replaces_getter(t->fields[i].type)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    default:
+        return false;
+    }
+}
+
+/* o, the origin of an iterator that gives what it reads, with what the places
+   hold that its references lead to, in place of those references. A value of
    the statement holds nothing that o does not hold beside it. */
 static struct origin behind_the_reference(const struct escape_walk *w,
                                           struct origin o)
@@ -2797,9 +2837,19 @@ static struct origin behind_the_reference(const struct escape_walk *w,
     size_t i;
 
     for (i = 0; i < o.count; i++) {
-        if ((o.reach[i].boxes & BOX_ITSELF) != 0 && o.reach[i].value == NULL) {
-            struct origin held =
-                part_of_whole(w, &w->locals[o.reach[i].local - 1]);
+        const struct reach *r = &o.reach[i];
+        const struct type *place = r->value != NULL
+                                       ? r->value->type
+                                       : w->locals[r->local - 1].symbol->type;
+        if ((r->boxes & BOX_ITSELF) == 0) {
+            continue;
+        }
+        if (place == NULL || replaces_getter(place)) {
+            struct reach near = *r;
+            near.boxes = BOX_ITSELF;
+            out = join(w, out, reach_one(w, near));
+        } else if (r->value == NULL) {
+            struct origin held = part_of_whole(w, &w->locals[r->local - 1]);
             held.lent = 0;
             out = join(w, out, held);
         }
