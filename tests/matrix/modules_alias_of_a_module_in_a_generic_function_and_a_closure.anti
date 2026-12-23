@@ -19,7 +19,7 @@ fn joined<T>(xs: []T, f: fn(T) -> str) -> str
 		}
 		b.add(f(x));
 	}
-	return b.take();
+	return t.copy(b.text());
 }
 
 fn main() -> int

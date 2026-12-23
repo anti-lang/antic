@@ -90,7 +90,7 @@ fn texts()
 	json.write(&out, &numbers);
 	numbers.add(3);
 	json.write(&out, &numbers);
-	show(out.take());
+	show(text.copy(out.text()));
 }
 
 fn hooks()

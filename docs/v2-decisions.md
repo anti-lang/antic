@@ -728,9 +728,8 @@ each, until Eddie reviews them.
   exponent, each of which may be absent, and refuses `nan` and `inf`. A number too small
   for an `f64` gives zero. Reason: the two are no number, and zero is the nearest `f64`.
 - `[provisional]` `LIB-5`, `LIB-7`: `anti.text` has one public name that the table lacks,
-  `Chars`, the iterator that `chars` gives. `append` and `take` of `Builder` stay
-  public until `anti.collection` and `anti.json` leave them. Reason: other steps rewrite
-  those modules.
+  `Chars`, the iterator that `chars` gives. Reason: a program that keeps the walk in a
+  field needs the name of its type.
 - `[provisional]` `T-4`: a bound of `s[lo..hi]` may stand inside a character, and nothing
   checks it. A search of such a part with a pattern stops the program. Reason: the rule
   counts bytes, `==` and `<` compare bytes, and a check would read the text at every cut.

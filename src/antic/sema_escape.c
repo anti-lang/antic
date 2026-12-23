@@ -818,8 +818,8 @@ static bool is_known(const struct escape_walk *w, const struct symbol *sym,
    make it, so `return text.copy(out.text());` of a local
    builder passes. The marks say what a function stores and not what it
    allocates, so the names stand here, beside the rule that has them.
-   `take` and the function of the runtime that it and `Error.of_format`
-   call are the forms of the builder of today. */
+   `text.format` and `Error.of_format` take the bytes of a builder over with
+   the function of the runtime. */
 static bool gives_heap_text(const struct escape_walk *w,
                             const struct symbol *sym)
 {
@@ -827,7 +827,7 @@ static bool gives_heap_text(const struct escape_walk *w,
         {TEXT_MODULE, "format"}, {TEXT_MODULE, "copy"},
         {TEXT_MODULE, "join"},   {TEXT_MODULE, "lower"},
         {TEXT_MODULE, "upper"},  {TEXT_MODULE, "to_c"},
-        {TEXT_MODULE, "take"},   {FS_MODULE, "list"},
+        {FS_MODULE, "list"},     {TEXT_MODULE, "anti_rt_builder_take"},
         {LANG_MODULE, "anti_rt_builder_take"}};
 
     return is_known(w, sym, names, sizeof names / sizeof names[0]);

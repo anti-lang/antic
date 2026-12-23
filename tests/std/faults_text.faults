@@ -2,7 +2,7 @@
 # tests/CMakeLists.txt. alloc counts the memory of the runtime after the
 # start: the path of remove is the fifth, the message of its error the sixth,
 # the copy of `copy` the eighth, the room of the builder the ninth and the
-# byte of the empty builder the tenth.
+# byte of the empty format the tenth.
 path_memory alloc:5:ENOMEM
 message_memory alloc:6:ENOMEM
 copy_memory alloc:8:ENOMEM

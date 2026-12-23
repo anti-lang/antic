@@ -55,7 +55,7 @@ fn owners()
 	b.fill(3);
 	let out = text.Builder { };
 	json.write(&out, &a);
-	show(out.take());
+	show(text.copy(out.text()));
 	b.items.push(Item { number: 7 });
 	show(text.format(f"owner: {a.items.len()} {b.items.len()} {b.named.len()} {b.seen.len()}"));
 	delete(b);

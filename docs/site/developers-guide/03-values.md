@@ -1456,7 +1456,7 @@ Line by line:
 
 The `Format` that `label` passes on is the address of `texts.label.0` and the address of the context, two words in its frame. A `str` in the place of an `f"..."` becomes a `Format` as well, with the function `Format.held` and the address of the `str`. A float value is written by `Format.real`, a `bool` by `Format.truth`, a `char` by `Format.letter`, a `str` by `Format.text`, or by `Format.field` when it has a width, and an enum by `Format.name`.
 
-`text.format` writes the `Format` to a `Builder`, which is a sink. The `Builder` holds a pointer to its room, a length and a capacity. `anti_rt_builder_append` of `src/rt/text.c` copies into the room while the bytes and their NUL fit. It otherwise grows the room with `realloc`, to 32 bytes first and then by doubling. `take` hands the room over as it is, so the block of a text is 32 bytes or a power of two times that. A text of no bytes takes a block of one byte.
+`text.format` writes the `Format` to a `Builder`, which is a sink. The `Builder` holds a pointer to its room, a length and a capacity. `anti_rt_builder_append` of `src/rt/text.c` copies into the room while the bytes and their NUL fit. It otherwise grows the room with `realloc`, to 32 bytes first and then by doubling. `text.format` hands the room over as it is, so the block of a text is 32 bytes or a power of two times that. A text of no bytes takes a block of one byte.
 
 `io.println` writes the `Format` to a `Line` in its own frame, with room for 256 bytes, and hands the full room to the system. A line that fits goes out in one call.
 

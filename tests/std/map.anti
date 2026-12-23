@@ -147,7 +147,7 @@ fn texts()
 	json.write(&out, &empty);
 	let none_yet = Map<int, int> { };
 	json.write(&out, &none_yet);
-	show(out.take());
+	show(text.copy(out.text()));
 }
 
 /// The hooks of a struct decide which key an entry has. A value set again keeps

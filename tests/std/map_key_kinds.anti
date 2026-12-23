@@ -1,9 +1,9 @@
 //! The text of a `Map` per kind of key and of value.
 //!
-//! `json.write` writes a JSON object for keys of `str` and an array of pairs for
-//! every other kind: the integers of each width and sign, the floats, `char`,
-//! `bool` and a struct. The entries stand in the order they were set. `to_text`
-//! writes a struct as its fields.
+//! `json.write` writes a JSON object for keys of `str` and an array of pairs
+//! for every other kind: the integers of each width and sign, the floats,
+//! `char`, `bool` and a struct. The entries stand in the order they were set.
+//! `to_text` writes a struct as its fields.
 
 import anti.c;
 import anti.collection.{Map};
@@ -104,7 +104,7 @@ fn main() -> int
 	json.write(&out, &flags);
 	out.add("\n");
 	json.write(&out, &points);
-	show(out.take());
+	show(text.copy(out.text()));
 	show(text.format(f"{points}"));
 	return 0;
 }

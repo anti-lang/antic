@@ -88,7 +88,7 @@ pub fn format(f: lang.Format) -> str
 {
 	let b = Builder { };
 	f.write(&b);
-	return b.take();
+	return anti_rt_builder_take(&b);
 }
 
 /// A copy of `s` as heap text.
@@ -304,9 +304,9 @@ pub struct Chars
 /// into the buffer, and `text` gives the whole of it. The buffer always keeps
 /// one byte past its length for a NUL.
 ///
-/// The runtime holds the buffer, because it writes the text of an element
-/// into one. The three fields below are the `struct
-/// anti_builder` of `src/rt/std.h`, in that order.
+/// The runtime holds the buffer, because it writes the text of an element into
+/// one. The three fields below are the `struct anti_builder` of `src/rt/std.h`,
+/// in that order.
 pub class Builder implements lang.Sink
 {
 	own room: ?*byte = none,
@@ -375,27 +375,6 @@ pub class Builder implements lang.Sink
 	pub fn clear(self)
 	{
 		anti_rt_builder_clear(self);
-	}
-
-	/* DESIGN: LIB-7 gives a builder `add`, `write`, `text`, `len` and `clear`.
-	   `append` and `take` below stay public for `anti.collection` and
-	   `anti.json`, which other steps of v2 rewrite. The step that moves the
-	   last of them to the functions of LIB-7 deletes these. */
-
-	/// Copy the bytes of `s` to the end of the buffer.
-	pub fn append(self, s: str)
-	{
-		self.put(s.ptr, s.len);
-	}
-
-	/// The bytes collected so far, which now belong to the caller.
-	///
-	/// The `str` holds memory of its own from the C library, which `delete(s)`
-	/// returns. The builder is empty afterwards and may collect again. When the
-	/// C library has no memory for the text, the program stops with a message.
-	pub fn take(self) -> str
-	{
-		return anti_rt_builder_take(self);
 	}
 }
 

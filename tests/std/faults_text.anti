@@ -1,6 +1,6 @@
 //! Texts when memory runs out. The message of a system error is a text of its
-//! own, `copy` copies a text, a builder grows as it appends, and the text of an
-//! empty builder takes one byte. Each stops the program when the C library
+//! own, `copy` copies a text, a builder grows as it adds, and the heap text of
+//! an empty format takes one byte. Each stops the program when the C library
 //! gives no memory, by decision 4 of "Decisions of 2026-10-11". A case of
 //! `faults_text.faults` refuses one allocation, through the variable
 //! `ANTI_FAULT` of `src/rt/fault.h`.
@@ -19,8 +19,7 @@ fn main() -> int
 	let b = text.Builder { };
 	b.add("built");
 	io.println(b.text());
-	let empty = text.Builder { };
-	let taken = empty.take();
+	let taken = text.format("");
 	io.println("taken");
 	delete(taken);
 	return 0;
