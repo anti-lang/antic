@@ -1,7 +1,7 @@
 ---
 title: "Graphics"
 description: "A window, shapes, colours, input, movement and transforms with anti.graphics, and tests of a drawing without a window."
-summary: "`anti.graphics`: a window, the unit square, shapes and colours, the keyboard and the mouse, movement per frame, transforms, images and fonts, and tests of a drawing without a window."
+summary: "`anti.graphics`: a window, the unit square, shapes and colours, the keyboard and the mouse, a game loop of fixed steps, transforms, images and fonts, and tests of a drawing without a window."
 date: 2026-12-23T12:00:00+01:00
 lastmod: 2026-12-23T12:00:00+01:00
 draft: true
@@ -39,6 +39,7 @@ fn main() -> int
 
 Save it as `hello_window.anti`, build it with `antic hello_window.anti` and start `./hello_window`. Escape or the close button ends it.
 
+- `import anti.graphics.{xy};` makes `xy` visible without the name of its module. It makes `graphics` visible as well, as a plain import does.
 - `graphics.open(title)` opens a window of two thirds of the monitor. It may fail with `graphics.NoDisplay`, on a machine without a display.
 - `for f in w.frames()` runs once per frame, as often as the screen shows one. `f` is the canvas of that frame, and what the body draws appears at its end. The loop ends when the user closes the window.
 - Each frame starts with `f.clear(color)` and draws everything again. What must live from one frame to the next is a variable before the loop.
@@ -134,16 +135,21 @@ The size in points matters to the window alone. The drawing is in units of the s
 
 ### What you know
 
-A program that moves a thing by a fixed step per frame runs twice as fast on a screen of 120 frames a second. Each game library therefore gives the time of the last frame.
+A program that moves a thing by a fixed amount per frame runs twice as fast on a screen of 120 frames a second. The common repair is to multiply each speed by the time of the last frame. The game then depends on the frames in another way. One long frame moves a ball through a wall, and no two runs are the same.
 
 ### The feature
 
-`w.frame_time()` is the seconds that the last frame took. A speed in units per second times that number is the step of this frame. The next program moves a paddle with the arrow keys and lets a ball bounce.
+A game takes steps of one fixed length and draws as often as the screen asks. `w.frame_time()` is the seconds that the last frame took. The loop adds it to the time that is left, and takes a step for each whole `STEP` in it. What remains waits for the next frame.
 
-```anti built
+The next program moves a paddle with the arrow keys and lets a ball bounce. The space bar holds the game.
+
+```anti tested
 //! name: paddle
 import anti.graphics.{Key, Rect, Window, xy};
 import anti.math;
+
+const STEP: f32 = 1.0 / 60.0;
+const LONGEST: f32 = 0.25;
 
 struct Game
 {
@@ -153,11 +159,16 @@ struct Game
 	score: int,
 }
 
-fn step(g: *Game, dt: f32, push: f32)
+fn new_game() -> Game
 {
-	g.paddle = math.clamp(g.paddle + push * dt, 0.0, 0.8);
-	g.ball.x += g.speed.x * dt;
-	g.ball.y += g.speed.y * dt;
+	return Game { ball: xy(0.5, 0.1), speed: xy(0.4, 0.6), paddle: 0.4, score: 0 };
+}
+
+fn step(g: *Game, push: f32)
+{
+	g.paddle = math.clamp(g.paddle + push * STEP, 0.0, 0.8);
+	g.ball.x += g.speed.x * STEP;
+	g.ball.y += g.speed.y * STEP;
 	if g.ball.x < 0.0 || g.ball.x > 1.0 {
 		g.ball.x = math.clamp(g.ball.x, 0.0, 1.0);
 		g.speed.x = -g.speed.x;
@@ -172,8 +183,7 @@ fn step(g: *Game, dt: f32, push: f32)
 		g.score += 1;
 	}
 	if g.ball.y > 1.0 {
-		g.ball = xy(0.5, 0.1);
-		g.score = 0;
+		*g = new_game();
 	}
 }
 
@@ -192,9 +202,20 @@ fn push_of(w: Window) -> f32
 fn main() -> int
 {
 	let w = graphics.open("Paddle") catch fatal;
-	let g = Game { ball: xy(0.5, 0.1), speed: xy(0.4, 0.6), paddle: 0.4, score: 0 };
+	let g = new_game();
+	let left: f32 = 0.0;
+	let held = false;
 	for f in w.frames() {
-		step(&g, w.frame_time(), push_of(w));
+		if w.key_pressed(Key.SPACE) {
+			held = !held;
+		}
+		left += math.min(w.frame_time(), LONGEST);
+		while left >= STEP do {
+			if !held {
+				step(&g, push_of(w));
+			}
+			left -= STEP;
+		}
 		f.clear(graphics.RAYWHITE);
 		f.rect(Rect { x: g.paddle, y: 0.95, width: 0.2, height: 0.03 }, graphics.DARKGRAY);
 		f.circle(g.ball, 0.02, graphics.RED);
@@ -202,9 +223,31 @@ fn main() -> int
 	}
 	return 0;
 }
+
+tests
+{
+	fn a_second_moves_the_ball_by_its_speed()
+	{
+		let g = new_game();
+		for 0..60 {
+			step(&g, 0.0);
+		}
+		let x_off = math.abs(g.ball.x - 0.9);
+		let y_off = math.abs(g.ball.y - 0.7);
+		assert(x_off < 0.001 && y_off < 0.001);
+	}
+}
 ```
 
-`step` changes the state and draws nothing, and the loop draws the state and changes nothing. A test can therefore call `step` with any time and no window.
+```text output
+ok paddle.a_second_moves_the_ball_by_its_speed
+anti test: 1 tests in 1 modules, 0 modules failed
+```
+
+- A frame of a fast screen may hold no step, and a frame of a slow one more than one. The ball moves at one speed on both.
+- `LONGEST` limits the time of one frame. Without it a program that stood still for a minute would take 3,600 steps at once.
+- The loop reads `key_pressed` once per frame, outside the steps. It is true for one frame alone. Inside the steps, a frame without a step would lose the press, and one with two steps would count it twice.
+- `step` changes the game and draws nothing, and the loop draws the game and changes nothing. The test therefore needs no window. It takes 60 steps, a second of the game, and finds the ball where its speed leads.
 
 | Function of the window | Gives |
 |---|---|
