@@ -1,5 +1,5 @@
 //! A `concrete fn` fills an entry of a table. One whose name no table of the
-//! class has is refused.
+//! class has is refused [C-7].
 
 class Shape
 {

@@ -22,7 +22,7 @@ M-10
 # Functions, function types and closures
 
 # Classes, interfaces and Object
-C-3
+C-19
 
 # Errors
 E-1

@@ -1,5 +1,5 @@
 //! A `concrete fn` has the marks `keep` of the function it replaces, and one
-//! without them is refused.
+//! without them is refused [C-7].
 
 class Base
 {

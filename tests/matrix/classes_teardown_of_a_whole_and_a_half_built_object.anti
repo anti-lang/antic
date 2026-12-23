@@ -1,0 +1,88 @@
+//! An object whose `construct` failed is torn down in the order of a whole one:
+//! level by level, each base with its `destruct`, its `own` fields and its
+//! class values before the base above it [C-11] [M-7]. A failed one lacks the
+//! `destruct` of its own class alone.
+
+import anti.io;
+
+class Part
+{
+	pub name: str = "",
+
+	fn destruct(self)
+	{
+		io.print(f" {self.name}");
+	}
+}
+
+class Root
+{
+	pub own a: *Part,
+	pub b: Part,
+
+	pub fn construct(self)
+	{
+		self.b.name = "root-value";
+		self.a = alloc Part { name: "root-own" };
+	}
+
+	fn destruct(self)
+	{
+		io.print(" root");
+	}
+}
+
+class Middle inherits Root
+{
+	pub c: Part,
+	pub own d: *Part,
+
+	pub fn construct(self)
+	{
+		self.super.construct();
+		self.c.name = "middle-value";
+		self.d = alloc Part { name: "middle-own" };
+	}
+
+	fn destruct(self)
+	{
+		io.print(" middle");
+	}
+}
+
+class Leaf inherits Middle
+{
+	pub e: Part,
+
+	pub fn construct(self, whole: bool) may fail
+	{
+		self.super.construct();
+		self.e.name = "leaf-value";
+		if !whole {
+			fail "half";
+		}
+	}
+
+	fn destruct(self)
+	{
+		io.print(" leaf");
+	}
+}
+
+fn build(whole: bool)
+{
+	io.print(f"{whole}:");
+	let l = alloc Leaf(whole) catch {
+		io.println("");
+		return;
+	};
+	delete(l);
+	io.println("");
+}
+
+fn main() -> int
+{
+	build(true);
+	build(false);
+	return 0;
+}

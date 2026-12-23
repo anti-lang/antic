@@ -1,6 +1,6 @@
 //! A `concrete fn` takes the signature of the function it fills exactly: the
 //! type of each parameter, the result and `may fail`. The first difference is
-//! the message.
+//! the message [C-7].
 
 import anti.lang;
 import anti.text;

@@ -1,5 +1,5 @@
 //! `f"..."` writes a class value and a pointer to one with their `to_text`,
-//! which a class replaces with a text of its own. [C-19]
+//! which a class replaces with a text of its own.
 
 import anti.io;
 import anti.lang;

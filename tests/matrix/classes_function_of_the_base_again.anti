@@ -1,5 +1,5 @@
 //! A function that takes `self` and has the name of a function of the base
-//! chain replaces it, and says so with `concrete`.
+//! chain replaces it, and says so with `concrete` [C-7].
 
 class Circle inherits Shape
 {
