@@ -30,7 +30,7 @@ The table holds every command that `anti --help` lists.
 | `anti build --lib shared` | Shared library and header, with an import library on Windows |
 | `anti run [--release] [--no-memory-checks] [-- <argument>...]` | Build for the host, with the memory checks in dev mode, then run the program with the arguments after `--` |
 | `anti test [--release] [--no-memory-checks] [<file.anti>...]` | Run the `tests` blocks of the project, or of the files named |
-| `anti check [--targets all]` | Front end and formatting |
+| `anti check [--targets all] [<file.anti>...]` | Front end and formatting, of the project or of the files named |
 | `anti fmt [--check]` | Format source files in place, or list the files that differ |
 | `anti doc [--markdown] [<file.antl>...]` | Write the documentation pages |
 | `anti bind <api.json>\|--clang <header>...` | Write a binding module and, when needed, a shim |
@@ -83,7 +83,7 @@ A project is the directory that holds `anti.toml`. Four directories below it hav
 | Directory | Holds |
 |---|---|
 | `src/` | Anti source files, one module per file, in directories that mirror the module paths |
-| `test/` | Further sources, which `anti check`, `anti fmt` and `anti doc` read beside `src/` |
+| `test/` | Further sources, which `anti check` and `anti fmt` read beside `src/` |
 | `build/<target>/<mode>/` | The library files of the project under `lib/`, the cached objects of dev mode under `obj/`, and the object and the link of the program |
 | `dist/<target>/<mode>/` | The program with `NOTICE.txt`, the library for C with its header, or the `.antl` files of a library project |
 
@@ -159,7 +159,7 @@ The package carries the standard library as library files, and antic finds them 
 
 ## Lock file
 
-The command `anti build` writes the file `anti.lock` next to `anti.toml`. It records the name and version of each resolved package, the repository URL or the path, the packages it needs and the SHA-256 digest of each `.antl` file of the package. A build with a lock file uses the locked versions and refuses a digest mismatch. An application commits `anti.lock`, and a library may omit it.
+The command `anti build` writes the file `anti.lock` next to `anti.toml`, and so do `anti check` and `anti doc` in a project with a dependency. It records the name and version of each resolved package, the repository URL or the path, the packages it needs and the SHA-256 digest of each `.antl` file of the package. A build with a lock file uses the locked versions and refuses a digest mismatch. An application commits `anti.lock`, and a library may omit it.
 
 ## Repositories
 
@@ -219,7 +219,7 @@ A cached library file is never fetched again. The tool verifies its digest from 
 
 ## Resolution
 
-The command `anti build` resolves the dependency graph in four steps.
+The command `anti build` resolves the dependency graph in four steps. `anti check` and `anti doc` take the same steps, and step 4 of theirs writes no program.
 
 1. Read `anti.toml`. When `anti.lock` exists and every locked entry satisfies the manifest, use the lock file and skip to step 3.
 2. Read the index of each dependency from its repository, or from each repository of the manifest in order. A path dependency reads the headers of its library files instead. Walk the dependencies of the versions until the graph is closed. Pick the highest version that is not yanked and satisfies every constraint on the package, and refuse when no version does. Write `anti.lock`.
@@ -237,7 +237,7 @@ Dev mode rebuilds only the modules that changed, and release mode optimises the 
 Dev mode is the default of `anti build`, `anti run` and `anti test`. It compiles with `-g` and with the checks of dev mode on. `anti run` and `anti test` add the memory checks, which report a use after free, a double free, an access outside a heap block and the blocks lost at exit. `--no-memory-checks` turns them off, and `--memory-checks` adds them to `anti build`. Under the memory checks the standard error of a program that `anti run` runs is a pipe and no terminal, and `--no-memory-checks` gives it the terminal.
 
 - The tool compiles every module of the project into its library file under `lib/`, and every module the program reaches into its object under `obj/`. That covers the modules of the project, of the dependencies and of the standard library below them. The module with `main` is compiled from its source and linked in the same call.
-- Every cached output has a key file beside it. Its first line holds the SHA-256 digest of the input, the version of antic, the target and the processor level. Marks follow for the lines of `-g`, for warnings as errors and for the memory checks. The input is the source for a library file and the library file for an object. The lines after it name the package fields, the dependencies and the digest of every library file the input reaches through its imports.
+- Every cached output has a key file beside it. Its first line holds the SHA-256 digest of the input, the version of antic, the target and the processor level. Marks follow for the lines of `-g`, for warnings as errors and for the memory checks. The input is the source for a library file and the library file for an object. The lines after it name the package fields, the dependencies and the digest of every library file the input reaches through its imports. The key of a library file ends with `output <SHA-256>`, the digest of that file. A file that another build left under the key is then written again.
 - A build compiles an output again when it is missing or its key differs from the one the build would write. After no change it compiles and links nothing.
 - A call into another module is a reference to its mangled symbol, and no function is inlined across modules.
 
@@ -281,6 +281,8 @@ The command `anti check` runs everything that writes no program. It checks two c
 
 1. The front end on every file of `src/` and `test/`: lexer, parser and checker, without IR, with every warning as an error. With `--targets all` it runs once per target.
 2. The formatting, which compares each file with what `anti fmt` writes.
+
+The dependencies of the project come first: a path dependency is built, and what a repository dependency lacks is fetched. `anti check` and `anti doc` take no `--offline`. `anti check <file>...` checks the files it is given. A module of the project that one of them imports is compiled and not checked.
 
 The command `anti fmt --check` remains for a pre-commit hook that checks only the layout.
 
@@ -326,7 +328,7 @@ Headings, emphasis, tables, images, numbered lists and HTML are outside the subs
 
 ### Documentation generator
 
-The command `anti doc` writes the pages from library files, as in `anti doc tree.antl`, because the interface holds the doc text. A source it is given is compiled to its library file first. A library user needs neither the source nor an online copy, and the standard library documents itself from the package. A page shows the `pub` items of a module alone.
+The command `anti doc` writes the pages from library files, as in `anti doc tree.antl`, because the interface holds the doc text. A source it is given is compiled to its library file first, after the dependencies of the project, as `anti check` takes them. A module that the source imports is compiled and gets no page. A library user needs neither the source nor an online copy, and the standard library documents itself from the package. A page shows the `pub` items of a module alone.
 
 The output is one HTML page per module with an index page, or Markdown with `--markdown` for a Hugo site. The HTML carries seven class names and no styling: `doc`, `index`, `item`, `signature`, `code`, `fields` and `members`. A fenced `anti` block of a doc comment becomes a `pre` of class `code`.
 

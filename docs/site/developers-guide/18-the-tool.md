@@ -568,7 +568,7 @@ Its source imports the module and calls it. `anti run` builds the library projec
 anti run
 ```
 
-`anti build` writes `anti.lock` beside the manifest on its first run.
+`anti build` writes `anti.lock` beside the manifest on its first run, and so do `anti check` and `anti doc`.
 
 ```toml
 # Written by `anti build`. Commit it for an application.
@@ -743,7 +743,9 @@ Every cached output has a key file beside it. Its first line names the input and
 | `g` or `no-g` | whether the output carries the lines of `-g`. A dev object does, a library file does not |
 | `strict`, `memory-checks` | present when warnings are errors, and when the object carries the memory checks |
 
-The lines after it hold what else reaches the output. They name the package with its version and its licence, with the digest of the licence file. The dependencies, the attribution lines and `strip-docs` follow. The last lines hold the digest of every library file the input reaches through its imports, and of every library file of the dependencies. A module whose import changed its interface is checked again, and its object follows a struct of the import that grew.
+The lines after it hold what else reaches the output. They name the package with its version and its licence, with the digest of the licence file. The dependencies, the attribution lines and `strip-docs` follow. The next lines hold the digest of every library file the input reaches through its imports, and of every library file of the dependencies. A module whose import changed its interface is checked again, and its object follows a struct of the import that grew.
+
+The key of a library file ends with the line `output <SHA-256>`, the digest of the library file itself. Two builds may run at once over two versions of a source, and the older file could end up under the newer key. The digest shows it, and the next build writes the file again.
 
 A build compiles an output again when it is missing or its key differs from the one the build would write. It removes the key before the compile and writes it after, so a build that stops halfway leaves no key to trust.
 
@@ -812,12 +814,12 @@ anti check: formatting: 1 file
 | Front end | the lexer, the parser and the checker on every source, with every warning as an error |
 | Formatting | compares each file with what `anti fmt` writes |
 
-The classes run in this order. The first class that fails ends the run, and the exit status is 1.
+The classes run in this order. The first class that fails ends the run, and the exit status is 1. The run first builds the path dependencies of the project and fetches what a repository dependency lacks.
 
 | Option | Effect |
 |---|---|
 | `--targets all` | run the front end once per target. The first line then reads `1 file, 6 targets` |
-| `<file.anti>...` | check those files. Without one, every source under the directories of `[layout]` |
+| `<file.anti>...` | check those files. A module of the project that one of them imports is compiled and not checked. Without a file, every source under the directories of `[layout]` |
 | `--work <dir>` | the directory of the library files it writes, which the imports of the modules read. `check` in the build directory of `[layout]` without it, `build/check` in the example |
 
 A run over a file that is not in the canonical form prints:
@@ -943,9 +945,9 @@ Three facts of the page follow from how the tool reads a module.
 |---|---|
 | `-o <dir>` | the directory of the pages, `doc` in the build directory of `[layout]` without it |
 | `--markdown` | write Markdown, with each signature and each example as an `anti` block |
-| `<file.anti>`, `<file.antl>` | document those modules. Without one, the modules of the project |
+| `<file.anti>`, `<file.antl>` | document those modules alone. Without one, the modules of the project |
 
-The pages come from the library files, which carry the public interface. `anti doc` compiles a source to its library file first, so `anti doc units.antl` writes the same bytes as `anti doc` over the source, and a package without source has its documentation.
+The pages come from the library files, which carry the public interface. `anti doc` compiles a source to its library file first, with the dependencies that `anti check` takes, so `anti doc units.antl` writes the same bytes as `anti doc` over the source, and a package without source has its documentation.
 
 `anti build --strip-docs` leaves the doc text out of the library files, and a page from such a file holds the signatures alone.
 
