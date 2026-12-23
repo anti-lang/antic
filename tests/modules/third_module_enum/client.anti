@@ -1,0 +1,21 @@
+import anti.io;
+import com.example.boxes;
+import com.example.levels;
+import com.example.uses;
+
+fn main() -> int
+{
+	let high = levels.Level.High;
+	io.println(f"result {uses.same(high) == high}");
+	io.println(f"pointer {uses.through(&high)}");
+	io.println(f"optional {uses.pair((high, 1)) ?? levels.Level.Low == high}");
+	let list = [high, levels.Level.Low];
+	io.println(f"slice {uses.first(list[0..2])}");
+	let holds = uses.Holds { level: high, many: list };
+	io.println(f"field {holds.level == high} {holds.many[0].number()}");
+	let b = boxes.Box<levels.Level> { v: high };
+	io.println(f"struct {uses.boxed(&b)}");
+	let c = boxes.Cell<levels.Level>(high);
+	io.println(f"class {uses.cell(&c)}");
+	return 0;
+}

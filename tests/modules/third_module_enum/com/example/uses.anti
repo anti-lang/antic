@@ -1,0 +1,47 @@
+//! Every place in which an item names an enum of another module.
+
+import com.example.boxes;
+import com.example.levels;
+
+/// A field.
+pub struct Holds
+{
+	level: levels.Level,
+	many: [2]levels.Level,
+}
+
+/// A parameter and a result.
+pub fn same(l: levels.Level) -> levels.Level
+{
+	return l;
+}
+
+/// A pointer.
+pub fn through(l: *levels.Level) -> int
+{
+	return l.number();
+}
+
+/// A tuple and an optional.
+pub fn pair(l: (levels.Level, int)) -> ?levels.Level
+{
+	return l.0;
+}
+
+/// A slice.
+pub fn first(l: []levels.Level) -> int
+{
+	return l[0].number();
+}
+
+/// The argument of a struct of a third module.
+pub fn boxed(b: *boxes.Box<levels.Level>) -> int
+{
+	return b.v.number();
+}
+
+/// The argument of a class of a third module.
+pub fn cell(c: *boxes.Cell<levels.Level>) -> int
+{
+	return c.get().number();
+}

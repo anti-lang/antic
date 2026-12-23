@@ -3499,7 +3499,7 @@ foreach(case two_trees private_function variable one_tree one_definition
         definition_destruct_base definition_destruct_elements
         definition_construct_base definition_concrete definition_hook
         keeps_unnamed keeps_text keeps_level
-        plain_default plain_enum plain_order argument_object)
+        plain_default plain_enum plain_enum_base plain_order argument_object)
     add_test(NAME copy_digest_${case}
         COMMAND "${CMAKE_COMMAND}"
             "-DANTIC=$<TARGET_FILE:antic>"
@@ -3530,6 +3530,15 @@ antic_modules_test(private_class_view
     PROGRAM client
     STD lang io
     WORK "${CMAKE_CURRENT_BINARY_DIR}/private_class_view")
+
+# An enum of one module in the items of another, from a program that imports
+# both. T1225 of docs/audit/tests-findings.md.
+antic_modules_test(third_module_enum
+    ROOT "${CMAKE_CURRENT_SOURCE_DIR}/modules/third_module_enum"
+    LIBRARIES levels boxes uses
+    PROGRAM client
+    STD lang io
+    WORK "${CMAKE_CURRENT_BINARY_DIR}/third_module_enum")
 
 # A class of a library that holds an `Atomic`, which a worker of the program
 # adds to.

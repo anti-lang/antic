@@ -855,6 +855,38 @@ static struct type *read_struct(struct reader *r, uint32_t at, uint8_t kind,
 /* An enum carries its values, each with a name and a number, then the
    body that its module gives it. Its slot of structs takes the functions
    and the constants, which the reader binds once the table is whole. */
+/* DESIGN: types compare by their address, so an enum of another module is
+   the one that the library file of that module declares, as a struct is.
+   The record carries its values all the same. The reader keeps the type of
+   the record for a private enum, which no other library file declares, as
+   foreign_struct finds none. An enum whose underlying integer changed is
+   another version, which antl_later_version refuses. */
+static struct type *declared_enum(struct reader *r, struct type *t)
+{
+    const struct interface *lib;
+    size_t i;
+
+    if (antl_name_equals(&t->module, r->iface->module)) {
+        return t;
+    }
+    lib = antl_library(r, &t->module);
+    for (i = 0; lib != NULL && i < lib->item_count; i++) {
+        const struct symbol *sym = lib->items[i];
+        if (sym->kind == SYMBOL_STRUCT && sym->type->kind == TYPE_ENUM &&
+            types_same_name(&sym->name, &t->name)) {
+            if (sym->type->base != t->base && r->later.name == NULL) {
+                char *name = arena_alloc(r->arena, t->name.length + 1);
+                memcpy(name, t->name.text, t->name.length);
+                name[t->name.length] = '\0';
+                r->later.module = lib->module;
+                r->later.name = name;
+            }
+            return sym->type;
+        }
+    }
+    return t;
+}
+
 static struct type *read_enum(struct reader *r, uint32_t at,
                               struct field_refs *structs,
                               uint32_t *struct_count)
@@ -898,7 +930,7 @@ static struct type *read_enum(struct reader *r, uint32_t at,
     s = &structs[(*struct_count)++];
     s->s = t;
     read_members(r, s);
-    return t;
+    return r->failed ? t : declared_enum(r, t);
 }
 
 /* The entry at of the table, whose kind is read. */

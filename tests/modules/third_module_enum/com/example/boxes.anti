@@ -1,0 +1,24 @@
+//! A generic struct and a generic class.
+
+/// Holds one value.
+pub struct Box<T>
+{
+	v: T,
+}
+
+/// Holds one value behind a function.
+pub class Cell<T>
+{
+	v: T,
+
+	pub fn construct(self, keep v: T)
+	{
+		self.v = v;
+	}
+
+	/// The value.
+	pub fn get(self) -> T
+	{
+		return self.v;
+	}
+}

@@ -1,0 +1,14 @@
+//! An enum that two other modules name.
+
+/// How far something stands.
+pub enum Level: u8
+{
+	Low,
+	High = 7,
+
+	/// The level as a number.
+	pub fn number(self) -> int
+	{
+		return *self as int;
+	}
+}
