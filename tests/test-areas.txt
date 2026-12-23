@@ -122,7 +122,7 @@ src/antic/rt_memory.c driver
 src/antic/say.* driver
 src/antic/sema.c modules constants core
 src/antic/sema.h core
-src/antic/sema_call.c classes errors core
+src/antic/sema_call.c classes errors generics core
 src/antic/sema_chain.c constants types core
 src/antic/sema_checker.h core
 src/antic/sema_class.c classes core
@@ -133,7 +133,7 @@ src/antic/sema_copies.c generics core
 src/antic/sema_declare.c fields classes core
 src/antic/sema_escape.c checks ownership
 src/antic/sema_export.c clib core
-src/antic/sema_expr.c values conversions core
+src/antic/sema_expr.c values conversions generics core
 src/antic/sema_generic.c generics fields core
 src/antic/sema_hash.c operators generics core
 src/antic/sema_operator.c operators values core
