@@ -290,6 +290,48 @@ cases_case(cases_new_set_and_test "probe;area core"
 cases_case(cases_removed "area core" "${head}@@ -3 +2,0 @@\n-x\n")
 cases_case(cases_no_loop "area core" "${head}@@ -15 +17 @@\n-x\n+x\n")
 
+# The tests that name a file of tests/, a file of its stem or a directory that
+# holds it. The names stand in the commands and the properties of the test
+# files of ctest, and no other line counts.
+set(root "${WORK}/a tree")
+file(WRITE "${WORK}/ctest-a.txt" "# ${root}/tests/x/lonely.anti\"
+add_test(\"one\" \"tool\" \"-DSOURCE=${root}/tests/x/alpha.anti\" \"-P\" \"${root}/tests/run.cmake\")
+set_tests_properties(\"one\" PROPERTIES  _BACKTRACE_TRIPLES \"${root}/tests/CMakeLists.txt;3;add_test;${root}/tests/lists.cmake;0;\")
+add_test(\"two\" \"tool\" \"${root}/tests/x/alpha.out\" \"-DDIR=${root}/tests/y\" \"${root}/tests/run.cmake\")
+add_test(\"last\" \"tool\" \"${root}/tests/x/alpha2.anti\" \"[${root}/tests/x/a,b.anti]\" \"${root}/build/tests/z/beta.anti\")
+subdirs(\"more\")
+")
+file(WRITE "${WORK}/ctest-b.txt" "add_test(\"also\" \"tool\" \"${root}/tests/y/one.anti,${root}/tests/w/\")\n")
+function(named_case name expected untied)
+    list(JOIN ARGN "\n" text)
+    file(WRITE "${WORK}/${name}.paths" "${text}\n")
+    selection_case(${name} "${expected}" named
+        "-DPATHS=${WORK}/${name}.paths" "-DSOURCE=${root}"
+        "-DFILES=${WORK}/ctest-a.txt,${WORK}/ctest-b.txt"
+        "-DUNTIED=${WORK}/${name}.untied")
+    file(STRINGS "${WORK}/${name}.untied" lines)
+    if(NOT "${lines}" STREQUAL "${untied}")
+        string(APPEND failures
+            "${name}: left `${lines}`, not `${untied}`\n")
+    endif()
+    set(failures "${failures}" PARENT_SCOPE)
+endfunction()
+named_case(named_file "tests/run.cmake one;tests/run.cmake two" "" tests/run.cmake)
+named_case(named_stem "tests/x/alpha.err one;tests/x/alpha.err two" ""
+    tests/x/alpha.err)
+# A `;` ends a path of the properties, and a `,` or a `]` stands in one or
+# after it.
+named_case(named_property "tests/lists.cmake one" "" tests/lists.cmake)
+named_case(named_comma "tests/x/a,b.anti last" "" tests/x/a,b.anti)
+# No test names the file, so those of its directory count, or of the one
+# above. A file that has a test of its own leaves its directory alone.
+named_case(named_directory "tests/y/deep/new.anti two;tests/w/new.anti also" ""
+    tests/y/deep/new.anti tests/w/new.anti)
+named_case(named_both "tests/y/one.anti also;tests/y/new.anti two" ""
+    tests/y/one.anti tests/y/new.anti)
+named_case(named_nowhere "" "tests/x/lonely.anti;tests/z/beta.anti"
+    tests/x/lonely.anti tests/z/beta.anti)
+
 # The tests of the areas. A path with programs leaves out the refusals
 # unless another path asks for its area without it, and a test with modes
 # runs only when asked. The report names each area, its tests and its

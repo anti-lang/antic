@@ -31,13 +31,18 @@
 #   SELECT=cases  DIFF the output of git diff -U0 of tests/CMakeLists.txt,
 #                 OLD the file at the base, NEW the file of the tree,
 #                 JSON the output of ctest --show-only=json-v1 and OUT
+#   SELECT=named  PATHS a file of one path of tests/ per line, FILES the test
+#                 files of ctest, with a `,` between two, SOURCE the source
+#                 directory as they spell it, OUT and UNTIED
 #   SELECT=tests  LISTS the files that antic_test_area() wrote, with a `,`
 #                 between two, WORDS a file of lines of a path and its
 #                 words, TIED a file of lines of a path and one test, MODES
 #                 on for every build of a program, BASE the areas every
 #                 change selects, with a `,` between two, OUT and REPORT
 # lines and cases give OUT the names of the tests, one per line, and after
-# them a line `area core` when a changed line ties to no test. tests gives
+# them a line `area core` when a changed line ties to no test. named gives
+# OUT a line of a path and one test for each test whose command or properties
+# name the path, and UNTIED the paths that no test names. tests gives
 # OUT the names of the tests to run and REPORT the areas with their number
 # of tests and the paths that asked for each.
 
@@ -717,6 +722,152 @@ function(test_areas_select_cases out untied diff old new json)
     set(${untied} ${missed} PARENT_SCOPE)
 endfunction()
 
+# Set <out> to <text> with the bytes 1 to 4 for `\`, `;`, `[` and `]`, which
+# change how a list splits, or to the text they stand for when BACK follows.
+function(test_areas_guard out text)
+    set(byte 0)
+    foreach(special "\\" "SEMICOLON" "[" "]")
+        if(special STREQUAL "SEMICOLON")
+            set(special ";")
+        endif()
+        math(EXPR byte "${byte} + 1")
+        string(ASCII ${byte} mark)
+        if(ARGN STREQUAL "BACK")
+            string(REPLACE "${mark}" "${special}" text "${text}")
+        else()
+            string(REPLACE "${special}" "${mark}" text "${text}")
+        endif()
+    endforeach()
+    set(${out} "${text}" PARENT_SCOPE)
+endfunction()
+
+# Set <near> to the texts that name the path <path> in a test file, the
+# file and a file of its stem beside it, and <far> to those that name a
+# directory that holds it, up to its first one. Each ends in a character
+# that may end a word there.
+function(test_areas_named_texts near far path)
+    string(ASCII 2 semicolon)
+    string(ASCII 4 close)
+    set(ends "\"" "," "${semicolon}" "${close}")
+    string(REGEX REPLACE "/[^/]*$" "" directory "${path}")
+    string(REGEX REPLACE "^.*/" "" file "${path}")
+    string(REGEX REPLACE "\\..*$" "" stem "${file}")
+    set(texts "")
+    foreach(end IN LISTS ends)
+        list(APPEND texts "${path}${end}")
+    endforeach()
+    if(NOT stem STREQUAL "")
+        list(APPEND texts "${directory}/${stem}.")
+    endif()
+    set(${near} "${texts}" PARENT_SCOPE)
+    set(texts "")
+    while(TRUE)
+        foreach(end IN LISTS ends ITEMS "/\"")
+            list(APPEND texts "${directory}${end}")
+        endforeach()
+        if(NOT directory MATCHES "/")
+            break()
+        endif()
+        string(REGEX REPLACE "/[^/]*$" "" directory "${directory}")
+    endwhile()
+    set(${far} "${texts}" PARENT_SCOPE)
+endfunction()
+
+# Write to the file <out> a line of a path of the file <paths> and one test
+# for each test that names it, the paths in their order and the tests of each
+# by name, and to the file <untied> the paths that no test names. <files> are the test files of
+# ctest and <source> the source directory as they spell it. A path that no
+# command and no property names takes the tests that name a directory that
+# holds it.
+#
+# DESIGN: one pass over the test files serves every path. They hold 9 MB,
+# and a search of them for each path took minutes for a change of 700
+# files. `is_<text>` marks a text to find and `goes_on_<text>` the start of
+# a longer one. Each path in the test files looks up its own starts, up to
+# each character that may end a word. The lines go to the file path by path,
+# since a variable of 30 MB is copied whole by each addition to it.
+function(test_areas_select_named out untied paths files source)
+    string(ASCII 2 semicolon)
+    string(ASCII 4 close)
+    string(ASCII 5 here)
+    set(ends "\",.${semicolon}${close}")
+    set(word "^([^${ends}]*[${ends}])(.*)$")
+    file(READ "${paths}" text)
+    test_areas_guard(text "${text}")
+    string(REGEX REPLACE "\n$" "" text "${text}")
+    string(REPLACE "\n" ";" wanted "${text}")
+    foreach(path IN LISTS wanted)
+        test_areas_named_texts(near far "${path}")
+        foreach(text IN LISTS near far)
+            set("is_${text}" TRUE)
+            set(start "")
+            while(text MATCHES "${word}")
+                string(APPEND start "${CMAKE_MATCH_1}")
+                set(text "${CMAKE_MATCH_2}")
+                if(NOT text STREQUAL "")
+                    set("goes_on_${start}" TRUE)
+                endif()
+            endwhile()
+        endforeach()
+    endforeach()
+
+    test_areas_guard(root "${source}/")
+    foreach(file IN LISTS files)
+        file(READ "${file}" text)
+        test_areas_guard(text "${text}")
+        string(REPLACE "${root}" "${here}" text "${text}")
+        string(REPLACE "\n" ";" lines "${text}")
+        foreach(line IN LISTS lines)
+            if(NOT line MATCHES "^(add_test|set_tests_properties)\\(\"([^\"]*)\"")
+                continue()
+            endif()
+            set(test "${CMAKE_MATCH_2}")
+            string(REGEX MATCHALL "${here}[^${here}]+" places "${line}")
+            list(REMOVE_DUPLICATES places)
+            foreach(place IN LISTS places)
+                string(SUBSTRING "${place}" 1 -1 place)
+                set(start "")
+                while(place MATCHES "${word}")
+                    string(APPEND start "${CMAKE_MATCH_1}")
+                    set(place "${CMAKE_MATCH_2}")
+                    if(DEFINED "is_${start}")
+                        list(APPEND "tests_${start}" "${test}")
+                    endif()
+                    if(NOT DEFINED "goes_on_${start}")
+                        break()
+                    endif()
+                endwhile()
+            endforeach()
+        endforeach()
+    endforeach()
+
+    file(WRITE "${out}" "")
+    file(WRITE "${untied}" "")
+    foreach(path IN LISTS wanted)
+        test_areas_named_texts(near far "${path}")
+        foreach(texts near far)
+            set(tests "")
+            foreach(text IN LISTS ${texts})
+                set(name "tests_${text}")
+                list(APPEND tests ${${name}})
+            endforeach()
+            if(NOT tests STREQUAL "")
+                break()
+            endif()
+        endforeach()
+        test_areas_guard(path "${path}" BACK)
+        if(tests STREQUAL "")
+            file(APPEND "${untied}" "${path}\n")
+            continue()
+        endif()
+        list(REMOVE_DUPLICATES tests)
+        list(SORT tests)
+        list(JOIN tests "\n${path} " text)
+        test_areas_guard(text "${path} ${text}\n" BACK)
+        file(APPEND "${out}" "${text}")
+    endforeach()
+endfunction()
+
 # Set <out> to the tests a change runs, in the order of <lists>, and
 # <report> to the lines that say why. <lists> are the files of tests with
 # their labels, <words> a file of lines of a path and its words, <tied> a
@@ -873,6 +1024,10 @@ if(CMAKE_SCRIPT_MODE_FILE AND DEFINED SELECT)
         test_areas_select_cases(selected untied "${DIFF}" "${OLD}" "${NEW}"
                                 "${JSON}")
         test_areas_write("${selected}" ${untied})
+    elseif(SELECT STREQUAL "named")
+        string(REPLACE "," ";" FILES "${FILES}")
+        test_areas_select_named("${OUT}" "${UNTIED}" "${PATHS}" "${FILES}"
+                                "${SOURCE}")
     elseif(SELECT STREQUAL "tests")
         string(REPLACE "," ";" LISTS "${LISTS}")
         string(REPLACE "," ";" BASE "${BASE}")
@@ -882,6 +1037,6 @@ if(CMAKE_SCRIPT_MODE_FILE AND DEFINED SELECT)
         file(WRITE "${REPORT}" "${report}")
     else()
         message(FATAL_ERROR
-            "SELECT takes words, areas, lines, cases or tests, not ${SELECT}")
+            "SELECT takes words, areas, lines, cases, named or tests, not ${SELECT}")
     endif()
 endif()

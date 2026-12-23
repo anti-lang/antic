@@ -166,42 +166,6 @@ test_files() {
     done
 }
 
-# Print the texts that name the path $1 of tests/ in a test file, the file
-# and a file of its stem beside it, each before the characters that may
-# end a word there. The test files spell the source directory as the
-# tree's cache names it.
-named_texts() {
-    dir=${1%/*}
-    file=${1##*/}
-    stem=${file%%.*}
-    for end in '"' ',' ';' ']'; do
-        echo "$source/$1$end"
-    done
-    if [ -n "$stem" ]; then
-        echo "$source/$dir/$stem."
-    fi
-}
-
-# Print the texts that name a directory that holds the path $1, up to
-# tests/.
-named_directories() {
-    dir=${1%/*}
-    while :; do
-        for end in '"' ',' ';' ']' '/"'; do
-            echo "$source/$dir$end"
-        done
-        case "$dir" in */*) dir=${dir%/*} ;; *) break ;; esac
-    done
-}
-
-# Print the tests whose command holds a text of the file $1.
-named_tests() {
-    grep -h -F -f "$1" $files |
-        sed -n -e 's/^add_test("\([^"]*\)".*/\1/p' \
-               -e 's/^set_tests_properties("\([^"]*\)".*/\1/p' |
-        sort -u
-}
-
 words="$tree/changed-words.txt"
 tied="$tree/changed-tied.txt"
 if [ "$changed" != 0 ]; then
@@ -319,21 +283,17 @@ fi
 if [ "$changed" = 1 ]; then
     # The tests that name a changed file of tests/, or a directory that
     # holds it when none names the file.
-    texts="$tree/changed-texts.txt"
-    while IFS= read -r path; do
-        named_texts "$path" > "$texts"
-        names=$(named_tests "$texts")
-        if [ -z "$names" ]; then
-            named_directories "$path" > "$texts"
-            names=$(named_tests "$texts")
-        fi
-        if [ -z "$names" ]; then
+    # The test files spell the source directory as the tree's cache names it.
+    if [ -s "$named" ]; then
+        untied="$tree/changed-untied.txt"
+        cmake -DSELECT=named -DPATHS="$named" -DSOURCE="$source" \
+            -DFILES="$(echo $files | tr ' ' ',')" -DOUT="$tied" \
+            -DUNTIED="$untied" -P "$areas_script"
+        while IFS= read -r path; do
             echo "c: no test names $path, so it selects core"
             echo "$path core" >> "$words"
-        else
-            echo "$names" | sed "s|^|$path |" >> "$tied"
-        fi
-    done < "$named"
+        done < "$untied"
+    fi
     # The tests of the changed lines of a list of tests and of
     # tests/CMakeLists.txt.
     while read -r path word; do
