@@ -46,6 +46,10 @@
 #   links_out             a build in which anti.lock and a library file are
 #                         links to a file outside the project leaves that
 #                         file alone
+#   check_unread_module, doc_unread_module
+#                         a module that does not parse, or that its own check
+#                         refuses, gives its one message, and the module that
+#                         imports it gives none
 #   check_fetch, doc_fetch
 #                         a project whose dependency stands in a repository,
 #                         with an empty cache of the user: the run fetches the
@@ -294,6 +298,26 @@ elseif(CASE STREQUAL "library_under_another_key")
         message(FATAL_ERROR "status ${status}, and the build kept the older "
                             "library file\n${got}")
     endif()
+elseif(CASE MATCHES "^(check|doc)_unread_module$")
+    set(command "${CMAKE_MATCH_1}")
+    set(broken "${here}/src/com/example/app/labels.anti")
+    set(parse "pub fn metres(n: int) -> int\n{\n\treturn n +;\n}\n")
+    set(sema "pub fn metres(n: int) -> int\n{\n\treturn missing;\n}\n")
+    foreach(form parse sema)
+        file(WRITE "${broken}" "//! Labels.\n\n/// n kilometres in metres.\n"
+             "${${form}}")
+        foreach(files "" src/com/example/app.anti)
+            file(REMOVE_RECURSE "${here}/build")
+            run_anti(status got ${command} ${files} ${tools})
+            string(REGEX MATCHALL "[^\n]*error: [^\n]*" errors "${got}")
+            list(LENGTH errors count)
+            if(NOT status EQUAL 1 OR NOT count EQUAL 1 OR
+               NOT got MATCHES "app/labels.anti:6:")
+                message(FATAL_ERROR "${form}, `${command} ${files}`: status "
+                                    "${status}, ${count} errors\n${got}")
+            endif()
+        endforeach()
+    endforeach()
 elseif(CASE MATCHES "^(check|doc)_fetch$")
     set(command "${CMAKE_MATCH_1}")
     set(here "${WORK}/base")

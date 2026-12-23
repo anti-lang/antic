@@ -727,9 +727,10 @@ static bool is_library(const char *path)
    the order the imports ask for. A module that a source imports and the
    command line does not name gets a library file and no page, by T1342 of
    docs/audit/tests-findings.md. *units holds count units on entry, and
-   *unit_count goes up by the number of those modules. A search root of its own reads them back.
-   They are the only thing the run writes beside the pages. The command
-   resolved the dependencies before, as a build does. */
+   *unit_count goes up by the number of those modules. A search root of
+   its own reads them back. They are the only thing the run writes beside
+   the pages. The command resolved the dependencies before, as a build
+   does. */
 static bool write_interfaces(const char *const *sources, size_t count,
                              const struct dep_graph *graph,
                              const struct options *base, const char *work,
@@ -767,8 +768,14 @@ static bool write_interfaces(const char *const *sources, size_t count,
         const struct unit *u = &(*units)[order[i]];
         struct options o = *base;
         const char **libraries;
-        if (u->source == NULL || !u->parsed) {
+        if (u->source == NULL) {
             continue;
+        }
+        /* The message of a source that does not parse came from its
+           outline. A module that imports it would get a second one. */
+        if (!u->parsed) {
+            ok = false;
+            break;
         }
         o.input = u->source;
         o.library = true;

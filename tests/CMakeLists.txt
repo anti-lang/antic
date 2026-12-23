@@ -6984,8 +6984,8 @@ endif()
 foreach(case check check_all_targets check_file check_error check_cycle doc
         beside_build doc_file doc_library check_dependency_source
         doc_dependency_source library_under_another_key doc_damaged_library
-        test fmt no_dependency check_fetch doc_fetch
-        ${dependency_links}
+        test fmt no_dependency check_fetch doc_fetch check_unread_module
+        doc_unread_module ${dependency_links}
         check_file_sibling check_file_chain check_file_sibling_error
         doc_file_sibling lock_file)
     add_test(NAME anti_path_dependency_${case}

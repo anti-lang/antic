@@ -6,8 +6,9 @@
    imports another of the project needs it, and that file is the only
    thing the command writes of the project. A module that a listed file
    imports and the command line does not name gets its interface file and
-   no check, by T1342 of docs/audit/tests-findings.md. In a project with a dependency
-   build_dependencies writes the lock file and builds a path dependency. */
+   no check, by T1342 of docs/audit/tests-findings.md. In a project with a
+   dependency build_dependencies writes the lock file and builds a path
+   dependency. */
 
 #include "check.h"
 
@@ -47,12 +48,32 @@ static bool base_options(struct options *o, const char *package,
     return true;
 }
 
+/* Whether u imports a unit that its entry of missing marks. */
+static bool import_missing(const struct unit *units, size_t count,
+                           const bool *missing, const struct unit *u)
+{
+    size_t i;
+    size_t j;
+
+    for (i = 0; i < u->import_count; i++) {
+        for (j = 0; j < count; j++) {
+            if (missing[j] && strcmp(text_cstr(&units[j].path),
+                                     text_cstr(&u->imports[i])) == 0) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
 /* The front end on every file, and with all_targets once per target. The
    host writes the interface file of each module, which the imports of the
    next module read, and counts the warnings. Each compile takes the
    library files that graph gives for its module. The first listed units
    are the files of the check. The rest are the modules they import, whose
-   warnings stay warnings, as in a dev build. */
+   warnings stay warnings, as in a dev build. A module that imports one
+   without a library file is passed over: the mistake is in the other, and
+   the front end would only say that it cannot find it. */
 static size_t front_end_class(const struct unit *units, size_t count,
                               size_t listed,
                               const struct dep_graph *graph,
@@ -60,6 +81,7 @@ static size_t front_end_class(const struct unit *units, size_t count,
                               size_t *warnings, bool all_targets,
                               size_t *targets)
 {
+    bool *missing = files_array(count + 1, sizeof *missing);
     size_t failed = 0;
     size_t i;
     int t;
@@ -71,6 +93,11 @@ static size_t front_end_class(const struct unit *units, size_t count,
         const char **libraries;
         if (!u->parsed) {
             failed++;
+            missing[order[i]] = true;
+            continue;
+        }
+        if (import_missing(units, count, missing, u)) {
+            missing[order[i]] = true;
             continue;
         }
         libraries = deps_library_files(graph, text_cstr(&u->path),
@@ -86,10 +113,12 @@ static size_t front_end_class(const struct unit *units, size_t count,
         }
         if (!unit_library(&o, NULL)) {
             failed++;
+            missing[order[i]] = true;
         }
         free((void *)libraries);
     }
     if (!all_targets) {
+        free(missing);
         return failed;
     }
     for (t = 0; t < TARGET_COUNT; t++) {
@@ -101,7 +130,8 @@ static size_t front_end_class(const struct unit *units, size_t count,
             const struct unit *u = &units[order[i]];
             struct options o = *base;
             const char **libraries;
-            if (!u->parsed || order[i] >= listed) {
+            if (!u->parsed || order[i] >= listed ||
+                import_missing(units, count, missing, u)) {
                 continue;
             }
             libraries = deps_library_files(graph, text_cstr(&u->path),
@@ -116,6 +146,7 @@ static size_t front_end_class(const struct unit *units, size_t count,
             free((void *)libraries);
         }
     }
+    free(missing);
     return failed;
 }
 
