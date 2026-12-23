@@ -1,0 +1,27 @@
+//! A `construct` that returns from the handler of an assignment has set its
+//! fields before. [C-9]
+
+fn step(x: int) -> int may fail
+{
+	if x > 100 { fail "too large"; }
+	return x + 1;
+}
+
+class Box
+{
+	pub a: int,
+	pub b: int = 0,
+
+	fn construct(self, x: int)
+	{
+		let v = 0;
+		v = step(x) catch { return; };
+		self.b = step(x) catch { return; };
+		self.a = v;
+	}
+}
+
+fn main() -> int
+{
+	return 0;
+}

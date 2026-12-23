@@ -1,0 +1,1 @@
+classes_construct_alloc_handler_that_returns_unset.anti:26:33: error: `construct` of `Box` returns `none` before it sets `a`

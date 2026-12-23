@@ -1754,7 +1754,7 @@ numbers are those of the sources after the batch.
 |---|---|---|
 | `run` of `src/antic/main.c`, lines 251 and 528 | A host that `target_host` does not know. | antic is built for a host of the table of targets alone. |
 | `walk_children` of `src/antic/ast_walk.c`, line 67 | A kind of expression that the switch does not name. | `enum expr_kind` has the kinds the switch names. |
-| `walk_stmt` of `src/antic/ast_walk.c`, line 190 | A kind of statement that the switch does not name. | `enum stmt_kind` has the kinds the switch names. |
+| `ast_walk_stmt` of `src/antic/ast_walk.c`, line 190 | A kind of statement that the switch does not name. | `enum stmt_kind` has the kinds the switch names. |
 
 ## The sides of batch 3bt
 

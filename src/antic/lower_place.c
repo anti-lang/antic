@@ -705,7 +705,7 @@ static bool visit_running(void *data, const struct expr *e)
 static bool runs_code(const struct expr *e)
 {
     bool runs = false;
-    struct ast_visitor v = {visit_running, NULL, NULL};
+    struct ast_visitor v = {visit_running, NULL, NULL, NULL};
 
     v.data = &runs;
     ast_walk_expr(&v, e);

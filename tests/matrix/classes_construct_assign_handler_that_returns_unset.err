@@ -1,0 +1,2 @@
+classes_construct_assign_handler_that_returns_unset.anti:18:23: error: `construct` of `Box` returns `none` before it sets `a`
+classes_construct_assign_handler_that_returns_unset.anti:19:28: error: `construct` of `Box` returns `none` before it sets `a`

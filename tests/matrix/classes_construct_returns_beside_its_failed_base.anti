@@ -1,0 +1,50 @@
+//! A block inside the handler of `self.super.construct` runs after the base
+//! failed, so a `return` there succeeds with a base torn down. [C-10]
+
+fn step(x: int) -> int may fail
+{
+	if x > 100 { fail "too large"; }
+	return x + 1;
+}
+
+fn maybe(x: int) -> ?int
+{
+	if x > 100 { return none; }
+	return x;
+}
+
+class Base
+{
+	fn construct(self, x: int) may fail
+	{
+		try step(x);
+	}
+}
+
+class InAnElse inherits Base
+{
+	fn construct(self, x: int) may fail
+	{
+		self.super.construct(x) catch e {
+			let w = maybe(x) else { return; };
+			fail e;
+		};
+	}
+}
+
+class InAHandler inherits Base
+{
+	fn construct(self, x: int) may fail
+	{
+		self.super.construct(x) catch e {
+			let k = 0;
+			k = step(x) catch { return; };
+			fail e;
+		};
+	}
+}
+
+fn main() -> int
+{
+	return 0;
+}

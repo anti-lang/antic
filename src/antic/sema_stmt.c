@@ -47,7 +47,7 @@ static bool finds_break(void *data, const struct stmt *s)
    condition is the literal `true`. */
 static bool loops_forever(const struct stmt *s)
 {
-    struct ast_visitor v = {NULL, finds_break, NULL};
+    struct ast_visitor v = {NULL, finds_break, NULL, NULL};
     bool found = false;
 
     if (s->kind != STMT_WHILE || s->as.loop.cond->kind != EXPR_BOOL ||
@@ -727,7 +727,7 @@ static bool visit_call(void *data, const struct expr *e)
 static bool expr_calls(const struct expr *e)
 {
     bool found = false;
-    struct ast_visitor v = {visit_call, NULL, NULL};
+    struct ast_visitor v = {visit_call, NULL, NULL, NULL};
 
     v.data = &found;
     ast_walk_expr(&v, e);

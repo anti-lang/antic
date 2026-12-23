@@ -921,7 +921,7 @@ static struct origin call_value(const struct escape_walk *w,
 {
     const struct symbol *sym = called(e);
     struct yields y = {w, no_origin};
-    struct ast_visitor v = {yield_expr, yield_stmt, NULL};
+    struct ast_visitor v = {yield_expr, yield_stmt, NULL, NULL};
     bool passes = e->as.call.builds == NULL &&
                   (sym == NULL || !gives_heap_text(w, sym));
     size_t i;
@@ -1859,7 +1859,7 @@ static bool visit_expr(void *data, const struct expr *e)
 
 static void walk_expr(struct escape_walk *w, const struct expr *e)
 {
-    struct ast_visitor v = {visit_expr, NULL, NULL};
+    struct ast_visitor v = {visit_expr, NULL, NULL, NULL};
 
     v.data = w;
     ast_walk_expr(&v, e);
@@ -2184,7 +2184,7 @@ static bool find_stmt(void *data, const struct stmt *s);
 static bool find_expr(void *data, const struct expr *e)
 {
     struct finder *f = data;
-    struct ast_visitor v = {find_expr, find_stmt, NULL};
+    struct ast_visitor v = {find_expr, find_stmt, NULL, NULL};
 
     v.data = f;
     if (e->kind == EXPR_NAME && f->deferring && e->symbol != NULL) {
@@ -2200,7 +2200,7 @@ static bool find_expr(void *data, const struct expr *e)
 static bool find_stmt(void *data, const struct stmt *s)
 {
     struct finder *f = data;
-    struct ast_visitor v = {find_expr, find_stmt, NULL};
+    struct ast_visitor v = {find_expr, find_stmt, NULL, NULL};
 
     v.data = f;
     if (s->kind == STMT_WHILE || s->kind == STMT_FOR) {
@@ -2244,7 +2244,7 @@ void sema_check_escapes(struct checker *c, const struct item *it,
     struct arena pass = {0};
     struct arena kept = {0};
     struct finder f = {&w, false};
-    struct ast_visitor v = {find_expr, find_stmt, NULL};
+    struct ast_visitor v = {find_expr, find_stmt, NULL, NULL};
     size_t i;
 
     /* A body with an error has types the pass cannot trust. */

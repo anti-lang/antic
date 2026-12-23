@@ -1369,21 +1369,82 @@ static bool is_base_construct_call(const struct required *r,
            sema_name_is(&made->name, "construct");
 }
 
-/* The handler of a failing call runs on a path of its own. What it
-   assigns does not count after the call. */
-static void sets_handler(struct checker *c, const struct required *r,
-                         const struct handler *h, const bool *set)
+/* The blocks of the statement s that its path may leave through, with the
+   fields set before s. */
+struct asides {
+    struct checker *c;
+    const struct required *r;
+    const struct stmt *s;
+    const bool *set;
+};
+
+/* Whether b is a block of s that sets_stmt follows as a path itself. */
+static bool is_followed(const struct stmt *s, const struct block *b)
 {
-    struct required inner = *r;
+    size_t i;
+
+    switch (s->kind) {
+    case STMT_IF:
+        for (i = 0; i < s->as.if_chain.count; i++) {
+            if (s->as.if_chain.branches[i].body == b) {
+                return true;
+            }
+        }
+        return s->as.if_chain.else_body == b;
+    case STMT_WHILE:
+        return s->as.loop.body == b;
+    case STMT_FOR:
+        return s->as.for_loop.body == b;
+    case STMT_BLOCK:
+        return s->as.block == b;
+    default:
+        return false;
+    }
+}
+
+/* A block beside the path, a handler or the `else` of a `let`, runs on a
+   path of its own. What it assigns does not count after s. */
+static bool sets_aside(void *data, const struct block *b)
+{
+    const struct asides *a = data;
+    struct required inner = *a->r;
+    bool of_base = is_base_construct_call(a->r, a->s);
     bool *copy;
 
-    if (h->kind != HANDLE_BLOCK || h->body == NULL) {
-        return;
+    if (is_followed(a->s, b)) {
+        return false;
     }
-    copy = arena_alloc(c->arena, r->count + 1);
-    memcpy(copy, set, r->count);
-    inner.yield_goes_on = false;
-    sets_block(c, &inner, h->body, copy);
+    copy = arena_alloc(a->c->arena, a->r->count + 1);
+    memcpy(copy, a->set, a->r->count);
+    inner.yield_goes_on = of_base;
+    inner.base_failed = a->r->base_failed || of_base;
+    if (sets_block(a->c, &inner, b, copy) && of_base) {
+        require_set(a->c, &inner, copy, b->end);
+    }
+    return false;
+}
+
+/* A statement inside s is no part of the visit, since sets_stmt follows
+   it. */
+static bool is_visited(void *data, const struct stmt *s)
+{
+    const struct asides *a = data;
+
+    return s == a->s;
+}
+
+/* DESIGN: every block that s holds and sets_stmt does not follow is found
+   here, by the one walk of ast_walk.c. A new form with a block in it, in an
+   expression or in a statement, is therefore checked without a line of
+   its own, and no `return` in one leaves a field unset. */
+static void sets_asides(struct checker *c, const struct required *r,
+                        const struct stmt *s, const bool *set)
+{
+    struct asides a = {c, r, s, set};
+    struct ast_visitor v = {NULL, is_visited, NULL, sets_aside};
+
+    v.data = &a;
+    ast_walk_stmt(&v, s);
 }
 
 /* Fold a path that goes on into the meet of the paths so far. */
@@ -1406,6 +1467,7 @@ static bool sets_stmt(struct checker *c, const struct required *r,
     bool any = false;
     size_t i;
 
+    sets_asides(c, r, s, set);
     switch (s->kind) {
     case STMT_ASSIGN:
         if (s->as.assign.op == TOKEN_ASSIGN) {
@@ -1413,25 +1475,8 @@ static bool sets_stmt(struct checker *c, const struct required *r,
         }
         return true;
     case STMT_EXPR:
-        if (is_base_construct_call(r, s)) {
-            struct required failed = *r;
-            const struct handler *h = &s->as.expr->as.call.handler;
-            failed.base_failed = true;
-            failed.yield_goes_on = true;
-            if (h->kind == HANDLE_BLOCK && h->body != NULL &&
-                sets_block(c, &failed, h->body, copy)) {
-                require_set(c, &failed, copy, h->body->end);
-            }
-        } else if (s->as.expr->kind == EXPR_CALL) {
-            sets_handler(c, r, &s->as.expr->as.call.handler, set);
-        }
         /* A call of a function that returns `never` ends the path. */
         return !sema_calls_never(s);
-    case STMT_LET:
-        if (s->as.let.value != NULL && s->as.let.value->kind == EXPR_CALL) {
-            sets_handler(c, r, &s->as.let.value->as.call.handler, set);
-        }
-        return true;
     case STMT_IF:
         for (i = 0; i < s->as.if_chain.count; i++) {
             memcpy(copy, set, r->count);

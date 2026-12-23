@@ -61,7 +61,7 @@ static bool visit_expr(void *data, const struct expr *e);
 
 static void in_expr(struct change_walk *w, const struct expr *e)
 {
-    struct ast_visitor v = {visit_expr, NULL, NULL};
+    struct ast_visitor v = {visit_expr, NULL, NULL, NULL};
 
     v.data = w;
     ast_walk_expr(&v, e);

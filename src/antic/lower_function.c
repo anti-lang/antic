@@ -246,7 +246,7 @@ static bool visit_handler_expr(void *data, const struct expr *e)
     if (e->kind == EXPR_CALL && e->as.call.handler.body != NULL &&
         !w->inside) {
         struct handler_walk inner = {w->l, true};
-        struct ast_visitor v = {visit_handler_expr, visit_handler_stmt, NULL};
+        struct ast_visitor v = {visit_handler_expr, visit_handler_stmt, NULL, NULL};
         v.data = &inner;
         ast_walk_block(&v, e->as.call.handler.body);
     }
@@ -256,7 +256,7 @@ static bool visit_handler_expr(void *data, const struct expr *e)
 static void find_handler_writes(struct lowerer *l, const struct item *it)
 {
     struct handler_walk w = {l, false};
-    struct ast_visitor v = {visit_handler_expr, visit_handler_stmt, NULL};
+    struct ast_visitor v = {visit_handler_expr, visit_handler_stmt, NULL, NULL};
 
     v.data = &w;
     ast_walk_block(&v, it->body);

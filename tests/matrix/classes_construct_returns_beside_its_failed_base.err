@@ -1,0 +1,2 @@
+classes_construct_returns_beside_its_failed_base.anti:29:28: error: `construct` of `InAnElse` succeeds after the `construct` of its base failed
+classes_construct_returns_beside_its_failed_base.anti:41:24: error: `construct` of `InAHandler` succeeds after the `construct` of its base failed

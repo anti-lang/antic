@@ -808,17 +808,23 @@ void ast_dump(struct text *out, const struct module *module);
 void ast_dump_typed(struct text *out, const struct module *module);
 
 /* A visit of the walk in ast_walk.c. Each function returns whether the
-   walk goes on into the children of the node, and either may be NULL,
-   which goes on. data is passed to both. */
+   walk goes on into the children of the node, and each may be NULL,
+   which goes on. data is passed to all three. block sees every block of
+   the walk before its statements, that of a handler inside an expression
+   among them. */
 struct ast_visitor {
     bool (*expr)(void *data, const struct expr *e);
     bool (*stmt)(void *data, const struct stmt *s);
     void *data;
+    bool (*block)(void *data, const struct block *b);
 };
 
 /* Visit e and every expression and statement inside it, in the order of
    the text, as ast_walk.c describes. A NULL e visits nothing. */
 void ast_walk_expr(const struct ast_visitor *v, const struct expr *e);
+/* Visit s and every expression and statement inside it. A NULL s visits
+   nothing. */
+void ast_walk_stmt(const struct ast_visitor *v, const struct stmt *s);
 /* Visit every statement of b in turn and every statement and expression
    inside each. A NULL b visits nothing. */
 void ast_walk_block(const struct ast_visitor *v, const struct block *b);

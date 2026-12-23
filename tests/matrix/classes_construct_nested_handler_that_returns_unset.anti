@@ -1,0 +1,34 @@
+//! A `construct` that returns from a block inside a handler has set its fields
+//! before. [C-9]
+
+fn step(x: int) -> int may fail
+{
+	if x > 100 { fail "too large"; }
+	return x + 1;
+}
+
+fn maybe(x: int) -> ?int
+{
+	if x > 100 { return none; }
+	return x;
+}
+
+class Box
+{
+	pub a: int,
+
+	fn construct(self, x: int)
+	{
+		let v = step(x) catch {
+			let w = maybe(x) else { return; };
+			w = step(w) catch { return; };
+			yield w;
+		};
+		self.a = v;
+	}
+}
+
+fn main() -> int
+{
+	return 0;
+}

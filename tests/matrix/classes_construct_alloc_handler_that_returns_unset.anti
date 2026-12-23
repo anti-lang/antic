@@ -1,0 +1,35 @@
+//! A `construct` that returns from the handler of an `alloc` has set its fields
+//! before. [C-9]
+
+fn step(x: int) -> int may fail
+{
+	if x > 100 { fail "too large"; }
+	return x + 1;
+}
+
+class Part
+{
+	pub v: int,
+
+	fn construct(self, x: int) may fail
+	{
+		self.v = try step(x);
+	}
+}
+
+class Box
+{
+	pub a: int,
+
+	fn construct(self, x: int)
+	{
+		let p = alloc Part(x) catch { return; };
+		self.a = p.v;
+		delete(p);
+	}
+}
+
+fn main() -> int
+{
+	return 0;
+}

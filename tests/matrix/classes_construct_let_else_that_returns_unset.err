@@ -1,0 +1,1 @@
+classes_construct_let_else_that_returns_unset.anti:22:27: error: `construct` of `Box` returns `none` before it sets `a`
