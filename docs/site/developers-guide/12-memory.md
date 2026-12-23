@@ -99,7 +99,7 @@ A C pointer is an address with arithmetic: `p + 1`, `p - q` and a cast to and fr
 | `p as *U` | the same address as a pointer of another type, a view of the next section |
 | `p == q` | whether two pointers of one type point at the same place. Two class pointers compare their objects, as [chapter 9]({{% relref "09-classes" %}}) gives |
 
-`alloc` never gives `none`: the program ends with a message when no memory is left. The count `n` is an `int` of the program and may be zero, which gives a slice of length 0. A negative count is a failed check of a dev build. A release build has no such check, and a negative count or one whose size passes 64 bits ends the program as memory that has run out.
+`alloc` never gives `none`: the program ends with a message when no memory is left. The count `n` is an `int` of the program and may be zero, which gives a slice of length 0. A negative constant is refused, as `alloc [-1]int`. A negative count that the run computes is a failed check of a dev build. A release build has no such check, and a negative count or one whose size passes 64 bits ends the program as memory that has run out.
 
 Every element of `alloc [n]T` holds the default of `T` before the program reads it: zero, `false`, `""`, `none`, an empty slice, or a struct or a class with the defaults of its fields. A `T` without a default is refused, and `alloc [n]?T` holds `n` times `none` in its place.
 
@@ -493,14 +493,14 @@ No type says who holds the memory of a text or a slice. The place that made it d
 
 | Made by | Memory | Given back |
 |---|---|---|
-| a literal, `"..."` or `b"..."` | constant memory, which no program writes | never |
+| a literal, `"..."` or `b"..."` | constant memory, which no program may write | never |
 | `s[lo..hi]`, `text.trim`, `text.to_bytes` | that of the value it was cut from | with that value |
-| `alloc [n]T`, `text.format`, `text.copy`, `text.join`, `text.lower`, `text.upper`, `text.to_c`, `io.read_line`, `io.read_all`, `fs.read_file` | the heap | with `delete` |
+| `alloc [n]T`, `text.format`, `text.copy`, `text.join`, `text.lower`, `text.upper`, `text.to_c`, `io.read_line`, `io.read_all`, `fs.read_file`, `os.program_dir`, `os.user_config_dir`, `os.user_data_dir`, `os.user_cache_dir` | the heap | with `delete` |
 | `fs.list` | the heap for the slice and for each name | each name with `delete`, then the slice |
 | `text.split`, `split` of a pattern | the heap for the slice, the searched text for each part | the slice with `delete`, the text on its own |
 | `copy` of a `mem.Arena`, `mem.slice` | a block of the `Arena` | with the `Arena` |
 
-`delete` of a literal is refused where the compiler sees it. A `delete` of a part is an error that only the run shows.
+`delete` of a literal is refused where the compiler sees it. A `delete` of a part is an error that the compiler does not see. `--memory-checks` reports it for a part that starts after the first element. A part from index 0 on has the address of the whole block, so its `delete` frees the block and nothing reports it.
 
 ```anti refused
 //! error: `delete` takes memory from `alloc`
@@ -511,7 +511,7 @@ fn end()
 }
 ```
 
-A **view** is `p as *U`: the address of `p` read as another type. It reinterprets the bytes and converts nothing. Both types are plain data: numbers, structs, arrays and pointers. A view from or to an object, or a pointer to an interface, is refused, since the table in it belongs to the compiler.
+A **view** is `p as *U`: the address of `p` read as another type. It reinterprets the bytes and converts nothing. Both types are plain data, which is every type without an object or a pointer to an interface in it. A view from or to a type with one of those two is refused, since the table in it belongs to the compiler.
 
 ```anti
 let one: f32 = 1.0;
@@ -523,13 +523,15 @@ Rules say which two accesses may refer to the same memory once a view exists. A 
 - Two accesses of the same type may meet. An integer meets the integer of the same width and the other sign.
 - An access as `u8` or `i8` may meet any memory. A view as `*byte` reads and writes the bytes of any plain data.
 - Every pointer is one type for these rules, a `str` and the `ptr` of a slice included.
+- An enum counts as the integer it is stored in, and a `char` as a `u32`.
 - A struct, a class, a tuple and a `?T` meet each part they hold. An array meets its elements.
+- A field read through its union, as `u.f`, meets every field of that union. A pointer to one field, `&u.f`, reads only what was last written as that field.
 - Two structs of which neither holds the other are kept apart, and so are an `int` and an `f64`.
 - A view used where it stands, through a local, a field or an element along one path, reaches any memory. The first example reads an `f32` as a `u32` this way.
 - A view passed on, as an argument, a result or a stored pointer, is a pointer of its own type. Its accesses follow the rules above.
 - Memory of `alloc` holds no type for the optimizer until a store gives it one.
 
-`as` between two class pointers of one chain, or to an interface, is no view. It is the checked conversion of [chapter 9]({{% relref "09-classes" %}}).
+`as` from a class pointer to its base class, or to an interface of its class, is no view. It gives the same object and needs no check. The way down, from the base to the class, is `as?`, the checked conversion of [chapter 9]({{% relref "09-classes" %}}).
 
 ```anti
 //! name: slices
@@ -793,7 +795,7 @@ Where it lives: `ir_type_access` of `src/antic/ir.c` gives each access its type.
 | A load after a store of a type the rules keep apart | one load | none: the optimizer reuses the value it knows |
 | Heap allocations | 0 | 0 |
 
-A slice passes in two registers on five targets and as a pointer to a copy of its two words on windows-x86_64. An array of more than 16 bytes passes in memory, as a copy. A function that reads a large array takes a slice or a pointer and copies nothing.
+A slice passes in two registers on five targets and as a pointer to a copy of its two words on windows-x86_64. An array of more than 16 bytes passes in memory, as a copy. On windows-x86_64 every array but one of 1, 2, 4 or 8 bytes does. On arm64 an array of three or four `f64` takes vector registers. A function that reads a large array takes a slice or a pointer and copies nothing.
 
 ### Pitfalls
 
@@ -805,6 +807,7 @@ For a Java programmer:
 
 For a C programmer:
 
+- A `[]byte` from a literal is no buffer. `let b = b"abc"; b[0] = 88;` compiles, and the bytes stand in constant memory. A dev build stops there with a bad access. A release build promises nothing, and the write may be lost without a message. Take memory with `alloc` for bytes that change.
 - An array does not decay. A function that takes `[4]int` receives 32 bytes by value.
 - A view as `*byte` may read anything, as `char *` may. A view as `*u32` of memory that holds an `f32` is safe where it stands and wrong once passed on.
 - The length of a slice is trusted. `[]T { ptr: p, len: n }` with a wrong `n` passes every check that reads `len`.
@@ -871,9 +874,9 @@ A dev build checks the bounds of a part `a[lo..hi]` as well. `hi` lies between z
 
 A release build drops the check, with every other check of dev mode. An index out of range then reads or writes whatever stands at that address.
 
-The build that compiles the program decides, and no option of antic changes it.
+The mode of the build decides. `antic --dev`, `anti build`, `anti run` and `anti test` have the check. `antic` without `--dev` has none, and neither has a command of `anti` with `--release` or a library for C. No other option changes it.
 
-The checker refuses a constant index or bound below zero, and one past the end of a fixed array, in every mode. The same holds for a constant `str`. Every other index is checked while the program runs.
+The checker refuses a constant index or bound below zero, and one past the end of a fixed array, in every mode. The same holds for a constant `str`. A constant part whose start lies after its end, as `s[2..1]`, is refused as well. Every other index is checked while the program runs.
 
 `for x in s` walks from the first element to the last by the length of the slice and makes no check per element.
 
@@ -1116,7 +1119,7 @@ player 2
 
 | Operation | Cost |
 |---|---|
-| a copy that fits the block | a remainder, an addition, a compare and the copy of the bytes |
+| a copy that fits the block | two remainders, two additions, a compare and the copy of the bytes |
 | a copy that does not fit | one block of 4096 bytes from the C library, or a larger one for a larger copy |
 | the teardown | one `delete` per block |
 
@@ -1178,7 +1181,7 @@ Read a report from the top: what happened, and then the first line that names a 
 
 The checks see what a run does. A line that no run reaches is not checked, so tests make them more useful. They watch the heap, and an index past the end of a local array is found by the bounds check of a dev build.
 
-Cost: one call before every load and store through a pointer. Four programs of `tests/bench` ran 8 to 54 times slower. The checks are for development, and a release build of `anti` has none.
+Cost: one call before every load and store through a pointer. The checks make a program many times slower, so use them for tests and not for a release. A release build of `anti` has none.
 
 ### What you know
 
@@ -1188,11 +1191,12 @@ AddressSanitizer of clang and gcc instruments a C or C++ program. It reports a u
 
 `--memory-checks` builds a program that reports memory errors while it runs. `anti run` and `anti test` build with the checks in dev mode, and `--no-memory-checks` turns them off there. `anti build` and `antic` add them with `--memory-checks`. A release build of `anti` has none, and `--release` with `--memory-checks` is refused with "a release build has no memory checks".
 
-A checked program reports five kinds of error.
+A checked program reports six kinds of error.
 
 - A read or a write of heap memory after its `delete`.
 - A second `delete` of one block.
 - A `delete` of an address inside a block, such as a field of an object or a later part of a slice.
+- A `delete` of memory outside the heap, such as a literal, a local or a module variable.
 - A read or a write outside a heap block.
 - At exit, the heap blocks that the leak checker of AddressSanitizer finds lost, each with the place that allocated it. The Windows runtime reports no leaks.
 
@@ -1327,7 +1331,7 @@ retq
 
 Without the option `read` is two instructions, the load and `retq`. With it, the function saves two registers to keep `p` and `i` across the call, computes the address, calls and then loads.
 
-A call of `anti_rt_check_free` stands before each `free`. It reports an address that `alloc` did not give, such as that of a literal or of a part of a slice.
+A call of `anti_rt_check_free` stands before each `free`. It reports an address that `alloc` did not give, such as that of a literal or of a later part of a slice.
 
 The rest of the option is in the link and in the module that holds `main`.
 
@@ -1339,7 +1343,7 @@ The rest of the option is in the link and in the module that holds `main`.
 - The same module defines `anti_rt_memory_kept`, which the runtime calls for each block it keeps. It hands the block to `__lsan_ignore_object`. It also defines `anti_rt_leaks_found`, through which the check at exit calls `__lsan_do_recoverable_leak_check`.
 - The build writes the lines of `-g`, so a report names files and lines.
 
-A Windows program gets none of them, since the AddressSanitizer runtime of Windows has no leak check.
+A Windows program gets the checks of each access and each `delete`. It gets no part of the leak check, since the AddressSanitizer runtime of Windows has none.
 
 Where it lives: `memcheck_declare` and the pass over each function in `src/antic/memcheck.c`, with the design in `src/antic/memcheck.h`. The leak check at exit is `src/rt/leaks.c`. `lto_mode` of `src/antic/driver.c` and the link in `src/antic/driver_link.c`.
 
@@ -1355,7 +1359,7 @@ Where it lives: `memcheck_declare` and the pass over each function in `src/antic
 
 The check is a call and never an inline test. A loop over a slice therefore makes one call per element.
 
-Four programs of `tests/bench` ran 8 to 54 times slower with the option.
+The checks make a program many times slower. Use them for tests and not for a release.
 
 The checks are a tool for a run of a program under development and not for a program that ships. They are on in `anti run` and `anti test` in dev mode alone, and every other build has them when the option is given.
 

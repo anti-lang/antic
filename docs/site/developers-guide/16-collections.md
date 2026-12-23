@@ -28,7 +28,7 @@ Four rules hold in the whole chapter.
 
 - A collection is an object of a class, so nothing copies it. A function takes it as a pointer, `l: *List<int>`.
 - It holds its elements by value, and reading one gives a copy. A walk follows the row of a list, and the order in which the elements were added to a map or a set.
-- It takes its blocks from the heap and gives them back at its own end. An empty one has no block.
+- It takes its blocks from the heap and gives them back at its own end. A new one has no block until its first element, and `clear` keeps the blocks.
 - It does not delete what its elements point at, unless an `own` field holds the collection. [Chapter 11]({{% relref "11-ownership" %}}) explains `own`.
 
 A program names the classes it uses in the import, `import anti.collection.{List, Map};`. That import makes the name `collection` visible too, so `collection.sort` needs no second one. The module sorts slices as well.
@@ -106,9 +106,11 @@ A collection is a class value. It lives in a `let` or a field of a class and sta
 | `l.items()` | the elements in place, a `[]T` that is valid until the next change |
 | `l.refs()` | an iterator of the addresses of the elements |
 | `l.clear()` | removes every element and keeps the room |
-| `f"{l}"`, `l.to_text(out)` | the elements as text, `[1, 2, 3]`. A `str` and a `char` stand in quotes, an enum as its number, an object as its own `to_text` and a pointer to an interface as `?` |
+| `f"{l}"`, `l.to_text(out)` | the elements as text, `[1, 2, 3]`. A `str` and a `char` stand in quotes, an enum as its number, an object as its own `to_text` and a pointer to an interface as `?`. The text below the table names the others |
 | `json.write(out, &l)` | the elements as a JSON array into a sink, by [chapter 24]({{% relref "24-json" %}}) |
 | `for x in l` | a walk of the elements |
+
+In the text of a list, a struct prints as `{"x": 1}`, even when it has a `to_text` of its own. A tuple and a slice print as `[2, "a"]`, and an absent `?T` as `none`. An object without a `to_text` prints as the name of its class, such as `app.Enemy`. A map and a set print their elements the same way.
 
 `collection.sort(s)` and `collection.sort_by(s, less)` sort a slice in place. The slice of a list is `l.items()`.
 
@@ -438,7 +440,7 @@ The counts are the same in dev and in release, apart from the checks of the last
 |---|---|
 | `size_of(List<int>)` | 104 |
 | Bytes per element | `size_of(T)`, in one block with room for up to twice the elements |
-| Heap allocations | none for an empty collection. One per growth, and the old block is freed |
+| Heap allocations | none for a new list. One per growth, and the old block is freed |
 | `push` with room | one compare, one store, two adds and a copy of 64 bytes for the place of the call |
 | `pop` | no element moves |
 | `insert(i, x)` and `remove(i)` | one `memmove` of the elements behind `i` |
@@ -473,7 +475,7 @@ For a C programmer:
 For a C++ programmer:
 
 - `auto b = a;` has no counterpart. `let b = a;` is refused.
-- `l[i]` is no reference. `l[i].x = 1` changes a copy, and a walk of `l.refs()` changes the elements.
+- `l[i]` is no reference. `l[i].x = 1` is refused, and a walk of `l.refs()` changes the elements.
 - Growth moves every element, and no element address is stable.
 
 ## Map
@@ -724,14 +726,14 @@ The counts are the same in dev and in release, apart from the checks of dev mode
 |---|---|
 | `size_of(Map<int, int>)` | 144 |
 | Bytes per entry of room | `size_of((K, V))` and 8, and at least 32 for its two buckets. 56 for `Map<int, int>` |
-| Heap allocations | none for an empty map. Three blocks per growth, and the old ones are freed. No allocation per entry |
+| Heap allocations | none for a new map. Three blocks per growth, and the old ones are freed. No allocation per entry |
 | Growth | by doubling, from a room of 8. Every entry moves into the new block, in its order |
-| `get`, `has`, `set`, `remove` | one hash of the key, one mix with the seed, one probe. `get`, `has` and `remove` of an empty map hash nothing |
+| `get`, `has`, `set`, `remove` | one hash of the key, two mixes for the seed, one probe. `get`, `has` and `remove` of an empty map hash nothing |
 | The probe | one compare of 8 bytes per bucket passed, and one compare of the keys per bucket with an equal hash |
 | `set` of a new key | a second probe for a free bucket, a copy of the key and the value, and a copy of 64 bytes for the place of the call |
 | `remove` | marks the entry and its bucket. No entry moves |
 | A walk | every entry written, removed ones included |
-| Calls into the runtime | `anti_rt_hash_seed` at the first room, and `anti_rt_hash_bytes` per hash of a `str` key |
+| Calls into the runtime | three of `anti_rt_alloc_aligned` per growth, `anti_rt_hash_seed` at the first room, and `anti_rt_hash_bytes` per hash of a `str` key |
 | Atomic operations | one load, inside `anti_rt_hash_seed` |
 | Locks | none |
 | Copies of code | one copy of the map and its table per pair of `K` and `V` |
@@ -884,8 +886,8 @@ Where it lives: `Set<T>` of `src/std/anti/collection.anti`, on the table of the 
 |---|---|
 | `size_of(Set<int>)` | 144 |
 | Bytes per element of room | `size_of(T)` and 8, and at least 32 for its two buckets |
-| `add`, `remove`, `has` | one hash, one mix with the seed, one probe |
-| Heap allocations | three blocks per growth |
+| `add`, `remove`, `has` | one hash, two mixes for the seed, one probe. `remove` and `has` of an empty set hash nothing |
+| Heap allocations | none for a new set. Three blocks per growth, and the old ones are freed |
 | Atomic operations and locks | one atomic load at the first room, for the seed |
 | Checks | none of its own. The checks of dev mode stand in the arithmetic |
 | Copies of code | one copy per element type |
@@ -972,7 +974,7 @@ Cost: a walk allocates nothing. `for x in c` copies each element, and `refs()` c
 | `for (k, v) in m` | a copy of each key and of each value of a map |
 | `for k in m.keys()`, `for v in m.values()` | copies of the keys, and of the values |
 
-A type is walked through two hooks. `operator fn iter` gives an iterator. `operator fn next` of the iterator gives the next element as a `?T`, or its address as a `?*T`, and `none` after the last. A type with `next` is an iterator, and a `for` over a type with `iter` walks the iterator it gives. An iterator is a struct, since `iter` returns it by value.
+A type is walked through two hooks. `operator fn iter` gives an iterator. `operator fn next` of the iterator gives the next element as a `?T`, or its address as a `?*T`, and `none` after the last. A type with `next` is an iterator, and a `for` over a type with `iter` walks the iterator it gives. An iterator is a struct that `iter` returns by value, or an object that `iter` returns by its address, as a `*W`.
 
 A `for` binds what `next` gives inside its `?`. `for x in &c` is refused over a collection and an iterator, since the iterator itself says whether it gives a copy or an address.
 
@@ -1258,11 +1260,13 @@ Every Java object has `hashCode()`, an `int` of 32 bits, and `String.hashCode()`
 
 | Type | Hash |
 |---|---|
-| An integer, a `bool`, a `char`, a float, an enum, a pointer | the 64 bits of the value through one mixing function |
+| An integer, a `bool`, a `char`, a float, an enum, a pointer, a function value | the 64 bits of the value through one mixing function |
 | A `str` | the bytes, eight at a time |
-| A struct, a tuple, an array | the parts in order, each mixed into the hash so far |
-| A `?T` | the flag, then the value |
+| A struct, a tuple, an array | the parts in order, each mixed into the hash so far. An array of bytes hashes as a `str` does |
+| A `?T` | one fixed number for `none`, and otherwise the hash of the value mixed into that number |
 | A class value | what its `operator fn hash` gives |
+
+The two zeros of a float, `0.0` and `-0.0`, are equal and hash alike. `p.hash()` on a pointer to a type with an `operator fn hash` calls that function. A pointer that is a key of a map or an element of a set hashes by its address.
 
 A struct replaces the default with `operator fn hash(self) -> u64` in its body. Two values that are equal must hash alike. A struct that gives `eq` therefore has no default hash, and a type of the program that is a key gives both. A class has a hash only when it gives `operator fn hash`, and a collection has none. A slice and a union have none either, and neither has a value with such a part.
 
@@ -1509,7 +1513,7 @@ Java compares references with `==` and values with a function of the class, and 
 
 `<` is built in for the numbers, `char` and `str`. A struct and a class have no default order. `operator fn lt(self, o: S) -> bool` gives a struct `<`, and a class takes `o: *C`, and `>`, `<=` and `>=` follow from it.
 
-`sort` asks for `lt` on the element, and `sort_by` takes a function `less` in its place. Both are stable: elements that are equal keep their order.
+`sort` asks for `lt` on the element, and `sort_by` takes a function `less` in its place. Both are stable: elements that are equal keep their order. A `less` that contradicts itself, such as one that always gives `true`, leaves the elements in some order. The sort still ends, and no element is lost.
 
 ```anti
 //! name: orders
@@ -1724,7 +1728,7 @@ For a Java programmer:
 For a C programmer:
 
 - The default `==` compares field by field and never the padding, so it differs from `memcmp`.
-- Two `str` values compare by their bytes. Two slices of another type have no `==`.
+- Two `str` values compare by their bytes. A slice has no `==`, whatever its elements are.
 
 For a C++ programmer:
 

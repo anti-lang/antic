@@ -646,6 +646,7 @@ The counts are the same in dev and in release, apart from the check of the last 
 | `alloc [n]T`, a default of zero bytes | one `anti_rt_alloc_aligned`, one `calloc` | one multiplication and its test |
 | `alloc [n]T`, any other default | one `anti_rt_alloc_aligned`, one `malloc` | the same, and the stores of the default per element |
 | `delete` of an object | one `anti_rt_delete`, one indirect call of the teardown, one `free` | the test for a zero table |
+| `delete` of a pointer to an interface | one `anti_rt_delete_interface`, one indirect call of the teardown, one `free` | the test for a zero teardown |
 | `delete` of a pointer to a struct | one `free` | none |
 | `delete` of a `str` or a `[]byte` | one `anti_rt_delete_text`, one `free` | one compare |
 | `delete` of a slice of objects | one teardown per element, one `free` | one load, one compare and one branch per element |
@@ -991,7 +992,7 @@ In C the owner of a block is a convention, and a comment says who calls `free`. 
 | Type of an `own` field | What the teardown deletes |
 |---|---|
 | `*T`, `?*T`, a pointer to an interface | the object, by the teardown of its own class |
-| `[]T` | each element that is a pointer, a slice or a `str`, last to first, then the memory |
+| `[]T` | each element that is an object, a pointer, a slice or a `str`, last to first, then the memory |
 | `str` | the text |
 | `List`, `Map`, `Set` | each element, key and value that is a pointer, a slice or a `str`, then the storage |
 
@@ -1328,12 +1329,12 @@ b0:
 - The first three lines are the body of `destruct`, which the release build inlined.
 - The fields go last to first. `shadow` stands at offset 24. `anti_rt_delete` tears down the object behind it through that object's own table and frees it. A pointer that holds `none` does nothing there.
 - `pixels` stands at offset 8, and the load reads the address of its buffer. `anti_rt_delete_text` releases the buffer with `free` of the C library, and passes over the address of `b""`, which owns no memory. A byte has no teardown.
-- Each `own` field holds `none` after its teardown, so a second teardown of the same object frees nothing.
+- The two `store ptr null` lines clear the address in each `own` pointer, slice or `str` after its teardown. A second teardown of the same object frees none of them again.
 - `atlas` at offset 32 and `name` at offset 40 are not `own`, and no instruction touches them.
 
 A dev build writes the same calls in the same order and calls `destruct` where the release build inlined it.
 
-Where it lives: `lower_class_teardown` and `destroy_buffer` of `src/antic/lower_owning.c` write the teardown. `anti_rt_delete` of `src/rt/object.c`.
+Where it lives: `lower_class_teardown`, `teardown_field` and `delete_words` of `src/antic/lower_owning.c` write the teardown. `anti_rt_delete` stands in `src/rt/object.c`.
 
 ### What it costs
 
@@ -1506,7 +1507,7 @@ end of main
 
 `shifted` adds 100 to its own copy and returns 101, and `p.x` is still 1 after it. `bump` writes through a pointer. `end` deletes the object it is given, and `main` names `h` no more after the call. The type of `end` does not say so, and the compiler refuses no use of `h` after it. Such a function says it in its documentation.
 
-**`keep` marks a parameter that the function may store.** Without the mark the function stores the parameter in no field, element or module variable. It passes it to no parameter marked `keep` either. The caller reads in the signature what outlives the call.
+**`keep` marks a parameter that the function may store.** Without the mark the function stores the parameter nowhere that outlives the call. A field or an element of a local of the function may hold it, since the local ends with the call. The function passes it to no parameter marked `keep` either. The caller reads in the signature what outlives the call.
 
 ```anti
 //! name: kept
@@ -1686,7 +1687,7 @@ define hidden void @calls.end(ptr noundef nonnull dereferenceable(16) %p0) #0 {
 - `shifted` receives a `Point` by value. A value of 24 bytes passes in the memory of the stack on linux-x86_64, which `byval` says.
 - `bump` and `end` receive a pointer. `nonnull` and `dereferenceable(16)` come from the type `*Box`.
 
-A value of 16 bytes passes in two registers. On arm64 a value above 16 bytes passes as a pointer to a copy that the caller makes with a `memcpy` before the call.
+A value of 16 bytes passes in two registers on five targets. On windows-x86_64 only a value of 1, 2, 4 or 8 bytes takes a register, and any other passes as a pointer to a copy. On arm64 a value above 16 bytes passes as such a pointer too, and the caller makes the copy before the call. A struct of three or four `f64` alone is the exception there, and takes that many vector registers.
 
 Where it lives: `param_facts` of `src/antic/llvm_emit_call.c` writes the facts of a parameter, and `abi_classify` of `src/antic/abi.c` decides between registers and memory.
 
