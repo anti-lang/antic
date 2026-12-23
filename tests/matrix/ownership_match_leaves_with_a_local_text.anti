@@ -1,5 +1,5 @@
-//! [M-11] [R-4] A match, a group and a part of a split name the searched
-//! text, so none of them leaves the block of a local builder.
+//! [M-11] [R-4] A match, a group and a part of a split name the searched text,
+//! so none of them leaves the block of a local builder.
 
 import anti.text;
 import anti.regex;
