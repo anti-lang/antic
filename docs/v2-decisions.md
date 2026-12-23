@@ -507,14 +507,14 @@ each, until Eddie reviews them.
   handed out a frame that had ended, T1104. The letter for a struct would refuse
   the position that `here` gives in a function of a local object.
 - `[provisional]` `M-11`: what the result points at is judged by the signature as it
-  is written, so `m.get(k)` of a `Map<K, V>` gives a value that does not hold
-  `m`. A generic that takes a function whose result names its `T` is judged by the
+  is written. So what is read out of `m.get(k)` of a `Map<K, V>` is no reference to
+  `m`, while the result itself is one by `M-19` and is stored nowhere. A generic that takes a function whose result names its `T` is judged by the
   types of the call, since that function may put the argument in the `T`. So is
   one that takes a class with an `abstract fn` of such a result. A function of a
   class counts as well where it takes a pointer, a slice or a `str`, since a class
   below may give the body.
-- `[provisional]` `M-11`: an address gets out where no type shows it. A struct that
-  holds `p as *u32` or `p as *byte` of a `p: *int` is one, and a result of the
+- `[provisional]` `M-11`: an address gets out where no type shows it. A struct or an array
+  that holds `p as *u32` or `p as *byte` of a `p: *int` is one, and a result of the
   type `*u32` over a value of the statement another. So is an object of a class
   below the class of the result, T1106. The checked `as?` is a cast too, so no
   unsafe cast is needed: `fn g(b: *Base) -> R { if let d = b as? *D { return R { p:
@@ -537,8 +537,11 @@ each, until Eddie reviews them.
 - `[provisional]` `M-11`: the address of a value that `S-8` gives until the end of its
   statement, and of a part of one, is a local reference whose scope is the statement.
   Where it outlives the statement it is refused with "`mk(...)` ends with this
-  statement, bind it with `let` first". That is a `let`, a `=`, a `return`, a `yield` and
-  a `keep` argument. The blocks of a `for`, a `switch`, a `while` and an `if let` belong
+  statement". That is a `let`, a `=`, a `return`, a `yield` and a `keep` argument. The
+  message of a `let` goes on with "bind it with `let` first". At the others such a
+  name would end in the same function, so they advise nothing. A name of a `for` or
+  an `if let` reads the value again, so the value takes no reference to a local by a
+  store: `h.p = &x;` is refused. The blocks of a `for`, a `switch`, a `while` and an `if let` belong
   to their statement, so a name in one may hold it. Inside the statement it is
   passed on as a reference to a local is: `show(mk(x).me())`. Reason: the pointer
   outlives the value, and no check at run time covers a frame.
@@ -547,9 +550,10 @@ each, until Eddie reviews them.
   is a pointer, a slice or a `str` is judged so too, and `mk(x).title()` of a `str`
   field passes. Inside a generic a value of its `T` is no such pointer, unless the
   function takes one that makes a `T`. Reason: `M-19` gives the field read for a
-  local that has a name, and this value has none. An operator is such a call, so
-  `let c = a * b + d;` is refused for a struct that holds a pointer to a type of its
-  own parts. `let t = a * b;` before it is the way out. An address gets out where a
+  local that has a name, and this value has none. This costs a chain by
+  value where the struct holds a pointer to a type of its own parts. Operators,
+  `let c = a * b + d;`, and functions, `let q = query(cols).where("x").take(3);`, are
+  refused there. A `let` for each step is the way out: `let t = a * b;`. An address gets out where a
   generic makes a `T` of a place by a cast, `*(&p as *T)`, and is called by another
   generic, T1110.
 - `[provisional]` `M-11`: a part whose type has no pointer holds nothing of the
@@ -598,11 +602,19 @@ each, until Eddie reviews them.
   `seen = b.p;`.
 - `[provisional]` `M-11`: an element that a loop hook gives by value holds what the
   value looped over holds, by the types, and `&e` over a hook has the origin of the
-  collection. So `for i in *mk(&x) { return i.p; }` is refused, and a local list that
+  collection. Where `next` writes a type parameter of the iterator as its result, the
+  element is not the reference that the iterator holds. It holds what the place
+  behind it holds, so `for x in m.values() { g.all.push(x); }` passes for a local `m`.
+  That holds for a struct as the iterator, looped over itself. It stays the reference
+  where the iterator holds a `T` behind no pointer and where a function makes the `T`.
+  It does as well where the local has a `concrete fn` that gives a pointer, and where
+  the type of the element may point into the collection, as an `*int` may into a
+  `List<*int>`. `for (k, x) in m` is the way out there. So `for i in *mk(&x) { return i.p; }` is refused, and a local list that
   holds no local reference gives free elements. Reason: `next` reads the value as an
   index does, and refusing more would refuse every loop that hands on the pointers of
   a local list. An address gets out where `next` gives a place of the iterator:
-  `for p in it { seen = p; }` of a local `it` whose `next` returns `&self.n`.
+  `for p in it { seen = p; }` of a local `it` whose `next` returns `&self.n`, or whose
+  `iter` gives an iterator over it, T1113.
 - `[provisional]` `M-11`: `fail` with a text takes the text of a local, as in
   `fail b.text();`. `fail` with an error object checks the object as a `return` does.
   Reason: the error that `fail` makes of a text owns a copy of the bytes, made before

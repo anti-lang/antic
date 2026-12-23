@@ -1,0 +1,53 @@
+//! [M-12] The text, the slice and the object of an `own` field end with the
+//! object that deletes them. Read out of a local, or out of the error of a
+//! `catch`, none of them may leave the block.
+
+import anti.text;
+
+class Holder
+{
+	pub own s: str = "",
+	pub own xs: []int,
+	pub own next: ?*Holder = none,
+}
+
+fn holder() -> *Holder
+{
+	return alloc Holder { s: text.copy("a"), xs: alloc [2]int };
+}
+
+fn risky(n: int) -> int may fail
+{
+	fail f"no {n}";
+}
+
+fn a_text() -> str
+{
+	let h = Holder { s: text.copy("a"), xs: alloc [2]int };
+	return h.s;
+}
+
+fn a_slice() -> []int
+{
+	let h = Holder { xs: alloc [2]int };
+	return h.xs;
+}
+
+fn an_object() -> ?*Holder
+{
+	let h = Holder { xs: alloc [2]int, next: holder() };
+	return h.next;
+}
+
+fn a_message() -> str
+{
+	let n = risky(1) catch e {
+		return e.message;
+	};
+	return "";
+}
+
+fn main() -> int
+{
+	return 0;
+}

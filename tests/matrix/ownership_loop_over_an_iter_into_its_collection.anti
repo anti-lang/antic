@@ -1,0 +1,41 @@
+//! [M-11] The `iter` of a local gives an iterator that points into the local.
+//! The element is a reference to it and does not leave the block.
+
+struct Once<T>
+{
+	v: T,
+	done: bool = false,
+
+	operator fn next(self) -> ?T
+	{
+		if self.done {
+			return none;
+		}
+		self.done = true;
+		return self.v;
+	}
+}
+
+struct Holder
+{
+	n: int = 0,
+
+	operator fn iter(self) -> Once<*int>
+	{
+		return Once<*int> { v: &self.n };
+	}
+}
+
+fn leaves(n: int) -> ?*int
+{
+	let h = Holder { n: n };
+	for p in h {
+		return p;
+	}
+	return none;
+}
+
+fn main() -> int
+{
+	return 0;
+}

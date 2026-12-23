@@ -1,0 +1,43 @@
+//! [S-22] A `return` reads its value before the block tears its locals down, a
+//! part of such a local included.
+
+import anti.io;
+
+class Named
+{
+	pub s: str = "kept",
+	pub pair: (int, int) = (1, 2),
+	pub n: int = 3,
+
+	fn destruct(self)
+	{
+		self.s = "gone";
+		self.pair = (8, 9);
+		self.n = 7;
+	}
+}
+
+fn text_of() -> str
+{
+	let a = Named { };
+	return a.s;
+}
+
+fn pair_of() -> (int, int)
+{
+	let a = Named { };
+	return a.pair;
+}
+
+fn number_of() -> int
+{
+	let a = Named { };
+	return a.n;
+}
+
+fn main() -> int
+{
+	let p = pair_of();
+	io.println(f"{text_of()} {p.0} {p.1} {number_of()}");
+	return 0;
+}

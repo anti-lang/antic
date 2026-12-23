@@ -930,6 +930,10 @@ The safety check `escaping-local` follows one function at a time and refuses wha
 
 What a call gives for a local reference counts as one. It may be passed on alone, as in `show(parse(b.text()))`, and it is refused in each of the places above. What is read out of an object that the call gives may hold the reference too. It may be a receiver but no other argument.
 
+A loop over an iterator of a local gives what the local holds. So `for x in m.values() { all.push(x); }` passes for a local map of pointers. A text that an iterator gives out of a builder is a reference to the builder.
+
+A value that may refer to more than 16 locals goes to no function, and the message says so.
+
 A pointer that may lead to one of several places counts as leading to all of them. A pointer read from a local whose address the function gives away, by `&`, a slice or a call on it, may lead anywhere, so no reference is stored through it. A local that a `defer` or a function literal names holds what any `=` of the function gives it. An object whose `construct` has `keep self` is made by `alloc`.
 
 A walk by `&` gives the address of the array away as well. Over an array `t` of pointers to locals, `for e in &t { (*e).q = &x; }` is refused, even where every one of those locals outlives the store. `for e in t { e.q = &x; }` takes the pointers by value and passes, and so does `t[i].q = &x;`.
@@ -1101,6 +1105,8 @@ fn main() -> int
 ```
 
 A struct literal and a struct that a call gives have an address until the end of their statement. So `made(1).me().x` reads through a pointer into the value, and a name that would keep the pointer is refused. `let v = made(1);` before it gives the value a name.
+
+A struct that holds a pointer to a type of its own parts needs a `let` for each step of a chain. Its operators and its functions give the next value by value, and each result may point into the one before. So `let c = a * b + d;` and `let q = query(cols).where("x").take(3);` are refused for such a struct, and `let t = a * b; let c = t + d;` passes.
 
 ```anti refused
 //! error: `made(...)` ends with this statement, bind it with `let` first

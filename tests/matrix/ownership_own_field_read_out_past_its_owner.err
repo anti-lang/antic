@@ -1,0 +1,4 @@
+ownership_own_field_read_out_past_its_owner.anti:27:9: error: `h.s` refers to the local `h`, which ends at line 28, `text.copy` gives a text of its own [escaping-local]
+ownership_own_field_read_out_past_its_owner.anti:33:9: error: `h.xs` refers to the local `h`, which ends at line 34 [escaping-local]
+ownership_own_field_read_out_past_its_owner.anti:39:9: error: `h.next` refers to the local `h`, which ends at line 40 [escaping-local]
+ownership_own_field_read_out_past_its_owner.anti:45:10: error: `e` outlives its `catch`
