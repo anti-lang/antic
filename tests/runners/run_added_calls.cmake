@@ -1,0 +1,105 @@
+# The calls of a program in a release build, function by function, against
+# the lines `// calls <function>: <callee>...` of its source. Run with
+# cmake -P and these values:
+#   ANTIC    the antic executable
+#   RUNTIME  the runtime archive
+#   SOURCE   the program, tests/dump/added_calls_<subject>.anti
+#   ROOT     the directory tests/dump, the search root of a library module
+#   LIBRARY  optional path of that module under ROOT, without .anti
+#   WORK     a directory this run writes into
+#
+# M-18 of docs/v2-spec.md names every place where the compiler adds a call
+# that the source does not show. The runner reads the LLVM text that antic
+# writes, which holds no check of a dev build, and lists the calls of each
+# function outside the modules of the standard library. A callee stands as
+# often as it is called. A name leaves out the module of the program, a call
+# through a pointer is `pointer`, and the function `start` stands for the
+# constructors that run before main. A function without a line may hold no
+# call, so a call that the compiler adds fails the test.
+#
+# DESIGN: the lists are written by hand. A step that adds a call on purpose
+# does three things. It names the place in M-18 or in a provisional line of
+# docs/v2-decisions.md. It adds a program added_calls_<subject>.anti whose
+# lists show the call where its construct stands. And it changes no line of
+# added_calls_none.anti, unless every program gets the call.
+
+cmake_minimum_required(VERSION 3.21)
+
+include("${CMAKE_CURRENT_LIST_DIR}/../program_output.cmake")
+
+# Calls in the LLVM text that are an instruction and no call of a program:
+# the copy of a value and the life of a local.
+set(instructions llvm.memcpy.p0.p0.i64 llvm.lifetime.start.p0
+                 llvm.lifetime.end.p0)
+
+file(REMOVE_RECURSE "${WORK}")
+file(MAKE_DIRECTORY "${WORK}")
+if(DEFINED LIBRARY)
+    get_filename_component(directory "${WORK}/${LIBRARY}" DIRECTORY)
+    file(MAKE_DIRECTORY "${directory}")
+    antic_build(COMMAND -c -I "${ROOT}" --runtime "${RUNTIME}"
+                -o "${WORK}/${LIBRARY}.antl" "${ROOT}/${LIBRARY}.anti")
+endif()
+antic_build(OUTPUT text COMMAND --dump-llvm -I "${WORK}"
+            --runtime "${RUNTIME}" "${SOURCE}")
+get_filename_component(program "${SOURCE}" NAME_WE)
+
+# The name of a symbol as the source writes it: `$3c` is `<`, `$3e` is `>`,
+# and the mark `$3awritten` of a function the compiler wrote leaves.
+function(plain_name out symbol)
+    string(REPLACE "\"" "" name "${symbol}")
+    string(REPLACE "$3awritten" "" name "${name}")
+    string(REPLACE "$3c" "<" name "${name}")
+    string(REPLACE "$3e" ">" name "${name}")
+    string(REGEX REPLACE "^${program}\\." "" name "${name}")
+    set(${out} "${name}" PARENT_SCOPE)
+endfunction()
+
+# The text holds `[`, `]` and `;`, which a list of CMake reads as its own.
+string(REGEX REPLACE "[][;]" " " text "${text}")
+string(REPLACE "\n" ";" lines "${text}")
+set(got "")
+set(function "")
+foreach(line IN LISTS lines)
+    if(line MATCHES "^define [^@]*@([^( ]+)\\(")
+        plain_name(function "${CMAKE_MATCH_1}")
+    elseif(line MATCHES "^@llvm\\.global_ctors ")
+        string(REGEX MATCHALL "ptr @[^, ]+" starts "${line}")
+        foreach(start IN LISTS starts)
+            string(REPLACE "ptr @" "" start "${start}")
+            plain_name(name "${start}")
+            list(APPEND got "start: ${name}")
+        endforeach()
+    elseif(line MATCHES "^ .*(call|invoke) " AND
+           NOT function MATCHES "^anti\\.")
+        if(line MATCHES " @([^( ]+)\\(")
+            plain_name(name "${CMAKE_MATCH_1}")
+        else()
+            set(name pointer)
+        endif()
+        if(NOT name IN_LIST instructions)
+            list(APPEND got "${function}: ${name}")
+        endif()
+    endif()
+endforeach()
+if(function STREQUAL "")
+    message(FATAL_ERROR "the text of ${program} defines no function")
+endif()
+
+file(STRINGS "${SOURCE}" written REGEX "^// calls ")
+set(wanted "")
+foreach(line IN LISTS written)
+    if(NOT line MATCHES "^// calls ([^ ]+): (.+)$")
+        message(FATAL_ERROR "no list of calls: ${line}")
+    endif()
+    set(function "${CMAKE_MATCH_1}")
+    string(REPLACE " " ";" names "${CMAKE_MATCH_2}")
+    foreach(name IN LISTS names)
+        list(APPEND wanted "${function}: ${name}")
+    endforeach()
+endforeach()
+list(SORT got)
+list(SORT wanted)
+list(JOIN got "\n" got)
+list(JOIN wanted "\n" wanted)
+expect_same_text("the calls of ${program}" "${wanted}\n" "${got}\n")

@@ -563,6 +563,7 @@ Each runner runs as `cmake -P`, and its header names the values it takes.
 | `tests/runners/` | The runners `run_*.cmake` of the tests. |
 | `tests/runners/run_address_tables.cmake` | Checks that an object and the runtime archives of a target carry the address-significance table. |
 | `tests/runners/run_alloc_oom.cmake` | Runs the allocation helpers out of memory and expects status 70. |
+| `tests/runners/run_added_calls.cmake` | Compares the calls of a program in a release build with the ones its source names, by `M-18`. |
 | `tests/runners/run_anti_bind.cmake` | Runs one case of `anti bind`. |
 | `tests/runners/run_anti_build.cmake` | Drives `anti build`, `anti run` and `anti new` over a project of two modules. |
 | `tests/runners/run_anti_build_cases.cmake` | Drives `anti build` over one case of what it delivers and caches. |

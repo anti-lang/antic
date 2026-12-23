@@ -5709,6 +5709,25 @@ endforeach()
 set_tests_properties(dump_llvm_main_dev_linux-x86_64 PROPERTIES
     FIXTURES_REQUIRED twice_antl)
 
+# The calls of a program in a release build against the ones its source
+# writes, by M-18: a program that uses none of its places, and one each for
+# a pattern literal, a format value and `fail`. The runner says how a step
+# adds a call.
+foreach(subject none literal text fail)
+    set(library "")
+    if(subject STREQUAL "literal")
+        set(library "-DLIBRARY=added_calls/words")
+    endif()
+    add_test(NAME dump_llvm_added_calls_${subject}
+        COMMAND "${CMAKE_COMMAND}"
+            ${ANTIC_AND_RUNTIME}
+            "-DSOURCE=${DUMP}/added_calls_${subject}.anti"
+            "-DROOT=${DUMP}"
+            ${library}
+            "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/dump/added_calls_${subject}"
+            -P "${ANTIC_RUNNERS}/run_added_calls.cmake")
+endforeach()
+
 # Calls through function pointers in the IR.
 antic_dump_test(opt fnptr
     "${CMAKE_CURRENT_SOURCE_DIR}/dump/fnptr.opt"

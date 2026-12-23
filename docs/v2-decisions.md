@@ -723,3 +723,12 @@ each, until Eddie reviews them.
   and a pipe or a device has no size.
 - `[provisional]` `LIB-10`: `env` gives `none` for an empty name and for one with a `=` or
   a NUL. Reason: the C library ends the name there and answers for another variable.
+- `[provisional]` `M-18`: these calls belong to a place the rule or the source names.
+  `anti_rt_backtrace_on` and `StackTrace.capture` at each `fail` belong to place 7, the
+  `Error` with its frames of `E-9`. The functions of `Format` that write the text and
+  the numbers of an `f"..."` belong to place 6, since those types meet `Text` built in.
+  The function that sets the defaults of a class belongs to the `T { }` or `T()` that
+  makes it. `anti_rt_lock_place` is part of the check of `K-11` in dev mode.
+  `anti_rt_init` is the start of a shared library, as the start of a program before
+  `main` is. Reason: each stands for something the program writes or for the start,
+  and none hides work at a place of its own.

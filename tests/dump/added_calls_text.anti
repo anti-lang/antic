@@ -1,0 +1,81 @@
+//! `to_text` is called where a format value of that type is written and nowhere
+//! else. `built_in` writes a number, a text and a `bool`, `made` hands an
+//! object on as a `*Text`, and `kept` takes a format value that it never
+//! writes. A name that ends in a number is the function that writes one format
+//! value.
+// calls Badge.to_text: put
+// calls Badge.to_text.0: anti.lang.Format.text anti.lang.Format.whole
+// calls Spot.to_text: put
+// calls Spot.to_text.1: anti.lang.Format.text anti.lang.Format.whole
+// calls built_in: anti.io.println
+// calls built_in.3: anti.lang.Format.text anti.lang.Format.text
+// calls built_in.3: anti.lang.Format.text anti.lang.Format.truth
+// calls built_in.3: anti.lang.Format.whole
+// calls made: kept take
+// calls made.2: Badge.to_text
+// calls main: anti_rt_out_of_memory built_in made malloc shown
+// calls put: anti.lang.Format.write
+// calls shown: anti.io.println
+// calls shown.4: Badge.to_text
+
+import anti.io;
+import anti.lang;
+
+class Badge
+{
+	pub n: int = 1,
+
+	concrete fn to_text(self, out: *lang.Sink)
+	{
+		put(out, f"badge {self.n}");
+	}
+}
+
+struct Spot implements lang.Text
+{
+	x: int,
+
+	pub fn to_text(self, out: *lang.Sink)
+	{
+		put(out, f"spot {self.x}");
+	}
+}
+
+fn put(out: *lang.Sink, f: lang.Format)
+{
+	f.write(out);
+}
+
+fn kept(f: lang.Format) -> int
+{
+	return 4;
+}
+
+fn take(t: *lang.Text) -> int
+{
+	return 5;
+}
+
+fn made(b: *Badge) -> int
+{
+	let spot = Spot { x: 1 };
+	return b.n + take(&spot) + kept(f"{*b}");
+}
+
+fn built_in(n: int, s: str)
+{
+	io.println(f"{n} {s} {n > 1}");
+}
+
+fn shown(b: *Badge)
+{
+	io.println(f"{*b}");
+}
+
+fn main(args: []str) -> int
+{
+	let b = alloc Badge { };
+	built_in(args.len, args[0]);
+	shown(b);
+	return made(b);
+}
