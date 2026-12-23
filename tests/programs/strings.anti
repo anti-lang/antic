@@ -3,7 +3,7 @@ extern fn printf(format: ?*byte, ...) -> i32;
 
 const WORD: str = "banana";
 
-fn count(s: []byte, b: byte) -> int
+fn count(s: str, b: byte) -> int
 {
 	let n = 0;
 	let i = 0;
@@ -12,6 +12,17 @@ fn count(s: []byte, b: byte) -> int
 			n += 1;
 		}
 		i += 1;
+	}
+	return n;
+}
+
+fn zeros(bytes: []byte) -> int
+{
+	let n = 0;
+	for b in bytes {
+		if b == 0 {
+			n += 1;
+		}
 	}
 	return n;
 }
@@ -32,7 +43,7 @@ fn main() -> int
 	printf("%.*s %d\n".ptr, tail.len as i32, tail.ptr, count(tail, 97) as i32);
 
 	let raw = b"raw\x00bytes\xff";
-	printf("%d %d\n".ptr, raw.len as i32, count(raw, 0) as i32);
+	printf("%d %d\n".ptr, raw.len as i32, zeros(raw) as i32);
 
 	let numbers = [0; 6];
 	fill(numbers[2..5], 10);

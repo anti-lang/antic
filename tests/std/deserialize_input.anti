@@ -70,7 +70,7 @@ fn cut(whole: str)
 	let accepted = 0;
 	let n = 0;
 	while n < whole.len do {
-		let back = Object.deserialize(text.slice(whole, 0, n));
+		let back = Object.deserialize(whole[0..n]);
 		if back != none {
 			accepted += 1;
 		}

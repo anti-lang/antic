@@ -333,7 +333,6 @@ The searches of a pattern, sorted by batch 3g of the third phase.
 |---|---|---|
 | `literal` | A pattern literal that does not compile at start. | antic compiled every literal with the same PCRE2 when it checked it. |
 | `anti_rt_regex_message` | An error number outside the table of PCRE2, which gives an empty text. | `anti.regex` passes the number that a compile of PCRE2 gave. |
-| `failure` | A failure of a search that no limit explains, which stops the program. | The text of a search is a `str`, which holds UTF-8 alone. A slice of a `str` is a `[]byte`, which a pattern of bytes searches. |
 | `slice` | An end before the start. | A match ends at or after its start, since `\K` in a lookaround is refused. |
 | `search_again` | A search that no longer finds the match it found. | The search runs again on the same text with the same options. |
 

@@ -18,18 +18,18 @@ fn main(args: []str) -> int
 	rl.SetTraceLogLevel(rl.TraceLogLevel.LOG_ERROR as c.int);
 	rl.SetConfigFlags(rl.ConfigFlags.FLAG_WINDOW_HIDDEN as c.uint);
 	let titles = "A title and more";
-	let w = graphics.open(text.slice(titles, 0, 7)) catch fatal;
+	let w = graphics.open(titles[0..7]) catch fatal;
 	io.println(f"title: {text.from_c(glfwGetWindowTitle(glfwGetCurrentContext()))}");
 	let made = rl.GenImageColor(16, 8, rl.SKYBLUE);
 	rl.ExportImage(made, "graphics_c_text.png".ptr);
 	rl.UnloadImage(made);
 	let path = "graphics_c_text.png.bak";
-	let sprite = graphics.Texture.load(text.slice(path, 0, 19)) catch e {
+	let sprite = graphics.Texture.load(path[0..19]) catch e {
 		io.println(f"texture: {e.message}");
 		yield graphics.Texture { };
 	};
 	let longer = text.format(f"{args[1]}.bak");
-	let font = graphics.Font.load(text.slice(longer, 0, args[1].len), 32) catch e {
+	let font = graphics.Font.load(longer[0..args[1].len], 32) catch e {
 		io.println(f"font: {e.message}");
 		yield graphics.Font { };
 	};

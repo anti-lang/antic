@@ -62,7 +62,7 @@ fn main() -> int
 
 	/* The same bytes at two addresses. */
 	let sentence = "say hello";
-	let word = text.slice(sentence, 4, 9);
+	let word = sentence[4..9];
 	printf("text %d %d %d\n".ptr, (word.ptr != "hello".ptr) as c.int,
 		same("hello".hash(), word.hash()), same("hello".hash(),
 		"hellO".hash()));

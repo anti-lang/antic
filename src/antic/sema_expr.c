@@ -2169,11 +2169,9 @@ static struct type *check_expr_inner(struct checker *c, struct expr *e,
             sema_mark_address_taken(e->as.slice.base);
             return types_slice(c->types, t->element);
         }
-        if (t->kind == TYPE_SLICE) {
+        /* A part of a `str` is a `str` by `T-4` of docs/v2-spec.md. */
+        if (t->kind == TYPE_SLICE || t->kind == TYPE_STR) {
             return t;
-        }
-        if (t->kind == TYPE_STR) {
-            return types_slice(c->types, sema_builtin(c, TYPE_U8));
         }
         refuse_part(c, e->pos, "slice", "[a..b]", t);
         return sema_builtin(c, TYPE_ERROR);

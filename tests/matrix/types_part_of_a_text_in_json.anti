@@ -1,0 +1,33 @@
+//! `serialize` writes the bytes of a part of a text and no byte after them, and
+//! `deserialize` reads the same text back. [T-4]
+// done: T-4 json
+
+import anti.io;
+import anti.text;
+
+class Tag
+{
+	pub own name: str = "",
+	pub rest: str = "",
+	pub own parts: []str,
+}
+
+fn main() -> int
+{
+	let line = "red, green";
+	let parts = alloc [1]str;
+	parts[0] = text.copy(line[0..2]);
+	let tag = Tag { name: text.copy(line[0..3]), rest: line[5..10], parts: parts };
+	let out = text.Builder { };
+	tag.serialize(&out);
+	io.println(out.text());
+	let read = Object.deserialize(out.text());
+	if read == none {
+		return 1;
+	}
+	let back = read as? *Tag else { return 1; };
+	io.println(f"{back.name} {back.rest} {back.rest.len} {back.parts[0]}");
+	delete(back.rest);
+	delete(back);
+	return 0;
+}

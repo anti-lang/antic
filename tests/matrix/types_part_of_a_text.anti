@@ -1,0 +1,64 @@
+//! `s[lo..hi]` of a `str` is a `str` over the same bytes, with no NUL after it.
+//! It is compared, ordered, cut again, printed and copied as any text. The
+//! parts of a literal, of heap text and of a `const` are the same. [T-4]
+// done: T-4 libfile generic dev_release
+
+import anti.io;
+import anti.text;
+import matrix.types_part_of_a_text_lib as lib;
+
+extern fn strlen(s: ?*byte) -> int;
+
+const DAY: str = "2026-12-23";
+
+/// What a class keeps of a text.
+class Tag
+{
+	pub name: str = "",
+
+	pub fn show(self) -> str
+	{
+		return self.name[2..self.name.len];
+	}
+}
+
+fn starts(s: str, part: str) -> bool
+{
+	return s.len >= part.len && s[0..part.len] == part;
+}
+
+fn main() -> int
+{
+	let s = "hello, world";
+	let word: str = s[7..12];
+	let same = word == "world";
+	io.println(f"{word} {word.len} {word[0]} {same} {word < s[0..5]}");
+	io.println(f"[{s[3..3]}] {word[1..3]} {s[0..s.len] == s}");
+	io.println(f"same bytes {word.ptr == s[7..8].ptr}");
+
+	let heap = text.copy("key=value");
+	defer delete(heap);
+	let key = lib.before(heap, 61);
+	let kept = text.copy(key);
+	defer delete(kept);
+	io.println(f"{key} {kept.len} {starts(heap, key)} {starts(key, heap)}");
+
+	let made = text.format(f"{word}!");
+	defer delete(made);
+	let ends = strlen(s.ptr) == s.len && strlen(made.ptr) == made.len;
+	io.println(f"a NUL follows {ends}, and none {strlen(key.ptr)}");
+
+	let tag = Tag { name: DAY[0..4] };
+	let pair = lib.named("ladder", 3, 9);
+	io.println(f"{tag.show()} {pair.name} {pair.value}");
+
+	let cut = "none";
+	switch s[0..5] {
+		"hello" => { cut = "greeting"; },
+		else => { },
+	}
+	for b in text.to_bytes(s[0..2]) {
+		io.println(f"{cut} {b}");
+	}
+	return 0;
+}

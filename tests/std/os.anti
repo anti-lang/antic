@@ -72,7 +72,7 @@ fn main(args: []str) -> int
 	variable("ANTI_TEST_EMPTY");
 	variable("ANTI_TEST_ABSENT");
 	let longer = "ANTI_TEST_SET and more";
-	variable(text.slice(longer, 0, 13));
+	variable(longer[0..13]);
 	/* No variable has such a name, though one stands at its start. */
 	let cut = text.from_bytes(b"ANTI_TEST_SET\0x") catch fatal;
 	io.println(f"{cut.len} bytes with a NUL {absent(cut)}");

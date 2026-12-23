@@ -1,0 +1,25 @@
+//! Functions of a library over parts of a text.
+
+/// The part of `s` before the first `b`, or the whole of it.
+pub fn before(s: str, b: byte) -> str
+{
+	for i in 0..s.len {
+		if s[i] == b {
+			return s[0..i];
+		}
+	}
+	return s;
+}
+
+/// The value kept beside a part of a text.
+pub struct Named<T>
+{
+	name: str,
+	value: T,
+}
+
+/// `value` under the first `n` bytes of `name`.
+pub fn named<T>(name: str, n: int, value: T) -> Named<T>
+{
+	return Named<T> { name: name[0..n], value: value };
+}

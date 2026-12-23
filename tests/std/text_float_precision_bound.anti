@@ -12,6 +12,6 @@ fn main() -> int
 	let n = text.Builder { };
 	json.write_int(b.text().len, &n);
 	io.println(n.text());
-	io.println(text.slice(b.text(), 0, 5));
+	io.println(b.text()[0..5]);
 	return 0;
 }

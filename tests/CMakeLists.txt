@@ -1966,7 +1966,7 @@ foreach(name IN ITEMS alloc_literal alloc_construct
         pattern_group_name pattern_group_name_empty
         pattern_patch_name_empty
         pattern_template pattern_group_bytes pattern_group_below_zero
-        pattern_group_name_long
+        pattern_group_name_long pattern_in_a_cut_text
         error_text_refused
         trace_names_refused room_error_kept file_closed)
     add_test(NAME trap_${name}

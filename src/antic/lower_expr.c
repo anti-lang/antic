@@ -114,14 +114,17 @@ static void build_slice(struct lowerer *l, const struct expr *e,
     struct ir_operand high = lower_expr(l, e->as.slice.high);
     struct ir_operand length;
     struct ir_operand at;
-    uint32_t offset;
+    struct ir_operand offset = low;
 
     lower_slice_bounds_check(l, e, low, high, whole);
-    offset = ir_binary(l->f, l->b, IR_MUL, IR_I64, low,
-                       lower_size_operand(l, e->type->element));
+    /* The part of a `str` is a `str`, whose elements are bytes. */
+    if (e->type->kind != TYPE_STR) {
+        offset = lower_temp(l, ir_binary(l->f, l->b, IR_MUL, IR_I64, low,
+                                         lower_size_operand(l,
+                                                         e->type->element)));
+    }
     ir_store(l->f, l->b, IR_PTR,
-             lower_temp(l, ir_ptradd(l->f, l->b, base, lower_temp(l, offset))),
-             dest);
+             lower_temp(l, ir_ptradd(l->f, l->b, base, offset)), dest);
     length = lower_temp(l, ir_binary(l->f, l->b, IR_SUB, IR_I64, high, low));
     at = lower_offset_address(l, dest,
                               lower_field_offset(l, e->type, &lower_len_name));

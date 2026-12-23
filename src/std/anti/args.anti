@@ -255,19 +255,19 @@ pub class Parser
 
 	/// Read the option at `i` of `argv` and give the number of entries it took,
 	/// which may fail.
-	fn read_option(self, arg: str, argv: []str, i: int) -> int may fail
+	fn read_option(self, keep arg: str, argv: []str, i: int) -> int may fail
 	{
-		let body = text.slice(arg, 1, arg.len);
+		let body = arg[1..arg.len];
 		let long = false;
 		if body[0] == 0x2D {
-			body = text.slice(body, 1, body.len);
+			body = body[1..body.len];
 			long = true;
 		}
 		let value = "";
 		let has_value = false;
 		if let cut = text.find(body, "=") {
-			value = text.slice(body, cut + 1, body.len);
-			body = text.slice(body, 0, cut);
+			value = body[cut + 1..body.len];
+			body = body[0..cut];
 			has_value = true;
 		}
 		let at = -1;

@@ -165,8 +165,9 @@ static _Noreturn void out_of_memory(void)
    or of the heap, is too expensive. A literal turns that into a stop and
    a compiled pattern into `TooExpensive`. The limits are PCRE2's own,
    fixed when the pattern is compiled, where `(*LIMIT_MATCH=n)` may lower
-   them. Any other failure means the text is no valid UTF-8, which a
-   `str` never holds. It stops the program with PCRE2's message. */
+   them. Any other failure means the text is no valid UTF-8, as a part
+   of a `str` cut inside a character is. It stops the program with
+   PCRE2's message. */
 static int64_t failure(int rc)
 {
     unsigned char message[ANTI_RT_REGEX_MESSAGE_ROOM];

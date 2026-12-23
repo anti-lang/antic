@@ -29,7 +29,7 @@ fn main() -> int
 	let texts = text.Builder { };
 	let piece = "abcdefghijkl";
 	for n in 1..13 {
-		texts.add(text.slice(piece, 0, n));
+		texts.add(piece[0..n]);
 		if !nul_follows(&texts) {
 			return 2;
 		}

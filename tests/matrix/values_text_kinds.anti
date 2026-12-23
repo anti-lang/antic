@@ -38,7 +38,7 @@ fn str_bytes_part() -> int
 		accent[0] as c.int, accent[1] as c.int, last.len, last[0] as c.int);
 	let written = "é€";
 	printf("utf-8 in the source %lld %lld\n".ptr, written.len,
-		sum(written[0..written.len]));
+		sum(text.to_bytes(written)));
 	printf("char %u %u %u %u %u %u\n".ptr, 'A' as u32, '\x41' as u32,
 		'\u{e9}' as u32, 'é' as u32, '\'' as u32, '\\' as u32);
 	let empty = "";
@@ -71,7 +71,7 @@ two";
 	let word = "tea time";
 	let part = word[4..8];
 	printf("slice %lld %d %lld\n".ptr, part.len, part[0] as c.int,
-		sum(word[0..3]));
+		sum(text.to_bytes(word[0..3])));
 	printf("c string %s\n".ptr, word.ptr);
 	return 0;
 }

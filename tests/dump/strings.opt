@@ -1,4 +1,3 @@
-type []byte = struct { ptr: ptr, len: i64 }
 type str = struct { ptr: ptr, len: i64 }
 extern fn puts(ptr) -> i32
 extern fn anti_rt_check_failed(ptr, i64, i32, i64, i64) -> never
@@ -7,9 +6,9 @@ global strings.1 size 42 align 1 bytes 73 74 72 69 6e 67 73 2e 61 6e 74 69 3a 35
 global strings.2 size 6 align 1 bytes 68 65 6c 6c 6f 00
 global strings.3 size 3 align 1 bytes 68 69 00
 global strings.4 size 37 align 1 bytes 73 74 72 69 6e 67 73 2e 61 6e 74 69 3a 31 32 3a 20 69 6e 64 65 78 20 6f 75 74 20 6f 66 20 62 6f 75 6e 64 73 00
-fn strings.tail(%0: agg str, %1: i64) -> agg []byte {
+fn strings.tail(%0: agg str, %1: i64) -> agg str {
 b0:
-    %2 = slot []byte
+    %2 = slot str
     %3 = ptradd %0, offset_of str.len
     %4 = load i64 %3
     %5 = load ptr %0
@@ -29,17 +28,16 @@ b3:
     call void @anti_rt_check_failed(%11, 41, 0, %1, %7)
     unreachable
 b4:
-    %12 = mul i64 %1, size_of i8
-    %13 = ptradd %5, %12
-    store ptr %13, %2
-    %14 = sub i64 %7, %1
-    %15 = ptradd %2, offset_of []byte.len
-    store i64 %14, %15
+    %12 = ptradd %5, %1
+    store ptr %12, %2
+    %13 = sub i64 %7, %1
+    %14 = ptradd %2, offset_of str.len
+    store i64 %13, %14
     ret ptr %2
 }
 fn strings.main() -> i64 {
 b0:
-    %0 = slot []byte
+    %0 = slot str
     %1 = slot str
     lifestart %0
     %2 = addr @strings.2
@@ -47,10 +45,10 @@ b0:
     %3 = ptradd %1, offset_of str.len
     store i64 5, %3
     %4 = call agg @strings.tail(%1, 1)
-    memcopy %0, %4, []byte
+    memcopy %0, %4, str
     %5 = addr @strings.3
     %6 = call i32 @puts(%5)
-    %7 = ptradd %0, offset_of []byte.len
+    %7 = ptradd %0, offset_of str.len
     %8 = load i64 %7
     %9 = load ptr %0
     %10 = ult i8 0, %8

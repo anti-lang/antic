@@ -725,9 +725,15 @@ each, until Eddie reviews them.
   for an `f64` gives zero. Reason: the two are no number, and zero is the nearest `f64`.
 - `[provisional]` `LIB-5`, `LIB-7`: `anti.text` has one public name that the table lacks,
   `Chars`, the iterator that `chars` gives. `append` and `take` of `Builder` stay
-  public until `anti.collection` and `anti.json` leave them, and `slice` of the module
-  until `T-4` is built. Reason: other steps rewrite those modules, and `slice` stands in
-  for `s[lo..hi]`, which gives a `[]byte` until then.
+  public until `anti.collection` and `anti.json` leave them. Reason: other steps rewrite
+  those modules.
+- `[provisional]` `T-4`: a bound of `s[lo..hi]` may stand inside a character, and nothing
+  checks it. A search of such a part with a pattern stops the program. Reason: the rule
+  counts bytes, `==` and `<` compare bytes, and a check would read the text at every cut.
+- `[provisional]` `S-10`, `T-5`: the `.len` of a fixed array is a constant for an array that
+  stands in memory: a variable, a field, what a pointer leads to and an element at a
+  constant index. The array a call gives is no constant there. Reason: the call would never
+  run.
 - `[provisional]` `LIB-13`, `G-11`: `slice` is a function of the module, called as
   `mem.slice(&texts, xs)`. Reason: `LIB-13` writes it as a function of `Arena` with a
   type parameter, and `G-11` refuses such a function of a class.

@@ -310,7 +310,7 @@ y = 2.0;
 
 A local is mutable. Its type never changes, so `x = "five"` after `let x = 5;` is an error. A local lives until the end of its block.
 
-`const` declares a constant. It names its type, and its value is a constant expression: literals, other constants, operators, `as`, `size_of` and `.len` of a constant array or `str`. A constant stands at module level, in a block or in a class body. Inside the class its bare name reaches it, in the fields, their defaults and the functions, and outside it `Name.NAME` does. A local or a parameter of the same name wins over the constant. `pub const` makes one of a module visible to importers.
+`const` declares a constant. It names its type, and its value is a constant expression: literals, other constants, operators, `as`, `size_of`, `.len` of a constant `str` and `.len` of any fixed array, a local or a field as well. A constant stands at module level, in a block or in a class body. Inside the class its bare name reaches it, in the fields, their defaults and the functions, and outside it `Name.NAME` does. A local or a parameter of the same name wins over the constant. `pub const` makes one of a module visible to importers.
 
 ```anti
 class Limits
@@ -1150,12 +1150,15 @@ A `String` of Java is an immutable object of UTF-16 code units that the collecto
 | `s.len` | `int` | the number of bytes |
 | `s.ptr` | `?*byte` | the address of the first byte |
 | `s[i]` | `byte` | one byte, with a bounds check in dev mode |
+| `s[lo..hi]` | `str` | the text of the bytes from `lo` up to `hi`, sharing the memory, with no NUL after it |
 | `a == b`, `a != b` | `bool` | whether the bytes are equal |
 | `a < b` and the other three | `bool` | the order of the bytes, which is the order of the code points |
 
 `s[lo..hi]` is the part from the byte `lo` up to `hi`. It shares the memory of `s`. `+` takes no `str`. A text is built with `text.format(f"...")` or with `anti.text.Builder`.
 
 A `char` is one Unicode scalar value in 32 bits. A character literal is a `char`, and `s[i]` is a `byte`, so neither converts to the other without `as`.
+
+The bounds of `s[lo..hi]` count bytes. A bound inside a character cuts it, so the part is no valid UTF-8, and a pattern that searches it stops the program. `text.find` gives an index that falls between two characters.
 
 `[]byte` is a slice of bytes with no encoding. [Chapter 12]({{% relref "12-memory" %}}) covers slices.
 

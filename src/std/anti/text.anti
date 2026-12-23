@@ -35,13 +35,6 @@ fn ended(to: []byte) -> str
 	return anti_rt_text_slice(to.ptr, to.len - 1);
 }
 
-/// The bytes of `s` from `low` up to `high` as a view.
-fn piece(s: str, low: int, high: int) -> str
-{
-	let bytes = s[low..high];
-	return anti_rt_text_slice(bytes.ptr, bytes.len);
-}
-
 /// Copy the bytes of `s` into `to` from `at` on, and give the place after them.
 fn put(to: []byte, at: int, s: str) -> int
 {
@@ -178,7 +171,7 @@ pub fn find(s: str, part: str) -> ?int
 fn find_from(s: str, part: str, from: int) -> ?int
 {
 	for i in from..s.len - part.len + 1 {
-		if equal(piece(s, i, i + part.len), part) {
+		if equal(s[i..i + part.len], part) {
 			return i;
 		}
 	}
@@ -188,13 +181,13 @@ fn find_from(s: str, part: str, from: int) -> ?int
 /// Whether `s` begins with `part`.
 pub fn starts_with(s: str, part: str) -> bool
 {
-	return part.len <= s.len && equal(piece(s, 0, part.len), part);
+	return part.len <= s.len && equal(s[0..part.len], part);
 }
 
 /// Whether `s` ends with `part`.
 pub fn ends_with(s: str, part: str) -> bool
 {
-	return part.len <= s.len && equal(piece(s, s.len - part.len, s.len), part);
+	return part.len <= s.len && equal(s[s.len - part.len..s.len], part);
 }
 
 /// `s` without the white space at both ends, as a view of `s`.
@@ -211,13 +204,24 @@ pub fn trim(s: str) -> str
 	while high > low && is_space(s[high - 1]) do {
 		high -= 1;
 	}
-	return piece(s, low, high);
+	return s[low..high];
 }
 
 /// Whether `b` is white space of ASCII.
 fn is_space(b: byte) -> bool
 {
 	return b == 0x20 || (b >= 0x09 && b <= 0x0D);
+}
+
+/// The bytes of `s` from `low` up to `high`.
+///
+/// DESIGN: `split` puts views of `s` into the slice it returns, and by M-14 a
+/// part of `s` is stored nowhere unless `s` is `keep`. LIB-7 writes no `keep`
+/// there, and a caller may split a text that it was lent. The result of a call
+/// is derived from no parameter, so the parts pass through this one.
+fn view(s: str, low: int, high: int) -> str
+{
+	return s[low..high];
 }
 
 /// The parts of `s` between each `sep`, as a heap slice of views of `s`.
@@ -236,7 +240,7 @@ pub fn split(s: str, sep: str) -> []str
 	let from = 0;
 	for i in 0..count {
 		let part = next_part(s, sep, from);
-		parts[i] = piece(s, from, part.0);
+		parts[i] = view(s, from, part.0);
 		from = part.1;
 	}
 	return parts;
@@ -280,7 +284,7 @@ pub struct Chars
 			self.at += 1;
 			return b as u32 as char;
 		}
-		let rest = piece(self.text, self.at, self.text.len);
+		let rest = self.text[self.at..self.text.len];
 		let length: c.size_t = 0 as c.size_t;
 		let code = anti_rt_utf8_decode(rest.ptr, rest.len as c.size_t, &length);
 		if length as int == 0 {
@@ -372,11 +376,9 @@ pub class Builder implements lang.Sink
 	}
 
 	/* DESIGN: LIB-7 gives a builder `add`, `write`, `text`, `len` and `clear`.
-	   `append` and `take` below, and `slice` of the module, stay public for
-	   `anti.collection` and `anti.json`, which other steps of v2 rewrite. The
-	   step that moves the last of them to the functions of LIB-7 deletes
-	   these. `slice` stays until `s[lo..hi]` of a `str` gives a `str`, by
-	   T-4. */
+	   `append` and `take` below stay public for `anti.collection` and
+	   `anti.json`, which other steps of v2 rewrite. The step that moves the
+	   last of them to the functions of LIB-7 deletes these. */
 
 	/// Copy the bytes of `s` to the end of the buffer.
 	pub fn append(self, s: str)
@@ -393,36 +395,6 @@ pub class Builder implements lang.Sink
 	{
 		return anti_rt_builder_take(self);
 	}
-}
-
-/// The whole characters of `s` from `from` up to `to`, which share its memory.
-///
-/// A range outside the text gives an empty `str`, and `to` past the end stops
-/// at the end. A cut inside a character moves inward: `from` forward to the
-/// start of the next character, and `to` back to the start of the character it
-/// falls in. The result is valid UTF-8 and never longer than asked, so
-/// `slice("\u{e9}", 0, 1)` is `""`.
-pub fn slice(s: str, from: int, to: int) -> str
-{
-	let high = to;
-	if high > s.len {
-		high = s.len;
-	}
-	if from < 0 || from >= high {
-		return "";
-	}
-	let low = from;
-	while low < high && (s[low] & 0xC0) == 0x80 do {
-		low += 1;
-	}
-	while high > low && high < s.len && (s[high] & 0xC0) == 0x80 do {
-		high -= 1;
-	}
-	if low >= high {
-		return "";
-	}
-	let bytes = s[low..high].ptr else { return ""; };
-	return anti_rt_text_slice(bytes, high - low);
 }
 
 /// The integer that `s` spells in decimal digits.

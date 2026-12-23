@@ -11,7 +11,6 @@
 # no rule has, and for a rule id that is neither named nor listed.
 
 # Types and values
-T-4
 T-8
 
 # Expressions and statements

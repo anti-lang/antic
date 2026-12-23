@@ -715,7 +715,7 @@ pub struct Format
 				at += 1;
 			}
 			if found {
-				out.write(names[first..at]);
+				put(out, names[first..at]);
 				return;
 			}
 			at += 1;

@@ -1,0 +1,4 @@
+types_len_and_ptr_of_a_text_are_read_only.anti:8:2: error: cannot assign to this expression
+types_len_and_ptr_of_a_text_are_read_only.anti:9:2: error: cannot assign to this expression
+types_len_and_ptr_of_a_text_are_read_only.anti:10:2: error: cannot assign to this expression
+types_len_and_ptr_of_a_text_are_read_only.anti:11:2: error: cannot assign to this expression

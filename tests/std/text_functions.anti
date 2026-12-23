@@ -47,7 +47,7 @@ fn builder()
 fn heap_texts()
 {
 	let whole = "a Mixed \u{c9}\u{e9} text";
-	let part = text.slice(whole, 2, 7);
+	let part = whole[2..7];
 	let n = 42;
 	heap("format", "", text.format(f"{n}!"));
 	heap("copy", part, text.copy(part));

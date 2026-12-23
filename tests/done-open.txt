@@ -11,10 +11,6 @@
 T-1 json
 
 # str
-T-4 libfile
-T-4 generic
-T-4 dev_release
-T-4 json
 
 # Arrays and slices
 T-5 json

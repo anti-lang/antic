@@ -33,7 +33,7 @@ fn show(path: str)
 fn main() -> int
 {
 	let both = "fs-slice.out-not-this";
-	let sliced = text.slice(both, 0, 12);
+	let sliced = both[0..12];
 	fs.remove(sliced) catch ignored { };
 	fs.remove(both) catch ignored { };
 	append(sliced, "sliced\n") catch fatal;
