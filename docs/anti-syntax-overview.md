@@ -483,7 +483,7 @@ let f = add;
 let a = c.area();
 ```
 
-Positional arguments first, named ones after in any order. No overloading by signature.
+A call gives its arguments in the order of the parameters. No two functions share a name.
 
 `-> never` refuses a reachable end and a `return` in the body, and no value has the type. Its call ends the path of the caller as `return` does.
 
@@ -1589,34 +1589,7 @@ while song.playing() do {
 
 ## Tools
 
-`anti` builds, runs, tests, checks, formats and documents a project. [The build tool](site/build-tool/index.md) lists its commands and the keys of `anti.toml`.
-
-The options of `antic` that this page names, and the ones that decide how a program is built:
-
-| Option | Meaning |
-|---|---|
-| `-o <file>`, `-c`, `-S` | The output file, a library file, the assembly text. |
-| `-g` | The line of every statement, and the debug sections kept at the link. |
-| `-I <dir>`, `--runtime <dir>` | A search root of the imports, and the directory that holds `lib/<target>/` and the standard library. |
-| `--dev` | Dev mode: the module alone into its object, linked when it defines `main`. Without it a build is a release build. |
-| `--front-end`, `--tests` | The lexer, the parser and the checker alone, and the `tests` block kept. |
-| `--memory-checks` | The checks of AddressSanitizer at every load and store. |
-| `--target <name>`, `--cpu <level>` | The target and the processor level, see [Processor levels](#processor-levels). |
-| `--lto full\|none` | The link of the program and the runtime as bitcode, full by default in a release build, or as objects. |
-| `--lib static\|shared` | A library for C with its header. `--lib` beside `--dev` is refused. |
-| `--linker lld\|platform` | lld of the package, the default, or the linker of the platform. |
-| `--framework <name>`, `--linux-lib <name>` | What `link framework` and `link linux` pass. |
-| `--warnings-as-errors`, `--strip-docs` | Every warning refused, and the doc text left out of a library file. |
-| `--dump-tokens`, `--dump-ast`, `--dump-types`, `--dump-ir`, `--dump-opt`, `--dump-llvm` | Print one stage of the compiler and stop. |
-| `--keep-llvm` | Keep `<output>.ll` and `<output>.bc` beside the output. |
-| `--print-host-target`, `--print-targets`, `--print-cpu-levels`, `--print-llvm-targets`, `--version` | Print the facts of the targets and the levels, or the version. |
-
-| Exit status of antic | Meaning |
-|---|---|
-| 0 | The output is written. |
-| 1 | antic refused the program, or a step of the build failed. |
-| 2 | antic refused the command line. |
-| 70 | Memory ran out. |
+`anti` builds, runs, tests, checks, formats and documents a project. [The build tool](site/build-tool/index.md) lists its commands, the options of antic and the keys of `anti.toml`.
 
 ## Reserved words
 

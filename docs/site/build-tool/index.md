@@ -43,6 +43,39 @@ The table holds every command that `anti --help` lists.
 
 More than one command takes `--runtime <dir>`, `--work <dir>` and `-I <dir>`. They name the package, a directory of scratch files and a search root.
 
+## Options of antic
+
+`anti` calls antic, and a program of one file needs antic alone. `antic hello.anti` writes the program `hello` in release mode.
+
+| Option | Meaning |
+|---|---|
+| `-o <file>` | the name of the output |
+| `-c`, `-S` | write the library file, or the assembly text, and stop |
+| `-g` | the line of every statement, and the debug sections kept at the link |
+| `-I <dir>` | a directory in which the imports are looked up |
+| `--runtime <dir>` | the package that holds the runtime and the standard library |
+| `--dev` | dev mode: the module alone into its object, linked when it defines `main` |
+| `--memory-checks` | the checks of [chapter 12]({{% relref "/developers-guide/12-memory#--memory-checks" %}}) |
+| `--target <name>`, `--cpu <level>` | the target and the processor level |
+| `--lib static`, `--lib shared` | a library for C with its header |
+| `--lto full`, `--lto none` | the link through LTO, the default in release mode, or of objects |
+| `--front-end` | read and check the program and write nothing |
+| `--tests` | keep the `tests` block, which every other build drops |
+| `--warnings-as-errors` | refuse every warning, as a release build does |
+| `--strip-docs` | leave the doc text out of a library file |
+| `--dump-tokens`, `--dump-ast`, `--dump-types`, `--dump-ir`, `--dump-llvm` | print one stage of the compiler and stop |
+| `--print-targets`, `--print-host-target`, `--print-cpu-levels` | print the targets, the target of the machine, or the levels |
+| `--version`, `--help` | print the version, or every option |
+
+`anti` passes these as well, and a user seldom does: `--linker`, `--opt`, `--llc`, `--llvm-ar`, `--keep-llvm`, `--framework`, `--dependency`, `--license`, `--license-text` and `--attribution`.
+
+| Exit status of antic | Meaning |
+|---|---|
+| 0 | the output is written |
+| 1 | antic refused the program, or a step of the build failed |
+| 2 | antic refused the command line |
+| 70 | memory ran out |
+
 ## Project layout
 
 A project is the directory that holds `anti.toml`. Four directories below it have default names.
@@ -122,7 +155,7 @@ A dependency table has one of three shapes.
 
 A `version` constraint may accompany `path`, and `anti` checks it against the version in the headers of the library files. The files of a path whose package header names the package of the key belong to it, each as the module its header names. A table that names both a repository and a path is refused.
 
-The package carries the standard library as library files, and antic finds them without a manifest entry. The one module of it that binds a native library is `anti.regex` over PCRE2. The table `[dependencies]` names only packages fetched from a repository or read from a path.
+The package carries the standard library as library files, and antic finds them without a manifest entry. `anti.regex` binds PCRE2, and `anti.raylib` binds raylib with miniaudio. `anti.graphics` and `anti.audio` stand on `anti.raylib`. A program links these libraries where it uses one of the modules, and the manifest names none of them. The table `[dependencies]` names only packages fetched from a repository or read from a path.
 
 ## Lock file
 
@@ -414,11 +447,13 @@ Code emitted by antic is the user's code translated, and the licence of antic ne
 | Component | Licence | Linked into |
 |---|---|---|
 | Runtime and standard library | 0BSD, which asks for nothing[^6] | Every program |
-| musl | MIT | Every Linux program that links statically |
+| musl | MIT | Every Linux program that links statically, and on every target a program that uses `anti.math`, which has its functions from musl. `anti.graphics` uses it |
 | mimalloc | MIT | Every Linux program that links statically |
 | PCRE2 | BSD 3-clause with the PCRE2 exception, whose second condition covers a binary redistribution[^7] | A program that imports `anti.regex` |
+| raylib | Zlib and MIT | A program that imports `anti.graphics`, `anti.audio` or `anti.raylib` |
+| miniaudio | Unlicense or MIT-0 | The same programs |
 
-The notice of a binary names the runtime, the standard library, musl, mimalloc and the packages of the project, with their texts. It names no PCRE2 yet. The text of PCRE2 stands in `licenses/pcre2.txt` of the package. The table records how the licence texts read and gives no legal advice.
+The notice of a binary names every component of this table that its link took, and the packages of the project, with their texts. The table records how the licence texts read and gives no legal advice.
 
 ### Licence choices
 

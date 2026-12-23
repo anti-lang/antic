@@ -51,8 +51,12 @@ A program carries the notice of what it links, and `anti build` writes the same 
 | Component | Licence | What a shipped program owes |
 |---|---|---|
 | The runtime and the standard library | 0BSD | nothing |
-| musl and mimalloc, in a Linux program | MIT | the copyright notice, which `NOTICE.txt` holds |
+| musl and mimalloc, in a Linux program | MIT | the copyright notice |
+| musl, in a program that uses `anti.math` or `anti.graphics` | MIT | the copyright notice, on every target |
+| PCRE2, in a program that uses `anti.regex` | BSD 3-clause with an exception | the copyright notice |
+| raylib, in a program that uses `anti.graphics` or `anti.audio` | Zlib and MIT | the copyright notice of its MIT parts |
+| miniaudio, in the same programs | Unlicense or MIT-0 | nothing |
 | compiler-rt | Apache 2.0 with LLVM exceptions | nothing, by the exception for compiled code |
 | The LLVM tools | Apache 2.0 with LLVM exceptions | nothing. They build the program and are no part of it |
 
-The licences of the native libraries stand in `licenses/`. The table records how the texts read and gives no legal advice.
+`NOTICE.txt` holds each notice that the table asks for. The table records how the texts read and gives no legal advice.
