@@ -567,6 +567,15 @@ function(antic_cross_runtime_at target triple level root)
         set(bitcode_unwind -fno-asynchronous-unwind-tables -fno-unwind-tables)
     endif()
     set(bitcode_libraries "")
+    # A new pin replaces clang or the sysroot at the same path, where the
+    # command stays the same, and writes its stamp.
+    set(bitcode_pins "")
+    foreach(stamp IN ITEMS "${ANTIC_CLANG_DIR}/.installed"
+            "${ANTIC_SYSROOT_DIR}/.installed/${target}")
+        if(EXISTS "${stamp}")
+            list(APPEND bitcode_pins "${stamp}")
+        endif()
+    endforeach()
     get_filename_component(library_name "${library}" NAME)
     foreach(mode IN LISTS ANTIC_LTO_MODES)
         set(mode_objects "")
@@ -602,6 +611,11 @@ function(antic_cross_runtime_at target triple level root)
                 string(REPLACE "${mode_work}/msvc.o" "${object}"
                     retriple_one "${retriple_one}")
             endif()
+            # DESIGN: bitcode keeps the path that the compile names, so it
+            # is a relative one and no package holds the path of the
+            # checkout. The dependency file then holds relative paths too,
+            # and the object before the msvc triple where there is one.
+            # tools/rule-depfile.cmake writes it for the rule.
             # The step that writes the IR again for the msvc triple
             # compiles no C, so the test reads the compile before it.
             set(command "${CMAKE_C_COMPILER}" --target=${bitcode_triple}
@@ -616,9 +630,13 @@ function(antic_cross_runtime_at target triple level root)
             add_custom_command(OUTPUT "${object}"
                 COMMAND "${CMAKE_COMMAND}" -E make_directory "${mode_work}"
                 COMMAND ${command}
+                COMMAND "${CMAKE_COMMAND}" "-DDEPFILE=${object}.d"
+                    "-DOBJECT=${object}" "-DROOT=${PROJECT_SOURCE_DIR}"
+                    -P "${PROJECT_SOURCE_DIR}/tools/rule-depfile.cmake"
                 ${retriple_one}
                 WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}"
                 DEPENDS "${PROJECT_SOURCE_DIR}/src/rt/${source}.c"
+                    ${bitcode_pins}
                 DEPFILE "${object}.d"
                 VERBATIM)
             list(APPEND mode_objects "${object}")

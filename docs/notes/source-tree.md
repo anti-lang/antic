@@ -797,6 +797,7 @@ Each runner runs as `cmake -P`, and its header names the values it takes.
 | `tests/runners/run_rt_oom.cmake` | Runs each case of `test_rt_oom.c` and expects the stop through `anti_rt_out_of_memory`. |
 | `tests/runners/run_rt_threads.cmake` | Runs each case of `test_threads.c` on pools of different sizes, some with a fault, and compares the whole report. |
 | `tests/runners/run_rt_wide_text.cmake` | Refuses a call of an ANSI entry point of Windows in the runtime. |
+| `tests/runners/run_runtime_depfiles.cmake` | Checks that every dependency file of the runtime names the object of its rule and files that stand. |
 | `tests/runners/run_runtime_frames.cmake` | Requires the frame record in `main` of every Linux and macOS runtime. |
 | `tests/runners/run_runtime_from_data_dir.cmake` | Checks that antic finds the archive of the data directory. |
 | `tests/runners/run_runtime_hosts.cmake` | Refuses outline atomics in the linux-arm64 runtime. |
@@ -889,6 +890,7 @@ the data the scripts read.
 | `tools/pinned-tools.cmake` | Holds the list of the LLVM tools and the checks that refuse a tool of the host. |
 | `tools/pins.cmake` | Reads the pins of `tools/` and builds the URL of a pinned source. |
 | `tools/release.sh` | Makes a release in ten steps, from the preflight to the report. |
+| `tools/rule-depfile.cmake` | Writes the dependency file of a compile with relative paths as the build tool needs it. |
 | `tools/runtime-lib.cmake` | Notes the files the build writes into `lib/` of the runtime archive and removes the others. |
 | `tools/sources.cmake` | Lists the C sources of antic and `anti` for the build and the packer. |
 | `tools/std-modules.cmake` | Removes the files of a deleted module of the standard library from the runtime archive. |

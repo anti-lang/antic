@@ -202,6 +202,11 @@ add_test(NAME runtime_fp_contract
             "-DTARGETS=${antic_runtime_targets}"
             "-DLEVELS=${antic_runtime_levels}"
             -P "${ANTIC_RUNNERS}/run_fp_contract.cmake")
+# The dependency files of the runtime, which decide what a build makes again.
+add_test(NAME runtime_depfiles
+    COMMAND "${CMAKE_COMMAND}"
+            "-DCOMPILES=${CMAKE_CURRENT_BINARY_DIR}/runtime-compiles.txt"
+            -P "${ANTIC_RUNNERS}/run_runtime_depfiles.cmake")
 
 # Every symbol of the libm of musl in the library of the runtime has the
 # prefix anti_rt_libm_, at every level of every target, and so does every
