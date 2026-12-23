@@ -1,5 +1,5 @@
 //! Decision 26: a `str` in the signature of an `extern fn` is refused. C takes
-//! `*c.char`.
+//! `?*byte`.
 
 import anti.c;
 

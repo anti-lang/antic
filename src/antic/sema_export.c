@@ -224,7 +224,7 @@ static const struct type *no_c_type(const struct type *t, bool held,
    by value and a pointer to an interface, two words of which C knows
    neither, are refused in its signature, in the callbacks and pointers
    there and in the fields of a struct or union by value. A `str` names
-   `?*c.char`, what C takes for a text. A function of the runtime is the
+   `?*byte`, what C takes for a text. A function of the runtime is the
    one exception, since its C side takes the layout antic gives each of
    those types. Reports the type at pos and gives true, or gives false
    when t is a C type. what names the place, gives is set for a
@@ -240,7 +240,7 @@ static bool check_extern_type(struct checker *c, struct pos pos,
         return false;
     }
     if (part->kind == TYPE_STR) {
-        sema_error_at(c, pos, "%s %s a `str`, and C %s `?*c.char`", what,
+        sema_error_at(c, pos, "%s %s a `str`, and C %s `?*byte`", what,
                       verb, gives ? "gives" : "takes");
     } else {
         sema_error_at(c, pos, "%s %s a `%s`, which C cannot represent", what,
