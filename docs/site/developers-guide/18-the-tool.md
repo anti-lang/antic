@@ -302,7 +302,7 @@ ptr @visible.Counter.destroy, ptr @visible.Counter.add, ptr @visible.Counter.bum
 - `bump` is `hidden`, as every function of the module is.
 - The table of `Counter` ends with `add`, `bump` and `probed` after the three functions of `Object`. With the descriptor it has 7 entries.
 
-The interface in the library file of a module carries its `pub` items and the functions with `self` of each class. A class below lays out the same table. A private one carries its level, so a message names it as private. A generic carries every function of its body, private ones included, since a module that makes a copy compiles them. The IR of the file holds the body of every function, for the release build that compiles the whole program. The C header of `--lib` declares the exported items alone.
+The interface in the library file of a module carries its `pub` items and the functions with `self` of each class. A class below lays out the same table. A private one carries its level, and a private constant of a body its name alone, so a message names it as private. A generic carries every function of its body, private ones included, since a module that makes a copy compiles them. The IR of the file holds the body of every function, for the release build that compiles the whole program. The C header of `--lib` declares the exported items alone.
 
 Where it lives: `sema_call.c` and `sema_expr.c` of `src/antic/` check a member, and `sema_declare_direct_names` of `src/antic/sema_declare.c` an item of a library. `carried_member` and `is_private_member` of `src/antic/antl_write.c` decide what the library file carries, and `src/antic/header.c` what the header declares.
 

@@ -200,6 +200,8 @@ pub class Account
 	pub balance: int = 100,
 	secret: int = 7,
 
+	const CAP: int = 90;
+
 	pub fn total(self) -> int
 	{
 		return self.balance + self.fee();
@@ -260,6 +262,8 @@ pub enum Grade
 {
 	Low,
 	High,
+
+	const TOP: int = 1;
 
 	/// Whether the grade is high, which the private function reads.
 	pub fn top(self) -> bool

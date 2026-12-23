@@ -198,11 +198,11 @@ struct type {
        `implements`, those of its base left out. */
     struct type **implements;
     size_t implement_count;
-    /* The names of the private functions of a class of another module,
-       which its library file carries without their bodies, so that a
-       call of one is reported as private. */
-    struct name *private_fns;
-    size_t private_fn_count;
+    /* The names of the private functions and constants of a body of
+       another module, which its library file carries alone, so that a
+       use of one is reported as private. */
+    struct name *private_names;
+    size_t private_name_count;
     struct type *base;              /* TYPE_ENUM: the underlying integer,
                                        TYPE_CLASS: the class it inherits */
     bool has_abstract;              /* TYPE_CLASS: an open function */

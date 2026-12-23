@@ -1,0 +1,15 @@
+//! A private constant of a class or of an enum of a library is named as private
+//! too, on the class itself and on one that inherits it. [C-4]
+
+import com.example.levels;
+
+class Below inherits levels.Account
+{
+}
+
+fn main() -> int
+{
+	let a = levels.Account.CAP;
+	let b = Below.CAP;
+	return a + b + levels.Grade.TOP;
+}

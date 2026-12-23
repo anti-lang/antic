@@ -740,12 +740,12 @@ static void read_members(struct reader *r, struct field_refs *s)
     /* An enum of another module carries an empty body, and the names
        its own library file gave it stay. */
     if (private_count > 0 || s->s->kind != TYPE_ENUM) {
-        s->s->private_fn_count = private_count;
-        s->s->private_fns = antl_allocate(r, s->s->private_fn_count,
-                                          sizeof *s->s->private_fns);
+        s->s->private_name_count = private_count;
+        s->s->private_names = antl_allocate(r, s->s->private_name_count,
+                                          sizeof *s->s->private_names);
     }
     for (j = 0; j < private_count && !r->failed; j++) {
-        s->s->private_fns[j] = antl_get_name(r);
+        s->s->private_names[j] = antl_get_name(r);
     }
     s->value_count = antl_get_count(r, 8);
     s->values = antl_allocate(r, s->value_count, sizeof *s->values);

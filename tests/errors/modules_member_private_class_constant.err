@@ -1,0 +1,3 @@
+modules_member_private_class_constant.anti:12:10: error: `CAP` is private to `com.example.levels`
+modules_member_private_class_constant.anti:13:10: error: `CAP` is private to `com.example.levels`
+modules_member_private_class_constant.anti:14:17: error: `TOP` is private to `com.example.levels`

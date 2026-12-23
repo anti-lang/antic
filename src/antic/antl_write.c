@@ -146,15 +146,16 @@ static size_t carried_values(const struct type *t)
     return count;
 }
 
-/* Whether m is a private function of the body of t that the record
-   of t leaves out. */
+/* Whether m is a private function or constant of the body of t that the
+   record of t leaves out. */
 static bool is_private_member(const struct type *t, const struct item *m)
 {
-    return m->kind == ITEM_FN && m->vis == VIS_PRIVATE &&
-           !carried_member(t, m);
+    return m->vis == VIS_PRIVATE &&
+           (m->kind == ITEM_CONST ||
+            (m->kind == ITEM_FN && !carried_member(t, m)));
 }
 
-/* The count of the functions of the body of t that is_private_member
+/* The count of the members of the body of t that is_private_member
    names. */
 static size_t private_members(const struct type *t)
 {
@@ -510,10 +511,11 @@ static void put_body(struct writer *w, const struct type *t)
         }
         antl_put_keeps(w, m->symbol);
     }
-    /* DESIGN: by R139 a call of a private function of a class
-       of another module is reported as private. The name of
-       each private function the record leaves out travels
-       alone, without its type or its symbol. */
+    /* DESIGN: by R139 and `C-4` of docs/v2-spec.md a private
+       function or constant of a body of another module is
+       reported as private. The name of each one the record
+       leaves out travels alone, without its type, its value
+       or its symbol. */
     antl_put_count(w, private_members(t));
     for (i = 0; t->generic == NULL && i < t->member_count; i++) {
         const struct item *m = t->members[i];

@@ -925,8 +925,8 @@ static bool calls_field(const struct type *s, const struct name *name)
     return false;
 }
 
-/* The class of the chain of t whose library file names name among its
-   private functions, NULL for none. */
+/* The type of the chain of t whose library file names name among its
+   private functions and constants, NULL for none. */
 static const struct type *private_owner(const struct type *t,
                                         const struct name *name)
 {
@@ -935,8 +935,8 @@ static const struct type *private_owner(const struct type *t,
 
     for (level = t; level != NULL;
          level = level->kind == TYPE_CLASS ? level->base : NULL) {
-        for (i = 0; i < level->private_fn_count; i++) {
-            if (types_same_name(&level->private_fns[i], name)) {
+        for (i = 0; i < level->private_name_count; i++) {
+            if (types_same_name(&level->private_names[i], name)) {
                 return level;
             }
         }
@@ -2449,8 +2449,10 @@ static struct type *check_type_member(struct checker *c, struct expr *e,
     /* A name read through an enum names one of its values, by T027 of
        docs/audit/tests-findings.md. */
     if (m == NULL && t->kind == TYPE_ENUM) {
-        sema_error_at(c, e->pos, "`%s` has no value `%.*s`", sema_tn(t),
-                      (int)name->length, name->text);
+        if (!private_of_library(c, e->pos, t, name)) {
+            sema_error_at(c, e->pos, "`%s` has no value `%.*s`",
+                          sema_tn(t), (int)name->length, name->text);
+        }
         return sema_builtin(c, TYPE_ERROR);
     }
     if (m == NULL) {

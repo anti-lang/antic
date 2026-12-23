@@ -3798,6 +3798,7 @@ foreach(case
         "modules_member_private_enum_function|levels"
         "modules_member_private_struct_function|levels"
         "modules_member_private_struct_constant|levels"
+        "modules_member_private_class_constant|levels"
         "modules_module_of_a_dependency|diamond"
         "modules_private_abstract_function_left_open|levels"
         "modules_private_class|levels"
