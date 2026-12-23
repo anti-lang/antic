@@ -24,6 +24,7 @@ type probe.BitUnionBox = struct { c: i8, t: probe.BitUnion }
 type probe.Breaks = struct { a: i8, _: i32 : 0, b: i8 : 3 zeroext, _: i64 : 0, c: i8 : 5 zeroext }
 type [5]anti.rt.Field = array 5 of anti.rt.Field
 type probe.BreaksBox = struct { c: i8, t: probe.Breaks }
+type []byte = struct { ptr: ptr, len: i64 }
 type []?probe.Wide = struct { ptr: ptr, len: i64 }
 type ?probe.Wide = struct { value: probe.Wide, has: i8 }
 type []?probe.Mixed = struct { ptr: ptr, len: i64 }
@@ -165,138 +166,172 @@ global probe.BreaksBox.fields [2]anti.rt.Field { anti.rt.Field { @probe.4, i64 1
 global probe.BreaksBox.shape:written anti.rt.Shape { i64 17, size_of probe.BreaksBox, i64 0, i64 0, i64 0, ptr 0, i64 2, @probe.BreaksBox.shape:written.fields, i64 0, ptr 0, @probe.117, i64 15, @probe.BreaksBox.descriptor, ptr 0, ptr 0, ptr 0, ptr 0, ptr 0, ptr 0, ptr 0, i64 0 }
 global probe.117 size 16 align 1 bytes 70 72 6f 62 65 2e 42 72 65 61 6b 73 42 6f 78 00
 global probe.BreaksBox.shape:written.fields [2]anti.rt.ShapeField { anti.rt.ShapeField { @probe.4, i64 1, offset_of probe.BreaksBox.c, @probe.shape.byte, i64 2, i64 0 }, anti.rt.ShapeField { @probe.16, i64 1, offset_of probe.BreaksBox.t, @probe.Breaks.shape:written, i64 2, i64 0 } }
-global probe.119 size 30 align 1 bytes 70 72 6f 62 65 2e 61 6e 74 69 3a 31 33 38 3a 20 6f 76 65 72 66 6c 6f 77 20 69 6e 20 2b 00
-global probe.120 size 3 align 1 bytes 25 73 00
-global probe.121 size 6 align 1 bytes 20 25 30 32 78 00
-global probe.122 size 30 align 1 bytes 70 72 6f 62 65 2e 61 6e 74 69 3a 31 34 38 3a 20 6f 76 65 72 66 6c 6f 77 20 69 6e 20 2b 00
-global probe.123 size 2 align 1 bytes 0a 00
-global probe.124 size 21 align 1 bytes 25 73 20 73 69 7a 65 20 25 64 20 61 6c 69 67 6e 20 25 64 0a 00
-global probe.125 size 43 align 1 bytes 70 72 6f 62 65 2e 61 6e 74 69 3a 31 35 35 3a 20 76 61 6c 75 65 20 6f 75 74 20 6f 66 20 72 61 6e 67 65 20 66 6f 72 20 69 33 32 00
-global probe.126 size 30 align 1 bytes 70 72 6f 62 65 2e 61 6e 74 69 3a 31 35 36 3a 20 6f 76 65 72 66 6c 6f 77 20 69 6e 20 2d 00
-global probe.127 size 43 align 1 bytes 70 72 6f 62 65 2e 61 6e 74 69 3a 31 35 36 3a 20 76 61 6c 75 65 20 6f 75 74 20 6f 66 20 72 61 6e 67 65 20 66 6f 72 20 69 33 32 00
-global probe.128 size 40 align 1 bytes 70 72 6f 62 65 2e 61 6e 74 69 3a 31 36 32 3a 20 6e 65 67 61 74 69 76 65 20 63 6f 75 6e 74 20 6f 66 20 61 6c 6c 6f 63 00
-global probe.129 size 36 align 1 bytes 70 72 6f 62 65 2e 61 6e 74 69 3a 31 36 32 3a 20 69 6e 64 65 78 20 6f 75 74 20 6f 66 20 62 6f 75 6e 64 73 00
-global probe.130 size 7 align 1 bytes 57 69 64 65 2e 61 00
-global probe.131 size 7 align 1 bytes 57 69 64 65 2e 62 00
-global probe.132 size 7 align 1 bytes 57 69 64 65 2e 63 00
-global probe.133 size 7 align 1 bytes 57 69 64 65 2e 64 00
-global probe.134 size 6 align 1 bytes 4d 69 78 65 64 00
-global probe.135 size 40 align 1 bytes 70 72 6f 62 65 2e 61 6e 74 69 3a 31 37 37 3a 20 6e 65 67 61 74 69 76 65 20 63 6f 75 6e 74 20 6f 66 20 61 6c 6c 6f 63 00
-global probe.136 size 36 align 1 bytes 70 72 6f 62 65 2e 61 6e 74 69 3a 31 37 37 3a 20 69 6e 64 65 78 20 6f 75 74 20 6f 66 20 62 6f 75 6e 64 73 00
-global probe.137 size 8 align 1 bytes 4d 69 78 65 64 2e 61 00
-global probe.138 size 8 align 1 bytes 4d 69 78 65 64 2e 62 00
-global probe.139 size 8 align 1 bytes 4d 69 78 65 64 2e 63 00
-global probe.140 size 8 align 1 bytes 4d 69 78 65 64 2e 64 00
-global probe.141 size 40 align 1 bytes 70 72 6f 62 65 2e 61 6e 74 69 3a 31 39 32 3a 20 6e 65 67 61 74 69 76 65 20 63 6f 75 6e 74 20 6f 66 20 61 6c 6c 6f 63 00
-global probe.142 size 36 align 1 bytes 70 72 6f 62 65 2e 61 6e 74 69 3a 31 39 32 3a 20 69 6e 64 65 78 20 6f 75 74 20 6f 66 20 62 6f 75 6e 64 73 00
-global probe.143 size 14 align 1 bytes 46 6c 61 67 73 2e 76 69 73 69 62 6c 65 00
-global probe.144 size 12 align 1 bytes 46 6c 61 67 73 2e 6c 61 79 65 72 00
-global probe.145 size 12 align 1 bytes 46 6c 61 67 73 2e 6c 65 76 65 6c 00
-global probe.146 size 10 align 1 bytes 46 6c 61 67 73 2e 70 61 64 00
-global probe.147 size 40 align 1 bytes 70 72 6f 62 65 2e 61 6e 74 69 3a 32 30 37 3a 20 6e 65 67 61 74 69 76 65 20 63 6f 75 6e 74 20 6f 66 20 61 6c 6c 6f 63 00
-global probe.148 size 36 align 1 bytes 70 72 6f 62 65 2e 61 6e 74 69 3a 32 30 37 3a 20 69 6e 64 65 78 20 6f 75 74 20 6f 66 20 62 6f 75 6e 64 73 00
-global probe.149 size 9 align 1 bytes 53 70 72 65 61 64 2e 61 00
-global probe.150 size 9 align 1 bytes 53 70 72 65 61 64 2e 62 00
-global probe.151 size 9 align 1 bytes 53 70 72 65 61 64 2e 63 00
-global probe.152 size 9 align 1 bytes 53 70 72 65 61 64 2e 64 00
-global probe.153 size 40 align 1 bytes 70 72 6f 62 65 2e 61 6e 74 69 3a 32 32 32 3a 20 6e 65 67 61 74 69 76 65 20 63 6f 75 6e 74 20 6f 66 20 61 6c 6c 6f 63 00
-global probe.154 size 36 align 1 bytes 70 72 6f 62 65 2e 61 6e 74 69 3a 32 32 32 3a 20 69 6e 64 65 78 20 6f 75 74 20 6f 66 20 62 6f 75 6e 64 73 00
-global probe.155 size 8 align 1 bytes 54 69 67 68 74 2e 61 00
-global probe.156 size 8 align 1 bytes 54 69 67 68 74 2e 62 00
-global probe.157 size 8 align 1 bytes 54 69 67 68 74 2e 63 00
-global probe.158 size 40 align 1 bytes 70 72 6f 62 65 2e 61 6e 74 69 3a 32 33 34 3a 20 6e 65 67 61 74 69 76 65 20 63 6f 75 6e 74 20 6f 66 20 61 6c 6c 6f 63 00
-global probe.159 size 36 align 1 bytes 70 72 6f 62 65 2e 61 6e 74 69 3a 32 33 34 3a 20 69 6e 64 65 78 20 6f 75 74 20 6f 66 20 62 6f 75 6e 64 73 00
-global probe.160 size 12 align 1 bytes 54 69 67 68 74 42 69 74 73 2e 61 00
-global probe.161 size 12 align 1 bytes 54 69 67 68 74 42 69 74 73 2e 62 00
-global probe.162 size 40 align 1 bytes 70 72 6f 62 65 2e 61 6e 74 69 3a 32 34 33 3a 20 6e 65 67 61 74 69 76 65 20 63 6f 75 6e 74 20 6f 66 20 61 6c 6c 6f 63 00
-global probe.163 size 36 align 1 bytes 70 72 6f 62 65 2e 61 6e 74 69 3a 32 34 33 3a 20 69 6e 64 65 78 20 6f 75 74 20 6f 66 20 62 6f 75 6e 64 73 00
-global probe.164 size 10 align 1 bytes 41 6c 69 67 6e 65 64 2e 61 00
-global probe.165 size 10 align 1 bytes 41 6c 69 67 6e 65 64 2e 62 00
-global probe.166 size 9 align 1 bytes 42 69 74 55 6e 69 6f 6e 00
-global probe.167 size 40 align 1 bytes 70 72 6f 62 65 2e 61 6e 74 69 3a 32 35 32 3a 20 6e 65 67 61 74 69 76 65 20 63 6f 75 6e 74 20 6f 66 20 61 6c 6c 6f 63 00
-global probe.168 size 36 align 1 bytes 70 72 6f 62 65 2e 61 6e 74 69 3a 32 35 32 3a 20 69 6e 64 65 78 20 6f 75 74 20 6f 66 20 62 6f 75 6e 64 73 00
-global probe.169 size 11 align 1 bytes 42 69 74 55 6e 69 6f 6e 2e 61 00
-global probe.170 size 11 align 1 bytes 42 69 74 55 6e 69 6f 6e 2e 62 00
-global probe.171 size 40 align 1 bytes 70 72 6f 62 65 2e 61 6e 74 69 3a 32 36 31 3a 20 6e 65 67 61 74 69 76 65 20 63 6f 75 6e 74 20 6f 66 20 61 6c 6c 6f 63 00
-global probe.172 size 36 align 1 bytes 70 72 6f 62 65 2e 61 6e 74 69 3a 32 36 31 3a 20 69 6e 64 65 78 20 6f 75 74 20 6f 66 20 62 6f 75 6e 64 73 00
-global probe.173 size 9 align 1 bytes 42 72 65 61 6b 73 2e 61 00
-global probe.174 size 9 align 1 bytes 42 72 65 61 6b 73 2e 62 00
-global probe.175 size 9 align 1 bytes 42 72 65 61 6b 73 2e 63 00
-global probe.176 probe.Breaks { i8 1, -, i8 2, -, i8 3 }
-global probe.177 size 29 align 1 bytes 42 72 65 61 6b 73 2e 63 6f 6e 73 74 20 61 20 25 64 20 62 20 25 64 20 63 20 25 64 0a 00
+global probe.119 size 36 align 1 bytes 70 72 6f 62 65 2e 61 6e 74 69 3a 31 33 38 3a 20 69 6e 64 65 78 20 6f 75 74 20 6f 66 20 62 6f 75 6e 64 73 00
+global probe.120 size 30 align 1 bytes 70 72 6f 62 65 2e 61 6e 74 69 3a 31 33 39 3a 20 6f 76 65 72 66 6c 6f 77 20 69 6e 20 2b 00
+global probe.121 size 3 align 1 bytes 25 73 00
+global probe.122 size 6 align 1 bytes 20 25 30 32 78 00
+global probe.123 size 36 align 1 bytes 70 72 6f 62 65 2e 61 6e 74 69 3a 31 34 39 3a 20 69 6e 64 65 78 20 6f 75 74 20 6f 66 20 62 6f 75 6e 64 73 00
+global probe.124 size 30 align 1 bytes 70 72 6f 62 65 2e 61 6e 74 69 3a 31 35 30 3a 20 6f 76 65 72 66 6c 6f 77 20 69 6e 20 2b 00
+global probe.125 size 2 align 1 bytes 0a 00
+global probe.126 size 21 align 1 bytes 25 73 20 73 69 7a 65 20 25 64 20 61 6c 69 67 6e 20 25 64 0a 00
+global probe.127 size 43 align 1 bytes 70 72 6f 62 65 2e 61 6e 74 69 3a 31 35 37 3a 20 76 61 6c 75 65 20 6f 75 74 20 6f 66 20 72 61 6e 67 65 20 66 6f 72 20 69 33 32 00
+global probe.128 size 30 align 1 bytes 70 72 6f 62 65 2e 61 6e 74 69 3a 31 35 38 3a 20 6f 76 65 72 66 6c 6f 77 20 69 6e 20 2d 00
+global probe.129 size 43 align 1 bytes 70 72 6f 62 65 2e 61 6e 74 69 3a 31 35 38 3a 20 76 61 6c 75 65 20 6f 75 74 20 6f 66 20 72 61 6e 67 65 20 66 6f 72 20 69 33 32 00
+global probe.130 size 40 align 1 bytes 70 72 6f 62 65 2e 61 6e 74 69 3a 31 36 34 3a 20 6e 65 67 61 74 69 76 65 20 63 6f 75 6e 74 20 6f 66 20 61 6c 6c 6f 63 00
+global probe.131 size 36 align 1 bytes 70 72 6f 62 65 2e 61 6e 74 69 3a 31 36 34 3a 20 69 6e 64 65 78 20 6f 75 74 20 6f 66 20 62 6f 75 6e 64 73 00
+global probe.132 size 7 align 1 bytes 57 69 64 65 2e 61 00
+global probe.133 size 7 align 1 bytes 57 69 64 65 2e 62 00
+global probe.134 size 7 align 1 bytes 57 69 64 65 2e 63 00
+global probe.135 size 7 align 1 bytes 57 69 64 65 2e 64 00
+global probe.136 size 6 align 1 bytes 4d 69 78 65 64 00
+global probe.137 size 40 align 1 bytes 70 72 6f 62 65 2e 61 6e 74 69 3a 31 37 39 3a 20 6e 65 67 61 74 69 76 65 20 63 6f 75 6e 74 20 6f 66 20 61 6c 6c 6f 63 00
+global probe.138 size 36 align 1 bytes 70 72 6f 62 65 2e 61 6e 74 69 3a 31 37 39 3a 20 69 6e 64 65 78 20 6f 75 74 20 6f 66 20 62 6f 75 6e 64 73 00
+global probe.139 size 8 align 1 bytes 4d 69 78 65 64 2e 61 00
+global probe.140 size 8 align 1 bytes 4d 69 78 65 64 2e 62 00
+global probe.141 size 8 align 1 bytes 4d 69 78 65 64 2e 63 00
+global probe.142 size 8 align 1 bytes 4d 69 78 65 64 2e 64 00
+global probe.143 size 40 align 1 bytes 70 72 6f 62 65 2e 61 6e 74 69 3a 31 39 34 3a 20 6e 65 67 61 74 69 76 65 20 63 6f 75 6e 74 20 6f 66 20 61 6c 6c 6f 63 00
+global probe.144 size 36 align 1 bytes 70 72 6f 62 65 2e 61 6e 74 69 3a 31 39 34 3a 20 69 6e 64 65 78 20 6f 75 74 20 6f 66 20 62 6f 75 6e 64 73 00
+global probe.145 size 14 align 1 bytes 46 6c 61 67 73 2e 76 69 73 69 62 6c 65 00
+global probe.146 size 12 align 1 bytes 46 6c 61 67 73 2e 6c 61 79 65 72 00
+global probe.147 size 12 align 1 bytes 46 6c 61 67 73 2e 6c 65 76 65 6c 00
+global probe.148 size 10 align 1 bytes 46 6c 61 67 73 2e 70 61 64 00
+global probe.149 size 40 align 1 bytes 70 72 6f 62 65 2e 61 6e 74 69 3a 32 30 39 3a 20 6e 65 67 61 74 69 76 65 20 63 6f 75 6e 74 20 6f 66 20 61 6c 6c 6f 63 00
+global probe.150 size 36 align 1 bytes 70 72 6f 62 65 2e 61 6e 74 69 3a 32 30 39 3a 20 69 6e 64 65 78 20 6f 75 74 20 6f 66 20 62 6f 75 6e 64 73 00
+global probe.151 size 9 align 1 bytes 53 70 72 65 61 64 2e 61 00
+global probe.152 size 9 align 1 bytes 53 70 72 65 61 64 2e 62 00
+global probe.153 size 9 align 1 bytes 53 70 72 65 61 64 2e 63 00
+global probe.154 size 9 align 1 bytes 53 70 72 65 61 64 2e 64 00
+global probe.155 size 40 align 1 bytes 70 72 6f 62 65 2e 61 6e 74 69 3a 32 32 34 3a 20 6e 65 67 61 74 69 76 65 20 63 6f 75 6e 74 20 6f 66 20 61 6c 6c 6f 63 00
+global probe.156 size 36 align 1 bytes 70 72 6f 62 65 2e 61 6e 74 69 3a 32 32 34 3a 20 69 6e 64 65 78 20 6f 75 74 20 6f 66 20 62 6f 75 6e 64 73 00
+global probe.157 size 8 align 1 bytes 54 69 67 68 74 2e 61 00
+global probe.158 size 8 align 1 bytes 54 69 67 68 74 2e 62 00
+global probe.159 size 8 align 1 bytes 54 69 67 68 74 2e 63 00
+global probe.160 size 40 align 1 bytes 70 72 6f 62 65 2e 61 6e 74 69 3a 32 33 36 3a 20 6e 65 67 61 74 69 76 65 20 63 6f 75 6e 74 20 6f 66 20 61 6c 6c 6f 63 00
+global probe.161 size 36 align 1 bytes 70 72 6f 62 65 2e 61 6e 74 69 3a 32 33 36 3a 20 69 6e 64 65 78 20 6f 75 74 20 6f 66 20 62 6f 75 6e 64 73 00
+global probe.162 size 12 align 1 bytes 54 69 67 68 74 42 69 74 73 2e 61 00
+global probe.163 size 12 align 1 bytes 54 69 67 68 74 42 69 74 73 2e 62 00
+global probe.164 size 40 align 1 bytes 70 72 6f 62 65 2e 61 6e 74 69 3a 32 34 35 3a 20 6e 65 67 61 74 69 76 65 20 63 6f 75 6e 74 20 6f 66 20 61 6c 6c 6f 63 00
+global probe.165 size 36 align 1 bytes 70 72 6f 62 65 2e 61 6e 74 69 3a 32 34 35 3a 20 69 6e 64 65 78 20 6f 75 74 20 6f 66 20 62 6f 75 6e 64 73 00
+global probe.166 size 10 align 1 bytes 41 6c 69 67 6e 65 64 2e 61 00
+global probe.167 size 10 align 1 bytes 41 6c 69 67 6e 65 64 2e 62 00
+global probe.168 size 9 align 1 bytes 42 69 74 55 6e 69 6f 6e 00
+global probe.169 size 40 align 1 bytes 70 72 6f 62 65 2e 61 6e 74 69 3a 32 35 34 3a 20 6e 65 67 61 74 69 76 65 20 63 6f 75 6e 74 20 6f 66 20 61 6c 6c 6f 63 00
+global probe.170 size 36 align 1 bytes 70 72 6f 62 65 2e 61 6e 74 69 3a 32 35 34 3a 20 69 6e 64 65 78 20 6f 75 74 20 6f 66 20 62 6f 75 6e 64 73 00
+global probe.171 size 11 align 1 bytes 42 69 74 55 6e 69 6f 6e 2e 61 00
+global probe.172 size 11 align 1 bytes 42 69 74 55 6e 69 6f 6e 2e 62 00
+global probe.173 size 40 align 1 bytes 70 72 6f 62 65 2e 61 6e 74 69 3a 32 36 33 3a 20 6e 65 67 61 74 69 76 65 20 63 6f 75 6e 74 20 6f 66 20 61 6c 6c 6f 63 00
+global probe.174 size 36 align 1 bytes 70 72 6f 62 65 2e 61 6e 74 69 3a 32 36 33 3a 20 69 6e 64 65 78 20 6f 75 74 20 6f 66 20 62 6f 75 6e 64 73 00
+global probe.175 size 9 align 1 bytes 42 72 65 61 6b 73 2e 61 00
+global probe.176 size 9 align 1 bytes 42 72 65 61 6b 73 2e 62 00
+global probe.177 size 9 align 1 bytes 42 72 65 61 6b 73 2e 63 00
+global probe.178 probe.Breaks { i8 1, -, i8 2, -, i8 3 }
+global probe.179 size 29 align 1 bytes 42 72 65 61 6b 73 2e 63 6f 6e 73 74 20 61 20 25 64 20 62 20 25 64 20 63 20 25 64 0a 00
 fn probe.clear(%0: ptr nonnull deref(size_of i8), %1: i64) {
 b0:
-    %2 = copy i64 0
+    %2 = slot []byte
+    lifestart %2
+    store ptr %0, %2
+    %3 = ptradd %2, offset_of []byte.len
+    store i64 %1, %3
+    %4 = copy i64 0
     jump b1
 b1:
-    %3 = slt i8 %2, %1
-    branch %3, b2, b3
+    %5 = slt i8 %4, %1
+    branch %5, b2, b3
 b2:
-    %4 = mul i64 %2, size_of i8
-    %5 = ptradd %0, %4
-    store i8 0, %5
-    %6 = addov nsw i64 %2, 1
-    branchov %6, b4, b5
+    %6 = ptradd %2, offset_of []byte.len
+    %7 = load i64 %6
+    %8 = load ptr %2
+    %9 = ult i8 %4, %7
+    branch %9, b5, b4
 b3:
+    lifeend %2
     ret
 b4:
-    %7 = addr @probe.119
-    call void @anti_rt_check_failed(%7, 29, 1, %2, 1)
+    %10 = addr @probe.119
+    call void @anti_rt_check_failed(%10, 35, 0, %4, %7)
     unreachable
 b5:
-    %2 = copy i64 %6
+    %11 = mul i64 %4, size_of i8
+    %12 = ptradd %8, %11
+    store i8 0, %12
+    %13 = addov nsw i64 %4, 1
+    branchov %13, b6, b7
+b6:
+    %14 = addr @probe.120
+    call void @anti_rt_check_failed(%14, 29, 1, %4, 1)
+    unreachable
+b7:
+    %4 = copy i64 %13
     jump b1
 }
 fn probe.dump(%0: agg str, %1: ptr nonnull deref(size_of i8), %2: i64) {
 b0:
-    %3 = slot str
-    %11 = slot str
-    %22 = slot str
-    %4 = addr @probe.120
-    store ptr %4, %3
-    %5 = ptradd %3, offset_of str.len
-    store i64 2, %5
-    %6 = load ptr %3 !type ptr
-    %7 = load ptr %0 !type ptr
-    %8 = call i32 @printf(%6, %7)
-    %9 = copy i64 0
+    %3 = slot []byte
+    %5 = slot str
+    %13 = slot str
+    %29 = slot str
+    lifestart %3
+    store ptr %1, %3
+    %4 = ptradd %3, offset_of []byte.len
+    store i64 %2, %4
+    %6 = addr @probe.121
+    store ptr %6, %5
+    %7 = ptradd %5, offset_of str.len
+    store i64 2, %7
+    %8 = load ptr %5 !type ptr
+    %9 = load ptr %0 !type ptr
+    %10 = call i32 @printf(%8, %9)
+    %11 = copy i64 0
     jump b1
 b1:
-    %10 = slt i8 %9, %2
-    branch %10, b2, b3
+    %12 = slt i8 %11, %2
+    branch %12, b2, b3
 b2:
-    %12 = addr @probe.121
-    store ptr %12, %11
-    %13 = ptradd %11, offset_of str.len
-    store i64 5, %13
-    %14 = load ptr %11 !type ptr
-    %15 = mul i64 %9, size_of i8
-    %16 = ptradd %1, %15
-    %17 = load i8 %16
-    %18 = zext i32 %17
-    %19 = call i32 @printf(%14, %18)
-    %20 = addov nsw i64 %9, 1
-    branchov %20, b4, b5
+    %14 = addr @probe.122
+    store ptr %14, %13
+    %15 = ptradd %13, offset_of str.len
+    store i64 5, %15
+    %16 = load ptr %13 !type ptr
+    %17 = ptradd %3, offset_of []byte.len
+    %18 = load i64 %17
+    %19 = load ptr %3
+    %20 = ult i8 %11, %18
+    branch %20, b5, b4
 b3:
-    %23 = addr @probe.123
-    store ptr %23, %22
-    %24 = ptradd %22, offset_of str.len
-    store i64 1, %24
-    %25 = load ptr %22 !type ptr
-    %26 = call i32 @printf(%25)
+    %30 = addr @probe.125
+    store ptr %30, %29
+    %31 = ptradd %29, offset_of str.len
+    store i64 1, %31
+    %32 = load ptr %29 !type ptr
+    %33 = call i32 @printf(%32)
+    lifeend %3
     ret
 b4:
-    %21 = addr @probe.122
-    call void @anti_rt_check_failed(%21, 29, 1, %9, 1)
+    %21 = addr @probe.123
+    call void @anti_rt_check_failed(%21, 35, 0, %11, %18)
     unreachable
 b5:
-    %9 = copy i64 %20
+    %22 = mul i64 %11, size_of i8
+    %23 = ptradd %19, %22
+    %24 = load i8 %23
+    %25 = zext i32 %24
+    %26 = call i32 @printf(%16, %25)
+    %27 = addov nsw i64 %11, 1
+    branchov %27, b6, b7
+b6:
+    %28 = addr @probe.124
+    call void @anti_rt_check_failed(%28, 29, 1, %11, 1)
+    unreachable
+b7:
+    %11 = copy i64 %27
     jump b1
 }
 fn probe.size(%0: agg str, %1: i64, %2: i64) {
 b0:
     %3 = slot str
-    %4 = addr @probe.124
+    %4 = addr @probe.126
     store ptr %4, %3
     %5 = ptradd %3, offset_of str.len
     store i64 20, %5
@@ -307,7 +342,7 @@ b0:
     %10 = eq i8 %9, %1
     branch %10, b2, b1
 b1:
-    %11 = addr @probe.125
+    %11 = addr @probe.127
     call void @anti_rt_check_failed(%11, 42, 2, %1, 0)
     unreachable
 b2:
@@ -315,7 +350,7 @@ b2:
     %13 = subov nsw i64 %2, %1
     branchov %13, b3, b4
 b3:
-    %14 = addr @probe.126
+    %14 = addr @probe.128
     call void @anti_rt_check_failed(%14, 29, 1, %2, %1)
     unreachable
 b4:
@@ -324,7 +359,7 @@ b4:
     %17 = eq i8 %16, %13
     branch %17, b6, b5
 b5:
-    %18 = addr @probe.127
+    %18 = addr @probe.129
     call void @anti_rt_check_failed(%18, 42, 2, %13, 0)
     unreachable
 b6:
@@ -389,7 +424,7 @@ b0:
     %4 = sge i8 1, 0
     branch %4, b2, b1
 b1:
-    %5 = addr @probe.128
+    %5 = addr @probe.130
     call void @anti_rt_check_failed(%5, 39, 2, 1, 0)
     unreachable
 b2:
@@ -403,7 +438,7 @@ b2:
     %11 = ult i8 0, %9
     branch %11, b4, b3
 b3:
-    %12 = addr @probe.129
+    %12 = addr @probe.131
     call void @anti_rt_check_failed(%12, 35, 0, 0, %9)
     unreachable
 b4:
@@ -412,7 +447,7 @@ b4:
     %15 = copy ptr %14
     call void @probe.clear(%15, size_of probe.Wide)
     store i8 1, %15
-    %17 = addr @probe.130
+    %17 = addr @probe.132
     store ptr %17, %16
     %18 = ptradd %16, offset_of str.len
     store i64 6, %18
@@ -420,7 +455,7 @@ b4:
     call void @probe.clear(%15, size_of probe.Wide)
     %19 = ptradd %15, offset_of probe.Wide.b
     store clong 1, %19
-    %21 = addr @probe.131
+    %21 = addr @probe.133
     store ptr %21, %20
     %22 = ptradd %20, offset_of str.len
     store i64 6, %22
@@ -428,7 +463,7 @@ b4:
     call void @probe.clear(%15, size_of probe.Wide)
     %23 = ptradd %15, offset_of probe.Wide.c
     store cwchar 1, %23
-    %25 = addr @probe.132
+    %25 = addr @probe.134
     store ptr %25, %24
     %26 = ptradd %24, offset_of str.len
     store i64 6, %26
@@ -436,13 +471,13 @@ b4:
     call void @probe.clear(%15, size_of probe.Wide)
     %27 = ptradd %15, offset_of probe.Wide.d
     store i16 1, %27
-    %29 = addr @probe.133
+    %29 = addr @probe.135
     store ptr %29, %28
     %30 = ptradd %28, offset_of str.len
     store i64 6, %30
     call void @probe.dump(%28, %15, size_of probe.Wide)
     call void @free(%15)
-    %32 = addr @probe.134
+    %32 = addr @probe.136
     store ptr %32, %31
     %33 = ptradd %31, offset_of str.len
     store i64 5, %33
@@ -450,7 +485,7 @@ b4:
     %35 = sge i8 1, 0
     branch %35, b6, b5
 b5:
-    %36 = addr @probe.135
+    %36 = addr @probe.137
     call void @anti_rt_check_failed(%36, 39, 2, 1, 0)
     unreachable
 b6:
@@ -464,7 +499,7 @@ b6:
     %42 = ult i8 0, %40
     branch %42, b8, b7
 b7:
-    %43 = addr @probe.136
+    %43 = addr @probe.138
     call void @anti_rt_check_failed(%43, 35, 0, 0, %40)
     unreachable
 b8:
@@ -473,28 +508,28 @@ b8:
     %46 = copy ptr %45
     call void @probe.clear(%46, size_of probe.Mixed)
     store i8 1, %46
-    %48 = addr @probe.137
+    %48 = addr @probe.139
     store ptr %48, %47
     %49 = ptradd %47, offset_of str.len
     store i64 7, %49
     call void @probe.dump(%47, %46, size_of probe.Mixed)
     call void @probe.clear(%46, size_of probe.Mixed)
     store i32 1, %46
-    %51 = addr @probe.138
+    %51 = addr @probe.140
     store ptr %51, %50
     %52 = ptradd %50, offset_of str.len
     store i64 7, %52
     call void @probe.dump(%50, %46, size_of probe.Mixed)
     call void @probe.clear(%46, size_of probe.Mixed)
     store f64 1, %46
-    %54 = addr @probe.139
+    %54 = addr @probe.141
     store ptr %54, %53
     %55 = ptradd %53, offset_of str.len
     store i64 7, %55
     call void @probe.dump(%53, %46, size_of probe.Mixed)
     call void @probe.clear(%46, size_of probe.Mixed)
     store i64 1, %46
-    %57 = addr @probe.140
+    %57 = addr @probe.142
     store ptr %57, %56
     %58 = ptradd %56, offset_of str.len
     store i64 7, %58
@@ -508,7 +543,7 @@ b8:
     %63 = sge i8 1, 0
     branch %63, b10, b9
 b9:
-    %64 = addr @probe.141
+    %64 = addr @probe.143
     call void @anti_rt_check_failed(%64, 39, 2, 1, 0)
     unreachable
 b10:
@@ -522,7 +557,7 @@ b10:
     %70 = ult i8 0, %68
     branch %70, b12, b11
 b11:
-    %71 = addr @probe.142
+    %71 = addr @probe.144
     call void @anti_rt_check_failed(%71, 35, 0, 0, %68)
     unreachable
 b12:
@@ -531,28 +566,28 @@ b12:
     %74 = copy ptr %73
     call void @probe.clear(%74, size_of probe.Flags)
     bitstore i32 1, %74, probe.Flags.visible
-    %76 = addr @probe.143
+    %76 = addr @probe.145
     store ptr %76, %75
     %77 = ptradd %75, offset_of str.len
     store i64 13, %77
     call void @probe.dump(%75, %74, size_of probe.Flags)
     call void @probe.clear(%74, size_of probe.Flags)
     bitstore i32 1, %74, probe.Flags.layer
-    %79 = addr @probe.144
+    %79 = addr @probe.146
     store ptr %79, %78
     %80 = ptradd %78, offset_of str.len
     store i64 11, %80
     call void @probe.dump(%78, %74, size_of probe.Flags)
     call void @probe.clear(%74, size_of probe.Flags)
     bitstore i8 1, %74, probe.Flags.level
-    %82 = addr @probe.145
+    %82 = addr @probe.147
     store ptr %82, %81
     %83 = ptradd %81, offset_of str.len
     store i64 11, %83
     call void @probe.dump(%81, %74, size_of probe.Flags)
     call void @probe.clear(%74, size_of probe.Flags)
     bitstore i16 1, %74, probe.Flags.pad
-    %85 = addr @probe.146
+    %85 = addr @probe.148
     store ptr %85, %84
     %86 = ptradd %84, offset_of str.len
     store i64 9, %86
@@ -566,7 +601,7 @@ b12:
     %91 = sge i8 1, 0
     branch %91, b14, b13
 b13:
-    %92 = addr @probe.147
+    %92 = addr @probe.149
     call void @anti_rt_check_failed(%92, 39, 2, 1, 0)
     unreachable
 b14:
@@ -580,7 +615,7 @@ b14:
     %98 = ult i8 0, %96
     branch %98, b16, b15
 b15:
-    %99 = addr @probe.148
+    %99 = addr @probe.150
     call void @anti_rt_check_failed(%99, 35, 0, 0, %96)
     unreachable
 b16:
@@ -589,28 +624,28 @@ b16:
     %102 = copy ptr %101
     call void @probe.clear(%102, size_of probe.Spread)
     store i8 1, %102
-    %104 = addr @probe.149
+    %104 = addr @probe.151
     store ptr %104, %103
     %105 = ptradd %103, offset_of str.len
     store i64 8, %105
     call void @probe.dump(%103, %102, size_of probe.Spread)
     call void @probe.clear(%102, size_of probe.Spread)
     bitstore i32 1, %102, probe.Spread.b
-    %107 = addr @probe.150
+    %107 = addr @probe.152
     store ptr %107, %106
     %108 = ptradd %106, offset_of str.len
     store i64 8, %108
     call void @probe.dump(%106, %102, size_of probe.Spread)
     call void @probe.clear(%102, size_of probe.Spread)
     bitstore i64 1, %102, probe.Spread.c
-    %110 = addr @probe.151
+    %110 = addr @probe.153
     store ptr %110, %109
     %111 = ptradd %109, offset_of str.len
     store i64 8, %111
     call void @probe.dump(%109, %102, size_of probe.Spread)
     call void @probe.clear(%102, size_of probe.Spread)
     bitstore i8 1, %102, probe.Spread.d
-    %113 = addr @probe.152
+    %113 = addr @probe.154
     store ptr %113, %112
     %114 = ptradd %112, offset_of str.len
     store i64 8, %114
@@ -624,7 +659,7 @@ b16:
     %119 = sge i8 1, 0
     branch %119, b18, b17
 b17:
-    %120 = addr @probe.153
+    %120 = addr @probe.155
     call void @anti_rt_check_failed(%120, 39, 2, 1, 0)
     unreachable
 b18:
@@ -638,7 +673,7 @@ b18:
     %126 = ult i8 0, %124
     branch %126, b20, b19
 b19:
-    %127 = addr @probe.154
+    %127 = addr @probe.156
     call void @anti_rt_check_failed(%127, 35, 0, 0, %124)
     unreachable
 b20:
@@ -647,7 +682,7 @@ b20:
     %130 = copy ptr %129
     call void @probe.clear(%130, size_of probe.Tight)
     store i8 1, %130
-    %132 = addr @probe.155
+    %132 = addr @probe.157
     store ptr %132, %131
     %133 = ptradd %131, offset_of str.len
     store i64 7, %133
@@ -655,7 +690,7 @@ b20:
     call void @probe.clear(%130, size_of probe.Tight)
     %134 = ptradd %130, offset_of probe.Tight.b
     store i32 1, %134
-    %136 = addr @probe.156
+    %136 = addr @probe.158
     store ptr %136, %135
     %137 = ptradd %135, offset_of str.len
     store i64 7, %137
@@ -663,7 +698,7 @@ b20:
     call void @probe.clear(%130, size_of probe.Tight)
     %138 = ptradd %130, offset_of probe.Tight.c
     store i16 1, %138
-    %140 = addr @probe.157
+    %140 = addr @probe.159
     store ptr %140, %139
     %141 = ptradd %139, offset_of str.len
     store i64 7, %141
@@ -677,7 +712,7 @@ b20:
     %146 = sge i8 1, 0
     branch %146, b22, b21
 b21:
-    %147 = addr @probe.158
+    %147 = addr @probe.160
     call void @anti_rt_check_failed(%147, 39, 2, 1, 0)
     unreachable
 b22:
@@ -691,7 +726,7 @@ b22:
     %153 = ult i8 0, %151
     branch %153, b24, b23
 b23:
-    %154 = addr @probe.159
+    %154 = addr @probe.161
     call void @anti_rt_check_failed(%154, 35, 0, 0, %151)
     unreachable
 b24:
@@ -700,14 +735,14 @@ b24:
     %157 = copy ptr %156
     call void @probe.clear(%157, size_of probe.TightBits)
     bitstore i8 1, %157, probe.TightBits.a
-    %159 = addr @probe.160
+    %159 = addr @probe.162
     store ptr %159, %158
     %160 = ptradd %158, offset_of str.len
     store i64 11, %160
     call void @probe.dump(%158, %157, size_of probe.TightBits)
     call void @probe.clear(%157, size_of probe.TightBits)
     bitstore i32 1, %157, probe.TightBits.b
-    %162 = addr @probe.161
+    %162 = addr @probe.163
     store ptr %162, %161
     %163 = ptradd %161, offset_of str.len
     store i64 11, %163
@@ -721,7 +756,7 @@ b24:
     %168 = sge i8 1, 0
     branch %168, b26, b25
 b25:
-    %169 = addr @probe.162
+    %169 = addr @probe.164
     call void @anti_rt_check_failed(%169, 39, 2, 1, 0)
     unreachable
 b26:
@@ -735,7 +770,7 @@ b26:
     %175 = ult i8 0, %173
     branch %175, b28, b27
 b27:
-    %176 = addr @probe.163
+    %176 = addr @probe.165
     call void @anti_rt_check_failed(%176, 35, 0, 0, %173)
     unreachable
 b28:
@@ -744,7 +779,7 @@ b28:
     %179 = copy ptr %178
     call void @probe.clear(%179, size_of probe.Aligned)
     store i8 1, %179
-    %181 = addr @probe.164
+    %181 = addr @probe.166
     store ptr %181, %180
     %182 = ptradd %180, offset_of str.len
     store i64 9, %182
@@ -752,13 +787,13 @@ b28:
     call void @probe.clear(%179, size_of probe.Aligned)
     %183 = ptradd %179, offset_of probe.Aligned.b
     store i32 1, %183
-    %185 = addr @probe.165
+    %185 = addr @probe.167
     store ptr %185, %184
     %186 = ptradd %184, offset_of str.len
     store i64 9, %186
     call void @probe.dump(%184, %179, size_of probe.Aligned)
     call void @free(%179)
-    %188 = addr @probe.166
+    %188 = addr @probe.168
     store ptr %188, %187
     %189 = ptradd %187, offset_of str.len
     store i64 8, %189
@@ -766,7 +801,7 @@ b28:
     %191 = sge i8 1, 0
     branch %191, b30, b29
 b29:
-    %192 = addr @probe.167
+    %192 = addr @probe.169
     call void @anti_rt_check_failed(%192, 39, 2, 1, 0)
     unreachable
 b30:
@@ -780,7 +815,7 @@ b30:
     %198 = ult i8 0, %196
     branch %198, b32, b31
 b31:
-    %199 = addr @probe.168
+    %199 = addr @probe.170
     call void @anti_rt_check_failed(%199, 35, 0, 0, %196)
     unreachable
 b32:
@@ -789,14 +824,14 @@ b32:
     %202 = copy ptr %201
     call void @probe.clear(%202, size_of probe.BitUnion)
     bitstore i32 1, %202, probe.BitUnion.a
-    %204 = addr @probe.169
+    %204 = addr @probe.171
     store ptr %204, %203
     %205 = ptradd %203, offset_of str.len
     store i64 10, %205
     call void @probe.dump(%203, %202, size_of probe.BitUnion)
     call void @probe.clear(%202, size_of probe.BitUnion)
     bitstore i8 1, %202, probe.BitUnion.b
-    %207 = addr @probe.170
+    %207 = addr @probe.172
     store ptr %207, %206
     %208 = ptradd %206, offset_of str.len
     store i64 10, %208
@@ -810,7 +845,7 @@ b32:
     %213 = sge i8 1, 0
     branch %213, b34, b33
 b33:
-    %214 = addr @probe.171
+    %214 = addr @probe.173
     call void @anti_rt_check_failed(%214, 39, 2, 1, 0)
     unreachable
 b34:
@@ -824,7 +859,7 @@ b34:
     %220 = ult i8 0, %218
     branch %220, b36, b35
 b35:
-    %221 = addr @probe.172
+    %221 = addr @probe.174
     call void @anti_rt_check_failed(%221, 35, 0, 0, %218)
     unreachable
 b36:
@@ -833,28 +868,28 @@ b36:
     %224 = copy ptr %223
     call void @probe.clear(%224, size_of probe.Breaks)
     store i8 1, %224
-    %226 = addr @probe.173
+    %226 = addr @probe.175
     store ptr %226, %225
     %227 = ptradd %225, offset_of str.len
     store i64 8, %227
     call void @probe.dump(%225, %224, size_of probe.Breaks)
     call void @probe.clear(%224, size_of probe.Breaks)
     bitstore i8 1, %224, probe.Breaks.b
-    %229 = addr @probe.174
+    %229 = addr @probe.176
     store ptr %229, %228
     %230 = ptradd %228, offset_of str.len
     store i64 8, %230
     call void @probe.dump(%228, %224, size_of probe.Breaks)
     call void @probe.clear(%224, size_of probe.Breaks)
     bitstore i8 1, %224, probe.Breaks.c
-    %232 = addr @probe.175
+    %232 = addr @probe.177
     store ptr %232, %231
     %233 = ptradd %231, offset_of str.len
     store i64 8, %233
     call void @probe.dump(%231, %224, size_of probe.Breaks)
-    %234 = addr @probe.176
+    %234 = addr @probe.178
     memcopy %224, %234, probe.Breaks
-    %236 = addr @probe.177
+    %236 = addr @probe.179
     store ptr %236, %235
     %237 = ptradd %235, offset_of str.len
     store i64 28, %237
