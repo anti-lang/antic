@@ -673,3 +673,10 @@ each, until Eddie reviews them.
 - `[provisional]` `S-10`: a constant expression holds the `.len` of a fixed
   array as well, of a local, a parameter or a field as of a `const`. Reason:
   `T-5` says that `a.len` is a constant, and the list of `S-10` leaves it out.
+- `[provisional]` `P-10`: an exported signature and an exported field take a
+  `?T` as well, as `struct anti_opt_<T>`. Reason: `T-12` gives `?T` that form in
+  the header, and it is the specific rule where the list of `P-10` leaves the
+  type out.
+- `[provisional]` `B-6`: a release program carries no debug information, and the
+  names of its functions stay. Reason: a stack trace of a release program reads
+  the names, and `<program>-symbols.zip` adds the file and the line.
