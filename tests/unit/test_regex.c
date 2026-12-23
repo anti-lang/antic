@@ -4,13 +4,28 @@
    text. Each prefix and each text is a heap copy without a NUL, so
    AddressSanitizer reports a read past its end. */
 
+#include <stdarg.h>
 #include <stdlib.h>
 #include <string.h>
 
 #include "../binary_stdio.h"
 #include "check.h"
 #include "alloc.h"
+#include "fail.h"
 #include "regex.h"
+
+/* The trap of src/rt/trap.c, without its frames. */
+void anti_rt_trap(const char *format, ...)
+{
+    va_list rest;
+
+    va_start(rest, format);
+    fputs("trap: ", stderr);
+    vfprintf(stderr, format, rest);
+    fputc('\n', stderr);
+    va_end(rest);
+    abort();
+}
 
 /* A pattern with a group name, `\Q...\E`, a class, escapes, a comment
    and a character outside ASCII. Cut anywhere, it holds a class without

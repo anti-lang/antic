@@ -175,11 +175,13 @@ const char *rt_name(enum rt_function f);
 
 /* What the names of the runtime functions begin with that may end in
    anti_rt_trap, which reads the record anti_rt_backtrace_default: those of
-   a handle, a lock and a channel. `HandleKind` of anti.lang and the classes
-   of anti.thread declare them, so no row of RT_FUNCTIONS holds them. */
+   a handle, a lock, a channel and a pattern. `HandleKind` of anti.lang, the
+   classes of anti.thread and anti.regex declare them, so no row of
+   RT_FUNCTIONS holds a function that ends there. */
 #define RT_HANDLE_PREFIX "anti_rt_handle_"
 #define RT_MUTEX_PREFIX "anti_rt_mutex_"
 #define RT_CHANNEL_PREFIX "anti_rt_chan_"
+#define RT_REGEX_PREFIX "anti_rt_regex_"
 
 /* The records, each a list of rows F(id, member, IR type), in the order
    of the members of its C struct. */

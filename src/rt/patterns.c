@@ -236,8 +236,7 @@ static void search_failed(int rc)
         out_of_memory();
     }
     anti_rt_regex_message_into(rc, message, sizeof message);
-    anti_rt_fail_abort("anti: a search of a pattern failed: %s",
-                       (const char *)message);
+    anti_rt_trap("a search of a pattern failed: %s", (const char *)message);
 }
 
 /* Room for the whole match alone, or with full for every group. */
@@ -473,8 +472,7 @@ static pcre2_match_data *search_again(const struct anti_match *m)
                      (uint32_t)m->options, md, NULL);
     if (rc < 0) {
         search_failed(rc);
-        anti_rt_fail_abort("anti: a search of a pattern found its match "
-                           "no longer");
+        anti_rt_trap("a search of a pattern found its match no longer");
     }
     return md;
 }

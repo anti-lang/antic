@@ -26,7 +26,7 @@ static void const_int(struct ir_const *c, enum ir_type type, uint64_t value)
 static bool reads_default(const char *name)
 {
     static const char *const trapping[] = {RT_HANDLE_PREFIX, RT_MUTEX_PREFIX,
-                                           RT_CHANNEL_PREFIX};
+                                           RT_CHANNEL_PREFIX, RT_REGEX_PREFIX};
     size_t i;
 
     for (i = 0; i < sizeof trapping / sizeof trapping[0]; i++) {
