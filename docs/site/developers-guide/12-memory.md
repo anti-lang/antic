@@ -933,21 +933,25 @@ fn main() -> int
 		line.add(f"player {i}");
 		names[i] = texts.copy(line.text());
 	}
-	let last = mem.slice(&texts, names[1..3]);
-	names[2] = "gone";
-	for name in last {
+	let scores = [10, 20, 30];
+	let last = mem.slice(&texts, scores[1..3]);
+	scores[2] = 0;
+	for name in names {
 		io.println(name);
 	}
+	io.println(f"{last[0]} {last[1]}");
 	return 0;
 }
 ```
 
 ```text output
+player 0
 player 1
 player 2
+20 30
 ```
 
-`line.text()` is a view that the next `clear` ends, so each name is copied before the builder goes on. `last` keeps its two texts when `names` changes. The program writes no `delete`: the teardown of `texts` at the end of `main` gives the block back.
+`line.text()` is a view that the next `clear` ends, so each name is copied before the builder goes on. `last` keeps its two numbers when `scores` changes. The program writes no `delete`: the teardown of `texts` at the end of `main` gives the block back.
 
 ### How antic builds it
 
@@ -967,6 +971,7 @@ The end of a block that a copy did not fit stays unused. Many small copies cost 
 
 - A copy ends with its `Arena`. A text that outlives it needs `text.copy`.
 - An `Arena` that lives as long as the program and takes copies in a loop grows without end.
+- `mem.slice` takes no slice whose elements point into a local, the copies of a local `Arena` among them. antic refuses the argument.
 - `delete` of a copy is an error, which `--memory-checks` reports.
 
 ## --memory-checks
