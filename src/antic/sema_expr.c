@@ -1680,16 +1680,7 @@ static struct type *check_name(struct checker *c, struct expr *e)
             return sema_builtin(c, TYPE_ERROR);
         }
     }
-    /* A closure may run after the variable has changed, so a
-       captured variable keeps its declared type. The parts of an
-       `f"..."` read it where its frame stands and keep the type that
-       the check before the call proved. No closure or pointer changes a
-       name that a check narrows, so that type holds at each write. The
-       name of an
-       `if let` that its block never assigns holds its value
-       wherever the block reaches. */
-    if (sym->type != NULL && types_is_nullable(sym->type) &&
-        (sema_reads_in_place(c, sym) || sym->steady)) {
+    if (sym->type != NULL && types_is_nullable(sym->type)) {
         struct type *proved = sema_narrowed_type(c, sym);
         if (proved != NULL) {
             return proved;

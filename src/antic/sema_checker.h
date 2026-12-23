@@ -57,6 +57,7 @@ struct scope_entry {
 struct narrowing {
     struct symbol *symbol;
     struct type *type;
+    const struct item *function;    /* the one whose body holds the test */
 };
 
 /* DESIGN: the context of the code being checked is where it stands and how it

@@ -1,0 +1,108 @@
+//! [S-14] A function literal sees no narrowing of a name it captures, and a
+//! test inside its body narrows the name there: `!= none` before `&&` and in an
+//! `if`, `== none` before `||` and with an early return, in a literal inside
+//! another one, and for a pointer. Each function prints one line.
+
+import anti.io;
+
+struct Node
+{
+	value: int,
+}
+
+fn give(f: fn() -> int) -> int
+{
+	return f();
+}
+
+fn holds(f: fn() -> bool) -> bool
+{
+	return f();
+}
+
+fn both(q: ?int) -> bool
+{
+	return holds(fn() { return q != none && q < 7; });
+}
+
+fn either(q: ?int) -> bool
+{
+	return holds(fn() { return q == none || q < 7; });
+}
+
+fn guarded(q: ?int) -> int
+{
+	return give(fn() {
+		if q != none {
+			return q + 1;
+		}
+		return 0;
+	});
+}
+
+fn early(q: ?int) -> int
+{
+	return give(fn() {
+		if q == none {
+			return -1;
+		}
+		return q * 2;
+	});
+}
+
+fn nested(q: ?int) -> int
+{
+	return give(fn() {
+		if q == none {
+			return -1;
+		}
+		return give(fn() {
+			if q == none {
+				return -2;
+			}
+			return q * 3;
+		});
+	});
+}
+
+fn pointer(p: ?*Node) -> int
+{
+	return give(fn() {
+		if p == none {
+			return -1;
+		}
+		return p.value;
+	});
+}
+
+/* The function around the literal gives the name another value after it. */
+fn assigned_after(n: int) -> int
+{
+	let q: ?int = n;
+	let first = early(q) + give(fn() {
+		if q == none {
+			return 100;
+		}
+		return q;
+	});
+	q = none;
+	return first + give(fn() {
+		if q == none {
+			return 100;
+		}
+		return q;
+	});
+}
+
+fn main() -> int
+{
+	let node = Node { value: 9 };
+	io.println(f"both {both(3)} {both(8)} {both(none)}");
+	io.println(f"either {either(3)} {either(8)} {either(none)}");
+	io.println(f"guarded {guarded(3)} {guarded(none)}");
+	io.println(f"early {early(3)} {early(none)}");
+	io.println(f"nested {nested(3)} {nested(none)}");
+	io.println(f"pointer {pointer(&node)} {pointer(none)}");
+	io.println(f"assigned after {assigned_after(5)}");
+	return 0;
+}

@@ -396,9 +396,28 @@ void sema_leave_scope(struct checker *c, struct scope *s)
     free(s->narrowed);
 }
 
+/* Whether the code being checked runs where the body of fn does: in that
+   body, or in an `f"..."` that stands in it. */
+static bool runs_in(const struct checker *c, const struct item *fn)
+{
+    const struct item *it = c->ctx.function;
+
+    while (it != NULL && it != fn && it->is_format) {
+        it = it->enclosing;
+    }
+    return it == fn;
+}
+
 /* The type a check proved for sym, or NULL when no enclosing block holds
    one. The innermost record wins, so a block that put the declared type
-   back ends the narrowing of every block outside it as well. */
+   back ends the narrowing of every block outside it as well. DESIGN: a
+   function literal sees no narrowing of a name it captures, by `S-14` of
+   docs/v2-spec.md, so a record counts in the function whose body holds the
+   test alone. A test inside the literal counts there. The parts of an
+   `f"..."` read a name where its frame stands. No closure or pointer changes
+   a name that a check narrows, so the type holds at each write. The name of
+   an `if let` that its block never assigns holds its value wherever the
+   block reaches. */
 struct type *sema_narrowed_type(const struct checker *c,
                                 const struct symbol *sym)
 {
@@ -407,7 +426,8 @@ struct type *sema_narrowed_type(const struct checker *c,
 
     for (s = c->ctx.scope; s != NULL; s = s->parent) {
         for (i = 0; i < s->narrowed_count; i++) {
-            if (s->narrowed[i].symbol == sym) {
+            if (s->narrowed[i].symbol == sym &&
+                (sym->steady || runs_in(c, s->narrowed[i].function))) {
                 return s->narrowed[i].type;
             }
         }
@@ -443,6 +463,7 @@ void sema_set_narrowed(struct checker *c, struct symbol *sym, struct type *t)
                              s->narrowed_count, sizeof *s->narrowed);
     s->narrowed[s->narrowed_count].symbol = sym;
     s->narrowed[s->narrowed_count].type = t;
+    s->narrowed[s->narrowed_count].function = c->ctx.function;
     s->narrowed_count++;
 }
 

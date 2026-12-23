@@ -1,0 +1,8 @@
+exit 0
+both true false false
+either true false true
+guarded 4 0
+early 6 -1
+nested 9 -1
+pointer 9 -1
+assigned after 115
