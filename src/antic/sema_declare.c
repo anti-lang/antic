@@ -1373,7 +1373,7 @@ void sema_declare_all_members(struct checker *c)
         if (it->symbol != NULL && it->kind == ITEM_CONST) {
             sema_const_symbol(c, it->symbol, it->name_pos);
         } else if (it->symbol != NULL && it->kind == ITEM_VAR) {
-            sema_module_variable(c, it->symbol);
+            sema_module_variable(c, it->symbol, it->name_pos);
         }
     }
     for (i = 0; i < module->item_count; i++) {

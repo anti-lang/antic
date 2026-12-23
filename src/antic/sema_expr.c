@@ -1674,7 +1674,7 @@ static struct type *check_name(struct checker *c, struct expr *e)
     }
     if (sema_is_module_variable(sym) &&
         ((sym->type == NULL && sym->item != NULL &&
-          !sema_module_variable(c, sym)) ||
+          !sema_module_variable(c, sym, e->pos)) ||
          sema_refuse_worker_variable(c, e->pos, &e->as.name))) {
         return sema_builtin(c, TYPE_ERROR);
     }

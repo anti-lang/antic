@@ -1,0 +1,2 @@
+types_variable_whose_type_names_itself.anti:4:9: error: `t` depends on itself
+types_variable_whose_type_names_itself.anti:5:12: error: `more` depends on itself

@@ -1,0 +1,12 @@
+//! Two module variables may not take their lengths from each other, and neither
+//! may a variable and a constant. [T-5]
+
+let t: [u.len]int = [1, 2];
+let u: [t.len]int = [1, 2];
+let v: [N]int = [1, 2];
+const N: int = v.len;
+
+fn main() -> int
+{
+	return t[0] + u[0] + v[0];
+}

@@ -1,0 +1,11 @@
+//! The type of a module variable may not take a length from the variable
+//! itself. The array of `t` would hold as many elements as it holds. [T-5]
+
+let t: [t.len]int = [1, 2];
+let more: [more.len + 3]int = [0; 4];
+let made: [2]int = [made.len, 1];
+
+fn main() -> int
+{
+	return t[0] + more[0] + made[0];
+}

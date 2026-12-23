@@ -671,8 +671,10 @@ bool sema_const_symbol(struct checker *c, struct symbol *sym,
                        struct pos use);
 
 /* Give the module variable sym its type and its value, once. Returns
-   whether both stand. */
-bool sema_module_variable(struct checker *c, struct symbol *sym);
+   whether both stand. use is the place that names it, where a type that
+   names its own variable is refused. */
+bool sema_module_variable(struct checker *c, struct symbol *sym,
+                          struct pos use);
 
 /* sema_stmt.c */
 bool sema_refuse_in_deferred(struct checker *c, struct pos pos,

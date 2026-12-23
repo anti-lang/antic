@@ -1800,7 +1800,8 @@ bool sema_const_symbol(struct checker *c, struct symbol *sym,
    constant gives a `*T` that is not `none`. The type is set before the
    value is checked, so a body or a default that names the variable
    before its turn finds it. */
-bool sema_module_variable(struct checker *c, struct symbol *sym)
+bool sema_module_variable(struct checker *c, struct symbol *sym,
+                          struct pos use)
 {
     struct item *it = (struct item *)sym->item;
     struct context saved;
@@ -1808,7 +1809,13 @@ bool sema_module_variable(struct checker *c, struct symbol *sym)
     bool ok;
 
     if (sym->state != EVAL_NONE) {
-        return sym->type != NULL && !sema_is_error(sym->type);
+        /* Its type is in the making and names it, as `t: [t.len]int`. */
+        if (sym->type == NULL) {
+            sema_error_at(c, use, "`%.*s` depends on itself",
+                          (int)sym->name.length, sym->name.text);
+            return false;
+        }
+        return !sema_is_error(sym->type);
     }
     sym->state = EVAL_BUSY;
     enter_const(c, sym, &saved);
