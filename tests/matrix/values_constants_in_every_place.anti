@@ -1,7 +1,7 @@
 //! A `const` stands at module level, in a block and in the body of a struct, an
 //! enum and a class, where `T.NAME` reaches it. Its value is built from
 //! literals, constants, values of an enum, `size_of`, the operators and `as`
-//! between numbers. [S-10]
+//! between numbers.
 
 import anti.io;
 

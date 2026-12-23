@@ -1,4 +1,4 @@
-//! A field of a constant struct literal is a constant expression. [S-10]
+//! A field of a constant struct literal is a constant expression.
 
 struct Pair
 {

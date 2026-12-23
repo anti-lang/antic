@@ -1,7 +1,7 @@
 //! Constants whose value the checker computes, one per form: a signed C type
 //! and its shift, texts of two lengths, characters and flags that compare, a
 //! pointer constant against `none` and a character between two others. The
-//! program prints each value. [S-10]
+//! program prints each value.
 
 import anti.c;
 

@@ -1,4 +1,4 @@
-//! A constant whose arithmetic leaves its type is refused. [S-10]
+//! A constant whose arithmetic leaves its type is refused.
 
 const SMALL: i8 = 100 + 100;
 
