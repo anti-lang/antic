@@ -555,6 +555,12 @@ static void put_param_type(struct writer *w, const struct type *t)
                             t->param->constraint_count);
     }
     antl_put_u32(w, t->hooks);
+    antl_put_u8(w, (uint8_t)t->uses);
+    for (i = 0; i < TYPE_PARAM_USE_COUNT; i++) {
+        if ((t->uses & 1u << i) != 0) {
+            antl_put_bytes(w, t->used_in[i].text, t->used_in[i].length);
+        }
+    }
     antl_put_count(w, t->iface_count);
     for (i = 0; i < t->iface_count; i++) {
         antl_put_type_ref(w, t->ifaces[i]);

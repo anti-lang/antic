@@ -339,6 +339,17 @@ static struct type *read_param_type(struct reader *r, uint32_t at,
     if ((t->hooks & ~TYPE_PARAM_CLOSED) >> TYPE_PARAM_FLOAT_BIT != 0) {
         antl_damaged(r);
     }
+    t->uses = antl_get_u8(r);
+    if (t->uses >> TYPE_PARAM_USE_COUNT != 0 ||
+        (t->hook_owner != NULL && t->uses != 0)) {
+        antl_damaged(r);
+        return NULL;
+    }
+    for (i = 0; i < TYPE_PARAM_USE_COUNT; i++) {
+        if ((t->uses & 1u << i) != 0) {
+            t->used_in[i] = antl_get_name(r);
+        }
+    }
     n = antl_get_count(r, 4);
     t->ifaces = antl_allocate(r, n, sizeof *t->ifaces);
     params[*param_count].t = t;

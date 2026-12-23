@@ -900,6 +900,7 @@ static void io_expr_body(struct io *io, struct expr *e)
         io_name(io, &e->as.struct_lit.module);
         io_name(io, &e->as.struct_lit.name);
         io_inits(io, &e->as.struct_lit.fields, &e->as.struct_lit.field_count);
+        io_bool(io, &e->as.struct_lit.called);
         break;
     case EXPR_TUPLE:
         io_exprs(io, &e->as.tuple.elements, &e->as.tuple.count);
@@ -1448,6 +1449,11 @@ static void own_params(struct reader *r, struct item *it, struct type **types,
             antl_damaged(r);
             return;
         }
+        /* DESIGN: the uses of a parameter are part of the digest of its
+           generic, by `G-7` of docs/v2-spec.md. They follow from the
+           generics its body hands `T` to as well, whose modules may change
+           while its own tree stays the same. */
+        antl_digest_u64(r, p->uses);
         it->type_params[i] = *p->param;
         p->param = &it->type_params[i];
         p->declared_by = it;

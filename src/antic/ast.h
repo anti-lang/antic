@@ -346,6 +346,10 @@ struct expr {
             struct name name;
             struct field_init *fields;
             size_t field_count;
+            /* `T()` of a type parameter in `alloc T()`. The copy of a
+               generic makes it the call of the `construct` of the
+               argument. Set by the checker. */
+            bool called;
         } struct_lit;
         struct {
             struct type_expr *element;

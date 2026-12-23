@@ -504,6 +504,9 @@ static void check_expr(struct verify *v, const struct expr *e)
         need(v, inits_set(e->as.struct_lit.fields,
                           e->as.struct_lit.field_count));
         need(v, inits_found(e));
+        need(v, !e->as.struct_lit.called ||
+                    (e->as.struct_lit.field_count == 0 && e->type != NULL &&
+                     e->type->kind == TYPE_PARAM));
         break;
     case EXPR_TUPLE:
         need(v, all_set(e->as.tuple.elements, e->as.tuple.count));

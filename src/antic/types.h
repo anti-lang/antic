@@ -124,6 +124,18 @@ struct symbolic {
     struct symbolic *next;          /* the list of interned nodes */
 };
 
+/* What a generic does with the values of a type parameter, beside keeping
+   them in place, by `G-7` of docs/v2-spec.md. No class is an argument of a
+   parameter with PARAM_COPIED. The next two say which form makes a value
+   of it, and PARAM_HELD that an inline field holds one. */
+enum param_use {
+    PARAM_COPIED,
+    PARAM_LITERAL,                  /* `alloc T { }` */
+    PARAM_CALL,                     /* `alloc T()` */
+    PARAM_HELD
+};
+#define TYPE_PARAM_USE_COUNT 4
+
 struct type {
     enum type_kind kind;
     struct type *element;           /* TYPE_POINTER, TYPE_ARRAY, TYPE_SLICE */
@@ -234,6 +246,14 @@ struct type {
     /* TYPE_PARAM: the parameter whose walk or `e[i]` gives this value,
        NULL for any other parameter. */
     struct type *hook_owner;
+    /* TYPE_PARAM: how the generic uses the values of the parameter, by
+       `G-7` of docs/v2-spec.md, as TYPE_PARAM_USE_COUNT bits of enum
+       param_use. sema_place.c sets them after the bodies are checked, and
+       a library file carries them. used_in names the function, or the
+       field of a struct, where each use stands. Empty for a use of the
+       generic function itself. */
+    uint32_t uses;
+    struct name used_in[TYPE_PARAM_USE_COUNT];
 
     /* DESIGN: how many levels of pointers, arrays, slices, function
        types, tuples, `?T` and type arguments the type stands above
