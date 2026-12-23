@@ -1074,6 +1074,7 @@ Without the option `read` is two instructions, the load and `retq`. With it, the
 The rest of the option is in the link and in the module that holds `main`.
 
 - The program links the runtime of AddressSanitizer from the runtime archive, and `malloc` and `free` become those of that runtime.
+- `anti_rt_object_checks.o` of the runtime archive stands before the library of the runtime. It holds the functions of the runtime that read an object, compiled with the checks. A read of a deleted object by `delete`, `type_name`, `to_text`, `serialize` or a format value is found there. The first frame of such a report is then a function of the runtime, and the line of the program follows below it.
 - A Linux program links dynamically against glibc 2.35, since the runtime of AddressSanitizer is built against glibc. Without the option it links statically against musl.
 - The module that holds `main` defines `__asan_default_options`, which turns the leak check on and makes the report of an access or of a `free` exit with status 1.
 - The object of that module names `anti_rt_leaks_start` of the runtime as a constructor. It registers the leak check with `atexit` of C before `main`, so the check runs after every function that the program registers. After a report the runtime writes out the standard output and the standard error and ends the process with status 1, whatever status the program gave. What other open streams of C still hold is lost then, and exit functions registered before the check do not run.

@@ -1105,7 +1105,7 @@ Three forms follow from the check.
 - A function that returns a pointer gives a reference to its object when that object is a local, whatever the pointer is. The field itself does not. `list.push(lv.target)` passes where `list.push(lv.target_of())` is refused.
 - A struct that holds a reference is used where it stands, since a reference is never passed inside another value.
 
-**A use after the end.** `delete` ends an object, and so does the end of the block of its `let`. The compiler refuses no use after the end. A program built with `--memory-checks` reports a read and a write of memory that is free, with the line of each. It stops at a second `delete` as well, and the report names a SEGV in `anti_rt_delete` of the runtime for an object. Dev mode and release mode run on with whatever the memory holds.
+**A use after the end.** `delete` ends an object, and so does the end of the block of its `let`. The compiler refuses no use after the end. A program built with `--memory-checks` reports a read and a write of memory that is free, with the line of each. It stops at a second `delete` as well, and the report names a use after free in `anti_rt_delete` of the runtime for an object. Dev mode and release mode run on with whatever the memory holds.
 
 `=` into an `own` field frees nothing. The program deletes the old value first, as `renew` does.
 
@@ -1264,7 +1264,7 @@ The check costs compile time alone. What the compiler lets pass, the run-time to
 |---|---|---|
 | A reference to a local read after its block ends | nothing | nothing, since the memory checks cover the heap alone |
 | A read or a write of an object after `delete` | nothing | reported as a use after free |
-| A second `delete` of an object | nothing | ends the program with a report of a SEGV in `anti_rt_delete` |
+| A second `delete` of an object | nothing | reported as a use after free in `anti_rt_delete` |
 | A second `delete` of memory without a teardown | nothing | reported as a double free |
 | A node that the `own` field of `halfdead` leaks | nothing | reported as a leak at exit, on macOS and Linux. The runtime of AddressSanitizer of Windows has no leak check |
 

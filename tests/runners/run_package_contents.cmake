@@ -62,7 +62,6 @@ foreach(cpu x86_64 arm64)
          "${glibc}/usr/lib/${multiarch}/libGL.so"
          "${glibc}/usr/include/X11/Xlib.h" "${glibc}/usr/include/GL/gl.h"
          "anti/lib/linux-${cpu}-glibc/${level}/libanti_rt.a"
-         "anti/lib/linux-${cpu}-glibc/${level}/anti_rt_object_checks.o"
          "anti/lib/linux-${cpu}-glibc/libunwind.a")
 endforeach()
 # DESIGN: the headers of the native libraries go into include/<library>/
@@ -124,6 +123,16 @@ foreach(target IN LISTS ANTIC_TARGETS)
     list(GET form 1 after)
     foreach(level IN LISTS ANTIC_CPU_LEVELS_${arch})
         list(APPEND binaries "${target}/${level}/${before}anti_rt${after}")
+        # Every target with the runtime of AddressSanitizer has the checked
+        # object of the runtime, Linux in its glibc mode. [B-7]
+        if(target MATCHES "^linux-")
+            list(APPEND binaries
+                 "${target}-glibc/${level}/anti_rt_object_checks.o")
+        elseif(target MATCHES "^macos-")
+            list(APPEND binaries "${target}/${level}/anti_rt_object_checks.o")
+        elseif(NOT target STREQUAL "windows-arm64")
+            list(APPEND binaries "${target}/${level}/anti_rt_object_checks.obj")
+        endif()
     endforeach()
     foreach(library pcre2-8 sqlite3 mbedtls miniaudio raylib)
         list(APPEND binaries "${target}/${before}${library}${after}")

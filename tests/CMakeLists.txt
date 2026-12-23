@@ -2044,16 +2044,29 @@ add_test(NAME memory_checks_bitfield
 set_tests_properties(memory_checks_bitfield PROPERTIES TIMEOUT 120
     SKIP_REGULAR_EXPRESSION "SKIP: ")
 # [B-7]: --memory-checks finds a second `delete` of an object, a node that two
-# `own` fields hold and a deleted object that the runtime reads.
-foreach(case second_delete two_owners freed_type_name freed_text freed_list
-        freed_element freed_field)
+# `own` fields hold and a deleted object or slice that the runtime reads.
+# Each case names the function of the runtime that reads and its frame.
+foreach(row "second_delete anti_rt_delete 0"
+        "two_owners anti_rt_delete 0"
+        "freed_type_name anti_lang_Object_type_name 0"
+        "freed_text anti_lang_Object_to_text 0"
+        "freed_list anti_rt_type_arg 0"
+        "freed_element anti_rt_element_text [0-9]+"
+        "freed_field anti_lang_Object_serialize [0-9]+"
+        "freed_slice anti_lang_Object_serialize [0-9]+")
+    separate_arguments(row)
+    list(GET row 0 case)
+    list(GET row 1 reader)
+    list(GET row 2 frame)
     add_test(NAME memory_checks_${case}
         COMMAND "${CMAKE_COMMAND}"
             ${ANTIC_AND_RUNTIME}
             "-DSOURCE=${CMAKE_CURRENT_SOURCE_DIR}/traps/memory_checks_${case}.anti"
             "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/traps"
             "-DHOST=${ANTIC_HOST_TARGET}"
-            -P "${ANTIC_RUNNERS}/run_memory_checks_second_delete.cmake")
+            "-DREADER=${reader}"
+            "-DFRAME=${frame}"
+            -P "${ANTIC_RUNNERS}/run_memory_checks_use_after_delete.cmake")
     set_tests_properties(memory_checks_${case} PROPERTIES TIMEOUT 120
         SKIP_REGULAR_EXPRESSION "SKIP: ")
 endforeach()

@@ -1,0 +1,20 @@
+//! `--memory-checks` finds a deleted slice behind an `own` field, whose
+//! elements `serialize` of the root reads. [B-7]
+
+import anti.io;
+import anti.text;
+
+class Row
+{
+	pub own xs: []int,
+}
+
+fn main() -> int
+{
+	let r = alloc Row { xs: alloc [3]int };
+	let b = text.Builder { };
+	delete(r.xs);
+	r.serialize(&b);
+	io.println(b.text());
+	return 0;
+}
