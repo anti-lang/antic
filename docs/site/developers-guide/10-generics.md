@@ -32,6 +32,7 @@ A use names its arguments, or the compiler infers them.
 - A call infers the type arguments from its arguments: `largest(3, 7)` is `largest<int>`.
 - A class argument gives them through its bases. With `class Countdown inherits Steps<int>`, `drain(&c)` for a parameter `*Steps<T>` is `drain<int>`. The walk follows `inherits` up the chain, which has one path, and the first copy of `Steps` decides. A class that names an interface `Source<int>` after `implements` gives no type argument, and the call writes it out, `total<int>(&c)`.
 - A call writes them out where nothing gives them, `largest<f64>(2.5, 1.5)`.
+- A literal number among the arguments takes the type that the others fix. `math.clamp(x, 0.1, 0.9)` with an `x: f32` is `clamp<f32>`.
 - A type always writes them: `Pair<int, str>`, `Cell<f64> { value: 2.5 }`.
 - A literal takes them from the type the context expects: `let p: Pair<int, str> = Pair { first: 1, second: "one" };`.
 - A literal of a generic struct infers them from its field values where the context gives none, as a call infers them from its arguments. `Pair { first: 1, second: "one" }` is a `Pair<int, str>`. Where the fields do not settle every argument, the literal writes them out. A field given `none` settles nothing.
@@ -446,10 +447,11 @@ A constraint after `:` states what the generic needs from a type argument. The b
 | `lt`, `eq` | `a < b` and its derived comparisons, `a == b` | a type with that operator, built in or by `operator fn` |
 | `add`, `sub`, `mul`, `div`, `neg` | the operator | the same |
 | `hash` | `x.hash()` | every type with a hash |
-| `iter`, `index` | `for x in c`, `c[i]` | a type with that hook |
-| an interface, `S: Shape` | the functions of the interface on an `S` | a pointer to a class or a struct that implements it |
+| `iter`, `next` | `for x in c` | a type with that hook |
+| `index`, `set_index` | `c[i]`, `c[i] = v` | the same |
+| an interface, `S: Shape` | the functions of the interface on an `S` | a class or a struct that implements it, and a pointer to one. A class itself goes where the body copies no `S`, see [Classes as type arguments](#classes-as-type-arguments) |
 | `Float` | the arithmetic operators, `a < b`, `a == b` and `as` to the other width | `f32` and `f64` alone |
-| `Text` | `f"{x}"` | numbers, `bool`, `char`, `str`, enums, every `*C` of a class, and a struct that implements `Text` of `anti.lang` or a pointer to one |
+| `Text` | `f"{x}"`, without a format specification such as `{x:5}` | numbers, `bool`, `char`, `str`, enums, every `*C` of a class, and a struct that implements `Text` of `anti.lang` or a pointer to one |
 | `Default` | `alloc [n]T`, `alloc T { }` and `alloc T()` | every type with a default value, which chapter 12 names |
 | `A + B` | what both give | a type that meets both |
 
@@ -710,7 +712,7 @@ The choice among the constraints:
 For a Java programmer:
 
 - A constraint names an operator, `T: lt`, where Java names an interface with a method. `a < b` is then written on values of `T`.
-- An interface constraint, `S: Shape`, takes a pointer to the type as its type argument, `area_of<*Square>`. The copy calls the functions of that type, and makes no pointer to the interface.
+- An interface constraint, `S: Shape`, takes the type or a pointer to it as its type argument, `area_of<*Square>`. The class itself, `Box<Square>`, goes where the body copies no value. The copy calls the functions of that type, and makes no pointer to the interface.
 
 For a C programmer:
 
@@ -730,16 +732,78 @@ Java stores a reference in every container, so an object is never inside one. A 
 
 ### The feature
 
-A generic takes a class as its argument when no value of `T` is copied in its body. Such a body uses `T` in four ways alone:
+A generic takes a class as its argument when no value of `T` is copied in its body. Such a body holds a `T` in these ways:
 
 | Way | Example |
 |---|---|
-| An inline field of a class | `value: T` in `class Slot<T>` |
+| An inline field of a class. An abstract class is no argument there | `value: T` in `class Slot<T>` |
 | A value behind a pointer | `*T`, `?*T`, `return &self.value;` |
 | An object on the heap | `alloc T { }`, `alloc T()`, `delete(p)` |
 | The argument of another generic that uses its own `T` in these ways | `spare: Slot<T>` |
 
-Every other use copies: a parameter, a result, a local, an `=`, a `[]T`, and a `T` inside a struct, a tuple, an array or a `?T`. The two forms on the heap ask for the constraint `Default`. `alloc T { }` makes a struct or a class without a `construct`, and `alloc T()` a class whose `construct` takes nothing.
+It may use the value where it stands, which copies nothing: `&x`, a call `x.f()`, an operator such as `x == y`, `x.hash()` and a walk `for e in x`. `size_of(T)` reads no value.
+
+```anti
+//! name: in_place
+import anti.io;
+
+interface Shape
+{
+	fn area(self) -> int;
+}
+
+class Square implements Shape
+{
+	pub side: int = 2,
+
+	pub fn area(self) -> int
+	{
+		return self.side * self.side;
+	}
+
+	operator fn eq(self, other: *Square) -> bool
+	{
+		return self.side == other.side;
+	}
+}
+
+class Box<T: Shape>
+{
+	pub value: T,
+
+	pub fn area(self) -> int
+	{
+		return self.value.area();
+	}
+}
+
+class Two<T: eq>
+{
+	pub a: T,
+	pub b: T,
+
+	pub fn same(self) -> bool
+	{
+		return self.a == self.b;
+	}
+}
+
+fn main() -> int
+{
+	let box = Box<Square> { };
+	let two = Two<Square> { };
+	two.b.side = 3;
+	io.println(f"area {box.area()}, same {two.same()}");
+	return 0;
+}
+```
+```text output
+area 4, same false
+```
+
+`Box<Square>` holds the square itself and calls its `area` there. `Two<Square>` compares its two squares by the `operator fn eq` of the class, which takes the addresses.
+
+These uses copy: a parameter, a result, a local, an `=`, a `[]T`, and a `T` inside a struct, a tuple, an array or a `?T`. The two forms on the heap ask for the constraint `Default`. `alloc T { }` makes a struct or a class without a `construct`, and `alloc T()` a class whose `construct` takes nothing.
 
 ```anti
 //! name: place
@@ -1366,7 +1430,7 @@ pub fn counted<T>(items: []T) -> int
 pub class Slot<T>
 {
 	pub const COUNT: int = 3;
-	pub const BYTES: int = size_of(T) as int;
+	pub const BYTES: int = size_of(T);
 
 	pub value: T,
 
@@ -1435,7 +1499,7 @@ b0:
 
 - The two copies of `Slot` are classes of the program under the path of the library, each with the layout of its argument.
 - `clamp` is the IR of the library file. A release build compiles the whole program in one call, so the library's own code joins the module of the program.
-- `shelf.Slot<u8>.BYTES` is `size_of i8`, the constant `size_of(T) as int` with `u8` in place. The back end folds it to 1, and `Slot<i32>.BYTES` to 4. `COUNT` is the number 3.
+- `shelf.Slot<u8>.BYTES` is `size_of i8`, the constant `size_of(T)` with `u8` in place. The back end folds it to 1, and `Slot<i32>.BYTES` to 4. `COUNT` is the number 3.
 - `counted<f64>` is the copy that the program made. Its call of the private `clamp` is a direct call of the library's function.
 
 A dev build compiles each module to an object of its own. The object of the library defines `com.example.shelf.clamp` and no copy. The object of the program defines each copy as a weak symbol, `.weak com.example.shelf.largest$3cint$3e`, and calls `clamp` by its symbol. The link keeps one definition of each copy that more than one module made.

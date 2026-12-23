@@ -1365,7 +1365,7 @@ Each kind of function and of handler requires something at the end of every path
 |---|---|---|
 | a function with a result, `may fail` or not | `return`, `fail` or a call that never returns | `` `f` can reach its end without `return` `` |
 | an anonymous function with a result | the same | `` the anonymous function can reach its end without `return` `` |
-| a function that returns `never` | `fail` or a call that never returns | `` `f` returns `never` and can reach its end `` |
+| a function that returns `never` | a call that never returns, or a `while true` without a `break` | `` `f` returns `never` and can reach its end `` |
 | the handler of a value, `let v = f() catch { }` | `yield`, `return`, `fail`, `break`, `continue` or a call that never returns | `` the handler of a value can reach its end without `yield` `` |
 | the `else` of a `let` | the same | `` the `else` of a `let` leaves the block it stands in `` |
 
