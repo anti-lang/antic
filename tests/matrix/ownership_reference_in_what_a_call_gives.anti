@@ -1,0 +1,152 @@
+//! [M-11] The result of a call may point at an object that holds the reference
+//! it was given. What is read out of the result refers to the local then: from
+//! a field, a second object, an element, a text, an object of a generic and one
+//! of a function that may fail. A function that could store what it reads takes
+//! no such result, and a node that points at its own type gives a next one.
+
+import anti.text;
+
+struct Holder
+{
+	p: *int,
+}
+
+struct Outer
+{
+	h: *Holder,
+}
+
+struct Named
+{
+	name: str,
+}
+
+struct Box<T>
+{
+	v: T,
+}
+
+struct Node
+{
+	v: *int,
+	next: ?*Node = none,
+}
+
+let seen: ?*int = none;
+
+fn hold(p: *int) -> *Holder
+{
+	return alloc Holder { p: p };
+}
+
+fn hold_twice(p: *int) -> *Outer
+{
+	return alloc Outer { h: alloc Holder { p: p } };
+}
+
+fn in_place(p: *int) -> Outer
+{
+	return Outer { h: alloc Holder { p: p } };
+}
+
+fn named(s: str) -> *Named
+{
+	return alloc Named { name: s };
+}
+
+fn boxed<T>(v: T) -> *Box<T>
+{
+	return alloc Box<T> { v: v };
+}
+
+fn hold_or_fail(p: *int) -> *Holder may fail
+{
+	if *p < 0 {
+		fail "below 0";
+	}
+	return alloc Holder { p: p };
+}
+
+fn node(p: *int) -> *Node
+{
+	return alloc Node { v: p };
+}
+
+fn stash(h: *Holder)
+{
+	seen = h.p;
+}
+
+fn of_a_field() -> *int
+{
+	let x = 1;
+	return hold(&x).p;
+}
+
+fn in_steps() -> *int
+{
+	let x = 1;
+	let h = hold(&x);
+	let p = h.p;
+	return p;
+}
+
+fn of_two_objects() -> *int
+{
+	let x = 1;
+	return hold_twice(&x).h.p;
+}
+
+fn of_a_struct() -> *int
+{
+	let x = 1;
+	return in_place(&x).h.p;
+}
+
+fn of_a_text() -> str
+{
+	let b = text.Builder { };
+	b.add("a,b");
+	return named(b.text()).name;
+}
+
+fn of_an_element() -> str
+{
+	let b = text.Builder { };
+	b.add("a,b");
+	return text.split(b.text(), ",")[0];
+}
+
+fn of_a_generic() -> *int
+{
+	let x = 1;
+	return boxed(&x).v;
+}
+
+fn of_a_failing_call() -> *int may fail
+{
+	let x = 1;
+	let h = try hold_or_fail(&x);
+	return h.p;
+}
+
+fn of_a_later_node() -> ?*int
+{
+	let x = 1;
+	let n = node(&x);
+	if let m = n.next {
+		return m.v;
+	}
+	return none;
+}
+
+fn given_on()
+{
+	let x = 1;
+	stash(hold(&x));
+}
+
+fn main() -> int
+{
+	return 0;
+}

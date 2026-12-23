@@ -1,0 +1,62 @@
+//! [M-11] [M-19] What is read out of the result of a call is free where its
+//! type holds no reference to the argument: a number of an object, a value that
+//! a generic getter gives out of a local map, and a text that no part of the
+//! argument is. Such a result is an argument of another function as well.
+
+import anti.c;
+import anti.collection.{Map};
+
+extern fn printf(format: ?*byte, ...) -> c.int;
+
+struct Count
+{
+	n: int,
+}
+
+class User
+{
+	pub name: str,
+	pub logins: int = 0,
+	pub last: ?*int = none,
+}
+
+fn counted(p: *int) -> *Count
+{
+	return alloc Count { n: *p };
+}
+
+fn number() -> int
+{
+	let x = 41;
+	let made = counted(&x);
+	let n = made.n;
+	delete(made);
+	return n + 1;
+}
+
+fn log_in(u: *User)
+{
+	u.logins += 1;
+}
+
+/// The name of a user that a local map finds.
+fn found(keep u: *User) -> str
+{
+	let users = Map<str, *User> { };
+	users.set("ann", u);
+	if let one = users.get("ann") {
+		log_in(one);
+		return one.name;
+	}
+	return "nobody";
+}
+
+fn main() -> int
+{
+	printf("number %lld\n".ptr, number());
+	let ann = alloc User { name: "Ann" };
+	let name = found(ann);
+	printf("found %.*s %lld\n".ptr, name.len as c.int, name.ptr, ann.logins);
+	delete(ann);
+	return 0;
+}

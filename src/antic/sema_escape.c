@@ -692,76 +692,128 @@ static bool points_into(const struct type *part, const struct type *place)
     return lies;
 }
 
-/* Whether a pointer that a value of type t holds, or one that such a pointer
-   reaches, may point into a place of type place. bytes is the type `byte`, which a `str` points at. met holds the
-   types with fields met in this walk, none of which has such a pointer. */
-static bool may_point_into(const struct type *t, const struct type *place,
-                           const struct type *bytes, struct ptr_set *met)
+/* The walk of boxes_in: the place that the reference points at, or the type
+   parameter whose value it is, and the types with fields met at each number
+   of pointers, which need no second look. */
+struct box_walk {
+    const struct type *place;
+    const struct type *param;
+    const struct type *bytes;       /* the type `byte`, which a `str` points
+                                       at */
+    struct ptr_set met[BOXED_MAX + 1];
+};
+
+/* The number of pointers behind which a value of type t may hold a pointer
+   into the place of b, as one bit each. boxed is the number that leads to
+   the value. BOXED_MAX stands for any number from there on. */
+static unsigned boxes_in(struct box_walk *b, const struct type *t, int boxed)
 {
+    int next = boxed < BOXED_MAX ? boxed + 1 : BOXED_MAX;
+    unsigned found = 0;
     size_t i;
 
     switch (t->kind) {
+    /* A function knows no `T` that holds a reference but the values of type
+       `T` it is given. */
     case TYPE_PARAM:
-        return true;
+        return t == b->param || boxed == 0 ? 1u << boxed : 0;
+    case TYPE_INTERFACE:
+        return 1u << boxed;
     /* `W { h: alloc H { q: p } }` holds p behind a pointer of its own. */
     case TYPE_POINTER:
     case TYPE_SLICE:
-        return points_into(t->element, place) ||
-               may_point_into(t->element, place, bytes, met);
-    case TYPE_INTERFACE:
-        return true;
+        if (points_into(t->element, b->place)) {
+            found = 1u << boxed;
+        }
+        /* A type without fields between two pointers ends in few steps. */
+        return found | boxes_in(b, t->element, next);
     case TYPE_STR:
-        return points_into(bytes, place);
+        return points_into(b->bytes, b->place) ? 1u << boxed : 0;
     case TYPE_ARRAY:
     case TYPE_OPTIONAL:
-        return may_point_into(t->element, place, bytes, met);
+        return boxes_in(b, t->element, boxed);
     case TYPE_TUPLE:
         for (i = 0; i < t->param_count; i++) {
-            if (may_point_into(t->params[i], place, bytes, met)) {
-                return true;
-            }
+            found |= boxes_in(b, t->params[i], boxed);
         }
-        return false;
+        return found;
     case TYPE_STRUCT:
     case TYPE_CLASS:
-        if (!ptr_set_add(met, t)) {
-            return false;
+        if (!ptr_set_add(&b->met[boxed], t)) {
+            return 0;
         }
         for (i = 0; i < t->field_count; i++) {
-            if (t->fields[i].form != FIELD_TABLE &&
-                may_point_into(t->fields[i].type, place, bytes, met)) {
-                return true;
+            if (t->fields[i].form != FIELD_TABLE) {
+                found |= boxes_in(b, t->fields[i].type, boxed);
             }
         }
-        return false;
+        return found;
     default:
-        return false;
+        return 0;
     }
 }
 
-/* Whether the result of type result may hold the reference that the
-   argument arg is. DESIGN: a pointer, a slice and a `str` always may, by
-   `M-11` of docs/v2-spec.md, whatever they point at, since `M-19` names the
-   getter that gives another object. An aggregate may where a pointer in it
-   has the type of a part of the place that arg points at. So `c.turn(a)` of
-   a struct that holds a pointer gives a value that passes on, and
-   `r.canvas()`, which holds `r`, does not. */
-static bool may_pass_on(const struct escape_walk *w,
-                        const struct type *result, const struct expr *arg)
+/* The bits of boxes_in for a result and an argument of these types. An
+   argument that is no pointer gives none. */
+static unsigned boxes_between(const struct escape_walk *w,
+                              const struct type *result,
+                              const struct type *arg)
 {
-    const struct type *t = under_none(arg->type);
-    const struct type *bytes = sema_builtin(w->c, TYPE_U8);
-    struct ptr_set met = {0};
-    bool may;
+    struct box_walk b = {0};
+    unsigned found;
+    size_t i;
 
     result = under_none(result);
-    if (result == NULL || t == NULL || is_view(result) || !is_view(t)) {
-        return true;
+    arg = under_none(arg);
+    if (result == NULL || arg == NULL ||
+        (!is_view(arg) && arg->kind != TYPE_PARAM)) {
+        return 0;
     }
-    may = may_point_into(result, t->kind == TYPE_STR ? bytes : t->element,
-                         bytes, &met);
-    ptr_set_free(&met);
-    return may;
+    b.bytes = sema_builtin(w->c, TYPE_U8);
+    b.param = arg;
+    b.place = arg->kind == TYPE_STR     ? b.bytes
+              : arg->kind == TYPE_PARAM ? NULL
+                                        : arg->element;
+    found = boxes_in(&b, result, 0);
+    for (i = 0; i <= BOXED_MAX; i++) {
+        ptr_set_free(&b.met[i]);
+    }
+    return found;
+}
+
+/* The result that the type fn of a function writes. */
+static const struct type *written_result(const struct type *fn)
+{
+    return fn->has_out ? fn->params[fn->param_count - 1]->element : fn->result;
+}
+
+/* The numbers of pointers behind which the value of the call e may hold the
+   reference that its argument at index i is, as one bit each. DESIGN: a
+   pointer, a slice and a `str` may always be the reference, by `M-11` of
+   docs/v2-spec.md, whatever they point at, since `M-19` names the getter that
+   gives another object. An aggregate, and what the result points at, may hold
+   it where a pointer in it has the type of a part of the place that the
+   argument points at. So `mk(&x).p` of an object that holds a pointer passes
+   the reference on, and `r.canvas()`, which holds `r`, does not. What the
+   result points at is judged by the signature as it is written, so
+   `m.get(k)` of a `Map<K, V>` gives a `V` that does not hold `m`. */
+static unsigned boxes_of(const struct escape_walk *w, const struct expr *e,
+                         const struct symbol *sym, size_t i)
+{
+    const struct type *arg = under_none(e->as.call.args[i]->type);
+    const struct type *result = under_none(e->type);
+    const struct type *fn = sym != NULL ? sym->type : NULL;
+    unsigned found;
+
+    if (result == NULL || arg == NULL || !is_view(arg)) {
+        return 1;
+    }
+    found = boxes_between(w, result, arg);
+    if (fn != NULL && fn->kind == TYPE_FN && i < fn->param_count) {
+        found = (found & 1u) |
+                (boxes_between(w, written_result(fn), fn->params[i]) & ~1u);
+    }
+    return is_view(result) ? found | 1u : found;
 }
 
 /* The values a handler gives its call. */
@@ -927,11 +979,19 @@ static struct origin call_value(const struct escape_walk *w,
     size_t i;
 
     for (i = 0; passes && i < e->as.call.arg_count; i++) {
-        if (!sema_keeps(sym, i) &&
-            may_pass_on(w, e->type, e->as.call.args[i])) {
-            struct origin o = passed_on(w, e, sym, i);
-            o.lent = 0;
-            y.value = join(w, y.value, o);
+        unsigned boxes;
+        struct origin o;
+        if (sema_keeps(sym, i)) {
+            continue;
+        }
+        o = passed_on(w, e, sym, i);
+        o.lent = 0;
+        for (boxes = boxes_of(w, e, sym, i); boxes != 0;
+             boxes >>= 1) {
+            if ((boxes & 1) != 0) {
+                y.value = join(w, y.value, o);
+            }
+            o = with_box(w, o);
         }
     }
     y.value.elsewhere = true;

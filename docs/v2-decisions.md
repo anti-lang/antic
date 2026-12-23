@@ -508,6 +508,16 @@ each, until Eddie reviews them.
   The checked `as?` is one, so no unsafe cast is needed. `fn g(b: *Base) -> R { if
   let d = b as? *D { return R { p: &d.n }; } return R { p: none }; }` with a
   field `n` that `D` alone declares lets `return g(b);` hand out a local `D`.
+- `[provisional]` `M-11`: a pointer, a slice or an object that a call gives may
+  hold the reference of an argument, where a pointer in it has the type of one
+  into the place of that argument. What is read out of it is a local reference
+  then, and the result is no argument at a parameter without `keep`: "`mk(...)`
+  holds the local reference `&x`, pass it alone". The signature as it is written
+  decides, so `m.get(k)` of a `Map<K, V>` gives a value that does not hold `m`.
+  An interface pointer may hold any argument. Reason: `return mk(&x).p;` handed
+  out a frame that had ended, T1104, and a function that takes `mk(&x)` may store
+  its `p`, by `M-14`. A `*Object` holds no pointer by its type, so a `as?` to a
+  class below still lets one out.
 - `[provisional]` `M-11`: heap text of the functions that `M-10` lists,
   `fs.list` among them, and that of `take` until step L2, is no local
   reference. The check knows them by name. Reason: `return text.copy(b.text());` of a local
