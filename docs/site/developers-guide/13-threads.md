@@ -135,7 +135,7 @@ fn main() -> int
 
 Use `parallel` for many elements that get the same treatment. Use a job for one task that differs from what `main` does. Use neither for a few instructions of work. Each hand-over takes locks and may wake a sleeping thread.
 
-Cost: `parallel` allocates one block for the results and takes a lock twice per chunk. A job allocates two blocks. The threads start once per program and stay.
+Cost: `parallel` allocates one block for the results, and takes a lock at most twice per chunk. A job allocates two blocks. The threads start once per program and stay.
 
 ### What you know
 
@@ -143,7 +143,7 @@ Java starts a `Thread` with any `Runnable`, and C++ and C start one with any fun
 
 ### The feature
 
-`worker` stands directly before `fn` at module level, after `pub` or `export`. A worker takes no type parameters and cannot fail. The body of a worker names no module variable, which is one declared outside every function. A function that the worker calls may, and the checker makes no claim about that race.
+`worker` stands directly before `fn` at module level, after `pub` or `export`. A worker takes no type parameters and cannot fail. The body of a worker names no module variable, which is one declared outside every function. An anonymous function inside the worker is part of its body, so the rule holds there too. A `const` of the module is allowed. A function that the worker calls may name a module variable, and the checker makes no claim about that race.
 
 Each parameter and the result are of a type that may be sent:
 
@@ -152,9 +152,11 @@ Each parameter and the result are of a type that may be sent:
 - `*thread.Atomic<T>`, and `*thread.Locked<T>` and `*thread.Channel<T>` of a `T` that may be sent
 - `*thread.Locked<T>` where `T` is a `List`, a `Map` or a `Set` of such elements
 
-A slice, a `str`, a pointer to anything else, a class, a union, a function and a handle may not. A handle is a value such as an open file, a window or a job. The one exception is the chunk of `thread.parallel`, a worker with one parameter `[]T`.
+A slice, a `str`, a pointer to anything else, a class, a union, a function and a handle may not. A handle is a value such as an open file, a window or a job. The one exception is the chunk of `thread.parallel`, a worker with one parameter `[]T`. Its `T` is a type that may be sent, so a chunk of `str` or of slices is refused.
 
 A worker of `parallel` and of `start` has a result. One that has nothing to say gives an `int`, such as the count of what it did.
+
+A worker may print. A text of up to 256 bytes goes out whole, its newline included, so two threads do not mix their lines. The order of the lines differs from run to run.
 
 `thread.parallel(items, size, work)` cuts a slice into chunks of `size` elements and runs the worker over each. It returns when every chunk is done, with the results in the order of the chunks. `thread.start(work, arg)` runs a worker of one parameter as a job and gives a `Job<R>`, whose `join()` waits and gives the result. The job keeps `arg`, so `start(work, &x)` for a local `x` is refused, by [chapter 11]({{% relref "11-ownership" %}}). A worker that needs two values or more takes a tuple or a struct.
 
@@ -319,7 +321,7 @@ A chunk may start in the middle of a line or of a character. Counting the byte o
 
 ### The size of a chunk
 
-A chunk should hold enough work to make the two locks around it disappear. Thousands of elements per chunk suit a loop with a few instructions per element. A chunk of one element suits a worker that computes for long on each, such as a row of an image.
+A chunk should hold enough work to make the locks around it disappear. Thousands of elements per chunk suit a loop with a few instructions per element. A chunk of one element suits a worker that computes for long on each, such as a row of an image.
 
 Make more chunks than there are threads when the work per element differs. A thread that ends early then takes the next chunk, and none sits idle.
 
@@ -327,14 +329,14 @@ Make more chunks than there are threads when the work per element differs. A thr
 
 The code of a worker is that of any other function, and a program may call it directly. Its type is `worker fn(A) -> R`, which `start` and `parallel` take. A worker converts to the plain function type, and a plain function does not convert to the type of a worker. The library file carries the mark, which `anti doc` prints.
 
-The runtime keeps one pool of threads, which the first call starts and which lives until the program ends. It holds the count of the option `--anti.threads`, or one thread for each processor. One lock guards the state of the pool.
+The runtime keeps one pool of threads, which the first call starts and which lives until the program ends. It holds at most as many threads as the option `--anti.threads` says, or as there are processors. `parallel` starts one less, since the caller works as well. One lock guards the state of the pool.
 
 `parallel` works in these steps:
 
 1. It allocates room for one result per chunk.
 2. It takes the lock, publishes the slice and the number of chunks, and wakes the threads that sleep.
 3. Each thread takes the lock, notes the number of the next free chunk and gives the lock back. It runs the worker, writes the result into the place of that chunk, and takes the lock again to say that the chunk is done.
-4. The thread that called `parallel` takes chunks as well. With `n` threads in the count, `n - 1` threads of the pool help it.
+4. The thread that called `parallel` takes chunks as well. It notes the end of one chunk and takes the next under one lock. With `n` threads in the count, `n - 1` threads of the pool help it.
 5. When no chunk is left it sleeps until the last one is done.
 
 An empty slice gives an empty result at once. A system that gives no thread changes nothing but the time, since the caller takes chunks until none is left.
@@ -352,7 +354,7 @@ Where it lives: `sema_check_worker` of `src/antic/sema_thread.c`, `sema_refuse_w
 | Cost | Count |
 |---|---|
 | A direct call of a worker | the call of a function |
-| `parallel` | one allocation for the results, and a lock taken twice per chunk |
+| `parallel` | one allocation for the results. Per chunk one lock in the calling thread, or two in a thread of the pool |
 | `start` with `join` | two allocations and an entry in the table of handles. `start` and `join` each take the lock of the pool and that of the table, and the thread that runs the job takes the lock of the pool twice |
 | Bytes of a `Job<R>` | 16 |
 | The first call | the start of the threads, as many as the count for a job and one less for `parallel` |
@@ -364,7 +366,7 @@ Where it lives: `sema_check_worker` of `src/antic/sema_thread.c`, `sema_refuse_w
 - The chunks of `parallel` follow `size` alone and never the number of threads, so the results are the same on every machine. A small `size` spends its time in the pool.
 - A second `join` ends the program with "stale handle in `Job.join`".
 - The program ends when `main` does, also while a job runs. A dev build reports a job that nothing joined.
-- A job that waits for another job needs a free thread for it. Jobs that wait for each other need as many threads as there are such jobs.
+- A job that waits for another one through a channel or an atomic needs a free thread for it. Jobs that wait for each other so need as many threads as there are such jobs. A `join` needs no free thread, since it runs a job that nobody took.
 - The results of `parallel` are heap memory, and the program deletes them.
 - A `delete` of an atomic, a lock or a channel while a job still uses it is a use after the end. Look at each `return` between `start` and `join`: a `try` there leaves the function while the job runs on.
 - `catch fatal` in a worker ends the whole program.
@@ -687,13 +689,13 @@ Where it lives: `atomic_call` of `src/antic/llvm_emit_call.c` and `src/rt/atomic
 
 - `add` gives the value before, as `getAndAdd` of Java does. No form gives the value after.
 - A `load` followed by a `store` is two operations, and another thread may run between them. A `compare_swap` loop is the form for a change that reads the value first.
-- A counter that would take `memory_order_relaxed` in C++ pays for a full barrier on every `add`.
+- A counter that would take `memory_order_relaxed` in C++ costs the same on x86-64, where both are `lock xaddq`. On ARM64 it pays for `ldaddal`, which orders the memory around it, where `ldadd` would do.
 
 ## Locks and channels
 
 ### In short
 
-A lock guards a value that is larger than one integer. `thread.Locked<T>` holds the value, and `with` is the only way to reach it. While one thread is inside `with`, every other thread that calls it waits.
+A lock guards a value that is larger than one integer. `thread.Locked<T>` holds the value, and you reach it through `with`. While one thread is inside `with`, every other thread that calls it waits.
 
 ```anti
 //! name: served
@@ -813,13 +815,17 @@ Java marks a method `synchronized` or uses a `ReentrantLock`, and has `BlockingQ
 
 ### The feature
 
-`thread.Locked<T>` holds a value behind a lock, and starts at the default of `T`. `with(f)` holds the lock while `f` runs on the value, and nothing else reaches it. `f` gets a pointer to the value, so a number is written as `*v = 4`. `with` gives no result. A value that the program needs afterwards goes into a variable around the call, as `sum` below.
+`thread.Locked<T>` holds a value behind a lock, and starts at the default of `T`. `with(f)` holds the lock while `f` runs on the value. `f` gets a pointer to the value, so a number is written as `*v = 4`. `with` gives no result. A value that the program needs afterwards goes into a variable around the call, as `sum` below.
+
+`f` cannot fail, so a `try` inside it is refused. Handle the failure there with `catch`, or note it in a variable around the call.
+
+A number starts at 0 and a struct with the defaults of its fields. A struct with a field that has no default is refused where the lock is made.
 
 `thread.Channel<T>(capacity)` is a queue between threads. `send(v)` waits while the channel is full. The channel keeps `v`, so the address of a local is refused there. `recv()` waits while it is empty, and gives `none` once the channel is closed and empty. `close()` may be called twice. A capacity below 1 ends the program in both modes.
 
 Any number of threads may send into one channel or receive from it. Each value goes to one of them.
 
-The pointer that `f` gets ends with the call. The compiler refuses to keep it, so no line reaches the value without the lock. Copy out what you need.
+The pointer that `f` gets is good for that call alone. The compiler refuses to store it outside `f`, and so it does for a field or a part of the value.
 
 ```anti refused
 //! error: `v` is not marked `keep` and cannot be stored
@@ -835,6 +841,8 @@ fn peek(best: *thread.Locked<int>) -> int
 	return 0;
 }
 ```
+
+The compiler does not see what a call gives back. With a list behind the lock, `l.items()` gives a view of its elements and `l.refs()` gives pointers to them. Both can leave `f`, and nothing is refused. Never store such a value outside `f`. The next thread changes the list behind it, or moves its elements to another block. Copy out what you need, as `sum` does below.
 
 ```anti
 //! name: queue
@@ -928,9 +936,10 @@ Where it lives: `src/std/anti/thread.anti`, `src/rt/lock.c`, `src/rt/sync.c` and
 ### Pitfalls
 
 - A release build does not look for a `with` inside a `with` on the same lock. On Linux the thread waits for ever. macOS kills the program, with no message.
-- A `send` with nobody left to receive waits for ever once the channel is full. The program `bills` works because its three orders fit into the two channels. With hundreds of them `main` would fill `orders` while the worker waits for room in `bills`. Let a second job send, or receive between two sends.
+- A `send` with nobody left to receive waits for ever once the channel is full. The program `bills` works because its three orders fit into `orders`, so `main` reaches the loop that receives. With hundreds of them `main` would fill `orders` while the worker waits for room in `bills`. Let a second job send, or receive between two sends.
 - Forget the `close`, and a receiver waits for ever after the last value.
 - Keep slow work out of `with`, such as a file, a `sleep` or a `send`. Every other thread waits for it.
+- Never call `join` inside `with`. The job may want the same lock, which your thread holds until the job ends. Both then wait for ever, or macOS kills the program. It goes well in some runs, so a test may miss it. Join first, and take the lock after that.
 
 ## Finding mistakes between threads
 
@@ -1043,7 +1052,7 @@ worker fn walk(chunk: []int) -> int
 
 A way to work through a program that sometimes gives a wrong answer:
 
-1. Run it with `--anti.threads=1`, as `anti run -- --anti.threads=1`. The chunks of `parallel` then run one after the other in the calling thread. An answer of `parallel` that is still wrong has nothing to do with threads. A job still runs beside `main`, but no two jobs run at the same time.
+1. Run it with `--anti.threads=1`, as `anti run -- --anti.threads=1`. The chunks of `parallel` then run one after the other in the calling thread. An answer of `parallel` that is still wrong has nothing to do with threads. A job still runs beside `main`. A `join` of a job that waits in the queue runs it in the joining thread, so two jobs may still overlap.
 2. Look for module variables in the functions that your workers call.
 3. Look for a `load` followed by a `store` on one atomic, and for two values behind two locks that belong together.
 4. Run it in dev mode with real data, and read the standard error for the reports above.

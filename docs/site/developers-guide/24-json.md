@@ -161,7 +161,7 @@ boss 90
 
 - The fields stand in the order of their declaration, those of the base first. Private fields are written and read as the others are.
 - `$type` names the type of an object with its module path. The list holds pointers to `Enemy`, and the second object comes back as a `Boss`.
-- `read` asks for `$type` in the object at the top, of a class or of a struct, and in each object behind a pointer. A type with [a form of its own](#a-form-of-its-own) needs none. A text written by hand needs it there: `{"$type": "level.Level", "title": "cave"}`.
+- `read` asks for `$type` in the object at the top, of a class or of a struct, and in each object of a class behind a pointer. A type with [a form of its own](#a-form-of-its-own) needs none. A text written by hand needs it there: `{"$type": "level.Level", "title": "cave"}`.
 - The value may be of any type with a text and need be no class: `json.read<List<int>>("[4, 5]", &texts)` gives a list.
 
 ### A saved game in a file
@@ -196,12 +196,21 @@ class Game
 	pub own players: List<*Player>,
 }
 
-fn save(path: str, game: *Game) may fail
+fn write_game(path: str, game: *Game) may fail
 {
 	let f = try fs.open(path, fs.Mode.Write);
 	defer f.close();
 	json.write(&f, game);
 	try f.flush();
+}
+
+/// Write the game beside the old one, and put it in its place when it is whole.
+fn save(path: str, game: *Game) may fail
+{
+	let part = text.format(f"{path}.new");
+	defer delete(part);
+	try write_game(part, game);
+	try fs.rename(part, path);
 }
 
 fn load(path: str, texts: *mem.Arena) -> *Game may fail
@@ -226,6 +235,15 @@ fn main() -> int
 		io.println(f"level {back.level}: {p.name} has {p.gold} gold and {p.lives} lives");
 	}
 
+	game.level = 5;
+	mkdir("savegame-dir/game.json.new".ptr, 448);
+	save(PATH, &game) catch e {
+		let kept = load(PATH, &texts) catch fatal;
+		defer delete(kept);
+		io.println(f"not saved, and level {kept.level} is still there");
+	};
+	rmdir("savegame-dir/game.json.new".ptr);
+
 	let old = r#"{"$type": "savegame.Game", "level": 2, "players": [{"$type": "savegame.Player", "name": "bob"}]}"#;
 	fs.write_file(PATH, text.to_bytes(old)) catch fatal;
 	let older = load(PATH, &texts) catch fatal;
@@ -241,10 +259,13 @@ fn main() -> int
 
 ```text output
 level 4: ann has 120 gold and 3 lives
+not saved, and level 4 is still there
 level 2: bob has 0 gold and 3 lives
 ```
 
 The second text was written before `Player` had `gold` and `lives`. It still loads, and the two fields get their defaults. `mkdir` makes the directory of the example, as [chapter 14]({{% relref "14-files-time-system#files" %}}) describes. A write into a file may fail at any byte, and `flush` tells you.
+
+`fs.Mode.Write` empties a file that is there before the first byte goes in. So `save` writes a second file and gives it the name of the first once it is whole. A full disk or a crash then leaves the player the old game. The promise does not cover a loss of power. A `save` that fails may leave the second file behind, and the next `save` overwrites it. The program shows it with a directory in the place of the second file, which makes the write fail. On Windows `rename` refuses a target that exists, so remove the old file first there.
 
 ### What each field becomes
 
@@ -257,7 +278,8 @@ The second text was written before `Player` had `gold` and `lives`. It still loa
 | `[N]T`, `[]T` | an array. One with fewer than `N` elements leaves the rest of a `[N]T` at the default |
 | a tuple | an array of its parts |
 | a struct | an object by the names of its fields, without `$type` |
-| `own *T`, an `own` pointer to an interface | an object with `$type`, which the reader asks for |
+| `own *T` of a class, an `own` pointer to an interface | an object with `$type`, which the reader asks for |
+| `own *T` of a struct | an object without `$type` |
 | a class field | an object with `$type`, which a text may leave out |
 | `?T`, `own ?*T` | `null` or the value |
 | `?*T` without `own`, `?fn` | `null`, and `none` after a read |
@@ -283,11 +305,11 @@ A text carries no version number. A class that has changed since reads an old te
 
 So a new field with a default, and a field that is gone, leave the old texts readable. A renamed field is one that is gone and one that is new.
 
-`$type` holds the name of the class with its module. A class that you rename, or move to another module, no longer matches. The read then fails with "the text names no type that fits here". Keep the old name for a class that stands in saved files.
+`$type` holds the name of the class with its module. A class that you rename, or move to another module, no longer matches. The read then fails with "the text names no type that fits here". For a struct or a class field it says "the text names another type". Keep the old name for a class that stands in saved files.
 
 ### JSON of another program
 
-A text that no Anti program wrote has no `$type`. The reader asks for it at the top and behind a pointer, and nowhere else. So describe such a text with structs in place of classes and pointers, and read a list at the top.
+A text that no Anti program wrote has no `$type`. The reader asks for it in the object at the top and for a class behind a pointer, and nowhere else. So describe such a text with structs in place of classes, and read a list at the top.
 
 ```anti
 //! name: weather
@@ -395,8 +417,9 @@ fn main() -> int
 
 The first text lacks `open` and has a `city` that no field takes, and both are fine. A read also fails for these:
 
-- a member, a key of a map or an element of a set that stands twice
+- a member that a field takes, a key of a map or an element of a set that stands twice
 - a number such as `1.5` or `1e2` for an integer
+- anything but white space after the value
 - more elements than an array holds, another number of parts than a tuple has, and more than 200 levels
 - a name that no value of the enum has
 - a `$type` that is missing where the reader asks for one, or that names no class that fits the place
@@ -442,7 +465,7 @@ fn save(l: *Level)
 }
 ```
 
-The reader makes new objects, and nothing would delete them without `own`.
+The reader makes new objects, and nothing would delete them without `own`. For the same reason a list of pointers cannot stand at the top, since no field says `own` there. Put it into a class with an `own` field, or use a list of structs.
 
 ```anti refused
 //! error: `Circle` has a `construct` with parameters, which the reader cannot call
@@ -462,7 +485,11 @@ fn load(s: str, texts: *mem.Arena) -> *Circle may fail
 }
 ```
 
-These have no text either: a function that is no `?fn`, a `construct` that may fail, a `thread.Channel`, a `text.Builder`, a `mem.Arena`, a `Regex` and a `Match`. So has a `*Object`, since every class of the library stands below it. A base class of the program takes its place. A class below the type of a field may be the one that has no text. The pass over the whole program finds that one, and the build stops with a message that names both classes.
+These have no text either: a function that is no `?fn`, a `construct` that may fail, a `thread.Channel`, a `text.Builder`, a `mem.Arena`, a `Regex` and a `Match`. A union with anything but integers and floats in it has none, since its bytes do not say what they hold.
+
+An `own` pointer to an `Object` is refused as well, since any class of the library may stand there. Name a base class of your program in its place.
+
+A class below the type of a field may be the one that has no text. The pass over the whole program finds that one, and the build stops with a message that names both classes.
 
 ### How it works
 
@@ -485,7 +512,7 @@ Where it lives: `src/std/anti/json.anti` holds the two functions, `Writer` and `
 | Cost | Count |
 |---|---|
 | A program without `anti.json` | nothing |
-| Read-only bytes per type that JSON reaches | 168, 48 per field, and the names |
+| Read-only bytes per type that JSON reaches | 168 for each struct, class and enum, 48 per field or value, and the names. A slice, a pointer, a `?T` and a plain type such as `int` take a record of 168 bytes too |
 | Bytes per object | 0 |
 | `json.write` | one walk of the value. No allocation but what the sink makes |
 | `json.read` | one walk of the text, with a second look at each text, each slice and each `$type`, and a search of the names of the fields for each member |
@@ -534,7 +561,7 @@ struct Day implements json.Custom
 
 	pub fn write_json(self, w: *json.Writer)
 	{
-		let s = text.format(f"{self.year}-{self.month:02}-{self.day:02}");
+		let s = text.format(f"{self.year:04}-{self.month:02}-{self.day:02}");
 		defer delete(s);
 		w.text(s);
 	}
@@ -542,10 +569,13 @@ struct Day implements json.Custom
 	pub fn read_json(self, r: *json.Reader) may fail
 	{
 		let s = try r.text();
-		let m = re"^(\d{4})-(\d\d)-(\d\d)$".find(s) else { fail f"`{s}` is no day"; };
+		let m = re"^(\d{4})-(\d\d)-(\d\d)\z".find(s) else { fail f"`{s}` is no day"; };
 		self.year = try text.parse_int(m.group(1) ?? "");
 		self.month = try text.parse_int(m.group(2) ?? "");
 		self.day = try text.parse_int(m.group(3) ?? "");
+		if self.month < 1 || self.month > 12 || self.day < 1 || self.day > 31 {
+			fail f"`{s}` is no day";
+		}
 	}
 }
 
@@ -565,6 +595,14 @@ fn main() -> int
 	let back = json.read<Bill>(saved.text(), &texts) catch fatal;
 	defer delete(back);
 	io.println(f"bill {back.number} went out on day {back.sent.day}");
+
+	let wrong = r#"{"$type": "days.Bill", "number": 13, "sent": "2026-99-99"}"#;
+	let none_such = json.read<Bill>(wrong, &texts) catch e {
+		io.println(e.message);
+		if let cause = e.cause { io.println(cause.message); }
+		return 0;
+	};
+	delete(none_such);
 	return 0;
 }
 ```
@@ -572,11 +610,15 @@ fn main() -> int
 ```text output
 {"$type": "days.Bill", "number": 12, "sent": "2026-12-23"}
 bill 12 went out on day 23
+sent: `read_json` failed
+`2026-99-99` is no day
 ```
 
 `Bill` has no code for JSON. The writer finds the form of `Day` at the field `sent`.
 
-`read_json` runs on a `Day` that holds its defaults already. It takes exactly the one value that `write_json` wrote. A text that is no day fails the whole read, with the reason.
+`read_json` runs on a `Day` that holds its defaults already. It takes exactly the one value that `write_json` wrote. A text of another form fails the whole read, and so does month 99. The `\z` of the pattern is the end of the text, where a `$` would take a newline as well. The message names the place, and the `cause` holds the reason that `read_json` gave.
+
+The check does not know how long each month is, so it takes the 31st of February. A program that needs that looks the length up, as [the calendar of chapter 14]({{% relref "14-files-time-system#a-date-from-the-clock" %}}) does.
 
 Use it for three things: a shorter text, the JSON of another program, and a check on what comes in. Leave it out in every other case, since the fields work by themselves.
 
@@ -699,7 +741,7 @@ struct Celsius implements json.Custom
 ```
 
 - A text that `Reader.text` and `Reader.name` give stands in the `mem.Arena` of the read. A field with `own` takes a copy, `text.copy(s)`.
-- Every field of such a type has a default. `read_json` runs on an object that holds them, and it may fail or leave a field alone.
+- Every field of such a type has a default, or a `construct` without parameters sets it. `read_json` runs on an object that holds these values, and it may fail or leave a field alone.
 - The form stands in the place of the object, without `$type`. The type may therefore be a field, an element or behind a pointer to itself. One that stands behind an interface, or behind a base without such a form, is refused. The text would not say which class it was.
 - Behind a base that has the form, the class is lost. An `own ?*B` that holds a `D` below `B` is written in the form of `B` and comes back as a `B`.
 
@@ -729,7 +771,7 @@ fn load(s: str, texts: *mem.Arena) -> *Circle may fail
 
 The shape of the type names the table of `json.Custom` of that type. The writer and the reader call the function in it where they would walk the fields. `Writer` and `Reader` are the state of the runtime, and each function of theirs is one call into it. `Writer` puts the commas and the quotes.
 
-A failure of `read_json` becomes the `cause` of the `json.ReadError`, which adds the place.
+A `fail` of your own in `read_json` becomes the `cause` of the `json.ReadError`, which adds the place. A call of the `Reader` that fails puts its reason into the message itself, and there is no cause.
 
 ### What it costs
 

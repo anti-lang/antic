@@ -79,7 +79,7 @@ The runtime takes every argument that starts with `--anti.` and hands the rest t
 
 ### The number of threads
 
-`thread.parallel` and `thread.start` of [chapter 13]({{% relref "13-threads" %}}) run their work on a pool of threads. The pool holds one for each processor of the machine. Give a smaller number for these reasons:
+`thread.parallel` and `thread.start` of [chapter 13]({{% relref "13-threads" %}}) run their work on a pool of threads. Together with the thread that calls `parallel` there is one for each processor of the machine. Give a smaller number for these reasons:
 
 - The machine has other work, and your program should leave some of it free.
 - You measure how the time falls with one, two and four threads.
@@ -125,11 +125,13 @@ fn main() -> int
 
 `./adding --anti.threads=1` prints the same line and starts no thread.
 
-A number above the count of processors starts that many threads. They then take turns. That helps only when the threads wait most of the time.
+A number above the count of processors gives you that many threads, the one that calls `parallel` among them. They then take turns. That helps only when the threads wait most of the time.
 
 ### A stack trace for each error
 
 An error of Anti knows the file and the line of its `fail`. A stack trace adds the calls that led there. A dev build keeps one for each error, and a release build does not. When a user reports a failure that you cannot explain, ask for a run with `--anti.backtrace`.
+
+With the option a release build also writes the calls after a failure that ends the program, such as the stale handle of a second `join`. Without it, the message stands alone.
 
 ```anti
 //! name: basket
@@ -184,7 +186,7 @@ module 1 - 0x00000001864a5000 /usr/lib/dyld
 0x00000001864c54e4 1+0x204e4
 ```
 
-Each of the last three lines is one call, as an address. `anti symbols resolve` turns the addresses into names and lines on your own machine, as [chapter 18]({{% relref "18-the-tool" %}}) describes. There are fewer lines than calls in the source, since a release build puts small functions into their callers.
+Each of the last three lines is one call, as an address. `anti symbols resolve` turns the addresses into names and lines on your own machine, as [chapter 18]({{% relref "18-the-tool#anti-symbols" %}}) describes. It needs the file `<program>-symbols.zip` that `anti build --release` wrote with the program. Keep that file for every version you give away. There are fewer lines than calls in the source, since a release build puts small functions into their callers.
 
 ### The seed of the hashes
 

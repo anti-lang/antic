@@ -23,7 +23,7 @@ Each section opens with "In short": what the feature is for, a small program and
 | read the options of a command line | [The command line](#the-command-line) |
 | see all of it in one program | [A whole tool](#a-whole-tool) |
 
-Three rules hold in the whole chapter. A call that the system may refuse is marked `may fail`, and you handle it with `try` or `catch`, as [chapter 6]({{% relref "06-errors" %}}) describes. A thing that may be absent, such as an environment variable, is a `?str`. Memory that a function makes for you is on the heap, and the text says so: you give it back with `delete`.
+Three rules hold in the whole chapter. A call that the system may refuse is marked `may fail`, and you handle it with `try` or `catch`, as [chapter 6]({{% relref "06-errors" %}}) describes. The exceptions are `write` and `close` of an open file. `flush` reports a write that failed, so call it before `close`. A thing that may be absent, such as an environment variable, is a `?str`. Memory that a function makes for you is on the heap, and the text says so: you give it back with `delete`.
 
 [Chapter 1]({{% relref "01-getting-started" %}}) reads the standard input and the arguments with `anti.io`. [The standard library]({{% relref "/standard-library" %}}) lists every function in tables.
 
@@ -82,7 +82,7 @@ notes-dir/shopping.txt: No such file or directory
 
 Use `read_file` and `write_file` for a file that fits in memory, which is nearly every file. Open the file and work in parts for one that may be larger, or one that grows while you write.
 
-Cost: `read_file` gives one block of the heap, up to twice the size of the file. `write_file` keeps nothing.
+Cost: `read_file` gives one block of the heap. It has 4096 bytes for a small file, and up to twice the size of a larger one. `write_file` keeps nothing.
 
 ### What you know
 
@@ -96,7 +96,7 @@ Java reads a whole file with `Files.readString` and closes a stream with try-wit
 | `fs.write_file(path, data)` | writes the whole file. It makes the file, or empties the one that is there |
 | `fs.open(path, mode)` | opens a file to read or write it in parts, and gives an `fs.File` |
 | `fs.list(dir)` | gives the names in a directory. The slice and each name are on the heap |
-| `fs.remove(path)` | removes a file |
+| `fs.remove(path)` | removes a file. Use it for files alone: an empty directory goes too on macOS and Linux, and Windows refuses it |
 | `fs.rename(from, to)` | moves a file, or gives it another name |
 
 All of them may fail with an `os.SystemError`. Its `message` names the path and gives the text of the system. Its `code` is the number of the system. Three numbers are the same on every target and worth a test:
@@ -249,7 +249,7 @@ fn main() -> int
 ```
 
 - `read` fills up to the length of the slice and gives the count. It gives 0 at the end of the file.
-- A write gives no error. The file records the first one, and `flush` reports it. So a program that writes calls `try f.flush();` before `close`.
+- A write gives no error. The file records the first one, and `flush` reports it. So a program that writes calls `try f.flush();` before `close`. Each later `flush` reports the same failure again, since those bytes are lost.
 - `close` cannot fail, and `defer f.close();` closes the file at every exit of the function.
 - An `fs.File` is a `lang.Sink`, a place that takes bytes. `put` takes an `f"..."` as a `lang.Format`, which writes its parts into any sink. So the text never stands in memory as a whole.
 
@@ -330,7 +330,7 @@ log-dir/server.log:
 13:00 backup finished
 ```
 
-`note` closes the file before it renames it. That is why the `close` stands in the code and not in a `defer`. A `rename` over a file that exists replaces it on macOS and Linux, and Windows refuses the call. Remove the old one first in a program for Windows.
+`note` closes the file before it renames it. That is why the `close` stands in the code and not in a `defer`. There is no `flush`, since `size` hands the waiting bytes to the system first and reports a write that failed. Without the `size`, call `flush` before `close`. A `rename` over a file that exists replaces it on macOS and Linux, and Windows refuses the call. Remove the old one first in a program for Windows.
 
 ### The names in a directory
 
@@ -461,7 +461,7 @@ The matches and their groups are views of `data`, so it is deleted after the las
 
 ### What the module leaves out
 
-- No function makes or removes a directory. `mkdir` and `rmdir` of the C library do, as the programs above show.
+- No function makes a directory, and none is meant to remove one. `mkdir` and `rmdir` of the C library do both, as the programs above show.
 - No function asks whether a file exists. Open it and look at `e.code`, as [the settings](#settings-of-a-user) below do. A file that exists when you ask may be gone when you open it.
 - A `File` has no function to jump to another place. It is read from the start to the end.
 
@@ -483,9 +483,9 @@ Where it lives: `src/std/anti/fs.anti`, `src/rt/fs.c`, `src/rt/handle.c` and `sr
 | `read`, `write` | none | one per buffer that fills or empties |
 | `flush` | none | one when bytes wait |
 | `size` | none | a look at the kind of the file, and a move to its end and back |
-| `read_file` | those of `open`, and one block of 4096 bytes that doubles until the file fits. The old block is freed at each step. The last one is up to twice the size of the file | those of `open` and one per buffer |
+| `read_file` | those of `open`, and one block of 4096 bytes that doubles until the file fits. The old block is freed at each step. The last one stays at 4096 bytes for a small file, and is up to twice the size of a larger one | those of `open` and one per buffer |
 | `write_file` | those of `open` | those of `open` and the writes |
-| `list` | one block for the slice and one per name | one walk of the directory |
+| `list` | one block for the slice and one per name, which you delete. The call takes a few more and frees them itself | one walk of the directory |
 | `remove`, `rename` | a copy of each path, freed at once | one |
 | Bytes of a `File` | 16 | |
 | Locks | each call on a `File` takes the lock of the table of handles once, for one compare | |
@@ -584,6 +584,8 @@ Java has `System.nanoTime` and `Instant`, C has `clock_gettime`, and C++ the clo
 
 A nanosecond is a billionth of a second. Use `now` to measure and `wall` for a date.
 
+A span holds at most 292 years. A larger number of milliseconds stops a dev build and wraps to a wrong span in a release build. `Duration.seconds` gives the longest span instead.
+
 | Function of `Random` | Gives |
 |---|---|
 | `r.between(low, high)` | an `int`, both bounds included. A `high` below `low` gives `low` |
@@ -595,7 +597,7 @@ A nanosecond is a billionth of a second. Use `now` to measure and `wall` for a d
 
 ### Trying again until a limit
 
-A printer that is busy may be free a moment later. The program tries, waits a little longer each time, and gives up after ten seconds.
+A printer that is busy may be free a moment later. The program tries, waits twice as long each time, and gives up after ten seconds.
 
 ```anti
 //! name: printer
@@ -623,10 +625,15 @@ fn start_within(p: *Printer, limit: time.Duration) -> int may fail
 	while true do {
 		p.start() catch e {
 			let spent = time.Duration.between(began, time.now());
-			if spent.count >= limit.count {
+			let left = limit.count - spent.count;
+			if left <= 0 {
 				fail f"gave up: {e.message}";
 			}
-			time.sleep(time.Duration.milliseconds(pause));
+			let wait = time.Duration.milliseconds(pause);
+			if wait.count > left {
+				wait = time.Duration.nanoseconds(left);
+			}
+			time.sleep(wait);
 			pause *= 2;
 			tries += 1;
 			continue;
@@ -647,6 +654,8 @@ fn main() -> int
 ```text output
 started at try 3
 ```
+
+The pause doubles from one try to the next. The last one is cut to what is left, so the program gives up at ten seconds and not some seconds later.
 
 The test compares `now` with the moment the work began. A count of the pauses would be wrong, since `sleep` may take longer than you ask and `start` takes time as well.
 
@@ -812,7 +821,7 @@ The second test asks for less than 0.30, and the first 0.05 of that is gold alre
 
 `now` and `wall` call `clock_gettime` of the system, and `QueryPerformanceCounter` and its sibling on Windows. The runtime reads the first clock once at the start of the program, and `now` gives the difference. A `Duration` is one `i64` that counts nanoseconds. It holds spans of 292 years.
 
-`Random` holds four words that the seed fills, and each number is a few shifts, additions and rotations on them. It is the generator xoshiro256\*\*. `below` and `between` draw again when a number falls in the last, incomplete part of the range. So no result is more likely than another.
+`Random` holds four words that the seed fills, and each number takes two multiplications, a shift, two rotations and five exclusive ors on them. It is the generator xoshiro256\*\*. `below` and `between` draw again when a number falls in the last, incomplete part of the range. So no result is more likely than another.
 
 Where it lives: `src/std/anti/time.anti`, `src/std/anti/random.anti`, `src/rt/init.c` and `src/rt/platform_posix.c`.
 
@@ -889,6 +898,7 @@ Cost: `os.env` takes one block and frees it before it returns. Each directory is
 | `os.user_config_dir(app)` | the directory for settings |
 | `os.user_data_dir(app)` | the directory for files that the program needs again |
 | `os.user_cache_dir(app)` | the directory for files that the program can make again |
+| `os.SystemError.from_errno(subject)` | a new error for the last call of the C library that failed. Its `code` is the number of the system, and its message is `subject` with the text of the system |
 
 The three user directories may fail, when the environment names no home. `app` is the name of your program. For an `app` of `greet` they are these:
 
@@ -938,7 +948,7 @@ fn settings_dir(app: str) -> str may fail
 }
 ```
 
-`mkdir` gives 0 when it made the directory. The number 17 says that it is there already, which is fine. A `~/.config` that does not exist makes the call fail with the number 2. Then make the parent first, in the same way.
+`mkdir` gives 0 when it made the directory. The number 17 says that something of that name is there already, which is nearly always the directory. If it is a file, the first write below it reports that. `os.SystemError.from_errno(path)` gives the error of the C call that failed last, so it stands right after that call. A `~/.config` that does not exist makes the call fail with the number 2. Then make the parent first, in the same way.
 
 ### Settings of a user
 
@@ -975,19 +985,26 @@ fn load(dir: str) -> Settings may fail
 		fail e;
 	};
 	defer delete(data);
-	let all = try text.from_bytes(data);
+	let all = text.from_bytes(data) catch e {
+		fail f"{path}: {e.message}";
+	};
 	let lines = text.split(all, "\n");
 	defer delete(lines);
 	for i, line in lines {
-		if text.trim(line).len == 0 || text.starts_with(line, "#") {
+		if text.trim(line).len == 0 || text.starts_with(text.trim(line), "#") {
 			continue;
 		}
 		let at = text.find(line, "=") else { fail f"{path}, line {i + 1}: no `=`"; };
 		let name = text.trim(line[0..at]);
 		let value = text.trim(line[at + 1..line.len]);
 		if name == "volume" {
-			s.volume = try text.parse_int(value);
+			s.volume = text.parse_int(value) catch e {
+				fail f"{path}, line {i + 1}: `volume` takes a number, found `{value}`";
+			};
 		} else if name == "full_screen" {
+			if value != "yes" && value != "no" {
+				fail f"{path}, line {i + 1}: `full_screen` takes `yes` or `no`, found `{value}`";
+			}
 			s.full_screen = value == "yes";
 		} else {
 			fail f"{path}, line {i + 1}: unknown setting `{name}`";
@@ -1022,8 +1039,16 @@ fn main() -> int
 	save("settings-dir", s) catch fatal;
 	let again = load("settings-dir") catch fatal;
 	io.println(f"next start: volume {again.volume}, full screen {again.full_screen}");
-	fs.write_file("settings-dir/settings.txt", b"volume = 20\ncolour = red\n") catch fatal;
-	load("settings-dir") catch e { io.println(e.message); };
+	for bad in [
+		b"volume = 20\ncolour = red\n",
+		b"volume = loud\n",
+		b"# mine\nfull_screen = Yes\n",
+		b"volume 20\n",
+		b"\xff\xfe\n",
+	] {
+		fs.write_file("settings-dir/settings.txt", bad) catch fatal;
+		load("settings-dir") catch e { io.println(e.message); };
+	}
 	fs.remove("settings-dir/settings.txt") catch fatal;
 	rmdir("settings-dir".ptr);
 	return 0;
@@ -1034,11 +1059,16 @@ fn main() -> int
 first start: volume 80
 next start: volume 35, full screen true
 settings-dir/settings.txt, line 2: unknown setting `colour`
+settings-dir/settings.txt, line 1: `volume` takes a number, found `loud`
+settings-dir/settings.txt, line 2: `full_screen` takes `yes` or `no`, found `Yes`
+settings-dir/settings.txt, line 1: no `=`
+settings-dir/settings.txt: the bytes are no valid UTF-8
 ```
 
 - `load` looks at the number of the failure. It gives the defaults for a file that is not there, and hands on every other failure.
-- A failure names the file and the line, so the person knows where to look.
-- `save` writes a second file and then renames it over the first. A program that crashes leaves the old settings or the new ones, and never half of a file. On Windows `rename` refuses a target that exists, so remove it first there.
+- The message for a mistake names the file and the line, so the person knows where to look. The loop in `main` shows one of each kind. Bytes that are no UTF-8 have no lines yet, so that failure names the file alone.
+- `full_screen` takes `yes` and `no` and refuses the rest. A program that took every other word as `no` would hide the mistake in `Yes`.
+- `save` writes a second file and then renames it over the first. A program that crashes leaves the old settings or the new ones, and never half of a file. The promise does not cover a loss of power. A `save` that fails may leave the second file behind, and the next `save` overwrites it. On Windows `rename` refuses a target that exists, so remove it first there.
 
 Use this form for a handful of settings that people edit. [Chapter 24]({{% relref "24-json" %}}) saves an object with everything it owns, for data that only the program reads.
 
@@ -1072,6 +1102,7 @@ Where it lives: `src/std/anti/os.anti` and `src/rt/process.c`.
 //! name: jobs
 import anti.args;
 import anti.io;
+import anti.text;
 
 fn main(argv: []str) -> int
 {
@@ -1086,7 +1117,10 @@ fn main(argv: []str) -> int
 		p.help(io.out());
 		return 0;
 	}
-	let jobs = p.int_of("jobs", 1);
+	let jobs = text.parse_int(p.text_of("jobs") ?? "") catch e {
+		io.eprintln("--jobs takes a number");
+		return 2;
+	};
 	let verbose = p.given("verbose");
 	io.println(f"{jobs} jobs, {p.len()} files, verbose {verbose}");
 	for i in 0..p.len() {
@@ -1100,7 +1134,7 @@ fn main(argv: []str) -> int
 4 jobs, 0 files, verbose false
 ```
 
-Started without an argument the program uses the fallback of `jobs`, which is 4. With options and two files it prints this:
+Started without an argument the program uses the fallback of `jobs`, which is 4. The parser gives every value as a text, and `text.parse_int` makes the number of it. With options and two files it prints this:
 
 ```sh
 ./jobs --jobs=8 -v a.txt b.txt
@@ -1111,6 +1145,18 @@ Started without an argument the program uses the fallback of `jobs`, which is 4.
 a.txt
 b.txt
 ```
+
+A value that is no number is a mistake of the person who typed it. The program says so and ends with status 2:
+
+```sh
+./jobs --jobs=many
+```
+
+```text
+--jobs takes a number
+```
+
+The program still takes 0 and -3. [A later part](#a-value-that-must-be-a-number) checks the range as well.
 
 `flag` declares an option that is there or not. `value` declares one that takes a value. Each has a long name, one letter and a line of help. The letter is a byte: `b"v"` is the bytes of a text of one letter, and `b"v"[0]` is the first of them.
 
@@ -1205,7 +1251,7 @@ count the words of files
       --out <value>  write the result to a file
 ```
 
-- A value stands after `=` or as the next argument, for the long name and for the letter.
+- A value stands after `=` or as the next argument, for the long name and for the letter. The next argument is taken as it stands, also when it starts with `-`. So `--top --lower` gives `top` the value `--lower`.
 - `--` ends the options. Every argument after it is a file, also one that starts with `-`.
 - `-` alone is an argument, and so is a negative number such as `-5`, unless you declared a digit as a letter.
 - Letters do not combine. Write `-l -t 3` and not `-lt 3`.
@@ -1298,7 +1344,9 @@ fn count_words(path: str, lower: bool, counts: *Map<str, int>, texts: *List<str>
 {
 	let data = try fs.read_file(path);
 	defer delete(data);
-	let all = try text.from_bytes(data);
+	let all = text.from_bytes(data) catch e {
+		fail f"{path}: {e.message}";
+	};
 	let kept = "";
 	if lower {
 		kept = text.lower(all);
@@ -1327,6 +1375,19 @@ fn show(counts: *Map<str, int>, top: int)
 	}
 }
 
+/// The value of `--top`, which is a number of 1 or more.
+fn top_of(p: *args.Parser) -> int may fail
+{
+	let given = p.text_of("top") ?? "";
+	let top = text.parse_int(given) catch e {
+		fail f"--top takes a number, found `{given}`";
+	};
+	if top < 1 {
+		fail f"--top takes 1 or more, found {top}";
+	}
+	return top;
+}
+
 fn main(argv: []str) -> int
 {
 	let p = args.Parser("tally", "count the words of files");
@@ -1340,6 +1401,10 @@ fn main(argv: []str) -> int
 		p.help(io.out());
 		return 0;
 	}
+	let top = top_of(&p) catch e {
+		io.eprintln(f"tally: {e.message}");
+		return 2;
+	};
 
 	let counts = Map<str, int> { };
 	let texts = List<str> { };
@@ -1352,7 +1417,7 @@ fn main(argv: []str) -> int
 			status = 1;
 		};
 	}
-	show(&counts, p.int_of("top", 10));
+	show(&counts, top);
 	return status;
 }
 ```
@@ -1390,8 +1455,8 @@ tally: nofile.txt: No such file or directory
 Four things make it a good tool.
 
 - A file that is missing does not stop the others. The message goes to the standard error, so `./tally story.txt > result.txt` keeps it out of the result.
-- The status is 0 when all went well, 1 when a file failed and 2 for a mistake in the command line.
+- The status is 0 when all went well, 1 when a file failed and 2 for a mistake in the command line. `--top=many` is such a mistake, and `top_of` reports it before the first file is read.
 - The words in `counts` are views of the texts in `texts`. So the texts live as long as the map, and `collection.delete_all` frees them at the end.
 - The work stands in functions that know nothing of the command line. A test calls `count_words` directly, as [chapter 19]({{% relref "19-tests" %}}) describes.
 
-Cost: one text on the heap per file, the blocks of the map and of two lists, and those of the parser. The pattern adds the library that searches to the program, about 390 KB, as [chapter 3]({{% relref "03-values#pattern-literals" %}}) says.
+Cost: one text on the heap per file, the blocks of the map and of two lists, and those of the parser. The pattern adds the library that searches to the program, 340 to 390 KB by the target, as [chapter 3]({{% relref "03-values#pattern-literals" %}}) says.
