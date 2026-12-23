@@ -1,0 +1,21 @@
+//! A generic class and a generic struct of a library file call generic
+//! functions that take or give the type itself, with its own type parameter.
+//! The reader of the library file takes such a call as sound. [G-1]
+import anti.io;
+import matrix.generics_generic_called_in_the_type_it_takes_lib as lib;
+
+fn main() -> int
+{
+	let b = alloc lib.Box<int> { v: 7 };
+	defer delete(b);
+	let c = b.again();
+	defer delete(c);
+	c.v += 1;
+	io.println(f"class {b.me().get()} {b.through()} {c.me().v}");
+	let end = alloc lib.Cell<str> { v: "end", next: none };
+	defer delete(end);
+	let start = alloc lib.Cell<str> { v: "start", next: end };
+	defer delete(start);
+	io.println(f"struct {lib.last_of(start)} {lib.last_of(end)}");
+	return 0;
+}

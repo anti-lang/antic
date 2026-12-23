@@ -463,6 +463,7 @@ static bool argument_types(const struct expr *e, const struct type *fn,
 static bool argued(const struct expr *e, const struct type *was,
                    const struct type *now, struct ptr_map *seen)
 {
+    struct type *const *given;
     const void *before;
     size_t i;
 
@@ -514,11 +515,14 @@ static bool argued(const struct expr *e, const struct type *was,
         if (was->generic == NULL) {
             return true;
         }
-        if (was->generic != now->generic) {
+        /* In the functions of a generic type the type with its own
+           parameters is the generic, so a call there gives it. */
+        given = now == was->generic ? now->type_params : now->args;
+        if (now != was->generic && was->generic != now->generic) {
             return false;
         }
         for (i = 0; i < was->generic->type_param_count; i++) {
-            if (!argued(e, was->args[i], now->args[i], seen)) {
+            if (!argued(e, was->args[i], given[i], seen)) {
                 return false;
             }
         }

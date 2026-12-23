@@ -1,0 +1,66 @@
+//! Generic functions called inside the generic type they take or give, with the
+//! type parameter of that type.
+
+/// Holds a value and gives itself through functions of the module.
+pub class Box<E>
+{
+	pub v: E,
+
+	pub fn get(self) -> E
+	{
+		return self.v;
+	}
+
+	/// This box, through a function that takes a box and gives it.
+	pub fn me(self) -> *Box<E>
+	{
+		return same<E>(self);
+	}
+
+	/// The value, through a call on what the function gives.
+	pub fn through(self) -> E
+	{
+		return same(self).get();
+	}
+
+	/// A new box with the same value, from a function that takes the value.
+	pub fn again(self) -> *Box<E>
+	{
+		return boxed<E>(self.v);
+	}
+}
+
+/// Holds a value and a second one that may lie elsewhere.
+pub struct Cell<E>
+{
+	v: E,
+	next: ?*Cell<E>,
+
+	fn last(self) -> E
+	{
+		let next = self.next else {
+			return first<E>(self);
+		};
+		return first(next);
+	}
+}
+
+pub fn same<E>(b: *Box<E>) -> *Box<E>
+{
+	return b;
+}
+
+pub fn boxed<E>(keep v: E) -> *Box<E>
+{
+	return alloc Box<E> { v: v };
+}
+
+pub fn first<E>(c: *Cell<E>) -> E
+{
+	return c.v;
+}
+
+pub fn last_of<E>(c: *Cell<E>) -> E
+{
+	return c.last();
+}
