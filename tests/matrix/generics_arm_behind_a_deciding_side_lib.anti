@@ -1,0 +1,19 @@
+//! Generics whose `switch` has an arm value with `&&` or `||`. The constant on
+//! the left of each decides, so the value is a constant whatever stands right.
+
+const ON: bool = true;
+const WIDE: int = 9;
+
+/// Which arm takes `n`. No arm reads `limit`.
+pub fn arm<T>(x: T, n: int, limit: int) -> int
+{
+	switch n {
+		(true || limit > 3) as int => return 10,
+		(false && limit > 3) as int => return 20,
+		2 + (ON || limit > 3) as int => return 30,
+		4 + (!ON && limit > 3) as int => return 40,
+		5 + ((WIDE > 4) || limit > 3) as int => return 50,
+		7 + ((ON && true || limit > 3) || limit > 5) as int => return 60,
+		else => return 0,
+	}
+}

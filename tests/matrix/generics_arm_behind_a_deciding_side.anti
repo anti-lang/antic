@@ -1,0 +1,16 @@
+//! A generic of another module, whose arms have a value that the left side of
+//! `&&` or `||` decides.
+
+// [G-10] [P-7]
+
+import anti.io;
+import matrix.generics_arm_behind_a_deciding_side_lib as arms;
+
+fn main() -> int
+{
+	for n in 0..10 {
+		let got = arms.arm(true, n, n);
+		io.println(f"{n}: {got}");
+	}
+	return 0;
+}

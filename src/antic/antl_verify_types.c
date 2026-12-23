@@ -957,7 +957,37 @@ static bool is_array_length(const struct expr *e)
            types_same_name(&e->as.field.name, &len_name);
 }
 
+/* Whether the constant e of type `bool` may be value. A constant of a form
+   that the reader does not evaluate, such as a comparison, may be both. */
+static bool may_be(const struct expr *e, bool value)
+{
+    const struct const_value *named =
+        e->symbol != NULL && e->symbol->kind == SYMBOL_CONST ? e->symbol->value
+                                                             : NULL;
+
+    if (e->kind == EXPR_BOOL) {
+        return e->as.boolean == value;
+    }
+    if (e->kind == EXPR_NAME && named != NULL && named->kind == CONST_BOOL) {
+        return named->as.boolean == value;
+    }
+    if (e->kind == EXPR_UNARY && e->as.unary.op == TOKEN_BANG) {
+        return may_be(e->as.unary.operand, !value);
+    }
+    if (e->kind == EXPR_BINARY && (e->as.binary.op == TOKEN_AND_AND ||
+                                   e->as.binary.op == TOKEN_OR_OR)) {
+        /* One side alone gives `true` for `||` and `false` for `&&`. */
+        bool one = value == (e->as.binary.op == TOKEN_OR_OR);
+        bool left = may_be(e->as.binary.left, value);
+        return one ? left || may_be(e->as.binary.right, value)
+                   : left && may_be(e->as.binary.right, value);
+    }
+    return true;
+}
+
 /* Whether e has the form of a constant, as sema_eval_const takes it. The
+   left side of `&&` and of `||` may decide the value, and the right side is
+   then any expression, which const_binary of the checker does not read. The
    base of an enum value names the enum. */
 static bool is_constant(const struct expr *e)
 {
@@ -986,7 +1016,11 @@ static bool is_constant(const struct expr *e)
                is_constant(e->as.unary.operand);
     case EXPR_BINARY:
         return is_constant(e->as.binary.left) &&
-               is_constant(e->as.binary.right);
+               (is_constant(e->as.binary.right) ||
+                (e->as.binary.op == TOKEN_AND_AND &&
+                 may_be(e->as.binary.left, false)) ||
+                (e->as.binary.op == TOKEN_OR_OR &&
+                 may_be(e->as.binary.left, true)));
     case EXPR_INDEX:
         return is_constant(e->as.index.base) &&
                is_constant(e->as.index.index);

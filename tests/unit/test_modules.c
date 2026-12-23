@@ -4996,6 +4996,7 @@ static const char kinds_source[] =
     "    }\n"
     "    switch n {\n"
     "        1, 2 => total += 1,\n"
+    "        (false && n > 3) as int => total += 3,\n"
     "        else => total += 2,\n"
     "    }\n"
     "    defer total += 1;\n"
@@ -5233,6 +5234,15 @@ static void arm_value_that_is_a_variable(struct damaged *s)
 
     over->as.switch_stmt.arms[0].values[0] =
         fresh(s, over->as.switch_stmt.value);
+}
+
+/* `(true && n > 3) as int`, whose left side does not decide. */
+static void arm_value_that_its_left_side_leaves_open(struct damaged *s)
+{
+    struct stmt *over = stmt_of(s, "kinds", STMT_SWITCH, 0);
+    struct expr *cast = over->as.switch_stmt.arms[1].values[0];
+
+    cast->as.cast.operand->as.binary.left->as.boolean = true;
 }
 
 /* A `defer` that leaves the function, as its `return` or its `yield`. */
@@ -7695,6 +7705,7 @@ static const struct rule_case rule_cases[] = {
     BREAKS("switch_types", kinds_source, switch_on_a_bool),
     BREAKS("switch_types", kinds_source, switch_on_a_float),
     BREAKS("is_constant", kinds_source, arm_value_that_is_a_variable),
+    BREAKS("may_be", kinds_source, arm_value_that_its_left_side_leaves_open),
     BREAKS("part_types", kinds_source, part_of_another_type),
     BREAKS("part_types", kinds_source, names_of_a_slice),
     BREAKS("hooks_types", kinds_source, walk_of_another_value),
