@@ -3,6 +3,7 @@
    for each use of a local reference that is refused, and one for each form
    that passes. */
 
+#include "../binary_stdio.h"
 #include "check.h"
 #include "diagnostic.h"
 #include "pipeline.h"
