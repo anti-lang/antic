@@ -30,9 +30,10 @@ let count_broken: int = 0;
 
 fn mixed(frames: ?*byte, count: c.uint)
 {
-	let at = frames as ?*f32 else {
+	let first = frames as ?*f32 else {
 		return;
 	};
+	let at = []f32 { ptr: first, len: 2 * count as int };
 	for i in 0..count as int {
 		if !(at[2 * i] > -200.0 && at[2 * i] < 200.0) {
 			count_broken += 1;

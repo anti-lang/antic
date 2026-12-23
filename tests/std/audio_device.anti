@@ -34,9 +34,10 @@ let count_broken: int = 0;
 
 fn mixed(frames: ?*byte, count: c.uint)
 {
-	let at = frames as ?*f32 else {
+	let first = frames as ?*f32 else {
 		return;
 	};
+	let at = []f32 { ptr: first, len: 2 * count as int };
 	for i in 0..count as int {
 		let left = at[2 * i];
 		let right = at[2 * i + 1];
@@ -155,7 +156,7 @@ fn main(args: []str) -> int
 	}
 	// A `str` need not end in a NUL.
 	let longer = text.format(f"{args[1]}/coin.wave");
-	let coin = audio.load(text.slice(longer, 0, longer.len - 1)) catch e {
+	let coin = audio.load(longer[0..longer.len - 1]) catch e {
 		line(f"a part of a text: {e.message}");
 		return 1;
 	};
