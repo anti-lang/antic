@@ -1159,11 +1159,26 @@ anti_message(fault_source_changed
     FAULT rename:2:RUN
     ARGS build ${tools}
     ERR "anti: `./${app_source}` changed while the build read it, build again")
+# DESIGN: the link writes the objects of a dev build under the whole path of
+# the project, and the build opens each directory of that path once when it
+# removes them. So a case that fails a call after the link counts from the
+# depth of the project, and holds in a checkout at any path.
+file(REAL_PATH "${PROJECT}" project_path)
+string(REGEX MATCHALL "/[^/]+" project_depth "${project_path}")
+list(LENGTH project_depth project_depth)
+math(EXPR open_first_links "47 + ${project_depth}")
+math(EXPR open_program_key "54 + ${project_depth}")
+math(EXPR open_copy "56 + ${project_depth}")
+math(EXPR open_imports "59 + ${project_depth}")
+math(EXPR open_sources "61 + ${project_depth}")
+math(EXPR open_notice "63 + ${project_depth}")
+math(EXPR open_license "66 + ${project_depth}")
+math(EXPR stat_copy "66 + ${project_depth}")
 # files_copy_program of files.c: the open of the copy, and the rename that
 # puts it in place.
 anti_message(fault_program_not_copied
     FILES anti.toml "${manifest_package}" ${app_source} "${app_text}"
-    FAULT open:73:EACCES
+    FAULT open:${open_copy}:EACCES
     ARGS build ${tools}
     ERR "anti: cannot write ./dist/${HOST}/dev/app${EXE}")
 anti_message(fault_program_not_replaced
@@ -1187,17 +1202,17 @@ anti_message(fault_program_not_closed
     ERR "anti: cannot write ./dist/${HOST}/dev/app${EXE}")
 anti_message(fault_program_permissions_unread
     FILES anti.toml "${manifest_package}" ${app_source} "${app_text}"
-    FAULT stat:83:EACCES
+    FAULT stat:${stat_copy}:EACCES
     ARGS build ${tools}
     ERR "anti: cannot write ./dist/${HOST}/dev/app${EXE}")
 anti_message(fault_sources_unread
     FILES anti.toml "${manifest_package}" ${app_source} "${app_text}"
-    FAULT open:78:EACCES
+    FAULT open:${open_sources}:EACCES
     ARGS build ${tools}
     ERR "anti: cannot read ${RUNTIME}/licenses/sources.txt")
 anti_message(fault_notice_not_written
     FILES anti.toml "${manifest_package}" ${app_source} "${app_text}"
-    FAULT open:80:EACCES
+    FAULT open:${open_notice}:EACCES
     ARGS build ${tools}
     ERR "anti: cannot write ./dist/${HOST}/dev/NOTICE.txt")
 # own_package of build.c reads the licence file again for the notice,
@@ -1205,7 +1220,7 @@ anti_message(fault_notice_not_written
 anti_message(fault_license_text_unread_for_the_notice
     FILES anti.toml "[package]\nname = \"com.example.app\"\nversion = \"0.1.0\"\nlicense_text = \"LICENSE\"\n"
           LICENSE "MIT\n" ${app_source} "${app_text}"
-    FAULT open:83:EACCES
+    FAULT open:${open_license}:EACCES
     ARGS build ${tools}
     ERR "anti: cannot read ./LICENSE")
 anti_message(fault_build_directory_not_made
@@ -1656,18 +1671,18 @@ anti_message(fault_object_key_not_written
     ERR "anti: cannot write ${dev_dir}/obj/com/example/one.o.key")
 anti_message(fault_links_not_written
     FILES anti.toml "${manifest_package}" ${app_source} "${app_text}"
-    FAULT open:64:EACCES
+    FAULT open:${open_first_links}:EACCES
     ARGS build ${tools}
     ERR "anti: cannot write ${dev_dir}/app.PID.new/app.links")
 anti_message(fault_program_key_not_written
     FILES anti.toml "${manifest_package}" ${app_source} "${app_text}"
-    FAULT open:71:EACCES
+    FAULT open:${open_program_key}:EACCES
     ARGS build ${tools}
     ERR "anti: cannot write ${dev_dir}/app.key")
 # deliver_notice of build.c reads the import closure of the program.
 anti_message(fault_imports_unread_for_the_notice
     FILES anti.toml "${manifest_package}" ${app_source} "${app_text}"
-    FAULT open:76:EACCES
+    FAULT open:${open_imports}:EACCES
     ARGS build ${tools}
     ERR "antic: cannot open ${dev_dir}/lib/com/example/app.antl")
 # copy_into of build.c makes the directory of dist/ before the copy.
