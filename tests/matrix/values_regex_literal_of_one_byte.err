@@ -1,0 +1,1 @@
+values_regex_literal_of_one_byte.anti:8:19: error: malformed pattern: using \C is disabled by the application at byte 2

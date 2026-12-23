@@ -1044,3 +1044,5 @@ each, until Eddie reviews them.
 - `[provisional]` `R-1`, `R-2`: `Regex.literal` is a `pub` function of the library that
   antic calls for each literal. `BadPattern` takes a code and a message, as `E-1` writes
   it. Reason: the call stands in the module of the literal, which reaches `pub` items alone.
+- `[provisional]` `R-1`: antic and `compile` refuse `\C`, which matches one byte. Reason:
+  its match would end inside a character, and a `str` holds whole ones.

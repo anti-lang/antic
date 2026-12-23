@@ -34,6 +34,7 @@ fn main() -> int
 	try_it("ab(c", "");
 	try_it("[z", "");
 	try_it("x{2,1}", "");
+	try_it(r"\C", "");
 	let n = checked(2) catch e {
 		io.println(f"{e.message}, code {e.code}");
 		yield 0;

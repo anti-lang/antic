@@ -17,8 +17,9 @@
    docs/anti-language-additions.md asks. A pattern that starts with
    `(*UCP)` gives the three their Unicode meaning, which PCRE2 reads
    itself. The flags `i`, `m`, `s` and `x` are PCRE2's inline flags, so no
-   option of the compile stands for one. */
-#define TEXT_OPTIONS PCRE2_UTF
+   option of the compile stands for one. `\C` matches one byte, so its match
+   would cut a character and be no `str`, and the compile refuses it. */
+#define TEXT_OPTIONS (PCRE2_UTF | PCRE2_NEVER_BACKSLASH_C)
 
 /* DESIGN: memory that runs out while a pattern compiles stops the run
    through anti_rt_out_of_memory, by decision 4 of "Decisions of

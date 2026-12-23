@@ -1,0 +1,11 @@
+//! `\C` matches one byte, and a match would end inside a character. antic
+//! refuses it, so a match of a `str` is a `str` [R-1].
+
+import anti.io;
+
+fn main() -> int
+{
+	let found = re"\C".find("é") != none;
+	io.println(f"{found}");
+	return 0;
+}
