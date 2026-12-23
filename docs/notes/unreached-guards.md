@@ -1144,7 +1144,7 @@ The fix of T391 adds one side that no input reaches, in the last row.
 | `sema_warn_catch_shadow` of `src/antic/sema.c` | A `catch` without a name. | The checker calls it for a handler that binds a name alone. |
 | `sema_enter_scope` of `src/antic/sema.c` | A scope opened with none around it. | The scope of the module stands around every scope a function opens. |
 | `resolve_named` of `src/antic/sema.c` | A struct whose type is an error, named with type arguments. | The checker gives the symbol of a type a type of its kind, and names `NULL` alone while the declaration resolves. |
-| `sema_std_function`, `sema_error_class` and `sema_location_type` of `src/antic/sema.c` | An item of the standard library of another kind than the one the compiler names. | The standard library is part of the package, and its items have the kinds the compiler names. |
+| `sema_error_class` and `sema_location_type` of `src/antic/sema.c` | An item of the standard library of another kind than the one the compiler names. | The standard library is part of the package, and its items have the kinds the compiler names. |
 | `check_member_functions` of `src/antic/sema.c` | A function of a class body without a symbol. | The checker declares every function of a body it checks. |
 | `check_switch` of `src/antic/sema_stmt.c` | An `if let` on a value of the error type whose arm without a binding is no name. | The parser writes the arm of every `if let` as a name. |
 
@@ -1378,7 +1378,7 @@ T430 and T431. The line numbers are those of the sources after the batch.
 | `lower_location_value` of `src/antic/lower_place.c`, lines 626, 629, 646 and 648 | No function, a function without its module, and a field of `SourceLocation` that is none of its five. | `here` is no constant expression, so lowering meets it inside a function, every function names its module, and `SourceLocation` of `anti.lang` has the five fields. |
 | `anti_rt_regex_literal` of `src/rt/patterns.c` | A pattern literal that does not compile at start. | antic compiled every literal already, so the compile fails only where PCRE2 finds no memory, which no seam of `src/rt/fault.h` reaches. |
 | `search_failed` of `src/rt/patterns.c` | A search that finds no memory. | PCRE2 takes the memory of a search through `malloc`, which no seam of `src/rt/fault.h` reaches. |
-| `slice` of `src/rt/patterns.c` | An end before the start. | A match ends at or after its start, since PCRE2 refuses `\K` in a lookaround. |
+| `slice` of `src/rt/patterns.c` | An end before the start. | A match ends at or after its start, since PCRE2 refuses `\K` in a lookaround when it compiles, and one that a call reaches there ends the search. |
 | `search_again` of `src/rt/patterns.c` | A search that finds its match no longer. | It runs the search that found the match, from the same place, with the same options and over the same text. |
 
 ## The sides of batch 3ba

@@ -12,7 +12,10 @@ Choices made for the pattern literal, `Regex` and `anti.regex` in each pass, for
   `anti.regex` to a module that holds a pattern literal or writes one of the names without
   a declaration of its own. The import has the alias `<regex>`, which no source can write,
   and `implied` of `struct import` marks it. `sema_regex_type` finds the two names where
-  the module has none, and for `lang.Regex` and `lang.Match`.
+  the module has none. `sema_module_item`, the search for a name of a module, asks it for
+  `anti.lang`, so `lang.Regex`, an alias of the module and a listed name find the class.
+- `Regex.literal` is `pub` in its library file, since each module with a literal calls it.
+  `member_visible` of `src/antic/sema_call.c` refuses its name in a program.
 - `src/rt/regex.c` compiles a pattern. antic compiles the file into its own program and
   calls it from `src/antic/pattern.c`, so the check and the program read a pattern with
   one set of options. `pattern_position` of `src/antic/sema_pattern.c` walks the source text
@@ -38,7 +41,11 @@ Choices made for the pattern literal, `Regex` and `anti.regex` in each pass, for
 - `src/rt/regex.h` holds `struct anti_match` and `struct anti_matches`, the layouts of
   `Match` and `Matches`, and `unit_contract` compares both sides.
 - A search that reaches a limit of PCRE2 ends as one without a match, in `search_failed` of
-  `src/rt/patterns.c`. Memory that runs out stops the program.
+  `src/rt/patterns.c`. So does one in which PCRE2 finds a mistake of a valid pattern: a
+  group that calls itself in place, or a `\K` that a call reaches in a lookaround. Memory
+  that runs out stops the program, and so does a part of a `str` cut inside a character.
+  `pcre2_match` gives no other error for a pattern that compiled and a valid text.
+- The compile refuses `\C`, whose match would cut a character.
 - `compile` hands the runtime a record of the heap for the code and the offset. By `M-11`
   the result of a call that took the address of a local counts as a reference to it.
 - `Regex.literal` marks its object as kept, and the runtime the pattern of PCRE2, so
