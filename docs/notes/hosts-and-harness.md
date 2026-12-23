@@ -340,7 +340,7 @@ git status --porcelain -- . ':!docs/' ':!CLAUDE.md' ':!README.md' ':!CHANGELOG.m
 
 ## The open lists of the v2 specification
 
-Two tests hold the steps of v2 to `docs/v2-spec.md`, each with a list of what is open.
+Three tests hold the steps of v2 to `docs/v2-spec.md`, each with a list of what is open.
 
 - `spec_examples` builds every `anti` block of the specification through
   `tests/runners/run_document_examples.cmake` with `SPECIFICATION=ON`. An example is
@@ -353,6 +353,11 @@ Two tests hold the steps of v2 to `docs/v2-spec.md`, each with a list of what is
   through `tests/runners/run_spec_rules.cmake`. An Anti source names a rule with the
   comment `// [S-15]`, and a CMake file with `# [S-15]`. `tests/spec-rules-open.txt`
   lists the ids that no test names yet.
+- `library_items` compares the public items of `src/std/anti` with the table of
+  `LIB-5`, through `tests/runners/run_library_items.cmake`.
+  `tests/library-items-open.txt` lists each item in which the two differ, under the step
+  that ends the difference or the reason that it stays. A step that takes a public item
+  away, or adds one of the table, removes the line in the same commit.
 - A step that builds a rule removes the line of each example the rule makes pass. The
   comment before the line goes with it, in the commit that makes the example pass.
   `spec_examples` fails for a listed example that passes, so no line stays behind.

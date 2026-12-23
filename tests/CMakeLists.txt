@@ -8338,6 +8338,21 @@ add_test(NAME spec_rules_named
         "-DOPEN=${CMAKE_CURRENT_SOURCE_DIR}/spec-rules-open.txt"
         -P "${ANTIC_RUNNERS}/run_spec_rules.cmake")
 
+# [LIB-5] The public items of the library are those of the table of LIB-5,
+# but for the ones that library-items-open.txt names. A line leaves that
+# list in the commit that ends the difference.
+add_test(NAME library_items
+    COMMAND "${CMAKE_COMMAND}"
+        "-DSPEC=${PROJECT_SOURCE_DIR}/docs/v2-spec.md"
+        "-DLIBRARY=${PROJECT_SOURCE_DIR}/src/std/anti"
+        "-DOPEN=${CMAKE_CURRENT_SOURCE_DIR}/library-items-open.txt"
+        -P "${ANTIC_RUNNERS}/run_library_items.cmake")
+add_test(NAME library_items_runner
+    COMMAND "${CMAKE_COMMAND}"
+        "-DRUNNER=${ANTIC_RUNNERS}/run_library_items.cmake"
+        "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/library-items"
+        -P "${ANTIC_RUNNERS}/run_library_items_self.cmake")
+
 # The two guards of the test run. Every message of antic and of anti has
 # a test that expects it, and every option of antic and every command and
 # option of anti a test that passes it. What has none yet stands in

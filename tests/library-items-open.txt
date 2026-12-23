@@ -1,0 +1,131 @@
+# The items in which the library and the table of `LIB-5` of docs/v2-spec.md
+# differ. The test library_items reads this list beside the two, and
+# tests/runners/run_library_items.cmake states how.
+#
+# One line per item, `<module>.<item>`: a public item that the table does not
+# name, or a name of the table that the module lacks. A line leaves the list
+# in the commit that ends the difference. The lines below a comment that
+# starts with `Stays:` have no step that ends it, for the reason given.
+
+# Stays: a function or a field of the table gives a value of this type.
+collection.ListRefs
+collection.ListWalk
+collection.MapKeys
+collection.MapValues
+collection.MapWalk
+collection.SetWalk
+graphics.Frames
+graphics.Shape
+lang.Frame
+lang.RawFrame
+text.Chars
+
+# Stays: another module of the library calls it, and a module reaches
+# another through public items alone, by `C-4`.
+lang.Changes
+lang.HandleKind
+lang.Watch
+lang.missing
+lang.room_for
+lang.seeded
+
+# Stays: `LIB-13` writes it as a function of `Arena`, and `G-11` refuses a
+# function of a class with a type parameter.
+mem.slice
+
+# No rule of the specification has the hook of `fatal`, nor `check`.
+error.check
+error.on_fatal
+lang.fatal_hook
+
+# Step L3, part two.
+error.SystemError
+fs.close
+fs.flush
+fs.read
+fs.size
+fs.write
+os.BREAK
+os.INTERRUPT
+os.SystemError
+os.TERMINATE
+os.args
+os.env
+os.on_signal
+os.program_dir
+os.signal_pending
+time.add
+time.as_milliseconds
+time.as_seconds
+time.between
+time.microseconds
+time.milliseconds
+time.nanoseconds
+time.seconds
+
+# Step L4.
+collection.delete_all
+
+# Step L5.
+regex.ByteMatches
+regex.BytePieces
+regex.Cursor
+regex.Error
+regex.LengthMismatch
+regex.Matches
+regex.MissingGroup
+regex.Pieces
+regex.TooExpensive
+regex.bytes_find_all
+regex.bytes_find_all_literal
+regex.bytes_group
+regex.bytes_group_named
+regex.bytes_matched
+regex.bytes_matched_literal
+regex.bytes_matches
+regex.bytes_matches_literal
+regex.bytes_replace
+regex.bytes_replace_fn
+regex.bytes_replace_fn_literal
+regex.bytes_replace_literal
+regex.bytes_split
+regex.bytes_split_literal
+regex.bytes_took_part
+regex.bytes_took_part_named
+regex.compile_bytes
+regex.find_all
+regex.find_all_literal
+regex.group
+regex.group_named
+regex.matched
+regex.matched_literal
+regex.matches
+regex.matches_literal
+regex.patch
+regex.patch_bytes
+regex.patch_bytes_fixed
+regex.patch_fixed
+regex.patch_literal
+regex.replace
+regex.replace_fn
+regex.replace_fn_literal
+regex.replace_literal
+regex.split
+regex.split_literal
+regex.took_part
+regex.took_part_named
+
+# Step L7.
+json.Custom
+json.ReadError
+json.Reader
+json.Writer
+json.member
+json.read
+json.unquote
+json.write_bool
+json.write_int
+json.write_text
+
+# It stands in for `s[lo..hi]` until `T-4` gives a `str`.
+text.slice

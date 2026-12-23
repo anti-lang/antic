@@ -297,6 +297,7 @@ tests/options-open.txt repo
 tests/done-open.txt repo
 tests/spec-examples-open.txt repo
 tests/spec-rules-open.txt repo
+tests/library-items-open.txt repo
 tests/abi/*.c clib
 tests/modules/*.c library
 tests/doc/*.c anti-doc

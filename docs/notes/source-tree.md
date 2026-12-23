@@ -427,6 +427,7 @@ The files directly under `tests/`.
 | `tests/done-open.txt` | The cells of the table of the definition of done of `docs/v2-spec.md` that no test names yet, which `done_covered` reads. |
 | `tests/known-failures.txt` | The tests the suite expects to fail, each with the id of its finding and one sentence. |
 | `tests/known_failures.cmake` | The reader of `tests/known-failures.txt` that `tests/CMakeLists.txt` and `run_known_failures.cmake` share. |
+| `tests/library-items-open.txt` | The items in which the library and the table of `LIB-5` of `docs/v2-spec.md` differ, which `library_items` reads. |
 | `tests/options-open.txt` | The options of antic and the commands and options of `anti` that no test passes, which `options_covered` reads. It holds no line. |
 | `tests/package_tree.cmake` | The package of the host that `package_pack` unpacked, and the runs of its programs alone, for the runners `run_package_*.cmake`. |
 | `tests/pinned_clang.cmake` | Puts the pinned clang of the build first on `PATH` for a runner whose cases run `anti bind --clang`. |
@@ -681,6 +682,8 @@ Each runner runs as `cmake -P`, and its header names the values it takes.
 | `tests/runners/run_known_failures.cmake` | Compares `tests/known-failures.txt` with the table of `docs/audit/tests-findings.md` and with the build tree. |
 | `tests/runners/run_known_failures_self.cmake` | Tests `run_known_failures.cmake` on made-up lists. |
 | `tests/runners/run_license_forms.cmake` | Checks one form of `anti license`. |
+| `tests/runners/run_library_items.cmake` | Refuses a public item of the library that the table of `LIB-5` lacks, or a name of the table without its item, that `tests/library-items-open.txt` does not list. |
+| `tests/runners/run_library_items_self.cmake` | Tests `run_library_items.cmake` on made-up libraries. |
 | `tests/runners/run_libm_symbols.cmake` | Checks that every symbol of the libm of musl in the runtime carries the prefix `anti_rt_libm_`. |
 | `tests/runners/run_license_native.cmake` | Checks that a notice names the native libraries of the runtime archive that a program links. |
 | `tests/runners/run_license_notice.cmake` | Checks the notice of three programs against `NOTICE.txt`. |

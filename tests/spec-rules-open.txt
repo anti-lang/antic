@@ -36,7 +36,6 @@ B-2
 
 # Standard library
 LIB-4
-LIB-5
 
 # Core modules
 LIB-13
