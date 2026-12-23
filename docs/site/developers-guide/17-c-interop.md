@@ -52,6 +52,7 @@ The rules of a declaration and of a call:
 - A struct passes by value as the C struct of the same layout, which [chapter 8]({{% relref "08-structs-enums" %}}) describes.
 - A parameter of function type is a C function pointer and takes a named function alone. An anonymous function is refused, and so is a function parameter, since C receives one pointer and no context.
 - A text literal ends in a zero byte, so `"hello".ptr` is a C string. `text.from_c(p)` of `anti.text` gives the `str` of a C string.
+- A text that the program computes goes through `text.to_c(s)`, a copy on the heap that ends in a zero byte. C takes its `.ptr`, and the program deletes it after the call.
 - `may fail` and `export` are refused on an `extern fn`, and so is a type that C does not have: a `str`, a slice, a `char`, a tuple, a `?T` that is no pointer, an array by value, and a struct that holds one of them.
 - A parameter of an `extern fn` takes no default value, and a function type that may fail is refused, since a C function pointer cannot fail.
 - A pointer parameter without `keep` says that C reads the memory during the call alone. `keep` says that C stores the pointer, and the address of a local is refused there. A function pointer takes no `keep`.
@@ -108,6 +109,35 @@ sizes: c.char 1, c.short 2, c.int 4, c.longlong 8, c.size_t 8, c.float 4, c.doub
 ```
 
 `qsort` calls `by_value` back from C. The function is an ordinary Anti function, and C calls it through its address.
+
+A part of a text has no zero byte after it, so `to_c` copies it for the call.
+
+```anti
+//! name: toc
+import anti.c;
+import anti.io;
+import anti.text;
+
+extern fn strtol(s: ?*byte, end: ?*?*byte, base: c.int) -> c.long;
+
+fn hex(s: str) -> int
+{
+	let digits = text.to_c(s);
+	defer delete(digits);
+	return strtol(digits.ptr, none, 16) as int;
+}
+
+fn main() -> int
+{
+	let line = "color=ff80;";
+	io.println(f"{hex(line[6..10])}");
+	return 0;
+}
+```
+
+```text output
+65408
+```
 
 The checker refuses the following.
 
@@ -327,7 +357,7 @@ The other ways to reach code that C compiled:
 For a Java programmer:
 
 - No exception crosses the boundary and nothing checks the arguments. A wrong pointer is a crash in C.
-- A `str` is no C string. `s.ptr` of a literal ends in a zero byte. `s.ptr` of a part of a text runs on into the rest of the text, and `text.to_c(s)` makes a copy that ends in one.
+- A `str` is no C string. `s.ptr` of a literal ends in a zero byte. `s.ptr` of a part of a text runs on into the rest of the text.
 
 For a C programmer:
 
@@ -378,7 +408,7 @@ A callback of an `export fn` gets no context of its own, since its type is one C
 
 A `str` or a slice crosses as two parameters, the pointer and the length, which the function puts together with `[]T { ptr: p, len: n }`. `text.from_c` views a C string that ends in a zero byte.
 
-An `export fn` may be `may fail`. C then sees the form every failing function has. The result is a pointer to the error, null on success. The value goes through a pointer that is the last parameter. The header writes it as `struct anti_Error *checked(int32_t n, int32_t *out)`.
+An `export fn` may be `may fail`. C then sees the form every failing function has. The result is a pointer to the error, null on success. The value goes through a pointer that is the last parameter. The header writes it as `struct anti_Error *checked(int32_t n, int32_t * /* non-null */ out)`.
 
 A pointer parameter that is written `*T` promises that it is not null, and the header marks it `/* non-null */`. A pointer that C may leave null is written `?*T`, and the function tests it.
 
@@ -434,6 +464,19 @@ export fn checked(n: c.int) -> c.int may fail
 	return n * 2;
 }
 
+export fn error_message(e: ?*lang.Error) -> ?*byte
+{
+	let failed = e else {
+		return none;
+	};
+	return failed.message.ptr;
+}
+
+export fn end_error(e: ?*lang.Error)
+{
+	delete(e);
+}
+
 fn by_value(a: ?*byte, b: ?*byte) -> c.int
 {
 	let x = a as ?*i32 else { return 0; };
@@ -446,6 +489,8 @@ export fn sort4(numbers: ?*i32)
 	qsort(numbers as ?*byte, 4, 4, by_value);
 }
 ```
+
+C never reads the layout of an error. The library exports a function for each thing C does with one: `error_message` lends its text and `end_error` deletes it.
 
 The checker refuses the following.
 
@@ -580,7 +625,10 @@ int main(void)
     failed = checked(21, &doubled);
     printf("checked(21): %s, out %d\n", failed ? "error" : "NULL", doubled);
     failed = checked(-1, &doubled);
-    printf("checked(-1): %s\n", failed ? "error" : "NULL");
+    if (failed) {
+        printf("checked(-1): %s\n", (const char *)error_message(failed));
+        end_error(failed);
+    }
     sort4(numbers);
     printf("sorted %d %d %d %d\n", numbers[0], numbers[1], numbers[2],
            numbers[3]);
@@ -593,7 +641,7 @@ It prints this, built on macos-arm64 with the pinned clang against `libgeometry.
 ```text
 dot 26
 checked(21): NULL, out 42
-checked(-1): error
+checked(-1): negative
 sorted 1 2 3 4
 ```
 
@@ -620,7 +668,7 @@ A struct of up to 16 bytes crosses in registers, and a larger one is copied to t
 For a Java programmer:
 
 - A failing `export fn` returns its error as a pointer. C has to test the result of every call, and nothing unwinds.
-- The error is an object on the heap. A library that lets C end it exports a function that takes it back.
+- The error is an object on the heap with a text of its own. C hands it back to a function such as `end_error`, and `free` of it loses the text.
 
 For a C programmer:
 
@@ -993,16 +1041,16 @@ The form of the library decides how the runtime reaches the C program.
 
 | Form | Where the runtime is | What the C program links |
 |---|---|---|
-| `--lib static` | outside the archive | the archive, `libanti_rt.a` of the package, `-lpthread -lm` |
+| `--lib static` | outside the archive | the files that antic prints: the archive, the stub of the licence section and `libanti_rt.a` of the package, with `-lpthread -lm` |
 | `--lib shared` | inside the shared library, every symbol of it hidden | the shared library |
 
-antic prints the link line of a static library when it has written it. On macOS the line lacks `-lpthread -lm`, which `libSystem` holds. Two static libraries of Anti in one C program share the one `libanti_rt.a`.
+antic prints the link line of a static library when it has written it, and that line is the one to use. A library with a pattern names the two archives of PCRE2 there as well. On macOS the line lacks `-lpthread -lm`, which `libSystem` holds. Two static libraries of Anti in one C program share the one `libanti_rt.a`.
 
 A C program calls an exported function without a call that starts anything. A static or a shared library starts its runtime from a constructor, an entry of `.init_array` in its object. The constructor runs when the image that holds it loads. For a static library that is the start of the C program, before its `main`. No exported function checks for a start.
 
-Memory crosses as between two C libraries. A library takes its memory from the `malloc` of the process it runs in: `libgeometry.so` imports `malloc` and `free` as open names. C may therefore `free` what an exported function returned. The doc comment of an exported function is the place to say who frees what, and the header carries it.
+Memory crosses as between two C libraries. A library takes its memory from the `malloc` of the process it runs in: `libgeometry.so` imports `malloc` and `free` as open names. C may therefore `free` memory of `alloc` and heap text that an exported function returned. An error is no such block, since its text stands in a second one, and a function such as `end_error` ends it. The doc comment of an exported function is the place to say who frees what, and the header carries it.
 
-No class crosses. A library shows C its data as exported structs, whose public functions the header declares as `<Struct>_<fn>`.
+No class crosses, apart from an error, which C holds as an opaque `struct anti_Error *`. A library shows C its data as exported structs, whose public functions the header declares as `<Struct>_<fn>`.
 
 The session below builds the module `geometry` of "The ABI of a call" in both forms for linux-x86_64.
 
@@ -1021,8 +1069,8 @@ For a Windows target the line names the libraries alone, as `geometry.lib` and t
 
 | File | Bytes | Contents |
 |---|---:|---|
-| `libgeometry.a`, static | 22,352 | `geometry.o` and `geometry.package.o` |
-| `libgeometry.so` | 46,512 | the module and the runtime in one image |
+| `libgeometry.a`, static | 22,744 | `geometry.o` and `geometry.package.o` |
+| `libgeometry.so` | 46,712 | the module and the runtime in one image |
 
 The header of both is the same:
 
@@ -1045,6 +1093,8 @@ int32_t width(Box b);
 int32_t parse(uint8_t *text, int32_t *out);
 /* May fail: NULL on success, an error otherwise. */
 struct anti_Error *checked(int32_t n, int32_t * /* non-null */ out);
+uint8_t *error_message(struct anti_Error *e);
+void end_error(struct anti_Error *e);
 void sort4(int32_t *numbers);
 ```
 
@@ -1084,7 +1134,7 @@ b0:
 
 A static library is an archive that `llvm-ar` of the package writes. Its second member, `geometry.package.o`, holds the package header of the library, which `anti license --from-archive` reads.
 
-A shared library is linked by lld with the runtime inside. Only the exported names are visible. The dynamic symbol table of `libgeometry.so` defines seven names: `dot`, `width`, `parse`, `checked`, `sort4`, `anti_rt_backtrace_default` and `anti_licenses`. The first five are the exported functions of the module. The other 41 dynamic symbols are functions of the C library that the image imports, such as `malloc`, `qsort` and `pthread_mutex_lock`. The image holds an `.init_array` section, whose entry starts the runtime when the library loads.
+A shared library is linked by lld with the runtime inside. Only the exported names are visible. The dynamic symbol table of `libgeometry.so` defines nine names: `dot`, `width`, `parse`, `checked`, `error_message`, `end_error`, `sort4`, `anti_rt_backtrace_default` and `anti_licenses`. The first seven are the exported functions of the module. The other 41 dynamic symbols are functions of the C library that the image imports, such as `malloc`, `qsort` and `pthread_mutex_lock`. The image holds an `.init_array` section, whose entry starts the runtime when the library loads.
 
 The header writes a C type for each Anti type.
 
@@ -1106,8 +1156,8 @@ Where it lives: `src/antic/header.c` writes the header, `src/antic/driver_librar
 | Cost | Count |
 |---|---|
 | A call from C | one `call`, as "The ABI of a call" shows |
-| The static archive of the example | 22,352 bytes, and the C program links `libanti_rt.a` once |
-| The shared library | 46,512 bytes, with the runtime inside |
+| The static archive of the example | 22,744 bytes, and the C program links `libanti_rt.a` once |
+| The shared library | 46,712 bytes, with the runtime inside |
 | Start of the runtime | once per process for a static library, before `main`. Once per shared library for a shared one, when it loads |
 | Checks | none. A library is built in release mode in every case, also by `anti build` without `--release` |
 
