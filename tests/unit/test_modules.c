@@ -7962,6 +7962,121 @@ static void object_of_a_direct_call(struct damaged *s)
     stmt_of(s, "calls", STMT_LET, 0)->as.let.value->as.call.dispatch = NULL;
 }
 
+/* T1440: an operand that carries the conversion to a `?T` where the operator
+   reads the value of its own type. */
+static const char wraps_source[] =
+    "pub fn wraps<T>(x: T, a: int, b: int, m: ?int, mm: ??int, ok: bool,"
+    " p: *int, np: ?*int) -> bool {\n"
+    "    let one: ?int = a;\n"
+    "    let two: ??int = m;\n"
+    "    let flag: ?bool = ok;\n"
+    "    let point: ??*int = np;\n"
+    "    let left = m == none;\n"
+    "    let right = none == m;\n"
+    "    let deep = mm == none;\n"
+    "    let less = a < b;\n"
+    "    let same = a == b;\n"
+    "    let both = ok && ok;\n"
+    "    let either = ok || ok;\n"
+    "    let sum = a + b;\n"
+    "    let rest = a % b;\n"
+    "    let shift = a << b;\n"
+    "    let other = m ?? a;\n"
+    "    let there = np ?? p;\n"
+    "    return left;\n"
+    "}\n";
+
+static struct expr *wraps_let(struct damaged *s, const char *name)
+{
+    return let_stmt(s, "wraps", name)->as.let.value;
+}
+
+/* The operand e as the wrapped value of `let name`. */
+static void wrap_as(struct damaged *s, struct expr **e, const char *name)
+{
+    *e = fresh(s, wraps_let(s, name));
+    CHECK((*e)->to_optional != NULL &&
+          (*e)->to_optional->kind == TYPE_OPTIONAL);
+}
+
+static void wrapped_int_against_none(struct damaged *s)
+{
+    wrap_as(s, &wraps_let(s, "left")->as.binary.left, "one");
+}
+
+static void none_against_a_wrapped_int(struct damaged *s)
+{
+    wrap_as(s, &wraps_let(s, "right")->as.binary.right, "one");
+}
+
+static void wrapped_optional_against_none(struct damaged *s)
+{
+    wrap_as(s, &wraps_let(s, "deep")->as.binary.left, "two");
+}
+
+static void less_with_a_wrapped_left(struct damaged *s)
+{
+    wrap_as(s, &wraps_let(s, "less")->as.binary.left, "one");
+}
+
+static void less_with_a_wrapped_right(struct damaged *s)
+{
+    wrap_as(s, &wraps_let(s, "less")->as.binary.right, "one");
+}
+
+static void less_with_two_wrapped(struct damaged *s)
+{
+    less_with_a_wrapped_left(s);
+    less_with_a_wrapped_right(s);
+}
+
+static void equal_with_two_wrapped(struct damaged *s)
+{
+    wrap_as(s, &wraps_let(s, "same")->as.binary.left, "one");
+    wrap_as(s, &wraps_let(s, "same")->as.binary.right, "one");
+}
+
+static void and_with_a_wrapped_left(struct damaged *s)
+{
+    wrap_as(s, &wraps_let(s, "both")->as.binary.left, "flag");
+}
+
+static void or_with_a_wrapped_right(struct damaged *s)
+{
+    wrap_as(s, &wraps_let(s, "either")->as.binary.right, "flag");
+}
+
+static void sum_with_a_wrapped_right(struct damaged *s)
+{
+    wrap_as(s, &wraps_let(s, "sum")->as.binary.right, "one");
+}
+
+static void remainder_with_a_wrapped_left(struct damaged *s)
+{
+    wrap_as(s, &wraps_let(s, "rest")->as.binary.left, "one");
+}
+
+static void shift_with_a_wrapped_right(struct damaged *s)
+{
+    wrap_as(s, &wraps_let(s, "shift")->as.binary.right, "one");
+}
+
+static void default_of_a_wrapped_optional(struct damaged *s)
+{
+    wrap_as(s, &wraps_let(s, "other")->as.binary.left, "two");
+}
+
+/* The whole becomes a `??*int`, as the wrapped left side is. */
+static void default_of_a_wrapped_pointer(struct damaged *s)
+{
+    struct expr *there = wraps_let(s, "there");
+
+    wrap_as(s, &there->as.binary.left, "point");
+    there->as.binary.right = fresh(s, there->as.binary.left);
+    there->type = there->as.binary.left->to_optional;
+    let_stmt(s, "wraps", "there")->as.let.symbol->type = there->type;
+}
+
 /* A tree that breaks one rule alone. */
 struct rule_case {
     const char *rule;               /* the function that holds the rule */
@@ -7988,6 +8103,20 @@ static const struct rule_case rule_cases[] = {
     BREAKS("equality_types", kinds_source, equals_on_numbers),
     BREAKS("equality_types", kinds_source, structs_without_equals),
     BREAKS("binary_types", rules_source, sum_with_a_float),
+    BREAKS("binary_types", wraps_source, wrapped_int_against_none),
+    BREAKS("binary_types", wraps_source, none_against_a_wrapped_int),
+    BREAKS("binary_types", wraps_source, wrapped_optional_against_none),
+    BREAKS("binary_types", wraps_source, less_with_a_wrapped_left),
+    BREAKS("binary_types", wraps_source, less_with_a_wrapped_right),
+    BREAKS("binary_types", wraps_source, less_with_two_wrapped),
+    BREAKS("binary_types", wraps_source, equal_with_two_wrapped),
+    BREAKS("binary_types", wraps_source, and_with_a_wrapped_left),
+    BREAKS("binary_types", wraps_source, or_with_a_wrapped_right),
+    BREAKS("binary_types", wraps_source, sum_with_a_wrapped_right),
+    BREAKS("binary_types", wraps_source, remainder_with_a_wrapped_left),
+    BREAKS("binary_types", wraps_source, shift_with_a_wrapped_right),
+    BREAKS("binary_types", wraps_source, default_of_a_wrapped_optional),
+    BREAKS("binary_types", wraps_source, default_of_a_wrapped_pointer),
     BREAKS("cast_types", rules_source, cast_to_a_struct),
     BREAKS("cast_types", kinds_source, cast_to_no_interface_of_it),
     BREAKS("handler_types", rules_source, handler_without_its_block),
@@ -8165,7 +8294,8 @@ static void damaged_rules(void)
     static const struct rule_case whole[] = {
         {"", kinds_source, NULL, "kinds_source"},
         {"", rules_source, NULL, "rules_source"},
-        {"", calls_source, NULL, "calls_source"}};
+        {"", calls_source, NULL, "calls_source"},
+        {"", wraps_source, NULL, "wraps_source"}};
     struct compilation s;
     struct text lang = {0};
     char error[160];
