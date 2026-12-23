@@ -1784,6 +1784,9 @@ static struct type *infer(struct checker *c, struct expr *e,
         if (sema_is_error(t)) {
             return t;
         }
+        if (sema_refuse_void(c, e->as.call.args[i], t)) {
+            return sema_builtin(c, TYPE_ERROR);
+        }
         unify(p, t, map);
     }
     return NULL;
@@ -1844,6 +1847,9 @@ struct type *sema_infer_literal(struct checker *c, struct expr *e,
             checked[i] = sema_check_expr(c, init->value, NULL);
             if (sema_is_error(checked[i])) {
                 return checked[i];
+            }
+            if (sema_refuse_void(c, init->value, checked[i])) {
+                return sema_builtin(c, TYPE_ERROR);
             }
             unify(t->fields[j].type, checked[i], &map);
             break;

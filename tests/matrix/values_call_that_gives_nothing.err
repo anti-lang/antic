@@ -1,0 +1,11 @@
+values_call_that_gives_nothing.anti:39:7: error: `nothing` returns no value
+values_call_that_gives_nothing.anti:40:10: error: `nothing` returns no value
+values_call_that_gives_nothing.anti:41:10: error: `nothing` returns no value
+values_call_that_gives_nothing.anti:42:10: error: `nothing` returns no value
+values_call_that_gives_nothing.anti:43:15: error: `nothing` returns no value
+values_call_that_gives_nothing.anti:44:10: error: `Holder.rest` returns no value
+values_call_that_gives_nothing.anti:45:7: error: `nothing` returns no value
+values_call_that_gives_nothing.anti:46:12: error: `nothing` returns no value
+values_call_that_gives_nothing.anti:47:10: error: `nothing` returns no value
+values_call_that_gives_nothing.anti:48:7: error: `nothing` returns no value
+values_call_that_gives_nothing.anti:49:20: error: `nothing` returns no value

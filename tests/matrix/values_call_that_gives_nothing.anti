@@ -1,0 +1,51 @@
+//! A call of a function that returns nothing is no value. `==`, `!=`, an
+//! argument that gives a type parameter its type and a field of a generic
+//! struct refuse it with one message at the call, as an argument of a written
+//! type does. T1360 of docs/audit/tests-findings.md.
+
+struct Pair<T>
+{
+	a: T,
+}
+
+struct Holder
+{
+	k: int,
+
+	pub fn rest(self)
+	{
+	}
+}
+
+fn nothing()
+{
+}
+
+fn take(n: int)
+{
+}
+
+fn show<T>(x: T)
+{
+}
+
+fn both<T>(a: T, b: T)
+{
+}
+
+fn main() -> int
+{
+	let h = Holder { k: 1 };
+	take(nothing());
+	let a = nothing() == nothing();
+	let b = nothing() != nothing();
+	let c = nothing() == 1;
+	let d = 1 == nothing();
+	let e = h.rest() == h.rest();
+	show(nothing());
+	show<int>(nothing());
+	both(1, nothing());
+	both(nothing(), nothing());
+	let f = Pair { a: nothing() };
+	return 0;
+}

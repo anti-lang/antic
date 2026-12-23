@@ -46,6 +46,24 @@ bool sema_is_place(const struct expr *e)
     }
 }
 
+/* Refuse a value of no type as an operand or as an argument that gives a
+   type parameter its type. Returns whether it reported. */
+bool sema_refuse_void(struct checker *c, const struct expr *e,
+                      const struct type *got)
+{
+    if (got->kind != TYPE_VOID) {
+        return false;
+    }
+    if (e->kind == EXPR_CALL && e->as.call.callee->kind == EXPR_NAME) {
+        sema_error_at(c, e->pos, "`%.*s` returns no value",
+                      (int)e->as.call.callee->as.name.length,
+                      e->as.call.callee->as.name.text);
+    } else {
+        sema_error_at(c, e->pos, "the call returns no value");
+    }
+    return true;
+}
+
 /* The bitfield that e reads, or NULL. A bitfield has no address. */
 const struct struct_field *sema_bitfield_of(const struct expr *e)
 {
@@ -566,14 +584,7 @@ bool sema_require(struct checker *c, struct expr *e, struct type *got,
     if (converts_to_base(got, expected)) {
         return true;
     }
-    if (got->kind == TYPE_VOID) {
-        if (e->kind == EXPR_CALL && e->as.call.callee->kind == EXPR_NAME) {
-            sema_error_at(c, e->pos, "`%.*s` returns no value",
-                          (int)e->as.call.callee->as.name.length,
-                          e->as.call.callee->as.name.text);
-        } else {
-            sema_error_at(c, e->pos, "the call returns no value");
-        }
+    if (sema_refuse_void(c, e, got)) {
         return false;
     }
     if (refuse_other_literal(c, e, got, expected)) {

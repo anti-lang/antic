@@ -90,6 +90,13 @@ static bool binary_operands(struct checker *c, struct expr *e,
                 ? right_literal_type(e->as.binary.op, *left)
                 : *left);
     }
+    /* `==` of two calls without a value would compare two equal types, by
+       T1360 of docs/audit/tests-findings.md. */
+    if ((e->as.binary.op == TOKEN_EQ || e->as.binary.op == TOKEN_NE) &&
+        !sema_is_error(*left) && !sema_is_error(*right) &&
+        (sema_refuse_void(c, l, *left) || sema_refuse_void(c, r, *right))) {
+        return false;
+    }
     /* A `?T` takes part in an operator after a test alone, and compares
        with `none` above. `==` and `!=` of two `?T` values compare them
        whole, flag and value, as the default `==` of a `?T` does. */

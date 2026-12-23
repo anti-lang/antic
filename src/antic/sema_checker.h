@@ -445,6 +445,8 @@ const char *sema_format_name(const struct expr *e);
 struct type *sema_check_expr(struct checker *c, struct expr *e,
                              struct type *expected);
 bool sema_is_untyped(const struct expr *e);
+bool sema_refuse_void(struct checker *c, const struct expr *e,
+                      const struct type *got);
 void sema_error_may_be_none(struct checker *c, const struct expr *e,
                             const struct type *t);
 
