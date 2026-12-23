@@ -96,7 +96,10 @@ reports(overflow
     "#0 0x[0-9a-f]+ in memcheck\\.demo\\.write_past_end ${source}:44\n")
 reports(foreign
     "ERROR: AddressSanitizer: attempting free on address which was not malloc\\(\\)-ed"
-    "#1 0x[0-9a-f]+ in memcheck\\.demo\\.free_inside ${source}:99\n")
+    "#1 0x[0-9a-f]+ in memcheck\\.demo\\.free_inside ${source}:100\n")
+reports(literal
+    "ERROR: AddressSanitizer: attempting free on address which was not malloc\\(\\)-ed"
+    "#1 0x[0-9a-f]+ in memcheck\\.demo\\.free_text ${source}:118\n")
 if(named)
     reports(leak
         "ERROR: LeakSanitizer: detected memory leaks"

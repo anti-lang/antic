@@ -2393,8 +2393,9 @@ add_test(NAME handles_stale
 set_tests_properties(handles_stale PROPERTIES
     FIXTURES_REQUIRED "${std_fixtures}")
 
-# --memory-checks finds the delete of a part of a text and of a text of an
-# Arena under an `own` place, by M-10, and reports nothing for heap text.
+# --memory-checks finds the delete of a literal, of a part of a text and of a
+# text of an Arena under an `own` place, by M-10, and reports nothing for heap
+# text and for the empty text.
 antic_dev_imports(own_text_modules
     "${CMAKE_CURRENT_SOURCE_DIR}/traps/memory_checks_own_text.anti")
 foreach(module IN LISTS own_text_modules)
@@ -2402,7 +2403,7 @@ foreach(module IN LISTS own_text_modules)
 endforeach()
 antic_dev_inputs(std_objects std_fixtures ${own_text_modules})
 list(JOIN std_objects "," std_objects)
-foreach(kind part arena heap)
+foreach(kind literal part arena heap heap_empty empty)
     add_test(NAME memory_checks_own_text_${kind}
         COMMAND "${CMAKE_COMMAND}"
             ${ANTIC_AND_RUNTIME}

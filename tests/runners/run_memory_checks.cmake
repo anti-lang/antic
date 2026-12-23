@@ -15,8 +15,8 @@
 # kept, except on Windows, whose runtime has no leak check. On every
 # other host a build with the option reports a read after free, a read and
 # a write after delete, a double free, a write past the end of a heap block
-# and a free of memory that `alloc` did not give, each ending the program
-# with status 1, and on macOS and Linux a leak and the node that `=` into an
+# and a free of memory that `alloc` did not give, in the heap and outside it,
+# each ending the program with status 1, and on macOS and Linux a leak and the node that `=` into an
 # `own` field loses. The clean case compiles a
 # pattern literal, and runs to its end with the leak check on and no
 # report. On macOS each report names the function
@@ -110,7 +110,8 @@ antic_build(--memory-checks --runtime "${RUNTIME}" -o
 # main, under the name anti.rt.main that shares its address. See the entry
 # on inlined frames in docs/decisions.md.
 foreach(case read_after_free read_after_delete write_after_delete free_twice
-        write_past_end free_inside free_part kept lost_by_assign)
+        write_past_end free_inside free_part free_text free_bytes free_cell free_marked
+        kept lost_by_assign)
     set(in_${case} "(in anti\\.rt\\.main|in memory_checks\\.${case})")
 endforeach()
 function(reports case)
@@ -155,6 +156,23 @@ reports(foreign
 reports(part
     "ERROR: AddressSanitizer: attempting free on address which was not malloc\\(\\)-ed"
     "${in_free_part}")
+# A literal and a module variable lie outside the heap, where the check before
+# the `free` reports them. The byte before `marked` reads as the state of a
+# block, so its report is the one of the check itself.
+foreach(case_function "literal,free_text" "literal_part,free_bytes"
+        "variable,free_cell")
+    string(REPLACE "," ";" case_function "${case_function}")
+    list(GET case_function 0 case)
+    list(GET case_function 1 function)
+    reports(${case}
+        "ERROR: AddressSanitizer: attempting free on address which was not malloc\\(\\)-ed"
+        " #1 0x[0-9a-f]+ ${in_${function}}"
+        "SUMMARY: AddressSanitizer: bad-free")
+endforeach()
+reports(marked
+    "ERROR: AddressSanitizer: attempting free on address which was not malloc\\(\\)-ed"
+    "${in_free_marked}"
+    "SUMMARY: AddressSanitizer: bad-free")
 if(NOT HOST MATCHES "^windows")
     reports(leak
         "ERROR: LeakSanitizer: detected memory leaks"

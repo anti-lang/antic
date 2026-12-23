@@ -842,6 +842,13 @@ each, until Eddie reviews them.
   program that writes JSON. Every other program links the bytes it linked before.
   Reason: the runtime reads the table and the fields of the objects it is handed. A
   check in the library would cost every program a call.
+- `[provisional]` `B-7`, `M-10`: under the memory checks each `free` of the program first
+  asks AddressSanitizer whose address it gets. An address outside the heap, as that of a
+  literal or a module variable, is reported as a bad free with the frames of the
+  `delete`, and the program ends with status 1. An empty part of a literal is such an
+  address too. `""` itself owns no memory, and its `delete` stays silent. Reason: `free`
+  of AddressSanitizer writes before the address, and the report of a literal named that
+  write.
 - `[provisional]` `T-7`: the line on a receiver that is no place holds in the body of a
   generic too. `hash`, an index and a function of an interface on a `T` refuse such a
   receiver there: "calling `T.hash` needs a place". Reason: the copy for a struct is

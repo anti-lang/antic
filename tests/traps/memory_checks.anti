@@ -1,9 +1,9 @@
 //! Each case makes one error that `--memory-checks` finds in a run: a read
 //! after `free`, a read and a write after `delete`, a second `free`, a write
-//! past a heap block, a `free` of memory that `alloc` did not give, a block
-//! that is never freed, and a node that `=` into an `own` field loses, since
-//! `=` frees nothing [M-9]. The argument names the case. `clean` makes none, so
-//! a build with the checks runs it to its end and reports nothing. It compiles
+//! past a heap block, a `free` of memory that `alloc` did not give, a literal
+//! among it, a block that is never freed, and a node that `=` into an `own`
+//! field loses, since `=` frees nothing [M-9]. The argument names the case.
+//! `clean` makes none, so a build with the checks reports nothing. It compiles
 //! a pattern literal as well, whose blocks the runtime keeps until exit.
 
 import anti.text;
@@ -87,6 +87,7 @@ fn clean() -> int
 	let p = alloc Cell { n: 7 };
 	let n = p.n;
 	delete(p);
+	free_text(text.copy("on the heap"));
 	if re"\d{4}-\d\d-\d\d".find("2026-09-27") == none {
 		return 1;
 	}
@@ -109,6 +110,41 @@ fn free_part() -> int
 	return 0;
 }
 
+let kept_cell: Cell = Cell { n: 7 };
+
+/// Delete a text that someone else gave.
+fn free_text(s: str) -> int
+{
+	delete(s);
+	return 0;
+}
+
+/// Delete a part of a text.
+fn free_bytes(b: []byte) -> int
+{
+	delete(b);
+	return 0;
+}
+
+/// Delete a cell that someone else gave.
+fn free_cell(p: *Cell) -> int
+{
+	delete(p);
+	return 0;
+}
+
+/// The first number reads as the state of a block that AddressSanitizer knows,
+/// 16 bytes before the last one.
+let marks: [3]int = [2, 0, 5];
+
+/// Delete a part of a module variable.
+fn free_marked() -> int
+{
+	let part = marks[2..3];
+	delete(part);
+	return 0;
+}
+
 fn main(args: []str, env: []str) -> int
 {
 	let status = 0;
@@ -120,6 +156,10 @@ fn main(args: []str, env: []str) -> int
 		"overflow" => status = write_past_end(),
 		"foreign" => status = free_inside(),
 		"part" => status = free_part(),
+		"literal" => status = free_text("a literal"),
+		"literal_part" => status = free_bytes(text.to_bytes("a literal")[0..4]),
+		"variable" => status = free_cell(&kept_cell),
+		"marked" => status = free_marked(),
 		"leak" => status = kept().n - 7,
 		"lost_by_assign" => status = lost_by_assign(),
 		else => status = clean(),

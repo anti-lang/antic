@@ -83,9 +83,23 @@ void test_memcheck(void)
     holds(&out, "extern fn " MEMCHECK_STORE "(ptr, i64)\n");
     holds(&out, "    call void @" MEMCHECK_STORE "(%0, 8)\n");
     holds(&out, "    call void @" MEMCHECK_LOAD "(%0, 8)\n");
+    lacks(&out, "    call ptr @" MEMCHECK_FREE);
     lacks(&out, MEMCHECK_OPTIONS_HOOK);
     lacks(&out, MEMCHECK_KEPT);
     lacks(&out, MEMCHECK_FOUND);
+    text_free(&out);
+
+    /* The `free` of a `delete` takes the check of its address right before
+       it. */
+    checked_ir("fn g(p: *int) { delete(p); }\n", TARGET_LINUX_X86_64, false,
+               &out);
+    holds(&out, "extern fn " MEMCHECK_FREE "(ptr) -> ptr\n");
+    holds(&out, "    call ptr @" MEMCHECK_FREE "(%0)\n"
+                "    call void @free(%0)\n");
+    text_free(&out);
+    checked_ir("fn g(s: str) { delete(s); }\n", TARGET_LINUX_X86_64, false,
+               &out);
+    holds(&out, "    call ptr @" MEMCHECK_FREE "(");
     text_free(&out);
 
     /* The module that links gets the hook and the marking on Linux, and

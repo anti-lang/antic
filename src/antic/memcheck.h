@@ -2,7 +2,7 @@
 #define ANTIC_MEMCHECK_H
 
 /* The interface of memcheck.c: the checks of AddressSanitizer that
-   --memory-checks puts before every load and store. */
+   --memory-checks puts before every load, store and `free`. */
 
 #include <stdbool.h>
 
@@ -23,6 +23,14 @@
    bytes they reach. */
 #define MEMCHECK_LOAD "__asan_loadN"
 #define MEMCHECK_STORE "__asan_storeN"
+/* DESIGN: `free` of AddressSanitizer marks the block before it looks whose
+   it is. A literal lies in memory that no program writes, so a `delete` of
+   one ended in a report of that write. By `M-10` of docs/v2-spec.md it is a
+   bad free. Each call of `free` in the program therefore takes a check of
+   its address first, MEMCHECK_FREE of src/rt/object.c. It stands in the
+   object of the runtime that a program of --memory-checks alone links. It
+   gives a pointer that the program drops. */
+#define MEMCHECK_FREE "anti_rt_check_free"
 /* The hook that AddressSanitizer reads its default options from, and the
    options a program of --memory-checks gives it. macOS reports the leaks
    only when asked, and ends a program after a report with SIGABRT,
@@ -62,17 +70,17 @@ bool memcheck_available(enum target t);
    asks for one. */
 bool memcheck_leaks(enum target t);
 
-/* Declare the two check functions in m and mark m for the checks. Where
+/* Declare the check functions in m and mark m for the checks. Where
    the runtime of t checks for leaks, the module that links, the one that
    defines main, also gets the options hook, which turns the leak check
    on, the function that marks a block of the runtime as kept and the one
    that looks for lost blocks. The
    driver calls it after the optimizer, whose removal of unused code would
-   drop the two declarations that no call names yet. */
+   drop the declarations that no call names yet. */
 void memcheck_declare(struct ir_module *m, const char *module, bool links,
                       enum target t);
 
-/* Put a check before every load and store of f. l holds the layouts of
+/* Put a check before every load, store and call of `free` of f. l holds the layouts of
    the target, which give each access its size. */
 void memcheck_function(const struct ir_module *m, struct ir_function *f,
                        struct layouts *l);

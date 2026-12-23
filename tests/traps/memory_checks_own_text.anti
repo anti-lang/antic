@@ -1,8 +1,10 @@
-//! A text that is no heap text under an `own` place, by M-10. Its delete is a
-//! bad free. The first argument names the place: an `own` field that the
+//! A text that is no heap text under an `own` place is a bad free at its
+//! delete. [M-10] The first argument names the place: an `own` field that the
 //! teardown deletes, a list under `own`, and a `delete` that the program
-//! writes. The second one names the text. `heap` is a right one, whose run
-//! reports nothing.
+//! writes. The second one names the text. The kinds `heap`, `heap_empty` and
+//! `empty` are right ones, whose runs report nothing. So is the place
+//! `of_anti_text`, which deletes the empty heap text that each function of
+//! anti.text gives.
 
 import anti.collection;
 import anti.mem;
@@ -39,6 +41,22 @@ fn by_hand(keep s: str) -> int
 	return 0;
 }
 
+fn of_anti_text() -> int
+{
+	delete(text.format(f""));
+	delete(text.copy(""));
+	delete(text.to_c(""));
+	delete(text.lower(""));
+	delete(text.upper(""));
+	let none_of_it = ["", ""];
+	delete(text.join(none_of_it[0..2], ""));
+	let b = text.Builder { };
+	delete(text.copy(b.text()));
+	let parts = text.split("", ",");
+	delete(parts);
+	return 0;
+}
+
 fn main(args: []str, env: []str) -> int
 {
 	let whole = text.copy("  a long name");
@@ -49,11 +67,14 @@ fn main(args: []str, env: []str) -> int
 	switch args[2] {
 		"part" => s = text.trim(whole),
 		"arena" => s = arena.copy("in the arena"),
+		"empty" => s = "",
+		"heap_empty" => s = text.copy(""),
 		"heap" => s = text.copy("on the heap"),
 		else => s = "a literal",
 	}
 	switch args[1] {
 		"in_a_field" => { return in_a_field(s); },
+		"of_anti_text" => { return of_anti_text(); },
 		"in_a_list" => { return in_a_list(s); },
 		else => { return by_hand(s); },
 	}

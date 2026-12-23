@@ -8,6 +8,7 @@
 #include <string.h>
 
 #include "alloc.h"
+#include "rt_abi.h"
 
 bool memcheck_available(enum target t)
 {
@@ -66,6 +67,11 @@ void memcheck_declare(struct ir_module *m, const char *module, bool links,
         ir_param_add(f, IR_PTR, IR_NO_AGG);
         ir_param_add(f, IR_I64, IR_NO_AGG);
         index[i] = f->index;
+    }
+    {
+        struct ir_function *f = ir_extern_add(m, MEMCHECK_FREE, IR_PTR, false);
+        ir_param_add(f, IR_PTR, IR_NO_AGG);
+        m->memcheck_free = f->index;
     }
     m->memory_checks = true;
     m->memcheck_load = index[0];
@@ -143,6 +149,28 @@ struct checker {
     size_t count;
 };
 
+/* Append a call of the check function, which takes count arguments, on
+   line. The caller fills the arguments. */
+static struct ir_inst *check_call(struct checker *c, uint32_t function,
+                                  size_t count, uint32_t line)
+{
+    struct ir_inst *inst = &c->out[c->count++];
+
+    memset(inst, 0, sizeof *inst);
+    inst->op = IR_CALL;
+    inst->type = IR_VOID;
+    inst->result = IR_NO_RESULT;
+    /* DESIGN: a check takes the line of the access it guards, so the
+       frame of a report names the line of the statement. */
+    inst->line = line;
+    inst->a.kind = IR_FUNC;
+    inst->a.type = IR_PTR;
+    inst->a.as.index = function;
+    inst->arg_count = count;
+    inst->args = alloc_zeroed(count, sizeof *inst->args);
+    return inst;
+}
+
 /* Append the check of size bytes at address before an access on line. An
    address in the frame or of a global needs none. */
 static void check(struct checker *c, bool store, struct ir_operand address,
@@ -154,21 +182,26 @@ static void check(struct checker *c, bool store, struct ir_operand address,
         (address.kind == IR_TEMP && c->frame[address.as.temp])) {
         return;
     }
-    inst = &c->out[c->count++];
-    memset(inst, 0, sizeof *inst);
-    inst->op = IR_CALL;
-    inst->type = IR_VOID;
-    inst->result = IR_NO_RESULT;
-    /* DESIGN: a check takes the line of the access it guards, so the
-       frame of a report names the line of the statement. */
-    inst->line = line;
-    inst->a.kind = IR_FUNC;
-    inst->a.type = IR_PTR;
-    inst->a.as.index = store ? c->m->memcheck_store : c->m->memcheck_load;
-    inst->arg_count = 2;
-    inst->args = alloc_zeroed(2, sizeof *inst->args);
+    inst = check_call(c, store ? c->m->memcheck_store : c->m->memcheck_load, 2,
+                      line);
     inst->args[0] = address;
     inst->args[1] = ir_int_op(IR_I64, size);
+}
+
+/* Whether inst frees memory by its address: a call of the `free` of C or of
+   the function of the runtime that frees a text. */
+static bool calls_free(const struct ir_module *m, const struct ir_inst *inst)
+{
+    const struct ir_function *f;
+
+    if (inst->op != IR_CALL || inst->a.kind != IR_FUNC ||
+        inst->arg_count != 1) {
+        return false;
+    }
+    f = m->functions[inst->a.as.index];
+    return f->is_extern && f->module == NULL &&
+           (strcmp(f->name, "free") == 0 ||
+            strcmp(f->name, rt_name(RT_FN_DELETE_TEXT)) == 0);
 }
 
 /* DESIGN: a bitfield is checked as the load or the store of its unit,
@@ -187,8 +220,8 @@ static uint64_t bit_unit_end(struct checker *c, const struct ir_inst *inst)
            layout_size(c->layouts, ir_scalar(where->unit_type));
 }
 
-/* The checks of inst, a load or a store, of a bitfield as well, or a
-   copy. */
+/* The checks of inst, a load or a store, of a bitfield as well, a copy or a
+   call of `free`. */
 static void check_inst(struct checker *c, const struct ir_inst *inst)
 {
     uint32_t line = inst->line;
@@ -211,6 +244,14 @@ static void check_inst(struct checker *c, const struct ir_inst *inst)
     case IR_MEMCOPY:
         check(c, false, inst->b, layout_size(c->layouts, inst->of), line);
         check(c, true, inst->a, layout_size(c->layouts, inst->of), line);
+        break;
+    case IR_CALL:
+        if (calls_free(c->m, inst)) {
+            struct ir_inst *asks =
+                check_call(c, c->m->memcheck_free, 1, line);
+            asks->type = IR_PTR;
+            asks->args[0] = inst->args[0];
+        }
         break;
     default:
         break;

@@ -600,12 +600,13 @@ struct ir_module {
     size_t class_capacity;
     struct ir_interface_table *interface_tables;
     size_t interface_table_count;
-    /* --memory-checks: memcheck_function puts a check before every load
-       and store, a call of one of these two functions. memcheck_declare
-       of src/antic/memcheck.c sets all three. */
+    /* --memory-checks: memcheck_function puts a check before every load,
+       store and call of `free`, a call of one of these three functions.
+       memcheck_declare of src/antic/memcheck.c sets all four. */
     bool memory_checks;
     uint32_t memcheck_load;
     uint32_t memcheck_store;
+    uint32_t memcheck_free;
     /* The table pointer of every object is written once, when the object
        is made, so the LLVM text writes the facts of enum ir_access. The
        pass over the whole program sets it, see whole_program. */
