@@ -435,6 +435,10 @@ int32_t anti_rt_regex_group(const struct anti_match *m, int64_t n,
     pcre2_match_data *md;
     int32_t found;
 
+    /* A program may write a literal of Match, whose handle is none. */
+    if (m->pattern == NULL) {
+        return NONE;
+    }
     if (n == 0) {
         *out = m->text;
         return FOUND;
@@ -459,6 +463,10 @@ int32_t anti_rt_regex_group_named(const struct anti_match *m,
     int64_t number;
     int32_t found;
 
+    /* As anti_rt_regex_group says. */
+    if (m->pattern == NULL) {
+        return NONE;
+    }
     md = search_again(m);
     ov = pcre2_get_ovector_pointer(md);
     number = named_group(m->pattern, ov, name, length);

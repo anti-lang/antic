@@ -1,0 +1,35 @@
+//! A literal of `Match` may hold no pattern, in a variable and as the default
+//! of a field. `group` gives `none` for it, by a number and by a name.
+
+// [R-5]
+
+import anti.io;
+
+class Holder
+{
+	pub last: Match = Match {
+		text: "", start: 0, end: 0, handle: none,
+		subject: "", from: 0, options: 0
+	},
+}
+
+/// Print whether each call found a group.
+fn show(place: str, m: *Match)
+{
+	let number = m.group(1) != none;
+	let name = m.group("year") != none;
+	io.println(f"{place}: {number} {name}");
+}
+
+fn main() -> int
+{
+	let m = Match {
+		text: "", start: 0, end: 0, handle: none, subject: "",
+		from: 0, options: 0
+	};
+	show("variable", &m);
+	let h = alloc Holder { };
+	defer delete(h);
+	show("field", &h.last);
+	return 0;
+}
