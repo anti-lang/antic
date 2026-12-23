@@ -120,6 +120,49 @@ fn main() -> int
 - `read` fills up to the length of the slice, gives the count and gives 0 at the end of the file.
 - `close` cannot fail, and `defer f.close();` closes the file at every exit of the function. A dev build reports a file that is still open when the program ends.
 
+A pattern literal of [chapter 3]({{% relref "03-values#pattern-literals" %}}) searches the text of a file, and its `replace` writes into a file as into every other sink.
+
+```anti
+//! name: dates
+import anti.fs;
+import anti.io;
+import anti.text;
+
+const FROM: str = "dates-example.txt";
+const TO: str = "dates-turned.txt";
+
+fn turn_dates(from: str, to: str) may fail
+{
+	let data = try fs.read_file(from);
+	defer delete(data);
+	let all = try text.from_bytes(data);
+	let f = try fs.open(to, fs.Mode.Write);
+	defer f.close();
+	re"(\d{4})-(\d\d)-(\d\d)".replace(&f, all, "$3/$2/$1");
+	try f.flush();
+}
+
+fn main() -> int
+{
+	fs.write_file(FROM, text.to_bytes("tea 2026-09-23\nmilk 2026-10-01\n")) catch fatal;
+	turn_dates(FROM, TO) catch fatal;
+	let data = fs.read_file(TO) catch fatal;
+	defer delete(data);
+	let turned = text.from_bytes(data) catch fatal;
+	io.print(turned);
+	fs.remove(FROM) catch fatal;
+	fs.remove(TO) catch fatal;
+	return 0;
+}
+```
+
+```text output
+tea 23/09/2026
+milk 01/10/2026
+```
+
+The matches and their groups are views of `data`, so it is deleted after the last use of them.
+
 `fs.list(dir)` gives the names in a directory. Each name is heap text and the slice is heap memory, so the program deletes both.
 
 ```anti
