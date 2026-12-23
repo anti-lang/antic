@@ -1015,6 +1015,9 @@ each, until Eddie reviews them.
   neither lists nor refuses one. An array by value is refused, since C has none, and the
   fields of a struct behind a pointer are not checked. Reason: refusing an enum breaks
   programs that no sentence of the rule names.
+- `[provisional]` `P-10`: an exported signature and field take a `?T` whose `T` they
+  take. The list of the rule leaves it out. Reason: `T-12` gives it a C layout and the
+  struct `anti_opt_<T>` in the header, which only an exported item can put there.
 - `[provisional]` `G-10`: the digest of a generic covers the trees of the private
   functions its body reaches, in turn. It ends at a function another module can name.
   A private function that is no generic has one body in the object of its module, and

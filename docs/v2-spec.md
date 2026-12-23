@@ -1984,7 +1984,7 @@ apply.
 | Unions | `T-9` | yes | yes | yes | yes | yes, as hex by `J-3` |
 | Enums with functions | `T-10` | yes | as a type argument | yes | yes | yes |
 | Tuples | `T-11`, `S-11` | yes | yes | yes | n/a: no C form in v2.0 | yes |
-| `?T`, `?*T`, narrowing, `??`, `let ... else` | `T-12`, `S-7`, `S-12` to `S-14` | yes | yes | yes | `?*T` as a pointer. n/a for `?T`: `P-10` does not list it | yes |
+| `?T`, `?*T`, narrowing, `??`, `let ... else` | `T-12`, `S-7`, `S-12` to `S-14` | yes | yes | yes | `?*T` as a pointer, `?T` as the struct of `T-12` | yes |
 | Default `==` and `hash` | `T-17` | yes | yes | yes | n/a: C has no operators | n/a: no data |
 | `switch`, loops, `defer`, block exit order | `S-15` to `S-22` | yes, in generic trees | yes | yes | n/a: statements | n/a: no data |
 | Iteration hooks and change count | `S-20`, `LIB-14` | yes | yes | trap in dev alone | n/a: `P-10` refuses an `operator fn` | n/a: hooks are no data, and the count is not saved |

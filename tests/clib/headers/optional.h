@@ -40,6 +40,8 @@ int64_t optional_or(struct anti_opt_int n, int64_t fallback);
 struct anti_opt_4Spot optional_spot(int32_t at);
 /** The sum of a spot's coordinates, or -1 where there is no spot. */
 int32_t optional_sum(struct anti_opt_4Spot s);
+/** The `x` of a spot, or -2 where the pointer is `none`. */
+int32_t optional_x(Spot *s);
 
 #ifdef __cplusplus
 }

@@ -1,6 +1,7 @@
 //! A library for C whose signatures name optional values. A `?T` of a value
 //! crosses as the struct of the value and a `bool` that the header writes for
-//! it, one per T.
+//! it, one per T, and a `?*T` as one pointer. [T-12] [P-10]
+// done: T-12 header
 
 import anti.lang;
 
@@ -42,4 +43,13 @@ export fn optional_sum(s: ?Spot) -> i32
 		return spot.x + spot.y;
 	}
 	return -1;
+}
+
+/// The `x` of a spot, or -2 where the pointer is `none`.
+export fn optional_x(s: ?*Spot) -> i32
+{
+	if let spot = s {
+		return spot.x;
+	}
+	return -2;
 }

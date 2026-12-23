@@ -24,5 +24,6 @@ int main(void)
     printf("%d %d %d\n", spot.has, (int)spot.value.x, (int)spot.value.y);
     printf("%d\n", none.has);
     printf("%d %d\n", (int)optional_sum(built), (int)optional_sum(none));
+    printf("%d %d\n", (int)optional_x(&built.value), (int)optional_x(NULL));
     return 0;
 }
