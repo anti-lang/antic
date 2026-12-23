@@ -1,0 +1,27 @@
+//! A function written inside the statement of a `defer` has a body of its own,
+//! so a `defer` there runs at the end of that body.
+
+// [S-21]
+
+import anti.io;
+
+fn run(f: fn(int) -> int)
+{
+	let got = f(1);
+	io.println(f"gave {got}");
+}
+
+fn main() -> int
+{
+	defer io.println("last");
+	defer {
+		run(fn(n) {
+			defer io.println("end of the function");
+			io.println("in the function");
+			return n + 1;
+		});
+		io.println("end of the statement");
+	}
+	io.println("body");
+	return 0;
+}

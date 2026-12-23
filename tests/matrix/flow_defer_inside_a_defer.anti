@@ -1,0 +1,45 @@
+//! A `defer` inside the statement of a `defer` is refused at any depth: in its
+//! block, an `if`, a loop, an arm of a `switch` and a handler. Each gives one
+//! message.
+
+// [S-21]
+
+fn note(n: int)
+{
+}
+
+fn risky() -> int may fail
+{
+	fail "refused";
+}
+
+fn main() -> int
+{
+	let n = 1;
+	defer {
+		defer note(1);
+		note(2);
+	}
+	defer if n == 1 {
+		defer note(3);
+	}
+	defer for i in 0..2 {
+		{
+			defer note(i);
+		}
+	}
+	defer switch n {
+		1 => {
+			defer note(4);
+		},
+		else => note(5),
+	}
+	defer {
+		let got = risky() catch {
+			defer note(6);
+			yield 7;
+		};
+		note(got);
+	}
+	return 0;
+}

@@ -1,0 +1,5 @@
+flow_defer_inside_a_defer.anti:20:3: error: `defer` inside a `defer`
+flow_defer_inside_a_defer.anti:24:3: error: `defer` inside a `defer`
+flow_defer_inside_a_defer.anti:28:4: error: `defer` inside a `defer`
+flow_defer_inside_a_defer.anti:33:4: error: `defer` inside a `defer`
+flow_defer_inside_a_defer.anti:39:4: error: `defer` inside a `defer`

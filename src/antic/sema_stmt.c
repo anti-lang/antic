@@ -1362,7 +1362,8 @@ static void mark_view(struct symbol *sym, const struct expr *value)
 /* DESIGN: decision 19 of "Decisions of 2026-10-11". A `defer` runs on the
    way out of its block, so `return`, `break`, `continue`, `fail`, `try`
    and, by R002 of "Rules of 2026-10-13", `yield` cannot leave the
-   statement. word names the exit refused at pos. False when the checker
+   statement. `S-21` of docs/v2-spec.md refuses a `defer` there with
+   them. word names the statement refused at pos. False when the checker
    stands in no such statement. */
 bool sema_refuse_in_deferred(struct checker *c, struct pos pos,
                              const char *word)
@@ -1534,6 +1535,7 @@ static void check_stmt(struct checker *c, struct stmt *s)
         return;
     case STMT_DEFER: {
         int outer_loops = c->deferred_loops;
+        sema_refuse_in_deferred(c, s->pos, "defer");
         c->deferring++;
         c->deferred_loops = c->loop_depth;
         check_stmt(c, s->as.deferred);

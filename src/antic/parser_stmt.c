@@ -578,8 +578,7 @@ static struct stmt *statement_level(struct parser *p, bool in_arm)
         /* The message stands at the inner `defer`, the statement it
            refuses. */
         if (parser_check(p, TOKEN_DEFER)) {
-            parser_error_here(p, "a `defer` holds one statement, not another "
-                                 "`defer`");
+            parser_error_here(p, "`defer` inside a `defer`");
             return NULL;
         }
         if ((s->as.deferred = statement(p, false)) == NULL) {

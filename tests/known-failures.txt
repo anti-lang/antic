@@ -29,7 +29,6 @@ matrix_ownership_object_read_after_its_teardown_memory_checks T841 No report nam
 matrix_types_length_of_a_local_array_as_a_constant_dev T1080 antic refuses the `.len` of a local array and of a parameter as no constant expression.
 matrix_types_length_of_a_local_array_as_a_constant_release T1080 antic refuses the `.len` of a local array and of a parameter as no constant expression.
 matrix_types_length_of_a_local_array_as_a_constant_memory_checks T1080 antic refuses the `.len` of a local array and of a parameter as no constant expression.
-matrix_flow_defer_in_the_block_of_a_defer_refused T1081 antic takes a `defer` in the block of a `defer` and runs it.
 matrix_classes_concrete_over_a_private_function_of_its_module_dev T1082 antic refuses a `concrete fn` over a private function of the same module.
 matrix_classes_concrete_over_a_private_function_of_its_module_release T1082 antic refuses a `concrete fn` over a private function of the same module.
 matrix_classes_concrete_over_a_private_function_of_its_module_memory_checks T1082 antic refuses a `concrete fn` over a private function of the same module.

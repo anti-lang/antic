@@ -111,8 +111,7 @@ static void depth_limit(void)
             CHECK(d.diags.count >= 1);
             if (d.diags.count >= 1) {
                 CHECK_STR(d.diags.items[0].message,
-                          "a `defer` holds one statement, not another "
-                          "`defer`");
+                          "`defer` inside a `defer`");
             }
             parsed_release(&d);
             free(source);

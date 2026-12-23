@@ -1234,12 +1234,15 @@ fn main() -> int
 scalar 1, aggregate 99
 ```
 
-The parser refuses a `defer` directly in a `defer`.
+A `defer` inside the statement of a `defer` is refused, at any depth. A function written there has a body of its own and may hold one.
 
 ```anti refused
-//! error: a `defer` holds one statement, not another `defer`
+//! error: `defer` inside a `defer`
 let n = 0;
-defer defer n = 1;
+defer {
+	defer n = 1;
+	n = 2;
+}
 ```
 
 ```anti refused
@@ -1256,7 +1259,7 @@ fn build() -> int
 }
 ```
 
-A deferred statement runs on the way out of its block, so nothing inside it may leave it. The checker refuses `return`, `break`, `continue`, `fail`, `try` and `yield` inside a `defer`. A `break` or a `continue` of a loop that stands inside the same statement stays allowed.
+A deferred statement runs on the way out of its block, so nothing inside it may leave it. The checker refuses `return`, `break`, `continue`, `fail`, `try`, `yield` and `defer` inside a `defer`. A `break` or a `continue` of a loop that stands inside the same statement stays allowed.
 
 ```anti refused
 //! error: `return` inside a `defer`
