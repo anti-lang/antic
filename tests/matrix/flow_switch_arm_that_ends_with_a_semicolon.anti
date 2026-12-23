@@ -1,0 +1,11 @@
+//! An arm of a `switch` ends with a comma or the closing brace. [S-15]
+
+fn main() -> int
+{
+	let n = 1;
+	switch n {
+		1 => n = 2;
+		else => n = 3,
+	}
+	return n;
+}

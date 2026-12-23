@@ -2,6 +2,8 @@
 //! module. The client calls each across the module boundary, and the library
 //! file carries the checked tree of every generic one.
 
+// done: S-15 libfile generic
+
 fn add_to(total: *int, by: int)
 {
 	*total += by;

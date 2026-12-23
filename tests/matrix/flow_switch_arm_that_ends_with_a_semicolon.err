@@ -1,0 +1,1 @@
+flow_switch_arm_that_ends_with_a_semicolon.anti:7:13: error: expected `,` or `}` after the arm

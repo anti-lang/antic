@@ -1,0 +1,26 @@
+//! A `switch` on a `str` reads the text to its length, past a byte of zero. So
+//! no arm takes a text whose bytes after the zero it lacks.
+
+// [S-15]
+
+import anti.text;
+
+fn code(bytes: []byte) -> int
+{
+	let s = text.from_bytes(bytes) catch { return 0; };
+	switch s {
+		"a" => return 1,
+		"" => return 2,
+		else => return 3,
+	}
+}
+
+fn main() -> int
+{
+	let bytes: [3]byte = [0x61, 0, 0x62];
+	if code(bytes[0..1]) != 1 { return 1; }
+	if code(bytes[0..3]) != 3 { return 2; }
+	if code(bytes[0..2]) != 3 { return 3; }
+	if code(bytes[1..2]) != 3 { return 4; }
+	return 0;
+}

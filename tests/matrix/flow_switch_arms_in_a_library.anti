@@ -1,6 +1,6 @@
-//! The arms of a `switch` in a generic of a library file, copied for two types
-//! in a module that imports the library alone. Each arm keeps every value it
-//! names, and the arms of a `str` need no import here.
+//! The arms of a `switch` in a generic of a library file, copied for three
+//! types in a module that imports the library alone. Each arm keeps every value
+//! it names, and the arms of a `str` need no import here.
 
 // [S-15]
 // done: S-15 libfile generic

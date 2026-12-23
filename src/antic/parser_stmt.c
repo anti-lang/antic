@@ -467,9 +467,12 @@ static struct stmt *switch_statement(struct parser *p, const struct token *t)
             }
             parser_list_push(&arms, &arm);
         }
-        if (!parser_accept(p, TOKEN_COMMA)) {
-            break;
+        if (!parser_check(p, TOKEN_COMMA) && !parser_check(p, TOKEN_RBRACE)) {
+            parser_error_here(p, "expected `,` or `}` after the arm");
+            free(arms.data);
+            return NULL;
         }
+        parser_accept(p, TOKEN_COMMA);
     }
     s->as.switch_stmt.arms = parser_list_finish(p, &arms,
                                                 &s->as.switch_stmt.count);
