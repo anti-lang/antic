@@ -563,6 +563,16 @@ target_link_libraries(rt_deserialize_tests PRIVATE Threads::Threads
     ${CMAKE_DL_LIBS})
 add_test(NAME unit_deserialize COMMAND rt_deserialize_tests)
 
+# The reader and the writer of anti.json against damaged and hostile text, in
+# a program of its own with stand-ins for the shapes. The runtime of an Anti
+# program carries no sanitizer, and this program does in the sanitizer builds.
+antic_rt_sources(json_read_sources json_read json_write object json utf text
+    table hash mem assert atomic fs platform_posix platform_windows)
+add_executable(rt_json_read_tests unit/test_json_read.c ${json_read_sources})
+target_link_libraries(rt_json_read_tests PRIVATE Threads::Threads
+    ${CMAKE_DL_LIBS})
+add_test(NAME unit_json_read COMMAND rt_json_read_tests)
+
 # The walks of src/rt/object.c over records that antic does not write, in
 # a program of its own.
 antic_rt_sources(object_sources object json utf text table hash mem assert

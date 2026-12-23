@@ -225,7 +225,8 @@ set(ANTIC_RUNTIME_DIR "${CMAKE_BINARY_DIR}/runtime")
 # which link_identity_macos-arm64 pins, and as bitcode the entry would take
 # main into itself under LTO, and the weak printf family would be strong.
 set(ANTIC_RUNTIME_SOURCES assert atomic backtrace check conf cpu
-    errno fs handle hash init io json leaks libm license lock mem object
+    errno fs handle hash init io json json_read json_write leaks libm license
+    lock mem object
     platform_entry platform_posix platform_stdio platform_windows
     process registry start
     symbols sync table text threads trace trap utf)

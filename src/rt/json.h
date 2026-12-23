@@ -23,7 +23,7 @@ struct anti_json {
 };
 
 /* How deep anti_rt_json_skip lets objects and arrays nest. */
-#define ANTI_JSON_DEPTH 64
+#define ANTI_JSON_DEPTH 200
 
 /* Move at past white space. */
 void anti_rt_json_space(struct anti_json *s);

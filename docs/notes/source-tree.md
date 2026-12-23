@@ -312,6 +312,8 @@ reads as well says so in its row.
 | `src/rt/io.c` | The write and the exit of `anti.io` through the C streams, the reading of the standard input, and the two stream objects. |
 | `src/rt/json.c` | A scanner of JSON text at the level of tokens, which builds nothing. |
 | `src/rt/json.h` | A scanner of JSON text at the level of tokens and positions. |
+| `src/rt/json_read.c` | The reader of `anti.json` over the shapes of a program. |
+| `src/rt/json_write.c` | The writer of `anti.json` over the shapes of a program. |
 | `src/rt/leaks.c` | The leak check at exit of a program of `--memory-checks`, which ends it with status 1 after a report. |
 | `src/rt/libm.c` | The exact functions of `anti.math`, one instruction where the level has it and the libm of musl where it does not. |
 | `src/rt/libm.h` | The exact functions of `anti.math` and the four roundings of musl that they call. |
@@ -335,6 +337,7 @@ reads as well says so in its row.
 | `src/rt/registry.c` | `Object.deserialize` over the registry of classes. |
 | `src/rt/registry.h` | The records of the registry and its two calls. |
 | `src/rt/rt.h` | The start of the runtime in `init.c`, and the option of the backtrace. |
+| `src/rt/shape.h` | The shapes that the compiler writes for `anti.json`, the writer and the reader. |
 | `src/rt/start.c` | The C `main`: the processor check, init, the arguments, the option pass, the program and its status. |
 | `src/rt/std.h` | The C functions behind `anti.io`, `anti.text`, `anti.license` and `anti.fs`, with `struct anti_text` and the value of `errno`. |
 | `src/rt/str.h` | The layout of a `str` as a function of the runtime takes and gives it: the bytes and their count. |
@@ -517,6 +520,7 @@ Each holds one case per message of a command, which
 | `tests/unit/test_interface.c` | The walks of `antic.h` that the commands of `anti` call in place of the lexer, the parser and the library reader, and the doc page of `docpage.c`. |
 | `tests/unit/test_ir.c` | The IR built by hand, its printed form and its verifier. |
 | `tests/unit/test_json.c` | The JSON scanner on malformed input. |
+| `tests/unit/test_json_read.c` | The reader and the writer of `anti.json` on damaged and hostile text. |
 | `tests/unit/test_layout.c` | The sizes, alignments, bitfields and refusals of `layout.c`. |
 | `tests/unit/test_lexer.c` | The tokens, the literals and the errors of the lexer. |
 | `tests/unit/test_licensing.c` | The readers of the licence notice in a binary and of the record of upstream sources, of `src/anti/licensing.c`. |

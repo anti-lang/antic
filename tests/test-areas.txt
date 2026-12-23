@@ -206,6 +206,8 @@ src/rt/hash.* programs operators std-collection
 src/rt/init.c programs rt-start core
 src/rt/io.c programs std-io std-fs
 src/rt/json.* programs std-json rt-object anti-bind
+src/rt/json_read.c programs std-json
+src/rt/json_write.c programs std-json
 src/rt/leaks.c programs rt-memory
 src/rt/libm.* programs std-math
 src/rt/license.* programs std-license anti-license
@@ -223,6 +225,7 @@ src/rt/process.c programs std-os rt-start
 src/rt/regex.* programs std-regex patterns
 src/rt/registry.* programs rt-object
 src/rt/rt.h programs core
+src/rt/shape.h programs std-json
 src/rt/start.c programs rt-start core
 src/rt/std.h programs core
 src/rt/str.h programs core
