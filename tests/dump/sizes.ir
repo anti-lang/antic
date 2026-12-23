@@ -31,11 +31,11 @@ global sizes.Buffer.shape:written anti.rt.Shape { i64 17, size_of sizes.Buffer, 
 global sizes.19 size 13 align 1 bytes 73 69 7a 65 73 2e 42 75 66 66 65 72 00
 global sizes.shape.[size_of(sizes.Header) - 12]byte anti.rt.Shape { i64 12, size_of [size_of(sizes.Header) - 12]byte, i64 0, sub i64(size_of sizes.Header, 12), i64 0, @sizes.shape.byte, i64 0, ptr 0, i64 0, ptr 0, ptr 0, i64 0, ptr 0, ptr 0, ptr 0, ptr 0, ptr 0, ptr 0, ptr 0, ptr 0, i64 0 }
 global sizes.Buffer.shape:written.fields [2]anti.rt.ShapeField { anti.rt.ShapeField { @sizes.15, i64 4, offset_of sizes.Buffer.head, @sizes.Header.shape:written, i64 2, i64 0 }, anti.rt.ShapeField { @sizes.16, i64 3, offset_of sizes.Buffer.pad, @sizes.shape.[size_of(sizes.Header) - 12]byte, i64 2, i64 0 } }
-global sizes.22 size 35 align 1 bytes 73 69 7a 65 73 2e 61 6e 74 69 3a 32 34 3a 20 69 6e 64 65 78 20 6f 75 74 20 6f 66 20 62 6f 75 6e 64 73 00
-global sizes.23 size 29 align 1 bytes 73 69 7a 65 73 2e 61 6e 74 69 3a 32 34 3a 20 6f 76 65 72 66 6c 6f 77 20 69 6e 20 2b 00
-global sizes.24 size 29 align 1 bytes 73 69 7a 65 73 2e 61 6e 74 69 3a 32 35 3a 20 6f 76 65 72 66 6c 6f 77 20 69 6e 20 2b 00
+global sizes.22 size 37 align 1 bytes 69 6e 64 65 78 20 6f 75 74 20 6f 66 20 62 6f 75 6e 64 73 00 73 69 7a 65 73 2e 61 6e 74 69 3a 32 34 3a 32 31 00
+global sizes.23 size 31 align 1 bytes 6f 76 65 72 66 6c 6f 77 20 69 6e 20 2b 00 73 69 7a 65 73 2e 61 6e 74 69 3a 32 34 3a 31 31 00
+global sizes.24 size 30 align 1 bytes 6f 76 65 72 66 6c 6f 77 20 69 6e 20 2b 00 73 69 7a 65 73 2e 61 6e 74 69 3a 32 35 3a 37 00
 global sizes.25 size 16 align 1 bytes 25 6c 6c 64 20 25 6c 6c 64 20 25 6c 6c 64 0a 00
-global sizes.26 size 29 align 1 bytes 73 69 7a 65 73 2e 61 6e 74 69 3a 32 38 3a 20 6f 76 65 72 66 6c 6f 77 20 69 6e 20 2d 00
+global sizes.26 size 30 align 1 bytes 6f 76 65 72 66 6c 6f 77 20 69 6e 20 2d 00 73 69 7a 65 73 2e 61 6e 74 69 3a 32 38 3a 39 00
 fn sizes.main() -> i64 {
 b0:
     %0 = slot [size_of(sizes.Header)]byte
@@ -74,7 +74,7 @@ b6:
     branchov %24, b13, b14
 b7:
     %10 = addr @sizes.22
-    call void @anti_rt_check_failed(%10, 34, 0, %7, size_of sizes.Header)
+    call void @anti_rt_check_failed(%10, 36, 0, %7, size_of sizes.Header)
     unreachable
 b8:
     %11 = mul i64 %7, size_of i8
@@ -85,7 +85,7 @@ b8:
     branchov %15, b9, b10
 b9:
     %16 = addr @sizes.23
-    call void @anti_rt_check_failed(%16, 28, 1, %6, %14)
+    call void @anti_rt_check_failed(%16, 30, 1, %6, %14)
     unreachable
 b10:
     %6 = copy i64 %15
@@ -93,14 +93,14 @@ b10:
     branchov %17, b11, b12
 b11:
     %18 = addr @sizes.24
-    call void @anti_rt_check_failed(%18, 28, 1, %7, 1)
+    call void @anti_rt_check_failed(%18, 29, 1, %7, 1)
     unreachable
 b12:
     %7 = copy i64 %17
     jump b4
 b13:
     %25 = addr @sizes.26
-    call void @anti_rt_check_failed(%25, 28, 1, size_of sizes.Header, 16)
+    call void @anti_rt_check_failed(%25, 29, 1, size_of sizes.Header, 16)
     unreachable
 b14:
     ret i64 %24

@@ -15,11 +15,11 @@ global bitfields.shape.u32 anti.rt.Shape { i64 4, size_of i32, i64 0, i64 0, i64
 global bitfields.shape.i8 anti.rt.Shape { i64 3, size_of i8, i64 0, i64 0, i64 0, ptr 0, i64 0, ptr 0, i64 0, ptr 0, ptr 0, i64 0, ptr 0, ptr 0, ptr 0, ptr 0, ptr 0, ptr 0, ptr 0, ptr 0, i64 0 }
 global bitfields.shape.u16 anti.rt.Shape { i64 4, size_of i16, i64 0, i64 0, i64 0, ptr 0, i64 0, ptr 0, i64 0, ptr 0, ptr 0, i64 0, ptr 0, ptr 0, ptr 0, ptr 0, ptr 0, ptr 0, ptr 0, ptr 0, i64 0 }
 global bitfields.Flags.shape:written.fields [4]anti.rt.ShapeField { anti.rt.ShapeField { @bitfields.2, i64 7, i64 1, @bitfields.shape.u32, i64 6, i64 0 }, anti.rt.ShapeField { @bitfields.3, i64 5, i64 4, @bitfields.shape.u32, i64 6, i64 1 }, anti.rt.ShapeField { @bitfields.4, i64 5, i64 3, @bitfields.shape.i8, i64 6, i64 2 }, anti.rt.ShapeField { @bitfields.5, i64 3, i64 9, @bitfields.shape.u16, i64 6, i64 3 } }
-global bitfields.13 size 62 align 1 bytes 62 69 74 66 69 65 6c 64 73 2e 61 6e 74 69 3a 31 32 3a 20 76 61 6c 75 65 20 6f 75 74 20 6f 66 20 72 61 6e 67 65 20 66 6f 72 20 74 68 65 20 34 20 62 69 74 73 20 6f 66 20 6c 61 79 65 72 00
-global bitfields.14 size 33 align 1 bytes 62 69 74 66 69 65 6c 64 73 2e 61 6e 74 69 3a 31 33 3a 20 6f 76 65 72 66 6c 6f 77 20 69 6e 20 2d 00
-global bitfields.15 size 62 align 1 bytes 62 69 74 66 69 65 6c 64 73 2e 61 6e 74 69 3a 31 33 3a 20 76 61 6c 75 65 20 6f 75 74 20 6f 66 20 72 61 6e 67 65 20 66 6f 72 20 74 68 65 20 33 20 62 69 74 73 20 6f 66 20 6c 65 76 65 6c 00
+global bitfields.13 size 63 align 1 bytes 76 61 6c 75 65 20 6f 75 74 20 6f 66 20 72 61 6e 67 65 20 66 6f 72 20 74 68 65 20 34 20 62 69 74 73 20 6f 66 20 6c 61 79 65 72 00 62 69 74 66 69 65 6c 64 73 2e 61 6e 74 69 3a 31 32 3a 32 00
+global bitfields.14 size 35 align 1 bytes 6f 76 65 72 66 6c 6f 77 20 69 6e 20 2d 00 62 69 74 66 69 65 6c 64 73 2e 61 6e 74 69 3a 31 33 3a 31 32 00
+global bitfields.15 size 63 align 1 bytes 76 61 6c 75 65 20 6f 75 74 20 6f 66 20 72 61 6e 67 65 20 66 6f 72 20 74 68 65 20 33 20 62 69 74 73 20 6f 66 20 6c 65 76 65 6c 00 62 69 74 66 69 65 6c 64 73 2e 61 6e 74 69 3a 31 33 3a 32 00
 global bitfields.16 size 33 align 1 bytes 62 69 74 66 69 65 6c 64 73 2e 61 6e 74 69 3a 31 34 3a 20 6f 76 65 72 66 6c 6f 77 20 69 6e 20 2a 00
-global bitfields.17 size 33 align 1 bytes 62 69 74 66 69 65 6c 64 73 2e 61 6e 74 69 3a 31 34 3a 20 6f 76 65 72 66 6c 6f 77 20 69 6e 20 2b 00
+global bitfields.17 size 34 align 1 bytes 6f 76 65 72 66 6c 6f 77 20 69 6e 20 2b 00 62 69 74 66 69 65 6c 64 73 2e 61 6e 74 69 3a 31 34 3a 39 00
 fn bitfields.main() -> i64 {
 b0:
     %0 = slot bitfields.Flags
@@ -35,7 +35,7 @@ b0:
 b1:
     %4 = zext i64 %2
     %5 = addr @bitfields.13
-    call void @anti_rt_check_failed(%5, 61, 3, %4, 0)
+    call void @anti_rt_check_failed(%5, 62, 3, %4, 0)
     unreachable
 b2:
     bitstore i32 %2, %0, bitfields.Flags.layer
@@ -46,7 +46,7 @@ b3:
     %8 = sext i64 %6
     %9 = sext i64 1
     %10 = addr @bitfields.14
-    call void @anti_rt_check_failed(%10, 32, 1, %8, %9)
+    call void @anti_rt_check_failed(%10, 34, 1, %8, %9)
     unreachable
 b4:
     %11 = add i8 %7, 4
@@ -55,7 +55,7 @@ b4:
 b5:
     %13 = sext i64 %7
     %14 = addr @bitfields.15
-    call void @anti_rt_check_failed(%14, 61, 2, %13, 0)
+    call void @anti_rt_check_failed(%14, 62, 2, %13, 0)
     unreachable
 b6:
     bitstore i8 %7, %0, bitfields.Flags.level
@@ -74,7 +74,7 @@ b8:
     branchov %21, b9, b10
 b9:
     %22 = addr @bitfields.17
-    call void @anti_rt_check_failed(%22, 32, 1, %16, %19)
+    call void @anti_rt_check_failed(%22, 33, 1, %16, %19)
     unreachable
 b10:
     %23 = bitload i8 %0, bitfields.Flags.level
@@ -90,7 +90,7 @@ b12:
     branchov %27, b13, b14
 b13:
     %28 = addr @bitfields.17
-    call void @anti_rt_check_failed(%28, 32, 1, %21, %25)
+    call void @anti_rt_check_failed(%28, 33, 1, %21, %25)
     unreachable
 b14:
     %29 = bitload i16 %0, bitfields.Flags.pad
@@ -99,7 +99,7 @@ b14:
     branchov %31, b15, b16
 b15:
     %32 = addr @bitfields.17
-    call void @anti_rt_check_failed(%32, 32, 1, %27, %30)
+    call void @anti_rt_check_failed(%32, 33, 1, %27, %30)
     unreachable
 b16:
     ret i64 %31

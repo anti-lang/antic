@@ -19,7 +19,7 @@ b1:
   store ptr @com.example.scale.0, ptr %t2, align 8
   %v4 = load ptr, ptr %t2, align 8
   %v5 = load i64, ptr %t0, align 8
-  call void (ptr, i64, i32, i64, i64) @anti_rt_check_failed(ptr %v4, i64 39, i32 1, i64 %v5, i64 6)
+  call void (ptr, i64, i32, i64, i64) @anti_rt_check_failed(ptr %v4, i64 40, i32 1, i64 %v5, i64 6)
   unreachable
 
 b2:
@@ -27,7 +27,7 @@ b2:
   ret i64 %v6
 }
 
-@com.example.scale.0 = hidden constant <{ [40 x i8] }> <{ [40 x i8] c"com/example/scale.anti:4: overflow in *\00" }>, align 1
+@com.example.scale.0 = hidden constant <{ [41 x i8] }> <{ [41 x i8] c"overflow in *\00com/example/scale.anti:4:9\00" }>, align 1
 
 declare void @anti_rt_check_failed(ptr noundef, i64 noundef, i32 noundef, i64 noundef, i64 noundef) noreturn cold #1
 declare { i64, i1 } @llvm.smul.with.overflow.i64(i64, i64)

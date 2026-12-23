@@ -59,7 +59,7 @@ b1:
   %v12 = load ptr, ptr %t6, align 8
   %v13 = load i64, ptr %t1, align 8
   %v14 = load i64, ptr %t3, align 8
-  call void (ptr, i64, i32, i64, i64) @anti_rt_check_failed(ptr %v12, i64 33, i32 0, i64 %v13, i64 %v14)
+  call void (ptr, i64, i32, i64, i64) @anti_rt_check_failed(ptr %v12, i64 35, i32 0, i64 %v13, i64 %v14)
   unreachable
 
 b2:
@@ -242,7 +242,7 @@ b0:
 @tbaa.24 = hidden constant <{ [2 x i8] }> <{ [2 x i8] c"m\00" }>, align 1
 @tbaa.shape.i32 = hidden constant <{ [168 x i8] }> <{ [168 x i8] c"\03\00\00\00\00\00\00\00\04\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00" }>, align 8
 @tbaa.Big.shape$3awritten.fields = hidden constant <{ ptr, [16 x i8], ptr, [16 x i8] }> <{ ptr @tbaa.24, [16 x i8] c"\01\00\00\00\00\00\00\00\10\00\00\00\00\00\00\00", ptr @tbaa.shape.i32, [16 x i8] zeroinitializer }>, align 8
-@tbaa.27 = hidden constant <{ [34 x i8] }> <{ [34 x i8] c"tbaa.anti:38: index out of bounds\00" }>, align 1
+@tbaa.27 = hidden constant <{ [36 x i8] }> <{ [36 x i8] c"index out of bounds\00tbaa.anti:38:11\00" }>, align 1
 
 declare [2 x i64] @anti_lang_Object_type_name(ptr noundef nonnull dereferenceable(8)) #1
 declare void @anti_lang_Object_to_text(ptr noundef nonnull dereferenceable(8), [2 x i64]) #1

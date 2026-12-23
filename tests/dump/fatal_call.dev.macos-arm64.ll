@@ -165,7 +165,7 @@ b1:
   store ptr @fatal_call.5, ptr %t4, align 8
   %v10 = load ptr, ptr %t4, align 8
   %v11 = load i64, ptr %t0, align 8
-  call void (ptr, i64, i32, i64, i64) @anti_rt_check_failed(ptr %v10, i64 46, i32 2, i64 %v11, i64 0)
+  call void (ptr, i64, i32, i64, i64) @anti_rt_check_failed(ptr %v10, i64 48, i32 2, i64 %v11, i64 0)
   unreachable
 
 b2:
@@ -184,7 +184,7 @@ b2:
 @fatal_call.2 = hidden constant <{ [19 x i8] }> <{ [19 x i8] c"fatal_call.checked\00" }>, align 1
 @fatal_call.3 = hidden constant <{ [11 x i8] }> <{ [11 x i8] c"fatal_call\00" }>, align 1
 @fatal_call.4 = hidden constant <{ ptr, [24 x i8], ptr, [8 x i8], ptr, [8 x i8] }> <{ ptr @fatal_call.1, [24 x i8] c"\0F\00\00\00\00\00\00\00\0F\00\00\00\00\00\00\00\03\00\00\00\00\00\00\00", ptr @fatal_call.2, [8 x i8] c"\12\00\00\00\00\00\00\00", ptr @fatal_call.3, [8 x i8] c"\0A\00\00\00\00\00\00\00" }>, align 8
-@fatal_call.5 = hidden constant <{ [47 x i8] }> <{ [47 x i8] c"fatal_call.anti:28: value out of range for i32\00" }>, align 1
+@fatal_call.5 = hidden constant <{ [49 x i8] }> <{ [49 x i8] c"value out of range for i32\00fatal_call.anti:28:15\00" }>, align 1
 
 declare void @anti_rt_exit(i32 noundef) noreturn cold #1
 declare noundef ptr @anti.lang.StackTrace.capture(i64 noundef) #1

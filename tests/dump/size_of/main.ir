@@ -12,9 +12,9 @@ global main.6 size 7 align 1 bytes 6d 61 69 6e 2e 48 00
 global main.shape.byte anti.rt.Shape { i64 4, size_of i8, i64 0, i64 0, i64 0, ptr 0, i64 0, ptr 0, i64 0, ptr 0, ptr 0, i64 0, ptr 0, ptr 0, ptr 0, ptr 0, ptr 0, ptr 0, ptr 0, ptr 0, i64 0 }
 global main.shape.i32 anti.rt.Shape { i64 3, size_of i32, i64 0, i64 0, i64 0, ptr 0, i64 0, ptr 0, i64 0, ptr 0, ptr 0, i64 0, ptr 0, ptr 0, ptr 0, ptr 0, ptr 0, ptr 0, ptr 0, ptr 0, i64 0 }
 global main.H.shape:written.fields [2]anti.rt.ShapeField { anti.rt.ShapeField { @main.2, i64 3, offset_of main.H.tag, @main.shape.byte, i64 2, i64 0 }, anti.rt.ShapeField { @main.3, i64 1, offset_of main.H.n, @main.shape.i32, i64 2, i64 0 } }
-global main.10 size 28 align 1 bytes 6d 61 69 6e 2e 61 6e 74 69 3a 31 30 3a 20 6f 76 65 72 66 6c 6f 77 20 69 6e 20 2a 00
-global main.11 size 28 align 1 bytes 6d 61 69 6e 2e 61 6e 74 69 3a 31 30 3a 20 6f 76 65 72 66 6c 6f 77 20 69 6e 20 2b 00
-global main.12 size 28 align 1 bytes 6d 61 69 6e 2e 61 6e 74 69 3a 31 30 3a 20 6f 76 65 72 66 6c 6f 77 20 69 6e 20 2d 00
+global main.10 size 29 align 1 bytes 6f 76 65 72 66 6c 6f 77 20 69 6e 20 2a 00 6d 61 69 6e 2e 61 6e 74 69 3a 31 30 3a 39 00
+global main.11 size 29 align 1 bytes 6f 76 65 72 66 6c 6f 77 20 69 6e 20 2b 00 6d 61 69 6e 2e 61 6e 74 69 3a 31 30 3a 39 00
+global main.12 size 29 align 1 bytes 6f 76 65 72 66 6c 6f 77 20 69 6e 20 2d 00 6d 61 69 6e 2e 61 6e 74 69 3a 31 30 3a 39 00
 fn main.f() -> i64 {
 b0:
     %0 = copy i64 size_of main.H
@@ -22,21 +22,21 @@ b0:
     branchov %1, b1, b2
 b1:
     %2 = addr @main.10
-    call void @anti_rt_check_failed(%2, 27, 1, %0, 1)
+    call void @anti_rt_check_failed(%2, 28, 1, %0, 1)
     unreachable
 b2:
     %3 = addov nsw i64 %1, 4
     branchov %3, b3, b4
 b3:
     %4 = addr @main.11
-    call void @anti_rt_check_failed(%4, 27, 1, %1, 4)
+    call void @anti_rt_check_failed(%4, 28, 1, %1, 4)
     unreachable
 b4:
     %5 = subov nsw i64 %3, 4
     branchov %5, b5, b6
 b5:
     %6 = addr @main.12
-    call void @anti_rt_check_failed(%6, 27, 1, %3, 4)
+    call void @anti_rt_check_failed(%6, 28, 1, %3, 4)
     unreachable
 b6:
     ret i64 %5

@@ -1713,46 +1713,46 @@ function(antic_check_test name phrase pattern runs)
     endif()
 endfunction()
 antic_check_test(bounds_array "index out of bounds"
-    "bounds_array\\.anti:[0-9]+: index out of bounds: index 5, length 4"
+    "trap: index out of bounds: index 5, length 4 at bounds_array\\.anti:[0-9]+:[0-9]+"
     ON)
 antic_check_test(bounds_slice "index out of bounds"
-    "bounds_slice\\.anti:[0-9]+: index out of bounds: index 4, length 2"
+    "trap: index out of bounds: index 4, length 2 at bounds_slice\\.anti:[0-9]+:[0-9]+"
     ON)
 antic_check_test(bounds_str "index out of bounds"
-    "bounds_str\\.anti:[0-9]+: index out of bounds: index 7, length 3"
+    "trap: index out of bounds: index 7, length 3 at bounds_str\\.anti:[0-9]+:[0-9]+"
     ON)
 antic_check_test(bounds_last_turn "index out of bounds"
-    "bounds_last_turn\\.anti:[0-9]+: index out of bounds: index 4, length 4"
+    "trap: index out of bounds: index 4, length 4 at bounds_last_turn\\.anti:[0-9]+:[0-9]+"
     ON)
 antic_check_test(alloc_negative_count "negative count"
-    "alloc_negative_count\\.anti:11: negative count of alloc: value -1"
+    "trap: negative count of alloc: value -1 at alloc_negative_count\\.anti:11:17"
     OFF)
 antic_check_test(overflow_add "overflow in"
-    "overflow_add\\.anti:[0-9]+: overflow in \\+: left 9223372036854775807, right 1"
+    "trap: overflow in \\+: left 9223372036854775807, right 1 at overflow_add\\.anti:[0-9]+:[0-9]+"
     ON)
 antic_check_test(overflow_sub "overflow in"
-    "overflow_sub\\.anti:[0-9]+: overflow in -: left -9223372036854775807, right 2"
+    "trap: overflow in -: left -9223372036854775807, right 2 at overflow_sub\\.anti:[0-9]+:[0-9]+"
     ON)
 antic_check_test(overflow_mul "overflow in"
-    "overflow_mul\\.anti:[0-9]+: overflow in \\*: left 4000000000, right 4000000000"
+    "trap: overflow in \\*: left 4000000000, right 4000000000 at overflow_mul\\.anti:[0-9]+:[0-9]+"
     ON)
 antic_check_test(overflow_mul32 "overflow in"
-    "overflow_mul32\\.anti:[0-9]+: overflow in \\*: left 100000, right 100000"
+    "trap: overflow in \\*: left 100000, right 100000 at overflow_mul32\\.anti:[0-9]+:[0-9]+"
     ON)
 antic_check_test(narrow "out of range"
-    "narrow\\.anti:[0-9]+: value out of range for i8: value 300"
+    "trap: value out of range for i8: value 300 at narrow\\.anti:[0-9]+:[0-9]+"
     ON)
 antic_check_test(narrow_sign "out of range"
-    "narrow_sign\\.anti:[0-9]+: value out of range for u64: value -1"
+    "trap: value out of range for u64: value -1 at narrow_sign\\.anti:[0-9]+:[0-9]+"
     ON)
 antic_check_test(narrow_char "out of range"
-    "narrow_char\\.anti:[0-9]+: value out of range for char: value 1114112"
+    "trap: value out of range for char: value 1114112 at narrow_char\\.anti:[0-9]+:[0-9]+"
     ON)
 antic_check_test(narrow_surrogate "out of range"
-    "narrow_surrogate\\.anti:[0-9]+: value out of range for char: value 55296"
+    "trap: value out of range for char: value 55296 at narrow_surrogate\\.anti:[0-9]+:[0-9]+"
     ON)
 antic_check_test(narrow_float "out of range"
-    "narrow_float\\.anti:[0-9]+: value out of range for i32: value 3000000000\n"
+    "trap: value out of range for i32: value 3000000000 at narrow_float\\.anti:[0-9]+:[0-9]+\n"
     ON)
 antic_dev_imports(float_modules
     "${CMAKE_CURRENT_SOURCE_DIR}/traps/float_to_integer.anti")
@@ -1768,148 +1768,148 @@ add_test(NAME float_to_integer
 set_property(TEST float_to_integer PROPERTY FIXTURES_REQUIRED
     ${float_fixtures})
 antic_check_test(narrow_enum "not declared by"
-    "narrow_enum\\.anti:[0-9]+: value not declared by Kind: value 7"
+    "trap: value not declared by Kind: value 7 at narrow_enum\\.anti:[0-9]+:[0-9]+"
     ON)
 antic_check_test(narrow_enum_from_u64 "not declared by"
-    "narrow_enum_from_u64\\.anti:[0-9]+: value not declared by Offset: value 18446744073709551615"
+    "trap: value not declared by Offset: value 18446744073709551615 at narrow_enum_from_u64\\.anti:[0-9]+:[0-9]+"
     ON)
 antic_check_test(narrow_enum_from_negative "not declared by"
-    "narrow_enum_from_negative\\.anti:[0-9]+: value not declared by Mask: value -1"
+    "trap: value not declared by Mask: value -1 at narrow_enum_from_negative\\.anti:[0-9]+:[0-9]+"
     ON)
 antic_check_test(narrow_enum_without_values "not declared by"
-    "narrow_enum_without_values\\.anti:[0-9]+: value not declared by Nothing: value 0"
+    "trap: value not declared by Nothing: value 0 at narrow_enum_without_values\\.anti:[0-9]+:[0-9]+"
     ON)
 antic_check_test(divide "division by zero"
-    "divide\\.anti:[0-9]+: division by zero in /: left 10"
+    "trap: division by zero in /: left 10 at divide\\.anti:[0-9]+:[0-9]+"
     OFF)
 antic_check_test(remainder "division by zero"
-    "remainder\\.anti:[0-9]+: division by zero in %: left 10"
+    "trap: division by zero in %: left 10 at remainder\\.anti:[0-9]+:[0-9]+"
     OFF)
 antic_check_test(shift_wide "shift count out of range"
-    "shift_wide\\.anti:[0-9]+: shift count out of range for <<: count 64, width 64"
+    "trap: shift count out of range for <<: count 64, width 64 at shift_wide\\.anti:[0-9]+:[0-9]+"
     ON)
 antic_check_test(shift_negative "shift count out of range"
-    "shift_negative\\.anti:[0-9]+: shift count out of range for >>: count -1, width 64"
+    "trap: shift count out of range for >>: count -1, width 64 at shift_negative\\.anti:[0-9]+:[0-9]+"
     ON)
 # The checks on the narrow types, in a compound assignment and in a copy
 # of a generic function. docs/notes/test-matrix.md names them under
 # "Values".
 antic_check_test(overflow_add_i8 "overflow in"
-    "overflow_add_i8\\.anti:[0-9]+: overflow in \\+: left 127, right 1"
+    "trap: overflow in \\+: left 127, right 1 at overflow_add_i8\\.anti:[0-9]+:[0-9]+"
     ON)
 antic_check_test(overflow_sub_i16 "overflow in"
-    "overflow_sub_i16\\.anti:[0-9]+: overflow in -: left -32768, right 1"
+    "trap: overflow in -: left -32768, right 1 at overflow_sub_i16\\.anti:[0-9]+:[0-9]+"
     ON)
 antic_check_test(overflow_mul_i8 "overflow in"
-    "overflow_mul_i8\\.anti:[0-9]+: overflow in \\*: left 100, right 2"
+    "trap: overflow in \\*: left 100, right 2 at overflow_mul_i8\\.anti:[0-9]+:[0-9]+"
     ON)
 antic_check_test(overflow_compound "overflow in"
-    "overflow_compound\\.anti:[0-9]+: overflow in \\+: left 9223372036854775807, right 1"
+    "trap: overflow in \\+: left 9223372036854775807, right 1 at overflow_compound\\.anti:[0-9]+:[0-9]+"
     ON)
 antic_check_test(overflow_generic "overflow in"
-    "overflow_generic\\.anti:[0-9]+: overflow in \\+: left 127, right 1"
+    "trap: overflow in \\+: left 127, right 1 at overflow_generic\\.anti:[0-9]+:[0-9]+"
     ON)
 antic_check_test(narrow_unsigned "out of range"
-    "narrow_unsigned\\.anti:[0-9]+: value out of range for i8: value 200"
+    "trap: value out of range for i8: value 200 at narrow_unsigned\\.anti:[0-9]+:[0-9]+"
     ON)
 antic_check_test(narrow_u64 "out of range"
-    "narrow_u64\\.anti:[0-9]+: value out of range for int: value 9223372036854775808"
+    "trap: value out of range for int: value 9223372036854775808 at narrow_u64\\.anti:[0-9]+:[0-9]+"
     ON)
 antic_check_test(narrow_to_byte "out of range"
-    "narrow_to_byte\\.anti:[0-9]+: value out of range for byte: value -1"
+    "trap: value out of range for byte: value -1 at narrow_to_byte\\.anti:[0-9]+:[0-9]+"
     ON)
 antic_check_test(divide_byte "division by zero"
-    "divide_byte\\.anti:[0-9]+: division by zero in /: left 200"
+    "trap: division by zero in /: left 200 at divide_byte\\.anti:[0-9]+:[0-9]+"
     ON)
 antic_check_test(remainder_i8 "division by zero"
-    "remainder_i8\\.anti:[0-9]+: division by zero in %: left -7"
+    "trap: division by zero in %: left -7 at remainder_i8\\.anti:[0-9]+:[0-9]+"
     ON)
 antic_check_test(divide_compound "division by zero"
-    "divide_compound\\.anti:[0-9]+: division by zero in /: left 10"
+    "trap: division by zero in /: left 10 at divide_compound\\.anti:[0-9]+:[0-9]+"
     ON)
 antic_check_test(shift_wide_byte "shift count out of range"
-    "shift_wide_byte\\.anti:[0-9]+: shift count out of range for <<: count 8, width 8"
+    "trap: shift count out of range for <<: count 8, width 8 at shift_wide_byte\\.anti:[0-9]+:[0-9]+"
     ON)
 antic_check_test(shift_right_wide_i16 "shift count out of range"
-    "shift_right_wide_i16\\.anti:[0-9]+: shift count out of range for >>: count 16, width 16"
+    "trap: shift count out of range for >>: count 16, width 16 at shift_right_wide_i16\\.anti:[0-9]+:[0-9]+"
     ON)
 antic_check_test(shift_compound "shift count out of range"
-    "shift_compound\\.anti:[0-9]+: shift count out of range for <<: count 64, width 64"
+    "trap: shift count out of range for <<: count 64, width 64 at shift_compound\\.anti:[0-9]+:[0-9]+"
     ON)
 # R031 of "Rules of 2026-10-13": the least value divided by -1, its
 # remainder by -1 and unary `-` of it stop a dev build with the
 # overflow check.
 antic_check_test(overflow_divide_least "overflow in"
-    "overflow_divide_least\\.anti:[0-9]+: overflow in /: left -9223372036854775808, right -1"
+    "trap: overflow in /: left -9223372036854775808, right -1 at overflow_divide_least\\.anti:[0-9]+:[0-9]+"
     ON)
 antic_check_test(overflow_remainder_least_i8 "overflow in"
-    "overflow_remainder_least_i8\\.anti:[0-9]+: overflow in %: left -128, right -1"
+    "trap: overflow in %: left -128, right -1 at overflow_remainder_least_i8\\.anti:[0-9]+:[0-9]+"
     ON)
 antic_check_test(overflow_divide_least_compound "overflow in"
-    "overflow_divide_least_compound\\.anti:[0-9]+: overflow in /: left -32768, right -1"
+    "trap: overflow in /: left -32768, right -1 at overflow_divide_least_compound\\.anti:[0-9]+:[0-9]+"
     ON)
 antic_check_test(overflow_negate_least "overflow in"
-    "overflow_negate_least\\.anti:[0-9]+: overflow in -: value -9223372036854775808"
+    "trap: overflow in -: value -9223372036854775808 at overflow_negate_least\\.anti:[0-9]+:[0-9]+"
     ON)
 antic_check_test(overflow_negate_least_i8 "overflow in"
-    "overflow_negate_least_i8\\.anti:[0-9]+: overflow in -: value -128"
+    "trap: overflow in -: value -128 at overflow_negate_least_i8\\.anti:[0-9]+:[0-9]+"
     ON)
 # R048: a value that does not fit the width of a bitfield stops a dev
 # build where it is stored, in a write, a compound assignment and a
 # literal.
 antic_check_test(bitfield_write "out of range"
-    "bitfield_write\\.anti:[0-9]+: value out of range for the 3 bits of a: value 13"
+    "trap: value out of range for the 3 bits of a: value 13 at bitfield_write\\.anti:[0-9]+:[0-9]+"
     ON)
 antic_check_test(bitfield_write_one_bit "out of range"
-    "bitfield_write_one_bit\\.anti:[0-9]+: value out of range for the 1 bit of a: value 2"
+    "trap: value out of range for the 1 bit of a: value 2 at bitfield_write_one_bit\\.anti:[0-9]+:[0-9]+"
     ON)
 antic_check_test(bitfield_write_signed "out of range"
-    "bitfield_write_signed\\.anti:[0-9]+: value out of range for the 3 bits of b: value -5"
+    "trap: value out of range for the 3 bits of b: value -5 at bitfield_write_signed\\.anti:[0-9]+:[0-9]+"
     ON)
 antic_check_test(bitfield_compound "out of range"
-    "bitfield_compound\\.anti:[0-9]+: value out of range for the 3 bits of a: value 8"
+    "trap: value out of range for the 3 bits of a: value 8 at bitfield_compound\\.anti:[0-9]+:[0-9]+"
     ON)
 antic_check_test(bitfield_literal "out of range"
-    "bitfield_literal\\.anti:[0-9]+: value out of range for the 20 bits of b: value 524288"
+    "trap: value out of range for the 20 bits of b: value 524288 at bitfield_literal\\.anti:[0-9]+:[0-9]+"
     ON)
 # Decision 24 of "Decisions of 2026-10-11": a dev build checks the
 # bounds of `xs[lo..hi]` as it checks an index.
 antic_check_test(slice_range "out of bounds"
-    "slice_range\\.anti:[0-9]+: .*out of bounds.*length 3"
+    "trap: .*out of bounds.*length 3 at slice_range\\.anti:[0-9]+:[0-9]+"
     ON)
 # The same check on a slice of a slice, against the length of the
 # slice, and on bounds that give no slice: the low one above the high
 # one, and the low one below zero.
 antic_check_test(slice_of_slice_range "out of bounds"
-    "slice_of_slice_range\\.anti:[0-9]+: .*out of bounds.*length 2"
+    "trap: .*out of bounds.*length 2 at slice_of_slice_range\\.anti:[0-9]+:[0-9]+"
     ON)
 antic_check_test(slice_range_reversed "out of bounds"
-    "slice_range_reversed\\.anti:[0-9]+: .*out of bounds"
+    "trap: .*out of bounds.* at slice_range_reversed\\.anti:[0-9]+:[0-9]+"
     ON)
 antic_check_test(slice_range_negative "out of bounds"
-    "slice_range_negative\\.anti:[0-9]+: .*out of bounds"
+    "trap: .*out of bounds.* at slice_range_negative\\.anti:[0-9]+:[0-9]+"
     ON)
 antic_check_test(walk_changed "was changed while"
-    "walk_changed\\.anti:71: `bag` was changed while `for` walked it: changed at walk_changed\\.anti:73"
+    "trap: `bag` was changed while `for` walked it: changed at walk_changed\\.anti:73 at walk_changed\\.anti:71:2"
     ON DEV lang)
 # A change whose place was never written names the loop alone.
 antic_check_test(walk_changed_unplaced "was changed while"
-    "walk_changed_unplaced\\.anti:61: `bag` was changed while `for` walked it\n"
+    "trap: `bag` was changed while `for` walked it at walk_changed_unplaced\\.anti:61:2\n"
     ON DEV lang)
 antic_check_test(list_changed "was changed while"
-    "list_changed\\.anti:12: `people` was changed while `for` walked it: changed at list_changed\\.anti:14"
+    "trap: `people` was changed while `for` walked it: changed at list_changed\\.anti:14 at list_changed\\.anti:12:2"
     ON DEV lang text collection json mem)
 antic_check_test(list_bounds "index out of bounds"
-    "\\.anti:[0-9]+: index out of bounds: index 5, length 4"
+    "trap: index out of bounds: index 5, length 4 at [^ ]*\\.anti:[0-9]+:[0-9]+"
     ON DEV lang text collection json mem)
 antic_check_test(map_changed "was changed while"
-    "map_changed\\.anti:12: `ages` was changed while `for` walked it: changed at map_changed\\.anti:14"
+    "trap: `ages` was changed while `for` walked it: changed at map_changed\\.anti:14 at map_changed\\.anti:12:2"
     ON DEV lang text collection json mem)
 antic_check_test(delete_all_in_a_walk "was changed while"
-    "delete_all_in_a_walk\\.anti:14: `ages\\.keys\\(\\)` was changed while `for` walked it: changed at delete_all_in_a_walk\\.anti:16"
+    "trap: `ages\\.keys\\(\\)` was changed while `for` walked it: changed at delete_all_in_a_walk\\.anti:16 at delete_all_in_a_walk\\.anti:14:2"
     ON DEV lang text collection json mem)
 antic_check_test(set_changed "was changed while"
-    "set_changed\\.anti:12: `seen` was changed while `for` walked it: changed at set_changed\\.anti:13"
+    "trap: `seen` was changed while `for` walked it: changed at set_changed\\.anti:13 at set_changed\\.anti:12:2"
     ON DEV lang text collection json mem)
 # Each check that antic writes, with its place and the frames.
 antic_dev_inputs(trap_form_objects trap_form_fixtures lang text collection

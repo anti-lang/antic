@@ -61,7 +61,7 @@ b3:
   %v23 = load ptr, ptr %t10, align 8
   %v24 = load i64, ptr %t4, align 8
   %v25 = load i64, ptr %t6, align 8
-  call void (ptr, i64, i32, i64, i64) @anti_rt_check_failed(ptr %v23, i64 29, i32 1, i64 %v24, i64 %v25)
+  call void (ptr, i64, i32, i64, i64) @anti_rt_check_failed(ptr %v23, i64 31, i32 1, i64 %v24, i64 %v25)
   unreachable
 
 b4:
@@ -133,8 +133,8 @@ b0:
 @params.shape.byte = hidden constant <{ [168 x i8] }> <{ [168 x i8] c"\04\00\00\00\00\00\00\00\01\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00" }>, align 8
 @params.shape.int = hidden constant <{ [168 x i8] }> <{ [168 x i8] c"\03\00\00\00\00\00\00\00\08\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00" }>, align 8
 @params.Gap.shape$3awritten.fields = hidden constant <{ ptr, [16 x i8], ptr, [16 x i8], ptr, [16 x i8], ptr, [16 x i8] }> <{ ptr @params.2, [16 x i8] c"\01\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00", ptr @params.shape.byte, [16 x i8] c"\02\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00", ptr @params.3, [16 x i8] c"\01\00\00\00\00\00\00\00\08\00\00\00\00\00\00\00", ptr @params.shape.int, [16 x i8] c"\02\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00" }>, align 8
-@params.10 = hidden constant <{ [30 x i8] }> <{ [30 x i8] c"params.anti:16: overflow in +\00" }>, align 1
-@params.11 = hidden constant <{ [40 x i8] }> <{ [40 x i8] c"params.anti:38: negative count of alloc\00" }>, align 1
+@params.10 = hidden constant <{ [32 x i8] }> <{ [32 x i8] c"overflow in +\00params.anti:16:10\00" }>, align 1
+@params.11 = hidden constant <{ [42 x i8] }> <{ [42 x i8] c"negative count of alloc\00params.anti:38:16\00" }>, align 1
 
 declare void @anti_rt_check_failed(ptr noundef, i64 noundef, i32 noundef, i64 noundef, i64 noundef) noreturn cold #1
 declare noalias noundef ptr @anti_rt_alloc_aligned(i64 noundef, i64 noundef, i64 noundef, i64 noundef) #1
