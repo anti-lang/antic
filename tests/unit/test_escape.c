@@ -154,7 +154,7 @@ static void carries(void)
     /* A getter of a local object gives a local reference, and a field read
        does not, by `M-19`. */
     refuses("fn f(s: *Store<?*int>) { let b = Box { }; s.put(b.target()); }",
-            1, 49, GIVEN("Box.target(...)", "&b", "b", "21"));
+            1, 49, GIVEN("b.target(...)", "&b", "b", "21"));
     passes("fn f(s: *Store<?*int>) { let b = Box { }; s.put(b.p); }");
 }
 
