@@ -1078,16 +1078,14 @@ and T372 in `src/antic/lower_check.c`.
 | Function | What it guards against | Why no input reaches it |
 |---|---|---|
 | `sema_capture` of `src/antic/sema_closure.c` | A chain of enclosing functions that ends before the frame of the captured variable. | A captured variable is a local or a parameter of a function around the one that names it, so the chain meets its frame first. |
-| `place_root` and `sema_check_closure_lifetime` of `src/antic/sema_closure.c` | A base of a place without a type, and a local without a type or without a function of the form of two words among its parts that takes a closure. | The assignment types the place first, and `sema_require` refuses a closure at a local that holds no such function before the lifetime is checked. |
 | `anonymous_type` of `src/antic/sema_closure.c` | A parameter marked `keep` or `own` that names no type. | The parser takes each mark before a written type alone. |
 | `lower_bitfield_check` of `src/antic/lower_check.c` | A field of no bits or as wide as its type, and a constant that does not fit. | Lowering calls it for a bitfield narrower than its type alone, and the checker refuses a constant that does not fit. |
 | `lower_narrow_check` of `src/antic/lower_check.c` | A conversion to the type of the value. | `as` to the type of the value does nothing, by R059, so lowering asks for no check. |
 
 The sides left unsorted: `anonymous_type` of
 `src/antic/sema_closure.c` for a target that returns `never` where the
-anonymous function writes its result. `types_plain_parts` of
-`src/antic/types.c` for an array of a symbolic length, `check_for` of `src/antic/sema_stmt.c` for a `for` of more than
-two names over a collection, and `enum_value` of `src/antic/lower_check.c`
+anonymous function writes its result, `check_for` of
+`src/antic/sema_stmt.c` for a `for` of more than two names over a collection, and `enum_value` of `src/antic/lower_check.c`
 for a signed base of no width.
 
 ## The sides of batch 3ak

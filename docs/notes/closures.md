@@ -31,8 +31,15 @@ functions and closures" in `docs/decisions.md`.
   of the checker is above zero while such a signature resolves.
 - `sema_refuse_fn_param` holds `F-7`. A name of such a parameter is refused
   unless its parent marked the place with `sema_check_fn_place`, or it is
-  called. `is_argument` of the anonymous functions around it says that each
-  is itself an argument.
+  called. `fn_place` of the checker names the one expression that stands there.
+- `sema_check_anonymous` takes a literal in that place alone, by `F-6`, and with
+  no expected type or a function type. No local, field or element ever holds a
+  closure, so no check follows how long one lives.
+- `check_side` of `sema_operator.c` hands the place on to both sides of a `??`.
+  Where the right side has a context and the left has none, the left takes the
+  form of two words, `to_context` of its expression.
+- `refuse_fn_arg` of `sema_generic.c` holds `F-10` for a written type argument
+  and for an inferred one.
 - `sema_refuse_c_function` lets a named function alone pass at a C function
   pointer, by `F-11`.
 - `sema_check_anonymous` builds the type from the written types and the
@@ -43,12 +50,8 @@ functions and closures" in `docs/decisions.md`.
   local, and the depth of its block. Naming a local of another frame calls
   `sema_capture`. It adds the variable to every anonymous function between
   the one that names it and its frame, and marks it address-taken.
-- `require_fn_form` in `sema_require` converts between the forms and gives the
-  refusal of a closure. A plain function where the two words are expected marks
-  the expression `to_context`.
-- `sema_check_closure_lifetime` of `sema_closure.c` refuses a closure held
-  in a local of an outer block than a variable it captures. A local keeps
-  the captured variable declared deepest for it.
+- `require_fn_form` in `sema_require` marks a plain function `to_context` where
+  the two words are expected. Nothing converts the other way.
 
 ## Lowering
 

@@ -995,17 +995,15 @@ A C function pointer carries code and nothing else, so a callback takes a `void 
 
 ### The feature
 
-`fn(params) -> R { body }` in the place of an expression is an anonymous function. Passed to a parameter of function type it may leave out the types of its parameters and its result, which come from that parameter. Anywhere else it writes them.
+`fn(params) -> R { body }` is an anonymous function, also called a function literal. It stands as an argument at a parameter of function type and nowhere else. It may leave out the types of its parameters and its result, which come from that parameter.
 
 An anonymous function that names a local of the function around it is a closure. It captures that local by reference: it reads the current value and may assign it, and the enclosing function sees the change.
 
-A closure never outlives what it captures, and the checker enforces that through where a closure may go.
+A closure never outlives what it captures. Its place as an argument ends with the call, and the frame that holds the variables lasts longer. A local, a field, an element, a module variable and a result hold a named function, or `none` in a `?fn`.
 
-- It is passed to a parameter of function type.
-- It is held in a local, which is then used in the same way. The local does not outlive a variable the closure captures.
-- It is never returned and never stored in a field, an element or a module variable.
+The result of `??` is an argument where the whole is one, so `each(s, handler ?? fn(n) { })` passes the stored function or the literal.
 
-A parameter of function type may hold a closure, so the same holds for it. The function calls it, passes it on as an argument, or names it in an anonymous function that is itself an argument. Storing it, returning it, binding it to a local and taking `&` of it are refused.
+A parameter of function type may hold a closure. The function calls it, passes it on as an argument, or names it in an anonymous function that is itself an argument. Storing it, returning it, binding it to a local and taking `&` of it are refused.
 
 To store a function, take a pointer to a variable that holds it, `f: *fn(int)`, and copy the function out of it. The pointer never leads to a closure. `error.on_fatal` and `os.on_signal` have that form.
 
@@ -1061,9 +1059,7 @@ fn main() -> int
 
 A `worker fn` takes no function. [Chapter 13]({{% relref "13-threads" %}}) describes that rule.
 
-An anonymous function that captures nothing is an ordinary function. It may go wherever a named function goes.
-
-An anonymous function stands in the body of a function. A field default, a constant and every other place at module level refuse it. Its body is a function of its own: `return` leaves the anonymous function, and a `break` or a `continue` in it reaches no loop around it.
+An anonymous function stands in the body of a function. A call in the value of a module variable takes none. Its body is a function of its own: `return` leaves the anonymous function, and a `break` or a `continue` in it reaches no loop around it.
 
 A captured `?*T` or `?fn` keeps its declared type in the body, since the closure may run after the variable changed. A test of `none` in the function around it does not narrow it there, and the body tests it again. The name that an `if let` binds is the one exception. A closure in the block of the `if let` reads it as the value without `none` when nothing in the block assigns the name or takes `&` of it, closures included.
 
@@ -1110,12 +1106,11 @@ fn main() -> int
 	each(s[0..2], show);
 	let limit = 5;
 	let above = 0;
-	let test = fn(n: int) {
+	each(s, fn(n) {
 		if n > limit {
 			above += 1;
 		}
-	};
-	each(s, test);
+	});
 	let sum = fold(s, 0, fn(a, b) -> int { return a + b; });
 	io.println(f"even {count_even(s)}, above {above}, sum {sum}");
 	return 0;
@@ -1128,12 +1123,12 @@ item 4
 even 2, above 2, sum 20
 ```
 
-`each` takes a named function, `show`, and two closures. The closure in `count_even` changes `hits`, and the one held in `test` reads `limit` and changes `above`. The function passed to `fold` captures nothing.
+`each` takes a named function, `show`, and two closures. The closure in `count_even` changes `hits`, and the one in `main` reads `limit` and changes `above`. The function passed to `fold` captures nothing.
 
 The checker refuses each of the following.
 
 ```anti refused
-//! error: a closure is never stored, and this one captures `k`
+//! error: a function literal stands as an argument
 fn scale_by() -> fn(int) -> int
 {
 	let k = 2;
@@ -1142,7 +1137,7 @@ fn scale_by() -> fn(int) -> int
 ```
 
 ```anti refused
-//! error: a closure is never stored, and this one captures `total`
+//! error: a function literal stands as an argument
 class Button { pub on_click: ?fn(int) = none, }
 
 fn caller(b: *Button)
@@ -1163,10 +1158,21 @@ fn listen(b: *Button, f: fn(int))
 ```
 
 ```anti refused
-//! error: `n` needs a type, which an anonymous function takes from a parameter of function type
+//! error: a function literal stands as an argument
 fn caller()
 {
-	let f = fn(n) { };
+	let f = fn(n: int) { };
+	f(1);
+}
+```
+
+```anti refused
+//! error: `n` needs a type, which an anonymous function takes from a parameter of function type
+fn untyped<T>(f: fn(T)) { }
+
+fn caller()
+{
+	untyped(fn(n) { });
 }
 ```
 
@@ -1181,7 +1187,7 @@ fn caller()
 ```
 
 ```anti refused
-//! error: an anonymous function stands in the body of a function
+//! error: a function literal stands as an argument
 class Button
 {
 	on_click: fn(int) = fn(n: int) { },
@@ -1320,7 +1326,7 @@ define internal noundef i64 @clo.main() #1 {
 
 The two calls of `Format.whole`, which writes a number, are `each(s[0..2], show)`. The loop of `each` and the call through the function value are gone. Each call of `show` stands in `main` with its element as a constant, 3 and then 4. The first two arguments are the sink, a `Line` and its table for `Sink`.
 
-Where it lives: `sema_check_anonymous`, `sema_capture` and `sema_check_closure_lifetime` of `src/antic/sema_closure.c` check a closure. `lower_closure` and `lower_anonymous_function` of `src/antic/lower_function.c` write the context and the function. `lower_add_param` of `src/antic/lower.c` splits a function parameter into its two words.
+Where it lives: `sema_check_anonymous` and `sema_capture` of `src/antic/sema_closure.c` check a closure. `lower_closure` and `lower_anonymous_function` of `src/antic/lower_function.c` write the context and the function. `lower_add_param` of `src/antic/lower.c` splits a function parameter into its two words.
 
 ### What it costs
 
@@ -1364,7 +1370,7 @@ For a C++ programmer:
 
 - Every capture is by reference, as `[&]`. No capture list exists, and no capture is by copy.
 - A dangling capture is a compile error, not undefined behaviour.
-- A closure does not convert to a plain function pointer, even with no state that matters to the caller.
+- A closure does not convert to a plain function pointer, and neither does a literal that captures nothing. Code that needs one names the function.
 
 ## Function values
 
@@ -1407,11 +1413,11 @@ The form of a function value depends on where it stands.
 
 | Place | Holds | Words |
 |---|---|---|
-| A field, a module variable, a result | the address of a function | 1 |
-| A parameter, a local | the code and a context | 2 |
+| A field, a module variable, a local, a result | the address of a named function | 1 |
+| A parameter | the code and a context | 2 |
 | A parameter of an `extern fn` or an `export fn` | a C function pointer | 1 |
 
-A named function fits every place. An anonymous function without captures fits the first two rows, and a closure the second alone.
+A named function fits every place, and an anonymous function the second alone.
 
 ```anti
 //! name: fnval

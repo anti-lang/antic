@@ -515,7 +515,7 @@ let k = f(4);
 
 ## Anonymous functions and closures
 
-`fn(params) -> R { body }` as an expression is an anonymous function. At a parameter of function type it may leave out its types, which come from that parameter. One that uses a local of the enclosing function is a closure, and captures that local by reference.
+`fn(params) -> R { body }` is an anonymous function. It stands as an argument at a parameter of function type alone, and may leave out its types, which come from that parameter. One that uses a local of the enclosing function is a closure, and captures that local by reference.
 
 ```anti
 fn each(items: []int, f: fn(int))
@@ -539,7 +539,7 @@ fn count_even(items: []int) -> int
 fn map_sum(items: []int, f: fn(int) -> int) -> int { return 0; }
 ```
 
-An anonymous function stands in a function body alone, never at module level. `break` and `continue` inside it reach a loop inside it alone, and never one around it. A captured `?*T` keeps its declared type inside the closure, since the closure may run after the test that narrowed it. The closure tests it again:
+A call at module level takes no anonymous function. `break` and `continue` inside it reach a loop inside it alone, and never one around it. A captured `?*T` keeps its declared type inside the closure, since the closure may run after the test that narrowed it. The closure tests it again:
 
 ```anti refused
 //! error: `p` may be `none`, check it or use `?*T`
@@ -553,7 +553,16 @@ if p != none {
 }
 ```
 
-A closure never outlives what it captures. It is passed to a parameter of function type, or held in a local used the same way. It is never stored in a field, a return value or a global. Creating one allocates nothing. A `worker fn` takes no closure, only a function that captures nothing.
+A closure never outlives what it captures, since its place as an argument ends with the call. Creating one allocates nothing. A `worker fn` is a named function.
+
+```anti refused
+//! error: a function literal stands as an argument
+fn scaled(k: int) -> int
+{
+	let f = fn(n: int) -> int { return n * k; };
+	return f(2);
+}
+```
 
 A parameter of function type is called, passed on as an argument, or captured by a literal that is itself an argument. Storing, returning or binding it is refused, and so is `&` of it. A field, a module variable, a local and a result hold a named function, or `none` in a `?fn`. A function type takes no `keep` on a parameter, and `keep` before a parameter of function type is refused, since no function may store one.
 
@@ -928,7 +937,7 @@ fn find<K: eq + hash, V>(m: *Map<K, V>, k: K) -> ?V
 
 Type arguments are inferred from the arguments of a call, and those of a literal of a generic struct from its field values, and written out where nothing gives them. Inference walks up the bases of an argument, and the first base that matches decides. `drain(&c)` with `Countdown inherits Steps<int>` gives `T = int` for a parameter `*Steps<T>`. In an expression, `<` after a name opens type arguments when a list of types closed by `>` follows and the token after it is `(`, `.` or `{`, so `a < b > c` stays two comparisons. `>>` closes two lists. Every use with concrete arguments gets its own compiled copy, with no boxing, and two uses with the same arguments are one type in every module. A generic that nothing uses compiles to nothing. A dev build marks a copy link-once, and the whole-program pass of a release build merges copies whose code is identical. A function of a body takes no type parameters of its own, and a `worker fn` takes none. A library file stores a generic as its checked syntax tree with its parameters open, and each use lowers that tree with its arguments. C sees no generic and no copy of one, so `export` before a generic function, struct or class is refused.
 
-A generic type declares language hooks, so `for x in list` works for every copy of a `List<T>` with `operator fn iter`. A generic function may be `may fail`. Function types and closures appear as type arguments, `List<fn(int) -> int>`, under the rules of `keep`.
+A generic type declares language hooks, so `for x in list` works for every copy of a `List<T>` with `operator fn iter`. A generic function may be `may fail`. A function type is no type argument, and a struct that holds a function is one.
 
 ```anti
 struct Node<T> { value: T, next: ?*Node<T>, }

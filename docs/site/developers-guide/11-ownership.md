@@ -1242,7 +1242,7 @@ The 2 is never torn down. A `renew` that deletes on both paths frees every node.
 - A parameter without `keep` inside a struct or behind `&`, as in `use(Pair { a: p, b: p })`, whose parts `use` stores.
 - An operand that holds a reference, in `v == w`, whose `eq` stores a field of it.
 - An element that a `next` gives by value in a `for` loop, stored after it, when it lies in the iterator.
-- A closure made before a `delete` and called after it.
+- A closure that reads an object which the function it is passed to deletes first.
 - Two places that hold one object, of which one deletes it while the other keeps the pointer.
 
 ```anti
@@ -1251,16 +1251,20 @@ class Node
 	pub n: int = 0,
 }
 
-fn late() -> int
+fn end_and_read(p: *Node, read: fn() -> int) -> int
 {
-	let p = alloc Node { n: 1 };
-	let read = fn() -> int { return p.n; };
 	delete(p);
 	return read();
 }
+
+fn late() -> int
+{
+	let p = alloc Node { n: 1 };
+	return end_and_read(p, fn() { return p.n; });
+}
 ```
 
-`late` compiles, and its call of `read` reads freed memory.
+`late` compiles, and the call of `read` reads freed memory.
 
 ### How antic builds it
 

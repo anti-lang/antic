@@ -1013,7 +1013,7 @@ The generic forms combine with the other features of the language.
 - A `worker fn` takes no type parameters, by [chapter 13]({{% relref "13-threads" %}}). A generic function takes a worker as an argument, as `thread.parallel` does.
 - A generic function may be `may fail`.
 - A generic type declares operators and language hooks, so `for x in list` works for every copy of a list with `operator fn iter`.
-- A function type is a type argument, as in `List<fn(int) -> int>`.
+- A function type is no type argument. A list of functions is a list of a struct that holds one, as `List<Step>` with `struct Step { run: fn(int) -> int }`.
 
 ```anti
 //! name: forms

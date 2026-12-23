@@ -423,6 +423,23 @@ each, until Eddie reviews them.
 - `[provisional]` `C-20`: a plain function named `hash` of a body is reached
   by the call `x.hash()` before the default hash, T741. Reason: a call by name
   takes the member the program wrote.
+- `[provisional]` `F-5`: a function value in a field, a local, a module variable
+  and a result is one word, the code. A parameter alone has the second word.
+  Reason: by `F-8` a stored function has an empty context, and the word would
+  change the C layout of every struct that holds one.
+- `[provisional]` `F-6`: a literal on the right of `??` stands as an argument
+  where the whole `??` is one, as in `call(s.q ?? fn(n) { }, 3)`. Reason: the
+  result goes to the parameter alone. Behind the `??` of a call,
+  `(s.q ?? fn(n) { })(3)`, it is refused as a literal that is called at once is.
+- `[provisional]` `F-6`: a literal at a parameter of a type `T`, or behind the
+  `...` of C, is refused with the text of the rule. A literal that is an
+  argument outside every body, as in the value of a module variable, keeps the
+  text "an anonymous function stands in the body of a function". Reason: the
+  second stands as an argument, so the text of the rule would be wrong there.
+- `[provisional]` `F-10`: `?fn(A)`, `worker fn(A)` and `fn(A) may fail` are
+  function types there, and the message writes the one it finds. A struct that
+  holds a function is a type argument. Reason: the rule speaks of a function
+  type, and each of the three is one with a mark.
 - `[provisional]` `F-7`: a function that stores a function takes a pointer to a
   variable that holds it, `f: *fn()`, and copies it out. `error.on_fatal`,
   `os.on_signal` and `lang.HandleKind.open` do. Reason: a parameter of
@@ -432,17 +449,13 @@ each, until Eddie reviews them.
 - `[provisional]` `F-7`: an `f"..."` that names the parameter counts as a
   literal that is itself an argument. Reason: `W-1` makes it one, and the
   function it stands for runs during the call alone.
-- `[provisional]` `F-7`: `&f` of the parameter is refused as storing it is. `&g`
-  of a local that may hold a closure is refused at a `*fn()` with "a `*fn()`
-  points at a named function, and this variable may hold a closure". Reason:
-  either pointer would lead a stored function to a context of the frame. The
-  rule gives no text for the second.
+- `[provisional]` `F-7`: `&f` of the parameter is refused as storing it is.
+  Reason: the pointer would lead a stored function to a context of the frame.
 - `[provisional]` `F-7`: a comparison of the parameter, with `none` or with
   another function, passes. Reason: it reads the value and hands it to nobody.
 - `[provisional]` `F-11`: a function value read from a field, a local or a
   pointer passes at a C function pointer as a named function does. Reason: by
-  `F-8` it holds one. Until step N1 builds `F-6` a local may hold a literal as
-  well. One that captures is refused at C, and one without captures passes.
+  `F-8` it holds one.
 - `[provisional]` `F-11`: a field `fn() may fail` of an exported struct is
   taken. Reason: `F-11` names the signature alone. The header writes the form
   of `E-10`, a function that returns the error, which C can call and give.
