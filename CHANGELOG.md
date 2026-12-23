@@ -11,7 +11,7 @@ A smaller language. Most programs written for 0.2.0 need changes before
 they compile, and the compiler names the place of nearly every one.
 Library files of 0.2.0 are refused, so compile every library again.
 
-Four changes give no message, so look for them first:
+Five changes give no message, so look for them first:
 
 - `=` into an `own` field no longer deletes the old value. Delete it before.
 - A `List`, a `Map` and a `Set` no longer own what their pointers lead to.
@@ -21,6 +21,8 @@ Four changes give no message, so look for them first:
   in the class.
 - `between(low, high)` of `anti.random` can give `high`. It stopped one
   below.
+- A `defer` no longer changes a struct, a tuple or a text that `return` gives.
+  `return p;` reads the whole of `p` before the deferred statements run.
 
 What is gone, and what to write in its place:
 

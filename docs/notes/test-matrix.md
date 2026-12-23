@@ -491,7 +491,7 @@ of lowering meet:
 | `flow_loop_exits_in_arm`, `flow_loop_exits_in_if_let` | a `break` and a `continue` in an arm leave the loop around the statement | |
 | `flow_defer_closure_two_exits` | a `defer` with a closure, written out at two exits | |
 | `flow_defer_loop_at_loop_exits` | a `defer` with a loop of its own at the `continue`, the `break` and the brace of a turn | |
-| `flow_return_value_and_defer` | a scalar result is fixed before the deferred statements, and a struct local is read after them | |
+| `flow_return_value_and_defer` | a result is fixed before the deferred statements run, that of a scalar and that of a struct local | |
 | `flow_closure_return_and_defer`, `flow_worker_return_and_defer` | the same order in a closure and in a worker | |
 | `flow_handler_leaves_loop_with_defer`, `flow_let_else_leaves_loop_with_defer` | a handler and the `else` of a `let` leave a loop through the `defer` of the turn | |
 | `flow_yield_in_loop_in_handler`, `flow_yield_in_nested_handler` | a `yield` in a loop of a handler, and in a handler inside a handler | |

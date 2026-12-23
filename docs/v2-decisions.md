@@ -164,6 +164,22 @@ yes
    else. A file that fails either is refused as damaged. The checksum guards
    against damage and not against an attacker, so the verifier stays.
 
+## Answers of 2026-12-23, second set
+
+The question was when `return p` of a local struct reads `p`: before the
+`defer` statements of its block run or after them. v1 read an `int` before
+and a struct after. Eddie said:
+
+```text
+yes, read the value first, then run defer.
+```
+
+1. `return` reads its value in full first, a struct, an array, a tuple and a
+   text as well as an `int`. The `defer` statements and the teardown run
+   after that, and nothing they write changes the result.
+2. This replaces the sentence "`return p` of a local struct reads the slot of
+   `p` after the exit actions of its block run" in `docs/decisions.md`.
+
 ## Provisional
 
 Decisions a step of v2 took where `docs/v2-spec.md` is silent, one line

@@ -1,6 +1,6 @@
-//! A `return` of a scalar computes its value before the deferred statements
-//! run. A `return` that names a struct local reads the local after they ran, as
-//! "Memory model as in C" in docs/decisions.md says.
+//! A `return` reads its value in full before the deferred statements run, a
+//! struct local as well as a scalar, by "Answers of 2026-12-23, second set" in
+//! docs/v2-decisions.md.
 
 import anti.c;
 
