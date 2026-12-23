@@ -30,17 +30,32 @@ archives, and `anti fmt` reads tokens. None of the three looks up a module.
   file of its own module from the graph nor one that imports it. T1344.
 - The usage says that `check` and `doc` resolve, fetch and build the dependencies.
 
+## Replaced files
+
+`anti.lock`, the keys, the library files, the link facts, the digests and the files of the
+cache are replaced as a whole. A link at such a path becomes a plain file, since a project
+from outside may point one at a file of the user. The new file is opened only when nothing
+stands under its name. The next write of the same file removes what a stopped process left.
+
+`anti fmt` keeps a link that the user names and writes the file behind it. A link that it
+finds under `src/` becomes a plain file. The lexer takes `export PATH=/x` as well, so such
+a link could turn the formatter on the start file of a shell.
+
+The key of a library file holds the digest of the bytes its process wrote (T1345). Where
+two builds at once leave an older file under a newer key, the next build writes it again.
+
 ## Open
 
 antic writes objects and programs in `build/` in place. Two builds of one project at once,
 with changed sources, may meet there. A check or a page writes none of them, unless a path
-dependency holds `main`. A process that a signal stops leaves its `<file>.<number>.new`.
+dependency holds `main`. These writes and those of antic follow a symbolic link that a
+project from outside put in `build/`. The files of the next section do not.
 
 `check` and `doc` take no `--offline`, which `build` has.
 
 ## Tests
 
-`tests/runners/run_anti_path_dependency.cmake` has 20 cases over the projects `app`,
+`tests/runners/run_anti_path_dependency.cmake` has 23 cases over the projects `app`,
 `units` and `base`, each of which depends on the next. Eight of the first eleven failed
 before the change. `fmt`, `test` and `no_dependency` passed before it and hold what
 worked. `beside_build` runs a build and three checks at once for eight rounds.

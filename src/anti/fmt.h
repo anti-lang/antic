@@ -21,8 +21,9 @@ bool fmt_source(const char *source, size_t length, struct text *out);
 
 /* Write the canonical form of each path in place. With check nothing is
    written and the files that differ are listed instead. Both forms print
-   one path per file that is not in the canonical form. Returns the exit
-   status of the command. */
-int fmt_run(const char *const *paths, size_t count, bool check);
+   one path per file that is not in the canonical form. named says that
+   the user named the paths, and a path that is a symbolic link then stays
+   one. Returns the exit status of the command. */
+int fmt_run(const char *const *paths, size_t count, bool check, bool named);
 
 #endif

@@ -271,6 +271,7 @@ static bool module_library(struct build *b, const struct unit *u,
     struct cache_flags flags = {0};
     struct text base = {0};
     struct text key = {0};
+    struct text library = {0};
     bool ok = false;
 
     if (!unit_file(text_cstr(&b->lib_dir), text_cstr(&u->path), ANTL_SUFFIX,
@@ -311,16 +312,17 @@ static bool module_library(struct build *b, const struct unit *u,
         goto done;
     }
     cache_drop(text_cstr(output));
-    if (!unit_library(&o)) {
+    if (!unit_library(&o, &library)) {
         goto done;
     }
     key.length = 0;
     text_append(&key, text_cstr(&base));
     ok = imports_key(b, t, cpu, text_cstr(output), true, &key) &&
-         cache_store(text_cstr(output), &key);
+         cache_store_library(text_cstr(output), &key, &library);
 done:
     text_free(&base);
     text_free(&key);
+    text_free(&library);
     return ok;
 }
 

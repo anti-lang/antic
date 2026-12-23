@@ -39,6 +39,17 @@
 #   check_dependency_source, doc_dependency_source
 #                         a source of the dependency on the command line,
 #                         whose library file the graph holds as well (T1344)
+#   library_under_another_key
+#                         a library file in build/ that is older than its
+#                         key, as two builds of two versions of a source may
+#                         leave it, is written again
+#   links_out             a build in which anti.lock and a library file are
+#                         links to a file outside the project leaves that
+#                         file alone
+#   fmt_link              fmt of a source that is a link writes the file the
+#                         link leads to and keeps the link. A link that
+#                         fmt finds itself becomes a plain file, and the file
+#                         it leads to keeps its bytes
 #   doc_damaged_library   a file that is no library file has one message
 #   test                  the tests of a module that imports the dependency
 #   fmt                   the form of the files, which imports nothing
@@ -263,6 +274,70 @@ elseif(CASE STREQUAL "doc_dependency_source")
     expect_run(0 "doc: 1 module into build/doc\n"
                doc -I ../base/src ../base/src/com/example/base.anti ${tools})
     expect_file("${here}/build/doc/com.example.base.html" "A length.")
+elseif(CASE STREQUAL "library_under_another_key")
+    set(here "${WORK}/base")
+    set(library "${here}/build/${HOST}/dev/lib/com/example/base.antl")
+    run_anti(status got build ${tools})
+    file(COPY_FILE "${library}" "${WORK}/old.antl")
+    file(APPEND "${here}/src/com/example/base.anti"
+         "\n/// One.\npub fn one() -> int\n{\n\treturn 1;\n}\n")
+    run_anti(status got build ${tools})
+    file(SHA256 "${library}" new)
+    file(COPY_FILE "${WORK}/old.antl" "${library}")
+    run_anti(status got build ${tools})
+    file(SHA256 "${library}" after)
+    if(NOT status EQUAL 0 OR NOT after STREQUAL new)
+        message(FATAL_ERROR "status ${status}, and the build kept the older "
+                            "library file\n${got}")
+    endif()
+elseif(CASE STREQUAL "links_out")
+    set(library "${here}/build/${HOST}/dev/lib/com/example/app/labels.antl")
+    file(WRITE "${WORK}/mine" "the file of the user\n")
+    get_filename_component(dir "${library}" DIRECTORY)
+    file(MAKE_DIRECTORY "${dir}")
+    foreach(link "${here}/anti.lock" "${library}" "${library}.key")
+        file(CREATE_LINK "${WORK}/mine" "${link}" SYMBOLIC)
+    endforeach()
+    # What anti says of the file it reads as anti.lock is not the subject.
+    run_anti(status got build ${tools})
+    file(READ "${WORK}/mine" text)
+    if(NOT text STREQUAL "the file of the user\n")
+        message(FATAL_ERROR "the build wrote through a link:\n${text}")
+    endif()
+    # A lock that reads as one, which the build has to write again.
+    file(REMOVE "${here}/anti.lock")
+    file(WRITE "${WORK}/mine" "")
+    file(CREATE_LINK "${WORK}/mine" "${here}/anti.lock" SYMBOLIC)
+    run_anti(status got build ${tools})
+    file(READ "${WORK}/mine" text)
+    if(NOT status EQUAL 0 OR NOT text STREQUAL "" OR
+       IS_SYMLINK "${here}/anti.lock" OR IS_SYMLINK "${library}")
+        message(FATAL_ERROR "status ${status}, and the file holds\n${text}\n"
+                            "${got}")
+    endif()
+elseif(CASE STREQUAL "fmt_link")
+    set(source "${here}/src/com/example/app/labels.anti")
+    file(READ "${source}" formed)
+    string(REPLACE "\n\treturn l.metres;" "\nreturn   l.metres;" text "${formed}")
+    file(WRITE "${WORK}/labels.anti" "${text}")
+    file(REMOVE "${source}")
+    file(CREATE_LINK "${WORK}/labels.anti" "${source}" SYMBOLIC)
+    run_anti(status got fmt "${source}")
+    file(READ "${WORK}/labels.anti" text)
+    if(NOT status EQUAL 0 OR NOT IS_SYMLINK "${source}" OR
+       NOT text STREQUAL formed)
+        message(FATAL_ERROR "status ${status}\n${got}\n${text}")
+    endif()
+    # The start file of a shell lexes as Anti.
+    file(WRITE "${WORK}/mine" "export PATH=/x\n")
+    file(REMOVE "${source}")
+    file(CREATE_LINK "${WORK}/mine" "${source}" SYMBOLIC)
+    run_anti(status got fmt)
+    file(READ "${WORK}/mine" text)
+    if(NOT status EQUAL 0 OR IS_SYMLINK "${source}" OR
+       NOT text STREQUAL "export PATH=/x\n")
+        message(FATAL_ERROR "status ${status}\n${got}\n${text}")
+    endif()
 elseif(CASE STREQUAL "doc_damaged_library")
     file(WRITE "${here}/one.antl" "text")
     expect_run(1 "anti: one.antl: is not a library file\n" doc one.antl ${tools})

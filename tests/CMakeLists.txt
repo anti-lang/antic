@@ -6977,9 +6977,14 @@ set_tests_properties(fmt_canonical_runner PROPERTIES
 
 # The commands of anti in a project with a path dependency, which has one of
 # its own. The header of the runner states each case.
+set(dependency_links)
+if(NOT WIN32)
+    set(dependency_links links_out fmt_link)
+endif()
 foreach(case check check_all_targets check_file check_error check_cycle doc
         beside_build doc_file doc_library check_dependency_source
-        doc_dependency_source doc_damaged_library test fmt no_dependency
+        doc_dependency_source library_under_another_key doc_damaged_library
+        test fmt no_dependency ${dependency_links}
         check_file_sibling check_file_chain check_file_sibling_error
         doc_file_sibling lock_file)
     add_test(NAME anti_path_dependency_${case}

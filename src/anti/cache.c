@@ -46,18 +46,41 @@ void cache_key(const char *input, const struct cache_flags *f,
     text_free(&bytes);
 }
 
+/* Append the line of the digest of the bytes of an output to a key. */
+static void output_line(const struct text *bytes, struct text *key)
+{
+    struct anti_sha256 digest;
+    char hex[65];
+
+    anti_rt_sha256_init(&digest);
+    anti_rt_sha256_update(&digest, bytes->data, bytes->length);
+    anti_rt_sha256_hex(&digest, hex);
+    text_appendf(key, "output %s\n", hex);
+}
+
 bool cache_holds(const char *output, const struct text *key)
 {
     struct text path = {0};
     struct text stored = {0};
+    struct text whole = {0};
+    struct text bytes = {0};
     bool same;
 
     text_appendf(&path, "%s%s", output, CACHE_KEY_SUFFIX);
     same = files_exists(output) && files_read(text_cstr(&path), &stored) &&
-           stored.length == key->length &&
+           stored.length >= key->length &&
            memcmp(stored.data, key->data, key->length) == 0;
+    if (same && stored.length > key->length) {
+        text_append_bytes(&whole, key->data, key->length);
+        same = files_read(output, &bytes);
+        output_line(&bytes, &whole);
+        same = same && stored.length == whole.length &&
+               memcmp(stored.data, whole.data, whole.length) == 0;
+    }
     text_free(&path);
     text_free(&stored);
+    text_free(&whole);
+    text_free(&bytes);
     return same;
 }
 
@@ -78,6 +101,19 @@ bool cache_store(const char *output, const struct text *key)
     text_appendf(&path, "%s%s", output, CACHE_KEY_SUFFIX);
     ok = files_replace_or_say(text_cstr(&path), key);
     text_free(&path);
+    return ok;
+}
+
+bool cache_store_library(const char *output, const struct text *key,
+                         const struct text *library)
+{
+    struct text whole = {0};
+    bool ok;
+
+    text_append_bytes(&whole, key->data, key->length);
+    output_line(library, &whole);
+    ok = cache_store(output, &whole);
+    text_free(&whole);
     return ok;
 }
 

@@ -130,13 +130,14 @@ static bool compile_library(const struct test_request *r,
     struct text cached = {0};
     struct text start = {0};
     struct text key = {0};
+    struct text library = {0};
     bool ok = false;
 
     o.input = u->unit.source;
     o.output = text_cstr(&u->unit.library);
     o.library = true;
     if (r->tested == NULL) {
-        return unit_library(&o);
+        return unit_library(&o, NULL);
     }
     if (!cached_path(r, u, TEST_CACHED_LIBRARY, &cached)) {
         goto done;
@@ -153,13 +154,13 @@ static bool compile_library(const struct test_request *r,
           cache_imports_quietly(base, text_cstr(&cached), &key) &&
           cache_holds(text_cstr(&cached), &key))) {
         cache_drop(text_cstr(&cached));
-        if (!unit_library(&o)) {
+        if (!unit_library(&o, &library)) {
             goto done;
         }
         key.length = 0;
         text_append(&key, text_cstr(&start));
         if (!cache_imports(base, text_cstr(&cached), &key) ||
-            !cache_store(text_cstr(&cached), &key)) {
+            !cache_store_library(text_cstr(&cached), &key, &library)) {
             goto done;
         }
     }
@@ -171,6 +172,7 @@ done:
     text_free(&cached);
     text_free(&start);
     text_free(&key);
+    text_free(&library);
     return ok;
 }
 

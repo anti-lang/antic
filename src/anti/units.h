@@ -69,12 +69,13 @@ void unit_options(struct options *o, const char *package, const char *runtime,
                   enum cpu_level cpu);
 
 /* Compile the source of o, which has library set, to the library file
-   at o->output. Returns false after a message.
+   at o->output, and give its bytes in bytes unless that is NULL. Returns
+   false after a message.
 
    DESIGN: antic hands the bytes over and files_replace writes them, so a
    command that runs at the same time reads the old file or the new one,
    by T1343 of docs/audit/tests-findings.md. */
-bool unit_library(const struct options *o);
+bool unit_library(const struct options *o, struct text *bytes);
 
 /* The host target at its default processor level, which a run of
    `anti check`, `anti test`, `anti doc` and `anti bind` compiles for.

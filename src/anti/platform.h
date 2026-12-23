@@ -92,6 +92,20 @@ bool platform_identity(const char *path, struct platform_identity *out);
 /* A number no other process of this host has at the same time. */
 unsigned long platform_process_id(void);
 
+/* Create the file at path and open it for writing in binary mode. Returns
+   NULL when a file, a directory or a link stands there, whether the link
+   leads anywhere or not, and when the file cannot be made. The caller
+   closes the file with fclose. */
+FILE *platform_open_new(const char *path);
+
+/* Whether a process of this host has the number id. A process that the
+   system does not let this one ask about runs. */
+bool platform_process_runs(unsigned long id);
+
+/* Append the text of the symbolic link at path to out. Returns false when
+   path is no link. Windows answers false for every path. */
+bool platform_link_text(const char *path, struct text *out);
+
 /* Give the file to the permissions of the file from. Windows keeps no
    permission bits, so there it does nothing. */
 bool platform_copy_permissions(const char *from, const char *to);

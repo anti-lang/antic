@@ -2309,7 +2309,7 @@ done:
     return ok;
 }
 
-int fmt_run(const char *const *paths, size_t count, bool check)
+int fmt_run(const char *const *paths, size_t count, bool check, bool named)
 {
     struct text source = {0};
     struct text formed = {0};
@@ -2335,7 +2335,8 @@ int fmt_run(const char *const *paths, size_t count, bool check)
                           formed.length) != 0) {
             changed++;
             printf("%s\n", paths[i]);
-            if (!check && !files_replace_or_say(paths[i], &formed)) {
+            if (!check && !(named ? files_replace_source(paths[i], &formed)
+                                  : files_replace_or_say(paths[i], &formed))) {
                 status = 1;
             }
         }

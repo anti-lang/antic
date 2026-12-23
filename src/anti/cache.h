@@ -36,7 +36,8 @@ struct cache_flags {
 void cache_key(const char *input, const struct cache_flags *f,
                struct text *out);
 
-/* Whether the output stands and the key beside it is key. */
+/* Whether the output stands and the key beside it is key. A key that holds
+   the digest of its output asks for an output of that digest as well. */
 bool cache_holds(const char *output, const struct text *key);
 
 /* Forget the key of an output, so a compile that fails halfway leaves no
@@ -45,6 +46,16 @@ void cache_drop(const char *output);
 
 /* Write key beside the output. Returns false when it cannot be written. */
 bool cache_store(const char *output, const struct text *key);
+
+/* cache_store of a library file with the bytes library, whose digest
+   follows the key.
+
+   DESIGN: the file and its key take two renames, so two builds that run
+   at once over two versions of a source could leave the older file under
+   the newer key. The digest is that of the bytes this process wrote and
+   not of the file that stands, by T1345 of docs/audit/tests-findings.md. */
+bool cache_store_library(const char *output, const struct text *key,
+                         const struct text *library);
 
 /* Append `<label> <path> <digest>` of the file at path to out. Returns
    false with a message when the file cannot be read. */

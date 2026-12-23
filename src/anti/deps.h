@@ -66,8 +66,8 @@ bool deps_resolve(const struct manifest *m, const char *root, bool offline,
    compile of the module `module`, which is NULL where the graph holds no
    file of it. The file of the module and every file that imports it,
    itself or through another, stay out, since antic takes a module once
-   and refuses an import that forms a cycle. count takes their number. The names belong to g, and the caller frees
-   the array with free.
+   and refuses an import that forms a cycle. count takes their number.
+   The names belong to g, and the caller frees the array with free.
 
    DESIGN: a library file of the graph stands under no root its module
    path names, so a compile finds it only where it is named. Every command

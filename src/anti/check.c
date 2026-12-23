@@ -84,7 +84,7 @@ static size_t front_end_class(const struct unit *units, size_t count,
         } else {
             o.warnings_as_errors = false;
         }
-        if (!unit_library(&o)) {
+        if (!unit_library(&o, NULL)) {
             failed++;
         }
         free((void *)libraries);

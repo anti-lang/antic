@@ -98,12 +98,26 @@ void files_new_name(const char *path, struct text *out);
    editor that checks each save beside a build. A file that one command
    writes and another reads is therefore written with files_replace or
    files_copy_program and never in place, by T1343 of
-   docs/audit/tests-findings.md. */
+   docs/audit/tests-findings.md.
+
+   DESIGN: a path that is a symbolic link becomes a plain file, and the
+   file the link leads to keeps its bytes. A project from outside may hold
+   its anti.lock or a file of build/ as a link to a file of the user, and
+   its anti.toml chooses a part of the text that anti writes there. */
 bool files_replace(const char *path, const struct text *bytes);
 
 /* files_replace, which also prints that path cannot be written when it
    fails. */
 bool files_replace_or_say(const char *path, const struct text *bytes);
+
+/* files_replace_or_say of a source, where a path that is a symbolic link
+   stays one and the file it leads to takes the bytes.
+
+   DESIGN: `anti fmt` alone calls this, for a source the user names. The
+   sources it finds itself go through files_replace: the lexer takes the
+   start file of a shell as well, so a link in the src/ of a project from
+   outside could turn the write on a file of the user. */
+bool files_replace_source(const char *path, const struct text *bytes);
 
 /* The last part of path, after the last `/` or `\\`. Both separators
    count on every host, so a path written on Windows splits the same way

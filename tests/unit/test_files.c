@@ -177,6 +177,7 @@ static void replace_whole(void)
     struct text one = {0};
     struct text two = {0};
     struct text back = {0};
+    struct text mine = {0};
 
     files_remove_tree(TREE);
     CHECK(platform_make_dir(TREE));
@@ -205,13 +206,103 @@ static void replace_whole(void)
     CHECK_STR(text_cstr(&back), "one");
     CHECK(new_files() == 0);
 
+    /* The file of a process that is gone is removed, and the one of a
+       process that runs and a file of another name stay. No system gives a
+       process the number 999999999. */
+    files_new_name(TREE "/a.bin", &mine);
+    CHECK(files_write(TREE "/a.bin.999999999" FILES_NEW_SUFFIX, &one));
+    CHECK(files_write(TREE "/b.bin.999999999" FILES_NEW_SUFFIX, &one));
+    CHECK(files_write(TREE "/a.bin.1" FILES_NEW_SUFFIX, &one));
+    CHECK(files_write(TREE "/a.bin.x" FILES_NEW_SUFFIX, &one));
+    CHECK(files_replace(TREE "/a.bin", &two));
+    CHECK(!files_exists(text_cstr(&mine)));
+    CHECK(!files_exists(TREE "/a.bin.999999999" FILES_NEW_SUFFIX));
+    CHECK(files_exists(TREE "/b.bin.999999999" FILES_NEW_SUFFIX));
+    CHECK(files_exists(TREE "/a.bin.1" FILES_NEW_SUFFIX));
+    CHECK(files_exists(TREE "/a.bin.x" FILES_NEW_SUFFIX));
+
     CHECK(!files_replace(TREE "/absent/a.bin", &one));
     CHECK(!files_copy_program(TREE "/absent.bin", TREE "/a.bin"));
     CHECK(files_remove_tree(TREE));
     text_free(&one);
     text_free(&two);
     text_free(&back);
+    text_free(&mine);
 }
+
+#if !defined(_WIN32)
+/* A replacement never writes through a link: not at the path itself, nor
+   at the name its new file gets, which another could guess and plant. */
+static void replace_links(void)
+{
+    struct stat st;
+    struct text one = {0};
+    struct text two = {0};
+    struct text back = {0};
+    struct text mine = {0};
+
+    files_remove_tree(TREE);
+    CHECK(files_make_dirs(TREE "/project"));
+    text_append(&one, "one");
+    text_append(&two, "two");
+    CHECK(files_write(TREE "/mine", &one));
+    CHECK(chmod(TREE "/mine", 04700) == 0);
+    CHECK(symlink("../mine", TREE "/project/lock") == 0);
+    CHECK(files_replace(TREE "/project/lock", &two));
+    CHECK(stat(TREE "/project/lock", &st) == 0);
+    CHECK((st.st_mode & 04100) == 0);
+    CHECK(platform_kind(TREE "/project/lock", false) == PLATFORM_FILE);
+    CHECK(files_read(TREE "/project/lock", &back));
+    CHECK_STR(text_cstr(&back), "two");
+    back.length = 0;
+
+    files_new_name(TREE "/project/key", &mine);
+    CHECK(symlink("../mine", text_cstr(&mine)) == 0);
+    CHECK(files_replace(TREE "/project/key", &two));
+    CHECK(platform_kind(TREE "/project/key", false) == PLATFORM_FILE);
+    mine.length = 0;
+    files_new_name(TREE "/project/program", &mine);
+    CHECK(symlink("../mine", text_cstr(&mine)) == 0);
+    CHECK(files_copy_program(TREE "/project/key", TREE "/project/program"));
+    CHECK(platform_kind(TREE "/project/program", false) == PLATFORM_FILE);
+
+    /* The opening itself takes neither a link nor a file that stands. */
+    CHECK(symlink("absent", TREE "/project/planted") == 0);
+    CHECK(platform_open_new(TREE "/project/planted") == NULL);
+    CHECK(platform_open_new(TREE "/mine") == NULL);
+    CHECK(!files_exists(TREE "/project/absent"));
+
+    CHECK(files_read(TREE "/mine", &back));
+    CHECK_STR(text_cstr(&back), "one");
+    CHECK(files_remove_tree(TREE));
+    text_free(&one);
+    text_free(&two);
+    text_free(&back);
+    text_free(&mine);
+}
+
+/* A source behind two links takes the bytes itself, and both links stay. */
+static void replace_source_behind_links(void)
+{
+    struct text one = {0};
+    struct text back = {0};
+
+    files_remove_tree(TREE);
+    CHECK(files_make_dirs(TREE "/shared"));
+    text_append(&one, "one");
+    CHECK(symlink("shared/second", TREE "/first") == 0);
+    CHECK(symlink("source", TREE "/shared/second") == 0);
+    CHECK(files_replace_source(TREE "/first", &one));
+    CHECK(platform_kind(TREE "/first", false) == PLATFORM_LINK);
+    CHECK(platform_kind(TREE "/shared/second", false) == PLATFORM_LINK);
+    CHECK(platform_kind(TREE "/shared/source", false) == PLATFORM_FILE);
+    CHECK(files_read(TREE "/shared/source", &back));
+    CHECK_STR(text_cstr(&back), "one");
+    CHECK(files_remove_tree(TREE));
+    text_free(&one);
+    text_free(&back);
+}
+#endif
 
 /* M31 of the second audit. Every helper takes a path as UTF-8, and on Windows
    the names on the disk are the UTF-16 of that text. The helpers called the
@@ -563,5 +654,7 @@ void test_files(void)
 #else
     walk_unreadable();
     walk_links();
+    replace_links();
+    replace_source_behind_links();
 #endif
 }

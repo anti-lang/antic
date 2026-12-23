@@ -776,7 +776,7 @@ static bool write_interfaces(const char *const *sources, size_t count,
         libraries = deps_library_files(graph, text_cstr(&u->path),
                                        &o.library_count);
         o.libraries = libraries;
-        ok = unit_library(&o);
+        ok = unit_library(&o, NULL);
         free((void *)libraries);
     }
     free(order);

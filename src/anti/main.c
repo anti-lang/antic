@@ -729,7 +729,8 @@ static int fmt_command(int argc, char **argv)
         listed = sources_of(&found);
         count = found.count;
     }
-    status = fmt_run(listed != NULL ? listed : sources, count, check);
+    status = listed != NULL ? fmt_run(listed, count, check, false)
+                            : fmt_run(sources, count, check, true);
 
 done:
     free((void *)sources);

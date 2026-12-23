@@ -88,6 +88,38 @@ unsigned long platform_process_id(void)
     return GetCurrentProcessId();
 }
 
+FILE *platform_open_new(const char *path)
+{
+    wchar_t *wide = platform_widen(path);
+    FILE *f = NULL;
+
+    if (wide != NULL) {
+        f = ANTI_FAULT(OPEN, NULL, _wfsopen(wide, L"wbx", _SH_DENYNO));
+    }
+    free(wide);
+    return f;
+}
+
+bool platform_process_runs(unsigned long id)
+{
+    HANDLE process = OpenProcess(SYNCHRONIZE, FALSE, id);
+    bool runs;
+
+    if (process == NULL) {
+        return GetLastError() != ERROR_INVALID_PARAMETER;
+    }
+    runs = WaitForSingleObject(process, 0) == WAIT_TIMEOUT;
+    CloseHandle(process);
+    return runs;
+}
+
+bool platform_link_text(const char *path, struct text *out)
+{
+    (void)path;
+    (void)out;
+    return false;
+}
+
 bool platform_make_dir(const char *path)
 {
     wchar_t *wide = platform_widen(path);
@@ -366,8 +398,11 @@ bool platform_identity(const char *path, struct platform_identity *out)
 #else
 
 #include <fcntl.h>
+#include <signal.h>
 #include <sys/stat.h>
 #include <unistd.h>
+
+#include "text.h"
 
 enum platform_kind platform_kind(const char *path, bool follow)
 {
@@ -386,6 +421,29 @@ enum platform_kind platform_kind(const char *path, bool follow)
 unsigned long platform_process_id(void)
 {
     return (unsigned long)getpid();
+}
+
+FILE *platform_open_new(const char *path)
+{
+    return ANTI_FAULT(OPEN, NULL, fopen(path, "wbx"));
+}
+
+bool platform_process_runs(unsigned long id)
+{
+    return kill((pid_t)id, 0) == 0 || errno != ESRCH;
+}
+
+bool platform_link_text(const char *path, struct text *out)
+{
+    char target[4096];
+    ssize_t n = readlink(path, target, sizeof target);
+
+    /* A text that fills the buffer may be cut short. */
+    if (n <= 0 || (size_t)n == sizeof target) {
+        return false;
+    }
+    text_append_bytes(out, target, (size_t)n);
+    return true;
 }
 
 bool platform_make_dir(const char *path)

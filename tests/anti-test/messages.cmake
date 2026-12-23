@@ -213,8 +213,9 @@ anti_message(project_library_not_copied
 # cached, and reads it and the library files it imports for the key. When
 # a read fails, the run compiles the library file again and passes, and
 # says nothing, by Q5 of "Answers of 2026-11-11": the cached file, the
-# thirty-fifth open, the import that the walk opens, the thirty-ninth, and
-# the digest of the import, the fortieth.
+# thirty-eighth open, the import that the walk opens, the forty-second, the
+# digest of the import, the next one, and the cached file again for the
+# digest its key holds, the forty-fifth.
 function(write_project_and_run)
     write_project()
     execute_process(COMMAND "${ANTI}" test --runtime "${RUNTIME}"
@@ -227,27 +228,33 @@ function(write_project_and_run)
 endfunction()
 anti_message(project_cached_library_unread STATUS 0
     SETUP write_project_and_run
-    FAULT open:35:EACCES
+    FAULT open:38:EACCES
     OUT "ok com.example.twice.doubles"
         "anti test: 1 tests in 1 modules, 0 modules failed"
     ARGS test --runtime "${RUNTIME}")
 anti_message(project_cached_library_import_unopened STATUS 0
     SETUP write_project_and_run
-    FAULT open:39:EACCES
+    FAULT open:42:EACCES
     OUT "ok com.example.twice.doubles"
         "anti test: 1 tests in 1 modules, 0 modules failed"
     ARGS test --runtime "${RUNTIME}")
 anti_message(project_cached_library_imports_unread STATUS 0
     SETUP write_project_and_run
-    FAULT open:40:EACCES
+    FAULT open:43:EACCES
     OUT "ok com.example.twice.doubles"
         "anti test: 1 tests in 1 modules, 0 modules failed"
     ARGS test --runtime "${RUNTIME}")
-# A read of the walk of the imports of the cached file, the thirty-third,
+anti_message(project_cached_library_digest_unread STATUS 0
+    SETUP write_project_and_run
+    FAULT open:45:EACCES
+    OUT "ok com.example.twice.doubles"
+        "anti test: 1 tests in 1 modules, 0 modules failed"
+    ARGS test --runtime "${RUNTIME}")
+# A read of the walk of the imports of the cached file, the ninety-seventh,
 # which read_file of driver.c makes without a message, fails the same way.
 anti_message(project_cached_library_walk_unread STATUS 0
     SETUP write_project_and_run
-    FAULT read:33:EIO
+    FAULT read:97:EIO
     OUT "ok com.example.twice.doubles"
         "anti test: 1 tests in 1 modules, 0 modules failed"
     ARGS test --runtime "${RUNTIME}")

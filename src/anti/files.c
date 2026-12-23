@@ -2,6 +2,7 @@
 
 #include "files.h"
 
+#include <errno.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -292,11 +293,60 @@ bool files_write(const char *path, const struct text *bytes)
     return true;
 }
 
+/* Whether name is the one files_new_name gives for the file base in a
+   process that runs no more. The one with the number of this process is a
+   leftover as well, since this process writes one file at a time. */
+static bool left_behind(const char *name, const char *base)
+{
+    size_t n = strlen(base);
+    char *end;
+    unsigned long id;
+
+    if (strncmp(name, base, n) != 0 || name[n] != '.' ||
+        name[n + 1] < '0' || name[n + 1] > '9') {
+        return false;
+    }
+    errno = 0;
+    id = strtoul(name + n + 1, &end, 10);
+    return errno == 0 && id > 0 && id <= INT32_MAX &&
+           strcmp(end, FILES_NEW_SUFFIX) == 0 &&
+           (id == platform_process_id() || !platform_process_runs(id));
+}
+
+/* Remove the new files of path that a signal kept their processes from
+   removing. A directory that cannot be read keeps them, and the write
+   that follows reports what is wrong with it. The calls go uncounted in
+   a build with faults, since they decide no answer of the command. */
+static void remove_left_behind(const char *path)
+{
+    const char *base = files_base_name(path);
+    struct files_list names = {0};
+    struct text dir = {0};
+    size_t i;
+
+    ANTI_FAULT_HOLD(true);
+    text_append_bytes(&dir, path, (size_t)(base - path));
+    files_list_names(dir.length > 0 ? text_cstr(&dir) : ".", &names);
+    for (i = 0; i < names.count; i++) {
+        if (left_behind(text_cstr(&names.items[i]), base)) {
+            text_append(&dir, text_cstr(&names.items[i]));
+            platform_remove(text_cstr(&dir));
+            dir.length = (size_t)(base - path);
+        }
+    }
+    ANTI_FAULT_HOLD(false);
+    files_list_free(&names);
+    text_free(&dir);
+}
+
 /* DESIGN: the bytes go to a file beside path, which takes the
    permissions of the file model, unless it is NULL, and then the name
    path. A write that fails partway fills the new file alone, which is
    removed. The name of the new file holds the number of the process, so
-   two commands that write one path at once fill two files. replace is
+   two commands that write one path at once fill two files. A write also
+   removes what stopped processes left there under that name. The new file
+   is one this process creates: its name can be guessed, and a link or a
+   file that another put there is never written. replace is
    platform_replace or platform_replace_program. */
 static bool put_in_place(const char *path, const struct text *bytes,
                          const char *model,
@@ -306,8 +356,9 @@ static bool put_in_place(const char *path, const struct text *bytes,
     FILE *f;
     bool ok;
 
+    remove_left_behind(path);
     files_new_name(path, &temporary);
-    f = platform_open(text_cstr(&temporary), true);
+    f = platform_open_new(text_cstr(&temporary));
     ok = f != NULL && write_stream(f, bytes) &&
          (model == NULL ||
           platform_copy_permissions(model, text_cstr(&temporary))) &&
@@ -328,12 +379,60 @@ static bool same_bytes(const struct text *a, const struct text *b)
 bool files_replace(const char *path, const struct text *bytes)
 {
     struct text old = {0};
+    struct text link = {0};
     bool stands = files_read(path, &old);
-    bool ok = (stands && same_bytes(&old, bytes)) ||
-              put_in_place(path, bytes, stands ? path : NULL,
-                           platform_replace);
+    bool ok = stands && same_bytes(&old, bytes);
 
+    /* A link has no permissions to pass on: those of the file it leads to
+       are the business of that file. */
+    if (!ok) {
+        stands = stands && !platform_link_text(path, &link);
+        ok = put_in_place(path, bytes, stands ? path : NULL,
+                          platform_replace);
+    }
+    text_free(&link);
     text_free(&old);
+    return ok;
+}
+
+/* The most links files_replace_source follows, as many as a POSIX system does
+   before it says that they form a circle. */
+enum { LINK_LIMIT = 40 };
+
+/* Append to out the file that path leads to through symbolic links,
+   which need not stand yet. */
+static bool follow_links(const char *path, struct text *out)
+{
+    struct text target = {0};
+    int followed = 0;
+    bool ok = true;
+
+    text_append(out, path);
+    while (ok && platform_link_text(text_cstr(out), &target)) {
+        ok = ++followed <= LINK_LIMIT;
+        if (text_cstr(&target)[0] == '/') {
+            out->length = 0;
+        } else {
+            out->length =
+                (size_t)(files_base_name(text_cstr(out)) - text_cstr(out));
+        }
+        text_append(out, text_cstr(&target));
+        target.length = 0;
+    }
+    text_free(&target);
+    return ok;
+}
+
+bool files_replace_source(const char *path, const struct text *bytes)
+{
+    struct text file = {0};
+    bool ok = follow_links(path, &file) &&
+              files_replace(text_cstr(&file), bytes);
+
+    text_free(&file);
+    if (!ok) {
+        say_anti("cannot write %s\n", path);
+    }
     return ok;
 }
 
