@@ -1,6 +1,7 @@
 //! A pointer to a copy of a generic class converts to a pointer to the generic
 //! interface its base implements, inside the body of a generic function. The
 //! tables of the copies of `u8` and `i64` hold the function of their own copy.
+//! [G-1]
 
 import anti.c;
 

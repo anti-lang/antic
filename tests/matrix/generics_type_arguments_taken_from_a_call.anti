@@ -1,0 +1,61 @@
+//! The type arguments that a call leaves out come from its arguments, from the
+//! fields of a struct literal and from the bases of a class pointer. A literal
+//! beside a type parameter takes the type the other arguments fix. A call of
+//! literals alone takes `int` or `f64`.
+
+import anti.io;
+import anti.math;
+
+struct Pair<A, B>
+{
+	first: A,
+	second: B,
+}
+
+class Source<T>
+{
+	pub at: T,
+}
+
+class Middle<T> inherits Source<T>
+{
+}
+
+class Bytes inherits Middle<u8>
+{
+}
+
+fn width<T>(a: T, b: T) -> int
+{
+	return size_of(T);
+}
+
+fn half<T: div>(a: T, b: T) -> T
+{
+	return a / b;
+}
+
+fn width_of_source<T>(s: *Source<T>) -> int
+{
+	return size_of(T);
+}
+
+fn width_of_second<A, B>(p: Pair<A, B>) -> int
+{
+	return size_of(B);
+}
+
+fn main() -> int
+{
+	let x: f32 = 1.5;
+	let near: f32 = math.clamp(x, 0.1, 0.9);
+	let b: u8 = 7;
+	io.println(f"arguments {width(b, b)} {width(x, x)}");
+	io.println(f"literal beside {width(x, 0.5)} {width(b, 1)} {near == 0.9}");
+	io.println(f"literals alone {width(1, 2)} {half(7, 2)} {half(7.0, 2.0)}");
+	let p = Pair { first: 1, second: b };
+	io.println(f"fields {width_of_second(p)} {width_of_second(Pair { first: b, second: 2.5 })}");
+	let bytes = Bytes { at: 3 };
+	io.println(f"bases {width_of_source(&bytes)}");
+	return 0;
+}

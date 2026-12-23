@@ -1,6 +1,6 @@
 // The copies of a generic over two pointer types compile to the same
 // code, so a release build keeps one of them. The copy over `int` differs
-// and stays.
+// and stays. [G-8]
 
 struct Person
 {

@@ -1,0 +1,19 @@
+extern fn anti_rt_check_failed(ptr, i64, i32, i64, i64) -> never
+global generics_unused.0 size 39 align 1 bytes 67 65 6e 65 72 69 63 73 5f 75 6e 75 73 65 64 2e 61 6e 74 69 3a 33 31 3a 20 6f 76 65 72 66 6c 6f 77 20 69 6e 20 2b 00
+fn generics_unused.main() -> i64 {
+b0:
+    %0 = call i64 @generics_unused.used<int>(1)
+    %1 = call i64 @generics_unused.used<int>(2)
+    %2 = addov nsw i64 %0, %1
+    branchov %2, b1, b2
+b1:
+    %3 = addr @generics_unused.0
+    call void @anti_rt_check_failed(%3, 38, 1, %0, %1)
+    unreachable
+b2:
+    ret i64 %2
+}
+fn generics_unused.used<int>(%0: i64) -> i64 {
+b0:
+    ret i64 %0
+}

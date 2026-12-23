@@ -3,7 +3,7 @@
 //! list` and `list[i]` work for every copy. A generic struct takes its
 //! operators and its hooks from generic `operator fn` functions of its module,
 //! whose arguments come from the operands. A generic function constrained by
-//! the hooks walks and compares copies of both.
+//! the hooks walks and compares copies of both. [G-11]
 
 import anti.c;
 

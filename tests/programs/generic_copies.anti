@@ -4,7 +4,7 @@
 //! copy of a class, and has a class inherit a copy. An operator of a struct
 //! runs its `operator fn`, a walk and `e[i]` run the hooks, and a call reaches
 //! an interface of the constraints. The dev build of the same program prints
-//! the same.
+//! the same. [G-3] [G-8]
 
 import anti.c;
 

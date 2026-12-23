@@ -4,7 +4,7 @@
 //! `defer` on the fail path, returns a tuple and takes a failing function of
 //! its type parameter. A function of a generic class and a function with type
 //! parameters of its own fail the same way. Each copy is handled with `catch`,
-//! `try` and `catch fatal`.
+//! `try` and `catch fatal`. [G-11]
 
 import anti.c;
 import anti.lang;

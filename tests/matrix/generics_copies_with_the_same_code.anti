@@ -2,7 +2,7 @@
 //! a release build, and two whose code differs stay two. The copies hold a
 //! float constant or a length computed from `size_of`, and each call gives the
 //! value of its own copy. The lengths of `rows` differ in the second size of
-//! their product alone.
+//! their product alone. [G-8]
 
 import anti.c;
 

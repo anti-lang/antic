@@ -1,4 +1,4 @@
-//! A function of a class takes no type parameters of its own.
+//! A function of a class takes no type parameters of its own. [G-11]
 
 class Box
 {

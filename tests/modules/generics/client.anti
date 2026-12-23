@@ -1,6 +1,6 @@
 //! A program that uses the generics of a library with its own arguments, and
 //! shares copies with a second library. Release mode links the library files,
-//! and dev mode the objects of each module.
+//! and dev mode the objects of each module. [G-8]
 
 import anti.c;
 import com.example.gen;

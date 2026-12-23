@@ -2,7 +2,7 @@
 // type arguments, and `>>` closes two lists [L-14]. In an expression, `<` after
 // a name opens them when a list of types closed by `>` follows and a
 // `(`, `.` or `{` comes after it, the rule of C#. Anything else is a
-// comparison.
+// comparison. [G-1]
 
 fn read<K: eq + hash + geo.Shape, V>(m: Map<K, List<V>>, k: K) -> ?*List<V>
 {

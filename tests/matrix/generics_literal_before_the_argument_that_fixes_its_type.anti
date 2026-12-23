@@ -1,0 +1,19 @@
+//! A literal takes the type that the other arguments of a generic call fix,
+//! where it stands before them as where it stands after them.
+
+import anti.io;
+import anti.math;
+
+fn width<T>(a: T, b: T) -> int
+{
+	return size_of(T);
+}
+
+fn main() -> int
+{
+	let small: u8 = 7;
+	let x: f32 = 0.5;
+	let kept: f32 = math.clamp(0.25, x, 0.75);
+	io.println(f"{width(1, small)} {width(1.0, x)} {kept == 0.5}");
+	return 0;
+}

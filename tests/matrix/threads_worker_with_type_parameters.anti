@@ -1,4 +1,4 @@
-//! [K-2]. A `worker fn` takes no type parameters.
+//! [K-2]. A `worker fn` takes no type parameters. [G-11]
 
 worker fn total<T: add>(a: T, b: T) -> T
 {
