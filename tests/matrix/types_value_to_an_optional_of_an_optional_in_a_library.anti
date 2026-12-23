@@ -1,0 +1,23 @@
+//! A value becomes a `??T` in one step at a `let`, an argument, a field and a
+//! `return`, and the library file that holds such a generic is read. [T-12]
+//! [T-14]
+
+import anti.io;
+import matrix.types_value_to_an_optional_of_an_optional_in_a_library_lib as lib;
+
+/// The value inside `x`, or `other`.
+fn inside<T>(x: ??T, other: T) -> T
+{
+	let once = x else { return other; };
+	return once ?? other;
+}
+
+fn main() -> int
+{
+	let (deep, n) = lib.deeper(2.5, 4);
+	let twice = deep else { return 1; };
+	let word = inside(lib.wrapped("seven"), "none");
+	io.println(f"{inside(lib.wrapped(7), 0)} {word}");
+	io.println(f"{inside(twice, 0.0)} {inside(n, 0)}");
+	return 0;
+}

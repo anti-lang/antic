@@ -1,0 +1,33 @@
+//! Generics of a library in which a value becomes a `??T` or a `???T` in one
+//! step.
+
+pub struct Slot<T>
+{
+	held: ??T,
+}
+
+fn depth<T>(x: ??T) -> int
+{
+	let outer = x else { return 0; };
+	if outer == none { return 1; }
+	return 2;
+}
+
+/// A `let`, an argument, a field and a `return` of a `T`.
+pub fn wrapped<T>(x: T) -> ??T
+{
+	let q: ??T = x;
+	let s = Slot<T> { held: x };
+
+	if depth(x) + depth(q) + depth(s.held) != 6 { return none; }
+	return x;
+}
+
+/// A `?T` and an `int` over two steps.
+pub fn deeper<T>(x: ?T, n: int) -> (???T, ??int)
+{
+	let q: ???T = x;
+	let m: ??int = n;
+
+	return (q, m);
+}

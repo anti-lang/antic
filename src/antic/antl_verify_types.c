@@ -139,7 +139,7 @@ static bool has_address(const struct expr *e)
 
 /* Whether the conversions that lowering makes of the value of e start
    from its type: a function gets its context, and a T becomes the `?T`
-   that holds it. */
+   that holds it, or in one step the `??T` around that one. */
 static bool converts(const struct expr *e)
 {
     const struct type *to = e->to_optional;
@@ -147,9 +147,13 @@ static bool converts(const struct expr *e)
     if (e->to_context && !is_kind(e->type, TYPE_FN)) {
         return false;
     }
-    return to == NULL || (is_kind(to, TYPE_OPTIONAL)
-                              ? alike(to->element, e->type)
-                              : alike(to, e->type));
+    if (!is_kind(to, TYPE_OPTIONAL)) {
+        return to == NULL || alike(to, e->type);
+    }
+    do {
+        to = to->element;
+    } while (!alike(to, e->type) && is_kind(to, TYPE_OPTIONAL));
+    return alike(to, e->type);
 }
 
 static bool unary_types(const struct expr *e)
