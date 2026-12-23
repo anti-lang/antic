@@ -40,7 +40,7 @@ seed.
 
 ## What a program holds
 
-A program imports `anti.lang`, `anti.text`, `anti.collection` and `anti.thread` and declares the same frame each time:
+A program imports `anti.lang`, `anti.text`, `anti.collection`, `anti.json`, `anti.mem` and `anti.thread`. It declares the same frame each time:
 a module variable `sink_total`, one to three structs of scalar
 fields and an array, the generic `Cell<T>`, an abstract
 class `Shape` with a chain of classes below it, the interface
@@ -97,15 +97,25 @@ The statements of `statements.cmake` add these, by their kinds:
 - `owner`: a class whose `own` fields hold a text, two of `List`, a `Map` and a
   slice, torn down at the end of its block, on a way out of it or by `delete`
 - `part`: `s[lo..hi]` of a `str` and a part of that, whose cut may fall inside a
-  character, read by index and by length
+  character, read by index and by length. It is an argument, stands on both sides of `==`
+  and `<`, and is the value of a `switch`
 - `length`: `.len` of a constant array in a type, in a repeated literal and as a value
-  of an arm
+  of an arm. `.len` of a local array stands in a type as well
 - `view`: the bytes of a `u32` through `*[4]u8` or a slice made of its address, the bits
   of an `f32`, and a struct through a pointer to its first field
 - `element`: `&` of an element of an array or a slice, a pointer to a whole array, and a
   slice made of a pointer
 - `node`: a chain of nodes that a call makes of a local text and a local. Its texts and
   pointers are read at each depth and passed on, and a write through one changes the local
+- `shown`: a generic over `Text` with a number, a `bool`, a `char`, a `str`, an enum, a
+  struct, and a pointer to a struct or a class. Its output is that of the `f"..."`
+  written where the value stands
+- `clear`: `delete_all` of a `List`, a `Map` and a `Set`, over objects, optional
+  pointers, objects of a class below, texts and slices. The collection is used again,
+  and a `defer` empties it on every way out
+- `json`: an object with a field of most kinds of `J-3`, written, read back and written
+  again. The same with an object of a class below, and a read of a text that holds the
+  `$type` alone. A read of a text cut short and one of another class fail
 - `list`, `map`, `set`: `List`, `Map` and `Set` with `sort` and `sort_by`
 - `steps`, `many`, `cast`, `bits`, `float`, `shared`, `check`: an iterator of
   the program, `alloc [n]T` and an array of class values, `as?`, bitfields,
@@ -134,6 +144,10 @@ needs a filter after it is written:
 - A name that a test narrowed starts with `nq`, and no function literal
   captures one, since the literal sees the `?T` again.
 - An object that a statement owns ends inside its block, on every path.
+- A statement that knows two values are equal calls `agree`. It stops a dev build, and in
+  a release build it changes the total of the sink.
+- A map that is written as JSON holds one entry at most, since the order of a map
+  differs from run to run.
 - Every loop runs at most eight turns. A `while` counts its turn as the
   first statement of the body, so `continue` cannot skip it.
 - A function calls only the functions written before it, so no call
