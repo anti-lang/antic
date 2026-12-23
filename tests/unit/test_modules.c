@@ -1763,15 +1763,14 @@ static void damaged_files(void)
     copy[sizeof copy - FN_EFFECTS] = 8 << 2;
     refuses_file(copy, sizeof copy, NULL);
     /* The flags of a function, right before its effects, take eight
-       bits. The sixth marks that it writes tables, and the seventh that
-       it allocates, which a C function alone does. The eighth marks the
+       bits. The sixth has no meaning, and the seventh marks that it
+       allocates, which a C function alone does. The eighth marks the
        range of the result, whose two words follow its extension, and the
        file holds none. */
     memcpy(copy, scale_antl, sizeof copy);
     copy[sizeof copy - FN_EFFECTS - 1] |= 32;
-    text_append_bytes(&good, (const char *)copy, sizeof copy);
-    CHECK(reads_file(&good));
-    text_free(&good);
+    refuses_file(copy, sizeof copy, NULL);
+    memcpy(copy, scale_antl, sizeof copy);
     copy[sizeof copy - FN_EFFECTS - 1] |= 64;
     refuses_file(copy, sizeof copy, NULL);
     copy[sizeof copy - FN_EFFECTS - 1] = 128;
