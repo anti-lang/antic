@@ -823,32 +823,82 @@ static bool gives_heap_text(const struct escape_walk *w,
     return is_known(w, sym, names, sizeof names / sizeof names[0]);
 }
 
-static const struct known arena_slice[] = {{MEM_MODULE, "slice"}};
+/* Whether t is a pointer to `Arena` or to a class below it. */
+static bool is_arena(const struct type *t)
+{
+    t = under_none(t);
+    if (t != NULL && t->kind == TYPE_POINTER) {
+        t = t->element;
+    }
+    for (; t != NULL; t = t->base) {
+        if (sema_name_is(&t->name, "Arena") &&
+            sema_name_is(&t->module, MEM_MODULE)) {
+            return true;
+        }
+    }
+    return false;
+}
 
-/* The number of arguments of the call e of sym whose references its result
-   may hold, by `M-11`. DESIGN: `Arena.copy` and `mem.slice` copy the source
-   into the arena that is their first argument, so the result ends with the
-   arena and not with the source. No mark says so, and the names stand here
-   as those of `gives_heap_text` do. A class that replaces `copy` is held to
-   the same promise by copies_for_arena. An element that holds a pointer
-   still points where it did, and then the result holds what the source
-   does. */
-static size_t passing_arguments(const struct escape_walk *w,
-                                const struct expr *e,
-                                const struct symbol *sym)
+/* Whether the call e of sym is `copy` of `Arena`, or of a class below it,
+   whose `concrete fn` is held to the same promise by copies_for_arena. */
+static bool is_arena_copy(const struct escape_walk *w, const struct expr *e,
+                          const struct symbol *sym)
 {
     static const struct known copy[] = {{MEM_MODULE, "copy"}};
-    size_t count = e->as.call.arg_count;
+    const struct item *it = sym != NULL ? sym->item : NULL;
 
-    if (sym == NULL || count == 0) {
-        return count;
+    if (sym == NULL || e->as.call.arg_count == 0) {
+        return false;
     }
-    if (is_known(w, sym, copy, 1) ||
-        (is_known(w, sym, arena_slice, 1) && e->type->kind == TYPE_SLICE &&
-         !sema_holds_pointer(e->type->element))) {
-        return 1;
+    return is_known(w, sym, copy, 1) ||
+           (it != NULL && it->contract == FN_CONCRETE &&
+            sema_name_is(&it->name, "copy") &&
+            is_arena(e->as.call.args[0]->type));
+}
+
+/* Whether the call e of sym is `mem.slice`. */
+static bool is_arena_slice(const struct escape_walk *w, const struct expr *e,
+                           const struct symbol *sym)
+{
+    static const struct known slice[] = {{MEM_MODULE, "slice"}};
+
+    return sym != NULL && e->as.call.arg_count == 2 &&
+           is_known(w, sym, slice, 1);
+}
+
+/* What the result of the call e of sym holds of its argument at index i, by
+   `M-11`. DESIGN: `Arena.copy` and `mem.slice` copy the source into the arena
+   that is their first argument, so the result ends with the arena and not
+   with the source. No mark says so, and the names stand here as those of
+   `gives_heap_text` do. An element that holds a pointer still points where
+   it did, and then the result holds what the source does. A part of a local
+   array shows its elements, and the result points at copies of them. A text
+   that the caller lends keeps the whole source, since no call passes on that
+   it is lent. */
+static struct origin passed_on(const struct escape_walk *w,
+                               const struct expr *e, const struct symbol *sym,
+                               size_t i)
+{
+    const struct expr *arg = e->as.call.args[i];
+    const struct type *t = e->type;
+    struct origin o;
+
+    if (i > 0 && is_arena_copy(w, e, sym)) {
+        return no_origin;
     }
-    return count;
+    if (i > 0 && is_arena_slice(w, e, sym) && t->kind == TYPE_SLICE) {
+        if (!sema_holds_pointer(t->element)) {
+            return no_origin;
+        }
+        if (arg->kind == EXPR_SLICE &&
+            arg->as.slice.base->type->kind == TYPE_ARRAY) {
+            o = value_of(w, arg->as.slice.base);
+            if (o.lent == 0 && !o.many) {
+                return with_box(w, o, true);
+            }
+        }
+    }
+    return value_of(w, arg);
 }
 
 /* The origin of what the call e gives. DESIGN: the result may be any
@@ -864,13 +914,12 @@ static struct origin call_value(const struct escape_walk *w,
     struct ast_visitor v = {yield_expr, yield_stmt, NULL};
     bool passes = e->as.call.builds == NULL &&
                   (sym == NULL || !gives_heap_text(w, sym));
-    size_t count = passing_arguments(w, e, sym);
     size_t i;
 
-    for (i = 0; passes && i < count; i++) {
+    for (i = 0; passes && i < e->as.call.arg_count; i++) {
         if (!sema_keeps(sym, i) &&
             may_pass_on(w, e->type, e->as.call.args[i])) {
-            struct origin o = value_of(w, e->as.call.args[i]);
+            struct origin o = passed_on(w, e, sym, i);
             o.lent = 0;
             y.value = join(w, y.value, o);
         }
@@ -1537,8 +1586,7 @@ static bool stays_in_arena(const struct escape_walk *w, const struct expr *e,
     struct origin to;
     size_t i;
 
-    if (sym == NULL || e->as.call.arg_count != 2 ||
-        !is_known(w, sym, arena_slice, 1)) {
+    if (!is_arena_slice(w, e, sym)) {
         return false;
     }
     to = value_of(w, e->as.call.args[0]);
@@ -1598,20 +1646,8 @@ static void check_arguments(struct escape_walk *w, const struct expr *e)
 /* Whether it is a `concrete fn` that replaces `copy` of `Arena`. */
 static bool copies_for_arena(const struct item *it)
 {
-    const struct type *t =
-        it->self != NULL ? under_none(it->self->type) : NULL;
-
-    if (it->contract != FN_CONCRETE || t == NULL ||
-        t->kind != TYPE_POINTER || !sema_name_is(&it->name, "copy")) {
-        return false;
-    }
-    for (t = t->element->base; t != NULL; t = t->base) {
-        if (sema_name_is(&t->name, "Arena") &&
-            sema_name_is(&t->module, MEM_MODULE)) {
-            return true;
-        }
-    }
-    return false;
+    return it->contract == FN_CONCRETE && it->self != NULL &&
+           sema_name_is(&it->name, "copy") && is_arena(it->self->type);
 }
 
 /* The parameter at index at counts as a reference to itself. DESIGN: a call

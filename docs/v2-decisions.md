@@ -435,10 +435,12 @@ each, until Eddie reviews them.
   `fs.list` among them, and that of `take` until step L2, is no local
   reference. The check knows them by name. Reason: `return text.copy(b.text());` of a local
   builder gives memory of its own.
-- `[provisional]` `M-11`: the result of `Arena.copy` is a local reference where the
-  `Arena` is one, whatever the text is. So is that of `mem.slice` where the element type
-  holds no pointer. Any other element still points where it did, and the result follows
-  the source as well. The check knows the two by name. Reason: they copy the source, so
+- `[provisional]` `M-11`: the result of `Arena.copy`, and of a function of a class below
+  that replaces it, is a local reference where the `Arena` is one, whatever the text is.
+  So is that of `mem.slice` where the element type holds no pointer. Any other element
+  still points where it did. The result then follows the elements of a part `xs[a..b]` of
+  a local array, and otherwise the whole source. Elements that a parameter lends count as
+  the source too. The check knows the two by name. Reason: they copy the source, so
   `return a.copy(b.text());` with an `Arena` of the caller and a local builder is their
   main use.
 - `[provisional]` `M-12`: `mem.slice` into a local `Arena` takes a slice whose elements
@@ -716,3 +718,8 @@ each, until Eddie reviews them.
 - `[provisional]` `LIB-8`: the message of a failed `rename` names both paths, as in "a.txt
   to b.txt: No such file or directory". Reason: the system does not say which of the two
   it refused.
+- `[provisional]` `LIB-8`: `read_file` reads to the end and does not ask for the size, so
+  its block holds up to twice the bytes it gives. Reason: a file may grow under the read,
+  and a pipe or a device has no size.
+- `[provisional]` `LIB-10`: `env` gives `none` for an empty name and for one with a `=` or
+  a NUL. Reason: the C library ends the name there and answers for another variable.

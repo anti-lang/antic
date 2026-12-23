@@ -26,6 +26,15 @@ fn numbers(a: *mem.Arena) -> []int
 	return mem.slice(a, xs[0..2]);
 }
 
+/// The copies lie in the arena, and so does the slice of them.
+fn names(a: *mem.Arena) -> []str
+{
+	let b = text.Builder { };
+	b.add("left");
+	let all: [2]str = [a.copy(b.text()), "right"];
+	return mem.slice(a, all[0..2]);
+}
+
 fn fill(a: *mem.Arena, r: *Record, all: *List<str>)
 {
 	let b = text.Builder { };
@@ -41,7 +50,8 @@ fn main() -> int
 	let all = List<str> { };
 	let first = name(&a, 1);
 	let two = numbers(&a);
+	let both = names(&a);
 	fill(&a, &r, &all);
-	io.println(f"{first} {two[0]} {two[1]} {two.len} {r.name} {all[0]}");
+	io.println(f"{first} {two[0]} {two[1]} {two.len} {both[0]} {both[1]} {r.name} {all[0]}");
 	return 0;
 }

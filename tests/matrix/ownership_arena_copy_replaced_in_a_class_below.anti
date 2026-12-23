@@ -1,18 +1,28 @@
-//! A class below `Arena` replaces `copy` with one that counts and calls the
-//! body of the base. A copy through a `*Arena` runs it, and its result leaves
-//! the function that built the text.
+//! Classes below `Arena` replace `copy` with one that counts and calls the body
+//! of the base, which is one of `Arena`, one of a library file or one of this
+//! module. A copy through a pointer to any of them leaves the function that
+//! built the text.
 
 import anti.io;
 import anti.mem;
 import anti.text;
+import matrix.ownership_arena_copy_replaced_in_a_class_below_lib as lib;
 
-class Counted inherits mem.Arena
+class Two inherits lib.Counted
 {
-	pub count: int = 0,
+	pub seen: int = 0,
 
 	concrete fn copy(self, s: str) -> str
 	{
-		self.count += 1;
+		self.seen += s.len;
+		return self.super.copy(s);
+	}
+}
+
+class Three inherits Two
+{
+	concrete fn copy(self, s: str) -> str
+	{
 		return self.super.copy(s);
 	}
 }
@@ -24,11 +34,26 @@ fn name(a: *mem.Arena, n: int) -> str
 	return a.copy(b.text());
 }
 
+fn counted(a: *lib.Counted) -> str
+{
+	let b = text.Builder { };
+	b.add("counted");
+	return a.copy(b.text());
+}
+
+fn two(a: *Two) -> str
+{
+	let b = text.Builder { };
+	b.add("two");
+	return a.copy(b.text());
+}
+
 fn main() -> int
 {
-	let a = Counted { };
+	let a = Three { };
 	let one = name(&a, 1);
-	let two = name(&a, 2);
-	io.println(f"{one} {two} {a.count}");
+	let next = counted(&a);
+	let last = two(&a);
+	io.println(f"{one} {next} {last} {a.count} {a.seen}");
 	return 0;
 }

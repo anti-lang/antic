@@ -1,0 +1,15 @@
+//! A class below `Arena` in a library file, whose `copy` counts and calls the
+//! body of the base.
+
+import anti.mem;
+
+pub class Counted inherits mem.Arena
+{
+	pub count: int = 0,
+
+	concrete fn copy(self, s: str) -> str
+	{
+		self.count += 1;
+		return self.super.copy(s);
+	}
+}

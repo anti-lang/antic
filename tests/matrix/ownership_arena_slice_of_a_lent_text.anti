@@ -1,0 +1,16 @@
+//! A text that the caller lends stays the text of the caller in the copy of the
+//! slice, so the result of `mem.slice` is not taken for one of the arena alone.
+
+import anti.mem;
+
+fn one(a: *mem.Arena, s: str) -> []str
+{
+	let all: [1]str = [s];
+	return mem.slice(a, all[0..1]);
+}
+
+fn main() -> int
+{
+	let a = mem.Arena { };
+	return one(&a, "x").len;
+}
