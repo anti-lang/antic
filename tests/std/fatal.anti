@@ -1,19 +1,11 @@
-//! `fatal` runs the function that `error.on_fatal` registered, prints the error
-//! to standard error and ends the program with its code. The hook lives in
-//! `anti.lang`, and `anti.error` stores into it.
-import anti.error;
+//! `fatal` prints the error to standard error and ends the program with its
+//! code. What the program printed before it comes out. [E-6]
 import anti.io;
 import anti.lang;
 
-fn shutting_down()
-{
-	io.println("about to end");
-}
-
 fn main() -> int
 {
-	let last: fn() = shutting_down;
-	error.on_fatal(&last);
+	io.println("about to end");
 	let e = alloc lang.Error(3, "the end");
 	e.fatal();
 	return 0;

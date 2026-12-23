@@ -1,21 +1,14 @@
-//! `catch fatal` on a call that fails runs the function that `error.on_fatal`
-//! registered, prints the error and ends the program with 1. The `defer` of the
-//! function does not run. Lowering calls `Error.fatal` directly there, and the
-//! error path ends with the call. [E-6]
+//! `catch fatal` on a call that fails prints the error and ends the program
+//! with 1. The `defer` of the function does not run. Lowering calls
+//! `Error.fatal` directly there, and the error path ends with the call. [E-6]
 
 import anti.c;
-import anti.error;
 
 extern fn anti_rt_write(stream: c.int, bytes: ?*byte, count: c.size_t);
 
 struct Cell
 {
 	v: int,
-}
-
-fn last_words()
-{
-	anti_rt_write(2, "on_fatal ran\n".ptr, 13);
 }
 
 fn held(p: ?*Cell) -> *Cell may fail
@@ -35,8 +28,6 @@ fn pick(p: ?*Cell) -> int
 
 fn main() -> int
 {
-	let last: fn() = last_words;
-	error.on_fatal(&last);
 	let cell = Cell { v: 1 };
 	let sum = pick(&cell);
 	return sum + pick(none);

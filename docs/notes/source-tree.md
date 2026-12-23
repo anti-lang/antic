@@ -368,7 +368,6 @@ The modules of the standard library, in Anti. The header of a module is its
 | `src/std/anti/args.anti` | A command line declared once, parsed and read by name. |
 | `src/std/anti/audio.anti` | Sounds and music over raylib: the device, the tones, the files, the update of the music and the record of the plays under `anti test`. |
 | `src/std/anti/collection.anti` | `List<T>`, `Map<K, V>` and `Set<T>`, whose set stands on the table of the map, their walks, and the stable `sort` and `sort_by` over a slice. |
-| `src/std/anti/error.anti` | `on_fatal` and `check`, beside the `Error` of `anti.lang`. |
 | `src/std/anti/fs.anti` | Files by handle and by whole file. |
 | `src/std/anti/graphics.anti` | Drawing in a window over raylib in units of a square: the window, the canvas, the textures, the fonts and the record of a frame under `anti test`. |
 | `src/std/anti/io.anti` | Console output, the standard streams as sinks, the reading of the standard input and the exit of a program. |

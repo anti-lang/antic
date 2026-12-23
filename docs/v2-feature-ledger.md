@@ -140,7 +140,7 @@ The status is one of four:
 | `catch none` | dropped | | `catch e { yield none; }` |
 | `Error`, origins, traces, `StackTrace` | core | `E-8`, `E-9`, `B-8` | Unchanged |
 | The C form `?*Error f(args, R *out)` | core | `E-10` | Unchanged |
-| `anti.error` | library, smaller | `LIB-10` | `SystemError` moves to `anti.os` |
+| `anti.error` | dropped | `LIB-5`, `LIB-10` | `SystemError` stands in `anti.os`, `on_fatal` and `check` go |
 | Generic syntax and copies | core | `G-1`, `G-8` | Unchanged |
 | Hooks and interfaces as constraints, S6 | core | `G-2`, `G-4` | Answer 2 keeps interface constraints |
 | `Float` | core | `G-4` | `anti.math` needs it |

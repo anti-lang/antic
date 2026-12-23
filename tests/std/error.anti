@@ -2,9 +2,8 @@
 //! every call of one handles the error. `catch` handles it at the call, and
 //! `try` hands it to the caller. `fail "text";` builds an `Error` with code 0.
 //!
-//! `Error` lives in `anti.lang`. `anti.error` adds `check` for a hand-written
-//! result, and `anti.os` has `SystemError`, the error of a failing system call.
-import anti.error;
+//! `Error` lives in `anti.lang`, and `anti.os` has `SystemError`, the error of
+//! a failing system call.
 import anti.io;
 import anti.lang;
 import anti.os;
@@ -56,8 +55,6 @@ fn divide(a: int, b: int) -> (int, int) may fail
 
 fn main() -> int
 {
-	error.check(none);
-
 	let handle = first_line("/nonexistent/anti/line") catch e {
 		if e.code != 8 {
 			return 4;

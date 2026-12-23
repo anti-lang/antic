@@ -9,7 +9,6 @@ import anti.lang;
 import anti.io;
 import anti.text;
 import anti.license;
-import anti.error;
 import anti.time;
 import anti.os;
 import anti.fs;

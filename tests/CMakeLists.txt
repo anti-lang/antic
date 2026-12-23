@@ -2004,9 +2004,9 @@ foreach(name IN ITEMS abstract_call_in_destruct abstract_call_through_a_helper
                 -P "${ANTIC_RUNNERS}/run_trap.cmake")
     endforeach()
 endforeach()
-# fatal_call: `catch fatal` on a call that fails runs the function of
-# `error.on_fatal`, prints the error and exits with 1, in release mode,
-# where the error path calls `Error.fatal` directly and ends with unreachable.
+# fatal_call: `catch fatal` on a call that fails prints the error and exits
+# with 1, in release mode, where the error path calls `Error.fatal` directly
+# and ends with unreachable.
 add_test(NAME trap_fatal_call
     COMMAND "${CMAKE_COMMAND}"
         ${ANTIC_AND_RUNTIME}

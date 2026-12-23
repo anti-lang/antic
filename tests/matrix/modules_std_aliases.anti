@@ -7,7 +7,6 @@ import anti.lang as a_lang;
 import anti.io as a_io;
 import anti.text as a_text;
 import anti.license as a_license;
-import anti.error as a_error;
 import anti.time as a_time;
 import anti.os as a_os;
 import anti.fs as a_fs;

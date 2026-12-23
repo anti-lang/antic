@@ -6,7 +6,6 @@
 import anti.c;
 import anti.args.{MISSING_VALUE, UNKNOWN_OPTION};
 import anti.collection.{List, Map, Set};
-import anti.error.{check};
 import anti.fs.{File};
 import anti.io.{println};
 import anti.json.{write};

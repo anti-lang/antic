@@ -30,7 +30,7 @@ areas: parse constants values text patterns types enums layout
 areas: conversions operators generics fields classes closures flow
 areas: ownership modules library errors threads checks ir emit clib
 areas: output driver
-areas: std-args std-audio std-collection std-error std-fs std-graphics std-io
+areas: std-args std-audio std-collection std-fs std-graphics std-io
 areas: std-json std-lang std-license std-math std-mem std-os std-random
 areas: std-regex std-text std-time
 areas: rt-handle rt-memory rt-object rt-platform rt-start rt-trace
@@ -246,7 +246,6 @@ src/std/LICENSE anti-license
 src/std/anti/args.anti std-args output
 src/std/anti/audio.anti std-audio std-graphics output
 src/std/anti/collection.anti std-collection output
-src/std/anti/error.anti std-error errors output
 src/std/anti/fs.anti std-fs output
 src/std/anti/graphics.anti std-graphics output
 src/std/anti/io.anti std-io output
@@ -475,7 +474,7 @@ test std_license std-license
 test std_math std-math
 test std_random std-random
 test std_(time|faults_time) std-time rt-platform
-test std_(error|fatal) std-error std-lang
+test std_(error|fatal) std-lang errors
 test std_(backtrace|trace|faults_trace|faults_error_frames) rt-trace std-lang
 test std_(lang|direct|delete) std-lang
 test dev_object_(lang|object|error) std-lang

@@ -1,18 +1,10 @@
 //! `text.Builder` collects bytes and gives the `str` of them.
-import anti.error;
 import anti.io;
 import anti.lang;
 import anti.text;
 
-fn shutting_down()
-{
-	io.println("about to end");
-}
-
 fn main() -> int
 {
-	let last: fn() = shutting_down;
-	error.on_fatal(&last);
 	let b = text.Builder { };
 	b.add("one");
 	b.add(" two");

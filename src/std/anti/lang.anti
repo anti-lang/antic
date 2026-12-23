@@ -34,7 +34,6 @@ extern fn anti_rt_handle_get(kind: ?*byte, index: int, generation: int,
 	operation: ?*byte, operation_length: int) -> ?*byte;
 extern fn anti_rt_handle_take(kind: ?*byte, index: int, generation: int,
 	operation: ?*byte, operation_length: int) -> ?*byte;
-extern fn anti_rt_atomic_load(address: ?*byte, width: int) -> int;
 extern fn anti_rt_hash_seed() -> u64;
 extern fn anti_rt_float_text(room: ?*byte, value: f64, precision: int,
 	exponent: int, single: int) -> int;
@@ -303,10 +302,9 @@ pub class Error
 
 	/// Print this error and end the program with its code, or with 1.
 	///
-	/// The function that `error.on_fatal` registered runs first. `catch fatal`
-	/// calls this body directly, whatever a class below replaces, and it never
-	/// returns. `e.fatal()` runs the replacement of a class below, which never
-	/// returns either.
+	/// `catch fatal` calls this body directly, whatever a class below replaces,
+	/// and it never returns. `e.fatal()` runs the replacement of a class below,
+	/// which never returns either.
 	pub fn fatal(self) -> never
 	{
 		/* DESIGN: public, since `e.fatal()` is a function of the error by
@@ -314,11 +312,6 @@ pub class Error
 		   it and `e.fatal()` runs the replacement. That body is `-> never`
 		   by C-7, so the caller never sees it return. `catch fatal` calls
 		   this body and no replacement. */
-		let raw = anti_rt_atomic_load(&fatal_hook as *byte, size_of(?fn()));
-		let last = *(&raw as *?fn());
-		if last != none {
-			last();
-		}
 		self.print();
 		if self.code != 0 {
 			anti_rt_exit(self.code as i32);
@@ -846,15 +839,6 @@ class StandardError implements Sink
 		self.length = 0;
 	}
 }
-
-/// The function that runs before `fatal` ends the program, or `none`.
-///
-/// `error.on_fatal` stores it.
-///
-/// DESIGN: any thread may end the program or register a function, so both go
-/// through the atomic operations of the runtime, as `thread.Atomic` holds
-/// integers alone, by K-6.
-pub let fatal_hook: ?fn() = none;
 
 /// The bytes of a text of `length` bytes and the NUL after it. The largest
 /// `int` has no room for the NUL and stays as it is, since no `alloc` gives as

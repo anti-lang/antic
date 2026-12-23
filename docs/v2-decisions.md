@@ -223,11 +223,9 @@ each, until Eddie reviews them.
   `self` in the table, and `e.fatal()` then runs the replacement, which never
   returns. `catch fatal` runs the body of `Error` by `E-6`. Reason: no member of
   the library may let a program break it, and v2 has no `final`.
-- `[provisional]` `E-8`, `LIB-5`: two names of `anti.lang` that the
-  specification does not list stay public, since another module of the library
-  calls each of them. `anti.collection` and `anti.regex` call `missing` where a
-  pointer they hold is `none`. `on_fatal` of `anti.error` stores the hook of
-  `Fatal`. Reason: a module of the library reaches another one through its
+- `[provisional]` `LIB-5`: `missing` of `anti.lang` stays public, though the
+  specification does not list it. `anti.collection` and `anti.regex` call it where a
+  pointer they hold is `none`. Reason: a module of the library reaches another one through its
   public items alone, by `C-4`, and v2 has no level between public and private.
 - `[provisional]` `LIB-2`, `LIB-5`: `anti.lang` has one public name that the
   specification does not list, `HandleKind`, through which a module of the
@@ -355,9 +353,10 @@ each, until Eddie reviews them.
   `thread.Locked<int> { }` starts at 0. A type argument without a default is
   refused where the literal stands. Reason: `Locked<T>` starts at the default of
   `T`, and no expression of the language names it.
-- `[provisional]` `LIB-5`: `fatal_hook` of `anti.lang` is a module variable that
-  `on_fatal` of `anti.error` sets. Reason: v2 has no static field, and it takes
-  the place of `Fatal.hook`.
+- `[provisional]` `LIB-5`, `E-6`: `anti.error` is gone, with `on_fatal`, `check` and
+  the hook that `fatal` ran. A handler that has work to do before the end writes it,
+  `catch e { ...; e.fatal(); }`. Reason: the table of `LIB-5` has no such module, and
+  `E-6` states what `fatal` does and names no hook.
 - `[provisional]` `C-15`: a class table holds a slot for each interface that a
   level names, after the functions of that level. A class pointer that converts reads
   the table for the interface there. The rule names the conversion and no way to the
@@ -451,8 +450,8 @@ each, until Eddie reviews them.
   holds a function is a type argument. Reason: the rule speaks of a function
   type, and each of the three is one with a mark.
 - `[provisional]` `F-7`: a function that stores a function takes a pointer to a
-  variable that holds it, `f: *fn()`, and copies it out. `error.on_fatal`
-  and `lang.HandleKind.open` do. Reason: a parameter of
+  variable that holds it, `f: *fn()`, and copies it out.
+  `lang.HandleKind.open` does. Reason: a parameter of
   function type is never stored, and `F-8` lets a variable hold a named
   function alone.
   Another form is open: a struct by value, `on(Hook { run: named })`.
@@ -801,9 +800,6 @@ each, until Eddie reviews them.
   after `subject` and a colon, and the error owns the message. `SystemError.from_errno`
   stays as its one other function, with `subject` as an optional argument. Reason: `LIB-8`
   wants the path in the message, and an `extern fn` cannot name `errno`, a macro of C.
-- `[provisional]` `LIB-10`: `anti.error` keeps `on_fatal` and `check`, which the table of
-  `LIB-5` lacks. Reason: they belong to the rules of `Error`, which the step of that class
-  builds.
 - `[provisional]` `LIB-8`: every `flush` after a failed write reports the first one again.
   Reason: the file lacks those bytes for good, and a second `flush` that succeeds would say
   otherwise.

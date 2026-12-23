@@ -92,18 +92,16 @@ sizes: Error 112, Odd 120, *Error 8
 
 An error owns its message, which always lies on the heap. `lang.Error(code, message)` copies the text, and so does `fail` of a `str`, a literal among them. `fail f"..."` copies nothing, since the `f"..."` writes its text straight into the memory that the error takes over. The error frees its message and its `cause` when it is deleted.
 
-`anti.os` and `anti.error` add four parts to the convention.
+`anti.os` adds three parts to the convention.
 
 - `os.SystemError` is the error of a call that the system refuses, a class that inherits `lang.Error`. Its `code` is the number of the system, and it owns its message.
 - `alloc os.SystemError(code, subject)` builds one. The message is the text of the system for the number, after `subject` and a colon unless `subject` is empty. `anti.fs` names the path there.
 - `os.SystemError.from_errno(subject)` builds one from `errno` right after a C call that set it. `subject` is empty when the call leaves it out.
-- `error.on_fatal(&f)` registers the function that the variable `f` holds, as in `let f: fn() = last_words;`. `fatal` runs that one function before it ends the program. `error.check(e)` calls `fatal` on the result of a function written by hand as `-> ?*Error`, such as a binding of C, when it holds an error.
 
 ```anti
 //! name: syserr
 import anti.io;
 import anti.lang;
-import anti.error;
 import anti.os;
 
 extern fn fopen(path: ?*byte, mode: ?*byte) -> ?*byte;
@@ -124,8 +122,6 @@ fn main() -> int
 		io.println(f"code {e.code}, {e.message}, a SystemError {system != none}");
 		yield none;
 	};
-	let nothing: ?*lang.Error = none;
-	error.check(nothing);
 	io.println(f"sizes: SystemError {size_of(os.SystemError)}, Error {size_of(lang.Error)}");
 	return 0;
 }
@@ -136,7 +132,7 @@ code 2, /no/such/file: No such file or directory, a SystemError true
 sizes: SystemError 112, Error 112
 ```
 
-`fopen` of a missing file sets `errno` to `ENOENT`, which is 2 on all six targets. The handler finds the class with `as?`. `check` of `none` returns.
+`fopen` of a missing file sets `errno` to `ENOENT`, which is 2 on all six targets. The handler finds the class with `as?`.
 
 The checker refuses each of the following.
 
@@ -318,7 +314,7 @@ In machine code the test after each call is two instructions. The next section s
 
 `SystemError.from_errno()` is a function of `anti.os`, written in Anti. It reads `errno` through `anti_rt_errno` of the runtime, allocates the error and asks the runtime for the text of the number. The system writes that text into a buffer that its next call may write over, so the error writes the text and its subject into memory of its own, which it frees when it is deleted.
 
-Where it lives: `lower_fail` and `write_origin` of `src/antic/lower_error.c` write a `fail`, and `lower_handle_error` of the same file the test after a call. `lower_function` of `src/antic/lower_function.c` adds the out pointer. `Error` and its functions are in `src/std/anti/lang.anti`, `on_fatal` and `check` in `src/std/anti/error.anti`, and `SystemError` in `src/std/anti/os.anti`. `anti_rt_delete` is in `src/rt/object.c`, and `src/antic/header.c` writes the C form of a failing function.
+Where it lives: `lower_fail` and `write_origin` of `src/antic/lower_error.c` write a `fail`, and `lower_handle_error` of the same file the test after a call. `lower_function` of `src/antic/lower_function.c` adds the out pointer. `Error` and its functions are in `src/std/anti/lang.anti`, and `SystemError` in `src/std/anti/os.anti`. `anti_rt_delete` is in `src/rt/object.c`, and `src/antic/header.c` writes the C form of a failing function.
 
 ### What it costs
 
