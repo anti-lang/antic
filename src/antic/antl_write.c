@@ -1178,7 +1178,6 @@ static void put_ir(struct writer *w, const struct ir_module *ir)
             put_str(w, t->slots[j].signature);
         }
     }
-    put_generic_copies(w, ir);
 }
 
 /* The magic, the version, the package header, the module path, the
@@ -1285,6 +1284,9 @@ bool antl_write(struct text *out, const struct interface *iface,
     }
     antl_visit_generics(&w);
     put_header(&w, iface);
+    /* They stand before what the reader checks against the later files,
+       see antl_later_version. */
+    put_generic_copies(&w, ir);
     antl_put_count(&w, w.type_count);
     for (i = 0; i < w.type_count; i++) {
         put_type(&w, w.types[i]);

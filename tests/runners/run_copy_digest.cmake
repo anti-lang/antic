@@ -211,6 +211,39 @@ if(CASE MATCHES "^(definition|keeps)_")
     kind(argument "pub struct Deep { n: int = 7, } pub struct Cell<T> { v: T, }"
          "pub struct Deep { n: int = 70, } pub struct Cell<T> { v: T, }"
          "let s = Cell<Deep> { v: Deep { } }; return s.v.n;")
+    # The caller passes the value, as a number of the old width, to the copy
+    # that the later file holds.
+    kind(enum_base "pub enum Level: u8 { Low, High, }"
+         "pub enum Level: u16 { Low, High, }" "return l as int;")
+    # What the lowering of a copy calls, which no tree names.
+    kind(destruct
+         "pub class Plain { pub n: int = 3, }"
+         "pub class Plain { pub n: int = 3, fn destruct(self) { used += 1; } }"
+         "{ let p = Plain { }; } return used;")
+    kind(destruct_held
+         "pub class Plain { pub n: int = 3, } pub class Size { pub p: Plain, }"
+         "pub class Plain { pub n: int = 3, fn destruct(self) { used += 1; } } pub class Size { pub p: Plain, }"
+         "{ let s = Size { p: Plain { } }; } return used;")
+    kind(destruct_base
+         "pub class Plain { pub n: int = 3, } pub class Size inherits Plain { pub m: int = 1, }"
+         "pub class Plain { pub n: int = 3, fn destruct(self) { used += 1; } } pub class Size inherits Plain { pub m: int = 1, }"
+         "{ let s = Size { }; } return used;")
+    kind(destruct_elements
+         "pub class Plain { pub n: int = 3, }"
+         "pub class Plain { pub n: int = 3, fn destruct(self) { used += 1; } }"
+         "{ let s = [Plain { }, Plain { }]; } return used;")
+    kind(construct_base
+         "pub class Under { pub a: int = 1, } pub class Size inherits Under { pub b: int = 1, }"
+         "pub class Under { pub a: int = 1, fn construct(self) { self.a = 9; } } pub class Size inherits Under { pub b: int = 1, }"
+         "let s = Size { }; return s.a;")
+    kind(concrete
+         "fn told<U: Named>(u: U) -> int { return u.nm(); } pub interface Named { fn nm(self) -> int; } pub class Under implements Named { pub a: int = 1, pub fn nm(self) -> int { return 1; } } pub class Size inherits Under { pub b: int = 1, }"
+         "fn told<U: Named>(u: U) -> int { return u.nm(); } pub interface Named { fn nm(self) -> int; } pub class Under implements Named { pub a: int = 1, pub fn nm(self) -> int { return 1; } } pub class Size inherits Under { pub b: int = 1, concrete fn nm(self) -> int { return 2; } }"
+         "let s = Size { }; return told<*Size>(&s);")
+    kind(hook
+         "fn same<U: eq>(u: *U, v: *U) -> bool { return *u == *v; } pub struct Size { a: int = 1, b: int = 1, }"
+         "fn same<U: eq>(u: *U, v: *U) -> bool { return *u == *v; } pub struct Size { a: int = 1, b: int = 1, operator fn eq(self, o: Size) -> bool { return self.a == o.a; } }"
+         "let s = Size { }; let t = Size { b: 2 }; if same<Size>(&s, &t) { return 1; } return 0;")
     # What no copy holds.
     kind(unnamed "pub struct Size { n: int = 7, }"
          "pub struct Size { n: int = 70, }" "return 1;")
@@ -226,6 +259,11 @@ if(CASE MATCHES "^(definition|keeps)_")
     set(generic built)
     set(call "shelf.built<int>()")
     set(function "/// Built.\npub fn built<T>() -> int { ${body} }\n")
+    if(CASE STREQUAL "definition_enum_base")
+        set(call "shelf.built<int>(shelf.Level.High)")
+        string(REPLACE "<T>()" "<T>(l: Level)" function "${function}")
+        string(APPEND function "\n/// The copy of the later file.\npub fn new() -> int { return built<int>(Level.High); }\n")
+    endif()
     if(body STREQUAL "")
         set(generic Pair)
         set(call "shelf.Pair<int> { v: 1 }.n")

@@ -248,6 +248,9 @@ struct interface *antl_read(const uint8_t *data, size_t size,
         }
     }
     if (!r.failed) {
+        antl_read_generic_copies(&r);
+    }
+    if (!r.failed) {
         antl_read_types(&r);
     }
     if (!r.failed) {
@@ -260,6 +263,7 @@ struct interface *antl_read(const uint8_t *data, size_t size,
     if (!r.failed) {
         antl_read_ir(&r, in->program);
     }
+    antl_later_version(&r);
     for (i = 0; !r.failed && i < r.iface->generic_count; i++) {
         const struct item *it = r.iface->generics[i];
         ir_generic_add(in->program, r.iface->module, it->name.text,

@@ -1026,5 +1026,6 @@ each, until Eddie reviews them.
   must behave alike.
 - `[provisional]` `G-10`: the digest of a generic covers the definition of each type it
   names, in turn. A definition is the fields with their defaults and marks, the alignment
-  and the values of an enum. Reason: a copy is compiled with them, and an old copy would
-  otherwise run unnoticed beside the new type.
+  and the values of an enum. It is also the signature of each `construct`, `destruct`,
+  operator hook, `abstract fn` and `concrete fn`. Reason: a copy is compiled with them, and
+  an old copy would otherwise run unnoticed beside the new type.

@@ -1002,7 +1002,7 @@ static bool declares_missing(const struct reader *r,
    signature differs stops the read, as R127 stops a C function that two
    files declare apart, since the code of the file passes the arguments
    and reads the result as the declaration says. A copy of a generic is
-   left to the digest of its tree, read_generic_copies. A function that
+   left to the digest of its tree, antl_read_generic_copies. A function that
    no item declares carries no signature and is not judged. */
 static bool declares_another(const struct reader *r,
                              const struct ir_function *f,
@@ -1097,7 +1097,7 @@ static uint32_t read_signature(struct reader *r, struct ir_module *program,
        each generic it copied by its digest, and the read refuses a file
        whose digest differs from that of the tree of the later file, by
        the third answer of "Answers of 2026-11-12" in docs/decisions.md,
-       read_generic_copies. Every copy the program reads is then made
+       antl_read_generic_copies. Every copy the program reads is then made
        from that one tree, so two copies with the same arguments are the
        same code. */
     if (f != NULL && (s.flags & 1) == 0 && s.module != NULL &&
@@ -1769,12 +1769,15 @@ static void read_table_writes(struct reader *r)
    was read before, as every import is, and its reader gave each generic
    the digest of its tree. A later tree with another digest is refused, a
    change of a body alone among them, since the program keeps the copy the
-   file holds. The read never makes a copy of its own in place of the one of the file. A
-   generic the later file lacks is refused as a struct and a generic are
-   refused elsewhere. The checks of the tables and of the functions run
-   before, so a file that differs there gets their message, which names
-   what differs. A module that no file of the program holds is not judged
-   here, as check_table_read does not judge it. */
+   file holds. The read never makes a copy of its own in place of the one
+   of the file. A generic the later file lacks is refused as a struct and a
+   generic are refused elsewhere. The records are read first and refused
+   last, by antl_later_version. So a file that differs in a table or a
+   function gets the message of that check, which names what differs. One
+   whose types changed under it reads as damaged without being so, as a
+   call that passes an enum of another width, and gets this one. A module
+   that no file of the program holds is not judged here, as
+   check_table_read does not judge it. */
 static void check_generic_copy(struct reader *r, const char *module,
                                const char *name, bool fn, uint64_t digest)
 {
@@ -1794,24 +1797,44 @@ static void check_generic_copy(struct reader *r, const char *module,
     for (i = 0; i < lib->generic_count; i++) {
         const struct item *it = lib->generics[i];
         if ((it->kind == ITEM_FN) == fn && antl_name_equals(&it->name, name)) {
-            if (it->digest != digest) {
-                /* A trap names its line, so a comment that moves the
-                   generic makes another version as well. */
-                antl_fail(r, "was built against another `%s.%s`, so two "
-                             "versions of `%s` reach this program. A moved "
-                             "line is a change too. Compile `%s` again",
-                          module, name, name, r->iface->module);
+            if (it->digest == digest) {
+                return;
             }
-            return;
+            break;
         }
     }
-    antl_fail(r, fn ? "needs generic `%s.%s`" : "needs struct `%s.%s`",
-              module, name);
+    if (r->later.name == NULL) {
+        r->later.module = module;
+        r->later.name = name;
+        r->later.fn = fn;
+        r->later.lacks = i == lib->generic_count;
+    }
+}
+
+void antl_later_version(struct reader *r)
+{
+    const struct antl_later *g = &r->later;
+
+    if (g->name == NULL || (r->failed && !r->damaged)) {
+        return;
+    }
+    r->failed = false;
+    if (g->lacks) {
+        antl_fail(r, g->fn ? "needs generic `%s.%s`" : "needs struct `%s.%s`",
+                  g->module, g->name);
+        return;
+    }
+    /* A trap names its line, so a comment that moves the generic makes
+       another version as well. */
+    antl_fail(r, "was built against another `%s.%s`, so two versions of "
+                 "`%s` reach this program. A moved line is a change too. "
+                 "Compile `%s` again",
+              g->module, g->name, g->name, r->iface->module);
 }
 
 /* The generics of other modules the file copied, each a module, a name,
    whether it is a function and the digest of its tree. */
-static void read_generic_copies(struct reader *r)
+void antl_read_generic_copies(struct reader *r)
 {
     uint32_t count = antl_get_count(r, 17);
     uint32_t i;
@@ -1860,8 +1883,5 @@ void antl_read_ir(struct reader *r, struct ir_module *program)
     }
     if (!r->failed) {
         read_table_writes(r);
-    }
-    if (!r->failed) {
-        read_generic_copies(r);
     }
 }

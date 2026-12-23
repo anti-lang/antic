@@ -100,6 +100,16 @@ struct reader {
     size_t fn_capacity;
     /* The digest the bytes the reader takes go into, or NULL. */
     struct antl_digest *digest;
+    /* Whether the error is the one of antl_damaged. */
+    bool damaged;
+    /* The first generic of another module that the file was built against
+       and that its later file gives otherwise, or name NULL. */
+    struct antl_later {
+        const char *module;
+        const char *name;
+        bool fn;
+        bool lacks;                 /* the later file has none */
+    } later;
 };
 
 /* Give each field of r->fn_fields the default that names its function
@@ -268,6 +278,12 @@ void antl_read_items(struct reader *r);
 /* Read the IR of the file into program, each record moved to the indices
    of the program. */
 void antl_read_ir(struct reader *r, struct ir_module *program);
+/* Read the generics of other modules the file was built against, and note
+   the first whose later file gives another. */
+void antl_read_generic_copies(struct reader *r);
+/* Refuse the file for that generic, where nothing else refused it or it
+   seemed damaged. */
+void antl_later_version(struct reader *r);
 
 /* antl_tree.c */
 

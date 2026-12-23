@@ -3495,6 +3495,9 @@ foreach(case two_trees private_function variable one_tree one_definition
         definition_field_bits definition_packed definition_align
         definition_union definition_base definition_inner definition_cycle
         definition_own definition_argument
+        definition_enum_base definition_destruct definition_destruct_held
+        definition_destruct_base definition_destruct_elements
+        definition_construct_base definition_concrete definition_hook
         keeps_unnamed keeps_text keeps_level
         plain_default plain_enum plain_order argument_object)
     add_test(NAME copy_digest_${case}

@@ -82,7 +82,10 @@ void antl_fail(struct reader *r, const char *format, ...)
 
 void antl_damaged(struct reader *r)
 {
-    antl_fail(r, "is damaged at byte %zu", r->pos);
+    if (!r->failed) {
+        antl_fail(r, "is damaged at byte %zu", r->pos);
+        r->damaged = true;
+    }
 }
 
 bool antl_take(struct reader *r, size_t n)

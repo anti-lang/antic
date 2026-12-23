@@ -198,6 +198,19 @@ static void digest_field(struct antl_digest *d, const struct type *t,
     }
 }
 
+/* Whether the lowering calls m, or finds the function a copy calls by m,
+   where no tree names it. `construct` and `destruct` run with an object,
+   an operator hook meets a constraint, and a `concrete fn` takes the
+   place of the function of a base. */
+static bool called_unnamed(const struct item *m)
+{
+    return m->kind == ITEM_FN && m->symbol != NULL &&
+           (m->contract != FN_PLAIN ||
+            (m->is_operator && m->vis == VIS_PUB) ||
+            antl_name_equals(&m->name, "construct") ||
+            antl_name_equals(&m->name, "destruct"));
+}
+
 /* DESIGN: a copy is compiled with the definition of each type that the
    generic names: the layout of a struct, a union and a class, the
    defaults of the fields a literal leaves out, the fields an object owns
@@ -205,9 +218,11 @@ static void digest_field(struct antl_digest *d, const struct type *t,
    definitions of one type are therefore two versions of each generic that
    names it, by `G-10` of docs/v2-spec.md. The digest takes the definition
    of each such type once, those that the definitions name in turn. A type
-   is noted when its name goes in, so a cycle ends. The functions of a
-   type stay out, since a copy calls them and holds none, and so do the
-   `///` text and the levels. */
+   is noted when its name goes in, so a cycle ends. Of the functions of a
+   type, those of called_unnamed go in by their name and signature, since
+   they decide what a copy calls. The tree names every other one that a
+   copy calls, and the tables of a library file are checked entry by
+   entry. The `///` text and the levels stay out. */
 static void digest_definition(struct antl_digest *d, const struct type *t)
 {
     size_t i;
@@ -220,6 +235,15 @@ static void digest_definition(struct antl_digest *d, const struct type *t)
         /* The base of a class is the type of its first field. */
         for (i = 0; i < t->field_count; i++) {
             digest_field(d, t, &t->fields[i]);
+        }
+        for (i = 0; i < t->member_count; i++) {
+            const struct item *m = t->members[i];
+            if (called_unnamed(m)) {
+                antl_digest_bytes(d, m->name.text, m->name.length);
+                antl_digest_bytes(d, "", 1);
+                antl_digest_u64(d, (uint64_t)m->contract);
+                antl_digest_type(d, m->symbol->type);
+            }
         }
         return;
     }
