@@ -1,0 +1,23 @@
+//! The trace of an error and the trace of a trap have one form, although the
+//! error writes its own and the runtime writes the one of a trap: every module
+//! once, then every frame, each address with 16 digits. The pattern file holds
+//! the same lines for both. [E-8]
+import anti.thread;
+
+fn unlucky(n: int) -> int may fail
+{
+	if n == 0 { fail "no luck"; }
+	return n;
+}
+
+fn main() -> int
+{
+	let n = unlucky(0) catch e {
+		e.print();
+		yield 1;
+	};
+	let queue = thread.Channel<int>(n);
+	queue.close();
+	queue.send(n);
+	return 0;
+}

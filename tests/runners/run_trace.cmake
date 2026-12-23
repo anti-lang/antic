@@ -10,7 +10,8 @@
 #   EXPECTED  the patterns of the standard output
 #   ERRORS    optional patterns of the standard error, which is empty
 #             without them
-#   STATUS    the exit status, 0 when it is not given
+#   STATUS    the exit status, or `abort` for a program that aborts, 0 when
+#             it is not given
 #   WORK      a directory for the executable
 #
 # A trace holds addresses that differ from run to run, so the output is
@@ -38,7 +39,11 @@ file(STRINGS "${exe}" ids REGEX "^build [0-9a-f]+$")
 list(GET ids 0 id)
 string(REPLACE "build " "" id "${id}")
 
-program_expect("${name}" COMMAND "${exe}" ${arguments} STATUS ${STATUS}
+set(ending STATUS ${STATUS})
+if(STATUS STREQUAL "abort")
+    set(ending ABORTS)
+endif()
+program_expect("${name}" COMMAND "${exe}" ${arguments} ${ending}
                ANY_OUT ANY_ERR)
 set(out "${program_stdout}")
 set(err "${program_stderr}")

@@ -522,8 +522,9 @@ int64_t anti_rt_trace_module(const struct anti_raw_frame *frames, int64_t i)
    frames reach them, as `module <n> <build id> <base> <path>`. Each frame
    follows as its address and `<n>+<offset>` into its module, or `-`
    outside every module. That is the raw form a resolver matches to the
-   symbols of a build by the id. put_frames of src/std/anti/lang.anti
-   writes the same lines for an error, without the heap. */
+   symbols of a build by the id. The runtime writes it for a trap alone,
+   and put_frames of src/std/anti/lang.anti writes the same lines for an
+   error and for StackTrace.text. */
 unsigned char *anti_rt_trace_text(const struct anti_raw_frame *frames,
                                   int64_t count)
 {

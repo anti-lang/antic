@@ -2421,8 +2421,8 @@ set_tests_properties(thread_checks PROPERTIES
 # differ from run to run, so run_trace.cmake matches the output against
 # patterns. Each case is a name, the source in tests/trace, the options of
 # antic and the arguments of the program. The pattern files of the output
-# and of the error output follow, then the exit status. A dev build links
-# the dev object of anti.lang. Release mode inlines small functions, as
+# and of the error output follow, then the exit status, or `abort`. A dev
+# build links the dev object of anti.lang. Release mode inlines small functions, as
 # the entry on inlined frames in docs/decisions.md says, so a release case
 # takes NAME.release.pattern where its trace names other frames than the
 # one of dev mode. The cases of origin hold the backtraces of the two modes
@@ -2434,6 +2434,8 @@ foreach(case
         "stack_dev|stack_trace|--dev||stack_trace.pattern||0"
         "forged|forged|||forged.pattern||0"
         "outside|outside|||outside.pattern||0"
+        "outside_dev|outside|--dev||outside.pattern||0"
+        "trap_form|trap_form||--anti.backtrace|../conf/empty.pattern|trap_form.pattern|abort"
         "copies|copies|||copies.release.pattern||0"
         "copies_g|copies|-g||copies.release.pattern||0"
         "copies_dev|copies|--dev||copies.pattern||0"
