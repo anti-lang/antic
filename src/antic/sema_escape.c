@@ -25,6 +25,9 @@ struct reach {
        of `alloc` or the value of a call. BOXED_MAX stands for any number from
        there on, and no read makes it less. */
     int boxed;
+    /* The value is what a call on a local gave, which its type alone says may
+       point at an object that holds the local. See call_value. */
+    bool guessed;
 };
 
 /* DESIGN: an object of `alloc` may hold another, so one bit does not say how
@@ -180,8 +183,10 @@ static struct origin reach_one(const struct escape_walk *w, struct reach r)
     return o;
 }
 
-/* o with each reach behind one pointer more. */
-static struct origin with_box(const struct escape_walk *w, struct origin o)
+/* o with each reach behind one pointer more, and marked where guessed is
+   true. */
+static struct origin with_box(const struct escape_walk *w, struct origin o,
+                              bool guessed)
 {
     struct reach *list;
     size_t i;
@@ -195,6 +200,7 @@ static struct origin with_box(const struct escape_walk *w, struct origin o)
         if (list[i].boxed < BOXED_MAX) {
             list[i].boxed++;
         }
+        list[i].guessed = list[i].guessed || guessed;
     }
     o.reach = list;
     return o;
@@ -312,7 +318,8 @@ static bool holds_reach(const struct reach *list, size_t count,
     size_t i;
 
     for (i = 0; i < count; i++) {
-        if (list[i].local == r->local && list[i].boxed == r->boxed) {
+        if (list[i].local == r->local && list[i].boxed == r->boxed &&
+            list[i].guessed == r->guessed) {
             return true;
         }
     }
@@ -583,7 +590,7 @@ static struct origin place_of(const struct escape_walk *w,
     case EXPR_NAME:
         r = find(w, e->symbol);
         if (r != NULL) {
-            struct reach at = {index_of(w, r), e, true, 0};
+            struct reach at = {index_of(w, r), e, true, 0, false};
             return reach_one(w, at);
         }
         return other_place();
@@ -600,7 +607,7 @@ static struct origin place_of(const struct escape_walk *w,
     default:
         /* The value of a call or a literal lies in a place of its own, as
            the `self` of `f().g()` does. */
-        return with_box(w, value_of(w, e));
+        return with_box(w, value_of(w, e), false);
     }
 }
 
@@ -633,10 +640,11 @@ static const struct symbol *called(const struct expr *e)
                : NULL;
 }
 
-/* Whether a value of type part may lie in a place of type whole: part is
-   whole, a class of its chain, or a type of one of its parts. A type
-   parameter and an interface may stand for any type. met holds the types
-   with fields met in this walk, in none of which part lies. */
+/* Whether a pointer to part may point at a value of type whole that lies in
+   a place, or at a part of that value: whole is part, a class below it, or
+   has such a part. A type parameter and an interface may stand for any type.
+   met holds the types with fields met in this walk, in none of which part
+   lies. */
 static bool may_lie_in(const struct type *part, const struct type *whole,
                        struct ptr_set *met)
 {
@@ -651,7 +659,7 @@ static bool may_lie_in(const struct type *part, const struct type *whole,
         return true;
     }
     if (part->kind == TYPE_CLASS && whole->kind == TYPE_CLASS &&
-        (sema_descends_from(part, whole) || sema_descends_from(whole, part))) {
+        sema_descends_from(whole, part)) {
         return true;
     }
     switch (whole->kind) {
@@ -682,11 +690,16 @@ static bool may_lie_in(const struct type *part, const struct type *whole,
     }
 }
 
-/* The answer of may_lie_in in a walk of its own. */
+/* Whether a pointer to part may point into the place that a pointer of type
+   `*place` leads to. The object there may be of a class below place, which a
+   value inside another never is. */
 static bool points_into(const struct type *part, const struct type *place)
 {
     struct ptr_set met = {0};
-    bool lies = may_lie_in(part, place, &met);
+    bool lies = (part != NULL && place != NULL && part->kind == TYPE_CLASS &&
+                 place->kind == TYPE_CLASS &&
+                 sema_descends_from(part, place)) ||
+                may_lie_in(part, place, &met);
 
     ptr_set_free(&met);
     return lies;
@@ -787,6 +800,68 @@ static const struct type *written_result(const struct type *fn)
     return fn->has_out ? fn->params[fn->param_count - 1]->element : fn->result;
 }
 
+/* Whether a value of type t leads to a function whose result names a type
+   parameter. met holds the types met in this walk. */
+static bool leads_to_maker(const struct type *t, struct ptr_set *met)
+{
+    size_t i;
+
+    if (t == NULL || !ptr_set_add(met, t)) {
+        return false;
+    }
+    switch (t->kind) {
+    case TYPE_FN:
+        return sema_has_params(written_result(t));
+    case TYPE_POINTER:
+    case TYPE_SLICE:
+    case TYPE_ARRAY:
+    case TYPE_OPTIONAL:
+        return leads_to_maker(t->element, met);
+    case TYPE_TUPLE:
+        for (i = 0; i < t->param_count; i++) {
+            if (leads_to_maker(t->params[i], met)) {
+                return true;
+            }
+        }
+        return false;
+    case TYPE_INTERFACE:
+        for (i = 0; i < t->member_count; i++) {
+            const struct symbol *m = t->members[i]->symbol;
+            if (m != NULL && leads_to_maker(m->type, met)) {
+                return true;
+            }
+        }
+        return false;
+    case TYPE_STRUCT:
+    case TYPE_CLASS:
+        for (i = 0; i < t->field_count; i++) {
+            if (t->fields[i].form != FIELD_TABLE &&
+                leads_to_maker(t->fields[i].type, met)) {
+                return true;
+            }
+        }
+        return false;
+    default:
+        return false;
+    }
+}
+
+/* Whether the function of type fn takes a function that makes a value of one
+   of its type parameters, as `fn apply<T>(p: *int, g: fn(*int) -> T) -> T`
+   does. That `T` may hold p, which the written signature does not show. */
+static bool takes_maker(const struct type *fn)
+{
+    struct ptr_set met = {0};
+    bool found = false;
+    size_t i;
+
+    for (i = 0; !found && i < fn->param_count; i++) {
+        found = leads_to_maker(fn->params[i], &met);
+    }
+    ptr_set_free(&met);
+    return found;
+}
+
 /* The numbers of pointers behind which the value of the call e may hold the
    reference that its argument at index i is, as one bit each. DESIGN: a
    pointer, a slice and a `str` may always be the reference, by `M-11` of
@@ -796,7 +871,8 @@ static const struct type *written_result(const struct type *fn)
    argument points at. So `mk(&x).p` of an object that holds a pointer passes
    the reference on, and `r.canvas()`, which holds `r`, does not. What the
    result points at is judged by the signature as it is written, so
-   `m.get(k)` of a `Map<K, V>` gives a `V` that does not hold `m`. */
+   `m.get(k)` of a `Map<K, V>` gives a `V` that does not hold `m`. A function
+   that takes one that makes a `T` is judged by the types of the call. */
 static unsigned boxes_of(const struct escape_walk *w, const struct expr *e,
                          const struct symbol *sym, size_t i)
 {
@@ -809,7 +885,8 @@ static unsigned boxes_of(const struct escape_walk *w, const struct expr *e,
         return 1;
     }
     found = boxes_between(w, result, arg);
-    if (fn != NULL && fn->kind == TYPE_FN && i < fn->param_count) {
+    if (fn != NULL && fn->kind == TYPE_FN && i < fn->param_count &&
+        !(sema_has_params(written_result(fn)) && takes_maker(fn))) {
         found = (found & 1u) |
                 (boxes_between(w, written_result(fn), fn->params[i]) & ~1u);
     }
@@ -963,11 +1040,35 @@ static struct origin passed_on(const struct escape_walk *w,
     return value_of(w, arg);
 }
 
+/* Whether the receiver of a call of the function sym is the only one of the
+   count arguments that holds a local reference, by their origins in given. */
+static bool lends_receiver_alone(const struct symbol *sym,
+                                 const struct origin *given, size_t count)
+{
+    size_t i;
+
+    if (sym == NULL || sym->item == NULL || !sym->item->has_self) {
+        return false;
+    }
+    for (i = 1; i < count; i++) {
+        if (given[i].count > 0) {
+            return false;
+        }
+    }
+    return true;
+}
+
 /* The origin of what the call e gives. DESIGN: the result may be any
    argument at a parameter without `keep`, or lie in it, so it has the local
    half of each, by `M-11`. An object that `T(args)` makes is no result: its
    `construct` cannot store an argument it does not keep, and a local
-   reference is refused where it does. */
+   reference is refused where it does.
+
+   DESIGN: `w.player()` of a local `w` may give an object that holds `w`, by
+   its type, and is most often a getter that gives another one. Where the
+   receiver is the only local reference of the call, the pointer it gives may
+   be passed on, as in `w.player().move()`, and proven leaves the guess out
+   there. A pointer read out of it still refers to `w`. */
 static struct origin call_value(const struct escape_walk *w,
                                 const struct expr *e)
 {
@@ -976,22 +1077,25 @@ static struct origin call_value(const struct escape_walk *w,
     struct ast_visitor v = {yield_expr, yield_stmt, NULL, NULL};
     bool passes = e->as.call.builds == NULL &&
                   (sym == NULL || !gives_heap_text(w, sym));
+    size_t count = passes ? e->as.call.arg_count : 0;
+    struct origin *given = arena_alloc(w->pass, (count + 1) * sizeof *given);
+    bool guessed;
     size_t i;
 
-    for (i = 0; passes && i < e->as.call.arg_count; i++) {
-        unsigned boxes;
-        struct origin o;
-        if (sema_keeps(sym, i)) {
-            continue;
-        }
-        o = passed_on(w, e, sym, i);
-        o.lent = 0;
-        for (boxes = boxes_of(w, e, sym, i); boxes != 0;
-             boxes >>= 1) {
+    for (i = 0; i < count; i++) {
+        given[i] = sema_keeps(sym, i) ? no_origin : passed_on(w, e, sym, i);
+        given[i].lent = 0;
+    }
+    guessed = is_view(under_none(e->type)) &&
+              lends_receiver_alone(sym, given, count);
+    for (i = 0; i < count; i++) {
+        struct origin o = given[i];
+        unsigned boxes = o.count > 0 ? boxes_of(w, e, sym, i) : 1;
+        for (; boxes != 0; boxes >>= 1) {
             if ((boxes & 1) != 0) {
                 y.value = join(w, y.value, o);
             }
-            o = with_box(w, o);
+            o = with_box(w, o, guessed);
         }
     }
     y.value.elsewhere = true;
@@ -1143,7 +1247,7 @@ static struct origin value_of(const struct escape_walk *w,
     case EXPR_ALLOC:
         /* DESIGN: an object of `alloc T { }` holds what the literal gives
            its fields, so its pointer has the origin of the literal. */
-        o = with_box(w, value_of(w, e->as.alloc.value));
+        o = with_box(w, value_of(w, e->as.alloc.value), false);
         o.elsewhere = true;
         return o;
     case EXPR_CALL:
@@ -1635,6 +1739,27 @@ static void check_store(struct escape_walk *w, const struct expr *target,
     }
 }
 
+/* o without the reaches that a call on a local gave by its type alone. */
+static struct origin proven(const struct escape_walk *w, struct origin o)
+{
+    struct origin out = o;
+    struct reach *list;
+    size_t i;
+
+    if (o.count == 0) {
+        return o;
+    }
+    list = arena_alloc(w->pass, o.count * sizeof *list);
+    out.count = 0;
+    for (i = 0; i < o.count; i++) {
+        if (!o.reach[i].guessed) {
+            list[out.count++] = o.reach[i];
+        }
+    }
+    out.reach = list;
+    return out;
+}
+
 /* The local reference that the argument e holds, or that lies in the place
    it points at, by the last part of `M-11`. shown is the expression that a
    message names. */
@@ -1642,7 +1767,7 @@ static struct origin held_by(const struct escape_walk *w,
                              const struct expr *e, const struct expr **shown)
 {
     const struct type *t = under_none(e->type);
-    struct origin o = value_of(w, e);
+    struct origin o = proven(w, value_of(w, e));
     size_t i;
 
     *shown = e;

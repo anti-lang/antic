@@ -1,0 +1,32 @@
+//! [M-11] The type of the result is a class that holds no pointer, and its
+//! object is of a class below that holds the argument. `as?` and a function
+//! that the class below replaces read the reference out of it.
+
+class Base
+{
+	pub n: int = 0,
+}
+
+class Low inherits Base
+{
+	pub p: ?*int = none,
+}
+
+fn made(p: *int) -> *Base
+{
+	return alloc Low { p: p };
+}
+
+fn read_out() -> ?*int
+{
+	let x = 1;
+	if let low = made(&x) as? *Low {
+		return low.p;
+	}
+	return none;
+}
+
+fn main() -> int
+{
+	return 0;
+}

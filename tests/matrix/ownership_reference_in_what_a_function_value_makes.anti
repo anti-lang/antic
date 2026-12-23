@@ -1,0 +1,79 @@
+//! [M-11] A generic function that calls a function it is given hands on a `T`
+//! that this function made from the argument. The `T` may hold the reference,
+//! so what is read out of it refers to the local: of the `T` itself, of an
+//! object of the generic that holds it, of a function that a class stores and
+//! of one behind an interface.
+
+struct Holder
+{
+	p: *int,
+}
+
+struct Box<T>
+{
+	v: T,
+}
+
+fn hold(p: *int) -> *Holder
+{
+	return alloc Holder { p: p };
+}
+
+fn applied<T>(p: *int, g: fn(*int) -> T) -> T
+{
+	return g(p);
+}
+
+fn applied_in_a_box<T>(p: *int, g: fn(*int) -> T) -> *Box<T>
+{
+	return alloc Box<T> { v: g(p) };
+}
+
+class Loader<T>
+{
+	pub make: fn(*int) -> T,
+
+	pub fn load(self, p: *int) -> T
+	{
+		return self.make(p);
+	}
+}
+
+interface Maker<T>
+{
+	fn made(self, p: *int) -> T;
+}
+
+fn made_by<T>(m: *Maker<T>, p: *int) -> T
+{
+	return m.made(p);
+}
+
+fn of_the_value() -> *int
+{
+	let x = 1;
+	return applied(&x, hold).p;
+}
+
+fn of_a_box() -> *int
+{
+	let x = 1;
+	return applied_in_a_box(&x, hold).v.p;
+}
+
+fn of_a_stored_function(l: *Loader<*Holder>) -> *int
+{
+	let x = 1;
+	return l.load(&x).p;
+}
+
+fn of_an_interface(m: *Maker<*Holder>) -> *int
+{
+	let x = 1;
+	return made_by<*Holder>(m, &x).p;
+}
+
+fn main() -> int
+{
+	return 0;
+}

@@ -62,7 +62,9 @@ fn main() -> int
 	let dot = Dot { at: 6 };
 	line("a class of the library", shapes.drawn(&shape));
 	line("a class below it", shapes.drawn(&circle));
-	line("through its base", shapes.as_drawable(&circle).draw());
+	let owned = alloc Circle { size: 8 };
+	line("through its base", shapes.as_drawable(owned).draw());
+	delete(owned);
 	line("a struct of the library", shapes.drawn(&label));
 	line("a struct of this module", shapes.drawn(&dot));
 

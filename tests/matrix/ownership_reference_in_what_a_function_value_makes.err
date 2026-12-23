@@ -1,0 +1,4 @@
+ownership_reference_in_what_a_function_value_makes.anti:55:9: error: `&x` refers to the local `x`, which ends at line 56 [escaping-local]
+ownership_reference_in_what_a_function_value_makes.anti:61:9: error: `&x` refers to the local `x`, which ends at line 62 [escaping-local]
+ownership_reference_in_what_a_function_value_makes.anti:67:9: error: `&x` refers to the local `x`, which ends at line 68 [escaping-local]
+ownership_reference_in_what_a_function_value_makes.anti:73:9: error: `&x` refers to the local `x`, which ends at line 74 [escaping-local]

@@ -1,0 +1,1 @@
+ownership_object_of_a_receiver_passed_on.anti:30:8: error: `Counter.held(...)` holds the local reference `&c`, pass it alone [escaping-local]

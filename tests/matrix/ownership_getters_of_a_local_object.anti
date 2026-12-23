@@ -1,0 +1,123 @@
+//! [M-11] What a function of a local object gives is the receiver of another
+//! call and an argument, where the local is the only reference the call gets: a
+//! getter, a find, a child of a node and a chain that gives `self`. The types
+//! alone would let each result hold the local. An object that a function makes
+//! from a local of another class passes as well.
+
+import anti.c;
+import anti.collection.{List, Map};
+
+extern fn printf(format: ?*byte, ...) -> c.int;
+
+class World
+{
+	pub own hero: *Player,
+	pub own others: Map<int, *Player>,
+
+	pub fn player(self) -> *Player
+	{
+		return self.hero;
+	}
+
+	pub fn find(self, id: int) -> ?*Player
+	{
+		return self.others.get(id);
+	}
+}
+
+class Player
+{
+	pub x: int = 0,
+	pub world: ?*World = none,
+
+	pub fn move(self, by: int)
+	{
+		self.x += by;
+	}
+}
+
+class Node
+{
+	pub v: int,
+	pub own kids: List<*Node>,
+	pub up: ?*Node = none,
+
+	pub fn kid(self, i: int) -> *Node
+	{
+		return self.kids.get(i) ?? self;
+	}
+
+	pub fn draw(self) -> int
+	{
+		return self.v;
+	}
+}
+
+class Query
+{
+	pub n: int = 0,
+	pub before: ?*Query = none,
+
+	pub fn add(self, k: int) -> *Query
+	{
+		self.n += k;
+		return self;
+	}
+}
+
+class Sprite
+{
+	pub n: int = 0,
+}
+
+class Hero
+{
+	pub n: int,
+	pub sprite: ?*Sprite = none,
+}
+
+class Plan
+{
+	pub n: int = 0,
+}
+
+fn push(p: *Player)
+{
+	p.x += 1;
+}
+
+fn hero_of(p: *Plan) -> *Hero
+{
+	return alloc Hero { n: p.n };
+}
+
+fn end(h: *Hero) -> int
+{
+	let n = h.n;
+	delete(h);
+	return n;
+}
+
+fn main() -> int
+{
+	let w = World { hero: alloc Player { } };
+	w.others.set(7, alloc Player { x: 70 });
+	w.player().move(3);
+	push(w.player());
+	let p = w.player();
+	p.move(10);
+	printf("player %lld\n".ptr, w.hero.x);
+	if let other = w.find(7) {
+		other.move(1);
+		push(other);
+		printf("found %lld\n".ptr, other.x);
+	}
+	let root = Node { v: 1 };
+	root.kids.push(alloc Node { v: 2 });
+	printf("nodes %lld %lld\n".ptr, root.kid(0).draw(), root.kid(5).kid(0).draw());
+	let q = Query { };
+	printf("chain %lld\n".ptr, q.add(1).add(2).add(3).n);
+	let plan = Plan { n: 9 };
+	printf("made %lld\n".ptr, end(hero_of(&plan)));
+	return 0;
+}

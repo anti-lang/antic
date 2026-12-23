@@ -514,10 +514,20 @@ each, until Eddie reviews them.
   then, and the result is no argument at a parameter without `keep`: "`mk(...)`
   holds the local reference `&x`, pass it alone". The signature as it is written
   decides, so `m.get(k)` of a `Map<K, V>` gives a value that does not hold `m`.
-  An interface pointer may hold any argument. Reason: `return mk(&x).p;` handed
+  An interface pointer may hold any argument. A generic that takes a function
+  whose result names its `T` is judged by the types of the call, since that
+  function may put the argument in the `T`. Reason: `return mk(&x).p;` handed
   out a frame that had ended, T1104, and a function that takes `mk(&x)` may store
-  its `p`, by `M-14`. A `*Object` holds no pointer by its type, so a `as?` to a
-  class below still lets one out.
+  its `p`, by `M-14`. An address gets out where no type shows it: an object that
+  holds `p as *u32` of a `p: *int`, and an object of a class below the class of
+  the result, T1106.
+- `[provisional]` `M-11`: where the receiver is the only local reference of a call,
+  the pointer it gives may be passed on, as an argument or as the next receiver,
+  whatever its type may hold: `w.player().move()`. A pointer read out of it still
+  refers to `w`, and a call with a local reference in another argument gets no such
+  leave. Reason: a getter of a local object is the commonest form of a program with
+  objects. An address gets out where a function hides a part of its `self` in a new
+  object and the caller passes that to a function that stores the part, T1105.
 - `[provisional]` `M-11`: heap text of the functions that `M-10` lists,
   `fs.list` among them, and that of `take` until step L2, is no local
   reference. The check knows them by name. Reason: `return text.copy(b.text());` of a local
