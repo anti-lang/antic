@@ -1,0 +1,63 @@
+//! JSON frees no `b""` that an `own` place holds: the default that a read puts
+//! another value over or keeps, the empty elements of a list, and the default
+//! of a read that fails. [M-6] [M-8] [M-10]
+
+import anti.collection.{List};
+import anti.io;
+import anti.json;
+import anti.mem;
+
+class Holder
+{
+	pub own bytes: []byte = b"",
+	pub own first: ?*byte = none,
+	pub n: int = 0,
+
+	fn construct(self) { self.first = "".ptr; }
+}
+
+class Many
+{
+	pub own slices: [][]byte,
+	pub own list: List<[]byte> = List<[]byte> { },
+}
+
+fn holder(what: str, s: str)
+{
+	let texts = mem.Arena { };
+	io.println(what);
+	let h = json.read<Holder>(s, &texts) catch e {
+		io.println(e.message);
+		return;
+	};
+	io.println(f"{h.bytes.len} bytes");
+	delete(h);
+}
+
+fn many()
+{
+	let texts = mem.Arena { };
+	io.println("many");
+	let m = json.read<Many>(r#"{"$type": "ownership_empty_bytes_from_json.Many",
+		"slices": [[], [1, 2]], "list": [[], [3], []]}"#, &texts) catch e {
+		io.println(e.message);
+		return;
+	};
+	m.list.push(b"");
+	io.println(f"{m.slices.len} and {m.list.len()}");
+	delete(m);
+}
+
+fn main() -> int
+{
+	holder("kept", r#"{"$type": "ownership_empty_bytes_from_json.Holder"}"#);
+	holder("put over", r#"{"$type": "ownership_empty_bytes_from_json.Holder",
+		"bytes": [1, 2, 3], "first": 4}"#);
+	holder("empty over empty", r#"{"$type": "ownership_empty_bytes_from_json.Holder", "bytes": []}"#);
+	holder("fails after the bytes", r#"{"$type": "ownership_empty_bytes_from_json.Holder",
+		"bytes": [1], "n": "x"}"#);
+	holder("fails in the bytes", r#"{"$type": "ownership_empty_bytes_from_json.Holder",
+		"bytes": [1, 300]}"#);
+	many();
+	return 0;
+}

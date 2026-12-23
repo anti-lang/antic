@@ -425,8 +425,15 @@ static bool deletable(const struct anti_shape *s)
            s->kind == ANTI_SHAPE_SLICE || s->kind == ANTI_SHAPE_STR;
 }
 
+/* Whether s is a `byte`, whose memory may be the empty text. */
+static bool is_byte(const struct anti_shape *s)
+{
+    return s->kind == ANTI_SHAPE_UNSIGNED && s->size == 1;
+}
+
 /* What the teardown of an `own` field does, by `M-8`, or `delete` for owned
-   false. A field that holds nothing stays as it is. */
+   false. A field that holds nothing stays as it is. Memory of bytes goes back
+   as a text does, by `M-6`, since `b""` is the empty text. */
 static void delete_value(void *at, const struct anti_shape *s, bool owned)
 {
     struct anti_text words;
@@ -452,10 +459,18 @@ static void delete_value(void *at, const struct anti_shape *s, bool owned)
             anti_rt_delete(p, s->element->descriptor);
             return;
         }
+        if (is_byte(s->element)) {
+            anti_rt_delete_text(p);
+            return;
+        }
         tear_down(p, s->element);
         free(p);
         return;
     case ANTI_SHAPE_SLICE:
+        if (is_byte(s->element)) {
+            anti_rt_delete_text(p);
+            return;
+        }
         memcpy(&words, at, sizeof words);
         for (i = words.len; i > 0; i--) {
             unsigned char *e =

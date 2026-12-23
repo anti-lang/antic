@@ -1,0 +1,13 @@
+exit 0
+kept
+0 bytes
+put over
+3 bytes
+empty over empty
+0 bytes
+fails after the bytes
+n: the text holds a value of another kind
+fails in the bytes
+bytes[1]: the number is out of range
+many
+2 and 4
