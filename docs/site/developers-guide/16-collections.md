@@ -304,7 +304,7 @@ b0:
 ...
   %v45 = getelementptr inbounds nuw i8, ptr %p0, i64 32
 ...
-  call void @llvm.memcpy.p0.p0.i64(ptr noundef nonnull align 1 dereferenceable(64) %v7.i, ptr noundef nonnull align 8 dereferenceable(64) %p2, i64 64, i1 false)
+  call void @llvm.memcpy.p0.p0.i64(ptr noundef nonnull align 1 dereferenceable(64) %v7.i6, ptr noundef nonnull align 8 dereferenceable(64) %p2, i64 64, i1 false)
 ```
 
 - The symbol is the copy of the class for `int`. `$3c` and `$3e` are the escaped brackets, as [chapter 10]({{% relref "10-generics" %}}) describes.
@@ -313,7 +313,7 @@ b0:
 - The address at offset 32 is the count of the changes, which the function raises by one. A walk compares that count, as "Walking a collection" describes.
 - The `memcpy` of 64 bytes writes the place of the call into the changes. The third parameter `%p2` is the hidden argument `at: SourceLocation = here` of `push`, passed by address.
 
-Between the growth and the store, the function tests the block against null and ends the program through `Error.fatal` when it is null. The test stands in both modes, since the source writes `let data = self.data else { lang.missing(); };`.
+Between the growth and the store, the function takes the block as a slice of the room, `let slots = self.all();`. Dev mode checks the index against that length. A release build has no test there, as the code above shows.
 
 Where it lives: `List<T>` of `src/std/anti/collection.anti`, with `grow` and `note_change`, which are private to the module.
 
@@ -326,7 +326,7 @@ The counts are the same in dev and in release, apart from the checks of the last
 | `size_of(List<int>)` | 104 |
 | Bytes per element | `size_of(T)`, in one block with room for up to twice the elements |
 | Heap allocations | none for an empty collection. One per growth, and the old block is freed |
-| `push` with room | one compare, one null test, one store, two adds and a copy of 64 bytes for the place of the call |
+| `push` with room | one compare, one store, two adds and a copy of 64 bytes for the place of the call |
 | `pop` | no element moves |
 | `insert(i, x)` and `remove(i)` | one `memmove` of the elements behind `i` |
 | `l[i]` and `get` | one copy of the bytes of the element |
