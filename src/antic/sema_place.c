@@ -202,11 +202,13 @@ static void read_call(struct use_walk *w, const struct expr *e)
    bytes of the value, by `T-13` of docs/v2-spec.md. Those of a class value
    hold its table, so the view counts as a use that copies and no class is an
    argument. A view of other bytes as a `*T` counts alike. A conversion to an
-   interface and one between `*T` and `?*T` give the same object. */
+   interface and one between `*T` and `?*T` give the same object. The pass
+   reads refused bodies as well, and a refused expression may lack its type. */
 static void read_view(struct use_walk *w, const struct type *from,
                       const struct type *to)
 {
-    if (from->kind != TYPE_POINTER || to->kind != TYPE_POINTER ||
+    if (from == NULL || to == NULL || from->kind != TYPE_POINTER ||
+        to->kind != TYPE_POINTER ||
         from->element == to->element || types_is_interface_pointer(from) ||
         types_is_interface_pointer(to)) {
         return;

@@ -1,0 +1,27 @@
+//! A generic whose cast has an operand that is refused gets that message alone.
+//! The pass that reads how a generic uses its type parameters meets a value
+//! without a type there. [G-7] [T-13]
+
+class Store
+{
+	n: int = 0,
+}
+
+fn made<T>(x: T) -> int
+{
+	let r = alloc Store { } as u8;
+	return 1;
+}
+
+fn unknown<T>(x: *T) -> int
+{
+	let b = absent as *byte;
+	let t = b.nothing as *T;
+	return 1;
+}
+
+fn main() -> int
+{
+	let n = 1;
+	return made(1) + unknown(&n);
+}

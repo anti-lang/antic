@@ -1,0 +1,2 @@
+generics_cast_of_a_refused_operand.anti:12:16: error: `alloc` of one object takes a literal
+generics_cast_of_a_refused_operand.anti:18:10: error: unknown name `absent`
