@@ -1,5 +1,5 @@
 //! The N of `align(N)` is a number on every target, and `size_of` gives one per
-//! target.
+//! target. [T-8]
 
 struct Odd align(size_of(int))
 {

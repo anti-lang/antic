@@ -4,4 +4,4 @@ ownership_yield_copies_a_class_value.anti:44:39: error: a class value cannot be 
 ownership_yield_copies_a_class_value.anti:49:33: error: a class value cannot be copied, pass `&x`
 ownership_yield_copies_a_class_value.anti:56:22: error: a class value cannot be copied, pass `&x`
 ownership_yield_copies_a_class_value.anti:65:34: error: a class value cannot be copied, pass `&x`
-ownership_yield_copies_a_class_value.anti:72:33: error: a failing call stands as a statement, a `let`, an assignment or after `return`
+ownership_yield_copies_a_class_value.anti:72:33: error: a class value is made in a `let`, a field, an element or by `alloc`

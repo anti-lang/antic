@@ -28,7 +28,7 @@ fn main() -> int
 	show("named", &b);
 	let c = alloc bits.Bits { };
 	show("heap", c);
-	free(c);
+	delete(c);
 	let h = Holder { };
 	show("field", &h.inner);
 	printf("after %lld\n".ptr, h.after);

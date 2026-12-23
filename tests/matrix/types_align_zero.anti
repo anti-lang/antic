@@ -1,4 +1,4 @@
-//! The N of `align(N)` is a power of two, and zero is none.
+//! The N of `align(N)` is a power of two, and zero is none. [T-8]
 
 struct Odd align(0)
 {

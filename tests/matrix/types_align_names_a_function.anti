@@ -1,5 +1,5 @@
 //! The N of `align(N)` that names a function of the module, which is no
-//! constant expression.
+//! constant expression. [T-8]
 
 fn helper() -> int
 {

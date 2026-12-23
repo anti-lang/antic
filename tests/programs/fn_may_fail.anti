@@ -2,7 +2,7 @@
 //! function, and a call through it is handled as a direct call is: with
 //! `catch`, with `try` and with `catch fatal`. A variable, a parameter, a
 //! field, a `?fn` and a result each hold one, and a call of a function of a
-//! class is handled as well.
+//! class is handled as well. [E-11]
 
 import anti.c;
 import anti.lang;

@@ -1,4 +1,4 @@
-//! The field `_` is the zero-width bitfield, and takes no other width.
+//! The field `_` is the zero-width bitfield, and takes no other width. [T-8]
 
 struct Flags
 {

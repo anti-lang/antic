@@ -852,8 +852,9 @@ static bool method_call(struct checker *c, struct expr *call)
     }
     /* DESIGN: a call on a class reached through a pointer goes through
        the table. The object may be of a class below the static type. A
-       value has its concrete type, so it calls directly. A hook on `*p` goes through the table as `*p
-       == *q` does, so two equal objects hash alike.
+       value has its concrete type, so it calls directly. A hook on `*p`
+       goes through the table as `*p == *q` does, so two equal objects hash
+       alike.
 
        DESIGN: a call is never made direct because no class replaces the
        function. The checker reads one module, and a class of a module

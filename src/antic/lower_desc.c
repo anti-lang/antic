@@ -27,8 +27,8 @@ static void table_of(const struct type *t, struct table *out)
 
 /* The index of the entry that holds the function `name`, or 0 when the
    class has no such entry. The last one counts, since an entry of the
-   same name before it is private to the module of a class above. Entry 0 is the descriptor, so a real entry is
-   never 0. */
+   same name before it is private to the module of a class above. Entry 0
+   is the descriptor, so a real entry is never 0. */
 size_t lower_table_index(const struct type *t, const struct name *name,
                          size_t params)
 {

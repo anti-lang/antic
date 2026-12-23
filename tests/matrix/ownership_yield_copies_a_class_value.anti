@@ -2,7 +2,7 @@
 //! `T(args)` that fails. The value would be a second one of the same parts, and
 //! both would be torn down. `T(args)` stands in a `let`, since `E-3` refuses a
 //! call that can fail in a literal, and the `yield` in the handler, in a block
-//! of it and in the handler of a handler.
+//! of it and in the handler of a handler. A `yield` makes no class value either.
 
 import anti.lang;
 
@@ -69,5 +69,5 @@ fn in_a_handler_of_a_handler(p: *Item)
 
 fn of_a_new_value()
 {
-	let c = Item(-5) catch { yield Item(2); };
+	let c = Item(-5) catch { yield Leaf { }; };
 }

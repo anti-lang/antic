@@ -485,7 +485,7 @@ retq
 
 Both reads are one `movq`. On arm64 the aligned read is `ldr x0, [x0, #0x10]` and the packed one is `ldur x0, [x0, #0x6]`. The second is the form of the load that takes an offset that is no multiple of 8.
 
-Where it lives: `item_level` and `struct_item` of `src/antic/parser_item.c` read the two words. `compute` of `src/antic/layout.c` applies `t->packed` and `t->align`. `src/antic/header.c` writes `#pragma pack(push, 1)` around a packed type in the C header. The `align(N)` of a struct or a union that is not packed is `ANTI_ALIGNAS(N)` on its first field, a macro that the header defines as `_Alignas(n)` for C and `alignas(n)` for C++. A `#pragma pack` caps such an `_Alignas`, so the `align(N)` of a packed type, and of every class, stands on the type itself as `ANTI_ALIGNED(N)`, which is `__attribute__((aligned(n)))`, or `__declspec(align(n))` for MSVC. `aligned_on_type` of the same file decides between the two.
+Where it lives: `item_level` and `struct_item` of `src/antic/parser_item.c` read the two words. `compute` of `src/antic/layout.c` applies `t->packed` and `t->align`. `src/antic/header.c` writes `#pragma pack(push, 1)` around a packed type in the C header. The `align(N)` of a struct or a union that is not packed is `ANTI_ALIGNAS(N)` on its first field, a macro that the header defines as `_Alignas(n)` for C and `alignas(n)` for C++. A `#pragma pack` caps such an `_Alignas`, so the `align(N)` of a packed type stands on the type itself as `ANTI_ALIGNED(N)`, which is `__attribute__((aligned(n)))`, or `__declspec(align(n))` for MSVC. `aligned_on_type` of the same file decides between the two.
 
 ### What it costs
 

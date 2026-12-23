@@ -1098,8 +1098,10 @@ Where two rules meet, and where three do:
   "Rules of 2026-10-13".
 - A `construct` that fails at each step, the fields it set and the
   `destruct` of its base: `matrix/errors_construct_fails_in_reverse_order`.
-- A `construct` that fails, a base without arguments and a base it never
-  constructed: `matrix/errors_construct_fails_under_bases_without_arguments`.
+- A `construct` that fails and a base without arguments:
+  `matrix/errors_construct_fails_under_bases_without_arguments`.
+- A `construct` that fails above a base whose call it left out:
+  `matrix/errors_construct_fails_above_a_base_it_left_out`.
 - An atomic, `try` as an operand and a `defer`: `matrix/errors_atomics`.
 - A function type, `may fail` written twice and a call through a value:
   `matrix/errors_function_types`.

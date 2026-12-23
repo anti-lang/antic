@@ -1,4 +1,4 @@
-//! A declaration takes one `align(N)`.
+//! A declaration takes one `align(N)`. [T-8]
 
 struct Odd align(8) align(16)
 {

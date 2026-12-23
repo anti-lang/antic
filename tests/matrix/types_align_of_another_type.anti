@@ -1,4 +1,4 @@
-//! The N of `align(N)` has the type `int`.
+//! The N of `align(N)` has the type `int`. [T-8]
 
 struct Odd align(true)
 {

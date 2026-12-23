@@ -398,7 +398,6 @@ static struct item *member_copy(struct copies *k, struct item *owner,
     n->owner = owner;
     n->home_module = owner->home_module;
     n->pub = member->pub;
-    n->calls_base = member->calls_base;
     n->exported = false;
     sym->exported = false;
     sym->name = symbol_name(k, copy, &member->name);

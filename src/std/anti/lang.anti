@@ -374,8 +374,9 @@ pub class Error
 	/// error that owns no bytes yet.
 	fn own_text(self, message: str)
 	{
-		/* DESIGN: private, so it has no entry in the table and no class below
-		   replaces it. */
+		/* DESIGN: private to this module, so no class of a program calls it or
+		   replaces it. Its entry in the table is one of this module alone, by
+		   C-5 of docs/v2-spec.md. */
 		let room = alloc [with_nul(message.len)]byte;
 		let end = put_text(room, 0, message);
 		room[end] = 0;

@@ -1,7 +1,7 @@
 //! `align(4096)`, the largest alignment by R051 of "Answers of 2026-10-18", on
 //! a struct, a union and a class that holds the struct. Each line gives the
 //! size and how far a local, a field and an element of `alloc [n]T` stand from
-//! a multiple of 4096.
+//! a multiple of 4096. [T-8]
 
 import anti.c;
 

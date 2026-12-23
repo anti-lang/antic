@@ -1,4 +1,4 @@
-//! The name `_` names no field, and no access mentions it.
+//! The name `_` names no field, and no access mentions it. [T-8]
 
 struct Flags
 {
