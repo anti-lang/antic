@@ -250,15 +250,15 @@ pub class Reader
 	started: bool = false,
 	owned: bool = false,
 
-	/// Read the start of an object. `more` then says whether a member follows. It
-	/// fails where something else stands, as every function here does.
+	/// Read the start of an object. `more` then says whether a member follows.
+	/// It fails where something else stands, as every function here does.
 	pub fn begin_object(self) may fail
 	{
 		try self.held(anti_rt_reader_open(self, true));
 	}
 
-	/// Read the start of an array. `more` then says whether an element follows. It
-	/// fails where something else stands.
+	/// Read the start of an array. `more` then says whether an element follows.
+	/// It fails where something else stands.
 	pub fn begin_array(self) may fail
 	{
 		try self.held(anti_rt_reader_open(self, false));
@@ -274,7 +274,8 @@ pub class Reader
 	}
 
 	/// The name of the member that `more` found. Its value comes next. The
-	/// bytes stay until the arena of the read goes. It fails where no name stands.
+	/// bytes stay until the arena of the read goes. It fails where no name
+	/// stands.
 	pub fn name(self) -> str may fail
 	{
 		let s = "";
