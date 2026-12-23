@@ -635,6 +635,10 @@ each, until Eddie reviews them.
   parameter without `keep` in a literal, which `M-14` lets a function return.
   Reason: the object deletes the value, which a local and a lent object do not
   survive.
+  Two forms pass and end in a bad free: `let at = &h.item; *at = &x;`, a store
+  through a local by `M-12`, and `cause: same(e)`, a lent value that comes
+  through a call, which `M-14` does not derive. `cause: e.cause` compiles as well
+  and leaves two owners of one error, unless the program clears `e.cause`.
 - `[provisional]` `M-8`: a class that inherits `List`, `Map` or `Set`, an
   array of them and a `?str` take no `own`. Reason: the rule names the types,
   and these are none of them.
