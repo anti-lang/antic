@@ -17,7 +17,6 @@ S-15.1
 
 # `List` of `anti.collection` through a direct import, and `keep` on a
 # pointer parameter.
-M-14.1
 
 # `find`, `find_all` and `split` as functions of a pattern literal, and
 # `delete` of a compiled pattern.

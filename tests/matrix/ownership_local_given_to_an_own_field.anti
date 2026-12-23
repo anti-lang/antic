@@ -1,0 +1,23 @@
+//! An object deletes what its `own` field holds, so the field takes no
+//! reference to a local, by `=` as in a literal, though both end in one block.
+//! A field without `own` takes it.
+
+class Item
+{
+	pub n: int = 0,
+}
+
+class Holder
+{
+	pub own item: ?*Item = none,
+	pub seen: ?*Item = none,
+}
+
+fn main() -> int
+{
+	let item = Item { n: 1 };
+	let kept = Holder { seen: &item };
+	let made = Holder { item: &item };
+	kept.item = &item;
+	return 0;
+}

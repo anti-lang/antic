@@ -33,7 +33,7 @@ refusal in a dev build.
 
 | Name | Meaning | Fix |
 |---|---|---|
-| `escaping-local` | A reference to a local or a parameter, or to a part of one, would outlive it: returned, failed with, yielded, stored outside its block, passed to a parameter marked `keep` or passed inside another value. Or a function stores a parameter that it does not mark `keep`. | Give the value its own memory with `alloc`, keep the reference inside the block of its local, or mark the parameter. |
+| `escaping-local` | A reference to a local or a parameter, or to a part of one, would outlive it: returned, failed with, yielded, stored outside its block, passed to a parameter marked `keep`, given to an `own` field or passed inside another value. Or a function stores a parameter that it does not mark `keep`. | Give the value its own memory with `alloc`, keep the reference inside the block of its local, or mark the parameter. |
 
 ## Levels and cover
 

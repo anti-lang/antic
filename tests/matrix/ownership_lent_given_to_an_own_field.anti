@@ -1,0 +1,33 @@
+//! A parameter without `keep` is lent, so an object that deletes it takes it
+//! neither in a literal nor by `=`. One marked `keep` passes.
+
+class Item
+{
+	pub n: int = 0,
+}
+
+class Holder
+{
+	pub own item: ?*Item = none,
+}
+
+fn lent(item: *Item) -> *Holder
+{
+	return alloc Holder { item: item };
+}
+
+fn stored(h: *Holder, item: *Item)
+{
+	h.item = item;
+}
+
+fn kept(keep item: *Item) -> *Holder
+{
+	return alloc Holder { item: item };
+}
+
+fn main() -> int
+{
+	delete(kept(alloc Item { }));
+	return 0;
+}

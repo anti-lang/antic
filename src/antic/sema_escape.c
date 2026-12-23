@@ -1186,7 +1186,7 @@ static void refuse_local(struct escape_walk *w, struct pos pos,
 
 /* Refuse to store the value of origin o, which is derived from a parameter
    without `keep`. by is the function that would store it, or NULL for a
-   `=`. */
+   `=` and for an `own` field of a literal. */
 static void refuse_lent(struct escape_walk *w, struct pos pos,
                         struct origin o, const struct symbol *by)
 {
@@ -1485,6 +1485,47 @@ static void store_into_part(struct escape_walk *w, size_t at,
     store_late(w, at, &key, o);
 }
 
+/* Refuse value where its place stores it for good: a local reference, or a
+   value derived from a parameter without `keep`. by is the function whose
+   `keep` parameter takes it, or NULL for an `own` field. True where it is
+   refused. */
+static bool refuse_kept(struct escape_walk *w, const struct expr *value,
+                        const struct symbol *by)
+{
+    struct origin o = value_of(w, value);
+    const struct reach *held = deepest(w, o);
+
+    if (held != NULL) {
+        refuse_local(w, value->pos, held);
+    } else if (o.lent > 0) {
+        refuse_lent(w, value->pos, o, by);
+    }
+    return held != NULL || o.lent > 0;
+}
+
+/* Whether the field name of an object of the class t, or of a class above
+   it, is `own`. */
+static bool is_own_field(const struct type *t, const struct name *name)
+{
+    for (; t != NULL && t->kind == TYPE_CLASS; t = t->base) {
+        const struct struct_field *f = types_find_field(t, name);
+        if (f != NULL) {
+            return f->owned;
+        }
+    }
+    return false;
+}
+
+/* DESIGN: an `own` field takes a value as a `keep` parameter does, by `=`
+   and in a literal. The teardown of the object deletes the value, so a
+   local reference is refused there whatever outlives what. */
+static bool stores_into_own(const struct expr *target)
+{
+    return target->kind == EXPR_FIELD &&
+           is_own_field(sema_struct_of(target->as.field.base->type),
+                        &target->as.field.name);
+}
+
 /* A `=` of value to target. DESIGN: a value derived from a parameter
    without `keep` may stand in a part of a local, which ends with the call.
    The local then has that origin, so storing or keeping it is refused in
@@ -1498,6 +1539,9 @@ static void check_store(struct escape_walk *w, const struct expr *target,
     int depth = holder_depth(w, to);
     size_t i;
 
+    if (stores_into_own(target) && refuse_kept(w, value, NULL)) {
+        return;
+    }
     if (first != NULL && depth < depth_of(w, first->local)) {
         refuse_local(w, value->pos, first);
         return;
@@ -1618,13 +1662,7 @@ static void check_arguments(struct escape_walk *w, const struct expr *e)
         const struct reach *held;
         struct origin o;
         if (sema_keeps(sym, i + first)) {
-            o = value_of(w, arg);
-            held = deepest(w, o);
-            if (held != NULL) {
-                refuse_local(w, arg->pos, held);
-            } else if (o.lent > 0) {
-                refuse_lent(w, arg->pos, o, sym);
-            }
+            refuse_kept(w, arg, sym);
             continue;
         }
         o = hook ? no_origin : held_by(w, arg, &shown);
@@ -1770,6 +1808,12 @@ static bool visit_expr(void *data, const struct expr *e)
         return true;
     case EXPR_STRUCT_LIT:
         check_made(w, e, e->type);
+        for (i = 0; i < e->as.struct_lit.field_count; i++) {
+            const struct field_init *init = &e->as.struct_lit.fields[i];
+            if (is_own_field(e->type, &init->name)) {
+                refuse_kept(w, init->value, NULL);
+            }
+        }
         /* The objects of the fields of an object of `alloc` lie in its
            memory. */
         for (i = 0; e == w->allocated && i < e->as.struct_lit.field_count;

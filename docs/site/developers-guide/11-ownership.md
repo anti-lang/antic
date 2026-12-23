@@ -31,7 +31,7 @@ A class value held inline in a field is part of the object and needs no word. It
 
 `own` stands on a pointer or a slice field of a class and nowhere else. A `str` is immutable and shared, an inline value is owned already, and a struct owns nothing. A parameter, a local and a result take no `own`.
 
-A pointer stored in an `own` field makes the object its owner. Nothing refuses a second `own` field that takes the same local, and the two teardowns then free one object twice. The address of a local stored into an object that a parameter or `self` reaches is refused by the safety check `escaping-local`. What one function cannot see compiles: the address of a local stored into an object the function allocated, and a plain pointer parameter stored into an `own` field, which the caller may have filled with the address of its local. The teardown then frees memory that it must not free. [References to locals and uses after the end]({{% relref "11-ownership#references-to-locals-and-uses-after-the-end" %}}) holds the check and what finds the others.
+A pointer stored in an `own` field makes the object its owner. Nothing refuses a second `own` field that takes the same local, and the two teardowns then free one object twice. An `own` field takes a value as a parameter marked `keep` does, by `=` and in a literal. So the safety check `escaping-local` refuses the address of a local there, though the object may end in the same block, and a parameter without `keep`. The teardown would free memory that it must not free. [References to locals and uses after the end]({{% relref "11-ownership#references-to-locals-and-uses-after-the-end" %}}) holds the check and what finds the others.
 
 A pointer parameter or a slice parameter is an address, and the function reads and changes through it. `for p in &s` gives each element of a slice as a pointer.
 
@@ -344,7 +344,7 @@ For a C++ programmer:
 
 - An `own` field is a `unique_ptr` without the wrapper type and without `reset`: the field is 8 bytes, the class teardown frees it, and `=` frees nothing.
 - `std::move` of a `unique_ptr` field is a read of the field and an `=` of `none`. A plain `=` from one `own` field into another copies the pointer, and both teardowns free it, as in C++.
-- A plain `*T` parameter may be stored by the function until step B8 brings the check of `M-14`, and the caller keeps the object alive.
+- A `*T` parameter without `keep` is lent for the call. One marked `keep` may be stored by the function. An `own` field takes that one alone.
 
 ## Values and class values
 
@@ -925,6 +925,7 @@ The safety check `escaping-local` follows one function at a time and refuses wha
 - Stored into a local of an outer block or a part of one, or into a module variable.
 - Stored into memory that a pointer reaches, that of `alloc` and of a parameter among them.
 - Passed to a parameter marked `keep`, as the value of `push` of a `List` is.
+- Given to an `own` field, by `=` or in a literal, whatever outlives what.
 - Passed inside another value. A struct that holds a reference, or a pointer to such a struct, goes to no function. Its parts are passed alone.
 
 A pointer that may lead to one of several places counts as leading to all of them. A pointer read from a local whose address the function gives away, by `&`, a slice or a call on it, may lead anywhere, so no reference is stored through it. A local that a `defer` or a function literal names holds what any `=` of the function gives it. An object whose `construct` has `keep self` is made by `alloc`.
@@ -1099,7 +1100,7 @@ fn main() -> int
 
 `read(Holder { p: at })` passes where `at` comes from `alloc`, and so does a function that takes the `*int` itself.
 
-**A parameter that a function stores.** Each function is checked against its own signature. It may read a parameter without `keep`, write through it, return it and pass it to a parameter without `keep`. It stores the parameter in no field, element or module variable, and passes it to no parameter marked `keep`. The same holds for the error that a `catch` binds, since the handler deletes it.
+**A parameter that a function stores.** Each function is checked against its own signature. It may read a parameter without `keep`, write through it, return it and pass it to a parameter without `keep`. It stores the parameter in no field, element or module variable, and passes it to no parameter marked `keep`. It gives it to no `own` field of a literal. The same holds for the error that a `catch` binds, since the handler deletes it.
 
 ```anti
 import anti.collection.{List};

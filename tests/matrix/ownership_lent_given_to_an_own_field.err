@@ -1,0 +1,2 @@
+ownership_lent_given_to_an_own_field.anti:16:30: error: `item` is not marked `keep` and cannot be stored [escaping-local]
+ownership_lent_given_to_an_own_field.anti:21:11: error: `item` is not marked `keep` and cannot be stored [escaping-local]

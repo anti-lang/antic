@@ -14,6 +14,10 @@ and the word `lent` of v1 are gone, and git history holds how they worked.
 - `sema_needs_teardown` of `sema_value.c` is true for a class value whose
   chain has a `destruct` or an `own` field. It is true for an array and an
   inline field that hold one, and for no other value.
+- An `own` field takes a value as a `keep` parameter does [M-12, M-14].
+  `refuse_kept` of `sema_escape.c` serves both, for `=` and for a literal. The
+  collections mark what `push`, `insert`, `set` and `add` get `keep`, so an
+  `own` collection takes nothing lent either.
 - `sema_refuse_class_copy` refuses a class value that `=`, `let`, a literal or
   `return` would copy, and `sema_refuse_class_value` one that a parameter or a
   result would hold.

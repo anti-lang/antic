@@ -22,6 +22,8 @@ static const char prelude[] =
     "  pub fn target(self) -> ?*int { return self.p; }\n"
     "  pub fn len(self) -> int { return 0; } }\n"
     "let seen: ?*int = none;\n"
+    "class Owner { pub own p: ?*int = none, pub lent: ?*int = none }\n"
+    "class Below inherits Owner { pub own xs: []int }\n"
     "fn read(p: *int) -> int { return *p; }\n"
     "fn total(xs: []int) -> int { return xs.len; }\n"
     "fn same(p: *int) -> *int { return p; }\n"
@@ -31,7 +33,7 @@ static const char prelude[] =
     "fn keeps(keep p: *int) { seen = p; }\n";
 
 
-enum { PRELUDE_LINES = 18 };
+enum { PRELUDE_LINES = 20 };
 
 /* Expect body, which stands after the prelude, to give the messages
    expected, one per line. */
@@ -86,71 +88,71 @@ static void passes(const char *body)
 /* The places a local reference leaves its scope through. */
 static void leaves(void)
 {
-    refuses("fn f() -> *int { let x = 1; return &x; }", 1, 36, X_ENDS("19"));
-    refuses("fn f(b: *Box) { let x = 1; b.p = &x; }", 1, 34, X_ENDS("19"));
-    refuses("fn f() { let x = 1; seen = &x; }", 1, 28, X_ENDS("19"));
-    refuses("fn f() { let x = 1; keeps(&x); }", 1, 27, X_ENDS("19"));
-    refuses("fn f(b: *Box) { let x = 1; b.hold(&x); }", 1, 35, X_ENDS("19"));
+    refuses("fn f() -> *int { let x = 1; return &x; }", 1, 36, X_ENDS("21"));
+    refuses("fn f(b: *Box) { let x = 1; b.p = &x; }", 1, 34, X_ENDS("21"));
+    refuses("fn f() { let x = 1; seen = &x; }", 1, 28, X_ENDS("21"));
+    refuses("fn f() { let x = 1; keeps(&x); }", 1, 27, X_ENDS("21"));
+    refuses("fn f(b: *Box) { let x = 1; b.hold(&x); }", 1, 35, X_ENDS("21"));
     refuses("fn f(all: [][]int) { let a = [1, 2]; all[0] = a[0..1]; }", 1, 47,
-            "`a[0..1]` refers to the local `a`, which ends at line 19");
+            "`a[0..1]` refers to the local `a`, which ends at line 21");
     refuses("fn f(s: *Store<*int>) { let x = 1; s.put(&x); }", 1, 42,
-            X_ENDS("19"));
+            X_ENDS("21"));
     /* A parameter ends with its function as well. */
     refuses("fn f(n: int) -> *int { return &n; }", 1, 31,
-            "`&n` refers to the parameter `n`, which ends at line 19");
+            "`&n` refers to the parameter `n`, which ends at line 21");
     /* Two locals of one block, of which one keeps the address of the
        other, are refused whatever outlives what. */
     refuses("fn f() { let x = 1; let b = Box { }; b.hold(&x); }", 1, 45,
-            X_ENDS("19"));
+            X_ENDS("21"));
     /* A local of an outer block, written from inside a loop. */
     refuses("fn f() { let p: ?*int = none;\n"
-            "  for i in 0..2 { let x = i; p = &x; } }", 2, 34, X_ENDS("20"));
+            "  for i in 0..2 { let x = i; p = &x; } }", 2, 34, X_ENDS("22"));
     /* The reference reaches the statement above it in the next turn. */
     refuses("fn f(b: *Box, x: int) { let p: ?*int = none;\n"
             "  while x > 0 do { b.p = p; p = &x; } }", 2, 26,
-            "`&x` refers to the parameter `x`, which ends at line 20");
+            "`&x` refers to the parameter `x`, which ends at line 22");
     /* A closure stores into a local of its function. */
     refuses("fn f() { let p: ?*int = none;\n"
             "  let g = fn() { let x = 1; p = &x; }; g(); }", 2, 33,
-            X_ENDS("20"));
+            X_ENDS("22"));
     /* The memory of `alloc` ends where the check cannot see it. */
     refuses("fn f() { let x = 1; let b = alloc Box { }; b.p = &x; }", 1, 50,
-            X_ENDS("19"));
+            X_ENDS("21"));
 }
 
 /* The values that carry a reference to where it leaves. */
 static void carries(void)
 {
     refuses("fn f() -> Pair { let x = 1; return Pair { a: &x, b: &x }; }", 1,
-            36, X_ENDS("19"));
+            36, X_ENDS("21"));
     refuses("fn f() -> (int, *int) { let x = 1; return (1, &x); }", 1, 43,
-            X_ENDS("19"));
+            X_ENDS("21"));
     refuses("fn f() -> [1]*int { let x = 1; let a = [&x]; return a; }", 1, 53,
-            X_ENDS("19"));
+            X_ENDS("21"));
     refuses("fn f() -> ?*int { let x = 1; let p: ?*int = &x; return p; }", 1,
-            56, X_ENDS("19"));
+            56, X_ENDS("21"));
     refuses("fn f() -> *int { let x = 1; return same(&x); }", 1, 36,
-            X_ENDS("19"));
+            X_ENDS("21"));
     refuses("fn f() -> *int { let x = 1; return id(&x); }", 1, 36,
-            X_ENDS("19"));
+            X_ENDS("21"));
     refuses("fn f(g: fn(*int) -> *int) -> *int { let x = 1; return g(&x); }",
-            1, 55, X_ENDS("19"));
+            1, 55, X_ENDS("21"));
     refuses("fn f() -> ?*int { let xs = [1]; for p in &xs { return p; }\n"
             "  return none; }", 1, 55,
-            "`&xs` refers to the local `xs`, which ends at line 20");
+            "`&xs` refers to the local `xs`, which ends at line 22");
     refuses("fn f() -> *int { let x = 1; return seen ?? same(id(&x)); }",
-            1, 36, X_ENDS("19"));
+            1, 36, X_ENDS("21"));
     refuses("fn f(n: *Node) { let v = Node { value: 1, next: none };\n"
             "  let p = &v; n.next = p; }", 2, 24,
-            "`&v` refers to the local `v`, which ends at line 20");
+            "`&v` refers to the local `v`, which ends at line 22");
     refuses("fn f() -> *int { let v = Node { value: 1, next: none };\n"
             "  let p = &v; return &p.value; }", 2, 22,
-            "`&v` refers to the local `v`, which ends at line 20");
+            "`&v` refers to the local `v`, which ends at line 22");
     /* A getter of a local object gives a local reference, and a field read
        does not, by `M-19`. */
     refuses("fn f(s: *Store<?*int>) { let b = Box { }; s.put(b.target()); }",
             1, 49,
-            "`&b` refers to the local `b`, which ends at line 19");
+            "`&b` refers to the local `b`, which ends at line 21");
     passes("fn f(s: *Store<?*int>) { let b = Box { }; s.put(b.p); }");
 }
 
@@ -224,11 +226,11 @@ static void lent_to_c(void)
 {
     refuses("extern fn look(p: ?*int) -> ?*int;\n"
             "fn f() -> ?*int { let x = 1; return look(&x); }", 2, 37,
-            X_ENDS("20"));
+            X_ENDS("22"));
     passes("extern fn size(p: ?*int) -> int;\n"
            "fn f() -> int { let x = 1; return size(&x); }");
     refuses("extern fn hook(keep p: ?*int);\nfn f() { let x = 1; hook(&x); }",
-            2, 26, X_ENDS("20"));
+            2, 26, X_ENDS("22"));
 }
 
 /* A pointer that may lead to more than one place. A store through it is
@@ -238,15 +240,15 @@ static void more_than_one_place(void)
     refuses("struct At { q: ?*int }\nfn f(c: bool) -> At {\n"
             "  let a = At { q: none }; let b = At { q: none }; let x = 1;\n"
             "  let p = &a; if c { p = &b; } p.q = &x; return b; }", 4, 49,
-            X_ENDS("22"));
+            X_ENDS("24"));
     refuses("fn f(c: bool) { let x = 1; let a = Box { }; let p = &a;\n"
             "  if c { let y = 2; let b = Box { }; p = &a; p.q = &y; } }", 2,
-            52, "`&y` refers to the local `y`, which ends at line 20");
+            52, "`&y` refers to the local `y`, which ends at line 22");
     refuses("fn f(o: *Box, c: bool) { let x = 1; let a = Box { };\n"
-            "  let p = o; if c { p = &a; } p.q = &x; }", 2, 37, X_ENDS("20"));
+            "  let p = o; if c { p = &a; } p.q = &x; }", 2, 37, X_ENDS("22"));
     refuses("fn f(c: bool) -> ?*int { let x = 1; let a = Box { };\n"
             "  let p = &a; if c { p = alloc Box { q: &x }; } return p.q; }",
-            2, 56, X_ENDS("20"));
+            2, 56, X_ENDS("22"));
     passes("fn f(c: bool) { let x = 1; let a = Box { }; let b = Box { };\n"
            "  let p = &a; if c { p = &b; } p.q = &x; }");
     passes("fn f(c: bool) { let x = 1; let a = Box { }; let p: ?*Box = none;"
@@ -267,63 +269,63 @@ static void more_than_one_place(void)
 static void put_by_a_call(void)
 {
     refuses(SHARED(SHARED_ITEMS, "let t: ?*H = none; setp(&t);", "t"), 6, 24,
-            X_ENDS("24"));
+            X_ENDS("26"));
     refuses(SHARED(SHARED_ITEMS " struct S { h: ?*H, n: int }\n"
                    "fn setq(s: *S) { s.h = gh; }",
                    "let t = S { h: none, n: 1 }; setq(&t);", "t.h"), 7, 26,
-            X_ENDS("25"));
+            X_ENDS("27"));
     refuses(SHARED(SHARED_ITEMS " class M { pub h: ?*H = none,\n"
                    "  pub fn go(self) { self.h = gh; } }",
-                   "let m = M { }; m.go();", "m.h"), 7, 26, X_ENDS("25"));
+                   "let m = M { }; m.go();", "m.h"), 7, 26, X_ENDS("27"));
     refuses(SHARED(SHARED_ITEMS " class K { pub h: ?*H = none,\n"
                    "  fn construct(self) { self.h = gh; } }",
-                   "let m = K { };", "m.h"), 7, 26, X_ENDS("25"));
+                   "let m = K { };", "m.h"), 7, 26, X_ENDS("27"));
     /* The object of a field, and that of the class above. */
     refuses(SHARED(SHARED_ITEMS " class K { pub h: ?*H = none,\n"
                    "  fn construct(self) { self.h = gh; } }\n"
                    "class E { pub k: K = K { }, }",
-                   "let m = E { };", "m.k.h"), 8, 28, X_ENDS("26"));
+                   "let m = E { };", "m.k.h"), 8, 28, X_ENDS("28"));
     refuses(SHARED(SHARED_ITEMS " class K { pub h: ?*H = none,\n"
                    "  fn construct(self) { self.h = gh; } }\n"
                    "class E inherits K { }",
-                   "let m = E { };", "m.h"), 8, 26, X_ENDS("26"));
+                   "let m = E { };", "m.h"), 8, 26, X_ENDS("28"));
     /* The address was given before the last `=`, and a later call uses it. */
     refuses(SHARED(SHARED_ITEMS,
                    "let t: ?*H = none; let p = &t; t = none; setp(p);", "t"),
-            6, 24, X_ENDS("24"));
+            6, 24, X_ENDS("26"));
     /* A literal and a `defer` see every `=` of the function. */
     checks(SHARED(SHARED_ITEMS " fn run(g: fn()) { g(); }",
                   "let t: ?*H = none; run(fn() { setp(&t); });", "t"),
-           "5:38: " HOLDS("t", "&a") "\n6:24: " X_ENDS("24") "\n");
+           "5:38: " HOLDS("t", "&a") "\n6:24: " X_ENDS("26") "\n");
     checks(SHARED(SHARED_ITEMS, "let t: ?*H = none; { defer setp(&t); }",
                   "t"),
-           "5:35: " HOLDS("t", "&a") "\n6:24: " X_ENDS("24") "\n");
+           "5:35: " HOLDS("t", "&a") "\n6:24: " X_ENDS("26") "\n");
     refuses(SHARED(SHARED_ITEMS " struct O { h: ?*H,\n"
                    "  operator fn eq(self, b: O) -> bool { self.h = gh;\n"
                    "    return true; } }",
                    "let t = O { h: none }; let u = t == t;", "t.h"), 8, 26,
-            X_ENDS("26"));
+            X_ENDS("28"));
     refuses(SHARED(SHARED_ITEMS " class I { pub h: ?*H = none,\n"
                    "  operator fn next(self) -> ?int { self.h = gh;\n"
                    "    return none; } }",
                    "let t = I { }; for v in t { }", "t.h"), 8, 26,
-            X_ENDS("26"));
+            X_ENDS("28"));
     refuses(SHARED(SHARED_ITEMS,
                    "let t: [2]?*H = [none, none]; for e in &t { setp(e); }",
-                   "t[0]"), 6, 27, X_ENDS("24"));
+                   "t[0]"), 6, 27, X_ENDS("26"));
     /* The hook of a part that the default `==` and `hash` call. A matrix
        test holds `to_text` of a format value, which needs a library. */
     refuses(SHARED(SHARED_ITEMS " struct O { h: ?*H,\n"
                    "  operator fn eq(self, b: O) -> bool { self.h = gh;\n"
                    "    return true; } }\nstruct W { o: O, n: int }",
                    "let t = W { o: O { h: none }, n: 1 }; let u = t == t;",
-                   "t.o.h"), 9, 28, X_ENDS("27"));
+                   "t.o.h"), 9, 28, X_ENDS("29"));
     refuses(SHARED(SHARED_ITEMS " struct O { h: ?*H,\n"
                    "  operator fn eq(self, b: O) -> bool { return true; }\n"
                    "  operator fn hash(self) -> u64 { self.h = gh;\n"
                    "    return 1; } }\nstruct W { o: O, n: int }",
                    "let t = W { o: O { h: none }, n: 1 }; let u = t.hash();",
-                   "t.o.h"), 10, 28, X_ENDS("28"));
+                   "t.o.h"), 10, 28, X_ENDS("30"));
     passes("struct H { q: ?*int }\nstruct W { h: ?*H, n: int }\n"
            "fn f(c: bool) { let x = 1; let a = H { q: none };\n"
            "  let t = W { h: none, n: 1 }; let u = t == t; let k = t.hash();\n"
@@ -332,14 +334,14 @@ static void put_by_a_call(void)
        the walk by value passes. */
     refuses("struct H { q: ?*int }\n"
             "fn f() { let x = 1; let a = H { q: none }; let t = [&a, &a];\n"
-            "  for e in &t { (*e).q = &x; } }", 3, 26, X_ENDS("21"));
+            "  for e in &t { (*e).q = &x; } }", 3, 26, X_ENDS("23"));
     passes("struct H { q: ?*int }\n"
            "fn f() { let x = 1; let a = H { q: none }; let t = [&a, &a];\n"
            "  for e in t { e.q = &x; } }");
     refuses(SHARED_ITEMS "\nfn f(c: bool) { let x = 1; let a = H { q: none };\n"
             "  let t: (?*H, int) = (none, 1); setp(&t.0);\n"
             "  if c { t.0 = &a; } let (p, n) = t;\n"
-            "  if let q = p { q.q = &x; } }", 7, 24, X_ENDS("25"));
+            "  if let q = p { q.q = &x; } }", 7, 24, X_ENDS("27"));
     /* The parts keep their origins otherwise. */
     passes("struct H { q: ?*int }\nstruct S { h: ?*H, p: ?*int }\n"
            "fn look(s: *S) { }\n"
@@ -353,7 +355,7 @@ static void put_by_a_call(void)
     refuses("struct H { q: ?*int }\nunion U { a: ?*H, b: ?*H }\n"
             "fn f() -> ?*H { let a = H { q: none }; let u = U { a: &a };\n"
             "  return u.b; }", 4, 10,
-            "`&a` refers to the local `a`, which ends at line 22");
+            "`&a` refers to the local `a`, which ends at line 24");
 }
 
 /* A value goes from local to local, one step per turn of a loop. */
@@ -362,14 +364,14 @@ static void through_the_turns(void)
     refuses("fn f(n: int) -> ?*int { let x = 1; let a: ?*int = none;\n"
             "  let b: ?*int = none; let c: ?*int = none;\n"
             "  for i in 0..n { a = b; b = c; c = &x; } return a; }", 3, 50,
-            X_ENDS("21"));
+            X_ENDS("23"));
     refuses("fn f(n: int) { let x = 1; let z: ?*int = none;\n"
             "  for i in 0..n { seen = z; let a: ?*int = none;\n"
             "    let b: ?*int = none; for j in 0..n { a = b; b = &x; }\n"
-            "    z = a; } }", 2, 26, X_ENDS("22"));
+            "    z = a; } }", 2, 26, X_ENDS("24"));
     refuses("fn may(keep p: ?*int) -> bool { return p != none; }\n"
             "fn f() { let x = 1; let a: ?*int = none;\n"
-            "  while may(a) do { a = &x; } }", 3, 13, X_ENDS("21"));
+            "  while may(a) do { a = &x; } }", 3, 13, X_ENDS("23"));
     passes("fn f(n: int) -> int { let x = 1; let a = &x; let b = &x;\n"
            "  for i in 0..n { a = b; b = &x; } return *a; }");
 }
@@ -378,17 +380,17 @@ static void through_the_turns(void)
 static void out_of_order(void)
 {
     refuses("fn f() -> ?*int { let x = 1; let a: ?*int = none;\n"
-            "  a = &x; defer a = none; return a; }", 2, 34, X_ENDS("20"));
+            "  a = &x; defer a = none; return a; }", 2, 34, X_ENDS("22"));
     refuses("fn f() { let x = 1; let a: ?*int = none;\n"
-            "  defer seen = a; a = &x; }", 2, 16, X_ENDS("20"));
+            "  defer seen = a; a = &x; }", 2, 16, X_ENDS("22"));
     refuses("fn twice(g: fn()) { g(); g(); }\n"
             "fn f() -> ?*int { let x = 1; let a: ?*int = none;\n"
             "  let b: ?*int = none; twice(fn() { b = a; a = &x; });\n"
-            "  return b; }", 4, 10, X_ENDS("22"));
+            "  return b; }", 4, 10, X_ENDS("24"));
     refuses("fn both(g: fn(), h: fn()) { h(); g(); }\n"
             "fn f() { let x = 1; let a: ?*int = none;\n"
             "  both(fn() { seen = a; }, fn() { a = &x; }); }", 3, 22,
-            X_ENDS("21"));
+            X_ENDS("23"));
     passes("fn f() -> int { let x = 1; let a = &x; defer read(a);\n"
            "  a = &x; return *a; }");
 }
@@ -398,7 +400,7 @@ static void behind_a_pointer(void)
 {
     refuses("struct H { q: *int }\nstruct W { h: *H }\n"
             "fn wrap(p: *int) -> W { return W { h: alloc H { q: p } }; }\n"
-            "fn f() -> W { let x = 1; return wrap(&x); }", 4, 33, X_ENDS("22"));
+            "fn f() -> W { let x = 1; return wrap(&x); }", 4, 33, X_ENDS("24"));
 }
 
 /* The other ways out. The matrix holds those of a failing call, whose
@@ -409,7 +411,7 @@ static void other_exits(void)
     refuses("fn pick(g: fn() -> *int) -> *int { return g(); }\n"
             "fn f() -> *int { let x = 1;\n"
             "  return pick(fn() -> *int { return &x; }); }", 3, 37,
-            X_ENDS("21"));
+            X_ENDS("23"));
     refuses("class D { pub n: int = 0,\n"
             "  fn construct(keep self, n: int) { seen = &self.n; } }\n"
             "fn f() { let d = D(5); }", 3, 18,
@@ -438,7 +440,7 @@ static void elements(void)
     passes("fn f(l: *Store<str>, xs: [2]str) { for x in xs { l.put(x); } }");
     refuses("fn f(l: *Store<*int>) { let y = 1; let xs = [&y];\n"
             "  for x in xs { l.put(x); } }", 2, 23,
-            "`&y` refers to the local `y`, which ends at line 20");
+            "`&y` refers to the local `y`, which ends at line 22");
 }
 
 /* Every type of result that holds a pointer, and every kind of argument
@@ -447,16 +449,16 @@ static void kinds_of_result(void)
 {
     refuses("fn part(xs: []int) -> []int { return xs; }\n"
             "fn f() -> []int { let a = [1, 2]; return part(a[0..2]); }", 2,
-            42, "`a[0..2]` refers to the local `a`, which ends at line 20");
+            42, "`a[0..2]` refers to the local `a`, which ends at line 22");
     refuses("fn name(b: *Box) -> str { return b.s; }\n"
             "fn f() -> str { let b = Box { }; return name(&b); }", 2, 41,
-            "`&b` refers to the local `b`, which ends at line 20");
+            "`&b` refers to the local `b`, which ends at line 22");
     refuses("interface Shape { fn area(self) -> int; }\n"
             "class Dot implements Shape { pub n: int = 0,\n"
             "  pub fn area(self) -> int { return self.n; } }\n"
             "fn shape(d: *Dot) -> *Shape { return d; }\n"
             "fn f() -> *Shape { let d = Dot { }; return shape(&d); }", 5, 44,
-            "`&d` refers to the local `d`, which ends at line 23");
+            "`&d` refers to the local `d`, which ends at line 25");
     /* A literal argument reads the locals around it. */
     passes("fn run(g: fn() -> int) -> int { return g(); }\n"
            "fn f() -> int { let x = 1; let p = &x;\n"
@@ -486,6 +488,34 @@ static void allowed_forms(void)
     passes("fn f(p: *int) { let q = same(p); seen = q; }");
 }
 
+/* What an `own` field is given, which its object deletes: never a local
+   reference and never a value lent to the function. */
+static void given_to_an_own_field(void)
+{
+    /* The object ends in the block of the local, and still deletes it. */
+    refuses("fn f() { let x = 1; let o = Owner { p: &x }; }", 1, 40,
+            X_ENDS("21"));
+    refuses("fn f() { let x = 1; let o = Owner { }; o.p = &x; }", 1, 46,
+            X_ENDS("21"));
+    refuses("fn f() { let x = 1; let o = alloc Owner { p: &x }; }", 1, 46,
+            X_ENDS("21"));
+    refuses("fn f() { let a = [1]; let o = Below { xs: a[0..1] }; }", 1, 43,
+            "`a[0..1]` refers to the local `a`, which ends at line 21");
+    /* The field of a base. */
+    refuses("fn f() { let x = 1; let o = Below { p: &x, xs: alloc [1]int }; }",
+            1, 40, X_ENDS("21"));
+    refuses("fn f(p: *int) -> *Owner { return alloc Owner { p: p }; }", 1, 51,
+            UNMARKED("p"));
+    refuses("fn f(p: *int) { let o = Owner { }; o.p = p; }", 1, 42,
+            UNMARKED("p"));
+    passes("fn f(keep p: *int) -> *Owner { return alloc Owner { p: p }; }");
+    passes("fn f() { let o = Below { xs: alloc [1]int }; "
+           "o.xs = alloc [2]int; }");
+    /* A field without the mark deletes nothing. */
+    passes("fn f(p: *int) { let x = 1; let o = Owner { lent: &x };\n"
+           "  o.lent = p; }");
+}
+
 void test_escape(void)
 {
     leaves();
@@ -502,4 +532,5 @@ void test_escape(void)
     allowed_forms();
     lent_parameters();
     lent_to_c();
+    given_to_an_own_field();
 }

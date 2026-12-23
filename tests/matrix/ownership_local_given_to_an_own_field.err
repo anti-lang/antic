@@ -1,0 +1,2 @@
+ownership_local_given_to_an_own_field.anti:20:28: error: `&item` refers to the local `item`, which ends at line 23 [escaping-local]
+ownership_local_given_to_an_own_field.anti:21:14: error: `&item` refers to the local `item`, which ends at line 23 [escaping-local]

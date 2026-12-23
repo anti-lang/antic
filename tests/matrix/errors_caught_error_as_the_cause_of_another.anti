@@ -1,0 +1,21 @@
+//! The handler deletes the error it caught, so no other error takes it as its
+//! `own` cause.
+
+import anti.lang.{Error};
+
+fn low() -> int may fail
+{
+	fail "low";
+}
+
+fn high() -> int may fail
+{
+	return low() catch e {
+		fail alloc Error { code: 2, message: "high", cause: e };
+	};
+}
+
+fn main() -> int
+{
+	return high() catch e { yield e.code; };
+}

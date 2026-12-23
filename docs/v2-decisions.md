@@ -629,6 +629,12 @@ each, until Eddie reviews them.
   `delete` of a `str` frees nothing for it. Reason: by `T-15` it is the default
   of a `str`, so an `own` field and the elements of `alloc [n]str` start with
   it, and `M-10` would make their teardown a bad free.
+- `[provisional]` `M-12`, `M-14`: a value given to an `own` field, by `=` or in
+  a literal, is checked as an argument at a `keep` parameter. A reference to a
+  local is refused there though the object ends in the same block. So is a
+  parameter without `keep` in a literal, which `M-14` lets a function return.
+  Reason: the object deletes the value, which a local and a lent object do not
+  survive.
 - `[provisional]` `M-8`: a class that inherits `List`, `Map` or `Set`, an
   array of them and a `?str` take no `own`. Reason: the rule names the types,
   and these are none of them.
