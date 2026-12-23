@@ -3,7 +3,7 @@
 //! and through a class below that has no `construct`. The defaults fill the
 //! fields first, then `construct` runs and may set a field without a default.
 //! An inline field without a default takes `T()`. The program prints one line
-//! per form. [C-9]
+//! per form. [C-9] [M-3]
 
 import anti.io;
 

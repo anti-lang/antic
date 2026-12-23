@@ -16,7 +16,6 @@
 S-10
 
 # Memory
-M-3
 
 # Functions, function types and closures
 

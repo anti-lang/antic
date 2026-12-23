@@ -1,6 +1,6 @@
 //! An array literal and a repeat make each element of a class in place, by `T {
 //! }`, which may name fields. Each element is an object of its own. This is the
-//! part of rule M-3 that a class without a `construct` shows.
+//! part of [M-3] that a class without a `construct` shows.
 
 import anti.io;
 
