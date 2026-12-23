@@ -987,6 +987,22 @@ const struct item *sema_implementation(const struct type *t,
     return types_primary_member(t, &f->name);
 }
 
+/* Whether the functions a and b of two interfaces, whose types agree, keep
+   the same parameters and the same `self`. The marks are part of the
+   signature, by `M-13` of docs/v2-spec.md. */
+static bool same_marks(const struct item *a, const struct item *b)
+{
+    size_t count = a->param_count + (a->has_self ? 1 : 0);
+    size_t i;
+
+    for (i = 0; i < count; i++) {
+        if (sema_keeps(a->symbol, i) != sema_keeps(b->symbol, i)) {
+            return false;
+        }
+    }
+    return true;
+}
+
 /* The interface before the one at index last of t that declares a
    function of the name of f with another signature, or NULL. */
 static const struct type *other_signature(struct checker *c,
@@ -1002,9 +1018,10 @@ static const struct type *other_signature(struct checker *c,
         for (j = 0; j < iface->member_count; j++) {
             const struct item *g = iface->members[j];
             if (types_same_name(&g->name, &f->name) &&
-                !types_same_besides_self(
-                    sema_member_type_in(c, g->symbol->type, g->owner, iface),
-                    type)) {
+                (!types_same_besides_self(
+                     sema_member_type_in(c, g->symbol->type, g->owner, iface),
+                     type) ||
+                 !same_marks(g, f))) {
                 return iface;
             }
         }

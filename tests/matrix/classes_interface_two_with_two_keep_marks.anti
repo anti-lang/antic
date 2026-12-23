@@ -1,0 +1,27 @@
+//! The marks `keep` are part of the signature of a function of an interface, so
+//! two interfaces of one type have the same ones for one name.
+
+// [C-14]
+
+interface Drawable
+{
+	fn draw(self, on: *int);
+}
+
+interface Kept
+{
+	fn draw(self, keep on: *int);
+}
+
+class Circle implements Drawable, Kept
+{
+	pub fn draw(self, on: *int)
+	{
+		*on += 1;
+	}
+}
+
+fn main() -> int
+{
+	return 0;
+}

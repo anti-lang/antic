@@ -1,0 +1,1 @@
+classes_interface_two_with_two_keep_marks.anti:16:7: error: `Drawable` and `Kept` declare `draw` with two signatures, and `Circle` implements both
