@@ -59,9 +59,11 @@
 # out are the cases unchanged, source, import, option, compiler, target and
 # level.
 #
-# A file counts as written when its time of change moved. The run waits
-# more than a second before the second run, since CMake reads the time in
-# seconds.
+# A file counts as written when its time of change moved. A library file
+# whose new bytes are the ones that stand keeps its time, so its key counts
+# for it: a run removes the key before the compile and writes it after. The
+# run waits more than a second before the second run, since CMake reads the
+# time in seconds.
 
 cmake_minimum_required(VERSION 3.21)
 
@@ -227,6 +229,9 @@ function(expect_modules written expected)
             if(NOT EXISTS "${mode_dir}/${file}")
                 message(FATAL_ERROR "the run wrote no ${file}")
             endif()
+            if(file MATCHES "\\.antl$")
+                string(APPEND file ".key")
+            endif()
             if(file IN_LIST written AND NOT expected)
                 message(FATAL_ERROR "the second run wrote ${file} again")
             endif()
@@ -244,8 +249,6 @@ endif()
 
 run("the first run")
 snapshot(before)
-# The second run starts in a later second than the first ended.
-execute_process(COMMAND "${CMAKE_COMMAND}" -E sleep 1.2)
 if(CASE STREQUAL "source")
     file(READ "${here}/src/shapes/area.anti" source)
     string(REPLACE "+ tuning.padding();" "+ tuning.padding() + 0;"
@@ -329,6 +332,9 @@ elseif(CASE STREQUAL "damaged")
 elseif(NOT CASE STREQUAL "unchanged")
     message(FATAL_ERROR "no case ${CASE}")
 endif()
+# The second run starts in a later second than the first ended, and than a
+# case above wrote the keys.
+execute_process(COMMAND "${CMAKE_COMMAND}" -E sleep 1.2)
 run("the second run")
 snapshot(after)
 compare("${before}" "${after}" written)
