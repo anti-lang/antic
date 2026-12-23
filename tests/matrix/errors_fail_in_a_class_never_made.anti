@@ -1,0 +1,35 @@
+//! A method that fails, of a class that no code of the program makes an object
+//! of. A pointer of the type stands in a parameter, and no other code fails.
+
+// [B-8] [E-9]
+
+import anti.io;
+
+/// The variable of the environment, which no run sets. The optimizer knows
+/// nothing of the pointer, so the call through it stays in the program.
+extern fn getenv(name: ?*byte) -> ?*Valve;
+
+class Valve
+{
+	pub open: bool = false,
+
+	pub fn turn(self) may fail
+	{
+		if self.open { fail "the valve is open"; }
+		self.open = true;
+	}
+}
+
+fn turned(v: ?*Valve) -> bool
+{
+	let valve = v else { return false; };
+	valve.turn() catch { return false; };
+	return true;
+}
+
+fn main() -> int
+{
+	let done = turned(getenv("ANTI_NEVER_SET".ptr));
+	io.println(f"{done}");
+	return 0;
+}

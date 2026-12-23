@@ -1,0 +1,29 @@
+//! A program that writes a class with a form of its own and reads none. The
+//! `read_json` of the class fails where a call of the reader does, and nothing
+//! else of the program does.
+
+// [B-8] [J-6]
+
+import anti.io;
+import anti.json;
+
+class Metres implements json.Custom
+{
+	pub n: int = 0,
+
+	pub fn write_json(self, w: *json.Writer) { w.whole(self.n); }
+
+	pub fn read_json(self, r: *json.Reader) may fail
+	{
+		self.n = try r.whole();
+	}
+}
+
+fn main() -> int
+{
+	let out = io.out();
+	let m = Metres { n: 3 };
+	json.write(out, &m);
+	io.println("");
+	return 0;
+}

@@ -1,0 +1,42 @@
+//! A method that writes a value as JSON, of a class that no code of the program
+//! makes an object of. No other code writes or reads JSON.
+
+// [J-1]
+
+import anti.io;
+import anti.json;
+
+/// The variable of the environment, which no run sets. The optimizer knows
+/// nothing of the pointer, so the call through it stays in the program.
+extern fn getenv(name: ?*byte) -> ?*Label;
+
+struct Size
+{
+	w: int,
+	h: int,
+}
+
+class Label
+{
+	pub size: Size,
+
+	pub fn show(self)
+	{
+		let out = io.out();
+		json.write(out, &self.size);
+	}
+}
+
+fn shown(l: ?*Label) -> bool
+{
+	let label = l else { return false; };
+	label.show();
+	return true;
+}
+
+fn main() -> int
+{
+	let done = shown(getenv("ANTI_NEVER_SET".ptr));
+	io.println(f"{done}");
+	return 0;
+}

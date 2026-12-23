@@ -66,6 +66,11 @@ tools can observe.
   pointer to an interface becomes direct when every table for the interface holds one
   function at the slot. An interface that one type implements always gives that.
 - A call whose static class no concrete class serves keeps its table call.
+- `whole_program` runs it before it asks what the program reaches. Nothing
+  reaches the table of a class that no code makes an object of. A call through that
+  table names no function until `devirtualise` binds it. That function may be the only one that
+  fails or writes JSON. The default of the backtraces and the shapes therefore follow
+  the pass.
 
 ## The merge of identical copies
 

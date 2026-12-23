@@ -568,6 +568,15 @@ void whole_program(struct ir_module *program,
        whatever the reach says. A release build sees the whole program
        in one IR. It writes what that program reaches. */
     partial = options->dev;
+    /* DESIGN: a call through the table of a class that no code makes an
+       object of names no function, so the reach passes over it. The pass
+       that makes the call direct names one, and the program then holds
+       what that function reads of the runtime. The pass therefore comes
+       before every reach. It reads the tables of the classes alone, and
+       nothing below adds one. */
+    if (options->release) {
+        devirtualise(w, program);
+    }
     /* What the program reaches, as the optimizer that follows decides
        it. */
     ir_reach(program, options->entry, false, &reach);
@@ -593,7 +602,6 @@ void whole_program(struct ir_module *program,
         ir_reach_free(&reach);
     }
     if (options->release) {
-        devirtualise(w, program);
         /* DESIGN: the table facts of "Tables and dispatch" in
            docs/work-order-llvm-optimization.md say that every load and store
            of a table pointer through one pointer reads or writes one table.
