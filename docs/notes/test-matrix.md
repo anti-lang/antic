@@ -958,6 +958,9 @@ places a value goes. `tests/matrix/` holds its sources under the names
   class. `matrix/ownership_own_in_the_base_of_a_library_file` holds it across a
   library file, `matrix/types_json_reads_over_a_construct` a read over it, and
   `matrix/ownership_own_refusals` every other type [M-8].
+- `matrix/threads_part_of_a_locked_value_leaves` refuses each way out of the
+  function that `with` runs, and `matrix/threads_values_copied_out_of_a_lock`
+  holds what may leave [M-14].
 - `matrix/values_byte_literal_written` refuses a write to a byte of a literal,
   and `matrix/values_bytes_written_in_memory` holds the writes beside it [L-9].
 - `matrix/ownership_literal_in_an_own_text` refuses a literal text in each

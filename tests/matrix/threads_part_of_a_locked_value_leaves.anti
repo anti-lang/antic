@@ -1,0 +1,88 @@
+//! A part of a value behind a `Locked` that leaves the function that `with`
+//! runs. A loop, a call, a field and an element each give one, and it leaves
+//! by `=`, by a `keep` parameter and by the `return` of a function literal.
+//! [M-14]
+
+import anti.collection.{List, Map};
+import anti.thread.{Locked};
+
+class Stats
+{
+	pub names: List<str>,
+	pub first: ?*int = none,
+}
+
+struct Pair
+{
+	a: ?*int,
+	n: int,
+}
+
+let last: str = "";
+
+fn loops(l: *Locked<List<int>>, m: *Locked<List<*int>>)
+{
+	let p: ?*int = none;
+	l.with(fn(v) {
+		v.push(1);
+		for q in v.refs() { p = q; }
+	});
+	m.with(fn(v) {
+		for x in v.items() { p = x; }
+		for x in v.refs() { p = *x; }
+	});
+	if let q = p { *q = 5; }
+}
+
+fn calls(l: *Locked<List<int>>, m: *Locked<Map<int, *int>>)
+{
+	let view = []int { ptr: none, len: 0 };
+	let p: ?*int = none;
+	let both = Pair { a: none, n: 0 };
+	l.with(fn(v) {
+		view = v.items();
+		let all = v.items();
+		view = all[0..1];
+	});
+	m.with(fn(v) {
+		p = v.get(1);
+		if let q = v.get(2) { both = Pair { a: q, n: 1 }; }
+	});
+}
+
+fn kept(l: *Locked<List<*int>>, other: *Locked<List<*int>>, out: *List<*int>)
+{
+	l.with(fn(v) {
+		for x in v.items() {
+			out.push(x);
+			other.with(fn(o) { o.push(x); });
+		}
+	});
+}
+
+fn fields(l: *Locked<Stats>)
+{
+	let p: ?*int = none;
+	l.with(fn(s) {
+		p = s.first;
+		last = s.names.get(0) ?? "";
+		for name in s.names.items() { last = name; }
+	});
+}
+
+fn run(f: fn() -> ?*int) -> ?*int
+{
+	return f();
+}
+
+fn returned(l: *Locked<Stats>)
+{
+	l.with(fn(s) {
+		let p = run(fn() { return s.first; });
+	});
+}
+
+fn main() -> int
+{
+	return 0;
+}

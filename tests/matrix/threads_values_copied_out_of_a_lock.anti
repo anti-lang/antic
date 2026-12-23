@@ -1,0 +1,95 @@
+//! What may leave the function that `with` runs, beside the refusal of a part
+//! of its value: a number, a text of `text.copy` or `text.format`, and memory
+//! that the function made. A part stays in a local of the function, goes to a
+//! parameter without `keep` and back into the value of its own lock. [M-14]
+
+import anti.collection.{List};
+import anti.io;
+import anti.text;
+import anti.thread.{Locked};
+
+class Stats
+{
+	pub names: List<str>,
+	pub last: str = "",
+	pub count: int = 0,
+}
+
+fn longest(names: []str) -> str
+{
+	let best = "";
+	for name in names {
+		if name.len > best.len { best = name; }
+	}
+	return best;
+}
+
+fn numbers(l: *Locked<List<int>>)
+{
+	let sum = 0;
+	let first = 0;
+	let high = 0;
+	l.with(fn(v) {
+		for x in v.items() { sum += x; }
+		for q in v.refs() { high = *q; }
+		first = v.get(0) ?? 0;
+	});
+	io.println(f"numbers {sum} {first} {high}");
+}
+
+fn texts(l: *Locked<Stats>)
+{
+	let name = "";
+	let line = "";
+	l.with(fn(s) {
+		let best = longest(s.names.items());
+		name = text.copy(best);
+		line = text.format(f"{best} of {s.names.len()}");
+	});
+	io.println(f"texts {name}, {line}");
+	delete(name);
+	delete(line);
+}
+
+fn made(l: *Locked<List<int>>)
+{
+	let copy = alloc [0]int;
+	l.with(fn(v) {
+		let all = v.items();
+		let room = alloc [all.len]int;
+		for i in 0..all.len { room[i] = all[i]; }
+		delete(copy);
+		copy = room;
+	});
+	io.println(f"made {copy.len} {copy[1]}");
+	delete(copy);
+}
+
+fn within(l: *Locked<Stats>)
+{
+	l.with(fn(s) {
+		s.last = s.names.get(0) ?? "";
+		s.names.push(s.names.get(1) ?? "");
+		s.count = s.names.len();
+	});
+	l.with(fn(s) { io.println(f"within {s.last} {s.count}"); });
+}
+
+fn main() -> int
+{
+	let l = Locked<List<int>> { };
+	l.with(fn(v) {
+		v.push(3);
+		v.push(4);
+	});
+	numbers(&l);
+	made(&l);
+	let s = Locked<Stats> { };
+	s.with(fn(v) {
+		v.names.push("ann");
+		v.names.push("robin");
+	});
+	texts(&s);
+	within(&s);
+	return 0;
+}

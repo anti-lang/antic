@@ -844,7 +844,29 @@ fn peek(best: *thread.Locked<int>) -> int
 }
 ```
 
-The compiler does not see what a call gives back. With a list behind the lock, `l.items()` gives a view of its elements and `l.refs()` gives pointers to them. Both can leave `f`, and nothing is refused. Never store such a value outside `f`. The next thread changes the list behind it, or moves its elements to another block. Copy out what you need, as `sum` does below.
+The same holds for what a call or a loop gives you. With a list behind the lock, `l.items()` gives a view of its elements and `l.refs()` gives pointers to them. The next thread may change the list or move its elements, so neither may leave `f`:
+
+```anti refused
+//! error: `q` may be a part of `l`, which `with` unlocks at line 10
+import anti.collection.{List};
+import anti.thread;
+
+fn last(scores: *thread.Locked<List<int>>) -> int
+{
+	let at: ?*int = none;
+	scores.with(fn(l) {
+		for q in l.refs() { at = q; }
+	});
+	if let p = at {
+		return *p;
+	}
+	return 0;
+}
+```
+
+Copy out what you need. A number leaves as it is, as `sum` does below, and a text leaves as `text.copy(name)`.
+
+Write `f` in the call, as every example here does. When you pass a named function, the compiler does not know that `with` runs it. It then misses a part that a call gave.
 
 ```anti
 //! name: queue

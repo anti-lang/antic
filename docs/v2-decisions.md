@@ -221,6 +221,17 @@ When it is empty v == 5 will be false. 6. yes
 Decisions a step of v2 took where `docs/v2-spec.md` is silent, one line
 each, until Eddie reviews them.
 
+- `[provisional]` `M-14`: a call hands on what a parameter lends for the function
+  literal that `with` of a `thread.Locked` runs alone, and not for every parameter
+  without `keep`. Reason: the general rule was built and measured on 2026-12-24.
+  It refuses 12 places of 7 modules of the standard library, 5 places of 4 programs
+  of `tests/` and none of the guide, all in correct code. Few of them have
+  another form. `text.split` puts views of its text into a slice of `alloc`, and
+  `keep` there would refuse `text.split(b.text(), ",")` of a local builder. The
+  rule for `with` refuses no program of the three. It covers a pointer read from
+  a field of the value too, since a loop over `v.items()` gives the same pointer.
+  A named function given to `with` is checked by its own signature, so what a
+  call gives leaves it unseen.
 - `[provisional]` `L-9`: antic sees a byte literal in an assignment as `delete`
   sees a literal. A write through a slice of the literal, `b[1..2][0] = 88`,
   through a parameter or through `&b[0]` is not seen. Reason: the measure of

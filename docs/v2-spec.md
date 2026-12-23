@@ -532,6 +532,12 @@ marked `keep`, so `add` cannot store it". A pointer read from a field
 through it is not derived from it, which `M-11` keeps sound by refusing a
 local reference inside an argument.
 
+The parameter of a function literal that `with` of a `thread.Locked` runs is
+held to more. Every value with a pointer that is read out of it is a part of
+it, through a call, a field, an element and a loop. No part leaves the
+literal: "`q` may be a part of `v`, which `with` unlocks at line 9". It may go
+back into the value of its own lock. A number and a `text.copy` leave.
+
 ```anti
 import anti.collection.{List};
 
