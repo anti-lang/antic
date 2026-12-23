@@ -1,15 +1,20 @@
-//! [M-11] `fail` with an error object hands the object on as it is. One whose
-//! message is the text of a local builder is refused.
+//! [M-11] `fail` with an error object hands the object on as it is. One that a
+//! call makes of the text of a local builder may hold it and is refused.
 
 import anti.lang;
 import anti.text;
+
+fn made(message: str) -> *lang.Error
+{
+	return alloc lang.Error(1, message);
+}
 
 fn of_an_object(n: int) -> int may fail
 {
 	let b = text.Builder { };
 	b.add(f"{n}");
 	if n > 3 {
-		let e = alloc lang.Error { code: 1, message: b.text() };
+		let e = made(b.text());
 		fail e;
 	}
 	return n;
