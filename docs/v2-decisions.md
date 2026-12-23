@@ -909,9 +909,20 @@ each, until Eddie reviews them.
 - `[provisional]` `C-12`: `destruct` with a result, `-> never` among them, is refused with
   the words for a parameter, "`destruct` takes `self` alone and gives no result". Reason:
   nothing takes the result of a teardown.
-- `[provisional]` `J-4`: `Object.deserialize` gives `none` for a text that names a class
-  whose `construct` takes parameters or may fail. Reason: the rule refuses the first in
-  the reader, and the second has an error that the reader cannot hand on.
+- `[provisional]` `J-4`: a class whose `construct` may fail is refused as one whose
+  `construct` takes parameters is, "`Circle` has a `construct` that may fail, which the
+  reader cannot call". Reason: the init of such a class leaves the call to its maker,
+  so the reader would give an object whose `construct` never ran.
+- `[provisional]` `J-5`: `json.read` runs a `construct` that is private to another module.
+  Reason: step 2 names no visibility, the `Boss` of its example has a private one, and
+  the reader writes private fields as well. A module that wants another way implements
+  `json.Custom`.
+- `[provisional]` `J-5`, `C-11`: a read that fails tears an object down as a `construct`
+  that fails does. The levels up to the last one that lacks a field lose their fields
+  alone, and each base above them runs its `destruct`. Reason: such a base is finished.
+- `[provisional]` `E-8`, `J-5`: the `message` of a `json.ReadError` whose `cause` is the
+  error of a `read_json` is the place and "`read_json` failed". Reason: the text of an error
+  prints each cause on a line of its own, so the reason would stand there twice.
 - `[provisional]` `C-4`, `T-15`: `T()` is no default where the `construct` of `T` is private
   to another module. A literal then names the field, and `alloc [n]T` and `Locked<T>` are
   refused. The module that wrote the type or the argument of a generic must reach the
@@ -949,8 +960,9 @@ each, until Eddie reviews them.
   `List<Enemy>` is the first form a reader tries.
 - `[provisional]` `J-6`: `List`, `Map`, `Set`, `Atomic` and `Locked` implement
   `json.Custom` without `pub`, so `l.write_json(w)` and a `*json.Custom` of one are
-  refused. Reason: a public function stands in the table of every program with a `List`,
-  which then carries the reader and the writer without a call of `anti.json`.
+  refused. The two functions take no entry of the table, whatever `C-5` gives a private
+  one. Reason: every program with a `List` would then carry the reader and the writer
+  without a call of `anti.json`.
 - `[provisional]` `J-6`: `json.Writer` has `begin_object`, `end_object`, `begin_array`,
   `end_array`, `name`, `text`, `whole`, `natural`, `real`, `truth` and `nothing`.
   `json.Reader` has the same but `end_object` and `end_array`, for which `more` stands,
