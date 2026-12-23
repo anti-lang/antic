@@ -15,7 +15,8 @@
 # The kinds of this file with their weights, for fuzz_weighted.
 set(FUZZ_V2_KINDS slice:5 narrow:6 keep:3 gate:5 room:3 generic:5 text:5
     level:4 list:4 map:2 set:1 steps:3 many:3 cast:3 bits:3 float:3
-    name:2 owner:4 shared:2 best:2 check:2 part:4 length:3 view:4 element:5)
+    name:2 owner:4 shared:2 best:2 check:2 part:4 length:3 view:4 element:5
+    node:5)
 
 # Add `<place> = <place> +% <value>;` to <var>, at the tabs <level_tabs>.
 macro(fuzz_add_line var level_tabs place value)
@@ -74,6 +75,18 @@ function(fuzz_v2_declarations out)
     string(APPEND text "\tpub fn rename(self, n: int)\n\t{\n\t\tdelete(self.label);\n\t\tself.label = text.format(f\"{n}\");\n\t}\n\n")
     string(APPEND text "\tpub fn sum(self) -> int\n\t{\n\t\tlet total = digest(self.label) +% self.cells.len;\n\t\tfor o in self.objects {\n\t\t\ttotal = total *% 7 +% o.n;\n\t\t}\n")
     string(APPEND text "\t\tfor w in self.words {\n\t\t\ttotal = total ^ digest(w);\n\t\t}\n\t\treturn total +% digest(self.named.get(${hit} & 3) ?? \"none\");\n\t}\n}\n\n")
+
+    # A node that points at its own type and holds a text and a pointer that it
+    # does not own, and what a function gives for the two, by M-11.
+    string(APPEND text "class Twig\n{\n\tpub name: str,\n\tpub p: *int,\n\tpub next: ?*Twig = none,\n\tpub kids: ?*Twig = none,\n\n")
+    string(APPEND text "\tfn destruct(self)\n\t{\n\t\tif let n = self.next {\n\t\t\tdelete(n);\n\t\t}\n\t\tif let k = self.kids {\n\t\t\tdelete(k);\n\t\t}\n\t}\n\n")
+    string(APPEND text "\tpub fn after(self) -> ?*Twig\n\t{\n\t\treturn self.next;\n\t}\n\n")
+    string(APPEND text "\tpub fn worth(self) -> int\n\t{\n\t\treturn *self.p +% digest(self.name);\n\t}\n}\n\n")
+    string(APPEND text "fn grown(name: str, p: *int) -> *Twig\n{\n\tlet last = alloc Twig { name: name, p: p };\n")
+    string(APPEND text "\tlet mid = alloc Twig { name: \"mid\", p: p, next: last };\n")
+    string(APPEND text "\treturn alloc Twig { name: name, p: p, next: mid, kids: alloc Twig { name: \"kid\", p: p } };\n}\n\n")
+    string(APPEND text "fn pointed(p: *int) -> int\n{\n\treturn *p;\n}\n\n")
+    string(APPEND text "fn raised(t: *Twig, by: int) -> int\n{\n\t*t.p = *t.p +% by;\n\treturn t.worth();\n}\n\n")
 
     string(APPEND text "class Room\n{\n\tpub n: int,\n\tinner: ${res} = ${res} { n: 5 },\n\n")
     string(APPEND text "\tfn construct(self, n: int)\n\t{\n\t\tself.n = n;\n\t\tself.inner.n = n +% 1;\n\t}\n\n")
@@ -766,6 +779,56 @@ function(fuzz_statement_owner out decl_out)
         string(APPEND text "${t}\tif ${c} {\n${t}\t\t${leave}\n${t}\t}\n")
     endif()
     string(APPEND text "${t}\t${o}.rename(${b});\n${t}\t${place} = ${place} +% ${o}.sum();\n${t}}\n")
+    set(${out} "${text}" PARENT_SCOPE)
+    set(${decl_out} "" PARENT_SCOPE)
+endfunction()
+
+# A chain of nodes that a call makes of a text and a local, by M-11. What
+# is read out of a node, at any depth, is passed on, and a write through a node
+# changes the local.
+function(fuzz_statement_node out decl_out)
+    fuzz_spend(paid 60)
+    fuzz_name(b tb)
+    fuzz_name(x x)
+    fuzz_name(n o)
+    fuzz_name(m p)
+    fuzz_place(place int)
+    fuzz_expr(a int 1)
+    fuzz_expr(e int 1)
+    fuzz_expr(c bool 1)
+    fuzz_leave(leave)
+    fuzz_pick(form walk deep getter alone)
+    set(text "${t}{\n")
+    set(name "\"twig\"")
+    if(form STREQUAL "deep" OR form STREQUAL "alone")
+        # DESIGN: the walk and the getter hold one local alone, as the check
+        # of escaping locals counts a second one too often there, E12.
+        set(name "${b}.text()")
+        string(APPEND text "${t}\tlet ${b} = text.Builder { };\n${t}\t${b}.add(f\"{${a}:x}\");\n")
+    endif()
+    string(APPEND text "${t}\tlet ${x} = ${e};\n${t}\tlet ${n} = grown(${name}, &${x});\n${t}\tdefer delete(${n});\n")
+    fuzz_add_line(text "${t}\t" "${place}" "digest(${n}.name) +% pointed(${n}.p)")
+    fuzz_chance(left 25)
+    if(left)
+        string(APPEND text "${t}\tif ${c} {\n${t}\t\t${leave}\n${t}\t}\n")
+    endif()
+    fuzz_expr(e int 1)
+    if(form STREQUAL "walk")
+        string(APPEND text "${t}\tlet ${m}: ?*Twig = ${n};\n${t}\twhile ${m} != none do {\n")
+        string(APPEND text "${t}\t\t${place} = ${place} *% 5 +% digest(${m}.name) +% ${m}.worth();\n")
+        string(APPEND text "${t}\t\t*${m}.p = *${m}.p +% ${e};\n${t}\t\t${m} = ${m}.next;\n${t}\t}\n")
+    elseif(form STREQUAL "deep")
+        fuzz_name(k p)
+        string(APPEND text "${t}\tif let ${m} = ${n}.next {\n${t}\t\tif let ${k} = ${m}.next {\n")
+        string(APPEND text "${t}\t\t\t*${k}.p = ${e};\n${t}\t\t\t${place} = ${place} ^ pointed(${k}.p) +% digest(${k}.name);\n")
+        string(APPEND text "${t}\t\t}\n${t}\t}\n")
+    elseif(form STREQUAL "getter")
+        string(APPEND text "${t}\tif let ${m} = ${n}.after() {\n${t}\t\t${place} = ${place} +% raised(${m}, ${e});\n${t}\t}\n")
+    else()
+        string(APPEND text "${t}\t${place} = ${place} ^ raised(${n}, ${e});\n")
+        string(APPEND text "${t}\tif let ${m} = ${n}.kids {\n${t}\t\t${place} = ${place} +% ${m}.worth();\n${t}\t}\n")
+    endif()
+    string(APPEND text "${t}\t${place} = ${place} ^ ${x};\n${t}}\n")
     set(${out} "${text}" PARENT_SCOPE)
     set(${decl_out} "" PARENT_SCOPE)
 endfunction()

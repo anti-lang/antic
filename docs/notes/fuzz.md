@@ -104,6 +104,8 @@ The statements of `statements.cmake` add these, by their kinds:
   of an `f32`, and a struct through a pointer to its first field
 - `element`: `&` of an element of an array or a slice, a pointer to a whole array, and a
   slice made of a pointer
+- `node`: a chain of nodes that a call makes of a local text and a local. Its texts and
+  pointers are read at each depth and passed on, and a write through one changes the local
 - `list`, `map`, `set`: `List`, `Map` and `Set` with `sort` and `sort_by`
 - `steps`, `many`, `cast`, `bits`, `float`, `shared`, `check`: an iterator of
   the program, `alloc [n]T` and an array of class values, `as?`, bitfields,
