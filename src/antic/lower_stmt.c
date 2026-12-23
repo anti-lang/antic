@@ -526,14 +526,6 @@ static void lower_for(struct lowerer *l, const struct stmt *s)
     const struct expr *over = s->as.for_loop.over;
     struct for_walk w;
     struct loop loop;
-    /* DESIGN: the step keeps its sign apart from its magnitude. The
-       checker stores `by k` as an int64_t, so a step of 2^63 on an
-       unsigned range reads as INT64_MIN. A range of an unsigned type
-       walks up, since the checker refuses a negative step on it, and its
-       bounds compare unsigned. The magnitude is negated in uint64_t,
-       where -2^63 has one. The checker refuses a step that does not fit
-       the type of the range, so k fits the unsigned type of its width. */
-    int64_t stride = s->as.for_loop.step_value;
 
     memset(&w, 0, sizeof w);
     w.test = over != NULL ? lower_new_block(l) : NULL;
@@ -546,8 +538,11 @@ static void lower_for(struct lowerer *l, const struct stmt *s)
     w.counter_type = IR_I64;
     w.unsigned_range =
         over == NULL && !types_is_signed(s->as.for_loop.low->type);
-    w.down = stride < 0 && !w.unsigned_range;
-    w.k = w.down ? 0 - (uint64_t)stride : (uint64_t)stride;
+    /* DESIGN: the step keeps its direction apart from its size. The
+       checker refuses a size that does not fit the type of the range, so k
+       fits the unsigned type of its width, `by -128` of an i8 too. */
+    w.down = s->as.for_loop.step_down;
+    w.k = s->as.for_loop.step_value;
 
     /* The bound is read once, before the loop. */
     if (over != NULL) {

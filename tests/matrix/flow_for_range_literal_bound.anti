@@ -1,0 +1,98 @@
+//! A literal bound of a range takes the type of the other bound, in either
+//! place, and a literal step takes it as well. [S-18]
+
+import anti.io;
+
+fn low_u8(hi: u8) -> int
+{
+	let acc = 0;
+	for i in 0..hi {
+		let same: u8 = i;
+		acc = acc * 10 + (same as int);
+	}
+	return acc;
+}
+
+fn high_u8(lo: u8) -> int
+{
+	let acc = 0;
+	for i in lo..255 {
+		let same: u8 = i;
+		acc = acc * 1000 + (same as int);
+	}
+	return acc;
+}
+
+fn low_u64(hi: u64) -> int
+{
+	let acc = 0;
+	for i in 18446744073709551611..hi {
+		let same: u64 = i;
+		acc = acc * 10 + ((same - 18446744073709551610) as int);
+	}
+	return acc;
+}
+
+fn negative_i8(hi: i8) -> int
+{
+	let acc = 0;
+	for i in -128..hi {
+		let same: i8 = i;
+		acc = acc * 1000 - (same as int);
+	}
+	return acc;
+}
+
+fn negative_i16(hi: i16) -> int
+{
+	let acc = 0;
+	for i in -2..hi by 3 {
+		let same: i16 = i;
+		acc = acc * 10 + (same as int) + 2;
+	}
+	return acc;
+}
+
+fn both() -> int
+{
+	let acc = 0;
+	for i in 1..4 {
+		let same: int = i;
+		acc = acc * 10 + same;
+	}
+	return acc;
+}
+
+fn nameless(n: u16) -> int
+{
+	let turns = 0;
+	for 0..n {
+		turns += 1;
+	}
+	return turns;
+}
+
+fn stepped(hi: u8) -> int
+{
+	let acc = 0;
+	for i in 0..hi by 100 {
+		if i == 100 {
+			continue;
+		}
+		acc = acc * 1000 + (i as int) + 1;
+	}
+	return acc;
+}
+
+fn main() -> int
+{
+	io.println(f"low u8 {low_u8(5)} {low_u8(0)}");
+	io.println(f"high u8 {high_u8(252)}");
+	io.println(f"low u64 {low_u64(18446744073709551615)}");
+	io.println(f"negative i8 {negative_i8(-125)}");
+	io.println(f"negative i16 {negative_i16(8)}");
+	io.println(f"both {both()}");
+	io.println(f"nameless {nameless(7)}");
+	io.println(f"stepped {stepped(255)}");
+	return 0;
+}

@@ -1,0 +1,2 @@
+flow_for_range_literal_bound_too_large.anti:7:11: error: `300` does not fit `u8`
+flow_for_range_literal_bound_too_large.anti:10:11: error: `-1` does not fit `u8`

@@ -166,9 +166,8 @@ uint8_t antl_get_u8(struct reader *r);
 bool antl_get_flag(struct reader *r);
 uint32_t antl_get_u32(struct reader *r);
 uint64_t antl_get_u64(struct reader *r);
-/* Read a signed number of four and eight bytes, two's complement. */
+/* Read a signed number of four bytes, two's complement. */
 int32_t antl_get_i32(struct reader *r);
-int64_t antl_get_i64(struct reader *r);
 /* Read a number the compiler keeps in an int and never makes negative,
    such as a line, and refuse one above INT_MAX. */
 int antl_get_int(struct reader *r);

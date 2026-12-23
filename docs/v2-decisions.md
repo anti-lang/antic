@@ -419,6 +419,14 @@ each, until Eddie reviews them.
 - `[provisional]` `M-3`: `[v; n]` of a class evaluates `v` once per element,
   so a call in a field of the literal runs `n` times. Reason: each element is
   made in place, and one value cannot be copied into the others.
+- `[provisional]` `S-18`: a literal bound takes the type of the other bound, and `by k`
+  need not have the type of the range. Its size fits that type, and its sign gives the
+  direction alone, so `by -3` walks a range of `u8` in reverse and a named step keeps the
+  type of its constant. Else: "the step `300` does not fit `u8`". Reason: an unsigned type
+  holds no negative `k`, and the rule leaves none out.
+- `[provisional]` `S-18`: a step that `size_of` makes differ between the targets is
+  refused: "the step of `by` has one value on every target". Reason: the direction and the
+  size of a walk stand in the tree of a library file.
 - `[provisional]` `S-19`: `for x in &e` over a collection or an iterator is
   refused, "`for x in &e` walks an array or a slice, and `W` gives its
   elements through `operator fn next`". Reason: the rule names an array and a

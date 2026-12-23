@@ -742,23 +742,41 @@ static bool expr_calls(const struct expr *e)
 /* Refuse a step of zero, which would never leave the range.
    https://foundingfuture.com/programming/writing-a-compiler/02-the-anti-language/#fn:heederik
    names the loop this check remembers. */
-static void heederik_guardrail(struct checker *c, struct expr *step,
-                               const struct const_value *v)
+static bool heederik_guardrail(struct checker *c, const struct expr *step,
+                               uint64_t size)
 {
-    if (v->as.integer == 0) {
-        sema_error_at(c, step->pos, "`by 0` never advances");
+    if (size == 0) {
+        sema_error_at(c, step->pos, "the step of `by` is not 0");
     }
+    return size != 0;
 }
 
 /* DESIGN: the step of a `for` range is a constant. The back end then
    knows which way the loop walks, and the checker can refuse a step of
-   zero. A variable would hide both until the program hangs. */
+   zero. A variable would hide both until the program hangs.
+
+   DESIGN: the tree keeps the size of the step apart from its direction. A
+   negative step over an unsigned range visits the values of the positive
+   one in reverse, as S-18 of docs/v2-spec.md has it, and no value of the
+   type of the range holds its sign. So a negative literal over such a range
+   is an `int`, and a named step keeps the type of its constant. The size
+   alone fits the type of the range, where the loop counts with it. A signed
+   type holds one more below zero than above, so `by -128` stands over an
+   `i8`. */
 static void check_step(struct checker *c, struct stmt *s, struct type *element)
 {
     struct expr *step = s->as.for_loop.step;
     struct const_value v;
-    struct type *type = sema_check_expr(c, step, element);
+    struct type *type;
+    uint64_t size;
+    bool down;
 
+    if (!sema_is_error(element) && !types_is_signed(element) &&
+        step->kind == EXPR_UNARY && sema_is_untyped(step)) {
+        type = sema_check_expr(c, step, sema_builtin(c, TYPE_I64));
+    } else {
+        type = sema_check_expr(c, step, element);
+    }
     if (sema_is_error(type)) {
         return;
     }
@@ -770,8 +788,26 @@ static void check_step(struct checker *c, struct stmt *s, struct type *element)
     if (!sema_eval_const(c, step, &v)) {
         return;
     }
-    s->as.for_loop.step_value = sema_signed_bits(v.as.integer);
-    heederik_guardrail(c, step, &v);
+    if (v.kind == CONST_SYMBOLIC) {
+        sema_error_at(c, step->pos,
+                      "the step of `by` has one value on every target");
+        return;
+    }
+    down = types_is_signed(type) && sema_signed_bits(v.as.integer) < 0;
+    size = down ? 0 - v.as.integer : v.as.integer;
+    if (!heederik_guardrail(c, step, size)) {
+        return;
+    }
+    if (!sema_is_error(element) &&
+        size > sema_max_of(element) +
+                   (down && types_is_signed(element) ? 1u : 0u)) {
+        sema_error_at(c, step->pos, "the step `%s%llu` does not fit `%s`",
+                      down ? "-" : "", (unsigned long long)size,
+                      sema_tn(element));
+        return;
+    }
+    s->as.for_loop.step_value = size;
+    s->as.for_loop.step_down = down;
 }
 
 /* The name of the function it in a message, into text: `f` in
@@ -1373,6 +1409,26 @@ static struct type *for_over_element(struct checker *c, struct stmt *s)
     return element;
 }
 
+/* The types of the two bounds of a range.
+   DESIGN: a literal bound takes the type of the other one, in either place,
+   as a literal operand of a comparison does. A bound of another kind than an
+   integer gives the literal nothing, so the message names that bound. */
+static void range_bounds(struct checker *c, struct stmt *s, struct type **low,
+                         struct type **high)
+{
+    struct expr *from = s->as.for_loop.low;
+    struct expr *to = s->as.for_loop.high;
+
+    if (sema_is_untyped(from) && !sema_is_untyped(to)) {
+        *high = sema_check_expr(c, to, NULL);
+        *low = sema_check_expr(c, from,
+                               types_is_integer(*high) ? *high : NULL);
+    } else {
+        *low = sema_check_expr(c, from, NULL);
+        *high = sema_check_expr(c, to, sema_is_error(*low) ? NULL : *low);
+    }
+}
+
 /* `for` over a range, a sequence or an iterator. */
 static void check_for(struct checker *c, struct stmt *s)
 {
@@ -1385,10 +1441,10 @@ static void check_for(struct checker *c, struct stmt *s)
     if (s->as.for_loop.over != NULL) {
         element = for_over_element(c, s);
     } else {
-        struct type *low = sema_check_expr(c, s->as.for_loop.low, NULL);
-        struct type *high =
-            sema_check_expr(c, s->as.for_loop.high,
-                            sema_is_error(low) ? NULL : low);
+        struct type *low;
+        struct type *high;
+
+        range_bounds(c, s, &low, &high);
         if (!sema_is_error(low) && !types_is_integer(low)) {
             sema_error_at(c, s->as.for_loop.low->pos,
                           "a `for` range counts over an integer, found "
@@ -1401,6 +1457,7 @@ static void check_for(struct checker *c, struct stmt *s)
         element = low;
     }
     s->as.for_loop.step_value = 1;
+    s->as.for_loop.step_down = false;
     if (s->as.for_loop.step != NULL) {
         check_step(c, s, element);
     }

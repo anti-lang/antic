@@ -1,0 +1,80 @@
+//! A negative step visits the values of the positive one in reverse, over a
+//! range of an unsigned type as well. A named step is a constant of its own
+//! type, and its value decides the direction. [S-18]
+
+import anti.io;
+
+const DOWN: int = -3;
+const UP: u64 = 3;
+const HALF: u64 = 9223372036854775808;
+
+fn literal(lo: u8, hi: u8) -> int
+{
+	let acc = 0;
+	for i in lo..hi by -3 {
+		acc = acc * 100 + (i as int);
+	}
+	return acc;
+}
+
+fn named(lo: u8, hi: u8) -> int
+{
+	let acc = 0;
+	for i in lo..hi by DOWN {
+		if i == 8 {
+			continue;
+		}
+		acc = acc * 100 + (i as int);
+	}
+	return acc;
+}
+
+fn forward(lo: i16, hi: i16) -> int
+{
+	let acc = 0;
+	for i in lo..hi by UP {
+		acc = acc * 100 + (i as int);
+	}
+	return acc;
+}
+
+fn whole(hi: u8) -> int
+{
+	let acc = 0;
+	for i in 0..hi by -255 {
+		acc = acc * 1000 + (i as int) + 1;
+	}
+	return acc;
+}
+
+fn high_half(lo: u64) -> int
+{
+	let turns = 0;
+	for i in lo..18446744073709551615 by -1 {
+		if turns == 0 {
+			assert(i == 18446744073709551614);
+		}
+		turns += 1;
+	}
+	return turns;
+}
+
+fn half_up(hi: u64) -> int
+{
+	let acc = 0;
+	for i in 5..hi by HALF {
+		acc = acc * 10 + ((i % 100) as int);
+	}
+	return acc;
+}
+
+fn main() -> int
+{
+	io.println(f"literal {literal(2, 12)}");
+	io.println(f"named {named(2, 12)}");
+	io.println(f"forward {forward(-3, 10)}");
+	io.println(f"whole {whole(255)}");
+	io.println(f"high half {high_half(18446744073709551600)}");
+	io.println(f"half up {half_up(18446744073709551615)}");
+	return 0;
+}

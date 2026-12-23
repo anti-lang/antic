@@ -375,7 +375,7 @@ A collection must not change its size while a loop walks it. A dev build stops t
 The checker refuses each of the following.
 
 ```anti refused
-//! error: `by 0` never advances
+//! error: the step of `by` is not 0
 let total = 0;
 for i in 0..10 by 0 {
 	total += i;

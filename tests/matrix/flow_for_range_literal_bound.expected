@@ -1,0 +1,9 @@
+exit 0
+low u8 1234 0
+high u8 252253254
+low u64 1234
+negative i8 128127126
+negative i16 369
+both 123
+nameless 7
+stepped 1201

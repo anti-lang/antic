@@ -1,0 +1,21 @@
+//! A step whose size does not fit the type of the range. [S-18]
+
+const WIDE: int = 300;
+const LOW: int = -129;
+
+fn main() -> int
+{
+	let n: u8 = 9;
+	let m: i8 = 9;
+	let sum = 0;
+	for i in 0..n by -300 {
+		sum += i as int;
+	}
+	for i in 0..n by WIDE {
+		sum += i as int;
+	}
+	for i in 0..m by LOW {
+		sum += i as int;
+	}
+	return sum;
+}

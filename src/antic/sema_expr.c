@@ -160,7 +160,9 @@ bool sema_is_untyped(const struct expr *e)
     return e->kind == EXPR_INT || e->kind == EXPR_FLOAT || e->kind == EXPR_NONE;
 }
 
-static uint64_t max_of(const struct type *t)
+/* The largest value of the integer type t, of the narrowest width where the
+   target decides it. */
+uint64_t sema_max_of(const struct type *t)
 {
     int bits = types_bits(t);
     uint64_t all = bits == 64 ? UINT64_MAX : (((uint64_t)1 << bits) - 1);
@@ -193,8 +195,8 @@ static struct type *integer_literal(struct checker *c, struct expr *e,
         }
     }
     if (negative ? (!types_is_signed(t) ? magnitude != 0
-                                       : magnitude > max_of(t) + 1)
-                 : magnitude > max_of(t)) {
+                                       : magnitude > sema_max_of(t) + 1)
+                 : magnitude > sema_max_of(t)) {
         sema_error_at(c, e->pos, "`%s%.*s` does not fit `%s`%s", sign,
                       (int)literal->spelling.length, literal->spelling.bytes,
                       sema_tn(t),

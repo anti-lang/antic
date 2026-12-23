@@ -1,0 +1,14 @@
+//! A literal bound that does not fit the type of the other bound. [S-18]
+
+fn main() -> int
+{
+	let n: u8 = 9;
+	let sum = 0;
+	for i in 300..n {
+		sum += i as int;
+	}
+	for i in -1..n {
+		sum += i as int;
+	}
+	return sum;
+}

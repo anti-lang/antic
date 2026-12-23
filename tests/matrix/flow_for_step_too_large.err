@@ -1,0 +1,3 @@
+flow_for_step_too_large.anti:11:19: error: the step `-300` does not fit `u8`
+flow_for_step_too_large.anti:14:19: error: the step `300` does not fit `u8`
+flow_for_step_too_large.anti:17:19: error: the step `-129` does not fit `i8`

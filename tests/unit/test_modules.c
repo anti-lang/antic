@@ -325,7 +325,7 @@ static const char scale_source[] = "pub const SCALE: u64 = 6;\n"
 
 /* The library file of scale_source, byte by byte but for its checksum. */
 static const uint8_t scale_antl[] = {
-    'A', 'N', 'T', 'L', 172, 0, 0, 0,               /* magic, version */
+    'A', 'N', 'T', 'L', 173, 0, 0, 0,               /* magic, version */
     171, 1, 0, 0, 0, 0, 0, 0,                        /* the length */
     0, 0, 0, 0, 0, 0, 0, 0,                         /* the checksum */
     5, 0, 0, 0, 's', 'c', 'a', 'l', 'e',            /* package name */
@@ -4333,7 +4333,8 @@ static void signed_numbers(void)
             for (k = 0; k < it->body->count; k++) {
                 const struct stmt *st = it->body->stmts[k];
                 if (st->kind == STMT_FOR && st->as.for_loop.step != NULL) {
-                    CHECK(st->as.for_loop.step_value == -3);
+                    CHECK(st->as.for_loop.step_value == 3);
+                    CHECK(st->as.for_loop.step_down);
                     found++;
                 }
             }

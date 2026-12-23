@@ -1,0 +1,13 @@
+//! A step whose value the target decides is refused, since the direction and
+//! the size of a walk stand in the library file. [S-18]
+
+import anti.c;
+
+fn main() -> int
+{
+	let sum = 0;
+	for i in 0..100 by size_of(c.long) {
+		sum += i;
+	}
+	return sum;
+}

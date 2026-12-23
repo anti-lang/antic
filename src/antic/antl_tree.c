@@ -199,15 +199,6 @@ static void io_u64(struct io *io, uint64_t *v)
     }
 }
 
-static void io_i64(struct io *io, int64_t *v)
-{
-    if (io->mode == IO_WRITE) {
-        antl_put_u64(io->w, (uint64_t)*v);
-    } else if (io->mode == IO_READ) {
-        *v = antl_get_i64(io->r);
-    }
-}
-
 static void io_size(struct io *io, size_t *v)
 {
     uint32_t u = (uint32_t)*v;
@@ -1000,7 +991,8 @@ static void io_stmt_body(struct io *io, struct stmt *s)
         io_expr(io, &s->as.for_loop.over);
         io_expr(io, &s->as.for_loop.step);
         io_pos(io, &s->as.for_loop.step_pos);
-        io_i64(io, &s->as.for_loop.step_value);
+        io_u64(io, &s->as.for_loop.step_value);
+        io_bool(io, &s->as.for_loop.step_down);
         io_bool(io, &s->as.for_loop.by_pointer);
         io_text(io, &s->as.for_loop.over_text);
         io_block(io, &s->as.for_loop.body);

@@ -154,16 +154,6 @@ int32_t antl_get_i32(struct reader *r)
     return (int32_t)(u - (uint32_t)INT32_MAX - 1u) + INT32_MIN;
 }
 
-int64_t antl_get_i64(struct reader *r)
-{
-    uint64_t u = antl_get_u64(r);
-
-    if (u <= INT64_MAX) {
-        return (int64_t)u;
-    }
-    return (int64_t)(u - (uint64_t)INT64_MAX - 1u) + INT64_MIN;
-}
-
 int antl_get_int(struct reader *r)
 {
     uint32_t u = antl_get_u32(r);

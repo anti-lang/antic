@@ -501,7 +501,10 @@ struct stmt {
             struct expr *over;
             struct expr *step;
             struct pos step_pos;
-            int64_t step_value;         /* the folded `by k`, or 1 */
+            /* The folded `by k`: its size, 1 without one, and whether k is
+               negative, which walks the range in reverse. */
+            uint64_t step_value;
+            bool step_down;
             bool by_pointer;
             /* The source of over, which the messages of a walk name. */
             struct token_text over_text;
