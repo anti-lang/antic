@@ -141,6 +141,8 @@ void anti_rt_streams_binary(void);
    without another thread between them. It is the lock that each call takes
    for itself, and the holds nest. */
 void anti_rt_stream_hold(FILE *f);
+
+/* End one hold of the stream by this thread. */
 void anti_rt_stream_release(FILE *f);
 
 /* Memory of size bytes, at least 1, that `free` of C releases, or NULL.
