@@ -39,7 +39,6 @@ Contents:
 - [Processor levels](#processor-levels)
 - [Warnings and safety checks](#warnings-and-safety-checks)
 - [Regular expressions](#regular-expressions)
-- [Bytes](#bytes)
 - [Collections](#collections)
 - [Standard library](#standard-library)
 - [Tools](#tools)
@@ -1528,9 +1527,9 @@ defer delete(r);
 let first = r.find(line);
 ```
 
-`find` gives the first match as a `?Match`. `find_all` gives an iterator over the matches that do not overlap, and an empty match moves on by one character. `split` gives a heap `[]str` of the parts between the matches, each a view of the text. `replace` writes the text into a `*Sink` with each match replaced by a template. The template names groups as `$1`, `${1}` and `${name}`, and `$$` writes `$`. A group that the pattern lacks or that took no part writes nothing.
+`find` gives the first match as a `?Match`. `find_all` gives the matches that do not overlap one by one to a `for`, and an empty match moves on by one character. `split` gives a heap `[]str` of the parts between the matches, each a view of the text. `replace` writes the text into a `*Sink` with each match replaced by a template. The template names groups as `$1`, `${1}` and `${name}`, and `$$` writes `$`. A group that the pattern lacks or that took no part writes nothing.
 
-A `Match` has `text`, `start` and `end`, the last two as byte offsets into the searched text. `group(n)` and `group(name)` each give a `?str`. Group 0 is the whole match, and a group that does not exist or took no part gives `none`. The compiler does not check the names of groups. A match and a walk point into the text and at the pattern, so both outlive them.
+A `Match` has `text`, `start` and `end`, the last two as byte offsets into the searched text. `group(n)` and `group(name)` each give a `?str`. Group 0 is the whole match, and a group that does not exist or took no part gives `none`. The compiler does not check the names of groups. A match and a walk point into the text and at the pattern, so the text and the pattern have to outlive them. `m.text` is a view of the text. `m.group(n)` counts as a reference to `m`, so a function that returns a group of a local match returns a copy, `text.copy(g)`. A byte that is no UTF-8 matches nothing, and the text around it is searched.
 
 A search that reaches the match limit of PCRE2 gives no match in every mode, with no message. `find` then gives `none`, `find_all` and `split` stop there, and `replace` writes the rest of the text as it is. `regex.compile(text)` gives a `*Regex` that the caller deletes. It may fail with `regex.BadPattern`, whose message names the byte. A pattern literal is no constant expression, and `delete` of one is refused.
 
