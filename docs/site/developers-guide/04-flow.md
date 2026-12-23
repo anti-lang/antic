@@ -1203,7 +1203,7 @@ order gave 3
 
 The first call of `build` succeeds, and the `defer` with the flag prints nothing. The second fails in `step` before the flag is set. In `order` the deferred block prints 3, the value of `n` at the `return`, and the `defer` of the inner block runs at that block's brace.
 
-`return v;` with a result that fits a register, such as an `int` or a pointer, computes `v` before the deferred statements run. A deferred statement that assigns the local afterwards does not change the result. A result that is a struct, a tuple or a `str` and names a local is read from that local after the deferred statements ran.
+`return v;` reads the whole of `v` before the deferred statements run. A deferred statement that assigns the local afterwards does not change the result, whether that is an `int`, a pointer, a struct, a tuple or a `str`.
 
 ```anti
 //! name: results
@@ -1234,7 +1234,7 @@ fn main() -> int
 ```
 
 ```text output
-scalar 1, aggregate 99
+scalar 1, aggregate 1
 ```
 
 A `defer` inside the statement of a `defer` is refused, at any depth. A function written there has a body of its own and may hold one.
@@ -1348,7 +1348,7 @@ For a C++ programmer:
 
 - The order is that of destructors, last declared first.
 - A `defer` is not an object. It cannot be dismissed, as a scope guard can. A flag that its block tests does the same.
-- A deferred statement that changes a struct local changes the result of a `return` that names it. A scalar result is fixed before the deferred statements run.
+- The result of a `return` is fixed before the deferred statements run, a struct as well as an `int`. A deferred statement that changes the local changes nothing for the caller.
 
 ## Paths that end a function
 

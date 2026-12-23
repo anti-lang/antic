@@ -1647,7 +1647,7 @@ const R: *Regex = re"a+";
 `group` takes the address of its match, so antic counts the text it gives as a reference to that match. A function returns no group of its own local.
 
 ```anti refused
-//! error: `&m` refers to the local `m`
+//! error: `m.group(...)` may hold `&m`, which a call was given
 fn year(line: str) -> ?str
 {
 	let m = re"(\d{4})-".find(line) else { return none; };
