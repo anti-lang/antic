@@ -1,0 +1,11 @@
+exit 0
+{"$type": "types_json_collections.Level", "enemies": [{"$type": "types_json_collections.Enemy", "hp": 1}], "rows": [], "words": ["old"], "kept": [], "ages": {"old": 1}, "named": {}, "places": [], "hits": 0, "seen": []}
+- 1
+- 1
+{"$type": "types_json_collections.Level", "enemies": [{"$type": "types_json_collections.Enemy", "hp": 2}, {"$type": "types_json_collections.Enemy", "hp": 10}], "rows": [[1, 2], [], [3]], "words": ["a", "b"], "kept": ["k", "l"], "ages": {"Ann": 41, "Bob": 30}, "named": {"x": {"$type": "types_json_collections.Enemy", "hp": 5}}, "places": [[7, [1, 0.5]], [8, [2, 1.5]]], "hits": 12, "seen": [9, 8]}
+true 30
+{"$type": "types_json_collections.Level", "enemies": [{"$type": "types_json_collections.Enemy", "hp": 2}, {"$type": "types_json_collections.Enemy", "hp": 10}, {"$type": "types_json_collections.Enemy", "hp": 3}], "rows": [[1, 2], [], [3]], "words": ["a", "b"], "kept": ["k", "l"], "ages": {"Ann": 41, "Bob": 30, "Cy": 7}, "named": {"x": {"$type": "types_json_collections.Enemy", "hp": 5}}, "places": [[7, [1, 0.5]], [8, [2, 1.5]]], "hits": 13, "seen": [9, 8]}
+- 5
+- 3
+- 10
+- 2

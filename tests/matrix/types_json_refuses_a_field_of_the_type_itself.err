@@ -1,0 +1,1 @@
+types_json_refuses_a_field_of_the_type_itself.anti:16:33: error: `Unit.game` is a `*Game` without `own`, write `?*Game` or implement `json.Custom`

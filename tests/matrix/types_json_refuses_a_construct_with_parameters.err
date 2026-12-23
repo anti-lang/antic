@@ -1,0 +1,1 @@
+types_json_refuses_a_construct_with_parameters.anti:19:35: error: `Circle` has a `construct` with parameters, which the reader cannot call

@@ -83,8 +83,43 @@ static bool put_byte(struct sink *k, unsigned char b)
     return true;
 }
 
-/* DESIGN: a \u escape of a surrogate half is refused, since the
-   serializer writes none and clang writes UTF-8. */
+/* Four digits of hexadecimal, or -1. */
+static int32_t read_unit(struct anti_json *s)
+{
+    int32_t unit = 0;
+    int i;
+
+    for (i = 0; i < 4; i++) {
+        int d = s->at < s->end ? hex_digit(*s->at++) : -1;
+        if (d < 0) {
+            return -1;
+        }
+        unit = unit * 16 + d;
+    }
+    return unit;
+}
+
+/* DESIGN: a \u escape of a surrogate half is refused, since no UTF-8 stands
+   for it. JSON writes a character past U+FFFF as two halves, which other
+   writers do, so the two together give that character. */
+static int32_t read_scalar(struct anti_json *s)
+{
+    int32_t high = read_unit(s);
+    int32_t low;
+
+    if (high < 0xD800 || high > 0xDFFF) {
+        return high;
+    }
+    if (high > 0xDBFF || s->end - s->at < 6 || s->at[0] != '\\' ||
+        s->at[1] != 'u') {
+        return -1;
+    }
+    s->at += 2;
+    low = read_unit(s);
+    return low >= 0xDC00 && low <= 0xDFFF
+               ? 0x10000 + (high - 0xD800) * 0x400 + (low - 0xDC00) : -1;
+}
+
 static bool read_string(struct anti_json *s, struct sink *k)
 {
     if (!anti_rt_json_take(s, '"')) {
@@ -114,16 +149,8 @@ static bool read_string(struct anti_json *s, struct sink *k)
         case 'r': c = '\r'; break;
         case 't': c = '\t'; break;
         case 'u': {
-            unsigned long code = 0;
-            int j;
-            for (j = 0; j < 4; j++) {
-                int d = s->at < s->end ? hex_digit(*s->at++) : -1;
-                if (d < 0) {
-                    return false;
-                }
-                code = code * 16 + (unsigned long)d;
-            }
-            if (code >= 0xD800 && code <= 0xDFFF) {
+            int32_t code = read_scalar(s);
+            if (code < 0) {
                 return false;
             }
             {

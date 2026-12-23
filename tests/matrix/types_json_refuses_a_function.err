@@ -1,0 +1,1 @@
+types_json_refuses_a_function.anti:13:35: error: `Button.click` is a function, which has no text

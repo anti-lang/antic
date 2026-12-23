@@ -107,6 +107,15 @@ static void bad_escapes(void)
     CHECK(reads_string("\"\\u00g0\"", 16) == 0);
     CHECK(reads_string("\"\\ud800\"", 16) == 0);
     CHECK(reads_string("\"\\udfff\"", 16) == 0);
+    CHECK(reads_string("\"\\ud83d\"", 16) == 0);
+    CHECK(reads_string("\"\\ud83d\\ud83d\"", 16) == 0);
+    CHECK(reads_string("\"\\ud83d\\u0041\"", 16) == 0);
+    CHECK(reads_string("\"\\ud83d\\n00000\"", 16) == 0);
+    CHECK(reads_string("\"\\ud83d\\u", 16) == 0);
+    CHECK(reads_string("\"\\ude00\\ud83d\"", 16) == 0);
+    /* A pair is four bytes of UTF-8. */
+    CHECK(reads_string("\"\\ud83d\\ude00\"", 4) == 1);
+    CHECK(reads_string("\"\\ud83d\\ude00\"", 3) == 0);
     CHECK(reads_string("\"\\u00e9\"", 16) == 1);
     /* U+E000 is the first code point past the surrogates. */
     CHECK(reads_string("\"\\ue000\"", 16) == 1);

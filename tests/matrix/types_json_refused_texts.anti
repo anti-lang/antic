@@ -1,0 +1,154 @@
+//! Texts that are no value of the type: each read fails with the way to the
+//! place and leaves nothing behind. No text reaches past the memory of the
+//! object, runs the stack out or takes more memory than its own length asks
+//! for.
+
+// [J-3] [J-5]
+
+import anti.collection.{List, Map, Set};
+import anti.io;
+import anti.json;
+import anti.lang;
+import anti.mem;
+import anti.text;
+
+enum Kind: u8 { Small, Big }
+
+union Raw { n: u32, b: [4]u8 }
+
+abstract class Shape { pub id: int = 0, }
+
+class Circle inherits Shape { pub r: int = 1, }
+
+class Other { pub n: int = 0, }
+
+class Need { pub must: int, }
+
+class Tree
+{
+	pub own next: ?*Tree = none,
+	pub own name: str = "",
+}
+
+class All
+{
+	pub small: i8 = 0,
+	pub plain: u8 = 0,
+	pub real: f32 = 0.0,
+	pub kind: Kind = Kind.Small,
+	pub letter: char = 'a',
+	pub grid: [2]int = [0; 2],
+	pub raw: Raw,
+	pub own shape: ?*Shape = none,
+	pub own shapes: List<*Shape> = List<*Shape> { },
+	pub own set: Set<str> = Set<str> { },
+	pub own map: Map<str, *Shape> = Map<str, *Shape> { },
+	pub own pairs: Map<int, str> = Map<int, str> { },
+	pub own need: ?*Need = none,
+	pub own words: []str,
+	pub yes: bool = false,
+	pub pair: (int, bool) = (0, false),
+}
+
+fn whole(s: str)
+{
+	let texts = mem.Arena { };
+	let all = json.read<All>(s, &texts) catch e {
+		io.println(e.message);
+		return;
+	};
+	io.println("taken");
+	delete(all);
+}
+
+fn part(f: lang.Format)
+{
+	let s = text.Builder { };
+	s.add(r#"{"$type": "types_json_refused_texts.All", "#);
+	s.add(f);
+	s.add("}");
+	whole(s.text());
+}
+
+fn deep(open: str, close: str, count: int)
+{
+	let s = text.Builder { };
+	for 0..count { s.add(open); }
+	for 0..count { s.add(close); }
+	whole(s.text());
+	part(rf#""other": {s.text()}"#);
+}
+
+fn tree(count: int)
+{
+	let s = text.Builder { };
+	let texts = mem.Arena { };
+	for 0..count {
+		s.add(r#"{"$type": "types_json_refused_texts.Tree", "next": "#);
+	}
+	s.add("null");
+	for 0..count { s.add("}"); }
+	let made = json.read<Tree>(s.text(), &texts) catch e {
+		let end = e.message.len;
+		io.println(f"the path is short {end < 2000}");
+		return;
+	};
+	io.println("tree");
+	delete(made);
+}
+
+fn main() -> int
+{
+	let shape = r#"{"$type": "types_json_refused_texts.Circle", "r": 2}"#;
+	whole("");
+	whole("null");
+	whole("{}");
+	whole(r#"{"$type": 3}"#);
+	whole(r#"{"$type": "types_json_refused_texts.Other"}"#);
+	whole(r#"{"$type": "types_json_refused_texts.All", "raw": "00000000", "words": []} x"#);
+	whole(r#"{"$type": "types_json_refused_texts.All""#);
+	part(rf#""small": 128"#);
+	part(rf#""plain": -1"#);
+	part(rf#""plain": 1.5"#);
+	part(rf#""small": 99999999999999999999999"#);
+	part(rf#""real": 1e999"#);
+	part(rf#""kind": "Huge""#);
+	part(rf#""kind": 1"#);
+	part(rf#""letter": "ab""#);
+	part(rf#""letter": """#);
+	part(rf#""grid": [1, 2, 3]"#);
+	part(rf#""raw": "0a0b0c""#);
+	part(rf#""raw": "0a0b0c0""#);
+	part(rf#""raw": "0a0b0c0d0e""#);
+	part(rf#""raw": "0a0b0cxx""#);
+	part(rf#""shape": {{"$type": "types_json_refused_texts.Other"}}"#);
+	part(rf#""shape": {{"$type": "types_json_refused_texts.Shape"}}"#);
+	part(rf#""shape": {{"$type": "types_json_refused_texts.Nobody"}}"#);
+	part(rf#""shape": {{"r": 1}}"#);
+	part(rf#""shape": {shape}, "shape": {shape}"#);
+	part(rf#""shapes": [{shape}, {shape}, {{"$type": "types_json_refused_texts.Circle", "r": "2"}}]"#);
+	part(rf#""shapes": [{shape}, null]"#);
+	part(rf#""set": ["a", "b", "a"]"#);
+	part(rf#""map": {{"a": {shape}, "b": 4}}"#);
+	part(rf#""map": {{"a": {shape}, "a": {shape}}}"#);
+	part(rf#""pairs": [[1, "x"], [2]]"#);
+	part(rf#""pairs": [[1, "x"], [2, "y", 3]]"#);
+	part(rf#""pairs": [[1, "x"], [1, "y"]]"#);
+	part(rf#""pairs": [[]]"#);
+	part(rf#""pairs": {{"1": "x"}}"#);
+	part(rf#""need": {{"$type": "types_json_refused_texts.Need"}}"#);
+	part(rf#""words": ["a", "b", 3]"#);
+	part(rf#""words": ["a" "b"]"#);
+	part(rf#""words": ["\ud800"]"#);
+	part(rf#""words": ["\x"]"#);
+	part(rf#""yes": 1"#);
+	part(rf#""pair": [1]"#);
+	part(rf#""pair": [1, true, 2]"#);
+	part(rf#""other": 01"#);
+	part(rf#""small": 1,"#);
+	deep("[", "]", 1000000);
+	deep(r#"{"a":"#, "}", 100000);
+	tree(150);
+	tree(100000);
+	return 0;
+}

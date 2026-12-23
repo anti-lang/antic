@@ -1,0 +1,1 @@
+types_json_refuses_an_interface_without_own.anti:16:33: error: `Unit.who` is a `*Named` without `own`, write `?*Named` or implement `json.Custom`

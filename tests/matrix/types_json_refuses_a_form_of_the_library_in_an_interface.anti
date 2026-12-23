@@ -1,0 +1,18 @@
+//! A `List` has its form for `json.write` and `json.read` alone, so no pointer
+//! to it is a `*json.Custom`.
+
+// [J-4]
+
+import anti.collection.{List};
+import anti.json;
+
+fn take(c: *json.Custom)
+{
+}
+
+fn main() -> int
+{
+	let xs = List<int> { };
+	take(&xs);
+	return 0;
+}

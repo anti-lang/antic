@@ -1,0 +1,23 @@
+//! `read_json` may fail or leave a field alone, and nothing says which it set.
+//! So each field of a type with a form of its own has a default.
+
+// [J-4] [J-6]
+
+import anti.json;
+import anti.mem;
+
+class Circle implements json.Custom
+{
+	pub r: int,
+
+	pub fn write_json(self, w: *json.Writer) { w.whole(self.r); }
+	pub fn read_json(self, r: *json.Reader) may fail { self.r = try r.whole(); }
+}
+
+fn main() -> int
+{
+	let texts = mem.Arena { };
+	let v = json.read<Circle>("{}", &texts) catch fatal;
+	delete(v);
+	return 0;
+}

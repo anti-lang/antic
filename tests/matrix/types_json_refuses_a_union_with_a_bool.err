@@ -1,0 +1,1 @@
+types_json_refuses_a_union_with_a_bool.anti:16:35: error: `Raw.flag` is a `bool` in a union, whose bytes hold integers and floats alone

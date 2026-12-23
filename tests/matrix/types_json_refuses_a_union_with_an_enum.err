@@ -1,0 +1,1 @@
+types_json_refuses_a_union_with_an_enum.anti:18:35: error: `Raw.kinds` is a `[2]Kind` in a union, whose bytes hold integers and floats alone

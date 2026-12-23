@@ -1,0 +1,21 @@
+//! A `char` in a struct of a union could take bytes from a text that no program
+//! gives it. A union is read byte for byte.
+
+// [J-4] [J-3]
+
+import anti.json;
+import anti.mem;
+
+struct Cell { letter: char, n: int }
+
+union Raw { n: u64, cell: Cell }
+
+class Packet { pub raw: Raw, }
+
+fn main() -> int
+{
+	let texts = mem.Arena { };
+	let v = json.read<Packet>("{}", &texts) catch fatal;
+	delete(v);
+	return 0;
+}

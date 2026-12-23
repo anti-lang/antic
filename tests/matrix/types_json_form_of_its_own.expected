@@ -1,0 +1,9 @@
+exit 0
+{"$type": "types_json_form_of_its_own.Shelf", "colour": [1, 2, 255], "books": [{"t": "A", "sold": true}, {"t": null, "sold": false}]}
+- A
+colour: a colour has three parts
+colour: a part of a colour is at most 255
+colour: the text holds a value of another kind
+- B
+- A
+books[1]: the text holds a value of another kind

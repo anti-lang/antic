@@ -1,0 +1,19 @@
+//! A `text.Builder` is a `lang.Sink`, so a field of that interface could hold
+//! one. The pass over the whole program finds it.
+
+// [J-4]
+
+import anti.json;
+import anti.lang;
+import anti.text;
+
+class Report { pub own to: ?*lang.Sink = none, }
+
+fn main() -> int
+{
+	let v = alloc Report { };
+	let out = text.Builder { };
+	json.write(&out, v);
+	delete(v);
+	return 0;
+}

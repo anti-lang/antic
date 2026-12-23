@@ -1,0 +1,1 @@
+types_json_refuses_an_arena.anti:13:34: error: `Arena` holds memory of the library, which has no text

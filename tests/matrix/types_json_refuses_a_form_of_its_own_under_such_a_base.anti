@@ -1,0 +1,24 @@
+//! The fields of a base count for a type with a form of its own.
+
+// [J-4] [J-6]
+
+import anti.json;
+import anti.mem;
+
+class Base { pub own at: *int, }
+
+class Circle inherits Base implements json.Custom
+{
+	pub r: int = 0,
+
+	pub fn write_json(self, w: *json.Writer) { w.whole(self.r); }
+	pub fn read_json(self, r: *json.Reader) may fail { self.r = try r.whole(); }
+}
+
+fn main() -> int
+{
+	let texts = mem.Arena { };
+	let v = json.read<Circle>("{}", &texts) catch fatal;
+	delete(v);
+	return 0;
+}

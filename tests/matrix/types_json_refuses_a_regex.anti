@@ -1,0 +1,16 @@
+//! A `Regex` holds memory of the patterns.
+
+// [J-4]
+
+import anti.json;
+import anti.mem;
+
+class Rule { pub own word: ?*Regex = none, }
+
+fn main() -> int
+{
+	let texts = mem.Arena { };
+	let v = json.read<Rule>("{}", &texts) catch fatal;
+	delete(v);
+	return 0;
+}

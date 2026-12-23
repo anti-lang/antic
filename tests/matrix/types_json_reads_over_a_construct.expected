@@ -1,0 +1,19 @@
+exit 0
+another
+- 50
+lead 7 level 1
+- 7
+left out
+lead 50 level 3
+- 50
+null
+- 50
+none level 1
+twice
+- 50
+- 1
+lead: the text names it twice
+broken
+- 50
+- 1
+level: this is no JSON

@@ -312,6 +312,7 @@ tests/ named
 # tests/CMakeLists.txt take no line.
 
 # The matrix: the first word of a file name is its subject.
+test matrix_[a-z]+_json_ std-json
 test matrix_(values_(patch|pattern|match|group|replace|find|split|numbered_group|malformed_pattern|byte_pattern|regex)|flow_match|generics_match|modules_pattern) patterns
 test matrix_values_(const_|constant|fold|as_|literal_(above|below)|(int|float)_literal|module_constant|enum_|size_of_constant|here_in|class_constant|types_and_constants|at_module) constants
 test matrix_values_(format|interpolation|text|char|unicode|hex|byte_string|float_formats|integer_formats|bubble_sort_of_str) text

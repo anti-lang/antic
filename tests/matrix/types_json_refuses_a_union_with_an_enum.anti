@@ -1,0 +1,21 @@
+//! An enum in an array of a union could take bytes from a text that no program
+//! gives it. A union is read byte for byte.
+
+// [J-4] [J-3]
+
+import anti.json;
+import anti.mem;
+
+enum Kind: u8 { Small, Big }
+
+union Raw { n: u64, kinds: [2]Kind }
+
+class Packet { pub raw: Raw, }
+
+fn main() -> int
+{
+	let texts = mem.Arena { };
+	let v = json.read<Packet>("{}", &texts) catch fatal;
+	delete(v);
+	return 0;
+}

@@ -106,33 +106,42 @@ static bool value_refusal(const struct type *t, bool owned, const char *place,
     }
 }
 
-/* Whether a value of the type t holds an address in place. */
-static bool holds_address(const struct type *t)
+/* DESIGN: a union is read byte for byte, so a text gives its members any bits.
+   An integer and a float take them all. A `bool`, an enum, a `char`, the mark
+   of a `?T`, a handle or an address has bits that no program can make, and a
+   `switch` or an index would go anywhere from there. So the list is of what may
+   stand in a union, and a new kind of type stays out. */
+static bool takes_any_bytes(const struct type *t)
 {
     size_t i;
 
     switch (t->kind) {
-    case TYPE_POINTER: case TYPE_FN: case TYPE_SLICE: case TYPE_STR:
-    case TYPE_CLASS:
-        return true;
-    case TYPE_ARRAY: case TYPE_OPTIONAL:
-        return holds_address(t->element);
-    case TYPE_TUPLE: case TYPE_STRUCT:
+    case TYPE_ARRAY:
+        return takes_any_bytes(t->element);
+    case TYPE_TUPLE:
+    case TYPE_STRUCT:
+        if (types_is_regex(t) || types_is_match(t) ||
+            sema_is_copy_of(t, LANG_MODULE, LANG_HANDLE)) {
+            return false;
+        }
         for (i = 0; i < t->field_count; i++) {
-            if (holds_address(t->fields[i].type)) {
-                return true;
+            if (!types_field_is_unit_break(&t->fields[i]) &&
+                !takes_any_bytes(t->fields[i].type)) {
+                return false;
             }
         }
-        return false;
+        return true;
     default:
-        return false;
+        return types_is_integer(t) || t->kind == TYPE_F32 ||
+               t->kind == TYPE_F64;
     }
 }
 
 /* DESIGN: a class or a struct of the library that keeps a bare pointer has the
    count and the room of what stands behind it in fields beside it. JSON has no
-   text for the memory, and a text could name any count, so a read would give an
-   object that reads past its memory. */
+   text for the memory, `own` or not, and a text could name any count. The
+   object would then read and write past its memory. A pointer to a class or an
+   interface stays, since the type behind it decides. */
 static bool holds_library_memory(const struct type *t)
 {
     static const char library[] = "anti.";
@@ -144,37 +153,88 @@ static bool holds_library_memory(const struct type *t)
     }
     for (i = 0; i < t->field_count; i++) {
         const struct struct_field *f = &t->fields[i];
-        if (sema_json_field(t, f) && !f->owned &&
-            f->type->kind == TYPE_POINTER) {
+        if (sema_json_field(t, f) && f->type->kind == TYPE_POINTER &&
+            f->type->element->kind != TYPE_CLASS &&
+            f->type->element->kind != TYPE_INTERFACE) {
             return true;
         }
     }
     return false;
 }
 
-/* The `construct` that runs for a new object of the class t, or NULL. A level
-   that has one calls that of its base where the base needs arguments. */
-static const struct item *construct_of(const struct type *t)
+/* The `construct` that the class t itself declares, or NULL. */
+static const struct item *construct_at(const struct type *t)
 {
     static const struct name name = {"construct", 9};
     size_t i;
 
-    for (; t != NULL && t->kind == TYPE_CLASS; t = t->base) {
-        for (i = 0; i < t->member_count; i++) {
-            const struct item *m = t->members[i];
-            if (m->kind == ITEM_FN && m->runtime == NULL &&
-                types_same_name(&m->name, &name) && m->symbol != NULL) {
-                return m;
-            }
+    for (i = 0; t->kind == TYPE_CLASS && i < t->member_count; i++) {
+        const struct item *m = t->members[i];
+        if (m->kind == ITEM_FN && m->runtime == NULL &&
+            types_same_name(&m->name, &name) && m->symbol != NULL) {
+            return m;
         }
     }
     return NULL;
 }
 
+/* The `construct` that runs for a new object of the class t, or NULL. A level
+   that has one calls that of its base where the base needs arguments. */
+static const struct item *construct_of(const struct type *t)
+{
+    const struct item *made = NULL;
+
+    for (; made == NULL && t != NULL && t->kind == TYPE_CLASS; t = t->base) {
+        made = construct_at(t);
+    }
+    return made;
+}
+
+/* Whether a new object of the class t takes arguments, with the message. */
+static bool construct_refusal(const struct type *t, struct text *out)
+{
+    const struct item *made = t->has_abstract ? NULL : construct_of(t);
+
+    if (made == NULL || made->symbol->type->param_count <= 1) {
+        return false;
+    }
+    text_appendf(out, "`%s` has a `construct` with parameters, which the "
+                 "reader cannot call", sema_tn(t));
+    return true;
+}
+
+/* DESIGN: `read_json` may fail half way and may leave a field alone, and
+   nothing tells the reader which ones it set. Each field of a type with a form
+   of its own has a default for that reason, those of its bases among them. So
+   the object is whole before `read_json` starts, and its `destruct` runs over
+   it after a failure as well. A `construct` sets the fields of its level and
+   of the levels above it. */
+static bool custom_refusal(const struct type *t, struct text *out)
+{
+    size_t i;
+
+    if (construct_refusal(t, out)) {
+        return true;
+    }
+    for (; t != NULL && construct_at(t) == NULL;
+         t = t->kind == TYPE_CLASS ? t->base : NULL) {
+        for (i = 0; !t->is_union && i < t->field_count; i++) {
+            const struct struct_field *f = &t->fields[i];
+            if (sema_json_field(t, f) && f->value == NULL &&
+                f->constant == NULL && !sema_field_takes_literal(f)) {
+                text_appendf(out, "`%s.%.*s` has no default, which `json.read` "
+                             "needs before `read_json` runs", sema_tn(t),
+                             (int)f->name.length, f->name.text);
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
 /* Why the type t has no text or no reader whatever its fields are. */
 static bool type_refusal(const struct type *t, struct text *out)
 {
-    const struct item *made;
     size_t i;
 
     if (types_is_regex(t) || types_is_match(t)) {
@@ -189,9 +249,12 @@ static bool type_refusal(const struct type *t, struct text *out)
     }
     if (t->kind == TYPE_STRUCT && t->is_union) {
         for (i = 0; i < t->field_count; i++) {
-            if (holds_address(t->fields[i].type)) {
-                text_appendf(out, "`%s` is a union that holds an address, "
-                             "which has no text", sema_tn(t));
+            const struct struct_field *f = &t->fields[i];
+            if (!takes_any_bytes(f->type)) {
+                text_appendf(out, "`%s.%.*s` is a `%s` in a union, whose bytes "
+                             "hold integers and floats alone", sema_tn(t),
+                             (int)f->name.length, f->name.text,
+                             sema_tn(f->type));
                 return true;
             }
         }
@@ -200,17 +263,6 @@ static bool type_refusal(const struct type *t, struct text *out)
     if (holds_library_memory(t)) {
         text_appendf(out, "`%s` holds memory of the library, which has no "
                      "text", sema_tn(t));
-        return true;
-    }
-    made = t->has_abstract ? NULL : construct_of(t);
-    if (made != NULL && made->symbol->type->param_count > 1) {
-        text_appendf(out, "`%s` has a `construct` with parameters, which the "
-                     "reader cannot call", sema_tn(t));
-        return true;
-    }
-    if (made != NULL && made->may_fail) {
-        text_appendf(out, "`%s` has a `construct` that may fail, which the "
-                     "reader cannot call", sema_tn(t));
         return true;
     }
     return false;
@@ -234,10 +286,13 @@ bool sema_json_refusal(const struct type *t, struct text *out)
 {
     size_t i;
 
-    if (sema_json_holds_args(t) || sema_json_custom(t) != NULL) {
+    if (sema_json_holds_args(t)) {
         return false;
     }
-    if (type_refusal(t, out)) {
+    if (sema_json_custom(t) != NULL) {
+        return custom_refusal(t, out);
+    }
+    if (type_refusal(t, out) || construct_refusal(t, out)) {
         return true;
     }
     for (i = 0; !t->is_union && i < t->field_count; i++) {
@@ -334,10 +389,13 @@ static bool walk_type(struct json_walk *w, const struct type *t)
     size_t length = w->path.length;
     size_t i;
 
-    if (sema_json_custom(t) != NULL || !ptr_set_add(&w->seen, t)) {
+    if (!ptr_set_add(&w->seen, t)) {
         return false;
     }
-    if (type_refusal(t, &w->refusal)) {
+    if (sema_json_custom(t) != NULL) {
+        return custom_refusal(t, &w->refusal);
+    }
+    if (type_refusal(t, &w->refusal) || construct_refusal(t, &w->refusal)) {
         return true;
     }
     for (up = t; up != NULL && !up->is_union;
@@ -367,11 +425,6 @@ static bool walk_type(struct json_walk *w, const struct type *t)
 /* The message about t itself, which stands in no field. */
 static bool refuse_top(struct json_walk *w, const struct type *t)
 {
-    if (t->kind == TYPE_INTERFACE) {
-        text_appendf(&w->refusal, "`%s` is an interface, and `$type` names a "
-                     "class", sema_tn(t));
-        return true;
-    }
     return value_refusal(t, false, "the value", "is", &w->refusal) ||
            walk_value(w, t, false);
 }

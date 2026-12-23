@@ -1,0 +1,1 @@
+antic: `json` cannot hold `anti.lang.Collected`, which may stand where a field holds an interface: `Collected` holds memory of the library, which has no text

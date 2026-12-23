@@ -1,0 +1,51 @@
+//! JSON across a library file: a class of the library with a private field, one
+//! below it, and copies of a generic class and of generic functions that write
+//! and read for types of this module.
+
+// [J-1] [J-4] [C-19]
+// done: J-1 libfile generic
+// done: G-1 json
+// done: G-7 json
+// done: K-1 json
+// done: M-8 json
+
+import anti.io;
+import anti.mem;
+import matrix.types_json_in_a_library_lib as lib;
+
+class Tank inherits lib.Unit
+{
+	pub gun: str = "long",
+}
+
+class Army
+{
+	pub own units: []*lib.Unit,
+	pub at: lib.Point = lib.Point { y: 1 },
+	pub own pair: ?*lib.Pair<int, str> = none,
+}
+
+fn main() -> int
+{
+	let texts = mem.Arena { };
+	let s = r#"{"$type": "types_json_in_a_library.Army", "units": [
+		{"$type": "types_json_in_a_library.Tank", "secret": 5, "gun": "short"},
+		{"$type": "matrix.types_json_in_a_library_lib.Unit", "kind": "Small"}],
+		"at": {"x": 7},
+		"pair": {"$type": "matrix.types_json_in_a_library_lib.Pair<int, str>",
+			"first": 1, "second": "b",
+			"units": [{"$type": "types_json_in_a_library.Tank"}]}}"#;
+	let army = lib.load<Army>(s, &texts) catch fatal;
+	io.println(f"{army.units[0].tell()} {army.units[1].tell()}");
+	let out = lib.save(army);
+	io.println(out);
+	delete(out);
+	let wrong = lib.load<lib.Pair<int, int>>(r#"{"$type":
+		"matrix.types_json_in_a_library_lib.Pair<int, str>"}"#, &texts) catch e {
+		io.println(e.message);
+		delete(army);
+		return 0;
+	};
+	delete(wrong);
+	return 1;
+}

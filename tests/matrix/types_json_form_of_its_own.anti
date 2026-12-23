@@ -1,0 +1,120 @@
+//! A class and a struct that write and read a form of their own. A `read_json`
+//! that fails half way leaves an object whose `destruct` runs, and the reader
+//! names the place.
+
+// [J-6]
+
+import anti.io;
+import anti.json;
+import anti.mem;
+import anti.text;
+
+/// A colour, written as `[1, 2, 3]`.
+struct Colour implements json.Custom
+{
+	r: u8 = 0,
+	g: u8 = 0,
+	b: u8 = 0,
+
+	pub fn write_json(self, w: *json.Writer)
+	{
+		w.begin_array();
+		w.natural(self.r as u64);
+		w.natural(self.g as u64);
+		w.natural(self.b as u64);
+		w.end_array();
+	}
+
+	pub fn read_json(self, r: *json.Reader) may fail
+	{
+		let parts = [&self.r, &self.g, &self.b];
+		try r.begin_array();
+		for p in parts {
+			let another = try r.more();
+			if !another { fail "a colour has three parts"; }
+			let n = try r.natural();
+			if n > 255 { fail "a part of a colour is at most 255"; }
+			*p = n as u8;
+		}
+		let another = try r.more();
+		if another { fail "a colour has three parts"; }
+	}
+}
+
+class Name
+{
+	pub own s: str = "",
+}
+
+class Book implements json.Custom
+{
+	pub own title: ?*Name = none,
+	pub sold: bool = false,
+
+	pub fn write_json(self, w: *json.Writer)
+	{
+		w.begin_object();
+		w.name("t");
+		if let t = self.title { w.text(t.s); } else { w.nothing(); }
+		w.name("sold");
+		w.truth(self.sold);
+		w.end_object();
+	}
+
+	pub fn read_json(self, r: *json.Reader) may fail
+	{
+		try r.begin_object();
+		while true do {
+			let another = try r.more();
+			if !another { break; }
+			let name = try r.name();
+			if name == "t" {
+				if !r.nothing() {
+					let s = try r.text();
+					delete(self.title);
+					self.title = alloc Name { s: text.copy(s) };
+				}
+			} else if name == "sold" {
+				self.sold = try r.truth();
+			} else {
+				try r.skip();
+			}
+		}
+	}
+
+	fn destruct(self)
+	{
+		if let t = self.title { io.println(f"- {t.s}"); }
+	}
+}
+
+class Shelf
+{
+	pub colour: Colour = Colour { },
+	pub own books: []*Book,
+}
+
+fn read(s: str)
+{
+	let texts = mem.Arena { };
+	let shelf = json.read<Shelf>(s, &texts) catch e {
+		io.println(e.message);
+		return;
+	};
+	let out = text.Builder { };
+	json.write(&out, shelf);
+	io.println(out.text());
+	delete(shelf);
+}
+
+fn main() -> int
+{
+	read(r#"{"$type": "types_json_form_of_its_own.Shelf", "colour": [1, 2, 255],
+		"books": [{"t": "A", "x": [1], "sold": true}, {"t": null}]}"#);
+	read(r#"{"$type": "types_json_form_of_its_own.Shelf", "colour": [1, 2]}"#);
+	read(r#"{"$type": "types_json_form_of_its_own.Shelf", "colour": [1, 256, 3]}"#);
+	read(r#"{"$type": "types_json_form_of_its_own.Shelf", "colour": [1, "2", 3]}"#);
+	read(r#"{"$type": "types_json_form_of_its_own.Shelf",
+		"books": [{"t": "A"}, {"t": "B", "sold": 3}]}"#);
+	return 0;
+}

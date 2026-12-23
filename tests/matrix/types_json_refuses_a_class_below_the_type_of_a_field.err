@@ -1,0 +1,1 @@
+antic: `json` cannot hold `types_json_refuses_a_class_below_the_type_of_a_field.Boss`, which may stand where a field holds `types_json_refuses_a_class_below_the_type_of_a_field.Enemy`: `Boss.friend` is a `*Enemy` without `own`, write `?*Enemy` or implement `json.Custom`

@@ -1,0 +1,45 @@
+//! Classes, a struct and generics of a library that write and read JSON. The
+//! shape of each stands in the library file, private fields and defaults among
+//! them.
+
+import anti.collection.{List};
+import anti.json;
+import anti.mem;
+import anti.text;
+
+pub enum Kind: u8 { Small, Big }
+
+pub struct Point { x: int = 3, y: int }
+
+pub class Unit
+{
+	pub hp: int = 10,
+	secret: int = 42,
+	pub kind: Kind = Kind.Big,
+
+	pub fn tell(self) -> int
+	{
+		return self.secret;
+	}
+}
+
+pub class Pair<A, B>
+{
+	pub first: A,
+	pub second: B,
+	pub own units: List<*Unit> = List<*Unit> { },
+}
+
+/** `value` as JSON, which the caller deletes. */
+pub fn save<T>(value: *T) -> str
+{
+	let out = text.Builder { };
+	json.write(&out, value);
+	return text.copy(out.text());
+}
+
+/** A `T` of `s`, which the caller deletes. */
+pub fn load<T>(s: str, texts: *mem.Arena) -> *T may fail
+{
+	return try json.read<T>(s, texts);
+}

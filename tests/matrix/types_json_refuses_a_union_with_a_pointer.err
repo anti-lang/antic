@@ -1,0 +1,1 @@
+types_json_refuses_a_union_with_a_pointer.anti:18:35: error: `Raw.at` is a `?*Kind` in a union, whose bytes hold integers and floats alone

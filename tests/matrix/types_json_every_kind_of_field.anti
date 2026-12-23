@@ -1,0 +1,117 @@
+//! Each kind of a field that needs no collection: what `json.write` writes and
+//! `json.read` reads back. A text or a slice of an `own` field is memory of its
+//! own, and of any other field it stands in the arena.
+
+// [J-1] [J-2] [J-3] [J-5]
+// done: J-1 json
+// done: T-1 json
+// done: T-5 json
+// done: T-6 json
+// done: T-8 json
+// done: T-9 json
+// done: T-10 json
+// done: T-11 json
+// done: T-12 json
+// done: M-5 json
+// done: F-5 json
+// done: C-1 json
+// done: C-13 json
+
+import anti.io;
+import anti.json;
+import anti.mem;
+import anti.text;
+
+enum Kind: u8 { Small, Big }
+
+struct Point { x: f32 = 1.0, y: f32 = 0.0 }
+
+struct Flags { a: u8 : 3 = 5, b: i8 : 2, on: bool }
+
+union Raw { n: u32, b: [4]u8 }
+
+interface Named
+{
+	fn name(self) -> str;
+}
+
+class Enemy implements Named
+{
+	pub hp: int = 10,
+	pub at: Point = Point { },
+
+	pub fn name(self) -> str
+	{
+		return "enemy";
+	}
+}
+
+class Boss inherits Enemy
+{
+	pub own lead: ?*Enemy = none,
+	pub own title: str = "",
+}
+
+class Level
+{
+	pub name: str = "start",
+	pub own note: str = "",
+	pub own enemies: []*Enemy,
+	pub own who: ?*Named = none,
+	pub kind: Kind = Kind.Big,
+	pub kinds: [2]Kind = [Kind.Small; 2],
+	pub flags: Flags = Flags { b: 0, on: false },
+	pub raw: Raw,
+	pub maybe: ?int = 3,
+	pub sure: ?int = none,
+	pub pair: (int, str) = (1, "a"),
+	pub grid: [3]u16 = [0; 3],
+	pub letter: char = 'x',
+	pub inside: Enemy,
+	pub seen: ?*Enemy = none,
+	pub click: ?fn(int) = none,
+	pub big: u64 = 0,
+	pub low: i64 = 0,
+	pub tiny: i8 = 0,
+	pub real: f64 = 0.0,
+	pub far: f64 = 0.0,
+	pub numbers: []i32,
+	pub own words: []str,
+}
+
+fn show(level: *Level)
+{
+	let out = text.Builder { };
+	json.write(&out, level);
+	io.println(out.text());
+}
+
+fn main() -> int
+{
+	let texts = mem.Arena { };
+	let s = r#"{"$type": "types_json_every_kind_of_field.Level",
+		"name": "on\u00e9", "note": "\ud83d\ude00\n",
+		"enemies": [{"$type": "types_json_every_kind_of_field.Boss", "hp": 7,
+				"lead": {"$type": "types_json_every_kind_of_field.Enemy"},
+				"title": "T"},
+			{"$type": "types_json_every_kind_of_field.Enemy"}],
+		"who": {"$type": "types_json_every_kind_of_field.Boss", "at": {"y": 2}},
+		"kind": "Small", "kinds": ["Big", "Small"],
+		"flags": {"a": 7, "b": -2, "on": true}, "raw": "0a0B0c0d",
+		"maybe": null, "sure": 4, "pair": [4, "q"], "grid": [9],
+		"letter": "\u00e9", "inside": {"hp": 3}, "seen": null, "click": null,
+		"big": 18446744073709551615, "low": -9223372036854775808, "tiny": -128,
+		"real": 1.5e2, "far": "-inf", "numbers": [1, -2], "words": ["a", "bc"],
+		"other": [1, {"a": [2, "]"]}]}"#;
+	let level = json.read<Level>(s, &texts) catch fatal;
+	show(level);
+	let out = text.Builder { };
+	json.write(&out, level);
+	let again = json.read<Level>(out.text(), &texts) catch fatal;
+	let second = text.Builder { };
+	json.write(&second, again);
+	io.println(f"{out.text() == second.text()}");
+	delete(again);
+	delete(level);
+	return 0;
+}

@@ -1,0 +1,4 @@
+exit 0
+5 42
+{"$type": "types_json_in_a_library.Army", "units": [{"$type": "types_json_in_a_library.Tank", "hp": 10, "secret": 5, "kind": "Big", "gun": "short"}, {"$type": "matrix.types_json_in_a_library_lib.Unit", "hp": 10, "secret": 42, "kind": "Small"}], "at": {"x": 7, "y": 1}, "pair": {"$type": "matrix.types_json_in_a_library_lib.Pair<int, str>", "first": 1, "second": "b", "units": [{"$type": "types_json_in_a_library.Tank", "hp": 10, "secret": 42, "kind": "Big", "gun": "long"}]}}
+$type: the text names no type that fits here

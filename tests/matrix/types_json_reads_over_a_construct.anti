@@ -1,0 +1,60 @@
+//! A new object has its defaults and its `construct` before the text sets a
+//! field. The value of an `own` field that the text names is deleted first, as
+//! is the first of a member that stands twice until the read fails.
+
+// [J-5] [J-7] [M-5]
+
+import anti.io;
+import anti.json;
+import anti.mem;
+
+class Enemy
+{
+	pub hp: int = 10,
+
+	fn destruct(self)
+	{
+		io.println(f"- {self.hp}");
+	}
+}
+
+class Boss
+{
+	pub own lead: ?*Enemy = none,
+	pub level: int = 1,
+
+	fn construct(self)
+	{
+		self.lead = alloc Enemy { hp: 50 };
+	}
+}
+
+fn read(what: str, s: str)
+{
+	let texts = mem.Arena { };
+	io.println(what);
+	let boss = json.read<Boss>(s, &texts) catch e {
+		io.println(e.message);
+		return;
+	};
+	if let lead = boss.lead {
+		io.println(f"lead {lead.hp} level {boss.level}");
+	} else {
+		io.println(f"none level {boss.level}");
+	}
+	delete(boss);
+}
+
+fn main() -> int
+{
+	read("another", r#"{"$type": "types_json_reads_over_a_construct.Boss", "lead":
+		{"$type": "types_json_reads_over_a_construct.Enemy", "hp": 7}}"#);
+	read("left out", r#"{"$type": "types_json_reads_over_a_construct.Boss", "level": 3}"#);
+	read("null", r#"{"$type": "types_json_reads_over_a_construct.Boss", "lead": null}"#);
+	read("twice", r#"{"$type": "types_json_reads_over_a_construct.Boss", "lead":
+		{"$type": "types_json_reads_over_a_construct.Enemy", "hp": 1}, "lead":
+		{"$type": "types_json_reads_over_a_construct.Enemy", "hp": 2}}"#);
+	read("broken", r#"{"$type": "types_json_reads_over_a_construct.Boss", "lead":
+		{"$type": "types_json_reads_over_a_construct.Enemy", "hp": 1}, "level": }"#);
+	return 0;
+}

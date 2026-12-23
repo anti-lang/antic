@@ -1,0 +1,53 @@
+exit 0
+this is no JSON
+the text holds a value of another kind
+the object has no `$type`
+the `$type` is no name
+$type: the text names no type that fits here
+more text follows the value
+this is no JSON
+small: the number is out of range
+plain: the number is out of range
+plain: the number is no integer
+small: the number is out of range
+real: the number is out of range
+kind: the text names no value of the enum
+kind: the text holds a value of another kind
+letter: the text holds no single character
+letter: the text holds no single character
+grid: the text holds more elements than the array
+raw: the text holds not the bytes of the union
+raw: the text holds not the bytes of the union
+raw: the text holds not the bytes of the union
+raw: the text holds not the bytes of the union
+shape.$type: the text names no type that fits here
+shape.$type: the text names an abstract class
+shape.$type: the text names no type that fits here
+shape: the object has no `$type`
+shape: the text names it twice
+shapes[2].r: the text holds a value of another kind
+shapes[1]: `null` stands for a pointer that is never `none`
+set: the text names it twice
+map.b: the text holds a value of another kind
+map: the text names it twice
+pairs[1]: the entry of a map is no pair
+pairs[1]: the entry of a map is no pair
+pairs: the text names it twice
+pairs[0]: the entry of a map is no pair
+pairs: the text holds a value of another kind
+need.must: the text lacks it, and it has no default
+words[2]: the text holds a value of another kind
+words: this is no JSON
+words[0]: this is no JSON
+words[0]: this is no JSON
+yes: the text holds a value of another kind
+pair: the text holds another number of parts than the tuple
+pair: the text holds another number of parts than the tuple
+this is no JSON
+this is no JSON
+the text nests too deep
+the text nests too deep
+the text nests too deep
+the text nests too deep
+tree
+the path is short true

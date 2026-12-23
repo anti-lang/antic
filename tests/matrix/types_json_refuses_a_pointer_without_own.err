@@ -1,0 +1,1 @@
+types_json_refuses_a_pointer_without_own.anti:18:34: error: `Unit.game` is a `*Game` without `own`, write `?*Game` or implement `json.Custom`, at `Level.units[].game`

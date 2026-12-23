@@ -1,0 +1,77 @@
+//! The collections, `Atomic` and `Locked` write and read a form of their own. A
+//! map with `str` keys is an object, and any other an array of pairs. A read
+//! puts its elements in place of those of the default.
+
+// [J-3] [J-5] [J-6] [LIB-14]
+// done: LIB-14 json
+
+import anti.collection.{List, Map, Set};
+import anti.io;
+import anti.json;
+import anti.mem;
+import anti.text;
+import anti.thread.{Atomic, Locked};
+
+class Enemy
+{
+	pub hp: int = 10,
+
+	fn destruct(self)
+	{
+		io.println(f"- {self.hp}");
+	}
+}
+
+class Level
+{
+	pub own enemies: List<*Enemy> = List<*Enemy> { },
+	pub own rows: List<*List<int>> = List<*List<int>> { },
+	pub words: List<str> = List<str> { },
+	pub own kept: Set<str> = Set<str> { },
+	pub ages: Map<str, int> = Map<str, int> { },
+	pub own named: Map<str, *Enemy> = Map<str, *Enemy> { },
+	pub places: Map<int, (int, f64)> = Map<int, (int, f64)> { },
+	pub hits: Atomic<int> = Atomic<int> { },
+	pub seen: Locked<List<int>> = Locked<List<int>> { },
+
+	fn construct(self)
+	{
+		self.enemies.push(alloc Enemy { hp: 1 });
+		self.ages.set("old", 1);
+		self.words.push("old");
+	}
+}
+
+fn show(level: *Level)
+{
+	let out = text.Builder { };
+	json.write(&out, level);
+	io.println(out.text());
+}
+
+fn main() -> int
+{
+	let texts = mem.Arena { };
+	let first = alloc Level { };
+	show(first);
+	delete(first);
+	let s = r#"{"$type": "types_json_collections.Level",
+		"enemies": [{"$type": "types_json_collections.Enemy", "hp": 2},
+			{"$type": "types_json_collections.Enemy"}],
+		"rows": [[1, 2], [], [3]], "words": ["a", "b"], "kept": ["k", "l"],
+		"ages": {"Ann": 41, "Bob": 30},
+		"named": {"x": {"$type": "types_json_collections.Enemy", "hp": 5}},
+		"places": [[7, [1, 0.5]], [8, [2, 1.5]]],
+		"hits": 12, "seen": [9, 8]}"#;
+	let back = json.read<Level>(s, &texts) catch fatal;
+	show(back);
+	let kept = back.kept.has("l");
+	let bob = back.ages.get("Bob") ?? 0;
+	io.println(f"{kept} {bob}");
+	back.hits.add(1);
+	back.enemies.push(alloc Enemy { hp: 3 });
+	back.ages.set("Cy", 7);
+	show(back);
+	delete(back);
+	return 0;
+}
