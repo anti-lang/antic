@@ -409,8 +409,21 @@ static void set_addr(struct ir_const *c, uint32_t global)
     c->global = global;
 }
 
+/* The global of the runtime named name at *at, which it adds the first time,
+   with the value c. */
+static uint32_t place_value(struct ir_module *m, uint32_t *at,
+                            const char *name, struct ir_const *c)
+{
+    if (*at == IR_NO_INDEX) {
+        *at = ir_global_add_value(m, RUNTIME_MODULE, name, c)->index;
+    } else {
+        m->globals[*at]->value = c;
+    }
+    return *at;
+}
+
 /* The shapes of the types, in one array. */
-static uint32_t write_types(const struct shapes *s)
+static uint32_t write_types(const struct shapes *s, uint32_t *at)
 {
     size_t n = s->found_count;
     uint32_t array = ir_array_of(s->m, "ptr", ir_scalar(IR_PTR), n);
@@ -420,7 +433,7 @@ static uint32_t write_types(const struct shapes *s)
     for (i = 0; i < n; i++) {
         set_addr(&all->items[i], s->found[i].shape);
     }
-    return ir_global_add_value(s->m, RUNTIME_MODULE, "shapes.types", all)->index;
+    return place_value(s->m, at, "shapes.types", all);
 }
 
 /* Whether the walk found the interface that the global names. */
@@ -438,7 +451,8 @@ static bool reads_interface(const struct shapes *s, uint32_t mark)
 
 /* The tables for the interfaces that the walk found, in one array, and their
    count. */
-static uint32_t write_tables(const struct shapes *s, size_t *count)
+static uint32_t write_tables(const struct shapes *s, uint32_t *at,
+                             size_t *count)
 {
     uint32_t agg = rt_record_agg(s->m, RT_RECORD_SHAPE_TABLE);
     struct ir_const *all;
@@ -468,8 +482,83 @@ static uint32_t write_tables(const struct shapes *s, size_t *count)
         set_addr(&item->items[RT_SHAPE_TABLE_TABLE], t->table);
         all->items[n++] = *item;
     }
-    return ir_global_add_value(s->m, RUNTIME_MODULE, "shapes.tables",
-                               all)->index;
+    return place_value(s->m, at, "shapes.tables", all);
+}
+
+/* Walk the types that r reaches, or all for NULL. */
+static void walk(struct shapes *s, struct ir_module *m,
+                 const struct ir_reach *r)
+{
+    size_t globals = m->global_count;
+    size_t i;
+
+    memset(s, 0, sizeof *s);
+    s->m = m;
+    s->form.type = IR_NO_INDEX;
+    s->defined = ir_definitions(m);
+    s->types = alloc_zeroed(globals, sizeof *s->types);
+    s->found = alloc_zeroed(globals, sizeof *s->found);
+    s->listed = alloc_zeroed(globals, sizeof *s->listed);
+    s->interfaces = alloc_zeroed(globals, sizeof *s->interfaces);
+    for (i = 0; i < OWN_COUNT; i++) {
+        s->walked[i] = alloc_zeroed(globals, sizeof *s->walked[i]);
+    }
+    find_types(s);
+    find_roots(s, r);
+    for (i = 0; i < s->found_count; i++) {
+        walk_fields(s, s->found[i]);
+    }
+}
+
+static void release(struct shapes *s)
+{
+    size_t i;
+
+    free(s->defined);
+    free(s->types);
+    free(s->found);
+    free(s->listed);
+    free(s->interfaces);
+    for (i = 0; i < OWN_COUNT; i++) {
+        free(s->walked[i]);
+    }
+}
+
+/* The globals that hold the shapes, or IR_NO_INDEX for one not written. */
+struct written {
+    uint32_t shapes;
+    uint32_t types;
+    uint32_t tables;
+};
+
+/* Write what the walk s found into w, over what stands there. */
+static void write_found(const struct shapes *s, struct written *w)
+{
+    uint32_t agg = rt_record_agg(s->m, RT_RECORD_SHAPES);
+    struct ir_const *value =
+        ir_const_agg(s->m, ir_aggregate(agg), RT_SHAPES_ITEM_COUNT);
+    size_t tables = 0;
+    uint32_t list_of;
+
+    set_int(&value->items[RT_SHAPES_COUNT], IR_I64, s->found_count);
+    set_int(&value->items[RT_SHAPES_SHAPES], IR_PTR, 0);
+    if (s->found_count > 0) {
+        set_addr(&value->items[RT_SHAPES_SHAPES], write_types(s, &w->types));
+    }
+    set_int(&value->items[RT_SHAPES_TABLES], IR_PTR, 0);
+    list_of = write_tables(s, &w->tables, &tables);
+    if (list_of != IR_NO_INDEX) {
+        set_addr(&value->items[RT_SHAPES_TABLES], list_of);
+    }
+    set_int(&value->items[RT_SHAPES_TABLE_COUNT], IR_I64, tables);
+    if (w->shapes == IR_NO_INDEX) {
+        struct ir_global *g =
+            ir_global_add_value(s->m, NULL, "anti_rt_shapes", value);
+        g->exported = true;
+        w->shapes = g->index;
+    } else {
+        s->m->globals[w->shapes]->value = value;
+    }
 }
 
 /* DESIGN: the shapes that a text may name come from the copies of `Place` that
@@ -477,56 +566,35 @@ static uint32_t write_tables(const struct shapes *s, size_t *count)
    `json.read` made. A class below the type of an `own` field and a type behind
    its interface join them, and no other. So a text names no class that no call
    of the program is about, and the classes that no call reaches stay out of the
-   link. A dev build sees no reach of the other objects and takes every copy. */
-void whole_write_shapes(struct ir_module *m, const struct ir_reach *r,
-                        struct text *refusal)
-{
-    uint32_t agg = rt_record_agg(m, RT_RECORD_SHAPES);
-    struct ir_const *value =
-        ir_const_agg(m, ir_aggregate(agg), RT_SHAPES_ITEM_COUNT);
-    size_t globals = m->global_count;
-    struct shapes s;
-    struct ir_global *g;
-    size_t tables = 0;
-    uint32_t list_of;
-    size_t i;
+   link. A dev build sees no reach of the other objects and takes every copy.
 
-    memset(&s, 0, sizeof s);
-    s.m = m;
-    s.form.type = IR_NO_INDEX;
-    s.defined = ir_definitions(m);
-    s.types = alloc_zeroed(globals, sizeof *s.types);
-    s.found = alloc_zeroed(globals, sizeof *s.found);
-    s.listed = alloc_zeroed(globals, sizeof *s.listed);
-    s.interfaces = alloc_zeroed(globals, sizeof *s.interfaces);
-    for (i = 0; i < OWN_COUNT; i++) {
-        s.walked[i] = alloc_zeroed(globals, sizeof *s.walked[i]);
-    }
-    find_types(&s);
-    find_roots(&s, r);
-    for (i = 0; i < s.found_count; i++) {
-        walk_fields(&s, s.found[i]);
+   DESIGN: the shapes name the `construct` of each class and the functions of
+   its form, which may read or write a type that nothing else of the program
+   does. The walk is therefore repeated over the reach with the shapes written
+   until it finds no more. What it finds only grows, so it ends. T1069 of
+   docs/audit/tests-findings.md. */
+void whole_write_shapes(struct ir_module *m, const char *entry,
+                        struct ir_reach *r, struct text *refusal)
+{
+    struct written w = {IR_NO_INDEX, IR_NO_INDEX, IR_NO_INDEX};
+    struct shapes s;
+    size_t found = 0;
+    size_t interfaces = 0;
+
+    walk(&s, m, r);
+    while (w.shapes == IR_NO_INDEX || s.found_count > found ||
+           s.interface_count > interfaces) {
+        found = s.found_count;
+        interfaces = s.interface_count;
+        write_found(&s, &w);
+        if (r == NULL) {
+            break;
+        }
+        release(&s);
+        ir_reach_free(r);
+        ir_reach(m, entry, false, r);
+        walk(&s, m, r);
     }
     refuse(&s, refusal);
-    set_int(&value->items[RT_SHAPES_COUNT], IR_I64, s.found_count);
-    set_int(&value->items[RT_SHAPES_SHAPES], IR_PTR, 0);
-    if (s.found_count > 0) {
-        set_addr(&value->items[RT_SHAPES_SHAPES], write_types(&s));
-    }
-    set_int(&value->items[RT_SHAPES_TABLES], IR_PTR, 0);
-    list_of = write_tables(&s, &tables);
-    if (list_of != IR_NO_INDEX) {
-        set_addr(&value->items[RT_SHAPES_TABLES], list_of);
-    }
-    set_int(&value->items[RT_SHAPES_TABLE_COUNT], IR_I64, tables);
-    g = ir_global_add_value(m, NULL, "anti_rt_shapes", value);
-    g->exported = true;
-    free(s.defined);
-    free(s.types);
-    free(s.found);
-    free(s.listed);
-    free(s.interfaces);
-    for (i = 0; i < OWN_COUNT; i++) {
-        free(s.walked[i]);
-    }
+    release(&s);
 }

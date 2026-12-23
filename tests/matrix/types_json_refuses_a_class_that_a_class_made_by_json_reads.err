@@ -1,0 +1,1 @@
+antic: `json` cannot hold `types_json_refuses_a_class_that_a_class_made_by_json_reads.Cat`, which may stand where a field holds `types_json_refuses_a_class_that_a_class_made_by_json_reads.Animal`: `Cat.friend` is a `*Animal` without `own`, write `?*Animal` or implement `json.Custom`

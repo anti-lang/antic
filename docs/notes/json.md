@@ -9,7 +9,9 @@ Choices made inside `anti.json`, by the rules `J-1` to `J-7` of
   `struct anti_shape` in `src/rt/shape.h` for each kind of value it is built of.
 - `src/antic/sema_json.c` refuses a type that `J-4` names, with the way to the field.
 - `src/antic/whole_shapes.c` finds the types that the program reaches and writes
-  `anti_rt_shapes`. It holds `J-4` for the classes below the type of a field.
+  `anti_rt_shapes`. It walks again with the shapes written, since a `construct` they
+  name may read a further type, T1069 of `docs/audit/tests-findings.md`. It holds
+  `J-4` for the classes below the type of a field.
 - `src/rt/json_write.c` is the writer and `src/rt/json_read.c` the reader. Both work
   on `src/rt/json.c`, the scanner.
 - `src/std/anti/json.anti` holds `write` and `read`, `Custom`, `Writer` and `Reader`.

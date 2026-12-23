@@ -1,0 +1,53 @@
+//! A class that no JSON holds, below the type of a field that only a class made
+//! by JSON reads. The link refuses it as for a call of the program. [J-4]
+
+import anti.json;
+import anti.mem;
+
+class Animal
+{
+	pub legs: int = 4,
+}
+
+class Cat inherits Animal
+{
+	pub friend: *Animal,
+}
+
+class House
+{
+	pub own pet: ?*Animal = none,
+}
+
+class Shape
+{
+	pub sides: int = 0,
+}
+
+class Low inherits Shape
+{
+	pub fn construct(self)
+	{
+		let texts = mem.Arena { };
+		let h = json.read<House>("{}", &texts) catch fatal;
+		delete(h);
+	}
+}
+
+class Own
+{
+	pub own d: ?*Shape = none,
+}
+
+fn cat(of: *Animal) -> *Cat
+{
+	return alloc Cat { friend: of };
+}
+
+fn main() -> int
+{
+	let texts = mem.Arena { };
+	let o = json.read<Own>("{}", &texts) catch fatal;
+	delete(o);
+	return 0;
+}

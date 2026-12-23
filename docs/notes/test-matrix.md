@@ -1155,6 +1155,8 @@ The constructs of the area that have no row of their own:
   `matrix/types_json_form_of_an_abstract_base` a form that a class inherits.
 - `matrix/types_json_place_is_private` refuses the class behind the two functions.
 - `matrix/types_json_handle` holds a handle, which is `null` in a text.
+- `matrix/types_json_read_by_a_class_that_json_makes` holds two `json.read`, one
+  in the `construct` of the class that the other makes, which only a text names.
 - The refusals `matrix/types_json_refuses_*` hold `J-4`, one type each.
 - `matrix/types_collections_alone` uses the collections without JSON. The tests
   `json_unused_*` hold that its program carries no reader, writer or shape.

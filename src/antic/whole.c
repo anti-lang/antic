@@ -558,7 +558,6 @@ void whole_program(struct ir_module *program,
 {
     struct whole *w = whole_build(program);
     struct ir_reach reach;
-    bool backtrace;
     bool partial;
 
     /* DESIGN: a dev build links one object per module. An object
@@ -581,26 +580,17 @@ void whole_program(struct ir_module *program,
        it. */
     ir_reach(program, options->entry, false, &reach);
     if (whole_reads_shapes(program, &reach) || partial) {
-        whole_write_shapes(program, partial ? NULL : &reach,
+        whole_write_shapes(program, options->entry, partial ? NULL : &reach,
                            options->refusal);
     }
-    backtrace = whole_asks_backtrace(program, &reach) || partial;
-    if (backtrace) {
+    /* DESIGN: the shapes name the functions that make a class, and one of
+       them may fail where nothing else does. whole_write_shapes leaves the
+       reach with the shapes written, so a program that reaches the reader of
+       the default through the shapes alone gets the default as well. */
+    if (partial || whole_asks_backtrace(program, &reach)) {
         whole_write_backtrace_default(program, options->release);
     }
     ir_reach_free(&reach);
-    /* DESIGN: the shapes name the functions that make a class, and one of
-       them may fail where nothing the reach above saw does. The reach is
-       taken again with the shapes written, and a program that reaches
-       the reader of the default through the shapes alone gets the
-       default as well. */
-    if (!backtrace) {
-        ir_reach(program, options->entry, false, &reach);
-        if (whole_asks_backtrace(program, &reach)) {
-            whole_write_backtrace_default(program, options->release);
-        }
-        ir_reach_free(&reach);
-    }
     if (options->release) {
         /* DESIGN: the table facts of "Tables and dispatch" in
            docs/work-order-llvm-optimization.md say that every load and store

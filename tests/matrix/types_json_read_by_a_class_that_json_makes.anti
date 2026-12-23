@@ -1,0 +1,77 @@
+//! A `json.read` in the `construct` of a class that no code makes and that the
+//! text of another read names. The class it makes reads a third type in its own
+//! `construct`, and no other place of the program names these types. [J-1]
+//! [J-4]
+
+import anti.io;
+import anti.json;
+import anti.mem;
+
+class Coat
+{
+	pub hairs: int = 1,
+}
+
+class Fur inherits Coat
+{
+	pub length: int = 0,
+
+	pub fn construct(self)
+	{
+		self.hairs = 70;
+	}
+}
+
+class Animal
+{
+	pub legs: int = 4,
+	pub hairs: int = 0,
+}
+
+class Cat inherits Animal
+{
+	pub fn construct(self)
+	{
+		let texts = mem.Arena { };
+		let c = json.read<Coat>(r#"{"$type": "types_json_read_by_a_class_that_json_makes.Fur"}"#,
+			&texts) catch fatal;
+		self.hairs = c.hairs;
+		delete(c);
+	}
+}
+
+class Shape
+{
+	pub sides: int = 0,
+	pub legs: int = 0,
+	pub hairs: int = 0,
+}
+
+class Low inherits Shape
+{
+	pub fn construct(self)
+	{
+		let texts = mem.Arena { };
+		let a = json.read<Animal>(r#"{"$type": "types_json_read_by_a_class_that_json_makes.Cat", "legs": 3}"#,
+			&texts) catch fatal;
+		self.legs = a.legs;
+		self.hairs = a.hairs;
+		delete(a);
+	}
+}
+
+class Own
+{
+	pub own d: ?*Shape = none,
+}
+
+fn main() -> int
+{
+	let texts = mem.Arena { };
+	let o = json.read<Own>(r#"{"$type": "types_json_read_by_a_class_that_json_makes.Own", "d":
+		{"$type": "types_json_read_by_a_class_that_json_makes.Low", "sides": 5}}"#,
+		&texts) catch fatal;
+	defer delete(o);
+	if let d = o.d { io.println(f"{d.sides} {d.legs} {d.hairs}"); }
+	return 0;
+}

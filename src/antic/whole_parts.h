@@ -21,10 +21,11 @@
 /* Whether the reach r of m holds a runtime function that reads the shapes. */
 bool whole_reads_shapes(const struct ir_module *m, const struct ir_reach *r);
 /* Write `anti_rt_shapes`: the types that the copies of `Place` in r reach, or
-   that every copy reaches for r NULL. A type that `J-4` refuses gives its
-   message into refusal, which may be NULL. */
-void whole_write_shapes(struct ir_module *m, const struct ir_reach *r,
-                        struct text *refusal);
+   that every copy reaches for r NULL. r is the reach of entry, and becomes
+   the reach of the program with the shapes. A type that `J-4` refuses gives
+   its message into refusal, which may be NULL. */
+void whole_write_shapes(struct ir_module *m, const char *entry,
+                        struct ir_reach *r, struct text *refusal);
 
 /* whole_tables.c */
 
