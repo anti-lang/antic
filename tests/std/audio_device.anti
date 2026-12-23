@@ -13,8 +13,12 @@ import anti.raylib as rl;
 import anti.text;
 import anti.time;
 
+// The libraries of the system that miniaudio asked for and did not get.
+let count_refused: int = 0;
+
 export fn dlopen(path: ?*byte, mode: c.int) -> ?*byte
 {
+	count_refused += 1;
 	return none;
 }
 
@@ -24,6 +28,9 @@ let count_waves: int = 0;
 let left_before: f32 = 0.0;
 let left_peak: f32 = 0.0;
 let right_peak: f32 = 0.0;
+// The frames since the start that no speaker could play: no number, or far past
+// the highest volume.
+let count_broken: int = 0;
 
 fn mixed(frames: ?*byte, count: c.uint)
 {
@@ -33,6 +40,9 @@ fn mixed(frames: ?*byte, count: c.uint)
 	for i in 0..count as int {
 		let left = at[2 * i];
 		let right = at[2 * i + 1];
+		if !(left > -200.0 && left < 200.0 && right > -200.0 && right < 200.0) {
+			count_broken += 1;
+		}
 		if left != 0.0 || right != 0.0 {
 			count_heard += 1;
 		}
@@ -82,7 +92,7 @@ fn main(args: []str) -> int
 	line(f"open before the first sound: {rl.IsAudioDeviceReady()}");
 	let ping = audio.tone(1000.0, 0.1);
 	rl.SetMasterVolume(0.0);
-	line(f"open after it: {rl.IsAudioDeviceReady()}, playing {ping.playing()}");
+	line(f"open after it: {rl.IsAudioDeviceReady()}, refused {count_refused > 0}, playing {ping.playing()}");
 	rl.AttachAudioMixedProcessor(mixed);
 
 	let whole = listen(ping);
@@ -98,6 +108,28 @@ fn main(args: []str) -> int
 	line(f"right: {near(left_peak, 0.0)} {near(right_peak, 0.5)}");
 	line(f"twice the pitch takes half the time: {half > whole * 2 / 5 && half < whole * 3 / 5}");
 
+	// A value that is no finite number changes nothing.
+	let zero: f32 = 0.0;
+	let one: f32 = 1.0;
+	let strange: [3]f32 = [zero / zero, one / zero, -one / zero];
+	let steady = audio.tone(1000.0, 0.1);
+	steady.set_volume(0.5);
+	steady.set_pan(1.0);
+	for value in strange {
+		steady.set_volume(value);
+		steady.set_pan(value);
+		steady.set_pitch(value);
+		listen(steady);
+		line(f"after a strange value: {near(left_peak, 0.0)} {near(right_peak, 0.5)}");
+		let silent = audio.tone(value, 0.1);
+		silent.play();
+		line(f"a tone of a strange pitch, playing {silent.playing()}");
+	}
+	steady.set_volume(1.0e30);
+	listen(steady);
+	line(f"the highest volume: {right_peak > 90.0 && right_peak < 110.0}");
+	line(f"broken frames: {count_broken}");
+
 	let long = audio.tone(100.0, 60.0);
 	long.play();
 	line(f"long, playing {long.playing()}");
@@ -105,7 +137,6 @@ fn main(args: []str) -> int
 	line(f"stopped, playing {long.playing()}");
 	long.unload();
 
-	let zero: f32 = 0.0;
 	let lengths: [3]f32 = [zero, -1.0, zero / zero];
 	for seconds in lengths {
 		let empty = audio.tone(440.0, seconds);

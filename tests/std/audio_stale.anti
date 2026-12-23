@@ -9,6 +9,13 @@ import anti.raylib as rl;
 
 extern fn anti_rt_test_running(name: ?*byte, length: int);
 
+// A second guard beside the record: if a device opened all the same, miniaudio
+// would find no library of the system and take its null device.
+export fn dlopen(path: ?*byte, mode: c.int) -> ?*byte
+{
+	return none;
+}
+
 fn main(args: []str) -> int
 {
 	rl.SetTraceLogLevel(rl.TraceLogLevel.LOG_NONE as c.int);

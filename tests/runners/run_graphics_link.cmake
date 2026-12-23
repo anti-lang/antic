@@ -4,6 +4,8 @@
 # The import of anti.raylib in the two modules takes libraylib, libminiaudio
 # and the system libraries of raylib into the link. The programs call every
 # public function of the two modules, so each of them links for the target.
+# A program that draws and plays nothing holds no code of raylib's streams,
+# although the loop of frames() keeps music filled.
 # No program runs, since one opens a window. Run with cmake -P and these
 # values:
 #   ANTIC     the antic executable
@@ -35,6 +37,28 @@ foreach(source IN LISTS sources)
         message(FATAL_ERROR "antic wrote no executable of ${name} for ${TARGET}")
     endif()
 endforeach()
+
+# The symbols of a program name what the link kept. A PE executable carries
+# none. audio_recorder plays music, so its count shows that the name is right.
+if(NOT "${TARGET}" MATCHES "^windows-")
+    foreach(name graphics_hello audio_recorder)
+        execute_process(COMMAND "${RUNTIME}/bin/llvm-objdump" --syms
+                                "${WORK}/${name}-${TARGET}"
+            RESULT_VARIABLE status OUTPUT_VARIABLE symbols
+            ERROR_VARIABLE error)
+        if(NOT status EQUAL 0)
+            message(FATAL_ERROR "llvm-objdump failed on ${name}: ${error}")
+        endif()
+        string(REGEX MATCH "[ _]UpdateMusicStream" found_${name} "${symbols}")
+    endforeach()
+    if(found_audio_recorder STREQUAL "")
+        message(FATAL_ERROR "audio_recorder holds no UpdateMusicStream")
+    endif()
+    if(NOT found_graphics_hello STREQUAL "")
+        message(FATAL_ERROR "graphics_hello plays nothing and holds "
+                            "UpdateMusicStream")
+    endif()
+endif()
 
 string(REPLACE "," ";" modules "${MODULES}")
 set(uncalled "")

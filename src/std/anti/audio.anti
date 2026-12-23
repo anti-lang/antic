@@ -269,6 +269,23 @@ fn sound_of(wave: rl.Wave) -> ?rl.Sound
 	return none;
 }
 
+/// Whether a program may set `v`. raylib mixes what it is given, so one volume
+/// that is no finite number would take every other sound with it.
+fn is_finite(v: f32) -> bool
+{
+	return !math.is_nan(v) && !math.is_inf(v);
+}
+
+/// The highest volume, a hundred times the sound as it is. One far above it
+/// would leave the range of the mix.
+const VOLUME_LIMIT: f32 = 100.0;
+
+/// `v` within the volumes that the mix can hold.
+fn limited(v: f32) -> f32
+{
+	return math.clamp(v, -VOLUME_LIMIT, VOLUME_LIMIT);
+}
+
 /// The samples per second of a tone, which raylib converts to those of the
 /// device.
 const TONE_RATE: int = 44100;
@@ -277,11 +294,11 @@ const TONE_RATE: int = 44100;
 const TONE_SECONDS: f32 = 600.0;
 
 /// A sound that is a sine wave of `hz` waves a second and lasts `seconds`, made
-/// in memory. A tone longer than ten minutes lasts ten, and one of no length is
-/// silent.
+/// in memory. A tone longer than ten minutes lasts ten. One of no length is
+/// silent, and so is one whose `hz` is no finite number.
 pub fn tone(hz: f32, seconds: f32) -> Sound
 {
-	if !device_plays() || !(seconds > 0.0) {
+	if !device_plays() || !(seconds > 0.0) || !is_finite(hz) {
 		return made(none);
 	}
 	let count = (math.min(seconds, TONE_SECONDS) as f64 * TONE_RATE as f64) as int;
@@ -440,23 +457,27 @@ pub struct Sound
 		}
 	}
 
-	/// Set the volume, 1.0 for the sound as it is, as `SetSoundVolume`.
+	/// Set the volume, 1.0 for the sound as it is, as `SetSoundVolume`. The
+	/// highest one is 100.0. A volume that is no finite number changes nothing.
 	pub fn set_volume(self, v: f32)
 	{
 		let state = self.state("Sound.set_volume");
-		state.volume = v;
+		if !is_finite(v) {
+			return;
+		}
+		state.volume = limited(v);
 		if let sound = heard(state) {
-			rl.SetSoundVolume(sound, v);
+			rl.SetSoundVolume(sound, state.volume);
 		}
 	}
 
 	/// Set the pitch, 1.0 for the sound as it is and 2.0 for an octave above it
 	/// in half the time, as `SetSoundPitch`. A pitch of 0.0 or less changes
-	/// nothing.
+	/// nothing, and neither does one that is no finite number.
 	pub fn set_pitch(self, p: f32)
 	{
 		let state = self.state("Sound.set_pitch");
-		if !(p > 0.0) {
+		if !(p > 0.0) || !is_finite(p) {
 			return;
 		}
 		state.pitch = p;
@@ -466,10 +487,13 @@ pub struct Sound
 	}
 
 	/// Set the pan, from -1.0 at the left to 1.0 at the right, as
-	/// `SetSoundPan`.
+	/// `SetSoundPan`. A pan that is no finite number changes nothing.
 	pub fn set_pan(self, p: f32)
 	{
 		let state = self.state("Sound.set_pan");
+		if !is_finite(p) {
+			return;
+		}
 		state.pan = math.clamp(p, -1.0, 1.0);
 		if let sound = heard(state) {
 			rl.SetSoundPan(sound, state.pan);
@@ -552,11 +576,16 @@ pub struct Music
 		}
 	}
 
-	/// Set the volume, 1.0 for the music as it is, as `SetMusicVolume`.
+	/// Set the volume, 1.0 for the music as it is, as `SetMusicVolume`. The
+	/// highest one is 100.0. A volume that is no finite number changes nothing.
 	pub fn set_volume(self, v: f32)
 	{
-		if let stream = streamed(self.state("Music.set_volume")) {
-			rl.SetMusicVolume(stream, v);
+		let state = self.state("Music.set_volume");
+		if !is_finite(v) {
+			return;
+		}
+		if let stream = streamed(state) {
+			rl.SetMusicVolume(stream, limited(v));
 		}
 	}
 

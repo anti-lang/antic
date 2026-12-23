@@ -1,5 +1,6 @@
 exit 0
 hooks installed: true
+refused true
 allocated by play and update: 0
 spring.wav: blocks left 0
 target.ogg: blocks left 0

@@ -16,8 +16,12 @@ import anti.thread;
 extern fn __sanitizer_install_malloc_and_free_hooks(on_alloc: ?fn(?*byte, c.size_t),
 	on_free: ?fn(?*byte)) -> c.int;
 
+// The libraries of the system that miniaudio asked for and did not get.
+let count_refused: int = 0;
+
 export fn dlopen(path: ?*byte, mode: c.int) -> ?*byte
 {
+	count_refused += 1;
 	return none;
 }
 
@@ -63,6 +67,7 @@ fn main(args: []str) -> int
 	kind.open(&value as *byte, print_count);
 	let ping = audio.tone(880.0, 0.08);
 	rl.SetMasterVolume(0.0);
+	io.println(f"refused {count_refused > 0}");
 	let path = text.format(f"{args[1]}/spring.wav");
 	let song = audio.music(path) catch fatal;
 	free(path.ptr);

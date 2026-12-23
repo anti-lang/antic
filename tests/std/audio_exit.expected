@@ -1,3 +1,4 @@
 exit 0
+refused true
 at its start: device open true
 at the end of the exit: device open false

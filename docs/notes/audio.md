@@ -58,19 +58,40 @@ It has room for 65536 plays, and one past it is not kept. Music leaves no record
 
 No test of the suite makes a sound:
 
-- `std_audio_recorder`, `std_audio_stale` and the tests of `sound.anti` run as under
-  `anti test`.
+- `std_audio_recorder`, `std_audio_stale`, the tests of `sound.anti` and the matrix
+  program of a library file run as under `anti test`. They refuse `dlopen` as well, so a
+  mistake in that path would reach the null device and no speaker.
+- `audio_bounce.anti` is the program of the specification and holds the first guard
+  alone. It never plays in its test, since the ball is far from the edge.
 - The others run on the null device of miniaudio, which plays nothing. The program
   holds the `dlopen` that miniaudio calls and gives it no library. miniaudio
   then finds no `CoreAudio` and falls back to the null device. The programs that play
   set the master volume to 0 as well, before the first play. raylib hands them the mix of
-  every sound, which they measure.
+  every sound, which they measure. Each prints that its `dlopen` was called.
 - `std_audio_no_device` refuses the thread of the null device too, so no device
   opens at all.
 
 A test that opens the device of the system is wrong.
 
+`graphics_link_<target>` holds that a program calls every public function of both
+modules. It compares names alone, so `play(` of `Sound` covers that of `Music`. Read by
+hand, `audio_recorder.anti` calls each function of both types.
+
+## Values
+
+raylib mixes the volume it is given, so a volume that is no finite number would silence
+every other sound. `set_volume`, `set_pitch` and `set_pan` leave the sound as it was for
+one. The highest volume is 100.0. A tone whose `hz` is no finite number is silent.
+
+raylib ignores a pitch that takes the sound past the highest rate of the device. The
+record of `anti test` keeps such a pitch as the program set it.
+
+`playing()` reads what raylib last mixed. Where the device goes away while a sound plays,
+it may stay true for good. A loop that waits for the end of a sound needs a limit of its
+own then.
+
 ## Cost
 
-`Frames.next` of `anti.graphics` calls `update`. A program that draws and plays no
-sound therefore links the stream part of raylib, about 100 KB of a release build.
+`Frames.next` of `anti.graphics` calls `update`. A release build of a
+program that draws and plays nothing holds no stream code of raylib all the same, which
+`graphics_link_<target>` checks.

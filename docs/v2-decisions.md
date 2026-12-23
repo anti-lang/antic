@@ -657,3 +657,12 @@ each, until Eddie reviews them.
 - `[provisional]` `LIB-30`: the end of the program closes the device after the last
   sound, unless the program opened it through `anti.raylib`. Reason: `LIB-3` closes
   what the library opened.
+- `[provisional]` `LIB-28`, `LIB-29`: a volume, a pitch or a pan that is no finite
+  number changes nothing, and a tone whose `hz` is none is silent. A volume is 100.0 at
+  most, in both directions. Reason: raylib mixes what it is given, and one such
+  value silences every other sound.
+- `[provisional]` The identifier of raylib in a notice is `Zlib AND MIT`, and its text
+  names the libraries inside raylib whose notice travels with a binary. This replaces
+  the `Zlib` of the entry on `notice_component_license` in `docs/decisions.md`. Reason:
+  a program that links raylib links their code, and the MIT licence asks for the notice
+  in every copy.

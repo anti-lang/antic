@@ -1,10 +1,13 @@
 exit 0
+refused true
 loaded: playing false, silent true
 resume before play: playing false
 play: playing true, heard true
 pause: playing false, silent true
 resume: playing true, heard true
 volume 0: playing true, silent true
+a strange volume changes nothing: heard true
+the highest volume: heard true, broken frames 0
 stop: playing false, silent true
 resume after pause and stop: playing false
 play again: heard true

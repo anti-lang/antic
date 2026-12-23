@@ -12,6 +12,16 @@ import anti.text;
 
 extern fn anti_rt_test_running(name: ?*byte, length: int);
 
+// A second guard beside the record: if a device opened all the same, miniaudio
+// would find no library of the system and take its null device.
+let count_refused: int = 0;
+
+export fn dlopen(path: ?*byte, mode: c.int) -> ?*byte
+{
+	count_refused += 1;
+	return none;
+}
+
 // `anti test` names a test to the runtime this way.
 fn under_test(name: str)
 {
@@ -84,6 +94,10 @@ fn main(args: []str) -> int
 	ping.set_pitch(0.0);
 	ping.set_pan(3.0);
 	ping.set_volume(0.0);
+	let zero: f32 = 0.0;
+	ping.set_volume(zero / zero);
+	ping.set_pitch(1.0 / zero);
+	ping.set_pan(zero / zero);
 	ping.play();
 	ping.set_pan(-3.0);
 	ping.play();
@@ -110,6 +124,6 @@ fn main(args: []str) -> int
 		stream(text.format(f"{args[1]}/{name}"));
 	}
 	stream("");
-	line(f"device open: {rl.IsAudioDeviceReady()}");
+	line(f"device open: {rl.IsAudioDeviceReady()}, libraries asked for: {count_refused}");
 	return 0;
 }

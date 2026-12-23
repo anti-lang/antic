@@ -3,11 +3,19 @@
 //! test`, so it opens no window and nothing is heard.
 // done: LIB-16 libfile dev_release
 import anti.audio;
+import anti.c;
 import anti.graphics;
 import anti.io;
 import matrix.modules_audio_and_graphics_across_a_library_file_lib;
 
 extern fn anti_rt_test_running(name: ?*byte, length: int);
+
+// A second guard beside the record: if a device opened all the same, miniaudio
+// would find no library of the system and take its null device.
+export fn dlopen(path: ?*byte, mode: c.int) -> ?*byte
+{
+	return none;
+}
 
 fn main() -> int
 {

@@ -27,4 +27,4 @@ streams
   no music: the music does not load
   no music: the music does not load
   no music: the music does not load
-device open: false
+device open: false, libraries asked for: 0

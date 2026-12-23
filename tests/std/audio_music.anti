@@ -14,13 +14,19 @@ import anti.time;
 
 extern fn anti_rt_test_running(name: ?*byte, length: int);
 
+// The libraries of the system that miniaudio asked for and did not get.
+let count_refused: int = 0;
+
 export fn dlopen(path: ?*byte, mode: c.int) -> ?*byte
 {
+	count_refused += 1;
 	return none;
 }
 
 // The frames of sound that the device got, counted on its thread.
 let count_heard: int = 0;
+// Those that no speaker could play: no number, or far past the highest volume.
+let count_broken: int = 0;
 
 fn mixed(frames: ?*byte, count: c.uint)
 {
@@ -28,6 +34,9 @@ fn mixed(frames: ?*byte, count: c.uint)
 		return;
 	};
 	for i in 0..count as int {
+		if !(at[2 * i] > -200.0 && at[2 * i] < 200.0) {
+			count_broken += 1;
+		}
 		if at[2 * i] != 0.0 || at[2 * i + 1] != 0.0 {
 			count_heard += 1;
 		}
@@ -80,6 +89,7 @@ fn main(args: []str) -> int
 	let song = open(args[1], "country.mp3");
 	rl.SetMasterVolume(0.0);
 	rl.AttachAudioMixedProcessor(mixed);
+	line(f"refused {count_refused > 0}");
 	line(f"loaded: playing {song.playing()}, silent {silent()}");
 	song.resume();
 	line(f"resume before play: playing {song.playing()}");
@@ -91,6 +101,14 @@ fn main(args: []str) -> int
 	line(f"resume: playing {song.playing()}, heard {hears(5000, true)}");
 	song.set_volume(0.0);
 	line(f"volume 0: playing {song.playing()}, silent {silent()}");
+	song.set_volume(1.0);
+	let zero: f32 = 0.0;
+	let one: f32 = 1.0;
+	song.set_volume(zero / zero);
+	song.set_volume(one / zero);
+	line(f"a strange volume changes nothing: heard {hears(5000, true)}");
+	song.set_volume(1.0e30);
+	line(f"the highest volume: heard {hears(5000, true)}, broken frames {count_broken}");
 	song.set_volume(1.0);
 	song.stop();
 	line(f"stop: playing {song.playing()}, silent {silent()}");

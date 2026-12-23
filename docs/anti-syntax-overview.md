@@ -1658,7 +1658,7 @@ let f = fs.open("app.log", fs.Mode.Append) catch fatal;
 fs.close(f) catch fatal;
 ```
 
-The 17 modules, with their public items and the functions among them that may fail:
+The 18 modules, with their public items and the functions among them that may fail:
 
 | Module | Public items | May fail |
 |---|---|---|

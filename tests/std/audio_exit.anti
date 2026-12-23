@@ -8,8 +8,12 @@ import anti.io;
 import anti.lang;
 import anti.raylib as rl;
 
+// The libraries of the system that miniaudio asked for and did not get.
+let count_refused: int = 0;
+
 export fn dlopen(path: ?*byte, mode: c.int) -> ?*byte
 {
+	count_refused += 1;
 	return none;
 }
 
@@ -35,6 +39,7 @@ fn main(args: []str) -> int
 	}
 	let ping = audio.tone(880.0, 0.08);
 	rl.SetMasterVolume(0.0);
+	io.println(f"refused {count_refused > 0}");
 	ping.play();
 	kind.open(&value as *byte, newest);
 	return 0;

@@ -17,8 +17,12 @@ extern fn __sanitizer_install_malloc_and_free_hooks(on_alloc: ?fn(?*byte, c.size
 	on_free: ?fn(?*byte)) -> c.int;
 extern fn pthread_main_np() -> c.int;
 
+// The libraries of the system that miniaudio asked for and did not get.
+let count_refused: int = 0;
+
 export fn dlopen(path: ?*byte, mode: c.int) -> ?*byte
 {
+	count_refused += 1;
 	return none;
 }
 
@@ -77,6 +81,7 @@ fn main(args: []str) -> int
 	line(f"hooks installed: {installed != 0}");
 	let ping = audio.tone(880.0, 0.08);
 	rl.SetMasterVolume(0.0);
+	line(f"refused {count_refused > 0}");
 	let songs: [5]audio.Music = [audio.Music { }; 5];
 	let names: [5]str = ["spring.wav", "target.ogg", "country.mp3", "target.qoa", "mini1111.xm"];
 	for i in 0..5 {

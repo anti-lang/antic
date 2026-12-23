@@ -2,6 +2,14 @@
 //! record of the plays.
 // [LIB-31]
 import anti.audio;
+import anti.c;
+
+// A second guard beside the record: if a device opened all the same, miniaudio
+// would find no library of the system and take its null device.
+export fn dlopen(path: ?*byte, mode: c.int) -> ?*byte
+{
+	return none;
+}
 
 tests
 {
