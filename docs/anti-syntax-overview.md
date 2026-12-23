@@ -1561,6 +1561,8 @@ A collection is a class without `eq` and without `hash`, so `==` on two of them 
 
 `delete_all` of `anti.collection` empties a collection. It first deletes each element whose type is a pointer, a pointer to an interface, a slice or a `str`, last to first. Of a map it deletes each value and each key of such a type. The collection stays in use, and an `own` collection that `delete_all` emptied has nothing left for its teardown.
 
+Each `str` it deletes must be heap text, made with `text.copy` for a literal. A map with literals as keys needs no copy when a loop over `m.values()` deletes each value and `m.clear()` empties the map. `clear` deletes nothing.
+
 ```anti
 import anti.collection.{List, delete_all};
 

@@ -240,7 +240,36 @@ fn drop_all(l: *List<*Key>)
 }
 ```
 
-Two elements that point at one object are deleted twice. The memory checks of `anti run` report it.
+An `own` field deletes its elements at its teardown and needs no call. `delete_all` is for a collection that is no `own` field, and for emptying one before its end. `clear()` empties a collection and deletes nothing, so on an `own` list it loses the objects.
+
+`delete_all` frees each `str` too, the keys of a map among them. Give such a collection heap text alone, made with `text.copy` for a literal. A program that frees the text of a literal stops or crashes. A map with literals as keys needs no copy when a loop deletes the values alone.
+
+```anti
+import anti.collection.{Map, delete_all};
+import anti.text;
+
+class Key
+{
+	pub tag: int = 0,
+}
+
+fn main() -> int
+{
+	let copied = Map<str, *Key> { };
+	copied.set(text.copy("ann"), alloc Key { });
+	delete_all(&copied);
+
+	let named = Map<str, *Key> { };
+	named.set("ann", alloc Key { });
+	for key in named.values() {
+		delete(key);
+	}
+	named.clear();
+	return 0;
+}
+```
+
+Two elements that point at one object are deleted twice. The memory checks of `anti run` stop the program there, though their message does not name a double free yet. A build without them may crash or go on with a damaged heap.
 
 `serialize` writes the elements as a JSON array, `[1,2]`. `deserialize` of a collection is not built.
 

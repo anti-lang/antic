@@ -8,8 +8,8 @@
 //! `lang.hash_seed()` gives.
 //!
 //! An element is a value that a collection copies as bytes, so a collection of
-//! pointers holds the addresses and never deletes what they point at. An `own`
-//! field of a class is the one place that does: its teardown deletes each
+//! pointers holds the addresses and does not delete by itself what they point
+//! at. Two things do. The teardown of an `own` field of a class deletes each
 //! element that is a pointer, a slice or a `str`, last to first, and then frees
 //! the storage. Of a map it deletes each key and each value. `delete_all(&l)`
 //! does the same for any collection and leaves it empty. `List<int> { }` makes
@@ -103,6 +103,11 @@ abstract class Collection
 /// other element leaves. Two elements that share memory are deleted twice,
 /// which the memory checks report, so a collection given to `delete_all` holds
 /// each object once. The collection keeps its memory for the next elements.
+///
+/// It frees each `str`, so a collection given to it holds heap text alone, made
+/// with `text.copy` for a literal. For a map with literals as keys, delete each
+/// value in a loop over `m.values()` and call `m.clear()`, which deletes
+/// nothing.
 pub fn delete_all(c: *Collection, keep at: lang.SourceLocation = here)
 {
 	c.drain(at);
