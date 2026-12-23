@@ -1007,7 +1007,7 @@ b0:
     %2 = eq i8 %1, 0
     branch %2, b1, b2
 b1:
-    %3 = addr @calls.31
+    %3 = addr @calls.37
     call void @anti_rt_table_check_failed(%3, 27)
     unreachable
 b2:
