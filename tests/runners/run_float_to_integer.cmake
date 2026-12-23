@@ -214,5 +214,5 @@ foreach(case IN LISTS stopped)
     string(REGEX REPLACE "([.+])" "\\\\\\1" pattern
            "value out of range for ${name}: value ${digits}")
     program_expect("dev ${words}" COMMAND "${WORK}/dev" ${words} ABORTS
-                   ERR_MATCH "float_to_integer\\.anti:[0-9]+: ${pattern}\n")
+                   ERR_MATCH "^trap: ${pattern} at float_to_integer\\.anti:[0-9]+:[0-9]+\n")
 endforeach()

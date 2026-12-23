@@ -1911,6 +1911,19 @@ antic_check_test(delete_all_in_a_walk "was changed while"
 antic_check_test(set_changed "was changed while"
     "set_changed\\.anti:12: `seen` was changed while `for` walked it: changed at set_changed\\.anti:13"
     ON DEV lang text collection json mem)
+# Each check that antic writes, with its place and the frames.
+antic_dev_inputs(trap_form_objects trap_form_fixtures lang text collection
+    json mem)
+list(JOIN trap_form_objects "," trap_form_objects)
+add_test(NAME check_trap_form
+    COMMAND "${CMAKE_COMMAND}"
+        ${ANTIC_AND_RUNTIME}
+        "-DSOURCE=${CMAKE_CURRENT_SOURCE_DIR}/traps/trap_form.anti"
+        "-DOBJECTS=${trap_form_objects}"
+        "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/trap-form"
+        -P "${ANTIC_RUNNERS}/run_trap_form.cmake")
+set_property(TEST check_trap_form PROPERTY FIXTURES_REQUIRED
+    ${trap_form_fixtures})
 add_test(NAME checks_of_a_library
     COMMAND "${CMAKE_COMMAND}"
         ${ANTIC_AND_RUNTIME}

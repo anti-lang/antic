@@ -7,11 +7,18 @@
    that a view by `as` takes for one. Every read of its table
    would jump through address zero, so the check stops the program first
    with the class the object was taken for. The runtime calls check in
-   every mode, and lowering adds the check to a dispatch in dev mode. */
+   every mode, and lowering adds the check to a dispatch in dev mode.
+
+   DESIGN: this routine serves `delete` and the teardown of a value held
+   inline, in every build. object.c, which every program with a class links,
+   calls it, so it takes no frames: anti_rt_trap would bring the walk of the
+   stack into a release build that never fails. A dispatch of a dev build
+   ends in anti_rt_table_check_failed of check.c. */
 _Noreturn void anti_rt_table_unset(const unsigned char *name,
                                    int64_t length)
 {
-    anti_rt_fail_abort("table not set: the object is no %.*s",
+    anti_rt_fail_name_test();
+    anti_rt_fail_abort("anti: table not set: the object is no %.*s",
                        anti_rt_print_width(length), (const char *)name);
 }
 

@@ -514,7 +514,7 @@ b3:
     unreachable
 ```
 
-A zero table there is an error of the program, such as a value that C code cleared. `anti_rt_table_unset` ends the program with the name of the class.
+A zero table there is an error of the program, such as a value that C code cleared. `anti_rt_table_unset` ends the program with the name of the class, in every build.
 
 The teardown of a class is a function named `<Class>.destroy`, which antic writes. For `Res` it is one call.
 

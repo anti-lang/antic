@@ -240,7 +240,7 @@ src/rt/table.c programs checks
 src/rt/text.c programs std-text text
 src/rt/threads.* programs threads
 src/rt/trace.* programs rt-trace
-src/rt/trap.c programs rt-handle threads
+src/rt/trap.c programs checks rt-handle threads
 src/rt/utf.* programs std-text text
 
 # The standard library, src/std/.

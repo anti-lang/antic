@@ -1,11 +1,12 @@
 /* The failure routines of the runtime: the one form of every failure it
-   reports in src/rt/assert.c, and the failed assertions and checks of a
-   program in assert.c, check.c and table.c. */
+   reports in src/rt/assert.c, the trap in trap.c, and the failed assertions
+   and checks of a program in check.c and table.c. */
 
 #ifndef ANTI_RT_FAIL_H
 #define ANTI_RT_FAIL_H
 
 #include <limits.h>
+#include <stdarg.h>
 #include <stddef.h>
 #include <stdint.h>
 
@@ -22,7 +23,18 @@ ANTI_RT_PRINTF(2, 3) _Noreturn void anti_rt_fail_exit(int status,
 ANTI_RT_PRINTF(1, 2) _Noreturn void anti_rt_fail_abort(const char *format,
                                                  ...);
 
-/* The failure of a check that the runtime makes itself, in src/rt/trap.c:
+/* The line `FAIL <name>` of the test that `anti test` runs, which comes
+   before the line of a trap. Outside a test it writes nothing. */
+void anti_rt_fail_name_test(void);
+
+/* Write a trap: the line of the running test, `<word>: `, the text that
+   format gives and the frames where frames is not NULL. Then abort. */
+ANTI_RT_PRINTF(3, 0) _Noreturn void anti_rt_fail_trap(const char *word,
+                                                const char *frames,
+                                                const char *format,
+                                                va_list rest);
+
+/* The failure of a check, in src/rt/trap.c:
    `trap: `, the text that format gives and the frames in a dev build, and
    `anti: ` and the text in a release build, and an abort. The caller holds
    no lock. */
@@ -60,13 +72,16 @@ void *anti_rt_start_alloc(size_t size);
    70 and the one line of anti_rt_start_alloc. */
 _Noreturn void anti_rt_start_out_of_memory(void);
 
-/* Print the text of a failed assertion to standard error and abort. The
-   compiler built the text, so this adds only a newline. */
+/* The checks of a program, in src/rt/check.c. text is the check, a NUL and
+   its place, `<file>:<line>:<column>`, or the check alone. Each ends in
+   anti_rt_trap. */
+
+/* The trap of a failed assertion. */
 _Noreturn void anti_rt_assert_failed(const unsigned char *text,
                                      int64_t length);
 
-/* Name the test that is running, which a failed assertion reports before
-   its position. The runner of `anti test` is the one caller. */
+/* Name the test that is running, which a trap reports before its
+   check. The runner of `anti test` is the one caller. */
 void anti_rt_test_running(const unsigned char *name, int64_t length);
 
 /* The number of the test that anti_rt_test_running names, from 1, else 0.
@@ -74,9 +89,8 @@ void anti_rt_test_running(const unsigned char *name, int64_t length);
    anti.audio starts a record of its plays for each number. */
 int anti_rt_test_is_running(void);
 
-/* Which values a failed dev-mode check prints after its text. The
-   compiler names the file, the line and the operation. The kind names
-   the labels of the values. */
+/* Which values a failed dev-mode check prints between its check and its
+   place. The kind names the labels of the values. */
 enum anti_check {
     ANTI_CHECK_BOUNDS,      /* An index and a length. */
     ANTI_CHECK_OVERFLOW,    /* The two operands of + - or *. */
@@ -87,27 +101,32 @@ enum anti_check {
     ANTI_CHECK_SHIFT        /* A shift count and the width of its type. */
 };
 
-/* Print the text of a failed check, the values the kind names, and
-   abort. */
+/* The trap of a failed check, with the values the kind names. */
 _Noreturn void anti_rt_check_failed(const unsigned char *text,
                                     int64_t length, int32_t kind, int64_t a,
                                     int64_t b);
 
-/* Print the text of a failed check of the float value and its shortest
-   digits, and abort. An f32 comes widened to a double. */
+/* The trap of a failed check of the float value, with its shortest
+   digits. An f32 comes widened to a double. */
 _Noreturn void anti_rt_float_check_failed(const unsigned char *text,
                                           int64_t length, double value);
 
-/* Print the text of a walk whose collection changed, which names the
-   loop and the collection. Then print the file and the line of the last
-   change when the collection recorded one, and abort. */
+/* The trap of a walk whose collection changed, which the check names, with
+   the file and the line of the last change when the collection recorded
+   one. */
 _Noreturn void anti_rt_walk_changed(const unsigned char *text,
                                     int64_t length,
                                     const unsigned char *file,
                                     int64_t file_length, int64_t line);
 
-/* Print the name of the class an object with a zero table was taken for
-   and abort. The name is not a C string, so its length comes with it. */
+/* The trap of a dispatch on an object whose table is zero. name is the
+   class it was taken for, with the place as in a text above. */
+_Noreturn void anti_rt_table_check_failed(const unsigned char *name,
+                                          int64_t length);
+
+/* The same failure in `delete` and in a teardown, in src/rt/table.c, which
+   every build checks: `anti: `, the name of the class and an abort. The name
+   is not a C string, so its length comes with it. */
 _Noreturn void anti_rt_table_unset(const unsigned char *name,
                                    int64_t length);
 

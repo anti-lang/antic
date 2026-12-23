@@ -351,28 +351,38 @@ struct ir_operand lower_held_operand(struct lowerer *l, const struct expr *e,
 
 /* lower_check.c */
 
+/* The text of a check whose length bytes stand at check, with its place. */
+const struct ir_global *lower_check_text(struct lowerer *l,
+                                         const struct pos *at,
+                                         const char *check, size_t length);
+
 /* Unary `-` of the signed integer v of type t, with the overflow check
    of a dev build. */
 struct ir_operand lower_negate_checked(struct lowerer *l,
                                        const struct type *t,
-                                       struct ir_operand v, int line);
+                                       struct ir_operand v,
+                                       const struct pos *at);
 struct ir_operand lower_binary_checks(struct lowerer *l, enum token_kind op,
                                       const struct type *t,
                                       struct ir_operand left,
-                                      struct ir_operand right, int line);
+                                      struct ir_operand right,
+                                      const struct pos *at);
 void lower_bounds_check(struct lowerer *l, const struct expr *e,
                         struct ir_operand index, struct ir_operand length);
 /* The check of a dev build that v fits the width of the bitfield
    field. */
 void lower_bitfield_check(struct lowerer *l, const struct struct_field *field,
-                          struct ir_operand v, int line);
+                          struct ir_operand v, const struct pos *at);
 void lower_slice_bounds_check(struct lowerer *l, const struct expr *e,
                               struct ir_operand low, struct ir_operand high,
                               struct ir_operand whole);
 void lower_alloc_count_check(struct lowerer *l, const struct expr *e,
                              struct ir_operand count);
+/* The check that an object of class t has its table. at is the place of a
+   check of a dev build, and NULL for the one of a teardown, which every
+   build keeps. */
 void lower_check_table(struct lowerer *l, struct ir_operand table,
-                       const struct type *t);
+                       const struct type *t, const struct pos *at);
 /* The check of a dev build that the float v of type from converts to a value
    of the integer type to, for `v as to`. */
 void lower_float_check(struct lowerer *l, const struct expr *e,
@@ -556,7 +566,8 @@ struct ir_operand lower_address(struct lowerer *l,
                                 const struct expr *e);
 enum ir_op lower_binary_op(enum token_kind op, const struct type *t);
 struct ir_operand lower_load_table(struct lowerer *l, struct ir_operand p,
-                                   const struct type *t);
+                                   const struct type *t,
+                                   const struct pos *at);
 const struct type *lower_integer_form(const struct type *t);
 uint32_t lower_sym_of(struct lowerer *l, const struct symbolic *s);
 struct ir_operand lower_call(struct lowerer *l, const struct expr *e);

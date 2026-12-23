@@ -361,7 +361,7 @@ if(NOT status EQUAL 0)
 endif()
 program_expect("the program of anti build"
                COMMAND "${WORK}/new/demo/dist/${HOST}/dev/demo${exe}" ABORTS
-               ERR "com/example/demo.anti:3: overflow in +: left 9223372036854775807, right 1\n")
+               ERR_MATCH "^trap: overflow in \\+: left 9223372036854775807, right 1 at com/example/demo\\.anti:3:9\n")
 
 # A package name of one segment is no module path of a package.
 execute_process(

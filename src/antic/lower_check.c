@@ -12,22 +12,34 @@
 #include "types.h"
 #include "lower_lowerer.h"
 
-/* The text of a failed check: the file, the line and the operation. The
-   values the kind names follow it at run time. The back end formats
-   nothing, and a build without the checks drops the whole string. */
-static const struct ir_global *check_text(struct lowerer *l, int line,
-                                          const char *operation)
+/* DESIGN: the text of a failed check is the check, a NUL and its place,
+   `<file>:<line>:<column>`. The runtime writes the values of the check
+   between the two, by B-2 of docs/v2-spec.md. No file name holds a NUL, so
+   the last one ends the check. The back end formats nothing, and a build
+   without the checks drops the whole string. */
+const struct ir_global *lower_check_text(struct lowerer *l,
+                                         const struct pos *at,
+                                         const char *check, size_t length)
 {
     struct token_text text;
     struct text message = {0};
     const struct ir_global *g;
 
-    text_appendf(&message, "%s:%d: %s", l->file, line, operation);
+    text_append_bytes(&message, check, length);
+    text_appendf(&message, "%c%s:%d:%d", '\0', l->file, at->line, at->column);
     text.bytes = text_cstr(&message);
     text.length = message.length;
     g = lower_literal_global(l, &text);
     text_free(&message);
     return g;
+}
+
+/* The text of the check that operation names, at the place at. */
+static const struct ir_global *check_text(struct lowerer *l,
+                                          const struct pos *at,
+                                          const char *operation)
+{
+    return lower_check_text(l, at, operation, strlen(operation));
 }
 
 /* The value v of an integer type as the i64 the failure routine takes. */
@@ -115,7 +127,8 @@ static enum ir_op overflow_op(enum token_kind op)
 struct ir_operand lower_binary_checks(struct lowerer *l, enum token_kind op,
                                       const struct type *t,
                                       struct ir_operand left,
-                                      struct ir_operand right, int line)
+                                      struct ir_operand right,
+                                      const struct pos *at)
 {
     char operation[64];
     struct ir_operand ok;
@@ -138,7 +151,7 @@ struct ir_operand lower_binary_checks(struct lowerer *l, enum token_kind op,
         }
         text_format(operation, sizeof operation, "overflow in %s",
                     op == TOKEN_PLUS ? "+" : op == TOKEN_MINUS ? "-" : "*");
-        text = check_text(l, line, operation);
+        text = check_text(l, at, operation);
         /* The failure block prints left and right alone, so the path
            that reads the result is the one without overflow. */
         result = lower_temp(l, ir_binary_wrap(l->f, l->b, overflow_op(op),
@@ -157,7 +170,7 @@ struct ir_operand lower_binary_checks(struct lowerer *l, enum token_kind op,
                                      ir_int_op(lower_ir_type_of(t), 0)));
         text_format(operation, sizeof operation, "division by zero in %s",
                     op == TOKEN_SLASH ? "/" : "%");
-        check_branch(l, ok, false, check_text(l, line, operation),
+        check_branch(l, ok, false, check_text(l, at, operation),
                      types_is_signed(t) ? CHECK_LEFT : CHECK_LEFT_U, left,
                      lower_none(), t);
         if (types_is_signed(t)) {
@@ -177,7 +190,7 @@ struct ir_operand lower_binary_checks(struct lowerer *l, enum token_kind op,
             text_format(operation, sizeof operation, "overflow in %s",
                         op == TOKEN_SLASH ? "/" : "%");
             check_branch(l, bad, true,
-                         check_text(l, line, operation),
+                         check_text(l, at, operation),
                          CHECK_OVERFLOW, left, right, t);
         }
         return lower_none();
@@ -191,7 +204,7 @@ struct ir_operand lower_binary_checks(struct lowerer *l, enum token_kind op,
         text_format(operation, sizeof operation,
                     "shift count out of range for %s",
                     op == TOKEN_SHL ? "<<" : ">>");
-        check_branch(l, ok, false, check_text(l, line, operation),
+        check_branch(l, ok, false, check_text(l, at, operation),
                      CHECK_SHIFT, count, width, NULL);
         return lower_none();
     default:
@@ -208,7 +221,7 @@ struct ir_operand lower_binary_checks(struct lowerer *l, enum token_kind op,
    field as wide as its type holds every value of the type. A number of
    the IR that fits is one the checker held already and gets no test. */
 void lower_bitfield_check(struct lowerer *l, const struct struct_field *field,
-                          struct ir_operand v, int line)
+                          struct ir_operand v, const struct pos *at)
 {
     enum ir_type type = lower_ir_type_of(field->type);
     bool is_signed = types_is_signed(field->type);
@@ -240,7 +253,7 @@ void lower_bitfield_check(struct lowerer *l, const struct struct_field *field,
                  bits, bits == 1 ? "" : "s", (int)field->name.length,
                  field->name.text);
     check_branch(l, ok, false,
-                 check_text(l, line, text_cstr(&operation)),
+                 check_text(l, at, text_cstr(&operation)),
                  is_signed ? CHECK_VALUE : CHECK_VALUE_U, v,
                  lower_none(), field->type);
     text_free(&operation);
@@ -253,10 +266,11 @@ void lower_bitfield_check(struct lowerer *l, const struct struct_field *field,
    is what a negation emits. */
 struct ir_operand lower_negate_checked(struct lowerer *l,
                                        const struct type *t,
-                                       struct ir_operand v, int line)
+                                       struct ir_operand v,
+                                       const struct pos *at)
 {
     enum ir_type type = lower_ir_type_of(t);
-    const struct ir_global *text = check_text(l, line, "overflow in -");
+    const struct ir_global *text = check_text(l, at, "overflow in -");
     struct ir_operand result =
         lower_temp(l, ir_binary_wrap(l->f, l->b, IR_SUB_OV, type,
                                      ir_int_op(type, 0), v, IR_NSW));
@@ -279,7 +293,7 @@ void lower_bounds_check(struct lowerer *l, const struct expr *e,
         lower_temp(l, ir_binary(l->f, l->b, IR_ULT, IR_I8, index, length));
 
     check_branch(l, ok, false,
-                 check_text(l, e->as.index.index->pos.line,
+                 check_text(l, &e->as.index.index->pos,
                             "index out of bounds"),
                  CHECK_BOUNDS, index, length, NULL);
 }
@@ -294,16 +308,16 @@ void lower_slice_bounds_check(struct lowerer *l, const struct expr *e,
                               struct ir_operand low, struct ir_operand high,
                               struct ir_operand whole)
 {
-    int line = e->pos.line;
+    const struct pos *at = &e->pos;
     struct ir_operand ok =
         lower_temp(l, ir_binary(l->f, l->b, IR_ULE, IR_I8, high, whole));
 
     check_branch(l, ok, false,
-                 check_text(l, line, "slice end out of bounds"),
+                 check_text(l, at, "slice end out of bounds"),
                  CHECK_BOUNDS, high, whole, NULL);
     ok = lower_temp(l, ir_binary(l->f, l->b, IR_ULE, IR_I8, low, high));
     check_branch(l, ok, false,
-                 check_text(l, line, "slice start out of bounds"),
+                 check_text(l, at, "slice start out of bounds"),
                  CHECK_BOUNDS, low, high, NULL);
 }
 
@@ -318,15 +332,16 @@ void lower_alloc_count_check(struct lowerer *l, const struct expr *e,
                                 ir_int_op(IR_I64, 0)));
 
     check_branch(l, ok, false,
-                 check_text(l, e->as.alloc.count->pos.line,
+                 check_text(l, &e->as.alloc.count->pos,
                             "negative count of alloc"),
                  CHECK_VALUE, count, lower_none(), NULL);
 }
 
 /* Trap with the name of the class t when table is zero. The text is the
-   one its descriptor holds, so a module of t has it once. */
+   one its descriptor holds, so a module of t has it once. A check at a
+   place, which a dev build alone writes, has the place in its text. */
 void lower_check_table(struct lowerer *l, struct ir_operand table,
-                       const struct type *t)
+                       const struct type *t, const struct pos *at)
 {
     struct ir_block *bad;
     struct ir_block *join;
@@ -342,6 +357,10 @@ void lower_check_table(struct lowerer *l, struct ir_operand table,
               bad, join);
     l->b = bad;
     lower_class_name(&full, t);
+    if (at != NULL) {
+        text_appendf(&full, "%c%s:%d:%d", '\0', l->file, at->line,
+                     at->column);
+    }
     text.bytes = text_cstr(&full);
     text.length = full.length;
     args[0] = lower_temp(l, ir_addr(l->f, l->b,
@@ -349,7 +368,8 @@ void lower_check_table(struct lowerer *l, struct ir_operand table,
                                                                       &text))));
     args[1] = ir_int_op(IR_I64, text.length);
     text_free(&full);
-    lower_rt_call(l, RT_FN_TABLE_UNSET, args);
+    lower_rt_call(l, at != NULL ? RT_FN_TABLE_CHECK_FAILED : RT_FN_TABLE_UNSET,
+                  args);
     l->b = join;
 }
 
@@ -391,7 +411,7 @@ static void scalar_check(struct lowerer *l, const struct expr *e,
         lower_temp(l, ir_binary(l->f, l->b, IR_AND, IR_I8, low, off_ok));
 
     check_branch(l, ok, false,
-                 check_text(l, e->pos.line, operation), kind, v,
+                 check_text(l, &e->pos, operation), kind, v,
                  lower_none(), from);
 }
 
@@ -437,7 +457,7 @@ static void enum_check(struct lowerer *l, const struct expr *e,
         ok = lower_temp(l, ir_binary(l->f, l->b, IR_AND, IR_I8, ok, held));
     }
     check_branch(l, ok, false,
-                 check_text(l, e->pos.line, operation), kind, v,
+                 check_text(l, &e->pos, operation), kind, v,
                  lower_none(), from);
 }
 
@@ -487,7 +507,7 @@ void lower_narrow_check(struct lowerer *l, const struct expr *e,
         ok = lower_temp(l, ir_binary(l->f, l->b, IR_SGE, IR_I8, v,
                                      ir_int_op(source, 0)));
         check_branch(l, ok, false,
-                     check_text(l, e->pos.line,
+                     check_text(l, &e->pos,
                                 text_cstr(&operation)), kind,
                      v, lower_none(), from);
     }
@@ -499,7 +519,7 @@ void lower_narrow_check(struct lowerer *l, const struct expr *e,
                         source, round));
         ok = lower_temp(l, ir_binary(l->f, l->b, IR_EQ, IR_I8, round, v));
         check_branch(l, ok, false,
-                     check_text(l, e->pos.line,
+                     check_text(l, &e->pos,
                                 text_cstr(&operation)), kind,
                      v, lower_none(), from);
     }
@@ -577,7 +597,7 @@ void lower_float_check(struct lowerer *l, const struct expr *e,
     ok = lower_temp(l, ir_binary(l->f, l->b, IR_AND, IR_I8, low, high));
     text_append(&operation, "value out of range for ");
     types_name(&operation, to);
-    text = check_text(l, e->pos.line, text_cstr(&operation));
+    text = check_text(l, &e->pos, text_cstr(&operation));
     text_free(&operation);
     fail = lower_new_block(l);
     rest = lower_new_block(l);
@@ -600,7 +620,7 @@ void lower_chunk_check(struct lowerer *l, const struct expr *e,
                                 ir_int_op(IR_I64, 1)));
 
     check_branch(l, ok, false,
-                 check_text(l, e->pos.line, "a chunk of `parallel` holds 1 "
+                 check_text(l, &e->pos, "a chunk of `parallel` holds 1 "
                                             "element or more"),
                  CHECK_VALUE, v, lower_none(), NULL);
 }

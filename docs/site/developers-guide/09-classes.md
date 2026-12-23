@@ -294,7 +294,7 @@ movq 0x28(%rax), %rax
 
 `is_box` is `s as? *Box != none` on a `*Shape`. It loads the table, then entry 0, the descriptor. The descriptor holds the depth of the class in its chain at offset `0x20` and an array of its ancestors at `0x28`. `Box` has depth 2, so the test reads ancestor 2 of the object's class and compares it with the descriptor of `Box`. The cost is the same for a chain of any length.
 
-A dev build adds one test before a dispatch and an `as?`. A table pointer of zero ends the program in `anti_rt_table_unset` with the class name. Memory that the program took from C and viewed as an object has such a pointer.
+A dev build adds one test before a dispatch and an `as?`. A table pointer of zero ends the program in `anti_rt_table_check_failed` with the class name and the place. Memory that the program took from C and viewed as an object has such a pointer.
 
 Where it lives: `lower_class_record` and `table_of` of `src/antic/lower_desc.c` write the tables and the descriptors. `lower_init_function` of `src/antic/lower_class.c` writes the stores of a new object. `anti_rt_delete` and `checked_object` of `src/rt/object.c`.
 
@@ -1007,8 +1007,8 @@ b0:
     %2 = eq i8 %1, 0
     branch %2, b1, b2
 b1:
-    %3 = addr @calls.4
-    call void @anti_rt_table_unset(%3, 11)
+    %3 = addr @calls.31
+    call void @anti_rt_table_check_failed(%3, 27)
     unreachable
 b2:
     %4 = mul i64 4, size_of ptr

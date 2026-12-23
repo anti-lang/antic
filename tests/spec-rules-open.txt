@@ -32,7 +32,6 @@ S-10
 # JSON save and load
 
 # Dev mode, release mode and memory checks
-B-2
 
 # Standard library
 

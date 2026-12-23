@@ -35,4 +35,4 @@ antic_build(--dev --runtime "${RUNTIME}" -o "${WORK}/nth"
 antic_program("${WORK}/trap" "${WORK}/consumer.anti" --dev -I "${WORK}/lib"
               "${WORK}/nth${OBJECT}")
 program_expect("trap" COMMAND "${WORK}/trap" ABORTS
-               ERR_MATCH "nth\\.anti:[0-9]+: index out of bounds: index 5, length 2")
+               ERR_MATCH "trap: index out of bounds: index 5, length 2 at com/example/nth\\.anti:3:11\n")

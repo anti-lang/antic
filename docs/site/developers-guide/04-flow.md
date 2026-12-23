@@ -509,7 +509,7 @@ b1:
 b2:
     %30 = load i64 %8
 ...
-    call void @anti_rt_walk_changed(%14, 56, %17, %21, %25)
+    call void @anti_rt_walk_changed(%14, 57, %17, %21, %25)
     unreachable
 b5:
     %26 = call agg @anti.collection.ListWalk<int>.next(%2)

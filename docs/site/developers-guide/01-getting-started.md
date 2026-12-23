@@ -261,7 +261,7 @@ the product wrapped
 
 The output above is the release build. `args.len` is 1 without arguments, and 2 times 2 to the power 62 is one past the largest `int`. The release build wraps to the least `int`, which is negative.
 
-A dev build of the same program stops at the multiplication. It writes the file, the line and the two factors to the standard error and aborts. [Chapter 3]({{% relref "03-values" %}}) lists every check, and [chapter 2]({{% relref "02-how-antic-works" %}}) shows the code of both modes for one function.
+A dev build of the same program stops at the multiplication. It writes a trap with the two factors, the file, the line and the column to the standard error and aborts. [Chapter 3]({{% relref "03-values" %}}) lists every check, and [chapter 2]({{% relref "02-how-antic-works" %}}) shows the code of both modes for one function.
 
 ## antic and anti
 

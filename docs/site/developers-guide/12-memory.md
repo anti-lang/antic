@@ -706,10 +706,10 @@ Java checks every array index and throws `ArrayIndexOutOfBoundsException`. C che
 
 ### The feature
 
-A dev build checks the index of an array, a slice and a `str` against the length. An index below zero or at or past the length ends the program with the file, the line and both numbers.
+A dev build checks the index of an array, a slice and a `str` against the length. An index below zero or at or past the length ends the program with both numbers and the place.
 
 ```text
-main.anti:5: index out of bounds: index 4, length 4
+trap: index out of bounds: index 4, length 4 at main.anti:5:11
 ```
 
 A dev build checks the bounds of a part `a[lo..hi]` as well. `hi` lies between zero and the length, and `lo` between zero and `hi`. A part outside them ends the program with `slice end out of bounds: index 7, length 3`, or with `slice start out of bounds: index 2, length 1`, where the length is `hi`.
@@ -789,7 +789,7 @@ Lowering writes the check in every build. It is one unsigned comparison of the i
     branch %8, b2, b1
 b1:
     %9 = addr @bounds.0
-    call void @anti_rt_check_failed(%9, 34, 0, %2, %6)
+    call void @anti_rt_check_failed(%9, 36, 0, %2, %6)
     unreachable
 b2:
     %10 = mul i64 %2, size_of i64
@@ -800,7 +800,7 @@ b2:
 
 - `%6` is the length of the slice and `%7` its address. `%2` is the index `i`.
 - `ult` is an unsigned less-than. A negative index is a large unsigned number, so the one comparison finds both ends.
-- `b1` is the failure. `anti_rt_check_failed` takes the text that names the file and the line, its length of 34 bytes, the kind 0 for an index, and the two numbers.
+- `b1` is the failure. `anti_rt_check_failed` takes the text that names the check and its place, its length of 36 bytes, the kind 0 for an index, and the two numbers.
 - `b2` is the access: the index times the size of an `int`, added to the address, and the load.
 
 The check of an array compares with the constant `N`. A `str` reads its length beside its pointer, as a slice does.

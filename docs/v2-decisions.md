@@ -1203,3 +1203,15 @@ each, until Eddie reviews them.
   `PCRE2_MATCH_INVALID_UTF`. The pattern compiles again with that option when the first
   such text comes. Reason: `io.read_line` and a cut text may give one, and the option makes
   each search check the rest of the text.
+- `[provisional]` `B-2`: the values of a check stand before its place, as in
+  `trap: index out of bounds: index 4, length 2 at f.anti:3:9`. The place is the
+  start of the expression that fails, the index of an index and the `for` of a
+  walk. Reason: a diagnostic of antic stands at the same place.
+- `[provisional]` `B-2`: a zero table that `delete` or a teardown finds ends every
+  build with `anti: table not set:` and the class, without place or frames.
+  Reason: `src/rt/object.c`, which every program with a class links, makes that
+  check, and the frames would bring the walk of the stack into every release
+  build. The check of a dispatch and of `as?` in a dev build is a trap.
+- `[provisional]` `TOOL-6`, `B-2`: the line `FAIL <module>.<test>` comes before
+  every trap of a test and not before an assertion alone. Reason: a trap ends the
+  runner, and the name says which test it ended.

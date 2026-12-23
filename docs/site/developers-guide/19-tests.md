@@ -200,7 +200,7 @@ A block inside a function is a syntax error, "expected an expression", since `te
 A test is an ordinary function of its module, and it lands in the object of the module beside the code it tests. The runner is a second program, one per module. Its `main` calls the tests one after the other in the order of the block. The tests of a module therefore share one process, its main thread and its globals. A test that changes a module-level variable leaves the change for the tests after it.
 
 - Before each test the runner stores the address and the length of the test's name in two words of the runtime. After the test returns it prints the `ok` line.
-- An `assert` is a compare and a branch. The passing path goes on. The failing path calls `anti_rt_assert_failed` with the text the compiler built, which prints `FAIL <name>` and the text and calls `abort`.
+- An `assert` is a compare and a branch. The passing path goes on. The failing path calls `anti_rt_assert_failed` with the text the compiler built, which prints `FAIL <name>` and the trap and calls `abort`.
 - The process ends at that `abort`, so the later tests of the module do not run. `anti test` reads the status of the process and counts the module as failed.
 
 The block reaches no build other than `anti test`. The parser turns each of its functions into an ordinary function of the module and marks it as one of the block. Without `--tests` the driver removes those functions before the checker runs, with their `allow` clauses, so no later pass sees a test. With `--tests` it keeps them and makes each one public, so that the runner, a module of its own, calls them by name.
@@ -219,7 +219,7 @@ b0:
 ...
 b1:
 ...
-  call void (ptr, i64) @anti_rt_assert_failed(ptr %v6, i64 61)
+  call void (ptr, i64) @anti_rt_assert_failed(ptr %v6, i64 63)
   unreachable
 ...
 b2:
@@ -229,7 +229,7 @@ b2:
 - The test is `purse.largest_takes_the_second`, its module path and its name. `hidden` is the visibility of a function of a dev module that other objects of the program call.
 - `%v0` is the call of `largest`, and `%v2` compares its result with 7.
 - The branch goes to `b2` when the assertion holds and to `b1` when it fails.
-- `b1` passes the text of the assertion and its length, 61 bytes, to `anti_rt_assert_failed`. That function never returns.
+- `b1` passes the text of the assertion and its length, 63 bytes, to `anti_rt_assert_failed`. That function never returns.
 
 The runner is Anti source that `anti test` writes, one file per module. The runner of the module `com.example.change` of the next section follows. It is `anti/test/com_example_change.anti` under the work directory.
 
@@ -259,7 +259,7 @@ fn main() -> int
 
 The module path of a runner is `anti.test.<module>`, with each dot of the module written as `_`. The compiler refuses a library of a program under the root `anti.`, so the two never clash.
 
-`anti_rt_test_running` stores the address and the length of the name in two words of the runtime, under a lock of the runtime that guards the pair. A worker of the test that fails while the runner names the next test then reads one name whole. `anti_rt_assert_failed` takes the same lock to read the pair. With a name set it prints `FAIL <name>` and then the text of the assertion to the standard error, and calls `abort`. Without one, in a program that is no runner, it prints the text alone. A test that returns reaches the `printf` that prints `ok <name>`.
+`anti_rt_test_running` stores the address and the length of the name in two words of the runtime, under a lock of the runtime that guards the pair. A worker of the test that fails while the runner names the next test then reads one name whole. `anti_rt_trap` takes the same lock to read the pair. With a name set it prints `FAIL <name>` and then the trap to the standard error, and calls `abort`. Without one, in a program that is no runner, it prints the trap alone. A test that returns reaches the `printf` that prints `ok <name>`.
 
 The mode decides how the runner is built.
 
@@ -289,7 +289,7 @@ A test build holds what the excerpt and the runner show.
 | Atomic operations and locks | one take and one release of that lock per test, and one more pair in a failed assertion |
 | Processes | one per module that has a test |
 
-The text of an assertion holds the file, the line and the condition or the message. The one of the excerpt is 61 bytes and a terminator.
+The text of an assertion holds the condition or the message and the place. The one of the excerpt is 63 bytes and a terminator.
 
 A dev run calls antic once for the library file of each module and once for its object. For each module with a test it adds one call per imported library file and one call that compiles and links the runner.
 
@@ -390,15 +390,15 @@ ok com.example.change.ten_is_two_fives
 anti test: 3 tests in 1 modules, 1 module failed
 ```
 
-The standard error holds three lines.
+The standard error holds three lines, and the raw frames of the stack stand between the second and the third.
 
 ```text
 FAIL com.example.change.seven_is_three_twos
-com/example/change.anti:17: assertion failed: n == 4
+trap: assertion failed: n == 4 at com/example/change.anti:17:10
 anti: ./build/macos-arm64/dev-memory-checks/obj/com/example/change.runner ended by signal 6
 ```
 
-The first line names the test and the second the file, the line and the condition. The file is the path under the root. The third line reports the `abort` of the runner. The third test did not run. The totals count the tests the modules declare, three here, and not the tests that ran.
+The first line names the test and the second the condition and its place. The file is the path under the root. The third line reports the `abort` of the runner. The third test did not run. The totals count the tests the modules declare, three here, and not the tests that ran.
 
 A run of two modules starts one process per module, so the failure of one module leaves the tests of the other running. The run below reports the failure of `change` and all three tests of `purse`.
 
@@ -447,10 +447,11 @@ tests
 }
 ```
 
-The dev run stops at the bounds check of `pick`. The standard error holds the message of the check and no `FAIL` line, since the check does not read the name of the test. The last `ok` line of the standard output shows which test ran before it.
+The dev run stops at the bounds check of `pick`. The standard error names the test first, as for an assertion. The frames stand after the trap again.
 
 ```text
-com/example/shelf.anti:5: index out of bounds: index 3, length 3
+FAIL com.example.shelf.fourth_of_three
+trap: index out of bounds: index 3, length 3 at com/example/shelf.anti:5:15
 anti: ./build/macos-arm64/dev-memory-checks/obj/com/example/shelf.runner ended by signal 6
 ```
 
@@ -459,8 +460,8 @@ With `half(3)` in the first test, the error reaches `fatal`. The run prints the 
 | End of a test | Standard error of a dev run | Later tests of the module |
 |---|---|---|
 | It returns | nothing | run |
-| A failed `assert` | `FAIL <module>.<test>`, then the file, the line and the text | do not run |
-| A trap of a dev check | the message of the check | do not run |
+| A failed `assert` | `FAIL <module>.<test>`, then the trap and the raw frames | do not run |
+| A trap of a dev check | the same | do not run |
 | An error that reaches `fatal` | the origin and the text of the error, then the raw frames | do not run |
 
 ### Runs with --release

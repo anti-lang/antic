@@ -136,7 +136,7 @@ void lower_destroy_owned(struct lowerer *l, const struct type *t,
             after = lower_when_made(l, at);
         } else {
             lower_check_table(l, lower_temp(l, ir_load(l->f, l->b, IR_PTR, at)),
-                              t);
+                              t, NULL);
         }
         ir_call(l->f, l->b, IR_VOID,
                 ir_func_op(lower_class_function(l, t, "destroy")), &at, 1);
@@ -584,7 +584,7 @@ static void prepare(struct lowerer *l, const struct type *t,
         const struct struct_field *field = types_find_field(at, &init->name);
         if (field->bits != 0) {
             struct ir_operand v = lower_expr(l, init->value);
-            lower_bitfield_check(l, field, v, init->value->pos.line);
+            lower_bitfield_check(l, field, v, &init->value->pos);
             ir_bitstore(l->f, l->b, lower_ir_type_of(field->type), v, dest,
                         lower_agg_of(l, at), (uint32_t)(field - at->fields));
             continue;

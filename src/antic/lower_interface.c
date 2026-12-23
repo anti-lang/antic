@@ -118,12 +118,13 @@ void lower_implemented_tables(struct lowerer *l, const struct type *t)
 }
 
 /* The table for the interface iface of the object at object, whose static
-   type is t. A struct is of its static type. A class may be one below it,
+   type is t, for the expression at the place at. A struct is of its static type. A class may be one below it,
    whose table for the interface its own table names. */
 static struct ir_operand table_for(struct lowerer *l,
                                    struct ir_operand object,
                                    const struct type *t,
-                                   const struct type *iface)
+                                   const struct type *iface,
+                                   const struct pos *at)
 {
     struct ir_operand table;
     struct ir_operand offset;
@@ -137,7 +138,7 @@ static struct ir_operand table_for(struct lowerer *l,
     }
     slot = lower_interface_index(t, iface);
     lower_note_interface_read(l, t, iface, slot);
-    table = lower_load_table(l, object, t);
+    table = lower_load_table(l, object, t, at);
     offset = lower_entry_offset(l, slot);
     entry = lower_offset_address(l, table, offset);
     return lower_temp(l, ir_load_access(l->f, l->b, entry, IR_ACCESS_ENTRY));
@@ -186,7 +187,8 @@ static struct ir_operand handled_to_interface(struct lowerer *l,
                                    ir_int_op(IR_PTR, 0)));
     ir_branch(l->f, l->b, held, set, join);
     l->b = set;
-    table = table_for(l, object, operand->type->element, e->type->element);
+    table = table_for(l, object, operand->type->element, e->type->element,
+                      &e->pos);
     ir_store(l->f, l->b, IR_PTR, table, word);
     ir_jump(l->f, l->b, join);
     l->b = join;
@@ -213,7 +215,8 @@ struct ir_operand lower_to_interface_pointer(struct lowerer *l,
     }
     object = lower_expr(l, operand);
     if (!from->nullable) {
-        table = table_for(l, object, from->element, e->type->element);
+        table = table_for(l, object, from->element, e->type->element,
+                          &e->pos);
         return lower_pair(l, e->type, object, table);
     }
     result = ir_unary(l->f, l->b, IR_COPY, IR_PTR, ir_int_op(IR_PTR, 0));
@@ -223,7 +226,7 @@ struct ir_operand lower_to_interface_pointer(struct lowerer *l,
     join = lower_new_block(l);
     ir_branch(l->f, l->b, held, set, join);
     l->b = set;
-    table = table_for(l, object, from->element, e->type->element);
+    table = table_for(l, object, from->element, e->type->element, &e->pos);
     ir_assign(l->f, l->b, result, table);
     ir_jump(l->f, l->b, join);
     l->b = join;

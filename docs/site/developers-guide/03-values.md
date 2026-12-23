@@ -749,7 +749,7 @@ The other integer operators are `/` and `%`, the shifts `<<` and `>>`, the bit o
 - `>>` on a signed type keeps the sign, and on an unsigned type shifts zeros in.
 - Unary `-` takes a signed integer or a float. On an unsigned type it is an error.
 
-A dev build inserts a check before each operation of the table. A failed check prints the file, the line, the operation and the values to the standard error and aborts. A release build drops the check and gives the result in the last column, the same on every target.
+A dev build inserts a check before each operation of the table. A failed check prints a trap to the standard error and aborts: the operation, the values and the place. A release build drops the check and gives the result in the last column, the same on every target.
 
 | Operation | Dev build prints | Release build gives |
 |---|---|---|
@@ -761,7 +761,7 @@ A dev build inserts a check before each operation of the table. A failed check p
 | `as` to an integer type that cannot hold the value | `value out of range for i16: value 70000` | the low bits |
 | `as` to `char` outside the Unicode scalar values | `value out of range for char: value 1114112` | the value, unchecked |
 
-Each message starts with the file and the line, as in `ints.anti:7: overflow in +`. An unsigned `+`, `-` or `*` wraps and has no check in either mode.
+Each message starts with `trap:` and ends with its place, as in `trap: division by zero in /: left 7 at ints.anti:14:9`. The frames of the stack follow it. An unsigned `+`, `-` or `*` wraps and has no check in either mode.
 
 With constant operands the checker refuses every operation of the table. `127 + 1` as an `i8`, `7 / 0`, `1 << 70`, `70000 as i16` and `0xD800 as u32 as char` are compile errors. So are the least value divided by `-1` and unary `-` of the least value. A `const` is held to the range of an unsigned type as well: `const N: u8 = 200 + 100;` is refused, and `200 +% 100` gives 44.
 
@@ -829,13 +829,13 @@ max +% 1 = -9223372036854775808
 A dev build of the same program stops at the first line of `main` that calls `checked`. The texts of its checks stand in the dev module as constants.
 
 ```llvm excerpt=ints target=linux-x86_64 mode=dev
-overflow in +\00"
+overflow in +\00ints.anti:6:9\00"
 ...
-division by zero in /\00"
+division by zero in /\00ints.anti:14:9\00"
 ...
-value out of range for i16\00"
+value out of range for i16\00ints.anti:18:9\00"
 ...
-shift count out of range for <<\00"
+shift count out of range for <<\00ints.anti:33:18\00"
 ```
 
 The checker refuses each of the following.
@@ -884,11 +884,11 @@ define internal noundef i64 @checked(i64 noundef %p0, i64 noundef %p1) #0 {
   store i64 %v3, ptr %t2, align 8
   br i1 %v4, label %b1, label %b2, !prof !3
 ...
-  call void (ptr, i64, i32, i64, i64) @anti_rt_check_failed(ptr %v5, i64 26, i32 1, i64 %v6, i64 %v7)
+  call void (ptr, i64, i32, i64, i64) @anti_rt_check_failed(ptr %v5, i64 27, i32 1, i64 %v6, i64 %v7)
   unreachable
 ```
 
-The intrinsic gives the sum and the overflow bit. `add nsw` is the sum as a value, and `nsw` holds because the branch leaves on overflow. `!prof !3` marks the failure arm as cold. The call passes the text, its length 26, the kind 1 for an overflow and the two operands. On x86_64 `llc` turns the block into `addq` and `jo`, and on arm64 into `adds` and `b.vs`.
+The intrinsic gives the sum and the overflow bit. `add nsw` is the sum as a value, and `nsw` holds because the branch leaves on overflow. `!prof !3` marks the failure arm as cold. The call passes the text, its length 27, the kind 1 for an overflow and the two operands. On x86_64 `llc` turns the block into `addq` and `jo`, and on arm64 into `adds` and `b.vs`.
 
 In release mode the check is gone before the LLVM text is written. `checked` and `wrapping` are then the same function. The add carries no `nsw`, so LLVM may not assume that it stays in range.
 

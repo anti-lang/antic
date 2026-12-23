@@ -287,7 +287,7 @@ b0:
     branchov %2, b1, b2
 b1:
     %3 = addr @walk.0
-    call void @anti_rt_check_failed(%3, 26, 1, %0, %1)
+    call void @anti_rt_check_failed(%3, 27, 1, %0, %1)
     unreachable
 b2:
     ret i64 %2
@@ -305,7 +305,7 @@ b0:
 
 A function is named by its module and its name, `walk.area`, with no mangling. `int` is `i64` on all six targets.
 
-`mulov` multiplies and records whether the signed product left the range of `i64`. `branchov` reads that record and goes to `b1` on overflow. Block `b1` is the failure arm of an overflow check. It calls `anti_rt_check_failed` of `src/rt/check.c` with a text, its length of 26 bytes, the kind of the check and the two operands. The text is the global `walk.0`, which names the file, the line and the operation.
+`mulov` multiplies and records whether the signed product left the range of `i64`. `branchov` reads that record and goes to `b1` on overflow. Block `b1` is the failure arm of an overflow check. It calls `anti_rt_check_failed` of `src/rt/check.c` with a text, its length of 27 bytes, the kind of the check and the two operands. The text is the global `walk.0`. It holds the check, a zero byte and the place, which is the file, the line and the column.
 
 Lowering writes that check in every mode, and the same holds for a bounds check, a division check and an assertion. The dev and the release IR of `walk` after lowering are the same text. The step after the whole-program pass removes the failure arms the mode leaves out. Two parts of dev mode stand in the dev IR alone. The first is the test of the table pointer before a call through the table of a class, which `lower_load_table` of `src/antic/lower_expr.c` writes. The second hands the name and the line of a lock to the runtime right before `with` takes it, by `lower_lock_place` of `src/antic/lower_check.c`.
 
@@ -361,7 +361,7 @@ b0:
   store i64 %v3, ptr %t2, align 8
   br i1 %v4, label %b1, label %b2, !prof !3
 ...
-  call void (ptr, i64, i32, i64, i64) @anti_rt_check_failed(ptr %v5, i64 26, i32 1, i64 %v6, i64 %v7)
+  call void (ptr, i64, i32, i64, i64) @anti_rt_check_failed(ptr %v5, i64 27, i32 1, i64 %v6, i64 %v7)
   unreachable
 ...
 b2:

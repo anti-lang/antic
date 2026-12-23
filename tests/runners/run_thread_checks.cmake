@@ -58,7 +58,7 @@ function(ends case out line)
 endfunction()
 
 # [K-4].
-stops(size "" "[^\n]*thread.anti:54: a chunk of `parallel` holds 1 element or more: value 0\n")
+stops(size "" "trap: a chunk of `parallel` holds 1 element or more: value 0 at [^\n]*thread.anti:54:14\n${frames}")
 program_expect("release size" COMMAND "${WORK}/release" size STATUS 3
                OUT "size\n3 1\nend\n")
 
@@ -68,7 +68,7 @@ stops(held ""
 
 # [K-4], [K-7] and [K-11] in the copies of generics that a library file
 # holds. The checks stand in the library, whose lines the texts name.
-stops(size_in_a_library "" "[^\n]*thread_lib.anti:10: a chunk of `parallel` holds 1 element or more: value 0\n")
+stops(size_in_a_library "" "trap: a chunk of `parallel` holds 1 element or more: value 0 at [^\n]*thread_lib.anti:10:14\n${frames}")
 stops(held_in_a_library ""
       "trap: the lock is held by this thread at [^\n]*thread_lib.anti:20:3\n${frames}")
 foreach(build IN LISTS checked)

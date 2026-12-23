@@ -498,7 +498,7 @@ static struct ir_operand lower_unary(struct lowerer *l, const struct expr *e)
         }
         v = lower_expr(l, operand);
         if (types_is_integer(e->type) && types_is_signed(e->type)) {
-            return lower_negate_checked(l, e->type, v, e->pos.line);
+            return lower_negate_checked(l, e->type, v, &e->pos);
         }
         return lower_temp(l, ir_unary(l->f, l->b,
                                       type == IR_F32 || type == IR_F64 ? IR_FNEG
@@ -745,7 +745,7 @@ static struct ir_operand lower_binary(struct lowerer *l, const struct expr *e)
     if (lower_none_in_first_word(e->as.binary.right->type)) {
         right = lower_temp(l, ir_load(l->f, l->b, IR_PTR, right));
     }
-    checked = lower_binary_checks(l, op, operands, left, right, e->pos.line);
+    checked = lower_binary_checks(l, op, operands, left, right, &e->pos);
     if (checked.kind != IR_NONE) {
         return checked;
     }
@@ -773,7 +773,8 @@ static struct ir_operand descriptor_field(struct lowerer *l,
 }
 
 struct ir_operand lower_load_table(struct lowerer *l, struct ir_operand p,
-                                   const struct type *t)
+                                   const struct type *t,
+                                   const struct pos *at)
 {
     struct ir_operand table =
         lower_temp(l, ir_load_access(l->f, l->b, p, IR_ACCESS_TABLE));
@@ -782,7 +783,7 @@ struct ir_operand lower_load_table(struct lowerer *l, struct ir_operand p,
         t = t->element;
     }
     if (l->dev && t != NULL && t->kind == TYPE_CLASS) {
-        lower_check_table(l, table, t);
+        lower_check_table(l, table, t, at);
     }
     return table;
 }
@@ -818,7 +819,8 @@ static void go_on_when(struct lowerer *l, uint32_t condition,
    the ancestors. */
 static struct ir_operand downcast(struct lowerer *l, struct ir_operand p,
                                   const struct type *from,
-                                  const struct type *to)
+                                  const struct type *to,
+                                  const struct pos *site)
 {
     bool behind = types_is_interface_pointer(from);
     struct ir_operand object = p;
@@ -843,7 +845,7 @@ static struct ir_operand downcast(struct lowerer *l, struct ir_operand p,
         table = lower_offset_address(l, table,
                                      lower_entry_offset(l, TABLE_TYPE));
     } else {
-        table = lower_load_table(l, object, from);
+        table = lower_load_table(l, object, from, site);
     }
     descriptor =
         lower_temp(l, ir_load_access(l->f, l->b, table, IR_ACCESS_ENTRY));
@@ -914,7 +916,7 @@ static struct ir_operand lower_cast(struct lowerer *l, const struct expr *e)
     if (e->as.cast.checked &&
         (types_is_interface_pointer(from) ||
          lower_class_depth(to->element) > lower_class_depth(from->element))) {
-        return downcast(l, v, from, to->element);
+        return downcast(l, v, from, to->element, &e->pos);
     }
     if (converts_as_integer(from) && converts_as_integer(to)) {
         lower_narrow_check(l, e, from, to, v);
@@ -1103,7 +1105,7 @@ static uint32_t table_target(struct lowerer *l, const struct expr *e,
     }
     lower_note_table_read(l, e->as.call.dispatch, &e->as.call.entry, params,
                           index);
-    table = lower_load_table(l, object, e->as.call.dispatch);
+    table = lower_load_table(l, object, e->as.call.dispatch, &e->pos);
     to->target = lower_temp(
         l, ir_load_access(l->f, l->b,
                           lower_offset_address(l, table,

@@ -29,7 +29,13 @@ The text of a check takes a number before it is removed.
 ## The failure routine
 
 `anti_rt_check_failed(text, length, kind, a, b)` in `src/rt/check.c`. The compiler
-builds the text, which names the file, the line and the operation. The kind
+builds the text: the check, a NUL and its place, `<file>:<line>:<column>`. The
+runtime writes the values between the two, in the form of `B-2` of
+`docs/v2-spec.md`: `trap: overflow in +: left 127, right 1 at f.anti:3:9`. The
+frames follow, and in `anti test` the line `FAIL <name>` comes first. `split` of
+`src/rt/check.c` parts the text, and `lower_check_text` of
+`src/antic/lower_check.c` writes it. Every trap ends in `anti_rt_trap` of
+`src/rt/trap.c`. The kind
 names the labels of the two values, and `src/rt/fail.h` holds it as `enum
 anti_check`. `src/antic/lower_lowerer.h` mirrors it as `enum check_kind`, and the unit test
 `records_check_kinds` pins the numbers of the two together by reading the call

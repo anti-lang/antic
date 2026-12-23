@@ -99,8 +99,17 @@ endif()
 expect("${text}" "ok com.example.failing.two_is_two" "the passing test")
 # [TOOL-6]
 expect("${text}" "FAIL com.example.failing.two_is_three" "the failing test")
-expect("${text}" "com/example/failing.anti:24: assertion failed: n == 3"
+expect("${text}" "FAIL com.example.failing.two_is_three\ntrap: assertion failed: n == 3 at com/example/failing.anti:24:10\n"
        "the position of the assertion")
+
+# A check of a dev build names the test first as well.
+run_tests(com/example/out_of_range.anti OFF status text)
+if(status EQUAL 0)
+    message(FATAL_ERROR "a test past the length reported success\n${text}")
+endif()
+expect("${text}" "ok com.example.out_of_range.first_of_two" "the passing test")
+expect("${text}" "FAIL com.example.out_of_range.third_of_two\ntrap: index out of bounds: index 2, length 2 at com/example/out_of_range.anti:6:11\nmodule 0 "
+       "the trap of the index")
 
 # --release runs the same tests with the assertions off, so the module
 # that fails in dev mode passes.

@@ -780,7 +780,7 @@ A type is walked through two hooks. `operator fn iter` gives an iterator. `opera
 
 A `for` binds what `next` gives inside its `?`. `for x in &c` is refused over a collection and an iterator, since the iterator itself says whether it gives a copy or an address.
 
-A dev build stops the program when a collection changes while a `for` walks it. The message names the loop and the place of the change: `` `l` was changed while `for` walked it: changed at app.anti:10 ``. A release build makes no such test.
+A dev build stops the program when a collection changes while a `for` walks it. The message names the loop and the place of the change: `` trap: `l` was changed while `for` walked it: changed at app.anti:10 at app.anti:9:2 ``. A release build makes no such test.
 
 ```anti
 //! name: walks
@@ -959,7 +959,7 @@ define hidden noundef i64 @walks.sum(ptr noundef nonnull dereferenceable(104) %p
 
 - The first compare is the walk check. Its operands are the count of the list and the count in the `Watch` of the iterator.
 - The indirect call is `iter`, dispatched through the table of the list. It writes the 40 bytes of the iterator into the frame.
-- `anti_rt_walk_changed` prints the message and ends the program. Its arguments are the text that names the loop and the file and the line of the last change.
+- `anti_rt_walk_changed` prints the message and ends the program. Its arguments are the text that names the loop, and the file and the line of the last change.
 - The call of `next` gives a `?int` in two registers, and the last compare tests its flag.
 
 A release build drops the compare and the call of `anti_rt_walk_changed`, with the other checks of dev mode. The whole-program pass replaces the dispatch of `iter` by a direct call, and opt inlines the two functions into the loop.

@@ -295,11 +295,11 @@ reads as well says so in its row.
 | File | Purpose |
 |---|---|
 | `src/rt/LICENSE` | The 0BSD text of the runtime, which the build copies to `licenses/anti_rt.txt` of the runtime archive. |
-| `src/rt/assert.c` | The failure routine: one line to standard error, then exit, abort or return, and the failed assertion of a test. |
+| `src/rt/assert.c` | The failure routine: one line to standard error, then exit, abort or return, the line of a trap and the name of the running test. |
 | `src/rt/atomic.c` | The atomic operations at a width that comes with the address, by the builtins of the compiler. |
 | `src/rt/atomic.h` | The calls of `atomic.c`. |
 | `src/rt/backtrace.c` | Whether `fail` captures frames, alone so a program that never fails links no default. |
-| `src/rt/check.c` | The traps of a failed dev-mode check and of a collection changed during a walk. |
+| `src/rt/check.c` | The traps of the checks that antic writes: a value out of range, an assertion, an object without a table and a collection changed during a walk. |
 | `src/rt/conf.c` | The three options under `--anti.` that the runtime takes from the command line. |
 | `src/rt/conf.h` | The call that takes an option, and the count of `--anti.threads`. |
 | `src/rt/cpu.c` | The table of processor levels, and the check of the machine against the level of the runtime. |
@@ -351,12 +351,12 @@ reads as well says so in its row.
 | `src/rt/symbols.h` | The calls of `symbols.c`. |
 | `src/rt/sync.c` | The channels of the runtime, for `thread.Channel<T>`. |
 | `src/rt/sync.h` | The functions of a channel. |
-| `src/rt/table.c` | The traps of an object whose table is not set and of a call that reaches an abstract function. |
+| `src/rt/table.c` | The traps of an object whose table is not set, in `delete` and in a teardown, and of a call that reaches an abstract function. |
 | `src/rt/text.c` | The C behind `anti.text`: text helpers, the buffer of a Builder, floats to text and text to floats. |
 | `src/rt/threads.c` | The worker pool of the runtime, for `thread.parallel` and `thread.start`. |
 | `src/rt/threads.h` | The functions of the pool. |
 | `src/rt/trace.c` | The module and the build id of a frame, the text of a trace and the choice of a symbol reader. |
-| `src/rt/trap.c` | The trap of a check that the runtime makes itself, with its frames in a dev build. |
+| `src/rt/trap.c` | The one trap of a failed check, of a program or of the runtime, with its frames in a dev build. |
 | `src/rt/trace.h` | The layouts and the calls behind `anti.lang.StackTrace`. |
 | `src/rt/utf.c` | UTF-8 and UTF-16 conversion and the split of a Windows command line. |
 | `src/rt/utf.h` | The calls of `utf.c`. |
@@ -837,6 +837,7 @@ Each runner runs as `cmake -P`, and its header names the values it takes.
 | `tests/runners/run_thread_checks.cmake` | Runs the cases of `tests/traps/thread.anti`: what `anti.thread` refuses, reports and gives back at run time. |
 | `tests/runners/run_trace.cmake` | Runs a program and matches its output against pattern files. |
 | `tests/runners/run_trap.cmake` | Builds a program that must stop and compares its message. |
+| `tests/runners/run_trap_form.cmake` | Holds the text, the place and the frames of every check that antic writes. |
 | `tests/runners/run_trap_table.cmake` | Checks the trap of an unset table entry per build mode. |
 | `tests/runners/run_unicode_paths.cmake` | Runs antic and anti with names outside ASCII. |
 | `tests/runners/run_unit_messages.cmake` | Runs one group of the unit tests and compares its standard error with a file. |

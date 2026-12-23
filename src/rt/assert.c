@@ -1,5 +1,5 @@
 /* The failure routines of the runtime: one line to standard error, then
-   exit, abort or return. Also the failed assertion of a test. */
+   exit, abort or return. Also the name of the test that runs. */
 
 #include <stdarg.h>
 #include <stdio.h>
@@ -88,10 +88,9 @@ void *anti_rt_start_alloc(size_t size)
     return p;
 }
 
-/* DESIGN: `anti test` names the test it is about to run, so a failed
-   assertion reports which one failed before it prints the position the
-   compiler built. Nothing else sets a name, and the report line is then
-   the assertion alone. The name is the runner's own read-only text, so
+/* DESIGN: `anti test` names the test it is about to run, so a trap
+   reports which one failed before it prints the check. Nothing else sets a
+   name, and the report line is then the trap alone. The name is the runner's own read-only text, so
    this keeps the pointer and copies nothing. A worker of the test may
    fail while the runner names the next, so ANTI_RT_LOCK_TEST guards the
    pointer and the length as one pair. */
@@ -120,25 +119,31 @@ int anti_rt_test_is_running(void)
     return running;
 }
 
-/* DESIGN: the compiler builds the text of a failed assertion, and it
-   lives in the read-only data of the module. This routine prints that
-   one string and ends the program. A release build removes every call
-   of it and the strings with them. */
-_Noreturn void anti_rt_assert_failed(const unsigned char *text,
-                                     int64_t length)
+void anti_rt_fail_name_test(void)
 {
     const unsigned char *name;
-    int64_t name_length;
+    int64_t length;
 
     anti_rt_lock_hold(ANTI_RT_LOCK_TEST);
     name = running_name;
-    name_length = running_length;
+    length = running_length;
     anti_rt_lock_release(ANTI_RT_LOCK_TEST);
     if (name != NULL) {
-        anti_rt_fail_abort("FAIL %.*s\n%.*s", anti_rt_print_width(name_length),
-                           (const char *)name, anti_rt_print_width(length),
-                           (const char *)text);
+        anti_rt_note("FAIL %.*s", anti_rt_print_width(length),
+                     (const char *)name);
     }
-    anti_rt_fail_abort("%.*s", anti_rt_print_width(length),
-                       (const char *)text);
+}
+
+void anti_rt_fail_trap(const char *word, const char *frames,
+                       const char *format, va_list rest)
+{
+    anti_rt_fail_name_test();
+    fflush(stdout);
+    fprintf(stderr, "%s: ", word);
+    write_line(format, rest);
+    if (frames != NULL && frames[0] != 0) {
+        anti_rt_note("%s", frames);
+    }
+    WRITE_COUNTS();
+    abort();
 }

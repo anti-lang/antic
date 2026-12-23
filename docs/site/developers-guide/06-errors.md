@@ -991,11 +991,11 @@ For a C++ programmer:
 
 ### The feature
 
-`assert(cond);` and `assert(cond, "message");` test a `bool`. The message is a string literal. When the condition is false the program prints the file, the line and the message, and aborts. Without a message it prints the text of the condition.
+`assert(cond);` and `assert(cond, "message");` test a `bool`. The message is a string literal. When the condition is false the program prints a trap with the message and the place, and aborts. Without a message it prints the text of the condition.
 
 A dev build keeps every assertion and a release build drops every one, with its condition. A condition that calls a function is therefore the warning `assert-call`, since a release build would not run the call.
 
-A dev build also inserts checks around operations that can go wrong. Each prints the file, the line, the operation and the values, and aborts.
+A dev build also inserts checks around operations that can go wrong. Each prints a trap with the operation, the values and the place, and aborts.
 
 | Check | Fails when | Chapter |
 |---|---|---|
@@ -1009,7 +1009,7 @@ A dev build also inserts checks around operations that can go wrong. Each prints
 | Enum | a number converted to an enum names none of its values | 8 |
 | Changed collection | a collection changed its size while a `for` walks it | 4 |
 
-A message names the file and the line, the check and the values. Four of them, after the file and the line, read:
+A trap has one form, `trap: <check> at <file>:<line>:<column>`, and the values stand in the check. The frames of the stack follow it, as raw addresses that `anti symbols resolve` of [chapter 18]({{% relref "18-the-tool" %}}) reads. Four of the checks read:
 
 ```text
 overflow in /: left -9223372036854775808, right -1
@@ -1044,7 +1044,7 @@ fn main() -> int
 checked -4
 ```
 
-The page builds the program in release mode, where the first assertion is gone and `checked(-5)` returns -4. A dev build of it prints `asr.anti:6: assertion failed: n is not negative` and aborts.
+The page builds the program in release mode, where the first assertion is gone and `checked(-5)` returns -4. A dev build of it prints `trap: assertion failed: n is not negative at asr.anti:6:9`, then the frames, and aborts.
 
 The checker refuses each of the following.
 
@@ -1085,14 +1085,14 @@ b0:
     branch %1, b2, b1
 b1:
     %2 = addr @asr.0
-    call void @anti_rt_assert_failed(%2, 47)
+    call void @anti_rt_assert_failed(%2, 48)
     unreachable
 b2:
     %3 = slt i8 %0, 1000
     branch %3, b4, b3
 b3:
     %4 = addr @asr.1
-    call void @anti_rt_assert_failed(%4, 38)
+    call void @anti_rt_assert_failed(%4, 39)
     unreachable
 b4:
     %5 = add i64 %0, 1
@@ -1100,7 +1100,7 @@ b4:
 }
 ```
 
-`b0` is the first condition. `b1` is its failure block: the address of the text, which the compiler built with the file and the line in it, and the length 47. `anti_rt_assert_failed` writes the text to the standard error and calls `abort`. A check has the same form with `anti_rt_check_failed`, which takes the text, a kind and the two values it prints.
+`b0` is the first condition. `b1` is its failure block: the address of the text, which the compiler built with the place in it, and the length 48. `anti_rt_assert_failed` writes the trap to the standard error and calls `abort`. A check has the same form with `anti_rt_check_failed`, which takes the text, a kind and the two values it prints.
 
 The driver then decides per build. Where assertions are off it replaces each branch into an assertion block with a jump to the other side. The ordinary passes then remove the block, the call, the text and the condition. It does the same for the check blocks where checks are off.
 
@@ -1116,7 +1116,7 @@ The release function is the addition alone. The module holds no compare of `n`, 
 
 A failed check or assertion ends the program with `abort`, which raises `SIGABRT` on Linux and macOS. No `defer` runs and no error is made, so a handler cannot catch it.
 
-Where it lives: `assert_branch` and the `STMT_ASSERT` case of `src/antic/lower_stmt.c` write an assertion, and `src/antic/lower_check.c` the checks. `optimize_drop_failures` of `src/antic/optimize.c` drops them, called from `back_end` of `src/antic/driver.c`. `anti_rt_assert_failed` is in `src/rt/assert.c` and `anti_rt_check_failed` in `src/rt/check.c`.
+Where it lives: `assert_branch` and the `STMT_ASSERT` case of `src/antic/lower_stmt.c` write an assertion, and `src/antic/lower_check.c` the checks. `optimize_drop_failures` of `src/antic/optimize.c` drops them, called from `back_end` of `src/antic/driver.c`. `anti_rt_assert_failed` and `anti_rt_check_failed` are in `src/rt/check.c`. Both end in `anti_rt_trap` of `src/rt/trap.c`.
 
 ### What it costs
 

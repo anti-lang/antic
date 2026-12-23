@@ -16,7 +16,14 @@ include("${CMAKE_CURRENT_LIST_DIR}/../program_output.cmake")
 function(traps build case class)
     program_expect("table ${build} ${case}"
                    COMMAND "${WORK}/table_${build}" ${case} ABORTS
-                   ERR "table not set: the object is no table.${class}\n")
+                   ERR "anti: table not set: the object is no table.${class}\n")
+endfunction()
+
+# The check that antic writes before a dispatch and `as?`, at its place.
+function(checks case place)
+    program_expect("table dev ${case}"
+                   COMMAND "${WORK}/table_dev" ${case} ABORTS ERR_MATCH
+                   "^trap: table not set: the object is no table.Shape at table.anti:${place}\nmodule 0 ")
 endfunction()
 
 file(MAKE_DIRECTORY "${WORK}")
@@ -24,9 +31,8 @@ antic_program("${WORK}/table_release" "${SOURCE}")
 antic_program("${WORK}/table_dev" "${SOURCE}" --dev)
 traps(release delete Square)
 traps(dev delete Square)
-foreach(case call as?)
-    traps(dev ${case} Shape)
-endforeach()
+checks(call 73:10)
+checks(as? 75:11)
 traps(release inline Part)
 traps(dev inline Part)
 

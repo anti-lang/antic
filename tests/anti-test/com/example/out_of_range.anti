@@ -1,0 +1,22 @@
+//! A module whose second test stops at a check of a dev build. The runtime
+//! names the test before the trap, as it does for an assertion. [TOOL-6] [B-2]
+
+fn pick(a: []int, i: int) -> int
+{
+	return a[i];
+}
+
+tests
+{
+	fn first_of_two()
+	{
+		let a = [1, 2];
+		assert(pick(a[0..2], 0) == 1);
+	}
+
+	fn third_of_two()
+	{
+		let a = [1, 2];
+		assert(pick(a[0..2], 2) == 1);
+	}
+}

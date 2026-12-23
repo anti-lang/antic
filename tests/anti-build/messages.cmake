@@ -1882,4 +1882,4 @@ anti_message(run_release_holds_no_check STATUS 0
 anti_message(run_stops_at_a_check STATUS 255
     FILES anti.toml "${manifest_package}" ${app_source} "${overflow_text}"
     ARGS run ${tools}
-    ERR_MATCH "com/example/app\\.anti:4: overflow in \\+: left 9223372036854775807, right 1\nanti: \\./dist/${HOST}/dev/app${EXE} ended by signal [0-9]+\n")
+    ERR_MATCH "trap: overflow in \\+: left 9223372036854775807, right 1 at com/example/app\\.anti:4:5\nmodule 0 [^\n]*\n(module [^\n]*\n)*(0x[^\n]*\n)+anti: \\./dist/${HOST}/dev/app${EXE} ended by signal [0-9]+\n")

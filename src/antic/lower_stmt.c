@@ -181,7 +181,6 @@ static void lower_loop(struct lowerer *l, const struct stmt *s)
 static void walk_check(struct lowerer *l, const struct stmt *s)
 {
     const struct iteration *it = &s->as.for_loop.hooks;
-    struct token_text text;
     struct text message = {0};
     const struct ir_global *global;
     struct ir_operand changed = lower_expr(l, it->changed);
@@ -189,13 +188,11 @@ static void walk_check(struct lowerer *l, const struct stmt *s)
     struct ir_block *rest = lower_new_block(l);
     struct ir_operand args[5];
 
-    text_appendf(&message, "%s:%d: `%.*s` was changed while `for` walked it",
-                 l->file, s->pos.line,
+    text_appendf(&message, "`%.*s` was changed while `for` walked it",
                  (int)s->as.for_loop.over_text.length,
                  s->as.for_loop.over_text.bytes);
-    text.bytes = text_cstr(&message);
-    text.length = message.length;
-    global = lower_literal_global(l, &text);
+    global = lower_check_text(l, &s->pos, text_cstr(&message),
+                              message.length);
     text_free(&message);
     fail->fail = IR_FAIL_CHECK;
     ir_branch(l->f, l->b, changed, fail, rest);
@@ -668,7 +665,7 @@ static void lower_assign(struct lowerer *l, const struct stmt *s)
         enum token_kind op = compound_op(s->as.assign.op);
         struct ir_operand checked =
             lower_binary_checks(l, op, target->type, old, v,
-                                target->pos.line);
+                                &target->pos);
         v = checked.kind != IR_NONE
                 ? checked
                 : lower_temp(l, ir_binary(l->f, l->b,
@@ -688,7 +685,7 @@ static void lower_assign(struct lowerer *l, const struct stmt *s)
         case TOKEN_STAR_WRAP_ASSIGN:
             break;
         default:
-            lower_bitfield_check(l, p.bits, v, target->pos.line);
+            lower_bitfield_check(l, p.bits, v, &target->pos);
             break;
         }
         ir_bitstore(l->f, l->b, p.type, v, p.address, p.agg, p.field);
@@ -1165,23 +1162,16 @@ static void lower_stmt_kind(struct lowerer *l, const struct stmt *s)
        read-only data of the module. The back end needs no formatting,
        and a build without assertions drops the whole string. */
     case STMT_ASSERT: {
-        struct token_text text;
+        const struct token_text *said =
+            s->as.assertion.message.length > 0 ? &s->as.assertion.message
+                                               : &s->as.assertion.text;
         struct text message = {0};
         struct ir_operand cond = lower_expr(l, s->as.assertion.cond);
-        if (s->as.assertion.message.length > 0) {
-            text_appendf(&message, "%s:%d: assertion failed: %.*s", l->file,
-                         s->as.assertion.cond->pos.line,
-                         (int)s->as.assertion.message.length,
-                         s->as.assertion.message.bytes);
-        } else {
-            text_appendf(&message, "%s:%d: assertion failed: %.*s", l->file,
-                         s->as.assertion.cond->pos.line,
-                         (int)s->as.assertion.text.length,
-                         s->as.assertion.text.bytes);
-        }
-        text.bytes = text_cstr(&message);
-        text.length = message.length;
-        assert_branch(l, cond, lower_literal_global(l, &text));
+        text_appendf(&message, "assertion failed: %.*s", (int)said->length,
+                     said->bytes);
+        assert_branch(l, cond,
+                      lower_check_text(l, &s->as.assertion.cond->pos,
+                                       text_cstr(&message), message.length));
         text_free(&message);
         return;
     }
