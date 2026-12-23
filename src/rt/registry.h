@@ -9,15 +9,17 @@
 #include "object.h"
 #include "str.h"
 
-/* The flag of a class with an inline class field that no default fills.
-   Only a literal that names the field makes one, so a zero table never
-   sits in an inline field of an object the registry built. The pass over
+/* The flag of a class that the reader cannot make. An inline class field
+   that no default fills is one reason: only a literal that names the
+   field makes the object, so a zero table never sits in an inline field.
+   A `construct` that takes parameters or may fail is the other, since
+   the reader cannot call it. The pass over
    the whole program writes it in src/antic/whole_tables.c. */
 #define ANTI_CLASS_REQUIRED 1
 
 /* One class the program may build by name. init sets the tables of an
-   object of the class, writes its defaults and runs construct when it
-   takes no arguments. The module path names the module that declares the
+   object of the class, writes its defaults and runs construct, which
+   takes no arguments and cannot fail. The module path names the module that declares the
    class. */
 struct anti_class {
     const struct anti_descriptor *descriptor;

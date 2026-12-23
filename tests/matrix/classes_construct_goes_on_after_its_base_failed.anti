@@ -1,6 +1,8 @@
 //! A base that failed tore its part down, so no path of the handler of
-//! `self.super.construct` goes on or returns as if the object were made. A
-//! handler that fails, and one that ends the program, are taken. [C-10]
+//! `self.super.construct` goes on, yields or returns as if the object were
+//! made. The call is a statement of its own, so no other place holds such a
+//! handler. A handler that fails, and one that ends the program, are taken.
+//! [C-10]
 
 import anti.c;
 import anti.lang;
@@ -47,6 +49,22 @@ class GoesOnOnOnePath inherits Base
 		self.super.construct(n) catch e {
 			if n < -5 { fail e; }
 		};
+	}
+}
+
+class Yields inherits Base
+{
+	fn construct(self, n: int)
+	{
+		self.super.construct(n) catch { yield; };
+	}
+}
+
+class InALet inherits Base
+{
+	fn construct(self, n: int)
+	{
+		let x = self.super.construct(n) catch { return; };
 	}
 }
 

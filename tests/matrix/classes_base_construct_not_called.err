@@ -1,5 +1,5 @@
 classes_base_construct_not_called.anti:20:7: error: `Bare` must call the `construct` of `Shape`
-classes_base_construct_not_called.anti:29:5: error: `Silent` must call the `construct` of `Shape`
 classes_base_construct_not_called.anti:47:5: error: `Past` must call the `construct` of `Middle`
 classes_base_construct_not_called.anti:68:7: error: `Stream` must call the `construct` of `Socket`
 classes_base_construct_not_called.anti:91:5: error: `Twice` must call the `construct` of `Named`
+classes_base_construct_not_called.anti:29:5: error: `Silent` must call the `construct` of `Shape`

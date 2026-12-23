@@ -1,0 +1,2 @@
+classes_construct_of_another_object.anti:23:3: error: `construct` runs where `T(...)` makes an object, and is not called directly
+classes_construct_of_another_object.anti:41:3: error: `construct` runs where `T(...)` makes an object, and is not called directly

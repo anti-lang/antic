@@ -272,9 +272,9 @@ bool sema_needs_teardown(const struct type *t);
 /* Whether t is a copy of `List`, `Map` or `Set` of `anti.collection`, whose
    elements an `own` field deletes. */
 bool sema_is_collection(const struct type *t);
-/* The class of a class value or of the elements of an array of them, or
-   NULL for every other type. */
-const struct type *sema_class_of_value(const struct type *t);
+/* Whether t declares a `construct` that no run of its own reaches: one
+   with parameters or one that may fail. */
+bool sema_construct_needs_call(const struct type *t);
 
 /* The class of a class value or of the elements of an array of them, or
    NULL for every other type. */

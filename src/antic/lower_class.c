@@ -21,8 +21,10 @@ bool lower_has_default(const struct struct_field *field)
 /* DESIGN: every complete class has a function that prepares an object
    allocated elsewhere. It stores the table pointer and writes the
    default of every field of the chain, as a literal of the class does.
-   Then it runs construct when that takes no arguments. The registry that
-   `Object.deserialize` reads names it as `<Class>.init:written`, by LOWER_WRITTEN, so a function of the class
+   Then it runs construct when that takes no arguments and cannot fail.
+   The registry marks any other class as one it cannot make. The
+   registry that `Object.deserialize` reads names it as
+   `<Class>.init:written`, by LOWER_WRITTEN, so a function of the class
    named `init` keeps its own name. An abstract class has no complete
    value and therefore none. */
 

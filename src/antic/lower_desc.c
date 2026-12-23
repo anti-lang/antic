@@ -1373,7 +1373,8 @@ void lower_class_record(struct lowerer *l, const struct item *it)
     c = ir_class_add(l->m, module_path, name);
     free(name);
     c->flags = (it->is_abstract ? IR_CLASS_ABSTRACT : 0u) |
-               (requires_class_field(t) ? IR_CLASS_REQUIRED : 0u);
+               (requires_class_field(t) || sema_construct_needs_call(t)
+                    ? IR_CLASS_REQUIRED : 0u);
     c->descriptor = lower_class_descriptor(l, t)->index;
     c->base = lower_class_descriptor(l, t->base)->index;
     c->agg = lower_agg_of(l, t);

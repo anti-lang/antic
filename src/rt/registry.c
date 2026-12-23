@@ -776,10 +776,11 @@ done:
 /* DESIGN: an object comes back as a new object of the class that its
    "type" member names, on the heap of the C library. It is prepared as a
    literal of the class would be and then filled from the other members.
-   A construct with arguments does not run, because the fields come from
-   the text. A failure leaves what was built to deserialize, which
-   destroys it and frees every block. On success the caller ends the object
-   with `delete`. */
+   A class whose construct takes parameters or may fail fails the text,
+   by J-4 of docs/v2-spec.md, so no object skips its construct. A
+   failure leaves what was built to deserialize, which destroys it and
+   frees every block. On success the caller ends the object with
+   `delete`. */
 static void *read_object(struct reader *r,
                          const struct anti_descriptor *expected, int depth)
 {

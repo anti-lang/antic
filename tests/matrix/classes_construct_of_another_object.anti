@@ -1,0 +1,48 @@
+//! `self.super.construct` alone reaches the `construct` of a base. The `super`
+//! of another object of the class leaves the base of `self` unset, and it is
+//! refused as a direct call, in a class whose base needs the call and in one
+//! whose base does not. [C-10]
+
+import anti.lang;
+
+class Base
+{
+	pub n: int,
+
+	fn construct(self, n: int) may fail
+	{
+		if n < 0 { fail "negative"; }
+		self.n = n;
+	}
+}
+
+class Other inherits Base
+{
+	fn construct(self, other: *Other)
+	{
+		other.super.construct(3) catch fatal;
+	}
+}
+
+class Counter
+{
+	pub n: int = 0,
+
+	fn construct(self)
+	{
+		self.n += 1;
+	}
+}
+
+class Twice inherits Counter
+{
+	fn construct(self, other: *Twice)
+	{
+		other.super.construct();
+	}
+}
+
+fn main() -> int
+{
+	return 0;
+}

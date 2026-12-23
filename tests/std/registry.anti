@@ -2,6 +2,8 @@
 //! `Object.deserialize` builds an object of a class that a text names, with the
 //! defaults of the fields the text leaves out, and one from the JSON that
 //! `serialize` writes, in memory of an arena that gives it all back at the end.
+//! A class whose `construct` takes parameters or may fail does not come back.
+//! [C-11]
 import anti.c;
 import anti.io;
 import anti.lang;
@@ -37,6 +39,29 @@ class Sized
 		if n < 0 { fail "negative"; }
 		self.n = n;
 	}
+}
+
+let taken: int = 0;
+
+class Taken
+{
+	pub n: int = 0,
+
+	fn construct(self) may fail
+	{
+		taken += 1;
+		if taken > 0 { fail "taken"; }
+	}
+
+	fn destruct(self)
+	{
+		io.println("a Taken that no construct made");
+	}
+}
+
+class Owner
+{
+	pub own part: ?*Taken = none,
 }
 
 class Holds
@@ -101,13 +126,18 @@ fn main() -> int
 	io.println(b.text());
 	delete(made);
 
-	/* A class whose construct takes arguments comes back with its
-	   fields, since they come from the text. */
-	let sized: ?*Object = Object.deserialize("{ \"type\" : \"Sized\", \"n\" : 4 }");
-	let four = sized as? *Sized else {
+	/* The reader cannot call a construct that takes parameters or may
+	   fail, so the text of such a class fails, alone and as an owned part. */
+	if Object.deserialize("{ \"type\" : \"Sized\", \"n\" : 4 }") != none ||
+		Object.deserialize("{\"type\":\"Taken\",\"n\":4}") != none ||
+		Object.deserialize("{\"type\":\"Owner\",\"part\":{\"type\":\"Taken\"}}") != none {
 		return 5;
-	};
-	printf("%d\n".ptr, four.n as c.int);
+	}
+	/* The same owner without the part comes back. */
+	let owner: ?*Object = Object.deserialize("{\"type\":\"Owner\",\"part\":null}");
+	if owner == none {
+		return 7;
+	}
 
 	if Object.deserialize("{\"type\":\"Nothing\"}") != none ||
 		Object.deserialize("{\"type\":\"Shape\"}") != none ||
@@ -116,7 +146,7 @@ fn main() -> int
 		Object.deserialize("not json") != none {
 		return 6;
 	}
-	delete(sized);
+	delete(owner);
 	delete(back);
 	delete(q);
 	delete(o);

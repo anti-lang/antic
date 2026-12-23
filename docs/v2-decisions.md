@@ -898,3 +898,6 @@ each, until Eddie reviews them.
 - `[provisional]` `C-10`: a handler of `self.super.construct` that goes on or returns is
   refused, "`construct` of `Circle` succeeds after the `construct` of its base failed".
   Reason: the base that failed tore its part down, and the rule leaves no base half made.
+- `[provisional]` `J-4`: `Object.deserialize` gives `none` for a text that names a class
+  whose `construct` takes parameters or may fail. Reason: the rule refuses the first in
+  the reader, and the second has an error that the reader cannot hand on.

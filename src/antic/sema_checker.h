@@ -130,6 +130,7 @@ struct checker {
        it and clears it. */
     struct type **field_given;
     struct handler_state handler;   /* the handler under check */
+    bool saw_construct;         /* the body calls a `construct` */
     bool saw_fail;              /* the body holds a `fail` or a `try` */
     const struct expr *top_call; /* the first statement's call, or NULL */
     /* The call of the expression statement checked now, whose value

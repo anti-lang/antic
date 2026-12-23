@@ -712,37 +712,55 @@ static void check_one_construct(struct checker *c, const struct item *it)
     }
 }
 
-/* What the statement s of a `construct` of the class t calls. */
-enum base_call {
-    BASE_CALL_NONE,     /* no `construct` of a base */
-    BASE_CALL_REACHES,  /* the one of base, the nearest that has one */
-    BASE_CALL_PASSES    /* one above base, as `self.super.super` can name */
-};
-
-static enum base_call base_call_of(const struct type *t, const struct stmt *s,
-                                   const struct type *base)
+/* Whether the statement s of a `construct` of the class t calls the
+   `construct` of a class above base, as `self.super.super` can name. */
+static bool passes_base(const struct type *t, const struct stmt *s,
+                        const struct type *base)
 {
     const struct expr *e;
 
-    if (s->kind != STMT_EXPR) {
-        return BASE_CALL_NONE;
+    if (s->kind != STMT_EXPR || s->as.expr->kind != EXPR_CALL) {
+        return false;
     }
-    e = s->as.expr;
-    if (e->kind != EXPR_CALL || e->as.call.callee->kind != EXPR_FIELD ||
-        !sema_name_is(&e->as.call.callee->as.field.name, "construct")) {
-        return BASE_CALL_NONE;
+    e = s->as.expr->as.call.callee;
+    if (e->kind != EXPR_FIELD ||
+        !sema_name_is(&e->as.field.name, "construct")) {
+        return false;
     }
     /* Each `super` goes up one class. */
-    e = e->as.call.callee->as.field.base;
-    if (e->kind != EXPR_FIELD || !sema_name_is(&e->as.field.name, "super")) {
-        return BASE_CALL_NONE;
-    }
-    while (t != base && e->kind == EXPR_FIELD &&
-           sema_name_is(&e->as.field.name, "super")) {
+    for (e = e->as.field.base; t != base && e->kind == EXPR_FIELD &&
+                               sema_name_is(&e->as.field.name, "super");
+         e = e->as.field.base) {
         t = t->base;
-        e = e->as.field.base;
     }
-    return e->kind == EXPR_NAME ? BASE_CALL_REACHES : BASE_CALL_PASSES;
+    return t == base && e->kind == EXPR_FIELD &&
+           sema_name_is(&e->as.field.name, "super");
+}
+
+/* The nearest class above t with a `construct`, or NULL. */
+static const struct type *constructed_base(const struct type *t)
+{
+    const struct type *base = t->base;
+
+    while (base != NULL && base->kind == TYPE_CLASS &&
+           sema_construct_of(base) == NULL) {
+        base = base->base;
+    }
+    return base != NULL && base->kind == TYPE_CLASS ? base : NULL;
+}
+
+bool sema_construct_needs_call(const struct type *t)
+{
+    const struct item *m = sema_construct_of(t);
+
+    return m != NULL && (m->param_count > 0 || m->may_fail);
+}
+
+static void report_uncalled(struct checker *c, struct pos pos,
+                            const struct type *t, const struct type *base)
+{
+    sema_error_at(c, pos, "`%s` must call the `construct` of `%s`",
+                  sema_tn(t), sema_tn(base));
 }
 
 /* DESIGN: a base whose `construct` takes parameters is never left half
@@ -755,36 +773,20 @@ static enum base_call base_call_of(const struct type *t, const struct stmt *s,
 static void require_base_construct(struct checker *c, const struct item *it,
                                    const struct type *t)
 {
-    const struct type *base = t->base;
+    const struct type *base = constructed_base(t);
     const struct item *own = sema_construct_of(t);
-    const struct item *needed = NULL;
-    bool required;
-    size_t i;
 
-    while (base != NULL && base->kind == TYPE_CLASS &&
-           (needed = sema_construct_of(base)) == NULL) {
-        base = base->base;
-    }
-    if (needed == NULL || !needed->has_self) {
+    if (base == NULL) {
         return;
     }
-    required = needed->param_count > 0 || needed->may_fail;
-    /* A call below the first statement has the refusal of its place from
-       refuse_lifecycle_call, so it counts here. */
-    for (i = 0; own != NULL && own->body != NULL && i < own->body->count;
-         i++) {
-        enum base_call call = base_call_of(t, own->body->stmts[i], base);
-        if (call == BASE_CALL_REACHES) {
-            return;
+    if (own == NULL) {
+        if (sema_construct_needs_call(base)) {
+            report_uncalled(c, it->name_pos, t, base);
         }
-        required = required || call == BASE_CALL_PASSES;
+    } else if (own->body != NULL && own->body->count > 0 &&
+               passes_base(t, own->body->stmts[0], base)) {
+        report_uncalled(c, own->name_pos, t, base);
     }
-    if (!required) {
-        return;
-    }
-    sema_error_at(c, own != NULL ? own->name_pos : it->name_pos,
-                  "`%.*s` must call the `construct` of `%s`",
-                  (int)it->name.length, it->name.text, sema_tn(base));
 }
 
 /* DESIGN: an abstract class has no complete value. It stands as a base
@@ -1245,6 +1247,8 @@ static void set_target(const struct required *r, const struct expr *target,
         base->symbol != r->fn->self) {
         return;
     }
+    /* A `yield` of that handler goes on after the call. */
+    bool yield_goes_on;
     for (i = 0; i < r->count; i++) {
         if (types_same_name(&r->fields[i]->name, &target->as.field.name)) {
             set[i] = true;
@@ -1285,7 +1289,8 @@ static void sets_handler(struct checker *c, const struct required *r,
     }
     copy = arena_alloc(c->arena, r->count + 1);
     memcpy(copy, set, r->count);
-    sets_block(c, r, h->body, copy);
+    inner.yield_goes_on = false;
+    sets_block(c, &inner, h->body, copy);
 }
 
 /* Fold a path that goes on into the meet of the paths so far. */
@@ -1327,6 +1332,7 @@ static bool sets_stmt(struct checker *c, const struct required *r,
             sets_handler(c, r, &s->as.expr->as.call.handler, set);
         }
         /* A call of a function that returns `never` ends the path. */
+    struct required inner = *r;
         return !sema_calls_never(s);
     case STMT_LET:
         if (s->as.let.value != NULL && s->as.let.value->kind == EXPR_CALL) {
@@ -1368,6 +1374,7 @@ static bool sets_stmt(struct checker *c, const struct required *r,
        2026-10-13". T287 of docs/audit/tests-findings.md. */
     case STMT_WHILE:
         memcpy(copy, set, r->count);
+            failed.yield_goes_on = true;
         sets_block(c, r, s->as.loop.body, copy);
         return !sema_ends_path(s);
     case STMT_FOR:
@@ -1434,6 +1441,9 @@ void sema_check_construct_sets(struct checker *c, const struct item *it)
     for (up = owner; up != NULL && up->kind == TYPE_CLASS &&
                      (up == owner || sema_construct_of(up) == NULL);
          up = up->base) {
+        if (s->kind == STMT_YIELD && r->yield_goes_on) {
+            require_set(c, r, set, s->pos);
+        }
         for (i = 0; i < up->field_count; i++) {
             const struct struct_field *f = &up->fields[i];
             if (f->form != FIELD_PLAIN ||
@@ -1455,3 +1465,9 @@ void sema_check_construct_sets(struct checker *c, const struct item *it)
         require_set(c, &r, set, it->body->end);
     }
 }
+    /* A call in another place has the refusal of refuse_lifecycle_call. */
+    up = constructed_base(owner);
+    if (up != NULL && sema_construct_needs_call(up) && !c->saw_construct) {
+        report_uncalled(c, it->name_pos, owner, up);
+    }
+    r.yield_goes_on = false;

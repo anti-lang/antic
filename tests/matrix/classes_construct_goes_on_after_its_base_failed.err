@@ -1,3 +1,5 @@
-classes_construct_goes_on_after_its_base_failed.anti:25:35: error: `construct` of `GoesOn` succeeds after the `construct` of its base failed
-classes_construct_goes_on_after_its_base_failed.anti:37:4: error: `construct` of `Returns` succeeds after the `construct` of its base failed
-classes_construct_goes_on_after_its_base_failed.anti:49:3: error: `construct` of `GoesOnOnOnePath` succeeds after the `construct` of its base failed
+classes_construct_goes_on_after_its_base_failed.anti:27:35: error: `construct` of `GoesOn` succeeds after the `construct` of its base failed
+classes_construct_goes_on_after_its_base_failed.anti:39:4: error: `construct` of `Returns` succeeds after the `construct` of its base failed
+classes_construct_goes_on_after_its_base_failed.anti:51:3: error: `construct` of `GoesOnOnOnePath` succeeds after the `construct` of its base failed
+classes_construct_goes_on_after_its_base_failed.anti:59:35: error: `construct` of `Yields` succeeds after the `construct` of its base failed
+classes_construct_goes_on_after_its_base_failed.anti:67:11: error: `self.super.construct` is called at the top of the body of `construct`

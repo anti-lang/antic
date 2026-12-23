@@ -453,7 +453,9 @@ struct ir_global {
    rest. */
 enum ir_class_flag {
     IR_CLASS_ABSTRACT = 1,
-    IR_CLASS_REQUIRED = 2           /* an inline class field no default fills */
+    /* An inline class field no default fills, or a `construct` that takes
+       parameters or may fail. */
+    IR_CLASS_REQUIRED = 2
 };
 
 /* A class record. The descriptor, the base's descriptor and the tables

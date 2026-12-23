@@ -1728,6 +1728,7 @@ void sema_check_function(struct checker *c, struct item *it)
         }
     }
     c->saw_fail = false;
+    c->saw_construct = false;
     c->top_call = NULL;
     first = c->diags->count;
     if (it->body != NULL && it->body->count > 0 &&

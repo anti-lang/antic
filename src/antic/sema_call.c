@@ -209,10 +209,11 @@ struct item *sema_construct_of(const struct type *t)
    has a default, written or taken this way, or T has none. A class with
    a `construct` gives `T()` where that takes no arguments and cannot
    fail, by `T-15` of docs/v2-spec.md, since the `construct` sets every
-   field without a default. Any other such field is required in a literal, like any field
-   without a default. answered holds the classes met in this walk. Each
-   of them may leave every field out, since the walk ends at the first
-   that may not, and classes that hold another twice are walked once. */
+   field without a default. Any other such field is required in a
+   literal, like any field without a default. answered holds the classes
+   met in this walk. Each of them may leave every field out, since the
+   walk ends at the first that may not, and classes that hold another
+   twice are walked once. */
 static bool takes_literal(const struct struct_field *f,
                           struct ptr_set *answered);
 
@@ -696,6 +697,18 @@ static struct expr *method_receiver(struct checker *c, struct expr *receiver,
     return receiver;
 }
 
+/* Whether e is `self.super`, or `self.super.super` and so on. */
+static bool names_super_of_self(const struct expr *e)
+{
+    bool super = false;
+
+    while (e->kind == EXPR_FIELD && sema_name_is(&e->as.field.name, "super")) {
+        super = true;
+        e = e->as.field.base;
+    }
+    return super && e->kind == EXPR_NAME && sema_name_is(&e->as.name, "self");
+}
+
 /* Refuse a call of `destruct` or `construct` that the program may not
    write, member being the function the call names. Returns true after
    reporting an error. */
@@ -715,12 +728,14 @@ static bool refuse_lifecycle_call(struct checker *c, const struct expr *call,
         return true;
     }
     /* `construct` runs where `T(...)` makes an object. A base with
-       arguments is reached through `self.super`, and nowhere else. The
-       receiver as written is checked, since the call takes its address
-       above. */
+       arguments is reached through `self.super`, and nowhere else, so
+       the `super` of another object is refused as well. The receiver as
+       written is checked, since the call takes its address above. */
+    if (member != NULL && sema_name_is(&field->as.field.name, "construct")) {
+        c->saw_construct = true;
+    }
     if (member != NULL && sema_name_is(&field->as.field.name, "construct") &&
-        (field->as.field.base->kind != EXPR_FIELD ||
-         !sema_name_is(&field->as.field.base->as.field.name, "super"))) {
+        !names_super_of_self(field->as.field.base)) {
         sema_error_at(c, field->pos,
                       "`construct` runs where `T(...)` makes an object, "
                       "and is not called directly");
