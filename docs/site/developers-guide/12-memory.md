@@ -371,6 +371,29 @@ A part of a slice **aliases** the slice it came from. Both refer to the same ele
 
 `lo` and `hi` are both written. A slice has no `==`, and its length is not assigned.
 
+A `str` is the same pair for bytes that no program writes through. A part `s[lo..hi]` of a `str` is a `str`. `text.to_bytes(s)` of `anti.text` views a text as a `[]byte` and `text.from_bytes(b)` a slice as a text, both without a copy.
+
+No type says who holds the memory of a text or a slice. The place that made it does:
+
+| Made by | Memory | Given back |
+|---|---|---|
+| a literal, `"..."` or `b"..."` | constant memory, which no program writes | never |
+| `s[lo..hi]`, `text.trim`, `text.to_bytes` | that of the value it was cut from | with that value |
+| `alloc [n]T`, `text.format`, `text.copy`, `text.join`, `io.read_line` | the heap | with `delete` |
+| `text.split`, `split` of a pattern | the heap for the slice, the searched text for each part | the slice with `delete`, the text on its own |
+| `copy` of a `mem.Arena` | a block of the `Arena` | with the `Arena` |
+
+`delete` of a literal is refused where the compiler sees it. A `delete` of a part is an error that only the run shows.
+
+```anti refused
+//! error: `delete` takes memory from `alloc`
+fn end()
+{
+	let s = "abc";
+	delete(s);
+}
+```
+
 A **view** is `p as *U`: the address of `p` read as another type. It reinterprets the bytes and converts nothing. Both types are plain data: numbers, structs, arrays and pointers. A view from or to an object, or a pointer to an interface, is refused, since the table in it belongs to the compiler.
 
 ```anti
@@ -683,7 +706,7 @@ Java checks every array index and throws `ArrayIndexOutOfBoundsException`. C che
 
 ### The feature
 
-A dev build checks the index of `a[i]`, `s[i]` and `text[i]` against the length. An index below zero or at or past the length ends the program with the file, the line and both numbers.
+A dev build checks the index of an array, a slice and a `str` against the length. An index below zero or at or past the length ends the program with the file, the line and both numbers.
 
 ```text
 main.anti:5: index out of bounds: index 4, length 4
