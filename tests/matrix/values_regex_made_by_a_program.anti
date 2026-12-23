@@ -1,0 +1,12 @@
+//! antic makes the patterns of literals and `compile` the others [R-7]. The
+//! function that makes a literal is private to `anti.regex` for a program.
+
+fn made(bytes: *byte) -> *Regex
+{
+	return Regex.literal(bytes, 1);
+}
+
+fn main() -> int
+{
+	return 0;
+}

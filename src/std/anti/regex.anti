@@ -75,9 +75,11 @@ pub class Regex
 	///
 	/// DESIGN: antic calls it for each literal of a module before `main`, by
 	/// R-2 of docs/v2-spec.md, from the module that holds the literal. So it is
-	/// `pub`, and a program calls `compile`. The object is marked as kept, so
-	/// the leak check of `--memory-checks` leaves it out of its report, as the
-	/// runtime marks the pattern of PCRE2 itself.
+	/// `pub`, and a program calls `compile`. The checker refuses the name in
+	/// every other module, since a malformed pattern stops the program here.
+	/// The object is marked as kept, so the leak check of `--memory-checks`
+	/// leaves it out of its report, as the runtime marks the pattern of PCRE2
+	/// itself.
 	pub fn literal(bytes: *byte, length: int) -> *Regex
 	{
 		let handle = anti_rt_regex_literal(bytes, length) else {

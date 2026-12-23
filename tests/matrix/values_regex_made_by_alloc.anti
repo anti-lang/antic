@@ -1,0 +1,12 @@
+//! The `construct` of a pattern is private to `anti.regex`, so a program makes
+//! one with a literal or with `compile` [R-7] [C-4].
+
+fn made(handle: *byte) -> *Regex
+{
+	return alloc Regex(handle);
+}
+
+fn main() -> int
+{
+	return 0;
+}

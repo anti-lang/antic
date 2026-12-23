@@ -161,6 +161,13 @@ static bool member_visible(const struct checker *c, const struct type *t,
 {
     const struct type *declared_in = sema_declaring_class(m);
 
+    /* DESIGN: antic calls the function that makes the pattern of a literal
+       from the module of the literal, so its library file carries it as
+       `pub`. A program that called it with a malformed pattern would stop,
+       where `compile` fails, so for a program it is private to its module. */
+    if (sema_name_is(&m->name, REGEX_LITERAL) && types_is_regex(t)) {
+        return sema_name_is(&c->module_name, REGEX_MODULE);
+    }
     /* DESIGN: a function or a constant of a struct or an enum body is
        `pub` or private to its module, by `C-4` of docs/v2-spec.md. A
        module reaches its own wherever it names them, and another module

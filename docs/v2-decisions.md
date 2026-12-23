@@ -1042,8 +1042,9 @@ each, until Eddie reviews them.
   as it does after the last match. Reason: `R-6` names `find`, `find_all` and `split`
   alone, and a text cut short would lose what the program gave.
 - `[provisional]` `R-1`, `R-2`: `Regex.literal` is a `pub` function of the library that
-  antic calls for each literal. `BadPattern` takes a code and a message, as `E-1` writes
-  it. Reason: the call stands in the module of the literal, which reaches `pub` items alone.
+  antic calls for each literal, and a program that names it is refused, as for a private
+  one. `BadPattern` takes a code and a message, as `E-1` writes it. Reason: the call
+  stands in the module of the literal, which reaches `pub` items alone.
 - `[provisional]` `R-1`: antic and `compile` refuse `\C`, which matches one byte. Reason:
   its match would end inside a character, and a `str` holds whole ones.
 - `[provisional]` `R-2`, `R-6`: a search gives no match as well where a group calls itself
