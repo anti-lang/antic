@@ -30,6 +30,9 @@ copy_digest_plain_order T1222 A plain function of a library file built against a
 copy_digest_argument_object T1223 An object built against an older type gives its copy with that type as the argument to the program.
 modules_private_class_view_release T1224 A copy whose generic views a private class as an interface is refused through a second module.
 modules_private_class_view_dev T1224 A copy whose generic views a private class as an interface is refused through a second module.
+matrix_generics_base_construct_with_the_parameter_dev T1226 A `construct` of a generic class that calls that of its generic base is refused.
+matrix_generics_base_construct_with_the_parameter_release T1226 A `construct` of a generic class that calls that of its generic base is refused.
+matrix_generics_base_construct_with_the_parameter_memory_checks T1226 A `construct` of a generic class that calls that of its generic base is refused.
 matrix_modules_export_function_takes_a_tuple_refused T1085 antic takes a tuple in an exported item.
 anti_path_dependency_object_under_another_key T1347 anti keeps an older object that two builds at once leave under a newer key.
 matrix_ownership_field_that_holds_a_lent_pointer_refused T1101 antic takes an argument that holds a parameter without `keep`, and the callee stores it.

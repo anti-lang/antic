@@ -1,0 +1,44 @@
+import anti.io;
+
+// [G-1] The `construct` of a generic class calls that of its generic
+// base, which holds the same parameter, and sets the field of the base so.
+class Holder<T>
+{
+	held: T,
+
+	fn construct(self, keep value: T)
+	{
+		self.held = value;
+	}
+}
+
+class Pair<T> inherits Holder<T>
+{
+	own: T,
+
+	fn construct(self, keep value: T, keep other: T)
+	{
+		self.super.construct(value);
+		self.own = other;
+	}
+}
+
+class Last<T, U> inherits Pair<U>
+{
+	key: T,
+
+	fn construct(self, keep key: T, keep value: U)
+	{
+		self.super.construct(value, value);
+		self.key = key;
+	}
+}
+
+fn main() -> int
+{
+	let p = Pair<int>(4, 5);
+	io.println(f"pair {p.held} {p.own}");
+	let l = Last<bool, str>(true, "a");
+	io.println(f"last {l.held} {l.own} {l.key}");
+	return 0;
+}
