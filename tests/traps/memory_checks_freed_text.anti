@@ -1,0 +1,17 @@
+//! `--memory-checks` finds a deleted object that a format value writes by the
+//! `to_text` of the root. [B-7]
+
+import anti.io;
+
+class Node
+{
+	pub n: int = 0,
+}
+
+fn main() -> int
+{
+	let p = alloc Node { n: 1 };
+	delete(p);
+	io.println(f"{*p}");
+	return 0;
+}

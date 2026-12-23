@@ -1,0 +1,14 @@
+//! `--memory-checks` finds a deleted list that a format value writes. The
+//! runtime reads the type of its elements from its class. [B-7]
+
+import anti.collection.{List};
+import anti.io;
+
+fn main() -> int
+{
+	let l = alloc List<int> { };
+	l.push(1);
+	delete(l);
+	io.println(f"{*l}");
+	return 0;
+}

@@ -463,6 +463,41 @@ function(antic_cross_runtime_at target triple level root)
             ${libm_objects} ${coverage_members}
         DEPENDS ${objects} ${libm_objects} ${coverage_members}
         VERBATIM)
+    # DESIGN: src/rt/object.c follows the pointers a program hands it, to the
+    # table of an object and into its fields, and the runtime carries no check
+    # of AddressSanitizer. A program of --memory-checks therefore links a
+    # second object of that file, which clang instruments, before the
+    # library. The library then gives none of its symbols, and a read of a
+    # freed object is reported, T475 of docs/audit/tests-findings.md. No other
+    # program links the object, so the check costs it nothing. The checks are
+    # calls, as those of src/antic/memcheck.h. The object checks neither its
+    # own globals nor its own frames, and needs no constructor. The frame
+    # pointer stays for the walk of a report. The targets are those that carry
+    # the runtime of AddressSanitizer, below.
+    set(checked "")
+    if(target MATCHES "^(macos-.*|linux-.*-glibc|windows-x86_64)$")
+        set(checked "${out}/anti_rt_object_checks.o")
+        if(target MATCHES "^windows")
+            set(checked "${out}/anti_rt_object_checks.obj")
+        endif()
+        set(command "${CMAKE_C_COMPILER}" --target=${triple} -std=c11 -O2
+            ${ANTIC_C_WARNINGS} ${sections} ${align}
+            "${march}" "-DANTI_CPU_LEVEL_ID=${ANTIC_CPU_ID_${level}}"
+            "-ffile-prefix-map=${CMAKE_SOURCE_DIR}=." ${ARGN}
+            -fsanitize=address -fno-omit-frame-pointer
+            -mllvm -asan-globals=0 -mllvm -asan-stack=0
+            -mllvm -asan-constructor-kind=none
+            -mllvm -asan-instrumentation-with-call-threshold=0
+            ${coverage_flags} -MMD -MF "${work}/object_checks.d"
+            -c "${PROJECT_SOURCE_DIR}/src/rt/object.c" -o "${checked}")
+        antic_runtime_compiled(anti_rt "${target}" "${level}" ${command})
+        add_custom_command(OUTPUT "${checked}"
+            COMMAND "${CMAKE_COMMAND}" -E make_directory "${out}"
+            COMMAND ${command}
+            DEPENDS "${PROJECT_SOURCE_DIR}/src/rt/object.c"
+            DEPFILE "${work}/object_checks.d"
+            VERBATIM)
+    endif()
     # The same sources as bitcode, once per mode of --lto, with the flags
     # of the objects above. The stub stays an object. DESIGN: clang runs
     # in the source tree on the path below it, because bitcode records
@@ -580,7 +615,7 @@ function(antic_cross_runtime_at target triple level root)
         list(APPEND bitcode_libraries "${mode_library}")
     endforeach()
     add_custom_target(anti_rt_${target}_${level} ALL
-        DEPENDS "${library}" "${stub}" ${bitcode_libraries})
+        DEPENDS "${library}" "${stub}" ${checked} ${bitcode_libraries})
     antic_coverage_runtime_objects("${target}" "${level}"
         anti_rt_${target}_${level} ${objects})
 endfunction()

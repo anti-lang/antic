@@ -693,7 +693,8 @@ static void memory_checks_links(void)
     links(TARGET_MACOS_ARM64, &in,
           "/rt/bin/ld64.lld -S -arch arm64 -platform_version macos 11.0 26.5 "
           "-syslibroot /rt/sysroot/t -o prog -dead_strip --icf=safe prog.o "
-          "shapes.o /rt/lib/macos-arm64/armv8.5/libanti_rt.a "
+          "shapes.o /rt/lib/macos-arm64/armv8.5/anti_rt_object_checks.o "
+          "/rt/lib/macos-arm64/armv8.5/libanti_rt.a "
           "/rt/lib/macos-arm64/libclang_rt.asan_osx_dynamic.dylib -rpath "
           "/abs/rt/lib/macos-arm64 -lSystem");
     in.glibc = true;
@@ -707,7 +708,9 @@ static void memory_checks_links(void)
           "--no-whole-archive --whole-archive "
           "/rt/lib/linux-x86_64-glibc/libclang_rt.asan.a --no-whole-archive "
           "--dynamic-list=/rt/lib/linux-x86_64-glibc/libclang_rt.asan.a.syms "
-          "prog.o shapes.o /rt/lib/linux-x86_64-glibc/v3/libanti_rt.a "
+          "prog.o shapes.o "
+          "/rt/lib/linux-x86_64-glibc/v3/anti_rt_object_checks.o "
+          "/rt/lib/linux-x86_64-glibc/v3/libanti_rt.a "
           "-L/rt/sysroot/t/usr/lib/x86_64-linux-gnu "
           "-L/rt/sysroot/t/lib/x86_64-linux-gnu "
           "/rt/lib/linux-x86_64-glibc/libunwind.a -lpthread -lrt -ldl "
@@ -722,7 +725,8 @@ static void memory_checks_links(void)
           "/rt/lib/windows-x86_64/clang_rt.asan_dynamic.lib "
           "/INCLUDE:__asan_seh_interceptor "
           "/WHOLEARCHIVE:/rt/lib/windows-x86_64/clang_rt.asan_dynamic_runtime_thunk.lib "
-          "prog.obj /rt/lib/windows-x86_64/v3/anti_rt.lib clang_rt.builtins.lib "
+          "prog.obj /rt/lib/windows-x86_64/v3/anti_rt_object_checks.obj "
+          "/rt/lib/windows-x86_64/v3/anti_rt.lib clang_rt.builtins.lib "
           "ucrtbase.lib ntdll.lib kernel32.lib");
 }
 
@@ -911,6 +915,7 @@ static void shared_modes(void)
            "/rt/bin/ld64.lld -dylib -S -arch arm64 -platform_version macos "
            "11.0 26.5 -syslibroot /rt/sysroot/t -o libgeo.dylib -dead_strip "
            "--icf=safe -install_name @rpath/libgeo.dylib geo.o "
+           "/rt/lib/macos-arm64/armv8.5/anti_rt_object_checks.o "
            "/rt/lib/macos-arm64/armv8.5/libanti_rt.a "
            "/rt/lib/macos-arm64/libclang_rt.asan_osx_dynamic.dylib -rpath "
            "/abs/rt/lib/macos-arm64 -lSystem");
@@ -926,7 +931,8 @@ static void shared_modes(void)
            "/rt/lib/windows-x86_64/clang_rt.asan_dynamic.lib "
            "/INCLUDE:__asan_seh_interceptor "
            "/WHOLEARCHIVE:/rt/lib/windows-x86_64/clang_rt.asan_dynamic_runtime_thunk.lib "
-           "geo.obj /rt/lib/windows-x86_64/v3/anti_rt.lib clang_rt.builtins.lib "
+           "geo.obj /rt/lib/windows-x86_64/v3/anti_rt_object_checks.obj "
+           "/rt/lib/windows-x86_64/v3/anti_rt.lib clang_rt.builtins.lib "
           "ucrtbase.lib ntdll.lib kernel32.lib");
 }
 

@@ -30,6 +30,8 @@ antic takes the directory above its own executable as the package. `--runtime <d
 
 The runtime is a small C library. It holds the start of a program, the checks of a dev build, the threads, the standard streams and the files. A program links the one of its target and its level. Beside each library stands the same code as LLVM bitcode. A release build takes that one, so LLVM optimises the program and the runtime together.
 
+`anti_rt_object_checks.o` stands beside the library as well. It is the part of the runtime that reads objects, compiled with the checks of `--memory-checks`. A program built with that option links it before the library, and no other program links it.
+
 A level is chosen with `--cpu`, as [chapter 20]({{% relref "/developers-guide/20-targets" %}}) describes. The native libraries exist at the default level of each target alone. A program below that level that uses one is refused at the link.
 
 ## Sysroots

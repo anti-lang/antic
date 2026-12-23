@@ -78,6 +78,10 @@
 /* The object beside the runtime library that a C program links with a
    static library, instead of the licence text of src/rt/license.c. */
 #define RUNTIME_LICENSE_STUB "anti_rt_license_stub"
+/* The object beside the runtime library that a program of --memory-checks
+   links before it: src/rt/object.c with the checks of AddressSanitizer.
+   CMakeLists.txt writes the same name. */
+#define RUNTIME_OBJECT_CHECKS "anti_rt_object_checks"
 /* The member of a static library for C that holds the copy of the
    package header is <name>LIBRARY_PACKAGE_SUFFIX and the object suffix of
    the target. `anti license --from-archive` finds the copy by it. */

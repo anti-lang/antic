@@ -1,0 +1,20 @@
+//! `--memory-checks` finds a deleted object behind a pointer of a list, which
+//! the runtime follows when a format value writes the list. [B-7]
+
+import anti.collection.{List};
+import anti.io;
+
+class Node
+{
+	pub n: int = 0,
+}
+
+fn main() -> int
+{
+	let l = List<*Node> { };
+	let p = alloc Node { n: 1 };
+	l.push(p);
+	delete(p);
+	io.println(f"{l}");
+	return 0;
+}

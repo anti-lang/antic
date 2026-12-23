@@ -1,0 +1,17 @@
+//! `--memory-checks` finds a read of the class of an object after its `delete`,
+//! which the runtime makes for `type_name`. [B-7]
+
+import anti.io;
+
+class Node
+{
+	pub n: int = 0,
+}
+
+fn main() -> int
+{
+	let p = alloc Node { n: 1 };
+	delete(p);
+	io.println(p.type_name());
+	return 0;
+}

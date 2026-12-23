@@ -62,6 +62,7 @@ foreach(cpu x86_64 arm64)
          "${glibc}/usr/lib/${multiarch}/libGL.so"
          "${glibc}/usr/include/X11/Xlib.h" "${glibc}/usr/include/GL/gl.h"
          "anti/lib/linux-${cpu}-glibc/${level}/libanti_rt.a"
+         "anti/lib/linux-${cpu}-glibc/${level}/anti_rt_object_checks.o"
          "anti/lib/linux-${cpu}-glibc/libunwind.a")
 endforeach()
 # DESIGN: the headers of the native libraries go into include/<library>/

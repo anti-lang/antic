@@ -31,7 +31,8 @@ bool link_is_input(const char *path)
 }
 
 /* The object of the program, then the extra inputs. */
-static void add_inputs(struct link_command *c, const struct link_inputs *in);
+static void add_inputs(struct link_command *c, enum target t,
+                       const struct link_inputs *in);
 
 static void add(struct link_command *c, const char *arg)
 {
@@ -118,14 +119,14 @@ static void runtime_library(struct text *out, const char *runtime,
                                                            : "libanti_rt.a");
 }
 
-/* The object name of the runtime archive at the level cpu of t, which
-   stands beside the runtime library. */
+/* The object name of the runtime archive at the level cpu of t, of the
+   glibc mode with glibc, which stands beside the runtime library. */
 static void runtime_object(struct text *out, const char *runtime,
-                           enum target t, enum cpu_level cpu,
+                           enum target t, enum cpu_level cpu, bool glibc,
                            const char *name)
 {
     text_appendf(out, "%s/%s/", runtime, RUNTIME_LIB_DIR);
-    link_target_dir(out, t, false);
+    link_target_dir(out, t, glibc);
     text_appendf(out, "/%s/%s%s", cpu_name(cpu), name,
                  target_info(t)->object_suffix);
 }
@@ -421,7 +422,7 @@ static void macos(struct link_command *c, enum target t,
             add(c, text_cstr(prefix));
         }
     }
-    add_inputs(c, in);
+    add_inputs(c, t, in);
     add(c, text_cstr(library));
     macos_memcheck(c, t, in);
     add(c, "-lSystem");
@@ -567,7 +568,7 @@ static void linux_glibc(struct link_command *c, enum target t,
         add(c, text_cstr(file));
     }
     linux_memcheck(c, t, in);
-    add_inputs(c, in);
+    add_inputs(c, t, in);
     add(c, text_cstr(library));
     glibc_libraries(c, t, in, true);
     add(c, text_cstr(crtn));
@@ -607,7 +608,7 @@ static void linux_lld(struct link_command *c, enum target t,
         text_appendf(file, "%s/%s/%s", in->sysroot, SYSROOT_LIB, before[i]);
         add(c, text_cstr(file));
     }
-    add_inputs(c, in);
+    add_inputs(c, t, in);
     add(c, text_cstr(library));
     /* The allocator comes before libc.a, so malloc and the functions
        beside it resolve to it for the program, the runtime and musl. */
@@ -813,7 +814,7 @@ static void linux_ld(struct link_command *c, enum target t,
     add(c, text_cstr(start));
     add(c, text_cstr(crti));
     linux_memcheck(c, t, in);
-    add_inputs(c, in);
+    add_inputs(c, t, in);
     add(c, text_cstr(library));
     add(c, text_cstr(search));
     linux_libraries(c, in);
@@ -867,18 +868,30 @@ static void windows(struct link_command *c, enum target t,
     windows_output(c, in);
     windows_libpath(c, in);
     windows_memcheck(c, t, in);
-    add_inputs(c, in);
+    add_inputs(c, t, in);
     add(c, text_cstr(library));
     windows_libraries(c, in);
 }
 
-static void add_inputs(struct link_command *c, const struct link_inputs *in)
+/* The objects and the libraries of the program, which stand before the
+   runtime library. The checked object of the runtime comes last under
+   --memory-checks, so the library gives none of its symbols. Linux takes it
+   from the glibc mode, which holds AddressSanitizer. */
+static void add_inputs(struct link_command *c, enum target t,
+                       const struct link_inputs *in)
 {
     size_t i;
 
     add(c, in->object);
     for (i = 0; i < in->extra_count; i++) {
         add(c, in->extra[i]);
+    }
+    if (in->memory_checks) {
+        struct text *checked = next(c);
+        runtime_object(checked, in->runtime, t, in->cpu,
+                       target_info(t)->os == OS_LINUX,
+                       RUNTIME_OBJECT_CHECKS);
+        add(c, text_cstr(checked));
     }
 }
 
@@ -942,7 +955,7 @@ static void macos_shared(struct link_command *c, enum target t,
         add(c, "-exported_symbols_list");
         add(c, s->exported_file);
     }
-    add_inputs(c, in);
+    add_inputs(c, t, in);
     add(c, text_cstr(library));
     macos_memcheck(c, t, in);
     add(c, "-lSystem");
@@ -974,7 +987,7 @@ static void linux_shared(struct link_command *c, enum target t,
     drop_unused(c, t, in);
     add(c, "-o");
     add(c, in->executable);
-    add_inputs(c, in);
+    add_inputs(c, t, in);
     add(c, text_cstr(library));
     /* The platform linker searches the C library beside the start
        files. crt_dir is set for it alone, and lld links no C
@@ -1027,7 +1040,7 @@ static void windows_shared(struct link_command *c, enum target t,
     }
     windows_libpath(c, in);
     windows_memcheck(c, t, in);
-    add_inputs(c, in);
+    add_inputs(c, t, in);
     add(c, text_cstr(library));
     windows_libraries(c, in);
 }
@@ -1151,7 +1164,7 @@ void link_line(struct text *out, enum target t, const char *library,
        runtime library, which a C program of the library links with, by
        item 14 of "Answers of 2026-11-29". */
     text_append(out, " ");
-    runtime_object(out, runtime, t, cpu, RUNTIME_LICENSE_STUB);
+    runtime_object(out, runtime, t, cpu, false, RUNTIME_LICENSE_STUB);
     text_append(out, " ");
     link_runtime_library(out, runtime, t, cpu);
     if (target_info(t)->os == OS_LINUX) {
