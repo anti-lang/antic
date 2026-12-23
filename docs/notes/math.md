@@ -122,7 +122,7 @@ which runs no `v3` code on this Mac. `p` is `0x7fc00001` and `n` is
   same on every target, so they show the sign of the default NaN.
 - A float converted to an integer saturates, so a NaN gives 0 on both.
 - The C of the runtime makes floats as well: the reader of `src/rt/text.c`,
-  `deserialize` and the libm. clang compiles each with the default NaN of
+  the reader of JSON and the libm. clang compiles each with the default NaN of
   its target.
 
 ### Where a program sees the bits
@@ -139,7 +139,7 @@ which runs no `v3` code on this Mac. `p` is `0x7fc00001` and `n` is
   x86_64.
 - `==` does not see them. It compares a float by value, the default `==` of
   a struct, a tuple and an array too, and a NaN equals nothing
-  on every target. `serialize`, `f"..."` and `text.Builder` write every NaN
+  on every target. `json.write`, `f"..."` and `text.Builder` write every NaN
   as `nan`, so they do not see them either.
 
 ### Three options

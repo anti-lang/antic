@@ -724,10 +724,10 @@ b0:
 fn cons.area_of<*cons.Square>(%0: ptr nonnull deref(size_of cons.Square)) -> i64 {
 b0:
     %1 = load ptr %0 !table
-    %2 = mul i64 5, size_of ptr
+    %2 = mul i64 4, size_of ptr
     %3 = ptradd %1, %2
     %4 = load ptr %3 !entry
-    %5 = call i64 %4 via @cons.fn.0(%0) table @cons.Square.descriptor:written 5
+    %5 = call i64 %4 via @cons.fn.0(%0) table @cons.Square.descriptor:written 4
 ```
 
 - In `largest<cons.Money>` the `<` of the body is a direct call of `cons.Money.lt`, the `operator fn` of the struct. No table of operators is passed, and nothing is looked up at run time.

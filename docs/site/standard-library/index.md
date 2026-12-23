@@ -26,7 +26,7 @@ This page lists each module with its functions in one line each. The [developer'
 | [`anti.audio`](#antiaudio) | sounds and music | [chapter 23]({{% relref "/developers-guide/23-audio" %}}) |
 | [`anti.thread`](#antithread) | workers, atomics, locks and channels | [chapter 13]({{% relref "/developers-guide/13-threads" %}}) |
 | [`anti.mem`](#antimem) | memory that goes back all at once | [chapter 12]({{% relref "/developers-guide/12-memory#memarena" %}}) |
-| `anti.json` | objects as JSON | [chapter 9]({{% relref "/developers-guide/09-classes" %}}) |
+| [`anti.json`](#antijson) | saving and loading a value as JSON | [chapter 9]({{% relref "/developers-guide/09-classes" %}}) |
 | [`anti.regex`](#antiregex) | patterns that a program makes at run time | [chapter 3]({{% relref "/developers-guide/03-values#pattern-literals" %}}) |
 | [`anti.lang`](#antilang) | the types that the language itself uses | [chapter 6]({{% relref "/developers-guide/06-errors" %}}) |
 | `anti.c` | the types of C, such as `c.int` | [chapter 17]({{% relref "/developers-guide/17-c-interop" %}}) |
@@ -225,6 +225,24 @@ A `Sound` has `play`, `stop`, `playing`, `set_volume`, `set_pitch`, `set_pan` an
 ## anti.mem
 
 `Arena` holds copies that all end with it. `a.copy(s)` copies a text into it and `mem.slice(&a, xs)` a slice.
+
+## anti.json
+
+| Function | Does |
+|---|---|
+| `write(out, value)` | writes a class or a struct behind `value` into a sink, as one line. `$type` names the class of each object |
+| `read<T>(s, texts) -> *T may fail` | builds a new `T` from such a text. Heap |
+
+`read` keeps each text and slice of a field without `own` in the `mem.Arena` `texts`. The object frees those of its `own` fields. A failure is a `ReadError`, whose `path` names the place in the text, such as `enemies[3].hp`.
+
+A type that has a form of its own implements `Custom` with `write_json(self, w: *json.Writer)` and `read_json(self, r: *json.Reader) may fail`.
+
+| Function of `Writer` | Function of `Reader`, each `may fail` but `nothing` | For |
+|---|---|---|
+| `begin_object()`, `end_object()`, `name(s)` | `begin_object()`, `more() -> bool`, `name() -> str` | an object and its members |
+| `begin_array()`, `end_array()` | `begin_array()`, `more() -> bool` | an array |
+| `text(s)`, `whole(n)`, `natural(n)`, `real(x)`, `truth(b)` | the same names, which give the value | one value |
+| `nothing()` | `nothing() -> bool`, whether it stood there | `null` |
 
 ## anti.regex
 

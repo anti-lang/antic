@@ -40,7 +40,7 @@ A pointer to a class says what the object is at run time.
 - A pointer to an interface takes `as?` as well. A struct behind it gives `none`.
 - `as` goes to a base and never down. `p as *Box` on a `*Shape` is refused, and the message names `as? *Box`.
 - `==` on two class pointers compares the identity of the objects.
-- `p.type_name()` gives the name of the class with its module path, such as `app.Circle`. A copy of a generic class carries the paths of its arguments, as `anti.collection.List<app.Spot>`. Every class has the four functions of `Object`: `type_name`, `to_text`, `serialize` and `destruct`.
+- `p.type_name()` gives the name of the class with its module path, such as `app.Circle`. A copy of a generic class carries the paths of its arguments, as `anti.collection.List<app.Spot>`. Every class has the three functions of `Object`: `type_name`, `to_text` and `destruct`.
 
 ```anti
 //! name: objects
@@ -256,14 +256,14 @@ define hidden noundef i64 @objects.main() noinline #0 {
 ...
   store ptr @objects.Circle.table$3awritten, ptr
 ...
-<{ ptr @objects.Circle.descriptor$3awritten, ptr @anti_lang_Object_type_name, ptr @anti_lang_Object_to_text, ptr @anti_lang_Object_serialize, ptr @objects.Circle.destroy,
+<{ ptr @objects.Circle.descriptor$3awritten, ptr @anti_lang_Object_type_name, ptr @anti_lang_Object_to_text, ptr @objects.Circle.destroy,
 ```
 
-The last line is cut from the global `@objects.Circle.table$3awritten`, the table `objects.Circle.table:written` with its `:` escaped, which holds 7 pointers.
+The last line is cut from the global `@objects.Circle.table$3awritten`, the table `objects.Circle.table:written` with its `:` escaped, which holds 6 pointers.
 
 - Entry 0 points at the descriptor of the class, which the section on descriptors describes.
-- Entries 1 to 4 are the four functions of `Object`. `destroy` is the teardown that the compiler writes for each class. `type_name`, `to_text` and `serialize` are the root's, in the runtime.
-- Entries 5 and 6, at the end of the line, are `Circle.area` and `Shape.move`, the `pub` functions of the chain in the order of their declaration.
+- Entries 1 to 3 are the three functions of `Object`. `destroy` is the teardown that the compiler writes for each class. `type_name` and `to_text` are the root's, in the runtime.
+- Entries 4 and 5, at the end of the line, are `Circle.area` and `Shape.move`, the `pub` functions of the chain in the order of their declaration.
 
 `%s0` is the local `c`, 40 bytes in the frame of `main`. A class value is its bytes, with no header before them and no allocation, and the literal stores the same table pointer into it.
 
@@ -348,7 +348,7 @@ Both functions are the move of the argument into the result. Nothing takes the a
 The choice between a class and the other forms:
 
 - A struct of [chapter 8]({{% relref "08-structs-enums" %}}) costs its fields. A function that makes one and reads it is free of memory traffic, as `make_struct` shows.
-- A class value adds 8 bytes and the store of its table pointer. It brings defaults, private fields, `construct`, `destruct`, dispatch and the descriptor that `as?` and `serialize` read.
+- A class value adds 8 bytes and the store of its table pointer. It brings defaults, private fields, `construct`, `destruct`, dispatch and the descriptor that `as?` and `type_name` read.
 - A class on the heap adds a `malloc` and a `delete` to that. It is the form for an object whose life does not follow a block, or whose class the code that holds it does not know.
 - Many small values of one kind in a loop are a struct. A thing with identity, behaviour and a life of its own is a class.
 
@@ -1011,10 +1011,10 @@ b1:
     call void @anti_rt_table_unset(%3, 11)
     unreachable
 b2:
-    %4 = mul i64 5, size_of ptr
+    %4 = mul i64 4, size_of ptr
     %5 = ptradd %1, %4
     %6 = load ptr %5 !entry
-    %7 = call f32 %6 via @calls.fn.0(%0) table @calls.Shape.descriptor:written 5
+    %7 = call f32 %6 via @calls.fn.0(%0) table @calls.Shape.descriptor:written 4
     ret f32 %7
 }
 fn calls.twice(%0: ptr nonnull deref(size_of calls.Shape)) -> f32 {
@@ -1026,7 +1026,7 @@ fn calls.twice(%0: ptr nonnull deref(size_of calls.Shape)) -> f32 {
 
 - `load ptr %0 !table` reads the table pointer from the object.
 - The compare with 0 and the block `b1` are the dev check of the last section.
-- `5 * size_of ptr` is the offset of the entry. `area` is the first function with `self` that the chain declares. The descriptor and the four functions of the root come before it.
+- `4 * size_of ptr` is the offset of the entry. `area` is the first function with `self` that the chain declares. The descriptor and the three functions of the root come before it.
 - `load ptr %5 !entry` reads the function, and the call passes the object as `self`. The words after the arguments record the class and the slot for the whole-program pass.
 
 `twice` calls the private function `doubled`, which stands in the table as well. The call takes the same form, at entry 7.
@@ -1037,7 +1037,7 @@ A release build runs the whole-program pass over the IR of every module. A call 
 <calls.any_area>:
 ...
 movq (%rdi), %rax
-jmpq *0x28(%rax)
+jmpq *0x20(%rax)
 ...
 <calls.twice>:
 vmovss 0x8(%rdi), %xmm0
@@ -1291,14 +1291,14 @@ b0:
     ret i64 %7
 ...
     %1 = load ptr %0 !table
-    %2 = mul i64 9, size_of ptr
+    %2 = mul i64 8, size_of ptr
     %3 = ptradd %1, %2
     %4 = load ptr %3 !entry
     store ptr %0, %5
 ```
 
 - `render` loads the object and the table, and calls entry 2 of the table with the object. The function that it reaches is `Circle.draw` itself. No code stands between the two.
-- `rank_of_circle` makes a pointer to an interface from a `*Circle`. The object may be of a class below `Circle`, so its own table names the table for `Named`, at entry 9 here.
+- `rank_of_circle` makes a pointer to an interface from a `*Circle`. The object may be of a class below `Circle`, so its own table names the table for `Named`, at entry 8 here.
 - For a struct the table is a constant, since a struct has no type below it.
 
 Each type has one table per interface it implements.
@@ -1318,7 +1318,7 @@ Entry 0 of such a table is the teardown of the type, which `delete` calls, or nu
 testb $0x1, %dl
 je
 movq (%rdi), %rax
-movq 0x40(%rax), %rax
+movq 0x38(%rax), %rax
 jmpq *0x10(%rax)
 leaq
 movq %rsi, %rdi
@@ -1414,7 +1414,7 @@ retq
 testb $0x1, %dl
 cmovneq %rsi, %rdi
 movq (%rdi), %rax
-movq 0x30(%rax), %rax
+movq 0x28(%rax), %rax
 jmpq *0x10(%rax)
 ...
 <routes.by_class>:
@@ -1846,10 +1846,10 @@ b0:
     %2 = ptradd %1, offset_of (int, int)._1
     store i64 2, %2
     %3 = load ptr %0 !table
-    %4 = mul i64 5, size_of ptr
+    %4 = mul i64 4, size_of ptr
     %5 = ptradd %3, %4
     %6 = load ptr %5 !entry
-    %7 = call i64 %6 via @cells.fn.0(%0, %1) table @cells.Board.descriptor:written 5
+    %7 = call i64 %6 via @cells.fn.0(%0, %1) table @cells.Board.descriptor:written 4
 ```
 
 The call passes the object and the tuple. `b[(0, 2)] = v` in `put` is the call of entry 6, `set_index`, with the tuple and the value after it. `Board` is the one class of the program that fills both entries, so a release build binds the two calls and inlines them.
@@ -1919,13 +1919,15 @@ Java keeps the name, the fields and the methods of every class at run time. C++ 
 
 ### The feature
 
-Every class has a descriptor: its name with the module path, its module, its base, its size and its fields. The runtime reads it for `as?`, for `type_name` and `to_text`, and for JSON. No module of the standard library gives a program the lists of a descriptor.
+Every class has a descriptor: its name with the module path, its base and its size. The runtime reads it for `as?`, for `type_name` and for `to_text`. Its fields stand in a second record, the shape, which `anti.json` alone reads. A program that saves nothing as JSON carries no shape.
 
-`obj.serialize(&builder)` writes an object as JSON with its class in the member `type`. `Object.deserialize(text)` builds the object back on the heap. Both reach every field, the private ones included. A field that the text cannot carry, such as a union, is written as `null` and keeps its default on the way back. A class whose `construct` takes parameters or may fail does not come back: `Object.deserialize` gives `none`. A `str` that `deserialize` reads is a copy on the heap. `delete` of the object ends the texts of its `own` fields. The program deletes the others.
+`json.write(out, value)` writes a value as one line of JSON, with the class of each object in the member `$type`. `json.read<T>(text, texts)` builds a new value from such a text, or fails with a `json.ReadError` that names the place. Both reach every field, the private ones included. The text of an `own` field is memory of the object, which `delete` frees. Any other text stands in the `mem.Arena` of the read. A type with a field that has no text, such as a `*T` without `own`, is refused at the call.
 
 ```anti
 //! name: mirror
 import anti.io;
+import anti.json;
+import anti.mem;
 import anti.text;
 
 struct Size { w: int, h: int }
@@ -1948,50 +1950,51 @@ fn main() -> int
 	let obj = alloc Circle { r: 2.5 };
 	defer delete(obj);
 	let b = text.Builder { };
-	obj.serialize(&b);
+	json.write(&b, obj);
 	io.println(b.text());
-	let back: ?*Object = Object.deserialize(b.text());
-	let circle = back as? *Circle else { return 1; };
-	io.println(f"read back a {circle.type_name()}, r {circle.r}, same object {obj == back}");
-	delete(circle);
+	let texts = mem.Arena { };
+	let back = json.read<Circle>(b.text(), &texts) catch fatal;
+	defer delete(back);
+	io.println(f"read back a {back.type_name()}, r {back.r}, same object {obj == back}");
 	return 0;
 }
 ```
 ```text output
-{"type":"mirror.Circle","r":2.5,"label":"circle","size":{"w":2,"h":3},"hits":0}
+{"$type": "mirror.Circle", "r": 2.5, "label": "circle", "size": {"w": 2, "h": 3}, "hits": 0}
 read back a mirror.Circle, r 2.5, same object false
 ```
 
+A text from outside may be damaged or hostile. The read fails for a number out of range, a name that fits no place, more than 200 levels and a text cut short. Nothing of the half-made object stays. `$type` may name a type that the program reads and no other.
+
+A class with a form of its own implements `json.Custom`. A class that owns bytes through `own p: ?*byte` and a count needs one, or it holds an `own []byte`. JSON would write one byte for the pointer, since nothing ties the count to it.
+
 ### How antic builds it
 
-The descriptor is a constant record that the module of the class writes once per program, with a list of the fields behind it.
+The descriptor and the shape are constant records that the module of the class writes once per program.
 
 ```ir excerpt=mirror target=linux-x86_64 mode=release
-type anti.rt.Descriptor = struct { name: ptr, name_length: i64, parent: ptr, size: i64, depth: i64, ancestors: ptr, field_count: i64, fields: ptr, type_arg_count: i64, type_args: ptr, module: ptr }
+type anti.rt.Descriptor = struct { name: ptr, name_length: i64, parent: ptr, size: i64, depth: i64, ancestors: ptr, field_count: i64, fields: ptr, type_arg_count: i64, type_args: ptr }
 ...
-type anti.rt.Field = struct { name: ptr, name_length: i64, offset: i64, type: i64, owned: i64, descriptor: ptr }
-...
-type anti.rt.Module = struct { path: ptr, path_length: i64 }
+type anti.rt.ShapeField = struct { name: ptr, name_length: i64, offset: i64, shape: ptr, flags: i64, number: i64 }
 ```
 
-- A descriptor has 11 words, 88 bytes. `depth` and `ancestors` serve `as?`. `name` is the text of `type_name`, which `serialize` writes in `type`. `module` points at the descriptor of the module of the class.
-- A field record has 6 words, 48 bytes: the name, the offset, a type id and the `own` mark. For an inline struct or class it also holds the descriptor of that type.
-- A module descriptor has 2 words, 16 bytes: the module path and its length. A program holds one per module.
+- A descriptor has 10 words, 80 bytes. `depth` and `ancestors` serve `as?`. `name` is the text of `type_name`. The fields are those of a struct, which `to_text` of a collection reads, and a class has none there.
+- A shape has 21 words, 168 bytes: the kind of the type, its size, its fields, its name, and the functions that prepare and drop an object. A field of it has 6 words, 48 bytes, and names the shape of its type.
+- Each call of `json.write` or `json.read` with a type `T` makes a copy of the private `Place<T>` of `anti.json`, whose type argument names the shape of `T`.
 
-`Object.deserialize` reads `anti_rt_registry`, a list of every class of the program with its descriptor and a function that prepares an object. The whole-program pass writes it at link time, for a program that reaches the call.
+The whole-program pass finds the copies of `Place` that the program reaches. It writes `anti_rt_shapes`, the list of the types that a text may name: `T`, what its fields hold, and every class below one of them.
 
-Where it lives: `src/antic/lower_desc.c` writes the descriptors and the field lists, and `whole_write_registry` of `src/antic/whole_tables.c` the registry. `src/rt/object.c` holds `serialize`, and `src/rt/registry.c` holds `Object.deserialize`.
+Where it lives: `src/antic/lower_desc.c` writes the descriptors and `src/antic/lower_shape.c` the shapes. `src/antic/whole_shapes.c` writes the list, and `src/antic/sema_json.c` refuses a type without a text. `src/rt/json_write.c` and `src/rt/json_read.c` hold the writer and the reader.
 
 ### What it costs
 
 | Cost | Dev | Release |
 |---|---|---|
-| Read-only bytes per class | a descriptor of 88, 48 per field, and the names | the same for a class that is reached |
+| Read-only bytes per class | a descriptor of 80 and the name | the same for a class that is reached |
+| Bytes per class for JSON | a shape of 168, 48 per field, and the names, for a class that the program saves or loads | the same |
 | Bytes per object | 0 | 0 |
-| `serialize` | one walk of the field list, and the appends of the text | the same |
-| `Object.deserialize` | a search of the registry by name, the memory of the object, the defaults, `construct`, one pass over the text | the same |
-
-The descriptor costs space in the program and nothing in an object. Every program carries the descriptors of the classes it reaches, because `as?`, `delete` and the default `serialize` read them.
+| `json.write` | one walk of the shape, and the appends to the sink | the same |
+| `json.read` | one pass over the text, a search of the names of the fields per member, and one `malloc` per object, `own` text and slice | the same |
 
 The choice among the forms that act on a class the code does not name:
 

@@ -972,7 +972,7 @@ fn total<T: add>(chunk: []T, zero: T) -> T
 
 ## Ownership
 
-`own` on a field of a class says that the object owns what the field holds. The field is a pointer, a pointer to an interface, a slice, a `str`, or a `List`, a `Map` or a `Set`. An `own` slice and an `own` collection delete each element that is a pointer, a slice or a `str` as well, and an `own` place holds text of the heap alone. The teardown, `destruct` and `serialize` follow it. `own` anywhere else is refused: "`own` stands on a field of a class". Inline class fields belong to the object by definition. The compiler writes one teardown for every class, which `delete` and the end of the block of a `let` run. It runs `destruct`, deletes each `own` field, tears down each inline class field, in reverse order of declaration, and ends with the teardown of the base. An `own` slice of class values tears its elements down last to first, as a local array does. Every element of `alloc [n]T` of a class is built, with `construct` when the class has one without parameters. `delete` and the teardown trap on a zero table with the class name in every mode, and `as?` and a dispatch do in dev mode.
+`own` on a field of a class says that the object owns what the field holds. The field is a pointer, a pointer to an interface, a slice, a `str`, or a `List`, a `Map` or a `Set`. An `own` slice and an `own` collection delete each element that is a pointer, a slice or a `str` as well, and an `own` place holds text of the heap alone. The teardown, `destruct` and `anti.json` follow it. `own` anywhere else is refused: "`own` stands on a field of a class". Inline class fields belong to the object by definition. The compiler writes one teardown for every class, which `delete` and the end of the block of a `let` run. It runs `destruct`, deletes each `own` field, tears down each inline class field, in reverse order of declaration, and ends with the teardown of the base. An `own` slice of class values tears its elements down last to first, as a local array does. Every element of `alloc [n]T` of a class is built, with `construct` when the class has one without parameters. `delete` and the teardown trap on a zero table with the class name in every mode, and `as?` and a dispatch do in dev mode.
 
 <!-- overview: context, docs-style:ignore
 ```anti
@@ -1139,19 +1139,67 @@ let first = queue.get(0) else { return 1; };
 
 ## Descriptors and JSON
 
-Every class has a descriptor: name with the module path, module, parent, size and the fields with name, offset, type and ownership. `as?`, `serialize` and `Object.deserialize` read it. `serialize` writes that name, `module.Class`, in `type`.
+Every class has a descriptor: name with the module path, parent and size. `as?` and `type_name` read it. `anti.lang.Object` gives every class `type_name`, `to_text` and a `destruct` that does nothing. `type_name()` gives the name of the class with its module path, such as `app.Circle`, and `to_text(out)` writes that name into a `*Sink`. No class has a `copy`.
 
-`anti.lang.Object` gives every class `type_name`, `to_text` and `serialize` with defaults over the descriptor, and a `destruct` that does nothing. `type_name()` gives the name of the class with its module path, such as `app.Circle`, and `to_text(out)` writes that name into a `*Sink`. No class has a `copy`. `Object` itself is never made. `Object.deserialize(text)` reads the text of `serialize` back into an object on the heap, with its strings and the objects it owns. `delete` ends the object and what it owns, the strings of its `own` fields among it. The other strings are the caller's to `delete`. A text that names a class whose `construct` takes parameters or may fail gives `none`. A tuple and a `?T` of a value have descriptors of their own, so a field of each serializes and reads back, and an array field is written as a JSON array of its elements, nested once per level.
+`anti.json` saves and loads a value of any class or struct. `json.write(out, value)` takes a `*Sink` and a `*T` and writes one line, with the class of each object in `$type`. `json.read<T>(text, texts)` gives a new `*T` that the caller deletes, or fails with a `json.ReadError`, whose `path` names the place, such as `enemies[3].hp`.
 
-<!-- overview: context, docs-style:ignore
 ```anti
+import anti.io;
+import anti.json;
+import anti.mem;
 import anti.text;
-let b = text.Builder { };
+
+class Enemy
+{
+	pub hp: int = 10,
+}
+
+class Level
+{
+	pub name: str = "start",
+	pub own title: str = "",
+	pub own enemies: []*Enemy,
+}
+
+fn save(level: *Level, out: *text.Builder)
+{
+	json.write(out, level);
+}
+
+fn load(s: str, texts: *mem.Arena) -> *Level may fail
+{
+	let level = try json.read<Level>(s, texts);
+	io.println(level.name);
+	return level;
+}
 ```
--->
+
+- The text of an `own` field, here `title`, is memory of the object, and so is an `own` slice. `delete` of the object frees both. Every other text and slice stands in the `mem.Arena`, here `name`, and goes with it.
+- A field that the text lacks keeps its default, or what `construct` gave it. A member that no field has is passed over. A member that stands twice fails the read.
+- A text nests at most 200 levels, and a deeper one fails.
+- A read that fails deletes what it made.
+- The call is refused for a type with a field that has no text, such as a `*T` without `own`, a function or a `Regex`. The message has the way to the field. A type that keeps memory with a size beside it, a `text.Builder` or an `Arena`, is refused as well.
+- A union holds integers and floats alone, since its bytes come from the text as they are.
+
+A class or a struct with a form of its own implements `json.Custom`. A class that owns bytes by an `own` pointer and a count does so, or holds an `own []byte`. Every field of such a type has a default, since `read_json` may fail before it sets one.
+
 ```anti
-let back = Object.deserialize(b.text());
-delete(back);
+import anti.json;
+
+struct Celsius implements json.Custom
+{
+	degrees: f64 = 0.0,
+
+	pub fn write_json(self, w: *json.Writer)
+	{
+		w.real(self.degrees);
+	}
+
+	pub fn read_json(self, r: *json.Reader) may fail
+	{
+		self.degrees = try r.real();
+	}
+}
 ```
 
 ## Operator hooks
@@ -1577,6 +1625,8 @@ delete_all(&enemies);
 ```
 
 A class is no element, since a collection copies its elements. `List<Enemy>` is refused, and the message names `List<*Enemy>`.
+
+`json.write` writes a `List` and a `Set` as an array, and a `Map` as an object for `str` keys and as an array of pairs for any other. `json.read` reads them back, and a key or an element that stands twice fails the read.
 
 ## Standard library
 

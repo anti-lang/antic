@@ -23,7 +23,7 @@ The function `compile` of `src/antic/driver.c` runs the front end, `back_end` an
 | Library loading | the `import` lines | the interface and the IR of each imported module | `driver_find_libraries` and `driver_load_libraries` in `src/antic/driver_search.c` |
 | Checker | the tree and the interfaces | the checked tree, with a type on every expression | `sema_check` in `src/antic/sema.c` and the `sema_*.c` files |
 | Lowering | the checked tree | the IR of antic | `lower_module` in `src/antic/lower.c` and the `lower_*.c` files |
-| Whole-program pass | the IR of every module | direct calls and the tables the runtime reads | `whole_program` in `src/antic/whole.c`, with `src/antic/whole_tables.c` |
+| Whole-program pass | the IR of every module | direct calls, the types of `anti.json` and the tables the runtime reads | `whole_program` in `src/antic/whole.c`, with `src/antic/whole_shapes.c` and `src/antic/whole_tables.c` |
 | Dropped failures | the IR | the IR without the checks and the assertions the mode leaves out | `optimize_drop_failures` in `src/antic/optimize.c` |
 | Optimizer of antic | the IR | a smaller IR, without the functions nothing reaches | `optimize_program` and `optimize_module` in `src/antic/optimize.c` |
 | Layout | the IR and the target | the IR with every size and offset as a number | `layout_init`, `layout_data` and `layout_resolve` in `src/antic/layout.c` |
@@ -498,7 +498,10 @@ A release build defines what a dropped check guarded. A signed `+`, `-` or `*` w
 
 A release build of antic compiles the whole program in one run. The program holds the IR of the module on the command line. It also holds the IR of every library file that module imports, directly or through another import. The whole-program pass and the optimizer of antic therefore see every function and every class.
 
-The whole-program pass uses that view. A call through a class table becomes a direct call where one function alone can be its target, as [chapter 9]({{% relref "09-classes" %}}) describes.
+The whole-program pass uses that view in these steps, which [chapter 9]({{% relref "09-classes" %}}) describes.
+
+- A call through a class table becomes a direct call where one function alone can be its target.
+- The list of the types that `json.read` may make is written.
 
 In dev mode the pass runs for the module that holds `main`, when that module links.
 

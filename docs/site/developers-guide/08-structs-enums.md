@@ -299,7 +299,7 @@ A value of struct type passes as the C convention of the target passes that stru
 define hidden { <2 x float>, <2 x float> } @rects.widen(<2 x float> %p0.0, <2 x float> %p0.1, float noundef %p1) #0 {
 ```
 
-Lowering writes a descriptor for every struct of a module. It holds the name, the size and a record per field with the name, the offset and a type id. The descriptor is 88 bytes and a field record 48. A struct never points at its descriptor. The default `serialize` of a class with a struct field reaches it, and [chapter 9]({{% relref "09-classes" %}}) describes it. The release module of `rects` holds none of the five, because nothing refers to them.
+Lowering writes a descriptor for every struct of a module. It holds the name, the size and a record per field with the name, the offset and a type id. The descriptor is 80 bytes and a field record 48. A struct never points at its descriptor. `to_text` of a list of the struct reaches it, and [chapter 9]({{% relref "09-classes" %}}) describes it. The release module of `rects` holds none of the five, because nothing refers to them.
 
 Where it lives: `compute` of `src/antic/layout.c` lays out every aggregate, and `layout_resolve` replaces `size_of` and `offset_of`. `lower_field_at`, `lower_field_offset` and `lower_literal_address` of `src/antic/lower.c`. `lower_equals` of `src/antic/lower_eq.c` and `lower_hash` of `src/antic/lower_hash.c` write the defaults. `lower_struct_descriptor` of `src/antic/lower_desc.c`.
 

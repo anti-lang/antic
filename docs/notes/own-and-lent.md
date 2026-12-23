@@ -54,8 +54,9 @@ and the word `lent` of v1 are gone, and git history holds how they worked.
 - `""` is the byte `anti_rt_empty` of the runtime in every module. `delete` of a
   `str` goes through `anti_rt_delete_text`, which passes over that address, so
   a field and an element of `alloc [n]str` may keep their default.
-- `Object.deserialize` gives an `own` `str` field its text and an `own` slice
-  each text in it. It reads no collection until step L7.
+- `json.read` gives an `own` `str` field its text and an `own` slice each text
+  in it. Every other text of a read stands in its `mem.Arena`, by
+  `docs/notes/json.md`.
 - A teardown of an `own` field passes over `none`. A program takes an object
   out of a field this way: it reads the field into a local and stores
   `none`.

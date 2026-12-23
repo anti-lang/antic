@@ -40,7 +40,7 @@ A collection is a class value. It lives in a `let` or a field of a class and sta
 | `l.refs()` | an iterator of the addresses of the elements |
 | `l.clear()` | removes every element and keeps the room |
 | `f"{l}"`, `l.to_text(out)` | the elements as text, `[1, 2, 3]`, written into a sink |
-| `l.serialize(out)` | the elements as JSON into a `text.Builder` |
+| `json.write(out, l)` | the elements as a JSON array into a sink |
 | `for x in l` | a walk of the elements |
 
 `collection.sort(s)` and `collection.sort_by(s, less)` sort a slice in place. The slice of a list is `l.items()`.
@@ -271,7 +271,7 @@ fn main() -> int
 
 Two elements that point at one object are deleted twice. The memory checks of `anti run` stop the program there, though their message does not name a double free yet. A build without them may crash or go on with a damaged heap.
 
-`serialize` writes the elements as a JSON array, `[1,2]`. `deserialize` of a collection is not built.
+`json.write` writes the elements as a JSON array, `[1, 2]`, and `json.read` reads them back, by [chapter 9]({{% relref "09-classes#descriptors" %}}).
 
 ### How antic builds it
 
@@ -333,7 +333,7 @@ The counts are the same in dev and in release, apart from the checks of the last
 | `items()` and `refs()` | no copy of an element |
 | `sort` and `sort_by` | no allocation. The sort is stable and merges in place |
 | `clear` | two stores. The room stays |
-| Calls into the runtime | none but `to_text` and `serialize`, which call `anti_rt_element_text` and `anti_rt_element_serialize` per element. A growth calls `anti_rt_alloc_aligned` |
+| Calls into the runtime | none but `to_text`, which calls `anti_rt_element_text` per element. A growth calls `anti_rt_alloc_aligned` |
 | Atomic operations and locks | none |
 | Index check of `l[i]` and `remove(i)` | dev mode |
 | Overflow checks of the arithmetic inside | dev mode |
@@ -383,7 +383,7 @@ For a C++ programmer:
 | `m.len()` | the number of entries |
 | `m.clear()` | removes every entry and keeps the room |
 | `m.keys()`, `m.values()` | iterators over copies of the keys and of the values |
-| `m.to_text(out)`, `m.serialize(out)` | as for a list |
+| `m.to_text(out)`, `json.write(out, m)` | as for a list, with an object for keys of `str` and an array of pairs for any other |
 | `for (k, v) in m` | a walk of the entries, as copies |
 
 A map has no `[]`. A value changes by `set`.
@@ -566,7 +566,7 @@ For a C++ programmer:
 | `s.add(x)` | adds `x` and gives `true`. Gives `false` when the set holds it already |
 | `s.remove(x)` | removes `x`, and gives `false` when the set does not hold it |
 | `s.has(x)` | whether the set holds `x` |
-| `s.len()`, `s.clear()`, `s.to_text(out)`, `s.serialize(out)` | as for a map |
+| `s.len()`, `s.clear()`, `s.to_text(out)`, `json.write(out, s)` | as for a list |
 
 The element type needs `==` and `hash`. A walk gives copies, and an element of a set never changes in place.
 
@@ -1359,5 +1359,6 @@ The table holds every collection of `anti.collection`. A count that holds on ave
 | `len` | one load | none |
 | `clear` | a list: two stores. A map and a set: the buckets are zeroed | none. The room stays |
 | `delete_all` | one `delete` per element that `delete` takes, then `clear` | none. The room stays |
-| `to_text`, `serialize` | a walk and one call of the runtime per element | the text of one element, freed when it is written. The growth of the text for `serialize` |
+| `to_text` | a walk and one call of the runtime per element | the text of one element, freed when it is written |
+| `json.write` | a walk and one call of the runtime per element | none but the growth of the sink |
 | `==` | one compare of two addresses | none |

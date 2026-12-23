@@ -655,10 +655,6 @@ each, until Eddie reviews them.
 - `[provisional]` `M-6`: `delete` of a value of another type reads "`delete`
   takes a pointer, a slice or a `str`, found `int`". Reason: the rule names
   the types and gives no message.
-- `[provisional]` `J-5`: `Object.deserialize(text)` reads on the heap of C
-  and takes no allocator. A `str` it reads into a field without `own` is heap
-  text that the program deletes, until step L7. Reason: the allocator argument
-  is gone, and only an `own` field deletes its text.
 - `[provisional]` `M-8`: `""` of every module is one byte of the runtime, and
   `delete` of a `str` frees nothing for it. Reason: by `T-15` it is the default
   of a `str`, so an `own` field and the elements of `alloc [n]str` start with
@@ -716,8 +712,8 @@ each, until Eddie reviews them.
 - `[provisional]` `E-8`: a cause gives its code and its message to the text of the error
   above it, and no frames. Reason: "then the frames" stands once, after the causes.
 - `[provisional]` `C-19`: a copy of a generic class is named with the paths of its
-  arguments, as `anti.collection.List<app.Spot>`, and `serialize` writes that name in
-  `type`. The rule shows a class without arguments alone. Reason: the symbols of the copy
+  arguments, as `anti.collection.List<app.Spot>`, and `json.write` writes that name in
+  `$type`. The rule shows a class without arguments alone. Reason: the symbols of the copy
   carry that name already, and `List` of the `Spot` of two modules stays apart.
 - `[provisional]` `C-19`: the trap of an object without a table prints that name as well,
   `table not set: the object is no app.Shape`. The example in `docs/decisions.md` shows the
@@ -951,3 +947,42 @@ each, until Eddie reviews them.
 - `[provisional]` `G-7`: the message for a generic type ends with the form that holds
   pointers, "write `List<*Enemy>`", where `*Enemy` meets the constraints. Reason:
   `List<Enemy>` is the first form a reader tries.
+- `[provisional]` `J-6`: `List`, `Map`, `Set`, `Atomic` and `Locked` implement
+  `json.Custom` without `pub`, so `l.write_json(w)` and a `*json.Custom` of one are
+  refused. Reason: a public function stands in the table of every program with a `List`,
+  which then carries the reader and the writer without a call of `anti.json`.
+- `[provisional]` `J-6`: `json.Writer` has `begin_object`, `end_object`, `begin_array`,
+  `end_array`, `name`, `text`, `whole`, `natural`, `real`, `truth` and `nothing`.
+  `json.Reader` has the same but `end_object` and `end_array`, for which `more` stands,
+  and `skip`. Reason: the rule names the two types and no function.
+- `[provisional]` `J-6`: a class with `json.Custom` behind an `own *T` is written in its
+  own form alone, without `$type`, and read as the class the field names. Reason: the
+  form is the type's, and it may be no object that could hold a `$type`.
+- `[provisional]` `J-6`: every field of a type with `json.Custom` has a default, those of
+  its base too. Reason: `read_json` may fail or leave a field alone, and nothing tells
+  the reader which fields it set.
+- `[provisional]` `J-3`: an inline class field may lack `$type`. Reason: the field gives
+  the type, and a text by hand then needs no name for it.
+- `[provisional]` `J-5`: a member that stands twice fails the read, and so do an element of
+  a `Set` and a key of a `Map` that stand twice. Reason: one of the two values would be
+  lost without a word.
+- `[provisional]` `J-5`: a text nests at most 200 levels, and the next one fails. Reason:
+  the text comes from outside, and the limit must not depend on the stack.
+- `[provisional]` `J-3`: a float past the range of its field fails the read, as an integer
+  does. Reason: an infinity has a text of its own, `"inf"`.
+- `[provisional]` `J-3`, `J-4`: a union that JSON reaches holds integers and floats alone,
+  also inside its structs, tuples and arrays. The message names the member. Reason: a
+  union is read byte for byte. An enum, a `bool`, a `char`, a `?T` or a pointer
+  could then hold bytes that no program makes.
+- `[provisional]` `J-4`: a type of the library with a bare pointer to no class is refused,
+  such as `text.Builder` and `mem.Arena`. Reason: its count stands beside the pointer,
+  and a text could name any count.
+- `[provisional]` `J-3`: `json.write` writes U+FFFD for each byte of a `str` that is no
+  valid UTF-8 and for a NUL. Reason: `T-4` lets a `str` hold a cut character, and the
+  line must stay a JSON text that `json.read` takes.
+- `[provisional]` `J-3`: a `\u` escape of a surrogate pair reads as its one character, and
+  one half alone fails the read. Reason: other writers of JSON escape so, and a half is
+  no scalar value.
+- `[provisional]` `LIB-14`: the text of an element that is a tuple is `[1, a]`, that of an
+  absent `?T` is `none`, and an infinity reads `inf`. Reason: `W-6` gives these forms, and
+  the writer of JSON that the collections borrowed is gone.

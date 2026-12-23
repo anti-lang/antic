@@ -301,7 +301,7 @@ ptr @visible.Counter.destroy, ptr @visible.Counter.add, ptr @visible.Counter.bum
 
 - `add` calls `bump` through the entry at byte 48 of the table, which is 6 times 8.
 - `bump` is `hidden`, as every function of the module is.
-- The table of `Counter` ends with `add`, `bump` and `probed` after the four functions of `Object`. With the descriptor it has 8 entries.
+- The table of `Counter` ends with `add`, `bump` and `probed` after the three functions of `Object`. With the descriptor it has 7 entries.
 
 The interface in the library file of a module carries its `pub` items and the functions with `self` of each class. A class below lays out the same table. A private one carries its level, so a message names it as private. A generic carries every function of its body, private ones included, since a module that makes a copy compiles them. The IR of the file holds the body of every function, for the release build that compiles the whole program. The C header of `--lib` declares the exported items alone.
 

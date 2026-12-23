@@ -3,8 +3,8 @@
 Choices made inside the passes over the IR of the whole program. The file
 `src/antic/whole.c` holds the class model. It also holds
 devirtualisation, the merge of identical copies and the table facts. The file
-`src/antic/whole_tables.c` writes the tables the runtime reads: the registry and the
-default of the backtraces. They describe the inside of
+`src/antic/whole_tables.c` writes the default of the
+backtraces, and `src/antic/whole_shapes.c` the types of `anti.json`. They describe the inside of
 the compiler. `docs/decisions.md` holds what a reader of the language or a user of the
 tools can observe.
 
@@ -25,10 +25,8 @@ tools can observe.
 
 - Lowering writes a class record for each class a module declares. It names the
   descriptor, the base's descriptor, the primary table and the aggregate. It names the
-  table of each interface the class implements with the global of the interface. It carries two
-  flags: abstract and a required field, an inline class field that no default
-  fills. The registry writes the last one as `ANTI_CLASS_REQUIRED` of
-  `src/rt/registry.h`.
+  table of each interface the class implements with the global of the interface. It carries the
+  flag of an abstract class.
 - A `worker fn` keeps its mark on its IR function.
 - A call through a table names the descriptor of its static class in operand `c` and the
   slot in `field`. The back ends read neither.
@@ -47,25 +45,16 @@ tools can observe.
   struct for an interface serves that interface alone. A call at a slot reaches the
   entry at that slot of every table that serves its static class.
 
-## The registry
+## The shapes
 
-- Lowering gives every complete class an init function,
-  `<Class>.init:written`, so a function of the class named `init` keeps its own name, by
-  `LOWER_WRITTEN` of `src/antic/lower_lowerer.h`. The class record names it.
-- The pass asks what the entries of the program reach, the way the optimizer's removal of
-  unused functions marks them. When `anti_lang_Object_deserialize` is among them,
-  `whole_reads_registry` says so and the pass writes `anti_rt_registry`. A dev build writes the registry
-  whatever the reach says, since its objects carry every function of their modules. The registry is an exported global with a count and an array of
-  `anti.rt.Class` records. Each record holds the descriptor, the init function, the
-  module path and the flag of a class with a required field.
-- The module paths are byte globals of module `anti.rt`, one per module, named
-  `registry.<n>`.
-- `src/rt/registry.c` holds the reader and every use of `anti_rt_registry`. A program
-  that does not reach the reader gets no registry and links no `registry.c`, so the
-  symbol is never missing.
-- `Object.deserialize` is the eighth member of the root. It is not `pub`, which keeps it
-  out of every table and every header, and its visibility level is `pub`, which lets any
-  module call it.
+- `whole_write_shapes` runs in a program that reaches a function of the writer or the reader
+  of JSON. It starts at the copies of `Place<T>` that the program reaches and walks the
+  shapes from there. A class brings every class below it, and an `own` pointer to an
+  interface every type that implements it.
+- It writes `anti_rt_shapes`, the types that a `$type` may name. Any other name fails the
+  read, so no text makes an object of a class that the program does not read.
+- A type below a field that `J-4` refuses fails the link, and the message names the two
+  classes. `docs/notes/json.md` holds the rest.
 
 ## Devirtualisation
 
@@ -99,5 +88,5 @@ tools can observe.
 - `whole_write_backtrace_default` writes `anti_rt_backtrace_default`, on in dev mode and
   off in release. It goes into a program that reaches the runtime's reader of it, which
   `whole_asks_backtrace` finds. A dev build gets it whatever the reach says. The reach is
-  taken again after the registry. A program that reaches the reader through the registry
+  taken again after the shapes. A program that reaches the reader through a shape
   alone then gets the default as well.
