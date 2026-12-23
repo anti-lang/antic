@@ -13,6 +13,7 @@
 #   SOURCES   the programs, separated by commas
 #   MODULES   the two modules in src/std/anti/, separated by commas
 #   TARGET    the target name
+#   OBJDUMP   llvm-objdump of the runtime archive
 #   WORK      a directory for the executables
 
 cmake_minimum_required(VERSION 3.21)
@@ -42,10 +43,10 @@ endforeach()
 # none. audio_recorder plays music, so its count shows that the name is right.
 if(NOT "${TARGET}" MATCHES "^windows-")
     foreach(name graphics_hello audio_recorder)
-        execute_process(COMMAND "${RUNTIME}/bin/llvm-objdump" --syms
+        execute_process(COMMAND "${OBJDUMP}" --syms
                                 "${WORK}/${name}-${TARGET}"
             RESULT_VARIABLE status OUTPUT_VARIABLE symbols
-            ERROR_VARIABLE error)
+            ERROR_VARIABLE error ENCODING NONE)
         if(NOT status EQUAL 0)
             message(FATAL_ERROR "llvm-objdump failed on ${name}: ${error}")
         endif()

@@ -377,6 +377,7 @@ foreach(target IN LISTS ANTIC_MEDIA_TARGETS)
             "-DSOURCES=${antic_graphics_sources}"
             "-DMODULES=${ANTIC_STD_SOURCE_DIR}/audio.anti,${ANTIC_STD_SOURCE_DIR}/graphics.anti"
             "-DTARGET=${target}"
+            "-DOBJDUMP=${ANTIC_RUNTIME_DIR}/bin/llvm-objdump${CMAKE_EXECUTABLE_SUFFIX}"
             "-DWORK=${ANTIC_RAYLIB_WORK}/graphics/${target}"
             -P "${ANTIC_RUNNERS}/run_graphics_link.cmake")
 endforeach()
