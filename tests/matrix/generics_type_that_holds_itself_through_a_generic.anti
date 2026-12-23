@@ -1,0 +1,80 @@
+//! A generic that keeps its `T` in place holds a value of it, so a type inside
+//! such a copy of itself is refused.
+
+// [G-7]
+
+import anti.thread;
+
+class Cell<T>
+{
+	pub value: T,
+}
+
+class Row<T>
+{
+	pub cells: Cell<T>,
+}
+
+struct Pair<T>
+{
+	v: T,
+}
+
+class Locks
+{
+	l: thread.Locked<Locks>,
+}
+
+class Holds
+{
+	c: Cell<Holds>,
+}
+
+class Left
+{
+	c: Cell<Right>,
+}
+
+class Right
+{
+	c: Cell<Left>,
+}
+
+class Many
+{
+	c: [2]Cell<Many>,
+}
+
+class Below inherits Cell<Below>
+{
+}
+
+class Twice
+{
+	c: Cell<Cell<Twice>>,
+}
+
+class Inner
+{
+	r: Row<Inner>,
+}
+
+struct Plain
+{
+	p: Pair<Plain>,
+}
+
+struct Perhaps
+{
+	p: ?Pair<Perhaps>,
+}
+
+struct Beside
+{
+	p: (Pair < Beside >, int),
+}
+
+fn main() -> int
+{
+	return 0;
+}

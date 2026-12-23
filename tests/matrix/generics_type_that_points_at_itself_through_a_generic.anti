@@ -1,0 +1,35 @@
+//! A class names itself behind a pointer, a slice and a list, which hold no
+//! value of it.
+
+// [G-7]
+
+import anti.collection.{List};
+import anti.io;
+
+class Cell<T>
+{
+	pub value: T,
+	pub next: ?*Cell<T> = none,
+}
+
+class Node
+{
+	pub id: int,
+	pub behind: ?*Cell<Node> = none,
+	pub cell: Cell<?*Node> = Cell<?*Node> { value: none },
+	pub others: ?[]Node = none,
+	pub list: List<*Node> = List<*Node> { },
+}
+
+fn main() -> int
+{
+	let one = Node { id: 1 };
+	let two = alloc Node { id: 2 };
+	two.cell.value = two;
+	two.list.push(two);
+	one.list.push(two);
+	let same = two.cell.value else { return 1; };
+	io.println(f"{one.id} {one.list[0].id} {same.list[0].id} {one.others == none}");
+	delete(two);
+	return 0;
+}

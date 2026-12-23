@@ -227,9 +227,11 @@ struct type {
     struct type *copies;            /* a generic: its copies */
     struct type *next_copy;
     bool generic_ready;             /* a generic: its fields are known */
-    /* A copy whose generic has not given it its fields yet. types_nest
-       measures it as empty and keeps no height of a type that holds it,
-       and the copy is measured when it is filled. */
+    /* A copy whose generic has not given it its fields yet, or a struct,
+       union or class of the module before its fields are declared.
+       types_nest measures it as empty and keeps no height of a type that
+       holds it. A copy is measured when it is filled, and a type of the
+       module after every type has its fields. */
     bool unfilled;
     /* TYPE_PARAM: the declaration, the hooks its constraints give and
        the interfaces they name. The hooks hold one bit per entry of the

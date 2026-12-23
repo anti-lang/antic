@@ -1023,6 +1023,7 @@ static void declare_fields(struct checker *c, struct item *it)
     }
     types_set_fields(c->types, it->symbol->type, fields - base_fields,
                      it->param_count + base_fields);
+    it->symbol->type->unfilled = false;
     it->symbol->type->packed = it->packed;
     if (it->align != NULL) {
         it->symbol->type->align = alignment(c, it->align);
@@ -1176,6 +1177,16 @@ void sema_declare_all_fields(struct checker *c)
     const struct module *module = c->module;
     size_t i;
 
+    /* A field `Cell<N>` of N fills the copy before N has its fields, and
+       the check of the copy would keep a height that lacks them. */
+    for (i = 0; i < module->item_count; i++) {
+        struct item *it = module->items[i];
+        if (it->symbol != NULL &&
+            (it->kind == ITEM_STRUCT || it->kind == ITEM_UNION ||
+             it->kind == ITEM_CLASS)) {
+            it->symbol->type->unfilled = true;
+        }
+    }
     for (i = 0; i < module->item_count; i++) {
         struct item *it = module->items[i];
         if (it->symbol != NULL &&

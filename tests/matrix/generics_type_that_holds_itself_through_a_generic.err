@@ -1,0 +1,10 @@
+generics_type_that_holds_itself_through_a_generic.anti:23:7: error: class `Locks` contains itself
+generics_type_that_holds_itself_through_a_generic.anti:28:7: error: class `Holds` contains itself
+generics_type_that_holds_itself_through_a_generic.anti:33:7: error: class `Left` contains itself
+generics_type_that_holds_itself_through_a_generic.anti:43:7: error: class `Many` contains itself
+generics_type_that_holds_itself_through_a_generic.anti:48:7: error: class `Below` contains itself
+generics_type_that_holds_itself_through_a_generic.anti:52:7: error: class `Twice` contains itself
+generics_type_that_holds_itself_through_a_generic.anti:57:7: error: class `Inner` contains itself
+generics_type_that_holds_itself_through_a_generic.anti:62:8: error: struct `Plain` contains itself
+generics_type_that_holds_itself_through_a_generic.anti:67:8: error: struct `Perhaps` contains itself
+generics_type_that_holds_itself_through_a_generic.anti:72:8: error: struct `Beside` contains itself
