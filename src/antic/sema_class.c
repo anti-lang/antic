@@ -1189,6 +1189,29 @@ size_t sema_table_bound(const struct type *t)
     return bound;
 }
 
+/* DESIGN: a private `write_json` or `read_json` of a library type has no
+   entry, though `C-5` of docs/v2-spec.md gives each function with `self` one.
+   The interface that asks for it has none either, by types_hides_interface.
+   With an entry, every program with a `List` would link the writer and the
+   reader of JSON. The table of `json.Custom` in the shape names the two, so
+   only a program that saves or loads holds them. */
+static bool serves_hidden_interface(const struct type *t, const struct item *m)
+{
+    size_t i;
+    size_t k;
+
+    for (i = 0; m->vis != VIS_PUB && i < t->implement_count; i++) {
+        const struct type *iface = t->implements[i];
+        for (k = 0; types_hides_interface(t, iface) && k < iface->member_count;
+             k++) {
+            if (types_same_name(&iface->members[k]->name, &m->name)) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
 size_t sema_table_of(const struct type *t, struct table_entry *out)
 {
     size_t count = 0;
@@ -1218,7 +1241,7 @@ size_t sema_table_of(const struct type *t, struct table_entry *out)
     }
     for (i = 0; i < t->member_count; i++) {
         const struct item *m = t->members[i];
-        if (m->kind == ITEM_FN && m->pub) {
+        if (m->kind == ITEM_FN && m->pub && !serves_hidden_interface(t, m)) {
             count = table_add(out, count, t, m->name, member_params(m), m,
                               NULL);
         }
