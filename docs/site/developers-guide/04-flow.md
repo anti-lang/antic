@@ -300,7 +300,7 @@ A range is `lo..hi`. It starts at `lo` and stops before `hi`. Both bounds have o
 
 `for x in e` walks a slice, an array, a collection or an iterator. Over a slice or an array `x` is a copy of each element, and `for x in &e` gives `x` as a pointer to each element in its place, for one turn. `for i, x in e` gives the index and the element of a slice or an array. `for (k, v) in m` takes apart the tuple that each element of a map is, such as the key and the value of a map.
 
-The variable of a `for` is read-only and ends with the loop. `&` does not take its address, and `let own = x;` gives a copy that the body may change.
+The variable of a `for` is read-only and ends with the loop. `&` does not take its address, nor does the `&` of a `for` over an array in it, and `let own = x;` gives a copy that the body may change.
 
 ```anti
 //! name: loops

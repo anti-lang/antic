@@ -1209,7 +1209,14 @@ static struct type *for_over_element(struct checker *c, struct stmt *s)
         element = over->element;
         if (s->as.for_loop.by_pointer) {
             sema_mark_address_given(s->as.for_loop.over);
-            element = types_pointer(c->types, element);
+            /* `&` of an array in a read-only variable leads to the copy, as
+               `&` in an expression does. A slice there leads to elements
+               that the walk outside does not copy. */
+            element = over->kind == TYPE_ARRAY &&
+                      sema_refuse_read_only(c, s->as.for_loop.over->pos,
+                                            s->as.for_loop.over)
+                          ? sema_builtin(c, TYPE_ERROR)
+                          : types_pointer(c->types, element);
         } else if (sema_refuse_class_value(c, s->as.for_loop.over->pos,
                                            element)) {
             element = sema_builtin(c, TYPE_ERROR);

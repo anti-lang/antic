@@ -873,9 +873,9 @@ each, until Eddie reviews them.
   and the atomics of `anti.thread` read the bytes of a `T`, and the rule names no
   constraint for plain data.
 - `[provisional]` `S-19`: `&` of the variable of a `for`, of a field or an element in it and
-  a part of an array in it are refused as an assignment is. A call `x.f()` stays, although
-  `f` gets `&x` as `self`. The error of a `catch` follows the same rule. Reason: each gives
+  a part of an array in it are refused as an assignment is. So is `for p in &x` over an
+  array in it. A call `x.f()` stays, although `f` gets `&x` as `self`. The error of a `catch` follows the same rule. Reason: each gives
   a way to write the copy, and refusing the call would close every function of a struct.
 - `[provisional]` `B-4`: a constant bound of a part, a constant index into a constant `str`
-  and a constant count of `alloc [n]T` below zero are refused as well. Reason: `B-1` checks
+  or `b"..."` and a constant count of `alloc [n]T` below zero are refused as well. Reason: `B-1` checks
   each in dev mode, and the first sentence of `B-4` covers what dev mode would stop.

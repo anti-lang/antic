@@ -1,6 +1,7 @@
 //! The variable of a `for` is read-only, so `&` does not take its address, nor
 //! that of a field or an element in it, and no part of an array in it is taken.
-//! [S-19]
+//! `for p in &a` over an array in it is refused as well. A slice in it leads to
+//! elements that are no copy. [S-19]
 
 import anti.collection.{List, Map};
 
@@ -15,7 +16,7 @@ fn take(p: *int)
 	*p = 1;
 }
 
-fn all(xs: []int, rows: []Row, list: *List<int>, map: *Map<int, int>, pairs: [](int, int))
+fn all(xs: []int, rows: []Row, grid: [][2]int, parts: [][]int, list: *List<int>, map: *Map<int, int>, pairs: [](int, int))
 {
 	for i in 0..3 {
 		take(&i);
@@ -30,6 +31,24 @@ fn all(xs: []int, rows: []Row, list: *List<int>, map: *Map<int, int>, pairs: [](
 		take(&row.n);
 		take(&row.cells[1]);
 		let part = row.cells[0..2];
+	}
+	for row in rows {
+		for p in &row.cells {
+			*p = 1;
+		}
+	}
+	for cells in grid {
+		for p in &cells {
+			*p = 1;
+		}
+		for i, p in &cells {
+			*p = i;
+		}
+	}
+	for part in parts {
+		for p in &part {
+			*p = 1;
+		}
 	}
 	for row in &rows {
 		let at = &row;
