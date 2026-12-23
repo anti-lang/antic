@@ -1,0 +1,4 @@
+ownership_delete_of_a_local_that_holds_no_alloc.anti:16:9: error: `delete` takes memory from `alloc`
+ownership_delete_of_a_local_that_holds_no_alloc.anti:17:9: error: `delete` takes memory from `alloc`
+ownership_delete_of_a_local_that_holds_no_alloc.anti:18:9: error: `delete` takes memory from `alloc`
+ownership_delete_of_a_local_that_holds_no_alloc.anti:19:9: error: `delete` takes memory from `alloc`

@@ -276,6 +276,21 @@ void sema_name_changes(struct checker *c, const struct symbol *sym,
     in_block(&w, b);
 }
 
+/* Add to found the ways the whole function of sym changes it. False when
+   the walk does not meet the binding of sym. */
+static bool changes_in_function(const struct symbol *sym,
+                                struct name_changes *found)
+{
+    struct change_walk w = {sym, found, false, false, false};
+
+    if (sym->frame == NULL) {
+        return false;
+    }
+    w.visible = sym->kind == SYMBOL_PARAM;
+    in_block(&w, sym->frame->body);
+    return sym->kind == SYMBOL_PARAM || w.declared;
+}
+
 /* DESIGN: a closure may run at any call, and a write through a pointer
    to the variable at any statement, so the checker cannot see where the
    value changes. A name that a closure of its function assigns, or whose
@@ -287,15 +302,17 @@ bool sema_changes_unseen(struct symbol *sym)
 {
     if (!sym->changes_known) {
         struct name_changes found = {0};
-        struct change_walk w = {sym, &found, false, false, false};
-        w.visible = sym->kind == SYMBOL_PARAM;
-        if (sym->frame != NULL) {
-            in_block(&w, sym->frame->body);
-        }
+        bool met = changes_in_function(sym, &found);
         sym->changes_known = true;
-        sym->changes_unseen = found.by_closure || found.address_taken ||
-                              sym->frame == NULL ||
-                              (sym->kind != SYMBOL_PARAM && !w.declared);
+        sym->changes_unseen = found.by_closure || found.address_taken || !met;
     }
     return sym->changes_unseen;
+}
+
+bool sema_ever_changes(const struct symbol *sym)
+{
+    struct name_changes found = {0};
+
+    return !changes_in_function(sym, &found) || found.assigned ||
+           found.by_closure || found.address_taken;
 }

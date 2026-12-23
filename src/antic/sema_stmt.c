@@ -1416,6 +1416,10 @@ static void check_stmt(struct checker *c, struct stmt *s)
         sema_place_failing(s->as.let.value);
         check_let(c, s);
         mark_view(s->as.let.symbol, s->as.let.value);
+        if (s->as.let.symbol != NULL) {
+            s->as.let.symbol->holds_literal =
+                sema_is_literal_memory(s->as.let.value);
+        }
         for (i = 0; i < s->as.let.name_count; i++) {
             mark_view(s->as.let.names[i].symbol, s->as.let.value);
         }

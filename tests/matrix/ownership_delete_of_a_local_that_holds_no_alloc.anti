@@ -1,0 +1,26 @@
+//! A local that its `let` gives a pattern literal, a string literal or a byte
+//! string literal holds no memory from `alloc`, and neither does a second local
+//! made from it, so `delete` of each is refused [M-6]. A local that the
+//! function gives another value is taken, since the checker does not know which
+//! of the two it holds.
+
+import anti.regex;
+
+fn main() -> int
+{
+	let pattern = re"a+";
+	let again = pattern;
+	let text = "text";
+	let bytes = b"bytes";
+	let n = 3;
+	delete(pattern);
+	delete(again);
+	delete(text);
+	delete(bytes);
+	let later = "none yet";
+	if n == 3 {
+		later = "";
+	}
+	delete(later);
+	return 0;
+}

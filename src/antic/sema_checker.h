@@ -381,6 +381,9 @@ void sema_name_changes(struct checker *c, const struct symbol *sym,
 /* Whether the function of sym changes it where the checker cannot see, so no
    check narrows it. */
 bool sema_changes_unseen(struct symbol *sym);
+/* Whether the function of the local sym may give it another value than its
+   `let` does, in a statement or where the checker cannot see it. */
+bool sema_ever_changes(const struct symbol *sym);
 
 /* sema_declare.c */
 bool sema_later_enum_value(struct checker *c, const struct expr *e);
@@ -412,6 +415,7 @@ void sema_check_link_names(struct checker *c, const struct link_name *names,
 void sema_check_nesting(struct checker *c, struct type *t, struct pos pos);
 /* sema_expr.c */
 bool sema_is_place(const struct expr *e);
+bool sema_is_literal_memory(const struct expr *e);
 /* Refuse the module variable name at pos in the body of a worker. Returns
    whether it refused. */
 bool sema_refuse_worker_variable(struct checker *c, struct pos pos,

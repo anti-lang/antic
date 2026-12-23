@@ -1877,12 +1877,28 @@ static struct type *check_alloc_many(struct checker *c, struct expr *e)
     return types_slice(c->types, t);
 }
 
-/* Whether e is memory that `alloc` never gives: the address of a place, a
-   text, bytes or a pattern of the source. */
+/* Whether e is a text, bytes or a pattern of the source, which `alloc`
+   never gives. A local holds one where its `let` gave it and nothing in
+   the function changes the local. */
+bool sema_is_literal_memory(const struct expr *e)
+{
+    if (e == NULL) {
+        return false;
+    }
+    if (e->kind == EXPR_NAME) {
+        return e->symbol != NULL && e->symbol->holds_literal &&
+               !sema_ever_changes(e->symbol);
+    }
+    return e->kind == EXPR_STRING || e->kind == EXPR_BYTES ||
+           e->kind == EXPR_PATTERN;
+}
+
+/* DESIGN: `delete` of an address of a place is refused where the `&` stands
+   in the `delete` alone. A local may hold `&p[0]` of memory that `alloc`
+   gave, which is the pointer to free. */
 static bool never_allocated(const struct expr *e)
 {
-    return e->kind == EXPR_STRING || e->kind == EXPR_BYTES ||
-           e->kind == EXPR_PATTERN ||
+    return sema_is_literal_memory(e) ||
            (e->kind == EXPR_UNARY && e->as.unary.op == TOKEN_AMP);
 }
 

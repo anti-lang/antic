@@ -111,6 +111,9 @@ struct symbol {
     /* A local that a `let` or a `=` gave an address that a view by `as`
        made, or that was made from one, see sema_value_view. */
     bool holds_view;
+    /* A local that its `let` gave a text, bytes or a pattern of the source,
+       which `delete` refuses, by `M-6` of docs/v2-spec.md. */
+    bool holds_literal;
     /* A local or a parameter that a closure captures. */
     bool captured;
     /* The name of an `if let` on a `?T` that its block never assigns, so
