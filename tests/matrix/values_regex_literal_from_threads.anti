@@ -1,0 +1,25 @@
+//! Three threads search with one literal at a time, and each reads the groups
+//! of its own matches [R-2] [R-5].
+
+import anti.io;
+import anti.thread;
+
+worker fn searched(from: int) -> int
+{
+	let total = from;
+	for i in 0..500 {
+		for m in re"(\d+)-(?<n>\d+)".find_all("1-2 33-44 5-6") {
+			total += (m.group("n") ?? "").len;
+		}
+	}
+	return total;
+}
+
+fn main() -> int
+{
+	let one = thread.start(searched, 1);
+	let two = thread.start(searched, 2);
+	let here_too = searched(0);
+	io.println(f"{one.join()} {two.join()} {here_too}");
+	return 0;
+}
