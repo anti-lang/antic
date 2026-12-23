@@ -126,8 +126,8 @@ the tools of its host from `bin/` of the archive above its own, by the rule of
 carries `libunwind.a` for the two glibc targets, which the build copies into
 `lib/<target>/` of the runtime archive. The runtime of AddressSanitizer calls its
 `_Unwind_Backtrace` and `_Unwind_GetIP` in a Linux program of `--memory-checks`. It
-carries the profile runtime of compiler-rt for every target as well, which the build
-copies into `lib/<target>/` and a program of `--profile-generate` links.
+carries the profile runtime of compiler-rt for every target as well, which a coverage tree
+puts into its runtime. No package carries it.
 
 antic writes LLVM IR text, and opt and llc turn it into the object that lld links. Since
 the step `switch` of `docs/work-order-llvm-back-end.md` they are the one back end, and no
@@ -154,7 +154,8 @@ those of anti.4 in `VERSION` alone. The sizes are in bytes, as shipped, from the
 of `anti-lang/llvm-tools` of 2026-10-02 and 2026-10-03.
 
 `23.1.1-anti.6` added `llvm-profdata` to each tools archive and the profile runtime of
-compiler-rt to each clang archive, for `--profile-generate` and `--profile-use`. The
+compiler-rt to each clang archive, for the two options of a profile of Anti 0.2.0. v2
+dropped both options. llvm-profdata merges the profiles of a coverage tree. The
 runtime of one target weighs 151,522 to 228,104 bytes. Every other file is that of
 anti.5. The sizes are in bytes, as shipped, from the report of `anti-lang/llvm-tools`
 of 2026-10-05:
@@ -225,9 +226,8 @@ tree, and one less level is one less path to get wrong.
 The runtime archive of a package holds, beside the runtime of each target and level in
 `lib/<target>/<level>/`, its bitcode of full LTO in `bitcode/full/`. A release build
 links the program and that bitcode through the LTO of lld by default, which Eddie decided
-on 2026-10-07. The bitcode of ThinLTO, `bitcode/thin/`, stays in the build tree, so
-`--lto thin` from a package names the archive it lacks. The bitcode of full LTO adds 11.5
-MB to a package before compression and 0.82 MB after xz.
+on 2026-10-07. The bitcode adds 11.5 MB to a package before compression and 0.82 MB after
+xz.
 
 The headers of PCRE2, SQLite, Mbed TLS, miniaudio and raylib stand in
 `include/<library>/` of the runtime archive and of every package, one directory each,
@@ -264,7 +264,7 @@ of the runtime archive beside it, as the pinned clang built it, and that DLL nee
 installs on the machine that runs the program. The glibc sysroots went in with the step
 `glibc` of `docs/work-order-distribution.md`, copied as the runtime archive holds them,
 with the runtime of both Linux targets against glibc in `lib/linux-<cpu>-glibc/`. A
-program of `link linux`, a raylib program and a plugin host then link for Linux from any
+program of `link linux` and a raylib program then link for Linux from any
 host. The two add about 120 MB to a package before compression and 17 MB after xz.
 
 ### The check of a release
@@ -316,7 +316,7 @@ development Mac cannot make:
 1. `curl -fsSL https://anti-lang.com/install.sh | bash` on the target machine, or
    `irm https://anti-lang.com/install.ps1 | iex` on Windows.
 2. Turn the network off.
-3. Build and run a raylib program and a plugin host for the host itself.
+3. Build and run a raylib program for the host itself.
 4. Cross-build a program for every other target.
 5. Run a foreign Linux one under `qemu-x86_64` or `qemu-aarch64` when the machine has it.
 

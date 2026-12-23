@@ -76,9 +76,10 @@ run alone with `-P`, take the same `-DANTI_DEPS_DIR`.
 
 ## Installing
 
-Anti 0.2.0 installs with one command on every host. The installers and the
-packages are served from anti-lang.com, and `docs/distribution.md` describes the
-package of each host and the checks it passes.
+Anti 0.2.0 installs with one command on every host. anti-lang.com serves the
+installers and the signature of the release, and the GitHub release of the tag serves the
+packages. `docs/distribution.md` describes the package of each host and the checks it
+passes.
 
 The stubs in every package link any macOS program that names no framework, on every
 host. A program that names a framework needs the bundle that `anti sdk export` writes on
