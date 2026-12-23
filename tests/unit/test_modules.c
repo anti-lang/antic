@@ -325,7 +325,7 @@ static const char scale_source[] = "pub const SCALE: u64 = 6;\n"
 
 /* The library file of scale_source, byte by byte but for its checksum. */
 static const uint8_t scale_antl[] = {
-    'A', 'N', 'T', 'L', 173, 0, 0, 0,               /* magic, version */
+    'A', 'N', 'T', 'L', 174, 0, 0, 0,               /* magic, version */
     171, 1, 0, 0, 0, 0, 0, 0,                        /* the length */
     0, 0, 0, 0, 0, 0, 0, 0,                         /* the checksum */
     5, 0, 0, 0, 's', 'c', 'a', 'l', 'e',            /* package name */
@@ -2326,6 +2326,50 @@ static const struct ir_global *valued_global(const struct ir_module *program)
         }
     }
     return NULL;
+}
+
+/* The value of the last item of s inside holders optionals. */
+static void held_none(struct damaged *s, uint32_t holders)
+{
+    struct symbol *last = s->written->items[s->written->item_count - 1];
+    struct const_value *value = arena_alloc(s->arena, sizeof *value);
+
+    CHECK(last->kind == SYMBOL_CONST && last->value->kind == CONST_NULL);
+    *value = *last->value;
+    CHECK(value->as.holders == 1);
+    value->as.holders = holders;
+    last->value = value;
+}
+
+static void none_in_every_optional(struct damaged *s)
+{
+    held_none(s, 2);
+}
+
+static void none_in_a_number(struct damaged *s)
+{
+    held_none(s, 3);
+}
+
+/* T1441: `none` inside optionals that hold it. A `??int` has two of them, and
+   the value inside both is an `int`, which holds no `none`. */
+static void held_nones(void)
+{
+    static const char source[] = "const N: ?int = none;\n"
+                                 "pub const HELD: ??int = N;\n";
+    void (*const damages[])(struct damaged *) = {
+        NULL, none_in_every_optional, none_in_a_number};
+    size_t i;
+
+    for (i = 0; i < sizeof damages / sizeof damages[0]; i++) {
+        struct compilation s;
+        struct text bytes = {0};
+        compilation_open(&s);
+        CHECK(build_damaged(&s, "held", source, damages[i], &bytes));
+        CHECK(reads_file(&bytes) == (damages[i] == NULL));
+        text_free(&bytes);
+        compilation_close(&s);
+    }
 }
 
 static void damaged_constants(void)
@@ -8744,6 +8788,7 @@ void test_modules(void)
     damaged_records();
     damaged_fields();
     damaged_constants();
+    held_nones();
     damaged_variables();
     damaged_relocations();
     damaged_signatures();

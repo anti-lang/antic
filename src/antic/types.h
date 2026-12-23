@@ -308,6 +308,10 @@ bool types_is_nullable(const struct type *t);
 /* The same type without `none`: `*T` of a `?*T`, `fn()` of a `?fn()`, T
    of a `?T`. */
 struct type *types_without_none(struct types *types, struct type *t);
+
+/* How many optionals of a value lie around the type inside t: 2 for `??int`,
+   1 for `??*int` and 0 for `?*int`. */
+uint32_t types_optional_depth(const struct type *t);
 /* The same type with `none`: `?*T` of a `*T`, `?fn()` of a `fn()`, and
    `?T` of any other type. A type that already holds `none` makes a `?T`
    of its own, so `?T` of a `?*U` still tells the two `none` apart. The

@@ -1,0 +1,10 @@
+exit 0
+constants false true true false false false
+locals    false true true false false false
+mixed     false true true false false false
+depth     0 1 2 2 3
+pointer   false true
+fields    true false false true false
+elements  false true
+variable  false, default false, generic false
+library   false true false false

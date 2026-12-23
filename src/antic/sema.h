@@ -61,6 +61,12 @@ struct const_value {
             size_t count;
         } aggregate;
         const struct symbolic *symbolic;
+        /* CONST_NULL: the optionals around the `none` that hold a value.
+           `none` of a `??T` has 0, and a `?T` of `none` as the value of a
+           `??T` has 1, by T1441 of docs/audit/tests-findings.md. It counts
+           from outside, so a type argument in the place of T changes
+           nothing. */
+        uint32_t holders;
     } as;
 };
 

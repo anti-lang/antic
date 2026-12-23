@@ -115,7 +115,7 @@ static bool constant_is_zero(const struct type *t, const struct const_value *v)
     size_t i;
 
     if (t->kind == TYPE_OPTIONAL) {
-        return v->kind == CONST_NULL;
+        return v->kind == CONST_NULL && v->as.holders == 0;
     }
     switch (v->kind) {
     case CONST_INT:

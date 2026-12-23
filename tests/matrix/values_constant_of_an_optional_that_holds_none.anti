@@ -1,0 +1,75 @@
+//! [T-12] [T-14] [T-17] A constant `??T` that holds a `?T` of `none` differs
+//! from an empty one, as a local does. Each line gives the constants, the same
+//! comparisons at run time, or a place that holds such a constant. T1441.
+
+import anti.io;
+import matrix.values_constant_of_an_optional_that_holds_none_lib as lib;
+
+const N: ?int = none;
+const EMPTY: ??int = none;
+const HOLDS: ??int = N;
+const DEEP: ???int = HOLDS;
+const FULL: ??int = 5;
+const P: ?*int = none;
+const HOLDS_POINTER: ??*int = P;
+
+const A: bool = EMPTY == N;
+const B: bool = HOLDS == N;
+const C: bool = N == HOLDS;
+const D: bool = HOLDS == EMPTY;
+const E: bool = HOLDS == none;
+const F: bool = FULL == N;
+
+struct Slot
+{
+	v: ??int = HOLDS,
+	w: ??int = none,
+}
+
+const SLOT: Slot = Slot { };
+const SLOTS: [2]??int = [N, none];
+const SAME: bool = SLOT == Slot { v: N, w: EMPTY };
+const OTHER: bool = SLOT == Slot { v: none, w: EMPTY };
+
+let kept: ??int = N;
+
+fn depth(v: ???int) -> int
+{
+	let once = v else { return 0; };
+	let twice = once else { return 1; };
+	if twice == none {
+		return 2;
+	}
+	return 3;
+}
+
+fn given(v: ??int = N) -> bool
+{
+	return v == none;
+}
+
+fn hold<T>(x: T) -> ??T
+{
+	const NOTHING: ?T = none;
+	const HELD: ??T = NOTHING;
+	return HELD;
+}
+
+fn main() -> int
+{
+	let n: ?int = none;
+	let empty: ??int = none;
+	let holds: ??int = n;
+	let full: ??int = 5;
+	io.println(f"constants {A} {B} {C} {D} {E} {F}");
+	io.println(f"locals    {empty == n} {holds == n} {n == holds} {holds == empty} {holds == none} {full == n}");
+	io.println(f"mixed     {EMPTY == n} {HOLDS == n} {N == holds} {HOLDS == empty} {HOLDS == none} {FULL == n}");
+	io.println(f"depth     {depth(none)} {depth(EMPTY)} {depth(HOLDS)} {depth(DEEP)} {depth(FULL)}");
+	io.println(f"pointer   {HOLDS_POINTER == none} {HOLDS_POINTER == P}");
+	let slot = Slot { };
+	io.println(f"fields    {SAME} {OTHER} {slot.v == none} {slot.w == none} {SLOT.v == none}");
+	io.println(f"elements  {SLOTS[0] == none} {SLOTS[1] == none}");
+	io.println(f"variable  {kept == none}, default {given()}, generic {hold<?int>(1) == none}");
+	io.println(f"library   {lib.HOLDS == none} {lib.EMPTY == none} {lib.Slot { }.v == none} {lib.given()}");
+	return 0;
+}

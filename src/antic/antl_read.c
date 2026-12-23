@@ -1305,7 +1305,14 @@ bool antl_read_value(struct reader *r, struct type *of, struct const_value *v,
         return !r->failed && t->kind == TYPE_CHAR;
     case CONST_NULL:
         /* `none` stands for a pointer or a function that may be none,
-           and for a `?T`. */
+           and for a `?T`. The optionals that hold it lie around it. */
+        v->as.holders = antl_get_u32(r);
+        if (r->failed || v->as.holders > types_optional_depth(t)) {
+            return false;
+        }
+        for (i = 0; i < v->as.holders; i++) {
+            t = t->element;
+        }
         return ((t->kind == TYPE_POINTER || t->kind == TYPE_FN) &&
                 t->nullable) ||
                t->kind == TYPE_OPTIONAL;

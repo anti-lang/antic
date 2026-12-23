@@ -169,6 +169,16 @@ struct type *types_without_none(struct types *types, struct type *t)
     return find_or_add(types, &key);
 }
 
+uint32_t types_optional_depth(const struct type *t)
+{
+    uint32_t depth = 0;
+
+    for (; t->kind == TYPE_OPTIONAL; t = t->element) {
+        depth++;
+    }
+    return depth;
+}
+
 /* DESIGN: `?T` is the value and then a flag byte, which C lays out as a
    struct of the two. The fields carry the names the C header gives them,
    and the checker never looks them up. */

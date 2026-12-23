@@ -732,6 +732,7 @@ void antl_put_value(struct writer *w, const struct const_value *v)
         antl_put_u32(w, v->as.character);
         break;
     case CONST_NULL:
+        antl_put_u32(w, v->as.holders);
         break;
     case CONST_TEXT:
         antl_put_bytes(w, v->as.text.bytes, v->as.text.length);

@@ -805,7 +805,7 @@ static void const_compare(enum token_kind op, const struct const_value *a,
         cmp = a->as.floating < b->as.floating ? -1
               : a->as.floating > b->as.floating ? 1 : 0;
     } else if (a->kind == CONST_NULL || b->kind == CONST_NULL) {
-        cmp = a->kind == b->kind ? 0 : 1;
+        cmp = a->kind == b->kind && a->as.holders == b->as.holders ? 0 : 1;
     } else if (a->kind == CONST_TEXT && b->kind == CONST_TEXT) {
         cmp = compare_text(&a->as.text, &b->as.text);
     } else if (is_signed) {
@@ -1313,11 +1313,9 @@ static bool const_index(struct checker *c, struct expr *e,
     return true;
 }
 
-/* Evaluate a checked expression into *out. Returns false where the
-   expression holds a form no constant may, such as a call, and
-   reports most of them as `... is not a constant expression`. */
-bool sema_eval_const(struct checker *c, struct expr *e,
-                     struct const_value *out)
+/* The value of e, of its own type, for sema_eval_const. */
+static bool const_expr(struct checker *c, struct expr *e,
+                       struct const_value *out)
 {
     memset(out, 0, sizeof *out);
     out->type = e->type;
@@ -1420,6 +1418,23 @@ bool sema_eval_const(struct checker *c, struct expr *e,
         return false;
     }
     return false;
+}
+
+/* Evaluate a checked expression into *out. Returns false where the
+   expression holds a form no constant may, such as a call, and
+   reports most of them as `... is not a constant expression`. A `none` that
+   becomes the value of a `?T` counts each optional that then holds one. */
+bool sema_eval_const(struct checker *c, struct expr *e,
+                     struct const_value *out)
+{
+    if (!const_expr(c, e, out)) {
+        return false;
+    }
+    if (out->kind == CONST_NULL && e->to_optional != NULL) {
+        out->as.holders += types_optional_depth(e->to_optional) -
+                           types_optional_depth(e->type);
+    }
+    return true;
 }
 
 /* DESIGN: a constant that names another evaluates that one first. A

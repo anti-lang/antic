@@ -1,0 +1,16 @@
+//! Constants, a field default and a parameter default of the type `??int`
+//! that hold a `?int` of `none`.
+
+pub const NOTHING: ?int = none;
+pub const EMPTY: ??int = none;
+pub const HOLDS: ??int = NOTHING;
+
+pub struct Slot
+{
+	v: ??int = NOTHING,
+}
+
+pub fn given(v: ??int = HOLDS) -> bool
+{
+	return v == none;
+}

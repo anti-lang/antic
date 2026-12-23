@@ -29,6 +29,11 @@ The choices of the passes for `?T` of any type but a class. "Optional values" in
   or `!=` the same `to_optional`, so lowering compares two values of the
   `?T`. The type of the operand stays T, and `lower_equals` and the reader of
   a library file take `to_optional` where it is there.
+- The constant of a `?T` is the constant of its T or `CONST_NULL`. `holders` of
+  a `CONST_NULL` counts the optionals around the `none` that hold a value, from
+  outside. `sema_eval_const` adds to it where an expression carries
+  `to_optional`, the library file holds it, and `const_tree` of
+  `lower_place.c` sets one flag for each.
 - `if let` on any type that may be `none` is the rewrite that `if let` on a
   match had, now `sema_if_let_none`.
 - A copy of a generic transforms `to_optional` with the other types. Where a
