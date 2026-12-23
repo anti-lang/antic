@@ -980,6 +980,8 @@ each, until Eddie reviews them.
 - `[provisional]` `J-3`: `json.write` writes U+FFFD for each byte of a `str` that is no
   valid UTF-8 and for a NUL. Reason: `T-4` lets a `str` hold a cut character, and the
   line must stay a JSON text that `json.read` takes.
+- `[provisional]` `J-3`: a `char` that is U+0000 is written as `"\u0000"` and reads back.
+  Reason: it is the default of `T-15`, and the rule that a text holds no NUL is one of `str`.
 - `[provisional]` `J-3`: a `\u` escape of a surrogate pair reads as its one character, and
   one half alone fails the read. Reason: other writers of JSON escape so, and a half is
   no scalar value.

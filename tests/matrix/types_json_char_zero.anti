@@ -1,0 +1,33 @@
+//! U+0000 is the default of `char`. It is written as `"\u0000"` and read back.
+//! A `str` takes none.
+
+// [J-3] [T-15]
+
+import anti.io;
+import anti.json;
+import anti.mem;
+import anti.text;
+
+class Key { pub c: char, pub cs: [2]char = ['a', 'b'], }
+
+class Word { pub s: str = "", }
+
+fn main() -> int
+{
+	let key = Key { c: (0 as u32) as char };
+	key.cs[1] = key.c;
+	let out = text.Builder { };
+	json.write(&out, &key);
+	io.println(out.text());
+	let texts = mem.Arena { };
+	let back = json.read<Key>(out.text(), &texts) catch fatal;
+	defer delete(back);
+	io.println(f"{back.c as u32} {back.cs[0] as u32} {back.cs[1] as u32}");
+	let word = json.read<Word>(r#"{"$type": "types_json_char_zero.Word", "s": "\u0000"}"#,
+		&texts) catch e {
+		io.println(e.message);
+		return 0;
+	};
+	delete(word);
+	return 1;
+}

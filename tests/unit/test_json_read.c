@@ -785,6 +785,7 @@ static void test_texts(void)
     FAILS(numbers_s, N("\"letter\": \"\""),
           "letter: the text holds no single character");
     FAILS(numbers_s, N("\"letter\": \"\xff\""), "letter: " UTF8);
+    FAILS(numbers_s, N("\"letter\": \"\\u0000\\u0000\""), "letter: " UTF8);
     FAILS(numbers_s, N("\"letter\": \"a long text of many bytes\""),
           "letter: the text holds no single character");
 }
@@ -831,6 +832,7 @@ static void test_bytes_of_a_text(void)
 
 static void test_parts(void)
 {
+    SAME(char_s, "\"\\u0000\"");
     FAILS(drawing_s, D("\"grid\": [[1, 2, 3, 4]]"),
           "grid[0]: the text holds more elements than the array");
     FAILS(drawing_s, D("\"grid\": [[], [], []]"),

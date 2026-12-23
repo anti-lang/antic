@@ -216,6 +216,9 @@ static uint64_t load(const void *at, int64_t size, bool sign)
     return v;
 }
 
+/* U+0000 in a text of JSON. */
+#define ZERO_CHAR "\\u0000"
+
 static void put_value(struct anti_json_writer *w, const void *at,
                       const struct anti_shape *s, bool owned);
 
@@ -386,6 +389,11 @@ static void put_value(struct anti_json_writer *w, const void *at,
         uint32_t c;
         memcpy(&c, at, sizeof c);
         separate(w);
+        /* A `char` may be U+0000, its default, and a `str` holds none. */
+        if (c == 0) {
+            put(w, "\"" ZERO_CHAR "\"");
+            return;
+        }
         put_quoted(w, utf8, (int64_t)anti_rt_utf8_encode(c, utf8));
         return;
     }

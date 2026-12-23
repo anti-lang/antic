@@ -1,0 +1,4 @@
+exit 0
+{"$type": "types_json_char_zero.Key", "c": "\u0000", "cs": ["a", "\u0000"]}
+0 97 0
+s: the text is no valid UTF-8 without a NUL

@@ -575,9 +575,18 @@ static bool read_char(struct anti_json_reader *r, void *at)
     unsigned char room[8];
     size_t length;
     size_t used;
-    uint32_t c;
-    unsigned char *bytes = read_bytes(r, room, sizeof room, &length);
+    uint32_t c = 0;
+    struct anti_json probe = r->scan;
+    unsigned char *bytes;
 
+    /* U+0000 is a `char` and stands in no `str`. */
+    if (anti_rt_json_string(&probe, room, sizeof room, &length) &&
+        length == 1 && room[0] == 0) {
+        r->scan = probe;
+        memcpy(at, &c, sizeof c);
+        return true;
+    }
+    bytes = read_bytes(r, room, sizeof room, &length);
     if (bytes == NULL) {
         return false;
     }
