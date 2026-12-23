@@ -11,6 +11,7 @@
 #             failing, names,
 #             optional, forms, views, members_shared,
 #             keyword_members, keyword_members_shared,
+#             imported, imported_shared,
 #             never, never_cpp, ctypes, ctypes_shared,
 #             tight, tight_aligned, wide, callbacks, forged_notice,
 #             doc_close, constant_names, keyword_names, joined_names,
@@ -474,6 +475,26 @@ elseif(CASE MATCHES "^keyword_members")
             SOURCES "${SOURCES}/keyword_members.c" INPUTS ${inputs})
     expect_output("${dir}/keyword_members${EXE}"
                   "${SOURCES}/keyword_members.expected")
+elseif(CASE MATCHES "^imported")
+    # The header declares the functions in the bodies of the exported types
+    # of a module that the root module imports, and C calls them in the
+    # library, static and shared. [P-11]
+    file(MAKE_DIRECTORY "${dir}")
+    antic_build(-c --runtime "${RUNTIME}" -I "${SOURCES}"
+                -o "${dir}/imported_lib.antl"
+                "${SOURCES}/com/example/imported_lib.anti")
+    if(CASE STREQUAL "imported_shared")
+        library(imported shared "${dir}" "${dir}/imported_lib.antl")
+        set(inputs "${library_link}")
+    else()
+        library(imported static "${dir}" "${dir}/imported_lib.antl")
+        string(STRIP "${tool_stdout}" line)
+        string(REGEX MATCH "[^ ]*${RUNTIME_LIBRARY}" runtime_library "${line}")
+        set(inputs "${library_file}" "${runtime_library}")
+    endif()
+    program("${dir}/imported${EXE}" OPTIONS -std=c11 -I "${dir}"
+            SOURCES "${SOURCES}/imported.c" INPUTS ${inputs})
+    expect_output("${dir}/imported${EXE}" "${SOURCES}/imported.expected")
 elseif(CASE STREQUAL "shared")
     library(geo shared "${dir}")
     program("${dir}/roundtrip${EXE}" OPTIONS -I "${dir}"

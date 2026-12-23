@@ -192,12 +192,15 @@ void header_value_name(struct text *out, const struct name *type,
    type the object model gives the generated helpers. C never reads the
    layout, so the header declares the tag and nothing else. */
 
-/* Whether m is a function of the body of an exported type that the header
-   declares. */
+/* Whether m, of the body of an exported type, is a function that the
+   header declares: every public one that is no hook. A library file holds
+   `pub` for m and no `exported`, which sema_declare.c sets from the same
+   two for a type of the module itself. */
 static bool exported_function(const struct item *m)
 {
-    return m->kind == ITEM_FN && m->exported && m->symbol != NULL &&
-           m->symbol->type != NULL && m->symbol->type->kind == TYPE_FN;
+    return m->kind == ITEM_FN && m->pub && !m->is_operator &&
+           m->symbol != NULL && m->symbol->type != NULL &&
+           m->symbol->type->kind == TYPE_FN;
 }
 
 /* Whether the declaration of a type names the error class. A struct, a

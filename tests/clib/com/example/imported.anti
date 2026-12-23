@@ -1,0 +1,11 @@
+//! A library for C whose root module imports the module that holds its types.
+//! [P-11]
+
+import anti.c;
+import com.example.imported_lib;
+
+/// A point on the diagonal.
+export fn imported_point(x: c.int) -> imported_lib.Point
+{
+	return imported_lib.Point { x: x, y: x };
+}

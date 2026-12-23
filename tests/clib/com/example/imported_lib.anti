@@ -1,0 +1,35 @@
+//! A module of exported types with functions in their bodies, which
+//! `com.example.imported` imports. [P-11]
+
+import anti.c;
+
+/// A place.
+export struct Point
+{
+	x: c.int,
+	y: c.int,
+
+	/// The sum of both.
+	pub fn sum(self) -> c.int { return self.x + self.y; }
+
+	/// Move by dx, or fail when that is below zero.
+	pub fn move(self, dx: c.int) -> c.int may fail
+	{
+		if dx < 0 { fail "dx is below zero"; }
+		self.x += dx;
+		return self.x;
+	}
+
+	/// No name of the header.
+	fn hidden(self) -> c.int { return self.x; }
+}
+
+/// A side.
+export enum Side: u8
+{
+	LEFT,
+	RIGHT,
+
+	/// Ten times the place of the value.
+	pub fn rank(self) -> c.int { return (*self as c.int + 1) * 10; }
+}
