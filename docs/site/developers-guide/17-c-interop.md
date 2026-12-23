@@ -52,9 +52,9 @@ The rules of a declaration and of a call:
 - A struct passes by value as the C struct of the same layout, which [chapter 8]({{% relref "08-structs-enums" %}}) describes.
 - A parameter of function type is a C function pointer and takes a named function alone. An anonymous function is refused, and so is a function parameter, since C receives one pointer and no context.
 - A text literal ends in a zero byte, so `"hello".ptr` is a C string. `text.from_c(p)` of `anti.text` gives the `str` of a C string.
-- `may fail` and `export` are refused on an `extern fn`.
-- A parameter of an `extern fn` takes no default value, and no `own`. C tears nothing down and receives one function pointer. `keep` before a function parameter is refused, as everywhere, and so is a function type that may fail.
-- A pointer parameter without `keep` says that C reads the memory during the call alone. `keep` says that C stores the pointer, and the address of a local is refused there.
+- `may fail` and `export` are refused on an `extern fn`, and so is a type that C does not have: a `str`, a slice, a `char`, a tuple, a `?T` that is no pointer, an array by value, and a struct that holds one of them.
+- A parameter of an `extern fn` takes no default value, and a function type that may fail is refused, since a C function pointer cannot fail.
+- A pointer parameter without `keep` says that C reads the memory during the call alone. `keep` says that C stores the pointer, and the address of a local is refused there. A function pointer takes no `keep`.
 - One C function has one signature in a program. A second `extern fn` of the same name in the module is `` `abs` is already declared ``, and one with another signature in another module stops the build with `` antic: app.anti declares `extern fn abs` with another signature than a library of the program ``.
 
 The symbol comes from the C library of the target, which every program links. It may also come from an object or an archive on the command line of antic, `antic main.anti helper.o libshapes.a`, or from a library that a `link` line names.
@@ -340,7 +340,7 @@ For a C++ programmer:
 
 - No `extern "C"` block exists. Each function is declared on its own line, and `anti bind` writes the lines from a header.
 - A closure never passes to C. C code that takes a callback and a `void *` context receives a named function and a pointer to the state.
-- `extern fn puts(s: str)` is refused. A `str` is two words, the pointer and the length, and C takes a `?*c.char`. A `char`, a slice, a tuple, an optional value and an array by value are refused there as well, and so is a struct by value with such a field.
+- `extern fn puts(s: str)` is refused. A `str` is two words, the pointer and the length, and C takes one pointer.
 
 ## The ABI of a call
 
@@ -376,7 +376,7 @@ The signature of an `export fn` and the fields of an `export struct` hold types 
 
 A callback of an `export fn` gets no context of its own, since its type is one C function pointer. The function takes the state as a parameter beside it, `context: ?*byte`, and hands it to each call of the callback.
 
-A `str` or a slice crosses as two parameters, the pointer and the length, which the function puts together.
+A `str` or a slice crosses as two parameters, the pointer and the length, which the function puts together with `[]T { ptr: p, len: n }`. `text.from_c` views a C string that ends in a zero byte.
 
 An `export fn` may be `may fail`. C then sees the form every failing function has. The result is a pointer to the error, null on success. The value goes through a pointer that is the last parameter. The header writes it as `struct anti_Error *checked(int32_t n, int32_t *out)`.
 
@@ -601,21 +601,19 @@ Where it lives: `src/antic/sema_export.c` and `src/antic/sema_declare.c` hold th
 
 ### What it costs
 
-| Cost | Dev | Release |
-|---|---|---|
-| A call from C into an `export fn` | one `call` | one `call` |
-| Conversion of the arguments | none | none |
-| `size_of(Vec2)`, `size_of(Box)` | 8, 24, the sizes C computes | the same |
-| Heap allocations | none | none |
-| Calls into the runtime | none for the call itself | the same |
-| A `may fail` function that fails | one error object on the heap, as [chapter 6]({{% relref "06-errors" %}}) counts | the same |
-| Checks of dev mode inside the function | the overflow checks of `a.x * b.x + a.y * b.y`, three in `dot` | none |
-| Atomic operations and locks | none | none |
-| Copies of code | one function per `export fn`. A release build may inline it into Anti callers and keeps the symbol |
+| Cost | Count |
+|---|---|
+| A call from C into an `export fn` | one `call` |
+| Conversion of the arguments | none |
+| `size_of(Vec2)`, `size_of(Box)` | 8, 24, the sizes C computes |
+| Heap allocations | none |
+| Calls into the runtime | none for the call itself |
+| A `may fail` function that fails | one error object on the heap, as [chapter 6]({{% relref "06-errors" %}}) counts |
+| Checks of dev mode inside the function | none, since a library for C is built in release mode |
+| Atomic operations and locks | none |
+| Copies of code | one function per `export fn`. The compiler may inline it into Anti callers and keeps the symbol |
 
-A struct of up to 16 bytes crosses in registers, and a larger one is copied to the stack by the caller. A C interface that passes large structs passes them by pointer, `*Box`, which costs one register. A `str` or a slice crosses as a pointer and a length, which the function puts back together. A `may fail` function adds one out pointer and a test of the result in C. It costs an object on the heap only on the path that fails.
-
-A check of dev mode that fails inside an exported function ends the process of the C program. A release build holds no such check.
+A struct of up to 16 bytes crosses in registers, and a larger one is copied to the stack by the caller. A C interface that passes large structs passes them by pointer, `*Box`, which costs one register. A `may fail` function adds one out pointer and a test of the result in C. It costs an object on the heap only on the path that fails.
 
 ### Pitfalls
 
@@ -627,7 +625,7 @@ For a Java programmer:
 For a C programmer:
 
 - `int` in a signature is `int64_t` in the header. `c.int` is the type for an `int` of C.
-- A `*T` parameter is not tested for null. C that passes null to one reads or writes address 0 in a release build.
+- A `*T` parameter is not tested for null. C that passes null to one reads or writes address 0.
 - A `bool` is one byte, as `bool` of `<stdbool.h>`.
 
 For a C++ programmer:
@@ -933,12 +931,12 @@ declare noundef i32 @CGMainDisplayID()
 
 The names reach the linker. On Linux, lld links the program as a position independent executable against the glibc sysroot of the package. It names the dynamic linker, the system libraries of raylib, libm and libc. It takes the runtime that was built against the headers of glibc 2.35. On macOS, lld receives `-framework Name` and reads the framework from the SDK.
 
-The table holds the two link modes of Linux, built on macOS for linux-x86_64 with antic at format 161 of the library file. The first program imports `anti.raylib` and prints `no click` with `io.println` when `raylib.IsMouseButtonPressed(0)` is false. The second prints `a line` and calls nothing else.
+The table holds the two link modes of Linux, built for linux-x86_64 in release mode. The first program imports `anti.raylib` and prints `no click` with `io.println` when `raylib.IsMouseButtonPressed(0)` is false. The second prints `a line` and calls nothing else.
 
 | Program | Bytes | Needed libraries | Interpreter |
 |---|---:|---|---|
-| with `anti.raylib` | 1,204,608 | `libGL.so.1`, `libX11.so.6`, `libc.so.6`, `libm.so.6` | `/lib64/ld-linux-x86-64.so.2` |
-| without | 203,352 | none | none |
+| with `anti.raylib` | 1,207,416 | `libGL.so.1`, `libX11.so.6`, `libc.so.6`, `libm.so.6` | `/lib64/ld-linux-x86-64.so.2` |
+| without | 203,288 | none | none |
 
 The third column is the output of `llvm-readobj --needed-libs` of the pinned tools, and the fourth the `PT_INTERP` header of each program.
 
@@ -1002,7 +1000,7 @@ antic prints the link line of a static library when it has written it. On macOS 
 
 A C program calls an exported function without a call that starts anything. A static or a shared library starts its runtime from a constructor, an entry of `.init_array` in its object. The constructor runs when the image that holds it loads. For a static library that is the start of the C program, before its `main`. No exported function checks for a start.
 
-Memory crosses as between two C libraries. A library takes its memory from the `malloc` of the process it runs in: `libgeometry.so` imports `malloc` and `free` as open names. C may therefore `free` what an exported function returned. The comment of each function says who frees what.
+Memory crosses as between two C libraries. A library takes its memory from the `malloc` of the process it runs in: `libgeometry.so` imports `malloc` and `free` as open names. C may therefore `free` what an exported function returned. The doc comment of an exported function is the place to say who frees what, and the header carries it.
 
 No class crosses. A library shows C its data as exported structs, whose public functions the header declares as `<Struct>_<fn>`.
 
@@ -1023,10 +1021,10 @@ For a Windows target the line names the libraries alone, as `geometry.lib` and t
 
 | File | Bytes | Contents |
 |---|---:|---|
-| `libgeometry.a`, static | 51,904 | `geometry.o` and `geometry.package.o` |
-| `libgeometry.so` | 86,816 | the module and the runtime in one image |
+| `libgeometry.a`, static | 22,352 | `geometry.o` and `geometry.package.o` |
+| `libgeometry.so` | 46,512 | the module and the runtime in one image |
 
-The sizes are those of antic of `c2806b61` for linux-x86_64. The header of both is the same:
+The header of both is the same:
 
 ```c
 typedef struct Vec2 {
@@ -1059,7 +1057,7 @@ antic refuses a library form it cannot write, with one message each.
 | `--lib shared --dev` | `antic: --lib shared builds in release mode, without --dev` |
 | `--lib static --dev` | `antic: --lib static builds in release mode, without --dev` |
 
-A module that exports nothing gets the warning `nothing-exported` from `--lib static`, which the release build of a library refuses as it refuses every warning: `the module exports nothing, and --lib static writes a library for C`. `allow(nothing-exported, "reason")` at the top of the file silences it.
+A module that exports nothing gets the warning `nothing-exported` from `--lib static`. A library is built in release mode, which refuses every warning: ``the module exports nothing, and `--lib static` writes a library for C``. `allow(nothing-exported, "reason")` at the top of the file silences it.
 
 The name of a shared library follows its platform.
 
@@ -1086,7 +1084,7 @@ b0:
 
 A static library is an archive that `llvm-ar` of the package writes. Its second member, `geometry.package.o`, holds the package header of the library, which `anti license --from-archive` reads.
 
-A shared library is linked by lld with the runtime inside. Only the exported names are visible. The dynamic symbol table of `libgeometry.so` defines seven names: `dot`, `width`, `parse`, `checked`, `sort4`, `anti_rt_backtrace_default` and `anti_licenses`. The first five are the exported functions of the module. The other 43 dynamic symbols are functions of the C library that the image imports, such as `malloc`, `qsort` and `pthread_mutex_lock`. The image holds an `.init_array` section, whose entry starts the runtime when the library loads.
+A shared library is linked by lld with the runtime inside. Only the exported names are visible. The dynamic symbol table of `libgeometry.so` defines seven names: `dot`, `width`, `parse`, `checked`, `sort4`, `anti_rt_backtrace_default` and `anti_licenses`. The first five are the exported functions of the module. The other 41 dynamic symbols are functions of the C library that the image imports, such as `malloc`, `qsort` and `pthread_mutex_lock`. The image holds an `.init_array` section, whose entry starts the runtime when the library loads.
 
 The header writes a C type for each Anti type.
 
@@ -1108,12 +1106,12 @@ Where it lives: `src/antic/header.c` writes the header, `src/antic/driver_librar
 | Cost | Count |
 |---|---|
 | A call from C | one `call`, as "The ABI of a call" shows |
-| The static archive of the example | 51,904 bytes, and the C program links `libanti_rt.a` once |
-| The shared library | 86,816 bytes, with the runtime inside |
+| The static archive of the example | 22,352 bytes, and the C program links `libanti_rt.a` once |
+| The shared library | 46,512 bytes, with the runtime inside |
 | Start of the runtime | once per process for a static library, before `main`. Once per shared library for a shared one, when it loads |
-| Checks | by the mode of the build, as for a program. A library of dev mode carries the checks into the C program |
+| Checks | none. A library is built in release mode in every case, also by `anti build` without `--release` |
 
-The sizes are those of release builds for linux-x86_64.
+The sizes are those for linux-x86_64.
 
 The two forms answer two needs.
 
