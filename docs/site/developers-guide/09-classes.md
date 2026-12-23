@@ -23,11 +23,10 @@ Each section opens with "In short": what the feature is for, a small program and
 | use `+`, `==`, `<` or `[ ]` on a type of your own | [Operators](#operators) |
 | ask an object for its class | [Descriptors](#descriptors) |
 
-Four rules hold in the whole chapter.
+Three rules hold in the whole chapter.
 
 - An object is never copied. It stays where it was made, and other code reaches it through a pointer.
-- An object is a struct with one hidden field in front, a pointer to a table of functions. The fields of the base class come next and those of the class after them, in C layout.
-- A call through a pointer loads the table and one entry. A release build calls the function directly wherever the whole program has a single one for the entry.
+- Every object knows its class. One hidden field of 8 bytes in front of the others says which class it is.
 - A class has at most one base class and any number of interfaces.
 
 A type that is only data is a struct of [chapter 8]({{% relref "08-structs-enums" %}}). [Chapter 11]({{% relref "11-ownership" %}}) tells which object ends another.
@@ -36,7 +35,7 @@ A type that is only data is a struct of [chapter 8]({{% relref "08-structs-enums
 
 ### In short
 
-A class describes a kind of object: its fields and the functions that work on them. You make an object with `Account { ... }`. In a `let` it lives until the end of the block. `alloc Account { ... }` makes one on the heap, which lives until you `delete` it.
+A class describes a kind of object: its fields and the functions that work on them. You make an object with `Account { ... }`. In a `let` it lives until the end of the block. `alloc Account { ... }` makes one on the heap, the memory that a program asks for while it runs. That one lives until you `delete` it.
 
 ```anti
 //! name: account
@@ -79,15 +78,19 @@ ann has 20600 cents
 
 `cents` has no `pub`, so only the file that declares `Account` can touch it. Other modules go through `deposit` and `balance`. `&savings` hands over the address, so `pay_interest` changes the one account that exists.
 
+To make an object in a function, return a pointer to it. `return l;` for a local object `l` is refused, since that would be a copy. `return &l;` is refused too, because `l` ends with the function. Write `-> *Account` as the result and `return alloc Account { owner: "ann" };`. The caller then deletes the object.
+
 Use a class for a thing that has an identity, such as an account, a window or a player. Use a struct for values that you copy freely, such as a date or a point.
 
-Cost: the fields and 8 bytes for the table pointer. An object in a `let` takes no heap block. `alloc` is one `malloc` and `delete` one `free`.
+Cost: the fields and 8 bytes for the hidden field that says the class. An object in a `let` takes nothing from the heap. `alloc` asks the heap for memory once, and `delete` gives it back once.
 
 ### What you know
 
 A Java object lives on the heap behind a reference. It starts with a header of 12 or 16 bytes that holds its class and its lock and hash state, and the garbage collector frees it. A C++ object with a virtual function starts with a vtable pointer and lives wherever its variable does. `delete` or the end of its scope frees it. C writes the same thing by hand: a struct whose first member points at a struct of function pointers.
 
 ### The feature
+
+An object is a struct whose first field is a pointer to a table, the list of the functions of its class. The fields of the base class come next and those of the class after them, in C layout.
 
 `class Name { }` declares a class. Its body holds fields, constants and functions.
 
@@ -498,7 +501,9 @@ sorry, the hall is full
 afterwards 1 free
 ```
 
-A class with a `construct` is made with parentheses, `Booking(hall)`. This one may fail, so each call has a `try`. When the second booking fails, `visit` ends early, and the first booking still gives its seat back. `keep` marks a pointer that a function stores for later, as `construct` does here.
+A class with a `construct` is made with parentheses, `Booking(hall)`. This one may fail, so each call has a `try`. When the second booking fails, `visit` ends early, and the first booking still gives its seat back.
+
+`keep` marks a pointer that a function stores for later, as `construct` does here. A pointer that you hand to a `keep` parameter comes from `alloc`, as `hall` does. The address of a local is refused there, also when both would end together.
 
 Leave `construct` out when defaults and a literal do the job. Use `defer` of [chapter 4]({{% relref "04-flow" %}}) for a cleanup that belongs to one place and not to a type.
 
@@ -897,7 +902,7 @@ For a C++ programmer:
 
 ### In short
 
-A function in the body of a class takes `self`, the object it works on, and reaches the fields as `self.name`. A class can build on another one with `inherits`. It then has the fields and functions of its base, and it replaces a function by writing `concrete fn`.
+A function in the body of a class takes `self`, the object it works on, and reaches the fields as `self.name`. A class can build on another one with `inherits`. It then has the fields and functions of its base, and it replaces a function by writing `concrete fn`. `concrete` is what Java writes as `@Override`, and here it is required. It needs no `pub`, since the function stays as visible as the one it replaces.
 
 ```anti
 //! name: payroll
@@ -948,7 +953,7 @@ bob gets 4500
 
 Use a base class when the new class is a special case of the old one and shares its fields. For types that share only what they can do, use an interface.
 
-Cost: reading a field is one load. A call through a pointer such as `who` loads the table and the entry and then jumps. A call on the variable itself, `bob.pay()`, is direct.
+Cost: reading a field is one read of memory. A call through a pointer such as `who` first looks up the function in the class of the object, which takes two reads of memory. A call on the variable itself, `bob.pay()`, goes straight to the function.
 
 ### What you know
 
@@ -1389,7 +1394,7 @@ second order 3600
 
 Use an interface when the types are mixed at run time. When each call works with one known type, a generic with a constraint of [chapter 10]({{% relref "10-generics" %}}) calls the function directly.
 
-Cost: an interface adds nothing to an object. A pointer to one is 16 bytes, the object and a table. A call loads one address from the table and jumps to it. With a single implementing type in the program, a release build calls it directly.
+Cost: an interface adds nothing to an object. A pointer to one is 16 bytes: the address of the object, and the address of a list with the functions of its type. A call reads the function from that list. With a single implementing type in the program, a release build calls it directly.
 
 ### What you know
 
@@ -2251,7 +2256,7 @@ For a C++ programmer:
 
 ### In short
 
-A pointer to a base class may point at an object of any class below it. Every object knows what it is, so the program can ask. `v as? *Truck` gives the object as a `*Truck` when it is one, and `none` when it is not. `type_name()` gives the name of the class for a message.
+This section is about asking an object for its class. A pointer to a base class may point at an object of any class below it. Each class has a descriptor, a small record with its name and its base classes, and every object leads to the one of its class. `v as? *Truck` gives the object as a `*Truck` when it is one, and `none` when it is not. `type_name()` gives the name of the class for a message.
 
 ```anti
 //! name: toll
@@ -2296,7 +2301,7 @@ Inside the `if let`, `truck` is a `*Truck`, so its field `tonnes` is in reach.
 
 Ask for the class when one case is special. When every class has an answer of its own, give the base a function that each class replaces, and no caller has to ask.
 
-Cost: an object carries nothing extra for this. Each class has one constant of 80 bytes, its name and 8 bytes for each class of its chain. `as?` takes five loads and two compares, whatever the depth of the classes.
+Cost: an object carries nothing extra for this. The descriptor stands once in the program for each class. It takes 80 bytes, the name, and 8 bytes for the class itself and for each class above it. `as?` takes a few reads of memory and two comparisons, however many classes stand above.
 
 ### What you know
 

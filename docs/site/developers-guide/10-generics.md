@@ -81,6 +81,8 @@ volume 5, title final
 
 `undo_from(5)` does not name the type, since the compiler reads it from the 5. After that, `volume.set("loud")` is refused, because `volume` is an `Undo<int>`.
 
+Two rules of [chapter 9]({{% relref "09-classes" %}}) show here. An object is never copied, so a function that makes one gives a pointer from `alloc`, and the caller deletes the object. `T` may be a pointer or a text, so a function that stores a `T` marks it with `keep`, also when you use it for numbers.
+
 Write a generic when the code is the same for each type. Write two functions when it is not. A list or a map of your own type needs no new code, since [`List` and `Map`]({{% relref "16-collections" %}}) are generics already.
 
 Cost: one copy of the code for each set of types. A call is a direct call of that copy, and a value lies in a generic as it lies in a type written by hand.
@@ -848,39 +850,54 @@ For a C++ programmer:
 
 An object of a class is never copied. A generic that copies its values, such as a `List`, therefore takes a pointer to the object and not the object itself. A generic that leaves the value where it is can hold the object inside.
 
+`Tracked<T>` remembers whether the thing inside it was changed, so a program saves it only when it has to.
+
 ```anti
-//! name: counted
+//! name: tracked
 import anti.collection.{List};
 import anti.io;
 
-class Counted<T>
+class Tracked<T>
 {
 	value: T,
-	pub uses: int = 0,
+	pub changed: bool = false,
 
-	pub fn open(self) -> *T
+	pub fn read(self) -> *T { return &self.value; }
+
+	pub fn edit(self) -> *T
 	{
-		self.uses += 1;
+		self.changed = true;
 		return &self.value;
 	}
 }
 
+fn save(tasks: *Tracked<List<str>>)
+{
+	if !tasks.changed {
+		io.println("nothing to save");
+		return;
+	}
+	io.println(f"saving {tasks.read().len()} tasks");
+	tasks.changed = false;
+}
+
 fn main() -> int
 {
-	let guests = Counted<List<str>> { };
-	guests.open().push("ann");
-	guests.open().push("bob");
-	let count = guests.open().len();
-	io.println(f"{count} guests, list used {guests.uses} times");
+	let tasks = Tracked<List<str>> { };
+	tasks.edit().push("water the plants");
+	tasks.edit().push("call ann");
+	save(&tasks);
+	save(&tasks);
 	return 0;
 }
 ```
 
 ```text output
-2 guests, list used 3 times
+saving 2 tasks
+nothing to save
 ```
 
-The list lies inside `guests` and ends with it. `open` gives its address, `*T`, and never the list itself. A result of type `T` would be a copy, and then `Counted<List<str>>` would be refused.
+The list lies inside `tasks` and ends with it. `read` and `edit` give its address, `*T`, and never the list itself. A result of type `T` would be a copy, and then `Tracked<List<str>>` would be refused.
 
 Hold the object inside when it lives as long as the thing around it. Use a pointer, `List<*Page>`, when objects come and go or when their classes differ.
 
@@ -1155,7 +1172,7 @@ The program holds two copies, `sum<int>` and `sum<f64>`. The second use with an 
 
 You need not think about this for a small function. For a large one that serves many types, keep the part that does not depend on `T` in an ordinary function and call it.
 
-Cost: the code of one function per set of types. A class adds its table and its descriptor to each copy. A release build merges copies with the same code, such as those for two pointer types.
+Cost: the code of one function per set of types. A class adds two small records to each copy, the list of its functions and its descriptor. A release build merges copies with the same code, such as those for two pointer types.
 
 ### What you know
 

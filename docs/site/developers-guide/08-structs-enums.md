@@ -75,9 +75,9 @@ fn main() -> int
 together 550, still 6 apples
 ```
 
-`count` has a default, so the first literal leaves it out. `more` is a copy, so a change of `more` leaves the array alone. A function that should change your struct takes a pointer, `*Item`.
+`count` has a default, so the first literal leaves it out. `more` is a copy, so a change of `more` leaves the array alone. A function that should change your struct takes a pointer, `*Item`. The functions in the body get such a pointer as `self`, so a line such as `self.count += 1;` changes the item itself.
 
-Take a struct for data. Take a class for a thing with a life of its own, such as an open file or an object with a base class. Take a tuple for two results that need no names.
+Take a struct for data. Take a class for a thing with a life of its own, such as an open file or an object with a base class. Take a tuple for two results that need no names. A struct holds no object of a class, and a `List` or a `Map` is one. A type with a list in it is therefore a class.
 
 Cost: the bytes of the fields, plus the padding that C puts between them. An `Item` is 32 bytes. A copy moves those bytes, and nothing uses the heap.
 
@@ -450,11 +450,13 @@ bytes 07 e8 03 00 00 ef be
 packed 7 bytes, padded 12
 ```
 
+The line with `[]byte { ... }` makes a slice of the bytes of `h`: the address of the first one and their number. [Chapter 12]({{% relref "12-memory" %}}) describes it.
+
 `length` starts right after `kind`, at byte 1. The lowest byte of a number comes first on all six targets, so 1000 shows as `e8 03 00 00`.
 
 Use `packed` for a layout that something outside the program fixes. Leave it out otherwise. To save bytes in your own struct, write the large fields first. `Padded` with `length` in front takes 8 bytes.
 
-Cost: a packed struct is the sum of its fields. A read of a packed field is one load, as any other. `align(64)` rounds the size up to a multiple of 64.
+Cost: a packed struct is the sum of its fields. A read of a packed field is one read of memory, as any other. `align(64)` rounds the size up to a multiple of 64.
 
 ### What you know
 
@@ -663,7 +665,7 @@ The union turns the number into a `Date` and back, and the bitfields do the shif
 
 A union does not know which field you wrote last. Where the program has to know, put an enum beside the union in a struct. Use ordinary fields wherever a few bytes more do no harm.
 
-Cost: a union is as large as its largest field, and reading one is one load. Reading a bitfield takes about three instructions and writing one about five. A dev build also tests that a written value fits.
+Cost: a union is as large as its largest field, and reading one is one read of memory. Reading a bitfield takes about three instructions and writing one about five. A dev build also tests that a written value fits.
 
 ### What you know
 
@@ -995,7 +997,7 @@ order is Paid
 order is Sent
 ```
 
-You write a value with its type, `State.Paid`. In a text it shows as its name. If you add `Returned` to the enum, the compiler points at the `switch` until you say what comes next.
+`self` is a pointer to the value and `*self` is the value, so the `switch` tests `*self`. You write a value with its type, `State.Paid`. In a text it shows as its name. If you add `Returned` to the enum, the compiler points at the `switch` until you say what comes next.
 
 Use an enum in place of numbers or texts that stand for a choice. A set that grows while the program runs is no enum but a list or a map.
 

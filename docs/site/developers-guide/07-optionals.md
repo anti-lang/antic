@@ -77,9 +77,11 @@ ann
 
 `at.name` compiles because the condition of the loop has tested `at`. The test counts for a local variable or a parameter. The field `who.boss` is therefore copied into `at` first.
 
+`ann` and `bob` come from `alloc`, because another person holds their address. A struct that holds the address of a local cannot be handed to a function, so `print_line(&cas)` would be refused. [Chapter 11]({{% relref "11-ownership" %}}) explains this rule.
+
 Take a `*T` as a parameter when the function needs the object. Take a `?*T` when "no object" is an ordinary input, as at the end of a chain.
 
-Cost: both pointers are 8 bytes. A test is one compare and one branch. Reading through a `*T` is one load, with no hidden test.
+Cost: both pointers are 8 bytes. A test is one compare and one branch. Reading through a `*T` is one read of memory, with no hidden test.
 
 ### What you know
 
@@ -368,7 +370,7 @@ row A: take seat 3
 row B is full
 ```
 
-`return i + 1;` gives a plain `int`, which becomes a `?int` by itself. After the `if` that returns, `seat` is an `int` for the rest of the function.
+`return i + 1;` gives a plain `int`, which becomes a `?int` by itself. After the `if` that returns, `seat` is an `int` for the rest of the function. Without that test `f"{seat}"` is refused, with the message that `?int` does not meet `Text`. It means that a value that may be `none` cannot be printed.
 
 Use an optional when the caller needs to know only that nothing is there. Use an error of [chapter 6]({{% relref "06-errors" %}}) when the caller should hear why.
 
