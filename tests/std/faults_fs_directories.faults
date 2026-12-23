@@ -2,8 +2,13 @@
 # see tests/CMakeLists.txt. The program removes the directory before it is
 # there, makes it and removes it. alloc counts the memory of the runtime after
 # the start, which takes four blocks. remove_path and make_path are the copies
-# of the first two paths.
+# of the first two paths. remove_root is the number that macOS gives for the root
+# of the file system, which no test removes. In became_directory the first look at
+# the entry finds nothing and unlink gives the number of macOS for a directory,
+# as when a file turns into a directory between the two.
 make_refused mkdir:1:EACCES
 remove_refused remove:2:EACCES
+remove_root remove:2:EISDIR
+became_directory stat:1:ENOENT,remove:2:EPERM
 remove_path alloc:5:ENOMEM
 make_path alloc:8:ENOMEM

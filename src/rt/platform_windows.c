@@ -399,6 +399,16 @@ int anti_rt_directory_make(const char *path)
     return status == 0 ? 0 : -1;
 }
 
+/* 1 when name is the root of a drive: separators alone, with or without
+   the letter of the drive before them. */
+static int names_root(const wchar_t *name)
+{
+    if (name[0] != L'\0' && name[1] == L':') {
+        name += 2;
+    }
+    return name[0] != L'\0' && name[wcsspn(name, L"/\\")] == L'\0';
+}
+
 int anti_rt_directory_remove(const char *path)
 {
     wchar_t *name = wide_of(path, 0);
@@ -417,6 +427,8 @@ int anti_rt_directory_remove(const char *path)
         status = ANTI_FAULT(REMOVE, -1, _wrmdir(name));
         if (status != 0 && errno == ENOTEMPTY) {
             errno = EEXIST;
+        } else if (status != 0 && errno == EACCES && names_root(name)) {
+            errno = EBUSY;
         }
     }
     release(name);

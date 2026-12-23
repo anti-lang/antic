@@ -1,7 +1,8 @@
-//! `make_dir` and `remove_dir` when the system refuses the call or gives no
-//! memory for the path. Each step prints what it got. A run of the suite
-//! refuses no call, and a case of `faults_fs_directories.faults` refuses one, through the
-//! variable `ANTI_FAULT` of `src/rt/fault.h`. [LIB-8]
+//! `make_dir`, `remove_dir` and `remove` of a directory when the system refuses
+//! the call or gives no memory for the path. Each step prints the code it got,
+//! since the texts of some codes differ between the systems. A run of the suite
+//! refuses no call, and a case of `faults_fs_directories.faults` refuses one,
+//! through the variable `ANTI_FAULT` of `src/rt/fault.h`. [LIB-8] [B-9]
 //!
 //! The program runs in a directory of its own in a case, and leaves nothing in
 //! the build directory of the suite when it passes there.
@@ -14,7 +15,7 @@ const DIR: str = "faults-dir";
 fn remove(what: str)
 {
 	fs.remove_dir(DIR) catch e {
-		io.println(f"{what}: failed {e.code} {e.message}");
+		io.println(f"{what}: failed {e.code}");
 	};
 }
 
@@ -23,7 +24,10 @@ fn main() -> int
 	/* It is not there yet, so a program that ends here leaves nothing. */
 	remove("too early");
 	fs.make_dir(DIR) catch e {
-		io.println(f"make: failed {e.code} {e.message}");
+		io.println(f"make: failed {e.code}");
+	};
+	fs.remove(DIR) catch e {
+		io.println(f"as a file: failed {e.code}");
 	};
 	remove("remove");
 	/* A case that refused the removal leaves the directory to this one. */

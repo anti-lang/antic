@@ -217,7 +217,8 @@ pub fn list(dir: str) -> []str may fail
 /// Remove the file at `path`.
 ///
 /// It fails when the system refuses it, and with the code 21 when `path` names
-/// a directory, which `remove_dir` removes.
+/// a directory, which `remove_dir` removes. Of a link it removes the link and
+/// leaves what it names, but on macOS a `/` after the link names the directory.
 pub fn remove(path: str) may fail
 {
 	if anti_rt_fs_remove(path.ptr, path.len) != 0 {
@@ -229,7 +230,8 @@ pub fn remove(path: str) may fail
 ///
 /// It makes that one directory, so its parent must be there. Its rights are
 /// those that the system gives a new directory by default. It fails with the
-/// code 17 when something of that name is there already, which may be a file.
+/// code 17 when something of that name is there already, which may be a file or
+/// a link. On macOS a file with a `/` after its name gives 20.
 pub fn make_dir(path: str) may fail
 {
 	if anti_rt_fs_make_dir(path.ptr, path.len) != 0 {
@@ -240,7 +242,9 @@ pub fn make_dir(path: str) may fail
 /// Remove the empty directory `path`.
 ///
 /// It fails with the code 17 when the directory holds an entry, and with the
-/// code 20 when `path` names a file.
+/// code 20 when `path` names a file or a link. On macOS a `/` after a link names
+/// the directory, which then goes, and the link stays. The root of the file
+/// system fails with the code 16.
 pub fn remove_dir(path: str) may fail
 {
 	if anti_rt_fs_remove_dir(path.ptr, path.len) != 0 {

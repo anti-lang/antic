@@ -312,16 +312,30 @@ int anti_rt_file_is_directory(FILE *file)
     return S_ISDIR(info.st_mode) ? 1 : 0;
 }
 
-int anti_rt_file_remove(const char *path)
+/* 1 when path names a directory itself and no link to one. */
+static int names_directory(const char *path)
 {
     struct stat info;
 
-    if (ANTI_FAULT(STAT, -1, lstat(path, &info)) == 0 &&
-        S_ISDIR(info.st_mode)) {
+    return ANTI_FAULT(STAT, -1, lstat(path, &info)) == 0 &&
+           S_ISDIR(info.st_mode);
+}
+
+int anti_rt_file_remove(const char *path)
+{
+    if (names_directory(path)) {
         errno = EISDIR;
         return -1;
     }
-    return ANTI_FAULT(REMOVE, -1, unlink(path)) == 0 ? 0 : -1;
+    if (ANTI_FAULT(REMOVE, -1, unlink(path)) == 0) {
+        return 0;
+    }
+    /* The entry may have become a directory since the look at it, for
+       which macOS gives EPERM. */
+    if (errno == EPERM) {
+        errno = names_directory(path) ? EISDIR : EPERM;
+    }
+    return -1;
 }
 
 int anti_rt_file_rename(const char *from, const char *to)

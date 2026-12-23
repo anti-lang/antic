@@ -293,6 +293,11 @@ int32_t anti_rt_fs_remove_dir(const unsigned char *path, int64_t len)
     }
     status = anti_rt_directory_remove(name);
     release(name);
+    /* macOS gives EISDIR for the root of the file system, whose text says
+       nothing of the reason, and Linux gives EBUSY. */
+    if (status != 0 && errno == EISDIR) {
+        errno = EBUSY;
+    }
     return status;
 }
 

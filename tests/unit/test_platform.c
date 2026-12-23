@@ -30,6 +30,7 @@
 #else
 #include <dlfcn.h>
 #include <sys/stat.h>
+#include <unistd.h>
 #endif
 
 int check_failures;
@@ -37,6 +38,7 @@ int check_failures;
 #define LIBRARY_UTF8 LIBRARY_DIR "/platform-\xc3\xbc/" LIBRARY_NAME
 #define FILE_UTF8 LIBRARY_DIR "/platform-\xc3\xbc/file-\xc3\xa9.txt"
 #define MADE_DIR LIBRARY_DIR "/platform-made-\xc3\xa9"
+#define MADE_LINK LIBRARY_DIR "/platform-link"
 #define MOVED_UTF8 LIBRARY_DIR "/platform-\xc3\xbc/moved-\xc3\xa9.txt"
 
 /* The nanoseconds a wait of total sleeps in its steps, which is at least
@@ -438,6 +440,21 @@ static void directories(void)
         umask(old);
         CHECK(stat(MADE_DIR, &info) == 0);
         CHECK((info.st_mode & 0777) == 0750);
+        /* A link is no directory: remove_dir refuses it, and remove takes
+           the link and leaves the directory. */
+        CHECK(symlink(MADE_DIR, MADE_LINK) == 0);
+        errno = 0;
+        CHECK(anti_rt_directory_make(MADE_LINK) == -1);
+        CHECK(errno == EEXIST);
+        errno = 0;
+        CHECK(anti_rt_directory_remove(MADE_LINK) == -1);
+        CHECK(errno == ENOTDIR);
+        /* With a `/` after it the path names the directory. */
+        errno = 0;
+        CHECK(anti_rt_file_remove(MADE_LINK "/") == -1);
+        CHECK(errno == EISDIR);
+        CHECK(anti_rt_file_remove(MADE_LINK) == 0);
+        CHECK(stat(MADE_DIR, &info) == 0);
         CHECK(anti_rt_directory_remove(MADE_DIR) == 0);
     }
 #endif

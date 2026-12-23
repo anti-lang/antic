@@ -1272,3 +1272,6 @@ each, until Eddie reviews them.
   call. Reason: raylib gives the circle alone the radius 0.1 there, and draws the
   others of a negative radius as if it were positive. One rule covers the five, and
   the record holds the calls, as it does for a rectangle without a width.
+- `[provisional]` `LIB-8`: `remove_dir` of the root of the file system fails with the
+  code 16, the number of `EBUSY`. Reason: Linux gives it, and macOS gives 21, whose
+  text "Is a directory" names no reason.

@@ -1688,7 +1688,8 @@ memory.
 - `make_dir(path)` makes one directory and not its parents, with the rights
   the system gives by default. It fails with the code 17 where something of
   that name is there. `remove_dir(path)` removes an empty directory alone.
-  One that holds an entry fails with the code 17, and a file with 20.
+  One that holds an entry fails with the code 17, a file or a link with 20,
+  and the root of the file system with 16.
 - A failure is an `os.SystemError` whose message names the path.
 
 `LIB-9`. `anti.math` gives `sin`, `cos`, `tan`, `asin`, `acos`, `atan`,
