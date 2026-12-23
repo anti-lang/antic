@@ -1526,3 +1526,8 @@ sessions built and tested on the same Mac. `host` ran 6401 tests in 1065 s,
 the test. Both are corrected on 3a07068d1, where the 1847 tests that the
 correction and the commits beside it touch pass on `host` in 328 s, and 1846
 of them on `asan` in 500 s and on `ubsan` in 693 s.
+The batch that ends sprint 2 ran the suites on the commit 145dca965, each as
+one `ctest -j14` beside other work on the same Mac. `host` ran 7209 tests in
+555 s, `asan` 7207 in 915 s and `ubsan` 7207 in 1073 s. The Developer Tools
+permission of macOS was on for the terminal. A new program then starts in
+0.002 s, where its first start took 1.2 to 4.2 s before.
