@@ -88,7 +88,8 @@ boss 90
 ```
 
 - The fields stand in the order of their declaration, those of the base first. Private fields are written and read as the others are.
-- `$type` names the class of an object with its module path. The list holds pointers to `Enemy`, and the second object comes back as a `Boss`.
+- `$type` names the type of an object with its module path. The list holds pointers to `Enemy`, and the second object comes back as a `Boss`.
+- `read` asks for `$type` in the object at the top, of a class or of a struct, and in each object behind a pointer. A text written by hand needs it there: `{"$type": "level.Level", "title": "cave"}`.
 - The value may be of any type with a text and need be no class: `json.read<List<int>>("[4, 5]", &texts)` gives a list.
 
 ### What each field becomes
@@ -101,8 +102,9 @@ boss 90
 | an enum | the name of the value |
 | `[N]T`, `[]T` | an array |
 | a tuple | an array of its parts |
-| a struct | an object by the names of its fields |
-| a class field, `own *T`, an `own` pointer to an interface | an object with `$type`. For a class field the reader does not ask for `$type` |
+| a struct | an object by the names of its fields, without `$type` |
+| `own *T`, an `own` pointer to an interface | an object with `$type`, which the reader asks for |
+| a class field | an object with `$type`, which a text may leave out |
 | `?T`, `own ?*T` | `null` or the value |
 | `?*T` without `own`, `?fn` | `null`, and `none` after a read |
 | `List`, `Set` | an array |
@@ -181,9 +183,16 @@ fn main() -> int
 [items[0]] items[0]: this is no JSON
 ```
 
-The first text lacks `open` and has a `city` that no field takes, and both are fine. A read also fails for a member that stands twice, for more elements than an array holds, for more than 200 levels, and for a `$type` that names no class that fits the place. `$type` may name a class that the program reads and no other, so a text cannot make an object the program did not expect.
+The first text lacks `open` and has a `city` that no field takes, and both are fine. A read also fails for these:
 
-`write` has no limit of 200 levels. The text of a chain of more objects than that is written and cannot be read.
+- a member, a key of a map or an element of a set that stands twice
+- a number such as `1.5` or `1e2` for an integer
+- more elements than an array holds, and more than 200 levels
+- a `$type` that names no class that fits the place
+
+`$type` may name a class that the program reads and no other, so a text cannot make an object the program did not expect.
+
+`write` has no limit of 200 levels. The text of a chain of more objects than that is written and cannot be read. A NUL and a byte of a cut character in a `str` are written as the character U+FFFD, so the text stays valid.
 
 ### Types without a text
 
@@ -242,7 +251,7 @@ fn load(s: str, texts: *mem.Arena) -> *Circle may fail
 }
 ```
 
-These have no text either: a function that is no `?fn`, a `construct` that may fail, a `thread.Channel`, a `Regex` and a `Match`. So has a `*Object`, since every class of the library stands below it. A base class of the program takes its place. A class below the type of a field may be the one that has no text. The pass over the whole program finds that one, and the build stops with a message that names both classes.
+These have no text either: a function that is no `?fn`, a `construct` that may fail, a `thread.Channel`, a `text.Builder`, a `mem.Arena`, a `Regex` and a `Match`. So has a `*Object`, since every class of the library stands below it. A base class of the program takes its place. A class below the type of a field may be the one that has no text. The pass over the whole program finds that one, and the build stops with a message that names both classes.
 
 ### How it works
 
@@ -253,10 +262,10 @@ type anti.rt.ShapeField = struct { name: ptr, name_length: i64, offset: i64, sha
 ```
 
 - A shape has 21 words, 168 bytes. Beside the above it names the functions that make and drop an object. A field has 6 words, 48 bytes, and names the shape of its type.
-- Each call of `json.write` or `json.read` with a type `T` makes a copy of the private `Place<T>` of `anti.json`, whose type argument leads to the shape of `T`.
+- The calls of `json.write` and `json.read` with a type `T` share one copy of the private `Place<T>` of `anti.json`, whose type argument leads to the shape of `T`.
 - The pass over the whole program finds those copies. It writes the list of the types that a text may name: `T`, what its fields hold, and every class below one of them.
 
-The writer walks the shape and the value together and hands the text to the sink. The reader makes the object with its defaults, runs its `construct`, and then goes through the text once. It looks each name up among the fields and writes the value at the offset of the field.
+The writer walks the shape and the value together and hands the text to the sink. The reader makes the object with its defaults, runs its `construct`, and then goes through the members in the order of the text. It looks each name up among the fields and writes the value at the offset of the field. Some parts are read twice: the reader looks ahead for `$type`, measures a text before it copies it, and counts a slice before it makes room.
 
 Where it lives: `src/std/anti/json.anti` holds the two functions, `Writer` and `Reader`. `src/rt/json_write.c` and `src/rt/json_read.c` are the walks. `src/antic/lower_shape.c` writes the shapes, `src/antic/whole_shapes.c` the list, and `src/antic/sema_json.c` refuses a type without a text.
 
@@ -268,8 +277,8 @@ Where it lives: `src/std/anti/json.anti` holds the two functions, `Writer` and `
 | Read-only bytes per type that JSON reaches | 168, 48 per field, and the names |
 | Bytes per object | 0 |
 | `json.write` | one walk of the value. No allocation but what the sink makes |
-| `json.read` | one pass over the text, and a search of the names of the fields for each member |
-| Heap allocations of `json.read` | one per object, per `own` text and per `own` slice, and the blocks of the `mem.Arena` |
+| `json.read` | one walk of the text, with a second look at each text, each slice and each `$type`, and a search of the names of the fields for each member |
+| Heap allocations of `json.read` | one per object, per text and per slice. Without `own` that block is freed after the copy into the `mem.Arena`, which has blocks of its own. A `List`, a `Map` and a `Set` take their blocks and one for the element being read |
 | Checks | those of `read` on the text, in dev and in release |
 
 The other ways to keep a value:
@@ -413,7 +422,8 @@ struct Celsius implements json.Custom
 
 - A text that `Reader.text` and `Reader.name` give stands in the `mem.Arena` of the read. A field with `own` takes a copy, `text.copy(s)`.
 - Every field of such a type has a default. `read_json` runs on an object that holds them, and it may fail or leave a field alone.
-- The form stands in the place of the object, without `$type`. The type may therefore be a field, an element or behind a pointer to itself. One that stands behind an interface or a base is refused, since the text would not say which class it was.
+- The form stands in the place of the object, without `$type`. The type may therefore be a field, an element or behind a pointer to itself. One that stands behind an interface, or behind a base without such a form, is refused. The text would not say which class it was.
+- Behind a base that has the form, the class is lost. An `own ?*B` that holds a `D` below `B` is written in the form of `B` and comes back as a `B`.
 
 ```anti refused
 //! error: `Circle.r` has no default, which `json.read` needs before `read_json` runs
@@ -449,7 +459,7 @@ A failure of `read_json` becomes the `cause` of the `json.ReadError`, which adds
 |---|---|
 | A value with a form of its own | one indirect call |
 | Each function of `Writer` and `Reader` | one call into the runtime |
-| Heap allocations | none for a number. A text goes into the `mem.Arena` |
+| Heap allocations | none for a number. A text takes one, freed after the copy into the `mem.Arena` |
 
 ### Pitfalls
 

@@ -263,7 +263,7 @@ The last line is cut from the global `@objects.Circle.table$3awritten`, the tabl
 
 - Entry 0 points at the descriptor of the class, which the section on descriptors describes.
 - Entries 1 to 3 are the three functions of `Object`. `destroy` is the teardown that the compiler writes for each class. `type_name` and `to_text` are the root's, in the runtime.
-- Entries 4 and 5, at the end of the line, are `Circle.area` and `Shape.move`, the `pub` functions of the chain in the order of their declaration.
+- Entries 4 and 5, at the end of the line, are `Circle.area` and `Shape.move`, the functions with `self` of the chain in the order of their declaration.
 
 `%s0` is the local `c`, 40 bytes in the frame of `main`. A class value is its bytes, with no header before them and no allocation, and the literal stores the same table pointer into it.
 

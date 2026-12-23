@@ -41,7 +41,7 @@ A collection is a class value. It lives in a `let` or a field of a class and sta
 | `l.items()` | the elements in place, a `[]T` that is valid until the next change |
 | `l.refs()` | an iterator of the addresses of the elements |
 | `l.clear()` | removes every element and keeps the room |
-| `f"{l}"`, `l.to_text(out)` | the elements as text, `[1, 2, 3]`. A `str` and a `char` stand in quotes, an enum as its number and an object as its own `to_text` |
+| `f"{l}"`, `l.to_text(out)` | the elements as text, `[1, 2, 3]`. A `str` and a `char` stand in quotes, an enum as its number, an object as its own `to_text` and a pointer to an interface as `?` |
 | `json.write(out, &l)` | the elements as a JSON array into a sink, by [chapter 24]({{% relref "24-json" %}}) |
 | `for x in l` | a walk of the elements |
 
@@ -380,7 +380,7 @@ The counts are the same in dev and in release, apart from the checks of the last
 | `l[i]` and `get` | one copy of the bytes of the element |
 | `items()` and `refs()` | no copy of an element |
 | `sort` and `sort_by` | no allocation. The sort is stable and merges in place |
-| `clear` | two stores. The room stays |
+| `clear` | the length, and the record of the change with its place of 64 bytes. The room stays |
 | Calls into the runtime | `anti_rt_alloc_aligned` per growth. `to_text` and `json.write` make one call per element |
 | Atomic operations and locks | none |
 | Index check of `l[i]` and `remove(i)` | dev mode |
@@ -1454,7 +1454,7 @@ The table holds every collection of `anti.collection`. A count that holds on ave
 | Operation | Work | Allocations |
 |---|---|---|
 | `len` | one load | none |
-| `clear` | a list: two stores. A map and a set: the buckets are zeroed | none. The room stays |
+| `clear` | the length and the record of the change. A map and a set zero the buckets as well | none. The room stays |
 | `delete_all` | one `delete` per element that `delete` takes, then `clear` | none. The room stays |
 | `to_text` | a walk and one call of the runtime per element | the text of one element, freed when it is written |
 | `json.write` | a walk and one call of the runtime per element | none but the growth of the sink |

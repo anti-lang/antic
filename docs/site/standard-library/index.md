@@ -238,7 +238,7 @@ A `Sound` has `play`, `stop`, `playing`, `set_volume`, `set_pitch`, `set_pan` an
 
 | Function | Does |
 |---|---|
-| `write(out, value)` | writes the value behind `value` into a sink, as one line. `$type` names the class of each object |
+| `write(out, value)` | writes the value behind `value` into a sink, as one line. `$type` names the type of the object at the top and of each object behind a pointer, and `read` asks for it there |
 | `read<T>(s, texts) -> *T may fail` | builds a new `T` from such a text. Heap |
 
 Every field is written and read, a private one too. A pointer without `own` is `null`. A field that the text lacks keeps its default, and a member that no field takes is passed over. The call is refused for a type with a field that has no text, such as a `*T` without `own`.
