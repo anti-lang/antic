@@ -31,7 +31,7 @@ Anti installs as one package per platform, with one command and no other downloa
 
 ## Hello
 
-Install first. One command does it, and it needs no compiler and no administrator.
+Install first. One command does it, and it needs no compiler and no administrator. On macOS and Linux it uses `curl`, `tar` and `openssl`, and stops with a message when `openssl` is missing.
 
 On macOS and Linux:
 
@@ -104,7 +104,7 @@ Read it from the left: the file, the line, the column, and what is wrong there. 
 
 ## Reading input
 
-A program often works on text that comes from a user, a file or another program. All three arrive at the standard input, and `io.read_line()` reads it line by line. The next program adds the numbers it reads, one per line.
+A program often works on text that a user types. The shell can also hand it a file, with `<`, or the output of another program, with `|`. All three arrive at the standard input, and `io.read_line()` reads it line by line. The next program adds the numbers it reads, one per line.
 
 ```anti
 //! name: total
@@ -158,7 +158,7 @@ The part `{total}` of the text `f"..."` prints the value of the variable. Run th
 
 The words after the name of a program are its arguments, as `Ada` and `Grace` in `greet Ada Grace`. Use them for what changes from run to run, such as the name of a file.
 
-A `main` with a parameter of type `[]str` gets the command line. A `[]str` is a slice, a row of texts that knows its length. The first element is the name of the program.
+A `main` with a parameter of type `[]str` gets the command line. A `[]str` is a slice, a row of texts that knows its length. The first element is the name of the program. A third form, `fn main(args: []str, env: []str) -> int`, also gets the environment, one text such as `HOME=/home/ann` per variable.
 
 ```anti
 //! name: greet
@@ -239,8 +239,9 @@ tests
 Saved as `src/com/example/sums.anti`, it is the module `com.example.sums`, which `hello.anti` reaches with `import com.example.sums;` as `sums.sum_to(3)`. `anti test` runs the tests of every module of the project.
 
 ```text
+ok com.example.hello.greets
 ok com.example.sums.counts_the_last_number
-anti test: 1 tests in 1 modules, 0 modules failed
+anti test: 2 tests in 2 modules, 0 modules failed
 ```
 
 A range `1..n` stops before `n`. With it in place of `1..n + 1` the test fails and names the line of the assertion. [Chapter 19]({{% relref "19-tests" %}}) describes tests.
@@ -280,7 +281,7 @@ A build has one of two modes. `anti build` and `anti run` take dev mode unless `
 | Compiles | one module per object, and only the changed ones again | the whole program at once |
 | Checks | overflow, bounds, division, shifts and conversions stop the program with a message | dropped |
 | `assert` | checked | dropped |
-| Memory checks | on in `anti run` and `anti test`, off in `anti build` unless `--memory-checks` is given | none |
+| Memory checks | on in `anti run` and `anti test`, off in `anti build` unless `--memory-checks` is given | none under `anti`. `antic --memory-checks` builds them in |
 | Optimization | `llc -O1`, no inlining | `opt` at O3 and LTO with the runtime |
 | A warning | is printed | is an error |
 | Debug lines under `anti build` | on, as `-g` | off, with a symbols archive beside the program |
@@ -394,12 +395,12 @@ The frameworks of Apple are the one thing a package lacks, since their licence a
 
 ### What the installer does
 
-The installer runs these steps and nothing else.
+The installer runs these steps. Without `ANTI_VERSION` it first asks GitHub for the newest version.
 
 1. It downloads the package of the host and `SHA256SUMS` from the GitHub release of the version.
 2. It downloads `SHA256SUMS.sig` from anti-lang.com and checks it against the public key the installer carries.
 3. It checks the SHA-256 of the package against the manifest.
-4. It unpacks the package into the data directory of the user.
+4. It unpacks the package into the data directory of the user, and writes the marker `.anti-install` there. When an install is there already, it asks before it replaces it.
 5. It runs `antic --version` and `anti --version` of the package as the check of the install.
 6. It copies the two programs into the bin directory of the user and offers to add that directory to the `PATH`.
 
@@ -408,11 +409,12 @@ A missing or wrong signature stops the install before anything is unpacked. The 
 | Setting | Effect |
 |---|---|
 | `--arm`, `--intel` | take the package of that processor, which a machine with emulation runs. On a machine of the other processor the installer prints the path of the programs and puts nothing on the `PATH` |
+| `ANTI_ARCH` | `arm64` or `x86_64`, the same choice as the two options |
 | `ANTI_VERSION` | install that version. The default is the newest release |
 | `ANTI_HOME` | install everything under one directory, the two programs included. The installer prints their path and leaves the `PATH` alone |
 | `ANTI_REPLACE`, `ANTI_PATH` | answer the two questions of the installer with `yes` or `no` |
 
-An option follows `bash -s --`, as in `curl -fsSL https://anti-lang.com/install.sh | bash -s -- --intel`.
+An option follows `bash -s --`, as in `curl -fsSL https://anti-lang.com/install.sh | bash -s -- --intel`. In PowerShell `iex` passes no option, so set `$env:ANTI_ARCH = "x86_64"` before the command.
 
 ### Install by hand
 
@@ -435,13 +437,13 @@ antic --version
 anti --version
 ```
 
-Linux spells the digest check `sha256sum --ignore-missing -c SHA256SUMS`. The last two commands print `antic 0.2.0` and `anti 0.2.0`.
+Linux spells the digest check `sha256sum --ignore-missing -c SHA256SUMS`. The last two commands print `antic 0.2.0` and `anti 0.2.0`. They find the programs when `~/.local/bin` is on your `PATH`.
 
 The packages and `SHA256SUMS` stand on GitHub, and the signature and the key on anti-lang.com. A forged release therefore needs both hosts.
 
 ### Uninstall
 
-The uninstaller removes the data directory and the two programs that the installer wrote. It refuses a directory that holds no marker of the installer. An install by hand has no marker, so remove its directory and the two programs yourself.
+The uninstaller asks first, and `ANTI_REMOVE=yes` answers it. It removes the data directory, the two programs and the `PATH` entry that the installer wrote. It refuses a directory that holds no marker of the installer. An install by hand has no marker, so remove its directory and the two programs yourself.
 
 ```sh
 curl -fsSL https://anti-lang.com/uninstall.sh | sh
@@ -474,4 +476,4 @@ A build writes inside the project alone.
 | `dist/<target>/<mode>/` | `anti build` | the program, `NOTICE.txt` and in release mode the symbols archive |
 | `<output>` and `<output>.o` | `antic` | the executable and its object, beside each other |
 
-Where it lives: `tools/install.sh` and `tools/install.ps1` are the installers. `tools/pack-anti.cmake` lays a package out. `src/antic/userdirs.c` holds the directories and `src/antic/main.c` the options of antic. `src/anti/build.c` holds `anti build`, `anti run` and `anti new`.
+Where it lives: `tools/install.sh` and `tools/install.ps1` are the installers. `tools/pack-anti.cmake` lays a package out. `src/antic/userdirs.c` holds the directories and `src/antic/main.c` the options of antic. `src/anti/build.c` holds `anti build` and `anti run`, and `src/anti/project.c` holds `anti new`.

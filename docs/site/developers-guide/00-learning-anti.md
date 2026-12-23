@@ -3,7 +3,7 @@ title: "Learn Anti"
 description: "Learn to program in Anti by building one program in nine steps, from a line of output to a tested program that saves its data."
 summary: "One program in nine steps: values, flow, structs and lists, optional values, errors, classes and ownership, interfaces, JSON and tests. Each step has a program that runs, what is new in it, an exercise and the chapter to read next."
 date: 2026-12-23T21:00:00+01:00
-lastmod: 2026-12-23T21:00:00+01:00
+lastmod: 2026-12-23T23:00:00+01:00
 draft: true
 weight: 5
 tags: [compilers, programming-languages]
@@ -425,6 +425,8 @@ fn main() -> int
 {"$type": "step8.Board", "players": [{"$type": "step8.Player", "name": "ann", "points": 120}]}
 ann came back with 120
 ```
+
+In your project the names in the text start with `com.example.scores`, the path of the module.
 
 What is new:
 

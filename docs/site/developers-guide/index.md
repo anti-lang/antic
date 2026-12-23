@@ -3,7 +3,7 @@ title: "The Anti programmer's manual"
 description: "What Anti is, every feature of the language with an example and its cost, how to learn it, and the chapters of the manual."
 summary: "An introduction to Anti: what the language is, a tour of its features with examples that run, what each one costs, where to start learning, and the chapters that describe every feature in depth."
 date: 2026-10-11T08:10:24+02:00
-lastmod: 2026-12-23T21:00:00+01:00
+lastmod: 2026-12-23T23:00:00+01:00
 draft: true
 weight: 1
 tags: [compilers, programming-languages]
@@ -74,7 +74,7 @@ Most of the language shows in these lines.
 
 ### You see what a line costs
 
-A heap allocation stands in the source as `alloc`, or in a library function whose documentation says so. A `fail` with a text allocates its error. An assignment and a call allocate nothing by themselves. A value that is copied is copied as its bytes, and an object of a class is never copied. [Chapter 21]({{% relref "21-performance" %}}) lists the cost of every feature in one table.
+A heap allocation stands in the source as `alloc`, or in a library function whose documentation says so. A `fail` with a text allocates its error, and a pattern literal such as `re"[0-9]+"` takes its memory once, before `main` starts. An assignment and a call allocate nothing by themselves. A value that is copied is copied as its bytes, and an object of a class is never copied. [Chapter 21]({{% relref "21-performance" %}}) lists the cost of every feature in one table.
 
 ### Memory has one owner
 
@@ -90,7 +90,7 @@ A dev build stops at a mistake, such as an index past the end. It names the file
 
 ### C is a call away
 
-Every function follows the calling convention of C, and every struct has the layout of C. A call into a C library is one call instruction, with nothing converted.
+Every function follows the calling convention of C, and every struct has the layout of C. A call into a C library is one call instruction, without a wrapper. A text needs a step before it: `text.to_c` makes a C string of a `str`.
 
 ## A tour of the features
 
@@ -128,7 +128,7 @@ Read more: [Values]({{% relref "03-values" %}}).
 
 ### Flow
 
-`if`, `while`, `for` and `switch` take no parentheses. A `switch` on an enum names every value, so adding a value to the enum shows each `switch` that must change. `defer` runs a statement at the end of its block, whichever way the block ends.
+`if`, `while`, `for` and `switch` take no parentheses. A `switch` on an enum names every value, unless it has an `else` for the rest. Without the `else`, a new value of the enum shows you each `switch` that must change. `defer` runs a statement at the end of its block, whichever way the block ends.
 
 ```anti
 //! name: lights
@@ -160,7 +160,7 @@ fn main() -> int
 one round takes 58 s
 ```
 
-Cost: branches, and nothing else. No statement of flow allocates.
+Cost: compares and branches. A `switch` on a `str` compares bytes, and a loop over a collection keeps a small record of its place on the stack. No statement of flow allocates.
 
 Read more: [Flow]({{% relref "04-flow" %}}).
 
@@ -205,7 +205,7 @@ Read more: [Functions]({{% relref "05-functions" %}}).
 
 ### Optional values
 
-`?T` holds a `T` or `none`. `if let` tests and names the value, `??` gives a value for the absent case, and `let ... else` leaves the function without one.
+`?T` holds a `T` or `none`. `if let` tests and names the value, `??` gives a value for the absent case, and `let ... else` leaves the block, the loop or the function when there is no value.
 
 ```anti
 //! name: absent
@@ -266,7 +266,7 @@ fn after(names: []str, wanted: str) -> int
 }
 ```
 
-Cost: a `?*T` is one pointer. Any other `?T` is the value and one byte, rounded up to the alignment of the value.
+Cost: a `?*T` is one pointer, and so is an optional function. An optional pointer to an interface is two words, as the pointer itself. Any other `?T` is the value and one byte, rounded up to the alignment of the value.
 
 Read more: [Optionals]({{% relref "07-optionals" %}}).
 
@@ -311,7 +311,7 @@ failed: nobody to share with
 0 people: 0
 ```
 
-Cost: a call that does not fail pays one compare and one branch. A new error is one object on the heap with its message. Nothing unwinds the stack.
+Cost: a call that does not fail pays one compare and one branch. A new error takes two blocks on the heap, the object and its message. A dev build adds two for the stack trace. Nothing unwinds the stack.
 
 Read more: [Errors]({{% relref "06-errors" %}}).
 
@@ -460,13 +460,13 @@ Read more: [Generics]({{% relref "10-generics" %}}).
 
 `List`, `Map` and `Set` hold their elements by value, in the order they came in. The `List` of the first program is one of them.
 
-Cost: an empty collection allocates nothing. A list doubles its room when it is full, and reading an element is one load.
+Cost: an empty collection allocates nothing. A list doubles its room when it is full. Reading an element loads the address of the room and then the element. A `Map` and a `Set` find theirs by a hash, without a walk over the others.
 
 Read more: [Collections]({{% relref "16-collections" %}}).
 
 ### Threads
 
-A `worker fn` runs on another thread. The compiler refuses a parameter that two threads could change at once. `thread.parallel` cuts a slice into parts and runs the worker over each.
+A `worker fn` runs on another thread. The compiler refuses a parameter that is not safe to hand to another thread, and a module variable in the body of the worker. It does not look into the functions that the worker calls. `thread.parallel` cuts a slice into parts and runs the worker over each.
 
 ```anti
 //! name: parts
@@ -496,7 +496,7 @@ fn main() -> int
 6 and 15
 ```
 
-Cost: one allocation for the results, and one lock per part.
+Cost: one allocation for the results, and a lock taken at most twice per part. The first call also starts the threads.
 
 Read more: [Threads]({{% relref "13-threads" %}}).
 
@@ -522,13 +522,13 @@ fn main() -> int
 5
 ```
 
-Cost: the call.
+Cost: the call. A float that the program calculated takes two short instructions more.
 
 Read more: [C interop]({{% relref "17-c-interop" %}}).
 
 ### The library and the tool
 
-The standard library reads and writes [files]({{% relref "14-files-time-system" %}}) and saves objects as [JSON]({{% relref "24-json" %}}). It opens a window with [graphics]({{% relref "22-graphics" %}}) and plays [audio]({{% relref "23-audio" %}}). The one tool `anti` builds, runs and [tests]({{% relref "19-tests" %}}) a project, and formats and documents its source. A build for another operating system takes one option and no other installation.
+The standard library reads and writes [files]({{% relref "14-files-time-system" %}}) and saves objects as [JSON]({{% relref "24-json" %}}). It opens a window with [graphics]({{% relref "22-graphics" %}}) and plays [audio]({{% relref "23-audio" %}}). The one tool `anti` builds, runs and [tests]({{% relref "19-tests" %}}) a project, and formats and documents its source. A build for another operating system takes one option and no other installation. A macOS program with a window or sound is the exception on another system. It needs files of Apple, which `anti sdk` packs on a Mac.
 
 Read more: [The standard library]({{% relref "/standard-library" %}}) and [the build tool]({{% relref "/build-tool" %}}).
 
@@ -572,36 +572,36 @@ Three habits help from the first day.
 2. [How antic works]({{% relref "02-how-antic-works" %}}): The passes from source to executable with the files that run them. The source text, the IR of antic and the LLVM module. Dev and release builds, whole-program compilation and the LTO of the runtime. The runtime archive, the allocator and mimalloc on musl, and what an executable holds beside the program. Reading and making the excerpts with the `--dump-*` options and `--keep-llvm`.
 3. [Values]({{% relref "03-values" %}}): Types, literals, variables and constants, and the constants the checker refuses for their range. The operators and the order of evaluation. Integers that wrap by `+%` and the overflow checks. Floats, text and bytes and their layout, `f"..."` and its format specifications, pattern literals, tuples and type inference.
 4. [Flow]({{% relref "04-flow" %}}): `if`, `while`, `for` over ranges and collections, `switch` on values and on `str` and what they compile to. `break` and `continue`, `defer`, the paths that end a function and the checks of the paths.
-5. [Functions]({{% relref "05-functions" %}}): Declaration, parameters, defaults, `never`, the calling convention and inlining. Anonymous functions and closures with their captures, function values and their layout, calls without effects.
+5. [Functions]({{% relref "05-functions" %}}): Declaration, parameters, defaults, `never`, the calling convention and inlining. Anonymous functions and closures with their captures, function values and their layout.
 6. [Errors]({{% relref "06-errors" %}}): `may fail`, `fail`, `try`, `catch`, `yield` and `catch fatal`, and how an error travels back. Error origins and stack traces and their cost, `assert` and the dev checks. Warnings with their names, `allow`, `--warnings-as-errors`.
-7. [Optionals]({{% relref "07-optionals" %}}): Nullable pointers, `?T` of any type and its layout, narrowing, `if let`, `let ... else`, `??` and the refusals of the checker.
+7. [Optionals]({{% relref "07-optionals" %}}): Nullable pointers, `?T` of a value and its layout, narrowing, `if let`, `let ... else`, `??` and the refusals of the checker.
 8. [Structs and enums]({{% relref "08-structs-enums" %}}): Structs and their layout, `packed` and `align`, unions and bitfields. Enums and the constant expressions of their values, the default `==` and hash.
 9. [Classes]({{% relref "09-classes" %}}): Classes and the object in memory, `construct` and `destruct`, fields, methods and dispatch through interfaces. Constants and their bare names, operators and the language hooks, and the descriptor of a class.
-10. [Generics]({{% relref "10-generics" %}}): Generic functions and classes, constraints, inference through the base classes, and one copy per use. Generics of library files, what can be generic, and the size of the code.
-11. [Ownership]({{% relref "11-ownership" %}}): `own`, values and class values, teardown, the rules at a call, the safety check `escaping-local`, and what the checker refuses.
-12. [Memory]({{% relref "12-memory" %}}): Pointers, slices and views, the aliasing of views, the bounds checks of each mode, `alloc` and `delete`, and `--memory-checks`.
-13. [Threads]({{% relref "13-threads" %}}): `worker fn`, `anti.thread`, and what the checker refuses.
-14. [Files, time and the system]({{% relref "14-files-time-system" %}}): `anti.fs`, `anti.time`, `anti.random`, `anti.os` and `anti.args`. Files whole and in parts, clocks, random numbers, the environment and the options of a command line.
+10. [Generics]({{% relref "10-generics" %}}): Generic functions and classes, constraints, classes as type arguments, inference through the base classes, and one copy per use. Generics of library files, what can be generic, and the size of the code.
+11. [Ownership]({{% relref "11-ownership" %}}): `own`, values and class values, `alloc` and `delete`, teardown, the rules at a call, the safety check `escaping-local`, and what the checker refuses.
+12. [Memory]({{% relref "12-memory" %}}): Pointers, slices and views, the aliasing of views, the bounds checks of each mode, `mem.Arena` for texts that end together, and `--memory-checks`.
+13. [Threads]({{% relref "13-threads" %}}): `worker fn` and `anti.thread`: a slice worked on in parts, jobs, atomics, locks and channels. What the checker refuses, and how to find mistakes between threads.
+14. [Files, time and the system]({{% relref "14-files-time-system" %}}): `anti.fs`, `anti.time`, `anti.random`, `anti.os` and `anti.args`. Files whole and in parts, clocks, random numbers, the environment, the options of a command line, and a whole tool that uses them.
 15. [Runtime options]({{% relref "15-runtime-options" %}}): The three options that the runtime of a program takes from its command line.
 16. [Collections]({{% relref "16-collections" %}}): `List`, `Map` and `Set`. Their layout, their growth and the cost of each operation in one table. Walking, the change check of dev mode, hashing and its seed, order and equality.
 17. [C interop]({{% relref "17-c-interop" %}}): `extern fn`, the C types, the ABI of a call, `anti bind`, `link`, and libraries for C with `--lib`.
 18. [The tool]({{% relref "18-the-tool" %}}): Modules, imports and direct imports, visibility across modules, library files, `anti.toml`, dependencies and the lock file, `anti build` and its cache, `anti check`, `anti fmt`, `anti doc`, `anti license`, `anti symbols`.
 19. [Tests]({{% relref "19-tests" %}}): `tests` blocks, `anti test`, expected output, and memory checks in tests.
 20. [Targets]({{% relref "20-targets" %}}): The six targets, `--target` and `--cpu` and the processor levels, and cross-building. `-g` and debugging, the build id, and what a release build does with LLVM.
-21. [Performance]({{% relref "21-performance" %}}): One table of the cost of every feature of the guide, with a link to its section. Four programs beside their twins in C, and how to measure your own. Which checks of dev mode a release build drops.
-22. [Graphics]({{% relref "22-graphics" %}}): `anti.graphics`. A window, the unit square, shapes and colours. Input and a game loop of fixed steps. A canvas that is moved, turned and scaled, images and fonts. Tests of a drawing without a window.
-23. [Audio]({{% relref "23-audio" %}}): `anti.audio`. Tones, sounds from files, volume, pitch and pan, music, and tests of what a program plays.
+21. [Performance]({{% relref "21-performance" %}}): How to judge the cost of a line, and how to find what is slow. One table of the cost of every feature of the guide, with a link to its section. Four programs beside their twins in C, and how to measure your own. Which checks of dev mode a release build drops.
+22. [Graphics]({{% relref "22-graphics" %}}): `anti.graphics`. A window, the unit square, shapes and colours. Input and a game loop of fixed steps. A canvas that is moved, turned and scaled, images and fonts. Tests of a drawing without a window, and a complete game.
+23. [Audio]({{% relref "23-audio" %}}): `anti.audio`. Tones, sounds from files, volume, pitch and pan, music, tests of what a program plays, and a complete game with sound.
 24. [JSON]({{% relref "24-json" %}}): `anti.json`. Saving a value with all it owns and loading it back. What each kind of field becomes, texts of an older version, and a form of your own.
 
 ## How a chapter is built
 
-Every feature section has these parts, in this order. The first is for a reader who meets the feature, and the others hold the detail.
+A section about a feature of the language or the library has these parts, in this order. The first is for a reader who meets the feature, and the others hold the detail. The chapters about the tool, the tests and the targets keep the first part, and describe the rest under headings of their own.
 
 - In short: what the feature is for in plain words, one small program with its output, and what it costs.
 - What you know: how Java, C and C++ handle the subject, as far as it bears on the difference.
 - The feature: every form, every rule the checker applies, the edge cases and the refusals, with examples that run and examples the checker refuses. A reader who has read it needs no other page to use the feature.
 - How antic builds it: what happens when the program runs, first as a model in plain words. Where the value lives: on the stack, in a register, inline in its owner or on the heap. What is copied and what is passed by address. Which indirections a use goes through, and which calls into the runtime it makes. Then the layout in memory, what dev mode adds and what a release build removes. An excerpt of the LLVM IR or the machine code antic produces for an example proves the model. The prose explains the excerpt line by line. A line "Where it lives:" names the source files and functions.
-- What it costs: in dev and in release, the bytes per value shown by `size_of`, the heap allocations and the calls into the runtime. The atomic operations and the locks. The checks inserted in each mode, with the option that turns each off and what that gives up. The copies of code a use makes. A time comes only from `tests/bench`, beside its C twin. The part closes with the choice: the other forms of Anti that do the same job, and when each is the better one.
+- What it costs: in dev and in release, the bytes per value shown by `size_of`, the heap allocations and the calls into the runtime. The atomic operations and the locks. The checks inserted in each mode, and what a release build gives up without them. The copies of code a use makes. A time comes only from `tests/bench`, beside its C twin. The part closes with the choice: the other forms of Anti that do the same job, and when each is the better one.
 - Pitfalls: where the feature behaves other than a programmer of each of the three languages expects.
 
 A chapter about modules of the standard library has the part "How it works" in place of "How antic builds it". antic builds a library as it builds any code.

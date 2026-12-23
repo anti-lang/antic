@@ -321,7 +321,7 @@ The mode decides how the runner is built.
 | The runner | one object, linked with the objects above | one whole program of the runner and every module it reaches |
 | Assertions and dev checks | on | off |
 
-Where it lives: `test_block` and `parser_parse` of `src/antic/parser.c`, `drop_test_blocks` of `src/antic/driver.c`, and `sema_check_test_fn` of `src/antic/sema_stmt.c`. `write_runner`, `compile_imports` and `test_run` of `src/anti/test.c` build a run. `anti_rt_test_running` and `anti_rt_assert_failed` are in `src/rt/assert.c`.
+Where it lives: `test_block` and `parser_parse` of `src/antic/parser.c`, `drop_test_blocks` of `src/antic/driver.c`, and `sema_check_test_fn` of `src/antic/sema_stmt.c`. `write_runner`, `compile_imports` and `test_run` of `src/anti/test.c` build a run. `anti_rt_test_running` is in `src/rt/assert.c`, and `anti_rt_assert_failed` in `src/rt/check.c`.
 
 ### What it costs
 
@@ -399,7 +399,7 @@ Cost: one process per module with tests. A run after no change compiles nothing 
 
 ### The command
 
-In the directory of a project, `anti test` tests every module of the source directory that declares a test. With files on the command line it tests those modules alone.
+In the directory of a project, `anti test` tests every module of the source directory that declares a test. With files on the command line it tests those modules alone. It still checks every module of the project, so an error in another file ends the run.
 
 ```sh
 anti test
@@ -526,14 +526,14 @@ trap: index out of bounds: index 3, length 3 at com/example/shelf.anti:5:15
 anti: ./build/macos-arm64/dev-memory-checks/obj/com/example/shelf.runner ended by signal 6
 ```
 
-With `half(3)` in the first test, the error reaches `fatal`. The run prints the origin and the text of the error, `com/example/shelf.anti:11:3: odd`. A dev run adds the raw frames of the stack trace, which `anti symbols resolve` of [chapter 18]({{% relref "18-the-tool" %}}) reads. The runner exits with a status other than 0, and the module counts as failed.
+With `half(3)` in the first test, the error reaches `fatal`. The run prints the text of the error, `odd`. A dev run adds the raw frames of the stack trace, which `anti symbols resolve` of [chapter 18]({{% relref "18-the-tool" %}}) reads. The runner exits with a status other than 0, and the module counts as failed.
 
 | End of a test | Standard error of a dev run | Later tests of the module |
 |---|---|---|
 | It returns | nothing | run |
 | A failed `assert` | `FAIL <module>.<test>`, then the trap and the raw frames | do not run |
 | A trap of a dev check | the same | do not run |
-| An error that reaches `fatal` | the origin and the text of the error, then the raw frames | do not run |
+| An error that reaches `fatal` | the text of the error, then the raw frames | do not run |
 
 ### Runs with --release
 
@@ -562,7 +562,9 @@ The counts are for a project of two modules on macos-arm64, each with tests. Bot
 |---|---|
 | The first run | `llc` once per module, once per module of the standard library and once per runner, 8 in all. `lld` once per runner |
 | A run after no change | none |
-| After a comment was added to a module | `llc` once, for the object of that module |
+| After a comment at the end of a line | `llc` once, for the object of that module |
+| After a comment on a line of its own | the same runs as after a change of the code, since the lines behind it move |
+| After a change of the code of a module that no other imports | `llc` for the module and its runner. `lld` once |
 | After a change of the code of a module that the other imports | `llc` for both modules and both runners. `lld` twice |
 | The first run with `--release` | `opt` and `lld` once per runner, each over a whole program |
 

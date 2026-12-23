@@ -1069,7 +1069,7 @@ Where it lives: `src/rt/lock.c` for the record of the locks, and `src/rt/handle.
 |---|---|
 | A release build | no record. Each `with` reads two values of its thread, which stay empty |
 | A `with` in a dev build, no other lock held | one call more, and a push on the stack of the thread |
-| A `with` in a dev build, another lock held | one lock and two lookups for each lock held |
+| A `with` in a dev build, another lock held | one lock and two lookups for each lock held. The first pair takes a block of the heap, which doubles when it is half full |
 | `--anti.threads` | one load each time the pool is asked for work |
 
 ### Pitfalls

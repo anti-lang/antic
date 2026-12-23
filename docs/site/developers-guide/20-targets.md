@@ -47,7 +47,7 @@ fn main() -> int
 int 8, pointer 8, c.int 4
 ```
 
-Two types differ, `c.long` and `c.ulong` of the C types, with 4 bytes on Windows and 8 elsewhere. Use them for a call into a C library alone, and `int` for your own numbers.
+Three of the C types differ. `c.long` and `c.ulong` have 4 bytes on Windows and 8 elsewhere, and `c.wchar` has 2 on Windows and 4 elsewhere. Use them for a call into a C library alone, and `int` for your own numbers.
 
 Cost: the source pays nothing for the choice. The size of the file differs, since a Linux program holds its own C library and the others use that of the system.
 
@@ -76,7 +76,7 @@ The name of a target is also the name of its directories in the runtime archive,
 | windows-x86_64 | `ucrtbase.dll`, through the import libraries of mingw-w64 | `lld-link` | `v3` |
 | windows-arm64 | `ucrtbase.dll`, through the import libraries of mingw-w64 | `lld-link` | `armv8.2` |
 
-A Linux program built with `--memory-checks` links against glibc 2.35 instead, as [chapter 12]({{% relref "12-memory" %}}) describes. `int` is 64 bits on all six targets. `c.long` is 32 bits on the two Windows targets and 64 bits on the other four.
+A Linux program built with `--memory-checks` links against glibc 2.35 instead, as [chapter 12]({{% relref "12-memory" %}}) describes. So does one that imports `anti.graphics`, `anti.audio` or `anti.raylib`. `int` is 64 bits on all six targets. `c.long` is 32 bits on the two Windows targets and 64 bits on the other four. `c.wchar` is 16 bits on Windows and 32 on the others.
 
 ### The program of this chapter
 
@@ -123,11 +123,11 @@ These are the files that a release build of `levels` gives, with antic 0.2.0 at 
 | linux-x86_64 | 254,952 | musl and mimalloc, and its symbol table |
 | linux-arm64 | 279,264 | the same |
 | macos-x86_64 | 53,632 | nothing of the C library, which macOS holds |
-| macos-arm64 | 91,408 | the same |
+| macos-arm64 | about 91,400 | the same |
 | windows-x86_64 | 38,912 | nothing of the C library, which `ucrtbase.dll` holds |
 | windows-arm64 | 36,864 | the same |
 
-The sizes of values, the heap blocks and the checks are the same on all six. An atomic operation and the passing of a struct differ, and "The processor levels" below and [chapter 5]({{% relref "05-functions#the-calling-convention" %}}) count them.
+The size on macos-arm64 moves by a few bytes with the length of the name of the program. The sizes of values, the heap blocks and the checks are the same on all six, apart from the three C types above. An atomic operation and the passing of a struct differ, and "The processor levels" below and [chapter 5]({{% relref "05-functions#the-calling-convention" %}}) count them.
 
 Where it lives: the table of the targets is `infos` of `src/antic/target.c`, and the triples and data layouts of the LLVM text are in `src/antic/llvm_target.c`. `link_command` of `src/antic/linker.c` writes the link of each target.
 
@@ -415,7 +415,7 @@ In the debugger, `breakpoint set -f levels.anti -l 12` stops at line 12, `run` s
 
 To see a value, print it with `io.eprintln`. For a program that stops by itself, read the trace and the message first: a failed check names its file and line. For lost memory, use `anti run`.
 
-Cost: bytes in the file and no instruction. For the program `levels` it is 3,088 bytes on macos-arm64, where most of the information stays in the object. On linux-x86_64 the program is 636,816 bytes with `-g` and 254,952 without.
+Cost: bytes in the file and no instruction. For the program `levels` it is about 3,100 bytes on macos-arm64, where most of the information stays in the object. On linux-x86_64 the program is 636,816 bytes with `-g` and 254,952 without.
 
 ### What you know
 
@@ -563,7 +563,7 @@ antic -o levels levels.anti
 antic --lto none -o levels levels.anti
 ```
 
-The first improves the program and the runtime as one piece and gives 91,408 bytes on macos-arm64. The second leaves the runtime as it is and gives 96,672. Take `--lto none` to look at the code of your program alone, as the excerpts of this manual do.
+The first improves the program and the runtime as one piece and gives about 91,400 bytes on macos-arm64. The second leaves the runtime as it is and gives about 96,700. Take `--lto none` to look at the code of your program alone, as the excerpts of this manual do.
 
 Cost: time of the build and none of the run. Each release build passes the whole program through `opt` and the link.
 
@@ -579,7 +579,7 @@ The code of such a build passes through `opt` and then through either `llc` or t
 
 Every release pipeline runs with `-inline-threshold=225`, in `opt` and in the LTO of `lld`. `lld-link` takes the level as `/opt:lldlto=3`. Under full LTO the runtime is part of the one module that LLVM compiles. A call of a runtime function is then inlined like a call of a function of the program.
 
-A library of `--lib`, a link with `--linker platform` and a build with `--memory-checks` take no LTO. Each links objects as `--lto none` does.
+A library of `--lib` and a link with `--linker platform` take no LTO. A build with `--memory-checks` takes it only when `--lto full` is given, and never for macOS. Without LTO each of them uses objects, as `--lto none` does.
 
 The function attributes carry the level into LLVM. The module of the release build names the processor of `v3`.
 

@@ -61,7 +61,7 @@ These words come back in the sections on how a feature is built.
 
 The table of the stages is short on purpose, and this section holds the exact list. antic is a C11 program that turns one Anti source file into an executable in thirteen steps. It writes LLVM IR as text and runs `opt`, `llc` and `lld` of its own package on it. It links no LLVM library and calls no tool of the host. The later chapters show what a feature becomes in three of those steps: the IR of antic, the LLVM module and the machine code.
 
-The function `compile` of `src/antic/driver.c` runs the front end, `back_end` and `llvm_back_end` run the passes over the IR, and `driver_run` runs the tools and the link. The table lists the steps in the order they run.
+The function `compile` of `src/antic/driver.c` runs the front end, `back_end` and `llvm_back_end` run the passes over the IR, and `run`, which `driver_run` calls, runs the tools and the link. The table lists the steps in the order they run.
 
 | Step | Reads | Writes | Source |
 |---|---|---|---|
@@ -75,8 +75,8 @@ The function `compile` of `src/antic/driver.c` runs the front end, `back_end` an
 | Optimizer of antic | the IR | a smaller IR, without the functions nothing reaches | `optimize_program` and `optimize_module` in `src/antic/optimize.c` |
 | Layout | the IR and the target | the IR with every size and offset as a number | `layout_init`, `layout_data` and `layout_resolve` in `src/antic/layout.c` |
 | LLVM text | the IR | one LLVM module as text | `llvm_emit_module` in `src/antic/llvm_emit.c`, with `llvm_emit_function.c`, `llvm_emit_call.c`, `llvm_emit_facts.c` and `llvm_emit_nan.c` beside it, `src/antic/abi.c` and `src/antic/llvm_target.c` |
-| `opt` | the LLVM text | bitcode after `default<O3>`, in release mode alone | `run_opt` and `run_lto` in `src/antic/llvm_run.c` |
-| `llc` | the text or the bitcode | the object, or the assembly under `-S` | `llvm_run` in `src/antic/llvm_run.c` |
+| `opt` | the LLVM text | bitcode, in release mode alone. The passes are `lto-pre-link<O3>` by default, and `default<O3>` in a build without LTO | `run_opt` and `run_lto` in `src/antic/llvm_run.c` |
+| `llc` | the text or the bitcode | the object, or the assembly under `-S`. It does not run in a build with LTO, where `lld` makes the code | `llvm_run` in `src/antic/llvm_run.c` |
 | Link | the object and the runtime archive | the executable | `driver_link_program` in `src/antic/driver_link.c` and `src/antic/linker.c` |
 
 The checker runs the safety check `escaping-local` as well. A safety check refuses the program in every build. A warning is printed in dev mode, refused in a release build and silenced by `allow(name, "reason")`. `escaping-local` walks each function once its body is checked, at the end of `sema_check_function` of `src/antic/sema_stmt.c`.
@@ -93,7 +93,7 @@ The parser keeps the `tests` block of a file under `--tests` alone. Every other 
 
 The checker makes one compiled copy of each generic for each set of type arguments the module uses. The function `sema_strip_generics` then removes the generics, so lowering and every later step see no type parameter.
 
-A library file, `<module>.antl`, holds the public interface of a module and its IR. `antic -c` writes one after the checker and stops. The standard library stands in `std/` of the runtime archive as library files, one per module. A program that imports `anti.io` reads `std/anti/io.antl` and gets the IR of `anti.io` with it.
+A library file, `<module>.antl`, holds the public interface of a module and its IR. `antic -c` checks the module, lowers it to IR, writes the file and stops. The standard library stands in `std/` of the runtime archive as library files, one per module. A program that imports `anti.io` reads `std/anti/io.antl` and gets the IR of `anti.io` with it.
 
 ## Source text
 
@@ -386,11 +386,11 @@ b0:
     branch %4, b1, b2
 ```
 
-A function is named by its module and its name, `walk.area`, with no mangling. `int` is `i64` on all six targets.
+A function is named by its module and its name, `walk.area`. That name is also its symbol on Linux. On macOS the object file puts a `_` before it, and the LLVM module for Windows spells it `_A4walk_area`. `int` is `i64` on all six targets.
 
 `mulov` multiplies and records whether the signed product left the range of `i64`. `branchov` reads that record and goes to `b1` on overflow. Block `b1` is the failure arm of an overflow check. It calls `anti_rt_check_failed` of `src/rt/check.c` with a text, its length of 27 bytes, the kind of the check and the two operands. The text is the global `walk.0`. It holds the check, a zero byte and the place, which is the file, the line and the column.
 
-Lowering writes that check in every mode, and the same holds for a bounds check, a division check and an assertion. The dev and the release IR of `walk` after lowering are the same text. The step after the whole-program pass removes the failure arms the mode leaves out. Two parts of dev mode stand in the dev IR alone. The first is the test of the table pointer before a call through the table of a class, which `lower_load_table` of `src/antic/lower_expr.c` writes. The second hands the name and the line of a lock to the runtime right before `with` takes it, by `lower_lock_place` of `src/antic/lower_check.c`.
+Lowering writes that check in every mode, and the same holds for a bounds check, a division check and an assertion. The dev and the release IR of `walk` after lowering are the same text. The step after the whole-program pass removes the failure arms the mode leaves out. Three parts of dev mode stand in the dev IR alone. The first is the test of the table pointer before a call through the table of a class, which `lower_load_table` of `src/antic/lower_expr.c` writes. The second hands the name and the line of a lock to the runtime right before `with` takes it, by `lower_lock_place` of `src/antic/lower_check.c`. The third is the entry of an abstract function in a table, which `src/antic/lower_desc.c` writes. It calls `anti_rt_abstract_check_failed` in dev and `anti_rt_abstract_called` in release.
 
 The parameter of `main` is `agg []str`, an aggregate that travels as a pointer in the IR. A `[]str` is the struct `{ ptr: ptr, len: i64 }`. `args.len` is a `ptradd` to the field and a `load`.
 
@@ -572,7 +572,7 @@ The mode is release for `antic` unless `--dev` is given, and dev for `anti build
 | Checks of dev mode | kept | dropped |
 | `assert` | kept | dropped |
 | Linkage of a function | `hidden`, and global on Windows, whose COFF has no hidden symbols | `internal` |
-| `opt` | not run | `default<O3>` or `lto-pre-link<O3>`, inline threshold 225 |
+| `opt` | not run | `lto-pre-link<O3>` by default, `default<O3>` without LTO. The inline threshold is 225 in both |
 | `llc` | `-O1` | `-O2`, or none under LTO |
 | LTO with the runtime | none | full, and none with `--lto none` |
 | Warnings | printed | refused as errors |
@@ -589,10 +589,11 @@ A compiler that sees one file at a time must assume that any other file may call
 
 A release build of antic compiles the whole program in one run. The program holds the IR of the module on the command line. It also holds the IR of every library file that module imports, directly or through another import. The whole-program pass and the optimizer of antic therefore see every function and every class.
 
-The whole-program pass uses that view in these steps, which [chapter 9]({{% relref "09-classes" %}}) describes.
+The whole-program pass uses that view in these steps. [Chapter 9]({{% relref "09-classes" %}}) describes the first, [chapter 24]({{% relref "24-json" %}}) the second and [chapter 10]({{% relref "10-generics" %}}) the third.
 
 - A call through a class table becomes a direct call where one function alone can be its target.
 - The list of the types that `json.read` may make is written.
+- Copies of a generic whose code is equal become one function.
 
 In dev mode the pass runs for the module that holds `main`, when that module links.
 
@@ -612,7 +613,7 @@ antic reads one directory beside its own executable. That directory is the runti
 |---|---|
 | `bin/` | `opt`, `llc`, `lld`, `ld.lld`, `ld64.lld`, `lld-link`, `llvm-ar`, `llvm-objcopy`, `llvm-objdump`, `llvm-profdata`, `llvm-readobj`, `llvm-strip`, `dsymutil` and `llvm-version` |
 | `std/` | the standard library, one `.antl` per module |
-| `lib/<target>/<level>/` | `libanti_rt.a`, the runtime as objects, and `bitcode/full/` with the runtime as bitcode. `anti_rt_object_checks.o` is the part of it that reads objects, with the checks of `--memory-checks`, and `libanti_rt_checks.a` the files that read text, JSON and the text of a search with the same checks |
+| `lib/<target>/<level>/` | `libanti_rt.a`, the runtime as objects, and `bitcode/full/` with the runtime as bitcode. On the two Linux targets also `libmimalloc.a`. The levels of macOS, windows-x86_64 and the two `-glibc` directories, where the memory checks run, hold two files more. `anti_rt_object_checks.o` is the part of the runtime that reads objects, with those checks. `libanti_rt_checks.a` has the files that read text, JSON and the text of a search. On Windows the names end in `.lib` and `.obj` |
 | `lib/<target>/` | the native libraries PCRE2, SQLite, Mbed TLS, miniaudio and raylib, and the glue of `anti.regex`. On macOS and windows-x86_64 also the runtime of AddressSanitizer that `--memory-checks` links |
 | `lib/<target>-glibc/` | the runtime of the two Linux targets built against glibc, with the runtime of AddressSanitizer and `libunwind.a` |
 | `sysroot/<target>/` | the C library and the system libraries each link needs |
@@ -718,7 +719,7 @@ An excerpt names its block, a target and a mode. Each line of an excerpt stands 
 |---|---|
 | `tokens`, `ast`, `types`, `ir`, `opt` | what `antic --dump-<name>` prints |
 | `llvm` in dev mode | the LLVM text antic writes, which `llc` receives |
-| `llvm` in release mode | the module after `opt` with `default<O3>`, which `llc` receives |
+| `llvm` in release mode | the module after `opt` with `default<O3>`, which `llc` receives. A build with `-S` takes no LTO, so its passes are those of `--lto none` |
 | `asm` | `llvm-objdump -d` of the object |
 
 The release excerpts come from a build with `-S`, which links nothing. They show the module of the program before the LTO link, which may still inline the runtime into it.
@@ -807,4 +808,4 @@ A release build inlines a small function into its callers and drops it. An excer
 
 The test removes the `//!` lines of a block and writes `import anti.lang;` in front of a block that does not import it. The import changes nothing in what the block means. The imports of a block move to the front. A line number inside an excerpt counts the lines of that module.
 
-Where it lives: `compile`, `back_end`, `llvm_back_end` and `driver_run` of `src/antic/driver.c` hold the order of the steps. `src/antic/ir_print.c` writes the IR dumps and `src/antic/llvm_emit.c` with the four files `llvm_emit_*.c` the LLVM text. `src/antic/llvm_run.c` runs the tools, and `src/rt/start.c` starts a program.
+Where it lives: `compile`, `back_end`, `llvm_back_end` and `run` of `src/antic/driver.c` hold the order of the steps. `src/antic/ir_print.c` writes the IR dumps and `src/antic/llvm_emit.c` with the four files `llvm_emit_*.c` the LLVM text. `src/antic/llvm_run.c` runs the tools, and `src/rt/start.c` starts a program.

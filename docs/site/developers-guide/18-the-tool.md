@@ -424,7 +424,7 @@ For a Java programmer:
 For a C programmer:
 
 - A private function is no `static` function. Its symbol is global and `hidden` in a dev object, so two private functions of two modules never clash, and the linker sees both.
-- The fields of a class are all in the C header. Private is a promise of the checker, and C code reads every field.
+- No class reaches the C header, since `export` takes none. The fields of an exported struct are all in it, private ones included, and C code reads every one.
 
 For a C++ programmer:
 
@@ -477,7 +477,7 @@ The interface in the file carries what another module may name, and what the che
 - every `pub` item, with its type as the source spells it;
 - the parameter names of each function, its defaults and its `may fail` flag;
 - the value of each constant, and the default of each field, a function it names included;
-- each class with its `pub` functions, its constants, and the name alone of each private function;
+- each class with its `pub` constants and functions, and every function with `self`, private ones with their level. A private constant and a private function without `self` give their name alone;
 - the checked tree of each generic function and type, with every function of its body;
 - the imports, the `link` lines and the doc text of the module.
 
@@ -838,7 +838,7 @@ The file `index.toml.checked` is the stamp of the last check. The tool reads an 
 | an `anti.lock` that is no TOML | `anti: ./anti.lock is no TOML that anti reads` |
 | an `anti.lock` whose entries no longer answer the manifest | `anti: ./anti.lock no longer answers the manifest, so the build writes it again`, and the build goes on |
 
-The two digests of the second row are shortened here. The tool prints all 64 digits of each. A cycle of path dependencies is refused at any depth, and the message names the two packages that close it.
+The two digests of the third row are shortened here. The tool prints all 64 digits of each. A cycle of path dependencies is refused at any depth, and the message names the two packages that close it.
 
 Where it lives: `src/anti/deps.c` resolves the graph and writes the lock file, and `src/anti/repo.c` fetches into the cache.
 
@@ -874,13 +874,13 @@ Under the memory checks the standard error of the program is a pipe, which `anti
 | `--offline` | contact no repository |
 | `--lib static`, `--lib shared` | write a library for C with its header, as [chapter 17]({{% relref "17-c-interop" %}}) describes |
 | `--memory-checks` | build with the memory checks of [chapter 12]({{% relref "12-memory" %}}), which a dev build of `anti run` has without the option |
-| `--no-memory-checks` | `anti run` alone: build without the memory checks |
+| `--no-memory-checks` | `anti run` and `anti test`: build without the memory checks |
 | `--strip-docs` | leave the doc text out of the library files |
 | `--lto full`, `--lto none` | the link time optimization of a release build |
 | `--runtime <dir>` | the package to build with |
 | `--llvm-ar <path>` | the llvm-ar that writes a static library, in place of the one of the package |
 
-A wrong use of a command ends with the exit status 2 and one line, before anything builds.
+A wrong use of a command ends before anything builds, with one line and the exit status 2. An unknown option prints the usage in place of the line. A target or a processor level that does not exist ends with 1, as the first row does.
 
 | Command line | Message |
 |---|---|
@@ -958,7 +958,7 @@ dist/macos-arm64/release/hello-symbols.zip
 dist/macos-arm64/release/NOTICE.txt
 ```
 
-The program of `dist/` carries no debug information, so it names no file and no line. On macOS and Linux it keeps the table of its function names. `hello-symbols.zip` holds `hello.debug`, the same link with its debug sections kept, and `hello.map`, the map of the functions of the program. "anti symbols" below reads both. On macOS the build also keeps `hello.debug.dSYM` and the object of the LTO link in `hello.lto/`.
+The program of `dist/` carries no debug information, so it names no file and no line. On macOS and Linux it keeps the table of its function names. `hello-symbols.zip` holds `hello.debug`, the same link with its debug sections kept, and `hello.map`, the map of the functions of the program. On macOS it also holds `hello.dwarf`, and on Windows `hello.pdb`, the tables of the lines. "anti symbols" below reads these files. On macOS the build also keeps `hello.debug.dSYM` and the object of the LTO link in `hello.lto/`.
 
 The symbol table of a dev program for macOS names each of its objects by the absolute path of the file. The release program holds no such path.
 
@@ -1008,7 +1008,7 @@ In a project of more modules, a module is compiled again when a library file tha
 
 A dev build is the one for the day, since it compiles the least. `--lto none` leaves the runtime out of the optimization of a release build and links objects. `--target all` costs one whole build per target.
 
-Where it lives: `src/anti/build.c` holds `anti build`, `anti run` and `anti new`, with the key in `cache_key`. `src/anti/units.c` collects the modules and the link facts of a program.
+Where it lives: `src/anti/build.c` holds `anti build` and `anti run`, and `src/anti/project.c` holds `anti new`. `cache_key` of `src/anti/cache.c` makes the key. `src/anti/units.c` collects the modules and the link facts of a program.
 
 ## anti check
 
@@ -1111,7 +1111,7 @@ The form has these rules:
 - a doc comment wrapped at 80 columns
 - the names of a direct import in sorted order
 
-The line breaks of the author stand where no rule moves them. A source before `anti fmt`:
+A body that the author wrote on one line stays on it, with all its statements. So `fn sum() -> int { let a = 1; return a + 2; }` is in form. The line breaks of the author stand where no rule moves them. A source before `anti fmt`:
 
 ```anti
 import anti.text.{equal, Builder};
