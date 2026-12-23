@@ -307,6 +307,12 @@ pub class Builder implements lang.Sink
 	length: int = 0,
 	capacity: int = 0,
 
+	/// The whole room, of which `length` bytes hold the text.
+	fn bytes(self) -> []byte
+	{
+		return []byte { ptr: self.room, len: self.capacity };
+	}
+
 	/// Write the text of `f` to the end of the buffer.
 	///
 	/// `text` of this builder is no part of `f`, as in `f"x{b.text()}"`, since
@@ -336,12 +342,11 @@ pub class Builder implements lang.Sink
 	fn put(self, bytes: ?*byte, count: int)
 	{
 		if count > 0 && self.length + count < self.capacity {
-			if let r = self.room {
-				memcpy(&r[self.length], bytes, count as c.size_t);
-				self.length += count;
-				r[self.length] = 0;
-				return;
-			}
+			let r = self.bytes();
+			memcpy(&r[self.length], bytes, count as c.size_t);
+			self.length += count;
+			r[self.length] = 0;
+			return;
 		}
 		anti_rt_builder_append(self, bytes, count);
 	}
@@ -416,8 +421,8 @@ pub fn slice(s: str, from: int, to: int) -> str
 	if low >= high {
 		return "";
 	}
-	let bytes = s.ptr else { return ""; };
-	return anti_rt_text_slice(&bytes[low], high - low);
+	let bytes = s[low..high].ptr else { return ""; };
+	return anti_rt_text_slice(bytes, high - low);
 }
 
 /// The integer that `s` spells in decimal digits.

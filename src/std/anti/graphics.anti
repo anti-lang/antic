@@ -417,7 +417,7 @@ const RECORD_CALLS: int = 65536;
 /// The calls of the frame that a window under `anti test` drew last.
 class Record
 {
-	room: ?*Call = none,
+	room: []Call,
 	used: int = 0,
 	counts: [SHAPES]int = [0; SHAPES],
 
@@ -438,10 +438,8 @@ class Record
 		if self.used == RECORD_CALLS {
 			return;
 		}
-		if let room = self.room {
-			room[self.used] = Call { shape: shape, at: at, size: size, color: color };
-			self.used += 1;
-		}
+		self.room[self.used] = Call { shape: shape, at: at, size: size, color: color };
+		self.used += 1;
 	}
 }
 
@@ -481,7 +479,7 @@ let fonts: lang.HandleKind = lang.HandleKind { };
 pub fn recorded() -> []Call
 {
 	if let r = record {
-		return []Call { ptr: r.room, len: r.used };
+		return r.room[0..r.used];
 	}
 	return []Call { ptr: none, len: 0 };
 }
@@ -653,11 +651,14 @@ class FrameText
 fn advance(face: *rl.Font, index: int, spacing: f32) -> f32
 {
 	let width = 0.0 as f32;
-	if let glyphs = face.glyphs {
+	let count = face.glyphCount as int;
+	if face.glyphs != none {
+		let glyphs = []rl.GlyphInfo { ptr: face.glyphs, len: count };
 		width = glyphs[index].advanceX as f32;
 	}
 	if width == 0.0 {
-		if let recs = face.recs {
+		if face.recs != none {
+			let recs = []rl.Rectangle { ptr: face.recs, len: count };
 			width = recs[index].width;
 		}
 	}
@@ -689,6 +690,16 @@ fn c_text(s: str) -> *byte
 	return &copy[0];
 }
 
+/// What the handle of a window names.
+///
+/// DESIGN: a handle holds a `*byte`, and by T-13 no `*byte` is viewed as a
+/// class. The handle therefore names this struct inside the state, which holds
+/// a pointer to the whole.
+struct WindowLink
+{
+	state: ?*WindowState = none,
+}
+
 /// What a window holds behind its handle.
 class WindowState
 {
@@ -716,6 +727,7 @@ class WindowState
 		zoom: 1.0,
 	},
 	words: FrameText = FrameText { },
+	link: WindowLink = WindowLink { },
 
 	/// Give the window its title, its size and its place, and show it.
 	fn open(self, title: str, width: int, height: int)
@@ -860,6 +872,14 @@ class WindowState
 	}
 }
 
+/// The state of the window whose handle holds `value`.
+fn state_at(value: ?*byte) -> *WindowState
+{
+	let link = value as ?*WindowLink else { lang.missing(); };
+	let state = link.state else { lang.missing(); };
+	return state;
+}
+
 /// End the window at `value` when a program closes it or ends.
 ///
 /// DESIGN: an exit on another thread closes the handles while the main thread
@@ -870,9 +890,7 @@ fn end_window(value: ?*byte)
 	if anti_rt_main_thread() == 0 {
 		return;
 	}
-	let state = value as ?*WindowState else {
-		return;
-	};
+	let state = state_at(value);
 	standing = none;
 	if state.record == none {
 		state.end();
@@ -910,7 +928,7 @@ fn window_of(handle: lang.Handle, operation: str) -> *WindowState
 			return state;
 		}
 	}
-	return windows.get(handle, operation) as *WindowState;
+	return state_at(windows.get(handle, operation));
 }
 
 /// The flags among `asked` that raylib holds.
@@ -992,7 +1010,8 @@ fn prepare(flags: u32) -> ?*WindowState
 		given: given,
 	};
 	let close: fn(?*byte) = end_window;
-	state.handle = windows.open(state as *byte, &close);
+	state.link.state = state;
+	state.handle = windows.open(&state.link as *byte, &close);
 	standing = state;
 	return state;
 }

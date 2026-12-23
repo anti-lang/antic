@@ -10,6 +10,7 @@ extern fn printf(format: ?*byte, ...) -> c.int;
 union Address
 {
 	p: ?*byte,
+	s: ?*Spread,
 	n: u64,
 }
 
@@ -68,7 +69,8 @@ fn elements_of_a_class() -> int
 	let pad = alloc [1]u8;
 	let p = alloc [3]Spread;
 	p[2].b = 40;
-	let sum = p[2].a as int + p[1].b + p[2].b + off(&p[2] as *byte, 32);
+	let last = Address { s: &p[2] };
+	let sum = p[2].a as int + p[1].b + p[2].b + (last.n % 32) as int;
 	delete(p);
 	delete(pad);
 	return sum;

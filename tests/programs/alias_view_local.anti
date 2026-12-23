@@ -66,8 +66,8 @@ fn through_parts(ps: *[2]Pair, spare: *byte) -> int
 	let t = (either(ps as *byte, spare) as *[4]int, 0);
 	let s = (*t.0)[2..4];
 	s[1] = 6;
-	let later = either(ps as *byte, spare) as *int;
-	later = &later[1];
+	let words = []int { ptr: either(ps as *byte, spare) as *int, len: 4 };
+	let later = &words[1];
 	*later = 7;
 	return (*ps)[1].b * 10 + (*ps)[0].b;
 }

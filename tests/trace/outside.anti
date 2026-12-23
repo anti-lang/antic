@@ -32,7 +32,7 @@ fn main() -> int
 	frames[2] = lang.RawFrame { address: 0, module: "", build_id: "", base: 0 };
 	frames[3] = real;
 	let t = alloc lang.StackTrace {
-		frames: []lang.RawFrame { ptr: frames, len: 4 },
+		frames: frames,
 	};
 	defer delete(t);
 	let s = t.text();

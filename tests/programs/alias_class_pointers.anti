@@ -32,7 +32,7 @@ class Dog inherits Animal implements Counter
 
 /// p, or other where ANTI_ALIAS_OTHER is set, which no test sets, so the
 /// optimiser cannot tell the result from p.
-fn either(p: *byte, other: *byte) -> *byte
+fn either(p: *Dog, other: *Dog) -> *Dog
 {
 	if getenv("ANTI_ALIAS_OTHER".ptr) != none {
 		return other;
@@ -66,7 +66,7 @@ fn main() -> int
 {
 	let d = alloc Dog { };
 	let other = alloc Dog { };
-	let a = either(d as *byte, other as *byte) as *Dog;
+	let a = either(d, other);
 	printf("up %lld\n".ptr, up(d, a as *Animal));
 	printf("down %lld\n".ptr, down(d as *Animal, a));
 	printf("interface %lld\n".ptr, counted(d, a as *Counter));

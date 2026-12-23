@@ -12,13 +12,16 @@ the step L9. `tests/matrix/types_handles_lib.anti` shows the whole form.
   the variable is never copied and never `pub`.
 - The struct holds `handle: lang.Handle = lang.Handle { }`, so its literal
   without fields is the empty handle.
-- `sounds.open(value as *byte, &close)` gives the handle of an object that the
+- `sounds.open(value as *byte, &close)` gives the handle of a struct that the
   module made. `close` is a local of type `fn(?*byte)` that holds `end_sound`,
-  which ends the object when it is still open at exit.
-- `sounds.get(self.handle, "Sound.play")` gives the object, and ends the program
+  which ends the struct when it is still open at exit.
+- By T-13 no `*byte` views an object. A module whose value is an object opens the
+  handle on a struct inside the object that holds a pointer to the whole, as
+  `JobLink` of `anti.thread` and `WindowLink` of `anti.graphics` do.
+- `sounds.get(self.handle, "Sound.play")` gives the value, and ends the program
   when the handle is stale. The text names the function that the program called.
-- `sounds.take(self.handle, "Sound.unload")` gives the object and closes the
-  entry. The module then ends the object itself.
+- `sounds.take(self.handle, "Sound.unload")` gives the value and closes the
+  entry. The module then ends the value itself.
 - `report: "a `File` was never closed"` in the kind makes a dev build write that
   line at exit. A file and a job have one. A window, a texture, a font, a sound
   and music have none.

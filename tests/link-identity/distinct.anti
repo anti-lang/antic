@@ -10,7 +10,7 @@ import anti.c;
 extern fn printf(format: ?*byte, ...) -> c.int;
 
 /// The descriptor of the class of `object`, which the runtime gives.
-extern fn anti_rt_descriptor(object: ?*byte) -> ?*byte;
+extern fn anti_rt_descriptor(object: ?*Object) -> ?*byte;
 
 fn one(n: int) -> int
 {
@@ -40,8 +40,8 @@ fn main() -> int
 	let b = Second { };
 	let p: *Object = &a;
 	let q: *Object = &b;
-	let d = anti_rt_descriptor(&a as ?*byte);
-	let e = anti_rt_descriptor(&b as ?*byte);
+	let d = anti_rt_descriptor(&a);
+	let e = anti_rt_descriptor(&b);
 	printf("%d %d %d %d\n".ptr, (f.hash() == g.hash()) as c.int,
 		(d.hash() == e.hash()) as c.int, (p as? *Second != none) as c.int,
 		(q as? *First != none) as c.int);

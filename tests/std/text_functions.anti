@@ -11,8 +11,9 @@ import anti.text;
 fn heap(label: str, from: str, made: str)
 {
 	let nul = false;
-	if let p = made.ptr {
-		nul = p[made.len] == 0;
+	if made.ptr != none {
+		let whole = []byte { ptr: made.ptr, len: made.len + 1 };
+		nul = whole[made.len] == 0;
 	}
 	let own = made.ptr != from.ptr;
 	io.println(f"{label} [{made}] own {own} nul {nul}");

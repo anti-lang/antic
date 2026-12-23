@@ -10,7 +10,7 @@ extern fn printf(format: ?*byte, ...) -> c.int;
 
 union Address
 {
-	p: ?*byte,
+	o: ?*Wide,
 	n: u64,
 }
 
@@ -27,7 +27,7 @@ fn main() -> int
 	for i in 0..16 {
 		pads[i] = (alloc [1]u8).ptr;
 		let o = alloc Wide { };
-		let a = Address { p: o as *byte };
+		let a = Address { o: o };
 		if a.n % 64 != 0 {
 			bad += 1;
 		}

@@ -20,8 +20,8 @@ struct Wide align(64)
 
 fn ends(s: str) -> bool
 {
-	let p = s.ptr else { return false; };
-	return p[s.len] == 0;
+	let whole = []byte { ptr: s.ptr, len: s.len + 1 };
+	return whole[s.len] == 0;
 }
 
 /// The bytes at which `p` misses a multiple of `align`.

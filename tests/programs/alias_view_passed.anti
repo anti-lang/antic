@@ -25,7 +25,7 @@ struct Num
 struct Keeper
 {
 	p: *int,
-	room: *Pair,
+	room: []Pair,
 }
 
 /// p, or other where ANTI_ALIAS_OTHER is set, which no test sets, so the
@@ -83,7 +83,7 @@ fn main() -> int
 	let ps = alloc Pair { a: 0, b: 0 };
 	let spare = alloc Pair { a: 0, b: 0 };
 	let raw = &(alloc [2 * size_of(Pair)]byte)[0];
-	let k = alloc Keeper { p: ps as *int, room: raw as *Pair };
+	let k = alloc Keeper { p: ps as *int, room: []Pair { ptr: raw as *Pair, len: 2 } };
 	k.p = either(ps as *byte, spare as *byte) as *int;
 	printf("field %lld\n".ptr, kept(k, ps));
 	let b = either(&k.room[1].b as *byte, &spare.b as *byte);

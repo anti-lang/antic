@@ -44,6 +44,15 @@ fn either(p: *byte, other: *byte) -> *byte
 	return p;
 }
 
+/// The same for two objects.
+fn either_object(p: *Derived, other: *Derived) -> *Derived
+{
+	if getenv("ANTI_ALIAS_OTHER".ptr) != none {
+		return other;
+	}
+	return p;
+}
+
 fn nested(o: *Outer, i: *Inner) -> int
 {
 	o.inner.x = 1;
@@ -93,7 +102,7 @@ fn main() -> int
 	let d = alloc Derived { };
 	let other = alloc Derived { };
 	printf("base %lld\n".ptr,
-		base(d, either(d as *byte, other as *byte) as *Base));
+		base(d, either_object(d, other)));
 	printf("whole %lld\n".ptr, whole(o, i));
 	delete(d);
 	delete(other);

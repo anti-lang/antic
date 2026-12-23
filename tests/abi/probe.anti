@@ -132,19 +132,21 @@ const BREAKS: Breaks = Breaks { a: 1, b: 2, c: 3 };
 
 fn clear(p: *byte, n: int)
 {
+	let bytes = []byte { ptr: p, len: n };
 	let i = 0;
 	while i < n do {
-		p[i] = 0;
+		bytes[i] = 0;
 		i += 1;
 	}
 }
 
 fn dump(name: str, p: *byte, n: int)
 {
+	let bytes = []byte { ptr: p, len: n };
 	printf("%s".ptr, name.ptr);
 	let i = 0;
 	while i < n do {
-		printf(" %02x".ptr, p[i] as c.int);
+		printf(" %02x".ptr, bytes[i] as c.int);
 		i += 1;
 	}
 	printf("\n".ptr);

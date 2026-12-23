@@ -267,6 +267,7 @@ fn kinds_at_odd_offsets()
 union Address
 {
 	p: ?*byte,
+	s: ?*Spread,
 	n: u64,
 }
 
@@ -378,8 +379,9 @@ fn other_types()
 	*b += 100;
 	printf("packed class %llu %d %lld\n".ptr, t.b, t.c as c.int, size_of(Tight));
 	let s = Spread { a: 4 };
+	let place = Address { s: &s };
 	printf("aligned class %d %lld %lld\n".ptr, s.a as c.int,
-		at(&s as *byte) % 32, size_of(Spread));
+		(place.n % 32) as int, size_of(Spread));
 	let u = Bytes { b: 0x01020304 };
 	u.c[4] = 9;
 	printf("packed union %d %d %lld\n".ptr, u.a as c.int, u.c[4] as c.int,

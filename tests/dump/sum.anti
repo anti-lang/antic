@@ -1,18 +1,18 @@
-fn sum(p: *i32, n: int) -> int
+fn sum(p: []i32) -> int
 {
 	let s = 0;
 	let i = 0;
-	while i < n do {
+	while i < p.len do {
 		s += p[i] as int;
 		i += 1;
 	}
 	return s;
 }
 
-fn fill(p: *i16, n: int)
+fn fill(p: []i16)
 {
 	let i = 0;
-	while i < n do {
+	while i < p.len do {
 		p[i] = 7;
 		i += 1;
 	}

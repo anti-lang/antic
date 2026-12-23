@@ -9,6 +9,7 @@ extern fn printf(format: ?*byte, ...) -> c.int;
 union Address
 {
 	p: ?*byte,
+	f: ?*Frame,
 	n: u64,
 }
 
@@ -49,7 +50,8 @@ fn main() -> int
 		off(&holder.page as *byte), off(&block[1] as *byte));
 	delete(block);
 	let frame = Frame { };
-	printf("class %lld %lld %d\n".ptr, size_of(Frame), off(&frame as *byte),
+	let at = Address { f: &frame };
+	printf("class %lld %lld %d\n".ptr, size_of(Frame), (at.n % 4096) as int,
 		frame.a as c.int);
 	let slot = Slot { b: 5 };
 	printf("union %lld %lld\n".ptr, size_of(Slot), off(&slot as *byte));

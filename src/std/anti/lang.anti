@@ -150,7 +150,7 @@ pub class StackTrace
 			anti_rt_trace_frame(addresses[i], &list[i]);
 			i += 1;
 		}
-		t.frames = []RawFrame { ptr: list, len: count };
+		t.frames = list;
 		return t;
 	}
 
@@ -188,14 +188,15 @@ pub class StackTrace
 		if self.frames.len == 0 {
 			return none_named;
 		}
-		let list = room_for<Frame>(self.frames.len);
+		let count = self.frames.len;
+		let list = room_for<Frame>(count);
 		let i = 0;
-		while i < self.frames.len do {
+		while i < count do {
 			anti_rt_trace_symbolize(&self.frames[i], &list[i]);
 			i += 1;
 		}
-		self.named = alloc FrameNames { list: list, count: self.frames.len };
-		return []Frame { ptr: list, len: self.frames.len };
+		self.named = alloc FrameNames { list: &list[0], count: count };
+		return list;
 	}
 
 	fn destruct(self)
@@ -312,8 +313,7 @@ pub class Error
 		if trace.len > 0 {
 			length += 1 + trace.len;
 		}
-		let bytes = alloc [with_nul(length)]byte;
-		let room = &bytes[0];
+		let room = alloc [with_nul(length)]byte;
 		let at = put_line(room, 0, self.at, self.code, self.message);
 		below = self.cause;
 		while below != none do {
@@ -326,8 +326,8 @@ pub class Error
 			at = put_text(room, at, trace);
 		}
 		room[at] = 0;
-		self.text_cache = room;
-		return anti_rt_text_from_c(room);
+		self.text_cache = room.ptr;
+		return anti_rt_text_from_c(&room[0]);
 	}
 
 	/// Write what `text` gives into `out`, so `f"{e}"` holds the text of the
@@ -376,12 +376,11 @@ pub class Error
 	{
 		/* DESIGN: private, so it has no entry in the table and no class below
 		   replaces it. */
-		let bytes = alloc [with_nul(message.len)]byte;
-		let room = &bytes[0];
+		let room = alloc [with_nul(message.len)]byte;
 		let end = put_text(room, 0, message);
 		room[end] = 0;
-		self.kept = room;
-		self.message = anti_rt_text_slice(room, message.len);
+		self.kept = room.ptr;
+		self.message = anti_rt_text_slice(&room[0], message.len);
 	}
 
 	fn destruct(self)
@@ -405,14 +404,13 @@ pub fn missing() -> never
 /// DESIGN: `alloc [n]T` needs a default, and the element of a collection may
 /// have none, as a `*Enemy` has none. A `?T` always has one and stands at the
 /// alignment of its `T`, so the room is as many `?T` as cover the values.
-pub fn room_for<T>(count: int) -> *T
+pub fn room_for<T>(count: int) -> []T
 {
 	let whole = size_of(?T);
 	let part = size_of(T);
 	let n = count / whole * part + (count % whole * part + whole - 1) / whole;
 	let made = alloc [n]?T;
-	let room = made.ptr as ?*byte else { missing(); };
-	return room as *T;
+	return []T { ptr: made.ptr as ?*byte as ?*T, len: count };
 }
 
 /// The seed of the hashing collections.
@@ -701,7 +699,7 @@ pub struct Format
 		   an enum that no literal writes costs nothing. The first of two
 		   names with one value stands for it. */
 		let digits: [20]byte = [0; 20];
-		let count = put_int(&digits[0], 0, value);
+		let count = put_int(digits[0..20], 0, value);
 		let at = 0;
 		while at < names.len do {
 			let same = 0;
@@ -915,7 +913,7 @@ fn line_length(origin: SourceLocation, code: int, message: str) -> int
 
 /// Write one error of a chain at `at`, after its position when it has one, and
 /// give the index after it.
-fn put_line(room: *byte, at: int, origin: SourceLocation, code: int,
+fn put_line(room: []byte, at: int, origin: SourceLocation, code: int,
 	message: str) -> int
 {
 	let next = at;
@@ -936,7 +934,7 @@ fn put_line(room: *byte, at: int, origin: SourceLocation, code: int,
 }
 
 /// Copy the bytes of `s` to `room` at `at`, and give the index after them.
-fn put_text(room: *byte, at: int, s: str) -> int
+fn put_text(room: []byte, at: int, s: str) -> int
 {
 	let i = 0;
 	while i < s.len do {
@@ -965,7 +963,7 @@ fn digits_of(n: int) -> int
 ///
 /// The digits come from the remainders of `n` itself and never from its
 /// negation, so the lowest `int` is written as it is.
-fn put_int(room: *byte, at: int, n: int) -> int
+fn put_int(room: []byte, at: int, n: int) -> int
 {
 	let end = at + digits_of(n);
 	let first = at;

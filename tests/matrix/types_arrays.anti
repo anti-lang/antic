@@ -335,7 +335,7 @@ fn arguments_and_results()
 	let p = &xs;
 	let q = &xs[1];
 	printf("pointer to an array and to an element %lld %lld %lld\n".ptr,
-		(*p)[i + 1], q[0], q[j]);
+		(*p)[i + 1], *q, (*p)[j + 1]);
 }
 
 fn arrays_of_arrays()

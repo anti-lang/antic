@@ -45,11 +45,19 @@ fn say(s: lang.Format)
 	io.println(s);
 }
 
-/// Whether the address of `p` is a multiple of 8.
-fn aligned(p: *byte) -> bool
+/// An address as a number.
+union At
 {
-	let at = p;
-	return *(&at as *int) % 8 == 0;
+	wide: ?*thread.Atomic<int>,
+	narrow: ?*thread.Atomic<u16>,
+	lock: ?*thread.Locked<int>,
+	n: int,
+}
+
+/// Whether the address `p` is a multiple of 8.
+fn aligned(p: At) -> bool
+{
+	return p.n % 8 == 0;
 }
 
 fn main() -> int
@@ -58,17 +66,21 @@ fn main() -> int
 	let job = thread.start(count, &r.hits);
 	count(&r.hits);
 	job.join();
-	say(f"atomic {r.hits.load()} {r.tag} {r.last} {aligned(&r.hits as *byte)}");
+	let hits = At { wide: &r.hits };
+	say(f"atomic {r.hits.load()} {r.tag} {r.last} {aligned(hits)}");
 	let h = alloc Holder { tag: 3 };
 	let other = thread.start(gather, &h.total);
 	gather(&h.total);
 	other.join();
 	h.few[1].add(5);
 	h.total.with(fn(n) { say(f"lock {*n} {h.few[1].load()} {h.tag}"); });
-	say(f"places {aligned(&h.total as *byte)} {aligned(&h.few[1] as *byte)}");
+	let total = At { lock: &h.total };
+	let few = At { narrow: &h.few[1] };
+	say(f"places {aligned(total)} {aligned(few)}");
 	let o = alloc Outer { tag: 4, inner: Record { tag: 5, last: 6 } };
 	o.inner.hits.add(9);
-	say(f"nested {o.inner.hits.load()} {aligned(&o.inner.hits as *byte)}");
+	let inner = At { wide: &o.inner.hits };
+	say(f"nested {o.inner.hits.load()} {aligned(inner)}");
 	delete(r);
 	delete(h);
 	delete(o);

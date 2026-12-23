@@ -39,10 +39,10 @@ class Order
 }
 
 /// Room for `n` values of `T`, which may have no default, as a `?T` has one.
-fn room<T>(n: int) -> *T
+fn room<T>(n: int) -> []T
 {
 	let made = alloc [n]?T;
-	return &made[0] as *byte as *T;
+	return []T { ptr: made.ptr as ?*byte as ?*T, len: n };
 }
 
 class List<T>
@@ -57,7 +57,7 @@ class List<T>
 			for i in 0..self.count {
 				grown[i] = self.items[i];
 			}
-			self.items = []T { ptr: grown, len: self.items.len * 2 + 4 };
+			self.items = grown;
 		}
 		self.items[self.count] = value;
 		self.count = self.count + 1;
@@ -238,11 +238,11 @@ fn main() -> int
 	bytes.push(7);
 	printf("%d %d\n".ptr, bytes.get(0) as c.int, bytes.size() as c.int);
 	let people = List<*Person> {
-		items: []*Person { ptr: room<*Person>(1), len: 1 }
+		items: room<*Person>(1)
 	};
 	people.push(alloc Person { age: 30 });
 	let orders = List<*Order> {
-		items: []*Order { ptr: room<*Order>(1), len: 1 }
+		items: room<*Order>(1)
 	};
 	orders.push(alloc Order { total: 12 });
 	printf("%d %d\n".ptr, people.get(0).age as c.int,

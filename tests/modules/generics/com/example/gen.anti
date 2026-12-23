@@ -44,10 +44,10 @@ pub fn clamped<T>(items: []T) -> int
 }
 
 /// Room for `n` values of `T`, which may have no default, as a `?T` has one.
-pub fn room<T>(n: int) -> *T
+pub fn room<T>(n: int) -> []T
 {
 	let made = alloc [n]?T;
-	return &made[0] as *byte as *T;
+	return []T { ptr: made.ptr as ?*byte as ?*T, len: n };
 }
 
 /// A growing list of values.
@@ -71,7 +71,7 @@ pub class List<T>
 		for i in 0..self.count {
 			grown[i] = self.items[i];
 		}
-		self.items = []T { ptr: grown, len: self.items.len * 2 + 4 };
+		self.items = grown;
 	}
 
 	/// The value at `i`.

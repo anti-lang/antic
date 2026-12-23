@@ -35,9 +35,10 @@ export const NAME: str = "shapes";
 /// Set n bytes from p to the low byte of w.
 export fn fill(p: *byte, n: c.size_t, w: c.wchar)
 {
-	let i: c.size_t = 0;
-	while i < n do {
-		p[i as int] = w as byte;
+	let bytes = []byte { ptr: p, len: n as int };
+	let i = 0;
+	while i < bytes.len do {
+		bytes[i] = w as byte;
 		i += 1;
 	}
 }

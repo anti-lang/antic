@@ -61,8 +61,8 @@ fn letter(p: *char, q: *u32) -> u32
 
 fn main() -> int
 {
-	let words = &(alloc [2]u64)[0];
-	let raw = words as *byte;
+	let words = alloc [2]u64;
+	let raw = &words[0] as *byte;
 	let spare = &words[1] as *byte;
 	printf("i16 u16 %d\n".ptr,
 		signs16(raw as *i16, either(raw, spare) as *u16) as c.int);

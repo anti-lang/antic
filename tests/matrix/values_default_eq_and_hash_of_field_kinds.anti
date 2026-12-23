@@ -122,8 +122,8 @@ fn main() -> int
 {
 	let numbers = alloc [2]int;
 	let x = &numbers[0];
-	x[0] = 1;
-	x[1] = 2;
+	numbers[0] = 1;
+	numbers[1] = 2;
 	let a = fresh(x);
 	{
 		let o = fresh(x);

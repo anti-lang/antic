@@ -131,7 +131,7 @@ fn main() -> int
 	printf("%d %d %d\n".ptr, numbers.count as c.int,
 		gen.sum(&numbers, 0) as c.int, numbers.size() as c.int);
 	let people = gen.List<*Person> {
-		items: []*Person { ptr: gen.room<*Person>(1), len: 1 }
+		items: gen.room<*Person>(1)
 	};
 	people.push(alloc Person { age: 30 });
 	people.push(alloc Person { age: 31 });

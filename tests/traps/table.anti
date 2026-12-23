@@ -1,8 +1,8 @@
 //! Each case reads the table of an object that the program wrote a zero over
-//! through a view of its bytes. `delete` traps in every mode. A dispatch and
-//! `as?` trap in dev mode. The teardown of a holder traps in every mode on a
-//! class value held inline whose table is zero, which the case makes by writing
-//! over it. The argument names the case.
+//! through a union of two pointers. `delete` traps in every mode. A dispatch
+//! and `as?` trap in dev mode. The teardown of a holder traps in every mode on
+//! a class value held inline whose table is zero, which the case makes by
+//! writing over it. The argument names the case.
 
 abstract class Shape
 {
@@ -41,11 +41,20 @@ class Holder
 	pub part: Part,
 }
 
+/* The address of an object as the address of words. */
+union Words
+{
+	holder: ?*Holder,
+	square: ?*Square,
+	first: ?*u64,
+}
+
 /* The holder with the table of its inline part written over. */
 fn broken() -> *Holder
 {
 	let h = alloc Holder { };
-	let words = h as *byte as *u64;
+	let at = Words { holder: h };
+	let words = []u64 { ptr: at.first, len: 2 };
 	words[1] = 0;
 	return h;
 }
@@ -63,7 +72,7 @@ fn same(a: str, b: str) -> bool
 	return true;
 }
 
-fn run(case: str, items: *Square) -> int
+fn run(case: str, items: []Square) -> int
 {
 	let item = &items[1];
 	let shape = item as *Shape;
@@ -83,6 +92,9 @@ fn main(args: []str, env: []str) -> int
 {
 	let round = Round { };
 	let items = alloc [2]Square;
-	(&items[1] as *byte as *u64)[0] = 0;
-	return run(args[1], &items[0]) + (&round as *Shape).area() * 0;
+	let at = Words { square: &items[1] };
+	if let table = at.first {
+		*table = 0;
+	}
+	return run(args[1], items) + (&round as *Shape).area() * 0;
 }

@@ -8,10 +8,8 @@ import anti.text;
 fn nul_follows(b: *text.Builder) -> bool
 {
 	let t = b.text();
-	if let p = t.ptr {
-		return p[t.len] == 0;
-	}
-	return false;
+	let whole = []byte { ptr: t.ptr, len: t.len + 1 };
+	return whole[t.len] == 0;
 }
 
 fn main() -> int

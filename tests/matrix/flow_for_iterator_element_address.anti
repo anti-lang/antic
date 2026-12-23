@@ -1,6 +1,6 @@
 //! A `for` over a collection with an iterator of its own, whose body takes the
-//! address of the element. The element is stored in a slot of its own each
-//! turn, and the function the address goes to reads that turn's value.
+//! address of a copy of the element. The copy has a slot of its own each turn,
+//! and the function the address goes to reads that turn's value.
 
 import anti.c;
 
@@ -40,7 +40,8 @@ fn main() -> int
 {
 	let c = Count { limit: 3 };
 	for x in c {
-		show(&x);
+		let own = x;
+		show(&own);
 	}
 	return 0;
 }

@@ -86,8 +86,8 @@ pub fn parallel<T, R>(items: []T, size: int, work: worker fn([]T) -> R) -> []R
 	let call = ChunkCall<T, R> { work: work };
 	let run: fn(?*byte, ?*byte, int, ?*byte) = ChunkCall<T, R>.run;
 	anti_rt_parallel(items.ptr as ?*byte, items.len, size_of(T), cut,
-		results as ?*byte, size_of(R), run, &call as *byte);
-	return []R { ptr: results, len: chunks };
+		results.ptr as ?*byte, size_of(R), run, &call as *byte);
+	return results;
 }
 
 /// The worker of one call of `parallel`, which the runtime runs through a
@@ -111,6 +111,32 @@ struct ChunkCall<T, R>
 class JobState
 {
 	task: ?*byte = none,
+	link: JobLink = JobLink { },
+
+	/// The address that the runtime keeps for this job.
+	fn address(self) -> *byte
+	{
+		self.link.state = self;
+		return &self.link as *byte;
+	}
+}
+
+/// The way from the address that the runtime keeps back to the job.
+///
+/// DESIGN: the runtime holds a `*byte`, and by T-13 no `*byte` is viewed as a
+/// class. The address is therefore that of this struct inside the job, which
+/// holds a pointer to the whole.
+struct JobLink
+{
+	state: ?*JobState = none,
+}
+
+/// The job whose address the runtime kept.
+fn job_at(address: ?*byte) -> *JobState
+{
+	let link = address as ?*JobLink else { lang.missing(); };
+	let state = link.state else { lang.missing(); };
+	return state;
 }
 
 /// DESIGN: every `Job<R>` stands on the one kind of handle below, so a program
@@ -127,10 +153,11 @@ class JobCall<A, R> inherits JobResult<R>
 	work: worker fn(A) -> R,
 	arg: A,
 
-	/// Run the job `state`, a `JobCall<A, R>`.
-	fn run(state: ?*byte)
+	/// Run the job at `address`, a `JobCall<A, R>`.
+	fn run(address: ?*byte)
 	{
-		let call = state as ?*JobCall<A, R> else { lang.missing(); };
+		let state = job_at(address) as *Object;
+		let call = state as? *JobCall<A, R> else { lang.missing(); };
 		let work = call.work;
 		call.result = work(call.arg);
 	}
@@ -145,7 +172,7 @@ let jobs: lang.HandleKind = lang.HandleKind {
 /// state of a job that runs stays as it is until the process ends.
 fn close_job(value: ?*byte)
 {
-	let state = value as ?*JobState else { lang.missing(); };
+	let state = job_at(value);
 	if anti_rt_job_drop(state.task) {
 		delete(state);
 	}
@@ -165,7 +192,7 @@ pub struct Job<R>
 	/// give, ends the program with "stale handle in `Job.join`".
 	pub fn join(self) -> R
 	{
-		let state = jobs.take(self.handle, "Job.join") as *JobState;
+		let state = job_at(jobs.take(self.handle, "Job.join"));
 		let done = (state as *Object) as? *JobResult<R> else {
 			jobs.get(lang.Handle { }, "Job.join");
 			lang.missing();
@@ -183,9 +210,10 @@ pub fn start<A, R>(work: worker fn(A) -> R, keep arg: A) -> Job<R>
 {
 	let call = alloc JobCall<A, R> { work: work, arg: arg };
 	let run: fn(?*byte) = JobCall<A, R>.run;
-	call.task = anti_rt_job_start(run, call as *byte);
+	let address = call.address();
+	call.task = anti_rt_job_start(run, address);
 	let close: fn(?*byte) = close_job;
-	return Job<R> { handle: jobs.open(call as *byte, &close) };
+	return Job<R> { handle: jobs.open(address, &close) };
 }
 
 /// An integer that threads read and change without a lock. It starts at 0.
@@ -296,9 +324,8 @@ pub class Channel<T>
 	pub fn construct(self, capacity: int)
 	{
 		self.queue = anti_rt_chan_new(size_of(T), capacity);
-		let room = lang.room_for<T>(capacity);
-		self.room = room;
-		anti_rt_chan_room(self.queue, room as ?*byte);
+		self.room = lang.room_for<T>(capacity).ptr;
+		anti_rt_chan_room(self.queue, self.room as ?*byte);
 	}
 
 	/// Send `v`, and wait while the channel is full. A `send` on a closed

@@ -41,23 +41,24 @@ pub class Arena
 	/// A copy of `s` in the blocks, with a NUL after it.
 	pub fn copy(self, s: str) -> str
 	{
-		let to = self.room(s.len + 1, 1);
+		let to = []byte { ptr: self.room(s.len + 1, 1), len: s.len + 1 };
 		if s.len > 0 {
-			memcpy(to, s.ptr, s.len as c.size_t);
+			memcpy(to.ptr, s.ptr, s.len as c.size_t);
 		}
 		to[s.len] = 0;
-		return anti_rt_text_slice(to, s.len);
+		return anti_rt_text_slice(&to[0], s.len);
 	}
 
 	/// `count` bytes at a multiple of `align`, a power of two.
 	fn room(self, count: int, align: int) -> *byte
 	{
 		if let b = self.block {
-			let over = address(&b[self.used]) % align;
+			let over = (address(b) + self.used) % align;
 			let at = self.used + (align - over) % align;
 			if at + count <= self.size {
 				self.used = at + count;
-				return &b[at];
+				let block = []byte { ptr: b, len: self.size };
+				return &block[at];
 			}
 		}
 		let size = size_of(Head) + align + count;
@@ -96,11 +97,12 @@ pub fn slice<T>(a: *Arena, xs: []T) -> []T
 		return []T { ptr: none, len: 0 };
 	}
 	let align = size_of(Behind<T>) - size_of(T);
-	let to = a.room(xs.len * size_of(T), align) as *T;
+	let room = a.room(xs.len * size_of(T), align) as *T;
+	let to = []T { ptr: room, len: xs.len };
 	for i in 0..xs.len {
 		to[i] = xs[i];
 	}
-	return []T { ptr: to, len: xs.len };
+	return to;
 }
 
 /// The address in `p` as a number, which no conversion of the language gives.

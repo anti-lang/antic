@@ -201,9 +201,10 @@ pub fn list(dir: str) -> []str may fail
 	let block = anti_rt_fs_list(dir.ptr, dir.len, &count) else {
 		fail os.SystemError.from_errno(dir);
 	};
+	let found = []str { ptr: block, len: count };
 	let names = alloc [count]str;
 	for i in 0..count {
-		names[i] = text.copy(block[i]);
+		names[i] = text.copy(found[i]);
 	}
 	/* The runtime lays the texts and their bytes out in one block. */
 	delete(block as *byte);

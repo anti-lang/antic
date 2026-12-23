@@ -351,7 +351,7 @@ fn grown<T>(items: []T, used: int, wanted: int) -> []T
 	while size < wanted do {
 		size = size * 2;
 	}
-	let room = []T { ptr: lang.room_for<T>(size), len: size };
+	let room = lang.room_for<T>(size);
 	for i in 0..used {
 		room[i] = items[i];
 	}
