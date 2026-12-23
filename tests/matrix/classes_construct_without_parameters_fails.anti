@@ -27,7 +27,7 @@ class Socket
 	{
 		self.part = alloc Part { };
 		if left == 0 {
-			fail lang.Error.new(7, "no socket left");
+			fail alloc lang.Error(7, "no socket left");
 		}
 		left -= 1;
 		self.fd = left;
@@ -47,7 +47,7 @@ class Stream inherits Socket
 	{
 		try self.super.construct();
 		if self.fd >= limit {
-			fail lang.Error.new(8, "over the limit");
+			fail alloc lang.Error(8, "over the limit");
 		}
 		self.open = true;
 	}

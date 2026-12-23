@@ -237,7 +237,7 @@ pub class Error
 	own frames: ?*StackTrace = none,
 
 	/// An error with a code and a copy of `message`, and no cause.
-	fn construct(self, code: int, message: str)
+	pub fn construct(self, code: int, message: str)
 	{
 		self.code = code;
 		if message.len > 0 {

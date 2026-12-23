@@ -106,7 +106,7 @@ pub class BadPattern inherits Error
 	pub position: int = 0,
 
 	/// An error with a code and a copy of `message`.
-	fn construct(self, code: int, message: str)
+	pub fn construct(self, code: int, message: str)
 	{
 		self.super.construct(code, message);
 	}

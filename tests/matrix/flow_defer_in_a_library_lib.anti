@@ -14,11 +14,17 @@ pub struct Step
 	size: i32,
 }
 
-class Refused inherits lang.Error { }
+class Refused inherits lang.Error
+{
+	fn construct(self, n: int)
+	{
+		self.super.construct(n, "below zero");
+	}
+}
 
 fn checked(n: int) -> int may fail
 {
-	if n < 0 { fail alloc Refused { code: 3, message: "below zero" }; }
+	if n < 0 { fail alloc Refused(3); }
 	return n;
 }
 

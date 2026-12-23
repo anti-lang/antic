@@ -62,7 +62,7 @@ class Socket
 
 	fn construct(self) may fail
 	{
-		fail lang.Error.new(1, "no socket");
+		fail alloc lang.Error(1, "no socket");
 	}
 }
 
