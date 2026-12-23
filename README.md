@@ -23,7 +23,7 @@ generator. It writes LLVM IR text, and opt and llc of the pinned LLVM release
 turn it into objects. There are six targets: Linux, macOS and Windows, each on
 x86_64 and ARM64.
 
-The [developer's guide](docs/site/developers-guide/index.md) teaches the
+The [programmer's manual](docs/site/developers-guide/index.md) teaches the
 language from the first program on.
 
 This repository holds the language. It has the compiler, the runtime, the
@@ -104,7 +104,7 @@ stops before the tag.
 
 | File | Contents |
 |---|---|
-| `docs/site/developers-guide/` | The developer's guide, one chapter per subject |
+| `docs/site/developers-guide/` | The programmer's manual, one chapter per subject |
 | `docs/site/standard-library/` | Every module of the standard library with its functions |
 | `docs/site/build-tool/` | Every command of `anti` and every key of `anti.toml` |
 | `docs/site/runtime-archive/` | What an installed package holds |

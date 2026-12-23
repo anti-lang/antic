@@ -1,6 +1,6 @@
 # Anti syntax overview
 
-Every feature of the language in one place, each with what it does and an example where one helps. `docs/v2-spec.md` states the rules, and this overview adds none. The [developer's guide](site/developers-guide/index.md) teaches the same features one after the other.
+Every feature of the language in one place, each with what it does and an example where one helps. `docs/v2-spec.md` states the rules, and this overview adds none. The [programmer's manual](site/developers-guide/index.md) teaches the same features one after the other.
 
 The test `overview_examples` runs every `anti` block of this page through the front end of antic, so an example that stops compiling fails the suite. A block that declares `main` is built and run as well, and the `text` block after it holds what the program prints. A block that opens with `anti refused` shows a program that antic refuses, and its line `//! error:` holds the text of the message the test expects. A hidden block before an example declares the names the example uses without showing them. The names of `anti.lang` need no import, and a file imports `anti.c` before it names a C type.
 

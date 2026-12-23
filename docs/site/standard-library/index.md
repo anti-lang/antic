@@ -9,7 +9,7 @@ weight: 260
 
 The standard library is the modules under the path `anti.`. They come with every package, for every target, and a program needs nothing but the `import` line. The library has the 0BSD licence, which asks for no notice.
 
-This page lists each module with its functions in one line each. The [developer's guide]({{% relref "/developers-guide" %}}) shows them at work, and `anti doc` writes the full text of a module.
+This page lists each module with its functions in one line each. The [programmer's manual]({{% relref "/developers-guide" %}}) shows them at work, and `anti doc` writes the full text of a module.
 
 | Module | For | Shown in |
 |---|---|---|
