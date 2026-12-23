@@ -1,7 +1,7 @@
 ---
 title: "Targets"
-description: "The six targets, --target and --cpu, the processor levels, cross-building, script mode, -g and debugging, the build id and what a release build does with LLVM."
-summary: "The six targets, `--target` and `--cpu` with the processor levels, cross-building from any host, script mode, `-g` and debugging, the build id, and what a release build does with LLVM."
+description: "The six targets, --target and --cpu, the processor levels, cross-building, -g and debugging, the build id and what a release build does with LLVM."
+summary: "The six targets, `--target` and `--cpu` with the processor levels, cross-building from any host, `-g` and debugging, the build id, and what a release build does with LLVM."
 date: 2026-10-11T08:10:24+02:00
 lastmod: 2026-10-26T12:00:00+01:00
 draft: true
@@ -10,7 +10,7 @@ tags: [compilers, programming-languages]
 keywords: [targets, cross compilation, processor levels, cpu, debugging, build id, LLVM optimization]
 ---
 
-antic compiles for six targets, and every host builds for all six. A target is an operating system with a processor architecture. A processor level is a setting of the code generation inside one target, chosen with `--cpu`. Every command of this chapter was run on macos-arm64 with Anti 0.2.0 at commit `11bc8646`, on an Apple M4 Pro. The page shows each output as the tool printed it.
+antic compiles for six targets, and every host builds for all six. A target is an operating system with a processor architecture. A processor level is a setting of the code generation inside one target, chosen with `--cpu`.
 
 ## The six targets
 
@@ -37,7 +37,7 @@ The name of a target is also the name of its directories in the runtime archive,
 | windows-x86_64 | `ucrtbase.dll`, through the import libraries of mingw-w64 | `lld-link` | `v3` |
 | windows-arm64 | `ucrtbase.dll`, through the import libraries of mingw-w64 | `lld-link` | `armv8.2` |
 
-A Linux program that reaches a `link linux` line links dynamically against glibc 2.35 instead. [Chapter 17]({{% relref "17-c-interop" %}}) describes that mode. `int` is 64 bits on all six targets. `c.long` is 32 bits on the two Windows targets and 64 bits on the other four.
+A Linux program built with `--memory-checks` links against glibc 2.35 instead, as [chapter 12]({{% relref "12-memory" %}}) describes. `int` is 64 bits on all six targets. `c.long` is 32 bits on the two Windows targets and 64 bits on the other four.
 
 The program of this chapter has one function per difference between the levels.
 
@@ -117,8 +117,6 @@ A level names a set of instructions. x86_64 has `v1`, `v2` and `v3`, the levels 
 | `armv8.0` | NEON and floating point | an atomic operation as a loop of exclusive load and store |
 | `armv8.2` | LSE, half-precision arithmetic, the dot products | an atomic operation in one instruction |
 | `armv8.5` | the extensions of ARMv8.3 to ARMv8.5, pointer authentication and BTI among them | the code of `armv8.2` in the two functions below |
-
-`tools/cpu-levels` holds the exact feature string of each level, and the test `cpu_levels_pin` compares it with the table of antic.
 
 `--cpu <level>` chooses the level of a build, and without it the build takes the default level of its target: `v3` on the three x86_64 targets, `armv8.0` on linux-arm64, `armv8.2` on windows-arm64 and `armv8.5` on macos-arm64. `antic --print-cpu-levels` prints the levels with their features and the default of each target. A level of the other architecture is refused, as "--target and --cpu" shows.
 
@@ -255,26 +253,17 @@ For a C++ programmer:
 
 ## Cross-building
 
-A package builds for all six targets with no network and no tool of the host. It holds the runtime of every target and level, the native libraries of every target and the sysroot of every target. The six builds below ran on the Mac, one after the other.
+A package builds for all six targets with no network and no tool of the host. It holds the runtime of every target and level, the native libraries of every target and the sysroot of every target. One command builds them all.
 
 ```sh
 anti build --release --target all
 ```
 
-| File under `dist/` | Bytes |
-|---|---:|
-| `linux-x86_64/release/levels` | 272,392 |
-| `linux-arm64/release/levels` | 295,448 |
-| `macos-x86_64/release/levels` | 78,656 |
-| `macos-arm64/release/levels` | 108,576 |
-| `windows-x86_64/release/levels.exe` | 61,440 |
-| `windows-arm64/release/levels.exe` | 57,344 |
-
-A Linux program is larger because it holds musl and mimalloc, and its `NOTICE.txt` of 8,322 bytes names both, where the other four hold 789. Each directory also holds `NOTICE.txt` and `levels-symbols.zip`, the symbols archive of [chapter 18]({{% relref "18-the-tool" %}}).
+Each target gets a directory `dist/<target>/release/` with the program, `NOTICE.txt` and `levels-symbols.zip`, the symbols archive of [chapter 18]({{% relref "18-the-tool" %}}). A Linux program is the largest, since it holds musl and mimalloc, and its notice names both.
 
 | Target | Sysroot of the package |
 |---|---|
-| The two Linux targets | the headers and the static libraries of musl, and a second sysroot of glibc 2.35 with its X11 and OpenGL libraries |
+| The two Linux targets | the headers and the static libraries of musl, and a second sysroot of glibc 2.35 |
 | The two macOS targets | the headers of the C library, the text stub `libSystem.tbd` and the version of the SDK |
 | The two Windows targets | the headers and the import libraries of mingw-w64 |
 
@@ -283,22 +272,6 @@ The frameworks of Apple are the one thing a package lacks. A program with a `lin
 `anti run` builds for the host alone, so a cross-built program is copied to its target to run. `anti check --targets all` runs the front end once per target and reports an error that one target alone has.
 
 Where it lives: `src/anti/build.c` loops over the targets, and `src/antic/driver_link.c` finds the runtime, the libraries and the sysroot of a target in the runtime archive.
-
-## Script mode
-
-The specification describes a script, and antic 0.2.0 builds none. `docs/anti-language-additions.md` describes a file whose first line is `#!/usr/bin/env anti`, which `anti file.anti` compiles into a cache and runs. The lexer refuses that first line. `anti` has no command that takes a source file as its first argument, and `anti hello.anti` prints the usage and exits with 2.
-
-```anti refused
-//! error: unexpected character `#`
-#!/usr/bin/env anti
-```
-
-A single file runs today in two commands, with no project and no manifest.
-
-```sh
-antic -o hello hello.anti
-./hello
-```
 
 ## -g and debugging
 
@@ -312,7 +285,7 @@ GCC and Clang write DWARF with `-g`, and MSVC writes a PDB. The debug informatio
 
 The debug information holds lines and function names. It holds no variable, no parameter and no type.
 
-lldb stops at a file and a line of a release build with `-g` and prints the frames by their Anti names. The session below sets a breakpoint on the `return` of `tick`.
+lldb stops at a file and a line of a release build with `-g` and prints the frames by their Anti names. `levels.anti` holds the program of this chapter, whose `tick` returns at line 12.
 
 ```text
 (lldb) breakpoint set -f levels.anti -l 12
@@ -320,17 +293,11 @@ Breakpoint 1: where = levels`levels.tick + 12 at levels.anti:12
 (lldb) run
 * thread #14, stop reason = breakpoint 1.1
     frame #0: 0x0000000100000980 levels`levels.tick at levels.anti:12 [opt]
-(lldb) bt
-  * frame #0: 0x0000000100000980 levels`levels.tick at levels.anti:12 [opt]
-    frame #1: 0x000000010000099c levels`anti.thread.JobCall<*anti.thread.Atomic<int>, int>.run at thread.anti:138 [opt]
-    frame #2: 0x0000000100008b70 levels`worker_main + 84
-    frame #3: 0x0000000100005424 levels`thread_main + 24
-    frame #4: 0x0000000186890c58 libsystem_pthread.dylib`_pthread_start + 136
 (lldb) frame variable
 error: no variable information is available in debug info for this compile unit
 ```
 
-The file of the session is the block above without its first line, so `tick` returns at line 12. Thread 14 is a thread of the pool, which took the job. In another run the main thread runs it itself, when its `join` comes first. The frames 2 and 3 are of the runtime and have no line. `frame variable` has nothing to print.
+The thread is one of the pool, which took the job. In another run the main thread runs it itself, when its `join` comes first. `frame variable` has nothing to print.
 
 `StackTrace.symbolize()` of [chapter 6]({{% relref "06-errors#error-origins-and-stack-traces" %}}) reads the same lines. In a build with `-g` it names the file and the line of each frame, and without it the function alone.
 
@@ -364,12 +331,12 @@ Where it lives: `src/antic/llvm_debug.c` writes the nodes, and `link_command` of
 
 ### What it costs
 
-`-g` changes no instruction of the program. `llvm-objdump -d` of the pinned tools prints the same 10,831 lines for the program of the session and for the build without the option, addresses included. The debug sections make the Mach-O file 114,912 bytes against 110,192. The debug map of a Mach-O program names each object by its absolute path, so the size with `-g` grows with the directory of the build. The same build in a directory whose name is 32 characters longer is 114,944 bytes.
+`-g` changes no instruction of the program. The debug map of a Mach-O program names each object by its absolute path. A longer name of the build directory therefore makes a larger file.
 
 | Cost | Without `-g` | With `-g` |
 |---|---|---|
-| Instructions of the program | the plain build | the same, 10,831 lines of `llvm-objdump -d` in both |
-| Bytes of the Mach-O program of the session | 110,192 | 114,912, and more for a build directory of a longer name |
+| Instructions of the program | the plain build | the same |
+| Bytes of the program | the plain build | the debug sections more |
 | The build id | the id of the program | the same id, since the digest leaves the debug information out |
 | Calls into the runtime, heap allocations, locks, checks | none added | none added |
 | A dev object of `anti build` | always built with `-g` | the same |
@@ -407,17 +374,9 @@ The digest leaves these out.
 - Every path, so that two links of one program in two directories carry one id.
 - What `-g` added to the text: each `!dbg` and the metadata nodes of the debug information.
 
-The id stands in the notice of the program, as the line `build <id>` after the begin marker `ANTI_LICENSES_BEGIN`. The program of this chapter was linked four times for macos-arm64, and all four links carry the same id.
+The id stands in the notice of the program, as the line `build <id>` after the begin marker `ANTI_LICENSES_BEGIN`. Two links of one source carry one id, in any directory, with `-g` or without it. Another target gives another id.
 
-| Link | Build id |
-|---|---|
-| `antic -o levels levels.anti` | `dc7a39f712811d086a09fde76fe5c31ff8b9b52e362552f2c650bbcd61e45467` |
-| the same command in another directory | the same |
-| with `-g` | the same |
-| with `--lto none` | the same |
-| with `--target linux-x86_64` | `5c67d419d86c00f0ff7f526f2eeba6c5bad1648088762551cd87dca9283254be` |
-
-A change of the source or of the runtime library gives another id, and so does a compiler that writes another LLVM text. The test `program_build_id` of the suite links one program twice, with `-g` and without it, and compares the ids.
+A change of the source or of the runtime library gives another id, and so does a compiler that writes another LLVM text.
 
 The id ties a trace to the symbols of its build. A raw stack trace prints one `module` line per loaded binary with its id. `anti symbols` matches each id to a symbols archive, as [chapter 18]({{% relref "18-the-tool" %}}) shows. `-g` does not change the id, so a trace of a stripped release program resolves against the archive of the same build.
 
