@@ -1119,7 +1119,8 @@ add_expect_test(std_graphics_calls_of_raylib STATUS 0
 # [LIB-22]: what `clear` and the round shapes hand to raylib shows on a window
 # alone, so these read the LLVM IR as well. `clear` draws the shapes that wait
 # before it fills the window, and each round shape draws behind a compare of its
-# radius with zero.
+# radius with zero. The ellipse compares both radii, and the block of the second
+# compare stands behind that of the call.
 add_expect_test(std_graphics_clear_covers_the_shapes STATUS 0
     PATTERN "Canvas\\.clear\\([^}]*call void [^@]*@rlDrawRenderBatchActive\\([^}]*call void [^@]*@ClearBackground\\("
     COMMAND "$<TARGET_FILE:antic>" --runtime "${ANTIC_RUNTIME_DIR}" --dump-llvm
@@ -1129,8 +1130,13 @@ foreach(shape circle|DrawCircleSector circle_gradient|DrawCircleGradient
     string(REPLACE "|" ";" shape "${shape}")
     list(GET shape 0 name)
     list(GET shape 1 call)
+    set(compare "[^}]*fcmp ogt float %v[0-9]+, 0[^}]*br i1 ")
+    set(second "")
+    if(name STREQUAL "ellipse")
+        set(second "${compare}")
+    endif()
     add_expect_test(std_graphics_no_radius_draws_no_${name} STATUS 0
-        PATTERN "Canvas\\.${name}\\([^}]*fcmp ogt float %v[0-9]+, 0[^}]*br i1 [^}]*call void [^@]*@${call}\\("
+        PATTERN "Canvas\\.${name}\\(${compare}[^}]*call void [^@]*@${call}\\(${second}"
         COMMAND "$<TARGET_FILE:antic>" --runtime "${ANTIC_RUNTIME_DIR}"
                 --dump-llvm
                 "${CMAKE_CURRENT_SOURCE_DIR}/std/graphics_allocations.anti")
