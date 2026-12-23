@@ -1840,9 +1840,6 @@ antic_check_test(bitfield_compound "out of range"
 antic_check_test(bitfield_literal "out of range"
     "bitfield_literal\\.anti:[0-9]+: value out of range for the 20 bits of b: value 524288"
     ON)
-antic_check_test(bitfield_class "out of range"
-    "bitfield_class\\.anti:[0-9]+: value out of range for the 9 bits of kind: value 512"
-    ON)
 # Decision 24 of "Decisions of 2026-10-11": a dev build checks the
 # bounds of `xs[lo..hi]` as it checks an index.
 antic_check_test(slice_range "out of bounds"

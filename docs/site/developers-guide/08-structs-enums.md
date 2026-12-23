@@ -355,9 +355,9 @@ C and C++ change a layout with `#pragma pack` or `__attribute__((packed))`, and 
 
 ### The feature
 
-`packed` before `struct`, `union` or `class` removes the padding. Every field then starts at the byte after the one before it, and the type has alignment 1.
+`packed` before `struct` or `union` removes the padding. Every field then starts at the byte after the one before it, and the type has alignment 1.
 
-`align(N)` after the name raises the alignment of the type to `N` bytes, and its size becomes a multiple of `N`. `N` is a constant power of two up to 4096, the size of a page, and a larger `N` is refused. On a class, `align(N)` stands before `inherits`.
+`align(N)` after the name raises the alignment of the type to `N` bytes, and its size becomes a multiple of `N`. `N` is a constant power of two up to 4096, the size of a page, and a larger `N` is refused. A class and an enum take neither word.
 
 Both may stand on one declaration. `packed struct Frame align(4)` has no padding between its fields and is 8 bytes, a multiple of 4.
 
@@ -426,7 +426,7 @@ struct Cell align(width) { hits: u64 }
 ```
 
 ```anti refused
-//! error: `packed` stands before `struct`, `union` or `class`
+//! error: `packed` stands on a `struct` or a `union`
 packed enum Mode { Read, Write }
 ```
 
@@ -485,7 +485,7 @@ retq
 
 Both reads are one `movq`. On arm64 the aligned read is `ldr x0, [x0, #0x10]` and the packed one is `ldur x0, [x0, #0x6]`. The second is the form of the load that takes an offset that is no multiple of 8.
 
-Where it lives: `item_level`, `struct_item` and `class_item` of `src/antic/parser_item.c` read the two words. `compute` of `src/antic/layout.c` applies `t->packed` and `t->align`. `src/antic/header.c` writes `#pragma pack(push, 1)` around a packed type in the C header. The `align(N)` of a struct or a union that is not packed is `ANTI_ALIGNAS(N)` on its first field, a macro that the header defines as `_Alignas(n)` for C and `alignas(n)` for C++. A `#pragma pack` caps such an `_Alignas`, so the `align(N)` of a packed type, and of every class, stands on the type itself as `ANTI_ALIGNED(N)`, which is `__attribute__((aligned(n)))`, or `__declspec(align(n))` for MSVC. `aligned_on_type` of the same file decides between the two.
+Where it lives: `item_level` and `struct_item` of `src/antic/parser_item.c` read the two words. `compute` of `src/antic/layout.c` applies `t->packed` and `t->align`. `src/antic/header.c` writes `#pragma pack(push, 1)` around a packed type in the C header. The `align(N)` of a struct or a union that is not packed is `ANTI_ALIGNAS(N)` on its first field, a macro that the header defines as `_Alignas(n)` for C and `alignas(n)` for C++. A `#pragma pack` caps such an `_Alignas`, so the `align(N)` of a packed type, and of every class, stands on the type itself as `ANTI_ALIGNED(N)`, which is `__attribute__((aligned(n)))`, or `__declspec(align(n))` for MSVC. `aligned_on_type` of the same file decides between the two.
 
 ### What it costs
 
@@ -516,7 +516,7 @@ For a C programmer:
 For a C++ programmer:
 
 - `align(N)` is `alignas(N)` on the type. A single field takes no `align`.
-- A packed class keeps its table pointer as its first field, at offset 0.
+- `packed` and `align(N)` stand on a struct or a union, not on a class. A class that needs an alignment holds a struct that has it.
 
 ## Unions and bitfields
 
@@ -573,7 +573,7 @@ A bitfield is a field with a width in bits after its type, `kind: u8 : 4`. The t
 - `+%=`, `-%=` and `*%=` wrap at the width of the field. None of them is checked.
 - A bitfield has no address. `&h.kind` is refused.
 - `_: u32 : 0` is the zero-width bitfield of C. It ends the unit, so the next field starts at the next multiple of the alignment of its type. The name `_` names nothing, and no literal mentions it.
-- A struct, a union and a class body hold bitfields. A union holds no zero-width one.
+- A struct and a union hold bitfields, and a class holds none. A union holds no zero-width one.
 
 ```anti
 //! name: bits

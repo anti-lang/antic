@@ -49,6 +49,8 @@ pub packed struct Tight
 {
 	a: u8,
 	b: u32,
+	/// Three bits.
+	low: u8 : 3,
 
 	/// Two levels are equal.
 	pub operator fn eq(self, b: Tight) -> bool
@@ -104,8 +106,6 @@ pub class Leaf inherits Base implements Named
 	pub part: Part = Part { n: 0 },
 	/// An owned pointer.
 	pub own next: ?*Part = none,
-	/// Three bits.
-	pub low: u8 : 3 = 0,
 
 	pub fn name(self) -> str
 	{

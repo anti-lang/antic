@@ -1,0 +1,1 @@
+classes_packed_class.anti:4:1: error: `packed` stands on a `struct` or a `union`

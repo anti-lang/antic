@@ -25,10 +25,11 @@ struct Inside
 	w: Wide = Wide { },
 }
 
-class Spread align(32)
+class Spread
 {
 	pub a: u8 = 7,
 	pub b: int = 0,
+	pub w: Wide = Wide { a: 0 },
 }
 
 union Half align(32)
@@ -70,7 +71,7 @@ fn elements_of_a_class() -> int
 	let p = alloc [3]Spread;
 	p[2].b = 40;
 	let last = Address { s: &p[2] };
-	let sum = p[2].a as int + p[1].b + p[2].b + (last.n % 32) as int;
+	let sum = p[2].a as int + p[1].b + p[2].b + (last.n % 64) as int;
 	delete(p);
 	delete(pad);
 	return sum;

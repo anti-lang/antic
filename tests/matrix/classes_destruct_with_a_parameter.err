@@ -1,0 +1,5 @@
+classes_destruct_with_a_parameter.anti:6:5: error: `destruct` takes `self` alone and gives no result
+classes_destruct_with_a_parameter.anti:13:5: error: `destruct` takes `self` alone and gives no result
+classes_destruct_with_a_parameter.anti:21:5: error: `destruct` takes `self` alone and gives no result
+classes_destruct_with_a_parameter.anti:28:5: error: `destruct` takes `self` alone and gives no result
+classes_destruct_with_a_parameter.anti:36:5: error: `destruct` takes `self` alone and gives no result

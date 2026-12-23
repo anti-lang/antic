@@ -1828,6 +1828,9 @@ static struct type *check_struct_lit(struct checker *c, struct expr *e,
         if (sym == NULL &&
             (t = types_declared(c->types, name, true)) != NULL) {
             /* A type the compiler declares. */
+        } else if (sym == NULL && sema_name_is(name, LANG_OBJECT)) {
+            sema_error_at(c, e->pos, "`" LANG_OBJECT "` is never made");
+            return sema_builtin(c, TYPE_ERROR);
         } else if (sym == NULL || sym->kind != SYMBOL_STRUCT) {
             sema_error_at(c, e->pos, "unknown struct `%.*s`",
                           (int)name->length, name->text);

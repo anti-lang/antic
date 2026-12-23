@@ -1,9 +1,9 @@
 //! A constant past the width of a bitfield of one bit, by R048 of "Rules of
 //! 2026-10-13". The message names one bit.
 
-class Header
+struct Header
 {
-	pub on: u8 : 1 = 2,
+	on: u8 : 1 = 2,
 }
 
 fn main() -> int

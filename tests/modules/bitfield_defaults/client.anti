@@ -1,4 +1,4 @@
-//! The client of the bitfields library. It builds the class without naming a
+//! The client of the bitfields library. It builds the struct without naming a
 //! field, alone and as a field of a class of its own, and prints every default
 //! the library file carried, the constant and the default of a struct with a
 //! unit break among them.
@@ -28,7 +28,7 @@ fn main() -> int
 	show("named", &b);
 	let c = alloc bits.Bits { };
 	show("heap", c);
-	delete(c);
+	free(c);
 	let h = Holder { };
 	show("field", &h.inner);
 	printf("after %lld\n".ptr, h.after);

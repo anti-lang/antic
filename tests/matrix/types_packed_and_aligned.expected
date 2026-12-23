@@ -31,8 +31,6 @@ alloc 0
 sizes 64 192 128
 aligned in packed 104 1005 7
 sizes 8 13 24
-packed class 142 3 19
-aligned class 4 0 32
 packed union 4 9 5
 aligned union 6 0 16
 generic 1 100 16 9 3

@@ -1,0 +1,2 @@
+classes_abstract_class_without_an_abstract_function.anti:5:16: error: an `abstract class` holds at least one `abstract fn`, and `Empty` has none
+classes_abstract_class_without_an_abstract_function.anti:20:16: error: an `abstract class` holds at least one `abstract fn`, and `Filled` has none

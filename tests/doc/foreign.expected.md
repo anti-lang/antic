@@ -38,7 +38,7 @@ Take a generator and give back its builder.
 ## Quiet
 
 ```anti
-pub abstract class Quiet inherits random.Random
+pub class Quiet inherits random.Random
 ```
 
 A generator of its own.
@@ -54,7 +54,7 @@ A builder of its own.
 ## Still
 
 ```anti
-pub abstract class Still inherits SystemError
+pub class Still inherits SystemError
 ```
 
 A failure of its own.

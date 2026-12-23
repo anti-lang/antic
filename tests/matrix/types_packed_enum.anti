@@ -1,4 +1,4 @@
-//! `packed` stands before `struct`, `union` or `class`, and an enum takes none.
+//! `packed` stands on a `struct` or a `union`, and an enum takes none. [T-8]
 
 packed enum Level
 {

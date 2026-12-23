@@ -1,14 +1,14 @@
-//! A class whose bitfields carry defaults. The library file carries each one,
+//! A struct whose bitfields carry defaults. The library file carries each one,
 //! and a client writes them into the unit they share. A struct with a unit
 //! break between its bitfields is the value of a constant and the default of a
 //! field, and the library file carries the break as a constant of no value.
 
-pub class Bits
+pub struct Bits
 {
-	pub low: u8 : 3 = 5,
-	pub flag: u8 : 1 = 1,
-	pub mid: i8 : 3 = -2,
-	pub whole: int = 7,
+	low: u8 : 3 = 5,
+	flag: u8 : 1 = 1,
+	mid: i8 : 3 = -2,
+	whole: int = 7,
 }
 
 /// Two bitfields with a unit break between them.

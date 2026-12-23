@@ -1,0 +1,44 @@
+//! `destruct` takes `self` alone and gives no result, in a plain and in a
+//! generic class. [C-12]
+
+class Parameter
+{
+	fn destruct(self, n: int)
+	{
+	}
+}
+
+class Result
+{
+	fn destruct(self) -> int
+	{
+		return 1;
+	}
+}
+
+class NoSelf
+{
+	fn destruct()
+	{
+	}
+}
+
+class Never
+{
+	fn destruct(self) -> never
+	{
+		while true do { }
+	}
+}
+
+class Box<T>
+{
+	fn destruct(self, v: T)
+	{
+	}
+}
+
+fn main() -> int
+{
+	return 0;
+}

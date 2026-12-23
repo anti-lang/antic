@@ -1,8 +1,8 @@
-//! `packed` and `align(N)` on a struct, a union, a class and a generic struct.
-//! A packed struct puts a field of every kind at an odd offset, and each is
-//! read, written, passed and addressed there. An aligned type is checked by its
-//! size and by the address of a local, of an element, of a field and of memory
-//! from `alloc`. A line names its subject.
+//! `packed` and `align(N)` on a struct, a union and a generic struct. A packed
+//! struct puts a field of every kind at an odd offset, and each is read,
+//! written, passed and addressed there. An aligned type is checked by its size
+//! and by the address of a local, of an element, of a field and of memory from
+//! `alloc`. A line names its subject.
 
 import anti.c;
 import anti.lang;
@@ -344,19 +344,7 @@ fn aligned_in_packed()
 	printf("sizes %lld %lld %lld\n".ptr, size_of(In), size_of(Out), size_of(Norm));
 }
 
-// A class and a union take both words.
-
-packed class Tight
-{
-	pub a: u8,
-	pub b: u64,
-	pub c: u16,
-}
-
-class Spread align(32)
-{
-	pub a: u8,
-}
+// A union takes both words.
 
 packed union Bytes
 {
@@ -373,15 +361,6 @@ union Sixteen align(16)
 
 fn other_types()
 {
-	let t = Tight { a: 1, b: 2, c: 3 };
-	t.b += 40;
-	let b = &t.b;
-	*b += 100;
-	printf("packed class %llu %d %lld\n".ptr, t.b, t.c as c.int, size_of(Tight));
-	let s = Spread { a: 4 };
-	let place = Address { s: &s };
-	printf("aligned class %d %lld %lld\n".ptr, s.a as c.int,
-		(place.n % 32) as int, size_of(Spread));
 	let u = Bytes { b: 0x01020304 };
 	u.c[4] = 9;
 	printf("packed union %d %d %lld\n".ptr, u.a as c.int, u.c[4] as c.int,

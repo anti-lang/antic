@@ -1,0 +1,21 @@
+//! A bitfield stands in a `struct` or a `union`, and no class body holds one,
+//! whether it has a default, is a unit break or stands in a generic class.
+//! [T-8] [C-2]
+
+class Flags
+{
+	pub low: u8 : 3 = 5,
+	pub high: u8 : 4,
+	_: u8 : 0,
+}
+
+class Box<T>
+{
+	pub v: T,
+	pub on: u8 : 1 = 0,
+}
+
+fn main() -> int
+{
+	return 0;
+}

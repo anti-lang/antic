@@ -1833,6 +1833,13 @@ static bool resolve_callee(struct checker *c, struct expr *e,
         }
         return type_callee(c, owner, g, form);
     }
+    if (callee->kind == EXPR_NAME &&
+        sema_lookup(c, &callee->as.name) == NULL &&
+        sema_name_is(&callee->as.name, LANG_OBJECT)) {
+        sema_error_at(c, callee->pos, "`" LANG_OBJECT "` is never made");
+        form->result = sema_builtin(c, TYPE_ERROR);
+        return true;
+    }
     if (callee->kind == EXPR_FIELD &&
         callee->as.field.base->kind == EXPR_NAME &&
         sema_lookup(c, &callee->as.field.base->as.name) == NULL &&

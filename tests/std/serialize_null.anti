@@ -1,11 +1,11 @@
 //! A field that the default `serialize` cannot write is `null`, and
-//! `Object.deserialize` leaves it at its default: a bitfield, a union, and an
-//! `own` slice of class values or of slices. An array is written as its
-//! elements and comes back with them. A pointer, a function pointer and an
-//! `own` slice without elements are `null` too, and that `null` is their value,
-//! so they come back as `none` or empty whatever their default is. A `str` is
-//! always a string, the empty one included. Every field below holds a value
-//! other than its default before the object is written.
+//! `Object.deserialize` leaves it at its default: a union, and an `own` slice
+//! of class values or of slices. An array is written as its elements and comes
+//! back with them. A pointer, a function pointer and an `own` slice without
+//! elements are `null` too, and that `null` is their value, so they come back
+//! as `none` or empty whatever their default is. A `str` is always a string,
+//! the empty one included. Every field below holds a value other than its
+//! default before the object is written.
 import anti.c;
 import anti.io;
 import anti.text;
@@ -28,15 +28,8 @@ fn twice(n: int) -> int
 	return n * 2;
 }
 
-class Base
+class Kinds
 {
-	pub low: u8 : 3 = 5,
-}
-
-class Kinds inherits Base
-{
-	pub high: u8 : 4 = 9,
-	pub mid: i8 : 3 = -2,
 	pub arr: [3]i32 = [1, 2, 3],
 	pub word: Word,
 	pub own tags: []Tag,
@@ -50,8 +43,7 @@ class Kinds inherits Base
 
 fn show(k: *Kinds)
 {
-	printf("bits %d %d %d arr %d %d %d word %d\n".ptr, k.low as c.int,
-		k.high as c.int, k.mid as c.int, k.arr[0] as c.int,
+	printf("arr %d %d %d word %d\n".ptr, k.arr[0] as c.int,
 		k.arr[1] as c.int, k.arr[2] as c.int, k.word.i as c.int);
 	printf("slices %d %d %d pointers %d %d %d name \"%.*s\"\n".ptr,
 		k.tags.len as c.int, k.rows.len as c.int, k.counts.len as c.int,
@@ -72,9 +64,6 @@ fn main() -> int
 		counts: []i32 { ptr: none, len: 0 },
 		name: "",
 	};
-	k.low = 2;
-	k.high = 3;
-	k.mid = 1;
 	k.arr = [7, 8, 9];
 	k.f = none;
 	show(k);

@@ -870,7 +870,7 @@ void test_parser(void)
     }
     {
         static const struct expected_error e[] = {
-            {1, 1, "`packed` stands before `struct`, `union` or `class`"}};
+            {1, 1, "`packed` stands on a `struct` or a `union`"}};
         errors("packed fn g() {}\n", e, 1);
     }
     {
@@ -986,12 +986,11 @@ void test_parser(void)
               "    type int\n"
               "  none\n");
     /* The base follows the name after every modifier, and a base of
-       another module is qualified by it. `align` stays next to the
-       name. */
+       another module is qualified by it. */
     parses_to("abstract class Shape inherits Base {}\n"
               "class Circle inherits shapes.Shape {}\n"
               "pub class Square inherits Shape {}\n"
-              "packed class Wide align(16) inherits Base { x: u8 }\n",
+              "class Wide inherits Base { x: u8 }\n",
               "class_decl Shape\n"
               "  abstract\n"
               "  inherits Base\n"
@@ -1000,9 +999,6 @@ void test_parser(void)
               "pub class_decl Square\n"
               "  inherits Shape\n"
               "class_decl Wide\n"
-              "  packed\n"
-              "  align\n"
-              "    int_lit 16\n"
               "  inherits Base\n"
               "  field x\n"
               "    type u8\n");

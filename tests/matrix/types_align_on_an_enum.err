@@ -1,1 +1,1 @@
-types_align_on_an_enum.anti:4:12: error: expected `{`
+types_align_on_an_enum.anti:3:12: error: `align(N)` stands on a `struct` or a `union`

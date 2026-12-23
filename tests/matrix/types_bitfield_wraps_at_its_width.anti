@@ -12,12 +12,6 @@ struct Narrow
 	c: u32 : 20,
 }
 
-class Counter
-{
-	pub n: u8 : 4 = 0,
-	pub s: i16 : 5 = 0,
-}
-
 fn wrapping()
 {
 	let w = Narrow { a: 7, b: 3, c: 0xFFFFF };
@@ -36,17 +30,8 @@ fn wrapping()
 	printf("*%%= %d %d\n".ptr, w.a as c.int, w.b as c.int);
 }
 
-fn fields_of_a_class()
-{
-	let c = Counter { n: 15, s: 15 };
-	c.n +%= 2;
-	c.s +%= 1;
-	printf("class +%%= %d %d\n".ptr, c.n as c.int, c.s as c.int);
-}
-
 fn main() -> int
 {
 	wrapping();
-	fields_of_a_class();
 	return 0;
 }

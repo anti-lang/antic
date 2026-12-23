@@ -898,6 +898,12 @@ each, until Eddie reviews them.
 - `[provisional]` `C-10`: a handler of `self.super.construct` that goes on or returns is
   refused, "`construct` of `Circle` succeeds after the `construct` of its base failed".
   Reason: the base that failed tore its part down, and the rule leaves no base half made.
+- `[provisional]` `C-6`: an `abstract class` that declares no `abstract fn` is taken where
+  it leaves one of its base open. Reason: a class that is not abstract fills every one it
+  inherits, so such a class has no other form.
+- `[provisional]` `C-12`: `destruct` with a result, `-> never` among them, is refused with
+  the words for a parameter, "`destruct` takes `self` alone and gives no result". Reason:
+  nothing takes the result of a teardown.
 - `[provisional]` `J-4`: `Object.deserialize` gives `none` for a text that names a class
   whose `construct` takes parameters or may fail. Reason: the rule refuses the first in
   the reader, and the second has an error that the reader cannot hand on.

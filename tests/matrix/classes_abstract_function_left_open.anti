@@ -1,0 +1,25 @@
+//! A class that is not abstract fills every abstract function it inherits, over
+//! more than one base as well. [C-6]
+
+abstract class Shape
+{
+	abstract fn area(self) -> int;
+	abstract fn sides(self) -> int;
+}
+
+abstract class Solid inherits Shape
+{
+	concrete fn sides(self) -> int
+	{
+		return 4;
+	}
+}
+
+class Circle inherits Solid
+{
+}
+
+fn main() -> int
+{
+	return 0;
+}

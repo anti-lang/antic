@@ -1,0 +1,17 @@
+//! A class has at most one `destruct`. [C-12]
+
+class Twice
+{
+	fn destruct(self)
+	{
+	}
+
+	fn destruct(self)
+	{
+	}
+}
+
+fn main() -> int
+{
+	return 0;
+}

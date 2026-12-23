@@ -1,6 +1,6 @@
 //! A bitfield as wide as its type, `u64 : 64` and `i64 : 64`, in a literal, an
-//! assignment and the default of a class field. Every value fits such a field,
-//! so the check of a constant there passes over it.
+//! assignment and the default of a field. Every value fits such a field, so the
+//! check of a constant there passes over it.
 
 import anti.c;
 
@@ -12,9 +12,9 @@ struct Wide
 	high: i64 : 64,
 }
 
-class Holder
+struct Holder
 {
-	pub w: u64 : 64 = 18446744073709551615,
+	w: u64 : 64 = 18446744073709551615,
 }
 
 fn main() -> int

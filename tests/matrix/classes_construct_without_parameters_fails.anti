@@ -1,7 +1,7 @@
 //! `T()` of a `construct` without parameters that may fail is a failing call,
 //! in a `let` and after `alloc`. A class below calls it first and forwards the
 //! error. A failure tears down the fields set and runs the `destruct` of each
-//! base that finished, and none of its own. [C-10] [C-11]
+//! base that finished, and none of its own. [C-10] [C-11] [E-11]
 
 import anti.io;
 import anti.lang;

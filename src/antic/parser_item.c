@@ -43,8 +43,8 @@ static void leave_body(struct parser *p, size_t close)
     }
 }
 
-/* `align(N)` after the name of a struct, a union or a class, when it
-   stands there. Returns false after an error. */
+/* `align(N)` after the name of a struct or a union, when it stands
+   there. Returns false after an error. */
 static bool align_clause(struct parser *p, struct item *it)
 {
     if (!parser_is_word(p, parser_peek(p), "align")) {
@@ -54,6 +54,17 @@ static bool align_clause(struct parser *p, struct item *it)
     return parser_expect(p, TOKEN_LPAREN) &&
            (it->align = parser_expression(p)) != NULL &&
            parser_expect(p, TOKEN_RPAREN);
+}
+
+/* A class and an enum take no `align(N)`, by `T-8` of docs/v2-spec.md.
+   Returns false after refusing one. */
+static bool no_align_clause(struct parser *p)
+{
+    if (parser_is_word(p, parser_peek(p), "align")) {
+        parser_error_here(p, "`align(N)` stands on a `struct` or a `union`");
+        return false;
+    }
+    return true;
 }
 
 /* `implements Drawable, geo.Area<int>` in the header of a class or a
@@ -175,8 +186,16 @@ static bool class_body(struct parser *p, struct item *it, struct list *fields,
         }
         field_marks(p, &field);
         field.name_pos = parser_pos_of(parser_peek(p));
-        if (!field_declaration(p, &field) ||
-            (parser_accept(p, TOKEN_ASSIGN) &&
+        if (!field_declaration(p, &field)) {
+            return false;
+        }
+        if (field.bits != NULL) {
+            diagnostics_add(p->diags, field.bits->pos.line,
+                            field.bits->pos.column,
+                            "a bitfield stands in a `struct` or a `union`");
+            p->ok = false;
+        }
+        if ((parser_accept(p, TOKEN_ASSIGN) &&
              (field.value = parser_expression(p)) == NULL) ||
             !parser_no_field_clause(p)) {
             return false;
@@ -210,9 +229,7 @@ static struct item *class_item(struct parser *p, struct item *it)
         !parser_type_params(p, it, false)) {
         return NULL;
     }
-    /* DESIGN: `align(N)` stays directly after the name, as on a struct,
-       and the base follows it. */
-    if (!align_clause(p, it)) {
+    if (!no_align_clause(p)) {
         return NULL;
     }
     /* The base is one name, qualified by its module or not, and no field
@@ -357,7 +374,7 @@ static struct item *enum_item(struct parser *p, struct item *it)
 
     parser_next(p);
     it->kind = ITEM_ENUM;
-    if (!parser_expect_declared(p, &it->name)) {
+    if (!parser_expect_declared(p, &it->name) || !no_align_clause(p)) {
         return NULL;
     }
     /* `enum Mode: u8` names the underlying type. Without one the type
@@ -456,20 +473,18 @@ static struct item *item_level(struct parser *p)
         it->worker = true;
     }
     /* DESIGN: packed and align are contextual words. packed is one only
-       directly before struct, union or class, and align only
-       between the name of one of them and its opening brace. */
+       directly before struct or union, and align only between the name of
+       one of them and its opening brace. Neither stands on another type,
+       by `T-8` of docs/v2-spec.md. */
     if (parser_is_word(p, parser_peek(p), "packed") &&
         (parser_peek_at(p, 1)->kind == TOKEN_STRUCT ||
-         parser_peek_at(p, 1)->kind == TOKEN_UNION ||
-         parser_peek_at(p, 1)->kind == TOKEN_CLASS)) {
+         parser_peek_at(p, 1)->kind == TOKEN_UNION)) {
         parser_next(p);
         it->packed = true;
     } else if (parser_is_word(p, parser_peek(p), "packed")) {
         /* No item starts with a name, so the word is meant as the
-           modifier, and R060 of "Rules of 2026-10-13" names what takes
-           it. An enum takes none. */
-        parser_error_here(p, "`packed` stands before `struct`, `union` "
-                             "or `class`");
+           modifier. */
+        parser_error_here(p, "`packed` stands on a `struct` or a `union`");
         return NULL;
     }
     it->name_pos = parser_pos_of(parser_peek_at(p, 1));

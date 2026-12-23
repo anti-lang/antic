@@ -1,0 +1,3 @@
+classes_object_is_never_made.anti:6:10: error: `Object` is never made
+classes_object_is_never_made.anti:7:16: error: `Object` is never made
+classes_object_is_never_made.anti:8:10: error: `Object` is never made

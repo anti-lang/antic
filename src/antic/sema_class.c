@@ -494,8 +494,8 @@ static void require_filled_chain(struct checker *c, const struct item *it,
             /* A function that lacks `concrete` got its message from
                refuse_redeclared. */
             if (filled == NULL || filled->contract == FN_ABSTRACT) {
-                sema_error_at(c, it->name_pos, "`%.*s` lacks `concrete fn "
-                              "%.*s`", (int)it->name.length, it->name.text,
+                sema_error_at(c, it->name_pos, "`%.*s` does not fill "
+                              "`%.*s`", (int)it->name.length, it->name.text,
                               (int)a->name.length, a->name.text);
             }
         }
@@ -669,6 +669,53 @@ static void check_operator_names(struct checker *c, const struct item *it,
 
     for (j = 0; j < it->member_count; j++) {
         check_operator_item(c, it->members[j], t);
+    }
+}
+
+/* DESIGN: a class that is never made leaves a function for a class below
+   to fill, so an abstract class has an open function, by `C-6` of
+   docs/v2-spec.md. It declares one or leaves one of a base open. */
+static void require_open_function(struct checker *c, const struct item *it,
+                                  const struct type *t)
+{
+    const struct type *up;
+    size_t j;
+
+    if (it->kind != ITEM_CLASS || !it->is_abstract) {
+        return;
+    }
+    for (up = t; up != NULL; up = sema_inherited(up)) {
+        for (j = 0; j < up->member_count; j++) {
+            const struct item *m = up->members[j];
+            const struct item *filled;
+            if (m->kind != ITEM_FN || m->contract != FN_ABSTRACT) {
+                continue;
+            }
+            filled = types_primary_member(t, &m->name);
+            if (filled == NULL || filled->contract == FN_ABSTRACT) {
+                return;
+            }
+        }
+    }
+    sema_error_at(c, it->name_pos, "an `abstract class` holds at least one "
+                  "`abstract fn`, and `%.*s` has none",
+                  (int)it->name.length, it->name.text);
+}
+
+/* The form of `destruct`, by `C-12` of docs/v2-spec.md. One that may
+   fail has its message where its type is made. */
+static void check_destruct(struct checker *c, const struct item *it)
+{
+    size_t j;
+
+    for (j = 0; j < it->member_count; j++) {
+        const struct item *m = it->members[j];
+        if (m->kind == ITEM_FN && sema_name_is(&m->name, "destruct") &&
+            (!m->has_self || m->param_count > 0 || m->result != NULL ||
+             m->never)) {
+            sema_error_at(c, m->name_pos,
+                          "`destruct` takes `self` alone and gives no result");
+        }
     }
 }
 
@@ -1039,6 +1086,8 @@ void sema_check_classes(struct checker *c)
         check_operator_names(c, it, t);
         check_one_construct(c, it);
         if (it->kind == ITEM_CLASS) {
+            require_open_function(c, it, t);
+            check_destruct(c, it);
             require_base_construct(c, it, t);
         }
         check_interfaces(c, it, t);
@@ -1198,6 +1247,8 @@ struct required {
     /* The walk is in the handler of the call of the base's `construct`,
        where the base has failed. */
     bool base_failed;
+    /* A `yield` of that handler goes on after the call. */
+    bool yield_goes_on;
 };
 
 static bool sets_block(struct checker *c, const struct required *r,
@@ -1247,8 +1298,6 @@ static void set_target(const struct required *r, const struct expr *target,
         base->symbol != r->fn->self) {
         return;
     }
-    /* A `yield` of that handler goes on after the call. */
-    bool yield_goes_on;
     for (i = 0; i < r->count; i++) {
         if (types_same_name(&r->fields[i]->name, &target->as.field.name)) {
             set[i] = true;
@@ -1282,6 +1331,7 @@ static bool is_base_construct_call(const struct required *r,
 static void sets_handler(struct checker *c, const struct required *r,
                          const struct handler *h, const bool *set)
 {
+    struct required inner = *r;
     bool *copy;
 
     if (h->kind != HANDLE_BLOCK || h->body == NULL) {
@@ -1324,6 +1374,7 @@ static bool sets_stmt(struct checker *c, const struct required *r,
             struct required failed = *r;
             const struct handler *h = &s->as.expr->as.call.handler;
             failed.base_failed = true;
+            failed.yield_goes_on = true;
             if (h->kind == HANDLE_BLOCK && h->body != NULL &&
                 sets_block(c, &failed, h->body, copy)) {
                 require_set(c, &failed, copy, h->body->end);
@@ -1332,7 +1383,6 @@ static bool sets_stmt(struct checker *c, const struct required *r,
             sets_handler(c, r, &s->as.expr->as.call.handler, set);
         }
         /* A call of a function that returns `never` ends the path. */
-    struct required inner = *r;
         return !sema_calls_never(s);
     case STMT_LET:
         if (s->as.let.value != NULL && s->as.let.value->kind == EXPR_CALL) {
@@ -1374,7 +1424,6 @@ static bool sets_stmt(struct checker *c, const struct required *r,
        2026-10-13". T287 of docs/audit/tests-findings.md. */
     case STMT_WHILE:
         memcpy(copy, set, r->count);
-            failed.yield_goes_on = true;
         sets_block(c, r, s->as.loop.body, copy);
         return !sema_ends_path(s);
     case STMT_FOR:
@@ -1392,6 +1441,9 @@ static bool sets_stmt(struct checker *c, const struct required *r,
     case STMT_CONTINUE:
     case STMT_FAIL:
     case STMT_YIELD:
+        if (s->kind == STMT_YIELD && r->yield_goes_on) {
+            require_set(c, r, set, s->pos);
+        }
         return false;
     default:
         return true;
@@ -1431,6 +1483,11 @@ void sema_check_construct_sets(struct checker *c, const struct item *it)
         it->body == NULL) {
         return;
     }
+    /* A call in another place has the refusal of refuse_lifecycle_call. */
+    up = constructed_base(owner);
+    if (up != NULL && sema_construct_needs_call(up) && !c->saw_construct) {
+        report_uncalled(c, it->name_pos, owner, up);
+    }
     for (up = owner; up != NULL && up->kind == TYPE_CLASS; up = up->base) {
         n += up->field_count;
     }
@@ -1441,9 +1498,6 @@ void sema_check_construct_sets(struct checker *c, const struct item *it)
     for (up = owner; up != NULL && up->kind == TYPE_CLASS &&
                      (up == owner || sema_construct_of(up) == NULL);
          up = up->base) {
-        if (s->kind == STMT_YIELD && r->yield_goes_on) {
-            require_set(c, r, set, s->pos);
-        }
         for (i = 0; i < up->field_count; i++) {
             const struct struct_field *f = &up->fields[i];
             if (f->form != FIELD_PLAIN ||
@@ -1456,6 +1510,7 @@ void sema_check_construct_sets(struct checker *c, const struct item *it)
         }
     }
     r.base_failed = false;
+    r.yield_goes_on = false;
     if (r.count == 0 && (it->body->count == 0 ||
                          !is_base_construct_call(&r, it->body->stmts[0]))) {
         return;
@@ -1465,9 +1520,3 @@ void sema_check_construct_sets(struct checker *c, const struct item *it)
         require_set(c, &r, set, it->body->end);
     }
 }
-    /* A call in another place has the refusal of refuse_lifecycle_call. */
-    up = constructed_base(owner);
-    if (up != NULL && sema_construct_needs_call(up) && !c->saw_construct) {
-        report_uncalled(c, it->name_pos, owner, up);
-    }
-    r.yield_goes_on = false;

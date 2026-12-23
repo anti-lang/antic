@@ -1,0 +1,1 @@
+classes_align_on_a_class.anti:4:12: error: `align(N)` stands on a `struct` or a `union`

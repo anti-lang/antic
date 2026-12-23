@@ -1,0 +1,10 @@
+//! `Object` is the root of every class and is never made, by a literal, after
+//! `alloc` or by a call. [C-19]
+
+fn main() -> int
+{
+	let a = Object { };
+	let b = alloc Object { };
+	let c = Object();
+	return 0;
+}

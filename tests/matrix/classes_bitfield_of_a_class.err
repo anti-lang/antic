@@ -1,0 +1,4 @@
+classes_bitfield_of_a_class.anti:7:16: error: a bitfield stands in a `struct` or a `union`
+classes_bitfield_of_a_class.anti:8:17: error: a bitfield stands in a `struct` or a `union`
+classes_bitfield_of_a_class.anti:9:10: error: a bitfield stands in a `struct` or a `union`
+classes_bitfield_of_a_class.anti:15:15: error: a bitfield stands in a `struct` or a `union`

@@ -1,6 +1,7 @@
 //! `align(4096)`, the largest alignment by R051 of "Answers of 2026-10-18", on
-//! a struct, a class and a union. Each line gives the size and how far a local,
-//! a field and an element of `alloc [n]T` stand from a multiple of 4096.
+//! a struct, a union and a class that holds the struct. Each line gives the
+//! size and how far a local, a field and an element of `alloc [n]T` stand from
+//! a multiple of 4096.
 
 import anti.c;
 
@@ -24,9 +25,9 @@ struct Holder
 	page: Page,
 }
 
-class Frame align(4096)
+class Frame
 {
-	pub a: u8 = 7,
+	pub page: Page = Page { a: 7 },
 }
 
 union Slot align(4096)
@@ -52,7 +53,7 @@ fn main() -> int
 	let frame = Frame { };
 	let at = Address { f: &frame };
 	printf("class %lld %lld %d\n".ptr, size_of(Frame), (at.n % 4096) as int,
-		frame.a as c.int);
+		frame.page.a as c.int);
 	let slot = Slot { b: 5 };
 	printf("union %lld %lld\n".ptr, size_of(Slot), off(&slot as *byte));
 	return 0;

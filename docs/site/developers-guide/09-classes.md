@@ -777,7 +777,7 @@ A function of a class body takes `self`, a `*Class`, as its first parameter. A f
 - `self.super.f(args)` calls the body of the base, directly.
 - `let f = c.scaled;` is refused: a function of a value is no function value, since it would outlive its statement. `c.scaled()` calls it, and a closure that calls it is the value.
 
-A field takes a default, `pub r: f32 = 1.0`, a constant expression that every literal applies when it omits the field. A field may be a bitfield. `own` is a marker of [chapter 11]({{% relref "11-ownership" %}}). Every object has its own fields. What one module shares stands in a module variable of [chapter 3]({{% relref "03-values" %}}).
+A field takes a default, `pub r: f32 = 1.0`, a constant expression that every literal applies when it omits the field. `own` is a marker of [chapter 11]({{% relref "11-ownership" %}}). Every object has its own fields. What one module shares stands in a module variable of [chapter 3]({{% relref "03-values" %}}).
 
 `v.f(args)` looks in the class, then up its chain. A free function of the module is called as `f(&v)`. A class that holds another as a field reaches its members through the field, `car.engine.start()`. `use` is no form of a field and is refused.
 
@@ -1986,7 +1986,7 @@ Where it lives: `src/antic/lower_desc.c` writes the descriptors and the field li
 | Read-only bytes per class | a descriptor of 88, 48 per field, and the names | the same for a class that is reached |
 | Bytes per object | 0 | 0 |
 | `serialize` | one walk of the field list, and the appends of the text | the same |
-| `Object.deserialize` | a search of the registry by name, the memory of the object, the defaults, `construct` without arguments, one pass over the text | the same |
+| `Object.deserialize` | a search of the registry by name, the memory of the object, the defaults, `construct`, one pass over the text | the same |
 
 The descriptor costs space in the program and nothing in an object. Every program carries the descriptors of the classes it reaches, because `as?`, `delete` and the default `serialize` read them.
 

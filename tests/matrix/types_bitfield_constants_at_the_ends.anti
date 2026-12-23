@@ -17,10 +17,10 @@ struct Narrow
 	e: i32 : 31,
 }
 
-class Header
+struct Header
 {
-	pub kind: u8 : 4 = 15,
-	pub level: i8 : 4 = -8,
+	kind: u8 : 4 = 15,
+	level: i8 : 4 = -8,
 }
 
 union Bits

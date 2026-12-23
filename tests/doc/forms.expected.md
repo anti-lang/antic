@@ -87,6 +87,8 @@ A struct without padding.
 
 - `a: u8`
 - `b: u32`
+- `low: u8 : 3`
+  Three bits.
 
 - `pub operator fn eq(self, b: Tight) -> bool`
 
@@ -159,8 +161,6 @@ A class with every kind of field.
   A part the class holds inline.
 - `own next: ?*Part`
   An owned pointer.
-- `low: u8 : 3`
-  Three bits.
 
 - `pub fn name(self) -> str`
 

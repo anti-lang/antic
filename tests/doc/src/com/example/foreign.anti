@@ -31,7 +31,7 @@ pub class Keeper
 }
 
 /// A generator of its own.
-pub abstract class Quiet inherits random.Random
+pub class Quiet inherits random.Random
 {
 	fn construct(self)
 	{
@@ -45,6 +45,6 @@ pub abstract class Counting inherits m.Builder
 }
 
 /// A failure of its own.
-pub abstract class Still inherits SystemError
+pub class Still inherits SystemError
 {
 }

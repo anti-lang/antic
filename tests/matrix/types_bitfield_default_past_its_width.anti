@@ -1,9 +1,8 @@
-//! The default of a bitfield of a class fits its width, by R048 of "Rules of
-//! 2026-10-13".
+//! The default of a bitfield fits its width, by R048 of "Rules of 2026-10-13".
 
-class Header
+struct Header
 {
-	pub kind: u8 : 4 = 16,
+	kind: u8 : 4 = 16,
 }
 
 fn main() -> int

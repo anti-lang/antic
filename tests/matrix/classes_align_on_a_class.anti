@@ -1,0 +1,12 @@
+//! `align(N)` stands on a `struct` or a `union`, and a class takes none. [T-8]
+//! [C-2]
+
+class Wide align(16)
+{
+	pub a: u8 = 0,
+}
+
+fn main() -> int
+{
+	return 0;
+}
