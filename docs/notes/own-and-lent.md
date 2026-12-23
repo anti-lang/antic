@@ -53,7 +53,9 @@ and the word `lent` of v1 are gone, and git history holds how they worked.
   does not take.
 - `""` is the byte `anti_rt_empty` of the runtime in every module. `delete` of a
   `str` goes through `anti_rt_delete_text`, which passes over that address, so
-  a field and an element of `alloc [n]str` may keep their default.
+  a field and an element of `alloc [n]str` may keep their default. `b""` and the
+  bytes of `""` have that address too, so `delete` of a `[]byte` or a `*byte`
+  takes the same call.
 - `json.read` gives an `own` `str` field its text and an `own` slice each text
   in it. Every other text of a read stands in its `mem.Arena`, by
   `docs/notes/json.md`.

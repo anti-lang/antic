@@ -283,7 +283,7 @@ b0:
   store ptr null, ptr %v2, align 8
   %v9 = getelementptr i8, ptr %p0, i64 8
   %v11 = load ptr, ptr %v9, align 8
-  tail call void @free(ptr %v11)
+  tail call void @anti_rt_delete_text(ptr %v11)
   store ptr null, ptr %v9, align 8
   ret void
 }
@@ -292,7 +292,7 @@ b0:
 - `%p0` is the object.
 - The first three lines are the body of `destruct`, which the release build inlined. The `destruct` of a class runs before its fields go, so the body still reads what the object owns.
 - The fields go last to first. `shadow` stands at offset 24. `anti_rt_delete` tears down the object behind it through that object's own table and frees it. A pointer that holds `none` does nothing there.
-- `pixels` stands at offset 8, and the load reads the address of its buffer. `free` of the C library releases the buffer, since a byte has no teardown.
+- `pixels` stands at offset 8, and the load reads the address of its buffer. `anti_rt_delete_text` releases the buffer with `free` of the C library, and passes over the address of `b""`, which owns no memory. A byte has no teardown.
 - Each `own` field holds `none` after its teardown, so a second teardown of the same object frees nothing.
 - `atlas` at offset 32 and `name` at offset 40 are not `own`, and no instruction touches them.
 
@@ -308,7 +308,7 @@ Where it lives: `lower_class_teardown` and `destroy_buffer` of `src/antic/lower_
 | Bytes of an `own` pointer field | 8 | 8 |
 | Bytes of an `own` slice field | 16 | 16 |
 | Teardown of an `own` pointer to a class | one `anti_rt_delete`, one indirect call of the teardown, one `free`, one store of `none` | the same |
-| Teardown of an `own` slice of bytes | one `free`, one store of `none` | the same |
+| Teardown of an `own` slice of bytes | one `anti_rt_delete_text` with one `free`, one store of `none` | the same |
 | Checks | the test for a zero table in `anti_rt_delete` | the same |
 | Atomic operations | what a `destruct` of the program does | the same |
 | Locks | 0 | 0 |

@@ -1,0 +1,79 @@
+//! `b""` owns no memory, as `""` owns none, so a `delete` of it frees nothing:
+//! where a function gives it, under an `own` field, in an `own` slice of slices
+//! and in an `own` list, and through the address of its bytes. The empty bytes
+//! that `alloc` gives are freed. [M-6] [M-8]
+
+import anti.collection;
+import anti.io;
+import anti.text;
+
+fn literal() -> []byte
+{
+	return b"";
+}
+
+class Holder
+{
+	own bytes: []byte = b"",
+}
+
+class Slices
+{
+	own all: [][]byte,
+}
+
+class Listed
+{
+	own all: collection.List<[]byte> = collection.List<[]byte> { },
+}
+
+fn by_hand()
+{
+	delete(literal());
+	delete(text.to_bytes(""));
+	delete(text.to_bytes(text.copy("")));
+	delete(alloc [0]byte);
+}
+
+fn in_a_field()
+{
+	let empty = Holder { };
+	let given = Holder { bytes: alloc [3]byte };
+}
+
+fn in_a_slice()
+{
+	let all = alloc [2][]byte;
+	all[0] = b"";
+	all[1] = alloc [3]byte;
+	let held = Slices { all: all };
+}
+
+fn in_a_list()
+{
+	let held = Listed { };
+	held.all.push(literal());
+	held.all.push(alloc [3]byte);
+}
+
+fn by_address()
+{
+	let s = "";
+	delete(s.ptr);
+	delete(literal().ptr);
+}
+
+fn main() -> int
+{
+	by_hand();
+	io.println("by hand");
+	in_a_field();
+	io.println("in a field");
+	in_a_slice();
+	io.println("in a slice");
+	in_a_list();
+	io.println("in a list");
+	by_address();
+	io.println("by address");
+	return 0;
+}

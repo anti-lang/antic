@@ -849,6 +849,10 @@ each, until Eddie reviews them.
   address too. `""` itself owns no memory, and its `delete` stays silent. Reason: `free`
   of AddressSanitizer writes before the address, and the report of a literal named that
   write.
+- `[provisional]` `M-6`, `M-10`: `b""` and the bytes of `""` are the empty text, which owns
+  no memory. A `delete` of a `[]byte` or a `*byte` that holds it frees nothing, by hand
+  and under `own`, as for a `str`. Reason: a right program holds one, as the default of an
+  `own` field does, and `free` ended it.
 - `[provisional]` `T-7`: the line on a receiver that is no place holds in the body of a
   generic too. `hash`, an index and a function of an interface on a `T` refuse such a
   receiver there: "calling `T.hash` needs a place". Reason: the copy for a struct is

@@ -190,7 +190,7 @@ static void delete_memory(struct lowerer *l, const struct type *t,
         lower_object_call(l, RT_FN_DELETE, v, t);
         return;
     }
-    if (t->kind == TYPE_STR) {
+    if (t->kind == TYPE_STR || element->kind == TYPE_U8) {
         lower_rt_call(l, RT_FN_DELETE_TEXT, &v);
         return;
     }
@@ -211,7 +211,8 @@ static void delete_memory(struct lowerer *l, const struct type *t,
    other element is torn down in place by the one teardown, the elements of
    a slice last to first, and the memory then goes back with `free`. A
    pointer that is `none` holds nothing, and `free` of it does nothing. The
-   text of a `str` goes back through the runtime, which knows the empty one.
+   text of a `str` goes back through the runtime, which knows the empty one. So
+   does memory of bytes, since `b""` and the bytes of `""` are the empty text.
    owned says that a field of the type is `own`, so the elements of a slice
    that `delete` takes are deleted before the slice, by `M-8`. A plain
    `delete` of a slice leaves them, by `M-6`. */
