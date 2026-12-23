@@ -1,4 +1,4 @@
-//! An enum that is not exported crosses to C in no signature.
+//! An enum that is not exported crosses to C in no signature. [P-10]
 
 import anti.c;
 

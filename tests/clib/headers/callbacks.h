@@ -26,14 +26,8 @@ enum Color {
     Color_Green = 1
 };
 
-/* The tuple (i32, i32). */
-struct anti_tuple_i32_i32 {
-    int32_t _0;
-    int32_t _1;
-};
-
-/** Apply f to a point, a pair and a color. */
-int32_t apply(int32_t (*f)(Point, struct anti_tuple_i32_i32, int32_t, uint8_t *), uint8_t *context);
+/** Apply f to a point and a color. */
+int32_t apply(int32_t (*f)(Point, int32_t, uint8_t *), uint8_t *context);
 /** Call g with a function of the library that adds one. */
 int32_t nest(int32_t (*g)(int32_t (*)(int32_t), uint8_t *), uint8_t *context);
 

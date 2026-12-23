@@ -1,5 +1,5 @@
 /* The C header antic writes for a library: the structs, unions,
-   constants and functions it exports, the tuples of an exported
+   constants and functions it exports, the `?T` of an exported
    signature, the functions of a struct and the include
    guard. */
 
@@ -54,8 +54,8 @@ static void header_of(const char *path, const char *source,
     text_free(&out);
 }
 
-/* A tuple and a `?T` of an exported signature are named by their
-   elements, and an enum and a struct among them by their C names. */
+/* A `?T` of an exported signature is named by its T, an enum and a struct
+   by their C names. */
 static void element_names(void)
 {
     struct text out = {0};
@@ -63,19 +63,18 @@ static void element_names(void)
     if (header_text("com.example.geo",
                     "export enum Color { Red, Blue }\n"
                     "export struct Shape { side: i32 }\n"
-                    "export fn pair(c: (Color, i64), s: ?Shape,"
-                    " b: (*Shape, i64)) -> i64 { return c.1 + b.1; }\n",
+                    "export fn pair(c: ?Color, s: ?Shape,"
+                    " b: ?[2]*Shape) -> i64 { return 0; }\n",
                     &out)) {
         CHECK(strstr(text_cstr(&out),
-                     "int64_t pair(struct anti_tuple_5Color_int c, "
+                     "int64_t pair(struct anti_opt_5Color c, "
                      "struct anti_opt_5Shape s, "
-                     "struct anti_tuple_ptr_5Shape_int b);\n") != NULL);
+                     "struct anti_opt_a2_ptr_5Shape b);\n") != NULL);
     }
     text_free(&out);
 }
 
-/* The name of a `?T` writes the length before a user type name, as the
-   name of a tuple does, so `?slice_int` of a struct and `?[]int` have two
+/* The name of a `?T` writes the length before a user type name, so `?slice_int` of a struct and `?[]int` have two
    names, by 4 of "Answers of 2026-11-20" in docs/decisions.md. A built-in
    name keeps its form. No header holds a `?[]int`, since C cannot
    represent a slice, so the struct alone shows the length. */
@@ -96,11 +95,11 @@ static void optional_lengths(void)
 }
 
 /* Every public function of a struct has its prototype, and a private one
-   has none. A tuple that a function of a body alone names is declared
+   has none. A `?T` that a function of a body alone names is declared
    before it, and no class declares anything. */
 static void body_functions(void)
 {
-    static const char tuple[] = "struct anti_tuple_int_int {\n";
+    static const char optional[] = "struct anti_opt_int {\n";
     struct text out = {0};
     const char *declared;
     const char *used;
@@ -108,8 +107,8 @@ static void body_functions(void)
     if (header_text("com.example.geo",
                     "export struct Account { total: i64,"
                     " pub fn deposits(self, n: i64) { self.total += n; }"
-                    " pub fn split(self, p: (int, int)) -> int {"
-                    " return p.0; }"
+                    " pub fn split(self, p: ?int) -> int {"
+                    " return p ?? 0; }"
                     " fn hidden(self) { } }\n"
                     "pub class Box { pub n: i64,"
                     " pub fn shown(self) -> i64 { return self.n; } }\n",
@@ -117,10 +116,10 @@ static void body_functions(void)
         CHECK(strstr(text_cstr(&out),
                      "void Account_deposits(Account * /* non-null */ self, "
                      "int64_t n);\n") != NULL);
-        declared = strstr(text_cstr(&out), tuple);
+        declared = strstr(text_cstr(&out), optional);
         used = strstr(text_cstr(&out),
                       "int64_t Account_split(Account * /* non-null */ self, "
-                      "struct anti_tuple_int_int p);\n");
+                      "struct anti_opt_int p);\n");
         CHECK(declared != NULL && used != NULL && declared < used);
         CHECK(strstr(text_cstr(&out), "hidden") == NULL);
         CHECK(strstr(text_cstr(&out), "Box") == NULL);
@@ -148,10 +147,10 @@ static void header_orders(const char *source, const char *before,
 static void enum_functions(void)
 {
     header_orders("export enum Mode: u8 { Read, Write,"
-                  " pub fn next(self, p: (int, int)) -> int { return p.1; } }\n",
-                  "struct anti_tuple_int_int {\n",
+                  " pub fn next(self, p: ?int) -> int { return p ?? 0; } }\n",
+                  "struct anti_opt_int {\n",
                   "int64_t Mode_next(uint8_t * /* non-null */ self, "
-                  "struct anti_tuple_int_int p);\n");
+                  "struct anti_opt_int p);\n");
 }
 
 /* A name that the header writes before the definition of its struct has a
@@ -168,15 +167,15 @@ static void named_before(void)
                   "export union U { n: int }\n"
                   "export struct B { n: int }\n",
                   "typedef union U U;\n", "typedef struct A {\n");
-    header_orders("export struct A { p: ?*(int, ?*B) }\n"
+    header_orders("export struct A { p: ?*?[2]?*B }\n"
                   "export struct B { n: int }\n",
-                  "typedef struct B B;\n", "struct anti_tuple_int_optr_1B {\n");
-    header_orders("export struct A { p: ?*(int, B), n: int }\n"
+                  "typedef struct B B;\n", "struct anti_opt_a2_optr_1B {\n");
+    header_orders("export struct A { p: ?*?B, n: int }\n"
                   "export struct B { a: A }\n",
-                  "} B;\n", "struct anti_tuple_int_1B {\n");
-    header_orders("export struct A { p: ?*(int, B), n: int }\n"
+                  "} B;\n", "struct anti_opt_1B {\n");
+    header_orders("export struct A { p: ?*?B, n: int }\n"
                   "export struct B { a: A }\n",
-                  "struct anti_tuple_int_1B;\n", "typedef struct A {\n");
+                  "struct anti_opt_1B;\n", "typedef struct A {\n");
 }
 
 /* The include guard of a header is its name in capitals, with its digits
@@ -303,63 +302,6 @@ void test_header(void)
               "wchar_t w, "
               "uint64_t u);\n"
               "int32_t pick(int32_t default_, int32_t new_, Keys k);\n"
-              "\n"
-              "#ifdef __cplusplus\n"
-              "}\n"
-              "#endif\n"
-              "\n"
-              "#endif\n");
-    /* A tuple has no name of its own, so the header writes one struct
-       per distinct tuple of an exported signature, named after its
-       elements. */
-    header_of("com.example.geo",
-              "import anti.c;\n"
-              "export struct Vec2 { x: c.int, y: c.int }\n"
-              "/// Both answers of a division.\n"
-              "export fn divmod(a: int, b: int) -> (int, int) {\n"
-              "    return (a / b, a % b);\n"
-              "}\n"
-              "export fn scaled(v: Vec2, k: f32) -> (Vec2, f32) {\n"
-              "    return (v, k);\n"
-              "}\n"
-              "export fn first(p: (int, int)) -> int { return p.0; }\n",
-              "/* geo.h, the C interface of com.example.geo, written by antic.\n"
-              "   Do not edit. A failure that Anti cannot report calls abort(). */\n"
-              "#ifndef GEO_H\n"
-              "#define GEO_H\n"
-              "\n"
-              "#include <stdbool.h>\n"
-              "#include <stddef.h>\n"
-              "#include <stdint.h>\n"
-              "\n"
-              "#ifdef __cplusplus\n"
-              "#define ANTI_ALIGNAS(n) alignas(n)\n"
-              "extern \"C\" {\n"
-              "#else\n"
-              "#define ANTI_ALIGNAS(n) _Alignas(n)\n"
-              "#endif\n"
-              "\n"
-              "typedef struct Vec2 {\n"
-              "    int32_t x;\n"
-              "    int32_t y;\n"
-              "} Vec2;\n"
-              "\n"
-              "/* The tuple (int, int). */\n"
-              "struct anti_tuple_int_int {\n"
-              "    int64_t _0;\n"
-              "    int64_t _1;\n"
-              "};\n"
-              "\n"
-              "/* The tuple (Vec2, f32). */\n"
-              "struct anti_tuple_4Vec2_f32 {\n"
-              "    Vec2 _0;\n"
-              "    float _1;\n"
-              "};\n"
-              "\n"
-              "/** Both answers of a division. */\n"
-              "struct anti_tuple_int_int divmod(int64_t a, int64_t b);\n"
-              "struct anti_tuple_4Vec2_f32 scaled(Vec2 v, float k);\n"
-              "int64_t first(struct anti_tuple_int_int p);\n"
               "\n"
               "#ifdef __cplusplus\n"
               "}\n"

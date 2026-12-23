@@ -1,8 +1,7 @@
 //! What the header of a library writes for C: two field names that share their
-//! first 136 bytes, float constants, tuples of tuples and of functions, and a
-//! struct that holds a type declared later. Every C name stands for one type or
-//! function, a field has its type declared first, and every constant is a C
-//! literal.
+//! first 136 bytes, float constants and a struct that holds a type declared
+//! later. Every C name stands for one type or function, a field has its type
+//! declared first, and every constant is a C literal.
 
 import anti.c;
 import anti.lang;
@@ -20,19 +19,12 @@ export const TWO_F32: f32 = 2.0;
 /// A whole f64, which C reads as a double.
 export const TWO_F64: f64 = 2.0;
 
-/// A struct whose fields hold a tuple, a `?T` and a struct declared later, and
-/// whose functions take a tuple and a struct declared later.
+/// A struct whose fields hold a `?T` and a struct declared later, and whose
+/// function takes a struct declared later.
 export struct Holder
 {
-	pair: (c.int, c.int),
 	maybe: ?c.int,
 	later: Later,
-
-	/// The sum of a tuple that no function outside a body names.
-	pub fn sum(self, t: (c.int, c.int, c.int, c.int)) -> c.int
-	{
-		return t.0 + t.1 + t.2 + t.3;
-	}
 
 	/// The value of a struct declared after this one.
 	pub fn after(self, a: After) -> c.int
@@ -61,42 +53,6 @@ export struct Later
 export struct After
 {
 	w: c.int,
-}
-
-/// A box of a `c.int`.
-export struct IntBox
-{
-	v: c.int,
-}
-
-/// The second of a tuple that holds a tuple of two first.
-export fn nest_two(t: ((c.int, c.int), c.int, c.int)) -> c.int
-{
-	return t.1;
-}
-
-/// The second of a tuple that holds a tuple of three first.
-export fn nest_three(t: ((c.int, c.int, c.int), c.int)) -> c.int
-{
-	return t.1;
-}
-
-/// A function of one parameter applied to the second.
-export fn apply_one(t: (fn(c.int) -> c.int, c.int)) -> c.int
-{
-	return t.0(t.1);
-}
-
-/// A function of two parameters applied to the second twice.
-export fn apply_two(t: (fn(c.int, c.int) -> c.int, c.int)) -> c.int
-{
-	return t.0(t.1, t.1);
-}
-
-/// The value of a box and the second of the tuple.
-export fn unbox(t: (IntBox, c.int)) -> c.int
-{
-	return t.0.v + t.1;
 }
 
 /// Positive infinity as an f64.

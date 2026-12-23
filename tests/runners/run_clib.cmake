@@ -8,13 +8,13 @@
 #   HEADERS   tests/clib/headers, with the headers antic must write
 #   WORK      a directory for the output
 #   CASE      static, shared, exports, two, loader, header,
-#             failing, tuples, names,
+#             failing, names,
 #             optional, forms, views,
 #             never, never_cpp, ctypes, ctypes_shared,
 #             tight, tight_aligned, wide, callbacks, forged_notice,
-#             doc_close, constant_names, tuple_names, keyword_names,
+#             doc_close, constant_names, keyword_names,
 #             type_order, error_in_field, error_in_pointer,
-#             error_in_tuple, error_in_optional,
+#             error_in_optional,
 #             levels, notice_static, options_static or
 #             memory_checks_static
 #   CC        the C compiler of the build, with its options
@@ -253,17 +253,6 @@ elseif(CASE STREQUAL "failing")
             SOURCES "${SOURCES}/failing.c"
             INPUTS "${library_file}" "${runtime_library}")
     expect_output("${dir}/failing${EXE}" "${SOURCES}/failing.expected")
-elseif(CASE STREQUAL "tuples")
-    # A tuple of an exported signature crosses as the struct the header
-    # writes for it, one per distinct tuple, and C builds one of its own.
-    library(tuples static "${dir}")
-    expect_header("${dir}/tuples.h" tuples.h)
-    string(STRIP "${tool_stdout}" line)
-    string(REGEX MATCH "[^ ]*${RUNTIME_LIBRARY}" runtime_library "${line}")
-    program("${dir}/tuples${EXE}" OPTIONS -std=c11 -I "${dir}"
-            SOURCES "${SOURCES}/tuples.c"
-            INPUTS "${library_file}" "${runtime_library}")
-    expect_output("${dir}/tuples${EXE}" "${SOURCES}/tuples.expected")
 elseif(CASE STREQUAL "optional")
     # A `?T` of an exported signature crosses as the struct of the value
     # and a bool that the header writes for it, one per T.
@@ -278,8 +267,8 @@ elseif(CASE STREQUAL "optional")
 elseif(CASE STREQUAL "forms")
     # The forms of a header that no other library holds: a constant of
     # bool, a text with a control character and one with a quote, a
-    # backslash and a byte outside ASCII, a union, a tuple with pointers
-    # and an array, and a parameter that is a function with its context.
+    # backslash and a byte outside ASCII, a union, a pointer that may be
+    # null, and a parameter that is a function with its context.
     # The header compiles as C++17 as well.
     library(forms static "${dir}")
     expect_header("${dir}/forms.h" forms.h)
@@ -366,8 +355,8 @@ elseif(CASE STREQUAL "levels")
             INPUTS "${library_file}" "${runtime_library}")
     expect_output("${dir}/levels${EXE}" "${SOURCES}/levels.expected")
 elseif(CASE STREQUAL "callbacks")
-    # A callback whose parameters are a struct, a tuple, an enum and a
-    # function with its context, each written without a name.
+    # A callback whose parameters are a struct, an enum, a function
+    # and a context, each written without a name.
     library(callbacks static "${dir}")
     expect_header("${dir}/callbacks.h" callbacks.h)
     string(STRIP "${tool_stdout}" line)
@@ -377,12 +366,10 @@ elseif(CASE STREQUAL "callbacks")
             INPUTS "${library_file}" "${runtime_library}")
     expect_output("${dir}/callbacks${EXE}" "${SOURCES}/callbacks.expected")
 elseif(CASE STREQUAL "doc_close" OR CASE STREQUAL "constant_names" OR
-       CASE STREQUAL "tuple_names" OR CASE STREQUAL "keyword_names" OR
-       CASE STREQUAL "type_order" OR CASE MATCHES "^error_in_")
+       CASE STREQUAL "keyword_names" OR CASE STREQUAL "type_order" OR CASE MATCHES "^error_in_")
     # The header of a library compiles as C11 and as C++17. doc_close
     # holds a doc text with `/*` and `*/`, constant_names a constant whose
-    # name a parameter and a field carry, tuple_names a struct whose name
-    # spells the elements of a tuple, and keyword_names export items named
+    # name a parameter and a field carry, and keyword_names export items named
     # after keywords of C and C++. type_order holds types that name each
     # other, and each error_in_* one place that names the error class.
     # The C++ check reads a file of its own suffix, since clang deprecates

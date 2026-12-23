@@ -1,0 +1,13 @@
+//! A field of an `export union` has a type that C can hold, and a tuple is
+//! none. [P-10]
+
+export union Word
+{
+	whole: u64,
+	parts: (u32, u32),
+}
+
+fn main() -> int
+{
+	return 0;
+}

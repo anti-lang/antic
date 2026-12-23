@@ -1,5 +1,5 @@
 //! A parameter of an `export fn` has a type that C can hold, and an array by
-//! value is none.
+//! value is none. [P-10]
 
 import anti.c;
 

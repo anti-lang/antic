@@ -1,9 +1,9 @@
-//! A function type in an optional tuple alone names the error class, which the
+//! A function type in an optional array alone names the error class, which the
 //! header declares.
 
 import anti.lang;
 
-export fn found(t: ?(int, fn(*lang.Error) -> int)) -> int
+export fn found(t: ?[2] fn(*lang.Error) -> int) -> int
 {
 	return 0;
 }

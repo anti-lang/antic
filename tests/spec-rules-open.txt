@@ -29,7 +29,6 @@ M-10
 
 # Modules, library files and C
 P-7
-P-10
 
 # Regular expression literals
 R-3

@@ -1,7 +1,7 @@
 //! A library for C that takes and gives every C type Anti names: `c.char` to
 //! `c.wchar` with `c.float` and `c.double`. Each type crosses alone, among
 //! fourteen parameters, in a struct and a union by value, through a pointer, as
-//! an exported constant and through a function pointer of C.
+//! an exported constant and through a function pointer of C. [P-10]
 
 import anti.c;
 

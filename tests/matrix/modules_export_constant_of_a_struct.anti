@@ -1,4 +1,5 @@
 //! An `export const` is a number, a `bool` or a `str`, and a struct is none.
+//! [P-10]
 
 import anti.c;
 

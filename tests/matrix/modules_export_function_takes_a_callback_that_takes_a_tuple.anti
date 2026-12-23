@@ -1,0 +1,12 @@
+//! A function pointer crosses to C when its signature does, and a tuple has no
+//! C form. [P-10]
+
+export fn call(f: fn((i32, i32)))
+{
+	f((1, 2));
+}
+
+fn main() -> int
+{
+	return 0;
+}

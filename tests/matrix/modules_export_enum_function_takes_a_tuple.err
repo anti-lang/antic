@@ -1,0 +1,1 @@
+modules_export_enum_function_takes_a_tuple.anti:8:9: error: the parameter 1 of `Mode.pick` has type `(int, int)`, which C cannot represent

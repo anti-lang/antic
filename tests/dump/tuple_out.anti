@@ -1,0 +1,12 @@
+//! A function that may fail and gives a tuple takes one out pointer.
+
+import anti.lang;
+
+/// Both answers of a division, or a failure when `b` is zero.
+pub fn divide(a: int, b: int) -> (int, int) may fail
+{
+	if b == 0 {
+		fail "division by zero";
+	}
+	return (a / b, a % b);
+}

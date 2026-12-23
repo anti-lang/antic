@@ -654,14 +654,12 @@ void test_sema(void)
             "`x` is a copy, write `for x in &items`");
     rejects("fn f(items: []int) { for i, p in &items { p = &items[0]; } }\n",
             1, 43, "`p` is the variable of a `for` and is read-only");
-    /* A tuple crosses to C as the struct the header writes for it, so it
-       crosses when every element does. */
-    accepts("export fn divmod(a: int, b: int) -> (int, int) {\n"
+    /* [P-10]: a tuple has no C form, whatever it holds. */
+    rejects("export fn divmod(a: int, b: int) -> (int, int) {\n"
             "    return (a / b, a % b);\n"
-            "}\n");
-    rejects("export fn bad(n: int) -> (int, str) { return (n, \"x\"); }\n",
-            1, 26,
-            "the result of export fn `bad` has type `(int, str)`, which C "
+            "}\n",
+            1, 37,
+            "the result of export fn `divmod` has type `(int, int)`, which C "
             "cannot represent");
     /* [TOOL-5]: the `tests` block sees every private item of its own
        module, the insides of its classes included. */

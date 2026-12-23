@@ -372,6 +372,7 @@ The signature of an `export fn` and the fields of an `export struct` hold types 
 | an `export struct` or `export union`, by value or by pointer | a struct that is not exported |
 | a function pointer of an allowed signature | a closure |
 | a fixed array as a field of a struct | a generic function |
+| a `?T` of an allowed type, as `struct anti_opt_<T>` | a tuple |
 
 A callback of an `export fn` gets no context of its own, since its type is one C function pointer. The function takes the state as a parameter beside it, `context: ?*byte`, and hands it to each call of the callback.
 

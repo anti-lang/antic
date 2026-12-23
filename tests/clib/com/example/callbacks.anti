@@ -1,5 +1,5 @@
 //! What the header of a library writes for a callback whose parameters carry no
-//! name: a struct, a tuple, an enum, a function and a context.
+//! name: a struct, an enum, a function and a context.
 
 import anti.c;
 
@@ -17,10 +17,10 @@ export enum Color
 	Green,
 }
 
-/// Apply f to a point, a pair and a color.
-export fn apply(f: fn(Point, (c.int, c.int), Color, ?*byte) -> c.int, context: ?*byte) -> c.int
+/// Apply f to a point and a color.
+export fn apply(f: fn(Point, Color, ?*byte) -> c.int, context: ?*byte) -> c.int
 {
-	return f(Point { x: 1, y: 2 }, (3, 4), Color.Green, context);
+	return f(Point { x: 1, y: 2 }, Color.Green, context);
 }
 
 fn add_one(n: c.int) -> c.int

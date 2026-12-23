@@ -1,0 +1,1 @@
+modules_export_function_takes_an_optional_tuple.anti:4:17: error: the parameter `pair` of export fn `first` has type `?(i32, i32)`, which C cannot represent

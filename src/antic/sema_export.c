@@ -27,8 +27,9 @@ static const char *keep_name(struct arena *arena, const char *text,
 /* Whether a value of type t has a C representation. That is a scalar
    other than char, a pointer to such a type, an exported struct or union,
    or a function pointer of such types. A struct field may also be a
-   fixed-size array of such a type. Sets *hidden to a struct that is not
-   exported. */
+   fixed-size array of such a type. A tuple has no C form, by `P-10` of
+   docs/v2-spec.md, whatever it holds. Sets *hidden to a struct that is
+   not exported. */
 static bool c_representable(const struct type *t, bool field,
                             const struct type **hidden)
 {
@@ -39,6 +40,7 @@ static bool c_representable(const struct type *t, bool field,
     case TYPE_STR:
     case TYPE_SLICE:
     case TYPE_NONE:
+    case TYPE_TUPLE:
         return false;
     case TYPE_ARRAY:
         return field && t->length_of == NULL &&
@@ -64,18 +66,8 @@ static bool c_representable(const struct type *t, bool field,
         }
         *hidden = t;
         return false;
-    /* A tuple crosses as the named struct the header writes for it, so
-       it crosses when every element does. Its elements are fields of
-       that struct, which is why an array among them is allowed. */
-    case TYPE_TUPLE:
-        for (i = 0; i < t->param_count; i++) {
-            if (!c_representable(t->params[i], true, hidden)) {
-                return false;
-            }
-        }
-        return true;
     /* A `?T` crosses as the struct of the value and a `bool` that the
-       header writes for it, so it crosses when its value does. */
+       header writes for it, by `T-12`, so it crosses when its value does. */
     case TYPE_OPTIONAL:
         return c_representable(t->element, true, hidden);
     /* An enum is its underlying integer, and the header writes the values

@@ -188,13 +188,12 @@ static bool type_names_error(const struct type *t)
     case TYPE_OPTIONAL:
         return type_names_error(t->element);
     case TYPE_FN:
-    case TYPE_TUPLE:
         for (i = 0; i < t->param_count; i++) {
             if (type_names_error(t->params[i])) {
                 return true;
             }
         }
-        return t->kind == TYPE_FN && type_names_error(t->result);
+        return type_names_error(t->result);
     default:
         return false;
     }
@@ -229,104 +228,64 @@ static bool item_names_error(const struct symbol *sym)
 }
 
 static void c_type_name(struct text *out, const struct type *t);
-static void element_c_name(struct text *out, const struct type *t,
-                           bool tupled);
+static void element_c_name(struct text *out, const struct type *t);
 
-/* `tuple` and the name of each element of the tuple t after a `_`. */
-static void tuple_elements(struct text *out, const struct type *t)
+/* DESIGN: a `?T` of a value has no name of its own, so the header makes one
+   from its T: `?int` becomes `anti_opt_int`. Two `?T` of one T are one type,
+   so one name stands for one type. A pointer writes `ptr_` before what it
+   points at and a nullable pointer `optr_`, an array its length, and a `?T`
+   inside `opt_`. A function writes `fn`, its parameters, `to` and its result,
+   and ends with `_end`: `fn_int_to_bool_end`. A user type writes the count of
+   the bytes of its C name before it, so `?S` of a struct named `slice_int` is
+   `anti_opt_9slice_int`, by T342 of docs/audit/tests-findings.md and 4 of
+   "Answers of 2026-11-20" in docs/decisions.md. A built-in type keeps its
+   name. */
+static void optional_c_name(struct text *out, const struct type *t)
 {
-    size_t i;
-
-    text_append(out, "tuple");
-    for (i = 0; i < t->param_count; i++) {
-        text_append(out, "_");
-        element_c_name(out, t->params[i], true);
-    }
+    text_append(out, "anti_");
+    element_c_name(out, t);
 }
 
-/* DESIGN: a tuple has no name of its own, so the header makes one from its
-   elements: `(int, str)` becomes `anti_tuple_int_str`. A pointer writes
-   `ptr_` before what it points at and a nullable pointer `optr_`, an array
-   its length, and a tuple its own elements. A `?T` of a value has none
-   either, and is `opt_` before its value: `?int` becomes `anti_opt_int`. Two
-   tuples of the same elements are one type, and so are two `?T` of one T, so
-   one name stands for one type. A tuple inside a name ends with `_end`, so
-   `((int, int), int, int)` and `((int, int, int), int)` have two names. A
-   function writes `fn`, its parameters, `to` and its result, and ends with
-   `_end` as well: `fn_int_to_bool_end`. A named type writes the name C knows
-   it by. Inside the name of a tuple the count of its bytes stands before it,
-   as `7my_type`, so a name that holds `_` never reads as two elements, by
-   T342 of docs/audit/tests-findings.md and B of "Answers of 2026-11-19" in
-   docs/decisions.md. tupled says a tuple holds t. A built-in type keeps its
-   name, and `(int, str)` stays `anti_tuple_int_str`. */
-static void element_c_name(struct text *out, const struct type *t,
-                           bool tupled)
+/* The part of optional_c_name that t writes, t a part of a `?T`. */
+static void element_c_name(struct text *out, const struct type *t)
 {
     size_t i;
 
     switch (t->kind) {
     case TYPE_POINTER:
         text_append(out, t->nullable ? "optr_" : "ptr_");
-        element_c_name(out, t->element, tupled);
+        element_c_name(out, t->element);
         return;
     case TYPE_ARRAY:
         text_appendf(out, "a%" PRIu64 "_", t->length);
-        element_c_name(out, t->element, tupled);
-        return;
-    case TYPE_SLICE:
-        text_append(out, "slice_");
-        element_c_name(out, t->element, tupled);
+        element_c_name(out, t->element);
         return;
     case TYPE_FN:
         text_append(out, "fn");
         for (i = 0; i < t->param_count; i++) {
             text_append(out, "_");
-            element_c_name(out, t->params[i], tupled);
+            element_c_name(out, t->params[i]);
         }
         text_append(out, "_to_");
-        element_c_name(out, t->result, tupled);
+        element_c_name(out, t->result);
         text_append(out, "_end");
         return;
     case TYPE_OPTIONAL:
         text_append(out, "opt_");
-        element_c_name(out, t->element, tupled);
-        return;
-    case TYPE_TUPLE:
-        tuple_elements(out, t);
-        text_append(out, "_end");
+        element_c_name(out, t->element);
         return;
     case TYPE_STRUCT:
     case TYPE_CLASS:
     case TYPE_ENUM: {
         struct text named = {0};
         c_type_name(&named, t);
-        if (tupled) {
-            text_appendf(out, "%zu", named.length);
-        }
-        text_append(out, text_cstr(&named));
+        text_appendf(out, "%zu%s", named.length, text_cstr(&named));
         text_free(&named);
         return;
     }
     default:
         types_name(out, t);
         return;
-    }
-}
-
-/* The name of the struct of the tuple or `?T` t. The outermost tuple
-   writes no `_end`.
-   DESIGN: the name of a `?T` writes the count of the bytes of a user
-   type name before it, as the name of a tuple does, so `?S` of a struct
-   named `slice_int` is `anti_opt_9slice_int` and never the
-   `anti_opt_slice_int` of `?[]int`, by 4 of "Answers of 2026-11-20" in
-   docs/decisions.md. A built-in name keeps its form, `anti_opt_int`. */
-static void tuple_c_name(struct text *out, const struct type *t)
-{
-    text_append(out, "anti_");
-    if (t->kind == TYPE_TUPLE) {
-        tuple_elements(out, t);
-    } else {
-        element_c_name(out, t, true);
     }
 }
 
@@ -403,10 +362,9 @@ static void declaration(struct text *out, const struct type *t,
         }
         text_appendf(out, "%s%s", name[0] != '\0' ? " " : "", name);
         break;
-    case TYPE_TUPLE:
     case TYPE_OPTIONAL:
         text_append(out, "struct ");
-        tuple_c_name(out, t);
+        optional_c_name(out, t);
         text_appendf(out, "%s%s", name[0] != '\0' ? " " : "", name);
         break;
     /* An enum of C has the width of an int, so a value crosses as the
@@ -484,9 +442,9 @@ struct emitted {
     size_t capacity;
 };
 
-/* The entry of t. The list grows, because the tuples of a signature are as
-   many as its elements and no count of the items bounds them. The next
-   call may move the entry. */
+/* The entry of t. The list grows, because a signature names any number of
+   `?T` and no count of the items bounds them. The next call may move the
+   entry. */
 static struct entry *entry_of(struct emitted *e, const struct type *t)
 {
     size_t i;
@@ -542,12 +500,12 @@ static void declare_named(struct text *out, const struct type *t,
 static void aggregate(struct text *out, const struct symbol *sym,
                       const struct interface *const *ifaces, size_t count,
                       struct emitted *done);
-static void emit_tuples(struct text *out, const struct type *t,
+static void emit_optionals(struct text *out, const struct type *t,
                         const struct interface *const *ifaces, size_t count,
                         struct emitted *done);
 
-/* The export aggregate that type t holds by value, and every tuple it
-   names, emitted first. */
+/* The export aggregate that type t holds by value, and every `?T` of
+   a value it names, emitted first. */
 static void emit_uses(struct text *out, const struct type *t,
                       const struct interface *const *ifaces, size_t count,
                       struct emitted *done)
@@ -555,7 +513,7 @@ static void emit_uses(struct text *out, const struct type *t,
     size_t i;
     size_t j;
 
-    emit_tuples(out, t, ifaces, count, done);
+    emit_optionals(out, t, ifaces, count, done);
     while (t->kind == TYPE_ARRAY) {
         t = t->element;
     }
@@ -585,7 +543,6 @@ static bool holds_begun(const struct type *t, struct emitted *done)
             return !entry_of(done, t)->complete;
         }
         break;
-    case TYPE_TUPLE:
     case TYPE_OPTIONAL:
         break;
     default:
@@ -599,15 +556,15 @@ static bool holds_begun(const struct type *t, struct emitted *done)
     return false;
 }
 
-/* DESIGN: a struct may point at a tuple that holds the struct by value. C
-   needs the tuple complete after the struct, so the header declares its
-   tag first, and write_tuples defines it once every struct stands.
-   DESIGN: the header writes one struct per distinct tuple of an
-   exported signature, because C has no anonymous struct that two
-   translation units agree on. A `?T` of a value is the struct of the
-   value and a `bool`, `value` and `has`, one per T. What an element holds
-   by value is written before it, so the definition stands complete. */
-static void tuple_view(struct text *out, const struct type *t,
+/* DESIGN: a struct may point at a `?T` that holds the struct by value. C
+   needs the `?T` complete after the struct, so the header declares its
+   tag first, and write_optionals defines it once every struct stands.
+   DESIGN: a `?T` of a value is the struct of the value and a `bool`,
+   `value` and `has`, by `T-12` of docs/v2-spec.md. The header writes one
+   per T, because C has no anonymous struct that two translation units
+   agree on. What the T holds by value is written before it, so the
+   definition stands complete. */
+static void optional_view(struct text *out, const struct type *t,
                        const struct interface *const *ifaces, size_t count,
                        struct emitted *done)
 {
@@ -621,7 +578,7 @@ static void tuple_view(struct text *out, const struct type *t,
     if (holds_begun(t, done)) {
         if (!entry_of(done, t)->named) {
             entry_of(done, t)->named = true;
-            tuple_c_name(&tag, t);
+            optional_c_name(&tag, t);
             text_appendf(out, "struct %s;\n\n", text_cstr(&tag));
             text_free(&tag);
         }
@@ -634,10 +591,9 @@ static void tuple_view(struct text *out, const struct type *t,
     for (i = 0; i < t->field_count; i++) {
         declare_named(out, t->fields[i].type, t, done);
     }
-    tuple_c_name(&tag, t);
+    optional_c_name(&tag, t);
     types_name(&written, t);
-    text_appendf(out, "/* The %s %s. */\nstruct %s {\n",
-                 t->kind == TYPE_OPTIONAL ? "optional value" : "tuple",
+    text_appendf(out, "/* The optional value %s. */\nstruct %s {\n",
                  text_cstr(&written), text_cstr(&tag));
     for (i = 0; i < t->field_count; i++) {
         struct text field = {0};
@@ -654,8 +610,8 @@ static void tuple_view(struct text *out, const struct type *t,
     text_free(&tag);
 }
 
-/* Every tuple that type t names, the ones inside it included. */
-static void emit_tuples(struct text *out, const struct type *t,
+/* Every `?T` of a value that type t names, the ones inside it included. */
+static void emit_optionals(struct text *out, const struct type *t,
                         const struct interface *const *ifaces, size_t count,
                         struct emitted *done)
 {
@@ -667,24 +623,17 @@ static void emit_tuples(struct text *out, const struct type *t,
     switch (t->kind) {
     case TYPE_POINTER:
     case TYPE_ARRAY:
-    case TYPE_SLICE:
-        emit_tuples(out, t->element, ifaces, count, done);
+        emit_optionals(out, t->element, ifaces, count, done);
         return;
     case TYPE_OPTIONAL:
-        emit_tuples(out, t->element, ifaces, count, done);
-        tuple_view(out, t, ifaces, count, done);
+        emit_optionals(out, t->element, ifaces, count, done);
+        optional_view(out, t, ifaces, count, done);
         return;
     case TYPE_FN:
         for (i = 0; i < t->param_count; i++) {
-            emit_tuples(out, t->params[i], ifaces, count, done);
+            emit_optionals(out, t->params[i], ifaces, count, done);
         }
-        emit_tuples(out, t->result, ifaces, count, done);
-        return;
-    case TYPE_TUPLE:
-        for (i = 0; i < t->param_count; i++) {
-            emit_tuples(out, t->params[i], ifaces, count, done);
-        }
-        tuple_view(out, t, ifaces, count, done);
+        emit_optionals(out, t->result, ifaces, count, done);
         return;
     default:
         return;
@@ -1074,23 +1023,23 @@ static void write_error_class(struct text *out,
     }
 }
 
-/* Every tuple that the signature of the function type t names. */
-static void signature_tuples(struct text *out, const struct type *t,
+/* Every `?T` of a value that the signature of the function type t names. */
+static void signature_optionals(struct text *out, const struct type *t,
                              const struct interface *const *ifaces,
                              size_t count, struct emitted *done)
 {
     size_t i;
 
     for (i = 0; i < t->param_count; i++) {
-        emit_tuples(out, t->params[i], ifaces, count, done);
+        emit_optionals(out, t->params[i], ifaces, count, done);
     }
-    emit_tuples(out, t->result, ifaces, count, done);
+    emit_optionals(out, t->result, ifaces, count, done);
 }
 
-/* One struct per distinct tuple of an exported signature, a function of
-   the body of an exported type among them, and of a field that tuple_view
-   put off, after the aggregates an element may hold by value. */
-static void write_tuples(struct text *out,
+/* One struct per distinct `?T` of an exported signature, a function of
+   the body of an exported type among them, and of a field that
+   optional_view put off, after the aggregates a T may hold by value. */
+static void write_optionals(struct text *out,
                          const struct interface *const *ifaces, size_t count,
                          struct emitted *done)
 {
@@ -1106,19 +1055,19 @@ static void write_tuples(struct text *out,
                 continue;
             }
             if (sym->kind == SYMBOL_FN) {
-                signature_tuples(out, t, ifaces, count, done);
+                signature_optionals(out, t, ifaces, count, done);
                 continue;
             }
             for (k = 0; sym->kind == SYMBOL_STRUCT && t != NULL &&
                         t->kind == TYPE_STRUCT && k < t->field_count;
                  k++) {
-                emit_tuples(out, t->fields[k].type, ifaces, count, done);
+                emit_optionals(out, t->fields[k].type, ifaces, count, done);
             }
             for (k = 0; sym->kind == SYMBOL_STRUCT && t != NULL &&
                         k < t->member_count;
                  k++) {
                 if (exported_function(t->members[k])) {
-                    signature_tuples(out, t->members[k]->symbol->type, ifaces,
+                    signature_optionals(out, t->members[k]->symbol->type, ifaces,
                                      count, done);
                 }
             }
@@ -1213,7 +1162,7 @@ void header_write(struct text *out, const char *name,
             }
         }
     }
-    write_tuples(&body, ifaces, count, &done);
+    write_optionals(&body, ifaces, count, &done);
     write_symbols(&body, ifaces, count, SYMBOL_CONST);
     write_symbols(&body, ifaces, count, SYMBOL_FN);
     write_body_functions(&body, ifaces, count);

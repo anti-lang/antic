@@ -1,0 +1,17 @@
+//! A `?T` crosses to C when its value does, and a struct that is not exported
+//! does not. [P-10] [T-12]
+
+struct Hidden
+{
+	n: i32,
+}
+
+export struct Reading
+{
+	value: ?Hidden,
+}
+
+fn main() -> int
+{
+	return 0;
+}

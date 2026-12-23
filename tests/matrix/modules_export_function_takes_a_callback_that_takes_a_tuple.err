@@ -1,0 +1,1 @@
+modules_export_function_takes_a_callback_that_takes_a_tuple.anti:4:16: error: the parameter `f` of export fn `call` has type `fn((i32, i32))`, which C cannot represent

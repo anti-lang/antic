@@ -1,5 +1,5 @@
 //! `export` before an `operator fn` of an exported struct is refused, as before
-//! every function of its body.
+//! every function of its body. [P-10]
 
 export struct Rect
 {

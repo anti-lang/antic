@@ -1,9 +1,0 @@
-//! A function type in a tuple alone names the error class, which the header
-//! declares.
-
-import anti.lang;
-
-export fn report(t: ?*(int, fn(*lang.Error) -> int)) -> int
-{
-	return 0;
-}

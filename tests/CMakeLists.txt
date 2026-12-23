@@ -2714,11 +2714,11 @@ add_test(NAME float_digits
         "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/float_digits"
         -P "${ANTIC_RUNNERS}/run_float_digits.cmake")
 foreach(case static shared exports two loader header
-        failing tuples names
+        failing names
         optional forms views never never_cpp ctypes
         ctypes_shared tight tight_aligned wide callbacks
-        forged_notice doc_close constant_names tuple_names keyword_names
-        type_order error_in_field error_in_pointer error_in_tuple
+        forged_notice doc_close constant_names keyword_names
+        type_order error_in_field error_in_pointer
         error_in_optional
         levels notice_static
         options_static memory_checks_static)
@@ -5660,13 +5660,12 @@ if(NOT ANTIC_HOST_OS STREQUAL "windows")
 endif()
 
 # A function that may fail and returns a tuple takes one out pointer, the
-# last parameter, and not one per element. The header of clib_tuples
-# pins the same signature on the C side.
+# last parameter, and not one per element.
 add_test(NAME ir_tuple_out
     COMMAND "${CMAKE_COMMAND}"
         "-DANTIC=$<TARGET_FILE:antic>"
-        "-DCOMMAND=--runtime,${ANTIC_RUNTIME_DIR},-I,${CMAKE_CURRENT_SOURCE_DIR}/clib,${CMAKE_CURRENT_SOURCE_DIR}/clib/com/example/tuples.anti"
-        "-DLINE=export fn com.example.tuples.tuples_divide(%0: i64, %1: i64, %2: ptr nonnull deref(size_of (int, int))) -> ptr {"
+        "-DCOMMAND=--runtime,${ANTIC_RUNTIME_DIR},${CMAKE_CURRENT_SOURCE_DIR}/dump/tuple_out.anti"
+        "-DLINE=fn tuple_out.divide(%0: i64, %1: i64, %2: ptr nonnull deref(size_of (int, int))) -> ptr {"
         -P "${ANTIC_RUNNERS}/run_ir_line.cmake")
 
 # The Windows unwind data of unwind.anti, decoded by llvm-readobj from the

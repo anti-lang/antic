@@ -1,0 +1,12 @@
+//! A `?T` crosses to C when its value does, and a tuple has no C form. [P-10]
+//! [T-12]
+
+export fn first(pair: ?(i32, i32)) -> i32
+{
+	return 0;
+}
+
+fn main() -> int
+{
+	return 0;
+}

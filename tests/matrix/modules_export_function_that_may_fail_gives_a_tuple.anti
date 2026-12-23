@@ -1,15 +1,15 @@
 //! The result of an `export fn` that may fail has a type that C can hold, and a
-//! tuple that holds a `str` is none.
+//! tuple is none. [P-10]
 
 import anti.c;
 import anti.lang;
 
-export fn pair(n: c.int) -> (c.int, str) may fail
+export fn pair(n: c.int) -> (c.int, c.int) may fail
 {
 	if n < 0 {
 		fail "below zero";
 	}
-	return (n, "pair");
+	return (n, 1);
 }
 
 fn main() -> int

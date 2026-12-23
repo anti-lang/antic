@@ -1,4 +1,4 @@
-//! An `export struct` has one layout for C and cannot be generic.
+//! An `export struct` has one layout for C and cannot be generic. [P-10]
 
 export struct Box<T>
 {

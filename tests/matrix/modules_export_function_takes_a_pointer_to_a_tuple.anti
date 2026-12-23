@@ -1,0 +1,12 @@
+//! A pointer crosses to C when what it points at does, and a tuple does not.
+//! [P-10]
+
+export fn first(pair: *(i32, i32)) -> i32
+{
+	return pair.0;
+}
+
+fn main() -> int
+{
+	return 0;
+}

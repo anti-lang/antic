@@ -1,4 +1,4 @@
-//! No class crosses to C, so `export` before one is refused.
+//! No class crosses to C, so `export` before one is refused. [P-10]
 
 import anti.c;
 

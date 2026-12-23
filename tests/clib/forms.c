@@ -1,7 +1,7 @@
 /* A C program that reads the forms of a header that no other library of
    this directory holds: a constant of bool, a text with a control
-   character, a union, a tuple with pointers and an array, and a parameter
-   that is a function, with a context beside it. */
+   character, a union, a pointer that may be null, and a parameter that is
+   a function, with a context beside it. */
 #include "../binary_stdio.h"
 #include <stdio.h>
 #include <string.h>
@@ -25,15 +25,13 @@ int main(void)
     Word word;
     int64_t n = 5;
     uint8_t offset = 3;
-    struct anti_tuple_ptr_int_optr_int_a2_int t;
+    int64_t m = 6;
 
     printf("%d %d %d %d %d\n", (int)ENABLED, (int)DISABLED, (int)BELL[4],
            (int)BELL[8], (int)strlen(BELL));
     word.whole = 7;
     printf("%d\n", (int)whole(word));
-    t = parts(&n, NULL);
-    printf("%d %d %d %d\n", (int)*t._0, (int)(t._1 == NULL), (int)t._2[0],
-           (int)t._2[1]);
+    printf("%d %d\n", (int)*either(&n, NULL), (int)*either(&n, &m));
     printf("%d\n", (int)apply(add, &offset, 4));
     run(count);
     run(count);

@@ -40,8 +40,8 @@ export packed struct Late align(16)
 	n: i8,
 }
 
-/// A struct that points at a tuple of itself.
+/// A struct that points at an optional value of itself.
 export struct Node
 {
-	pairs: ?*(int, Node),
+	next: ?*?Node,
 }

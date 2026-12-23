@@ -1,5 +1,5 @@
 //! One exported item per form of the C header that no other library of
-//! tests/clib holds.
+//! tests/clib holds. [P-10]
 
 /// A flag that is set.
 export const ENABLED: bool = true;
@@ -20,10 +20,10 @@ export union Word
 	real: f32,
 }
 
-/// A pointer, a pointer that may be none and an array in one tuple.
-export fn parts(p: *int, q: ?*int) -> (*int, ?*int, [2]int)
+/// The pointer that may be none, or the other where it is.
+export fn either(p: *int, q: ?*int) -> *int
 {
-	return (p, q, [1, 2]);
+	return q ?? p;
 }
 
 /// A function that takes a function and calls it.

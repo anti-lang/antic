@@ -1895,7 +1895,7 @@ Two tuples of one type compare with `==` when every element has `==`. A tuple ha
 //! name: pairs
 import anti.io;
 
-export fn min_max(a: int, b: int) -> (int, int)
+fn min_max(a: int, b: int) -> (int, int)
 {
 	if a < b {
 		return (a, b);
@@ -1972,12 +1972,12 @@ let less = t < u;
 
 A tuple is an anonymous struct with the layout C gives a struct of the same members. The elements stand in order, each at the next offset that its alignment allows. The size is a multiple of the largest alignment. `(i8, int)` is therefore 16 bytes: one byte, seven of padding and eight.
 
-Two tuple types with the same element types are one type. A header that antic writes for a C library names it by its elements, `struct anti_tuple_int_int` for `(int, int)`.
+Two tuple types with the same element types are one type. A tuple has no form in C, so an `export fn` takes none and gives none. An exported struct with named fields crosses instead.
 
 The calling convention treats a tuple as that struct. On the System V targets a tuple of up to 16 bytes travels in two registers.
 
-```llvm excerpt=pairs target=linux-x86_64 mode=release
-define internal { i64, i64 } @min_max(i64 noundef %p0, i64 noundef %p1) #1 {
+```llvm excerpt=pairs target=linux-x86_64 mode=release keep=functions
+define hidden { i64, i64 } @pairs.min_max(i64 noundef %p0, i64 noundef %p1) local_unnamed_addr #1 {
 b0:
   %p0.p1 = tail call i64 @llvm.smin.i64(i64 %p0, i64 %p1)
   %p1.p0 = tail call i64 @llvm.smax.i64(i64 %p0, i64 %p1)
@@ -1989,8 +1989,8 @@ b0:
 
 The result type `{ i64, i64 }` is the pair of registers. `opt` has turned the `if` into `smin` and `smax`, and the two `insertvalue` lines put the smaller value first.
 
-```asm excerpt=pairs target=linux-x86_64 mode=release
-<min_max>:
+```asm excerpt=pairs target=linux-x86_64 mode=release keep=functions
+<pairs.min_max>:
 movq %rsi, %rdx
 cmpq %rsi, %rdi
 movq %rsi, %rax

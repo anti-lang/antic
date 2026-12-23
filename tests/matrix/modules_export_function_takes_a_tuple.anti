@@ -1,5 +1,5 @@
-//! T1085: an exported signature takes the types that C can hold, and a tuple is
-//! none, whatever its elements are.
+//! T1085 [P-10]: an exported signature takes the types that C can hold, and a
+//! tuple is none, whatever its elements are.
 
 export fn first(pair: (i32, i32)) -> i32
 {
