@@ -13,6 +13,7 @@ antic_native_headers(pcre2 "${ANTIC_PCRE2_INCLUDE}" pcre2.h)
 
 foreach(target IN LISTS ANTIC_NATIVE_TARGETS)
     antic_native_target(triple flags "${target}")
+    antic_target_pins(pins "${target}")
     antic_static_library(name pcre2-8 "${target}")
     set(work "${ANTIC_PCRE2_WORK}/${target}")
     set(library "${ANTIC_RUNTIME_DIR}/lib/${target}/${name}")
@@ -34,7 +35,7 @@ foreach(target IN LISTS ANTIC_NATIVE_TARGETS)
             COMMAND "${CMAKE_COMMAND}" -E make_directory "${work}"
             COMMAND ${command}
             DEPENDS "${input}" "${ANTIC_PCRE2_INCLUDE}/config.h"
-                "${ANTIC_PCRE2_INCLUDE}/pcre2.h"
+                "${ANTIC_PCRE2_INCLUDE}/pcre2.h" ${pins}
             VERBATIM)
         list(APPEND objects "${object}")
     endforeach()
@@ -56,7 +57,7 @@ foreach(target IN LISTS ANTIC_NATIVE_TARGETS)
             -isystem "${ANTIC_RUNTIME_DIR}/include/pcre2"
             -c "${PROJECT_SOURCE_DIR}/tests/abi/pcre2_probe.c" -o "${probe}"
         DEPENDS "${PROJECT_SOURCE_DIR}/tests/abi/pcre2_probe.c"
-            "${ANTIC_RUNTIME_DIR}/include/pcre2/pcre2.h"
+            "${ANTIC_RUNTIME_DIR}/include/pcre2/pcre2.h" ${pins}
         VERBATIM)
     # DESIGN: the glue of anti.regex, src/rt/regex.c and src/rt/patterns.c,
     # is a runtime library of its own beside PCRE2 and no part of anti_rt.
@@ -89,7 +90,7 @@ foreach(target IN LISTS ANTIC_NATIVE_TARGETS)
             COMMAND "${CMAKE_COMMAND}" -E make_directory "${work}"
             COMMAND ${command}
             DEPENDS "${PROJECT_SOURCE_DIR}/src/rt/${source}.c"
-                "${ANTIC_PCRE2_INCLUDE}/pcre2.h"
+                "${ANTIC_PCRE2_INCLUDE}/pcre2.h" ${pins}
             DEPFILE "${object}.d"
             VERBATIM)
         list(APPEND glue_objects "${object}")

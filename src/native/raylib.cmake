@@ -180,6 +180,7 @@ set(ANTIC_RAYLIB_FRAMEWORKS Cocoa IOKit CoreVideo OpenGL)
 set(antic_raylib_probe "${PROJECT_SOURCE_DIR}/tests/abi/raylib_probe.c")
 foreach(target IN LISTS ANTIC_MEDIA_TARGETS)
     antic_media_target(triple flags "${target}")
+    antic_media_pins(pins "${target}")
     antic_static_library(name raylib "${target}")
     set(work "${ANTIC_RAYLIB_WORK}/${target}")
     set(library "${ANTIC_RUNTIME_DIR}/lib/${target}/${name}")
@@ -225,7 +226,7 @@ foreach(target IN LISTS ANTIC_MEDIA_TARGETS)
         add_custom_command(OUTPUT "${object}"
             COMMAND "${CMAKE_COMMAND}" -E make_directory "${work}"
             COMMAND ${command}
-            DEPENDS "${input}"
+            DEPENDS "${input}" ${pins}
             VERBATIM)
         list(APPEND objects "${object}")
     endforeach()
@@ -251,7 +252,7 @@ foreach(target IN LISTS ANTIC_MEDIA_TARGETS)
             -isystem "${ANTIC_RUNTIME_DIR}/include/raylib"
             -c "${antic_raylib_probe}" -o "${probe}"
         DEPENDS "${antic_raylib_probe}"
-            "${ANTIC_RUNTIME_DIR}/include/raylib/raylib.h"
+            "${ANTIC_RUNTIME_DIR}/include/raylib/raylib.h" ${pins}
         VERBATIM)
     add_custom_target(raylib_${target} ALL DEPENDS "${library}" "${probe}")
     antic_static_library(miniaudio_name miniaudio "${target}")
@@ -287,6 +288,7 @@ endforeach()
 set(antic_media_audio_probe "${PROJECT_SOURCE_DIR}/tests/abi/media_audio_probe.c")
 foreach(target IN LISTS ANTIC_MEDIA_TARGETS)
     antic_media_target(triple flags "${target}")
+    antic_media_pins(pins "${target}")
     antic_static_library(raylib_name raylib "${target}")
     antic_static_library(miniaudio_name miniaudio "${target}")
     set(work "${ANTIC_RAYLIB_WORK}/${target}")
@@ -308,7 +310,7 @@ foreach(target IN LISTS ANTIC_MEDIA_TARGETS)
             -c "${antic_media_audio_probe}" -o "${probe}"
         DEPENDS "${antic_media_audio_probe}"
             "${ANTIC_RUNTIME_DIR}/include/raylib/raylib.h"
-            "${ANTIC_RUNTIME_DIR}/include/miniaudio/miniaudio.h"
+            "${ANTIC_RUNTIME_DIR}/include/miniaudio/miniaudio.h" ${pins}
         VERBATIM)
     add_custom_target(media_audio_${target} ALL DEPENDS "${probe}")
 

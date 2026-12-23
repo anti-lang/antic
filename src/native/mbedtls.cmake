@@ -59,6 +59,7 @@ set(ANTIC_MBEDTLS_SOURCES
 set(antic_mbedtls_probe "${PROJECT_SOURCE_DIR}/tests/abi/mbedtls_probe.c")
 foreach(target IN LISTS ANTIC_NATIVE_TARGETS)
     antic_native_target(triple flags "${target}")
+    antic_target_pins(pins "${target}")
     antic_static_library(name mbedtls "${target}")
     set(work "${ANTIC_MBEDTLS_WORK}/${target}")
     set(library "${ANTIC_RUNTIME_DIR}/lib/${target}/${name}")
@@ -79,7 +80,7 @@ foreach(target IN LISTS ANTIC_NATIVE_TARGETS)
         add_custom_command(OUTPUT "${object}"
             COMMAND "${CMAKE_COMMAND}" -E make_directory "${work}"
             COMMAND ${command}
-            DEPENDS "${input}"
+            DEPENDS "${input}" ${pins}
             VERBATIM)
         list(APPEND objects "${object}")
     endforeach()
@@ -101,7 +102,7 @@ foreach(target IN LISTS ANTIC_NATIVE_TARGETS)
             -isystem "${ANTIC_RUNTIME_DIR}/include/mbedtls"
             -c "${antic_mbedtls_probe}" -o "${probe}"
         DEPENDS "${antic_mbedtls_probe}"
-            "${ANTIC_RUNTIME_DIR}/include/mbedtls/mbedtls/mbedtls_config.h"
+            "${ANTIC_RUNTIME_DIR}/include/mbedtls/mbedtls/mbedtls_config.h" ${pins}
         VERBATIM)
     add_custom_target(mbedtls_${target} ALL DEPENDS "${library}" "${probe}")
 

@@ -67,6 +67,19 @@ function(antic_media_glibc out_sysroot out_libdir target)
     set(${out_libdir} "${sysroot}/usr/lib/${multiarch}" PARENT_SCOPE)
 endfunction()
 
+# The stamps of clang and of the sysroot a media library for <target>
+# compiles against, as antic_target_pins of the top-level file gives them.
+# On macOS that is the Apple SDK, whose path in the command holds it.
+function(antic_media_pins out target)
+    if(target MATCHES "^linux-")
+        string(APPEND target -glibc)
+    elseif(target MATCHES "^macos-")
+        set(target "")
+    endif()
+    antic_target_pins(pins "${target}")
+    set(${out} "${pins}" PARENT_SCOPE)
+endfunction()
+
 # The target triple and the compile flags of a media library for
 # <target>, with ANTIC_FP_OPTIONS of the top-level CMakeLists.txt. Windows
 # takes the flags of every native library.

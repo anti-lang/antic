@@ -72,6 +72,7 @@ foreach(target IN LISTS ANTIC_NATIVE_TARGETS)
         continue()
     endif()
     antic_native_target(triple flags "${target}")
+    antic_target_pins(pins "${target}")
     list(FILTER flags EXCLUDE REGEX "^-march=")
     antic_runtime_sections(sections "${target}")
     antic_cpu_levels(levels "${target}")
@@ -94,7 +95,7 @@ foreach(target IN LISTS ANTIC_NATIVE_TARGETS)
         add_custom_command(OUTPUT "${object}"
             COMMAND "${CMAKE_COMMAND}" -E make_directory "${work}"
             COMMAND ${command}
-            DEPENDS "${ANTIC_MIMALLOC_SOURCE}/src/static.c"
+            DEPENDS "${ANTIC_MIMALLOC_SOURCE}/src/static.c" ${pins}
             VERBATIM)
         add_custom_command(OUTPUT "${library}"
             COMMAND "${CMAKE_COMMAND}" -E make_directory

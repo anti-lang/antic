@@ -385,6 +385,22 @@ function(antic_runtime_compiled name target level)
         "${name}|${target}/${level}|${command}")
 endfunction()
 
+# The stamps of clang and of the sysroot of <target>, for DEPENDS of a rule
+# that compiles C for it. A new pin replaces either one at the same path,
+# where the command stays the same, and writes its stamp. <target> names a
+# directory of the sysroots, linux-<cpu>-glibc among them, or is empty for
+# the stamp of clang alone. A tree of ANTIC_SYSTEM_COMPILER may have none.
+function(antic_target_pins out target)
+    set(stamps "")
+    foreach(stamp IN ITEMS "${ANTIC_CLANG_DIR}/.installed"
+            "${ANTIC_SYSROOT_DIR}/.installed/${target}")
+        if(EXISTS "${stamp}" AND NOT IS_DIRECTORY "${stamp}")
+            list(APPEND stamps "${stamp}")
+        endif()
+    endforeach()
+    set(${out} "${stamps}" PARENT_SCOPE)
+endfunction()
+
 # DESIGN: one runtime library per target and level, so that a second root
 # can hold the same target at a lower level. The archive that ships holds
 # the default level of each target, which antic_cross_runtime builds.
@@ -395,6 +411,7 @@ function(antic_cross_runtime_at target triple level root)
     # wherever the level has them.
     antic_cpu_march(march "${level}")
     antic_runtime_sections(sections "${target}")
+    antic_target_pins(pins "${target}")
     # DESIGN: the objects of an ARM64 runtime align every function at 16
     # bytes, as llc does for every ARM64 object antic writes, so the
     # object link of --lto none and dev mode places the functions of the
@@ -430,7 +447,7 @@ function(antic_cross_runtime_at target triple level root)
         add_custom_command(OUTPUT "${object}"
             COMMAND "${CMAKE_COMMAND}" -E make_directory "${work}"
             COMMAND ${command}
-            DEPENDS "${PROJECT_SOURCE_DIR}/src/rt/${source}.c"
+            DEPENDS "${PROJECT_SOURCE_DIR}/src/rt/${source}.c" ${pins}
             DEPFILE "${object}.d"
             VERBATIM)
         list(APPEND objects "${object}")
@@ -454,7 +471,7 @@ function(antic_cross_runtime_at target triple level root)
     add_custom_command(OUTPUT "${stub}"
         COMMAND "${CMAKE_COMMAND}" -E make_directory "${out}"
         COMMAND ${command}
-        DEPENDS "${PROJECT_SOURCE_DIR}/src/rt/license_stub.c"
+        DEPENDS "${PROJECT_SOURCE_DIR}/src/rt/license_stub.c" ${pins}
         DEPFILE "${work}/license_stub.d"
         VERBATIM)
     # The stub stays beside the library, never a member of it. `rcs` adds to
@@ -512,7 +529,7 @@ function(antic_cross_runtime_at target triple level root)
                 COMMAND "${CMAKE_COMMAND}" -E make_directory "${out}"
                     "${work}"
                 COMMAND ${command}
-                DEPENDS "${PROJECT_SOURCE_DIR}/src/rt/${source}.c"
+                DEPENDS "${PROJECT_SOURCE_DIR}/src/rt/${source}.c" ${pins}
                 DEPFILE "${work}/${source}_checks.d"
                 VERBATIM)
         endforeach()
@@ -567,15 +584,6 @@ function(antic_cross_runtime_at target triple level root)
         set(bitcode_unwind -fno-asynchronous-unwind-tables -fno-unwind-tables)
     endif()
     set(bitcode_libraries "")
-    # A new pin replaces clang or the sysroot at the same path, where the
-    # command stays the same, and writes its stamp.
-    set(bitcode_pins "")
-    foreach(stamp IN ITEMS "${ANTIC_CLANG_DIR}/.installed"
-            "${ANTIC_SYSROOT_DIR}/.installed/${target}")
-        if(EXISTS "${stamp}")
-            list(APPEND bitcode_pins "${stamp}")
-        endif()
-    endforeach()
     get_filename_component(library_name "${library}" NAME)
     foreach(mode IN LISTS ANTIC_LTO_MODES)
         set(mode_objects "")
@@ -635,8 +643,7 @@ function(antic_cross_runtime_at target triple level root)
                     -P "${PROJECT_SOURCE_DIR}/tools/rule-depfile.cmake"
                 ${retriple_one}
                 WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}"
-                DEPENDS "${PROJECT_SOURCE_DIR}/src/rt/${source}.c"
-                    ${bitcode_pins}
+                DEPENDS "${PROJECT_SOURCE_DIR}/src/rt/${source}.c" ${pins}
                 DEPFILE "${object}.d"
                 VERBATIM)
             list(APPEND mode_objects "${object}")

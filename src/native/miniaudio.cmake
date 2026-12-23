@@ -30,6 +30,7 @@ set(ANTIC_MINIAUDIO_LIBS_linux m,pthread,dl)
 set(antic_miniaudio_probe "${PROJECT_SOURCE_DIR}/tests/abi/miniaudio_probe.c")
 foreach(target IN LISTS ANTIC_MEDIA_TARGETS)
     antic_media_target(triple flags "${target}")
+    antic_media_pins(pins "${target}")
     antic_static_library(name miniaudio "${target}")
     set(work "${ANTIC_MINIAUDIO_WORK}/${target}")
     set(library "${ANTIC_RUNTIME_DIR}/lib/${target}/${name}")
@@ -47,7 +48,7 @@ foreach(target IN LISTS ANTIC_MEDIA_TARGETS)
         COMMAND "${CMAKE_COMMAND}" -E make_directory "${work}"
         COMMAND ${command}
         DEPENDS "${ANTIC_MINIAUDIO_SOURCE}/miniaudio.c"
-            "${ANTIC_MINIAUDIO_SOURCE}/miniaudio.h"
+            "${ANTIC_MINIAUDIO_SOURCE}/miniaudio.h" ${pins}
         VERBATIM)
     add_custom_command(OUTPUT "${library}"
         COMMAND "${CMAKE_COMMAND}" -E make_directory
@@ -71,7 +72,7 @@ foreach(target IN LISTS ANTIC_MEDIA_TARGETS)
             -isystem "${ANTIC_RUNTIME_DIR}/include/miniaudio"
             -c "${antic_miniaudio_probe}" -o "${probe}"
         DEPENDS "${antic_miniaudio_probe}"
-            "${ANTIC_RUNTIME_DIR}/include/miniaudio/miniaudio.h"
+            "${ANTIC_RUNTIME_DIR}/include/miniaudio/miniaudio.h" ${pins}
         VERBATIM)
     add_custom_target(miniaudio_${target} ALL DEPENDS "${library}" "${probe}")
 

@@ -95,6 +95,7 @@ function(antic_faults_runtime target triple)
     set(out "${ANTIC_FAULTS_RUNTIME_DIR}/lib/${target}/${level}")
     antic_cpu_march(march "${level}")
     antic_runtime_sections(sections "${target}")
+    antic_target_pins(pins "${target}")
     set(align "")
     if(target MATCHES "arm64")
         set(align -falign-functions=16)
@@ -124,7 +125,7 @@ function(antic_faults_runtime target triple)
         add_custom_command(OUTPUT "${object}"
             COMMAND "${CMAKE_COMMAND}" -E make_directory "${work}"
             COMMAND ${command}
-            DEPENDS "${PROJECT_SOURCE_DIR}/src/rt/${source}.c"
+            DEPENDS "${PROJECT_SOURCE_DIR}/src/rt/${source}.c" ${pins}
             DEPFILE "${object}.d"
             VERBATIM)
         list(APPEND objects "${object}")
@@ -168,6 +169,7 @@ function(antic_faults_glue target triple)
     antic_static_library(glue_name anti_rt_regex "${target}")
     set(glue "${ANTIC_FAULTS_RUNTIME_DIR}/lib/${target}/${glue_name}")
     antic_runtime_sections(sections "${target}")
+    antic_target_pins(pins "${target}")
     antic_coverage_runtime(coverage_flags coverage_members "${target}"
         "${ANTIC_PROFILE_RUNTIME_${target}}")
     set(objects "")
@@ -184,7 +186,7 @@ function(antic_faults_glue target triple)
             COMMAND "${CMAKE_COMMAND}" -E make_directory "${work}"
             COMMAND ${command}
             DEPENDS "${PROJECT_SOURCE_DIR}/src/rt/${source}.c"
-                "${ANTIC_PCRE2_INCLUDE}/pcre2.h"
+                "${ANTIC_PCRE2_INCLUDE}/pcre2.h" ${pins}
             DEPFILE "${object}.d"
             VERBATIM)
         list(APPEND objects "${object}")

@@ -44,6 +44,7 @@ antic_native_headers(sqlite3 "${ANTIC_SQLITE_SOURCE}" sqlite3.h sqlite3ext.h)
 set(antic_sqlite_probe "${PROJECT_SOURCE_DIR}/tests/abi/sqlite_probe.c")
 foreach(target IN LISTS ANTIC_NATIVE_TARGETS)
     antic_native_target(triple flags "${target}")
+    antic_target_pins(pins "${target}")
     antic_static_library(name sqlite3 "${target}")
     set(work "${ANTIC_SQLITE_WORK}/${target}")
     set(library "${ANTIC_RUNTIME_DIR}/lib/${target}/${name}")
@@ -61,7 +62,7 @@ foreach(target IN LISTS ANTIC_NATIVE_TARGETS)
         COMMAND "${CMAKE_COMMAND}" -E make_directory "${work}"
         COMMAND ${command}
         DEPENDS "${ANTIC_SQLITE_SOURCE}/sqlite3.c"
-            "${ANTIC_SQLITE_SOURCE}/sqlite3.h"
+            "${ANTIC_SQLITE_SOURCE}/sqlite3.h" ${pins}
         VERBATIM)
     add_custom_command(OUTPUT "${library}"
         COMMAND "${CMAKE_COMMAND}" -E make_directory
@@ -81,7 +82,7 @@ foreach(target IN LISTS ANTIC_NATIVE_TARGETS)
             -isystem "${ANTIC_RUNTIME_DIR}/include/sqlite3"
             -c "${antic_sqlite_probe}" -o "${probe}"
         DEPENDS "${antic_sqlite_probe}"
-            "${ANTIC_RUNTIME_DIR}/include/sqlite3/sqlite3.h"
+            "${ANTIC_RUNTIME_DIR}/include/sqlite3/sqlite3.h" ${pins}
         VERBATIM)
     add_custom_target(sqlite_${target} ALL DEPENDS "${library}" "${probe}")
 

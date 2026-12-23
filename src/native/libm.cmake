@@ -97,6 +97,7 @@ function(antic_libm_objects out name target triple level work)
                 -fno-unwind-tables)
         endif()
     endif()
+    antic_target_pins(pins "${target}")
     set(objects "")
     foreach(source IN LISTS ANTIC_LIBM_SOURCES)
         set(object "${work}/libm-${source}.o")
@@ -123,7 +124,7 @@ function(antic_libm_objects out name target triple level work)
             WORKING_DIRECTORY "${ANTIC_MUSL_SOURCE}"
             DEPENDS "${ANTIC_MUSL_SOURCE}/src/math/${source}.c"
                 "${PROJECT_SOURCE_DIR}/src/native/libm-names.h"
-                "${ANTIC_LIBM_INCLUDE}/bits/alltypes.h"
+                "${ANTIC_LIBM_INCLUDE}/bits/alltypes.h" ${pins}
             VERBATIM)
         list(APPEND objects "${object}")
     endforeach()
