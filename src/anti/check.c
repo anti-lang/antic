@@ -47,8 +47,10 @@ static bool base_options(struct options *o, const char *package,
 
 /* The front end on every file, and with all_targets once per target. The
    host writes the interface file of each module, which the imports of the
-   next module read, and counts the warnings. */
+   next module read, and counts the warnings. Each compile takes the
+   library files that graph gives for its module. */
 static size_t front_end_class(const struct unit *units, size_t count,
+                              const struct dep_graph *graph,
                               const size_t *order, const struct options *base,
                               size_t *warnings, bool all_targets,
                               size_t *targets)
@@ -61,10 +63,14 @@ static size_t front_end_class(const struct unit *units, size_t count,
     for (i = 0; i < count; i++) {
         const struct unit *u = &units[order[i]];
         struct options o = *base;
+        const char **libraries;
         if (!u->parsed) {
             failed++;
             continue;
         }
+        libraries = deps_library_files(graph, text_cstr(&u->path),
+                                       &o.library_count);
+        o.libraries = libraries;
         o.input = u->source;
         o.output = text_cstr(&u->library);
         o.library = true;
@@ -72,6 +78,7 @@ static size_t front_end_class(const struct unit *units, size_t count,
         if (!unit_library(&o)) {
             failed++;
         }
+        free((void *)libraries);
     }
     if (!all_targets) {
         return failed;
@@ -84,15 +91,20 @@ static size_t front_end_class(const struct unit *units, size_t count,
         for (i = 0; i < count; i++) {
             const struct unit *u = &units[order[i]];
             struct options o = *base;
+            const char **libraries;
             if (!u->parsed) {
                 continue;
             }
+            libraries = deps_library_files(graph, text_cstr(&u->path),
+                                           &o.library_count);
+            o.libraries = libraries;
             o.input = u->source;
             o.target = (enum target)t;
             o.cpu = cpu_default(o.target);
             if (driver_run(&o) != 0) {
                 failed++;
             }
+            free((void *)libraries);
         }
     }
     return failed;
@@ -156,7 +168,6 @@ int check_run(const struct check_request *r)
     struct files_list found = {0};
     struct options base;
     struct dep_graph graph = {0};
-    const char **libraries = NULL;
     const char **search = NULL;
     struct text package = {0};
     struct text src = {0};
@@ -225,8 +236,6 @@ int check_run(const struct check_request *r)
         status = 2;
         goto done;
     }
-    libraries = deps_library_files(&graph, NULL, &base.library_count);
-    base.libraries = libraries;
     for (i = 0; i < count; i++) {
         const char *source =
             r->source_count > 0 ? r->sources[i] : text_cstr(&found.items[i]);
@@ -237,7 +246,7 @@ int check_run(const struct check_request *r)
         goto done;
     }
 
-    failed = front_end_class(units, count, order, &base, &warnings,
+    failed = front_end_class(units, count, &graph, order, &base, &warnings,
                              r->all_targets, &targets);
     printf("anti check: front end: %zu file%s, %zu target%s, %zu warning%s",
            count, count == 1 ? "" : "s", targets, targets == 1 ? "" : "s",
@@ -270,7 +279,6 @@ done:
     free(order);
     free((void *)search);
     free((void *)path_roots);
-    free((void *)libraries);
     deps_free(&graph);
     text_free(&package);
     text_free(&src);

@@ -45,6 +45,8 @@ static void checks_and_docs(void)
     static const char *const roots[] = {PROJECT "/src"};
     struct check_request c;
     struct doc_request d;
+    /* `anti new` writes a project without a dependency. */
+    static const struct dep_graph no_dependencies = {0};
 
     memset(&c, 0, sizeof c);
     c.sources = sources;
@@ -63,6 +65,7 @@ static void checks_and_docs(void)
     d.work = "cmd-doc-work";
     d.package = "com.example.cmd";
     d.runtime = ANTIC_TEST_RUNTIME;
+    d.graph = &no_dependencies;
     d.form = DOC_MARKDOWN;
     CHECK(doc_run(&d) == 0);
     CHECK(files_exists("cmd-doc/com.example.cmd.md"));

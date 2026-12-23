@@ -728,6 +728,7 @@ static bool is_library(const char *path)
    They are the only thing the run writes beside the pages. The command
    resolved the dependencies before, as a build does. */
 static bool write_interfaces(const char *const *sources, size_t count,
+                             const struct dep_graph *graph,
                              const struct options *base, const char *work,
                              struct unit *units, size_t *order)
 {
@@ -758,20 +759,25 @@ static bool write_interfaces(const char *const *sources, size_t count,
     for (i = 0; i < count && ok; i++) {
         const struct unit *u = &units[order[i]];
         struct options o = *base;
+        const char **libraries;
         if (u->source == NULL || !u->parsed) {
             continue;
         }
         o.input = u->source;
         o.library = true;
         o.output = text_cstr(&u->library);
+        libraries = deps_library_files(graph, text_cstr(&u->path),
+                                       &o.library_count);
+        o.libraries = libraries;
         ok = unit_library(&o);
+        free((void *)libraries);
     }
     return ok;
 }
 
 /* Read the page of the library file at library, with the library files of
-   the graph r beside it. The graph may hold the file itself, which a user
-   may name by another path, so it gives none of the module. */
+   the graph of r beside it. The graph may hold the file itself, which a
+   user may name by another path. */
 static bool read_page(const struct doc_request *r, const struct options *base,
                       const char *library, struct doc_page *page)
 {
@@ -804,7 +810,6 @@ int doc_run(const struct doc_request *r)
     struct doc_page *pages = NULL;
     struct unit *units = NULL;
     const char **search = NULL;
-    const char **libraries = NULL;
     size_t *order = NULL;
     struct text body = {0};
     struct text path = {0};
@@ -846,11 +851,9 @@ int doc_run(const struct doc_request *r)
     unit_options(&base, r->package, r->runtime, search, search_count, target,
                  cpu);
     base.front_end = true;
-    libraries = deps_library_files(r->graph, NULL, &base.library_count);
-    base.libraries = libraries;
     if (!files_make_dirs_or_say(r->out) || !files_make_dirs_or_say(r->work) ||
-        !write_interfaces(r->sources, r->source_count, &base, r->work, units,
-                          order)) {
+        !write_interfaces(r->sources, r->source_count, r->graph, &base,
+                          r->work, units, order)) {
         status = 1;
         goto done;
     }
@@ -931,7 +934,6 @@ done:
     free(units);
     free(order);
     free((void *)search);
-    free((void *)libraries);
     text_free(&body);
     text_free(&path);
     return status;

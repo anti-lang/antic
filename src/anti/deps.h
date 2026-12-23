@@ -63,14 +63,16 @@ bool deps_resolve(const struct manifest *m, const char *root, bool offline,
                   dep_path_fn path_of, void *context, struct dep_graph *out);
 
 /* The library files of every package of g, for the option list of a
-   compile, without the one of the module `without` when it is not NULL.
-   count takes their number. The names belong to g, and the caller frees
+   compile of the module `module`, which is NULL where the graph holds no
+   file of it. The file of the module and every file that imports it,
+   itself or through another, stay out, since antic takes a module once
+   and refuses an import that forms a cycle. count takes their number. The names belong to g, and the caller frees
    the array with free.
 
    DESIGN: a library file of the graph stands under no root its module
    path names, so a compile finds it only where it is named. Every command
    that compiles the sources of a project takes the names from here. */
-const char **deps_library_files(const struct dep_graph *g, const char *without,
+const char **deps_library_files(const struct dep_graph *g, const char *module,
                                 size_t *count);
 
 /* Free every package of g and its array, and leave g zeroed. It takes a

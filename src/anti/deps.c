@@ -173,28 +173,82 @@ static void package_free(struct dep_package *p)
     memset(p, 0, sizeof *p);
 }
 
-const char **deps_library_files(const struct dep_graph *g, const char *without,
-                                size_t *count)
+/* Whether the library file at file imports one of the count modules of
+   out that stay out of a compile. A file that cannot be read imports
+   none, and the compile that takes it names it. */
+static bool imports_left_out(const char *file, const struct text *const *out,
+                             size_t count)
 {
-    const char **files;
-    size_t room = 1;
+    struct arena arena = {0};
+    struct text bytes = {0};
+    const char *const *imports = NULL;
+    size_t import_count = 0;
     size_t i;
     size_t j;
+    bool found = false;
+
+    if (files_read(file, &bytes) &&
+        antic_library_imports((const uint8_t *)bytes.data, bytes.length,
+                              &arena, &imports, &import_count)) {
+        for (i = 0; !found && i < import_count; i++) {
+            for (j = 0; !found && j < count; j++) {
+                found = strcmp(imports[i], text_cstr(out[j])) == 0;
+            }
+        }
+    }
+    text_free(&bytes);
+    arena_free(&arena);
+    return found;
+}
+
+const char **deps_library_files(const struct dep_graph *g, const char *module,
+                                size_t *count)
+{
+    const struct dep_module **kept;
+    const struct text **out;
+    const char **files;
+    size_t room = 1;
+    size_t kept_count = 0;
+    size_t out_count = 0;
+    size_t i;
+    size_t j;
+    bool grew;
 
     for (i = 0; i < g->count; i++) {
         room += g->packages[i].module_count;
     }
+    kept = files_array(room, sizeof *kept);
+    out = files_array(room, sizeof *out);
     files = files_array(room, sizeof *files);
-    *count = 0;
     for (i = 0; i < g->count; i++) {
         for (j = 0; j < g->packages[i].module_count; j++) {
             const struct dep_module *m = &g->packages[i].modules[j];
-            if (without == NULL ||
-                strcmp(text_cstr(&m->path), without) != 0) {
-                files[(*count)++] = text_cstr(&m->file);
+            if (module != NULL && strcmp(text_cstr(&m->path), module) == 0) {
+                out[out_count++] = &m->path;
+            } else {
+                kept[kept_count++] = m;
             }
         }
     }
+    /* Each round leaves out the files that import one left out before. */
+    for (grew = out_count > 0; grew;) {
+        size_t before = kept_count;
+        kept_count = 0;
+        for (i = 0; i < before; i++) {
+            if (imports_left_out(text_cstr(&kept[i]->file), out, out_count)) {
+                out[out_count++] = &kept[i]->path;
+            } else {
+                kept[kept_count++] = kept[i];
+            }
+        }
+        grew = kept_count < before;
+    }
+    for (i = 0; i < kept_count; i++) {
+        files[i] = text_cstr(&kept[i]->file);
+    }
+    *count = kept_count;
+    free((void *)kept);
+    free((void *)out);
     return files;
 }
 

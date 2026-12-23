@@ -6979,7 +6979,8 @@ set_tests_properties(fmt_canonical_runner PROPERTIES
 # its own. The header of the runner states each case.
 foreach(case check check_all_targets check_file check_error check_cycle doc
         beside_build
-        doc_file doc_library doc_damaged_library test fmt no_dependency check_file_sibling
+        doc_file doc_library
+        check_dependency_source doc_dependency_source doc_damaged_library test fmt no_dependency check_file_sibling
         doc_file_sibling)
     add_test(NAME anti_path_dependency_${case}
         COMMAND "${CMAKE_COMMAND}"

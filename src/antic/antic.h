@@ -69,6 +69,13 @@ bool antic_library_header(const uint8_t *data, size_t size,
                           const char **module, char *error,
                           size_t error_size);
 
+/* Read the module paths that the library file in data imports, which lie
+   in the memory pool. Returns false when the bytes are no library file
+   of this version. */
+bool antic_library_imports(const uint8_t *data, size_t size,
+                           struct arena *arena, const char *const **imports,
+                           size_t *count);
+
 /* Append the lines of the licence notice of the packages to out, as
    notice_text of notice.h writes them, without the two markers of a
    binary. Every form of `anti license` prints these lines. */

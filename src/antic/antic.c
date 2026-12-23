@@ -30,6 +30,22 @@ bool antic_library_header(const uint8_t *data, size_t size,
     return true;
 }
 
+bool antic_library_imports(const uint8_t *data, size_t size,
+                           struct arena *arena, const char *const **imports,
+                           size_t *count)
+{
+    struct interface iface;
+    char error[200];
+
+    memset(&iface, 0, sizeof iface);
+    if (!antl_header(data, size, arena, &iface, error, sizeof error)) {
+        return false;
+    }
+    *imports = iface.imports;
+    *count = iface.import_count;
+    return true;
+}
+
 void antic_notice_lines(struct text *out,
                         const struct package *const *packages, size_t count)
 {

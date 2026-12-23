@@ -29,6 +29,9 @@
 #                         which the command line does not name (T1342)
 #   doc_library           the page of the library file of the dependency,
 #                         which the graph of the project holds as well
+#   check_dependency_source, doc_dependency_source
+#                         a source of the dependency on the command line,
+#                         whose library file the graph holds as well (T1344)
 #   doc_damaged_library   a file that is no library file has one message
 #   test                  the tests of a module that imports the dependency
 #   fmt                   the form of the files, which imports nothing
@@ -203,6 +206,17 @@ elseif(CASE STREQUAL "doc_library")
     set(library "${WORK}/units/dist/${HOST}/dev/com/example/units.antl")
     expect_run(0 "doc: 1 module into build/doc\n" doc "${library}" ${tools})
     expect_file("${here}/build/doc/com.example.units.html" "n kilometres.")
+    # The graph holds a module that imports this one.
+    set(library "${WORK}/base/dist/${HOST}/dev/com/example/base.antl")
+    expect_run(0 "doc: 1 module into build/doc\n" doc "${library}" ${tools})
+elseif(CASE STREQUAL "check_dependency_source")
+    expect_run(0 "anti check: front end: 1 file, 1 target, 0 warnings
+anti check: formatting: 1 file
+" check -I ../base/src ../base/src/com/example/base.anti ${tools})
+elseif(CASE STREQUAL "doc_dependency_source")
+    expect_run(0 "doc: 1 module into build/doc\n"
+               doc -I ../base/src ../base/src/com/example/base.anti ${tools})
+    expect_file("${here}/build/doc/com.example.base.html" "A length.")
 elseif(CASE STREQUAL "doc_damaged_library")
     file(WRITE "${here}/one.antl" "text")
     expect_run(1 "anti: one.antl: is not a library file\n" doc one.antl ${tools})
