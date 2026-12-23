@@ -731,8 +731,8 @@ each, until Eddie reviews them.
   `Chars`, the iterator that `chars` gives. Reason: a program that keeps the walk in a
   field needs the name of its type.
 - `[provisional]` `T-4`: a bound of `s[lo..hi]` may stand inside a character, and nothing
-  checks it. A search of such a part with a pattern stops the program. Reason: the rule
-  counts bytes, `==` and `<` compare bytes, and a check would read the text at every cut.
+  checks it. Reason: the rule counts bytes, `==` and `<` compare bytes, and a check would
+  read the text at every cut.
 - `[provisional]` `S-10`, `T-5`: the `.len` of a fixed array is a constant for an array that
   stands in memory: a variable, a field, what a pointer leads to and an element at a
   constant index. The array a call gives is no constant there. Reason: the call would never
@@ -1052,3 +1052,8 @@ each, until Eddie reviews them.
   without moving on, and where a `\K` that a call reaches in a lookaround moves the start of
   the match out of its text. Reason: PCRE2 finds the two in the search alone, and `R-2`
   lets no literal fail at run time.
+- `[provisional]` `R-2`, `R-6`: a search of a text with bad UTF-8 stops no program. A bad
+  byte matches nothing, and the text around it is searched, as PCRE2 does it with
+  `PCRE2_MATCH_INVALID_UTF`. The pattern compiles again with that option when the first
+  such text comes. Reason: `io.read_line` and a cut text may give one, and the option makes
+  each search check the rest of the text.

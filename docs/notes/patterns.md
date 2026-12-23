@@ -43,8 +43,16 @@ Choices made for the pattern literal, `Regex` and `anti.regex` in each pass, for
 - A search that reaches a limit of PCRE2 ends as one without a match, in `search_failed` of
   `src/rt/patterns.c`. So does one in which PCRE2 finds a mistake of a valid pattern: a
   group that calls itself in place, or a `\K` that a call reaches in a lookaround. Memory
-  that runs out stops the program, and so does a part of a `str` cut inside a character.
-  `pcre2_match` gives no other error for a pattern that compiled and a valid text.
+  that runs out stops the program. `pcre2_match` gives no other error for a pattern that
+  compiled.
+- `struct pattern` of `src/rt/patterns.c` holds the two compiled forms. The first search of a
+  walk checks its text. Where it finds bad UTF-8, `lenient_of` compiles the second form with
+  `PCRE2_MATCH_INVALID_UTF`, and one atomic exchange publishes it for every thread. The bit
+  `LENIENT` in the options of the walk and of each match names the form for `group`. The
+  comment of `struct pattern` holds what that form costs.
+- PCRE2 looks past a bad byte by itself. After an empty match before one, `advance` takes no
+  match that starts later. The walk then steps on by one byte and finds the empty match
+  there.
 - The compile refuses `\C`, whose match would cut a character.
 - `compile` hands the runtime a record of the heap for the code and the offset. By `M-11`
   the result of a call that took the address of a local counts as a reference to it.

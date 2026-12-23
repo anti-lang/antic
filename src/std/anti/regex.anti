@@ -8,14 +8,15 @@
 //!
 //! A pattern reads text as UTF-8. `\d`, `\w` and `\s` mean their ASCII sets,
 //! and the Unicode ones in a pattern that starts with `(*UCP)`. A search that
-//! reaches the match limit of its pattern gives no match.
+//! reaches the match limit of its pattern gives no match. A byte that is no
+//! UTF-8 matches nothing, and the text around it is searched.
 
 import anti.c;
 import anti.lang;
 
-extern fn anti_rt_regex_compile(bytes: ?*byte, length: int, code: ?*i32,
+extern fn anti_rt_regex_make(bytes: ?*byte, length: int, code: ?*i32,
 	offset: ?*int) -> ?*byte;
-extern fn anti_rt_regex_free(pattern: ?*byte);
+extern fn anti_rt_regex_delete(pattern: ?*byte);
 extern fn anti_rt_regex_group(m: ?*Match, n: int, out: ?*str) -> c.int;
 extern fn anti_rt_regex_group_named(m: ?*Match, name: ?*byte, length: int,
 	out: ?*str) -> c.int;
@@ -142,7 +143,7 @@ pub class Regex
 
 	fn destruct(self)
 	{
-		anti_rt_regex_free(self.handle);
+		anti_rt_regex_delete(self.handle);
 	}
 }
 
@@ -255,7 +256,7 @@ pub fn compile(text: str) -> *Regex may fail
 {
 	let stop = alloc Stop { code: 0, offset: 0 };
 	defer delete(stop);
-	let handle = anti_rt_regex_compile(text.ptr, text.len, &stop.code,
+	let handle = anti_rt_regex_make(text.ptr, text.len, &stop.code,
 		&stop.offset) else {
 		fail BadPattern.refused(stop.code, stop.offset);
 	};

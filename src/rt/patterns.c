@@ -1,6 +1,7 @@
 /* The run-time side of anti.regex: the literals a program compiles
    before main, the searches, the groups of a match and `replace`. */
 
+#include "atomic.h"
 #include "cpu_level.h"
 #include "fail.h"
 #include "fault.h"
@@ -11,11 +12,112 @@
 #include "str.h"
 
 #include <stdbool.h>
+#include <stdlib.h>
 #include <string.h>
 
 #define PCRE2_CODE_UNIT_WIDTH 8
 #define PCRE2_STATIC
 #include <pcre2.h>
+
+/* DESIGN: a pattern compiles for valid text, and a second time for text with
+   bad UTF-8 when the first such text comes, by R-2 of docs/v2-spec.md. The
+   second form has PCRE2_MATCH_INVALID_UTF, with which a bad byte matches
+   nothing and the text around it is searched. PCRE2 then checks the rest of the
+   text at every search, whatever PCRE2_NO_UTF_CHECK says, so a walk costs the
+   square of the length. `\d+` with a match every 18 bytes took 2 ms over 800 KB
+   with the first form and 4.6 s with the second. So valid text never meets the
+   second form, and a program without bad text compiles none.
+
+   Threads share the pattern of a literal. Each that finds no second form
+   compiles one, and one atomic exchange publishes the first. The others free
+   theirs. A search of valid text reads no more than code. */
+struct pattern {
+    pcre2_code *code;
+    int64_t lenient;                /* the address of the second form, or 0,
+                                       read and written atomically */
+    int kept;                       /* the pattern of a literal */
+    int64_t length;
+    unsigned char bytes[];          /* its text, for the second compile */
+};
+
+/* The bit of the options of a walk and a match that takes the second form.
+   PCRE2 has 32 bits of options, and pcre2_match gets those alone. */
+#define LENIENT ((int64_t)1 << 32)
+
+static pcre2_code *lenient_of(struct pattern *p)
+{
+    int64_t found = anti_rt_atomic_load(&p->lenient, sizeof p->lenient);
+    pcre2_code *made;
+
+    if (found != 0) {
+        return (pcre2_code *)(uintptr_t)found;
+    }
+    made = ANTI_FAULT(ALLOC, NULL,
+                      anti_rt_regex_compile_lenient(p->bytes, p->length));
+    if (made == NULL) {
+        anti_rt_fail_memory("in a search of a pattern");
+    }
+    if (!anti_rt_atomic_compare_swap(&p->lenient, sizeof p->lenient, 0,
+                                     (int64_t)(uintptr_t)made)) {
+        anti_rt_regex_free(made);
+        return (pcre2_code *)(uintptr_t)anti_rt_atomic_load(
+            &p->lenient, sizeof p->lenient);
+    }
+    if (p->kept) {
+        anti_rt_memory_kept(made);
+    }
+    return made;
+}
+
+/* The compiled form that a search with options takes. The pattern of a walk
+   and of a match is const, since a search changes nothing a program sees. */
+static const pcre2_code *form_of(const void *pattern, int64_t options)
+{
+    struct pattern *p = (struct pattern *)(uintptr_t)pattern;
+
+    return (options & LENIENT) != 0 ? lenient_of(p) : p->code;
+}
+
+/* What a search learns of the pattern itself, which both forms share. */
+static const pcre2_code *code_of(const void *pattern)
+{
+    return form_of(pattern, 0);
+}
+
+void *anti_rt_regex_make(const unsigned char *bytes, int64_t length,
+                         int32_t *code, int64_t *offset)
+{
+    pcre2_code *compiled = anti_rt_regex_compile(bytes, length, code, offset);
+    struct pattern *p;
+
+    if (compiled == NULL) {
+        return NULL;
+    }
+    p = ANTI_FAULT(ALLOC, NULL, malloc(sizeof *p + (size_t)length));
+    if (p == NULL) {
+        anti_rt_out_of_memory((int64_t)sizeof *p + length);
+    }
+    p->code = compiled;
+    p->lenient = 0;
+    p->kept = 0;
+    p->length = length;
+    if (length > 0) {
+        memcpy(p->bytes, bytes, (size_t)length);
+    }
+    return p;
+}
+
+void anti_rt_regex_delete(void *pattern)
+{
+    struct pattern *p = pattern;
+
+    if (p == NULL) {
+        return;
+    }
+    anti_rt_regex_free(p->code);
+    anti_rt_regex_free((void *)(uintptr_t)p->lenient);
+    free(p);
+}
 
 /* DESIGN: every pattern literal is compiled once, before main, by the
    constructor antic writes for each module that holds one. antic checked
@@ -32,19 +134,21 @@ void *anti_rt_regex_literal(const unsigned char *bytes, int64_t length)
     unsigned char message[ANTI_RT_REGEX_REFUSAL_ROOM];
     int32_t code = 0;
     int64_t offset = 0;
-    void *compiled;
+    struct pattern *p;
 
     anti_rt_cpu_check();
-    compiled = anti_rt_regex_compile(bytes, length, &code, &offset);
-    if (compiled == NULL) {
+    p = anti_rt_regex_make(bytes, length, &code, &offset);
+    if (p == NULL) {
         (void)anti_rt_regex_refusal_into(code, offset, message,
                                          (int64_t)sizeof message);
         anti_rt_fail_exit(70, "anti: the pattern `%.*s` does not compile at "
                           "start: %s", anti_rt_print_width(length),
                           (const char *)bytes, (const char *)message);
     }
-    anti_rt_memory_kept(compiled);
-    return compiled;
+    p->kept = 1;
+    anti_rt_memory_kept(p->code);
+    anti_rt_memory_kept(p);
+    return p;
 }
 
 /* DESIGN: anti.regex marks the object of a literal through this function
@@ -82,9 +186,9 @@ static _Noreturn void out_of_memory(void)
    since R-2 lets no literal fail at run time. A group calls itself without
    moving on, or a `\K` that a call reaches in a lookaround moves the start
    of the match out of its text. Memory that runs out
-   stops the program as everywhere. Any other failure means the text is no
-   valid UTF-8, as a part of a `str` cut inside a character is. It stops
-   the program with PCRE2's message. */
+   stops the program as everywhere. A text with bad UTF-8 is no
+   failure, since advance goes over to the second form. Any other one is a
+   defect of the runtime, which stops the program with PCRE2's message. */
 static void search_failed(int rc)
 {
     unsigned char message[ANTI_RT_REGEX_MESSAGE_ROOM];
@@ -107,7 +211,8 @@ static pcre2_match_data *match_data(const void *pattern, int full)
 {
     pcre2_match_data *md =
         full ? ANTI_FAULT(ALLOC, NULL,
-                          pcre2_match_data_create_from_pattern(pattern, NULL))
+                          pcre2_match_data_create_from_pattern(
+                              code_of(pattern), NULL))
              : ANTI_FAULT(ALLOC, NULL, pcre2_match_data_create(1, NULL));
 
     if (md == NULL) {
@@ -122,24 +227,38 @@ static int crlf_newline(const void *pattern)
 {
     uint32_t newline = 0;
 
-    (void)pcre2_pattern_info(pattern, PCRE2_INFO_NEWLINE,
+    (void)pcre2_pattern_info(code_of(pattern), PCRE2_INFO_NEWLINE,
                              &newline);
     return newline == PCRE2_NEWLINE_CRLF || newline == PCRE2_NEWLINE_ANY ||
            newline == PCRE2_NEWLINE_ANYCRLF;
 }
 
-/* The offset of the character after the one at at. */
+/* The bytes of the character that the byte lead starts, 1 for a byte that
+   starts none. */
+static int64_t bytes_of(unsigned char lead)
+{
+    return lead >= 0xF0 && lead < 0xF8 ? 4
+           : lead >= 0xE0 && lead < 0xF0 ? 3
+           : lead >= 0xC0 && lead < 0xE0 ? 2
+                                         : 1;
+}
+
+/* The offset of the character after the one at at. A bad byte counts as one,
+   and a character that breaks off ends where its bytes do, so a step never goes
+   past the byte that starts the next. */
 static int64_t next_character(const struct anti_matches *it, int64_t at)
 {
     const unsigned char *s = it->subject.ptr;
     int64_t length = it->subject.len;
+    int64_t end;
 
     if (at + 1 < length && s[at] == '\r' && s[at + 1] == '\n' &&
         crlf_newline(it->pattern)) {
         return at + 2;
     }
+    end = at + bytes_of(s[at]);
     at++;
-    while (at < length && (s[at] & 0xC0) == 0x80) {
+    while (at < end && at < length && (s[at] & 0xC0) == 0x80) {
         at++;
     }
     return at;
@@ -161,9 +280,13 @@ static struct anti_text slice(const struct anti_text *s, int64_t from,
 /* DESIGN: a walk runs from the start of the text to its end, as PCRE2's
    demonstration program does. After an empty match the next search asks
    for a match at the same place that is not empty. Without one it steps a
-   character on. The first search checks the text as UTF-8. A later one
-   that starts on the first byte of a character skips the check, so a walk
-   over a text reads it once. */
+   character on. The first search checks the text as UTF-8, and a later one
+   skips the check, so a walk over a valid text reads it once. Where the first
+   search finds bad UTF-8, the walk goes on with the second form of the
+   pattern, and each of its matches does. That form looks for the next place
+   past bad bytes by itself, also where the search is bound to one place. A
+   match that starts past that place is no answer there, so the walk steps on
+   and finds an empty match before the bad bytes as well. */
 static int32_t advance(struct anti_matches *it, struct anti_match *out,
                        pcre2_match_data *md)
 {
@@ -176,11 +299,18 @@ static int32_t advance(struct anti_matches *it, struct anti_match *out,
         if (it->at > length) {
             return NONE;
         }
-        if (it->at < length && (s[it->at] & 0xC0) == 0x80) {
-            it->options &= ~(int64_t)PCRE2_NO_UTF_CHECK;
-        }
-        rc = pcre2_match(it->pattern, s, (PCRE2_SIZE)length,
+        rc = pcre2_match(form_of(it->pattern, it->options), s,
+                         (PCRE2_SIZE)length,
                          (PCRE2_SIZE)it->at, (uint32_t)it->options, md, NULL);
+        if (rc <= PCRE2_ERROR_UTF8_ERR1 && rc >= PCRE2_ERROR_UTF8_ERR21) {
+            it->options |= LENIENT;
+            continue;
+        }
+        if (rc >= 0 && (it->options & LENIENT) != 0 &&
+            (it->options & RETRY) != 0 &&
+            (int64_t)pcre2_get_startchar(md) != it->at) {
+            rc = PCRE2_ERROR_NOMATCH;
+        }
         if (rc >= 0) {
             break;
         }
@@ -203,12 +333,12 @@ static int32_t advance(struct anti_matches *it, struct anti_match *out,
     out->subject = it->subject;
     out->from = it->at;
     out->options = it->options;
-    /* A match starts at or after the place its search starts, since
-       the search gives no match for a `\K` that a lookaround reaches. The next search starts at its
+    /* A match starts at or after the place its search starts, since the
+       search gives no match for a `\K` that a lookaround reaches. The next search starts at its
        end. */
     it->at = out->end;
-    it->options =
-        PCRE2_NO_UTF_CHECK | (out->end == out->start ? RETRY : 0);
+    it->options = (it->options & LENIENT) | PCRE2_NO_UTF_CHECK |
+                  (out->end == out->start ? RETRY : 0);
     return FOUND;
 }
 
@@ -226,7 +356,8 @@ static int64_t group_count(const void *pattern)
 {
     uint32_t count = 0;
 
-    (void)pcre2_pattern_info(pattern, PCRE2_INFO_CAPTURECOUNT, &count);
+    (void)pcre2_pattern_info(code_of(pattern), PCRE2_INFO_CAPTURECOUNT,
+                             &count);
     return (int64_t)count;
 }
 
@@ -260,11 +391,11 @@ static int64_t named_group(const void *pattern, const PCRE2_SIZE *ov,
     }
     memcpy(text, name, (size_t)length);
     text[length] = '\0';
-    if (pcre2_substring_nametable_scan(pattern, text,
+    if (pcre2_substring_nametable_scan(code_of(pattern), text,
                                        &first, &last) < 0) {
         return NO_GROUP;
     }
-    (void)pcre2_pattern_info(pattern,
+    (void)pcre2_pattern_info(code_of(pattern),
                              PCRE2_INFO_NAMEENTRYSIZE, &size);
     for (entry = first; entry <= last; entry += size) {
         number = (int64_t)((entry[0] << 8) | entry[1]);
@@ -279,7 +410,7 @@ static int64_t named_group(const void *pattern, const PCRE2_SIZE *ov,
 static pcre2_match_data *search_again(const struct anti_match *m)
 {
     pcre2_match_data *md = match_data(m->pattern, 1);
-    int rc = pcre2_match(m->pattern, m->subject.ptr,
+    int rc = pcre2_match(form_of(m->pattern, m->options), m->subject.ptr,
                          (PCRE2_SIZE)m->subject.len, (PCRE2_SIZE)m->from,
                          (uint32_t)m->options, md, NULL);
 

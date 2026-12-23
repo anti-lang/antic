@@ -25,7 +25,12 @@
 void *anti_rt_regex_compile(const unsigned char *bytes, int64_t length,
                             int32_t *code, int64_t *offset);
 
-/* Give back what anti_rt_regex_compile made. A NULL does nothing. */
+/* The form of the pattern of length bytes at bytes, which compiles, that
+   searches a text holding bad UTF-8. */
+void *anti_rt_regex_compile_lenient(const unsigned char *bytes,
+                                    int64_t length);
+
+/* Give back what one of the two made. A NULL does nothing. */
 void anti_rt_regex_free(void *compiled);
 
 /* Write the message PCRE2 gives for the error number code into out, a
@@ -70,6 +75,14 @@ int anti_rt_regex_piece(const unsigned char *bytes, int64_t length,
                         int64_t *offset, struct anti_rt_piece *piece);
 
 /* src/rt/patterns.c, which a program links and antic does not. */
+
+/* The pattern of `compile`, as anti_rt_regex_compile gives it. The caller
+   gives it back with anti_rt_regex_delete. */
+void *anti_rt_regex_make(const unsigned char *bytes, int64_t length,
+                         int32_t *code, int64_t *offset);
+
+/* Give back a pattern with each form that was compiled of it. */
+void anti_rt_regex_delete(void *pattern);
 
 /* The pattern literal of length bytes at bytes, compiled before main. A
    literal that does not compile stops the program. */

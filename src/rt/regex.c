@@ -55,6 +55,21 @@ void *anti_rt_regex_compile(const unsigned char *bytes, int64_t length,
     return compiled;
 }
 
+void *anti_rt_regex_compile_lenient(const unsigned char *bytes,
+                                    int64_t length)
+{
+    int error = 0;
+    PCRE2_SIZE at = 0;
+    pcre2_code *compiled = pcre2_compile(
+        bytes, (PCRE2_SIZE)length, TEXT_OPTIONS | PCRE2_MATCH_INVALID_UTF,
+        &error, &at, NULL);
+
+    if (compiled == NULL) {
+        compile_failed(error, length);
+    }
+    return compiled;
+}
+
 void anti_rt_regex_free(void *compiled)
 {
     pcre2_code_free(compiled);

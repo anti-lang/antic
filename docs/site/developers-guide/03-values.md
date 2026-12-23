@@ -1158,7 +1158,7 @@ A `String` of Java is an immutable object of UTF-16 code units that the collecto
 
 A `char` is one Unicode scalar value in 32 bits. A character literal is a `char`, and `s[i]` is a `byte`, so neither converts to the other without `as`.
 
-The bounds of `s[lo..hi]` count bytes. A bound inside a character cuts it, so the part is no valid UTF-8, and a pattern that searches it stops the program. `text.find` gives an index that falls between two characters.
+The bounds of `s[lo..hi]` count bytes. A bound inside a character cuts it, so the part is no valid UTF-8. `text.find` gives an index that falls between two characters.
 
 A `for` walks no `str`. `text.chars(s)` gives its characters and `text.to_bytes(s)` its bytes, and a `for` walks either.
 
@@ -1544,6 +1544,8 @@ A `Match` owns nothing. It points at the searched text and at the pattern, and s
 
 A search never fails. One that reaches the match limit of PCRE2, 10 million steps, gives no match, with no message. `find` then gives `none`, `find_all` and `split` stop there, and `replace` writes the rest of the text as it is.
 
+A text may hold bytes that are no UTF-8, as a line of a file in another encoding does. A bad byte matches nothing, not even `.` or `[^a]`. The text before and after it is searched, and no match spans it. `replace` copies it as it stands.
+
 `regex.compile(text)` of `anti.regex` compiles a pattern at run time. It gives a `*Regex` that the program deletes, or fails with `regex.BadPattern`, whose message names the byte.
 
 `\d`, `\w` and `\s` mean their ASCII sets, and a pattern that starts with `(*UCP)` gives them their Unicode meaning. The flags are the inline flags of PCRE2, as `(?i)`.
@@ -1688,7 +1690,7 @@ Line by line:
 - `%v4.i.i` is the pattern of PCRE2 in the object. It goes into `%a1.i`, the 40 bytes of the `Matches` that `find` walks one step. `opt` inlined `find`, `find_all` and `next`.
 - `anti_rt_regex_next` searches and writes the `Match` into `%s1.i.i`. It gives 0 for no match, which is the `none` of the `?Match`.
 - `@"tested.patterns.start$3awritten"` is the constructor, which `@llvm.global_ctors` of the module names. `anti_rt_regex_literal` compiles the 3 bytes of `\d+` at `@tested.0`.
-- `malloc` takes the 16 bytes of the object, whose second word is the pattern of PCRE2. `anti_rt_regex_kept` keeps it out of the leak report, and the last line stores the pointer in the global.
+- `malloc` takes the 16 bytes of the object, whose second word is the record of the pattern. `anti_rt_regex_kept` keeps it out of the leak report, and the last line stores the pointer in the global.
 
 `Match` holds its text, the two offsets, the pattern, the searched text, the start of the search and its options, `struct anti_match` of `src/rt/regex.h`. It stays a value of fixed size that a function returns and copies freely. A `?Match` adds the flag byte and its padding. `m.group("year")` calls the function `group_named` and `m.group(1)` calls `group`. The runtime runs the search of the match again with room for every group and takes the group from it.
 
@@ -1700,20 +1702,21 @@ Where it lives: `src/antic/pattern.c` compiles a literal in the checker with PCR
 |---|---|
 | `size_of(Regex)` | 16 bytes |
 | `size_of(Match)`, `size_of(?Match)` | 72 and 80 bytes |
-| a literal at the start of the program | one compile by PCRE2 and two blocks of the heap, kept for the life of the program: the object and the code |
+| a literal at the start of the program | one compile by PCRE2 and three blocks of the heap, kept for the life of the program: the object, the record of the pattern with its text, and the code |
+| the first search of a text with bad UTF-8 | one more compile by PCRE2 and one block, kept with the pattern. Each search of such a text then checks the rest of it, so a walk costs the square of its length |
 | a literal at a use | one load of its global |
 | a search, a step of `find_all` | one call into the runtime and PCRE2, and two blocks of the heap that the search frees before it returns: the match data of PCRE2 and its frames, at least 20 KiB |
 | reading a group other than 0 | one more search, with the same two blocks |
 | `split` | two walks of the matches, the first to count them, and one block for the parts, which the program frees |
 | `replace` | one walk of the matches, whose searches share the two blocks. The sink decides what it stores |
-| `regex.compile` | one compile by PCRE2 and two blocks, which `delete` frees, and one block that the call frees |
+| `regex.compile` | one compile by PCRE2 and three blocks, which `delete` frees, and one block that the call frees |
 | a check of dev mode | none. A dev and a release build make the same calls |
 | locks and atomic operations | none in a search |
-| the executable | PCRE2 links when a program uses a pattern: 602,800 bytes against 203,288 for the program above with a comparison in place of the search, release for linux-x86_64 at library format 430 |
+| the executable | PCRE2 links when a program uses a pattern: 603,864 bytes against 203,288 for the program above with a comparison in place of the search, release for linux-x86_64 at library format 430 |
 
 A match takes no lock and reads no global apart from the pattern, so threads search with one `Regex` at once. PCRE2 runs without its JIT and matches by backtracking, with its frames in the second block of a search.
 
-The choice follows from the counts. A fixed text is cheaper as a `str` than as a pattern: `==`, `text.find`, `text.equal` and `switch` on a `str` cost no PCRE2, no heap block and no 399,512 bytes of code. A pattern pays where the text has a shape. Then a literal is the better form wherever the pattern is known when the program is written: it is checked, and its compile happens once at the start. `regex.compile` serves a pattern that the user gives. Each group read is a search of its own, so a group that a loop uses is read into a local once, before the loop.
+The choice follows from the counts. A fixed text is cheaper as a `str` than as a pattern: `==`, `text.find`, `text.equal` and `switch` on a `str` cost no PCRE2, no heap block and no 400,576 bytes of code. A pattern pays where the text has a shape. Then a literal is the better form wherever the pattern is known when the program is written: it is checked, and its compile happens once at the start. `regex.compile` serves a pattern that the user gives. Each group read is a search of its own, so a group that a loop uses is read into a local once, before the loop.
 
 ### Pitfalls
 

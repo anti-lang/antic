@@ -331,7 +331,7 @@ The searches of a pattern, sorted by batch 3g of the third phase.
 | Function | What it guards against | Why no input reaches it |
 |---|---|---|
 | `anti_rt_regex_literal` | A pattern literal that does not compile at start. | antic compiled every literal with the same PCRE2 when it checked it. |
-| `search_failed` | A failure of a search that no limit explains, which stops the program. | The text of a search is a `str`, and only a part of one cut inside a character holds no UTF-8. |
+| `search_failed` | A failure of a search that no limit explains, which stops the program. | A text with bad UTF-8 goes to the second form of the pattern, and `pcre2_match` gives no other error for a pattern that compiled. |
 | `slice` | An end before the start. | A match ends at or after its start, since `\K` in a lookaround is refused. |
 | `held` | A pattern that is missing. | A `Regex` comes from a literal or a compile that did not fail, and `J-4` keeps one out of JSON. |
 | `search_again` | A search that no longer finds the match it found. | The search runs again on the same text with the same options. |

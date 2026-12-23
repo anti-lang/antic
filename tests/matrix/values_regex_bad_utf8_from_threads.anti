@@ -1,0 +1,29 @@
+//! Three threads meet the first text with bad UTF-8 at a time and search it
+//! with one literal. Each gets the matches that one thread gets [R-2] [R-6].
+
+import anti.io;
+import anti.text;
+import anti.thread;
+
+worker fn searched(from: int) -> int
+{
+	let bytes: [6]byte = [49, 0xFF, 50, 51, 0xC3, 52];
+	let bad = text.Builder { };
+	bad.write(bytes[0..6]);
+	let total = from;
+	for i in 0..500 {
+		for m in re"(\d)\d*".find_all(bad.text()) {
+			total += m.start + (m.group(1) ?? "").len;
+		}
+	}
+	return total;
+}
+
+fn main() -> int
+{
+	let one = thread.start(searched, 1);
+	let two = thread.start(searched, 2);
+	let here_too = searched(0);
+	io.println(f"{one.join()} {two.join()} {here_too}");
+	return 0;
+}

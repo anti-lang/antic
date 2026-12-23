@@ -1,0 +1,9 @@
+# The cases of faults_regex_forms.anti. The program takes the first four
+# allocations and the pattern the fifth. Each search takes match data, the
+# two of valid text the sixth and the seventh. The first bad text takes the
+# eighth and compiles the pattern again with the ninth. The last search takes
+# the tenth, and nothing asks for an eleventh.
+pattern_memory alloc:5:ENOMEM
+second_form_memory alloc:9:ENOMEM
+last_search_memory alloc:10:ENOMEM
+nothing_after alloc:11:ENOMEM

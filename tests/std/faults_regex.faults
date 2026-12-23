@@ -1,11 +1,12 @@
 # The cases of faults_regex.anti: a name and the value of ANTI_FAULT, see
 # tests/CMakeLists.txt. alloc counts the memory of the runtime from the
-# start of the program, whose own takes the first four. Each search takes
-# match data: `find` with the fifth, and each of the two walks of `split`
-# from the sixth on. The parts take the tenth, `replace` the 15th and the
-# message of the pattern that does not compile the 16th.
-find_memory alloc:5:ENOMEM
-split_memory alloc:6:ENOMEM
-split_parts_memory alloc:10:ENOMEM
-replace_memory alloc:15:ENOMEM
-message_memory alloc:16:ENOMEM
+# start of the program, whose own takes the first four. The pattern takes the
+# fifth. Each search takes match data: `find` with the sixth, and each of the
+# two walks of `split` from the seventh on. The parts take the 11th,
+# `replace` the 16th and the message of the pattern that does not compile
+# the 17th.
+find_memory alloc:6:ENOMEM
+split_memory alloc:7:ENOMEM
+split_parts_memory alloc:11:ENOMEM
+replace_memory alloc:16:ENOMEM
+message_memory alloc:17:ENOMEM

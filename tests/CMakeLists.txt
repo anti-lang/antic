@@ -1969,7 +1969,6 @@ add_test(NAME trap_table
 # file_closed: a read of a closed file, whose handle is stale.
 foreach(name IN ITEMS alloc_literal alloc_construct
         alloc_past_the_address_space
-        pattern_in_a_cut_text
         error_text_refused
         trace_names_refused room_error_kept file_closed)
     add_test(NAME trap_${name}

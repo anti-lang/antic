@@ -1,0 +1,77 @@
+//! A text may hold bytes that are no UTF-8, as a line of the standard input and
+//! a part cut inside a character do. A bad byte matches nothing, and the text
+//! around it is searched [R-2] [R-6]. No walk steps into a character or stays
+//! at a byte, `replace` copies the bad bytes, and `group` searches the same
+//! way.
+
+import anti.io;
+import anti.regex;
+import anti.text;
+
+/// Print `s` with each byte outside ASCII as a number.
+fn show(s: str)
+{
+	for i in 0..s.len {
+		if s[i] < 128 {
+			io.print(s[i..i + 1]);
+		} else {
+			io.print(f"<{s[i]}>");
+		}
+	}
+}
+
+fn walk(what: str, r: *Regex, s: str)
+{
+	io.print(f"{what}:");
+	for m in r.find_all(s) {
+		io.print(f" {m.start}-{m.end}");
+		let g = m.group(1) ?? "";
+		if g != "" {
+			io.print(f"[{g}]");
+		}
+	}
+	let parts = r.split(s);
+	defer delete(parts);
+	let b = text.Builder { };
+	r.replace(&b, s, "#");
+	io.print(f" | {parts.len} | ");
+	show(b.text());
+	io.println("");
+}
+
+/// Every pattern over one text.
+fn each(name: str, s: str)
+{
+	io.print(f"-- {name} ");
+	show(s);
+	io.println("");
+	walk("letter", re"([a-z])", s);
+	walk("empty", re"", s);
+	walk("perhaps x", re"x*", s);
+	walk("any", re"(?s).", s);
+	walk("no letter", re"[^a-z]", s);
+	walk("cluster", re"\X", s);
+	walk("behind a", re"(?<=a)(?s:.)|(?<=a)", s);
+	walk("not behind a", re"(?<!a)b", s);
+	walk("start and end", re"^|$", s);
+	walk("kept", re"a\K|b", s);
+	walk("across", re"a.*b", s);
+}
+
+fn main() -> int
+{
+	let bytes: [9]byte = [97, 0xFF, 98, 0xC3, 120,
+		0x80, 0x80, 98, 0xE2];
+	let bad = text.Builder { };
+	bad.write(bytes[0..9]);
+	each("mixed", bad.text());
+	each("bad alone", bad.text()[1..2]);
+	each("cut at the end", "ab\u{e9}"[0..3]);
+	each("cut at the start", "\u{e9}ab"[1..4]);
+	each("cut at both", "\u{20ac}a\u{20ac}"[1..6]);
+	each("valid", "ab\u{e9}");
+	let r = regex.compile(r"(\w)$") catch fatal;
+	defer delete(r);
+	walk("compiled", r, bad.text());
+	return 0;
+}
