@@ -75,8 +75,11 @@ enum { MARK_NEW, MARK_BUSY, MARK_DONE };
    type, a name or a field of a module, and needs neither, since lowering
    reads the number or the symbol of the field and never the base. A
    literal of a type parameter is the value that `alloc` makes and stands
-   nowhere else, since the copy of `alloc T()` is a call. */
-enum role { AS_VALUE, AS_CALLEE, AS_TARGET, AS_TYPE, AS_MADE };
+   nowhere else, since the copy of `alloc T()` is a call. The object of a
+   call through an interface is the one place whose value may be of a type
+   parameter under the type of the interface, since constraint_call of
+   sema_copies.c gives it the type of the argument there and nowhere else. */
+enum role { AS_VALUE, AS_CALLEE, AS_TARGET, AS_TYPE, AS_MADE, AS_OBJECT };
 
 /* Whether sym has a value or an address, which a type and a module lack. */
 static bool names_value(const struct symbol *sym)
@@ -150,6 +153,9 @@ struct verify {
        NULL, and the cast that the walk is in. */
     const struct type *place;
     const struct expr *cast;
+    /* The object of the call through an interface whose callee the walk
+       enters, or NULL. The callee names the same expression. */
+    const struct expr *object;
     bool deferred;                  /* inside a `defer` */
     bool failed;
 };
@@ -826,6 +832,18 @@ static struct seen walk_deferred(struct verify *v, const struct stmt *s,
     return r;
 }
 
+/* The first argument of the call e when it goes through an interface, or
+   NULL. */
+static const struct expr *interface_object(const struct expr *e)
+{
+    const struct type *through = e->as.call.dispatch;
+
+    return through != NULL && through->kind == TYPE_INTERFACE &&
+                   e->as.call.arg_count > 0
+               ? e->as.call.args[0]
+               : NULL;
+}
+
 /* An expression may stand in more than one place. The copy pass keeps it
    shared through its map. */
 static struct seen walk_at(struct verify *v, const struct expr *e,
@@ -833,6 +851,7 @@ static struct seen walk_at(struct verify *v, const struct expr *e,
 {
     struct seen s = {0, false};
     const struct expr *cast;
+    const struct expr *object;
     struct mark *m;
     uint32_t d = depth + 1;
     size_t i;
@@ -840,7 +859,10 @@ static struct seen walk_at(struct verify *v, const struct expr *e,
     if (e == NULL) {
         return s;
     }
-    need(v, stands_as(e, role));
+    need(v, stands_as(e, role) &&
+                (e->param_type == NULL || role == AS_OBJECT));
+    object = v->object;
+    v->object = NULL;
     m = mark_in(v->exprs, v->t->exprs, v->t->expr_count, sizeof *e, e);
     if (!enter(v, m, depth, true, &s)) {
         /* One function reads no name of another, and what the first place
@@ -878,8 +900,14 @@ static struct seen walk_at(struct verify *v, const struct expr *e,
         join(&s, walk_typex(v, e->as.cast.type, d));
         break;
     case EXPR_CALL:
+        object = interface_object(e);
+        v->object = object;
         join(&s, walk_at(v, e->as.call.callee, d, AS_CALLEE));
-        join(&s, walk_list(v, e->as.call.args, e->as.call.arg_count, d));
+        v->object = NULL;
+        for (i = 0; i < e->as.call.arg_count; i++) {
+            join(&s, walk_at(v, e->as.call.args[i], d,
+                             i == 0 && object != NULL ? AS_OBJECT : AS_VALUE));
+        }
         join(&s, walk_handler(v, e, d));
         /* The call that writes its result through itself names itself
            as out, which the copy pass keeps. */
@@ -904,6 +932,8 @@ static struct seen walk_at(struct verify *v, const struct expr *e,
                          role == AS_TYPE || e->as.field.enum_value != 0 ||
                                  names_symbol(e->symbol)
                              ? AS_TYPE
+                         : object != NULL && e->as.field.base == object
+                             ? AS_OBJECT
                              : AS_VALUE));
         break;
     case EXPR_STRUCT_LIT:

@@ -7409,8 +7409,10 @@ static void binding_under_another_name(struct damaged *s)
 /* A function of a constraint called on an element. T1160. */
 static const char calls_source[] =
     "pub interface CWord { fn cword(self) -> int; }\n"
-    "pub fn calls<T: CWord, U: CWord>(xs: []T, p: *T, u: *U) -> int {\n"
+    "pub fn calls<T: CWord, U: CWord>(xs: []T, p: *T, u: *U, i: *CWord)"
+    " -> int {\n"
     "    let n = xs[0].cword();\n"
+    "    let k = i;\n"
     "    return n + u.cword();\n"
     "}\n";
 
@@ -7438,6 +7440,18 @@ static void call_on_no_interface(struct damaged *s)
 static void element_of_another_param(struct damaged *s)
 {
     calls_object(s)->param_type = calls_param(s, 2)->element;
+}
+
+/* `let k = xs[0]`, whose value the copy pass makes a T and not a `*CWord`. */
+static void object_of_a_call_in_a_let(struct damaged *s)
+{
+    stmt_of(s, "calls", STMT_LET, 1)->as.let.value = calls_object(s);
+}
+
+/* A direct call of `xs[0].cword()`, whose object no table is read from. */
+static void object_of_a_direct_call(struct damaged *s)
+{
+    stmt_of(s, "calls", STMT_LET, 0)->as.let.value->as.call.dispatch = NULL;
 }
 
 /* A tree that breaks one rule alone. */
@@ -7486,6 +7500,8 @@ static const struct rule_case rule_cases[] = {
     BREAKS("antl_verify_expr_types", calls_source, call_on_a_param_of_a_slice),
     BREAKS("antl_verify_expr_types", calls_source, call_on_no_interface),
     BREAKS("index_types", calls_source, element_of_another_param),
+    BREAKS("walk_at", calls_source, object_of_a_call_in_a_let),
+    BREAKS("walk_at", calls_source, object_of_a_direct_call),
     BREAKS("symbol_types", kinds_source, function_of_another_type),
     BREAKS("symbol_types", rules_source, function_as_a_number),
     BREAKS("field_types", rules_source, field_of_the_base_on_the_class),
