@@ -187,38 +187,43 @@ static const struct ir_function *struct_init(struct lowerer *l,
     return f;
 }
 
-/* Whether the class t has a field that no default fills and that no
-   `construct` sets. */
-static bool lacks_default(const struct type *t)
+/* How many levels of the class t, from t itself up, a text may leave without a
+   field that no default fills and that no `construct` sets. */
+static size_t levels_without_default(const struct type *t)
 {
     static const struct name construct_name = {"construct", 9};
+    size_t most = 0;
+    size_t depth;
     size_t i;
 
-    for (; t != NULL && t->base != NULL &&
-           lower_level_fn(t, &construct_name) == NULL; t = t->base) {
+    for (depth = 1; t != NULL && t->base != NULL &&
+                    lower_level_fn(t, &construct_name) == NULL;
+         t = t->base, depth++) {
         for (i = 0; i < t->field_count; i++) {
             if (sema_json_field(t, &t->fields[i]) &&
                 !lower_has_default(&t->fields[i])) {
-                return true;
+                most = depth;
             }
         }
     }
-    return false;
+    return most;
 }
 
-/* The function that tears down the fields of an object that is not whole, or
-   NULL where every object is. */
+/* The function that tears down an object that is not whole, or NULL where
+   every object is. */
 static const struct ir_function *class_drop(struct lowerer *l,
                                             const struct type *t)
 {
-    static const enum ir_type params[] = {IR_PTR};
+    static const enum ir_type params[] = {IR_PTR, IR_I64};
     struct ir_function *f;
+    size_t most = levels_without_default(t);
 
-    if (!lacks_default(t)) {
+    if (most == 0) {
         return NULL;
     }
-    f = begin(l, t, PART_DROP, params, 1);
-    lower_teardown_fields(l, t, lower_temp(l, f->params[0].temp));
+    f = begin(l, t, PART_DROP, params, 2);
+    lower_unbuild_read(l, t, lower_temp(l, f->params[0].temp),
+                       lower_temp(l, f->params[1].temp), most);
     ir_ret(l->f, l->b, IR_VOID, lower_none());
     return f;
 }

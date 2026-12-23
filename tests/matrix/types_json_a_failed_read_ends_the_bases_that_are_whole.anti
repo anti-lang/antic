@@ -1,0 +1,56 @@
+//! A read that fails tears its object down as a `construct` that fails does.
+//! The levels up to the last one that lacks a field run no `destruct`, and each
+//! base above them runs its own.
+
+// [J-5] [C-11]
+
+import anti.io;
+import anti.json;
+import anti.mem;
+
+class Unit
+{
+	pub hp: int,
+
+	fn construct(self) { self.hp = 9; }
+	fn destruct(self) { io.println(f"- {self.type_name()} hp {self.hp}"); }
+}
+
+class Tank inherits Unit
+{
+	pub armour: int,
+
+	fn destruct(self) { io.println(f"- {self.type_name()} armour {self.armour}"); }
+}
+
+class Heavy inherits Tank
+{
+	pub tons: int,
+
+	fn destruct(self) { io.println(f"- {self.type_name()} tons {self.tons}"); }
+}
+
+fn read(what: str, s: str)
+{
+	let texts = mem.Arena { };
+	io.println(what);
+	let made = json.read<Heavy>(s, &texts) catch e {
+		io.println(e.message);
+		return;
+	};
+	delete(made);
+}
+
+fn main() -> int
+{
+	read("whole", r#"{"$type": "types_json_a_failed_read_ends_the_bases_that_are_whole.Heavy",
+		"armour": 2, "tons": 3}"#);
+	read("no tons", r#"{"$type": "types_json_a_failed_read_ends_the_bases_that_are_whole.Heavy",
+		"armour": 2}"#);
+	read("no armour", r#"{"$type": "types_json_a_failed_read_ends_the_bases_that_are_whole.Heavy",
+		"tons": 3}"#);
+	read("neither", r#"{"$type": "types_json_a_failed_read_ends_the_bases_that_are_whole.Heavy"}"#);
+	read("whole and wrong", r#"{"$type": "types_json_a_failed_read_ends_the_bases_that_are_whole.Heavy",
+		"armour": 2, "tons": 3, "hp": "x"}"#);
+	return 0;
+}

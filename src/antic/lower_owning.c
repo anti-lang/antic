@@ -348,14 +348,6 @@ static void teardown_level(struct lowerer *l, const struct type *up,
     }
 }
 
-void lower_teardown_fields(struct lowerer *l, const struct type *t,
-                           struct ir_operand self)
-{
-    for (; t != NULL && t->base != NULL; t = t->base) {
-        teardown_level(l, t, self, true);
-    }
-}
-
 /* DESIGN: `M-7` of docs/v2-spec.md runs the `destruct` of a base after the
    fields of the class below it are gone. A call in that `destruct` therefore
    reaches the functions of the base, as in C++: the object gets the tables of
@@ -379,6 +371,68 @@ static struct ir_operand level_tables(struct lowerer *l, const struct type *up,
     return at;
 }
 
+/* The level up of an object, whose `construct` finished: its `destruct`, then
+   its fields. Gives the object with the tables of up. */
+static struct ir_operand unbuild_built(struct lowerer *l, const struct type *up,
+                                       struct ir_operand self)
+{
+    static const struct name destruct_name = {"destruct", 8};
+    const struct item *m = lower_level_fn(up, &destruct_name);
+
+    if (m != NULL) {
+        struct ir_operand arg;
+        self = level_tables(l, up, self);
+        arg = self;
+        ir_call(l->f, l->b, IR_VOID,
+                ir_func_op(lower_callee_function(l, m->symbol)), &arg, 1);
+    }
+    teardown_level(l, up, self, true);
+    return self;
+}
+
+/* The level up of an object that is not built: its fields alone, last to
+   first, by `C-11` of docs/v2-spec.md. */
+static void unbuild_unbuilt(struct lowerer *l, const struct type *up,
+                            struct ir_operand self)
+{
+    size_t i;
+
+    for (i = up->field_count; i > 0; i--) {
+        teardown_field(l, up, &up->fields[i - 1], self, true);
+    }
+}
+
+void lower_unbuild_read(struct lowerer *l, const struct type *t,
+                        struct ir_operand self, struct ir_operand unbuilt,
+                        size_t most)
+{
+    const struct type *up;
+    size_t depth = 0;
+
+    for (up = t; up != NULL && up->base != NULL; up = up->base, depth++) {
+        if (depth == 0) {
+            unbuild_unbuilt(l, up, self);
+        } else if (depth >= most) {
+            unbuild_built(l, up, self);
+        } else {
+            struct ir_block *built = lower_new_block(l);
+            struct ir_block *open = lower_new_block(l);
+            struct ir_block *after = lower_new_block(l);
+            ir_branch(l->f, l->b,
+                      lower_temp(l, ir_binary(l->f, l->b, IR_SGT, IR_I8,
+                                              unbuilt,
+                                              ir_int_op(IR_I64, depth))),
+                      open, built);
+            l->b = open;
+            unbuild_unbuilt(l, up, self);
+            join(l, after);
+            l->b = built;
+            unbuild_built(l, up, self);
+            join(l, after);
+        }
+    }
+}
+
 /* The part of the base of the class t in the object at self, torn down
    as the teardown of an object of the base does, level by level. The
    `destruct` of a level whose `construct` did not run is left out, by
@@ -390,29 +444,16 @@ static void unbuild_base(struct lowerer *l, const struct type *t,
                          struct ir_operand self, bool called)
 {
     static const struct name construct_name = {"construct", 9};
-    static const struct name destruct_name = {"destruct", 8};
     const struct type *up;
-    size_t i;
 
     for (up = t->base; up != NULL && up->base != NULL; up = up->base) {
         const struct item *made = lower_level_fn(up, &construct_name);
-        const struct item *m = lower_level_fn(up, &destruct_name);
-        bool built = made == NULL || called;
-        if (built && m != NULL) {
-            struct ir_operand arg;
-            self = level_tables(l, up, self);
-            arg = self;
-            ir_call(l->f, l->b, IR_VOID,
-                    ir_func_op(lower_callee_function(l, m->symbol)), &arg, 1);
+        if (made == NULL || called) {
+            self = unbuild_built(l, up, self);
+        } else {
+            unbuild_unbuilt(l, up, self);
         }
         called = called && (made == NULL || made->calls_base);
-        if (built) {
-            teardown_level(l, up, self, true);
-        } else {
-            for (i = up->field_count; i > 0; i--) {
-                teardown_field(l, up, &up->fields[i - 1], self, true);
-            }
-        }
     }
 }
 

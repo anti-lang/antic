@@ -1,0 +1,20 @@
+exit 0
+whole
+- types_json_a_failed_read_ends_the_bases_that_are_whole.Heavy tons 3
+- types_json_a_failed_read_ends_the_bases_that_are_whole.Tank armour 2
+- types_json_a_failed_read_ends_the_bases_that_are_whole.Unit hp 9
+no tons
+- types_json_a_failed_read_ends_the_bases_that_are_whole.Tank armour 2
+- types_json_a_failed_read_ends_the_bases_that_are_whole.Unit hp 9
+tons: the text lacks it, and it has no default
+no armour
+- types_json_a_failed_read_ends_the_bases_that_are_whole.Unit hp 9
+armour: the text lacks it, and it has no default
+neither
+- types_json_a_failed_read_ends_the_bases_that_are_whole.Unit hp 9
+tons: the text lacks it, and it has no default
+whole and wrong
+- types_json_a_failed_read_ends_the_bases_that_are_whole.Heavy tons 3
+- types_json_a_failed_read_ends_the_bases_that_are_whole.Tank armour 2
+- types_json_a_failed_read_ends_the_bases_that_are_whole.Unit hp 9
+hp: the text holds a value of another kind

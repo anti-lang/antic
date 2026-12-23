@@ -106,9 +106,12 @@ struct anti_shape {
        `construct`. NULL for an abstract class, and for a struct whose defaults
        are zero. */
     void (*init)(void *object);
-    /* Tears down the fields and runs no `destruct`, for an object that never
-       got a field it needs. NULL where every field has a default. */
-    void (*drop)(void *object);
+    /* Tears down an object that never got a field it needs. The last of its
+       levels in the order of the bases that lacks one is the level number
+       unbuilt, 1 for the class itself. The levels up to it run no `destruct`,
+       and those above it are whole and run theirs. NULL where every field has
+       a default. */
+    void (*drop)(void *object, int64_t unbuilt);
     /* Reads the bitfield index into value, or writes it from there. */
     void (*bits)(void *object, int64_t index, int64_t *value, int64_t store);
     /* The table of `json.Custom`, or NULL. */

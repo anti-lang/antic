@@ -331,8 +331,9 @@ static void teardown_needy(struct anti_object *self)
     teardown(self);
 }
 
-static void drop_needy(void *object)
+static void drop_needy(void *object, int64_t unbuilt)
 {
+    CHECK(unbuilt == 1);
     torn_down++;
     tear_fields(object, shapes[NEEDY]);
 }
@@ -507,13 +508,14 @@ static const struct anti_shape needy_s = {
 static const struct anti_shape_field holder_fields[] = {
     FIELD("inner", struct holder, inner, &needy_s, ANTI_FIELD_REQUIRED),
 };
-static void drop_holder(void *object);
+static void drop_holder(void *object, int64_t unbuilt);
 static const struct anti_shape holder_s = {
     CLASS(holder, struct holder, 1, holder_fields, init_holder),
     .drop = drop_holder, .name = TEXT("app.Holder")};
 
-static void drop_holder(void *object)
+static void drop_holder(void *object, int64_t unbuilt)
 {
+    CHECK(unbuilt == 1);
     torn_down++;
     tear_fields(object, &holder_s);
 }

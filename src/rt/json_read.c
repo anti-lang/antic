@@ -6,9 +6,9 @@
    holds a whole value at every moment, and each level frees what it made when
    the level below fails. The memory of an object is zero before its `init`, so
    a field that nothing set yet holds nothing. An object whose text lacks a
-   field that no default fills never ran a `construct`, and its `destruct`
-   would read that field. Its fields go one by one, through `drop` of its
-   shape. */
+   field that no default fills is not built at the level of that field, and the
+   `destruct` there would read it. The object goes through `drop` of its shape,
+   which runs the `destruct` of each base that is whole, by `C-11`. */
 
 #include <math.h>
 #include <stdlib.h>
@@ -997,42 +997,48 @@ static bool read_members(struct anti_json_reader *r, unsigned char *object,
     }
 }
 
-/* The first field that no default fills and that the text left out. */
+/* The first field that no default fills and that the text left out. *unbuilt
+   takes the number of levels from s up to the last one that lacks such a
+   field, 0 where none does. */
 static const struct anti_shape_field *missing(const struct anti_shape *s,
-                                              struct seen *seen)
+                                              struct seen *seen,
+                                              int64_t *unbuilt)
 {
+    const struct anti_shape_field *found = NULL;
     int64_t first = 0;
+    int64_t level = 1;
     int64_t i;
 
-    for (; s != NULL; s = s->parent) {
-        if ((s->flags & ANTI_SHAPE_CONSTRUCTS) != 0) {
-            return NULL;
-        }
+    *unbuilt = 0;
+    for (; s != NULL && (s->flags & ANTI_SHAPE_CONSTRUCTS) == 0;
+         s = s->parent) {
         for (i = 0; i < s->field_count; i++) {
             if ((s->fields[i].flags & ANTI_FIELD_REQUIRED) != 0 &&
                 !has(seen, first + i)) {
-                return &s->fields[i];
+                found = found != NULL ? found : &s->fields[i];
+                *unbuilt = level;
             }
         }
         first += s->field_count;
+        level++;
     }
-    return NULL;
+    return found;
 }
 
 /* Fill the struct or the object at `at` from the object that comes next. fresh
    says that the reader just made it, so a field without a default must be
-   named. *whole is false when one was not, whether or not the read failed
-   there. */
+   named. *unbuilt takes the levels that lack one, as `drop` of a shape counts
+   them, whether or not the read failed there. */
 static bool fill(struct anti_json_reader *r, unsigned char *at,
                  const struct anti_shape *s, bool named, bool fresh,
-                 bool *whole)
+                 int64_t *unbuilt)
 {
     struct seen seen = {0, NULL};
     const struct anti_shape_field *f = NULL;
     int64_t count;
     bool ok;
 
-    *whole = true;
+    *unbuilt = 0;
     if (s->custom != NULL) {
         void *object = r->object;
         const struct anti_shape *shape = r->shape;
@@ -1069,8 +1075,7 @@ static bool fill(struct anti_json_reader *r, unsigned char *at,
     }
     ok = read_members(r, at, s, named, fresh, &seen);
     if (fresh) {
-        f = missing(s, &seen);
-        *whole = f == NULL;
+        f = missing(s, &seen, unbuilt);
     }
     if (ok && f != NULL) {
         refuse(r, "the text lacks it, and it has no default");
@@ -1081,15 +1086,15 @@ static bool fill(struct anti_json_reader *r, unsigned char *at,
 }
 
 /* Tear down the object at `at` that the reader made, without its memory. */
-static void undo(void *at, const struct anti_shape *s, bool whole)
+static void undo(void *at, const struct anti_shape *s, int64_t unbuilt)
 {
     if (s->kind != ANTI_SHAPE_CLASS) {
         return;
     }
-    if (whole || s->drop == NULL) {
+    if (unbuilt == 0 || s->drop == NULL) {
         anti_rt_destroy(at);
     } else {
-        s->drop(at);
+        s->drop(at, unbuilt);
     }
 }
 
@@ -1098,14 +1103,14 @@ static void *make(struct anti_json_reader *r, const struct anti_shape *s,
                   bool named)
 {
     unsigned char *at = room_for(s, 1);
-    bool whole;
+    int64_t unbuilt;
 
     /* `own` on a pointer deletes what it points at, and no element of a
        collection there. */
     r->owned = false;
     put_default(at, s);
-    if (!fill(r, at, s, named, true, &whole)) {
-        undo(at, s, whole);
+    if (!fill(r, at, s, named, true, &unbuilt)) {
+        undo(at, s, unbuilt);
         free(at);
         return NULL;
     }
@@ -1214,18 +1219,18 @@ static bool read_in_place(struct anti_json_reader *r, unsigned char *at,
                           const struct anti_shape *s, bool fresh)
 {
     bool class_value = s->kind == ANTI_SHAPE_CLASS;
-    bool whole;
+    int64_t unbuilt;
 
     fresh = class_value ? anti_rt_descriptor(at) == NULL : fresh;
     if (fresh) {
         memset(at, 0, (size_t)s->size);
         put_default(at, s);
     }
-    if (fill(r, at, s, class_value, fresh, &whole)) {
+    if (fill(r, at, s, class_value, fresh, &unbuilt)) {
         return true;
     }
     if (fresh && class_value) {
-        undo(at, s, whole);
+        undo(at, s, unbuilt);
         memset(at, 0, (size_t)s->size);
     }
     return false;

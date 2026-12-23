@@ -660,10 +660,13 @@ struct ir_operand lower_array_count(struct lowerer *l, const struct type *t);
 void lower_store_tables(struct lowerer *l, const struct type *t,
                         struct ir_operand dest);
 /* The function `Class.destroy` of the class t. */
-/* Tear down the fields of every level of the class t in the object at self, and
-   run no `destruct`. A class value that nothing made is passed over. */
-void lower_teardown_fields(struct lowerer *l, const struct type *t,
-                           struct ir_operand self);
+/* Tear down an object of the class t at self whose text lacked a field. unbuilt
+   holds how many levels, from t itself up, are not built, and most is the
+   largest such number. Those levels lose their fields alone, last to first,
+   and each level above them runs its `destruct` as well. */
+void lower_unbuild_read(struct lowerer *l, const struct type *t,
+                        struct ir_operand self, struct ir_operand unbuilt,
+                        size_t most);
 void lower_class_teardown(struct lowerer *l, const struct type *t);
 bool lower_chain_unbuilds(const struct type *t);
 void lower_unbuild(struct lowerer *l);
