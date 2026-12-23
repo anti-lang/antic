@@ -1,0 +1,57 @@
+//! A `construct` gives a field without a default its value, so a text may lack
+//! it. A class below adds such a field of its own, which its text must hold.
+
+// [J-5]
+
+import anti.io;
+import anti.json;
+import anti.mem;
+
+class Unit
+{
+	pub hp: int,
+
+	fn construct(self) { self.hp = 9; }
+	fn destruct(self) { io.println(f"- {self.hp}"); }
+}
+
+class Tank inherits Unit
+{
+	pub armour: int,
+}
+
+class Squad
+{
+	pub own lead: ?*Unit = none,
+}
+
+fn read(what: str, s: str)
+{
+	let texts = mem.Arena { };
+	io.println(what);
+	let squad = json.read<Squad>(s, &texts) catch e {
+		io.println(e.message);
+		return;
+	};
+	if let lead = squad.lead {
+		if let tank = lead as? *Tank {
+			io.println(f"hp {tank.hp} armour {tank.armour}");
+		} else {
+			io.println(f"hp {lead.hp}");
+		}
+	}
+	delete(squad);
+}
+
+fn main() -> int
+{
+	read("lacks it", r#"{"$type": "types_json_over_a_field_without_a_default.Squad",
+		"lead": {"$type": "types_json_over_a_field_without_a_default.Unit"}}"#);
+	read("names it", r#"{"$type": "types_json_over_a_field_without_a_default.Squad",
+		"lead": {"$type": "types_json_over_a_field_without_a_default.Unit", "hp": 4}}"#);
+	read("a class below", r#"{"$type": "types_json_over_a_field_without_a_default.Squad",
+		"lead": {"$type": "types_json_over_a_field_without_a_default.Tank", "armour": 2}}"#);
+	read("lacks its own", r#"{"$type": "types_json_over_a_field_without_a_default.Squad",
+		"lead": {"$type": "types_json_over_a_field_without_a_default.Tank", "hp": 5}}"#);
+	return 0;
+}

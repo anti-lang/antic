@@ -1,0 +1,1 @@
+types_json_place_is_private.anti:11:11: error: `json` has no public type `Place`

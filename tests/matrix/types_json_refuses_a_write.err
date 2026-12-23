@@ -1,0 +1,1 @@
+types_json_refuses_a_write.anti:18:20: error: `Unit.game` is a `*Game` without `own`, write `?*Game` or implement `json.Custom`

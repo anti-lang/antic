@@ -1,0 +1,20 @@
+//! `json.write` refuses the types that `json.read` does, at its own call.
+
+// [J-4]
+
+import anti.json;
+import anti.text;
+
+class Game { pub score: int = 0, }
+
+class Unit { pub game: *Game, }
+
+fn main() -> int
+{
+	let game = alloc Game { };
+	defer delete(game);
+	let unit = Unit { game: game };
+	let out = text.Builder { };
+	json.write(&out, &unit);
+	return 0;
+}

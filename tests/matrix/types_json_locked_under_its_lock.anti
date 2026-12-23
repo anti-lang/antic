@@ -1,0 +1,80 @@
+//! `json.write` holds the lock of a `Locked` while it writes the value. A job
+//! moves both halves of a pair under the lock. The pair waits between its two
+//! halves, so a write without the lock would give two that differ.
+
+// [J-3] [K-6]
+
+import anti.io;
+import anti.json;
+import anti.text;
+import anti.thread;
+import anti.time;
+
+struct Pair implements json.Custom
+{
+	a: int = 0,
+	b: int = 0,
+
+	pub fn write_json(self, w: *json.Writer)
+	{
+		w.begin_array();
+		w.whole(self.a);
+		time.sleep(time.milliseconds(2));
+		w.whole(self.b);
+		w.end_array();
+	}
+
+	pub fn read_json(self, r: *json.Reader) may fail
+	{
+		try r.skip();
+	}
+}
+
+struct Parts
+{
+	pair: *thread.Locked<Pair>,
+	stop: *thread.Atomic<int>,
+	moves: *thread.Atomic<int>,
+}
+
+/// Move the pair until stop holds 1, and count each move.
+worker fn move(parts: Parts) -> int
+{
+	while parts.stop.load() == 0 do {
+		parts.pair.with(fn(p) { p.a += 1; p.b += 1; });
+		parts.moves.add(1);
+		time.sleep(time.microseconds(100));
+	}
+	return 0;
+}
+
+/// Whether s holds an array of two equal numbers.
+fn equal_halves(s: str) -> bool
+{
+	let at = text.find(s, ",") else { return false; };
+	let a = text.trim(text.slice(s, 1, at));
+	let b = text.trim(text.slice(s, at + 1, s.len - 1));
+	return a == b;
+}
+
+fn main() -> int
+{
+	let pair = alloc thread.Locked<Pair> { };
+	defer delete(pair);
+	let stop = alloc thread.Atomic<int> { };
+	defer delete(stop);
+	let moves = alloc thread.Atomic<int> { };
+	defer delete(moves);
+	let job = thread.start(move, Parts { pair: pair, stop: stop, moves: moves });
+	while moves.load() == 0 do { time.sleep(time.microseconds(100)); }
+	let torn = 0;
+	for i in 0..20 {
+		let out = text.Builder { };
+		json.write(&out, pair);
+		if !equal_halves(out.text()) { torn += 1; }
+	}
+	stop.store(1);
+	job.join();
+	io.println(f"torn {torn}");
+	return 0;
+}

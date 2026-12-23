@@ -1158,6 +1158,14 @@ The constructs of the area that have no row of their own:
   `unit_json_read` every cut and every changed byte of its texts.
 - `std/json_float` holds the digits of a float in JSON, `std/json_c_types` the
   types of C, and `std/faults_json` a read that runs out of memory.
+- `matrix/types_json_over_a_field_without_a_default` holds step 5 of `J-5`, a
+  `construct` that fills such a field and a class below it with one of its own.
+  `matrix/types_json_texts_two_levels_below_own` holds where the texts of an inner slice
+  stand, and `matrix/types_json_char_zero` U+0000.
+- `matrix/types_json_borrowed_interface` holds a `?*I` without `own`,
+  `matrix/types_json_locked_under_its_lock` the lock of a write, and
+  `matrix/types_json_form_of_an_abstract_base` a form that a class inherits.
+- `matrix/types_json_place_is_private` refuses the class behind the two functions.
 - `matrix/types_json_handle` holds a handle, which is `null` in a text.
 - The refusals `matrix/types_json_refuses_*` hold `J-4`, one type each.
 - `matrix/types_collections_alone` uses the collections without JSON. The tests

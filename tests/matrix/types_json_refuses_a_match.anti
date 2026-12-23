@@ -1,0 +1,16 @@
+//! A `Match` holds memory of the patterns.
+
+// [J-4]
+
+import anti.json;
+import anti.mem;
+
+class Found { pub last: ?Match = none, }
+
+fn main() -> int
+{
+	let texts = mem.Arena { };
+	let v = json.read<Found>("{}", &texts) catch fatal;
+	delete(v);
+	return 0;
+}

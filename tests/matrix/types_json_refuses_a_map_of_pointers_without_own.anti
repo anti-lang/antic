@@ -1,0 +1,19 @@
+//! A `Map` without `own` would hold objects that nothing deletes after a read.
+
+// [J-4]
+
+import anti.collection.{Map};
+import anti.json;
+import anti.mem;
+
+class Enemy { pub hp: int = 10, }
+
+class Level { pub enemies: Map<str, *Enemy> = Map<str, *Enemy> { }, }
+
+fn main() -> int
+{
+	let texts = mem.Arena { };
+	let v = json.read<Level>("{}", &texts) catch fatal;
+	delete(v);
+	return 0;
+}

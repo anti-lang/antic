@@ -1,0 +1,12 @@
+exit 0
+lacks it
+hp 9
+- 9
+names it
+hp 4
+- 4
+a class below
+hp 9 armour 2
+- 9
+lacks its own
+lead.armour: the text lacks it, and it has no default

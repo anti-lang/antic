@@ -1,0 +1,1 @@
+types_json_refuses_a_map_of_pointers_without_own.anti:16:34: error: `Level.enemies` is a `Map<str, *Enemy>` without `own`, write `own` before it or implement `json.Custom`

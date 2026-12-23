@@ -1,0 +1,13 @@
+//! The class behind the two functions of `anti.json` has no public name.
+
+// [J-1]
+
+import anti.json;
+
+class Enemy { pub hp: int = 10, }
+
+fn main() -> int
+{
+	let at = json.Place<Enemy> { };
+	return 0;
+}

@@ -1,0 +1,39 @@
+//! A `?*I` without `own` that is set writes `null` and reads `none`, since the
+//! object belongs to another.
+
+// [J-3]
+
+import anti.io;
+import anti.json;
+import anti.mem;
+import anti.text;
+
+interface Named
+{
+	fn name(self) -> str;
+}
+
+class Enemy implements Named
+{
+	pub hp: int = 10,
+
+	pub fn name(self) -> str { return "enemy"; }
+}
+
+class Camera { pub target: ?*Named = none, pub zoom: int = 1, }
+
+fn main() -> int
+{
+	let enemy = alloc Enemy { };
+	defer delete(enemy);
+	let camera = Camera { target: enemy, zoom: 3 };
+	let out = text.Builder { };
+	if let t = camera.target { io.println(t.name()); }
+	json.write(&out, &camera);
+	io.println(out.text());
+	let texts = mem.Arena { };
+	let back = json.read<Camera>(out.text(), &texts) catch fatal;
+	defer delete(back);
+	io.println(f"{back.target == none} {back.zoom}");
+	return 0;
+}

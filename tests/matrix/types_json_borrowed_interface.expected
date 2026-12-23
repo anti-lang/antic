@@ -1,0 +1,4 @@
+exit 0
+enemy
+{"$type": "types_json_borrowed_interface.Camera", "target": null, "zoom": 3}
+true 3
