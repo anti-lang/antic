@@ -1544,7 +1544,7 @@ A `Match` owns nothing. It points at the searched text and at the pattern, and s
 
 A search never fails. One that reaches the match limit of PCRE2, 10 million steps, gives no match, with no message. `find` then gives `none`, `find_all` and `split` stop there, and `replace` writes the rest of the text as it is.
 
-A text may hold bytes that are no UTF-8, as a line of a file in another encoding does. A bad byte matches nothing, not even `.` or `[^a]`. The text before and after it is searched, and no match spans it. `replace` copies it as it stands.
+A text may hold bytes that are no UTF-8, as a line of a file in another encoding does. A bad byte matches nothing, not even `.` or `[^a]`. The text before and after it is searched, and no match spans it. `replace` copies it as it stands. A search of a long text with bad bytes may be slow, since each search checks the text again.
 
 `regex.compile(text)` of `anti.regex` compiles a pattern at run time. It gives a `*Regex` that the program deletes, or fails with `regex.BadPattern`, whose message names the byte.
 

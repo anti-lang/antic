@@ -460,7 +460,7 @@ test std_(collection|set|map|faults_collection) std-collection
 test handles_ rt-handle
 test thread_ threads rt-handle
 test std_(object|stale) rt-object std-lang
-test std_faults_regex std-regex patterns
+test std_(faults_regex|regex) std-regex patterns
 test std_arena std-mem
 test std_(text|builder|float|format|faults_text) std-text text
 test std_(fs|faults_fs) std-fs

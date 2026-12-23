@@ -1,0 +1,53 @@
+//! One bad byte near the end of a long text costs a walk no more than a few
+//! times what valid text costs [R-6].
+
+import anti.io;
+import anti.regex;
+import anti.time;
+
+/// The bytes at `bytes` as text, bad UTF-8 included, as `io.read_line` gives
+/// it.
+extern fn anti_rt_text_slice(bytes: ?*byte, len: int) -> str;
+
+/// The time of the fastest of three walks over `s`, in nanoseconds.
+fn fastest(s: str) -> int
+{
+	let best = 0;
+	for round in 0..3 {
+		let begun = time.now();
+		let count = 0;
+		for m in re"\d+".find_all(s) {
+			count += 1;
+		}
+		let took = time.now() - begun;
+		if count != 11_111 {
+			io.println(f"{count} matches");
+		}
+		if round == 0 || took < best {
+			best = took;
+		}
+	}
+	return best;
+}
+
+fn main() -> int
+{
+	let block = alloc [200_000]byte;
+	defer delete(block);
+	for i in 0..block.len {
+		block[i] = 97;
+		if i % 18 > 8 {
+			block[i] = 49;
+		}
+	}
+	let s = anti_rt_text_slice(block.ptr, block.len);
+	let valid = fastest(s);
+	block[199_998] = 255;
+	let bad = fastest(s);
+	if bad > valid * 20 {
+		io.println("the bad byte makes the walk slow");
+	} else {
+		io.println("the bad byte costs little");
+	}
+	return 0;
+}

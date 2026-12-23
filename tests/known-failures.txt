@@ -28,3 +28,4 @@ matrix_ownership_field_that_holds_a_lent_pointer_refused T1101 antic takes an ar
 matrix_types_field_length_from_a_constant_of_a_later_type_dev T1188 antic declares the fields in the order of the file and asks for the type above the length.
 matrix_types_field_length_from_a_constant_of_a_later_type_release T1188 antic declares the fields in the order of the file and asks for the type above the length.
 matrix_types_field_length_from_a_constant_of_a_later_type_memory_checks T1188 antic declares the fields in the order of the file and asks for the type above the length.
+std_regex_bad_byte_in_a_long_text T1064 PCRE2 checks a text with a bad byte again at every search, so the walk takes over 20 times that of valid text.
