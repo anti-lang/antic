@@ -215,9 +215,11 @@ fn is_space(b: byte) -> bool
 
 /// The bytes of `s` from `low` up to `high`.
 ///
-/// DESIGN: `split` puts views of `s` into the slice it returns, and by M-14 a
-/// part of `s` is stored nowhere unless `s` is `keep`. LIB-7 writes no `keep`
-/// there, and a caller may split a text that it was lent. The result of a call
+/// DESIGN: `split` puts views of `s` into the slice it returns, and M-14
+/// refuses the store of a part of `s` into an element. LIB-7 writes no `keep`
+/// there, since nothing outlives the call but the result. The caller is checked
+/// instead: by M-11 a result passes on a reference to a local, so the parts of
+/// a local text do not leave the function that holds it. The result of a call
 /// is derived from no parameter, so the parts pass through this one.
 fn view(s: str, low: int, high: int) -> str
 {
