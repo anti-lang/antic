@@ -7340,6 +7340,40 @@ static void binding_under_another_name(struct damaged *s)
     let->as.let.names[0].name.text = "x";
 }
 
+/* A function of a constraint called on an element. T1160. */
+static const char calls_source[] =
+    "pub interface CWord { fn cword(self) -> int; }\n"
+    "pub fn calls<T: CWord, U: CWord>(xs: []T, p: *T, u: *U) -> int {\n"
+    "    let n = xs[0].cword();\n"
+    "    return n + u.cword();\n"
+    "}\n";
+
+/* The object of `xs[0].cword()`. */
+static struct expr *calls_object(struct damaged *s)
+{
+    return stmt_of(s, "calls", STMT_LET, 0)->as.let.value->as.call.args[0];
+}
+
+static struct type *calls_param(struct damaged *s, size_t at)
+{
+    return generic_of(s->written, "calls")->params[at].symbol->type;
+}
+
+static void call_on_a_param_of_a_slice(struct damaged *s)
+{
+    calls_object(s)->param_type = calls_param(s, 0);
+}
+
+static void call_on_no_interface(struct damaged *s)
+{
+    calls_object(s)->type = calls_param(s, 1);
+}
+
+static void element_of_another_param(struct damaged *s)
+{
+    calls_object(s)->param_type = calls_param(s, 2)->element;
+}
+
 /* A tree that breaks one rule alone. */
 struct rule_case {
     const char *rule;               /* the function that holds the rule */
@@ -7382,7 +7416,10 @@ static const struct rule_case rule_cases[] = {
     BREAKS("call_types", rules_source, call_marked_as_a_hash),
     BREAKS("call_types", rules_source, result_of_another_type),
     BREAKS("symbol_types", kinds_source, name_of_another_type),
-    BREAKS("symbol_types", kinds_source, constraint_of_no_param),
+    BREAKS("antl_verify_expr_types", kinds_source, constraint_of_no_param),
+    BREAKS("antl_verify_expr_types", calls_source, call_on_a_param_of_a_slice),
+    BREAKS("antl_verify_expr_types", calls_source, call_on_no_interface),
+    BREAKS("index_types", calls_source, element_of_another_param),
     BREAKS("symbol_types", kinds_source, function_of_another_type),
     BREAKS("symbol_types", rules_source, function_as_a_number),
     BREAKS("field_types", rules_source, field_of_the_base_on_the_class),
@@ -7499,7 +7536,8 @@ static void damaged_rules(void)
 {
     static const struct rule_case whole[] = {
         {"", kinds_source, NULL, "kinds_source"},
-        {"", rules_source, NULL, "rules_source"}};
+        {"", rules_source, NULL, "rules_source"},
+        {"", calls_source, NULL, "calls_source"}};
     struct compilation s;
     struct text lang = {0};
     char error[160];

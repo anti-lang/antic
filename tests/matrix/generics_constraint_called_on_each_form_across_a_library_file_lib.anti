@@ -1,0 +1,76 @@
+//! Generics that call a function of a constraint on a value of `T` as each form
+//! gives it, for the program beside this module.
+
+/// What a value says.
+pub interface Speaks
+{
+	fn word(self) -> str;
+}
+
+pub class Cell<T: Speaks>
+{
+	pub value: T,
+
+	pub fn at(self) -> *T
+	{
+		return &self.value;
+	}
+
+	/// The word of the field, and of the value behind a call.
+	pub fn field(self) -> str
+	{
+		return self.value.word();
+	}
+
+	pub fn call(self) -> str
+	{
+		return self.at().word();
+	}
+
+	pub fn deref(self) -> str
+	{
+		return (*self.at()).word();
+	}
+}
+
+pub struct Held<T>
+{
+	v: T,
+	list: [2]T,
+}
+
+pub fn element<T: Speaks>(xs: []T) -> str
+{
+	return xs[1].word();
+}
+
+pub fn of_array<T: Speaks>(h: *Held<T>) -> str
+{
+	return h.list[1].word();
+}
+
+pub fn of_field<T: Speaks>(h: *Held<T>) -> str
+{
+	return h.v.word();
+}
+
+pub fn of_tuple<T: Speaks>(t: (T, int)) -> str
+{
+	return t.0.word();
+}
+
+fn same<T>(x: T) -> T
+{
+	return x;
+}
+
+pub fn of_result<T: Speaks>(x: T) -> str
+{
+	return same<T>(x).word();
+}
+
+pub fn of_either<T: Speaks>(o: ?T, x: T) -> str
+{
+	let either = o ?? x;
+	return either.word();
+}

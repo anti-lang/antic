@@ -480,13 +480,12 @@ static bool call_types(const struct expr *e)
 }
 
 /* Whether e has the type of the symbol it names. A name that a check
-   narrowed reads the T of a variable of type `?T`, and one that calls a
-   function of a constraint had the type of the parameter. stands_as of
+   narrowed reads the T of a variable of type `?T`. stands_as of
    antl_verify.c says where a name of a type or a module stands, which
    lowering never reads. */
 static bool symbol_types(const struct expr *e)
 {
-    const struct type *t = e->param_type != NULL ? e->param_type : e->type;
+    const struct type *t = e->type;
     const struct type *of = e->symbol->type;
 
     if (is_function(e->symbol)) {
@@ -561,7 +560,10 @@ static bool inits_types(const struct expr *e)
             return false;
         }
     }
-    return types_has_fields(e->type);
+    /* `T { }` and `T()` of a type parameter name no field, by `G-7` of
+       docs/v2-spec.md. check_expr of antl_verify.c holds them to `alloc`. */
+    return types_has_fields(e->type) ||
+           (param_of(e->type) != NULL && e->as.struct_lit.field_count == 0);
 }
 
 static bool slice_inits_types(const struct expr *e)
@@ -729,18 +731,11 @@ static bool closure_types(const struct expr *e)
            t->context == (e->as.fn->capture_count > 0);
 }
 
-bool antl_verify_expr_types(const struct expr *e)
+/* The rule of the kind of e, whose type is the one its form gives. */
+static bool form_types(const struct expr *e)
 {
     const struct type *t = e->type;
 
-    /* The copy pass converts a value whose type was a type parameter, or a
-       pointer to one. */
-    if (!converts(e) ||
-        (e->param_type != NULL && param_of(e->param_type) == NULL &&
-         (e->param_type->kind != TYPE_POINTER ||
-          param_of(e->param_type->element) == NULL))) {
-        return false;
-    }
     switch (e->kind) {
     case EXPR_INT:
     case EXPR_CHAR:
@@ -806,6 +801,34 @@ bool antl_verify_expr_types(const struct expr *e)
     }
     /* A new kind of expression is refused until it has a rule here. */
     return false;
+}
+
+/* DESIGN: a value of a type parameter, or a pointer to one, on which a
+   function of a constraint is called has the type of a pointer to that
+   interface, and param_type keeps the type its form gives. The copy pass
+   converts it. The rule of the form reads param_type, so that a field, an
+   element and a call stand there as a name does. */
+bool antl_verify_expr_types(const struct expr *e)
+{
+    const struct type *given = e->param_type;
+    struct expr own;
+
+    if (!converts(e)) {
+        return false;
+    }
+    if (given == NULL) {
+        return form_types(e);
+    }
+    if ((param_of(given) == NULL &&
+         (given->kind != TYPE_POINTER || param_of(given->element) == NULL)) ||
+        !is_kind(e->type, TYPE_POINTER) ||
+        !is_kind(e->type->element, TYPE_INTERFACE)) {
+        return false;
+    }
+    own = *e;
+    own.type = e->param_type;
+    own.param_type = NULL;
+    return form_types(&own);
 }
 
 /* The value that a `switch` compares and every value of its arms have one

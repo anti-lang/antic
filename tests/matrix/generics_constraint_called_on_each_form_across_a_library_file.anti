@@ -1,0 +1,35 @@
+//! A function of a constraint on a field, an element, a tuple, a call, a `??`
+//! and a value behind a pointer, in generics of a library file. T1160.
+
+import anti.io;
+import matrix.generics_constraint_called_on_each_form_across_a_library_file_lib as lib;
+
+struct Word implements lib.Speaks
+{
+	text: str,
+
+	pub fn word(self) -> str
+	{
+		return self.text;
+	}
+}
+
+fn w(text: str) -> Word
+{
+	return Word { text: text };
+}
+
+fn main() -> int
+{
+	let c = lib.Cell<Word> { value: w("a") };
+	io.println(f"class {c.field()} {c.call()} {c.deref()}");
+	let xs = [w("b"), w("c")];
+	let h = lib.Held<Word> { v: w("d"), list: [w("e"), w("f")] };
+	io.println(f"places {lib.element(xs[0..2])} {lib.of_array(&h)} {lib.of_field(&h)}");
+	let none_given: ?Word = none;
+	let g = lib.of_tuple((w("g"), 1));
+	let r = lib.of_result(w("h"));
+	let e = lib.of_either(none_given, w("i"));
+	io.println(f"values {g} {r} {e}");
+	return 0;
+}
