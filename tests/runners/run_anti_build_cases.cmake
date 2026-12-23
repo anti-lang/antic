@@ -47,8 +47,10 @@
 #                           struct of that module (defect 10)
 #   two_versions_of_a_generic  two library files that name two digests of
 #                           one generic are refused
-#   symbol_of_a_copy_of_two_trees  the copies of two versions of one
-#                           generic have two symbols
+#   two_versions_of_a_private_function  and so are two that differ in a
+#                           private function of the generic alone
+#   new_project_without_a_warning  the project that `anti new` writes
+#                           builds, runs and tests with no warning
 #   lock_path_moved         the lock file names the new path of a
 #                           dependency whose library holds the same
 #                           digest (T298)
@@ -673,6 +675,21 @@ if(CASE STREQUAL "lock_package_without_a_version" OR
     endforeach()
     program_expect("the program" COMMAND "${WORK}/app/dist/${HOST}/dev/app${exe}"
                    STATUS 2 OUT "")
+    return()
+endif()
+
+# [TOOL-1] The starter shows a new user the language, so it holds nothing
+# that antic warns about, in a build with its `tests` block as in one
+# without.
+if(CASE STREQUAL "new_project_without_a_warning")
+    anti_passes("anti new" "${WORK}" new com.example.demo)
+    foreach(command check build run test)
+        anti_passes("anti ${command}" "${WORK}/demo" ${command} ${tools})
+        if(anti_text MATCHES "warning:")
+            message(FATAL_ERROR "anti ${command} of the project of anti new "
+                                "printed\n${anti_text}")
+        endif()
+    endforeach()
     return()
 endif()
 

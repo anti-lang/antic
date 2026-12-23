@@ -6660,7 +6660,7 @@ set(anti_build_cases path_target path_target_cpu lock_dropped
     cache_import_in_place cache_import_layout lock_path_moved path_chain_mixed
     lock_package_without_a_version lock_package_without_a_name
     lock_module_without_a_digest two_versions_of_a_generic
-    two_versions_of_a_private_function)
+    two_versions_of_a_private_function new_project_without_a_warning)
 if(NOT ANTIC_HOST_OS STREQUAL "windows")
     list(APPEND anti_build_cases redirect_to_http redirect_followed
          redirect_to_loopback redirect_loop index_unchanged index_absent

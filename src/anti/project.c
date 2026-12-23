@@ -23,7 +23,8 @@ static void starter_module(const char *name, struct text *out)
     text_append(out, "\tio.println(greeting());\n");
     text_append(out, "\treturn 0;\n}\n\n");
     text_append(out, "tests\n{\n\tfn greets()\n\t{\n");
-    text_append(out, "\t\tassert(greeting().len == 5);\n\t}\n}\n");
+    text_append(out, "\t\tlet word = greeting();\n");
+    text_append(out, "\t\tassert(word.len == 5);\n\t}\n}\n");
 }
 
 bool project_sources(const char *src, const char *test,
