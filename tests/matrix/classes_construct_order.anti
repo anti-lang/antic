@@ -4,9 +4,9 @@
 //! value the object holds inline. Each here calls the one of its base first.
 //! `delete` and the end of a block run the `destruct` of each class before what
 //! that class owns, and its base after both. An array goes last to first. A
-//! `construct` that fails leaves no object: its own `destruct` does not run, and
-//! what was built before it is torn down, its fields and then each base in the
-//! same order.
+//! `construct` that fails leaves no object: its own `destruct` does not run,
+//! and what was built before it is torn down, its fields and then each base in
+//! the same order.
 
 import anti.c;
 import anti.lang;

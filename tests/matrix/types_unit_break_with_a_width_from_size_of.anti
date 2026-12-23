@@ -1,5 +1,6 @@
-//! The width of the field `_` is a constant of `size_of`, whose value the target
-//! gives. It is no literal 0, so the zero-width bitfield is refused. [T-8]
+//! The width of the field `_` is a constant of `size_of`, whose value the
+//! target gives. It is no literal 0, so the zero-width bitfield is refused.
+//! [T-8]
 
 struct Flags
 {

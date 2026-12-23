@@ -1,6 +1,5 @@
 //! A `concrete fn` with a `keep` that the function it replaces does not have is
-//! refused, since a call through the base lends the argument
-//! [C-7].
+//! refused, since a call through the base lends the argument [C-7].
 
 class Base
 {

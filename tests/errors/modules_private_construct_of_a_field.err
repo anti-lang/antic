@@ -1,1 +1,1 @@
-modules_private_construct_of_a_field.anti:14:13: error: the field `root` needs a value, `Root` has a `construct` private to `com.example.makers`
+modules_private_construct_of_a_field.anti:13:13: error: the field `root` needs a value, `Root` has a `construct` private to `com.example.makers`
