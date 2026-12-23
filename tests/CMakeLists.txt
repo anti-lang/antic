@@ -1094,7 +1094,7 @@ endforeach()
 # target. graphics_colors opens none. The others name a test to the runtime, as
 # the runner of `anti test` does, so their windows open over the recorder.
 set(antic_graphics_programs tree colors recorder thread window window_flags
-    window_defaults)
+    window_defaults text_width)
 foreach(name IN LISTS antic_graphics_programs)
     set(source "${CMAKE_CURRENT_SOURCE_DIR}/std/graphics_${name}.anti")
     antic_dev_imports(modules "${source}")

@@ -45,6 +45,11 @@ fn main(args: []str) -> int
 			f.texture(sprite, xy(0.5, 0.5), 0.1, graphics.WHITE);
 		} else if what == "empty_font" {
 			f.text_ex(graphics.Font { }, xy(0.5, 0.5), 0.1, "text", graphics.BLACK);
+		} else if what == "width_in_an_empty_font" {
+			f.text_width_ex(graphics.Font { }, 0.1, "text");
+		} else if what == "width_after_the_window" {
+			w.close();
+			f.text_width(0.1, "text");
 		}
 	}
 	if what == "closed_by_the_loop" {

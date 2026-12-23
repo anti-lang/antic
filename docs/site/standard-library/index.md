@@ -205,6 +205,7 @@ The `code` of a failure is `UNKNOWN_OPTION`, `MISSING_VALUE` or `FLAG_WITH_VALUE
 | `Window` | `start`, `close`, `frames`, `time`, `frame_time`, `set_target_fps`, `toggle_borderless`, `screen_width`, `screen_height`, `monitor_width`, `monitor_height` |
 | Input of a `Window` | `key_down`, `key_pressed`, `key_released`, `mouse`, `mouse_down`, `mouse_pressed`, `mouse_wheel`, `gamepad_button_down` |
 | `Canvas` | `clear`, `square`, `rect`, `rect_lines`, `rect_gradient_v`, `circle`, `circle_lines`, `circle_gradient`, `ellipse`, `line`, `triangle`, `poly`, `text`, `text_ex`, `texture` |
+| Width of a text on a `Canvas` | `text_width`, `text_width_ex` |
 | A `Canvas` placed anew | `move`, `turn`, `scale` |
 | `Color` | `fade`, `lerp`, `brightness` and the names of raylib, such as `RED` |
 | `Texture`, `Font` | `load`, `unload` |

@@ -945,42 +945,55 @@ fn show(path: str) may fail
 - A loaded font holds 95 characters, from the space to `~`. It has no `é` and no `ß`, which the font of raylib has, and shows a question mark for them. `LoadFontEx` of `anti.raylib` loads other characters, and its `DrawTextEx` writes with them.
 - `font.unload()` gives a font back before the window closes. The end of the program gives back the rest.
 
-To centre a text, a program needs its width, which raylib measures. The spacing of the font of raylib is a tenth of the size.
+To centre a text, a program needs its width. `text_width(size, f)` gives what `text` takes for it at that size, and `text_width_ex(font, size, f)` what `text_ex` takes. Of a text of more than one line it is the width of the widest one.
 
-```anti
+```anti tested
+//! name: title
 import anti.graphics.{Canvas, xy};
-import anti.raylib as rl;
-import anti.text;
+import anti.io;
 
-/// The width of one line in the font of raylib, in units.
-fn width_of(s: str, size: f32) -> f32
+fn title(c: Canvas, name: str)
 {
-	let line = text.to_c(s);
-	defer delete(line);
-	return rl.MeasureTextEx(rl.GetFontDefault(), line.ptr, size, size / 10.0).x;
+	let width = c.text_width(0.1, name);
+	c.text(xy(0.5 - width / 2.0, 0.1), 0.1, name, graphics.DARKBLUE);
 }
 
-fn title(c: Canvas, s: str, width: f32)
+tests
 {
-	c.text(xy(0.5 - width / 2.0, 0.1), 0.1, s, graphics.DARKBLUE);
+	fn a_title_stands_in_the_middle()
+	{
+		let w = graphics.open("Title") catch fatal;
+		for f in w.frames() {
+			title(f, "Anti");
+		}
+		let call = graphics.recorded()[0];
+		io.println(f"the title starts at {call.at.x:.2f}");
+	}
 }
 ```
 
-`width_of` copies the text for C, so it allocates. Call it once after the window opened, keep the number and give it to `title` in each frame. Under `anti test` it gives 0.0, since raylib has no font there.
+```text output
+the title starts at 0.40
+ok title.a_title_stands_in_the_middle
+anti test: 1 tests in 1 modules, 0 modules failed
+```
+
+Under `anti test` there is no font. There each character is half as wide as the text is high, so the four letters of `Anti` take 0.2. A test so gives one number on every machine, and the window shows the text in the middle by its real width.
 
 ### How it works
 
 `text` takes a `lang.Format`, the value that an `f"..."` is. The canvas writes it piece by piece into the room of the window. When 255 bytes are there, it draws the whole characters among them and goes on where it stopped. A text of any length is so drawn without an allocation.
 
-A character is a rectangle with a part of the image of the font on it. The canvas looks the character up, draws it and moves on by its width.
+A character is a rectangle with a part of the image of the font on it. The canvas looks the character up, draws it and moves on by its width. `text_width` goes the same way and draws nothing, so its number is the one that `text` arrives at.
 
 ### What it costs
 
 | Cost | Count |
 |---|---|
-| Heap allocations of `text` and `text_ex` | 0, for a text of any length |
+| Heap allocations of `text`, `text_ex` and the two functions of the width | 0, for a text of any length |
 | A character | two searches through the list of the characters of the font, and one rectangle. A search ends at the character and takes two compares per entry. A space takes one search and no rectangle |
-| Locks | none for `text`. `text_ex` takes that of the table of the handles, twice for a text of up to 255 bytes |
+| Locks | none for `text` and `text_width`. `text_ex` and `text_width_ex` take that of the table of the handles, twice for a text of up to 255 bytes |
+| The width of a text | one search per character, and no rectangle |
 | `Font.load` | the file and an image, read once |
 | A `Font` | 16 bytes, a handle |
 
@@ -988,7 +1001,6 @@ The choice: the font of raylib is right for a score and for a first version. Loa
 
 ### Pitfalls
 
-- No function of `anti.graphics` gives the width of a text. `width_of` above measures it with `anti.raylib`.
 - `text.format` in a frame makes a text on the heap that the program has to delete. Hand the `f"..."` to `f.text` itself.
 - The size is in units. A size of 20.0, as raylib takes it, fills the window with a part of one letter.
 - `Font.load` inside the loop reads the file at every frame, and no copy is given back before the program ends.
@@ -1368,6 +1380,7 @@ The world of a test is fixed, so a test gives one result on every machine.
 | Keys, buttons, wheel | up, and still |
 | `mouse()` | the top left corner of the square |
 | `Texture.load`, `Font.load` | give a square image and a font without reading the file. An empty path fails |
+| `text_width`, `text_width_ex` | count each character as half as wide as the text is high |
 
 Test the rules of a game without a window at all: call `step` with an `Input`, as [Keys and mouse](#keys-and-mouse) does. Test the drawing with the recorder.
 
@@ -1591,7 +1604,7 @@ The program uses every step of the chapter but images and the mouse. Read it fro
 
 ```anti tested
 //! name: stars
-import anti.graphics.{Canvas, Key, Rect, Vec2, Window, xy};
+import anti.graphics.{Canvas, Color, Key, Rect, Vec2, Window, xy};
 import anti.math;
 import anti.random;
 import anti.time;
@@ -1724,6 +1737,12 @@ fn star(c: Canvas, at: Vec2)
 	here.triangle(xy(0.0, 1.0), xy(0.87, -0.5), xy(-0.87, -0.5), graphics.GOLD);
 }
 
+/// Write `message` in the middle of the window, `size` high.
+fn centred(c: Canvas, y: f32, size: f32, message: str, color: Color)
+{
+	c.text(xy(0.5 - c.text_width(size, message) / 2.0, y), size, message, color);
+}
+
 fn draw(c: Canvas, g: *Game)
 {
 	c.rect_gradient_v(c.bounds, graphics.DARKBLUE, graphics.BLACK);
@@ -1742,11 +1761,11 @@ fn draw(c: Canvas, g: *Game)
 		c.circle(xy(0.97 - 0.05 * i as f32, 0.045), 0.015, graphics.RED);
 	}
 	if g.lives == 0 {
-		c.text(xy(0.2, 0.4), 0.1, "Game over", graphics.WHITE);
-		c.text(xy(0.2, 0.52), 0.04, "Press Enter to play again", graphics.LIGHTGRAY);
+		centred(c, 0.4, 0.1, "Game over", graphics.WHITE);
+		centred(c, 0.52, 0.04, "Press Enter to play again", graphics.LIGHTGRAY);
 	} else if g.paused {
-		c.text(xy(0.2, 0.4), 0.1, "Paused", graphics.WHITE);
-		c.text(xy(0.2, 0.52), 0.04, "Press P to go on", graphics.LIGHTGRAY);
+		centred(c, 0.4, 0.1, "Paused", graphics.WHITE);
+		centred(c, 0.52, 0.04, "Press P to go on", graphics.LIGHTGRAY);
 	}
 }
 
@@ -1884,6 +1903,7 @@ Build it with `antic stars.anti` and start `./stars`.
 - `chance` is a generator of [chapter 14]({{% relref "14-files-time-system" %}}). Each game has one from start to end, so the field holds the generator itself and no pointer to it. A field that holds an object is why `Game` is a class and not a struct. `main` starts it from the clock, so each game differs. A test starts it from a number, so each run is the same.
 - `caught` compares the square around a star with the basket. A star counts as soon as it touches the basket, also at a side, and so does a rock.
 - `toggle_pause` pauses a running game alone. `draw` then writes how to go on, so nobody waits before a game that stands still.
+- `centred` puts a message in the middle with the width of its text.
 - `star` draws into a canvas that is scaled to the size of a star, so its corners are written in units of the star.
 - `push` is read once per frame and used in each step. `key_pressed` is read outside the steps.
 - All numbers of the rules stand at the top. Change `FIRST_WAIT` or `FASTEST` to change how hard the game is.

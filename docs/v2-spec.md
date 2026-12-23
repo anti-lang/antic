@@ -1796,7 +1796,10 @@ b, thick, color)`, `triangle(a, b, c, color)`, `poly(at, sides, radius,
 degrees, color)`, `square(color)`, `text(at, size, f: Format, color)`,
 `text_ex(font, at, size, f: Format, color)` and `texture(t, at, width,
 tint)`. `move(x, y)`, `turn(degrees)` and `scale(k)` give a new canvas
-whose unit square is moved, turned or scaled.
+whose unit square is moved, turned or scaled. `text_width(size, f: Format)
+-> f32` and `text_width_ex(font, size, f: Format) -> f32` give the width in
+units that `text` and `text_ex` take on the same canvas, for more than one
+line that of the widest.
 
 `LIB-23`. `w.time()`, `w.frame_time()`, `w.set_target_fps(n)` and
 `w.toggle_borderless()` are the functions of raylib without the prefix.
@@ -1811,15 +1814,17 @@ structs. `hex(rgba)`, `hsv(h, s, v)`, `c.fade(alpha)`, `a.lerp(b, t)` and
 constants. `Texture.load(path)` and `Font.load(path, size)` give handles
 with `unload()`.
 
-`LIB-25`. A frame allocates nothing: `frames`, a canvas, `text` with a
-format value and every shape write into memory the window holds. The test
-`std_graphics_allocations` counts it under the memory checks.
+`LIB-25`. A frame allocates nothing: `frames`, a canvas, `text` and
+`text_width` with a format value and every shape write into memory the
+window holds. The test `std_graphics_allocations` counts it under the
+memory checks.
 
 `LIB-26`. Under `anti test`, `start` opens over a recorder with no window.
 It stands for a monitor of 1920 by 1080 points, and a window opens at its
 size or at 1280 by 720. `graphics.recorded()` gives the calls as a
 `[]graphics.Call`, each with its `shape`, `at`, `size` and `color`, and
-`graphics.count(shape) -> int` counts one kind.
+`graphics.count(shape) -> int` counts one kind. The two functions of the
+width of a text count each character as half as wide as the text is high.
 
 ```anti
 import anti.audio;

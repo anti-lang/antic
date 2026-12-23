@@ -1,0 +1,58 @@
+//! The width of a text under `anti test`, where each character is half as wide
+//! as the text is high, in the font of raylib and in a loaded one. Of more than
+//! one line it is that of the widest. It is in units of the canvas, so a scaled
+//! canvas gives the same number, and no measured text is in the record. A text
+//! may be measured inside another one. [LIB-22] [LIB-26]
+import anti.graphics.{Canvas, xy};
+import anti.io;
+
+extern fn anti_rt_test_running(name: ?*byte, length: int);
+
+// `anti test` names a test to the runtime this way, and a window then opens
+// over the recorder.
+fn under_test()
+{
+	let name = "graphics";
+	anti_rt_test_running(name.ptr, name.len);
+}
+
+const SIZE: f32 = 0.25;
+
+// Print the number of characters that `width` stands for.
+fn show(what: str, width: f32)
+{
+	io.println(f"{what} {width / SIZE * 2.0}");
+}
+
+// Measure a text of its own, which is 0.5 wide.
+fn inner(f: Canvas) -> f32
+{
+	return f.text_width(SIZE, "abcd");
+}
+
+fn main() -> int
+{
+	under_test();
+	let w = graphics.open("Width") catch fatal;
+	let font = graphics.Font.load("font.ttf", 32) catch fatal;
+	for f in w.frames() {
+		let score = 42;
+		show("text", f.text_width(SIZE, f"Score {score}"));
+		show("font", f.text_width_ex(font, SIZE, "Score"));
+		show("empty", f.text_width(SIZE, ""));
+		show("wide characters", f.text_width(SIZE, "\u{e9}\u{20ac}\u{1f600}"));
+		show("spaces", f.text_width(SIZE, " a "));
+		show("lines", f.text_width(SIZE, "ab\nabcd\nabc\n"));
+		show("scaled", f.scale(0.5).turn(30.0).text_width(SIZE, "abcd"));
+		/* More than the room of the window holds. */
+		let mark = "|";
+		show("long", f.text_width(SIZE, f"{mark:>300}|"));
+		show("inside", f.text_width(SIZE, f"ab{inner(f):.1f}cd"));
+		let title = "Paused";
+		f.text(xy(0.5 - f.text_width(0.125, title) / 2.0, 0.5), 0.125, title,
+			graphics.BLACK);
+	}
+	let calls = graphics.recorded();
+	io.println(f"{calls.len} call at {calls[0].at.x}");
+	return 0;
+}

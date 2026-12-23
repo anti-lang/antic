@@ -530,7 +530,11 @@ fn is_empty(h: lang.Handle) -> bool
 /// The bytes a text collects before it draws them, with room for a NUL.
 const TEXT_ROOM: int = 256;
 
-/// Where a text of a frame stands: its look and the end of what it drew.
+/// The width of a character under `anti test`, for a text one unit high.
+const TESTED_WIDTH: f32 = 0.5;
+
+/// Where a text of a frame stands: its look and the end of what it drew. A pen
+/// that measures goes the same way and draws nothing.
 struct Pen
 {
 	/// The function of the canvas that writes it.
@@ -547,6 +551,9 @@ struct Pen
 	y: f32 = 0.0,
 	/// Whether the text held a NUL, which ends it for raylib.
 	ended: bool = false,
+	measures: bool = false,
+	/// The end of the line that reached furthest, of a pen that measures.
+	widest: f32 = 0.0,
 }
 
 /// The text that a frame draws, in room that the window holds.
@@ -588,15 +595,25 @@ class FrameText
 		return self.used;
 	}
 
-	/// Draw the first `count` bytes in `face` and move the pen past them, by
-	/// the steps of raylib's `DrawTextEx`.
-	fn draw(self, face: rl.Font, count: int)
+	/// Draw or measure the first `count` bytes in `face` and move the pen past
+	/// them, by the steps of raylib's `DrawTextEx`. Without a `face`, as under
+	/// `anti test`, the pen measures, and each character is `TESTED_WIDTH` wide.
+	///
+	/// DESIGN: one walk draws and measures, so `text_width` cannot differ from
+	/// what `text` draws. `MeasureTextEx` of raylib needs the whole text in one
+	/// piece, and adds the spaces of the longest line to the widest one.
+	fn walk(self, face: ?*rl.Font, count: int)
 	{
-		let spacing = self.pen.size / math.max(face.baseSize as f32, 1.0);
+		let spacing: f32 = 0.0;
+		if let held = face {
+			spacing = self.pen.size / math.max(held.baseSize as f32, 1.0);
+		}
 		// raylib reads a character up to a NUL.
 		let after = self.room[count];
 		self.room[count] = 0;
-		push(&self.pen.frame);
+		if !self.pen.measures {
+			push(&self.pen.frame);
+		}
 		let i = 0;
 		while i < count && !self.pen.ended do {
 			let length: c.int = 0;
@@ -608,27 +625,42 @@ class FrameText
 				self.pen.x = 0.0;
 				self.pen.y += self.pen.size;
 			} else {
-				if point != 32 && point != 9 {
-					let at = xy(self.pen.at.x + self.pen.x, self.pen.at.y + self.pen.y);
-					rl.DrawTextCodepoint(face, point, vector(at), self.pen.size,
-						raw(self.pen.color));
+				let step = self.pen.size * TESTED_WIDTH;
+				if let held = face {
+					step = advance(held, rl.GetGlyphIndex(*held, point) as int, spacing);
+					if !self.pen.measures && point != 32 && point != 9 {
+						let at = xy(self.pen.at.x + self.pen.x, self.pen.at.y + self.pen.y);
+						rl.DrawTextCodepoint(*held, point, vector(at), self.pen.size,
+							raw(self.pen.color));
+					}
 				}
-				self.pen.x += advance(&face, rl.GetGlyphIndex(face, point) as int, spacing);
+				self.pen.x += step;
+				// The space after a character stands between two alone.
+				self.pen.widest = math.max(self.pen.widest, self.pen.x - spacing);
 			}
 		}
-		rl.rlPopMatrix();
+		if !self.pen.measures {
+			rl.rlPopMatrix();
+		}
 		self.room[count] = after;
 	}
 
-	/// Draw the first `count` bytes and keep the rest.
+	/// Draw or measure the first `count` bytes and keep the rest. A recorder has
+	/// no font and draws nothing.
 	fn send(self, state: *WindowState, count: int)
 	{
-		if state.record == none && count > 0 {
-			let face = rl.GetFontDefault();
-			if self.pen.loaded {
-				face = font_on(self.pen.font, state.handle).face;
+		if count > 0 {
+			if state.record != none {
+				if self.pen.measures {
+					self.walk(none, count);
+				}
+			} else {
+				let face = rl.GetFontDefault();
+				if self.pen.loaded {
+					face = font_on(self.pen.font, state.handle, self.pen.operation).face;
+				}
+				self.walk(&face, count);
 			}
-			self.draw(face, count);
 		}
 		for i in count..self.used {
 			self.room[i - count] = self.room[i];
@@ -1254,20 +1286,49 @@ pub struct Canvas
 	/// line stands `size` below.
 	pub fn text_ex(self, font: Font, at: Vec2, size: f32, f: lang.Format, color: Color)
 	{
-		font_on(font, self.window);
+		font_on(font, self.window, "Canvas.text_ex");
 		self.write_text(Pen {
 			operation: "Canvas.text_ex", frame: self.frame, font: font,
 				loaded: true, at: at, size: size, color: color
 		}, f);
 	}
 
-	/// Write `f` with `pen`.
-	fn write_text(self, keep pen: Pen, f: lang.Format)
+	/// The width that `text` gives `f` on this canvas, `size` high, in units of
+	/// this canvas. Of more than one line it is that of the widest.
+	///
+	/// Under `anti test` no font is there, and each character is half as wide as
+	/// the text is high.
+	pub fn text_width(self, size: f32, f: lang.Format) -> f32
+	{
+		return self.write_text(Pen {
+			operation: "Canvas.text_width", size: size, measures: true
+		}, f);
+	}
+
+	/// The width that `text_ex` gives `f` on this canvas, `size` high in `font`,
+	/// in units of this canvas. Of more than one line it is that of the widest.
+	///
+	/// Under `anti test` no font is read, and each character is half as wide as
+	/// the text is high.
+	pub fn text_width_ex(self, font: Font, size: f32, f: lang.Format) -> f32
+	{
+		font_on(font, self.window, "Canvas.text_width_ex");
+		return self.write_text(Pen {
+			operation: "Canvas.text_width_ex", font: font, loaded: true,
+				size: size, measures: true
+		}, f);
+	}
+
+	/// Write `f` with `pen`, or measure it, and give its width.
+	fn write_text(self, keep pen: Pen, f: lang.Format) -> f32
 	{
 		let state = window_of(self.window, pen.operation);
-		if let r = state.record {
-			let k = self.frame.stretch();
-			r.add(Shape.Text, self.frame.apply(pen.at), xy(0.0, pen.size * k), pen.color);
+		if !pen.measures {
+			if let r = state.record {
+				let k = self.frame.stretch();
+				r.add(Shape.Text, self.frame.apply(pen.at), xy(0.0, pen.size * k),
+					pen.color);
+			}
 		}
 		// DESIGN: an expression of an `f"..."` may write a text of its own.
 		// What the text around it holds is drawn first, all but the start of a
@@ -1285,11 +1346,13 @@ pub struct Canvas
 		f.write(&sink);
 		let still = window_of(self.window, pen.operation);
 		still.words.send(still, still.words.used);
+		let width = still.words.pen.widest;
 		still.words.pen = outer;
 		still.words.used = kept;
 		for i in 0..kept {
 			still.words.room[i] = start[i];
 		}
+		return width;
 	}
 
 	/// Draw `t` from `at`, `width` wide and as high as its shape gives, as
@@ -1378,13 +1441,13 @@ fn texture_on(t: Texture, window: lang.Handle) -> *TextureState
 	return state;
 }
 
-/// The font of `f`, to write with on `window`. One of a window that closed is
+/// The font of `f`, for `operation` on `window`. One of a window that closed is
 /// stale.
-fn font_on(f: Font, window: lang.Handle) -> *FontState
+fn font_on(f: Font, window: lang.Handle, operation: str) -> *FontState
 {
-	let state = fonts.get(f.handle, "Canvas.text_ex") as *FontState;
+	let state = fonts.get(f.handle, operation) as *FontState;
 	if !same(state.window, window) {
-		fonts.get(lang.Handle { }, "Canvas.text_ex");
+		fonts.get(lang.Handle { }, operation);
 	}
 	return state;
 }

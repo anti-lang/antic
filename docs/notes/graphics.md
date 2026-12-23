@@ -216,6 +216,11 @@ recorder below at 30, 45 and 60 degrees.
   is full, the module draws the whole characters in it and moves its pen on.
 - The module places each character by the steps of `DrawTextEx`. The next line
   stands `size` below, where raylib would add two units of the square.
+- `f.text_width(size, f"...")` and `f.text_width_ex(font, size, f"...")` measure a
+  text with the walk that draws it, with a pen that draws nothing. A line ends at
+  its last character, without the space that follows a character. Under
+  `anti test` no font is there, and each character is half as wide as the text is
+  high.
 - An expression of an `f"..."` may write a text of its own. The outer one goes on
   where it was. One that closes the window makes the outer text a call on a stale
   handle.
@@ -272,7 +277,8 @@ A program of the suite calls `anti_rt_test_running` itself, as the runner does,
 and so prints what it draws. `std_graphics_window_points` and
 `std_graphics_input` open a hidden window of raylib, read the pixels of a frame
 and play events. `std_graphics_text` compares each text with the one that raylib
-draws as a whole, in the font Anonymous Pro of the pinned raylib source.
+draws as a whole, and four widths with `MeasureTextEx`. Its font is Anonymous Pro of
+the pinned raylib source.
 
 ## Rules the module keeps
 

@@ -1262,3 +1262,8 @@ each, until Eddie reviews them.
   of `EISDIR`, and asks for the kind of the entry before the call. Reason: 21 is the
   number that `read_file` of a directory gives, and it is one on every target, where
   `unlink` gives 1 on macOS and 21 on Linux and Windows gives 13.
+- `[provisional]` `LIB-22`, `LIB-26`: the width of a text leaves out the space after
+  the last character of a line, as `MeasureTextEx` of raylib does. Under `anti test`
+  each character is half as wide as the text is high, in every font. Reason: a
+  recorder reads no font, as it reads no image and takes each for a square. A fixed
+  width gives a test one number that it can compute.

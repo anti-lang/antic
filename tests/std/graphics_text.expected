@@ -7,3 +7,7 @@ a font: 0 pixels apart, ink true
 a long text in a font: 0 pixels apart, ink true
 a text inside a text: 0 pixels apart, ink true
 two texts inside a text in a font: 0 pixels apart, ink true
+width of a text: true
+width of a long text: true
+width of a font: true
+width of the widest line: true

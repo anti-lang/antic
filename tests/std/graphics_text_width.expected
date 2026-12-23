@@ -1,0 +1,11 @@
+exit 0
+text 8
+font 5
+empty 0
+wide characters 3
+spaces 3
+lines 4
+scaled 4
+long 301
+inside 7
+1 call at 0.3125

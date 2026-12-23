@@ -1,12 +1,14 @@
 //! The text of a hidden window of raylib, which the suite opens on the screen
 //! of the Mac alone. The program draws each text once through `anti.graphics`
 //! and once as one piece through raylib, with no space between two lines, and
-//! compares the pixels. The argument names the font of `text_ex`.
+//! compares the pixels. The width of a text is that of raylib's `MeasureTextEx`,
+//! and of two lines that of the wider one. The argument names the font of `text_ex`.
 // [LIB-22] [LIB-24] [W-4]
 import anti.c;
 import anti.graphics.{xy};
 import anti.io;
 import anti.lang;
+import anti.math;
 import anti.raylib as rl;
 import anti.text;
 
@@ -58,6 +60,13 @@ fn many(part: str, count: int) -> str
 		b.add(part);
 	}
 	return text.format(f"{b.text()}");
+}
+
+// Print whether `width` is that of `s`, one line, in raylib's own measure.
+fn measured(what: str, face: rl.Font, width: f32, size: f32, s: str)
+{
+	let theirs = rl.MeasureTextEx(face, s.ptr, size, size / face.baseSize as f32).x;
+	io.println(f"width of {what}: {width > 0.0 && math.abs(width - theirs) < 0.0001 * theirs}");
 }
 
 // Write a text of its own and give the end of the text around it.
@@ -127,6 +136,13 @@ fn main(args: []str) -> int
 		whole(plain, xy(0.0, 0.5), 0.1, "in");
 		whole(plain, xy(0.0, 0.5), 0.1, "in");
 		compare("two texts inside a text in a font", ours, taken(f));
+
+		measured("a text", plain, f.text_width(0.2, "Score 42"), 0.2, "Score 42");
+		measured("a long text", plain, f.text_width(0.004, long), 0.004, long);
+		measured("a font", face, f.text_width_ex(font, 0.2, "Score 42"), 0.2,
+			"Score 42");
+		measured("the widest line", plain, f.text_width(0.2, "WW\niiii\n"), 0.2,
+			"WW");
 		break;
 	}
 	rl.UnloadFont(face);
