@@ -12,11 +12,12 @@
 # that the source does not show. The runner reads the LLVM text that antic
 # writes, which holds no check of a dev build, and lists the calls of each
 # function of the program. The copies it makes of a generic of the standard
-# library are among them, and the functions that stand in the objects of the
-# library itself are not. A dev build writes the object of the program alone,
-# so its definitions tell the two apart. A callee stands as often as it is
-# called. A name leaves out the module of the program, a call
-# through a pointer is `pointer`, and the function `start` stands for the
+# library are among them, and the functions that stand in the objects of
+# the library itself are not. A dev build writes the object of the program
+# alone, so its definitions tell the two apart. A copy that the release
+# text alone defines passes unseen. A callee stands as often as it is
+# called. A name leaves out the module of the program, a call through a
+# pointer is `pointer`, and the function `start` stands for the
 # constructors that run before main. A function without a line may hold no
 # call, so a call that the compiler adds fails the test.
 #

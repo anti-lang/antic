@@ -5,11 +5,14 @@
 //! `delete` the allocator of the runtime and `free`.
 // calls Part.destroy: Part.destruct
 // calls Whole.destroy: Part.destroy anti_rt_table_unset
+// calls aligned: anti_rt_alloc_aligned free
 // calls buffer: anti_rt_alloc_aligned free
 // calls element: Part.destroy anti_rt_table_unset
 // calls field: Part.init Whole.destroy anti_rt_table_unset
+// calls handed: anti_rt_delete_interface
 // calls local: Part.destroy anti_rt_table_unset
 // calls main: Part.init anti_rt_delete anti_rt_out_of_memory malloc
+// calls main: aligned anti_rt_out_of_memory handed malloc
 // calls main: buffer element field local
 
 let ended: int = 0;
@@ -22,6 +25,26 @@ class Part
 	{
 		ended += self.n;
 	}
+}
+
+interface Counted
+{
+	fn count(self) -> int;
+}
+
+class Item implements Counted
+{
+	pub n: int = 1,
+
+	pub fn count(self) -> int
+	{
+		return self.n;
+	}
+}
+
+struct Line align(64)
+{
+	n: int,
 }
 
 class Whole
@@ -54,8 +77,22 @@ fn buffer(n: int) -> int
 	return n;
 }
 
+fn handed(c: *Counted)
+{
+	delete(c);
+}
+
+fn aligned(n: int) -> int
+{
+	let line = alloc Line { n: n };
+	let got = line.n;
+	delete(line);
+	return got;
+}
+
 fn main() -> int
 {
+	handed(alloc Item { });
 	delete(alloc Whole { });
-	return local() + field() + element() + buffer(ended);
+	return local() + field() + element() + buffer(ended) + aligned(ended);
 }
