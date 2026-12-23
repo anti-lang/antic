@@ -1,0 +1,40 @@
+# anti check and anti doc in a project with a path dependency
+
+`anti check` and `anti doc` said "cannot find module" for every import of a path
+dependency, while `anti build` and `anti test` of the same project worked. The two
+commands passed no library file of the dependency graph to the front end. T1340.
+
+## What changed
+
+- `build_dependencies` of `src/anti/build.c` gives a command the dependency graph of the
+  project, resolved by the same function as a build. A path dependency that is a project
+  is built first, and `anti.lock` is written. A project without a dependency writes nothing.
+- `deps_library_files` of `src/anti/deps.c` is the one function that names the library
+  files of a graph. The build, `anti test` through the build, `anti check` and `anti doc`
+  take them from it. It replaces two loops of `build.c`.
+- `anti doc` of a library file leaves the file of the same module out of the graph.
+- `anti doc` of one source file takes the module path below `src/`. It wrote the page of
+  `labels` in place of `com.example.app.labels`. T1341.
+
+By looking: `anti bind` writes text from C headers, `anti symbols` reads binaries and
+archives, and `anti fmt` reads tokens. None of the three looks up a module.
+
+## Open
+
+T1342: `anti check` and `anti doc` of one file that imports a module of the project which
+the command line does not name still say "cannot find module". It needs no dependency to
+show. The run would write the library files of the imported sources first. Two lines of
+`tests/known-failures.txt` hold it.
+
+## Tests
+
+`tests/runners/run_anti_path_dependency.cmake` has 14 cases over the projects `app`,
+`units` and `base`, each of which depends on the next. Eight of the first eleven failed
+before the change. `fmt`, `test` and `no_dependency` passed before it and hold what worked.
+
+Ten fault cases of `anti check` and `anti doc` count one open or two reads more, since the
+commands read the manifest again. `anti_check` expected 16 modules of the library, which
+has 18 since graphics and audio. It counts them now.
+
+Two DESIGN comments, at the top of `check.c` and over `write_interfaces` of `doc.c`, say
+in one sentence more what the resolution of the dependencies writes.
