@@ -90,10 +90,9 @@ fn main() -> int
 	printf("%d\n".ptr, taken(j).to_slice() as c.int);
 	let i = Ref { n: 7, p: none };
 	printf("%d\n".ptr, taken(i)[2] as c.int);
-	let sp = alloc Sprite { box: Hitbox { radius: 5 } };
+	let sp = Sprite { box: Hitbox { radius: 5 } };
 	let h = Ref { n: 6, p: none };
-	printf("%d\n".ptr, pick(h, sp).box.reach() as c.int);
-	delete(sp);
+	printf("%d\n".ptr, pick(h, &sp).box.reach() as c.int);
 	let s = advance(0).next(1).next(2).next(3).next(4).next(5).next(6)
 		.next(7).next(8).next(9).next(10).next(11).next(12).next(13)
 		.next(14).next(15).next(16).next(17).next(18).next(19).next(20)

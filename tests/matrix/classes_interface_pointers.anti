@@ -171,8 +171,7 @@ fn main() -> int
 	show("argument of a class", &s);
 	show("argument of a class below", &c);
 	show("argument of a struct", &label);
-	let made = alloc Circle { };
-	show("result of a base pointer", from_base(made));
+	show("result of a base pointer", from_base(&c));
 
 	let animal: *Animal = &dog;
 	let named: *Named = animal;
@@ -210,7 +209,7 @@ fn main() -> int
 
 	let empty = maybe(none);
 	truth("none of a nullable class", empty == none);
-	let full = maybe(made);
+	let full = maybe(&c);
 	if full != none {
 		tell("nullable", full.name());
 	}
@@ -220,6 +219,5 @@ fn main() -> int
 	truth("one object", first == from_base(&c));
 	truth("two interfaces", first == second);
 	truth("two objects", first != d);
-	delete(made);
 	return 0;
 }

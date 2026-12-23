@@ -82,6 +82,9 @@ static void passes(const char *body)
     "`&x` refers to the local `x`, which ends at line " line
 #define HOLDS(what, made) \
     "`" what "` holds the local reference `" made "`, pass it alone"
+#define GIVEN(what, made, name, line) \
+    "`" what "` may hold `" made "`, which a call was given, and the local `" \
+    name "` ends at line " line
 #define UNMARKED(name) \
     "`" name "` is not marked `keep` and cannot be stored"
 
@@ -132,16 +135,16 @@ static void carries(void)
     refuses("fn f() -> ?*int { let x = 1; let p: ?*int = &x; return p; }", 1,
             56, X_ENDS("21"));
     refuses("fn f() -> *int { let x = 1; return same(&x); }", 1, 36,
-            X_ENDS("21"));
+            GIVEN("same(...)", "&x", "x", "21"));
     refuses("fn f() -> *int { let x = 1; return id(&x); }", 1, 36,
-            X_ENDS("21"));
+            GIVEN("id(...)", "&x", "x", "21"));
     refuses("fn f(g: fn(*int) -> *int) -> *int { let x = 1; return g(&x); }",
-            1, 55, X_ENDS("21"));
+            1, 55, GIVEN("g(...)", "&x", "x", "21"));
     refuses("fn f() -> ?*int { let xs = [1]; for p in &xs { return p; }\n"
             "  return none; }", 1, 55,
             "`&xs` refers to the local `xs`, which ends at line 22");
     refuses("fn f() -> *int { let x = 1; return seen ?? same(id(&x)); }",
-            1, 36, X_ENDS("21"));
+            1, 36, GIVEN("seen ?? same(...)", "&x", "x", "21"));
     refuses("fn f(n: *Node) { let v = Node { value: 1, next: none };\n"
             "  let p = &v; n.next = p; }", 2, 24,
             "`&v` refers to the local `v`, which ends at line 22");
@@ -151,8 +154,7 @@ static void carries(void)
     /* A getter of a local object gives a local reference, and a field read
        does not, by `M-19`. */
     refuses("fn f(s: *Store<?*int>) { let b = Box { }; s.put(b.target()); }",
-            1, 49,
-            "`&b` refers to the local `b`, which ends at line 21");
+            1, 49, GIVEN("Box.target(...)", "&b", "b", "21"));
     passes("fn f(s: *Store<?*int>) { let b = Box { }; s.put(b.p); }");
 }
 
@@ -228,7 +230,7 @@ static void lent_to_c(void)
 {
     refuses("extern fn look(p: ?*int) -> ?*int;\n"
             "fn f() -> ?*int { let x = 1; return look(&x); }", 2, 37,
-            X_ENDS("22"));
+            GIVEN("look(...)", "&x", "x", "22"));
     passes("extern fn size(p: ?*int) -> int;\n"
            "fn f() -> int { let x = 1; return size(&x); }");
     refuses("extern fn hook(keep p: ?*int);\nfn f() { let x = 1; hook(&x); }",
@@ -402,7 +404,8 @@ static void behind_a_pointer(void)
 {
     refuses("struct H { q: *int }\nstruct W { h: *H }\n"
             "fn wrap(p: *int) -> W { return W { h: alloc H { q: p } }; }\n"
-            "fn f() -> W { let x = 1; return wrap(&x); }", 4, 33, X_ENDS("24"));
+            "fn f() -> W { let x = 1; return wrap(&x); }", 4, 33,
+            GIVEN("wrap(...)", "&x", "x", "24"));
 }
 
 /* The other ways out. The matrix holds those of a failing call, whose
@@ -451,16 +454,17 @@ static void kinds_of_result(void)
 {
     refuses("fn part(xs: []int) -> []int { return xs; }\n"
             "fn f() -> []int { let a = [1, 2]; return part(a[0..2]); }", 2,
-            42, "`a[0..2]` refers to the local `a`, which ends at line 22");
+            42, GIVEN("part(...)", "a[0..2]", "a", "22"));
     refuses("fn name(b: *Box) -> str { return b.s; }\n"
             "fn f() -> str { let b = Box { }; return name(&b); }", 2, 41,
-            "`&b` refers to the local `b`, which ends at line 22");
+            GIVEN("name(...)", "&b", "b", "22")
+            ", `text.copy` gives a text of its own");
     refuses("interface Shape { fn area(self) -> int; }\n"
             "class Dot implements Shape { pub n: int = 0,\n"
             "  pub fn area(self) -> int { return self.n; } }\n"
             "fn shape(d: *Dot) -> *Shape { return d; }\n"
             "fn f() -> *Shape { let d = Dot { }; return shape(&d); }", 5, 44,
-            "`&d` refers to the local `d`, which ends at line 25");
+            GIVEN("shape(...)", "&d", "d", "25"));
     /* A literal argument reads the locals around it. */
     passes("fn run(g: fn() -> int) -> int { return g(); }\n"
            "fn f() -> int { let x = 1; let p = &x;\n"

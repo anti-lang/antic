@@ -32,3 +32,9 @@ matrix_ownership_optional_of_a_receiver_passed_on_refused T1105 antic takes the 
 matrix_ownership_tuple_part_of_a_receiver_passed_on_refused T1105 antic takes a part of a tuple that a function of a local gave as an argument, and the callee stores the reference in it.
 matrix_ownership_field_of_a_result_as_the_receiver_refused T1105 antic takes a pointer read out of an object that a function of a local gave as a receiver, and the callee stores the reference in it.
 matrix_ownership_field_of_a_class_below_a_getter_refused T1106 antic looks for a reference in the fields of a class alone and not in those of the classes below it.
+matrix_ownership_object_of_an_argument_passed_on_refused T1105 antic takes the object that a function made from an argument as an argument, and the callee stores the reference in it.
+matrix_ownership_field_that_a_function_gives_again_refused T1105 antic takes the `self` that a function of a pointer read out of a result gives as an argument, and the callee stores the reference in it.
+matrix_ownership_pointer_that_a_function_reads_out_refused T1105 antic takes the pointer that a function read out of its argument as an argument, and the callee stores the reference in it.
+matrix_ownership_part_of_a_slice_of_a_getter_passed_on_refused T1105 antic takes a part of a slice that a function of a local gave as an argument, and the callee stores the reference in it.
+matrix_ownership_struct_that_a_call_gives_passed_on_refused T1105 antic takes the struct that a function made from an argument as an argument, and the callee stores the reference in it.
+matrix_ownership_element_of_an_iterator_passed_on_refused T1105 antic takes the element that an iterator made of a local gives as an argument, and the callee stores the reference in it.

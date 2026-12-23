@@ -1,8 +1,8 @@
 //! [M-11] The result of a call may point at an object that holds the reference
 //! it was given. What is read out of the result refers to the local then: from
 //! a field, a second object, an element, a text, an object of a generic and one
-//! of a function that may fail. A function that could store what it reads takes
-//! no such result, and a node that points at its own type gives a next one.
+//! of a function that may fail. A node that points at its own type gives a next
+//! one.
 
 import anti.text;
 
@@ -31,8 +31,6 @@ struct Node
 	v: *int,
 	next: ?*Node = none,
 }
-
-let seen: ?*int = none;
 
 fn hold(p: *int) -> *Holder
 {
@@ -70,11 +68,6 @@ fn hold_or_fail(p: *int) -> *Holder may fail
 fn node(p: *int) -> *Node
 {
 	return alloc Node { v: p };
-}
-
-fn stash(h: *Holder)
-{
-	seen = h.p;
 }
 
 fn of_a_field() -> *int
@@ -138,12 +131,6 @@ fn of_a_later_node() -> ?*int
 		return m.v;
 	}
 	return none;
-}
-
-fn given_on()
-{
-	let x = 1;
-	stash(hold(&x));
 }
 
 fn main() -> int

@@ -1,1 +1,1 @@
-ownership_tuple_part_of_a_receiver_passed_on.anti:31:8: error: `Counter.pair(...).0` holds the local reference `&c`, pass it alone [escaping-local]
+ownership_tuple_part_of_a_receiver_passed_on.anti:31:8: error: `Counter.pair(...).0` may hold `&c`, which a call was given, so it is no argument but a receiver [escaping-local]

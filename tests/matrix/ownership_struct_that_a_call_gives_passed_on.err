@@ -1,0 +1,1 @@
+ownership_struct_that_a_call_gives_passed_on.anti:24:8: error: `held_by(...)` may hold `&x`, which a call was given, so it is no argument but a receiver [escaping-local]

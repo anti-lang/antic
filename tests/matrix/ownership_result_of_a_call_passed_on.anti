@@ -1,0 +1,136 @@
+//! [M-11] The result of a call is a local reference itself where an argument is
+//! one, so it is passed on alone: what a search with a local text or a local
+//! struct finds, a tree of a local text, the better of two and an element of a
+//! list that a call gives. A loop over a local list gives elements that are
+//! free.
+
+import anti.collection.{List};
+import anti.io;
+import anti.text;
+
+struct Spot
+{
+	x: int,
+	seen: ?*Player = none,
+}
+
+class Player
+{
+	pub name: str = "",
+	pub x: int = 0,
+	pub game: ?*Game = none,
+
+	pub fn move(self, by: int)
+	{
+		self.x += by;
+	}
+}
+
+class Game
+{
+	pub own hero: *Player,
+
+	pub fn find(self, name: str) -> ?*Player
+	{
+		if self.hero.name == name {
+			return self.hero;
+		}
+		return none;
+	}
+
+	pub fn near(self, at: *Spot) -> ?*Player
+	{
+		if self.hero.x < at.x {
+			return self.hero;
+		}
+		return none;
+	}
+}
+
+struct Node
+{
+	name: str,
+	next: ?*Node = none,
+}
+
+fn parse(s: str) -> *Node
+{
+	return alloc Node { name: s };
+}
+
+fn show(n: *Node)
+{
+	io.println(n.name);
+}
+
+fn hero_of(g: *Game) -> *Player
+{
+	return g.hero;
+}
+
+fn better(a: *Player, b: *Player) -> *Player
+{
+	if a.x < b.x {
+		return b;
+	}
+	return a;
+}
+
+fn push(p: *Player)
+{
+	p.x += 1;
+}
+
+fn first(all: *List<*Player>) -> ?*Player
+{
+	for p in *all {
+		return p;
+	}
+	return none;
+}
+
+fn free_of_a_local_list(g: *Game) -> ?*Player
+{
+	let l = List<*Player> { };
+	l.push(g.hero);
+	for p in l {
+		push(p);
+		return p;
+	}
+	return none;
+}
+
+fn main() -> int
+{
+	let g = Game { hero: alloc Player { name: "ann" } };
+	let b = text.Builder { };
+	b.add("ann");
+	if let p = g.find(b.text()) {
+		p.move(1);
+		push(p);
+	}
+	let at = Spot { x: 100 };
+	if let p = g.near(&at) {
+		p.move(10);
+		push(p);
+	}
+	hero_of(&g).move(100);
+	push(hero_of(&g));
+	push(better(hero_of(&g), hero_of(&g)));
+	io.println(f"hero {g.hero.x}");
+
+	let n = parse(b.text());
+	show(n);
+	delete(n);
+
+	let all = List<*Player> { };
+	all.push(g.hero);
+	if let p = first(&all) {
+		push(p);
+	}
+	if let p = free_of_a_local_list(&g) {
+		push(p);
+	}
+	io.println(f"hero {g.hero.x}");
+	return 0;
+}

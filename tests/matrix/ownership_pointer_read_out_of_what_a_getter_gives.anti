@@ -1,7 +1,7 @@
 //! [M-11] A function of a local object gives an object two pointers above a
 //! part of the local. The caller may pass that object on. A pointer read out of
-//! it, by the caller or by another function, is no argument, no result and no
-//! value of a module variable, since it leads to the local.
+//! it is no argument, no result and no value of a module variable, since it
+//! leads to the local.
 
 struct Inner
 {
@@ -25,11 +25,6 @@ class Counter
 
 let seen: ?*int = none;
 let kept: ?*Inner = none;
-
-fn inner_of(h: *Holder) -> *Inner
-{
-	return h.q;
-}
 
 fn stash(i: *Inner)
 {
@@ -56,13 +51,6 @@ fn from_a_tuple()
 	stash(t.0.q);
 }
 
-fn given_back()
-{
-	let c = Counter { };
-	let h = c.held();
-	stash(inner_of(h));
-}
-
 fn stored()
 {
 	let c = Counter { };
@@ -80,7 +68,6 @@ fn main() -> int
 	direct();
 	from_a_local();
 	from_a_tuple();
-	given_back();
 	stored();
 	returned();
 	return 0;

@@ -1,0 +1,1 @@
+ownership_field_that_a_function_gives_again.anti:40:8: error: `Inner.me(...)` may hold `&c`, which a call was given, so it is no argument but a receiver [escaping-local]

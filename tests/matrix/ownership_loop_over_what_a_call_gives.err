@@ -1,0 +1,7 @@
+ownership_loop_over_what_a_call_gives.anti:65:10: error: `&x` refers to the local `x`, which ends at line 68 [escaping-local]
+ownership_loop_over_what_a_call_gives.anti:75:10: error: `&x` refers to the local `x`, which ends at line 78 [escaping-local]
+ownership_loop_over_what_a_call_gives.anti:84:10: error: `h` may hold `&c`, which a call was given, and the local `c` ends at line 87 [escaping-local]
+ownership_loop_over_what_a_call_gives.anti:93:10: error: `&x` refers to the local `x`, which ends at line 96 [escaping-local]
+ownership_loop_over_what_a_call_gives.anti:103:10: error: `&x` refers to the local `x`, which ends at line 106 [escaping-local]
+ownership_loop_over_what_a_call_gives.anti:113:10: error: `&x` refers to the local `x`, which ends at line 116 [escaping-local]
+ownership_loop_over_what_a_call_gives.anti:122:9: error: `h` may hold `&x`, which a call was given, so it is no argument but a receiver [escaping-local]

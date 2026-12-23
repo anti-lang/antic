@@ -1,1 +1,1 @@
-ownership_optional_of_a_receiver_passed_on.anti:31:9: error: `h` holds the local reference `&c`, pass it alone [escaping-local]
+ownership_optional_of_a_receiver_passed_on.anti:31:9: error: `h` may hold `&c`, which a call was given, so it is no argument but a receiver [escaping-local]

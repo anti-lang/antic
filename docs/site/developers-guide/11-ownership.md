@@ -928,6 +928,8 @@ The safety check `escaping-local` follows one function at a time and refuses wha
 - Given to an `own` field, by `=` or in a literal, whatever outlives what.
 - Passed inside another value. A struct that holds a reference, or a pointer to such a struct, goes to no function. Its parts are passed alone.
 
+What a call gives for a local reference counts as one. It may be passed on alone, as in `show(parse(b.text()))`, and it is refused in each of the places above. What is read out of an object that the call gives may hold the reference too. It may be a receiver but no other argument.
+
 A pointer that may lead to one of several places counts as leading to all of them. A pointer read from a local whose address the function gives away, by `&`, a slice or a call on it, may lead anywhere, so no reference is stored through it. A local that a `defer` or a function literal names holds what any `=` of the function gives it. An object whose `construct` has `keep self` is made by `alloc`.
 
 A walk by `&` gives the address of the array away as well. Over an array `t` of pointers to locals, `for e in &t { (*e).q = &x; }` is refused, even where every one of those locals outlives the store. `for e in t { e.q = &x; }` takes the pointers by value and passes, and so does `t[i].q = &x;`.
@@ -1240,6 +1242,7 @@ The 2 is never torn down. A `renew` that deletes on both paths frees every node.
 
 - A parameter that comes back from a call, `let g = same(p);`, and is stored after it.
 - A parameter without `keep` inside a struct or behind `&`, as in `use(Pair { a: p, b: p })`, whose parts `use` stores.
+- The result of a call, in `stash(hold(&x))`, where `hold` puts the reference in an object and `stash` stores it from there.
 - An operand that holds a reference, in `v == w`, whose `eq` stores a field of it.
 - An element that a `next` gives by value in a `for` loop, stored after it, when it lies in the iterator.
 - A closure that reads an object which the function it is passed to deletes first.

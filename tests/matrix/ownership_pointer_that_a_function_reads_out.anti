@@ -1,0 +1,47 @@
+//! [M-11] A function reads a pointer out of what a getter of a local gives.
+//! That is the result of a call, so it is passed on alone, and the function it
+//! goes to stores a part of the local.
+
+struct Outer
+{
+	q: *Inner,
+}
+
+class Inner
+{
+	pub p: *int,
+
+	pub fn me(self) -> *Inner
+	{
+		return self;
+	}
+}
+
+class Counter
+{
+	pub n: int = 0,
+
+	pub fn held(self) -> *Outer
+	{
+		return alloc Outer { q: alloc Inner { p: &self.n } };
+	}
+}
+
+let seen: ?*int = none;
+
+fn stash(i: *Inner)
+{
+	seen = i.p;
+}
+
+fn inner_of(o: *Outer) -> *Inner
+{
+	return o.q;
+}
+
+fn main() -> int
+{
+	let c = Counter { };
+	stash(inner_of(c.held()));
+	return 0;
+}

@@ -1,0 +1,44 @@
+//! [M-11] An iterator that a function makes of a local reference gives an
+//! object that holds it. The caller passes the element on alone, and the
+//! function it goes to stores the local reference.
+
+struct Holder
+{
+	p: *int,
+}
+
+struct Once
+{
+	left: int,
+	p: *int,
+
+	operator fn next(self) -> ?*Holder
+	{
+		if self.left == 0 {
+			return none;
+		}
+		self.left = 0;
+		return alloc Holder { p: self.p };
+	}
+}
+
+let seen: ?*int = none;
+
+fn once(p: *int) -> Once
+{
+	return Once { left: 1, p: p };
+}
+
+fn stash(h: *Holder)
+{
+	seen = h.p;
+}
+
+fn main() -> int
+{
+	let x = 1;
+	for h in once(&x) {
+		stash(h);
+	}
+	return 0;
+}

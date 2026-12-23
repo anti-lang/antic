@@ -1,0 +1,130 @@
+//! [M-11] A `for` over a list or an iterator that a call gives for a local
+//! reference reads elements that may hold it, as `get` does. None may leave the
+//! function, and one of a list behind a pointer is no argument.
+
+import anti.collection.{List};
+
+struct Holder
+{
+	p: *int,
+}
+
+let seen: ?*int = none;
+
+fn stash(h: *Holder)
+{
+	seen = h.p;
+}
+
+fn hold(p: *int) -> *Holder
+{
+	return alloc Holder { p: p };
+}
+
+fn listed(p: *int) -> *List<*Holder>
+{
+	let l = alloc List<*Holder> { };
+	l.push(hold(p));
+	return l;
+}
+
+struct Once
+{
+	left: int,
+	p: *int,
+
+	operator fn next(self) -> ?*Holder
+	{
+		if self.left == 0 {
+			return none;
+		}
+		self.left = 0;
+		return hold(self.p);
+	}
+}
+
+fn once(p: *int) -> Once
+{
+	return Once { left: 1, p: p };
+}
+
+class Counter
+{
+	pub n: int = 0,
+
+	pub fn list(self) -> *List<*Holder>
+	{
+		return listed(&self.n);
+	}
+}
+
+fn over_the_call() -> ?*int
+{
+	let x = 1;
+	for h in *listed(&x) {
+		return h.p;
+	}
+	return none;
+}
+
+fn over_a_name() -> ?*int
+{
+	let x = 1;
+	let l = listed(&x);
+	for h in *l {
+		return h.p;
+	}
+	return none;
+}
+
+fn over_a_getter() -> ?*Holder
+{
+	let c = Counter { };
+	for h in *c.list() {
+		return h;
+	}
+	return none;
+}
+
+fn over_an_iterator() -> ?*int
+{
+	let x = 1;
+	for h in once(&x) {
+		return h.p;
+	}
+	return none;
+}
+
+fn over_a_literal() -> ?*int
+{
+	let x = 1;
+	let it = Once { left: 1, p: &x };
+	for h in it {
+		return h.p;
+	}
+	return none;
+}
+
+fn by_get() -> ?*int
+{
+	let x = 1;
+	let l = listed(&x);
+	if let h = l.get(0) {
+		return h.p;
+	}
+	return none;
+}
+
+fn as_an_argument()
+{
+	let x = 1;
+	for h in *listed(&x) {
+		stash(h);
+	}
+}
+
+fn main() -> int
+{
+	as_an_argument();
+	return 0;
+}

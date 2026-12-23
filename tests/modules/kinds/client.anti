@@ -108,11 +108,10 @@ fn main() -> int
 	let counter = kinds.Counter { n: 5 };
 	let same = kinds.pass_class(&counter);
 	printf("class %lld %d\n".ptr, same.n, (same == &counter) as c.int);
-	let mine = alloc Mine { };
-	let named = kinds.pass_interface(mine);
+	let mine = Mine { };
+	let named = kinds.pass_interface(&mine);
 	let name = named.name();
 	printf("interface %.*s\n".ptr, name.len as c.int, name.ptr);
-	delete(mine);
 	let owned = kinds.make_owned(12);
 	printf("owning value %lld\n".ptr, kinds.pass_own(owned));
 	printf("lent value %lld\n".ptr, kinds.pass_lent(&counter, fn(c) { c.n += 30; }));

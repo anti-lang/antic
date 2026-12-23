@@ -511,30 +511,28 @@ each, until Eddie reviews them.
 - `[provisional]` `M-11`: a pointer, a slice or an object that a call gives may
   hold the reference of an argument, where a pointer in it has the type of one
   into the place of that argument. What is read out of it is a local reference
-  then, and the result is no argument at a parameter without `keep`: "`mk(...)`
-  holds the local reference `&x`, pass it alone". The signature as it is written
-  decides, so `m.get(k)` of a `Map<K, V>` gives a value that does not hold `m`.
+  then. The signature as it is written decides, so `m.get(k)` of a `Map<K, V>` gives a value that does not hold `m`.
   An interface pointer may hold any argument. A generic that takes a function
   whose result names its `T` is judged by the types of the call, since that
   function may put the argument in the `T`. So is one that takes a class with an
   `abstract fn` of such a result, or with a function of one that takes a pointer, a
   slice or a `str`, since a class below may give the body. Reason: `return mk(&x).p;` handed
-  out a frame that had ended, T1104, and a function that takes `mk(&x)` may store
-  its `p`, by `M-14`. An address gets out where no type shows it: an object that
+  out a frame that had ended, T1104. An address gets out where no type shows it: an object that
   holds `p as *u32` of a `p: *int`, and an object of a class below the class of
   the result, T1106.
-- `[provisional]` `M-11`: where the receiver is the only local reference of a call,
-  the pointer it gives may be passed on, as an argument or as the next receiver,
-  whatever its type may hold: `w.player().move()`. An element of a slice, the value of
-  a `?T` and a part of a tuple that the call gives count as that pointer, so
-  `for p in w.all() { hit(p); }` passes. A pointer read out of the object behind it, at
-  any depth, may be a receiver: `w.player().stats.bump()`. Where its own type leads
-  back to a `World` it is no other argument, no result and no value of a store. A
-  value that holds the pointer gets no such leave, and neither does what a call gives
-  for a local reference in another argument. Reason: these are the commonest forms of
-  a program with objects. An address gets out where a function hides a part of its
-  `self` in a new object and a function that stores the part gets it in one of these
-  forms, T1105.
+- `[provisional]` `M-11`: what a call gives is a local reference itself where an
+  argument is one, whichever argument that is, so it may be passed on alone, as an
+  argument without `keep` or as a receiver: `w.player().move()`,
+  `let n = parse(b.text()); show(n);`. An element of a slice, the value of a `?T` and
+  a part of a tuple that the call gives count as the result, so
+  `for p in w.all() { hit(p); }` passes. The result is refused in a `return`, a store,
+  a `keep` argument and inside a value that the program writes. A pointer read out of
+  the object behind it, at any depth, may be a receiver: `w.player().stats.bump()`.
+  Where its own type may hold the reference it is no other argument, no result and no
+  value of a store. Reason: `M-11` lets a local reference stand as an argument alone,
+  and these are the commonest forms of a program with objects. An address gets out
+  where the function that takes the result stores a part of it, `stash(mk(&x))`,
+  T1105.
 - `[provisional]` `M-11`: heap text of the functions that `M-10` lists,
   `fs.list` among them, and that of `take` until step L2, is no local
   reference. The check knows them by name. Reason: `return text.copy(b.text());` of a local
@@ -564,12 +562,13 @@ each, until Eddie reviews them.
   The hook reads a field of its operand, which `M-14` does not derive, so an
   address gets out: `v == w` with `v.p = &x`, whose `eq(self, b: V)` does
   `seen = b.p;`.
-- `[provisional]` `M-11`: an element that a loop hook gives by value has no
-  origin, and `&e` over a hook has that of the collection. Reason: the rule
-  names the walk of an array alone, and the letter would refuse every loop that
-  hands on the pointers of a local list. An address gets out where `next`
-  gives a place of the iterator: `for p in it { seen = p; }` of a local `it`
-  whose `next` returns `&self.n`.
+- `[provisional]` `M-11`: an element that a loop hook gives by value holds what the
+  value looped over holds, by the types, and `&e` over a hook has the origin of the
+  collection. So `for i in *mk(&x) { return i.p; }` is refused, and a local list that
+  holds no local reference gives free elements. Reason: `next` reads the value as an
+  index does, and refusing more would refuse every loop that hands on the pointers of
+  a local list. An address gets out where `next` gives a place of the iterator:
+  `for p in it { seen = p; }` of a local `it` whose `next` returns `&self.n`.
 - `[provisional]` `M-11`: a value of a type parameter goes to a function with a
   local reference in it. Reason: the body knows no part of it that it could
   pass alone. The function that is called stores a value of that type only
