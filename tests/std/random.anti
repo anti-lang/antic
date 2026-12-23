@@ -53,6 +53,9 @@ fn main() -> int
 	r.reseed(42);
 	let whole = r.between(SMALLEST, LARGEST);
 	io.println(f"the whole range: {whole}");
+	r.reseed(42);
+	io.println(f"up to 0: {r.between(SMALLEST, 0)}");
+	io.println(f"past the largest span: {r.between(-3, LARGEST)}");
 	io.println(f"one value: {r.between(7, 7)}, {r.below(1)}");
 	io.println(f"none: {r.between(7, 3)}, {r.below(0)}");
 

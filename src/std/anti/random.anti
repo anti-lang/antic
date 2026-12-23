@@ -77,11 +77,11 @@ pub class Random
 		}
 		/* The count of the numbers is one more than the span, and the range
 		   of every `int` has more of them than a `u64` counts. */
-		let span = (high - low) as u64;
+		let span = unsigned(high -% low);
 		if span == 0xFFFFFFFFFFFFFFFF {
-			return low + self.next() as int;
+			return low +% signed(self.next());
 		}
-		return low + self.below(span + 1) as int;
+		return low +% signed(self.below(span + 1));
 	}
 
 	/// The next `bool`, true half the time.
@@ -106,6 +106,19 @@ pub class Random
 		z = (z ^ (z >> 27)) * 0x94D049BB133111EB;
 		return z ^ (z >> 31);
 	}
+}
+
+/// The bits of `x` as a `u64`, which `as` of a dev build refuses below 0.
+fn unsigned(x: int) -> u64
+{
+	return *(&x as *u64);
+}
+
+/// The bits of `x` as an `int`, which `as` of a dev build refuses above the
+/// largest one.
+fn signed(x: u64) -> int
+{
+	return *(&x as *int);
 }
 
 /// `x` rotated left by `n` bits.

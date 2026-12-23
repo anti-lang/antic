@@ -1408,6 +1408,20 @@ set_tests_properties(std_os PROPERTIES ENVIRONMENT
 set_tests_properties(std_os_no_home PROPERTIES ENVIRONMENT
     "${os_variables}")
 
+# The arithmetic of anti.random and anti.time in dev mode, which traps an
+# overflow and a conversion that does not fit.
+foreach(name IN ITEMS random time)
+    antic_dev_imports(modules "${CMAKE_CURRENT_SOURCE_DIR}/std/${name}.anti")
+    foreach(module IN LISTS modules)
+        antic_dev_object(${module})
+    endforeach()
+    antic_program_test(std_${name}_dev
+        "${CMAKE_CURRENT_SOURCE_DIR}/std/${name}.anti"
+        OPTIONS "--dev"
+        DEV ${modules}
+        WORK "${CMAKE_CURRENT_BINARY_DIR}/std-dev")
+endforeach()
+
 # A file that is open at exit: a dev build reports it, by LIB-3, and a
 # release build closes it without a word.
 antic_dev_imports(open_modules "${CMAKE_CURRENT_SOURCE_DIR}/std/fs_open.anti")

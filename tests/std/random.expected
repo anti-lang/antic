@@ -6,6 +6,8 @@ below 6: 0 0 5 5 4 0 4 3 4 5 1 1
 between -2 and 3: -2 -2 3 3 2 -2 2 1 2 3 -1 -1
 a large limit: 1546998764402558742 6990951692964543102 5362058279183681893
 the whole range: -7676373272452217066
+up to 0: -7676373272452217066
+past the largest span: 6990951692964543099
 one value: 7, 0
 none: 7, 0
 boolean: false false true true true true true true

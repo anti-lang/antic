@@ -32,11 +32,15 @@ pub struct Duration
 	/// A span of `s` seconds, to the nearest nanosecond.
 	pub fn seconds(s: f64) -> Duration
 	{
-		let half = 0.5;
-		if s < 0.0 {
-			half = -0.5;
+		let exact = s * NANOSECONDS;
+		let whole = exact as i64;
+		let rest = exact - whole as f64;
+		if rest >= 0.5 {
+			whole += 1;
+		} else if rest <= -0.5 {
+			whole -= 1;
 		}
-		return Duration { count: (s * NANOSECONDS + half) as i64 };
+		return Duration { count: whole };
 	}
 
 	/// The time from the reading `a` of a clock to the reading `b`.
