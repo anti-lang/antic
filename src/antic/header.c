@@ -79,6 +79,12 @@ bool header_is_keyword(const struct name *name)
     return name_among(name, keywords, sizeof keywords / sizeof *keywords);
 }
 
+bool header_is_macro(const struct name *name)
+{
+    return name_among(name, macro_names,
+                      sizeof macro_names / sizeof *macro_names);
+}
+
 /* Whether name is a macro of <stdint.h>: INT8_MAX, UINT64_C, SIZE_MAX and
    the other names of that header that consist of capitals, digits and _. */
 static bool stdint_macro(const struct name *name)
@@ -107,7 +113,7 @@ static bool stdint_macro(const struct name *name)
 static bool reserved(const struct name *name)
 {
     return stdint_macro(name) || header_is_keyword(name) ||
-           name_among(name, macro_names, sizeof macro_names / sizeof *macro_names);
+           header_is_macro(name);
 }
 
 /* DESIGN: an export constant of a number or a bool is a macro of the
@@ -140,9 +146,9 @@ static bool constant_macro(const struct name *name)
     return false;
 }
 
-/* The name of a constant, which a name that C or C++ reserves alone
-   changes. */
-static void macro_name(struct text *out, const struct name *name)
+/* A constant of the header is no reason to rename the item, since the
+   checker refuses two items of one C name. */
+void header_item_name(struct text *out, const struct name *name)
 {
     text_appendf(out, "%.*s%s", (int)name->length, name->text,
                  reserved(name) ? "_" : "");
@@ -157,6 +163,29 @@ static void c_name(struct text *out, const struct name *name)
 {
     text_appendf(out, "%.*s%s", (int)name->length, name->text,
                  reserved(name) || constant_macro(name) ? "_" : "");
+}
+
+/* DESIGN: a value is `<Enum>_<value>`, each part as c_name writes it. The
+   two may join to a keyword or to a macro of the header, as
+   `thread.local` does, and the whole then gets the trailing _ of `P-11`
+   of docs/v2-spec.md. The checker refuses one that a header of C
+   defines. */
+void header_value_name(struct text *out, const struct name *type,
+                       const struct name *value)
+{
+    struct text whole = {0};
+    struct name joined;
+
+    c_name(&whole, type);
+    text_append(&whole, "_");
+    c_name(&whole, value);
+    joined.text = text_cstr(&whole);
+    joined.length = whole.length;
+    text_append(out, joined.text);
+    if (header_is_keyword(&joined) || header_is_macro(&joined)) {
+        text_append(out, "_");
+    }
+    text_free(&whole);
 }
 
 /* DESIGN: `anti.lang.Error` crosses to C as `struct anti_Error *`, the
@@ -694,9 +723,9 @@ static void enum_view(struct text *out, const struct type *t,
     text_appendf(out, "enum %s {\n", text_cstr(&name));
     for (i = 0; i < t->field_count; i++) {
         struct text buffer = {0};
-        c_name(&buffer, &t->fields[i].name);
+        header_value_name(&buffer, &t->name, &t->fields[i].name);
         doc_comment(out, &t->fields[i].doc, "    ");
-        text_appendf(out, "    %s_%s = ", text_cstr(&name), text_cstr(&buffer));
+        text_appendf(out, "    %s = ", text_cstr(&buffer));
         integer_literal(out, t->fields[i].number, is_signed);
         text_append(out, i + 1 < t->field_count ? ",\n" : "\n");
         text_free(&buffer);
@@ -852,7 +881,7 @@ static void constant(struct text *out, const struct symbol *sym)
     struct text macro = {0};
     size_t i;
 
-    macro_name(&macro, &sym->name);
+    header_item_name(&macro, &sym->name);
     doc_comment(out, &sym->doc, "");
     switch (v->kind) {
     case CONST_BOOL:

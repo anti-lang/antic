@@ -80,3 +80,15 @@ export fn export_width(s: IntSpan) -> c.int
 {
 	return s.high - s.low;
 }
+
+/// An enum that C calls `signed_`, whose value it calls `signed__register_`.
+export enum signed: u8
+{
+	register,
+}
+
+/// An enum whose value C calls `Access_register_`.
+export enum Access: u8
+{
+	register,
+}

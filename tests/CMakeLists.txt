@@ -2816,6 +2816,7 @@ foreach(case static shared exports two loader header
         ctypes_shared members_shared keyword_members
         keyword_members_shared tight tight_aligned wide callbacks
         forged_notice doc_close constant_names keyword_names
+        joined_names
         type_order error_in_field error_in_pointer
         error_in_optional
         levels notice_static
@@ -3957,6 +3958,8 @@ foreach(case
         "modules_export_constant_twice|exports"
         "modules_export_enum_under_a_struct|exports"
         "modules_export_struct_twice|exports"
+        "modules_export_struct_named_as_a_renamed_enum|exports"
+        "modules_export_function_named_as_a_renamed_value|exports"
         "modules_export_function_named_as_a_body_function|exports"
         "modules_body_function_named_as_an_export|exports"
         "modules_body_function_named_as_an_export_function|exports"

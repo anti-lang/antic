@@ -1,0 +1,12 @@
+//! A function of an exported struct whose C name `<stddef.h>` defines. [P-11]
+
+import anti.c;
+
+export struct size
+{
+	x: c.int,
+
+	pub fn t(self) -> c.int { return 1; }
+}
+
+fn main() -> int { return 0; }

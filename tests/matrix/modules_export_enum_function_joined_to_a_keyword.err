@@ -1,0 +1,1 @@
+modules_export_enum_function_joined_to_a_keyword.anti:9:9: error: `xor.eq` is `xor_eq` in C, a keyword of C or C++

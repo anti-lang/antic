@@ -1,0 +1,1 @@
+modules_export_function_named_as_a_renamed_value.anti:7:11: error: export fn `Access_register_` has the C name of a function of a body or a value of an enum in module `com.example.exports`

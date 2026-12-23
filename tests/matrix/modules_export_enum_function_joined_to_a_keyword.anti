@@ -1,0 +1,12 @@
+//! A function of an exported enum whose C name is a keyword of C++. [P-11]
+
+import anti.c;
+
+export enum xor: u8
+{
+	LOW,
+
+	pub fn eq(self) -> c.int { return 1; }
+}
+
+fn main() -> int { return 0; }

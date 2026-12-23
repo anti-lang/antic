@@ -1,0 +1,13 @@
+//! The value `register` is `Mode_register_` in C, which a function of the enum
+//! joins to. [P-11]
+
+import anti.c;
+
+export enum Mode: u8
+{
+	register,
+
+	pub fn register_(self) -> c.int { return 1; }
+}
+
+fn main() -> int { return 0; }

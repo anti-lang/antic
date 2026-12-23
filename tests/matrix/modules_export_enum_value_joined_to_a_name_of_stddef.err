@@ -1,0 +1,1 @@
+modules_export_enum_value_joined_to_a_name_of_stddef.anti:7:2: error: `size.t` is `size_t` in C, which `<stddef.h>` defines

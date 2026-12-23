@@ -1,0 +1,11 @@
+//! A value of an exported enum whose C name `<stddef.h>` defines. [P-11]
+
+import anti.c;
+
+export enum size: u8
+{
+	t,
+	u,
+}
+
+fn main() -> int { return 0; }

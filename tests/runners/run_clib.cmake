@@ -13,7 +13,7 @@
 #             keyword_members, keyword_members_shared,
 #             never, never_cpp, ctypes, ctypes_shared,
 #             tight, tight_aligned, wide, callbacks, forged_notice,
-#             doc_close, constant_names, keyword_names,
+#             doc_close, constant_names, keyword_names, joined_names,
 #             type_order, error_in_field, error_in_pointer,
 #             error_in_optional,
 #             levels, notice_static, options_static or
@@ -367,7 +367,8 @@ elseif(CASE STREQUAL "callbacks")
             INPUTS "${library_file}" "${runtime_library}")
     expect_output("${dir}/callbacks${EXE}" "${SOURCES}/callbacks.expected")
 elseif(CASE STREQUAL "doc_close" OR CASE STREQUAL "constant_names" OR
-       CASE STREQUAL "keyword_names" OR CASE STREQUAL "type_order" OR CASE MATCHES "^error_in_")
+       CASE STREQUAL "keyword_names" OR CASE STREQUAL "type_order" OR
+       CASE STREQUAL "joined_names" OR CASE MATCHES "^error_in_")
     # The header of a library compiles as C11 and as C++17. doc_close
     # holds a doc text with `/*` and `*/`, constant_names a constant whose
     # name a parameter and a field carry, and keyword_names export items named
@@ -386,6 +387,18 @@ elseif(CASE STREQUAL "doc_close" OR CASE STREQUAL "constant_names" OR
                 "${dir}/${CASE}_include.c")
     tool_run("" ${CXX} -std=c++17 -fsyntax-only -I "${dir}"
                 "${dir}/${CASE}_include.cpp")
+    if(CASE STREQUAL "joined_names")
+        # `thread` and `local` join to `thread_local`, so the value gets a
+        # `_`, and `shared` gets none. [P-11]
+        file(READ "${dir}/joined_names.h" header)
+        foreach(line "    thread_local_ = 0," "    thread_shared = 1")
+            string(FIND "${header}" "${line}" at)
+            if(at EQUAL -1)
+                message(FATAL_ERROR
+                    "joined_names.h holds no `${line}`:\n${header}")
+            endif()
+        endforeach()
+    endif()
     if(CASE STREQUAL "keyword_names")
         file(READ "${dir}/keyword_names.h" header)
         foreach(line "typedef struct new_ {" "typedef union template_ {"

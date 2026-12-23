@@ -1,0 +1,12 @@
+//! The value `register` is `Mode_register_` in C, the name of another value of
+//! the enum. [P-11]
+
+import anti.c;
+
+export enum Mode: u8
+{
+	register,
+	register_,
+}
+
+fn main() -> int { return 0; }

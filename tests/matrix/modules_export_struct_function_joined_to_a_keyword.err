@@ -1,0 +1,1 @@
+modules_export_struct_function_joined_to_a_keyword.anti:10:9: error: `thread.local` is `thread_local` in C, a keyword of C or C++

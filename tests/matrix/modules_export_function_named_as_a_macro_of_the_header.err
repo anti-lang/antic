@@ -1,0 +1,1 @@
+modules_export_function_named_as_a_macro_of_the_header.anti:5:11: error: the exported name `ANTI_ALIGNAS` is a macro of the C header, and the name of an export fn is its symbol

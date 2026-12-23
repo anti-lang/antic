@@ -1,0 +1,18 @@
+//! The struct `thread_local` is `thread_local_` in C, which a function of
+//! another struct joins to. [P-11]
+
+import anti.c;
+
+export struct thread_local
+{
+	y: c.int,
+}
+
+export struct thread
+{
+	x: c.int,
+
+	pub fn local_(self) -> c.int { return 1; }
+}
+
+fn main() -> int { return 0; }

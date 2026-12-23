@@ -1,0 +1,15 @@
+//! The value `register` of the enum `Access` of a library is `Access_register_`
+//! in C, the name of a function here. [P-11]
+
+import anti.c;
+import com.example.exports;
+
+export fn Access_register_() -> c.int
+{
+	return 1;
+}
+
+fn main() -> int
+{
+	return 0;
+}

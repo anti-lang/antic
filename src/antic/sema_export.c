@@ -455,6 +455,36 @@ static const char *c_name_kind(const struct symbol *sym)
     }
 }
 
+/* Whether text, of length bytes, is what C calls the exported item name:
+   a function by its name, and a type or a constant with the `_` that a
+   reserved name gets. */
+static bool is_item_name(const char *text, size_t length,
+                         const struct name *name, bool function)
+{
+    struct text own = {0};
+    bool same;
+
+    if (function) {
+        return name->length == length && memcmp(name->text, text, length) == 0;
+    }
+    header_item_name(&own, name);
+    same = own.length == length && memcmp(own.data, text, length) == 0;
+    text_free(&own);
+    return same;
+}
+
+/* Whether two exported types or constants have one name in C. */
+static bool same_item_name(const struct name *a, const struct name *b)
+{
+    struct text own = {0};
+    bool same;
+
+    header_item_name(&own, a);
+    same = is_item_name(text_cstr(&own), own.length, b, false);
+    text_free(&own);
+    return same;
+}
+
 /* DESIGN: an export struct, union, enum or constant is a name of the C
    header: a tag or a macro. One header holds the interfaces of every
    library a module imports. Another module that exports any of these
@@ -475,7 +505,7 @@ static void check_c_name_once(struct checker *c, const struct item *it,
             const struct symbol *other = lib->items[j];
             const char *other_kind = c_name_kind(other);
             if (other->exported && other_kind != NULL &&
-                types_same_name(&other->name, &it->name)) {
+                same_item_name(&other->name, &it->name)) {
                 sema_error_at(c, it->name_pos,
                               "export %s `%.*s` has the C name of export %s "
                               "`%.*s` in module `%s`",
@@ -552,6 +582,76 @@ static bool joined_name(const char *text, size_t length,
            memcmp(text + owner->length + 1, name->text, name->length) == 0;
 }
 
+/* Whether text, of length bytes, is the C name of the value name of the
+   exported enum owner. */
+static bool is_value_name(const char *text, size_t length,
+                          const struct name *owner, const struct name *name)
+{
+    struct text own = {0};
+    bool same;
+
+    header_value_name(&own, owner, name);
+    same = own.length == length && memcmp(own.data, text, length) == 0;
+    text_free(&own);
+    return same;
+}
+
+/* Whether the C name text of length bytes is the one of an exported
+   function, constant or type of the module other than self. An enum is a
+   tag of C, which a value of an enum may share its name with, so
+   beside_tags leaves the enums out. */
+static bool item_name_taken(const struct checker *c, const char *text,
+                            size_t length, const struct item *self,
+                            bool beside_tags)
+{
+    size_t i;
+
+    for (i = 0; i < c->module->item_count; i++) {
+        const struct item *it = c->module->items[i];
+        if (it != self && it->exported && it->symbol != NULL &&
+            !(beside_tags && it->kind == ITEM_ENUM) &&
+            is_item_name(text, length, &it->name, it->kind == ITEM_FN)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/* Whether the C name text of length bytes is the one of a value of an
+   exported enum of the module. With value, the values from that one on
+   stay out, so of two values with one name the later is refused. With fn,
+   a value of its enum with the Anti name of fn stays out, which is the
+   name declared twice that declare_members refuses. */
+static bool value_name_taken(const struct checker *c, const char *text,
+                             size_t length, const struct param *value,
+                             const struct item *fn)
+{
+    size_t i;
+    size_t j;
+
+    for (i = 0; i < c->module->item_count; i++) {
+        const struct item *it = c->module->items[i];
+        if (it->kind != ITEM_ENUM || !it->exported || it->symbol == NULL ||
+            it->symbol->type == NULL) {
+            continue;
+        }
+        for (j = 0; j < it->param_count; j++) {
+            if (&it->params[j] == value) {
+                return false;
+            }
+            if (fn != NULL && it == fn->owner &&
+                types_same_name(&it->params[j].name, &fn->name)) {
+                continue;
+            }
+            if (is_value_name(text, length, &it->symbol->type->name,
+                              &it->params[j].name)) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
 /* Whether the C name text of length bytes, which the function self of an
    exported type writes, is the C name of another item of the header of
    the module: an exported function, constant or type, a value of an
@@ -562,34 +662,20 @@ static bool c_name_taken(const struct checker *c, const char *text,
     size_t i;
     size_t j;
 
+    if (item_name_taken(c, text, length, self, false) ||
+        value_name_taken(c, text, length, NULL, self)) {
+        return true;
+    }
     for (i = 0; i < c->module->item_count; i++) {
         const struct item *it = c->module->items[i];
-        struct name owner;
-        if (!it->exported || it->symbol == NULL) {
-            continue;
-        }
-        if (it->name.length == length &&
-            memcmp(it->name.text, text, length) == 0) {
-            return true;
-        }
-        if (it->symbol->type == NULL ||
+        if (!it->exported || it->symbol == NULL || it->symbol->type == NULL ||
             (it->kind != ITEM_STRUCT && it->kind != ITEM_ENUM)) {
             continue;
-        }
-        owner = it->symbol->type->name;
-        /* A value of the enum of self that has the name of self is the
-           name declared twice, which declare_members refuses. */
-        for (j = 0; it->kind == ITEM_ENUM && it != self->owner &&
-                    j < it->param_count;
-             j++) {
-            if (joined_name(text, length, &owner, &it->params[j].name)) {
-                return true;
-            }
         }
         for (j = 0; j < it->member_count; j++) {
             const struct item *m = it->members[j];
             if (m != self && m->kind == ITEM_FN && m->exported &&
-                joined_name(text, length, &owner, &m->name)) {
+                joined_name(text, length, &it->symbol->type->name, &m->name)) {
                 return true;
             }
         }
@@ -626,7 +712,7 @@ static const char *library_body_name(const struct checker *c,
                 }
             }
             for (k = 0; t->kind == TYPE_ENUM && k < t->field_count; k++) {
-                if (joined_name(text, length, &owner, &t->fields[k].name)) {
+                if (is_value_name(text, length, &owner, &t->fields[k].name)) {
                     return lib->module;
                 }
             }
@@ -649,11 +735,10 @@ static const char *library_c_name(const struct checker *c, const char *text,
         const struct interface *lib = c->libraries[i];
         for (j = 0; j < lib->item_count; j++) {
             const struct symbol *other = lib->items[j];
-            bool named = c_name_kind(other) != NULL ||
-                         other->kind == SYMBOL_FN ||
-                         other->kind == SYMBOL_EXTERN_FN;
-            if (other->exported && named && other->name.length == length &&
-                memcmp(other->name.text, text, length) == 0) {
+            bool function = other->kind == SYMBOL_FN ||
+                            other->kind == SYMBOL_EXTERN_FN;
+            if (other->exported && (function || c_name_kind(other) != NULL) &&
+                is_item_name(text, length, &other->name, function)) {
                 return lib->module;
             }
         }
@@ -669,8 +754,16 @@ static const char *library_c_name(const struct checker *c, const char *text,
 static void check_c_name_of_bodies(struct checker *c, const struct item *it,
                                    const char *kind)
 {
-    const char *module = library_body_name(c, it->name.text, it->name.length);
+    struct text own = {0};
+    const char *module;
 
+    if (it->kind == ITEM_FN) {
+        text_append_bytes(&own, it->name.text, it->name.length);
+    } else {
+        header_item_name(&own, &it->name);
+    }
+    module = library_body_name(c, text_cstr(&own), own.length);
+    text_free(&own);
     if (module != NULL) {
         sema_error_at(c, it->name_pos, "export %s `%.*s` has the C name of a "
                       "function of a body or a value of an enum in module "
@@ -679,56 +772,126 @@ static void check_c_name_of_bodies(struct checker *c, const struct item *it,
     }
 }
 
+/* Whether C gives the C name text of length bytes another meaning, so no
+   function has it: a header of the generated header defines it, it is a
+   keyword, or the header has a macro of that name. Reports the name
+   `owner.name` that joins to it, at pos. A value of an enum passes
+   renamed, since the header writes its keywords and macros with a `_`. */
+static bool refuse_joined(struct checker *c, struct pos pos,
+                          const struct name *owner, const struct name *name,
+                          const struct text *text, bool renamed)
+{
+    struct name joined;
+    const char *header;
+
+    joined.text = text_cstr(text);
+    joined.length = text->length;
+    header = c_library_header(&joined);
+    if (header != NULL) {
+        sema_error_at(c, pos, "`%.*s.%.*s` is `%s` in C, which `%s` defines",
+                      (int)owner->length, owner->text, (int)name->length,
+                      name->text, joined.text, header);
+        return true;
+    }
+    if (renamed) {
+        return false;
+    }
+    if (header_is_keyword(&joined)) {
+        sema_error_at(c, pos, "`%.*s.%.*s` is `%s` in C, a keyword of C or "
+                      "C++", (int)owner->length, owner->text,
+                      (int)name->length, name->text, joined.text);
+        return true;
+    }
+    if (header_is_macro(&joined)) {
+        sema_error_at(c, pos, "`%.*s.%.*s` is `%s` in C, a macro of the C "
+                      "header", (int)owner->length, owner->text,
+                      (int)name->length, name->text, joined.text);
+        return true;
+    }
+    return false;
+}
+
+/* Report that `owner.name` has the C name text of another item of the
+   header, or of an export item of a library. taken tells the first. */
+static void refuse_taken(struct checker *c, struct pos pos,
+                         const struct name *owner, const struct name *name,
+                         const struct text *text, bool taken)
+{
+    const char *module;
+
+    if (taken) {
+        sema_error_at(c, pos, "`%.*s.%.*s` is `%s` in the C header, a name "
+                      "another item of the header has", (int)owner->length,
+                      owner->text, (int)name->length, name->text,
+                      text_cstr(text));
+        return;
+    }
+    module = library_c_name(c, text_cstr(text), text->length);
+    if (module != NULL) {
+        sema_error_at(c, pos, "`%.*s.%.*s` is `%s` in C, a name module `%s` "
+                      "exports", (int)owner->length, owner->text,
+                      (int)name->length, name->text, text_cstr(text), module);
+    }
+}
+
 /* DESIGN: a public function of an exported struct or enum is the C
    symbol `<Type>_<fn>`, which the header declares beside every other name
    of the module. Two items that C names alike would define one symbol
    twice or declare one name twice, so a function whose name another item
-   of the header has is refused. */
+   of the header has is refused. So is one that joins to a name C or C++
+   reserves, as an `export fn` of that name is, since the header cannot
+   rename a symbol. A value of an enum is no symbol, so the header gives
+   it the `_` of a reserved name. */
 static void check_body_c_names(struct checker *c, const struct item *it)
 {
-    struct name owner = it->symbol->type->name;
-    const char *module;
-    char joined[256];
+    const struct name *owner = &it->symbol->type->name;
     size_t i;
 
     for (i = 0; i < it->member_count; i++) {
         const struct item *m = it->members[i];
-        if (m->kind != ITEM_FN || !m->exported ||
-            owner.length + 1 + m->name.length >= sizeof joined) {
+        struct text text = {0};
+        if (m->kind != ITEM_FN || !m->exported) {
             continue;
         }
-        text_format(joined, sizeof joined, "%.*s_%.*s", (int)owner.length,
-                    owner.text, (int)m->name.length, m->name.text);
-        if (c_name_taken(c, joined, strlen(joined), m)) {
-            sema_error_at(c, m->name_pos, "`%.*s.%.*s` is `%s` in the C "
-                          "header, a name another item of the header has",
-                          (int)it->name.length, it->name.text,
-                          (int)m->name.length, m->name.text, joined);
-        } else if ((module = library_c_name(c, joined, strlen(joined))) !=
-                   NULL) {
-            sema_error_at(c, m->name_pos, "`%.*s.%.*s` is `%s` in C, a name "
-                          "module `%s` exports", (int)it->name.length,
-                          it->name.text, (int)m->name.length, m->name.text,
-                          joined, module);
+        text_appendf(&text, "%.*s_%.*s", (int)owner->length, owner->text,
+                     (int)m->name.length, m->name.text);
+        if (!refuse_joined(c, m->name_pos, owner, &m->name, &text, false)) {
+            refuse_taken(c, m->name_pos, owner, &m->name, &text,
+                         c_name_taken(c, text_cstr(&text), text.length, m));
         }
+        text_free(&text);
     }
-    /* A value of an exported enum is `<Enum>_<value>` in C as well, which
-       c_name_taken holds for this module. */
     for (i = 0; it->kind == ITEM_ENUM && i < it->param_count; i++) {
         const struct param *v = &it->params[i];
-        if (owner.length + 1 + v->name.length >= sizeof joined) {
-            continue;
+        struct text text = {0};
+        header_value_name(&text, owner, &v->name);
+        if (!refuse_joined(c, v->pos, owner, &v->name, &text, true)) {
+            refuse_taken(c, v->pos, owner, &v->name, &text,
+                         item_name_taken(c, text_cstr(&text), text.length,
+                                         NULL, true) ||
+                             value_name_taken(c, text_cstr(&text), text.length,
+                                              v, NULL));
         }
-        text_format(joined, sizeof joined, "%.*s_%.*s", (int)owner.length,
-                    owner.text, (int)v->name.length, v->name.text);
-        module = library_c_name(c, joined, strlen(joined));
-        if (module != NULL) {
-            sema_error_at(c, v->pos, "`%.*s.%.*s` is `%s` in C, a name "
-                          "module `%s` exports", (int)it->name.length,
-                          it->name.text, (int)v->name.length, v->name.text,
-                          joined, module);
-        }
+        text_free(&text);
     }
+}
+
+/* DESIGN: a type or a constant with a reserved name gets a `_` in C, by
+   `P-11` of docs/v2-spec.md. The name that gives may be the one of another
+   item of the module, which the header would define twice. */
+static void check_renamed_item(struct checker *c, const struct item *it,
+                               const char *kind)
+{
+    struct text own = {0};
+
+    header_item_name(&own, &it->name);
+    if (own.length != it->name.length &&
+        item_name_taken(c, text_cstr(&own), own.length, it, false)) {
+        sema_error_at(c, it->name_pos, "export %s `%.*s` is `%s` in C, a name "
+                      "another item of the header has", kind,
+                      (int)it->name.length, it->name.text, text_cstr(&own));
+    }
+    text_free(&own);
 }
 
 /* DESIGN: an export item has a C symbol and appears in a C header. Its
@@ -764,6 +927,13 @@ void sema_check_export(struct checker *c, struct item *it)
             sema_error_at(c, it->name_pos,
                           "the exported name `%.*s` is a keyword of C or "
                           "C++, and the name of an export fn is its symbol",
+                          (int)it->name.length, it->name.text);
+            return;
+        }
+        if (header_is_macro(&it->name)) {
+            sema_error_at(c, it->name_pos,
+                          "the exported name `%.*s` is a macro of the C "
+                          "header, and the name of an export fn is its symbol",
                           (int)it->name.length, it->name.text);
             return;
         }
@@ -811,6 +981,7 @@ void sema_check_export(struct checker *c, struct item *it)
         return;
     case ITEM_STRUCT:
     case ITEM_UNION:
+        check_renamed_item(c, it, it->kind == ITEM_UNION ? "union" : "struct");
         check_c_name_once(c, it, it->kind == ITEM_UNION ? "union" : "struct");
         check_c_name_of_bodies(c, it,
                                it->kind == ITEM_UNION ? "union" : "struct");
@@ -842,12 +1013,14 @@ void sema_check_export(struct checker *c, struct item *it)
         check_body_c_names(c, it);
         return;
     case ITEM_ENUM:
+        check_renamed_item(c, it, "enum");
         check_c_name_once(c, it, "enum");
         check_c_name_of_bodies(c, it, "enum");
         check_member_signatures(c, it);
         check_body_c_names(c, it);
         return;
     case ITEM_CONST:
+        check_renamed_item(c, it, "const");
         check_c_name_once(c, it, "const");
         check_c_name_of_bodies(c, it, "const");
         if (!sema_is_error(t) && !types_is_numeric(t) &&

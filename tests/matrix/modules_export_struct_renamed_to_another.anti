@@ -1,0 +1,15 @@
+//! The struct `signed` is `signed_` in C, the name of another struct. [P-11]
+
+import anti.c;
+
+export struct signed
+{
+	x: c.int,
+}
+
+export struct signed_
+{
+	x: c.int,
+}
+
+fn main() -> int { return 0; }

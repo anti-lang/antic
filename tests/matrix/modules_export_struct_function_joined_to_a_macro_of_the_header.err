@@ -1,0 +1,1 @@
+modules_export_struct_function_joined_to_a_macro_of_the_header.anti:10:9: error: `ANTI.ALIGNAS` is `ANTI_ALIGNAS` in C, a macro of the C header

@@ -1,0 +1,17 @@
+//! A value of an exported enum is `<Enum>_<value>` in C, the name of a struct
+//! here. [P-11]
+
+import anti.c;
+
+export enum Mode: u8
+{
+	A,
+	B,
+}
+
+export struct Mode_A
+{
+	x: c.int,
+}
+
+fn main() -> int { return 0; }

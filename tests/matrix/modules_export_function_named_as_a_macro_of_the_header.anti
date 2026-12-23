@@ -1,0 +1,7 @@
+//! An `export fn` whose name is a macro of the header. [P-11]
+
+import anti.c;
+
+export fn ANTI_ALIGNAS() -> c.int { return 1; }
+
+fn main() -> int { return 0; }

@@ -1141,7 +1141,11 @@ function, a struct, a union, an enum or a constant".
 `<stdint.h>`. It writes a function under its own name, an enum as a C enum
 and a struct as C declares it. A name that C or C++ reserves gets a
 trailing `_`, and an `export fn` with such a name is refused. A name that
-the three headers define is refused.
+the three headers define is refused. A function in the body of a type and a
+value of an enum are `<Type>_<name>`. The two rules hold for that whole
+name, so the function `local` of a struct `thread` is refused, and the value
+`local` of an enum `thread` is `thread_local_`. Two items with one name in
+the header are refused.
 
 `P-12`. `link framework "Name";` at module level links a macOS program
 against that framework of Apple's SDK. A build for another target leaves

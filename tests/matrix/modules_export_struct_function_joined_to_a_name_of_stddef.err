@@ -1,0 +1,1 @@
+modules_export_struct_function_joined_to_a_name_of_stddef.anti:9:9: error: `size.t` is `size_t` in C, which `<stddef.h>` defines

@@ -1,0 +1,25 @@
+//! An exported enum and its value that join to a keyword of C and C++, and an
+//! enum whose value has the name of the tag of another. [P-11]
+
+/// Where a value lives.
+export enum thread: u8
+{
+	local,
+	shared,
+}
+
+/// A mode.
+export enum Mode: u8
+{
+	A,
+	B,
+}
+
+/// The mode A, further.
+export enum Mode_A: u8
+{
+	C,
+}
+
+/// A function, so the library exports one.
+export fn joined_place(t: thread) -> bool { return t == thread.local; }

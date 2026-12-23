@@ -1,0 +1,15 @@
+//! The enum `signed` of a library is `signed_` in C, the name of a struct here.
+//! [P-11]
+
+import anti.c;
+import com.example.exports;
+
+export struct signed_
+{
+	a: c.int,
+}
+
+fn main() -> int
+{
+	return 0;
+}

@@ -1,0 +1,1 @@
+modules_export_struct_renamed_to_another.anti:5:15: error: export struct `signed` is `signed_` in C, a name another item of the header has

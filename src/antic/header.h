@@ -18,4 +18,16 @@ void header_write(struct text *out, const char *name,
 /* Whether name is a keyword of C11 or of C++17. */
 bool header_is_keyword(const struct name *name);
 
+/* Whether name is a macro that the header writes itself or takes from
+   <stddef.h>, such as ANTI_ALIGNAS. */
+bool header_is_macro(const struct name *name);
+
+/* Append the C name of an exported type or constant: the name, and a
+   trailing _ where C or C++ reserves it. */
+void header_item_name(struct text *out, const struct name *name);
+
+/* Append the C name of the value of an exported enum named type. */
+void header_value_name(struct text *out, const struct name *type,
+                       const struct name *value);
+
 #endif

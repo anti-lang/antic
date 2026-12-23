@@ -1,0 +1,13 @@
+//! A function of an exported struct is `<Type>_<name>` in C. One that joins to
+//! a keyword of C or C++ is refused, as an `export fn` of that name is. [P-11]
+
+import anti.c;
+
+export struct thread
+{
+	x: c.int,
+
+	pub fn local(self) -> c.int { return 1; }
+}
+
+fn main() -> int { return 0; }

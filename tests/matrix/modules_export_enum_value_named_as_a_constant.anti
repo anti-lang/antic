@@ -1,0 +1,14 @@
+//! A value of an exported enum has the C name of a constant, whose macro would
+//! give it another value without a word. [P-11]
+
+import anti.c;
+
+export enum Mode: u8
+{
+	A,
+	B,
+}
+
+export const Mode_A: int = 4;
+
+fn main() -> int { return 0; }
