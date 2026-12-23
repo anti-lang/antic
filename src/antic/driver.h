@@ -116,6 +116,8 @@ struct options {
     const char *const *attribution;   /* --attribution, one line each. */
     size_t attribution_count;
     bool library;               /* -c, write a library file. */
+    struct text *library_bytes; /* Takes the bytes of that file in place of
+                                   -o. anti alone sets it. */
     bool assembly_only;         /* -S, stop after assembly. */
     bool dump_tokens;           /* --dump-tokens. */
     bool dump_ast;              /* --dump-ast. */

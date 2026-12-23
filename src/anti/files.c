@@ -262,18 +262,30 @@ bool files_read_reported(const char *path, struct text *out)
     return true;
 }
 
+void files_new_name(const char *path, struct text *out)
+{
+    text_appendf(out, "%s.%lu%s", path, platform_process_id(),
+                 FILES_NEW_SUFFIX);
+}
+
+/* Write bytes to the stream f and close it. */
+static bool write_stream(FILE *f, const struct text *bytes)
+{
+    bool ok = bytes->length == 0 ||
+              ANTI_FWRITE(bytes->data, 1, bytes->length, f) == bytes->length;
+
+    return ANTI_FCLOSE(f) == 0 && ok;
+}
+
 bool files_write(const char *path, const struct text *bytes)
 {
     FILE *f = platform_open(path, true);
-    bool ok;
 
     if (f == NULL) {
         say_anti("cannot write %s\n", path);
         return false;
     }
-    ok = bytes->length == 0 ||
-         ANTI_FWRITE(bytes->data, 1, bytes->length, f) == bytes->length;
-    if (ANTI_FCLOSE(f) != 0 || !ok) {
+    if (!write_stream(f, bytes)) {
         say_anti("cannot write %s\n", path);
         return false;
     }
@@ -281,25 +293,57 @@ bool files_write(const char *path, const struct text *bytes)
 }
 
 /* DESIGN: the bytes go to a file beside path, which takes the
-   permissions of path and then its name. A write that fails partway
-   fills the new file alone, which is removed. */
-bool files_replace(const char *path, const struct text *bytes)
+   permissions of the file model, unless it is NULL, and then the name
+   path. A write that fails partway fills the new file alone, which is
+   removed. The name of the new file holds the number of the process, so
+   two commands that write one path at once fill two files. replace is
+   platform_replace or platform_replace_program. */
+static bool put_in_place(const char *path, const struct text *bytes,
+                         const char *model,
+                         bool (*replace)(const char *, const char *))
 {
     struct text temporary = {0};
+    FILE *f;
     bool ok;
 
-    text_appendf(&temporary, "%s%s", path, FILES_NEW_SUFFIX);
-    ok = files_write(text_cstr(&temporary), bytes);
-    if (ok && (!platform_copy_permissions(path, text_cstr(&temporary)) ||
-               !platform_replace(text_cstr(&temporary), path))) {
-        say_anti("cannot replace %s\n", path);
-        ok = false;
-    }
+    files_new_name(path, &temporary);
+    f = platform_open(text_cstr(&temporary), true);
+    ok = f != NULL && write_stream(f, bytes) &&
+         (model == NULL ||
+          platform_copy_permissions(model, text_cstr(&temporary))) &&
+         replace(text_cstr(&temporary), path);
     if (!ok) {
         platform_remove(text_cstr(&temporary));
     }
     text_free(&temporary);
     return ok;
+}
+
+static bool same_bytes(const struct text *a, const struct text *b)
+{
+    return a->length == b->length &&
+           (a->length == 0 || memcmp(a->data, b->data, a->length) == 0);
+}
+
+bool files_replace(const char *path, const struct text *bytes)
+{
+    struct text old = {0};
+    bool stands = files_read(path, &old);
+    bool ok = (stands && same_bytes(&old, bytes)) ||
+              put_in_place(path, bytes, stands ? path : NULL,
+                           platform_replace);
+
+    text_free(&old);
+    return ok;
+}
+
+bool files_replace_or_say(const char *path, const struct text *bytes)
+{
+    if (!files_replace(path, bytes)) {
+        say_anti("cannot write %s\n", path);
+        return false;
+    }
+    return true;
 }
 
 /* DESIGN: Smart App Control of Windows 11 checks a new program when it
@@ -320,17 +364,17 @@ bool files_replace(const char *path, const struct text *bytes)
    in place left a broken program in dist/. */
 bool files_copy_program(const char *from, const char *to)
 {
-    struct text temporary = {0};
-    bool ok;
+    struct text bytes = {0};
+    struct text old = {0};
+    bool ok = files_read(from, &bytes);
 
-    text_appendf(&temporary, "%s%s", to, FILES_NEW_SUFFIX);
-    ok = files_copy(from, text_cstr(&temporary)) &&
-         platform_copy_permissions(from, text_cstr(&temporary)) &&
-         platform_replace_program(text_cstr(&temporary), to);
-    if (!ok) {
-        platform_remove(text_cstr(&temporary));
+    if (ok && files_read(to, &old) && same_bytes(&old, &bytes)) {
+        ok = platform_copy_permissions(from, to);
+    } else {
+        ok = ok && put_in_place(to, &bytes, from, platform_replace_program);
     }
-    text_free(&temporary);
+    text_free(&bytes);
+    text_free(&old);
     return ok;
 }
 

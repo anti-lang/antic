@@ -69,7 +69,7 @@ static size_t front_end_class(const struct unit *units, size_t count,
         o.output = text_cstr(&u->library);
         o.library = true;
         o.warning_count = warnings;
-        if (driver_run(&o) != 0) {
+        if (!unit_library(&o)) {
             failed++;
         }
     }

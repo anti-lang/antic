@@ -193,10 +193,10 @@ anti_message(project_library_not_compiled
     SETUP write_project
     FAULT write:8:EACCES
     ARGS test --runtime "${RUNTIME}"
-    ERR "antic: cannot write ${built}/obj/com/example/twice.tests.antl")
+    ERR "anti: cannot write ${built}/obj/com/example/twice.tests.antl")
 anti_message(project_library_imports_unread
     SETUP write_project
-    FAULT open:71:EACCES
+    FAULT open:79:EACCES
     ARGS test --runtime "${RUNTIME}"
     ERR "anti: cannot read ${built}/lib/com/example/half.antl")
 anti_message(project_library_key_not_written
@@ -243,11 +243,11 @@ anti_message(project_cached_library_imports_unread STATUS 0
     OUT "ok com.example.twice.doubles"
         "anti test: 1 tests in 1 modules, 0 modules failed"
     ARGS test --runtime "${RUNTIME}")
-# A read of the walk of the imports of the cached file, the thirty-first,
+# A read of the walk of the imports of the cached file, the thirty-third,
 # which read_file of driver.c makes without a message, fails the same way.
 anti_message(project_cached_library_walk_unread STATUS 0
     SETUP write_project_and_run
-    FAULT read:31:EIO
+    FAULT read:33:EIO
     OUT "ok com.example.twice.doubles"
         "anti test: 1 tests in 1 modules, 0 modules failed"
     ARGS test --runtime "${RUNTIME}")
@@ -268,19 +268,19 @@ anti_message(project_object_cache_not_made
     ERR "anti: cannot make ${built}/obj/com/example")
 anti_message(project_object_imports_unread
     SETUP write_project
-    FAULT open:81:EACCES
+    FAULT open:91:EACCES
     ARGS test --runtime "${RUNTIME}"
     ERR "anti: cannot read ${built}/lib/com/example/half.antl")
 anti_message(project_object_key_not_written
     SETUP write_project
-    FAULT write:12:EACCES
+    FAULT write:13:EACCES
     ARGS test --runtime "${RUNTIME}"
     ERR "anti: cannot write ${built}/obj/com/example/twice.tests.o.key")
 # The object of the import that the dev link of the runner takes from the
 # build, compile_imports of test.c.
 anti_message(project_import_not_compiled
     SETUP write_project
-    FAULT write:14:EACCES
+    FAULT write:15:EACCES
     OUT "${failed_module}"
     ARGS test --runtime "${RUNTIME}"
     ERR "antic: cannot write ${built}/obj/com/example/half.ll")
@@ -295,31 +295,31 @@ anti_message(project_runner_cache_not_made
     ERR "anti: cannot make ${built}/obj/com/example")
 anti_message(project_runner_library_unread
     SETUP write_project
-    FAULT open:132:EACCES
+    FAULT open:144:EACCES
     OUT "${failed_module}"
     ARGS test --runtime "${RUNTIME}"
     ERR "anti: cannot read build/tests/lib/com/example/twice.antl")
 anti_message(project_runner_imports_unread
     SETUP write_project
-    FAULT open:138:EACCES
+    FAULT open:150:EACCES
     OUT "${failed_module}"
     ARGS test --runtime "${RUNTIME}"
     ERR "anti: cannot read ${built}/lib/com/example/half.antl")
 anti_message(project_runner_object_key_unread
     SETUP write_project
-    FAULT open:139:EACCES
+    FAULT open:151:EACCES
     OUT "${failed_module}"
     ARGS test --runtime "${RUNTIME}"
     ERR "anti: cannot read ${built}/obj/com/example/twice.tests.o.key")
 anti_message(project_runner_not_linked
     SETUP write_project
-    FAULT write:16:EACCES
+    FAULT write:17:EACCES
     OUT "${failed_module}"
     ARGS test --runtime "${RUNTIME}"
     ERR "antic: cannot write ${built}/obj/com/example/twice.runner.ll")
 anti_message(project_runner_key_not_written
     SETUP write_project
-    FAULT write:17:EACCES
+    FAULT write:18:EACCES
     OUT "${failed_module}"
     ARGS test --runtime "${RUNTIME}"
     ERR "anti: cannot write ${built}/obj/com/example/twice.runner.key")

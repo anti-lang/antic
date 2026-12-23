@@ -272,7 +272,7 @@ static enum repo_answer fetch(const char *url, const char *destination,
     if (!repo_url_allowed(url)) {
         return REPO_FAILED;
     }
-    text_appendf(&temporary, "%s%s", destination, FILES_NEW_SUFFIX);
+    files_new_name(destination, &temporary);
     if (strncmp(url, "file://", 7) == 0) {
         if (file_url_path(url, &source)) {
             if (!files_exists(text_cstr(&source))) {
@@ -288,7 +288,7 @@ static enum repo_answer fetch(const char *url, const char *destination,
                     say_anti("%s: cannot read %s\n", url,
                              text_cstr(&source));
                 } else if (copied == FILES_UNWRITTEN) {
-                    say_anti("cannot write %s\n", text_cstr(&temporary));
+                    say_anti("cannot write %s\n", destination);
                 }
             }
         }
@@ -303,18 +303,11 @@ static enum repo_answer fetch(const char *url, const char *destination,
         struct text bytes = {0};
         /* An answer of no change writes no byte, and the cached file
            stays as it was. */
-        if (files_read(text_cstr(&temporary), &bytes) && bytes.length == 0 &&
-            files_exists(destination)) {
-            ok = true;
-        } else {
-            enum files_copied copied =
-                files_copy_which(text_cstr(&temporary), destination);
-            ok = copied == FILES_COPIED;
-            if (copied == FILES_UNREAD) {
-                say_anti("cannot read %s\n", text_cstr(&temporary));
-            } else if (copied == FILES_UNWRITTEN) {
-                say_anti("cannot write %s\n", destination);
-            }
+        if (!files_read(text_cstr(&temporary), &bytes)) {
+            say_anti("cannot read %s\n", destination);
+            ok = false;
+        } else if (bytes.length > 0 || !files_exists(destination)) {
+            ok = files_replace_or_say(destination, &bytes);
         }
         text_free(&bytes);
         answer = ok ? REPO_HELD : REPO_FAILED;
@@ -352,7 +345,7 @@ static void write_stamp(const char *stamp)
     struct text bytes = {0};
 
     text_appendf(&bytes, "%lld\n", (long long)time(NULL));
-    files_write(stamp, &bytes);
+    files_replace_or_say(stamp, &bytes);
     text_free(&bytes);
 }
 

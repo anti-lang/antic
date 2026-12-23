@@ -107,12 +107,12 @@ set(fault_manifest "[package]\nname = \"com.example\"\nversion = \"0.1.0\"\n")
 set(fault_library "//! The smallest library.\n\n/// One.\npub fn one() -> int\n{\n\treturn 1;\n}\n")
 anti_message(fault_page_not_written
     FILES anti.toml "${fault_manifest}" src/com/example/one.anti "${fault_library}"
-    FAULT open:16:EACCES
+    FAULT open:17:EACCES
     ARGS doc -o pages --runtime "${RUNTIME}"
     ERR "anti: cannot write pages/com.example.one.html")
 anti_message(fault_index_not_written
     FILES anti.toml "${fault_manifest}" src/com/example/one.anti "${fault_library}"
-    FAULT open:17:EACCES
+    FAULT open:18:EACCES
     ARGS doc -o pages --runtime "${RUNTIME}"
     ERR "anti: cannot write pages/index.html")
 # T153: the work directory beside the pages, which anti doc leaves without

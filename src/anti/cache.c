@@ -76,7 +76,7 @@ bool cache_store(const char *output, const struct text *key)
     bool ok;
 
     text_appendf(&path, "%s%s", output, CACHE_KEY_SUFFIX);
-    ok = files_write(text_cstr(&path), key);
+    ok = files_replace_or_say(text_cstr(&path), key);
     text_free(&path);
     return ok;
 }
@@ -254,27 +254,11 @@ static void known_read(struct known_digests *k)
     text_free(&bytes);
 }
 
-/* Write bytes to path, and say nothing when it fails. */
-static bool write_quietly(const char *path, const struct text *bytes)
-{
-    FILE *f = platform_open(path, true);
-    bool ok;
-
-    if (f == NULL) {
-        return false;
-    }
-    ok = bytes->length == 0 ||
-         ANTI_FWRITE(bytes->data, 1, bytes->length, f) == bytes->length;
-    return ANTI_FCLOSE(f) == 0 && ok;
-}
-
 /* Write the file of digests again when a digest changed. It is a cache:
-   a file that cannot be written leaves the next run to hash again, and
-   the write goes beside it first, so a reader never sees half of it. */
+   a file that cannot be written leaves the next run to hash again. */
 static void known_write(struct known_digests *k)
 {
     struct text bytes = {0};
-    struct text temporary = {0};
     struct text dir = {0};
     size_t i;
 
@@ -294,14 +278,10 @@ static void known_write(struct known_digests *k)
     }
     text_append_bytes(&dir, k->file.data,
                       k->file.length - (sizeof CACHE_DIGESTS_FILE));
-    text_appendf(&temporary, "%s%s", text_cstr(&k->file), FILES_NEW_SUFFIX);
-    if (!files_make_dirs(text_cstr(&dir)) ||
-        !write_quietly(text_cstr(&temporary), &bytes) ||
-        !platform_replace(text_cstr(&temporary), text_cstr(&k->file))) {
-        platform_remove(text_cstr(&temporary));
+    if (files_make_dirs(text_cstr(&dir))) {
+        files_replace(text_cstr(&k->file), &bytes);
     }
     text_free(&bytes);
-    text_free(&temporary);
     text_free(&dir);
 }
 

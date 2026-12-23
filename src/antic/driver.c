@@ -1159,6 +1159,12 @@ static int write_library(const struct options *o, struct module *tree,
                       o->input);
             goto done;
         }
+        if (o->library_bytes != NULL) {
+            text_append_bytes(o->library_bytes, text_cstr(&bytes),
+                              bytes.length);
+            status = 2;
+            goto done;
+        }
         if (o->output != NULL) {
             text_append(&path, o->output);
         } else {

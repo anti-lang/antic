@@ -2335,7 +2335,7 @@ int fmt_run(const char *const *paths, size_t count, bool check)
                           formed.length) != 0) {
             changed++;
             printf("%s\n", paths[i]);
-            if (!check && !files_replace(paths[i], &formed)) {
+            if (!check && !files_replace_or_say(paths[i], &formed)) {
                 status = 1;
             }
         }

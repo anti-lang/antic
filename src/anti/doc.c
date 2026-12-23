@@ -764,7 +764,7 @@ static bool write_interfaces(const char *const *sources, size_t count,
         o.input = u->source;
         o.library = true;
         o.output = text_cstr(&u->library);
-        ok = driver_run(&o) == 0;
+        ok = unit_library(&o);
     }
     return ok;
 }

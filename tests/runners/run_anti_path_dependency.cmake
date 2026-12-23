@@ -18,6 +18,9 @@
 #                         so the check reads the library file
 #   check_cycle           two projects that name each other are refused with
 #                         the message of the build
+#   beside_build          a build and three checks at once, eight rounds,
+#                         every second one with a changed dependency. Each
+#                         writes the library files the others read (T1343)
 #   doc                   a page of every module of `src/`
 #   doc_file              one file of the project on the command line, whose
 #                         page takes the module path below `src/` (T1341)
@@ -35,6 +38,24 @@
 cmake_minimum_required(VERSION 3.21)
 
 set(here "${WORK}/app")
+
+# One command of the case beside_build, which starts this script again. Its
+# output is kept, since a command that prints into the next one of
+# execute_process is stopped when the next one has ended.
+if(DEFINED ONE)
+    execute_process(
+        COMMAND "${ANTI}" ${ONE} --runtime "${RUNTIME}"
+        WORKING_DIRECTORY "${here}"
+        RESULT_VARIABLE status
+        OUTPUT_VARIABLE out
+        ERROR_VARIABLE err
+        ENCODING NONE)
+    if(NOT status EQUAL 0 OR NOT err STREQUAL "")
+        message(FATAL_ERROR "anti ${ONE}: status ${status}\n${err}")
+    endif()
+    return()
+endif()
+
 file(REMOVE_RECURSE "${WORK}")
 
 file(WRITE "${WORK}/base/anti.toml"
@@ -128,6 +149,37 @@ elseif(CASE STREQUAL "check_cycle")
          "\n[dependencies]\n\"com.example.app\" = { path = \"../app\" }\n")
     expect_run(1 "anti: the path dependencies form a cycle: com.example.app -> com.example.units -> com.example.base -> com.example.app
 " check ${tools})
+elseif(CASE STREQUAL "beside_build")
+    set(values "-DANTI=${ANTI}" "-DRUNTIME=${RUNTIME}" "-DWORK=${WORK}")
+    set(check ${values} -DONE=check -P "${CMAKE_CURRENT_LIST_FILE}")
+    foreach(round RANGE 1 8)
+        math(EXPR odd "${round} % 2")
+        if(odd)
+            file(APPEND "${WORK}/base/src/com/example/base.anti"
+                 "\n/// Round ${round}.\npub fn round_${round}() -> int\n{\n"
+                 "\treturn ${round};\n}\n")
+        endif()
+        # The commands of one call run at the same time.
+        execute_process(
+            COMMAND "${CMAKE_COMMAND}" ${values} -DONE=build
+                    -P "${CMAKE_CURRENT_LIST_FILE}"
+            COMMAND "${CMAKE_COMMAND}" ${check}
+            COMMAND "${CMAKE_COMMAND}" ${check}
+            COMMAND "${CMAKE_COMMAND}" ${check}
+            RESULTS_VARIABLE statuses
+            OUTPUT_VARIABLE out
+            ERROR_VARIABLE err
+            ENCODING NONE)
+        if(NOT "${statuses}" STREQUAL "0;0;0;0" OR NOT err STREQUAL "")
+            message(FATAL_ERROR
+                    "round ${round}: the statuses ${statuses} and the "
+                    "messages\n${err}")
+        endif()
+    endforeach()
+    file(GLOB_RECURSE left "${WORK}/*.new")
+    if(left)
+        message(FATAL_ERROR "the runs left ${left}")
+    endif()
 elseif(CASE STREQUAL "doc")
     expect_run(0 "doc: 2 modules into build/doc\n" doc ${tools})
     expect_file("${here}/build/doc/com.example.app.labels.html"

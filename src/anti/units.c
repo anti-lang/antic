@@ -33,6 +33,18 @@ void unit_options(struct options *o, const char *package, const char *runtime,
     o->cpu = cpu;
 }
 
+bool unit_library(const struct options *o)
+{
+    struct options own = *o;
+    struct text bytes = {0};
+    bool ok;
+
+    own.library_bytes = &bytes;
+    ok = driver_run(&own) == 0 && files_replace_or_say(o->output, &bytes);
+    text_free(&bytes);
+    return ok;
+}
+
 bool unit_host(enum target *target, enum cpu_level *cpu)
 {
     if (!target_host(target)) {

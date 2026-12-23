@@ -42,6 +42,13 @@ if(NOT after STREQUAL before)
                         "${size} bytes:\n${out}${err}")
 endif()
 
+# The limit stopped the process with a signal, so the new file it filled
+# still stands beside the source.
+file(GLOB left "${WORK}/wide.anti.*.new")
+if(left)
+    file(REMOVE ${left})
+endif()
+
 # Without the limit the canonical form replaces the source, and nothing
 # else stays beside it.
 execute_process(

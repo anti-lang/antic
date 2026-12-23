@@ -311,7 +311,7 @@ static bool module_library(struct build *b, const struct unit *u,
         goto done;
     }
     cache_drop(text_cstr(output));
-    if (driver_run(&o) != 0) {
+    if (!unit_library(&o)) {
         goto done;
     }
     key.length = 0;
@@ -805,7 +805,7 @@ static bool program_store(const struct build *b)
     links_path(b, &path);
     text_appendf(&text, "musl %u natives %u\n", b->links_musl ? 1u : 0u,
                  b->natives);
-    ok = files_write(text_cstr(&path), &text) &&
+    ok = files_replace_or_say(text_cstr(&path), &text) &&
          cache_store(text_cstr(&b->name), &b->program_key);
     text_free(&path);
     text_free(&text);
@@ -1231,7 +1231,7 @@ static bool write_library_files(const struct build *b,
         bool written =
             unit_file(text_cstr(&b->dist_dir), text_cstr(&b->units[i].path),
                       ANTL_SUFFIX, &out) &&
-            files_copy(text_cstr(&files[i]), text_cstr(&out));
+            files_copy_program(text_cstr(&files[i]), text_cstr(&out));
         if (!written) {
             say_anti("cannot write %s\n", text_cstr(&out));
         }

@@ -57,7 +57,8 @@ enum files_copied files_copy_which(const char *from, const char *to);
    program that `anti build` copies into `dist/` is run from there, and
    files_copy writes a plain file. Windows decides by the suffix, so the
    call is a copy there. The copy replaces to whole or leaves it as it
-   was, and a program that runs from to keeps the old file. On Windows
+   was, and a program that runs from to keeps the old file. A to that
+   holds the same bytes takes the permissions alone. On Windows
    the old program may stay for a moment under its name with
    PLATFORM_OLD_SUFFIX. */
 bool files_copy_program(const char *from, const char *to);
@@ -84,10 +85,25 @@ bool files_write(const char *path, const struct text *bytes);
 /* The suffix of the file a write fills beside the one it replaces. */
 #define FILES_NEW_SUFFIX ".new"
 
+/* Append to out the name of that file for path: path, the number of the
+   process and FILES_NEW_SUFFIX. */
+void files_new_name(const char *path, struct text *out);
+
 /* Write bytes as the whole file at path, which keeps its old bytes until
-   every new one is written. Returns false, and prints why, when the
-   write or the replacement fails, and path then stays as it was. */
+   every new one is written. A path that holds the bytes already is not
+   touched. Returns false when the write or the replacement fails, and
+   path then stays as it was. Prints nothing.
+
+   DESIGN: two commands of anti may run at once over one project, as an
+   editor that checks each save beside a build. A file that one command
+   writes and another reads is therefore written with files_replace or
+   files_copy_program and never in place, by T1343 of
+   docs/audit/tests-findings.md. */
 bool files_replace(const char *path, const struct text *bytes);
+
+/* files_replace, which also prints that path cannot be written when it
+   fails. */
+bool files_replace_or_say(const char *path, const struct text *bytes);
 
 /* The last part of path, after the last `/` or `\\`. Both separators
    count on every host, so a path written on Windows splits the same way

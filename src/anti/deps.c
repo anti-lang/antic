@@ -1206,7 +1206,7 @@ static bool lock_write(const char *path, const struct dep_graph *g)
         text_free(&out);
         return false;
     }
-    ok = files_write(path, &out);
+    ok = files_replace_or_say(path, &out);
     text_free(&out);
     return ok;
 }

@@ -154,6 +154,65 @@ static void walk_links(void)
 }
 #endif
 
+/* The number of files below TREE that a replacement fills and removes. */
+static size_t new_files(void)
+{
+    struct files_list found = {0};
+    size_t count;
+
+    CHECK(files_list_tree(TREE, FILES_NEW_SUFFIX, &found));
+    count = found.count;
+    files_list_free(&found);
+    return count;
+}
+
+/* T1343. A replacement and a copy leave a file with the same bytes alone,
+   so a command that reads it meanwhile reads it whole. Each writes beside
+   the file under a name of this process, so the file another process
+   fills there stays as it is. */
+static void replace_whole(void)
+{
+    struct platform_identity before;
+    struct platform_identity after;
+    struct text one = {0};
+    struct text two = {0};
+    struct text back = {0};
+
+    files_remove_tree(TREE);
+    CHECK(platform_make_dir(TREE));
+    text_append(&one, "one");
+    text_append(&two, "two");
+    /* A directory takes the one name every process used. */
+    CHECK(platform_make_dir(TREE "/a.bin" FILES_NEW_SUFFIX));
+    CHECK(files_replace(TREE "/a.bin", &one));
+    CHECK(platform_identity(TREE "/a.bin", &before));
+    CHECK(files_replace(TREE "/a.bin", &one));
+    CHECK(platform_identity(TREE "/a.bin", &after));
+    CHECK(before.file == after.file);
+    CHECK(files_replace(TREE "/a.bin", &two));
+    CHECK(files_read(TREE "/a.bin", &back));
+    CHECK_STR(text_cstr(&back), "two");
+
+    CHECK(files_write(TREE "/from.bin", &two));
+    CHECK(platform_identity(TREE "/a.bin", &before));
+    CHECK(files_copy_program(TREE "/from.bin", TREE "/a.bin"));
+    CHECK(platform_identity(TREE "/a.bin", &after));
+    CHECK(before.file == after.file);
+    CHECK(files_write(TREE "/from.bin", &one));
+    CHECK(files_copy_program(TREE "/from.bin", TREE "/a.bin"));
+    back.length = 0;
+    CHECK(files_read(TREE "/a.bin", &back));
+    CHECK_STR(text_cstr(&back), "one");
+    CHECK(new_files() == 0);
+
+    CHECK(!files_replace(TREE "/absent/a.bin", &one));
+    CHECK(!files_copy_program(TREE "/absent.bin", TREE "/a.bin"));
+    CHECK(files_remove_tree(TREE));
+    text_free(&one);
+    text_free(&two);
+    text_free(&back);
+}
+
 /* M31 of the second audit. Every helper takes a path as UTF-8, and on Windows
    the names on the disk are the UTF-16 of that text. The helpers called the
    ANSI entry points of Windows, which read the bytes in the code page of the
@@ -325,7 +384,7 @@ static void copy_over_mapped(void)
     CHECK(files_read(TREE "/app.exe", &back));
     CHECK_STR(text_cstr(&back), "new program");
     CHECK(view != NULL && memcmp(view, "old program", 11) == 0);
-    CHECK(!files_exists(TREE "/app.exe" FILES_NEW_SUFFIX));
+    CHECK(new_files() == 0);
     if (view != NULL) {
         UnmapViewOfFile(view);
     }
@@ -365,7 +424,7 @@ static void copy_over_image(void)
     CHECK(files_copy_program(TREE "/build.exe", TREE "/app.exe"));
     CHECK(files_read(TREE "/app.exe", &back));
     CHECK_STR(text_cstr(&back), "new program");
-    CHECK(!files_exists(TREE "/app.exe" FILES_NEW_SUFFIX));
+    CHECK(new_files() == 0);
     if (view != NULL) {
         UnmapViewOfFile(view);
     }
@@ -404,7 +463,7 @@ static void copy_over_held(void)
     }
     CHECK(files_read(TREE "/app.exe", &back));
     CHECK_STR(text_cstr(&back), "old program");
-    CHECK(!files_exists(TREE "/app.exe" FILES_NEW_SUFFIX));
+    CHECK(new_files() == 0);
     CHECK(files_remove_tree(TREE));
     text_free(&old);
     text_free(&fresh);
@@ -493,6 +552,7 @@ void test_files(void)
     read_whole();
     read_error();
     write_errors();
+    replace_whole();
     utf8_names();
     anti_layer();
     regular_files();

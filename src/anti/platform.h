@@ -89,6 +89,9 @@ struct platform_identity {
    not say. */
 bool platform_identity(const char *path, struct platform_identity *out);
 
+/* A number no other process of this host has at the same time. */
+unsigned long platform_process_id(void);
+
 /* Give the file to the permissions of the file from. Windows keeps no
    permission bits, so there it does nothing. */
 bool platform_copy_permissions(const char *from, const char *to);

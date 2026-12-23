@@ -83,6 +83,11 @@ enum platform_kind platform_kind(const char *path, bool follow)
                                                         : PLATFORM_FILE;
 }
 
+unsigned long platform_process_id(void)
+{
+    return GetCurrentProcessId();
+}
+
 bool platform_make_dir(const char *path)
 {
     wchar_t *wide = platform_widen(path);
@@ -376,6 +381,11 @@ enum platform_kind platform_kind(const char *path, bool follow)
         return PLATFORM_LINK;
     }
     return S_ISDIR(st.st_mode) ? PLATFORM_DIRECTORY : PLATFORM_FILE;
+}
+
+unsigned long platform_process_id(void)
+{
+    return (unsigned long)getpid();
 }
 
 bool platform_make_dir(const char *path)

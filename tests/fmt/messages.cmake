@@ -29,21 +29,21 @@ set(unformatted "fn main() -> int\n{\n  return 0;\n}\n")
 anti_message(fault_new_not_written
     FILES a.anti "${unformatted}"
     OUT "a.anti"
-    FAULT open:2:EACCES
+    FAULT open:3:EACCES
     ARGS fmt a.anti
-    ERR "anti: cannot write a.anti.new")
+    ERR "anti: cannot write a.anti")
 anti_message(fault_permissions_not_copied
     FILES a.anti "${unformatted}"
     OUT "a.anti"
     FAULT write:2:EACCES
     ARGS fmt a.anti
-    ERR "anti: cannot replace a.anti")
+    ERR "anti: cannot write a.anti")
 anti_message(fault_not_replaced
     FILES a.anti "${unformatted}"
     OUT "a.anti"
     FAULT rename:1:EACCES
     ARGS fmt a.anti
-    ERR "anti: cannot replace a.anti")
+    ERR "anti: cannot write a.anti")
 # Without a file the command reads every source under the source
 # directory, fmt_run of fmt.c, and lists the directory first,
 # project_sources of main.c.

@@ -136,7 +136,7 @@ static bool compile_library(const struct test_request *r,
     o.output = text_cstr(&u->unit.library);
     o.library = true;
     if (r->tested == NULL) {
-        return driver_run(&o) == 0;
+        return unit_library(&o);
     }
     if (!cached_path(r, u, TEST_CACHED_LIBRARY, &cached)) {
         goto done;
@@ -153,7 +153,7 @@ static bool compile_library(const struct test_request *r,
           cache_imports_quietly(base, text_cstr(&cached), &key) &&
           cache_holds(text_cstr(&cached), &key))) {
         cache_drop(text_cstr(&cached));
-        if (driver_run(&o) != 0) {
+        if (!unit_library(&o)) {
             goto done;
         }
         key.length = 0;
@@ -163,7 +163,7 @@ static bool compile_library(const struct test_request *r,
             goto done;
         }
     }
-    ok = files_copy(text_cstr(&cached), text_cstr(&u->unit.library));
+    ok = files_copy_program(text_cstr(&cached), text_cstr(&u->unit.library));
     if (!ok) {
         say_anti("cannot write %s\n", text_cstr(&u->unit.library));
     }
