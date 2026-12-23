@@ -253,7 +253,10 @@ static void compare_at(struct lowerer *l, const struct expr *e,
 
 struct ir_operand lower_equals(struct lowerer *l, const struct expr *e)
 {
-    const struct type *t = e->as.binary.left->type;
+    /* A `T` on the left of a `?T` is lowered as the `?T` that holds it. */
+    const struct type *t = lower_wraps(e->as.binary.left)
+                               ? e->as.binary.left->to_optional
+                               : e->as.binary.left->type;
     const struct expr *later = e->as.binary.right;
     struct ir_operand a = lower_held_operand(
         l, e->as.binary.left, lower_expr(l, e->as.binary.left), &later, 1);

@@ -1,0 +1,12 @@
+//! [T-17] A literal beside a `?T` takes the type of the T, which a `str`
+//! refuses to an integer literal.
+
+fn same(v: ?str) -> bool
+{
+	return v == 5;
+}
+
+fn main() -> int
+{
+	return same("5") as int;
+}

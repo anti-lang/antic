@@ -25,6 +25,10 @@ The choices of the passes for `?T` of any type but a class. "Optional values" in
 - Narrowing needs nothing new, since `types_is_nullable` holds for a `?T`. A
   narrowed name has type T. A comparison with `none` and a test read the whole
   variable, which `sema_whole_optional` puts back.
+- `whole_operands` of `sema_operator.c` gives the `T` beside a `?T` in a `==`
+  or `!=` the same `to_optional`, so lowering compares two values of the
+  `?T`. The type of the operand stays T, and `lower_equals` and the reader of
+  a library file take `to_optional` where it is there.
 - `if let` on any type that may be `none` is the rewrite that `if let` on a
   match had, now `sema_if_let_none`.
 - A copy of a generic transforms `to_optional` with the other types. Where a

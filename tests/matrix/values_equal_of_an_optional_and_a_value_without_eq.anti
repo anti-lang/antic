@@ -1,0 +1,19 @@
+//! [T-17] `==` of a `?T` and a `T` needs the `==` of the T, which a union has
+//! not.
+
+union Bits
+{
+	n: u32,
+	f: f32,
+}
+
+fn same(v: ?Bits, b: Bits) -> bool
+{
+	return v == b;
+}
+
+fn main() -> int
+{
+	let b = Bits { n: 1 };
+	return same(b, b) as int;
+}

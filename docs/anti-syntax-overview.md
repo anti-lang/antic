@@ -1133,7 +1133,7 @@ if n.next != none {
 
 ## Optional values
 
-`?T` is a `T` or `none`, for a value of any type but a class, and follows every rule of `?*T`. It compares with `none`, narrows after a test, and works with `if let`, `let ... else` and `??`, and it is used as a `T` only after a test proves it holds one. `none` means that nothing is there, which is normal, and a failure is `may fail`: `map.get(key)` gives `?V`, and `text.parse_int(s)` stays `may fail`. A `?T` of a value type is the value and one flag byte, padded to the type's alignment, and `?*T` and `?fn(...)` stay one pointer. `?Match` is a `?T` of `Match`. The C header writes `?T` as `struct anti_opt_<T>` with `value` and `has`, and a user type name stands after its length there, `anti_opt_4Spot`.
+`?T` is a `T` or `none`, for a value of any type but a class, and follows every rule of `?*T`. It compares with `none`, narrows after a test, and works with `if let`, `let ... else` and `??`, and it is used as a `T` only after a test proves it holds one. `==` and `!=` also compare a `?T` with a `T`, on either side, and `none` is equal to no `T`: `v == 5` is false for a `v` that is `none`, and `v` is still a `?int` after it. `none` means that nothing is there, which is normal, and a failure is `may fail`: `map.get(key)` gives `?V`, and `text.parse_int(s)` stays `may fail`. A `?T` of a value type is the value and one flag byte, padded to the type's alignment, and `?*T` and `?fn(...)` stay one pointer. `?Match` is a `?T` of `Match`. The C header writes `?T` as `struct anti_opt_<T>` with `value` and `has`, and a user type name stands after its length there, `anti_opt_4Spot`.
 
 <!-- overview: context, docs-style:ignore
 ```anti
@@ -1150,6 +1150,7 @@ fn find_user(id: int) -> ?User { return none; }
 let age = ages.get("Ann") ?? 0;
 if let a = ages.get("Ann") { }
 let first = queue.get(0) else { return 1; };
+let is_thirty = ages.get("Ann") == 30;
 ```
 
 ## Descriptors and JSON

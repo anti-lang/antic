@@ -38,7 +38,7 @@ fn compared() -> bool
 	if k == none {
 		return false;
 	}
-	return n == k && m == none;
+	return n < k && m == none;
 }
 
 fn coalesced() -> int

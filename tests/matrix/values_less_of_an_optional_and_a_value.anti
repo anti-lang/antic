@@ -1,0 +1,12 @@
+//! [T-18] `<` of a `?T` and a `T` stays refused: a `none` has no order, so the
+//! value is tested first.
+
+fn below(v: ?int) -> bool
+{
+	return v < 5;
+}
+
+fn main() -> int
+{
+	return below(3) as int;
+}

@@ -1,0 +1,16 @@
+//! [T-14] [T-17] `==` of a `?T` and a `T` in the functions of a library file,
+//! which the program reads back, a generic one and a constant among them.
+
+import anti.io;
+import matrix.values_equal_of_an_optional_in_a_library_lib as lib;
+
+fn main() -> int
+{
+	let p = lib.Point { x: 1, y: 2 };
+	io.println(f"{lib.is_five(5)} {lib.is_five(6)} {lib.is_five(none)}");
+	io.println(f"{lib.at(p, p)} {lib.at(none, p)}");
+	let text = lib.is_same<str>("a", "a");
+	io.println(f"{text} {lib.is_same<int>(none, 0)} {lib.is_same<lib.Point>(p, p)}");
+	io.println(f"{lib.SAME} {lib.FIVE == 6}");
+	return 0;
+}

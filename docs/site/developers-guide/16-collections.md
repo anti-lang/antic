@@ -1542,7 +1542,7 @@ Java compares references with `==` and values with a function of the class, and 
 
 ### The feature
 
-`==` compares values. It has a default on a struct, a tuple, a `?T` and an array. The default compares part by part, each part by its own `==`. `!=` is its negation. A struct replaces the default with `operator fn eq(self, o: S) -> bool` in its body. A class compares by identity unless it gives `operator fn eq(self, o: *C) -> bool`.
+`==` compares values. It has a default on a struct, a tuple, a `?T` and an array. The default compares part by part, each part by its own `==`. A `?T` compares with a plain `T` too, and `none` is equal to no `T`. `!=` is its negation. A struct replaces the default with `operator fn eq(self, o: S) -> bool` in its body. A class compares by identity unless it gives `operator fn eq(self, o: *C) -> bool`.
 
 `<` is built in for the numbers, `char` and `str`. A struct and a class have no default order. `operator fn lt(self, o: S) -> bool` gives a struct `<`, and a class takes `o: *C`, and `>`, `<=` and `>=` follow from it.
 

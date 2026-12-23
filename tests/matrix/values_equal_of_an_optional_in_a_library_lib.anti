@@ -1,0 +1,26 @@
+//! Functions of a library that compare a `?T` with a `T`, one of them generic
+//! and one a constant.
+
+pub struct Point
+{
+	x: int,
+	y: int,
+}
+
+pub const FIVE: ?int = 5;
+pub const SAME: bool = FIVE == 5;
+
+pub fn is_five(v: ?int) -> bool
+{
+	return v == 5 && !(5 != v);
+}
+
+pub fn at(v: ?Point, p: Point) -> bool
+{
+	return p == v && !(v != p);
+}
+
+pub fn is_same<T: eq>(v: ?T, x: T) -> bool
+{
+	return v == x && x == v;
+}

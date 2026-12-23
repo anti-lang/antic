@@ -216,6 +216,13 @@ finalizer of MurmurHash3, with zero of either sign as one value. A `str`
 hashes its bytes, a pointer its address and an aggregate its parts in
 order. Two values equal by `==` hash alike.
 
+`==` and `!=` take a `?T` beside a `T` on either side: the `T` converts to
+the `?T` by `T-14`, and the two compare. A `none` is therefore equal to no
+`T`. For a `v` of type `?int` that is `none`, `v == 5` is false and `v != 5`
+is true. A literal takes its type from the `T`. A `??T` compares with a `?T`
+and a `T` in the same way. `v == 5` narrows nothing, and `v < 5` is refused:
+"`v` may be `none`, test it before reading it".
+
 `T-18`. No type gets a default `<`. Numbers, `char` and `str` have `<`, and
 a struct or class gives `operator fn lt`.
 

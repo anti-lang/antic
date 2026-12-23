@@ -26,6 +26,32 @@ static struct type *right_literal_type(enum token_kind op, struct type *left)
     return hook != NULL && !sema_hook_well_formed(hook) ? NULL : left;
 }
 
+/* DESIGN: `==` and `!=` compare a `?T` with a `T` by the conversion of
+   `T-14` of docs/v2-spec.md: the side that is no `?T` becomes the `?T` of
+   the other, and the default `==` of a `?T` compares the two. A `none`
+   then differs from every `T`, by answer 5 of "Answers of 2026-12-24" in
+   docs/v2-decisions.md, and lowering has one comparison of a `?T`. Where
+   neither side converts, both keep their types and the comparison is
+   refused with them. */
+static void whole_operands(struct checker *c, struct expr *e,
+                           struct type **left, struct type **right)
+{
+    struct context quiet;
+
+    if (*left == *right) {
+        return;
+    }
+    sema_enter_quiet(c, &quiet);
+    if ((*left)->kind == TYPE_OPTIONAL &&
+        sema_require(c, e->as.binary.right, *right, *left)) {
+        *right = *left;
+    } else if ((*right)->kind == TYPE_OPTIONAL &&
+               sema_require(c, e->as.binary.left, *left, *right)) {
+        *left = *right;
+    }
+    sema_leave(c, &quiet);
+}
+
 /* Check both operands of a binary operator so that a literal takes the
    type of the other operand. outer is the type the context expects of
    the result, used when both operands are literals. */
@@ -99,11 +125,15 @@ static bool binary_operands(struct checker *c, struct expr *e,
         return false;
     }
     /* A `?T` takes part in an operator after a test alone, and compares
-       with `none` above. `==` and `!=` of two `?T` values compare them
-       whole, flag and value, as the default `==` of a `?T` does. */
-    if ((e->as.binary.op == TOKEN_EQ || e->as.binary.op == TOKEN_NE) &&
-        !sema_is_error(*left) && !sema_is_error(*right) &&
-        (*left)->kind == TYPE_OPTIONAL && (*right)->kind == TYPE_OPTIONAL) {
+       with `none` above. `==` and `!=` compare two values of a `?T` whole,
+       flag and value, as the default `==` of a `?T` does. */
+    if (e->as.binary.op == TOKEN_EQ || e->as.binary.op == TOKEN_NE) {
+        if (sema_is_error(*left) || sema_is_error(*right)) {
+            return false;
+        }
+        if ((*left)->kind == TYPE_OPTIONAL || (*right)->kind == TYPE_OPTIONAL) {
+            whole_operands(c, e, left, right);
+        }
         return true;
     }
     if (!sema_is_error(*left) && (*left)->kind == TYPE_OPTIONAL) {
@@ -638,8 +668,7 @@ static struct type *check_comparison(struct checker *c, struct expr *e)
     if (!binary_operands(c, e, NULL, &left, &right)) {
         return sema_builtin(c, TYPE_ERROR);
     }
-    /* A `?T` of a value compares with `none` alone, which reads its
-       flag. */
+    /* A `?T` of a value compares with `none` by its flag alone. */
     if (equality &&
         (e->as.binary.left->kind == EXPR_NONE ||
          e->as.binary.right->kind == EXPR_NONE) &&

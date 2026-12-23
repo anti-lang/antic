@@ -1,0 +1,237 @@
+//! [T-14] [T-17] [S-2] `==` and `!=` of a `?T` and a `T` where the operands are
+//! variables, calls, fields, elements and constants. Each operand runs once,
+//! the left before the right, and a `none` on the left skips none of the
+//! right. A pointer, a function, a `??T` and a type parameter compare by the
+//! same rule.
+
+import anti.c;
+import anti.lang;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
+
+const FIVE: ?int = 5;
+const EMPTY: ?int = none;
+const SAME: bool = FIVE == 5;
+const DIFFERENT: bool = 6 != FIVE;
+const NEVER: bool = EMPTY == 0;
+
+struct Holder
+{
+	v: ?int,
+	n: int,
+	name: ?str,
+}
+
+struct Key
+{
+	id: int,
+
+	operator fn eq(self, b: Key) -> bool
+	{
+		printf(" eq(%d,%d)".ptr, self.id as c.int, b.id as c.int);
+		return self.id == b.id;
+	}
+}
+
+fn line(name: str)
+{
+	printf("%.*s".ptr, name.len as c.int, name.ptr);
+}
+
+fn put(b: bool)
+{
+	printf(" %d".ptr, b as c.int);
+}
+
+fn end()
+{
+	printf("\n".ptr);
+}
+
+fn maybe(n: int) -> ?int
+{
+	printf(" maybe(%d)".ptr, n as c.int);
+	if n == 0 {
+		return none;
+	}
+	return n;
+}
+
+fn plain(n: int) -> int
+{
+	printf(" plain(%d)".ptr, n as c.int);
+	return n;
+}
+
+fn order()
+{
+	line("order");
+	put(maybe(1) == plain(1));
+	put(plain(2) == maybe(2));
+	put(maybe(0) == plain(3));
+	put(plain(4) != maybe(0));
+	end();
+}
+
+fn change(p: *Holder) -> int
+{
+	p.v = 9;
+	return 5;
+}
+
+fn change_plain(p: *Holder) -> ?int
+{
+	p.n = 9;
+	return 7;
+}
+
+fn held()
+{
+	let h = Holder { v: 5, n: 7, name: "ab" };
+	line("held");
+	put(h.v == change(&h));
+	put(h.v == 9);
+	put(h.n == change_plain(&h));
+	put(h.n == 9);
+	end();
+}
+
+fn places(v: ?int, n: int)
+{
+	let h = Holder { v: v, n: n, name: "ab" };
+	let p = &h;
+	let xs: [2]?int = [v, none];
+	line("places");
+	put(v == n);
+	put(n == v);
+	put(h.v == h.n);
+	put(p.n == p.v);
+	put(p.name == "ab");
+	put(xs[0] == n);
+	put(xs[1] != n);
+	put(v == 2 + 3);
+	put(v == n && n != h.v);
+	end();
+}
+
+fn constants()
+{
+	line("constants");
+	put(SAME);
+	put(DIFFERENT);
+	put(NEVER);
+	put(FIVE == 5);
+	put(EMPTY != 5);
+	end();
+}
+
+fn narrowing(v: ?int, w: ?int)
+{
+	line("narrowing");
+	if v == 5 {
+		put(v == none);
+	}
+	if v != none && v == 5 {
+		put(v + 1 == 6);
+		put(w == v);
+		put(v == w);
+	}
+	if w == 5 || w == none {
+		put(w == none);
+	}
+	end();
+}
+
+fn hooks(v: ?Key, w: ?Key)
+{
+	line("hooks");
+	put(v == Key { id: 1 });
+	put(Key { id: 2 } == v);
+	put(w == Key { id: 0 });
+	end();
+}
+
+fn twice(n: int) -> int
+{
+	return n * 2;
+}
+
+fn thrice(n: int) -> int
+{
+	return n * 3;
+}
+
+fn pointers()
+{
+	let a = 1;
+	let b = 1;
+	let p: ?*int = &a;
+	let q: ?*int = none;
+	let f: ?fn(int) -> int = twice;
+	let g: ?fn(int) -> int = none;
+	let r = &a;
+	let s = &b;
+	line("pointers");
+	put(p == r);
+	put(r == p);
+	put(p == s);
+	put(q != r);
+	put(f == twice);
+	put(thrice == f);
+	put(g != twice);
+	end();
+}
+
+fn nested(v: ??int, w: ??int, x: ??int)
+{
+	let five: ?int = 5;
+	let empty: ?int = none;
+	line("nested");
+	put(v == 5);
+	put(5 == v);
+	put(v == five);
+	put(w == 5);
+	put(w == empty);
+	put(empty == w);
+	put(x == 5);
+	put(x == empty);
+	end();
+}
+
+fn is_same<T: eq>(v: ?T, x: T) -> bool
+{
+	return v == x && x == v && !(v != x);
+}
+
+fn generic()
+{
+	let a = 1;
+	let inner: ?int = none;
+	let outer: ??int = inner;
+	line("generic");
+	put(is_same<int>(5, 5));
+	put(is_same<int>(none, 0));
+	put(is_same<str>("a", "a"));
+	put(is_same<(int, int)>((1, 2), (1, 2)));
+	put(is_same<*int>(&a, &a));
+	put(is_same<*int>(none, &a));
+	put(is_same<?int>(outer, inner));
+	put(is_same<?int>(none, inner));
+	put(is_same<Key>(Key { id: 3 }, Key { id: 3 }));
+	end();
+}
+
+fn main() -> int
+{
+	let inner: ?int = none;
+	order();
+	held();
+	places(5, 5);
+	constants();
+	narrowing(5, 5);
+	hooks(Key { id: 1 }, none);
+	pointers();
+	nested(5, inner, none);
+	generic();
+	return 0;
+}

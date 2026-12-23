@@ -221,6 +221,11 @@ When it is empty v == 5 will be false. 6. yes
 Decisions a step of v2 took where `docs/v2-spec.md` is silent, one line
 each, until Eddie reviews them.
 
+- `[provisional]` `T-14`, `T-17`: `==` and `!=` of a `?T` and another type take
+  every conversion that a `?T` takes from that type, so a `??T` compares with a
+  `?T` and with a `T`. Answer 5 of 2026-12-24 names a `?T` and a `T` alone.
+  Reason: a generic that compares a `?T` with a `T` gets a `??int` and a `?int`
+  where `T` is `?int`, and one rule serves both.
 - `[provisional]` `B-12`: `--anti.backtrace` takes no value, since the rule writes
   it without one and dev mode has backtraces on already. An option given twice
   takes its last value, the message of an unknown option names it up to its `=`,

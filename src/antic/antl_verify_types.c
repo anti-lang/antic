@@ -218,11 +218,12 @@ static bool hook_calls(struct expr *const *calls, size_t count,
 
 /* The operands of `==` and `!=`. An aggregate compares part by part and
    carries the mark, but for the ones that lowering compares by one word,
-   by their bytes or against `none`. */
+   by their bytes or against `none`. A `T` beside a `?T` counts as the `?T`
+   it becomes. */
 static bool equality_types(const struct expr *e)
 {
-    const struct type *left = e->as.binary.left->type;
-    const struct type *right = e->as.binary.right->type;
+    const struct type *left = given(e->as.binary.left);
+    const struct type *right = given(e->as.binary.right);
 
     if (e->as.binary.equals) {
         return alike(left, right) &&

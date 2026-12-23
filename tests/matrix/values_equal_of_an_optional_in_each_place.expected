@@ -1,0 +1,10 @@
+exit 0
+order maybe(1) plain(1) 1 plain(2) maybe(2) 1 maybe(0) plain(3) 0 plain(4) maybe(0) 1
+held 1 1 1 1
+places 1 1 1 1 1 1 1 1 0
+constants 1 1 0 1 1
+narrowing 0 1 1 1 0
+hooks eq(1,1) 1 eq(2,1) 0 0
+pointers 1 1 0 1 1 0 1
+nested 1 1 1 0 1 1 0 0
+generic 1 0 1 1 1 0 1 0 eq(3,3) eq(3,3) eq(3,3) 1

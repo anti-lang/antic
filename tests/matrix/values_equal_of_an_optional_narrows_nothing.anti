@@ -1,0 +1,15 @@
+//! [S-14] `v == 5` narrows nothing: only a test against `none` does, so `v` is
+//! still a `?int` in the block.
+
+fn next(v: ?int) -> int
+{
+	if v == 5 {
+		return v + 1;
+	}
+	return 0;
+}
+
+fn main() -> int
+{
+	return next(5);
+}

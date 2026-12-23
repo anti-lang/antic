@@ -384,9 +384,41 @@ Java has `Optional<T>`, an object on the heap that itself may be null, and boxed
 
 `?T` is a `T` or `none`, for any type `T` but a class: `?int`, `?str`, `?Point`. An object of a class is never copied, so for one that may be absent you write a pointer, `?*Page`. A value of type `T` converts to `?T` wherever one is expected, and `none` is the empty one.
 
-A `?T` follows every rule of a `?*T`. It compares with `none`, a test narrows a local or a parameter to `T`, and no operation reads the value before a test.
+A `?T` follows every rule of a `?*T`. It compares with `none`, a test narrows a local or a parameter to `T`, and before a test only `==` and `!=` look at the value.
 
-Two `?T` values compare with `==` when `T` has `==`. They are equal when both are `none`, or when both hold values that are equal. Both sides have to be a `?T`. For a `v` of type `?int`, `v == 5` is refused, because it reads `v` before a test. Test `v` first, or give the 5 a name of type `?int`, as the example below does with `filled`.
+`==` and `!=` take a `?T` when `T` has `==`. The other side is a `?T` or a plain `T`. `none` is equal to no value, so for a `v` of type `?int` that is `none`, `v == 5` is false and `v != 5` is true. Two `?T` values are equal when both are `none`, or when both hold values that are equal.
+
+```anti
+//! name: seat
+import anti.io;
+
+fn describe(seat: ?int) -> str
+{
+	if seat == 1 {
+		return "the first seat";
+	}
+	if seat != none {
+		return "another seat";
+	}
+	return "no seat";
+}
+
+fn main() -> int
+{
+	io.println(describe(1));
+	io.println(describe(7));
+	io.println(describe(none));
+	return 0;
+}
+```
+
+```text output
+the first seat
+another seat
+no seat
+```
+
+`seat == 1` asks one question: is there a seat, and is it seat 1? It needs no test against `none` before it. It does not narrow `seat` either, so inside that block `seat` is still a `?int`. The order operators have no answer for `none`, so `seat < 5` is refused until `seat` is tested.
 
 `none` means that nothing is there, which is an ordinary answer. A lookup that finds no entry gives `none`. A failure that the caller should hear about is an error of [chapter 6]({{% relref "06-errors" %}}). The standard library follows that line: `map.get(key)` gives a `?V`, and `text.parse_int(s)` may fail.
 

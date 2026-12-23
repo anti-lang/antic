@@ -1,0 +1,171 @@
+//! [T-14] [T-17] `==` and `!=` of a `?T` and a `T`, for each kind of T with
+//! `==`. A line holds five answers: the value that is there on the left of its
+//! equal, on the right of it, beside another value, and `none` on either side
+//! of a value. The first digit of each is `==` and the second is `!=`.
+
+import anti.c;
+import anti.lang;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
+
+enum Color
+{
+	Red,
+	Green,
+}
+
+struct Point
+{
+	x: int,
+	name: str,
+}
+
+struct Key
+{
+	id: int,
+	note: int,
+
+	operator fn eq(self, b: Key) -> bool
+	{
+		return self.id == b.id;
+	}
+}
+
+fn show(name: str, there: int, mirrored: int, other: int, empty: int, last: int)
+{
+	printf("%.*s %02d %02d %02d %02d %02d\n".ptr, name.len as c.int, name.ptr, there as c.int, mirrored as c.int, other as c.int, empty as c.int, last as c.int);
+}
+
+fn both(eq: bool, ne: bool) -> int
+{
+	return (eq as int) * 10 + (ne as int);
+}
+
+fn i8s(v: ?i8, w: ?i8)
+{
+	show("i8", both(v == -5, v != -5), both(-5 == v, -5 != v), both(v == 6, v != 6), both(w == 0, w != 0), both(0 == w, 0 != w));
+}
+
+fn i16s(v: ?i16, w: ?i16)
+{
+	show("i16", both(v == -300, v != -300), both(-300 == v, -300 != v), both(v == 6, v != 6), both(w == 0, w != 0), both(0 == w, 0 != w));
+}
+
+fn i32s(v: ?i32, w: ?i32)
+{
+	show("i32", both(v == 70000, v != 70000), both(70000 == v, 70000 != v), both(v == 6, v != 6), both(w == 0, w != 0), both(0 == w, 0 != w));
+}
+
+fn ints(v: ?int, w: ?int)
+{
+	show("int", both(v == 5, v != 5), both(5 == v, 5 != v), both(v == 6, v != 6), both(w == 0, w != 0), both(0 == w, 0 != w));
+}
+
+fn u8s(v: ?u8, w: ?u8)
+{
+	show("u8", both(v == 200, v != 200), both(200 == v, 200 != v), both(v == 6, v != 6), both(w == 0, w != 0), both(0 == w, 0 != w));
+}
+
+fn u16s(v: ?u16, w: ?u16)
+{
+	show("u16", both(v == 60000, v != 60000), both(60000 == v, 60000 != v), both(v == 6, v != 6), both(w == 0, w != 0), both(0 == w, 0 != w));
+}
+
+fn u32s(v: ?u32, w: ?u32)
+{
+	show("u32", both(v == 4000000000, v != 4000000000), both(4000000000 == v, 4000000000 != v), both(v == 6, v != 6), both(w == 0, w != 0), both(0 == w, 0 != w));
+}
+
+fn u64s(v: ?u64, w: ?u64)
+{
+	show("u64", both(v == 18446744073709551615, v != 18446744073709551615), both(18446744073709551615 == v, 18446744073709551615 != v), both(v == 6, v != 6), both(w == 0, w != 0), both(0 == w, 0 != w));
+}
+
+fn f32s(v: ?f32, w: ?f32)
+{
+	show("f32", both(v == 0.1, v != 0.1), both(0.1 == v, 0.1 != v), both(v == 6.0, v != 6.0), both(w == 0.0, w != 0.0), both(0.0 == w, 0.0 != w));
+}
+
+fn f64s(v: ?f64, w: ?f64)
+{
+	show("f64", both(v == 0.1, v != 0.1), both(0.1 == v, 0.1 != v), both(v == 6.0, v != 6.0), both(w == 0.0, w != 0.0), both(0.0 == w, 0.0 != w));
+}
+
+fn nans(zero: f64)
+{
+	let nan = zero / zero;
+	let v: ?f64 = nan;
+	let w: ?f64 = zero;
+	show("nan", both(v == nan, v != nan), both(nan == v, nan != v), both(v == zero, v != zero), both(w == -0.0, w != -0.0), both(-0.0 == w, -0.0 != w));
+}
+
+fn bools(v: ?bool, w: ?bool)
+{
+	show("bool", both(v == true, v != true), both(true == v, true != v), both(v == false, v != false), both(w == false, w != false), both(false == w, false != w));
+}
+
+fn chars(v: ?char, w: ?char)
+{
+	show("char", both(v == 'x', v != 'x'), both('x' == v, 'x' != v), both(v == 'y', v != 'y'), both(w == 'x', w != 'x'), both('x' == w, 'x' != w));
+}
+
+fn texts(v: ?str, w: ?str)
+{
+	show("str", both(v == "ab", v != "ab"), both("ab" == v, "ab" != v), both(v == "abc", v != "abc"), both(w == "", w != ""), both("" == w, "" != w));
+}
+
+fn enums(v: ?Color, w: ?Color)
+{
+	show("enum", both(v == Color.Green, v != Color.Green), both(Color.Green == v, Color.Green != v), both(v == Color.Red, v != Color.Red), both(w == Color.Red, w != Color.Red), both(Color.Red == w, Color.Red != w));
+}
+
+fn structs(v: ?Point, w: ?Point)
+{
+	let same = Point { x: 1, name: "a" };
+	let other = Point { x: 1, name: "b" };
+	let zero = Point { x: 0, name: "" };
+	show("struct", both(v == same, v != same), both(same == v, same != v), both(v == other, v != other), both(w == zero, w != zero), both(zero == w, zero != w));
+}
+
+fn hooks(v: ?Key, w: ?Key)
+{
+	let same = Key { id: 1, note: 9 };
+	let other = Key { id: 2, note: 3 };
+	let zero = Key { id: 0, note: 0 };
+	show("own eq", both(v == same, v != same), both(same == v, same != v), both(v == other, v != other), both(w == zero, w != zero), both(zero == w, zero != w));
+}
+
+fn tuples(v: ?(int, str), w: ?(int, str))
+{
+	show("tuple", both(v == (1, "a"), v != (1, "a")), both((1, "a") == v, (1, "a") != v), both(v == (1, "b"), v != (1, "b")), both(w == (0, ""), w != (0, "")), both((0, "") == w, (0, "") != w));
+}
+
+fn arrays(v: ?[3]int, w: ?[3]int)
+{
+	let same = [1, 2, 3];
+	show("array", both(v == same, v != same), both(same == v, same != v), both(v == [1, 2, 4], v != [1, 2, 4]), both(w == [0; 3], w != [0; 3]), both([0; 3] == w, [0; 3] != w));
+}
+
+fn main() -> int
+{
+	i8s(-5, none);
+	i16s(-300, none);
+	i32s(70000, none);
+	ints(5, none);
+	u8s(200, none);
+	u16s(60000, none);
+	u32s(4000000000, none);
+	u64s(18446744073709551615, none);
+	f32s(0.1, none);
+	f64s(0.1, none);
+	nans(0.0);
+	bools(true, none);
+	chars('x', none);
+	texts("ab", none);
+	enums(Color.Green, none);
+	structs(Point { x: 1, name: "a" }, none);
+	hooks(Key { id: 1, note: 3 }, none);
+	tuples((1, "a"), none);
+	arrays([1, 2, 3], none);
+	return 0;
+}

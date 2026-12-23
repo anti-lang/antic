@@ -1,0 +1,11 @@
+//! [T-17] `==` of a `?T` and a value of another type names the two types.
+
+fn same(v: ?int, s: str) -> bool
+{
+	return v == s;
+}
+
+fn main() -> int
+{
+	return same(3, "3") as int;
+}

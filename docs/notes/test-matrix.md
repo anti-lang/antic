@@ -1238,6 +1238,10 @@ The programs below hold them in the places of "The contexts".
   kind of a struct through the default `==` and hash. `matrix/classes_generic_kinds`
   takes each of 29 kinds through a copy of a generic class, function,
   struct and interface. Neither has a row in a kinds table.
+- `matrix/values_equal_of_an_optional_and_a_value` takes a `?T` beside a `T`
+  of 19 kinds, and `matrix/values_equal_of_an_optional_in_each_place` takes
+  the operands in each place. `matrix/values_equal_of_an_optional_in_a_library`
+  reads the comparison from a library file.
 
 The rules of the area, each in a program of its own:
 
