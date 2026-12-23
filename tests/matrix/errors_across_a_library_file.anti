@@ -1,0 +1,46 @@
+//! The errors of a library in the program that imports it. A handler reads the
+//! code and the message, tests for the class of the library with `as?`, and the
+//! text of that class is its own. A generic of the library fails in the copy of
+//! the program. The message is a copy of the text, which the program frees
+//! before it reads the error. [E-1] [E-8]
+// done: E-1 libfile generic
+
+import anti.io;
+import anti.text;
+import matrix.errors_across_a_library_file_lib.{PastTheScale, held, read};
+
+fn named(p: ?*int) -> int may fail
+{
+	let why = text.format(f"no value at {1}");
+	defer delete(why);
+	return try held(p, why);
+}
+
+fn main() -> int
+{
+	for n in [-2, 4, 5, 200] {
+		let got = read(n) catch e {
+			if let past = e as? *PastTheScale {
+				io.println(f"limit {past.limit}");
+			}
+			io.println(f"code {e.code}, message {e.message}");
+			yield 0;
+		};
+		io.println(f"{got}");
+	}
+	read(200) catch e {
+		let said = text.format(f"{e}");
+		let first = text.starts_with(said, "error 7: past the scale");
+		let last = text.ends_with(said, ", limit 100");
+		io.println(f"text {first} {last}");
+		delete(said);
+	};
+	let v = named(none) catch e {
+		io.println(e.message);
+		yield 1;
+	};
+	let nine = 9;
+	let w = named(&nine) catch fatal;
+	io.println(f"{v + w}");
+	return 0;
+}

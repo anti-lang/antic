@@ -1,22 +1,26 @@
-//! A class below `Error` that replaces `text` writes its own text in an
-//! `f"..."`, by E-8, since the `to_text` of `Error` calls `text`.
+//! A class below `Error` that replaces `to_text` writes its own text in an
+//! `f"..."`, also through a `*lang.Error`.
 
 import anti.io;
 import anti.lang;
+import anti.text;
 
 class Low inherits lang.Error
 {
-	pub level: int = 0,
-
-	pub concrete fn text(self) -> str
+	fn construct(self, code: int, message: str)
 	{
-		return "tank low";
+		self.super.construct(code, message);
+	}
+
+	concrete fn to_text(self, out: *lang.Sink)
+	{
+		out.write(text.to_bytes("tank low"));
 	}
 }
 
 fn main() -> int
 {
-	let low = alloc Low { code: 4, message: "low", level: 2 };
+	let low = alloc Low(4, "low");
 	let e: *lang.Error = low;
 	io.println(f"{low}, {e}");
 	delete(low);

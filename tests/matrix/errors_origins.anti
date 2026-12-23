@@ -30,7 +30,7 @@ fn with_a_text(want: *int) may fail
 
 fn with_an_error(want: *int) may fail
 {
-	let made = lang.Error.new(5, "made before");
+	let made = alloc lang.Error(5, "made before");
 	*want = line_of(here) + 1;
 	fail made;
 }
@@ -128,7 +128,7 @@ fn main() -> int
 		show("closure", e, want);
 	};
 	printf("handler: %d\n".ptr, in_a_handler(&want) as c.int);
-	let made = lang.Error.new(1, "never failed");
+	let made = alloc lang.Error(1, "never failed");
 	printf("no fail: %d %d [%s] [%s]\n".ptr, made.at.line as c.int,
 		made.at.column as c.int, made.at.function.ptr, made.at.file.ptr);
 	delete(made);

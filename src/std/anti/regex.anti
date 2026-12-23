@@ -90,6 +90,11 @@ const MISSING: int = -3;
 /// The failure of a pattern, the base of every error of this module.
 pub class Error inherits lang.Error
 {
+	/// An error with a code and a copy of `message`.
+	fn construct(self, code: int, message: str)
+	{
+		self.super.construct(code, message);
+	}
 }
 
 /// A pattern that does not compile.
@@ -99,22 +104,43 @@ pub class BadPattern inherits Error
 {
 	/// The byte of the pattern where PCRE2 stopped.
 	pub position: int = 0,
+
+	/// An error with a code and a copy of `message`.
+	fn construct(self, code: int, message: str)
+	{
+		self.super.construct(code, message);
+	}
 }
 
 /// A match that reached the match limit of its pattern.
 pub class TooExpensive inherits Error
 {
+	/// An error with a code and a copy of `message`.
+	fn construct(self, code: int, message: str)
+	{
+		self.super.construct(code, message);
+	}
 }
 
 /// A replacement template that names a group the pattern lacks, or a `patch`
 /// whose `into` names none.
 pub class MissingGroup inherits Error
 {
+	/// An error with a code and a copy of `message`.
+	fn construct(self, code: int, message: str)
+	{
+		self.super.construct(code, message);
+	}
 }
 
 /// A `patch` whose bytes do not fit the span they are written into.
 pub class LengthMismatch inherits Error
 {
+	/// An error with a code and a copy of `message`.
+	fn construct(self, code: int, message: str)
+	{
+		self.super.construct(code, message);
+	}
 }
 
 /// Where PCRE2 stopped in a pattern that it refused, and why.
@@ -170,9 +196,8 @@ pub fn compile_bytes(text: str) -> ByteRegex may fail
 /// the byte it stopped at.
 fn bad_pattern(code: i32, offset: int) -> *BadPattern
 {
-	let e = alloc BadPattern { position: offset };
-	e.code = code as int;
-	e.message = anti_rt_regex_message(code);
+	let e = alloc BadPattern(code as int, anti_rt_regex_message(code));
+	e.position = offset;
 	return e;
 }
 
@@ -307,17 +332,13 @@ fn stop_expensive(pattern: str, at: lang.SourceLocation) -> never
 /// The failure of a search that reached the match limit.
 fn too_expensive() -> *TooExpensive
 {
-	let e = alloc TooExpensive { };
-	e.message = "the search reached the match limit of its pattern";
-	return e;
+	return alloc TooExpensive(0, "the search reached the match limit of its pattern");
 }
 
 /// The failure of a template that names a group the pattern lacks.
 fn missing_group() -> *MissingGroup
 {
-	let e = alloc MissingGroup { };
-	e.message = "the template names a group the pattern lacks";
-	return e;
+	return alloc MissingGroup(0, "the template names a group the pattern lacks");
 }
 
 /// The first match of `r` in `s`, or `none`. `s.matches(r)` calls it.
@@ -901,17 +922,13 @@ pub fn bytes_took_part_named(m: ByteMatch, name: str,
 /// The failure of a `patch` whose bytes do not fit.
 fn length_mismatch() -> *LengthMismatch
 {
-	let e = alloc LengthMismatch { };
-	e.message = "the bytes to patch in do not fit the span they are written into";
-	return e;
+	return alloc LengthMismatch(0, "the bytes to patch in do not fit the span they are written into");
 }
 
 /// The failure of a `patch` whose `into` names no group of the pattern.
 fn missing_into() -> *MissingGroup
 {
-	let e = alloc MissingGroup { };
-	e.message = "`into` names no group of the pattern";
-	return e;
+	return alloc MissingGroup(0, "`into` names no group of the pattern");
 }
 
 /// Write `with` at `offset` inside the group `into`, or the group named `name`,

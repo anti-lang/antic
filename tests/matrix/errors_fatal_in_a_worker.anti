@@ -12,7 +12,7 @@ extern fn fflush(stream: ?*byte) -> c.int;
 fn risky(n: int) -> int may fail
 {
 	if n > 2 {
-		fail lang.Error.new(n, "refused");
+		fail alloc lang.Error(n, "refused");
 	}
 	return n * 10;
 }

@@ -102,7 +102,7 @@ fn in_generic<T>(x: T, n: int, why: str) -> T may fail
 fn refuse(n: int) -> int may fail
 {
 	if n > 1 {
-		fail lang.Error.new(n, "refused");
+		fail alloc lang.Error(n, "refused");
 	}
 	return n * 10;
 }

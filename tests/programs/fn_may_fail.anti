@@ -12,7 +12,7 @@ extern fn printf(format: ?*byte, ...) -> c.int;
 fn half(n: int) -> int may fail
 {
 	if n % 2 != 0 {
-		fail lang.Error.new(n, "odd");
+		fail alloc lang.Error(n, "odd");
 	}
 	return n / 2;
 }
@@ -20,7 +20,7 @@ fn half(n: int) -> int may fail
 fn even(n: int) may fail
 {
 	if n % 2 != 0 {
-		fail lang.Error.new(n, "odd");
+		fail alloc lang.Error(n, "odd");
 	}
 }
 
@@ -54,7 +54,7 @@ class Counter
 	pub fn step(self, by: int) -> int may fail
 	{
 		if self.n >= self.limit {
-			fail lang.Error.new(self.limit, "at the limit");
+			fail alloc lang.Error(self.limit, "at the limit");
 		}
 		self.n += by;
 		return self.n;

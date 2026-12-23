@@ -56,10 +56,6 @@ C-13 json
 # Operator hooks
 
 # Errors
-E-1 libfile
-E-1 generic
-E-1 dev_release
-E-1 header
 
 # Generics and constraints
 G-1 json

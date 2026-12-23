@@ -119,7 +119,7 @@ fn in_let_else(n: int) -> int
 fn risky(n: int) -> int may fail
 {
 	if n > 8 {
-		fail lang.Error.new(n, "refused");
+		fail alloc lang.Error(n, "refused");
 	}
 	return n;
 }

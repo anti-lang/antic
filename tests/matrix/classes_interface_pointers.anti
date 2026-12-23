@@ -44,7 +44,7 @@ class Shape implements Drawable
 	pub fn check(self, limit: int) -> int may fail
 	{
 		if self.size > limit {
-			fail lang.Error.new(3, "too big");
+			fail alloc lang.Error(3, "too big");
 		}
 		return self.size;
 	}
@@ -104,7 +104,7 @@ struct Label implements Named, Drawable
 	pub fn check(self, limit: int) -> int may fail
 	{
 		if limit < 0 {
-			fail lang.Error.new(4, "too small");
+			fail alloc lang.Error(4, "too small");
 		}
 		return limit;
 	}

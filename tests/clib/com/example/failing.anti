@@ -1,4 +1,5 @@
 //! A library for C whose functions may fail.
+// done: E-1 header
 
 import anti.c;
 import anti.lang;
@@ -19,7 +20,7 @@ export fn failing_half(n: c.int) -> c.int may fail
 /// Add one to the counter, or fail when it would pass the limit.
 export fn failing_step(c: *Counter, limit: c.int) may fail
 {
-	if c.n >= limit { fail lang.Error.new(1, "the counter is at its limit"); }
+	if c.n >= limit { fail alloc lang.Error(1, "the counter is at its limit"); }
 	c.n += 1;
 }
 

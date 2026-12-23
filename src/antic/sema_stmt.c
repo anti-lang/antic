@@ -1571,17 +1571,17 @@ static void check_stmt(struct checker *c, struct stmt *s)
         c->saw_fail = true;
         sema_resolve_origin(c, s);
         /* `fail "text";` builds the error from the text, and so does a
-           `str` that is no literal, by R017 of "Answers of 2026-10-18".
+           `str` that is no literal, by `E-1` of docs/v2-spec.md.
            Every other value is an error the program has in hand. */
         if (s->as.fail.value->kind == EXPR_STRING) {
-            s->as.fail.make = sema_error_maker(c, s->pos);
+            s->as.fail.make = sema_error_maker(c, s->pos, false);
             t = sema_builtin(c, TYPE_STR);
             sema_require(c, s->as.fail.value,
                          sema_check_expr(c, s->as.fail.value, t), t);
             return;
         }
         if (s->as.fail.value->kind == EXPR_FORMAT) {
-            s->as.fail.make = sema_error_text_maker(c, s->pos, true);
+            s->as.fail.make = sema_error_maker(c, s->pos, true);
             if (s->as.fail.make != NULL) {
                 t = s->as.fail.make->type->params[0];
                 sema_require(c, s->as.fail.value,
@@ -1594,7 +1594,7 @@ static void check_stmt(struct checker *c, struct stmt *s)
         {
             struct type *given = sema_check_expr(c, s->as.fail.value, t);
             if (!sema_is_error(given) && given->kind == TYPE_STR) {
-                s->as.fail.make = sema_error_text_maker(c, s->pos, false);
+                s->as.fail.make = sema_error_maker(c, s->pos, false);
                 return;
             }
             sema_require(c, s->as.fail.value, given, t);

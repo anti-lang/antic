@@ -1,0 +1,43 @@
+//! `print` and `catch fatal` write what `to_text` gives, so a class below
+//! `Error` that replaces it is heard in both. Its text may print an error of
+//! its own, which goes out first.
+
+import anti.lang;
+import anti.text;
+
+class Tank inherits lang.Error
+{
+	pub level: int = 0,
+
+	fn construct(self, level: int)
+	{
+		self.super.construct(4, "tank");
+		self.level = level;
+	}
+
+	concrete fn to_text(self, out: *lang.Sink)
+	{
+		out.write(text.to_bytes("the tank is "));
+		if self.level == 0 {
+			let inner = lang.Error(7, "no level");
+			inner.print();
+			out.write(text.to_bytes("empty"));
+		} else {
+			out.write(text.to_bytes("low"));
+		}
+	}
+}
+
+fn fill(level: int) may fail
+{
+	fail alloc Tank(level);
+}
+
+fn main() -> int
+{
+	fill(2) catch e {
+		e.print();
+	};
+	fill(0) catch fatal;
+	return 0;
+}

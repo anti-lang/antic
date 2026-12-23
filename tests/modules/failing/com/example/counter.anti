@@ -39,7 +39,7 @@ pub class Counter
 	pub fn step(self) may fail
 	{
 		if self.n >= self.limit {
-			fail lang.Error.new(5, "the counter is at its limit");
+			fail alloc lang.Error(5, "the counter is at its limit");
 		}
 		self.n += 1;
 	}

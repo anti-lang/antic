@@ -15,7 +15,7 @@ fn fails(n: int, trail: *int) may fail
 		code = 500;
 		*trail = *trail * 10 + 1;
 	}
-	fail lang.Error.new(code, "built first");
+	fail alloc lang.Error(code, "built first");
 }
 
 fn returns(n: int, trail: *int) -> int may fail

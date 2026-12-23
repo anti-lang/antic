@@ -1,0 +1,18 @@
+//! `print` gathers the text of an error in 1024 bytes and writes a longer one
+//! in parts. The message holds three times as many, and nothing is lost between
+//! two parts.
+
+import anti.lang;
+import anti.text;
+
+fn main() -> int
+{
+	let long = text.Builder { };
+	let i = 0;
+	while i < 768 do {
+		long.add(f"{1000 + i}");
+		i += 1;
+	}
+	let e = lang.Error(5, long.text());
+	e.fatal();
+}

@@ -7,6 +7,7 @@
 
 import anti.c;
 import anti.lang;
+import anti.text;
 
 extern fn printf(format: ?*byte, ...) -> c.int;
 
@@ -23,7 +24,7 @@ class Store
 
 fn make(code: int) -> *lang.Error
 {
-	return lang.Error.new(code, "made");
+	return alloc lang.Error(code, "made");
 }
 
 fn maybe(code: int) -> ?*lang.Error
@@ -31,13 +32,13 @@ fn maybe(code: int) -> ?*lang.Error
 	if code == 0 {
 		return none;
 	}
-	return lang.Error.new(code, "maybe");
+	return alloc lang.Error(code, "maybe");
 }
 
 fn risky(code: int) -> int may fail
 {
 	if code != 0 {
-		fail lang.Error.new(code, "risky");
+		fail alloc lang.Error(code, "risky");
 	}
 	return 5;
 }
@@ -46,7 +47,7 @@ fn risky(code: int) -> int may fail
 fn caught(code: int) -> ?*lang.Error
 {
 	let v = risky(code) catch e {
-		return lang.Error.new(e.code * 10, "again");
+		return alloc lang.Error(e.code * 10, "again");
 	};
 	printf("value %d\n".ptr, v as c.int);
 	return none;
@@ -78,10 +79,11 @@ fn main() -> int
 	if caught(0) != none {
 		return 5;
 	}
-	let w = lang.Error.new(7, "wrapped");
-	w.cause = lang.Error.new(8, "below");
-	let t = w.text();
+	let w = alloc lang.Error(7, "wrapped");
+	w.cause = alloc lang.Error(8, "below");
+	let t = text.format(f"{w}");
 	printf("%.*s\n".ptr, t.len as c.int, t.ptr);
+	delete(t);
 	delete(w);
 	return 0;
 }

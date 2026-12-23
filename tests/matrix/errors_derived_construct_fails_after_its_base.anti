@@ -39,7 +39,7 @@ class Machine
 			}
 		}
 		if n > 2 {
-			fail lang.Error.new(n, "too big");
+			fail alloc lang.Error(n, "too big");
 		}
 		self.part = part;
 		kept = true;
@@ -55,7 +55,7 @@ class Robot inherits Machine
 	{
 		try self.super.construct(n);
 		if arms > 2 {
-			fail lang.Error.new(70 + arms, "too many arms");
+			fail alloc lang.Error(70 + arms, "too many arms");
 		}
 		self.arms = arms;
 	}
@@ -81,7 +81,7 @@ class Drone inherits Frame
 	{
 		self.super.construct(n);
 		if rotors > 8 {
-			fail lang.Error.new(80 + rotors, "too many rotors");
+			fail alloc lang.Error(80 + rotors, "too many rotors");
 		}
 		self.rotors = rotors;
 	}

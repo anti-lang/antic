@@ -55,7 +55,7 @@ fn maybe(n: int) -> ?int may fail
 fn error_of(n: int) -> *lang.Error may fail
 {
 	if n < 0 { fail "below zero"; }
-	return lang.Error.new(n, "made");
+	return alloc lang.Error(n, "made");
 }
 
 fn twice(n: int) -> int { return n * 2; }

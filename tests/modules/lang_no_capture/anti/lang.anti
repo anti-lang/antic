@@ -28,8 +28,8 @@ pub class Error
 	},
 	own frames: ?*StackTrace = none,
 
-	pub fn new(code: int, message: str) -> *Error
+	fn of_copy(message: str) -> *Error
 	{
-		return alloc Error { code: code, message: message };
+		return alloc Error { message: message };
 	}
 }

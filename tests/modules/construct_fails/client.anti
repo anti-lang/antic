@@ -17,7 +17,7 @@ class Local inherits Base
 	{
 		try self.super.construct(n);
 		self.second = Part.make(2);
-		fail lang.Error.new(n, "the class of the client fails");
+		fail alloc lang.Error(n, "the class of the client fails");
 	}
 }
 

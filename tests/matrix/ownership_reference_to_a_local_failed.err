@@ -1,1 +1,1 @@
-ownership_reference_to_a_local_failed.anti:13:7: error: `&x` refers to the local `x`, which ends at line 14 [escaping-local]
+ownership_reference_to_a_local_failed.anti:18:12: error: `&x` refers to the local `x`, which ends at line 20 [escaping-local]

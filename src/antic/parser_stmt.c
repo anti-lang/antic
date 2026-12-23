@@ -589,7 +589,7 @@ static struct stmt *statement_level(struct parser *p, bool in_arm)
         }
         return s;
     /* `fail e;` leaves on the error channel, and `fail "text";` is
-       `fail Error.new(0, "text");`. */
+       `fail alloc Error(0, "text");`. */
     case TOKEN_FAIL:
         parser_next(p);
         s = new_stmt(p, STMT_FAIL, t);

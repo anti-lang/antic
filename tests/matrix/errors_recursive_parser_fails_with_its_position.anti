@@ -8,6 +8,12 @@ import anti.lang;
 class SyntaxError inherits lang.Error
 {
 	pub at_byte: int = 0,
+
+	fn construct(self, code: int, message: str, at_byte: int)
+	{
+		self.super.construct(code, message);
+		self.at_byte = at_byte;
+	}
 }
 
 fn say(s: lang.Format)
@@ -29,11 +35,11 @@ fn group(s: str, i: int) -> (int, int) may fail
 		} else if s[at] == ')' as u32 as u8 {
 			return (deepest, at + 1);
 		} else {
-			fail alloc SyntaxError { code: 5, message: "unexpected byte", at_byte: at };
+			fail alloc SyntaxError(5, "unexpected byte", at);
 		}
 	}
 	if i > 0 {
-		fail alloc SyntaxError { code: 6, message: "unclosed", at_byte: at };
+		fail alloc SyntaxError(6, "unclosed", at);
 	}
 	return (deepest, at);
 }

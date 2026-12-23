@@ -14,7 +14,7 @@ extern fn exit(code: c.int) -> never;
 fn risky(n: int) -> int may fail
 {
 	if n > 2 {
-		fail lang.Error.new(n, "refused");
+		fail alloc lang.Error(n, "refused");
 	}
 	return n * 10;
 }
@@ -54,7 +54,7 @@ fn by_return(n: int) -> int
 fn by_fail(n: int) -> int may fail
 {
 	let v = risky(n) catch e {
-		fail lang.Error.new(200 + e.code, "failed again");
+		fail alloc lang.Error(200 + e.code, "failed again");
 	};
 	return v;
 }

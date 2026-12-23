@@ -1,7 +1,7 @@
-//! An `anti.lang` whose `Error.new` takes a code alone, as an older library
-//! file would give it. `fail "text"` calls it with a code and a message.
-//! `refuse` fails inside the module itself, where the checker finds
-//! `StackTrace` among the items of the module and in no library file.
+//! An `anti.lang` whose `Error` has no `of_copy`, as an older library file
+//! would give it. `fail "text"` calls it with the text. `refuse` fails inside
+//! the module itself, where the checker finds `StackTrace` among the items of
+//! the module and in no library file.
 
 pub struct SourceLocation
 {
@@ -34,14 +34,9 @@ pub class Error
 		module: "",
 	},
 	own frames: ?*StackTrace = none,
-
-	pub fn new(code: int) -> *Error
-	{
-		return alloc Error { code: code };
-	}
 }
 
 pub fn refuse(code: int) may fail
 {
-	fail Error.new(code);
+	fail alloc Error { code: code };
 }

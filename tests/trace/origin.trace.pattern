@@ -1,16 +1,16 @@
-at origin\.anti:14:13 origin\.deep origin
-origin\.anti:14:13: n is negative
+at origin\.anti:15:13 origin\.deep origin
+n is negative
 module 0 @BUILD_ID@ 0x[0-9a-f]+ .*origin
 * module [0-9]+ [-0-9a-f]+ 0x[0-9a-f]+ .*
 + 0x[0-9a-f]+ ([0-9]+\+0x[0-9a-f]+|-)
-at origin\.anti:33:3 origin\.wrapped origin
-origin\.anti:33:3: error 2: wrapped
-  caused by: origin\.anti:14:13: n is negative
+at origin\.anti:34:3 origin\.wrapped origin
+error 2: wrapped
+n is negative
 module 0 @BUILD_ID@ 0x[0-9a-f]+ .*origin
 * module [0-9]+ [-0-9a-f]+ 0x[0-9a-f]+ .*
 + 0x[0-9a-f]+ ([0-9]+\+0x[0-9a-f]+|-)
-at origin\.anti:14:13 origin\.deep origin
-origin\.anti:14:13: n is negative
+at origin\.anti:15:13 origin\.deep origin
+n is negative
 module 0 @BUILD_ID@ 0x[0-9a-f]+ .*origin
 * module [0-9]+ [-0-9a-f]+ 0x[0-9a-f]+ .*
 + 0x[0-9a-f]+ ([0-9]+\+0x[0-9a-f]+|-)

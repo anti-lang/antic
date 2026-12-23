@@ -15,5 +15,5 @@ holds the rules, `W-1` to `W-8`.
 - A `str` at such a parameter becomes the function `Format.held` and the address of a copy of the `str` in the frame of the caller.
 - The checker refuses a literal in every other place, by `W-1`. A program that keeps a text calls `text.format`, whose text it frees.
 - `Format` writes an integer in Anti and a float through `anti_rt_float_text` of `src/rt/text.c`, which finds every digit of the exact value with integers and never asks the C library, so every target writes the same text. A tie rounds to the even digit. No function of `Format` allocates.
-- `fail f"..."` calls the private `Error.of_format`, which writes the literal into a block that the error owns.
+- `fail f"..."` calls the private `Error.of_format`, which writes the literal into a block that the error takes over, without a second copy.
 - The test `program_format_strings` runs every form. `matrix_values_format_value` holds the uses of a parameter and that a print allocates nothing, `matrix_values_format_texts` what each type writes, and the `matrix_values_format_*_refused` tests the places a `Format` cannot stand.

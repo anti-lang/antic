@@ -523,9 +523,8 @@ const struct type *sema_checking_class(const struct checker *c);
 struct symbol *sema_method_symbol(const struct checker *c,
                                   const struct type *s,
                                   const struct name *name);
-struct symbol *sema_error_maker(struct checker *c, struct pos pos);
-struct symbol *sema_error_text_maker(struct checker *c, struct pos pos,
-                                     bool takes);
+struct symbol *sema_error_maker(struct checker *c, struct pos pos,
+                                bool format);
 void sema_resolve_origin(struct checker *c, struct stmt *s);
 struct type *sema_caught_error(struct checker *c, struct type *result);
 void sema_refuse_try_on_optional(struct checker *c, struct pos at);

@@ -13,7 +13,7 @@ fn say(s: lang.Format)
 fn divmod(a: int, b: int) -> (int, int) may fail
 {
 	if b == 0 {
-		fail lang.Error.new(1, "zero");
+		fail alloc lang.Error(1, "zero");
 	}
 	return (a / b, a % b);
 }

@@ -8,6 +8,12 @@ import anti.lang;
 class ParseError inherits lang.Error
 {
 	pub line: int = 0,
+
+	fn construct(self, code: int, message: str, line: int)
+	{
+		self.super.construct(code, message);
+		self.line = line;
+	}
 }
 
 fn say(s: lang.Format)
@@ -21,7 +27,7 @@ fn parse(s: str, line: int) -> int may fail
 		fail "empty input";
 	}
 	if s[0] == 'x' as u32 as u8 {
-		fail alloc ParseError { code: 2, message: "bad start", line: line };
+		fail alloc ParseError(2, "bad start", line);
 	}
 	return s.len;
 }

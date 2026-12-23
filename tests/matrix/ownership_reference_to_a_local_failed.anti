@@ -4,12 +4,18 @@
 class Bad inherits Error
 {
 	pub place: ?*int = none,
+
+	fn construct(self, code: int, message: str)
+	{
+		self.super.construct(code, message);
+	}
 }
 
 fn failing() may fail
 {
 	let x = 1;
-	let e = alloc Bad { message: "refused", place: &x };
+	let e = alloc Bad(0, "refused");
+	e.place = &x;
 	fail e;
 }
 

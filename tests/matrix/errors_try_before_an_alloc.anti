@@ -14,7 +14,7 @@ class Machine
 	fn construct(self, n: int) may fail
 	{
 		if n > 2 {
-			fail lang.Error.new(n, "too big");
+			fail alloc lang.Error(n, "too big");
 		}
 		self.n = n;
 	}

@@ -11,7 +11,7 @@ class Circle implements Drawable
 {
 	pub fn draw(self) -> int may fail
 	{
-		fail lang.Error.new(1, "no");
+		fail alloc lang.Error(1, "no");
 	}
 }
 

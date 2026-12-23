@@ -236,15 +236,10 @@ void lower_fail(struct lowerer *l, const struct stmt *s)
     struct ir_operand err;
 
     if (s->as.fail.make != NULL) {
-        /* `Error.new` takes the code 0 and the text, and the makers of a
-           text that is no literal take the text alone. */
-        struct ir_operand args[2];
         struct ir_function *maker = lower_callee_function(l, s->as.fail.make);
-        size_t count = s->as.fail.make->type->param_count;
-        args[0] = ir_int_op(IR_I64, 0);
-        args[count - 1] = lower_expr(l, s->as.fail.value);
+        struct ir_operand text = lower_expr(l, s->as.fail.value);
         err = lower_temp(
-            l, ir_call(l->f, l->b, IR_PTR, ir_func_op(maker), args, count));
+            l, ir_call(l->f, l->b, IR_PTR, ir_func_op(maker), &text, 1));
     } else {
         err = lower_expr(l, s->as.fail.value);
     }

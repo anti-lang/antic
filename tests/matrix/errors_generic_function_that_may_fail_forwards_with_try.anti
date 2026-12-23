@@ -13,7 +13,7 @@ fn say(s: lang.Format)
 fn first<T>(xs: []T) -> T may fail
 {
 	if xs.len == 0 {
-		fail lang.Error.new(7, "empty");
+		fail alloc lang.Error(7, "empty");
 	}
 	return xs[0];
 }

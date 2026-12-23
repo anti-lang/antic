@@ -30,7 +30,7 @@ class Machine
 		self.a = alloc Part { name: "a" };
 		self.b = alloc Part { name: "b" };
 		if !ok {
-			fail lang.Error.new(9, "broken");
+			fail alloc lang.Error(9, "broken");
 		}
 	}
 

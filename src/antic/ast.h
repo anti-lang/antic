@@ -519,7 +519,7 @@ struct stmt {
         } for_loop;
         struct stmt *deferred;      /* STMT_DEFER */
         /* `fail e;` and `fail "text";`. The second form names the
-           `anti.lang.Error.new` that builds the error from the text,
+           function of `anti.lang.Error` that builds the error from the text,
            and value is then the text. */
         struct {
             struct expr *value;

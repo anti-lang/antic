@@ -13,7 +13,7 @@ extern fn printf(format: ?*byte, ...) -> c.int;
 fn risky(n: int) -> int may fail
 {
 	if n > 2 {
-		fail lang.Error.new(n, "refused");
+		fail alloc lang.Error(n, "refused");
 	}
 	return n * 10;
 }
@@ -21,7 +21,7 @@ fn risky(n: int) -> int may fail
 fn negated(n: int) -> int may fail
 {
 	if n == 0 {
-		fail lang.Error.new(60, "zero");
+		fail alloc lang.Error(60, "zero");
 	}
 	return -n;
 }
@@ -37,7 +37,7 @@ fn choose(k: int) -> fn(int) -> int may fail
 fn choose_or_fail(k: int) -> fn(int) -> int may fail may fail
 {
 	if k > 1 {
-		fail lang.Error.new(61, "no such function");
+		fail alloc lang.Error(61, "no such function");
 	}
 	return choose(k);
 }
@@ -55,7 +55,7 @@ class Calc
 	pub fn add(self, n: int) -> int may fail
 	{
 		if n < 0 {
-			fail lang.Error.new(62, "negative");
+			fail alloc lang.Error(62, "negative");
 		}
 		return self.base + n;
 	}

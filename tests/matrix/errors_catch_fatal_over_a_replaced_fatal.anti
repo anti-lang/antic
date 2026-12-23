@@ -6,6 +6,11 @@ import anti.lang;
 
 class Quiet inherits lang.Error
 {
+	fn construct(self, code: int, message: str)
+	{
+		self.super.construct(code, message);
+	}
+
 	concrete fn fatal(self) -> never
 	{
 		io.exit(9);
@@ -14,7 +19,7 @@ class Quiet inherits lang.Error
 
 fn fails() -> int may fail
 {
-	fail alloc Quiet { code: 4, message: "boom" };
+	fail alloc Quiet(4, "boom");
 }
 
 fn main() -> int

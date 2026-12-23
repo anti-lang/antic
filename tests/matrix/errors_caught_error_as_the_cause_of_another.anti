@@ -11,7 +11,9 @@ fn low() -> int may fail
 fn high() -> int may fail
 {
 	return low() catch e {
-		fail alloc Error { code: 2, message: "high", cause: e };
+		let above = alloc Error(2, "high");
+		above.cause = e;
+		fail above;
 	};
 }
 

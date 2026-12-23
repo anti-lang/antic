@@ -22,11 +22,11 @@ fn main() -> int
 		return 1;
 	}
 
-	let below = lang.Error.new(2, "no such file");
-	let e = lang.Error.new(3, "cannot read the configuration");
+	let below = alloc lang.Error(2, "no such file");
+	let e = alloc lang.Error(3, "cannot read the configuration");
 	e.cause = below;
 	let out = text.Builder { };
-	out.add(e.text());
+	e.to_text(&out);
 	io.println(out.text());
 	delete(e);
 	return 0;

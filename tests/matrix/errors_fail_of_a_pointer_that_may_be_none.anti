@@ -9,6 +9,6 @@ fn run(e: ?*lang.Error) may fail
 
 fn main() -> int
 {
-	run(lang.Error.new(1, "made")) catch { };
+	run(alloc lang.Error(1, "made")) catch { };
 	return 0;
 }

@@ -22,7 +22,7 @@ Java and C++ throw an exception, which leaves the function and every caller unti
 
 `may fail` after the result marks a function that can fail. Such a function leaves on one of two channels. `return v;` leaves with its result. `fail e;` leaves with an error, a `*Error`, and gives no result.
 
-`fail "text";` is `fail lang.Error.new(0, "text");`. `fail` takes any other `str` as well, as `fail f"no file {path}";` or `fail reason;`. That error has code 0 too and owns a copy of the text, so the bytes it came from may be freed or changed before the error is read. `Error` is a class of `anti.lang`, and a file names it `lang.Error`. It holds a `code`, a `message`, the error that caused it and the position of its first `fail`. `Error.new(code, message)` makes one, and its `cause` field takes the error below it. A program declares a class of its own that inherits `lang.Error` and adds fields, and a handler tests for it with `as?`. [Chapter 9]({{% relref "09-classes" %}}) describes classes, inheritance and `as?`.
+`fail "text";` is `fail alloc lang.Error(0, "text");`. `fail` takes any other `str` as well, as `fail reason;`, and an `f"..."`, as `fail f"no file {path}";`. Those errors have code 0 too. `Error` is a class of `anti.lang`, and a file names it `lang.Error`. It holds a `code`, a `message`, the error that caused it and the position of its first `fail`. `lang.Error(code, message)` makes one and copies the message, so the bytes it came from may be freed or changed before the error is read. A program declares a class of its own that inherits `lang.Error` and adds fields. Its `construct` gives the code and the message to `self.super.construct` first. A handler tests for the class with `as?`. [Chapter 9]({{% relref "09-classes" %}}) describes classes, inheritance and `as?`.
 
 A call of a function that may fail is handled where it stands. The next section holds the forms: `try` forwards the error, and `catch` handles it. A call with neither is refused.
 
@@ -36,9 +36,10 @@ class Odd inherits lang.Error
 {
 	pub value: int = 0,
 
-	pub fn of(n: int) -> *Odd
+	fn construct(self, n: int)
 	{
-		return alloc Odd { code: 7, message: "odd value", value: n };
+		self.super.construct(7, "odd value");
+		self.value = n;
 	}
 }
 
@@ -48,7 +49,7 @@ fn half(n: int) -> int may fail
 		fail "negative";
 	}
 	if (n & 1) != 0 {
-		fail Odd.of(n);
+		fail alloc Odd(n);
 	}
 	return n >> 1;
 }
@@ -84,12 +85,12 @@ quarter(6) failed: code 7, odd value, odd true
 quarter(6) = -1
 quarter(-4) failed: code 0, negative, odd false
 quarter(-4) = -1
-sizes: Error 128, Odd 136, *Error 8
+sizes: Error 112, Odd 120, *Error 8
 ```
 
 `quarter(6)` fails in its second call of `half`, with 3. The `Odd` travels through `quarter` to the handler in `report`, which reads its fields and gives -1 in place of the result.
 
-An error made by `Error.new` does not own its message. `message` is a `str` that points at a literal, or at memory the program keeps alive as long as the error. `fail "literal"` makes such an error over the bytes of the literal. `fail` of any other `str` makes an error that owns a copy of the text, and `fail f"..."` makes one that owns the text, which the `f"..."` writes straight into the memory of the error. The error frees what it owns when it is deleted.
+An error owns its message, which always lies on the heap. `lang.Error(code, message)` copies the text, and so does `fail` of a `str`, a literal among them. `fail f"..."` copies nothing, since the `f"..."` writes its text straight into the memory that the error takes over. The error frees its message and its `cause` when it is deleted.
 
 `anti.os` and `anti.error` add four parts to the convention.
 
@@ -132,7 +133,7 @@ fn main() -> int
 
 ```text output
 code 2, /no/such/file: No such file or directory, a SystemError true
-sizes: SystemError 136, Error 128
+sizes: SystemError 112, Error 112
 ```
 
 `fopen` of a missing file sets `errno` to `ENOENT`, which is 2 on all six targets. The handler finds the class with `as?`. `check` of `none` returns.
@@ -239,7 +240,7 @@ The path starts at the `fail`.
 ```ir excerpt=travel target=linux-x86_64 mode=dev
 fn travel.half(%0: i64, %1: ptr nonnull deref(size_of i64)) -> ptr {
 ...
-    %7 = call ptr @anti.lang.Error.new(0, %4)
+    %7 = call ptr @anti.lang.Error.of_copy(%4)
     %8 = copy ptr %7
     %9 = ptradd %8, offset_of anti.lang.Error.at
     %10 = ptradd %9, offset_of anti.lang.SourceLocation.line
@@ -259,7 +260,7 @@ b5:
     ret ptr %8
 ```
 
-`half` has two parameters: `n` and the out pointer `%1`. `Error.new` allocates the error and returns its address. The next four lines load the line of its origin, `at.line`, and compare it with 0. An error that no `fail` has seen yet has line 0. `b3` then writes the origin by copying the constant location of this `fail` into the error. `b3` also asks the runtime whether backtraces are on, and `b4` captures one when they are. A later section describes both. `b5` is the failing exit, `ret ptr %8`: the function returns the address of the error and writes nothing through `%1`.
+`half` has two parameters: `n` and the out pointer `%1`. `fail "text"` calls the private `Error.of_copy`, which allocates the error with a copy of the text and returns its address. The next four lines load the line of its origin, `at.line`, and compare it with 0. An error that no `fail` has seen yet has line 0. `b3` then writes the origin by copying the constant location of this `fail` into the error. `b3` also asks the runtime whether backtraces are on, and `b4` captures one when they are. A later section describes both. `b5` is the failing exit, `ret ptr %8`: the function returns the address of the error and writes nothing through `%1`.
 
 The successful exit of `half` stores the result through `%1` and returns null, `store i64 %N, %1` and `ret ptr 0`.
 
@@ -324,13 +325,13 @@ Where it lives: `lower_fail` and `write_origin` of `src/antic/lower_error.c` wri
 | Cost | Dev | Release |
 |---|---|---|
 | A call that does not fail | one more argument, one compare with null, one branch not taken, one store of the result through the out pointer | the same, or nothing when `opt` inlines the callee |
-| `fail` of a new error | one `malloc` of the error, one load and one compare of its line, one copy of 64 bytes, one call of `anti_rt_backtrace_on` | the same |
+| `fail` of a new error | one `malloc` of the error and one of its message, one load and one compare of its line, one copy of 64 bytes, one call of `anti_rt_backtrace_on` | the same |
 | `fail` with backtraces on | one capture of the stack as well, see the later section | off by default |
-| `fail` of a `str` that is no literal | one `malloc` and one copy of its bytes. An `f"..."` writes into a block that grows from 32 bytes, with no copy after it | the same |
+| `fail f"..."` | the `f"..."` writes into a block that grows from 32 bytes, with no copy after it | the same |
 | Each frame the error passes | one compare, one branch taken, one return | the same |
-| Handling it | one call of `anti_rt_delete`: the teardown and one `free` | the same |
-| Bytes of an error | 128 on the heap, and what a class of the program adds | the same |
-| `os.SystemError.from_errno(subject)` | one `malloc` of 136 bytes, the calls `anti_rt_errno` and `anti_rt_errno_text`, and the message, written into a block that grows from 32 bytes. The error frees it | the same |
+| Handling it | one call of `anti_rt_delete`: the teardown, which frees the message, and one `free` | the same |
+| Bytes of an error | 112 on the heap and those of the message, and what a class of the program adds | the same |
+| `os.SystemError.from_errno(subject)` | one `malloc` of 112 bytes, the calls `anti_rt_errno` and `anti_rt_errno_text`, and the message, written into a block that grows from 32 bytes. The error frees it | the same |
 | Bytes in a frame | 8 for a result of 8 bytes that a failing call writes | the same or none |
 | Locks | 0 | 0 |
 | Atomic operations | 0 | 0 |
@@ -421,7 +422,7 @@ fn both(n: int) -> int may fail
 fn wrapped(n: int) -> int may fail
 {
 	let h = half(n) catch e {
-		fail lang.Error.new(9 + e.code, "wrapped");
+		fail alloc lang.Error(9 + e.code, "wrapped");
 	};
 	return h;
 }
@@ -711,22 +712,25 @@ A Java exception captures its stack trace when it is constructed, in every build
 
 Every error carries its origin. The first `fail` that gives an error writes the position of that `fail` into the field `at`. The field is a `SourceLocation` with the file, the line, the column, the function and the module. A later `fail` of the same error, such as `fail e;` in a handler, leaves the origin as it is.
 
-`e.text()` gives the error as text: `file:line:column: error N: message`, or the message alone after the position when the code is 0. Each cause follows on a line of its own after `caused by:`. `e.print()` writes that text to the standard error.
+The text of an error is `error N: message`, or the message alone when the code is 0. `f"{e}"` writes it, through the function `to_text` that every class has, and `e.print()` writes it to the standard error. An error with a `cause` writes the text of the cause on a line of its own below its own. The text names no position, which a program reads from `e.at`. A class below `Error` may replace `to_text`, and `print` and `catch fatal` then write its text.
+
+A handler that wants to say more fails with a new error. It takes the code of the caught error and puts its text into the message, as `load` does below. The new error has an origin of its own. In a dev build `{e}` holds the frames of `e` as well, and `{e.message}` gives its message alone.
 
 An error may also carry a stack trace, the return addresses of the calls that led to the `fail`. The trace is captured at the first `fail`, together with the origin, when backtraces are on. They are on in a dev build and off in a release build. A release program turns them on with the option `--anti.backtrace` on its command line, without being built again. [Chapter 15]({{% relref "15-runtime-options" %}}) describes the options of the runtime.
 
-A trace holds raw frames: an address, and the module it lies in with its build id and its base address. `e.text()` appends them after the causes in that raw form. `anti symbols resolve` of [chapter 18]({{% relref "18-the-tool" %}}) turns it into names and lines from the symbols archive of a release.
+A trace holds raw frames: an address, and the module it lies in with its build id and its base address. The text of the error holds them after the causes in that raw form. `anti symbols resolve` of [chapter 18]({{% relref "18-the-tool" %}}) turns it into names and lines from the symbols archive of a release.
 
 `lang.StackTrace.capture()` takes a trace anywhere, in any build. `capture(skip)` leaves out the `skip` innermost frames. Its `frames` are the raw frames, and `text()` gives the raw form. `symbolize()` reads the name of the function of each frame from the symbol table of the program. In a build with `-g` it reads the file and the line as well.
 
 ```anti
 //! name: origin
 import anti.io;
+import anti.text;
 
 fn half(n: int) -> int may fail
 {
 	if (n & 1) != 0 {
-		fail "odd";
+		fail alloc lang.Error(7, "odd");
 	}
 	return n >> 1;
 }
@@ -734,11 +738,9 @@ fn half(n: int) -> int may fail
 fn load(n: int) -> int may fail
 {
 	let h = half(n) catch e {
-		let below = lang.Error.new(e.code, "odd");
-		below.at = e.at;
-		let w = lang.Error.new(2, "cannot load");
-		w.cause = below;
-		fail w;
+		let why = text.format(f"cannot load: {e}");
+		defer delete(why);
+		fail alloc lang.Error(e.code, why);
 	};
 	return h;
 }
@@ -746,7 +748,7 @@ fn load(n: int) -> int may fail
 fn main() -> int
 {
 	let v = load(3) catch e {
-		io.println(e.text());
+		io.println(f"{e}");
 		io.println(f"at {e.at.line}:{e.at.column} in {e.at.function}");
 		yield 0;
 	};
@@ -756,13 +758,12 @@ fn main() -> int
 ```
 
 ```text output
-origin.anti:18:3: error 2: cannot load
-  caused by: origin.anti:7:3: odd
-at 18:3 in origin.load
+error 7: cannot load: error 7: odd
+at 17:3 in origin.load
 sizes: SourceLocation 64, StackTrace 40, RawFrame 48
 ```
 
-The page builds this program in release mode, so the text holds two origins and no trace. The line numbers count the lines of the module that the test of this page builds, which has no blank lines between its items.
+The page builds this program in release mode, so the text holds no trace. The line numbers count the lines of the module that the test of this page builds, which has no blank lines between its items.
 
 A dev build of the same program, made with `anti run` on macos-arm64, prints the trace of the outer error after the causes. The addresses differ per run, and the path of the first module is shortened here.
 
@@ -887,7 +888,7 @@ Where it lives: `lower_fail` of `src/antic/lower_error.c` writes the origin and 
 | Bytes in the error | 64 for the origin, 8 for the pointer to the trace | the same | the same |
 | Read-only data | 64 bytes per `fail` statement | the same | the same |
 
-An error with a trace of 10 frames takes three heap blocks: 128 bytes for the error, 40 for the trace and 480 for the frames. Without a trace it takes one.
+An error with a trace of 10 frames takes four heap blocks. The error has 112 bytes and its message a block of its own, the trace has 40 and the frames 480. Without a trace it takes two.
 
 The walk reads two words per frame, and `anti_rt_trace_frame` asks the loader for the module of each address. A program that fails in a loop pays the capture at every new error in a dev build. A release build without `--anti.backtrace` drops the capture and leaves the origin.
 
@@ -906,7 +907,7 @@ For a Java programmer:
 
 - A release build captures no stack trace by default. The origin, one position, is always there.
 - A trace is raw addresses. The names come from `symbolize()` in the program, or from `anti symbols resolve` and the symbols archive afterwards.
-- The origin is where the error was first failed, not where it was constructed. `Error.new` on one line and `fail` on another gives the line of the `fail`.
+- The origin is where the error was first failed, not where it was constructed. `alloc lang.Error(1, "text")` on one line and `fail` on another gives the line of the `fail`.
 
 For a C programmer:
 

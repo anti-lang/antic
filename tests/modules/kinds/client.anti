@@ -119,7 +119,7 @@ fn main() -> int
 	printf("generic parameter %lld %lld %.*s %d\n".ptr, kinds.pass_generic(13), gp.y,
 		kinds.pass_generic("text").len as c.int, kinds.pass_generic("text").ptr,
 		kinds.pass_generic<u8>(200) as c.int);
-	let e = lang.Error.new(14, "fourteen");
+	let e = alloc lang.Error(14, "fourteen");
 	printf("error %lld\n".ptr, kinds.pass_error(e));
 	delete(e);
 	if n < 0 {

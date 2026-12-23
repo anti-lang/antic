@@ -476,20 +476,12 @@ bool types_is_lang_cache(const struct type *owner,
 {
     static const struct name text = {LANG_CACHE_TEXT,
                                      sizeof LANG_CACHE_TEXT - 1};
-    static const struct name kept = {LANG_CACHE_KEPT,
-                                     sizeof LANG_CACHE_KEPT - 1};
     static const struct name named = {LANG_CACHE_NAMED,
                                       sizeof LANG_CACHE_NAMED - 1};
 
-    if (types_is_lang_error(owner)) {
-        return types_same_name(&f->name, &text) ||
-               types_same_name(&f->name, &kept);
-    }
-    if (lang_item(owner, TYPE_CLASS, LANG_STACK_TRACE)) {
-        return types_same_name(&f->name, &text) ||
-               types_same_name(&f->name, &named);
-    }
-    return false;
+    return lang_item(owner, TYPE_CLASS, LANG_STACK_TRACE) &&
+           (types_same_name(&f->name, &text) ||
+            types_same_name(&f->name, &named));
 }
 
 bool types_same_name(const struct name *a, const struct name *b)

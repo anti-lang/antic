@@ -2,5 +2,5 @@ exit 0
 error 3: tank empty
 tank empty
 error 4: low
-  caused by: error 5: leak
-same as text: true, true
+error 5: leak
+message first: true

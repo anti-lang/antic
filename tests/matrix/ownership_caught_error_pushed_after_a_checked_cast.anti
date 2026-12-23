@@ -6,6 +6,10 @@ import anti.lang;
 
 class Refused inherits Error
 {
+	fn construct(self, code: int, message: str)
+	{
+		self.super.construct(code, message);
+	}
 }
 
 fn failing() may fail

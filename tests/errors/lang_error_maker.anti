@@ -1,5 +1,5 @@
-//! `fail "text"` against an `anti.lang` whose `Error.new` takes a code alone,
-//! as an older library file would give it.
+//! `fail "text"` against an `anti.lang` whose `Error` has no `of_copy`, as an
+//! older library file would give it.
 
 import anti.lang;
 

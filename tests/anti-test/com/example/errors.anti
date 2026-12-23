@@ -9,7 +9,7 @@ import anti.lang;
 fn risky(n: int) -> int may fail
 {
 	if n > 2 {
-		fail lang.Error.new(n, "refused");
+		fail alloc lang.Error(n, "refused");
 	}
 	return n * 10;
 }
@@ -53,7 +53,7 @@ fn helper_fail(n: int) -> int may fail
 		fail "nothing";
 	}
 	if n > 2 {
-		fail lang.Error.new(n, "too much");
+		fail alloc lang.Error(n, "too much");
 	}
 	return n;
 }
@@ -141,14 +141,14 @@ tests
 	{
 		let got1 = apply(1, fn(n) {
 			if n > 2 {
-				fail lang.Error.new(n, "too much");
+				fail alloc lang.Error(n, "too much");
 			}
 			return n;
 		});
 		assert(got1 == 1);
 		let got2 = apply(3, fn(n) {
 			if n > 2 {
-				fail lang.Error.new(n, "too much");
+				fail alloc lang.Error(n, "too much");
 			}
 			return n;
 		});

@@ -31,7 +31,7 @@ fn bounded(n: int, limit: int = 4) -> int may fail
 /// A default of a function without a result that may fail.
 fn checked(n: int, limit: int = 3) may fail
 {
-	if n > limit { fail lang.Error.new(7, "checked over the limit"); }
+	if n > limit { fail alloc lang.Error(7, "checked over the limit"); }
 	printf("checked %d\n".ptr, n as c.int);
 }
 

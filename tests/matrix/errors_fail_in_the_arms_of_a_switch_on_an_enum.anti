@@ -19,7 +19,7 @@ fn run(op: Op, a: int, b: int) -> int may fail
 		},
 		Op.Div => {
 			if b == 0 {
-				fail lang.Error.new(3, "division by zero");
+				fail alloc lang.Error(3, "division by zero");
 			}
 			return a / b;
 		},

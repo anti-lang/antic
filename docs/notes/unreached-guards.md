@@ -747,7 +747,7 @@ suite misses are the guards of their rows above.
 |---|---|---|
 | `sema_is_place`, `sema_mark_address_taken` and `sema_whole_optional` | A name without a symbol. | The checker gives every name it resolves its symbol, and a name it does not resolve had its message, after which the caller returns. |
 | `sema_bitfield_of` | A base or an operand without a type. | Each runs after the check of its operand, which gives every node a type. |
-| `sema_error_maker`, `sema_error_text_maker`, `trace_capture`, `sema_resolve_origin` | A class of `anti.lang` that lacks the function the compiler calls, or a field of `Error` that is not there. | The library file of `anti.lang` of the runtime archive has each, and a module without the import gets the message of the import first. |
+| `sema_error_maker`, `trace_capture`, `sema_resolve_origin` | A class of `anti.lang` that lacks the function the compiler calls, or a field of `Error` that is not there. | The library file of `anti.lang` of the runtime archive has each, and a module without the import gets the message of the import first. |
 | `write_interfaces` | A source that does not parse, in the loop that compiles the interface files. | The first loop returns for one, by T123. |
 
 ## `src/antic/sema_class.c` and `src/anti/fmt.c`

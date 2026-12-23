@@ -86,7 +86,7 @@ class Fails inherits Base
 	fn construct(self, n: int) may fail
 	{
 		self.held = text.copy("dd");
-		if n > 0 { fail alloc Error { message: "no" }; }
+		if n > 0 { fail "no"; }
 	}
 }
 

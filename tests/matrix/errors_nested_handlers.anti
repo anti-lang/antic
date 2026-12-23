@@ -11,12 +11,15 @@ let live: int = 0;
 
 class Counted inherits lang.Error
 {
+	fn construct(self, code: int, message: str)
+	{
+		self.super.construct(code, message);
+	}
+
 	/// An error that counts itself alive until it is deleted.
 	pub fn make(code: int) -> *Counted
 	{
-		let e = alloc Counted { };
-		e.code = code;
-		e.message = "counted";
+		let e = alloc Counted(code, "counted");
 		live += 1;
 		return e;
 	}

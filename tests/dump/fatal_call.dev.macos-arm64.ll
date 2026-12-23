@@ -46,7 +46,7 @@ b1:
   %v10 = load ptr, ptr %t2, align 8
   call void @llvm.memcpy.p0.p0.i64(ptr %a0, ptr %v10, i64 16, i1 false)
   %v11 = load [2 x i64], ptr %a0, align 8
-  %v12 = call ptr (i64, [2 x i64]) @anti.lang.Error.new(i64 0, [2 x i64] %v11)
+  %v12 = call ptr ([2 x i64]) @anti.lang.Error.of_copy([2 x i64] %v11)
   store ptr %v12, ptr %t6, align 8
   %v13 = load ptr, ptr %t6, align 8
   %v14 = getelementptr i8, ptr %v13, i64 40
@@ -189,8 +189,8 @@ b2:
 
 declare void @anti_rt_exit(i32 noundef) noreturn cold #1
 declare noundef ptr @anti.lang.StackTrace.capture(i64 noundef) #1
-declare noundef ptr @anti.lang.Error.new(i64 noundef, [2 x i64]) #1
-declare void @anti.lang.Error.fatal(ptr noundef nonnull dereferenceable(128)) noreturn cold #1
+declare noundef ptr @anti.lang.Error.of_copy([2 x i64]) #1
+declare void @anti.lang.Error.fatal(ptr noundef nonnull dereferenceable(112)) noreturn cold #1
 declare void @anti_rt_check_failed(ptr noundef, i64 noundef, i32 noundef, i64 noundef, i64 noundef) noreturn cold #1
 declare noundef i64 @size(ptr noundef) #1
 declare noundef i8 @anti_rt_backtrace_on() #1

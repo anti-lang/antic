@@ -38,7 +38,7 @@ class Base
 	{
 		self.first = Part.make(1);
 		if n == 0 {
-			fail lang.Error.new(n, "the base fails");
+			fail alloc lang.Error(n, "the base fails");
 		}
 	}
 
@@ -57,7 +57,7 @@ class Holder<T> inherits Base
 	{
 		try self.super.construct(n);
 		self.second = Part.make(2);
-		fail lang.Error.new(n, "the copy fails");
+		fail alloc lang.Error(n, "the copy fails");
 	}
 }
 
@@ -70,7 +70,7 @@ class GenericBase<T>
 	{
 		self.first = Part.make(1);
 		if n == 0 {
-			fail lang.Error.new(n, "the generic base fails");
+			fail alloc lang.Error(n, "the generic base fails");
 		}
 	}
 
@@ -88,7 +88,7 @@ class BelowACopy inherits GenericBase<i16>
 	{
 		try self.super.construct(n);
 		self.second = Part.make(2);
-		fail lang.Error.new(n, "the class below a copy fails");
+		fail alloc lang.Error(n, "the class below a copy fails");
 	}
 }
 
@@ -100,7 +100,7 @@ class Inner inherits Base
 	{
 		try self.super.construct(n);
 		self.second = Part.make(2);
-		fail lang.Error.new(n, "the class that another class makes fails");
+		fail alloc lang.Error(n, "the class that another class makes fails");
 	}
 }
 
@@ -130,7 +130,7 @@ class WithInterface inherits Base implements Named
 	{
 		try self.super.construct(n);
 		self.second = Part.make(2);
-		fail lang.Error.new(n, "the class with an interface fails");
+		fail alloc lang.Error(n, "the class with an interface fails");
 	}
 
 	pub fn name(self) -> int
@@ -147,7 +147,7 @@ class Closed inherits Base
 	{
 		try self.super.construct(n);
 		self.second = Part.make(2);
-		fail lang.Error.new(n, "the class below fails");
+		fail alloc lang.Error(n, "the class below fails");
 	}
 }
 
@@ -175,7 +175,7 @@ class Low inherits Middle
 	{
 		try self.super.construct(n);
 		self.third = Part.make(3);
-		fail lang.Error.new(n, "the class two levels below fails");
+		fail alloc lang.Error(n, "the class two levels below fails");
 	}
 }
 

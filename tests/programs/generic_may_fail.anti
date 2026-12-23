@@ -14,7 +14,7 @@ extern fn printf(format: ?*byte, ...) -> c.int;
 fn ordered<T: lt>(a: T, b: T) -> T may fail
 {
 	if b < a {
-		fail lang.Error.new(1, "descending");
+		fail alloc lang.Error(1, "descending");
 	}
 	return b;
 }
@@ -42,7 +42,7 @@ fn apply<T>(v: T, f: fn(T) -> T may fail) -> T may fail
 fn halve(n: int) -> int may fail
 {
 	if n % 2 != 0 {
-		fail lang.Error.new(n, "odd");
+		fail alloc lang.Error(n, "odd");
 	}
 	return n / 2;
 }

@@ -1,6 +1,7 @@
-//! An error in an `f"..."` writes what its `text` gives, by E-8: the code and
-//! the message, or the message alone for code 0, then its causes. A class below
-//! `Error` and an error that a `fail` gave a position write theirs as well.
+//! An error in an `f"..."` writes what its `to_text` gives: the code and the
+//! message, or the message alone for code 0, then each cause on a line of its
+//! own. A class below `Error` writes the same, and an error that a `fail` gave
+//! a position writes its message first.
 
 import anti.io;
 import anti.lang;
@@ -9,6 +10,11 @@ import anti.text;
 class Low inherits lang.Error
 {
 	pub level: int = 0,
+
+	fn construct(self, code: int, message: str)
+	{
+		self.super.construct(code, message);
+	}
 }
 
 fn risky() may fail
@@ -18,15 +24,17 @@ fn risky() may fail
 
 fn main() -> int
 {
-	let e = lang.Error.new(3, "tank empty");
-	let bare = lang.Error.new(0, "tank empty");
-	let low = alloc Low { code: 4, message: "low", cause: lang.Error.new(5, "leak") };
+	let e = alloc lang.Error(3, "tank empty");
+	let bare = alloc lang.Error(0, "tank empty");
+	let low = alloc Low(4, "low");
+	low.cause = alloc lang.Error(5, "leak");
 	io.println(f"{e}");
 	io.println(f"{bare}");
 	io.println(f"{low}");
 	risky() catch failed {
 		let said = text.format(f"{failed}");
-		io.println(f"same as text: {said == failed.text()}, {said.len > 8}");
+		let first = text.starts_with(said, "no water");
+		io.println(f"message first: {first}");
 		delete(said);
 	};
 	delete(e);

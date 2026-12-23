@@ -25,7 +25,7 @@ fn failed(place: str, e: *lang.Error) -> int
 fn risky(n: int) -> int may fail
 {
 	if n > 2 {
-		fail lang.Error.new(n, "refused");
+		fail alloc lang.Error(n, "refused");
 	}
 	return n * 10;
 }

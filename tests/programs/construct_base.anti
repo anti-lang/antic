@@ -15,7 +15,7 @@ class Account
 	fn construct(self, balance: int) may fail
 	{
 		if balance < 0 {
-			fail lang.Error.new(2, "a negative balance");
+			fail alloc lang.Error(2, "a negative balance");
 		}
 		self.balance = balance;
 		self.owner = "base";

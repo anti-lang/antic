@@ -37,7 +37,7 @@ class Base
 	{
 		self.first = Part.make(1);
 		if n == 1 {
-			fail lang.Error.new(n, "the base fails");
+			fail alloc lang.Error(n, "the base fails");
 		}
 	}
 
@@ -57,11 +57,11 @@ class Leaf inherits Base
 		try self.super.construct(n);
 		self.second = Part.make(2);
 		if n == 2 {
-			fail lang.Error.new(n, "the leaf fails early");
+			fail alloc lang.Error(n, "the leaf fails early");
 		}
 		self.third = Part.make(3);
 		if n == 3 {
-			fail lang.Error.new(n, "the leaf fails late");
+			fail alloc lang.Error(n, "the leaf fails late");
 		}
 	}
 

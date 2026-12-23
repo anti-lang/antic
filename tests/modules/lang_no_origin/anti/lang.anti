@@ -6,8 +6,8 @@ pub class Error
 	pub code: int = 0,
 	pub message: str = "",
 
-	pub fn new(code: int, message: str) -> *Error
+	fn of_copy(message: str) -> *Error
 	{
-		return alloc Error { code: code, message: message };
+		return alloc Error { message: message };
 	}
 }

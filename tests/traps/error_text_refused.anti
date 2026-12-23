@@ -1,6 +1,5 @@
-//! `Error.text` stops the program with the failure routine when its text finds
-//! no memory. Before the fix it gave the message alone. The message claims more
-//! bytes than any host gives, so the text cannot be made.
+//! An error stops the program with the failure routine when the copy of its
+//! message finds no memory. The message claims more bytes than any host gives.
 
 import anti.lang;
 
@@ -10,7 +9,6 @@ fn main() -> int
 {
 	let bytes: [4]byte = [0x41; 4];
 	let huge = anti_rt_text_slice(&bytes[0], 1 << 50);
-	let e = lang.Error.new(3, huge);
-	let t = e.text();
-	return (t.len & 0x3F) as int;
+	let e = alloc lang.Error(3, huge);
+	return e.code;
 }

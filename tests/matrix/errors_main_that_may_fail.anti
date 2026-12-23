@@ -4,5 +4,5 @@ import anti.lang;
 
 fn main() -> int may fail
 {
-	fail lang.Error.new(3, "main failed");
+	fail alloc lang.Error(3, "main failed");
 }

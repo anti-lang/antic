@@ -33,7 +33,7 @@ pub class Base
 	{
 		self.first = Part.make(1);
 		if n == 0 {
-			fail lang.Error.new(n, "the base fails");
+			fail alloc lang.Error(n, "the base fails");
 		}
 	}
 
@@ -52,6 +52,6 @@ pub class Failing inherits Base
 	{
 		try self.super.construct(n);
 		self.second = Part.make(2);
-		fail lang.Error.new(n, "the class of the library fails");
+		fail alloc lang.Error(n, "the class of the library fails");
 	}
 }

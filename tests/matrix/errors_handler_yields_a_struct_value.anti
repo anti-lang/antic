@@ -18,7 +18,7 @@ fn say(s: lang.Format)
 fn load(name: str) -> Config may fail
 {
 	if name.len > 4 {
-		fail lang.Error.new(2, "unknown");
+		fail alloc lang.Error(2, "unknown");
 	}
 	return Config { port: name.len * 1000, host: name };
 }

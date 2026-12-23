@@ -54,6 +54,11 @@ class Registry inherits Tally
 class Oops inherits lang.Error
 {
 	pub extra: int = 4,
+
+	fn construct(self, code: int, message: str)
+	{
+		self.super.construct(code, message);
+	}
 }
 
 fn main() -> int
@@ -66,7 +71,7 @@ fn main() -> int
 	printf("%d %d\n".ptr, c.twice() as c.int, c.more as c.int);
 	let r = Registry { };
 	printf("%d %s\n".ptr, r.twice() as c.int, r.label.ptr);
-	let e = Oops { code: 3, message: "bad" };
+	let e = Oops(3, "bad");
 	let base: *lang.Error = &e;
 	printf("%d %s %d\n".ptr, base.code as c.int, e.message.ptr,
 		e.extra as c.int);

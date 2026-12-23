@@ -14,7 +14,7 @@ fn main() -> int
 {
 	let last: fn() = shutting_down;
 	error.on_fatal(&last);
-	let e = lang.Error.new(3, "the end");
+	let e = alloc lang.Error(3, "the end");
 	e.fatal();
 	return 0;
 }

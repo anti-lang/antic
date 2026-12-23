@@ -18,7 +18,7 @@ class Circle
 	fn construct(self, r: f64) may fail
 	{
 		if r <= 0.0 {
-			fail lang.Error.new(1, "radius");
+			fail alloc lang.Error(1, "radius");
 		}
 		self.r = r;
 	}

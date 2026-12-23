@@ -277,12 +277,12 @@ pub class Parser
 			at = self.index_of_letter(body[0]);
 		}
 		if at < 0 {
-			fail lang.Error.new(UNKNOWN_OPTION,
+			fail alloc lang.Error(UNKNOWN_OPTION,
 				self.say("unknown option: ", arg));
 		}
 		if !self.options[at].takes {
 			if has_value {
-				fail lang.Error.new(FLAG_WITH_VALUE,
+				fail alloc lang.Error(FLAG_WITH_VALUE,
 					self.say("the option takes no value: ", arg));
 			}
 			self.options[at].given = true;
@@ -291,7 +291,7 @@ pub class Parser
 		let taken = 1;
 		if !has_value {
 			if i + 1 >= argv.len {
-				fail lang.Error.new(MISSING_VALUE,
+				fail alloc lang.Error(MISSING_VALUE,
 					self.say("the option has no value: ", arg));
 			}
 			value = argv[i + 1];

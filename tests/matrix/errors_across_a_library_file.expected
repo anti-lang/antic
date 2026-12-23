@@ -1,0 +1,12 @@
+exit 0
+code 0, message below zero
+0
+4
+code 0, message 5 is odd
+0
+limit 100
+code 7, message past the scale
+0
+text true true
+no value at 1
+10

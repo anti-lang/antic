@@ -29,7 +29,7 @@ class Refuser inherits Source
 
 	concrete fn read(self, n: int) -> int may fail
 	{
-		fail lang.Error.new(self.code, "the source refuses");
+		fail alloc lang.Error(self.code, "the source refuses");
 	}
 }
 

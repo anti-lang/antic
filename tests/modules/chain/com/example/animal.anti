@@ -46,7 +46,7 @@ pub class Pet
 	pub fn construct(self, owner: int) may fail
 	{
 		if owner < 0 {
-			fail lang.Error.new(6, "a pet has an owner");
+			fail alloc lang.Error(6, "a pet has an owner");
 		}
 		self.owner = owner;
 		printf("pet %d\n".ptr, owner as c.int);

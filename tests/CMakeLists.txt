@@ -2004,6 +2004,20 @@ add_test(NAME trap_fatal_call
         "-DSTATUS=1"
         "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/traps"
         -P "${ANTIC_RUNNERS}/run_trap.cmake")
+# fatal_own_text and fatal_long_text: the text of a class below `Error`
+# that replaces `to_text`, and one that `print` writes in more than one part.
+foreach(case "fatal_own_text|4" "fatal_long_text|5")
+    string(REPLACE "|" ";" parts "${case}")
+    list(GET parts 0 name)
+    list(GET parts 1 status)
+    add_test(NAME trap_${name}
+        COMMAND "${CMAKE_COMMAND}"
+            ${ANTIC_AND_RUNTIME}
+            "-DSOURCE=${CMAKE_CURRENT_SOURCE_DIR}/traps/${name}.anti"
+            "-DSTATUS=${status}"
+            "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/traps"
+            -P "${ANTIC_RUNNERS}/run_trap.cmake")
+endforeach()
 
 # --memory-checks reports a read after free, a double free, a write past a
 # heap block and a leak on every host but windows-arm64, which has no

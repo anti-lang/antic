@@ -17,7 +17,7 @@ class Stack<T>
 	pub fn pop(self) -> T may fail
 	{
 		let x = self.items.pop() else {
-			fail lang.Error.new(1, "empty stack");
+			fail alloc lang.Error(1, "empty stack");
 		};
 		return x;
 	}

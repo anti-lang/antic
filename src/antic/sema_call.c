@@ -1272,33 +1272,14 @@ static bool variadic_ok(const struct type *t)
 static struct type *check_type_member(struct checker *c, struct expr *e,
                                       struct type *t);
 
-/* DESIGN: `fail "text";` is `fail Error.new(0, "text");`. Code zero means
-   "no code", and `fatal` turns it into exit status 1. The statement keeps
-   the maker rather than a rewritten call. Lowering then emits one direct
-   call and the checker resolves one name. */
-struct symbol *sema_error_maker(struct checker *c, struct pos pos)
-{
-    static const struct name maker = {"new", 3};
-    struct type *t = sema_error_class(c, pos);
-    const struct item *m = t != NULL ? sema_find_member(t, &maker) : NULL;
-
-    if (m == NULL || m->symbol == NULL || m->symbol->type == NULL ||
-        m->symbol->type->param_count != 2) {
-        sema_error_at(c, pos,
-                      "`fail \"text\"` calls `" LANG_MODULE "." LANG_ERROR
-                      ".new`, which takes a code and a message");
-        return NULL;
-    }
-    return m->symbol;
-}
-
-/* DESIGN: R017 of "Answers of 2026-10-18". `fail` with a `str` that is
-   no literal builds an error that owns its text. `of_format` writes an
-   `f"..."` into memory of the error, and `of_copy` copies any other text,
-   whose bytes the program may free or change. Both give code 0, as `fail
-   "text"` does. */
-struct symbol *sema_error_text_maker(struct checker *c, struct pos pos,
-                                     bool format)
+/* DESIGN: `fail "text";` leaves with a new `Error` of code 0 whose message
+   is a heap copy of the text, by `E-1` of docs/v2-spec.md. `of_format`
+   writes an `f"..."` into memory of the error, and `of_copy` copies any other
+   `str`. Code zero means "no code", and `fatal` turns it into exit status 1.
+   The statement keeps the maker rather than a rewritten call. Lowering then
+   emits one direct call and the checker resolves one name. */
+struct symbol *sema_error_maker(struct checker *c, struct pos pos,
+                                bool format)
 {
     static const struct name of_format = {LANG_ERROR_OF_FORMAT,
                                           sizeof LANG_ERROR_OF_FORMAT - 1};

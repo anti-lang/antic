@@ -385,12 +385,22 @@ const IDENTITY: Transform = Transform { a: 1.0, b: 0.0, c: 0.0, d: 1.0, x: 0.0, 
 /// system refused it.
 pub class NoDisplay inherits lang.Error
 {
+	/// An error with a code and a copy of `message`.
+	fn construct(self, code: int, message: str)
+	{
+		self.super.construct(code, message);
+	}
 }
 
 /// A window, a texture or a font was opened on a thread other than the main
 /// thread.
 pub class NotMainThread inherits lang.Error
 {
+	/// An error with a code and a copy of `message`.
+	fn construct(self, code: int, message: str)
+	{
+		self.super.construct(code, message);
+	}
 }
 
 /// One call that a canvas made under `anti test`, in units of the square of the
@@ -1383,7 +1393,7 @@ fn font_on(f: Font, window: lang.Handle) -> *FontState
 fn loading() -> *WindowState may fail
 {
 	if anti_rt_main_thread() == 0 {
-		fail alloc NotMainThread { message: "a texture and a font load on the main thread alone" };
+		fail alloc NotMainThread(0, "a texture and a font load on the main thread alone");
 	}
 	if let state = standing {
 		if state.opened {
@@ -1550,11 +1560,11 @@ pub struct Window
 	pub fn start(self, title: str) may fail
 	{
 		if anti_rt_main_thread() == 0 {
-			fail alloc NotMainThread { message: "a window opens on the main thread alone" };
+			fail alloc NotMainThread(0, "a window opens on the main thread alone");
 		}
 		let flags = self.flags();
 		let state = standing ?? prepare(flags) else {
-			fail alloc NoDisplay { message: "no display to open a window on" };
+			fail alloc NoDisplay(0, "no display to open a window on");
 		};
 		if state.opened {
 			fail "a window is open already";

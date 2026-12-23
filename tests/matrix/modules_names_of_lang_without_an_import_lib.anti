@@ -4,7 +4,7 @@
 pub fn positive(n: int) -> int may fail
 {
 	if n < 0 {
-		let e: *Error = Error.new(2, "below 0");
+		let e: *Error = alloc Error(2, "below 0");
 		fail e;
 	}
 	return n;

@@ -46,7 +46,7 @@ class Middle inherits Root
 	{
 		self.super.construct();
 		if n < 0 {
-			fail lang.Error.new(n, "the middle fails");
+			fail alloc lang.Error(n, "the middle fails");
 		}
 		printf(" middle".ptr);
 	}
@@ -65,7 +65,7 @@ class Leaf inherits Middle
 	{
 		try self.super.construct(n);
 		if n > 0 {
-			fail lang.Error.new(n, "the leaf fails");
+			fail alloc lang.Error(n, "the leaf fails");
 		}
 		printf(" leaf".ptr);
 	}

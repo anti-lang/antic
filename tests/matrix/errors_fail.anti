@@ -22,7 +22,7 @@ fn in_arm(n: int) -> int may fail
 			fail "arm one";
 		},
 		2 => {
-			fail lang.Error.new(2, "arm two");
+			fail alloc lang.Error(2, "arm two");
 		},
 		else => { },
 	}
@@ -42,7 +42,7 @@ fn in_if_let(n: int) -> int may fail
 	let got = 0;
 	if let v = held(n) {
 		if v > 6 {
-			fail lang.Error.new(v, "held too much");
+			fail alloc lang.Error(v, "held too much");
 		}
 		got = v;
 	} else {
@@ -58,7 +58,7 @@ class Inner
 	pub fn check(self, n: int) -> int may fail
 	{
 		if n > self.limit {
-			fail lang.Error.new(n, "nested");
+			fail alloc lang.Error(n, "nested");
 		}
 		if n == 0 {
 			fail "nested nothing";

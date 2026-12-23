@@ -1,8 +1,9 @@
 //! `fail` writes the position of its statement into the error it gives, when
 //! the error has none yet, and captures the frames there when backtraces are
 //! on. The first `fail` wins, so an error that `try` forwards or a handler
-//! fails again keeps its origin. `e.text()` names the position, then the cause
-//! chain, then the trace. [B-8]
+//! fails again keeps its origin. The text of an error gives the cause chain,
+//! then the trace, and names no position. [E-9]
+// done: E-1 dev_release
 
 import anti.c;
 import anti.lang;
@@ -26,9 +27,9 @@ fn wrapped(n: int) -> int may fail
 	let v = deep(n) catch e {
 		// `e` stays the error of the handler, so the cause is a new error that
 		// takes over its origin.
-		let below = lang.Error.new(e.code, e.message);
+		let below = alloc lang.Error(e.code, e.message);
 		below.at = e.at;
-		let w = lang.Error.new(2, "wrapped");
+		let w = alloc lang.Error(2, "wrapped");
 		w.cause = below;
 		fail w;
 	};
@@ -43,6 +44,15 @@ fn again(n: int) -> int may fail
 	return v;
 }
 
+/// The standard output.
+class Out implements lang.Sink
+{
+	pub fn write(self, b: []byte)
+	{
+		printf("%.*s".ptr, b.len as c.int, b.ptr);
+	}
+}
+
 /// Print the origin of an error and its text.
 fn show(e: *lang.Error)
 {
@@ -51,8 +61,9 @@ fn show(e: *lang.Error)
 		at.file.ptr, at.line as c.int, at.column as c.int,
 		at.function.len as c.int, at.function.ptr, at.module.len as c.int,
 		at.module.ptr);
-	let t = e.text();
-	printf("%.*s\n".ptr, t.len as c.int, t.ptr);
+	let out = Out { };
+	e.to_text(&out);
+	printf("\n".ptr);
 }
 
 fn main() -> int
@@ -69,7 +80,7 @@ fn main() -> int
 		show(e);
 		yield 0;
 	};
-	let fresh = lang.Error.new(3, "never failed");
+	let fresh = alloc lang.Error(3, "never failed");
 	show(fresh);
 	delete(fresh);
 	return a + b + c;

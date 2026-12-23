@@ -130,7 +130,7 @@ fn locals()
 fn fails(n: int) -> int may fail
 {
 	if n == 0 {
-		fail alloc lang.Error { message: "failed" };
+		fail "failed";
 	}
 	return n;
 }

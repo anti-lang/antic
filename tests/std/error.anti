@@ -27,7 +27,7 @@ fn read_config() may fail
 fn size_of_file(path: str) -> int may fail
 {
 	if fopen(path.ptr, "r".ptr) == none {
-		fail lang.Error.new(7, "no such file");
+		fail alloc lang.Error(7, "no such file");
 	}
 	return 1;
 }
@@ -40,7 +40,7 @@ fn first_line(path: str) -> ?*byte may fail
 {
 	let file = fopen(path.ptr, "r".ptr);
 	if file == none {
-		fail lang.Error.new(8, "no such file");
+		fail alloc lang.Error(8, "no such file");
 	}
 	return file;
 }

@@ -1,0 +1,51 @@
+//! A library that fails with a text, with an `f"..."` and with a class of its
+//! own, whose text and JSON hold more than those of `Error`.
+
+import anti.lang;
+import anti.text;
+
+/// A gauge that reads past its scale.
+pub class PastTheScale inherits lang.Error
+{
+	pub limit: int = 0,
+
+	/// An error for a `limit`, with the code 7.
+	fn construct(self, limit: int)
+	{
+		self.super.construct(7, "past the scale");
+		self.limit = limit;
+	}
+
+	concrete fn to_text(self, out: *lang.Sink)
+	{
+		self.super.to_text(out);
+		out.write(text.to_bytes(", limit "));
+		let digits = text.format(f"{self.limit}");
+		out.write(text.to_bytes(digits));
+		delete(digits);
+	}
+}
+
+/// The reading `n`, or an error for each kind of `fail`.
+pub fn read(n: int) -> int may fail
+{
+	if n < 0 {
+		fail "below zero";
+	}
+	if n > 100 {
+		fail alloc PastTheScale(100);
+	}
+	if n % 2 == 1 {
+		fail f"{n} is odd";
+	}
+	return n;
+}
+
+/// The value at `p`, unless it is `none`.
+pub fn held<T>(p: ?*T, why: str) -> T may fail
+{
+	if let v = p {
+		return *v;
+	}
+	fail why;
+}

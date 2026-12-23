@@ -1,2 +1,2 @@
-ownership_caught_error_failed_through_a_cast.anti:18:8: error: `e` outlives its `catch`
-ownership_caught_error_failed_through_a_cast.anti:26:9: error: `e` outlives its `catch`
+ownership_caught_error_failed_through_a_cast.anti:22:8: error: `e` outlives its `catch`
+ownership_caught_error_failed_through_a_cast.anti:30:9: error: `e` outlives its `catch`

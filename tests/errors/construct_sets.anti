@@ -14,7 +14,7 @@ class Box
 	fn construct(self, w: int) may fail
 	{
 		if w < 0 {
-			fail lang.Error.new(1, "negative");
+			fail alloc lang.Error(1, "negative");
 		}
 		self.w = w;
 		return;
@@ -97,7 +97,7 @@ class Good
 	fn construct(self, x: int) may fail
 	{
 		if x < 0 {
-			fail lang.Error.new(1, "negative");
+			fail alloc lang.Error(1, "negative");
 		}
 		if x > 0 {
 			self.a = x;

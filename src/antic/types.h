@@ -405,7 +405,6 @@ struct type *types_object(struct types *types);
 #define LANG_ERROR_OF_COPY "of_copy"
 #define LANG_ERROR_OF_FORMAT "of_format"
 #define LANG_CACHE_TEXT "text_cache"
-#define LANG_CACHE_KEPT "kept"
 #define LANG_CACHE_NAMED "named"
 #define LANG_LOCATION_FILE "file"
 #define LANG_LOCATION_LINE "line"
@@ -528,12 +527,11 @@ struct type *types_object(struct types *types);
 #define ROOT_SERIALIZE "serialize"
 #define ROOT_DESTRUCT "destruct"
 
-/* DESIGN: `Error` and `StackTrace` of `anti.lang` keep the bytes their
-   text and their names were made from in the fields `text_cache`, `kept`
-   and `named`. The field list of a class passes over these fields, so
-   `serialize` writes an error the same whether or not it formed its text,
-   as it did before step D11 of v2 deleted the mark `transient`. The language has no mark for such state, and the two
-   classes are known by their module and name, as `Error` is for `fail`.
+/* DESIGN: `StackTrace` of `anti.lang` keeps the bytes its text and its names
+   were made from in the fields `text_cache` and `named`. The field list of a
+   class passes over these fields, so `serialize` writes a trace the same
+   whether or not it formed its text. The language has no mark for such state,
+   and the class is known by its module and name, as `Error` is for `fail`.
    Whether field f of the level owner of a class is one of them. */
 bool types_is_lang_cache(const struct type *owner,
                          const struct struct_field *f);

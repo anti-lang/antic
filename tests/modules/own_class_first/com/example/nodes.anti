@@ -6,6 +6,10 @@ import anti.lang;
 /// No node has the value that was asked for.
 pub class Missing inherits lang.Error
 {
+	fn construct(self, message: str)
+	{
+		self.super.construct(0, message);
+	}
 }
 
 /// A plain class.
@@ -41,7 +45,7 @@ pub class Node
 	pub fn positive(a: *Node) -> int may fail
 	{
 		if a.n <= 0 {
-			fail alloc Missing { message: "no positive value" };
+			fail alloc Missing("no positive value");
 		}
 		return a.n;
 	}
@@ -50,7 +54,7 @@ pub class Node
 	pub fn negative(self) -> int may fail
 	{
 		if self.n >= 0 {
-			fail alloc Missing { message: "no negative value" };
+			fail alloc Missing("no negative value");
 		}
 		return self.n;
 	}
@@ -59,7 +63,7 @@ pub class Node
 	pub fn same(a: *Node, b: *Node) may fail
 	{
 		if a.n != b.n {
-			fail alloc Missing { message: "two values" };
+			fail alloc Missing("two values");
 		}
 	}
 
@@ -67,7 +71,7 @@ pub class Node
 	pub fn matches(self, b: *Node) may fail
 	{
 		if self.n != b.n {
-			fail alloc Missing { message: "no match" };
+			fail alloc Missing("no match");
 		}
 	}
 }
@@ -138,7 +142,7 @@ pub class Box<T>
 	pub fn other(self, b: *Box<T>, ok: bool) -> T may fail
 	{
 		if !ok {
-			fail alloc Missing { message: "no other" };
+			fail alloc Missing("no other");
 		}
 		return b.held;
 	}
@@ -147,7 +151,7 @@ pub class Box<T>
 	pub fn checked(a: *Box<T>, ok: bool) -> T may fail
 	{
 		if !ok {
-			fail alloc Missing { message: "not checked" };
+			fail alloc Missing("not checked");
 		}
 		return a.held;
 	}

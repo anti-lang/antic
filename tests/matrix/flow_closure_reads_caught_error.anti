@@ -15,7 +15,7 @@ fn each(count: int, f: fn(int))
 fn risky(n: int) -> int may fail
 {
 	if n == 2 {
-		fail lang.Error.new(5, "refused");
+		fail alloc lang.Error(5, "refused");
 	}
 	return n * 10;
 }

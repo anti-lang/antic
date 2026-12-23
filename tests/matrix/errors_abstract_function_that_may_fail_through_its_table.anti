@@ -26,7 +26,7 @@ class ReadOnly inherits Store
 {
 	concrete fn put(self, key: str, n: int) -> int may fail
 	{
-		fail lang.Error.new(13, "read only");
+		fail alloc lang.Error(13, "read only");
 	}
 }
 

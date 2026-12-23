@@ -219,8 +219,9 @@ pub class Error
 {
 	/// The code of the failure, which the caller may switch on.
 	pub code: int = 0,
-	/// One line, without a trailing newline.
-	pub message: str = "",
+	/// One line, without a trailing newline, in heap text that the error
+	/// deletes.
+	pub own message: str = "",
 	/// The error below this one, or `none`.
 	pub own cause: ?*Error = none,
 	/// The position of the first `fail` of this error, line 0 before it.
@@ -233,116 +234,74 @@ pub class Error
 	},
 	/// The frames at the first `fail` when backtraces are on, or `none`.
 	own frames: ?*StackTrace = none,
-	/// The bytes `text` gave, ended by a NUL.
-	text_cache: ?*byte = none,
-	/// The bytes of `message` when the error owns them, ended by a NUL, or
-	/// `none`. `destruct` frees them.
-	kept: ?*byte = none,
 
-	/// An error with a code and a message and no cause.
-	///
-	/// The error keeps `message` itself and no copy, so its bytes must stay
-	/// until the error is deleted, as those of a literal do.
-	pub fn new(code: int, message: str) -> *Error
+	/// An error with a code and a copy of `message`, and no cause.
+	fn construct(self, code: int, message: str)
 	{
-		return alloc Error { code: code, message: message, cause: none };
+		self.code = code;
+		if message.len > 0 {
+			let room = alloc [with_nul(message.len)]byte;
+			put_text(room, 0, message);
+			self.message = anti_rt_text_slice(room.ptr, message.len);
+		}
 	}
 
-	/// An error with code 0 that owns a copy of `message`.
+	/// An error with code 0 and a copy of `message`.
 	///
-	/// `fail` with a `str` that is no literal calls it, by R017 of "Answers of
-	/// 2026-10-18". It is private, and the compiler calls it in every module.
+	/// `fail` with a `str` calls it. It is private, and the compiler calls it
+	/// in every module.
 	fn of_copy(message: str) -> *Error
 	{
-		let e = alloc Error { code: 0, cause: none };
-		e.own_text(message);
-		return e;
+		return alloc Error(0, message);
 	}
 
-	/// An error with code 0 that takes over the bytes of `message`, memory of
-	/// the C library that nothing else frees.
-	///
-	/// `of_format` calls it, with the text that an `f"..."` wrote for the
-	/// error.
-	fn of_text(keep message: str) -> *Error
-	{
-		/* DESIGN: private, and the compiler calls it in every module, by the
-		   record of the class in the library file. A program that could call
-		   it would hand it a literal, which `delete` of the error then frees. */
-		let e = alloc Error { code: 0, message: message, cause: none };
-		e.kept = message.ptr;
-		return e;
-	}
-
-	/// An error with code 0 that owns the text of `message`.
+	/// An error with code 0 that holds the text of `message`.
 	///
 	/// `fail f"..."` calls it, and it is private as `of_copy` is.
 	fn of_format(message: Format) -> *Error
 	{
+		/* DESIGN: the literal writes its text into memory of the heap once,
+		   and the error takes that memory over. So the message is the one
+		   copy that E-1 of docs/v2-spec.md asks for. */
 		let out = Collected { };
 		message.write(&out);
-		return Error.of_text(anti_rt_builder_take(&out));
-	}
-	/// This error and every cause below it, in one text, and its trace.
-	///
-	/// Each error is `error N: message`, or the message alone when its code is
-	/// 0, after `file:line:column: ` when a `fail` gave it a position. Every
-	/// cause follows on a line of its own after ` caused by: `, and the trace
-	/// of this error follows the causes when it has one. The text is formed at
-	/// the first call, and the error keeps its bytes until it is deleted. When
-	/// the memory for them runs out, the program stops with a message.
-	pub fn text(self) -> str
-	{
-		let made = self.text_cache;
-		if made != none {
-			return anti_rt_text_from_c(made);
-		}
-		let caused_by = "\n  caused by: ";
-		let length = line_length(self.at, self.code, self.message);
-		let below = self.cause;
-		while below != none do {
-			length += caused_by.len +
-				line_length(below.at, below.code, below.message);
-			below = below.cause;
-		}
-		let trace = "";
-		let frames = self.frames;
-		if frames != none {
-			trace = frames.text();
-		}
-		if trace.len > 0 {
-			length += 1 + trace.len;
-		}
-		let room = alloc [with_nul(length)]byte;
-		let at = put_line(room, 0, self.at, self.code, self.message);
-		below = self.cause;
-		while below != none do {
-			at = put_text(room, at, caused_by);
-			at = put_line(room, at, below.at, below.code, below.message);
-			below = below.cause;
-		}
-		if trace.len > 0 {
-			at = put_text(room, at, "\n");
-			at = put_text(room, at, trace);
-		}
-		room[at] = 0;
-		self.text_cache = room.ptr;
-		return anti_rt_text_from_c(&room[0]);
+		let e = alloc Error(0, "");
+		e.message = anti_rt_builder_take(&out);
+		return e;
 	}
 
-	/// Write what `text` gives into `out`, so `f"{e}"` holds the text of the
-	/// error. A class below `Error` that replaces `text` writes its own.
+	/// Write this error, every cause below it and its trace into `out`.
+	///
+	/// Each error is `error N: message`, or the message alone when its code is 0.
+	/// Every cause stands on a line of its own, and the trace of this error
+	/// follows the causes when it has one. No newline ends the text. The
+	/// position of the first `fail` stands in `at` and not in the text.
 	concrete fn to_text(self, out: *Sink)
 	{
-		put(out, self.text());
+		put_error(out, self.code, self.message);
+		let below = self.cause;
+		while below != none do {
+			put(out, "\n");
+			put_error(out, below.code, below.message);
+			below = below.cause;
+		}
+		let frames = self.frames;
+		if frames != none {
+			let trace = frames.text();
+			if trace.len > 0 {
+				put(out, "\n");
+				put(out, trace);
+			}
+		}
 	}
 
-	/// Write the text of this error and a newline to standard error.
+	/// Write the text that `to_text` gives and a newline to standard error.
 	pub fn print(self)
 	{
-		let said = self.text();
-		anti_rt_write(2, said.ptr, said.len as u64);
-		anti_rt_write(2, "\n".ptr, 1);
+		let out = StandardError { };
+		self.to_text(&out);
+		put(&out, "\n");
+		out.flush();
 	}
 
 	/// Print this error and end the program with its code, or with 1.
@@ -369,33 +328,14 @@ pub class Error
 		}
 		anti_rt_exit(1);
 	}
-
-	/// Take a copy of `message` that this error owns, ended by a NUL, for an
-	/// error that owns no bytes yet.
-	fn own_text(self, message: str)
-	{
-		/* DESIGN: private to this module, so no class of a program calls it or
-		   replaces it. Its entry in the table is one of this module alone, by
-		   C-5 of docs/v2-spec.md. */
-		let room = alloc [with_nul(message.len)]byte;
-		let end = put_text(room, 0, message);
-		room[end] = 0;
-		self.kept = room.ptr;
-		self.message = anti_rt_text_slice(&room[0], message.len);
-	}
-
-	fn destruct(self)
-	{
-		delete(self.text_cache);
-		delete(self.kept);
-	}
 }
 
 /// Ends the program where a pointer that a module of the library holds is
 /// `none`, though the calls before it gave it a value.
 pub fn missing() -> never
 {
-	Error.new(1, "the pointer is none").fatal();
+	let e = Error(1, "the pointer is none");
+	e.fatal();
 }
 
 /// Room for `count` values of type `T`, which a module of the library fills
@@ -878,6 +818,38 @@ class Collected implements Sink
 	}
 }
 
+/// The standard error, which `print` writes an error into.
+///
+/// DESIGN: the bytes gather in the object and take no memory of the heap, so an
+/// error prints when the heap is full. A text of up to 1024 bytes goes out in
+/// one write, so two threads mix no such lines.
+class StandardError implements Sink
+{
+	room: [1024]byte = [0; 1024],
+	length: int = 0,
+
+	/// Add the bytes of `b`, and write what is gathered when the room is full.
+	pub fn write(self, b: []byte)
+	{
+		let i = 0;
+		while i < b.len do {
+			if self.length == self.room.len {
+				self.flush();
+			}
+			self.room[self.length] = b[i];
+			self.length += 1;
+			i += 1;
+		}
+	}
+
+	/// Write what is gathered.
+	fn flush(self)
+	{
+		anti_rt_write(2, &self.room[0], self.length as u64);
+		self.length = 0;
+	}
+}
+
 /// The function that runs before `fatal` ends the program, or `none`.
 ///
 /// `error.on_fatal` stores it.
@@ -898,40 +870,18 @@ fn with_nul(length: int) -> int
 	return length + 1;
 }
 
-/// The number of bytes `put_line` writes for one error of a chain.
-fn line_length(origin: SourceLocation, code: int, message: str) -> int
+/// Write one error of a chain: `error N: message`, or the message alone when
+/// the code is 0.
+fn put_error(out: *Sink, code: int, message: str)
 {
-	let length = message.len;
-	if origin.line != 0 {
-		length += origin.file.len + 1 + digits_of(origin.line) + 1 +
-			digits_of(origin.column) + 2;
-	}
 	if code != 0 {
-		length += 6 + digits_of(code) + 2;
+		let digits: [20]byte = [0; 20];
+		let count = put_int(digits[0..20], 0, code);
+		put(out, "error ");
+		out.write(digits[0..count]);
+		put(out, ": ");
 	}
-	return length;
-}
-
-/// Write one error of a chain at `at`, after its position when it has one, and
-/// give the index after it.
-fn put_line(room: []byte, at: int, origin: SourceLocation, code: int,
-	message: str) -> int
-{
-	let next = at;
-	if origin.line != 0 {
-		next = put_text(room, next, origin.file);
-		next = put_text(room, next, ":");
-		next = put_int(room, next, origin.line);
-		next = put_text(room, next, ":");
-		next = put_int(room, next, origin.column);
-		next = put_text(room, next, ": ");
-	}
-	if code != 0 {
-		next = put_text(room, next, "error ");
-		next = put_int(room, next, code);
-		next = put_text(room, next, ": ");
-	}
-	return put_text(room, next, message);
+	put(out, message);
 }
 
 /// Copy the bytes of `s` to `room` at `at`, and give the index after them.

@@ -5,4 +5,4 @@ stored 3
 caught 40 again
 value 5
 error 7: wrapped
-  caused by: error 8: below
+error 8: below

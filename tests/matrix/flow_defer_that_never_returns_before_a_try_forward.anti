@@ -24,7 +24,7 @@ fn stop(n: int) -> never
 
 fn bad(n: int) -> int may fail
 {
-	let e = lang.Error.new(0, "bad");
+	let e = alloc lang.Error(0, "bad");
 	error = e;
 	fail e;
 }

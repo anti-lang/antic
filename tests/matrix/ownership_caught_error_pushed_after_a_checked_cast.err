@@ -1,1 +1,1 @@
-ownership_caught_error_pushed_after_a_checked_cast.anti:20:11: error: `e` outlives its `catch`
+ownership_caught_error_pushed_after_a_checked_cast.anti:24:11: error: `e` outlives its `catch`

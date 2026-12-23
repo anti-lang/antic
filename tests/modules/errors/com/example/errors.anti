@@ -8,15 +8,18 @@ import anti.lang;
 pub class Refused inherits lang.Error
 {
 	pub asked: int = 0,
+
+	fn construct(self, code: int, message: str)
+	{
+		self.super.construct(code, message);
+	}
 }
 
 /// Fails with a `Refused` above 2, and gives ten times `n` otherwise.
 pub fn risky(n: int) -> int may fail
 {
 	if n > 2 {
-		let e = alloc Refused { };
-		e.code = n;
-		e.message = "refused";
+		let e = alloc Refused(n, "refused");
 		e.asked = n;
 		fail e;
 	}
@@ -47,7 +50,7 @@ pub fn run_fail(n: int) -> int may fail
 		fail "nothing";
 	}
 	if n > 2 {
-		fail lang.Error.new(n, "too much");
+		fail alloc lang.Error(n, "too much");
 	}
 	return n;
 }
@@ -59,7 +62,7 @@ pub fn gen_fail<T>(n: int, v: T) -> T may fail
 		fail "nothing";
 	}
 	if n > 2 {
-		fail lang.Error.new(n, "too much");
+		fail alloc lang.Error(n, "too much");
 	}
 	return v;
 }

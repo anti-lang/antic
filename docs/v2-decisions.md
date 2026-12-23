@@ -703,11 +703,12 @@ each, until Eddie reviews them.
   class writes its own text and no other element does. A `List` of a struct that
   implements `Text` writes `[{"x": 1}]`, and one of enums the numbers, `[1]`. Reason: `C-19` lets a
   class replace the function, and `LIB-14` does not say that it goes.
-- `[provisional]` `E-8`: `e.to_text(out)` writes what `e.text()` gives, which puts
-  `file:line:column: ` before an error that a `fail` gave its position, and
-  `  caused by: ` before each cause. The rule states neither. Reason: `e.print()`
-  writes the same text by the rule, and `print` and `catch fatal` still name the
-  position. `E-8` stays open with the constructor and the `own` message.
+- `[provisional]` `E-1`, `E-8`: `fail "text"` and `fail f"..."` call two private
+  functions of `anti.lang.Error`, `of_copy` and `of_format`. The second hands over the
+  text that the literal wrote, without a second copy. Reason: the message is a heap copy
+  either way, and the compiler finds both by their names in the library file.
+- `[provisional]` `E-8`: a cause gives its code and its message to the text of the error
+  above it, and no frames. Reason: "then the frames" stands once, after the causes.
 - `[provisional]` `C-19`: a copy of a generic class is named with the paths of its
   arguments, as `anti.collection.List<app.Spot>`, and `serialize` writes that name in
   `type`. The rule shows a class without arguments alone. Reason: the symbols of the copy

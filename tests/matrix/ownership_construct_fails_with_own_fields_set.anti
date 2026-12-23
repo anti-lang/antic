@@ -35,7 +35,7 @@ class Door
 		self.row = alloc [2]?*Key;
 		self.row[1] = alloc Key { n: 5 };
 		if fails {
-			fail alloc Error { message: "stuck" };
+			fail "stuck";
 		}
 		self.late.push(alloc Key { n: 6 });
 	}

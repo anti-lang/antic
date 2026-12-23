@@ -12,7 +12,7 @@ extern fn printf(format: ?*byte, ...) -> c.int;
 fn opt(k: int) -> ?int may fail
 {
 	if k == 0 {
-		fail lang.Error.new(40, "nothing asked");
+		fail alloc lang.Error(40, "nothing asked");
 	}
 	if k == 1 {
 		return none;
@@ -38,7 +38,7 @@ fn else_fails(k: int) -> int may fail
 {
 	let o = try opt(k);
 	let v = o else {
-		fail lang.Error.new(41, "none");
+		fail alloc lang.Error(41, "none");
 	};
 	return v;
 }

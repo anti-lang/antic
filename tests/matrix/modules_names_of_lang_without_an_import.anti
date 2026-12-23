@@ -19,12 +19,18 @@ struct Frame
 class Refused inherits Error
 {
 	pub limit: int,
+
+	fn construct(self, code: int, message: str, limit: int)
+	{
+		self.super.construct(code, message);
+		self.limit = limit;
+	}
 }
 
 fn check(n: int) -> int may fail
 {
 	if n > 3 {
-		fail alloc Refused { code: 1, message: "past the limit", limit: 3 };
+		fail alloc Refused(1, "past the limit", 3);
 	}
 	return n;
 }

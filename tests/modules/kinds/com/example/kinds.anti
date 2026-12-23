@@ -341,5 +341,5 @@ pub fn pass_error(e: *lang.Error) -> int
 
 pub fn pass_never(code: int) -> never
 {
-	lang.Error.fatal(lang.Error.new(code, "never"));
+	lang.Error.fatal(alloc lang.Error(code, "never"));
 }

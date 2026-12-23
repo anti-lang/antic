@@ -27,15 +27,13 @@ extern fn getenv(name: ?*byte) -> ?*byte;
 /// the system, as `errno` holds it.
 pub class SystemError inherits lang.Error
 {
-	/// The bytes of `message`, which `destruct` frees.
-	own said: ?*byte = none,
-
 	/// The error of the number `code`.
 	///
 	/// The message is the text of the system for the number, after `subject`
 	/// and a colon unless `subject` is empty.
-	fn construct(self, code: int, subject: str)
+	pub fn construct(self, code: int, subject: str)
 	{
+		self.super.construct(code, "");
 		let why = text.from_c(anti_rt_errno_text(code as c.int));
 		let whole = "";
 		if subject.len > 0 {
@@ -43,9 +41,7 @@ pub class SystemError inherits lang.Error
 		} else {
 			whole = text.copy(why);
 		}
-		self.code = code;
 		self.message = whole;
-		self.said = whole.ptr;
 	}
 
 	/// The error of the last failing C call, from `errno`.
@@ -125,7 +121,7 @@ fn unix_dir(name: str, fallback: str, app: str) -> str may fail
 	}
 	let home = env("HOME") ?? "";
 	if home.len == 0 {
-		fail lang.Error.new(1, "the environment names no HOME");
+		fail alloc lang.Error(1, "the environment names no HOME");
 	}
 	return text.format(f"{home}/{fallback}/{app}");
 }
@@ -137,7 +133,7 @@ fn windows_dir(app: str, tail: str) -> str may fail
 {
 	let local = env("LOCALAPPDATA") ?? "";
 	if local.len == 0 {
-		fail lang.Error.new(1, "the environment names no LOCALAPPDATA");
+		fail alloc lang.Error(1, "the environment names no LOCALAPPDATA");
 	}
 	return text.format(f"{local}\\{app}{tail}");
 }
