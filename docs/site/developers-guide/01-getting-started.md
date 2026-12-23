@@ -12,7 +12,7 @@ keywords: [install, package, antic, anti, hello world, standard input, arguments
 
 This chapter puts Anti on your machine and shows how a program is built, started and delivered. You write a program in one file, then a project of more files.
 
-You need the first four sections to start. The rest is there to look things up when a question comes.
+You need the first five sections to start. The rest is there to look things up when a question comes.
 
 | You want to | Section |
 |---|---|
@@ -51,7 +51,7 @@ Open a new terminal and ask for the version. An answer shows that the install wo
 antic --version
 ```
 
-You now have two programs. `antic` is the compiler, which takes one source file and writes one executable. `anti` is the tool that builds a project of more files. Take `antic` to try something in one file, and `anti` for everything you keep.
+You now have two programs. `antic` is the compiler, which takes one source file and writes one executable. `anti` is the tool that builds a project of more files. `antic` makes a release program unless you say otherwise, and such a program has no checks. While you learn, use a [project](#a-project) and `anti run`, which stops at a mistake and names the line.
 
 The first program is one file, `hello.anti`.
 
@@ -143,8 +143,9 @@ the sum is 17
 
 The first block below the program is its input, and the second is what it prints.
 
-`let` declares a variable and takes its type from the value. Four lines of the loop show how Anti treats what may go wrong.
+`let` declares a variable and takes its type from the value. Five lines of the loop are new.
 
+- `while true do { }` runs until a `break`. The condition of a `while` ends with the word `do`.
 - `io.read_line()` may fail, so the call carries `catch`. `catch fatal` ends the program with the text of the error.
 - It gives the next line, or `none` at the end of the input. Its type is `?str`, and `let line = got else { break; };` takes the `str` out of it or leaves the loop.
 - `text.parse_int` fails on a text that is no number. The block after `catch e` prints the message of the error `e` to the standard error and yields 0 in place of the number.
@@ -190,7 +191,7 @@ hello, Grace
 
 [Chapter 14]({{% relref "14-files-time-system" %}}) shows `anti.args`, which reads options such as `--jobs 4`.
 
-The examples of the chapters that follow often leave `main` out. Statements outside a function stand in the body of a function that the test of the guide writes around them.
+The examples of the chapters that follow often leave `main` out. To run one, put its statements into the `main` of your own file, and its imports on top.
 
 ## A project
 
@@ -274,15 +275,15 @@ The library file and each object under `obj/` have a file with the suffix `.key`
 
 You build a program in one of two ways. A dev build helps you find mistakes. It tests every index, every sum of an `int` and every `assert` while the program runs, and stops at the first that is wrong. A release build is for speed. It leaves those tests out and lets the compiler rework the whole program. Work in dev, and measure and deliver in release.
 
-A build has one of two modes. `anti build` and `anti run` take dev mode unless `--release` is given. `antic` takes release mode unless `--dev` is given.
+A build has one of two modes. `anti build` and `anti run` take dev mode unless `--release` is given. `antic` takes release mode unless `--dev` is given. So an index past the end stops a program under `anti run`, and may pass without a word in one that `antic` made.
 
 | | Dev | Release |
 |---|---|---|
-| Compiles | one module per object, and only the changed ones again | the whole program at once |
+| Compiles | each file on its own, and only the changed ones again | the whole program at once |
 | Checks | overflow, bounds, division, shifts and conversions stop the program with a message | dropped |
 | `assert` | checked | dropped |
 | Memory checks | on in `anti run` and `anti test`, off in `anti build` unless `--memory-checks` is given | none under `anti`. `antic --memory-checks` builds them in |
-| Optimization | `llc -O1`, no inlining | `opt` at O3 and LTO with the runtime |
+| Optimization | little, so that each line keeps its own instructions | all of it, over the whole program |
 | A warning | is printed | is an error |
 | Debug lines under `anti build` | on, as `-g` | off, with a symbols archive beside the program |
 
@@ -318,6 +319,8 @@ A dev build of the same program stops at the multiplication. It writes a trap wi
 trap: overflow in *: left 2, right 4611686018427387904 at com/example/grow.anti:5:9
 ```
 
+To see what a variable holds, print it with `io.eprintln`. A [debugger]({{% relref "20-targets#-g-and-debugging" %}}) stops at a line and shows the calls that led there, and it shows no variables.
+
 Cost: the checks of a dev build are a test and a branch each. On macos-arm64 the project `hello` gives a file of about 75 KB in dev mode and 51 KB in release mode. A release build compiles the whole program again after each change, and a dev build only the modules that changed.
 
 [Chapter 3]({{% relref "03-values" %}}) lists every check, and [chapter 2]({{% relref "02-how-antic-works" %}}) shows the code of both modes for one function.
@@ -335,7 +338,7 @@ antic [options] <file.anti> [<library.antl>...] [<object.o> <archive.a>...]
 | Option | Effect |
 |---|---|
 | `-o <file>` | the output. Without it the output is the input without `.anti` |
-| `--dev` | dev mode. Release mode is the default of `antic` |
+| `--dev` | dev mode. Release mode is the default of `antic`. It compiles one module, and the link needs the dev objects of every module that one imports, `anti.io` included. A project under `anti` makes them for you |
 | `--target <name>` | compile and link for that target. The host is the default |
 | `--cpu <level>` | the processor level. [Chapter 20]({{% relref "20-targets" %}}) lists the levels |
 | `-S` | stop after writing the assembly text |

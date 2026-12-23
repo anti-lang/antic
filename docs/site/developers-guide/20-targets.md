@@ -411,7 +411,7 @@ anti build
 lldb dist/macos-arm64/dev/levels
 ```
 
-In the debugger, `breakpoint set -f levels.anti -l 12` stops at line 12, `run` starts the program and `bt` prints the calls that led there. The debugger cannot show the value of a variable, since the file does not describe them.
+In the debugger, `breakpoint set -f levels.anti -l 12` stops at line 12, `run` starts the program and `bt` prints the calls that led there. The debugger cannot show the value of a variable, since the file does not describe them. A debugger for Java or C shows them, so do not look for them here.
 
 To see a value, print it with `io.eprintln`. For a program that stops by itself, read the trace and the message first: a failed check names its file and line. For lost memory, use `anti run`.
 

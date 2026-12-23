@@ -12,7 +12,7 @@ keywords: [learn Anti, tutorial, first program, exercises, beginner]
 
 You learn Anti here by building one program, a table of scores for a game. It starts as one line of output. After nine steps it reads scores, ranks them, saves them and has tests.
 
-You need to have written programs in some language before. Knowledge of pointers helps from step 6 on, and the step explains what it uses.
+You need to have written programs in some language before. Knowledge of pointers helps from step 4 on, and each step explains what it uses.
 
 ## How to work
 
@@ -25,6 +25,8 @@ anti run
 ```
 
 Put the program of each step in `src/com/example/scores.anti`, in place of what stands there, and start it with `anti run`. Type the programs in place of copying them. The mistakes you make on the way are the fastest way to know the compiler.
+
+Leave out the line `//! name:` on top of a program. It is a comment for the test that checks this page. The block below a program shows what it prints.
 
 Every step has the same parts: a program with its output, what is new, what to try, and the chapter with all the rules. Read that chapter when you want more than the step needs.
 
@@ -58,6 +60,7 @@ What is new:
 - A function names the type of each parameter, and `-> int` is the type of its result.
 - `let` makes a variable. The compiler takes its type from the value, so `points` is an `int`.
 - `f"..."` puts the value of each `{ }` into the text.
+- `io.println` takes a text. To print a number, write `io.println(f"{points}");`.
 
 Try: make `bonus` take a third parameter that doubles the result when it is `true`. A `bool` has the values `true` and `false`.
 
@@ -108,7 +111,9 @@ What is new:
 - `for i, p in points` gives the index and the element. The index starts at 0.
 - `total += p` changes a variable. A name that never changes can be a `const` when its value is known to the compiler.
 
-Try: print the average. Then divide by zero on purpose and read what `anti run` says.
+Try: print the average. `total / 4` drops the fraction, as a division of two `int` does. For the fraction write `total as f64 / 4.0`. A whole number written for an `f64` needs its point.
+
+Then divide `total` by zero on purpose. Read the line that starts with `trap:`, which names your file and the line. The numbers below it are for a tool.
 
 Read next: [Flow]({{% relref "04-flow" %}}).
 
@@ -148,8 +153,9 @@ cas     95
 What is new:
 
 - A `struct` groups values under one name. `Score { name: "ann", points: 120 }` makes one.
-- `List<Score>` grows as you push. It frees its memory at the end of the block that declares it.
-- `fn(a, b) { ... }` is a function without a name. `sort_by` asks it which of two scores comes first.
+- `List<Score>` grows as you push. It frees its memory at the end of the block that declares it. `scores.len()` counts its elements. An array has `points.len`, without the brackets.
+- `fn(a, b) { ... }` is a function without a name. `sort_by` asks it which of two scores comes first. The import of `List` also makes its module reachable, as `collection`.
+- `items()` gives the elements of the list as a slice, a row of values that a function can sort. A loop with an index needs it too: `for i, s in scores.items()`.
 - `{s.points:>5}` writes the number to the right of five places.
 
 Try: add a field `level` and sort by level first, then by points.
@@ -200,7 +206,7 @@ dee has 0
 What is new:
 
 - `?int` is an `int` or `none`. `find` gives `none` for a name that is not in the list.
-- `*List<Score>` is a pointer to the list. `&scores` makes one, so the function reads the list of the caller and copies nothing.
+- `*List<Score>` is a pointer to the list. `&scores` makes one, so the function reads the list of the caller and copies nothing. A list is never copied, so a function always takes a pointer to one.
 - `if let` runs its block when there is a value, and names it.
 - `??` gives the value on its right when there is none.
 
@@ -251,7 +257,8 @@ What is new:
 
 - `may fail` says that a function gives a result or an error. `fail` ends it with an error.
 - `try` hands an error of `parse_int` on to the caller of `parse`.
-- `catch e { }` handles the error. Here it prints the message and goes on with the next line.
+- `catch e { }` handles the error. Here it prints the message, and `continue` goes on with the next line. A block that does not leave gives a value in place of the result, as `yield Score { name: "?", points: 0 };`.
+- `let space = ... else { }` names the value, or runs the block when there is none. The block must leave, and `fail` does.
 - `line[0..space]` is a part of a text. It is a view of the same bytes, so nothing is copied.
 
 Use `none` when the absence of a value is normal, as in step 4. Use `fail` when the caller must know what went wrong.
@@ -314,14 +321,25 @@ ann leaves
 What is new:
 
 - A `class` is an object with functions that work on it. `self` is the object of the call.
+- `pub` lets other files use a function or a field. Without it only the file that declares them can.
+- `Board { }` needs no value for `players`, since a list starts empty. A `str` field must be given, unless its class writes a default as step 8 does.
 - `alloc` makes an object on the heap and gives a pointer to it. It lives until something deletes it.
 - `own` says who that is. A `Board` owns its players, and a `Player` owns its name.
 - `destruct` runs when an object ends. `board` ends with `main`, and its players end with it, the last one first.
-- `text.copy` gives the player a text of its own. The text of the caller may end earlier than the player.
+- `text.copy` gives the player a text of its own. The text of the caller may end earlier than the player. Without the copy the compiler refuses the line and speaks of `keep`, a promise that the text lives long enough. Copy the text in place of adding that word.
+- An `own` text must come from the heap, as `text.copy` and `text.format` give it. `Player { name: "zed" }` compiles, and the program stops when it tries to free the literal. [Chapter 11]({{% relref "11-ownership#own" %}}) lists what each `own` field takes.
 
 This step holds the one idea that is new to a reader who comes from a language with a garbage collector. Ask of each object: who ends it? The answer is a block, an `own` field or a `delete` that you write.
 
-Try: remove the word `own` before `players` and start the program with `anti run`. The report names the memory that nobody ended.
+Try: remove the word `own` before `players` and start the program with `anti run`. The report names the memory that nobody ended. It is long, and it starts like this, with the paths left out.
+
+```text
+Direct leak of 32 byte(s) in 1 object(s) allocated from:
+    #0 0x0001009dd58c in wrap_malloc
+    #1 0x0001005089c4 in com.example.scores.Board.add scores.anti:19
+```
+
+Look for the first line that names your file. Line 19 is the `alloc` in `add`.
 
 Read next: [Classes]({{% relref "09-classes" %}}) and [Ownership]({{% relref "11-ownership" %}}).
 
@@ -430,12 +448,22 @@ In your project the names in the text start with `com.example.scores`, the path 
 
 What is new:
 
+- A `text.Builder` is a text that grows as you add to it. Here `json.write` adds to it.
 - `json.write` writes an object with everything it owns. The class needs no code for it.
 - `json.read<Board>` builds a new board from the text. A text that is damaged gives an error, and `catch fatal` ends the program with it.
-- `texts` holds the texts of the new board. They end together, when `texts` ends.
+- A `mem.Arena` is a store of texts that all end together. `json.read` puts the names of the new board into `texts`.
+- The `name` is not `own` here, as it was in step 6. A literal such as `"ann"` needs no end, and `texts` ends the names that were read.
 - `defer delete(back);` deletes the board at the end of the block, whichever way the block ends.
 
-Try: write the text to a file with `anti.fs` and read it back at the next start.
+Try: keep the board in a file. These functions of `anti.fs` and `anti.text` do it.
+
+| Write | Does |
+|---|---|
+| `fs.write_file("scores.json", text.to_bytes(saved.text())) catch fatal;` | writes the text |
+| `let data = fs.read_file("scores.json") catch fatal;` | reads the bytes, which you end with `defer delete(data);` |
+| `let again = text.from_bytes(data) catch fatal;` | sees the bytes as a text for `json.read` |
+
+Then load the board at the start of the program. Put the reading into a function `load(texts: *mem.Arena) -> *Board may fail`, with `try` in place of `catch fatal`. The first start finds no file, so call it with `catch { yield alloc Board { }; }`.
 
 Read next: [JSON]({{% relref "24-json" %}}) and [Files]({{% relref "14-files-time-system" %}}).
 
@@ -482,12 +510,12 @@ In your project the names start with `com.example.medals`.
 
 What is new:
 
-- `pub` lets other modules use the function. The program reaches it with `import com.example.medals;` as `medals.medal(1)`.
+- The file is a module of its own, and `pub` lets the program use the function. The program reaches it with `import com.example.medals;` as `medals.medal(1)`.
 - `anti test` runs every function of every `tests` block.
-- `assert` fails the test when its condition is false, and the report names the line.
+- `assert` fails the test when its condition is false, and the report names the line. Call the function first and assert on the result, as here. The compiler warns about a call inside the `assert`.
 - No other build holds a byte of the block.
 
-Try: write the test for third place before you look at the code. Then change `<= 3` to `< 3` and see it fail.
+Try: write a test for third place, and see it pass. Then change `<= 3` to `< 3`, and see that this test alone fails.
 
 Read next: [Tests]({{% relref "19-tests" %}}).
 
@@ -501,4 +529,10 @@ You now know enough to write programs. These three make good next ones, in order
 | A list of tasks that keeps its data between runs | arguments, errors, JSON | [Errors]({{% relref "06-errors" %}}), [JSON]({{% relref "24-json" %}}) |
 | A ball that bounces in a window | a loop of frames, input | [Graphics]({{% relref "22-graphics" %}}) |
 
-Then read the chapters you skipped. [Memory]({{% relref "12-memory" %}}) and [Performance]({{% relref "21-performance" %}}) show what your programs cost, and [How antic works]({{% relref "02-how-antic-works" %}}) shows what the compiler makes of them.
+For the rest of the language read the chapters in this order. Take the part "In short" of each section the first time.
+
+1. [Getting started]({{% relref "01-getting-started" %}}), for what you have not seen yet of building and running.
+2. Chapters [3]({{% relref "03-values" %}}) to [9]({{% relref "09-classes" %}}), from values to classes.
+3. [Ownership]({{% relref "11-ownership" %}}), before you write objects that point at each other. Then [Generics]({{% relref "10-generics" %}}) and [Memory]({{% relref "12-memory" %}}).
+4. What your program needs, such as files, threads, C or graphics. [Performance]({{% relref "21-performance" %}}) helps when a program is slow.
+5. [How antic works]({{% relref "02-how-antic-works" %}}), when you want to know what the compiler makes of your code.

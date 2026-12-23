@@ -526,7 +526,7 @@ trap: index out of bounds: index 3, length 3 at com/example/shelf.anti:5:15
 anti: ./build/macos-arm64/dev-memory-checks/obj/com/example/shelf.runner ended by signal 6
 ```
 
-With `half(3)` in the first test, the error reaches `fatal`. The run prints the text of the error, `odd`. A dev run adds the raw frames of the stack trace, which `anti symbols resolve` of [chapter 18]({{% relref "18-the-tool" %}}) reads. The runner exits with a status other than 0, and the module counts as failed.
+With `half(3)` in the first test, the error reaches `fatal`. The run prints the text of the error, `odd`. A dev run adds the raw frames of the stack trace, one address per call. The runner exits with a status other than 0, and the module counts as failed.
 
 | End of a test | Standard error of a dev run | Later tests of the module |
 |---|---|---|

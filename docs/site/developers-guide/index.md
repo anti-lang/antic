@@ -66,6 +66,7 @@ Most of the language shows in these lines.
 - `Score` is a struct, a plain value with the layout of C.
 - `let` declares a variable, and its type comes from the value. `scores` is a `List<Score>`.
 - `?Score` is a `Score` or nothing. The compiler refuses to read it before the program has tested it.
+- `scores.get(0)` gives a `?Score`, since the list may be empty. `let ... else` takes the score out, or runs its block when there is none.
 - `&scores` hands the list to `best` by its address, so nothing is copied.
 - `f"{winner.name}"` puts values into a text. `io.println` writes the parts straight to the output, without building a text on the heap.
 - The list frees its memory at the end of `main`. No line has to say so.
@@ -160,7 +161,7 @@ fn main() -> int
 one round takes 58 s
 ```
 
-Cost: compares and branches. A `switch` on a `str` compares bytes, and a loop over a collection keeps a small record of its place on the stack. No statement of flow allocates.
+Cost: tests and jumps, and no heap memory. A `switch` on a `str` compares texts.
 
 Read more: [Flow]({{% relref "04-flow" %}}).
 
@@ -198,6 +199,8 @@ bob    150
 ann    120
 cas     95
 ```
+
+The import of `List` also makes its module reachable, as `collection`. So `collection.sort_by` is a function of `anti.collection`.
 
 Cost: a call is a C call. A closure is 16 bytes on the stack and 8 for each variable it uses, with no heap block.
 
@@ -266,7 +269,7 @@ fn after(names: []str, wanted: str) -> int
 }
 ```
 
-Cost: a `?*T` is one pointer, and so is an optional function. An optional pointer to an interface is two words, as the pointer itself. Any other `?T` is the value and one byte, rounded up to the alignment of the value.
+Cost: no heap memory. An optional pointer is as large as a plain one. Any other `?T` takes a few bytes more than the value.
 
 Read more: [Optionals]({{% relref "07-optionals" %}}).
 
@@ -364,7 +367,7 @@ fn main() -> int
 12.57
 ```
 
-Cost: a struct has no hidden bytes. An object of a class starts with one pointer of 8 bytes. A call through an interface loads one address from a table. A release build calls the function directly wherever the program has only one that fits.
+Cost: a struct has no hidden bytes. An object of a class starts with one pointer of 8 bytes. A call through an interface first looks up which function to run, in a table of the type. A release build calls the function directly wherever the program has only one that fits.
 
 Read more: [Structs and enums]({{% relref "08-structs-enums" %}}) and [Classes]({{% relref "09-classes" %}}).
 
@@ -460,7 +463,7 @@ Read more: [Generics]({{% relref "10-generics" %}}).
 
 `List`, `Map` and `Set` hold their elements by value, in the order they came in. The `List` of the first program is one of them.
 
-Cost: an empty collection allocates nothing. A list doubles its room when it is full. Reading an element loads the address of the room and then the element. A `Map` and a `Set` find theirs by a hash, without a walk over the others.
+Cost: an empty collection allocates nothing. A list doubles its room when it is full. Reading an element takes the same few steps for a list of any length. A `Map` and a `Set` find theirs by a hash, without a walk over the others.
 
 Read more: [Collections]({{% relref "16-collections" %}}).
 
@@ -548,11 +551,21 @@ Read more: [The standard library]({{% relref "/standard-library" %}}) and [the b
 
 [Learn Anti]({{% relref "00-learning-anti" %}}) is the place to start. It builds one program in nine steps, from a line of output to a tested program that saves its data. Each step adds one idea and names the chapter that holds the rest.
 
-How you go on depends on what you know.
+Read the chapters in this order the first time, and of each section the part "In short". The numbers are for looking things up later.
+
+| Read | For |
+|---|---|
+| [Learn Anti]({{% relref "00-learning-anti" %}}) and [chapter 1]({{% relref "01-getting-started" %}}) | the main ideas of the language, and how to build and run |
+| Chapters [3]({{% relref "03-values" %}}) to [9]({{% relref "09-classes" %}}) | values, flow, functions, errors, optional values, structs and classes |
+| Chapter [11]({{% relref "11-ownership" %}}), then [10]({{% relref "10-generics" %}}) and [12]({{% relref "12-memory" %}}) | who ends each object, then generics and memory |
+| What your program needs of [13]({{% relref "13-threads" %}}) to [24]({{% relref "24-json" %}}) | threads, files, collections, C, tests, graphics, sound and JSON |
+| Chapter [2]({{% relref "02-how-antic-works" %}}) | how the compiler works, when you want to know it |
+
+How fast you go depends on what you know.
 
 | You come from | Read first | Then take care with |
 |---|---|---|
-| Java, C#, Python or JavaScript | [Learn Anti]({{% relref "00-learning-anti" %}}), then chapters 3 to 9 in order | [Ownership]({{% relref "11-ownership" %}}), since no collector cleans up for you |
+| Java, C#, Python or JavaScript | [Learn Anti]({{% relref "00-learning-anti" %}}), then [chapter 1]({{% relref "01-getting-started" %}}) and the order above | [Ownership]({{% relref "11-ownership" %}}), since no collector cleans up for you |
 | C | [Learn Anti]({{% relref "00-learning-anti" %}}), then chapters 6, 7 and 9 | [Errors]({{% relref "06-errors" %}}) and [Optionals]({{% relref "07-optionals" %}}), which the compiler makes you handle |
 | C++ | [chapter 1]({{% relref "01-getting-started" %}}), then chapters 7, 9 and 11 | [Ownership]({{% relref "11-ownership" %}}), since objects of a class are never copied or moved |
 

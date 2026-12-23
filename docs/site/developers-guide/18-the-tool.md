@@ -63,6 +63,34 @@ fn main() -> int
 
 `List` stands without a prefix, since the import names it. `t.trim` is `trim` of `anti.text`, and `io.println` needs no more than the plain import. Prefer the plain form, because it shows at each use where a name comes from.
 
+Your own files work the same way. In the project `com.example.cafe`, the file `src/com/example/prices.anti` holds a price.
+
+```anti
+//! name: prices
+/// The price of `cups` cups of tea, in cents.
+pub fn tea(cups: int) -> int
+{
+	return cups * CUP;
+}
+
+const CUP: int = 180;
+```
+
+The program in `src/com/example/cafe.anti` imports it and calls the function.
+
+```text
+import anti.io;
+import com.example.prices;
+
+fn main() -> int
+{
+	io.println(f"three cups: {prices.tea(3)} cents");
+	return 0;
+}
+```
+
+`anti run` prints `three cups: 540 cents`. `tea` is `pub`, so the program may call it. `CUP` is not, so `prices.CUP` is refused outside its file.
+
 Split a file when a part of it has a purpose of its own, such as reading a format. Two modules cannot import each other, so put what both need in a third.
 
 Cost: none when the program runs. A dev build calls a function of another module and never inlines it, and a release build may.

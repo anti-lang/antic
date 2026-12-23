@@ -10,7 +10,7 @@ tags: [compilers, programming-languages]
 keywords: [compiler passes, intermediate representation, LLVM, link-time optimization, runtime archive, dump options, keep-llvm]
 ---
 
-A compiler turns the text you write into instructions that a processor runs. This chapter shows how antic does that, what it keeps of your program and what it drops. You can write programs without it. It pays off when you want to know what a line costs, since the later chapters show their features in the forms described here.
+Skip this chapter on a first reading, since you can write programs without it. A compiler turns the text you write into instructions that a processor runs. This chapter shows how antic does that, what it keeps of your program and what it drops. It pays off when you want to know what a line costs, since the later chapters show their features in the forms described here.
 
 Read "The compiler in plain words" first, and then the walk-through program with your eye on the function `area`. The other sections are reference.
 
@@ -640,7 +640,7 @@ An executable holds the code of the program, the parts of the runtime the progra
 | Release, objects | `antic --target linux-x86_64 --lto none -o walk walk.anti` | 209,608 |
 | Dev | `antic --dev --target linux-x86_64 -o walk walk.anti io.o lang.o` | 235,144 |
 
-The sizes are of antic 0.2.0 at commit `4fc133ccd`. The dev build needs `io.o` and `lang.o`, the dev objects of `anti.io` and `anti.lang`. `antic --dev --target linux-x86_64 -o io <archive>/std/anti/io.antl` writes the first.
+The sizes are of antic 0.2.0 at commit `4fc133ccd`. The dev build needs `io.o` and `lang.o`, the dev objects of `anti.io` and `anti.lang`. A package holds the library files of the modules and no dev object, so you make each one. `antic --dev --target linux-x86_64 -o io <archive>/std/anti/io.antl` writes the first.
 
 `llvm-objdump -h` and `llvm-objdump -t` of the release file give its parts.
 
