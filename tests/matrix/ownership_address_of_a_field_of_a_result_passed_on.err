@@ -1,0 +1,1 @@
+ownership_address_of_a_field_of_a_result_passed_on.anti:35:8: error: `&Counter.held(...).q` may hold `&c`, which a call was given, so it is no argument but a receiver [escaping-local]

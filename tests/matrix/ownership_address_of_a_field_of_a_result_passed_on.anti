@@ -1,0 +1,37 @@
+//! [M-11] The address of a field of what a getter of a local gives is passed
+//! on. The field holds a pointer that leads to the local, and the function that
+//! is called stores a part of it.
+
+struct Outer
+{
+	q: *Inner,
+}
+
+class Inner
+{
+	pub p: *int,
+}
+
+class Counter
+{
+	pub n: int = 0,
+
+	pub fn held(self) -> *Outer
+	{
+		return alloc Outer { q: alloc Inner { p: &self.n } };
+	}
+}
+
+let seen: ?*int = none;
+
+fn stash(i: **Inner)
+{
+	seen = (*i).p;
+}
+
+fn main() -> int
+{
+	let c = Counter { };
+	stash(&c.held().q);
+	return 0;
+}

@@ -1,0 +1,36 @@
+//! [M-11] A function makes a tree of a local text. A part read out of the tree
+//! may hold the text, so it is no argument, and the message names the copy that
+//! is the way out.
+
+import anti.text;
+
+struct Tree
+{
+	name: str,
+	kids: ?*Tree = none,
+}
+
+fn parse(s: str) -> *Tree
+{
+	return alloc Tree { name: s, kids: alloc Tree { name: s } };
+}
+
+fn show(t: *Tree)
+{
+}
+
+fn walk()
+{
+	let b = text.Builder { };
+	b.add("k");
+	let n = parse(b.text());
+	if let k = n.kids {
+		show(k);
+	}
+}
+
+fn main() -> int
+{
+	walk();
+	return 0;
+}

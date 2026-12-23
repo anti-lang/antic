@@ -1,0 +1,1 @@
+ownership_text_in_a_part_of_a_result_passed_on.anti:28:8: error: `k` may hold `&b`, which a call was given, so it is no argument but a receiver, `text.copy` gives a text of its own [escaping-local]

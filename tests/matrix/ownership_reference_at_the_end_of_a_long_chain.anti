@@ -1,0 +1,112 @@
+//! [M-11] A call puts its argument at the end of a chain of objects, five and
+//! seven pointers deep. What is read at the end is the local reference, for an
+//! argument, a getter of a local, a store and a result.
+
+struct End
+{
+	p: *int,
+}
+
+struct Link1
+{
+	a: *End,
+}
+
+struct Link2
+{
+	a: *Link1,
+}
+
+struct Link3
+{
+	a: *Link2,
+}
+
+struct Link4
+{
+	a: *Link3,
+}
+
+struct Link5
+{
+	a: *Link4,
+}
+
+struct Link6
+{
+	a: *Link5,
+}
+
+let seen: ?*int = none;
+
+fn five(p: *int) -> *Link4
+{
+	let e = alloc End { p: p };
+	let two = alloc Link2 { a: alloc Link1 { a: e } };
+	return alloc Link4 { a: alloc Link3 { a: two } };
+}
+
+fn seven(p: *int) -> *Link6
+{
+	return alloc Link6 { a: alloc Link5 { a: five(p) } };
+}
+
+class Counter
+{
+	pub n: int = 0,
+
+	pub fn chain(self) -> *Link4
+	{
+		return five(&self.n);
+	}
+}
+
+fn returned() -> *int
+{
+	let x = 1;
+	return five(&x).a.a.a.a.p;
+}
+
+fn stored()
+{
+	let x = 1;
+	seen = five(&x).a.a.a.a.p;
+}
+
+fn in_steps() -> *int
+{
+	let x = 1;
+	let two = five(&x).a.a;
+	let e = two.a.a;
+	return e.p;
+}
+
+fn of_a_getter() -> *int
+{
+	let c = Counter { };
+	return c.chain().a.a.a.a.p;
+}
+
+fn stash(e: *End)
+{
+	seen = e.p;
+}
+
+fn passed_on()
+{
+	let x = 1;
+	stash(five(&x).a.a.a.a);
+}
+
+fn seven_deep() -> *int
+{
+	let x = 1;
+	return seven(&x).a.a.a.a.a.a.p;
+}
+
+fn main() -> int
+{
+	stored();
+	passed_on();
+	return 0;
+}

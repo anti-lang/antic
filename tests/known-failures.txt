@@ -38,3 +38,4 @@ matrix_ownership_pointer_that_a_function_reads_out_refused T1105 antic takes the
 matrix_ownership_part_of_a_slice_of_a_getter_passed_on_refused T1105 antic takes a part of a slice that a function of a local gave as an argument, and the callee stores the reference in it.
 matrix_ownership_struct_that_a_call_gives_passed_on_refused T1105 antic takes the struct that a function made from an argument as an argument, and the callee stores the reference in it.
 matrix_ownership_element_of_an_iterator_passed_on_refused T1105 antic takes the element that an iterator made of a local gives as an argument, and the callee stores the reference in it.
+matrix_ownership_address_of_a_field_of_a_result_passed_on_refused T1105 antic takes the address of a field of what a function of a local gave as an argument, and the callee stores the reference in it.

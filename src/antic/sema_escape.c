@@ -47,6 +47,7 @@ struct reach {
     /* What the program may do with the value, though it may hold the local.
        An origin of many locals has no such leave. */
     enum leave leave;
+    bool bytes;                     /* the call was given a text */
 };
 
 /* DESIGN: an object of `alloc` may hold another, so one bit does not say how
@@ -228,6 +229,7 @@ static struct origin with_box(const struct escape_walk *w, struct origin o,
         list[i] = o.reach[i];
         if (list[i].boxed == 0) {
             list[i].place = place;
+            list[i].bytes = place != NULL && place->kind == TYPE_U8;
         }
         if (list[i].boxed < BOXED_MAX) {
             list[i].boxed++;
@@ -698,7 +700,8 @@ static struct origin place_of(const struct escape_walk *w,
     case EXPR_NAME:
         r = find(w, e->symbol);
         if (r != NULL) {
-            struct reach at = {index_of(w, r), e, true, 0, NULL, LEAVE_NONE};
+            struct reach at = {index_of(w, r), e, true, 0, NULL,
+                               LEAVE_NONE, false};
             return reach_one(w, at);
         }
         return other_place();
@@ -924,18 +927,15 @@ static unsigned boxes_between(const struct escape_walk *w,
 }
 
 /* Whether a value of type t may hold the local of r behind the pointers that
-   r counts, by the types. BOXED_MAX stands for any number from the one before
-   it on, since a read took one away. */
+   r counts, by the types. At BOXED_MAX the count stands still at each read, so
+   the number left is unknown and any that the types allow counts. */
 static bool may_hold(const struct escape_walk *w, const struct type *t,
                      const struct reach *r)
 {
-    unsigned at = 1u << r->boxed;
+    unsigned at = r->boxed < BOXED_MAX ? 1u << r->boxed : ~0u;
 
     if (t == NULL || sema_has_params(t)) {
         return true;
-    }
-    if (r->boxed == BOXED_MAX) {
-        at |= at >> 1;
     }
     return (boxes_to(w, t, NULL, r->place) & at) != 0;
 }
@@ -1572,6 +1572,9 @@ static void write_reference(struct text *out, const struct reach *r)
     write_expr(out, r->made);
 }
 
+/* What a message adds where a copy of the text is the way out. */
+static const char a_copy[] = ", `text.copy` gives a text of its own";
+
 /* Refuse e, whose value is or holds the reference of to, which would outlive
    its local. */
 static void refuse_local(struct escape_walk *w, const struct expr *e,
@@ -1582,8 +1585,7 @@ static void refuse_local(struct escape_walk *w, const struct expr *e,
     const char *kind =
         r->symbol->kind == SYMBOL_PARAM ? "parameter" : "local";
     const struct type *t = under_none(e->type);
-    const char *copy = t != NULL && t->kind == TYPE_STR
-                           ? ", `text.copy` gives a text of its own" : "";
+    const char *copy = t != NULL && t->kind == TYPE_STR ? a_copy : "";
     struct text made = {0};
 
     if (w->quiet) {
@@ -2129,8 +2131,9 @@ static void check_arguments(struct escape_walk *w, const struct expr *e)
             if (held->leave == LEAVE_RECEIVER) {
                 sema_check_at(w->c, NAME_ESCAPING_LOCAL, arg->pos,
                               "`%s` may hold `%s`, which a call was given, "
-                              "so it is no argument but a receiver",
-                              text_cstr(&named), text_cstr(&made));
+                              "so it is no argument but a receiver%s",
+                              text_cstr(&named), text_cstr(&made),
+                              held->bytes ? a_copy : "");
             } else {
                 sema_check_at(w->c, NAME_ESCAPING_LOCAL, arg->pos,
                               "`%s` holds the local reference `%s`, pass it "
