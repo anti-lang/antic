@@ -66,13 +66,22 @@ pub class Random
 		return draw % limit;
 	}
 
-	/// The next number from `low` up to but not including `high`.
+	/// The next number from `low` to `high`, both included.
+	///
+	/// A `high` below `low` gives `low`. The result is unbiased, as that of
+	/// `below` is.
 	pub fn between(self, low: int, high: int) -> int
 	{
 		if high <= low {
 			return low;
 		}
-		return low + self.below((high - low) as u64) as int;
+		/* The count of the numbers is one more than the span, and the range
+		   of every `int` has more of them than a `u64` counts. */
+		let span = (high - low) as u64;
+		if span == 0xFFFFFFFFFFFFFFFF {
+			return low + self.next() as int;
+		}
+		return low + self.below(span + 1) as int;
 	}
 
 	/// The next `bool`, true half the time.

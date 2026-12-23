@@ -1,64 +1,72 @@
-//! One seed gives one sequence, and two generators of one seed agree. `below`
-//! stays inside its limit and `fraction` inside the unit range.
-import anti.c;
+//! `Random` is xoshiro256** whose four words SplitMix64 fills from the seed.
+//! The numbers of three seeds are those of a second program, written in Python
+//! after the published algorithms. Every other function draws from the same
+//! sequence: `below` a remainder without bias, which draws again in the short
+//! tail, `between` with both bounds, `boolean`, `fraction` and `reseed`.
+//! [LIB-12]
 import anti.io;
 import anti.random;
+import anti.text;
 
-extern fn printf(fmt: ?*byte, ...) -> c.int;
+/// The largest and the smallest `int`.
+const LARGEST: int = 0x7FFF_FFFF_FFFF_FFFF;
+const SMALLEST: int = -LARGEST - 1;
+
+fn first_three(seed: u64)
+{
+	let r = random.Random(seed);
+	let a = r.next();
+	let b = r.next();
+	let c = r.next();
+	io.println(f"{seed}: {a} {b} {c}");
+}
 
 fn main() -> int
 {
-	let a = random.Random(42);
-	let b = random.Random(42);
-	let i = 0;
-	while i < 100 do {
-		if a.next() != b.next() {
-			return 1;
-		}
-		i += 1;
-	}
+	first_three(0);
+	first_three(42);
+	first_three(0xFFFF_FFFF_FFFF_FFFF);
 
-	let c = random.Random(7);
-	let counts = alloc [1][6]int;
-	i = 0;
-	while i < 6 do {
-		counts[0][i] = 0;
-		i += 1;
+	let r = random.Random(42);
+	let line = text.Builder { };
+	for 0..12 {
+		let n = r.below(6);
+		line.add(f" {n}");
 	}
-	i = 0;
-	while i < 6000 do {
-		let roll = c.below(6) as int;
-		if roll < 0 || roll > 5 {
-			return 2;
-		}
-		counts[0][roll] = counts[0][roll] + 1;
-		i += 1;
-	}
-	i = 0;
-	while i < 6 do {
-		/* Six thousand rolls of a fair die land far from an empty face. */
-		if counts[0][i] < 800 || counts[0][i] > 1200 {
-			return 3;
-		}
-		i += 1;
-	}
+	io.println(f"below 6:{line.text()}");
 
-	i = 0;
-	while i < 1000 do {
-		let f = c.fraction();
-		if f < 0.0 || f >= 1.0 {
-			return 4;
-		}
-		let n = c.between(10, 20);
-		if n < 10 || n >= 20 {
-			return 5;
-		}
-		i += 1;
+	r.reseed(42);
+	line.clear();
+	for 0..12 {
+		let n = r.between(-2, 3);
+		line.add(f" {n}");
 	}
+	io.println(f"between -2 and 3:{line.text()}");
 
-	let d = random.Random(42);
-	printf("%llu\n".ptr, d.next());
-	delete(counts);
-	io.println("done");
+	/* Nearly half the draws fall in the tail of this limit. */
+	r.reseed(42);
+	let a = r.below(0x8000_0000_0000_0001);
+	let b = r.below(0x8000_0000_0000_0001);
+	let c = r.below(0x8000_0000_0000_0001);
+	io.println(f"a large limit: {a} {b} {c}");
+
+	r.reseed(42);
+	let whole = r.between(SMALLEST, LARGEST);
+	io.println(f"the whole range: {whole}");
+	io.println(f"one value: {r.between(7, 7)}, {r.below(1)}");
+	io.println(f"none: {r.between(7, 3)}, {r.below(0)}");
+
+	r.reseed(42);
+	line.clear();
+	for 0..8 {
+		let yes = r.boolean();
+		line.add(f" {yes}");
+	}
+	io.println(f"boolean:{line.text()}");
+
+	r.reseed(42);
+	let x = r.fraction();
+	let y = r.fraction();
+	io.println(f"fraction: {x} {y}");
 	return 0;
 }
