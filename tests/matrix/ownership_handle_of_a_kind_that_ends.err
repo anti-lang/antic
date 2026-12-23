@@ -1,0 +1,1 @@
+ownership_handle_of_a_kind_that_ends.anti:14:9: error: `&lamps` refers to the local `lamps`, which ends at line 15 [escaping-local]

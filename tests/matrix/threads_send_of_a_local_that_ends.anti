@@ -1,0 +1,20 @@
+//! [K-8] [M-11] `send` of a channel keeps its value, so a pointer to a local
+//! that ends before the receiver reads it is refused.
+
+import anti.thread;
+
+fn fill(queue: *thread.Channel<*thread.Atomic<int>>)
+{
+	let hits = thread.Atomic<int> { };
+	queue.send(&hits);
+}
+
+fn main() -> int
+{
+	let queue = thread.Channel<*thread.Atomic<int>>(1);
+	fill(&queue);
+	let hits = queue.recv() else {
+		return 1;
+	};
+	return hits.load();
+}

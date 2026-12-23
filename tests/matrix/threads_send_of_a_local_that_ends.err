@@ -1,0 +1,1 @@
+threads_send_of_a_local_that_ends.anti:9:13: error: `&hits` refers to the local `hits`, which ends at line 10 [escaping-local]

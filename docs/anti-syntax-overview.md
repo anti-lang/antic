@@ -1273,7 +1273,7 @@ worker fn longest(names: []str) -> int { return names.len; }
 
 ## Shared state
 
-Threads share the three types of `anti.thread`. `Atomic<T>` holds an integer that starts at 0, with `load store add sub swap compare_swap`, each sequentially consistent. `add`, `sub` and `swap` give the value before. `Locked<T>` holds a value behind a lock, which `with` holds for one call. `Channel<T>` is a queue, whose `send` waits while it is full and whose `recv` gives `none` once it is closed and empty.
+Threads share the three types of `anti.thread`. `Atomic<T>` holds an integer that starts at 0, with `load store add sub swap compare_swap`, each sequentially consistent. `add`, `sub` and `swap` give the value before. `Locked<T>` holds a value behind a lock, which `with` holds for one call. `Channel<T>` is a queue, whose `send` waits while it is full and keeps its value, and whose `recv` gives `none` once it is closed and empty.
 
 ```anti
 import anti.collection.{List};

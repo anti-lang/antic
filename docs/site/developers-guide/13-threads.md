@@ -288,7 +288,7 @@ Where it lives: `atomic_call` of `src/antic/llvm_emit_call.c` and `src/rt/atomic
 
 `thread.Locked<T>` holds a value behind a lock, and starts at the default of `T`. `with(f)` holds the lock while `f` runs on the value, and nothing else reaches it.
 
-`thread.Channel<T>(capacity)` is a queue between threads. `send(v)` waits while the channel is full. `recv()` waits while it is empty, and gives `none` once the channel is closed and empty.
+`thread.Channel<T>(capacity)` is a queue between threads. `send(v)` waits while the channel is full. The channel keeps `v`, so the address of a local is refused there. `recv()` waits while it is empty, and gives `none` once the channel is closed and empty.
 
 ```anti
 //! name: queue

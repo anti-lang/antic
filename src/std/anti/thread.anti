@@ -54,7 +54,7 @@ extern fn anti_rt_mutex_lock(word: ?*byte);
 extern fn anti_rt_mutex_unlock(word: ?*byte);
 extern fn anti_rt_mutex_destroy(word: ?*byte);
 extern fn anti_rt_chan_new(size: int, capacity: int) -> ?*byte;
-extern fn anti_rt_chan_room(queue: ?*byte, values: ?*byte);
+extern fn anti_rt_chan_room(queue: ?*byte, keep values: ?*byte);
 extern fn anti_rt_chan_send(queue: ?*byte, value: ?*byte);
 extern fn anti_rt_chan_recv_begin(queue: ?*byte) -> ?*byte;
 extern fn anti_rt_chan_recv_end(queue: ?*byte);
@@ -302,8 +302,9 @@ pub class Channel<T>
 	}
 
 	/// Send `v`, and wait while the channel is full. A `send` on a closed
-	/// channel ends the program.
-	pub fn send(self, v: T)
+	/// channel ends the program. The channel keeps `v` until `recv` gives it,
+	/// so a pointer to a local cannot be sent.
+	pub fn send(self, keep v: T)
 	{
 		anti_rt_chan_send(self.queue, &v as *byte);
 	}

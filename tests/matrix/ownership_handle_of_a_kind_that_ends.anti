@@ -1,0 +1,20 @@
+//! [M-11] The entries of `HandleKind.open` hold the address and the line of
+//! their kind until the program ends, so a kind in a local is refused.
+
+import anti.lang;
+
+let level: int = 41;
+
+fn put_out(value: ?*byte) { }
+
+fn light() -> lang.Handle
+{
+	let lamps = lang.HandleKind { };
+	let close: fn(?*byte) = put_out;
+	return lamps.open(&level as *byte, &close);
+}
+
+fn main() -> int
+{
+	return light().index;
+}

@@ -28,8 +28,8 @@ extern fn anti_rt_trace_walk(into: ?*u64, room: int, skip: int) -> int;
 extern fn anti_rt_trace_frame(address: u64, out: ?*RawFrame);
 extern fn anti_rt_trace_text(frames: ?*RawFrame, count: int) -> ?*byte;
 extern fn anti_rt_trace_symbolize(frame: ?*RawFrame, out: ?*Frame);
-extern fn anti_rt_handle_open(kind: ?*byte, keep value: ?*byte,
-	close: fn(?*byte), report: ?*byte, report_length: int) -> Handle;
+extern fn anti_rt_handle_open(keep kind: ?*byte, keep value: ?*byte,
+	close: fn(?*byte), keep report: ?*byte, report_length: int) -> Handle;
 extern fn anti_rt_handle_get(kind: ?*byte, index: int, generation: int,
 	operation: ?*byte, operation_length: int) -> ?*byte;
 extern fn anti_rt_handle_take(kind: ?*byte, index: int, generation: int,
@@ -479,8 +479,9 @@ pub struct HandleKind
 	///
 	/// `close` ends the value when the entry is still open at exit. The entries
 	/// close in the order opposite to the one they opened in. It points at a
-	/// variable that holds the function.
-	pub fn open(self, keep value: *byte, close: *fn(?*byte)) -> Handle
+	/// variable that holds the function. The entry holds the address of the
+	/// kind and its `report`.
+	pub fn open(keep self, keep value: *byte, close: *fn(?*byte)) -> Handle
 	{
 		/* DESIGN: the runtime keeps the function until exit, and a parameter
 		   of function type never outlives the call, by F-7 of
