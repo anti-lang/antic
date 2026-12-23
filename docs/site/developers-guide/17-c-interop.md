@@ -327,7 +327,7 @@ The other ways to reach code that C compiled:
 For a Java programmer:
 
 - No exception crosses the boundary and nothing checks the arguments. A wrong pointer is a crash in C.
-- A `str` is no C string. `s.ptr` of a literal ends in a zero byte. `s.ptr` of a part of a text runs on into the rest of the text.
+- A `str` is no C string. `s.ptr` of a literal ends in a zero byte. `s.ptr` of a part of a text runs on into the rest of the text, and `text.to_c(s)` makes a copy that ends in one.
 
 For a C programmer:
 

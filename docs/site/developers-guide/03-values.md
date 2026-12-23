@@ -310,7 +310,7 @@ y = 2.0;
 
 A local is mutable. Its type never changes, so `x = "five"` after `let x = 5;` is an error. A local lives until the end of its block.
 
-`const` declares a constant. It names its type, and its value is a constant expression: literals, other constants, operators, `as`, `size_of`, `.len` of a constant `str` and `.len` of any fixed array, a local or a field as well. A constant stands at module level, in a block or in a class body. Inside the class its bare name reaches it, in the fields, their defaults and the functions, and outside it `Name.NAME` does. A local or a parameter of the same name wins over the constant. `pub const` makes one of a module visible to importers.
+`const` declares a constant. It names its type, and its value is a constant expression: literals, other constants, operators, `as`, `size_of`, `.len` of a constant `str` and `.len` of a fixed array that a variable, a parameter or a field holds. The array a call gives and an element at an index that is no constant give none. A constant stands at module level, in a block or in a class body. Inside the class its bare name reaches it, in the fields, their defaults and the functions, and outside it `Name.NAME` does. A local or a parameter of the same name wins over the constant. `pub const` makes one of a module visible to importers.
 
 ```anti
 class Limits
@@ -1160,6 +1160,8 @@ A `char` is one Unicode scalar value in 32 bits. A character literal is a `char`
 
 The bounds of `s[lo..hi]` count bytes. A bound inside a character cuts it, so the part is no valid UTF-8, and a pattern that searches it stops the program. `text.find` gives an index that falls between two characters.
 
+A `for` walks no `str`. `text.chars(s)` gives its characters and `text.to_bytes(s)` its bytes, and a `for` walks either.
+
 `[]byte` is a slice of bytes with no encoding. [Chapter 12]({{% relref "12-memory" %}}) covers slices.
 
 The string literals have seven prefixes.
@@ -1503,7 +1505,7 @@ For a Java programmer:
 For a C programmer:
 
 - A `str` is 16 bytes and carries its length. `strlen` is never needed, and a `str` may hold no NUL at its end.
-- A literal and a text that `text.format` made have a NUL after their bytes. A `str` from `text.trim` or `text.from_bytes` shares memory and has none of its own, so its `ptr` is no C string. `text.to_c` gives one.
+- A literal and a text that `text.format` made have a NUL after their bytes. A `str` from `s[lo..hi]`, `text.trim` or `text.from_bytes` shares memory and has none of its own, so its `ptr` is no C string. `text.to_c` gives one.
 - `'a'` is a `char` of 4 bytes, not an `int` and not a byte.
 - A `str` cannot be written through. The bytes of `text.copy(s)` can.
 
