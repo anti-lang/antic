@@ -92,7 +92,10 @@ The statements of `statements.cmake` add these, by their kinds:
 - `text`: an `f"..."` with format specifications in `text.format` and in a
   `text.Builder`, over numbers, an enum, a `bool` and a type with `to_text`
 - `level`, `name`: an enum from an integer, a `switch` that names each of its
-  values, and a `switch` over a `str` and a `char`
+  values, one with two values in an arm and a statement as an arm, and a `switch`
+  over a `str` and a `char`
+- `owner`: a class whose `own` fields hold a text, two of `List`, a `Map` and a
+  slice, torn down at the end of its block, on a way out of it or by `delete`
 - `list`, `map`, `set`: `List`, `Map` and `Set` with `sort` and `sort_by`
 - `steps`, `many`, `cast`, `bits`, `float`, `shared`, `check`: an iterator of
   the program, `alloc [n]T` and an array of class values, `as?`, bitfields,
