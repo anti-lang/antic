@@ -553,6 +553,31 @@ static bool made_by(const struct type *t, bool called)
     return !called;
 }
 
+/* Whether t meets the constraints of the type parameter p, reporting
+   nothing. map holds the arguments of the use, or is NULL. */
+static bool meets_param(struct checker *c, struct type *t, const struct type *p,
+                        const struct generic_map *map)
+{
+    size_t i;
+
+    if (!meets_float(t, p) ||
+        ((p->hooks & TYPE_PARAM_TEXT) != 0 && !sema_meets_text(c, t)) ||
+        ((p->hooks & TYPE_PARAM_DEFAULT) != 0 && !sema_type_has_default(t))) {
+        return false;
+    }
+    for (i = 0; i < HOOK_COUNT; i++) {
+        if ((p->hooks & (1u << i)) != 0 && !meets_hook(c, t, hook_names[i])) {
+            return false;
+        }
+    }
+    for (i = 0; i < p->iface_count; i++) {
+        if (!meets_iface(t, constraint_iface(c, p, i, map))) {
+            return false;
+        }
+    }
+    return true;
+}
+
 /* Name the copy of a generic type that holds pointers to the class t, as
    `, write `List<*Enemy>``, where a pointer meets the constraints of p. */
 static void name_pointer_form(struct checker *c, struct text *out,
@@ -564,7 +589,7 @@ static void name_pointer_form(struct checker *c, struct text *out,
     struct type *pointer = types_pointer(c->types, t);
 
     if (it == NULL || it->kind == ITEM_FN || t->kind != TYPE_CLASS ||
-        !sema_meets_param(c, pointer, p, map)) {
+        !meets_param(c, pointer, p, map)) {
         return;
     }
     text_append(out, ", write `");
