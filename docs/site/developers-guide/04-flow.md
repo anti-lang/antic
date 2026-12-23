@@ -1154,7 +1154,7 @@ A release that follows a failure alone is a `defer` that reads a flag. The block
 
 A `defer` takes effect where it stands. An exit above a `defer` does not run it. A deferred statement reads its variables when it runs, not when it is declared.
 
-The statement is a call, an assignment or a block. A call that may fail carries its handler, `defer fs.close(f) catch fatal;`.
+The statement is a call, an assignment or a block. A call that may fail carries its handler, `defer f.flush() catch fatal;`.
 
 A local of a class type with a `destruct` is torn down at the end of its block. It behaves as a `defer` written after its declaration. [Chapter 11]({{% relref "11-ownership" %}}) describes that order.
 

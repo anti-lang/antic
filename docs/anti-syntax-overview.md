@@ -375,10 +375,10 @@ switch kind {
 	else => { },
 }
 
-defer fs.close(f) catch fatal;
+defer f.close();
 assert(n > 0, "n must be positive");
 *slot = text.parse_int("7") catch { yield 0; };
-fs.flush(f) catch { yield; };
+f.flush() catch { yield; };
 
 let (quotient, rest) = (x / n, x % n);
 ```
@@ -614,8 +614,8 @@ import anti.fs;
 import anti.io;
 import anti.text;
 struct Config { size: int }
-fn parse(f: *fs.File) -> Config may fail { let size = try fs.size(f); return Config { size: size }; }
-fn process(f: *fs.File) may fail { try fs.write(f, b"x"); }
+fn parse(f: *fs.File) -> Config may fail { let size = try f.size(); return Config { size: size }; }
+fn process(f: *fs.File) may fail { f.write(b"x"); try f.flush(); }
 let s = "12";
 let t = "7";
 let path = "anti.toml";
@@ -632,23 +632,23 @@ let m = text.parse_int(t) catch fatal;
 fn load(path: str) -> Config may fail
 {
 	let f = try fs.open(path, fs.Mode.Read);
-	defer fs.close(f) catch fatal;
-	let size = try fs.size(f);
+	defer f.close();
+	let size = try f.size();
 	if size == 0 { fail "empty configuration"; }
-	return try parse(f);
+	return try parse(&f);
 }
 
 fn run(path: str) may fail
 {
 	let f = try fs.open(path, fs.Mode.Read);
-	try process(f);
-	try fs.close(f);
+	defer f.close();
+	try process(&f);
 }
 
 run(path) catch e { e.print(); };
 ```
 
-A handler ends with `yield v` or leaves the block. The name after `catch` is any identifier, scoped to the handler, and `catch { }` binds none. The error is deleted on every exit of the handler unless `fail e` hands it on, so `delete(e)` in the handler, and storing or returning `e`, are refused. A wrapper is an error of its own with a `cause`. `fail "text"` is `fail Error.new(0, "text")`. `fail` of any other `str`, an `f"..."` among them, makes an error of code 0 that owns a copy of the text. `try` forwards the error and is refused outside a function that may fail. A `yield` belongs to the innermost handler that holds it. A failing call stands in four places alone: as a statement, as the value of a `let` or an `if let`, on the right of `=` and after `return`. A `defer` runs on the `fail` path as on `return`, and a flag that its block tests tells the two apart. `Error` has `code`, `message`, an owned `cause`, the origin `at` that `fail` fills, and the frames of a trace when backtraces are on. It lives in `anti.lang`, the root of the standard library, which imports nothing. `e.text()` gives `error N: message`, or the message alone for code 0, with each cause on a line of its own, and the error keeps those bytes until it is deleted. `e.print()` writes that text to the standard error, and `e.fatal()` prints it and ends the program with `e.code` as its exit status, or 1 for code 0. `catch fatal` calls it, and in a worker it ends the whole program without running a `defer`. Libraries subclass it and callers test with `as?`. `anti.error` adds `SystemError`, with `from_errno()` and `from_win32()`, and `on_fatal` and `check`.
+A handler ends with `yield v` or leaves the block. The name after `catch` is any identifier, scoped to the handler, and `catch { }` binds none. The error is deleted on every exit of the handler unless `fail e` hands it on, so `delete(e)` in the handler, and storing or returning `e`, are refused. A wrapper is an error of its own with a `cause`. `fail "text"` is `fail Error.new(0, "text")`. `fail` of any other `str`, an `f"..."` among them, makes an error of code 0 that owns a copy of the text. `try` forwards the error and is refused outside a function that may fail. A `yield` belongs to the innermost handler that holds it. A failing call stands in four places alone: as a statement, as the value of a `let` or an `if let`, on the right of `=` and after `return`. A `defer` runs on the `fail` path as on `return`, and a flag that its block tests tells the two apart. `Error` has `code`, `message`, an owned `cause`, the origin `at` that `fail` fills, and the frames of a trace when backtraces are on. It lives in `anti.lang`, the root of the standard library, which imports nothing. `e.text()` gives `error N: message`, or the message alone for code 0, with each cause on a line of its own, and the error keeps those bytes until it is deleted. `e.print()` writes that text to the standard error, and `e.fatal()` prints it and ends the program with `e.code` as its exit status, or 1 for code 0. `catch fatal` calls it, and in a worker it ends the whole program without running a `defer`. Libraries subclass it and callers test with `as?`. `anti.error` adds `on_fatal` and `check`, and `anti.os` has `SystemError`, the error of a call that the system refuses, with `from_errno()`.
 
 The ABI of a `may fail` function is `?*Error f(args, R *out)`, with the result through an out pointer. `fn(A) -> R may fail` is its type as a value, a call through it is handled as a direct call is, and the header writes the ABI form. The compiler supplies that pointer. No result is a class value, so nothing is torn down with the binding. `may fail` is the one failing form. A C binding returns its error as an ordinary value, and a `may fail` wrapper turns it into a `fail`.
 
@@ -1655,7 +1655,9 @@ io.println(f"{n} items");
 import anti.fs;
 
 let f = fs.open("app.log", fs.Mode.Append) catch fatal;
-fs.close(f) catch fatal;
+f.write(b"started\n");
+f.flush() catch fatal;
+f.close();
 ```
 
 The 18 modules, with their public items and the functions among them that may fail:
@@ -1666,10 +1668,10 @@ The 18 modules, with their public items and the functions among them that may fa
 | `anti.io` | `print`, `println`, `eprint`, `eprintln`, `out`, `err`, `read_line`, `read_all`, `exit` | `read_line`, `read_all` |
 | `anti.text` | `Builder` with `add`, `write`, `text`, `len` and `clear`, `format`, `copy`, `to_c`, `from_c`, `from_bytes`, `to_bytes`, `equal`, `find`, `split`, `trim`, `starts_with`, `ends_with`, `join`, `lower`, `upper`, `chars`, `parse_int`, `parse_float` | `from_bytes`, `parse_int`, `parse_float` |
 | `anti.license` | `text` | |
-| `anti.error` | `SystemError` with `from_errno` and `from_win32`, `on_fatal`, `check` | |
-| `anti.time` | `Duration` with `nanoseconds`, `microseconds`, `milliseconds`, `seconds`, `as_milliseconds`, `as_seconds`, `add` and `between`, `now`, `wall`, `sleep` | |
-| `anti.os` | `INTERRUPT`, `BREAK`, `TERMINATE`, `on_signal`, `signal_pending`, `user_config_dir`, `user_data_dir`, `user_cache_dir` | the three directories |
-| `anti.fs` | `Mode` with `Read`, `Write` and `Append`, `File`, `open` with `Mode.Read` as its default, `read`, `write`, `flush`, `size`, `close`, `list`, `remove`, `rename`, `read_file`, `write_file` | every function |
+| `anti.error` | `on_fatal`, `check` | |
+| `anti.time` | `Duration` with `nanoseconds`, `milliseconds`, `seconds`, `between`, `as_milliseconds`, `as_seconds` and `add`, `now`, `wall`, `sleep` | |
+| `anti.os` | `args`, `env`, `program_dir`, `user_config_dir`, `user_data_dir`, `user_cache_dir`, `SystemError` with `from_errno` | the three directories |
+| `anti.fs` | `Mode` with `Read`, `Write` and `Append`, `File` with `read`, `write`, `flush`, `size` and `close`, `open` with `Mode.Read` as its default, `list`, `remove`, `rename`, `read_file`, `write_file` | every function but `File.write` and `File.close` |
 | `anti.random` | `Random` | |
 | `anti.collection` | `List<T>`, `sort`, `sort_by`, `Map<K, V>`, `Set<T>`, and the walks `ListWalk<T>`, `ListRefs<T>`, `MapWalk<K, V>`, `MapKeys<K, V>`, `MapValues<K, V>` and `SetWalk<T>` | |
 | `anti.args` | `Parser`, `UNKNOWN_OPTION`, `MISSING_VALUE`, `FLAG_WITH_VALUE` | `Parser.parse` |

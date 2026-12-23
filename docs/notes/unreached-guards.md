@@ -773,9 +773,9 @@ the third phase.
 | `apply` | An operator of integers that the switch does not name. | `binary` passes the ten operators of its levels alone, and the switch names each. |
 | `bind_eval_const` | A value of a kind the switch does not name. | `enum bind_eval_kind` has the three kinds the switch names. |
 
-## `src/rt/lock.c` and `src/rt/signal.c`
+## `src/rt/lock.c`
 
-The locks and the signals of the runtime, sorted by batch 3n of the
+The locks of the runtime, sorted by batch 3n of the
 third phase.
 
 | Function | What it guards against | Why no input reaches it |
@@ -783,7 +783,6 @@ third phase.
 | `order_take` | A lock that the thread holds already. | `held_already` stops the program at a lock its thread holds before the order is taken. |
 | `order_take` | Both orders of a pair recorded, the first not reported. | The second order of a pair is recorded where the first is found, and that marks the pair reported. |
 | `order_give` | A release without a take. | Every caller releases what it took. |
-| `deliver` | A signal outside the table, and one without a function. | The runtime catches a signal that `on_signal` registered alone, inside the table and with the function it takes, which is no `?fn`. |
 
 ## `src/antic/antl_io.c`, `src/antic/linker.c`, `src/antic/llvm_run.c`, `src/antic/userdirs.c`, `src/rt/regex.c` and `src/rt/cpu.c`
 

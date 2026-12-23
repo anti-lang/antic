@@ -91,11 +91,11 @@ sizes: Error 128, Odd 136, *Error 8
 
 An error made by `Error.new` does not own its message. `message` is a `str` that points at a literal, or at memory the program keeps alive as long as the error. `fail "literal"` makes such an error over the bytes of the literal. `fail` of any other `str` makes an error that owns a copy of the text, and `fail f"..."` makes one that owns the text, which the `f"..."` writes straight into the memory of the error. The error frees what it owns when it is deleted.
 
-`anti.error` adds four parts to the convention.
+`anti.os` and `anti.error` add four parts to the convention.
 
-- `SystemError` is the error of a failing system call, a class that inherits `lang.Error` and adds the field `errno`.
-- `SystemError.from_errno()` builds one from `errno` right after a C call that set it. Its code and `errno` hold the number, and its message holds the text of the system.
-- `SystemError.from_win32()` does the same with the last error of Win32. On every other system it gives an error of code 0 with an empty message.
+- `os.SystemError` is the error of a call that the system refuses, a class that inherits `lang.Error`. Its `code` is the number of the system, and it owns its message.
+- `alloc os.SystemError(code, subject)` builds one. The message is the text of the system for the number, after `subject` and a colon unless `subject` is empty. `anti.fs` names the path there.
+- `os.SystemError.from_errno(subject)` builds one from `errno` right after a C call that set it. `subject` is empty when the call leaves it out.
 - `error.on_fatal(f)` registers the one function that `fatal` runs before it ends the program, and `error.check(e)` calls `fatal` on the result of a function written by hand as `-> ?*Error`, such as a binding of C, when it holds an error.
 
 ```anti
@@ -103,6 +103,7 @@ An error made by `Error.new` does not own its message. `message` is a `str` that
 import anti.io;
 import anti.lang;
 import anti.error;
+import anti.os;
 
 extern fn fopen(path: ?*byte, mode: ?*byte) -> ?*byte;
 
@@ -110,7 +111,7 @@ fn open(path: str) -> ?*byte may fail
 {
 	let f = fopen(path.ptr, "r".ptr);
 	if f == none {
-		fail error.SystemError.from_errno();
+		fail os.SystemError.from_errno(path);
 	}
 	return f;
 }
@@ -118,27 +119,23 @@ fn open(path: str) -> ?*byte may fail
 fn main() -> int
 {
 	let f = open("/no/such/file") catch e {
-		let system = e as? *error.SystemError;
-		let number = 0;
-		if let s = system {
-			number = s.errno;
-		}
-		io.println(f"code {e.code}, errno {number}, a SystemError {system != none}");
+		let system = e as? *os.SystemError;
+		io.println(f"code {e.code}, {e.message}, a SystemError {system != none}");
 		yield none;
 	};
 	let nothing: ?*lang.Error = none;
 	error.check(nothing);
-	io.println(f"sizes: SystemError {size_of(error.SystemError)}, Error {size_of(lang.Error)}");
+	io.println(f"sizes: SystemError {size_of(os.SystemError)}, Error {size_of(lang.Error)}");
 	return 0;
 }
 ```
 
 ```text output
-code 2, errno 2, a SystemError true
+code 2, /no/such/file: No such file or directory, a SystemError true
 sizes: SystemError 136, Error 128
 ```
 
-`fopen` of a missing file sets `errno` to `ENOENT`, which is 2 on all six targets. The handler finds the class with `as?` and reads the field. `check` of `none` returns.
+`fopen` of a missing file sets `errno` to `ENOENT`, which is 2 on all six targets. The handler finds the class with `as?`. `check` of `none` returns.
 
 The checker refuses each of the following.
 
@@ -318,9 +315,9 @@ b1:
 
 In machine code the test after each call is two instructions. The next section shows them in a release build.
 
-`SystemError.from_errno()` is a function of `anti.error`, written in Anti. It reads `errno` through `anti_rt_errno` of the runtime, allocates the error and asks the runtime for the text of the number. The system writes that text into a buffer that its next call may write over, so `anti_rt_text_kept` copies it once, from its first use to the end of the program. Every error of the same text shares the copy, and the error owns no byte of its message.
+`SystemError.from_errno()` is a function of `anti.os`, written in Anti. It reads `errno` through `anti_rt_errno` of the runtime, allocates the error and asks the runtime for the text of the number. The system writes that text into a buffer that its next call may write over, so the error writes the text and its subject into memory of its own, which it frees when it is deleted.
 
-Where it lives: `lower_fail` and `write_origin` of `src/antic/lower_error.c` write a `fail`, and `lower_handle_error` of the same file the test after a call. `lower_function` of `src/antic/lower_function.c` adds the out pointer. `Error` and its functions are in `src/std/anti/lang.anti`, and `SystemError`, `on_fatal` and `check` in `src/std/anti/error.anti`, with `anti_rt_text_kept` in `src/rt/text.c`. `anti_rt_delete` is in `src/rt/object.c`, and `src/antic/header.c` writes the C form of a failing function.
+Where it lives: `lower_fail` and `write_origin` of `src/antic/lower_error.c` write a `fail`, and `lower_handle_error` of the same file the test after a call. `lower_function` of `src/antic/lower_function.c` adds the out pointer. `Error` and its functions are in `src/std/anti/lang.anti`, `on_fatal` and `check` in `src/std/anti/error.anti`, and `SystemError` in `src/std/anti/os.anti`. `anti_rt_delete` is in `src/rt/object.c`, and `src/antic/header.c` writes the C form of a failing function.
 
 ### What it costs
 
@@ -333,7 +330,7 @@ Where it lives: `lower_fail` and `write_origin` of `src/antic/lower_error.c` wri
 | Each frame the error passes | one compare, one branch taken, one return | the same |
 | Handling it | one call of `anti_rt_delete`: the teardown and one `free` | the same |
 | Bytes of an error | 128 on the heap, and what a class of the program adds | the same |
-| `SystemError.from_errno()` | one `malloc` of 136 bytes, the calls `anti_rt_errno` and `anti_rt_errno_text`, and one copy of each distinct text of the system, kept to the end of the program | the same |
+| `os.SystemError.from_errno(subject)` | one `malloc` of 136 bytes, the calls `anti_rt_errno` and `anti_rt_errno_text`, and the message, written into a block that grows from 32 bytes. The error frees it | the same |
 | Bytes in a frame | 8 for a result of 8 bytes that a failing call writes | the same or none |
 | Locks | 0 | 0 |
 | Atomic operations | 0 | 0 |

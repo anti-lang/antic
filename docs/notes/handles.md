@@ -1,9 +1,9 @@
 # Handles
 
 The table of `src/rt/handle.c` and `Handle` and `HandleKind` of `anti.lang`, by
-the rules LIB-2 and LIB-3 of `docs/v2-spec.md`. `Job` of `anti.thread` stands on
-them, and `anti.fs`, `anti.graphics` and `anti.audio` do from the steps L3, L8 and
-L9. `tests/matrix/types_handles_lib.anti` shows the whole form.
+the rules LIB-2 and LIB-3 of `docs/v2-spec.md`. `Job` of `anti.thread`, `File`
+of `anti.fs` and the types of `anti.graphics` stand on them, and `anti.audio` does from
+the step L9. `tests/matrix/types_handles_lib.anti` shows the whole form.
 
 ## A type on handles
 

@@ -623,10 +623,10 @@ each, until Eddie reviews them.
   exponent, each of which may be absent, and refuses `nan` and `inf`. A number too small
   for an `f64` gives zero. Reason: the two are no number, and zero is the nearest `f64`.
 - `[provisional]` `LIB-5`, `LIB-7`: `anti.text` has one public name that the table lacks,
-  `Chars`, the iterator that `chars` gives. `append` and `take` of `Builder` and `slice`
-  of the module stay public until `anti.args`, `anti.collection`, `anti.json` and
-  `anti.os` leave them. Reason: other steps rewrite those modules, and `slice` stands in for `s[lo..hi]`, which gives a `[]byte` until `T-4` is
-  built.
+  `Chars`, the iterator that `chars` gives. `append` and `take` of `Builder` stay
+  public until `anti.collection` and `anti.json` leave them, and `slice` of the module
+  until `T-4` is built. Reason: other steps rewrite those modules, and `slice` stands in
+  for `s[lo..hi]`, which gives a `[]byte` until then.
 - `[provisional]` `LIB-13`, `G-11`: `slice` is a function of the module, called as
   `mem.slice(&texts, xs)`. Reason: `LIB-13` writes it as a function of `Arena` with a
   type parameter, and `G-11` refuses such a function of a class.
@@ -680,3 +680,26 @@ each, until Eddie reviews them.
 - `[provisional]` `B-6`: a release program carries no debug information, and the
   names of its functions stay. Reason: a stack trace of a release program reads
   the names, and `<program>-symbols.zip` adds the file and the line.
+- `[provisional]` `LIB-11`: `now()` and `wall()` give an `int` of nanoseconds, and
+  `Duration.between(a, b)` is the time from the reading `a` to the reading `b`. The one
+  field of a `Duration` is `count`. Reason: the rule gives neither type nor order, v1 has
+  the `int`, and a field and a function of one struct share no name.
+- `[provisional]` `LIB-12`: `between` with a `high` below `low` gives `low`, and `below(0)`
+  gives 0. Reason: neither may fail, and v1 gives the same.
+- `[provisional]` `LIB-10`: `program_dir()` gives heap text, as the three user directories
+  do, and `""` where the system names no file. `args()` and `env(name)` give views that no
+  program deletes. Reason: the rule names no owner. The arguments and the environment
+  stay for the whole run, and the four directories then follow one rule.
+- `[provisional]` `LIB-10`: `os.SystemError(code, subject)` writes the text of the system
+  after `subject` and a colon, and the error owns the message. `SystemError.from_errno`
+  stays as its one other function, with `subject` as an optional argument. Reason: `LIB-8`
+  wants the path in the message, and an `extern fn` cannot name `errno`, a macro of C.
+- `[provisional]` `LIB-10`: `anti.error` keeps `on_fatal` and `check`, which the table of
+  `LIB-5` lacks. Reason: they belong to the rules of `Error`, which the step of that class
+  builds.
+- `[provisional]` `LIB-8`: every `flush` after a failed write reports the first one again.
+  Reason: the file lacks those bytes for good, and a second `flush` that succeeds would say
+  otherwise.
+- `[provisional]` `LIB-8`: the message of a failed `rename` names both paths, as in "a.txt
+  to b.txt: No such file or directory". Reason: the system does not say which of the two
+  it refused.
