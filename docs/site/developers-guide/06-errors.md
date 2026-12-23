@@ -3,7 +3,7 @@ title: "Errors"
 description: "may fail, fail, try and handlers, how an error travels back, error origins and stack traces and their cost, assert and the dev checks, warnings with allow."
 summary: "`may fail`, `fail`, `try` and the handlers, how an error travels back from `fail` to its handler, error origins and stack traces and their cost, `assert` and the checks of dev mode, and the warnings with `allow` and the safety checks, each with how antic builds it and what it costs."
 date: 2026-10-11T08:10:24+02:00
-lastmod: 2026-10-26T12:00:00+01:00
+lastmod: 2026-12-23T12:00:00+01:00
 draft: true
 weight: 60
 tags: [compilers, programming-languages]
@@ -22,7 +22,18 @@ Java and C++ throw an exception, which leaves the function and every caller unti
 
 `may fail` after the result marks a function that can fail. Such a function leaves on one of two channels. `return v;` leaves with its result. `fail e;` leaves with an error, a `*Error`, and gives no result.
 
-`fail "text";` is `fail alloc lang.Error(0, "text");`. `fail` takes any other `str` as well, as `fail reason;`, and an `f"..."`, as `fail f"no file {path}";`. Those errors have code 0 too. `Error` is a class of `anti.lang`, and a file names it `lang.Error`. It holds a `code`, a `message`, the error that caused it and the position of its first `fail`. `lang.Error(code, message)` makes one and copies the message, so the bytes it came from may be freed or changed before the error is read. A program declares a class of its own that inherits `lang.Error` and adds fields. Its `construct` gives the code and the message to `self.super.construct` first. A handler tests for the class with `as?`. [Chapter 9]({{% relref "09-classes" %}}) describes classes, inheritance and `as?`.
+`fail "text";` is `fail alloc lang.Error(0, "text");`. `fail` takes any other `str` as well, as `fail reason;`, and an `f"..."`, as `fail f"no file {path}";`. Those errors have code 0 too.
+
+`Error` is a class of `anti.lang`, and a file names it `lang.Error` without an import. Its `construct` takes the code and the message. A handler reads these fields:
+
+| Field | Holds |
+|---|---|
+| `code: int` | a number for the program to act on |
+| `message: str` | one line of text, which the error owns |
+| `cause: ?*Error` | the error below this one, or `none` |
+| `at: SourceLocation` | the place of the first `fail` |
+
+A program declares a class of its own that inherits `lang.Error` and adds fields. Its `construct` gives the code and the message to `self.super.construct` first. A handler tests for the class with `as?`. [Chapter 9]({{% relref "09-classes" %}}) describes classes, inheritance and `as?`.
 
 A call of a function that may fail is handled where it stands. The next section holds the forms: `try` forwards the error, and `catch` handles it. A call with neither is refused.
 
@@ -92,16 +103,14 @@ sizes: Error 112, Odd 120, *Error 8
 
 An error owns its message, which always lies on the heap. `lang.Error(code, message)` copies the text, and so does `fail` of a `str`, a literal among them. `fail f"..."` copies nothing, since the `f"..."` writes its text straight into the memory that the error takes over. The error frees its message and its `cause` when it is deleted.
 
-`anti.os` adds three parts to the convention.
+`os.SystemError` of `anti.os` is the error of a call that the system refuses, and it inherits `lang.Error`. Its `code` is the number of the system.
 
-- `os.SystemError` is the error of a call that the system refuses, a class that inherits `lang.Error`. Its `code` is the number of the system, and it owns its message.
 - `alloc os.SystemError(code, subject)` builds one. The message is the text of the system for the number, after `subject` and a colon unless `subject` is empty. `anti.fs` names the path there.
-- `os.SystemError.from_errno(subject)` builds one from `errno` right after a C call that set it. `subject` is empty when the call leaves it out.
+- `os.SystemError.from_errno(subject)` builds one from `errno`, right after a C call that set it. `subject` may be left out.
 
 ```anti
 //! name: syserr
 import anti.io;
-import anti.lang;
 import anti.os;
 
 extern fn fopen(path: ?*byte, mode: ?*byte) -> ?*byte;
@@ -122,6 +131,7 @@ fn main() -> int
 		io.println(f"code {e.code}, {e.message}, a SystemError {system != none}");
 		yield none;
 	};
+	io.println(f"file {f != none}");
 	io.println(f"sizes: SystemError {size_of(os.SystemError)}, Error {size_of(lang.Error)}");
 	return 0;
 }
@@ -129,6 +139,7 @@ fn main() -> int
 
 ```text output
 code 2, /no/such/file: No such file or directory, a SystemError true
+file false
 sizes: SystemError 112, Error 112
 ```
 
@@ -342,7 +353,7 @@ An error that does occur costs one heap allocation, where a call that succeeds c
 For a Java programmer:
 
 - A failing call is visible in the source. Every one carries `try` or a handler, and no error passes a function that does not say so.
-- An error is deleted when its handler ends. A handler that wants to keep it wraps it or hands it on. Storing it is refused.
+- An error is deleted when its handler ends. A handler hands it on with `fail e;`, or puts its code and message into a new error. Storing it is refused.
 - A class of errors is tested with `e as? *Odd`, not chosen by the type in the `catch`.
 
 For a C programmer:
@@ -380,7 +391,7 @@ A call that may fail stands in four places: as a statement, as the value of a `l
 
 A handler that ends with `yield none;` counts a failure as `none`, where the result can be `none`.
 
-The error a handler binds is deleted at every exit of the handler. `fail e;` takes it away first by handing it to the caller. The error is lent to the handler, so `delete(e)`, `return e` and storing `e` are refused. The same holds for `e as *Error` and for the `x` of `if let x = e as? *T`, which are the same object. `fail x;` is refused too. `fail e;` is the form to write, inside that `if let` as well. The name of the error ends with the handler.
+The error a handler binds is deleted at every exit of the handler. `fail e;` takes it away first by handing it to the caller. The error is lent to the handler, so `delete(e)`, `return e` and storing `e` are refused, also as the `cause` of another error. The same holds for `e as *Error` and for the `x` of `if let x = e as? *T`, which are the same object. `fail x;` is refused too. `fail e;` is the form to write, inside that `if let` as well. The name of the error ends with the handler.
 
 `yield v` gives the value as `let` gives a variable its value. No call gives a class value, so `v` is a plain value or a pointer.
 
@@ -690,12 +701,12 @@ For a C programmer:
 
 - `catch { }` with an empty block drops the error on purpose, and deletes it. Nothing leaks.
 - The error is freed at the end of the handler. The checker refuses a bare `e` stored by `let`, `=` or `yield`, or into a literal, which would dangle.
-- `catch fatal` is the `perror` and `exit` pair: it prints the error and ends the program with its code, or with 1 when the code is 0.
+- `catch fatal` is `perror` and `exit` in one: it prints the error and ends the program with its code, or with 1 when the code is 0.
 
 For a C++ programmer:
 
 - A handler cannot rethrow with a bare statement. `fail e;` hands the same error on, with its origin unchanged.
-- An error owns the one in its `cause` field and deletes it with itself. The error a handler binds is deleted by the handler, so it is no cause of another error.
+- An error owns the one in its `cause` field and deletes it with itself. The error a handler binds belongs to the handler, so it cannot become that field of another error.
 - A handler does not follow a call in the middle of an expression. The call is bound with `let` first.
 
 ## Error origins and stack traces
@@ -712,13 +723,65 @@ The text of an error is `error N: message`, or the message alone when the code i
 
 A handler that wants to say more fails with a new error. It takes the code of the caught error and puts `{e.message}` into its own message, as `load` does below. The new error has an origin of its own.
 
+The `cause` holds a second error that the program made itself. The library sets it as well: a `json.ReadError` has the error of a `read_json` below it. A handler reads the chain through `e.cause`, and the chain ends with the error.
+
+```anti
+//! name: cause
+import anti.io;
+
+fn save(room: int, need: int) may fail
+{
+	if room < need {
+		let e = alloc lang.Error(5, "cannot save the level");
+		e.cause = alloc lang.Error(28, "the disk is full");
+		fail e;
+	}
+}
+
+fn main() -> int
+{
+	save(10, 64) catch e {
+		io.println(f"{e}");
+		if let below = e.cause {
+			io.println(f"the code below is {below.code}");
+		}
+	};
+	return 0;
+}
+```
+
+```text output
+error 5: cannot save the level
+error 28: the disk is full
+the code below is 28
+```
+
+The caught error is no such cause, since its handler deletes it.
+
+```anti refused
+//! error: `e` outlives its `catch`
+fn low() -> int may fail
+{
+	fail "low";
+}
+
+fn high() -> int may fail
+{
+	return low() catch e {
+		let above = alloc lang.Error(2, "high");
+		above.cause = e;
+		fail above;
+	};
+}
+```
+
 Use `{e.message}` to wrap an error and `{e}` to show or log one. `{e}` is the whole text. In a message it repeats the code, and in a dev build it puts the frames of the caught error there as well.
 
 An error may also carry a stack trace, the return addresses of the calls that led to the `fail`. The trace is captured at the first `fail`, together with the origin, when backtraces are on. They are on in a dev build and off in a release build. A release program turns them on with the option `--anti.backtrace` on its command line, without being built again. [Chapter 15]({{% relref "15-runtime-options" %}}) describes the options of the runtime.
 
 A trace holds raw frames: an address, and the module it lies in with its build id and its base address. The text of the error holds them after the causes in that raw form. `anti symbols resolve` of [chapter 18]({{% relref "18-the-tool" %}}) turns it into names and lines from the symbols archive of a release.
 
-`lang.StackTrace.capture()` takes a trace anywhere, in any build. `capture(skip)` leaves out the `skip` innermost frames. Its `frames` are the raw frames, and `text()` gives the raw form. `symbolize()` reads the name of the function of each frame from the symbol table of the program. In a build with `-g` it reads the file and the line as well.
+`lang.StackTrace.capture()` takes a trace anywhere, in any build, and the program deletes it. `capture(skip)` leaves out the `skip` innermost frames. Its `frames` are the raw frames, and `text()` gives the raw form. `symbolize()` reads the name of the function of each frame from the symbol table of the program. In a build with `-g` it reads the file and the line as well.
 
 ```anti
 //! name: origin
@@ -824,7 +887,7 @@ fn main() -> int
 		show(e);
 		yield 0;
 	};
-	let b = call(fn() -> int { fail "anonymous"; }) catch e {
+	let b = call(fn() { fail "anonymous"; }) catch e {
 		show(e);
 		yield 0;
 	};
@@ -979,7 +1042,7 @@ fn main() -> int
 checked -4
 ```
 
-The page builds the program in release mode, where the first assertion is gone and `checked(-5)` returns -4. A dev build of it prints `asr.anti:7: assertion failed: n is not negative` and aborts.
+The page builds the program in release mode, where the first assertion is gone and `checked(-5)` returns -4. A dev build of it prints `asr.anti:6: assertion failed: n is not negative` and aborts.
 
 The checker refuses each of the following.
 
@@ -1262,7 +1325,7 @@ For a Java programmer:
 For a C programmer:
 
 - No flag selects the warnings. Every warning is on in every build.
-- A clause names one finding and covers one statement, declaration, field or file. No pragma turns a warning off for the rest of the file from where it stands.
+- A clause names one finding and covers one statement, one declaration or the whole file. No pragma turns a warning off for the rest of the file from where it stands.
 
 For a C++ programmer:
 
