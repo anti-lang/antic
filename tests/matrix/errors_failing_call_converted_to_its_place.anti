@@ -1,0 +1,584 @@
+//! T1443: a call whose value converts to the type of the place that takes it.
+//! Every place holds `none` or another value before the call, in each round of
+//! a loop, so a flag or a word that the call leaves out shows. A line gives
+//! the rounds of 4 that read a wrong value, which is 0.
+
+import anti.io;
+import anti.lang;
+
+struct Pair { a: int, b: int }
+
+interface Shape { fn area(self) -> int; }
+
+struct Tile implements Shape
+{
+	n: int,
+
+	pub fn area(self) -> int { return self.n; }
+}
+
+class Base { pub n: int = 0 }
+
+class Disc inherits Base implements Shape
+{
+	fn construct(self, n: int) may fail
+	{
+		if n > 3 {
+			fail "big";
+		}
+		self.n = n;
+	}
+
+	pub fn area(self) -> int { return self.n; }
+}
+
+struct Holder { v: ?int, p: ?Pair, s: ?*Shape, f: ?fn(int) -> int, g: ?fn(int) -> int may fail }
+
+let held: ?int = none;
+
+fn say(name: str, wrong: int)
+{
+	io.println(f"{name} {wrong}");
+}
+
+fn miss(right: bool) -> int
+{
+	if right {
+		return 0;
+	}
+	return 1;
+}
+
+fn whole(n: int) -> int may fail
+{
+	if n > 3 {
+		fail "big";
+	}
+	return n;
+}
+
+fn pair(n: int) -> Pair may fail
+{
+	if n > 3 {
+		fail "big";
+	}
+	return Pair { a: n, b: n + 1 };
+}
+
+fn word(n: int) -> str may fail
+{
+	if n > 3 {
+		fail "big";
+	}
+	return "word";
+}
+
+/// `none` below 2, so a `??int` that holds it differs from `none`.
+fn perhaps(n: int) -> ?int may fail
+{
+	if n > 3 {
+		fail "big";
+	}
+	if n < 2 {
+		return none;
+	}
+	return n;
+}
+
+fn pick(t: *Tile, n: int) -> *Tile may fail
+{
+	if n > 3 {
+		fail "big";
+	}
+	return t;
+}
+
+worker fn twice(n: int) -> int { return n * 2; }
+
+fn thrice(n: int) -> int { return n * 3; }
+
+fn a_worker() -> worker fn(int) -> int { return twice; }
+
+/// A value of a function that may fail, from a function that may fail.
+fn a_function(n: int) -> fn(int) -> int may fail may fail
+{
+	if n > 3 {
+		fail "big";
+	}
+	return whole;
+}
+
+fn a_let()
+{
+	let wrong = 0;
+	for i in 0..4 {
+		let v: ?int = whole(i) catch { break; };
+		wrong += miss(v == i);
+		v = none;
+	}
+	say("let", wrong);
+	wrong = 0;
+	for i in 0..4 {
+		let v: ?int = whole(i) catch e { yield e.message.len; };
+		wrong += miss(v == i);
+		v = none;
+	}
+	say("let catch e", wrong);
+	wrong = 0;
+	for i in 0..4 {
+		let v: ?int = whole(i) catch fatal;
+		wrong += miss(v == i);
+		v = none;
+	}
+	say("let catch fatal", wrong);
+	wrong = 0;
+	for i in 0..4 {
+		let v: ?int = whole(i + 4) catch { yield i; };
+		wrong += miss(v == i);
+		v = none;
+	}
+	say("let yield", wrong);
+}
+
+fn a_try() may fail
+{
+	let wrong = 0;
+	for i in 0..4 {
+		let v: ?int = try whole(i);
+		wrong += miss(v == i);
+		v = none;
+	}
+	say("let try", wrong);
+	wrong = 0;
+	let w: ?int = none;
+	for i in 0..4 {
+		w = try whole(i);
+		wrong += miss(w == i);
+		w = none;
+	}
+	say("assign try", wrong);
+}
+
+fn a_let_of_each_type()
+{
+	let wrong = 0;
+	for i in 0..4 {
+		let v: ?Pair = pair(i) catch { break; };
+		wrong += miss(v == Pair { a: i, b: i + 1 });
+		v = none;
+	}
+	say("let of a struct", wrong);
+	wrong = 0;
+	for i in 0..4 {
+		let v: ?str = word(i) catch { break; };
+		wrong += miss(v == "word");
+		v = none;
+	}
+	say("let of a str", wrong);
+	wrong = 0;
+	for i in 0..4 {
+		let v: ??int = perhaps(i) catch { break; };
+		let want: ?int = none;
+		if i > 1 {
+			want = i;
+		}
+		wrong += miss(v != none && v == want);
+		v = none;
+	}
+	say("let of a ??int", wrong);
+	wrong = 0;
+	for i in 0..4 {
+		let v: ??int = whole(i) catch { break; };
+		let want: ?int = i;
+		wrong += miss(v == want);
+		v = none;
+	}
+	say("let of a ??int from an int", wrong);
+	wrong = 0;
+	for i in 0..4 {
+		let v: ??int = perhaps(i + 4) catch { yield none; };
+		wrong += miss(v != none);
+		v = none;
+	}
+	say("let of a ??int yields none", wrong);
+}
+
+fn an_assignment()
+{
+	let wrong = 0;
+	let v: ?int = none;
+	for i in 0..4 {
+		v = whole(i) catch { break; };
+		wrong += miss(v == i);
+		v = none;
+	}
+	say("assign", wrong);
+	wrong = 0;
+	for i in 0..4 {
+		v = whole(i + 4) catch { yield i; };
+		wrong += miss(v == i);
+		v = none;
+	}
+	say("assign yield", wrong);
+	wrong = 0;
+	let d: ??int = none;
+	for i in 0..4 {
+		d = perhaps(i) catch { break; };
+		wrong += miss(d != none);
+		d = none;
+	}
+	say("assign a ??int", wrong);
+	wrong = 0;
+	let p: ?Pair = none;
+	for i in 0..4 {
+		p = pair(i) catch { break; };
+		wrong += miss(p == Pair { a: i, b: i + 1 });
+		p = none;
+	}
+	say("assign a struct", wrong);
+}
+
+fn a_failed_assignment()
+{
+	let wrong = 0;
+	let v: ?int = none;
+	for i in 0..4 {
+		v = none;
+		v = whole(i + 4) catch { continue; };
+		wrong += 1;
+	}
+	wrong += miss(v == none);
+	say("assign that fails", wrong);
+}
+
+fn a_part()
+{
+	let wrong = 0;
+	let h = Holder { v: none, p: none, s: none, f: none, g: none };
+	for i in 0..4 {
+		h.v = whole(i) catch { break; };
+		wrong += miss(h.v == i);
+		h.v = none;
+	}
+	say("field", wrong);
+	wrong = 0;
+	let p = &h;
+	for i in 0..4 {
+		p.p = pair(i) catch { break; };
+		wrong += miss(h.p == Pair { a: i, b: i + 1 });
+		p.p = none;
+	}
+	say("field through a pointer", wrong);
+	wrong = 0;
+	let list: [4]?int = [none; 4];
+	for i in 0..4 {
+		list[i] = whole(i) catch { break; };
+		wrong += miss(list[i] == i);
+		list[i] = none;
+	}
+	say("element", wrong);
+	wrong = 0;
+	for i in 0..4 {
+		held = whole(i) catch { break; };
+		wrong += miss(held == i);
+		held = none;
+	}
+	say("module variable", wrong);
+}
+
+fn each(f: fn(int))
+{
+	for i in 0..4 {
+		f(i);
+	}
+}
+
+fn a_captured_variable()
+{
+	let wrong = 0;
+	let v: ?int = none;
+	each(fn(i) {
+		v = whole(i) catch { return; };
+		wrong += miss(v == i);
+		v = none;
+	});
+	say("captured variable", wrong);
+	wrong = 0;
+	for i in 0..4 {
+		let w: ?int = whole(i) catch { break; };
+		each(fn(k) { wrong += miss(w == i); });
+		w = none;
+	}
+	say("let that is captured", wrong);
+}
+
+fn returned(n: int) -> ?int
+{
+	return whole(n) catch { yield 9; };
+}
+
+fn returned_by_try(n: int) -> ?Pair may fail
+{
+	return try pair(n);
+}
+
+fn a_return()
+{
+	let wrong = 0;
+	for i in 0..4 {
+		let v = returned(i);
+		wrong += miss(v == i && returned(i + 4) == 9);
+		v = none;
+	}
+	say("return", wrong);
+	wrong = 0;
+	for i in 0..4 {
+		let v = returned_by_try(i) catch { break; };
+		wrong += miss(v == Pair { a: i, b: i + 1 });
+		v = none;
+	}
+	say("return try", wrong);
+}
+
+fn plain(n: int) -> int { return n; }
+
+fn plain_pair(n: int) -> Pair { return Pair { a: n, b: n + 1 }; }
+
+fn takes(v: ?int, p: ?Pair, n: int) -> bool
+{
+	return v == n && p == Pair { a: n, b: n + 1 };
+}
+
+/// The value of a call that cannot fail, in each place that converts it.
+fn without_may_fail()
+{
+	let wrong = 0;
+	let v: ?int = none;
+	for i in 0..4 {
+		let w: ?int = plain(i);
+		let p: ?Pair = plain_pair(i);
+		v = plain(i);
+		wrong += miss(v == i && takes(w, p, i));
+		v = none;
+		w = none;
+		p = none;
+	}
+	say("let and assign without may fail", wrong);
+	wrong = 0;
+	for i in 0..4 {
+		wrong += miss(takes(plain(i), plain_pair(i), i));
+	}
+	say("argument", wrong);
+	wrong = 0;
+	for i in 0..4 {
+		let h = Holder { v: plain(i), p: plain_pair(i), s: none, f: none, g: none };
+		let list: [2]?int = [plain(i), none];
+		let fill: [2]?int = [plain(i); 2];
+		let both: (?int, ?Pair) = (plain(i), plain_pair(i));
+		let (a, b) = both;
+		wrong += miss(takes(h.v, h.p, i) && list[0] == i && fill[1] == i
+			&& takes(a, b, i));
+		h.v = none;
+		h.p = none;
+		list[0] = none;
+		fill[1] = none;
+		both = (none, none);
+	}
+	say("literals", wrong);
+	wrong = 0;
+	for i in 0..4 {
+		let w = perhaps(i + 4) catch { yield plain(i); };
+		wrong += miss(w == i);
+		w = none;
+	}
+	say("yield of a call", wrong);
+}
+
+/// `none` where the call fails, which `if let` and `else` then test.
+fn a_test()
+{
+	let wrong = 0;
+	for i in 0..4 {
+		let v = perhaps(i + 2) catch { yield none; } else {
+			wrong += miss(i > 1);
+			continue;
+		};
+		wrong += miss(v == i + 2);
+	}
+	say("let else", wrong);
+	wrong = 0;
+	for i in 0..4 {
+		if let v = perhaps(i + 2) catch { yield none; } {
+			wrong += miss(v == i + 2);
+		} else {
+			wrong += miss(i > 1);
+		}
+	}
+	say("if let", wrong);
+}
+
+fn as_shape(t: *Tile, n: int) -> *Shape
+{
+	return pick(t, n) catch { yield t; };
+}
+
+fn an_interface()
+{
+	let wrong = 0;
+	let t = Tile { n: 7 };
+	let other = Tile { n: 5 };
+	let s: *Shape = &other;
+	for i in 0..4 {
+		let v: *Shape = pick(&t, i) catch { break; };
+		wrong += miss(v.area() == 7);
+		v = &other;
+	}
+	say("let of an interface", wrong);
+	wrong = 0;
+	for i in 0..4 {
+		s = pick(&t, i) catch { break; };
+		wrong += miss(s.area() == 7 && as_shape(&t, i * 2).area() == 7);
+		s = &other;
+	}
+	say("assign and return an interface", wrong);
+	wrong = 0;
+	for i in 0..4 {
+		let v: ??*Shape = pick(&t, i) catch { break; };
+		let w = v else { wrong += 1; continue; };
+		wrong += miss(w != none && w.area() == 7);
+		v = none;
+	}
+	say("let of a ??*Shape", wrong);
+	wrong = 0;
+	let h = Holder { v: none, p: none, s: none, f: none, g: none };
+	for i in 0..4 {
+		h.s = pick(&t, i) catch { break; };
+		let v = h.s;
+		wrong += miss(v != none && v.area() == 7);
+		h.s = none;
+	}
+	say("field of an interface", wrong);
+}
+
+fn an_alloc()
+{
+	let wrong = 0;
+	for i in 0..4 {
+		let v: ??*Disc = alloc Disc(i) catch { break; };
+		let w = v else { wrong += 1; continue; };
+		wrong += miss(w != none && w.n == i);
+		if w != none {
+			delete(w);
+		}
+		v = none;
+	}
+	say("let of a ??*Disc", wrong);
+	wrong = 0;
+	let k: ??*Disc = none;
+	for i in 0..4 {
+		k = alloc Disc(i) catch { break; };
+		let w = k else { wrong += 1; continue; };
+		wrong += miss(w != none && w.n == i);
+		if w != none {
+			delete(w);
+		}
+		k = none;
+	}
+	say("assign a ??*Disc", wrong);
+	wrong = 0;
+	for i in 0..4 {
+		let v: ?*Disc = alloc Disc(i) catch { break; };
+		let b: ?*Base = alloc Disc(i) catch { break; };
+		let s: ?*Shape = alloc Disc(i) catch { break; };
+		wrong += miss(v != none && b != none && s != none && v.n == i
+			&& b.n == i && s.area() == i);
+		delete(v);
+		delete(b);
+		delete(s);
+		v = none;
+		b = none;
+		s = none;
+	}
+	say("let of a pointer, a base and an interface", wrong);
+}
+
+fn a_function_value()
+{
+	let wrong = 0;
+	let h = Holder { v: none, p: none, s: none, f: none, g: none };
+	let g: ?fn(int) -> int may fail = none;
+	for i in 0..4 {
+		let f: ?fn(int) -> int may fail = a_function(i) catch { break; };
+		g = a_function(i) catch { break; };
+		h.g = a_function(i) catch { break; };
+		let k = h.g;
+		wrong += miss(f != none && g != none && k != none);
+		if f != none && g != none && k != none {
+			let a = f(i) catch { yield 9; };
+			let b = g(i) catch { yield 9; };
+			let c = k(i) catch { yield 9; };
+			wrong += miss(a == i && b == i && c == i);
+		}
+		f = none;
+		g = none;
+		h.g = none;
+	}
+	say("a ?fn", wrong);
+	wrong = 0;
+	let w: fn(int) -> int = thrice;
+	for i in 0..4 {
+		let f: fn(int) -> int = a_worker();
+		let o: ?fn(int) -> int = a_worker();
+		w = a_worker();
+		h.f = a_worker();
+		let k = h.f;
+		wrong += miss(f(i) == i * 2 && w(i) == i * 2);
+		wrong += miss(o != none && o(i) == i * 2);
+		wrong += miss(k != none && k(i) == i * 2);
+		f = thrice;
+		o = none;
+		w = thrice;
+		h.f = none;
+	}
+	say("a worker as a function", wrong);
+}
+
+fn plain_word(n: int) -> str
+{
+	if n > 1 {
+		return "two";
+	}
+	return "one";
+}
+
+fn show(f: lang.Format)
+{
+	io.println(f);
+}
+
+/// A failing call stands in no argument, so a `Format` takes a plain one.
+fn a_format()
+{
+	for i in 1..3 {
+		show(plain_word(i));
+	}
+}
+
+fn main() -> int
+{
+	a_let();
+	a_try() catch fatal;
+	a_let_of_each_type();
+	an_assignment();
+	a_failed_assignment();
+	a_part();
+	a_captured_variable();
+	a_return();
+	without_may_fail();
+	a_test();
+	an_interface();
+	an_alloc();
+	a_function_value();
+	a_format();
+	return 0;
+}

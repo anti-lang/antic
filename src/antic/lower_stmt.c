@@ -622,6 +622,19 @@ static enum token_kind compound_op(enum token_kind op)
     }
 }
 
+/* DESIGN: a call that writes its result into the place that takes it writes
+   a value of its own type. Where e becomes the `?T` that holds its value,
+   the value lies at the start of the place and the flag is written here,
+   once the call or its handler gave the value, by T1443 of
+   docs/audit/tests-findings.md. */
+static void flag_in_place(struct lowerer *l, const struct expr *e,
+                          struct ir_operand place)
+{
+    if (lower_wraps(e) && l->b != NULL) {
+        lower_set_optional(l, e->to_optional, e->type, place, 1);
+    }
+}
+
 /* An assignment evaluates the place first and the value second. A
    compound assignment reads the old value before it evaluates the new
    operand, as x = x + e reads x first. */
@@ -650,6 +663,7 @@ static void lower_assign(struct lowerer *l, const struct stmt *s)
         l->out_address = p.address;
         err = lower_call(l, value);
         lower_handle_error(l, value, err, p.address, true, lower_none());
+        flag_in_place(l, value, p.address);
         return;
     }
     if (lower_is_aggregate(target->type)) {
@@ -850,6 +864,7 @@ static void lower_let_value(struct lowerer *l, const struct stmt *s)
         if (err.kind != IR_NONE) {
             lower_handle_error(l, call, err, place, true, object);
         }
+        flag_in_place(l, s->as.let.value, place);
         lower_let_else(l, s);
         return;
     }
@@ -869,6 +884,7 @@ static void lower_let_value(struct lowerer *l, const struct stmt *s)
         err = lower_call(l, s->as.let.value);
         lower_handle_error(l, s->as.let.value, err, out, has_out,
                            lower_none());
+        flag_in_place(l, s->as.let.value, out);
         /* DESIGN: the binding is a local of its type and is torn down at
            the end of its block like any other. It is registered after the
            handler, which leaves the block when `T(args)` fails, so every

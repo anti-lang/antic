@@ -1,0 +1,42 @@
+exit 0
+let 0
+let catch e 0
+let catch fatal 0
+let yield 0
+let try 0
+assign try 0
+let of a struct 0
+let of a str 0
+let of a ??int 0
+let of a ??int from an int 0
+let of a ??int yields none 0
+assign 0
+assign yield 0
+assign a ??int 0
+assign a struct 0
+assign that fails 0
+field 0
+field through a pointer 0
+element 0
+module variable 0
+captured variable 0
+let that is captured 0
+return 0
+return try 0
+let and assign without may fail 0
+argument 0
+literals 0
+yield of a call 0
+let else 0
+if let 0
+let of an interface 0
+assign and return an interface 0
+let of a ??*Shape 0
+field of an interface 0
+let of a ??*Disc 0
+assign a ??*Disc 0
+let of a pointer, a base and an interface 0
+a ?fn 0
+a worker as a function 0
+one
+two

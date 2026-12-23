@@ -55,6 +55,9 @@ The choices of the passes for `?T` of any type but a class. "Optional values" in
   the address of the value of the expression's own type.
 - `lower_optional_flag` reads the flag and `lower_set_optional` writes it,
   into each `?T` nested at offset 0 when the value is written there.
+- A failing call writes its result straight into the place of a `let` or an
+  `=`, and so does an `alloc T(args)` in a `let`. `flag_in_place` of
+  `lower_stmt.c` then sets the flag where the place is a `?T` of the result.
 - `let v = o else { }` builds `o` in a slot of its own, tests the flag and
   copies the value into `v` on the path where it is there.
 - A local, a field or an assigned place of a `?T` of a class value that needs
