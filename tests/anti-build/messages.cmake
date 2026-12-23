@@ -181,6 +181,14 @@ anti_message(cpu_level
     FILES anti.toml "${manifest_package}" ${app_source} "${app_text}"
     ARGS build --target linux-x86_64 --cpu v9 ${tools}
     ERR "anti: v9 is no processor level of linux-x86_64")
+# [TOOL-4]: `anti run` takes the options of `anti build` that apply to the
+# host. --release and the memory checks have the cases of
+# run_anti_memory_default.cmake, --lto has anti_lto_dev, and
+# run_offline_no_index below passes --offline.
+anti_message(run_cpu_level
+    FILES anti.toml "${manifest_package}" ${app_source} "${app_text}"
+    ARGS run --cpu v9 ${tools}
+    ERR "anti: v9 is no processor level of ${HOST}")
 # R158 of "Rules of 2026-10-13" in docs/decisions.md: --target all checks
 # every target against the level before it builds any. The source does
 # not compile, so a build of linux-x86_64 would add the message of antic.
@@ -493,6 +501,12 @@ anti_message(library_digest
           ../repo/com.example.units/1.2.0/com.example.units.antl "A library file that changed after its index was written.\n"
     ARGS build ${tools}
     ERR "anti: com.example.units of com.example.units 1.2.0 has the digest ${changed_digest} and the index names ${units_digest}")
+# `anti run` takes --offline as well. [TOOL-4]
+anti_message(run_offline_no_index
+    FILES anti.toml "${consumer_manifest}" ${app_source} "${app_text}"
+    ARGS run --offline ${tools}
+    ERR "anti: --offline and no cached index of com.example.units from ${repo_url}"
+        "${no_version}")
 anti_message(offline_no_index
     FILES anti.toml "${consumer_manifest}" ${app_source} "${app_text}"
     ARGS build --offline ${tools}

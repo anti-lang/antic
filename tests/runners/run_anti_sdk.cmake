@@ -2,7 +2,7 @@
 # apple-sdk-<version>.tar.xz, and runs on a Mac alone. anti sdk import
 # unpacks such a bundle into sdk/ of both macOS sysroots on any host,
 # records the digest of the bundle and fetches nothing. A stand-in SDK
-# takes the place of Apple's.
+# takes the place of Apple's. [TOOL-11]
 #
 #   cmake -DANTI=<anti> -DWORK=<dir> -P tests/runners/run_anti_sdk.cmake
 

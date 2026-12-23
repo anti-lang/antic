@@ -360,7 +360,7 @@ function(literal_pattern out text)
     set(${out} "${text}" PARENT_SCOPE)
 endfunction()
 
-# Memory that runs out ends antic with status 70, alloc.c.
+# Memory that runs out ends antic with status 70, alloc.c. [TOOL-13]
 anti_message(fault_out_of_memory
     FILES main.anti "${program}"
     FAULT alloc:1:ENOMEM
@@ -571,7 +571,7 @@ endif()
 # of the package holds none, and the listing of the SDKs of the Command
 # Line Tools is the fifteenth open, apple_sdk of driver_link.c and
 # apple_clt_sdk of applesdk.c. When it fails, the message names every
-# framework and where the SDK comes from.
+# framework and where the SDK comes from. [TOOL-11]
 if(CMAKE_HOST_APPLE)
     anti_message(fault_frameworks_without_an_sdk
         FILES main.anti "${program}"

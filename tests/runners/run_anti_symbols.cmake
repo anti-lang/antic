@@ -9,7 +9,7 @@
 #   WORK     a directory this run writes into
 #
 # The deployment is the program and its symbols archive. It also holds a
-# second program, with an archive of its own.
+# second program, with an archive of its own. [TOOL-15]
 
 cmake_minimum_required(VERSION 3.21)
 

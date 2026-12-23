@@ -12,7 +12,7 @@
 #   HOST     the target name of this host
 #   WORK     a directory this run writes into
 #
-# program: an empty manifest. The package is the module that holds main,
+# program: an empty manifest. [TOOL-2] The package is the module that holds main,
 # com.example.app. The program of both modes takes the name of the project
 # directory, package, and returns the public item of com.example.core.
 # The notice names com.example.app last.
@@ -27,7 +27,7 @@
 # license: [package] holds `license` and `license_text` alone, and the
 # notice names the licence.
 #
-# library: without app.anti the project is a library project. Its root
+# library: without app.anti the project is a library project. [TOOL-2] Its root
 # module is the last of the order, com.example.near, which the notice of
 # `anti license --project` names last. The build writes both library files
 # and no warning of a missing root module.

@@ -2,7 +2,7 @@
 # them, which is a program of musl alone. tests/anti-build/app links
 # statically against musl on linux-arm64. tests/anti-build/window links
 # dynamically against glibc there, and app on macos-arm64 links neither.
-# `anti license --from` prints the notice of each program, and NOTICE.txt
+# `anti license --from` prints the notice of each program [TOOL-16], and NOTICE.txt
 # beside it in dist/ holds the same text. After the text of musl and of
 # mimalloc stands the line of licenses/sources.txt of the runtime archive
 # that names the upstream source of each, as `source <line>`, and a

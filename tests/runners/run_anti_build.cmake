@@ -12,7 +12,7 @@
 #   OBJECT   the suffix of an object of the host, .o or .obj
 #
 # It covers the dev mode of docs/tooling-addendum.md with its cache and
-# the line tables of its objects, release mode with the symbols archive
+# the line tables of its objects [TOOL-2], release mode with the symbols archive
 # beside the binary, the `-g` rule of docs/tooling.md, --target, --cpu,
 # the lock file, `anti run` and the project `anti new` writes. Then
 # the bitcode of a release build beside the objects of --lto none.

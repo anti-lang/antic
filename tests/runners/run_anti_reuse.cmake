@@ -22,6 +22,8 @@
 #              those of shapes.tuning stay
 #   option     the manifest names a version, which every file carries
 #   compiler   every key names another version of the compiler
+#   target     every key names another target
+#   level      every key names another level of the processor
 #   native     a native library of the runtime archive gains a member. No
 #              module is compiled again, and the program, or each runner
 #              of `anti test`, is linked again, by Q2 of "Answers of
@@ -52,6 +54,10 @@
 #              without a message, so the second run of `anti test`
 #              writes that file and its key again and keeps every other,
 #              find_libraries of src/antic/driver_search.c
+#
+# The key of [TOOL-2] and the link that a build of unchanged inputs leaves
+# out are the cases unchanged, source, import, option, compiler, target and
+# level.
 #
 # A file counts as written when its time of change moved. The run waits
 # more than a second before the second run, since CMake reads the time in
@@ -251,14 +257,23 @@ elseif(CASE STREQUAL "import")
          "\treturn n / 2;\n}\n")
 elseif(CASE STREQUAL "option")
     file(WRITE "${here}/anti.toml" "[package]\nversion = \"1.2.3\"\n")
-elseif(CASE STREQUAL "compiler")
+elseif(CASE MATCHES "^(compiler|target|level)$")
+    # A key starts with the digest of the input, the version of the
+    # compiler, the target and the level.
+    if(CASE STREQUAL "compiler")
+        set(before_word "^([0-9a-f]+)")
+    elseif(CASE STREQUAL "target")
+        set(before_word "^([0-9a-f]+ [^ ]+)")
+    else()
+        set(before_word "^([0-9a-f]+ [^ ]+ [^ ]+)")
+    endif()
     file(GLOB_RECURSE keys "${mode_dir}/*.key")
     if(NOT keys)
         message(FATAL_ERROR "the first run wrote no key")
     endif()
     foreach(key IN LISTS keys)
         file(READ "${key}" text)
-        string(REGEX REPLACE "^([0-9a-f]+) [^ ]+ " "\\1 0.0.0-older "
+        string(REGEX REPLACE "${before_word} [^ ]+ " "\\1 other "
                text "${text}")
         file(WRITE "${key}" "${text}")
     endforeach()

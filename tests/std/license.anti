@@ -1,3 +1,5 @@
+//! A program prints the licence texts it carries. [TOOL-16]
+
 import anti.io;
 import anti.license;
 

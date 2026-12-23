@@ -8,7 +8,7 @@
 # The run covers the rules of the canonical form [L-4] on one file, the format
 # stability of docs/tooling.md, which asks that `anti fmt` on its own
 # output changes nothing, and `--check`, which writes nothing and lists
-# the files that differ.
+# the files that differ. [TOOL-7]
 #
 # Each file is read as hexadecimal, since a read of text drops the CR of
 # a CRLF, which the fixture of a source with CRLF holds.

@@ -1,5 +1,5 @@
-# The four forms of `anti license` beside --from, one per run. Run with
-# cmake -P and these values:
+# The four forms of `anti license` beside --from, one per run. [TOOL-16]
+# Run with cmake -P and these values:
 #   FORM              plain, project, notice or archive
 #   ANTI              the anti executable
 #   RUNTIME           the runtime archive

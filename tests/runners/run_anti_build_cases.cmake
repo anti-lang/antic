@@ -19,7 +19,7 @@
 #                           (T144)
 #   redirect_to_http        a redirect of an https:// repository to plain
 #                           http:// of another host is refused (defect 11)
-#   redirect_followed       and one to https:// is followed
+#   redirect_followed       and one to https:// is followed [TOOL-2]
 #   redirect_to_loopback    and one to http:// of 127.0.0.1 as well
 #   redirect_loop           and a server that redirects to itself is left
 #                           after ten redirects

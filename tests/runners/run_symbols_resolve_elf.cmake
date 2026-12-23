@@ -96,3 +96,36 @@ foreach(function IN LISTS functions)
     endif()
     math(EXPR i "${i} + 1")
 endforeach()
+
+# The debug link answers first, and the map fills what it lacks. A map that
+# gives every function another name and another line changes nothing beside
+# the twin. Beside the shipped program in place of the twin, which has the
+# names of its functions and no lines, it gives the line alone. [TOOL-15]
+string(REGEX REPLACE " [^ \n]+ [^ \n]+:[0-9]+\n" " other other.anti:99\n"
+       other "${map}")
+if(other STREQUAL map)
+    message(FATAL_ERROR "the map names no function with a line\n${map}")
+endif()
+function(expect_beside_the_map what program wanted)
+    set(dir "${WORK}/${what}")
+    file(MAKE_DIRECTORY "${dir}")
+    file(COPY_FILE "${program}" "${dir}/${name}.debug")
+    file(WRITE "${dir}/${name}.map" "${other}")
+    execute_process(COMMAND "${CMAKE_COMMAND}" -E tar cf "${WORK}/${what}.zip"
+                            --format=zip ${name}.debug ${name}.map
+                    WORKING_DIRECTORY "${dir}" RESULT_VARIABLE status)
+    if(NOT status EQUAL 0)
+        message(FATAL_ERROR "the archive ${what} was not written")
+    endif()
+    anti_run(status out err "${WORK}" symbols resolve trace.txt
+             --symbols "${what}.zip")
+    if(NOT status EQUAL 0 OR
+       NOT out MATCHES " com\\.example\\.tracer\\.main ${wanted}\n$")
+        message(FATAL_ERROR "resolve with the archive ${what} gave ${status}\n"
+                            "${out}${err}")
+    endif()
+endfunction()
+expect_beside_the_map(twin "${WORK}/archive/${name}.debug"
+                      "${name}\\.anti:[0-9]+")
+expect_beside_the_map(shipped "${project}/dist/${TARGET}/release/${name}"
+                      "other\\.anti:99")

@@ -309,7 +309,7 @@ function(add_expect_test name)
                 -P "${ANTIC_RUNNERS}/run_expect.cmake")
 endfunction()
 
-# A command line that a tool refuses with its usage: 2, nothing on the
+# [TOOL-13]: a command line that a tool refuses with its usage: 2, nothing on the
 # standard output and the bytes of `--help` on the standard error. antic
 # names an option it does not know and a second input before the usage.
 # The name of a case is its test, and the words after it are the arguments.
@@ -2698,7 +2698,7 @@ add_custom_target(bench
 #   the whole output with the one expected file, so the three agree.
 #   <name>.anti with <name>.err is a refusal, matrix_<name>_refused,
 #   through the runner of tests/errors: antic exits with 1 and prints the
-#   bytes of the .err file.
+#   bytes of the .err file. The build of a program exits with 0. [TOOL-13]
 # A <name>.args beside a program holds its arguments, as run_program.cmake
 # reads them.
 #   <name>_lib.anti beside the program <name>.anti, with no .expected and
@@ -4828,7 +4828,8 @@ add_test(NAME llvm_verify_runner
 # mode alone and -S. A failed opt or llc prints its own message and then
 # the line of antic. --opt and --llc name the tool, here one that refuses
 # the options antic passes: llc for opt, and llvm-mc for llc, since opt
-# takes the options of llc. Every host runs them.
+# takes the options of llc. Every host runs them. antic ends with 1 when a
+# step fails. [TOOL-13]
 add_test(NAME llvm_run
     COMMAND "${CMAKE_COMMAND}"
         ${ANTIC_AND_RUNTIME}
@@ -5931,9 +5932,9 @@ foreach(command build test)
         endforeach()
     endforeach()
 endforeach()
-# The key that cannot be read and the identity of an archive that the file
+# The target and the level of the key, the key that cannot be read and the identity of an archive that the file
 # of digests holds, for `anti build` in dev mode, cache.c.
-foreach(case no_key other_device other_file)
+foreach(case target level no_key other_device other_file)
     add_test(NAME anti_reuse_build_dev_${case}
         COMMAND "${CMAKE_COMMAND}"
             "-DANTI=$<TARGET_FILE:anti>"

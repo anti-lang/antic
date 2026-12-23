@@ -1,6 +1,7 @@
 # Link one program twice and another once, and read the build id of each
 # from its licence notice. Then refuse a link with an object that cannot
 # be read, which would give the program a digest of less than its code.
+# [TOOL-15]
 # Run with cmake -P and these values:
 #   ANTIC     the antic executable
 #   RUNTIME   the runtime directory

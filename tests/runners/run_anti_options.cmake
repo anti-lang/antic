@@ -16,7 +16,7 @@
 #   strip_docs         `build --strip-docs` writes a library file without
 #                      its doc text
 #   run_arguments      `run -- <argument>...` runs the program with these
-#                      arguments, options of anti among them
+#                      arguments, options of anti among them [TOOL-4]
 #   target_all         `build --target all` builds for the six targets
 #   target_all_cpu     and --cpu beside it is refused at the first target
 #                      of the other architecture

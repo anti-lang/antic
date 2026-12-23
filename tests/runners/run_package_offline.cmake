@@ -1,6 +1,6 @@
 # tools/check-offline.cmake, the check that step 5 of a release runs on
 # each VM with the network off, passes on the package of this host, and
-# refuses a directory that holds no antic as an install.
+# refuses a directory that holds no antic as an install. [TOOL-14]
 #
 #   cmake -DROOT=<repository> -DHOST=<host> -DPACKAGE=<dir of package_pack>
 #         -DWORK=<dir> -P tests/runners/run_package_offline.cmake
